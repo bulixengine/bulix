@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Manages configuration classes annotated with {@link EnderConfig} and {@link ConfigEntry}:
@@ -214,6 +214,9 @@ public class EnderConfigManager {
     /**
      * インスタンス（または static クラス）を登録し、configディレクトリから即時ロードする。
      */
+    /** 設定ファイルの置き場。Minecraft 側は起動時に FMLPaths.CONFIGDIR を差し込む。既定は作業ディレクトリの config。 */
+    public static volatile Supplier<Path> configDirProvider = () -> Path.of("config");
+
     public static RegisteredConfig register(String modId, Class<?> configClass, Object instance) {
         // 登録 → ロード → 保存 は 1 つの read-modify-write。途中で別スレッドに割り込まれると
         // 既定値のまま保存して設定を失う
@@ -235,7 +238,7 @@ public class EnderConfigManager {
 
         Path configDir;
         try {
-            configDir = FMLPaths.CONFIGDIR.get();
+            configDir = configDirProvider.get();
         } catch (Throwable t) {
             configDir = Path.of("config");
         }
