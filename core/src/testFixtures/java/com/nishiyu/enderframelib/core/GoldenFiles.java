@@ -27,8 +27,10 @@ import com.nishiyu.enderframelib.core.css.model.BorderStyle;
  */
 public final class GoldenFiles {
 
-    private static final Path GOLDEN_DIR = Paths.get("src/test/resources/golden");
-    private static final Path FIXTURE_DIR = Paths.get("src/main/resources/data/enderframelib/enderframe_ui");
+    /** ゴールデンの置き場（リポジトリ直下から）。:core は core/src/test/resources/golden、:mod のテストは -Dgolden.dir で自分の置き場を渡す。 */
+    private static final Path GOLDEN_DIR = Paths.get(System.getProperty("golden.dir", "core/src/test/resources/golden"));
+    /** 入力に使う同梱の文書（MOD のデータパックの資源）。 */
+    private static final Path FIXTURE_DIR = Paths.get("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
     private GoldenFiles() {}
 
@@ -36,7 +38,7 @@ public final class GoldenFiles {
         return Boolean.getBoolean("golden.update");
     }
 
-    /** src/main/resources 配下の実リソースを入力として読む */
+    /** MOD の同梱の文書（mod/src/main/resources 配下）を入力として読む */
     public static String readFixture(String fileName) {
         return readNormalized(FIXTURE_DIR.resolve(fileName));
     }
