@@ -3,7 +3,7 @@
   "policy": {
     "fontPolicy": "width-independent",
     "scope": "in-engine-scope",
-    "browserExpectation": "Each case records whether the upstream testharness passes in a browser at pinnedRevision. Subtest-level divergences are listed with a phase in src/test/resources/wpt/known-divergences.txt."
+    "browserExpectation": "Each case records whether the upstream testharness passes in a browser at pinnedRevision. Subtest-level divergences are listed with a phase in core/src/testFixtures/resources/wpt/known-divergences.txt."
   },
   "cases": [
     {

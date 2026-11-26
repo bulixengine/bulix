@@ -39,7 +39,7 @@ import com.nishiyu.enderframelib.core.css.model.BorderStyle;
  *
  * <p>ブラウザ側の期待値と一致しないことが分かっているサブテストは、
  * {@link #expectDivergence(String, String, Executable)} で包み、台帳
- * {@code src/test/resources/wpt/known-divergences.txt} にフェーズ付きで載せる。
+ * {@code core/src/testFixtures/resources/wpt/known-divergences.txt} にフェーズ付きで載せる。
  * 台帳に無い失敗は回帰、載っているのに通ったものは「台帳が古い」として落ちる。
  */
 public final class WptHarness {
@@ -163,7 +163,7 @@ public final class WptHarness {
                             + (failure.getMessage() != null ? failure.getMessage() : ""), failure);
             case STALE_LEDGER ->
                     fail("既知差分の台帳が古い: [" + key + "] は通ったので "
-                            + "src/test/resources/wpt/known-divergences.txt から行を削除する");
+                            + "core/src/testFixtures/resources/wpt/known-divergences.txt から行を削除する");
         }
     }
 

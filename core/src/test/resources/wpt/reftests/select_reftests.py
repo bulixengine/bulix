@@ -5,7 +5,7 @@
     git clone --filter=blob:none --no-checkout https://github.com/web-platform-tests/wpt.git <wpt>
     git -C <wpt> sparse-checkout set css/css-flexbox css/css-grid css/css-text
     git -C <wpt> checkout a6f29b0bedaf3f1edba7b6739127fe8e713bfcb3     # manifest.json の pinnedRevision と同じ
-    python src/test/resources/wpt/reftests/select_reftests.py <wpt> [flexbox=120 grid=80 text=60]
+    python core/src/test/resources/wpt/reftests/select_reftests.py <wpt> [flexbox=120 grid=80 text=60]
 
 選ぶ条件（エンジンの範囲内で、機械的に決まるもの）:
   - rel=match がちょうど 1 つ・参照が存在し、参照自体は別の参照を持たない
