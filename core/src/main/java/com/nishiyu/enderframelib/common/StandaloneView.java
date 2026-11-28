@@ -491,9 +491,11 @@ public final class StandaloneView implements AutoCloseable {
         return clickCount;
     }
 
-    /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック。テストは {@link Clock.Manual} を渡して実時間を待たない）。別の時計の時刻は比べられないので、直前のレイアウトの記録は捨てる。 */
+    /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。別の時計の時刻は比べられないので、直前のレイアウトの記録は捨てる。 */
     public void clock(Clock c) {
+        long before = ui.clock.millis();
         ui.clock = c != null ? c : Clock.SYSTEM;
+        ui.timers().shiftClock(ui.clock.millis() - before); // 待っているタイマーは残りの待ち時間を保つ
         ui.lastLayoutCostNanos = ui.lastLayoutFinishedNanos = 0L;
         this.clickClock = ui.clock::millis;
     }

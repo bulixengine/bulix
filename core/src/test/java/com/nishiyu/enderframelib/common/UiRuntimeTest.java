@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ class UiRuntimeTest {
 
     @Test
     void animationFrameRunsOnceAndCanBeCancelled() {
-        UiTimers timers = new UiTimers("s");
+        UiTimers timers = new UiTimers("s", () -> 0L);
         List<Double> seen = new ArrayList<>();
         int a = timers.requestAnimationFrame(seen::add);
         int b = timers.requestAnimationFrame(seen::add);
@@ -40,38 +41,76 @@ class UiRuntimeTest {
 
     @Test
     void timeoutAndIntervalFollowTheClock() {
-        UiTimers timers = new UiTimers("s");
+        Clock.Manual clock = new Clock.Manual(7_000_000_000L);
+        UiTimers timers = new UiTimers("s", clock::millis);
         AtomicInteger once = new AtomicInteger();
         AtomicInteger every = new AtomicInteger();
-        long t0 = System.currentTimeMillis();
         timers.setTimeout(once::incrementAndGet, 100);
         int interval = timers.setInterval(every::incrementAndGet, 50);
 
-        timers.runDueTimers(() -> t0 + 10);
+        clock.advanceMillis(10);
+        timers.runDueTimers();
         assertEquals(0, once.get());
         assertEquals(0, every.get());
 
-        timers.runDueTimers(() -> t0 + 60);
+        clock.advanceMillis(50);
+        timers.runDueTimers();
         assertEquals(0, once.get());
         assertEquals(1, every.get());
 
-        timers.runDueTimers(() -> t0 + 120);
+        clock.advanceMillis(60);
+        timers.runDueTimers();
         assertEquals(1, once.get());
         assertEquals(2, every.get());
 
-        timers.runDueTimers(() -> t0 + 500);
+        clock.advanceMillis(380);
+        timers.runDueTimers();
         assertEquals(1, once.get(), "setTimeout は 1 回だけ");
         assertEquals(3, every.get());
 
         assertTrue(timers.clearInterval(interval));
-        timers.runDueTimers(() -> t0 + 5000);
+        clock.advanceMillis(4500);
+        timers.runDueTimers();
         assertEquals(3, every.get());
         assertTrue(timers.isEmpty());
     }
 
+    /** ビューのタイマーはビューの時計で動く（M3b-4.25a）。時計を差し替えても、待っているタイマーの残りの待ち時間は変わらない。 */
+    @Test
+    void viewTimersFollowTheViewClock() {
+        StandaloneView view = new StandaloneView("<div id='x'></div>", 100, 100);
+        try {
+            AtomicInteger every = new AtomicInteger();
+            Clock.Manual first = new Clock.Manual(5_000_000_000L);
+            view.clock(first);
+            view.timers().setInterval(every::incrementAndGet, 1000);
+            first.advanceMillis(600);
+            view.timers().runDueTimers();
+            assertEquals(0, every.get());
+
+            Clock.Manual second = new Clock.Manual(90_000_000_000L); // 別の時計へ: 残り 400ms を保つ
+            view.clock(second);
+            second.advanceMillis(399);
+            view.timers().runDueTimers();
+            assertEquals(0, every.get(), "差し替えた時計で残りの待ち時間が縮んだ");
+            second.advanceMillis(1);
+            view.timers().runDueTimers();
+            assertEquals(1, every.get());
+            second.advanceMillis(999);
+            view.timers().runDueTimers();
+            assertEquals(1, every.get());
+            second.advanceMillis(1);
+            view.timers().runDueTimers();
+            assertEquals(2, every.get(), "実時間でなくビューの時計で次の回が来る");
+        } finally {
+            view.close();
+        }
+    }
+
     @Test
     void failingCallbackDoesNotStopTheOthers() {
-        UiTimers timers = new UiTimers("s");
+        Clock.Manual clock = new Clock.Manual();
+        UiTimers timers = new UiTimers("s", clock::millis);
         AtomicInteger ran = new AtomicInteger();
         timers.requestAnimationFrame(t -> { throw new IllegalStateException("boom"); });
         timers.requestAnimationFrame(t -> ran.incrementAndGet());
@@ -79,14 +118,15 @@ class UiRuntimeTest {
         timers.setTimeout(ran::incrementAndGet, 0);
 
         timers.runAnimationFrames(1);
-        timers.runDueTimers(() -> System.currentTimeMillis() + 10);
+        clock.advanceMillis(10);
+        timers.runDueTimers();
         assertEquals(2, ran.get());
     }
 
     @Test
     void framesOfSeveralRegistriesRunAsOneBatch() {
-        UiTimers a = new UiTimers("a");
-        UiTimers b = new UiTimers("b");
+        UiTimers a = new UiTimers("a", () -> 0L);
+        UiTimers b = new UiTimers("b", () -> 0L);
         List<String> order = new ArrayList<>();
         a.requestAnimationFrame(t -> {
             order.add("a");

@@ -298,7 +298,7 @@ public final class ShowcaseApp {
 
     /** 文書を読み込んだ直後に呼ばれる。以降は State と直接 DOM 操作・タイマーで画面を駆動する。 */
     static void wire(StandaloneView view) {
-        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x") : view.timers();
+        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", () -> 0L) : view.timers();
         Document doc = view.document();
         var rnd = new Random(42);
         var scheduler = new TickScheduler(timers);
