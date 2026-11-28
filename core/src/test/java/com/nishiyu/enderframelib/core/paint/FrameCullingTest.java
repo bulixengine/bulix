@@ -49,7 +49,7 @@ class FrameCullingTest {
     }
 
     private static int composedCount(StandaloneView v, long t) {
-        return new FrameComposer().compose(v.ui().renderFrame(List.of(), null, t)).items().size();
+        return TestItems.drawn(v.ui().renderFrame(List.of(), null, t)).size();
     }
 
     @Test
@@ -153,7 +153,7 @@ class FrameCullingTest {
             UiView ui = v.ui();
             int all = TestItems.of(ui).size();
             ui.setPaintOffset("z", 1f, 0f);
-            List<DisplayItem> items = new FrameComposer().compose(ui.renderFrame(List.of(), null, 0)).items();
+            List<DisplayItem> items = TestItems.drawn(ui.renderFrame(List.of(), null, 0));
             assertEquals(all, items.size(), "利用者の平行移動があるフレームは全部を組む");
         }
     }

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
@@ -18,9 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ホストが描く中身（{@link HostContent}。M3b-4c-2b-3b-2b-2）: 描画器の準備は描くフレームを組みながらホストに聞いて中身を集め、ホストは表示項目の
- * 列を読まずにそれだけを用意する。集めた中身は描く項目のうちホストが欲しいものと 1 対 1 に引け（{@link HostContent#matches}。描くフレームは
- * ビューポートにかかるチャンクだけを組むので、画面の外のチャンクの中身も用意しない）、描かない節の中身は含まず、重ね描きの中身は含む。
+ * ホストが描く中身（{@link HostContent}。M3b-4.21）: 描画器の準備は描くフレームと同じ見えるチャンクをたどってホストに聞いて中身を集め（M3b-4.24b。
+ * {@link HostContentCollector}）、ホストは表示項目の列を読まずにそれだけを用意する。集めた中身は描く項目のうちホストが欲しいものと 1 対 1 に引け
+ * （{@link HostContent#matches}。描くフレームはビューポートにかかるチャンクだけをたどるので、画面の外のチャンクの中身も用意しない）、描かない節の中身は含まず、重ね描きの中身は含む。
  */
 public class HostContentTest {
     private static final int W = 200, H = 100;
@@ -53,9 +54,10 @@ public class HostContentTest {
             HostContent c = contents.getFirst();
             assertEquals("item:minecraft:stone", c.text());
             assertEquals(ElementType.IMAGE, c.type());
-            long matching = p.drawList().stream().filter(c::matches).count();
+            List<DisplayItem> drawn = TestItems.drawn(p.frame());
+            long matching = drawn.stream().filter(c::matches).count();
             assertEquals(1, matching, "描く項目の 1 つと引ける");
-            assertTrue(p.drawList().stream().filter(c::matches).allMatch(it -> it.width() == 16 && it.height() == 16));
+            assertTrue(drawn.stream().filter(c::matches).allMatch(it -> it.width() == 16 && it.height() == 16));
         }
     }
 
@@ -65,7 +67,7 @@ public class HostContentTest {
         for (int i = 0; i < 400; i++) rows.append("<div style='height:20px'><img src='item:minecraft:stone' style='width:16px;height:16px'></div>");
         try (StandaloneView v = view(rows.toString())) {
             PreparedFrame p = backend().prepare(v.ui().renderFrame(List.of(), null, 1000L));
-            List<DisplayItem> wanted = p.drawList().stream()
+            List<DisplayItem> wanted = TestItems.drawn(p.frame()).stream()
                     .filter(it -> it.type() == ElementType.IMAGE && "item:minecraft:stone".equals(it.text())).toList();
             assertTrue(wanted.size() < 400, "前提: 描くフレームは見えるチャンクだけを組む（" + wanted.size() + "）");
             assertEquals(wanted.size(), p.hostContents().size(), "描く分だけ用意する");

@@ -156,7 +156,7 @@ public final class SceneHitTest {
     }
 
     // ------------------------------------------------------------------
-    // 逆スタッキング順走査（SceneDisplayListAdapter の完全な双対）
+    // 逆スタッキング順走査（描く順のたどり SceneTraversal の完全な双対）
     // ------------------------------------------------------------------
 
     private static SceneHit hitRoot(SceneLayer root, double px, double py, HitScratch s) {

@@ -28,7 +28,7 @@ public record ExcludedNodes(String attribute) {
     public IntSet nodesIn(DisplayScene scene) {
         IntSet out = new IntOpenHashSet();
         if (scene == null) return out;
-        for (SceneLayer layer : scene.byNodeId().values()) {
+        for (SceneLayer layer : scene.nodeLayers()) {
             if (layer.values().has(attribute)) out.add(layer.nodeId);
         }
         return out;

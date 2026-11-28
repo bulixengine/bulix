@@ -110,7 +110,7 @@ core/
 ├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
 ├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
 ├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・DynamicSceneState）、
-│             一時アダプタ（SceneDisplayListAdapter・SceneAdapterSupport）、描画モデル（DisplayItem・BoxDecorations・Gradients）
+│             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描画モデル（DisplayItem・BoxDecorations・Gradients）
 └── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
               システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）
 ```
@@ -191,7 +191,7 @@ GUI 画面（`AbstractEnderScreen` / `AbstractEnderContainerScreen`、共通部�
 ### 描画（`client/renderer`）
 MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、`SurfaceRenderer` を入口に
 `MinecraftHostSurface` だけが描く（M3a で旧レンダラ `DisplayItemDrawer`・`WebSdfShader`・`LayerCompositor` ほかを撤去した）。
-`SceneEmitter`（`:core`）が作った不変の `DisplayScene` から（M3b-4 まで記憶なしの一時アダプタ `SceneDisplayListAdapter` 経由で）得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
+`SceneEmitter`（`:core`）が作った不変の `DisplayScene` を走査器 `SceneWalker` が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
 `LwjglGlRenderBackend`（コアの GPU 描画。スタンドアロンと同じコード）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。
 
@@ -216,8 +216,8 @@ flowchart TD
     Ledger --> BoxTree["箱の木 (BoxTreeCompiler → BoxNode。スタイルは StyleSource)"]
     BoxTree --> Layout["断片木 (FragmentLayout → LayoutFragment。記憶は LayoutCache)"]
     Layout --> Scene["描画シーン (SceneEmitter → DisplayScene。親相対・DynamicSceneState)"]
-    Scene --> Adapter["一時アダプタ (SceneDisplayListAdapter。層の描画命令 DrawOps〔詰めた列〕を表示項目に組み立てる。M3b-4.24b で削除)"]
-    Adapter --> Drawer["バックエンド (CPU / GL / Vulkan / Minecraft)"]
+    Scene --> Walker["走査器 (SceneWalker。シーンを描く順にたどり、層の描画命令 DrawOps〔詰めた列〕に位置・クリップ・親の錨を足して描く。M3b-4.24b で一時アダプタを削除)"]
+    Walker --> Drawer["バックエンド (CPU / GL / Vulkan / Minecraft)"]
 ```
 
 ### 増分

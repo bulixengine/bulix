@@ -70,7 +70,7 @@ class PipelineProfilingTest {
         }
         Set<PipelineStage> seen = StageProfiler.snapshot().stream().map(StageProfiler.StageStats::stage).collect(Collectors.toSet());
         // 新経路の段（スタイルは箱の木を組むときに解き、測ると置くは分けない。M2c ④）
-        for (PipelineStage s : List.of(PipelineStage.BOX_TREE, PipelineStage.LAYOUT, PipelineStage.PAINT_TREE, PipelineStage.DISPLAY_LIST,
+        for (PipelineStage s : List.of(PipelineStage.BOX_TREE, PipelineStage.LAYOUT, PipelineStage.PAINT_TREE,
                 PipelineStage.PAINT)) {
             assertTrue(seen.contains(s), "記録されていない段: " + s + " / 記録: " + seen);
         }

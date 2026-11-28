@@ -15,10 +15,10 @@ import com.nishiyu.enderframelib.core.dom.node.DefaultActionContext;
 import com.nishiyu.enderframelib.core.dom.node.StandardDefaultActions;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
@@ -317,9 +317,9 @@ public final class StandaloneView implements AutoCloseable {
         lastPaintVersion = paintVersion;
         PreparedFrame prepared = backend.prepare(ui.renderFrame(overlays(), null, nowMs));
         backend.render(prepared);
-        if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を、描画器が組んだ列から求め直す
+        if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間（opacity・transform・色は描画側が補間する）を描き続ける時刻を求め直す
             lastSceneRoot = sceneRoot;
-            compositorUntil = compositorUntil(prepared.items(), nowMs);
+            compositorUntil = SceneAnimations.until(ui.scene(), nowMs);
         }
         // 描画自身が世界を更新することがある（初回にビューポートの縦横比をカメラへ入れる）。それは描いた絵に含まれるので、
         // 次のフレームで「3D が変わった」と数えて一度余計に描かないよう、ここで署名を取り直す
@@ -328,23 +328,6 @@ public final class StandaloneView implements AutoCloseable {
         return true;
     }
 
-    /**
-     * opacity / transform / 色の {@code @keyframes} と {@code transition} は描画側（CssAnimator）が補間するので、
-     * 再レイアウトの後は、その長さの間（無限なら続けて）描き続ける。いつまでかを返す。
-     */
-    private static long compositorUntil(List<DisplayItem> items, long nowMs) {
-        long until = nowMs;
-        for (int i = 0, n = items.size(); i < n; i++) {
-            DisplayItem it = items.get(i);
-            AnimationSpec spec = it.animDef();
-            if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
-                if (spec.infinite()) return Long.MAX_VALUE;
-                until = Math.max(until, nowMs + spec.delayMs() + (long) Math.ceil(spec.durationMs() * spec.iterationCount()) + 50);
-            }
-            if (it.transitionDuration() > 0) until = Math.max(until, nowMs + it.transitionDuration() + 50);
-        }
-        return until;
-    }
 
     // ------------------------------------------------------------------
     // ポインタ

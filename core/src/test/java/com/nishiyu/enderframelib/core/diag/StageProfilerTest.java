@@ -27,9 +27,9 @@ class StageProfilerTest {
 
     @Test
     void disabledRecordsNothingAndBeginReturnsZero() {
-        assertEquals(0L, StageProfiler.begin(PipelineStage.DISPLAY_LIST));
-        StageProfiler.end(PipelineStage.DISPLAY_LIST, 0L);
-        StageProfiler.record(PipelineStage.DISPLAY_LIST, 1_000_000);
+        assertEquals(0L, StageProfiler.begin(PipelineStage.PAINT_TREE));
+        StageProfiler.end(PipelineStage.PAINT_TREE, 0L);
+        StageProfiler.record(PipelineStage.PAINT_TREE, 1_000_000);
         assertTrue(StageProfiler.snapshot().isEmpty());
     }
 
@@ -93,12 +93,12 @@ class StageProfilerTest {
     void allocationTrackingMeasuresBytes() {
         StageProfiler.enable(true);
         StageProfiler.trackAllocations(true);
-        long t0 = StageProfiler.begin(PipelineStage.DISPLAY_LIST);
+        long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
         byte[][] keep = new byte[64][];
         for (int i = 0; i < keep.length; i++) keep[i] = new byte[1024];
-        StageProfiler.end(PipelineStage.DISPLAY_LIST, t0);
+        StageProfiler.end(PipelineStage.PAINT_TREE, t0);
         assertEquals(1024, keep[63].length);
-        double kb = stats(PipelineStage.DISPLAY_LIST).allocKb();
+        double kb = stats(PipelineStage.PAINT_TREE).allocKb();
         assertTrue(kb >= 60.0, "64KB 確保したはず: " + kb);
     }
 

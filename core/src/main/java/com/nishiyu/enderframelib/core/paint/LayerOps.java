@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 層 1 つの描画命令を作る（M3b-4a。{@link SceneEmitter} が層を新しく作ったときだけ呼ぶ）。
  *
  * <p>層を位置 0（原点の節も 0）に置いて項目の生成器を走らせ、祖先（原点の節・親の錨・祖先の文字色のアニメーション・箱のクリップ）は
- * 組み立て（{@link OpComposer#composeLayer}）まで残す。命令の座標は層自身か原点の節からの float で、層の位置に依らない。
+ * 組み立て（{@link ItemComposer#composeLayer}）まで残す。命令の座標は層自身か原点の節からの float で、層の位置に依らない。
  * 読むのは層の値だけ（M3b-4c-1a。一時アダプタの箱を作らない）。</p>
  */
 public final class LayerOps implements SceneEmitter.OpsSource {

@@ -74,37 +74,41 @@ class AnimationStatesTest {
         CssAnimator.stateFor(states, other, 0L);
         // 背景の遷移を始めてから、背景の部品だけが列から消える（節 7 は残る）・節 9 は列から消える
         CssAnimator.stateFor(states, item("n7_bg", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFFFFFFFF, 1f, 200), 100L);
-        states.retainNodesOf(List.of(anchor));
+        states.retainNodes(new int[]{AnimationStates.nodeOf(anchor)}, 1);
         assertNull(states.peek(OTHER, "n9"), "列から消えた節の状態が残った");
         assertSame(bgState, states.peek(BODY, "n7_bg"), "節が残っているのに、消えた部品の状態を捨てた");
         assertTrue(bgState.isActiveAt(150L), "戻った部品の遷移が続かない");
         assertEquals(2, states.size());
-        states.retainNodesOf(List.of());
+        states.retainNodes(new int[0], 0);
         assertTrue(states.isEmpty());
     }
 
-    /** 描く側（{@link SceneWalker}）は列が変わったその場で掃除する。以前は実時間で 1 秒に 1 回で、消えた節の状態が残った。 */
+    /**
+     * 描く側（{@link SceneWalker}）はシーンが別の実体になったその場で、たどった節の分だけを残して掃除する（M3b-4.24b。以前は列が別の実体に
+     * なったとき。その前は実時間で 1 秒に 1 回で、消えた節の状態が残った）。
+     */
     @Test
     void driverSweepsOnStructureChangeWithoutWallClock() {
         String session = "anim-states-" + System.identityHashCode(this);
-        try {
+        try (com.nishiyu.enderframelib.common.StandaloneView v = new com.nishiyu.enderframelib.common.StandaloneView(
+                "<html><body style='margin:0'><div id=a style='height:10px;background:#000'></div>"
+                        + "<div id=b style='height:10px;background:#000'></div></body></html>", 100, 100,
+                com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK)) {
             SceneWalker driver = new SceneWalker(session);
             Painter none = new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
                 @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { }
             };
-            DisplayItem a = item("n7", DisplayItem.nodeKeyOf(BODY), ElementType.NODE, 0, 1f, 0);
-            DisplayItem aBg = item("n7_bg", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFF000000, 1f, 0);
-            DisplayItem b = item("n9", DisplayItem.nodeKeyOf(OTHER), ElementType.NODE, 0, 1f, 0);
-            DisplayItem bBg = item("n9_bg", DisplayItem.keyOf(OTHER, DisplayItem.PART_BG), ElementType.RECT, 0xFF000000, 1f, 0);
-            driver.run(List.of(a, aBg, b, bBg), 0L, Matrix2D.IDENTITY, none);
+            int a = v.root().getNodeById("a").paintHandle(), b = v.root().getNodeById("b").paintHandle();
+            com.nishiyu.enderframelib.common.SceneWalkAccess.walk(v, driver, 0L, Matrix2D.IDENTITY, none);
             AnimationStates states = CssAnimator.states(session, false);
             assertNotNull(states);
-            assertNotNull(states.peek(OTHER, "n9_bg"), "前提: 描いた項目に状態ができる");
-            driver.run(List.of(a, aBg), 1L, Matrix2D.IDENTITY, none); // 1 ミリ秒後（実時間の 1 秒を待たない）
-            assertNull(states.peek(OTHER, "n9_bg"), "列から消えた節の状態が残った");
-            assertNull(states.peek(OTHER, "n9"));
-            assertNotNull(states.peek(BODY, "n7_bg"));
+            assertNotNull(states.peek(b, "b_bg"), "前提: 描いた項目に状態ができる: " + states.partsByNode());
+            v.root().getNodeById("b").remove();
+            v.ui().flushInvalidation();
+            com.nishiyu.enderframelib.common.SceneWalkAccess.walk(v, driver, 1L, Matrix2D.IDENTITY, none); // 1 ミリ秒後（実時間の 1 秒を待たない）
+            assertNull(states.peek(b, "b_bg"), "シーンから消えた節の状態が残った");
+            assertNotNull(states.peek(a, "a_bg"));
         } finally {
             CssAnimator.clearSession(session);
         }

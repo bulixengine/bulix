@@ -12,8 +12,8 @@ import java.util.List;
  * {@code backdrop-filter} は箱の後ろの画素を加工して箱の形に貼る（箱自身の描画の前）ので、レイヤーに描く必要は無く、
  * 錨の位置で先に済ませる。
  *
- * <p>レイヤーの中身は錨の子孫の項目（列の階層で引く。M3b-4c-2b-3b-2a で列の範囲〔錨から何個〕を持たなくなった）、マスクの画像を描く項目は
- * 列の階層の印（{@code FrameStructure#isMask}）で分ける。</p>
+ * <p>レイヤーの中身は錨の子孫の項目（走査が渡す親の錨で引く。M3b-4.19 で列の範囲〔錨から何個〕を持たなくなった）、マスクの画像を描く項目は
+ * 走査が渡す印（{@code SceneTraversal.Visitor#item} の {@code mask}）で分ける。</p>
  *
  * @param opacity       算出値の {@code opacity}（アニメーション・トランジション中は描画側が錨の値で置き換える）
  * @param filters       {@code filter} の操作の列（色の行列は畳み済み）

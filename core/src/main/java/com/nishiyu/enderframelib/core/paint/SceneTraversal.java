@@ -1,0 +1,536 @@
+package com.nishiyu.enderframelib.core.paint;
+
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.css.model.Keyframes;
+import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.paint.model.ClipRect;
+import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
+import com.nishiyu.enderframelib.core.paint.model.StickyShift;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * シーンを描く順にたどる（M3b-4.24b。計画書 §3.4。以前の一時アダプタ {@code SceneDisplayListAdapter} が表示項目の列と列の階層
+ * {@code FrameStructure} を組んでいたのを、層をたどりながら受け手 {@link Visitor} へ渡す形にした）。{@link DisplayScene} を CSS 2.2 付録 E の
+ * 段の順にたどり、層の描画命令にその場の文脈（位置・クリップ・親の錨）を足して項目にし（{@link ItemComposer}）、節の錨（{@link WalkAnchor}）と
+ * 一緒に渡す。項目の親・保持層の範囲・マスクの項目は、層のたどりの入れ子がそのまま決める（列の位置で後から求めない）。
+ *
+ * <p>受け手は走査器（{@link SceneWalker}。描く）・ホストの中身を集める準備（{@link HostContentCollector}）・テストの道具。記憶は持たず
+ * （規範ルール 3）、たどるたびに作る。中身を 1 つの節にまとめるスクロールコンテナはスクロール 0 で組み、今のスクロール量は中身の節・つまみ・中の
+ * sticky の錨の移動（{@link WalkAnchor#move}）として渡す。スレッドセーフではない。</p>
+ */
+public final class SceneTraversal {
+    /** 走査の受け手。項目・錨は呼び出しの順が描く順。 */
+    public interface Visitor {
+        /** 節の錨（描かない。姿勢・不透明度・グループを子孫へ渡す）。 */
+        void anchor(WalkAnchor a);
+
+        /** 描く項目。{@code parent} は親の錨（無ければ null）、{@code mask} はマスク画像の項目（親の錨の箱のマスク用の描画先へ描く）。 */
+        void item(DisplayItem item, WalkAnchor parent, boolean mask);
+
+        /**
+         * 中身を 1 つの節にまとめたスクロールコンテナの中身を描く前（保持層の候補。中身が描く順に続けて描かれるものだけ。外側の候補を記録している間の
+         * 入れ子は聞かない）。{@link RetainPlan#SKIP} なら中身をたどらない。{@link RetainPlan#RECORD} なら中身をたどってから {@link #endContent}。
+         */
+        default RetainPlan beginContent(Content content) { return RetainPlan.NONE; }
+
+        /** {@link RetainPlan#RECORD} の中身を描き終えた。偽なら同じ中身をもう一度ふつうにたどる。 */
+        default boolean endContent(Content content) { return true; }
+    }
+
+    /** 錨を後から組むかもしれない場所（箱の錨・中身の節）。 */
+    interface AnchorSlot {
+        WalkAnchor anchor();
+    }
+
+    /** 子の文脈: 子のクリップ・子の親の錨の ID と錨の場所（根なら null）。 */
+    record Ctx(ClipRect clip, String parentId, AnchorSlot parentRef) { }
+
+    private record ZEntry(WalkBox box, ClipRect clip, String parentId, AnchorSlot parentRef, boolean hoist) { }
+
+    /** 中身を 1 つの節にまとめたスクロールコンテナの中身（保持層の候補）。 */
+    public static final class Content implements AnchorSlot {
+        final WalkBox box;
+        final String id;
+        final ClipRect clip;
+        final List<StickyShift> stickies;
+        /** 中身がコンテナの子を描く段の中で続けて描かれるか（保持層の候補。{@link WalkSupport#paintsContentTogether}）。 */
+        final boolean together;
+        WalkAnchor anchor;
+        String thumbVId, thumbHId;
+        float kx, ky, fx0, fy0;
+
+        Content(WalkBox box, String id, ClipRect clip, List<StickyShift> stickies, boolean together) {
+            this.box = box;
+            this.id = id;
+            this.clip = clip;
+            this.stickies = stickies;
+            this.together = together;
+        }
+
+        @Override public WalkAnchor anchor() { return anchor; }
+
+        /** 中身の節の ID（保持した層の名前）。 */
+        public String id() { return id; }
+
+        /** 中身の同一性の印（コンテナの層の子の並び。中身の層が使い回される限り同じ参照で、スクロール量に依らない）。 */
+        public Object token() { return box.layer.children; }
+
+        ScrollContentInfo info() {
+            return new ScrollContentInfo(box.node, id, thumbVId, thumbHId, 0f, 0f, kx, ky, fx0, fy0, stickies);
+        }
+    }
+
+    private static final int DEFAULT_CANVAS_COLOR = 0x00000000;
+    private static final int MASK_ID_BASE = 1_000_000;
+    private static final ItemProps EMPTY_PROPS = new ItemProps();
+    private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
+
+    private final AtomicInteger fragIds = new AtomicInteger();
+    private final BoxItemPainter painter;
+    private final OpList scratch = new OpList();
+    private final ItemComposer composer = new ItemComposer();
+    private final DrawOps.Cursor scanCursor = new DrawOps.Cursor();
+    private int rootW, rootH;
+    private float devicePixelRatio = 1f;
+
+    // ---- 1 回の走査の間だけ使う ----
+    private DynamicSceneState dynamic;
+    private WalkBox canvasSource;
+    private Set<HtmlNode> followedScrollers = Set.of();
+    private final List<Content> contents = new ArrayList<>();
+    /** 錨の ID → 組むときに足す移動量（中身の節・つまみ・中身の中の sticky。最初の錨にだけ）。 */
+    private final Map<String, float[]> moves = new HashMap<>();
+    private Visitor out;
+    /** 保持層を記録している（か保持できずに描き直している）中身の深さ（入れ子の中身は聞かない）。 */
+    private int retainDepth;
+
+    public SceneTraversal(int rootW, int rootH, Map<String, Keyframes> keyframes) {
+        this.rootW = rootW;
+        this.rootH = rootH;
+        this.painter = new BoxItemPainter(rootW, rootH, keyframes != null ? keyframes : Map.of(), fragIds);
+        this.composer.moves = moves;
+    }
+
+    public void setDevicePixelRatio(float dpr) { this.devicePixelRatio = dpr; }
+
+    public void setViewport(int rootW, int rootH) {
+        this.rootW = rootW;
+        this.rootH = rootH;
+        this.painter.setViewport(rootW, rootH);
+    }
+
+    /** 直近の走査で中身を 1 つの節にまとめたスクロールコンテナ（描く順）。 */
+    public List<ScrollContentInfo> contents() {
+        List<ScrollContentInfo> l = new ArrayList<>(contents.size());
+        for (Content c : contents) l.add(c.info());
+        return l;
+    }
+
+    /**
+     * シーン {@code scene} を動的な値 {@code dynamicState} で描く順にたどり、{@code v} へ渡す。{@code cull} は描く範囲（ビューポートの座標の
+     * minX・minY・maxX・maxY。null なら全部）で、範囲にかからないチャンクはたどらない。
+     */
+    public void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v) {
+        this.dynamic = dynamicState != null ? dynamicState : DynamicSceneState.of(null, rootW, rootH);
+        this.painter.decor.setDevicePixelRatio(devicePixelRatio);
+        this.fragIds.set(0);
+        this.contents.clear();
+        this.moves.clear();
+        this.followedScrollers = SceneAnchorFollow.followedScrollers(scene);
+        this.canvasSource = null;
+        this.retainDepth = 0;
+        this.out = v;
+        this.composer.out = v;
+        WalkBox top = WalkBox.root(scene.root, this.dynamic, cull);
+        try {
+            if ("root".equals(top.node.tag)) {
+                WalkBox source = WalkSupport.canvasBackgroundSource(top);
+                int canvasBg = DEFAULT_CANVAS_COLOR;
+                if (source != null) {
+                    canvasBg = source.style().typed().visual.backgroundColor;
+                    canvasSource = source;
+                }
+                if (canvasBg != 0x00000000) {
+                    long key = source != null && source.node != null ? DisplayItem.bgKeyOf(source.node.nodeId()) : 0L;
+                    OpList bg = new OpList();
+                    bg.beginFinal();
+                    PaintSupport.addElement(bg, "bg_root", "bg_root", ElementType.RECT, top.x(), top.y(),
+                            Math.max(top.w(), rootW), Math.max(top.h(), rootH), "", 0, canvasBg, EMPTY_PROPS,
+                            0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, RenderMeta.EMPTY, key);
+                    composer.composeFinal(bg, null);
+                }
+                Ctx cc = enterChildren(top, null, null, null);
+                runKids(top, cc, KIDS_ROOT);
+            } else if (isVisible(top)) {
+                boolean valueControl = ElementTraits.isValueControl(top.node.tag);
+                Ctx cc = valueControl ? null : enterChildren(top, null, null, null);
+                if (top.layer.hasSelf()) drawOwn(top, null, null, null, null);
+                if (!valueControl) {
+                    kids(top, cc, KIDS_ROOT);
+                    if (top.layer.wantsScrollbars()) drawScrollbars(top, null);
+                }
+            }
+        } finally {
+            this.out = null;
+            this.composer.out = null;
+            this.composer.release();
+            this.canvasSource = null;
+            this.followedScrollers = Set.of();
+            this.moves.clear();
+        }
+    }
+
+    /** 中身 {@code c} が保持した層に向くか（{@code LayerContext.Content#retainable}。中身の見える層の命令から。{@link WalkSupport#contentRetainable}）。 */
+    boolean contentRetainable(Content c) { return WalkSupport.contentRetainable(c.box, scanCursor); }
+
+    // ---- 段 ----
+
+    /** 箱 {@code box} の子を描く段（{@code mode}）。中身をまとめた保持層の候補なら、受け手に扱いを聞く。 */
+    private void kids(WalkBox box, Ctx cc, int mode) {
+        Content c = box.content;
+        if (c == null || !c.together || retainDepth > 0 || c.anchor == null || box.paintChildren().isEmpty()) {
+            runKids(box, cc, mode);
+            return;
+        }
+        RetainPlan d = out.beginContent(c);
+        if (d == RetainPlan.SKIP) return;
+        if (d != RetainPlan.RECORD) {
+            runKids(box, cc, mode);
+            return;
+        }
+        retainDepth++;
+        try {
+            runKids(box, cc, mode);
+            if (!out.endContent(c)) runKids(box, cc, mode); // 保持できなかった: 同じ中身をふつうに描き直す（入れ子は聞かない）
+        } finally {
+            retainDepth--;
+        }
+    }
+
+    private void runKids(WalkBox box, Ctx cc, int mode) {
+        if (mode == KIDS_ROOT) {
+            emitZPass(box, cc, SceneLayer.LAYER_NEG);
+            emitBlocksPass(box, cc);
+            emitFloatsPass(box, cc);
+            emitInlinesPass(box, cc);
+            emitPos0Pass(box, cc);
+            emitZPass(box, cc, SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST);
+            emitAfterPass(box, cc);
+            return;
+        }
+        int k = box.layer.children.propagatedLayers;
+        if (mode == KIDS_BLOCKS) {
+            if ((k & SceneLayer.LAYER_BLOCK) != 0) emitBlocksPass(box, cc);
+            return;
+        }
+        if (mode == KIDS_STACKING && (k & SceneLayer.LAYER_NEG) != 0) emitZPass(box, cc, SceneLayer.LAYER_NEG);
+        if ((k & SceneLayer.LAYER_BLOCK) != 0) emitBlocksPass(box, cc);
+        if ((k & SceneLayer.LAYER_FLOAT) != 0) emitFloatsPass(box, cc);
+        if ((k & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(box, cc);
+        if (mode == KIDS_STACKING) {
+            if ((k & SceneLayer.LAYER_POS0) != 0) emitPos0Pass(box, cc);
+            if ((k & SceneLayer.LAYER_POSZ) != 0) emitZPass(box, cc, SceneLayer.LAYER_POSZ);
+        }
+        if ((k & SceneLayer.LAYER_AFTER) != 0) emitAfterPass(box, cc);
+    }
+
+    private void emitStacking(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
+        boolean hasSelf = box.layer.hasSelf();
+        LayerSpec spec = hasSelf ? layerOf(box) : null;
+        boolean valueControl = ElementTraits.isValueControl(box.node.tag);
+        Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
+        if (hasSelf) drawOwn(box, clip, parentId, pref, spec);
+        if (!valueControl) {
+            kids(box, cc, KIDS_STACKING);
+            if (box.layer.wantsScrollbars()) drawScrollbars(box, clip);
+        }
+        if (spec != null && box.maskOps != null) { // マスクの項目は箱の錨の子で、層の中身ではなくマスク用の描画先に描く
+            composer.mask = true;
+            try {
+                composer.composeLocal(box.maskOps, null, null, null, null, box, null, null, null);
+            } finally {
+                composer.mask = false;
+            }
+        }
+    }
+
+    /**
+     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）: マスクを持つなら、子を描く前にマスクの命令を作り、描く命令が無ければマスクを外す
+     * （以前は子を描いてから錨の項目へ載せ直していた。錨を組む前に決まるので、錨の項目は最初から指定を持つ）。
+     */
+    private LayerSpec layerOf(WalkBox box) {
+        if (box.specDone) return box.spec;
+        box.specDone = true;
+        LayerSpec spec = WalkSupport.layerSpecFor(box, rootW, rootH);
+        if (spec != null && spec.wantsMask()) {
+            OpList m = new OpList();
+            m.beginLocal(box.x(), box.y());
+            fragIds.set(MASK_ID_BASE);
+            List<BoxItemPainter.MaskText> texts = BoxDecorations.clipsText(box.style()) ? maskTexts(box, new ArrayList<>()) : List.of();
+            painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box), texts);
+            spec = spec.withMask(!m.isEmpty());
+            box.maskOps = m.isEmpty() ? null : m;
+        }
+        box.spec = spec;
+        return spec;
+    }
+
+    /** マスクの文字にする子孫の文字の層（描く順。表示しない子は飛ばす）と、その原点の節の左上。 */
+    private static List<BoxItemPainter.MaskText> maskTexts(WalkBox box, List<BoxItemPainter.MaskText> out) {
+        for (WalkBox child : box.paintChildren()) {
+            if (child.displayNone()) continue;
+            if ("#text".equals(child.node.tag)) {
+                WalkBox op = child.originParent();
+                out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
+            } else {
+                maskTexts(child, out);
+            }
+        }
+        return out;
+    }
+
+    private void emitPlain(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
+        boolean valueControl = ElementTraits.isValueControl(box.node.tag);
+        Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
+        if (box.layer.hasSelf()) drawOwn(box, clip, parentId, pref, null);
+        if (!valueControl) {
+            kids(box, cc, KIDS_PLAIN);
+            if (box.layer.wantsScrollbars()) drawScrollbars(box, clip);
+        }
+    }
+
+    private void emitZPass(WalkBox rootBox, Ctx cc, int mask) {
+        List<ZEntry> entries = new ArrayList<>();
+        collectZPass(rootBox, cc.clip(), cc.parentId(), cc.parentRef(), mask, entries);
+        if (entries.isEmpty()) return;
+        entries.sort((a, b) -> Integer.compare(a.box.layer.zIndex, b.box.layer.zIndex));
+        for (ZEntry e : entries) {
+            if (e.hoist && e.box.layer.backdrop() != null) drawBackdrop(e);
+            emitStacking(e.box, e.clip, e.parentId, e.parentRef);
+        }
+    }
+
+    /**
+     * {@code ::backdrop} を箱の錨より先に描く。項目の親は箱の錨なので、箱の錨を先に組む（{@link ItemComposer#composeAnchor}。描くときは同じ錨を使う。
+     * 以前は列を組み終えてから錨の位置を引いていた）。
+     */
+    private void drawBackdrop(ZEntry e) {
+        WalkBox box = e.box;
+        if (box.anchor() == null && box.layer.hasSelf() && !box.layer.ops().isEmpty()) {
+            composer.composeAnchor(box.layer.ops(), box, WalkSupport.effectiveParentNodeBox(box, e.parentId), e.clip, e.parentId,
+                    e.parentRef, layerOf(box), painter.anim);
+        }
+        scratch.beginLocal(box.x(), box.y());
+        painter.drawBackdrop(scratch, box.layer, box.layer.backdrop(), WalkSupport.boxHasOwnNode(box));
+        composer.composeLocal(scratch, null, null, null, null, box, null, null, null);
+    }
+
+    private void collectZPass(WalkBox container, ClipRect clip, String parentId, AnchorSlot pref, int mask, List<ZEntry> outEntries) {
+        for (WalkBox child : container.paintChildren()) {
+            int prop = child.layer.propagatedLayers;
+            if ((prop & mask) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, clip);
+            if (child.layer.stackingKind == StackingKind.STACKING) {
+                boolean topLayer = child.layer.isTopLayer();
+                int z = child.layer.zIndex;
+                boolean matches = topLayer ? (mask & SceneLayer.LAYER_HOIST) != 0
+                        : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
+                        : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
+                if (matches) outEntries.add(new ZEntry(child, cClip, parentId, pref, topLayer));
+                if ((mask & SceneLayer.LAYER_HOIST) != 0 && !ElementTraits.isValueControl(child.node.tag)
+                        && (child.layer.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
+                    Ctx cc = enterChildren(child, cClip, parentId, pref);
+                    collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), SceneLayer.LAYER_HOIST, outEntries);
+                }
+            } else if (!ElementTraits.isValueControl(child.node.tag)) {
+                Ctx cc = enterChildren(child, cClip, parentId, pref);
+                collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), mask, outEntries);
+            }
+        }
+    }
+
+    private void emitBlocksPass(WalkBox container, Ctx ctx) {
+        for (WalkBox child : container.paintChildren()) {
+            if ((child.layer.propagatedLayers & SceneLayer.LAYER_BLOCK) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, ctx.clip());
+            StackingKind k = child.layer.stackingKind;
+            if (k == StackingKind.BLOCK) {
+                boolean valueControl = ElementTraits.isValueControl(child.node.tag);
+                Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
+                if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
+                if (!valueControl) kids(child, cc, KIDS_BLOCKS);
+            } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.node.tag)
+                    && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
+                emitBlocksPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+            }
+        }
+    }
+
+    private void emitFloatsPass(WalkBox container, Ctx ctx) {
+        for (WalkBox child : container.paintChildren()) {
+            if ((child.layer.propagatedLayers & SceneLayer.LAYER_FLOAT) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, ctx.clip());
+            StackingKind k = child.layer.stackingKind;
+            if (k == StackingKind.FLOAT) {
+                emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
+            } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.node.tag)) {
+                emitFloatsPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+            }
+        }
+    }
+
+    private void emitInlinesPass(WalkBox container, Ctx ctx) {
+        for (WalkBox child : container.paintChildren()) {
+            if ((child.layer.propagatedLayers & SceneLayer.LAYER_INLINE) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, ctx.clip());
+            StackingKind k = child.layer.stackingKind;
+            if (k == StackingKind.ATOMIC) {
+                emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
+            } else if (k == StackingKind.INLINE) {
+                boolean valueControl = ElementTraits.isValueControl(child.node.tag);
+                Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
+                if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
+                if (!valueControl && (child.layer.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(child, cc);
+            } else if (k == StackingKind.BLOCK && !ElementTraits.isValueControl(child.node.tag)) {
+                emitInlinesPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+            }
+        }
+    }
+
+    private void emitPos0Pass(WalkBox container, Ctx ctx) {
+        for (WalkBox child : container.paintChildren()) {
+            if ((child.layer.propagatedLayers & SceneLayer.LAYER_POS0) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, ctx.clip());
+            StackingKind k = child.layer.stackingKind;
+            if (k == StackingKind.STACKING) {
+                if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, ctx.parentId(), ctx.parentRef());
+            } else if (k == StackingKind.POSITIONED) {
+                emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
+                if (!ElementTraits.isValueControl(child.node.tag) && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
+                    emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+                }
+            } else if (!ElementTraits.isValueControl(child.node.tag)) {
+                emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+            }
+        }
+    }
+
+    private void emitAfterPass(WalkBox container, Ctx ctx) {
+        for (WalkBox child : container.paintChildren()) {
+            if ((child.layer.propagatedLayers & SceneLayer.LAYER_AFTER) == 0 || !isVisible(child)) continue;
+            ClipRect cClip = clipForChild(child, ctx.clip());
+            StackingKind k = child.layer.stackingKind;
+            if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.node.tag)) {
+                Ctx cc = enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
+                if ((child.layer.children.propagatedLayers & SceneLayer.LAYER_AFTER) != 0) emitAfterPass(child, cc);
+                if (child.layer.wantsScrollbars()) drawScrollbars(child, cClip);
+            }
+        }
+    }
+
+    private boolean isVisible(WalkBox box) {
+        SceneLayer l = box.layer;
+        if (l.displayNone() || ElementTraits.isOption(l.node.tag)) return false;
+        return !l.contentVisibilityAuto() || dynamic.nearViewport(box.x(), box.y(), box.w(), box.h());
+    }
+
+    // ---- 箱自身・子の文脈 ----
+
+    private void drawOwn(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
+        boolean ownNode = WalkSupport.boxHasOwnNode(box);
+        WalkBox origin = WalkSupport.effectiveParentNodeBox(box, parentId);
+        DrawOps ops = box.layer.ops();
+        if (!ops.isEmpty() && box != canvasSource && !box.layer.verticalWrapper()) {
+            // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
+            composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
+        } else {
+            // 祖先に依る箱（背景をキャンバスに譲った html / body・親の ::first-line を読む縦書きの包み箱）は毎フレーム作る
+            scratch.beginLocal(box.x(), box.y());
+            fragIds.set(0);
+            WalkBox op = box.originParent(), parent = box.paintParent();
+            painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
+                    parent != null ? parent.layer.firstLine : null, null, null, origin != null, ownNode, box == canvasSource);
+            composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
+        }
+        Content content = box.content;
+        if (content != null) { // 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す
+            WalkSupport.contentNodeOps(scratch, box, content.id);
+            moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
+            try {
+                composer.composeFinal(scratch, box);
+            } finally {
+                scratch.beginFinal();
+            }
+            content.anchor = composer.lastNode(content.id);
+        }
+    }
+
+    /**
+     * 箱 {@code box} の子の文脈（1 度だけ作る）。スクロールコンテナが中身を 1 つの節にまとめられるなら、中身をスクロール 0 で組むと決め（決めるときは
+     * 子をスクロール 0 の位置で見る）、子の親の錨を中身の節にする。まとめられなければ今のスクロール量で組む。
+     */
+    private Ctx enterChildren(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
+        if (box.childCtx != null) return box.childCtx;
+        ClipRect childClip = WalkSupport.computeChildClipRect(box, clip, rootW, rootH);
+        // 子の親の錨は、自分の錨を出す箱だけ（匿名・大きさ 0 の箱は錨を出さないので、親の錨を素通しする。座標の原点も同じ規則）
+        boolean root = "root".equals(box.node.tag), own = WalkSupport.boxHasOwnNode(box);
+        String childParent = root ? null : own ? box.node.key() : parentId;
+        AnchorSlot childRef = root ? null : own ? box : pref;
+        if (WalkSupport.mayScrollAsOneNode(box, followedScrollers)) {
+            box.setUnscrolled(true);
+            List<StickyShift> stickies = WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH);
+            if (stickies == null) {
+                box.setUnscrolled(false);
+            } else {
+                Content content = new Content(box, box.node.scrollContentKey(), childClip, stickies, WalkSupport.paintsContentTogether(box));
+                box.content = content;
+                contents.add(content);
+                float dy = box.actualScrollY();
+                for (StickyShift st : stickies) moves.put(st.nodeId(), new float[]{0f, st.extraAt(dy)});
+                childParent = content.id;
+                childRef = content;
+            }
+        }
+        box.childCtx = new Ctx(childClip, childParent, childRef);
+        return box.childCtx;
+    }
+
+    private static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
+        if (!child.isAbsolute()) return flowClip;
+        WalkBox cb = WalkSupport.containingBlock(child);
+        if (cb == null) return null;
+        return cb.childCtx != null ? cb.childCtx.clip() : flowClip;
+    }
+
+    private void drawScrollbars(WalkBox box, ClipRect clip) {
+        Content content = box.content;
+        try {
+            if (!WalkSupport.scrollbarOps(scratch, box, clip, content)) return;
+            if (content != null) { // つまみは組んだときと同じ整数の位置へ（小数のまま動かすと角の縁の画素が組み直しと違う）
+                float dx = box.actualScrollX(), dy = box.actualScrollY();
+                if (content.thumbVId != null) moves.put(content.thumbVId, new float[]{0f, Math.round(content.fy0 + content.ky * dy)});
+                if (content.thumbHId != null) moves.put(content.thumbHId, new float[]{Math.round(content.fx0 + content.kx * dx), 0f});
+            }
+            composer.composeFinal(scratch, box);
+        } finally {
+            scratch.beginFinal();
+        }
+    }
+}

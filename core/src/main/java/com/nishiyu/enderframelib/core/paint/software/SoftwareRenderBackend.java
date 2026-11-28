@@ -167,7 +167,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public void render(PreparedFrame p) {
         PreparedFrame q = frameDamage.take(p, clearColor, hostFilter()); // 最後に準備した値でなければ組み直して全面
         SceneDamage.Rects rects = q.damage();
-        if (q.drawList().isEmpty()) { // 描く項目が無い（シーンから組んだ列が空でも）: 塗りの色だけ
+        if (q.frame().isEmpty()) { // 描くものが無い: 塗りの色だけ
             raster.clearAll(clearColor);
             frameDamage.reset();
             return;
@@ -226,7 +226,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
         // 範囲は GPU の描画器が描くかを決めるのに使う（prepare）。描くときは GPU が全面を描くので、塗りは範囲で絞らない
         PreparedFrame q = frameDamage.take(p, clearColor, hostFilter());
         SceneDamage.Rects rects = q.damage();
-        if (q.drawList().isEmpty()) { frameDamage.reset(); return; }
+        if (q.frame().isEmpty()) { frameDamage.reset(); return; }
         route.begin(gpu);
         walker.setScrollSnapDpr(gpu != null && gpu.snapsScrollOffsets() ? dpr : 0f);
         raster.beginFrame();

@@ -17,8 +17,8 @@ import java.util.Locale;
  *
  * <p><b>使い方</b>:
  * <pre>{@code
- * long t0 = StageProfiler.begin(PipelineStage.DISPLAY_LIST);
- * try { ... } finally { StageProfiler.end(PipelineStage.DISPLAY_LIST, t0); }
+ * long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
+ * try { ... } finally { StageProfiler.end(PipelineStage.PAINT_TREE, t0); }
  * }</pre>
  * 同じ段を同じスレッドで入れ子にはしない（割り当て量の始点を段ごとに 1 つしか覚えない）。違う段の入れ子はよい。
  *

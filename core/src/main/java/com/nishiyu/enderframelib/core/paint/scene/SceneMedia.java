@@ -18,7 +18,7 @@ public final class SceneMedia {
         if (scene == null) return List.of();
         List<SceneVideo> out = null;
         DrawOps.Cursor c = null;
-        for (SceneLayer layer : scene.byNodeId().values()) {
+        for (SceneLayer layer : scene.nodeLayers()) {
             String tag = layer.node != null ? layer.node.tag : null;
             DrawOps ops = layer.ops();
             if (tag == null || ops == null || ops.count() == 0 || !(ElementTraits.isMediaPlayer(tag) || ElementTraits.isImage(tag))) continue;

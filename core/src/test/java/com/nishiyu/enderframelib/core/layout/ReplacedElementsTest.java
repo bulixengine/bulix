@@ -77,7 +77,7 @@ class ReplacedElementsTest {
 
     @Test
     void layoutAndPaintNoLongerHardcodeHostTags() throws IOException {
-        for (String f : List.of("paint/scene/SceneHitTest.java", "paint/scene/SceneQuery.java", "paint/SceneAdapterBox.java",
+        for (String f : List.of("paint/scene/SceneHitTest.java", "paint/scene/SceneQuery.java", "paint/WalkBox.java",
                 "layout/fragment/GridFlow.java", "layout/fragment/FlexFlow.java",
                 "layout/fragment/BlockFlow.java", "layout/fragment/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
@@ -85,7 +85,7 @@ class ReplacedElementsTest {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（ReplacedElements 経由にする）");
             }
         }
-        String painter = Files.readString(CORE.resolve("paint/SceneDisplayListAdapter.java"))
+        String painter = Files.readString(CORE.resolve("paint/SceneTraversal.java")) + Files.readString(CORE.resolve("paint/WalkSupport.java"))
                 + Files.readString(CORE.resolve("paint/scene/SceneEmitter.java"));
         assertFalse(painter.contains("\"mc-"), "描画にホスト固有タグを直書きしない");
     }

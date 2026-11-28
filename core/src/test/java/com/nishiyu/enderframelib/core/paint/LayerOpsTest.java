@@ -50,7 +50,7 @@ class LayerOpsTest {
     }
 
     private static List<DisplayItem> items(Built b) {
-        return new SceneDisplayListAdapter(W, H, b.doc.sheet.keyframes).emit(b.scene, DynamicSceneState.of(new ScrollState(), W, H));
+        return com.nishiyu.enderframelib.common.TestItems.of(b.scene, DynamicSceneState.of(new ScrollState(), W, H), b.doc.sheet.keyframes);
     }
 
     private static SceneLayer layer(Built b, String id) {
