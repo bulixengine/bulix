@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -27,6 +26,6 @@ final class V3Fresh {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
-        return new SceneDisplayListAdapter(w, h, doc.sheet.keyframes).emit(scene, DynamicSceneState.of(ui.scrollState(), w, h));
+        return TestItems.of(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes);
     }
 }

@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * フレームのシーンと、その時の動的な値・組み方の入力（M3b-4b-4a。M3b-4c-2a からフレームの値 {@link RenderFrame} の一部）。描画器はこれから
- * 表示項目の列を組み（{@link FrameComposer}。M3b-4c-2b-2b からビューは列を持たない）、描き直す範囲（{@link SceneDamage}）と保持層にできる
- * スクロールコンテナの中身（列の階層 {@link FrameStructure}）を求める。
+ * 描き直す範囲（{@link SceneDamage}）を求め、走査器（{@link SceneWalker}）が描くときにシーンをたどる（M3b-4.24b。保持層にできるスクロール
+ * コンテナの中身は、たどりの入れ子で決まる）。
  *
  * @param scene              シーン
  * @param dynamic            今のスクロール量とビューポート

@@ -11,8 +11,8 @@ import java.util.RandomAccess;
  * 描画器へ渡す 1 つのフレームの値（M3b-4c-2a。計画書 §1.6 決定 V）。ホストはフレームごとにこれを 1 つ作り、描画器は
  * {@link RenderBackend#prepare}・{@link RenderBackend#render} でこれだけを読む。
  *
- * @param items    シーンの無いフレームの描く列（シーンのあるフレームは持たない。列は描画器が準備でシーンから組む〔{@link FrameComposer}。M3b-4c-2b-2b〕。
- *                 列だけのフレームはテストと 1 回だけの描画の道具で、M3b-4c-3 で消す）
+ * @param items    シーンの無いフレームの描く列（シーンのあるフレームは持たない。走査器が描くときにシーンをたどる。M3b-4.24b）。
+ *                 列だけのフレームはテストと 1 回だけの描画の道具で、M3b-4.30 で消す）
  * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。列の後ろに描く。前のフレームと今の範囲を描き直す）
  * @param offsets  節ごとの描画上の平行移動（スクロールの中身・つまみ・sticky と利用者の移動。{@code UiView#paintOffsets}）
  * @param scene    列を組んだシーンと動的な値（無ければ null。描き直す範囲を求めず全面を描く）
@@ -38,7 +38,7 @@ public record RenderFrame(List<DisplayItem> items, List<DisplayItem> overlays, P
         return new RenderFrame(items, List.of(), offsets, null, null, nowMs);
     }
 
-    /** シーンの無いフレームの描く列（列の後ろに重ね描き。写さない）。シーンのあるフレームの列は準備した値 {@link PreparedFrame#drawList}。 */
+    /** シーンの無いフレームの描く列（列の後ろに重ね描き。写さない）。シーンのあるフレームは列を持たず、走査器がシーンをたどる。 */
     public List<DisplayItem> drawList() {
         return overlays.isEmpty() ? items : new Joined(items, overlays);
     }

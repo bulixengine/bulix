@@ -16,7 +16,7 @@ import java.util.Map;
  * body の背景が同じ鍵、背景のタイルは 16 枚を超えると折り返す）ので、節の中では項目の ID で引く。節を持たない項目（文字列から作った鍵）は
  * 番号 0 の節にまとめる。</p>
  *
- * <p>後片付けは実時間でなく印で行う（{@link #retainNodesOf}）: 項目の列の構造が変わったとき、列にある節に印を付け、印の無い節の状態を
+ * <p>後片付けは実時間でなく印で行う（{@link #retainNodes}）: シーンの構造が変わったとき、走査がたどった節に印を付け、印の無い節の状態を
  * まとめて捨てる。状態の寿命は「節が列にある間」で、節が残る限り、いったん消えた部品の状態も残る（同じ部品が戻ったときに遷移が続く）。</p>
  *
  * <p>描く側と当たり判定の側が同じ表を引くので、表の出し入れは同期する（状態そのものの読み書きは呼び出し側の責任）。</p>
@@ -110,13 +110,14 @@ public final class AnimationStates {
     }
 
     /**
-     * 列 {@code items} にある節の状態だけを残し、他の節の状態を捨てる（列の構造が変わったときに描く側が呼ぶ。実時間は見ない）。
+     * 節の番号 {@code nodes}（先頭の {@code n} 個。走査がたどった節）の状態だけを残し、他の節の状態を捨てる（シーンが別の実体になったフレームで
+     * 走査器が呼ぶ。M3b-4.24b。実時間は見ない）。
      */
-    public synchronized void retainNodesOf(List<DisplayItem> items) {
+    public synchronized void retainNodes(int[] nodes, int n) {
         if (byNode.isEmpty()) return;
         int mark = ++sweepMark;
-        for (int i = 0, n = items.size(); i < n; i++) {
-            NodeStates ns = byNode.get(nodeOf(items.get(i)));
+        for (int i = 0; i < n; i++) {
+            NodeStates ns = byNode.get(nodes[i]);
             if (ns != null) ns.mark = mark;
         }
         for (Iterator<NodeStates> it = byNode.values().iterator(); it.hasNext(); ) {

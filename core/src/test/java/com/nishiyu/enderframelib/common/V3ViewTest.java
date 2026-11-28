@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -313,10 +312,8 @@ class V3ViewTest {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
-        List<DisplayItem> fresh = new SceneDisplayListAdapter(w, h, doc.sheet.keyframes)
-                .emit(scene, DynamicSceneState.of(ui.scrollState(), w, h));
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
-        b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(fresh, 0));
+        b.render(TestItems.frame(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes, 0));
         Pixmap a = live.pixmap(), z = b.pixmap();
         int diff = 0;
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (a.get(x, y) != z.get(x, y)) diff++;

@@ -123,13 +123,6 @@ public class CssAnimator {
         return s != null ? s.peek(nodeHandle, id) : null;
     }
 
-    /** 列 {@code items} にある節の状態だけを残す（列の構造が変わったとき。{@link AnimationStates#retainNodesOf}）。 */
-    public static void retainNodesOf(String sessionId, List<DisplayItem> items) {
-        if (sessionId == null) return;
-        AnimationStates s = store().statesFor(sessionId, false);
-        if (s != null) s.retainNodesOf(items);
-    }
-
     private static float parseFloatSafe(String s, float fallback) {
         if (s == null || s.isEmpty()) return fallback;
         try {

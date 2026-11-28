@@ -1,0 +1,236 @@
+package com.nishiyu.enderframelib.core.paint;
+
+import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.paint.model.ClipRect;
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
+import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 走査（{@link SceneTraversal}）が層をたどる間の、1 つの層の文脈（M3b-4.24b。計画書 §3.4。以前の一時アダプタの親つきの箱 {@code SceneAdapterBox}
+ * と子の文脈を置き換えた）: 層・親・組む位置・子を描く範囲（カリング）・中身をスクロール 0 で組むか・子のクリップと親の錨・自分の錨。
+ * 1 回の走査の間だけ作り、フレームをまたいで持たない。
+ *
+ * <p><b>座標</b>: 組む位置は絶対座標。中身を 1 つの節にまとめたスクロールコンテナ（{@link #unscrolled}）の中は、スクロール 0 の位置で組み、
+ * 今のスクロール量は中身の節の移動として描くときに足す。コンテナが中身をまとめるかは、走査がそのコンテナに入るとき（{@link SceneTraversal}）に
+ * 決め、決めが変われば作った子を捨てて組み直す（以前の、組んでから組み直す試行の輪を置き換えた）。</p>
+ */
+final class WalkBox implements SceneTraversal.AnchorSlot {
+    final SceneLayer layer;
+    final HtmlNode node;
+    private final WalkBox parent;
+    private final float x, y;
+    private final DynamicSceneState dynamic;
+    private final float stickyDy;
+    /** 親から受けた子を描く範囲（組む座標。null ならカリングしない。{@link #kidCull}）。 */
+    private final float[] cullBase;
+    /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
+    private boolean unscrolled;
+    private List<WalkBox> kids;
+    private List<WalkBox> allKids;
+    private boolean culledAny;
+
+    // ---- 走査が書く（1 回の走査の間だけ） ----
+    /** 子の文脈（子のクリップ・子の親の錨の ID と錨。{@link SceneTraversal#enterChildren} で 1 度だけ作る）。 */
+    SceneTraversal.Ctx childCtx;
+    /** 中身を 1 つの節にまとめたときの中身（無ければ null）。 */
+    SceneTraversal.Content content;
+    /** 層の指定（効果・マスク）と、マスクの命令（{@link SceneTraversal#layerOf}。まだ求めていなければ {@link #specDone} が偽）。 */
+    LayerSpec spec;
+    OpList maskOps;
+    boolean specDone;
+    /** 自分の錨（まだ組んでいなければ null）と、描く前に先に組んだか（{@code ::backdrop} の親。描くときに使う）。 */
+    private WalkAnchor anchor;
+    private boolean anchorEarly;
+
+    private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, DynamicSceneState dynamic, float stickyDy, float[] cullBase) {
+        this.layer = layer;
+        this.node = layer.node;
+        this.parent = parent;
+        this.x = x;
+        this.y = y;
+        this.dynamic = dynamic;
+        this.stickyDy = stickyDy;
+        this.cullBase = cullBase;
+    }
+
+    /** 根の箱。{@code cull} は描く範囲（ビューポートの座標。null ならカリングしない）。 */
+    static WalkBox root(SceneLayer root, DynamicSceneState dynamic, float[] cull) {
+        DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, root.w, root.h);
+        return new WalkBox(root, null, 0f, 0f, dyn, 0f, cull);
+    }
+
+    @Override
+    public WalkAnchor anchor() { return anchor; }
+
+    /** 自分の錨を組んだ（{@code early} なら描く前に先に組んだ）。 */
+    void setAnchor(WalkAnchor a, boolean early) {
+        this.anchor = a;
+        this.anchorEarly = early;
+    }
+
+    /** 先に組んだまま描いていない錨を受け取る（無ければ null）。 */
+    WalkAnchor takeEarlyAnchor() {
+        if (!anchorEarly) return null;
+        anchorEarly = false;
+        return anchor;
+    }
+
+    // ---- スクロール 0 で組むか ----
+
+    boolean unscrolled() { return unscrolled; }
+
+    /** 中身をスクロール 0 で組むかを決める。決めが変われば作った子を捨てる（子の位置はこの決めで変わる）。 */
+    void setUnscrolled(boolean on) {
+        if (on == unscrolled) return;
+        unscrolled = on;
+        kids = null;
+        allKids = null;
+        culledAny = false;
+    }
+
+    /** 子を組むときに引くスクロール量（スクロール 0 で組むなら 0）。 */
+    float scrollUsedX() { return unscrolled ? 0f : dynamic.scrollX(layer); }
+
+    float scrollUsedY() { return unscrolled ? 0f : dynamic.scrollY(layer); }
+
+    float actualScrollX() { return dynamic.actualScrollX(layer); }
+
+    float actualScrollY() { return dynamic.actualScrollY(layer); }
+
+    /**
+     * 子を描く範囲（子の組む座標）: 親から受けた範囲。中身をスクロール 0 で組むなら、描くときに今のスクロール量だけ戻すので、見える中身は組む座標で
+     * （範囲 + 今のスクロール量）。範囲はポートで狭めずビューポートの大きさのまま（GPU の保持層が後のフレームで使う画素を全部含む）。
+     */
+    private float[] kidCull() {
+        float[] r = cullBase;
+        if (r == null || !unscrolled) return r;
+        float sx = actualScrollX(), sy = actualScrollY();
+        return new float[]{r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy};
+    }
+
+    /** 子 {@code c} が親から受ける範囲（変形・フィルター・補間・sticky・アンカー追従の下は、組む座標が描く位置を表さないのでカリングしない）。 */
+    private float[] cullFor(SceneLayer c, float[] mine) {
+        if (mine == null) return null;
+        if (c.transform != null || (c.effects != null && !c.effects.filters().isEmpty()) || c.animates()
+                || c.sticky != null || c.follow != null) return null;
+        return mine;
+    }
+
+    private WalkBox createChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine) {
+        WalkBox o = layer.isOrigin() ? this : originParent();
+        float ox = o != null ? o.x : 0f, oy = o != null ? o.y : 0f;
+        if (o != null && o.isScrollContainer()) {
+            ox -= o.scrollUsedX();
+            oy -= o.scrollUsedY();
+        }
+        float cx = ox + chunkOx + c.x;
+        float cy = oy + chunkOy + c.y;
+        float[] cc = cullFor(c, mine);
+        if (c.follow == null && c.sticky == null) return new WalkBox(c, this, cx, cy, dynamic, 0f, cc);
+        float[] d = dynamic.anchorShift(c);
+        if (d != null) {
+            cx += d[0];
+            cy += d[1];
+        }
+        float[] stick = null;
+        if (c.sticky != null) {
+            WalkBox port = this;
+            while (port != null && !port.isScrollContainer()) port = port.parent;
+            float portX = port != null ? port.x + port.bL() : 0f;
+            float portY = port != null ? port.y + port.bT() : 0f;
+            float portW = port != null ? Math.max(0f, port.w() - port.bL() - port.bR()) : dynamic.viewportW;
+            float portH = port != null ? Math.max(0f, port.h() - port.bT() - port.bB()) : dynamic.viewportH;
+            stick = dynamic.stickyOffset(c, cx, cy, portX, portY, portW, portH,
+                    x + bL() + layer.pL, y + bT() + layer.pT, x + w() - bR() - layer.pR, y + h() - bB() - layer.pB);
+        }
+        if (stick == null) return new WalkBox(c, this, cx, cy, dynamic, 0f, cc);
+        return new WalkBox(c, this, cx + stick[0], cy + stick[1], dynamic, stick[1], cc);
+    }
+
+    /**
+     * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばす。包含矩形が描く位置を表さない層
+     * （{@code SceneChunk#hasDynamicBounds}）のチャンクは飛ばさない。
+     */
+    List<WalkBox> paintChildren() {
+        if (kids == null) {
+            float[] mine = kidCull();
+            float[] r = layer.isOrigin() ? mine : null;
+            float bx = x, by = y;
+            if (r != null && isScrollContainer()) {
+                bx -= scrollUsedX();
+                by -= scrollUsedY();
+            }
+            SceneChildren sc = layer.children;
+            List<WalkBox> out = new ArrayList<>(r == null ? sc.size : Math.min(sc.size, 64));
+            for (int k = 0; k < sc.chunks.length; k++) {
+                SceneChunk c = sc.chunks[k];
+                float cx = sc.chunkX[k], cy = sc.chunkY[k];
+                if (r != null && !c.hasDynamicBounds && c.layers.length > 0
+                        && (bx + cx + c.maxX < r[0] || bx + cx + c.minX > r[2] || by + cy + c.maxY < r[1] || by + cy + c.minY > r[3])) {
+                    culledAny = true;
+                    continue;
+                }
+                for (SceneLayer child : c.layers) out.add(createChild(child, cx, cy, mine));
+            }
+            kids = out;
+        }
+        return kids;
+    }
+
+    /** 飛ばさずに並べた子（中身を 1 つの節にまとめられるかの判定。描く子を飛ばしていなければ {@link #paintChildren} と同じ列）。 */
+    List<WalkBox> allChildren() {
+        List<WalkBox> p = paintChildren();
+        if (!culledAny) return p;
+        if (allKids == null) {
+            float[] mine = kidCull();
+            SceneChildren sc = layer.children;
+            List<WalkBox> out = new ArrayList<>(sc.size);
+            for (int k = 0; k < sc.chunks.length; k++) {
+                float cx = sc.chunkX[k], cy = sc.chunkY[k];
+                for (SceneLayer child : sc.chunks[k].layers) out.add(createChild(child, cx, cy, mine));
+            }
+            allKids = out;
+        }
+        return allKids;
+    }
+
+    WalkBox paintParent() { return parent; }
+
+    WalkBox originParent() {
+        WalkBox p = parent;
+        while (p != null && !p.layer.isOrigin()) p = p.parent;
+        return p;
+    }
+
+    ComputedStyle style() { return layer.style; }
+    float x() { return x; }
+    float y() { return y; }
+    float w() { return layer.w; }
+    float h() { return layer.h; }
+    float bT() { return layer.bT; }
+    float bR() { return layer.bR; }
+    float bB() { return layer.bB; }
+    float bL() { return layer.bL; }
+    float stickyDy() { return stickyDy; }
+    boolean isScrollContainer() { return layer.isScrollContainer(); }
+    boolean isAbsolute() { return layer.isAbsolute(); }
+    DynamicSceneState dynamic() { return dynamic; }
+
+    /** 表示しない箱か（{@code display: none}）。 */
+    boolean displayNone() { return layer.display != null && layer.display.isNone(); }
+
+    /** 子のクリップ（子の文脈を作っていなければ null）。 */
+    ClipRect childClip() { return childCtx != null ? childCtx.clip() : null; }
+
+    @Override
+    public String toString() {
+        return "WalkBox[" + (layer.node != null ? layer.node.key() : "?") + " @" + x + "," + y + "]";
+    }
+}

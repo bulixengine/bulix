@@ -99,7 +99,7 @@ final class PaintSupport {
 
     /**
      * 描画要素を 1 つ命令として足す（M3b-4a）。座標は今の原点（{@link OpList#originX}）からの float のまま持ち、整数に丸めるのは
-     * 組み立て（{@link OpComposer}）の 1 箇所だけ（軸 3）。丸めは幅と高さを個別にせず左右（上下）の辺を丸めて差を取る
+     * 組み立て（{@link ItemComposer}）の 1 箇所だけ（軸 3）。丸めは幅と高さを個別にせず左右（上下）の辺を丸めて差を取る
      * （隣り合う箱の辺が同じ整数に落ち、端数の幅が並んでも隙間や重なりが出ない）。
      */
     static void addElement(OpList elements, String baseNodeId, String id, ElementType type, ImageFitMode fitMode,

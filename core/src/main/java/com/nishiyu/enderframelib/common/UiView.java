@@ -80,8 +80,8 @@ public class UiView implements AutoCloseable {
 
     private volatile String sessionId;
     /**
-     * ユーザー操作（ドラッグ等）による描画平行移動（C6）。スクロールの中身の移動は描画器が列を組むときに足す（{@code ScrollTranslation}。
-     * M3b-4c-2b-2b でビューの列とスクロールの平行移動の表を削除した）。
+     * ユーザー操作（ドラッグ等）による描画平行移動（C6）。スクロールの中身の移動は走査がまとめた中身の節の錨に渡す（M3b-4.24b。
+     * M3b-4.15 でビューの列とスクロールの平行移動の表を削除した）。
      */
     private final PaintOffsets userPaintOffsets = new PaintOffsets();
     /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
@@ -304,8 +304,8 @@ public class UiView implements AutoCloseable {
 
     /**
      * 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の写し）。シーンの位置に変形とともに足す（MOD のデスクトップの要素の外形）。
-     * スクロールコンテナの中身の移動は描画器が動的な値から足し（{@code ScrollTranslation}）、ビューは持たない（M3b-4c-2b-3b-2b-3 で、列を組むテストの道具
-     * {@code TestItems#offsets} へ移した）。
+     * スクロールコンテナの中身の移動は走査器が動的な値から足し（中身の節の錨の移動。M3b-4.24b）、ビューは持たない（列から画面の位置を読むテストの道具は
+     * {@code TestItems#offsets}）。
      */
     public PaintOffsets paintOffsets() {
         return userPaintOffsets.snapshot();

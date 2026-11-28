@@ -50,7 +50,7 @@ public final class ShowcaseApp {
             }
             // シーンの層の描画命令から文字を探し、要素の位置はシーンから引く（表示項目の列は本体に無い。M3b-4c-2b-3b-2b-3）
             var cursor = new com.nishiyu.enderframelib.core.paint.scene.DrawOps.Cursor();
-            for (var layer : v.ui().scene().byNodeId().values()) {
+            for (var layer : v.ui().scene().nodeLayers()) {
                 if (layer.ops() == null) continue;
                 cursor.reset(layer.ops());
                 while (cursor.next()) {
@@ -222,7 +222,7 @@ public final class ShowcaseApp {
                     wallBlock = System.nanoTime();
                 }
             }
-            System.out.printf("render-only: %.2f ms/frame cpu, %.1f ms/frame wall (%d layers)%n", (mx.getCurrentThreadCpuTime() - c0) / 1e6 / n, (System.nanoTime() - w0) / 1e6 / n, view.ui().scene().byNodeId().size());
+            System.out.printf("render-only: %.2f ms/frame cpu, %.1f ms/frame wall (%d layers)%n", (mx.getCurrentThreadCpuTime() - c0) / 1e6 / n, (System.nanoTime() - w0) / 1e6 / n, view.ui().scene().nodeLayers().size());
         }
     }
 

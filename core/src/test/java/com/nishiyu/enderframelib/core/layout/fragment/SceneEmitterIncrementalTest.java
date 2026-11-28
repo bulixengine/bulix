@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
+import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -211,9 +211,8 @@ class SceneEmitterIncrementalTest {
             };
             SpikeView v = new SpikeView(html, 640, 480);
             SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-            SceneDisplayListAdapter adapter = new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes);
-            DynamicSceneState dyn = DynamicSceneState.of(null, v.vw, v.vh);
-            adapter.emit(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh), dyn);
+                DynamicSceneState dyn = DynamicSceneState.of(null, v.vw, v.vh);
+            TestItems.of(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh), dyn, v.doc.sheet.keyframes);
             Random rnd = new Random(kind.hashCode() * 17L + 3);
             for (int step = 0; step < 60; step++) {
                 List<HtmlNode> elems = new ArrayList<>();
@@ -235,10 +234,10 @@ class SceneEmitterIncrementalTest {
                     op = IncrementalOracleTest.mutate(v, rnd, step);
                 }
                 DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
-                List<DisplayItem> inc = adapter.emit(scene, dyn);
+                List<DisplayItem> inc = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
                 DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                         .emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
-                List<DisplayItem> fresh = new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes).emit(freshScene, dyn);
+                List<DisplayItem> fresh = TestItems.of(freshScene, dyn, v.doc.sheet.keyframes);
                 for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
                     if (!inc.get(i).equals(fresh.get(i))) {
                         throw new AssertionError(kind + " step " + step + " (" + op + " on " + target.tag + ") #" + i
@@ -280,17 +279,16 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
-        SceneDisplayListAdapter adapter = new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes);
         DynamicSceneState dyn = DynamicSceneState.of(scroll, v.vw, v.vh);
-        adapter.emit(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh), dyn);
+        DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
         int all = emitter.builtLayers();
-        assertEquals(1, adapter.scrollContents().size(), "中身を 1 つの節にまとめたスクロールコンテナ");
+        assertEquals(1, TestItems.contents(first, dyn, v.doc.sheet.keyframes).size(), "中身を 1 つの節にまとめたスクロールコンテナ");
         v.state.setHoveredNode(v.byId("li20"));
         DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
-        List<DisplayItem> inc = adapter.emit(scene, dyn);
         assertTrue(emitter.builtLayers() < 10, "作り直した節 " + emitter.builtLayers() + " / " + all);
-        assertEquals(new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes).emit(scene, dyn), inc);
-        assertEquals(1, adapter.scrollContents().size(), "使い回したスクロールコンテナの中身の節の記録");
+        DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
+        assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), TestItems.of(scene, dyn, v.doc.sheet.keyframes));
+        assertEquals(1, TestItems.contents(scene, dyn, v.doc.sheet.keyframes).size(), "使い回したスクロールコンテナの中身の節の記録");
     }
 
     /** スクロールの位置は {@link DynamicSceneState} で渡すので、{@link DisplayScene} 自体は一切作り直さない。 */
@@ -299,17 +297,16 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
-        SceneDisplayListAdapter adapter = new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes);
         DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
             DynamicSceneState dyn = DynamicSceneState.of(scroll, v.vw, v.vh);
-            List<DisplayItem> inc = adapter.emit(initial, dyn);
+            List<DisplayItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
             DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                     .emit(v.frame(), v.boxRoot, v.vw, v.vh);
-            SceneDisplayListAdapter fresh = new SceneDisplayListAdapter(v.vw, v.vh, v.doc.sheet.keyframes);
-            assertEquals(fresh.emit(freshScene, dyn), inc, "scrollY=" + y);
-            assertEquals(fresh.scrollContents(), adapter.scrollContents(), "scrollY=" + y + " の中身の節の記録");
+            assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), inc, "scrollY=" + y);
+            assertEquals(TestItems.contents(freshScene, dyn, v.doc.sheet.keyframes), TestItems.contents(initial, dyn, v.doc.sheet.keyframes),
+                    "scrollY=" + y + " の中身の節の記録");
         }
     }
 

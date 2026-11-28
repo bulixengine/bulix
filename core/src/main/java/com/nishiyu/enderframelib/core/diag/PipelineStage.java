@@ -18,8 +18,6 @@ public enum PipelineStage {
     PAINT_TREE("paint-tree"),
     /** measure を飛ばした位置決めだけ（スクロール・ドラッグ）。 */
     REPOSITION("reposition"),
-    /** ディスプレイリスト生成。 */
-    DISPLAY_LIST("display-list"),
     /** 描画バックエンド（{@code ProfilingRenderBackend} 越しの CPU 側の所要）。 */
     PAINT("paint(cpu)"),
     /** GPU 側の所要（タイマークエリ。数フレーム遅れて届く）。 */

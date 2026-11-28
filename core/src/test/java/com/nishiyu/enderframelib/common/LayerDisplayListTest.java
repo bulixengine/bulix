@@ -189,7 +189,7 @@ public class LayerDisplayListTest {
     // ==========================================
 
     /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。M3b-4c-2b-3b-2a）。 */
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements, com.nishiyu.enderframelib.core.paint.FrameStructure structure) {}
+    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements, TestItems.Walked structure) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -198,8 +198,8 @@ public class LayerDisplayListTest {
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
         FrameRender.Frame frame = FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK,
                 new com.nishiyu.enderframelib.core.dom.InteractionState());
-        var composed = new com.nishiyu.enderframelib.core.paint.FrameComposer().compose(frame.renderFrame());
-        return new Rendered(root, composed.items(), composed.structure());
+        TestItems.Walked walked = TestItems.walk(frame.source(), null);
+        return new Rendered(root, walked.items(), walked);
     }
 
     /** 位置 {@code j} の項目が位置 {@code anchor} の錨の子孫か（層の中身）。 */

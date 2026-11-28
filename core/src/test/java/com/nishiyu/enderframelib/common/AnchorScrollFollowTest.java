@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -137,10 +136,8 @@ class AnchorScrollFollowTest {
         p.compiler().remembered(ui.v3.remembered());
         LayoutFragment f = p.frame(doc.root, null, W, H);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), W, H);
-        List<DisplayItem> fresh = new SceneDisplayListAdapter(W, H, doc.sheet.keyframes)
-                .emit(scene, DynamicSceneState.of(ui.scrollState(), W, H));
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
-        b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(fresh, 0));
+        b.render(TestItems.frame(scene, DynamicSceneState.of(ui.scrollState(), W, H), doc.sheet.keyframes, 0));
         Pixmap a = live.pixmap(), z = b.pixmap();
         int diff = 0;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (a.get(x, y) != z.get(x, y)) diff++;

@@ -13,7 +13,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.FragmentLayout;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -77,6 +76,11 @@ class DisplaySceneTest {
             }
         }
         assertTrue(pseudoCount >= 2, "::before / ::after が存在する");
+        // 節 → 層の索引は 1 対多で答える（M3b-4.24b。決定 V）: 層が 1 つの節は 1 つ、索引の全部は描く順で節の層だけ
+        assertEquals(java.util.List.of(la), scene.layersByNodeId(a.nodeId()));
+        assertEquals(java.util.List.of(), scene.layersByNodeId(0), "番号 0（疑似要素）は索引に入らない");
+        assertTrue(scene.nodeLayers().indexOf(la) < scene.nodeLayers().indexOf(lb), "描く順");
+        assertTrue(scene.nodeLayers().stream().allMatch(l -> l.nodeId > 0));
     }
 
     @Test
@@ -221,10 +225,8 @@ class DisplaySceneTest {
 
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
-            List<DisplayItem> items1 = new SceneDisplayListAdapter(W, H, doc.sheet.keyframes)
-                    .emit(scene, DynamicSceneState.of(s1, W, H));
             SoftwareRenderBackend be1 = new SoftwareRenderBackend(W, H, 1f);
-            be1.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items1, 1000));
+            be1.render(com.nishiyu.enderframelib.common.TestItems.frame(scene, DynamicSceneState.of(s1, W, H), doc.sheet.keyframes, 1000));
             assertEquals(0xFF0000FF, be1.pixmap().get(20, 15), "30px スクロールで 2 行目 (#00f) が先頭に来る");
         }
     }

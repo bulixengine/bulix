@@ -144,8 +144,8 @@ public class SceneWalkerTest {
             v.frame(1000L, backend, true);
             SceneWalker walker = new SceneWalker(backend.sessionId());
             RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
-            PreparedFrame p = new PreparedFrame(f, new FrameComposer().compose(f), null, true, null);
-            assertTrue(!walker.changesOutsideScene(p), "描いていない走査器が列を先にたどって動く項目を見つけた");
+            PreparedFrame p = PreparedFrame.full(f);
+            assertTrue(!walker.changesOutsideScene(p), "描いていない走査器がシーンを先にたどって動く項目を見つけた");
             SceneDamage scene = new SceneDamage();
             SceneWalkAccess.damage(v, scene, walker, 1000L, new Recorder());
             assertTrue(walker.changesOutsideScene(new PreparedFrame(f.at(1050L), null, null, true, p)),
@@ -165,45 +165,36 @@ public class SceneWalkerTest {
     }
 
     @Test
-    public void animationsAdvanceWithTimeAndTheGenerationFollowsTheListIdentity() {
+    public void animationsAdvanceWithTimeAndTheGenerationAdvancesEveryWalk() {
         List<DisplayItem> items = items("<style>@keyframes mv { from { transform: translateX(0) } to { transform: translateX(100px) } }</style>"
                 + "<div style='width:20px;height:20px;background:#f00;animation:mv 1s linear infinite'></div>");
         SceneWalker w = new SceneWalker("w-anim");
         Recorder a = run(w, items, 100_000, 1f);
         long gen = w.generation();
         Recorder b = run(w, items, 100_500, 1f);
-        assertEquals(gen, w.generation(), "同じ列なら世代は変わらない（項目の位置で引く描画側の覚えが使える）");
+        assertEquals(gen + 1, w.generation(), "項目はたどるたびに組むので、世代は走査のたびに進む（M3b-4.24b）");
         boolean moved = false;
         for (int i = 0; i < a.visits.size(); i++) moved |= a.visits.get(i).pose().e() != b.visits.get(i).pose().e();
         assertTrue(moved, "時刻で姿勢が変わる");
-        run(w, new ArrayList<>(items), 100_500, 1f);
-        assertNotEquals(gen, w.generation(), "別の列なら世代が進む");
     }
 
     /**
-     * シーンのフレームの項目の親は列の階層（{@link FrameStructure}）から読み、項目の親の鍵・ID から引き直さない（M3b-4c-2b-3b-1）: 同じ列で
-     * 階層だけを変えると、変形する箱の部品の姿勢が変わる。
+     * シーンのフレームの項目の親は走査の入れ子が渡す錨で、項目の親の鍵・ID から引き直さない（M3b-4.24b。以前は列の階層）: シーンの背景は
+     * 変形する箱の錨の回転を受け、同じ項目を重ね描き（親を持たない）に置くと、親の鍵があっても回転を受けない。
      */
     @Test
-    public void parentsComeFromTheFrameStructureNotTheItemKeys() throws Exception {
+    public void parentsComeFromTheTraversalNotTheItemKeys() throws Exception {
         try (StandaloneView v = new StandaloneView("<html><body style='margin:0'><div id=a style='margin:20px;transform:rotate(30deg);"
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
-            FrameComposer.Composed c = new FrameComposer().compose(f);
-            List<DisplayItem> items = c.items();
-            int bg = -1;
-            for (int i = 0; i < items.size(); i++) if ("a_bg".equals(items.get(i).id())) bg = i;
-            assertTrue(bg >= 0 && c.structure().parent(bg) >= 0, "背景は箱の錨の下");
-            FrameStructure.Builder b = new FrameStructure.Builder();
-            b.reset();
-            for (int i = 0; i < items.size(); i++) b.add(i == bg ? -1 : c.structure().parent(i)); // 背景だけ親を外す
-            FrameComposer.Composed detached = new FrameComposer.Composed(items, c.offsets(), c.contents(), b.build());
-            Recorder linked = walk(new PreparedFrame(f, c, null, true, null));
-            Recorder unlinked = walk(new PreparedFrame(f, detached, null, true, null));
-            Matrix2D withParent = poseOf(linked, "a_bg"), without = poseOf(unlinked, "a_bg");
-            assertNotEquals(0.0, withParent.b(), 1e-6, "親の錨の回転を受ける");
-            assertEquals(0.0, without.b(), 1e-9, "階層で親を外すと、項目の親の鍵があっても回転を受けない");
+            DisplayItem bg = com.nishiyu.enderframelib.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
+            assertTrue(bg.hints().parentKey() != 0L || bg.hints().parentId() != null, "前提: 背景は親の鍵を持つ");
+            Recorder rec = walk(PreparedFrame.full(f.withOverlays(List.of(bg))));
+            List<Matrix2D> poses = rec.visits.stream().filter(x -> x.id().equals("a_bg")).map(x -> x.pose()).toList();
+            assertEquals(2, poses.size(), "シーンの背景と重ね描き");
+            assertNotEquals(0.0, poses.get(0).b(), 1e-6, "シーンの背景は親の錨の回転を受ける");
+            assertEquals(0.0, poses.get(1).b(), 1e-9, "重ね描きは親の鍵があっても回転を受けない");
         }
     }
 
@@ -213,10 +204,6 @@ public class SceneWalkerTest {
         rec.walker = w;
         w.run(p, Matrix2D.IDENTITY, rec, null);
         return rec;
-    }
-
-    private static Matrix2D poseOf(Recorder rec, String id) {
-        return rec.visits.stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow().pose();
     }
 
     @Test

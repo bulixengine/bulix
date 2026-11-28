@@ -429,10 +429,10 @@ class ArchitectureHealthTest {
         List<String> out = new ArrayList<>(List.of(
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
                 main + "common/UiHitSupport.java"));
-        for (String c : List.of("SceneAdapterBox", "SceneDisplayListAdapter", "SceneAdapterSupport", "LayerOps", "OpList", "OpComposer",
-                "SceneWalker", "AnimationStates", "ItemSink", "SceneDamage", "FrameStructure", "SceneSource", "FrameDamage",
+        for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "ListFrames",
+                "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
-                "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes", "FrameComposer", "ScrollTranslation",
+                "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
                 "LayerContext", "Painter", "OutsideSceneRecord")) {
             out.add(main + "core/paint/" + c + ".java");
         }
@@ -599,6 +599,10 @@ class ArchitectureHealthTest {
     static final List<String> M3B4B4A_DELETED_TYPES = List.of(
             "PaintSceneDriver", "RetainRanges", "RangeBounds", "DamagePlanner", "ReplayKeys");
 
+    /** M3b-4.24b で走査器がシーンを直接たどるようにして消した、一時アダプタ・描画器の準備の列・列の階層の型。 */
+    static final List<String> M3B424B_DELETED_TYPES = List.of(
+            "SceneDisplayListAdapter", "SceneAdapterBox", "SceneAdapterSupport", "OpComposer", "ItemSink", "FrameComposer", "FrameStructure");
+
     @Test
     void legacyPaintTreeTypesStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
@@ -663,28 +667,31 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M3b-4c-2b-3b-1: 走査器は項目の親・保持層の範囲を、列を組む側がシーンの層をたどって書いた列の階層（{@code FrameStructure}）から読む。
-     * 列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code DisplayItem.keyOf}）を戻さない。
+     * M3b-4.18・4.24b: 走査器は項目の親・保持層の範囲を、シーンのたどり（{@code SceneTraversal}）が渡す錨と入れ子から読む（以前は列の階層
+     * {@code FrameStructure}）。列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code DisplayItem.keyOf}）を戻さない。
      */
     @Test
-    void walkerReadsTheFrameStructureNotKeyIndexes() throws IOException {
+    void walkerReadsTheTraversalNotKeyIndexes() throws IOException {
         List<String> bad = new ArrayList<>();
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScrollContentRanges")));
         Path walker = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/SceneWalker.java");
-        bad.addAll(checkCodeLines(walker, Pattern.compile("\\bkeyOf\\(|Long2IntOpenHashMap|\\.parentKey\\(\\)|\\.parentId\\(\\)")));
+        Path poses = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/WalkPoses.java");
+        for (Path p : List.of(walker, poses)) {
+            bad.addAll(checkCodeLines(p, Pattern.compile("\\bkeyOf\\(|Long2IntOpenHashMap|\\.parentKey\\(\\)|\\.parentId\\(\\)")));
+        }
         // M3b-4c-2b-3b-2a: グループ・マスクの層も列の範囲（錨から何個）でなく階層から引く
         Path spec = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/model/LayerSpec.java");
         bad.addAll(checkCodeLines(walker, Pattern.compile("\\.span\\(\\)|maskFrom|fxAnchors")));
         bad.addAll(checkCodeLines(spec, Pattern.compile("\\bint span\\b|\\bmaskFrom\\b|withSpan\\(")));
-        assertEquals(List.of(), bad, "走査器が列から鍵・ID・範囲で親・グループ・保持層を引き直している（列の階層 FrameStructure を読む。計画書 §3.4 M3b-4c-2b-3b）");
+        assertEquals(List.of(), bad, "走査器が列から鍵・ID・範囲で親・グループ・保持層を引き直している（シーンのたどりが渡す錨を読む。計画書 §3.4 M3b-4.24b）");
     }
 
     /**
-     * M3b-4.24a: 走査器は列を前から 1 回だけ読む（4.24b で列をシーンのたどりに替える前提）。描く前に列を先にたどる処理（グループの部品の数え・
+     * M3b-4.24a・4.24b: 走査器は描く順に 1 回だけたどる（4.24b からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
      * 位置ごとに保持層の範囲を全部なめる照合）を戻さない。補間・外の事情の範囲と描く前の判定は前の走査の記録（{@code OutsideSceneRecord}）から求め、
-     * 描く列を読むのは {@code run} の 1 か所だけ。
+     * 列を読むのはシーンの無いフレーム（テストと 1 回だけの描画の道具）の {@code run} の 1 か所だけ。
      */
     @Test
     void walkerReadsTheListOnceForward() throws IOException {
@@ -692,7 +699,7 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>(checkCodeLines(walker, Pattern.compile("\\bmembers\\[|extraMembers|\\bretainAt\\(")));
         List<String> reads = checkCodeLines(walker, Pattern.compile("\\.drawList\\(\\)"));
         if (reads.size() != 1) bad.addAll(reads);
-        assertEquals(List.of(), bad, "走査器が描く前に列を先にたどっている（列は前から 1 回。計画書 §3.4 M3b-4.24a）");
+        assertEquals(List.of(), bad, "走査器が描く前に先にたどっている（描く順に 1 回。計画書 §3.4 M3b-4.24a・4.24b）");
     }
 
     /**
@@ -726,24 +733,27 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M3b-4c-1a: 一時アダプタの箱 {@code SceneAdapterBox}（M3b-4c-2 でアダプタごと消す）を読むのは、アダプタ自身と、表示項目を組み立てる
-     * 側だけ。残す部品（項目の生成器・{@code LayerOps}・{@code SceneDamage}）は {@code SceneLayer} と明示した置き場所を読む（計画書 §1.4 の 4）。
+     * M3b-4.24b: 走査器がシーンを直接たどるので、一時アダプタ（{@code SceneDisplayListAdapter}・親つきの箱 {@code SceneAdapterBox}・組み立て
+     * {@code OpComposer}・受け口 {@code ItemSink}）・描画器の準備が組む列 {@code FrameComposer}・列の階層 {@code FrameStructure} を戻さない。
+     * たどりの箱 {@code WalkBox} を読むのはたどりの部品だけ（残す部品〔項目の生成器・{@code LayerOps}・{@code SceneDamage}〕は {@code SceneLayer} と
+     * 明示した置き場所を読む。計画書 §1.4 の 4）。
      */
-    static final Set<String> SCENE_ADAPTER_BOX_READERS = Set.of(
-            "SceneAdapterBox.java", "SceneAdapterSupport.java", "SceneDisplayListAdapter.java", "OpComposer.java");
+    static final Set<String> WALK_BOX_READERS = Set.of(
+            "WalkBox.java", "WalkSupport.java", "SceneTraversal.java", "ItemComposer.java");
 
     @Test
-    void sceneAdapterBoxStaysInsideTheAdapter() throws IOException {
+    void legacySceneAdapterTypesStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
         for (String root : roots) {
-            for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("SceneAdapterBox"))) {
+            bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B424B_DELETED_TYPES));
+            for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("WalkBox"))) {
                 String file = hit.substring(0, hit.indexOf(':'));
-                if (!SCENE_ADAPTER_BOX_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add(root + "/" + hit);
+                if (!WALK_BOX_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add(root + "/" + hit);
             }
         }
-        assertEquals(List.of(), bad, "一時アダプタの SceneAdapterBox をアダプタの外が読んだ（生成器・LayerOps・SceneDamage は SceneLayer と置き場所を読む。計画書 §3.4 M3b-4c-1a）");
+        assertEquals(List.of(), bad, "M3b-4.24b で消した一時アダプタ・準備の列・列の階層が戻った、またはたどりの箱 WalkBox をたどりの外が読んだ（計画書 §3.4）");
     }
 
     /**

@@ -272,8 +272,8 @@ class SceneWalkerRetainTest {
     }
 
     /**
-     * 待たせた項目のすぐ後ろが保持層の範囲の始まりでも、範囲の前に描く。実際の文書ではコンテナ自身の背景が間に入るので、列からコンテナの背景を
-     * 外したフレームで確かめる（範囲の始まりで待たせた項目を描かない変異で落ちる）。
+     * 待たせた項目（部品が 1 つの不透明度のグループ）は、後ろの保持層の範囲の前に描く（記録する層へ描かない）。M3b-4.24b から走査器はシーンを
+     * たどるので、コンテナの背景を外した作り物のフレームは作らず、実際の文書で確かめる。
      */
     @Test
     void itemWaitingRightBeforeTheRangeIsDrawnBeforeTheLayerBegins() {
@@ -283,25 +283,7 @@ class SceneWalkerRetainTest {
              StandaloneView v = new StandaloneView(html, 300, 300, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
-            FrameComposer.Composed c = new FrameComposer().compose(f);
-            List<DisplayItem> items = c.items();
-            FrameStructure st = c.structure();
-            assertEquals(1, st.retainCount(), "前提: 保持にできる中身が 1 つ");
-            int drop = -1;
-            for (int i = 0; i < items.size(); i++) if ("s_bg".equals(items.get(i).id())) drop = i;
-            assertTrue(drop >= 0 && drop < st.retainFrom(0), "前提: コンテナの背景が範囲の前にある");
-            List<DisplayItem> kept = new ArrayList<>();
-            FrameStructure.Builder b = new FrameStructure.Builder();
-            b.reset();
-            for (int i = 0; i < items.size(); i++) {
-                if (i == drop) continue;
-                int parent = st.parent(i);
-                b.add(parent > drop ? parent - 1 : parent);
-                kept.add(items.get(i));
-            }
-            int node = st.retainNode(0);
-            b.markContent(node > drop ? node - 1 : node, st.retainToken(0));
-            PreparedFrame p = new PreparedFrame(f, new FrameComposer.Composed(kept, c.offsets(), c.contents(), b.build()), null, true, null);
+            PreparedFrame p = PreparedFrame.full(f);
             Rec r = new Rec((t, id) -> RetainPlan.RECORD);
             new SceneWalker(backend.sessionId()).run(p, Matrix2D.IDENTITY, r, null);
             int head = r.drawn.indexOf("head_bg");

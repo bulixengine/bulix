@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.paint.LayerOps;
-import com.nishiyu.enderframelib.core.paint.SceneDisplayListAdapter;
+import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -92,7 +92,6 @@ class SceneReuseKeyTest {
     private static final class Run {
         final SpikeView v;
         final SceneEmitter emitter;
-        final SceneDisplayListAdapter adapter;
         final DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
         DisplayScene scene;
 
@@ -100,7 +99,6 @@ class SceneReuseKeyTest {
             this.v = v;
             this.emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
             emitter.opsSource(new LayerOps(W, H, v.doc.sheet.keyframes));
-            this.adapter = new SceneDisplayListAdapter(W, H, v.doc.sheet.keyframes);
             this.scene = emitter.emit(v.frame(), v.boxRoot, W, H);
         }
 
@@ -116,8 +114,8 @@ class SceneReuseKeyTest {
                 assertEquals(want.get(i), got.get(i), what + ": 層 #" + i + " の値が作り直したシーンと違う");
             }
             assertEquals(want.size(), got.size(), what + ": 層の数");
-            List<DisplayItem> wi = new SceneDisplayListAdapter(W, H, v.doc.sheet.keyframes).emit(fresh, dyn);
-            List<DisplayItem> gi = adapter.emit(scene, dyn);
+            List<DisplayItem> wi = TestItems.of(fresh, dyn, v.doc.sheet.keyframes);
+            List<DisplayItem> gi = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
             for (int i = 0; i < Math.min(wi.size(), gi.size()); i++) {
                 assertEquals(wi.get(i), gi.get(i), what + ": 項目 #" + i);
             }
