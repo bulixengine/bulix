@@ -161,7 +161,7 @@ public class UiView implements AutoCloseable {
 
     public UiView(String sessionId) {
         this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");
-        this.timers = new UiTimers(sessionId);
+        this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
     }
 

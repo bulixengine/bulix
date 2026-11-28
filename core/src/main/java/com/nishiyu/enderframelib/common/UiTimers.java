@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,6 +15,9 @@ import java.util.function.LongSupplier;
  * 1 つの {@link UiView} が持つ {@code requestAnimationFrame} / {@code setTimeout} / {@code setInterval} の登録簿。
  * ID はプロセス全体で一意なので、{@code cancel*} は所有者が分からなくても登録簿ごとに試せる。
  * 文書（セッション）を閉じると {@link #clear()} で全登録が消える。
+ *
+ * <p>タイマーの時刻は持ち主のビューの時計（{@code UiView#clock}。テストは {@code Clock.Manual}）で読む（M3b-4.25a）。実時間の時計を
+ * 直に読むと、描くフレームが遅いほど毎フレームにタイマーが入り、テストで決まった時刻に再現できない。</p>
  */
 public final class UiTimers {
 
@@ -42,22 +44,27 @@ public final class UiTimers {
         public final boolean recurring;
         public long nextExecutionTime;
 
-        public TimerTask(int id, String sessionId, Runnable runnable, long delayMs, long intervalMs, boolean recurring) {
+        /** {@code dueMs} は最初に実行する時刻（登録簿の時計のミリ秒）。 */
+        public TimerTask(int id, String sessionId, Runnable runnable, long dueMs, long intervalMs, boolean recurring) {
             this.id = id;
             this.sessionId = sessionId;
             this.runnable = runnable;
             this.intervalMs = intervalMs;
             this.recurring = recurring;
-            this.nextExecutionTime = Clock.SYSTEM.millis() + delayMs;
+            this.nextExecutionTime = dueMs;
         }
     }
 
     private final String sessionId;
+    /** タイマーの時計（ミリ秒）。持ち主のビューの時計を読む。 */
+    private final LongSupplier millis;
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
 
-    public UiTimers(String sessionId) {
+    /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。 */
+    public UiTimers(String sessionId, LongSupplier millis) {
         this.sessionId = sessionId != null ? sessionId : "";
+        this.millis = java.util.Objects.requireNonNull(millis, "millis");
     }
 
     public Map<Integer, RafCallback> rafCallbacks() {
@@ -87,7 +94,7 @@ public final class UiTimers {
     public int setTimeout(Runnable runnable, long delayMs) {
         if (runnable == null) return -1;
         int id = ID_GENERATOR.getAndIncrement();
-        timers.put(id, new TimerTask(id, sessionId, runnable, Math.max(0, delayMs), 0, false));
+        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + Math.max(0, delayMs), 0, false));
         return id;
     }
 
@@ -99,7 +106,7 @@ public final class UiTimers {
         if (runnable == null) return -1;
         int id = ID_GENERATOR.getAndIncrement();
         long interval = Math.max(1, intervalMs);
-        timers.put(id, new TimerTask(id, sessionId, runnable, interval, interval, true));
+        timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + interval, interval, true));
         return id;
     }
 
@@ -142,14 +149,18 @@ public final class UiTimers {
         }
     }
 
-    /** 時刻が来たタイマーを実行する（{@code Clock.SYSTEM.millis()} 基準）。 */
-    public void runDueTimers() {
-        runDueTimers(Clock.SYSTEM::millis);
+    /**
+     * 時計の差し替え（{@code StandaloneView#clock}）: 別の時計の時刻は比べられないので、待っているタイマーの時刻を {@code deltaMs} だけ
+     * ずらし、残りの待ち時間を保つ。
+     */
+    public void shiftClock(long deltaMs) {
+        for (TimerTask task : timers.values()) task.nextExecutionTime += deltaMs;
     }
 
-    public void runDueTimers(LongSupplier clock) {
+    /** 時刻が来たタイマーを実行する（登録簿の時計で読む）。 */
+    public void runDueTimers() {
         if (timers.isEmpty()) return;
-        long now = clock.getAsLong();
+        long now = millis.getAsLong();
         for (TimerTask task : new ArrayList<>(timers.values())) {
             if (now < task.nextExecutionTime) continue;
             if (!task.recurring) {

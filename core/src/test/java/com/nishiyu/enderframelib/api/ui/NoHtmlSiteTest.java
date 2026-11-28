@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.api.WebViewSurface;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -153,6 +154,8 @@ class NoHtmlSiteTest {
     void standaloneViewWithoutHtmlRunsTimersAndBuildsDom() throws Exception {
         StandaloneView view = new StandaloneView(640, 360);
         try {
+            Clock.Manual clock = new Clock.Manual();
+            view.clock(clock);
             Element body = view.document().getBody();
             var ticks = State.of(0);
             var bars = map(3, i -> State.of(20 + i * 20));
@@ -185,13 +188,9 @@ class NoHtmlSiteTest {
                 assertEquals("Ticks: 0", $("#ticks", view.root()).getTextContent());
                 assertEquals(3, $$(".progress-bar", view.root()).size());
 
-                // UiTimers.runDueTimers() は System.currentTimeMillis() 基準で発火するため実時間を進める
-                long deadline = System.currentTimeMillis() + 500;
-                while (System.currentTimeMillis() < deadline
-                        && "Ticks: 0".equals($("#ticks", view.root()).getTextContent())) {
-                    Thread.sleep(20);
-                    view.frame(System.currentTimeMillis(), cpu, false);
-                }
+                // タイマーはビューの時計で動く（M3b-4.25a）。実時間を待たずに時計を進める
+                clock.advanceMillis(20);
+                view.frame(20, cpu, false);
                 assertNotEquals("Ticks: 0", $("#ticks", view.root()).getTextContent());
                 assertFalse($("#title", view.root()).getBoundingClientRect().isEmpty());
             }
