@@ -135,14 +135,10 @@ final class PaintSupport {
             x -= ox;
             y -= oy;
         }
-        RenderHints hints = events.hints();
-        if ((ox != 0 || oy != 0) && hints != RenderHints.NONE) {
-            if (hints.shadowShape() != null) hints = hints.withShadowShape(hints.shadowShape().offset(-ox, -oy));
-            if (hints.shaderGradient() != null && !events.isShaderGradientLocal()) {
-                hints = hints.withShaderGradient(hints.shaderGradient().offset(-ox, -oy));
-            }
-        }
-        RenderMeta finalMeta = meta == null && hints == RenderHints.NONE ? null : (meta != null ? meta : RenderMeta.EMPTY).withHints(hints);
+        // 付帯情報は部品の値を命令のメタの語へ直接書く（M3b-4.30d。以前は付帯情報のオブジェクトをメタに載せ直していた）
+        com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder.Hints hints = elements.hints;
+        events.writeHints(hints);
+        if (ox != 0 || oy != 0) hints.shift(-ox, -oy, !events.isShaderGradientLocal());
         long itemKey = key == 0L ? PaintKeys.keyOf(id) : key;
         int flags = elements.flags();
         if (animDef == OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS) {
@@ -150,7 +146,7 @@ final class PaintSupport {
             flags |= DrawOps.INHERIT_TEXT_COLOR_ANIM;
         }
         elements.add(type, flags, fitMode, baseNodeId, id, itemKey, x, y, w, h, text, color, bgColor, events.attrs(), radius, opacity,
-                tx, ty, sx, sy, rot, trans, animDef, finalMeta, line, baseline, lineHeight, run);
+                tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
     }
 
     static void addElement(OpList elements, String baseNodeId, String id, ElementType type, ImageFitMode fitMode,

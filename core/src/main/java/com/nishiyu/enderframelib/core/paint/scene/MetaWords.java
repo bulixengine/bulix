@@ -3,42 +3,64 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
-
-import java.util.function.ToIntFunction;
+import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 
 /**
- * 命令のメタ（{@link RenderMeta}・{@link RenderHints}）を {@link DrawOps} の語に詰める・戻す（M3b-4c-1c。計画書 §1.6 決定 S）。
+ * 命令のメタ（生成器の入力 {@link RenderMeta}）と部品の付帯情報（{@link DrawOpsBuilder.Hints}）を {@link DrawOps} の語に詰める・読む
+ * （M3b-4c-1c。計画書 §1.6 決定 S。M3b-4.30d で付帯情報のオブジェクト {@code RenderHints} を消し、付帯情報も語に直接書く）。
  *
- * <p>メタは箱ごとに作られ（付帯情報が持ち主の節の ID を持つ）、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ
- * 固定の 7 語（印・書体の高さ・ベースライン・行の高さ・変形の原点 2 つ・項目の数）と有る参照の語で並べる。付帯情報が持ち主の ID・その鍵・
- * 書体の名前・節の錨の原点の印だけなら付帯情報のオブジェクトを持たず、持ち主の ID の文字列（命令の持ち主の欄と同じ参照の欄）・鍵の 2 語・書体の名前の参照だけを持つ。
- * 鍵は ID から求め直さない（文字列の鍵はプロセス共有の {@code AtomTable} の番号で、求めると表に文字列を足して以後の番号がずれる）。
- * 戻すときは値の等しいメタを作る（同じ列を読む間は {@link DrawOps.Cursor} が 1 つのメタを 1 度だけ作る）。</p>
+ * <p>メタは箱ごとに作られ、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ並べる: 印の語・固定の 6 語（書体の高さ・
+ * ベースライン・行の高さ・変形の原点 2 つ・項目の数）と、有る欄だけの語（クリップ・角丸・円・角丸の枠の参照、親の錨の ID の参照と鍵の 2 語、
+ * {@code title}・影のぼかし・影の形・グラデーション・遷移の遅れ・緩急・プロパティ・せん断・書体・層の指定）。真偽の欄は印の語のビットだけ。
+ * 欄の語は印のビットの順に並び、層の指定がいちばん後ろ（{@link #withLayer} が足す）。</p>
+ *
+ * <p>鍵は ID から求め直さない（文字列の鍵はプロセス共有の {@code AtomTable} の番号で、求めると表に文字列を足して以後の番号がずれる）。
+ * 読む側は値のオブジェクトに戻さず、描く項目の欄へ写す（{@link #load}）か欄を 1 つだけ読む。</p>
  */
 final class MetaWords {
     private MetaWords() { }
 
+    // ---- 語を持つ欄（ビットの順に語が並ぶ。PARENT は 3 語、ほかは 1 語） ----
     static final int CLIP = 1;
     static final int RADII = 1 << 1;
     static final int CIRCLE = 1 << 2;
     static final int ROUNDED = 1 << 3;
-    /** 付帯情報のオブジェクトをそのまま参照で持つ。 */
-    static final int HINTS = 1 << 4;
-    /** 付帯情報を持ち主の ID（参照）・鍵（2 語）・書体の名前に分けて持つ。 */
-    static final int OWNER = 1 << 5;
-    static final int FONT = 1 << 6;
-    static final int INTERACTIVE = 1 << 7;
-    /** 付帯情報の {@code relativeOrigin}（節の錨が自分の位置に原点を移す）。 */
-    static final int RELATIVE_ORIGIN = 1 << 8;
+    /** 親の錨の ID の参照と鍵（上位・下位）の 3 語。 */
+    static final int PARENT = 1 << 4;
+    static final int TITLE = 1 << 5;
+    static final int BLUR = 1 << 6;
+    static final int SHAPE = 1 << 7;
+    static final int GRADIENT = 1 << 8;
+    static final int DELAY = 1 << 9;
+    static final int EASING = 1 << 10;
+    static final int PROPERTY = 1 << 11;
+    static final int SKEW = 1 << 12;
+    static final int FONT = 1 << 13;
+    /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
+    static final int LAYER = 1 << 14;
+    private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
-    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋付帯情報 4）。 */
-    static final int MAX_WORDS = 15;
+    // ---- 語を持たない真偽の欄 ----
+    static final int INTERACTIVE = 1 << 20;
+    static final int POINTER_NONE = 1 << 21;
+    /** 節の錨が自分の位置に原点を移す（{@code relativeOrigin}）。 */
+    static final int RELATIVE_ORIGIN = 1 << 22;
 
-    /** {@code m} を {@code a[p..]} に書き、書いた語の数を返す。参照は {@code ref} で参照の表の番号にする。 */
-    static int write(RenderMeta m, int[] a, int p, ToIntFunction<Object> ref) {
+    /** 印の語と固定の 6 語。 */
+    static final int FIXED = 7;
+    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 10）。 */
+    static final int MAX_WORDS = FIXED + 4 + 3 + 10;
+
+    /**
+     * メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null か空なら無し）を {@code a[p..]} に書き、書いた語の数を返す。
+     * 参照は {@code b} の参照の表の番号にする。float の欄は既定値と同じビット（+0）なら語を持たない（-0 は持つ）。
+     */
+    static int write(RenderMeta m, DrawOpsBuilder.Hints h, DrawOpsBuilder b, int[] a, int p) {
+        if (m == null) m = RenderMeta.EMPTY;
         int start = p;
         int fl = m.interactiveState() ? INTERACTIVE : 0;
         a[p + 1] = Float.floatToRawIntBits(m.fontHeight());
@@ -47,125 +69,115 @@ final class MetaWords {
         a[p + 4] = Float.floatToRawIntBits(m.originX());
         a[p + 5] = Float.floatToRawIntBits(m.originY());
         a[p + 6] = m.itemCount();
-        p += 7;
-        if (m.clipRect() != null) { fl |= CLIP; a[p++] = ref.applyAsInt(m.clipRect()); }
-        if (m.borderRadii() != null) { fl |= RADII; a[p++] = ref.applyAsInt(m.borderRadii()); }
-        if (m.circleBorder() != null) { fl |= CIRCLE; a[p++] = ref.applyAsInt(m.circleBorder()); }
-        if (m.roundedBorder() != null) { fl |= ROUNDED; a[p++] = ref.applyAsInt(m.roundedBorder()); }
-        RenderHints h = m.hints();
-        if (h != RenderHints.NONE && !h.equals(RenderHints.NONE)) {
-            if (ownerOnly(h)) {
-                fl |= OWNER;
-                a[p++] = ref.applyAsInt(h.parentId());
+        p += FIXED;
+        if (m.clipRect() != null) { fl |= CLIP; a[p++] = b.ref(m.clipRect()); }
+        if (m.borderRadii() != null) { fl |= RADII; a[p++] = b.ref(m.borderRadii()); }
+        if (m.circleBorder() != null) { fl |= CIRCLE; a[p++] = b.ref(m.circleBorder()); }
+        if (m.roundedBorder() != null) { fl |= ROUNDED; a[p++] = b.ref(m.roundedBorder()); }
+        if (h != null && !h.isEmpty()) {
+            if (h.parentId() != null || h.parentKey() != 0L) {
+                fl |= PARENT;
+                a[p++] = b.ref(h.parentId());
                 a[p++] = (int) (h.parentKey() >>> 32);
                 a[p++] = (int) h.parentKey();
-                if (h.fontFamily() != null) { fl |= FONT; a[p++] = ref.applyAsInt(h.fontFamily()); }
-                if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
-            } else {
-                fl |= HINTS;
-                a[p++] = ref.applyAsInt(h);
             }
+            if (h.title() != null) { fl |= TITLE; a[p++] = b.ref(h.title()); }
+            int bits;
+            if ((bits = Float.floatToRawIntBits(h.shadowBlur())) != 0) { fl |= BLUR; a[p++] = bits; }
+            if (h.shadowShape() != null) { fl |= SHAPE; a[p++] = b.ref(h.shadowShape()); }
+            if (h.shaderGradient() != null) { fl |= GRADIENT; a[p++] = b.ref(h.shaderGradient()); }
+            if (h.transitionDelayMs() != 0) { fl |= DELAY; a[p++] = h.transitionDelayMs(); }
+            if (h.transitionEasing() != null) { fl |= EASING; a[p++] = b.ref(h.transitionEasing()); }
+            if (h.transitionProperty() != null) { fl |= PROPERTY; a[p++] = b.ref(h.transitionProperty()); }
+            if ((bits = Float.floatToRawIntBits(h.skew())) != 0) { fl |= SKEW; a[p++] = bits; }
+            if (h.fontFamily() != null) { fl |= FONT; a[p++] = b.ref(h.fontFamily()); }
+            if (h.pointerEventsNone()) fl |= POINTER_NONE;
+            if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
         }
         a[start] = fl;
         return p - start;
     }
 
-    /** {@code a[p..]} に書いたメタを戻す（値は書いたものと等しい）。 */
-    static RenderMeta read(int[] a, int p, Object[] r) {
+    /** {@code a[p..]} に書いたメタの語の数。 */
+    static int length(int[] a, int p) {
         int fl = a[p];
-        float fontH = Float.intBitsToFloat(a[p + 1]);
-        float baseline = Float.intBitsToFloat(a[p + 2]);
-        float lineH = Float.intBitsToFloat(a[p + 3]);
-        float ox = Float.intBitsToFloat(a[p + 4]);
-        float oy = Float.intBitsToFloat(a[p + 5]);
-        int items = a[p + 6];
-        p += 7;
-        ClipRect clip = (fl & CLIP) != 0 ? (ClipRect) r[a[p++]] : null;
-        Corners radii = (fl & RADII) != 0 ? (Corners) r[a[p++]] : null;
-        CircleBorderSpec circle = (fl & CIRCLE) != 0 ? (CircleBorderSpec) r[a[p++]] : null;
-        RoundedBorderSpec rounded = (fl & ROUNDED) != 0 ? (RoundedBorderSpec) r[a[p++]] : null;
-        RenderHints hints = RenderHints.NONE;
-        if ((fl & HINTS) != 0) {
-            hints = (RenderHints) r[a[p++]];
-        } else if ((fl & OWNER) != 0) {
-            String parentId = (String) r[a[p++]];
-            long key = ((long) a[p] << 32) | (a[p + 1] & 0xFFFFFFFFL);
-            p += 2;
-            String font = (fl & FONT) != 0 ? (String) r[a[p++]] : null;
-            hints = new RenderHints(parentId, key, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f,
-                    (fl & RELATIVE_ORIGIN) != 0, font);
-        }
-        return new RenderMeta(clip, radii, circle, fontH, baseline, lineH, ox, oy, items, (fl & INTERACTIVE) != 0, rounded, hints);
+        return FIXED + Integer.bitCount(fl & WORD_FIELDS) + ((fl & PARENT) != 0 ? 2 : 0);
     }
 
     /**
-     * {@code a[p..]} に書いたメタを、オブジェクトに戻さずに項目 {@code o} の欄へ写す（M3b-4.29。描く項目は語から読む）。付帯情報は
-     * 参照の表のもの（{@link #HINTS}）をそのまま指すか、持ち主の欄（{@link #OWNER}）に分けて写す。
+     * {@code src[p..]} のメタに層の指定の参照 {@code layerRef} を足した（有れば置き換えた）メタを {@code dst[q..]} に書き、語の数を返す
+     * （錨に後から層の指定を載せるとき）。{@code q} は {@code p} と同じか、{@code p} のメタの語より後ろ。
+     */
+    static int withLayer(int[] src, int p, int layerRef, int[] dst, int q) {
+        int n = length(src, p);
+        if (src != dst || p != q) System.arraycopy(src, p, dst, q, n);
+        if ((dst[q] & LAYER) != 0) {
+            dst[q + n - 1] = layerRef;
+            return n;
+        }
+        dst[q] |= LAYER;
+        dst[q + n] = layerRef;
+        return n + 1;
+    }
+
+    /** 欄 {@code bit} の語の位置（{@code bit} は語を持つ欄で、印の語にあるとき）。 */
+    private static int at(int fl, int p, int bit) {
+        int n = Integer.bitCount(fl & (bit - 1) & WORD_FIELDS);
+        if ((fl & PARENT) != 0 && bit > PARENT) n += 2;
+        return p + FIXED + n;
+    }
+
+    /**
+     * {@code a[p..]} に書いたメタと付帯情報を、オブジェクトに戻さずに項目 {@code o} の欄へ写す（M3b-4.29。描く項目は語から読む）。
+     * 印の語を写し、語を持つ欄は有るものだけを写す（無い欄は項目の読む口が印で既定値にする。描く項目ごとに書く語を増やさない）。
      */
     static void load(int[] a, int p, Object[] r, OpItem o) {
         int fl = a[p];
         o.hasMeta = true;
+        o.mf = fl;
         o.fontHeight = Float.intBitsToFloat(a[p + 1]);
         o.baseline = Float.intBitsToFloat(a[p + 2]);
         o.lineHeight = Float.intBitsToFloat(a[p + 3]);
         o.originX = Float.intBitsToFloat(a[p + 4]);
         o.originY = Float.intBitsToFloat(a[p + 5]);
         o.itemCount = a[p + 6];
-        o.interactive = (fl & INTERACTIVE) != 0;
-        p += 7;
-        o.metaClip = (fl & CLIP) != 0 ? (ClipRect) r[a[p++]] : null;
-        o.radii = (fl & RADII) != 0 ? (Corners) r[a[p++]] : null;
-        o.circle = (fl & CIRCLE) != 0 ? (CircleBorderSpec) r[a[p++]] : null;
-        o.rounded = (fl & ROUNDED) != 0 ? (RoundedBorderSpec) r[a[p++]] : null;
-        o.hints = null;
-        o.owner = false;
-        o.ownerParentId = null;
-        o.ownerParentKey = 0L;
-        o.font = null;
-        o.ownerRelativeOrigin = false;
-        if ((fl & HINTS) != 0) {
-            o.hints = (RenderHints) r[a[p]];
-        } else if ((fl & OWNER) != 0) {
-            o.owner = true;
-            o.ownerParentId = (String) r[a[p++]];
-            o.ownerParentKey = ((long) a[p] << 32) | (a[p + 1] & 0xFFFFFFFFL);
-            p += 2;
-            if ((fl & FONT) != 0) o.font = (String) r[a[p]];
-            o.ownerRelativeOrigin = (fl & RELATIVE_ORIGIN) != 0;
+        if ((fl & WORD_FIELDS) == 0) return;
+        p += FIXED;
+        if ((fl & CLIP) != 0) o.metaClip = (ClipRect) r[a[p++]];
+        if ((fl & RADII) != 0) o.radii = (Corners) r[a[p++]];
+        if ((fl & CIRCLE) != 0) o.circle = (CircleBorderSpec) r[a[p++]];
+        if ((fl & ROUNDED) != 0) o.rounded = (RoundedBorderSpec) r[a[p++]];
+        if ((fl & PARENT) != 0) {
+            o.parentId = (String) r[a[p]];
+            o.parentKey = ((long) a[p + 1] << 32) | (a[p + 2] & 0xFFFFFFFFL);
+            p += 3;
         }
+        if ((fl & TITLE) != 0) p++; // 描く項目は title を読まない（ツールチップはカーソルの {@link #title}）
+        if ((fl & BLUR) != 0) o.shadowBlur = Float.intBitsToFloat(a[p++]);
+        if ((fl & SHAPE) != 0) o.shape = (ShadowShape) r[a[p++]];
+        if ((fl & GRADIENT) != 0) o.gradient = (ShaderGradient) r[a[p++]];
+        if ((fl & DELAY) != 0) o.delayMs = a[p++];
+        if ((fl & EASING) != 0) o.easing = (String) r[a[p++]];
+        if ((fl & PROPERTY) != 0) o.property = (String) r[a[p++]];
+        if ((fl & SKEW) != 0) o.skew = Float.intBitsToFloat(a[p++]);
+        if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
+        if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 
-    /** {@code a[p..]} に書いたメタの書体の高さ（戻さずに読む）。 */
+    /** {@code a[p..]} に書いたメタの書体の高さ。 */
     static float fontHeight(int[] a, int p) {
         return Float.intBitsToFloat(a[p + 1]);
     }
 
-    /** {@code a[p..]} に書いたメタの影のぼかし（戻さずに読む。付帯情報を持ち主の ID などに分けたメタは 0）。 */
-    static float shadowBlur(int[] a, int p, Object[] r) {
-        RenderHints h = hints(a, p, r);
-        return h != null ? h.shadowBlur() : 0f;
-    }
-
-    /** {@code a[p..]} に書いたメタの付帯情報の {@code title}（戻さずに読む。付帯情報を持ち主の ID などに分けたメタは null）。 */
-    static String title(int[] a, int p, Object[] r) {
-        RenderHints h = hints(a, p, r);
-        return h != null ? h.title() : null;
-    }
-
-    /** 参照の表のまま持つ付帯情報（{@link #HINTS}。無ければ null）。 */
-    private static RenderHints hints(int[] a, int p, Object[] r) {
+    /** {@code a[p..]} に書いた付帯情報の影のぼかし（無ければ 0）。 */
+    static float shadowBlur(int[] a, int p) {
         int fl = a[p];
-        if ((fl & HINTS) == 0) return null;
-        int q = p + 7 + Integer.bitCount(fl & (CLIP | RADII | CIRCLE | ROUNDED));
-        return (RenderHints) r[a[q]];
+        return (fl & BLUR) != 0 ? Float.intBitsToFloat(a[at(fl, p, BLUR)]) : 0f;
     }
 
-    /** 付帯情報が持ち主の ID・鍵・書体の名前・{@code relativeOrigin} のほかは既定値か（float は -0 も既定値でないとみなす）。 */
-    private static boolean ownerOnly(RenderHints h) {
-        return h.title() == null && !h.scrollable() && Float.floatToRawIntBits(h.scrollWidth()) == 0
-                && Float.floatToRawIntBits(h.scrollHeight()) == 0 && Float.floatToRawIntBits(h.shadowBlur()) == 0
-                && h.shadowShape() == null && h.shaderGradient() == null && !h.pointerEventsNone() && h.transitionDelayMs() == 0
-                && h.transitionEasing() == null && h.transitionProperty() == null && h.layer() == null
-                && Float.floatToRawIntBits(h.skew()) == 0;
+    /** {@code a[p..]} に書いた付帯情報の {@code title}（ツールチップ。無ければ null）。 */
+    static String title(int[] a, int p, Object[] r) {
+        int fl = a[p];
+        return (fl & TITLE) != 0 ? (String) r[a[at(fl, p, TITLE)]] : null;
     }
 }

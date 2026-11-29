@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 
 import java.util.ArrayList;
@@ -131,7 +130,7 @@ final class TextRunPainter {
                 String anchorId = id + "_tsh" + anchorPart;
                 long anchorKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, anchorPart) : 0L;
                 ItemProps anchorEvents = new ItemProps();
-                String ownerId = events.hints().parentId();
+                String ownerId = events.parentId();
                 if (ownerId != null) anchorEvents.parentId(ownerId);
                 anchorEvents.pointerEventsNone();
                 addLineElement(elements, id, anchorId, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
@@ -185,9 +184,8 @@ final class TextRunPainter {
         return list;
     }
 
-    private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float baseline, float lineHeight, float originX, float originY,
-                                       RenderHints hints) {
-        return new RenderMeta(clipRect, null, null, fontHeight, baseline, lineHeight, originX, originY, 1, false, null, hints);
+    private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float baseline, float lineHeight, float originX, float originY) {
+        return new RenderMeta(clipRect, null, null, fontHeight, baseline, lineHeight, originX, originY, 1, false, null);
     }
 
     /**
@@ -216,14 +214,14 @@ final class TextRunPainter {
                     float flFontH = Math.max(1.0f, flInh.fontSize);
                     ItemProps flEvents = textPropsForStyle(fl, partsEvents, flColor);
                     List<BoxDecorations.Shadow> flShadows = textShadowsForStyle(fl, flColor, flEvents);
-                    RenderMeta flMeta = textMeta(normalizedClip, flFontH, 0f, 0f, ox, oy, flEvents.hints());
+                    RenderMeta flMeta = textMeta(normalizedClip, flFontH, 0f, 0f, ox, oy);
                     addTextRun(elements, box, fl, id, rx + opX, ry + opY, rw, rh, runText, flColor, bgColor,
                             flEvents, flMeta, rb, rh, transDur, AnimationSpec.NONE, flShadows, ri);
                 } else {
                     if (baseTextEvents == null) {
                         baseTextEvents = textPropsForStyle(box.style, partsEvents, color);
                         baseTextShadows = textShadowsForStyle(box.style, color, baseTextEvents);
-                        baseTextMeta = textMeta(normalizedClip, fontHVal, 0f, 0f, ox, oy, baseTextEvents.hints());
+                        baseTextMeta = textMeta(normalizedClip, fontHVal, 0f, 0f, ox, oy);
                     }
                     addTextRun(elements, box, box.style, id, rx + opX, ry + opY, rw, rh, runText, color, bgColor,
                             baseTextEvents, baseTextMeta, rb, rh, transDur, colorAnim, baseTextShadows, ri);

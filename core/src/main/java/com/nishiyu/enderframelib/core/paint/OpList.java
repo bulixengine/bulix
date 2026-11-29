@@ -28,6 +28,8 @@ import java.util.Map;
 final class OpList {
     /** 詰めた命令の組み立て器（使い回す。層の命令は {@link #freeze} で不変にする）。 */
     final DrawOpsBuilder ops = new DrawOpsBuilder();
+    /** 命令 1 つの付帯情報（{@link PaintSupport#addElement} が部品の付帯情報から書き、{@link #add} が語へ写す。使い回す。M3b-4.30d）。 */
+    final DrawOpsBuilder.Hints hints = new DrawOpsBuilder.Hints();
 
     /**
      * 文字色のアニメーションを祖先から継ぐ印（{@link #deferred} のとき、生成器が文字の {@code animDef} の代わりに渡す。
@@ -85,20 +87,19 @@ final class OpList {
     /**
      * 命令を末尾に足す（{@link PaintSupport#addElement} から。座標は既に今の原点からの値）。{@code line} なら、{@code meta}（箱で共有する
      * 文字のメタ）のベースライン・行の高さを命令ごとの値で上書きする。{@code run} は命令を作った断片の番号（無ければ -1）。
+     * 付帯情報は {@link #hints} に書いたもの。
      */
     void add(ElementType type, int flags, ImageFitMode fit, String baseNodeId, String id, long key,
              float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
              int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
              AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, float lineHeight, int run) {
         ops.add(type, flags, fit, baseNodeId, id, key, x, y, w, h, text, color, bgColor, events, radius, opacity,
-                tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
+                tx, ty, sx, sy, rot, trans, animDef, meta, hints, line, baseline, lineHeight, run);
     }
 
-    /** 記録 {@code at}（{@link #lastEntry} の番号）の錨にレイヤーの指定を載せる。 */
+    /** 記録 {@code at}（{@link #lastEntry} の番号）の錨にレイヤーの指定を載せる（ほかのメタ・付帯情報はそのまま）。 */
     void withLayer(int at, LayerSpec spec) {
-        RenderMeta meta = ops.meta(at);
-        RenderMeta m = meta != null ? meta : RenderMeta.EMPTY;
-        ops.setMeta(at, m.withHints(m.hints().withLayer(spec)));
+        ops.setLayer(at, spec);
     }
 
     /** 左上 {@code (x, y)} に置いた箱の描画を、その層の整数の原点からの局所座標で集め始める。 */

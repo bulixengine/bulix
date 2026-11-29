@@ -559,8 +559,8 @@ public final class BoxDecorationPainter {
         return res;
     }
 
-    private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy, RenderHints hints) {
-        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, null, hints);
+    private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
+        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
     }
 
     /** {@code currentColor} になる色（要素の {@code color}）。 */
@@ -612,7 +612,7 @@ public final class BoxDecorationPainter {
                     }
                     if (imageMeta == null) {
                         ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
-                        imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, 1, false, null, events.hints());
+                        imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
                     }
                     long bglPartKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BGL_BASE + ((i & 0x07) << 4) + (part & 0x0F)) : 0L;
                     String pId = ((bglCached && part < 4) || (maskCached && part < 2))
@@ -643,14 +643,11 @@ public final class BoxDecorationPainter {
                             ? partId(box, id, layerPartSlot(bglCached, i, part), cachedLayerSuffix(idInfix, i, part))
                             : id + idInfix + i + "_" + part;
                     part++;
-                    RenderHints gHints = scratchGradientEvents.hintsReuse(null);
                     RenderMeta gradientMeta;
                     if (coversPaint) {
-                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy, gHints);
+                        gradientMeta = layerMeta(clip, paintRadii, fontHVal, ox, oy);
                     } else {
-                        imageMeta = imageMeta == null
-                                ? layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy, gHints)
-                                : imageMeta.withHints(gHints);
+                        if (imageMeta == null) imageMeta = layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
                         gradientMeta = imageMeta;
                     }
                     addElement(elements, id, pId, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
@@ -752,7 +749,7 @@ public final class BoxDecorationPainter {
         RoundedBorderSpec spec = new RoundedBorderSpec(b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft(),
                 b.bcTop(), b.bcRight(), b.bcBottom(), b.bcLeft(), b.dashKind());
         RenderMeta ringMeta = new RenderMeta(meta.clipRect(), meta.borderRadii(), null,
-                meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec, events.hintsReuse(null));
+                meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
         addElement(elements, id, borderId, ElementType.ROUNDED_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", 0, 0x00000000,
                 events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, borderKey);
     }

@@ -68,10 +68,12 @@ class LayerOpsTest {
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.w()).append(',').append(it.h())
                     .append(" c=").append(it.color()).append(" bg=").append(it.bgColor()).append(" r=").append(it.radius())
                     .append(" f=").append(it.flags());
-            if (it.metaValue() != null && it.metaValue().clipRect() != null) {
-                for (var part : it.metaValue().clipRect().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));
+            var item = new com.nishiyu.enderframelib.core.paint.scene.OpItem(false); // メタは語から写して読む（M3b-4.30d）
+            it.load(item);
+            if (item.metaClip() != null) {
+                for (var part : item.metaClip().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));
             }
-            if (it.metaValue() != null && it.metaValue().hints().shadowShape() != null) sb.append(" shadow=").append(it.metaValue().hints().shadowShape());
+            if (item.shadowShape() != null) sb.append(" shadow=").append(item.shadowShape());
             out.add(sb.toString());
         }
         return out;
