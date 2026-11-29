@@ -17,6 +17,7 @@
 |:---|:---|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 規約（言語・コメント・テスト・ゴールデンの更新） |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 構造・層の責務・アーキテクチャのラチェット |
+| [ENGINE_ALGORITHMS.md](ENGINE_ALGORITHMS.md) | L1〜L5 の中核のデータ構造とアルゴリズムの解説（時間・空間の計算量つき） |
 | [BENCHMARK.md](BENCHMARK.md) | 性能の基準値と実測・計り方 |
 | [FIDELITY.md](FIDELITY.md) | ブラウザとの差異の台帳（`WebFidelityTest` が読む） |
 | [plan/ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md) | **現行の計画書**（Engine v3。§0 現在地・§3 優先順位表・§4 KPI・§5 運用ルール） |
