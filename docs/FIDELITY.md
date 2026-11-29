@@ -104,10 +104,10 @@ F2 で**フォント指標に依存しないテキストの幾何**が入った�
 | テスト | 期待値 | 比べるもの |
 |---|---|---|
 | `ChromeTextMetricsParityTest` | `core/src/test/resources/fonts/chrome-win-ja-text-metrics*.txt` | システムの書体での文字列の幅と縦の寸法（書体・太さ 100〜900・斜体・16 / 13px・総称ファミリ・字単位の代替、詰めの有無） |
-| `ShowcaseChromeParityTest` | `mod/src/test/resources/showcase-chrome/showcase-*.txt` | `showcase.html` の要素の矩形（854×480・1366×768・1920×1080・2560×1440） |
+| `ShowcaseChromeParityTest` | `core/src/test/resources/showcase-chrome/showcase-*.txt` | `showcase.html` の要素の矩形（854×480・1366×768・1920×1080・2560×1440） |
 | `ShowcaseWebComparisonTest` | テスト内の実測値 | 854×480 の字幅に依存しない幾何と、字幅の違う書体での重なり・はみ出しの無さ |
-| `ToggleBaselineTest` | `mod/src/test/resources/inline-chrome/` | チェックボックス・ラジオ・range を含む行の高さと位置 |
-| `FieldsetLegendTest` | `mod/src/test/resources/fieldset-chrome/` | `legend` を枠線に重ねる配置 |
+| `ToggleBaselineTest` | `core/src/test/resources/inline-chrome/` | チェックボックス・ラジオ・range を含む行の高さと位置 |
+| `FieldsetLegendChromeParityTest` | `core/src/test/resources/fieldset-chrome/` | `legend` を枠線に重ねる配置 |
 | `HtmlTreeConstructionTest` | テスト内の木 | HTML のツリー構築（下記） |
 | WPT の採用ケース | `core/src/test/resources/wpt/manifest.json` | DOM・UI Events・CSS の振る舞い（38 ケース。dom 22・uievents 4・css 12、台帳 0 行） |
 

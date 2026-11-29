@@ -178,14 +178,13 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 ```
 core/src/test/java/.../             :core モジュールのテスト（core/・common/・WPT の移植。Minecraft を使わない）
 core/src/testFixtures/java/.../     :core と :mod のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない）
-core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ）
+core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
 mod/src/test/java/.../core/         ArchitectureTest（MOD と :core のソースを走査）
 mod/src/test/java/.../api/          API 境界テスト（内部型が漏れていないか）
-mod/src/test/resources/golden/      MOD の期待出力（表示リスト）
 ```
 
-- `core/` に手を入れる変更には、素の JUnit テストを付ける。`./gradlew :core:test` で Minecraft なしに単体実行できる
+- `core/` に手を入れる変更には、素の JUnit テストを付ける。MOD の型（`client`・`server`・`content` など）にも MOD の登録（SPI）にも触れないテストは `:core` に置く。`./gradlew :core:test` で Minecraft なしに単体実行できる
   （作業ディレクトリはリポジトリ直下。`:mod` のテストも同じで、パスはリポジトリ直下から書く）。
   ソースは `core/src/main/java`、Minecraft に触れる側は `mod/src/main/java`。
   `:mod` のテストが使う補助は `core/src/testFixtures` に置き、`testFixtures(project(':core'))` で借りる（`:core` のテスト出力そのものは借りない）。
@@ -287,7 +286,7 @@ mod/src/test/resources/golden/      MOD の期待出力（表示リスト）
   Minecraft の書体の倍率は `fontSizePx / BitmapFontFace.MC_UNITS_PER_EM` で、
   描画時に丸めてはいけない（送り幅が変わって測定と合わなくなる）。
 - **Chrome の実測と比べるテスト**（`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・`ToggleBaselineTest`・
-  `FieldsetLegendTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、
+  `FieldsetLegendChromeParityTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、
   エンジンの出力を期待値にしない。一覧は [FIDELITY.md](docs/FIDELITY.md) の「コーパスの外でブラウザと突き合わせているもの」。
 - サーバー側のライフサイクル（ログアウト・ディメンション移動・サーバー停止で
   static マップが空に戻るか）は `gametest/WebScreenGameTest` が

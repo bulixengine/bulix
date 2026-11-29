@@ -1,0 +1,23 @@
+000: [bg_root] RECT rect=[0,0,320,300] bg=#FF1A1A24
+001: [~1] NODE rect=[0,0,320,286] color=#FF000000
+002: [~1_bg] RECT rect=[0,0,320,286] color=#FF000000
+003: [~5] NODE rect=[10,10,300,266] color=#FFFFFFFF
+004: [~5_bg] RECT rect=[10,10,300,266] color=#FFFFFFFF
+005: [c1] NODE rect=[20,10,204,124] color=#FFFFFFFF bg=#1AFFFFFF radii=[8,8,8,8]
+006: [c1_shadow_0] RECT rect=[12,2,228,148] bg=#80000000 r=8 radii=[8,8,8,8]
+007: [c1_bg] RECT rect=[20,10,204,124] color=#FFFFFFFF bg=#1AFFFFFF r=8 radii=[8,8,8,8]
+008: [c1_b_round] ROUNDED_BORDER rect=[20,10,204,124] radii=[8,8,8,8] roundedBorder=[w=2.0,2.0,2.0,2.0,c=#FF89B4FA,#FF89B4FA,#FF89B4FA,#FF89B4FA]
+009: [g1] NODE rect=[20,144,150,40] color=#FFFFFFFF radii=[4,4,4,4]
+010: [g1_bg] RECT rect=[20,144,150,40] color=#FFFFFFFF r=4 radii=[4,4,4,4]
+011: [g1_bgl0_0] RECT rect=[20,144,150,40] radii=[4,4,4,4] shader=[kind=1,#FFF38BA8,#FFA6E3A1,bounds=0]
+012: [s1] NODE rect=[10,194,162,82] color=#FFFFFFFF radii=[6,6,6,6]
+013: [s1_bg] RECT rect=[10,194,162,82] color=#FFFFFFFF r=6 radii=[6,6,6,6]
+014: [s1_b_round] ROUNDED_BORDER rect=[10,194,162,82] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FFF9E2AF,#FFF9E2AF,#FFF9E2AF,#FFF9E2AF] dash=dashed
+015: [inner] NODE rect=[11,195,160,150] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
+016: [inner_bg] RECT rect=[11,195,160,150] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
+017: [~t7] NODE rect=[20,10,144,18] color=#FFFFFFFF
+018: [~t7_txt_0] TEXT rect=[22,12,57,18] color=#FFFFFFFF text="Card "
+019: [~t7_txt_1] TEXT rect=[79,12,87,18] color=#FFFFFFFF text="content"
+020: [~t13] NODE rect=[11,195,130,18] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
+021: [~t13_txt_0] TEXT rect=[11,195,43,18] color=#FFFFFFFF text="Tall " clip=[11.0,195.0,171.0,275.0]
+022: [~t13_txt_1] TEXT rect=[54,195,87,18] color=#FFFFFFFF text="content" clip=[11.0,195.0,171.0,275.0]
