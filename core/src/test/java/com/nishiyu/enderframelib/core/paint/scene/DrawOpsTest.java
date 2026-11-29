@@ -209,11 +209,15 @@ class DrawOpsTest {
         b.setMeta(0, withLayer);
         b.setMeta(1, RenderMeta.EMPTY); // 断片を指す命令のメタは置き換える（語は増えない）
 
+        assertEquals(2, b.size(), "錨の記録は描く命令に数えない（M3b-4.30a）");
+        assertEquals(3, b.entries());
         DrawOps.Cursor c = new DrawOps.Cursor().reset(b);
-        assertTrue(c.next());
+        assertTrue(c.nextEntry());
+        assertTrue(c.isAnchor());
         assertSame(withLayer, c.metaValue());
         assertEquals("n_tsh0", c.id());
-        assertTrue(c.next());
+        assertTrue(c.nextEntry());
+        assertFalse(c.isAnchor());
         assertSame(RenderMeta.EMPTY, c.metaValue());
         assertEquals("w", c.text());
         assertEquals(3f, c.baseline());
@@ -225,11 +229,15 @@ class DrawOpsTest {
         assertEquals("n_bg", c.id());
         assertFalse(c.next());
 
+        c.reset(b);
+        assertTrue(c.next());
+        assertEquals("n_txt_1", c.id(), "描く命令だけを読むカーソルは錨の記録を飛ばす");
+
         b.addFlags(2, DrawOps.ANCHOR);
         c.reset(b);
-        c.next();
-        c.next();
-        c.next();
+        c.nextEntry();
+        c.nextEntry();
+        c.nextEntry();
         assertEquals(DrawOps.ANCHOR, c.flags() & DrawOps.ANCHOR);
     }
 

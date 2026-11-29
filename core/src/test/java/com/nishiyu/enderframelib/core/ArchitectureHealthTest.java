@@ -780,6 +780,29 @@ class ArchitectureHealthTest {
     }
 
     /**
+     * M3b-4.30a: 節の錨は描く項目ではない。錨は層の命令の列の錨の記録から、組み立て（{@code ItemComposer}）が使い回す錨へ直接写し、描くフレームで
+     * 錨ごとに錨・読み口のオブジェクトを作らない（錨を作るのは組み立ての使い回しの表と、列だけのフレームの {@code ListFrames} だけ。読み口を作るのは
+     * 組み立ての 1 つと錨の中の 1 つだけ）。描く命令を読む側（描き直す範囲・メディア）は錨の種類で飛ばさない（カーソルが飛ばす）。
+     */
+    @Test
+    void anchorsAreReusedRecordsNotPerFrameItems() throws IOException {
+        Path paint = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint");
+        List<String> bad = new ArrayList<>();
+        for (String hit : checkCodeLines(paint, Pattern.compile("\\bnew WalkAnchor\\("))) {
+            if (!hit.startsWith("ItemComposer.java:") && !hit.startsWith("ListFrames.java:")) bad.add(hit);
+        }
+        for (String hit : checkCodeLines(paint, Pattern.compile("\\bnew OpItem\\("))) {
+            if (hit.contains("private final OpItem item = new OpItem(true)") || hit.contains("this.own = new OpItem(false)")) continue;
+            if (hit.contains("OpItem.java:") && hit.contains("reused ? new OpItem(this) : this")) continue; // 待たせる項目の写し（4.30d で見直す）
+            bad.add(hit);
+        }
+        for (String f : List.of("SceneDamage.java", "scene/SceneMedia.java")) {
+            bad.addAll(checkCodeLines(paint.resolve(f), Pattern.compile("ElementType\\.NODE")));
+        }
+        assertEquals(List.of(), bad, "節の錨を描くフレームごとに作るか、描く命令の読み手が錨を見ている（計画書 §3.4 M3b-4.30a）");
+    }
+
+    /**
      * M3b-4.24a・4.24b: 走査器は描く順に 1 回だけたどる（4.24b からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
      * 位置ごとに保持層の範囲を全部なめる照合）を戻さない。補間・外の事情の範囲と描く前の判定は前の走査の記録（{@code OutsideSceneRecord}）から求め、
      * 列を読むのはシーンの無いフレーム（テストと 1 回だけの描画の道具）の {@code run} の 1 か所だけ。

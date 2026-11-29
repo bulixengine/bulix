@@ -198,9 +198,9 @@ public final class V3HeapBreakdownMain {
                 }
             }
             c.reset(o);
-            while (c.next()) {
+            while (c.nextEntry()) { // 錨の記録（描く命令に数えない。M3b-4.30a）も「錨」として数える
                 ops++;
-                byType.computeIfAbsent(String.valueOf(c.type()), k -> new int[1])[0]++;
+                byType.computeIfAbsent(c.isAnchor() ? "錨" : String.valueOf(c.type()), k -> new int[1])[0]++;
                 if (c.hasLine()) lines++;
             }
             for (var ch : l.children.chunks) for (var k : ch.layers) stack.push(k);

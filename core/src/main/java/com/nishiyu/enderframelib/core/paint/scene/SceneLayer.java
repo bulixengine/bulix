@@ -209,7 +209,7 @@ public final class SceneLayer {
         if (ops == null || ops.isEmpty()) return 0;
         if (c == null) c = new DrawOps.Cursor();
         long ext = 0;
-        for (c.reset(ops); c.next(); ) {
+        for (c.reset(ops); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ
             AnimationSpec spec = c.animDef();
             if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
                 if (spec.infinite()) return MOTION_FOREVER;

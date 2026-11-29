@@ -57,8 +57,14 @@ final class OpList {
     OpList() {
     }
 
+    /** 描く命令の数（錨の記録は数えない）。 */
     int size() {
         return ops.size();
+    }
+
+    /** 最後に足した記録（命令か錨）の番号（{@link #withLayer}・{@link #markAnchor} の位置）。 */
+    int lastEntry() {
+        return ops.entries() - 1;
     }
 
     boolean isEmpty() {
@@ -88,7 +94,7 @@ final class OpList {
                 tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
     }
 
-    /** 位置 {@code at} の錨の命令にレイヤーの指定を載せる。 */
+    /** 記録 {@code at}（{@link #lastEntry} の番号）の錨にレイヤーの指定を載せる。 */
     void withLayer(int at, LayerSpec spec) {
         RenderMeta meta = ops.meta(at);
         RenderMeta m = meta != null ? meta : RenderMeta.EMPTY;
@@ -176,7 +182,7 @@ final class OpList {
 
     /** 直前に積んだ項目を、箱の錨（組み立てで親の錨の ID を入れる）にする。 */
     void markAnchor() {
-        ops.addFlags(ops.size() - 1, DrawOps.ANCHOR);
+        ops.addFlags(lastEntry(), DrawOps.ANCHOR);
     }
 
     /** いま積む命令の印（原点の種類と座標の基準。原点からの座標のときは絶対）。 */
