@@ -169,6 +169,7 @@ public final class SceneTraversal {
         this.canvasSource = null;
         this.retainDepth = 0;
         this.out = v;
+        this.composer.beginWalk();
         this.composer.out = v;
         WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion);
         try {

@@ -216,7 +216,7 @@ class SceneNodeSearchTest {
 
     private static long untilByWalking(SceneLayer layer, long nowMs, long until, DrawOps.Cursor c) {
         if (!layer.ops().isEmpty()) {
-            for (c.reset(layer.ops()); c.next(); ) {
+            for (c.reset(layer.ops()); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ（M3b-4.30a）
                 AnimationSpec spec = c.animDef();
                 if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
                     if (spec.infinite()) return Long.MAX_VALUE;

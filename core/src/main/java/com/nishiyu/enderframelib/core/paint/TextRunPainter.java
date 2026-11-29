@@ -136,7 +136,7 @@ final class TextRunPainter {
                 anchorEvents.pointerEventsNone();
                 addLineElement(elements, id, anchorId, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
                         AnimationSpec.NONE, meta, baseline, lineH, anchorKey, -1);
-                int at = elements.size() - 1;
+                int at = elements.lastEntry();
                 shadowEvents.parentId(anchorId);
                 int shadowPart = owner.fragIds.getAndIncrement();
                 long shadowKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, shadowPart) : 0L;

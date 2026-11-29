@@ -435,10 +435,8 @@ public final class SceneDamage {
         PlacedLayer op = box.originParent();
         float ox = op != null ? op.x : 0f, oy = op != null ? op.y : 0f;
         DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
+        // 錨の記録は描かないので next が飛ばす（M3b-4.30a）。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す
         while (it.next()) {
-            // 錨（箱の錨・節の種類）は描かない。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す（M3b-4.29。
-            // 錨の付帯情報はスクロールできる範囲も持つので、中身が伸びるたびに枠を丸ごと足していた）
-            if ((it.flags() & DrawOps.ANCHOR) != 0 || it.type() == ElementType.NODE) continue;
             boolean fromOrigin = (it.flags() & DrawOps.BASE_ORIGIN_PARENT) != 0;
             float bx = fromOrigin ? ox : box.x, by = fromOrigin ? oy : box.y;
             float pad = it.inkPad();

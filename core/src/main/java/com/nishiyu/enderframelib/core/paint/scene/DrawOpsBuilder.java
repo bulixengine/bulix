@@ -20,6 +20,8 @@ public final class DrawOpsBuilder {
     Object[] refs = new Object[32];
     int nrefs;
     int count;
+    /** 命令と錨の記録の数（{@link DrawOps#entries}。{@link #addFlags} ほかの番号はこれで数える）。 */
+    int entries;
     int runs;
     /** 層の中で別のメタ（同一性で 1 つずつ。命令はこの番号を持ち、{@link #freeze} で語の表にする）。 */
     RenderMeta[] metas = new RenderMeta[8];
@@ -49,6 +51,7 @@ public final class DrawOpsBuilder {
         nullRef = -1;
         len = 0;
         count = 0;
+        entries = 0;
         runs = 0;
     }
 
@@ -70,25 +73,33 @@ public final class DrawOpsBuilder {
         runs = n;
     }
 
+    /** 描く命令の数（錨の記録は数えない）。 */
     public int size() {
         return count;
     }
 
+    /** 命令と錨の記録の数（最後に足した記録の番号は {@code entries() - 1}）。 */
+    public int entries() {
+        return entries;
+    }
+
     public boolean isEmpty() {
-        return count == 0;
+        return entries == 0;
     }
 
     /**
      * 命令を末尾に足す。{@code line} なら {@code meta} のベースライン・行の高さを {@code baseline}・{@code lineHeight} で上書きする。
      * {@code run} は命令を作った断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら番号だけを持つ。
+     * {@link ElementType#NODE} は節の錨の記録で、描く命令に数えない（M3b-4.30a。{@link DrawOps.Cursor#next} が飛ばす）。
      */
     public void add(ElementType type, int flags, ImageFitMode fit, String baseNodeId, String id, long key,
                     float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
                     int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
                     AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, float lineHeight, int run) {
         ensure(40);
-        if (count == starts.length) starts = Arrays.copyOf(starts, count * 2);
-        starts[count++] = len;
+        if (entries == starts.length) starts = Arrays.copyOf(starts, entries * 2);
+        starts[entries++] = len;
+        if (type != ElementType.NODE) count++;
         int[] a = data;
         int start = len;
         int p = start + 2;
@@ -190,18 +201,18 @@ public final class DrawOpsBuilder {
         return t >= 0 && (refs[t] == text || refs[t].equals(text));
     }
 
-    /** 命令 {@code i} に印を足す。 */
+    /** 記録 {@code i}（命令か錨。足した順の番号）に印を足す。 */
     public void addFlags(int i, int add) {
         data[starts[i]] |= (add & 0xFF) << 8;
     }
 
-    /** 命令 {@code i} のメタ（無ければ null）。 */
+    /** 記録 {@code i} のメタ（無ければ null）。 */
     public RenderMeta meta(int i) {
         int p = metaWord(i);
         return p >= 0 ? metas[data[p]] : null;
     }
 
-    /** 命令 {@code i} のメタを替える（無かったら語を差し込む）。 */
+    /** 記録 {@code i} のメタを替える（無かったら語を差し込む）。 */
     public void setMeta(int i, RenderMeta meta) {
         Objects.requireNonNull(meta, "meta");
         int p = metaWord(i);
@@ -218,12 +229,12 @@ public final class DrawOpsBuilder {
         len++;
         data[at] = metaIndex(meta);
         data[s + 1] = m | DrawOps.HAS_META;
-        for (int k = i + 1; k < count; k++) starts[k]++;
+        for (int k = i + 1; k < entries; k++) starts[k]++;
     }
 
     /** 不変の列にする（空なら {@link DrawOps#EMPTY}）。 */
     public DrawOps freeze() {
-        if (count == 0 && runs == 0) return DrawOps.EMPTY;
+        if (entries == 0 && runs == 0) return DrawOps.EMPTY;
         int metaStart = len;
         if (nmetas > 0) {
             // メタの表: 個数・各メタの位置・各メタの語（MetaWords）
@@ -234,9 +245,9 @@ public final class DrawOpsBuilder {
                 data[metaStart + 1 + i] = p;
                 p += MetaWords.write(metas[i], data, p, this::ref);
             }
-            return new DrawOps(Arrays.copyOf(data, p), Arrays.copyOf(refs, nrefs), count, runs, metaStart, owner, ownerHandle);
+            return new DrawOps(Arrays.copyOf(data, p), Arrays.copyOf(refs, nrefs), count, entries, runs, metaStart, owner, ownerHandle);
         }
-        return new DrawOps(Arrays.copyOf(data, len), Arrays.copyOf(refs, nrefs), count, runs, len, owner, ownerHandle);
+        return new DrawOps(Arrays.copyOf(data, len), Arrays.copyOf(refs, nrefs), count, entries, runs, len, owner, ownerHandle);
     }
 
     /** メタの番号（同じ参照は同じ番号。箱の命令は続けて同じメタを使うので後ろから探す）。 */

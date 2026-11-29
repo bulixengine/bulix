@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
@@ -17,7 +16,8 @@ import java.util.List;
  *
  * <p><b>項目は語から読む</b>（M3b-4.29）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
  * 読み、持ち続けるなら {@link OpItem#stable()} の写しを持つ）。メタ（{@code RenderMeta}・{@code RenderHints}）・描画 ID の文字列・項目の
- * オブジェクトは作らない。節の錨は走査の間だけ持つので錨ごとに 1 つ作る。ほかに作るのは、命令のメタが自分のクリップを持つときの積み直した
+ * オブジェクトは作らない。節の錨は層の命令の列の錨の記録（描く命令に数えない。M3b-4.30a）から、使い回す錨（{@link WalkAnchor}）へ直接写す
+ * （走査の中では錨ごとに別の実体で、走査をまたいで同じ実体を使う）。ほかに作るのは、命令のメタが自分のクリップを持つときの積み直した
  * クリップ（箱の組み立ての中で同じクリップ・同じずれなら使い回す）と、影の形・グラデーションに基準のずれを足したもの（{@link OpItem} が
  * 読むときに作る）だけ。</p>
  *
@@ -26,7 +26,7 @@ import java.util.List;
  *
  * <p>項目の親の錨（{@link WalkAnchor}）もここで決める: 箱の錨（{@link DrawOps#ANCHOR}）の親は、組んでいる箱の子の親の錨（自分の錨を出す
  * 祖先の箱か、スクロールの中身の節）。それ以外の項目の親は、同じ箱の組み立ての中で先に組んだ同じ ID の節（文字の影の層の錨・つまみの節）か、
- * 組んでいる箱の錨。節の種類の項目は描かず、錨として受け手へ渡す。</p>
+ * 組んでいる箱の錨。錨の記録は描かず、錨として受け手へ渡す。</p>
  */
 final class ItemComposer {
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
@@ -63,6 +63,11 @@ final class ItemComposer {
     private String[] nodeIds = new String[8];
     private WalkAnchor[] nodeAnchors = new WalkAnchor[8];
     private int nodeCount;
+    /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査の始まりに放し、同じ実体を使う。M3b-4.30a）。 */
+    private WalkAnchor[] anchors = new WalkAnchor[16];
+    private int anchorCount;
+    /** 走査をまたいで持つ錨の数の上限（カリングしない走査で増えた分は放す）。 */
+    private static final int KEEP_ANCHORS = 512;
 
     /** 原点からの座標で集めた命令（{@link OpList#beginFinal}）を、そのまま丸めて項目にする。{@code self} は組んでいる箱（無ければ null）。 */
     void composeFinal(OpList ops, WalkBox self) {
@@ -70,11 +75,13 @@ final class ItemComposer {
         setSelf(self, null);
         this.anchorParent = null;
         DrawOps.Cursor c = cursor.reset(ops.ops);
-        while (c.next()) {
-            OpItem it = target(c);
+        while (c.nextEntry()) {
+            WalkAnchor a = c.isAnchor() ? nextAnchor() : null;
+            OpItem it = a != null ? a.own : item;
             c.load(it);
             place(it, c, 0f, 0f, 0, 0, it.metaClip(), null);
-            emit(it, c.flags());
+            if (a != null) emitAnchor(a, c.flags());
+            else emit(it);
         }
         setSelf(null, null);
     }
@@ -87,8 +94,7 @@ final class ItemComposer {
                       WalkBox self, LayerSpec spec, WalkBox textBox, BoxAnimation animator) {
         begin(ops.originX, ops.originY, ops.originX, ops.originY, ops.originX, ops.originY, node, frameClip, anchorParentId,
                 anchorParent, self, spec, textBox, animator);
-        DrawOps.Cursor c = cursor.reset(ops.ops);
-        while (c.next()) emit(compose(c), c.flags());
+        composeAll(cursor.reset(ops.ops));
         end();
     }
 
@@ -106,9 +112,16 @@ final class ItemComposer {
         WalkBox op = box.originParent();
         begin(box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
                 Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
-        DrawOps.Cursor c = cursor.reset(ops);
-        while (c.next()) emit(compose(c), c.flags());
+        composeAll(cursor.reset(ops));
         end();
+    }
+
+    /** 記録を描く順に読み、描く命令は項目に、錨の記録は錨にして受け手へ渡す。 */
+    private void composeAll(DrawOps.Cursor c) {
+        while (c.nextEntry()) {
+            if (c.isAnchor()) emitAnchor(composeInto(c, nextAnchor()), c.flags());
+            else emit(compose(c, item));
+        }
     }
 
     /**
@@ -122,11 +135,11 @@ final class ItemComposer {
             begin(box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
                     Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
             DrawOps.Cursor c = cursor.reset(ops);
-            while (c.next()) {
-                if ((c.flags() & DrawOps.ANCHOR) == 0) continue;
-                OpItem anchor = compose(c);
-                if (selfSpec != null) anchor.overrideLayer(selfSpec);
-                WalkAnchor a = new WalkAnchor(anchor, anchorParent != null ? anchorParent.anchor() : null);
+            while (c.nextEntry()) {
+                if (!c.isAnchor() || (c.flags() & DrawOps.ANCHOR) == 0) continue;
+                WalkAnchor a = composeInto(c, nextAnchor());
+                if (selfSpec != null) a.own.overrideLayer(selfSpec);
+                a.parent = anchorParent != null ? anchorParent.anchor() : null;
                 applyMove(a);
                 box.setAnchor(a, true);
                 break;
@@ -143,18 +156,34 @@ final class ItemComposer {
         selfSpec = spec;
     }
 
-    /** 命令 {@code c} を写す読み口: 錨（箱の錨・節の種類）は走査の間だけ持つので新しく、描く項目は使い回すもの。 */
-    private OpItem target(DrawOps.Cursor c) {
-        return (c.flags() & DrawOps.ANCHOR) != 0 || c.type() == ElementType.NODE ? new OpItem(false) : item;
+    /** 使い回す錨を 1 つ取る（走査の中では錨ごとに別の実体）。 */
+    private WalkAnchor nextAnchor() {
+        if (anchorCount == anchors.length) anchors = java.util.Arrays.copyOf(anchors, anchorCount * 2);
+        WalkAnchor a = anchors[anchorCount];
+        if (a == null) a = anchors[anchorCount] = new WalkAnchor();
+        anchorCount++;
+        a.reuse();
+        return a;
     }
 
-    /** 項目を親の錨と一緒に受け手へ渡す（節の種類は錨にして渡す。クラスの説明の規則）。 */
-    private void emit(OpItem it, int flags) {
+    /** 錨の記録 {@code c} を錨 {@code a} の読み口へ組む。 */
+    private WalkAnchor composeInto(DrawOps.Cursor c, WalkAnchor a) {
+        compose(c, a.own);
+        return a;
+    }
+
+    /**
+     * 錨を親の錨と一緒に受け手へ渡す（クラスの説明の規則）: 箱の錨（{@link DrawOps#ANCHOR}）は、先に組んだ錨（{@code ::backdrop}）があればそれを、
+     * 無ければ {@code fresh} を組んでいる箱の錨にする。ほかの錨（文字の影の層・スクロールの中身とつまみの節）は項目と同じ規則で親を引く。
+     */
+    private void emitAnchor(WalkAnchor fresh, int flags) {
+        OpItem it = fresh.own;
         if ((flags & DrawOps.ANCHOR) != 0) {
             WalkAnchor a = self != null ? self.takeEarlyAnchor() : null;
             if (a == null) {
                 if (selfSpec != null) it.overrideLayer(selfSpec);
-                a = new WalkAnchor(it, anchorParent != null ? anchorParent.anchor() : null);
+                a = fresh;
+                a.parent = anchorParent != null ? anchorParent.anchor() : null;
                 applyMove(a);
             }
             if (self != null) self.setAnchor(a, false);
@@ -162,20 +191,23 @@ final class ItemComposer {
             out.anchor(a);
             return;
         }
+        fresh.parent = parentOf(it);
+        applyMove(fresh);
+        addNode(fresh);
+        out.anchor(fresh);
+    }
+
+    /** 項目を親の錨と一緒に受け手へ渡す。 */
+    private void emit(OpItem it) {
+        out.item(it, parentOf(it), mask);
+    }
+
+    /** 項目・錨の親の錨: 同じ組み立ての中で先に組んだ同じ ID の節か、組んでいる箱の錨（無ければ null）。 */
+    private WalkAnchor parentOf(OpItem it) {
         String pid = it.parentId();
-        WalkAnchor parent = null;
-        if (pid != null) {
-            for (int k = nodeCount - 1; k >= 0 && parent == null; k--) if (pid.equals(nodeIds[k])) parent = nodeAnchors[k];
-            if (parent == null && pid.equals(selfKey)) parent = self.anchor();
-        }
-        if (it.type() == ElementType.NODE) {
-            WalkAnchor a = new WalkAnchor(it, parent);
-            applyMove(a);
-            addNode(a);
-            out.anchor(a);
-            return;
-        }
-        out.item(it, parent, mask);
+        if (pid == null) return null;
+        for (int k = nodeCount - 1; k >= 0; k--) if (pid.equals(nodeIds[k])) return nodeAnchors[k];
+        return pid.equals(selfKey) ? self.anchor() : null;
     }
 
     private void applyMove(WalkAnchor a) {
@@ -209,8 +241,18 @@ final class ItemComposer {
         nodeCount = 0;
     }
 
-    /** 次の組み立てまで残した節の錨を手放す（走査の終わり）。 */
+    /** 次の組み立てまで残した節の錨を手放す（走査の終わり。錨そのものは走査器が走査の後に待たせた項目を描き終えるまで有効なので、ここでは放さない）。 */
     void release() { clearNodes(); }
+
+    /**
+     * 前の走査の錨の参照を放し、使い回す錨を初めから使う（走査の始まり）。錨は走査器が走査の後に待たせた項目を描く（{@code SceneWalker#flush}）まで
+     * 親の錨として読まれるので、走査の終わりではなく次の走査の始まりで放す。
+     */
+    void beginWalk() {
+        for (int i = 0; i < anchorCount; i++) anchors[i].release();
+        anchorCount = 0;
+        if (anchors.length > KEEP_ANCHORS) anchors = java.util.Arrays.copyOf(anchors, KEEP_ANCHORS);
+    }
 
     private void begin(float layerX, float layerY, float originX, float originY, int selfX, int selfY, WalkBox node,
                        ClipRect frameClip, String anchorParentId, SceneTraversal.AnchorSlot anchorParent, WalkBox self,
@@ -249,7 +291,7 @@ final class ItemComposer {
         clipCount = 0;
     }
 
-    private OpItem compose(DrawOps.Cursor op) {
+    private OpItem compose(DrawOps.Cursor op, OpItem it) {
         int flags = op.flags();
         int rx, ry;
         switch (op.origin()) {
@@ -259,7 +301,6 @@ final class ItemComposer {
         }
         boolean fromOrigin = (flags & DrawOps.BASE_ORIGIN_PARENT) != 0;
         float bx = fromOrigin ? originX : layerX, by = fromOrigin ? originY : layerY;
-        OpItem it = target(op);
         op.load(it);
         ClipRect c = it.metaClip();
         ClipRect clip = !it.hasMeta() ? null : c == null ? frameClip : rebased(c, bx, by, rx, ry);

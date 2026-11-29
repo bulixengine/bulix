@@ -90,6 +90,13 @@ public final class OpItem implements PaintItem {
         shiftedShape = o.shiftedShape; shiftedGradient = o.shiftedGradient;
     }
 
+    /** 持っている参照を放す（使い回す錨の読み口を走査の終わりに。前のシーンの値を持ち続けない。M3b-4.30a）。 */
+    public void release() {
+        text = null; events = null; anim = null; base = null; suffix = null;
+        clearMeta();
+        clip = null; parentOverride = null; layerOverride = null; shiftedShape = null; shiftedGradient = null;
+    }
+
     /** メタが無いことにする（カーソルが写す前に）。 */
     void clearMeta() {
         hasMeta = false;
@@ -277,13 +284,6 @@ public final class OpItem implements PaintItem {
     @Override
     public PaintItem stable() {
         return reused ? new OpItem(this) : this;
-    }
-
-    /** 走査の間だけ持つ写し（節の錨。使い回さない）。 */
-    public OpItem copy() {
-        OpItem c = new OpItem(this);
-        c.reused = false;
-        return c;
     }
 
     @Override

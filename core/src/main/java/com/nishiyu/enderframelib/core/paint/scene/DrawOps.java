@@ -28,12 +28,16 @@ import java.util.Objects;
  * 親の錨の ID・スクロール量）を持たない。文字列 ID は持たず、持ち主の節の ID と部品の綴り（接尾辞と通し番号）から組み立てる。
  * 文字の命令のメタは箱ごとに 1 つを共有し、行ごとに違うベースライン・行の高さだけを命令の語に持つ（{@link Cursor#hasLine()}）。</p>
  *
+ * <p><b>節の錨は描く命令に数えない</b>（M3b-4.30a）: 箱の錨・文字の影の層の錨・スクロールの中身とつまみの節（{@link ElementType#NODE} で足したもの）は
+ * 命令の間に描く順のまま置く錨の記録で、{@link #count()} に数えず、{@link Cursor#next()} は飛ばす。走査（{@code ItemComposer}）は
+ * {@link Cursor#nextEntry()} で錨も読み、使い回す錨（{@code WalkAnchor}）へ直接写す（描く項目にしない）。塗る範囲と補間の長さは錨も含めて読む。</p>
+ *
  * <p>メタは列の末尾の表に、層の中で別のものを 1 つずつ語で持つ（M3b-4c-1c。{@link MetaWords}）。表は 個数・各メタの位置・各メタの語の順。
  * 命令はメタの番号を持つ。層の持ち主（最初に持ち主の ID を持った命令の ID と、最初に節の番号の鍵を持った命令の節の番号）は列に 1 つだけ持ち、
  * 持ち主が同じ命令は持ち主の語を、鍵が持ち主の節の番号と部品の番号から組める命令は部品の番号の 1 語だけを持つ（{@link #KEY_SHORT}・{@link #BASE_OWNER}）。</p>
  */
 public final class DrawOps {
-    public static final DrawOps EMPTY = new DrawOps(new int[0], new Object[0], 0, 0, 0, -1, 0);
+    public static final DrawOps EMPTY = new DrawOps(new int[0], new Object[0], 0, 0, 0, 0, -1, 0);
 
     /** 原点: 絶対座標（ビューポートの左上）。 */
     public static final byte ORIGIN_ABSOLUTE = 0;
@@ -87,21 +91,25 @@ public final class DrawOps {
     /** 影のぼかしが届く幅のぼかしの半径に対する倍率（{@code BoxDecorationPainter} の影と同じ）。 */
     public static final float SHADOW_REACH = 1.5f;
     private static final ElementType[] TYPES = ElementType.values();
+    private static final int NODE_ORDINAL = ElementType.NODE.ordinal();
     private static final ImageFitMode[] FITS = ImageFitMode.values();
 
     final int[] data;
     final Object[] refs;
     final int count;
+    /** 命令と錨の記録の数（{@link #count} に錨を足したもの）。 */
+    final int entries;
     final int runs;
     /** メタの表の位置（メタが無ければ語の数と同じ）。 */
     final int metaStart;
     /** 層の持ち主の ID の参照の番号（無ければ -1）と、持ち主の節の番号（鍵を部品の番号で持つ命令の上位。無ければ 0）。 */
     final int owner, ownerHandle;
 
-    DrawOps(int[] data, Object[] refs, int count, int runs, int metaStart, int owner, int ownerHandle) {
+    DrawOps(int[] data, Object[] refs, int count, int entries, int runs, int metaStart, int owner, int ownerHandle) {
         this.data = data;
         this.refs = refs;
         this.count = count;
+        this.entries = entries;
         this.runs = runs;
         this.metaStart = metaStart;
         this.owner = owner;
@@ -121,7 +129,7 @@ public final class DrawOps {
             if (r.text() != null) { tx = refs.size(); refs.add(r.text()); }
             writeRun(d, i * RUN_WORDS, r.x(), r.y(), r.w(), r.h(), r.baseline(), r.startEdge(), r.endEdge(), fl, tx);
         }
-        return new DrawOps(d, refs.toArray(), 0, n, d.length, -1, 0);
+        return new DrawOps(d, refs.toArray(), 0, 0, n, d.length, -1, 0);
     }
 
     static void writeRun(int[] d, int p, float x, float y, float w, float h, float baseline, boolean start, boolean end,
@@ -135,14 +143,19 @@ public final class DrawOps {
         d[p + 6] = textRef;
     }
 
-    /** 命令の数（断片は数えない）。 */
+    /** 描く命令の数（断片と錨の記録は数えない）。 */
     public int count() {
         return count;
     }
 
-    /** 命令が無いか（断片はあってもよい）。 */
+    /** 錨の記録の数（調べ用）。 */
+    public int anchorCount() {
+        return entries - count;
+    }
+
+    /** 命令も錨の記録も無いか（断片はあってもよい）。 */
     public boolean isEmpty() {
-        return count == 0;
+        return entries == 0;
     }
 
     // ---- 行に置かれた断片（座標は持ち主の原点の箱の左上から） ----
@@ -215,9 +228,9 @@ public final class DrawOps {
             float pad = runPad(runH(i));
             grow(b, runX(i) + dx - pad, runY(i) + dy - pad, runX(i) + runW(i) + dx + pad, runY(i) + runH(i) + dy + pad);
         }
-        if (count == 0) return;
+        if (entries == 0) return;
         Cursor c = (cursor != null ? cursor : new Cursor()).reset(this);
-        while (c.next()) {
+        while (c.nextEntry()) { // 錨の記録も箱の矩形として塗る範囲に入れる
             boolean fromOrigin = (c.flags() & BASE_ORIGIN_PARENT) != 0;
             float ox = fromOrigin ? dx : 0f, oy = fromOrigin ? dy : 0f;
             float pad;
@@ -264,7 +277,7 @@ public final class DrawOps {
      */
     public boolean sameAs(DrawOps o) {
         if (o == this) return true;
-        if (o == null || o.count != count || o.runs != runs || o.metaStart != metaStart || o.owner != owner
+        if (o == null || o.count != count || o.entries != entries || o.runs != runs || o.metaStart != metaStart || o.owner != owner
                 || o.ownerHandle != ownerHandle || !Arrays.equals(data, o.data) || refs.length != o.refs.length) {
             return false;
         }
@@ -304,7 +317,7 @@ public final class DrawOps {
          * {@link #inkPad}。値が要る調べ・テストだけが {@link #metaValue} で戻す）。
          */
         public Cursor reset(DrawOps ops) {
-            reset(ops.data, ops.refs, ops.count, ops.runs);
+            reset(ops.data, ops.refs, ops.entries, ops.runs);
             metaStart = ops.metaStart;
             fromBuilder = false;
             metas = null;
@@ -315,7 +328,7 @@ public final class DrawOps {
 
         /** 組み立て中の列（{@link DrawOpsBuilder}。メタはオブジェクトの表）を読む。 */
         public Cursor reset(DrawOpsBuilder b) {
-            reset(b.data, b.refs, b.count, b.runs);
+            reset(b.data, b.refs, b.entries, b.runs);
             owner = b.owner;
             ownerKey = (long) b.ownerHandle << 16;
             metas = b.metas;
@@ -323,16 +336,29 @@ public final class DrawOps {
             return this;
         }
 
-        private void reset(int[] d, Object[] r, int count, int runs) {
+        private void reset(int[] d, Object[] r, int entries, int runs) {
             this.d = d;
             this.r = r;
-            this.left = count;
+            this.left = entries;
             this.pos = runs * RUN_WORDS;
         }
 
-        /** 次の命令へ進む（無ければ偽。読み終えたら持っている参照を放す）。 */
-        @SuppressWarnings("unchecked")
+        /** 次の描く命令へ進む（錨の記録は飛ばす。無ければ偽。読み終えたら持っている参照を放す）。 */
         public boolean next() {
+            while (nextEntry()) {
+                if (!isAnchor()) return true;
+            }
+            return false;
+        }
+
+        /** 今の記録が節の錨か（{@link #nextEntry} で読んだとき。描く命令ではない）。 */
+        public boolean isAnchor() {
+            return (head & 0xFF) == NODE_ORDINAL;
+        }
+
+        /** 次の記録（描く命令か錨の記録。描く順）へ進む（無ければ偽。読み終えたら持っている参照を放す）。 */
+        @SuppressWarnings("unchecked")
+        public boolean nextEntry() {
             if (left <= 0) {
                 d = null;
                 r = null;

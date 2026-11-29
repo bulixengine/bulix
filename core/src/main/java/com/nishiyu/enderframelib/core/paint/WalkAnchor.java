@@ -1,15 +1,23 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 /**
  * 走査の節の錨（M3b-4.24b。計画書 §3.4）: 変形・不透明度・グループを子孫へ渡す箱の錨・スクロールの中身の節・つまみの節・文字の影の層の錨。
  * 描かない。走査（{@link SceneTraversal}）が層をたどりながら作り、子孫の項目はこの参照で親を引く（列の位置・項目の鍵で引き直さない）。
  * 走査器（{@link SceneWalker}）は錨ごとに姿勢を 1 度だけ作る。1 回の走査の間だけ有効で、フレームをまたいで持たない。
+ *
+ * <p><b>錨は描く項目ではない</b>（M3b-4.30a）: 錨の値（位置・変形の目標・補間の指定・層の指定）は層の命令の列の錨の記録（描く命令に数えない）から、
+ * 錨が持つ使い回しの読み口へ直接写す。錨は組み立て（{@link ItemComposer}）が走査をまたいで使い回し（走査の中では錨ごとに別の実体）、
+ * 描くフレームで錨ごとにオブジェクトを作らない。列だけのフレーム（テストの道具。{@link ListFrames}）だけが値の項目を錨の値にする。</p>
  */
 public final class WalkAnchor {
-    final PaintItem item;
-    final WalkAnchor parent;
+    /** 錨の値（走査の間だけ有効。使い回す錨では {@link #own}）。 */
+    PaintItem item;
+    WalkAnchor parent;
+    /** 使い回す錨が持つ読み口（列だけのフレームの錨は null）。 */
+    final OpItem own;
     /** 組み立てた側が足すスクロールの移動量（中身の節・つまみ・中身の中の sticky の箱。{@link #moved} のときだけ）。 */
     float dx, dy;
     boolean moved;
@@ -23,12 +31,42 @@ public final class WalkAnchor {
     byte groupSeen;
     boolean resolving;
 
+    /** 値の項目を錨の値にする（列だけのフレーム。M3b-4.30b で列だけのフレームとともに消す）。 */
     WalkAnchor(PaintItem item, WalkAnchor parent) {
         this.item = item;
         this.parent = parent;
+        this.own = null;
     }
 
-    /** 錨の値（節の種類の項目。位置・変形の目標・補間の指定・層の指定。走査の間だけ持つ値で、使い回す読み口ではない）。 */
+    /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
+    WalkAnchor() {
+        this.own = new OpItem(false);
+        this.item = own;
+    }
+
+    /** 使い回す錨を空にする（走査の中で次の錨にする前）。 */
+    void reuse() {
+        item = own;
+        parent = null;
+        dx = 0f;
+        dy = 0f;
+        moved = false;
+        resolved = null;
+        state = null;
+        seq = -1;
+        groupSeen = 0;
+        resolving = false;
+    }
+
+    /** 走査の終わりに、前のシーンの値を持ち続けないよう参照を放す。 */
+    void release() {
+        parent = null;
+        resolved = null;
+        state = null;
+        if (own != null) own.release();
+    }
+
+    /** 錨の値（位置・変形の目標・補間の指定・層の指定。走査の間だけ有効な読み口で、持ち続けない）。 */
     public PaintItem item() { return item; }
 
     /** 親の錨（無ければ null）。 */
