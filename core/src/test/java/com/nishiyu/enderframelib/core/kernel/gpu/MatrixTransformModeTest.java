@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.kernel.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -64,7 +65,7 @@ class MatrixTransformModeTest {
 
     @Test
     void shaderReadsTheMatrixDirectly() {
-        assertTrue(GpuAnimation.GLSL.contains("trI(slot, 5) == 1"), "行列モードの分岐");
-        assertTrue(GpuAnimation.GLSL.contains("mat3(trF(slot, 6), trF(slot, 7), 0.0"), "行列を直接読む");
+        assertTrue(ShaderSources.ANIMATION.contains("trI(slot, 5) == 1"), "行列モードの分岐");
+        assertTrue(ShaderSources.ANIMATION.contains("mat3(trF(slot, 6), trF(slot, 7), 0.0"), "行列を直接読む");
     }
 }

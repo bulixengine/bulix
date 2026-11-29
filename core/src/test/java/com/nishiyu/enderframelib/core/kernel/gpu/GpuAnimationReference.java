@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.kernel.gpu;
 
 /**
- * 【テスト専用】{@link GpuAnimation#GLSL} が GPU で行うアニメーション・スクロール評価の CPU 参照実装（割り当て 0）。
+ * 【テスト専用】{@link com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources#ANIMATION} が GPU で行うアニメーション・スクロール評価の CPU 参照実装（割り当て 0）。
  * 本番にはシェーダー（GLSL）だけを置き、同じ数学の Java 版はテストの「正解」としてここに置く
  * （番人: {@code Milestone4GateTest.gpuAnimationJavaReferenceStaysTestOnly}）。
  *

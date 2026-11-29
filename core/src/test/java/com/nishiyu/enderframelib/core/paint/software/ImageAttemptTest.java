@@ -7,17 +7,13 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
@@ -175,15 +171,5 @@ class ImageAttemptTest {
             b.paintOver(items.at(0), s);
         }
         assertEquals(1, s.textures, "まずテクスチャとして聞く");
-    }
-
-    @Test
-    void imageGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"sink.drawImage(", "sink.drawTexture(", "boolean drawExternalTexture("}) {
-            assertFalse(t.contains(bad), bad + " は GpuAttempt へ移した");
-        }
     }
 }

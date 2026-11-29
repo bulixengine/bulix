@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * 実際のスクロール更新（{@code view.scroll} → {@code view.frame}）の 1 回あたりの CPU 時間とヒープ確保を測る。
@@ -51,110 +50,6 @@ class ScrollCostTest {
             assertTrue(kb < 400, "スクロール 1 回のヒープ確保が大きい: " + kb + " KB（表示リストの複製・索引の作り直しの再発）");
             System.out.println("SCROLL-COST per scroll: cpu " + String.format("%.3f", cpuMs) + " ms, alloc " + String.format("%.1f", kb)
                     + " KB, translated " + translated + "/" + n + ", fallback " + UiView.STAT_SCROLL_FALLBACK.sum());
-        } finally {
-            view.close();
-        }
-    }
-
-    /** 診断: スクロールの更新中に別スレッドでスタックを標本化し、どこに時間がかかるかを出す。 */
-    @Test
-    @EnabledIfEnvironmentVariable(named = "EFL_PROFILE", matches = ".+")
-    void sampleWhereScrollTimeGoes() throws Exception {
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
-        try (var backend = new MutationScenario.NoDraw()) {
-            long[] nowBox = {1000};
-            view.frame(nowBox[0], backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(100, 100, sid);
-            for (int i = 0; i < 600; i++) { view.scroll(0, (i & 1) == 0 ? -1 : 1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); }
-            Thread worker = Thread.currentThread();
-            java.util.Map<String, Integer> self = new java.util.HashMap<>(), incl = new java.util.HashMap<>();
-            int[] samples = {0};
-            boolean[] stop = {false};
-            Thread sampler = new Thread(() -> {
-                while (!stop[0]) {
-                    StackTraceElement[] st = worker.getStackTrace();
-                    if (st.length > 0 && !(st[0].getMethodName().equals("sleep") || st[0].getMethodName().equals("sleep0"))) { // 休み中は数えない
-                        samples[0]++;
-                        String first = null;
-                        java.util.Set<String> seen = new java.util.HashSet<>();
-                        for (StackTraceElement e : st) {
-                            if (!e.getClassName().startsWith("com.nishiyu")) continue;
-                            String k = e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName();
-                            if (first == null) first = k;
-                            if (seen.add(k)) incl.merge(k, 1, Integer::sum);
-                        }
-                        if (first != null) self.merge(first, 1, Integer::sum);
-                    }
-                    try { Thread.sleep(0, 200_000); } catch (InterruptedException ex) { return; }
-                }
-            });
-            sampler.setDaemon(true);
-            sampler.start();
-            for (int i = 0; i < 6000; i++) { view.scroll(0, (i & 1) == 0 ? -1 : 1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); }
-            stop[0] = true;
-            sampler.join();
-            StringBuilder sb = new StringBuilder("SCROLL-PROFILE samples=" + samples[0] + "\n  self:");
-            self.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            sb.append("\n  inclusive:");
-            incl.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(22)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            System.out.println(sb);
-        } finally {
-            view.close();
-        }
-    }
-
-    /** 診断: 同じ標本化を GL バックエンドで。 */
-    @Test
-    @EnabledIfEnvironmentVariable(named = "EFL_PROFILE", matches = ".+")
-    void sampleWhereScrollTimeGoesWithTheGlBackend() throws Exception {
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
-        } catch (Throwable t) {
-            org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
-        }
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
-        try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H)) {
-            long[] nowBox = {1000};
-            view.frame(nowBox[0], backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(100, 100, sid);
-            for (int i = 0; i < 600; i++) { view.scroll(0, (i & 1) == 0 ? -1 : 1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); }
-            Thread worker = Thread.currentThread();
-            java.util.Map<String, Integer> self = new java.util.HashMap<>(), incl = new java.util.HashMap<>();
-            int[] samples = {0};
-            boolean[] stop = {false};
-            Thread sampler = new Thread(() -> {
-                while (!stop[0]) {
-                    StackTraceElement[] st = worker.getStackTrace();
-                    if (st.length > 0 && !(st[0].getMethodName().equals("sleep") || st[0].getMethodName().equals("sleep0"))) { // 休み中は数えない
-                        samples[0]++;
-                        String first = null;
-                        java.util.Set<String> seen = new java.util.HashSet<>();
-                        for (StackTraceElement e : st) {
-                            if (!e.getClassName().startsWith("com.nishiyu")) continue;
-                            String k = e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName();
-                            if (first == null) first = k;
-                            if (seen.add(k)) incl.merge(k, 1, Integer::sum);
-                        }
-                        if (first != null) self.merge(first, 1, Integer::sum);
-                    }
-                    try { Thread.sleep(0, 200_000); } catch (InterruptedException ex) { return; }
-                }
-            });
-            sampler.setDaemon(true);
-            sampler.start();
-            for (int i = 0; i < 6000; i++) { view.scroll(0, (i & 1) == 0 ? -1 : 1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); }
-            stop[0] = true;
-            sampler.join();
-            StringBuilder sb = new StringBuilder("SCROLL-PROFILE-GL samples=" + samples[0] + "\n  self:");
-            self.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            sb.append("\n  inclusive:");
-            incl.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(22)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            System.out.println(sb);
         } finally {
             view.close();
         }
@@ -312,67 +207,6 @@ class ScrollCostTest {
             assertTrue(backend.scrollLayersSkipped() > backend.scrollLayersRecorded() * 10, "保持した層が使われていない");
             System.out.println(String.format("SCROLL-PACED idle-frame median %.3f ms; (scroll %.3f ms + frame) median %.3f ms, p90 %.3f ms, alloc %.1f KB per scroll+frame (GPU が追いついた状態・壁時計)", idleMs, scrollMedianMs, medianMs, p90Ms, kb));
             assertTrue(medianMs < 3.0, "休みを入れたスクロール 1 回の中央値が大きすぎる: " + medianMs);
-        } finally {
-            view.close();
-        }
-    }
-
-    /** 診断: 保持した層を使うスクロールで、どこに時間がかかるかをスタックの標本化で出す。 */
-    @Test
-    @EnabledIfEnvironmentVariable(named = "EFL_PROFILE", matches = ".+")
-    void sampleWhereRetainedScrollTimeGoes() throws Exception {
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
-        } catch (Throwable t) {
-            org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
-        }
-        StringBuilder rows = new StringBuilder();
-        for (int i = 0; i < 200; i++) rows.append("<div class=\"row\" id=\"r").append(i).append("\">row ").append(i).append(" some text</div>");
-        String html = "<style>body{margin:0;font-size:13px;background:#123}.row{height:26px;margin:2px;padding:2px 6px;background:#eef;border:1px solid #99a}"
-                + "#outer{position:absolute;left:100px;top:150px;width:300px;height:230px;overflow-y:auto;border:2px solid #333;border-radius:8px}</style>"
-                + "<div id=\"outer\">" + rows + "</div>";
-        StandaloneView view = new StandaloneView(html, 520, 520, FontResolver.FALLBACK);
-        try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520)) {
-            long[] nowBox = {1000};
-            view.frame(nowBox[0], backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(200, 250, sid);
-            for (int i = 0; i < 600; i++) { view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); }
-            Thread worker = Thread.currentThread();
-            java.util.Map<String, Integer> self = new java.util.HashMap<>(), incl = new java.util.HashMap<>();
-            int[] samples = {0};
-            boolean[] stop = {false};
-            Thread sampler = new Thread(() -> {
-                while (!stop[0]) {
-                    StackTraceElement[] st = worker.getStackTrace();
-                    if (st.length > 0 && !(st[0].getMethodName().equals("sleep") || st[0].getMethodName().equals("sleep0"))) { // 休み中は数えない
-                        samples[0]++;
-                        String first = null;
-                        java.util.Set<String> seen = new java.util.HashSet<>();
-                        for (StackTraceElement e : st) {
-                            if (!e.getClassName().startsWith("com.nishiyu")) continue;
-                            String k = e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName();
-                            if (first == null) first = k;
-                            if (seen.add(k)) incl.merge(k, 1, Integer::sum);
-                        }
-                        if (first != null) self.merge(first, 1, Integer::sum);
-                    }
-                    try { Thread.sleep(0, 200_000); } catch (InterruptedException ex) { return; }
-                }
-            });
-            sampler.setDaemon(true);
-            sampler.start();
-            boolean pace = System.getenv("EFL_PACE") != null;
-            boolean idle = System.getenv("EFL_IDLE") != null; // 静止フレームだけ（スクロールしない）
-            for (int i = 0; i < (pace ? 1500 : 6000); i++) { if (!idle) view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1, sid); nowBox[0] += 16; view.frame(nowBox[0], backend, true); if (pace) Thread.sleep(4); }
-            stop[0] = true;
-            sampler.join();
-            StringBuilder sb = new StringBuilder("SCROLL-PROFILE-RETAINED samples=" + samples[0] + "\n  self:");
-            self.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            sb.append("\n  inclusive:");
-            incl.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(24)
-                    .forEach(e -> sb.append(String.format("\n    %5.1f%% %s", 100.0 * e.getValue() / samples[0], e.getKey())));
-            System.out.println(sb);
         } finally {
             view.close();
         }

@@ -11,11 +11,8 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,16 +47,16 @@ class ArchitectureHealthTest {
 
     static final int NEW_CLASS_MAX_LINES = 600;
     static final int MAX_OVER_1000_CLASSES = 20;
+    /** 表の上限より、これを超えて減ったら表を下げる。 */
+    static final int LINE_SLACK = 50;
     static final int MAX_VOLATILE_STATIC = 40;
     static final int MAX_THREAD_LOCAL_STATIC = 5;
     static final int MAX_ATOMIC_STATIC = 18;
     static final int MAX_EPOCH_STATIC = 0;
-    static final int MAX_CORE_SCC = 1;
     static final int MAX_MOD_SCC = 3;
     static final int MAX_SHORTCUTS = 9;
     static final int MAX_ENGINE_FLAGS = 16;
 
-    private static final String BASE = "com.nishiyu.enderframelib.";
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
@@ -93,7 +90,6 @@ class ArchitectureHealthTest {
             "GL_BOUNDED_LAYERS", "GL_RECT_CAPACITY", "GL_RECT_TREES",
             "GL_RETAINED_SCROLL");
 
-    private static final List<Set<String>> FROZEN_CORE_SCCS = List.of(Set.of("api.dom", "api.event"));
     private static final List<Set<String>> FROZEN_MOD_SCCS = List.of(
             Set.of("api", "api.state"),
             Set.of("client", "client.gui", "client.gui.desktop", "client.renderer", "client.renderer.surface"),
@@ -105,9 +101,6 @@ class ArchitectureHealthTest {
     private static final Pattern THREAD_LOCAL_TYPE = Pattern.compile("\\bThreadLocal\\b");
     private static final Pattern ATOMIC_TYPE = Pattern.compile(
             "\\b(AtomicInteger|AtomicLong|AtomicReference|AtomicBoolean|AtomicIntegerArray|AtomicLongArray|LongAdder|DoubleAdder)\\b");
-    private static final Pattern PACKAGE_DECL = Pattern.compile("^\\s*package\\s+([\\w.]+);", Pattern.MULTILINE);
-    private static final Pattern IMPORT_DECL = Pattern.compile("^\\s*import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?;", Pattern.MULTILINE);
-    private static final Pattern FQN_REF = Pattern.compile(Pattern.quote(BASE) + "([a-z]\\w*(?:\\.[a-z]\\w*)*)(?:\\.[A-Z]\\w*)?");
 
     private static Path repoRoot() {
         Path p = Path.of("").toAbsolutePath();
@@ -133,6 +126,10 @@ class ArchitectureHealthTest {
                 }
             } else if (lines > cap) {
                 bad.add("クラス行数が上限を超過: " + e.getKey() + " (" + lines + " > " + cap + " 行)");
+            } else if (lines < cap - LINE_SLACK) {
+                // 減ったら表も下げる（ラチェットを締める）。600 行以下になったら表から外す（旧 FileSizeRatchetTest の規則）
+                bad.add("減ったので表を下げる: " + e.getKey() + " (" + cap + " → " + lines + " 行"
+                        + (lines <= NEW_CLASS_MAX_LINES ? "。" + NEW_CLASS_MAX_LINES + " 行以下なので表から外す" : "") + ")");
             }
         }
         return new LineCheckResult(bad, over1000);
@@ -203,81 +200,6 @@ class ArchitectureHealthTest {
 
     // ---- 3. パッケージ循環数（SCC） ----
 
-    static List<TreeSet<String>> packageSccs(Path sourceBaseRoot) throws IOException {
-        Map<String, Set<String>> g = new TreeMap<>();
-        for (Path f : RatchetSupport.javaFiles(sourceBaseRoot)) {
-            String src = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
-            Matcher pm = PACKAGE_DECL.matcher(src);
-            if (!pm.find() || !pm.group(1).startsWith(BASE)) continue;
-            String own = pm.group(1).substring(BASE.length());
-            Set<String> refs = g.computeIfAbsent(own, k -> new TreeSet<>());
-            Matcher im = IMPORT_DECL.matcher(src);
-            while (im.find()) {
-                String name = im.group(1);
-                if (!name.startsWith(BASE)) continue;
-                String pkg = packageOf(name.substring(BASE.length()));
-                if (!pkg.isEmpty() && !pkg.equals(own)) refs.add(pkg);
-            }
-            Matcher fm = FQN_REF.matcher(src.replaceAll("(?m)^\\s*(import|package)\\s[^;]*;", ""));
-            while (fm.find()) {
-                String pkg = fm.group(1);
-                if (!pkg.equals(own)) refs.add(pkg);
-            }
-        }
-        for (Set<String> refs : g.values()) refs.retainAll(g.keySet());
-        return tarjanSccs(g);
-    }
-
-    private static String packageOf(String dotted) {
-        StringBuilder sb = new StringBuilder();
-        for (String part : dotted.split("\\.")) {
-            if (part.isEmpty() || Character.isUpperCase(part.charAt(0))) break;
-            if (sb.length() > 0) sb.append('.');
-            sb.append(part);
-        }
-        return sb.toString();
-    }
-
-    private static List<TreeSet<String>> tarjanSccs(Map<String, Set<String>> g) {
-        Map<String, Integer> idx = new HashMap<>(), low = new HashMap<>();
-        Deque<String> stack = new ArrayDeque<>();
-        Set<String> onStack = new TreeSet<>();
-        List<TreeSet<String>> sccs = new ArrayList<>();
-        int[] nextIdx = {0};
-        for (String v : g.keySet()) {
-            if (!idx.containsKey(v)) strongConnect(v, g, idx, low, stack, onStack, nextIdx, sccs);
-        }
-        sccs.sort((a, b) -> a.first().compareTo(b.first()));
-        return sccs;
-    }
-
-    private static void strongConnect(String v, Map<String, Set<String>> g, Map<String, Integer> idx,
-                                      Map<String, Integer> low, Deque<String> stack, Set<String> onStack,
-                                      int[] nextIdx, List<TreeSet<String>> sccs) {
-        idx.put(v, nextIdx[0]);
-        low.put(v, nextIdx[0]++);
-        stack.push(v);
-        onStack.add(v);
-        for (String w : g.getOrDefault(v, Set.of())) {
-            if (!idx.containsKey(w)) {
-                strongConnect(w, g, idx, low, stack, onStack, nextIdx, sccs);
-                low.put(v, Math.min(low.get(v), low.get(w)));
-            } else if (onStack.contains(w)) {
-                low.put(v, Math.min(low.get(v), idx.get(w)));
-            }
-        }
-        if (low.get(v).equals(idx.get(v))) {
-            TreeSet<String> comp = new TreeSet<>();
-            String w;
-            do {
-                w = stack.pop();
-                onStack.remove(w);
-                comp.add(w);
-            } while (!w.equals(v));
-            if (comp.size() > 1) sccs.add(comp);
-        }
-    }
-
     static List<String> checkSccs(List<TreeSet<String>> actual, List<Set<String>> frozen, int maxCount) {
         List<String> bad = new ArrayList<>();
         if (actual.size() > maxCount) {
@@ -290,14 +212,11 @@ class ArchitectureHealthTest {
         return bad;
     }
 
+    /** MOD のパッケージ循環（:core の循環は {@link PackageCycleRatchetTest} が表 {@code package-cycles.txt} で見る。グラフと SCC もそちらの実装）。 */
     @Test
-    void packageCyclesDoNotGrow() throws IOException {
-        Path root = repoRoot();
-        List<TreeSet<String>> coreSccs = packageSccs(root.resolve("core/src/main/java/com/nishiyu/enderframelib"));
-        List<String> coreBad = checkSccs(coreSccs, FROZEN_CORE_SCCS, MAX_CORE_SCC);
-        assertTrue(coreBad.isEmpty(), ":core のパッケージ循環違反: " + String.join("; ", coreBad));
-
-        List<TreeSet<String>> modSccs = packageSccs(root.resolve("mod/src/main/java/com/nishiyu/enderframelib"));
+    void modPackageCyclesDoNotGrow() throws IOException {
+        List<TreeSet<String>> modSccs = PackageCycleRatchetTest.cycles(
+                PackageCycleRatchetTest.graph(repoRoot().resolve("mod/src/main/java/com/nishiyu/enderframelib")));
         List<String> modBad = checkSccs(modSccs, FROZEN_MOD_SCCS, MAX_MOD_SCC);
         assertTrue(modBad.isEmpty(), "MOD 側のパッケージ循環違反: " + String.join("; ", modBad));
     }
@@ -317,7 +236,7 @@ class ArchitectureHealthTest {
                 "com.nishiyu.enderframelib.client.", "com.nishiyu.enderframelib.server.",
                 "com.nishiyu.enderframelib.network.", "com.nishiyu.enderframelib.gametest.",
                 "com.nishiyu.enderframelib.mixin.", "com.nishiyu.enderframelib.content.",
-                "java.lang.foreign.");
+                "java.lang.foreign.", "jdk.incubator", "org.lwjgl.util.harfbuzz");
         for (String moduleRoot : PURE_JAVA_MAIN_ROOTS) {
             Path dir = root.resolve(moduleRoot);
             if (!Files.isDirectory(dir)) continue;
@@ -499,9 +418,9 @@ class ArchitectureHealthTest {
     @Test
     void detectorsCatchSyntheticViolations() throws IOException {
         LineCheckResult lines = checkLineCounts(
-                Map.of("core/NewBig.java", 601, "core/Old.java", 701, "core/Ok.java", 600),
-                Map.of("core/Old.java", 700));
-        assertEquals(2, lines.violations().size(), lines.violations().toString());
+                Map.of("core/NewBig.java", 601, "core/Old.java", 701, "core/Ok.java", 600, "core/Shrunk.java", 640),
+                Map.of("core/Old.java", 700, "core/Shrunk.java", 700));
+        assertEquals(3, lines.violations().size(), lines.violations().toString());
 
         List<String> swBad = checkFrozenSwitches(
                 List.of("CUTOFF", "BRAND_NEW_SHORTCUT"),
@@ -510,7 +429,7 @@ class ArchitectureHealthTest {
 
         List<String> sccBad = checkSccs(
                 List.of(new TreeSet<>(Set.of("a", "b")), new TreeSet<>(Set.of("api.dom", "api.event", "extra"))),
-                FROZEN_CORE_SCCS, 1);
+                List.of(Set.of("api.dom", "api.event")), 1);
         assertEquals(3, sccBad.size(), sccBad.toString());
 
         RatchetSupport.withTempSources(Map.of("Bad.java",
@@ -752,6 +671,10 @@ class ArchitectureHealthTest {
         for (String dir : List.of(paint + "gpu", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(dir), cpuBackend));
         }
+        // GL・Vulkan の窓口は CPU の画素を描く部品も知らない（回すのは共通の GpuRenderBackend）
+        for (String dir : List.of("core-gl/src/main/java", "core-vulkan/src/main/java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(dir), Pattern.compile("\\bSceneRasterizer\\b")));
+        }
         // GPU の描画器が部品へ自分を画布として渡さない（渡すのは画布 GpuCanvas）
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "gpu/GpuRenderBackend.java"), Pattern.compile("paintOver\\([^;]*\\bthis\\b")));
         assertEquals(List.of(), bad, "GPU と CPU の描画器が呼び合っている（計画書 §3.4 M3b-4.28。GPU は自分の SceneRasterizer を回す）");
@@ -962,6 +885,76 @@ class ArchitectureHealthTest {
             if (!MOD_PREPARED_LIST_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add("mod/src/main/java/" + hit);
         }
         assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは UiView#renderFrame、位置は UiView#locate。計画書 §3.4 M3b-4c-2b-1・2b-3b-2b-1）");
+    }
+
+    // ---- 12. 使い手の無いまま残っていた部品・散っていた「消した型」の番人を 1 か所に（2026-11-30 のテストの棚卸し） ----
+
+    /**
+     * 本流から呼ばれず、テストだけが残していた部品と、以前は各テストに散っていた「消した型」。前者は M3a で MOD の描画器を消したときに
+     * :core に残った部品（角丸の帯・世界内の面の字形の切り抜き・MC の字形の置き場・FBO のプールと層の矩形）、M3b-3 で使い手が消えた
+     * {@code ClipResolver}、未接続の層の置き場・GSUB・SIMD のレイアウト部品、別名だけのシェーダーの型、呼ばれないホログラムの管理。
+     * 戻すなら本流へ接続してから、この一覧から外す（計画書 §5 運用ルール 7）。
+     */
+    static final List<String> UNWIRED_OR_REMOVED_TYPES = List.of(
+            "RoundedRectGeometry", "QuadClip", "AtlasCache", "AtlasFootprint", "AtlasSizing", "GlyphKey", "LayerPool", "VramBudget",
+            "LayerBounds", "ClipResolver", "LayerAtlas", "GpuRectShader", "GpuAnimation", "GsubTable", "ShapedLine", "IntArrayListLite",
+            "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
+            "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
+            "AwtFontResolver");
+
+    @Test
+    void unwiredAndRemovedTypesStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) {
+            for (String hit : checkTypeNames(repoRoot().resolve(root), UNWIRED_OR_REMOVED_TYPES)) bad.add(root + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "使い手の無い部品か消した型が戻った（戻すなら本流へ接続してから一覧を外す。計画書 §5 運用ルール 7）");
+    }
+
+    /** 照合の正解・GPU の単体テストの道具としてテスト側にだけ置く型。本番から参照しない（本番の書き手・評価は別にある）。 */
+    static final List<String> TEST_ONLY_TYPES = List.of("SimdTileSoftwareRenderer", "GpuSceneSync", "GpuAnimationReference");
+
+    @Test
+    void testOnlyReferencesStayOutOfMain() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkTypeNames(repoRoot().resolve(root), TEST_ONLY_TYPES)) bad.add(root + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "テスト専用の照合の正解・道具を本番が参照した（矩形の書き手は RectStream、アニメの評価は ShaderSources.ANIMATION）");
+    }
+
+    /**
+     * CPU の描画器 {@code SceneRasterizer} から部品へ移した処理が戻らない（以前は部品ごとのテスト 17 本が同じ形で 1 ファイルを読んでいた）。
+     * GpuSink は一切直接呼ばない（図形・層の GPU 試行は {@code GpuAttempt}・{@code GpuLayerAttempt}、経路は {@code GpuRoute}）。
+     */
+    static final Map<String, List<String>> SCENE_RASTERIZER_MOVED_OUT = Map.of(
+            "GpuAttempt", List.of("GpuClip[] gpuClips(", "boolean drawExternalTexture(", "boolean strokeOnGpu(", "boolean glyphOnGpu(",
+                    "boolean glyphTransformedOnGpu("),
+            "GpuRoute", List.of("private GpuSink", "rootSink", "sink = "),
+            "ShapeGeometry", List.of("SHADOW_REACH * blur", "BorderPath.length(", "BorderPath.pattern(", "float[] sideH", "ObjectFit.place(",
+                    "circleBorder()", "SUBPIXEL_STEPS", "Math.abs(pose.b()) < 1e-9", "g.left() / s"),
+            "CpuRasterParts", List.of("record ClipPart(", "record Clip(", "class Fast ", "interface Shader ", "class Scratch ", "float maxOf("),
+            "GlyphCache", List.of("GLYPH_CACHE_LIMIT", "static float strokeCoverage(", "static float sampleRaw(", "static float sampleCoverage(",
+                    "static float quantize(", "static boolean isLight("),
+            "PixelOps", List.of("class PaintOp", "class GradientOp", "class GlyphOp", "static void paintPixels(", "static void paintGradientPixels(",
+                    "static boolean roundRow(", "static int spanColor(", "ArrayDeque<"),
+            "CpuRaster", List.of("new Pixmap(", "new PixmapPool(", "new DirtyRect(", "class Layer", "LayerFx.", "blendPixel(", "ArrayList<Layer>",
+                    "private Pixmap target", "private Pixmap rootPixmap", "dirtyX0", "dirtyY1", "layerPool.pollFirst", "layerPool.addFirst"),
+            "TileQueue", List.of("flushPending", "parallel()", "abstract static class Op"));
+
+    @Test
+    void sceneRasterizerKeepsItsExtractedPartsOut() throws IOException {
+        Path src = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
+        String code = RatchetSupport.stripCommentsAndStrings(Files.readString(src, StandardCharsets.UTF_8), false);
+        List<String> bad = new ArrayList<>();
+        Matcher sinkCall = Pattern.compile("\\b(?:sink|rootSink|s)\\.\\w+\\(").matcher(code);
+        while (sinkCall.find()) bad.add("GpuSink の直接呼び出し: " + sinkCall.group());
+        SCENE_RASTERIZER_MOVED_OUT.forEach((part, needles) -> {
+            for (String n : needles) if (code.contains(n)) bad.add(n + "（" + part + " へ移した）");
+        });
+        assertEquals(List.of(), bad, "SceneRasterizer に部品へ移した処理が戻った");
     }
 
     @Test

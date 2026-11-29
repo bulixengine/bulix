@@ -3,7 +3,6 @@ import com.nishiyu.enderframelib.core.kernel.gpu.shader.ViewFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.kernel.gpu.GpuAnimation;
 import com.nishiyu.enderframelib.core.kernel.gpu.GpuAnimationReference;
 import com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
@@ -26,7 +25,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * 実際の OpenGL 上で {@link GlDevice} のレコードバッファ・永続 3 面リング・フェンス同期を確かめる。
- * GPU のシェーダー（{@link GpuAnimation#GLSL}）がバッファテクスチャ越しにレコードを読んで世界行列を計算し、
+ * GPU のシェーダー（{@link com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources#ANIMATION}）がバッファテクスチャ越しにレコードを読んで世界行列を計算し、
  * その結果を Java の参照実装と突き合わせる。永続マップ経路と {@code glBufferSubData} 経路の両方を通す。
  * GL を使えない環境ではスキップ。
  */
@@ -50,7 +49,7 @@ class GlVramDeviceTest {
                         vec2 p = vec2(float((EF_VERTEX_ID << 1) & 2), float(EF_VERTEX_ID & 2));
                         gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
                     }
-                    """), com.nishiyu.enderframelib.core.kernel.gpu.shader.Glsl.gl150(GpuAnimation.GLSL + """
+                    """), com.nishiyu.enderframelib.core.kernel.gpu.shader.Glsl.gl150(com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources.ANIMATION + """
                     out vec4 o;
                     void main() {
                         int x = int(gl_FragCoord.x);

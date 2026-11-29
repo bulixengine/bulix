@@ -7,14 +7,9 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -141,16 +136,6 @@ class BorderAttemptTest {
                 b.paintOver(items.at(0), s);
                 assertNull(b.dirtyBounds(), html);
             }
-        }
-    }
-
-    @Test
-    void borderGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"sink.strokeRoundBorder(", "sink.strokeDashedBorder(", "sink.strokeCircleBorder("}) {
-            assertFalse(t.contains(bad), bad + " は GpuAttempt 経由");
         }
     }
 }

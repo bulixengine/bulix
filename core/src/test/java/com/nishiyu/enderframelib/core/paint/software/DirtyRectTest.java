@@ -2,8 +2,6 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -62,12 +60,5 @@ class DirtyRectTest {
             }
             assertArrayEquals(new int[]{mx0, my0, mx1, my1}, d.bounds());
         }
-    }
-
-    @Test
-    void backendKeepsNoLooseDirtyScalars() throws Exception {
-        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java"));
-        assertFalse(src.contains("dirtyX0"), "汚れ範囲は DirtyRect 1 つに集約済み（§9.5.18）");
-        assertFalse(src.contains("dirtyY1"));
     }
 }

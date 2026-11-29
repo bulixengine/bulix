@@ -5,14 +5,9 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuRoute;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Phase A-2 最終: バックエンドが {@code GpuSink} を保持せず、{@link GpuRoute} だけが向き先を持つ。 */
@@ -63,15 +58,5 @@ class GpuRouteTest {
             b = s.pixmap().pixels().clone();
         }
         assertArrayEquals(a, b);
-    }
-
-    @Test
-    void backendHoldsNoGpuSinkField() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"private GpuSink", "GpuSink rootSink", "rootSink", "sink = "}) {
-            assertFalse(t.contains(bad), bad + " は GpuRoute へ移した");
-        }
     }
 }

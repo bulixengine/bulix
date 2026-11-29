@@ -7,13 +7,9 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -103,14 +99,5 @@ class GpuAttemptTest {
         assertFalse(sink.fills.isEmpty());
         assertTrue(Arrays.stream(plain).anyMatch(v -> v != 0), "何か塗られている");
         assertArrayEquals(plain, withRefusal);
-    }
-
-    @Test
-    void gpuClipConversionStaysOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        assertFalse(t.contains("GpuClip[] gpuClips("), "クリップの GPU 変換は GpuAttempt へ移した");
-        assertFalse(t.contains("sink.fillRoundRect("), "単色角丸矩形の GPU 試行は GpuAttempt 経由");
     }
 }

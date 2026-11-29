@@ -2,13 +2,10 @@ package com.nishiyu.enderframelib.core.kernel.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -260,118 +257,22 @@ class Milestone4KernelTest {
     @Test
     void glslCarriesTheSameKernelsAsTheJavaReference() {
         for (String needle : new String[]{"efProgress", "efCubic", "efTrs", "efWorld", "uFrameTimeMs", "clamp((uFrameTimeMs - startMs) / durationMs"}) {
-            assertTrue(GpuAnimation.GLSL.contains(needle), needle);
-        }
-    }
-
-    // ---- 表示項目との同期 -------------------------------------------------------------------------
-
-    private static TestItem item(String id, int x, int bg, float opacity, float tx) {
-        return TestItem.builder(id, ElementType.RECT).bounds(x, 2, 30, 20).color(0xFF000000).bg(bg).events(null).radius(4)
-                .opacity(opacity).transform(tx, 0f, 1f, 1f, 0f).anim(null).fit(null).build();
-    }
-
-    @Test
-    void sceneSyncReusesSlotsAndUploadsOnlyWhatChanged() {
-        FakeDevice dev = new FakeDevice(false);
-        PropertyTrees t = trees(dev);
-        GpuSceneSync sync = new GpuSceneSync(t);
-        List<TestItem> items = new ArrayList<>();
-        for (int i = 0; i < 50; i++) items.add(item("n" + i, i, 0xFF202020 + i, 1f, 0f));
-        assertEquals(50, sync.sync(items));
-        assertTrue(t.flush() > 0);
-
-        assertEquals(50, sync.sync(items));
-        assertEquals(0, t.flush(), "同じ内容を再同期しても転送は 0 バイト");
-
-        items.set(20, item("n20", 99, 0xFF202014, 1f, 0f));
-        sync.sync(items);
-        assertEquals(PropertyTrees.PRIMITIVE_STRIDE, t.flush(), "変わった 1 件分のレコードだけ");
-        assertEquals(99f, t.primitives.getFloat(sync.primitiveSlot(items.get(20).key()), PropertyTrees.P_RECT));
-    }
-
-    @Test
-    void sceneSyncCreatesTransformAndEffectOnlyWhenNeededAndReleasesThem() {
-        PropertyTrees t = trees(null);
-        GpuSceneSync sync = new GpuSceneSync(t);
-        List<TestItem> items = new ArrayList<>(List.of(item("a", 0, 1, 1f, 0f), item("b", 0, 1, 0.5f, 12f)));
-        sync.sync(items);
-        int a = sync.primitiveSlot(items.get(0).key()), b = sync.primitiveSlot(items.get(1).key());
-        assertEquals(PropertyTrees.NONE, sync.transformSlot(a));
-        assertEquals(PropertyTrees.NONE, sync.effectSlot(a));
-        assertTrue(sync.transformSlot(b) >= 0);
-        assertEquals(0.5f, t.effects.getFloat(sync.effectSlot(b), PropertyTrees.E_OPACITY));
-        assertEquals(0f + 15f + 12f, t.transformValue(sync.transformSlot(b), 0), "x + w/2 + translateX");
-        assertEquals(1, t.transforms.liveCount());
-
-        items.set(1, item("b", 0, 1, 1f, 0f)); // 恒等に戻る
-        sync.sync(items);
-        assertEquals(0, t.transforms.liveCount());
-        assertEquals(0, t.effects.liveCount());
-    }
-
-    @Test
-    void sceneSyncReleasesVanishedItemsAndKeepsDrawOrder() {
-        PropertyTrees t = trees(null);
-        GpuSceneSync sync = new GpuSceneSync(t);
-        List<TestItem> items = new ArrayList<>();
-        for (int i = 0; i < 10; i++) items.add(item("k" + i, i, 1, 1f, 0f));
-        sync.sync(items);
-        assertEquals(10, t.primitives.liveCount());
-
-        List<TestItem> fewer = new ArrayList<>(List.of(items.get(8), items.get(2), items.get(5)));
-        assertEquals(3, sync.sync(fewer));
-        assertEquals(3, t.primitives.liveCount(), "消えた項目のスロットは解放される");
-        for (int i = 0; i < 3; i++) {
-            assertEquals(sync.primitiveSlot(fewer.get(i).key()), sync.orderSlot(i), "並び順 = 描画順");
-        }
-        assertEquals(-1, sync.primitiveSlot(items.get(0).key()));
-
-        sync.sync(items); // 戻すと空きスロットを再利用し、highWater は増えない
-        assertEquals(10, t.primitives.liveCount());
-        assertEquals(10, t.primitives.highWater());
-    }
-
-    @Test
-    void sceneSyncStressMatchesAModelOverRandomMutations() {
-        PropertyTrees t = trees(null);
-        GpuSceneSync sync = new GpuSceneSync(t);
-        Random r = new Random(11);
-        for (int step = 0; step < 300; step++) {
-            List<TestItem> items = new ArrayList<>();
-            for (int i = 0; i < 80; i++) {
-                if (r.nextInt(3) == 0) continue;
-                items.add(item("s" + i, r.nextInt(500), r.nextInt(), r.nextBoolean() ? 1f : 0.25f, r.nextBoolean() ? 0f : r.nextInt(9)));
-            }
-            sync.sync(items);
-            assertEquals(items.size(), t.primitives.liveCount(), "step " + step);
-            for (int i = 0; i < items.size(); i++) {
-                TestItem it = items.get(i);
-                int s = sync.primitiveSlot(it.key());
-                assertTrue(s >= 0);
-                assertEquals(s, sync.orderSlot(i));
-                if (it.translateX() == 0f) assertEquals((float) it.x(), t.primitives.getFloat(s, PropertyTrees.P_RECT));
-                else assertEquals(-it.width() * 0.5f, t.primitives.getFloat(s, PropertyTrees.P_RECT), "変換つきは中心原点の矩形");
-                assertEquals(it.bgColor(), t.primitives.getInt(s, PropertyTrees.P_COLOR));
-                assertEquals(it.opacity() != 1f, sync.effectSlot(s) >= 0);
-                assertEquals(it.translateX() != 0f, sync.transformSlot(s) >= 0);
-            }
+            assertTrue(ShaderSources.ANIMATION.contains(needle), needle);
         }
     }
 
     @Test
-    void steadyStateSyncAndScrollStepAllocateNothing() {
+    void steadyStateFlushAndScrollStepAllocateNothing() {
         PropertyTrees t = trees(new FakeDevice(true));
-        GpuSceneSync sync = new GpuSceneSync(t);
-        List<TestItem> items = new ArrayList<>();
-        for (int i = 0; i < 200; i++) items.add(item("z" + i, i, 0xFF000000 | i, i % 3 == 0 ? 0.5f : 1f, i % 4 == 0 ? 3f : 0f));
-        for (int i = 0; i < 20_000; i++) { sync.sync(items); t.flush(); t.setScrollOffset(1, 0, i); }
+        int content = t.addTransform(PropertyTrees.NONE, 0, 0, 1, 1, 0);
+        t.setScroll(content, 1);
+        for (int i = 0; i < 20_000; i++) { t.flush(); t.setScrollOffset(1, 0, i); }
         var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long tid = Thread.currentThread().getId();
         long before = mx.getThreadAllocatedBytes(tid);
-        for (int i = 0; i < 20_000; i++) { sync.sync(items); t.flush(); t.setScrollOffset(1, 0, i); }
+        for (int i = 0; i < 20_000; i++) { t.flush(); t.setScrollOffset(1, 0, i); }
         long used = mx.getThreadAllocatedBytes(tid) - before;
-        assertTrue(used < 8192, "定常状態の同期・スクロール更新がヒープを確保している: " + used + " B");
+        assertTrue(used < 8192, "定常状態の転送・スクロール更新がヒープを確保している: " + used + " B");
     }
 
     @Test

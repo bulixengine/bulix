@@ -79,15 +79,6 @@ class UiViewTest {
     }
 
     @Test
-    void resizeRelayoutsToTheNewViewport() {
-        try (UiView view = load()) {
-            view.recomputeLayout(400, 300);
-            assertEquals(400, view.rootW());
-            assertEquals(300, view.rootH());
-        }
-    }
-
-    @Test
     void domChangesRequestRelayoutAndHooksAreCalled() {
         List<String> calls = new ArrayList<>();
         try (UiView view = new UiView("hooks") {

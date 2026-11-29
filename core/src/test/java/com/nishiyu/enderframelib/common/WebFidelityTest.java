@@ -186,7 +186,7 @@ public class WebFidelityTest {
      */
     @Test
     public void dumpCurrentEngineGeometry() throws IOException {
-        if (!Boolean.getBoolean("fidelity.dump")) return;
+        org.junit.jupiter.api.Assumptions.assumeTrue(Boolean.getBoolean("fidelity.dump"), "道具: -Dfidelity.dump=true のときだけ書き出す");
         Path outDir = Path.of("build/fidelity");
         Files.createDirectories(outDir);
         for (String caseName : FidelityDumper.caseNames()) {
@@ -197,7 +197,7 @@ public class WebFidelityTest {
 
     @Test
     public void exportFidelityDumpHtml() throws IOException {
-        if (!Boolean.getBoolean("fidelity.export")) return;
+        org.junit.jupiter.api.Assumptions.assumeTrue(Boolean.getBoolean("fidelity.export"), "道具: -Dfidelity.export=true のときだけ書き出す");
         Path out = Path.of("build/fidelity-dump.html");
         Files.createDirectories(out.getParent());
         Files.writeString(out, WebDevKitExporter.buildFidelityDumpHtml(), StandardCharsets.UTF_8);

@@ -27,15 +27,10 @@
 
 ## 2. 回帰の基準値（固定）
 
-- **ファイル**: `mod/src/test/resources/benchmark/baseline.txt`（2026-10-24 に更新、3 回測った中央値。初回は 2026-10-20）
-- **テスト**: `PerformanceBenchmarkTest`（厳密モード時: ウォームアップ 5 回、測定 15 回の平均 / 通常 `test` 時: ウォームアップ 1 回、測定 2 回のスモーク実行）
-- **通常テストとの分離**: `./gradlew test`（全件実行）では `IncrementalLayoutFuzzTest` 等の先行テストによる GC・CPU 負荷で実時間が揺れるため、決定論的な検証（描画結果の生成・基準値ファイルの整合性・保持 DOM ノード数）のみを強制し、実時間（ms）と GC ヒープ差分の超過は警告（`[WARN]`）出力に留める。厳密な回帰判定（「実測 ≤ 基準値 × 2.0 + 3ms」を超えたら落とす）は単独 JVM で走る `./gradlew :mod:benchmark`（または `-Dbenchmark.enforce=true`）で行う。レポートは `build/reports/benchmark-results.txt`。
-
-```bash
-./gradlew :mod:benchmark                                                     # 単独 JVM で厳密な回帰判定（-Dbenchmark.enforce=true）
-./gradlew test --tests '*PerformanceBenchmarkTest' -Dbenchmark.enforce=true  # PerformanceBenchmarkTest のみ厳密実行
-./gradlew test --tests '*PerformanceBenchmarkTest' -Dbenchmark.update=true   # 基準値の更新（git diff で確認してからコミット）
-```
+> **記録（今は使っていない）**: 下の表は旧経路の時代の `PerformanceBenchmarkTest` が `mod/src/test/resources/benchmark/baseline.txt` と比べていた値
+> （2026-10-24 に更新、3 回測った中央値。初回は 2026-10-20）。テストは旧レイアウト経路と一緒に M2c で消え（74086b3b）、空になった
+> `:mod:benchmark` タスクと基準値のファイルは 2026-11-30 のテストの棚卸しで消した。今の性能の判定は、絶対の上限と増分 / 全再計算の比を見る
+> `:core:memoryAndLatencyGate`、確保量の `:core:costGate`、時間の主張の交互 A/B（`scripts/ab-gate.ps1`）で行う（CLAUDE.md・計画書 §5）。
 
 | Document | Restyle | Relayout | DisplayList | ScrollStep |
 | :--- | :---: | :---: | :---: | :---: |
@@ -133,7 +128,7 @@ R1 の時点では対話状態とスクロール量をノードの参照をキ�
   エネルギーバー、状態表示、電源ボタン）
 - **H0（互換モード）**: サーバーの `WebSession` が DOM を持ち、初回に DOM を直列化して送り（`dom_sync`）、以後は
   `DomMutationRecord` を送る。値は `mod/src/test/resources/benchmark/server_baseline.txt` に固定し、
-  `PacketBandwidthTest` / `StateMemoryBenchmarkTest` が完全一致で確かめる。
+  `PacketBandwidthTest` が完全一致で確かめる（100 セッションのヒープを測っていた `StateMemoryBenchmarkTest` は、判定が「非負」だけだったので 2026-11-30 に消した）。
 - **H1（Headless State）**: サーバーは `UIState` の Key-Value だけを持ち、初回はテンプレート ID と初期状態
   （`OpenUiS2CPacket`）、以後は変わったキーだけ（`StateDeltaS2CPacket`）を送る。`HeadlessStateBandwidthAndMemoryTest` が
   H0 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes 未満・100 回の累計 3,000 bytes 未満）、保持 DOM ノード 0、
@@ -218,7 +213,7 @@ guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms。Res
 
 途中で見つけて直した退行: 行の断片を置くたびに `fontStyleFor`（太さの解析を含む）で書体の descent を引いていて、showcase の Relayout が HEAD の 3 往復すべてより約 40% 遅かった（60 / 37 / 37 ms）。断片を作る時点（書体が手元にある）で descent を持たせる（`InlineFragment.descent`）と HEAD と同じ範囲に戻った。UAX #14 の `LineBreaker` は英字どうし（語の内側）を最初に判定して返すので、文字ごとの分類は語の境目でしか走らない。
 
-字形の置き場（VRAM）: 13px の文字を `scale(1 → 3)` で動かしたときの置き場の種類は、量子化の前 667 フレームで 667 種、後は約 90 種（`AtlasCacheTest`）。同じサイズの `subpixel` × `lightText` は 8 枚のテクスチャから 1 つの `FontSet` になった。置き場ごとの字形面積から VRAM を見積もる `AtlasFootprint` と、文字の置き場（最低 32 MiB 予約・64 MiB 上限）と FBO プール（画面サイズのレイヤー 4〜16 枚分）を全体 192 MiB の枠で配分する `VramBudget` を入れた（`AtlasFootprintTest`：Arial の ASCII + 漢字 400 字 × 3 サイズ × 端数 4 段 = 1,128 字形で 3 枚・192 KiB）。
+字形の置き場（VRAM）: 13px の文字を `scale(1 → 3)` で動かしたときの置き場の種類は、量子化の前 667 フレームで 667 種、後は約 90 種（当時の `AtlasCacheTest`。MC の字形の置き場は M3a で MOD の描画器と一緒に使われなくなり、部品とテストは 2026-11-30 に消した）。同じサイズの `subpixel` × `lightText` は 8 枚のテクスチャから 1 つの `FontSet` になった。置き場ごとの字形面積から VRAM を見積もる `AtlasFootprint` と、文字の置き場（最低 32 MiB 予約・64 MiB 上限）と FBO プール（画面サイズのレイヤー 4〜16 枚分）を全体 192 MiB の枠で配分する `VramBudget` を入れた（`AtlasFootprintTest`：Arial の ASCII + 漢字 400 字 × 3 サイズ × 端数 4 段 = 1,128 字形で 3 枚・192 KiB）。
 
 ---
 

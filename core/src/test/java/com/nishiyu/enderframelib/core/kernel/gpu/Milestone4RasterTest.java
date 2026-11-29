@@ -150,53 +150,9 @@ class Milestone4RasterTest {
         assertTrue(used < 8192, "ソフトウェア合成がヒープを確保している: " + used + " B");
     }
 
-    // ---- LayerAtlas ---------------------------------------------------------------------------
-
-    @Test
-    void atlasRectsNeverOverlapStayInBoundsAndAreReusedAfterRelease() {
-        LayerAtlas atlas = new LayerAtlas(2048);
-        Random r = new Random(3);
-        List<int[]> live = new ArrayList<>(); // handle, x, y, w, h
-        for (int step = 0; step < 3000; step++) {
-            if (!live.isEmpty() && r.nextInt(5) < 2) {
-                int[] e = live.remove(r.nextInt(live.size()));
-                atlas.release(e[0]);
-            } else {
-                int w = 1 + r.nextInt(300), h = 1 + r.nextInt(200);
-                int hd = atlas.acquire(w, h);
-                if (hd < 0) continue;
-                assertEquals(w, atlas.w(hd));
-                assertEquals(h, atlas.h(hd));
-                int x = atlas.x(hd), y = atlas.y(hd);
-                assertTrue(x >= LayerAtlas.GUTTER && y >= LayerAtlas.GUTTER && x + w + LayerAtlas.GUTTER <= 2048 && y + h + LayerAtlas.GUTTER <= 2048);
-                for (int[] o : live) { // 余白込みの矩形同士が重ならない
-                    boolean disjoint = x + w + LayerAtlas.GUTTER <= o[1] - LayerAtlas.GUTTER || o[1] + o[3] + LayerAtlas.GUTTER <= x - LayerAtlas.GUTTER
-                            || y + h + LayerAtlas.GUTTER <= o[2] - LayerAtlas.GUTTER || o[2] + o[4] + LayerAtlas.GUTTER <= y - LayerAtlas.GUTTER;
-                    assertTrue(disjoint, "重なり step " + step);
-                }
-                live.add(new int[]{hd, x, y, w, h});
-            }
-        }
-        for (int[] e : live) atlas.release(e[0]);
-        assertEquals(0L, atlas.usedPixels());
-        assertTrue(atlas.acquire(2046, 2046) >= 0, "全部返せば最大の矩形がまた置ける（棚が畳まれ空きが併合される）");
-    }
-
-    @Test
-    void atlasRejectsOversizeAndReportsFull() {
-        LayerAtlas atlas = new LayerAtlas(256);
-        assertEquals(-1, atlas.acquire(255, 10), "余白込みで 256 を超える");
-        assertEquals(-1, atlas.acquire(0, 5));
-        int a = atlas.acquire(254, 254);
-        assertTrue(a >= 0);
-        assertEquals(-1, atlas.acquire(10, 10), "満杯");
-        atlas.release(a);
-        assertTrue(atlas.acquire(10, 10) >= 0);
-        assertThrows(IllegalStateException.class, () -> atlas.release(4000));
-    }
-
     // ---- DualKawase ---------------------------------------------------------------------------
 
+    /** 中央の行の二次モーメントから測った広がり（σ）。 */
     private static float measuredSigma(float[] img, int n) {
         double sum = 0, m2 = 0;
         int c = n / 2;

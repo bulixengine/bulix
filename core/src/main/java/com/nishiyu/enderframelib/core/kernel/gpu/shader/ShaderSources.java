@@ -8,7 +8,7 @@ package com.nishiyu.enderframelib.core.kernel.gpu.shader;
 public final class ShaderSources {
     private ShaderSources() {}
 
-    /** アニメーション・スクロール評価の断片（{@code GpuAnimation.GLSL}）。先頭に版を付けず、利用側のシェーダーの前へ連結する。 */
+    /** アニメーション・スクロール評価の断片（本番で評価するのはこれだけ。同じ数学の CPU 版はテストの {@code GpuAnimationReference}）。先頭に版を付けず、利用側のシェーダーの前へ連結する。 */
     public static final String ANIMATION = """
             EF_UBO(0, PassParams) {
                 vec2 uView;

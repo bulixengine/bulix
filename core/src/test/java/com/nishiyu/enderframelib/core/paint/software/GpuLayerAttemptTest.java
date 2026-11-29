@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuLayerAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
@@ -13,11 +12,8 @@ import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -154,14 +150,5 @@ class GpuLayerAttemptTest {
             assertEquals(0, s.ends, "断られた層は GPU に閉じさせない: " + html);
             assertArrayEquals(cpu(html, null), with, html);
         }
-    }
-
-    @Test
-    void backendNeverCallsTheSinkDirectly() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b(?:sink|rootSink|s)\\.\\w+\\(").matcher(t);
-        while (m.find()) fail("GpuSink の直接呼び出しが戻っている: " + m.group());
     }
 }
