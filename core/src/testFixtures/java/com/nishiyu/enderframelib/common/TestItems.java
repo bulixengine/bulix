@@ -120,7 +120,7 @@ public final class TestItems {
         for (DrawOps.Cursor c = new DrawOps.Cursor().reset(overlays); c.next(); ) {
             c.load(o);
             int left = Math.round(c.x()), top = Math.round(c.y());
-            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), 0f, 0f, null);
+            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), 0f, 0f, null, null);
             out.add(TestItem.of(o));
         }
         return out;

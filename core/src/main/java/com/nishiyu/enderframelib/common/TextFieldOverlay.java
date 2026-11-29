@@ -155,12 +155,12 @@ public final class TextFieldOverlay {
                              float fontPx, float lineH) {
         int left = Math.round(x), top = Math.round(y);
         int color = (fgColor >>> 24) == 0 ? 0xFF000000 : (fgColor | 0xFF000000);
-        out.text(key, key + part, left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top), text, color,
+        out.text(key + part, left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top), text, color,
                 fontPx, lineH);
     }
 
     private static void rect(OverlayOps out, String key, String part, float x, float y, float w, float h, int argb) {
         int left = Math.round(x), top = Math.round(y);
-        out.rect(key, key + part, left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top), argb);
+        out.rect(key + part, left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top), argb);
     }
 }

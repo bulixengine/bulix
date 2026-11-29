@@ -116,7 +116,7 @@ public final class ElementInspector {
         float py = y + h + m[2] + 6 + ph <= viewH ? y + h + m[2] + 6 : Math.max(0, y - m[0] - 6 - ph);
         rect(out, n, px, py, PANEL_W, ph, PANEL_BG);
         for (int i = 0; i < lines.size(); i++) {
-            out.text("__inspector", "__inspector_t" + i, Math.round(px) + 6, Math.round(py) + 4 + i * LINE, PANEL_W - 12, LINE,
+            out.text("__inspector_t" + i, Math.round(px) + 6, Math.round(py) + 4 + i * LINE, PANEL_W - 12, LINE,
                     lines.get(i), i == 0 ? 0xFFF9E2AF : PANEL_TEXT, FONT_PX, 0f);
         }
     }
@@ -156,6 +156,6 @@ public final class ElementInspector {
     private static void rect(OverlayOps out, int[] n, float x, float y, float w, float h, int argb) {
         if (!(w > 0) || !(h > 0)) return;
         int x0 = Math.round(x), y0 = Math.round(y);
-        out.rect("__inspector", "__inspector_r" + n[0]++, x0, y0, Math.round(x + w) - x0, Math.round(y + h) - y0, argb);
+        out.rect("__inspector_r" + n[0]++, x0, y0, Math.round(x + w) - x0, Math.round(y + h) - y0, argb);
     }
 }

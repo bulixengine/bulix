@@ -37,7 +37,7 @@ class FrameBoundarySnapshotTest {
 
     @Test
     void frameSnapshotFreezesMutableInputsAndSharesImmutableInputs() {
-        DrawOps overlay = new OverlayOps().rect("n1", "n1_bg", 0, 0, 20, 20, 0xFF224466).build();
+        DrawOps overlay = new OverlayOps().rect("n1_bg", 0, 0, 20, 20, 0xFF224466).build();
         PaintOffsets mutableOff = new PaintOffsets();
         mutableOff.set("n1", 12f, -3f);
 

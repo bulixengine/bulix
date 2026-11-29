@@ -367,7 +367,7 @@ class ArchitectureHealthTest {
         // M3b-4.29: 描画側が読む項目の口（PaintItem）と、描画器の種類ごとの塗り（項目ごとの覚えと切り替えを消した）
         out.add(main + "core/paint/model/PaintItem.java");
         // M3b-4.30c: 鍵と部品の番号（値の項目から移した）・描く項目の書体の指定（DisplayItemFonts を改名）・ホストの中身の値
-        for (String c : List.of("model/PaintKeys", "ItemFonts", "model/HostContent")) out.add(main + "core/paint/" + c + ".java");
+        for (String c : List.of("model/PaintKeys", "model/PaintParts", "ItemFonts", "model/HostContent")) out.add(main + "core/paint/" + c + ".java");
         for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas", "software/TextRaster",
                 "software/ItemRaster")) {
             out.add(main + "core/paint/" + c + ".java");
@@ -818,6 +818,24 @@ class ArchitectureHealthTest {
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOpsBuilder.java"),
                 Pattern.compile("RenderMeta\\[\\]|\\bsetMeta\\(|public RenderMeta meta\\(")));
         assertEquals(List.of(), bad, "付帯情報のオブジェクトか、メタを値に戻す口が戻った（付帯情報は語へ直接書く。計画書 §3.4 M3b-4.30d）");
+    }
+
+    /**
+     * M3b-4.30e: 命令は描画 ID の綴りの語を持たない（同一性は鍵だけ。ID は読む側が持ち主の節の鍵と鍵の部品の番号から組む。{@code PaintParts}）。
+     * 持ち主の ID・接尾辞・通し番号の語と層の持ち主の ID の欄、生成器が ID の文字列を渡す口、節ごとの部品の ID の記憶（{@code partKey}）を戻さない。
+     */
+    @Test
+    void drawIdSpellingWordsStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        Pattern words = Pattern.compile("\\b(HAS_BASE|BASE_OWNER|ID_SAME|ID_SUFFIX|ID_NUMBER|ID_FULL|idMask)\\b|\\bowner\\s*=\\s*-1|\\b(b|ops)\\.owner\\b");
+        for (String f : List.of("scene/DrawOps.java", "scene/DrawOpsBuilder.java", "scene/OpItem.java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), words));
+        }
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\bString baseNodeId, String id\\b|\\bpartId\\(|\\.partKey\\(\\d")));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/dom/"),
+                Pattern.compile("\\bpartKey(Cache|Base)?\\b")));
+        assertEquals(List.of(), bad, "命令の描画 ID の綴りの語か、生成器が ID の文字列を渡す口が戻った（ID は持ち主の節と部品の番号から組む。計画書 §3.4 M3b-4.30e）");
     }
 
     /** M3b-4b-4b で消した、項目の同一性で静止フレーム・変化を見る型と、列全体を絶対座標へ直す本番の型。 */

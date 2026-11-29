@@ -47,14 +47,15 @@ class AnchorRecordsTest {
                 DrawOps ops = l.ops();
                 int seen = 0, seenAnchors = 0;
                 for (c.reset(ops); c.next(); ) {
-                    assertFalse(c.isAnchor(), "描く命令のカーソルが錨を返した: " + c.id());
+                    assertFalse(c.isAnchor(), "描く命令のカーソルが錨を返した: " + Long.toHexString(c.key()));
                     assertNotEquals(ElementType.NODE, c.type());
                     seen++;
                 }
                 for (c.reset(ops); c.nextEntry(); ) {
                     if (!c.isAnchor()) continue;
                     seenAnchors++;
-                    if (c.id() != null && c.id().contains("_tsh")) shadowAnchors++;
+                    if (l.node != null && com.nishiyu.enderframelib.core.paint.model.PaintParts.idOf(l.node.key(), c.key()) != null
+                            && com.nishiyu.enderframelib.core.paint.model.PaintParts.idOf(l.node.key(), c.key()).contains("_tsh")) shadowAnchors++;
                 }
                 assertEquals(ops.count(), seen, "描く命令の数に錨を数えない");
                 assertEquals(ops.anchorCount(), seenAnchors);

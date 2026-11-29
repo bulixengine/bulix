@@ -16,6 +16,7 @@ import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 
 import java.util.List;
 import java.util.Map;
@@ -100,15 +101,24 @@ final class PaintSupport {
     /**
      * 描画要素を 1 つ命令として足す（M3b-4a）。座標は今の原点（{@link OpList#originX}）からの float のまま持ち、整数に丸めるのは
      * 組み立て（{@link ItemComposer}）の 1 箇所だけ（軸 3）。丸めは幅と高さを個別にせず左右（上下）の辺を丸めて差を取る
-     * （隣り合う箱の辺が同じ整数に落ち、端数の幅が並んでも隙間や重なりが出ない）。
+     * （隣り合う箱の辺が同じ整数に落ち、端数の幅が並んでも隙間や重なりが出ない）。命令の同一性は鍵 {@code key} だけで、描画 ID の文字列は
+     * 渡さない（M3b-4.30e。ID は読む側が持ち主の節の鍵と鍵の部品の番号から組む。鍵は {@link #partKey}）。
      */
-    static void addElement(OpList elements, String baseNodeId, String id, ElementType type, ImageFitMode fitMode,
+    static void addElement(OpList elements, ElementType type, ImageFitMode fitMode,
                             float x, float y, float w, float h, String text,
                             int color, int bgColor, ItemProps events, int radius, float opacity,
                             float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
                             RenderMeta meta, long key) {
-        add(elements, baseNodeId, id, type, fitMode, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot,
+        add(elements, type, fitMode, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot,
                 trans, animDef, meta, key, false, 0f, 0f, -1);
+    }
+
+    static void addElement(OpList elements, ElementType type,
+                            float x, float y, float w, float h, String text,
+                            int color, int bgColor, ItemProps events, int radius, float opacity,
+                            float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
+                            RenderMeta meta, long key) {
+        addElement(elements, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot, trans, animDef, meta, key);
     }
 
     /**
@@ -116,16 +126,16 @@ final class PaintSupport {
      * 行の高さ {@code lineHeight} は命令の語に持つ（組み立てた項目のメタは、行ごとにメタを作っていた以前と同じ値）。{@code run} は命令を
      * 作った層の断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら命令は断片を指すだけになる。
      */
-    static void addLineElement(OpList elements, String baseNodeId, String id, ElementType type,
+    static void addLineElement(OpList elements, ElementType type,
                                float x, float y, float w, float h, String text,
                                int color, int bgColor, ItemProps events, int radius, float opacity,
                                float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
                                RenderMeta textMeta, float baseline, float lineHeight, long key, int run) {
-        add(elements, baseNodeId, id, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy,
+        add(elements, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy,
                 rot, trans, animDef, textMeta, key, true, baseline, lineHeight, run);
     }
 
-    private static void add(OpList elements, String baseNodeId, String id, ElementType type, ImageFitMode fitMode,
+    private static void add(OpList elements, ElementType type, ImageFitMode fitMode,
                             float x, float y, float w, float h, String text,
                             int color, int bgColor, ItemProps events, int radius, float opacity,
                             float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
@@ -139,38 +149,13 @@ final class PaintSupport {
         com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder.Hints hints = elements.hints;
         events.writeHints(hints);
         if (ox != 0 || oy != 0) hints.shift(-ox, -oy, !events.isShaderGradientLocal());
-        long itemKey = key == 0L ? PaintKeys.keyOf(id) : key;
         int flags = elements.flags();
         if (animDef == OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS) {
             animDef = AnimationSpec.NONE;
             flags |= DrawOps.INHERIT_TEXT_COLOR_ANIM;
         }
-        elements.add(type, flags, fitMode, baseNodeId, id, itemKey, x, y, w, h, text, color, bgColor, events.attrs(), radius, opacity,
+        elements.add(type, flags, fitMode, key, x, y, w, h, text, color, bgColor, events.attrs(), radius, opacity,
                 tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
-    }
-
-    static void addElement(OpList elements, String baseNodeId, String id, ElementType type, ImageFitMode fitMode,
-                            float x, float y, float w, float h, String text,
-                            int color, int bgColor, ItemProps events, int radius, float opacity,
-                            float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
-                            RenderMeta meta) {
-        addElement(elements, baseNodeId, id, type, fitMode, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot, trans, animDef, meta, 0L);
-    }
-
-    static void addElement(OpList elements, String baseNodeId, String id, ElementType type,
-                            float x, float y, float w, float h, String text,
-                            int color, int bgColor, ItemProps events, int radius, float opacity,
-                            float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
-                            RenderMeta meta, long key) {
-        addElement(elements, baseNodeId, id, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot, trans, animDef, meta, key);
-    }
-
-    static void addElement(OpList elements, String baseNodeId, String id, ElementType type,
-                            float x, float y, float w, float h, String text,
-                            int color, int bgColor, ItemProps events, int radius, float opacity,
-                            float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
-                            RenderMeta meta) {
-        addElement(elements, baseNodeId, id, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot, trans, animDef, meta, 0L);
     }
 
     static String resolveLiveInputValue(String nodeId, String attrValue) {
@@ -181,8 +166,11 @@ final class PaintSupport {
         return radius <= 0 ? 0 : Math.max(0, Math.round(radius + grow));
     }
 
-    static String partId(SceneLayer box, String id, int slot, String suffix) {
-        return box != null && box.node != null && id.equals(box.node.key()) ? box.node.partKey(slot, suffix) : id + suffix;
+    /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節が無ければ 0。 */
+    static long partKey(SceneLayer box, int part) {
+        if (box == null || box.node == null) return 0L;
+        int handle = box.node.paintHandle();
+        return handle > 0 ? PaintKeys.keyOf(handle, part) : PaintParts.keyOf(0, box.node.key(), part); // 節の鍵の文字列は文書の外の木だけで読む
     }
 
     private static final Object FONT_ATTRS_KEY = new Object();

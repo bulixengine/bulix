@@ -109,19 +109,6 @@ final class NodeNumbering {
         return r.scrollContentKeyCache = k + "_scrollc";
     }
 
-    /** 描画部品の鍵（{@code 鍵 + suffix}。スロット 0..25。鍵が同じ間は同じ文字列）。 */
-    static String partKey(HtmlNode n, int slot, String suffix) {
-        String k = key(n);
-        HtmlNode.Rare r = n.rare();
-        String[] cache = r.partKeyCache;
-        if (r.partKeyBase != k || cache == null) {
-            r.partKeyBase = k;
-            r.partKeyCache = cache = new String[26];
-        }
-        String hit = cache[slot];
-        return hit != null ? hit : (cache[slot] = k + suffix);
-    }
-
     /** {@code ~番号} の鍵が指す節を {@code scope} の木の番号の空間から引く。鍵が派生鍵の形でなければ null。 */
     static HtmlNode resolveDerivedKey(HtmlNode scope, String key) {
         if (key.length() < 2 || key.length() > 12 || key.charAt(0) != HtmlNode.DERIVED_KEY_PREFIX) return null;

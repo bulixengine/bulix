@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 
@@ -12,7 +14,8 @@ import java.util.Map;
  * {@link DrawOps} に組む（M3b-4.30b。計画書 §3.4）。以前は値の項目 {@code DisplayItem} の列で渡していた。
  *
  * <p>座標はビューポートの左上からの整数の CSS px（作る側が丸める）で、親の錨・クリップを持たない（走査器はシーンの後ろに、変形なしで描く）。
- * 描画 ID は {@code id}、持ち主の節の ID は {@code base}。使い回さない（{@link #build} の後は捨てる）。</p>
+ * 項目は節を持たないので、描画 ID {@code id} を綴った文字列の鍵だけを持つ（M3b-4.30e。ID は鍵の原子の名前。持ち主の節の ID は無い）。
+ * 使い回さない（{@link #build} の後は捨てる）。</p>
  */
 public final class OverlayOps {
     /** 最初に項目を足すときに作る（重ね描きの無いフレームは確保しない。ビューは毎フレーム組むので）。 */
@@ -27,28 +30,28 @@ public final class OverlayOps {
     }
 
     /** 塗りつぶした矩形。 */
-    public OverlayOps rect(String base, String id, int x, int y, int w, int h, int argb) {
-        PaintSupport.addElement(ops(), base, id, ElementType.RECT, x, y, w, h, "", 0, argb, new ItemProps(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, 0L);
+    public OverlayOps rect(String id, int x, int y, int w, int h, int argb) {
+        PaintSupport.addElement(ops(), ElementType.RECT, x, y, w, h, "", 0, argb, new ItemProps(), 0, 1f,
+                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }
 
     /** 1 行の文字（書体の大きさ {@code fontHeight}・行の高さ {@code lineHeight}。ベースラインは描画器が矩形から決める）。 */
-    public OverlayOps text(String base, String id, int x, int y, int w, int h, String text, int color, float fontHeight, float lineHeight) {
+    public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight, float lineHeight) {
         RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, lineHeight, 0f, 0f, 1, false);
-        PaintSupport.addElement(ops(), base, id, ElementType.TEXT, x, y, w, h, text, color, 0, new ItemProps(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, meta, 0L);
+        PaintSupport.addElement(ops(), ElementType.TEXT, x, y, w, h, text, color, 0, new ItemProps(), 0, 1f,
+                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, meta, PaintKeys.keyOf(id));
         return this;
     }
 
     /** 種類と属性を指定した項目（画像など。{@code events} は項目の属性の写し）。 */
-    public OverlayOps item(ElementType type, String base, String id, int x, int y, int w, int h, String text, int color, int bgColor,
+    public OverlayOps item(ElementType type, String id, int x, int y, int w, int h, String text, int color, int bgColor,
                            Map<String, String> events) {
         if (type == ElementType.NODE) throw new IllegalArgumentException("重ね描きは錨を持たない");
         ItemProps props = new ItemProps();
         if (events != null) events.forEach(props::put);
-        PaintSupport.addElement(ops(), base, id, type, x, y, w, h, text, color, bgColor, props, 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, 0L);
+        PaintSupport.addElement(ops(), type, x, y, w, h, text, color, bgColor, props, 0, 1f,
+                0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }
 
@@ -58,13 +61,12 @@ public final class OverlayOps {
     }
 
     /**
-     * 重ね描き {@code ops} の、持ち主の節の ID が {@code base} で描画 ID が {@code idSuffix} で終わる最初の項目の矩形（x・y・幅・高さ。無ければ null）。
-     * ホストがキャレットの位置を引く（IME の候補窓）。
+     * 重ね描き {@code ops} の、描画 ID が {@code id} の最初の項目の矩形（x・y・幅・高さ。無ければ null）。ホストがキャレットの位置を引く
+     * （IME の候補窓）。鍵の原子の名前と比べ、原子を足さない。
      */
-    public static float[] boundsOf(DrawOps ops, String base, String idSuffix) {
+    public static float[] boundsOf(DrawOps ops, String id) {
         for (DrawOps.Cursor c = new DrawOps.Cursor().reset(ops); c.next(); ) {
-            String id = c.id();
-            if (base.equals(c.baseNodeId()) && id != null && id.endsWith(idSuffix)) return new float[]{c.x(), c.y(), c.w(), c.h()};
+            if (PaintParts.idIs(null, c.key(), id)) return new float[]{c.x(), c.y(), c.w(), c.h()};
         }
         return null;
     }

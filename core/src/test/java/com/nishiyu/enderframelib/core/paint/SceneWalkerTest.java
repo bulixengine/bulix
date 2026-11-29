@@ -199,7 +199,7 @@ public class SceneWalkerTest {
             TestItem bg = com.nishiyu.enderframelib.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
             assertTrue(bg.parentKey() != 0L || bg.parentId() != null, "前提: 背景は親の鍵を持つ");
             Recorder rec = walk(PreparedFrame.full(f.withOverlays(new com.nishiyu.enderframelib.core.paint.OverlayOps()
-                    .rect("a", "a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
+                    .rect("a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
             List<Matrix2D> poses = rec.visits.stream().filter(x -> x.id().equals("a_bg")).map(x -> x.pose()).toList();
             assertEquals(2, poses.size(), "シーンの背景と重ね描き");
             assertNotEquals(0.0, poses.get(0).b(), 1e-6, "シーンの背景は親の錨の回転を受ける");

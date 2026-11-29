@@ -52,14 +52,12 @@ public abstract class NodeState {
 
     /**
      * まれにしか使わない欄（A16②: 節 1 つの大きさを 112 → 80 バイトにするため、使うときだけ作る）。
-     * イベントリスナー・木の根の番号の空間・スクロール内容と part の鍵のキャッシュ・インライン style の解析結果。
+     * イベントリスナー・木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style の解析結果。
      */
     static final class Rare {
         List<EventListenerEntry> eventListeners;
         NodeIds rootIds;
         String scrollContentKeyBase, scrollContentKeyCache;
-        String partKeyBase;
-        String[] partKeyCache;
         Object inlineStyleCache;
     }
 
@@ -271,11 +269,6 @@ public abstract class NodeState {
     /** {@link #key()} に {@code "_scrollc"} を付けたスクロール内容ノード用 ID をキャッシュして返す。 */
     public String scrollContentKey() {
         return NodeNumbering.scrollContentKey(self());
-    }
-
-    /** 描画部品 ID（{@code id + suffix}）をキャッシュして返す（スロット 0..25）。 */
-    public String partKey(int slot, String suffix) {
-        return NodeNumbering.partKey(self(), slot, suffix);
     }
 
     /** 静的領域の大きさ（{@link #sealNodeIds} で閉じた番号の数）。木の根に対して呼ぶ。 */

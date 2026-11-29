@@ -102,7 +102,6 @@ public final class SceneTraversal {
     }
 
     private static final int DEFAULT_CANVAS_COLOR = 0x00000000;
-    private static final int MASK_ID_BASE = 1_000_000;
     private static final ItemProps EMPTY_PROPS = new ItemProps();
     private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
 
@@ -181,10 +180,12 @@ public final class SceneTraversal {
                     canvasSource = source;
                 }
                 if (canvasBg != 0x00000000) {
-                    long key = source != null && source.node != null ? PaintKeys.bgKeyOf(source.node.nodeId()) : 0L;
+                    long key = source != null && source.node != null && source.node.paintHandle() > 0
+                            ? PaintKeys.keyOf(source.node.paintHandle(), com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG)
+                            : PaintKeys.keyOf(com.nishiyu.enderframelib.core.paint.model.PaintParts.CANVAS_BG_ID);
                     OpList bg = new OpList();
                     bg.beginFinal();
-                    PaintSupport.addElement(bg, "bg_root", "bg_root", ElementType.RECT, top.x(), top.y(),
+                    PaintSupport.addElement(bg, ElementType.RECT, top.x(), top.y(),
                             Math.max(top.w(), rootW), Math.max(top.h(), rootH), "", 0, canvasBg, EMPTY_PROPS,
                             0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, RenderMeta.EMPTY, key);
                     composer.composeFinal(bg, null);
@@ -295,7 +296,7 @@ public final class SceneTraversal {
         if (spec != null && spec.wantsMask()) {
             OpList m = new OpList();
             m.beginLocal(box.x(), box.y());
-            fragIds.set(MASK_ID_BASE);
+            fragIds.set(com.nishiyu.enderframelib.core.paint.model.PaintParts.MASK_TEXT_BASE);
             List<BoxItemPainter.MaskText> texts = BoxDecorations.clipsText(box.style()) ? maskTexts(box, new ArrayList<>()) : List.of();
             painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box), texts);
             spec = spec.withMask(!m.isEmpty());
@@ -484,7 +485,7 @@ public final class SceneTraversal {
         }
         Content content = box.content;
         if (content != null) { // 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す
-            WalkSupport.contentNodeOps(scratch, box, content.id);
+            WalkSupport.contentNodeOps(scratch, box);
             moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
             try {
                 composer.composeFinal(scratch, box);

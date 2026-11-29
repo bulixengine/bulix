@@ -1,0 +1,97 @@
+package com.nishiyu.enderframelib.core.paint;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.common.TestItems;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * M3b-4.30e: 命令は描画 ID の綴りの語を持たず、ID は持ち主の節と部品の番号から組む（{@link PaintParts}）。
+ * <ul>
+ *   <li>同梱の実文書の全ての層で、命令と錨はどれも鍵（同一性）を持ち、層の参照の表に描く命令の ID の文字列が無い</li>
+ *   <li>描く項目の ID は「層の節の鍵 ＋ 部品の綴り」で、層の中で ID が重ならない</li>
+ *   <li>綴りが番号から 1 つに決まるよう部品の番号を分けた所（円の枠線・点線の辺の片・16 枚を超える背景のタイル・キャンバスの背景）が、
+ *       以前と同じ綴りの ID になる</li>
+ * </ul>
+ */
+class DrawIdsFromKeysTest {
+    private static final int W = 640, H = 480;
+
+    @Test
+    void realDocumentLayersCarryKeysButNoIdStrings() throws Exception {
+        int layers = 0, entries = 0;
+        for (String name : RealDocumentFramesTest.DOCS) {
+            try (StandaloneView v = new StandaloneView(RealDocumentFramesTest.html(name), RealDocumentFramesTest.W, RealDocumentFramesTest.H,
+                    FontResolver.FALLBACK)) {
+                var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
+                DrawOps.Cursor c = new DrawOps.Cursor();
+                for (SceneLayer l : scene.nodeLayers()) {
+                    if (l.node == null) continue;
+                    String owner = l.node.key();
+                    DrawOps ops = l.ops();
+                    Set<String> ids = new HashSet<>(), drawn = new HashSet<>();
+                    for (c.reset(ops); c.nextEntry(); ) {
+                        entries++;
+                        assertNotEquals(0L, c.key(), name + ": 命令は鍵を持つ（" + owner + "）");
+                        String id = PaintParts.idOf(owner, c.key());
+                        assertTrue(id.startsWith(owner), name + ": ID は持ち主の節の鍵で始まる: " + id);
+                        assertTrue(ids.add(id), name + ": 層の中で ID が重なった: " + id);
+                        if (!c.isAnchor()) drawn.add(id);
+                        assertFalse(PaintParts.isStringKey(c.key()), name + ": 文書の中の節は番号の鍵: " + id);
+                    }
+                    for (int i = 0; i < ops.refCount(); i++) {
+                        Object r = ops.ref(i);
+                        // 親の錨の ID（メタの付帯情報）は持つが、描く命令自身の ID の文字列は持たない
+                        assertFalse(r instanceof String s && drawn.contains(s), name + ": 層は描く命令の ID の文字列を持たない: " + r);
+                    }
+                    layers++;
+                }
+            }
+        }
+        assertTrue(layers > 100 && entries > 1000, "前提: 層と命令がある: " + layers + " / " + entries);
+    }
+
+    @Test
+    void partsSplitByFamilyKeepTheirSpelling() {
+        String html = "<style>body{margin:0}"
+                + "#c{width:40px;height:40px;border:3px solid #123;border-radius:50%}"
+                + "#d{width:200px;height:20px;border-top:4px dotted #345}"
+                + "#t{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"
+                + "</style><div id=c></div><div id=d></div><div id=t></div>";
+        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+            List<TestItem> items = TestItems.of(v.ui());
+            Set<String> ids = new HashSet<>();
+            for (TestItem it : items) if (it.id() != null) ids.add(it.id());
+            assertTrue(ids.contains("c_cb"), "円の枠線: " + ids);
+            assertTrue(ids.contains("d_b_top") && ids.contains("d_b_top_9"), "点線の辺の 2 つ目から番号が付く: " + ids);
+            assertTrue(ids.contains("t_bgl0_0") && ids.contains("t_bgl0_16") && ids.contains("t_bgl0_199"),
+                    "16 枚を超える背景のタイルも番号の綴り: " + ids.stream().filter(s -> s.startsWith("t_")).count());
+            assertTrue(ids.contains("bg_root") || items.stream().noneMatch(i -> i.key() != 0L
+                    && PaintKeys.partOrdinalOf(i.key()) == PaintParts.CANVAS_BG), "キャンバスの背景の ID");
+            long distinctTileKeys = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).mapToLong(TestItem::key).distinct().count();
+            long tiles = items.stream().filter(i -> i.id() != null && i.id().startsWith("t_bgl")).count();
+            assertEquals(tiles, distinctTileKeys, "背景のタイルの鍵は折り返さない（以前は 16 枚で重なった）");
+        }
+    }
+
+    @Test
+    void canvasBackgroundKeepsItsIdAndIsKeyedToTheSourceNode() {
+        String html = "<style>body{margin:0;background:#224;transition:background-color 1s}</style><body><p>x</p></body>";
+        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+            TestItem canvas = TestItems.of(v.ui()).stream().filter(i -> "bg_root".equals(i.id())).findFirst().orElseThrow();
+            assertEquals(PaintParts.CANVAS_BG, PaintKeys.partOrdinalOf(canvas.key()), "キャンバスの背景は自分の部品の番号");
+            assertTrue(PaintKeys.nodeHandleOf(canvas.key()) > 0, "背景を譲った節の番号の鍵（補間の状態・除く節はその節で引く）");
+        }
+    }
+}

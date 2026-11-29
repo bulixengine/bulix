@@ -20,11 +20,11 @@ import java.util.Objects;
  *
  * <p>命令 1 つを 1 オブジェクトにせず、層ごとに 1 つの {@code int[]}（命令ごとに頭の語・欄の有無の語・座標 4 語・有る欄だけの語。
  * float は生のビット）と、参照の表 {@code Object[]}（文字の中身・属性の表・メタ・アニメーションなど。同じ参照〔文字列は同じ値〕は
- * 1 つの欄を共有する）に詰める。読む側は使い回す {@link Cursor} で 1 つずつ読み、読むたびにオブジェクトを作らない（ID を組み立てる
- * {@link Cursor#id()} だけが文字列を作る）。</p>
+ * 1 つの欄を共有する）に詰める。読む側は使い回す {@link Cursor} で 1 つずつ読み、読むたびにオブジェクトを作らない。</p>
  *
  * <p>座標は層自身か、{@link #BASE_ORIGIN_PARENT} なら層の原点の節からの float（丸める前）。命令はフレームの文脈（祖先のクリップ・
- * 親の錨の ID・スクロール量）を持たない。文字列 ID は持たず、持ち主の節の ID と部品の綴り（接尾辞と通し番号）から組み立てる。
+ * 親の錨の ID・スクロール量）を持たない。描画 ID の綴りも持たない（M3b-4.30e）: 命令の同一性は鍵だけで、ID は読む側が渡す持ち主の節の鍵と
+ * 鍵の部品の番号から組む（{@link com.nishiyu.enderframelib.core.paint.model.PaintParts}。文書の外の木の節は ID 全体の文字列の鍵）。
  * 文字の命令のメタは箱ごとに 1 つを共有し、行ごとに違うベースライン・行の高さだけを命令の語に持つ（{@link Cursor#hasLine()}）。</p>
  *
  * <p><b>節の錨は描く命令に数えない</b>（M3b-4.30a）: 箱の錨・文字の影の層の錨・スクロールの中身とつまみの節（{@link ElementType#NODE} で足したもの）は
@@ -33,11 +33,11 @@ import java.util.Objects;
  *
  * <p>メタ（付帯情報を含む）は列の末尾の表に、層の中で語の違うものを 1 つずつ語で持つ（M3b-4c-1c。{@link MetaWords}。M3b-4.30d から付帯情報も
  * オブジェクトでなく語）。表は 個数・各メタの位置・各メタの語の順。
- * 命令はメタの番号を持つ。層の持ち主（最初に持ち主の ID を持った命令の ID と、最初に節の番号の鍵を持った命令の節の番号）は列に 1 つだけ持ち、
- * 持ち主が同じ命令は持ち主の語を、鍵が持ち主の節の番号と部品の番号から組める命令は部品の番号の 1 語だけを持つ（{@link #KEY_SHORT}・{@link #BASE_OWNER}）。</p>
+ * 命令はメタの番号を持つ。層の持ち主の節の番号（最初に節の番号の鍵を持った命令の節の番号）は列に 1 つだけ持ち、鍵が持ち主の節の番号と
+ * 部品の番号から組める命令は部品の番号の 1 語だけを持つ（{@link #KEY_SHORT}）。</p>
  */
 public final class DrawOps {
-    public static final DrawOps EMPTY = new DrawOps(new int[0], new Object[0], 0, 0, 0, 0, -1, 0);
+    public static final DrawOps EMPTY = new DrawOps(new int[0], new Object[0], 0, 0, 0, 0, 0);
 
     /** 原点: 絶対座標（ビューポートの左上）。 */
     public static final byte ORIGIN_ABSOLUTE = 0;
@@ -71,14 +71,8 @@ public final class DrawOps {
     static final int HAS_ANIM = 1 << 13;       // 参照。無ければ AnimationSpec.NONE
     static final int HAS_META = 1 << 14;       // メタの表の番号。無ければ null
     static final int HAS_LINE = 1 << 15;       // 2 語（ベースライン・行の高さ）。メタの値を上書きする
-    static final int HAS_BASE = 1 << 16;       // 参照（持ち主の節の ID）
-    static final int ID_SAME = 1 << 17;        // ID は持ち主の節の ID
-    static final int ID_SUFFIX = 1 << 18;      // 参照。ID は 持ち主 + 接尾辞
-    static final int ID_NUMBER = 1 << 19;      // 1 語。ID は 持ち主 + 接尾辞 + 通し番号
-    static final int ID_FULL = 1 << 20;        // 参照。ID そのもの（持ち主の ID で始まらないとき）
-    static final int HAS_RUN = 1 << 21;        // 座標 4 語・中身・行の値の代わりに断片の番号 1 語（断片と同じ文字の命令）
-    static final int KEY_SHORT = 1 << 22;      // HAS_KEY の鍵を部品の番号の 1 語で持つ（鍵 = 持ち主の節の番号 << 16 | 部品）
-    static final int BASE_OWNER = 1 << 23;     // 持ち主の節の ID は層の持ち主（語を持たない）
+    static final int HAS_RUN = 1 << 16;        // 座標 4 語・中身・行の値の代わりに断片の番号 1 語（断片と同じ文字の命令）
+    static final int KEY_SHORT = 1 << 17;      // HAS_KEY の鍵を部品の番号の 1 語で持つ（鍵 = 持ち主の節の番号 << 16 | 部品）
 
     /** 断片 1 つの語の数: x・y・w・h・ベースライン（float のビット）・印と {@code ::first-line} の参照・文字の参照。 */
     static final int RUN_WORDS = 7;
@@ -102,17 +96,16 @@ public final class DrawOps {
     final int runs;
     /** メタの表の位置（メタが無ければ語の数と同じ）。 */
     final int metaStart;
-    /** 層の持ち主の ID の参照の番号（無ければ -1）と、持ち主の節の番号（鍵を部品の番号で持つ命令の上位。無ければ 0）。 */
-    final int owner, ownerHandle;
+    /** 層の持ち主の節の番号（鍵を部品の番号で持つ命令の上位。無ければ 0）。 */
+    final int ownerHandle;
 
-    DrawOps(int[] data, Object[] refs, int count, int entries, int runs, int metaStart, int owner, int ownerHandle) {
+    DrawOps(int[] data, Object[] refs, int count, int entries, int runs, int metaStart, int ownerHandle) {
         this.data = data;
         this.refs = refs;
         this.count = count;
         this.entries = entries;
         this.runs = runs;
         this.metaStart = metaStart;
-        this.owner = owner;
         this.ownerHandle = ownerHandle;
     }
 
@@ -129,7 +122,7 @@ public final class DrawOps {
             if (r.text() != null) { tx = refs.size(); refs.add(r.text()); }
             writeRun(d, i * RUN_WORDS, r.x(), r.y(), r.w(), r.h(), r.baseline(), r.startEdge(), r.endEdge(), fl, tx);
         }
-        return new DrawOps(d, refs.toArray(), 0, 0, n, d.length, -1, 0);
+        return new DrawOps(d, refs.toArray(), 0, 0, n, d.length, 0);
     }
 
     static void writeRun(int[] d, int p, float x, float y, float w, float h, float baseline, boolean start, boolean end,
@@ -271,7 +264,7 @@ public final class DrawOps {
      */
     public boolean sameAs(DrawOps o) {
         if (o == this) return true;
-        if (o == null || o.count != count || o.entries != entries || o.runs != runs || o.metaStart != metaStart || o.owner != owner
+        if (o == null || o.count != count || o.entries != entries || o.runs != runs || o.metaStart != metaStart
                 || o.ownerHandle != ownerHandle || !Arrays.equals(data, o.data) || refs.length != o.refs.length) {
             return false;
         }
@@ -294,15 +287,12 @@ public final class DrawOps {
         private Map<String, String> events;
         private float opacity, tx, ty, sx, sy, rot, baseline, lineHeight;
         private AnimationSpec anim;
-        private String base, suffix;
-        private int number;
         /** メタの語の列（不変の列は命令と同じ列、組み立て中の列は組み立て器のメタの語）と、組み立て中の列のメタの位置の表（不変の列は null）。 */
         private int[] md;
         private int[] metaAt;
         /** 今の命令のメタの語の位置（{@link #md} の中。無ければ -1）。 */
         int metaWord = -1;
         private int metaStart;
-        private int owner;
         private long ownerKey;
 
         /**
@@ -314,7 +304,6 @@ public final class DrawOps {
             metaStart = ops.metaStart;
             md = ops.data;
             metaAt = null;
-            owner = ops.owner;
             ownerKey = (long) ops.ownerHandle << 16;
             return this;
         }
@@ -322,7 +311,6 @@ public final class DrawOps {
         /** 組み立て中の列（{@link DrawOpsBuilder}。メタは組み立て器のメタの語）を読む。 */
         public Cursor reset(DrawOpsBuilder b) {
             reset(b.data, b.refs, b.entries, b.runs);
-            owner = b.owner;
             ownerKey = (long) b.ownerHandle << 16;
             md = b.metaData;
             metaAt = b.metaAt;
@@ -358,8 +346,6 @@ public final class DrawOps {
                 text = null;
                 events = null;
                 anim = null;
-                base = null;
-                suffix = null;
                 md = null;
                 metaAt = null;
                 metaWord = -1;
@@ -415,9 +401,6 @@ public final class DrawOps {
                 baseline = Float.intBitsToFloat(a[run + 4]);
                 lineHeight = h;
             }
-            base = (m & HAS_BASE) != 0 ? (String) r[a[p++]] : (m & BASE_OWNER) != 0 ? (String) r[owner] : null;
-            suffix = (m & (ID_SUFFIX | ID_FULL)) != 0 ? (String) r[a[p++]] : null;
-            number = (m & ID_NUMBER) != 0 ? a[p++] : 0;
             pos = p;
             return true;
         }
@@ -451,16 +434,6 @@ public final class DrawOps {
         public boolean hasLine() { return (mask & (HAS_LINE | HAS_RUN)) != 0; }
         public float baseline() { return baseline; }
         public float lineHeight() { return lineHeight; }
-        public String baseNodeId() { return base; }
-
-        /** 描画 ID（持ち主の節の ID と部品の綴りから組み立てる。接尾辞のある ID は呼ぶたびに文字列を作る）。 */
-        public String id() {
-            int m = mask;
-            if ((m & ID_SAME) != 0) return base;
-            if ((m & ID_FULL) != 0) return suffix;
-            if ((m & ID_SUFFIX) == 0) return null;
-            return (m & ID_NUMBER) != 0 ? base + suffix + number : base + suffix;
-        }
 
         /** 命令のメタの付帯情報の {@code title}（ツールチップ。無ければ null。語から読む）。 */
         public String title() {
@@ -475,8 +448,8 @@ public final class DrawOps {
         }
 
         /**
-         * 今の命令の欄とメタを描く項目 {@code o} へ写す（M3b-4.29。メタ・ID のオブジェクトを作らない）。矩形・クリップなどの毎フレームの文脈は
-         * 組み立てが {@link OpItem#place} で書く。行の値を持つ命令はメタのベースライン・行の高さを上書きする。
+         * 今の命令の欄とメタを描く項目 {@code o} へ写す（M3b-4.29。メタ・ID のオブジェクトを作らない）。矩形・クリップ・持ち主の節の鍵などの毎フレームの
+         * 文脈は組み立てが {@link OpItem#place} で書く。行の値を持つ命令はメタのベースライン・行の高さを上書きする。
          */
         public void load(OpItem o) {
             o.type = TYPES[head & 0xFF];
@@ -496,10 +469,6 @@ public final class DrawOps {
             o.transitionDuration = trans;
             o.anim = anim;
             o.key = key;
-            o.idMask = mask & (ID_SAME | ID_SUFFIX | ID_NUMBER | ID_FULL);
-            o.base = base;
-            o.suffix = suffix;
-            o.number = number;
             if (metaWord >= 0) MetaWords.load(md, metaWord, r, o);
             else o.clearMeta();
             if (hasLine() && o.hasMeta) {

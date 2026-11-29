@@ -745,7 +745,7 @@ public final class StandaloneView implements AutoCloseable {
         HtmlNode field = interaction.focusedNode();
         if (field == null || !isTextControl(field)) return null;
         // キャレットはシーンの外の重ね描き（TextFieldOverlay。詰めた命令の列。M3b-4.30b）
-        float[] caret = OverlayOps.boundsOf(overlays(), field.key(), "_caret");
+        float[] caret = OverlayOps.boundsOf(overlays(), field.key() + "_caret");
         if (caret != null) return caret;
         SceneLocation loc = ui.locate(field);
         if (loc != null) {
