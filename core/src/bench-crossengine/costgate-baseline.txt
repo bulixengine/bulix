@@ -15,7 +15,7 @@ large-list text | allocBytes=46411 drawn=600 elements=506 items=5012 allocTol=12
 large-list style | allocBytes=36258 drawn=600 elements=506 items=5012
 large-list scroll | allocBytes=1336 drawn=600 elements=506 items=5012
 large-list child | allocBytes=52258 drawn=600 elements=506 items=5012
-large-list fontsize | allocBytes=7839692 drawn=600 elements=506 items=5012
+large-list fontsize | allocBytes=7441420 drawn=600 elements=506 items=5012
 varied-list-500 inherited | allocBytes=14155544 drawn=600 elements=868 items=24466
 varied-list-500 child | allocBytes=55607 drawn=600 elements=868 items=24466 allocTol=12
 varied-list-500 fontsize | allocBytes=20155568 drawn=600 elements=868 items=24471
@@ -29,7 +29,7 @@ voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=2212
 voidwave.html text | allocBytes=53974 drawn=600 elements=503 items=2217
 surface_test.html hover | allocBytes=314449 drawn=600 elements=123 items=550 allocTol=8
 surface_test.html scroll | allocBytes=16368 drawn=600 elements=123 items=548
-surface_test.html text | allocBytes=58388 drawn=600 elements=123 items=552
+surface_test.html text | allocBytes=55970 drawn=600 elements=123 items=552
 animation_test.html hover | allocBytes=153369 drawn=600 elements=229 items=1080 allocTol=10
 animation_test.html text | allocBytes=62221 drawn=600 elements=229 items=1085
 media_test.html text | allocBytes=70124 drawn=600 elements=332 items=2355 allocTol=25
