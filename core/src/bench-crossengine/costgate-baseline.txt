@@ -3,14 +3,14 @@
 # allocBytes は ±5%（+256 B の余裕）、ほかの項目は完全一致で比べる。
 # allocTol=N の行は allocBytes を ±N% で比べる（OS・JDK の JIT の違いで確保量が揺れる小さな行。経路の回数は同じ）。更新しても保つ。
 showcase idle | allocBytes=80 drawn=0 elements=164 items=725
-showcase hover | allocBytes=81265 drawn=600 elements=164 items=725
-showcase text | allocBytes=63864 drawn=600 elements=164 items=730
+showcase hover | allocBytes=77943 drawn=600 elements=164 items=725
+showcase text | allocBytes=60782 drawn=600 elements=164 items=730
 showcase style | allocBytes=47086 drawn=600 elements=164 items=725 allocTol=8
 showcase scroll | allocBytes=680 drawn=0 elements=164 items=725
 showcase inherited | allocBytes=1269772 drawn=600 elements=164 items=725
-showcase resizeexact | allocBytes=939227 drawn=600 elements=164 items=725
+showcase resizeexact | allocBytes=892185 drawn=600 elements=164 items=725
 showcase open | allocBytes=4254155 drawn=600 elements=164 items=725
-large-list hover | allocBytes=52873 drawn=600 elements=506 items=5012
+large-list hover | allocBytes=50841 drawn=600 elements=506 items=5012
 large-list text | allocBytes=46411 drawn=600 elements=506 items=5012 allocTol=12
 large-list style | allocBytes=36258 drawn=600 elements=506 items=5012
 large-list scroll | allocBytes=1336 drawn=600 elements=506 items=5012
@@ -23,18 +23,18 @@ showcase hover cpu | allocBytes=335168 drawn=600 elements=164 items=725
 showcase text cpu | allocBytes=254859 drawn=600 elements=164 items=730
 showcase style cpu | allocBytes=232714 drawn=600 elements=164 items=725
 showcase scroll cpu | allocBytes=680 drawn=0 elements=164 items=725
-large-list hover cpu | allocBytes=58937 drawn=600 elements=506 items=5012 allocTol=8
+large-list hover cpu | allocBytes=54049 drawn=600 elements=506 items=5012 allocTol=8
 voidwave.html hover | allocBytes=181745 drawn=600 elements=503 items=2212
 voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=2212
 voidwave.html text | allocBytes=53974 drawn=600 elements=503 items=2217
-surface_test.html hover | allocBytes=338605 drawn=600 elements=123 items=550 allocTol=8
+surface_test.html hover | allocBytes=314449 drawn=600 elements=123 items=550 allocTol=8
 surface_test.html scroll | allocBytes=16368 drawn=600 elements=123 items=548
 surface_test.html text | allocBytes=58388 drawn=600 elements=123 items=552
 animation_test.html hover | allocBytes=153369 drawn=600 elements=229 items=1080 allocTol=10
-animation_test.html text | allocBytes=65649 drawn=600 elements=229 items=1085
+animation_test.html text | allocBytes=62221 drawn=600 elements=229 items=1085
 media_test.html text | allocBytes=70124 drawn=600 elements=332 items=2355 allocTol=25
-hud_test.html text | allocBytes=36889 drawn=600 elements=22 items=68
-item_block_test.html text | allocBytes=62769 drawn=600 elements=506 items=3375
+hud_test.html text | allocBytes=35216 drawn=600 elements=22 items=68
+item_block_test.html text | allocBytes=59914 drawn=600 elements=506 items=3375
 machine_ui.html scroll | allocBytes=1108 drawn=0 elements=22 items=68
 machine_ui.html text | allocBytes=37099 drawn=600 elements=22 items=72 allocTol=8
 guidebook text | allocBytes=38147 drawn=600 elements=119 items=877 allocTol=20
@@ -53,8 +53,8 @@ surface_test.html text cpu | allocBytes=251431 drawn=600 elements=123 items=552
 animation_test.html hover cpu | allocBytes=410540 drawn=600 elements=229 items=1080
 animation_test.html text cpu | allocBytes=324947 drawn=600 elements=229 items=1085
 media_test.html text cpu | allocBytes=223896 drawn=600 elements=332 items=2355
-hud_test.html text cpu | allocBytes=60605 drawn=600 elements=22 items=68
+hud_test.html text cpu | allocBytes=58127 drawn=600 elements=22 items=68
 item_block_test.html text cpu | allocBytes=245635 drawn=600 elements=506 items=3375
 machine_ui.html scroll cpu | allocBytes=1109 drawn=0 elements=22 items=68 allocTol=12
-machine_ui.html text cpu | allocBytes=60554 drawn=600 elements=22 items=72
+machine_ui.html text cpu | allocBytes=57414 drawn=600 elements=22 items=72
 guidebook text cpu | allocBytes=118685 drawn=600 elements=119 items=877 allocTol=25
