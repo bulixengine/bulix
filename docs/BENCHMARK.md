@@ -367,4 +367,5 @@ Chrome の `open`（`srcdoc` の設定 → load → レイアウトの強制）�
    - 近道を 1 つ無効にすると赤になる: `-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true` で `child` の確保量が +141%・+178%、`-Denderframe.layout.notentative=true` で showcase の `text` が +1,753%、`-Denderframe.css.noshare=true` で `style` が +46%。
    - **見ていないもの**: 描画バックエンドの中（GPU の差分再生・ソフトウェアの損傷範囲）。そこは画素の一致テスト（`GlDamageParityTest` ほか）が番をする。
 2. **`./gradlew :core:memoryAndLatencyGate`**: Phase M0 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（`core/src/test/resources/memory-latency-baseline.txt`、更新は `-Pgate.update`）の上限を超えていないかを判定する。
+   - **デモの診断（ゲートではない）**: `./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]"`（M3b-4.27a）がデモの `CatalogApp`（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。`open 6` で開く時間、`-Pcatalog.jfr=…` で JFR。ゲートの `card-grid-3000:scrolllive` はこの場面をゲートの文書に移したもの。
    - **単体検査**: `./gradlew :core:test --tests '*ArchitectureHealthTest'` がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・`:core` 純度・既存 `Shortcut`（35 個凍結）/`EngineFlags`（45 個凍結）の新規追加禁止を監視する。

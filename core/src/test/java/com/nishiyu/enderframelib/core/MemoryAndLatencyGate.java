@@ -81,10 +81,12 @@ public final class MemoryAndLatencyGate {
             // 宣言だけの補間でカリングが止まり、切り抜きのたびに保持層の範囲ができ、flex の 3,000 枚が 1 つのチャンクだった場面を固定する
             // （計画書 §1.4 の 13・§3.4 の M3b-4.25・4.26。4.26 で large-list と同じフレーム数に戻した）
             {"card-grid-3000", "scroll", "40", "200"},
+            // デモの CatalogApp で測った形（M3b-4.27）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
+            {"card-grid-3000", "scrolllive", "60", "300"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll");
+    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive");
     /** 直前の子 JVM の時間の行（中央値と p99 の表示用）。 */
     private static String lastLatencyLine = "";
 
@@ -214,6 +216,7 @@ public final class MemoryAndLatencyGate {
         HtmlNode anchor;
         HtmlNode added;
         String[] hoverIds = {"", ""};
+        CardGridLive live;
 
         static ScenarioTarget find(StandaloneView v, String doc) {
             ScenarioTarget t = new ScenarioTarget();
@@ -238,6 +241,7 @@ public final class MemoryAndLatencyGate {
                 t.hoverIds = new String[]{btn.key(), (b2 != null ? b2 : btn).key()};
             }
             t.bodyTarget = firstTag(v.root(), "body");
+            if (doc.startsWith("card-grid-")) t.live = CardGridLive.of(v);
             return t;
         }
 
@@ -294,6 +298,7 @@ public final class MemoryAndLatencyGate {
                     t.added = null;
                 }
             }
+            case "scrolllive" -> t.live.step(v, backend, i);
             case "resizeexact" -> v.ui().recomputeLayout(VIEWPORT_W - (i & 1), VIEWPORT_H);
             case "scroll" -> {
                 // 点の下のスクロールコンテナ（内側の #scroller か文書）を 1 段下へ。端に着いたら先頭へ戻す

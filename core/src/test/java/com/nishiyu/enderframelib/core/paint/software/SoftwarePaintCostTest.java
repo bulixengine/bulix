@@ -141,6 +141,68 @@ class SoftwarePaintCostTest {
         }
     }
 
+    /**
+     * M3b-4.27: ぼかした外側の影は、影を抜く穴（箱そのもの）の被覆率 1 の内側を距離を測らずに飛ばす（カードの影は面積のほとんどが穴）。
+     * 角の丸み（円・楕円・50%・角ごと）・広げる量（正・負）・ずらし・変形（拡縮・回転・端数の平行移動）・不透明度・切り抜き・複数の影で、
+     * 近道あり／なしの画素が完全に一致する。
+     */
+    @Test
+    void blurredOuterShadowsAreIdenticalWithAndWithoutTheShortcut() {
+        String[] radii = {"0", "10px", "50%", "4px 18px 30px 2px", "20px / 8px", "40px"};
+        String[] extras = {"", "transform:scale(1.7);", "transform:rotate(17deg);", "transform:translate(3.37px,1.61px) scale(0.6, 1.4);",
+                "opacity:0.55;", "transform:scale(2.5) rotate(3deg);"};
+        StringBuilder sb = new StringBuilder("<html><head><style>body{margin:0;background:#f3f4f6}"
+                + ".clip{position:absolute;left:330px;top:250px;width:150px;height:110px;overflow:hidden;border-radius:14px}</style></head><body>");
+        int k = 0;
+        for (String r : radii) {
+            for (String e : extras) {
+                int x = 12 + (k % 6) * 105, y = 12 + (k / 6) * 78;
+                String shadow = switch (k % 5) {
+                    case 0 -> "0 1px 3px rgba(0,0,0,.15)";
+                    case 1 -> "0 6px 14px rgba(0,0,0,.25)";
+                    case 2 -> "3px -2px 9px 4px rgba(200,30,30,.6)";
+                    case 3 -> "-4px 5px 12px -3px #2563eb, 0 0 2px rgba(0,0,0,.5)";
+                    default -> "0 0 20px 6px rgba(16,120,90,.4)";
+                };
+                sb.append("<div style=\"position:absolute;left:").append(x).append("px;top:").append(y).append("px;width:")
+                        .append(60 + (k * 7) % 30).append("px;height:").append(40 + (k * 11) % 25).append("px;background:#fff;border-radius:")
+                        .append(r).append(";box-shadow:").append(shadow).append(";").append(e).append("\"></div>");
+                k++;
+            }
+        }
+        // 切り抜く親の縁にかかる影（クリップの被覆率が 1 でない画素は従来の経路）
+        sb.append("<div class=clip><div style=\"margin:20px 0 0 -30px;width:120px;height:120px;background:#fff;border-radius:16px;"
+                + "box-shadow:0 4px 10px 2px rgba(0,0,0,.4)\"></div></div>");
+        sb.append("</body></html>");
+        assertSame("外側の影", items(sb.toString(), 640, 480), 640, 480);
+
+        Random rnd = new Random(427);
+        for (int doc = 0; doc < 12; doc++) {
+            StringBuilder d = new StringBuilder("<html><head><style>body{margin:0;background:#" + Integer.toHexString(0x100000 + rnd.nextInt(0xEFFFFF)) + "}</style></head><body>");
+            for (int i = 0; i < 10; i++) {
+                String r = switch (rnd.nextInt(4)) {
+                    case 0 -> "0";
+                    case 1 -> rnd.nextInt(40) + "px";
+                    case 2 -> rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px";
+                    default -> rnd.nextInt(30) + "px / " + rnd.nextInt(30) + "px";
+                };
+                String t = switch (rnd.nextInt(4)) {
+                    case 0 -> "transform:scale(" + (0.4 + rnd.nextInt(200) / 100.0) + ");";
+                    case 1 -> "transform:rotate(" + rnd.nextInt(90) + "deg);";
+                    case 2 -> "opacity:" + (0.2 + rnd.nextInt(80) / 100.0) + ";";
+                    default -> "";
+                };
+                d.append("<div style=\"position:absolute;left:").append(rnd.nextInt(500)).append("px;top:").append(rnd.nextInt(360))
+                        .append("px;width:").append(1 + rnd.nextInt(160)).append("px;height:").append(1 + rnd.nextInt(120))
+                        .append("px;background:").append(rgb(rnd)).append(";border-radius:").append(r).append(";box-shadow:")
+                        .append(rnd.nextInt(21) - 10).append("px ").append(rnd.nextInt(21) - 10).append("px ").append(1 + rnd.nextInt(24)).append("px ")
+                        .append(rnd.nextInt(17) - 8).append("px ").append(rgb(rnd)).append(";").append(t).append("\"></div>");
+            }
+            d.append("</body></html>");
+            assertSame("乱数の影 " + doc, items(d.toString(), 640, 480), 640, 480);
+        }
+    }
+
     private static String rgb(Random rnd) {
         return String.format("rgba(%d,%d,%d,%.2f)", rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256), 0.3 + rnd.nextInt(70) / 100.0);
     }

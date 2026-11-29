@@ -222,6 +222,13 @@ final class ItemRaster {
         }
         final float[] holeRx = hrx, holeRy = hry;
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, color, clip, opacity)) return;
+        // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 距離を測らずに飛ばす（M3b-4.27。カードの影は面積の
+        // ほとんどが穴で、画素ごとに 2 つの距離を測っていた）。穴が無ければシェーダーが純粋なだけの印
+        Fast fast = Fast.PURE;
+        if (shape != null) {
+            fast = new Fast();
+            fast.roundRect(shape.x0(), shape.y0(), shape.x1(), shape.y1(), holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
+        }
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry), sigma);
             if (a <= 0f) return 0;
@@ -230,7 +237,7 @@ final class ItemRaster {
                 a *= 1f - hole;
             }
             return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
-        });
+        }, fast);
     }
 
     void drawRoundedBorder(DisplayItem el, RoundedBorderSpec spec, float[] rx, float[] ry,
