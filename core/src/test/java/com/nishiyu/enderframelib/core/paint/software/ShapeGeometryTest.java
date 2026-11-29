@@ -93,7 +93,7 @@ class ShapeGeometryTest {
 
     @Test
     void geometryIsComputedOnlyInShapeGeometry() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"SHADOW_REACH * blur", "BorderPath.length(", "BorderPath.pattern(", "float[] sideH"}) {
@@ -187,7 +187,7 @@ class ShapeGeometryTest {
 
     @Test
     void imageCircleAndGlyphGeometryStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"ObjectFit.place(", "circleBorder()", "SUBPIXEL_STEPS", "Math.abs(pose.b()) < 1e-9", "g.left() / s"}) {

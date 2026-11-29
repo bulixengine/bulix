@@ -46,7 +46,7 @@ class PixmapPoolTest {
 
     @Test
     void backendHoldsNoHandWrittenPoolLogic() throws Exception {
-        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java"));
+        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java"));
         assertFalse(src.contains("layerPool.pollFirst"), "層の貸し借りは PixmapPool に集約済み（§9.5.19）");
         assertFalse(src.contains("layerPool.addFirst"));
     }

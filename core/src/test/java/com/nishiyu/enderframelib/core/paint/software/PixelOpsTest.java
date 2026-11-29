@@ -92,7 +92,7 @@ class PixelOpsTest {
 
     @Test
     void opBodiesStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"class PaintOp", "class GradientOp", "class GlyphOp", "static void paintPixels(",

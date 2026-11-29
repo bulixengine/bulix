@@ -444,6 +444,10 @@ class ArchitectureHealthTest {
         }
         // M5-5: 文字の測定の記憶（書体が持つ TextMemo）と、旧 TextShaper から移した空白の処理。書体の登録（core/text/font の
         // SystemFonts・WebFonts・FontFaceRules）はプロセスの書体の一覧なので入れない
+        // M3b-4.28: GPU と CPU の描画器が共に回す走査と図形への分解（切り替えは作るときに受け取り、プロセス共有の切り替えを読まない）と GPU の画布
+        for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas")) {
+            out.add(main + "core/paint/" + c + ".java");
+        }
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
@@ -704,6 +708,48 @@ class ArchitectureHealthTest {
         bad.addAll(checkCodeLines(scene.resolve("SceneAnimations.java"), Pattern.compile("children\\.chunks|\\bfor\\s*\\(")));
         bad.addAll(checkCodeLines(scene.resolve("SceneEmitter.java"), Pattern.compile("\\bchildIndex\\(")));
         assertEquals(List.of(), bad, "シーンの実体ごとに文書全体をなめる索引が戻った（計画書 §3.4 M3b-4.27b）");
+    }
+
+    /** M3b-4.28 で消した、GPU の描画器が CPU の描画器へフレームを任せる窓口（とその GL・Vulkan の実装）と、画布へ丸めを問い返す口。 */
+    static final List<String> M3B428_DELETED_TYPES = List.of("CpuFallback", "CpuLayerFallback", "VkCpuFallback", "GpuReplaySink");
+
+    /**
+     * M3b-4.28: GPU と CPU の描画器は呼び合わない。以前は GPU の描画器が {@code cpu.renderOnto(…, this)} で CPU の描画器にフレームを任せ、
+     * CPU の描画器が図形ごとに GPU の描画器（{@code GpuSink}）へ問い返していた。今は GPU の描画器が自分の {@code SceneRasterizer} を回し、
+     * 図形はまず自分の画布（{@code GpuCanvas}）へ、画布が断った図形だけを CPU の画素へ描かせる（一方向）。
+     * ① 消した型が戻らない ② GPU の描画器と GL・Vulkan の窓口は {@code GpuSink} を実装しない（自分を渡して呼び返させない）
+     * ③ CPU の描画器は画布を受け取る口（{@code renderOnto}）を持たない ④ CPU の側（{@code core.paint.software}）は GPU の描画器のパッケージを読まない
+     * ⑤ GPU の側（{@code core.paint.gpu}・GL・Vulkan）は CPU の描画器（{@code SoftwareRenderBackend}）を読まない。
+     */
+    @Test
+    void gpuAndCpuBackendsDoNotCallEachOther() throws Exception {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B428_DELETED_TYPES));
+
+        Class<?> sink = Class.forName("com.nishiyu.enderframelib.core.paint.port.GpuSink");
+        for (String backend : List.of("com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend",
+                "com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend", "com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend")) {
+            // 初期化はしない（GL・Vulkan の窓口は静的初期化で何も作らないが、読むだけにとどめる）
+            if (sink.isAssignableFrom(Class.forName(backend, false, getClass().getClassLoader()))) bad.add(backend + " が GpuSink を実装している");
+        }
+        Class<?> cpu = Class.forName("com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend");
+        for (java.lang.reflect.Method m : cpu.getDeclaredMethods()) {
+            if (m.getName().equals("renderOnto") || Arrays.stream(m.getParameterTypes()).anyMatch(sink::isAssignableFrom)) {
+                bad.add("SoftwareRenderBackend#" + m.getName() + " が画布を受け取る");
+            }
+        }
+
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "software"), Pattern.compile("paint\\.gpu\\.|\\bGpuRenderBackend\\b|\\bGpuCanvas\\b")));
+        Pattern cpuBackend = Pattern.compile("\\bSoftwareRenderBackend\\b|\\brenderOnto\\(");
+        for (String dir : List.of(paint + "gpu", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(dir), cpuBackend));
+        }
+        // GPU の描画器が部品へ自分を画布として渡さない（渡すのは画布 GpuCanvas）
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "gpu/GpuRenderBackend.java"), Pattern.compile("paintOver\\([^;]*\\bthis\\b")));
+        assertEquals(List.of(), bad, "GPU と CPU の描画器が呼び合っている（計画書 §3.4 M3b-4.28。GPU は自分の SceneRasterizer を回す）");
     }
 
     /**

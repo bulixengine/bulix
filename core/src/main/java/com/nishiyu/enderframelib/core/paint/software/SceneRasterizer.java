@@ -1,0 +1,574 @@
+package com.nishiyu.enderframelib.core.paint.software;
+
+import com.nishiyu.enderframelib.core.paint.AnimatedValues;
+import com.nishiyu.enderframelib.core.paint.FrameDamage;
+import com.nishiyu.enderframelib.core.paint.LayerContext;
+import com.nishiyu.enderframelib.core.paint.Painter;
+import com.nishiyu.enderframelib.core.paint.PreparedFrame;
+import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import com.nishiyu.enderframelib.core.paint.RetainPlan;
+import com.nishiyu.enderframelib.core.paint.SceneDamage;
+import com.nishiyu.enderframelib.core.paint.SceneWalker;
+import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
+import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
+import com.nishiyu.enderframelib.core.paint.emit.Clip;
+import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
+import com.nishiyu.enderframelib.core.paint.emit.GpuLayerAttempt;
+import com.nishiyu.enderframelib.core.paint.emit.GpuRoute;
+import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
+import com.nishiyu.enderframelib.core.paint.model.Corners;
+import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.HostContent;
+import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
+import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.port.GpuSink;
+import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
+import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
+import java.util.List;
+
+/**
+ * 準備したフレームの走査器を回し、項目を図形にして画素へ描く部品（M3b-4.28 で {@code SoftwareRenderBackend} から切り出した）。
+ * CPU の描画器（{@link SoftwareRenderBackend}）と GPU の描画器（{@code GpuRenderBackend}）がそれぞれ 1 つ持ち、自分で回す。
+ *
+ * <p>向きは一方向: 持ち主の描画器 → この部品 → 図形の受け口。{@link #paint} は全部を CPU の画素（{@link CpuRaster}）へ描く。
+ * {@link #paintOver} は図形・層をまず GPU の画布（{@link GpuSink}）へ渡し、<b>画布が受け取らなかった図形だけ</b>を CPU の画素へ描く
+ * （GPU の描画器は描いた範囲 {@link #dirtyBounds} の画素を読んで重ねる）。この部品も CPU の画素も GPU の描画器を知らない。
+ * 図形ごとの受け渡しは {@link GpuAttempt}・{@link GpuLayerAttempt}、向き先は {@link GpuRoute}（CPU の層の中は CPU）。
+ *
+ * <p>描くもの: 背景・角丸・グラデーション・ぼかした影・角丸と円の枠線（破線・点線）・文字（{@link TextRaster}）・画像・操作部品
+ * （{@link ItemRaster}）、親子で引き継ぐ変形と不透明度、祖先のクリップの連鎖（{@link ItemClips}）、グループの層（不透明度・フィルター・
+ * マスク・{@code clip-path}・{@code backdrop-filter}・混合。CPU の層は {@link CpuRaster}・{@link LayerFx}）。スレッドセーフではない。
+ */
+public final class SceneRasterizer {
+    /** 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない）。 */
+    public record Switches(boolean cullOffscreen, boolean shareClips, boolean fastSolid) {
+        public static final Switches DEFAULT = new Switches(true, true, true);
+    }
+
+    private final TextRaster textRaster = new TextRaster(this);
+    private final ItemRaster itemRaster = new ItemRaster(this);
+
+    /** 画素の置き場（根・描画先・層のスタック・汚れ範囲・層の合成）。根は CPU が実際に塗るまで確保しない。 */
+    final CpuRaster raster;
+    final GpuRoute route = new GpuRoute();
+    final float dpr;
+    private final Matrix2D frame;
+    final PaintResources resources;
+    final GlyphCache glyphCache = new GlyphCache();
+    final ItemClips clips;
+    private final ScrollRetain retain;
+    final SceneWalker walker;
+    private final boolean cullOffscreen;
+    final boolean fastSolid;
+    private int clearColor;
+
+    /** {@link #paintRange} の作業用（描画は 1 スレッドで、使い終えてから次を呼ぶ）。 */
+    final double[] boundsScratch = new double[4];
+
+    /** このフレームで塗り直す範囲（タイル境界まで広げた外接矩形）。 */
+    final DamageRegion damage = new DamageRegion();
+    /** 描き直す範囲のうちシーンから決まる分（前のフレームのシーン・スクロール量・塗りの色・利用者の平行移動を比べる相手として持つ）。 */
+    private final FrameDamage frameDamage = new FrameDamage();
+    /** このフレームの差分描画が有効（塗りを {@link #damage} に収める）。 */
+    private boolean partialActive;
+    /** GPU の画布へ重ねている（{@link #paintOver}。描くと決めたら GPU が全面を描く）。 */
+    private boolean over;
+
+    /** 診断用: 差分描画したフレーム・全面描画したフレームの累計と、差分描画で塗り直さなかった画素・クリップの外で省いた項目の累計。 */
+    long partialFrames, fullFrames, untouchedPixels, culledItems;
+
+    /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はセッション {@code sessionId} のもの。 */
+    public SceneRasterizer(int cssW, int cssH, float dpr, String sessionId, PaintResources resources, Switches switches) {
+        if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
+        this.resources = java.util.Objects.requireNonNull(resources, "resources");
+        this.walker = new SceneWalker(java.util.Objects.requireNonNull(sessionId, "sessionId"));
+        this.dpr = dpr;
+        this.frame = Matrix2D.scale(dpr, dpr);
+        this.raster = new CpuRaster(Math.max(1, Math.round(cssW * dpr)), Math.max(1, Math.round(cssH * dpr)));
+        this.cullOffscreen = switches.cullOffscreen();
+        this.fastSolid = switches.fastSolid();
+        this.clips = new ItemClips(raster, frame, switches.shareClips());
+        this.retain = new ScrollRetain(route, raster, clips, frame);
+    }
+
+    /** フレームの最初に塗る色（事前乗算の ARGB。{@link #paint} だけが塗る）。 */
+    public void clearColor(int premul) { this.clearColor = premul; }
+
+    /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く）。 */
+    public void partialRepaint(boolean on) { frameDamage.partialRepaint(on); }
+
+    /** 描く前の準備（シーンの違いと走査器のシーンの外の変化。{@link FrameDamage#prepare}）。描くなら返した値を {@link #paint} / {@link #paintOver} へ。 */
+    public PreparedFrame prepare(RenderFrame f) { return frameDamage.prepare(f, clearColor, walker::changesOutsideScene, hostFilter()); }
+
+    /** ホストが描く中身を聞く相手（ホストが無ければ {@code Filter.NONE}。同じ相手は同じ実体で、組んだ列の使い回しの鍵になる）。 */
+    private HostContent.Filter hostFilter() { return resources.hostTextures() == HostTextures.NONE ? HostContent.Filter.NONE : resources.hostTextures(); }
+
+    /**
+     * 準備したフレームを CPU の画素だけで描く。シーンがあれば、前のフレームとの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直し、
+     * 塗りをその外接矩形に収める。初回・塗りの色が変わったフレーム・シーンの無いフレームは全面。
+     */
+    public void paint(PreparedFrame p) {
+        PreparedFrame q = frameDamage.take(p, clearColor, hostFilter()); // 最後に準備した値でなければ組み直して全面
+        if (q.frame().isEmpty()) { // 描くものが無い: 塗りの色だけ
+            raster.clearAll(clearColor);
+            frameDamage.reset();
+            return;
+        }
+        SceneDamage.Rects rects = q.damage();
+        run(q, rects, null, 0f, rects == null);
+    }
+
+    /**
+     * 準備したフレームを、描画先を塗り直さずに描く。図形・層はまず {@code gpu} へ渡し、受け取られなかった図形だけを CPU の画素へ描く。
+     * {@code snapScrollOffsets} ならスクロールの中身の移動量をデバイス画素の整数倍へ丸める（保持したスクロール層をずらして使う画布）。
+     */
+    public void paintOver(PreparedFrame p, GpuSink gpu, boolean snapScrollOffsets) {
+        // 範囲は GPU の描画器が描くかを決めるのに使う（prepare）。描くときは GPU が全面を描くので、塗りは範囲で絞らない
+        PreparedFrame q = frameDamage.take(p, clearColor, hostFilter());
+        if (q.frame().isEmpty()) { frameDamage.reset(); return; }
+        over = true;
+        try {
+            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f, false);
+        } finally {
+            over = false;
+        }
+    }
+
+    private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu, float snapDpr, boolean clearFirst) {
+        route.begin(gpu);
+        walker.setScrollSnapDpr(snapDpr);
+        raster.beginFrame();
+        partialActive = false;
+        retain.beginFrame();
+        clips.beginFrame();
+        boolean done = false;
+        try {
+            if (clearFirst) beginWalk(null);
+            // 走査（アニメーション補間・親子の変形・グループの鎖）は走査器が受け持ち、ここは図形にして塗るだけ
+            walker.run(q, frame, painter, rects);
+            queue.flush(); // 開いたままの層の中身も、層を捨てる前に書き切る
+            done = true;
+        } finally {
+            queue.discard(); // 例外のときは捨てる（描画先は不定。次は全面）
+            if (!done) frameDamage.reset();
+            raster.endFrame();
+            route.end();
+            partialActive = false;
+        }
+    }
+
+    /** 走査器が描き直す範囲を決めた（描く前）: 全面なら全面を、そうでなければ範囲のタイルを塗り直す。範囲が空なら何も描かない。 */
+    private boolean beginWalk(SceneDamage.Rects rects) {
+        if (over) return true; // GPU の画布へ重ねる: 描くと決めたら GPU が全面を描く
+        if (rects == null || rects.full()) {
+            raster.clearAll(clearColor);
+            partialActive = false;
+            fullFrames++;
+            return true;
+        }
+        damage.reset(raster.targetWidth(), raster.targetHeight());
+        for (int k = 0, n = rects.size(); k < n; k++) { // CSS px → デバイス画素（縁のアンチエイリアスに 1 画素）
+            damage.add((int) Math.floor(rects.x0(k) * dpr) - 1, (int) Math.floor(rects.y0(k) * dpr) - 1,
+                    (int) Math.ceil(rects.x1(k) * dpr) + 1, (int) Math.ceil(rects.y1(k) * dpr) + 1);
+        }
+        damage.seal();
+        partialFrames++;
+        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight()
+                - (damage.isEmpty() ? 0L : (long) (damage.x1() - damage.x0()) * (damage.y1() - damage.y0()));
+        partialActive = true;
+        if (damage.isEmpty()) return false;
+        raster.clearTiles(damage, clearColor);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）
+
+    /** 根の画素（初めて読むときに確保する）。 */
+    public Pixmap pixmap() { return raster.root(); }
+
+    /** 根の画素を確保済みか（図形が全部 GPU の画布に受け取られている間は false）。 */
+    public boolean isRootAllocated() { return raster.isRootAllocated(); }
+
+    /** CPU が描いた範囲 {@code {x0, y0, x1, y1}}（x1・y1 は含まない）。何も描いていなければ {@code null}。 */
+    public int[] dirtyBounds() {
+        // 範囲を聞く側（GPU の描画器）はこの後に画素を読む。フレームの途中でも、溜めた命令を先に書き切る
+        queue.flush();
+        return raster.dirtyBounds();
+    }
+
+    /** 描いた範囲を透明に戻し、{@link #dirtyBounds} を空にする。 */
+    public void clearDirty() { raster.clearDirty(); }
+
+    long sharedClips() { return clips.sharedClips(); }
+
+    // ------------------------------------------------------------------ 走査器から受けるもの
+
+    private final Painter painter = new Painter() {
+        @Override public boolean beginWalk(SceneDamage.Rects damage) { return SceneRasterizer.this.beginWalk(damage); }
+        @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
+        @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
+        @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
+        @Override public void drawRetained(LayerContext.Content content) { retain.draw(content); }
+        @Override public void beginRetained(LayerContext.Content content) { retain.begin(content); }
+        @Override public boolean endRetained(LayerContext.Content content) { return retain.end(content); }
+    };
+
+    // ------------------------------------------------------------------ グループの層
+
+    /** 開いている層を、項目の祖先のグループ {@code want} に合わせる（共通の手前までを残し、残りを閉じて重ね、足りない分を開く）。 */
+    private void syncLayers(List<Group> want) {
+        int common = 0;
+        while (common < raster.depth() && common < want.size() && raster.layerAt(common).group.id().equals(want.get(common).id())) common++;
+        while (raster.depth() > common) closeLayer();
+        for (int i = common; i < want.size(); i++) openLayer(want.get(i));
+    }
+
+    private void openLayer(Group g) {
+        queue.flush(); // 描画先が変わる前に、溜めた分を今の描画先へ
+        CpuRaster.Layer top = raster.top();
+        if (g.maskOf() != null) {
+            // マスクの層。親（中身の層）が GPU の層なら GPU で、そうでなければ CPU で描く
+            if (top != null && top.pixmap == null && GpuLayerAttempt.beginMask(route.current())) {
+                raster.pushGpuLayer(g);
+                return;
+            }
+        } else if (GpuLayerAttempt.beginGroup(route.current(), g)) {
+            raster.pushGpuLayer(g); // GPU の層（画素は持たない）
+            return;
+        }
+        raster.pushCpuLayer(g);
+        route.enterCpuLayer(); // CPU の層の中は CPU が描く
+    }
+
+    /** 一番内側の層を閉じる。GPU の層は {@link GpuLayerAttempt} 経由で閉じさせ、CPU の層の合成は {@link CpuRaster#closeCpuLayer}。 */
+    private void closeLayer() {
+        queue.flush(); // 層を読んで合成する前に、層へ溜めた分を書き切る
+        CpuRaster.Layer l = raster.popLayer();
+        if (l.pixmap == null) {
+            GpuLayerAttempt.end(route.current(), l.isMask());
+            return;
+        }
+        boolean cpuLayer = raster.hasCpuLayer();
+        route.leaveCpuLayer(cpuLayer);
+        raster.closeCpuLayer(l, route.root(), cpuLayer);
+    }
+
+    // ------------------------------------------------------------------ 項目
+
+    /** 文字・影の広がり（箱の外へはみ出す分）の余白（デバイス画素）。 */
+    private static final float CULL_PAD = 128f;
+
+    /**
+     * 項目の箱を姿勢で写した範囲が、クリップの外接（保持する層へ記録中でない通常の描画）に全く掛からないか。掛からない項目は何も塗らない。
+     * 文字はあふれて箱の外へ出うるので、横方向は見ず、縦方向だけを余白つきで見る（箱の縦のはみ出しは行の高さ程度）。
+     * 影の部品の矩形は、ぼかしが消える所までの広さを既に含む。シーン（3D）は箱の外へ描きうるので省かない。
+     */
+    private boolean outsideClip(DisplayItem el, Matrix2D pose, Clip clip) {
+        if (clips.recording()) { // 記録中は clip を見ない（null 可）
+            // 保持する層への記録中はコンテナの切り取りを外しているので、層の実体（描画先と同じ大きさ）の範囲で判定する（段階 1b）
+            return outsideBox(el, pose, 0, 0, raster.targetWidth(), raster.targetHeight());
+        }
+        return outsideBox(el, pose, clip.x0(), clip.y0(), clip.x1(), clip.y1());
+    }
+
+    static boolean outsideBoxFor(double top, double bottom, double left, double right, double pad, boolean sideways,
+                                 double x0, double y0, double x1, double y1) {
+        if (bottom + pad < y0 || top - pad > y1) return true;
+        if (sideways) return false;
+        return right + CULL_PAD < x0 || left - CULL_PAD > x1;
+    }
+
+    private boolean outsideBox(DisplayItem el, Matrix2D pose, double cx0, double cy0, double cx1, double cy1) {
+        ElementType type = el.type();
+        if (type == ElementType.SCENE || type == ElementType.NODE) return false;
+        if (!pose.isFinite()) return false;
+        double[] b = ItemClips.deviceBounds(pose, el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), boundsScratch);
+        double pad = CULL_PAD + el.height();
+        boolean overflowsSideways = (el.text() != null && !el.text().isEmpty()) || type == ElementType.INPUT
+                || type == ElementType.SELECT || type == ElementType.TEXTAREA;
+        return outsideBoxFor(b[1], b[3], b[0], b[2], pad, overflowsSideways, cx0, cy0, cx1, cy1);
+    }
+
+    private void drawItem(DisplayItem el, LayerContext.Item item, float flat) {
+        clips.context(item); // 項目を描く間、クリップの持ち主（項目自身・祖先の箱）はこの文脈から引く（TextRaster の箱の切り取りも）
+        try {
+            drawItemIn(el, item, flat);
+        } finally {
+            clips.context(null);
+        }
+    }
+
+    private void drawItemIn(DisplayItem el, LayerContext.Item item, float flat) {
+        clips.sync(walker.generation());
+        Resolved res = item.resolved();
+        if (res.opacity() <= 0.005f) return;
+        float opacity = res.residual() * flat;
+        if (opacity <= 0.005f) return;
+        AnimatedValues anim = item.anim();
+        // 保持層への記録中の判定は層の実体の範囲だけで決まりクリップを要さない。記録中のクリップは使い回しの覚えが無く
+        // 毎回作り直す（確保が出る）ので、画面外項目はその前に捨てる
+        if (cullOffscreen && clips.recording() && outsideClip(el, res.pose(), null)) {
+            culledItems++;
+            return;
+        }
+        Clip clip = clips.build(el, anim);
+        if (clip.empty()) return;
+        if (cullOffscreen && outsideClip(el, res.pose(), clip)) {
+            culledItems++;
+            return;
+        }
+        drawItemBody(el, anim, res, clip, opacity);
+    }
+
+    private final float[] scratchRx = new float[4], scratchRy = new float[4];
+
+    private void drawItemBody(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+        radii(el, anim, scratchRx, scratchRy);
+        float[] rx = scratchRx, ry = scratchRy;
+        ElementType type = el.type();
+
+        if (type == ElementType.CIRCLE_BORDER && itemRaster.drawCircleBorder(el, anim, res, clip, opacity)) return;
+        if (type == ElementType.ROUNDED_BORDER) {
+            RoundedBorderSpec spec = el.meta() != null ? el.meta().roundedBorder() : null;
+            if (spec != null) itemRaster.drawRoundedBorder(el, spec, rx, ry, res, clip, opacity);
+            return;
+        }
+        if (type != ElementType.RANGE) itemRaster.drawBackground(el, anim, rx, ry, res, clip, opacity);
+        if (itemRaster.drawHostTexture(el, rx, ry, res, clip, opacity)) return; // ホストが描いた中身（HostTextures）
+
+        // 網羅形の switch 式（default なし）。経路を足したらここがコンパイルで直し漏れを知らせる
+        boolean handled = switch (type.rasterRoute()) {
+            case SCENE -> { itemRaster.drawScene3d(el, rx, ry, res, clip, opacity); yield true; }
+            case TEXTAREA -> { textRaster.drawTextarea(el, anim, res, clip, opacity); yield true; }
+            case RANGE -> { itemRaster.drawRange(el, anim, res, clip, opacity); yield true; }
+            case PROGRESS -> { itemRaster.drawProgress(el, anim, rx, ry, res, clip, opacity); yield true; }
+            case TOGGLE -> { itemRaster.drawToggle(el, anim, res, clip, opacity); yield true; }
+            case IMAGE -> { itemRaster.drawImage(el, rx, ry, res, clip, opacity); yield true; }
+            case TEXT_ALWAYS -> { textRaster.drawText(el, anim, res, clip, opacity); yield true; }
+            case TEXT_IF_ANY -> {
+                boolean any = el.text() != null && !el.text().isEmpty();
+                if (any) textRaster.drawText(el, anim, res, clip, opacity);
+                yield any;
+            }
+            case BORDER_ONLY -> false;
+        };
+    }
+
+    /** 角ごとの横・縦の半径（左上・右上・右下・左下の順）。要素の箱に収まるよう切り詰める。 */
+    private static void radii(DisplayItem el, AnimatedValues anim, float[] rx, float[] ry) {
+        RenderMeta meta = el.meta();
+        float w = el.width(), h = el.height();
+        Corners c = meta != null ? meta.borderRadii() : null;
+        if (c != null && c.isElliptical()) {
+            float hw = w / 2f, hh = h / 2f;
+            setEllipticalRadius(rx, ry, 0, c.topLeft(), c.topLeftV(), hw, hh);
+            setEllipticalRadius(rx, ry, 1, c.topRight(), c.topRightV(), hw, hh);
+            setEllipticalRadius(rx, ry, 2, c.bottomRight(), c.bottomRightV(), hw, hh);
+            setEllipticalRadius(rx, ry, 3, c.bottomLeft(), c.bottomLeftV(), hw, hh);
+            return;
+        }
+        if (c != null) {
+            float limit = Math.min(w, h) / 2f;
+            rx[0] = ry[0] = Math.max(0f, Math.min(c.topLeft(), limit));
+            rx[1] = ry[1] = Math.max(0f, Math.min(c.topRight(), limit));
+            rx[2] = ry[2] = Math.max(0f, Math.min(c.bottomRight(), limit));
+            rx[3] = ry[3] = Math.max(0f, Math.min(c.bottomLeft(), limit));
+            return;
+        }
+        if (anim.radiusData != null && anim.radiusData.length >= 4) {
+            float limit = Math.min(w, h) / 2f;
+            for (int i = 0; i < 4; i++) rx[i] = ry[i] = Math.max(0f, Math.min(anim.radiusData[i], limit));
+            return;
+        }
+        rx[0] = rx[1] = rx[2] = rx[3] = 0f;
+        ry[0] = ry[1] = ry[2] = ry[3] = 0f;
+    }
+
+    private static void setEllipticalRadius(float[] rx, float[] ry, int i, float hx, float vy, float hw, float hh) {
+        float x = Math.min(hx, hw), y = Math.min(vy, hh);
+        if (x <= 0f || y <= 0f) { rx[i] = 0f; ry[i] = 0f; }
+        else { rx[i] = x; ry[i] = y; }
+    }
+
+    // ------------------------------------------------------------------ 画素を書く命令とタイル実行
+
+    final OpPool pool = new OpPool();
+    final TileQueue queue = new TileQueue(pool::release);
+
+    // 記録時（1 スレッド）だけ使う作業表
+    private final int[] fastDx0 = new int[Fast.MAX], fastDx1 = new int[Fast.MAX], fastDy0 = new int[Fast.MAX], fastDy1 = new int[Fast.MAX];
+    private final int[] fastCol = new int[Fast.MAX];
+    private final int[] roundCol = new int[Fast.MAX_ROUND];
+
+    /**
+     * 局所の矩形 {@code (bx0,by0)-(bx1,by1)} を姿勢 {@code pose} で写した範囲の画素ごとに {@code shader} を呼び、
+     * クリップと不透明度を掛けて重ねる。画素の中心を逆変換した点で評価する。
+     */
+    void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader) {
+        paint(pose, bx0, by0, bx1, by1, clip, opacity, shader, null);
+    }
+
+    /**
+     * 同上。{@code fast} の領域は、軸平行の姿勢のとき距離の計算なしに行ごとの塗り（または省略）で済ませる（結果は画素ごとの評価と同じ）。
+     * 縁・角・クリップの被覆率が 1 と言えない画素だけが従来の経路を通る。
+     * {@code fast} がある（呼び出し側がシェーダーを純粋と保証する）塗りは、溜めてタイルで実行する。
+     */
+    void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader, Fast fast) {
+        if (opacity <= 0f || !(bx1 > bx0) || !(by1 > by0)) return;
+        Matrix2D inv = pose.invert();
+        if (inv == null || !inv.isFinite()) return;
+        int[] r = paintRange(pose, bx0, by0, bx1, by1, clip);
+        if (r == null) return;
+        PixelOps.PaintOp op = pool.acquirePaint();
+        op.nr = 0;
+        op.nRound = 0;
+        op.px = raster.target().pixels();
+        op.w = raster.targetWidth();
+        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
+        op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.fast = fast;
+        op.clipped = !clip.parts().isEmpty();
+        boolean axis = fastSolid && fast != null && pose.b() == 0.0 && pose.c() == 0.0;
+        int nr = 0;
+        if (axis) {
+            for (int k = 0; k < fast.n; k++) {
+                int col = fast.color[k] == 0 ? 0 : (opacity < 1f ? SoftShapes.scalePremul(fast.color[k], opacity) : fast.color[k]);
+                if (!deviceRange(pose, clip, op.clipped, fast.rect[4 * k], fast.rect[4 * k + 1], fast.rect[4 * k + 2], fast.rect[4 * k + 3],
+                        col != 0, r[0], r[1], r[2], r[3], nr)) continue;
+                fastCol[nr++] = col;
+            }
+            for (int k = 0; k < fast.nRound; k++) {
+                roundCol[k] = fast.roundColor[k] == 0 ? 0
+                        : (opacity < 1f ? SoftShapes.scalePremul(fast.roundColor[k], opacity) : fast.roundColor[k]);
+            }
+            op.nRound = fast.nRound;
+            System.arraycopy(roundCol, 0, op.roundColor, 0, fast.nRound);
+        }
+        op.nr = nr;
+        System.arraycopy(fastDx0, 0, op.dx0, 0, nr); System.arraycopy(fastDx1, 0, op.dx1, 0, nr);
+        System.arraycopy(fastDy0, 0, op.dy0, 0, nr); System.arraycopy(fastDy1, 0, op.dy1, 0, nr);
+        System.arraycopy(fastCol, 0, op.col, 0, nr);
+        queue.submit(op, fast != null);
+    }
+
+    /** 局所の矩形の内側の画素の範囲を作業表の {@code slot} に書く。空なら false。色つきの領域はクリップの被覆率 1 の内側に限る。 */
+    private boolean deviceRange(Matrix2D pose, Clip clip, boolean clipped, float lx0, float ly0, float lx1, float ly1, boolean painting,
+                                int x0, int y0, int x1, int y1, int slot) {
+        if (!(lx1 > lx0) || !(ly1 > ly0)) return false;
+        double ax = pose.applyX(lx0, 0), bx = pose.applyX(lx1, 0);
+        double ay = pose.applyY(0, ly0), by = pose.applyY(0, ly1);
+        double lo = Math.min(ax, bx) + 1e-3, hi = Math.max(ax, bx) - 1e-3;
+        double lo2 = Math.min(ay, by) + 1e-3, hi2 = Math.max(ay, by) - 1e-3;
+        if (clipped && painting) { // クリップの被覆率が 1 と分かっている内側（クリップ自身の判定と同じ比較）
+            lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
+            lo2 = Math.max(lo2, clip.iy0()); hi2 = Math.min(hi2, clip.iy1());
+        }
+        if (hi < lo || hi2 < lo2) return false;
+        int a = Math.max(x0, (int) Math.ceil(lo - 0.5)), b = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
+        int c = Math.max(y0, (int) Math.ceil(lo2 - 0.5)), d = Math.min(y1, (int) Math.floor(hi2 - 0.5) + 1);
+        if (b <= a || d <= c) return false;
+        fastDx0[slot] = a; fastDx1[slot] = b; fastDy0[slot] = c; fastDy1[slot] = d;
+        return true;
+    }
+
+    /**
+     * 局所の矩形を姿勢で写してクリップと交わらせた画素の範囲 {@code {x0, y0, x1, y1}}（空なら null）。汚れた範囲も広げる。
+     * 差分描画のフレームでは、実際に塗る範囲をダメージの外接矩形に収める（外の画素は前のフレームのまま残す）。
+     */
+    int[] paintRange(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip) {
+        double[] b = ItemClips.deviceBounds(pose, bx0, by0, bx1, by1, boundsScratch);
+        int x0 = Math.max(clip.x0(), (int) Math.floor(b[0])), y0 = Math.max(clip.y0(), (int) Math.floor(b[1]));
+        int x1 = Math.min(clip.x1(), (int) Math.ceil(b[2])), y1 = Math.min(clip.y1(), (int) Math.ceil(b[3]));
+        if (x1 <= x0 || y1 <= y0) return null;
+        if (partialActive) {
+            x0 = Math.max(x0, damage.x0());
+            y0 = Math.max(y0, damage.y0());
+            x1 = Math.min(x1, damage.x1());
+            y1 = Math.min(y1, damage.y1());
+            if (x1 <= x0 || y1 <= y0) return null;
+        }
+        raster.dirty().add(x0, y0, x1, y1);
+        return new int[]{x0, y0, x1, y1};
+    }
+
+    /** 角丸矩形を単色で塗る（GPU の画布が受け取ればそちら、受け取らなければ CPU の命令を記録する）。 */
+    void fillRoundRect(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry, int argb, Clip clip, float opacity) {
+        if ((argb >>> 24) == 0) return;
+        if (GpuAttempt.fillRoundRect(route.current(), pose, x0, y0, x1, y1, rx, ry, argb, clip, opacity)) return;
+        final float[] crx = freezeRadii(rx), cry = freezeRadii(ry);
+        int pm = Pixmap.premultiply(argb);
+        float scale = (float) pose.meanScale();
+        float m = 1f / Math.max(scale, 0.01f);
+        // 縁の 0.5 画素ぶんと角の丸みを除いた内側は被覆率がちょうど 1。そこは距離を測らず塗る
+        Fast fast = new Fast();
+        fast.roundRect(x0, y0, x1, y1, crx, cry, 0.5f / Math.max(scale, 0.01f) + 1e-3f, pm);
+        paint(pose, x0 - m, y0 - m, x1 + m, y1 + m, clip, opacity, (lx, ly) -> {
+            float cov = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, crx, cry), scale);
+            return cov <= 0f ? 0 : SoftShapes.scalePremul(pm, cov);
+        }, fast);
+    }
+
+    static final float[] ZERO4 = new float[4];
+
+    static float[] freezeRadii(float[] a) {
+        if (a == ZERO4 || (a[0] == 0f && a[1] == 0f && a[2] == 0f && a[3] == 0f)) return ZERO4;
+        return a.clone();
+    }
+
+    void fillRect(Matrix2D pose, float x0, float y0, float x1, float y1, int argb, Clip clip, float opacity) {
+        fillRoundRect(pose, x0, y0, x1, y1, ZERO4, ZERO4, argb, clip, opacity);
+    }
+
+    void drawGradient(ShaderGradient g, float x0, float y0, float x1, float y1, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+        if (GpuAttempt.gradient(route.current(), res.pose(), x0, y0, x1, y1, rx, ry, g, clip, opacity)) return;
+        itemRaster.recordGradient(g, x0, y0, x1, y1, rx, ry, res, clip, opacity);
+    }
+
+    /** 事前乗算の画素の双一次補間（範囲の外は端の画素）。 */
+    static int bilinear(Pixmap pm, float u, float v) {
+        int w = pm.width(), h = pm.height();
+        int x0 = (int) Math.floor(u), y0 = (int) Math.floor(v);
+        float fx = u - x0, fy = v - y0;
+        int xa = Math.clamp(x0, 0, w - 1), xb = Math.clamp(x0 + 1, 0, w - 1);
+        int ya = Math.clamp(y0, 0, h - 1), yb = Math.clamp(y0 + 1, 0, h - 1);
+        int c00 = pm.get(xa, ya), c10 = pm.get(xb, ya), c01 = pm.get(xa, yb), c11 = pm.get(xb, yb);
+        int out = 0;
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            float top = ((c00 >>> shift) & 0xFF) * (1 - fx) + ((c10 >>> shift) & 0xFF) * fx;
+            float bot = ((c01 >>> shift) & 0xFF) * (1 - fx) + ((c11 >>> shift) & 0xFF) * fx;
+            out |= Math.clamp(Math.round(top * (1 - fy) + bot * fy), 0, 255) << shift;
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 操作部品の作業表と定数
+
+    final float[] scratchRange = new float[3];
+    final float[] scratchRadA = new float[4], scratchRadB = new float[4];
+
+    static float[] fill4(float[] dst, float v) {
+        dst[0] = dst[1] = dst[2] = dst[3] = v;
+        return dst;
+    }
+
+    static float[] fillLeft2(float[] dst, float r) {
+        dst[0] = r; dst[1] = 0f; dst[2] = 0f; dst[3] = r;
+        return dst;
+    }
+
+    static final float RANGE_TRACK_HEIGHT = 8f, RANGE_THUMB_SIZE = 16f;
+
+    /** 半透明の {@code top} を不透明な {@code bottom} に重ねた色（sRGB のまま合成）。 */
+    static int over(int top, int bottom) {
+        float a = ((top >>> 24) & 0xFF) / 255f;
+        int out = bottom & 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            float t = (top >>> shift) & 0xFF, b = (bottom >>> shift) & 0xFF;
+            out |= Math.round(t * a + b * (1 - a)) << shift;
+        }
+        return out;
+    }
+}

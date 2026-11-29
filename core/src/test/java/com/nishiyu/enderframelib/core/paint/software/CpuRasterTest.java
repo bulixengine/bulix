@@ -172,7 +172,7 @@ class CpuRasterTest {
 
     @Test
     void rasterStateStaysOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"new Pixmap(", "new PixmapPool(", "new DirtyRect(", "class Layer", "LayerFx.", "blendPixel(",

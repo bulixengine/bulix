@@ -79,8 +79,8 @@ class GradientAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 80, 60);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(80, 60, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(80, 60, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -90,8 +90,8 @@ class GradientAttemptTest {
         for (String html : HTMLS) {
             GradSink s = new GradSink(true);
             List<DisplayItem> items = TestItems.displayList(html, 80, 60);
-            try (SoftwareRenderBackend b = new SoftwareRenderBackend(80, 60, 1f)) {
-                b.renderOnto(items, 0, s);
+            try (OverPainter b = new OverPainter(80, 60, 1f)) {
+                b.paintOver(items, 0, s);
                 assertNull(b.dirtyBounds(), html);
                 assertFalse(b.isRootAllocated(), html);
             }
@@ -114,7 +114,7 @@ class GradientAttemptTest {
 
     @Test
     void noSinkLeftInTheBackendOutsideLayerControl() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         assertFalse(t.contains("sink.fillGradient("), "グラデーションの GPU 試行は GpuAttempt 経由");

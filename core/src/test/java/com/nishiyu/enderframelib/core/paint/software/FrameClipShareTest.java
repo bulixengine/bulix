@@ -37,7 +37,7 @@ class FrameClipShareTest {
         com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.set(true);
     }
 
-    private static List<int[]> run(boolean share) {
+    private static List<int[]> run(boolean share, long[] sharedOut) {
         com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.set(share);
         List<int[]> out = new ArrayList<>();
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
@@ -47,17 +47,18 @@ class FrameClipShareTest {
                 v.frame(t += 53, cpu, true);
                 out.add(cpu.pixmap().pixels().clone());
             }
+            sharedOut[0] = cpu.sharedClips();
         }
         return out;
     }
 
     @Test
     void sharingClipsWithinAFrameKeepsEveryPixel() {
-        List<int[]> off = run(false);
-        long shared0 = SoftwareRenderBackend.STAT_SHARED_CLIPS.sum();
-        List<int[]> on = run(true);
-        long shared = SoftwareRenderBackend.STAT_SHARED_CLIPS.sum() - shared0;
-        assertTrue(shared > 0, "動く持ち主の下でクリップを実際に分け合った（空の検証ではない）");
+        long[] none = new long[1], shared = new long[1];
+        List<int[]> off = run(false, none);
+        List<int[]> on = run(true, shared);
+        assertEquals(0, none[0], "分け合わない描画は分け合わない");
+        assertTrue(shared[0] > 0, "動く持ち主の下でクリップを実際に分け合った（空の検証ではない）");
         assertEquals(off.size(), on.size());
         for (int i = 0; i < off.size(); i++) {
             assertArrayEquals(off.get(i), on.get(i), "フレーム " + i + " の画素が分け合わない描画と違う");

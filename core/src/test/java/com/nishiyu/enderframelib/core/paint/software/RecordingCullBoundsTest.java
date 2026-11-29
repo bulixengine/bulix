@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** 段階 1b: 保持層への記録中の画面外判定（{@link SoftwareRenderBackend#outsideBoxFor}）の境界を固定する。 */
+/** 段階 1b: 保持層への記録中の画面外判定（{@link SceneRasterizer#outsideBoxFor}）の境界を固定する。 */
 class RecordingCullBoundsTest {
     private static boolean out(double top, double bottom, double left, double right, boolean sideways) {
         // 800x600 の層、項目の高さ 20 → 余白 128 + 20
-        return SoftwareRenderBackend.outsideBoxFor(top, bottom, left, right, 148, sideways, 0, 0, 800, 600);
+        return SceneRasterizer.outsideBoxFor(top, bottom, left, right, 148, sideways, 0, 0, 800, 600);
     }
 
     @Test

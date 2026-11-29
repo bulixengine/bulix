@@ -100,8 +100,8 @@ class BorderAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 100, 80);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(100, 80, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(100, 80, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -137,8 +137,8 @@ class BorderAttemptTest {
         for (String html : new String[]{DASHED, CIRCLE}) {
             List<DisplayItem> items = TestItems.displayList(html, 100, 80);
             BorderSink s = new BorderSink(true);
-            try (SoftwareRenderBackend b = new SoftwareRenderBackend(100, 80, 1f)) {
-                b.renderOnto(items, 0, s);
+            try (OverPainter b = new OverPainter(100, 80, 1f)) {
+                b.paintOver(items, 0, s);
                 assertNull(b.dirtyBounds(), html);
             }
         }
@@ -146,7 +146,7 @@ class BorderAttemptTest {
 
     @Test
     void borderGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"sink.strokeRoundBorder(", "sink.strokeDashedBorder(", "sink.strokeCircleBorder("}) {

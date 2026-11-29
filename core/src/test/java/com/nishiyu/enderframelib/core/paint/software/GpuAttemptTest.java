@@ -79,8 +79,8 @@ class GpuAttemptTest {
     void acceptedFillIsNotPaintedByTheCpu() {
         List<DisplayItem> items = TestItems.displayList(HTML, 80, 50);
         FakeSink sink = new FakeSink(true);
-        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(80, 50, 1f)) {
-            cpu.renderOnto(items, 0, sink);
+        try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
+            cpu.paintOver(items, 0, sink);
             assertFalse(sink.fills.isEmpty(), "背景の塗りが GPU に届く");
             assertNull(cpu.dirtyBounds(), "GPU が受け取った図形は CPU が塗らない");
             assertFalse(cpu.isRootAllocated(), "CPU の層は確保されない");
@@ -92,11 +92,11 @@ class GpuAttemptTest {
         List<DisplayItem> items = TestItems.displayList(HTML, 80, 50);
         int[] withRefusal, plain;
         FakeSink sink = new FakeSink(false);
-        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(80, 50, 1f)) {
-            cpu.renderOnto(items, 0, sink);
+        try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
+            cpu.paintOver(items, 0, sink);
             withRefusal = cpu.pixmap().pixels().clone();
         }
-        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(80, 50, 1f)) {
+        try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
             cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0));
             plain = cpu.pixmap().pixels().clone();
         }
@@ -107,7 +107,7 @@ class GpuAttemptTest {
 
     @Test
     void gpuClipConversionStaysOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         assertFalse(t.contains("GpuClip[] gpuClips("), "クリップの GPU 変換は GpuAttempt へ移した");

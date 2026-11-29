@@ -12,14 +12,13 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 
 /**
- * {@link com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend} が「単色の角丸矩形」と「角丸の枠線」を自分で塗る代わりに渡す先。
- * GPU 版がこれを実装し、図形だけを GPU のシェーダーで描く（文字・画像・グラデーション・影は従来どおり CPU が描き、
- * 描く順は呼び出しの順で保たれる）。
+ * 図形を GPU の命令にする画布の口。走査と図形への分解（{@link com.nishiyu.enderframelib.core.paint.software.SceneRasterizer}）が図形ごとに
+ * まずここへ渡し、受け取れなければ（{@code false}）その図形だけを CPU の画素へ描く。描く順は呼び出しの順で保たれる。
+ * GPU の描画器が持つ画布（{@code GpuCanvas}）が実装する。描画器そのものは実装しない（M3b-4.28。描画器が自分を渡して呼び返させない）。
  *
- * <p>どちらも、受け取れなければ {@code false} を返す。その場合は CPU が塗る。座標は項目の局所の空間
- * （{@code pose} でデバイス画素へ写る）。角の順は左上・右上・右下・左下。
+ * <p>座標は項目の局所の空間（{@code pose} でデバイス画素へ写る）。角の順は左上・右上・右下・左下。
  */
-public interface GpuSink extends GpuLayerSink, GpuReplaySink {
+public interface GpuSink extends GpuLayerSink {
 
     /** 同時に渡せるクリップの数。これを超える項目は CPU が塗る。 */
     int MAX_CLIPS = 4;

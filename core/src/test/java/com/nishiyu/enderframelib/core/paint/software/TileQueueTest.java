@@ -120,7 +120,7 @@ class TileQueueTest {
     @Test
     void backendKeepsNoTileLogic() throws Exception {
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
-                "core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java"));
+                "core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java"));
         assertFalse(src.contains("flushPending"), "タイル実行は TileQueue に集約済み（§9.5.20）");
         assertFalse(src.contains("parallel()"));
         assertFalse(src.contains("abstract static class Op"));

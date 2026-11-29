@@ -24,33 +24,33 @@ class ClipPartMergeTest {
     void squareClipThatContainsARoundedOneInTheSameSpaceIsDropped() {
         ClipPart square = part(M1, 0, 0, 50, 20, 0);
         ClipPart rounded = part(M1, 0, 0, 50, 20, 4);
-        assertEquals(List.of(rounded), SoftwareRenderBackend.dropRedundantSquareParts(List.of(square, rounded)));
-        assertEquals(List.of(rounded), SoftwareRenderBackend.dropRedundantSquareParts(List.of(rounded, square)));
+        assertEquals(List.of(rounded), ItemClips.dropRedundantSquareParts(List.of(square, rounded)));
+        assertEquals(List.of(rounded), ItemClips.dropRedundantSquareParts(List.of(rounded, square)));
     }
 
     @Test
     void largerSquareContainingASmallerSquareIsDropped() {
         ClipPart big = part(M1, 0, 0, 100, 100, 0);
         ClipPart small = part(M1, 10, 10, 50, 50, 0);
-        assertEquals(List.of(small), SoftwareRenderBackend.dropRedundantSquareParts(List.of(big, small)));
+        assertEquals(List.of(small), ItemClips.dropRedundantSquareParts(List.of(big, small)));
     }
 
     @Test
     void identicalSquaresKeepExactlyOne() {
         ClipPart a = part(M1, 0, 0, 50, 20, 0);
         ClipPart b = part(M1, 0, 0, 50, 20, 0);
-        assertEquals(1, SoftwareRenderBackend.dropRedundantSquareParts(List.of(a, b)).size());
+        assertEquals(1, ItemClips.dropRedundantSquareParts(List.of(a, b)).size());
     }
 
     @Test
     void differentSpacesRoundedAndNonContainedPartsAreKept() {
         ClipPart a = part(M1, 0, 0, 50, 20, 0);
         ClipPart otherSpace = part(M2, 0, 0, 50, 20, 4);
-        assertEquals(2, SoftwareRenderBackend.dropRedundantSquareParts(List.of(a, otherSpace)).size(), "別の空間");
+        assertEquals(2, ItemClips.dropRedundantSquareParts(List.of(a, otherSpace)).size(), "別の空間");
         ClipPart roundedBig = part(M1, 0, 0, 100, 100, 6);
         ClipPart squareSmall = part(M1, 10, 10, 50, 50, 0);
-        assertEquals(2, SoftwareRenderBackend.dropRedundantSquareParts(List.of(roundedBig, squareSmall)).size(), "丸角は含む側でも除かない");
+        assertEquals(2, ItemClips.dropRedundantSquareParts(List.of(roundedBig, squareSmall)).size(), "丸角は含む側でも除かない");
         ClipPart sideBySide = part(M1, 40, 0, 90, 20, 4);
-        assertEquals(2, SoftwareRenderBackend.dropRedundantSquareParts(List.of(a, sideBySide)).size(), "含まれていない");
+        assertEquals(2, ItemClips.dropRedundantSquareParts(List.of(a, sideBySide)).size(), "含まれていない");
     }
 }

@@ -12,7 +12,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-/** S6: {@link GpuSink} を 図形の口 / 層の口 / 再生の口 に分けた構造の固定と、既定の「受け取らない」の確認。 */
+/**
+ * S6: {@link GpuSink} を 図形の口 / 層の口 に分けた構造の固定と、既定の「受け取らない」の確認。
+ * 再生の口（{@code GpuReplaySink}。スクロールの移動量の丸めを描画先に問い返していた）は M3b-4.28 で消した（丸めはフレームを回す描画器が渡す）。
+ */
 class GpuSinkSplitTest {
     private static Set<String> declared(Class<?> c) {
         Set<String> s = new TreeSet<>();
@@ -21,24 +24,23 @@ class GpuSinkSplitTest {
     }
 
     @Test
-    void sinkIsComposedOfTheLayerAndReplayPorts() {
+    void sinkIsComposedOfTheLayerPortOnly() {
         assertTrue(GpuLayerSink.class.isAssignableFrom(GpuSink.class));
-        assertTrue(GpuReplaySink.class.isAssignableFrom(GpuSink.class));
-        assertEquals(2, GpuSink.class.getInterfaces().length);
+        assertEquals(1, GpuSink.class.getInterfaces().length);
+        org.junit.jupiter.api.Assertions.assertThrows(ClassNotFoundException.class,
+                () -> Class.forName("com.nishiyu.enderframelib.core.paint.port.GpuReplaySink"), "再生の口は消した（M3b-4.28）");
     }
 
     @Test
     void eachPortDeclaresOnlyItsOwnConcern() {
-        Set<String> sink = declared(GpuSink.class), layer = declared(GpuLayerSink.class), replay = declared(GpuReplaySink.class);
+        Set<String> sink = declared(GpuSink.class), layer = declared(GpuLayerSink.class);
         for (String n : Set.of("beginGroup", "endGroup", "beginMask", "endMask", "snapshotTarget", "overwriteTarget",
                 "planScrollLayer", "drawScrollLayer", "beginScrollLayer", "endScrollLayer")) {
             assertTrue(layer.contains(n), "層の口に無い: " + n);
-            assertFalse(sink.contains(n) || replay.contains(n), "層の口の外にある: " + n);
+            assertFalse(sink.contains(n), "層の口の外にある: " + n);
         }
-        for (String n : Set.of("snapsScrollOffsets")) {
-            assertTrue(replay.contains(n), "再生の口に無い: " + n);
-            assertFalse(sink.contains(n) || layer.contains(n), "再生の口の外にある: " + n);
-        }
+        assertFalse(sink.contains("snapsScrollOffsets") || layer.contains("snapsScrollOffsets"),
+                "丸めを画布へ問い返す口が戻っている（フレームを回す描画器が SceneRasterizer#paintOver に渡す）");
         for (String n : Set.of("fillRoundRect", "strokeRoundBorder", "drawGlyph", "drawImage", "drawTexture", "drawScene3D")) {
             assertTrue(sink.contains(n), "図形の口に無い: " + n);
         }
@@ -56,7 +58,6 @@ class GpuSinkSplitTest {
         assertNull(s.snapshotTarget());
         assertEquals(RetainPlan.NONE, s.planScrollLayer(null));
         assertTrue(s.endScrollLayer(null));
-        assertFalse(s.snapsScrollOffsets());
         assertEquals(4, GpuSink.MAX_CLIPS);
     }
 }

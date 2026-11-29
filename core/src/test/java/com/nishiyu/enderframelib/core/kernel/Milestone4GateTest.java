@@ -66,15 +66,15 @@ class Milestone4GateTest {
 
     @Test
     void glBackendDoesNotKnowTheCpuRasterType() throws IOException {
-        // Phase A: GL 描画器は CPU ラスタの具体型を知らず、窓口 CpuLayerFallback 越しにだけ保険の層を使う
-        String gl = Files.readString(GL_MAIN.resolve("core/paint/gl/LwjglGlRenderBackend.java"));
-        assertFalse(gl.contains("SoftwareRenderBackend"), "LwjglGlRenderBackend が SoftwareRenderBackend を参照している");
-        assertTrue(gl.contains("CpuLayerFallback"));
+        // Phase A: GL 描画器は CPU ラスタの具体型を知らない。M3b-4.28 からは窓口（旧 CpuLayerFallback）も無く、
+        // GPU が受け取らなかった図形の CPU の画素は GpuRenderBackend が自分で回す SceneRasterizer が描く
+        assertFalse(Files.exists(GL_MAIN.resolve("core/paint/gl/CpuLayerFallback.java")), "CPU の描画器へフレームを任せる窓口が戻った");
         try (var files = Files.list(GL_MAIN.resolve("core/paint/gl"))) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                if (p.getFileName().toString().equals("CpuLayerFallback.java")) continue;
-                assertFalse(Files.readString(p).contains("SoftwareRenderBackend"),
-                        p + ": CPU ラスタの具体型は CpuLayerFallback だけが知る");
+                String src = Files.readString(p);
+                for (String bad : new String[]{"SoftwareRenderBackend", "SceneRasterizer", "CpuLayerFallback"}) {
+                    assertFalse(src.contains(bad), p + ": GL の窓口が CPU の描画を知っている: " + bad);
+                }
             }
         }
     }
