@@ -86,7 +86,7 @@ public class HostContentTest {
             f = v.ui().renderFrame(null, null, 1000L);
 
             var overlay = new com.nishiyu.enderframelib.core.paint.OverlayOps()
-                    .item(ElementType.IMAGE, "ov", "ov", 0, 0, 8, 8, "item:minecraft:apple", 0, 0, Map.of()).build();
+                    .item(ElementType.IMAGE, "ov", 0, 0, 8, 8, "item:minecraft:apple", 0, 0, Map.of()).build();
             List<HostContent> withOverlay = backend().prepare(f.withOverlays(overlay)).hostContents();
             assertEquals(3, withOverlay.size(), "重ね描きの中身は含む（シーンの 2 つの後ろ）");
             assertTrue(withOverlay.getLast().matches(TestItems.of(overlay).getFirst()));

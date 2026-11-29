@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -118,7 +119,6 @@ final class TextRunPainter {
                              List<BoxDecorations.Shadow> shadows, float rot, int run) {
         // vertical-lr は転置で置くので、文字は上下反転で鏡映を打ち消す
         float flipY = effStyle != null && WritingModes.isTransposed(WritingModes.flowOf(effStyle)) ? -1f : 1f;
-        int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
         for (int i = shadows.size() - 1; i >= 0; i--) {
             BoxDecorations.Shadow sh = shadows.get(i);
             if ((sh.color() >>> 24) == 0) continue;
@@ -127,32 +127,32 @@ final class TextRunPainter {
             boolean blurred = sh.blur() > 0f;
             if (blurred) {
                 int anchorPart = owner.fragIds.getAndIncrement();
-                String anchorId = id + "_tsh" + anchorPart;
-                long anchorKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, anchorPart) : 0L;
+                String anchorId = PaintParts.idOf(id, PaintParts.textShadowAnchor(anchorPart));
+                long anchorKey = PaintSupport.partKey(box, PaintParts.textShadowAnchor(anchorPart));
                 ItemProps anchorEvents = new ItemProps();
                 String ownerId = events.parentId();
                 if (ownerId != null) anchorEvents.parentId(ownerId);
                 anchorEvents.pointerEventsNone();
-                addLineElement(elements, id, anchorId, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
+                addLineElement(elements, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
                         AnimationSpec.NONE, meta, baseline, lineH, anchorKey, -1);
                 int at = elements.lastEntry();
                 shadowEvents.parentId(anchorId);
                 int shadowPart = owner.fragIds.getAndIncrement();
-                long shadowKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, shadowPart) : 0L;
-                addLineElement(elements, id, id + "_txt_" + shadowPart, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
+                long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
+                addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
                         sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
                 LayerSpec spec = new LayerSpec(1f, List.of(FilterOp.blur(sh.blur() / 2f)), BlendMode.NORMAL, false);
                 elements.withLayer(at, spec);
             } else {
                 int shadowPart = owner.fragIds.getAndIncrement();
-                long shadowKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, shadowPart) : 0L;
-                addLineElement(elements, id, id + "_txt_" + shadowPart, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
+                long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
+                addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
                         sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
             }
         }
         int mainPart = owner.fragIds.getAndIncrement();
-        long mainKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, mainPart) : 0L;
-        addLineElement(elements, id, id + "_txt_" + mainPart, ElementType.TEXT, x, y, w, h, text, color, bgColor, events, 0, 1f, 0, 0, 1f,
+        long mainKey = PaintSupport.partKey(box, PaintParts.text(mainPart));
+        addLineElement(elements, ElementType.TEXT, x, y, w, h, text, color, bgColor, events, 0, 1f, 0, 0, 1f,
                 flipY, rot, transDur, colorAnim, meta, baseline, lineH, mainKey, run);
     }
 

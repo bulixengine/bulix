@@ -154,8 +154,8 @@ final class BoxItemPainter {
             String key = box.node.key();
             int handle = box.node.paintHandle();
             ItemProps props = new ItemProps().parentId(key, handle > 0 ? PaintKeys.nodeKeyOf(handle) : 0L);
-            PaintSupport.addElement(elements, key, key + "_backdrop", ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
-                    opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, 0L);
+            PaintSupport.addElement(elements, ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
+                    opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.BACKDROP));
         } finally {
             elements.restoreOrigin(savedOrigin);
         }
@@ -262,11 +262,11 @@ final class BoxItemPainter {
         ClipRect normalizedClip = clipRect;
         RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
                 itemCount, interactive);
-        long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L;
+        long nodeKey = PaintSupport.partKey(box, PaintKeys.PART_NODE);
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
         try {
-            addElement(elements, id, id, ElementType.NODE, decor.bounds.px(), decor.bounds.py(), box.w, box.h, "", color, bgColor, anchorEvents, 0, opacity, tx, ty, sx, sy, rot, transDur, animDef, anchorMeta, nodeKey);
+            addElement(elements, ElementType.NODE, decor.bounds.px(), decor.bounds.py(), box.w, box.h, "", color, bgColor, anchorEvents, 0, opacity, tx, ty, sx, sy, rot, transDur, animDef, anchorMeta, nodeKey);
             elements.markAnchor();
 
             // visibility: hidden の箱は場所だけを取る。錨（NODE）は子孫の変形と不透明度の親として残す
@@ -321,8 +321,8 @@ final class BoxItemPainter {
                     // 何が壊れていたか: ここが RANGE を出していたため、progress / meter が
                     // つまみ付きのスライダーとして描かれていた。進捗バーの描画実装
                     // (ControlElementRenderer.renderProgressElement) は呼ばれない死にコードだった。
-                    long progressKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_PROGRESS) : 0L;
-                    addElement(elements, id, id + "_progress", ElementType.PROGRESS, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val + ":" + min + ":" + max, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, progressKey);
+                    long progressKey = PaintSupport.partKey(box, PaintKeys.PART_PROGRESS);
+                    addElement(elements, ElementType.PROGRESS, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val + ":" + min + ":" + max, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, progressKey);
                 }
                 case "svg" -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case "canvas" -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);

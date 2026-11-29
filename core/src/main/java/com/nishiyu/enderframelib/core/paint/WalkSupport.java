@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -268,20 +269,16 @@ final class WalkSupport {
                 fx.masked() ? LayerSpec.MASK_WANTED : LayerSpec.MASK_NONE, fx.luminanceMask(), backdrop, backdropShape);
     }
 
-    static void addMovingNode(OpList elements, String id, WalkBox box, RenderMeta meta, RenderMeta movingNodeMeta) {
+    /** 動く節（スクロールの中身・つまみ）の錨の命令。{@code part} は節の部品（{@code PART_SCROLL_CONTENT}・{@code PART_SCROLLBAR_NODE_V}/{@code _H}）。 */
+    static void addMovingNode(OpList elements, int part, WalkBox box, RenderMeta meta, RenderMeta movingNodeMeta) {
         ItemProps events = new ItemProps();
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
-        long nodeKey = nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L;
-        events.parentId(box.node != null ? box.node.key() : id, nodeKey);
+        String owner = box.node != null ? box.node.key() : null;
+        events.parentId(owner, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         events.pointerEventsNone();
-        boolean isV = id.endsWith("_scrollv"), isH = !isV && id.endsWith("_scrollh");
-        long movingKey = nodeHandle > 0 ? (isV ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_V)
-                : isH ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H)
-                : id.endsWith(SceneWalker.SCROLL_CONTENT_SUFFIX) ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLL_CONTENT)
-                : PaintKeys.nodeKeyOf(nodeHandle)) : 0L;
         RenderMeta baseMeta = meta == null ? RenderMeta.EMPTY : movingNodeMeta;
-        addElement(elements, id, id, ElementType.NODE, box.x(), box.y(), box.w(), box.h(), "", 0, 0, events,
-                0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, baseMeta, movingKey);
+        addElement(elements, ElementType.NODE, box.x(), box.y(), box.w(), box.h(), "", 0, 0, events,
+                0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, baseMeta, PaintParts.keyOf(nodeHandle, owner, part));
     }
 
     private static final RenderMeta MOVING_NODE_META = new RenderMeta(null, null, null, 12.0f, 0.5f, 0.5f, 1, false);
@@ -289,10 +286,10 @@ final class WalkSupport {
             new com.nishiyu.enderframelib.core.paint.model.Corners(2, 2, 2, 2);
 
     /** 中身の節の命令（{@code scratch} は原点からの座標で集める）。 */
-    static void contentNodeOps(OpList scratch, WalkBox box, String contentId) {
+    static void contentNodeOps(OpList scratch, WalkBox box) {
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
-        addMovingNode(scratch, contentId, box, null, MOVING_NODE_META);
+        addMovingNode(scratch, PaintKeys.PART_SCROLL_CONTENT, box, null, MOVING_NODE_META);
     }
 
     /**
@@ -318,23 +315,23 @@ final class WalkSupport {
             float thumbH = Math.round(Math.max(12, trackH * (box.h() / scrollH)));
             float maxScrollY = Math.max(1f, scrollH - box.h());
             float thumbY = trackY + (trackH - thumbH) * Math.clamp(curY / maxScrollY, 0f, 1f);
-            addElement(scratch, ownerId, box.node.partKey(12, "_sb_vt"), ElementType.RECT, trackX, trackY, bar, trackH, "", 0, 0x33000000,
+            addElement(scratch, ElementType.RECT, trackX, trackY, bar, trackH, "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
-                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_TRACK_V) : 0L);
+                    PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_TRACK_V));
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
-                content.thumbVId = box.node.partKey(13, "_scrollv");
+                content.thumbVId = PaintParts.idOf(ownerId, PaintKeys.PART_SCROLLBAR_NODE_V);
                 content.ky = (trackH - thumbH) / maxScrollY;
                 content.fy0 = thumbY - Math.round(thumbY);
-                addMovingNode(scratch, content.thumbVId, box, sbMeta, MOVING_NODE_META);
+                addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_V, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
-                thumbEvents.parentId(content.thumbVId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_V) : 0L);
+                thumbEvents.parentId(content.thumbVId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_V));
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
             }
-            addElement(scratch, ownerId, box.node.partKey(14, "_sb_v"), ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
+            addElement(scratch, ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
-                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_V) : 0L);
+                    PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_V));
         }
         if (horizontalTrack(box.layer, box.x(), box.y(), track)) {
             float trackX = track[0], trackY = track[1];
@@ -342,23 +339,23 @@ final class WalkSupport {
             float thumbW = Math.round(Math.max(12, trackW * (box.w() / scrollW)));
             float maxScrollX = Math.max(1f, scrollW - box.w());
             float thumbX = trackX + (trackW - thumbW) * Math.clamp(curX / maxScrollX, 0f, 1f);
-            addElement(scratch, ownerId, box.node.partKey(15, "_sb_ht"), ElementType.RECT, trackX, trackY, trackW, bar, "", 0, 0x33000000,
+            addElement(scratch, ElementType.RECT, trackX, trackY, trackW, bar, "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
-                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_TRACK_H) : 0L);
+                    PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_TRACK_H));
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
-                content.thumbHId = box.node.partKey(16, "_scrollh");
+                content.thumbHId = PaintParts.idOf(ownerId, PaintKeys.PART_SCROLLBAR_NODE_H);
                 content.kx = (trackW - thumbW) / maxScrollX;
                 content.fx0 = thumbX - Math.round(thumbX);
-                addMovingNode(scratch, content.thumbHId, box, sbMeta, MOVING_NODE_META);
+                addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_H, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
-                thumbEvents.parentId(content.thumbHId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H) : 0L);
+                thumbEvents.parentId(content.thumbHId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_H));
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
             }
-            addElement(scratch, ownerId, box.node.partKey(17, "_sb_h"), ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
+            addElement(scratch, ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
-                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_H) : 0L);
+                    PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_H));
         }
         return true;
     }

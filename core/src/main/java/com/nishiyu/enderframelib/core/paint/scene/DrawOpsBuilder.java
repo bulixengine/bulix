@@ -34,8 +34,8 @@ public final class DrawOpsBuilder {
     int[] metaAt = new int[8];
     private int[] metaHash = new int[8];
     int nmetas;
-    /** 層の持ち主: 最初に持ち主の ID を持った命令の ID の参照の番号（無ければ -1）と、最初に節の番号の鍵を持った命令の節の番号（無ければ 0）。 */
-    int owner = -1, ownerHandle;
+    /** 層の持ち主の節の番号: 最初に節の番号の鍵を持った命令の節の番号（無ければ 0）。 */
+    int ownerHandle;
     private int[] starts = new int[32];
     // 参照の表の重複を除く開番地の表（文字列は値、ほかは同一性）。使った番地だけを消す
     private Object[] slotKey = new Object[64];
@@ -64,7 +64,6 @@ public final class DrawOpsBuilder {
         lastMeta = null;
         lastHints.clear();
         lastMetaIdx = -1;
-        owner = -1;
         ownerHandle = 0;
         nullRef = -1;
         len = 0;
@@ -110,9 +109,10 @@ public final class DrawOpsBuilder {
      * {@code run} は命令を作った断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら番号だけを持つ。
      * {@link ElementType#NODE} は節の錨の記録で、描く命令に数えない（M3b-4.30a。{@link DrawOps.Cursor#next} が飛ばす）。
      * 命令は {@code meta} が有るか付帯情報 {@code hints}（null 可。読むだけで変えない）が空でなければメタを持ち、無いメタの欄は
-     * {@link RenderMeta#EMPTY} の値になる。
+     * {@link RenderMeta#EMPTY} の値になる。命令は描画 ID の綴りを持たず、同一性は鍵 {@code key} だけ（M3b-4.30e。ID は読む側が持ち主の節の鍵と
+     * 鍵の部品の番号から組む。{@link com.nishiyu.enderframelib.core.paint.model.PaintParts}）。
      */
-    public void add(ElementType type, int flags, ImageFitMode fit, String baseNodeId, String id, long key,
+    public void add(ElementType type, int flags, ImageFitMode fit, long key,
                     float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
                     int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
                     AnimationSpec animDef, RenderMeta meta, Hints hints, boolean line, float baseline, float lineHeight, int run) {
@@ -184,39 +184,6 @@ public final class DrawOpsBuilder {
             a[p++] = Float.floatToRawIntBits(baseline);
             a[p++] = Float.floatToRawIntBits(lineHeight);
         }
-        if (baseNodeId != null) {
-            int b = ref(baseNodeId);
-            if (owner < 0) owner = b;
-            if (b == owner) {
-                m |= DrawOps.BASE_OWNER;
-            } else {
-                m |= DrawOps.HAS_BASE;
-                a[p++] = b;
-            }
-        }
-        if (id != null) {
-            if (baseNodeId != null && id.startsWith(baseNodeId)) {
-                int bl = baseNodeId.length(), j = id.length();
-                if (j == bl) {
-                    m |= DrawOps.ID_SAME;
-                } else {
-                    while (j > bl && j - 1 >= 0 && isDigit(id.charAt(j - 1))) j--;
-                    int digits = id.length() - j;
-                    // 通し番号として戻せる（先頭の 0 が無く、int に収まる）ときだけ分ける
-                    if (digits > 0 && digits <= 9 && (digits == 1 || id.charAt(j) != '0')) {
-                        m |= DrawOps.ID_SUFFIX | DrawOps.ID_NUMBER;
-                        a[p++] = ref(id.substring(bl, j));
-                        a[p++] = Integer.parseInt(id, j, id.length(), 10);
-                    } else {
-                        m |= DrawOps.ID_SUFFIX;
-                        a[p++] = ref(id.substring(bl));
-                    }
-                }
-            } else {
-                m |= DrawOps.ID_FULL;
-                a[p++] = ref(id);
-            }
-        }
         a[start + 1] = m;
         len = p;
     }
@@ -283,9 +250,9 @@ public final class DrawOpsBuilder {
             out[metaStart] = nmetas;
             for (int i = 0; i < nmetas; i++) out[metaStart + 1 + i] = base + metaAt[i];
             System.arraycopy(metaData, 0, out, base, metaLen);
-            return new DrawOps(out, Arrays.copyOf(refs, nrefs), count, entries, runs, metaStart, owner, ownerHandle);
+            return new DrawOps(out, Arrays.copyOf(refs, nrefs), count, entries, runs, metaStart, ownerHandle);
         }
-        return new DrawOps(Arrays.copyOf(data, len), Arrays.copyOf(refs, nrefs), count, entries, runs, len, owner, ownerHandle);
+        return new DrawOps(Arrays.copyOf(data, len), Arrays.copyOf(refs, nrefs), count, entries, runs, len, ownerHandle);
     }
 
     /**
@@ -337,10 +304,6 @@ public final class DrawOpsBuilder {
         if ((below & DrawOps.HAS_KEY) != 0 && (m & DrawOps.KEY_SHORT) == 0) n++;   // 鍵は 2 語（部品の番号だけなら 1 語）
         if ((below & DrawOps.HAS_LINE) != 0) n++;  // 行の値は 2 語
         return n;
-    }
-
-    private static boolean isDigit(char c) {
-        return c >= '0' && c <= '9';
     }
 
     private void ensure(int words) {

@@ -89,7 +89,7 @@ class RepaintSkipTest {
             twin.step(v, t);
             assertFalse(twin.step(v, t += 16));
             com.nishiyu.enderframelib.core.paint.scene.DrawOps overlay =
-                    new com.nishiyu.enderframelib.core.paint.OverlayOps().rect("ov", "ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
+                    new com.nishiyu.enderframelib.core.paint.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きを足したら描く");
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きがある間は描く（シーンの外なので違いを比べない）");
             assertTrue(twin.step(v, t += 16), "重ね描きを外したフレームは描く（前の重ね描きの跡を消す）");

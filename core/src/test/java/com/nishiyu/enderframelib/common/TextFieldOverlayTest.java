@@ -54,7 +54,9 @@ class TextFieldOverlayTest {
         assertNotNull(caret);
         float expected = (el.x() + el.bL()) + TextFieldOverlay.PAD + face.positions("hello", TextFieldOverlay.style(el))[3];
         assertEquals(Math.round(expected), caret.x(), "キャレットが 3 文字目の境目に無い");
-        assertEquals("f", caret.baseId());
+        assertEquals("f_caret", caret.id(), "重ね描きは節を持たず、ID を綴った文字列の鍵だけを持つ（M3b-4.30e）");
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new float[]{caret.x(), caret.y(), caret.width(), caret.height()},
+                com.nishiyu.enderframelib.core.paint.OverlayOps.boundsOf(out, "f_caret"), 0.5f, "ホストは ID でキャレットを引く");
         // 点からの逆算はキャレットの位置へ戻る
         assertEquals(3, TextFieldOverlay.caretAt(el, face, "hello", false, expected, (el.y() + el.bT()) + 5));
         assertEquals(0, TextFieldOverlay.caretAt(el, face, "hello", false, (el.x() + el.bL()) - 50, (el.y() + el.bT()) + 5));

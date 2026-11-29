@@ -59,8 +59,8 @@ final class ControlPainter {
                 sceneEvents.put(Scene3DTags.ORBIT_ATTR, "true");
             }
         }
-        long sceneKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_SCENE) : 0L;
-        addElement(elements, id, id + "_scene", ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, bgColor, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
+        long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
+        addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, bgColor, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
     }
 
     void drawMediaElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
@@ -93,8 +93,8 @@ final class ControlPainter {
             int thickness = border.maxThickness();
             String bData = thickness + ":" + border.bcTop() + "," + border.bcRight() + "," + border.bcBottom() + "," + border.bcLeft();
             CircleBorderSpec cbSpec = new CircleBorderSpec(thickness, border.bcTop(), border.bcRight(), border.bcBottom(), border.bcLeft());
-            long cbKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_BORDER) : 0L;
-            addElement(elements, id, id + "_cb", ElementType.CIRCLE_BORDER, decor.bounds.px(), decor.bounds.py(), box.w, box.h, bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
+            long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
+            addElement(elements, ElementType.CIRCLE_BORDER, decor.bounds.px(), decor.bounds.py(), box.w, box.h, bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
                     new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, 1, false), cbKey);
         } else {
             decor.drawBorder(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
@@ -122,8 +122,8 @@ final class ControlPainter {
             if (imageEvents == mediaEvents) imageEvents = mediaEvents.copy();
             imageEvents.put("hit-alpha", hitAlpha.isBlank() ? "128" : hitAlpha.trim());
         }
-        long mediaKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_MEDIA) : 0L;
-        addElement(elements, id, id + "_img", type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
+        long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
+        addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, bgColor, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, mediaKey);
     }
 
     /** 動画デコーダで再生する GIF（パスが .gif の http(s) URL）。それ以外は従来どおり静止画。 */
@@ -148,8 +148,8 @@ final class ControlPainter {
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         String src = RasterPainting.svgSrc(box.node, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
-        long svgKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_MEDIA) : 0L;
-        addElement(elements, id, id + "_svg", ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, src, color, bgColor,
+        long svgKey = PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.SVG);
+        addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, src, color, bgColor,
                 partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, svgKey);
     }
 
@@ -170,8 +170,8 @@ final class ControlPainter {
         String position = st.visual.objectPosition;
         if (position != null && !position.isBlank()) canvasEvents.put("object-position", position);
         ImageFitMode fitMode = ImageFitMode.fromString(Style.or(st.rare.objectFit, "fill"));
-        long canvasKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_CANVAS) : 0L;
-        addElement(elements, id, id + "_canvas", ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
+        long canvasKey = PaintSupport.partKey(box, PaintKeys.PART_CANVAS);
+        addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
     }
 
     void drawTextareaElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
@@ -188,12 +188,12 @@ final class ControlPainter {
         if (box.values().attrs().containsKey("data-syntax")) taEvents.put("data-syntax", box.values().attrs().get("data-syntax"));
         if (box.values().attrs().containsKey("data-line-numbers")) taEvents.put("data-line-numbers", box.values().attrs().get("data-line-numbers"));
 
-        long taKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_TEXTAREA) : 0L;
+        long taKey = PaintSupport.partKey(box, PaintKeys.PART_TEXTAREA);
         if (border.useRoundedBorder()) {
             decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, id, id + "_textarea", ElementType.TEXTAREA, innerX, innerY, innerW, innerH, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, taKey);
+            addElement(elements, ElementType.TEXTAREA, innerX, innerY, innerW, innerH, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, taKey);
         } else {
-            addElement(elements, id, id + "_textarea", ElementType.TEXTAREA, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, taKey);
+            addElement(elements, ElementType.TEXTAREA, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, taKey);
             if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
     }
@@ -207,12 +207,12 @@ final class ControlPainter {
         float innerX = decor.bounds.px() + border.bwLeft(), innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight()), innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
 
-        long selKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_SELECT) : 0L;
+        long selKey = PaintSupport.partKey(box, PaintKeys.PART_SELECT);
         if (border.useRoundedBorder()) {
             decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, id, id + "_select", ElementType.SELECT, innerX, innerY, innerW, innerH, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, selKey);
+            addElement(elements, ElementType.SELECT, innerX, innerY, innerW, innerH, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, selKey);
         } else {
-            addElement(elements, id, id + "_select", ElementType.SELECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, selKey);
+            addElement(elements, ElementType.SELECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, displayLabel, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, selKey);
             if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
     }
@@ -254,8 +254,8 @@ final class ControlPainter {
                     // UA の既定の色（#aaa）。LIMITATION(制約): ::placeholder の color は描画に届いていない（M2c で箱の木が
                     // ::placeholder の算出スタイルを持たなくなってから既定の色だけ。4c-1a で読まない口を消した）
                     int placeholderColor = DEFAULT_PLACEHOLDER_COLOR;
-                    long phKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_PLACEHOLDER) : 0L;
-                    addElement(elements, id, PaintSupport.partId(box, id, 18, "_ph"), ElementType.TEXT, phX, innerY, innerW, innerH, placeholderText, placeholderColor, 0x00000000, phEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, innerMeta, phKey);
+                    long phKey = PaintSupport.partKey(box, PaintKeys.PART_PLACEHOLDER);
+                    addElement(elements, ElementType.TEXT, phX, innerY, innerW, innerH, placeholderText, placeholderColor, 0x00000000, phEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, innerMeta, phKey);
                 }
             }
         }
@@ -301,8 +301,8 @@ final class ControlPainter {
         int mark = radio ? strong : dark && !mixed ? NATIVE_DARK : NATIVE_WHITE;
         int fill = filled ? strong : radio && dark ? NATIVE_DARK : NATIVE_WHITE;
         // 印の部品が背景を塗り、印（点・チェック）を中身として描く。輪はその上に重ねる
-        long toggleKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), radio ? PaintKeys.PART_RADIO : PaintKeys.PART_CHECKBOX) : 0L;
-        addElement(elements, id, id + "_input", radio ? ElementType.RADIO : ElementType.CHECKBOX, x, y, size, size, state,
+        long toggleKey = PaintSupport.partKey(box, radio ? PaintKeys.PART_RADIO : PaintKeys.PART_CHECKBOX);
+        addElement(elements, radio ? ElementType.RADIO : ElementType.CHECKBOX, x, y, size, size, state,
                 mark, fill, partsEvents, radius,
                 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, toggleKey);
         if (filled) return;
@@ -310,8 +310,8 @@ final class ControlPainter {
         RoundedBorderSpec spec = new RoundedBorderSpec(1f, 1f, 1f, 1f, ring, ring, ring, ring);
         RenderMeta ringMeta = new RenderMeta(baseMeta.clipRect(), corners, null,
                 baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), 1, false, spec);
-        long roundKey = box.node != null ? BoxDecorationPainter.decorationKey(box, BoxDecorationPainter.FRAG_PART_BASE, 0) : 0L;
-        addElement(elements, id, id + "_b_round", ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
+        long roundKey = PaintSupport.partKey(box, PaintKeys.PART_BORDER);
+        addElement(elements, ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
                 passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, roundKey);
     }
 
@@ -392,8 +392,8 @@ final class ControlPainter {
         RoundedBorderSpec trackBorder = track ? new RoundedBorderSpec(1f, 1f, 1f, 1f, edge, edge, edge, edge) : null;
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), null, null, baseMeta.fontHeight(), 0f, 0f,
                 baseMeta.originX(), baseMeta.originY(), 1, false, trackBorder);
-        long rangeKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_INPUT) : 0L;
-        addElement(elements, id, id + "_input", ElementType.RANGE, decor.bounds.px(), decor.bounds.py(), box.w, box.h, rangeData, strong, fill,
+        long rangeKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
+        addElement(elements, ElementType.RANGE, decor.bounds.px(), decor.bounds.py(), box.w, box.h, rangeData, strong, fill,
                 partsEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, rangeKey);
     }
 
@@ -457,13 +457,12 @@ final class ControlPainter {
         int partOrd = "_input".equals(suffix) ? PaintKeys.PART_INPUT :
                       "_textarea".equals(suffix) ? PaintKeys.PART_TEXTAREA :
                       "_select".equals(suffix) ? PaintKeys.PART_SELECT : PaintKeys.PART_INPUT;
-        long ctrlKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), partOrd) : 0L;
-        String ctrlId = PaintSupport.partId(box, id, 19, suffix);
+        long ctrlKey = PaintSupport.partKey(box, partOrd);
         if (border.useRoundedBorder()) {
             decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, id, ctrlId, type, innerX, innerY, innerW, innerH, text, color, bgColor, innerEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, ctrlKey);
+            addElement(elements, type, innerX, innerY, innerW, innerH, text, color, bgColor, innerEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, ctrlKey);
         } else {
-            addElement(elements, id, ctrlId, type, decor.bounds.px(), decor.bounds.py(), box.w, box.h, text, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, ctrlKey);
+            addElement(elements, type, decor.bounds.px(), decor.bounds.py(), box.w, box.h, text, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, ctrlKey);
             if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
         }
     }

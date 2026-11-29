@@ -89,11 +89,11 @@ final class OpList {
      * 文字のメタ）のベースライン・行の高さを命令ごとの値で上書きする。{@code run} は命令を作った断片の番号（無ければ -1）。
      * 付帯情報は {@link #hints} に書いたもの。
      */
-    void add(ElementType type, int flags, ImageFitMode fit, String baseNodeId, String id, long key,
+    void add(ElementType type, int flags, ImageFitMode fit, long key,
              float x, float y, float w, float h, String text, int color, int bgColor, Map<String, String> events,
              int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
              AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, float lineHeight, int run) {
-        ops.add(type, flags, fit, baseNodeId, id, key, x, y, w, h, text, color, bgColor, events, radius, opacity,
+        ops.add(type, flags, fit, key, x, y, w, h, text, color, bgColor, events, radius, opacity,
                 tx, ty, sx, sy, rot, trans, animDef, meta, hints, line, baseline, lineHeight, run);
     }
 

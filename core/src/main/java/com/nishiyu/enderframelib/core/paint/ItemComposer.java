@@ -15,7 +15,8 @@ import java.util.List;
  * 列でなく走査の受け手へ渡す形にした）。
  *
  * <p><b>項目は語から読む</b>（M3b-4.29）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
- * 読み、持ち続けるなら {@link OpItem#stable()} の写しを持つ）。メタ・付帯情報のオブジェクト・描画 ID の文字列・項目の
+ * 読み、持ち続けるなら {@link OpItem#stable()} の写しを持つ）。項目の持ち主の節の鍵は組んでいる箱の節の鍵で、描画 ID はそれと命令の鍵から
+ * 組む（M3b-4.30e。命令は ID の綴りを持たない）。メタ・付帯情報のオブジェクト・描画 ID の文字列・項目の
  * オブジェクトは作らない。節の錨は層の命令の列の錨の記録（描く命令に数えない。M3b-4.30a）から、使い回す錨（{@link WalkAnchor}）へ直接写す
  * （走査の中では錨ごとに別の実体で、走査をまたいで同じ実体を使う）。ほかに作るのは、命令のメタが自分のクリップを持つときの積み直した
  * クリップ（箱の組み立ての中で同じクリップ・同じずれなら使い回す）と、影の形・グラデーションに基準のずれを足したもの（{@link OpItem} が
@@ -59,8 +60,7 @@ final class ItemComposer {
     private LayerSpec selfSpec;
     /** 錨だけを組む（{@link #composeAnchor}）。 */
     private boolean anchorOnly;
-    /** この組み立てで組んだ節の錨（同じ組み立ての中の項目の親を引く。数個）。 */
-    private String[] nodeIds = new String[8];
+    /** この組み立てで組んだ節の錨（同じ組み立ての中の項目の親を引く。数個。ID は文字列を作らずに錨の読み口と比べる）。 */
     private WalkAnchor[] nodeAnchors = new WalkAnchor[8];
     private int nodeCount;
     /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査で同じ実体を使う。M3b-4.30a）。 */
@@ -81,7 +81,7 @@ final class ItemComposer {
             WalkAnchor a = c.isAnchor() ? nextAnchor() : null;
             OpItem it = a != null ? a.own : item;
             c.load(it);
-            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null);
+            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null, selfKey);
             if (a != null) emitAnchor(a, c.flags());
             else emit(it);
         }
@@ -104,7 +104,7 @@ final class ItemComposer {
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.next()) {
                 c.load(item);
-                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null);
+                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null, null);
                 out.item(item, null, false);
             }
         } finally {
@@ -232,38 +232,35 @@ final class ItemComposer {
     private WalkAnchor parentOf(OpItem it) {
         String pid = it.parentId();
         if (pid == null) return null;
-        for (int k = nodeCount - 1; k >= 0; k--) if (pid.equals(nodeIds[k])) return nodeAnchors[k];
+        for (int k = nodeCount - 1; k >= 0; k--) if (nodeAnchors[k].item.idIs(pid)) return nodeAnchors[k];
         return pid.equals(selfKey) ? self.anchor() : null;
     }
 
     private void applyMove(WalkAnchor a) {
         if (moves == null || moves.isEmpty()) return;
-        String id = a.item.id();
-        if (id == null) return;
-        float[] m = moves.remove(id);
-        if (m != null) a.move(m[0], m[1]);
+        // 移動は数個（スクロールの中身・つまみ）なので、錨の ID を組まずに比べる
+        for (java.util.Iterator<java.util.Map.Entry<String, float[]>> i = moves.entrySet().iterator(); i.hasNext(); ) {
+            java.util.Map.Entry<String, float[]> e = i.next();
+            if (!a.item.idIs(e.getKey())) continue;
+            i.remove();
+            a.move(e.getValue()[0], e.getValue()[1]);
+            return;
+        }
     }
 
     private void addNode(WalkAnchor a) {
-        if (nodeCount == nodeIds.length) {
-            nodeIds = java.util.Arrays.copyOf(nodeIds, nodeCount * 2);
-            nodeAnchors = java.util.Arrays.copyOf(nodeAnchors, nodeCount * 2);
-        }
-        nodeIds[nodeCount] = a.item.id();
+        if (nodeCount == nodeAnchors.length) nodeAnchors = java.util.Arrays.copyOf(nodeAnchors, nodeCount * 2);
         nodeAnchors[nodeCount++] = a;
     }
 
     /** 直前の組み立てで組んだ、ID が {@code id} の節の錨（無ければ null。組み立ての後、次の組み立てまで有効）。 */
     WalkAnchor lastNode(String id) {
-        for (int k = nodeCount - 1; k >= 0; k--) if (id.equals(nodeIds[k])) return nodeAnchors[k];
+        for (int k = nodeCount - 1; k >= 0; k--) if (nodeAnchors[k].item.idIs(id)) return nodeAnchors[k];
         return null;
     }
 
     private void clearNodes() {
-        for (int i = 0; i < nodeCount; i++) {
-            nodeIds[i] = null;
-            nodeAnchors[i] = null;
-        }
+        for (int i = 0; i < nodeCount; i++) nodeAnchors[i] = null;
         nodeCount = 0;
     }
 
@@ -336,7 +333,7 @@ final class ItemComposer {
         op.load(it);
         ClipRect c = it.metaClip();
         ClipRect clip = !it.hasMeta() ? null : c == null ? frameClip : rebased(c, bx, by, rx, ry);
-        place(it, op, bx, by, rx, ry, clip, (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null);
+        place(it, op, bx, by, rx, ry, clip, (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey);
         if (!anchorOnly && (flags & DrawOps.INHERIT_TEXT_COLOR_ANIM) != 0 && textBox != null) {
             if (textAnim == null) textAnim = ancestorTextColorAnimation(textBox, textAnimator);
             if (textAnim != it.animDef()) it.overrideAnimation(textAnim);
@@ -412,7 +409,8 @@ final class ItemComposer {
      * 命令の座標を絶対座標（基準 {@code (bx, by)} を足す）にしてから項目の原点 {@code (rx, ry)} を引き、辺を丸めて項目に書く。基準のずれ
      * （影の形・グラデーションに足す）と、箱の錨の親の錨の ID（メタを持つ錨だけ。メタの無い項目は付帯情報を持たない）も書く。
      */
-    private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, String parentId) {
+    private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, String parentId,
+                              String owner) {
         float x = op.x(), y = op.y();
         if (bx != 0f) x += bx;
         if (by != 0f) y += by;
@@ -422,6 +420,6 @@ final class ItemComposer {
         int top = Math.round(y);
         int width = Math.round(x + op.w()) - left;
         int height = Math.round(y + op.h()) - top;
-        it.place(left, top, width, height, clip, bx - rx, by - ry, it.hasMeta() ? parentId : null);
+        it.place(left, top, width, height, clip, bx - rx, by - ry, it.hasMeta() ? parentId : null, owner);
     }
 }

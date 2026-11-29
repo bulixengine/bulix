@@ -139,8 +139,7 @@ class PaintKeysTest {
                 PaintKeys.PART_MEDIA,
                 PaintKeys.PART_PLACEHOLDER,
                 PaintKeys.PART_SCROLLBAR_V,
-                PaintKeys.PART_SCROLLBAR_H,
-                PaintKeys.PART_BGL_BASE
+                PaintKeys.PART_SCROLLBAR_H
         };
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (int p : parts) {
@@ -245,18 +244,10 @@ class PaintKeysTest {
                 PaintKeys.PART_SCROLLBAR_TRACK_H,
                 PaintKeys.PART_PROGRESS,
                 PaintKeys.PART_CIRCLE_BORDER,
-                PaintKeys.PART_BORDER_TOP,
-                PaintKeys.PART_BORDER_RIGHT,
-                PaintKeys.PART_BORDER_BOTTOM,
-                PaintKeys.PART_BORDER_LEFT,
                 PaintKeys.PART_GHOST_IMAGE,
-                PaintKeys.PART_BGL_FALLBACK,
                 PaintKeys.PART_SCROLLBAR_NODE_V,
                 PaintKeys.PART_SCROLLBAR_NODE_H,
-                PaintKeys.PART_SCROLL_CONTENT,
-                PaintKeys.PART_BGL_BASE,
-                PaintKeys.PART_BORDER_ROUND_BASE,
-                PaintKeys.PART_BORDER_IMAGE_BASE
+                PaintKeys.PART_SCROLL_CONTENT
         };
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (int p : parts) {

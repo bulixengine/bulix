@@ -44,7 +44,7 @@ class RenderFrameTest {
 
     @Test
     void overlaysAreTheOnlyContentOfAFrameWithoutAScene() {
-        DrawOps o = new OverlayOps().rect("o", "o", 9, 9, 5, 5, 0xFFFF0000).build();
+        DrawOps o = new OverlayOps().rect("o", 9, 9, 5, 5, 0xFFFF0000).build();
         RenderFrame with = new RenderFrame(o, null, null, null, 5L);
         assertSame(o, with.overlays());
         assertFalse(with.isEmpty());
@@ -77,7 +77,7 @@ class RenderFrameTest {
             assertSame(f, p.frame());
 
             TestItem paint = drawn.stream().filter(i -> i.type() != ElementType.NODE && i.width() > 0).findFirst().orElseThrow();
-            RenderFrame withOverlay = frameOf(v.ui(), new OverlayOps().rect("ov", "ov_r", paint.x() + 90, paint.y() + 90, paint.width(),
+            RenderFrame withOverlay = frameOf(v.ui(), new OverlayOps().rect("ov_r", paint.x() + 90, paint.y() + 90, paint.width(),
                     paint.height(), 0xFF3366AA).build(), t += 16);
             PreparedFrame q = b.prepare(withOverlay);
             assertTrue(q.needsRepaint(), "重ね描きを足したら描く");
