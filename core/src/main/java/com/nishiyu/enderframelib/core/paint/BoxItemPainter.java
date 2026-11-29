@@ -16,7 +16,6 @@ import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
@@ -168,9 +167,9 @@ final class BoxItemPainter {
     boolean suppressTextShadow() { return suppressTextShadow; }
 
     private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight, float lineHeight,
-                                   float originX, float originY, int itemCount, boolean interactiveState, RenderHints hints) {
+                                   float originX, float originY, int itemCount, boolean interactiveState) {
         return new RenderMeta(clipRect, borderRadii, null, fontHeight, 0f, lineHeight, originX, originY,
-                itemCount, interactiveState, null, hints);
+                itemCount, interactiveState, null);
     }
 
     /**
@@ -260,10 +259,9 @@ final class BoxItemPainter {
 
         boolean useRel = ownNode;
         if (useRel) anchorEvents.relativeOrigin();
-        anchorEvents.hintsReuse(null);
         ClipRect normalizedClip = clipRect;
         RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
-                itemCount, interactive, anchorEvents.hints());
+                itemCount, interactive);
         long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L;
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
@@ -279,7 +277,6 @@ final class BoxItemPainter {
 
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec, null);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
-            partsEvents.reuseCandidate(null);
             if ("#text".equals(box.node.tag)) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
@@ -294,7 +291,6 @@ final class BoxItemPainter {
             if (pointerEventsNone) {
                 passiveBorderEvents.pointerEventsNone();
             }
-            passiveBorderEvents.reuseCandidate(null);
 
             if (elements.runsOf(box).runCount() > 0 && !ElementTraits.isNonFragmented(box.node.tag) && !ReplacedElements.isHost(box.node.tag)
                 && !PaintSupport.atomicInline(box) && !ReplacedElements.isReplacedTag(box.node.tag)) {
@@ -304,7 +300,7 @@ final class BoxItemPainter {
             }
 
             RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
-                    itemCount, interactive, partsEvents.hints());
+                    itemCount, interactive);
 
             List<BoxDecorations.Shadow> shadows = BoxDecorations.parseBoxShadows(st.visual.boxShadow, color,
                     rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
@@ -314,7 +310,7 @@ final class BoxItemPainter {
             RenderMeta innerMeta = border.innerRadii().equals(radii)
                     ? baseMeta
                     : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy,
-                            itemCount, interactive, RenderHints.NONE);
+                            itemCount, interactive);
 
             switch (box.node.tag) {
                 case "img", "video", "audio" -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);

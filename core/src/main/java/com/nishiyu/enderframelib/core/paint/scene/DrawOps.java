@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,7 +31,8 @@ import java.util.Objects;
  * 命令の間に描く順のまま置く錨の記録で、{@link #count()} に数えず、{@link Cursor#next()} は飛ばす。走査（{@code ItemComposer}）は
  * {@link Cursor#nextEntry()} で錨も読み、使い回す錨（{@code WalkAnchor}）へ直接写す（描く項目にしない）。塗る範囲と補間の長さは錨も含めて読む。</p>
  *
- * <p>メタは列の末尾の表に、層の中で別のものを 1 つずつ語で持つ（M3b-4c-1c。{@link MetaWords}）。表は 個数・各メタの位置・各メタの語の順。
+ * <p>メタ（付帯情報を含む）は列の末尾の表に、層の中で語の違うものを 1 つずつ語で持つ（M3b-4c-1c。{@link MetaWords}。M3b-4.30d から付帯情報も
+ * オブジェクトでなく語）。表は 個数・各メタの位置・各メタの語の順。
  * 命令はメタの番号を持つ。層の持ち主（最初に持ち主の ID を持った命令の ID と、最初に節の番号の鍵を持った命令の節の番号）は列に 1 つだけ持ち、
  * 持ち主が同じ命令は持ち主の語を、鍵が持ち主の節の番号と部品の番号から組める命令は部品の番号の 1 語だけを持つ（{@link #KEY_SHORT}・{@link #BASE_OWNER}）。</p>
  */
@@ -233,13 +233,7 @@ public final class DrawOps {
         while (c.nextEntry()) { // 錨の記録も箱の矩形として塗る範囲に入れる
             boolean fromOrigin = (c.flags() & BASE_ORIGIN_PARENT) != 0;
             float ox = fromOrigin ? dx : 0f, oy = fromOrigin ? dy : 0f;
-            float pad;
-            int m = c.metaWord;
-            if (m >= 0) {
-                pad = inkPad(MetaWords.fontHeight(data, m), MetaWords.shadowBlur(data, m, refs), !c.text().isEmpty(), c.h());
-            } else {
-                pad = inkPad(0f, 0f, !c.text().isEmpty(), c.h());
-            }
+            float pad = c.inkPad();
             grow(b, c.x() + ox - pad, c.y() + oy - pad, c.x() + c.w() + ox + pad, c.y() + c.h() + oy + pad);
         }
     }
@@ -300,39 +294,38 @@ public final class DrawOps {
         private Map<String, String> events;
         private float opacity, tx, ty, sx, sy, rot, baseline, lineHeight;
         private AnimationSpec anim;
-        private RenderMeta meta;
         private String base, suffix;
         private int number;
-        /** 組み立て中の列のメタ（オブジェクトの表。不変の列は使わない）。 */
-        private RenderMeta[] metas;
-        /** 今の命令のメタの語の位置（不変の列。無ければ -1）。 */
+        /** メタの語の列（不変の列は命令と同じ列、組み立て中の列は組み立て器のメタの語）と、組み立て中の列のメタの位置の表（不変の列は null）。 */
+        private int[] md;
+        private int[] metaAt;
+        /** 今の命令のメタの語の位置（{@link #md} の中。無ければ -1）。 */
         int metaWord = -1;
         private int metaStart;
-        private boolean fromBuilder;
         private int owner;
         private long ownerKey;
 
         /**
          * 不変の列を読む。メタはオブジェクトに戻さず語の位置だけを持つ（M3b-4.29。描く項目へは {@link #load} で語から写し、余白は
-         * {@link #inkPad}。値が要る調べ・テストだけが {@link #metaValue} で戻す）。
+         * {@link #inkPad}。M3b-4.30d からメタを値に戻す口は無い）。
          */
         public Cursor reset(DrawOps ops) {
             reset(ops.data, ops.refs, ops.entries, ops.runs);
             metaStart = ops.metaStart;
-            fromBuilder = false;
-            metas = null;
+            md = ops.data;
+            metaAt = null;
             owner = ops.owner;
             ownerKey = (long) ops.ownerHandle << 16;
             return this;
         }
 
-        /** 組み立て中の列（{@link DrawOpsBuilder}。メタはオブジェクトの表）を読む。 */
+        /** 組み立て中の列（{@link DrawOpsBuilder}。メタは組み立て器のメタの語）を読む。 */
         public Cursor reset(DrawOpsBuilder b) {
             reset(b.data, b.refs, b.entries, b.runs);
             owner = b.owner;
             ownerKey = (long) b.ownerHandle << 16;
-            metas = b.metas;
-            fromBuilder = true;
+            md = b.metaData;
+            metaAt = b.metaAt;
             return this;
         }
 
@@ -365,10 +358,11 @@ public final class DrawOps {
                 text = null;
                 events = null;
                 anim = null;
-                meta = null;
                 base = null;
                 suffix = null;
-                metas = null;
+                md = null;
+                metaAt = null;
+                metaWord = -1;
                 return false;
             }
             left--;
@@ -407,14 +401,10 @@ public final class DrawOps {
             trans = (m & HAS_TRANS) != 0 ? a[p++] : 0;
             anim = (m & HAS_ANIM) != 0 ? (AnimationSpec) r[a[p++]] : AnimationSpec.NONE;
             if ((m & HAS_META) == 0) {
-                meta = null;
-                metaWord = -1;
-            } else if (fromBuilder) {
-                meta = metas[a[p++]];
                 metaWord = -1;
             } else {
-                meta = null;
-                metaWord = d[metaStart + 1 + a[p++]];
+                int idx = a[p++];
+                metaWord = metaAt != null ? metaAt[idx] : a[metaStart + 1 + idx];
             }
             if ((m & HAS_LINE) != 0) {
                 baseline = Float.intBitsToFloat(a[p++]);
@@ -455,11 +445,8 @@ public final class DrawOps {
         public float rot() { return rot; }
         public int transitionDuration() { return trans; }
         public AnimationSpec animDef() { return anim; }
-        /**
-         * 命令のメタを値にしたもの（無ければ null。文字の命令は箱で共有するもので、行の値は {@link #baseline()}・{@link #lineHeight()}）。
-         * 不変の列は呼ぶたびに語から作る（調べ・テスト・組み立て中の列の写しだけ。描画は {@link #load}・{@link #inkPad} で語から読む）。
-         */
-        public RenderMeta metaValue() { return meta != null ? meta : metaWord >= 0 ? MetaWords.read(d, metaWord, r) : null; }
+        /** 命令がメタを持つか（無ければ描く項目のメタの欄は既定値。欄は {@link #load} で写して読む）。 */
+        public boolean hasMeta() { return metaWord >= 0; }
         /** メタのベースライン・行の高さを命令ごとの値で上書きするか。 */
         public boolean hasLine() { return (mask & (HAS_LINE | HAS_RUN)) != 0; }
         public float baseline() { return baseline; }
@@ -477,15 +464,13 @@ public final class DrawOps {
 
         /** 命令のメタの付帯情報の {@code title}（ツールチップ。無ければ null。語から読む）。 */
         public String title() {
-            if (meta != null) return meta.hints().title();
-            return metaWord >= 0 ? MetaWords.title(d, metaWord, r) : null;
+            return metaWord >= 0 ? MetaWords.title(md, metaWord, r) : null;
         }
 
-        /** 余白（{@link DrawOps#inkPad}。影のぼかし・文字の大きさ）を、メタをオブジェクトに戻さずに求める（組み立て中の列はメタのオブジェクトから）。 */
+        /** 余白（{@link DrawOps#inkPad}。影のぼかし・文字の大きさ）を、メタをオブジェクトに戻さずに語から求める。 */
         public float inkPad() {
             boolean hasText = !text.isEmpty();
-            if (metaWord >= 0) return DrawOps.inkPad(MetaWords.fontHeight(d, metaWord), MetaWords.shadowBlur(d, metaWord, r), hasText, h);
-            if (meta != null) return DrawOps.inkPad(meta.fontHeight(), meta.hints().shadowBlur(), hasText, h);
+            if (metaWord >= 0) return DrawOps.inkPad(MetaWords.fontHeight(md, metaWord), MetaWords.shadowBlur(md, metaWord), hasText, h);
             return DrawOps.inkPad(0f, 0f, hasText, h);
         }
 
@@ -515,8 +500,7 @@ public final class DrawOps {
             o.base = base;
             o.suffix = suffix;
             o.number = number;
-            if (metaWord >= 0) MetaWords.load(d, metaWord, r, o);
-            else if (meta != null) o.loadMeta(meta);
+            if (metaWord >= 0) MetaWords.load(md, metaWord, r, o);
             else o.clearMeta();
             if (hasLine() && o.hasMeta) {
                 o.baseline = baseline;

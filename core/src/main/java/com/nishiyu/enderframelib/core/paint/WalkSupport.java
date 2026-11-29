@@ -279,7 +279,7 @@ final class WalkSupport {
                 : isH ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H)
                 : id.endsWith(SceneWalker.SCROLL_CONTENT_SUFFIX) ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLL_CONTENT)
                 : PaintKeys.nodeKeyOf(nodeHandle)) : 0L;
-        RenderMeta baseMeta = (meta == null ? RenderMeta.EMPTY : movingNodeMeta).withHints(events.hints());
+        RenderMeta baseMeta = meta == null ? RenderMeta.EMPTY : movingNodeMeta;
         addElement(elements, id, id, ElementType.NODE, box.x(), box.y(), box.w(), box.h(), "", 0, 0, events,
                 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, baseMeta, movingKey);
     }
@@ -310,7 +310,7 @@ final class WalkSupport {
         String ownerId = box.node.key();
         ItemProps sbEvents = new ItemProps();
         sbEvents.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
-        RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, sbEvents.hints());
+        RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
         int bar = SCROLLBAR_BAR;
         if (verticalTrack(box.layer, box.x(), box.y(), track)) {
             float trackX = track[0], trackY = track[1];
@@ -330,7 +330,7 @@ final class WalkSupport {
                 addMovingNode(scratch, content.thumbVId, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbVId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_V) : 0L);
-                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, thumbEvents.hints());
+                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
             }
             addElement(scratch, ownerId, box.node.partKey(14, "_sb_v"), ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
@@ -354,7 +354,7 @@ final class WalkSupport {
                 addMovingNode(scratch, content.thumbHId, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbHId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H) : 0L);
-                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, thumbEvents.hints());
+                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
             }
             addElement(scratch, ownerId, box.node.partKey(17, "_sb_h"), ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,

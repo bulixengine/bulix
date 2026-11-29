@@ -7,14 +7,14 @@ import java.util.Map;
 /**
  * 描画側が読む描く項目（M3b-4.29。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。
  *
- * <p>シーンの項目・重ね描きは層の詰めた命令（{@code DrawOps}）を語から直接読む使い回しの読み口（{@code OpItem}）で、メタ（{@link RenderMeta}・
- * {@link RenderHints}）・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない。値の項目（旧 {@code DisplayItem}）は M3b-4.30c で消し、
+ * <p>シーンの項目・重ね描きは層の詰めた命令（{@code DrawOps}）を語から直接読む使い回しの読み口（{@code OpItem}）で、メタ・付帯情報の
+ * オブジェクト・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない（付帯情報のオブジェクト {@code RenderHints} は M3b-4.30d で消した）。値の項目（旧 {@code DisplayItem}）は M3b-4.30c で消し、
  * テストは道具の値（{@code TestItem}）で読む。</p>
  *
  * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続けるなら {@link #stable()} の値を持つ。
  * 項目の実体の同一性で覚えない（同じ実体が別の項目を指す）。ID を比べるなら {@link #idIs}・{@link #isPart} で（文字列を作らない）。</p>
  *
- * <p>メタの欄は {@code RenderMeta}・{@code RenderHints} と同じ意味と既定値（メタが無ければ {@link #hasMeta()} が偽で、書体の高さ・ベースライン・
+ * <p>メタの欄は生成器の入力 {@link RenderMeta} と同じ意味と既定値、付帯情報の欄は生成器の付帯情報（{@code DrawOpsBuilder.Hints}）と同じ意味と既定値（メタが無ければ {@link #hasMeta()} が偽で、書体の高さ・ベースライン・
  * 行の高さは 0、変形の原点は 0.5）。</p>
  */
 public interface PaintItem {
@@ -110,7 +110,7 @@ public interface PaintItem {
 
     boolean interactiveState();
 
-    // ---- 付帯情報（RenderHints） ----
+    // ---- 付帯情報（生成器の DrawOpsBuilder.Hints の欄） ----
 
     /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
     String parentId();

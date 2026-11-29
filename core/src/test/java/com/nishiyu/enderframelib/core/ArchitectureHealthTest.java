@@ -760,7 +760,7 @@ class ArchitectureHealthTest {
     /**
      * M3b-4.29: 描画側は描く項目を層の命令の語から読む（{@code PaintItem}。シーンの項目は使い回す読み口 {@code OpItem}）。走査・組み立て・描画器・
      * 補間の状態・描き直す範囲は、項目のメタ・付帯情報のオブジェクト（{@code meta()}・{@code hints()}）を読まず、組み立ては値の項目・メタ・付帯情報を
-     * 作らない。命令のカーソルがメタを値に戻すのは調べ・テスト用の {@code metaValue} の 1 か所だけ。項目の実体で覚える表（描画器の項目ごとの
+     * 作らない。命令のカーソルはメタを値に戻さない（M3b-4.30d で調べ・テスト用の {@code metaValue} も消した）。項目の実体で覚える表（描画器の項目ごとの
      * クリップ・文字の下ごしらえ）を戻さない（使い回す読み口は実体で引けない）。
      */
     @Test
@@ -776,8 +776,7 @@ class ArchitectureHealthTest {
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "ItemComposer.java"),
                 Pattern.compile("\\bnew (DisplayItem|RenderMeta|RenderHints)\\(|\\b(DisplayItem|RenderMeta|RenderHints)\\b")));
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "software"), Pattern.compile("IdentityHashMap<(DisplayItem|PaintItem)")));
-        String ops = Files.readString(repoRoot().resolve(paint + "scene/DrawOps.java"));
-        if (Pattern.compile("MetaWords\\.read\\(").matcher(ops).results().count() != 1) bad.add("DrawOps のカーソルがメタを値に戻す所が metaValue のほかにある");
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOps.java"), Pattern.compile("MetaWords\\.read\\(|\\bmetaValue\\(")));
         assertEquals(List.of(), bad, "描画側が項目のメタ・付帯情報のオブジェクトを読む・作る（計画書 §3.4 M3b-4.29。語から読む PaintItem で読む）");
     }
 
@@ -872,10 +871,30 @@ class ArchitectureHealthTest {
             for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("RenderMeta", "RenderHints"))) bad.add(root + "/" + hit);
         }
         String model = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
-        for (String f : List.of("model/PaintItem", "model/HostContent", "scene/OpItem")) {
+        for (String f : List.of("model/PaintItem", "model/HostContent", "scene/OpItem", "scene/DrawOps")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(model + f + ".java"), Pattern.compile("\\bmetaValue\\(|\\bRenderMeta\\s+meta\\b")));
         }
         assertEquals(List.of(), bad, "値の項目かその道具が戻った、またはテストの道具・MOD がメタのオブジェクトを読む（計画書 §3.4 M3b-4.30c）");
+    }
+
+    /**
+     * M3b-4.30d: 付帯情報のオブジェクト {@code RenderHints} は全モジュール・テスト・ベンチから消した。生成器は部品の付帯情報（{@code ItemProps}）を
+     * 組み立て器の使い回す欄（{@code DrawOpsBuilder.Hints}）へ写し、組み立て器がメタの語へ直接書く（{@code MetaWords}）。生成器の入力のメタ
+     * {@code RenderMeta} は付帯情報を持たず（{@code withHints} は無い）、語からメタを値に戻す口（{@code MetaWords#read}・カーソルの
+     * {@code metaValue}・組み立て器の {@code meta(i)}・{@code setMeta}）も無い。
+     */
+    @Test
+    void renderHintsStaysGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("RenderHints")));
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\b(withHints|hintsReuse|reuseCandidate)\\(|\\.hints\\(\\)\\.")));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/MetaWords.java"), Pattern.compile("\\bnew RenderMeta\\(|static RenderMeta ")));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOpsBuilder.java"),
+                Pattern.compile("RenderMeta\\[\\]|\\bsetMeta\\(|public RenderMeta meta\\(")));
+        assertEquals(List.of(), bad, "付帯情報のオブジェクトか、メタを値に戻す口が戻った（付帯情報は語へ直接書く。計画書 §3.4 M3b-4.30d）");
     }
 
     /** M3b-4b-4b で消した、項目の同一性で静止フレーム・変化を見る型と、列全体を絶対座標へ直す本番の型。 */

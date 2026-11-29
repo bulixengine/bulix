@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -15,9 +16,9 @@ import static com.nishiyu.enderframelib.core.paint.PaintSupport.putFontEvents;
 import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 
 /**
- * {@code DisplayListBuilder} が 1 つの要素の部品群に共通して付ける情報。DOM 由来の属性（{@code onclick}・{@code data-*}・書体）と、
- * 型付きの描画の付帯情報（{@link RenderHints}）を分けて持つ。部品を出すときに前者は {@code PaintItem#events}、後者は
- * {@code RenderMeta.hints} へ入る。
+ * 項目の生成器が 1 つの要素の部品群に共通して付ける情報。DOM 由来の属性（{@code onclick}・{@code data-*}・書体）と、
+ * 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）を分けて持つ。部品を出すときに前者は {@code PaintItem#events}、後者は
+ * 命令のメタの語へ直接入る（{@link #writeHints}。M3b-4.30d で付帯情報のオブジェクト {@code RenderHints} を消した）。
  */
 final class ItemProps {
 
@@ -37,8 +38,6 @@ final class ItemProps {
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
-        private RenderHints cachedHints = RenderHints.NONE;
-        private RenderHints reuseCandidate;
         /**
          * 前に出した項目の属性（無ければ null）。{@link #put} が前と同じ値を入れる限り、表を作らず「前と同じ」とだけ覚え
          * （{@link #pendingKeys}）、全部一致したら {@link #attrs()} が前の表をそのまま返す（hover のたびに属性の表を作り直さない。B9）。
@@ -67,8 +66,6 @@ final class ItemProps {
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
-            this.cachedHints = src.cachedHints;
-            this.reuseCandidate = src.reuseCandidate;
         }
 
         ItemProps reset() {
@@ -88,8 +85,6 @@ final class ItemProps {
             this.skew = 0f;
             this.relativeOrigin = false;
             this.fontFamily = null;
-            this.cachedHints = RenderHints.NONE;
-            this.reuseCandidate = null;
             this.candidateAttrs = null;
             this.pendingCount = 0;
             return this;
@@ -125,12 +120,6 @@ final class ItemProps {
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
-            this.cachedHints = src.cachedHints;
-            this.reuseCandidate = src.reuseCandidate;
-        }
-
-        void reuseCandidate(RenderHints candidate) {
-            this.reuseCandidate = candidate;
         }
 
         // --- DOM 由来の属性 ---
@@ -217,50 +206,25 @@ final class ItemProps {
 
         // --- 型付きの描画の付帯情報 ---
 
-        RenderHints hints() {
-            return hintsReuse(reuseCandidate);
+        /**
+         * 付帯情報を命令の語へ書く組み立て器の欄 {@code h} へ写す（{@code h} の前の値は消す）。鍵を渡さなかった親の錨は ID から鍵を求める
+         * （以前の付帯情報のオブジェクトを作るときと同じ規則）。
+         */
+        void writeHints(DrawOpsBuilder.Hints h) {
+            long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
+            h.clear().parent(parentId, key).title(title).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
+                    .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
+                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily);
         }
 
-        RenderHints hintsReuse(RenderHints candidate) {
-            RenderHints h = cachedHints;
-            if (h != null) return h;
-            if (parentId == null && parentKey == 0L && title == null && shadowBlur == 0f && shadowShape == null && shaderGradient == null
-                    && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null
-                    && transitionProperty == null && skew == 0f && !relativeOrigin && fontFamily == null) {
-                cachedHints = RenderHints.NONE;
-                return RenderHints.NONE;
-            }
-            if (candidate != null && candidate.layer() == null
-                    && (parentKey != 0L
-                        ? candidate.parentKey() == parentKey
-                        : (parentId == null || parentId.isEmpty() ? candidate.parentKey() == 0L : true))
-                    && !candidate.scrollable()
-                    && Float.compare(candidate.shadowBlur(), shadowBlur) == 0
-                    && candidate.pointerEventsNone() == pointerEventsNone
-                    && candidate.transitionDelayMs() == transitionDelayMs
-                    && Float.compare(candidate.skew(), skew) == 0
-                    && candidate.relativeOrigin() == relativeOrigin
-                    && java.util.Objects.equals(candidate.parentId(), parentId)
-                    && java.util.Objects.equals(candidate.title(), title)
-                    && java.util.Objects.equals(candidate.shadowShape(), shadowShape)
-                    && java.util.Objects.equals(candidate.shaderGradient(), shaderGradient)
-                    && java.util.Objects.equals(candidate.transitionEasing(), transitionEasing)
-                    && java.util.Objects.equals(candidate.transitionProperty(), transitionProperty)
-                    && java.util.Objects.equals(candidate.fontFamily(), fontFamily)) {
-                cachedHints = candidate;
-                return candidate;
-            }
-            h = new RenderHints(parentId, parentKey, title, false, 0f, 0f,
-                    shadowBlur, shadowShape, shaderGradient, pointerEventsNone, transitionDelayMs,
-                    transitionEasing, transitionProperty, null, skew, relativeOrigin, fontFamily);
-            cachedHints = h;
-            return h;
+        /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
+        String parentId() {
+            return parentId;
         }
 
         ItemProps fontFamily(String family) {
             if (!java.util.Objects.equals(this.fontFamily, family)) {
                 this.fontFamily = family;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -269,9 +233,6 @@ final class ItemProps {
             if (!java.util.Objects.equals(this.parentId, id)) {
                 this.parentId = id;
                 this.parentKey = 0L;
-                this.cachedHints = null;
-            } else if (this.parentKey == 0L && id != null && !id.isEmpty()) {
-                this.cachedHints = null;
             }
             return this;
         }
@@ -280,7 +241,6 @@ final class ItemProps {
             if (!java.util.Objects.equals(this.parentId, id) || this.parentKey != key) {
                 this.parentId = id;
                 this.parentKey = key;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -288,7 +248,6 @@ final class ItemProps {
         ItemProps title(String title) {
             if (!java.util.Objects.equals(this.title, title)) {
                 this.title = title;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -296,7 +255,6 @@ final class ItemProps {
         ItemProps shadowBlur(float blur) {
             if (this.shadowBlur != blur) {
                 this.shadowBlur = blur;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -304,7 +262,6 @@ final class ItemProps {
         ItemProps shadowShape(ShadowShape shape) {
             if (!java.util.Objects.equals(this.shadowShape, shape)) {
                 this.shadowShape = shape;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -316,7 +273,6 @@ final class ItemProps {
         ItemProps shaderGradient(ShaderGradient gradient, boolean local) {
             if (!java.util.Objects.equals(this.shaderGradient, gradient)) {
                 this.shaderGradient = gradient;
-                this.cachedHints = null;
             }
             this.shaderGradientLocal = local;
             return this;
@@ -329,7 +285,6 @@ final class ItemProps {
         ItemProps pointerEventsNone() {
             if (!this.pointerEventsNone) {
                 this.pointerEventsNone = true;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -337,7 +292,6 @@ final class ItemProps {
         ItemProps relativeOrigin() {
             if (!this.relativeOrigin) {
                 this.relativeOrigin = true;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -345,7 +299,6 @@ final class ItemProps {
         ItemProps skew(float degrees) {
             if (this.skew != degrees) {
                 this.skew = degrees;
-                this.cachedHints = null;
             }
             return this;
         }
@@ -357,7 +310,6 @@ final class ItemProps {
                 this.transitionDelayMs = delayMs;
                 this.transitionEasing = easing;
                 this.transitionProperty = property;
-                this.cachedHints = null;
             }
             return this;
         }

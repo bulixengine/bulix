@@ -2,9 +2,12 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
+import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -22,14 +25,20 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>断片と同じ文字の命令は断片の番号だけを持ち、違う命令（影のずれ・-0）は自分の値を持つ。</li>
  *   <li>錨に後から載せるメタは語を差し込み、後ろの命令を壊さない。</li>
  *   <li>同じ列かは語の列と参照の表の値で答える。</li>
- *   <li>メタは列の末尾の表に語で持ち（M3b-4c-1c）、読むと値の等しいメタに戻る。持ち主の ID・鍵・書体だけの付帯情報はオブジェクトを持たない。</li>
+ *   <li>メタと付帯情報は列の末尾の表に語で持ち（M3b-4c-1c。M3b-4.30d から付帯情報もオブジェクトでなく語）、語から写した項目の欄は書いた値と同じ。
+ *       メタ・付帯情報のオブジェクトは参照の表に無く、語の等しいメタは別のメタのオブジェクトからでも 1 つの欄を共有する。</li>
+ *   <li>錨に後から載せる層の指定は、ほかのメタ・付帯情報の欄を変えない（無かったメタは既定値のメタになる）。</li>
  *   <li>層の持ち主と同じ持ち主の ID は語を持たず、持ち主の節の番号の鍵は部品の番号の 1 語で持つ。違う持ち主・違う節・文字列の鍵はそのまま戻る。</li>
  * </ul>
  */
 class DrawOpsTest {
-    /** 語から写した項目 {@code item} のメタ・付帯情報の欄が、メタ {@code m} の欄と同じ値（M3b-4.29。4.30c からメタを値に戻さずに欄で比べる）。 */
-    private static void assertLoadedLike(RenderMeta m, OpItem item) {
-        RenderHints h = m.hints();
+    /**
+     * 語から写した項目 {@code item} のメタ・付帯情報の欄が、メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null なら空）の
+     * 欄と同じ値（M3b-4.29。4.30c からメタを値に戻さずに欄で比べ、4.30d から付帯情報は生成器の欄 {@link DrawOpsBuilder.Hints}）。
+     */
+    private static void assertLoadedLike(RenderMeta m, DrawOpsBuilder.Hints h, OpItem item) {
+        if (m == null) m = RenderMeta.EMPTY;
+        if (h == null) h = new DrawOpsBuilder.Hints();
         String what = "語から写した項目のメタの欄がメタの値と違う: ";
         assertTrue(item.hasMeta(), what + "hasMeta");
         assertEquals(m.clipRect(), item.clipRect(), what + "clip");
@@ -42,19 +51,27 @@ class DrawOpsTest {
         assertEquals(m.originX(), item.originX(), what + "originX");
         assertEquals(m.originY(), item.originY(), what + "originY");
         assertEquals(m.interactiveState(), item.interactiveState(), what + "interactive");
+        assertEquals(m.itemCount(), item.itemCount, what + "itemCount");
         assertEquals(h.parentId(), item.parentId(), what + "parentId");
         assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
         assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
         assertEquals(h.relativeOrigin(), item.relativeOrigin(), what + "relativeOrigin");
-        assertEquals(h.layer(), item.layer(), what + "layer");
-        assertEquals(h.skew(), item.skew(), what + "skew");
-        assertEquals(h.shadowBlur(), item.shadowBlur(), what + "shadowBlur");
-        assertEquals(h.shadowShape(), item.shadowShape(), what + "shadowShape");
-        assertEquals(h.shaderGradient(), item.shaderGradient(), what + "gradient");
+        assertEquals(Float.floatToRawIntBits(h.skew()), Float.floatToRawIntBits(item.skew()), what + "skew");
+        assertEquals(Float.floatToRawIntBits(h.shadowBlur()), Float.floatToRawIntBits(item.shadowBlur()), what + "shadowBlur");
+        assertSame(h.shadowShape(), item.shadowShape(), what + "shadowShape");
+        assertSame(h.shaderGradient(), item.shaderGradient(), what + "gradient");
         assertEquals(h.transitionDelayMs(), item.transitionDelayMs(), what + "delay");
         assertEquals(h.transitionEasing(), item.transitionEasing(), what + "easing");
         assertEquals(h.transitionProperty(), item.transitionProperty(), what + "property");
         assertEquals(h.pointerEventsNone(), item.pointerEventsNone(), what + "pointerEventsNone");
+    }
+
+    /** 今の命令を語から写した項目（組み立ての文脈を足さない。命令のクリップのまま）。 */
+    private static OpItem loaded(DrawOps.Cursor c) {
+        OpItem item = new OpItem(false);
+        c.load(item);
+        item.place(0, 0, 0, 0, item.metaClip(), 0f, 0f, null);
+        return item;
     }
 
     private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null);
@@ -64,7 +81,7 @@ class DrawOpsTest {
     private static void add(DrawOpsBuilder b, ElementType type, String base, String id, float x, String text, int color,
                             RenderMeta meta, boolean line, float baseline, float lineH, int run) {
         b.add(type, 0, ImageFitMode.FILL, base, id, 0L, x, 2f, 30f, 12f, text, color, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
-                AnimationSpec.NONE, meta, line, baseline, lineH, run);
+                AnimationSpec.NONE, meta, null, line, baseline, lineH, run);
     }
 
     @Test
@@ -74,9 +91,9 @@ class DrawOpsTest {
         AnimationSpec anim = new AnimationSpec(1, 0, 1.0f, AnimationSpec.Direction.NORMAL, AnimationSpec.FillMode.NONE, "ease", 0, List.of());
         b.add(ElementType.IMAGE, DrawOps.ORIGIN_SELF | DrawOps.BASE_ORIGIN_PARENT, ImageFitMode.COVER, "n1", "n1_img", 0x1234_0000_5678L,
                 1.5f, -2.25f, 30f, 40f, "a.png", 0xFF112233, 0x80FFFFFF, events, 4, 0.5f, 3f, -4f, 1.5f, -1f, 45f, 250, anim, META,
-                false, 0f, 0f, -1);
+                null, false, 0f, 0f, -1);
         b.add(ElementType.RECT, 0, ImageFitMode.FILL, null, null, 0L, 0f, 0f, 0f, 0f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
-                AnimationSpec.NONE, null, false, 0f, 0f, -1);
+                AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         DrawOps ops = b.freeze();
         assertEquals(2, ops.count());
 
@@ -106,7 +123,8 @@ class DrawOpsTest {
         assertEquals(45f, c.rot());
         assertEquals(250, c.transitionDuration());
         assertSame(anim, c.animDef());
-        assertEquals(META, c.metaValue());
+        assertTrue(c.hasMeta());
+        assertLoadedLike(META, null, loaded(c));
         assertFalse(c.hasLine());
 
         assertTrue(c.next());
@@ -120,7 +138,8 @@ class DrawOpsTest {
         assertEquals(1f, c.sx());
         assertEquals(1f, c.sy());
         assertSame(AnimationSpec.NONE, c.animDef());
-        assertNull(c.metaValue());
+        assertFalse(c.hasMeta());
+        assertFalse(loaded(c).hasMeta());
         assertFalse(c.next());
         assertEquals(2 + 4, ops.words() - wordsOfFirst(ops), "既定値だけの命令は頭の 2 語と座標の 4 語だけ");
     }
@@ -130,8 +149,8 @@ class DrawOpsTest {
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
         c.next();
         b.add(c.type(), c.flags(), c.fitMode(), c.baseNodeId(), c.id(), c.key(), c.x(), c.y(), c.w(), c.h(), c.text(), c.color(), c.bgColor(),
-                c.events(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(), c.metaValue(),
-                false, 0f, 0f, -1);
+                c.events(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(),
+                c.hasMeta() ? META : null, null, false, 0f, 0f, -1);
         return b.freeze().words();
     }
 
@@ -174,18 +193,18 @@ class DrawOpsTest {
         DrawOpsBuilder same = new DrawOpsBuilder();
         same.beginRuns(runOnly);
         same.add(ElementType.TEXT, 0, ImageFitMode.FILL, "t", "t_txt_0", 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 9.5f, 12f, 0);
+                0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 0);
         DrawOpsBuilder own = new DrawOpsBuilder();
         own.beginRuns(runOnly);
         // 影（ずれた位置）・-0 と +0（ビットが違う）・行の高さ・ベースラインの違いは断片を指さない
         own.add(ElementType.TEXT, 0, ImageFitMode.FILL, "t", "t_txt_0", 0L, 6f, 7f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 9.5f, 12f, 0);
+                0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 0);
         own.add(ElementType.TEXT, 0, ImageFitMode.FILL, "t", "t_txt_1", 0L, 0.0f, 6f, 10f, 12f, "x", 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 9.5f, 12f, 1);
+                0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 12f, 1);
         own.add(ElementType.TEXT, 0, ImageFitMode.FILL, "t", "t_txt_2", 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 9.5f, 14f, 0);
+                0f, 0, AnimationSpec.NONE, META, null, true, 9.5f, 14f, 0);
         own.add(ElementType.TEXT, 0, ImageFitMode.FILL, "t", "t_txt_3", 0L, 5f, 6f, 30f, 12f, word, 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 8f, 12f, 0);
+                0f, 0, AnimationSpec.NONE, META, null, true, 8f, 12f, 0);
         DrawOps a = same.freeze(), b = own.freeze();
         assertEquals(3 * DrawOps.RUN_WORDS + 2 + 1 + 1 + 1 + 2 + META_TABLE, a.words(),
                 "断片と同じ文字の命令は、頭 2・断片の番号 1・色 1・メタ 1・接尾辞と番号 2 語（持ち主は層の持ち主。とメタの表）");
@@ -227,39 +246,51 @@ class DrawOpsTest {
     }
 
     @Test
-    void metaAddedLaterIsInsertedWithoutDisturbingLaterOps() {
+    void layerAddedLaterKeepsTheOtherMetaFieldsAndDoesNotDisturbLaterOps() {
         DrawOpsBuilder b = new DrawOpsBuilder();
         b.beginRuns(DrawOps.ofRuns(new SceneRun[]{new SceneRun(1f, 2f, 3f, 4f, "w", 3f, true, true)}));
         add(b, ElementType.NODE, "n", "n_tsh0", 1f, "", 0, null, false, 0f, 0f, -1);
+        DrawOpsBuilder.Hints h = new DrawOpsBuilder.Hints().parent("p", 0x55L).fontFamily("Serif");
         b.add(ElementType.TEXT, 0, ImageFitMode.FILL, "n", "n_txt_1", 0L, 1f, 2f, 3f, 4f, "w", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, META, true, 3f, 4f, 0);
+                0f, 0, AnimationSpec.NONE, META, h, true, 3f, 4f, 0);
         add(b, ElementType.RECT, "n", "n_bg", 7f, "", 9, META, false, 0f, 0f, -1);
-        assertNull(b.meta(0));
-        RenderMeta withLayer = new RenderMeta(null, null, null, 5f, 0f, 0f, 1, false);
-        b.setMeta(0, withLayer);
-        b.setMeta(1, RenderMeta.EMPTY); // 断片を指す命令のメタは置き換える（語は増えない）
+        LayerSpec blur = new LayerSpec(0.5f, List.of(), BlendMode.NORMAL, false);
+        LayerSpec other = new LayerSpec(0.25f, List.of(), BlendMode.NORMAL, false);
+        b.setLayer(0, blur);   // メタの無い錨: 既定値のメタに載せて語を差し込む
+        b.setLayer(1, other);
+        b.setLayer(1, blur);   // 2 度目は置き換える（語は増えない。断片を指す命令のまま）
 
         assertEquals(2, b.size(), "錨の記録は描く命令に数えない（M3b-4.30a）");
         assertEquals(3, b.entries());
-        DrawOps.Cursor c = new DrawOps.Cursor().reset(b);
-        assertTrue(c.nextEntry());
-        assertTrue(c.isAnchor());
-        assertSame(withLayer, c.metaValue());
-        assertEquals("n_tsh0", c.id());
-        assertTrue(c.nextEntry());
-        assertFalse(c.isAnchor());
-        assertSame(RenderMeta.EMPTY, c.metaValue());
-        assertEquals("w", c.text());
-        assertEquals(3f, c.baseline());
-        assertEquals("n_txt_1", c.id());
-        assertTrue(c.next());
-        assertEquals(7f, c.x());
-        assertEquals(9, c.color());
-        assertSame(META, c.metaValue());
-        assertEquals("n_bg", c.id());
-        assertFalse(c.next());
+        for (DrawOps.Cursor c : List.of(new DrawOps.Cursor().reset(b), new DrawOps.Cursor().reset(b.freeze()))) {
+            assertTrue(c.nextEntry());
+            assertTrue(c.isAnchor());
+            OpItem anchor = loaded(c);
+            assertSame(blur, anchor.layer());
+            assertEquals(RenderMeta.EMPTY.fontHeight(), anchor.fontHeight(), "無かったメタは既定値のメタ");
+            assertNull(anchor.parentId());
+            assertEquals("n_tsh0", c.id());
+            assertTrue(c.nextEntry());
+            assertFalse(c.isAnchor());
+            OpItem text = loaded(c);
+            assertSame(blur, text.layer(), "層の指定は置き換えた後のもの");
+            assertEquals(13f, text.fontHeight(), "ほかのメタの欄はそのまま");
+            assertEquals("p", text.parentId());
+            assertEquals(0x55L, text.parentKey());
+            assertEquals("Serif", text.fontFamily());
+            assertEquals("w", c.text());
+            assertEquals(3f, c.baseline());
+            assertEquals("n_txt_1", c.id());
+            assertTrue(c.next());
+            assertEquals(7f, c.x());
+            assertEquals(9, c.color());
+            assertLoadedLike(META, null, loaded(c));
+            assertNull(loaded(c).layer(), "層の指定は載せた記録だけ");
+            assertEquals("n_bg", c.id());
+            assertFalse(c.next());
+        }
 
-        c.reset(b);
+        DrawOps.Cursor c = new DrawOps.Cursor().reset(b);
         assertTrue(c.next());
         assertEquals("n_txt_1", c.id(), "描く命令だけを読むカーソルは錨の記録を飛ばす");
 
@@ -271,53 +302,94 @@ class DrawOpsTest {
         assertEquals(DrawOps.ANCHOR, c.flags() & DrawOps.ANCHOR);
     }
 
+    /** 全ての付帯情報の欄を既定値でない値にしたもの（{@code seed} で値を変える）。 */
+    private static DrawOpsBuilder.Hints fullHints(int seed) {
+        return new DrawOpsBuilder.Hints().parent("owner-" + seed, 0x1234_0000_0000L + seed).title("tip " + seed)
+                .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
+                .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, new float[]{1f, 0f, 0f, 1f}, new float[]{0f, 0f, 0f, 0f}, 0f, 0f,
+                        0xFF000000, 0xFFFFFFFF))
+                .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono");
+    }
+
     @Test
-    void metasAreStoredAsWordsAndReadBackAsEqualValues() {
+    void metasAndHintsAreStoredAsWordsAndLoadedBackAsTheWrittenValues() {
         String base = "card-3";
-        long ownKey = com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(base);
         com.nishiyu.enderframelib.core.paint.model.ClipRect clip = new com.nishiyu.enderframelib.core.paint.model.ClipRect(1f, 2f, 30f, 40f, 0f, 0f, 0f, 0f);
         com.nishiyu.enderframelib.core.paint.model.Corners radii = new com.nishiyu.enderframelib.core.paint.model.Corners(4, 4, 4, 4);
-        RenderHints derived = new RenderHints(base, 0L, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, false, "Serif");
-        RenderHints explicit = new RenderHints(base, 0x77L, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, true, null);
-        RenderHints titled = new RenderHints(base, 0L, "tip", false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, false, null);
-        RenderHints negZero = new RenderHints(base, 0L, null, false, -0.0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, false, null);
+        DrawOpsBuilder.Hints owner = new DrawOpsBuilder.Hints().parent(base, 0x77L).fontFamily("Serif");
+        // -0 は値では既定値だが、他の欄があればビットのまま戻る
+        DrawOpsBuilder.Hints negZero = new DrawOpsBuilder.Hints().parent(base, 0L).shadow(-0.0f, null);
+        DrawOpsBuilder.Hints keyOnly = new DrawOpsBuilder.Hints().parent(null, 0x99L); // ID の無い親の錨の鍵だけ
         RenderMeta[] metas = {
-                new RenderMeta(clip, radii, null, 14f, 11f, 18f, 0.25f, 0.75f, 3, true, null, derived),
-                new RenderMeta(null, null, null, 12f, 0f, 0f, 0.5f, 0.5f, 1, false, null, explicit),
-                new RenderMeta(null, null, null, 12f, 0f, 0f, 0.5f, 0.5f, 1, false, null, titled),
-                new RenderMeta(null, null, null, -0.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, negZero),
-                RenderMeta.EMPTY
+                new RenderMeta(clip, radii, null, 14f, 11f, 18f, 0.25f, 0.75f, 3, true, null),
+                new RenderMeta(null, null, null, 12f, 0f, 0f, 0.5f, 0.5f, 1, false, null),
+                null,
+                new RenderMeta(null, null, null, -0.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null),
+                RenderMeta.EMPTY,
+                null
         };
-        assertEquals(ownKey, derived.parentKey(), "鍵 0 で作った付帯情報は ID から鍵を求める");
+        DrawOpsBuilder.Hints[] hints = {owner, fullHints(1), fullHints(2), negZero, null, keyOnly};
         DrawOpsBuilder b = new DrawOpsBuilder();
-        for (RenderMeta m : metas) {
-            add(b, ElementType.RECT, base, base + "_bg", 0f, "", 1, m, false, 0f, 0f, -1);
-            add(b, ElementType.TEXT, base, base + "_txt_0", 0f, "w", 1, m, false, 0f, 0f, -1);
+        for (int i = 0; i < metas.length; i++) {
+            b.add(ElementType.RECT, 0, ImageFitMode.FILL, base, base + "_bg", 0L, 0f, 2f, 30f, 12f, "", 1, 0, Map.of(), 0, 1f, 0f, 0f, 1f,
+                    1f, 0f, 0, AnimationSpec.NONE, metas[i], hints[i], false, 0f, 0f, -1);
+            b.add(ElementType.TEXT, 0, ImageFitMode.FILL, base, base + "_txt_0", 0L, 0f, 2f, 30f, 12f, "w", 1, 0, Map.of(), 0, 1f, 0f, 0f,
+                    1f, 1f, 0f, 0, AnimationSpec.NONE, metas[i], hints[i], false, 0f, 0f, -1);
         }
         DrawOps ops = b.freeze();
-        assertEquals(metas.length, ops.metaCount(), "同じメタを使う命令は表の 1 つの欄を共有する");
-        DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
-        for (RenderMeta m : metas) {
-            assertTrue(c.next());
-            RenderMeta first = c.metaValue();
-            assertEquals(m, first, "メタは値の等しいものに戻る");
-            assertEquals(Float.floatToRawIntBits(m.fontHeight()), Float.floatToRawIntBits(first.fontHeight()));
-            assertEquals(m.hints().parentKey(), first.hints().parentKey());
-            OpItem item = new OpItem(false);
-            c.load(item); // 語から写した欄は、値に戻したメタの欄と同じ（M3b-4.29）
-            item.place(0, 0, 0, 0, item.metaClip(), 0f, 0f, null); // 組み立ての文脈を足さない（命令のクリップのまま）
-            assertLoadedLike(m, item);
-            assertTrue(c.next());
-            assertEquals(first, c.metaValue(), "同じ命令の表の欄を共有するメタは同じ値に戻る");
+        assertEquals(metas.length, ops.metaCount(), "同じメタと付帯情報の命令は表の 1 つの欄を共有する");
+        for (DrawOps.Cursor c : List.of(new DrawOps.Cursor().reset(b), new DrawOps.Cursor().reset(ops))) {
+            for (int i = 0; i < metas.length; i++) {
+                assertTrue(c.next());
+                assertTrue(c.hasMeta(), "メタか付帯情報があればメタを持つ #" + i);
+                assertLoadedLike(metas[i], hints[i], loaded(c));
+                assertEquals(hints[i] != null ? hints[i].title() : null, c.title(), "title #" + i);
+                float blur = hints[i] != null ? hints[i].shadowBlur() : 0f;
+                assertEquals(DrawOps.inkPad(metas[i] != null ? metas[i].fontHeight() : RenderMeta.EMPTY.fontHeight(), blur, false, 12f),
+                        c.inkPad(), "余白は語から求める #" + i);
+                assertTrue(c.next());
+                assertLoadedLike(metas[i], hints[i], loaded(c));
+            }
+            assertFalse(c.next());
         }
-        int hintObjects = 0;
         for (int i = 0; i < ops.refCount(); i++) {
             Object r = ops.ref(i);
-            assertFalse(r instanceof RenderMeta, "メタのオブジェクトは持たない");
-            if (r instanceof RenderHints) hintObjects++;
+            assertFalse(r instanceof RenderMeta || r instanceof DrawOpsBuilder.Hints, "メタ・付帯情報のオブジェクトは持たない: " + r);
         }
-        assertEquals(2, hintObjects, "持ち主の ID・鍵・書体のほかを持つ付帯情報（title・-0 の幅）だけはオブジェクトのまま");
         assertTrue(ops.sameAs(b.freeze()), "同じ中身を詰め直した列は同じ");
+    }
+
+    @Test
+    void equalMetasShareOneEntryAndEmptyHintsWriteNoMeta() {
+        DrawOpsBuilder b = new DrawOpsBuilder();
+        DrawOpsBuilder.Hints h = new DrawOpsBuilder.Hints().parent("x", 3L);
+        // 別のオブジェクトの値の等しいメタ・別のオブジェクトの値の等しい付帯情報は 1 つの欄（以前はメタの同一性で分けていた）
+        for (int i = 0; i < 4; i++) {
+            DrawOpsBuilder.Hints copy = new DrawOpsBuilder.Hints().parent(new String("x"), 3L);
+            add(b, ElementType.RECT, "x", "x_bg", i, "", 0, null, false, 0f, 0f, -1);
+            b.add(ElementType.RECT, 0, ImageFitMode.FILL, "x", "x_b", 0L, i, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+                    AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null), i % 2 == 0 ? h : copy,
+                    false, 0f, 0f, -1);
+        }
+        // 空の付帯情報（-0 だけを含む）とメタ無しの命令はメタを持たない
+        DrawOpsBuilder.Hints empty = new DrawOpsBuilder.Hints().shadow(-0.0f, null);
+        b.add(ElementType.RECT, 0, ImageFitMode.FILL, "x", "x_e", 0L, 9f, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
+                AnimationSpec.NONE, null, empty, false, 0f, 0f, -1);
+        DrawOps ops = b.freeze();
+        assertEquals(1, ops.metaCount(), "値の等しいメタと付帯情報は 1 つの欄");
+        DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
+        int withMeta = 0;
+        while (c.next()) {
+            if (c.hasMeta()) {
+                withMeta++;
+                assertEquals("x", loaded(c).parentId());
+            }
+        }
+        assertEquals(4, withMeta, "メタ無し・空の付帯情報の命令はメタを持たない");
+        assertTrue(empty.isEmpty());
+        assertTrue(new DrawOpsBuilder.Hints().isEmpty());
+        assertFalse(fullHints(0).isEmpty());
+        assertTrue(fullHints(0).clear().isEmpty(), "clear で全ての欄が既定値に戻る");
     }
 
     @Test
@@ -331,7 +403,7 @@ class DrawOpsTest {
         DrawOpsBuilder b = new DrawOpsBuilder();
         for (int i = 0; i < keys.length; i++) {
             b.add(ElementType.RECT, 0, ImageFitMode.FILL, bases[i], bases[i] == null ? null : bases[i] + "_p" + i, keys[i],
-                    i, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, false, 0f, 0f, -1);
+                    i, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         }
         DrawOps ops = b.freeze();
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
@@ -343,7 +415,7 @@ class DrawOpsTest {
         }
         DrawOpsBuilder one = new DrawOpsBuilder();
         one.add(ElementType.RECT, 0, ImageFitMode.FILL, "own", "own_bg", nodeKey, 0f, 0f, 1f, 1f, "", 0, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, null, false, 0f, 0f, -1);
+                0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         assertEquals(2 + 4 + 1 + 1, one.freeze().words(), "層の持ち主の命令は 頭 2・座標 4・部品の番号 1・接尾辞 1 語（持ち主の語・鍵の上位を持たない）");
     }
 
@@ -363,7 +435,7 @@ class DrawOpsTest {
     private static DrawOps one(Map<String, String> events, int color, String text) {
         DrawOpsBuilder b = new DrawOpsBuilder();
         b.add(ElementType.TEXT, 0, ImageFitMode.FILL, "n", "n_txt_0", 0L, 0f, 0f, 5f, 5f, text, color, 0, events, 0, 1f, 0f, 0f, 1f, 1f,
-                0f, 0, AnimationSpec.NONE, null, false, 0f, 0f, -1);
+                0f, 0, AnimationSpec.NONE, null, null, false, 0f, 0f, -1);
         return b.freeze();
     }
 

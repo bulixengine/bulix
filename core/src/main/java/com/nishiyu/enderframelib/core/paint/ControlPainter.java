@@ -292,7 +292,7 @@ final class ControlPainter {
         int radius = radio ? Math.round(size / 2) : Math.min(NATIVE_CHECKBOX_RADIUS, Math.round(size / 2));
         Corners corners = Corners.all(radius);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0.0f, 0.0f, baseMeta.originX(), baseMeta.originY(), 1, false, null, partsEvents.hints());
+                baseMeta.fontHeight(), 0.0f, 0.0f, baseMeta.originX(), baseMeta.originY(), 1, false, null);
 
         String state = mixed ? "mixed" : Boolean.toString(checked);
         boolean filled = !radio && (checked || mixed);
@@ -309,7 +309,7 @@ final class ControlPainter {
         int ring = radio ? strong : stateColor;
         RoundedBorderSpec spec = new RoundedBorderSpec(1f, 1f, 1f, 1f, ring, ring, ring, ring);
         RenderMeta ringMeta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), 1, false, spec, passiveBorderEvents.hints());
+                baseMeta.fontHeight(), 0f, 0f, baseMeta.originX(), baseMeta.originY(), 1, false, spec);
         long roundKey = box.node != null ? BoxDecorationPainter.decorationKey(box, BoxDecorationPainter.FRAG_PART_BASE, 0) : 0L;
         addElement(elements, id, id + "_b_round", ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
                 passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, roundKey);

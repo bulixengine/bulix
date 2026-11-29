@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * スタッキングコンテキストの箱を 1 枚のレイヤー（別の描画先）に描いてから合成する指定。錨の項目（{@code NODE}）の
- * {@link RenderHints#layer()} に載る。
+ * {@link PaintItem#layer()} で読む（錨の命令のメタの語に載る）。
  *
  * <p>グループの不透明度・{@code filter}・{@code mix-blend-mode}・{@code clip-path}・{@code mask} は、箱とその子孫を先に 1 枚へ描き、
  * できた画像に掛けてから下へ重ねる（ブラウザと同じ）。子孫を 1 つずつ半透明にして重ねると、重なった部分が透けて見える。
