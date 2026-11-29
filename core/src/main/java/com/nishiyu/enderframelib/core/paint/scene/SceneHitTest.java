@@ -17,6 +17,7 @@ import static com.nishiyu.enderframelib.core.paint.scene.SceneHitGeometry.*;
  * アニメーション・アンカー追従・Top Layer）の回収を行う。旧 {@code HitTestIndex} を置き換える。</p>
  */
 public final class SceneHitTest {
+    private static final int[] NO_NODES = new int[0];
     private SceneHitTest() { }
 
     /**
@@ -45,15 +46,23 @@ public final class SceneHitTest {
         public final AlphaHitTest alphaHitTest;
         public final Predicate<SceneLayer> accept;
         public final boolean allowCull;
+        /** いま補間が動いている節の番号（M3b-4.26。ここから根まではカリングで飛ばさない。宣言だけでは外さない）。 */
+        final int[] movingNodes;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
         private Context(DynamicSceneState dynamic, TransformOverride transformOverride, AlphaHitTest alphaHitTest,
-                        Predicate<SceneLayer> accept, boolean allowCull) {
+                        Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
             this.dynamic = dynamic;
             this.transformOverride = transformOverride;
             this.alphaHitTest = alphaHitTest;
             this.accept = accept;
             this.allowCull = allowCull;
+            this.movingNodes = movingNodes != null ? movingNodes : NO_NODES;
+        }
+
+        /** シーン {@code scene} の、動いている節から根までの層（問いごとに引く）。 */
+        MovingLayers moving(DisplayScene scene) {
+            return movingNodes.length == 0 ? MovingLayers.NONE : MovingLayers.of(scene, movingNodes, movingNodes.length);
         }
 
         public DynamicSceneState dynamic() { return dynamic; }
@@ -75,12 +84,19 @@ public final class SceneHitTest {
         }
 
         public static Context of(DynamicSceneState dynamic) {
-            return new Context(dynamic, null, null, null, true);
+            return new Context(dynamic, null, null, null, true, NO_NODES);
         }
 
+        /** 動いている節の無い文脈（上書きの姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
         public static Context of(DynamicSceneState dynamic, TransformOverride transformOverride,
                                  AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(dynamic, transformOverride, alphaHitTest, accept, allowCull);
+            return new Context(dynamic, transformOverride, alphaHitTest, accept, allowCull, NO_NODES);
+        }
+
+        /** 補間の姿勢で答える文脈（{@code movingNodes} はいま補間が動いている節の番号。M3b-4.26）。 */
+        public static Context of(DynamicSceneState dynamic, TransformOverride transformOverride,
+                                 AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
+            return new Context(dynamic, transformOverride, alphaHitTest, accept, allowCull, movingNodes);
         }
     }
 
@@ -94,10 +110,11 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
         Context effective = ctx != null && ctx.dynamic == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull)
+                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(visitedChunksOut);
         try {
+            s.moving = effective.moving(scene);
             return hitRoot(scene.root, pixelX, pixelY, s);
         } finally {
             effective.release(s);
@@ -109,8 +126,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.dynamic == dyn ? ctx : new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, false))
-                : new Context(dyn, null, null, null, false);
+                ? (!ctx.allowCull && ctx.dynamic == dyn ? ctx : new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
+                : new Context(dyn, null, null, null, false, NO_NODES);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene.root, pixelX, pixelY, s);
@@ -129,10 +146,11 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
         DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
         Context effective = ctx != null && ctx.dynamic == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull)
+                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
+            s.moving = effective.moving(scene);
             collectScrollRoot(scene.root, pixelX, pixelY, s);
             return s.scrollResult();
         } finally {
@@ -145,10 +163,11 @@ public final class SceneHitTest {
         if (scene == null || target == null) return null;
         DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
         Context effective = ctx != null && ctx.dynamic == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull)
+                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
+            s.moving = effective.moving(scene);
             return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, pixelX, pixelY, target, s);
         } finally {
             effective.release(s);
@@ -322,12 +341,12 @@ public final class SceneHitTest {
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
         boolean cull = s.ctx.allowCull && container.isOrigin();
         double relX = cpx - cox, relY = cpy - coy;
-        if (!cull || !sc.monotonicY) {
+        if (!cull || !sc.monotonicY || s.moving.contains(container)) { // 動いている節を含む並びは全部のチャンクを見る（M3b-4.26）
             for (int k = n - 1; k >= 0; k--) {
                 SceneChunk c = sc.chunks[k];
                 if (c.layers.length == 0 || (c.propagatedLayers & mask) == 0) continue;
                 float chx = sc.chunkX[k], chy = sc.chunkY[k];
-                if (cull && !c.hasDynamicBounds && !chunkContains(c, chx, chy, relX, relY)) continue;
+                if (cull && !c.hasDynamicBounds && !s.moving.contains(c) && !chunkContains(c, chx, chy, relX, relY)) continue;
                 SceneHit h = visitChunkLayersReverse(c, chx, chy, relX, relY, mask, cull, passKind,
                         container, cx, cy, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
                 if (h != null) return h;
@@ -370,7 +389,7 @@ public final class SceneHitTest {
         for (int i = ls.length - 1; i >= 0; i--) {
             SceneLayer child = ls[i];
             if ((child.propagatedLayers & mask) == 0) continue;
-            if (cull && !child.hasDynamicBounds() && child.isOrigin()
+            if (cull && !child.hasDynamicBounds() && !s.moving.contains(child) && child.isOrigin()
                     && (!child.isScrollContainer() || (child.clipsX() && child.clipsY()))) {
                 double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
                 if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX

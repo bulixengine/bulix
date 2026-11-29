@@ -24,6 +24,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.ScrollableOverflow;
 import com.nishiyu.enderframelib.core.layout.fragment.TableBorders;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -39,6 +40,11 @@ import java.util.Set;
  * 描く文脈（絶対位置・クリップ・親 ID）・純粋性述語・台帳の祖先照合・部品除外一覧は持たない。</p>
  */
 public final class SceneEmitter {
+    /**
+     * 1 つの塊で並ぶ流れ（レイアウトが 1 つの {@code FlowChunk} に置く flex・grid・表。使い回さない）を、子がこの数を超えたら {@link #SPLIT} 個ずつの
+     * チャンクに分ける（M3b-4.26。チャンクの包含矩形でカリングと当たり判定の絞り込みが効く。以前は 3,000 枚のカードが 1 つのチャンクだった）。
+     */
+    private static final int SPLIT_OVER = 64, SPLIT = 32;
     /**
      * 層の描画命令（{@link SceneLayer#ops}）を作る口（M3b-4a）。描画のパッケージが実装し、{@code V3Frame} が渡す
      * （scene のパッケージは描画のパッケージに依存しない）。層を新しく作ったときだけ呼ぶので、命令は層とともに記憶される。
@@ -443,6 +449,13 @@ public final class SceneEmitter {
             float[] ov = same != null ? same.overflow : null;
             if (ov == null && uniform && needOverflow) ov = ScrollableOverflow.chunk(f, k, overflow, session);
             chunkOverflow[k] = ov;
+            if (!uniform && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（M3b-4.26）
+                for (int s = 0; s < len; s += SPLIT) {
+                    SceneLayer[] part = Arrays.copyOfRange(layers, s, Math.min(len, s + SPLIT));
+                    entries.add(new ChunkEntry(SceneChunk.of(null, part, null), chunkOx, chunkOy));
+                }
+                continue;
+            }
             SceneChunk built = SceneChunk.of(canReuseChunk ? fc : null, layers, ScrollableOverflow.reusable(ov) ? ov : null);
             entries.add(new ChunkEntry(built, chunkOx, chunkOy));
         }

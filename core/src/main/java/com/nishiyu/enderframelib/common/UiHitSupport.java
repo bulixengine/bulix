@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.paint.AlphaMask;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
+import com.nishiyu.enderframelib.core.paint.AnimationStates;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -12,6 +13,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
+import java.util.Arrays;
 import java.util.function.Predicate;
 
 /**
@@ -31,6 +33,8 @@ final class UiHitSupport {
     private boolean lastHasInert;
     private boolean lastAllowCull;
     private boolean lastHasOverride;
+    private int[] lastMoving;
+    private static final int[] NO_NODES = new int[0];
     private SceneHitTest.Context cachedCtx;
 
     UiHitSupport(String sessionId, InteractionState interactionState, PaintOffsets userPaintOffsets) {
@@ -54,16 +58,20 @@ final class UiHitSupport {
                 || (document != null && document.root instanceof HtmlDocument doc && doc.hasInertAttributes());
         boolean allowCull = userPaintOffsets.isEmpty();
         boolean hasOverride = !allowCull || CssAnimator.hasSessionState(sessionId);
+        // いま補間が動いている節（M3b-4.26。この節から根まではカリングで飛ばさない。補間の宣言だけでは外さない）
+        AnimationStates states = hasOverride ? CssAnimator.states(sessionId, false) : null;
+        int[] moving = states != null ? states.liveNodes(interactionState.animationTimeMs()) : NO_NODES;
         if (cachedCtx != null && lastDyn == dyn && lastHasInert == hasInert
-                && lastAllowCull == allowCull && lastHasOverride == hasOverride) {
+                && lastAllowCull == allowCull && lastHasOverride == hasOverride && Arrays.equals(lastMoving, moving)) {
             return cachedCtx;
         }
         lastDyn = dyn;
         lastHasInert = hasInert;
         lastAllowCull = allowCull;
         lastHasOverride = hasOverride;
+        lastMoving = moving;
         cachedCtx = SceneHitTest.Context.of(dyn, hasOverride ? transformOverride : null,
-                cachedAlpha, hasInert ? inertAccept : null, allowCull);
+                cachedAlpha, hasInert ? inertAccept : null, allowCull, moving);
         return cachedCtx;
     }
 

@@ -15,6 +15,8 @@ final class HitScratch {
     double ptX, ptY;
     private float[] anim6;
     int[] visited;
+    /** 補間が動いている節から根までの層（カリングで飛ばさない。M3b-4.26。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
+    MovingLayers moving = MovingLayers.NONE;
     /** z-index の回で集めた子。{@code [base, zSize)} を 1 回ぶんとして積み、終わったら {@code zSize = base} に戻す。 */
     private ZNode[] z = new ZNode[8];
     int zSize;
@@ -37,6 +39,7 @@ final class HitScratch {
     /** 問い合わせを終えた後に呼ぶ。scene を握り続けないよう参照を外す。 */
     void reset() {
         visited = null;
+        moving = MovingLayers.NONE;
         firstScroll = null;
         moreScrolls = null;
         for (int i = 0; i < zHigh; i++) z[i].layer = null;

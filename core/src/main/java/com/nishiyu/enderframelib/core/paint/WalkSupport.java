@@ -175,10 +175,13 @@ final class WalkSupport {
 
     /**
      * 中身が保持した層に向くか（{@code LayerContext.Content#retainable}）: 中身の見える層の命令に、時間・外の事情で見た目が変わるもの
-     * （外の事情で描く・部品の状態・補間の宣言）が無く、文字の色を継ぐ祖先（コンテナとその祖先）に色のアニメーションが無い（M3b-4.24b。以前は
+     * （外の事情で描く・部品の状態）と動いている補間（{@link WalkBox#motionBelow}）が無く、文字の色を継ぐ祖先（コンテナとその祖先）に色のアニメーションが無い（M3b-4.24b。以前は
      * 組んだ列の範囲の項目を読んでいた）。
      */
     static boolean contentRetainable(WalkBox container, DrawOps.Cursor cursor) {
+        // 補間が動いている・このフレームに始まりうる中身は層にしない（M3b-4.26。以前は中身の命令に補間の宣言があれば層にしなかった。
+        // 宣言だけの中身は保持し、補間が始まるフレームはシーンが変わって中身の印〔コンテナの子の並び〕も変わる）
+        if (container.motionBelow()) return false;
         for (WalkBox a = container; a != null; a = a.paintParent()) {
             ComputedStyle s = a.style();
             if (s != null && (s.typed().visual.animation != null || s.typed().visual.animationName != null)) return false;
@@ -195,7 +198,6 @@ final class WalkSupport {
                 while (c.next()) {
                     ElementType t = c.type();
                     if (t.isExternallyDriven() || t.hasLiveWidgetState()) return false;
-                    if (c.transitionDuration() > 0 || (c.animDef() != null && !c.animDef().isEmpty())) return false;
                 }
             }
             if (!ElementTraits.isValueControl(child.node.tag) && !kidsRetainable(child, cursor)) return false;

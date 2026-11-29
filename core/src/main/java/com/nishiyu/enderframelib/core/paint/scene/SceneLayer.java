@@ -57,6 +57,12 @@ public final class SceneLayer {
     public static final int FLAG_COLLAPSED_TABLE = 1 << 21;
     /** 自身か子孫が {@code backdrop-filter} を持つ（M3b-4c-2b-3a。{@link DisplayScene#hasBackdropFilter} が根だけを見る）。 */
     public static final int FLAG_BACKDROP_BELOW = 1 << 22;
+    /**
+     * 自身か子孫が補間（アニメーション・遷移）を宣言している（M3b-4.26）。宣言だけではカリングから外さない: 外すのは、いま動いている節
+     * （{@link MovingLayers}）と、シーンが変わったフレームで作り直したチャンクのうちこの印を持つもの（補間は描くときに目標の変化で始まるので、
+     * 見えない節も目標を受け取る）。
+     */
+    public static final int FLAG_DECLARES_MOTION = 1 << 23;
 
     // ---- 計画書 §3.4 データモデル ----
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
@@ -138,6 +144,7 @@ public final class SceneLayer {
         boolean dynamic = follow != null || sticky != null || this.children.hasDynamicBounds;
         int resolvedFlags = (anchored ? (flags | FLAG_ANCHORED_BELOW) : flags)
                 | (dynamic ? FLAG_DYNAMIC_BOUNDS : 0)
+                | (this.children.declaresMotion ? FLAG_DECLARES_MOTION : 0)
                 | (box != null && TableBorders.collapses(box) ? FLAG_COLLAPSED_TABLE : 0)
                 | ((effects != null && effects.hasBackdrop()) || this.children.backdropBelow ? FLAG_BACKDROP_BELOW : 0);
         this.flags = resolvedFlags;
@@ -172,10 +179,39 @@ public final class SceneLayer {
             }
         }
         float reach = effects != null ? effects.filterReach() : 0f;
-        this.boundsMinX = b[0] - reach;
-        this.boundsMinY = b[1] - reach;
-        this.boundsMaxX = b[2] + reach;
-        this.boundsMaxY = b[3] + reach;
+        b[0] -= reach;
+        b[1] -= reach;
+        b[2] += reach;
+        b[3] += reach;
+        // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（M3b-4.26。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
+        if (transform != null) unionTransformed(b, transform, w, h);
+        this.boundsMinX = b[0];
+        this.boundsMinY = b[1];
+        this.boundsMaxX = b[2];
+        this.boundsMaxY = b[3];
+    }
+
+    /**
+     * 範囲 {@code b}（自分からの座標）に、変形 {@code t} で写した範囲を足す。写し方は描画の姿勢と同じ {@code T(原点 + 移動) · R · skewX · S · T(-原点)}
+     * （原点は枠の大きさに対する割合）で、4 隅の外接矩形を取る。
+     */
+    static void unionTransformed(float[] b, Transform2D t, float w, float h) {
+        double ox = w * t.originX(), oy = h * t.originY();
+        double rad = Math.toRadians(t.rotate()), cos = Math.cos(rad), sin = Math.sin(rad);
+        double k = t.skew() != 0f ? Math.tan(Math.toRadians(t.skew())) : 0d;
+        // 行列 R · skewX · S = [[cos, cos·k − sin], [sin, sin·k + cos]] · diag(sx, sy)
+        double a = cos * t.sx(), bb = sin * t.sx(), c = (cos * k - sin) * t.sy(), d = (sin * k + cos) * t.sy();
+        double ex = ox + t.tx(), ey = oy + t.ty();
+        float x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3];
+        for (int i = 0; i < 4; i++) {
+            double px = ((i & 1) == 0 ? x0 : x1) - ox, py = ((i & 2) == 0 ? y0 : y1) - oy;
+            float qx = (float) (ex + a * px + c * py), qy = (float) (ey + bb * px + d * py);
+            if (!Float.isFinite(qx) || !Float.isFinite(qy)) continue;
+            if (qx < b[0]) b[0] = qx;
+            if (qy < b[1]) b[1] = qy;
+            if (qx > b[2]) b[2] = qx;
+            if (qy > b[3]) b[3] = qy;
+        }
     }
 
     private SceneLayer(SceneLayer src, float nx, float ny, DrawOps ops) {
@@ -270,6 +306,7 @@ public final class SceneLayer {
     public boolean displayNone() { return (flags & FLAG_DISPLAY_NONE) != 0; }
     public boolean hasSelf() { return (flags & FLAG_HAS_SELF) != 0; }
     public boolean hasDynamicBounds() { return (flags & FLAG_DYNAMIC_BOUNDS) != 0; }
+    public boolean declaresMotion() { return (flags & FLAG_DECLARES_MOTION) != 0; }
     public boolean isCollapsedTable() { return (flags & FLAG_COLLAPSED_TABLE) != 0; }
 
     public DomValues values() {

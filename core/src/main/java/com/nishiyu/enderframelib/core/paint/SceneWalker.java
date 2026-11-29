@@ -5,7 +5,10 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -71,6 +74,8 @@ public final class SceneWalker {
     // ---- フレームをまたぐもの（覚えではなく、比べる相手・印と道具） ----
     private long lastNow = -1L;
     private Object lastRoot;
+    /** 前に描いた（たどった）シーンの根（補間でカリングから外す範囲を、変わったチャンクに絞る相手。{@link WalkMotion}）。 */
+    private SceneLayer walkedRoot;
     private long generation;
     private final SceneDamage.Rects prevOverlay = new SceneDamage.Rects();
     private final OutsideSceneRecord outside = new OutsideSceneRecord();
@@ -129,7 +134,11 @@ public final class SceneWalker {
             }
             outside.begin();
             if (scene) {
-                traversalFor(source).walk(source.scene(), source.dynamic(), cullOf(f, source), visit);
+                DisplayScene sc = source.scene();
+                int[] live = anims.liveNodes(nowMs);
+                WalkMotion motion = new WalkMotion(sc.root != walkedRoot, walkedRoot, MovingLayers.of(sc, live, live.length));
+                traversalFor(source).walk(sc, source.dynamic(), cullOf(f, source), visit, motion);
+                walkedRoot = sc.root;
                 ListFrames.walk(f.overlays(), false, visit);
             } else {
                 ListFrames.walk(f.drawList(), true, visit);
@@ -137,7 +146,10 @@ public final class SceneWalker {
             flush();
             painter.syncLayers(List.of());
             outside.commit();
-            if (touched != null) anims.retainNodes(touched, touchedN);
+            if (touched != null) { // カリングで飛ばした補間の宣言のある節は、シーンにある限り残す（M3b-4.26）
+                DisplayScene sc = scene ? source.scene() : null;
+                anims.retainNodes(touched, touchedN, sc == null ? null : node -> sc.paths().contains(node));
+            }
         } finally {
             poses.end();
             Arrays.fill(groupSeen, 0, Math.min(groupSeen.length, poses.seqCount()), G_NONE);
