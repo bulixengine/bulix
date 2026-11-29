@@ -89,8 +89,8 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 描画先を塗り直し、準備したフレームを描く（{@link SceneRasterizer#paint}）。 */
     @Override public void render(PreparedFrame p) { raster.paint(p); }
 
-    /** 直近に描いた {@code items} に、時刻 {@code nowMs} でまだ動いているアニメーションがあるか。 */
-    public boolean hasActiveAnimation(List<DisplayItem> items, long nowMs) { return SceneWalker.anyActiveAt(sessionId, items, nowMs); }
+    /** この描画器のセッションに、時刻 {@code nowMs} でまだ動いている補間があるか（{@link SceneWalker#anyActiveAt}）。 */
+    public boolean hasActiveAnimation(long nowMs) { return SceneWalker.anyActiveAt(sessionId, nowMs); }
 
     /** 診断用: 差分描画したフレーム数。 */
     public long partialFrames() { return raster.partialFrames; }

@@ -99,9 +99,9 @@ class BorderAttemptTest {
             + "border:5px solid #393;border-radius:50%'></div></body></html>";
 
     private static int[] cpu(String html, GpuSink sink) {
-        List<DisplayItem> items = TestItems.displayList(html, 100, 80);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
         try (OverPainter b = new OverPainter(100, 80, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
+            if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -135,10 +135,10 @@ class BorderAttemptTest {
     void acceptedBordersAreNotPaintedByTheCpu() {
         // 背景なしの枠だけの箱は、GPU が枠を受け取れば CPU は何も塗らない
         for (String html : new String[]{DASHED, CIRCLE}) {
-            List<DisplayItem> items = TestItems.displayList(html, 100, 80);
+            com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
             BorderSink s = new BorderSink(true);
             try (OverPainter b = new OverPainter(100, 80, 1f)) {
-                b.paintOver(items, 0, s);
+                b.paintOver(items.at(0), s);
                 assertNull(b.dirtyBounds(), html);
             }
         }

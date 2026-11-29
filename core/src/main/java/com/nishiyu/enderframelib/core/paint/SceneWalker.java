@@ -3,10 +3,9 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
-import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -51,6 +50,8 @@ public final class SceneWalker {
     private final String sessionId;
     private final WalkPoses poses = new WalkPoses();
     private final Visit visit = new Visit();
+    /** シーンの外の重ね描きを項目にする組み立て（M3b-4.30b。シーンの無いフレームでも使う）。 */
+    private final ItemComposer overlayComposer = new ItemComposer();
 
     // ---- 1 フレームの間だけ使う ----
     private Painter painter;
@@ -100,7 +101,7 @@ public final class SceneWalker {
 
     /**
      * 準備したフレーム {@code p} を、変換 {@code frame}（CSS px → デバイス画素）の見た目で描く順にたどり、{@code painter} へ渡す。シーンがあれば
-     * シーンをたどってから後ろに重ね描き、無ければ列（列の後ろに重ね描き）をたどる。
+     * シーンをたどり、後ろに重ね描きを描く（列だけのフレームは M3b-4.30b で消した）。
      *
      * @param damage 描き直す範囲（{@link SceneDamage} がシーンの違いから求めたもの）。null でなければ、補間・外の事情で変わる項目
      *               （前の走査の記録）と重ね描きの範囲を足す
@@ -143,10 +144,8 @@ public final class SceneWalker {
                 WalkMotion motion = new WalkMotion(sc.root != walkedRoot, walkedRoot, MovingLayers.of(sc, live, live.length));
                 traversalFor(source).walk(sc, source.dynamic(), cullOf(f, source), visit, motion);
                 walkedRoot = sc.root;
-                ListFrames.walk(f.overlays(), false, visit);
-            } else {
-                ListFrames.walk(f.drawList(), true, visit);
             }
+            overlayComposer.composeOverlay(f.overlays(), visit);
             flush();
             painter.syncLayers(List.of());
             outside.commit();
@@ -168,11 +167,6 @@ public final class SceneWalker {
             this.painter = null;
             this.exclude = null;
         }
-    }
-
-    /** {@link #run} の、列だけのフレーム（シーンも描き直す範囲も無い）版。 */
-    public void run(List<DisplayItem> list, long nowMs, Matrix2D frame, Painter painter) {
-        run(PreparedFrame.full(RenderFrame.of(list, nowMs)), frame, painter, null);
     }
 
     /** 描く範囲: 利用者の平行移動が無ければビューポート（見えるチャンクだけをたどる）、あれば全部（描く位置が組む位置と違う）。 */
@@ -212,8 +206,7 @@ public final class SceneWalker {
     public boolean changesOutsideScene(PreparedFrame p) {
         if (prevOverlay.size() > 0) return true;
         if (walkedRoot != null && sceneMayStartMotion(p.frame().scene())) return true; // 初めてのフレームは全面で描く
-        List<DisplayItem> overlays = p.frame().overlays();
-        for (int i = 0, n = overlays.size(); i < n; i++) if (overlays.get(i).type() != ElementType.NODE) return true;
+        if (p.frame().overlays().count() > 0) return true;
         return outside.changes(p.frame().nowMs(), lastNow);
     }
 
@@ -251,22 +244,36 @@ public final class SceneWalker {
     }
 
     /** シーンの外から足した重ね描き（キャレット・選択の一覧・インスペクタ。親を持たない）の、前のフレームと今の範囲を足す。 */
-    private void addOverlayDamage(SceneDamage.Rects damage, List<DisplayItem> overlays) {
+    private void addOverlayDamage(SceneDamage.Rects damage, DrawOps overlays) {
         for (int i = 0, n = prevOverlay.size(); i < n; i++) {
             damage.add(prevOverlay.x0(i), prevOverlay.y0(i), prevOverlay.x1(i), prevOverlay.y1(i));
         }
         prevOverlay.clear();
-        for (int i = 0, n = overlays.size(); i < n; i++) {
-            DisplayItem it = overlays.get(i);
-            if (it.type() == ElementType.NODE) continue;
+        overlayDamage.damage = damage;
+        try {
+            overlayComposer.composeOverlay(overlays, overlayDamage);
+        } finally {
+            overlayDamage.damage = null;
+        }
+    }
+
+    private final float[] boundsScratch = new float[4];
+    private final OverlayDamage overlayDamage = new OverlayDamage();
+
+    /** 重ね描きの項目の範囲を、今の範囲として覚えて描き直す範囲に足す受け手。 */
+    private final class OverlayDamage implements SceneTraversal.Visitor {
+        SceneDamage.Rects damage;
+
+        @Override public void anchor(WalkAnchor a) { }
+
+        @Override
+        public void item(PaintItem it, WalkAnchor parent, boolean mask) {
             Matrix2D pose = poses.item(it, null, poses.anim(it)).pose();
             float[] b = OutsideSceneRecord.bounds(it, pose, poses.frame(), boundsScratch);
             prevOverlay.add(b[0], b[1], b[2], b[3]);
             damage.add(b[0], b[1], b[2], b[3]);
         }
     }
-
-    private final float[] boundsScratch = new float[4];
 
     // ---- 走査の受け手 ----
 
@@ -520,10 +527,12 @@ public final class SceneWalker {
         return contentView;
     }
 
-    /** セッション {@code sessionId} の補間の状態で、{@code items} に時刻 {@code nowMs} でまだ動いているアニメーションがあるか。 */
-    public static boolean anyActiveAt(String sessionId, List<DisplayItem> items, long nowMs) {
-        AnimationStates states = CssAnimator.states(sessionId, true);
-        for (DisplayItem el : items) if (CssAnimator.stateFor(states, el, nowMs).isActiveAt(nowMs)) return true;
-        return false;
+    /**
+     * セッション {@code sessionId} の補間の状態に、時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（M3b-4.30b。以前は列の項目ごとに
+     * 状態を引いた。動いている節の表 {@link AnimationStates#liveNodes} で答える）。
+     */
+    public static boolean anyActiveAt(String sessionId, long nowMs) {
+        AnimationStates states = CssAnimator.states(sessionId, false);
+        return states != null && states.liveNodes(nowMs).length > 0;
     }
 }

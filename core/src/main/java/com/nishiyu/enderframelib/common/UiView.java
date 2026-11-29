@@ -610,14 +610,14 @@ public class UiView implements AutoCloseable {
     // ------------------------------------------------------------------
 
     /**
-     * ビューのフレームの値（M3b-4c-2b-1。計画書 §3.4）: 直近のシーンと動的な値・描画上の平行移動・ホストの重ね描き {@code overlays}・描かない節
-     * {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。ホストは列を読まずにこれを描画器へ渡す（列は M3b-4c-2b-2 で
-     * 走査器がシーンから組むまでの仮で、フレームの値の中にだけある）。必要なら先に環境変数と描画キューを更新する。
+     * ビューのフレームの値（M3b-4c-2b-1。計画書 §3.4）: 直近のシーンと動的な値・描画上の平行移動・ホストの重ね描き {@code overlays}（詰めた命令の列。
+     * {@code OverlayOps}。無ければ null）・描かない節 {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。必要なら先に
+     * 環境変数と描画キューを更新する。
      */
-    public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame(List<DisplayItem> overlays,
+    public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame(com.nishiyu.enderframelib.core.paint.scene.DrawOps overlays,
                                                                        com.nishiyu.enderframelib.core.paint.ExcludedNodes exclude, long nowMs) {
         beforeElements();
-        return new com.nishiyu.enderframelib.core.paint.RenderFrame(List.of(), overlays, userPaintOffsets.snapshot(), paintSource(), exclude, nowMs);
+        return new com.nishiyu.enderframelib.core.paint.RenderFrame(overlays, userPaintOffsets.snapshot(), paintSource(), exclude, nowMs);
     }
 
     /** シーンにある動画（ホストのメディアの管理が毎ティック読む。列を組まずに層の命令から読む。M3b-4c-2b-2b）。必要なら先に描画キューを更新する。 */

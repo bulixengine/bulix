@@ -10,13 +10,13 @@ import com.nishiyu.enderframelib.core.paint.scene.OpItem;
  *
  * <p><b>錨は描く項目ではない</b>（M3b-4.30a）: 錨の値（位置・変形の目標・補間の指定・層の指定）は層の命令の列の錨の記録（描く命令に数えない）から、
  * 錨が持つ使い回しの読み口へ直接写す。錨は組み立て（{@link ItemComposer}）が走査をまたいで使い回し（走査の中では錨ごとに別の実体）、
- * 描くフレームで錨ごとにオブジェクトを作らない。列だけのフレーム（テストの道具。{@link ListFrames}）だけが値の項目を錨の値にする。</p>
+ * 描くフレームで錨ごとにオブジェクトを作らない。</p>
  */
 public final class WalkAnchor {
     /** 錨の値（走査の間だけ有効。使い回す錨では {@link #own}）。 */
     PaintItem item;
     WalkAnchor parent;
-    /** 使い回す錨が持つ読み口（列だけのフレームの錨は null）。 */
+    /** 錨が持つ読み口。 */
     final OpItem own;
     /** 組み立てた側が足すスクロールの移動量（中身の節・つまみ・中身の中の sticky の箱。{@link #moved} のときだけ）。 */
     float dx, dy;
@@ -30,13 +30,6 @@ public final class WalkAnchor {
     /** グループの部品の数え（{@link SceneWalker} の G_*）。 */
     byte groupSeen;
     boolean resolving;
-
-    /** 値の項目を錨の値にする（列だけのフレーム。M3b-4.30b で列だけのフレームとともに消す）。 */
-    WalkAnchor(PaintItem item, WalkAnchor parent) {
-        this.item = item;
-        this.parent = parent;
-        this.own = null;
-    }
 
     /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
     WalkAnchor() {
@@ -63,7 +56,7 @@ public final class WalkAnchor {
         parent = null;
         resolved = null;
         state = null;
-        if (own != null) own.release();
+        own.release();
     }
 
     /** 錨の値（位置・変形の目標・補間の指定・層の指定。走査の間だけ有効な読み口で、持ち続けない）。 */

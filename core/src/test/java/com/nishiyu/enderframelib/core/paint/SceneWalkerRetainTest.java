@@ -282,7 +282,7 @@ class SceneWalkerRetainTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(html, 300, 300, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
-            RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
+            RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             PreparedFrame p = PreparedFrame.full(f);
             Rec r = new Rec((t, id) -> RetainPlan.RECORD);
             new SceneWalker(backend.sessionId()).run(p, Matrix2D.IDENTITY, r, null);

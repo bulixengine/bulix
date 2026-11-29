@@ -1,10 +1,10 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -43,9 +43,9 @@ public final class HostContentCollector {
     public List<HostContent> collect(RenderFrame f, HostContent.Filter host) {
         if (host == null || host == HostContent.Filter.NONE) return List.of();
         SceneSource s = f.scene();
-        List<HostContent> scene = s != null ? fromScene(f, s, host) : fromList(f.items(), host, new ArrayList<>());
+        List<HostContent> scene = s != null ? fromScene(f, s, host) : List.of();
         List<HostContent> out = scene;
-        if (!f.overlays().isEmpty()) out = fromList(f.overlays(), host, new ArrayList<>(scene));
+        if (f.overlays().count() > 0) out = fromOverlays(f.overlays(), host, new ArrayList<>(scene));
         if (f.exclude() != null && s != null && !out.isEmpty()) {
             it.unimi.dsi.fastutil.ints.IntSet gone = f.exclude().nodesIn(s.scene());
             if (!gone.isEmpty()) {
@@ -99,11 +99,18 @@ public final class HostContentCollector {
         return last;
     }
 
-    private static List<HostContent> fromList(List<DisplayItem> items, HostContent.Filter host, List<HostContent> out) {
-        for (int i = 0, n = items.size(); i < n; i++) {
-            DisplayItem it = items.get(i);
-            if (wants(it, host)) out.add(HostContent.of(it));
-        }
+    private final ItemComposer overlayComposer = new ItemComposer();
+
+    /** 重ね描き（{@link OverlayOps}）のうちホストが欲しいと答えた項目を値で集める（M3b-4.30b。以前は値の項目の列）。 */
+    private List<HostContent> fromOverlays(DrawOps overlays, HostContent.Filter host, List<HostContent> out) {
+        overlayComposer.composeOverlay(overlays, new SceneTraversal.Visitor() {
+            @Override public void anchor(WalkAnchor a) { }
+
+            @Override
+            public void item(PaintItem it, WalkAnchor parent, boolean mask) {
+                if (wants(it, host)) out.add(HostContent.of(it));
+            }
+        });
         return out;
     }
 

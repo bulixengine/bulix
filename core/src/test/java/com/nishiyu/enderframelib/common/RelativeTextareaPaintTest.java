@@ -29,12 +29,6 @@ class RelativeTextareaPaintTest {
             + "<textarea style='width:150px;height:44px;font-size:14px;color:#fff;background:#222;border:0'>line one\nline two</textarea>"
             + "</div></body></html>";
 
-    private static Pixmap paint(List<DisplayItem> items, int w, int h) {
-        SoftwareRenderBackend sw = new SoftwareRenderBackend(w, h, 1f);
-        sw.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, PaintOffsets.EMPTY, 0L));
-        return sw.pixmap();
-    }
-
     @Test
     void textareaTextIsPaintedFromParentRelativeItems() {
         Assumptions.assumeTrue(SystemFonts.system().resolve(null) instanceof OutlineFontFace, "no system fonts");
@@ -43,13 +37,12 @@ class RelativeTextareaPaintTest {
             v.frame(0, sw, true);
             List<DisplayItem> rel = TestItems.of(v.ui());
             assertTrue(rel.stream().anyMatch(i -> i.type() == ElementType.TEXTAREA), "textarea の項目がある");
-            Pixmap fromRelative = paint(rel, 300, 160);
-            Pixmap fromAbsolute = paint(TestFlatItems.absolute(rel), 300, 160);
+            // 親相対の命令をシーンから描いた画素（M3b-4.30b で列だけのフレームを消したので、絶対座標に直した列との比べは無くした）
+            Pixmap painted = sw.pixmap();
             int lit = 0;
             for (int y = 0; y < 160; y++) {
                 for (int x = 0; x < 300; x++) {
-                    assertEquals(fromAbsolute.getStraight(x, y), fromRelative.getStraight(x, y), "親相対と絶対で画素が違う @" + x + "," + y);
-                    if (((fromRelative.getStraight(x, y) >> 16) & 0xFF) > 150) lit++;
+                    if (((painted.getStraight(x, y) >> 16) & 0xFF) > 150) lit++;
                 }
             }
             assertTrue(lit > 50, "textarea の文字が描かれていない（明るい画素 " + lit + "）");

@@ -19,13 +19,14 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.OverlayOps;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -207,7 +208,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** 直近のフレームの、別のスレッドへ渡せる不変の写し（ビューのフレームの値。{@link RenderFrame#snapshot}）。 */
     public RenderFrame frameSnapshot() {
-        RenderFrame f = lastFrame, now = ui.renderFrame(List.of(), null, lastNow); // 列・平行移動・シーンは不変なので、写しは同じ実体を持つ
+        RenderFrame f = lastFrame, now = ui.renderFrame(null, null, lastNow); // 列・平行移動・シーンは不変なので、写しは同じ実体を持つ
         if (f != null && f.offsets() == now.offsets() && f.scene() == now.scene()) return f;
         return lastFrame = now.snapshot();
     }
@@ -743,11 +744,9 @@ public final class StandaloneView implements AutoCloseable {
     public float[] imeCursorRect() {
         HtmlNode field = interaction.focusedNode();
         if (field == null || !isTextControl(field)) return null;
-        for (DisplayItem it : overlays()) { // キャレットはシーンの外の重ね描き（TextFieldOverlay）。表示項目の列は読まない（M3b-4c-2b-3b-2b-1）
-            if (it.baseId().equals(field.key()) && (it.isPart("_caret") || it.id().endsWith("_caret"))) {
-                return new float[]{it.x(), it.y(), it.width(), it.height()};
-            }
-        }
+        // キャレットはシーンの外の重ね描き（TextFieldOverlay。詰めた命令の列。M3b-4.30b）
+        float[] caret = OverlayOps.boundsOf(overlays(), field.key(), "_caret");
+        if (caret != null) return caret;
         SceneLocation loc = ui.locate(field);
         if (loc != null) {
             return new float[]{loc.x() + loc.bL() + 4f, loc.y() + loc.bT() + 4f, 1f, Math.max(1f, loc.h() - loc.bT() - loc.bB() - 8f)};
@@ -858,16 +857,12 @@ public final class StandaloneView implements AutoCloseable {
     }
 
     /** シーンの外の重ね描き（テキスト欄のキャレット・選択の一覧・インスペクタ）。描画器はシーンの列の後ろに描く（{@link RenderFrame#overlays}）。 */
-    private List<DisplayItem> overlays() {
-        List<DisplayItem> text = textOverlay();
-        List<DisplayItem> pop = popup.overlay();
-        List<DisplayItem> insp = inspector ? ElementInspector.overlay(inspected(), width, height) : List.of();
-        if (pop.isEmpty() && insp.isEmpty()) return text;
-        List<DisplayItem> all = new ArrayList<>(text.size() + pop.size() + insp.size());
-        all.addAll(text);
-        all.addAll(pop);
-        all.addAll(insp);
-        return all;
+    private DrawOps overlays() {
+        OverlayOps out = new OverlayOps();
+        textOverlay(out);
+        popup.overlay(out);
+        if (inspector) ElementInspector.overlay(out, inspected(), width, height);
+        return out.build();
     }
 
     /** 点（文書座標）の下の文字位置。欄の要素がシーンに無ければ -1。 */
@@ -878,14 +873,14 @@ public final class StandaloneView implements AutoCloseable {
         return TextFieldOverlay.caretAt(loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), px, py);
     }
 
-    /** フォーカス中のテキスト欄の選択範囲（行ごとの矩形）とキャレット。 */
-    private List<DisplayItem> textOverlay() {
+    /** フォーカス中のテキスト欄の選択範囲（行ごとの矩形）とキャレットを {@code out} へ足す。 */
+    private void textOverlay(OverlayOps out) {
         HtmlNode field = interaction.focusedNode();
-        if (field == null || popup.isOpen() || !isTextControl(field)) return List.of();
+        if (field == null || popup.isOpen() || !isTextControl(field)) return;
         SceneLocation loc = ui.locate(field);
         OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts, loc) : null;
-        if (face == null) return List.of();
-        return TextFieldOverlay.build(field.key(), loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), editState(field));
+        if (face == null) return;
+        TextFieldOverlay.build(out, field.key(), loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), editState(field));
     }
 
     private boolean replaceValue(HtmlNode field, String next, String data, String inputType) {

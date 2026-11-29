@@ -207,7 +207,7 @@ public final class ShowcaseApp {
         try (var cpu = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
             System.out.println("GL_RENDERER=" + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER) + " / " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
             view.frame(0, cpu, true);
-            var frame0 = view.ui().renderFrame(java.util.List.of(), null, 0L); // シーンのフレーム（列は描画器が準備で組む）
+            var frame0 = view.ui().renderFrame(null, null, 0L); // シーンのフレーム（列は描画器が準備で組む）
             long t = System.currentTimeMillis();
             for (int i = 0; i < 150; i++) cpu.render(frame0.at(t + i * 16L));
             int n = Integer.getInteger("render.frames", 300);

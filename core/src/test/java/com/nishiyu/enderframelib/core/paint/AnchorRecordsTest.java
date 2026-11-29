@@ -40,7 +40,7 @@ class AnchorRecordsTest {
     @Test
     void layerOpsHoldAnchorsAsRecordsThatTheDrawCursorSkips() {
         try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
-            var scene = v.ui().renderFrame(List.of(), null, 0L).scene().scene();
+            var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
             int anchors = 0, drawn = 0, shadowAnchors = 0;
             DrawOps.Cursor c = new DrawOps.Cursor();
             for (SceneLayer l : scene.nodeLayers()) {
@@ -69,7 +69,7 @@ class AnchorRecordsTest {
     @Test
     void anchorsAreReusedAcrossWalksAndDistinctWithinAWalk() {
         try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
-            var source = v.ui().renderFrame(List.of(), null, 0L).scene();
+            var source = v.ui().renderFrame(null, null, 0L).scene();
             SceneTraversal t = new SceneTraversal(W, H, source.keyframes());
             List<WalkAnchor> first = walk(t, source), second = walk(t, source);
             assertTrue(first.size() > 5, "前提: 錨がある: " + first.size());

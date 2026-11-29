@@ -429,7 +429,7 @@ class ArchitectureHealthTest {
         List<String> out = new ArrayList<>(List.of(
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
                 main + "common/UiHitSupport.java"));
-        for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "ListFrames",
+        for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
                 "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
@@ -781,7 +781,7 @@ class ArchitectureHealthTest {
 
     /**
      * M3b-4.30a: 節の錨は描く項目ではない。錨は層の命令の列の錨の記録から、組み立て（{@code ItemComposer}）が使い回す錨へ直接写し、描くフレームで
-     * 錨ごとに錨・読み口のオブジェクトを作らない（錨を作るのは組み立ての使い回しの表と、列だけのフレームの {@code ListFrames} だけ。読み口を作るのは
+     * 錨ごとに錨・読み口のオブジェクトを作らない（錨を作るのは組み立ての使い回しの表だけ。読み口を作るのは
      * 組み立ての 1 つと錨の中の 1 つだけ）。描く命令を読む側（描き直す範囲・メディア）は錨の種類で飛ばさない（カーソルが飛ばす）。
      */
     @Test
@@ -789,7 +789,7 @@ class ArchitectureHealthTest {
         Path paint = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint");
         List<String> bad = new ArrayList<>();
         for (String hit : checkCodeLines(paint, Pattern.compile("\\bnew WalkAnchor\\("))) {
-            if (!hit.startsWith("ItemComposer.java:") && !hit.startsWith("ListFrames.java:")) bad.add(hit);
+            if (!hit.startsWith("ItemComposer.java:")) bad.add(hit);
         }
         for (String hit : checkCodeLines(paint, Pattern.compile("\\bnew OpItem\\("))) {
             if (hit.contains("private final OpItem item = new OpItem(true)") || hit.contains("this.own = new OpItem(false)")) continue;
@@ -805,14 +805,12 @@ class ArchitectureHealthTest {
     /**
      * M3b-4.24a・4.24b: 走査器は描く順に 1 回だけたどる（4.24b からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
      * 位置ごとに保持層の範囲を全部なめる照合）を戻さない。補間・外の事情の範囲と描く前の判定は前の走査の記録（{@code OutsideSceneRecord}）から求め、
-     * 列を読むのはシーンの無いフレーム（テストと 1 回だけの描画の道具）の {@code run} の 1 か所だけ。
+     * 列だけのフレームは M3b-4.30b で消した（走査器は列を読まない）。
      */
     @Test
     void walkerReadsTheListOnceForward() throws IOException {
         Path walker = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/SceneWalker.java");
-        List<String> bad = new ArrayList<>(checkCodeLines(walker, Pattern.compile("\\bmembers\\[|extraMembers|\\bretainAt\\(")));
-        List<String> reads = checkCodeLines(walker, Pattern.compile("\\.drawList\\(\\)"));
-        if (reads.size() != 1) bad.addAll(reads);
+        List<String> bad = new ArrayList<>(checkCodeLines(walker, Pattern.compile("\\bmembers\\[|extraMembers|\\bretainAt\\(|\\.drawList\\(\\)")));
         assertEquals(List.of(), bad, "走査器が描く前に先にたどっている（描く順に 1 回。計画書 §3.4 M3b-4.24a・4.24b）");
     }
 
@@ -832,6 +830,34 @@ class ArchitectureHealthTest {
         Path painter = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/Painter.java");
         bad.addAll(checkCodeLines(painter, Pattern.compile("\\bint\\s+(index|nodeIndex|from|to)\\b")));
         assertEquals(List.of(), bad, "描画側が列の位置で走査器に問うている（層の文脈 LayerContext を読む。計画書 §3.4 M3b-4c-2b-3b-2b-4a）");
+    }
+
+    /**
+     * M3b-4.30b: 描くフレームはシーンと重ね描き（詰めた命令の列 {@code OverlayOps}）だけで、列だけのフレーム（{@code RenderFrame#items}・
+     * {@code RenderFrame.of(列)}・{@code drawList}・{@code ListFrames}・走査器の {@code run(列)}・列を渡す {@code hasActiveAnimation}）を戻さない。
+     * 本体（全モジュール）で値の項目 {@code DisplayItem} を作るのは、テストの道具が読み口を値にする {@code OpItem#toDisplayItem} と
+     * {@code DisplayItem} 自身だけ（4.30c で両方消す）。
+     */
+    @Test
+    void framesHoldOnlySceneAndPackedOverlays() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        Pattern listFrames = Pattern.compile("\\bRenderFrame\\.of\\(|\\.drawList\\(\\)|\\bListFrames\\b|hasActiveAnimation\\([^)\"]*,");
+        for (String root : roots) {
+            Path r = repoRoot().resolve(root);
+            if (Files.isDirectory(r)) for (String hit : checkCodeLines(r, listFrames)) bad.add(root + "/" + hit);
+        }
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            Path r = repoRoot().resolve(root);
+            if (!Files.isDirectory(r)) continue;
+            for (String hit : checkCodeLines(r, Pattern.compile("\\bnew DisplayItem\\("))) {
+                if (!hit.contains("DisplayItem.java:") && !(hit.contains("OpItem.java:") && hit.contains("return new DisplayItem(id(), base"))) {
+                    bad.add(root + "/" + hit);
+                }
+            }
+        }
+        assertEquals(List.of(), bad, "列だけのフレームか、本体で値の項目を作る所が戻った（重ね描きは OverlayOps。計画書 §3.4 M3b-4.30b）");
     }
 
     /** M3b-4b-4b で消した、項目の同一性で静止フレーム・変化を見る型と、列全体を絶対座標へ直す本番の型。 */

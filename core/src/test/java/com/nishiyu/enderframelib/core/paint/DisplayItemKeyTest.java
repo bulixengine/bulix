@@ -217,12 +217,11 @@ class DisplayItemKeyTest {
             assertEquals(cardHandle, cardLoc.nodeId());
 
             // 走査器（SceneWalker）は描く項目の文脈から祖先（クリップの持ち主）の姿勢を引ける（M3b-4c-2b-3b-1・2b-3b-2b-4a）
-            List<DisplayItem> list = items;
             SceneWalker walker = new SceneWalker("test_session");
             DisplayItem[] bg = new DisplayItem[1];
             SceneWalker.Resolved[] owner = new SceneWalker.Resolved[1];
             boolean[] noSuchOwner = {false};
-            walker.run(list, 1000, com.nishiyu.enderframelib.core.raster.Matrix2D.IDENTITY, new Painter() {
+            walker.run(PreparedFrame.full(view.ui().renderFrame(null, null, 1000)), com.nishiyu.enderframelib.core.raster.Matrix2D.IDENTITY, new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
                 @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
@@ -230,7 +229,7 @@ class DisplayItemKeyTest {
                     owner[0] = item.owner("card");
                     noSuchOwner[0] = item.owner("no-such-box") == null;
                 }
-            });
+            }, null);
             assertNotNull(bg[0], "card_bg is drawn");
             assertEquals(cardHandle, DisplayItem.nodeHandleOf(bg[0].key()));
             assertEquals(DisplayItem.PART_BG, DisplayItem.partOrdinalOf(bg[0].key()));

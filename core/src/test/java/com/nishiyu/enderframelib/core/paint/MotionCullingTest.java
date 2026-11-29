@@ -41,7 +41,7 @@ class MotionCullingTest {
 
     /** 走査 {@code motion} で組む項目の数（描く範囲はビューポート）。 */
     private static int composed(StandaloneView v, WalkMotion motion) {
-        RenderFrame f = v.ui().renderFrame(List.of(), null, 0L);
+        RenderFrame f = v.ui().renderFrame(null, null, 0L);
         SceneTraversal t = new SceneTraversal(W, H, f.scene().keyframes());
         int[] n = {0};
         t.walk(f.scene().scene(), f.scene().dynamic(), new float[]{0f, 0f, W, H}, new SceneTraversal.Visitor() {
@@ -55,7 +55,7 @@ class MotionCullingTest {
     void idleDeclaredTransitionsAreCulledOnUnchangedFrames() {
         try (StandaloneView v = new StandaloneView(cards(600), W, H, FontResolver.FALLBACK)) {
             assertTrue(v.ui().hasFrame());
-            SceneLayer root = v.ui().renderFrame(List.of(), null, 0L).scene().scene().root;
+            SceneLayer root = v.ui().renderFrame(null, null, 0L).scene().scene().root;
             int declared = composed(v, WalkMotion.ALL_DECLARED);
             int same = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
             int pairedWithItself = composed(v, new WalkMotion(true, root, MovingLayers.NONE));
@@ -107,7 +107,7 @@ class MotionCullingTest {
             long t = 1000;
             v.frame(t, b, true);
             v.frame(t += 16, b, true);
-            SceneLayer before = v.ui().renderFrame(List.of(), null, t).scene().scene().root;
+            SceneLayer before = v.ui().renderFrame(null, null, t).scene().scene().root;
             Element far = v.document().getElementById("c500");
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
@@ -115,7 +115,7 @@ class MotionCullingTest {
             int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
-            SceneLayer after = v.ui().renderFrame(List.of(), null, t).scene().scene().root;
+            SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
             assertTrue(before != after && before.children.chunks[0] != after.children.chunks[0], "前提: シーンを組み直した");
             int changed = composed(v, new WalkMotion(true, before, MovingLayers.NONE));
             int quiet = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
@@ -143,7 +143,7 @@ class MotionCullingTest {
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
             v.ui().flushInvalidation();
-            assertTrue(b.prepare(v.ui().renderFrame(List.of(), null, t + 16)).needsRepaint(),
+            assertTrue(b.prepare(v.ui().renderFrame(null, null, t + 16)).needsRepaint(),
                     "見えない節が変わったフレームは描く（前の描画を持ち続ける描画先も走査する）");
             v.frame(t += 16, b, true);
             int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
@@ -160,7 +160,7 @@ class MotionCullingTest {
     private static int[] reference(StandaloneView v, SoftwareRenderBackend b, long t) {
         v.ui().setPaintOffset("z", 0.5f, 0f); // 利用者の平行移動: 全部を組む（中身の無い節なので絵は同じ）
         try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
-            fresh.render(v.ui().renderFrame(List.of(), null, t));
+            fresh.render(v.ui().renderFrame(null, null, t));
             return fresh.pixmap().pixels().clone();
         } finally {
             v.ui().clearPaintOffset("z");

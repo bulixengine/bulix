@@ -200,11 +200,11 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;opacity:0.5'>"
                 + "<div style='width:30px;height:30px;background:#0000ff'></div></div>";
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(80, 80)) {
-            var items = TestItems.displayList(page(body), 80, 80);
+            com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 80, 80);
             SoftwareRenderBackend c = new SoftwareRenderBackend(80, 80);
             for (int i = 0; i < 3; i++) {
-                g.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
-                c.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+                g.render(items.at(T0));
+                c.render(items.at(T0));
                 Diff d = diff(g.pixmap(), c.pixmap());
                 assertTrue(d.max() <= 2, "frame " + i + " diff " + d);
             }
@@ -280,11 +280,11 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;filter:blur(2px);"
                 + "mask-image:linear-gradient(#000000,#000000)'><div style='width:30px;height:30px;background:#0000ff'></div></div>";
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(90, 90)) {
-            var items = TestItems.displayList(page(body), 90, 90);
+            com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 90, 90);
             SoftwareRenderBackend c = new SoftwareRenderBackend(90, 90);
             for (int i = 0; i < 3; i++) {
-                g.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
-                c.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+                g.render(items.at(T0));
+                c.render(items.at(T0));
                 Diff d = diff(g.pixmap(), c.pixmap());
                 assertTrue(d.max() <= 5, "frame " + i + " diff " + d);
                 assertTrue(g.gpuShapeCount() > 0);
@@ -530,11 +530,11 @@ class LwjglGlRenderBackendTest {
                 + "<style>@keyframes fade{from{opacity:1}to{opacity:0}}</style>";
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(60, 60)) {
             SoftwareRenderBackend c = new SoftwareRenderBackend(60, 60);
-            var items = TestItems.displayList(page(body), 60, 60);
+            com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 60, 60);
             int prev = -1;
             for (long t : new long[]{T0, T0 + 500, T0 + 900}) {
-                g.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, t));
-                c.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, t));
+                g.render(items.at(t));
+                c.render(items.at(t));
                 Diff d = diff(g.pixmap(), c.pixmap());
                 assertTrue(d.max() <= 4, "t=" + t + " diff " + d);
                 int a = ch(g.pixmap().getStraight(20, 20), 24);

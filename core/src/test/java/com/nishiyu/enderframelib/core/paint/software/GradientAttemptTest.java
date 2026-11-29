@@ -78,9 +78,9 @@ class GradientAttemptTest {
                     + "background:radial-gradient(circle,#fff,#000)\"></div></body></html>"};
 
     private static int[] cpu(String html, GpuSink sink) {
-        List<DisplayItem> items = TestItems.displayList(html, 80, 60);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
         try (OverPainter b = new OverPainter(80, 60, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
+            if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -89,9 +89,9 @@ class GradientAttemptTest {
     void acceptedGradientIsNotPaintedByTheCpu() {
         for (String html : HTMLS) {
             GradSink s = new GradSink(true);
-            List<DisplayItem> items = TestItems.displayList(html, 80, 60);
+            com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
             try (OverPainter b = new OverPainter(80, 60, 1f)) {
-                b.paintOver(items, 0, s);
+                b.paintOver(items.at(0), s);
                 assertNull(b.dirtyBounds(), html);
                 assertFalse(b.isRootAllocated(), html);
             }

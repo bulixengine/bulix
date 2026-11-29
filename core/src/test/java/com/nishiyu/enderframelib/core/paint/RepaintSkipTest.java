@@ -88,11 +88,10 @@ class RepaintSkipTest {
             long t = 1000;
             twin.step(v, t);
             assertFalse(twin.step(v, t += 16));
-            List<DisplayItem> base = TestItems.of(v.ui());
-            DisplayItem paint = base.stream().filter(i -> i.type() != ElementType.NODE && i.width() > 0).findFirst().orElseThrow();
-            List<DisplayItem> overlay = List.of(paint.withPosition(paint.x() + 90, paint.y() + 90));
+            com.nishiyu.enderframelib.core.paint.scene.DrawOps overlay =
+                    new com.nishiyu.enderframelib.core.paint.OverlayOps().rect("ov", "ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きを足したら描く");
-            assertTrue(twin.stepOverlays(v, new ArrayList<>(overlay), t += 16), "重ね描きがある間は描く（シーンの外なので違いを比べない）");
+            assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きがある間は描く（シーンの外なので違いを比べない）");
             assertTrue(twin.step(v, t += 16), "重ね描きを外したフレームは描く（前の重ね描きの跡を消す）");
             assertFalse(twin.step(v, t += 16), "外し終えたら描かない");
             assertEquals("", twin.report.toString());
@@ -180,7 +179,7 @@ class RepaintSkipTest {
         }
 
         /** ビューの今の列に重ね描き {@code overlays} を添えたフレームを描く。描いたら true。 */
-        boolean stepOverlays(StandaloneView v, List<DisplayItem> overlays, long now) {
+        boolean stepOverlays(StandaloneView v, com.nishiyu.enderframelib.core.paint.scene.DrawOps overlays, long now) {
             return paint(v.ui().renderFrame(overlays, null, now));
         }
 

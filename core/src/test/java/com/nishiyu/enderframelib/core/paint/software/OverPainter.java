@@ -29,8 +29,8 @@ final class OverPainter implements AutoCloseable {
     }
 
     /** 画布 {@code sink} へ重ねて描く（GPU の描画器と同じ。描画先は塗り直さない）。 */
-    void paintOver(List<DisplayItem> items, long nowMs, GpuSink sink) {
-        raster.paintOver(raster.prepare(RenderFrame.of(items, nowMs)), sink, false);
+    void paintOver(RenderFrame f, GpuSink sink) {
+        raster.paintOver(raster.prepare(f), sink, false);
     }
 
     int[] dirtyBounds() { return raster.dirtyBounds(); }

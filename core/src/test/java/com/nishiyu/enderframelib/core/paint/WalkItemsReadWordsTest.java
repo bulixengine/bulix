@@ -70,7 +70,7 @@ class WalkItemsReadWordsTest {
             // 待たせた項目（部品が 1 つのグループ）だけが写しで、ほかは 1 つの実体を使い回す
             assertTrue(instances.size() <= 3, "描く項目を項目ごとに作った: " + instances.size() + " 個の実体");
 
-            var f = v.ui().renderFrame(List.of(), null, 0L);
+            var f = v.ui().renderFrame(null, null, 0L);
             float[] cull = {0f, 0f, W, H};
             List<Seen> expected = new ArrayList<>();
             for (DisplayItem it : TestItems.walk(f.scene(), cull).items()) {
@@ -87,7 +87,7 @@ class WalkItemsReadWordsTest {
     @Test
     void anchorsAreNotValueItems() {
         try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
-            var f = v.ui().renderFrame(List.of(), null, 0L);
+            var f = v.ui().renderFrame(null, null, 0L);
             var source = f.scene();
             SceneTraversal t = new SceneTraversal(W, H, source.keyframes());
             List<PaintItem> anchors = new ArrayList<>();

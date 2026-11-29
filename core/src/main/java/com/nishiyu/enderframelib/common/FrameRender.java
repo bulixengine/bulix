@@ -26,7 +26,7 @@ public final class FrameRender {
          * で時刻を入れる）。シーンが無ければ何も描かないフレーム。
          */
         public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame() {
-            return new com.nishiyu.enderframelib.core.paint.RenderFrame(List.of(), List.of(), null, source, null, 0L);
+            return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, source, null, 0L);
         }
     }
 

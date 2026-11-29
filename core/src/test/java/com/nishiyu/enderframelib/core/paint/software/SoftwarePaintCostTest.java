@@ -28,21 +28,22 @@ class SoftwarePaintCostTest {
     private static final String CRLF = "\r\n", LF = "\n";
     private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
-    private static List<DisplayItem> items(String html, int w, int h) {
+    private static com.nishiyu.enderframelib.core.paint.RenderFrame items(String html, int w, int h) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         var document = parser.parseDocument(html, "", w, h);
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(document, w, h, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()));
-        return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(document, w, h, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        return com.nishiyu.enderframelib.common.FrameRender.document(document, w, h, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK,
+                new com.nishiyu.enderframelib.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
     }
 
-    private static int[] render(List<DisplayItem> items, int w, int h, boolean fast, boolean tiled) {
+    private static int[] render(com.nishiyu.enderframelib.core.paint.RenderFrame items, int w, int h, boolean fast, boolean tiled) {
         boolean savedFast = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on(), savedTiled = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.on();
         com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(fast);
         com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(tiled);
         try {
             SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f);
             try {
-                cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 1000));
+                cpu.render(items.at(1000));
                 return cpu.pixmap().pixels().clone();
             } finally {
                 cpu.close();
@@ -54,7 +55,7 @@ class SoftwarePaintCostTest {
     }
 
     /** 基準（近道なし・タイルなし）と、近道／タイルの 3 つの組み合わせで画素が完全に一致する。 */
-    private static void assertSame(String what, List<DisplayItem> items, int w, int h) {
+    private static void assertSame(String what, com.nishiyu.enderframelib.core.paint.RenderFrame items, int w, int h) {
         int[] base = render(items, w, h, false, false);
         boolean[][] modes = {{true, false}, {false, true}, {true, true}};
         for (boolean[] m : modes) {
@@ -123,7 +124,7 @@ class SoftwarePaintCostTest {
                 sb.append("</div>");
             }
             sb.append("</body></html>");
-            List<DisplayItem> its = items(sb.toString(), 640, 480);
+            com.nishiyu.enderframelib.core.paint.RenderFrame its = items(sb.toString(), 640, 480);
             assertSame("乱数 " + doc, its, 640, 480);
             // 命令の置き場を使い回す（2 フレーム目以降は前のフレームの命令を再利用する）。何度目のフレームも毎回新しく作った基準と一致する
             int[] base = render(its, 640, 480, false, false);
@@ -132,7 +133,7 @@ class SoftwarePaintCostTest {
             SoftwareRenderBackend reuse = new SoftwareRenderBackend(640, 480, 1f);
             try {
                 for (int frame = 0; frame < 4; frame++) {
-                    reuse.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(its, 1000));
+                    reuse.render(its.at(1000));
                     assertArrayEquals(base, reuse.pixmap().pixels(), "使い回し 文書 " + doc + " フレーム " + frame);
                 }
             } finally {
@@ -211,7 +212,7 @@ class SoftwarePaintCostTest {
     @Test
     void tiledRenderIsDeterministic() throws Exception {
         String html = Files.readString(FIXTURES.resolve("showcase.html"), StandardCharsets.UTF_8).replace(CRLF, LF);
-        List<DisplayItem> items = items(html, 800, 600);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = items(html, 800, 600);
         int[] first = render(items, 800, 600, true, true);
         for (int i = 0; i < 25; i++) assertArrayEquals(first, render(items, 800, 600, true, true), "繰り返し " + i);
     }
@@ -219,24 +220,25 @@ class SoftwarePaintCostTest {
     @Test
     void shortcutAndTilesAreFasterOnTheShowcase() throws Exception {
         String html = Files.readString(FIXTURES.resolve("showcase.html"), StandardCharsets.UTF_8).replace("\r\n", "\n");
-        List<DisplayItem> items = items(html, 800, 600);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = items(html, 800, 600);
         double none = frameMs(items, false, false), fast = frameMs(items, true, false), both = frameMs(items, true, true);
-        System.out.printf("SOFTWARE_PAINT showcase items=%d  none=%.2f ms  shortcut=%.2f ms  shortcut+tiles=%.2f ms%n", items.size(), none, fast, both);
+        System.out.printf("SOFTWARE_PAINT showcase none=%.2f ms  shortcut=%.2f ms  shortcut+tiles=%.2f ms%n", none, fast, both);
         assertTrue(fast < none, "近道ありのほうが速い");
         assertTrue(both < fast, "タイルの並列実行のほうが速い: " + both + " vs " + fast);
     }
 
-    private static double frameMs(List<DisplayItem> items, boolean fast, boolean tiled) {
+    private static double frameMs(com.nishiyu.enderframelib.core.paint.RenderFrame items, boolean fast, boolean tiled) {
         boolean savedFast = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on(), savedTiled = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.on();
         com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(fast);
         com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(tiled);
-        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f);
+        // 毎フレーム全面を描く（同じシーンのフレームを差分で描くと描き直す範囲が空になり、何も描かない）
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f).partialRepaint(false);
         try {
             long now = 1000;
-            for (int i = 0; i < 150; i++) cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, now += 16));
+            for (int i = 0; i < 150; i++) cpu.render(items.at(now += 16));
             int n = 150;
             long t0 = System.nanoTime();
-            for (int i = 0; i < n; i++) cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, now += 16));
+            for (int i = 0; i < n; i++) cpu.render(items.at(now += 16));
             double ms = (System.nanoTime() - t0) / 1e6 / n;
             return ms;
         } finally {

@@ -84,6 +84,22 @@ class PaintOffsetsTest {
         assertThrows(UnsupportedOperationException.class, () -> snap.set("x", 1f, 1f));
     }
 
+    /** 中身の節 {@code content} の子を描くときの節の姿勢の縦の移動（{@code snapDpr} が 0 なら丸めない）。 */
+    private static float contentPoseY(RenderFrame f, String content, float snapDpr) {
+        SceneWalker walker = new SceneWalker("snap-test-" + snapDpr);
+        walker.setScrollSnapDpr(snapDpr);
+        float[] y = {Float.NaN};
+        walker.run(PreparedFrame.full(f), Matrix2D.IDENTITY, new Painter() {
+            @Override public void syncLayers(List<SceneWalker.Group> want) { }
+            @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
+                SceneWalker.Resolved r = item.owner(content);
+                if (r != null && Float.isNaN(y[0])) y[0] = (float) r.pose().f();
+            }
+        }, null);
+        assertFalse(Float.isNaN(y[0]), "前提: 中身の節の下の項目を描いた");
+        return y[0];
+    }
+
     @Test
     void softwareRenderBackendRendersOffsetsAndScrollSnapWithoutMutatingItems() {
         StringBuilder rows = new StringBuilder();
@@ -104,30 +120,18 @@ class PaintOffsetsTest {
             assertSame(rootBefore, view.ui().scene().root, "スクロールしてもシーンは組み直さない（中身の節の移動は描画器が足す）");
             assertFalse(TestItems.offsets(view.ui()).isEmpty());
 
-            // 新しい SoftwareRenderBackend でゼロから描いた絵と完全一致
-            full.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(after, TestItems.offsets(view.ui()), 1016));
+            // 新しい SoftwareRenderBackend でゼロから描いた絵と完全一致（シーンのフレーム。M3b-4.30b で列だけのフレームを消した）
+            full.render(view.ui().renderFrame(null, null, 1016));
             assertArrayEquals(full.pixmap().pixels(), inc.pixmap().pixels());
 
-            // GPU のスクロール丸めは項目や PaintOffsets を書き換えずに姿勢だけ丸める
-            PaintOffsets o = new PaintOffsets();
-            DisplayItem scrollNode = new DisplayItem("s_scrollc", "s", ElementType.NODE, 0, 0, 100, 100, "", 0, 0,
-                    Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, null, null, null,
-                    DisplayItem.keyOf(7, DisplayItem.PART_SCROLL_CONTENT));
-            o.set("s_scrollc", 0f, -10.3f);
-            // 中身の節の子（姿勢は節のものを共有する）の文脈から、節の姿勢を読む
-            DisplayItem child = new DisplayItem("s_row", "s", ElementType.RECT, 0, 0, 10, 10, "", 0, 0xFF000000,
-                    Map.of(), 0, 1f, 0f, 0f, 1f, 1f, 0f, 0, null, null,
-                    com.nishiyu.enderframelib.core.paint.model.RenderMeta.EMPTY.withHints(com.nishiyu.enderframelib.core.paint.model.RenderHints.NONE.withParentId("s_scrollc")), 0L);
-            SceneWalker walker = new SceneWalker("snap-test");
-            walker.setScrollSnapDpr(2f);
-            float[] f = {Float.NaN};
-            walker.run(com.nishiyu.enderframelib.core.paint.PreparedFrame.full(com.nishiyu.enderframelib.core.paint.RenderFrame.of(List.of(scrollNode, child), o.snapshot(), 1000)), Matrix2D.IDENTITY, new Painter() {
-                @Override public void syncLayers(List<SceneWalker.Group> want) { }
-                @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { f[0] = (float) item.owner("s_scrollc").pose().f(); }
-            }, null);
-            assertEquals(-10.5f, f[0], 1e-4f);
-            assertEquals(-10.3f, o.dy("s_scrollc"), "元の PaintOffsets は丸めで上書きしない");
-            assertEquals(0f, scrollNode.translateY(), "項目も不変");
+            // GPU のスクロール丸めはスクロール量もシーンも書き換えずに、中身の節の姿勢だけを丸める
+            com.nishiyu.enderframelib.core.dom.node.HtmlNode box = view.root().getNodeById("box");
+            view.ui().scrollState().setScroll(box, 0f, 10.3f);
+            RenderFrame f = view.ui().renderFrame(null, null, 1032);
+            String content = box.scrollContentKey();
+            float raw = contentPoseY(f, content, 0f), snapped = contentPoseY(f, content, 2f);
+            assertEquals(raw - 0.2f, snapped, 1e-4f, "中身の節の移動 -10.3 を装置の画素 0.5 の格子の -10.5 へ丸める");
+            assertEquals(10.3f, view.ui().scrollState().getScrollY(box), 1e-6f, "スクロール量は丸めで書き換えない");
         } finally {
             view.close();
         }

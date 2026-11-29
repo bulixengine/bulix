@@ -24,8 +24,8 @@ class ActiveAnimationTest {
         StandaloneView v = new StandaloneView(STATIC, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
-            assertFalse(cpu.hasActiveAnimation(TestItems.of(v.ui()), 1000));
-            assertFalse(cpu.hasActiveAnimation(TestItems.of(v.ui()), 60_000));
+            assertFalse(cpu.hasActiveAnimation(1000));
+            assertFalse(cpu.hasActiveAnimation(60_000));
         }
     }
 
@@ -34,8 +34,8 @@ class ActiveAnimationTest {
         StandaloneView v = new StandaloneView(LOOP, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
-            assertTrue(cpu.hasActiveAnimation(TestItems.of(v.ui()), 1000));
-            assertTrue(cpu.hasActiveAnimation(TestItems.of(v.ui()), 600_000));
+            assertTrue(cpu.hasActiveAnimation(1000));
+            assertTrue(cpu.hasActiveAnimation(600_000));
         }
     }
 
@@ -46,8 +46,8 @@ class ActiveAnimationTest {
             v.frame(1000, cpu, true);
             v.mouseMove(10, 10, cpu.sessionId());
             v.frame(1016, cpu, false);
-            assertTrue(cpu.hasActiveAnimation(TestItems.of(v.ui()), 1016));
-            assertFalse(cpu.hasActiveAnimation(TestItems.of(v.ui()), 2000));
+            assertTrue(cpu.hasActiveAnimation(1016));
+            assertFalse(cpu.hasActiveAnimation(2000));
         }
     }
 }
