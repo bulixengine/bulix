@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
@@ -54,7 +54,7 @@ public class HostContentTest {
             HostContent c = contents.getFirst();
             assertEquals("item:minecraft:stone", c.text());
             assertEquals(ElementType.IMAGE, c.type());
-            List<DisplayItem> drawn = TestItems.drawn(p.frame());
+            List<TestItem> drawn = TestItems.drawn(p.frame());
             long matching = drawn.stream().filter(c::matches).count();
             assertEquals(1, matching, "描く項目の 1 つと引ける");
             assertTrue(drawn.stream().filter(c::matches).allMatch(it -> it.width() == 16 && it.height() == 16));
@@ -67,7 +67,7 @@ public class HostContentTest {
         for (int i = 0; i < 400; i++) rows.append("<div style='height:20px'><img src='item:minecraft:stone' style='width:16px;height:16px'></div>");
         try (StandaloneView v = view(rows.toString())) {
             PreparedFrame p = backend().prepare(v.ui().renderFrame(null, null, 1000L));
-            List<DisplayItem> wanted = TestItems.drawn(p.frame()).stream()
+            List<TestItem> wanted = TestItems.drawn(p.frame()).stream()
                     .filter(it -> it.type() == ElementType.IMAGE && "item:minecraft:stone".equals(it.text())).toList();
             assertTrue(wanted.size() < 400, "前提: 描くフレームは見えるチャンクだけを組む（" + wanted.size() + "）");
             assertEquals(wanted.size(), p.hostContents().size(), "描く分だけ用意する");
@@ -90,6 +90,33 @@ public class HostContentTest {
             List<HostContent> withOverlay = backend().prepare(f.withOverlays(overlay)).hostContents();
             assertEquals(3, withOverlay.size(), "重ね描きの中身は含む（シーンの 2 つの後ろ）");
             assertTrue(withOverlay.getLast().matches(TestItems.of(overlay).getFirst()));
+        }
+    }
+
+    /**
+     * M3b-4.30c: 文字の中身は、ホストが文字を置くのに読む書体の高さとベースラインを欄で持つ（以前はメタのオブジェクトを値に戻して持たせていた）。
+     * 値は描く項目の同じ欄と同じで、ベースラインは行の上からの位置（0 ならホストは縦の中央に置く）。
+     */
+    @Test
+    public void textContentsCarryFontHeightAndBaselineOfTheDrawnItem() {
+        HostTextures texts = new HostTextures() {
+            @Override public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int deviceW, int deviceH) { return null; }
+            @Override public boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events) {
+                return type == ElementType.TEXT;
+            }
+        };
+        try (StandaloneView v = view("<p style='margin:0;font-size:18px;line-height:30px'>Hello</p>")) {
+            PreparedFrame p = new SoftwareRenderBackend(W, H, 1f, "host-text", new PaintResources().hostTextures(texts))
+                    .prepare(v.ui().renderFrame(null, null, 1000L));
+            List<HostContent> contents = p.hostContents();
+            assertEquals(1, contents.size(), "文字の中身が 1 つ: " + contents);
+            HostContent c = contents.getFirst();
+            TestItem drawn = TestItems.drawn(p.frame()).stream().filter(c::matches).findFirst().orElseThrow();
+            assertTrue(drawn.hasMeta(), "前提: 文字の項目はメタを持つ");
+            assertEquals(drawn.fontHeight(), c.fontHeight(), "書体の高さは描く項目の欄");
+            assertEquals(drawn.baseline(), c.baseline(), "ベースラインは描く項目の欄");
+            assertEquals(18f, c.fontHeight(), 0.01f, "font-size の高さ");
+            assertTrue(c.baseline() > 0f && c.baseline() < 30f, "ベースラインは行の中: " + c.baseline());
         }
     }
 

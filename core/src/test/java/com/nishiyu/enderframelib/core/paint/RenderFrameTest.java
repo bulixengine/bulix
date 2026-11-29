@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.UiView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -69,14 +69,14 @@ class RenderFrameTest {
             RenderFrame f = frameOf(v.ui(), null, t += 16);
             assertNotNull(f.scene(), "ビューのフレームはシーンを持つ");
             PreparedFrame p = b.prepare(f);
-            List<DisplayItem> drawn = com.nishiyu.enderframelib.common.TestItems.drawn(f);
+            List<TestItem> drawn = com.nishiyu.enderframelib.common.TestItems.drawn(f);
             assertFalse(drawn.isEmpty(), "シーンから描く項目がある");
             assertFalse(p.needsRepaint(), "何も変わらなければ描き直しは要らない");
             assertNotNull(p.damage());
             assertTrue(p.damage().isEmpty());
             assertSame(f, p.frame());
 
-            DisplayItem paint = drawn.stream().filter(i -> i.type() != ElementType.NODE && i.width() > 0).findFirst().orElseThrow();
+            TestItem paint = drawn.stream().filter(i -> i.type() != ElementType.NODE && i.width() > 0).findFirst().orElseThrow();
             RenderFrame withOverlay = frameOf(v.ui(), new OverlayOps().rect("ov", "ov_r", paint.x() + 90, paint.y() + 90, paint.width(),
                     paint.height(), 0xFF3366AA).build(), t += 16);
             PreparedFrame q = b.prepare(withOverlay);

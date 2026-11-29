@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import org.junit.jupiter.api.Assumptions;
@@ -34,7 +34,7 @@ class TextFieldOverlayTest {
         return face;
     }
 
-    private static DisplayItem part(DrawOps ops, String part) {
+    private static TestItem part(DrawOps ops, String part) {
         return TestItems.of(ops).stream().filter(it -> it.id().endsWith(part)).findFirst().orElse(null);
     }
 
@@ -50,7 +50,7 @@ class TextFieldOverlayTest {
         OutlineFontFace face = faceOrSkip(el);
         TextEditing.State st = new TextEditing.State(3);
         DrawOps out = build("f", el, face, "hello", false, st);
-        DisplayItem caret = part(out, "_caret");
+        TestItem caret = part(out, "_caret");
         assertNotNull(caret);
         float expected = (el.x() + el.bL()) + TextFieldOverlay.PAD + face.positions("hello", TextFieldOverlay.style(el))[3];
         assertEquals(Math.round(expected), caret.x(), "キャレットが 3 文字目の境目に無い");
@@ -69,7 +69,7 @@ class TextFieldOverlayTest {
         TextEditing.State st = new TextEditing.State(4); // 2 行目の "c" の後
         st.anchor = 1;                                   // 1 行目の "a" の後から選択
         DrawOps out = build("t", el, face, text, true, st);
-        DisplayItem sel0 = part(out, "_sel0"), sel1 = part(out, "_sel1"), caret = part(out, "_caret");
+        TestItem sel0 = part(out, "_sel0"), sel1 = part(out, "_sel1"), caret = part(out, "_caret");
         assertNotNull(sel0, "1 行目の選択が無い");
         assertNotNull(sel1, "2 行目の選択が無い");
         assertNotNull(caret);
@@ -88,7 +88,7 @@ class TextFieldOverlayTest {
         st.startComposition();
         st.updateComposition("xyz", 1);
         DrawOps out = build("f", el, face, "ab", false, st);
-        DisplayItem pre = part(out, "_ime_txt"), caret = part(out, "_caret");
+        TestItem pre = part(out, "_ime_txt"), caret = part(out, "_caret");
         assertNotNull(pre);
         assertEquals("xyz", pre.text());
         assertTrue(caret.x() > pre.x() && caret.x() < pre.x() + pre.width(), "キャレットが未確定文字の中に無い");

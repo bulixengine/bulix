@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
@@ -72,17 +72,17 @@ class ScrollIndexReuseTest {
             String sid = backend.sessionId();
             view.mouseMove(60, 100, sid);
             Object rootBefore = view.ui().scene().root;
-            List<DisplayItem> before = TestItems.of(view.ui());
+            List<TestItem> before = TestItems.of(view.ui());
             PaintOffsets beforeOff = TestItems.offsets(view.ui()).snapshot();
             view.scroll(0, -2, sid);
             view.frame(1016, backend, true);
-            List<DisplayItem> after = TestItems.of(view.ui());
+            List<TestItem> after = TestItems.of(view.ui());
             PaintOffsets afterOff = TestItems.offsets(view.ui());
             assertSame(rootBefore, view.ui().scene().root, "スクロールだけでシーンを組み直してはならない");
             assertEquals(before.size(), after.size(), "組んだ列の形はスクロールで変わらない（中身はスクロール 0 で組む）");
             int changed = 0;
             for (int i = 0; i < before.size(); i++) {
-                DisplayItem it = after.get(i);
+                TestItem it = after.get(i);
                 assertEquals(before.get(i).id(), it.id(), "同じ並び: " + it.id());
                 assertEquals(before.get(i).x(), it.x(), "位置は変わらない（スクロール量は平行移動で足す）: " + it.id());
                 assertEquals(before.get(i).y(), it.y(), "位置は変わらない（スクロール量は平行移動で足す）: " + it.id());

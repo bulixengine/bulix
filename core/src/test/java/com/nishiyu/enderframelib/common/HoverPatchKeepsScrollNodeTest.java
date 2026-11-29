@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -27,14 +27,14 @@ class HoverPatchKeepsScrollNodeTest {
                 + "<div id=\"outer\">" + cards + "</div>";
     }
 
-    private static long contentNodes(List<DisplayItem> items) {
+    private static long contentNodes(List<TestItem> items) {
         return items.stream().filter(i -> i.type() == ElementType.NODE && i.id().endsWith("_scrollc")).count();
     }
 
     /** 同じ id の項目が 2 つ並ばない（差分パッチが箱の記憶へ節を混ぜると、次の通常の組み立てで二重に出る）。 */
-    private static void assertNoDuplicateIds(List<DisplayItem> items, String where) {
+    private static void assertNoDuplicateIds(List<TestItem> items, String where) {
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (DisplayItem it : items) assertTrue(seen.add(it.id()), where + ": 同じ id の項目が 2 つある: " + it.id());
+        for (TestItem it : items) assertTrue(seen.add(it.id()), where + ": 同じ id の項目が 2 つある: " + it.id());
     }
 
     @Test

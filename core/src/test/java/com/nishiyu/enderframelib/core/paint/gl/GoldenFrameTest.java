@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -31,11 +31,11 @@ class GoldenFrameTest {
     private static final long T0 = 10_000L;
     private static final String RESOURCE = "/golden/frames.txt";
 
-    private static long itemsHash(List<DisplayItem> items, PaintOffsets offsets) {
+    private static long itemsHash(List<TestItem> items, PaintOffsets offsets) {
         PaintOffsets off = offsets != null ? offsets : PaintOffsets.EMPTY;
         CRC32 c = new CRC32();
         StringBuilder sb = new StringBuilder();
-        for (DisplayItem it : items) {
+        for (TestItem it : items) {
             sb.setLength(0);
             sb.append(it.id()).append('|') /* key() はプロセス内の採番で他のテストの影響を受けるので ID 文字列で */.append(it.type()).append('|')
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.width()).append(',').append(it.height()).append('|')
@@ -61,7 +61,7 @@ class GoldenFrameTest {
 
     private static void record(Map<String, String> out, String name, StandaloneView v, SoftwareRenderBackend sw, long now) {
         v.frame(now, sw, true);
-        List<DisplayItem> items = TestItems.of(v.ui());
+        List<TestItem> items = TestItems.of(v.ui());
         out.put(name, Long.toHexString(pixelsHash(sw.pixmap().pixels())) + " "
                 + Long.toHexString(itemsHash(items, TestItems.offsets(v.ui()))) + " " + items.size());
     }

@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -245,7 +245,7 @@ public final class OpItem implements PaintItem {
 
     @Override
     public long parentKey() {
-        if (parentOverride != null) return parentOverride.isEmpty() ? 0L : DisplayItem.keyOf(parentOverride);
+        if (parentOverride != null) return parentOverride.isEmpty() ? 0L : PaintKeys.keyOf(parentOverride);
         return hints != null ? hints.parentKey() : ownerParentKey;
     }
 
@@ -286,31 +286,12 @@ public final class OpItem implements PaintItem {
         return reused ? new OpItem(this) : this;
     }
 
-    @Override
-    public RenderMeta metaValue() {
-        if (!hasMeta) return null;
-        RenderHints hv;
-        if (hints != null) {
-            hv = hints;
-            ShadowShape ss = shadowShape();
-            if (ss != hv.shadowShape()) hv = hv.withShadowShape(ss);
-            ShaderGradient sg = shaderGradient();
-            if (sg != hv.shaderGradient()) hv = hv.withShaderGradient(sg);
-        } else if (owner) {
-            hv = new RenderHints(ownerParentId, ownerParentKey, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f,
-                    ownerRelativeOrigin, font);
-        } else {
-            hv = RenderHints.NONE;
-        }
-        if (parentOverride != null) hv = hv.withParentId(parentOverride);
-        if (layerOverride != null) hv = hv.withLayer(layerOverride);
-        return new RenderMeta(clip, radii, circle, fontHeight, baseline, lineHeight, originX, originY, itemCount, interactive, rounded, hv);
-    }
-
-    /** 値の項目にしたもの（テストの道具・調べ用。呼ぶたびに作る。M3b-4.30 で {@code DisplayItem} とともに消す）。 */
-    public DisplayItem toDisplayItem() {
-        return new DisplayItem(id(), base, type, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot,
-                transitionDuration, anim, fitMode, metaValue(), key);
+    /**
+     * 算出値の {@code pointer-events: none} を付帯情報に持つか（描画は読まない。当たり判定はシーンから答える。テストの道具が部品に載ったことを
+     * 確かめるためだけに読む）。
+     */
+    public boolean pointerEventsNone() {
+        return hints != null && hints.pointerEventsNone();
     }
 
     @Override

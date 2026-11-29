@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.openjdk.jmh.annotations.*;
 
@@ -68,7 +68,7 @@ public class PipelineBench {
 
     /** 文書を一から組んで描く（前回の木も記憶も無い 1 回だけのフレーム）。 */
     @Benchmark
-    public List<DisplayItem> fullFrame() {
+    public List<TestItem> fullFrame() {
         return TestItems.of(FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK));
     }
 

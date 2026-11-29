@@ -13,10 +13,10 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.*;
 
 /**
- * {@link DisplayItem} の前値→次値の汎用トランジション補間および {@code @keyframes} アニメーションを評価する。
+ * 描く項目の前値→次値の汎用トランジション補間および {@code @keyframes} アニメーションを評価する。
  *
  * <p>以前は {@code PseudoTarget} を介して {@code :hover}/{@code :active}/{@code :focus} の 4 プロパティだけを
- * 特例補間していたが、状態がスタイル解決の入力になったことで、再スタイル後の {@link DisplayItem} の目標値変化を
+ * 特例補間していたが、状態がスタイル解決の入力になったことで、再スタイル後の描く項目の目標値変化を
  * そのまま検知して補間する一般化された仕組みとなった。
  */
 public class CssAnimator {

@@ -15,7 +15,7 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 
 import java.util.List;
 import java.util.Map;
@@ -143,7 +143,7 @@ final class PaintSupport {
             }
         }
         RenderMeta finalMeta = meta == null && hints == RenderHints.NONE ? null : (meta != null ? meta : RenderMeta.EMPTY).withHints(hints);
-        long itemKey = key == 0L ? DisplayItem.keyOf(id) : key;
+        long itemKey = key == 0L ? PaintKeys.keyOf(id) : key;
         int flags = elements.flags();
         if (animDef == OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS) {
             animDef = AnimationSpec.NONE;

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.css.CssPropertyIndex;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -18,7 +18,7 @@ public class FirstLinePseudoElementTest {
 
     private static final int W = 320, H = 200;
 
-    private static List<DisplayItem> displayItems(String html) {
+    private static List<TestItem> displayItems(String html) {
         UiDocumentCompiler compiler = new UiDocumentCompiler();
         Document doc = compiler.parseDocument(html, "", W, H);
         return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
@@ -40,13 +40,13 @@ public class FirstLinePseudoElementTest {
                 + "p{margin:0;width:90px;font:16px/22px monospace;color:#000} "
                 + "p::first-line{color:#e11;font-weight:bold;background-color:#ff0;text-transform:uppercase}</style>"
                 + "<p>alpha beta gamma delta</p>";
-        List<DisplayItem> items = displayItems(html);
-        List<DisplayItem> texts = items.stream().filter(i -> i.type() == ElementType.TEXT).toList();
+        List<TestItem> items = displayItems(html);
+        List<TestItem> texts = items.stream().filter(i -> i.type() == ElementType.TEXT).toList();
         assertTrue(texts.size() >= 3, "2 行以上に折り返す: " + texts.size());
 
         float firstY = texts.get(0).y();
         boolean sawLine1 = false, sawLine2 = false;
-        for (DisplayItem t : texts) {
+        for (TestItem t : texts) {
             boolean isLine1 = Math.abs(t.y() - firstY) < 1f;
             if (isLine1) {
                 sawLine1 = true;
@@ -62,7 +62,7 @@ public class FirstLinePseudoElementTest {
         }
         assertTrue(sawLine1 && sawLine2, "1 行目と 2 行目が揃う");
 
-        List<DisplayItem> flBgs = items.stream()
+        List<TestItem> flBgs = items.stream()
                 .filter(i -> i.type() == ElementType.RECT && i.id().contains("_flbg_"))
                 .toList();
         assertEquals(1, flBgs.size(), "::first-line の背景 RECT が 1 つ出る");
@@ -88,10 +88,10 @@ public class FirstLinePseudoElementTest {
         String html = "<style>body{margin:0} p{margin:0;width:110px;font:12px/16px monospace;color:#000} "
                 + "p::first-line{font-size:28px;color:#00f}</style>"
                 + "<p>WWWWWWWWWW tail</p>";
-        List<DisplayItem> texts = displayItems(html).stream().filter(i -> i.type() == ElementType.TEXT).toList();
+        List<TestItem> texts = displayItems(html).stream().filter(i -> i.type() == ElementType.TEXT).toList();
         assertEquals(2, texts.size(), "28px により 2 行に折り返す: " + texts);
-        assertTrue(texts.get(0).meta().fontHeight() >= 27.5f, "1 行目は 28px");
-        assertTrue(texts.get(1).meta().fontHeight() <= 12.5f, "2 行目は 12px に戻る");
+        assertTrue(texts.get(0).fontHeight() >= 27.5f, "1 行目は 28px");
+        assertTrue(texts.get(1).fontHeight() <= 12.5f, "2 行目は 12px に戻る");
         assertEquals(0xFF0000FF, texts.get(0).color());
         assertEquals(0xFF000000, texts.get(1).color());
     }
@@ -102,11 +102,11 @@ public class FirstLinePseudoElementTest {
                 + "p:first-line{color:#c00;font-weight:bold} "
                 + ".keep{color:#080}</style>"
                 + "<p><span>one</span> <span class=keep>two</span> threefourfive sixseven</p>";
-        List<DisplayItem> texts = displayItems(html).stream().filter(i -> i.type() == ElementType.TEXT).toList();
+        List<TestItem> texts = displayItems(html).stream().filter(i -> i.type() == ElementType.TEXT).toList();
         float firstY = texts.get(0).y();
-        DisplayItem one = texts.stream().filter(t -> t.text().contains("one")).findFirst().orElseThrow();
-        DisplayItem two = texts.stream().filter(t -> t.text().contains("two")).findFirst().orElseThrow();
-        DisplayItem tail = texts.stream().filter(t -> Math.abs(t.y() - firstY) > 10f).findFirst().orElseThrow();
+        TestItem one = texts.stream().filter(t -> t.text().contains("one")).findFirst().orElseThrow();
+        TestItem two = texts.stream().filter(t -> t.text().contains("two")).findFirst().orElseThrow();
+        TestItem tail = texts.stream().filter(t -> Math.abs(t.y() - firstY) > 10f).findFirst().orElseThrow();
 
         assertEquals(0xFFCC0000, one.color(), "明示上書きのない span は ::first-line の色を受け継ぐ");
         assertEquals("bold", one.events().get("font-weight"));

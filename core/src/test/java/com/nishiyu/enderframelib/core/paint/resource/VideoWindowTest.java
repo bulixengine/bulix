@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.resource;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
 import com.nishiyu.enderframelib.core.media.NativeVideoApi;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 
@@ -57,9 +57,8 @@ class VideoWindowTest {
         }
     }
 
-    private static DisplayItem video(String src, Map<String, String> events) {
-        return new DisplayItem("v", "v", ElementType.VIDEO, 0, 0, 2, 2, src, 0, 0, events,
-                0, 1f, 0, 0, 1f, 1f, 0, 0, null, null, null);
+    private static TestItem video(String src, Map<String, String> events) {
+        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 2, 2).text(src).events(events).anim(null).fit(null).build();
     }
 
     @Test
@@ -67,7 +66,7 @@ class VideoWindowTest {
         Fake fake = new Fake();
         ImageProvider.Web web = new ImageProvider.Web(true).nativeVideo(fake::api);
         try {
-            DisplayItem item = video("http://127.0.0.1:9/clip.mp4", Map.of("media-loop", "1"));
+            TestItem item = video("http://127.0.0.1:9/clip.mp4", Map.of("media-loop", "1"));
             ImageProvider.Image img = null;
             long end = System.currentTimeMillis() + 5000;
             while (img == null && System.currentTimeMillis() < end) {

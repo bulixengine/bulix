@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.common.UiView;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.BaselineEntry;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.ScenarioTarget;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.io.IOException;

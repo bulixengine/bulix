@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -271,14 +271,14 @@ final class WalkSupport {
     static void addMovingNode(OpList elements, String id, WalkBox box, RenderMeta meta, RenderMeta movingNodeMeta) {
         ItemProps events = new ItemProps();
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
-        long nodeKey = nodeHandle > 0 ? DisplayItem.nodeKeyOf(nodeHandle) : 0L;
+        long nodeKey = nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L;
         events.parentId(box.node != null ? box.node.key() : id, nodeKey);
         events.pointerEventsNone();
         boolean isV = id.endsWith("_scrollv"), isH = !isV && id.endsWith("_scrollh");
-        long movingKey = nodeHandle > 0 ? (isV ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_NODE_V)
-                : isH ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_NODE_H)
-                : id.endsWith(SceneWalker.SCROLL_CONTENT_SUFFIX) ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLL_CONTENT)
-                : DisplayItem.nodeKeyOf(nodeHandle)) : 0L;
+        long movingKey = nodeHandle > 0 ? (isV ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_V)
+                : isH ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H)
+                : id.endsWith(SceneWalker.SCROLL_CONTENT_SUFFIX) ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLL_CONTENT)
+                : PaintKeys.nodeKeyOf(nodeHandle)) : 0L;
         RenderMeta baseMeta = (meta == null ? RenderMeta.EMPTY : movingNodeMeta).withHints(events.hints());
         addElement(elements, id, id, ElementType.NODE, box.x(), box.y(), box.w(), box.h(), "", 0, 0, events,
                 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, baseMeta, movingKey);
@@ -309,7 +309,7 @@ final class WalkSupport {
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
         String ownerId = box.node.key();
         ItemProps sbEvents = new ItemProps();
-        sbEvents.parentId(ownerId, nodeHandle > 0 ? DisplayItem.nodeKeyOf(nodeHandle) : 0L);
+        sbEvents.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, sbEvents.hints());
         int bar = SCROLLBAR_BAR;
         if (verticalTrack(box.layer, box.x(), box.y(), track)) {
@@ -320,7 +320,7 @@ final class WalkSupport {
             float thumbY = trackY + (trackH - thumbH) * Math.clamp(curY / maxScrollY, 0f, 1f);
             addElement(scratch, ownerId, box.node.partKey(12, "_sb_vt"), ElementType.RECT, trackX, trackY, bar, trackH, "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
-                    nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_TRACK_V) : 0L);
+                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_TRACK_V) : 0L);
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
@@ -329,12 +329,12 @@ final class WalkSupport {
                 content.fy0 = thumbY - Math.round(thumbY);
                 addMovingNode(scratch, content.thumbVId, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
-                thumbEvents.parentId(content.thumbVId, nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_NODE_V) : 0L);
+                thumbEvents.parentId(content.thumbVId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_V) : 0L);
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, thumbEvents.hints());
             }
             addElement(scratch, ownerId, box.node.partKey(14, "_sb_v"), ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
-                    nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_V) : 0L);
+                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_V) : 0L);
         }
         if (horizontalTrack(box.layer, box.x(), box.y(), track)) {
             float trackX = track[0], trackY = track[1];
@@ -344,7 +344,7 @@ final class WalkSupport {
             float thumbX = trackX + (trackW - thumbW) * Math.clamp(curX / maxScrollX, 0f, 1f);
             addElement(scratch, ownerId, box.node.partKey(15, "_sb_ht"), ElementType.RECT, trackX, trackY, trackW, bar, "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
-                    nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_TRACK_H) : 0L);
+                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_TRACK_H) : 0L);
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
@@ -353,12 +353,12 @@ final class WalkSupport {
                 content.fx0 = thumbX - Math.round(thumbX);
                 addMovingNode(scratch, content.thumbHId, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
-                thumbEvents.parentId(content.thumbHId, nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_NODE_H) : 0L);
+                thumbEvents.parentId(content.thumbHId, nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_NODE_H) : 0L);
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, thumbEvents.hints());
             }
             addElement(scratch, ownerId, box.node.partKey(17, "_sb_h"), ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
-                    nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_H) : 0L);
+                    nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_SCROLLBAR_H) : 0L);
         }
         return true;
     }

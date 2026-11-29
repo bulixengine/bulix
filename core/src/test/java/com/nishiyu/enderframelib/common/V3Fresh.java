@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
@@ -19,7 +19,7 @@ import java.util.List;
 final class V3Fresh {
     private V3Fresh() { }
 
-    static List<DisplayItem> displayList(UiView ui) {
+    static List<TestItem> displayList(UiView ui) {
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);

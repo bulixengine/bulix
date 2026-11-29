@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -304,10 +304,10 @@ class SceneEmitterIncrementalTest {
                     op = IncrementalOracleTest.mutate(v, rnd, step);
                 }
                 DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
-                List<DisplayItem> inc = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
+                List<TestItem> inc = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
                 DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                         .emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
-                List<DisplayItem> fresh = TestItems.of(freshScene, dyn, v.doc.sheet.keyframes);
+                List<TestItem> fresh = TestItems.of(freshScene, dyn, v.doc.sheet.keyframes);
                 for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
                     if (!inc.get(i).equals(fresh.get(i))) {
                         throw new AssertionError(kind + " step " + step + " (" + op + " on " + target.tag + ") #" + i
@@ -371,7 +371,7 @@ class SceneEmitterIncrementalTest {
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
             DynamicSceneState dyn = DynamicSceneState.of(scroll, v.vw, v.vh);
-            List<DisplayItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
+            List<TestItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
             DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                     .emit(v.frame(), v.boxRoot, v.vw, v.vh);
             assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), inc, "scrollY=" + y);

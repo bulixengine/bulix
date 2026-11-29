@@ -14,7 +14,7 @@ import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuTreeStore;
 import com.nishiyu.enderframelib.core.paint.gpu.RectRenderer;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
@@ -50,10 +50,10 @@ class VkDeviceAndRendererTest {
         assertTrue(msgs.isEmpty(), "Vulkan validation messages: " + msgs);
     }
 
-    private static DisplayItem item(String id, int x, int y, int w, int h, int argb, int radius, float opacity,
+    private static TestItem item(String id, int x, int y, int w, int h, int argb, int radius, float opacity,
                                     float tx, float ty, float sx, float sy, float rot) {
-        return new DisplayItem(id, id, ElementType.RECT, x, y, w, h, null, 0, argb, null, radius, opacity,
-                tx, ty, sx, sy, rot, 0, null, null, null);
+        return TestItem.builder(id, ElementType.RECT).bounds(x, y, w, h).bg(argb).events(null).radius(radius).opacity(opacity)
+                .transform(tx, ty, sx, sy, rot).anim(null).fit(null).build();
     }
 
     private static int[] drawRectsVk(VkDevice dev, GpuTreeStore st, RectRenderer rr, GpuTexture target, GpuTexture dummy, int count) {
@@ -103,7 +103,7 @@ class VkDeviceAndRendererTest {
              GpuTexture dummy = dev.createTexture(TextureDesc.rgba8(1, 1, false))) {
             GpuSceneSync sync = new GpuSceneSync(st.trees);
             Random r = new Random(42);
-            List<DisplayItem> items = new ArrayList<>();
+            List<TestItem> items = new ArrayList<>();
             SimdTileSoftwareRenderer cpu = new SimdTileSoftwareRenderer(W, H);
             for (int i = 0; i < 70; i++) {
                 int x = r.nextInt(W + 20) - 10;
@@ -122,7 +122,7 @@ class VkDeviceAndRendererTest {
             assertClose(cpu.pixels(), vkPx, 2, "Vulkan RectRenderer vs CPU 70 rounded rects");
 
             // 更新・並べ替え・削除
-            List<DisplayItem> pair = new ArrayList<>(List.of(
+            List<TestItem> pair = new ArrayList<>(List.of(
                     item("a", 20, 20, 80, 60, 0xFFFF0000, 6, 1f, 0, 0, 1, 1, 0),
                     item("b", 50, 40, 80, 60, 0xFF0000FF, 0, 0.5f, 25, 10, 1, 1, 0)));
             n = sync.sync(pair);

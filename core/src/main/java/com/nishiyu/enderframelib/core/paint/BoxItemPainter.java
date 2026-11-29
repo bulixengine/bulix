@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter.BorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderHints;
@@ -154,7 +154,7 @@ final class BoxItemPainter {
         try {
             String key = box.node.key();
             int handle = box.node.paintHandle();
-            ItemProps props = new ItemProps().parentId(key, handle > 0 ? DisplayItem.nodeKeyOf(handle) : 0L);
+            ItemProps props = new ItemProps().parentId(key, handle > 0 ? PaintKeys.nodeKeyOf(handle) : 0L);
             PaintSupport.addElement(elements, key, key + "_backdrop", ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
                     opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, 0L);
         } finally {
@@ -264,7 +264,7 @@ final class BoxItemPainter {
         ClipRect normalizedClip = clipRect;
         RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy,
                 itemCount, interactive, anchorEvents.hints());
-        long nodeKey = box.node != null ? DisplayItem.nodeKeyOf(box.node.paintHandle()) : 0L;
+        long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L;
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
         try {
@@ -325,7 +325,7 @@ final class BoxItemPainter {
                     // 何が壊れていたか: ここが RANGE を出していたため、progress / meter が
                     // つまみ付きのスライダーとして描かれていた。進捗バーの描画実装
                     // (ControlElementRenderer.renderProgressElement) は呼ばれない死にコードだった。
-                    long progressKey = box.node != null ? DisplayItem.keyOf(box.node.paintHandle(), DisplayItem.PART_PROGRESS) : 0L;
+                    long progressKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_PROGRESS) : 0L;
                     addElement(elements, id, id + "_progress", ElementType.PROGRESS, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val + ":" + min + ":" + max, color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, progressKey);
                 }
                 case "svg" -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntIterator;
@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 1 つのビュー（セッション）の補間の状態（{@link CssAnimator.AnimState}）を、<b>節ごと</b>に持つ表（M3b-4b-2）。
  *
- * <p>CSS の遷移は要素ごとなので、状態は節の番号（{@link DisplayItem#nodeHandleOf} で項目の鍵から引く）ごとにまとめ、その中で部品
+ * <p>CSS の遷移は要素ごとなので、状態は節の番号（{@link PaintKeys#nodeHandleOf} で項目の鍵から引く）ごとにまとめ、その中で部品
  * （項目の ID。背景・枠線・文字の断片など）ごとに持つ。部品の鍵（{@code 節 << 16 | 部品}）は項目ごとに一意でない（キャンバスの背景と
  * body の背景が同じ鍵、背景のタイルは 16 枚を超えると折り返す）ので、節の中では項目の ID で引く。節を持たない項目（文字列から作った鍵）は
  * 番号 0 の節にまとめる。</p>
@@ -79,7 +79,7 @@ public final class AnimationStates {
     /** 項目 {@code el} の持ち主の節の番号（文字列から作った鍵・鍵の無い項目は 0）。 */
     static int nodeOf(PaintItem el) {
         long key = el.key();
-        return key == 0L || (key & DisplayItem.STRING_KEY_BIT) != 0 ? 0 : DisplayItem.nodeHandleOf(key);
+        return key == 0L || (key & PaintKeys.STRING_KEY_BIT) != 0 ? 0 : PaintKeys.nodeHandleOf(key);
     }
 
     private static String partOf(PaintItem el) {

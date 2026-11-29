@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -29,12 +29,12 @@ final class MutationScenario {
         return LOG.isEmpty() ? "" : LOG.get(LOG.size() - 1);
     }
 
-    static String sig(DisplayItem i) {
+    static String sig(TestItem i) {
         return i.id() + "|" + i.baseId() + "|" + i.type() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height()
                 + "|" + i.text() + "|" + i.color() + "|" + i.bgColor() + "|" + i.radius() + "|" + i.opacity()
                 + "|" + i.translateX() + "," + i.translateY() + "," + i.scaleX() + "," + i.scaleY() + "," + i.rotate()
                 + "|" + i.transitionDuration() + "|" + i.events() + "|" + (i.animDef() == null ? "" : i.animDef().frames().size())
-                + (Boolean.getBoolean("matrix.sigclip") ? "|clip=" + (i.meta() == null ? null : i.meta().clipRect()) : "");
+                + (Boolean.getBoolean("matrix.sigclip") ? "|clip=" + (i.hasMeta() ? i.clipRect() : null) : "");
     }
 
     static void elements(HtmlNode node, List<HtmlElement> out) {
@@ -58,7 +58,7 @@ final class MutationScenario {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
             // 本物のバックエンドは描くたびに全項目の補間状態を更新する（ヒットテストはその値を読む）
             long nowMs = frame.frame().nowMs();
-            for (DisplayItem it : TestItems.drawn(frame.frame())) com.nishiyu.enderframelib.core.paint.CssAnimator.getValuesAt(sessionId(), it, nowMs);
+            for (TestItem it : TestItems.drawn(frame.frame())) com.nishiyu.enderframelib.core.paint.CssAnimator.getValuesAt(sessionId(), it, nowMs);
         }
         @Override public com.nishiyu.enderframelib.core.raster.Pixmap pixmap() { return tiny.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
@@ -157,7 +157,7 @@ final class MutationScenario {
                 view.frame(now, backend, true);
                 List<String> sigs = new ArrayList<>();
                 java.util.Set<String> ids = new java.util.HashSet<>();
-                for (DisplayItem it : TestItems.of(view.ui())) {
+                for (TestItem it : TestItems.of(view.ui())) {
                     assertTrue(ids.add(it.id()), "seed " + seed + " step " + step + ": 項目の id が重複: " + it.id());
                     sigs.add(sig(it));
                 }

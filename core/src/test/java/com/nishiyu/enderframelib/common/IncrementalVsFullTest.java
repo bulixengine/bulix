@@ -437,7 +437,7 @@ class IncrementalVsFullTest {
 
     private static java.util.Map<String, Object> clipsOf(StandaloneView v, String prefix) {
         java.util.Map<String, Object> out = new java.util.TreeMap<>();
-        for (var it : TestItems.of(v.ui())) if (it.id().startsWith(prefix)) out.put(it.id(), it.meta() == null ? null : it.meta().clipRect());
+        for (var it : TestItems.of(v.ui())) if (it.id().startsWith(prefix)) out.put(it.id(), it.hasMeta() ? it.clipRect() : null);
         return out;
     }
 

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,16 +91,16 @@ class BoundedModelCheckTest {
         return ops;
     }
 
-    private static String sig(DisplayItem i) {
+    private static String sig(TestItem i) {
         return i.id() + "|" + i.baseId() + "|" + i.type() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height()
                 + "|" + i.text() + "|" + i.color() + "|" + i.bgColor() + "|" + i.radius() + "|" + i.opacity()
                 + "|" + i.translateX() + "," + i.translateY() + "," + i.scaleX() + "," + i.scaleY() + "," + i.rotate()
-                + "|" + i.events() + "|" + i.meta();
+                + "|" + i.events() + "|" + i.metaString();
     }
 
-    private static List<String> sigs(List<DisplayItem> items) {
+    private static List<String> sigs(List<TestItem> items) {
         List<String> out = new ArrayList<>();
-        for (DisplayItem i : items) out.add(sig(i));
+        for (TestItem i : items) out.add(sig(i));
         return out;
     }
 

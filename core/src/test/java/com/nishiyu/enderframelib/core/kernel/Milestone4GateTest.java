@@ -49,13 +49,13 @@ class Milestone4GateTest {
 
     @Test
     void itemKeysIsGoneAndKeysComeFromTheKernelAtomTable() throws IOException {
-        assertFalse(Files.exists(MAIN.resolve("core/paint/model/ItemKeys.java")), "ItemKeys は削除済み（鍵は DisplayItem.keyOf = AtomTable）");
+        assertFalse(Files.exists(MAIN.resolve("core/paint/model/ItemKeys.java")), "ItemKeys は削除済み（鍵は PaintKeys.keyOf = AtomTable）");
         try (var files = Files.walk(MAIN)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                 assertFalse(Files.readString(p).contains("ItemKeys."), p + " が ItemKeys を参照している");
             }
         }
-        assertTrue(Files.readString(MAIN.resolve("core/paint/model/DisplayItem.java")).contains("AtomTable.shared().intern(id)"));
+        assertTrue(Files.readString(MAIN.resolve("core/paint/model/PaintKeys.java")).contains("AtomTable.shared().intern(id)"));
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -32,11 +32,11 @@ public class VerticalWritingTest {
             return TestBoxes.root(compiler.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
         }
 
-        List<DisplayItem> render(TestBoxes.Box root) {
+        List<TestItem> render(TestBoxes.Box root) {
             return TestItems.of(FrameRender.document(doc, W, H, FontResolver.FALLBACK));
         }
 
-        List<DisplayItem> render() {
+        List<TestItem> render() {
             return render(layout());
         }
     }
@@ -50,13 +50,13 @@ public class VerticalWritingTest {
         return null;
     }
 
-    private static List<DisplayItem> texts(List<DisplayItem> items) {
-        List<DisplayItem> out = new ArrayList<>();
-        for (DisplayItem it : items) if (it.type() == ElementType.TEXT) out.add(it);
+    private static List<TestItem> texts(List<TestItem> items) {
+        List<TestItem> out = new ArrayList<>();
+        for (TestItem it : items) if (it.type() == ElementType.TEXT) out.add(it);
         return out;
     }
 
-    private static DisplayItem item(List<DisplayItem> items, String id) {
+    private static TestItem item(List<TestItem> items, String id) {
         return items.stream().filter(i -> i.id().equals(id)).findFirst().orElse(null);
     }
 
@@ -146,7 +146,7 @@ public class VerticalWritingTest {
         TestBoxes.Box wrapper = v.paintChildren().get(0);
         assertEquals(v.x() + 3, wrapper.x(), 0.01f, "行は左端から積む");
         assertEquals(v.y() + 3 + wrapper.w(), wrapper.y(), 0.01f, "-90° 回転は上へ w だけ張り出す");
-        DisplayItem n = item(c.render(root), wrapper.node.key());
+        TestItem n = item(c.render(root), wrapper.node.key());
         assertNotNull(n);
         assertEquals(-90f, n.rotate(), 0.001f);
     }
@@ -197,19 +197,19 @@ public class VerticalWritingTest {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:100px;width:50px'>abc def ghi</div>");
         TestBoxes.Box root = c.layout();
         TestBoxes.Box wrapper = find(root, "v").paintChildren().get(0);
-        DisplayItem n = item(c.render(root), wrapper.node.key());
+        TestItem n = item(c.render(root), wrapper.node.key());
         assertNotNull(n, "回転を持つ錨");
         assertEquals(90f, n.rotate(), 0.001f);
-        assertEquals(0f, n.meta().originX(), 0.001f, "原点は左上");
-        assertEquals(0f, n.meta().originY(), 0.001f);
+        assertEquals(0f, n.originX(), 0.001f, "原点は左上");
+        assertEquals(0f, n.originY(), 0.001f);
     }
 
     @Test
     public void mixedOrientationSplitsUprightCharacters() {
         // 日本語は 1 字ずつ -90°（回転を打ち消して正立）、ラテンは寝かせたまま 1 つの塊
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:300px'>日本語abc</div>");
-        List<DisplayItem> t = texts(c.render());
-        assertEquals(4, t.size(), "日・本・語 + abc: " + t.stream().map(DisplayItem::text).toList());
+        List<TestItem> t = texts(c.render());
+        assertEquals(4, t.size(), "日・本・語 + abc: " + t.stream().map(TestItem::text).toList());
         assertEquals("日", t.get(0).text());
         assertEquals("本", t.get(1).text());
         assertEquals("語", t.get(2).text());
@@ -225,7 +225,7 @@ public class VerticalWritingTest {
     @Test
     public void uprightOrientationStandsEveryCharacterUp() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;text-orientation:upright;height:300px'>ab日</div>");
-        List<DisplayItem> t = texts(c.render());
+        List<TestItem> t = texts(c.render());
         assertEquals(3, t.size());
         assertTrue(t.stream().allMatch(i -> i.rotate() == -90f));
     }
@@ -233,7 +233,7 @@ public class VerticalWritingTest {
     @Test
     public void sidewaysOrientationKeepsEverythingRotated() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;text-orientation:sideways;height:300px'>日本語abc</div>");
-        List<DisplayItem> t = texts(c.render());
+        List<TestItem> t = texts(c.render());
         assertTrue(t.stream().allMatch(i -> i.rotate() == 0f), "全て寝かせたまま（打ち消しの回転なし）");
         assertEquals("日本語abc", joined(t));
     }
@@ -241,7 +241,7 @@ public class VerticalWritingTest {
     @Test
     public void sidewaysWritingModeDoesNotStandCharactersUp() {
         Ctx c = new Ctx("<div id=v style='writing-mode:sideways-rl;height:300px'>日本語abc</div>");
-        List<DisplayItem> t = texts(c.render());
+        List<TestItem> t = texts(c.render());
         assertTrue(t.stream().allMatch(i -> i.rotate() == 0f));
         assertEquals("日本語abc", joined(t));
     }
@@ -249,14 +249,14 @@ public class VerticalWritingTest {
     @Test
     public void latinOnlyTextIsOneRunInMixed() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:300px'>hello world</div>");
-        List<DisplayItem> t = texts(c.render());
+        List<TestItem> t = texts(c.render());
         assertTrue(t.stream().allMatch(i -> i.rotate() == 0f));
         assertEquals("hello world", joined(t), "ラテンだけなら字ごとに割らない（単語ごとの断片のまま）");
     }
 
-    private static String joined(List<DisplayItem> t) {
+    private static String joined(List<TestItem> t) {
         StringBuilder sb = new StringBuilder();
-        for (DisplayItem i : t) sb.append(i.text());
+        for (TestItem i : t) sb.append(i.text());
         return sb.toString().strip();
     }
 

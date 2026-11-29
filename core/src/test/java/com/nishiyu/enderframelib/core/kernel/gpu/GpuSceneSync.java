@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.kernel.gpu;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 
 import java.util.List;
 
@@ -8,7 +8,7 @@ import java.util.List;
  * 【テスト専用】表示項目の並び（矩形だけ）を {@link PropertyTrees} へ流し込む。本番の書き手は {@code GlRectStream} の 1 系統で、
  * これは PropertyTrees のカーネル・GL 描画器を単体で検証するための道具（番人: {@code Milestone4GateTest.gpuSceneSyncStaysTestOnly}）。
  *
- * <p>{@code DisplayItem.key()} → プリミティブのスロットを覚え、
+ * <p>{@code TestItem.key()} → プリミティブのスロットを覚え、
  * 前のフレームと同じ項目は同じスロットの同じバイトに書くだけ（変化がなければ汚れも立たない）。
  * 消えた項目のスロットは次の {@link #sync} で解放される。定常状態の呼び出しは割り当て 0。
  *
@@ -38,11 +38,11 @@ public final class GpuSceneSync {
     }
 
     /** 反映した項目数（容量を超えた分は捨てる）。 */
-    public int sync(List<DisplayItem> items) {
+    public int sync(List<TestItem> items) {
         frame++;
         orderCount = 0;
         for (int i = 0, n = items.size(); i < n; i++) {
-            DisplayItem it = items.get(i);
+            TestItem it = items.get(i);
             if (orderCount >= order.length) break;
             long key = it.key();
             int slot = slotOf.get(key);
@@ -63,7 +63,7 @@ public final class GpuSceneSync {
         return orderCount;
     }
 
-    private void write(int slot, DisplayItem it) {
+    private void write(int slot, TestItem it) {
         boolean xf = it.translateX() != 0f || it.translateY() != 0f || it.scaleX() != 1f || it.scaleY() != 1f || it.rotate() != 0f;
         int t = xformOf[slot];
         float rx = it.x(), ry = it.y();

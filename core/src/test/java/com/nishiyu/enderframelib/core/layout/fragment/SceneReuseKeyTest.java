@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.paint.LayerOps;
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -114,8 +114,8 @@ class SceneReuseKeyTest {
                 assertEquals(want.get(i), got.get(i), what + ": 層 #" + i + " の値が作り直したシーンと違う");
             }
             assertEquals(want.size(), got.size(), what + ": 層の数");
-            List<DisplayItem> wi = TestItems.of(fresh, dyn, v.doc.sheet.keyframes);
-            List<DisplayItem> gi = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
+            List<TestItem> wi = TestItems.of(fresh, dyn, v.doc.sheet.keyframes);
+            List<TestItem> gi = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
             for (int i = 0; i < Math.min(wi.size(), gi.size()); i++) {
                 assertEquals(wi.get(i), gi.get(i), what + ": 項目 #" + i);
             }

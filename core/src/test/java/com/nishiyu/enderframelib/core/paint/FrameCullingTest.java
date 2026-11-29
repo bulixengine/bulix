@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.UiView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
@@ -153,7 +153,7 @@ class FrameCullingTest {
             UiView ui = v.ui();
             int all = TestItems.of(ui).size();
             ui.setPaintOffset("z", 1f, 0f);
-            List<DisplayItem> items = TestItems.drawn(ui.renderFrame(null, null, 0));
+            List<TestItem> items = TestItems.drawn(ui.renderFrame(null, null, 0));
             assertEquals(all, items.size(), "利用者の平行移動があるフレームは全部を組む");
         }
     }

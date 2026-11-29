@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -70,7 +70,7 @@ public class LayerDisplayListTest {
                 </div>
                 <div id="c" style="height: 20px; transform: translateX(4px);"></div>
                 """);
-        assertTrue(r.elements.stream().allMatch(e -> e.hints().layer() == null), "効果の無い文書にレイヤーがある");
+        assertTrue(r.elements.stream().allMatch(e -> e.layer() == null), "効果の無い文書にレイヤーがある");
     }
 
     @Test
@@ -180,16 +180,16 @@ public class LayerDisplayListTest {
     @Test
     public void nodeOpacityStaysOnTheAnchorForTheTransitionMachinery() {
         Rendered r = render("<div id=\"g\" style=\"opacity: 0.25; height: 10px; background: red;\"></div>");
-        DisplayItem anchor = r.elements.stream().filter(e -> e.id().equals("g")).findFirst().orElseThrow();
+        TestItem anchor = r.elements.stream().filter(e -> e.id().equals("g")).findFirst().orElseThrow();
         assertEquals(ElementType.NODE, anchor.type());
         assertEquals(0.25f, anchor.opacity(), 0.001f);
-        assertEquals(0.25f, anchor.hints().layer().opacity(), 0.001f);
+        assertEquals(0.25f, anchor.layer().opacity(), 0.001f);
     }
 
     // ==========================================
 
     /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。M3b-4c-2b-3b-2a）。 */
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements, TestItems.Walked structure) {}
+    private record Rendered(TestBoxes.Box root, List<TestItem> elements, TestItems.Walked structure) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -215,6 +215,6 @@ public class LayerDisplayListTest {
 
     private static LayerSpec layerOf(Rendered r, String id) {
         int i = indexOf(r, id);
-        return i < 0 ? null : r.elements.get(i).hints().layer();
+        return i < 0 ? null : r.elements.get(i).layer();
     }
 }

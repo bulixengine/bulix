@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -179,7 +179,7 @@ public final class TestBoxes {
         return root(f.scene(), f.dynamic());
     }
 
-    public static List<DisplayItem> render(String html, int w, int h) {
+    public static List<TestItem> render(String html, int w, int h) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument(html, "", w, h);
         return TestItems.of(FrameRender.document(doc, w, h, FontResolver.FALLBACK));

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +19,7 @@ public class EmptyCellsTest {
 
     @Test
     public void emptyCellIsNotPaintedWhenHidden() {
-        List<DisplayItem> items = render("<table style='empty-cells:hide'>" + CELLS);
+        List<TestItem> items = render("<table style='empty-cells:hide'>" + CELLS);
         assertFalse(hasPart(items, "e"), "空のセルが描かれている");
         assertTrue(hasPart(items, "f"), "中身のあるセルが描かれていない");
     }
@@ -34,12 +34,12 @@ public class EmptyCellsTest {
         assertTrue(hasPart(render("<table style='empty-cells:hide;border-collapse:collapse'>" + CELLS), "e"));
     }
 
-    private static boolean hasPart(List<DisplayItem> items, String id) {
-        for (DisplayItem i : items) if (i.id().equals(id + "_bg")) return true;
+    private static boolean hasPart(List<TestItem> items, String id) {
+        for (TestItem i : items) if (i.id().equals(id + "_bg")) return true;
         return false;
     }
 
-    private static List<DisplayItem> render(String html) {
+    private static List<TestItem> render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument("<style>body{margin:0}</style>" + html, "", 400, 300);
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, 400, 300, Map.of(), new ScrollState(), FontResolver.FALLBACK));

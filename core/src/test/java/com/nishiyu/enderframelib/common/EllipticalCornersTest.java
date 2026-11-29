@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ public class EllipticalCornersTest {
     public void percentRadiusOnRectangleIsAnEllipse() {
         // 50% は横が幅の半分、縦が高さの半分: 200x100 の箱は 100 x 50 の楕円の角（以前は小さい方の円 50 で近似していた）
         Rendered r = render("<div id=\"a\" style=\"width: 200px; height: 100px; background-color: red; border-radius: 50%;\"></div>");
-        Corners c = element(r, "a_bg").meta().borderRadii();
+        Corners c = element(r, "a_bg").borderRadii();
         assertEquals(100, c.topLeft());
         assertEquals(50, c.topLeftV());
         assertEquals(100, c.bottomRight());
@@ -49,7 +49,7 @@ public class EllipticalCornersTest {
     @Test
     public void slashSyntaxGivesIndependentHorizontalAndVerticalRadii() {
         Rendered r = render("<div id=\"a\" style=\"width: 120px; height: 80px; background-color: red; border-radius: 10px 20px / 30px 5px;\"></div>");
-        Corners c = element(r, "a_bg").meta().borderRadii();
+        Corners c = element(r, "a_bg").borderRadii();
         assertEquals(10, c.topLeft());
         assertEquals(30, c.topLeftV());
         assertEquals(20, c.topRight());
@@ -64,7 +64,7 @@ public class EllipticalCornersTest {
     @Test
     public void circularCornersStayCircular() {
         Rendered r = render("<div id=\"a\" style=\"width: 120px; height: 80px; background-color: red; border-radius: 12px;\"></div>");
-        Corners c = element(r, "a_bg").meta().borderRadii();
+        Corners c = element(r, "a_bg").borderRadii();
         assertFalse(c.isElliptical());
         assertEquals(12, c.topLeft());
         assertEquals(12, c.topLeftV());
@@ -96,9 +96,9 @@ public class EllipticalCornersTest {
         // 外側 60 x 30、左右の枠 6 と上下の枠 2 → 内側は 54 x 28
         Rendered r = render("<div id=\"a\" style=\"width: 200px; height: 100px; box-sizing: border-box; border: 2px solid blue; "
                 + "border-left-width: 6px; border-right-width: 6px; border-radius: 60px / 30px;\"></div>");
-        DisplayItem ring = element(r, "a_b_round");
+        TestItem ring = element(r, "a_b_round");
         assertNotNull(ring);
-        Corners outer = ring.meta().borderRadii();
+        Corners outer = ring.borderRadii();
         assertEquals(60, outer.topLeft());
         assertEquals(30, outer.topLeftV());
         // 内側の角を見る手段は padding-box クリップ（背景画像レイヤーが使う）。ここでは外側の半径だけを固定する
@@ -109,7 +109,7 @@ public class EllipticalCornersTest {
     public void overflowHiddenClipsChildrenWithTheEllipse() {
         Rendered r = render("<div id=\"a\" style=\"width: 200px; height: 100px; overflow: hidden; border-radius: 50%;\">"
                 + "<div id=\"c\" style=\"width: 400px; height: 400px; background-color: red;\"></div></div>");
-        ClipRect clip = element(r, "c_bg").meta().clipRect();
+        ClipRect clip = element(r, "c_bg").clipRect();
         assertNotNull(clip);
         assertTrue(clip.isElliptical(), "子のクリップが円のまま");
         assertEquals(100f, clip.radiusTopLeft(), 0.01f);
@@ -139,9 +139,9 @@ public class EllipticalCornersTest {
                 <div id="b" style="width: 100px; height: 60px; border: 3px dotted red; border-radius: 12px;"></div>
                 <div id="c" style="width: 100px; height: 60px; border: 2px solid red; border-radius: 12px;"></div>
                 """);
-        assertEquals(1, element(r, "a_b_round").meta().roundedBorder().dashKind());
-        assertEquals(2, element(r, "b_b_round").meta().roundedBorder().dashKind());
-        assertEquals(0, element(r, "c_b_round").meta().roundedBorder().dashKind());
+        assertEquals(1, element(r, "a_b_round").roundedBorder().dashKind());
+        assertEquals(2, element(r, "b_b_round").roundedBorder().dashKind());
+        assertEquals(0, element(r, "c_b_round").roundedBorder().dashKind());
     }
 
     @Test
@@ -158,16 +158,16 @@ public class EllipticalCornersTest {
     @Test
     public void mixedBorderStylesFallBackToSolidRing() {
         Rendered r = render("<div id=\"a\" style=\"width: 100px; height: 60px; border: 2px dashed red; border-bottom-style: solid; border-radius: 12px;\"></div>");
-        assertEquals(0, element(r, "a_b_round").meta().roundedBorder().dashKind());
+        assertEquals(0, element(r, "a_b_round").roundedBorder().dashKind());
     }
 
     @Test
     public void ellipticalBorderUsesTheRingPath() {
         Rendered r = render("<div id=\"a\" style=\"width: 200px; height: 100px; border: 3px dashed red; border-radius: 50%;\"></div>");
-        DisplayItem ring = element(r, "a_b_round");
+        TestItem ring = element(r, "a_b_round");
         assertNotNull(ring);
-        assertTrue(ring.meta().borderRadii().isElliptical());
-        assertEquals(1, ring.meta().roundedBorder().dashKind());
+        assertTrue(ring.borderRadii().isElliptical());
+        assertEquals(1, ring.roundedBorder().dashKind());
     }
 
     // ==========================================
@@ -301,7 +301,7 @@ public class EllipticalCornersTest {
         return com.nishiyu.enderframelib.core.css.StyleResolver.finalizeComputedStyle(raw, null, null);
     }
 
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements) {}
+    private record Rendered(TestBoxes.Box root, List<TestItem> elements) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -311,7 +311,7 @@ public class EllipticalCornersTest {
                 return new Rendered(root, TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState())));
     }
 
-    private static DisplayItem element(Rendered r, String id) {
+    private static TestItem element(Rendered r, String id) {
         return r.elements.stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
     }
 }

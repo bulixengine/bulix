@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.diag;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,9 +52,9 @@ class PipelineProfilingTest {
     @Test
     void profilingDoesNotChangeDisplayList() {
         StageProfiler.enable(false);
-        List<DisplayItem> off = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
+        List<TestItem> off = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
         StageProfiler.enable(true);
-        List<DisplayItem> on = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
+        List<TestItem> on = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
         assertEquals(off, on);
     }
 

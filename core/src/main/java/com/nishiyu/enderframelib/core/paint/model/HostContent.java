@@ -17,12 +17,13 @@ import java.util.Objects;
  * @param color       文字の色
  * @param fontFamily  書体の指定（無ければ null）
  * @param events      項目の属性の写し（太さ・文字の影・飾りの線・3D の場面の指定）
- * @param meta        文字の大きさとベースライン（無ければ null）
+ * @param fontHeight  文字の大きさ（px。分からなければ 0）
+ * @param baseline    文字のベースライン（項目の上からの px。分からなければ 0 で、ホストは縦の中央に置く）
  * @param placeholder 入力欄の placeholder の文字か（縦の中央に置く）
  * @param owner       持ち主の節の番号（描かない節〔{@code RenderFrame#exclude}〕の判定。分からなければ 0）
  */
 public record HostContent(long key, String baseId, ElementType type, String text, int width, int height, int color,
-                          String fontFamily, Map<String, String> events, RenderMeta meta, boolean placeholder, int owner) {
+                          String fontFamily, Map<String, String> events, float fontHeight, float baseline, boolean placeholder, int owner) {
 
     /** ホストがどの中身を自分で描くか（{@code HostTextures} が実装する。描画器の準備が項目ごとに聞く）。 */
     public interface Filter {
@@ -41,7 +42,8 @@ public record HostContent(long key, String baseId, ElementType type, String text
     /** 項目 {@code it} の中身。 */
     public static HostContent of(PaintItem it) {
         return new HostContent(it.key(), it.baseId(), it.type(), it.text(), it.width(), it.height(), it.color(), fontFamilyOf(it),
-                it.events() != null ? it.events() : Map.of(), it.metaValue(), it.isPart("_ph"), ownerOf(it));
+                it.events() != null ? it.events() : Map.of(), it.hasMeta() ? it.fontHeight() : 0f, it.hasMeta() ? it.baseline() : 0f,
+                it.isPart("_ph"), ownerOf(it));
     }
 
     /** 描く項目 {@code it} がこの中身か（鍵・種類・中身の指定・色・大きさが同じ）。 */
@@ -69,7 +71,7 @@ public record HostContent(long key, String baseId, ElementType type, String text
     /** 項目の持ち主の節の番号（節の鍵から。文字列の鍵なら親の節の鍵から。分からなければ 0）。 */
     public static int ownerOf(PaintItem it) {
         long k = it.key();
-        if (k == 0L || (k & DisplayItem.STRING_KEY_BIT) != 0L) k = it.parentKey();
-        return k == 0L || (k & DisplayItem.STRING_KEY_BIT) != 0L ? 0 : DisplayItem.nodeHandleOf(k);
+        if (k == 0L || (k & PaintKeys.STRING_KEY_BIT) != 0L) k = it.parentKey();
+        return k == 0L || (k & PaintKeys.STRING_KEY_BIT) != 0L ? 0 : PaintKeys.nodeHandleOf(k);
     }
 }

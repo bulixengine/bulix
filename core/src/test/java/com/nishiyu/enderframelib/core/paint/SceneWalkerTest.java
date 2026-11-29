@@ -4,7 +4,8 @@ import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -49,16 +50,16 @@ public class SceneWalkerTest {
     }
 
     /** 列（期待の値を読む）と同じ文書のシーンのフレーム（描く。M3b-4.30b で列だけのフレームを消した）を、列の実体で引く。 */
-    private static final Map<List<DisplayItem>, RenderFrame> FRAMES = new java.util.IdentityHashMap<>();
+    private static final Map<List<TestItem>, RenderFrame> FRAMES = new java.util.IdentityHashMap<>();
 
-    private static List<DisplayItem> items(String body) {
+    private static List<TestItem> items(String body) {
         String html = "<html><body style='margin:0'>" + body + "</body></html>";
-        List<DisplayItem> list = List.copyOf(TestItems.displayList(html, 200, 100));
+        List<TestItem> list = List.copyOf(TestItems.displayList(html, 200, 100));
         FRAMES.put(list, TestItems.sceneFrame(html, 200, 100));
         return list;
     }
 
-    private static Recorder run(SceneWalker w, List<DisplayItem> items, PaintOffsets offsets, long t, float dpr) {
+    private static Recorder run(SceneWalker w, List<TestItem> items, PaintOffsets offsets, long t, float dpr) {
         Recorder rec = new Recorder();
         rec.walker = w;
         RenderFrame f = items.isEmpty() ? RenderFrame.empty(t) : FRAMES.get(items).withOffsets(offsets).at(t);
@@ -66,16 +67,16 @@ public class SceneWalkerTest {
         return rec;
     }
 
-    private static Recorder run(SceneWalker w, List<DisplayItem> items, long t, float dpr) {
+    private static Recorder run(SceneWalker w, List<TestItem> items, long t, float dpr) {
         return run(w, items, PaintOffsets.EMPTY, t, dpr);
     }
 
     @Test
     public void visitsEveryDrawableItemInOrderAndNeverTheAnchors() {
-        List<DisplayItem> items = items("<div style='width:50px;height:20px;background:#f00'></div>"
+        List<TestItem> items = items("<div style='width:50px;height:20px;background:#f00'></div>"
                 + "<div style='width:50px;height:20px;background:#0f0'></div>");
         Recorder rec = run(new SceneWalker("w-order"), items, 0, 1f);
-        List<String> expected = items.stream().filter(i -> i.type() != ElementType.NODE).map(DisplayItem::id).toList();
+        List<String> expected = items.stream().filter(i -> i.type() != ElementType.NODE).map(TestItem::id).toList();
         assertEquals(expected, rec.visits.stream().map(Visit::id).toList());
         assertTrue(!expected.isEmpty());
         assertEquals(List.of(), rec.syncs.get(rec.syncs.size() - 1), "最後は層を全部閉じる");
@@ -83,7 +84,7 @@ public class SceneWalkerTest {
 
     @Test
     public void frameTransformScalesThePose() {
-        List<DisplayItem> items = items("<div style='margin-left:10px;width:50px;height:20px;background:#f00'></div>");
+        List<TestItem> items = items("<div style='margin-left:10px;width:50px;height:20px;background:#f00'></div>");
         Recorder one = run(new SceneWalker("w-dpr1"), items, 0, 1f);
         Recorder two = run(new SceneWalker("w-dpr2"), items, 0, 2f);
         assertEquals(one.visits.size(), two.visits.size());
@@ -95,12 +96,12 @@ public class SceneWalkerTest {
     @Test
     public void groupWithSeveralPartsOpensALayerAndSinglePartIsFlattened() {
         // 子が 2 つ以上あるグループは層にする。1 つだけなら層にせず、不透明度を項目に掛ける
-        List<DisplayItem> multi = items("<div style='opacity:.5;width:60px;height:30px'>"
+        List<TestItem> multi = items("<div style='opacity:.5;width:60px;height:30px'>"
                 + "<div style='width:20px;height:10px;background:#f00'></div><div style='width:20px;height:10px;background:#00f'></div></div>");
         Recorder m = run(new SceneWalker("w-multi"), multi, 0, 1f);
         assertTrue(m.visits.stream().anyMatch(v -> !v.layers().isEmpty()), "層が開く");
 
-        List<DisplayItem> single = items("<div style='opacity:.5;width:60px;height:30px;background:#f00'></div>");
+        List<TestItem> single = items("<div style='opacity:.5;width:60px;height:30px;background:#f00'></div>");
         Recorder s = run(new SceneWalker("w-single"), single, 0, 1f);
         assertTrue(s.visits.stream().allMatch(v -> v.layers().isEmpty()), "層は要らない");
         assertTrue(s.visits.stream().anyMatch(v -> Math.abs(v.flat() - 0.5f) < 1e-4 || v.opacity() < 0.99f), "不透明度は項目へ");
@@ -112,13 +113,13 @@ public class SceneWalkerTest {
      */
     @Test
     public void groupLayeringIsDecidedByTheNextItemWithoutLookingAhead() {
-        List<DisplayItem> items = items("<div style='opacity:.5;width:60px;height:30px'>"
+        List<TestItem> items = items("<div style='opacity:.5;width:60px;height:30px'>"
                 + "<div style='opacity:.4;width:20px;height:10px;background:#f00'></div>"
                 + "<div style='width:20px;height:10px;background:#00f'></div></div>"
                 + "<div style='width:20px;height:10px;background:#0f0'></div>"
                 + "<div style='opacity:.3;width:20px;height:10px;background:#ff0'></div>");
         Recorder rec = run(new SceneWalker("w-next"), items, 0, 1f);
-        assertEquals(items.stream().filter(i -> i.type() != ElementType.NODE).map(DisplayItem::id).toList(),
+        assertEquals(items.stream().filter(i -> i.type() != ElementType.NODE).map(TestItem::id).toList(),
                 rec.visits.stream().map(Visit::id).toList(), "描く順が列の順と違う");
         Visit red = visitOf(rec, items, 0xFFFF0000), blue = visitOf(rec, items, 0xFF0000FF);
         Visit green = visitOf(rec, items, 0xFF00FF00), yellow = visitOf(rec, items, 0xFFFFFF00);
@@ -131,7 +132,7 @@ public class SceneWalkerTest {
         assertEquals(0.3f, yellow.flat(), 1e-4);
     }
 
-    private static Visit visitOf(Recorder rec, List<DisplayItem> items, int bg) {
+    private static Visit visitOf(Recorder rec, List<TestItem> items, int bg) {
         String id = items.stream().filter(i -> i.type() != ElementType.NODE && i.bgColor() == bg).findFirst().orElseThrow().id();
         return rec.visits.stream().filter(v -> v.id().equals(id)).findFirst().orElseThrow();
     }
@@ -173,7 +174,7 @@ public class SceneWalkerTest {
 
     @Test
     public void animationsAdvanceWithTimeAndTheGenerationAdvancesEveryWalk() {
-        List<DisplayItem> items = items("<style>@keyframes mv { from { transform: translateX(0) } to { transform: translateX(100px) } }</style>"
+        List<TestItem> items = items("<style>@keyframes mv { from { transform: translateX(0) } to { transform: translateX(100px) } }</style>"
                 + "<div style='width:20px;height:20px;background:#f00;animation:mv 1s linear infinite'></div>");
         SceneWalker w = new SceneWalker("w-anim");
         Recorder a = run(w, items, 100_000, 1f);
@@ -195,8 +196,8 @@ public class SceneWalkerTest {
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
-            DisplayItem bg = com.nishiyu.enderframelib.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
-            assertTrue(bg.hints().parentKey() != 0L || bg.hints().parentId() != null, "前提: 背景は親の鍵を持つ");
+            TestItem bg = com.nishiyu.enderframelib.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
+            assertTrue(bg.parentKey() != 0L || bg.parentId() != null, "前提: 背景は親の鍵を持つ");
             Recorder rec = walk(PreparedFrame.full(f.withOverlays(new com.nishiyu.enderframelib.core.paint.OverlayOps()
                     .rect("a", "a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
             List<Matrix2D> poses = rec.visits.stream().filter(x -> x.id().equals("a_bg")).map(x -> x.pose()).toList();
@@ -216,10 +217,10 @@ public class SceneWalkerTest {
 
     @Test
     public void userOffsetsTranslateTheNodeAndItsParts() {
-        List<DisplayItem> items = items("<div id='box' style='width:50px;height:20px;background:#f00'></div>");
-        long parentKey = items.stream().filter(i -> i.type() != ElementType.NODE && i.hints().parentKey() != 0L)
-                .reduce((x, y) -> y).orElseThrow().hints().parentKey(); // 最後の部品（箱の背景）の錨
-        DisplayItem node = items.stream().filter(i -> i.type() == ElementType.NODE && i.key() == parentKey).findFirst().orElseThrow();
+        List<TestItem> items = items("<div id='box' style='width:50px;height:20px;background:#f00'></div>");
+        long parentKey = items.stream().filter(i -> i.type() != ElementType.NODE && i.parentKey() != 0L)
+                .reduce((x, y) -> y).orElseThrow().parentKey(); // 最後の部品（箱の背景）の錨
+        TestItem node = items.stream().filter(i -> i.type() == ElementType.NODE && i.key() == parentKey).findFirst().orElseThrow();
         Recorder base = run(new SceneWalker("w-off0"), items, 0, 1f);
         PaintOffsets off = new PaintOffsets();
         off.set(node.id(), 7f, 3f);
@@ -251,7 +252,7 @@ public class SceneWalkerTest {
             Recorder rec = new Recorder();
             rec.walker = new SceneWalker(backend.sessionId());
             SceneWalkAccess.walk(v, rec.walker, 1000L, Matrix2D.IDENTITY, rec);
-            List<DisplayItem> items = TestItems.of(v.ui());
+            List<TestItem> items = TestItems.of(v.ui());
             String childBg = items.stream().filter(it -> it.bgColor() == 0xFFCC3333 && it.type() != ElementType.NODE)
                     .findFirst().orElseThrow().id();
             Visit child = rec.visits.stream().filter(x -> childBg.equals(x.id())).findFirst().orElseThrow();
@@ -291,11 +292,11 @@ public class SceneWalkerTest {
             Map<String, Integer> afterById = new HashMap<>();
             for (int i = 0; i < scrolled.visits.size(); i++) afterById.putIfAbsent(scrolled.visits.get(i).id(), i);
             int moved = 0;
-            List<DisplayItem> items = TestItems.of(v.ui());
-            Map<String, DisplayItem> byId = new HashMap<>();
-            for (DisplayItem it : items) byId.put(it.id(), it);
+            List<TestItem> items = TestItems.of(v.ui());
+            Map<String, TestItem> byId = new HashMap<>();
+            for (TestItem it : items) byId.put(it.id(), it);
             for (int i = 0; i < top.visits.size(); i++) {
-                DisplayItem a = byId.get(top.visits.get(i).id());
+                TestItem a = byId.get(top.visits.get(i).id());
                 Integer j = afterById.get(top.visits.get(i).id());
                 if (a == null || j == null) continue;
                 double d = scrolled.visits.get(j).pose().f() - top.visits.get(i).pose().f();
@@ -306,7 +307,7 @@ public class SceneWalkerTest {
             }
             assertTrue(moved >= 10, "中身の項目が少ない: " + moved);
             // スクロールしたまま列を組み直しても（ほかの箱の変化）、中身の項目はスクロール 0 の位置のまま
-            List<DisplayItem> beforeRebuild = TestItems.of(v.ui());
+            List<TestItem> beforeRebuild = TestItems.of(v.ui());
             v.root().getNodeById("x").setAttribute("style", "width:30px;height:12px;background:#00f");
             v.frame(1600L, backend, true);
             assertTrue(beforeRebuild != TestItems.of(v.ui()), "前提: 列を組み直した");
@@ -318,7 +319,7 @@ public class SceneWalkerTest {
     }
 
     /**
-     * 列はスクロール 0 で組むので、画面の上の位置は平行移動を足して求める（{@code DisplayItem#resolveAbsolute(List, DisplayItem, PaintOffsets)}。
+     * 列はスクロール 0 で組むので、画面の上の位置は平行移動を足して求める（{@code TestItems#absolute(List, TestItem, PaintOffsets)}。
      * MOD のツールチップ・面の上のキャレットが使う）。内側のコンテナをスクロールした後の行の背景の位置が、シーンから求めた位置
      * （{@code UiView#locate}）と合うこと。平行移動を足さない変異で落ちる。
      */
@@ -335,19 +336,19 @@ public class SceneWalkerTest {
             v.frame(1500L, backend, true);
             var node = v.root().getNodeById("r3");
             var loc = v.ui().locate(node);
-            List<DisplayItem> items = TestItems.of(v.ui());
-            DisplayItem bg = items.stream().filter(it -> it.type() != ElementType.NODE && it.bgColor() == 0xFFCC3333
-                    && DisplayItem.nodeHandleOf(it.key()) == node.nodeId()).findFirst().orElseThrow();
-            DisplayItem abs = DisplayItem.resolveAbsolute(items, bg, TestItems.offsets(v.ui()));
-            assertTrue(loc.y() != DisplayItem.resolveAbsolute(items, bg).y(), "前提: スクロールで位置が動いた");
+            List<TestItem> items = TestItems.of(v.ui());
+            TestItem bg = items.stream().filter(it -> it.type() != ElementType.NODE && it.bgColor() == 0xFFCC3333
+                    && PaintKeys.nodeHandleOf(it.key()) == node.nodeId()).findFirst().orElseThrow();
+            TestItem abs = TestItems.absolute(items, bg, TestItems.offsets(v.ui()));
+            assertTrue(loc.y() != TestItems.absolute(items, bg).y(), "前提: スクロールで位置が動いた");
             assertEquals(loc.y(), abs.y(), 1.0, "画面の上の位置がシーンと違う");
         }
     }
 
     /** 列の項目の id → 箱（スクロールで変わらないこと）。 */
-    private static Map<String, String> boxes(List<DisplayItem> items) {
+    private static Map<String, String> boxes(List<TestItem> items) {
         Map<String, String> m = new HashMap<>();
-        for (DisplayItem it : items) m.put(it.id(), it.type() + " " + it.x() + "," + it.y() + " " + it.width() + "x" + it.height());
+        for (TestItem it : items) m.put(it.id(), it.type() + " " + it.x() + "," + it.y() + " " + it.width() + "x" + it.height());
         return m;
     }
 

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.nishiyu.enderframelib.common.Keys;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -75,7 +75,7 @@ class PartialRepaintOutsideSceneTest {
             v.frame(t += 16, twin, true);
             HtmlNode m = v.root().getNodeById("m");
             String nodeItem = TestItems.of(v.ui()).stream().filter(it -> it.type() == ElementType.NODE
-                    && DisplayItem.nodeHandleOf(it.key()) == m.nodeId()).findFirst().orElseThrow().id();
+                    && PaintKeys.nodeHandleOf(it.key()) == m.nodeId()).findFirst().orElseThrow().id();
             for (int i = 1; i <= 4; i++) {
                 v.ui().setPaintOffset(nodeItem, 30f * i, 10f * i);
                 v.frame(t += 16, twin, true);

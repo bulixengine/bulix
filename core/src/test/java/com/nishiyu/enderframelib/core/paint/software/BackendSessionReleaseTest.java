@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
@@ -21,9 +21,9 @@ class BackendSessionReleaseTest {
             + "<div class=\"b\" id=\"a\"></div><div class=\"b\" id=\"b\">x</div><div class=\"b\" id=\"c\"></div>";
 
     /** 描いた項目のうち、{@code session} に補間状態が残っているものの数。 */
-    private static int statesLeft(String session, List<DisplayItem> items) {
+    private static int statesLeft(String session, List<TestItem> items) {
         int n = 0;
-        for (DisplayItem it : items) if (CssAnimator.peekState(session, it) != null) n++;
+        for (TestItem it : items) if (CssAnimator.peekState(session, it) != null) n++;
         return n;
     }
 
@@ -32,7 +32,7 @@ class BackendSessionReleaseTest {
         try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK)) {
             SoftwareRenderBackend sw = new SoftwareRenderBackend(200, 100, 1f);
             v.frame(0L, sw, true);
-            List<DisplayItem> items = TestItems.of(v.ui());
+            List<TestItem> items = TestItems.of(v.ui());
             assertTrue(statesLeft(sw.sessionId(), items) > 0, "描いた項目に補間状態ができていない（前提）");
             sw.close();
             assertEquals(0, statesLeft(sw.sessionId(), items), "閉じた描画器のセッションに補間状態が残った");
@@ -45,7 +45,7 @@ class BackendSessionReleaseTest {
         try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK)) {
             SoftwareRenderBackend borrower = new SoftwareRenderBackend(200, 100, 1f, session, new PaintResources());
             v.frame(0L, borrower, true);
-            List<DisplayItem> items = TestItems.of(v.ui());
+            List<TestItem> items = TestItems.of(v.ui());
             int before = statesLeft(session, items);
             assertTrue(before > 0, "描いた項目に補間状態ができていない（前提）");
             borrower.close();

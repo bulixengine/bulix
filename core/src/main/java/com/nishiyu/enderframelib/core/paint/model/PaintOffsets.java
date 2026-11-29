@@ -5,11 +5,11 @@ import java.util.Set;
 
 /**
  * 描画の上だけの平行移動（スクロールの中身のずれ・つまみの位置・sticky の補正・ウィンドウのドラッグ）を
- * {@link DisplayItem} の外に持つ表（C6）。項目を完全に不変に保ったまま、毎フレーム変わる移動量だけをここに集める。
+ * {@link PaintItem} の外に持つ表（C6）。項目を完全に不変に保ったまま、毎フレーム変わる移動量だけをここに集める。
  *
- * <p>項目の整数鍵（{@link DisplayItem#key()}）は DOM ノードハンドル＋部品番号で付けられる一方、呼び出し側は文字列の
+ * <p>項目の整数鍵（{@link PaintItem#key()}）は DOM ノードハンドル＋部品番号で付けられる一方、呼び出し側は文字列の
  * 要素 ID（{@code UiView.setPaintOffset(String, float, float)}）で指定するため、文字列 ID を鍵にし、キャッシュした
- * {@link DisplayItem#keyOf(String)} も並べて持つ。</p>
+ * {@link PaintKeys#keyOf(String)} も並べて持つ。</p>
  */
 public final class PaintOffsets {
     /** 空で不変の平行移動表（移動量が無い描画経路・互換オーバーロードの既定値）。 */
@@ -97,7 +97,7 @@ public final class PaintOffsets {
             coords = Arrays.copyOf(coords, nextCap * 2);
         }
         ids[n] = id;
-        keys[n] = DisplayItem.keyOf(id);
+        keys[n] = PaintKeys.keyOf(id);
         int ci = n * 2;
         coords[ci] = dx;
         coords[ci + 1] = dy;
@@ -183,17 +183,17 @@ public final class PaintOffsets {
         return 0f;
     }
 
-    public float dx(DisplayItem el) {
+    public float dx(PaintItem el) {
         if (size == 0 || el == null || el.type() != ElementType.NODE) return 0f;
         return dx(el.id());
     }
 
-    public float dy(DisplayItem el) {
+    public float dy(PaintItem el) {
         if (size == 0 || el == null || el.type() != ElementType.NODE) return 0f;
         return dy(el.id());
     }
 
-    public boolean hasOffset(DisplayItem el) {
+    public boolean hasOffset(PaintItem el) {
         int n = size;
         if (n == 0 || el == null || el.type() != ElementType.NODE) return false;
         String id = el.id();
@@ -215,13 +215,13 @@ public final class PaintOffsets {
     }
 
     /** 項目自身の基準移動量にこの表の平行移動を足した実効 X 移動量。 */
-    public float translateX(DisplayItem el) {
+    public float translateX(PaintItem el) {
         float d = dx(el);
         return d == 0f ? el.translateX() : el.translateX() + d;
     }
 
     /** 項目自身の基準移動量にこの表の平行移動を足した実効 Y 移動量。 */
-    public float translateY(DisplayItem el) {
+    public float translateY(PaintItem el) {
         float d = dy(el);
         return d == 0f ? el.translateY() : el.translateY() + d;
     }

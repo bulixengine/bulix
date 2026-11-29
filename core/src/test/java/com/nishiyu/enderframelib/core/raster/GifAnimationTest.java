@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.raster;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import org.junit.jupiter.api.Test;
@@ -118,8 +118,8 @@ class GifAnimationTest {
         AtomicLong now = new AtomicLong(5000);
         ImageProvider.Web web = ImageProvider.web().clock(now::get);
         try {
-            DisplayItem item = new DisplayItem("g", "g", ElementType.VIDEO, 0, 0, 2, 2,
-                    file.toString(), 0, 0, java.util.Map.of(), 0, 1f, 0, 0, 1f, 1f, 0, 0, null, null, null);
+            TestItem item = TestItem.builder("g", ElementType.VIDEO).bounds(0, 0, 2, 2).text(file.toString())
+                    .anim(null).fit(null).build();
             ImageProvider.Image first = web.load(item, 2, 2);
             assertNotNull(first);
             assertEquals(0xFFFF0000, first.pixmap().get(0, 0));

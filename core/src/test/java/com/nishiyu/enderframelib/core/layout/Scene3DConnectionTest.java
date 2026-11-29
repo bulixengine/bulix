@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -24,13 +24,13 @@ class Scene3DConnectionTest {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
     }
 
-    private static List<DisplayItem> render(String html) {
+    private static List<TestItem> render(String html) {
         StandaloneView view = new StandaloneView(html, 640, 480, FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         return TestItems.of(view.ui());
     }
 
-    private static DisplayItem scene(List<DisplayItem> items) {
+    private static TestItem scene(List<TestItem> items) {
         return items.stream().filter(i -> i.type() == ElementType.SCENE).findFirst().orElse(null);
     }
 
@@ -48,7 +48,7 @@ class Scene3DConnectionTest {
 
     @Test
     void emptySceneMeasuresIntrinsic300x150() {
-        DisplayItem s = scene(render("<div><scene-3d></scene-3d></div>"));
+        TestItem s = scene(render("<div><scene-3d></scene-3d></div>"));
         assertNotNull(s, "空の scene-3d でも SCENE 項目が出る（クラッシュしない）");
         assertEquals(300, s.width());
         assertEquals(150, s.height());
@@ -56,7 +56,7 @@ class Scene3DConnectionTest {
 
     @Test
     void explicitCssSizeWinsOverIntrinsic() {
-        DisplayItem s = scene(render("<div><scene-3d style='width:420px;height:280px'></scene-3d></div>"));
+        TestItem s = scene(render("<div><scene-3d style='width:420px;height:280px'></scene-3d></div>"));
         assertNotNull(s);
         assertEquals(420, s.width());
         assertEquals(280, s.height());
@@ -64,14 +64,14 @@ class Scene3DConnectionTest {
 
     @Test
     void borderAddsToIntrinsicBox() {
-        DisplayItem s = scene(render("<div><scene-3d style='border:5px solid red'></scene-3d></div>"));
+        TestItem s = scene(render("<div><scene-3d style='border:5px solid red'></scene-3d></div>"));
         assertNotNull(s);
         assertEquals(300, s.width(), "内容は固有サイズのまま（枠は外側へ足される）");
     }
 
     @Test
     void hostSceneStillFillsParentWidth() {
-        DisplayItem s = scene(render("<div style='width:200px'><mc-scene></mc-scene></div>"));
+        TestItem s = scene(render("<div style='width:200px'><mc-scene></mc-scene></div>"));
         assertNotNull(s);
         assertEquals(200, s.width(), "ホストの SCENE は従来どおり親の幅へ広がる");
         assertEquals(120, s.height());
@@ -83,10 +83,10 @@ class Scene3DConnectionTest {
                 + "<camera-3d position='0 2 5'></camera-3d><light-3d type='directional'></light-3d>"
                 + "<mesh-3d id='hero' src='a.glb'></mesh-3d><group-3d><mesh-3d></mesh-3d></group-3d>"
                 + "<ui-panel-3d selector='#x'></ui-panel-3d></scene-3d><p>after</p>";
-        List<DisplayItem> items = render(html);
+        List<TestItem> items = render(html);
         assertNotNull(scene(items));
         assertEquals(200, scene(items).width());
-        for (DisplayItem i : items) {
+        for (TestItem i : items) {
             String id = i.id();
             for (String t : Scene3DTags.CHILDREN) assertFalse(id.contains(t), "2D の項目が出ている: " + id);
         }
@@ -94,7 +94,7 @@ class Scene3DConnectionTest {
 
     @Test
     void sceneItemCarriesWorldIdentity() {
-        DisplayItem a = scene(render("<div><scene-3d id='a'></scene-3d></div>"));
+        TestItem a = scene(render("<div><scene-3d id='a'></scene-3d></div>"));
         assertNotNull(a);
         assertEquals(Scene3DTags.KIND_3D, a.events().get(Scene3DTags.KIND_ATTR));
         String world = a.events().get(Scene3DTags.WORLD_ATTR);
@@ -104,7 +104,7 @@ class Scene3DConnectionTest {
 
     @Test
     void twoScenesGetDistinctWorldIds() {
-        List<DisplayItem> items = render("<div><scene-3d id='a'></scene-3d><scene-3d id='b'></scene-3d></div>");
+        List<TestItem> items = render("<div><scene-3d id='a'></scene-3d><scene-3d id='b'></scene-3d></div>");
         List<String> ids = items.stream().filter(i -> i.type() == ElementType.SCENE)
                 .map(i -> i.events().get(Scene3DTags.WORLD_ATTR)).toList();
         assertEquals(2, ids.size());
@@ -113,7 +113,7 @@ class Scene3DConnectionTest {
 
     @Test
     void hostSceneHasNoWorldIdentity() {
-        DisplayItem s = scene(render("<div><mc-scene></mc-scene></div>"));
+        TestItem s = scene(render("<div><mc-scene></mc-scene></div>"));
         assertNotNull(s);
         assertNull(s.events().get(Scene3DTags.WORLD_ATTR));
         assertNull(s.events().get(Scene3DTags.KIND_ATTR));

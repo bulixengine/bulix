@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -15,7 +14,7 @@ import java.util.function.Predicate;
  * 節の錨（子の原点・層）と子の要素は描く。ホストがシーンを組み直さずに一部を省く（MOD の HUD は {@code data-mount-entity} の要素を
  * エンティティの上に描くので HUD に描かない）ための口で、列を絞って渡す代わりに使う（絞った列にはシーンが無く、毎フレーム全面を描いていた）。
  *
- * <p>節の属性はシーンの層の DOM の写し（{@code SceneLayer#values}）で読み、DOM も表示項目の属性の写し（{@code DisplayItem#events}。決まった
+ * <p>節の属性はシーンの層の DOM の写し（{@code SceneLayer#values}）で読み、DOM も表示項目の属性の写し（{@code PaintItem#events}。決まった
  * 数個の属性しか通さない）も読まない。値で比べる（描画器は前のフレームと違えば全面を描く）。シーンの無いフレームでは何も除かない。</p>
  *
  * @param attribute この属性を持つ要素を除く

@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import com.nishiyu.enderframelib.core.dom.parser.MarkdownParser;
 import com.nishiyu.enderframelib.common.TestBoxes;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -57,7 +57,7 @@ class RealDocumentFramesTest {
     }
 
     /** 1 フレームの記録。画素は比べるときだけ持つ（ゴールデンはハッシュだけ）。 */
-    record Frame(String name, int[] pixels, List<DisplayItem> items, PaintOffsets offsets, String hits) {
+    record Frame(String name, int[] pixels, List<TestItem> items, PaintOffsets offsets, String hits) {
         String itemsKey() { return Long.toHexString(itemsHash(items, offsets)) + " " + items.size() + " " + Long.toHexString(crc(hits)); }
         String pixelsKey() { return Long.toHexString(pixelsHash(pixels)); }
     }
@@ -164,7 +164,7 @@ class RealDocumentFramesTest {
         void frame(String name, long now) {
             frameUnrecorded(now);
             int[] px = backend.pixmap().pixels().clone();
-            List<DisplayItem> items = List.copyOf(TestItems.of(v.ui()));
+            List<TestItem> items = List.copyOf(TestItems.of(v.ui()));
             sink.accept(v, new Frame(doc + "/" + name, keepPixels ? px : new int[]{(int) pixelsHash(px)},
                     items, TestItems.offsets(v.ui()).snapshot(), hits(v)));
         }
@@ -189,15 +189,15 @@ class RealDocumentFramesTest {
     private static List<double[]> hoverTargets(StandaloneView v) {
         List<double[]> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
-        List<DisplayItem> items = TestItems.of(v.ui());
+        List<TestItem> items = TestItems.of(v.ui());
         List<String> preferred = new ArrayList<>();
         collectHoverables(v.root(), preferred);
         for (String key : preferred) {
             if (out.size() >= 3) break;
-            for (DisplayItem it0 : items) {
+            for (TestItem it0 : items) {
                 if (!key.equals(it0.baseId()) || it0.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE
                         || it0.width() <= 4 || it0.height() <= 4) continue;
-                DisplayItem it = DisplayItem.resolveAbsolute(items, it0);
+                TestItem it = TestItems.absolute(items, it0);
                 double cx = it.x() + it.width() / 2.0, cy = it.y() + it.height() / 2.0;
                 if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
                 var hit = v.ui().hitTest(cx, cy);
@@ -205,12 +205,12 @@ class RealDocumentFramesTest {
                 break;
             }
         }
-        for (DisplayItem it0 : items) {
+        for (TestItem it0 : items) {
             if (out.size() >= 3) break;
-            if (it0.meta() == null || !it0.meta().interactiveState() || it0.width() <= 4 || it0.height() <= 4) continue;
+            if (!it0.hasMeta() || !it0.interactiveState() || it0.width() <= 4 || it0.height() <= 4) continue;
             // :hover の規則を持つ祖先（html・body・大きな入れ物）ではなく、部品の大きさのものを選ぶ
             if (it0.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE || (long) it0.width() * it0.height() * 8 > (long) W * H) continue;
-            DisplayItem it = DisplayItem.resolveAbsolute(items, it0); // 項目の座標は親相対
+            TestItem it = TestItems.absolute(items, it0); // 項目の座標は親相対
             double cx = it.x() + it.width() / 2.0, cy = it.y() + it.height() / 2.0;
             if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
             var hit = v.ui().hitTest(cx, cy);
@@ -278,15 +278,15 @@ class RealDocumentFramesTest {
     }
 
     /** {@code GoldenFrameTest} と同じ要約（key() はプロセス内の採番なので ID 文字列で）。 */
-    static long itemsHash(List<DisplayItem> items) {
+    static long itemsHash(List<TestItem> items) {
         return itemsHash(items, PaintOffsets.EMPTY);
     }
 
-    static long itemsHash(List<DisplayItem> items, PaintOffsets offsets) {
+    static long itemsHash(List<TestItem> items, PaintOffsets offsets) {
         PaintOffsets off = offsets != null ? offsets : PaintOffsets.EMPTY;
         CRC32 c = new CRC32();
         StringBuilder sb = new StringBuilder();
-        for (DisplayItem it : items) {
+        for (TestItem it : items) {
             sb.setLength(0);
             sb.append(it.id()).append('|').append(it.type()).append('|')
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.width()).append(',').append(it.height()).append('|')
@@ -397,12 +397,12 @@ class RealDocumentFramesTest {
      * 中身の節の移動量で持ち、全体の作り直しは子の位置に焼き込むので、項目の欄をそのまま比べると表現の違いで食い違う。
      * クリップは合成の仕方が同じ理由で違いうるので比べない（画素で比べる）。
      */
-    private static List<String> visibleValues(List<DisplayItem> items, PaintOffsets offsets) {
+    private static List<String> visibleValues(List<TestItem> items, PaintOffsets offsets) {
         PaintOffsets off = offsets != null ? offsets : PaintOffsets.EMPTY;
-        Map<String, DisplayItem> byId = new java.util.HashMap<>(items.size() * 2);
-        for (DisplayItem it : items) byId.putIfAbsent(it.id(), it);
+        Map<String, TestItem> byId = new java.util.HashMap<>(items.size() * 2);
+        for (TestItem it : items) byId.putIfAbsent(it.id(), it);
         List<String> out = new ArrayList<>(items.size());
-        for (DisplayItem it : items) {
+        for (TestItem it : items) {
             if (it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE) {
                 // 節は描かれない入れ物で、位置と移動量の分け方がまさに表現の違い。構成（id と種類）だけ比べ、効き目は子孫の位置で見る
                 out.add(it.id() + "|NODE");
@@ -410,16 +410,16 @@ class RealDocumentFramesTest {
             }
             float x = it.x(), y = it.y();
             boolean node = false;
-            String pid = it.hints().parentId();
+            String pid = it.parentId();
             for (int guard = 0; pid != null && !pid.isEmpty() && guard < 64; guard++) {
-                DisplayItem anc = byId.get(pid);
+                TestItem anc = byId.get(pid);
                 if (anc == null) break;
                 if (anc.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.NODE) {
-                    if (anc.hints().relativeOrigin()) { x += anc.x(); y += anc.y(); }
+                    if (anc.relativeOrigin()) { x += anc.x(); y += anc.y(); }
                     x += off.translateX(anc);
                     y += off.translateY(anc);
                 }
-                pid = anc.hints().parentId();
+                pid = anc.parentId();
             }
             out.add(it.id() + "|" + it.type() + "|" + x + "," + y + "," + it.width() + "," + it.height() + "|"
                     + Integer.toHexString(it.color()) + "," + Integer.toHexString(it.bgColor()) + "," + it.radius() + "," + it.opacity() + "|"

@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -370,8 +370,8 @@ public final class FineProfileMain {
             }
             // ホバーの往復: :hover の規則が掛かる（interactiveState の）要素を 2 つ探して、その中心を行き来する
             int found = 0;
-            for (DisplayItem it : TestItems.of(v.ui())) {
-                if (it.meta() != null && it.meta().interactiveState() && it.width() > 4 && it.height() > 4 && found < 2) {
+            for (TestItem it : TestItems.of(v.ui())) {
+                if (it.hasMeta() && it.interactiveState() && it.width() > 4 && it.height() > 4 && found < 2) {
                     t.hover[found++] = new double[]{it.x() + it.width() / 2.0, it.y() + it.height() / 2.0};
                 }
             }
