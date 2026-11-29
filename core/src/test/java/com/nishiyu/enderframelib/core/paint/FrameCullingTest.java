@@ -37,7 +37,7 @@ class FrameCullingTest {
         UiView ui = v.ui();
         if (unculled) ui.setPaintOffset("z", 0.5f, 0f); // 中身の無い節: 描く絵は同じで、組む列は全部
         try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
-            b.render(ui.renderFrame(List.of(), null, t));
+            b.render(ui.renderFrame(null, null, t));
             return b.pixmap().pixels().clone();
         } finally {
             if (unculled) ui.clearPaintOffset("z");
@@ -49,7 +49,7 @@ class FrameCullingTest {
     }
 
     private static int composedCount(StandaloneView v, long t) {
-        return TestItems.drawn(v.ui().renderFrame(List.of(), null, t)).size();
+        return TestItems.drawn(v.ui().renderFrame(null, null, t)).size();
     }
 
     @Test
@@ -153,7 +153,7 @@ class FrameCullingTest {
             UiView ui = v.ui();
             int all = TestItems.of(ui).size();
             ui.setPaintOffset("z", 1f, 0f);
-            List<DisplayItem> items = TestItems.drawn(ui.renderFrame(List.of(), null, 0));
+            List<DisplayItem> items = TestItems.drawn(ui.renderFrame(null, null, 0));
             assertEquals(all, items.size(), "利用者の平行移動があるフレームは全部を組む");
         }
     }

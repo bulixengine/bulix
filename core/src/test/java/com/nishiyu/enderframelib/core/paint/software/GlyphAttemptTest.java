@@ -127,9 +127,9 @@ class GlyphAttemptTest {
     }
 
     private static int[] cpu(String html, GpuSink sink) {
-        List<DisplayItem> items = TestItems.displayList(html, 140, 90);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 140, 90);
         try (OverPainter b = new OverPainter(140, 90, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
+            if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -140,9 +140,9 @@ class GlyphAttemptTest {
     void textReachesTheMatchingGpuPathAndIsNotPaintedByTheCpuWhenAccepted() {
         Assumptions.assumeTrue(SystemFonts.system().resolve(null) instanceof OutlineFontFace, "no system fonts");
         GlyphSink plain = new GlyphSink(true);
-        List<DisplayItem> items = TestItems.displayList(html(STYLES[0]), 140, 90);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html(STYLES[0]), 140, 90);
         try (OverPainter b = new OverPainter(140, 90, 1f)) {
-            b.paintOver(items, 0, plain);
+            b.paintOver(items.at(0), plain);
             assertNull(b.dirtyBounds());
         }
         assertTrue(plain.plain >= 3, "HIl の字形が届く");

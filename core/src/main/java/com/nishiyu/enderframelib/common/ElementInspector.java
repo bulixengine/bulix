@@ -4,13 +4,13 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.OverlayOps;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,10 +87,9 @@ public final class ElementInspector {
         return node;
     }
 
-    /** 箱モデルの色分けとパネル。{@code info} が null なら空。 */
-    public static List<DisplayItem> overlay(Info info, int viewW, int viewH) {
-        if (info == null) return List.of();
-        List<DisplayItem> out = new ArrayList<>();
+    /** 箱モデルの色分けとパネルを重ね描き {@code out} へ足す（M3b-4.30b）。{@code info} が null なら何も足さない。 */
+    public static void overlay(OverlayOps out, Info info, int viewW, int viewH) {
+        if (info == null) return;
         float[] m = info.margin(), b = info.border(), p = info.padding();
         float x = info.x(), y = info.y(), w = info.w(), h = info.h();
         // 外側から内側へ、輪（四つの帯）を重ねる
@@ -116,13 +115,17 @@ public final class ElementInspector {
         float px = Math.max(0, Math.min(x, viewW - PANEL_W));
         float py = y + h + m[2] + 6 + ph <= viewH ? y + h + m[2] + 6 : Math.max(0, y - m[0] - 6 - ph);
         rect(out, n, px, py, PANEL_W, ph, PANEL_BG);
-        RenderMeta meta = new RenderMeta(null, null, null, FONT_PX, 0f, 0f, 0f, 0f, 0, false);
         for (int i = 0; i < lines.size(); i++) {
-            out.add(new DisplayItem("__inspector_t" + i, "__inspector", ElementType.TEXT, Math.round(px) + 6,
-                    Math.round(py) + 4 + i * LINE, PANEL_W - 12, LINE, lines.get(i), i == 0 ? 0xFFF9E2AF : PANEL_TEXT, 0,
-                    Map.of(), 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ImageFitMode.FILL, meta));
+            out.text("__inspector", "__inspector_t" + i, Math.round(px) + 6, Math.round(py) + 4 + i * LINE, PANEL_W - 12, LINE,
+                    lines.get(i), i == 0 ? 0xFFF9E2AF : PANEL_TEXT, FONT_PX, 0f);
         }
-        return out;
+    }
+
+    /** {@link #overlay(OverlayOps, Info, int, int)} を詰めた命令にしたもの（{@code info} が null なら空）。 */
+    public static DrawOps overlay(Info info, int viewW, int viewH) {
+        OverlayOps out = new OverlayOps();
+        overlay(out, info, viewW, viewH);
+        return out.build();
     }
 
     private static String sides(float[] s) {
@@ -138,7 +141,7 @@ public final class ElementInspector {
     }
 
     /** {@code outer} と {@code inner}（x, y, w, h）の間の帯を四つの矩形で塗る。 */
-    private static void ring(List<DisplayItem> out, int[] n, float[] outer, float[] inner, int argb) {
+    private static void ring(OverlayOps out, int[] n, float[] outer, float[] inner, int argb) {
         float top = Math.max(0, inner[1] - outer[1]);
         float bottom = Math.max(0, outer[1] + outer[3] - (inner[1] + inner[3]));
         float left = Math.max(0, inner[0] - outer[0]);
@@ -150,11 +153,9 @@ public final class ElementInspector {
         if (right > 0) rect(out, n, outer[0] + outer[2] - right, midY, right, midH, argb);
     }
 
-    private static void rect(List<DisplayItem> out, int[] n, float x, float y, float w, float h, int argb) {
+    private static void rect(OverlayOps out, int[] n, float x, float y, float w, float h, int argb) {
         if (!(w > 0) || !(h > 0)) return;
         int x0 = Math.round(x), y0 = Math.round(y);
-        out.add(new DisplayItem("__inspector_r" + n[0]++, "__inspector", ElementType.RECT, x0, y0,
-                Math.round(x + w) - x0, Math.round(y + h) - y0, "", 0, argb, Map.of(), 0, 1f, 0, 0, 1f, 1f, 0, 0,
-                AnimationSpec.NONE, ImageFitMode.FILL, null));
+        out.rect("__inspector", "__inspector_r" + n[0]++, x0, y0, Math.round(x + w) - x0, Math.round(y + h) - y0, argb);
     }
 }

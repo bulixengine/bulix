@@ -77,10 +77,10 @@ class GpuAttemptTest {
 
     @Test
     void acceptedFillIsNotPaintedByTheCpu() {
-        List<DisplayItem> items = TestItems.displayList(HTML, 80, 50);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
         FakeSink sink = new FakeSink(true);
         try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
-            cpu.paintOver(items, 0, sink);
+            cpu.paintOver(items.at(0), sink);
             assertFalse(sink.fills.isEmpty(), "背景の塗りが GPU に届く");
             assertNull(cpu.dirtyBounds(), "GPU が受け取った図形は CPU が塗らない");
             assertFalse(cpu.isRootAllocated(), "CPU の層は確保されない");
@@ -89,15 +89,15 @@ class GpuAttemptTest {
 
     @Test
     void refusedFillFallsBackToExactlyTheSamePixelsAsNoSink() {
-        List<DisplayItem> items = TestItems.displayList(HTML, 80, 50);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
         int[] withRefusal, plain;
         FakeSink sink = new FakeSink(false);
         try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
-            cpu.paintOver(items, 0, sink);
+            cpu.paintOver(items.at(0), sink);
             withRefusal = cpu.pixmap().pixels().clone();
         }
         try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
-            cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0));
+            cpu.render(items.at(0));
             plain = cpu.pixmap().pixels().clone();
         }
         assertFalse(sink.fills.isEmpty());

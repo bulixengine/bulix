@@ -48,7 +48,7 @@ public class HostContentTest {
     public void contentsAreTheWantedDrawnItemsOneToOne() {
         try (StandaloneView v = view("<img id=a src='item:minecraft:stone' style='width:16px;height:16px'>"
                 + "<img id=b src='data:,x' style='width:16px;height:16px'><span>text</span>")) {
-            PreparedFrame p = backend().prepare(v.ui().renderFrame(List.of(), null, 1000L));
+            PreparedFrame p = backend().prepare(v.ui().renderFrame(null, null, 1000L));
             List<HostContent> contents = p.hostContents();
             assertEquals(1, contents.size(), "ホストが欲しいと答えた中身だけ: " + contents);
             HostContent c = contents.getFirst();
@@ -66,7 +66,7 @@ public class HostContentTest {
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < 400; i++) rows.append("<div style='height:20px'><img src='item:minecraft:stone' style='width:16px;height:16px'></div>");
         try (StandaloneView v = view(rows.toString())) {
-            PreparedFrame p = backend().prepare(v.ui().renderFrame(List.of(), null, 1000L));
+            PreparedFrame p = backend().prepare(v.ui().renderFrame(null, null, 1000L));
             List<DisplayItem> wanted = TestItems.drawn(p.frame()).stream()
                     .filter(it -> it.type() == ElementType.IMAGE && "item:minecraft:stone".equals(it.text())).toList();
             assertTrue(wanted.size() < 400, "前提: 描くフレームは見えるチャンクだけを組む（" + wanted.size() + "）");
@@ -79,25 +79,24 @@ public class HostContentTest {
     public void excludedNodesAreLeftOutButOverlaysAreIn() {
         try (StandaloneView v = view("<img src='item:minecraft:stone' data-hide style='width:16px;height:16px'>"
                 + "<img src='item:minecraft:dirt' style='width:16px;height:16px'>")) {
-            RenderFrame f = v.ui().renderFrame(List.of(), new ExcludedNodes("data-hide"), 1000L);
+            RenderFrame f = v.ui().renderFrame(null, new ExcludedNodes("data-hide"), 1000L);
             List<HostContent> kept = backend().prepare(f).hostContents();
             assertEquals(1, kept.size(), "描かない節の中身は用意しない: " + kept);
             assertEquals("item:minecraft:dirt", kept.getFirst().text());
-            f = v.ui().renderFrame(List.of(), null, 1000L);
+            f = v.ui().renderFrame(null, null, 1000L);
 
-            DisplayItem overlay = new DisplayItem("ov", "ov", ElementType.IMAGE, 0, 0, 8, 8, "item:minecraft:apple", 0, 0, Map.of(), 0, 1f,
-                    0, 0, 1f, 1f, 0, 0, com.nishiyu.enderframelib.core.css.model.AnimationSpec.NONE,
-                    com.nishiyu.enderframelib.core.paint.model.ImageFitMode.FILL, null);
-            List<HostContent> withOverlay = backend().prepare(f.withOverlays(List.of(overlay))).hostContents();
+            var overlay = new com.nishiyu.enderframelib.core.paint.OverlayOps()
+                    .item(ElementType.IMAGE, "ov", "ov", 0, 0, 8, 8, "item:minecraft:apple", 0, 0, Map.of()).build();
+            List<HostContent> withOverlay = backend().prepare(f.withOverlays(overlay)).hostContents();
             assertEquals(3, withOverlay.size(), "重ね描きの中身は含む（シーンの 2 つの後ろ）");
-            assertTrue(withOverlay.getLast().matches(overlay));
+            assertTrue(withOverlay.getLast().matches(TestItems.of(overlay).getFirst()));
         }
     }
 
     @Test
     public void hostThatWantsNothingCollectsNothing() {
         try (StandaloneView v = view("<img src='item:minecraft:stone' style='width:16px;height:16px'>")) {
-            PreparedFrame p = new SoftwareRenderBackend(W, H, 1f).prepare(v.ui().renderFrame(List.of(), null, 1000L));
+            PreparedFrame p = new SoftwareRenderBackend(W, H, 1f).prepare(v.ui().renderFrame(null, null, 1000L));
             assertEquals(List.of(), p.hostContents());
         }
     }

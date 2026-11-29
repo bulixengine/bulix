@@ -63,9 +63,11 @@ final class ItemComposer {
     private String[] nodeIds = new String[8];
     private WalkAnchor[] nodeAnchors = new WalkAnchor[8];
     private int nodeCount;
-    /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査の始まりに放し、同じ実体を使う。M3b-4.30a）。 */
+    /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査で同じ実体を使う。M3b-4.30a）。 */
     private WalkAnchor[] anchors = new WalkAnchor[16];
     private int anchorCount;
+    /** 前の値を持っている錨の数（これより後ろの錨は空。{@link #beginWalk}）。 */
+    private int anchorsHeld;
     /** 走査をまたいで持つ錨の数の上限（カリングしない走査で増えた分は放す）。 */
     private static final int KEEP_ANCHORS = 512;
 
@@ -84,6 +86,30 @@ final class ItemComposer {
             else emit(it);
         }
         setSelf(null, null);
+    }
+
+    /**
+     * シーンの外の重ね描き（{@link OverlayOps}。原点からの整数の座標・親の錨もクリップも無い）を、項目にして {@code v} へ渡す（M3b-4.30b。
+     * 以前は値の項目の列を {@code ListFrames} が渡した）。
+     */
+    void composeOverlay(DrawOps ops, SceneTraversal.Visitor v) {
+        if (ops.isEmpty()) return;
+        beginWalk();
+        clearNodes();
+        setSelf(null, null);
+        this.anchorParent = null;
+        SceneTraversal.Visitor saved = out;
+        out = v;
+        try {
+            DrawOps.Cursor c = cursor.reset(ops);
+            while (c.next()) {
+                c.load(item);
+                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null);
+                out.item(item, null, false);
+            }
+        } finally {
+            out = saved;
+        }
     }
 
     /**
@@ -245,13 +271,19 @@ final class ItemComposer {
     void release() { clearNodes(); }
 
     /**
-     * 前の走査の錨の参照を放し、使い回す錨を初めから使う（走査の始まり）。錨は走査器が走査の後に待たせた項目を描く（{@code SceneWalker#flush}）まで
-     * 親の錨として読まれるので、走査の終わりではなく次の走査の始まりで放す。
+     * 使い回す錨を初めから使う（走査の始まり）。錨は走査器が走査の後に待たせた項目を描く（{@code SceneWalker#flush}）まで親の錨として読まれるので、
+     * 走査の終わりではなく次の走査の始まりで切り替える。直前の走査で使った錨の値は次の走査が上書きする（前のシーンは走査器が比べる相手として
+     * 持っているので、保持は増えない）。直前の走査で使わなかった錨（それより前の大きな走査の値）だけを空にする（全部を空にすると、使い回す錨への
+     * 書き込みが毎フレーム増え、showcase の hover で交互 A/B +4% だった）。
      */
     void beginWalk() {
-        for (int i = 0; i < anchorCount; i++) anchors[i].release();
+        for (int i = anchorCount; i < anchorsHeld; i++) anchors[i].release();
+        anchorsHeld = anchorCount;
         anchorCount = 0;
-        if (anchors.length > KEEP_ANCHORS) anchors = java.util.Arrays.copyOf(anchors, KEEP_ANCHORS);
+        if (anchors.length > KEEP_ANCHORS) {
+            anchors = java.util.Arrays.copyOf(anchors, KEEP_ANCHORS);
+            anchorsHeld = Math.min(anchorsHeld, KEEP_ANCHORS);
+        }
     }
 
     private void begin(float layerX, float layerY, float originX, float originY, int selfX, int selfY, WalkBox node,

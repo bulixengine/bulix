@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.paint.vulkan;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -89,7 +88,7 @@ public final class VkRenderBackend implements RenderBackend {
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
-    public boolean hasActiveAnimation(List<DisplayItem> items, long nowMs) { return com.nishiyu.enderframelib.core.paint.SceneWalker.anyActiveAt(gpu.sessionId(), items, nowMs); }
+    public boolean hasActiveAnimation(long nowMs) { return com.nishiyu.enderframelib.core.paint.SceneWalker.anyActiveAt(gpu.sessionId(), nowMs); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
     public long rectTreeDrawCalls() { return gpu.rectTreeDrawCalls(); }
     public long rectTreeChangedWrites() { return gpu.rectTreeChangedWrites(); }

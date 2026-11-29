@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.UiView;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -30,7 +31,7 @@ class RenderFrameTest {
     private static final String HTML = "<style>body{margin:0}#a{width:60px;height:20px;background:#3a3}#b{margin:8px;width:40px;height:30px;"
             + "background:#33a}</style><div id='a'></div><div id='b'></div><p>text</p>";
 
-    private static RenderFrame frameOf(UiView ui, List<DisplayItem> overlays, long now) {
+    private static RenderFrame frameOf(UiView ui, DrawOps overlays, long now) {
         return ui.renderFrame(overlays, null, now);
     }
 
@@ -42,20 +43,21 @@ class RenderFrameTest {
     }
 
     @Test
-    void overlaysAreDrawnAfterTheSceneItemsWithoutCopying() {
-        DisplayItem a = new DisplayItem("a", "a", ElementType.RECT, 0, 0, 5, 5, "", 0, 0xFF00FF00, java.util.Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
-        DisplayItem o = new DisplayItem("o", "o", ElementType.RECT, 9, 9, 5, 5, "", 0, 0xFFFF0000, java.util.Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
-        RenderFrame plain = RenderFrame.of(List.of(a), 0L);
-        assertSame(plain.items(), plain.drawList(), "重ね描きが無ければ列そのもの");
-        RenderFrame with = new RenderFrame(List.of(a), List.of(o), null, null, null, 5L);
-        assertEquals(List.of(a, o), with.drawList());
+    void overlaysAreTheOnlyContentOfAFrameWithoutAScene() {
+        DrawOps o = new OverlayOps().rect("o", "o", 9, 9, 5, 5, 0xFFFF0000).build();
+        RenderFrame with = new RenderFrame(o, null, null, null, 5L);
+        assertSame(o, with.overlays());
         assertFalse(with.isEmpty());
-        assertTrue(RenderFrame.of(List.of(), 0L).isEmpty());
-        RenderFrame snap = plain.snapshot();
-        assertEquals(plain.items(), snap.items());
+        assertTrue(RenderFrame.empty(0L).isEmpty(), "シーンも重ね描きも無いフレームは空");
+        assertSame(DrawOps.EMPTY, RenderFrame.empty(0L).overlays());
+        RenderFrame snap = with.snapshot();
+        assertSame(o, snap.overlays(), "重ね描きは不変の列なので写さない");
         assertSame(snap, snap.snapshot(), "不変の写しはそのまま共有する");
+        try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
+            b.render(with);
+            assertEquals(0xFFFF0000, b.pixmap().getStraight(11, 11), "シーンの無いフレームは重ね描きを描く");
+            assertEquals(0, b.pixmap().getStraight(20, 20) >>> 24);
+        }
     }
 
     @Test
@@ -64,9 +66,8 @@ class RenderFrameTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
             long t = 1000;
             v.frame(t, b, true);
-            RenderFrame f = frameOf(v.ui(), List.of(), t += 16);
+            RenderFrame f = frameOf(v.ui(), null, t += 16);
             assertNotNull(f.scene(), "ビューのフレームはシーンを持つ");
-            assertTrue(f.items().isEmpty(), "ビューのフレームは列を持たない（走査器が描くときにシーンをたどる）");
             PreparedFrame p = b.prepare(f);
             List<DisplayItem> drawn = com.nishiyu.enderframelib.common.TestItems.drawn(f);
             assertFalse(drawn.isEmpty(), "シーンから描く項目がある");
@@ -76,7 +77,8 @@ class RenderFrameTest {
             assertSame(f, p.frame());
 
             DisplayItem paint = drawn.stream().filter(i -> i.type() != ElementType.NODE && i.width() > 0).findFirst().orElseThrow();
-            RenderFrame withOverlay = frameOf(v.ui(), List.of(paint.withPosition(paint.x() + 90, paint.y() + 90)), t += 16);
+            RenderFrame withOverlay = frameOf(v.ui(), new OverlayOps().rect("ov", "ov_r", paint.x() + 90, paint.y() + 90, paint.width(),
+                    paint.height(), 0xFF3366AA).build(), t += 16);
             PreparedFrame q = b.prepare(withOverlay);
             assertTrue(q.needsRepaint(), "重ね描きを足したら描く");
             long partial = b.partialFrames();
@@ -92,9 +94,9 @@ class RenderFrameTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
             long t = 1000;
             v.frame(t, b, true);
-            RenderFrame f1 = frameOf(v.ui(), List.of(), t += 16);
+            RenderFrame f1 = frameOf(v.ui(), null, t += 16);
             PreparedFrame older = b.prepare(f1);
-            RenderFrame f2 = frameOf(v.ui(), List.of(), t += 16);
+            RenderFrame f2 = frameOf(v.ui(), null, t += 16);
             PreparedFrame newer = b.prepare(f2);
             long partial = b.partialFrames();
             // どちらも変わらないフレームで、準備の範囲は空。範囲を信じて描けば部分の描き直しに数えられる

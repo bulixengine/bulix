@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -33,7 +34,7 @@ public final class TestItems {
 
     /** ビュー {@code ui} の直近のシーンの列（シーンが無ければ空。必要なら先に環境変数と描画キューを更新する）。 */
     public static List<DisplayItem> of(UiView ui) {
-        RenderFrame f = ui.renderFrame(List.of(), null, 0L);
+        RenderFrame f = ui.renderFrame(null, null, 0L);
         return f.scene() != null ? of(f.scene()) : List.of();
     }
 
@@ -66,7 +67,7 @@ public final class TestItems {
      * シーン {@code scene} を描くフレーム（列だけのフレームと違い、描画器がシーンをたどるので、まとめたスクロールコンテナの中身を今のスクロール量で描く）。
      */
     public static RenderFrame frame(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes, long nowMs) {
-        return new RenderFrame(List.of(), List.of(), PaintOffsets.EMPTY, source(scene, dyn, keyframes), null, nowMs);
+        return new RenderFrame(null, PaintOffsets.EMPTY, source(scene, dyn, keyframes), null, nowMs);
     }
 
     private static SceneSource source(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
@@ -95,12 +96,40 @@ public final class TestItems {
      * かかるチャンクだけ）でたどる。シーンが無ければ列。
      */
     public static List<DisplayItem> drawn(RenderFrame f) {
-        if (f.scene() == null) return f.drawList();
-        DynamicSceneState d = f.scene().dynamic();
-        float[] cull = f.offsets().isEmpty() ? new float[]{0f, 0f, Math.round(d.viewportW), Math.round(d.viewportH)} : null;
-        List<DisplayItem> out = new ArrayList<>(walk(f.scene(), cull).items());
-        out.addAll(f.overlays());
+        List<DisplayItem> out = new ArrayList<>();
+        if (f.scene() != null) {
+            DynamicSceneState d = f.scene().dynamic();
+            float[] cull = f.offsets().isEmpty() ? new float[]{0f, 0f, Math.round(d.viewportW), Math.round(d.viewportH)} : null;
+            out.addAll(walk(f.scene(), cull).items());
+        }
+        out.addAll(of(f.overlays()));
         return out;
+    }
+
+    /**
+     * 重ね描きの詰めた命令 {@code overlays}（{@code OverlayOps}）を、走査器が描くときと同じ丸めで値の項目にしたもの（M3b-4.30b。重ね描きは原点からの
+     * 座標で、親もクリップの積み直しも無い）。
+     */
+    public static List<DisplayItem> of(DrawOps overlays) {
+        List<DisplayItem> out = new ArrayList<>();
+        OpItem o = new OpItem(false);
+        for (DrawOps.Cursor c = new DrawOps.Cursor().reset(overlays); c.next(); ) {
+            c.load(o);
+            int left = Math.round(c.x()), top = Math.round(c.y());
+            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), 0f, 0f, null);
+            out.add(o.toDisplayItem());
+        }
+        return out;
+    }
+
+    /** HTML を 1 度だけ組んだシーンのフレーム（システムの書体。時刻は {@link RenderFrame#at} で決める。M3b-4.30b で列だけのフレームの代わり）。 */
+    public static RenderFrame sceneFrame(String html, int width, int height) {
+        return sceneFrame(html, width, height, SystemFonts.system());
+    }
+
+    /** 書体 {@code fonts} で {@link #sceneFrame(String, int, int)}。 */
+    public static RenderFrame sceneFrame(String html, int width, int height, FontResolver fonts) {
+        return SoftwareRendering.frame(html, width, height, fonts).renderFrame();
     }
 
     /** シーン {@code s} を描く範囲 {@code cull}（ビューポートの座標の minX・minY・maxX・maxY。null なら全部）でたどる。 */
@@ -164,7 +193,7 @@ public final class TestItems {
 
     /** ビュー {@code ui} の列で中身を 1 つの節にまとめたスクロールコンテナ（シーンが無ければ空）。 */
     public static List<ScrollContentInfo> contents(UiView ui) {
-        RenderFrame f = ui.renderFrame(List.of(), null, 0L);
+        RenderFrame f = ui.renderFrame(null, null, 0L);
         return f.scene() != null ? walk(f.scene(), null).contents() : List.of();
     }
 

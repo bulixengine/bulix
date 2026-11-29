@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -34,40 +35,24 @@ class FrameBoundarySnapshotTest {
         @Override public void close() {}
     }
 
-    private static DisplayItem node(String id, int x, int y, int w, int h) {
-        return new DisplayItem(id, id, ElementType.NODE, x, y, w, h, "", 0, 0, Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
-    }
-
-    private static DisplayItem rect(String id, int x, int y, int w, int h, int bg) {
-        return new DisplayItem(id, id, ElementType.RECT, x, y, w, h, "", 0, bg, Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
-    }
-
     @Test
     void frameSnapshotFreezesMutableInputsAndSharesImmutableInputs() {
-        List<DisplayItem> mutableList = new ArrayList<>();
-        mutableList.add(node("n1", 0, 0, 20, 20));
-        mutableList.add(rect("n1_bg", 0, 0, 20, 20, 0xFF224466));
+        DrawOps overlay = new OverlayOps().rect("n1", "n1_bg", 0, 0, 20, 20, 0xFF224466).build();
         PaintOffsets mutableOff = new PaintOffsets();
         mutableOff.set("n1", 12f, -3f);
 
-        RenderFrame frame = RenderFrame.of(mutableList, mutableOff, 0L).snapshot();
+        RenderFrame frame = new RenderFrame(overlay, mutableOff, null, null, 0L).snapshot();
         assertTrue(frame.offsets().isImmutable());
-        assertThrows(UnsupportedOperationException.class, () -> frame.items().add(rect("x", 0, 0, 1, 1, 0)));
         assertThrows(UnsupportedOperationException.class, () -> frame.offsets().set("n1", 99f, 99f));
 
-        // 元の可変リストと可変表を変えても、フレーム PDU は不変
-        mutableList.clear();
+        // 元の可変表を変えても、フレームの値は不変（重ね描きは不変の詰めた列なので共有する）
         mutableOff.set("n1", 100f, 200f);
-        assertEquals(2, frame.items().size());
+        assertSame(overlay, frame.overlays());
         assertEquals(12f, frame.offsets().dx("n1"));
         assertEquals(-3f, frame.offsets().dy("n1"));
 
-        // 不変の列と不変 PaintOffsets は複製せずそのまま共有される
-        List<DisplayItem> frozenList = List.copyOf(frame.items());
-        RenderFrame shared = RenderFrame.of(frozenList, frame.offsets(), 0L).snapshot();
-        assertSame(frozenList, shared.items());
+        // 不変の PaintOffsets は複製せずそのまま共有される
+        RenderFrame shared = new RenderFrame(overlay, frame.offsets(), null, null, 0L).snapshot();
         assertSame(frame.offsets(), shared.offsets());
     }
 

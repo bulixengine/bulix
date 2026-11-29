@@ -104,13 +104,11 @@ class LazyCpuLayerTest {
         LwjglGlRenderBackend moving = render("<style>@keyframes s{from{opacity:0}to{opacity:1}}</style>"
                 + "<div style='width:10px;height:10px;background:#f00;animation:s 1s linear infinite'></div>");
         try {
-            var itemsStill = TestItems.displayList(HEAD + "<div style='width:10px;height:10px;background:#f00'></div></body></html>", 64, 64);
-            assertFalse(still.hasActiveAnimation(itemsStill, 10_000L));
-            var itemsMoving = TestItems.displayList(HEAD + "<style>@keyframes s{from{opacity:0}to{opacity:1}}</style>"
-                    + "<div style='width:10px;height:10px;background:#f00;animation:s 1s linear infinite'></div></body></html>", 64, 64);
-            // 描いたあとの同じバックエンドで、動いている項目を動いていると答える
-            moving.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(itemsMoving, 10_000L));
-            assertTrue(moving.hasActiveAnimation(itemsMoving, 10_500L));
+            assertFalse(still.hasActiveAnimation(10_000L));
+            // 描いたあとの同じバックエンドで、動いている補間を動いていると答える
+            moving.render(TestItems.sceneFrame(HEAD + "<style>@keyframes s{from{opacity:0}to{opacity:1}}</style>"
+                    + "<div style='width:10px;height:10px;background:#f00;animation:s 1s linear infinite'></div></body></html>", 64, 64).at(10_000L));
+            assertTrue(moving.hasActiveAnimation(10_500L));
         } finally {
             still.close();
             moving.close();

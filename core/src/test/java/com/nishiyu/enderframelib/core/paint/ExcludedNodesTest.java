@@ -50,7 +50,7 @@ class ExcludedNodesTest {
             v.frame(1000, b, true);
             assertEquals(0xFF0000, rgb(b, 15, 15), "除かなければ赤い背景");
             UiView ui = v.ui();
-            b.render(ui.renderFrame(List.of(), MOUNTED, 1016));
+            b.render(ui.renderFrame(null, MOUNTED, 1016));
             assertEquals(b.pixmap().get(195, 115), b.pixmap().get(15, 15), "除いた節の背景は描かない（何も無い所と同じ色）");
             assertEquals(0x00FF00, rgb(b, 10 + 20 + 5, 10 + 20 + 5), "除いた節の子は描き、親の原点の上に置く");
             assertEquals(0x0000FF, rgb(b, 130, 20), "兄弟は描く");
@@ -64,16 +64,16 @@ class ExcludedNodesTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             UiView ui = v.ui();
             v.frame(1000, b, true);
-            RenderFrame first = ui.renderFrame(List.of(), MOUNTED, 1016);
+            RenderFrame first = ui.renderFrame(null, MOUNTED, 1016);
             assertNotNull(first.scene(), "除いてもフレームの値はシーンを持つ（絞った列と違い、前のフレームと比べられる）");
             b.render(first); // 除く節が変わったので全面
-            PreparedFrame still = b.prepare(ui.renderFrame(List.of(), new ExcludedNodes("data-mount-entity"), 1032));
+            PreparedFrame still = b.prepare(ui.renderFrame(null, new ExcludedNodes("data-mount-entity"), 1032));
             assertFalse(still.needsRepaint(), "同じ値の除く節で何も変わらなければ描き直しは要らない");
             b.render(still);
 
             ui.setHoveredElement("s");
             ui.flushInvalidation();
-            RenderFrame hovered = ui.renderFrame(List.of(), MOUNTED, 1048);
+            RenderFrame hovered = ui.renderFrame(null, MOUNTED, 1048);
             long partial = b.partialFrames();
             b.render(hovered);
             assertEquals(partial + 1, b.partialFrames(), "兄弟の色の変化は範囲だけ描き直す");
@@ -88,8 +88,8 @@ class ExcludedNodesTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             UiView ui = v.ui();
             v.frame(1000, b, true);
-            b.render(ui.renderFrame(List.of(), MOUNTED, 1016));
-            PreparedFrame back = b.prepare(ui.renderFrame(List.of(), null, 1032));
+            b.render(ui.renderFrame(null, MOUNTED, 1016));
+            PreparedFrame back = b.prepare(ui.renderFrame(null, null, 1032));
             assertTrue(back.needsRepaint(), "除く節をやめたら描き直す");
             assertNotNull(back.damage());
             assertTrue(back.damage().full(), "シーンが同じでも全面");

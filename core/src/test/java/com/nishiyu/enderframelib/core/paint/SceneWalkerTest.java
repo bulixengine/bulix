@@ -48,14 +48,21 @@ public class SceneWalkerTest {
         }
     }
 
+    /** 列（期待の値を読む）と同じ文書のシーンのフレーム（描く。M3b-4.30b で列だけのフレームを消した）を、列の実体で引く。 */
+    private static final Map<List<DisplayItem>, RenderFrame> FRAMES = new java.util.IdentityHashMap<>();
+
     private static List<DisplayItem> items(String body) {
-        return List.copyOf(TestItems.displayList("<html><body style='margin:0'>" + body + "</body></html>", 200, 100));
+        String html = "<html><body style='margin:0'>" + body + "</body></html>";
+        List<DisplayItem> list = List.copyOf(TestItems.displayList(html, 200, 100));
+        FRAMES.put(list, TestItems.sceneFrame(html, 200, 100));
+        return list;
     }
 
     private static Recorder run(SceneWalker w, List<DisplayItem> items, PaintOffsets offsets, long t, float dpr) {
         Recorder rec = new Recorder();
         rec.walker = w;
-        w.run(com.nishiyu.enderframelib.core.paint.PreparedFrame.full(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, offsets, t)), Matrix2D.scale(dpr, dpr), rec, null);
+        RenderFrame f = items.isEmpty() ? RenderFrame.empty(t) : FRAMES.get(items).withOffsets(offsets).at(t);
+        w.run(com.nishiyu.enderframelib.core.paint.PreparedFrame.full(f), Matrix2D.scale(dpr, dpr), rec, null);
         return rec;
     }
 
@@ -143,7 +150,7 @@ public class SceneWalkerTest {
              StandaloneView v = new StandaloneView(html, 300, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             SceneWalker walker = new SceneWalker(backend.sessionId());
-            RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
+            RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             PreparedFrame p = PreparedFrame.full(f);
             assertTrue(!walker.changesOutsideScene(p), "描いていない走査器がシーンを先にたどって動く項目を見つけた");
             SceneDamage scene = new SceneDamage();
@@ -187,14 +194,15 @@ public class SceneWalkerTest {
         try (StandaloneView v = new StandaloneView("<html><body style='margin:0'><div id=a style='margin:20px;transform:rotate(30deg);"
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
-            RenderFrame f = v.ui().renderFrame(List.of(), null, 1000L);
+            RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             DisplayItem bg = com.nishiyu.enderframelib.common.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
             assertTrue(bg.hints().parentKey() != 0L || bg.hints().parentId() != null, "前提: 背景は親の鍵を持つ");
-            Recorder rec = walk(PreparedFrame.full(f.withOverlays(List.of(bg))));
+            Recorder rec = walk(PreparedFrame.full(f.withOverlays(new com.nishiyu.enderframelib.core.paint.OverlayOps()
+                    .rect("a", "a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
             List<Matrix2D> poses = rec.visits.stream().filter(x -> x.id().equals("a_bg")).map(x -> x.pose()).toList();
             assertEquals(2, poses.size(), "シーンの背景と重ね描き");
             assertNotEquals(0.0, poses.get(0).b(), 1e-6, "シーンの背景は親の錨の回転を受ける");
-            assertEquals(0.0, poses.get(1).b(), 1e-9, "重ね描きは親の鍵があっても回転を受けない");
+            assertEquals(0.0, poses.get(1).b(), 1e-9, "重ね描きは親を持たないので回転を受けない");
         }
     }
 

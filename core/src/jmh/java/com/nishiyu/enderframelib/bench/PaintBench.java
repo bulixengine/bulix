@@ -26,16 +26,16 @@ public class PaintBench {
     public String doc;
 
     private SoftwareRenderBackend cpu;
-    private List<DisplayItem> items;
+    private com.nishiyu.enderframelib.core.paint.RenderFrame frame;
     private long now = 1000;
 
     @Setup(Level.Trial)
     public void setUp() {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         var document = parser.parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
-        items = TestItems.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(), new ScrollState(),
-                FontResolver.FALLBACK, new InteractionState());
-        cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f);
+        frame = com.nishiyu.enderframelib.common.FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(),
+                new ScrollState(), FontResolver.FALLBACK, new InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
+        cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f).partialRepaint(false); // 毎回全面を描く
     }
 
     @TearDown(Level.Trial)
@@ -45,7 +45,7 @@ public class PaintBench {
 
     @Benchmark
     public int softwarePaint() {
-        cpu.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, now += 16));
+        cpu.render(frame.at(now += 16));
         return cpu.pixmap().pixels()[0];
     }
 }

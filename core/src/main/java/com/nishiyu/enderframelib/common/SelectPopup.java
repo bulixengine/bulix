@@ -3,12 +3,12 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.OverlayOps;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,19 +69,10 @@ public final class SelectPopup {
     }
 
     /**
-     * {@code box}（select の表示項目）の直下に開く。下に収まらず上に余裕があれば上に開く。選択肢が無ければ開かない。
+     * {@link SceneLocation}（select のシーン上の箱）の直下に開く。下に収まらず上に余裕があれば上に開く。選択肢が無ければ開かない。
      *
      * @return 開いたか
      */
-    public boolean open(HtmlNode node, DisplayItem box, int viewportHeight) {
-        if (box == null) {
-            close();
-            return false;
-        }
-        return open(node, box.x(), box.y(), box.width(), box.height(), viewportHeight);
-    }
-
-    /** {@link SceneLocation}（select のシーン上の箱）の直下に開く。 */
     public boolean open(HtmlNode node, SceneLocation box, int viewportHeight) {
         if (box == null) {
             close();
@@ -188,32 +179,30 @@ public final class SelectPopup {
         return idx >= 0 && !options.get(idx).disabled() ? options.get(idx).value() : null;
     }
 
-    /** 画面の最前面に重ねる表示項目（枠・背景・行・文字）。閉じていれば空。 */
-    public List<DisplayItem> overlay() {
-        if (!isOpen()) return List.of();
+    /** 画面の最前面に重ねる見た目（枠・背景・行・文字）を重ね描き {@code out} へ足す（M3b-4.30b）。閉じていれば何も足さない。 */
+    public void overlay(OverlayOps out) {
+        if (!isOpen()) return;
         String base = select.key();
         String current = select.attrs.getOrDefault("value", "");
-        List<DisplayItem> out = new ArrayList<>();
         int total = totalHeight();
-        out.add(rect(base, "_pop_border", x, y, width, total, BORDER));
-        out.add(rect(base, "_pop_bg", x + 1, y + 1, width - 2, total - 2, BACKGROUND));
-        RenderMeta meta = new RenderMeta(null, null, null, FONT_PX, 0f, 0f, 0f, 0f, 0, false);
+        out.rect(base, base + "_pop_border", x, y, width, total, BORDER);
+        out.rect(base, base + "_pop_bg", x + 1, y + 1, width - 2, total - 2, BACKGROUND);
         for (int i = 0; i < options.size(); i++) {
             Option o = options.get(i);
             int top = y + 1 + i * ROW_HEIGHT;
             boolean active = i == highlighted;
             boolean selected = o.value().equals(current);
-            if (active) out.add(rect(base, "_pop_hl" + i, x + 1, top, width - 2, ROW_HEIGHT, HIGHLIGHT));
-            else if (selected) out.add(rect(base, "_pop_cur" + i, x + 1, top, width - 2, ROW_HEIGHT, CURRENT));
+            if (active) out.rect(base, base + "_pop_hl" + i, x + 1, top, width - 2, ROW_HEIGHT, HIGHLIGHT);
+            else if (selected) out.rect(base, base + "_pop_cur" + i, x + 1, top, width - 2, ROW_HEIGHT, CURRENT);
             int color = o.disabled() ? 0xFF6C7086 : (active || selected) ? TEXT_ACTIVE : TEXT;
-            out.add(new DisplayItem(base + "_pop_t" + i, base, ElementType.TEXT, x + 6, top, width - 12, ROW_HEIGHT,
-                    o.label(), color, 0, Map.of(), 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ImageFitMode.FILL, meta));
+            out.text(base, base + "_pop_t" + i, x + 6, top, width - 12, ROW_HEIGHT, o.label(), color, FONT_PX, 0f);
         }
-        return out;
     }
 
-    private static DisplayItem rect(String base, String part, int x, int y, int w, int h, int argb) {
-        return new DisplayItem(base + part, base, ElementType.RECT, x, y, w, h, "", 0, argb, Map.of(), 0, 1f,
-                0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ImageFitMode.FILL, null);
+    /** {@link #overlay(OverlayOps)} を詰めた命令にしたもの（閉じていれば空）。 */
+    public DrawOps overlay() {
+        OverlayOps out = new OverlayOps();
+        overlay(out);
+        return out.build();
     }
 }

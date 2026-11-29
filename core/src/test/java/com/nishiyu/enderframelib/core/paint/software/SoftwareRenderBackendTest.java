@@ -191,11 +191,11 @@ class SoftwareRenderBackendTest {
 
     @Test
     void layersDoNotLeakBetweenFrames() {
-        var items = TestItems.displayList(BODY0 + OVERLAP + "</body></html>", 80, 80);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(BODY0 + OVERLAP + "</body></html>", 80, 80);
         SoftwareRenderBackend s = new SoftwareRenderBackend(80, 80);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         int first = px(s, 30, 30);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         assertEquals(first, px(s, 30, 30));
         assertEquals(0, a(px(s, 70, 70)));
     }
@@ -266,12 +266,12 @@ class SoftwareRenderBackendTest {
 
     @Test
     void filterAndMaskLayersDoNotLeakBetweenFrames() {
-        var items = TestItems.displayList(BODY0 + "<div style='width:40px;height:40px;background:#ff0000;filter:blur(3px);"
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(BODY0 + "<div style='width:40px;height:40px;background:#ff0000;filter:blur(3px);"
                 + "mask-image:linear-gradient(#000000,#000000)'></div></body></html>", 80, 80);
         SoftwareRenderBackend s = new SoftwareRenderBackend(80, 80);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         int first = px(s, 20, 20);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         assertEquals(first, px(s, 20, 20));
         assertEquals(0, a(px(s, 70, 70)));
     }
@@ -461,11 +461,13 @@ class SoftwareRenderBackendTest {
 
     @Test
     void canvasIsDrawnFromTheHostProvidedPixels() {
-        var items = TestItems.displayList(BODY0 + "<canvas width='4' height='4' style='display:block;width:40px;height:30px'></canvas></body></html>", 60, 40);
-        var canvas = items.stream().filter(i -> i.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS).findFirst().orElseThrow();
+        String canvasHtml = BODY0 + "<canvas width='4' height='4' style='display:block;width:40px;height:30px'></canvas></body></html>";
+        List<DisplayItem> list = TestItems.displayList(canvasHtml, 60, 40);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(canvasHtml, 60, 40);
+        var canvas = list.stream().filter(i -> i.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS).findFirst().orElseThrow();
         // 提供元が無ければ何も描かない
         SoftwareRenderBackend none = new SoftwareRenderBackend(60, 40);
-        none.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        none.render(items.at(T0));
         assertEquals(0, a(px(none, 20, 15)));
         // ホストが画素を渡せば、箱いっぱいに貼られる
         com.nishiyu.enderframelib.core.raster.Pixmap pm = new com.nishiyu.enderframelib.core.raster.Pixmap(4, 4);
@@ -477,7 +479,7 @@ class SoftwareRenderBackendTest {
                 return it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS ? new Image(pm, 4, 4) : null;
             }
         });
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         assertEquals(0xFF336699, px(s, 20, 15));
         assertEquals(0, a(px(s, 45, 15)));
     }
@@ -518,13 +520,13 @@ class SoftwareRenderBackendTest {
     void keyframeOpacityFollowsTheClock() {
         String html = BODY0 + "<style>@keyframes fade{from{opacity:0}to{opacity:1}}"
                 + "#b{width:30px;height:30px;background:#000;animation:fade 1s linear forwards}</style><div id='b'></div></body></html>";
-        List<DisplayItem> items = TestItems.displayList(html, 40, 40);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 40, 40);
         SoftwareRenderBackend s = new SoftwareRenderBackend(40, 40);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 5_000));
+        s.render(items.at(5_000));
         int start = a(px(s, 15, 15));
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 5_500));
+        s.render(items.at(5_500));
         int half = a(px(s, 15, 15));
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 6_500));
+        s.render(items.at(6_500));
         int end = a(px(s, 15, 15));
         assertTrue(start < 40, "start " + start);
         assertEquals(128, half, 30);
@@ -543,20 +545,20 @@ class SoftwareRenderBackendTest {
     @Test
     void renderingIsDeterministicAndClearsBetweenFrames() {
         String html = BODY0 + "<div style='width:30px;height:30px;background:#123456;border-radius:6px;box-shadow:0 2px 6px #000'></div></body></html>";
-        List<DisplayItem> items = TestItems.displayList(html, 60, 60);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 60, 60);
         SoftwareRenderBackend s = new SoftwareRenderBackend(60, 60);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         int[] first = s.pixmap().pixels().clone();
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, T0));
+        s.render(items.at(T0));
         assertTrue(java.util.Arrays.equals(first, s.pixmap().pixels()), "same input, same pixels (no accumulation)");
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(List.of(), T0));
+        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.empty(T0));
         for (int p : s.pixmap().pixels()) assertEquals(0, p);
     }
 
     @Test
     void clearColorFillsTheBackdrop() {
         SoftwareRenderBackend s = new SoftwareRenderBackend(10, 10).clearColor(0xFF102030);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(TestItems.displayList(BODY0 + "</body></html>", 10, 10), T0));
+        s.render(TestItems.sceneFrame(BODY0 + "</body></html>", 10, 10).at(T0));
         assertEquals(0xFF102030, px(s, 5, 5));
     }
 
@@ -578,7 +580,7 @@ class SoftwareRenderBackendTest {
         assumeFonts();
         String html = GoldenFiles.readFixture("showcase.html");
         SoftwareRenderBackend s = new SoftwareRenderBackend(854, 480).clearColor(0xFFFFFFFF);
-        s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(TestItems.displayList(html, 854, 480), T0));
+        s.render(TestItems.sceneFrame(html, 854, 480).at(T0));
         Path out = Path.of("build/test-output/software-showcase.png");
         s.writePng(out);
         assertTrue(Files.size(out) > 2000);

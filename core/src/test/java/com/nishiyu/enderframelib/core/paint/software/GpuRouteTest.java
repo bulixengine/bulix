@@ -52,14 +52,14 @@ class GpuRouteTest {
     void renderingWithAndWithoutSinkGivesSamePixelsWhenSinkRefusesEverything() {
         String html = "<html><body style='margin:0'><div style='width:40px;height:20px;background:#36c;border-radius:6px;opacity:.6'>"
                 + "<div style='width:20px;height:10px;background:#c33'></div></div></body></html>";
-        List<DisplayItem> items = TestItems.displayList(html, 80, 60);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
         int[] a, b;
         try (OverPainter s = new OverPainter(80, 60, 1f)) {
-            s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0));
+            s.render(items.at(0));
             a = s.pixmap().pixels().clone();
         }
         try (OverPainter s = new OverPainter(80, 60, 1f)) {
-            s.paintOver(items, 0, new NullSink());
+            s.paintOver(items.at(0), new NullSink());
             b = s.pixmap().pixels().clone();
         }
         assertArrayEquals(a, b);

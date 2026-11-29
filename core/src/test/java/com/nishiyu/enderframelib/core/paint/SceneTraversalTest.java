@@ -95,7 +95,7 @@ class SceneTraversalTest {
     }
 
     private static Rec walk(UiView ui, RetainPlan plan) {
-        SceneSource s = ui.renderFrame(List.of(), null, 1000L).scene();
+        SceneSource s = ui.renderFrame(null, null, 1000L).scene();
         assertNotNull(s, "前提: シーンがある");
         SceneTraversal t = new SceneTraversal(ui.rootW(), ui.rootH(), s.keyframes());
         Rec r = new Rec(plan);
@@ -197,7 +197,7 @@ class SceneTraversalTest {
             v.ui().handleScrollLocally(180, 150, 0, -4); // 文書
             v.frame(t += 16, b, true);
             try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(200, 160, 1f, b.sessionId())) {
-                fresh.render(v.ui().renderFrame(List.of(), null, t));
+                fresh.render(v.ui().renderFrame(null, null, t));
                 assertTrue(java.util.Arrays.equals(fresh.pixmap().pixels(), b.pixmap().pixels()), "差分で描いた画素 = 新しい描画器の全面");
             }
         }
@@ -257,7 +257,7 @@ class SceneTraversalTest {
                 v.ui().handleScrollLocally(300, 30, 0, -1); // auto のコンテナも動かす
                 v.frame(t += 16, b, true);
                 try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
-                    fresh.render(v.ui().renderFrame(List.of(), null, t));
+                    fresh.render(v.ui().renderFrame(null, null, t));
                     assertTrue(java.util.Arrays.equals(fresh.pixmap().pixels(), b.pixmap().pixels()), "hidden の scrollTop=" + y + " の画素 = 新しい描画器の全面");
                 }
             }
@@ -280,18 +280,6 @@ class SceneTraversalTest {
             Rec r = walk(v.ui(), RetainPlan.NONE);
             assertEquals(List.of("scroller"), mergedIds(r), "カードと説明文の切り抜きはまとめない");
             assertEquals(1, r.began.size(), "保持層の候補はスクロールするコンテナだけ");
-        }
-    }
-
-    @Test
-    void listOnlyFramesDeriveParentsFromItemKeys() {
-        try (StandaloneView v = view("<div id=a style='background:#eee'><div id=b style='background:#f00;height:5px'></div></div>")) {
-            List<DisplayItem> items = TestItems.of(v.ui());
-            Rec r = new Rec(RetainPlan.NONE);
-            ListFrames.walk(items, true, r);
-            assertEquals(items.size(), r.items.size());
-            assertEquals(r.indexOf("a"), r.parent(r.indexOf("b")));
-            assertEquals(0, r.began.size(), "列だけのフレームは保持層の候補を持たない");
         }
     }
 }
