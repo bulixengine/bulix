@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * ホバーの再スタイルが箱のスライスを差し替えるとき、スクロールの中身をまとめた節（{@code _scrollc}）を落とさない。
- * 落とすと、その箱の子の項目が親を失い、あとのスクロールで動かずにずれる。
+ * 落とすと、その箱の子の項目が親を失い、あとのスクロールで動かずにずれる。カードは実際にスクロールするコンテナにする（切り抜くだけの
+ * {@code overflow: hidden} は中身をまとめない。M3b-4.25b）。
  */
 class HoverPatchKeepsScrollNodeTest {
     private static String html() {
@@ -20,7 +21,7 @@ class HoverPatchKeepsScrollNodeTest {
             cards.append("<div class=\"card\"><div class=\"t\">card ").append(i).append("</div><div class=\"d\">text text text text text</div></div>");
         }
         return "<style>body{margin:0;font-size:12px}"
-                + ".card{width:120px;height:60px;margin:6px;background:#eef;overflow:hidden}"
+                + ".card{width:120px;height:60px;margin:6px;background:#eef;overflow-y:auto}.d{height:60px}"
                 + ".card:hover{background:#fee;box-shadow:0 2px 6px #888}"
                 + "#outer{position:absolute;left:0;top:0;width:300px;height:230px;overflow-y:auto;display:flex;flex-wrap:wrap}</style>"
                 + "<div id=\"outer\">" + cards + "</div>";

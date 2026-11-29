@@ -203,6 +203,86 @@ class SceneTraversalTest {
         }
     }
 
+    /** 切り抜くだけのコンテナ 3 つ（範囲の無い hidden・範囲のある hidden・範囲の無い auto）と、実際にスクロールする auto 1 つ。 */
+    private static String clipDoc() {
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < 8; i++) rows.append("<div style='height:20px;background:#").append(i % 2 == 0 ? "48c" : "c84").append("'>r").append(i).append("</div>");
+        return "<style>body{margin:0}.c{width:90px;height:60px;float:left;margin:4px;opacity:.95}</style>"
+                + "<div id=fit class=c style='overflow:hidden'><div style='height:20px;background:#0a0'>a</div></div>"
+                + "<div id=hid class=c style='overflow:hidden'>" + rows + "</div>"
+                + "<div id=idle class=c style='overflow:auto'><div style='height:20px;background:#a0a'>b</div></div>"
+                + "<div id=auto class=c style='overflow:auto'>" + rows + "</div>";
+    }
+
+    private static List<String> mergedIds(Rec r) {
+        List<String> ids = new ArrayList<>();
+        for (ScrollContentInfo c : r.contents) ids.add(c.node().getId());
+        return ids;
+    }
+
+    @Test
+    void onlyContainersThatActuallyScrollMergeTheirContent() {
+        // M3b-4.25b（決定 Y）: 切り抜くだけの overflow: hidden・範囲の無いコンテナは、中身を 1 つの節にまとめず、保持層の候補にもしない
+        try (StandaloneView v = new StandaloneView(clipDoc(), W, H, FontResolver.FALLBACK)) {
+            v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
+            Rec r = walk(v.ui(), RetainPlan.NONE);
+            assertEquals(List.of("auto"), mergedIds(r), "まとめるのは利用者がスクロールでき、範囲のあるコンテナだけ");
+            assertEquals(1, r.began.size(), "保持層の候補も同じ 1 つ");
+            assertEquals(-1, r.indexOf("hid" + SceneWalker.SCROLL_CONTENT_SUFFIX), "切り抜くだけのコンテナは中身の節を出さない");
+
+            // スクリプトで動かした overflow: hidden は実際にスクロールしている: まとめ、中身はスクロール 0 で組んで中身の節を動かす
+            ((HtmlElement) v.root().getElementById("hid")).setScrollTop(30f);
+            v.ui().flushInvalidation();
+            Rec s = walk(v.ui(), RetainPlan.NONE);
+            assertEquals(List.of("hid", "auto"), mergedIds(s), "動かした hidden はまとめる");
+            WalkAnchor node = s.anchors.get(s.indexOf("hid" + SceneWalker.SCROLL_CONTENT_SUFFIX));
+            assertTrue(node.moved && node.dy == -30f, "中身の節をスクロール量だけ動かす: " + node.dy);
+
+            ((HtmlElement) v.root().getElementById("hid")).setScrollTop(0f);
+            v.ui().flushInvalidation();
+            assertEquals(List.of("auto"), mergedIds(walk(v.ui(), RetainPlan.NONE)), "0 へ戻したら切り抜くだけに戻る");
+        }
+    }
+
+    @Test
+    void clipOnlyContainersDrawTheSamePixelsAcrossScrollStates() {
+        // まとめるかの決めがフレームごとに変わっても（hidden を 0 → 30 → 0 と動かす）、差分で描いた画素は新しい描画器の全面と同じ
+        try (StandaloneView v = new StandaloneView(clipDoc(), W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            long t = 1000;
+            v.frame(t, b, true);
+            HtmlElement hid = (HtmlElement) v.root().getElementById("hid");
+            for (float y : new float[]{30f, 45f, 0f}) {
+                hid.setScrollTop(y);
+                v.ui().handleScrollLocally(300, 30, 0, -1); // auto のコンテナも動かす
+                v.frame(t += 16, b, true);
+                try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
+                    fresh.render(v.ui().renderFrame(List.of(), null, t));
+                    assertTrue(java.util.Arrays.equals(fresh.pixmap().pixels(), b.pixmap().pixels()), "hidden の scrollTop=" + y + " の画素 = 新しい描画器の全面");
+                }
+            }
+        }
+    }
+
+    @Test
+    void cardGridMergesOnlyTheScroller() {
+        // card-grid-3000 の形（どのカードも overflow: hidden と transition）: 中身をまとめる・保持層の候補はスクロールするコンテナ 1 つだけ
+        StringBuilder cards = new StringBuilder();
+        for (int i = 0; i < 24; i++) {
+            cards.append("<div class=card><div class=thumb></div><div class=desc>Item ").append(i)
+                    .append(": a sturdy tool crafted for long expeditions, with enough text to wrap across several lines.</div></div>");
+        }
+        String html = "<style>body{margin:0}#scroller{height:200px;overflow-y:auto;overflow-x:hidden;opacity:.95}#list{display:flex;flex-wrap:wrap;gap:8px}"
+                + ".card{width:120px;background:#fff;border-radius:6px;overflow:hidden;transition:transform .15s}.thumb{height:30px;background:#cde}"
+                + ".desc{font-size:12px;line-height:1.4;height:30px;overflow:hidden}</style><div id=scroller><div id=list>" + cards + "</div></div>";
+        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+            v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
+            Rec r = walk(v.ui(), RetainPlan.NONE);
+            assertEquals(List.of("scroller"), mergedIds(r), "カードと説明文の切り抜きはまとめない");
+            assertEquals(1, r.began.size(), "保持層の候補はスクロールするコンテナだけ");
+        }
+    }
+
     @Test
     void listOnlyFramesDeriveParentsFromItemKeys() {
         try (StandaloneView v = view("<div id=a style='background:#eee'><div id=b style='background:#f00;height:5px'></div></div>")) {
