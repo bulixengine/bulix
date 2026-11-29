@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -54,12 +55,12 @@ public final class SceneWalker {
     // ---- 1 フレームの間だけ使う ----
     private Painter painter;
     private AnimationStates anims;
-    private java.util.function.Predicate<DisplayItem> exclude;
+    private java.util.function.Predicate<PaintItem> exclude;
     private long now;
     private byte[] groupSeen = new byte[64];
     private final List<Group> layeredScratch = new ArrayList<>();
     /** 部品が 1 つのグループを持つので、描くのを待たせている項目（無ければ null）と、その文脈・鎖。 */
-    private DisplayItem pending;
+    private PaintItem pending;
     private Resolved pendingRes;
     private AnimatedValues pendingAnim;
     private WalkAnchor pendingParent;
@@ -204,10 +205,13 @@ public final class SceneWalker {
 
     /**
      * 補間・外の事情で変わる項目と重ね描きの前後の範囲を足さずに、描き直しが要るかを答える（描く前の判定用で、シーンをたどらない。M3b-4.7・4.24a）:
-     * 重ね描きが今か前のフレームにある・前の走査で描いた項目に外の事情で変わるものがある・その補間が前の時刻か今に動いている。
+     * 重ね描きが今か前のフレームにある・前の走査で描いた項目に外の事情で変わるものがある・その補間が前の時刻か今に動いている・シーンが前にたどった
+     * シーンと別の実体で補間を宣言した層を持つ（描く範囲が空でも、見えない節の補間を目標の変わったフレームに始める。{@link #walkMotionOnly}。M3b-4.29 で
+     * 窓の外の変化の範囲が空になったので、前の描画を持ち続ける描画先にも走査させる）。
      */
     public boolean changesOutsideScene(PreparedFrame p) {
         if (prevOverlay.size() > 0) return true;
+        if (walkedRoot != null && sceneMayStartMotion(p.frame().scene())) return true; // 初めてのフレームは全面で描く
         List<DisplayItem> overlays = p.frame().overlays();
         for (int i = 0, n = overlays.size(); i < n; i++) if (overlays.get(i).type() != ElementType.NODE) return true;
         return outside.changes(p.frame().nowMs(), lastNow);
@@ -275,14 +279,14 @@ public final class SceneWalker {
         public void anchor(WalkAnchor a) {
             touch(a.item);
             // 補間が走るのは、トランジションかキーフレームを宣言した錨だけ（姿勢の補間を次のフレームの判定に記録する。宣言の無い錨の状態は引かない）
-            DisplayItem el = a.item;
+            PaintItem el = a.item;
             if (el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
             CssAnimator.AnimState st = poses.state(a);
             if (paint && (st.durationMs > 0 || st.currentAnimDef != null)) outside.add(st, false, false, 0f, 0f, 0f, 0f);
         }
 
         @Override
-        public void item(DisplayItem el, WalkAnchor parent, boolean mask) {
+        public void item(PaintItem el, WalkAnchor parent, boolean mask) {
             touch(el);
             if (exclude != null && exclude.test(el)) return; // 描かない節の部品は描かない（動いても絵を変えない）
             CssAnimator.AnimState st = CssAnimator.stateFor(anims, el, now);
@@ -326,7 +330,7 @@ public final class SceneWalker {
     }
 
     /** シーンが別の実体になったフレームで、項目 {@code el} の節をたどった印にする。 */
-    private void touch(DisplayItem el) {
+    private void touch(PaintItem el) {
         if (touched == null) return;
         if (touchedN == touched.length) touched = Arrays.copyOf(touched, touchedN * 2);
         touched[touchedN++] = AnimationStates.nodeOf(el);
@@ -336,7 +340,7 @@ public final class SceneWalker {
      * 描く項目 {@code el}（姿勢 {@code r}）を、補間・外の事情で変わりうるなら記録する（次のフレームの描き直す範囲と描く前の判定。
      * {@link OutsideSceneRecord}）。補間の状態は、補間が走った・キーフレームを持つものだけ。
      */
-    private void record(DisplayItem el, CssAnimator.AnimState st, Resolved r) {
+    private void record(PaintItem el, CssAnimator.AnimState st, Resolved r) {
         boolean external = el.type().isExternallyDriven();
         if (!external && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
         boolean animated = st.durationMs > 0 || st.currentAnimDef != null;
@@ -363,7 +367,7 @@ public final class SceneWalker {
      * 描く順に来た項目（グループの鎖 {@code chain}）を描く。鎖に部品の数がまだ 1 つのグループがあれば、層にするかが決まるまで 1 つだけ待たせる
      * （{@link #settle}）。フィルター・マスクのあるグループはいつも層にするので数えない。
      */
-    private void submit(DisplayItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
+    private void submit(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
         if (pending != null) settle(chain);
         boolean wait = false;
         for (int gi = 0, gn = chain.size(); gi < gn; gi++) {
@@ -376,7 +380,7 @@ public final class SceneWalker {
             drawChained(el, r, av, parent, chain);
             return;
         }
-        pending = el;
+        pending = el.stable(); // 項目は呼び出しの間だけ有効な読み口なので、待たせるなら写す（M3b-4.29）
         pendingRes = r;
         pendingAnim = av;
         pendingParent = parent;
@@ -388,7 +392,7 @@ public final class SceneWalker {
      * 部品が 2 つ以上（層にする）、入っていなければ 1 つで終わった（グループの部品は描画順で続くので、不透明度を項目に掛けても同じ絵）。
      */
     private void settle(List<Group> next) {
-        DisplayItem el = pending;
+        PaintItem el = pending;
         List<Group> chain = pendingChain;
         Resolved r = pendingRes;
         AnimatedValues av = pendingAnim;
@@ -418,7 +422,7 @@ public final class SceneWalker {
         return false;
     }
 
-    private void drawChained(DisplayItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
+    private void drawChained(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
         if (chain.isEmpty()) {
             painter.syncLayers(List.of());
             painter.drawItem(el, itemAt(el, r, av, parent), 1f);
@@ -460,7 +464,7 @@ public final class SceneWalker {
 
     /** 描く項目の文脈（使い回す。{@link Painter#drawItem} の間だけ有効）。 */
     private final class ItemView implements LayerContext.Item {
-        DisplayItem el;
+        PaintItem el;
         Resolved r;
         AnimatedValues av;
         WalkAnchor parent;
@@ -472,7 +476,7 @@ public final class SceneWalker {
         @Override
         public Resolved owner(String id) {
             if (id == null) return null;
-            if (id.equals(el.id())) return r;
+            if (el.idIs(id)) return r;
             return poses.ancestor(parent, id);
         }
     }
@@ -503,7 +507,7 @@ public final class SceneWalker {
     private final ItemView itemView = new ItemView();
     private final ContentView contentView = new ContentView();
 
-    private LayerContext.Item itemAt(DisplayItem el, Resolved r, AnimatedValues av, WalkAnchor parent) {
+    private LayerContext.Item itemAt(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent) {
         itemView.el = el;
         itemView.r = r;
         itemView.av = av;

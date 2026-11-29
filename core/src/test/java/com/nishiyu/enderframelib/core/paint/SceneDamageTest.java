@@ -27,7 +27,7 @@ class SceneDamageTest {
     /** 何もしない描画側（走査器に範囲を足させるだけ）。 */
     private static final Painter NOOP = new Painter() {
         @Override public void syncLayers(List<Group> want) { }
-        @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { }
+        @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { }
     };
 
     /** 前のフレームの画素と、今のフレームの画素・範囲を比べ、範囲の外で変わった画素の数を返す（{@code where} に最初の数個）。 */
@@ -120,12 +120,25 @@ class SceneDamageTest {
     }
 
     private static double check(String html, BiConsumer<StandaloneView, String> change, SceneDamage damage) {
+        return check(html, null, change, damage);
+    }
+
+    /** {@code prepare}（null 可）の後のフレームを前のフレームにして、{@code change} の後と比べる。 */
+    private static double check(String html, BiConsumer<StandaloneView, String> prepare, BiConsumer<StandaloneView, String> change,
+                                SceneDamage damage) {
         int w = 400, h = 300;
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(w, h);
              StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker(backend.sessionId());
             v.frame(1000L, backend, true);
             assertTrue(SceneWalkAccess.damage(v, damage, walker, 1000L, NOOP).full(), "初回は全面");
+            if (prepare != null) {
+                prepare.accept(v, backend.sessionId());
+                for (long t = 3000L; t <= 4000L; t += 500L) { // スクロールが止まるまで描く（前のフレームにする）
+                    v.frame(t, backend, true);
+                    SceneWalkAccess.damage(v, damage, walker, t, NOOP);
+                }
+            }
             int[] before = backend.pixmap().pixels().clone();
             change.accept(v, backend.sessionId());
             v.frame(5000L, backend, true);
@@ -260,5 +273,54 @@ class SceneDamageTest {
             v.scroll(0, -2, s);
         });
         assertTrue(area < 0.3, "内側のスクロールで範囲が広い: " + area);
+    }
+
+    /**
+     * M3b-4.29: スクロールバーを持つコンテナの中身が見える範囲の外で伸びると、変わるのはつまみ（大きさと位置）だけなので、描き直す範囲は
+     * 溝の帯に絞る（以前はスクロールできる範囲の違いで枠ごと〔コンテナの部分木〕を描き直した）。変わった画素は範囲に入る。
+     */
+    @Test
+    void contentGrowingBelowTheFoldDamagesOnlyTheScrollbarTrack() {
+        StringBuilder html = new StringBuilder("<style>body{margin:0}.r{height:30px}</style>"
+                + "<div id=s style='overflow:auto;width:300px;height:240px'>");
+        for (int i = 0; i < 12; i++) html.append("<div class=r style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'>").append(i).append("</div>");
+        html.append("</div>");
+        SceneDamage damage = new SceneDamage();
+        double area = check(html.toString(), (v, s) -> {
+            for (int i = 0; i < 8; i++) {
+                var row = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
+                row.setAttribute("class", "r");
+                row.setAttribute("style", "background:#3c3");
+                v.root().getElementById("s").appendChild(row);
+            }
+        }, damage);
+        assertTrue(area < 0.05, "見えない所で中身が伸びただけで範囲が広い（溝の帯に絞れていない）: " + area);
+    }
+
+    /** 両方向を切るコンテナの中の 64 行（30px ずつ。32 行ずつのチャンク）。{@code inner} は行の親の箱の属性（null なら行はコンテナの子）。 */
+    private static String clippedRows(String outer, String inner) {
+        StringBuilder html = new StringBuilder("<style>body{margin:0}.r{height:30px}</style><div id=s style='width:300px;height:200px;" + outer + "'>"
+                + (inner != null ? "<div id=in style='" + inner + "'>" : ""));
+        for (int i = 0; i < 64; i++) html.append("<div class=r id=r").append(i).append(" style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'></div>");
+        return html.append(inner != null ? "</div></div>" : "</div>").toString();
+    }
+
+    /**
+     * M3b-4.29: 窓の外のチャンクを対にしないとき、窓は変形の下へ渡さない（変形した箱の子は、組む座標で窓の外でも変形で窓の中に塗る）。
+     * 2 つ目のチャンクの行を上へずらして見せ、その行の色を変えると、変わった画素は範囲に入る。
+     */
+    @Test
+    void rowsMovedIntoTheWindowByATransformAreStillCovered() {
+        check(clippedRows("overflow:hidden", "transform:translateY(-1000px)"),
+                (v, s) -> v.root().getElementById("r35").setAttribute("style", "background:#3c3"));
+    }
+
+    /** 窓とチャンクは同じ座標で比べる: スクロールした中身のチャンクの位置はスクロール量を引く（引かないと見えている行の変化を落とす）。 */
+    @Test
+    void rowsOfAScrolledContainerAreComparedAtTheirScrolledPosition() {
+        double area = check(clippedRows("overflow:auto", null),
+                (v, s) -> v.ui().scrollState().setScroll(v.root().getElementById("s"), 0f, 1150f), // 2 つ目のチャンクの行が見える
+                (v, s) -> v.root().getElementById("r40").setAttribute("style", "background:#3c3"), new SceneDamage());
+        assertTrue(area < 0.2, "見えている 1 行の色の変化で範囲が広い: " + area);
     }
 }

@@ -46,14 +46,14 @@ class SceneTraversalTest {
 
         @Override
         public void anchor(WalkAnchor a) {
-            items.add(a.item());
+            items.add(com.nishiyu.enderframelib.common.TestItems.value(a.item()));
             parents.add(a.parent());
             anchors.add(a);
         }
 
         @Override
-        public void item(DisplayItem item, WalkAnchor parent, boolean mask) {
-            items.add(item);
+        public void item(com.nishiyu.enderframelib.core.paint.model.PaintItem item, WalkAnchor parent, boolean mask) {
+            items.add(com.nishiyu.enderframelib.common.TestItems.value(item));
             parents.add(parent);
             anchors.add(null);
         }

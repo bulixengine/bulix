@@ -4,8 +4,8 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
 import com.nishiyu.enderframelib.core.paint.ImagePlacement;
 import com.nishiyu.enderframelib.core.paint.ObjectFit;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import com.nishiyu.enderframelib.core.text.font.LoadedFace;
@@ -110,8 +110,8 @@ public final class ShapeGeometry {
                   float bx0, float by0, float bx1, float by1) {}
 
     /** 円の枠線の形。枠線の指定もアニメーションの色も無ければ null。 */
-    public static Circle circle(DisplayItem el, AnimatedValues anim) {
-        CircleBorderSpec cb = el.meta() != null ? el.meta().circleBorder() : null;
+    public static Circle circle(PaintItem el, AnimatedValues anim) {
+        CircleBorderSpec cb = el.circleBorder();
         if (cb == null && anim.circleColors == null) return null;
         int[] colors = new int[4];
         float thick;
@@ -143,10 +143,10 @@ public final class ShapeGeometry {
      * 画像（実寸 {@code iw x ih} CSS 単位、画素 {@code pmW x pmH}）を箱 {@code el} に {@code object-fit} で置く形。
      * 貼る大きさが 0 以下なら null。描く範囲は箱を 1 画素ぶん広げたものと画像の範囲との交わり。
      */
-    public static Image image(DisplayItem el, float iw, float ih, int pmW, int pmH, float scale) {
+    public static Image image(PaintItem el, float iw, float ih, int pmW, int pmH, float scale) {
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         String position = el.events() != null ? el.events().get("object-position") : null;
-        float fontPx = el.meta() != null && el.meta().fontHeight() > 0 ? el.meta().fontHeight() : 16f;
+        float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
         ImagePlacement pl = ObjectFit.place(el.fitMode(), position, iw, ih, w, h, fontPx);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return null;
         float px0 = x0 + pl.x(), py0 = y0 + pl.y();

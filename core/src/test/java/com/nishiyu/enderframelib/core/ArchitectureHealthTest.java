@@ -56,8 +56,8 @@ class ArchitectureHealthTest {
     static final int MAX_EPOCH_STATIC = 0;
     static final int MAX_CORE_SCC = 1;
     static final int MAX_MOD_SCC = 3;
-    static final int MAX_SHORTCUTS = 10;
-    static final int MAX_ENGINE_FLAGS = 17;
+    static final int MAX_SHORTCUTS = 9;
+    static final int MAX_ENGINE_FLAGS = 16;
 
     private static final String BASE = "com.nishiyu.enderframelib.";
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
@@ -77,7 +77,7 @@ class ArchitectureHealthTest {
             "GL_RECT_TREES", "GL_BOUNDED_LAYERS", "GL_DOWNSAMPLED_BLUR", "GL_RETAINED_SCROLL",
             "STICKY_IN_SCROLL_NODE", "CULL_RECORDED_RANGES",
             "CLIP_SHARE", "SOFT_CULL_OFFSCREEN",
-            "SOFT_FAST_SOLID", "TEXT_SETUP_REUSE", "SOFT_TILED");
+            "SOFT_FAST_SOLID", "SOFT_TILED");
 
     private static final Set<String> FROZEN_ENGINE_FLAGS = Set.of(
             "BLOCK_PERCENT_FREE", "KERNEL_STATS", "CUTOFF", "DEFINITE_LEAF_REUSE",
@@ -85,7 +85,7 @@ class ArchitectureHealthTest {
             "LAZY_THROUGH_INELIGIBLE", "LAYOUT_PARALLEL", "RESIZE_SKIP_REBUILD", "SAME_PASS_REUSE",
             "TENTATIVE_REUSE", "VIEWPORT_WIDTH_FREE_REUSE", "WIDTH_INDEPENDENT_REUSE",
             "PARENT_RELATIVE", "SCROLL_CONTENT_NODES",
-            "TEXT_SETUP_REUSE", "WINDOWED", "SHEET_CACHE", "SOFT_CULL_OFFSCREEN",
+            "WINDOWED", "SHEET_CACHE", "SOFT_CULL_OFFSCREEN",
             "SOFT_FAST_SOLID", "SOFT_TILED", "KEEP_NEWLINE_WHITESPACE",
             "WINDOW_MIN_OWNERS", "RASTER_PARALLEL", "SPLIT_PER_PARTICIPANT",
             "THREADS", "LAYOUT_PROBE",
@@ -433,7 +433,7 @@ class ArchitectureHealthTest {
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
                 "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
-                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion")) {
+                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames")) {
             out.add(main + "core/paint/" + c + ".java");
         }
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
@@ -445,7 +445,10 @@ class ArchitectureHealthTest {
         // M5-5: 文字の測定の記憶（書体が持つ TextMemo）と、旧 TextShaper から移した空白の処理。書体の登録（core/text/font の
         // SystemFonts・WebFonts・FontFaceRules）はプロセスの書体の一覧なので入れない
         // M3b-4.28: GPU と CPU の描画器が共に回す走査と図形への分解（切り替えは作るときに受け取り、プロセス共有の切り替えを読まない）と GPU の画布
-        for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas")) {
+        // M3b-4.29: 描画側が読む項目の口（PaintItem）と、描画器の種類ごとの塗り（項目ごとの覚えと切り替えを消した）
+        out.add(main + "core/paint/model/PaintItem.java");
+        for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas", "software/TextRaster",
+                "software/ItemRaster")) {
             out.add(main + "core/paint/" + c + ".java");
         }
         out.add(main + "core/text/model");
@@ -750,6 +753,30 @@ class ArchitectureHealthTest {
         // GPU の描画器が部品へ自分を画布として渡さない（渡すのは画布 GpuCanvas）
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "gpu/GpuRenderBackend.java"), Pattern.compile("paintOver\\([^;]*\\bthis\\b")));
         assertEquals(List.of(), bad, "GPU と CPU の描画器が呼び合っている（計画書 §3.4 M3b-4.28。GPU は自分の SceneRasterizer を回す）");
+    }
+
+    /**
+     * M3b-4.29: 描画側は描く項目を層の命令の語から読む（{@code PaintItem}。シーンの項目は使い回す読み口 {@code OpItem}）。走査・組み立て・描画器・
+     * 補間の状態・描き直す範囲は、項目のメタ・付帯情報のオブジェクト（{@code meta()}・{@code hints()}）を読まず、組み立ては値の項目・メタ・付帯情報を
+     * 作らない。命令のカーソルがメタを値に戻すのは調べ・テスト用の {@code metaValue} の 1 か所だけ。項目の実体で覚える表（描画器の項目ごとの
+     * クリップ・文字の下ごしらえ）を戻さない（使い回す読み口は実体で引けない）。
+     */
+    @Test
+    void paintersReadItemsFromWordsNotMetaObjects() throws IOException {
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        List<String> bad = new ArrayList<>();
+        Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
+        for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal", "CssAnimator", "AnimationStates",
+                "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "AlphaMask", "software/SceneRasterizer", "software/ItemRaster",
+                "software/TextRaster", "software/ItemClips", "software/ScrollRetain", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f + ".java"), metaObjects));
+        }
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "ItemComposer.java"),
+                Pattern.compile("\\bnew (DisplayItem|RenderMeta|RenderHints)\\(|\\b(DisplayItem|RenderMeta|RenderHints)\\b")));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "software"), Pattern.compile("IdentityHashMap<(DisplayItem|PaintItem)")));
+        String ops = Files.readString(repoRoot().resolve(paint + "scene/DrawOps.java"));
+        if (Pattern.compile("MetaWords\\.read\\(").matcher(ops).results().count() != 1) bad.add("DrawOps のカーソルがメタを値に戻す所が metaValue のほかにある");
+        assertEquals(List.of(), bad, "描画側が項目のメタ・付帯情報のオブジェクトを読む・作る（計画書 §3.4 M3b-4.29。語から読む PaintItem で読む）");
     }
 
     /**

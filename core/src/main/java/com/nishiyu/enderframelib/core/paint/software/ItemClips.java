@@ -8,8 +8,7 @@ import com.nishiyu.enderframelib.core.paint.emit.ClipPart;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -19,8 +18,8 @@ import java.util.List;
  * 項目のクリップ（祖先の箱の切り取りの鎖をデバイス画素の部品にしたもの）を組む部品（M3b-4.28 で {@link SceneRasterizer} から切り出した）。
  * 持ち主（クリップを掛ける祖先の箱）の姿勢は、描いている項目・組んでいる中身の文脈（{@link #context}）から引く。
  *
- * <p>記憶は 2 つ: 項目ごとの覚え（項目の実体で引き、入力の列が別の実体になったら捨てる）と、同じフレームの中で同じクリップの元・同じ部品を
- * 持つ項目どうしの分け合い（フレームの頭で空にする）。どちらも持ち主の姿勢（{@link Resolved} の同一実体）が同じ間だけ使う。
+ * <p>記憶は、同じフレームの中で同じクリップの元・同じ部品を持つ項目どうしの分け合いだけ（フレームの頭で空にする。持ち主の姿勢〔{@link Resolved}
+ * の同一実体〕が同じ間だけ使う）。項目ごとの覚えは M3b-4.29 で消した（項目は描くたびに組む読み口で、M3b-4.24b から当たっていなかった）。
  * 保持するスクロール層へ記録している間（{@link #recordOwner}）は、コンテナの切り取りを外して組むので記憶を使わない。
  */
 final class ItemClips {
@@ -33,16 +32,12 @@ final class ItemClips {
     /** 保持する層へ記録している間の、コンテナ（スクロール節の持ち主）の鍵。クリップの部品のうち、これが持ち主のものは外す。 */
     private String recordOwner;
 
-    /** 項目ごとのクリップ（項目の実体で引く）。入力の列が別の実体になった（{@code SceneWalker#generation}）ら捨てる。 */
-    private final IdentityHashMap<DisplayItem, ClipEntry> itemClips = new IdentityHashMap<>();
-    private long clipGeneration = -1;
     /** クリップを持たない項目のクリップ（描画先の大きさごとに 1 つ。部品が無いので持ち主の前提も無い）。 */
     private Clip noClip;
     private boolean sawUnresolvedOwner;
     /**
      * 同じフレームの中で、同じクリップの元（{@link ClipRect} の同一実体）を持つ項目どうしで組んだクリップを分け合う（B12）。
-     * 動く持ち主（アニメーション中の {@code overflow: hidden} の箱など）のクリップは、項目ごとの覚えが毎フレーム外れるので、
-     * 以前は持ち主の下の項目の数だけ同じクリップを組み直していた。照合は項目ごとの覚えと同じ（持ち主の姿勢の同一性）。
+     * 以前は持ち主の下の項目の数だけ同じクリップを組み直していた。照合は持ち主の姿勢の同一性。
      */
     private final IdentityHashMap<Object, SharedClip> frameClips = new IdentityHashMap<>();
     /** 同じフレームの中で、連鎖の部品（同一実体）と持ち主の姿勢が同じなら、組んだ部品（逆行列・デバイスの範囲）を使い回す（B12）。 */
@@ -64,16 +59,6 @@ final class ItemClips {
     private record SharedClip(Clip clip, String[] owner, Resolved[] ownerRes, int w, int h) { }
 
     private record PartMemo(Resolved owner, ClipPart part, int w, int h) { }
-
-    /** 項目のクリップの結果と、それを作ったときの前提（描画先の大きさ・持ち主の姿勢）。前提が同じ間は作り直さない。 */
-    private static final class ClipEntry {
-        Clip clip;
-        String[] owner;
-        Resolved[] ownerRes;
-        int w, h;
-        /** 持ち主の id があるのに見つからなかった（同じフレームの別の項目と分け合わない）。 */
-        boolean unresolvedOwner;
-    }
 
     /** {@code frame} は CSS px → デバイス画素の姿勢（持ち主の無い部品に使う）、{@code share} は同じフレームでの分け合い（切り分け用）。 */
     ItemClips(CpuRaster raster, Matrix2D frame, boolean share) {
@@ -98,48 +83,26 @@ final class ItemClips {
 
     long sharedClips() { return sharedClips; }
 
-    /** 入力の列が別の実体になった（{@code generation} が変わった）ら項目ごとの覚えを捨てる。 */
-    void sync(long generation) {
-        if (clipGeneration != generation) {
-            itemClips.clear();
-            clipGeneration = generation;
-        }
-    }
-
     /**
-     * 項目 {@code el} のクリップ。同じ列の間は項目ごとに覚え、持ち主の姿勢が同じ実体なら作り直さない。クリップを持たない項目は描画先の
-     * 大きさだけで決まる 1 つを共有する。
+     * 項目 {@code el} のクリップ。同じフレームの中で同じクリップの元を持つ項目どうしは、持ち主の姿勢が同じ実体なら分け合う。クリップを持たない
+     * 項目は描画先の大きさだけで決まる 1 つを共有する。項目ごとには覚えない（項目は描くたびに組む使い回しの読み口で、実体で引けない。M3b-4.29）。
      */
-    Clip build(DisplayItem el, AnimatedValues anim) {
-        RenderMeta m0 = el.meta();
-        ClipRect cr0 = m0 != null ? m0.clipRect() : null;
+    Clip build(PaintItem el, AnimatedValues anim) {
+        ClipRect cr0 = el.clipRect();
         int tw = raster.targetWidth(), th = raster.targetHeight();
         if (cr0 == null && anim.clipData == null) {
             if (noClip == null || noClip.x1() != tw || noClip.y1() != th) noClip = finish(List.of());
             return noClip;
         }
-        return build(el, cr0, anim, tw, th);
+        return build(cr0, anim, tw, th);
     }
 
-    private Clip build(DisplayItem el, ClipRect cr, AnimatedValues anim, int tw, int th) {
-        // cr が無く anim.clipData がある項目（補間の状態が覚えた項目のクリップの写し。文字・属性が変わるまで同じ）も項目ごとに覚える
-        boolean recording = recordOwner != null; // 保持する層へ記録中は、コンテナの切り取りを外すので使い回しの覚えを使わない
-        ClipEntry ce = itemClips.get(el);
-        if (!recording && ce != null && ce.w == tw && ce.h == th && ownersUnchanged(ce.owner, ce.ownerRes)) return ce.clip;
+    private Clip build(ClipRect cr, AnimatedValues anim, int tw, int th) {
+        boolean recording = recordOwner != null; // 保持する層へ記録中は、コンテナの切り取りを外すので分け合わない
         boolean sharing = share && !recording && cr != null;
         if (sharing) {
             SharedClip sc = frameClips.get(cr);
             if (sc != null && sc.w() == tw && sc.h() == th && ownersUnchanged(sc.owner(), sc.ownerRes())) {
-                if (ce == null) { // 項目の覚えがあれば書き換えて使う（分け合うたびに作らない）
-                    ce = new ClipEntry();
-                    itemClips.put(el, ce);
-                }
-                ce.clip = sc.clip();
-                ce.owner = sc.owner();
-                ce.ownerRes = sc.ownerRes();
-                ce.w = tw;
-                ce.h = th;
-                ce.unresolvedOwner = false;
                 sharedClips++;
                 return sc.clip();
             }
@@ -160,19 +123,13 @@ final class ItemClips {
         } else {
             addPart(parts, anim.clipData, null);
         }
-        ce = new ClipEntry();
-        ce.clip = finish(parts);
-        ce.owner = ownerCount == 0 ? NO_OWNERS : java.util.Arrays.copyOf(ownerScratch, ownerCount);
-        ce.unresolvedOwner = sawUnresolvedOwner;
-        ce.ownerRes = ownerCount == 0 ? NO_OWNER_RES : java.util.Arrays.copyOf(ownerResScratch, ownerCount);
-        ce.w = tw;
-        ce.h = th;
-        if (!recording) itemClips.put(el, ce);
-        if (sharing && !ce.unresolvedOwner) {
+        Clip clip = finish(parts);
+        if (sharing && !sawUnresolvedOwner) {
             if (frameClips.size() >= 4096) frameClips.clear();
-            frameClips.put(cr, new SharedClip(ce.clip, ce.owner, ce.ownerRes, ce.w, ce.h));
+            frameClips.put(cr, new SharedClip(clip, ownerCount == 0 ? NO_OWNERS : java.util.Arrays.copyOf(ownerScratch, ownerCount),
+                    ownerCount == 0 ? NO_OWNER_RES : java.util.Arrays.copyOf(ownerResScratch, ownerCount), tw, th));
         }
-        return ce.clip;
+        return clip;
     }
 
     /** クリップを組んだときの持ち主の姿勢（{@link Resolved} の同一実体）が、組んでいる文脈の祖先で今も同じか。 */

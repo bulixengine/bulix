@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
@@ -38,14 +39,14 @@ public record ExcludedNodes(String attribute) {
      * シーン {@code scene} で描かない項目の述語（除く要素が無ければ null）。1 つのフレームに 1 度作り、項目ごとに引く。項目の持ち主は
      * 項目の鍵の節の番号（文字列の鍵なら親の節の鍵の番号）。
      */
-    public Predicate<DisplayItem> itemsIn(DisplayScene scene) {
+    public Predicate<PaintItem> itemsIn(DisplayScene scene) {
         IntSet nodes = nodesIn(scene);
         if (nodes.isEmpty()) return null;
         return it -> it.type() != ElementType.NODE && nodes.contains(ownerOf(it));
     }
 
     /** 項目 {@code it} の持ち主の節の番号（節の鍵から。文字列の鍵なら親の節の鍵から。分からなければ 0）。 */
-    static int ownerOf(DisplayItem it) {
+    static int ownerOf(PaintItem it) {
         return com.nishiyu.enderframelib.core.paint.model.HostContent.ownerOf(it);
     }
 }

@@ -3,19 +3,23 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 import java.util.List;
 
 /**
  * 描画命令（{@link DrawOps}。使い回すカーソルで読む）に毎フレームの文脈（基準の位置・原点・祖先のクリップ・親の錨・祖先の文字色）を足して
  * 描く項目にし、走査の受け手（{@link SceneTraversal.Visitor}）へ渡す（M3b-4.24b。以前の一時アダプタの組み立て {@code OpComposer} を
- * 列でなく走査の受け手へ渡す形にした。項目と命令のメタ・ID のオブジェクトは M3b-4.30 で消す）。
+ * 列でなく走査の受け手へ渡す形にした）。
+ *
+ * <p><b>項目は語から読む</b>（M3b-4.29）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
+ * 読み、持ち続けるなら {@link OpItem#stable()} の写しを持つ）。メタ（{@code RenderMeta}・{@code RenderHints}）・描画 ID の文字列・項目の
+ * オブジェクトは作らない。節の錨は走査の間だけ持つので錨ごとに 1 つ作る。ほかに作るのは、命令のメタが自分のクリップを持つときの積み直した
+ * クリップ（箱の組み立ての中で同じクリップ・同じずれなら使い回す）と、影の形・グラデーションに基準のずれを足したもの（{@link OpItem} が
+ * 読むときに作る）だけ。</p>
  *
  * <p>座標を整数に丸めるのはここ 1 箇所だけ。命令の座標は基準（層自身か原点の節）からなので、基準の絶対位置から項目の原点
  * （自分の節・祖先の節・絶対）の整数の位置を引いた差を足してから、左右（上下）の辺を丸める。</p>
@@ -26,13 +30,13 @@ import java.util.List;
  */
 final class ItemComposer {
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
-    /** 1 つの箱の中で、同じメタ（同一性）と同じずれから作ったメタを使い回す。 */
-    private RenderMeta[] metaSrc = new RenderMeta[16];
-    private RenderMeta[] metaDst = new RenderMeta[16];
-    private long[] metaShift = new long[16];
-    private int metaCount;
-    private RenderMeta lineSrc, lineOut;
-    private int lineBase, lineH;
+    /** 描く項目の読み口（使い回す）。 */
+    private final OpItem item = new OpItem(true);
+    /** 1 つの箱の中で、同じ命令のクリップ（同一性）と同じずれから積み直したクリップを使い回す。 */
+    private ClipRect[] clipSrc = new ClipRect[8];
+    private ClipRect[] clipDst = new ClipRect[8];
+    private long[] clipShift = new long[8];
+    private int clipCount;
 
     /** 受け手と、これから組む項目がマスク画像の項目か（走査が決める）。 */
     SceneTraversal.Visitor out;
@@ -66,9 +70,12 @@ final class ItemComposer {
         setSelf(self, null);
         this.anchorParent = null;
         DrawOps.Cursor c = cursor.reset(ops.ops);
-        while (c.next()) emit(toItem(c, 0f, 0f, 0, 0, lineMeta(c, c.meta())), c.flags());
-        lineSrc = null;
-        lineOut = null;
+        while (c.next()) {
+            OpItem it = target(c);
+            c.load(it);
+            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null);
+            emit(it, c.flags());
+        }
         setSelf(null, null);
     }
 
@@ -86,7 +93,7 @@ final class ItemComposer {
     }
 
     /**
-     * 層に記憶した命令（祖先を組み立てまで残したもの）を、箱 {@code box} の今の位置で項目にする。
+     * 層に記憶した命令（祖先を組み立てまで残したもの）を、箱 {@code box} の今の位置で項目にする。メタは語のまま読む（M3b-4.29）。
      *
      * @param node           {@link DrawOps#ORIGIN_NODE} の命令の原点にする祖先の節（無ければ絶対座標）
      * @param frameClip      箱のクリップ（命令のメタのクリップが null なら、これを継ぐ。null 可）
@@ -117,9 +124,9 @@ final class ItemComposer {
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.next()) {
                 if ((c.flags() & DrawOps.ANCHOR) == 0) continue;
-                DisplayItem item = compose(c);
-                WalkAnchor a = new WalkAnchor(selfSpec != null ? BoxItemPainter.withLayer(item, selfSpec) : item,
-                        anchorParent != null ? anchorParent.anchor() : null);
+                OpItem anchor = compose(c);
+                if (selfSpec != null) anchor.overrideLayer(selfSpec);
+                WalkAnchor a = new WalkAnchor(anchor, anchorParent != null ? anchorParent.anchor() : null);
                 applyMove(a);
                 box.setAnchor(a, true);
                 break;
@@ -136,13 +143,18 @@ final class ItemComposer {
         selfSpec = spec;
     }
 
+    /** 命令 {@code c} を写す読み口: 錨（箱の錨・節の種類）は走査の間だけ持つので新しく、描く項目は使い回すもの。 */
+    private OpItem target(DrawOps.Cursor c) {
+        return (c.flags() & DrawOps.ANCHOR) != 0 || c.type() == ElementType.NODE ? new OpItem(false) : item;
+    }
+
     /** 項目を親の錨と一緒に受け手へ渡す（節の種類は錨にして渡す。クラスの説明の規則）。 */
-    private void emit(DisplayItem item, int flags) {
+    private void emit(OpItem it, int flags) {
         if ((flags & DrawOps.ANCHOR) != 0) {
             WalkAnchor a = self != null ? self.takeEarlyAnchor() : null;
             if (a == null) {
-                a = new WalkAnchor(selfSpec != null ? BoxItemPainter.withLayer(item, selfSpec) : item,
-                        anchorParent != null ? anchorParent.anchor() : null);
+                if (selfSpec != null) it.overrideLayer(selfSpec);
+                a = new WalkAnchor(it, anchorParent != null ? anchorParent.anchor() : null);
                 applyMove(a);
             }
             if (self != null) self.setAnchor(a, false);
@@ -150,25 +162,27 @@ final class ItemComposer {
             out.anchor(a);
             return;
         }
-        String pid = item.hints().parentId();
+        String pid = it.parentId();
         WalkAnchor parent = null;
         if (pid != null) {
             for (int k = nodeCount - 1; k >= 0 && parent == null; k--) if (pid.equals(nodeIds[k])) parent = nodeAnchors[k];
             if (parent == null && pid.equals(selfKey)) parent = self.anchor();
         }
-        if (item.type() == ElementType.NODE) {
-            WalkAnchor a = new WalkAnchor(item, parent);
+        if (it.type() == ElementType.NODE) {
+            WalkAnchor a = new WalkAnchor(it, parent);
             applyMove(a);
             addNode(a);
             out.anchor(a);
             return;
         }
-        out.item(item, parent, mask);
+        out.item(it, parent, mask);
     }
 
     private void applyMove(WalkAnchor a) {
-        if (moves == null || moves.isEmpty() || a.item.id() == null) return;
-        float[] m = moves.remove(a.item.id());
+        if (moves == null || moves.isEmpty()) return;
+        String id = a.item.id();
+        if (id == null) return;
+        float[] m = moves.remove(id);
         if (m != null) a.move(m[0], m[1]);
     }
 
@@ -198,21 +212,10 @@ final class ItemComposer {
     /** 次の組み立てまで残した節の錨を手放す（走査の終わり）。 */
     void release() { clearNodes(); }
 
-    private RenderMeta lineMeta(DrawOps.Cursor op, RenderMeta m) {
-        if (m == null || !op.hasLine()) return m;
-        int b = Float.floatToRawIntBits(op.baseline()), h = Float.floatToRawIntBits(op.lineHeight());
-        if (m == lineSrc && b == lineBase && h == lineH) return lineOut;
-        lineSrc = m;
-        lineBase = b;
-        lineH = h;
-        lineOut = op.lineMeta(m);
-        return lineOut;
-    }
-
     private void begin(float layerX, float layerY, float originX, float originY, int selfX, int selfY, WalkBox node,
                        ClipRect frameClip, String anchorParentId, SceneTraversal.AnchorSlot anchorParent, WalkBox self,
                        LayerSpec spec, WalkBox textBox, BoxAnimation textAnimator) {
-        metaCount = 0;
+        clipCount = 0;
         clearNodes();
         this.anchorParent = anchorParent;
         setSelf(self, spec);
@@ -232,8 +235,6 @@ final class ItemComposer {
     }
 
     private void end() {
-        lineSrc = null;
-        lineOut = null;
         frameClip = null;
         anchorParentId = null;
         textBox = null;
@@ -241,14 +242,14 @@ final class ItemComposer {
         textAnim = null;
         setSelf(null, null);
         anchorParent = null;
-        for (int i = 0; i < metaCount; i++) {
-            metaSrc[i] = null;
-            metaDst[i] = null;
+        for (int i = 0; i < clipCount; i++) {
+            clipSrc[i] = null;
+            clipDst[i] = null;
         }
-        metaCount = 0;
+        clipCount = 0;
     }
 
-    private DisplayItem compose(DrawOps.Cursor op) {
+    private OpItem compose(DrawOps.Cursor op) {
         int flags = op.flags();
         int rx, ry;
         switch (op.origin()) {
@@ -258,16 +259,16 @@ final class ItemComposer {
         }
         boolean fromOrigin = (flags & DrawOps.BASE_ORIGIN_PARENT) != 0;
         float bx = fromOrigin ? originX : layerX, by = fromOrigin ? originY : layerY;
-        String parentId = (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null;
-        DisplayItem item = toItem(op, bx, by, rx, ry, lineMeta(op, composeMeta(op.meta(), bx, by, rx, ry, parentId)));
+        OpItem it = target(op);
+        op.load(it);
+        ClipRect c = it.metaClip();
+        ClipRect clip = !it.hasMeta() ? null : c == null ? frameClip : rebased(c, bx, by, rx, ry);
+        place(it, op, bx, by, rx, ry, clip, (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null);
         if (!anchorOnly && (flags & DrawOps.INHERIT_TEXT_COLOR_ANIM) != 0 && textBox != null) {
             if (textAnim == null) textAnim = ancestorTextColorAnimation(textBox, textAnimator);
-            if (textAnim != item.animDef()) {
-                item = new DisplayItem(item.id(), item.baseNodeId(), item.type(), item.text(), item.events(), item.transitionDuration(),
-                        textAnim, item.fitMode(), item.meta(), item.key(), item.cell());
-            }
+            if (textAnim != it.animDef()) it.overrideAnimation(textAnim);
         }
-        return item;
+        return it;
     }
 
     /**
@@ -290,38 +291,22 @@ final class ItemComposer {
         return AnimationSpec.NONE;
     }
 
-    private RenderMeta composeMeta(RenderMeta meta, float bx, float by, int rx, int ry, String parentId) {
-        if (meta == null) return null;
-        float sx = bx - rx, sy = by - ry;
-        long shift = shift(sx, sy);
-        if (parentId == null) {
-            for (int i = 0; i < metaCount; i++) {
-                if (metaSrc[i] == meta && metaShift[i] == shift) return metaDst[i];
-            }
+    /** 命令のメタのクリップ {@code c} を箱のクリップへ積み直したもの（箱の組み立ての中で、同じクリップ・同じずれなら使い回す）。 */
+    private ClipRect rebased(ClipRect c, float bx, float by, int rx, int ry) {
+        long shift = shift(bx - rx, by - ry);
+        for (int i = 0; i < clipCount; i++) {
+            if (clipSrc[i] == c && clipShift[i] == shift) return clipDst[i];
         }
-        ClipRect c = meta.clipRect();
-        ClipRect nc = c == null ? frameClip : rebase(c, frameClip, bx, by, rx, ry);
-        RenderHints h = meta.hints();
-        RenderHints nh = h;
-        if ((sx != 0f || sy != 0f) && h != RenderHints.NONE) {
-            if (nh.shadowShape() != null) nh = nh.withShadowShape(nh.shadowShape().offset(sx, sy));
-            if (nh.shaderGradient() != null) nh = nh.withShaderGradient(nh.shaderGradient().offset(sx, sy));
+        ClipRect res = rebase(c, frameClip, bx, by, rx, ry);
+        if (clipCount == clipSrc.length) {
+            clipSrc = java.util.Arrays.copyOf(clipSrc, clipCount * 2);
+            clipDst = java.util.Arrays.copyOf(clipDst, clipCount * 2);
+            clipShift = java.util.Arrays.copyOf(clipShift, clipCount * 2);
         }
-        if (parentId != null) nh = nh.withParentId(parentId);
-        RenderMeta res = nc == c && nh == h ? meta
-                : new RenderMeta(nc, meta.borderRadii(), meta.circleBorder(), meta.fontHeight(), meta.baseline(), meta.lineHeight(),
-                        meta.originX(), meta.originY(), meta.itemCount(), meta.interactiveState(), meta.roundedBorder(), nh);
-        if (parentId == null) {
-            if (metaCount == metaSrc.length) {
-                metaSrc = java.util.Arrays.copyOf(metaSrc, metaCount * 2);
-                metaDst = java.util.Arrays.copyOf(metaDst, metaCount * 2);
-                metaShift = java.util.Arrays.copyOf(metaShift, metaCount * 2);
-            }
-            metaSrc[metaCount] = meta;
-            metaDst[metaCount] = res;
-            metaShift[metaCount] = shift;
-            metaCount++;
-        }
+        clipSrc[clipCount] = c;
+        clipDst[clipCount] = res;
+        clipShift[clipCount] = shift;
+        clipCount++;
         return res;
     }
 
@@ -350,8 +335,11 @@ final class ItemComposer {
         return (((long) Float.floatToRawIntBits(sx)) << 32) | (Float.floatToRawIntBits(sy) & 0xFFFFFFFFL);
     }
 
-    /** 命令の座標を絶対座標（基準 {@code (bx, by)} を足す）にしてから項目の原点 {@code (rx, ry)} を引き、辺を丸める。 */
-    private static DisplayItem toItem(DrawOps.Cursor op, float bx, float by, int rx, int ry, RenderMeta meta) {
+    /**
+     * 命令の座標を絶対座標（基準 {@code (bx, by)} を足す）にしてから項目の原点 {@code (rx, ry)} を引き、辺を丸めて項目に書く。基準のずれ
+     * （影の形・グラデーションに足す）と、箱の錨の親の錨の ID（メタを持つ錨だけ。メタの無い項目は付帯情報を持たない）も書く。
+     */
+    private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, String parentId) {
         float x = op.x(), y = op.y();
         if (bx != 0f) x += bx;
         if (by != 0f) y += by;
@@ -361,8 +349,6 @@ final class ItemComposer {
         int top = Math.round(y);
         int width = Math.round(x + op.w()) - left;
         int height = Math.round(y + op.h()) - top;
-        return new DisplayItem(op.id(), op.baseNodeId(), op.type(), left, top, width, height, op.text(), op.color(), op.bgColor(),
-                op.events(), op.radius(), op.opacity(), op.tx(), op.ty(), op.sx(), op.sy(), op.rot(),
-                op.transitionDuration(), op.animDef(), op.fitMode(), meta, op.key());
+        it.place(left, top, width, height, clip, bx - rx, by - ry, it.hasMeta() ? parentId : null);
     }
 }

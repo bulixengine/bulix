@@ -53,7 +53,7 @@ class PaintResourcesTest {
         assertEquals(0, a.pixmap().get(20, 15) >>> 24, "供給元が無ければ canvas は空");
         shared.images(new ImageProvider() {
             @Override public Image load(String src, int w, int h) { return null; }
-            @Override public Image load(DisplayItem it, int w, int h) {
+            @Override public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem it, int w, int h) {
                 return it.type() == ElementType.CANVAS ? new Image(pm, 4, 4) : null;
             }
         });

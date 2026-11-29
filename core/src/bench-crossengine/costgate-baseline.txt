@@ -3,7 +3,7 @@
 # allocBytes は ±5%（+256 B の余裕）、ほかの項目は完全一致で比べる。
 # allocTol=N の行は allocBytes を ±N% で比べる（OS・JDK の JIT の違いで確保量が揺れる小さな行。経路の回数は同じ）。更新しても保つ。
 showcase idle | allocBytes=80 drawn=0 elements=164 items=725
-showcase hover | allocBytes=91020 drawn=600 elements=164 items=725
+showcase hover | allocBytes=86053 drawn=600 elements=164 items=725
 showcase text | allocBytes=69988 drawn=600 elements=164 items=730
 showcase style | allocBytes=52732 drawn=600 elements=164 items=725 allocTol=8
 showcase scroll | allocBytes=680 drawn=0 elements=164 items=725
@@ -19,11 +19,11 @@ large-list fontsize | allocBytes=8355116 drawn=600 elements=506 items=5012
 varied-list-500 inherited | allocBytes=16785528 drawn=600 elements=868 items=24466
 varied-list-500 child | allocBytes=55607 drawn=600 elements=868 items=24466 allocTol=12
 varied-list-500 fontsize | allocBytes=23407701 drawn=600 elements=868 items=24471
-showcase hover cpu | allocBytes=670786 drawn=600 elements=164 items=725
-showcase text cpu | allocBytes=590596 drawn=600 elements=164 items=730
-showcase style cpu | allocBytes=566917 drawn=600 elements=164 items=725
+showcase hover cpu | allocBytes=399073 drawn=600 elements=164 items=725
+showcase text cpu | allocBytes=318292 drawn=600 elements=164 items=730
+showcase style cpu | allocBytes=296399 drawn=600 elements=164 items=725
 showcase scroll cpu | allocBytes=680 drawn=0 elements=164 items=725
-large-list hover cpu | allocBytes=132015 drawn=600 elements=506 items=5012 allocTol=8
+large-list hover cpu | allocBytes=58937 drawn=600 elements=506 items=5012 allocTol=8
 voidwave.html hover | allocBytes=197130 drawn=600 elements=503 items=2212
 voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=2212
 voidwave.html text | allocBytes=57707 drawn=600 elements=503 items=2217
@@ -47,14 +47,14 @@ item_block_test.html open | allocBytes=12278336 drawn=600 elements=506 items=337
 machine_ui.html open | allocBytes=758177 drawn=600 elements=22 items=68 allocTol=8
 guidebook open | allocBytes=2432687 drawn=600 elements=119 items=880
 voidwave.html hover cpu | allocBytes=16887906 drawn=600 elements=503 items=2212
-surface_test.html hover cpu | allocBytes=783866 drawn=600 elements=123 items=550
-surface_test.html scroll cpu | allocBytes=441464 drawn=600 elements=123 items=548
-surface_test.html text cpu | allocBytes=505777 drawn=600 elements=123 items=552
-animation_test.html hover cpu | allocBytes=753006 drawn=600 elements=229 items=1080
-animation_test.html text cpu | allocBytes=667042 drawn=600 elements=229 items=1085
-media_test.html text cpu | allocBytes=407457 drawn=600 elements=332 items=2355
-hud_test.html text cpu | allocBytes=85777 drawn=600 elements=22 items=68
-item_block_test.html text cpu | allocBytes=452876 drawn=600 elements=506 items=3375
+surface_test.html hover cpu | allocBytes=567017 drawn=600 elements=123 items=550
+surface_test.html scroll cpu | allocBytes=242691 drawn=600 elements=123 items=548
+surface_test.html text cpu | allocBytes=296279 drawn=600 elements=123 items=552
+animation_test.html hover cpu | allocBytes=471165 drawn=600 elements=229 items=1080
+animation_test.html text cpu | allocBytes=385841 drawn=600 elements=229 items=1085
+media_test.html text cpu | allocBytes=253920 drawn=600 elements=332 items=2355
+hud_test.html text cpu | allocBytes=67372 drawn=600 elements=22 items=68
+item_block_test.html text cpu | allocBytes=288413 drawn=600 elements=506 items=3375
 machine_ui.html scroll cpu | allocBytes=1109 drawn=0 elements=22 items=68 allocTol=12
-machine_ui.html text cpu | allocBytes=87668 drawn=600 elements=22 items=72
-guidebook text cpu | allocBytes=290843 drawn=600 elements=119 items=877 allocTol=25
+machine_ui.html text cpu | allocBytes=67628 drawn=600 elements=22 items=72
+guidebook text cpu | allocBytes=163343 drawn=600 elements=119 items=877 allocTol=25

@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -41,8 +42,11 @@ public final class SceneTraversal {
         /** 節の錨（描かない。姿勢・不透明度・グループを子孫へ渡す）。 */
         void anchor(WalkAnchor a);
 
-        /** 描く項目。{@code parent} は親の錨（無ければ null）、{@code mask} はマスク画像の項目（親の錨の箱のマスク用の描画先へ描く）。 */
-        void item(DisplayItem item, WalkAnchor parent, boolean mask);
+        /**
+         * 描く項目。{@code parent} は親の錨（無ければ null）、{@code mask} はマスク画像の項目（親の錨の箱のマスク用の描画先へ描く）。
+         * {@code item} は呼び出しの間だけ有効（使い回す読み口。持ち続けるなら {@link PaintItem#stable()}。M3b-4.29）。
+         */
+        void item(PaintItem item, WalkAnchor parent, boolean mask);
 
         /**
          * 中身を 1 つの節にまとめたスクロールコンテナの中身を描く前（保持層の候補。中身が描く順に続けて描かれるものだけ。外側の候補を記録している間の

@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
@@ -11,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.putFontEvents;
 import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
@@ -28,9 +26,6 @@ final class ItemProps {
         private String parentId;
         private long parentKey;
         private String title;
-        private boolean scrollable;
-        private float scrollWidth;
-        private float scrollHeight;
         private float shadowBlur;
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
@@ -61,9 +56,6 @@ final class ItemProps {
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
             this.title = src.title;
-            this.scrollable = src.scrollable;
-            this.scrollWidth = src.scrollWidth;
-            this.scrollHeight = src.scrollHeight;
             this.shadowBlur = src.shadowBlur;
             this.shadowShape = src.shadowShape;
             this.shaderGradient = src.shaderGradient;
@@ -85,9 +77,6 @@ final class ItemProps {
             this.parentId = null;
             this.parentKey = 0L;
             this.title = null;
-            this.scrollable = false;
-            this.scrollWidth = 0f;
-            this.scrollHeight = 0f;
             this.shadowBlur = 0f;
             this.shadowShape = null;
             this.shaderGradient = null;
@@ -125,9 +114,6 @@ final class ItemProps {
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
             this.title = src.title;
-            this.scrollable = src.scrollable;
-            this.scrollWidth = src.scrollWidth;
-            this.scrollHeight = src.scrollHeight;
             this.shadowBlur = src.shadowBlur;
             this.shadowShape = src.shadowShape;
             this.shaderGradient = src.shaderGradient;
@@ -238,8 +224,7 @@ final class ItemProps {
         RenderHints hintsReuse(RenderHints candidate) {
             RenderHints h = cachedHints;
             if (h != null) return h;
-            if (parentId == null && parentKey == 0L && title == null && !scrollable && scrollWidth == 0f
-                    && scrollHeight == 0f && shadowBlur == 0f && shadowShape == null && shaderGradient == null
+            if (parentId == null && parentKey == 0L && title == null && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && transitionDelayMs == 0 && transitionEasing == null
                     && transitionProperty == null && skew == 0f && !relativeOrigin && fontFamily == null) {
                 cachedHints = RenderHints.NONE;
@@ -249,9 +234,7 @@ final class ItemProps {
                     && (parentKey != 0L
                         ? candidate.parentKey() == parentKey
                         : (parentId == null || parentId.isEmpty() ? candidate.parentKey() == 0L : true))
-                    && candidate.scrollable() == scrollable
-                    && Float.compare(candidate.scrollWidth(), scrollWidth) == 0
-                    && Float.compare(candidate.scrollHeight(), scrollHeight) == 0
+                    && !candidate.scrollable()
                     && Float.compare(candidate.shadowBlur(), shadowBlur) == 0
                     && candidate.pointerEventsNone() == pointerEventsNone
                     && candidate.transitionDelayMs() == transitionDelayMs
@@ -267,7 +250,7 @@ final class ItemProps {
                 cachedHints = candidate;
                 return candidate;
             }
-            h = new RenderHints(parentId, parentKey, title, scrollable, scrollWidth, scrollHeight,
+            h = new RenderHints(parentId, parentKey, title, false, 0f, 0f,
                     shadowBlur, shadowShape, shaderGradient, pointerEventsNone, transitionDelayMs,
                     transitionEasing, transitionProperty, null, skew, relativeOrigin, fontFamily);
             cachedHints = h;
@@ -305,16 +288,6 @@ final class ItemProps {
         ItemProps title(String title) {
             if (!java.util.Objects.equals(this.title, title)) {
                 this.title = title;
-                this.cachedHints = null;
-            }
-            return this;
-        }
-
-        ItemProps scroll(float contentWidth, float contentHeight) {
-            if (!scrollable || scrollWidth != contentWidth || scrollHeight != contentHeight) {
-                this.scrollable = true;
-                this.scrollWidth = contentWidth;
-                this.scrollHeight = contentHeight;
                 this.cachedHints = null;
             }
             return this;
@@ -445,15 +418,8 @@ final class ItemProps {
             }
         }
 
-        ComputedStyle ax = box.style;
-        Overflow overflowX = ax.overflowX();
-        Overflow overflowY = ax.overflowY();
-        boolean isScrollable = overflowX == Overflow.SCROLL || overflowX == Overflow.AUTO
-                || overflowY == Overflow.SCROLL || overflowY == Overflow.AUTO
-                || "root".equals(box.node.tag) || "html".equals(box.node.tag) || "body".equals(box.node.tag);
-        if (isScrollable) {
-            partsEvents.scroll(box.scrollWidth, box.scrollHeight);
-        }
+        // スクロールできる範囲は項目に載せない（ホイール・当たり判定・スクロールバーはシーンの層の値を読む。載せると中身が伸びるたびに
+        // コンテナの命令が変わり、描き直す範囲が枠ごとになっていた。M3b-4.29）
 
         if (box.values().hasEventHandlers()) {
             nodeAttrs.forEach((k, v) -> {

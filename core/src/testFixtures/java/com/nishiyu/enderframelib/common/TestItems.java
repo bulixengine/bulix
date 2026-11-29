@@ -7,6 +7,8 @@ import com.nishiyu.enderframelib.core.paint.SceneSource;
 import com.nishiyu.enderframelib.core.paint.SceneTraversal;
 import com.nishiyu.enderframelib.core.paint.WalkAnchor;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
@@ -106,19 +108,25 @@ public final class TestItems {
         List<DisplayItem> items = new ArrayList<>(), parents = new ArrayList<>();
         List<Boolean> masks = new ArrayList<>();
         SceneTraversal t = traversal(s);
+        // 走査が渡す項目は語から読む読み口（M3b-4.29）なので、値の項目にして並べる。錨は 1 度だけ値にして、子の親の照合に同じ実体を使う
+        java.util.Map<WalkAnchor, DisplayItem> anchors = new java.util.IdentityHashMap<>();
         t.walk(s.scene(), s.dynamic(), cull, new SceneTraversal.Visitor() {
             @Override
             public void anchor(WalkAnchor a) {
-                items.add(a.item());
-                parents.add(a.parent() != null ? a.parent().item() : null);
+                items.add(valueOf(a));
+                parents.add(a.parent() != null ? valueOf(a.parent()) : null);
                 masks.add(false);
             }
 
             @Override
-            public void item(DisplayItem item, WalkAnchor parent, boolean mask) {
-                items.add(item);
-                parents.add(parent != null ? parent.item() : null);
+            public void item(PaintItem item, WalkAnchor parent, boolean mask) {
+                items.add(value(item));
+                parents.add(parent != null ? valueOf(parent) : null);
                 masks.add(mask);
+            }
+
+            private DisplayItem valueOf(WalkAnchor a) {
+                return anchors.computeIfAbsent(a, k -> value(k.item()));
             }
         });
         return new Walked(items, parents, masks, t.contents());
@@ -147,6 +155,11 @@ public final class TestItems {
             for (var st : info.stickies()) out.setIfActive(st.nodeId(), 0f, st.extraAt(dy));
         }
         return out.snapshot();
+    }
+
+    /** 描く項目の値（走査が渡す語の読み口は値の項目にする。列の項目はそのまま）。 */
+    public static DisplayItem value(PaintItem p) {
+        return p instanceof DisplayItem d ? d : ((OpItem) p).toDisplayItem();
     }
 
     /** ビュー {@code ui} の列で中身を 1 つの節にまとめたスクロールコンテナ（シーンが無ければ空）。 */

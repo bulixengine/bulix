@@ -16,9 +16,6 @@ public final class EngineFlags {
     /** {@code enderframe.layout.noparallel}: LayoutTaskPool.parallelEnabled（B2 の並列化）（使う所: {@code LayoutTaskPool}） */
     public static final boolean LAYOUT_PARALLEL = !Boolean.getBoolean("enderframe.layout.noparallel");
 
-    /** {@code enderframe.paint.notextsetup}: SoftwareRenderBackend.textSetupReuse（P9b）（使う所: {@code SoftwareRenderBackend}） */
-    public static final boolean TEXT_SETUP_REUSE = !Boolean.getBoolean("enderframe.paint.notextsetup");
-
     /** {@code enderframe.sheetcache.off}: DocumentLoader.sheetTemplateCache（使う所: {@code DocumentLoader}） */
     public static final boolean SHEET_CACHE = !Boolean.getBoolean("enderframe.sheetcache.off");
 

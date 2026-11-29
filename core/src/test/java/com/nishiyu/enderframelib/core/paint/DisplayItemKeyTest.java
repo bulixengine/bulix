@@ -224,9 +224,9 @@ class DisplayItemKeyTest {
             boolean[] noSuchOwner = {false};
             walker.run(list, 1000, com.nishiyu.enderframelib.core.raster.Matrix2D.IDENTITY, new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
-                @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) {
+                @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
-                    bg[0] = el;
+                    bg[0] = com.nishiyu.enderframelib.common.TestItems.value(el);
                     owner[0] = item.owner("card");
                     noSuchOwner[0] = item.owner("no-such-box") == null;
                 }

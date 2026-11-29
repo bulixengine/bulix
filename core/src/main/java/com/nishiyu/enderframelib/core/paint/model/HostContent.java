@@ -39,26 +39,26 @@ public record HostContent(long key, String baseId, ElementType type, String text
     }
 
     /** 項目 {@code it} の中身。 */
-    public static HostContent of(DisplayItem it) {
+    public static HostContent of(PaintItem it) {
         return new HostContent(it.key(), it.baseId(), it.type(), it.text(), it.width(), it.height(), it.color(), fontFamilyOf(it),
-                it.events() != null ? it.events() : Map.of(), it.meta(), it.isPart("_ph"), ownerOf(it));
+                it.events() != null ? it.events() : Map.of(), it.metaValue(), it.isPart("_ph"), ownerOf(it));
     }
 
     /** 描く項目 {@code it} がこの中身か（鍵・種類・中身の指定・色・大きさが同じ）。 */
-    public boolean matches(DisplayItem it) {
+    public boolean matches(PaintItem it) {
         return it.key() == key && it.type() == type && it.color() == color && it.width() == width && it.height() == height
                 && Objects.equals(it.text(), text);
     }
 
     /** 項目の書体の指定（付帯情報か属性の写し。無ければ null）。 */
-    public static String fontFamilyOf(DisplayItem it) {
-        String family = it.hints().fontFamily();
+    public static String fontFamilyOf(PaintItem it) {
+        String family = it.fontFamily();
         if (family == null && it.events() != null) family = it.events().get("font-family");
         return family;
     }
 
     /** ホストに聞く種類の項目か（画像・場面・文字。空の文字は聞かない）。描画器がホストのテクスチャを引く項目と同じ。 */
-    public static boolean asksHost(DisplayItem it) {
+    public static boolean asksHost(PaintItem it) {
         return switch (it.type().rasterRoute()) {
             case IMAGE, SCENE, TEXT_ALWAYS -> true;
             case TEXT_IF_ANY -> it.text() != null && !it.text().isEmpty();
@@ -67,9 +67,9 @@ public record HostContent(long key, String baseId, ElementType type, String text
     }
 
     /** 項目の持ち主の節の番号（節の鍵から。文字列の鍵なら親の節の鍵から。分からなければ 0）。 */
-    public static int ownerOf(DisplayItem it) {
+    public static int ownerOf(PaintItem it) {
         long k = it.key();
-        if (k == 0L || (k & DisplayItem.STRING_KEY_BIT) != 0L) k = it.hints().parentKey();
+        if (k == 0L || (k & DisplayItem.STRING_KEY_BIT) != 0L) k = it.parentKey();
         return k == 0L || (k & DisplayItem.STRING_KEY_BIT) != 0L ? 0 : DisplayItem.nodeHandleOf(k);
     }
 }

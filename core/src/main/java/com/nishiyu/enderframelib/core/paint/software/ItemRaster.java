@@ -12,16 +12,14 @@ import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -41,7 +39,7 @@ final class ItemRaster {
      * 聞くのは GPU の受け口があり、中身を持つ種類（画像・シーン・文字）の項目だけ。貼ったら true。
      * ホストが渡さない・受け口が断る（せん断した姿勢など）ときは false で、普段の描き方に任せる。
      */
-    boolean drawHostTexture(DisplayItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+    boolean drawHostTexture(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         var sink = backend.route.current();
         if (sink == null) return false;
         switch (el.type().rasterRoute()) {
@@ -58,7 +56,7 @@ final class ItemRaster {
         return t != null && t.isValid() && GpuAttempt.externalTexture(sink, el, t, rx, ry, res.pose(), clip, opacity, scale);
     }
 
-    void drawScene3d(DisplayItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+    void drawScene3d(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         var events = el.events();
         if (events == null) {
             return;
@@ -111,14 +109,14 @@ final class ItemRaster {
         }, Fast.PURE);
     }
 
-    void drawBackground(DisplayItem el, AnimatedValues anim, float[] rx, float[] ry,
+    void drawBackground(PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
                                 Resolved res, Clip clip, float opacity) {
-        RenderHints hints = el.hints();
         float x0 = el.x(), y0 = el.y(), x1 = el.x() + el.width(), y1 = el.y() + el.height();
-        if (hints.shadowBlur() > 0f) {
-            drawShadow(el, anim, hints, rx, ry, res, clip, opacity);
-        } else if (hints.shaderGradient() != null) {
-            backend.drawGradient(hints.shaderGradient(), x0, y0, x1, y1, rx, ry, res, clip, opacity);
+        ShaderGradient gradient;
+        if (el.shadowBlur() > 0f) {
+            drawShadow(el, anim, rx, ry, res, clip, opacity);
+        } else if ((gradient = el.shaderGradient()) != null) {
+            backend.drawGradient(gradient, x0, y0, x1, y1, rx, ry, res, clip, opacity);
         } else {
             backend.fillRoundRect(res.pose(), x0, y0, x1, y1, rx, ry, anim.bgColor(), clip, opacity);
         }
@@ -185,16 +183,16 @@ final class ItemRaster {
      * ぼかした影。要素の矩形は影が消える所までの広さで、外側の影はそこから {@link BoxDecorationPainter#SHADOW_REACH} ×
      * ぼかし半径だけ内側が影の形、箱そのものは影を抜く穴。内側の影は穴の外を塗る。濃さはガウスぼかし（標準偏差 = 半径 / 2）。
      */
-    private void drawShadow(DisplayItem el, AnimatedValues anim, RenderHints hints, float[] rx, float[] ry,
+    private void drawShadow(PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
                             Resolved res, Clip clip, float opacity) {
         int color = anim.bgColor();
         if ((color >>> 24) == 0) return;
         int pm = Pixmap.premultiply(color);
-        float blur = hints.shadowBlur();
+        float blur = el.shadowBlur();
         float sigma = blur / 2f;
         float scale = (float) res.pose().meanScale();
         float qx0 = el.x(), qy0 = el.y(), qx1 = el.x() + el.width(), qy1 = el.y() + el.height();
-        ShadowShape shape = hints.shadowShape();
+        ShadowShape shape = el.shadowShape();
 
         if (shape != null && shape.inset()) {
             float[] hrx = GpuAttempt.shapeRx(shape);
@@ -240,7 +238,7 @@ final class ItemRaster {
         }, fast);
     }
 
-    void drawRoundedBorder(DisplayItem el, RoundedBorderSpec spec, float[] rx, float[] ry,
+    void drawRoundedBorder(PaintItem el, RoundedBorderSpec spec, float[] rx, float[] ry,
                                    Resolved res, Clip clip, float opacity) {
         ShapeGeometry.Border g = ShapeGeometry.border(el.x(), el.y(), el.width(), el.height(), spec, rx, ry);
         float x0 = g.x0(), y0 = g.y0(), x1 = g.x1(), y1 = g.y1();
@@ -321,7 +319,7 @@ final class ItemRaster {
     }
 
     /** 円の枠線（円の外半径 = 短い辺の半分、4 方向で色が違ってよい）。描いたら true。 */
-    boolean drawCircleBorder(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    boolean drawCircleBorder(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         ShapeGeometry.Circle c = ShapeGeometry.circle(el, anim);
         if (c == null) return false;
         int[] colors = c.premul();
@@ -340,7 +338,7 @@ final class ItemRaster {
         return true;
     }
 
-    void drawImage(DisplayItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+    void drawImage(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         String src = el.text();
         if (src == null || src.isEmpty()) return;
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
@@ -384,7 +382,7 @@ final class ItemRaster {
         return (Math.round(a / n) << 24) | (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n);
     }
 
-    void drawProgress(DisplayItem el, AnimatedValues anim, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
+    void drawProgress(PaintItem el, AnimatedValues anim, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
         float min = anim.rangeMin, max = anim.rangeMax, val = anim.rangeVal;
         if (parseRangeInto(el.text(), backend.scratchRange)) {
             val = backend.scratchRange[0];
@@ -419,7 +417,7 @@ final class ItemRaster {
     }
 
     /** Chromium のスライダーと同じ形: 溝は高さ 8px、つまみは直径 16px で中心が両端から 8px の間を動く。 */
-    void drawRange(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    void drawRange(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         float val = anim.rangeVal, min = anim.rangeMin, max = anim.rangeMax;
         if (parseRangeInto(el.text(), backend.scratchRange)) {
             val = backend.scratchRange[0];
@@ -435,8 +433,7 @@ final class ItemRaster {
         Matrix2D pose = res.pose();
         int fill = anim.bgColor();
         if ((fill >>> 24) != 0) {
-            RenderMeta meta = el.meta();
-            int edge = meta != null && meta.roundedBorder() != null ? meta.roundedBorder().colorTop() : 0;
+            int edge = el.roundedBorder() != null ? el.roundedBorder().colorTop() : 0;
             int accent = anim.color() | 0xFF000000;
             float[] rad = backend.fill4(backend.scratchRadA, trackRad);
             backend.fillRoundRect(pose, left, trackTop, right, trackBottom, rad, rad, backend.over(edge, fill), clip, opacity);
@@ -457,7 +454,7 @@ final class ItemRaster {
         backend.fillRoundRect(pose, tcx - thumbRad, cy - thumbRad, tcx + thumbRad, cy + thumbRad, tr, tr, anim.color(), clip, opacity);
     }
 
-    void drawToggle(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    void drawToggle(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         boolean mixed = el.type() == ElementType.CHECKBOX && "mixed".equals(el.text());
         if (!"true".equals(el.text()) && !mixed) return;
         int color = anim.color();

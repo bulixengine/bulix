@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
 import com.nishiyu.enderframelib.core.paint.CropSrc;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.util.function.Function;
@@ -41,7 +41,7 @@ public final class OverrideImages implements ImageProvider {
     }
 
     @Override
-    public Image load(DisplayItem item, int boxW, int boxH) {
+    public Image load(PaintItem item, int boxW, int boxH) {
         if (item.type() == ElementType.CANVAS) return base.load(item, boxW, boxH);
         String src = item.text();
         if (src != null && CropSrc.isCrop(src)) return ImageProvider.super.load(item, boxW, boxH);

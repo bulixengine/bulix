@@ -28,7 +28,7 @@ public class HostContentTest {
 
     /** {@code item:} の画像だけを自分で描くホスト。 */
     private static final HostTextures ITEMS = new HostTextures() {
-        @Override public TextureRef texture(DisplayItem item, int deviceW, int deviceH) { return null; }
+        @Override public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int deviceW, int deviceH) { return null; }
         @Override public boolean wants(ElementType type, String text, String fontFamily, Map<String, String> events) {
             return type == ElementType.IMAGE && text != null && text.startsWith("item:");
         }

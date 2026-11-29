@@ -92,7 +92,8 @@ class HostTexturesGlTest {
         }
 
         @Override
-        public TextureRef texture(DisplayItem item, int deviceW, int deviceH) {
+        public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem p, int deviceW, int deviceH) {
+            DisplayItem item = com.nishiyu.enderframelib.common.TestItems.value(p);
             asked.add(item);
             if (!match.test(item)) return null;
             served.add(item);

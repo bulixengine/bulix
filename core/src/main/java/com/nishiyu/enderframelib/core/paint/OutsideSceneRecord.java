@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.Arrays;
@@ -122,8 +122,8 @@ final class OutsideSceneRecord {
      * 項目 {@code el} の箱（影・文字の余白つき）を姿勢 {@code pose} で写し、フレームの変換 {@code frame}（CSS px → デバイス画素）を戻した
      * CSS px の外接矩形を {@code out}（minX・minY・maxX・maxY）に入れて返す。
      */
-    static float[] bounds(DisplayItem el, Matrix2D pose, Matrix2D frame, float[] out) {
-        float pad = SceneDamage.padOf(el.meta(), el.text(), el.height());
+    static float[] bounds(PaintItem el, Matrix2D pose, Matrix2D frame, float[] out) {
+        float pad = SceneDamage.padOf(el);
         double x0 = el.x() - pad, y0 = el.y() - pad, x1 = el.x() + el.width() + pad, y1 = el.y() + el.height() + pad;
         double minX = Double.POSITIVE_INFINITY, minY = minX, maxX = Double.NEGATIVE_INFINITY, maxY = maxX;
         for (int c = 0; c < 4; c++) {

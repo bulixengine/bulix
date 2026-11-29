@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
@@ -82,7 +83,7 @@ public final class HostContentCollector {
                 @Override public void anchor(WalkAnchor a) { }
 
                 @Override
-                public void item(DisplayItem it, WalkAnchor parent, boolean mask) {
+                public void item(PaintItem it, WalkAnchor parent, boolean mask) {
                     if (wants(it, host)) got.add(HostContent.of(it));
                 }
             });
@@ -106,7 +107,7 @@ public final class HostContentCollector {
         return out;
     }
 
-    private static boolean wants(DisplayItem it, HostContent.Filter host) {
+    private static boolean wants(PaintItem it, HostContent.Filter host) {
         return HostContent.asksHost(it) && host.wants(it.type(), it.text(), HostContent.fontFamilyOf(it),
                 it.events() != null ? it.events() : Map.of());
     }

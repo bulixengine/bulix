@@ -167,16 +167,6 @@ final class BoxItemPainter {
 
     boolean suppressTextShadow() { return suppressTextShadow; }
 
-    /** 錨の項目にレイヤーの指定を載せる。 */
-    static DisplayItem withLayer(DisplayItem anchor, LayerSpec spec) {
-        RenderMeta meta = anchor.meta() != null ? anchor.meta() : RenderMeta.EMPTY;
-        RenderMeta withLayer = meta.withHints(meta.hints().withLayer(spec));
-        return new DisplayItem(anchor.id(), anchor.baseNodeId(), anchor.type(), anchor.x(), anchor.y(), anchor.width(), anchor.height(),
-                anchor.text(), anchor.color(), anchor.bgColor(), anchor.events(), anchor.radius(), anchor.opacity(),
-                anchor.translateX(), anchor.translateY(), anchor.scaleX(), anchor.scaleY(), anchor.rotate(),
-                anchor.transitionDuration(), anchor.animDef(), anchor.fitMode(), withLayer, anchor.key());
-    }
-
     private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight, float lineHeight,
                                    float originX, float originY, int itemCount, boolean interactiveState, RenderHints hints) {
         return new RenderMeta(clipRect, borderRadii, null, fontHeight, 0f, lineHeight, originX, originY,
