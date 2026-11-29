@@ -179,6 +179,76 @@ class SceneEmitterIncrementalTest {
         assertTrue(reused > 100, "チャンクを使い回す経路を通る（" + reused + "）");
     }
 
+    /**
+     * 1 つの塊の流れ（flex。チャンクを使い回せず、32 個ずつのチャンクに分ける）の子を、前回の同じ位置の子から引く口（M3b-4.27b。
+     * {@code PrevLayers}。外れたときだけ表を作る）: 子の出し入れ・並べ替え（{@code order}）・1 つの子のレイアウトし直し・描画だけの変化の
+     * あとのシーンが、作り直したシーン・ゼロから組んだシーンと同じで、描画だけの変化では触れていない子が前回の層のまま。
+     */
+    @Test
+    void wideFlexMutationsMatchARebuild() {
+        StringBuilder sb = new StringBuilder("<html><head><style>body{margin:0} #g{display:flex;flex-wrap:wrap;gap:3px}"
+                + " .card{width:70px;padding:2px;border:1px solid #888} .card:hover{color:#c00}</style></head><body><div id=g>");
+        for (int i = 1; i <= 140; i++) sb.append("<div class=card id=item-").append(i).append(">card ").append(i).append("</div>");
+        SpikeView v = new SpikeView(sb.append("</div></body></html>").toString(), 640, 480);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        HtmlNode grid = v.byId("g");
+        Random rnd = new Random(202611291L);
+        int kept = 0;
+        for (int step = 0; step < 36; step++) {
+            List<HtmlNode> cards = new ArrayList<>();
+            for (HtmlNode c : grid.children) if (c instanceof HtmlElement) cards.add(c);
+            HtmlElement card = (HtmlElement) cards.get(rnd.nextInt(cards.size()));
+            HtmlElement other = (HtmlElement) cards.get(rnd.nextInt(cards.size()));
+            String op;
+            switch (step % 6) {
+                case 0 -> {
+                    op = "insert before " + card.getId();
+                    HtmlElement e = new HtmlElement("div");
+                    e.setAttribute("class", "card");
+                    e.updateTextContent("new " + step);
+                    grid.insertBefore(e, card);
+                }
+                case 1 -> {
+                    op = "remove " + card.getId();
+                    grid.removeChild(card);
+                }
+                case 2 -> {
+                    op = "order " + card.getId();
+                    card.setAttribute("style", rnd.nextBoolean() ? "order:-1" : "order:" + rnd.nextInt(3));
+                }
+                case 3 -> {
+                    op = "width " + card.getId();
+                    card.setAttribute("style", "width:" + (40 + rnd.nextInt(120)) + "px");
+                }
+                case 4 -> {
+                    op = "color " + card.getId();
+                    card.setAttribute("style", "color:#" + Integer.toHexString(0x100000 + rnd.nextInt(0xEFFFFF)));
+                }
+                default -> {
+                    op = "hover " + card.getId();
+                    v.state.setHoveredNode(card);
+                }
+            }
+            SceneLayer before = step % 6 >= 4 && other != card ? find(emitter.scene().root, other) : null;
+            DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+            try {
+                assertSameDump(v, scene);
+            } catch (AssertionError err) {
+                throw new AssertionError("step " + step + " (" + op + ")\n" + err.getMessage(), err);
+            }
+            if (before != null) {
+                SceneLayer after = find(scene.root, other);
+                if (after != null && after.frag == before.frag && after.box == before.box) { // 鍵 (断片 ==, 最新の箱 ==) が同じ子は使い回す
+                    assertSame(before.ops(), after.ops(), "描画だけの変化: 触れていない子は前回の層（" + op + "）");
+                    assertSame(before.children, after.children, "描画だけの変化: 触れていない子の部分木も前回のまま（" + op + "）");
+                    kept++;
+                }
+            }
+        }
+        assertTrue(kept > 0, "描画だけの変化で前回の層を使い回す経路を通る");
+    }
+
     /** {@code backdrop-filter} の有無はシーンをたどらず根の印で答え、使い回したチャンクの奥の層の変化も根まで届く（M3b-4c-2b-3a）。 */
     @Test
     void backdropFilterDeepInAReusedFlowReachesTheRoot() {

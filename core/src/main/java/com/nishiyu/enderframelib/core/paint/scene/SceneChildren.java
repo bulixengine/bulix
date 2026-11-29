@@ -104,6 +104,30 @@ public final class SceneChildren {
         return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, anon, dynCount > 0, motion, unculled, null, backdrop);
     }
 
+    /**
+     * 子の部分木が持つ節の番号の範囲の下端（{@link SceneChunk#nodeLo} の最小。M3b-4.27b。無ければ {@code nodeLo() > nodeHi()}）。チャンクの値から
+     * 求め、子の並びごとの欄は持たない（層 1 つの子の並びが多いので保持ヒープを増やさない）。
+     */
+    public int nodeLo() {
+        int lo = Integer.MAX_VALUE;
+        for (SceneChunk c : chunks) if (c.nodeLo < lo) lo = c.nodeLo;
+        return lo;
+    }
+
+    /** {@link #nodeLo} の上端。 */
+    public int nodeHi() {
+        int hi = 0;
+        for (SceneChunk c : chunks) if (c.nodeHi > hi) hi = c.nodeHi;
+        return hi;
+    }
+
+    /** 子の部分木が宣言した補間の長さの最大（{@link SceneChunk#motionMs} の最大。M3b-4.27b）。 */
+    public int motionMs() {
+        int ms = 0;
+        for (SceneChunk c : chunks) if (c.motionMs > ms) ms = c.motionMs;
+        return ms;
+    }
+
     /** 親へ汲み上げる子孫の sticky 要素を集める（通常は 0 確保）。 */
     SceneLayer[] collectStickies() {
         SceneLayer[] single = null;

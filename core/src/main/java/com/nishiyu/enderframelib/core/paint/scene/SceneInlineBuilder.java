@@ -166,7 +166,7 @@ final class SceneInlineBuilder {
     }
 
     static void lines(Draft block, LineFragment[] lines, float ox, float oy, Map<BoxNode, Draft> boxes,
-                      Map<Object, SceneLayer> prev, BoxNode firstLineOwner, SceneEmitter emitter, LayoutSession session,
+                      PrevLayers prev, BoxNode firstLineOwner, SceneEmitter emitter, LayoutSession session,
                       boolean inFlexOrGrid, boolean blocksFloat) {
         if (lines == null) return;
         if (firstLineOwner != null && lines.length > 0) {

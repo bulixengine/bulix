@@ -1,11 +1,9 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
-import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-
 /**
  * シーンの補間（{@code @keyframes}・{@code transition}）が描き続けさせる時刻（M3b-4.24b。表示項目の列を組まずに、層の描画命令から読む。
- * 以前はホストが描画器の準備した列を走査していた）。補間を宣言した層の印（{@link SceneLayer#declaresMotion}。祖先へ伝わる）の
- * 無い部分木には下りない。
+ * 以前はホストが描画器の準備した列を走査していた）。長さは層を作るときに補間を宣言した層の命令から求めて子から親へ集めた値
+ * （{@link SceneLayer#motionMs}。M3b-4.27b）で、シーンをたどらない（以前は補間を宣言した部分木の命令を全部読んでいた）。
  */
 public final class SceneAnimations {
     private SceneAnimations() {}
@@ -15,27 +13,11 @@ public final class SceneAnimations {
      * {@code nowMs}）。opacity・transform・色は描画側が補間するので、再レイアウトの後はその長さの間描き続ける。
      */
     public static long until(DisplayScene scene, long nowMs) {
-        return scene == null ? nowMs : until(scene.root, nowMs, nowMs, new DrawOps.Cursor());
-    }
-
-    private static long until(SceneLayer layer, long nowMs, long until, DrawOps.Cursor c) {
-        if (!layer.ops().isEmpty()) {
-            for (c.reset(layer.ops()); c.next(); ) {
-                AnimationSpec spec = c.animDef();
-                if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
-                    if (spec.infinite()) return Long.MAX_VALUE;
-                    until = Math.max(until, nowMs + spec.delayMs() + (long) Math.ceil(spec.durationMs() * spec.iterationCount()) + 50);
-                }
-                if (c.transitionDuration() > 0) until = Math.max(until, nowMs + c.transitionDuration() + 50);
-            }
-        }
-        for (SceneChunk chunk : layer.children.chunks) {
-            for (SceneLayer child : chunk.layers) {
-                if (!child.declaresMotion()) continue;
-                until = until(child, nowMs, until, c);
-                if (until == Long.MAX_VALUE) return until;
-            }
-        }
-        return until;
+        if (scene == null) return nowMs;
+        SceneLayer root = scene.root;
+        // 根の命令は宣言の印によらず読む（以前のたどりと同じ。子は宣言のある層だけが長さを持つ）
+        int ms = Math.max(root.motionMs, root.declaresMotion() ? 0 : SceneLayer.ownMotionMs(root.ops(), null));
+        if (ms == SceneLayer.MOTION_FOREVER) return Long.MAX_VALUE;
+        return nowMs + ms;
     }
 }

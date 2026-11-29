@@ -165,27 +165,57 @@ public final class AnimationStates {
     /**
      * 節の番号 {@code nodes}（先頭の {@code n} 個。走査がたどった節）の状態だけを残し、他の節の状態を捨てる（シーンが別の実体になったフレームで
      * 走査器が呼ぶ。M3b-4.24b。実時間は見ない）。補間を宣言した節は、たどらなくても {@code present} が真なら残す（M3b-4.26。カリングで飛ばした
-     * 見えない節が、後で目標の変化から補間を始められるように。null なら残さない）。
+     * 見えない節が、後で目標の変化から補間を始められるように。null なら残さない）。問うのは印の無い宣言のある節だけで、番号ごとに問わず
+     * まとめて 1 度問う（M3b-4.27b。シーンは節から層を引く索引を持たない）。
      */
-    public synchronized void retainNodes(int[] nodes, int n, java.util.function.IntPredicate present) {
+    public synchronized void retainNodes(int[] nodes, int n, Presence present) {
         if (byNode.isEmpty()) return;
         int mark = ++sweepMark;
         for (int i = 0; i < n; i++) {
             NodeStates ns = byNode.get(nodes[i]);
             if (ns != null) ns.mark = mark;
         }
+        int[] asked = NO_INTS;
+        boolean[] kept = null;
+        int an = 0;
+        if (present != null) {
+            for (var it = Int2ObjectMaps.fastIterator(byNode); it.hasNext(); ) {
+                var e = it.next();
+                NodeStates ns = e.getValue();
+                if (ns.mark == mark || !ns.declared || e.getIntKey() <= 0) continue;
+                if (an == asked.length) asked = java.util.Arrays.copyOf(asked, Math.max(16, an * 2));
+                asked[an++] = e.getIntKey();
+            }
+            if (an > 0) {
+                java.util.Arrays.sort(asked, 0, an);
+                kept = new boolean[an];
+                present.mark(asked, an, kept);
+            }
+        }
         for (var it = Int2ObjectMaps.fastIterator(byNode); it.hasNext(); ) {
             var e = it.next();
             NodeStates ns = e.getValue();
             if (ns.mark == mark) continue;
-            if (ns.declared && present != null && present.test(e.getIntKey())) continue;
+            if (kept != null && ns.declared) {
+                int at = java.util.Arrays.binarySearch(asked, 0, an, e.getIntKey());
+                if (at >= 0 && kept[at]) continue;
+            }
             stateCount -= ns.size;
             live.remove(e.getIntKey());
             it.remove();
         }
     }
 
-    /** {@link #retainNodes(int[], int, java.util.function.IntPredicate)} の、たどった節だけを残す版。 */
+    /**
+     * 節がシーンにあるかを問う口（{@code DisplayScene#markPresent} の形。M3b-4.27b）: 昇順で重なりの無い番号 {@code ids}（先頭の {@code n} 個）の
+     * うちシーンにあるものの {@code present}（同じ位置）を真にする。
+     */
+    @FunctionalInterface
+    public interface Presence {
+        void mark(int[] ids, int n, boolean[] present);
+    }
+
+    /** {@link #retainNodes(int[], int, Presence)} の、たどった節だけを残す版。 */
     public void retainNodes(int[] nodes, int n) {
         retainNodes(nodes, n, null);
     }

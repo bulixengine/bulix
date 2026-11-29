@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
@@ -101,6 +102,13 @@ public final class SceneLayer {
     public final int anonChain;
     /** 自身の原点基準での部分木の包含矩形（カリング用）。 */
     public final float boundsMinX, boundsMinY, boundsMaxX, boundsMaxY;
+    /**
+     * 補間を宣言した部分木の層が描き続けさせる長さ（ms。{@link SceneAnimations#until} が根から読む。M3b-4.27b。無限に続くものがあれば
+     * {@link #MOTION_FOREVER}）。補間を宣言した層の命令から、層を作るときに 1 度だけ求める。
+     */
+    public final int motionMs;
+    /** {@link #motionMs} の、無限に続く補間。 */
+    public static final int MOTION_FOREVER = Integer.MAX_VALUE;
 
     SceneLayer(int nodeId, float x, float y, float w, float h,
                Transform2D transform, ClipShape clip, LayerEffects effects, StickyConstraint sticky,
@@ -189,6 +197,27 @@ public final class SceneLayer {
         this.boundsMinY = b[1];
         this.boundsMaxX = b[2];
         this.boundsMaxY = b[3];
+        int ownMotion = (resolvedFlags & FLAG_DECLARES_MOTION) != 0 ? ownMotionMs(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : 0;
+        this.motionMs = Math.max(ownMotion, this.children.motionMs());
+    }
+
+    /**
+     * 命令 {@code ops} の補間が描き続けさせる長さ（{@link #motionMs}。キーフレームは遅れ＋長さ×回数、遷移は長さに、それぞれ 50 ms を足す。
+     * 無限に続けば {@link #MOTION_FOREVER}）。
+     */
+    static int ownMotionMs(DrawOps ops, DrawOps.Cursor c) {
+        if (ops == null || ops.isEmpty()) return 0;
+        if (c == null) c = new DrawOps.Cursor();
+        long ext = 0;
+        for (c.reset(ops); c.next(); ) {
+            AnimationSpec spec = c.animDef();
+            if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
+                if (spec.infinite()) return MOTION_FOREVER;
+                ext = Math.max(ext, spec.delayMs() + (long) Math.ceil(spec.durationMs() * spec.iterationCount()) + 50);
+            }
+            if (c.transitionDuration() > 0) ext = Math.max(ext, c.transitionDuration() + 50L);
+        }
+        return (int) Math.min(ext, MOTION_FOREVER - 1L);
     }
 
     /**
@@ -251,6 +280,7 @@ public final class SceneLayer {
         this.boundsMinY = src.boundsMinY;
         this.boundsMaxX = src.boundsMaxX;
         this.boundsMaxY = src.boundsMaxY;
+        this.motionMs = src.motionMs;
     }
 
     /** 座標だけを替えた浅い複製を返す（同じ位置なら {@code this} を返す。部分木は共有）。 */
@@ -260,6 +290,21 @@ public final class SceneLayer {
             return this;
         }
         return new SceneLayer(this, nx, ny, ops);
+    }
+
+    /**
+     * 部分木（自分を含む）の層が持つ節の番号の範囲の下端（M3b-4.27b。番号の無い層は数えない。無ければ {@code nodeLo() > nodeHi()}）。子の並びが
+     * 包含矩形と同じく子から作って持つ値（{@link SceneChildren#nodeLo}）と自分の番号から求め、層ごとの欄は持たない。節から層を引く問い
+     * （{@link SceneNodeSearch}）は番号を含まない部分木へ下りない（シーンごとの索引を作らない）。
+     */
+    public int nodeLo() {
+        int lo = children.nodeLo();
+        return nodeId > 0 ? Math.min(nodeId, lo) : lo;
+    }
+
+    /** {@link #nodeLo} の上端。 */
+    public int nodeHi() {
+        return Math.max(nodeId, children.nodeHi());
     }
 
     /** この層自身の描画命令（M3b-4a。座標は層自身か原点の節から。自分を描かない層は空）。 */
