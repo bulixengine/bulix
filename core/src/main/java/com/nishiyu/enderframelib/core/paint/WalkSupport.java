@@ -3,8 +3,10 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
@@ -85,12 +87,30 @@ final class WalkSupport {
         return shifts;
     }
 
-    /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ）。 */
+    /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。 */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
         String tag = box.node.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
-        return !followedScrollers.contains(box.node);
+        return scrollsNow(box) && !followedScrollers.contains(box.node);
+    }
+
+    /**
+     * 実際にスクロールするコンテナか（M3b-4.25b。計画書 §1.4 の 13・決定 Y）: どちらかの軸にスクロールの範囲（中身の到達範囲が箱より大きい）があり、
+     * その軸を利用者がスクロールできる（{@code overflow: scroll / auto}）か、今その軸にスクロールしている（スクリプトで動かした
+     * {@code overflow: hidden}）。切り抜くだけのコンテナ（範囲が無い・{@code hidden} / {@code clip} で動いていない）は、保持層の候補にも、中身を
+     * 1 つの節にまとめる対象にもしない（今のスクロール量で組むので、どちらでも描く画素は同じ）。
+     */
+    static boolean scrollsNow(WalkBox box) {
+        SceneLayer l = box.layer;
+        if (l.style == null) return false;
+        StyleFacts f = l.style.facts();
+        boolean y = l.scrollHeight > l.h && (userScrolls(f.overflowY) || box.actualScrollY() != 0f);
+        return y || (l.scrollWidth > l.w && (userScrolls(f.overflowX) || box.actualScrollX() != 0f));
+    }
+
+    private static boolean userScrolls(Overflow o) {
+        return o == Overflow.SCROLL || o == Overflow.AUTO;
     }
 
     static float[] stickyScrollParams(WalkBox box, WalkBox port, int rootW, int rootH) {
