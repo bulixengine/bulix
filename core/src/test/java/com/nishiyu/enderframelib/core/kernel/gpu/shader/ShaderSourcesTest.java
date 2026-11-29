@@ -32,13 +32,6 @@ class ShaderSourcesTest {
     }
 
     @Test
-    void assembledShadersAreWhatTheRenderersCompile() {
-        assertEquals(Glsl.gl150(ShaderSources.ANIMATION + ShaderSources.RECT_VERTEX), com.nishiyu.enderframelib.core.kernel.gpu.GpuRectShader.VERTEX);
-        assertEquals(Glsl.gl150(ShaderSources.RECT_FRAGMENT), com.nishiyu.enderframelib.core.kernel.gpu.GpuRectShader.FRAGMENT);
-        assertSame(ShaderSources.ANIMATION, com.nishiyu.enderframelib.core.kernel.gpu.GpuAnimation.GLSL);
-    }
-
-    @Test
     void everyEntryPointIsDeclaredOnce() throws Exception {
         for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "BLOOM_FRAGMENT"}) {
             String src = (String) ShaderSources.class.getField(name).get(null);

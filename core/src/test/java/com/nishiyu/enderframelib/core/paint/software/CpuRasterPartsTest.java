@@ -8,8 +8,6 @@ import com.nishiyu.enderframelib.core.paint.emit.ClipPart;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -114,15 +112,5 @@ class CpuRasterPartsTest {
         assertEquals(3f, SoftShapes.maxOf(new float[]{1, 3, 2}));
         Shader sh = (x, y) -> x > y ? 1 : 0;
         assertEquals(1, sh.shade(2, 1));
-    }
-
-    @Test
-    void extractedTypesDoNotComeBackIntoTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"record ClipPart(", "record Clip(", "class Fast ", "interface Shader ", "class Scratch ", "float maxOf("}) {
-            assertFalse(t.contains(bad), bad + " は別ファイルへ移した");
-        }
     }
 }

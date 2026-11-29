@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * フレームのオラクル（計画書 K0 ③・設計書 {@code DESIGN_INCREMENTAL_KERNEL.md} §3.5・K3）: 増分で作った今の面を、<b>最初から作った独立の面</b>と全体で比べる。
+ * フレームのオラクル（計画書 K0 ③・旧設計書 {@code docs/plan/archive/06_incremental_kernel_design.md} §3.5・K3）: 増分で作った今の面を、<b>最初から作った独立の面</b>と全体で比べる。
  *
  * <p>今の面の DOM を構造のまま複製し（クラス・style 属性・文字・要素の増減はすべて載る）、記憶・箱の木・表示リストが何も無い新しい
  * {@link StandaloneView} へ入れて、同じ大きさ・同じ時刻に描き、箱の木（種類・位置・大きさ・子の数。任意でスクロール範囲）を行きがけ順に比べる。

@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.paint.emit.ShapeGeometry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -16,8 +15,6 @@ import java.util.List;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -89,16 +86,6 @@ class ShapeGeometryTest {
     @Test
     void outerShadowIsNullWhenTheBoxIsSmallerThanTheReach() {
         assertNull(ShapeGeometry.outerShadow(0, 0, 8, 8, 10f, new float[4], new float[4]));
-    }
-
-    @Test
-    void geometryIsComputedOnlyInShapeGeometry() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"SHADOW_REACH * blur", "BorderPath.length(", "BorderPath.pattern(", "float[] sideH"}) {
-            assertFalse(t.contains(bad), bad + " の幾何は ShapeGeometry へ移した");
-        }
     }
 
     // ---- 字形の置き方（旧バックエンドの式をそのまま参照実装にする）
@@ -182,16 +169,6 @@ class ShapeGeometryTest {
             assertEquals(el.x() + el.width() / 2f, c.cx());
             assertEquals(el.y() - 1, c.by0());
             assertEquals(el.x() + el.width() + 1, c.bx1());
-        }
-    }
-
-    @Test
-    void imageCircleAndGlyphGeometryStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"ObjectFit.place(", "circleBorder()", "SUBPIXEL_STEPS", "Math.abs(pose.b()) < 1e-9", "g.left() / s"}) {
-            assertFalse(t.contains(bad), bad + " の幾何は ShapeGeometry へ移した");
         }
     }
 }

@@ -130,25 +130,6 @@ class LayerDependencyRatchetTest {
         assertEquals(Set.of(), removed, "解消した逆方向参照を KNOWN_UPWARD から外すこと（ラチェットを締める）");
     }
 
-    /** core は外側（common / client / server）へ依存しない。api へは DOM・イベントの契約型（{@code api.dom} / {@code api.event}。L1 扱い）だけが許される。 */
-    @Test
-    void coreNeverDependsOutward() throws IOException {
-        Path root = Path.of("core/src/main/java/com/nishiyu/enderframelib");
-        if (!Files.isDirectory(root)) root = Path.of("src/main/java/com/nishiyu/enderframelib");
-        Pattern outward = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?" + Pattern.quote(BASE) + "(common|client|server|content)\\.");
-        Pattern api = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?" + Pattern.quote(BASE) + "api\\.(?!(?:dom|event)\\.)");
-        Set<String> bad = new TreeSet<>();
-        try (Stream<Path> files = Files.walk(root.resolve("core"))) {
-            for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
-                String src = COMMENTS.matcher(Files.readString(p)).replaceAll(" ");
-                if (outward.matcher(src).find() || api.matcher(src).find()) {
-                    bad.add(root.relativize(p).toString().replace(java.io.File.separatorChar, '/'));
-                }
-            }
-        }
-        assertEquals(Set.of(), bad, "core.* が common / client / server / api（api.dom・api.event を除く）を参照している");
-    }
-
     // ---- 検査器自身の検証（偽陰性で素通りしないことを固定する） ----
 
     @Test

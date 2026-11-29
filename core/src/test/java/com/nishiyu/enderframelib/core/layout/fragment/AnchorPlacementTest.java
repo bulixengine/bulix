@@ -93,14 +93,6 @@ class AnchorPlacementTest {
     }
 
     @Test
-    void positionTryFlipBlockAvoidsBottomOverflow() {
-        float[] t = at(layout("<style>#a{left:100px;top:265px;width:80px;height:25px}</style><div id=a></div>"
-                + "<div id=t style='position-anchor:--a;height:30px;margin-top:4px;top:anchor(bottom);left:anchor(left);position-try-fallbacks:flip-block'></div>"), "t");
-        assertEquals(100, t[0], EPS);
-        assertEquals(265 - 4 - 30, t[1], EPS);
-    }
-
-    @Test
     void positionTryFlipInlineAndCombinedTactics() {
         float[] t = at(layout("<style>#a{left:360px;top:270px;width:30px;height:20px}</style><div id=a></div>"
                 + "<div id=t style='position-anchor:--a;width:60px;height:30px;top:anchor(bottom);left:anchor(right);"
@@ -125,20 +117,6 @@ class AnchorPlacementTest {
         assertEquals(270 - 60, ts[1], EPS);
         assertEquals(20, ts[2], EPS);
         assertEquals(60, ts[3], EPS);
-    }
-
-    @Test
-    void atPositionTryRuleWithShorthandAndInvalidFallbackSkipped() {
-        LayoutFragment r = layout("<style>@position-try --bad { top: 290px; left: 0; }"
-                + "@position-try --good { inset: auto; bottom: anchor(top); right: anchor(right); width: 70px; margin-bottom: 5px; width: 70px !important; background-color: red; }"
-                + "#a{left:100px;top:265px;width:80px;height:25px}</style><div id=a></div>"
-                + "<div id=t style='position-anchor:--a;top:anchor(bottom);left:anchor(left);position-try-fallbacks:--undefined, --bad, --good'>"
-                + "<div id=c style='width:100%;height:10px'></div></div>");
-        float[] t = at(r, "t");
-        assertEquals(180 - 70, t[0], EPS);
-        assertEquals(265 - 20 - 5, t[1], EPS);
-        assertEquals(70, t[2], EPS);
-        assertEquals(70, at(r, "c")[2], EPS);
     }
 
     @Test

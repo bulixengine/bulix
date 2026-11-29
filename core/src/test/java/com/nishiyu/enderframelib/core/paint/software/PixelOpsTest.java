@@ -7,8 +7,6 @@ import com.nishiyu.enderframelib.core.paint.emit.Clip;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -88,16 +86,5 @@ class PixelOpsTest {
         assertNull(y.lut); assertNull(y.clip); assertNull(y.px);
         assertSame(y, pool.acquireGlyph());
         assertNotSame(pool.acquirePaint(), pool.acquirePaint(), "置き場が空なら新しい命令");
-    }
-
-    @Test
-    void opBodiesStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"class PaintOp", "class GradientOp", "class GlyphOp", "static void paintPixels(",
-                "static void paintGradientPixels(", "static boolean roundRow(", "static int spanColor(", "ArrayDeque<"}) {
-            assertFalse(t.contains(bad), bad + " は PixelOps / OpPool へ移した");
-        }
     }
 }

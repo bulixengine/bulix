@@ -7,8 +7,6 @@ import com.nishiyu.enderframelib.core.text.font.LoadedFace;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Random;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -99,16 +97,5 @@ class GlyphCacheTest {
         assertEquals(GlyphCache.LIMIT, c.glyphCount());
         c.glyph(face.glyphFace('B', style), 'B', 10f, 0, false);
         assertEquals(1, c.glyphCount(), "上限に達したら全消去して 1 件から");
-    }
-
-    @Test
-    void glyphCacheBodiesStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"class GlyphKey", "GLYPH_CACHE_LIMIT", "Map<GlyphKey", "static float strokeCoverage(",
-                "static float sampleRaw(", "static float sampleCoverage(", "static float quantize(", "static boolean isLight("}) {
-            assertFalse(t.contains(bad), bad + " は GlyphCache へ移した");
-        }
     }
 }

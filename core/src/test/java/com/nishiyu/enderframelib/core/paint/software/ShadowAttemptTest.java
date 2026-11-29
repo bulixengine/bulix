@@ -7,10 +7,8 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.Collections;
@@ -128,14 +126,5 @@ class ShadowAttemptTest {
         assertEquals(1, in.inset);
         assertEquals(0, in.outer);
         assertEquals(8f / 2f, in.lastSigma, 1e-4f);
-    }
-
-    @Test
-    void shadowGpuCallsStayOutOfTheBackend() throws Exception {
-        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!java.nio.file.Files.exists(src)) src = java.nio.file.Path.of("core").resolve(src);
-        String t = java.nio.file.Files.readString(src);
-        assertFalse(t.contains("sink.outerShadow("), "外側の影の GPU 試行は GpuAttempt 経由");
-        assertFalse(t.contains("sink.insetShadow("), "内側の影の GPU 試行は GpuAttempt 経由");
     }
 }

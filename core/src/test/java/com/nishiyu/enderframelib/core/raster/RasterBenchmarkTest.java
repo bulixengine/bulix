@@ -18,7 +18,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * R8 のソフトウェア描画の実測（{@code ./gradlew benchmark}）。厳密な閾値は benchmark.enforce=true のときだけ判定する
+ * R8 のソフトウェア描画の実測（{@code ./gradlew :core:test --tests "*RasterBenchmarkTest" -Dbenchmark.enforce=true}）。厳密な閾値は benchmark.enforce=true のときだけ判定する
  * （通常の {@code test} は値を出すだけ。GC や他テストの負荷で実時間が揺れるため）。
  *
  * 予算は「1 フレーム（16.7ms）に何回入るか」から逆算した広めの上限: ラスタライズは寸法が変わったときと初回だけで、

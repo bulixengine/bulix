@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 他の描画 API（Vulkan 等）への流用性を守る「ラチェット」。
  * OpenGL / GLFW / AWT へ直接依存してよいファイルは下の一覧だけで、一覧は増やしてはならない。
  * 依存を取り除いたら、そのファイルを一覧から外すこと（残っているとこのテストが失敗する）。
- * 目標: {@code LwjglGlRenderBackend} 以外の全てが一覧から消える（OPTIMIZATION_PROPOSALS.md §6）。
+ * 目標: 一覧が空になる（G6 で AWT の画像復号を純 Java へ）。
  */
 class PortabilityRatchetTest {
 

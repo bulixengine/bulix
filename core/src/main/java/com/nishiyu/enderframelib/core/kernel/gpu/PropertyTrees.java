@@ -30,7 +30,7 @@ package com.nishiyu.enderframelib.core.kernel.gpu;
  *
  * <p>設計書の {@code mat3x2} を持たず、ローカル変換は <b>分解した TRS</b>（平行移動・拡縮・回転）で持つ。
  * 開始値と目標値を行列で補間すると回転が崩れるため。シェーダーが現在時刻から補間して行列を組む
- * （{@link GpuAnimation}）。親 ID は 0 起点の添字で、{@link #NONE} = -1 が根。</p>
+ * （{@link com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources#ANIMATION}）。親 ID は 0 起点の添字で、{@link #NONE} = -1 が根。</p>
  */
 public final class PropertyTrees {
     public static final int NONE = -1;

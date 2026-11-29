@@ -7,16 +7,12 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
@@ -162,17 +158,6 @@ class GlyphAttemptTest {
             int[] with = cpu(html(css), s);
             assertTrue(s.plain + s.stroke + s.transformed > 0, css);
             assertArrayEquals(cpu(html(css), null), with, css);
-        }
-    }
-
-    @Test
-    void glyphGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"sink.drawGlyph(", "sink.drawGlyphStroke(", "sink.drawGlyphTransformed(",
-                "boolean strokeOnGpu(", "boolean glyphOnGpu(", "boolean glyphTransformedOnGpu("}) {
-            assertFalse(t.contains(bad), bad + " は GpuAttempt へ移した");
         }
     }
 }

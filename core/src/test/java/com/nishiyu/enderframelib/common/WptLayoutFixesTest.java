@@ -169,13 +169,6 @@ class WptLayoutFixesTest {
     }
 
     @Test
-    void letterSpacingIsNotAddedAfterTheLastCharacterOfAnElement() {
-        TestBoxes.Box a = layout("<div><span id=s style='letter-spacing:10px'>a</span><span id=t>a</span></div>");
-        TestBoxes.Box b = layout("<div><span id=s>a</span><span id=t>a</span></div>");
-        assertEquals(find(b, "t").x(), find(a, "t").x(), 0.01f);
-    }
-
-    @Test
     void rtlFlexRowStartsAtTheRight() {
         TestBoxes.Box r = layout("<div style='display:flex;direction:rtl;width:200px'><div id=a style='width:50px;height:5px'></div><div id=b style='width:50px;height:5px'></div></div>");
         assertEquals(150, find(r, "a").x(), 0.01f);

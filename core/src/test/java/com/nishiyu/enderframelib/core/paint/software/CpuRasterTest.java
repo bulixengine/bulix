@@ -8,8 +8,6 @@ import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -168,17 +166,6 @@ class CpuRasterTest {
         int white = 0xFFFFFFFF;
         assertEquals(dst, CpuRaster.blendPixel(BlendMode.MULTIPLY, white, dst), "不透明な白との乗算は dst のまま");
         assertEquals(0xFFFFFFFF, CpuRaster.blendPixel(BlendMode.SCREEN, white, dst));
-    }
-
-    @Test
-    void rasterStateStaysOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        for (String bad : new String[]{"new Pixmap(", "new PixmapPool(", "new DirtyRect(", "class Layer", "LayerFx.", "blendPixel(",
-                "ArrayList<Layer>", "private Pixmap target", "private Pixmap rootPixmap"}) {
-            assertFalse(t.contains(bad), bad + " は CpuRaster へ移した");
-        }
     }
 
     private static int premul(int argb) {

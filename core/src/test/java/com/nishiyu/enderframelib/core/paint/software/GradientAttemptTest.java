@@ -7,14 +7,10 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -109,20 +105,6 @@ class GradientAttemptTest {
             int[] plain = cpu(html, null);
             assertTrue(Arrays.stream(plain).anyMatch(v -> v != 0), "何か塗られている");
             assertArrayEquals(plain, with, html);
-        }
-    }
-
-    @Test
-    void noSinkLeftInTheBackendOutsideLayerControl() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
-        if (!Files.exists(src)) src = Path.of("core").resolve(src);
-        String t = Files.readString(src);
-        assertFalse(t.contains("sink.fillGradient("), "グラデーションの GPU 試行は GpuAttempt 経由");
-        // 図形ごとの GPU 試行はすべて GpuAttempt へ移した。残る sink 呼び出しは層（グループ・マスク・スクロール層）の制御だけ
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\bsink\\.(\\w+)\\(").matcher(t);
-        while (m.find()) {
-            String name = m.group(1);
-            assertTrue(name.matches("(begin|end)(Group|Mask|ScrollLayer)|drawScrollLayer"), "図形の GPU 呼び出しが戻っている: sink." + name);
         }
     }
 }

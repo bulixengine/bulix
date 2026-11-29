@@ -3,8 +3,6 @@ package com.nishiyu.enderframelib.core.paint.software;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 class PixmapPoolTest {
@@ -42,12 +40,5 @@ class PixmapPoolTest {
             pool.give(outer);
         }
         assertEquals(2, pool.createdCount(), "50 フレーム入れ子の層を開閉しても作るのは 2 枚だけ");
-    }
-
-    @Test
-    void backendHoldsNoHandWrittenPoolLogic() throws Exception {
-        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java"));
-        assertFalse(src.contains("layerPool.pollFirst"), "層の貸し借りは PixmapPool に集約済み（§9.5.19）");
-        assertFalse(src.contains("layerPool.addFirst"));
     }
 }

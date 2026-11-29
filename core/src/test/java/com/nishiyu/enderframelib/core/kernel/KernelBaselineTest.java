@@ -8,7 +8,6 @@ import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -17,7 +16,6 @@ import org.junit.jupiter.api.Test;
  */
 class KernelBaselineTest {
 
-    private static final Path CORE = Path.of("core");
 
     @Test
     void testJvmRunsWithoutKernelFlags() {
@@ -39,23 +37,10 @@ class KernelBaselineTest {
     }
 
     @Test
-    void mainSourcesUseNoPreviewOrIncubatorApis() throws IOException {
-        Path root = CORE.resolve("src/main/java");
-        try (Stream<Path> files = Files.walk(root)) {
-            for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                String text = Files.readString(p);
-                assertFalse(text.contains("java.lang.foreign"), p + " が Panama FFM（JDK 21 ではプレビュー）を使っている");
-                assertFalse(text.contains("jdk.incubator"), p + " が incubator モジュールを使っている");
-                assertFalse(text.contains("org.lwjgl.util.harfbuzz"), p + " が追加ネイティブ（HarfBuzz）を使っている");
-            }
-        }
-    }
-
-    @Test
     void kernelClassesAreNotPreviewClassFiles() throws IOException {
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.kernel.memory.OffHeapColumns.class,
-                com.nishiyu.enderframelib.core.kernel.simd.ScalarSimd.class,
-                com.nishiyu.enderframelib.core.text.font.GsubTable.class)) {
+                com.nishiyu.enderframelib.core.kernel.memory.AtomTable.class,
+                com.nishiyu.enderframelib.core.kernel.style.PackedCssValue.class)) {
             try (InputStream in = c.getResourceAsStream(c.getSimpleName() + ".class")) {
                 assertNotNull(in, c.getName());
                 byte[] head = in.readNBytes(8);

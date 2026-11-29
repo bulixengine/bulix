@@ -59,14 +59,13 @@ K4, §6-185 | SceneEmitterIncrementalTest#adapterOutputMatchesAFreshScene | 親�
 §6-27, R5 | GpuFrameSequencePixelTest#persistentBackendMatchesAFreshBackendOnEveryFrame, PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame | 項目の再生が補間中の色・上書きされたクリップ slot・CPU 層との順序を見落とした（M3b-4.6 で再生を消し、フレームをまたぐ描画器の状態を新しい描画器との画素一致で見張るテストへ付け替えた）
 §6-59, B3 | IncrementalOracleTest#pseudoElements, RealDocumentFramesTest#framesMatchGolden | 疑似要素の文字の節の nodeId で鍵を作り、2 つ目以降の文字が消えた（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
 §6-60, B3 | ChildPatchTest#randomInsertAndRemoveMatchesFullRelayout, ChildPatchTest#siblingRulesMakeThePatchStepBackAndStillMatch | 差分再生で使い回す箱の記憶が不変リストで UnsupportedOperationException・ノードのクリップが古いまま子へ伝わった
-§6-61, B3 | GpuRouteTest#routeFollowsCpuLayerNesting, GpuRouteTest#backendHoldsNoGpuSinkField | 項目単位の差分再生が GpuSink を経路（GpuRoute）を通さずに呼んだ
+§6-61, B3 | GpuRouteTest#routeFollowsCpuLayerNesting, ArchitectureHealthTest#sceneRasterizerKeepsItsExtractedPartsOut | 項目単位の差分再生が GpuSink を経路（GpuRoute）を通さずに呼んだ
 §6-66, B9 | RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, GpuRepaintSkipTest#skippedGpuFramesMatchAFreshGpuBackend | 項目をセルへ書く形に替えたら、実体の同一性で変化を知る消費者（再生・静止フレームの飛ばし）が黙って壊れた（M3b-4.7: 静止の判定を項目の同一性から描画器の needsRepaint〔シーンの違いと走査器の動く項目〕へ移し、描かないフレームの画素が全面描画と一致することで見張る）
 §6-83, A6b | IncrementalVsFullTest#repaintedBoxWithoutMemoKeepsScrollContainerClip | 記憶の無い箱を描き直すとき、スクロールする箱の clip が落ちた
 §6-84, A6b | IncrementalVsFullTest#scrollListPixelsMatchWithAndWithoutScrollContentNode, IncrementalVsFullTest#smoothScrollStaysOnWholePixels | 小数のスクロール量で 2 つの経路の画素が違った・インラインの中の span の箱が (0, 0) のまま窓の中と判定された
 be95cfe, A6b | IncrementalVsFullTest#canvasBackgroundFollowsBodyHoverStyleInTheSameFrame, IncrementalVsFullTest#damageRepaintMatchesFullRepaintEveryStep | キャンバスへ渡る body の背景が 1 フレーム古い色のまま・遷移中の項目を止まっていると記録して差分描画に途中の色が残った
 61644d2 | RealDocumentFramesTest#framesMatchGolden, V3ViewTest#interactionsMatchAFreshV3Render | 窓で省いた親の下に残る動く子の座標が崩れた（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
 159eec5 | V3ViewTest#ancestorHoverRestylesDescendantsThroughTheLedger | 前に箱が現れると部品の id がずれてアニメーションが別の項目へ移った（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
-80fbfb8 | ClipResolverTest#aClipThatStaysPutFollowsBackToTheItemInsideAMovingRail | 動くレールの中の項目に、止まったクリップが付いて行かなかった
 3766e66 | AnimationTestSiteParityTest#testRunnerGradientClipFollowsRunner | ランナーのグラデーション層のクリップが動きに付いて行かなかった
 e626eb7 | CpuFallbackOfRareShapesTest#cpuFallbackShapeKeepsTheDrawingOrderBetweenGpuShapes | CPU へ回した稀な図形が GPU の図形との描画順を崩した
 §6-103, T2b | BoxBlurEdgeTest#largeBlurBackdropAtTheScreenEdgeHasNoHalo, BoxBlurEdgeTest#smallBlurBackdropAtTheScreenEdgeHasNoHalo | CPU の大きなぼかし（ボックス 3 回）だけが画面の端を透明として扱い、端が薄くなった

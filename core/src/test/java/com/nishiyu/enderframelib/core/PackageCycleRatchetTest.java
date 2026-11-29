@@ -74,7 +74,11 @@ class PackageCycleRatchetTest {
 
     /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ）。 */
     static Map<String, Set<String>> graph() throws IOException {
-        Path root = root();
+        return graph(root());
+    }
+
+    /** {@code root}（{@code com/nishiyu/enderframelib} の木。MOD の木も渡せる）のパッケージの依存グラフ。 */
+    static Map<String, Set<String>> graph(Path root) throws IOException {
         Map<String, Set<String>> g = new TreeMap<>();
         List<Path> files = RatchetSupport.javaFiles(root);
         for (Path f : files) {

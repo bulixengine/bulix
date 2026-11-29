@@ -1,6 +1,6 @@
 # EnderFrameLib 根本再設計プラン（Engine v3: 破壊的アーキテクチャ刷新）
 
-> **更新日**: 2026-11-30（M3b-4.30d〔付帯情報のオブジェクト `RenderHints` を消し、生成器が語へ直接書く〕を完了し、残りを 4.30e〔描画 ID の綴りの語〕・4.30f〔残りの緩和〕に分けた〔§3.4〕。同日、M3b-4.30 を着手の調べで 4.30a〜4.30d に分け、4.30a〔節の錨を描く命令に数えない記録にし、走査が使い回す錨へ直接写す〕・4.30b〔重ね描きを詰めた命令にし、列だけのフレームを消す〕・4.30c〔値の項目 `DisplayItem` を全モジュールから消し、テストは道具の値で読む〕を完了した。2026-11-29 には設計点検と方針の議論を反映し〔§1.9。決定 AB〜AG〕、M3b-4.27a〜4.29 を完了した。それより前の更新は各節の日付と各段のコミットの本文）
+> **更新日**: 2026-11-30（テストの棚卸し〔使い手の無い本体の部品 16 クラスと、それだけを試すテスト・テスト側だけの部品・計測だけのテストを消し、重複したテストと構造の番人を 1 か所へ寄せた。§0・§4〕。M3b-4.30d〔付帯情報のオブジェクト `RenderHints` を消し、生成器が語へ直接書く〕を完了し、残りを 4.30e〔描画 ID の綴りの語〕・4.30f〔残りの緩和〕に分けた〔§3.4〕。同日、M3b-4.30 を着手の調べで 4.30a〜4.30d に分け、4.30a〔節の錨を描く命令に数えない記録にし、走査が使い回す錨へ直接写す〕・4.30b〔重ね描きを詰めた命令にし、列だけのフレームを消す〕・4.30c〔値の項目 `DisplayItem` を全モジュールから消し、テストは道具の値で読む〕を完了した。2026-11-29 には設計点検と方針の議論を反映し〔§1.9。決定 AB〜AG〕、M3b-4.27a〜4.29 を完了した。それより前の更新は各節の日付と各段のコミットの本文）
 > **対象**: `:core`（623 ファイル・約 11.1 万行。`com.nishiyu.enderframelib.core.*` / `common.*` / `api.*`）と組み込みサンプル MOD（`:mod`。`mod/src/main/java/...`）の境界・描画・ホスト層を含む全体構造。
 > **旧計画の全面撤回宣言（2026-11-24）**: 従来の `C 系`・`K 系`・`K5b`・`L5 (W0〜W3)`・`K4h`・`B14` と `core/DESIGN_INCREMENTAL_KERNEL.md` の「既存キャッシュ温存＋増分カーネル延命」方針は撤回・凍結した（§1.2）。本計画は**破壊的変更を全面的に許可**し、データ表現・中間表現・描画契約・ホスト統合の土台を作り直す。
 > **この文書の書き方（運用ルール 8）**: 本書は**状態表であり作業ログではない**。段ごとの経緯・途中で分かった点・変異検証の記録はコミットの本文と [`ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md`](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md) に書く。2026-11-26 以前の本文（M1 の段の記録・M2a の設計とスパイクの実測・M2b〜M2c の作業記録）は、原文のまま ARCHIVE の索引から辿れる `archive/07` へ移した。
@@ -23,7 +23,8 @@
 | 凍結中の例外 | **なし**（M2c で凍結した `TreePainter` の例外 4 つは全て M3b-2 で削除済み） |
 | 点検で見つけた歪み | §1.4 の表（2026-11-28）。13 項目を M3b-4.8〜4.30・M3b-5・M5-3b に振り分けた（済んだものは表の各行）。表の外に足すときは §1.4 に行を足してから |
 | 見つけた退行（2026-11-28。4.24a〜4.27b で回収した） | `latency:card-grid-3000:scroll`（3,000 枚のカードがどれも `transition`・`overflow: hidden`・影を持つ）が 575.9 ms だった（`large-list-8000:scroll` は 1.41 ms）。原因は §1.4 の 13、方針は決定 Y。4.24a〜4.27a で約 4 ms に回収し、シーンを組み直すフレーム（`scrolllive`）は 4.27b で約 7 ms にした（§4）。残りは CPU の描画器の影のラスタの線引き（§1.9 決定 AB。§2.3 の候補の行） |
-| 一時的に無い機能 | multicol（G3。M3c で戻す）。見つけたテストは `@Disabled` で理由に G 番号を書いて残す |
+| 一時的に無い機能 | multicol（G3。M3c で戻す）。見つけたテストは `@Disabled` で理由に G 番号を書いて残す（`MulticolTest` は落ちる 12 件だけをメソッド単位で止め、今の経路で通る 2 件は有効） |
+| テストの棚卸し（2026-11-30） | 本流から呼ばれずテストだけが残していた部品（M3a で MOD の描画器を消したときの残り〔`RoundedRectGeometry`・`QuadClip`・字形の置き場 4 型・`LayerPool`/`VramBudget`/`LayerBounds`〕、`ClipResolver`・`LayerAtlas`・`GsubTable`・別名だけのシェーダー型ほか）とそのテスト、テスト側だけの SIMD レイアウト部品と MOD の AWT 描画一式、判定の無い計測テスト、空の `:mod:benchmark` を消した。重複は、同じ文書・同じ期待値のアンカーのテスト 16 件・行数のラチェット 2 本・`:core` の循環と純度の番人・`SceneRasterizer` を読む 17 本を、`ArchitectureHealthTest`・`PackageCycleRatchetTest` へ寄せた（消した型は `UNWIRED_OR_REMOVED_TYPES` が戻さない） |
 
 ---
 
@@ -405,7 +406,7 @@ DOM の後、バックエンドの前に置く中間表現は次の 3 段だけ�
 | :---: | :--- | :--- | :--- |
 | G1 | インラインの中のブロック（CSS 2.1 §9.2.1.1）: 中のブロックが行の中の箱になり、その中身が描かれない（既定でインラインのカスタム要素がブロックを包む `<template component>` などで起きる） | `ComponentSlotTest#componentLaysOutAndScopesItsStyle`・`BlockInInlineTest` | **完了**（インラインの内容をブロックの前後の区間に割り〔`InlineSegment`〕、ブロックは持ち主の流れに置く。描画用の木では割れたインラインの下） |
 | G2 | `subgrid` | `SubgridTest`（14 件） | **完了**（親が子の寄与を親のトラックへ回し、共有する軸の線の名前と寸法を `ConstraintSpace` の付加の欄〔表の枠線と同じ欄。値等価で鍵に入る〕で渡す。`GridSubgrid`） |
-| G3 | multicol | `MulticolTest`（14 件。うち 12 件が新経路で落ちる） | M3c |
+| G3 | multicol | `MulticolTest`（14 件。新経路で落ちる 12 件をメソッド単位で `@Disabled`、通る 2 件は有効） | M3c |
 | G4 | `list-style-image` のマーカー | `BoxTreeTest#testListStyleImageReplacesTheMarkerText` | **完了**（画像の置換要素のマーカー〔`MarkerBoxes`〕） |
 | G5 | `::backdrop` | `TopLayerTest#modalDialogPaintsBackdropBehindItself` | **完了**（箱の木が描画だけが読むスタイルとして持ち、`TreePainter` が Top Layer の箱の直前に描く） |
 | G6 | `::first-line` の `text-transform` | `FirstLinePseudoElementTest`（1 件） | **完了**（1 行目の語を測るときと描くときに `FirstLine.transform`） |
@@ -624,7 +625,7 @@ M2c-3 で旧経路と一緒に一時的に失う multicol を、新経路で作�
 
 | 軸 | 指標 / シナリオ | M0 着手前（2026-11-24） | 現在（2026-11-29） | 目標（達成フェーズ） |
 | :--- | :--- | :---: | :---: | :---: |
-| **構造** | `:core` 本体の行数・ファイル数 | `113,195 行`・515 | **`111,823 行`・630**（`core/src/main/java` の `.java` を `wc -l`。M3b-4.30d の後〔4.30c の後 111,893 行から −70: `RenderHints` を消し、付帯情報の欄を組み立て器へ移した〕。段ごとの増減はコミットの本文） | `≤ 120,000 行`（M2c。**達成**）→ M3b 以降は各フェーズで減らす |
+| **構造** | `:core` 本体の行数・ファイル数 | `113,195 行`・515 | **`110,500 行`・614**（`core/src/main/java` の `.java` を `wc -l`。2026-11-30 のテストの棚卸しの後〔M3b-4.30d の後 111,823 行・630 から −1,323 行・−16: 本流から呼ばれずテストだけが使っていた部品を消した〕。段ごとの増減はコミットの本文） | `≤ 120,000 行`（M2c。**達成**）→ M3b 以降は各フェーズで減らす |
 | **構造** | 経路の数 | 1 | **1**（M2c-3 で `EnginePath` と旧経路を削除） | **1**（M2c。**達成**） |
 | **構造** | 中間表現の段数（DOM の後〜バックエンドの前） | 6〜7 | **3 段**（箱の木 → 断片木 → `DisplayScene`〔層が行の断片と描画命令を詰めた列 `DrawOps` を持つ〕。M3b-4.24b で一時アダプタ・表示項目の列・列の階層を消し、走査器がシーンを直接たどる。描く項目は M3b-4.29 から命令の語を読む読み口で、値の `DisplayItem` は M3b-4.30c で全モジュールから消した） | **3**（M3b-4。**達成**） |
 | **構造** | 増分・キャッシュ専用のコードの規模 | 42 ファイル・`6,360 行` 相当 | **`2,301 行`**（M3b-4.17 の時点: `ChangeLedger` 156・`BoxTreeCompiler` 560・`LayoutCache` 187・`SceneEmitter` 576・`SceneDamage` 536・`FrameDamage` 80・`ScrollContentRanges` 100・`FrameComposer` 106。後の 2 つは削除済みで、合計は次に測るときに直す） | **`≤ 1,000 行`**（M3b。M3b-5 で見直す） |
@@ -644,7 +645,7 @@ M2c-3 で旧経路と一緒に一時的に失う multicol を、新経路で作�
 | **比較（記録）** | Chrome との比（同じ書体・1 フレームの CPU 時間。§1.5 決定 N） | 旧経路（2026-11-17）: hover `0.08x`・文字 `0.16x`・スクロール `0.18x`・全面の font-size `0.21x`・1 行の挿入 `1.08x`・開く `0.79x`・幅変更 約 `1.3x` | 新経路では未計測（機能拡張の P7a。本番の値は M3b-4.12〜4.29 の後） | 記録だけ（目安は機能拡張の §4） |
 | **比較（記録）** | Chrome との比（保持ヒープ・プロセスのメモリ） | ヒープ `1.55x` / `2.0x`（旧経路。Chrome は逆算で約 26 / 5 MB） | ヒープ約 `2.6x` / `3.2x`（推定）。RSS は未計測 | 記録だけ。目安: M3b の後 約 `1.1x` / `1.8x` → M5-4 の後 約 `0.85x` / `1.3x`（内訳からの計算。`≤ 0.5x` / `0.9x` はシーンを約 4.5 / 1.3 MB にする段を決めてから。§1.6 決定 R） |
 | **正しさ** | WPT 参照画像比較 | `160 / 260` | **`170 / 260`**（一覧は `reftest-passing-v3.txt` の 1 つ。旧経路の一覧は削除） | `≥ 170 / 260`（M2c 以降）→ 段ごとの合格率（機能拡張の P7b・P7c） |
-| **正しさ** | 3 者画素一致・`FrameOracle` | 緑 | 緑（2026-11-30 M3b-4.30d の後: `:core:test` 2,889 件〔失敗 0・飛ばし 21〕・`:mod:test` 455 件〔失敗 0〕・`costGate` 56 本〔組み立ての確保の 9 行を減る方向に更新〕・`memoryAndLatencyGate` OK・変異 6 つ〔語から写すときに欄を落とす・語の等しいメタをまとめない・層の指定を置き換えずに足す・影の形をずらさない・カーソルにメタを値に戻す口を足す・`pointer-events` を書かない〕が全部落ちる。以下は 2026-11-29 M3b-4.29 の後: `:core:test` 2,884 件〔失敗 0・飛ばし 21。新しい `WalkItemsReadWordsTest` 2 件・`SceneDamageTest` 3 件・番人 1 件、消した `TextSetupReuseTest` 2 件〕・`:mod:test` 455 件〔失敗 0〕・`runGameTestServer` 5 件・`costGate` 56 本〔確保量の 15 行を減る方向に更新〕・`memoryAndLatencyGate` OK。変異 8 つ〔待たせた項目を写さない・溝の帯を足さない・補間の状態が同じ項目なら比べない・クリップを積み直さない・影のずれを足さない・窓が全部を外す・変形の下でも窓を渡す・窓でスクロール量を引かない〕が全部落ちる。以下は M3b-4.28 の後: `:core:test` 2,880 件〔失敗 0・飛ばし 21〕・`:mod:test` 455 件〔失敗 0・飛ばし 0〕・`costGate` 56 本 OK〔基準は変えていない〕・`memoryAndLatencyGate` OK〔`-Pgate.base=HEAD` の交互 A/B: showcase open 12.59 → 12.34・resizeexact 5.85 → 5.85・voidwave open 34.37 → 34.63・fontsize 68.15 → 68.76・child 2.13 → 2.21 ms。ビューのヒープ 27.73 / 8.94〜9.01 MB〕。GPU の経路を組み替えたので GPU の交互 A/B も取った（`ab-gate.ps1`・3〜5 回の中央値: large-list hover GL 0.450 → 0.455・scrollhover GL 0.489 → 0.492・voidwave hover GL 1.357 → 1.335・showcase text GL 0.760 → 0.743・large-list hover Vulkan 0.502 → 0.490 ms。デモの `CatalogApp` スクロール 600 フレーム GL 2.54 → 2.54 ms〔p99 11.06 → 11.02〕・CPU 4.08 → 4.04 ms）。カリングと差分描画の正しさは `FrameCullingTest`・`MotionCullingTest`・`PartialRepaintRealDocumentsTest`・`RepaintSkipTest`・`GpuFrameSequencePixelTest`。段ごとの件数と基準の手直しはコミットの本文。`ci-linux.ps1 -Full` は push の前に回す） | 緑を保つ |
+| **正しさ** | 3 者画素一致・`FrameOracle` | 緑 | 緑（2026-11-30 テストの棚卸しの後: `:core:test` 2,752 件〔失敗 0・飛ばし 18。重複・形骸化したテストを消した差で、M3b-4.30d の後は 2,889 件・飛ばし 21。`MulticolTest` の通る 2 件を有効にした〕・`:mod:test` 444 件〔失敗 0。前は 455 件〕・`runGameTestServer` 5 件・`costGate` 56 本 OK〔基準は変えていない〕・`memoryAndLatencyGate` OK。カリングと差分描画の正しさは `FrameCullingTest`・`MotionCullingTest`・`PartialRepaintRealDocumentsTest`・`RepaintSkipTest`・`GpuFrameSequencePixelTest`。段ごとの件数・変異・基準の手直しはコミットの本文。`ci-linux.ps1 -Full` は push の前に回す） | 緑を保つ |
 
 ### 4.1 新経路の保持ヒープと時間の段ごとの内訳（M3b-4.8。M3b-4.10・4.11 で測り直した。2026-11-28）
 

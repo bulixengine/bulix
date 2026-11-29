@@ -264,26 +264,12 @@ mod/src/test/resources/golden/      MOD の期待出力（表示リスト）
   `WptHarness.test` は `@WptCase` のパスとサブテスト名で台帳を引き、
   **台帳に無い失敗は回帰、台帳にあるのに通ったものは古い台帳**として落とす。
   manifest にだけ残ったケース、台帳にだけ残ったキーも `WptManifestTest` が落とす。
-- **性能ベンチの基準値はリポジトリに固定する。**
-  `mod/src/test/resources/benchmark/baseline.txt` が showcase.html・guidebook.md・500 項目リストの
-  再スタイル / 再レイアウト / ディスプレイリスト / スクロール 1 段の基準値を持つ。
-  全件テスト（`./gradlew test`）では先行テストの GC や CPU 負荷で実時間が揺れるため、
-  通常実行時の `PerformanceBenchmarkTest` / `StateMemoryBenchmarkTest` は少ない反復で
-  パイプライン完走・基準値ファイルの構文・保持 DOM ノード数（決定論的指標）だけを検証し、
-  実時間やヒープ差分の閾値超過は警告出力に留める。
-  厳密な性能回帰判定（「実測 <= 基準値 × factor（既定 2.0） + slack（既定 3ms）」で落とす）は、
-  他テストの影響を受けない単独 JVM タスクで実行する:
-
-  ```bash
-  ./gradlew benchmark                                                          # 単独 JVM で厳密な回帰判定
-  ./gradlew test --tests '*PerformanceBenchmarkTest' -Dbenchmark.enforce=true  # 個別指定で閾値強制
-  ./gradlew test --tests '*PerformanceBenchmarkTest' -Dbenchmark.update=true   # 基準値の更新
-  ```
-
-  マシンが変わって恒久的に遅い/速い場合は `-Dbenchmark.update=true` で更新し、**必ず `git diff` で数値の変化を確認してからコミットする。**
-  一時的な環境差は `-Dbenchmark.factor=2.5` / `-Dbenchmark.slackMs=10` で緩める。
-  サーバー側の基準値（互換モードのパケット量とヒープ）は `mod/src/test/resources/benchmark/server_baseline.txt` にあり、
-  `PacketBandwidthTest` / `StateMemoryBenchmarkTest` が完全一致で、`HeadlessStateBandwidthAndMemoryTest` が
+- **性能は全件テストの実時間で判定しない。**
+  エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`
+  （どちらも直列）、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（CLAUDE.md・計画書 §5）。
+  ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
+  サーバー側の基準値（互換モードのパケット量）は `mod/src/test/resources/benchmark/server_baseline.txt` にあり、
+  `PacketBandwidthTest` が完全一致で、`HeadlessStateBandwidthAndMemoryTest` が
   Headless State との削減率で使う。実測と経緯は [BENCHMARK.md](docs/BENCHMARK.md)。
 - **UA の既定値は `ua.css` が唯一の出所。** ブラウザプレビューは
   `ua.css` と組み込みテーマをそのまま同梱して読む。

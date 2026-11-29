@@ -19,13 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 文字の幅に依存しないよう、行は {@code line-height: 20px} と {@code <br>} で作り、位置は列の x と行の順で見る。
  * ブラウザは行を持たない空のブロックも途中で分けるが、このエンジンは分けないので、そこが割り切れる高さで比べる。
  */
-@Disabled("G3 multicol は M3c で戻す（計画書 §3.5）。計画書 §3.2「新経路の穴（M2c-3 の移植で見えた）」")
 public class MulticolTest {
-
     private static final int VIEWPORT_W = 400;
     private static final int VIEWPORT_H = 300;
     private static final String CSS = "<style>body{margin:0;font:16px/20px monospace} .b{height:20px} p{margin:0}</style>";
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testBalancedColumnsFillTopToBottom() {
         TestBoxes.Box root = layout("<div id=m style='columns:3;column-gap:0;width:300px'>" + blocks("a", "b", "c", "d", "e", "f") + "</div>");
@@ -38,6 +37,7 @@ public class MulticolTest {
         assertEquals(40, find(root, "m").h(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testDefaultGapIsOneEm() {
         TestBoxes.Box root = layout("<div id=m style='column-count:3;width:300px'>" + blocks("a", "b", "c") + "</div>");
@@ -46,6 +46,7 @@ public class MulticolTest {
         assertRect(root, "c", 210.67f, 0, 89.33f, 20);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnWidthDecidesTheCount() {
         TestBoxes.Box root = layout("<div id=m style='column-width:100px;column-gap:0;width:350px'>" + blocks("a", "b", "c") + "</div>");
@@ -54,6 +55,7 @@ public class MulticolTest {
         assertRect(root, "c", 233.33f, 0, 116.67f, 20);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnCountIsCappedByColumnWidth() {
         // 幅 250 に 100px の列は 2 本しか入らない（count: 5 でも 2 列）
@@ -62,6 +64,7 @@ public class MulticolTest {
         assertRect(root, "b", 125, 0, 125, 20);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnFillAutoFillsToTheHeight() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
@@ -72,6 +75,7 @@ public class MulticolTest {
         assertEquals(60, find(root, "m").h(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnSpanAllBreaksTheColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'>" + blocks("a", "b")
@@ -84,6 +88,7 @@ public class MulticolTest {
         assertEquals(70, find(root, "m").h(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testOwnInlineContentBreaksBetweenLines() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'><span id=t>l1<br>l2<br>l3<br>l4<br>l5<br>l6<br>l7</span></div>");
@@ -97,6 +102,7 @@ public class MulticolTest {
         assertEquals(80, find(root, "m").h(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testBlockChildrenGoToSeparateColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'>"
@@ -106,6 +112,7 @@ public class MulticolTest {
         for (float[] o : lineOrigins(find(root, "p1"))) assertEquals(0, o[0], 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testParagraphIsSplitAcrossColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:10px;width:210px'>"
@@ -118,6 +125,7 @@ public class MulticolTest {
         assertEquals(60, find(root, "m").h(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testContainerContentBoxIsTheOrigin() {
         // 段組の前後にブロックがあっても、列はコンテナの内容ボックスから
@@ -128,6 +136,7 @@ public class MulticolTest {
         assertEquals(7 + 5 + 20 + 5, find(root, "after").y(), 0.01f);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnRuleSitsInTheMiddleOfTheGap() {
         TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:10px;column-rule:2px solid red;width:210px'>"
@@ -153,6 +162,7 @@ public class MulticolTest {
         assertRect(root, "b", 0, 20, 300, 20);
     }
 
+    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testDecoratedBlockIsNotSplit() {
         // 背景を持つブロックは 1 つの単位。2 つ目は次の列へ

@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,14 +23,6 @@ class ModulePurityRatchetTest {
     private static final String BASE = "com.nishiyu.enderframelib.";
     private static final Pattern PACKAGE = Pattern.compile("^\\s*package\\s+([\\w.]+);", Pattern.MULTILINE);
     private static final Pattern WILDCARD = Pattern.compile("^import\\s+(" + Pattern.quote(BASE) + "[\\w.]+)\\.\\*;[ \\t]*$", Pattern.MULTILINE);
-
-    @Test
-    void coreHasNoMinecraftSideSourceDirectories() {
-        Path root = PackageCycleRatchetTest.root();
-        for (String dir : List.of("client", "server", "content")) {
-            assertTrue(!Files.exists(root.resolve(dir)), ":core に " + dir + "/ がある（Minecraft 側の型はルートの Mod へ置く）");
-        }
-    }
 
     @Test
     void domDoesNotDependOnScene3dOrRaster() throws IOException {

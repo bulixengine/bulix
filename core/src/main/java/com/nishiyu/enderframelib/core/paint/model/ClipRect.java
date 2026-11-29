@@ -13,7 +13,7 @@ package com.nishiyu.enderframelib.core.paint.model;
  * 上の矩形は祖先のクリップを 1 つに合成したもの（ヒットテストと、変形の無い描画が使う）。{@link #chain} は合成する前の
  * 1 つ 1 つ（外側から内側へ）で、それぞれ持ち主の要素と、その要素の空間での矩形を持つ。合成した矩形は、祖先どうしの
  * 変形が違う（動く祖先の中の overflow・回る要素と角丸の祖先）と、どの空間にも属さなくなって正しく当てられない。
- * 描画側は連鎖を、1 つずつ要素の空間へ直してから当てる（{@code ClipResolver}）。空なら合成した矩形だけを使う。
+ * 描画側は連鎖を、1 つずつ要素の空間へ直してから当てる（{@code ItemClips}）。空なら合成した矩形だけを使う。
  */
 public record ClipRect(
         float minX, float minY, float maxX, float maxY,
