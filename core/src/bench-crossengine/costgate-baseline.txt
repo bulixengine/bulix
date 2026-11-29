@@ -24,7 +24,7 @@ showcase text cpu | allocBytes=318292 drawn=600 elements=164 items=730
 showcase style cpu | allocBytes=296399 drawn=600 elements=164 items=725
 showcase scroll cpu | allocBytes=680 drawn=0 elements=164 items=725
 large-list hover cpu | allocBytes=58937 drawn=600 elements=506 items=5012 allocTol=8
-voidwave.html hover | allocBytes=197130 drawn=600 elements=503 items=2212
+voidwave.html hover | allocBytes=188815 drawn=600 elements=503 items=2212
 voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=2212
 voidwave.html text | allocBytes=57707 drawn=600 elements=503 items=2217
 surface_test.html hover | allocBytes=338605 drawn=600 elements=123 items=550 allocTol=8
