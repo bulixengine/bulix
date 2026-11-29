@@ -151,7 +151,7 @@ public final class SceneWalker {
             outside.commit();
             if (touched != null) { // カリングで飛ばした補間の宣言のある節は、シーンにある限り残す（M3b-4.26）
                 DisplayScene sc = scene ? source.scene() : null;
-                anims.retainNodes(touched, touchedN, sc == null ? null : node -> sc.paths().contains(node));
+                anims.retainNodes(touched, touchedN, sc == null ? null : sc::markPresent);
             }
         } finally {
             poses.end();

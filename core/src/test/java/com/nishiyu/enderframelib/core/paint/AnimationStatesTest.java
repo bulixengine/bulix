@@ -84,6 +84,28 @@ class AnimationStatesTest {
     }
 
     /**
+     * たどらなかった節は、補間を宣言していてシーンにあるときだけ残す（M3b-4.26）。シーンにあるかは、印の無い宣言のある節だけを昇順にまとめて
+     * 1 度問う（M3b-4.27b。シーンは節から層を引く索引を持たない）。
+     */
+    @Test
+    void untouchedDeclaredNodesAreKeptOnlyWhileTheSceneHasThem() {
+        AnimationStates states = new AnimationStates();
+        int[] declared = {13, 7, 11, 9};
+        for (int n : declared) CssAnimator.stateFor(states, item("n" + n, DisplayItem.nodeKeyOf(n), ElementType.NODE, 0, 1f, 150), 0L);
+        CssAnimator.stateFor(states, item("n15", DisplayItem.nodeKeyOf(15), ElementType.NODE, 0, 1f, 0), 0L); // 宣言なし
+        CssAnimator.stateFor(states, item("n21", DisplayItem.nodeKeyOf(21), ElementType.NODE, 0, 1f, 150), 0L); // たどった節
+        List<int[]> asked = new java.util.ArrayList<>();
+        states.retainNodes(new int[]{21}, 1, (ids, n, present) -> {
+            asked.add(java.util.Arrays.copyOf(ids, n));
+            for (int i = 0; i < n; i++) present[i] = ids[i] == 9 || ids[i] == 13;
+        });
+        assertEquals(1, asked.size(), "まとめて 1 度問う");
+        assertArrayEquals(new int[]{7, 9, 11, 13}, asked.get(0), "問うのは印の無い宣言のある節だけ（昇順）");
+        assertEquals(Map.of(9, List.of("n9"), 13, List.of("n13"), 21, List.of("n21")), states.partsByNode(),
+                "シーンに無い節・宣言の無い節は捨て、シーンにある節とたどった節は残す");
+    }
+
+    /**
      * 描く側（{@link SceneWalker}）はシーンが別の実体になったその場で、たどった節の分だけを残して掃除する（M3b-4.24b。以前は列が別の実体に
      * なったとき。その前は実時間で 1 秒に 1 回で、消えた節の状態が残った）。
      */

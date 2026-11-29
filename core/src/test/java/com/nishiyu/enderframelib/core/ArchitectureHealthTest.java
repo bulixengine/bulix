@@ -689,6 +689,24 @@ class ArchitectureHealthTest {
     }
 
     /**
+     * M3b-4.27b: シーンは節から層を引く索引を持たない（節 → 層の表・道の表 {@code ScenePaths}。シーンの実体ごとに文書全体をなめて作り、シーンを
+     * 組み直すフレームの費用が文書の大きさに比例していた）。問いは根から番号の範囲で下りる（{@code SceneNodeSearch}）。補間を描き続ける時刻は
+     * 層の値から読み（{@code SceneAnimations} はシーンをたどらない）、生成器は前回の子を位置から引いて、外れたときだけ表を作る（{@code PrevLayers}）。
+     */
+    @Test
+    void sceneHoldsNoPerSceneNodeIndexes() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScenePaths")));
+        Path scene = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/scene");
+        bad.addAll(checkCodeLines(scene.resolve("DisplayScene.java"), Pattern.compile("HashMap|\\bMap<|private\\s+(volatile\\s+)?(List|ScenePaths)")));
+        bad.addAll(checkCodeLines(scene.resolve("SceneAnimations.java"), Pattern.compile("children\\.chunks|\\bfor\\s*\\(")));
+        bad.addAll(checkCodeLines(scene.resolve("SceneEmitter.java"), Pattern.compile("\\bchildIndex\\(")));
+        assertEquals(List.of(), bad, "シーンの実体ごとに文書全体をなめる索引が戻った（計画書 §3.4 M3b-4.27b）");
+    }
+
+    /**
      * M3b-4.24a・4.24b: 走査器は描く順に 1 回だけたどる（4.24b からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
      * 位置ごとに保持層の範囲を全部なめる照合）を戻さない。補間・外の事情の範囲と描く前の判定は前の走査の記録（{@code OutsideSceneRecord}）から求め、
      * 列を読むのはシーンの無いフレーム（テストと 1 回だけの描画の道具）の {@code run} の 1 か所だけ。

@@ -122,10 +122,7 @@ public final class SceneEmitter {
         this.vh = viewportH;
         try {
             diverge(latestRoot.layout, latestRoot);
-            Map<Object, SceneLayer> prev = new IdentityHashMap<>();
-            if (prevScene != null && prevVw == viewportW && prevVh == viewportH) {
-                index(prevScene.root, prev);
-            }
+            PrevLayers prev = prevScene != null && prevVw == viewportW && prevVh == viewportH ? PrevLayers.ofRoot(prevScene.root) : null;
             SceneLayer root = buildBlock(rootFrag, 0f, 0f, prev, false, false, true);
             if (prevScene != null && root == prevScene.root && prevVw == viewportW && prevVh == viewportH) {
                 return prevScene;
@@ -173,32 +170,6 @@ public final class SceneEmitter {
         return p != null ? p : l;
     }
 
-    private static void index(SceneLayer l, Map<Object, SceneLayer> out) {
-        if (l.frag != null) {
-            out.put(l.frag, l);
-            BoxNode b = l.frag.box;
-            if (b != null) {
-                out.putIfAbsent(b, l);
-                if (!b.generated()) out.putIfAbsent(b.node, l);
-            }
-        } else {
-            for (SceneChunk c : l.children.chunks) {
-                for (SceneLayer k : c.layers) index(k, out);
-            }
-        }
-    }
-
-    /** 前回の層 {@code l} の子を引く表。{@code skip} のチャンク（そのまま使い回すもの）の子は入れない（8,000 子でも作り直す分だけ。M3b-4c-2b-3a）。 */
-    private static Map<Object, SceneLayer> childIndex(SceneLayer l, Set<SceneChunk> skip) {
-        if (l == null || l.children.size == 0) return null;
-        Map<Object, SceneLayer> out = new IdentityHashMap<>();
-        for (SceneChunk c : l.children.chunks) {
-            if (skip != null && skip.contains(c)) continue;
-            for (SceneLayer k : c.layers) index(k, out);
-        }
-        return out;
-    }
-
     private static Map<FlowChunk, SceneChunk> chunkIndex(SceneLayer l) {
         if (l == null || l.children.chunks.length == 0) return null;
         Map<FlowChunk, SceneChunk> out = null;
@@ -213,22 +184,21 @@ public final class SceneEmitter {
 
     /**
      * 断片 {@code f} の層。前回の層は鍵 {@code (断片 ==, 最新の箱 ==)} で使い回す（§2.3 L4a）。親の文脈（flex・grid の子か・浮動を止める親か）は
-     * 親の {@code display} だけで決まり、子を引く表 {@code prev} は親の {@code display} が前回と同じときだけ渡すので、鍵が当たった層の文脈は同じ
+     * 親の {@code display} だけで決まり、子を引く口 {@code prev}（{@link PrevLayers}）は親の {@code display} が前回と同じときだけ渡すので、鍵が当たった層の文脈は同じ
      * （根の断片は根でしか当たらない。M3b-4c-1c。§1.6 決定 U）。描画される {@code <legend>} は親の値（{@link SceneChildren#legend}）。
      * 鍵のほかに残る条件は 2 つ: ブロックの文字の層は断片の座標が層の位置を含む（原点の箱から）ので作り直す。表の匿名の箱の ID は走査の順の
      * 通し番号なので番号が同じときだけ使い回す（どちらも M3b-5 で層・箱の値にする）。
      */
-    SceneLayer buildBlock(LayoutFragment f, float x, float y, Map<Object, SceneLayer> prev,
+    SceneLayer buildBlock(LayoutFragment f, float x, float y, PrevLayers prev,
                           boolean parentInFlexOrGrid, boolean parentBlocksFloat, boolean isRoot) {
         BoxNode b = f.box;
         BoxNode lb = latestOf(b);
-        SceneLayer old = prev != null ? prev.get(f) : null;
+        SceneLayer old = prev != null ? prev.byFrag(f) : null;
         if (old != null && old.box == lb && b.kind != BoxKind.TEXT && anonymousMatches(old, b)) {
             reusedLayers++;
             return old.withPosition(x, y);
         }
-        SceneLayer before = old != null ? old : prev == null ? null
-                : prev.get(b) != null ? prev.get(b) : !b.generated() ? prev.get(b.node) : null;
+        SceneLayer before = old != null ? old : prev == null ? null : prev.byBox(b);
         HtmlNode node = nodeOf(b, anonymousCounts);
         ComputedStyle style = new ComputedStyle(lb.style);
         Display display = Display.of(node, style).blockified(style);
@@ -271,7 +241,7 @@ public final class SceneEmitter {
 
         boolean sameDisplay = before != null && java.util.Objects.equals(before.display, display);
         boolean pureFlow = !isText && f.lines == null && isPureFlow(b, f);
-        Map<Object, SceneLayer> kidsIdx = sameDisplay && !pureFlow ? childIndex(before, null) : null;
+        PrevLayers kidsIdx = sameDisplay && !pureFlow ? PrevLayers.of(before, null, false) : null;
         Display.Inner inner = display != null ? display.inner() : null;
         boolean childFlexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean childBlocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
@@ -399,7 +369,8 @@ public final class SceneEmitter {
 
     /**
      * 純粋な流れの子を組む。チャンクは {@code FlowChunk ==} で前回のものを使い回し（§2.3）、前回の子を引く表は作り直すチャンクの分だけ作る
-     * （使い回すチャンクの子は引かれない。M3b-4c-2b-3a）。{@code before} は親の {@code display} が前回と同じときの前回の層（違えば null）。
+     * （使い回すチャンクの子は引かれない。M3b-4c-2b-3a）。使い回すチャンクが無ければ子を前回と同じ順に引き、表は外れたときだけ作る
+     * （1 つの塊の流れ。{@link PrevLayers}。M3b-4.27b）。{@code before} は親の {@code display} が前回と同じときの前回の層（違えば null）。
      * {@code needOverflow} は親が自分の到達範囲を求めるか（前回の層から写すときは作り直すチャンクの到達範囲を作らない）。
      */
     private Flow buildChunkedFlow(LayoutFragment f, SceneLayer before, boolean childFlexGrid, boolean childBlocksFloat,
@@ -423,7 +394,7 @@ public final class SceneEmitter {
                 rebuild = true;
             }
         }
-        Map<Object, SceneLayer> kidsIdx = rebuild ? childIndex(before, consumed) : null;
+        PrevLayers kidsIdx = rebuild ? PrevLayers.of(before, consumed, true) : null;
         float[][] chunkOverflow = fcCount > 0 ? new float[fcCount][] : null;
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
@@ -487,7 +458,7 @@ public final class SceneEmitter {
                 && ElementTraits.isFieldset(owner.node.tag) && ElementTraits.isLegend(cb.node.tag);
     }
 
-    private SceneLayer buildOof(BoxNode owner, PlacedFragment p, Map<Object, SceneLayer> kidsIdx,
+    private SceneLayer buildOof(BoxNode owner, PlacedFragment p, PrevLayers kidsIdx,
                                 boolean childFlexGrid, boolean childBlocksFloat) {
         BoxNode cb = p.frag().box;
         boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null) || p.follow() != null;

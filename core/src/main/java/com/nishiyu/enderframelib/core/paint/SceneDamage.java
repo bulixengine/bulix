@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
-import com.nishiyu.enderframelib.core.paint.scene.ScenePaths;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
 import java.util.Arrays;
@@ -227,12 +226,11 @@ public final class SceneDamage {
     }
 
     /**
-     * シーン {@code s} の、スクロール量の変わったコンテナの層から根までの層に印を付ける（M3b-4.26。シーンの道の索引で引き、費用はコンテナの数 ×
-     * 深さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
+     * シーン {@code s} の、スクロール量の変わったコンテナの層から根までの層に印を付ける（M3b-4.26。根から番号を含む部分木へ下りて引き
+     * 〔M3b-4.27b〕、費用はコンテナの数 × 道の長さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
      */
     private void markPaths(DisplayScene s) {
-        ScenePaths paths = s.paths();
-        for (HtmlNode node : scrolled.keySet()) paths.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
+        for (HtmlNode node : scrolled.keySet()) s.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
     }
 
     private static ScrollState copyOf(Map<HtmlNode, float[]> snapshot) {

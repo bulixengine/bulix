@@ -37,11 +37,18 @@ public final class SceneChunk {
      * 無ければ null）。同じ {@link #source} でチャンクを使い回す親は、8,000 子の流れでも中を下りずに自分の到達範囲を求める（M3b-4c-2b-3a）。
      */
     public final float[] overflow;
+    /**
+     * 中の層の部分木が持つ節の番号の範囲（{@link SceneLayer#nodeLo}・{@link SceneLayer#nodeHi}。M3b-4.27b。無ければ {@code nodeLo > nodeHi}）。
+     * 節から層を引く問い（{@link SceneNodeSearch}）が、番号を含まないチャンクへ下りない。
+     */
+    public final int nodeLo, nodeHi;
+    /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。M3b-4.27b）。 */
+    public final int motionMs;
 
     private SceneChunk(FlowChunk source, SceneLayer[] layers, float minX, float minY, float maxX, float maxY,
                        int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
                        SceneLayer[] stickyDescendants, int anonChain, boolean hasDynamicBounds, boolean declaresMotion, boolean backdropBelow,
-                       float[] overflow) {
+                       float[] overflow, int nodeLo, int nodeHi, int motionMs) {
         this.source = source;
         this.layers = layers;
         this.minX = minX;
@@ -57,6 +64,9 @@ public final class SceneChunk {
         this.declaresMotion = declaresMotion;
         this.backdropBelow = backdropBelow;
         this.overflow = overflow;
+        this.nodeLo = nodeLo;
+        this.nodeHi = nodeHi;
+        this.motionMs = motionMs;
     }
 
     public static SceneChunk of(FlowChunk source, SceneLayer[] layers) {
@@ -67,11 +77,12 @@ public final class SceneChunk {
     public static SceneChunk of(FlowChunk source, SceneLayer[] layers, float[] overflow) {
         float[] ov = source != null ? overflow : null;
         if (layers == null || layers.length == 0) {
-            return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, 0, false, false, false, ov);
+            return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, 0, false, false, false, ov,
+                    Integer.MAX_VALUE, 0, 0);
         }
         float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
-        int prop = 0, anon = 0;
+        int prop = 0, anon = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0;
         boolean anch = false, blend = false, dyn = false, motion = false, backdrop = false;
         SceneLayer[] singleStickies = null;
         List<SceneLayer> multiStickies = null;
@@ -87,6 +98,9 @@ public final class SceneChunk {
             motion |= l.declaresMotion();
             backdrop |= l.backdropBelow();
             anon += l.anonChain;
+            if (l.nodeLo() < lo) lo = l.nodeLo();
+            if (l.nodeHi() > hi) hi = l.nodeHi();
+            if (l.declaresMotion() && l.motionMs > motionMs) motionMs = l.motionMs;
             SceneLayer[] st = l.bubbledStickies();
             if (st.length > 0) {
                 if (singleStickies == null && multiStickies == null) {
@@ -103,7 +117,8 @@ public final class SceneChunk {
         if (minX > maxX) { minX = minY = maxX = maxY = 0f; }
         SceneLayer[] stickies = multiStickies != null ? multiStickies.toArray(SceneLayer.NO_LAYERS)
                 : singleStickies != null ? singleStickies : SceneLayer.NO_LAYERS;
-        return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, anon, dyn, motion, backdrop, ov);
+        return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, anon, dyn, motion, backdrop, ov,
+                lo, hi, motionMs);
     }
 
     public int size() {
