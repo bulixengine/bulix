@@ -54,12 +54,12 @@ class GpuRouteTest {
                 + "<div style='width:20px;height:10px;background:#c33'></div></div></body></html>";
         List<DisplayItem> items = TestItems.displayList(html, 80, 60);
         int[] a, b;
-        try (SoftwareRenderBackend s = new SoftwareRenderBackend(80, 60, 1f)) {
+        try (OverPainter s = new OverPainter(80, 60, 1f)) {
             s.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0));
             a = s.pixmap().pixels().clone();
         }
-        try (SoftwareRenderBackend s = new SoftwareRenderBackend(80, 60, 1f)) {
-            s.renderOnto(items, 0, new NullSink());
+        try (OverPainter s = new OverPainter(80, 60, 1f)) {
+            s.paintOver(items, 0, new NullSink());
             b = s.pixmap().pixels().clone();
         }
         assertArrayEquals(a, b);
@@ -67,7 +67,7 @@ class GpuRouteTest {
 
     @Test
     void backendHoldsNoGpuSinkField() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"private GpuSink", "GpuSink rootSink", "rootSink", "sink = "}) {

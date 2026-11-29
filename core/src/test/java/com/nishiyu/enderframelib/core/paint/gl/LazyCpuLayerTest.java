@@ -53,7 +53,7 @@ class LazyCpuLayerTest {
             assertTrue(b.cpuPixelsAllocated(), "上限を絞ったのに CPU の層に落ちなかった");
             assertTrue(b.overlayTextureAllocated(), "CPU が塗ったのに重ね用テクスチャが無い");
             SoftwareRenderBackend ref = SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 1f, 10_000L);
-            var got = b.snapshotTarget();
+            var got = b.pixmap();
             int worst = 0;
             for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
                 int p = got.get(x, y), q = ref.pixmap().get(x, y);
@@ -89,7 +89,7 @@ class LazyCpuLayerTest {
             a.close();
             b.close();
         }
-        // 構造の番人: GPU 版が CPU 描画器へ問い合わせてよいのは、描画（renderOnto）・重ね（dirtyBounds/pixmap/clearDirty）・
+        // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む・
         // （フォント／画像は PaintResources を共有）だけ。セッション名とアニメーションの問い合わせは自前
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
                 "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/LwjglGlRenderBackend.java"));

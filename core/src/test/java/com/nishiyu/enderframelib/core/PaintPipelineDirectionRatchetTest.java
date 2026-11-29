@@ -4,15 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * L5 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN S6）。
- * 共有の型（{@code paint.model}・{@code paint.resource}・{@code paint.port}・{@code paint.emit}）は描画実装（{@code paint.gpu}・{@code paint.software}）を知らず、
- * GPU 実装と CPU 実装は互いのパッケージを参照しない（つなぎは {@code port} の口と {@code resource} の供給元だけ）。
+ * L5 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN S6・M3b-4.28）。
+ * 共有の型（{@code paint.model}・{@code paint.resource}・{@code paint.port}・{@code paint.emit}）は描画実装（{@code paint.gpu}・{@code paint.software}）を知らない。
+ *
+ * <p>GPU と CPU の向きは一方向（M3b-4.28）: CPU の側（{@code paint.software}）は GPU の側を知らない。GPU の描画器は、走査と図形への分解・
+ * 画布が断った図形の CPU の画素の部品 {@code SceneRasterizer} だけを読み、自分で回す。以前は「互いに参照しない」を守るために
+ * {@code port} の工場（{@code CpuFallback}）越しに CPU の描画器へフレームを任せ、CPU の描画器が GPU の描画器へ問い返していた（呼び合い）。
  */
 class PaintPipelineDirectionRatchetTest {
     private static final String GPU = "core.paint.gpu";
@@ -35,10 +41,29 @@ class PaintPipelineDirectionRatchetTest {
                 "共有の型の置き場が GPU/CPU の描画実装を参照している（共有するものは paint.model / port / resource に置く）");
     }
 
+    /** CPU の側の型の参照（GPU の側が読んでよいのは {@code SceneRasterizer} とその切り替え {@code SceneRasterizer.Switches} だけ）。 */
+    private static final java.util.regex.Pattern SOFTWARE_TYPE_REF = java.util.regex.Pattern.compile(
+            "paint\\.software\\.(\\w+)|\\b(SoftwareRenderBackend|CpuRaster|ItemRaster|TextRaster|ItemClips|ScrollRetain|LayerFx|PixelOps|TileQueue|GlyphCache)\\b");
+
     @Test
-    void gpuAndSoftwareDoNotReferenceEachOther() throws IOException {
-        assertEquals(Set.of(), violations(Set.of(GPU), Set.of(SOFTWARE)), "paint.gpu が paint.software を参照している");
-        assertEquals(Set.of(), violations(Set.of(SOFTWARE), Set.of(GPU)), "paint.software が paint.gpu を参照している");
+    void softwareDoesNotKnowTheGpuSide() throws IOException {
+        assertEquals(Set.of(), violations(Set.of(SOFTWARE), Set.of(GPU)), "paint.software が paint.gpu を参照している（GPU と CPU の向きは一方向）");
+    }
+
+    @Test
+    void gpuReadsOnlyTheSceneRasterizerFromTheSoftwareSide() throws IOException {
+        Path gpu = RatchetSupport.mainRoot().resolve("core/paint/gpu");
+        assertTrue(Files.isDirectory(gpu), "paint.gpu が無い（空振りの合格を防ぐ）");
+        Set<String> bad = new TreeSet<>();
+        for (Path f : RatchetSupport.javaFiles(gpu)) {
+            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+            java.util.regex.Matcher m = SOFTWARE_TYPE_REF.matcher(code);
+            while (m.find()) {
+                String type = m.group(1) != null ? m.group(1) : m.group(2);
+                if (!type.equals("SceneRasterizer")) bad.add(f.getFileName() + " -> " + type);
+            }
+        }
+        assertEquals(Set.of(), bad, "paint.gpu が SceneRasterizer 以外の CPU の側の型を読んでいる（CPU の描画器へフレームを任せない。M3b-4.28）");
     }
 
     @Test

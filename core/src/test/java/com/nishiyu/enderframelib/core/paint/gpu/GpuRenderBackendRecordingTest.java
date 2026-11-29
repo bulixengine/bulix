@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice;
-import com.nishiyu.enderframelib.core.paint.gl.CpuLayerFallback;
 import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
@@ -36,7 +35,7 @@ class GpuRenderBackendRecordingTest {
 
     private static Counts recordFrame(int rows) {
         RecordingGpuDevice rec = new RecordingGpuDevice();
-        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, CpuLayerFallback::new, 800, 600, 1f);
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 800, 600, 1f);
              StandaloneView view = new StandaloneView(rowsHtml(rows), 800, 600, FontResolver.FALLBACK)) {
             rec.clearLog();
             view.frame(1000L, backend, true);
@@ -84,7 +83,7 @@ class GpuRenderBackendRecordingTest {
                 </body>
                 """;
         RecordingGpuDevice rec = new RecordingGpuDevice();
-        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, CpuLayerFallback::new, 400, 400, 1f);
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 400, 400, 1f);
              StandaloneView view = new StandaloneView(html, 400, 400, FontResolver.FALLBACK)) {
             backend.resources().scene3dWorlds(view::scene3dWorld);
             Scene3DWorld world = view.scene3dWorldById("s3d");

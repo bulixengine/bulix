@@ -66,7 +66,7 @@ class DirtyRectTest {
 
     @Test
     void backendKeepsNoLooseDirtyScalars() throws Exception {
-        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java"));
+        String src = Files.readString(Path.of("core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java"));
         assertFalse(src.contains("dirtyX0"), "汚れ範囲は DirtyRect 1 つに集約済み（§9.5.18）");
         assertFalse(src.contains("dirtyY1"));
     }

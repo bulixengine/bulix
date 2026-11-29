@@ -100,8 +100,8 @@ class ShadowAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 120, 90);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(120, 90, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(120, 90, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -132,7 +132,7 @@ class ShadowAttemptTest {
 
     @Test
     void shadowGpuCallsStayOutOfTheBackend() throws Exception {
-        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!java.nio.file.Files.exists(src)) src = java.nio.file.Path.of("core").resolve(src);
         String t = java.nio.file.Files.readString(src);
         assertFalse(t.contains("sink.outerShadow("), "外側の影の GPU 試行は GpuAttempt 経由");

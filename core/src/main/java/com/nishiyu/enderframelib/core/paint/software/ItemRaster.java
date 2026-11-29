@@ -27,12 +27,12 @@ import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
-/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・range / progress / トグルの入力部品）。座標の変換・クリップ・塗りの記録は {@link SoftwareRenderBackend} が持つ。A8 で {@code SoftwareRenderBackend} から切り出した（文字は {@link TextRaster}）。 */
+/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・range / progress / トグルの入力部品）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。A8 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
 final class ItemRaster {
 
-    private final SoftwareRenderBackend backend;
+    private final SceneRasterizer backend;
 
-    ItemRaster(SoftwareRenderBackend backend) {
+    ItemRaster(SceneRasterizer backend) {
         this.backend = backend;
     }
 
@@ -101,12 +101,12 @@ final class ItemRaster {
         final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
         float sx = pm.width() / w, sy = pm.height() / h;
         backend.paint(res.pose(), x0 - m, y0 - m, x1 + m, y1 + m, clip, opacity, (lx, ly) -> {
-            float cov = (crx == SoftwareRenderBackend.ZERO4 && cry == SoftwareRenderBackend.ZERO4) ? 1f
+            float cov = (crx == SceneRasterizer.ZERO4 && cry == SceneRasterizer.ZERO4) ? 1f
                     : SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, crx, cry), scale);
             if (cov <= 0f) return 0;
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-            int sample = SoftwareRenderBackend.bilinear(pm, u - 0.5f, v - 0.5f);
+            int sample = SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
             return cov >= 1f ? sample : SoftShapes.scalePremul(sample, cov);
         }, Fast.PURE);
     }
@@ -153,7 +153,7 @@ final class ItemRaster {
         op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.g = g;
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
         op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
-        op.axis = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on() && pose.b() == 0.0 && pose.c() == 0.0;
+        op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
         int lo = 0, hi = 0;
         if (op.axis) {
             float[] lxs = op.lxs != null && op.lxs.length >= rx1 - rx0 ? op.lxs : new float[rx1 - rx0];
@@ -363,7 +363,7 @@ final class ItemRaster {
                     if (box <= 0f) return 0;
                     float u = (lx - px0) * sx, v = (ly - py0) * sy;
                     if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-                    int c = taps == 1 ? SoftwareRenderBackend.bilinear(pm, u - 0.5f, v - 0.5f) : boxSample(pm, u, v, taps, sx / scale, sy / scale);
+                    int c = taps == 1 ? SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f) : boxSample(pm, u, v, taps, sx / scale, sy / scale);
                     return c == 0 ? 0 : SoftShapes.scalePremul(c, box);
                 });
     }
@@ -373,7 +373,7 @@ final class ItemRaster {
         for (int j = 0; j < taps; j++) {
             for (int i = 0; i < taps; i++) {
                 float su = u + ((i + 0.5f) / taps - 0.5f) * stepX, sv = v + ((j + 0.5f) / taps - 0.5f) * stepY;
-                int c = SoftwareRenderBackend.bilinear(pm, su - 0.5f, sv - 0.5f);
+                int c = SceneRasterizer.bilinear(pm, su - 0.5f, sv - 0.5f);
                 a += c >>> 24;
                 r += (c >> 16) & 0xFF;
                 g += (c >> 8) & 0xFF;
@@ -428,10 +428,10 @@ final class ItemRaster {
         }
         float ratio = max > min ? Math.clamp((val - min) / (max - min), 0f, 1f) : 0f;
         float cy = el.y() + el.height() / 2f;
-        float trackTop = cy - SoftwareRenderBackend.RANGE_TRACK_HEIGHT / 2, trackBottom = cy + SoftwareRenderBackend.RANGE_TRACK_HEIGHT / 2;
-        float trackRad = SoftwareRenderBackend.RANGE_TRACK_HEIGHT / 2, thumbRad = SoftwareRenderBackend.RANGE_THUMB_SIZE / 2;
+        float trackTop = cy - SceneRasterizer.RANGE_TRACK_HEIGHT / 2, trackBottom = cy + SceneRasterizer.RANGE_TRACK_HEIGHT / 2;
+        float trackRad = SceneRasterizer.RANGE_TRACK_HEIGHT / 2, thumbRad = SceneRasterizer.RANGE_THUMB_SIZE / 2;
         float left = el.x(), right = el.x() + el.width();
-        float tcx = left + thumbRad + ratio * Math.max(0f, el.width() - SoftwareRenderBackend.RANGE_THUMB_SIZE);
+        float tcx = left + thumbRad + ratio * Math.max(0f, el.width() - SceneRasterizer.RANGE_THUMB_SIZE);
         Matrix2D pose = res.pose();
         int fill = anim.bgColor();
         if ((fill >>> 24) != 0) {

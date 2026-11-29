@@ -32,16 +32,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * ソフトウェア描画の文字（{@link SoftwareRenderBackend} の TEXT・入力欄の項目）: 書体の選択・下ごしらえ（{@code TextSetup}。P9b）・
+ * ソフトウェア描画の文字（{@link SceneRasterizer} の TEXT・入力欄の項目）: 書体の選択・下ごしらえ（{@code TextSetup}。P9b）・
  * 字形の塗り（揃った位置の高速経路・変形・縁取り・色付きの字形）。A8 で {@code SoftwareRenderBackend} から切り出した。
  *
  * <p>画素はすべて持ち主の {@code CpuRaster} とタイル実行（{@code paint}）を通して書く。このクラスは 1 フレームの間の作業表と、
  * 項目の実体ごとの下ごしらえの記憶だけを持つ。</p>
  */
 final class TextRaster {
-    private final SoftwareRenderBackend backend;
+    private final SceneRasterizer backend;
 
-    TextRaster(SoftwareRenderBackend backend) {
+    TextRaster(SceneRasterizer backend) {
         this.backend = backend;
     }
 
@@ -189,10 +189,7 @@ final class TextRaster {
         int alpha = (anim.color() >>> 24) & 0xFF;
         if (alpha < 4) return;
         // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く
-        List<ClipPart> parts = new ArrayList<>(clip.parts());
-        backend.clipOwnerCount = 0; // 持ち主の記録は使わない
-        backend.addClipPart(parts, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.id());
-        Clip boxed = backend.finishClip(parts);
+        Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.id());
         String[] lines = full.replace("\r\n", "\n").split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             float top = el.y() + 4f + i * lineHeight;
@@ -387,7 +384,7 @@ final class TextRaster {
         backend.paint(pose, x0 - m, y0 - m, x0 + w + m, y0 + h + m, clip, opacity, (lx, ly) -> {
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-            return SoftwareRenderBackend.bilinear(pm, u - 0.5f, v - 0.5f);
+            return SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
         }, Fast.PURE);
     }
 
@@ -416,7 +413,7 @@ final class TextRaster {
     /** デバイス画素の格子にそのまま置く（原点 {@code (originX, originY)}）。 */
     void blitAligned(GlyphBitmap g, float originX, float originY, int pm, Clip clip, float opacity) {
         float bx = originX + g.left(), by = originY - g.top();
-        if (com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on() && bx == Math.rint(bx) && by == Math.rint(by) && Math.abs(bx) < 1e6f && Math.abs(by) < 1e6f) {
+        if (backend.fastSolid && bx == Math.rint(bx) && by == Math.rint(by) && Math.abs(bx) < 1e6f && Math.abs(by) < 1e6f) {
             blitGridAligned(g, (int) bx, (int) by, pm, clip, opacity);
             return;
         }

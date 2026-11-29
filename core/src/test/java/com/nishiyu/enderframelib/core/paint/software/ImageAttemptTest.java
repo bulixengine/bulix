@@ -118,8 +118,8 @@ class ImageAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 60, 40);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -129,8 +129,8 @@ class ImageAttemptTest {
         String uri = pngDataUri(4, 4, 0xFF336699);
         ImageSink acc = new ImageSink(true);
         List<DisplayItem> items = TestItems.displayList(html(uri), 60, 40);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f)) {
-            b.renderOnto(items, 0, acc);
+        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+            b.paintOver(items, 0, acc);
             assertNull(b.dirtyBounds(), "GPU が受け取った画像は CPU が塗らない");
         }
         assertEquals(1, acc.images);
@@ -147,8 +147,8 @@ class ImageAttemptTest {
         ImageSink s = new ImageSink(true);
         TextureRef plain = new TextureRef(7, 16, 16, 0.5f, 0f, 1f, 1f, false);
         List<DisplayItem> items = TestItems.displayList(html(plain.src()), 60, 40);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f)) {
-            b.renderOnto(items, 0, s);
+        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+            b.paintOver(items, 0, s);
             assertNull(b.dirtyBounds());
         }
         assertEquals(1, s.textures);
@@ -160,8 +160,8 @@ class ImageAttemptTest {
         assertEquals(-8f / s.tSx, s.tPx0, 1e-4f, "範囲の左上（u0 × 幅 = 8 画素）を貼る位置の左上に合わせる");
         ImageSink f = new ImageSink(true);
         TextureRef flipped = new TextureRef(7, 16, 16, 0f, 0f, 1f, 1f, true);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f)) {
-            b.renderOnto(TestItems.displayList(html(flipped.src()), 60, 40), 0, f);
+        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+            b.paintOver(TestItems.displayList(html(flipped.src()), 60, 40), 0, f);
         }
         assertTrue(f.tSy < 0f, "上下反転は sy が負");
         assertEquals(16f / f.tSy * -1f, f.tPy0 - 0f, 1e-3f, "反転では上端を行 height から数える");
@@ -171,15 +171,15 @@ class ImageAttemptTest {
     void refusedTextureFallsBackToTheImageResolution() {
         ImageSink s = new ImageSink(false);
         List<DisplayItem> items = TestItems.displayList(html(new TextureRef(9, 8, 8).src()), 60, 40);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f)) {
-            b.renderOnto(items, 0, s);
+        try (OverPainter b = new OverPainter(60, 40, 1f)) {
+            b.paintOver(items, 0, s);
         }
         assertEquals(1, s.textures, "まずテクスチャとして聞く");
     }
 
     @Test
     void imageGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"sink.drawImage(", "sink.drawTexture(", "boolean drawExternalTexture("}) {

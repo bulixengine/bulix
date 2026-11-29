@@ -128,8 +128,8 @@ class GlyphAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 140, 90);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(140, 90, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(140, 90, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -141,8 +141,8 @@ class GlyphAttemptTest {
         Assumptions.assumeTrue(SystemFonts.system().resolve(null) instanceof OutlineFontFace, "no system fonts");
         GlyphSink plain = new GlyphSink(true);
         List<DisplayItem> items = TestItems.displayList(html(STYLES[0]), 140, 90);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(140, 90, 1f)) {
-            b.renderOnto(items, 0, plain);
+        try (OverPainter b = new OverPainter(140, 90, 1f)) {
+            b.paintOver(items, 0, plain);
             assertNull(b.dirtyBounds());
         }
         assertTrue(plain.plain >= 3, "HIl の字形が届く");
@@ -167,7 +167,7 @@ class GlyphAttemptTest {
 
     @Test
     void glyphGpuCallsStayOutOfTheBackend() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"sink.drawGlyph(", "sink.drawGlyphStroke(", "sink.drawGlyphTransformed(",

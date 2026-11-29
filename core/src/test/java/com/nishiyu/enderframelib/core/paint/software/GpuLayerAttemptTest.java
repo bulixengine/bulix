@@ -126,8 +126,8 @@ class GpuLayerAttemptTest {
 
     private static int[] cpu(String html, GpuSink sink) {
         List<DisplayItem> items = TestItems.displayList(html, 80, 60);
-        try (SoftwareRenderBackend b = new SoftwareRenderBackend(80, 60, 1f)) {
-            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.renderOnto(items, 0, sink);
+        try (OverPainter b = new OverPainter(80, 60, 1f)) {
+            if (sink == null) b.render(com.nishiyu.enderframelib.core.paint.RenderFrame.of(items, 0)); else b.paintOver(items, 0, sink);
             return b.pixmap().pixels().clone();
         }
     }
@@ -137,8 +137,8 @@ class GpuLayerAttemptTest {
         for (String html : new String[]{BLUR, OPACITY}) {
             LayerSink s = new LayerSink(true);
             List<DisplayItem> items = TestItems.displayList(html, 80, 60);
-            try (SoftwareRenderBackend b = new SoftwareRenderBackend(80, 60, 1f)) {
-                b.renderOnto(items, 0, s);
+            try (OverPainter b = new OverPainter(80, 60, 1f)) {
+                b.paintOver(items, 0, s);
             }
             assertTrue(s.begins >= 1, "層が GPU へ聞かれる: " + html);
             assertEquals(s.begins, s.ends, "開いた数だけ閉じる: " + html);
@@ -158,7 +158,7 @@ class GpuLayerAttemptTest {
 
     @Test
     void backendNeverCallsTheSinkDirectly() throws Exception {
-        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java");
+        Path src = Path.of("src/main/java/com/nishiyu/enderframelib/core/paint/software/SceneRasterizer.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b(?:sink|rootSink|s)\\.\\w+\\(").matcher(t);

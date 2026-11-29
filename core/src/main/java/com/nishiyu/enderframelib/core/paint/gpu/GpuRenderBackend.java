@@ -16,6 +16,7 @@ import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
+import com.nishiyu.enderframelib.core.paint.software.SceneRasterizer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
@@ -35,36 +36,38 @@ import org.slf4j.LoggerFactory;
 
 /**
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
- * GL・GLFW・OS ウィンドウの型を一切持たず、コンテキスト制御と表示は {@link GpuSurfaceHost}、
- * CPU 保険層は {@link CpuFallback} を通じて行う。
+ * GL・GLFW・OS ウィンドウの型を一切持たず、コンテキスト制御と表示は {@link GpuSurfaceHost} を通じて行う。
+ *
+ * <p>フレームは自分で回す（M3b-4.28）: 自分の {@link SceneRasterizer} が走査器を回して項目を図形にし、図形・層をまず自分の画布
+ * （{@link GpuCanvas}）へ渡す。画布が受け取らなかった図形だけを {@link SceneRasterizer} が CPU の画素へ描き、ここがその範囲を
+ * 読んで重ねる（{@link #flushOverlay}）。向きは一方向で、CPU の描画器（{@code SoftwareRenderBackend}）を経ない。
+ * このクラスは描画先・層のスタック（グループ・マスク・スクロールの保持層）・CPU の画素の重ね・読み戻しを持つ。
  */
-public final class GpuRenderBackend implements RenderBackend, GpuSink {
+public final class GpuRenderBackend implements RenderBackend {
     private static final AtomicInteger SESSIONS = new AtomicInteger();
     static final com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[] NO_BUFFERS = new com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[0];
 
     public static volatile int maxLayerDepth = 32;
 
     private static final long LAYER_VRAM_BUDGET = 512L * 1024 * 1024;
-    private static final int ATLAS_SIZE = 1024;
-    private static final int ATLAS_MAX_SIZE = 4096;
-    private static final int IMAGE_CACHE_LIMIT = 64;
     static final int MAX_CLIP_VEC = 96;
     private static final int MAX_RETAINED = 3;
 
-    private final GpuSurfaceHost host;
+    final GpuSurfaceHost host;
     final GpuDevice device;
     /** フィルタの効果の段（{@link GpuEffects}）。 */
     private final GpuEffects fx = new GpuEffects(this);
-    private final CpuFallback.Factory cpuFactory;
+    /** 図形・字形・画像を GPU の命令にする画布（{@link SceneRasterizer} が図形を渡す先）。 */
+    private final GpuCanvas canvas = new GpuCanvas(this);
 
     int width;
     int height;
     private final float dpr;
     private final String sessionId;
     private final PaintResources resources = new PaintResources();
-    private CpuFallback cpu;
-    private Scene3DRenderer scene3dRenderer;
-    private RectStream rects;
+    /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
+    private SceneRasterizer cpu;
+    RectStream rects;
 
     private GpuPipeline texBlendPipeline;
     private GpuPipeline texCopyPipeline;
@@ -73,19 +76,12 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
 
     private GpuTexture mainTarget;
     private GpuTexture overlayTex;
-    private GpuTexture atlasTex;
     GpuTexture dummyTex;
-    private GpuTexture rectRunImg;
-
-    private final AtlasPacker atlas = new AtlasPacker(ATLAS_SIZE, ATLAS_MAX_SIZE);
-    private final ImageTextureCache<Pixmap> imageTex = new ImageTextureCache<>(IMAGE_CACHE_LIMIT);
-    private final Map<Long, GpuTexture> externalTexCache = new HashMap<>();
 
     private final GpuTexture[] texSampler = new GpuTexture[1];
     private final ByteBuffer texUniforms = ByteBuffer.allocateDirect(ShaderPrograms.TEX.uniformBytes())
             .order(ByteOrder.nativeOrder());
     private ByteBuffer scratchRgbaBuf;
-    private ByteBuffer scratchGlyphBuf;
 
     private Pixmap readback;
     private Pixmap snapshotPm;
@@ -103,14 +99,11 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
     /** 次に開く主パスのシザー（{@code null} = 全面）。 */
     private int[] mainScissor;
 
-    private long gpuGlyphs, gpuImages, overlayFlushes, readbacks;
+    private long overlayFlushes, readbacks;
     private long scrollLayersSkipped, scrollLayersRecorded;
     private long seenOverflows;
     private boolean retainOverflow;
     private boolean retainScrollLayers = true; // スクロール層を保持するか（描画器ごと。切ると毎フレーム全部を描く。絵は同じでなければならない）
-
-    private long frameLayerOps;
-    private boolean frameHadImg;
 
     // 層の管理
     final ArrayDeque<GpuTexture> layerPool = new ArrayDeque<>();
@@ -131,7 +124,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         boolean masked, luminance, isMask;
         GpuTexture mask;
         BlendMode blend = BlendMode.NORMAL;
-        GroupExtras extras;
+        GpuLayerSink.GroupExtras extras;
         final float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
         boolean unbounded;
         boolean cleared;
@@ -185,17 +178,15 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         int color;
     }
 
-    public GpuRenderBackend(GpuSurfaceHost host, CpuFallback.Factory cpuFactory,
-                            int cssW, int cssH, float devicePixelRatio) {
+    public GpuRenderBackend(GpuSurfaceHost host, int cssW, int cssH, float devicePixelRatio) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.host = host;
         this.device = host.device();
-        this.cpuFactory = cpuFactory;
         this.dpr = devicePixelRatio;
         this.width = Math.max(1, Math.round(cssW * devicePixelRatio));
         this.height = Math.max(1, Math.round(cssH * devicePixelRatio));
         this.sessionId = "gl-" + SESSIONS.incrementAndGet();
-        this.cpu = cpuFactory.create(cssW, cssH, devicePixelRatio, sessionId, resources);
+        this.cpu = newRasterizer(cssW, cssH);
         this.readback = new Pixmap(width, height);
         host.enter();
         try {
@@ -205,11 +196,17 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         }
     }
 
+    /** 走査と図形への分解の部品（補間の状態は自分のセッション。文字・画像の供給元は自分のものを共有する）。 */
+    private SceneRasterizer newRasterizer(int cssW, int cssH) {
+        return new SceneRasterizer(cssW, cssH, dpr, sessionId, resources, new SceneRasterizer.Switches(
+                com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_CULL_OFFSCREEN.on(),
+                com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.on(),
+                com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on()));
+    }
+
     private void initResources() {
         this.mainTarget = device.createTexture(TextureDesc.rgba8(width, height, true));
-        int maxTex = Math.min(ATLAS_MAX_SIZE, device.caps().maxTextureSize());
-        atlas.setMaxSize(maxTex);
-        this.atlasTex = device.createTexture(TextureDesc.r8(ATLAS_SIZE, ATLAS_SIZE));
+        canvas.init();
         this.dummyTex = device.createTexture(TextureDesc.rgba8(1, 1, false));
         GpuFrame initFrame = device.beginFrame();
         ByteBuffer zero = ByteBuffer.allocateDirect(4);
@@ -260,7 +257,9 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return this;
     }
 
-    public Scene3DRenderer scene3dRenderer() { return scene3dRenderer; }
+    public Scene3DRenderer scene3dRenderer() { return canvas.scene3dRenderer(); }
+    /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
+    public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
     @Override public String sessionId() { return sessionId; }
     @Override public float devicePixelRatio() { return dpr; }
     /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の描画器が求め、描くときは全面。M3b-4c-2a）。 */
@@ -270,7 +269,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
     }
     /** 次の準備で描き直しを要るにする（書体の登録など、描画器の外の事情で絵が変わるとホストが知ったとき）。 */
     public void invalidate() { paintedClear = -1L; }
-    public long gpuShapeCount() { return rects != null ? rects.accepted() - gpuGlyphs - gpuImages : 0; }
+    public long gpuShapeCount() { return rects != null ? rects.accepted() - canvas.gpuGlyphs - canvas.gpuImages : 0; }
     public long rectTreeDrawCalls() { return rects != null ? rects.drawCalls() : 0; }
     public long rectTreeChangedWrites() { return rects != null ? rects.changedWrites() : 0; }
     public long rectTreeShapes() { return rects != null ? rects.accepted() : 0; }
@@ -279,16 +278,16 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         if (rects != null) { System.arraycopy(rects.rejects, 0, r, 0, 4); r[4] = rects.clipRejects; }
         return r;
     }
-    public long gpuGlyphCount() { return gpuGlyphs; }
-    public long gpuImageCount() { return gpuImages; }
+    public long gpuGlyphCount() { return canvas.gpuGlyphs; }
+    public long gpuImageCount() { return canvas.gpuImages; }
     public long drawCallCount() { return rects != null ? rects.drawCalls() : 0; }
     public long cpuOverlayFlushCount() { return overlayFlushes; }
     public long readbackCount() { return readbacks; }
     public void retainScrollLayers(boolean on) { retainScrollLayers = on; } // 切り分け・比較の基準用（既定は保持する）
     public long scrollLayersSkipped() { return scrollLayersSkipped; }
     public long scrollLayersRecorded() { return scrollLayersRecorded; }
-    public int atlasSize() { return atlas.size(); }
-    public boolean cpuPixelsAllocated() { return cpu.isAllocated(); }
+    public int atlasSize() { return canvas.atlasSize(); }
+    public boolean cpuPixelsAllocated() { return cpu.isRootAllocated(); }
     public boolean overlayTextureAllocated() { return overlayTex != null; }
 
     public void resize(int cssW, int cssH) {
@@ -300,7 +299,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         try {
             this.width = nextW;
             this.height = nextH;
-            this.cpu = cpuFactory.create(cssW, cssH, dpr, sessionId, resources);
+            this.cpu = newRasterizer(cssW, cssH);
             this.paintedClear = -1L;
             this.readback = new Pixmap(width, height);
             this.snapshotPm = null;
@@ -339,9 +338,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
                 layerStack.clear();
                 layerPool.clear();
                 layerPool.addAll(allLayers);
-                rectRunImg = null;
-                frameLayerOps = 0;
-                frameHadImg = false;
+                canvas.beginFrame();
                 if (rects != null) rects.begin();
 
                 activeMainCleared = false;
@@ -351,7 +348,8 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
                 try {
                     activePass = activeFrame.beginPass(mainTarget, LoadOp.CLEAR, clearPremul, null);
                     activeMainCleared = true;
-                    cpu.renderOnto(c, this);
+                    // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）
+                    cpu.paintOver(c, canvas, com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on());
                     while (!layerStack.isEmpty()) endGroup();
                     flushAll();
                     endPass();
@@ -392,7 +390,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
     }
 
     /** 現在の描画ターゲット（main または最上層）に対する通常パスを開く（必要なら初回クリア）。 */
-    private GpuPass ensurePass() {
+    GpuPass ensurePass() {
         if (activePass != null) return activePass;
         GpuTexture target = currentTarget();
         if (layerStack.isEmpty()) {
@@ -408,36 +406,33 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return activePass;
     }
 
-    private void flushAll() {
-        drainRects();
+    /** 溜めた図形を吐き、CPU が描いた画素があれば重ねる。 */
+    void flushAll() {
+        canvas.drain();
         flushOverlay();
     }
 
-    private void drainRects() {
-        if (rects == null || rects.pending() == 0) return;
-        if (rectRunImg != null) frameHadImg = true;
-        GpuPass pass = ensurePass();
-        GpuTexture img = rectRunImg != null ? rectRunImg : dummyTex;
-        rects.drain(pass, atlasTex, img, width, height);
-        rectRunImg = null;
+    /** CPU が描いた画素があるか（溜めた CPU の命令を書き切ってから見る）。 */
+    boolean cpuHasPixels() {
+        return cpu.dirtyBounds() != null;
     }
 
-    private void flushOverlay() {
+    /** CPU が描いた範囲の画素を、溜めた図形の後に重ねる（描く順を保つ）。 */
+    void flushOverlay() {
         int[] b = cpu.dirtyBounds();
         if (b == null) return;
         overlayFlushes++;
-        drainRects();
-        drawPixels(cpu.pixels(), b, false);
+        canvas.drain();
+        drawPixels(cpu.pixmap().pixels(), b, false);
         cpu.clearDirty();
     }
 
-    @Override
-    public Pixmap snapshotTarget() {
+    /** 今の描画先を読み戻す（GPU の層が足りず CPU の層に落ちた混合・背景のフィルターが使う。{@code GpuLayerSink#snapshotTarget}）。 */
+    Pixmap snapshotTarget() {
         return snapshotTarget(new int[]{0, 0, width, height});
     }
 
-    @Override
-    public Pixmap snapshotTarget(int[] region) {
+    Pixmap snapshotTarget(int[] region) {
         readbacks++;
         int x0 = Math.max(0, region[0]), y0 = Math.max(0, region[1]);
         int x1 = Math.min(width, region[2]), y1 = Math.min(height, region[3]);
@@ -476,8 +471,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return pm;
     }
 
-    @Override
-    public void overwriteTarget(Pixmap pixmap, int[] region) {
+    void overwriteTarget(Pixmap pixmap, int[] region) {
         flushAll();
         drawPixels(pixmap.pixels(), region, true);
     }
@@ -566,20 +560,9 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return l;
     }
 
-    @Override
-    public boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance) {
-        return beginGroup(opacity, filters, map, masked, maskLuminance, BlendMode.NORMAL);
-    }
-
-    @Override
-    public boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
-                              BlendMode blend) {
-        return beginGroup(opacity, filters, map, masked, maskLuminance, blend, null);
-    }
-
-    @Override
-    public boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
-                              BlendMode blend, GroupExtras extras) {
+    /** グループの層を開く（{@code GpuLayerSink#beginGroup}。画布から呼ばれる）。開けなければ false（CPU が層を持つ）。 */
+    boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
+                       BlendMode blend, GpuLayerSink.GroupExtras extras) {
         if (extras != null && (extras.pose() == null || extras.pose().invert() == null
                 || (extras.clip() != null && (extras.clip().data().length + 3) / 4 > MAX_CLIP_VEC))) {
             return false;
@@ -590,7 +573,6 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         endPass();
         GpuTexture l = acquireLayer();
         if (l == null) return false;
-        frameLayerOps++;
         Entry e = obtainEntry();
         e.layer = l;
         e.opacity = opacity;
@@ -604,14 +586,12 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return true;
     }
 
-    @Override
-    public boolean beginMask() {
+    boolean beginMask() {
         if (layerStack.isEmpty() || layerStack.get(layerStack.size() - 1).isMask || !layerStack.get(layerStack.size() - 1).masked) return false;
         flushAll();
         endPass();
         GpuTexture l = acquireLayer();
         if (l == null) return false;
-        frameLayerOps++;
         Entry e = obtainEntry();
         e.layer = l;
         e.opacity = 1f;
@@ -620,8 +600,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return true;
     }
 
-    @Override
-    public void endMask() {
+    void endMask() {
         if (layerStack.isEmpty() || !layerStack.get(layerStack.size() - 1).isMask) return;
         flushAll();
         endPass();
@@ -631,8 +610,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         releaseEntry(m);
     }
 
-    @Override
-    public void endGroup() {
+    void endGroup() {
         if (layerStack.isEmpty()) return;
         if (layerStack.get(layerStack.size() - 1).isMask) endMask();
         flushAll();
@@ -645,323 +623,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         }
     }
 
-    // ------------------------------------------------------------------ GPU の図形 (GpuSink)
-
-    private void beforeRectTreeShape(Matrix2D pose, float x0, float y0, float x1, float y1) {
-        if ((rects.pending() == 0 || cpu.dirtyBounds() != null)) {
-            flushOverlay();
-        }
-        if (!layerStack.isEmpty()) {
-            double ax = pose.applyX(x0, y0), ay = pose.applyY(x0, y0), bx = pose.applyX(x1, y0), by = pose.applyY(x1, y0);
-            double cx = pose.applyX(x0, y1), cy = pose.applyY(x0, y1), dx = pose.applyX(x1, y1), dy = pose.applyY(x1, y1);
-            touchAndEnsureCleared(
-                    (float) Math.min(Math.min(ax, bx), Math.min(cx, dx)),
-                    (float) Math.min(Math.min(ay, by), Math.min(cy, dy)),
-                    (float) Math.max(Math.max(ax, bx), Math.max(cx, dx)),
-                    (float) Math.max(Math.max(ay, by), Math.max(cy, dy)));
-        }
-    }
-
-    private static float shapeMargin(Matrix2D pose) {
-        return 1f / Math.max((float) pose.meanScale(), 0.01f);
-    }
-
-    @Override
-    public boolean snapsScrollOffsets() {
-        return com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on();
-    }
-
-    @Override
-    public boolean fillRoundRect(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                 int argb, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 1) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
-            float mg = shapeMargin(pose);
-            beforeRectTreeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
-            rects.push(pose, x0, y0, x1, y1, rx, ry, argb, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean strokeRoundBorder(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                     float ix0, float iy0, float ix1, float iy1, float[] irx, float[] iry, boolean innerEmpty,
-                                     int[] colors, float[] widths, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 2) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
-            float mg = shapeMargin(pose);
-            beforeRectTreeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
-            rects.pushStroke(pose, x0, y0, x1, y1, rx, ry, ix0, iy0, ix1, iy1, irx, iry, innerEmpty, colors, widths, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean strokeDashedBorder(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                      float ix0, float iy0, float ix1, float iy1, float[] irx, float[] iry, boolean innerEmpty,
-                                      int[] colors, float[] widths, float bx, float by, float cxm, float cym, float[] pcx, float[] pcy,
-                                      float period, float dash, boolean round, float thickness, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 1024) != 0 && period > 0f && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
-            float mg = shapeMargin(pose);
-            beforeRectTreeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
-            rects.pushStrokeDashed(pose, x0, y0, x1, y1, rx, ry, ix0, iy0, ix1, iy1, irx, iry, innerEmpty, colors, widths,
-                    bx, by, cxm, cym, pcx, pcy, period, dash, round, thickness, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean strokeCircleBorder(Matrix2D pose, float cx, float cy, float outerR, float innerR,
-                                      float bx0, float by0, float bx1, float by1, int[] colors, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 128) != 0 && rects.acceptsPosed(pose, bx0, by0, bx1, by1, clips, opacity)) {
-            beforeRectTreeShape(pose, bx0, by0, bx1, by1);
-            rects.pushCircleBorder(pose, cx, cy, outerR, innerR, bx0, by0, bx1, by1, colors, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                ShaderGradient g, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 16) != 0 && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
-            float mg = shapeMargin(pose);
-            beforeRectTreeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
-            rects.pushGradient(pose, x0, y0, x1, y1, rx, ry, g, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean outerShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1,
-                               float sx0, float sy0, float sx1, float sy1, float[] srx, float[] sry, float sigma,
-                               float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 4) != 0 && rects.acceptsOuterShadow(pose, qx0, qy0, qx1, qy1, clips, opacity)) {
-            beforeRectTreeShape(pose, qx0, qy0, qx1, qy1);
-            rects.pushOuterShadow(pose, qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, hole, hrx, hry, argb, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean insetShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry,
-                               float sigma, float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
-        if (rects != null && (RectStream.opMask & 8) != 0 && rects.acceptsWithExt(pose, qx0, qy0, qx1, qy1, rx, ry, clips, opacity)) {
-            beforeRectTreeShape(pose, qx0 - 1, qy0 - 1, qx1 + 1, qy1 + 1);
-            rects.pushInsetShadow(pose, qx0, qy0, qx1, qy1, rx, ry, sigma, hole, hrx, hry, argb, clips, opacity);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean drawGlyph(GlyphBitmap g, int bx, int by, int argb, GpuClip[] clips, float opacity) {
-        if (rects == null || (RectStream.opMask & 32) == 0 || !atlas.fits(g)
-                || !rects.acceptsGlyph(bx, by, g.width(), g.height(), clips, opacity)) return false;
-        int[] slot = atlasSlot(g);
-        beforeRectTreeShape(Matrix2D.IDENTITY, bx, by, bx + g.width(), by + g.height());
-        rects.pushGlyph(bx, by, g.width(), g.height(), slot[0], slot[1], argb, clips, opacity);
-        gpuGlyphs++;
-        return true;
-    }
-
-    @Override
-    public boolean drawGlyphStroke(GlyphBitmap sdf, int bx, int by, float half, int argb, GpuClip[] clips, float opacity) {
-        if (rects == null || (RectStream.opMask & 512) == 0 || !atlas.fits(sdf)
-                || !rects.acceptsPosed(Matrix2D.IDENTITY, bx, by, bx + sdf.width(), by + sdf.height(), clips, opacity)) return false;
-        int[] slot = atlasSlot(sdf);
-        beforeRectTreeShape(Matrix2D.IDENTITY, bx, by, bx + sdf.width(), by + sdf.height());
-        rects.pushGlyphStroke(bx, by, sdf.width(), sdf.height(), slot[0], slot[1], half, argb, clips, opacity);
-        gpuGlyphs++;
-        return true;
-    }
-
-    @Override
-    public boolean drawGlyphTransformed(Matrix2D pose, GlyphBitmap g, float ox, float oy, float s,
-                                        float bx0, float by0, float bx1, float by1, int argb, GpuClip[] clips, float opacity) {
-        if (rects == null || (RectStream.opMask & 256) == 0 || !atlas.fits(g)
-                || !rects.acceptsPosed(pose, bx0, by0, bx1, by1, clips, opacity)) return false;
-        int[] slot = atlasSlot(g);
-        beforeRectTreeShape(pose, bx0, by0, bx1, by1);
-        rects.pushGlyphTransformed(pose, bx0, by0, bx1, by1, slot[0], slot[1], g.width(), g.height(), ox, oy, s, g.left(), g.top(),
-                argb, clips, opacity);
-        gpuGlyphs++;
-        return true;
-    }
-
-    private int[] atlasSlot(GlyphBitmap g) {
-        int[] slot = atlas.slot(g, this::flushAll);
-        if (!atlas.lastPlacementWasNew()) return slot;
-        if (atlas.lastPlacementGrew()) {
-            growAtlasTexture();
-            return slot;
-        }
-        uploadGlyph(g, slot);
-        return slot;
-    }
-
-    private void growAtlasTexture() {
-        endPass();
-        if (atlasTex != null) atlasTex.close();
-        atlasTex = device.createTexture(TextureDesc.r8(atlas.size(), atlas.size()));
-        atlas.forEach(this::uploadGlyph);
-    }
-
-    private void uploadGlyph(GlyphBitmap g, int[] slot) {
-        endPass();
-        int len = g.width() * g.height();
-        if (scratchGlyphBuf == null || scratchGlyphBuf.capacity() < len) {
-            scratchGlyphBuf = ByteBuffer.allocateDirect(Math.max(len, 4096));
-        }
-        scratchGlyphBuf.clear();
-        scratchGlyphBuf.put(g.coverage(), 0, len).flip();
-        activeFrame.upload(atlasTex, slot[0], slot[1], g.width(), g.height(), scratchGlyphBuf);
-    }
-
-    @Override
-    public boolean drawImage(Matrix2D pose, Pixmap image, float bx0, float by0, float bx1, float by1,
-                             float px0, float py0, float sx, float sy,
-                             float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                             int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
-        if (image.width() > 8192 || image.height() > 8192) return false;
-        if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 64)) return false;
-        flushOverlay();
-        GpuTexture tex = imageTexture(image);
-        boolean flip = device.caps().bottomUpFramebuffer();
-        float adjPy0 = flip ? py0 + image.height() / sy : py0;
-        float adjSy = flip ? -sy : sy;
-        pushRectImage(pose, tex, image.width(), image.height(), bx0, by0, bx1, by1, px0, adjPy0, sx, adjSy,
-                x0, y0, x1, y1, rx, ry, taps, stepX, stepY, clips, opacity);
-        return true;
-    }
-
-    @Override
-    public boolean drawTexture(Matrix2D pose, long handle, int imgW, int imgH, float bx0, float by0, float bx1, float by1,
-                               float px0, float py0, float sx, float sy,
-                               float x0, float y0, float x1, float y1, float[] rx, float[] ry, GpuClip[] clips, float opacity) {
-        if (handle <= 0 || handle > Integer.MAX_VALUE || imgW <= 0 || imgH <= 0 || imgW > 16384 || imgH > 16384) return false;
-        if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 2048)) return false;
-        flushOverlay();
-        GpuTexture tex = wrapExternalCached(handle, imgW, imgH);
-        pushRectImage(pose, tex, imgW, imgH, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
-        return true;
-    }
-
-    private GpuTexture wrapExternalCached(long handle, int w, int h) {
-        GpuTexture t = externalTexCache.get(handle);
-        if (t != null && t.width() == w && t.height() == h) return t;
-        if (t != null) t.close();
-        t = device.wrapExternal(handle, w, h);
-        externalTexCache.put(handle, t);
-        return t;
-    }
-
-    @Override
-    public boolean drawScene3D(Matrix2D pose, Scene3DWorld world, int fboW, int fboH,
-                               float x0, float y0, float x1, float y1,
-                               float[] rx, float[] ry, GpuClip[] clips, float opacity) {
-        if (world == null || fboW <= 0 || fboH <= 0 || !(x1 > x0) || !(y1 > y0)) return false;
-        if (!acceptsRectImage(pose, x0, y0, x1, y1, rx, ry, clips, opacity, 2048)) return false;
-        flushOverlay();
-        endPass();
-        if (scene3dRenderer == null) {
-            scene3dRenderer = new Scene3DRenderer(device);
-        }
-        GpuTexture tex = scene3dRenderer.render(activeFrame, world, fboW, fboH);
-        float w = x1 - x0, h = y1 - y0;
-        boolean flip = device.caps().bottomUpFramebuffer();
-        float sx = (float) fboW / w;
-        float py0 = flip ? y1 : y0;
-        float sy = flip ? -(float) fboH / h : (float) fboH / h;
-        pushRectImage(pose, tex, fboW, fboH, x0, y0, x1, y1, x0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, clips, opacity);
-        return true;
-    }
-
-    @Override
-    public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) {
-        if (world == null || fboW <= 0 || fboH <= 0) return null;
-        if (scene3dRenderer == null) {
-            scene3dRenderer = new Scene3DRenderer(device);
-        }
-        Pixmap pm = new Pixmap(fboW, fboH);
-        if (activeFrame != null) {
-            endPass();
-            GpuTexture tex = scene3dRenderer.render(activeFrame, world, fboW, fboH);
-            scene3dRenderer.readTexturePixelsArgb(activeFrame, tex, fboW, fboH, pm.pixels());
-        } else {
-            host.enter();
-            try {
-                GpuTexture tex = scene3dRenderer.render(world, fboW, fboH);
-                int[] argb = scene3dRenderer.readTexturePixelsArgb(tex, fboW, fboH);
-                System.arraycopy(argb, 0, pm.pixels(), 0, Math.min(argb.length, pm.pixels().length));
-            } finally {
-                host.exit();
-            }
-        }
-        return pm;
-    }
-
-    private boolean acceptsRectImage(Matrix2D pose, float bx0, float by0, float bx1, float by1, float[] rx, float[] ry,
-                                     GpuClip[] clips, float opacity, int maskBit) {
-        if (rects == null || (RectStream.opMask & maskBit) == 0) return false;
-        float m = 1f / Math.max((float) pose.meanScale(), 0.01f);
-        return rects.acceptsImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, rx, ry, clips, opacity);
-    }
-
-    private void pushRectImage(Matrix2D pose, GpuTexture tex, int imgW, int imgH, float bx0, float by0, float bx1, float by1,
-                               float px0, float py0, float sx, float sy, float x0, float y0, float x1, float y1,
-                               float[] rx, float[] ry, int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
-        float m = 1f / Math.max((float) pose.meanScale(), 0.01f);
-        if (rects.pending() > 0 && rectRunImg != null && rectRunImg != tex) drainRects();
-        beforeRectTreeShape(pose, bx0 - m, by0 - m, bx1 + m, by1 + m);
-        rectRunImg = tex;
-        rects.pushImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH,
-                taps, stepX, stepY, clips, opacity);
-        gpuImages++;
-    }
-
-    private GpuTexture imageTexture(Pixmap image) {
-        ImageTextureCache.Entry e = imageTex.get(image);
-        if (e != null) {
-            GpuTexture tex = (GpuTexture) e.handle;
-            if (e.version != image.version()) {
-                flushAll();
-                endPass();
-                uploadArgbFull(tex, image);
-                e.version = image.version();
-            }
-            return tex;
-        }
-        if (imageTex.isFull()) {
-            ImageTextureCache.Entry old = imageTex.evictOldest();
-            GpuTexture oldTex = (GpuTexture) old.handle;
-            if (oldTex == rectRunImg) flushAll();
-            oldTex.close();
-        }
-        endPass();
-        GpuTexture tex = device.createTexture(TextureDesc.rgba8Linear(image.width(), image.height(), false));
-        uploadArgbFull(tex, image);
-        imageTex.putHandle(image, tex, image.version());
-        return tex;
-    }
-
-    private void uploadArgbFull(GpuTexture dst, Pixmap pm) {
-        int w = pm.width(), h = pm.height();
-        int[] src = pm.pixels();
-        int bytes = w * h * 4;
-        ByteBuffer buf = ensureScratchRgba(bytes);
-        IntBuffer ib = buf.asIntBuffer();
-        for (int i = 0; i < src.length; i++) {
-            ib.put(Integer.rotateLeft(src[i], 8));
-        }
-        buf.limit(bytes).position(0);
-        activeFrame.upload(dst, 0, 0, w, h, buf);
-    }
-
-    private ByteBuffer ensureScratchRgba(int bytes) {
+    ByteBuffer ensureScratchRgba(int bytes) {
         if (scratchRgbaBuf == null || scratchRgbaBuf.capacity() < bytes) {
             scratchRgbaBuf = ByteBuffer.allocateDirect(Math.max(bytes, 4096)).order(ByteOrder.BIG_ENDIAN);
         }
@@ -980,14 +642,8 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         seenScrollToken.clear();
     }
 
-    @Override
-    public RetainPlan planScrollLayer(GpuScrollLayer l) {
-        int[] bb = l.bounds();
-        return planScrollLayerBounds(l.key(), l.token(), l.pose(), bb[0], bb[1], bb[2], bb[3]);
-    }
-
-    @Override
-    public RetainPlan planScrollLayerBounds(String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
+    /** スクロールの中身を保持層にするか（{@code GpuLayerSink#planScrollLayerBounds}。画布から呼ばれる）。 */
+    RetainPlan planScrollLayerBounds(String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
         RetainPlan NONE = RetainPlan.NONE;
         if (!com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on() || !retainScrollLayers || retainOverflow || rects == null || closed || !layerStack.isEmpty()) return NONE;
         if ((long) (x1 - x0) * (y1 - y0) * 8L < (long) width * height) return NONE;
@@ -1024,8 +680,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return a != null && a.a() == b.a() && a.b() == b.b() && a.c() == b.c() && a.d() == b.d();
     }
 
-    @Override
-    public void beginScrollLayer(GpuScrollLayer l) {
+    void beginScrollLayer(GpuScrollLayer l) {
         Retained r = retained.get(l.key());
         if (r == null) return;
         flushAll();
@@ -1037,8 +692,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         layerStack.add(e);
     }
 
-    @Override
-    public boolean endScrollLayer(GpuScrollLayer l) {
+    boolean endScrollLayer(GpuScrollLayer l) {
         if (layerStack.isEmpty() || !l.key().equals(layerStack.get(layerStack.size() - 1).retainKey)) return false;
         flushAll();
         endPass();
@@ -1054,8 +708,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         return true;
     }
 
-    @Override
-    public void drawScrollLayer(GpuScrollLayer l) {
+    void drawScrollLayer(GpuScrollLayer l) {
         Retained r = retained.get(l.key());
         if (r == null || r.token == null) return;
         scrollLayersSkipped++;
@@ -1067,10 +720,10 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         float x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(width, b[2]), y1 = Math.min(height, b[3]);
         if (x1 <= x0 || y1 <= y0) return;
         float[] zero = new float[4];
-        if (!acceptsRectImage(Matrix2D.IDENTITY, x0, y0, x1, y1, zero, zero, l.clip(), 1f, 2048)) return;
+        if (!canvas.acceptsRectImage(Matrix2D.IDENTITY, x0, y0, x1, y1, zero, zero, l.clip(), 1f, 2048)) return;
         boolean flip = device.caps().bottomUpFramebuffer(); // 層の行の向きは API に依る（GL は下から上・Vulkan は上から下。以前は GL 決め打ちで Vulkan だけ上下反転。T2b）
         flushOverlay();
-        pushRectImage(Matrix2D.IDENTITY, r.layer, width, height, x0, y0, x1, y1, dx, flip ? dy + height : dy, 1f, flip ? -1f : 1f, x0, y0, x1, y1, zero, zero, 1, 0f, 0f, l.clip(), 1f);
+        canvas.pushRectImage(Matrix2D.IDENTITY, r.layer, width, height, x0, y0, x1, y1, dx, flip ? dy + height : dy, 1f, flip ? -1f : 1f, x0, y0, x1, y1, zero, zero, 1, 0f, 0f, l.clip(), 1f);
     }
 
     // ------------------------------------------------------------------ 結果・表示・終了
@@ -1115,7 +768,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
         try {
             releaseRetained();
             if (rects != null) { rects.close(); rects = null; }
-            if (scene3dRenderer != null) { scene3dRenderer.close(); scene3dRenderer = null; }
+            canvas.close();
             if (texBlendPipeline != null) { texBlendPipeline.close(); texBlendPipeline = null; }
             if (texCopyPipeline != null) { texCopyPipeline.close(); texCopyPipeline = null; }
             if (fxBlendPipeline != null) { fxBlendPipeline.close(); fxBlendPipeline = null; }
@@ -1125,11 +778,7 @@ public final class GpuRenderBackend implements RenderBackend, GpuSink {
             layerPool.clear();
             if (mainTarget != null) { mainTarget.close(); mainTarget = null; }
             if (overlayTex != null) { overlayTex.close(); overlayTex = null; }
-            if (atlasTex != null) { atlasTex.close(); atlasTex = null; }
             if (dummyTex != null) { dummyTex.close(); dummyTex = null; }
-            for (Object h : imageTex.clearHandles()) ((GpuTexture) h).close();
-            for (GpuTexture t : externalTexCache.values()) t.close();
-            externalTexCache.clear();
         } finally {
             host.exit();
             host.close();
