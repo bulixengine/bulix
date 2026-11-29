@@ -110,7 +110,8 @@ core/
 ├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
 ├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
 ├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・DynamicSceneState）、
-│             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描画モデル（DisplayItem・BoxDecorations・Gradients）
+│             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描く項目の読み口（model/PaintItem・
+│             命令の語を読む scene/OpItem）、描画モデル（列だけのフレームの DisplayItem・BoxDecorations・Gradients）
 └── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
               システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）
 ```

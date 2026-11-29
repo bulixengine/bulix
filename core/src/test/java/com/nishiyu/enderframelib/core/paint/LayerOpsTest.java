@@ -68,10 +68,10 @@ class LayerOpsTest {
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.w()).append(',').append(it.h())
                     .append(" c=").append(it.color()).append(" bg=").append(it.bgColor()).append(" r=").append(it.radius())
                     .append(" f=").append(it.flags());
-            if (it.meta() != null && it.meta().clipRect() != null) {
-                for (var part : it.meta().clipRect().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));
+            if (it.metaValue() != null && it.metaValue().clipRect() != null) {
+                for (var part : it.metaValue().clipRect().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));
             }
-            if (it.meta() != null && it.meta().hints().shadowShape() != null) sb.append(" shadow=").append(it.meta().hints().shadowShape());
+            if (it.metaValue() != null && it.metaValue().hints().shadowShape() != null) sb.append(" shadow=").append(it.metaValue().hints().shadowShape());
             out.add(sb.toString());
         }
         return out;

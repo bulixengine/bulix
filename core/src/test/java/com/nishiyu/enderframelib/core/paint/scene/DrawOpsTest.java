@@ -76,7 +76,7 @@ class DrawOpsTest {
         assertEquals(45f, c.rot());
         assertEquals(250, c.transitionDuration());
         assertSame(anim, c.animDef());
-        assertEquals(META, c.meta());
+        assertEquals(META, c.metaValue());
         assertFalse(c.hasLine());
 
         assertTrue(c.next());
@@ -90,7 +90,7 @@ class DrawOpsTest {
         assertEquals(1f, c.sx());
         assertEquals(1f, c.sy());
         assertSame(AnimationSpec.NONE, c.animDef());
-        assertNull(c.meta());
+        assertNull(c.metaValue());
         assertFalse(c.next());
         assertEquals(2 + 4, ops.words() - wordsOfFirst(ops), "既定値だけの命令は頭の 2 語と座標の 4 語だけ");
     }
@@ -100,7 +100,7 @@ class DrawOpsTest {
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
         c.next();
         b.add(c.type(), c.flags(), c.fitMode(), c.baseNodeId(), c.id(), c.key(), c.x(), c.y(), c.w(), c.h(), c.text(), c.color(), c.bgColor(),
-                c.events(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(), c.meta(),
+                c.events(), c.radius(), c.opacity(), c.tx(), c.ty(), c.sx(), c.sy(), c.rot(), c.transitionDuration(), c.animDef(), c.metaValue(),
                 false, 0f, 0f, -1);
         return b.freeze().words();
     }
@@ -170,9 +170,11 @@ class DrawOpsTest {
         assertTrue(c.hasLine());
         assertEquals(9.5f, c.baseline());
         assertEquals(12f, c.lineHeight());
-        assertEquals(9.5f, c.lineMeta(c.meta()).baseline());
-        assertEquals(12f, c.lineMeta(c.meta()).lineHeight());
-        assertEquals(13f, c.lineMeta(c.meta()).fontHeight(), "行の値のほかは共有のメタのまま");
+        OpItem item = new OpItem(false);
+        c.load(item); // 描く項目は語から写す（M3b-4.29）
+        assertEquals(9.5f, item.baseline());
+        assertEquals(12f, item.lineHeight());
+        assertEquals(13f, item.fontHeight(), "行の値のほかは共有のメタのまま");
         assertFalse(c.next());
 
         c.reset(b);
@@ -209,17 +211,17 @@ class DrawOpsTest {
 
         DrawOps.Cursor c = new DrawOps.Cursor().reset(b);
         assertTrue(c.next());
-        assertSame(withLayer, c.meta());
+        assertSame(withLayer, c.metaValue());
         assertEquals("n_tsh0", c.id());
         assertTrue(c.next());
-        assertSame(RenderMeta.EMPTY, c.meta());
+        assertSame(RenderMeta.EMPTY, c.metaValue());
         assertEquals("w", c.text());
         assertEquals(3f, c.baseline());
         assertEquals("n_txt_1", c.id());
         assertTrue(c.next());
         assertEquals(7f, c.x());
         assertEquals(9, c.color());
-        assertSame(META, c.meta());
+        assertSame(META, c.metaValue());
         assertEquals("n_bg", c.id());
         assertFalse(c.next());
 
@@ -259,12 +261,16 @@ class DrawOpsTest {
         DrawOps.Cursor c = new DrawOps.Cursor().reset(ops);
         for (RenderMeta m : metas) {
             assertTrue(c.next());
-            RenderMeta first = c.meta();
+            RenderMeta first = c.metaValue();
             assertEquals(m, first, "メタは値の等しいものに戻る");
             assertEquals(Float.floatToRawIntBits(m.fontHeight()), Float.floatToRawIntBits(first.fontHeight()));
             assertEquals(m.hints().parentKey(), first.hints().parentKey());
+            OpItem item = new OpItem(false);
+            c.load(item); // 語から写した欄は、値に戻したメタの欄と同じ（M3b-4.29）
+            item.place(0, 0, 0, 0, item.metaClip(), 0f, 0f, null); // 組み立ての文脈を足さない（命令のクリップのまま）
+            assertEquals(m, item.metaValue(), "語から写した項目のメタも値の等しいものになる");
             assertTrue(c.next());
-            assertSame(first, c.meta(), "同じ列を読む間は 1 つのメタを 1 度だけ作る");
+            assertEquals(first, c.metaValue(), "同じ命令の表の欄を共有するメタは同じ値に戻る");
         }
         int hintObjects = 0;
         for (int i = 0; i < ops.refCount(); i++) {

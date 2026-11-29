@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
@@ -72,9 +72,9 @@ public final class AlphaMask {
      * 画像の項目の中の点（項目の左上が原点の局所座標）が、画像の不透明な画素の上か。{@code object-fit} / {@code object-position} で置かれた
      * 画像の範囲の外（余白）は透明扱い。{@code cssW / cssH} は画像の固有の大きさ（CSS px）。
      */
-    public boolean hitsItem(DisplayItem el, double localX, double localY, float cssW, float cssH) {
+    public boolean hitsItem(PaintItem el, double localX, double localY, float cssW, float cssH) {
         String position = el.events() != null ? el.events().get("object-position") : null;
-        float fontPx = el.meta() != null && el.meta().fontHeight() > 0 ? el.meta().fontHeight() : 16f;
+        float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
         ImageFitMode fit = el.fitMode() != null ? el.fitMode() : ImageFitMode.FILL;
         return hitsRect(localX, localY, el.width(), el.height(), cssW, cssH, fit, position, fontPx);
     }

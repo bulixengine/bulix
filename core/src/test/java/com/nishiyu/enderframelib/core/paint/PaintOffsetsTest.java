@@ -123,7 +123,7 @@ class PaintOffsetsTest {
             float[] f = {Float.NaN};
             walker.run(com.nishiyu.enderframelib.core.paint.PreparedFrame.full(com.nishiyu.enderframelib.core.paint.RenderFrame.of(List.of(scrollNode, child), o.snapshot(), 1000)), Matrix2D.IDENTITY, new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
-                @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { f[0] = (float) item.owner("s_scrollc").pose().f(); }
+                @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { f[0] = (float) item.owner("s_scrollc").pose().f(); }
             }, null);
             assertEquals(-10.5f, f[0], 1e-4f);
             assertEquals(-10.3f, o.dy("s_scrollc"), "元の PaintOffsets は丸めで上書きしない");

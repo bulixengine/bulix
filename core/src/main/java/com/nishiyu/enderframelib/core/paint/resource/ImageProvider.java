@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.resource;
 
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.CropSrc;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
@@ -53,7 +54,7 @@ public interface ImageProvider {
      *
      * <p>返す {@link Image#pixmap()} を使い回して中身を書き換えるなら、そのたびに {@code Pixmap.markChanged()} を呼ぶ。
      */
-    default Image load(com.nishiyu.enderframelib.core.paint.model.DisplayItem item, int boxW, int boxH) {
+    default Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
         // <canvas> の text は要素の id で画像の出所ではない。画素を持つ側（ホスト）が上書きして渡す
         if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS) return null;
         String src = item.text();
@@ -119,7 +120,7 @@ public interface ImageProvider {
         }
 
         @Override
-        public Image load(com.nishiyu.enderframelib.core.paint.model.DisplayItem item, int boxW, int boxH) {
+        public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
             return delegate.load(item, boxW, boxH);
         }
 
@@ -164,7 +165,7 @@ public interface ImageProvider {
         }
 
         /** 動画（{@code http(s)} のみ。ローカルのパスをデコーダへ渡さない）。映像だけを窓に出す。 */
-        private Image video(com.nishiyu.enderframelib.core.paint.model.DisplayItem item) {
+        private Image video(com.nishiyu.enderframelib.core.paint.model.PaintItem item) {
             String src = item.text();
             if (remote == null || !MediaUrls.isSupportedExternalVideoUrl(src)) return null;
             VideoPlayer v = videos.get(src);
@@ -185,7 +186,7 @@ public interface ImageProvider {
          * GIF でなければ（動画など）通常の画像の引き方。
          */
         @Override
-        public Image load(com.nishiyu.enderframelib.core.paint.model.DisplayItem item, int boxW, int boxH) {
+        public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
             if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.VIDEO && item.text() != null) {
                 GifAnimation.Player p = mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
                 if (p != null) {

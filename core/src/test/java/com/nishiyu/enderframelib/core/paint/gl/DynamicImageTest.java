@@ -44,8 +44,8 @@ class DynamicImageTest {
                 }
 
                 @Override
-                public Image load(DisplayItem item, int w, int h) {
-                    seen.add(item);
+                public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int w, int h) {
+                    seen.add(com.nishiyu.enderframelib.common.TestItems.value(item));
                     return "dyn:frame".equals(item.text()) ? new Image(frame, 4, 4) : null;
                 }
             };

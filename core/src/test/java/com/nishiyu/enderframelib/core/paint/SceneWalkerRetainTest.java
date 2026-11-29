@@ -57,7 +57,7 @@ class SceneWalkerRetainTest {
         @Override public void syncLayers(List<Group> want) { }
 
         @Override
-        public void drawItem(DisplayItem el, LayerContext.Item item, float flat) {
+        public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
             drawn.add(el.id() + (contentId != null && item.owner(contentId) != null ? "|c" : ""));
         }
 

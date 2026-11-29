@@ -473,7 +473,7 @@ class SoftwareRenderBackendTest {
         SoftwareRenderBackend s = new SoftwareRenderBackend(60, 40);
         s.images(new ImageProvider() {
             @Override public Image load(String src, int w, int h) { return null; }
-            @Override public Image load(com.nishiyu.enderframelib.core.paint.model.DisplayItem it, int w, int h) {
+            @Override public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem it, int w, int h) {
                 return it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS ? new Image(pm, 4, 4) : null;
             }
         });

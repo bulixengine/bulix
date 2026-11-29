@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.ValueKeywords;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
@@ -11,7 +12,7 @@ public final class DisplayItemFonts {
     private DisplayItemFonts() {}
 
     /** 描画要素に載っている指定から、測定と同じ {@link FontStyle} を作る。 */
-    public static FontStyle fontStyleFor(DisplayItem el, float fontSizePx) {
+    public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {
         Map<String, String> ev = el.events() != null ? el.events() : Map.of();
         int weight = ValueKeywords.numericFontWeight(ev.get("font-weight"));
         String style = ev.getOrDefault("font-style", "normal").trim();

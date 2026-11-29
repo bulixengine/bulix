@@ -16,11 +16,10 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 import com.nishiyu.enderframelib.core.paint.emit.GpuLayerAttempt;
 import com.nishiyu.enderframelib.core.paint.emit.GpuRoute;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
@@ -210,7 +209,7 @@ public final class SceneRasterizer {
     private final Painter painter = new Painter() {
         @Override public boolean beginWalk(SceneDamage.Rects damage) { return SceneRasterizer.this.beginWalk(damage); }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
-        @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
+        @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
         @Override public void drawRetained(LayerContext.Content content) { retain.draw(content); }
         @Override public void beginRetained(LayerContext.Content content) { retain.begin(content); }
@@ -267,7 +266,7 @@ public final class SceneRasterizer {
      * 文字はあふれて箱の外へ出うるので、横方向は見ず、縦方向だけを余白つきで見る（箱の縦のはみ出しは行の高さ程度）。
      * 影の部品の矩形は、ぼかしが消える所までの広さを既に含む。シーン（3D）は箱の外へ描きうるので省かない。
      */
-    private boolean outsideClip(DisplayItem el, Matrix2D pose, Clip clip) {
+    private boolean outsideClip(PaintItem el, Matrix2D pose, Clip clip) {
         if (clips.recording()) { // 記録中は clip を見ない（null 可）
             // 保持する層への記録中はコンテナの切り取りを外しているので、層の実体（描画先と同じ大きさ）の範囲で判定する（段階 1b）
             return outsideBox(el, pose, 0, 0, raster.targetWidth(), raster.targetHeight());
@@ -282,7 +281,7 @@ public final class SceneRasterizer {
         return right + CULL_PAD < x0 || left - CULL_PAD > x1;
     }
 
-    private boolean outsideBox(DisplayItem el, Matrix2D pose, double cx0, double cy0, double cx1, double cy1) {
+    private boolean outsideBox(PaintItem el, Matrix2D pose, double cx0, double cy0, double cx1, double cy1) {
         ElementType type = el.type();
         if (type == ElementType.SCENE || type == ElementType.NODE) return false;
         if (!pose.isFinite()) return false;
@@ -293,7 +292,7 @@ public final class SceneRasterizer {
         return outsideBoxFor(b[1], b[3], b[0], b[2], pad, overflowsSideways, cx0, cy0, cx1, cy1);
     }
 
-    private void drawItem(DisplayItem el, LayerContext.Item item, float flat) {
+    private void drawItem(PaintItem el, LayerContext.Item item, float flat) {
         clips.context(item); // 項目を描く間、クリップの持ち主（項目自身・祖先の箱）はこの文脈から引く（TextRaster の箱の切り取りも）
         try {
             drawItemIn(el, item, flat);
@@ -302,8 +301,7 @@ public final class SceneRasterizer {
         }
     }
 
-    private void drawItemIn(DisplayItem el, LayerContext.Item item, float flat) {
-        clips.sync(walker.generation());
+    private void drawItemIn(PaintItem el, LayerContext.Item item, float flat) {
         Resolved res = item.resolved();
         if (res.opacity() <= 0.005f) return;
         float opacity = res.residual() * flat;
@@ -326,14 +324,14 @@ public final class SceneRasterizer {
 
     private final float[] scratchRx = new float[4], scratchRy = new float[4];
 
-    private void drawItemBody(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    private void drawItemBody(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         radii(el, anim, scratchRx, scratchRy);
         float[] rx = scratchRx, ry = scratchRy;
         ElementType type = el.type();
 
         if (type == ElementType.CIRCLE_BORDER && itemRaster.drawCircleBorder(el, anim, res, clip, opacity)) return;
         if (type == ElementType.ROUNDED_BORDER) {
-            RoundedBorderSpec spec = el.meta() != null ? el.meta().roundedBorder() : null;
+            RoundedBorderSpec spec = el.roundedBorder();
             if (spec != null) itemRaster.drawRoundedBorder(el, spec, rx, ry, res, clip, opacity);
             return;
         }
@@ -359,10 +357,9 @@ public final class SceneRasterizer {
     }
 
     /** 角ごとの横・縦の半径（左上・右上・右下・左下の順）。要素の箱に収まるよう切り詰める。 */
-    private static void radii(DisplayItem el, AnimatedValues anim, float[] rx, float[] ry) {
-        RenderMeta meta = el.meta();
+    private static void radii(PaintItem el, AnimatedValues anim, float[] rx, float[] ry) {
         float w = el.width(), h = el.height();
-        Corners c = meta != null ? meta.borderRadii() : null;
+        Corners c = el.borderRadii();
         if (c != null && c.isElliptical()) {
             float hw = w / 2f, hh = h / 2f;
             setEllipticalRadius(rx, ry, 0, c.topLeft(), c.topLeftV(), hw, hh);

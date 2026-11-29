@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 
@@ -57,7 +58,7 @@ public record RenderFrame(List<DisplayItem> items, List<DisplayItem> overlays, P
      * このフレームで描かない項目の述語（{@link #exclude} の要素が自分で塗る部品。除くものが無い・シーンが無ければ null）。フレームごとに 1 度
      * 作り、項目ごとに引く。
      */
-    public java.util.function.Predicate<DisplayItem> excluded() {
+    public java.util.function.Predicate<PaintItem> excluded() {
         return exclude == null || scene == null ? null : exclude.itemsIn(scene.scene());
     }
 

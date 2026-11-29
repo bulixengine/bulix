@@ -2,14 +2,11 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.ClipShape;
-import com.nishiyu.enderframelib.core.paint.model.FilterOp;
-import com.nishiyu.enderframelib.core.paint.model.RenderHints;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
-import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -18,7 +15,6 @@ import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -193,7 +189,7 @@ public final class SceneDamage {
         this.dynA = prevDyn;
         this.dynB = cur;
         try {
-            diff(PlacedLayer.root(prevScene.root), PlacedLayer.root(scene.root));
+            diff(PlacedLayer.root(prevScene.root), PlacedLayer.root(scene.root), null);
         } finally {
             this.dynA = null;
             this.dynB = null;
@@ -241,16 +237,19 @@ public final class SceneDamage {
 
     // ---- 対にしてたどる ----
 
-    /** 対にした箱 {@code a}（前）・{@code b}（今）の違いを足す。鎖は {@code b} の祖先のもの（同じ枠の対だけが下りるので前も同じ）。 */
-    private void diff(PlacedLayer a, PlacedLayer b) {
+    /**
+     * 対にした箱 {@code a}（前）・{@code b}（今）の違いを足す。鎖は {@code b} の祖先のもの（同じ枠の対だけが下りるので前も同じ）。
+     * {@code window} は祖先の両方向を切るコンテナの窓（{@link LayerFrames#windowFor}。無ければ null）で、窓の外のチャンクは対にしない。
+     */
+    private void diff(PlacedLayer a, PlacedLayer b, float[] window) {
         if (out.full) return;
         visitedPairs++;
         SceneLayer la = a.layer, lb = b.layer;
         // 使い回した層が同じ位置: 部分木ごと同じ（スクロール量の変わったコンテナを含む部分木だけは、そこまで下りる）
         if (la == lb && a.x == b.x && a.y == b.y && !onPath.containsKey(lb)) return;
-        if (!sameFrame(a, b)) {
-            subtree(a, dynA);
-            subtree(b, dynB);
+        if (!LayerFrames.sameFrame(a, b)) {
+            subtree(a, dynA, window);
+            subtree(b, dynB, window);
             return;
         }
         int mark = chain.n;
@@ -260,8 +259,8 @@ public final class SceneDamage {
             if (scrolledHere) {
                 if ((lb.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) { out.setFull("hoisted-in-scroller"); return; }
                 if (!(la.clipsX() && la.clipsY() && lb.clipsX() && lb.clipsY())) { // 片方の軸だけ切る: 中身が枠の外へはみ出す
-                    subtree(a, dynA);
-                    subtree(b, dynB);
+                    subtree(a, dynA, window);
+                    subtree(b, dynB, window);
                     return;
                 }
                 own(a);
@@ -272,8 +271,11 @@ public final class SceneDamage {
             if (la != lb && ownDiffers(la, lb)) {
                 own(a);
                 own(b);
+            } else if (la != lb && (la.scrollWidth != lb.scrollWidth || la.scrollHeight != lb.scrollHeight)) {
+                scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
+                scrollbars(b);
             }
-            if (la.children != lb.children || onPath.containsKey(lb)) children(a, b);
+            if (la.children != lb.children || onPath.containsKey(lb)) children(a, b, LayerFrames.windowFor(b, window));
         } finally {
             chain.n = mark;
         }
@@ -282,15 +284,22 @@ public final class SceneDamage {
     /**
      * 子を対にする: 同じ層 → 同じレイアウトの箱 → 同じ節。対にならない子・描く順の入れ替わった子は部分木を足す。
      * 前と同じ位置の同じチャンク（{@code ==}。{@code SceneEmitter} が使い回したもの）は、中の層が全部自分と同じ位置で対になり違いが
-     * 無いので下りない（スクロール量の変わったコンテナへの道の層を含むチャンクは下りる）。親が同じ位置（{@link #sameFrame}）で、
+     * 無いので下りない（スクロール量の変わったコンテナへの道の層を含むチャンクは下りる）。親が同じ位置（{@link LayerFrames#sameFrame}）で、
      * 原点の箱のスクロールが変わっていない（変わったコンテナは {@link #diff} が中へ下りない）ので、チャンクの中の子の位置も前と同じ。
      * 子を対にする表は、違うチャンクがあるときだけ作る。
+     *
+     * <p><b>窓の外のチャンクは対にしない</b>（M3b-4.29。決定 Y）: 祖先の両方向を切るコンテナの窓 {@code window} があれば、前と今のどちらでも
+     * 包含矩形（塗る範囲）が窓の外のチャンクは、中の子が見えない（前も今も）ので、対にも表にも入れない。窓の中の子の相手が窓の外のチャンクに
+     * あれば、相手の無い子として部分木を足す（保守的）。費用は窓にかかるチャンクに比例する（以前は中身の伸びたコンテナを枠ごと足して下りず、
+     * 範囲をつまみの帯に絞ると、窓の外でずれた子を全部対にしていた）。</p>
      */
-    private void children(PlacedLayer a, PlacedLayer b) {
+    private void children(PlacedLayer a, PlacedLayer b, float[] window) {
         SceneChildren ac = a.layer.children, bc = b.layer.children;
         int an = ac.size;
         int[] aBase = new int[ac.chunks.length + 1];
         for (int k = 0; k < ac.chunks.length; k++) aBase[k + 1] = aBase[k] + ac.chunks[k].layers.length;
+        boolean[] aSeen = window == null ? null : new boolean[ac.chunks.length];
+        if (aSeen != null) for (int k = 0; k < ac.chunks.length; k++) aSeen[k] = !outside(a, ac, k, dynA, window);
         boolean[] used = new boolean[an];
         IdentityHashMap<Object, Integer> byLayer = null, byBox = null, byNode = null;
         int lastMatched = -1;
@@ -303,13 +312,20 @@ public final class SceneDamage {
                 skippedChunks++;
                 continue;
             }
+            if (window != null && outside(b, bc, k, dynB, window)) { // 今は見えない（前の子の跡は前の側の窓の中のチャンクが足す）
+                skippedChunks++;
+                continue;
+            }
             if (byLayer == null) {
-                byLayer = new IdentityHashMap<>(an * 2);
-                byBox = new IdentityHashMap<>(an * 2);
-                byNode = new IdentityHashMap<>(an * 2);
-                int i = 0;
-                for (SceneChunk ak : ac.chunks) {
-                    for (SceneLayer l : ak.layers) {
+                int size = 0;
+                for (int ak = 0; ak < ac.chunks.length; ak++) if (aSeen == null || aSeen[ak]) size += ac.chunks[ak].layers.length;
+                byLayer = new IdentityHashMap<>(size * 2);
+                byBox = new IdentityHashMap<>(size * 2);
+                byNode = new IdentityHashMap<>(size * 2);
+                for (int ak = 0; ak < ac.chunks.length; ak++) {
+                    if (aSeen != null && !aSeen[ak]) continue;
+                    int i = aBase[ak];
+                    for (SceneLayer l : ac.chunks[ak].layers) {
                         byLayer.putIfAbsent(l, i);
                         if (l.frag != null && l.frag.box != null) byBox.putIfAbsent(l.frag.box, i);
                         if (l.node != null && !l.anonymous()) byNode.putIfAbsent(l.node, i);
@@ -324,21 +340,42 @@ public final class SceneDamage {
                 if (i < 0 && l.frag != null && l.frag.box != null) i = take(byBox, l.frag.box, used);
                 if (i < 0 && l.node != null && !l.anonymous()) i = take(byNode, l.node, used);
                 if (i < 0) {
-                    subtree(nb, dynB);
+                    subtree(nb, dynB, window);
                     continue;
                 }
                 used[i] = true;
                 PlacedLayer na = childAt(a, aBase, i);
                 if (i < lastMatched) { // 描く順が入れ替わった（重なりの順が変わりうる）
-                    subtree(na, dynA);
-                    subtree(nb, dynB);
+                    subtree(na, dynA, window);
+                    subtree(nb, dynB, window);
                     continue;
                 }
                 lastMatched = i;
-                diff(na, nb);
+                diff(na, nb, LayerFrames.windowOfChild(l, window));
             }
         }
-        for (int i = 0; i < an && !out.full; i++) if (!used[i]) subtree(childAt(a, aBase, i), dynA);
+        for (int k = 0; k < ac.chunks.length && !out.full; k++) {
+            if (aSeen != null && !aSeen[k]) continue; // 前も見えなかった
+            for (int i = aBase[k]; i < aBase[k + 1] && !out.full; i++) if (!used[i]) subtree(childAt(a, aBase, i), dynA, window);
+        }
+    }
+
+    /**
+     * 原点の箱 {@code p} の子の {@code k} 番目のチャンクの包含矩形（塗る範囲）が、窓 {@code window} の外か。包含矩形が塗る位置を表さないチャンク
+     * （{@code hasDynamicBounds}・sticky・アンカーの追従を持つもの）とスクロール量の変わったコンテナへの道を含むチャンクは外としない。
+     */
+    private boolean outside(PlacedLayer p, SceneChildren sc, int k, DynamicSceneState dyn, float[] window) {
+        if (!p.layer.isOrigin()) return false;
+        SceneChunk c = sc.chunks[k];
+        if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || onPathIn(c)) return false;
+        float bx = p.x, by = p.y;
+        if (p.layer.isScrollContainer()) {
+            bx -= dyn.scrollX(p.layer);
+            by -= dyn.scrollY(p.layer);
+        }
+        bx += sc.chunkX[k];
+        by += sc.chunkY[k];
+        return bx + c.maxX < window[0] || bx + c.minX > window[2] || by + c.maxY < window[1] || by + c.minY > window[3];
     }
 
     private static boolean unusedRange(boolean[] used, int from, int to) {
@@ -363,54 +400,6 @@ public final class SceneDamage {
     private static int take(IdentityHashMap<Object, Integer> index, Object key, boolean[] used) {
         Integer i = index.get(key);
         return i != null && !used[i] ? i : -1;
-    }
-
-    /**
-     * 子孫の写し方（位置・変形・効果・切り抜き・重なり）が同じか。大きさ・枠・余白は、それで子孫を切る・写す箱（はみ出しを切る・
-     * スクロールする・変形・効果・切り抜きを持つ）でだけ比べる（それ以外の箱の大きさの違いは自分の描画命令に現れる）。
-     */
-    private static boolean sameFrame(PlacedLayer a, PlacedLayer b) {
-        SceneLayer la = a.layer, lb = b.layer;
-        if (a.x != b.x || a.y != b.y) return false; // 動いた（祖先の移動・sticky）
-        if (la == lb) return true;
-        boolean sizeMatters = framesChildren(la) || framesChildren(lb);
-        if (sizeMatters && (la.w != lb.w || la.h != lb.h
-                || la.bT != lb.bT || la.bR != lb.bR || la.bB != lb.bB || la.bL != lb.bL
-                || la.pT != lb.pT || la.pR != lb.pR || la.pB != lb.pB || la.pL != lb.pL
-                || la.scrollWidth != lb.scrollWidth || la.scrollHeight != lb.scrollHeight)) return false;
-        return la.flags == lb.flags && la.stackingKind == lb.stackingKind && la.zIndex == lb.zIndex
-                && Objects.equals(la.transform, lb.transform) && sameEffects(la.effects, lb.effects) && sameClip(la.clip, lb.clip)
-                && Objects.equals(la.sticky, lb.sticky) && la.follow == lb.follow;
-    }
-
-    /** 大きさ・枠・余白で子孫を切る・写す箱か。 */
-    private static boolean framesChildren(SceneLayer l) {
-        return l.clipsX() || l.clipsY() || l.isScrollContainer() || l.transform != null || l.effects != null || l.clip != null
-                || l.sticky != null || l.isCollapsedTable();
-    }
-
-    private static boolean sameEffects(LayerEffects x, LayerEffects y) {
-        if (x == y) return true;
-        if (x == null || y == null) return false;
-        return x.opacity() == y.opacity() && x.animatesOpacity() == y.animatesOpacity() && x.blendMode() == y.blendMode()
-                && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask()
-                && sameFilters(x.filters(), y.filters()) && sameFilters(x.backdropFilters(), y.backdropFilters())
-                && sameClip(x.backdropShape(), y.backdropShape());
-    }
-
-    private static boolean sameFilters(List<FilterOp> x, List<FilterOp> y) {
-        if (x.size() != y.size()) return false;
-        for (int i = 0; i < x.size(); i++) {
-            FilterOp p = x.get(i), q = y.get(i);
-            if (p.kind() != q.kind() || p.amount() != q.amount() || p.dx() != q.dx() || p.dy() != q.dy() || p.color() != q.color()
-                    || !Arrays.equals(p.matrix(), q.matrix())) return false;
-        }
-        return true;
-    }
-
-    private static boolean sameClip(ClipShape x, ClipShape y) {
-        if (x == y) return true;
-        return x != null && y != null && x.kind() == y.kind() && x.evenOdd() == y.evenOdd() && Arrays.equals(x.data(), y.data());
     }
 
     /**
@@ -441,14 +430,18 @@ public final class SceneDamage {
         if (l.displayNone()) return;
         if (l.isTopLayer() && l.backdrop() != null) { out.setFull("backdrop-pseudo"); return; } // ::backdrop はビューポート全体を覆う
         DrawOps ops = l.ops();
-        if ((ops.isEmpty() && l.hasSelf()) || l.wantsScrollbars() || l.backdrop() != null || hasMask(l) || l.verticalWrapper()) box(box);
+        if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l) || l.verticalWrapper()) box(box);
+        else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
         PlacedLayer op = box.originParent();
         float ox = op != null ? op.x : 0f, oy = op != null ? op.y : 0f;
-        DrawOps.Cursor it = cursor.reset(ops);
+        DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
         while (it.next()) {
+            // 錨（箱の錨・節の種類）は描かない。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す（M3b-4.29。
+            // 錨の付帯情報はスクロールできる範囲も持つので、中身が伸びるたびに枠を丸ごと足していた）
+            if ((it.flags() & DrawOps.ANCHOR) != 0 || it.type() == ElementType.NODE) continue;
             boolean fromOrigin = (it.flags() & DrawOps.BASE_ORIGIN_PARENT) != 0;
             float bx = fromOrigin ? ox : box.x, by = fromOrigin ? oy : box.y;
-            float pad = padOf(it.meta(), it.text(), it.h());
+            float pad = it.inkPad();
             add(bx + it.x() - pad, by + it.y() - pad, bx + it.x() + it.w() + pad, by + it.y() + it.h() + pad);
         }
         for (int i = 0, n = ops.runCount(); i < n; i++) {
@@ -458,20 +451,30 @@ public final class SceneDamage {
         }
     }
 
-    /** 箱の枠（border-box。スクロールバー・マスク・{@code ::backdrop} は枠の中）。 */
+    /** 箱のスクロールバーの溝の帯（つまみは溝の中を動く。{@link WalkSupport#verticalTrack}）。スクロールバーを持たない箱は何も足さない。 */
+    private void scrollbars(PlacedLayer box) {
+        SceneLayer l = box.layer;
+        if (!l.wantsScrollbars()) return;
+        float[] t = trackScratch;
+        if (WalkSupport.verticalTrack(l, box.x, box.y, t)) add(t[0] - PAD, t[1] - PAD, t[0] + t[2] + PAD, t[1] + t[3] + PAD);
+        if (WalkSupport.horizontalTrack(l, box.x, box.y, t)) add(t[0] - PAD, t[1] - PAD, t[0] + t[2] + PAD, t[1] + t[3] + PAD);
+    }
+
+    private final float[] trackScratch = new float[4];
+
+    /** 箱の枠（border-box。マスク・{@code ::backdrop} は枠の中）。 */
     private void box(PlacedLayer box) {
         add(box.x - PAD, box.y - PAD, box.x + box.layer.w + PAD, box.y + box.layer.h + PAD);
     }
 
-    /** 描画命令の余白（影のぼかし・文字の大きさ。旧 {@code DamagePlanner#estimateBounds} から引き継いだ規則）。 */
-    static float padOf(RenderMeta meta, String text, float h) {
-        RenderHints hints = meta != null ? meta.hints() : null;
-        return DrawOps.inkPad(meta != null ? meta.fontHeight() : 0f, hints != null ? hints.shadowBlur() : 0f,
-                text != null && !text.isEmpty(), h);
+    /** 描く項目の余白（影のぼかし・文字の大きさ。描画命令の {@link DrawOps.Cursor#inkPad} と同じ規則）。 */
+    static float padOf(PaintItem el) {
+        String text = el.text();
+        return DrawOps.inkPad(el.fontHeight(), el.shadowBlur(), text != null && !text.isEmpty(), el.height());
     }
 
     /** 部分木の範囲（自分・子孫。両方向を切る箱は子孫を枠で切るので下りない）。 */
-    private void subtree(PlacedLayer box, DynamicSceneState dyn) {
+    private void subtree(PlacedLayer box, DynamicSceneState dyn, float[] window) {
         if (out.full || box.layer.displayNone()) return;
         if (++depth > 256) { out.setFull("depth"); return; }
         int mark = chain.n;
@@ -483,8 +486,9 @@ public final class SceneDamage {
             if (clipsAll || l.children.size == 0) return;
             SceneChildren sc = l.children;
             for (int k = 0; k < sc.chunks.length; k++) {
+                if (window != null && outside(box, sc, k, dyn, window)) continue; // 見えない子は足さない（M3b-4.29）
                 for (SceneLayer c : sc.chunks[k].layers) {
-                    subtree(box.child(c, sc.chunkX[k], sc.chunkY[k], dyn), dyn);
+                    subtree(box.child(c, sc.chunkX[k], sc.chunkY[k], dyn), dyn, LayerFrames.windowOfChild(c, window));
                     if (out.full) return;
                 }
             }

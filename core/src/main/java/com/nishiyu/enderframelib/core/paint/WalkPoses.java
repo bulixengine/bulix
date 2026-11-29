@@ -2,11 +2,11 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -78,7 +78,7 @@ final class WalkPoses {
     }
 
     /** 項目 {@code el} の今の補間値。 */
-    AnimatedValues anim(DisplayItem el) {
+    AnimatedValues anim(PaintItem el) {
         return CssAnimator.stateFor(anims, el, now).getInterpolatedValues(now);
     }
 
@@ -101,7 +101,7 @@ final class WalkPoses {
     }
 
     /** 錨 {@code parent}（無ければ null）の下の項目 {@code el}（補間値 {@code av}）の姿勢。姿勢の変わらない項目は親の錨のものを共有する。 */
-    Resolved item(DisplayItem el, WalkAnchor parent, AnimatedValues av) {
+    Resolved item(PaintItem el, WalkAnchor parent, AnimatedValues av) {
         Resolved p = anchor(parent);
         return p != null && el.type() != ElementType.NODE && isIdentityGeometry(av) ? p : build(el, null, p, av);
     }
@@ -111,7 +111,7 @@ final class WalkPoses {
         if (id == null) return null;
         WalkAnchor a = from;
         for (int guard = 0; a != null && guard < 1024; guard++, a = a.parent) {
-            if (id.equals(a.item.id())) return anchor(a);
+            if (a.item.idIs(id)) return anchor(a);
         }
         return null;
     }
@@ -120,22 +120,21 @@ final class WalkPoses {
         return a.opacity() == 1f && a.tx() == 0f && a.ty() == 0f && a.sx() == 1f && a.sy() == 1f && a.rot() == 0f && a.skew() == 0f;
     }
 
-    private static boolean isScrollContent(DisplayItem it) {
-        return DisplayItem.partOrdinalOf(it.key()) == DisplayItem.PART_SCROLL_CONTENT
-                || (it.id() != null && it.id().endsWith(SceneWalker.SCROLL_CONTENT_SUFFIX));
+    private static boolean isScrollContent(PaintItem it) {
+        return DisplayItem.partOrdinalOf(it.key()) == DisplayItem.PART_SCROLL_CONTENT || it.isPart(SceneWalker.SCROLL_CONTENT_SUFFIX);
     }
 
     private static boolean hasFx(LayerSpec spec) { return spec != null && spec.hasEffects(); }
 
     /** 姿勢を作る（{@code a} は錨。項目なら null）。前のフレームの姿勢は使い回さない。 */
-    private Resolved build(DisplayItem el, WalkAnchor a, Resolved parent, AnimatedValues anim) {
+    private Resolved build(PaintItem el, WalkAnchor a, Resolved parent, AnimatedValues anim) {
         built++;
         Matrix2D base = parent != null ? parent.pose() : frame;
         float parentOpacity = parent != null ? parent.opacity() : 1f;
         float parentResidual = parent != null ? parent.residual() : 1f;
         List<Group> parentGroups = parent != null ? parent.groups() : List.of();
         boolean node = el.type() == ElementType.NODE;
-        boolean relOrigin = node && el.hints().relativeOrigin();
+        boolean relOrigin = node && el.relativeOrigin();
         float atx = anim.tx(), aty = anim.ty();
         if (node) {
             Integer k = offsetOf.isEmpty() || el.id() == null ? null : offsetOf.remove(el.id());
@@ -157,21 +156,20 @@ final class WalkPoses {
             float ty = aty + (relOrigin ? el.y() : 0f);
             pose = tx == 0f && ty == 0f ? base : PoseMath.translated(null, base, tx, ty);
         } else {
-            RenderMeta meta = el.meta();
-            float ox = meta != null ? meta.originX() : 0.5f, oy = meta != null ? meta.originY() : 0.5f;
+            float ox = el.originX(), oy = el.originY();
             double lx = (relOrigin ? 0.0 : el.x()) + el.width() * ox;
             double ly = (relOrigin ? 0.0 : el.y()) + el.height() * oy;
             double px = relOrigin ? el.x() : 0.0;
             double py = relOrigin ? el.y() : 0.0;
             pose = poseMath.transformed(null, base, anim, lx, ly, px + lx + atx, py + ly + aty);
         }
-        boolean fx = node && hasFx(el.hints().layer());
+        boolean fx = node && hasFx(el.layer());
         boolean group = node && (anim.opacity() < 0.999f || fx);
         List<Group> groups = parentGroups;
         if (group) {
             groups = new ArrayList<>(parentGroups.size() + 1);
             groups.addAll(parentGroups);
-            groups.add(new Group(el.id(), Math.max(0f, anim.opacity()), a != null ? seqOf(a) : -1, fx ? el.hints().layer() : null,
+            groups.add(new Group(el.id(), Math.max(0f, anim.opacity()), a != null ? seqOf(a) : -1, fx ? el.layer() : null,
                     new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, null, pose));
         }
         return new Resolved(pose, parentOpacity * anim.opacity(), parentResidual * (group ? 1f : anim.opacity()), groups, anim);

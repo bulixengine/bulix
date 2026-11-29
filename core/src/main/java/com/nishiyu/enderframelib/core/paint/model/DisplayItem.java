@@ -8,6 +8,9 @@ import java.util.Map;
 /**
  * レンダリングパイプラインで使用されるUI要素モデル。
  * 構造化メタデータ（RenderMeta）および型付きプロパティを保持する不変レコード。
+ *
+ * <p>M3b-4.29 から、シーンの描く項目は層の命令を語から読む読み口で、この値は列だけのフレーム・重ね描き・テストの列・MOD の重ね描きだけが作る。
+ * 描画側は {@link PaintItem} として読む（M3b-4.30 で消す）。</p>
  */
 public record DisplayItem(
         String id,
@@ -22,7 +25,7 @@ public record DisplayItem(
         long key,
         /** 不変の値オブジェクト {@link PaintCell}。読み出しは下のアクセサ経由。 */
         PaintCell cell
-) {
+) implements PaintItem {
     /** 互換用: {@code key} を {@link #keyOf(String)} で導く。 */
     public DisplayItem(String id, String baseNodeId, ElementType type, int x, int y, int width, int height, String text,
                        int color, int bgColor, Map<String, String> events, int radius, float opacity,
@@ -175,6 +178,34 @@ public record DisplayItem(
     public boolean hasPseudo() {
         return meta != null && meta.interactiveState();
     }
+
+    // ---- PaintItem: メタ・付帯情報の欄（メタの値から読む） ----
+
+    @Override public boolean hasMeta() { return meta != null; }
+    @Override public ClipRect clipRect() { return meta != null ? meta.clipRect() : null; }
+    @Override public Corners borderRadii() { return meta != null ? meta.borderRadii() : null; }
+    @Override public CircleBorderSpec circleBorder() { return meta != null ? meta.circleBorder() : null; }
+    @Override public RoundedBorderSpec roundedBorder() { return meta != null ? meta.roundedBorder() : null; }
+    @Override public float fontHeight() { return meta != null ? meta.fontHeight() : 0f; }
+    @Override public float baseline() { return meta != null ? meta.baseline() : 0f; }
+    @Override public float lineHeight() { return meta != null ? meta.lineHeight() : 0f; }
+    @Override public float originX() { return meta != null ? meta.originX() : 0.5f; }
+    @Override public float originY() { return meta != null ? meta.originY() : 0.5f; }
+    @Override public boolean interactiveState() { return meta != null && meta.interactiveState(); }
+    @Override public String parentId() { return hints().parentId(); }
+    @Override public long parentKey() { return hints().parentKey(); }
+    @Override public float shadowBlur() { return hints().shadowBlur(); }
+    @Override public ShadowShape shadowShape() { return hints().shadowShape(); }
+    @Override public ShaderGradient shaderGradient() { return hints().shaderGradient(); }
+    @Override public String fontFamily() { return hints().fontFamily(); }
+    @Override public LayerSpec layer() { return hints().layer(); }
+    @Override public float skew() { return hints().skew(); }
+    @Override public boolean relativeOrigin() { return hints().relativeOrigin(); }
+    @Override public int transitionDelayMs() { return hints().transitionDelayMs(); }
+    @Override public String transitionEasing() { return hints().transitionEasing(); }
+    @Override public String transitionProperty() { return hints().transitionProperty(); }
+    @Override public PaintItem stable() { return this; }
+    @Override public RenderMeta metaValue() { return meta; }
 
     public DisplayItem withText(String newText) {
         return new DisplayItem(id, baseNodeId, type, newText, events, transitionDuration, animDef, fitMode, meta, key, cell);

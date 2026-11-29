@@ -42,7 +42,7 @@ public class SceneWalkerTest {
         }
 
         @Override
-        public void drawItem(DisplayItem el, LayerContext.Item item, float flat) {
+        public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
             SceneWalker.Resolved r = item.resolved();
             visits.add(new Visit(el.id(), flat, current, r.pose(), r.opacity()));
         }

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import java.util.List;
 
@@ -20,10 +20,10 @@ public interface Painter {
     void syncLayers(List<Group> want);
 
     /**
-     * 項目を描く。{@code item} は項目の文脈（姿勢・補間値・クリップの持ち主。呼び出しの間だけ有効）、{@code flat} は層にしなかった
-     * グループの不透明度の積。
+     * 項目を描く。{@code el} は描く項目（呼び出しの間だけ有効な読み口。M3b-4.29）、{@code item} は項目の文脈（姿勢・補間値・クリップの持ち主。
+     * 呼び出しの間だけ有効）、{@code flat} は層にしなかったグループの不透明度の積。
      */
-    void drawItem(DisplayItem el, LayerContext.Item item, float flat);
+    void drawItem(PaintItem el, LayerContext.Item item, float flat);
 
     /**
      * スクロールコンテナの中身 {@code content}（描画順で連続する節の子孫の項目）を、保持した層として扱うかを決める。

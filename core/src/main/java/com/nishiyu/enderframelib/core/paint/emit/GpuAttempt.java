@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
 import com.nishiyu.enderframelib.core.paint.ImagePlacement;
 import com.nishiyu.enderframelib.core.paint.ObjectFit;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
@@ -175,13 +175,13 @@ public final class GpuAttempt {
      * （テクスチャ全体の左上・画素を基準にした {@code px0/py0/sx/sy}）に織り込む。受け口が断る（CPU 版など）ときは false。
      * 貼る大きさが 0 のときは描くものが無いので、画像の項目としては描いたことにして true。
      */
-    public static boolean externalTexture(GpuSink sink, DisplayItem el, TextureRef t, float[] rx, float[] ry, Matrix2D pose,
+    public static boolean externalTexture(GpuSink sink, PaintItem el, TextureRef t, float[] rx, float[] ry, Matrix2D pose,
                                    Clip clip, float opacity, float scale) {
         if (sink == null) return false;
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         float sw = t.regionWidth(), sh = t.regionHeight();
         String position = el.events() != null ? el.events().get("object-position") : null;
-        float fontPx = el.meta() != null && el.meta().fontHeight() > 0 ? el.meta().fontHeight() : 16f;
+        float fontPx = el.fontHeight() > 0 ? el.fontHeight() : 16f;
         ImagePlacement pl = ObjectFit.place(el.fitMode(), position, sw, sh, w, h, fontPx);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return true;
         float px0 = x0 + pl.x(), py0 = y0 + pl.y();

@@ -15,7 +15,7 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -47,8 +47,8 @@ final class TextRaster {
 
     // ------------------------------------------------------------------ 文字
 
-    OutlineFontFace faceFor(DisplayItem el) {
-        String family = el.hints().fontFamily();
+    OutlineFontFace faceFor(PaintItem el) {
+        String family = el.fontFamily();
         if (family == null && el.events() != null) family = el.events().get("font-family");
         FontFace f = backend.resources.fonts().resolve(family);
         if (f instanceof OutlineFontFace o) return o;
@@ -56,7 +56,7 @@ final class TextRaster {
         return f instanceof OutlineFontFace o ? o : null;
     }
 
-    static FontStyle styleFor(DisplayItem el, float fontPx) {
+    static FontStyle styleFor(PaintItem el, float fontPx) {
         Map<String, String> ev = el.events() != null ? el.events() : Map.of();
         int weight = LayoutMetrics.numericWeight(ev.get("font-weight"));
         String style = ev.get("font-style");
@@ -76,8 +76,7 @@ final class TextRaster {
 
     /**
      * 文字項目の「項目だけで決まる」下ごしらえ（書体・スタイル・見た目の順の文字列・送り位置・基線・縁取り・影・下線）。
-     * 毎フレームの再描画で、変わらない項目のスタイル解釈（{@code events} の引き・数値の解析）と BiDi 並べ替えを繰り返さないよう、
-     * 項目の実体（同一性）で覚える。色・姿勢・クリップ・不透明度は毎回渡されるので鍵に含めない。
+     * 描くたびに作る（以前は項目の実体で覚えたが、項目は描くたびに組む読み口なので実体で引けない。M3b-4.24b から当たっていなかった。M3b-4.29 で消した）。
      */
     static final class TextSetup {
         OutlineFontFace face;
@@ -89,21 +88,18 @@ final class TextRaster {
         boolean shadow, underline, lineThrough;
         float width;
     }
-    static final int TEXT_SETUP_LIMIT = 8192;
-    final java.util.IdentityHashMap<DisplayItem, TextSetup> textSetups = new java.util.IdentityHashMap<>();
 
     /** 下ごしらえを作る。描くものが無ければ null。 */
-    TextSetup buildTextSetup(DisplayItem el, OutlineFontFace face, boolean field) {
+    TextSetup buildTextSetup(PaintItem el, OutlineFontFace face, boolean field) {
         String text = el.text() == null ? "" : el.text().replace((char) 0xA0, ' ');
         if (!field && text.isEmpty()) return null;
-        RenderMeta meta = el.meta();
         TextSetup s = new TextSetup();
         s.face = face;
-        float fontPx = meta != null && meta.fontHeight() > 0f ? meta.fontHeight() : Math.max(1f, el.height());
+        float fontPx = el.fontHeight() > 0f ? el.fontHeight() : Math.max(1f, el.height());
         s.style = styleFor(el, fontPx);
         float ascent = face.ascent(s.style), descent = face.descent(s.style);
-        boolean centers = field || el.isPart("_ph") || meta == null || meta.baseline() <= 0f;
-        s.baseline = el.y() + (centers ? (el.height() + ascent - descent) / 2f : meta.baseline());
+        boolean centers = field || el.isPart("_ph") || !el.hasMeta() || el.baseline() <= 0f;
+        s.baseline = el.y() + (centers ? (el.height() + ascent - descent) / 2f : el.baseline());
         s.textX = el.x() + (field ? 4f : 0f);
         s.stroke = textStroke(el);
         String shown = text;
@@ -124,24 +120,12 @@ final class TextRaster {
         return s;
     }
 
-    void drawText(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    void drawText(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         boolean field = el.type() == ElementType.INPUT || el.type() == ElementType.SELECT;
         OutlineFontFace face = faceFor(el);
         if (face == null) return;
-        TextSetup s = null;
-        boolean cacheable = com.nishiyu.enderframelib.core.kernel.Shortcut.TEXT_SETUP_REUSE.on() && !field && !el.isPart("_ph");
-        if (cacheable) {
-            s = textSetups.get(el);
-            if (s != null && s.face != face) s = null; // 書体の登録が変わった（別の面になった）
-        }
-        if (s == null) {
-            s = buildTextSetup(el, face, field);
-            if (s == null) return;
-            if (cacheable) {
-                if (textSetups.size() >= TEXT_SETUP_LIMIT) textSetups.clear();
-                textSetups.put(el, s);
-            }
-        }
+        TextSetup s = buildTextSetup(el, face, field);
+        if (s == null) return;
 
         int alpha = (int) (((anim.color() >>> 24) & 0xFF));
         if (alpha < 4 && s.stroke == null) return;
@@ -177,14 +161,14 @@ final class TextRaster {
         }
     }
 
-    void drawTextarea(DisplayItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
+    void drawTextarea(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
         String full = el.text() == null ? "" : el.text();
         if (full.isEmpty()) return;
         OutlineFontFace face = faceFor(el);
         if (face == null) return;
-        RenderMeta meta = el.meta() != null ? el.meta() : RenderMeta.EMPTY;
-        FontStyle style = styleFor(el, meta.fontHeight() > 0f ? meta.fontHeight() : 16f);
-        float lineHeight = meta.resolvedLineHeight();
+        float fontH = el.hasMeta() ? el.fontHeight() : RenderMeta.EMPTY.fontHeight();
+        FontStyle style = styleFor(el, fontH > 0f ? fontH : 16f);
+        float lineHeight = el.lineHeight() > 0f ? el.lineHeight() : fontH * (1.0f + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_LINE_GAP_RATIO); // RenderMeta#resolvedLineHeight
         float ascent = face.ascent(style), descent = face.descent(style);
         int alpha = (anim.color() >>> 24) & 0xFF;
         if (alpha < 4) return;
@@ -233,7 +217,7 @@ final class TextRaster {
     /** {@code text-stroke} イベント（{@code "<幅> <色の 16 進>"}）。無い・幅が 0 以下なら null。 */
     record Stroke(float width, int argb) {}
 
-    static Stroke textStroke(DisplayItem el) {
+    static Stroke textStroke(PaintItem el) {
         String v = el.events() != null ? el.events().get("text-stroke") : null;
         if (v == null) return null;
         int sp = v.indexOf(' ');

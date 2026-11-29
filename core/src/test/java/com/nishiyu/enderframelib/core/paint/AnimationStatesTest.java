@@ -119,7 +119,7 @@ class AnimationStatesTest {
             SceneWalker driver = new SceneWalker(session);
             Painter none = new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
-                @Override public void drawItem(DisplayItem el, LayerContext.Item item, float flat) { }
+                @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { }
             };
             int a = v.root().getNodeById("a").paintHandle(), b = v.root().getNodeById("b").paintHandle();
             com.nishiyu.enderframelib.common.SceneWalkAccess.walk(v, driver, 0L, Matrix2D.IDENTITY, none);

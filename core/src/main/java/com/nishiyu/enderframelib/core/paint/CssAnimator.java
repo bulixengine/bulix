@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.*;
 
 /**
@@ -77,7 +78,7 @@ public class CssAnimator {
     /**
      * テストやフレーム同期から時刻を明示して補間値を取得する。
      */
-    public static AnimatedValues getValuesAt(String sessionId, DisplayItem el, long now) {
+    public static AnimatedValues getValuesAt(String sessionId, PaintItem el, long now) {
         return stateFor(sessionId, el, now).getInterpolatedValues(now);
     }
 
@@ -86,23 +87,21 @@ public class CssAnimator {
      * 描画側は、同じ項目リストの間はこの状態を持ち回って {@link AnimState#isActiveAt} で静止を見分け、
      * 動いていない項目の補間と姿勢の計算を飛ばす。
      */
-    public static AnimState stateFor(String sessionId, DisplayItem el, long now) {
+    public static AnimState stateFor(String sessionId, PaintItem el, long now) {
         return stateFor(states(sessionId, true), el, now);
     }
 
-    /** 表 {@code states} での {@link #stateFor(String, DisplayItem, long)}。 */
-    public static AnimState stateFor(AnimationStates states, DisplayItem el, long now) {
+    /**
+     * 表 {@code states} での {@link #stateFor(String, PaintItem, long)}。項目は描くたびに組む読み口なので（M3b-4.29）、実体の同一性で
+     * 比べるのを飛ばさない（以前は前回と同じ項目の実体なら飛ばしたが、走査がシーンを直接たどる M3b-4.24b から当たらなかった）。
+     */
+    public static AnimState stateFor(AnimationStates states, PaintItem el, long now) {
         AnimState state = states.getOrCreate(el, now);
-        // DisplayItem は不変。前回と同じインスタンスなら目標もテキストも変わっていないので、比較（AnimationSpec の
-        // 深い equals を含む）を飛ばす。アニメーションだけが動くフレームは、ほぼ全項目がここを通る
-        if (state.seenItem != el) {
-            if (state.hasTargetChanged(el)) {
-                state.updateTarget(el, now);
-                states.targetChanged(el, state.durationMs > 0 || state.currentAnimDef != null); // 動き出したか（M3b-4.26）
-            }
-            state.updateStyleCache(el);
-            state.seenItem = el;
+        if (state.hasTargetChanged(el)) {
+            state.updateTarget(el, now);
+            states.targetChanged(el, state.durationMs > 0 || state.currentAnimDef != null); // 動き出したか（M3b-4.26）
         }
+        state.updateStyleCache(el);
         return state;
     }
 
@@ -113,7 +112,7 @@ public class CssAnimator {
     }
 
     /** 項目 {@code el} の状態を作らずに引く。無ければ null。 */
-    public static AnimState peekState(String sessionId, DisplayItem el) {
+    public static AnimState peekState(String sessionId, PaintItem el) {
         AnimationStates s = states(sessionId, false);
         return s != null ? s.peek(el) : null;
     }
@@ -227,8 +226,6 @@ public class CssAnimator {
 
     public static class AnimState {
         private final AnimatedValues cachedValues = new AnimatedValues();
-        /** 最後に目標と突き合わせた項目（同じインスタンスなら再比較しない）。 */
-        DisplayItem seenItem;
         public float startOpacity, targetOpacity, baseTargetOpacity;
         public float startTx, targetTx, baseTx;
         public float startTy, targetTy, baseTy;
@@ -255,7 +252,7 @@ public class CssAnimator {
         public float rangeVal = 50, rangeMin = 0, rangeMax = 100, circleThickness = 0;
         public int[] circleColors = null;
 
-        public AnimState(DisplayItem el, long now) {
+        public AnimState(PaintItem el, long now) {
             syncBaseTargets(el);
             this.targetOpacity = this.startOpacity = this.baseTargetOpacity;
             this.targetTx = this.startTx = this.baseTx;
@@ -332,48 +329,46 @@ public class CssAnimator {
             return kind;
         }
 
-        public boolean hasTargetChanged(DisplayItem el) {
+        public boolean hasTargetChanged(PaintItem el) {
             return Float.compare(baseTargetOpacity, el.opacity()) != 0
                     || Float.compare(baseTx, el.translateX()) != 0
                     || Float.compare(baseTy, el.translateY()) != 0
                     || Float.compare(baseSx, el.scaleX()) != 0
                     || Float.compare(baseSy, el.scaleY()) != 0
                     || Float.compare(baseRot, el.rotate()) != 0
-                    || Float.compare(baseSkew, el.hints().skew()) != 0
+                    || Float.compare(baseSkew, el.skew()) != 0
                     || baseColor != el.color()
                     || baseBgColor != el.bgColor()
                     || !Objects.equals(el.animDef(), currentAnimSpec);
         }
 
-        public void syncBaseTargets(DisplayItem el) {
+        public void syncBaseTargets(PaintItem el) {
             this.baseTargetOpacity = el.opacity();
             this.baseTx = el.translateX();
             this.baseTy = el.translateY();
             this.baseSx = el.scaleX();
             this.baseSy = el.scaleY();
             this.baseRot = el.rotate();
-            this.baseSkew = el.hints().skew();
+            this.baseSkew = el.skew();
             this.baseColor = el.color();
             this.baseBgColor = el.bgColor();
         }
 
-        public void updateStyleCache(DisplayItem el) {
+        public void updateStyleCache(PaintItem el) {
             boolean textChanged = !Objects.equals(cachedText, el.text());
             boolean eventsChanged = !Objects.equals(cachedEvents, el.events());
             if (!textChanged && !eventsChanged) return;
 
             cachedText = el.text();
             cachedEvents = el.events();
-            RenderMeta meta = el.meta();
-
-            if (meta != null && meta.clipRect() != null) {
-                clipData = meta.clipRect().toArray();
+            if (el.clipRect() != null) {
+                clipData = el.clipRect().toArray();
             } else {
                 clipData = null;
             }
 
-            if (meta != null && meta.borderRadii() != null) {
-                radiusData = meta.borderRadii().toFloatArray();
+            if (el.borderRadii() != null) {
+                radiusData = el.borderRadii().toFloatArray();
             } else {
                 radiusData = new float[]{el.radius(), el.radius(), el.radius(), el.radius()};
             }
@@ -388,7 +383,7 @@ public class CssAnimator {
                         rangeMax = parseFloatSafe(parts[2], 100f);
                     }
                 } else if (el.type() == ElementType.CIRCLE_BORDER) {
-                    CircleBorderSpec cb = meta != null ? meta.circleBorder() : null;
+                    CircleBorderSpec cb = el.circleBorder();
                     if (cb != null) {
                         circleThickness = cb.thickness();
                         circleColors = new int[]{cb.colorTop(), cb.colorRight(), cb.colorBottom(), cb.colorLeft()};
@@ -400,7 +395,7 @@ public class CssAnimator {
             }
         }
 
-        public void updateTarget(DisplayItem el, long now) {
+        public void updateTarget(PaintItem el, long now) {
             AnimatedValues current = getInterpolatedValues(now);
 
             if (!Objects.equals(el.animDef(), this.currentAnimSpec)) {
@@ -416,7 +411,7 @@ public class CssAnimator {
             this.targetSx = el.scaleX();
             this.targetSy = el.scaleY();
             this.targetRot = el.rotate();
-            this.targetSkew = el.hints().skew();
+            this.targetSkew = el.skew();
             this.targetColor = el.color();
             this.targetBgColor = el.bgColor();
 
@@ -424,10 +419,9 @@ public class CssAnimator {
             this.delayMs = 0;
             this.easing = EasingFunction.DEFAULT_EASING;
             String propSpec = "all";
-            RenderHints hints = el.hints();
-            this.delayMs = hints.transitionDelayMs();
-            if (hints.transitionEasing() != null) this.easing = hints.transitionEasing();
-            if (hints.transitionProperty() != null) propSpec = hints.transitionProperty();
+            this.delayMs = el.transitionDelayMs();
+            if (el.transitionEasing() != null) this.easing = el.transitionEasing();
+            if (el.transitionProperty() != null) propSpec = el.transitionProperty();
             this.transitionMask = parseTransitionPropertyMask(propSpec);
 
             // transition-property に含まれるチャネルは現在値から補間し、含まれないチャネルは即座に目標値へスナップする

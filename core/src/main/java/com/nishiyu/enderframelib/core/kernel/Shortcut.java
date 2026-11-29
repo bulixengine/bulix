@@ -37,9 +37,6 @@ public enum Shortcut {
     /** 照合・切り分け用: false なら {@link #paint} の行ごとの塗りを使わず、全画素を評価する。 （以前の {@code SoftwareRenderBackend.fastSolid}） */
     SOFT_FAST_SOLID(EngineFlags.SOFT_FAST_SOLID),
 
-    /** 変わらない文字項目の下ごしらえを使い回す（切り分け用: {@code -Denderframe.paint.notextsetup=true} で無効）。 （以前の {@code SoftwareRenderBackend.textSetupReuse}） */
-    TEXT_SETUP_REUSE(EngineFlags.TEXT_SETUP_REUSE),
-
     /** タイル単位の遅延実行を使うか（{@code -Denderframe.soft.notiled=true} で無効＝命令ごとにその場で全範囲を実行）。 （以前の {@code TileQueue.tiled}） */
     SOFT_TILED(EngineFlags.SOFT_TILED);
 

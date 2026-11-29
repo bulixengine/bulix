@@ -305,15 +305,16 @@ final class WalkSupport {
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
         float scrollW = box.layer.scrollWidth, scrollH = box.layer.scrollHeight;
         float curX = box.scrollUsedX(), curY = box.scrollUsedY();
+        float[] track = new float[4];
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
         String ownerId = box.node.key();
         ItemProps sbEvents = new ItemProps();
         sbEvents.parentId(ownerId, nodeHandle > 0 ? DisplayItem.nodeKeyOf(nodeHandle) : 0L);
         RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null, sbEvents.hints());
-        int bar = 4;
-        if (scrollH > box.h() + 2 && box.h() > 12) {
-            float trackX = box.x() + box.w() - box.bR() - bar - 2, trackY = box.y() + box.bT() + 2;
-            float trackH = box.h() - box.bT() - box.bB() - 4;
+        int bar = SCROLLBAR_BAR;
+        if (verticalTrack(box.layer, box.x(), box.y(), track)) {
+            float trackX = track[0], trackY = track[1];
+            float trackH = track[3];
             float thumbH = Math.round(Math.max(12, trackH * (box.h() / scrollH)));
             float maxScrollY = Math.max(1f, scrollH - box.h());
             float thumbY = trackY + (trackH - thumbH) * Math.clamp(curY / maxScrollY, 0f, 1f);
@@ -335,9 +336,9 @@ final class WalkSupport {
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
                     nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_V) : 0L);
         }
-        if (scrollW > box.w() + 2 && box.w() > 12) {
-            float trackX = box.x() + box.bL() + 2, trackY = box.y() + box.h() - box.bB() - bar - 2;
-            float trackW = box.w() - box.bL() - box.bR() - 4;
+        if (horizontalTrack(box.layer, box.x(), box.y(), track)) {
+            float trackX = track[0], trackY = track[1];
+            float trackW = track[2];
             float thumbW = Math.round(Math.max(12, trackW * (box.w() / scrollW)));
             float maxScrollX = Math.max(1f, scrollW - box.w());
             float thumbX = trackX + (trackW - thumbW) * Math.clamp(curX / maxScrollX, 0f, 1f);
@@ -359,6 +360,32 @@ final class WalkSupport {
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
                     nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_SCROLLBAR_H) : 0L);
         }
+        return true;
+    }
+
+    /** スクロールバーの太さ（CSS px）。 */
+    static final int SCROLLBAR_BAR = 4;
+
+    /**
+     * 層 {@code l}（左上 {@code (x, y)}）の縦のスクロールバーの溝（つまみはこの中を動く）を {@code out}（x・y・幅・高さ）に入れる。縦に
+     * スクロールする範囲が無ければ偽（描かない）。描く側（{@link #scrollbarOps}）と描き直す範囲（{@link SceneDamage}。M3b-4.29）が同じ規則で求める。
+     */
+    static boolean verticalTrack(SceneLayer l, float x, float y, float[] out) {
+        if (!(l.scrollHeight > l.h + 2 && l.h > 12)) return false;
+        out[0] = x + l.w - l.bR - SCROLLBAR_BAR - 2;
+        out[1] = y + l.bT + 2;
+        out[2] = SCROLLBAR_BAR;
+        out[3] = l.h - l.bT - l.bB - 4;
+        return true;
+    }
+
+    /** {@link #verticalTrack} の横（下の辺に沿う溝）。 */
+    static boolean horizontalTrack(SceneLayer l, float x, float y, float[] out) {
+        if (!(l.scrollWidth > l.w + 2 && l.w > 12)) return false;
+        out[0] = x + l.bL + 2;
+        out[1] = y + l.h - l.bB - SCROLLBAR_BAR - 2;
+        out[2] = l.w - l.bL - l.bR - 4;
+        out[3] = SCROLLBAR_BAR;
         return true;
     }
 

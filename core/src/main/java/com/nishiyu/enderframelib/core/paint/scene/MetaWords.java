@@ -98,6 +98,43 @@ final class MetaWords {
         return new RenderMeta(clip, radii, circle, fontH, baseline, lineH, ox, oy, items, (fl & INTERACTIVE) != 0, rounded, hints);
     }
 
+    /**
+     * {@code a[p..]} に書いたメタを、オブジェクトに戻さずに項目 {@code o} の欄へ写す（M3b-4.29。描く項目は語から読む）。付帯情報は
+     * 参照の表のもの（{@link #HINTS}）をそのまま指すか、持ち主の欄（{@link #OWNER}）に分けて写す。
+     */
+    static void load(int[] a, int p, Object[] r, OpItem o) {
+        int fl = a[p];
+        o.hasMeta = true;
+        o.fontHeight = Float.intBitsToFloat(a[p + 1]);
+        o.baseline = Float.intBitsToFloat(a[p + 2]);
+        o.lineHeight = Float.intBitsToFloat(a[p + 3]);
+        o.originX = Float.intBitsToFloat(a[p + 4]);
+        o.originY = Float.intBitsToFloat(a[p + 5]);
+        o.itemCount = a[p + 6];
+        o.interactive = (fl & INTERACTIVE) != 0;
+        p += 7;
+        o.metaClip = (fl & CLIP) != 0 ? (ClipRect) r[a[p++]] : null;
+        o.radii = (fl & RADII) != 0 ? (Corners) r[a[p++]] : null;
+        o.circle = (fl & CIRCLE) != 0 ? (CircleBorderSpec) r[a[p++]] : null;
+        o.rounded = (fl & ROUNDED) != 0 ? (RoundedBorderSpec) r[a[p++]] : null;
+        o.hints = null;
+        o.owner = false;
+        o.ownerParentId = null;
+        o.ownerParentKey = 0L;
+        o.font = null;
+        o.ownerRelativeOrigin = false;
+        if ((fl & HINTS) != 0) {
+            o.hints = (RenderHints) r[a[p]];
+        } else if ((fl & OWNER) != 0) {
+            o.owner = true;
+            o.ownerParentId = (String) r[a[p++]];
+            o.ownerParentKey = ((long) a[p] << 32) | (a[p + 1] & 0xFFFFFFFFL);
+            p += 2;
+            if ((fl & FONT) != 0) o.font = (String) r[a[p]];
+            o.ownerRelativeOrigin = (fl & RELATIVE_ORIGIN) != 0;
+        }
+    }
+
     /** {@code a[p..]} に書いたメタの書体の高さ（戻さずに読む）。 */
     static float fontHeight(int[] a, int p) {
         return Float.intBitsToFloat(a[p + 1]);
@@ -105,10 +142,22 @@ final class MetaWords {
 
     /** {@code a[p..]} に書いたメタの影のぼかし（戻さずに読む。付帯情報を持ち主の ID などに分けたメタは 0）。 */
     static float shadowBlur(int[] a, int p, Object[] r) {
+        RenderHints h = hints(a, p, r);
+        return h != null ? h.shadowBlur() : 0f;
+    }
+
+    /** {@code a[p..]} に書いたメタの付帯情報の {@code title}（戻さずに読む。付帯情報を持ち主の ID などに分けたメタは null）。 */
+    static String title(int[] a, int p, Object[] r) {
+        RenderHints h = hints(a, p, r);
+        return h != null ? h.title() : null;
+    }
+
+    /** 参照の表のまま持つ付帯情報（{@link #HINTS}。無ければ null）。 */
+    private static RenderHints hints(int[] a, int p, Object[] r) {
         int fl = a[p];
-        if ((fl & HINTS) == 0) return 0f;
+        if ((fl & HINTS) == 0) return null;
         int q = p + 7 + Integer.bitCount(fl & (CLIP | RADII | CIRCLE | ROUNDED));
-        return ((RenderHints) r[a[q]]).shadowBlur();
+        return (RenderHints) r[a[q]];
     }
 
     /** 付帯情報が持ち主の ID・鍵・書体の名前・{@code relativeOrigin} のほかは既定値か（float は -0 も既定値でないとみなす）。 */

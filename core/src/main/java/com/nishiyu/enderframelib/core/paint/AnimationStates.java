@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -42,6 +43,12 @@ public final class AnimationStates {
             return false;
         }
 
+        /** 部品 {@code el} の状態（ID を作らずに比べる）。 */
+        CssAnimator.AnimState get(PaintItem el) {
+            for (int i = 0; i < size; i++) if (el.idIs(ids[i]) || (ids[i].isEmpty() && el.id() == null)) return states[i];
+            return null;
+        }
+
         CssAnimator.AnimState get(String id) {
             for (int i = 0; i < size; i++) {
                 String k = ids[i];
@@ -70,12 +77,12 @@ public final class AnimationStates {
     private int stateCount;
 
     /** 項目 {@code el} の持ち主の節の番号（文字列から作った鍵・鍵の無い項目は 0）。 */
-    static int nodeOf(DisplayItem el) {
+    static int nodeOf(PaintItem el) {
         long key = el.key();
         return key == 0L || (key & DisplayItem.STRING_KEY_BIT) != 0 ? 0 : DisplayItem.nodeHandleOf(key);
     }
 
-    private static String partOf(DisplayItem el) {
+    private static String partOf(PaintItem el) {
         String id = el.id();
         return id != null ? id : "";
     }
@@ -96,9 +103,9 @@ public final class AnimationStates {
     }
 
     /** 項目 {@code el} の状態。無ければ null（作らない）。 */
-    public synchronized CssAnimator.AnimState peek(DisplayItem el) {
+    public synchronized CssAnimator.AnimState peek(PaintItem el) {
         NodeStates ns = byNode.get(nodeOf(el));
-        return ns != null ? ns.get(partOf(el)) : null;
+        return ns != null ? ns.get(el) : null;
     }
 
     /** 節 {@code nodeHandle} の部品 {@code id} の状態。無ければ null（作らない）。当たり判定が節の錨（部品の ID は節の鍵）を引く。 */
@@ -108,7 +115,7 @@ public final class AnimationStates {
     }
 
     /** 項目 {@code el} の状態。無ければ時刻 {@code now} の目標で作る（目標の更新は {@link CssAnimator#stateFor}）。 */
-    synchronized CssAnimator.AnimState getOrCreate(DisplayItem el, long now) {
+    synchronized CssAnimator.AnimState getOrCreate(PaintItem el, long now) {
         int node = nodeOf(el);
         NodeStates ns = byNode.get(node);
         if (ns == null) {
@@ -116,24 +123,23 @@ public final class AnimationStates {
             ns.mark = sweepMark;
             byNode.put(node, ns);
         }
-        String id = partOf(el);
-        CssAnimator.AnimState st = ns.get(id);
+        CssAnimator.AnimState st = ns.get(el);
         if (st == null) {
             if (declares(el)) ns.declared = true;
             st = new CssAnimator.AnimState(el, now);
-            ns.put(id, st);
+            ns.put(partOf(el), st); // 部品の ID は状態を作るときだけ組む
             stateCount++;
             if (st.currentAnimDef != null) live.add(node);
         }
         return st;
     }
 
-    private static boolean declares(DisplayItem el) {
+    private static boolean declares(PaintItem el) {
         return el.transitionDuration() > 0 || (el.animDef() != null && !el.animDef().isEmpty());
     }
 
     /** 項目 {@code el} の目標が変わった（{@link CssAnimator#stateFor}）: 補間を宣言していれば印を付け、補間が始まれば動いている節に入れる。 */
-    synchronized void targetChanged(DisplayItem el, boolean started) {
+    synchronized void targetChanged(PaintItem el, boolean started) {
         int node = nodeOf(el);
         if (declares(el)) {
             NodeStates ns = byNode.get(node);
