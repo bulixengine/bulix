@@ -10,11 +10,11 @@ showcase scroll | allocBytes=680 drawn=0 elements=164 items=725
 showcase inherited | allocBytes=1269772 drawn=600 elements=164 items=725
 showcase resizeexact | allocBytes=939227 drawn=600 elements=164 items=725
 showcase open | allocBytes=4254155 drawn=600 elements=164 items=725
-large-list hover | allocBytes=55106 drawn=600 elements=506 items=5012
+large-list hover | allocBytes=52873 drawn=600 elements=506 items=5012
 large-list text | allocBytes=46411 drawn=600 elements=506 items=5012 allocTol=12
 large-list style | allocBytes=38616 drawn=600 elements=506 items=5012
 large-list scroll | allocBytes=1336 drawn=600 elements=506 items=5012
-large-list child | allocBytes=55176 drawn=600 elements=506 items=5012
+large-list child | allocBytes=52258 drawn=600 elements=506 items=5012
 large-list fontsize | allocBytes=7839692 drawn=600 elements=506 items=5012
 varied-list-500 inherited | allocBytes=16785528 drawn=600 elements=868 items=24466
 varied-list-500 child | allocBytes=55607 drawn=600 elements=868 items=24466 allocTol=12
@@ -24,7 +24,7 @@ showcase text cpu | allocBytes=254859 drawn=600 elements=164 items=730
 showcase style cpu | allocBytes=232714 drawn=600 elements=164 items=725
 showcase scroll cpu | allocBytes=680 drawn=0 elements=164 items=725
 large-list hover cpu | allocBytes=58937 drawn=600 elements=506 items=5012 allocTol=8
-voidwave.html hover | allocBytes=188815 drawn=600 elements=503 items=2212
+voidwave.html hover | allocBytes=181745 drawn=600 elements=503 items=2212
 voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=2212
 voidwave.html text | allocBytes=53974 drawn=600 elements=503 items=2217
 surface_test.html hover | allocBytes=338605 drawn=600 elements=123 items=550 allocTol=8
