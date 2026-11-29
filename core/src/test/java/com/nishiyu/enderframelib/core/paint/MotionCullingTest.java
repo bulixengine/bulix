@@ -25,6 +25,8 @@ import org.junit.jupiter.api.Test;
  *   <li>動いている節は包含矩形（静的な変形と変形の前の範囲）の外を通っても描く（画素が同じ描画器で全部を組んだ絵と一致）。</li>
  *   <li>見えない節の目標が変わったフレームに補間が始まる（見えないまま後で見えたときに始まるのではない）。</li>
  *   <li>静的な変形は包含矩形に入り、1 つの塊の流れ（flex・grid・表）はシーンで 32 個ずつのチャンクに分ける（{@code SceneEmitter}）。</li>
+ *   <li>M3b-4.27: 範囲の外で前と違うチャンクの中も、組むのは補間を宣言し前と違う実体の層だけ（分けたチャンクは毎回新しい実体）。描き直す
+ *   範囲が空のフレームでも、シーンが変われば描かずに組んで補間を始める。</li>
  * </ul>
  */
 class MotionCullingTest {
@@ -85,6 +87,72 @@ class MotionCullingTest {
                 v.frame(t += 16, b, true);
                 assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "スクロール後の画素 = カリングしない全面: " + i);
             }
+        }
+    }
+
+    /**
+     * M3b-4.27: 1 つの塊の流れ（flex）を分けたチャンクはシーンを組み直すたびに新しい実体になる（デモの {@code CatalogApp} の毎秒の更新）。
+     * それでも範囲の外で組むのは、補間を宣言し前と違う実体の層（目標が変わったカード）だけで、前と同じ実体のカードは組まない（以前はチャンクが
+     * 違えば中のカードを全部組み、作り直しのフレームが約 110 ms だった）。目標が変わった見えないカードの補間はそのフレームに始まり、画素は
+     * カリングしない全面と同じ。
+     */
+    @Test
+    void rebuiltFlexChunksComposeOnlyChangedLayersOutsideTheView() {
+        StringBuilder sb = new StringBuilder("<style>body{margin:0}#l{display:flex;flex-wrap:wrap;gap:4px}.c{width:50px;height:30px;background:#cde;"
+                + "transition:transform 1s linear}.c.m{transform:translateY(10px)}</style><div id=l>");
+        for (int i = 0; i < 600; i++) sb.append("<div class=c id=c").append(i).append("></div>");
+        sb.append("</div><div><span id=z></span></div>");
+        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            long t = 1000;
+            v.frame(t, b, true);
+            v.frame(t += 16, b, true);
+            SceneLayer before = v.ui().renderFrame(List.of(), null, t).scene().scene().root;
+            Element far = v.document().getElementById("c500");
+            int node = ((HtmlNode) far).nodeId();
+            far.setAttribute("class", "c m");
+            v.frame(t += 16, b, true);
+            int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
+            assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
+            SceneLayer after = v.ui().renderFrame(List.of(), null, t).scene().scene().root;
+            assertTrue(before != after && before.children.chunks[0] != after.children.chunks[0], "前提: シーンを組み直した");
+            int changed = composed(v, new WalkMotion(true, before, MovingLayers.NONE));
+            int quiet = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
+            int all = composed(v, WalkMotion.ALL_DECLARED);
+            assertTrue(changed > quiet, "目標が変わった見えないカードは組む: " + changed + " / 見える分 " + quiet);
+            assertTrue(changed <= quiet + 8, "前と同じ実体のカードは組まない: " + changed + " / 見える分 " + quiet + " / 宣言で全部 " + all);
+        }
+    }
+
+    /**
+     * M3b-4.27 で見つけた欠陥: 見えない節の目標だけが変わったフレームは、CPU の描画器が描き直す範囲をビューポートに収めると空になり、走査器が
+     * 走査ごと飛ばしていた（描画器の {@code beginWalk} が偽。範囲そのものはビューポートの外の矩形で空でないので、前の描画を持ち続ける描画先は
+     * {@code needsRepaint} が真で描く。それも確かめる）。補間はそのフレームに始まらず、
+     * 後でその節をたどったとき（スクロールで見えたとき）に遅れて始まった。ほかに動いている補間があると範囲が空にならず見えなかった
+     * （{@link #offscreenTargetChangeStartsTheTransitionWhenItHappens} は見えるカードの補間の途中で変える）。
+     */
+    @Test
+    void offscreenOnlyChangeStartsTheTransitionEvenWithNothingToRepaint() {
+        try (StandaloneView v = new StandaloneView(cards(600), W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            long t = 1000;
+            v.frame(t, b, true);
+            v.frame(t += 16, b, true);
+            Element far = v.document().getElementById("c500");
+            int node = ((HtmlNode) far).nodeId();
+            far.setAttribute("class", "c m");
+            v.ui().flushInvalidation();
+            assertTrue(b.prepare(v.ui().renderFrame(List.of(), null, t + 16)).needsRepaint(),
+                    "見えない節が変わったフレームは描く（前の描画を持ち続ける描画先も走査する）");
+            v.frame(t += 16, b, true);
+            int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えない節だけが変わったフレームに補間が始まる: " + Arrays.toString(live));
+            v.frame(t += 3000, b, true); // 補間（1 秒）は終わっている
+            assertTrue(v.scrollToAnchor("c500"), "前提: スクロールして見せる");
+            v.frame(t += 16, b, true);
+            int[] after = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            assertTrue(Arrays.stream(after).noneMatch(n -> n == node), "見えたときに遅れて補間が始まらない: " + Arrays.toString(after));
         }
     }
 

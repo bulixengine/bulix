@@ -28,9 +28,25 @@ final class WalkMotion {
         this.moving = moving != null ? moving : MovingLayers.NONE;
     }
 
-    /** チャンク {@code c}（前のシーンの同じ位置のチャンク {@code prev}。無ければ null）をカリングで飛ばさないか。 */
-    boolean keep(SceneChunk c, SceneChunk prev) {
-        return moving.contains(c) || (changed && c.declaresMotion && prev != c);
+    /** 補間が動いている節がチャンク {@code c} の下にあるか（描く範囲の外でも全部組む）。 */
+    boolean moving(SceneChunk c) {
+        return moving.contains(c);
+    }
+
+    /**
+     * 描く範囲の外のチャンク {@code c}（前のシーンの同じ位置のチャンク {@code prev}。無ければ null）の中に、このフレームに補間が始まりうる層が
+     * あるか（あれば {@link #starts} で層ごとに選ぶ。無ければチャンクを飛ばす）。
+     */
+    boolean mayStart(SceneChunk c, SceneChunk prev) {
+        return changed && c.declaresMotion && prev != c;
+    }
+
+    /**
+     * 描く範囲の外の層 {@code l}（前のシーンで対にした層 {@code prev}）で、このフレームに補間が始まりうるか: 補間を宣言し、前に描いたシーンと
+     * 違う実体（M3b-4.27）。チャンクが作り直されても（1 つの塊の流れを分けたチャンクは毎回新しい）、前と同じ実体の層は目標が変わらない。
+     */
+    boolean starts(SceneLayer l, SceneLayer prev) {
+        return l.declaresMotion() && prev != l;
     }
 
     /** 層 {@code l}（前のシーンで対にした層 {@code prev}）の下で、補間が動いている・始まりうるか。 */

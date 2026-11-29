@@ -513,6 +513,20 @@ tasks.register('memoryAndLatencyGate', JavaExec) {
     if (project.hasProperty('gate.base')) systemProperty 'gate.base', project.property('gate.base').toString()
 }
 
+// M3b-4.27: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。
+//   ./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]" [-Pcatalog.jfr=build/catalog.jfr] [-Pcatalog.notransition] [-Pcatalog.nopointer] [-Pcatalog.hovermove]
+tasks.register('catalogProfile', JavaExec) {
+    group = 'verification'
+    description = 'デモの CatalogApp のスクロール・開く時間を段ごとに測る（CatalogProfileMain）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.demo.CatalogProfileMain'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx2g'
+    ['catalog.notransition', 'catalog.nopointer', 'catalog.hovermove', 'catalog.items'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+    if (project.hasProperty('catalog.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('catalog.jfr')},settings=profile"
+    if (project.hasProperty('catalog.args')) args(project.property('catalog.args').toString().split(' ').findAll { !it.isEmpty() })
+}
+
 // M2c-1: ビューの保持ヒープを段ごとに分ける診断（V3HeapBreakdownMain）。
 //   ./gradlew :core:heapBreakdown [-Pheap.doc=varied-list-2000] [-Pheap.scenario=open|hover] [-Pheap.detail=true]
 tasks.register('heapBreakdown', JavaExec) {

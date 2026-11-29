@@ -168,7 +168,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばす。包含矩形が描く位置を表さない層
-     * （{@code SceneChunk#hasDynamicBounds}）のチャンクと、補間が動いている・始まりうるチャンク（{@link WalkMotion#keep}）は飛ばさない。
+     * （{@code SceneChunk#hasDynamicBounds}）のチャンクと、補間が動いているチャンク（{@link WalkMotion#moving}）は飛ばさない。範囲の外で補間が
+     * 始まりうるチャンク（{@link WalkMotion#mayStart}）は、始まりうる層（{@link WalkMotion#starts}）だけを組む。
      */
     List<WalkBox> paintChildren() {
         if (kids == null) {
@@ -185,12 +186,18 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 SceneChunk c = sc.chunks[k];
                 SceneChunk pc = prevChunk(k);
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
-                if (r != null && !c.hasDynamicBounds && c.layers.length > 0 && !motion.keep(c, pc)
+                SceneLayer[] ls = c.layers;
+                if (r != null && !c.hasDynamicBounds && ls.length > 0 && !motion.moving(c)
                         && (bx + cx + c.maxX < r[0] || bx + cx + c.minX > r[2] || by + cy + c.maxY < r[1] || by + cy + c.minY > r[3])) {
                     culledAny = true;
+                    if (!motion.mayStart(c, pc)) continue;
+                    // 範囲の外で前と違うチャンク: 補間が始まりうる層（宣言があり前と違う実体）だけを組む（M3b-4.27。前と同じ層は目標が変わらない）
+                    for (int i = 0; i < ls.length; i++) {
+                        SceneLayer p = motion.pair(pc, c, i, ls[i]);
+                        if (motion.starts(ls[i], p)) out.add(createChild(ls[i], cx, cy, mine, p));
+                    }
                     continue;
                 }
-                SceneLayer[] ls = c.layers;
                 for (int i = 0; i < ls.length; i++) out.add(createChild(ls[i], cx, cy, mine, motion.pair(pc, c, i, ls[i])));
             }
             kids = out;

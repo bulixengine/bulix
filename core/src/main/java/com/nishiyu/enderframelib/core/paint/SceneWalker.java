@@ -130,7 +130,10 @@ public final class SceneWalker {
             if (damage != null) {
                 if (!damage.full()) outside.addDamage(damage, nowMs, prevNow);
                 addOverlayDamage(damage, f.overlays());
-                if (!painter.beginWalk(damage)) return;
+                if (!painter.beginWalk(damage)) {
+                    if (scene) walkMotionOnly(source); // 描く範囲が空でも、見えない節の補間は目標の変わったフレームに始める（M3b-4.27）
+                    return;
+                }
             }
             outside.begin();
             if (scene) {
@@ -210,6 +213,39 @@ public final class SceneWalker {
         return outside.changes(p.frame().nowMs(), lastNow);
     }
 
+    /** シーン {@code s} が前にたどったシーンと別の実体で、補間を宣言した層を持つか（範囲の外で補間が始まりうる。{@link WalkMotion#mayStart}）。 */
+    private boolean sceneMayStartMotion(SceneSource s) {
+        return s != null && s.scene() != null && s.scene().root != walkedRoot && s.scene().root.declaresMotion();
+    }
+
+    /** どのチャンクの包含矩形とも交わらない描く範囲（{@link #walkMotionOnly}。全部のチャンクが範囲の外になる）。 */
+    private static final float[] NOWHERE = {-1e9f, -1e9f, -1e9f, -1e9f};
+
+    /**
+     * 描く範囲が空のフレーム（{@link Painter#beginWalk} が偽）で、シーンが前にたどったシーンと別の実体になったとき（M3b-4.27）: 描かずに、範囲の外で
+     * 補間が始まりうる層（補間を宣言し前と違う実体。{@link WalkMotion#starts}）と動いている節だけを組み、補間の状態に目標を渡す。以前は走査ごと
+     * 飛ばしたので、見えない節だけが変わったフレームでは補間が始まらず、後でその節をたどったとき（見えたとき）に遅れて始まった（CPU の描画器だけ:
+     * 描き直す範囲をビューポートに収めると空になる。前の描画を持ち続ける描画先は範囲がビューポートの外でも空でないので描く）。始まった補間は
+     * 描き直す範囲の記録（{@link OutsideSceneRecord}）に入れない: 補間の経路は変える前と後の範囲の和（静的な包含矩形）に入るので、範囲が空なら
+     * スクロールするまで見えず、見えるフレームは動いている節として組む。
+     */
+    private void walkMotionOnly(SceneSource source) {
+        DisplayScene sc = source.scene();
+        if (!sceneMayStartMotion(source)) {
+            walkedRoot = sc.root;
+            return;
+        }
+        int[] live = anims.liveNodes(now);
+        WalkMotion motion = new WalkMotion(true, walkedRoot, MovingLayers.of(sc, live, live.length));
+        visit.paint = false;
+        try {
+            traversalFor(source).walk(sc, source.dynamic(), NOWHERE, visit, motion);
+        } finally {
+            visit.paint = true;
+        }
+        walkedRoot = sc.root;
+    }
+
     /** シーンの外から足した重ね描き（キャレット・選択の一覧・インスペクタ。親を持たない）の、前のフレームと今の範囲を足す。 */
     private void addOverlayDamage(SceneDamage.Rects damage, List<DisplayItem> overlays) {
         for (int i = 0, n = prevOverlay.size(); i < n; i++) {
@@ -232,6 +268,9 @@ public final class SceneWalker {
 
     /** 走査が渡す錨・項目・保持層の中身を描画側へつなぐ。 */
     private final class Visit implements SceneTraversal.Visitor {
+        /** 描くか（偽なら補間の状態に目標を渡すだけ。{@link #walkMotionOnly}）。 */
+        boolean paint = true;
+
         @Override
         public void anchor(WalkAnchor a) {
             touch(a.item);
@@ -239,7 +278,7 @@ public final class SceneWalker {
             DisplayItem el = a.item;
             if (el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
             CssAnimator.AnimState st = poses.state(a);
-            if (st.durationMs > 0 || st.currentAnimDef != null) outside.add(st, false, false, 0f, 0f, 0f, 0f);
+            if (paint && (st.durationMs > 0 || st.currentAnimDef != null)) outside.add(st, false, false, 0f, 0f, 0f, 0f);
         }
 
         @Override
@@ -247,6 +286,7 @@ public final class SceneWalker {
             touch(el);
             if (exclude != null && exclude.test(el)) return; // 描かない節の部品は描かない（動いても絵を変えない）
             CssAnimator.AnimState st = CssAnimator.stateFor(anims, el, now);
+            if (!paint) return; // 目標を渡しただけ（描かず、描き直す範囲の記録にも入れない。{@link #walkMotionOnly}）
             AnimatedValues av = st.getInterpolatedValues(now);
             Resolved r = poses.item(el, parent, av);
             record(el, st, r);
@@ -257,6 +297,7 @@ public final class SceneWalker {
 
         @Override
         public RetainPlan beginContent(SceneTraversal.Content c) {
+            if (!paint) return RetainPlan.NONE;
             Resolved r = poses.anchor(c.anchor);
             if (!r.groups().isEmpty() || r.opacity() < 0.999f) return RetainPlan.NONE; // 祖先にグループがある中身は保持しない
             RetainPlan d = painter.planRetained(contentAt(c));

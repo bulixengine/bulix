@@ -2,7 +2,8 @@
 # 内部カウンタ（memo*）不使用。ヒープは MB、交互 A/B は inc/full 比または ms。
 # 交互 A/B と latency は M3b-4.14 から CPU の描画器で描くところまでを測る（それまでは表示項目の列まで）。
 # M3b-4.16 から描くフレームは見えるチャンクだけを組む。latency の scroll は連続スクロール（内側のコンテナ・文書全体）。上限は実測の 2 倍＋3 ms。
-# card-grid-3000:scroll（2026-11-28 に追加）は M3b-4.26 の後の実測で置き直した（補間の宣言でカリングを止めず、flex の塊を 32 個ずつのチャンクに分けた。残りは見えるカードの影のラスタ。40 + 200 フレーム）。
+# card-grid-3000:scroll（2026-11-28 に追加）は M3b-4.27a の後の実測で置き直した（4.26 で補間の宣言でカリングを止めず flex の塊を 32 個ずつのチャンクに、4.27a で影を抜く穴の内側の画素を飛ばした。40 + 200 フレーム）。
+# card-grid-3000:scrolllive（M3b-4.27a で追加。CardGridLive: ポインタを置いたままホバーが移るスクロールと 60 フレームごとの書き換え）は、シーンを組み直すフレームの費用（4.27b）を見る。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 8.803 | 19.300
@@ -21,4 +22,5 @@ latency:varied-list-2000:fontsize | 72.5440 | 148.0880
 latency:large-list-8000:child | 6.6055 | 16.2110
 latency:large-list-8000:scroll | 1.4121 | 5.8242
 latency:page-list-8000:scroll | 1.2226 | 5.4452
-latency:card-grid-3000:scroll | 14.9685 | 32.9370
+latency:card-grid-3000:scroll | 3.9826 | 10.9652
+latency:card-grid-3000:scrolllive | 16.4826 | 35.9652
