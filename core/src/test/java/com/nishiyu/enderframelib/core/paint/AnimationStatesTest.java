@@ -3,10 +3,10 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
-import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.List;
 import java.util.Map;
@@ -23,17 +23,17 @@ import org.junit.jupiter.api.Test;
 class AnimationStatesTest {
     private static final int BODY = 7, OTHER = 9;
 
-    private static DisplayItem item(String id, long key, ElementType type, int bg, float opacity, int transitionMs) {
-        return new DisplayItem(id, id, type, 0, 0, 10, 10, "", 0xFF000000, bg, Map.of(), 0, opacity,
-                0f, 0f, 1f, 1f, 0f, transitionMs, AnimationSpec.NONE, ImageFitMode.FILL, RenderMeta.EMPTY, key);
+    private static TestItem item(String id, long key, ElementType type, int bg, float opacity, int transitionMs) {
+        return TestItem.builder(id, type).bounds(0, 0, 10, 10).text("").color(0xFF000000).bg(bg).opacity(opacity)
+                .transition(transitionMs).key(key).meta().build();
     }
 
     @Test
     void partsOfOneNodeShareTheNodeButNotTheState() {
         AnimationStates states = new AnimationStates();
-        DisplayItem canvasBg = item("bg_root", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFF112233, 1f, 100);
-        DisplayItem bodyBg = item("n7_bg", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFF445566, 1f, 100);
-        DisplayItem anchor = item("n7", DisplayItem.nodeKeyOf(BODY), ElementType.NODE, 0, 1f, 100);
+        TestItem canvasBg = item("bg_root", PaintKeys.bgKeyOf(BODY), ElementType.RECT, 0xFF112233, 1f, 100);
+        TestItem bodyBg = item("n7_bg", PaintKeys.bgKeyOf(BODY), ElementType.RECT, 0xFF445566, 1f, 100);
+        TestItem anchor = item("n7", PaintKeys.nodeKeyOf(BODY), ElementType.NODE, 0, 1f, 100);
         assertEquals(canvasBg.key(), bodyBg.key(), "前提: 2 つの項目の鍵が同じ");
 
         CssAnimator.AnimState a = CssAnimator.stateFor(states, canvasBg, 0L);
@@ -46,7 +46,7 @@ class AnimationStatesTest {
         assertSame(c, states.peek(BODY, "n7"), "当たり判定が節の錨の状態を節の番号と ID で引けない");
 
         // 片方の色が変わっても、もう片方の補間は動かない
-        CssAnimator.stateFor(states, item("bg_root", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFFFFFFFF, 1f, 100), 1000L);
+        CssAnimator.stateFor(states, item("bg_root", PaintKeys.bgKeyOf(BODY), ElementType.RECT, 0xFFFFFFFF, 1f, 100), 1000L);
         assertTrue(a.isActiveAt(1050L), "変えた部品の遷移が始まらない");
         assertFalse(b.isActiveAt(1050L), "変えていない部品の遷移が始まった");
         assertEquals(0xFF445566, CssAnimator.stateFor(states, bodyBg, 1050L).getInterpolatedValues(1050L).bgColor());
@@ -55,8 +55,8 @@ class AnimationStatesTest {
     @Test
     void itemsWithoutANodeGoToTheLooseBucket() {
         AnimationStates states = new AnimationStates();
-        DisplayItem loose = item("free", 0L, ElementType.RECT, 0, 1f, 0); // 鍵は ID の文字列から
-        assertNotEquals(0L, loose.key() & DisplayItem.STRING_KEY_BIT, "前提: 文字列から作った鍵");
+        TestItem loose = item("free", 0L, ElementType.RECT, 0, 1f, 0); // 鍵は ID の文字列から
+        assertNotEquals(0L, loose.key() & PaintKeys.STRING_KEY_BIT, "前提: 文字列から作った鍵");
         CssAnimator.AnimState st = CssAnimator.stateFor(states, loose, 0L);
         assertSame(st, states.peek(loose));
         assertSame(st, states.peek(0, "free"));
@@ -66,14 +66,14 @@ class AnimationStatesTest {
     @Test
     void sweepDropsNodesThatLeftTheListAndKeepsVanishedPartsOfLiveNodes() {
         AnimationStates states = new AnimationStates();
-        DisplayItem anchor = item("n7", DisplayItem.nodeKeyOf(BODY), ElementType.NODE, 0, 1f, 200);
-        DisplayItem bg = item("n7_bg", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFF000000, 1f, 200);
-        DisplayItem other = item("n9", DisplayItem.nodeKeyOf(OTHER), ElementType.NODE, 0, 1f, 200);
+        TestItem anchor = item("n7", PaintKeys.nodeKeyOf(BODY), ElementType.NODE, 0, 1f, 200);
+        TestItem bg = item("n7_bg", PaintKeys.bgKeyOf(BODY), ElementType.RECT, 0xFF000000, 1f, 200);
+        TestItem other = item("n9", PaintKeys.nodeKeyOf(OTHER), ElementType.NODE, 0, 1f, 200);
         CssAnimator.stateFor(states, anchor, 0L);
         CssAnimator.AnimState bgState = CssAnimator.stateFor(states, bg, 0L);
         CssAnimator.stateFor(states, other, 0L);
         // 背景の遷移を始めてから、背景の部品だけが列から消える（節 7 は残る）・節 9 は列から消える
-        CssAnimator.stateFor(states, item("n7_bg", DisplayItem.bgKeyOf(BODY), ElementType.RECT, 0xFFFFFFFF, 1f, 200), 100L);
+        CssAnimator.stateFor(states, item("n7_bg", PaintKeys.bgKeyOf(BODY), ElementType.RECT, 0xFFFFFFFF, 1f, 200), 100L);
         states.retainNodes(new int[]{AnimationStates.nodeOf(anchor)}, 1);
         assertNull(states.peek(OTHER, "n9"), "列から消えた節の状態が残った");
         assertSame(bgState, states.peek(BODY, "n7_bg"), "節が残っているのに、消えた部品の状態を捨てた");
@@ -91,9 +91,9 @@ class AnimationStatesTest {
     void untouchedDeclaredNodesAreKeptOnlyWhileTheSceneHasThem() {
         AnimationStates states = new AnimationStates();
         int[] declared = {13, 7, 11, 9};
-        for (int n : declared) CssAnimator.stateFor(states, item("n" + n, DisplayItem.nodeKeyOf(n), ElementType.NODE, 0, 1f, 150), 0L);
-        CssAnimator.stateFor(states, item("n15", DisplayItem.nodeKeyOf(15), ElementType.NODE, 0, 1f, 0), 0L); // 宣言なし
-        CssAnimator.stateFor(states, item("n21", DisplayItem.nodeKeyOf(21), ElementType.NODE, 0, 1f, 150), 0L); // たどった節
+        for (int n : declared) CssAnimator.stateFor(states, item("n" + n, PaintKeys.nodeKeyOf(n), ElementType.NODE, 0, 1f, 150), 0L);
+        CssAnimator.stateFor(states, item("n15", PaintKeys.nodeKeyOf(15), ElementType.NODE, 0, 1f, 0), 0L); // 宣言なし
+        CssAnimator.stateFor(states, item("n21", PaintKeys.nodeKeyOf(21), ElementType.NODE, 0, 1f, 150), 0L); // たどった節
         List<int[]> asked = new java.util.ArrayList<>();
         states.retainNodes(new int[]{21}, 1, (ids, n, present) -> {
             asked.add(java.util.Arrays.copyOf(ids, n));

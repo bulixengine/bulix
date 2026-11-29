@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 import java.lang.management.ManagementFactory;
@@ -33,9 +33,9 @@ public class P8AllocationReductionTest {
         return sb.append("</div>").toString();
     }
 
-    private static List<String> sigs(List<DisplayItem> items) {
+    private static List<String> sigs(List<TestItem> items) {
         List<String> out = new ArrayList<>();
-        for (DisplayItem item : items) out.add(MutationScenario.sig(item));
+        for (TestItem item : items) out.add(MutationScenario.sig(item));
         return out;
     }
 

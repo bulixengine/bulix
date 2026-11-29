@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.nio.file.Files;

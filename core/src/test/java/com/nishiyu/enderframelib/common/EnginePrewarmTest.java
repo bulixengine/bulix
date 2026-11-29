@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ public class EnginePrewarmTest {
             + "<div class=\"a\"><div>x</div><div>y</div><div>z</div></div><ul><li>one</li><li>two</li></ul></body></html>";
 
     private static final class Capture implements RenderBackend {
-        List<DisplayItem> last = List.of();
+        List<TestItem> last = List.of();
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
             last = new ArrayList<>(TestItems.drawn(frame.frame())); // 走査器と同じくシーンをたどる
         }
@@ -29,7 +29,7 @@ public class EnginePrewarmTest {
         @Override public float devicePixelRatio() { return 1f; }
     }
 
-    private static List<DisplayItem> open() {
+    private static List<TestItem> open() {
         StandaloneView v = new StandaloneView(DOC, 400, 300, FontResolver.FALLBACK);
         try {
             Capture c = new Capture();
@@ -52,7 +52,7 @@ public class EnginePrewarmTest {
 
     @Test
     public void prewarmDoesNotChangeTheRenderedResult() throws Exception {
-        List<DisplayItem> before = open();
+        List<TestItem> before = open();
         assertFalse(before.isEmpty());
         EnginePrewarm.runNow();
         assertEquals(before, open(), "温めたあとに開いた画面は、温める前と同じ表示リスト");
@@ -60,7 +60,7 @@ public class EnginePrewarmTest {
 
     @Test
     public void openingWhilePrewarmRunsOnAnotherThreadGivesTheSameResult() throws Exception {
-        List<DisplayItem> expected = open();
+        List<TestItem> expected = open();
         for (int i = 0; i < 5; i++) {
             Thread t = new Thread(EnginePrewarm::runNow);
             t.start();

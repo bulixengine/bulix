@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.model.TextureRef;
@@ -81,19 +81,19 @@ class HostTexturesGlTest {
 
     /** 聞かれた項目を覚え、{@code match} に当たる項目にだけテクスチャを渡すホスト。 */
     private static final class RecordingHost implements HostTextures {
-        final List<DisplayItem> asked = new ArrayList<>();
-        final List<DisplayItem> served = new ArrayList<>();
-        final java.util.function.Predicate<DisplayItem> match;
+        final List<TestItem> asked = new ArrayList<>();
+        final List<TestItem> served = new ArrayList<>();
+        final java.util.function.Predicate<TestItem> match;
         final TextureRef ref;
 
-        RecordingHost(TextureRef ref, java.util.function.Predicate<DisplayItem> match) {
+        RecordingHost(TextureRef ref, java.util.function.Predicate<TestItem> match) {
             this.ref = ref;
             this.match = match;
         }
 
         @Override
         public TextureRef texture(com.nishiyu.enderframelib.core.paint.model.PaintItem p, int deviceW, int deviceH) {
-            DisplayItem item = com.nishiyu.enderframelib.common.TestItems.value(p);
+            TestItem item = com.nishiyu.enderframelib.common.TestItems.value(p);
             asked.add(item);
             if (!match.test(item)) return null;
             served.add(item);
@@ -101,7 +101,7 @@ class HostTexturesGlTest {
         }
     }
 
-    private static boolean isItemImage(DisplayItem it) {
+    private static boolean isItemImage(TestItem it) {
         return it.type() == ElementType.IMAGE && it.text() != null && it.text().startsWith("item:");
     }
 
@@ -152,8 +152,8 @@ class HostTexturesGlTest {
     void hostTextureReplacesTextAndSurvivesARepeatedFrame() {
         requireGl();
         String html = page("<div style='font:24px sans-serif;color:#000;width:80px'>HOST</div>");
-        List<DisplayItem> items = TestItems.displayList(html, 80, 40);
-        DisplayItem text = items.stream().filter(it -> "HOST".equals(it.text())).findFirst().orElseThrow();
+        List<TestItem> items = TestItems.displayList(html, 80, 40);
+        TestItem text = items.stream().filter(it -> "HOST".equals(it.text())).findFirst().orElseThrow();
         int cx = Math.round(text.x() + text.width() / 2f), cy = Math.round(text.y() + text.height() / 2f);
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(80, 40, 1f)) {
             int tex = solidTexture(TEX_ARGB);

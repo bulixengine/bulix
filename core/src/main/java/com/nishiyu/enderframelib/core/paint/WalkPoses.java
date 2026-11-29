@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
@@ -121,7 +121,7 @@ final class WalkPoses {
     }
 
     private static boolean isScrollContent(PaintItem it) {
-        return DisplayItem.partOrdinalOf(it.key()) == DisplayItem.PART_SCROLL_CONTENT || it.isPart(SceneWalker.SCROLL_CONTENT_SUFFIX);
+        return PaintKeys.partOrdinalOf(it.key()) == PaintKeys.PART_SCROLL_CONTENT || it.isPart(SceneWalker.SCROLL_CONTENT_SUFFIX);
     }
 
     private static boolean hasFx(LayerSpec spec) { return spec != null && spec.hasEffects(); }

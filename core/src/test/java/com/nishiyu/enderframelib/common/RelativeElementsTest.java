@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -24,15 +24,15 @@ class RelativeElementsTest {
         try (StandaloneView v = new StandaloneView(HTML, 400, 300, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(400, 300, 1f)) {
             v.frame(0, sw, true);
-            List<DisplayItem> rel = TestItems.of(v.ui());
-            assertTrue(rel.stream().anyMatch(i -> i.type() == ElementType.NODE && i.hints().relativeOrigin()), "親相対の NODE がある");
+            List<TestItem> rel = TestItems.of(v.ui());
+            assertTrue(rel.stream().anyMatch(i -> i.type() == ElementType.NODE && i.relativeOrigin()), "親相対の NODE がある");
             // 一番内側の文字は、親相対では原点付近・絶対では箱の位置（20+10+5+7 だけずれる）
-            DisplayItem relText = rel.stream().filter(i -> i.type() == ElementType.TEXT && "inner".equals(i.text().trim())).findFirst().orElseThrow();
-            List<DisplayItem> flat = TestFlatItems.absolute(rel);
-            DisplayItem absText = flat.get(rel.indexOf(relText));
+            TestItem relText = rel.stream().filter(i -> i.type() == ElementType.TEXT && "inner".equals(i.text().trim())).findFirst().orElseThrow();
+            List<TestItem> flat = TestItems.absolute(rel);
+            TestItem absText = flat.get(rel.indexOf(relText));
             assertTrue(absText.x() > relText.x() && absText.y() > relText.y(), "絶対座標は相対より親の原点だけ大きい");
             for (int i = 0; i < rel.size(); i++) { // 項目ごとの解決は、列全体を平坦にしたもの（テストの補助）と位置が一致する
-                DisplayItem a = DisplayItem.resolveAbsolute(rel, rel.get(i));
+                TestItem a = TestItems.absolute(rel, rel.get(i));
                 assertEquals(flat.get(i).x(), a.x(), rel.get(i).id());
                 assertEquals(flat.get(i).y(), a.y(), rel.get(i).id());
             }
@@ -51,10 +51,10 @@ class RelativeElementsTest {
         try (StandaloneView v = new StandaloneView(html, 400, 300, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(400, 300, 1f)) {
             v.frame(0, sw, true);
-            List<DisplayItem> flat = TestFlatItems.absolute(TestItems.of(v.ui()));
+            List<TestItem> flat = TestItems.absolute(TestItems.of(v.ui()));
             int checked = 0;
             for (String id : List.of("outer", "inner", "b", "scroller", "tall")) {
-                DisplayItem node = flat.stream().filter(i -> i.type() == ElementType.NODE && id.equals(i.id())).findFirst().orElseThrow();
+                TestItem node = flat.stream().filter(i -> i.type() == ElementType.NODE && id.equals(i.id())).findFirst().orElseThrow();
                 var loc = v.ui().locate(id);
                 assertNotNull(loc, id);
                 assertSame(v.ui().findNode(id), loc.node(), id);

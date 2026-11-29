@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.kernel.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import java.lang.management.ManagementFactory;
@@ -266,9 +266,9 @@ class Milestone4KernelTest {
 
     // ---- 表示項目との同期 -------------------------------------------------------------------------
 
-    private static DisplayItem item(String id, int x, int bg, float opacity, float tx) {
-        return new DisplayItem(id, id, ElementType.RECT, x, 2, 30, 20, null, 0xFF000000, bg, null, 4, opacity,
-                tx, 0f, 1f, 1f, 0f, 0, null, null, null);
+    private static TestItem item(String id, int x, int bg, float opacity, float tx) {
+        return TestItem.builder(id, ElementType.RECT).bounds(x, 2, 30, 20).color(0xFF000000).bg(bg).events(null).radius(4)
+                .opacity(opacity).transform(tx, 0f, 1f, 1f, 0f).anim(null).fit(null).build();
     }
 
     @Test
@@ -276,7 +276,7 @@ class Milestone4KernelTest {
         FakeDevice dev = new FakeDevice(false);
         PropertyTrees t = trees(dev);
         GpuSceneSync sync = new GpuSceneSync(t);
-        List<DisplayItem> items = new ArrayList<>();
+        List<TestItem> items = new ArrayList<>();
         for (int i = 0; i < 50; i++) items.add(item("n" + i, i, 0xFF202020 + i, 1f, 0f));
         assertEquals(50, sync.sync(items));
         assertTrue(t.flush() > 0);
@@ -294,7 +294,7 @@ class Milestone4KernelTest {
     void sceneSyncCreatesTransformAndEffectOnlyWhenNeededAndReleasesThem() {
         PropertyTrees t = trees(null);
         GpuSceneSync sync = new GpuSceneSync(t);
-        List<DisplayItem> items = new ArrayList<>(List.of(item("a", 0, 1, 1f, 0f), item("b", 0, 1, 0.5f, 12f)));
+        List<TestItem> items = new ArrayList<>(List.of(item("a", 0, 1, 1f, 0f), item("b", 0, 1, 0.5f, 12f)));
         sync.sync(items);
         int a = sync.primitiveSlot(items.get(0).key()), b = sync.primitiveSlot(items.get(1).key());
         assertEquals(PropertyTrees.NONE, sync.transformSlot(a));
@@ -314,12 +314,12 @@ class Milestone4KernelTest {
     void sceneSyncReleasesVanishedItemsAndKeepsDrawOrder() {
         PropertyTrees t = trees(null);
         GpuSceneSync sync = new GpuSceneSync(t);
-        List<DisplayItem> items = new ArrayList<>();
+        List<TestItem> items = new ArrayList<>();
         for (int i = 0; i < 10; i++) items.add(item("k" + i, i, 1, 1f, 0f));
         sync.sync(items);
         assertEquals(10, t.primitives.liveCount());
 
-        List<DisplayItem> fewer = new ArrayList<>(List.of(items.get(8), items.get(2), items.get(5)));
+        List<TestItem> fewer = new ArrayList<>(List.of(items.get(8), items.get(2), items.get(5)));
         assertEquals(3, sync.sync(fewer));
         assertEquals(3, t.primitives.liveCount(), "消えた項目のスロットは解放される");
         for (int i = 0; i < 3; i++) {
@@ -338,7 +338,7 @@ class Milestone4KernelTest {
         GpuSceneSync sync = new GpuSceneSync(t);
         Random r = new Random(11);
         for (int step = 0; step < 300; step++) {
-            List<DisplayItem> items = new ArrayList<>();
+            List<TestItem> items = new ArrayList<>();
             for (int i = 0; i < 80; i++) {
                 if (r.nextInt(3) == 0) continue;
                 items.add(item("s" + i, r.nextInt(500), r.nextInt(), r.nextBoolean() ? 1f : 0.25f, r.nextBoolean() ? 0f : r.nextInt(9)));
@@ -346,7 +346,7 @@ class Milestone4KernelTest {
             sync.sync(items);
             assertEquals(items.size(), t.primitives.liveCount(), "step " + step);
             for (int i = 0; i < items.size(); i++) {
-                DisplayItem it = items.get(i);
+                TestItem it = items.get(i);
                 int s = sync.primitiveSlot(it.key());
                 assertTrue(s >= 0);
                 assertEquals(s, sync.orderSlot(i));
@@ -363,7 +363,7 @@ class Milestone4KernelTest {
     void steadyStateSyncAndScrollStepAllocateNothing() {
         PropertyTrees t = trees(new FakeDevice(true));
         GpuSceneSync sync = new GpuSceneSync(t);
-        List<DisplayItem> items = new ArrayList<>();
+        List<TestItem> items = new ArrayList<>();
         for (int i = 0; i < 200; i++) items.add(item("z" + i, i, 0xFF000000 | i, i % 3 == 0 ? 0.5f : 1f, i % 4 == 0 ? 3f : 0f));
         for (int i = 0; i < 20_000; i++) { sync.sync(items); t.flush(); t.setScrollOffset(1, 0, i); }
         var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();

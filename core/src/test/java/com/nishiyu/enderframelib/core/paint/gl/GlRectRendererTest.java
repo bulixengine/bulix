@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuTreeStore;
 import com.nishiyu.enderframelib.core.paint.gpu.RectRenderer;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -114,10 +114,10 @@ class GlRectRendererTest {
         assertEquals(0, bad, msg + ": " + first);
     }
 
-    private static DisplayItem item(String id, int x, int y, int w, int h, int argb, int radius, float opacity,
+    private static TestItem item(String id, int x, int y, int w, int h, int argb, int radius, float opacity,
                                     float tx, float ty, float sx, float sy, float rot) {
-        return new DisplayItem(id, id, ElementType.RECT, x, y, w, h, null, 0, argb, null, radius, opacity,
-                tx, ty, sx, sy, rot, 0, null, null, null);
+        return TestItem.builder(id, ElementType.RECT).bounds(x, y, w, h).bg(argb).events(null).radius(radius).opacity(opacity)
+                .transform(tx, ty, sx, sy, rot).anim(null).fit(null).build();
     }
 
     private static int[] cpu(List<int[]> rects) { // x y w h argb radius*2 opacity*1000
@@ -132,7 +132,7 @@ class GlRectRendererTest {
         try (GpuEnv e = new GpuEnv(persistent)) {
             GpuSceneSync sync = new GpuSceneSync(e.st.trees);
             Random r = new Random(42);
-            List<DisplayItem> items = new ArrayList<>();
+            List<TestItem> items = new ArrayList<>();
             List<int[]> rects = new ArrayList<>();
             rects.clear();
             items.clear();
@@ -157,7 +157,7 @@ class GlRectRendererTest {
         requireGl();
         try (GpuEnv e = new GpuEnv(true)) {
             GpuSceneSync sync = new GpuSceneSync(e.st.trees);
-            List<DisplayItem> items = new ArrayList<>(List.of(
+            List<TestItem> items = new ArrayList<>(List.of(
                     item("a", 20, 20, 80, 60, 0xFFFF0000, 6, 1f, 0, 0, 1, 1, 0),
                     item("b", 50, 40, 80, 60, 0xFF0000FF, 0, 0.5f, 25, 10, 1, 1, 0)));
             int n = sync.sync(items);
@@ -211,7 +211,7 @@ class GlRectRendererTest {
         try (GpuEnv e = new GpuEnv(true)) {
             GpuSceneSync sync = new GpuSceneSync(e.st.trees);
             PropertyTrees t = e.st.trees;
-            DisplayItem it = item("anim", 10, 20, 40, 30, 0xFF3366CC, 0, 0.5f, 80, 0, 1, 1, 0);
+            TestItem it = item("anim", 10, 20, 40, 30, 0xFF3366CC, 0, 0.5f, 80, 0, 1, 1, 0);
             int n = sync.sync(new ArrayList<>(List.of(it)));
             int prim = sync.primitiveSlot(it.key());
             int tr = sync.transformSlot(prim), ef = sync.effectSlot(prim);
@@ -238,7 +238,7 @@ class GlRectRendererTest {
         requireGl();
         try (GpuEnv e = new GpuEnv(false)) {
             GpuSceneSync sync = new GpuSceneSync(e.st.trees);
-            List<DisplayItem> items = new ArrayList<>();
+            List<TestItem> items = new ArrayList<>();
             for (int i = 0; i < 40; i++) items.add(item("q" + i, i * 4, i * 3, 30, 20, 0xFF000000 | i * 5000, 3, 1f, 0, 0, 1, 1, 0));
             int n = sync.sync(items);
             int[] first = drawGpu(e, n, 0f);

@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +88,7 @@ public class ChangeLedgerTest {
         for (HtmlNode c : n.children) walk(c, out);
     }
 
-    private static String sig(DisplayItem i) {
+    private static String sig(TestItem i) {
         return i.id() + "|" + i.baseId() + "|" + i.type() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height()
                 + "|" + i.text() + "|" + i.color() + "|" + i.bgColor();
     }
@@ -98,8 +98,8 @@ public class ChangeLedgerTest {
         UiView ui = v.ui();
         ui.flushInvalidation();
         List<String> live = new ArrayList<>(), fresh = new ArrayList<>();
-        for (DisplayItem i : TestItems.of(ui)) live.add(sig(i));
-        for (DisplayItem i : V3Fresh.displayList(ui)) fresh.add(sig(i));
+        for (TestItem i : TestItems.of(ui)) live.add(sig(i));
+        for (TestItem i : V3Fresh.displayList(ui)) fresh.add(sig(i));
         return List.of(live, fresh);
     }
 

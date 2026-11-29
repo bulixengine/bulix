@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
@@ -68,26 +68,26 @@ public class ScrollTranslateTest {
     }
 
     /** 1 手ごとの記録: id → 実際の描画位置と、位置以外の中身。 */
-    private record Frame(Map<String, float[]> pos, Map<String, String> body, Map<String, DisplayItem> items, List<String> hits, int[][] probes,
+    private record Frame(Map<String, float[]> pos, Map<String, String> body, Map<String, TestItem> items, List<String> hits, int[][] probes,
                          Map<String, String> missing) {}
 
     private static Frame snapshot(StandaloneView view, int[][] probes) {
-        Map<String, DisplayItem> byId = new HashMap<>();
-        List<DisplayItem> current = TestItems.of(view.ui()); // ヒットテストが読むのと同じリスト
+        Map<String, TestItem> byId = new HashMap<>();
+        List<TestItem> current = TestItems.of(view.ui()); // ヒットテストが読むのと同じリスト
         PaintOffsets offsets = TestItems.offsets(view.ui());
-        for (DisplayItem it : current) byId.put(it.id(), it);
+        for (TestItem it : current) byId.put(it.id(), it);
         Map<String, float[]> pos = new HashMap<>();
         Map<String, String> body = new HashMap<>();
         Map<String, String> missing = new HashMap<>();
-        for (DisplayItem it : current) {
+        for (TestItem it : current) {
             if (synthetic(it.id())) continue;
             // テキストノードの NODE 項目は位置を持たない（常に 0,0 に出る。文字は親の断片が持つ）ので、比べない
             if (it.type() == ElementType.NODE && (it.id().startsWith("~t") || it.id().endsWith("_txt"))) continue;
             // 描画では、項目自身と祖先の節の移動量（変形・スクロール節・sticky の貼り付きの増減〔B12〕＋ PaintOffsets）が掛かる
             float ex = it.x() + offsets.translateX(it), ey = it.y() + offsets.translateY(it);
-            String parent = it.hints().parentId();
+            String parent = it.parentId();
             for (int guard = 0; parent != null && guard < 64; guard++) {
-                DisplayItem p = byId.get(parent);
+                TestItem p = byId.get(parent);
                 if (p == null) { // 祖先の項目が無い: 画面の外で省かれたか、最上位（body など。項目を出さない）か
                     missing.put(it.id(), parent);
                     break;
@@ -98,12 +98,12 @@ public class ScrollTranslateTest {
                 } else if (p.type() == ElementType.NODE) {
                     ex += offsets.translateX(p);
                     ey += offsets.translateY(p);
-                    if (p.hints().relativeOrigin()) {
+                    if (p.relativeOrigin()) {
                         ex += p.x();
                         ey += p.y();
                     }
                 }
-                parent = p.hints().parentId();
+                parent = p.parentId();
             }
             pos.put(it.id(), new float[]{ex, ey, it.width(), it.height()});
             body.put(it.id(), it.type() + "|" + it.text() + "|" + it.color() + "|" + it.bgColor() + "|" + it.radius() + "|"
@@ -215,7 +215,7 @@ public class ScrollTranslateTest {
                         + java.util.Arrays.toString(expected.pos().get(e)) + " / 実際 " + a + " " + java.util.Arrays.toString(actual.pos().get(a))
                         + " | 節の側の " + e + " " + java.util.Arrays.toString(actual.pos().get(e))
                         + " | 期待側の項目 " + expected.items().get(e) + " | 実際側の項目 " + actual.items().get(a)
-                        + " | 親 " + (expected.items().get(e) == null ? null : expected.items().get(e).hints().parentId()));
+                        + " | 親 " + (expected.items().get(e) == null ? null : expected.items().get(e).parentId()));
             }
         }
     }
@@ -247,7 +247,7 @@ public class ScrollTranslateTest {
         StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
         try {
             List<String> ids = new ArrayList<>();
-            for (DisplayItem it : TestItems.of(view.ui())) if (synthetic(it.id())) ids.add(it.id());
+            for (TestItem it : TestItems.of(view.ui())) if (synthetic(it.id())) ids.add(it.id());
             assertTrue(ids.contains("outer_scrollc"), "通常のコンテナは節にまとめる: " + ids);
             assertTrue(ids.contains("stick_scrollc"), "上の inset だけの sticky を含むコンテナも節にまとめる: " + ids);
         } finally {
@@ -257,13 +257,13 @@ public class ScrollTranslateTest {
         StandaloneView fx = new StandaloneView(html().replace(".hdr{position:sticky;top:0;background:#fc6}", ".hdr{position:fixed;top:0;background:#fc6}"), W, H, FontResolver.FALLBACK);
         try {
             List<String> ids = new ArrayList<>();
-            DisplayItem hdr = null;
-            for (DisplayItem it : TestItems.of(fx.ui())) {
+            TestItem hdr = null;
+            for (TestItem it : TestItems.of(fx.ui())) {
                 if (synthetic(it.id())) ids.add(it.id());
                 if ("hdr".equals(it.id())) hdr = it;
             }
             assertTrue(ids.contains("stick_scrollc"), "固定配置の子孫は中身の外なので、まとめる: " + ids);
-            assertTrue(hdr != null && !"stick_scrollc".equals(hdr.hints().parentId()), "固定配置の項目は中身の節の下に無い");
+            assertTrue(hdr != null && !"stick_scrollc".equals(hdr.parentId()), "固定配置の項目は中身の節の下に無い");
         } finally {
             fx.close();
         }
@@ -272,7 +272,7 @@ public class ScrollTranslateTest {
             StandaloneView v2 = new StandaloneView(html().replace(".hdr{position:sticky;top:0;background:#fc6}", hdr), W, H, FontResolver.FALLBACK);
             try {
                 List<String> ids = new ArrayList<>();
-                for (DisplayItem it : TestItems.of(v2.ui())) if (synthetic(it.id())) ids.add(it.id());
+                for (TestItem it : TestItems.of(v2.ui())) if (synthetic(it.id())) ids.add(it.id());
                 assertTrue(!ids.contains("stick_scrollc"), "式を持たない箱を含むコンテナは節にまとめない（" + hdr + "）: " + ids);
             } finally {
                 v2.close();

@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -21,14 +21,12 @@ import org.junit.jupiter.api.Test;
  */
 class PaintOffsetsTest {
 
-    private static DisplayItem node(String id, int x, int y, int w, int h) {
-        return new DisplayItem(id, id, ElementType.NODE, x, y, w, h, "", 0, 0, Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
+    private static TestItem node(String id, int x, int y, int w, int h) {
+        return TestItem.builder(id, ElementType.NODE).bounds(x, y, w, h).text("").anim(null).fit(null).build();
     }
 
-    private static DisplayItem rect(String id, int x, int y, int w, int h, int bg) {
-        return new DisplayItem(id, id, ElementType.RECT, x, y, w, h, "", 0, bg, Map.of(), 0, 1f,
-                0f, 0f, 1f, 1f, 0f, 0, null, null, null);
+    private static TestItem rect(String id, int x, int y, int w, int h, int bg) {
+        return TestItem.builder(id, ElementType.RECT).bounds(x, y, w, h).text("").bg(bg).anim(null).fit(null).build();
     }
 
     @Test
@@ -64,8 +62,8 @@ class PaintOffsetsTest {
         assertEquals(kv1, off.keysVersion());
 
         // ElementType.NODE だけに効く
-        DisplayItem n = node("win", 0, 0, 50, 50);
-        DisplayItem r = rect("win", 0, 0, 50, 50, 0xFF112233);
+        TestItem n = node("win", 0, 0, 50, 50);
+        TestItem r = rect("win", 0, 0, 50, 50, 0xFF112233);
         assertEquals(20f, off.translateX(n));
         assertEquals(-4f, off.translateY(n));
         assertEquals(0f, off.translateX(r));
@@ -116,7 +114,7 @@ class PaintOffsetsTest {
             view.mouseMove(80, 70, inc.sessionId());
             view.scroll(0, -3, inc.sessionId());
             view.frame(1016, inc, true);
-            List<DisplayItem> after = TestItems.of(view.ui());
+            List<TestItem> after = TestItems.of(view.ui());
             assertSame(rootBefore, view.ui().scene().root, "スクロールしてもシーンは組み直さない（中身の節の移動は描画器が足す）");
             assertFalse(TestItems.offsets(view.ui()).isEmpty());
 

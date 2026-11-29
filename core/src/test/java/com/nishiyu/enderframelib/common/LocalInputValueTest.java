@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,8 +30,8 @@ class LocalInputValueTest {
         return v;
     }
 
-    private static DisplayItem item(UiView v, String id) {
-        for (DisplayItem it : TestItems.of(v)) if (id.equals(it.id())) return it;
+    private static TestItem item(UiView v, String id) {
+        for (TestItem it : TestItems.of(v)) if (id.equals(it.id())) return it;
         return null;
     }
 

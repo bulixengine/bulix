@@ -95,13 +95,13 @@ public class TopLayerTest {
         assertTrue(ip > is, "popover must paint after the z-index:5 sibling (ip=" + ip + ", is=" + is + ")");
     }
 
-    private java.util.List<com.nishiyu.enderframelib.core.paint.model.DisplayItem> render(Ctx c) {
+    private java.util.List<com.nishiyu.enderframelib.common.TestItem> render(Ctx c) {
         TestBoxes.Box root = c.layout();
         return TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(c.doc, W, H, java.util.Map.of(), new ScrollState(), com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK, (com.nishiyu.enderframelib.core.dom.InteractionState) ((com.nishiyu.enderframelib.core.dom.node.HtmlDocument) c.doc.root).interactionState()));
     }
 
-    private static com.nishiyu.enderframelib.core.paint.model.DisplayItem item(
-            java.util.List<com.nishiyu.enderframelib.core.paint.model.DisplayItem> items, String id) {
+    private static com.nishiyu.enderframelib.common.TestItem item(
+            java.util.List<com.nishiyu.enderframelib.common.TestItem> items, String id) {
         return items.stream().filter(i -> i.id().equals(id)).findFirst().orElse(null);
     }
 
@@ -113,7 +113,7 @@ public class TopLayerTest {
         var items = render(c);
         var bd = item(items, "d_backdrop");
         assertNotNull(bd, "backdrop item");
-        var absBd = com.nishiyu.enderframelib.core.paint.model.DisplayItem.resolveAbsolute(items, bd);
+        var absBd = com.nishiyu.enderframelib.common.TestItems.absolute(items, bd);
         assertEquals(0, absBd.x());
         assertEquals(0, absBd.y());
         assertEquals(W, absBd.width());

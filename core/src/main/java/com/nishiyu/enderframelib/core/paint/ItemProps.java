@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 
 /**
  * {@code DisplayListBuilder} が 1 つの要素の部品群に共通して付ける情報。DOM 由来の属性（{@code onclick}・{@code data-*}・書体）と、
- * 型付きの描画の付帯情報（{@link RenderHints}）を分けて持つ。部品を出すときに前者は {@code DisplayItem.events}、後者は
+ * 型付きの描画の付帯情報（{@link RenderHints}）を分けて持つ。部品を出すときに前者は {@code PaintItem#events}、後者は
  * {@code RenderMeta.hints} へ入る。
  */
 final class ItemProps {
@@ -400,7 +400,7 @@ final class ItemProps {
                                       Map<String, String> prevAttrs) {
         partsEvents.reset();
         partsEvents.reuseAttrs(prevAttrs);
-        long nodeKey = box.node != null ? DisplayItem.nodeKeyOf(box.node.paintHandle()) : 0L;
+        long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L;
         partsEvents.parentId(id, nodeKey);
         applyTransitionEvents(partsEvents, transSpec);
         String fontFamily = box.style.typed().inherited.fontFamily;

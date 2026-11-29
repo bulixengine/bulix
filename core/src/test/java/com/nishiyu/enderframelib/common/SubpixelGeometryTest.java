@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -69,11 +69,11 @@ public class SubpixelGeometryTest {
         Document doc = parser.parseDocument(THIRDS, "", VIEWPORT_W, VIEWPORT_H);
         TestBoxes.Box root = TestBoxes.root(parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(),
                 new ScrollState(), FontResolver.FALLBACK));
-        List<DisplayItem> elements = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+        List<TestItem> elements = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
 
-        DisplayItem a = DisplayItem.resolveAbsolute(elements, findElement(elements, "a_bg"));
-        DisplayItem b = DisplayItem.resolveAbsolute(elements, findElement(elements, "b_bg"));
-        DisplayItem c = DisplayItem.resolveAbsolute(elements, findElement(elements, "c_bg"));
+        TestItem a = TestItems.absolute(elements, findElement(elements, "a_bg"));
+        TestItem b = TestItems.absolute(elements, findElement(elements, "b_bg"));
+        TestItem c = TestItems.absolute(elements, findElement(elements, "c_bg"));
         // 幅をそれぞれ丸めると 33 + 33 + 33 で 1px 足りなくなる。辺を丸めれば隣と接し、合計は親の幅に一致する
         assertEquals(a.x() + a.width(), b.x(), "a と b の間に隙間か重なりがある");
         assertEquals(b.x() + b.width(), c.x(), "b と c の間に隙間か重なりがある");
@@ -96,8 +96,8 @@ public class SubpixelGeometryTest {
         return null;
     }
 
-    private static DisplayItem findElement(List<DisplayItem> elements, String id) {
-        for (DisplayItem el : elements) {
+    private static TestItem findElement(List<TestItem> elements, String id) {
+        for (TestItem el : elements) {
             if (id.equals(el.id())) return el;
         }
         assertNotNull(null, id + " の描画要素が無い");

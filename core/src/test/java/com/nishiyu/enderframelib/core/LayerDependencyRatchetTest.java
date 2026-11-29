@@ -47,7 +47,7 @@ class LayerDependencyRatchetTest {
     /**
      * 既知の逆方向参照（ファイル → 参照先の型）。解消したら外すこと。2026-11-10 時点で全て解消済み（空集合）。
      * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}）、
-     * 上位層へのメソッド移設（{@code paint.DisplayItemFonts}）。
+     * 上位層へのメソッド移設（{@code paint.ItemFonts}）。
      */
     private static final Set<String> KNOWN_UPWARD = Set.of();
 
@@ -161,10 +161,10 @@ class LayerDependencyRatchetTest {
     void detectsWildcardAndFullyQualifiedReferences() {
         String src = "package com.nishiyu.enderframelib.core.layout;\n"
                 + "import com.nishiyu.enderframelib.core.paint.*;\n"
-                + "class B { Object o = com.nishiyu.enderframelib.core.paint.model.DisplayItem.class; }";
+                + "class B { Object o = com.nishiyu.enderframelib.core.paint.model.PaintItem.class; }";
         Set<String> got = upwardReferences("core/layout/B.java", src);
         assertTrue(got.contains("core/layout/B.java -> core.paint.*"), got.toString());
-        assertTrue(got.contains("core/layout/B.java -> core.paint.model.DisplayItem"), got.toString());
+        assertTrue(got.contains("core/layout/B.java -> core.paint.model.PaintItem"), got.toString());
     }
 
     @Test
@@ -173,7 +173,7 @@ class LayerDependencyRatchetTest {
                 + "import com.nishiyu.enderframelib.core.css.ComputedStyle;\n"      // 下向き: 可
                 + "import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;\n" // 同一層: 可
                 + "import com.nishiyu.enderframelib.core.kernel.memory.AtomTable;\n"
-                + "/** {@link com.nishiyu.enderframelib.core.paint.model.DisplayItem} */\n" // コメント: 無視
+                + "/** {@link com.nishiyu.enderframelib.core.paint.model.PaintItem} */\n" // コメント: 無視
                 + "// com.nishiyu.enderframelib.core.paint.ItemProps\nclass C {}";
         assertEquals(Set.of(), upwardReferences("core/layout/C.java", src));
     }

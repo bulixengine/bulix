@@ -181,7 +181,7 @@ class PackageCycleRatchetTest {
                 + "import static com.nishiyu.enderframelib.core.kernel.Shortcut.on;\n"
                 + "import java.util.List;\n"
                 + "// import com.nishiyu.enderframelib.core.paint.tree.PaintView;\n"
-                + "class A { Object o = com.nishiyu.enderframelib.core.paint.model.DisplayItem.class; }";
+                + "class A { Object o = com.nishiyu.enderframelib.core.paint.model.PaintItem.class; }";
         var e = packageRefs(src);
         assertEquals("core.css", e.getKey());
         assertEquals(new TreeSet<>(Set.of("core.dom.node", "core.event", "core.kernel", "core.paint.model")), e.getValue());

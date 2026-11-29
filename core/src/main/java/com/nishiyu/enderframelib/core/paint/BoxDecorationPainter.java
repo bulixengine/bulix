@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 
 import java.util.List;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
@@ -69,7 +69,7 @@ public final class BoxDecorationPainter {
         int handle = box.node != null ? box.node.paintHandle() : 0;
         if (handle <= 0) return 0L;
         int mask = base == FRAG_PART_BASE ? FRAG_PART_MASK : SHADOW_PART_MASK;
-        return DisplayItem.keyOf(handle, base | (ordinal & mask));
+        return PaintKeys.keyOf(handle, base | (ordinal & mask));
     }
 
     void setViewport(int rootW, int rootH) {
@@ -287,7 +287,7 @@ public final class BoxDecorationPainter {
         int bg = fl.typed().visual.backgroundColor;
         if ((bg >>> 24) == 0) return;
         int part = fragIds.getAndIncrement();
-        long key = box.node != null ? DisplayItem.keyOf(box.node.paintHandle(), FRAG_PART_BASE + part) : 0L;
+        long key = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), FRAG_PART_BASE + part) : 0L;
         addElement(elements, id, id + "_flbg_" + part, ElementType.RECT, rect[0] + bounds.px(), rect[1] + bounds.py(), rect[2], rect[3],
                 "", 0, bg, events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, meta, key);
     }
@@ -412,7 +412,7 @@ public final class BoxDecorationPainter {
             bgType = ElementType.A;
         }
         boolean isInteractiveBox = bgType != ElementType.RECT;
-        long bgKey = box.node != null ? DisplayItem.bgKeyOf(box.node.paintHandle()) : 0L;
+        long bgKey = box.node != null ? PaintKeys.bgKeyOf(box.node.paintHandle()) : 0L;
 
         if (border.isCircle() && border.hasBorder()) {
             int thickness = border.maxThickness();
@@ -421,7 +421,7 @@ public final class BoxDecorationPainter {
             addElement(elements, id, partId(box, id, 0, "_bg"), bgType, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
-            long cbKey = box.node != null ? DisplayItem.keyOf(box.node.paintHandle(), DisplayItem.PART_BORDER) : 0L;
+            long cbKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_BORDER) : 0L;
             addElement(elements, id, partId(box, id, 1, "_cb"), ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
                     new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, 1, false), cbKey);
         } else {
@@ -434,7 +434,7 @@ public final class BoxDecorationPainter {
                 BoxDecorations.Rect area = bounds.area(box, colorClip);
                 Corners areaRadii = "padding-box".equals(colorClip) ? border.innerRadii() : null;
                 int bglCount = BoxDecorations.layersView(box.style, 1.0).size();
-                long bglKey = box.node != null ? DisplayItem.keyOf(box.node.paintHandle(), DisplayItem.PART_BGL_BASE + (bglCount & 0x3F)) : 0L;
+                long bglKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_BGL_BASE + (bglCount & 0x3F)) : 0L;
                 addElement(elements, id, id + "_bgl" + bglCount + "_0", ElementType.RECT,
                         area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
                         new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, 1, false), bglKey);
@@ -454,7 +454,7 @@ public final class BoxDecorationPainter {
             if (!ghostItem.isEmpty() && !"minecraft:air".equals(ghostItem)) {
                 float iconX = bounds.x(box) + (bounds.w(box) - 16) / 2;
                 float iconY = bounds.y(box) + (bounds.h(box) - 16) / 2;
-                long ghostKey = box.node != null ? DisplayItem.keyOf(box.node.paintHandle(), DisplayItem.PART_GHOST_IMAGE) : 0L;
+                long ghostKey = box.node != null ? PaintKeys.keyOf(box.node.paintHandle(), PaintKeys.PART_GHOST_IMAGE) : 0L;
                 addElement(elements, id, partId(box, id, 2, "_ghost_img"), ElementType.IMAGE, ImageFitMode.FILL, iconX, iconY, 16, 16, "item:" + ghostItem, color, 0, partsEvents, 0, 0.85f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, innerMeta, ghostKey);
             }
         }
@@ -614,7 +614,7 @@ public final class BoxDecorationPainter {
                         ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
                         imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, 1, false, null, events.hints());
                     }
-                    long bglPartKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_BGL_BASE + ((i & 0x07) << 4) + (part & 0x0F)) : 0L;
+                    long bglPartKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BGL_BASE + ((i & 0x07) << 4) + (part & 0x0F)) : 0L;
                     String pId = ((bglCached && part < 4) || (maskCached && part < 2))
                             ? partId(box, id, layerPartSlot(bglCached, i, part), cachedLayerSuffix(idInfix, i, part))
                             : id + idInfix + i + "_" + part;
@@ -638,7 +638,7 @@ public final class BoxDecorationPainter {
                 for (int si = 0, sn = shaderGradients.size(); si < sn; si++) {
                     ShaderGradient segment = shaderGradients.get(si);
                     scratchGradientEvents.shaderGradient(segment, localGradient);
-                    long bglPartKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_BGL_BASE + ((i & 0x07) << 4) + (part & 0x0F)) : 0L;
+                    long bglPartKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BGL_BASE + ((i & 0x07) << 4) + (part & 0x0F)) : 0L;
                     String pId = ((bglCached && part < 4) || (maskCached && part < 2))
                             ? partId(box, id, layerPartSlot(bglCached, i, part), cachedLayerSuffix(idInfix, i, part))
                             : id + idInfix + i + "_" + part;
@@ -679,7 +679,7 @@ public final class BoxDecorationPainter {
         int part = 0;
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
         for (BorderImage.Cell c : cells) {
-            long biKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_BORDER_IMAGE_BASE + (part & 0x3F)) : 0L;
+            long biKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BORDER_IMAGE_BASE + (part & 0x3F)) : 0L;
             addElement(elements, id, id + "_bi" + (part++), ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(),
                     com.nishiyu.enderframelib.core.paint.CropSrc.of(c.sx(), c.sy(), c.sw(), c.sh(), url),
                     0, 0, events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, biKey);
@@ -724,7 +724,7 @@ public final class BoxDecorationPainter {
                         colors[0], colors[1], colors[2], colors[3], b.dashKind());
                 RenderMeta ringMeta = new RenderMeta(clip, meta.borderRadii(), null,
                         meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
-                long ringKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_BORDER_ROUND_BASE + (i & 0x0F)) : 0L;
+                long ringKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BORDER_ROUND_BASE + (i & 0x0F)) : 0L;
                 addElement(elements, id, id + "_b_round_" + i, ElementType.ROUNDED_BORDER, bx, by, bw, bh, "", 0, 0x00000000,
                         events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, ringKey);
             } else {
@@ -747,7 +747,7 @@ public final class BoxDecorationPainter {
     void drawRoundedBorder(OpList elements, String id, SceneLayer box, ItemProps events,
                                    BorderSpec b, RenderMeta meta, int transDur) {
         int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
-        long borderKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, DisplayItem.PART_BORDER) : 0L;
+        long borderKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, PaintKeys.PART_BORDER) : 0L;
         String borderId = partId(box, id, 3, "_b_round");
         RoundedBorderSpec spec = new RoundedBorderSpec(b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft(),
                 b.bcTop(), b.bcRight(), b.bcBottom(), b.bcLeft(), b.dashKind());
@@ -764,10 +764,10 @@ public final class BoxDecorationPainter {
     }
 
     private static final int[] BORDER_SIDE_PARTS = {
-            DisplayItem.PART_BORDER_TOP,
-            DisplayItem.PART_BORDER_RIGHT,
-            DisplayItem.PART_BORDER_BOTTOM,
-            DisplayItem.PART_BORDER_LEFT
+            PaintKeys.PART_BORDER_TOP,
+            PaintKeys.PART_BORDER_RIGHT,
+            PaintKeys.PART_BORDER_BOTTOM,
+            PaintKeys.PART_BORDER_LEFT
     };
 
     /**
@@ -775,7 +775,7 @@ public final class BoxDecorationPainter {
      * 上下の辺は幅いっぱい、左右の辺は高さいっぱいの帯で、角は重ねて塗る（従来どおり）。
      *
      * 片の id は {@code <id><prefix><辺>} と、2 つ目からは {@code _<番号>} を足したもの
-     * （{@link DisplayItem#baseId()} がどちらも持ち主の id に戻す）。
+     * （{@code PaintItem#baseId()} がどちらも持ち主の id に戻す）。
      */
     void drawLines(OpList elements, String id, String prefix, float x, float y, float w, float h,
                            float[] widths, String[] styles, int[] colors, float rOff,
@@ -819,11 +819,11 @@ public final class BoxDecorationPainter {
                 if (numbered) {
                     int fid = fragIds.getAndIncrement();
                     partId = base + "_" + fid;
-                    lineKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, FRAG_PART_BASE | (fid & FRAG_PART_MASK)) : 0L;
+                    lineKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, FRAG_PART_BASE | (fid & FRAG_PART_MASK)) : 0L;
                 } else {
                     partId = k == 0 ? base : base + "_" + k;
                     int partOrdinal = BORDER_SIDE_PARTS[i] + (k & 0x03);
-                    lineKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, partOrdinal) : 0L;
+                    lineKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, partOrdinal) : 0L;
                 }
                 addElement(elements, id, partId, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(),
                         "", 0, BoxDecorations.shade(colors[i], seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, transDur,

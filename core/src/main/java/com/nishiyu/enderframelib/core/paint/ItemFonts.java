@@ -2,14 +2,13 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.ValueKeywords;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 import java.util.Map;
 
-/** 描画要素（L5）に載っている指定から {@link FontStyle}（L2）を作る。書体規則（L2）が DisplayItem を知らなくて済むよう、ここに置く。 */
-public final class DisplayItemFonts {
-    private DisplayItemFonts() {}
+/** 描く項目（L5）に載っている指定から {@link FontStyle}（L2）を作る。書体規則（L2）が描く項目を知らなくて済むよう、ここに置く。 */
+public final class ItemFonts {
+    private ItemFonts() {}
 
     /** 描画要素に載っている指定から、測定と同じ {@link FontStyle} を作る。 */
     public static FontStyle fontStyleFor(PaintItem el, float fontSizePx) {

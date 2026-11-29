@@ -21,7 +21,6 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.Ownership;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.text.model.TextSelection;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 
@@ -318,7 +317,7 @@ public class UiView implements AutoCloseable {
 
     /**
      * 要素を描画の上だけで平行移動する（レイアウトも表示リストも変えない）。
-     * 移動量は {@link PaintOffsets} に記録し、不変の {@link DisplayItem} は作り直さない。
+     * 移動量は {@link PaintOffsets} に記録し、シーンは作り直さない。
      */
     public void setPaintOffset(String elementId, float dx, float dy) {
         if (userPaintOffsets.set(elementId, dx, dy)) paintVersion++;

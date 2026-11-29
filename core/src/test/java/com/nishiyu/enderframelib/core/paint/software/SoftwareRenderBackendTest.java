@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.GoldenFiles;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
@@ -462,7 +462,7 @@ class SoftwareRenderBackendTest {
     @Test
     void canvasIsDrawnFromTheHostProvidedPixels() {
         String canvasHtml = BODY0 + "<canvas width='4' height='4' style='display:block;width:40px;height:30px'></canvas></body></html>";
-        List<DisplayItem> list = TestItems.displayList(canvasHtml, 60, 40);
+        List<TestItem> list = TestItems.displayList(canvasHtml, 60, 40);
         com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(canvasHtml, 60, 40);
         var canvas = list.stream().filter(i -> i.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.CANVAS).findFirst().orElseThrow();
         // 提供元が無ければ何も描かない

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -35,7 +35,7 @@ class RelativeTextareaPaintTest {
         try (StandaloneView v = new StandaloneView(HTML, 300, 160, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(300, 160, 1f)) {
             v.frame(0, sw, true);
-            List<DisplayItem> rel = TestItems.of(v.ui());
+            List<TestItem> rel = TestItems.of(v.ui());
             assertTrue(rel.stream().anyMatch(i -> i.type() == ElementType.TEXTAREA), "textarea の項目がある");
             // 親相対の命令をシーンから描いた画素（M3b-4.30b で列だけのフレームを消したので、絶対座標に直した列との比べは無くした）
             Pixmap painted = sw.pixmap();

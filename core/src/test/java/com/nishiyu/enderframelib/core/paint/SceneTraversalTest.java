@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.UiView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -34,7 +34,7 @@ class SceneTraversalTest {
 
     /** たどった順の項目・錨と、保持層の候補の範囲（{@code plan} が RECORD のとき）。 */
     private static final class Rec implements SceneTraversal.Visitor {
-        final List<DisplayItem> items = new ArrayList<>();
+        final List<TestItem> items = new ArrayList<>();
         final List<WalkAnchor> parents = new ArrayList<>();
         final List<WalkAnchor> anchors = new ArrayList<>();
         final List<int[]> ranges = new ArrayList<>();

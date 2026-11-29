@@ -7,9 +7,9 @@ import java.util.Map;
 /**
  * 描画側が読む描く項目（M3b-4.29。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。
  *
- * <p>シーンの項目は層の詰めた命令（{@code DrawOps}）を語から直接読む使い回しの読み口（{@code OpItem}）で、メタ（{@link RenderMeta}・
- * {@link RenderHints}）・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない。列だけのフレーム・重ね描き・テストの列は
- * {@link DisplayItem} がそのまま実装する（M3b-4.30 で {@code DisplayItem} とともに消える）。</p>
+ * <p>シーンの項目・重ね描きは層の詰めた命令（{@code DrawOps}）を語から直接読む使い回しの読み口（{@code OpItem}）で、メタ（{@link RenderMeta}・
+ * {@link RenderHints}）・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない。値の項目（旧 {@code DisplayItem}）は M3b-4.30c で消し、
+ * テストは道具の値（{@code TestItem}）で読む。</p>
  *
  * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続けるなら {@link #stable()} の値を持つ。
  * 項目の実体の同一性で覚えない（同じ実体が別の項目を指す）。ID を比べるなら {@link #idIs}・{@link #isPart} で（文字列を作らない）。</p>
@@ -145,7 +145,4 @@ public interface PaintItem {
 
     /** 呼び出しの後も中身の変わらない項目（使い回す読み口なら写しを作る。値の項目は自分）。 */
     PaintItem stable();
-
-    /** メタを値にしたもの（無ければ null。呼ぶたびに作る。ホストの中身・テストの道具だけが使う）。 */
-    RenderMeta metaValue();
 }

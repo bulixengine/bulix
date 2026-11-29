@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.HashSet;
 import java.util.Random;
@@ -48,7 +48,7 @@ class PatchedMemoNoDuplicateItemsTest {
                     now += 16;
                     view.frame(now, cpu, true);
                     Set<String> seen = new HashSet<>();
-                    for (DisplayItem it : TestItems.of(view.ui())) assertTrue(seen.add(it.id()), "seed " + seed + " 手 " + step + ": 同じ id の項目が 2 つある: " + it.id());
+                    for (TestItem it : TestItems.of(view.ui())) assertTrue(seen.add(it.id()), "seed " + seed + " 手 " + step + ": 同じ id の項目が 2 つある: " + it.id());
                 }
             } finally {
                 view.close();

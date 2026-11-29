@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
@@ -23,7 +23,7 @@ import java.util.Set;
  * M3b-4.29: 走査が描画側へ渡す項目は、層の命令を語から直接読む使い回しの読み口（{@link OpItem}）で、メタ・描画 ID の文字列・項目の
  * オブジェクトをフレームごとに作らない。
  * <ul>
- *   <li>描く項目は 1 回の走査で 1 つの実体を使い回し、値の項目（{@link DisplayItem}）ではない。節の錨も値の項目でない</li>
+ *   <li>描く項目は 1 回の走査で 1 つの実体を使い回し、テストの値（{@link TestItem}）ではない。節の錨も値の項目でない</li>
  *   <li>グループの層にするかを決めるまで待たせる項目（部品が 1 つの不透明度のグループ）は、写した値を描く（使い回す読み口のまま待たせると、
  *       次の項目の中身で描いてしまう）</li>
  *   <li>描く項目の欄（矩形・メタ・付帯情報・ID）は、同じ走査を値の項目に写したもの（テストの道具 {@link TestItems#walk}）と同じ</li>
@@ -73,7 +73,7 @@ class WalkItemsReadWordsTest {
             var f = v.ui().renderFrame(null, null, 0L);
             float[] cull = {0f, 0f, W, H};
             List<Seen> expected = new ArrayList<>();
-            for (DisplayItem it : TestItems.walk(f.scene(), cull).items()) {
+            for (TestItem it : TestItems.walk(f.scene(), cull).items()) {
                 if (it.type() != ElementType.NODE) expected.add(Seen.of(it));
             }
             assertEquals(expected, drawn, "描く項目の欄（待たせた項目を含む）は、同じ走査を値に写した項目と同じ");

@@ -3,8 +3,8 @@ package com.nishiyu.enderframelib.core;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.dom.BindingHooks;
 import com.nishiyu.enderframelib.core.dom.Bindings;
-import com.nishiyu.enderframelib.core.paint.DisplayItemFonts;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.ItemFonts;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.raster.canvas.CanvasRenderingContext2D;
 import com.nishiyu.enderframelib.core.raster.ColorSyntax;
@@ -61,17 +61,17 @@ class LayerInversionSeamsTest {
 
     @Test
     void displayItemFontStyleReadsEventsLikeBefore() {
-        DisplayItem el = new DisplayItem("id", "n", ElementType.TEXT, 0, 0, 10, 10, "t", 0, 0,
-                Map.of("font-weight", "bold", "font-style", "italic", "letter-spacing", "1.5", "font-kerning", "none"),
-                0, 1f, 0, 0, 1, 1, 0, 0, null, null, null);
-        FontStyle f = DisplayItemFonts.fontStyleFor(el, 12f);
+        TestItem el = TestItem.builder("id", ElementType.TEXT).base("n").bounds(0, 0, 10, 10).text("t")
+                .events(Map.of("font-weight", "bold", "font-style", "italic", "letter-spacing", "1.5", "font-kerning", "none"))
+                .anim(null).fit(null).build();
+        FontStyle f = ItemFonts.fontStyleFor(el, 12f);
         assertEquals(700, f.weight());
         assertTrue(f.bold());
         assertTrue(f.italic());
         assertEquals(1.5f, f.letterSpacingPx());
         assertFalse(f.kerning());
-        FontStyle d = DisplayItemFonts.fontStyleFor(new DisplayItem("i2", "n", ElementType.TEXT, 0, 0, 1, 1, "t", 0, 0,
-                null, 0, 1f, 0, 0, 1, 1, 0, 0, null, null, null), 10f);
+        FontStyle d = ItemFonts.fontStyleFor(TestItem.builder("i2", ElementType.TEXT).base("n").bounds(0, 0, 1, 1).text("t")
+                .events(null).anim(null).fit(null).build(), 10f);
         assertEquals(400, d.weight());
         assertFalse(d.bold());
         assertTrue(d.kerning());

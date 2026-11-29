@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
@@ -181,7 +181,7 @@ public final class SceneTraversal {
                     canvasSource = source;
                 }
                 if (canvasBg != 0x00000000) {
-                    long key = source != null && source.node != null ? DisplayItem.bgKeyOf(source.node.nodeId()) : 0L;
+                    long key = source != null && source.node != null ? PaintKeys.bgKeyOf(source.node.nodeId()) : 0L;
                     OpList bg = new OpList();
                     bg.beginFinal();
                     PaintSupport.addElement(bg, "bg_root", "bg_root", ElementType.RECT, top.x(), top.y(),

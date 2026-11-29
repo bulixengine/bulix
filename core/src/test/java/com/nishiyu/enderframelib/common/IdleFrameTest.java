@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ public class IdleFrameTest {
 
     private static List<String> sig(StandaloneView v) {
         List<String> out = new ArrayList<>();
-        for (DisplayItem i : TestItems.of(v.ui())) {
+        for (TestItem i : TestItems.of(v.ui())) {
             out.add(i.id() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height() + "|" + i.text() + "|" + i.bgColor());
         }
         return out;

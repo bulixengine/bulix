@@ -27,6 +27,36 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ul>
  */
 class DrawOpsTest {
+    /** 語から写した項目 {@code item} のメタ・付帯情報の欄が、メタ {@code m} の欄と同じ値（M3b-4.29。4.30c からメタを値に戻さずに欄で比べる）。 */
+    private static void assertLoadedLike(RenderMeta m, OpItem item) {
+        RenderHints h = m.hints();
+        String what = "語から写した項目のメタの欄がメタの値と違う: ";
+        assertTrue(item.hasMeta(), what + "hasMeta");
+        assertEquals(m.clipRect(), item.clipRect(), what + "clip");
+        assertEquals(m.borderRadii(), item.borderRadii(), what + "radii");
+        assertEquals(m.circleBorder(), item.circleBorder(), what + "circle");
+        assertEquals(m.roundedBorder(), item.roundedBorder(), what + "rounded");
+        assertEquals(Float.floatToRawIntBits(m.fontHeight()), Float.floatToRawIntBits(item.fontHeight()), what + "fontHeight");
+        assertEquals(m.baseline(), item.baseline(), what + "baseline");
+        assertEquals(m.lineHeight(), item.lineHeight(), what + "lineHeight");
+        assertEquals(m.originX(), item.originX(), what + "originX");
+        assertEquals(m.originY(), item.originY(), what + "originY");
+        assertEquals(m.interactiveState(), item.interactiveState(), what + "interactive");
+        assertEquals(h.parentId(), item.parentId(), what + "parentId");
+        assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
+        assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
+        assertEquals(h.relativeOrigin(), item.relativeOrigin(), what + "relativeOrigin");
+        assertEquals(h.layer(), item.layer(), what + "layer");
+        assertEquals(h.skew(), item.skew(), what + "skew");
+        assertEquals(h.shadowBlur(), item.shadowBlur(), what + "shadowBlur");
+        assertEquals(h.shadowShape(), item.shadowShape(), what + "shadowShape");
+        assertEquals(h.shaderGradient(), item.shaderGradient(), what + "gradient");
+        assertEquals(h.transitionDelayMs(), item.transitionDelayMs(), what + "delay");
+        assertEquals(h.transitionEasing(), item.transitionEasing(), what + "easing");
+        assertEquals(h.transitionProperty(), item.transitionProperty(), what + "property");
+        assertEquals(h.pointerEventsNone(), item.pointerEventsNone(), what + "pointerEventsNone");
+    }
+
     private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 0f, 0f, 2f, 3f, 1, false, null);
     /** 付帯情報も参照も持たないメタ 1 つの表: 個数 1・位置 1・固定の 7 語。 */
     private static final int META_TABLE = 1 + 1 + 7;
@@ -244,7 +274,7 @@ class DrawOpsTest {
     @Test
     void metasAreStoredAsWordsAndReadBackAsEqualValues() {
         String base = "card-3";
-        long ownKey = com.nishiyu.enderframelib.core.paint.model.DisplayItem.keyOf(base);
+        long ownKey = com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(base);
         com.nishiyu.enderframelib.core.paint.model.ClipRect clip = new com.nishiyu.enderframelib.core.paint.model.ClipRect(1f, 2f, 30f, 40f, 0f, 0f, 0f, 0f);
         com.nishiyu.enderframelib.core.paint.model.Corners radii = new com.nishiyu.enderframelib.core.paint.model.Corners(4, 4, 4, 4);
         RenderHints derived = new RenderHints(base, 0L, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, false, "Serif");
@@ -276,7 +306,7 @@ class DrawOpsTest {
             OpItem item = new OpItem(false);
             c.load(item); // 語から写した欄は、値に戻したメタの欄と同じ（M3b-4.29）
             item.place(0, 0, 0, 0, item.metaClip(), 0f, 0f, null); // 組み立ての文脈を足さない（命令のクリップのまま）
-            assertEquals(m, item.metaValue(), "語から写した項目のメタも値の等しいものになる");
+            assertLoadedLike(m, item);
             assertTrue(c.next());
             assertEquals(first, c.metaValue(), "同じ命令の表の欄を共有するメタは同じ値に戻る");
         }
@@ -292,11 +322,11 @@ class DrawOpsTest {
 
     @Test
     void ownerAndNodeKeysAreStoredOnceForTheLayer() {
-        long nodeKey = com.nishiyu.enderframelib.core.paint.model.DisplayItem.keyOf(77, 0x7001);
-        long otherNode = com.nishiyu.enderframelib.core.paint.model.DisplayItem.keyOf(78, 0x7001);
-        long stringKey = com.nishiyu.enderframelib.core.paint.model.DisplayItem.STRING_KEY_BIT | 12345L;
-        long[] keys = {0L, nodeKey, com.nishiyu.enderframelib.core.paint.model.DisplayItem.keyOf(77, 0xC003), otherNode, stringKey, -1L,
-                com.nishiyu.enderframelib.core.paint.model.DisplayItem.keyOf(77, 0)};
+        long nodeKey = com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(77, 0x7001);
+        long otherNode = com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(78, 0x7001);
+        long stringKey = com.nishiyu.enderframelib.core.paint.model.PaintKeys.STRING_KEY_BIT | 12345L;
+        long[] keys = {0L, nodeKey, com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(77, 0xC003), otherNode, stringKey, -1L,
+                com.nishiyu.enderframelib.core.paint.model.PaintKeys.keyOf(77, 0)};
         String[] bases = {null, "own", "own", "child", "own", new String("own"), "child"};
         DrawOpsBuilder b = new DrawOpsBuilder();
         for (int i = 0; i < keys.length; i++) {

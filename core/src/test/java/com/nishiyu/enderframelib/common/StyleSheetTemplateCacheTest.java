@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +103,7 @@ class StyleSheetTemplateCacheTest {
         }
     }
 
-    private static List<DisplayItem> render(String html, int w, int h, boolean cache) {
+    private static List<TestItem> render(String html, int w, int h, boolean cache) {
         com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(cache);
         StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
@@ -116,9 +116,9 @@ class StyleSheetTemplateCacheTest {
         for (String name : FidelityDumper.caseNames()) {
             String html = FidelityDumper.caseHtml(name);
             for (int[] vp : new int[][]{{320, 200}, {800, 600}}) {
-                List<DisplayItem> expected = render(html, vp[0], vp[1], false);
+                List<TestItem> expected = render(html, vp[0], vp[1], false);
                 render(html, vp[0], vp[1], true); // 雛形を作る
-                List<DisplayItem> actual = render(html, vp[0], vp[1], true); // 雛形の写しで描く
+                List<TestItem> actual = render(html, vp[0], vp[1], true); // 雛形の写しで描く
                 assertEquals(expected.size(), actual.size(), name + ": 項目の数");
                 for (int i = 0; i < expected.size(); i++) assertEquals(expected.get(i), actual.get(i), name + ": 項目 " + i);
             }

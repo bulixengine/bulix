@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
@@ -129,7 +129,7 @@ final class TextRunPainter {
             if (blurred) {
                 int anchorPart = owner.fragIds.getAndIncrement();
                 String anchorId = id + "_tsh" + anchorPart;
-                long anchorKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, anchorPart) : 0L;
+                long anchorKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, anchorPart) : 0L;
                 ItemProps anchorEvents = new ItemProps();
                 String ownerId = events.hints().parentId();
                 if (ownerId != null) anchorEvents.parentId(ownerId);
@@ -139,20 +139,20 @@ final class TextRunPainter {
                 int at = elements.lastEntry();
                 shadowEvents.parentId(anchorId);
                 int shadowPart = owner.fragIds.getAndIncrement();
-                long shadowKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, shadowPart) : 0L;
+                long shadowKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, shadowPart) : 0L;
                 addLineElement(elements, id, id + "_txt_" + shadowPart, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
                         sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
                 LayerSpec spec = new LayerSpec(1f, List.of(FilterOp.blur(sh.blur() / 2f)), BlendMode.NORMAL, false);
                 elements.withLayer(at, spec);
             } else {
                 int shadowPart = owner.fragIds.getAndIncrement();
-                long shadowKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, shadowPart) : 0L;
+                long shadowKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, shadowPart) : 0L;
                 addLineElement(elements, id, id + "_txt_" + shadowPart, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
                         sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
             }
         }
         int mainPart = owner.fragIds.getAndIncrement();
-        long mainKey = nodeHandle > 0 ? DisplayItem.keyOf(nodeHandle, mainPart) : 0L;
+        long mainKey = nodeHandle > 0 ? PaintKeys.keyOf(nodeHandle, mainPart) : 0L;
         addLineElement(elements, id, id + "_txt_" + mainPart, ElementType.TEXT, x, y, w, h, text, color, bgColor, events, 0, 1f, 0, 0, 1f,
                 flipY, rot, transDur, colorAnim, meta, baseline, lineH, mainKey, run);
     }

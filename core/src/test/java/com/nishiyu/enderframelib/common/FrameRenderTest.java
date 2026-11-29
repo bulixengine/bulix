@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class FrameRenderTest {
         assertEquals(card, root.node, "根は渡した要素");
         assertEquals(128f, root.w(), 0.01f, "幅は要素の指定（120px + padding 4px × 2）");
         assertTrue(root.h() > 0);
-        List<DisplayItem> items = TestItems.of(f);
+        List<TestItem> items = TestItems.of(f);
         assertTrue(items.stream().anyMatch(i -> i.type() == ElementType.TEXT && "world".equals(i.text())), "子孫の文字も描く");
         assertTrue(items.stream().anyMatch(i -> (i.bgColor() & 0xFFFFFF) == 0x112233), "要素の背景を描く");
         // 幅が auto の要素は使える幅いっぱい（旧 layoutSubtree と同じ。文書の根と違い、指定のある幅はビューポートに固定しない）

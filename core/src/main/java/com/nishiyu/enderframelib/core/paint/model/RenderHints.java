@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.model;
 
 /**
  * 描画項目が描画・ヒットテスト・アニメーションのために持つ型付きの付帯情報。
- * 以前は {@code DisplayItem.events} に文字列キー（{@code mc-parent} など）と CSV で詰めていて、
+ * 以前は項目の属性の写し {@code events} に文字列キー（{@code mc-parent} など）と CSV で詰めていて、
  * 描画側が毎フレーム {@code split} と {@code parseFloat} で読み戻していた。
  *
  * <p>{@code events} は DOM 由来の属性（{@code onclick}・{@code data-*}・書体の指定）だけを持つ。
@@ -57,7 +57,7 @@ public record RenderHints(
 ) {
     public RenderHints {
         if (parentKey == 0L && parentId != null && !parentId.isEmpty()) {
-            parentKey = DisplayItem.keyOf(parentId);
+            parentKey = PaintKeys.keyOf(parentId);
         }
     }
 
@@ -97,12 +97,12 @@ public record RenderHints(
     public static final RenderHints NONE = new RenderHints(null, 0L, null, false, 0f, 0f, 0f, null, null, false, 0, null, null, null, 0f, false, null);
 
     public RenderHints withParentId(String v) {
-        if (java.util.Objects.equals(parentId, v) && (v == null || v.isEmpty() || parentKey == DisplayItem.keyOf(v))) return this;
+        if (java.util.Objects.equals(parentId, v) && (v == null || v.isEmpty() || parentKey == PaintKeys.keyOf(v))) return this;
         return new RenderHints(v, 0L, title, scrollable, scrollWidth, scrollHeight, shadowBlur, shadowShape, shaderGradient, pointerEventsNone, transitionDelayMs, transitionEasing, transitionProperty, layer, skew, relativeOrigin, fontFamily);
     }
 
     public RenderHints withParent(String id, long key) {
-        if (java.util.Objects.equals(parentId, id) && (key == 0L ? (id == null || id.isEmpty() ? parentKey == 0L : parentKey == DisplayItem.keyOf(id)) : parentKey == key)) {
+        if (java.util.Objects.equals(parentId, id) && (key == 0L ? (id == null || id.isEmpty() ? parentKey == 0L : parentKey == PaintKeys.keyOf(id)) : parentKey == key)) {
             return this;
         }
         return new RenderHints(id, key, title, scrollable, scrollWidth, scrollHeight, shadowBlur, shadowShape, shaderGradient, pointerEventsNone, transitionDelayMs, transitionEasing, transitionProperty, layer, skew, relativeOrigin, fontFamily);

@@ -4,7 +4,7 @@ package com.nishiyu.enderframelib.core.paint.model;
 import java.util.Locale;
 
 /**
- * DisplayItem の型分類。
+ * 描く項目の型分類。
  */
 public enum ElementType {
     NODE,

@@ -447,6 +447,8 @@ class ArchitectureHealthTest {
         // M3b-4.28: GPU と CPU の描画器が共に回す走査と図形への分解（切り替えは作るときに受け取り、プロセス共有の切り替えを読まない）と GPU の画布
         // M3b-4.29: 描画側が読む項目の口（PaintItem）と、描画器の種類ごとの塗り（項目ごとの覚えと切り替えを消した）
         out.add(main + "core/paint/model/PaintItem.java");
+        // M3b-4.30c: 鍵と部品の番号（値の項目から移した）・描く項目の書体の指定（DisplayItemFonts を改名）・ホストの中身の値
+        for (String c : List.of("model/PaintKeys", "ItemFonts", "model/HostContent")) out.add(main + "core/paint/" + c + ".java");
         for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas", "software/TextRaster",
                 "software/ItemRaster")) {
             out.add(main + "core/paint/" + c + ".java");
@@ -675,7 +677,7 @@ class ArchitectureHealthTest {
 
     /**
      * M3b-4.18・4.24b: 走査器は項目の親・保持層の範囲を、シーンのたどり（{@code SceneTraversal}）が渡す錨と入れ子から読む（以前は列の階層
-     * {@code FrameStructure}）。列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code DisplayItem.keyOf}）を戻さない。
+     * {@code FrameStructure}）。列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code PaintKeys.keyOf}）を戻さない。
      */
     @Test
     void walkerReadsTheTraversalNotKeyIndexes() throws IOException {
@@ -835,8 +837,7 @@ class ArchitectureHealthTest {
     /**
      * M3b-4.30b: 描くフレームはシーンと重ね描き（詰めた命令の列 {@code OverlayOps}）だけで、列だけのフレーム（{@code RenderFrame#items}・
      * {@code RenderFrame.of(列)}・{@code drawList}・{@code ListFrames}・走査器の {@code run(列)}・列を渡す {@code hasActiveAnimation}）を戻さない。
-     * 本体（全モジュール）で値の項目 {@code DisplayItem} を作るのは、テストの道具が読み口を値にする {@code OpItem#toDisplayItem} と
-     * {@code DisplayItem} 自身だけ（4.30c で両方消す）。
+     * 値の項目は 4.30c で消した（{@link #valueItemsStayGone}）。
      */
     @Test
     void framesHoldOnlySceneAndPackedOverlays() throws IOException {
@@ -848,16 +849,33 @@ class ArchitectureHealthTest {
             Path r = repoRoot().resolve(root);
             if (Files.isDirectory(r)) for (String hit : checkCodeLines(r, listFrames)) bad.add(root + "/" + hit);
         }
-        for (String root : ALL_MODULE_MAIN_ROOTS) {
-            Path r = repoRoot().resolve(root);
-            if (!Files.isDirectory(r)) continue;
-            for (String hit : checkCodeLines(r, Pattern.compile("\\bnew DisplayItem\\("))) {
-                if (!hit.contains("DisplayItem.java:") && !(hit.contains("OpItem.java:") && hit.contains("return new DisplayItem(id(), base"))) {
-                    bad.add(root + "/" + hit);
-                }
-            }
+        assertEquals(List.of(), bad, "列だけのフレームが戻った（重ね描きは OverlayOps。計画書 §3.4 M3b-4.30b）");
+    }
+
+    /** M3b-4.30c で消した値の項目と、その値・平坦な列を扱った道具。 */
+    static final List<String> M3B430C_DELETED_TYPES = List.of("DisplayItem", "PaintCell", "TestFlatItems", "DisplayItemFonts");
+
+    /**
+     * M3b-4.30c: 値の項目 {@code DisplayItem}（と位置・色の値 {@code PaintCell}）は全モジュール・テスト・ベンチから消した。描く項目は語から読む
+     * {@code PaintItem}（本体は {@code OpItem}）、鍵と部品の番号は {@code PaintKeys}、テストは道具の値 {@code TestItem}（{@code TestItems} が
+     * 走査から写す。平坦な列も {@code TestItems#absolute}）。メタ・付帯情報のオブジェクト（{@code RenderMeta}・{@code RenderHints}）は本体の
+     * 生成器が命令の語へ書く値としてだけ残り、テストの道具と MOD は読まない。描く項目はメタを値に戻す口（{@code metaValue}）を持たない
+     * （ホストの中身は書体の高さとベースラインを欄で持つ）。
+     */
+    @Test
+    void valueItemsStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B430C_DELETED_TYPES));
+        for (String root : List.of("core/src/testFixtures/java", "mod/src/main/java", "mod/src/test/java")) {
+            for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("RenderMeta", "RenderHints"))) bad.add(root + "/" + hit);
         }
-        assertEquals(List.of(), bad, "列だけのフレームか、本体で値の項目を作る所が戻った（重ね描きは OverlayOps。計画書 §3.4 M3b-4.30b）");
+        String model = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        for (String f : List.of("model/PaintItem", "model/HostContent", "scene/OpItem")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve(model + f + ".java"), Pattern.compile("\\bmetaValue\\(|\\bRenderMeta\\s+meta\\b")));
+        }
+        assertEquals(List.of(), bad, "値の項目かその道具が戻った、またはテストの道具・MOD がメタのオブジェクトを読む（計画書 §3.4 M3b-4.30c）");
     }
 
     /** M3b-4b-4b で消した、項目の同一性で静止フレーム・変化を見る型と、列全体を絶対座標へ直す本番の型。 */

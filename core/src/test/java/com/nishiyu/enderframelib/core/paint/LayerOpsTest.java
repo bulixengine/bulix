@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -49,7 +49,7 @@ class LayerOpsTest {
         return new Built(doc, emitter.emit(f, p.boxRoot(), W, H));
     }
 
-    private static List<DisplayItem> items(Built b) {
+    private static List<TestItem> items(Built b) {
         return com.nishiyu.enderframelib.common.TestItems.of(b.scene, DynamicSceneState.of(new ScrollState(), W, H), b.doc.sheet.keyframes);
     }
 
@@ -98,8 +98,8 @@ class LayerOpsTest {
                 + "<fieldset style='width:150px'><legend>Legend</legend><input value='abc'> <input type='checkbox' checked></fieldset>"
                 + "<div style='position:relative;left:2.5px;top:1.5px;outline:2px solid #0f0;outline-offset:2px'>rel</div>"
                 + "</div>";
-        List<DisplayItem> memo = items(build(html, true));
-        List<DisplayItem> perFrame = items(build(html, false));
+        List<TestItem> memo = items(build(html, true));
+        List<TestItem> perFrame = items(build(html, false));
         assertEquals(perFrame.size(), memo.size());
         for (int i = 0; i < memo.size(); i++) {
             assertEquals(perFrame.get(i), memo.get(i), "項目 " + i + " (" + memo.get(i).id() + ") がメタ・クリップの連鎖まで一致する");
@@ -119,9 +119,9 @@ class LayerOpsTest {
             }
         }
         assertTrue(flagged, "文字の命令は祖先の文字色のアニメーションを持たず、印だけを持つ");
-        List<DisplayItem> memo = items(memoScene);
-        List<DisplayItem> perFrame = items(build(html, false));
-        DisplayItem text = memo.stream().filter(i -> "blink".equals(i.text())).findFirst().orElseThrow();
+        List<TestItem> memo = items(memoScene);
+        List<TestItem> perFrame = items(build(html, false));
+        TestItem text = memo.stream().filter(i -> "blink".equals(i.text())).findFirst().orElseThrow();
         assertFalse(text.animDef().isEmpty(), "組み立てで祖先の文字色のアニメーションが入る");
         assertEquals(perFrame, memo);
     }

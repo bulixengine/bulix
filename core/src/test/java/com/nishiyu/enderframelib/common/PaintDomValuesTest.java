@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
@@ -89,10 +89,10 @@ class PaintDomValuesTest {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
-        List<DisplayItem> fresh = TestItems.of(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes);
-        List<DisplayItem> inc = TestItems.of(sv.ui());
+        List<TestItem> fresh = TestItems.of(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes);
+        List<TestItem> inc = TestItems.of(sv.ui());
         for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
-            if (!inc.get(i).equals(fresh.get(i)) || inc.get(i).hasHover() != fresh.get(i).hasHover()) {
+            if (!inc.get(i).equals(fresh.get(i)) || inc.get(i).interactiveState() != fresh.get(i).interactiveState()) {
                 throw new AssertionError(what + " #" + i + "\n  ゼロから: " + fresh.get(i) + "\n  増分:     " + inc.get(i));
             }
         }

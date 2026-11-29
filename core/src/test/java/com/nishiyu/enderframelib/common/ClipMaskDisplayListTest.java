@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -63,13 +63,13 @@ public class ClipMaskDisplayListTest {
         int start = indexOf(r, "m"), content = indexOf(r, "c_bg");
         // 中身（子の背景）は層の中身でマスクの印が無く、マスクの項目は錨の子で中身の後ろ（列の階層の印）
         assertTrue(inside(r, content, start) && !r.structure.isMask(content));
-        List<DisplayItem> maskItems = maskItemsOf(r, start);
+        List<TestItem> maskItems = maskItemsOf(r, start);
         assertFalse(maskItems.isEmpty());
         assertTrue(r.elements.indexOf(maskItems.getFirst()) > content, "マスクの項目は中身の後ろ");
-        for (DisplayItem item : maskItems) {
+        for (TestItem item : maskItems) {
             assertTrue(item.id().startsWith("m_mask"), "マスクの項目の id: " + item.id());
-            assertTrue(item.hints().pointerEventsNone(), "マスクの項目がクリックを受ける: " + item.id());
-            assertNotNull(item.hints().shaderGradient(), "グラデーションのマスクはシェーダーで描く");
+            assertTrue(item.pointerEventsNone(), "マスクの項目がクリックを受ける: " + item.id());
+            assertNotNull(item.shaderGradient(), "グラデーションのマスクはシェーダーで描く");
         }
     }
 
@@ -79,10 +79,10 @@ public class ClipMaskDisplayListTest {
         LayerSpec layer = layerOf(r, "m");
         assertNotNull(layer, "mask ショートハンドが読めていない");
         assertTrue(layer.masked());
-        List<DisplayItem> maskItems = maskItemsOf(r, indexOf(r, "m"));
+        List<TestItem> maskItems = maskItemsOf(r, indexOf(r, "m"));
         assertFalse(maskItems.isEmpty());
         // 位置 (20, 10)・大きさ 60x60 の 1 枚だけ（no-repeat）。mask-origin の既定は border-box なので箱の左上が基準
-        DisplayItem first = maskItems.getFirst();
+        TestItem first = maskItems.getFirst();
         assertEquals(20, first.x());
         assertEquals(10, first.y());
         assertEquals(60, first.width());
@@ -134,7 +134,7 @@ public class ClipMaskDisplayListTest {
     // ==========================================
 
     /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。M3b-4c-2b-3b-2a）。 */
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements, TestItems.Walked structure) {}
+    private record Rendered(TestBoxes.Box root, List<TestItem> elements, TestItems.Walked structure) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -154,8 +154,8 @@ public class ClipMaskDisplayListTest {
     }
 
     /** 錨 {@code anchor} の箱のマスクの項目（印のある、錨の子）。 */
-    private static List<DisplayItem> maskItemsOf(Rendered r, int anchor) {
-        List<DisplayItem> out = new java.util.ArrayList<>();
+    private static List<TestItem> maskItemsOf(Rendered r, int anchor) {
+        List<TestItem> out = new java.util.ArrayList<>();
         for (int j = 0; j < r.elements.size(); j++) if (r.structure.isMask(j) && r.structure.parent(j) == anchor) out.add(r.elements.get(j));
         return out;
     }
@@ -167,7 +167,7 @@ public class ClipMaskDisplayListTest {
 
     private static LayerSpec layerOf(Rendered r, String id) {
         int i = indexOf(r, id);
-        return i < 0 ? null : r.elements.get(i).hints().layer();
+        return i < 0 ? null : r.elements.get(i).layer();
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {

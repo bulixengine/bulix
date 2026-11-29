@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
@@ -119,7 +119,7 @@ public final class DrawOpsBuilder {
             m |= DrawOps.HAS_KEY;
             long handle = key >>> 16;
             // 節の番号の鍵（文字列の鍵の印が無く、番号が int に収まる）で、番号が層の持ち主と同じなら部品の番号だけを持つ
-            if (ownerHandle == 0 && (key & DisplayItem.STRING_KEY_BIT) == 0 && handle > 0 && handle <= Integer.MAX_VALUE) {
+            if (ownerHandle == 0 && (key & PaintKeys.STRING_KEY_BIT) == 0 && handle > 0 && handle <= Integer.MAX_VALUE) {
                 ownerHandle = (int) handle;
             }
             if (ownerHandle != 0 && handle == ownerHandle) {

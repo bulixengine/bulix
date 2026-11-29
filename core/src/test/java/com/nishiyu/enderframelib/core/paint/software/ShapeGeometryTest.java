@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import com.nishiyu.enderframelib.core.text.font.LoadedFace;
@@ -141,17 +141,17 @@ class ShapeGeometryTest {
 
     // ---- 画像・円の枠線
 
-    private static DisplayItem firstImage(String style) {
-        List<DisplayItem> items = TestItems.displayList(
+    private static TestItem firstImage(String style) {
+        List<TestItem> items = TestItems.displayList(
                 "<html><body style=\"margin:0\"><img style=\"" + style + "\" src=\"x.png\"></body></html>", 100, 80);
-        for (DisplayItem it : items) if (it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.IMAGE) return it;
+        for (TestItem it : items) if (it.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.IMAGE) return it;
         fail("no image item");
         return null;
     }
 
     @Test
     void imageGeometryFollowsObjectFitAndClipsTheRangeToTheBox() {
-        DisplayItem el = firstImage("width:40px;height:30px");
+        TestItem el = firstImage("width:40px;height:30px");
         ShapeGeometry.Image g = ShapeGeometry.image(el, 8f, 8f, 8, 8, 1f);
         assertNotNull(g);
         float m = 1f;
@@ -168,9 +168,9 @@ class ShapeGeometryTest {
 
     @Test
     void circleGeometryUsesAnimatedColorsWhenThereIsNoSpec() {
-        DisplayItem el = firstImage("width:40px;height:30px");
+        TestItem el = firstImage("width:40px;height:30px");
         AnimatedValues a = new AnimatedValues();
-        if (el.meta() == null || el.meta().circleBorder() == null) {
+        if (!el.hasMeta() || el.circleBorder() == null) {
             assertNull(ShapeGeometry.circle(el, a), "指定も色も無ければ null");
             a.circleColors = new int[]{0x80FF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF};
             a.circleThickness = 3f;

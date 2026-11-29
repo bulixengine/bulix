@@ -434,7 +434,7 @@ final class FidelityDumper {
      * 箱を描いた順（箱の節の最初の表示項目の順。項目を持たない箱は含まない）。旧経路の {@code DisplayListBuilder.paintOrder} の代わりに、
      * 描いた結果（表示リスト）から読む。
      */
-    private static List<TestBoxes.Box> paintOrder(TestBoxes.Box root, List<DisplayItem> items) {
+    private static List<TestBoxes.Box> paintOrder(TestBoxes.Box root, List<TestItem> items) {
         java.util.Map<String, Integer> first = new java.util.HashMap<>();
         for (int i = 0; i < items.size(); i++) first.putIfAbsent(items.get(i).baseId(), i);
         List<TestBoxes.Box> all = new java.util.ArrayList<>();

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations;
 import com.nishiyu.enderframelib.core.paint.Gradients;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +62,7 @@ public class PaintModelTest {
     @Test
     public void testCanvasTakesRootBackgroundAndRootDoesNotRepaintIt() {
         Rendered r = render("<style>html { background-color: rgb(0, 0, 255); }</style><div style=\"height: 10px;\"></div>");
-        DisplayItem canvas = r.elements.getFirst();
+        TestItem canvas = r.elements.getFirst();
         assertEquals("bg_root", canvas.id());
         assertEquals(0xFF0000FF, canvas.bgColor());
         long repainted = r.elements.stream().filter(e -> e != canvas && e.bgColor() == 0xFF0000FF).count();
@@ -96,7 +96,7 @@ public class PaintModelTest {
     @Test
     public void testBorderWithoutColorUsesCurrentColor() {
         Rendered r = render("<div id=\"a\" style=\"color: rgb(0, 255, 0); height: 10px; border: 1px solid;\"></div>");
-        DisplayItem top = element(r, "a_b_top");
+        TestItem top = element(r, "a_b_top");
         assertNotNull(top);
         assertEquals(GREEN, top.bgColor());
     }
@@ -107,9 +107,9 @@ public class PaintModelTest {
                 <div id="a" style="width: 60px; height: 20px; border: 2px dashed rgb(255, 0, 0);"></div>
                 <div id="b" style="width: 60px; height: 20px; border: 4px dotted rgb(255, 0, 0);"></div>
                 """);
-        List<DisplayItem> dashes = parts(r, "a_b_top");
+        List<TestItem> dashes = parts(r, "a_b_top");
         assertTrue(dashes.size() > 2, "破線が 1 本の線のまま: " + dashes.size());
-        for (DisplayItem d : dashes) {
+        for (TestItem d : dashes) {
             assertEquals(2, d.height());
             assertEquals(6, d.width());
             assertEquals(RED, d.bgColor());
@@ -117,20 +117,20 @@ public class PaintModelTest {
         // 両端が線で終わる
         TestBoxes.Box a = find(r.root, "a");
         assertEquals(Math.round(a.x()), dashes.getFirst().x());
-        DisplayItem last = dashes.getLast();
+        TestItem last = dashes.getLast();
         assertEquals(Math.round(a.x() + a.w()), last.x() + last.width());
 
-        List<DisplayItem> dots = parts(r, "b_b_left");
+        List<TestItem> dots = parts(r, "b_b_left");
         assertTrue(dots.size() > 2);
         assertEquals(4, dots.getFirst().width());
         assertEquals(4, dots.getFirst().height());
-        assertEquals(2, dots.getFirst().meta().borderRadii().topLeft(), "4px の点線の点が丸くない");
+        assertEquals(2, dots.getFirst().borderRadii().topLeft(), "4px の点線の点が丸くない");
     }
 
     @Test
     public void testDoubleBorderDrawsTwoLinesPerSide() {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 30px; border: 6px double rgb(255, 0, 0);\"></div>");
-        List<DisplayItem> lines = parts(r, "a_b_top");
+        List<TestItem> lines = parts(r, "a_b_top");
         assertEquals(2, lines.size());
         TestBoxes.Box a = find(r.root, "a");
         assertEquals(2, lines.get(0).height());
@@ -145,7 +145,7 @@ public class PaintModelTest {
         Rendered r = render("<div id=\"a\" style=\"margin: 10px; width: 50px; height: 20px; outline: 2px solid rgb(255, 0, 0); outline-offset: 3px;\"></div>");
         TestBoxes.Box a = find(r.root, "a");
         assertEquals(50, a.w(), 0.01f);
-        DisplayItem top = DisplayItem.resolveAbsolute(r.elements, element(r, "a_o_top"));
+        TestItem top = TestItems.absolute(r.elements, element(r, "a_o_top"));
         assertNotNull(top);
         assertEquals(Math.round(a.x() - 5), top.x());
         assertEquals(Math.round(a.y() - 5), top.y());
@@ -174,22 +174,22 @@ public class PaintModelTest {
                 <div id="a" style="width: 35px; height: 10px; background: url(a.png) repeat-x; background-size: 10px 10px;"></div>
                 <div id="b" style="width: 40px; height: 40px; background: url(b.png) no-repeat center / 10px 10px;"></div>
                 """);
-        List<DisplayItem> tiles = parts(r, "a_bgl0");
+        List<TestItem> tiles = parts(r, "a_bgl0");
         assertEquals(4, tiles.size());
         TestBoxes.Box a = find(r.root, "a");
         for (int i = 0; i < 4; i++) {
-            DisplayItem absTile = DisplayItem.resolveAbsolute(r.elements, tiles.get(i));
+            TestItem absTile = TestItems.absolute(r.elements, tiles.get(i));
             assertEquals(Math.round(a.x() + i * 10), absTile.x());
             assertEquals(ElementType.IMAGE, absTile.type());
             assertEquals("a.png", absTile.text());
         }
         // 描画領域（border-box）で切る
-        assertEquals(a.x() + a.w(), tiles.getLast().meta().clipRect().maxX(), 0.01f);
+        assertEquals(a.x() + a.w(), tiles.getLast().clipRect().maxX(), 0.01f);
 
-        List<DisplayItem> centered = parts(r, "b_bgl0");
+        List<TestItem> centered = parts(r, "b_bgl0");
         assertEquals(1, centered.size());
         TestBoxes.Box b = find(r.root, "b");
-        DisplayItem absCentered = DisplayItem.resolveAbsolute(r.elements, centered.getFirst());
+        TestItem absCentered = TestItems.absolute(r.elements, centered.getFirst());
         assertEquals(Math.round(b.x() + 15), absCentered.x());
         assertEquals(Math.round(b.y() + 15), absCentered.y());
         assertEquals(10, absCentered.width());
@@ -199,10 +199,10 @@ public class PaintModelTest {
     public void testBackgroundClipPaddingBoxKeepsColorOffTheBorder() {
         Rendered r = render("<div id=\"a\" style=\"width: 20px; height: 20px; border: 5px solid rgba(0, 0, 0, 0.5); background-color: rgb(255, 0, 0); background-clip: padding-box;\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        DisplayItem bg = element(r, "a_bg");
+        TestItem bg = element(r, "a_bg");
         assertNotNull(bg, "ヒットテストの受け口の _bg が消えている");
         assertEquals(0, bg.bgColor());
-        DisplayItem color = element(r, "a_bgl1_0");
+        TestItem color = element(r, "a_bgl1_0");
         assertNotNull(color);
         assertEquals(RED, color.bgColor());
         assertEquals(Math.round(a.x() + 5), color.x());
@@ -220,13 +220,13 @@ public class PaintModelTest {
         // 以前は箱全体を枠の色で塗った下地（_bbg）が出て、透明な背景の箱が赤く塗りつぶされていた
         assertTrue(r.elements.stream().noneMatch(e -> e.id().startsWith("a_") && e.bgColor() == RED),
                 "枠の色で塗りつぶす部品が残っている");
-        DisplayItem ring = element(r, "a_b_round");
+        TestItem ring = element(r, "a_b_round");
         assertNotNull(ring);
         assertEquals(ElementType.ROUNDED_BORDER, ring.type());
-        RoundedBorderSpec spec = ring.meta().roundedBorder();
+        RoundedBorderSpec spec = ring.roundedBorder();
         assertEquals(2, spec.widthTop(), 0.01f);
         assertEquals(RED, spec.colorLeft());
-        assertEquals(6, ring.meta().borderRadii().topLeft());
+        assertEquals(6, ring.borderRadii().topLeft());
 
         // 片は枠の領域だけを覆う: 中央の行は左右の 2px だけ、どの片も内側の矩形に食い込まない
         List<BoxDecorations.Span> spans = BoxDecorations.roundedBorderSpans(a.x(), a.y(), a.w(), a.h(),
@@ -251,7 +251,7 @@ public class PaintModelTest {
     public void testRoundedBorderDrawsBackgroundUnderTheWholeBorderBox() {
         Rendered r = render("<div id=\"a\" style=\"width: 40px; height: 20px; border: 2px solid rgb(255, 0, 0); border-radius: 6px; background-color: rgba(0, 255, 0, 0.5);\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        DisplayItem bg = element(r, "a_bg");
+        TestItem bg = element(r, "a_bg");
         assertNotNull(bg);
         assertEquals(0x8000FF00, bg.bgColor());
         assertEquals(Math.round(a.w()), bg.width());
@@ -267,18 +267,18 @@ public class PaintModelTest {
                 <div id="e" style="width: 30px; height: 20px; overflow-x: clip;"><div id="f" style="width: 80px; height: 50px; background-color: rgb(0, 255, 0);"></div></div>
                 """);
         TestBoxes.Box a = find(r.root, "a");
-        ClipRect c = element(r, "c_bg").meta().clipRect();
+        ClipRect c = element(r, "c_bg").clipRect();
         assertNotNull(c, "overflow-y: auto の中身が切られていない");
         assertEquals(a.y() + a.h(), c.maxY(), 0.01f);
 
         TestBoxes.Box b = find(r.root, "b");
-        ClipRect d = element(r, "d_bg").meta().clipRect();
+        ClipRect d = element(r, "d_bg").clipRect();
         assertNotNull(d, "overflow: hidden の中身が切られていない");
         assertEquals(b.y() + b.h(), d.maxY(), 0.01f);
 
         // overflow-x: clip（もう片方は visible）は横だけを切る
         TestBoxes.Box e = find(r.root, "e");
-        ClipRect f = element(r, "f_bg").meta().clipRect();
+        ClipRect f = element(r, "f_bg").clipRect();
         assertNotNull(f);
         assertEquals(e.x() + e.w(), f.maxX(), 0.01f);
         assertTrue(f.maxY() > e.y() + 1000, "overflow-x: clip が縦も切っている: " + f);
@@ -301,12 +301,12 @@ public class PaintModelTest {
                   <div id="inner" style="position: absolute; top: 0; width: 10px; height: 50px; background-color: rgb(0, 255, 0);"></div>
                 </div>
                 """);
-        assertNotNull(element(r, "flow_bg").meta().clipRect(), "通常フローの子は切られる");
-        assertEquals(null, element(r, "abs_bg").meta().clipRect(), "包含ブロックでない overflow が絶対配置を切っている");
-        assertEquals(null, element(r, "fix_bg").meta().clipRect(), "固定配置が祖先の overflow で切られている");
+        assertNotNull(element(r, "flow_bg").clipRect(), "通常フローの子は切られる");
+        assertEquals(null, element(r, "abs_bg").clipRect(), "包含ブロックでない overflow が絶対配置を切っている");
+        assertEquals(null, element(r, "fix_bg").clipRect(), "固定配置が祖先の overflow で切られている");
         // 包含ブロック自身の overflow は切る
         TestBoxes.Box o2 = find(r.root, "o2");
-        ClipRect inner = element(r, "inner_bg").meta().clipRect();
+        ClipRect inner = element(r, "inner_bg").clipRect();
         assertNotNull(inner);
         assertEquals(o2.y() + o2.h(), inner.maxY(), 0.01f);
     }
@@ -318,7 +318,7 @@ public class PaintModelTest {
                   <div id="s" style="height: 60px; overflow-y: auto;"><div id="c" style="height: 100px; background-color: rgb(0, 255, 0);"></div></div>
                 </div>
                 """);
-        ClipRect c = element(r, "c_bg").meta().clipRect();
+        ClipRect c = element(r, "c_bg").clipRect();
         assertEquals(12, c.radiusTopLeft(), 0.01f, "角丸の親の中の角丸の無いスクロール領域で親の角が消えている");
         assertEquals(12, c.radiusBottomRight(), 0.01f);
 
@@ -348,14 +348,14 @@ public class PaintModelTest {
     @Test
     public void testPointerEventsNoneIsCarriedOnEveryPart() {
         Rendered r = render("<div id=\"a\" style=\"pointer-events: none; height: 20px; background-color: rgb(255, 0, 0); border: 1px solid;\">text</div>");
-        List<DisplayItem> parts = r.elements.stream().filter(e -> "a".equals(e.baseId()) || e.id().startsWith("a_")).toList();
+        List<TestItem> parts = r.elements.stream().filter(e -> "a".equals(e.baseId()) || e.id().startsWith("a_")).toList();
         assertTrue(parts.size() > 2);
-        for (DisplayItem e : parts) {
-            assertTrue(e.hints().pointerEventsNone(), "pointer-events が載っていない: " + e.id());
+        for (TestItem e : parts) {
+            assertTrue(e.pointerEventsNone(), "pointer-events が載っていない: " + e.id());
         }
         // 子のテキストノードは継承した値を持つ
         assertTrue(r.elements.stream().filter(e -> e.type() == ElementType.TEXT)
-                .allMatch(e -> e.hints().pointerEventsNone()));
+                .allMatch(e -> e.pointerEventsNone()));
     }
 
     @Test
@@ -376,10 +376,10 @@ public class PaintModelTest {
 
         Rendered r = render("<div id=\"a\" style=\"margin: 20px; width: 40px; height: 20px; background-color: rgb(255, 255, 255); box-shadow: 5px 6px 0 2px rgb(0, 0, 0);\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        List<DisplayItem> parts = parts(r, "a_shadow");
+        List<TestItem> parts = parts(r, "a_shadow");
         assertEquals(1, parts.size(), "ぼかしの無い影は 1 枚");
-        DisplayItem shadow = parts.getFirst();
-        DisplayItem absShadow = DisplayItem.resolveAbsolute(r.elements, shadow);
+        TestItem shadow = parts.getFirst();
+        TestItem absShadow = TestItems.absolute(r.elements, shadow);
         assertEquals(Math.round(a.x() + 5 - 2), absShadow.x());
         assertEquals(Math.round(a.y() + 6 - 2), absShadow.y());
         assertEquals(44, absShadow.width());
@@ -389,10 +389,10 @@ public class PaintModelTest {
         assertTrue(r.elements.indexOf(shadow) < r.elements.indexOf(element(r, "a_bg")));
 
         Rendered blurred = render("<div id=\"a\" style=\"width: 40px; height: 20px; box-shadow: 0 0 8px rgb(0, 0, 0);\"></div>");
-        List<DisplayItem> blurParts = parts(blurred, "a_shadow");
+        List<TestItem> blurParts = parts(blurred, "a_shadow");
         assertEquals(1, blurParts.size(), "ぼかしは 1 枚の板（減衰はシェーダーが辺からの距離で計算する）");
-        DisplayItem blurShadow = blurParts.getFirst();
-        assertEquals(8.0f, blurShadow.hints().shadowBlur());
+        TestItem blurShadow = blurParts.getFirst();
+        assertEquals(8.0f, blurShadow.shadowBlur());
         // 板は影の形から、ぼかしが消える所（ぼかし半径の 1.5 倍）まで外側へ広い
         assertEquals(40 + 2 * 12, blurShadow.width());
         assertEquals(20 + 2 * 12, blurShadow.height());
@@ -402,16 +402,16 @@ public class PaintModelTest {
     public void testInsetShadowPaintsInsideThePaddingBoxAboveTheBackground() {
         Rendered r = render("<div id=\"a\" style=\"width: 40px; height: 20px; border: 2px solid rgb(0, 0, 255); border-radius: 6px; background-color: rgb(255, 255, 255); box-shadow: inset 1px 2px 4px 3px rgb(255, 0, 0);\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        List<DisplayItem> shadows = r.elements.stream().filter(e -> e.id().startsWith("a_shadow_in")).toList();
+        List<TestItem> shadows = r.elements.stream().filter(e -> e.id().startsWith("a_shadow_in")).toList();
         assertEquals(1, shadows.size(), "内側の影は 1 枚（穴の外をシェーダーが減衰させて塗る）");
-        DisplayItem shadow = shadows.getFirst();
+        TestItem shadow = shadows.getFirst();
         assertEquals(Math.round(a.x() + 2), shadow.x());
         assertEquals(Math.round(a.y() + 2), shadow.y());
         assertEquals(40, shadow.width());
         assertEquals(20, shadow.height());
         assertEquals(RED, shadow.bgColor());
-        assertEquals(4.0f, shadow.hints().shadowBlur());
-        ShadowShape hole = shadow.hints().shadowShape();
+        assertEquals(4.0f, shadow.shadowBlur());
+        ShadowShape hole = shadow.shadowShape();
         assertNotNull(hole);
         assertTrue(hole.inset());
         // 穴 = パディングボックスをオフセット (1, 2) だけずらして広がり 3 だけ縮めた矩形。角丸（内側 4px）は広がりの分だけ小さい
@@ -428,7 +428,7 @@ public class PaintModelTest {
     public void testBlurredOuterShadowCarriesTheBoxAsAHole() {
         Rendered r = render("<div id=\"a\" style=\"margin: 20px; width: 40px; height: 20px; border-radius: 5px; box-shadow: 0 0 8px rgb(0, 0, 0);\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        ShadowShape hole = parts(r, "a_shadow").getFirst().hints().shadowShape();
+        ShadowShape hole = parts(r, "a_shadow").getFirst().shadowShape();
         assertNotNull(hole, "ぼかした外側の影は箱の形を穴として持つ（透明な箱の内側に影が透けない）");
         assertEquals(false, hole.inset());
         float ox = Math.round(a.x()), oy = Math.round(a.y());
@@ -442,12 +442,12 @@ public class PaintModelTest {
         Rendered r = render("<div id=\"a\" style=\"width: 80px; height: 40px; transform: rotate(10deg); transform-origin: 0 0;\"></div>"
                 + "<div id=\"b\" style=\"width: 80px; height: 40px; transform: rotate(10deg); transform-origin: 20px 10px;\"></div>"
                 + "<div id=\"c\" style=\"width: 80px; height: 40px; transform: rotate(10deg); transform-origin: right bottom;\"></div>");
-        assertEquals(0f, element(r, "a").meta().originX(), 0.001);
-        assertEquals(0f, element(r, "a").meta().originY(), 0.001);
-        assertEquals(0.25f, element(r, "b").meta().originX(), 0.001);
-        assertEquals(0.25f, element(r, "b").meta().originY(), 0.001);
-        assertEquals(1f, element(r, "c").meta().originX(), 0.001);
-        assertEquals(1f, element(r, "c").meta().originY(), 0.001);
+        assertEquals(0f, element(r, "a").originX(), 0.001);
+        assertEquals(0f, element(r, "a").originY(), 0.001);
+        assertEquals(0.25f, element(r, "b").originX(), 0.001);
+        assertEquals(0.25f, element(r, "b").originY(), 0.001);
+        assertEquals(1f, element(r, "c").originX(), 0.001);
+        assertEquals(1f, element(r, "c").originY(), 0.001);
     }
 
     @Test
@@ -491,31 +491,31 @@ public class PaintModelTest {
     @Test
     public void testMultiStopGradientIsDrawnBySegmentsOfTheShader() {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 20px; border-radius: 8px; background-image: linear-gradient(to right, rgb(255, 0, 0), rgb(0, 255, 0), rgb(0, 0, 255));\"></div>");
-        List<DisplayItem> segments = parts(r, "a_bgl0");
+        List<TestItem> segments = parts(r, "a_bgl0");
         assertEquals(2, segments.size(), "停止点 3 つは区間 2 つ（帯に刻まず、同じ矩形を重ねる）");
-        for (DisplayItem s : segments) {
-            assertNotNull(s.hints().shaderGradient(), "シェーダーのグラデーション");
+        for (TestItem s : segments) {
+            assertNotNull(s.shaderGradient(), "シェーダーのグラデーション");
             // 角丸の形は塗る範囲（箱）そのものの半径で、祖先のクリップ（ここでは無し）とは別に持つ。
             // 合成した 1 つの角丸矩形にすると、祖先の縁が箱を切ったとき切り口の角に半径が付いて形が歪む
-            assertEquals(8, s.meta().borderRadii().topLeft(), 0.01f, "区間が箱の角丸で描かれる");
-            assertNull(s.meta().clipRect(), "祖先のクリップが無ければ、切り取りは無い");
+            assertEquals(8, s.borderRadii().topLeft(), 0.01f, "区間が箱の角丸で描かれる");
+            assertNull(s.clipRect(), "祖先のクリップが無ければ、切り取りは無い");
             assertEquals(segments.getFirst().x(), s.x());
             assertEquals(segments.getFirst().width(), s.width());
         }
-        assertEquals(GREEN, segments.getFirst().hints().shaderGradient().color1());
-        assertEquals(GREEN, segments.get(1).hints().shaderGradient().color0());
+        assertEquals(GREEN, segments.getFirst().shaderGradient().color1());
+        assertEquals(GREEN, segments.get(1).shaderGradient().color0());
     }
 
     @Test
     public void testRepeatingAndConicGradientsAreDrawnByTheShaderToo() {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 20px; background-image: repeating-linear-gradient(to right, rgb(255, 0, 0), rgb(0, 255, 0) 20px);\"></div>"
                 + "<div id=\"b\" style=\"width: 40px; height: 40px; background-image: conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255));\"></div>");
-        List<DisplayItem> repeating = parts(r, "a_bgl0");
+        List<TestItem> repeating = parts(r, "a_bgl0");
         assertEquals(1, repeating.size(), "繰り返しも区間 1 つ（周期への畳みはシェーダーが行う）");
-        assertTrue(repeating.getFirst().hints().shaderGradient().repeatPeriod() > 0);
-        List<DisplayItem> conic = parts(r, "b_bgl0");
+        assertTrue(repeating.getFirst().shaderGradient().repeatPeriod() > 0);
+        List<TestItem> conic = parts(r, "b_bgl0");
         assertEquals(1, conic.size());
-        assertEquals(com.nishiyu.enderframelib.core.paint.model.ShaderGradient.CONIC, conic.getFirst().hints().shaderGradient().kind());
+        assertEquals(com.nishiyu.enderframelib.core.paint.model.ShaderGradient.CONIC, conic.getFirst().shaderGradient().kind());
     }
 
     @Test
@@ -523,14 +523,14 @@ public class PaintModelTest {
         Rendered r = render("<div id=\"a\" style=\"width: 40px; height: 20px; transform: scale(2) translate(10px, 5px);\"></div>"
                 + "<div id=\"b\" style=\"width: 40px; height: 20px; transform: translate(10px, 5px) scale(2);\"></div>"
                 + "<div id=\"c\" style=\"width: 40px; height: 20px; translate: 10px 20px; rotate: 90deg; scale: 2; transform: translateX(5px);\"></div>");
-        DisplayItem a = element(r, "a");
+        TestItem a = element(r, "a");
         assertEquals(20f, a.translateX(), 0.001f, "scale してから translate は、平行移動も拡大される");
         assertEquals(10f, a.translateY(), 0.001f);
         assertEquals(2f, a.scaleX(), 0.001f);
-        DisplayItem b = element(r, "b");
+        TestItem b = element(r, "b");
         assertEquals(10f, b.translateX(), 0.001f, "translate してから scale は、平行移動はそのまま");
         assertEquals(5f, b.translateY(), 0.001f);
-        DisplayItem c = element(r, "c");
+        TestItem c = element(r, "c");
         assertEquals(10f, c.translateX(), 0.001f, "個別プロパティが先、transform はその座標系の中");
         assertEquals(30f, c.translateY(), 0.001f);
         assertEquals(2f, c.scaleX(), 0.001f);
@@ -543,23 +543,23 @@ public class PaintModelTest {
     public void testCornerLonghandsReachTheDrawnBox() {
         Rendered r = render("<div id=\"a\" style=\"width: 40px; height: 20px; background-color: red; "
                 + "border-radius: 8px; border-top-left-radius: 0; border-bottom-right-radius: 0.25em; font-size: 16px;\"></div>");
-        DisplayItem bg = element(r, "a_bg");
+        TestItem bg = element(r, "a_bg");
         assertNotNull(bg);
         // 以前は描画が border-radius の文字列しか読まず、角のロングハンドを無視していた
-        assertEquals(0, bg.meta().borderRadii().topLeft());
-        assertEquals(8, bg.meta().borderRadii().topRight());
-        assertEquals(4, bg.meta().borderRadii().bottomRight());
-        assertEquals(8, bg.meta().borderRadii().bottomLeft());
+        assertEquals(0, bg.borderRadii().topLeft());
+        assertEquals(8, bg.borderRadii().topRight());
+        assertEquals(4, bg.borderRadii().bottomRight());
+        assertEquals(8, bg.borderRadii().bottomLeft());
     }
 
     @Test
     public void testTransparentTextColorIsNotWhitened() {
         Rendered r = render("<p style=\"color: transparent\">ghost</p><p style=\"color: #ff000080\">half</p>");
-        DisplayItem ghost = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("ghost"))
+        TestItem ghost = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("ghost"))
                 .findFirst().orElseThrow();
         // 以前は 0x00000000 をオフホワイト（0xFFF5F5F0）に書き換えていた
         assertEquals(0x00000000, ghost.color());
-        DisplayItem half = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("half"))
+        TestItem half = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("half"))
                 .findFirst().orElseThrow();
         assertEquals(0x80FF0000, half.color());
     }
@@ -567,9 +567,9 @@ public class PaintModelTest {
     @Test
     public void testMinecraftPaletteIsAvailableAsVariables() {
         Rendered r = render("<p style=\"color: var(--mc-red)\">mc</p><p style=\"color: red\">css</p>");
-        DisplayItem mc = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("mc"))
+        TestItem mc = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("mc"))
                 .findFirst().orElseThrow();
-        DisplayItem css = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("css"))
+        TestItem css = r.elements.stream().filter(e -> e.type() == ElementType.TEXT && e.text().contains("css"))
                 .findFirst().orElseThrow();
         // 名前付き色は CSS の値、Minecraft の色は ua.css の --mc-* 変数
         assertEquals(0xFFFF5555, mc.color());
@@ -590,12 +590,12 @@ public class PaintModelTest {
         assertEquals(frags.size(), numbered(r, "s_b_top_").size());
         assertEquals(frags.size(), numbered(r, "s_b_bottom_").size());
         // 左の枠線は最初の断片、右の枠線は最後の断片だけ
-        List<DisplayItem> lefts = numbered(r, "s_b_left_");
-        List<DisplayItem> rights = numbered(r, "s_b_right_");
+        List<TestItem> lefts = numbered(r, "s_b_left_");
+        List<TestItem> rights = numbered(r, "s_b_right_");
         assertEquals(1, lefts.size());
         assertEquals(1, rights.size());
-        DisplayItem absLeft = DisplayItem.resolveAbsolute(r.elements, lefts.getFirst());
-        DisplayItem absRight = DisplayItem.resolveAbsolute(r.elements, rights.getFirst());
+        TestItem absLeft = TestItems.absolute(r.elements, lefts.getFirst());
+        TestItem absRight = TestItems.absolute(r.elements, rights.getFirst());
         assertEquals(Math.round(frags.getFirst().x()), absLeft.x());
         assertEquals(Math.round(frags.getFirst().y()), absLeft.y());
         var last = frags.getLast();
@@ -607,16 +607,16 @@ public class PaintModelTest {
     @Test
     public void testInlineBoxRoundsOnlyTheOuterEndsOfItsFragments() {
         Rendered r = render("<div style=\"width: 60px;\"><span id=\"s\" style=\"border: 1px solid; border-radius: 4px;\">alpha beta gamma delta</span></div>");
-        List<DisplayItem> rings = numbered(r, "s_b_round_");
+        List<TestItem> rings = numbered(r, "s_b_round_");
         assertTrue(rings.size() > 1, "折り返しが起きていない");
-        DisplayItem first = rings.getFirst(), last = rings.getLast();
-        assertEquals(4, first.meta().borderRadii().topLeft());
-        assertEquals(0, first.meta().borderRadii().topRight());
-        assertEquals(0, first.meta().roundedBorder().widthRight(), 0.01f);
-        assertEquals(1, first.meta().roundedBorder().widthLeft(), 0.01f);
-        assertEquals(0, last.meta().borderRadii().bottomLeft());
-        assertEquals(4, last.meta().borderRadii().bottomRight());
-        assertEquals(0, last.meta().roundedBorder().widthLeft(), 0.01f);
+        TestItem first = rings.getFirst(), last = rings.getLast();
+        assertEquals(4, first.borderRadii().topLeft());
+        assertEquals(0, first.borderRadii().topRight());
+        assertEquals(0, first.roundedBorder().widthRight(), 0.01f);
+        assertEquals(1, first.roundedBorder().widthLeft(), 0.01f);
+        assertEquals(0, last.borderRadii().bottomLeft());
+        assertEquals(4, last.borderRadii().bottomRight());
+        assertEquals(0, last.roundedBorder().widthLeft(), 0.01f);
     }
 
     @Test
@@ -630,11 +630,11 @@ public class PaintModelTest {
     // ==========================================
 
     /** {@code <prefix><番号>} の部品を描画順に。 */
-    private static List<DisplayItem> numbered(Rendered r, String prefix) {
+    private static List<TestItem> numbered(Rendered r, String prefix) {
         return r.elements.stream().filter(e -> e.id().startsWith(prefix) && e.id().substring(prefix.length()).matches("\\d+")).toList();
     }
 
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements) {}
+    private record Rendered(TestBoxes.Box root, List<TestItem> elements) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -644,12 +644,12 @@ public class PaintModelTest {
                 return new Rendered(root, TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState())));
     }
 
-    private static DisplayItem element(Rendered r, String id) {
+    private static TestItem element(Rendered r, String id) {
         return r.elements.stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
     }
 
     /** 番号の付く部品（{@code <prefix>} と {@code <prefix>_<n>}）を描画順に。 */
-    private static List<DisplayItem> parts(Rendered r, String prefix) {
+    private static List<TestItem> parts(Rendered r, String prefix) {
         return r.elements.stream().filter(e -> e.id().equals(prefix) || e.id().startsWith(prefix + "_")).toList();
     }
 
@@ -666,7 +666,7 @@ public class PaintModelTest {
      * 箱を描いた順（箱の節の最初の表示項目の順。項目を持たない箱は含まない）。旧経路の {@code DisplayListBuilder.paintOrder} の代わりに、
      * 描いた結果（表示リスト）から読む。
      */
-    private static List<TestBoxes.Box> paintOrder(TestBoxes.Box root, List<DisplayItem> items) {
+    private static List<TestBoxes.Box> paintOrder(TestBoxes.Box root, List<TestItem> items) {
         java.util.Map<String, Integer> first = new java.util.HashMap<>();
         for (int i = 0; i < items.size(); i++) first.putIfAbsent(items.get(i).baseId(), i);
         List<TestBoxes.Box> all = new java.util.ArrayList<>();

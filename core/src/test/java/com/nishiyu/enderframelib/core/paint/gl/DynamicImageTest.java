@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -36,7 +36,7 @@ class DynamicImageTest {
         }
         try {
             Pixmap frame = new Pixmap(4, 4);
-            List<DisplayItem> seen = new ArrayList<>();
+            List<TestItem> seen = new ArrayList<>();
             ImageProvider provider = new ImageProvider() {
                 @Override
                 public Image load(String src, int w, int h) {

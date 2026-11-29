@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -143,18 +143,18 @@ class ChildPatchTest {
             },
     };
 
-    private static List<DisplayItem> flush(StandaloneView v) {
+    private static List<TestItem> flush(StandaloneView v) {
         v.ui().flushInvalidation();
         return TestItems.of(v.ui());
     }
 
     /** 記憶の無いビルダーが、今の箱の木から作る表示リスト。 */
-    private static List<DisplayItem> freshList(StandaloneView v) {
+    private static List<TestItem> freshList(StandaloneView v) {
         UiView ui = v.ui();
         return V3Fresh.displayList(ui);
     }
 
-    private static void sameItems(List<DisplayItem> expected, List<DisplayItem> actual, String step) {
+    private static void sameItems(List<TestItem> expected, List<TestItem> actual, String step) {
         if (expected.size() != actual.size()) {
             System.out.printf("SIZE MISMATCH %s: exp=%d act=%d%n", step, expected.size(), actual.size());
             int minLen = Math.min(expected.size(), actual.size());
@@ -189,7 +189,7 @@ class ChildPatchTest {
                 for (int step = 0; step < 50; step++) {
                     int m = new Random(seed * 1000 + step).nextInt(MUTATIONS.length);
                     MUTATIONS[m].apply(v, r, step);
-                    List<DisplayItem> act = flush(v);
+                    List<TestItem> act = flush(v);
                     String where = "seed " + seed + " 手順 " + step + " (変更 " + m + ")";
                     sameItems(freshList(v), act, where);
                     assertNull(FrameOracle.firstDifference(v), where + ": 箱の木");

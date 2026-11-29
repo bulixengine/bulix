@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.common;
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
@@ -33,7 +33,7 @@ public class ReplacedElementsTest {
         RasterImageStore.clear();
     }
 
-    private record Rendered(TestBoxes.Box root, List<DisplayItem> elements) {}
+    private record Rendered(TestBoxes.Box root, List<TestItem> elements) {}
 
     private static Rendered render(String html) {
         UiDocumentCompiler parser = new UiDocumentCompiler();
@@ -53,7 +53,7 @@ public class ReplacedElementsTest {
         return null;
     }
 
-    private static DisplayItem item(Rendered r, String id) {
+    private static TestItem item(Rendered r, String id) {
         return r.elements.stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
     }
 
@@ -83,7 +83,7 @@ public class ReplacedElementsTest {
         TestBoxes.Box box = find(r.root, "s");
         assertEquals(40, box.w(), 0.01);
         assertEquals(20, box.h(), 0.01);
-        DisplayItem svg = item(r, "s_svg");
+        TestItem svg = item(r, "s_svg");
         assertNotNull(svg);
         assertEquals(ElementType.IMAGE, svg.type());
         assertTrue(RasterImageStore.isRasterSrc(svg.text()));
@@ -112,7 +112,7 @@ public class ReplacedElementsTest {
     public void cssSizeStretchesTheSvgAndRasterizesAtThatSize() {
         Rendered r = render("<svg id=\"s\" viewBox=\"0 0 10 10\" style=\"width: 100px; height: 100px\">"
                 + "<rect width=\"5\" height=\"10\" fill=\"#00ff00\"/></svg>");
-        DisplayItem svg = item(r, "s_svg");
+        TestItem svg = item(r, "s_svg");
         assertArrayEquals(new int[]{100, 100}, sizeOf(svg.text()));
         assertEquals(0xFF00FF00, pixel(svg.text(), 20, 50));
         assertEquals(0, pixel(svg.text(), 80, 50));
@@ -152,7 +152,7 @@ public class ReplacedElementsTest {
         TestBoxes.Box box = find(r.root, "i");
         assertEquals(30, box.w(), 0.01);
         assertEquals(10, box.h(), 0.01);
-        DisplayItem img = item(r, "i_img");
+        TestItem img = item(r, "i_img");
         assertTrue(RasterImageStore.isRasterSrc(img.text()), img.text());
         assertEquals(0xFFFF0000, pixel(img.text(), 5, 5));
     }
@@ -161,11 +161,11 @@ public class ReplacedElementsTest {
     public void imgSvgKeepsItsAspectUnderObjectFitContainAndCover() {
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 10\"><rect width=\"20\" height=\"10\" fill=\"blue\"/></svg>";
         Rendered contain = render("<img id=\"i\" src=\"" + dataUri(svg) + "\" style=\"width: 100px; height: 100px; object-fit: contain\">");
-        DisplayItem c = item(contain, "i_img");
+        TestItem c = item(contain, "i_img");
         assertEquals(ImageFitMode.CONTAIN, c.fitMode());
         assertArrayEquals(new int[]{100, 50}, sizeOf(c.text()));
         Rendered cover = render("<img id=\"i\" src=\"" + dataUri(svg) + "\" style=\"width: 100px; height: 100px; object-fit: cover; object-position: left top\">");
-        DisplayItem v = item(cover, "i_img");
+        TestItem v = item(cover, "i_img");
         assertArrayEquals(new int[]{200, 100}, sizeOf(v.text()));
         assertEquals("left top", v.events().get("object-position"));
     }
@@ -173,7 +173,7 @@ public class ReplacedElementsTest {
     @Test
     public void remoteOrUnloadedSvgPaintsNothingYet() {
         Rendered r = render("<img id=\"i\" src=\"res:icons/none.svg\" style=\"width: 20px; height: 20px\">");
-        DisplayItem img = item(r, "i_img");
+        TestItem img = item(r, "i_img");
         assertNotNull(img);
         assertEquals("", img.text());
     }
@@ -208,8 +208,8 @@ public class ReplacedElementsTest {
         for (int round = 0; round < 2; round++) {
             TestBoxes.Box lowRoot = TestBoxes.root(parser.layoutDocument(low, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
             TestBoxes.Box highRoot = TestBoxes.root(parser.layoutDocument(high, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK));
-            List<DisplayItem> lowItems = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(low, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
-            List<DisplayItem> highItems = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(high, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+            List<TestItem> lowItems = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(low, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
+            List<TestItem> highItems = TestItems.of(com.nishiyu.enderframelib.common.FrameRender.document(high, W, H, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new com.nishiyu.enderframelib.core.dom.InteractionState()));
 
             assertEquals("a.png", item(new Rendered(lowRoot, lowItems), "i_img").text());
             assertEquals("b.png", item(new Rendered(highRoot, highItems), "i_img").text());
@@ -240,11 +240,11 @@ public class ReplacedElementsTest {
     @Test
     public void backgroundImageSetPicksByDensity() {
         String html = "<div id=\"d\" style=\"width: 50px; height: 50px; background-image: image-set(url(a.png) 1x, url(b.png) 2x)\"></div>";
-        List<DisplayItem> one = render(html).elements.stream().filter(e -> e.type() == ElementType.IMAGE).toList();
+        List<TestItem> one = render(html).elements.stream().filter(e -> e.type() == ElementType.IMAGE).toList();
         assertEquals(1, one.size());
         assertEquals("a.png", one.getFirst().text());
         dppx = 2f;
-        List<DisplayItem> two = render(html).elements.stream().filter(e -> e.type() == ElementType.IMAGE).toList();
+        List<TestItem> two = render(html).elements.stream().filter(e -> e.type() == ElementType.IMAGE).toList();
         assertEquals("b.png", two.getFirst().text());
     }
 
@@ -252,7 +252,7 @@ public class ReplacedElementsTest {
     public void backgroundSvgIsRasterizedAtTheTileSize() {
         String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#00ff00\"/></svg>";
         Rendered r = render("<div id=\"d\" style=\"width: 60px; height: 40px; background-image: url('" + dataUri(svg) + "'); background-size: 30px 20px; background-repeat: no-repeat\"></div>");
-        DisplayItem tile = r.elements.stream().filter(e -> e.type() == ElementType.IMAGE).findFirst().orElseThrow();
+        TestItem tile = r.elements.stream().filter(e -> e.type() == ElementType.IMAGE).findFirst().orElseThrow();
         assertTrue(RasterImageStore.isRasterSrc(tile.text()), tile.text());
         assertArrayEquals(new int[]{30, 20}, sizeOf(tile.text()));
     }
@@ -267,7 +267,7 @@ public class ReplacedElementsTest {
         assertEquals(150, box.h(), 0.01);
         Rendered a = render("<canvas id=\"c\" width=\"64\" height=\"32\" style=\"object-fit: contain\"></canvas>");
         assertEquals(64, find(a.root, "c").w(), 0.01);
-        DisplayItem item = item(a, "c_canvas");
+        TestItem item = item(a, "c_canvas");
         assertEquals(ElementType.CANVAS, item.type());
         assertEquals(ImageFitMode.CONTAIN, item.fitMode());
         assertEquals("64", item.events().get("canvas-width"));

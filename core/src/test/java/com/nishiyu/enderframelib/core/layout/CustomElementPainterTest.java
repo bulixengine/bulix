@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
@@ -34,13 +34,13 @@ class CustomElementPainterTest {
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
     }
 
-    private static List<DisplayItem> render(String html) {
+    private static List<TestItem> render(String html) {
         StandaloneView view = new StandaloneView(html, 320, 240, FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         return TestItems.of(view.ui());
     }
 
-    private static DisplayItem first(List<DisplayItem> items, ElementType t) {
+    private static TestItem first(List<TestItem> items, ElementType t) {
         return items.stream().filter(i -> i.type() == t).findFirst().orElse(null);
     }
 
@@ -64,7 +64,7 @@ class CustomElementPainterTest {
                 return "gauge:" + attrs.getOrDefault("kind", "none");
             }
         });
-        DisplayItem img = first(render("<div><x-gauge kind=power style='width:20px;height:10px'></x-gauge></div>"), ElementType.IMAGE);
+        TestItem img = first(render("<div><x-gauge kind=power style='width:20px;height:10px'></x-gauge></div>"), ElementType.IMAGE);
         assertNotNull(img, "IMAGE_LIKE として画像項目が出る");
         assertEquals("gauge:power", img.text());
     }
@@ -75,7 +75,7 @@ class CustomElementPainterTest {
             @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
             @Override public int sceneHeight() { return 77; }
         });
-        DisplayItem scene = first(render("<div style='width:200px'><x-view></x-view></div>"), ElementType.SCENE);
+        TestItem scene = first(render("<div style='width:200px'><x-view></x-view></div>"), ElementType.SCENE);
         assertNotNull(scene, "SCENE として描かれる");
         assertEquals(77, scene.height());
         assertEquals(200, scene.width());
@@ -83,7 +83,7 @@ class CustomElementPainterTest {
 
     @Test
     void defaultSceneKeepsOldSize() {
-        DisplayItem scene = first(render("<div style='width:200px'><mc-scene></mc-scene></div>"), ElementType.SCENE);
+        TestItem scene = first(render("<div style='width:200px'><mc-scene></mc-scene></div>"), ElementType.SCENE);
         assertNotNull(scene);
         assertEquals(120, scene.height());
     }

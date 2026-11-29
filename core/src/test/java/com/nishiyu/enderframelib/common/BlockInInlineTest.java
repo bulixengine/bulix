@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.SceneRun;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -102,7 +102,7 @@ class BlockInInlineTest {
     @Test
     void contentOfTheBlockIsDrawnAndTheInlineBackgroundIsNotBehindIt() {
         String html = BASE + "<div><span style='background:#ff0000'>a<div id=d style='background:#0000ff'>b<i>q</i></div>c</span></div>";
-        List<DisplayItem> items = TestBoxes.render(html, 320, 240);
+        List<TestItem> items = TestBoxes.render(html, 320, 240);
         assertTrue(items.stream().anyMatch(i -> i.type() == ElementType.TEXT && "b".equals(i.text())), "ブロックの文字");
         assertTrue(items.stream().anyMatch(i -> i.type() == ElementType.TEXT && "q".equals(i.text())), "ブロックの中のインラインの文字");
         long red = items.stream().filter(i -> i.type() == ElementType.RECT && (i.bgColor() & 0xFFFFFF) == 0xFF0000).count();
