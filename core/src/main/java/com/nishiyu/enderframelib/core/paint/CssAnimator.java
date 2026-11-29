@@ -98,6 +98,7 @@ public class CssAnimator {
         if (state.seenItem != el) {
             if (state.hasTargetChanged(el)) {
                 state.updateTarget(el, now);
+                states.targetChanged(el, state.durationMs > 0 || state.currentAnimDef != null); // 動き出したか（M3b-4.26）
             }
             state.updateStyleCache(el);
             state.seenItem = el;

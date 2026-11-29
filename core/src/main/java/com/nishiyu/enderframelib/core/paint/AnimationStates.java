@@ -1,10 +1,12 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.DisplayItem;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntIterator;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +21,10 @@ import java.util.Map;
  * <p>後片付けは実時間でなく印で行う（{@link #retainNodes}）: シーンの構造が変わったとき、走査がたどった節に印を付け、印の無い節の状態を
  * まとめて捨てる。状態の寿命は「節が列にある間」で、節が残る限り、いったん消えた部品の状態も残る（同じ部品が戻ったときに遷移が続く）。</p>
  *
+ * <p><b>動いている節</b>（M3b-4.26）: 補間が始まった（目標が変わった・キーフレームを持つ）節を印の表に入れ、{@link #liveNodes} が時刻で
+ * 終わったものを外して答える。描くフレームのカリングと当たり判定は、宣言でなくこの節から根までを飛ばさない（{@code MovingLayers}）。
+ * 費用は動いている節の数に比例する。</p>
+ *
  * <p>描く側と当たり判定の側が同じ表を引くので、表の出し入れは同期する（状態そのものの読み書きは呼び出し側の責任）。</p>
  */
 public final class AnimationStates {
@@ -28,6 +34,13 @@ public final class AnimationStates {
         CssAnimator.AnimState[] states = new CssAnimator.AnimState[2];
         int size;
         int mark;
+        /** 部品のどれかが補間を宣言した（目標が変わると補間が始まる。見えない間も、シーンに節がある限り残す。{@link #retainNodes}）。 */
+        boolean declared;
+
+        boolean activeAt(long now) {
+            for (int i = 0; i < size; i++) if (states[i].isActiveAt(now)) return true;
+            return false;
+        }
 
         CssAnimator.AnimState get(String id) {
             for (int i = 0; i < size; i++) {
@@ -48,7 +61,11 @@ public final class AnimationStates {
         }
     }
 
+    private static final int[] NO_INTS = new int[0];
+
     private final Int2ObjectOpenHashMap<NodeStates> byNode = new Int2ObjectOpenHashMap<>();
+    /** 補間が始まった節（{@link #liveNodes} が終わったものを外す）。 */
+    private final IntOpenHashSet live = new IntOpenHashSet();
     private int sweepMark;
     private int stateCount;
 
@@ -102,36 +119,81 @@ public final class AnimationStates {
         String id = partOf(el);
         CssAnimator.AnimState st = ns.get(id);
         if (st == null) {
+            if (declares(el)) ns.declared = true;
             st = new CssAnimator.AnimState(el, now);
             ns.put(id, st);
             stateCount++;
+            if (st.currentAnimDef != null) live.add(node);
         }
         return st;
     }
 
+    private static boolean declares(DisplayItem el) {
+        return el.transitionDuration() > 0 || (el.animDef() != null && !el.animDef().isEmpty());
+    }
+
+    /** 項目 {@code el} の目標が変わった（{@link CssAnimator#stateFor}）: 補間を宣言していれば印を付け、補間が始まれば動いている節に入れる。 */
+    synchronized void targetChanged(DisplayItem el, boolean started) {
+        int node = nodeOf(el);
+        if (declares(el)) {
+            NodeStates ns = byNode.get(node);
+            if (ns != null) ns.declared = true;
+        }
+        if (started) live.add(node);
+    }
+
+    /**
+     * 時刻 {@code now} に補間が動いている節の番号（M3b-4.26。終わった節は表から外す。節を持たない項目の置き場 0 は返さない）。
+     * 動いている節が無ければ空の配列。
+     */
+    public synchronized int[] liveNodes(long now) {
+        if (live.isEmpty()) return NO_INTS;
+        int[] out = new int[live.size()];
+        int n = 0;
+        for (IntIterator it = live.iterator(); it.hasNext(); ) {
+            int node = it.nextInt();
+            NodeStates ns = byNode.get(node);
+            if (ns == null || !ns.activeAt(now)) {
+                it.remove();
+                continue;
+            }
+            if (node > 0) out[n++] = node;
+        }
+        return n == out.length ? out : java.util.Arrays.copyOf(out, n);
+    }
+
     /**
      * 節の番号 {@code nodes}（先頭の {@code n} 個。走査がたどった節）の状態だけを残し、他の節の状態を捨てる（シーンが別の実体になったフレームで
-     * 走査器が呼ぶ。M3b-4.24b。実時間は見ない）。
+     * 走査器が呼ぶ。M3b-4.24b。実時間は見ない）。補間を宣言した節は、たどらなくても {@code present} が真なら残す（M3b-4.26。カリングで飛ばした
+     * 見えない節が、後で目標の変化から補間を始められるように。null なら残さない）。
      */
-    public synchronized void retainNodes(int[] nodes, int n) {
+    public synchronized void retainNodes(int[] nodes, int n, java.util.function.IntPredicate present) {
         if (byNode.isEmpty()) return;
         int mark = ++sweepMark;
         for (int i = 0; i < n; i++) {
             NodeStates ns = byNode.get(nodes[i]);
             if (ns != null) ns.mark = mark;
         }
-        for (Iterator<NodeStates> it = byNode.values().iterator(); it.hasNext(); ) {
-            NodeStates ns = it.next();
-            if (ns.mark != mark) {
-                stateCount -= ns.size;
-                it.remove();
-            }
+        for (var it = Int2ObjectMaps.fastIterator(byNode); it.hasNext(); ) {
+            var e = it.next();
+            NodeStates ns = e.getValue();
+            if (ns.mark == mark) continue;
+            if (ns.declared && present != null && present.test(e.getIntKey())) continue;
+            stateCount -= ns.size;
+            live.remove(e.getIntKey());
+            it.remove();
         }
+    }
+
+    /** {@link #retainNodes(int[], int, java.util.function.IntPredicate)} の、たどった節だけを残す版。 */
+    public void retainNodes(int[] nodes, int n) {
+        retainNodes(nodes, n, null);
     }
 
     /** 全部捨てる（セッションを閉じたとき）。 */
     public synchronized void clear() {
         byNode.clear();
+        live.clear();
         stateCount = 0;
     }
 

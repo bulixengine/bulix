@@ -137,11 +137,12 @@ final class SceneLayerProps {
         Transform2D transform = isText ? null : Transform2D.parse(st, values, w, h, vw, vh);
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕と
-        // 縦書きの包み箱〔命令を持たず毎フレーム描く〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない
-        if (transform != null || sticky != null || topLayer || hasAnimationOrTransition(v) || children.hasDynamicBounds
-                || style.isContentVisibilityAuto() || verticalWrapper) {
+        // 縦書きの包み箱〔命令を持たず毎フレーム描く〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
+        // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）
+        if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto() || verticalWrapper) {
             flags |= SceneLayer.FLAG_DYNAMIC_BOUNDS;
         }
+        if (hasAnimationOrTransition(v) || children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;
 
         ClipShape clip = null;
         LayerEffects effects = null;

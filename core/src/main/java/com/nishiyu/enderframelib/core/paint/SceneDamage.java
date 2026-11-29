@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScenePaths;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
 import java.util.Arrays;
@@ -132,6 +133,7 @@ public final class SceneDamage {
     private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
     /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
     private final IdentityHashMap<SceneLayer, Boolean> onPath = new IdentityHashMap<>();
+    private final java.util.Set<SceneLayer> onPathSet = java.util.Collections.newSetFromMap(onPath);
     private final Chain chain = new Chain();
     /** 層の命令を読むカーソル（使い回す）。 */
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
@@ -182,8 +184,8 @@ public final class SceneDamage {
         if (prevScene == scene && scrolled.isEmpty()) return;
         if (scene.hasBackdropFilter() || prevScene.hasBackdropFilter()) { out.setFull("backdrop-filter"); return; }
         if (!scrolled.isEmpty()) {
-            markPaths(prevScene.root);
-            markPaths(scene.root);
+            markPaths(prevScene);
+            markPaths(scene);
         }
         SceneLayer prevCanvas = isRoot(prevScene.root) ? PaintSupport.canvasBackgroundSource(prevScene.root) : null;
         SceneLayer curCanvas = isRoot(scene.root) ? PaintSupport.canvasBackgroundSource(scene.root) : null;
@@ -224,14 +226,13 @@ public final class SceneDamage {
         return scrolled.isEmpty() || !(scene.hasAnchoredDescendants() || prevScene.hasAnchoredDescendants());
     }
 
-    /** スクロール量の変わったコンテナまでの道の層に印を付ける（深さ優先。コンテナを含む部分木の根の印を返す）。 */
-    private boolean markPaths(SceneLayer l) {
-        boolean hit = l.isScrollContainer() && l.node != null && scrolled.containsKey(l.node);
-        for (var c : l.children.chunks) {
-            for (SceneLayer k : c.layers) hit |= markPaths(k);
-        }
-        if (hit) onPath.put(l, Boolean.TRUE);
-        return hit;
+    /**
+     * シーン {@code s} の、スクロール量の変わったコンテナの層から根までの層に印を付ける（M3b-4.26。シーンの道の索引で引き、費用はコンテナの数 ×
+     * 深さ。以前はスクロールのフレームのたびに前後のシーンを全部たどっていた）。
+     */
+    private void markPaths(DisplayScene s) {
+        ScenePaths paths = s.paths();
+        for (HtmlNode node : scrolled.keySet()) paths.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
     }
 
     private static ScrollState copyOf(Map<HtmlNode, float[]> snapshot) {

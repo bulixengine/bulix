@@ -148,6 +148,14 @@ public final class SceneTraversal {
      * minX・minY・maxX・maxY。null なら全部）で、範囲にかからないチャンクはたどらない。
      */
     public void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v) {
+        walk(scene, dynamicState, cull, v, WalkMotion.ALL_DECLARED);
+    }
+
+    /**
+     * {@link #walk(DisplayScene, DynamicSceneState, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
+     * 走査器が前に描いたシーンと動いている節から作る）。
+     */
+    void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v, WalkMotion motion) {
         this.dynamic = dynamicState != null ? dynamicState : DynamicSceneState.of(null, rootW, rootH);
         this.painter.decor.setDevicePixelRatio(devicePixelRatio);
         this.fragIds.set(0);
@@ -158,7 +166,7 @@ public final class SceneTraversal {
         this.retainDepth = 0;
         this.out = v;
         this.composer.out = v;
-        WalkBox top = WalkBox.root(scene.root, this.dynamic, cull);
+        WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion);
         try {
             if ("root".equals(top.node.tag)) {
                 WalkBox source = WalkSupport.canvasBackgroundSource(top);

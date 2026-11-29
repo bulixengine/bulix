@@ -24,6 +24,8 @@ public final class DisplayScene {
     private Int2ObjectOpenHashMap<SceneLayer[]> moreByNode;
     /** DOM 要素の節を持つ層の全部（描く順）。 */
     private List<SceneLayer> nodeLayers;
+    /** 層から根までの道の索引（{@link #paths}。問われたときに作る）。 */
+    private volatile ScenePaths paths;
 
     public DisplayScene(SceneLayer root) {
         this.root = Objects.requireNonNull(root, "root");
@@ -52,6 +54,19 @@ public final class DisplayScene {
     public List<SceneLayer> nodeLayers() {
         build();
         return nodeLayers;
+    }
+
+    /**
+     * 層から根までの道の索引（M3b-4.26。動いている節・スクロール量の変わったコンテナから根までの層を引く）。最初に問われたときに作る
+     * （シーンの大きさに比例。並行に問われたら両方が作り、どちらかを使う）。
+     */
+    public ScenePaths paths() {
+        ScenePaths p = paths;
+        if (p == null) {
+            p = new ScenePaths(root);
+            paths = p;
+        }
+        return p;
     }
 
     public boolean hasAnchoredDescendants() {

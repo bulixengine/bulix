@@ -54,7 +54,7 @@ animation_test.html hover cpu | allocBytes=753006 drawn=600 elements=229 items=1
 animation_test.html text cpu | allocBytes=667042 drawn=600 elements=229 items=1085
 media_test.html text cpu | allocBytes=407457 drawn=600 elements=332 items=2355
 hud_test.html text cpu | allocBytes=85777 drawn=600 elements=22 items=68
-item_block_test.html text cpu | allocBytes=544461 drawn=600 elements=506 items=3375
+item_block_test.html text cpu | allocBytes=504190 drawn=600 elements=506 items=3375
 machine_ui.html scroll cpu | allocBytes=1109 drawn=0 elements=22 items=68 allocTol=12
 machine_ui.html text cpu | allocBytes=87668 drawn=600 elements=22 items=72
 guidebook text cpu | allocBytes=290843 drawn=600 elements=119 items=877 allocTol=25

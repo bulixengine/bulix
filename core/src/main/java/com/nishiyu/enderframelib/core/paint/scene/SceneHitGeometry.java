@@ -323,14 +323,14 @@ final class SceneHitGeometry {
             SceneChunk chunk = sc.chunks[k];
             if (chunk.layers.length == 0) continue;
             float chx = sc.chunkX[k], chy = sc.chunkY[k];
-            if (cull && !chunk.hasDynamicBounds && (relX < chx + chunk.minX || relX > chx + chunk.maxX
+            if (cull && !chunk.hasDynamicBounds && !s.moving.contains(chunk) && (relX < chx + chunk.minX || relX > chx + chunk.maxX
                     || relY < chy + chunk.minY || relY > chy + chunk.maxY)) continue;
             for (int i = chunk.layers.length - 1; i >= 0; i--) {
                 SceneLayer child = chunk.layers[i];
                 if (child.stackingKind == StackingKind.STACKING) {
                     if (child.isTopLayer() || child.zIndex != 0) continue;
                 }
-                if (cull && !child.hasDynamicBounds() && child.isOrigin()
+                if (cull && !child.hasDynamicBounds() && !s.moving.contains(child) && child.isOrigin()
                         && (!child.isScrollContainer() || (child.clipsX() && child.clipsY()))) {
                     double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
                     if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX

@@ -308,9 +308,15 @@ class SceneHitTestTest {
             }
             return false;
         };
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H), override, null, null, true);
+        DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
+        // 上書きは補間の姿勢: 動いている節として渡す（M3b-4.26。動いている節から根まではカリングで飛ばさない）
+        int[] moving = {SceneQuery.locateById(c.scene, dyn, "box").nodeId()};
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, override, null, null, true, moving);
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 35, 25), "静的位置 (10..60, 0..50) には当たらない");
         assertEquals("box", hitKey(SceneHitTest.hitTest(c.scene, ctx, 175, 45)), "上書き後の位置 (150..200, 20..70) に当たる");
+        // 動いている節を渡さなければ、包含矩形（静的な変形の範囲）の外の上書きの姿勢はカリングで飛ぶ（宣言でも変形でもカリングから外さない）
+        SceneHitTest.Context still = SceneHitTest.Context.of(dyn, override, null, null, true);
+        assertNull(SceneHitTest.hitTest(c.scene, still, 175, 45), "動いていない節の包含矩形の外は見ない");
     }
 
     @Test

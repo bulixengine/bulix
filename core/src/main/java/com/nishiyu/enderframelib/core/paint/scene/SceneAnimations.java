@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 
 /**
  * シーンの補間（{@code @keyframes}・{@code transition}）が描き続けさせる時刻（M3b-4.24b。表示項目の列を組まずに、層の描画命令から読む。
- * 以前はホストが描画器の準備した列を走査していた）。補間を持つ層の印（包含矩形が動く層 {@link SceneLayer#hasDynamicBounds}。祖先へ伝わる）の
+ * 以前はホストが描画器の準備した列を走査していた）。補間を宣言した層の印（{@link SceneLayer#declaresMotion}。祖先へ伝わる）の
  * 無い部分木には下りない。
  */
 public final class SceneAnimations {
@@ -31,7 +31,7 @@ public final class SceneAnimations {
         }
         for (SceneChunk chunk : layer.children.chunks) {
             for (SceneLayer child : chunk.layers) {
-                if (!child.hasDynamicBounds()) continue;
+                if (!child.declaresMotion()) continue;
                 until = until(child, nowMs, until, c);
                 if (until == Long.MAX_VALUE) return until;
             }
