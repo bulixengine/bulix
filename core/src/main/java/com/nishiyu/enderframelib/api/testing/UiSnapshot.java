@@ -28,6 +28,8 @@ final class UiSnapshot {
     private final Map<String, Element> elements = new HashMap<>();
     private Document dom;
     final Map<String, DOMRect> rects = new HashMap<>();
+    /** 子要素を持たない要素の文字（{@code textContent}。{@code style}・{@code script} は除く）。 */
+    final Map<String, String> texts = new HashMap<>();
     final int[] pixels;
     final int pixelWidth;
     final int pixelHeight;
@@ -58,6 +60,8 @@ final class UiSnapshot {
         }
         styles.put(label, style);
         rects.put(label, el.getBoundingClientRect());
+        String tag = tag(el); // style・script の中身は文字ではない（CSS の違いは計算済みスタイルの層が見る）
+        if (el.getChildElementCount() == 0 && !"style".equals(tag) && !"script".equals(tag)) texts.put(label, el.getTextContent());
         Map<String, Integer> sameTag = new HashMap<>();
         for (Element c = el.getFirstElementChild(); c != null; c = c.getNextElementSibling()) sameTag.merge(tag(c), 1, Integer::sum);
         Map<String, Integer> seen = new HashMap<>();
@@ -80,13 +84,21 @@ final class UiSnapshot {
 
     // ---- 層ごとの差（読める 1 行ずつ。順序は文書の順） ----
 
-    /** 片方にだけある要素。 */
+    /** 片方にだけある要素と、子要素を持たない要素の文字の違い。 */
     static List<String> domDiff(UiSnapshot a, UiSnapshot b) {
         List<String> out = new ArrayList<>();
         Set<String> inB = new LinkedHashSet<>(b.labels), inA = new LinkedHashSet<>(a.labels);
         for (String l : a.labels) if (!inB.contains(l)) out.add("− " + l);
         for (String l : b.labels) if (!inA.contains(l)) out.add("+ " + l);
+        for (String l : a.labels) {
+            if (!inB.contains(l) || Objects.equals(a.texts.get(l), b.texts.get(l))) continue;
+            out.add(l + " の文字: " + quote(a.texts.get(l)) + " → " + quote(b.texts.get(l)));
+        }
         return out;
+    }
+
+    private static String quote(String v) {
+        return v == null ? "（子要素あり）" : "\"" + v + "\"";
     }
 
     /**

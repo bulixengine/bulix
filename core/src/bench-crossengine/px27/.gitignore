@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+vrt.spec.js-snapshots/
+chs/
+*.json
+!package.json
+!package-lock.json

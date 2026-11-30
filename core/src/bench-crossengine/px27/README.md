@@ -1,0 +1,52 @@
+# 動きを含む見た目の回帰テスト: Chrome / Playwright と `:core` の比較
+
+同じ頁（hover の遷移・回り続けるキーフレーム・クリックから 250 ms 後にタイマーで出す通知の不透明度の遷移・ホイールのスクロール・
+rAF で動く棒）と同じ入力の列で、①時刻を決めて流し直したときに毎回同じ結果になるか、②見た目の回帰テストが 4 種類の変更をどう扱うかを測る。
+`:core` 側は `EnderEngine.Builder#manualTime()` と `api.testing.UiDiff`（計画書 P8f-6a・P8f-8a）。
+
+| ファイル | 内容 |
+| :--- | :--- |
+| `page.html` | Chrome 側の頁。`?common` は `:core` と共通の機能だけ（プログラムからのスムーズスクロールを除く。`:core` は `scroll-behavior: smooth` に未対応）。`?v=` で版を選ぶ: `base`・`layout`（カードを 4px 下げる）・`motion`（遷移だけ 800 ms linear）・`text`（ボタンの文字）・`refactor`（見た目を変えずに CSS を書き換える）。`:core` 側の同じ版は `testFixtures` の `ReplayScenario#variant` |
+| `replay.js` + `summarize.js` | ① Chrome を CDP で駆動し、入力の列を 16 ms 刻みの時刻で流して 50 ms ごとに算出スタイルと画素のハッシュを採る。方式は `realtime`・`fakeclock`（Playwright の `page.clock` 相当）・`virtual`（`Emulation.setVirtualTimePolicy`）・`beginframe`（`chrome-headless-shell --deterministic-mode` と BeginFrame 制御） |
+| `vrt.spec.js` + `run-vrt.js` | ② Playwright の `toHaveScreenshot` / `toMatchSnapshot` の 3 つの書き方（`static`・`motion`・`clock`）で、base を基準に撮り、base を R 回（誤検出）・4 つの版を D 回（検出）流す |
+| `vrt-result.txt`・`uidiff-result.txt` | ② の結果（2026-12-01） |
+| `:core` の対 | ① `ReplayDeterminismMain`、② `VrtCompareMain`（どちらも `core/src/jmh`。`./gradlew :core:profile -Pprofile.main=… -Pprofile.args=…`） |
+
+## 手順
+
+```bash
+cd core/src/bench-crossengine/px27
+# ①: chrome-headless-shell を Chrome for Testing から取る（chs/ は追跡しない）
+npx @puppeteer/browsers install chrome-headless-shell@stable --path "$(pwd)/chs"
+node replay.js beginframe common 10 "$(pwd)/chs/chrome-headless-shell/<ver>/chrome-headless-shell-win64/chrome-headless-shell.exe" --deterministic-mode
+# ②: ブラウザはインストール済みの Chrome（channel: 'chrome'）を使う
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install
+node run-vrt.js 20 5 6          # R=20・D=5・6 並列
+```
+
+## 結果（2026-12-01・Windows 11・24 コア・Chrome 158・Playwright 1.55.0・JDK 21）
+
+### ① 決まった時刻で流し直したときの一致（51 標本の算出スタイルと画素）
+
+| 方式 | 結果 |
+| :--- | :--- |
+| Chrome 実時間 | 毎回違う |
+| Chrome + 偽の JS 時計（`page.clock` 相当） | JS（`Date`・rAF）は一致、CSS の遷移・キーフレームは毎回違う |
+| Chrome 仮想時間（`--headless=new`） | `Date` は一致、CSS・rAF・スクロールは違う |
+| Chrome `--deterministic-mode` + BeginFrame | 負荷なしは一致。6 本並列で 60 回中 1 回（タイマーから始まる遷移）、12 本並列で 50 回中 6 回（キーフレームの位相・`Date`）ずれ、12 本中 2 本は応答が 60 秒返らず止まった |
+| `:core` `manualTime()` | 244 回すべて 1 通り（1 JVM で 24 並列＋空回り 24 本、6 JVM の並列＋空回りを含む） |
+
+落とし穴（BeginFrame）: `frameTimeTicks` は `virtualTimeTicksBase` + 経過にしないと CSS のアニメーションが止まる。`Input.dispatchMouseEvent` はフレームを待つので、待たずにフレームを出す。
+
+### ② 見た目の回帰テストが 4 種類の変更をどう扱うか
+
+| 書き方 | base（誤検出） | layout | motion（遷移の長さ） | text | refactor（画素は同じ） |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Playwright `static`（既定。`toHaveScreenshot` は animation を止めて撮る） | 0 / 20 | 検出 5 / 5 | **取り逃し 0 / 5** | 検出 5 / 5 | 通過 |
+| Playwright `motion`（animation を止めずに途中を撮る） | **20 / 20** | 常に失敗 | 常に失敗 | 常に失敗 | 常に失敗 |
+| Playwright `clock`（`motion` + `page.clock`） | **20 / 20** | 常に失敗 | 常に失敗 | 常に失敗 | 常に失敗 |
+| `:core` `UiDiff`（51 標本・4 層） | 0 / 20 | 検出（スタイル `top`・位置・画素、0 ms から） | **検出**（スタイル `transition` は 0 ms、画素は hover の後の 250 ms から） | 検出（`#btn の文字: "Save" → "Store"`） | 画素は同じ・スタイルの差だけ（`assertPixelsUnchanged` が通る） |
+
+1 回の所要時間（中央値）: Playwright 0.6〜1.3 秒（版 1 つ・撮影 2〜4 回）、`UiDiff` 0.5〜0.7 秒（版 2 つ・51 標本。温まった JVM・6 並列）。条件が揃っていないので、速さの比較には使わない。
+
+Playwright の基準の画像は OS ごとに別の名前（`*-win32.png`）になる。`:core` の画素が OS をまたいで一致するかは未確認（計画書 P8f-8b）。
