@@ -375,6 +375,7 @@ public final class PropertyRegistry {
         paint("cursor", "auto", true, ValueType.OTHER, false);
         keyword("pointer-events", CssKeywords.PointerEvents.class, CssKeywords.PointerEvents.AUTO, true, Invalidation.PAINT);
         paint("user-select", "auto", false, ValueType.KEYWORD, false);
+        paint("scroll-behavior", "auto", false, ValueType.KEYWORD, false); // CSSOM View §13: プログラムからのスクロールを減速して進めるか（SmoothScrolls）
 
         // ---- トランジション・アニメーション（読み手がショートハンドとロングハンドを両方読む）
         paint("transition-property", "all", false, ValueType.LIST, false);

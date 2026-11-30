@@ -66,6 +66,8 @@ public final class EngineView implements AutoCloseable {
     private float devicePixelRatio = 1.0f;
     private final Map<String, String> env = new ConcurrentHashMap<>();
     private final ScrollState scrollState = new ScrollState();
+    /** 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）。flushInvalidation がビューの時刻で進める。 */
+    private final SmoothScrolls smoothScrolls = new SmoothScrolls(scrollState, this::requestScrollReposition);
     private final InteractionState interactionState = new InteractionState();
     private final Scene3DWorlds scene3d = new Scene3DWorlds(this);
     private final DomEdits edits = new DomEdits(this, interactionState);
@@ -125,6 +127,7 @@ public final class EngineView implements AutoCloseable {
     public AnimationStates cssAnimations() { return cssAnimations; }
     public InteractionState interactionState() { return interactionState; }
     public ScrollState scrollState() { return scrollState; }
+    public SmoothScrolls smoothScrolls() { return smoothScrolls; }
     public Map<String, String> env() { return env; }
     public Clock clock() { return clock; }
 
@@ -314,7 +317,7 @@ public final class EngineView implements AutoCloseable {
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
             if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ姿勢（補間の途中を含む）で変形する
-                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().transforms().resolve(layer, pose));
+                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().transforms().resolve(layer, pose), smoothScrolls);
             }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);
@@ -436,6 +439,7 @@ public final class EngineView implements AutoCloseable {
     /** 描画キューから呼ばれる、このビュー 1 回分の無効化処理。 */
     public void flushInvalidation() {
         if (document == null || document.root == null) return;
+        smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
         if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
             interactionState.markAllDirty();

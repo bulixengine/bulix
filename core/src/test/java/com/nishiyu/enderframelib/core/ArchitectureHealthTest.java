@@ -388,7 +388,8 @@ class ArchitectureHealthTest {
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
                 main + "common/UiHitSupport.java", main + "common/TextEditController.java",
                 main + "common/SelectController.java", main + "common/InputFocus.java",
-                main + "api/testing")); // P8f-8a: 前後の比較（公開 API の読み口だけで組む）
+                main + "api/testing", // P8f-8a: 前後の比較（公開 API の読み口だけで組む）
+                main + "common/SmoothScrolls.java")); // P8f-8b: 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）
         // M4-4a: 1 画面の核とホストのフック、核から分けた役割の部品（3D・DOM を書く口・フレームの予約・入力の途中経過・スクロールの入力）
         for (String c : List.of("EngineView", "ViewHost", "Scene3DWorlds", "DomEdits", "FrameRequests", "InputSessionState", "ScrollInput")) {
             out.add(main + "common/" + c + ".java");

@@ -28,10 +28,8 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.OverlayOps;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -85,11 +83,7 @@ public final class StandaloneView implements AutoCloseable {
     private long compositorUntil;
     private int lastPaintVersion = -1;
     private long lastNow;
-    /** 1 度でも {@link #frame} を呼んだか（時刻 0 も正しい時刻なので、{@code lastNow == 0} を「まだ」の印にしない）。 */
-    private boolean hadFrame;
     private String timings = "";
-    /** ホイールで動かしている最中のスクロール先（節 → {x, y}）。毎フレーム少しずつ近づける。 */
-    private final Map<HtmlNode, float[]> scrollTargets = new HashMap<>();
     private double mouseX = -1, mouseY = -1;
     /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
     private boolean inspector;
@@ -137,7 +131,7 @@ public final class StandaloneView implements AutoCloseable {
     public void load(String html) {
         select.close();
         swallowRelease = false;
-        scrollTargets.clear();
+        ui.smoothScrolls().clear();
         edit.clear();
         ui.loadLocalHtml(html, width, height);
         lastPaintVersion = -1;
@@ -238,7 +232,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー）。false なら描き直さなくてよい。 */
     public boolean needsFrame() {
-        return redraw || animating || lastNow < compositorUntil || !scrollTargets.isEmpty()
+        return redraw || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || interaction.hasDirtyNodes()
                 || !ui.timers().isEmpty() || ui.scene3d().changeSignature() != sceneSignature;
     }
@@ -280,9 +274,7 @@ public final class StandaloneView implements AutoCloseable {
         lastNow = nowMs;
         interaction.setAnimationTime(nowMs);
         ui.timers().runAnimationFrames((double) nowMs);
-        ui.timers().runDueTimers();
-        stepScroll(hadFrame ? nowMs - prevNow : 16);
-        hadFrame = true;
+        ui.timers().runDueTimers(); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
         int paintVersion = ui.paintVersion(); // シーン・スクロール量・利用者の平行移動のどれかが変わったら進む（列はビューに無い。M3b-4c-2b-2b）
@@ -480,9 +472,8 @@ public final class StandaloneView implements AutoCloseable {
             if (box == null || !box.isScrollContainer()) continue;
             float limit = Math.max(0f, box.scrollHeight() - box.h());
             if (limit <= 0f) continue;
-            float cur = ui.scrollState().getScrollY(p);
-            float next = snapTarget(clamp(cur + (targetBox.y() - box.y()), limit), limit);
-            scrollTargets.put(p, new float[]{ui.scrollState().getScrollX(p), next});
+            float x = ui.scrollState().getScrollX(p);
+            ui.smoothScrolls().scrollTo(p, x, ui.scrollState().getScrollY(p) + (targetBox.y() - box.y()), x, limit);
             return true;
         }
         return false;
@@ -513,67 +504,17 @@ public final class StandaloneView implements AutoCloseable {
             float limitY = Math.max(0f, h.layer().scrollHeight - h.height());
             if (limitX <= 0 && limitY <= 0) continue;
             // 連続して回したときは、いまの現在地ではなく前回のスクロール先から積む
-            float[] base = scrollTargets.get(node);
+            float[] base = ui.smoothScrolls().target(node);
             float curX = base != null ? base[0] : ui.scrollState().getScrollX(node);
             float curY = base != null ? base[1] : ui.scrollState().getScrollY(node);
-            float nextX = snapTarget(clamp(curX - (float) notchesX * WHEEL_PIXELS, limitX), limitX);
-            float nextY = snapTarget(clamp(curY - (float) notchesY * WHEEL_PIXELS, limitY), limitY);
+            float nextX = SmoothScrolls.snap(SmoothScrolls.clamp(curX - (float) notchesX * WHEEL_PIXELS, limitX), limitX);
+            float nextY = SmoothScrolls.snap(SmoothScrolls.clamp(curY - (float) notchesY * WHEEL_PIXELS, limitY), limitY);
             if (Math.abs(nextX - curX) > 0.1f || Math.abs(nextY - curY) > 0.1f) {
-                if (base != null) {
-                    base[0] = nextX;
-                    base[1] = nextY;
-                } else {
-                    scrollTargets.put(node, new float[]{nextX, nextY});
-                }
+                ui.smoothScrolls().scrollTo(node, nextX, nextY, limitX, limitY);
                 return true;
             }
         }
         return false;
-    }
-
-    /** スクロール先へ近づける（指数的に減速。60Hz なら 1 フレームで残りの 3 割ずつ、近ければ吸着）。 */
-    private void stepScroll(long dtMs) {
-        if (scrollTargets.isEmpty() || dtMs <= 0) return; // 時間が進んでいなければ、減速も進めない
-        // 1 フレームで残りの 3 割（60Hz のとき）を、経過時間に直して掛ける: フレームの時間が揺れても速さが揺れない
-        float keep = (float) Math.pow(0.7, Math.min(100, dtMs) / 16.667);
-        boolean moved = false;
-        var it = scrollTargets.entrySet().iterator();
-        while (it.hasNext()) {
-            var e = it.next();
-            HtmlNode node = e.getKey();
-            float[] t = e.getValue();
-            float cx = ui.scrollState().getScrollX(node), cy = ui.scrollState().getScrollY(node);
-            float nx = easeOnPixelGrid(cx, t[0], keep), ny = easeOnPixelGrid(cy, t[1], keep);
-            if (nx != cx || ny != cy) {
-                ui.scrollState().setScroll(node, nx, ny);
-                moved = true;
-            }
-            if (nx == t[0] && ny == t[1]) it.remove();
-        }
-        if (moved) ui.requestScrollReposition();
-    }
-
-    private static float clamp(float v, float max) {
-        return Math.max(0, Math.min(max, v));
-    }
-
-    /**
-     * 減速の途中のスクロール量を、整数の px に揃える（A6b ⑤。Chrome もスクロール量は画素へ揃えて描く）。
-     * 以前は途中の値が小数（12.4px など）のままで、既定（中身の節を小数だけ平行移動して描く＝縁が 1 画素ぼける）と、
-     * 作り直す経路（箱の座標へ焼き込んで項目の整数の座標へ丸める）で縁の画素が違った。表示項目の座標は整数の px なので、
-     * スクロール量も整数なら、どちらも同じ位置に描く。1 フレームで 1px も進まないときは 1px だけ進め、行き過ぎるなら止める。
-     */
-    private static float easeOnPixelGrid(float cur, float target, float keep) {
-        if (Math.abs(target - cur) < 0.5f) return target;
-        float next = Math.round(cur + (target - cur) * (1 - keep));
-        if (next == cur) next = cur + Math.signum(target - cur);
-        return (target - cur) * (target - next) <= 0 ? target : next;
-    }
-
-    /** スクロール先を整数の px に揃える（範囲の端を越えない側へ）。途中の値と終わりの値がどちらも整数になる。 */
-    private static float snapTarget(float v, float max) {
-        float s = Math.round(v);
-        return s > max ? (float) Math.floor(max) : Math.max(0, s);
     }
 
     // ------------------------------------------------------------------

@@ -1,6 +1,7 @@
 // Chrome で「記録した入力を同じ時刻で再生し、時刻ごとの状態と画素が毎回同じか」を方式ごとに試す。
 //   node replay.js <realtime|fakeclock|virtual|beginframe> <base|fork|common> [runs=3] [chromePath] [extraArgs...]
-//   common = :core と共通の機能だけ（プログラムからのスムーズスクロールを除く）。beginframe は chrome-headless-shell と --deterministic-mode を渡す
+//   common = :core と共通の機能だけ（プログラムからのスムーズスクロールを除く）。commonfont = common ＋ 環境変数 PX_FONT の書体を Web フォントで全部の文字に使う。
+//   PNG_DIR を渡すと、1 回目の再生の各標本の画面を <PNG_DIR>/<t>.png に書く（OS をまたいだ画素の比較用）。beginframe は chrome-headless-shell と --deterministic-mode を渡す
 // 出力: 1 行の JSON（各回の標本と、回の間で食い違った標本の数）
 const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os'),crypto=require('crypto');
 const [,, mode='virtual', variant='base', runsArg='3', chromeArg, ...extra] = process.argv;
@@ -19,6 +20,7 @@ window.__clock={runFor(ms){const end=now+ms;for(;;){const nt=timers.length?Math.
  if(n===nt){const k=timers.findIndex(x=>x.at===nt);timers.splice(k,1)[0].f();}else{nextFrame+=16;const rs=rafs;rafs=[];for(const r of rs)r.f(now);}}now=end;}};})();`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const sha=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,10);
+let runIndex=0, lastPng=null;
 
 async function session(url){
   const dbg=9300+Math.floor(Math.random()*600);
@@ -56,7 +58,7 @@ const shot=async(s,frame)=>{if(!SHOTS)return null;
   const o=await s.send('Page.captureScreenshot',{format:'png'},5000);return o.timeout?'TIMEOUT':o.error?'ERR:'+o.error.message:sha(o.result.data);};
 
 async function run(port){
-  const s=await session(`http://127.0.0.1:${port}/${variant==='fork'?'?fork':variant==='common'?'?common':''}`);
+  const s=await session(`http://127.0.0.1:${port}/${variant==='fork'?'?fork':variant==='common'?'?common':variant==='commonfont'?'?common&font':''}`);
   const samples=[];const wall0=Date.now();
   await s.send('Page.enable');await s.send('Runtime.enable');
   if(mode==='fakeclock')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE});
@@ -86,10 +88,11 @@ async function run(port){
     let vt=0,base=null;
     const frame=async(d,shotIt)=>{const r=await s.send('Emulation.setVirtualTimePolicy',{policy:'advance',budget:d});vt+=d;base=r.result.virtualTimeTicksBase;
       const o=await s.send('HeadlessExperimental.beginFrame',{frameTimeTicks:base+vt,interval:16,screenshot:shotIt&&SHOTS?{format:'png'}:undefined});
-      if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;return o.result.screenshotData?sha(o.result.screenshotData):(shotIt?'nodamage':null);};
+      if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;lastPng=o.result.screenshotData||null;return o.result.screenshotData?sha(o.result.screenshotData):(shotIt?'nodamage':null);};
     await s.send('Emulation.setVirtualTimePolicy',{policy:'pause'});
     await s.send('Page.navigate',{url:s.url});
-    for(let k=0;k<100;k++){await frame(16,false);const o=await s.send('Runtime.evaluate',{expression:'typeof __probe',returnByValue:true});if(o.result.result.value==='function')break;}
+    // 頁の script と Web フォントの読み込みが終わるまで進める
+    for(let k=0;k<200;k++){await frame(16,false);const o=await s.send('Runtime.evaluate',{expression:"typeof __probe==='function'&&document.fonts.status==='loaded'",returnByValue:true});if(o.result.result.value===true)break;}
     for(let k=0;k<19;k++)await frame(16,false); // 読み込み後 ~300ms（他の方式と揃える）
     let pendingInputs=[];
     for(let t=0;t<=END;t+=STEP){
@@ -97,13 +100,16 @@ async function run(port){
       if(t>0){for(let k=0;k<STEP;){const d=Math.min(16,STEP-k);k+=d;h=await frame(d,k>=STEP);await Promise.all(pendingInputs);pendingInputs=[];}}
       else h=await frame(1,true);
       const p=await probe(s);samples.push({t,p,h});
+      if(process.env.PNG_DIR&&runIndex===0&&lastPng){fs.mkdirSync(process.env.PNG_DIR,{recursive:true});fs.writeFileSync(path.join(process.env.PNG_DIR,t+'.png'),Buffer.from(lastPng,'base64'));}
       for(const e of due(t))pendingInputs.push(input(s,e));
     }
   }
-  s.close();return {samples,wallMs:Date.now()-wall0};
+  s.close();runIndex++;return {samples,wallMs:Date.now()-wall0};
 }
 
-const srv=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end(PAGE);}).listen(0,async()=>{
+const srv=http.createServer((q,r)=>{
+  if(q.url.startsWith('/font.ttf')&&process.env.PX_FONT){r.setHeader('Content-Type','font/ttf');r.end(fs.readFileSync(process.env.PX_FONT));return;}
+  r.setHeader('Content-Type','text/html');r.end(PAGE);}).listen(0,async()=>{
   const port=srv.address().port;const runs=[];
   try{for(let i=0;i<+runsArg;i++)runs.push(await run(port));}catch(e){console.log(JSON.stringify({mode,variant,error:String(e.stack||e)}));srv.close();process.exit(1);}
   const fields=Object.keys(runs[0].samples[0].p||{}).concat(['shot']);const diff={};
