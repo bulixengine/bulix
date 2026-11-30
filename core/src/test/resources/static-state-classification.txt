@@ -1,54 +1,127 @@
-# static な可変状態の分類（StaticStateRatchetTest が読む。ENGINE_REARCHITECTURE_PLAN A5）
-# 鍵 | 分類 | 理由。分類: IMMUTABLE_TABLE / LOCKED / RACY_CACHE / DIAGNOSTIC / PENDING（要対処。0 でなければならない）
-css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/ColorParser.java#SLOW_MEMO | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
-css/ComputedStyle.java#LAST_FACE | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
-css/ComputedStyle.java#INHERITS_AS_LONGHAND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ComputedStyle.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ComputedStyle.java#VALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/CounterStyles.java#BUILTINS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/CounterStyles.java#LOWER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/CounterStyles.java#LOWER_GREEK | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/CounterStyles.java#UPPER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/model/CssKeywords.java#BY_CSS_NAME | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/CssSyntax.java#POOL | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
-css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-replaced/ReplacedElements.java#SPI | IMMUTABLE_TABLE | SPI が宣言した置換要素。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
-css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/PropertyRegistry.java#SUBPROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-css/ShorthandPlan.java#IDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ShorthandPlan.java#NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ShorthandPlan.java#PROPS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ShorthandPlan.java#UNSET_ALL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
-dom/node/NodeState.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
-dom/node/NodeState.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
-media/NativeVideoApi.java#instance | LOCKED | shared が synchronized
-media/NativeVideoApi.java#tried | LOCKED | shared が synchronized
-net/VideoStreamServer.java#server | LOCKED | ensureStarted が synchronized
-net/YtDlpProvisioner.java#lastFailureAt | LOCKED | synchronized (LOCK) の中でだけ読み書き
-net/YtDlpProvisioner.java#lastFailureTarget | LOCKED | synchronized (LOCK) の中でだけ読み書き
-paint/AlphaMask.java#CACHE | LOCKED | アクセスするメソッドが synchronized
-paint/Gradients.java#STOPS_MEMO | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
-paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-paint/model/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-paint/resource/CropImages.java#CACHE | LOCKED | アクセスするメソッドが synchronized
-paint/emit/ShapeGeometry.java#ZERO_F4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-paint/software/TextRaster.java#NO_RADII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-paint/software/SceneRasterizer.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-raster/RasterImageStore.java#ENTRIES | LOCKED | 全メソッドが synchronized（access-order の LinkedHashMap は読みでも書き換わる）
-raster/svg/SvgImage.java#DATA_CACHE | LOCKED | synchronized (DATA_CACHE) の中でだけ読み書き
-text/LineBreaker.java#ASCII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-text/font/GlyphBitmap.java#DARK_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-text/font/GlyphBitmap.java#LIGHT_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-text/font/LoadedFace.java#library | LOCKED | synchronized (LOCK) の中でだけ読み書き
-css/DerivedStyles.java#ORTHO_KEYS | IMMUTABLE_TABLE | 直交ラッパーの memo 識別用センチネル配列（構築後は参照比較のみ）
-css/StyleProperties.java#VALS | IMMUTABLE_TABLE | Style.DEFAULT の初期文字列配列表（静的初期化後に読むだけ）
-css/StyleProperties.java#GROUP_BITS | IMMUTABLE_TABLE | プロパティ ID ごとのスタイル群ビット表（静的初期化後に読むだけ）
-paint/scene/DrawOps.java#FITS | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
-paint/scene/DrawOps.java#TYPES | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
-paint/model/PaintParts.java#FIXED | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（部品の番号の綴りの表）
+# :core の本体（core.* / common.* / api.*）の可変になりうる static 欄の振り分け（StaticStateRatchetTest が読む。計画書 §1.9 決定 AG・§3.6 M4-2b）
+# 鍵 | 分類 | 理由。鍵は com/nishiyu/enderframelib/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
+# 分類: IMMUTABLE_TABLE / PURE_MEMO / RACY_CACHE / PROCESS_RESOURCE / HOST_CONFIG / CONTEXT_SEAM / THREAD_SCOPE / LOCKED / DIAGNOSTIC / PENDING（要対処。0 でなければならない）。
+# ビュー（UiView）や描画器・文脈に閉じるべき状態は載せずに直す（M4-2 で補間の状態・診断の数・タイマーの番号・描画器の切り替えを直した）。M6 の「グローバルな可変の static 0」はこの表の分類で判定する
+core/css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/ColorParser.java#SLOW_MEMO | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
+core/css/ComputedStyle.java#LAST_FACE | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
+core/css/ComputedStyle.java#INHERITS_AS_LONGHAND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ComputedStyle.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ComputedStyle.java#VALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/CounterStyles.java#BUILTINS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/CounterStyles.java#LOWER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/CounterStyles.java#LOWER_GREEK | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/CounterStyles.java#UPPER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/model/CssKeywords.java#BY_CSS_NAME | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/CssSyntax.java#POOL | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
+core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/replaced/ReplacedElements.java#SPI | IMMUTABLE_TABLE | SPI が宣言した置換要素。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
+core/css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/PropertyRegistry.java#SUBPROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/css/ShorthandPlan.java#IDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ShorthandPlan.java#NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ShorthandPlan.java#PROPS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ShorthandPlan.java#UNSET_ALL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
+core/dom/node/NodeState.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
+core/dom/node/NodeState.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
+core/media/NativeVideoApi.java#instance | LOCKED | shared が synchronized
+core/media/NativeVideoApi.java#tried | LOCKED | shared が synchronized
+core/net/VideoStreamServer.java#server | LOCKED | ensureStarted が synchronized
+core/net/YtDlpProvisioner.java#lastFailureAt | LOCKED | synchronized (LOCK) の中でだけ読み書き
+core/net/YtDlpProvisioner.java#lastFailureTarget | LOCKED | synchronized (LOCK) の中でだけ読み書き
+core/paint/AlphaMask.java#CACHE | LOCKED | アクセスするメソッドが synchronized
+core/paint/Gradients.java#STOPS_MEMO | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
+core/paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/paint/model/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/paint/resource/CropImages.java#CACHE | LOCKED | アクセスするメソッドが synchronized
+core/paint/emit/ShapeGeometry.java#ZERO_F4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/paint/software/TextRaster.java#NO_RADII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/paint/software/SceneRasterizer.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/raster/RasterImageStore.java#ENTRIES | LOCKED | 全メソッドが synchronized（access-order の LinkedHashMap は読みでも書き換わる）
+core/raster/svg/SvgImage.java#DATA_CACHE | LOCKED | synchronized (DATA_CACHE) の中でだけ読み書き
+core/text/LineBreaker.java#ASCII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/text/font/GlyphBitmap.java#DARK_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/text/font/GlyphBitmap.java#LIGHT_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/text/font/LoadedFace.java#library | LOCKED | synchronized (LOCK) の中でだけ読み書き
+core/css/DerivedStyles.java#ORTHO_KEYS | IMMUTABLE_TABLE | 直交ラッパーの memo 識別用センチネル配列（構築後は参照比較のみ）
+core/css/StyleProperties.java#VALS | IMMUTABLE_TABLE | Style.DEFAULT の初期文字列配列表（静的初期化後に読むだけ）
+core/css/StyleProperties.java#GROUP_BITS | IMMUTABLE_TABLE | プロパティ ID ごとのスタイル群ビット表（静的初期化後に読むだけ）
+core/paint/scene/DrawOps.java#FITS | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
+core/paint/scene/DrawOps.java#TYPES | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
+core/paint/model/PaintParts.java#FIXED | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（部品の番号の綴りの表）
+api/config/EnderConfigManager.java#CONFIGS | PROCESS_RESOURCE | 登録された設定ファイルの目録（MOD・アプリが起動のときに登録する、プロセスに 1 つの設定ファイルの写し）
+api/config/EnderConfigManager.java#configDirProvider | HOST_CONFIG | 設定ファイルの置き場。ホストが起動のときに決める
+api/config/EnderConfigManager.java#resourceResolver | HOST_CONFIG | 設定の画面のテンプレートを引く口。ホストが起動のときに 1 回書く
+api/dom/MutationObserver.java#provider | HOST_CONFIG | MutationObserver の実装を作る口。実装の側（EngineContext の静的初期化）が 1 回だけ書く
+common/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの組み込みの CSS（テーマ）の本文の写し。種類は組み込みのテーマの数で決まり、増えない
+common/CustomTagExpander.java#SPI | IMMUTABLE_TABLE | SPI（ServiceLoader）が宣言したタグマクロ。静的初期化で作った後は読むだけ（面ごとの追加は HostServices）
+common/DocumentLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき
+common/EnderFrameBuiltInConfig.java#accentColor | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#allowYtDlp | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#allowedMediaDomains | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#blockPrivateNetworkAccess | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#defaultTheme | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#enableDefaultUiSounds | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#enableExternalWebMedia | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#maxVideoDownloadMb | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#runtimeApplier | HOST_CONFIG | 設定を書き換えた後に MOD が反映する口。MOD の初期化が 1 回だけ書く
+common/EnderFrameBuiltInConfig.java#scrollSensitivity | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnderFrameBuiltInConfig.java#uiZoomPercent | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
+common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
+common/Keys.java#nameProvider | HOST_CONFIG | 印字キーの表示名を窓の層（GLFW）に聞く口。ホストが起動のときに書く
+common/LocalEnvironment.java#cache | RACY_CACHE | プロセスの環境（言語・時刻の書式など）の写しの 1 スロット。中身は不変の値で、競合しても作り直すだけ
+core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
+core/css/CssParser.java#fontFaceCallback | HOST_CONFIG | @font-face を見つけたときに書体を登録する口。MOD の初期化が 1 回だけ書く
+core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 宣言の値の文字列 → 字句の並び。上限 VALUE_CACHE_LIMIT で空にする
+core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/css/LengthResolver.java#RADIUS_EXPANDED | PURE_MEMO | border-radius の値 → 展開。上限 RADIUS_CACHE_LIMIT で空にする
+core/css/LengthResolver.java#RADIUS_TOKENS | PURE_MEMO | border-radius の値 → 字句。上限 RADIUS_CACHE_LIMIT で空にする
+core/css/SelectorMatcher.java#SELECTOR_CACHE | PURE_MEMO | セレクタの文字列 → 解析結果。上限 MAX_CACHED_SELECTORS を超えたら足さない
+core/css/ShareCache.java#TOTAL_HITS | DIAGNOSTIC | 使い回せた回数の累計（計測用。M5-8 で ShareCache ごと消す）
+core/css/ShorthandPlan.java#CACHE | PURE_MEMO | ショートハンドの値 → 展開（プロパティごと）。上限 CACHE_LIMIT で空にする
+core/css/StyleResolver.java#LAYOUT_DIFF | THREAD_SCOPE | 再スタイルのワーカーごとの作業域（M5-8 で文字列の経路と一緒に消す）
+core/css/StyleResolver.java#WORKER_STYLE_SHARE | THREAD_SCOPE | ワーカーごとの兄弟のスタイルの使い回し（M5-8 で文字列の経路と一緒に消す）
+core/css/ValueComputer.java#LINE_HEIGHT_TOKENS | PURE_MEMO | line-height の宣言 → 字句。256 件を超えたら足さない
+core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
+core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）
+core/diag/StageProfiler.java#trackAllocations | DIAGNOSTIC | 段別の確保の計測の入り切り（計測の道具だけが書く）
+core/dom/BindingHooks.java#source | CONTEXT_SEAM | EngineContext が静的初期化で 1 回だけ結ぶ、このスレッドの文脈の翻訳・JSON 解析を引く口（層の逆転）
+core/dom/node/DomUtils.java#innerHtmlParser | HOST_CONFIG | innerHTML の断片の解析器。上位の層（DocumentLoader）が起動のときに 1 回だけ結ぶ
+core/dom/node/HostSyntax.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/dom/node/VoidElements.java#host | HOST_CONFIG | SPI とホストが宣言した空要素のタグ（登録のときだけ不変の集合へ差し替える）
+core/dom/parser/CharacterReferences.java#table | IMMUTABLE_TABLE | 名前つき文字参照の表。初めて使うときに 1 回だけ読み込み、その後は読むだけ
+core/dom/parser/HtmlParser.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/layout/LayoutTaskPool.java#CALLER_IN_TASK | THREAD_SCOPE | 並列区間で仕事を取っている呼び出し側の印（スレッドごと）
+core/layout/LayoutTaskPool.java#PARALLEL_DISPATCHES | DIAGNOSTIC | 並列に配った回数（計測用）
+core/layout/LayoutTaskPool.java#pool | PROCESS_RESOURCE | レイアウトのワーカーのスレッドの池（プロセスに 1 つ。数は setWorkerThreads）
+core/layout/LayoutTaskPool.java#scopeCapture | CONTEXT_SEAM | EngineContext が 1 回だけ結ぶ、ワーカーへ呼び出し側の文脈を運ぶ口
+core/net/VideoStreamServer.java#HANDLES | PROCESS_RESOURCE | 動画をローカルで配る HTTP サーバーの配信中の一覧（サーバーはプロセスに 1 つ）
+core/net/VideoStreamServer.java#THREAD_COUNTER | PROCESS_RESOURCE | 配信のスレッドの名前の通し番号
+core/net/VideoStreamServer.java#port | PROCESS_RESOURCE | 配信のサーバーのポート（ensureStarted が synchronized で 1 回決める）
+core/net/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
+core/net/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
+core/paint/BoxAnimation.java#SHORTHAND_TRANSITION_CACHE | PURE_MEMO | transition の値 → 解析結果。上限 TRANSITION_CACHE_LIMIT を超えたら足さない
+core/paint/BoxDecorations.java#POSITION_CACHE | PURE_MEMO | background-position の値 → 解析結果。512 件を超えたら足さない
+core/paint/BoxDecorations.java#REPEAT_CACHE | PURE_MEMO | background-repeat の値 → 解析結果。256 件を超えたら足さない
+core/paint/Gradients.java#PARSE_CACHE | PURE_MEMO | グラデーションの値 → 解析結果（synchronizedMap。removeEldestEntry で上限つき）
+core/paint/PaintServices.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/paint/port/GpuCoverage.java#ACCEPTED | DIAGNOSTIC | GPU が受け取った図形の種類の数え（計測を入れたときだけ書く）
+core/paint/port/GpuCoverage.java#DECLINED | DIAGNOSTIC | GPU が受け取らなかった図形の種類の数え（計測を入れたときだけ書く）
+core/paint/port/GpuCoverage.java#enabled | DIAGNOSTIC | 図形の種類の計測の入り切り（計測の道具だけが書く）
+core/raster/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/raster/svg/SvgSources.java#CACHES | PURE_MEMO | SVG の読み手ごとの解析結果（弱参照の鍵・読み手ごとに removeEldestEntry で上限つき）
+core/raster/svg/SvgSources.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/replaced/ReplacedElements.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
+core/text/font/FontFaceRules.java#OUTLINE_SOURCES | PROCESS_RESOURCE | アウトライン書体の出所の登録（書体の目録はプロセスに 1 つ）
+core/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/text/font/LoadedFace.java#OPEN | PROCESS_RESOURCE | 開いた書体のファイル（書体ごとに 1 つ。ディスクの資源の写し）
+core/text/font/SystemFonts.java#system | PROCESS_RESOURCE | システムの書体の目録（プロセスに 1 つ。初めて使うときに 1 回だけ作る）
+core/text/font/SystemFonts.java#warmUp | PROCESS_RESOURCE | 書体の目録を先に読むスレッド（プロセスに 1 つ）
+core/text/font/WebFonts.java#BY_FAMILY | PROCESS_RESOURCE | @font-face で読み込んだ書体の目録（書体はプロセスで共有する資源）
+core/text/font/WebFonts.java#version | PROCESS_RESOURCE | 書体の目録の版（登録が変わると増え、文字の測り直しを知らせる）

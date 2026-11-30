@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 実際のスクロール更新（{@code view.scroll} → {@code view.frame}）の 1 回あたりの CPU 時間とヒープ確保を測る。
- * スクロールが「位置に焼き込まない更新」で済んでいるか（{@link UiView#STAT_SCROLL_TRANSLATED}）の確認も兼ねる。
+ * スクロールが「位置に焼き込まない更新」で済んでいるか（{@link UiView#scrollTranslatedFrames()}）の確認も兼ねる。
  */
 class ScrollCostTest {
     private static final int W = 320, H = 240;
@@ -34,7 +34,7 @@ class ScrollCostTest {
             long tid = Thread.currentThread().getId();
             long translatedBefore = 0;
             for (int i = 0; i < warm + n; i++) {
-                if (i == warm) translatedBefore = UiView.STAT_SCROLL_TRANSLATED.sum();
+                if (i == warm) translatedBefore = view.ui().scrollTranslatedFrames();
                 if (i == warm) { System.gc(); }
                 long t0 = i == warm ? System.nanoTime() : 0;
                 if (i == warm) { cpuStart = mx.getThreadCpuTime(tid); allocStart = mx.getThreadAllocatedBytes(tid); wall = t0; }
@@ -44,11 +44,11 @@ class ScrollCostTest {
             }
             double cpuMs = (mx.getThreadCpuTime(tid) - cpuStart) / 1e6 / n;
             double kb = (mx.getThreadAllocatedBytes(tid) - allocStart) / 1024.0 / n;
-            long translated = UiView.STAT_SCROLL_TRANSLATED.sum() - translatedBefore;
+            long translated = view.ui().scrollTranslatedFrames() - translatedBefore;
             assertEquals(n, translated, "スクロールが節の移動で済んでいない（作り直しに落ちている）");
             assertTrue(kb < 400, "スクロール 1 回のヒープ確保が大きい: " + kb + " KB（表示リストの複製・索引の作り直しの再発）");
             System.out.println("SCROLL-COST per scroll: cpu " + String.format("%.3f", cpuMs) + " ms, alloc " + String.format("%.1f", kb)
-                    + " KB, translated " + translated + "/" + n + ", fallback " + UiView.STAT_SCROLL_FALLBACK.sum());
+                    + " KB, translated " + translated + "/" + n + ", fallback " + view.ui().scrollFallbackFrames());
         } finally {
             view.close();
         }

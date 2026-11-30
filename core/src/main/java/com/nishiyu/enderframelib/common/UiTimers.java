@@ -22,7 +22,6 @@ import java.util.function.LongSupplier;
 public final class UiTimers {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UiTimers.class);
-    private static final AtomicInteger ID_GENERATOR = new AtomicInteger(1);
 
     public static final class RafCallback {
         public final int id;
@@ -61,6 +60,9 @@ public final class UiTimers {
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
 
+    /** このビューのタイマー・{@code requestAnimationFrame} の番号（M4-2b でプロセス共有の数えからビューの欄にした。番号は文書ごとに一意であれば足りる）。 */
+    private final AtomicInteger nextId = new AtomicInteger(1);
+
     /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。 */
     public UiTimers(String sessionId, LongSupplier millis) {
         this.sessionId = sessionId != null ? sessionId : "";
@@ -82,7 +84,7 @@ public final class UiTimers {
     /** 次の描画フレームの直前に 1 回だけ呼ばれるコールバックを登録する。 */
     public int requestAnimationFrame(Consumer<Double> callback) {
         if (callback == null) return -1;
-        int id = ID_GENERATOR.getAndIncrement();
+        int id = nextId.getAndIncrement();
         rafCallbacks.put(id, new RafCallback(id, sessionId, callback));
         return id;
     }
@@ -93,7 +95,7 @@ public final class UiTimers {
 
     public int setTimeout(Runnable runnable, long delayMs) {
         if (runnable == null) return -1;
-        int id = ID_GENERATOR.getAndIncrement();
+        int id = nextId.getAndIncrement();
         timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + Math.max(0, delayMs), 0, false));
         return id;
     }
@@ -104,7 +106,7 @@ public final class UiTimers {
 
     public int setInterval(Runnable runnable, long intervalMs) {
         if (runnable == null) return -1;
-        int id = ID_GENERATOR.getAndIncrement();
+        int id = nextId.getAndIncrement();
         long interval = Math.max(1, intervalMs);
         timers.put(id, new TimerTask(id, sessionId, runnable, millis.getAsLong() + interval, interval, true));
         return id;

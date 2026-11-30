@@ -80,8 +80,7 @@ public final class VkRenderBackend implements RenderBackend {
     public VkRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
-    /** {@link GpuRenderBackend#maxLayerDepth(int)}。最初のフレームの前に呼ぶ。 */
-    public VkRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
+    public VkRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; } // {@link GpuRenderBackend#maxLayerDepth(int)}
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }

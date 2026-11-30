@@ -48,7 +48,6 @@ class StickyScrollNodeTest {
 
     /** {@code stickyNode = false} は参照: 毎フレームの前に前回の木と記憶を捨てて全体を作り直す（節の移動を使わない）。 */
     static Run run(boolean stickyNode, RenderBackend backend) {
-        long tr0 = UiView.STAT_SCROLL_TRANSLATED.sum();
         List<int[]> pixels = new ArrayList<>();
         List<String> hits = new ArrayList<>();
         int[][] probes = {{40, 8}, {150, 12}, {60, 32}, {200, 120}};
@@ -70,8 +69,8 @@ class StickyScrollNodeTest {
                 }
                 hits.add(h.toString());
             }
+            return new Run(pixels, hits, v.ui().scrollTranslatedFrames());
         }
-        return new Run(pixels, hits, UiView.STAT_SCROLL_TRANSLATED.sum() - tr0);
     }
 
     static void assertSame(Run expected, Run actual) {

@@ -31,7 +31,12 @@ class RectTreesBackendTest {
     }
 
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats) {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).rectTrees(trees)) {
+        return render(html, w, h, dpr, trees, stats, RectStream.ALL_OPS);
+    }
+
+    /** 矩形の木に載せる図形の種類を {@code ops} に絞って描く（描画器ごとの設定。M4-2b）。 */
+    private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats, int ops) {
+        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).rectTrees(trees).rectOps(ops)) {
             SoftwareRendering.renderHtml(html, w, h, T0, g);
             if (stats != null) {
                 stats[0] = 0; // 旧経路は撤去済み。CPU 経路との比較なので GPU の旧描画は常に 0
@@ -202,10 +207,8 @@ class RectTreesBackendTest {
         int[] b = render(html, 900, 700, 1f, false, off);
         System.out.println("RECT-TREES showcase: rects on trees=" + on[2] + ", draws legacy-path " + on[0] + " + tree " + on[1]
                 + " (all-legacy draws " + off[0] + ", shapes " + off[3] + ", glyphs/images n/a), rejects[pose,grid,corner,cap]=" + java.util.Arrays.toString(REJ) + " clip=" + REJ[4] + ", maxDiff=" + maxDiff(a, b));
-        try {
         for (int bit = 0; bit < 12; bit++) {
-            RectStream.opMask = 1 << bit;
-            int[] only = render(html, 900, 700, 1f, true, null);
+            int[] only = render(html, 900, 700, 1f, true, null, 1 << bit);
             int w = 0, n = 0;
             for (int i = 0; i < only.length; i++) {
                 int dm = 0;
@@ -216,9 +219,6 @@ class RectTreesBackendTest {
             System.out.println("RECT-TREES op" + bit + " only: worst " + w + ", pixels>2 " + n);
             // 残りは CPU が描く。GPU と CPU の層を重ねるたびの 8 bit の丸めで、影のぼかしなどで少数の画素が 3〜4 になりうる（全種類のときの上限と同じ）
             assertTrue(w <= 4 && n <= 200, "図形の種類 " + bit + " だけを GPU にした差: worst " + w + ", pixels>2 " + n);
-        }
-        } finally {
-            RectStream.opMask = 0xFFF; // 途中で失敗しても、他のテストへ残さない
         }
         int worst = 0, wi = -1, bad = 0;
         for (int i = 0; i < a.length; i++) {

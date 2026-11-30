@@ -44,8 +44,7 @@ import java.util.Map;
 public final class GpuRenderBackend implements RenderBackend {
     static final com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[] NO_BUFFERS = new com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[0];
 
-    /** 層の深さの上限の既定（{@link #maxLayerDepth(int)}）。 */
-    public static final int DEFAULT_MAX_LAYER_DEPTH = 32;
+    public static final int DEFAULT_MAX_LAYER_DEPTH = 32; // 層の深さの上限の既定（{@link #maxLayerDepth(int)}）
 
     private static final long LAYER_VRAM_BUDGET = 512L * 1024 * 1024;
     static final int MAX_CLIP_VEC = 96;
@@ -62,8 +61,9 @@ public final class GpuRenderBackend implements RenderBackend {
     int height;
     private final float dpr;
     private final PaintResources resources = new PaintResources();
-    /** 層の深さの上限（描画器ごとの設定。M4-2a。以前はプロセス共有の {@code static volatile}）。 */
+    /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（ビット 0〜11）。描画器ごとの設定（M4-2。以前はプロセス共有の {@code static volatile}）。 */
     private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
+    int rectOps = RectStream.ALL_OPS;
     /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
     private SceneRasterizer cpu;
     RectStream rects;
@@ -256,8 +256,9 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
     public Scene3DRenderer scene3dRenderer() { return canvas.scene3dRenderer(); }
-    /** 層の深さの上限を変える（比較の基準・切り分け用。最初のフレームの前に呼ぶ）。 */
+    /** 層の深さの上限・矩形の木に載せる図形の種類を変える（比較の基準・切り分け用。最初のフレームの前に呼ぶ。絵は既定と同じでなければならない）。 */
     public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(2, depth); return this; }
+    public GpuRenderBackend rectOps(int mask) { this.rectOps = mask & RectStream.ALL_OPS; return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
     @Override public float devicePixelRatio() { return dpr; }
