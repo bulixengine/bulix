@@ -93,12 +93,12 @@ class UiViewTest {
             }
 
             @Override
-            protected void applyOverrides() {
-                calls.add("applyOverrides");
+            protected void tickLocalVariables(HtmlNode root) {
+                calls.add("tickLocalVariables");
             }
         }) {
             view.loadLocalHtml(HTML, 320, 240);
-            assertTrue(calls.contains("applyOverrides"));
+            assertTrue(calls.contains("tickLocalVariables"));
             calls.clear();
 
             view.updateNodeStyleLocally("a", "width", "150px");

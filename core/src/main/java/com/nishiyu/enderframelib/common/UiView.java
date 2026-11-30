@@ -18,7 +18,6 @@ import com.nishiyu.enderframelib.core.dom.Bindings;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
-import com.nishiyu.enderframelib.core.dom.node.Ownership;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.text.model.TextSelection;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
@@ -92,11 +91,6 @@ public class UiView implements AutoCloseable {
     private Scene3DDomSync scene3dSync = new Scene3DDomSync(this::getOrCreateScene3dWorld);
     /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → 描画用の木 → 表示リスト。状態はこのビューに閉じる）。 */
     final V3Frame v3 = new V3Frame();
-    private boolean serverManaged = false;
-    private boolean headlessState = false;
-    private boolean requested = false;
-    private long lastSyncRequestTime = 0L;
-    private int domHash = 0;
     int rootW = 854;
     int rootH = 480;
     /** 1 CSS px あたりのデバイスピクセル（{@code @media (resolution)} が見る値）。 */
@@ -113,21 +107,6 @@ public class UiView implements AutoCloseable {
     public static final java.util.concurrent.atomic.LongAdder STAT_SCROLL_TRANSLATED = new java.util.concurrent.atomic.LongAdder(),
             STAT_SCROLL_FALLBACK = new java.util.concurrent.atomic.LongAdder();
     /** まだ反映していないビューポートの大きさ。無ければ -1。 */
-    /**
-     * GUI など、クライアントが画面の大きさを自分で決めているセッションか。そうでない（ブロック・アイテム・ホログラムの
-     * ように世界に貼る）セッションは、サーバーが読み込んだときの解像度を画面の大きさとして使う。
-     */
-    private boolean explicitSize;
-
-    /** 画面の大きさをクライアントが自分で決めているか。 */
-    public boolean isExplicitSize() {
-        return explicitSize;
-    }
-
-    public void markExplicitSize() {
-        explicitSize = true;
-    }
-
     private volatile int pendingResizeW = -1;
     private volatile int pendingResizeH = -1;
     /** 直前の全レイアウト（描画要素の生成まで）にかかった時間と、それを終えた時刻（ナノ秒）。 */
@@ -226,7 +205,6 @@ public class UiView implements AutoCloseable {
         paintVersion++;
         v3.takeScrollChange(scrollState); // 組み直したシーンは今のスクロール量で描く
         publishLayoutToDom();
-        applyOverrides();
     }
 
     // ------------------------------------------------------------------
@@ -239,10 +217,6 @@ public class UiView implements AutoCloseable {
 
     /** 描画要素を読む前の準備（環境変数の更新や、溜まった描画要求の消化）。 */
     protected void beforeElements() {
-    }
-
-    /** レイアウトの前後で、ホストが持つ上書き（スクリプトによる属性など）を反映する。 */
-    protected void applyOverrides() {
     }
 
     /** 環境変数を使うテンプレート変数を更新する。 */
@@ -362,7 +336,6 @@ public class UiView implements AutoCloseable {
     /** 文書の外へ出ていくイベントの送り先と、所有者の既定をこのセッションに結ぶ。 */
     private void bindLiveDocument() {
         if (document == null || !(document.root instanceof HtmlDocument liveDocument)) return;
-        liveDocument.setDefaultOwnership(serverManaged ? Ownership.SERVER : Ownership.CLIENT);
         liveDocument.setInteractionState(interactionState);
         if (boxLayoutQuery == null) boxLayoutQuery = new BoxLayoutQuery(scrollState, this::requestReposition);
         liveDocument.setLayoutQuery(boxLayoutQuery);
@@ -430,40 +403,6 @@ public class UiView implements AutoCloseable {
         InvalidationLevel current = this.invalidationLevel;
         this.invalidationLevel = InvalidationLevel.NONE;
         return current;
-    }
-
-    public boolean isServerManaged() {
-        return serverManaged;
-    }
-
-    /** サーバーと同期するセッションの文書は、既定でサーバー所有（{@link Ownership#SERVER}）になる。 */
-    public void setServerManaged(boolean serverManaged) {
-        this.serverManaged = serverManaged;
-        bindLiveDocument();
-    }
-
-    public boolean isRequested() {
-        return requested;
-    }
-
-    public void setRequested(boolean requested) {
-        this.requested = requested;
-    }
-
-    public long lastSyncRequestTime() {
-        return lastSyncRequestTime;
-    }
-
-    public void setLastSyncRequestTime(long lastSyncRequestTime) {
-        this.lastSyncRequestTime = lastSyncRequestTime;
-    }
-
-    public int domHash() {
-        return domHash;
-    }
-
-    public void setDomHash(int domHash) {
-        this.domHash = domHash;
     }
 
     public int rootW() {
@@ -659,7 +598,6 @@ public class UiView implements AutoCloseable {
      */
     public void requestResize(int width, int height) {
         if (width <= 0 || height <= 0) return;
-        explicitSize = true;
         if (width == rootW && height == rootH && pendingResizeW < 0) return;
         pendingResizeW = width;
         pendingResizeH = height;
@@ -671,17 +609,6 @@ public class UiView implements AutoCloseable {
     public void requestRender() {
         markInvalidation(InvalidationLevel.RESTYLE); // DOM の変更は台帳から読む（RELAYOUT は全体の作り直し）
         invalidated();
-    }
-
-    /** 同期要求を送る間隔を空ける。送るべきなら true。 */
-    public boolean shouldRequestSync() {
-        long now = clock.millis();
-        long lastReq = lastSyncRequestTime;
-        if (now - lastReq > 2000) {
-            lastSyncRequestTime = now;
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -897,39 +824,22 @@ public class UiView implements AutoCloseable {
 
     /** ローカルの HTML を読み込んで、このセッションの文書にする。 */
     public void loadLocalHtml(String html, int width, int height) {
-        explicitSize = true;
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document parsedDoc = parser.parseDocument(html, "", width, height);
-        installDocument(parsedDoc.root, parsedDoc.authorCss, width, height, false);
+        installDocument(parsedDoc.root, parsedDoc.authorCss, width, height);
     }
 
-    /**
-     * Headless Server State: パース済みテンプレートから生成された {@link Document} をセッションにインストールする。
-     */
+    /** パース済みのテンプレートから作った {@link Document} を、今の大きさでこのセッションの文書にする。 */
     public void loadTemplateDocument(Document parsedDoc) {
         loadTemplateDocument(parsedDoc, rootW, rootH);
     }
 
-    /**
-     * Headless Server State: パース済みテンプレートから生成された {@link Document} を指定サイズでセッションにインストールする。
-     */
+    /** パース済みのテンプレートから作った {@link Document} を、指定の大きさ（0 以下なら今の大きさ）でこのセッションの文書にする。 */
     public void loadTemplateDocument(Document parsedDoc, int width, int height) {
         if (parsedDoc == null) return;
-        setHeadlessState(true);
         int targetW = width > 0 ? width : (rootW > 0 ? rootW : 854);
         int targetH = height > 0 ? height : (rootH > 0 ? rootH : 480);
-        installDocument(parsedDoc.root, parsedDoc.authorCss, targetW, targetH, false);
-        if (document != null && document.root instanceof HtmlDocument liveDoc) {
-            liveDoc.setDefaultOwnership(Ownership.CLIENT);
-        }
-    }
-
-    public boolean isHeadlessState() {
-        return headlessState;
-    }
-
-    public void setHeadlessState(boolean headlessState) {
-        this.headlessState = headlessState;
+        installDocument(parsedDoc.root, parsedDoc.authorCss, targetW, targetH);
     }
 
     /** 指定した DOM nodeId に紐づく 3D ワールドを返す（未作成なら null）。 */
@@ -985,42 +895,43 @@ public class UiView implements AutoCloseable {
         return node == null ? null : getOrCreateScene3dWorld(node.nodeId());
     }
 
-    protected void installDocument(HtmlNode rootNode, String authorCss, int width, int height, boolean fromServer) {
-        boolean existingServerDoc = fromServer && document != null;
+    /** 新しい文書を入れる（前の文書の状態は {@link #close()} で全て捨てる）。 */
+    protected void installDocument(HtmlNode rootNode, String authorCss, int width, int height) {
+        close();
+        setRootW(width);
+        setRootH(height);
+        Document doc = new Document(rootNode, null, authorCss);
+        doc.rebuildSheet(width, height, devicePixelRatio);
+        setDocument(doc);
+        startDocument(doc);
+    }
 
-        // サーバーからの dom_sync で既存セッションがある場合は close() を呼ばず、
-        // CssAnimator の補間状態や Canvas2DContext のピクセルバッファを維持したまま差分更新する。
-        if (!existingServerDoc) {
-            close();
-        }
-
+    /**
+     * ホストが生きている文書の木を中身ごと差し替えた後で（同じ文書のハンドルのまま。採用と節の状態の持ち越しは呼ぶ側）、
+     * スタイルシートと全体を組み直す。{@link #close()} しないので、補間の状態・キャンバスの画素・タイマーは残る。
+     * 文書が無ければ何もしない。
+     */
+    protected void reloadDocumentInPlace(String authorCss, int width, int height) {
+        Document doc = document;
+        if (doc == null) return;
         int oldRootW = rootW;
         int oldRootH = rootH;
         setRootW(width);
         setRootH(height);
-        if (fromServer) setServerManaged(true);
-
-        Document doc = document;
-        if (doc == null || !existingServerDoc) {
-            doc = new Document(rootNode, null, authorCss);
+        if (!Objects.equals(doc.authorCss, authorCss) || doc.sheet == null) {
+            doc.authorCss = authorCss;
             doc.rebuildSheet(width, height, devicePixelRatio);
-            setDocument(doc);
-        } else {
-            if (!Objects.equals(doc.authorCss, authorCss) || doc.sheet == null) {
-                doc.authorCss = authorCss;
-                doc.rebuildSheet(width, height, devicePixelRatio);
-            } else if (oldRootW != width || oldRootH != height) {
-                // ビューポートだけが変わったときは CSS を読み直さず、@media の条件だけ評価し直す
-                doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(width, height));
-            }
-            ServerTreeAdoption.NodeStateSnapshot carried = ServerTreeAdoption.NodeStateSnapshot.capture(doc.root, scrollState, interactionState);
-            ServerTreeAdoption.adopt(doc.root, rootNode);
-            carried.restore(doc.root, scrollState, interactionState);
+        } else if (oldRootW != width || oldRootH != height) {
+            // ビューポートだけが変わったときは CSS を読み直さず、@media の条件だけ評価し直す
+            doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(width, height));
         }
+        startDocument(doc);
+    }
 
+    /** 入れた（中身を差し替えた）文書を結び、全体を 1 フレーム組む。 */
+    private void startDocument(Document doc) {
         initializeBindings(doc.root);
         tickLocalVariables(doc.root);
-        applyOverrides();
         scene3dSync.sync(doc.root); // 初回の記述を世界へ（以後は再スタイル・再レイアウトを伴うフレームで差分だけ）
 
         interactionState.markAllDirty();
@@ -1041,8 +952,6 @@ public class UiView implements AutoCloseable {
             pendingResizeW = -1;
             pendingResizeH = -1;
         }
-
-        applyOverrides();
 
         Document doc = document;
         if (doc != null && doc.root != null) {
