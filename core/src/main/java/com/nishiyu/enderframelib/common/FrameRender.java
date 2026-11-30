@@ -34,8 +34,8 @@ public final class FrameRender {
         DisplayScene scene = frame.scene();
         if (scene == null) return new Frame(null, null, null);
         DynamicSceneState dyn = frame.dynamicState(scroll);
-        return new Frame(scene, dyn,
-                new com.nishiyu.enderframelib.core.paint.SceneSource(scene, dyn, 0, frame.keyframes(), frame.devicePixelRatio()));
+        return new Frame(scene, dyn, new com.nishiyu.enderframelib.core.paint.SceneSource(scene, dyn, 0, frame.keyframes(),
+                frame.devicePixelRatio(), new com.nishiyu.enderframelib.core.paint.AnimationStates())); // 補間の状態もこの 1 回に閉じる
     }
 
     /**

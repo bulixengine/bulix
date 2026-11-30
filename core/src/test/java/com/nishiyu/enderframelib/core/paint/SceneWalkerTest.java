@@ -75,7 +75,7 @@ public class SceneWalkerTest {
     public void visitsEveryDrawableItemInOrderAndNeverTheAnchors() {
         List<TestItem> items = items("<div style='width:50px;height:20px;background:#f00'></div>"
                 + "<div style='width:50px;height:20px;background:#0f0'></div>");
-        Recorder rec = run(new SceneWalker("w-order"), items, 0, 1f);
+        Recorder rec = run(new SceneWalker(), items, 0, 1f);
         List<String> expected = items.stream().filter(i -> i.type() != ElementType.NODE).map(TestItem::id).toList();
         assertEquals(expected, rec.visits.stream().map(Visit::id).toList());
         assertTrue(!expected.isEmpty());
@@ -85,8 +85,8 @@ public class SceneWalkerTest {
     @Test
     public void frameTransformScalesThePose() {
         List<TestItem> items = items("<div style='margin-left:10px;width:50px;height:20px;background:#f00'></div>");
-        Recorder one = run(new SceneWalker("w-dpr1"), items, 0, 1f);
-        Recorder two = run(new SceneWalker("w-dpr2"), items, 0, 2f);
+        Recorder one = run(new SceneWalker(), items, 0, 1f);
+        Recorder two = run(new SceneWalker(), items, 0, 2f);
         assertEquals(one.visits.size(), two.visits.size());
         for (int i = 0; i < one.visits.size(); i++) {
             assertEquals(one.visits.get(i).pose().meanScale() * 2, two.visits.get(i).pose().meanScale(), 1e-9);
@@ -98,11 +98,11 @@ public class SceneWalkerTest {
         // 子が 2 つ以上あるグループは層にする。1 つだけなら層にせず、不透明度を項目に掛ける
         List<TestItem> multi = items("<div style='opacity:.5;width:60px;height:30px'>"
                 + "<div style='width:20px;height:10px;background:#f00'></div><div style='width:20px;height:10px;background:#00f'></div></div>");
-        Recorder m = run(new SceneWalker("w-multi"), multi, 0, 1f);
+        Recorder m = run(new SceneWalker(), multi, 0, 1f);
         assertTrue(m.visits.stream().anyMatch(v -> !v.layers().isEmpty()), "層が開く");
 
         List<TestItem> single = items("<div style='opacity:.5;width:60px;height:30px;background:#f00'></div>");
-        Recorder s = run(new SceneWalker("w-single"), single, 0, 1f);
+        Recorder s = run(new SceneWalker(), single, 0, 1f);
         assertTrue(s.visits.stream().allMatch(v -> v.layers().isEmpty()), "層は要らない");
         assertTrue(s.visits.stream().anyMatch(v -> Math.abs(v.flat() - 0.5f) < 1e-4 || v.opacity() < 0.99f), "不透明度は項目へ");
     }
@@ -118,7 +118,7 @@ public class SceneWalkerTest {
                 + "<div style='width:20px;height:10px;background:#00f'></div></div>"
                 + "<div style='width:20px;height:10px;background:#0f0'></div>"
                 + "<div style='opacity:.3;width:20px;height:10px;background:#ff0'></div>");
-        Recorder rec = run(new SceneWalker("w-next"), items, 0, 1f);
+        Recorder rec = run(new SceneWalker(), items, 0, 1f);
         assertEquals(items.stream().filter(i -> i.type() != ElementType.NODE).map(TestItem::id).toList(),
                 rec.visits.stream().map(Visit::id).toList(), "描く順が列の順と違う");
         Visit red = visitOf(rec, items, 0xFFFF0000), blue = visitOf(rec, items, 0xFF0000FF);
@@ -150,7 +150,7 @@ public class SceneWalkerTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 100);
              StandaloneView v = new StandaloneView(html, 300, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             PreparedFrame p = PreparedFrame.full(f);
             assertTrue(!walker.changesOutsideScene(p), "描いていない走査器がシーンを先にたどって動く項目を見つけた");
@@ -176,7 +176,7 @@ public class SceneWalkerTest {
     public void animationsAdvanceWithTimeAndTheGenerationAdvancesEveryWalk() {
         List<TestItem> items = items("<style>@keyframes mv { from { transform: translateX(0) } to { transform: translateX(100px) } }</style>"
                 + "<div style='width:20px;height:20px;background:#f00;animation:mv 1s linear infinite'></div>");
-        SceneWalker w = new SceneWalker("w-anim");
+        SceneWalker w = new SceneWalker();
         Recorder a = run(w, items, 100_000, 1f);
         long gen = w.generation();
         Recorder b = run(w, items, 100_500, 1f);
@@ -208,7 +208,7 @@ public class SceneWalkerTest {
     }
 
     private static Recorder walk(PreparedFrame p) {
-        SceneWalker w = new SceneWalker("w-structure");
+        SceneWalker w = new SceneWalker();
         Recorder rec = new Recorder();
         rec.walker = w;
         w.run(p, Matrix2D.IDENTITY, rec, null);
@@ -221,10 +221,10 @@ public class SceneWalkerTest {
         long parentKey = items.stream().filter(i -> i.type() != ElementType.NODE && i.parentKey() != 0L)
                 .reduce((x, y) -> y).orElseThrow().parentKey(); // 最後の部品（箱の背景）の錨
         TestItem node = items.stream().filter(i -> i.type() == ElementType.NODE && i.key() == parentKey).findFirst().orElseThrow();
-        Recorder base = run(new SceneWalker("w-off0"), items, 0, 1f);
+        Recorder base = run(new SceneWalker(), items, 0, 1f);
         PaintOffsets off = new PaintOffsets();
         off.set(node.id(), 7f, 3f);
-        Recorder moved = run(new SceneWalker("w-off1"), items, off.snapshot(), 0, 1f);
+        Recorder moved = run(new SceneWalker(), items, off.snapshot(), 0, 1f);
         boolean any = false;
         for (int i = 0; i < base.visits.size(); i++) {
             double dx = moved.visits.get(i).pose().e() - base.visits.get(i).pose().e();
@@ -250,7 +250,7 @@ public class SceneWalkerTest {
              StandaloneView v = new StandaloneView(html, 300, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             Recorder rec = new Recorder();
-            rec.walker = new SceneWalker(backend.sessionId());
+            rec.walker = new SceneWalker();
             SceneWalkAccess.walk(v, rec.walker, 1000L, Matrix2D.IDENTITY, rec);
             List<TestItem> items = TestItems.of(v.ui());
             String childBg = items.stream().filter(it -> it.bgColor() == 0xFFCC3333 && it.type() != ElementType.NODE)
@@ -271,15 +271,15 @@ public class SceneWalkerTest {
         html.append("</div><div id=x style='width:20px;height:12px;background:#00f'></div>");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
              StandaloneView v = new StandaloneView(html.toString(), 300, 200, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
-            v.mouseMove(50, 50, backend.sessionId());
+            v.mouseMove(50, 50);
             v.frame(1100L, backend, true);
             Recorder top = new Recorder();
             top.walker = walker;
             SceneWalkAccess.walk(v, walker, 1100L, Matrix2D.IDENTITY, top);
             Map<String, String> before = boxes(TestItems.of(v.ui()));
-            v.scroll(0, -2, backend.sessionId());
+            v.scroll(0, -2);
             v.frame(1500L, backend, true);
             float dy = v.ui().dynamicState().scroll.snapshot().values().stream().findFirst().map(xy -> xy[1]).orElse(0f);
             assertTrue(dy > 0f, "前提: 中身がスクロールした");
@@ -331,8 +331,8 @@ public class SceneWalkerTest {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
              StandaloneView v = new StandaloneView(html.toString(), 300, 200, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
-            v.mouseMove(50, 50, backend.sessionId());
-            v.scroll(0, -2, backend.sessionId());
+            v.mouseMove(50, 50);
+            v.scroll(0, -2);
             v.frame(1500L, backend, true);
             var node = v.root().getNodeById("r3");
             var loc = v.ui().locate(node);
@@ -354,7 +354,7 @@ public class SceneWalkerTest {
 
     @Test
     public void emptyListDoesNothing() {
-        Recorder rec = run(new SceneWalker("w-empty"), List.of(), 0, 1f);
+        Recorder rec = run(new SceneWalker(), List.of(), 0, 1f);
         assertTrue(rec.visits.isEmpty());
         assertTrue(rec.syncs.isEmpty());
     }

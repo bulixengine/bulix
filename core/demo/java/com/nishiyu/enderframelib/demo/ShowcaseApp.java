@@ -115,7 +115,7 @@ public final class ShowcaseApp {
             for (int i = 0; i < n; i++) {
                 if (i == warm) { cpu = 0; alloc = 0; drawn = 0; }
                 var p = pts[i % pts.length];
-                if (!Boolean.getBoolean("hover.nomove")) view.mouseMove(p[0], p[1], gl.sessionId());
+                if (!Boolean.getBoolean("hover.nomove")) view.mouseMove(p[0], p[1]);
                 long c0 = tmx.getCurrentThreadCpuTime(), a0 = tmx.getThreadAllocatedBytes(id);
                 boolean d = view.frame((60 + i) * 16L, gl, false);
                 cpu += tmx.getCurrentThreadCpuTime() - c0;
@@ -148,11 +148,11 @@ public final class ShowcaseApp {
                 if (took > 80 && Boolean.getBoolean("showcase.verbose")) System.out.println("slow frame " + i + ": " + took + "ms " + view.lastTimings());
                 if (i == 20) {
                     y0 = galleryY(view);
-                    view.mouseMove(600, 400, gl.sessionId());
+                    view.mouseMove(600, 400);
                 }
-                if (i == 21) view.scroll(0, -5, gl.sessionId());
+                if (i == 21) view.scroll(0, -5);
                 if (i == 100) y1 = galleryY(view);
-                if (i == warm) view.scroll(0, -12, gl.sessionId()); // 定常状態でもう一度スクロール
+                if (i == warm) view.scroll(0, -12); // 定常状態でもう一度スクロール
                 Thread.sleep(8);
             }
             long[] sorted = ms.clone();
@@ -173,13 +173,13 @@ public final class ShowcaseApp {
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
         try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) { view.frame(System.currentTimeMillis(), gl, false); Thread.sleep(8); }
-            view.mouseMove(600, 400, gl.sessionId());
+            view.mouseMove(600, 400);
             int n = Integer.getInteger("scroll.frames", 300);
             double[] cpu = new double[n];
             double[] wall = new double[n];
             double down = -1;
             for (int i = 0; i < n; i++) {
-                if (i % 6 == 0) view.scroll(0, (i / 120) % 2 == 0 ? -1 : 1, gl.sessionId()); // ホイールを回し続ける（往復）
+                if (i % 6 == 0) view.scroll(0, (i / 120) % 2 == 0 ? -1 : 1); // ホイールを回し続ける（往復）
                 long c0 = mx.getCurrentThreadCpuTime(), w0 = System.nanoTime();
                 view.frame(System.currentTimeMillis(), gl, false);
                 cpu[i] = (mx.getCurrentThreadCpuTime() - c0) / 1e6;

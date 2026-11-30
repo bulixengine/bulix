@@ -31,7 +31,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
@@ -43,10 +42,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  * このクラスは描画先・層のスタック（グループ・マスク・スクロールの保持層）・CPU の画素の重ね・読み戻しを持つ。
  */
 public final class GpuRenderBackend implements RenderBackend {
-    private static final AtomicInteger SESSIONS = new AtomicInteger();
     static final com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[] NO_BUFFERS = new com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer[0];
 
-    public static volatile int maxLayerDepth = 32;
+    /** 層の深さの上限の既定（{@link #maxLayerDepth(int)}）。 */
+    public static final int DEFAULT_MAX_LAYER_DEPTH = 32;
 
     private static final long LAYER_VRAM_BUDGET = 512L * 1024 * 1024;
     static final int MAX_CLIP_VEC = 96;
@@ -62,8 +61,9 @@ public final class GpuRenderBackend implements RenderBackend {
     int width;
     int height;
     private final float dpr;
-    private final String sessionId;
     private final PaintResources resources = new PaintResources();
+    /** 層の深さの上限（描画器ごとの設定。M4-2a。以前はプロセス共有の {@code static volatile}）。 */
+    private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
     /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
     private SceneRasterizer cpu;
     RectStream rects;
@@ -185,7 +185,6 @@ public final class GpuRenderBackend implements RenderBackend {
         this.dpr = devicePixelRatio;
         this.width = Math.max(1, Math.round(cssW * devicePixelRatio));
         this.height = Math.max(1, Math.round(cssH * devicePixelRatio));
-        this.sessionId = "gl-" + SESSIONS.incrementAndGet();
         this.cpu = newRasterizer(cssW, cssH);
         this.readback = new Pixmap(width, height);
         host.enter();
@@ -196,9 +195,9 @@ public final class GpuRenderBackend implements RenderBackend {
         }
     }
 
-    /** 走査と図形への分解の部品（補間の状態は自分のセッション。文字・画像の供給元は自分のものを共有する）。 */
+    /** 走査と図形への分解の部品（補間の状態はフレームのシーンが持つビューの表。文字・画像の供給元は自分のものを共有する）。 */
     private SceneRasterizer newRasterizer(int cssW, int cssH) {
-        return new SceneRasterizer(cssW, cssH, dpr, sessionId, resources, SceneRasterizer.Switches.DEFAULT);
+        return new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT);
     }
 
     private void initResources() {
@@ -257,9 +256,10 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
     public Scene3DRenderer scene3dRenderer() { return canvas.scene3dRenderer(); }
+    /** 層の深さの上限を変える（比較の基準・切り分け用。最初のフレームの前に呼ぶ）。 */
+    public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(2, depth); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
-    @Override public String sessionId() { return sessionId; }
     @Override public float devicePixelRatio() { return dpr; }
     /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の描画器が求め、描くときは全面。M3b-4c-2a）。 */
     @Override public PreparedFrame prepare(RenderFrame f) {
@@ -762,7 +762,7 @@ public final class GpuRenderBackend implements RenderBackend {
     @Override
     public void close() {
         if (closed) return;
-        closed = true; com.nishiyu.enderframelib.core.paint.CssAnimator.clearSession(sessionId); // 名前は自分が発行し CPU 描画器へ貸している
+        closed = true;
         host.enter();
         try {
             releaseRetained();

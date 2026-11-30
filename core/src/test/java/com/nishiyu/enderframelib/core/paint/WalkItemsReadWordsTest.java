@@ -69,7 +69,7 @@ class WalkItemsReadWordsTest {
                     drawn.add(Seen.of(el));
                 }
             };
-            SceneWalkAccess.walk(v, new SceneWalker("words-test"), 1000L, Matrix2D.IDENTITY, rec);
+            SceneWalkAccess.walk(v, new SceneWalker(), 1000L, Matrix2D.IDENTITY, rec);
             assertTrue(drawn.size() > 20, "前提: 項目を描いた: " + drawn.size());
             // 待たせた項目（部品が 1 つのグループ）は走査器の置き場 1 つへ写し、ほかは組み立ての 1 つの実体を使い回す（M3b-4.30f。写しを作らない）
             assertEquals(2, instances.size(), "描く項目を項目ごとに作った・待たせる項目の写しを作った: " + instances.size() + " 個の実体");

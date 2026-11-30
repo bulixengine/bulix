@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class SceneDamageTest {
         int w = RealDocumentFramesTest.W, h = RealDocumentFramesTest.H;
         try (Timed backend = new Timed(w, h)) {
             SceneDamage damage = new SceneDamage();
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             int[][] prev = {null};
             int[] frames = {0}, partial = {0};
             double[] area = {0};
@@ -108,39 +108,38 @@ class SceneDamageTest {
         }
         @Override public Pixmap pixmap() { return real.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
-        @Override public String sessionId() { return real.sessionId(); }
         @Override public void close() { real.close(); }
     }
 
     // ---- 小さな文書 ----
 
     /** {@code html} を描き、{@code change} の後をもう 1 度描いて、変わった画素が範囲に入ることと範囲の割合を返す。 */
-    private static double check(String html, BiConsumer<StandaloneView, String> change) {
+    private static double check(String html, Consumer<StandaloneView> change) {
         return check(html, change, new SceneDamage());
     }
 
-    private static double check(String html, BiConsumer<StandaloneView, String> change, SceneDamage damage) {
+    private static double check(String html, Consumer<StandaloneView> change, SceneDamage damage) {
         return check(html, null, change, damage);
     }
 
     /** {@code prepare}（null 可）の後のフレームを前のフレームにして、{@code change} の後と比べる。 */
-    private static double check(String html, BiConsumer<StandaloneView, String> prepare, BiConsumer<StandaloneView, String> change,
+    private static double check(String html, Consumer<StandaloneView> prepare, Consumer<StandaloneView> change,
                                 SceneDamage damage) {
         int w = 400, h = 300;
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(w, h);
              StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             assertTrue(SceneWalkAccess.damage(v, damage, walker, 1000L, NOOP).full(), "初回は全面");
             if (prepare != null) {
-                prepare.accept(v, backend.sessionId());
+                prepare.accept(v);
                 for (long t = 3000L; t <= 4000L; t += 500L) { // スクロールが止まるまで描く（前のフレームにする）
                     v.frame(t, backend, true);
                     SceneWalkAccess.damage(v, damage, walker, t, NOOP);
                 }
             }
             int[] before = backend.pixmap().pixels().clone();
-            change.accept(v, backend.sessionId());
+            change.accept(v);
             v.frame(5000L, backend, true);
             SceneDamage.Rects r = SceneWalkAccess.damage(v, damage, walker, 5000L, NOOP);
             int[] after = backend.pixmap().pixels();
@@ -160,7 +159,7 @@ class SceneDamageTest {
 
     @Test
     void colourChangeOfOneRowDamagesOnlyThatRow() {
-        double area = check(LIST, (v, s) -> v.root().getElementById("c").setAttribute("style", "background:#c33"));
+        double area = check(LIST, v -> v.root().getElementById("c").setAttribute("style", "background:#c33"));
         assertTrue(area < 0.15, "1 行の色の変化で範囲が広い: " + area);
     }
 
@@ -174,7 +173,7 @@ class SceneDamageTest {
         for (int i = 0; i < 320; i++) html.append("<div class=r id=r").append(i).append("></div>");
         html.append("</div>");
         SceneDamage damage = new SceneDamage();
-        double area = check(html.toString(), (v, s) -> v.root().getElementById("r40").setAttribute("style", "background:#c33"), damage);
+        double area = check(html.toString(), v -> v.root().getElementById("r40").setAttribute("style", "background:#c33"), damage);
         assertTrue(area < 0.05, "1 行の色の変化で範囲が広い: " + area);
         assertTrue(damage.skippedChunks() >= 8, "変わらないチャンクを飛ばしていない: " + damage.skippedChunks());
         assertTrue(damage.visitedPairs() < 80, "変わらない行まで対にしてたどった: " + damage.visitedPairs());
@@ -186,7 +185,7 @@ class SceneDamageTest {
         StringBuilder html = new StringBuilder("<style>body{margin:0;font:10px sans-serif}.r{height:3px;margin:0}</style><div id=l>");
         for (int i = 0; i < 200; i++) html.append("<div class=r id=r").append(i).append(" style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'></div>");
         html.append("</div>");
-        check(html.toString(), (v, s) -> v.root().getElementById("r3").remove());
+        check(html.toString(), v -> v.root().getElementById("r3").remove());
     }
 
     /**
@@ -198,7 +197,7 @@ class SceneDamageTest {
         StringBuilder html = new StringBuilder("<style>body{margin:0;font:10px sans-serif}.r{height:3px;margin:0}</style><div id=l>");
         for (int i = 0; i < 200; i++) html.append("<div class=r id=r").append(i).append(" style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'></div>");
         html.append("</div>");
-        check(html.toString(), (v, s) -> {
+        check(html.toString(), v -> {
             var row = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
             row.setAttribute("class", "r");
             row.setAttribute("style", "background:#3c3;height:5px");
@@ -208,7 +207,7 @@ class SceneDamageTest {
 
     @Test
     void removedRowDamagesTheRowsThatMovedUp() {
-        double area = check(LIST, (v, s) -> v.root().getElementById("b").remove());
+        double area = check(LIST, v -> v.root().getElementById("b").remove());
         assertTrue(area < 0.8, "範囲が広い: " + area);
     }
 
@@ -217,7 +216,7 @@ class SceneDamageTest {
     void removedAbsoluteBoxIsCovered() {
         String html = "<style>body{margin:0}</style><div style='height:200px;background:#eee'></div>"
                 + "<div id=p style='position:absolute;left:150px;top:120px;width:60px;height:50px;background:#c33'></div>";
-        double area = check(html, (v, s) -> v.root().getElementById("p").remove());
+        double area = check(html, v -> v.root().getElementById("p").remove());
         assertTrue(area < 0.2, "範囲が広い: " + area);
     }
 
@@ -225,19 +224,19 @@ class SceneDamageTest {
     @Test
     void textOverflowingItsLineIsCovered() {
         String html = "<style>body{margin:0}</style><p id=t style='margin:80px 40px;font-size:40px;line-height:4px'>Big Wg</p>";
-        check(html, (v, s) -> v.root().getElementById("t").setTextContent("Jog Qy"));
+        check(html, v -> v.root().getElementById("t").setTextContent("Jog Qy"));
     }
 
     @Test
     void textChangeIsCovered() {
-        check(LIST, (v, s) -> v.root().getElementById("t").setTextContent("a much longer tail text than before"));
+        check(LIST, v -> v.root().getElementById("t").setTextContent("a much longer tail text than before"));
     }
 
     @Test
     void removedOffsetShadowIsCovered() {
         String html = "<style>body{margin:0}</style><div id=s style='margin:40px;width:60px;height:40px;background:#33c;"
                 + "box-shadow:30px 25px 6px #000'></div><div style='height:20px;background:#eee'></div>";
-        double area = check(html, (v, s) -> v.root().getElementById("s").setAttribute("style", "margin:40px;width:60px;height:40px;background:#33c"));
+        double area = check(html, v -> v.root().getElementById("s").setAttribute("style", "margin:40px;width:60px;height:40px;background:#33c"));
         assertTrue(area < 0.3, "範囲が広い: " + area);
     }
 
@@ -246,7 +245,7 @@ class SceneDamageTest {
         String html = "<style>body{margin:0}.p{position:absolute;width:80px;height:80px}</style>"
                 + "<div id=x class=p style='left:20px;top:20px;background:#c33'></div>"
                 + "<div id=y class=p style='left:60px;top:60px;background:#3c3'></div>";
-        check(html, (v, s) -> {
+        check(html, v -> {
             var x = v.root().getElementById("x");
             var parent = x.getParentNode();
             parent.removeChild(x);
@@ -258,7 +257,7 @@ class SceneDamageTest {
     void rotatedBoxChangeIsCovered() {
         String html = "<style>body{margin:0}</style><div id=r style='margin:60px;width:120px;height:20px;background:#c33;"
                 + "transform:rotate(30deg)'></div>";
-        check(html, (v, s) -> v.root().getElementById("r").setAttribute("style",
+        check(html, v -> v.root().getElementById("r").setAttribute("style",
                 "margin:60px;width:120px;height:20px;background:#3c3;transform:rotate(60deg)"));
     }
 
@@ -268,9 +267,9 @@ class SceneDamageTest {
                 + "<div id=s style='overflow:auto;width:200px;height:120px'>");
         for (int i = 0; i < 12; i++) html.append("<div class=r style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'>").append(i).append("</div>");
         html.append("</div><div style='height:60px;background:#9c9'></div>");
-        double area = check(html.toString(), (v, s) -> {
-            v.mouseMove(50, 90, s);
-            v.scroll(0, -2, s);
+        double area = check(html.toString(), v -> {
+            v.mouseMove(50, 90);
+            v.scroll(0, -2);
         });
         assertTrue(area < 0.3, "内側のスクロールで範囲が広い: " + area);
     }
@@ -286,7 +285,7 @@ class SceneDamageTest {
         for (int i = 0; i < 12; i++) html.append("<div class=r style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'>").append(i).append("</div>");
         html.append("</div>");
         SceneDamage damage = new SceneDamage();
-        double area = check(html.toString(), (v, s) -> {
+        double area = check(html.toString(), v -> {
             for (int i = 0; i < 8; i++) {
                 var row = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
                 row.setAttribute("class", "r");
@@ -312,15 +311,15 @@ class SceneDamageTest {
     @Test
     void rowsMovedIntoTheWindowByATransformAreStillCovered() {
         check(clippedRows("overflow:hidden", "transform:translateY(-1000px)"),
-                (v, s) -> v.root().getElementById("r35").setAttribute("style", "background:#3c3"));
+                v -> v.root().getElementById("r35").setAttribute("style", "background:#3c3"));
     }
 
     /** 窓とチャンクは同じ座標で比べる: スクロールした中身のチャンクの位置はスクロール量を引く（引かないと見えている行の変化を落とす）。 */
     @Test
     void rowsOfAScrolledContainerAreComparedAtTheirScrolledPosition() {
         double area = check(clippedRows("overflow:auto", null),
-                (v, s) -> v.ui().scrollState().setScroll(v.root().getElementById("s"), 0f, 1150f), // 2 つ目のチャンクの行が見える
-                (v, s) -> v.root().getElementById("r40").setAttribute("style", "background:#3c3"), new SceneDamage());
+                v -> v.ui().scrollState().setScroll(v.root().getElementById("s"), 0f, 1150f), // 2 つ目のチャンクの行が見える
+                v -> v.root().getElementById("r40").setAttribute("style", "background:#3c3"), new SceneDamage());
         assertTrue(area < 0.2, "見えている 1 行の色の変化で範囲が広い: " + area);
     }
 }

@@ -52,10 +52,9 @@ class StandaloneInteractionTest {
         StandaloneView v = new StandaloneView(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
-            v.mouseMove(10, 40, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(10, 40);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("b", v.focusedId());
 
             List<String> inputs = new ArrayList<>();
@@ -69,9 +68,9 @@ class StandaloneInteractionTest {
             v.frame(16, cpu, false);
             assertTrue(TestItems.of(v.ui()).stream().anyMatch(i -> i.text() != null && i.text().contains("h")), "表示にも反映される");
 
-            v.mouseMove(150, 150, s); // 何も無い所
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(150, 150); // 何も無い所
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("", v.focusedId(), "フォーカスできない所のクリックで外れる");
             assertFalse(v.charTyped('x'));
         }
@@ -195,11 +194,10 @@ class StandaloneInteractionTest {
         StandaloneView v = new StandaloneView(html, 200, 50);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 50, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
-            v.mouseMove(8, 10, s);
-            v.mouseButton(true, s);
-            v.mouseMove(190, 10, s); // 右端の外まで引いても最大値で止まる
-            v.mouseButton(false, s);
+            v.mouseMove(8, 10);
+            v.mouseButton(true);
+            v.mouseMove(190, 10); // 右端の外まで引いても最大値で止まる
+            v.mouseButton(false);
             assertEquals("100", node(v, "r").attrs.get("value"));
         }
     }

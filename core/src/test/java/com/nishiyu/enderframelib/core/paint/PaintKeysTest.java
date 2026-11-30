@@ -200,7 +200,7 @@ class PaintKeysTest {
             assertEquals(cardHandle, cardLoc.nodeId());
 
             // 走査器（SceneWalker）は描く項目の文脈から祖先（クリップの持ち主）の姿勢を引ける（M3b-4c-2b-3b-1・2b-3b-2b-4a）
-            SceneWalker walker = new SceneWalker("test_session");
+            SceneWalker walker = new SceneWalker();
             TestItem[] bg = new TestItem[1];
             SceneWalker.Resolved[] owner = new SceneWalker.Resolved[1];
             boolean[] noSuchOwner = {false};

@@ -421,14 +421,14 @@ public class VerticalWritingTest {
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             // 1 行目は右端の列（x 140〜160）の上（y 100〜）から下へ。文字列の中ほど (150, 130)
-            view.mouseMove(150, 130, cpu.sessionId());
+            view.mouseMove(150, 130);
             view.frame(1016, cpu, true);
             var hit = view.ui().interactionState().hoveredNode();
             assertNotNull(hit);
             assertEquals("a", hit.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT ? hit.parent.getId() : hit.getId(),
                     "回転した文字の上でホバーが取れる");
             // 左の空き（文字が無い列）
-            view.mouseMove(110, 130, cpu.sessionId());
+            view.mouseMove(110, 130);
             view.frame(1032, cpu, true);
             var hv = view.ui().interactionState().hoveredNode();
             assertTrue(hv == null || hv.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT ? hv == null : !"a".equals(hv.getId()),

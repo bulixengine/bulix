@@ -55,9 +55,9 @@ class StickyScrollNodeTest {
         try (StandaloneView v = new StandaloneView(doc(), W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             v.frame(t, backend, true);
-            v.mouseMove(150, 150, backend.sessionId());
+            v.mouseMove(150, 150);
             for (int step = 0; step < 28; step++) {
-                v.scroll(0, step < 22 ? -1 : 1, backend.sessionId()); // 下へ 22 段、戻りを 6 段
+                v.scroll(0, step < 22 ? -1 : 1); // 下へ 22 段、戻りを 6 段
                 for (int f = 0; f < 3; f++) {
                     if (!stickyNode) v.ui().markInvalidation(com.nishiyu.enderframelib.common.UiView.InvalidationLevel.RELAYOUT);
                     v.frame(t += 16, backend, true);

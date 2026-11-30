@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
@@ -11,7 +10,6 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongFunction;
 
 /**
@@ -25,17 +23,13 @@ import java.util.function.LongFunction;
  * 前のフレームとのシーンの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直す（{@link #partialRepaint}）。スレッドセーフではない。
  */
 public final class SoftwareRenderBackend implements RenderBackend {
-    private static final AtomicInteger SESSIONS = new AtomicInteger();
-
     private final SceneRasterizer raster;
-    private final String sessionId;
-    private final boolean ownsSession; // 名前を自分で発行した（借りた名前の補間状態は持ち主が捨てる）
     final SceneWalker walker;
 
     /** CSS px の大きさ {@code cssW × cssH}・等倍の描画先を作る。 */
     public SoftwareRenderBackend(int cssW, int cssH) { this(cssW, cssH, 1f); }
 
-    /** CSS px の大きさ {@code cssW × cssH}、1 CSS px が {@code devicePixelRatio} 画素の描画先を作る。名前は自分で発行し、閉じるときに捨てる。 */
+    /** CSS px の大きさ {@code cssW × cssH}、1 CSS px が {@code devicePixelRatio} 画素の描画先を作る。補間の状態はフレームのシーンが持つビューの表。 */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio) {
         this(cssW, cssH, devicePixelRatio, SceneRasterizer.Switches.DEFAULT);
     }
@@ -45,28 +39,17 @@ public final class SoftwareRenderBackend implements RenderBackend {
      * 切り替えは描画器ごとの設定で、プロセス共有の表は持たない（M3b-4.31）。
      */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, SceneRasterizer.Switches switches) {
-        this(cssW, cssH, devicePixelRatio, "software-" + SESSIONS.incrementAndGet(), new PaintResources(), true, switches);
-    }
-
-    /**
-     * セッション名を指定して作る（補間の状態は {@link CssAnimator} がセッションごとに持つので、描く側と問う側で名前を揃えるときに使う）。
-     * 借りた名前の補間状態は持ち主が捨てる。
-     */
-    public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId) {
-        this(cssW, cssH, devicePixelRatio, sessionId, new PaintResources(), false, SceneRasterizer.Switches.DEFAULT);
+        this(cssW, cssH, devicePixelRatio, new PaintResources(), switches);
     }
 
     /** 文字・画像の供給元を共有して作る。 */
-    public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId, PaintResources resources) {
-        this(cssW, cssH, devicePixelRatio, sessionId, resources, false, SceneRasterizer.Switches.DEFAULT);
+    public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, PaintResources resources) {
+        this(cssW, cssH, devicePixelRatio, resources, SceneRasterizer.Switches.DEFAULT);
     }
 
-    private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId, PaintResources resources, boolean owns,
-                                  SceneRasterizer.Switches switches) {
-        this.sessionId = java.util.Objects.requireNonNull(sessionId, "sessionId");
-        this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, sessionId, resources, java.util.Objects.requireNonNull(switches, "switches"));
+    private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, PaintResources resources, SceneRasterizer.Switches switches) {
+        this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, resources, java.util.Objects.requireNonNull(switches, "switches"));
         this.walker = raster.walker;
-        this.ownsSession = owns;
     }
 
     /** 根の画素を確保済みか（診断・テスト用）。 */
@@ -81,18 +64,12 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }
     @Override public float devicePixelRatio() { return raster.dpr; }
-    @Override public String sessionId() { return sessionId; }
-    /** 自分のセッションの補間状態（表示項目を握る）を捨てる。捨てないと描画器を作るたびに溜まる（CI の単一 JVM が OOM）。 */
-    @Override public void close() { if (ownsSession) CssAnimator.clearSession(sessionId); }
 
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化）。 */
     @Override public PreparedFrame prepare(RenderFrame f) { return raster.prepare(f); }
 
     /** 描画先を塗り直し、準備したフレームを描く（{@link SceneRasterizer#paint}）。 */
     @Override public void render(PreparedFrame p) { raster.paint(p); }
-
-    /** この描画器のセッションに、時刻 {@code nowMs} でまだ動いている補間があるか（{@link SceneWalker#anyActiveAt}）。 */
-    public boolean hasActiveAnimation(long nowMs) { return SceneWalker.anyActiveAt(sessionId, nowMs); }
 
     /** 診断用: 差分描画したフレーム数。 */
     public long partialFrames() { return raster.partialFrames; }

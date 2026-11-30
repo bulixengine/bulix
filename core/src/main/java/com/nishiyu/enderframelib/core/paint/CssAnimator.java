@@ -21,48 +21,8 @@ import com.nishiyu.enderframelib.core.paint.model.*;
  */
 public class CssAnimator {
 
-    /** セッション ID ごとの補間状態の置き場（M3b-4b-2 から節ごとの {@link AnimationStates}）。 */
-    public interface StateStore {
-        /** {@code create} が false で無ければ null を返してよい。 */
-        AnimationStates statesFor(String sessionId, boolean create);
-    }
-
-    /** 既定: プロセス内のレジストリ。Minecraft 側はセッション自身の保持先に差し替える。 */
-    private static final Map<String, AnimationStates> DEFAULT_STATES = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final StateStore DEFAULT_STORE = (id, create) -> create
-            ? DEFAULT_STATES.computeIfAbsent(id, k -> new AnimationStates())
-            : DEFAULT_STATES.get(id);
-
-    /** 文脈が差し込む置き場（A13。以前は static の差し込み口）。null なら既定のプロセス内レジストリ。 */
-    public interface Source {
-        StateStore animationStateStore();
-    }
-
-    private static volatile java.util.function.Supplier<Source> source = () -> () -> null;
-
-    /** 「このスレッドの文脈の値」を引く口を結ぶ（{@code EngineContext} が 1 回だけ呼ぶ）。 */
-    public static void bindSource(java.util.function.Supplier<Source> contextSource) {
-        source = contextSource == null ? () -> () -> null : contextSource;
-    }
-
-    private static StateStore store() {
-        StateStore s = source.get().animationStateStore();
-        return s != null ? s : DEFAULT_STORE;
-    }
-
-    private static String safe(String sessionId) {
-        return (sessionId != null && !sessionId.isEmpty()) ? sessionId : "unknown";
-    }
-
-    /** セッション {@code sessionId} の状態の表。{@code create} が false で無ければ null。 */
-    public static AnimationStates states(String sessionId, boolean create) {
-        return store().statesFor(safe(sessionId), create);
-    }
-
-    /** 既定の置き場の指定セッションを捨てる。 */
-    public static void clearSession(String sessionId) {
-        DEFAULT_STATES.remove(sessionId);
-    }
+    // 補間の状態はビューが持つ {@link AnimationStates}（M4-2a。以前はセッション ID ごとのプロセス共有の表と、ホストが差し込む置き場）。
+    // 描画は {@link SceneSource#animations()} を、当たり判定はビューの表を読む。
 
     /**
      * DisplayListBuilder が解決した {@link AnimationSpec} を、補間しやすい進行度順のキーフレーム列に正規化する。
@@ -75,24 +35,14 @@ public class CssAnimator {
         return def;
     }
 
-    /**
-     * テストやフレーム同期から時刻を明示して補間値を取得する。
-     */
-    public static AnimatedValues getValuesAt(String sessionId, PaintItem el, long now) {
-        return stateFor(sessionId, el, now).getInterpolatedValues(now);
+    /** 表 {@code states} で、時刻を明示して項目 {@code el} の補間値を引く（テストと時刻を握るホスト）。 */
+    public static AnimatedValues getValuesAt(AnimationStates states, PaintItem el, long now) {
+        return stateFor(states, el, now).getInterpolatedValues(now);
     }
 
     /**
-     * 項目 {@code el} の補間状態（無ければ作り、項目が前回と変わっていれば目標を更新する）。
-     * 描画側は、同じ項目リストの間はこの状態を持ち回って {@link AnimState#isActiveAt} で静止を見分け、
-     * 動いていない項目の補間と姿勢の計算を飛ばす。
-     */
-    public static AnimState stateFor(String sessionId, PaintItem el, long now) {
-        return stateFor(states(sessionId, true), el, now);
-    }
-
-    /**
-     * 表 {@code states} での {@link #stateFor(String, PaintItem, long)}。項目は描くたびに組む読み口なので（M3b-4.29）、実体の同一性で
+     * 項目 {@code el} の補間状態（無ければ作り、項目が前回と変わっていれば目標を更新する）。描画側は、同じシーンの間はこの状態を持ち回って
+     * {@link AnimState#isActiveAt} で静止を見分け、動いていない項目の補間と姿勢の計算を飛ばす。項目は描くたびに組む読み口なので（M3b-4.29）、実体の同一性で
      * 比べるのを飛ばさない（以前は前回と同じ項目の実体なら飛ばしたが、走査がシーンを直接たどる M3b-4.24b から当たらなかった）。
      */
     public static AnimState stateFor(AnimationStates states, PaintItem el, long now) {
@@ -103,24 +53,6 @@ public class CssAnimator {
         }
         state.updateStyleCache(el);
         return state;
-    }
-
-    /** セッションに補間状態が 1 つ以上登録されているか（未登録なら当たり判定時の状態参照を省略できる）。 */
-    public static boolean hasSessionState(String sessionId) {
-        AnimationStates s = states(sessionId, false);
-        return s != null && !s.isEmpty();
-    }
-
-    /** 項目 {@code el} の状態を作らずに引く。無ければ null。 */
-    public static AnimState peekState(String sessionId, PaintItem el) {
-        AnimationStates s = states(sessionId, false);
-        return s != null ? s.peek(el) : null;
-    }
-
-    /** 節 {@code nodeHandle} の部品 {@code id}（節の錨なら節の鍵）の状態を作らずに引く。無ければ null。 */
-    public static AnimState peekNodeState(String sessionId, int nodeHandle, String id) {
-        AnimationStates s = states(sessionId, false);
-        return s != null ? s.peek(nodeHandle, id) : null;
     }
 
     private static float parseFloatSafe(String s, float fallback) {

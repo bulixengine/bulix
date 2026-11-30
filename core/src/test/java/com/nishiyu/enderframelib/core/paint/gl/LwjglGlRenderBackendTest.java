@@ -55,7 +55,12 @@ class LwjglGlRenderBackendTest {
     }
 
     private static LwjglGlRenderBackend gpu(String body, int w, int h, float dpr) {
-        LwjglGlRenderBackend b = new LwjglGlRenderBackend(w, h, dpr);
+        return gpu(body, w, h, dpr, com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
+    }
+
+    /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描いた GPU 版。 */
+    private static LwjglGlRenderBackend gpu(String body, int w, int h, float dpr, int depth) {
+        LwjglGlRenderBackend b = new LwjglGlRenderBackend(w, h, dpr).maxLayerDepth(depth);
         SoftwareRendering.renderHtml(page(body), w, h, T0, b);
         return b;
     }
@@ -803,17 +808,11 @@ class LwjglGlRenderBackendTest {
     @Test
     void cappedDepthFallsBackToReadbackAndStillMatchesCpu() {
         requireGl();
-        int saved = LwjglGlRenderBackend.maxLayerDepth;
-        LwjglGlRenderBackend.maxLayerDepth = 8;
-        try {
-            String body = deepLayers(7, DEEP_MIX);
-            try (LwjglGlRenderBackend g = gpu(body, 80, 200, 1f)) {
-                Diff d = diff(g.pixmap(), cpu(body, 80, 200, 1f).pixmap());
-                assertTrue(d.max() <= 4, "diff " + d);
-                assertTrue(g.readbackCount() > 0, "読み戻しの経路を通っていない");
-            }
-        } finally {
-            LwjglGlRenderBackend.maxLayerDepth = saved;
+        String body = deepLayers(7, DEEP_MIX);
+        try (LwjglGlRenderBackend g = gpu(body, 80, 200, 1f, 8)) {
+            Diff d = diff(g.pixmap(), cpu(body, 80, 200, 1f).pixmap());
+            assertTrue(d.max() <= 4, "diff " + d);
+            assertTrue(g.readbackCount() > 0, "読み戻しの経路を通っていない");
         }
     }
 

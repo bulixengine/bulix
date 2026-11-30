@@ -58,11 +58,12 @@ final class MutationScenario {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
             // 本物のバックエンドは描くたびに全項目の補間状態を更新する（ヒットテストはその値を読む）
             long nowMs = frame.frame().nowMs();
-            for (TestItem it : TestItems.drawn(frame.frame())) com.nishiyu.enderframelib.core.paint.CssAnimator.getValuesAt(sessionId(), it, nowMs);
+            if (frame.frame().scene() == null) return;
+            com.nishiyu.enderframelib.core.paint.AnimationStates states = frame.frame().scene().animations(); // ビューの表（M4-2a）
+            for (TestItem it : TestItems.drawn(frame.frame())) com.nishiyu.enderframelib.core.paint.CssAnimator.getValuesAt(states, it, nowMs);
         }
         @Override public com.nishiyu.enderframelib.core.raster.Pixmap pixmap() { return tiny.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
-        @Override public String sessionId() { return tiny.sessionId(); }
         @Override public void close() { tiny.close(); }
     }
 
@@ -137,7 +138,7 @@ final class MutationScenario {
                     case 6 -> {
                         int mx = rnd.nextInt(420) - 10, my = rnd.nextInt(320) - 10;
                         LOG.add("mouse " + mx + "," + my);
-                        view.mouseMove(mx, my, backend.sessionId());
+                        view.mouseMove(mx, my);
                     }
                     case 7 -> {
                         int[] size = SIZES[rnd.nextInt(SIZES.length)];
@@ -147,8 +148,8 @@ final class MutationScenario {
                     case 9, 10 -> {
                         int notch = rnd.nextInt(7) - 3;
                         LOG.add("wheel " + notch);
-                        view.mouseMove(40 + rnd.nextInt(200), 40 + rnd.nextInt(160), backend.sessionId());
-                        view.scroll(0, notch, backend.sessionId());
+                        view.mouseMove(40 + rnd.nextInt(200), 40 + rnd.nextInt(160));
+                        view.scroll(0, notch);
                     }
                     default -> LOG.add("(time only)"); // 時間だけ進める
                 }

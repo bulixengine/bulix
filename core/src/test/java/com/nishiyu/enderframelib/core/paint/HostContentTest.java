@@ -35,7 +35,7 @@ public class HostContentTest {
     };
 
     private static SoftwareRenderBackend backend() {
-        return new SoftwareRenderBackend(W, H, 1f, "host-content", new PaintResources().hostTextures(ITEMS));
+        return new SoftwareRenderBackend(W, H, 1f, new PaintResources().hostTextures(ITEMS));
     }
 
     private static StandaloneView view(String body) {
@@ -106,7 +106,7 @@ public class HostContentTest {
             }
         };
         try (StandaloneView v = view("<p style='margin:0;font-size:18px;line-height:30px'>Hello</p>")) {
-            PreparedFrame p = new SoftwareRenderBackend(W, H, 1f, "host-text", new PaintResources().hostTextures(texts))
+            PreparedFrame p = new SoftwareRenderBackend(W, H, 1f, new PaintResources().hostTextures(texts))
                     .prepare(v.ui().renderFrame(null, null, 1000L));
             List<HostContent> contents = p.hostContents();
             assertEquals(1, contents.size(), "文字の中身が 1 つ: " + contents);

@@ -160,9 +160,9 @@ class StandaloneEditingTest {
             }
             assertEquals(List.of("p1", "p2", "n1", "p1"), walked);
             // -1 はクリックならフォーカスできる
-            v.mouseMove(10, 100, cpu.sessionId());
-            v.mouseButton(true, cpu.sessionId());
-            v.mouseButton(false, cpu.sessionId());
+            v.mouseMove(10, 100);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("skip", v.focusedId());
         }
     }
@@ -206,13 +206,12 @@ class StandaloneEditingTest {
         v.setClipboard(cb);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
             List<String> inputs = new ArrayList<>();
             v.root().getNodeById("t").addEventListener("input", e -> inputs.add(value(v, "t")));
             // 欄の左端をクリック → キャレットは先頭
-            v.mouseMove(2, 12, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(2, 12);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("t", v.focusedId());
             assertEquals(0, v.editState(v.root().getNodeById("t")).caret);
             v.charTyped('>');
@@ -228,9 +227,9 @@ class StandaloneEditingTest {
             assertEquals(">hello", value(v, "t"));
             assertFalse(inputs.isEmpty());
             // 右端より先のクリックは末尾
-            v.mouseMove(170, 12, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(170, 12);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals(6, v.editState(v.root().getNodeById("t")).caret);
         }
     }
@@ -316,20 +315,19 @@ class StandaloneEditingTest {
         StandaloneView v = new StandaloneView(SELECT, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
             List<String> changes = new ArrayList<>();
             v.root().getNodeById("s").addEventListener("change", e -> changes.add(value(v, "s")));
-            v.mouseMove(20, 20, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(20, 20);
+            v.mouseButton(true);
+            v.mouseButton(false);
             SelectPopup pop = v.selectPopup();
             assertTrue(pop.isOpen());
             assertEquals(3, pop.options().size());
             assertTrue(v.frame(16, cpu, false), "開いたら描き直す");
             // 3 行目（Blue）をクリック。ポップアップは select の下 2px: y = 10 + 24 + 2 = 36、行高 18
-            v.mouseMove(30, 36 + 1 + 2 * SelectPopup.ROW_HEIGHT + 4, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(30, 36 + 1 + 2 * SelectPopup.ROW_HEIGHT + 4);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertFalse(pop.isOpen());
             assertEquals("b", value(v, "s"));
             assertEquals(List.of("b"), changes);
@@ -370,15 +368,14 @@ class StandaloneEditingTest {
         StandaloneView v = new StandaloneView(SELECT, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
             assertEquals(0xFFFFFF, cpu.pixmap().getStraight(60, 70) & 0xFFFFFF);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
             v.frame(16, cpu, false);
             assertEquals(0x181825, cpu.pixmap().getStraight(125, 70) & 0xFFFFFF, "ポップアップの背景が重なる");
-            v.mouseMove(150, 170, s);
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(150, 170);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertFalse(v.selectPopup().isOpen());
             assertEquals("", value(v, "s"));
             v.frame(32, cpu, false);

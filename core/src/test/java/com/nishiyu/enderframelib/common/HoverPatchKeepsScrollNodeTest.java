@@ -43,12 +43,11 @@ class HoverPatchKeepsScrollNodeTest {
         try (var backend = new SoftwareRenderBackend(320, 240)) {
             long now = 1000;
             view.frame(now, backend, true);
-            String sid = backend.sessionId();
             long before = contentNodes(TestItems.of(view.ui()));
             assertTrue(before > 1, "前提: カードごとにスクロールの節がある");
             for (int i = 0; i < 12; i++) {
-                view.mouseMove(20 + (i % 2) * 130, 30 + (i % 3) * 60, sid);
-                if (i % 3 == 0) view.scroll(0, -1, sid);
+                view.mouseMove(20 + (i % 2) * 130, 30 + (i % 3) * 60);
+                if (i % 3 == 0) view.scroll(0, -1);
                 for (int k = 0; k < 4; k++) { now += 16; view.frame(now, backend, true); }
                 // 全面で描き直すと画面外の箱は省かれる（窓付き）ので、数は前より減ってよいが、画面にあるカードの節は残る
                 long now2 = contentNodes(TestItems.of(view.ui()));

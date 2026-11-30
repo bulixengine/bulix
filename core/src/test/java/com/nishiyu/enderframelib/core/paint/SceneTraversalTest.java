@@ -195,7 +195,7 @@ class SceneTraversalTest {
             v.frame(t += 16, b, true);
             v.ui().handleScrollLocally(180, 150, 0, -4); // 文書
             v.frame(t += 16, b, true);
-            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(200, 160, 1f, b.sessionId())) {
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(200, 160, 1f)) {
                 fresh.render(v.ui().renderFrame(null, null, t));
                 assertTrue(java.util.Arrays.equals(fresh.pixmap().pixels(), b.pixmap().pixels()), "差分で描いた画素 = 新しい描画器の全面");
             }
@@ -255,7 +255,7 @@ class SceneTraversalTest {
                 hid.setScrollTop(y);
                 v.ui().handleScrollLocally(300, 30, 0, -1); // auto のコンテナも動かす
                 v.frame(t += 16, b, true);
-                try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
+                try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
                     fresh.render(v.ui().renderFrame(null, null, t));
                     assertTrue(java.util.Arrays.equals(fresh.pixmap().pixels(), b.pixmap().pixels()), "hidden の scrollTop=" + y + " の画素 = 新しい描画器の全面");
                 }

@@ -46,10 +46,9 @@ class RetainedScrollTest {
             List<int[]> out = new ArrayList<>();
             long now = 1000;
             view.frame(now, g, true);
-            String sid = g.sessionId();
-            view.mouseMove(150, 180, sid);
+            view.mouseMove(150, 180);
             for (int step = 0; step < steps; step++) {
-                view.scroll(0, rnd.nextInt(5) - 2, sid); // 上下に 0〜2 目盛り
+                view.scroll(0, rnd.nextInt(5) - 2); // 上下に 0〜2 目盛り
                 now += 16;
                 view.frame(now, g, true);
                 out.add(g.pixmap().pixels().clone());

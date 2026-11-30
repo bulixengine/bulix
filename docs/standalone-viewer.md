@@ -97,8 +97,7 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f)) {   // �
 ```java
 StandaloneView view = new StandaloneView(html, 1280, 800);
 try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f, true, "demo")) {
-    String session = gl.sessionId();
-    // 入力: view.mouseMove(x, y, session) / view.mouseButton(down, session) / view.scroll(dx, dy, session)
+    // 入力: view.mouseMove(x, y) / view.mouseButton(down) / view.scroll(dx, dy)（補間の状態はビューが持つので、描画器の名前は渡さない）
     //       view.keyDown(key, mods) / view.keyUp(key, mods) / view.charTyped(codePoint)
     // タイマー: view.timers().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行）
     while (!gl.shouldClose()) {

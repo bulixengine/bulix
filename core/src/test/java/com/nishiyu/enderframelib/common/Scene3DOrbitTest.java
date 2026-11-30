@@ -98,10 +98,10 @@ class Scene3DOrbitTest {
         StandaloneView v = view("data-orbit='true'");
         Scene3DWorld w = v.scene3dWorldById("s");
         assertEquals(6f, w.camera().eyeZ(), 1e-4f);
-        v.mouseMove(200, 100, "t");
-        v.mouseButton(true, "t");
-        v.mouseMove(250, 100, "t"); // 右へ 50 px
-        v.mouseButton(false, "t");
+        v.mouseMove(200, 100);
+        v.mouseButton(true);
+        v.mouseMove(250, 100); // 右へ 50 px
+        v.mouseButton(false);
         assertTrue(w.camera().eyeX() < -1f, "右へドラッグするとカメラは左へ回り込む: " + w.camera().eyeX());
         assertEquals(6f, Math.sqrt(w.camera().eyeX() * w.camera().eyeX() + w.camera().eyeZ() * w.camera().eyeZ()), 1e-3f, "距離は一定");
     }
@@ -110,12 +110,12 @@ class Scene3DOrbitTest {
     void dragEndsWhenTheButtonIsReleased() {
         StandaloneView v = view("data-orbit='true'");
         Scene3DWorld w = v.scene3dWorldById("s");
-        v.mouseMove(200, 100, "t");
-        v.mouseButton(true, "t");
-        v.mouseMove(220, 100, "t");
-        v.mouseButton(false, "t");
+        v.mouseMove(200, 100);
+        v.mouseButton(true);
+        v.mouseMove(220, 100);
+        v.mouseButton(false);
         float x = w.camera().eyeX();
-        v.mouseMove(260, 100, "t"); // 離した後の移動は回さない
+        v.mouseMove(260, 100); // 離した後の移動は回さない
         assertEquals(x, w.camera().eyeX(), 0f);
     }
 
@@ -123,13 +123,13 @@ class Scene3DOrbitTest {
     void aSceneWithoutOrbitIgnoresDragAndWheel() {
         StandaloneView v = view("");
         Scene3DWorld w = v.scene3dWorldById("s");
-        v.mouseMove(200, 100, "t");
-        v.mouseButton(true, "t");
-        v.mouseMove(260, 120, "t");
-        v.mouseButton(false, "t");
+        v.mouseMove(200, 100);
+        v.mouseButton(true);
+        v.mouseMove(260, 120);
+        v.mouseButton(false);
         assertEquals(0f, w.camera().eyeX(), 0f);
         assertEquals(6f, w.camera().eyeZ(), 1e-4f);
-        v.scroll(0, 3, "t");
+        v.scroll(0, 3);
         assertEquals(6f, w.camera().eyeZ(), 1e-4f);
     }
 
@@ -137,11 +137,11 @@ class Scene3DOrbitTest {
     void aDragThatStartsOutsideTheSceneNeverTurnsIt() {
         StandaloneView v = view("data-orbit='true'");
         Scene3DWorld w = v.scene3dWorldById("s");
-        v.mouseMove(30, 25, "t"); // ボタンの上で押して
-        v.mouseButton(true, "t");
-        v.mouseMove(200, 100, "t"); // シーンの上へ引きずる
-        v.mouseMove(260, 100, "t");
-        v.mouseButton(false, "t");
+        v.mouseMove(30, 25); // ボタンの上で押して
+        v.mouseButton(true);
+        v.mouseMove(200, 100); // シーンの上へ引きずる
+        v.mouseMove(260, 100);
+        v.mouseButton(false);
         assertEquals(0f, w.camera().eyeX(), 0f);
     }
 
@@ -149,10 +149,10 @@ class Scene3DOrbitTest {
     void theWheelZoomsAnOrbitScene() {
         StandaloneView v = view("data-orbit='true'");
         Scene3DWorld w = v.scene3dWorldById("s");
-        v.mouseMove(200, 100, "t");
-        assertTrue(v.scroll(0, 2, "t"));
+        v.mouseMove(200, 100);
+        assertTrue(v.scroll(0, 2));
         assertEquals(6f * 0.81f, w.camera().eyeZ(), 1e-3f, "上へ 2 ノッチで 0.9² 倍へ近づく");
-        v.scroll(0, -2, "t");
+        v.scroll(0, -2);
         assertEquals(6f, w.camera().eyeZ(), 1e-3f);
     }
 
@@ -160,10 +160,10 @@ class Scene3DOrbitTest {
     void anOrbitChangeMakesTheViewRedraw() {
         StandaloneView v = view("data-orbit='true'");
         assertFalse(v.frame(1016, new NullBackend(), false), "静止していれば描かない");
-        v.mouseMove(200, 100, "t");
-        v.mouseButton(true, "t");
-        v.mouseMove(230, 110, "t");
-        v.mouseButton(false, "t");
+        v.mouseMove(200, 100);
+        v.mouseButton(true);
+        v.mouseMove(230, 110);
+        v.mouseButton(false);
         assertTrue(v.needsFrame(), "回したら次のフレームが要る");
         assertTrue(v.frame(1032, new NullBackend(), false));
     }

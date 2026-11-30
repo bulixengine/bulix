@@ -21,7 +21,8 @@ import java.util.function.Predicate;
  * 毎スクロール時のラムダ・{@link SceneHitTest.Context} の再確保を避けるため不変要素をキャッシュする。
  */
 final class UiHitSupport {
-    private final String sessionId;
+    /** ビューの補間の状態（変形中の要素の逆変換・動いている節。M4-2a）。 */
+    private final AnimationStates animations;
     private final InteractionState interactionState;
     private final PaintOffsets userPaintOffsets;
     private final SceneHitTest.TransformOverride transformOverride = this::resolveTransform;
@@ -37,8 +38,8 @@ final class UiHitSupport {
     private static final int[] NO_NODES = new int[0];
     private SceneHitTest.Context cachedCtx;
 
-    UiHitSupport(String sessionId, InteractionState interactionState, PaintOffsets userPaintOffsets) {
-        this.sessionId = sessionId;
+    UiHitSupport(AnimationStates animations, InteractionState interactionState, PaintOffsets userPaintOffsets) {
+        this.animations = animations;
         this.interactionState = interactionState;
         this.userPaintOffsets = userPaintOffsets;
         this.inertAccept = layer -> layer.node == null || !interactionState.isInert(layer.node);
@@ -57,10 +58,9 @@ final class UiHitSupport {
         boolean hasInert = interactionState.hasActiveModal()
                 || (document != null && document.root instanceof HtmlDocument doc && doc.hasInertAttributes());
         boolean allowCull = userPaintOffsets.isEmpty();
-        boolean hasOverride = !allowCull || CssAnimator.hasSessionState(sessionId);
+        boolean hasOverride = !allowCull || !animations.isEmpty();
         // いま補間が動いている節（M3b-4.26。この節から根まではカリングで飛ばさない。補間の宣言だけでは外さない）
-        AnimationStates states = hasOverride ? CssAnimator.states(sessionId, false) : null;
-        int[] moving = states != null ? states.liveNodes(interactionState.animationTimeMs()) : NO_NODES;
+        int[] moving = hasOverride ? animations.liveNodes(interactionState.animationTimeMs()) : NO_NODES;
         if (cachedCtx != null && lastDyn == dyn && lastHasInert == hasInert
                 && lastAllowCull == allowCull && lastHasOverride == hasOverride && Arrays.equals(lastMoving, moving)) {
             return cachedCtx;
@@ -78,7 +78,7 @@ final class UiHitSupport {
     private boolean resolveTransform(SceneLayer layer, float[] out6) {
         String key = layer.node != null ? layer.node.key() : null;
         if (key == null || key.isEmpty()) return false;
-        CssAnimator.AnimState st = CssAnimator.peekNodeState(sessionId, layer.node.paintHandle(), key); // 節の錨の状態（節ごとの表。M3b-4b-2）
+        CssAnimator.AnimState st = animations.peek(layer.node.paintHandle(), key); // 節の錨の状態（節ごとの表。M3b-4b-2）
         float udx = userPaintOffsets.dx(key);
         float udy = userPaintOffsets.dy(key);
         if (st == null && udx == 0f && udy == 0f) return false;

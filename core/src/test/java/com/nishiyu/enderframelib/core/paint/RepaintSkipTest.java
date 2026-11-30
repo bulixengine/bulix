@@ -61,8 +61,8 @@ class RepaintSkipTest {
             assertTrue(twin.step(v, t += 16), "DOM が変わったら描く");
             assertFalse(twin.step(v, t += 16));
 
-            v.mouseMove(40, 100, twin.sessionId());
-            v.scroll(0, -1, twin.sessionId());
+            v.mouseMove(40, 100);
+            v.scroll(0, -1);
             boolean painted = false;
             for (int i = 0; i < 100; i++) painted |= twin.step(v, t += 16); // 滑らかなスクロールが止まるまで
             assertTrue(painted, "スクロールしたら描く");
@@ -197,7 +197,7 @@ class RepaintSkipTest {
             if (need) persistent.render(mine);
             else skipped++;
             int[] got = persistent.pixmap().pixels();
-            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(w, h, 1f, persistent.sessionId())) {
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(w, h, 1f)) {
                 fresh.clearColor(clearArgb);
                 fresh.render(f); // 新しい描画器の最初のフレームは全面
                 int[] want = fresh.pixmap().pixels();
@@ -218,7 +218,6 @@ class RepaintSkipTest {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) { paint(frame.frame()); }
         @Override public Pixmap pixmap() { return persistent.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
-        @Override public String sessionId() { return persistent.sessionId(); }
         @Override public void close() { persistent.close(); }
     }
 }

@@ -289,7 +289,6 @@ public final class StandaloneView implements AutoCloseable {
      * @return 描いたか（変化が無く {@code force} でもなければ描かない）
      */
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
-        ui.adoptSessionId(backend.sessionId());
         long prevNow = lastNow;
         lastNow = nowMs;
         interaction.setAnimationTime(nowMs);
@@ -335,8 +334,7 @@ public final class StandaloneView implements AutoCloseable {
     // ------------------------------------------------------------------
 
     /** マウス位置（CSS px）。ホバー中の要素が変われば再スタイルを予約する。押している間はドラッグ（range など）も進む。 */
-    public void mouseMove(double x, double y, String sessionId) {
-        ui.adoptSessionId(sessionId);
+    public void mouseMove(double x, double y) {
         if (orbitWorld != null && mouseDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
             CameraOrbit.orbit(orbitWorld.camera(), (float) (mouseX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - mouseY) * ORBIT_RAD_PER_PIXEL);
@@ -380,8 +378,8 @@ public final class StandaloneView implements AutoCloseable {
      * 既定動作（{@code <details>} の開閉・チェックボックス・{@code <a href="#id">} のスクロールなど）を実行する。
      * 押した要素（またはその祖先）がフォーカスできればフォーカスが移り、そうでなければ外れる。
      */
-    public void mouseButton(boolean down, String sessionId) {
-        mouseButton(down, 0, sessionId);
+    public void mouseButton(boolean down) {
+        mouseButton(down, 0);
     }
 
     /**
@@ -389,8 +387,7 @@ public final class StandaloneView implements AutoCloseable {
      * 離すと右は {@code contextmenu}、右と中は {@code auxclick} を送る。ポップアップは閉じるだけで、フォーカス移動・
      * テキスト選択・{@code :active} は左だけ。
      */
-    public void mouseButton(boolean down, int hostButton, String sessionId) {
-        ui.adoptSessionId(sessionId);
+    public void mouseButton(boolean down, int hostButton) {
         if (hostButton != 0) {
             if (hostButton < 0 || hostButton > 2) return;
             mouseButtonOther(down, hostButton);
@@ -553,8 +550,7 @@ public final class StandaloneView implements AutoCloseable {
     }
 
     /** ホイール（上に回すと正）。{@code wheel} イベントを送り、止められなければカーソルの下のスクロールできる箱を動かす。 */
-    public boolean scroll(double notchesX, double notchesY, String sessionId) {
-        ui.adoptSessionId(sessionId);
+    public boolean scroll(double notchesX, double notchesY) {
         SceneHit top = ui.hitTest(mouseX, mouseY);
         if (top != null) {
             HtmlNode node = ui.findInteractiveNode(top.baseId());

@@ -84,7 +84,6 @@ class PipelineProfilingTest {
              ProfilingRenderBackend wrapped = new ProfilingRenderBackend(cpu)) {
             assertSame(cpu, wrapped.delegate());
             assertEquals(2f, wrapped.devicePixelRatio());
-            assertEquals(cpu.sessionId(), wrapped.sessionId());
             assertSame(cpu.pixmap(), wrapped.pixmap());
         }
     }

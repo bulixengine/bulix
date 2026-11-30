@@ -84,7 +84,7 @@ class PaintOffsetsTest {
 
     /** 中身の節 {@code content} の子を描くときの節の姿勢の縦の移動（{@code snapDpr} が 0 なら丸めない）。 */
     private static float contentPoseY(RenderFrame f, String content, float snapDpr) {
-        SceneWalker walker = new SceneWalker("snap-test-" + snapDpr);
+        SceneWalker walker = new SceneWalker();
         walker.setScrollSnapDpr(snapDpr);
         float[] y = {Float.NaN};
         walker.run(PreparedFrame.full(f), Matrix2D.IDENTITY, new Painter() {
@@ -111,8 +111,8 @@ class PaintOffsetsTest {
              SoftwareRenderBackend full = new SoftwareRenderBackend(180, 160, 1f)) {
             view.frame(1000, inc, true);
             Object rootBefore = view.ui().scene().root;
-            view.mouseMove(80, 70, inc.sessionId());
-            view.scroll(0, -3, inc.sessionId());
+            view.mouseMove(80, 70);
+            view.scroll(0, -3);
             view.frame(1016, inc, true);
             List<TestItem> after = TestItems.of(view.ui());
             assertSame(rootBefore, view.ui().scene().root, "スクロールしてもシーンは組み直さない（中身の節の移動は描画器が足す）");

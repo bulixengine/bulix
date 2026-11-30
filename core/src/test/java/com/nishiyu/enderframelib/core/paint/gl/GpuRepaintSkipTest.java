@@ -51,10 +51,10 @@ class GpuRepaintSkipTest {
             assertFalse(twin.step(v, t += 16), "何も変わらないフレームは描かない");
             double[][] moves = {{40, 20}, {40, 21}, {-1, -1}, {60, 200}};
             for (double[] m : moves) {
-                if (m[0] < 0) v.mouseMove(-50, -50, twin.sessionId()); else v.mouseMove(m[0], m[1], twin.sessionId());
+                if (m[0] < 0) v.mouseMove(-50, -50); else v.mouseMove(m[0], m[1]);
                 for (int i = 0; i < 30; i++) twin.step(v, t += 40); // 遷移・滑らかなスクロールが落ち着くまで
             }
-            v.scroll(0, -2, twin.sessionId());
+            v.scroll(0, -2);
             for (int i = 0; i < 60; i++) twin.step(v, t += 16);
             assertFalse(twin.step(v, t += 16), "落ち着いたら描かない");
 
@@ -107,7 +107,6 @@ class GpuRepaintSkipTest {
 
         @Override public Pixmap pixmap() { return g.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
-        @Override public String sessionId() { return g.sessionId(); }
         @Override public void close() { g.close(); }
     }
 }

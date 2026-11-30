@@ -48,7 +48,8 @@ public final class SceneWalker {
     /** グループの部品の数え（錨ごと）: まだ見ていない・1 つ目を待たせている・2 つ以上（層にする）・1 つで終わった。 */
     private static final byte G_NONE = 0, G_ONE = 1, G_MANY = 2, G_ENDED = 3;
 
-    private final String sessionId;
+    /** シーンの無いフレーム（重ね描きだけ）の補間の置き場（毎フレーム空にする。シーンのあるフレームはビューの表 {@link SceneSource#animations()}）。 */
+    private final AnimationStates sceneless = new AnimationStates();
     private final WalkPoses poses = new WalkPoses();
     private final Visit visit = new Visit();
     /** シーンの外の重ね描きを項目にする組み立て（M3b-4.30b。シーンの無いフレームでも使う）。 */
@@ -92,8 +93,7 @@ public final class SceneWalker {
     private float dpr = Float.NaN;
     private int width = -1, height = -1;
 
-    public SceneWalker(String sessionId) {
-        this.sessionId = java.util.Objects.requireNonNull(sessionId, "sessionId");
+    public SceneWalker() {
     }
 
     /** スクロールの中身の節の見える移動量を、デバイス画素の整数倍へ丸める（{@code dpr} が 0 以下なら丸めない。保持した層をずらして使うとき）。 */
@@ -128,7 +128,12 @@ public final class SceneWalker {
             this.now = nowMs;
             this.painter = painter;
             this.exclude = f.excluded();
-            this.anims = CssAnimator.states(sessionId, true);
+            if (scene) {
+                this.anims = source.animations(); // ビューの補間の状態（M4-2a。以前はセッション ID で引くプロセス共有の表）
+            } else {
+                sceneless.clear();
+                this.anims = sceneless;
+            }
             poses.begin(frame, nowMs, anims, f.offsets());
             if (scene && source.scene().root != lastRoot) { // 構造の変化: たどった節の補間の状態だけを残す（実時間は見ない。M3b-4.3）
                 lastRoot = source.scene().root;
@@ -535,12 +540,4 @@ public final class SceneWalker {
         return contentView;
     }
 
-    /**
-     * セッション {@code sessionId} の補間の状態に、時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（M3b-4.30b。以前は列の項目ごとに
-     * 状態を引いた。動いている節の表 {@link AnimationStates#liveNodes} で答える）。
-     */
-    public static boolean anyActiveAt(String sessionId, long nowMs) {
-        AnimationStates states = CssAnimator.states(sessionId, false);
-        return states != null && states.liveNodes(nowMs).length > 0;
-    }
 }

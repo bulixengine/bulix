@@ -175,7 +175,6 @@ public final class StandaloneViewer {
             gl.images(images).clearColor(0xFFFFFFFF).scene3dWorlds(view::scene3dWorld);
             setup.accept(view);
             long window = gl.windowHandle();
-            String session = gl.sessionId();
             Keys.nameProvider(code -> GLFW.glfwGetKeyName(code, 0)); // 印字キーの表示名は GLFW（配列依存）に聞く
             view.setClipboard(new TextEditing.Clipboard() {
                 @Override
@@ -218,15 +217,15 @@ public final class StandaloneViewer {
                 GLFW.glfwGetWindowSize(win, ww, wh);
                 int curW = view.width();
                 int curH = view.height();
-                view.mouseMove(x * curW / Math.max(1, ww[0]), y * curH / Math.max(1, wh[0]), session);
+                view.mouseMove(x * curW / Math.max(1, ww[0]), y * curH / Math.max(1, wh[0]));
             });
             GLFW.glfwSetCursorEnterCallback(window, (win, entered) -> {
                 if (!entered) view.mouseLeave();
             });
             GLFW.glfwSetMouseButtonCallback(window, (win, button, action, mods) -> {
-                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) view.mouseButton(action == GLFW.GLFW_PRESS, session);
+                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) view.mouseButton(action == GLFW.GLFW_PRESS);
             });
-            GLFW.glfwSetScrollCallback(window, (win, dx, dy) -> view.scroll(dx, dy, session));
+            GLFW.glfwSetScrollCallback(window, (win, dx, dy) -> view.scroll(dx, dy));
             GLFW.glfwSetKeyCallback(window, (win, key, scancode, action, mods) -> {
                 if (action == GLFW.GLFW_RELEASE) view.keyUp(key, mods);
                 else view.keyDown(key, mods); // 押下と、押しっぱなしの繰り返し

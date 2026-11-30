@@ -27,7 +27,7 @@ public class ElementInspectorTest {
             assertNull(view.inspected(), "閉じていれば何も見ない");
             view.keyDown(Keys.F12, 0);
             assertTrue(view.inspectorEnabled());
-            view.mouseMove(100, 80, "s");
+            view.mouseMove(100, 80);
             ElementInspector.Info info = view.inspected();
             assertNotNull(info);
             assertEquals("div#box.card.big", info.selector());
@@ -52,7 +52,7 @@ public class ElementInspectorTest {
         try {
             int[] before = frame(plain);
             view.setInspectorEnabled(true);
-            view.mouseMove(100, 80, "s");
+            view.mouseMove(100, 80);
             int[] after = frame(view);
             ElementInspector.Info info = view.inspected();
             int cx = Math.round(info.x() + info.w() / 2), cy = Math.round(info.y() + info.h() / 2);

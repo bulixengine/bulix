@@ -75,7 +75,7 @@ public final class TestItems {
     }
 
     private static SceneSource source(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
-        return new SceneSource(scene, dyn, 0, keyframes, 1f);
+        return new SceneSource(scene, dyn, 0, keyframes, 1f, new com.nishiyu.enderframelib.core.paint.AnimationStates());
     }
 
     /**

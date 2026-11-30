@@ -29,7 +29,7 @@ class InputToDisplayLatencyTest {
         assertTrue(v.frame(1000, b, true));
         assertEquals(0x0000FF, px(b, 10, 10), "ホバー前");
 
-        v.mouseMove(10, 10, b.sessionId());
+        v.mouseMove(10, 10);
         assertTrue(v.frame(1016, b, false), "入力を渡した直後の frame() が描く（次のフレームへ持ち越さない）");
         assertEquals(0xFF0000, px(b, 10, 10), "同じフレームの画素に :hover が反映されている（遅延 0 フレーム）");
 
@@ -42,9 +42,9 @@ class InputToDisplayLatencyTest {
         SoftwareRenderBackend b = new SoftwareRenderBackend(300, 300, 1f);
         StandaloneView v = new StandaloneView(HTML, 300, 300, FontResolver.FALLBACK);
         v.frame(1000, b, true);
-        v.mouseMove(10, 10, b.sessionId());
+        v.mouseMove(10, 10);
         v.frame(1016, b, false);
-        v.mouseMove(250, 250, b.sessionId());
+        v.mouseMove(250, 250);
         assertTrue(v.frame(1032, b, false));
         assertEquals(0x0000FF, px(b, 10, 10), "外へ出たフレームで元の色へ戻る");
         v.close();

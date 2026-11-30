@@ -130,7 +130,7 @@ public class ChangeLedgerTest {
                         }
                         case 5 -> { if (!t.children.isEmpty() && t != v.root()) t.removeChild(t.children.get(rnd.nextInt(t.children.size()))); what = "remove"; }
                         case 6 -> { HtmlNode pg = v.root().getNodeById("pg"); if (pg instanceof HtmlElement e) e.setAttribute("value", String.valueOf(rnd.nextInt(10))); what = "attr"; }
-                        default -> { v.mouseMove(rnd.nextInt(320), rnd.nextInt(240), be.sessionId()); what = "hover"; }
+                        default -> { v.mouseMove(rnd.nextInt(320), rnd.nextInt(240)); what = "hover"; }
                     }
                     List<List<String>> r = liveAndFresh(v);
                     assertEquals(r.get(1), r.get(0), "seed " + seed + " step " + step + " " + what);
@@ -175,7 +175,7 @@ public class ChangeLedgerTest {
             v.frame(1000, be, true);
             assertEquals(0, l.pendingCount());
             // :hover の規則（.row:hover）が掛かる行の上へ（状態を読む規則の無い要素のホバーは何も変えないので台帳に載らない）
-            v.mouseMove(20, 15, be.sessionId());
+            v.mouseMove(20, 15);
             assertTrue(l.pendingCount() > 0, "ホバーで台帳に載る（対話状態の入口）");
             v.frame(1016, be, true);
             v.resize(300, 240);
