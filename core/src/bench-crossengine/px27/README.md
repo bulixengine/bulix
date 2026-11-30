@@ -45,7 +45,7 @@ node run-vrt.js 20 5 6          # R=20・D=5・6 並列
 | Playwright `static`（既定。`toHaveScreenshot` は animation を止めて撮る） | 0 / 20 | 検出 5 / 5 | **取り逃し 0 / 5** | 検出 5 / 5 | 通過 |
 | Playwright `motion`（animation を止めずに途中を撮る） | **20 / 20** | 常に失敗 | 常に失敗 | 常に失敗 | 常に失敗 |
 | Playwright `clock`（`motion` + `page.clock`） | **20 / 20** | 常に失敗 | 常に失敗 | 常に失敗 | 常に失敗 |
-| `:core` `UiDiff`（51 標本・4 層） | 0 / 20 | 検出（スタイル `top`・位置・画素、0 ms から） | **検出**（スタイル `transition` は 0 ms、画素は hover の後の 250 ms から） | 検出（`#btn の文字: "Save" → "Store"`） | 画素は同じ・スタイルの差だけ（`assertPixelsUnchanged` が通る） |
+| `:core` `UiDiff`（51 標本・4 層） | 0 / 20 | 検出（スタイル `top`・位置・画素、0 ms から） | **検出**（スタイル `transition-duration` は 0 ms、位置〔変形を含む境界の矩形〕と画素は hover の後の 250 ms から） | 検出（`#btn の文字: "Save" → "Store"`） | 画素は同じ・スタイルの差だけ（`assertPixelsUnchanged` が通る） |
 
 1 回の所要時間（中央値）: Playwright 0.6〜1.3 秒（版 1 つ・撮影 2〜4 回）、`UiDiff` 0.5〜0.7 秒（版 2 つ・51 標本。温まった JVM・6 並列）。条件が揃っていないので、速さの比較には使わない。
 
