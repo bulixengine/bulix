@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -95,5 +97,102 @@ class ClockInjectionTest {
             assertEquals(0L, v.ui().lastLayoutCostNanos, "止めた時計ではレイアウトの所要時間は 0");
             assertEquals(777L, v.ui().lastLayoutFinishedNanos);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // 入力とイベントの時刻（P8f-6。注入した時計を入力の経路も読む）
+    // ------------------------------------------------------------------
+
+    private static final String INPUT = "<html><body style=\"margin:0\">"
+            + "<button id=\"b\" style=\"display:block;width:80px;height:30px\">x</button>"
+            + "<div id=\"s\" style=\"overflow:auto;width:100px;height:40px\"><div style=\"height:400px\">y</div></div>"
+            + "</body></html>";
+
+    /** 時計を {@code t} まで進めて、その時刻のフレームを出す（ホストが時刻を握る形）。 */
+    private static void at(StandaloneView v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
+        clock.advanceMillis(t - clock.millis());
+        v.frame(t, be, false);
+    }
+
+    private static void click(StandaloneView v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
+        v.mouseMove(10, 10);
+        at(v, be, clock, t);
+        v.mouseButton(true);
+        v.mouseButton(false);
+        at(v, be, clock, t + 1);
+    }
+
+    /** dblclick の判定は注入した時計で数える: 時計で 1 秒離れた 2 回は dblclick にならず、100 ms なら dblclick になる（実時間はどちらも数 ms）。 */
+    @Test
+    void doubleClickFollowsTheInjectedClock() {
+        for (long gap : new long[] {1000, 100}) {
+            Clock.Manual clock = new Clock.Manual();
+            try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+                 var be = new MutationScenario.NoDraw()) {
+                v.clock(clock);
+                List<String> log = new ArrayList<>();
+                v.document().getElementById("b").addEventListener("dblclick", e -> log.add("dbl"));
+                at(v, be, clock, 0);
+                click(v, be, clock, 10);
+                click(v, be, clock, 10 + gap);
+                assertEquals(gap <= 500 ? List.of("dbl") : List.of(), log, "gap=" + gap);
+            }
+        }
+    }
+
+    /** 同じ要素の上の mousemove の間引き（50 ms）も注入した時計で数える: 時計で 100 ms おきの 4 回の移動は 4 回とも届く。 */
+    @Test
+    void pointerMoveThrottleFollowsTheInjectedClock() {
+        Clock.Manual clock = new Clock.Manual();
+        try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+             var be = new MutationScenario.NoDraw()) {
+            v.clock(clock);
+            List<Double> moves = new ArrayList<>();
+            v.document().getElementById("b").addEventListener("mousemove", e -> moves.add(e.getTimeStamp()));
+            at(v, be, clock, 0);
+            for (int i = 0; i < 4; i++) {
+                at(v, be, clock, 100L * (i + 1));
+                v.mouseMove(10 + (i % 2) * 10, 10);
+            }
+            assertEquals(List.of(100.0, 200.0, 300.0, 400.0), moves, "4 回とも、その時計の時刻で届く");
+        }
+    }
+
+    /** 入力から作ったイベントの timeStamp は注入した時計の時刻（実時計の epoch ms ではない）。 */
+    @Test
+    void inputEventTimeStampIsTheInjectedTime() {
+        Clock.Manual clock = new Clock.Manual();
+        try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+             var be = new MutationScenario.NoDraw()) {
+            v.clock(clock);
+            List<Double> stamps = new ArrayList<>();
+            v.document().getElementById("b").addEventListener("mousedown", e -> stamps.add(e.getTimeStamp()));
+            at(v, be, clock, 0);
+            click(v, be, clock, 1234);
+            assertEquals(List.of(1234.0), stamps);
+        }
+    }
+
+    /** ホイールのスクロールの減速は時刻の原点に依らない: 0 から始めても 10 秒から始めても、同じ間隔のフレームで同じ位置を通る。 */
+    @Test
+    void wheelScrollDoesNotDependOnTheTimeOrigin() {
+        List<List<Float>> runs = new ArrayList<>();
+        for (long origin : new long[] {0, 10_000}) {
+            Clock.Manual clock = new Clock.Manual();
+            try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+                 var be = new MutationScenario.NoDraw()) {
+                v.clock(clock);
+                at(v, be, clock, origin);
+                v.mouseMove(20, 50);
+                assertTrue(v.scroll(0, -2), "スクロール箱がホイールを受ける");
+                List<Float> ys = new ArrayList<>();
+                for (int i = 1; i <= 6; i++) { // 原点のフレームの直後から減速が始まる
+                    at(v, be, clock, origin + 50L * i);
+                    ys.add(v.document().getElementById("s").getScrollTop());
+                }
+                runs.add(ys);
+            }
+        }
+        assertEquals(runs.get(1), runs.get(0), "時刻の原点 0 と 10000 で同じ軌跡");
     }
 }

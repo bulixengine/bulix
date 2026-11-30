@@ -371,6 +371,14 @@ public class InteractionState implements StyledDocumentState {
 
     private StyleAnimator animator;
     private long animationTimeMs = Long.MIN_VALUE;
+    /** 持ち主のビューの時計（ms）。ビューに付く前は実時計。 */
+    private java.util.function.LongSupplier clock = Clock.SYSTEM::millis;
+
+    /** 持ち主のビューの時計を結ぶ（イベントの時刻と、フレームの前のアニメーションの時刻が読む）。 */
+    public void bindClock(java.util.function.LongSupplier viewClock) { clock = java.util.Objects.requireNonNull(viewClock, "viewClock"); }
+
+    @Override
+    public long nowMs() { return clock.getAsLong(); }
 
     /** この対話状態の要素が持つ、時間で動くスタイルの状態。最初に使うまで作らない。 */
     public StyleAnimator animator() {
@@ -381,8 +389,8 @@ public class InteractionState implements StyledDocumentState {
     /** 再スタイルがアニメーションの値を決めるときの時刻（ms）。フレームの先頭で決めると、同じフレームの値が揃う。 */
     public void setAnimationTime(long ms) { this.animationTimeMs = ms; }
 
-    /** 設定されていなければ現在時刻。 */
-    public long animationTimeMs() { return animationTimeMs != Long.MIN_VALUE ? animationTimeMs : Clock.SYSTEM.millis(); }
+    /** 設定されていなければビューの時計の現在時刻。 */
+    public long animationTimeMs() { return animationTimeMs != Long.MIN_VALUE ? animationTimeMs : clock.getAsLong(); }
 
     /**
      * 時刻を進め、値が変わる要素を再スタイルの対象にする（要素自身だけ。子孫への波及は再スタイルが算出値の変化から決める）。

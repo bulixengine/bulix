@@ -43,6 +43,7 @@ public interface WebViewSurface extends AutoCloseable {
 
     /**
      * 時刻 {@code nowMs}（ミリ秒、単調増加）まで進めて、必要なら面へ描く。タイマー・アニメーション・再レイアウトもここで進む。
+     * {@link EnderEngine.Builder#manualTime} の面では、この {@code nowMs} が面の時計そのものになる。
      *
      * @param force 変化が無くても描き直す
      * @return 描いたか
@@ -143,7 +144,7 @@ public interface WebViewSurface extends AutoCloseable {
     /** {@link #close} 済みか。 */
     boolean isClosed();
 
-    // ---- タイマー（実時計。{@link #frame} のたびに期限が来たものが実行される） ----
+    // ---- タイマー（面の時計。既定は実時計、{@link EnderEngine.Builder#manualTime} なら {@link #frame} の時刻。{@link #frame} のたびに期限が来たものが実行される） ----
 
     /** {@code delayMs} ミリ秒後に 1 回実行する。戻り値は取り消し用の id。 */
     int setTimeout(Runnable task, long delayMs);

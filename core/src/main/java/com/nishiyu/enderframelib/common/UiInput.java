@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.api.event.UIEvents;
@@ -162,7 +161,7 @@ public class UiInput {
             session.edits().hover(next != null ? next.key() : "");
         }
 
-        long now = Clock.SYSTEM.millis();
+        long now = session.clock().millis();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
             next.dispatchEvent(CoreEvent.pointer("pointermove", localX, localY, 0, 0, false, false, false, false, null));
             next.dispatchEvent(CoreEvent.mouse("mousemove", localX, localY, 0, 0, false, false, false, false, null));
@@ -229,7 +228,7 @@ public class UiInput {
             return true;
         }
         SceneHit dragHit = session.localCoords(state.draggingId, pixelX, pixelY);
-        long now = Clock.SYSTEM.millis();
+        long now = session.clock().millis();
 
         if (dragHit != null) {
             state.lastSentX = dragHit.localX();
@@ -415,7 +414,7 @@ public class UiInput {
         InputSessionState state = state();
         state.lastSubmittedId = baseId;
         state.lastSubmittedText = safeText;
-        state.lastSubmitTime = Clock.SYSTEM.millis();
+        state.lastSubmitTime = session.clock().millis();
     }
 
     public void setLastCommittedValue(String elementId, String value) {
@@ -569,7 +568,7 @@ public class UiInput {
 
     private void dispatchDoubleClickIfRepeated(HtmlNode target, double x, double y) {
         InputSessionState state = state();
-        long now = Clock.SYSTEM.millis();
+        long now = session.clock().millis();
         if (state.lastClickNode == target && now - state.lastClickTime <= DOUBLE_CLICK_INTERVAL_MS) {
             state.lastClickNode = null;
             target.dispatchEvent(CoreEvent.doubleClick(x, y, false, false, false, false));
@@ -702,7 +701,7 @@ public class UiInput {
             }
             state.lastSubmittedId = state.draggingId;
             state.lastSubmittedText = state.lastRangeText;
-            state.lastSubmitTime = Clock.SYSTEM.millis();
+            state.lastSubmitTime = session.clock().millis();
         }
         if (dragged != null) {
             dragged.dispatchEvent(CoreEvent.mouse("dragend", state.lastSentX, state.lastSentY, 0, 0, false, false, false, false, null));
@@ -724,7 +723,7 @@ public class UiInput {
         if (!state.draggingId.isEmpty() && !state.lastRangeText.isEmpty()) {
             session.edits().value(state.draggingId, state.lastRangeText);
         }
-        if (Clock.SYSTEM.millis() - state.lastSubmitTime < 1500 && !state.lastSubmittedId.isEmpty()) {
+        if (session.clock().millis() - state.lastSubmitTime < 1500 && !state.lastSubmittedId.isEmpty()) {
             session.edits().value(state.lastSubmittedId, state.lastSubmittedText);
         }
         String hoveredId = hoveredId();

@@ -108,6 +108,7 @@ public final class EnderEngine {
         private HostGpu hostGpu;
         private java.util.function.Function<String, String> i18n;
         private java.util.function.Function<String, String> resources;
+        private boolean manualTime;
 
         private Builder(String html) {
             this.html = html;
@@ -226,10 +227,22 @@ public final class EnderEngine {
             return this;
         }
 
+        /**
+         * 面の時刻を {@link WebViewSurface#frame} に渡した {@code nowMs} だけで進める（実時計を読まない）。タイマー・
+         * {@code requestAnimationFrame}・CSS の遷移とアニメーション・ホイールのスクロールの減速・入力の間引き・ダブルクリックの判定・
+         * イベントの {@code timeStamp} が、すべてこの時刻で決まる。時刻は 0 から始まり、フレームの間の入力は直前のフレームの時刻に起きたことになる。
+         * 同じ文書・同じ入力の列・同じ {@code nowMs} の列なら、何度・どのスレッドで動かしても同じ画素になる（見た目のテストと前後の比較向け）。
+         * 既定は実時計（{@code nowMs} はアニメーションの時刻にだけ使う）。
+         */
+        public Builder manualTime() {
+            this.manualTime = true;
+            return this;
+        }
+
         /** 面を作ってマウントする。 */
         public WebViewSurface build() {
             return platform().create(new EnginePlatform.Spec(html, width, height, dpr, clearColor, target, sink,
-                    java.util.List.copyOf(fonts), systemFonts, images, webImages, gpuApi, hostGpu, i18n, resources));
+                    java.util.List.copyOf(fonts), systemFonts, images, webImages, gpuApi, hostGpu, i18n, resources, manualTime));
         }
 
         /** GLFW の窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。 */

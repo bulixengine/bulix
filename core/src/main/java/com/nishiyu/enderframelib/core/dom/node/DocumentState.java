@@ -49,4 +49,9 @@ public interface DocumentState {
 
     /** {@code getComputedStyle} の結果（レイアウトの寸法 {@code box} は無くてよい）。 */
     CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box);
+
+    /** 文書の時刻（ms。イベントの {@code timeStamp}）。ビューに付いた文書はビューの時計（注入した時計ならその時刻）を返す。 */
+    default long nowMs() {
+        return com.nishiyu.enderframelib.core.kernel.Clock.SYSTEM.millis();
+    }
 }
