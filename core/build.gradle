@@ -302,6 +302,16 @@ tasks.register('runScene3d', JavaExec) {
     workingDir = rootProject.projectDir
 }
 
+tasks.register('runUiWatch', JavaExec) {
+    group = 'application'
+    description = '保存ごとの前後の比較（監視モード）: フォルダの HTML・CSS・台本を見張り、起動時の版と動きを含めて比べて報告を書き直す'
+    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.demo.UiWatchApp'
+    workingDir = rootProject.projectDir
+    standardInput = System.in
+    args((project.findProperty('uiWatch.args') ?: 'core/demo/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
+}
+
 tasks.register('runNoHtmlSite', JavaExec) {
     group = 'application'
     description = 'HTML ファイルも HTML 文字列も使わず React DSL だけで 1 から構築するデモサイトを窓または PNG に出す'
