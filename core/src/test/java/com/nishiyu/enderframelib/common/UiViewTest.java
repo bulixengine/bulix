@@ -114,12 +114,12 @@ class UiViewTest {
     @Test
     void closeDropsDocumentAndState() {
         UiView view = load();
-        view.inputScrollOffsets().put("x", 1);
+        view.inputState().localInputCache.put("x", "1");
         view.close();
         assertNull(view.document());
         assertNull(view.scene());
         assertTrue(TestItems.of(view).isEmpty());
         assertFalse(view.hasFrame(), "閉じたビューには描くフレームが無い");
-        assertTrue(view.inputScrollOffsets().isEmpty());
+        assertTrue(view.inputState().localInputCache.isEmpty());
     }
 }

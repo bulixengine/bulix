@@ -126,9 +126,6 @@ public class UiView implements AutoCloseable {
     private final InputSessionState inputState = new InputSessionState();
     /** このビューの補間の状態（節ごと。M3b-4b-2）。描画は {@link #paintSource()} から、当たり判定はここから読む（M4-2a。以前はセッション ID で引くプロセス共有の表）。 */
     private final AnimationStates cssAnimations = new AnimationStates();
-    private final Map<String, Integer> inputScrollOffsets = new ConcurrentHashMap<>();
-    private final Map<String, Integer> textareaCursorIndex = new ConcurrentHashMap<>();
-    private final Map<String, Integer> textareaScrollRow = new ConcurrentHashMap<>();
 
     private long envLastUpdate = 0L;
     private Set<String> envUsedKeys = null;
@@ -493,18 +490,6 @@ public class UiView implements AutoCloseable {
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
     public boolean hasActiveAnimation(long nowMs) {
         return cssAnimations.liveNodes(nowMs).length > 0;
-    }
-
-    public Map<String, Integer> inputScrollOffsets() {
-        return inputScrollOffsets;
-    }
-
-    public Map<String, Integer> textareaCursorIndex() {
-        return textareaCursorIndex;
-    }
-
-    public Map<String, Integer> textareaScrollRow() {
-        return textareaScrollRow;
     }
 
     public long envLastUpdate() {
@@ -1103,12 +1088,6 @@ public class UiView implements AutoCloseable {
     }
 
     /** このセッションの入力欄キャレット状態（描画・編集の境界で使う文字列 ID）を消す。 */
-    public void clearTextEditState(String renderId) {
-        inputScrollOffsets.remove(renderId);
-        textareaCursorIndex.remove(renderId);
-        textareaScrollRow.remove(renderId);
-    }
-
 
     @Override
     public void close() {
@@ -1132,9 +1111,6 @@ public class UiView implements AutoCloseable {
 
         inputState.clear();
         cssAnimations.clear();
-        inputScrollOffsets.clear();
-        textareaCursorIndex.clear();
-        textareaScrollRow.clear();
 
         envLastUpdate = 0L;
         envUsedKeys = null;
