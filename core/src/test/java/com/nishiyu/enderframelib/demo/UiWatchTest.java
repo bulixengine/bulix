@@ -1,0 +1,66 @@
+package com.nishiyu.enderframelib.demo;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.api.testing.UiDiff;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** {@link UiWatch}（P8f-8c の監視モードの本体）: 比べる元を覚え、保存した今の版と動きを含めて比べ、報告を書く。 */
+class UiWatchTest {
+
+    private static Path copyExample(Path dir) throws Exception {
+        for (String f : new String[] {"card.html", "card.css", "card.script"}) {
+            Files.copy(Path.of("core/demo/resources/uiwatch", f), dir.resolve(f));
+        }
+        return dir;
+    }
+
+    /** 起動直後は違いなし。CSS の遷移を書き換えて保存すると、スタイルは 0 ms から・画素は hover の後の 250 ms から違う。比べる元を今の版にすると違いは無くなる。 */
+    @Test
+    void aSavedTransitionChangeIsComparedWithTheBaseline(@TempDir Path tmp) throws Exception {
+        Path dir = copyExample(Files.createDirectories(tmp.resolve("src")));
+        UiWatch watch = new UiWatch(dir, "card.html", "card.script", tmp.resolve("report"), 0);
+        assertTrue(watch.check().isEmpty(), "起動直後は違いなし");
+
+        Path css = dir.resolve("card.css");
+        Files.writeString(css, Files.readString(css).replace("transition: transform 300ms ease, background-color 300ms ease;",
+                "transition: transform 800ms linear, background-color 800ms linear;"));
+        UiDiff d = watch.check();
+        assertEquals(0, d.finding(UiDiff.Layer.STYLE).orElseThrow().firstAtMs());
+        assertTrue(d.finding(UiDiff.Layer.STYLE).orElseThrow().details().contains("#card transition-duration: 0.3s, 0.3s → 0.8s, 0.8s"), d::report);
+        assertEquals(250, d.finding(UiDiff.Layer.PIXELS).orElseThrow().firstAtMs());
+        assertTrue(Files.readString(watch.report()).contains("id=\"t250\""), "報告に 250 ms の行");
+
+        watch.rebase();
+        assertTrue(watch.check().isEmpty(), "比べる元を今の版にした後は違いなし");
+    }
+
+    /** 見張るのは HTML・CSS・台本・書体だけ（報告やエディタの一時ファイルでは比べ直さない）。 */
+    @Test
+    void watchesOnlyThePageInputs(@TempDir Path tmp) throws Exception {
+        UiWatch watch = new UiWatch(copyExample(tmp), "card.html", "card.script", tmp.resolve("report"), 0);
+        assertTrue(watch.watches("card.css") && watch.watches("card.html") && watch.watches("card.script") && watch.watches("font.ttf"));
+        assertTrue(!watch.watches("index.html~") && !watch.watches("0-diff.png") && !watch.watches(".card.css.swp"));
+    }
+
+    /** {@code <link rel="stylesheet">} はフォルダの CSS の中身に置き換える（無い名前はそのまま）。 */
+    @Test
+    void linkedStylesheetsAreInlined() {
+        String html = "<head><link rel=\"stylesheet\" href=\"a.css\"><link rel=stylesheet href='b.css'></head>";
+        assertEquals("<head><style>p{}</style><link rel=stylesheet href='b.css'></head>", UiWatch.inlineStyles(html, Map.of("a.css", "p{}")));
+    }
+
+    /** 台本の読めない行は、行番号つきで知らせる。 */
+    @Test
+    void aBadScriptLineIsReportedWithItsNumber() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> UiWatch.plan("sampling 50 1000\n200 jump 1 2\n", Path.of(".")));
+        assertTrue(e.getMessage().contains("2 行目"), e.getMessage());
+    }
+}

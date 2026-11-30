@@ -10,9 +10,9 @@ import java.util.List;
 final class UiReplay {
     private UiReplay() {}
 
-    /** 標本 1 つ分: 時刻・面ごとの写し・それより前に渡した最後の入力（無ければ null）。 */
+    /** 標本 1 つ分: 時刻・面ごとの写し・それより前に渡した最後の入力（無ければ null）・その時刻の面（画面を書き出すなら、この呼び出しの中で）。 */
     interface Visitor {
-        void sample(long t, UiSnapshot[] snapshots, String lastInput);
+        void sample(long t, UiSnapshot[] snapshots, String lastInput, WebViewSurface[] surfaces);
     }
 
     static void drive(WebViewSurface[] surfaces, InputScript script, Sampling sampling, boolean keepPixels, Visitor visitor) {
@@ -27,7 +27,7 @@ final class UiReplay {
                 if (sample) {
                     UiSnapshot[] snaps = new UiSnapshot[surfaces.length];
                     for (int i = 0; i < surfaces.length; i++) snaps[i] = UiSnapshot.capture(surfaces[i], keepPixels);
-                    visitor.sample(t, snaps, lastInput);
+                    visitor.sample(t, snaps, lastInput, surfaces);
                 }
                 while (next < steps.size() && steps.get(next).atMs() <= now) {
                     InputScript.Step step = steps.get(next++);

@@ -79,7 +79,7 @@ public final class UiDiff {
         int[] counts = new int[Layer.values().length];
         try (WebViewSurface a = before.open(); WebViewSurface b = after.open()) {
             UiReplay.drive(new WebViewSurface[] {a, b}, script, sampling, true,
-                    (t, snaps, last) -> compare(snaps[0], snaps[1], t, first, counts, last));
+                    (t, snaps, last, surfaces) -> compare(snaps[0], snaps[1], t, first, counts, last));
         }
         return result(sampling, first, counts);
     }
@@ -100,12 +100,12 @@ public final class UiDiff {
         try (WebViewSurface b = after.open()) {
             int[] i = {0};
             UiReplay.drive(new WebViewSurface[] {b}, script, sampling, false,
-                    (t, snaps, last) -> compare(base.get(i[0]++), snaps[0], t, first, counts, last));
+                    (t, snaps, last, surfaces) -> compare(base.get(i[0]++), snaps[0], t, first, counts, last));
         }
         return result(sampling, first, counts);
     }
 
-    private static UiDiff result(Sampling sampling, Map<Layer, Finding> first, int[] counts) {
+    static UiDiff result(Sampling sampling, Map<Layer, Finding> first, int[] counts) {
         Map<Layer, Finding> out = new EnumMap<>(Layer.class);
         for (var e : first.entrySet()) {
             Finding f = e.getValue();
@@ -114,7 +114,9 @@ public final class UiDiff {
         return new UiDiff(sampling, out);
     }
 
-    private static void compare(UiSnapshot a, UiSnapshot b, long t, Map<Layer, Finding> first, int[] counts, String lastInput) {
+    /** 標本 1 つの層ごとの差を数え、層ごとに最初の差を覚える。その標本の層ごとの差（違わない層は空）を返す（報告が使う）。 */
+    static Map<Layer, List<String>> compare(UiSnapshot a, UiSnapshot b, long t, Map<Layer, Finding> first, int[] counts, String lastInput) {
+        Map<Layer, List<String>> at = new EnumMap<>(Layer.class);
         for (Layer layer : Layer.values()) {
             List<String> d = switch (layer) {
                 case DOM -> UiSnapshot.domDiff(a, b);
@@ -122,10 +124,12 @@ public final class UiDiff {
                 case GEOMETRY -> UiSnapshot.geometryDiff(a, b);
                 case PIXELS -> UiSnapshot.pixelDiff(a, b);
             };
+            at.put(layer, d);
             if (d.isEmpty()) continue;
             counts[layer.ordinal()]++;
             first.putIfAbsent(layer, new Finding(layer, t, 0, List.copyOf(d), lastInput));
         }
+        return at;
     }
 
     /** どの層も違わなかったか。 */

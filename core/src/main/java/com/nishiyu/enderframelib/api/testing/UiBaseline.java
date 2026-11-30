@@ -49,7 +49,7 @@ public final class UiBaseline {
         Objects.requireNonNull(uiCase, "uiCase");
         List<UiSnapshot> out = new ArrayList<>();
         try (WebViewSurface s = uiCase.open()) {
-            UiReplay.drive(new WebViewSurface[] {s}, script, sampling, false, (t, snaps, last) -> out.add(snaps[0]));
+            UiReplay.drive(new WebViewSurface[] {s}, script, sampling, false, (t, snaps, last, surfaces) -> out.add(snaps[0]));
         }
         return new UiBaseline(sampling, UiReplay.fingerprint(script), List.copyOf(out));
     }
