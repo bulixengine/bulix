@@ -126,22 +126,21 @@ public class ScrollTranslateTest {
             List<Frame> out = new ArrayList<>();
             long now = 1000;
             view.frame(now, backend, true);
-            String sid = backend.sessionId();
             for (int step = 0; step < steps; step++) {
                 switch (rnd.nextInt(10)) {
                     case 0, 1, 2 -> {
-                        view.mouseMove(rnd.nextInt(W), rnd.nextInt(H), sid);
-                        view.scroll(0, rnd.nextInt(7) - 3, sid);
+                        view.mouseMove(rnd.nextInt(W), rnd.nextInt(H));
+                        view.scroll(0, rnd.nextInt(7) - 3);
                     }
                     case 3 -> {
-                        view.mouseMove(rnd.nextInt(W), rnd.nextInt(H), sid);
-                        view.scroll(rnd.nextInt(5) - 2, 0, sid);
+                        view.mouseMove(rnd.nextInt(W), rnd.nextInt(H));
+                        view.scroll(rnd.nextInt(5) - 2, 0);
                     }
                     case 4 -> {
                         HtmlNode n = view.root().getNodeById("r" + rnd.nextInt(40));
                         ((HtmlElement) n).setAttribute("class", new String[]{"row", "row hot", "row m", "row hot m"}[rnd.nextInt(4)]);
                     }
-                    case 5 -> view.mouseMove(rnd.nextInt(W), rnd.nextInt(H), sid);
+                    case 5 -> view.mouseMove(rnd.nextInt(W), rnd.nextInt(H));
                     case 6 -> {
                         HtmlNode n = view.root().getNodeById("r" + rnd.nextInt(40));
                         n.setTextContent("changed " + rnd.nextInt(1000) + (rnd.nextBoolean() ? " with some extra words to wrap" : ""));

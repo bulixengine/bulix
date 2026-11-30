@@ -37,12 +37,11 @@ class ScrollContainerPatchTest {
             long now = 1000;
             view.frame(now, backend, true);
             DisplayScene scene0 = view.ui().scene();
-            String sid = backend.sessionId();
             Random rnd = new Random(8);
             for (int step = 0; step < 100; step++) {
                 double mx = 20 + rnd.nextInt(200), my = 40 + rnd.nextInt(150);
-                view.mouseMove(mx, my, sid);
-                view.scroll(0, rnd.nextInt(9) - 4, sid);
+                view.mouseMove(mx, my);
+                view.scroll(0, rnd.nextInt(9) - 4);
                 now += 16;
                 view.frame(now, backend, true);
                 assertSame(scene0, view.ui().scene(), "入れ子スクロールでも DisplayScene を作り直さない step " + step);

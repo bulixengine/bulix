@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** ゲーム内の再描画スキップ（MinecraftHostSurface）が頼る「動いているアニメがあるか」の判定。 */
+/** 「動いているアニメがあるか」の判定（ビューの補間の状態から。M4-2a で描画器の口からビューへ移した）。 */
 class ActiveAnimationTest {
 
     private static final String STATIC = "<html><body style='margin:0'>"
@@ -24,8 +24,8 @@ class ActiveAnimationTest {
         StandaloneView v = new StandaloneView(STATIC, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
-            assertFalse(cpu.hasActiveAnimation(1000));
-            assertFalse(cpu.hasActiveAnimation(60_000));
+            assertFalse(v.ui().hasActiveAnimation(1000));
+            assertFalse(v.ui().hasActiveAnimation(60_000));
         }
     }
 
@@ -34,8 +34,8 @@ class ActiveAnimationTest {
         StandaloneView v = new StandaloneView(LOOP, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
-            assertTrue(cpu.hasActiveAnimation(1000));
-            assertTrue(cpu.hasActiveAnimation(600_000));
+            assertTrue(v.ui().hasActiveAnimation(1000));
+            assertTrue(v.ui().hasActiveAnimation(600_000));
         }
     }
 
@@ -44,10 +44,10 @@ class ActiveAnimationTest {
         StandaloneView v = new StandaloneView(HOVER, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
-            v.mouseMove(10, 10, cpu.sessionId());
+            v.mouseMove(10, 10);
             v.frame(1016, cpu, false);
-            assertTrue(cpu.hasActiveAnimation(1016));
-            assertFalse(cpu.hasActiveAnimation(2000));
+            assertTrue(v.ui().hasActiveAnimation(1016));
+            assertFalse(v.ui().hasActiveAnimation(2000));
         }
     }
 }

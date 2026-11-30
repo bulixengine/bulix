@@ -15,9 +15,14 @@ class LazyCpuLayerTest {
     private static final String HEAD = "<html><body style='margin:0'>";
 
     private static LwjglGlRenderBackend render(String body) {
+        return render(body, com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
+    }
+
+    /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描く。 */
+    private static LwjglGlRenderBackend render(String body, int depth) {
         LwjglGlRenderBackend b;
         try {
-            b = new LwjglGlRenderBackend(64, 64, 1f);
+            b = new LwjglGlRenderBackend(64, 64, 1f).maxLayerDepth(depth);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return null;
@@ -45,11 +50,9 @@ class LazyCpuLayerTest {
                 + "<div style='opacity:.7;width:40px;height:40px;background:#cc3300'>"
                 + "<div style='opacity:.6;width:30px;height:30px;background:#33cc00'>"
                 + "<div style='opacity:.5;width:20px;height:20px;background:#ffffff'></div></div></div></div>";
-        int saved = LwjglGlRenderBackend.maxLayerDepth;
         LwjglGlRenderBackend b = null;
         try {
-            LwjglGlRenderBackend.maxLayerDepth = 3;
-            b = render(body);
+            b = render(body, 3);
             assertTrue(b.cpuPixelsAllocated(), "上限を絞ったのに CPU の層に落ちなかった");
             assertTrue(b.overlayTextureAllocated(), "CPU が塗ったのに重ね用テクスチャが無い");
             SoftwareRenderBackend ref = SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 1f, 10_000L);
@@ -61,7 +64,6 @@ class LazyCpuLayerTest {
             }
             assertTrue(worst <= 3, "CPU 版と画素が違う: 最大差 " + worst);
         } finally {
-            LwjglGlRenderBackend.maxLayerDepth = saved;
             if (b != null) b.close();
         }
     }
@@ -79,39 +81,13 @@ class LazyCpuLayerTest {
     }
 
     @Test
-    void sessionAndAnimationQueriesDoNotGoThroughTheCpuRenderer() throws Exception {
-        LwjglGlRenderBackend a = render("<div style='width:10px;height:10px;background:#f00'></div>");
-        LwjglGlRenderBackend b = render("<div style='width:10px;height:10px;background:#0f0'></div>");
-        try {
-            assertTrue(a.sessionId().startsWith("gl-"), a.sessionId());
-            assertNotEquals(a.sessionId(), b.sessionId());
-        } finally {
-            a.close();
-            b.close();
-        }
-        // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む・
-        // （フォント／画像は PaintResources を共有）だけ。セッション名とアニメーションの問い合わせは自前
+    void fontAndImageQueriesDoNotGoThroughTheCpuRenderer() throws Exception {
+        // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む
+        // （フォント／画像は PaintResources を共有）。補間の状態はフレームのシーンが持つビューの表で、描画器はセッションの名前を持たない（M4-2a）
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
                 "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/LwjglGlRenderBackend.java"));
-        for (String banned : new String[]{"cpu.sessionId(", "cpu.hasActiveAnimation(", "cpu.fonts(", "cpu.images("}) {
+        for (String banned : new String[]{"sessionId(", "hasActiveAnimation(", "cpu.fonts(", "cpu.images("}) {
             assertFalse(src.contains(banned), banned + " が戻っている");
-        }
-    }
-
-    @Test
-    void animationQueryUsesTheBackendsOwnSession() {
-        LwjglGlRenderBackend still = render("<div style='width:10px;height:10px;background:#f00'></div>");
-        LwjglGlRenderBackend moving = render("<style>@keyframes s{from{opacity:0}to{opacity:1}}</style>"
-                + "<div style='width:10px;height:10px;background:#f00;animation:s 1s linear infinite'></div>");
-        try {
-            assertFalse(still.hasActiveAnimation(10_000L));
-            // 描いたあとの同じバックエンドで、動いている補間を動いていると答える
-            moving.render(TestItems.sceneFrame(HEAD + "<style>@keyframes s{from{opacity:0}to{opacity:1}}</style>"
-                    + "<div style='width:10px;height:10px;background:#f00;animation:s 1s linear infinite'></div></body></html>", 64, 64).at(10_000L));
-            assertTrue(moving.hasActiveAnimation(10_500L));
-        } finally {
-            still.close();
-            moving.close();
         }
     }
 }

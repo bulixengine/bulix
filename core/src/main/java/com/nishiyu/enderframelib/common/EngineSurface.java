@@ -351,12 +351,12 @@ public final class EngineSurface implements WebViewSurface {
     @Override public int requestAnimationFrame(DoubleConsumer cb) { return cb == null ? -1 : view.timers().requestAnimationFrame(cb::accept); }
     @Override public boolean cancelAnimationFrame(int id) { return view.timers().cancelAnimationFrame(id); }
 
-    @Override public void mouseMove(double x, double y) { view.mouseMove(x, y, backend.sessionId()); }
+    @Override public void mouseMove(double x, double y) { view.mouseMove(x, y); }
     @Override public void mouseLeave() { view.mouseLeave(); }
     @Override
     public void mouseButton(MouseButton button, boolean down) {
         if (button == null) throw new NullPointerException("button");
-        view.mouseButton(down, button.glfwButton(), backend.sessionId());
+        view.mouseButton(down, button.glfwButton());
     }
 
     @Override
@@ -366,7 +366,7 @@ public final class EngineSurface implements WebViewSurface {
             @Override public void set(String text) { clipboard.set(text); }
         });
     }
-    @Override public boolean scroll(double nx, double ny) { return view.scroll(nx, ny, backend.sessionId()); }
+    @Override public boolean scroll(double nx, double ny) { return view.scroll(nx, ny); }
     @Override public void keyDown(int key, int mods) { view.keyDown(key, mods); }
     @Override public void keyUp(int key, int mods) { view.keyUp(key, mods); }
     @Override public boolean charTyped(int codePoint) { return view.charTyped(codePoint); }

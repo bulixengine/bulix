@@ -57,12 +57,12 @@ class V3ViewTest {
                 switch (rnd.nextInt(7)) {
                     case 0, 1 -> {
                         double x = rnd.nextInt(W), y = rnd.nextInt(H);
-                        sv.mouseMove(x, y, "s");
+                        sv.mouseMove(x, y);
                         op = "move " + x + "," + y;
                     }
                     case 2 -> {
-                        sv.mouseMove(60, 180, "s");
-                        sv.scroll(0, rnd.nextBoolean() ? -1 : 1, "s");
+                        sv.mouseMove(60, 180);
+                        sv.scroll(0, rnd.nextBoolean() ? -1 : 1);
                         op = "wheel";
                     }
                     case 3 -> {
@@ -82,9 +82,9 @@ class V3ViewTest {
                         op = "resize";
                     }
                     default -> {
-                        sv.mouseMove(30, 20, "s");
-                        sv.mouseButton(true, "s");
-                        sv.mouseButton(false, "s");
+                        sv.mouseMove(30, 20);
+                        sv.mouseButton(true);
+                        sv.mouseButton(false);
                         op = "click";
                     }
                 }
@@ -227,11 +227,11 @@ class V3ViewTest {
         try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
-            sv.mouseMove(4, 4, "s"); // .list の padding の上（.item の外）
+            sv.mouseMove(4, 4); // .list の padding の上（.item の外）
             sv.frame(1016, live, true);
             assertEquals(0xFFCC0000, live.pixmap().get(200, 20), "祖先の :hover で子孫の背景が変わる");
             assertSame("ホバーの後", sv, live);
-            sv.mouseMove(W - 2, H - 2, "s");
+            sv.mouseMove(W - 2, H - 2);
             sv.frame(1032, live, true);
             assertEquals(0xFFFFFFFF, live.pixmap().get(200, 20), "ホバーが外れたら戻る");
         }

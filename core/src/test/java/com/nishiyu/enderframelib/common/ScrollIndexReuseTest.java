@@ -38,11 +38,10 @@ class ScrollIndexReuseTest {
             long now = 1000;
             view.frame(now, backend, true);
             DisplayScene initialScene = view.ui().scene();
-            String sid = backend.sessionId();
             Random rnd = new Random(5);
             for (int step = 0; step < 120; step++) {
-                view.mouseMove(rnd.nextBoolean() ? 60 : 250, rnd.nextInt(H), sid);
-                view.scroll(0, rnd.nextInt(7) - 3, sid);
+                view.mouseMove(rnd.nextBoolean() ? 60 : 250, rnd.nextInt(H));
+                view.scroll(0, rnd.nextInt(7) - 3);
                 now += 16;
                 view.frame(now, backend, true);
                 assertSame(initialScene, view.ui().scene(), "スクロール中に DisplayScene を作り直さない step " + step);
@@ -69,12 +68,11 @@ class ScrollIndexReuseTest {
         StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
         try (var backend = new MutationScenario.NoDraw()) {
             view.frame(1000, backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(60, 100, sid);
+            view.mouseMove(60, 100);
             Object rootBefore = view.ui().scene().root;
             List<TestItem> before = TestItems.of(view.ui());
             PaintOffsets beforeOff = TestItems.offsets(view.ui()).snapshot();
-            view.scroll(0, -2, sid);
+            view.scroll(0, -2);
             view.frame(1016, backend, true);
             List<TestItem> after = TestItems.of(view.ui());
             PaintOffsets afterOff = TestItems.offsets(view.ui());

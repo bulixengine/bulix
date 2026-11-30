@@ -86,12 +86,12 @@ class GoldenFrameTest {
                 }
                 v.ui().setHoveredElement(null);
                 record(out, doc + "/leave", v, sw, t += 16);
-                v.mouseMove(400, 300, sw.sessionId());
+                v.mouseMove(400, 300);
                 for (int i = 0; i < 3; i++) {
-                    v.scroll(0, -3, sw.sessionId()); // 負が下方向
+                    v.scroll(0, -3); // 負が下方向
                     record(out, doc + "/scroll" + i, v, sw, t += 16);
                 }
-                v.scroll(0, 9, sw.sessionId());
+                v.scroll(0, 9);
                 record(out, doc + "/scrollBack", v, sw, t += 16);
             }
             // スクロールの慣性は実時間に依るので、スクロールしない新しいビューで幅の変更と再構築を取る

@@ -1,26 +1,21 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * テストの道具: GPU の描画器と同じ形で {@link SceneRasterizer} を回す（図形・層をまず偽の画布 {@link GpuSink} へ渡し、
  * 受け取られなかった図形だけを CPU の画素へ描く。M3b-4.28 で {@code SoftwareRenderBackend#renderOnto} を消した代わり）。
  */
 final class OverPainter implements AutoCloseable {
-    private static final AtomicInteger SESSIONS = new AtomicInteger();
-
-    private final String session = "over-" + SESSIONS.incrementAndGet();
     final SceneRasterizer raster;
 
     OverPainter(int cssW, int cssH, float dpr) {
-        this.raster = new SceneRasterizer(cssW, cssH, dpr, session, new PaintResources(), SceneRasterizer.Switches.DEFAULT);
+        this.raster = new SceneRasterizer(cssW, cssH, dpr, new PaintResources(), SceneRasterizer.Switches.DEFAULT);
     }
 
     /** CPU の画素だけで描く（CPU の描画器と同じ）。 */
@@ -40,5 +35,5 @@ final class OverPainter implements AutoCloseable {
     boolean isRootAllocated() { return raster.isRootAllocated(); }
 
     @Override
-    public void close() { CssAnimator.clearSession(session); }
+    public void close() { }
 }

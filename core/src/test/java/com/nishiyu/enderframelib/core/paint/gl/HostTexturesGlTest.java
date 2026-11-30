@@ -220,7 +220,7 @@ class HostTexturesGlTest {
             asked.incrementAndGet();
             return new TextureRef(1, 4, 4);
         });
-        SoftwareRenderBackend cpu = new SoftwareRenderBackend(40, 40, 1f, "host-test", resources);
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(40, 40, 1f, resources);
         SoftwareRendering.renderHtml(page("<img src='item:minecraft:diamond' style='display:block;width:20px;height:20px'>"
                 + "<div style='font:16px sans-serif'>text</div>"), 40, 40, T0, cpu);
         assertEquals(0, asked.get());

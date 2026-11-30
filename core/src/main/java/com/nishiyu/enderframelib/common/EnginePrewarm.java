@@ -53,11 +53,11 @@ public final class EnginePrewarm {
             NullBackend b = new NullBackend();
             long t = 1000;
             v.frame(t, b, true);
-            v.mouseMove(60, 40, "prewarm");
+            v.mouseMove(60, 40);
             for (int i = 0; i < 4; i++) v.frame(t += 16, b, true);
-            v.mouseMove(300, 200, "prewarm");
+            v.mouseMove(300, 200);
             for (int i = 0; i < 4; i++) v.frame(t += 16, b, true);
-            v.scroll(0, -3, "prewarm");
+            v.scroll(0, -3);
             for (int i = 0; i < 2; i++) v.frame(t += 16, b, true);
         } finally {
             v.close();

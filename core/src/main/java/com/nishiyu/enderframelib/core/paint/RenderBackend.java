@@ -47,11 +47,6 @@ public interface RenderBackend extends AutoCloseable {
         PngEncoder.write(file, pixmap());
     }
 
-    /** 補間状態（CssAnimator）の持ち主の ID。ヒットテストが変形中の要素を引くのに使う。持たない実装は空。 */
-    default String sessionId() {
-        return "";
-    }
-
     /** 保持している資源を解放する。既定は何もしない。 */
     @Override
     default void close() {

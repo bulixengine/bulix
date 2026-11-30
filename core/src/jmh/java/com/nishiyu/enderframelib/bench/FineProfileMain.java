@@ -267,13 +267,13 @@ public final class FineProfileMain {
             }
             case "scrollhover" -> {
                 // スクロールを 1 度起こして保持層を作らせたあと、画面外の項目の :hover を往復する（記録フレームの走査コスト）
-                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1], backend.sessionId());
-                if (i == -599 || i == -598) v.scroll(0, -1, backend.sessionId()); // 負が下方向（先頭では上へは動かない）
+                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
+                if (i == -599 || i == -598) v.scroll(0, -1); // 負が下方向（先頭では上へは動かない）
                 if (i >= -597) v.ui().setHoveredElement(t.hoverIds[i & 1]);
             }
             case "scroll" -> {
-                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1], backend.sessionId());
-                v.scroll(0, (i & 1) == 0 ? 1 : -1, backend.sessionId());
+                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
+                v.scroll(0, (i & 1) == 0 ? 1 : -1);
             }
             case "textbtn" -> t.buttonText.setData((i & 1) == 0 ? "Buy now A" : "Buy now B");
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A with text " + (i & 7) : "Row item B with text " + (i & 7));

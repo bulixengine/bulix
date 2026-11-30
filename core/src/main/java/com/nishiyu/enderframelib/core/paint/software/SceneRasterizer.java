@@ -89,11 +89,11 @@ public final class SceneRasterizer {
     /** 診断用: 差分描画したフレーム・全面描画したフレームの累計と、差分描画で塗り直さなかった画素・クリップの外で省いた項目の累計。 */
     long partialFrames, fullFrames, untouchedPixels, culledItems;
 
-    /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はセッション {@code sessionId} のもの。 */
-    public SceneRasterizer(int cssW, int cssH, float dpr, String sessionId, PaintResources resources, Switches switches) {
+    /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はフレームのシーンが持つビューの表（M4-2a）。 */
+    public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches) {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
-        this.walker = new SceneWalker(java.util.Objects.requireNonNull(sessionId, "sessionId"));
+        this.walker = new SceneWalker();
         this.dpr = dpr;
         this.frame = Matrix2D.scale(dpr, dpr);
         this.raster = new CpuRaster(Math.max(1, Math.round(cssW * dpr)), Math.max(1, Math.round(cssH * dpr)));

@@ -186,12 +186,12 @@ class ArchitectureHealthTest {
     static final List<String> L4_ROOTS = List.of(
             "core/src/main/java/com/nishiyu/enderframelib/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java");
     /**
-     * L4 の行数の合計の上限（M3b-5b の実測 34,111 行。`wc -l` では {@code core.paint} 29,343・core-gl 1,592・core-vulkan 3,175）。増やさず、{@value #LINE_SLACK} 行を
+     * L4 の行数の合計の上限（M4-2a の実測 33,995 行。`wc -l` では {@code core.paint} 29,241・core-gl 1,585・core-vulkan 3,168。M3b-5b は 34,111 行）。増やさず、{@value #LINE_SLACK} 行を
      * 超えて減ったら下げる。M0 前（{@code 085d12e4}）は 31,902 行（{@code core.paint} 26,847）で、以前の完了ゲート「30% 以上の削減」は内訳から
      * 導いた値でなく届かないので取り下げた（決定 R。M0 前と比べた削減は MOD の旧レンダラの撤去〔M3a〕の分。シーンの型は表示項目の列と描画用の木を
      * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。
      */
-    static final int MAX_L4_LINES = 34_111;
+    static final int MAX_L4_LINES = 33_995;
 
     @Test
     void l4CodeStaysWithinBudget() throws IOException {
@@ -604,6 +604,29 @@ class ArchitectureHealthTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), MINECRAFT_SYNC_STATE)) bad.add(root + "/" + hit);
         }
         assertEquals(List.of(), bad, "Minecraft のサーバー同期の状態がコアに戻った（MOD の SessionContext が持つ。計画書 §3.6 M4-1）");
+    }
+
+    // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
+
+    /**
+     * M4-2a で消した、セッションの名前で補間の状態を引くプロセス共有の表とその口（ホストが差し込む置き場・ビューが描画器の名前に合わせる口・
+     * 描画器の名前と「動いている補間があるか」の問い合わせ）。補間の状態は {@code UiView#cssAnimations()} がビューごとに持ち、描画は
+     * {@code SceneSource#animations()} から読む。描画器はセッションの名前を持たない。
+     */
+    static final Pattern SESSION_KEYED_ANIMATION = Pattern.compile(
+            "\\b(adoptSessionId|hasSessionState|peekNodeState|clearSession|animationStateStore|StateStore|anyActiveAt)\\b|CssAnimator\\.states\\(");
+
+    @Test
+    void animationStatesBelongToTheView() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : PURE_JAVA_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), SESSION_KEYED_ANIMATION)) bad.add(root + "/" + hit);
+        }
+        Pattern backendSession = Pattern.compile("\\bsessionId\\b|\\bSESSIONS\\b|hasActiveAnimation\\(");
+        for (String dir : List.of("core/src/main/java/com/nishiyu/enderframelib/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
+            for (String hit : checkCodeLines(repoRoot().resolve(dir), backendSession)) bad.add(dir + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "補間の状態をセッションの名前で引く共有の表か、描画器のセッションの名前が戻った（ビューが持つ。計画書 §3.6 M4-2a）");
     }
 
     // ---- 10b. 旧 TextShaper の記憶が戻らない（M5-5。計画書 §3.7） ----

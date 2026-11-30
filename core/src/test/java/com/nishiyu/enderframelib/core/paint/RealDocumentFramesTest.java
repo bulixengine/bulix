@@ -85,27 +85,27 @@ class RealDocumentFramesTest {
             // ホバー: :hover の規則が掛かる項目（interactiveState）の中心へ、実際の入力の経路でマウスを動かす
             List<double[]> targets = hoverTargets(v);
             for (int i = 0; i < targets.size(); i++) {
-                v.mouseMove(targets.get(i)[0], targets.get(i)[1], backend.sessionId());
+                v.mouseMove(targets.get(i)[0], targets.get(i)[1]);
                 rec.frame("hover" + i + "a", t[0] += 40);   // 遷移の途中
                 rec.frame("hover" + i + "b", t[0] += 400);  // 遷移の確定後
             }
-            v.mouseMove(-50, -50, backend.sessionId());
+            v.mouseMove(-50, -50);
             rec.frame("leave", t[0] += 400);
 
             // スクロール: 画面の中央（文書そのもの）と、見えている最初のスクロールコンテナ
-            v.mouseMove(W / 2.0, H / 2.0, backend.sessionId());
-            v.scroll(0, -3, backend.sessionId()); // 負が下方向
+            v.mouseMove(W / 2.0, H / 2.0);
+            v.scroll(0, -3); // 負が下方向
             rec.frame("scrollA", t[0] += 16);
             rec.frame("scrollB", t[0] += 300);
             double[] sc = firstScrollContainer(v);
             if (sc != null) {
-                v.mouseMove(sc[0], sc[1], backend.sessionId());
-                v.scroll(0, -2, backend.sessionId());
+                v.mouseMove(sc[0], sc[1]);
+                v.scroll(0, -2);
                 rec.frame("innerScrollA", t[0] += 16);
                 rec.frame("innerScrollB", t[0] += 300);
             }
-            v.mouseMove(-50, -50, backend.sessionId());
-            v.scroll(0, 9, backend.sessionId());
+            v.mouseMove(-50, -50);
+            v.scroll(0, 9);
             rec.frame("scrollBack", t[0] += 300);
 
             // 文字の変更（ボタンの外の最初の文字。長さの違う 2 つへ）

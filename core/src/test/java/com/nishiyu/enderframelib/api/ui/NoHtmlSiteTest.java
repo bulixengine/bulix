@@ -235,16 +235,15 @@ class NoHtmlSiteTest {
             );
 
             try (var cpu = new SoftwareRenderBackend(640, 360, 1f)) {
-                String session = cpu.sessionId();
                 view.frame(0, cpu, true);
                 assertEquals("#0f172a", body.getStyle().getPropertyValue("background"));
 
-                clickStandaloneElement(view, cpu, session, $("#tab-settings", body), 16);
+                clickStandaloneElement(view, cpu, $("#tab-settings", body), 16);
                 Element themeBtn = $("#btn-switch-theme", body);
                 assertNotNull(themeBtn);
                 assertEquals("Switch to Light Theme", themeBtn.getTextContent());
 
-                clickStandaloneElement(view, cpu, session, themeBtn, 48);
+                clickStandaloneElement(view, cpu, themeBtn, 48);
                 assertEquals("#f1f5f9", body.getStyle().getPropertyValue("background"));
                 assertEquals("#0f172a", body.getStyle().getPropertyValue("color"));
                 assertEquals("Switch to Dark Theme", themeBtn.getTextContent());
@@ -254,14 +253,14 @@ class NoHtmlSiteTest {
         }
     }
 
-    private static void clickStandaloneElement(StandaloneView view, SoftwareRenderBackend cpu, String session, Element target, long nowMs) {
+    private static void clickStandaloneElement(StandaloneView view, SoftwareRenderBackend cpu, Element target, long nowMs) {
         assertNotNull(target);
         DOMRect r = target.getBoundingClientRect();
         assertFalse(r.isEmpty());
-        view.mouseMove(r.x() + r.width() / 2.0, r.y() + r.height() / 2.0, session);
+        view.mouseMove(r.x() + r.width() / 2.0, r.y() + r.height() / 2.0);
         view.frame(nowMs, cpu, false);
-        view.mouseButton(true, session);
-        view.mouseButton(false, session);
+        view.mouseButton(true);
+        view.mouseButton(false);
         view.frame(nowMs + 16, cpu, false);
     }
 

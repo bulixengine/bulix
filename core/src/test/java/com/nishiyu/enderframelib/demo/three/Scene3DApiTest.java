@@ -35,9 +35,9 @@ class Scene3DApiTest {
     }
 
     private void click(double x, double y) {
-        view.mouseMove(x, y, "t");
-        view.mouseButton(true, "t");
-        view.mouseButton(false, "t");
+        view.mouseMove(x, y);
+        view.mouseButton(true);
+        view.mouseButton(false);
     }
 
     @Test
@@ -79,11 +79,11 @@ class Scene3DApiTest {
         Mesh box = setUp();
         List<String> log = new ArrayList<>();
         box.onPointerEnter(h -> log.add("enter")).onPointerLeave(h -> log.add("leave"));
-        view.mouseMove(200, 100, "t");
+        view.mouseMove(200, 100);
         scene.updateHover();
-        view.mouseMove(205, 100, "t");
+        view.mouseMove(205, 100);
         scene.updateHover();
-        view.mouseMove(105, 55, "t"); // 間引かれて mousemove が来なくても、見直しで外れたと分かる
+        view.mouseMove(105, 55); // 間引かれて mousemove が来なくても、見直しで外れたと分かる
         scene.updateHover();
         assertEquals(List.of("enter", "leave"), log);
     }
@@ -95,10 +95,10 @@ class Scene3DApiTest {
         int[] clicks = {0};
         box.onClick(h -> clicks[0]++);
         double x0 = scene.camera().position()[0];
-        view.mouseMove(200, 100, "t");
-        view.mouseButton(true, "t");
-        view.mouseMove(240, 100, "t");
-        view.mouseButton(false, "t");
+        view.mouseMove(200, 100);
+        view.mouseButton(true);
+        view.mouseMove(240, 100);
+        view.mouseButton(false);
         assertNotEquals(x0, scene.camera().position()[0], "ドラッグでカメラが回る");
         assertEquals(0, clicks[0]);
     }

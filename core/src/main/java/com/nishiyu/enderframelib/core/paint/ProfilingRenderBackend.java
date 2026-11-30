@@ -53,11 +53,6 @@ public final class ProfilingRenderBackend implements RenderBackend {
     }
 
     @Override
-    public String sessionId() {
-        return delegate.sessionId();
-    }
-
-    @Override
     public void close() {
         delegate.close();
     }

@@ -424,11 +424,11 @@ class IncrementalVsFullTest {
             v.frame(now, be, true);
             java.util.function.Supplier<Integer> bg = () -> TestItems.of(v.ui()).stream().filter(i -> i.id().equals("bg_root")).map(i -> i.bgColor()).findFirst().orElse(0);
             int normal = bg.get();
-            v.mouseMove(10, 10, be.sessionId());
+            v.mouseMove(10, 10);
             v.frame(now += 50, be, true);
             int hovered = bg.get();
-            v.mouseMove(10, 235, be.sessionId()); // 行の外（body の余白）へ出ると、body 自身のホバーも外れる文書にするため下の空きへ
-            v.mouseMove(330, 100, be.sessionId());
+            v.mouseMove(10, 235); // 行の外（body の余白）へ出ると、body 自身のホバーも外れる文書にするため下の空きへ
+            v.mouseMove(330, 100);
             v.frame(now += 50, be, true);
             assertEquals(true, hovered != normal, "ホバーで背景が変わる前提");
             assertEquals(normal, (int) bg.get());
@@ -458,9 +458,9 @@ class IncrementalVsFullTest {
             v.frame(now, be, true);
             var before = clipsOf(v, "c2");
             assertEquals(true, before.values().stream().allMatch(java.util.Objects::nonNull), "下端をまたぐセルはスクロールする箱で切られる前提: " + before);
-            v.mouseMove(50, 95, be.sessionId()); // c2（下端をまたぐ）の上
+            v.mouseMove(50, 95); // c2（下端をまたぐ）の上
             v.frame(now += 50, be, true);
-            v.mouseMove(300, 230, be.sessionId()); // 外へ
+            v.mouseMove(300, 230); // 外へ
             v.frame(now += 50, be, true);
             var incremental = clipsOf(v, "c2");
             v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
@@ -501,10 +501,10 @@ class IncrementalVsFullTest {
             long now = 1000;
             v.frame(now, be, true);
             var sc = v.root().ownerDocument.getElementById("sc");
-            v.mouseMove(100, 100, be.sessionId());
+            v.mouseMove(100, 100);
             List<Float> seen = new ArrayList<>();
             for (double notch : new double[] {-1, -3, 2}) {
-                v.scroll(0, notch, be.sessionId());
+                v.scroll(0, notch);
                 for (int i = 0; i < 40; i++) {
                     v.frame(now += 7 + (i % 3) * 5, be, true); // フレームの間隔を揺らす（減速の割合が毎回違う）
                     seen.add(v.ui().scrollState().getScrollY(sc));

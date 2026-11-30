@@ -31,7 +31,6 @@ class FrameBoundarySnapshotTest {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { return null; }
         @Override public float devicePixelRatio() { return 1f; }
-        @Override public String sessionId() { return "s7-test"; }
         @Override public void close() {}
     }
 

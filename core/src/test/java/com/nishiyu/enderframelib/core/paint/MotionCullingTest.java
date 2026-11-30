@@ -112,7 +112,7 @@ class MotionCullingTest {
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
             v.frame(t += 16, b, true);
-            int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
@@ -146,12 +146,12 @@ class MotionCullingTest {
             assertTrue(b.prepare(v.ui().renderFrame(null, null, t + 16)).needsRepaint(),
                     "見えない節が変わったフレームは描く（前の描画を持ち続ける描画先も走査する）");
             v.frame(t += 16, b, true);
-            int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えない節だけが変わったフレームに補間が始まる: " + Arrays.toString(live));
             v.frame(t += 3000, b, true); // 補間（1 秒）は終わっている
             assertTrue(v.scrollToAnchor("c500"), "前提: スクロールして見せる");
             v.frame(t += 16, b, true);
-            int[] after = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            int[] after = v.ui().cssAnimations().liveNodes(t + 1);
             assertTrue(Arrays.stream(after).noneMatch(n -> n == node), "見えたときに遅れて補間が始まらない: " + Arrays.toString(after));
         }
     }
@@ -159,7 +159,7 @@ class MotionCullingTest {
     /** 描画器 {@code b} と同じ補間の状態で、新しい描画器がカリングせずに全面に描いた画素。 */
     private static int[] reference(StandaloneView v, SoftwareRenderBackend b, long t) {
         v.ui().setPaintOffset("z", 0.5f, 0f); // 利用者の平行移動: 全部を組む（中身の無い節なので絵は同じ）
-        try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
+        try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
             fresh.render(v.ui().renderFrame(null, null, t));
             return fresh.pixmap().pixels().clone();
         } finally {
@@ -242,7 +242,7 @@ class MotionCullingTest {
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
             v.frame(t += 16, b, true);
-            int[] live = CssAnimator.states(b.sessionId(), false).liveNodes(t + 1);
+            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
         }
     }

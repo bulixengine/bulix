@@ -28,9 +28,9 @@ class PartialRepaintOutsideSceneTest {
              StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             v.frame(t, twin, true);
-            v.mouseMove(200, 34, twin.sessionId());
-            v.mouseButton(true, twin.sessionId());
-            v.mouseButton(false, twin.sessionId());
+            v.mouseMove(200, 34);
+            v.mouseButton(true);
+            v.mouseButton(false);
             v.frame(t += 16, twin, true);
             long partialBefore = twin.partialBackend.partialFrames();
             for (int i = 0; i < 8; i++) {
@@ -56,7 +56,7 @@ class PartialRepaintOutsideSceneTest {
             long partialBefore = twin.partialBackend.partialFrames();
             double[][] at = {{40, 30}, {240, 110}, {40, 30}, {300, 20}, {240, 110}};
             for (double[] p : at) {
-                v.mouseMove(p[0], p[1], twin.sessionId());
+                v.mouseMove(p[0], p[1]);
                 v.frame(t += 16, twin, true);
             }
             check(twin, 6);

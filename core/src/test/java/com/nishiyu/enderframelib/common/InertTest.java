@@ -22,10 +22,10 @@ public class InertTest {
         return ids;
     }
 
-    private static void clickAt(StandaloneView v, String sessionId, double x, double y) {
-        v.mouseMove(x, y, sessionId);
-        v.mouseButton(true, sessionId);
-        v.mouseButton(false, sessionId);
+    private static void clickAt(StandaloneView v, double x, double y) {
+        v.mouseMove(x, y);
+        v.mouseButton(true);
+        v.mouseButton(false);
     }
 
     @Test
@@ -40,7 +40,6 @@ public class InertTest {
         StandaloneView v = new StandaloneView(html, 300, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(300, 200, 1f)) {
             v.frame(0, cpu, true);
-            String sid = cpu.sessionId();
 
             HtmlElement b = (HtmlElement) v.ui().rootNode().getElementById("b");
             AtomicInteger bClicks = new AtomicInteger();
@@ -53,7 +52,7 @@ public class InertTest {
 
             // inert 上のクリック・ホバーは効かず、フォーカスも移らない
             assertNull(v.ui().hitTest(20, 50));
-            clickAt(v, sid, 20, 50);
+            clickAt(v, 20, 50);
             assertEquals(0, bClicks.get());
             assertNull(v.ui().interactionState().hoveredNode());
             assertEquals("", v.focusedId());
@@ -75,7 +74,7 @@ public class InertTest {
             v.frame(16, cpu, true);
             assertFalse(b.isInert());
             assertEquals(List.of("a", "b", "c"), tabIds(v));
-            clickAt(v, sid, 20, 50);
+            clickAt(v, 20, 50);
             assertEquals(1, bClicks.get());
             assertEquals("b", v.focusedId());
 
@@ -104,7 +103,7 @@ public class InertTest {
             var hit = v.ui().hitTest(86, 36);
             assertNotNull(hit);
             assertEquals("under", hit.baseId());
-            clickAt(v, cpu.sessionId(), 86, 36);
+            clickAt(v, 86, 36);
             assertEquals(1, underClicks.get());
         }
     }
@@ -127,7 +126,6 @@ public class InertTest {
         StandaloneView v = new StandaloneView(html, 300, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(300, 200, 1f)) {
             v.frame(0, cpu, true);
-            String sid = cpu.sessionId();
 
             HtmlElement bg = (HtmlElement) v.ui().rootNode().getElementById("bg");
             HtmlElement dlg = (HtmlElement) v.ui().rootNode().getElementById("dlg");
@@ -150,13 +148,13 @@ public class InertTest {
 
             // 透明 backdrop でも背面のボタンはヒットテスト・クリック・フォーカス・ホイールを受けない
             assertNull(v.ui().hitTest(30, 20));
-            clickAt(v, sid, 30, 20);
+            clickAt(v, 30, 20);
             assertEquals(0, bgClicks.get());
             bg.focus();
             assertNotEquals("bg", v.focusedId());
 
-            v.mouseMove(30, 60, sid);
-            assertFalse(v.scroll(0, -1, sid));
+            v.mouseMove(30, 60);
+            assertFalse(v.scroll(0, -1));
             assertEquals(0f, v.ui().scrollState().getScrollY(scroller), 0.01f);
 
             // Tab はモーダル内だけを循環する
@@ -171,7 +169,7 @@ public class InertTest {
             v.frame(32, cpu, true);
             assertFalse(bg.isInert());
             assertEquals(List.of("bg"), tabIds(v));
-            clickAt(v, sid, 30, 20);
+            clickAt(v, 30, 20);
             assertEquals(1, bgClicks.get());
             assertEquals("bg", v.focusedId());
         }

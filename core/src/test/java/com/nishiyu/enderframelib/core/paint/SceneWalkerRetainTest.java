@@ -109,7 +109,7 @@ class SceneWalkerRetainTest {
     void rangeIsTheContentOfTheScrollContainerAndTheTokenSurvivesScrolling() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec plain = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
             Rec first = walk(v, walker, 1000L, (t, id) -> RetainPlan.RECORD);
@@ -123,8 +123,8 @@ class SceneWalkerRetainTest {
             assertEquals(List.of("plan RECORD", "begin at " + from, "end at " + to + " true"), first.calls);
 
             // スクロールだけ: 印は同じ（保持した層を重ねられる）
-            v.mouseMove(50, 60, backend.sessionId());
-            v.scroll(0, -2, backend.sessionId());
+            v.mouseMove(50, 60);
+            v.scroll(0, -2);
             v.frame(1500L, backend, true);
             assertTrue(v.ui().dynamicState().scroll.snapshot().values().stream().anyMatch(xy -> xy[1] > 0f), "前提: 中身がスクロールした");
             Object[] seen = {null};
@@ -152,7 +152,7 @@ class SceneWalkerRetainTest {
     void everyAnswerDrawsTheSameItemsAsAWalkWithoutRetaining() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec plain = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
             Rec recorded = walk(v, walker, 1000L, (t, id) -> RetainPlan.RECORD);
@@ -184,7 +184,7 @@ class SceneWalkerRetainTest {
     void contentContextCarriesTheContainerClipAndWhetherTheContentIsRetainable() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
             assertTrue(r.contentId.startsWith(r.ownerId) && !r.contentId.equals(r.ownerId), r.contentId + " / " + r.ownerId);
@@ -199,7 +199,7 @@ class SceneWalkerRetainTest {
         assertNotEquals(DOC, animated, "前提: 行にアニメーションを足した");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(animated, 300, 300, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
             assertNotNull(r.token, "前提: 中身を保持に問う");
@@ -215,7 +215,7 @@ class SceneWalkerRetainTest {
     void containerWhoseContentIsInterleavedWithOtherBoxesIsNotOffered() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
              StandaloneView v = new StandaloneView(doc(""), 300, 300, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.SKIP);
             assertTrue(r.calls.isEmpty(), "中身が連続しないコンテナを保持に問うた: " + r.calls);
@@ -228,7 +228,7 @@ class SceneWalkerRetainTest {
                 + "<div style='height:200px;background:#c33'>x</div></div></div>";
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
              StandaloneView v = new StandaloneView(html, 300, 200, FontResolver.FALLBACK)) {
-            SceneWalker walker = new SceneWalker(backend.sessionId());
+            SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.SKIP);
             assertTrue(r.calls.isEmpty(), "不透明度のグループの中のコンテナを保持に問うた: " + r.calls);
@@ -249,7 +249,7 @@ class SceneWalkerRetainTest {
         for (RetainPlan plan : List.of(RetainPlan.RECORD, RetainPlan.SKIP)) {
             try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
                  StandaloneView v = new StandaloneView(html, 300, 300, FontResolver.FALLBACK)) {
-                SceneWalker walker = new SceneWalker(backend.sessionId());
+                SceneWalker walker = new SceneWalker();
                 v.frame(1000L, backend, true);
                 Rec r = walk(v, walker, 1000L, (t, id) -> plan);
                 int head = -1;
@@ -285,7 +285,7 @@ class SceneWalkerRetainTest {
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             PreparedFrame p = PreparedFrame.full(f);
             Rec r = new Rec((t, id) -> RetainPlan.RECORD);
-            new SceneWalker(backend.sessionId()).run(p, Matrix2D.IDENTITY, r, null);
+            new SceneWalker().run(p, Matrix2D.IDENTITY, r, null);
             int head = r.drawn.indexOf("head_bg");
             String begin = r.calls.stream().filter(x -> x.startsWith("begin at ")).findFirst().orElseThrow();
             assertTrue(head >= 0 && head < Integer.parseInt(begin.substring("begin at ".length())), "待たせた項目を記録する層へ描いた: " + r.calls + " " + r.drawn);

@@ -45,8 +45,8 @@ class PaintResourcesTest {
         for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) pm.setStraight(x, y, 0xFF336699);
         PaintResources shared = new PaintResources();
         // 2 つの描画器が同じ供給元を共有する。供給元に 1 回書けば、どちらの描画にも効く
-        SoftwareRenderBackend a = new SoftwareRenderBackend(60, 40, 1f, "res-a", shared);
-        SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f, "res-b", shared);
+        SoftwareRenderBackend a = new SoftwareRenderBackend(60, 40, 1f, shared);
+        SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f, shared);
         com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(
                 "<html><body style='margin:0'><canvas style='width:40px;height:30px'></canvas></body></html>", 60, 40);
         a.render(items.at(1000L));
@@ -70,7 +70,6 @@ class PaintResourcesTest {
         a.images(new ImageProvider() {
             @Override public Image load(String src, int w, int h) { return null; }
         });
-        assertThrows(NullPointerException.class, () -> new SoftwareRenderBackend(8, 8, 1f, "x", null));
-        assertNotNull(b.sessionId());
+        assertThrows(NullPointerException.class, () -> new SoftwareRenderBackend(8, 8, 1f, (com.nishiyu.enderframelib.core.paint.resource.PaintResources) null));
     }
 }

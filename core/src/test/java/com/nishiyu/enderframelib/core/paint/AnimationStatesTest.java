@@ -111,19 +111,18 @@ class AnimationStatesTest {
      */
     @Test
     void driverSweepsOnStructureChangeWithoutWallClock() {
-        String session = "anim-states-" + System.identityHashCode(this);
         try (com.nishiyu.enderframelib.common.StandaloneView v = new com.nishiyu.enderframelib.common.StandaloneView(
                 "<html><body style='margin:0'><div id=a style='height:10px;background:#000'></div>"
                         + "<div id=b style='height:10px;background:#000'></div></body></html>", 100, 100,
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK)) {
-            SceneWalker driver = new SceneWalker(session);
+            SceneWalker driver = new SceneWalker();
             Painter none = new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want) { }
                 @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { }
             };
             int a = v.root().getNodeById("a").paintHandle(), b = v.root().getNodeById("b").paintHandle();
             com.nishiyu.enderframelib.common.SceneWalkAccess.walk(v, driver, 0L, Matrix2D.IDENTITY, none);
-            AnimationStates states = CssAnimator.states(session, false);
+            AnimationStates states = v.ui().cssAnimations(); // ビューの表（M4-2a）
             assertNotNull(states);
             assertNotNull(states.peek(b, "b_bg"), "前提: 描いた項目に状態ができる: " + states.partsByNode());
             v.root().getNodeById("b").remove();
@@ -131,8 +130,6 @@ class AnimationStatesTest {
             com.nishiyu.enderframelib.common.SceneWalkAccess.walk(v, driver, 1L, Matrix2D.IDENTITY, none); // 1 ミリ秒後（実時間の 1 秒を待たない）
             assertNull(states.peek(b, "b_bg"), "シーンから消えた節の状態が残った");
             assertNotNull(states.peek(a, "a_bg"));
-        } finally {
-            CssAnimator.clearSession(session);
         }
     }
 }

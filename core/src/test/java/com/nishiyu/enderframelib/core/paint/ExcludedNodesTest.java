@@ -33,7 +33,7 @@ class ExcludedNodesTest {
             + "<div id='m' data-mount-entity='1'><div id='c'></div></div><div id='s'></div>";
 
     private static int[] fullPixels(SoftwareRenderBackend b, RenderFrame f) {
-        try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f, b.sessionId())) {
+        try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
             fresh.render(f); // 新しい描画器の最初のフレームは全面
             return fresh.pixmap().pixels().clone();
         }

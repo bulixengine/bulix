@@ -79,9 +79,8 @@ public final class CatalogProfileMain {
         view.clock(clock);
         try (RenderBackend raw = gl ? new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
              RenderBackend backend = new ProfilingRenderBackend(raw)) {
-            String sid = backend.sessionId();
             view.frame(clock.millis(), backend, true);
-            if (!Boolean.getBoolean("catalog.nopointer")) view.mouseMove(700, 300, sid); // カードの格子の上（ヘッダー・横の欄の外）
+            if (!Boolean.getBoolean("catalog.nopointer")) view.mouseMove(700, 300); // カードの格子の上（ヘッダー・横の欄の外）
             int warm = Math.max(60, frames / 4);
             double[] ms = new double[frames];
             // フレームの種類ごと: 0 = 静か（補間もタイマーも無い）、1 = 補間が動いている、2 = 箱の木を作り直した
@@ -93,9 +92,9 @@ public final class CatalogProfileMain {
                 long before = count(PipelineStage.BOX_TREE);
                 if (scenario.equals("scroll")) {
                     // 端に着いたら先頭へ戻す（デモでホイールを回し続ける形）
-                    if (!view.scroll(0, -1, sid)) view.scroll(0, 1_000_000, sid);
+                    if (!view.scroll(0, -1)) view.scroll(0, 1_000_000);
                 }
-                if (HOVER_MOVE) view.mouseMove(700, 300, sid);
+                if (HOVER_MOVE) view.mouseMove(700, 300);
                 clock.advanceMillis(STEP_MS);
                 long t0 = System.nanoTime();
                 boolean d = view.frame(clock.millis(), backend, false);

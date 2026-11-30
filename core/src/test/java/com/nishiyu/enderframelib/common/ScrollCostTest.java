@@ -28,8 +28,7 @@ class ScrollCostTest {
         try (var backend = new MutationScenario.NoDraw()) {
             long now = 1000;
             view.frame(now, backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(100, 100, sid);
+            view.mouseMove(100, 100);
             int warm = 400, n = 2000;
             var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
@@ -39,7 +38,7 @@ class ScrollCostTest {
                 if (i == warm) { System.gc(); }
                 long t0 = i == warm ? System.nanoTime() : 0;
                 if (i == warm) { cpuStart = mx.getThreadCpuTime(tid); allocStart = mx.getThreadAllocatedBytes(tid); wall = t0; }
-                view.scroll(0, (i & 1) == 0 ? -1 : 1, sid);
+                view.scroll(0, (i & 1) == 0 ? -1 : 1);
                 now += 16;
                 view.frame(now, backend, true);
             }
@@ -71,15 +70,14 @@ class ScrollCostTest {
             try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H).rectTrees(trees)) {
                 long now = 1000;
                 view.frame(now, backend, true);
-                String sid = backend.sessionId();
-                view.mouseMove(100, 100, sid);
+                view.mouseMove(100, 100);
                 var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
                 long tid = Thread.currentThread().getId();
                 int warm = 300, n = 600;
                 long cpu0 = 0, alloc0 = 0;
                 for (int i = 0; i < warm + n; i++) {
                     if (i == warm) { cpu0 = mx.getThreadCpuTime(tid); alloc0 = mx.getThreadAllocatedBytes(tid); }
-                    view.scroll(0, (i & 1) == 0 ? -1 : 1, sid);
+                    view.scroll(0, (i & 1) == 0 ? -1 : 1);
                     now += 16;
                     view.frame(now, backend, true);
                 }
@@ -116,15 +114,14 @@ class ScrollCostTest {
             try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520).retainScrollLayers(retain)) {
                 long now = 1000;
                 view.frame(now, backend, true);
-                String sid = backend.sessionId();
-                view.mouseMove(200, 250, sid);
+                view.mouseMove(200, 250);
                 var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
                 long tid = Thread.currentThread().getId();
                 int warm = 300, n = 600;
                 long cpu0 = 0, alloc0 = 0;
                 for (int i = 0; i < warm + n; i++) {
                     if (i == warm) { cpu0 = mx.getThreadCpuTime(tid); alloc0 = mx.getThreadAllocatedBytes(tid); }
-                    view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1, sid); // 3 px ずつ往復
+                    view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1); // 3 px ずつ往復
                     now += 16;
                     view.frame(now, backend, true);
                 }
@@ -163,8 +160,7 @@ class ScrollCostTest {
         try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520)) {
             long now = 1000;
             view.frame(now, backend, true);
-            String sid = backend.sessionId();
-            view.mouseMove(200, 250, sid);
+            view.mouseMove(200, 250);
             var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
             int warm = 200, n = 600;
@@ -173,7 +169,7 @@ class ScrollCostTest {
             for (int i = 0; i < warm + n; i++) {
                 if (i == warm) alloc0 = mx.getThreadAllocatedBytes(tid);
                 long t0 = System.nanoTime();
-                view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1, sid);
+                view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1);
                 long t1 = System.nanoTime();
                 now += 16;
                 view.frame(now, backend, true);

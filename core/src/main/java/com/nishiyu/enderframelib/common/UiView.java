@@ -75,7 +75,7 @@ public class UiView implements AutoCloseable {
      */
     private static final long RESIZE_THROTTLE_FACTOR = 2;
 
-    private volatile String sessionId;
+    private final String sessionId;
     /**
      * ユーザー操作（ドラッグ等）による描画平行移動（C6）。スクロールの中身の移動は走査がまとめた中身の節の錨に渡す（M3b-4.24b。
      * M3b-4.15 でビューの列とスクロールの平行移動の表を削除した）。
@@ -122,7 +122,8 @@ public class UiView implements AutoCloseable {
 
     // --- セッションに属する入力・描画・バインディング状態（S1） ---
     private final InputSessionState inputState = new InputSessionState();
-    private final AnimationStates cssAnimations = new AnimationStates(); // 補間の状態（節ごと。M3b-4b-2。ホストが置き場に差し込む）
+    /** このビューの補間の状態（節ごと。M3b-4b-2）。描画は {@link #paintSource()} から、当たり判定はここから読む（M4-2a。以前はセッション ID で引くプロセス共有の表）。 */
+    private final AnimationStates cssAnimations = new AnimationStates();
     private final Map<String, Integer> inputScrollOffsets = new ConcurrentHashMap<>();
     private final Map<String, Integer> textareaCursorIndex = new ConcurrentHashMap<>();
     private final Map<String, Integer> textareaScrollRow = new ConcurrentHashMap<>();
@@ -178,7 +179,7 @@ public class UiView implements AutoCloseable {
         if (c == null || c.scene() != s || c.dynamic() != dynamicState() || c.userOffsetsVersion() != userPaintOffsets.version()
                 || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0) {
             c = cachedSource = new com.nishiyu.enderframelib.core.paint.SceneSource(s, dynamicState(), userPaintOffsets.version(),
-                    v3.keyframes(), v3.devicePixelRatio());
+                    v3.keyframes(), v3.devicePixelRatio(), cssAnimations);
         }
         return c;
     }
@@ -261,14 +262,6 @@ public class UiView implements AutoCloseable {
         return sessionId;
     }
 
-    /**
-     * 描画側が補間の状態を引く ID に合わせる。スタンドアロンでは描画バックエンドが ID を持つので、
-     * ヒットテスト（変形中の要素の逆変換）が同じ補間値を見るようにここで合わせる。
-     */
-    public void adoptSessionId(String id) {
-        if (id != null && !id.isEmpty()) this.sessionId = id;
-    }
-
     /** アニメーションを進める時刻（ms）。既定は現在時刻。時間をホストが握るとき（仮想時計）は上書きする。 */
     protected long nowMs() {
         return clock.millis();
@@ -314,7 +307,7 @@ public class UiView implements AutoCloseable {
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
     public SceneHitTest.Context hitTestContext() {
-        if (hitSupport == null) hitSupport = new UiHitSupport(sessionId, interactionState, userPaintOffsets);
+        if (hitSupport == null) hitSupport = new UiHitSupport(cssAnimations, interactionState, userPaintOffsets);
         return hitSupport.context(dynamicState(), alphaMaskProvider, document);
     }
 
@@ -500,6 +493,11 @@ public class UiView implements AutoCloseable {
 
     public AnimationStates cssAnimations() {
         return cssAnimations;
+    }
+
+    /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
+    public boolean hasActiveAnimation(long nowMs) {
+        return cssAnimations.liveNodes(nowMs).length > 0;
     }
 
     public Map<String, Integer> inputScrollOffsets() {

@@ -48,12 +48,12 @@ class CpuScrollBlitPixelTest {
             view.frame(now, cpu, true);
 
             // コンテナの中心位置へマウス移動
-            view.mouseMove(200, 160, cpu.sessionId());
+            view.mouseMove(200, 160);
 
             for (int step = 0; step < scrollSteps; step++) {
                 now += 16;
                 int deltaY = (step % 20 < 10) ? -2 : 2;
-                view.scroll(0, deltaY, cpu.sessionId());
+                view.scroll(0, deltaY);
                 view.frame(now, cpu, true);
                 frames.add(cpu.pixmap().pixels().clone());
             }

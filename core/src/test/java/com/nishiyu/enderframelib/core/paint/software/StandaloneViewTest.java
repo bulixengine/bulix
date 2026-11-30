@@ -32,12 +32,12 @@ class StandaloneViewTest {
             assertTrue(view.frame(1000, cpu, true));
             assertEquals(0xFF0000, rgb(cpu, 30, 30));
 
-            view.mouseMove(30, 30, cpu.sessionId());
+            view.mouseMove(30, 30);
             assertTrue(view.needsFrame());
             assertTrue(view.frame(1016, cpu, false));
             assertEquals(0x0000FF, rgb(cpu, 30, 30));
 
-            view.mouseMove(90, 90, cpu.sessionId());
+            view.mouseMove(90, 90);
             assertTrue(view.frame(1032, cpu, false));
             assertEquals(0xFF0000, rgb(cpu, 30, 30));
         }
@@ -61,7 +61,7 @@ class StandaloneViewTest {
         StandaloneView view = new StandaloneView(html, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             view.frame(0, cpu, true);
-            view.mouseMove(10, 10, cpu.sessionId());
+            view.mouseMove(10, 10);
             view.frame(10, cpu, false);
             view.frame(500, cpu, false);
             int mid = rgb(cpu, 10, 10) & 0xFF;
@@ -81,8 +81,8 @@ class StandaloneViewTest {
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(0, cpu, true);
             assertEquals(0xFF0000, rgb(cpu, 20, 20));
-            view.mouseMove(20, 20, cpu.sessionId());
-            assertTrue(view.scroll(0, -2, cpu.sessionId()), "下へスクロール");
+            view.mouseMove(20, 20);
+            assertTrue(view.scroll(0, -2), "下へスクロール");
             assertTrue(view.needsFrame(), "減速しながら動く");
             settle(view, cpu, 16);
             assertFalse(view.needsFrame());
@@ -98,10 +98,10 @@ private static void settle(StandaloneView v, SoftwareRenderBackend cpu, long fro
 }
 
 private static void click(StandaloneView v, SoftwareRenderBackend cpu, double x, double y, long now) {
-        v.mouseMove(x, y, cpu.sessionId());
+        v.mouseMove(x, y);
         v.frame(now, cpu, false);
-        v.mouseButton(true, cpu.sessionId());
-        v.mouseButton(false, cpu.sessionId());
+        v.mouseButton(true);
+        v.mouseButton(false);
         settle(v, cpu, now + 16);
     }
 

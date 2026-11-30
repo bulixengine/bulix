@@ -29,7 +29,6 @@ public final class EngineContext implements BindingHooks {
         com.nishiyu.enderframelib.core.paint.PaintServices.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.raster.svg.SvgSources.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.text.font.FontFaceRules.bindSource(() -> current().host);
-        com.nishiyu.enderframelib.core.paint.CssAnimator.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.dom.parser.HtmlParser.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.css.GlyphUnits.bindSource(() -> current().host);
         com.nishiyu.enderframelib.core.replaced.ReplacedElements.bindSource(() -> current().host);

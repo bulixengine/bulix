@@ -60,8 +60,8 @@ class GpuFrameSequencePixelTest {
                     {120, 260}, {120, 262}};
             int step = 0;
             for (double[] m : moves) {
-                if (m[0] < 0) v.mouseMove(-50, -50, "s"); else v.mouseMove(m[0], m[1], "s");
-                if (++step == 11) v.scroll(0, -2, "s"); // 内側のコンテナのスクロール（保持したスクロール層の平行移動）
+                if (m[0] < 0) v.mouseMove(-50, -50); else v.mouseMove(m[0], m[1]);
+                if (++step == 11) v.scroll(0, -2); // 内側のコンテナのスクロール（保持したスクロール層の平行移動）
                 for (int i = 0; i < 2; i++) { // 変わったフレームと、何も変わらない続きのフレーム
                     v.frame(t += 40, g, true);
                     int[] got = g.pixmap().pixels().clone();

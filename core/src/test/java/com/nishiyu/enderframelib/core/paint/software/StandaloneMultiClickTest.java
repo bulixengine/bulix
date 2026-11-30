@@ -33,24 +33,23 @@ class StandaloneMultiClickTest {
         v.setClickClock(() -> clock[0]);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
             var t = v.root().getNodeById("t");
-            v.mouseMove(2, 12, s); // 先頭 → 'foo'
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseMove(2, 12); // 先頭 → 'foo'
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertFalse(v.editState(t).hasSelection());
             clock[0] += 200;
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("foo", v.editState(t).selected("foo bar baz"));
             clock[0] += 200;
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertEquals("foo bar baz", v.editState(t).selected("foo bar baz"));
             // 間が空けば 1 回目に戻る
             clock[0] += 2000;
-            v.mouseButton(true, s);
-            v.mouseButton(false, s);
+            v.mouseButton(true);
+            v.mouseButton(false);
             assertFalse(v.editState(t).hasSelection());
         }
     }
@@ -62,13 +61,12 @@ class StandaloneMultiClickTest {
         v.setClickClock(() -> clock[0]);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
-            String s = cpu.sessionId();
             var ta = v.root().getNodeById("ta");
-            v.mouseMove(6, 44 + 22, s); // 2 行目
+            v.mouseMove(6, 44 + 22); // 2 行目
             for (int i = 0; i < 3; i++) {
                 clock[0] += 100;
-                v.mouseButton(true, s);
-                v.mouseButton(false, s);
+                v.mouseButton(true);
+                v.mouseButton(false);
             }
             assertEquals("ef gh", v.editState(ta).selected("ab cd\nef gh"));
         }

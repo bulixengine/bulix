@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
 import com.nishiyu.enderframelib.core.dom.parser.ParseLimits;
-import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSources;
 import com.nishiyu.enderframelib.core.text.font.FontFaceRules;
@@ -66,18 +65,6 @@ class EngineContextHostSeamsTest {
         List<String> before = new ArrayList<>(a);
         EngineContext.runWith(cb, () -> FontFaceRules.extractAndRegister(css, null));
         assertEquals(before, a, "別の面の読み込みで a の読み手が呼ばれた");
-    }
-
-    @Test
-    void animationStateStoreIsPerContext() {
-        List<String> seenA = new ArrayList<>(), seenB = new ArrayList<>();
-        EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withAnimationStateStore((id, create) -> { seenA.add(id); return new com.nishiyu.enderframelib.core.paint.AnimationStates(); }));
-        b.updateHost(h -> h.withAnimationStateStore((id, create) -> { seenB.add(id); return null; }));
-        EngineContext.runWith(a, () -> CssAnimator.hasSessionState("sess-a"));
-        EngineContext.runWith(b, () -> CssAnimator.hasSessionState("sess-b"));
-        assertEquals(List.of("sess-a"), seenA);
-        assertEquals(List.of("sess-b"), seenB);
     }
 
     @Test
@@ -191,7 +178,7 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/com/nishiyu/enderframelib/core");
-        for (String f : new String[] {"raster/svg/SvgSources.java", "text/font/FontFaceRules.java", "paint/CssAnimator.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "replaced/ReplacedElements.java"}) {
+        for (String f : new String[] {"raster/svg/SvgSources.java", "text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "replaced/ReplacedElements.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");

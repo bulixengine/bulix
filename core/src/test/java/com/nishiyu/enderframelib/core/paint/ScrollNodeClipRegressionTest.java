@@ -47,9 +47,9 @@ class ScrollNodeClipRegressionTest {
              SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, sw, true);
-            v.mouseMove(150, 100, sw.sessionId());
+            v.mouseMove(150, 100);
             for (double notch : new double[]{-1, -1, 1}) {
-                v.scroll(0, notch, sw.sessionId());
+                v.scroll(0, notch);
                 for (int k = 0; k < 4; k++) {
                     if (full) v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
                     v.frame(t += 60, sw, true);
@@ -87,8 +87,8 @@ class ScrollNodeClipRegressionTest {
             v.frame(t, sw, true);
             var before = v.ui().hitTest(30, 82);
             assertNotNull(before);
-            v.mouseMove(150, 100, sw.sessionId());
-            v.scroll(0, -1, sw.sessionId()); // 外側を下へ
+            v.mouseMove(150, 100);
+            v.scroll(0, -1); // 外側を下へ
             for (int k = 0; k < 10; k++) v.frame(t += 60, sw, true);
             float sy = v.ui().scrollState().getScrollY(v.root().ownerDocument.getElementById("outer"));
             assertTrue(sy >= 20, "外側がスクロールした前提: " + sy);

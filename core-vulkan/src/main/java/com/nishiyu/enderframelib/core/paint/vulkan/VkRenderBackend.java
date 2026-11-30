@@ -17,7 +17,6 @@ import java.util.function.LongFunction;
  * 同等の API（フレーム描画・ピクセル読み戻し・Retained 統計・GPU タイミング・検証レイヤエラー集計）を提供する。
  */
 public final class VkRenderBackend implements RenderBackend {
-    public static volatile int maxLayerDepth = GpuRenderBackend.maxLayerDepth;
 
     private final VkSurfaceHost host;
     private final GpuRenderBackend gpu;
@@ -36,13 +35,11 @@ public final class VkRenderBackend implements RenderBackend {
 
     public VkRenderBackend(int cssW, int cssH, float devicePixelRatio, boolean validation) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        syncFlags();
         this.host = new VkSurfaceHost(validation);
         this.gpu = new GpuRenderBackend(host, cssW, cssH, devicePixelRatio);
     }
 
     private VkRenderBackend(VkSurfaceHost host, int cssW, int cssH, float devicePixelRatio) {
-        syncFlags();
         this.host = host;
         this.gpu = new GpuRenderBackend(host, cssW, cssH, devicePixelRatio);
     }
@@ -58,9 +55,6 @@ public final class VkRenderBackend implements RenderBackend {
         return new VkRenderBackend(h, cssW, cssH, devicePixelRatio);
     }
 
-    private static void syncFlags() {
-        GpuRenderBackend.maxLayerDepth = maxLayerDepth;
-    }
 
     public VkDevice device() { return host.vkDevice(); }
     public VkSwapchain swapchain() { return host.swapchain(); }
@@ -86,9 +80,10 @@ public final class VkRenderBackend implements RenderBackend {
     public VkRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
+    /** {@link GpuRenderBackend#maxLayerDepth(int)}。最初のフレームの前に呼ぶ。 */
+    public VkRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
-    public boolean hasActiveAnimation(long nowMs) { return com.nishiyu.enderframelib.core.paint.SceneWalker.anyActiveAt(gpu.sessionId(), nowMs); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
     public long rectTreeDrawCalls() { return gpu.rectTreeDrawCalls(); }
     public long rectTreeChangedWrites() { return gpu.rectTreeChangedWrites(); }
@@ -104,7 +99,6 @@ public final class VkRenderBackend implements RenderBackend {
     public long scrollLayersRecorded() { return gpu.scrollLayersRecorded(); }
     public GpuRenderBackend gpuBackend() { return gpu; }
 
-    @Override public String sessionId() { return gpu.sessionId(); }
     @Override public float devicePixelRatio() { return gpu.devicePixelRatio(); }
 
     @Override
@@ -114,7 +108,6 @@ public final class VkRenderBackend implements RenderBackend {
 
     @Override
     public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
-        syncFlags();
         gpu.render(frame);
     }
 

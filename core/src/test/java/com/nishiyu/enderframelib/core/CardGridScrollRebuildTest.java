@@ -110,9 +110,8 @@ class CardGridScrollRebuildTest {
                     lit.add(e);
                 }
             }, TICK_MS);
-            String sid = backend.sessionId();
             view.frame(clock.millis(), backend, true);
-            view.mouseMove(100, 100, sid); // 最初のカードの上（ホバーの transform と box-shadow の補間）
+            view.mouseMove(100, 100); // 最初のカードの上（ホバーの transform と box-shadow の補間）
             for (int i = 0; i < 20; i++) {
                 clock.advanceMillis(16);
                 view.frame(clock.millis(), backend, true);
@@ -121,7 +120,7 @@ class CardGridScrollRebuildTest {
             var animator = view.ui().interactionState().animator();
             for (int i = 0; i < frames; i++) {
                 boolean runningBefore = animator.isRunning(clock.millis()); // 前のフレームの終わりに補間が残っている
-                view.scroll(0, -1, sid);
+                view.scroll(0, -1);
                 clock.advanceMillis(stepMs);
                 timerRan[0] = false;
                 long before = boxTreeBuilds();

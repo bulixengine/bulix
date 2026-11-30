@@ -19,8 +19,6 @@ import java.util.function.LongFunction;
  * GPU が受け取らなかった図形の CPU の画素は {@link GpuRenderBackend} が自分で回す部品が描く（M3b-4.28）。このクラス自身は GL/GLFW の API を直接呼ばない。
  */
 public final class LwjglGlRenderBackend implements RenderBackend {
-    /** GPU の層の深さの上限（構築のときに {@link GpuRenderBackend#maxLayerDepth} へ写す）。比較の基準用の切り替えは描画器ごと（{@link #rectTrees} ほか）。 */
-    public static volatile int maxLayerDepth = GpuRenderBackend.maxLayerDepth;
 
     private final GlContext context;
     private final GpuRenderBackend gpu;
@@ -48,16 +46,12 @@ public final class LwjglGlRenderBackend implements RenderBackend {
 
     private LwjglGlRenderBackend(int cssW, int cssH, float devicePixelRatio, boolean visible, String title, long shareWith, boolean resizable) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        syncFlags();
         int widthPx = Math.max(1, Math.round(cssW * devicePixelRatio));
         int heightPx = Math.max(1, Math.round(cssH * devicePixelRatio));
         this.context = new GlContext(widthPx, heightPx, devicePixelRatio, visible, title, shareWith, resizable);
         this.gpu = new GpuRenderBackend(context, cssW, cssH, devicePixelRatio);
     }
 
-    private static void syncFlags() {
-        GpuRenderBackend.maxLayerDepth = maxLayerDepth;
-    }
 
     public boolean enableGpuTiming() { return gpu.enableGpuTiming(); }
     public double lastGpuMillis() { return gpu.lastGpuMillis(); }
@@ -81,9 +75,10 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public LwjglGlRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
+    /** {@link GpuRenderBackend#maxLayerDepth(int)}。最初のフレームの前に呼ぶ。 */
+    public LwjglGlRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
-    public boolean hasActiveAnimation(long nowMs) { return com.nishiyu.enderframelib.core.paint.SceneWalker.anyActiveAt(gpu.sessionId(), nowMs); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
     public long rectTreeDrawCalls() { return gpu.rectTreeDrawCalls(); }
     public long rectTreeChangedWrites() { return gpu.rectTreeChangedWrites(); }
@@ -108,7 +103,6 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     boolean overlayTextureAllocated() { return gpu.overlayTextureAllocated(); }
     public GpuRenderBackend gpuBackend() { return gpu; }
 
-    @Override public String sessionId() { return gpu.sessionId(); }
     @Override public float devicePixelRatio() { return gpu.devicePixelRatio(); }
 
     @Override
@@ -118,7 +112,6 @@ public final class LwjglGlRenderBackend implements RenderBackend {
 
     @Override
     public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
-        syncFlags();
         gpu.render(frame);
     }
 

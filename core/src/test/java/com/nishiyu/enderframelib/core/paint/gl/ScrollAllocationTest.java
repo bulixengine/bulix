@@ -21,11 +21,11 @@ class ScrollAllocationTest {
     void wheelTargetSearchDoesNotAllocatePerAncestor() throws Exception {
         try (StandaloneView v = new StandaloneView(GpuBaselineTest.doc("showcase"), 800, 600, FontResolver.FALLBACK)) {
             v.ui().flushInvalidation();
-            v.mouseMove(50, 50, "s");
-            for (int i = 0; i < 600; i++) { v.scroll(0, (i & 1) == 0 ? 1 : -1, "s"); v.ui().flushInvalidation(); }
+            v.mouseMove(50, 50);
+            for (int i = 0; i < 600; i++) { v.scroll(0, (i & 1) == 0 ? 1 : -1); v.ui().flushInvalidation(); }
             int frames = 400;
             long before = allocated();
-            for (int i = 0; i < frames; i++) { v.scroll(0, (i & 1) == 0 ? 1 : -1, "s"); v.ui().flushInvalidation(); }
+            for (int i = 0; i < frames; i++) { v.scroll(0, (i & 1) == 0 ? 1 : -1); v.ui().flushInvalidation(); }
             long perFrame = (allocated() - before) / frames;
             assertTrue(perFrame < 1_800, "スクロール 1 フレームの確保が多い: " + perFrame + " B/frame");
         }
