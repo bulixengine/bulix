@@ -34,8 +34,10 @@ public class UiInput {
     private static final long DRAG_EVENT_INTERVAL_MS = 40;
 
     private final UiView session;
-    /** テキスト欄の編集（M4-3a。スタンドアロンと MOD が同じ部品で編集する）。 */
+    /** 入力の部品（M4-3。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
     private final TextEditController textEdit;
+    private final SelectController select;
+    private final InputFocus focus;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -45,12 +47,13 @@ public class UiInput {
     public UiInput(UiView session) {
         this.session = session;
         this.textEdit = new TextEditController(session, this);
+        this.select = new SelectController(session, this);
+        this.focus = new InputFocus(session);
     }
 
-    /** このビューのテキスト欄の編集。 */
-    public TextEditController textEdit() {
-        return textEdit;
-    }
+    public TextEditController textEdit() { return textEdit; }
+    public SelectController select() { return select; }
+    public InputFocus focus() { return focus; }
 
     // ------------------------------------------------------------------
     // ホストが差し込むフック（既定は何もしない）

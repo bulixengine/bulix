@@ -98,9 +98,10 @@ public final class StandaloneView implements AutoCloseable {
     /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
     private int otherButton = -1;
     private Consumer<String> navigation = href -> {};
-    private final SelectPopup popup = new SelectPopup();
-    /** テキスト欄の編集（M4-3a。MOD と同じ部品。{@link UiInput#textEdit()}）。 */
+    /** 入力の部品（M4-3。MOD と同じ部品）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
     private final TextEditController edit;
+    private final SelectController select;
+    private final InputFocus focus;
     /** 押下をポップアップが使ったので、対になる解放は文書へ渡さない。 */
     private boolean swallowRelease;
     /** 左ボタンを押した位置が {@code data-orbit} の {@code <scene-3d>} なら、その世界（ドラッグでカメラを回している間だけ非 null）。 */
@@ -125,6 +126,8 @@ public final class StandaloneView implements AutoCloseable {
         this.ui.alphaMaskProvider(com.nishiyu.enderframelib.core.paint.software.AlphaMasks.from(com.nishiyu.enderframelib.core.paint.resource.ImageProvider.standard()));
         this.input = new UiInput(ui);
         this.edit = input.textEdit();
+        this.select = input.select();
+        this.focus = input.focus();
         this.interaction = ui.interactionState();
         long t0 = Clock.SYSTEM.nanos();
         ui.loadLocalHtml(html, width, height);
@@ -133,7 +136,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** 文書を別の HTML に差し替える（入力中の編集・ポップアップ・スクロール先は捨てる）。 */
     public void load(String html) {
-        popup.close();
+        select.close();
         swallowRelease = false;
         scrollTargets.clear();
         edit.clear();
@@ -220,9 +223,14 @@ public final class StandaloneView implements AutoCloseable {
         edit.clipboard(clipboard);
     }
 
-    /** 開いている {@code <select>} のポップアップ。 */
+    /** {@code <select>} の一覧（{@link SelectController}）の中身と位置。 */
     public SelectPopup selectPopup() {
-        return popup;
+        return select.popup();
+    }
+
+    /** 入力の行き先（フォーカスの移動・ポインタの捕捉。{@link InputFocus}）。 */
+    public InputFocus inputFocus() {
+        return focus;
     }
 
     /** テキスト欄のキャレット／選択（まだ編集していなければ末尾）。 */
@@ -331,11 +339,12 @@ public final class StandaloneView implements AutoCloseable {
         }
         mouseX = x;
         mouseY = y;
+        if (focus.pointerMoved(x, y)) return; // 捕捉している受け手へ相対の移動で渡す（文書のホバーへは渡さない）
         if (inspector) redraw = true;
-        if (popup.isOpen()) {
-            popup.hover(x, y);
+        if (select.isOpen()) {
+            select.hover(x, y);
             redraw = true;
-            if (popup.contains(x, y)) return;
+            if (select.contains(x, y)) return;
         }
         input.hover(x, y);
         if (mouseDown) input.drag(x, y);
@@ -375,6 +384,7 @@ public final class StandaloneView implements AutoCloseable {
      * テキスト選択・{@code :active} は左だけ。
      */
     public void mouseButton(boolean down, int hostButton) {
+        if (focus.pointerButton(hostButton, down)) return;
         if (hostButton != 0) {
             if (hostButton < 0 || hostButton > 2) return;
             mouseButtonOther(down, hostButton);
@@ -382,15 +392,10 @@ public final class StandaloneView implements AutoCloseable {
         }
         if (!down) orbitWorld = null;
         if (down) {
-            if (popup.isOpen()) {
-                // ポップアップが開いている間の押下は、選ぶか閉じるかだけ。閉じる押下が select 自身なら開き直さない
-                String chosen = popup.valueAt(mouseX, mouseY);
-                boolean inside = popup.contains(mouseX, mouseY);
-                HtmlNode owner = popup.select();
-                if (chosen != null) commitSelect(owner, chosen);
-                popup.close();
+            if (select.isOpen()) {
+                // 一覧が開いている間の押下は、選ぶか閉じるかだけ。閉じる押下が select 自身なら開き直さない
                 redraw = true;
-                if (inside || ownerUnderPointer(owner)) {
+                if (select.press(mouseX, mouseY, null)) {
                     swallowRelease = true;
                     return;
                 }
@@ -399,16 +404,13 @@ public final class StandaloneView implements AutoCloseable {
             orbitWorld = orbitWorldAt(ui.hitTest(mouseX, mouseY));
             UiInput.PressResult pressed = input.press(mouseX, mouseY, 0, UiInput.Host.NONE);
             HtmlNode target = pressed != null ? pressed.pressedNode() : null;
-            HtmlNode focusable = UiFocus.nearestFocusable(target);
-            if (focusable != interaction.focusedNode()) {
-                ui.setFocusedElement(focusable != null ? focusable.key() : "", false);
-            }
+            HtmlNode focusable = focus.press(target);
             edit.release();
             if (focusable != null && isTextControl(focusable)) {
                 edit.press(focusable, mouseX, mouseY); // キャレット・単語・行の選択（TextEditController）
                 redraw = true;
             } else if (focusable != null && ElementTraits.isSelect(focusable.tag)) {
-                openSelect(focusable);
+                if (select.open(focusable)) redraw = true;
             }
             return;
         }
@@ -425,8 +427,8 @@ public final class StandaloneView implements AutoCloseable {
     private void mouseButtonOther(boolean down, int hostButton) {
         if (down) {
             if (mouseDown || otherButton != -1) return;
-            if (popup.isOpen()) {
-                popup.close();
+            if (select.isOpen()) {
+                select.close();
                 redraw = true;
                 swallowRelease = true;
                 otherButton = hostButton;
@@ -467,7 +469,7 @@ public final class StandaloneView implements AutoCloseable {
         if (newWidth <= 0 || newHeight <= 0 || (newWidth == width && newHeight == height)) return;
         width = newWidth;
         height = newHeight;
-        popup.close();
+        select.close();
         ui.requestResize(newWidth, newHeight);
         redraw = true;
     }
@@ -603,6 +605,7 @@ public final class StandaloneView implements AutoCloseable {
      * チェックボックス・ボタンの {@code Space}、テキスト欄の {@code Backspace} / {@code Delete} / {@code Enter}。
      */
     public void keyDown(int key, int mods) {
+        if (focus.key(key, mods, true)) return; // 捕捉している受け手が先（Esc は捕捉を放す）
         HtmlNode focused = interaction.focusedNode();
         HtmlNode target = focused != null ? focused : ui.rootNode();
         boolean shift = (mods & Keys.MOD_SHIFT) != 0;
@@ -614,9 +617,12 @@ public final class StandaloneView implements AutoCloseable {
             setInspectorEnabled(!inspector);
             return;
         }
-        if (popup.isOpen() && selectKey(key)) return;
+        if (select.isOpen()) {
+            redraw = true;
+            if (select.key(key, null)) return;
+        }
         if (key == Keys.TAB) {
-            moveFocus(shift ? -1 : 1);
+            focus.next(shift ? -1 : 1);
             return;
         }
         if (focused == null) return;
@@ -626,12 +632,11 @@ public final class StandaloneView implements AutoCloseable {
             return;
         }
         if (ElementTraits.isSelect(focused.tag)) {
-            if (enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) openSelect(focused);
+            if ((enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused)) redraw = true;
             return;
         }
         if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) {
-            HtmlNode to = UiFocus.spatial(ui, focused, key);
-            if (to != null) ui.setFocusedElement(to.key(), true);
+            focus.spatial(key);
             return;
         }
         boolean activates = ElementTraits.isAnchor(focused.tag) ? enter
@@ -643,6 +648,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** キーの解放。{@code keyup} をフォーカス中の要素（無ければ文書）へ送る。 */
     public void keyUp(int key, int mods) {
+        if (focus.key(key, mods, false)) return;
         HtmlNode focused = interaction.focusedNode();
         input.keyEvent("keyup", focused != null ? focused : ui.rootNode(), key,
                 (mods & Keys.MOD_CONTROL) != 0, (mods & Keys.MOD_SHIFT) != 0,
@@ -714,48 +720,6 @@ public final class StandaloneView implements AutoCloseable {
     }
 
     // ------------------------------------------------------------------
-    // select のポップアップ
-    // ------------------------------------------------------------------
-
-    private void openSelect(HtmlNode select) {
-        if (popup.open(select, ui.locate(select), height)) redraw = true;
-    }
-
-    private boolean ownerUnderPointer(HtmlNode owner) {
-        SceneHit hit = ui.hitTest(mouseX, mouseY);
-        return owner != null && hit != null && owner.key().equals(hit.baseId());
-    }
-
-    /** ポップアップが開いている間のキー。使ったら true（{@code Tab} は閉じるだけで続けてフォーカスを移す）。 */
-    private boolean selectKey(int key) {
-        redraw = true;
-        switch (key) {
-            case Keys.ESCAPE -> popup.close();
-            case Keys.UP -> popup.moveHighlight(-1);
-            case Keys.DOWN -> popup.moveHighlight(1);
-            case Keys.ENTER, Keys.KP_ENTER, Keys.SPACE -> {
-                HtmlNode owner = popup.select();
-                String value = popup.highlightedValue();
-                popup.close();
-                if (value != null) commitSelect(owner, value);
-            }
-            case Keys.TAB -> {
-                popup.close();
-                return false;
-            }
-            default -> { }
-        }
-        return true;
-    }
-
-    /** 選んだ値を反映し、変わっていれば {@code input} と {@code change} を送る。 */
-    private void commitSelect(HtmlNode select, String value) {
-        if (select == null) return;
-        if (!value.equals(select.attrs.getOrDefault("value", ""))) input.submitInput(select.key(), value);
-        redraw = true;
-    }
-
-    // ------------------------------------------------------------------
     // キャレット・選択・ポップアップの重ね描き
     // ------------------------------------------------------------------
 
@@ -780,7 +744,7 @@ public final class StandaloneView implements AutoCloseable {
     private DrawOps overlays() {
         OverlayOps out = new OverlayOps();
         textOverlay(out);
-        popup.overlay(out);
+        select.overlay(out);
         if (inspector) ElementInspector.overlay(out, inspected(), width, height);
         return out.build();
     }
@@ -788,7 +752,7 @@ public final class StandaloneView implements AutoCloseable {
     /** フォーカス中のテキスト欄の選択範囲（行ごとの矩形）とキャレットを {@code out} へ足す（{@link TextEditController#overlay}）。 */
     private void textOverlay(OverlayOps out) {
         HtmlNode field = interaction.focusedNode();
-        if (field == null || popup.isOpen() || !isTextControl(field)) return;
+        if (field == null || select.isOpen() || !isTextControl(field)) return;
         edit.overlay(out, field);
     }
 
@@ -802,12 +766,6 @@ public final class StandaloneView implements AutoCloseable {
 
     private static boolean isTextControl(HtmlNode node) {
         return ElementTraits.isTextControl(node);
-    }
-
-    /** {@code Tab} 順（{@code tabindex} の正の値が先、続いて文書順）の次／前へ。 */
-    private void moveFocus(int step) {
-        HtmlNode next = UiFocus.next(ui, interaction.focusedNode(), step);
-        if (next != null) ui.setFocusedElement(next.key(), true);
     }
 
     @Override

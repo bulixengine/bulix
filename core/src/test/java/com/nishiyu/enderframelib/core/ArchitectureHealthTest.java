@@ -386,7 +386,8 @@ class ArchitectureHealthTest {
         String main = "core/src/main/java/com/nishiyu/enderframelib/";
         List<String> out = new ArrayList<>(List.of(
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
-                main + "common/UiHitSupport.java", main + "common/TextEditController.java"));
+                main + "common/UiHitSupport.java", main + "common/TextEditController.java",
+                main + "common/SelectController.java", main + "common/InputFocus.java"));
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -617,7 +618,8 @@ class ArchitectureHealthTest {
      * textarea 用の {@code TextareaEditor} とその状態 {@code TextEditState}・ビューの描画 ID ごとのキャレットとスクロールの表）。
      * スタンドアロンと MOD はどちらも {@code TextEditController}（{@code UiInput#textEdit()}）で編集する。
      */
-    static final List<String> M4_3A_DELETED_TYPES = List.of("WebTextInputHost", "TextareaEditor", "TextEditState");
+    static final List<String> M4_3A_DELETED_TYPES = List.of("WebTextInputHost", "TextareaEditor", "TextEditState",
+            "WebFocusNavigator", "WebSelectDropdownWidget"); // M4-3b: フォーカスの移動と select の一覧も 1 つの部品（InputFocus・SelectController）
 
     @Test
     void textEditingHasOneImplementation() throws IOException {
@@ -625,7 +627,8 @@ class ArchitectureHealthTest {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "mod/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
-        for (String hit : checkCodeLines(repoRoot().resolve("mod/src/main/java"), Pattern.compile("\\bEditBox\\b"))) bad.add("mod/" + hit);
+        // M4-3b: MOD は select の一覧とフォーカスの規則を直接持たない（SelectController・InputFocus を通す）
+        for (String hit : checkCodeLines(repoRoot().resolve("mod/src/main/java"), Pattern.compile("\\bEditBox\\b|\\bSelectPopup\\b|\\bUiFocus\\."))) bad.add("mod/" + hit);
         for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common"),
                 Pattern.compile("\\b(inputScrollOffsets|textareaCursorIndex|textareaScrollRow|clearTextEditState|activeInputText)\\b"))) {
             bad.add("core/common/" + hit);
