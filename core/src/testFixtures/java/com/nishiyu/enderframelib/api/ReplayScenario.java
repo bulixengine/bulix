@@ -57,8 +57,26 @@ public final class ReplayScenario {
                 + "</body></html>";
     }
 
+    /**
+     * 比べる版（Chrome 版の {@code core/src/bench-crossengine/px27/page.html?v=} と同じ）: base・layout（カードを 4px 下げる）・
+     * motion（遷移だけ 800 ms linear）・text（ボタンの文字）・refactor（見た目を変えずに CSS を書き換える）。
+     */
+    public static String variant(String v) {
+        String base = page();
+        String out = switch (v) {
+            case "base" -> base;
+            case "layout" -> base.replace("#card{position:absolute;left:40px;top:40px;", "#card{position:absolute;left:40px;top:44px;");
+            case "motion" -> page("800ms linear", "1s");
+            case "text" -> base.replace(">Save<", ">Store<");
+            case "refactor" -> base.replace("#btn{position:absolute;left:40px;", "#btn{position:absolute;left:0;margin-left:40px;");
+            default -> throw new IllegalArgumentException("unknown variant: " + v);
+        };
+        if (!"base".equals(v) && out.equals(base)) throw new IllegalStateException("variant did not change the page: " + v);
+        return out;
+    }
+
     /** 文書の振る舞いを Java で付ける（Chrome 版の頁の script と同じ: クリックで 250 ms 後に通知・rAF で棒を動かす）。 */
-    static void wire(WebViewSurface s) {
+    public static void wire(WebViewSurface s) {
         var dom = s.dom();
         var toast = dom.getElementById("toast");
         dom.getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));

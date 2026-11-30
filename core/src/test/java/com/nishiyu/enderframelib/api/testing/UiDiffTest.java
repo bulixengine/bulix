@@ -70,6 +70,15 @@ class UiDiffTest {
         assertTrue(style.contains("#c margin-top: 20px → 0px") && style.contains("#p padding-top: 0px → 20px"), String.join("\n", style));
     }
 
+    /** 文字だけの変更は、画素だけでなく DOM の層に「どの要素の文字が何から何へ」として出る。 */
+    @Test
+    void aTextChangeIsNamedInTheDomLayer() {
+        UiDiff d = UiDiff.between(UiCase.of("<button id=\"b\">Save</button>").size(80, 40), UiCase.of("<button id=\"b\">Store</button>").size(80, 40),
+                InputScript.empty(), Sampling.every(50, 0));
+        assertEquals(List.of("#b の文字: \"Save\" → \"Store\""), d.finding(UiDiff.Layer.DOM).orElseThrow().details());
+        assertTrue(d.finding(UiDiff.Layer.PIXELS).isPresent());
+    }
+
     /** 片方にだけある要素は DOM の層で報告される。 */
     @Test
     void anAddedElementShowsInTheDomLayer() {

@@ -11,6 +11,7 @@
 | `summarize-fine.js` | `FineProfileMain` の `RESULT` 行を溜めたログ（`fine.log`）を表にする |
 | `run-matrix.sh` + `summarize-matrix.js` | ワーカー数（`threads`）・同じ書体での比較（`font`）・実文書（`real`）・Chrome 側（`chrome`）をまとめて回し、反復の中央値を Markdown の表にする。Gradle を介さず、クラスパスの写しから直接 JVM を立てる（計測中に別のビルドが走っても影響を受けない） |
 | `costgate-baseline.txt` | 回帰ゲート `./gradlew :core:costGate` の基準値（1 フレームの確保量と近道の経路の回数。時間は見ない） |
+| `px27/` | 動きを含む見た目の回帰テストの比較: Chrome の時間の扱い 4 方式の決定性（CDP）と、Playwright の `toHaveScreenshot` 3 つの書き方を、`:core` の `manualTime()`・`UiDiff` と同じ頁・同じ入力の列で比べる（手順と結果は `px27/README.md`） |
 
 `:core` 側は `./gradlew :core:jmh -Pjmh.args="-f 1 -wi 3 -i 5 -prof gc"` と
 `./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain -Pprofile.args="<scenario> <doc> <frames> <null|cpu|gl>"`
