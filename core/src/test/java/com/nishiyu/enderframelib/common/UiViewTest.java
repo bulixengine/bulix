@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Minecraft なし（フック未上書き）の {@link UiView} だけで、文書・状態・無効化が動くことの確認。 */
+/** Minecraft なし（フック未上書き）の {@link EngineView} だけで、文書・状態・無効化が動くことの確認。 */
 class UiViewTest {
 
     private static final String HTML = "<html><head><style>"
@@ -19,19 +19,19 @@ class UiViewTest {
             + "#tall{height:400px}"
             + "</style></head><body><div id=\"a\"></div><div id=\"box\"><div id=\"tall\"></div></div></body></html>";
 
-    private static UiView load() {
-        UiView view = new UiView("t");
+    private static EngineView load() {
+        EngineView view = new EngineView("t");
         view.loadLocalHtml(HTML, 320, 240);
         return view;
     }
 
-    private static int[] colors(UiView view) {
+    private static int[] colors(EngineView view) {
         return TestItems.of(view).stream().mapToInt(i -> i.bgColor() ^ i.color()).toArray();
     }
 
     @Test
     void loadsDocumentAndBuildsDisplayList() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             assertNotNull(view.document());
             assertNotNull(view.scene());
             assertEquals(320, view.rootW());
@@ -45,12 +45,12 @@ class UiViewTest {
 
     @Test
     void hoverRestylesThroughTheInvalidationQueue() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             int[] beforeColors = colors(view);
-            view.setHoveredElement("a");
-            assertEquals(UiView.InvalidationLevel.RESTYLE, view.invalidationLevel());
+            view.edits().hover("a");
+            assertEquals(EngineView.InvalidationLevel.RESTYLE, view.invalidationLevel());
             view.flushInvalidation();
-            assertEquals(UiView.InvalidationLevel.NONE, view.invalidationLevel());
+            assertEquals(EngineView.InvalidationLevel.NONE, view.invalidationLevel());
             assertFalse(java.util.Arrays.equals(beforeColors, colors(view)), "hover must change a painted color");
             assertEquals("a", view.interactionState().hoveredNode().getId());
         }
@@ -58,7 +58,7 @@ class UiViewTest {
 
     @Test
     void hitTestFindsTheElementUnderThePoint() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             SceneHit hit = view.hitTest(20, 20);
             assertNotNull(hit);
             assertEquals("a", hit.baseId());
@@ -67,53 +67,64 @@ class UiViewTest {
 
     @Test
     void wheelScrollsAScrollContainerAndRepositions() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             HtmlNode box = view.findNode("box");
             assertEquals(0f, view.scrollState().getScrollY(box));
-            assertTrue(view.handleScrollLocally(10, 110, 0, -1));
+            assertTrue(new UiInput(view).scrolling().wheel(10, 110, 0, -1));
             assertTrue(view.scrollState().getScrollY(box) > 0f);
-            assertEquals(UiView.InvalidationLevel.REPOSITION, view.invalidationLevel());
+            assertEquals(EngineView.InvalidationLevel.REPOSITION, view.invalidationLevel());
             view.flushInvalidation();
-            assertEquals(UiView.InvalidationLevel.NONE, view.invalidationLevel());
+            assertEquals(EngineView.InvalidationLevel.NONE, view.invalidationLevel());
         }
     }
 
     @Test
     void domChangesRequestRelayoutAndHooksAreCalled() {
         List<String> calls = new ArrayList<>();
-        try (UiView view = new UiView("hooks") {
+        try (EngineView view = new EngineView("hooks", new ViewHost() { // ホストはビューを継がずにフックを渡す（M4-4a）
             @Override
-            protected void invalidated() {
+            public void invalidated() {
                 calls.add("invalidated");
             }
 
             @Override
-            protected void beforeElements() {
-                calls.add("beforeElements");
+            public void beforeFrame() {
+                calls.add("beforeFrame");
             }
 
             @Override
-            protected void tickLocalVariables(HtmlNode root) {
+            public void tickLocalVariables(HtmlNode root) {
                 calls.add("tickLocalVariables");
             }
-        }) {
+
+            @Override
+            public void documentAttached(Document document) {
+                calls.add("documentAttached");
+            }
+
+            @Override
+            public void closed() {
+                calls.add("closed");
+            }
+        })) {
             view.loadLocalHtml(HTML, 320, 240);
-            assertTrue(calls.contains("tickLocalVariables"));
+            assertEquals(List.of("closed", "documentAttached", "tickLocalVariables"), calls.stream()
+                    .filter(c -> !c.equals("invalidated")).toList(), "前の文書を捨て、結んでから組む");
             calls.clear();
 
-            view.updateNodeStyleLocally("a", "width", "150px");
+            view.edits().style("a", "width", "150px");
             assertTrue(calls.contains("invalidated"));
             view.flushInvalidation();
             assertEquals(150f, view.locate("a").w(), 0.5f);
 
             TestItems.of(view);
-            assertTrue(calls.contains("beforeElements"));
+            assertTrue(calls.contains("beforeFrame"));
         }
     }
 
     @Test
     void closeDropsDocumentAndState() {
-        UiView view = load();
+        EngineView view = load();
         view.inputState().localInputCache.put("x", "1");
         view.close();
         assertNull(view.document());

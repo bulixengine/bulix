@@ -159,7 +159,7 @@ class StaticStateRatchetTest {
     void classifiedStaticFieldsOnlyShrink() throws IOException {
         int n = readTable().size();
         assertTrue(n <= MAX_CLASSIFIED, "可変になりうる static 欄が増えた: " + n + " > " + MAX_CLASSIFIED
-                + "（プロセス共有の状態を足す前に、ビュー〔UiView〕や描画器・文脈〔EngineContext〕の欄にできないかを考える）");
+                + "（プロセス共有の状態を足す前に、ビュー〔EngineView〕や描画器・文脈〔EngineContext〕の欄にできないかを考える）");
         assertEquals(MAX_CLASSIFIED, n, "減ったので上限を下げる: " + MAX_CLASSIFIED + " → " + n);
     }
 

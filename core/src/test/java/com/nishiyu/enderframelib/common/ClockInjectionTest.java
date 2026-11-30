@@ -31,11 +31,11 @@ class ClockInjectionTest {
     @Test
     void defaultClockIsTheSystemClock() {
         try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK)) {
-            assertEquals(Clock.SYSTEM, v.ui().clock);
+            assertEquals(Clock.SYSTEM, v.ui().clock());
             long a = Clock.SYSTEM.nanos();
             assertTrue(Clock.SYSTEM.nanos() >= a);
             v.clock(null);
-            assertEquals(Clock.SYSTEM, v.ui().clock, "null は実時計へ戻す");
+            assertEquals(Clock.SYSTEM, v.ui().clock(), "null は実時計へ戻す");
         }
     }
 

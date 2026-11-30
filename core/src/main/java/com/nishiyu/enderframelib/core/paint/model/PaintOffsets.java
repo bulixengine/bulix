@@ -8,7 +8,7 @@ import java.util.Set;
  * {@link PaintItem} の外に持つ表（C6）。項目を完全に不変に保ったまま、毎フレーム変わる移動量だけをここに集める。
  *
  * <p>項目の整数鍵（{@link PaintItem#key()}）は DOM ノードハンドル＋部品番号で付けられる一方、呼び出し側は文字列の
- * 要素 ID（{@code UiView.setPaintOffset(String, float, float)}）で指定するため、文字列 ID を鍵にし、キャッシュした
+ * 要素 ID（{@code EngineView.setPaintOffset(String, float, float)}）で指定するため、文字列 ID を鍵にし、キャッシュした
  * {@link PaintKeys#keyOf(String)} も並べて持つ。</p>
  */
 public final class PaintOffsets {

@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.function.Predicate;
 
 /**
- * {@link UiView} の当たり判定用コンテキスト生成・姿勢上書き解決の補助（M3b-3）。
+ * {@link EngineView} の当たり判定用コンテキスト生成・姿勢上書き解決の補助（M3b-3）。
  * 毎スクロール時のラムダ・{@link SceneHitTest.Context} の再確保を避けるため不変要素をキャッシュする。
  */
 final class UiHitSupport {

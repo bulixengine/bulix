@@ -81,10 +81,10 @@ class GoldenFrameTest {
                 if (doc.equals("showcase")) collectButtons(v.root(), hoverKeys, 4);
                 else for (int i = 100; i < 104; i++) hoverKeys.add(v.root().getNodeById("item-" + i).key());
                 for (int i = 0; i < hoverKeys.size(); i++) {
-                    v.ui().setHoveredElement(hoverKeys.get(i));
+                    v.ui().edits().hover(hoverKeys.get(i));
                     record(out, doc + "/hover" + i, v, sw, t += 16);
                 }
-                v.ui().setHoveredElement(null);
+                v.ui().edits().hover(null);
                 record(out, doc + "/leave", v, sw, t += 16);
                 v.mouseMove(400, 300);
                 for (int i = 0; i < 3; i++) {
@@ -101,7 +101,7 @@ class GoldenFrameTest {
                 v.frame(t, sw, true);
                 for (int w : new int[]{760, 700, 800}) {
                     v.resize(w, 600);
-                    // 幅の変更は実時間の間引き（UiView.resizeDue）で遅れて反映される。反映されるまで描く
+                    // 幅の変更は実時間の間引き（EngineView.resizeDue）で遅れて反映される。反映されるまで描く
                     for (int k = 0; k < 6; k++) {
                         v.frame(t += 500, sw, true);
                         try { Thread.sleep(40); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }

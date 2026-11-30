@@ -19,7 +19,7 @@ import java.util.List;
 final class V3Fresh {
     private V3Fresh() { }
 
-    static List<TestItem> displayList(UiView ui) {
+    static List<TestItem> displayList(EngineView ui) {
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);

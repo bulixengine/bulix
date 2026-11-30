@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -93,7 +93,7 @@ class SceneTraversalTest {
         return v;
     }
 
-    private static Rec walk(UiView ui, RetainPlan plan) {
+    private static Rec walk(EngineView ui, RetainPlan plan) {
         SceneSource s = ui.renderFrame(null, null, 1000L).scene();
         assertNotNull(s, "前提: シーンがある");
         SceneTraversal t = new SceneTraversal(ui.rootW(), ui.rootH(), s.keyframes());
@@ -170,13 +170,13 @@ class SceneTraversalTest {
     @Test
     void scrollingAOneNodeContainerMovesOnlyItsContentNode() {
         try (StandaloneView v = new StandaloneView(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
-            UiView ui = v.ui();
+            EngineView ui = v.ui();
             Rec a = walk(ui, RetainPlan.NONE);
             assertEquals(1, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ");
             String id = a.contents.get(0).id();
             assertTrue(a.anchors.get(a.indexOf(id)).dy == 0f, "スクロール 0 なら動かない");
 
-            ui.handleScrollLocally(40, 40, 0, -3); // コンテナの上でスクロールする
+            v.input().scrolling().wheel(40, 40, 0, -3); // コンテナの上でスクロールする
             ui.flushInvalidation();
             Rec b = walk(ui, RetainPlan.NONE);
             WalkAnchor node = b.anchors.get(b.indexOf(id));
@@ -191,9 +191,9 @@ class SceneTraversalTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(200, 160, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
-            v.ui().handleScrollLocally(40, 40, 0, -3); // コンテナ
+            v.input().scrolling().wheel(40, 40, 0, -3); // コンテナ
             v.frame(t += 16, b, true);
-            v.ui().handleScrollLocally(180, 150, 0, -4); // 文書
+            v.input().scrolling().wheel(180, 150, 0, -4); // 文書
             v.frame(t += 16, b, true);
             try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(200, 160, 1f)) {
                 fresh.render(v.ui().renderFrame(null, null, t));
@@ -253,7 +253,7 @@ class SceneTraversalTest {
             HtmlElement hid = (HtmlElement) v.root().getElementById("hid");
             for (float y : new float[]{30f, 45f, 0f}) {
                 hid.setScrollTop(y);
-                v.ui().handleScrollLocally(300, 30, 0, -1); // auto のコンテナも動かす
+                v.input().scrolling().wheel(300, 30, 0, -1); // auto のコンテナも動かす
                 v.frame(t += 16, b, true);
                 try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
                     fresh.render(v.ui().renderFrame(null, null, t));

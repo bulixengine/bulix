@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-1: コアのビューが文書を入れる 2 つの口。{@link UiView#installDocument} は前の文書の状態を全て捨て、
- * {@link UiView#reloadDocumentInPlace} はホストが中身を差し替えた同じ文書を、状態（タイマー・補間・スクロール）を残して組み直す。
+ * M4-1: コアのビューが文書を入れる 2 つの口。{@link EngineView#installDocument} は前の文書の状態を全て捨て、
+ * {@link EngineView#reloadDocumentInPlace} はホストが中身を差し替えた同じ文書を、状態（タイマー・補間・スクロール）を残して組み直す。
  * どちらも Minecraft のサーバー同期を知らない（同期の状態は MOD の {@code SessionContext}）。
  */
 class UiViewDocumentReloadTest {
@@ -19,14 +19,14 @@ class UiViewDocumentReloadTest {
             + "@media (min-width:400px){#a{width:160px}}";
     private static final String HTML = "<html><head><style>" + CSS + "</style></head><body><div id=\"a\"></div></body></html>";
 
-    private static UiView load() {
-        UiView view = new UiView("reload");
+    private static EngineView load() {
+        EngineView view = new EngineView("reload");
         view.loadLocalHtml(HTML, 320, 240);
         return view;
     }
 
     /** ホストの採用の代わり: 生きている文書の body の子を、別に読んだ木の子へ入れ替える。 */
-    private static void replaceBody(UiView view, String bodyHtml) {
+    private static void replaceBody(EngineView view, String bodyHtml) {
         HtmlNode fresh = new UiDocumentCompiler().parseDocument("<html><body>" + bodyHtml + "</body></html>", "", 320, 240).root;
         HtmlNode liveBody = view.rootNode().querySelector("body");
         HtmlNode freshBody = fresh.querySelector("body");
@@ -36,7 +36,7 @@ class UiViewDocumentReloadTest {
 
     @Test
     void reloadInPlaceKeepsTheDocumentHandleTimersAndRebuildsTheScene() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             Document before = view.document();
             HtmlNode root = view.rootNode();
             view.timers().setTimeout(() -> { }, 10_000);
@@ -55,7 +55,7 @@ class UiViewDocumentReloadTest {
 
     @Test
     void installDocumentDropsTheStateOfThePreviousDocument() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             HtmlNode root = view.rootNode();
             view.timers().setTimeout(() -> { }, 10_000);
 
@@ -68,7 +68,7 @@ class UiViewDocumentReloadTest {
 
     @Test
     void reloadInPlaceReadsNewCssAndNewViewportSize() {
-        try (UiView view = load()) {
+        try (EngineView view = load()) {
             assertEquals(100f, view.locate("a").w(), 0.5f);
 
             // CSS が同じで大きさだけ変わった: @media の条件を評価し直す
@@ -86,7 +86,7 @@ class UiViewDocumentReloadTest {
 
     @Test
     void reloadInPlaceWithoutADocumentDoesNothing() {
-        try (UiView view = new UiView("empty")) {
+        try (EngineView view = new EngineView("empty")) {
             view.reloadDocumentInPlace("", 100, 100);
             assertNull(view.document());
             assertNull(view.scene());

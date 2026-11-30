@@ -44,7 +44,7 @@ final class NodeText {
     /**
      * {@link #setTextContent} と同じ結果の文字にするが、要素の子が空でない Text 1 つだけのときは、その Text の文字を
      * 書き換えるだけにする（Text 節を作り直さない）。毎フレーム値が変わる HUD の文字やデータバインディング向けで、
-     * 箱の木を作り直さずに文字の部分だけを測り直す高速経路（{@code UiView} の TEXT_PATCH）に乗る。
+     * 箱の木を作り直さずに文字の部分だけを測り直す高速経路（{@code EngineView} の TEXT_PATCH）に乗る。
      * 文字が同じなら何もしない。MutationObserver には characterData の変化として届く（childList ではない）。
      */
     static void updateTextContent(HtmlNode n, String textContent) {

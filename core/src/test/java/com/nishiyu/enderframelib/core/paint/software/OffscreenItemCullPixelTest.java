@@ -55,7 +55,7 @@ class OffscreenItemCullPixelTest {
                         HtmlNode r = view.root().getNodeById("r" + n);
                         if (r instanceof HtmlElement e) e.setAttribute("class", "row sh".equals(e.attrs.get("class")) ? "row" : "row sh");
                     }
-                    case 2 -> view.ui().setHoveredElement(view.root().getNodeById("r" + n).key());
+                    case 2 -> view.ui().edits().hover(view.root().getNodeById("r" + n).key());
                     default -> {
                         HtmlNode r = view.root().getNodeById("r" + n);
                         if (r instanceof HtmlElement e) e.setAttribute("style", "transform:translateY(" + (rnd.nextInt(700) - 300) + "px)");

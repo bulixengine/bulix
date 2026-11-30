@@ -1,0 +1,542 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
+import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
+import com.nishiyu.enderframelib.core.paint.AnimationStates;
+import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
+import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import com.nishiyu.enderframelib.core.paint.SceneSource;
+import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
+import com.nishiyu.enderframelib.core.paint.scene.SceneMedia;
+import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import com.nishiyu.enderframelib.core.paint.scene.SceneVideo;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Minecraft に依存しない 1 つの「生きた画面」の核（M4-4a。計画書 §3.6）: DOM・スタイルシート・変更台帳・箱の木とレイアウトの記憶（{@link V3Frame}）・
+ * シーン・スクロール・無効化の段階・補間の状態を持ち、フレームを組む。
+ *
+ * <p>ホストはこれを継がずに持ち、事情（描画キューへの通知・フォント・時刻・インラインのアクション・バインディング）は {@link ViewHost} で
+ * 差し込む。ホストの状態（Minecraft のサーバー同期・HUD・窓）はホストの側に置く。役割の部品: 3D のワールドは {@link Scene3DWorlds}、DOM の
+ * 変更の写しと直接の書き込みは {@link DomEdits}、入力のジェスチャの途中経過は {@link InputSessionState}（入力の処理は {@link UiInput} の系）。</p>
+ */
+public final class EngineView implements AutoCloseable {
+    /**
+     * 画面更新の要求の段階（F3-2）。入口は変更台帳 1 本（M2c-3）で、段階はフレームを予約する強さだけを表す。
+     * {@link #REPAINT}・{@link #RESTYLE} は台帳に載った変化を増分で反映し、{@link #REPOSITION} はスクロール量だけの変化（中身の節を動かして
+     * 済ませられるか先に試す）、{@link #RELAYOUT} は前回の木と記憶を捨てて全体を作り直す（台帳に載らない全体の変化）。
+     */
+    public enum InvalidationLevel {
+        NONE,
+        REPAINT,
+        REPOSITION,
+        RESTYLE,
+        RELAYOUT
+    }
+
+    private final String sessionId;
+    private final ViewHost host;
+    /** 利用者の描画上の平行移動（C6。MOD のデスクトップの要素の外形）。スクロールの中身の移動は走査器が動的な値から足す（M3b-4.24b）。 */
+    private final PaintOffsets userPaintOffsets = new PaintOffsets();
+    /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
+    private volatile int paintVersion;
+    Document document;
+    /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → シーン。状態はこのビューに閉じる）。 */
+    final V3Frame v3 = new V3Frame();
+    private int rootW = 854;
+    private int rootH = 480;
+    /** 1 CSS px あたりのデバイスピクセル（{@code @media (resolution)} が見る値）。 */
+    private float devicePixelRatio = 1.0f;
+    private final Map<String, String> env = new ConcurrentHashMap<>();
+    private final ScrollState scrollState = new ScrollState();
+    private final InteractionState interactionState = new InteractionState();
+    private final Scene3DWorlds scene3d = new Scene3DWorlds(this);
+    private final DomEdits edits = new DomEdits(this, interactionState);
+    /** 次のフレームの予約（無効化の段階・位置の決め直し・リサイズとその間引き）。 */
+    private final FrameRequests requests;
+    /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数・アンカーの追従のために組み直した回数・何もせずに返したフレームの数（M4-2b）。 */
+    private long scrollTranslatedFrames, scrollFallbackFrames, idleFrames;
+    /** 直前の全レイアウト（シーンの生成まで）にかかった時間と、それを終えた時刻（ナノ秒）。 */
+    long lastLayoutCostNanos = 0L;
+    long lastLayoutFinishedNanos = 0L;
+    /** このビューの時計（間引き・レイアウトの所要時間・アニメーション・タイマー）。差し替えは {@link #clock(Clock)}（K0 ①）。 */
+    private Clock clock = Clock.SYSTEM;
+
+    private final InputSessionState inputState = new InputSessionState();
+    /** このビューの補間の状態（節ごと。M3b-4b-2）。描画は {@link #paintSource()} から、当たり判定はここから読む（M4-2a）。 */
+    private final AnimationStates cssAnimations = new AnimationStates();
+    private final UiTimers timers;
+    private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
+    private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
+    private final List<UiPubSub.VirtualListBinding> virtualListBindings = new CopyOnWriteArrayList<>();
+
+    private DynamicSceneState cachedDynState;
+    private Object cachedDynRoot;
+    private int cachedDynW = -1, cachedDynH = -1;
+    private SceneSource cachedSource;
+    private UiHitSupport hitSupport;
+    /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先。ホストが画像の読み方を差し込む。 */
+    private volatile AlphaMaskProvider alphaMaskProvider;
+    /** CSSOM View のレイアウト結果の読み口（文書が生きている間に作る）。 */
+    private BoxLayoutQuery boxLayoutQuery;
+
+    /** ホストのフックの無いビュー（スタンドアロンのテスト・道具）。 */
+    public EngineView(String sessionId) {
+        this(sessionId, ViewHost.NONE);
+    }
+
+    public EngineView(String sessionId, ViewHost host) {
+        this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");
+        this.host = Objects.requireNonNull(host, "host must not be null");
+        this.requests = new FrameRequests(host, interactionState.changeLedger());
+        this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
+        interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
+    }
+
+    // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
+    // バインディング・入力の途中経過・補間・対話状態・スクロール量・環境変数・時計
+    public String sessionId() { return sessionId; }
+    public ViewHost host() { return host; }
+    public Scene3DWorlds scene3d() { return scene3d; }
+    public DomEdits edits() { return edits; }
+    public UiTimers timers() { return timers; }
+    public Set<String> subscriptions() { return subscriptions; }
+    public List<UiPubSub.DataBinding> dataBindings() { return dataBindings; }
+    public List<UiPubSub.VirtualListBinding> virtualListBindings() { return virtualListBindings; }
+    public InputSessionState inputState() { return inputState; }
+    public AnimationStates cssAnimations() { return cssAnimations; }
+    public InteractionState interactionState() { return interactionState; }
+    public ScrollState scrollState() { return scrollState; }
+    public Map<String, String> env() { return env; }
+    public Clock clock() { return clock; }
+
+    /**
+     * このビューの時計を差し替える（間引き・アニメーション・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。待っている
+     * タイマーは残りの待ち時間を保ち、別の時計の時刻は比べられないので直前のレイアウトの記録は捨てる。null は実時計。
+     */
+    public void clock(Clock c) {
+        long before = clock.millis();
+        clock = c != null ? c : Clock.SYSTEM;
+        timers.shiftClock(clock.millis() - before);
+        lastLayoutCostNanos = lastLayoutFinishedNanos = 0L;
+    }
+
+    /** アニメーションを進める時刻（ms。ホストが握っていればその時刻、無ければビューの時計）。 */
+    public long nowMs() { return host.nowMs(clock); }
+
+    /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
+    public boolean hasActiveAnimation(long nowMs) { return cssAnimations.liveNodes(nowMs).length > 0; }
+
+    // ------------------------------------------------------------------
+    // シーンと描画の値
+    // ------------------------------------------------------------------
+
+    /** 直近のフレームの不変描画シーン（まだ無ければ null）。 */
+    public DisplayScene scene() { return v3.scene(); }
+
+    /** 直近のフレームの動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
+    public DynamicSceneState dynamicState() {
+        DisplayScene s = v3.scene();
+        if (s == null) return null;
+        if (cachedDynState == null || cachedDynRoot != s.root || cachedDynW != rootW || cachedDynH != rootH) {
+            cachedDynRoot = s.root;
+            cachedDynW = rootW;
+            cachedDynH = rootH;
+            cachedDynState = DynamicSceneState.of(scrollState, rootW, rootH);
+        }
+        return cachedDynState;
+    }
+
+    /** 直近のシーンと今の動的な値・組み方の入力（M3b-4b-4a。描画器が列を組み、描き直す範囲と保持層を求める）。無ければ null。 */
+    public SceneSource paintSource() {
+        DisplayScene s = v3.scene();
+        if (s == null) return null;
+        SceneSource c = cachedSource;
+        if (c == null || c.scene() != s || c.dynamic() != dynamicState() || c.userOffsetsVersion() != userPaintOffsets.version()
+                || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0) {
+            c = cachedSource = new SceneSource(s, dynamicState(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations);
+        }
+        return c;
+    }
+
+    /**
+     * ビューのフレームの値（M3b-4c-2b-1）: 直近のシーンと動的な値・描画上の平行移動・ホストの重ね描き {@code overlays}（無ければ null）・
+     * 描かない節 {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。先にホストの準備（{@link ViewHost#beforeFrame}）を呼ぶ。
+     */
+    public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
+        host.beforeFrame();
+        return new RenderFrame(overlays, userPaintOffsets.snapshot(), paintSource(), exclude, nowMs);
+    }
+
+    /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。先にホストの準備を呼ぶ。 */
+    public List<SceneVideo> videos() {
+        host.beforeFrame();
+        return SceneMedia.videos(v3.scene());
+    }
+
+    /** 描くフレームがあるか（文書を組んだシーンがある。ホストの空の判定）。先にホストの準備を呼ぶ。 */
+    public boolean hasFrame() {
+        host.beforeFrame();
+        return v3.scene() != null;
+    }
+
+    /** 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の写し）。シーンの位置に変形とともに足す。 */
+    public PaintOffsets paintOffsets() { return userPaintOffsets.snapshot(); }
+
+    /** 描く絵が変わり得た回数。ホストは前と同じなら描かなくてよい。 */
+    public int paintVersion() { return paintVersion; }
+
+    /** 要素を描画の上だけで平行移動する（レイアウトもシーンも変えない。移動量は {@link PaintOffsets} に記録する）。 */
+    public void setPaintOffset(String elementId, float dx, float dy) {
+        if (userPaintOffsets.set(elementId, dx, dy)) paintVersion++;
+    }
+
+    public void clearPaintOffset(String elementId) {
+        if (userPaintOffsets.clear(elementId)) paintVersion++;
+    }
+
+    // ------------------------------------------------------------------
+    // 問い合わせ
+    // ------------------------------------------------------------------
+
+    public void alphaMaskProvider(AlphaMaskProvider provider) { this.alphaMaskProvider = provider; }
+
+    /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
+    public SceneHitTest.Context hitTestContext() {
+        if (hitSupport == null) hitSupport = new UiHitSupport(cssAnimations, interactionState, userPaintOffsets);
+        return hitSupport.context(dynamicState(), alphaMaskProvider, document);
+    }
+
+    public SceneHit hitTest(double pixelX, double pixelY) {
+        return SceneHitTest.hitTest(scene(), hitTestContext(), pixelX, pixelY);
+    }
+
+    /** 点が対話要素の上にあるか（ゲーム側が、クリックを UI に渡すか自分で処理するかを決めるのに使う）。 */
+    public boolean isPointerOverUi(double pixelX, double pixelY) {
+        return SceneHitTest.isPointerOverUi(scene(), hitTestContext(), pixelX, pixelY);
+    }
+
+    /** 点の下にあるスクロール可能なコンテナを手前から順に返す。 */
+    public List<SceneHit> scrollContainersAt(double pixelX, double pixelY) {
+        return SceneHitTest.scrollContainersAt(scene(), hitTestContext(), pixelX, pixelY);
+    }
+
+    public SceneHit localCoords(String elementId, double pixelX, double pixelY) {
+        HtmlNode target = findNode(elementId);
+        return target == null ? null : SceneHitTest.localCoords(scene(), hitTestContext(), target, pixelX, pixelY);
+    }
+
+    /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
+    public SceneLocation locate(HtmlNode node) {
+        return SceneQuery.locate(v3.scene(), dynamicState(), node);
+    }
+
+    /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */
+    public SceneLocation locate(String id) {
+        return SceneQuery.locateById(v3.scene(), dynamicState(), id);
+    }
+
+    /**
+     * 描画 ID・ネットワーク ID が指す節。ID を節へ解決する境界はここ（と {@link HtmlNode#getNodeById}）だけで、状態や座標はこの先ずっと
+     * ノードをキーにして持つ。文書が無い・該当が無いときは null。
+     */
+    public HtmlNode findNode(String nodeId) {
+        HtmlNode root = rootNode();
+        return root != null ? root.getNodeById(nodeId) : null;
+    }
+
+    /** 対話状態（hover / active / focus）の持ち主になる節。擬似要素（{@code x_before}）とその中の文字は DOM に無いので、要素（{@code x}）へ読み替える。 */
+    public HtmlNode findInteractiveNode(String baseId) {
+        if (baseId == null || baseId.isEmpty()) return null;
+        HtmlNode node = findNode(baseId);
+        return node != null ? node : findNode(generatedContentOwnerId(baseId));
+    }
+
+    private static String generatedContentOwnerId(String id) {
+        String base = id.endsWith("_txt") ? id.substring(0, id.length() - "_txt".length()) : id;
+        for (String suffix : new String[]{"_before", "_after", "_marker"}) {
+            if (base.length() > suffix.length() && base.endsWith(suffix)) return base.substring(0, base.length() - suffix.length());
+        }
+        return base;
+    }
+
+    /** 押下中の節の ID（無ければ空。節は {@link InteractionState} が唯一の持ち主で、書くのは {@link DomEdits}）。 */
+    public String activePressedId() {
+        HtmlNode active = interactionState.activeNode();
+        return active != null ? active.key() : "";
+    }
+
+    /** フォーカス中の節の ID（無ければ空）。 */
+    public String focusedId() {
+        HtmlNode focused = interactionState.focusedNode();
+        return focused != null ? focused.key() : "";
+    }
+
+    // ------------------------------------------------------------------
+    // 文書
+    // ------------------------------------------------------------------
+
+    public Document document() { return document; }
+
+    /** 文書のルート。文書が無ければ null。 */
+    public HtmlNode rootNode() { return document != null ? document.root : null; }
+
+    /** 公開面の {@link com.nishiyu.enderframelib.api.dom.Document}。文書が無い・実装でないときは null。 */
+    public com.nishiyu.enderframelib.api.dom.Document domDocument() {
+        return document != null && document.root instanceof com.nishiyu.enderframelib.api.dom.Document doc ? doc : null;
+    }
+
+    /** 文書を結ぶ（文書の外へ出ていくイベントの送り先・変更の知らせ・CSSOM View の読み口）。続けてホストへ知らせる。 */
+    public void setDocument(Document document) {
+        this.document = document;
+        if (document != null && document.root instanceof HtmlDocument live) {
+            live.setInteractionState(interactionState);
+            if (boxLayoutQuery == null) boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true)); // スクロール以外の位置の更新
+            live.setLayoutQuery(boxLayoutQuery);
+            edits.attach(live, host);
+        }
+        host.documentAttached(document);
+    }
+
+    /** ローカルの HTML を読み込んで、このビューの文書にする。 */
+    public void loadLocalHtml(String html, int width, int height) {
+        Document parsed = new UiDocumentCompiler().parseDocument(html, "", width, height);
+        installDocument(parsed.root, parsed.authorCss, width, height);
+    }
+
+    /** パース済みのテンプレートから作った {@link Document} を、指定の大きさ（0 以下なら今の大きさ）でこのビューの文書にする。 */
+    public void loadTemplateDocument(Document parsedDoc, int width, int height) {
+        if (parsedDoc == null) return;
+        installDocument(parsedDoc.root, parsedDoc.authorCss, width > 0 ? width : (rootW > 0 ? rootW : 854), height > 0 ? height : (rootH > 0 ? rootH : 480));
+    }
+
+    /** 新しい文書を入れる（前の文書の状態は {@link #close()} で全て捨てる）。 */
+    public void installDocument(HtmlNode rootNode, String authorCss, int width, int height) {
+        close();
+        setRootSize(width, height);
+        Document doc = new Document(rootNode, null, authorCss);
+        doc.rebuildSheet(width, height, devicePixelRatio);
+        setDocument(doc);
+        startDocument(doc);
+    }
+
+    /**
+     * ホストが生きている文書の木を中身ごと差し替えた後で（同じ文書のハンドルのまま。採用と節の状態の持ち越しは呼ぶ側）、スタイルシートと全体を
+     * 組み直す。{@link #close()} しないので、補間の状態・キャンバスの画素・タイマーは残る。文書が無ければ何もしない。
+     */
+    public void reloadDocumentInPlace(String authorCss, int width, int height) {
+        Document doc = document;
+        if (doc == null) return;
+        boolean resized = rootW != width || rootH != height;
+        setRootSize(width, height);
+        if (!Objects.equals(doc.authorCss, authorCss) || doc.sheet == null) {
+            doc.authorCss = authorCss;
+            doc.rebuildSheet(width, height, devicePixelRatio);
+        } else if (resized) { // ビューポートだけが変わったときは CSS を読み直さず、@media の条件だけ評価し直す
+            doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(width, height));
+        }
+        startDocument(doc);
+    }
+
+    /** 入れた（中身を差し替えた）文書を結び、全体を 1 フレーム組む。 */
+    private void startDocument(Document doc) {
+        host.initializeBindings(doc.root);
+        host.tickLocalVariables(doc.root);
+        scene3d.sync(doc.root); // 初回の記述を世界へ（以後は再スタイル・再レイアウトを伴うフレームで差分だけ）
+        interactionState.markAllDirty();
+        v3.reset();
+        v3Frame(true);
+    }
+
+    /** CSSOM View が読むシーンを差し替え、ResizeObserver / IntersectionObserver へ知らせる。 */
+    private void publishLayoutToDom() {
+        DisplayScene scene = v3.scene();
+        if (boxLayoutQuery == null || document == null || scene == null) return;
+        boxLayoutQuery.update(scene, document.sheet, rootW, rootH);
+        if (document.root instanceof HtmlDocument live) live.notifyLayoutObservers();
+    }
+
+    // ------------------------------------------------------------------
+    // 大きさと無効化の要求
+    // ------------------------------------------------------------------
+
+    public int rootW() { return rootW; }
+
+    public int rootH() { return rootH; }
+
+    /** ビューポートの大きさを書く（組み直さない。組み直すのは {@link #requestResize}・{@link #recomputeLayout}）。 */
+    public void setRootSize(int width, int height) {
+        this.rootW = width;
+        this.rootH = height;
+    }
+
+    public float devicePixelRatio() { return devicePixelRatio; }
+
+    /** デバイスピクセル比を変える（{@code @media (resolution)}・srcset・SVG の画素数が変わるので全体を解き直す。作り直しは描画キューで 1 回に）。 */
+    public void setDevicePixelRatio(float dppx) {
+        if (dppx <= 0 || Math.abs(dppx - devicePixelRatio) < 0.001f) return;
+        this.devicePixelRatio = dppx;
+        Document doc = document;
+        if (doc == null || doc.root == null) return;
+        if (doc.sheet != null) doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
+        interactionState.markAllDirty();
+        requestRender();
+    }
+
+    public InvalidationLevel invalidationLevel() { return requests.level(); }
+
+    public void markInvalidation(InvalidationLevel level) { requests.mark(level); }
+
+    /** 状態変化に伴う部分木の再スタイル（必要に応じて再レイアウトまたは再描画へ分岐）を要求する。 */
+    public void requestRestyle() { requests.request(InvalidationLevel.RESTYLE); }
+
+    /** DOM 変更に伴う再レイアウトを要求する（変更は台帳から読む。RELAYOUT は全体の作り直し）。 */
+    public void requestRender() { requests.request(InvalidationLevel.RESTYLE); }
+
+    /**
+     * スクロール量だけが変わった更新を要求する。シーンは作り直さず、スクロールコンテナの中身の節を動かして済ませる
+     * （範囲を越える・ほかに変化がある・アンカーが追従するときは、作り直す）。
+     */
+    public void requestScrollReposition() { requests.reposition(false); }
+
+    /**
+     * ビューポートの大きさの変更を予約する。同じフレームに何度呼ばれても反映は描画キューで 1 回にまとめ、連続したリサイズ中はレイアウトの重さに
+     * 応じて間引く（{@link #recomputeLayout} は即座に作り直す）。
+     */
+    public void requestResize(int width, int height) { requests.resize(width, height, rootW, rootH); }
+
+    // ------------------------------------------------------------------
+    // フレーム
+    // ------------------------------------------------------------------
+
+    /** 描画キューから呼ばれる、このビュー 1 回分の無効化処理。 */
+    public void flushInvalidation() {
+        if (document == null || document.root == null) return;
+        if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
+            document.rebuildSheet(rootW, rootH, devicePixelRatio);
+            interactionState.markAllDirty();
+            markInvalidation(InvalidationLevel.RELAYOUT);
+        }
+        // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
+        if (interactionState.advanceAnimations(nowMs())) requestRestyle();
+        ChangeLedger ledger = interactionState.changeLedger();
+        v3.beforeFreeze(interactionState, document.sheet);
+        ledger.freeze(); // 変更台帳を凍結（時間で動くスタイルの印も、この世代に入るよう進めたあとで）。変化は全て台帳から読む
+
+        boolean resize = requests.resizeDue(rootW, rootH, v3.hasScene(), clock.nanos() - lastLayoutFinishedNanos, lastLayoutCostNanos);
+        InvalidationLevel level = requests.consume();
+        if (requests.idle(resize, level, v3.hasScene(), interactionState.hasDirtyNodes())) {
+            idleFrames++;
+            return;
+        }
+        scene3d.sync(document.root); // DOM（属性・束縛）が変わったかもしれないフレームだけ、3D の記述を世界へ写す
+        // 入口は台帳 1 本。スクロール量だけの変化は中身の節を動かし、それ以外は増分で組み直す
+        boolean scrollOnly = requests.takeScrollOnly(level, interactionState.hasDirtyNodes());
+        if (level == InvalidationLevel.RELAYOUT) v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
+        if (resize) recomputeLayout(requests.pendingW(), requests.pendingH());
+        else if (scrollOnly && requests.onlyScroll() && !v3.followsScroll()) { // アンカーが追従しなければ、シーンは同じ
+            scrolled();
+            scrollTranslatedFrames++;
+        } else {
+            if (scrollOnly) scrollFallbackFrames++;
+            v3Frame(false);
+        }
+    }
+
+    /**
+     * ビューポートを変更してレイアウト・シーンを作り直す。大きさだけの変化は増分（{@link V3Frame}）、同じ大きさでの呼び出し
+     * （画像の到着など台帳の外の変化）は全体を組み直す。
+     */
+    public void recomputeLayout(int newRootW, int newRootH) {
+        boolean sameSize = rootW == newRootW && rootH == newRootH;
+        setRootSize(newRootW, newRootH);
+        requests.resized(newRootW, newRootH);
+        Document doc = document;
+        if (doc == null || doc.root == null) return;
+        long startedAt = clock.nanos();
+        // @media はシートを読み直さず、新しいビューポートで条件だけ評価し直す（解き方の差し替えで全ての要素を解き直す）
+        if (doc.sheet == null) {
+            doc.rebuildSheet(newRootW, newRootH, devicePixelRatio);
+            interactionState.markAllDirty();
+        } else if (!sameSize) {
+            doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(newRootW, newRootH));
+        }
+        v3Frame(sameSize);
+        lastLayoutFinishedNanos = clock.nanos();
+        lastLayoutCostNanos = lastLayoutFinishedNanos - startedAt;
+    }
+
+    /** 新経路の 1 フレーム（{@code full} なら台帳を読まずに全体を作り直す）。汚れた節の印は台帳に写してあるので片付ける。 */
+    private void v3Frame(boolean full) {
+        if (document == null || document.root == null) return;
+        interactionState.bindStyleSheet(document.sheet); // DOM の変更を規則の範囲（兄弟・祖先）へ広げる無効化セットを引くシート
+        // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの markAllDirty など）もこのフレームで消化する。
+        // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
+        if (full) interactionState.changeLedger().freeze();
+        boolean changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
+                scrollState, host.fontResolver());
+        interactionState.clearAllStyleDirty();
+        if (!changed) { // シーンが前回のまま: スクロールの変化は描画器が中身の節の移動で足す
+            scrolled();
+            return;
+        }
+        paintVersion++;
+        v3.takeScrollChange(scrollState); // 組み直したシーンは今のスクロール量で描く
+        publishLayoutToDom();
+    }
+
+    /** シーンを組み直さずにスクロール量だけが変わった（中身の節の移動は描画器が足す）: 描く絵の版を進め、CSSOM の位置を古くする。 */
+    private void scrolled() {
+        if (!v3.takeScrollChange(scrollState)) return; // スクロールコンテナが動いていない
+        paintVersion++;
+        if (boxLayoutQuery != null) boxLayoutQuery.invalidateDynamic();
+    }
+
+    /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数（このビュー）。 */
+    public long scrollTranslatedFrames() { return scrollTranslatedFrames; }
+
+    /** 診断: スクロールだけの更新なのに、アンカーの追従のためにシーンを組み直した回数（このビュー）。 */
+    public long scrollFallbackFrames() { return scrollFallbackFrames; }
+
+    /** 診断: 何も無効化されていなかったために早期に返したフレームの数（このビュー）。 */
+    public long idleFrames() { return idleFrames; }
+
+    /** 文書と、文書に属する状態（シーン・対話状態・補間・タイマー・3D・バインディング・入力の途中経過）を全て捨て、ホストへ知らせる。 */
+    @Override
+    public void close() {
+        userPaintOffsets.clearAll();
+        paintVersion++;
+        if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);
+        document = null;
+        v3.reset();
+        cachedSource = null;
+        env.clear();
+        interactionState.clear();
+        requests.clear();
+        inputState.clear();
+        cssAnimations.clear();
+        subscriptions.clear();
+        dataBindings.clear();
+        virtualListBindings.clear();
+        timers.clear();
+        scene3d.clear();
+        host.closed();
+    }
+}

@@ -66,7 +66,7 @@ class IncrementalVsFullTest {
             d1.removeChild(v.root().ownerDocument.getElementById("z1"));
             v.frame(now += 16, be, true);
             List<String> incremental = sigs.get();
-            v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(now, be, true);
             assertEquals(sigs.get(), incremental);
         }
@@ -88,7 +88,7 @@ class IncrementalVsFullTest {
             v.frame(now += 16, be, true);
             ResizeSettle.frameUntilApplied(v, be, now); // リサイズの反映は実時間で間引かれる（§6-178）
             List<String> incremental = TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
-            v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(now, be, true);
             assertEquals(TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList(), incremental);
         }
@@ -118,7 +118,7 @@ class IncrementalVsFullTest {
             v.root().ownerDocument.getElementById("a2").setAttribute("style", "flex-basis:50%");
             v.frame(1016, be, true);
             incremental = sigs.apply(v);
-            v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(1016, be, true);
             relayout = sigs.apply(v);
         }
@@ -288,7 +288,7 @@ class IncrementalVsFullTest {
             change.accept(v);
             v.frame(1016, be, true);
             incremental = sigs.apply(v);
-            v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(1016, be, true);
             remeasured = sigs.apply(v);
         }
@@ -463,7 +463,7 @@ class IncrementalVsFullTest {
             v.mouseMove(300, 230); // 外へ
             v.frame(now += 50, be, true);
             var incremental = clipsOf(v, "c2");
-            v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(now, be, true);
             assertEquals(clipsOf(v, "c2"), incremental);
             assertEquals(before, incremental);

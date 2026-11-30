@@ -2,7 +2,8 @@ package com.nishiyu.enderframelib.demo.three;
 
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
+import com.nishiyu.enderframelib.common.Scene3DWorlds;
 import com.nishiyu.enderframelib.core.scene3d.CameraSpec;
 import com.nishiyu.enderframelib.core.scene3d.GltfBinaryLoader;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DArena;
@@ -54,7 +55,7 @@ public final class Scene3D {
     private Scene3D(StandaloneView view, String elementId) {
         this.view = view;
         this.element = view.document().getElementById(elementId);
-        this.world = view.scene3dWorldById(elementId);
+        this.world = view.scene3d().byElementId(elementId);
         if (element == null || world == null) throw new IllegalArgumentException("no <scene-3d> with id: " + elementId);
         this.camera = new Camera(world.camera());
         wireInput();
@@ -166,8 +167,8 @@ public final class Scene3D {
 
     /** 面の座標（文書の左上が原点の CSS px）にある物体。2D の要素が上に重なっていれば当たらない。当たりが無ければ null。 */
     public Hit pick(double x, double y) {
-        UiView.Scene3DPick p = view.pickScene3d(x, y);
-        if (p == null || view.scene3dWorld(p.worldId()) != world) return null;
+        Scene3DWorlds.Pick p = view.scene3d().pick(x, y);
+        if (p == null || view.scene3d().world(p.worldId()) != world) return null;
         Object3D o = objectOf(p.hit().node);
         return o == null ? null : new Hit(o, p.hit().x, p.hit().y, p.hit().z, p.hit().t);
     }

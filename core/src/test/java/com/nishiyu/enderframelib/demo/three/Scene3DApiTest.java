@@ -49,7 +49,7 @@ class Scene3DApiTest {
     @Test
     void positionAndMaterialChangesReachTheWorld() {
         Mesh box = setUp();
-        var world = view.scene3dWorldById("s");
+        var world = view.scene3d().byElementId("s");
         long before = world.changeCount();
         box.position.set(1, 2, 3);
         assertTrue(world.changeCount() > before);

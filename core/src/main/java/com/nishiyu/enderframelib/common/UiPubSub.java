@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 /**
  * チャンネル単位のデータ（pub/sub）の受け口。届いた差分をキャッシュへ畳み込み、
- * そのチャンネルを購読している {@link UiView} の {@code data-bind} / 仮想リストへ反映する。
+ * そのチャンネルを購読している {@link EngineView} の {@code data-bind} / 仮想リストへ反映する。
  * 購読要求の送信（サーバーへのパケットなど）は {@link #subscriptionSender} でホストが差し込む。
  */
 public class UiPubSub {
@@ -33,25 +33,25 @@ public class UiPubSub {
     private final Map<String, Map<String, Object>> clientCache = new ConcurrentHashMap<>();
     private final Map<String, List<Consumer<Map<String, Object>>>> channelListeners = new ConcurrentHashMap<>();
 
-    public void requestSubscribe(UiView view, String channel) {
+    public void requestSubscribe(EngineView view, String channel) {
         view.subscriptions().add(channel);
         Consumer<String> sender = subscriptionSender;
         if (sender != null) sender.accept(channel);
     }
 
-    public void registerDataBinding(UiView view, String targetId, String channel, String path, String targetAttr) {
+    public void registerDataBinding(EngineView view, String targetId, String channel, String path, String targetAttr) {
         List<DataBinding> list = view.dataBindings();
         list.removeIf(b -> b.targetId().equals(targetId) && b.targetAttr().equals(targetAttr));
         list.add(new DataBinding(targetId, channel, path, targetAttr));
     }
 
-    public void registerVirtualList(UiView view, String targetId, String channel, String templateHtml, int itemW, int itemH) {
+    public void registerVirtualList(EngineView view, String targetId, String channel, String templateHtml, int itemW, int itemH) {
         HtmlNode parsed = (templateHtml != null && !templateHtml.isEmpty())
                 ? HtmlParser.parseFragment(templateHtml, "template") : new HtmlNode("template");
         registerVirtualList(view, targetId, channel, parsed, itemW, itemH);
     }
 
-    public void registerVirtualList(UiView view, String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
+    public void registerVirtualList(EngineView view, String targetId, String channel, HtmlNode templateNode, int itemW, int itemH) {
         List<VirtualListBinding> list = view.virtualListBindings();
         VirtualListBinding binding = new VirtualListBinding(targetId, channel,
                 templateNode != null ? templateNode.cloneNode(true) : new HtmlNode("template"), itemW, itemH);
@@ -82,7 +82,7 @@ public class UiPubSub {
     }
 
     /** 差分（または全量）を取り込み、変化があれば購読中の {@code views} の DOM を更新する。 */
-    public void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData, Iterable<? extends UiView> views) {
+    public void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData, Iterable<EngineView> views) {
         Map<String, Object> current = clientCache.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
 
         boolean dataChanged = false;
@@ -114,14 +114,14 @@ public class UiPubSub {
 
         if (!dataChanged) return;
 
-        for (UiView view : views) {
+        for (EngineView view : views) {
             if (view.subscriptions().contains(channel)) {
                 applyBindings(view, channel);
             }
         }
     }
 
-    private void applyBindings(UiView view, String triggeredChannel) {
+    private void applyBindings(EngineView view, String triggeredChannel) {
         HtmlNode vRoot = view.rootNode();
         if (vRoot == null) return;
 

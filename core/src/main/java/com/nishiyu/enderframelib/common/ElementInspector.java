@@ -46,7 +46,7 @@ public final class ElementInspector {
                        float[] margin, float[] border, float[] padding, Map<String, String> style, String text) {}
 
     /** 要素の検査結果。要素でない・レイアウトされていない（{@code display: none} など）なら null。 */
-    public static Info inspect(UiView ui, HtmlNode node) {
+    public static Info inspect(EngineView ui, HtmlNode node) {
         if (ui == null || node == null || node.nodeType != NodeType.ELEMENT) return null;
         SceneLocation box = ui.locate(node);
         if (box == null || box.displayNone()) return null;
@@ -80,7 +80,7 @@ public final class ElementInspector {
     }
 
     /** ポインタ {@code (x, y)} の下の要素（ホバーと同じヒットテスト）。無ければ null。 */
-    public static HtmlNode pick(UiView ui, double x, double y) {
+    public static HtmlNode pick(EngineView ui, double x, double y) {
         SceneHit hit = ui != null ? ui.hitTest(x, y) : null;
         HtmlNode node = hit != null ? hit.node() : null;
         while (node != null && (node.nodeType != NodeType.ELEMENT || node.isPseudoNode)) node = node.parent;

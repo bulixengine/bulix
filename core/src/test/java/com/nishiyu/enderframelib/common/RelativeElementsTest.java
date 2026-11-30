@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /**
  * ビューの列は親相対のまま公開し、絶対位置は項目・節ごとに解く（M3b-4b-4b で列全体を絶対座標へ直す {@code elements()} と
  * {@code AbsoluteItems} を削除した）。要素の位置はシーンから引く（M3b-4c-2b-1 で列から ID を引く {@code elementById}・{@code toAbsolute}・
- * {@code nodeItemAbsolute} を削除し、{@code UiView#locate} にした）。
+ * {@code nodeItemAbsolute} を削除し、{@code EngineView#locate} にした）。
  */
 class RelativeElementsTest {
     private static final String HTML = "<html><body style='margin:0'><div style='margin:20px 30px;padding:10px;background:#123'>"
@@ -40,7 +40,7 @@ class RelativeElementsTest {
     }
 
     /**
-     * 要素の位置はシーンから引く（{@code UiView#locate}）: 要素の節の項目を列で解いた絶対位置・大きさと一致し、ビューには列から ID を引く口・
+     * 要素の位置はシーンから引く（{@code EngineView#locate}）: 要素の節の項目を列で解いた絶対位置・大きさと一致し、ビューには列から ID を引く口・
      * 列全体を絶対座標へ直す口が無い。
      */
     @Test
@@ -66,7 +66,7 @@ class RelativeElementsTest {
             }
             assertEquals(5, checked);
             assertNull(v.ui().locate("missing"));
-            List<String> names = Arrays.stream(UiView.class.getMethods()).map(java.lang.reflect.Method::getName).toList();
+            List<String> names = Arrays.stream(EngineView.class.getMethods()).map(java.lang.reflect.Method::getName).toList();
             for (String gone : List.of("elements", "absoluteRenderCache", "elementById", "toAbsolute", "nodeItemAbsolute", "setRenderCache", "renderCache")) {
                 assertFalse(names.contains(gone), "列から引く口・列を書き換える口は戻さない: " + gone);
             }

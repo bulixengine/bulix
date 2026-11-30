@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 
 /**
- * テスト用: {@link StandaloneView#resize} の反映を待たずに確かめる。リサイズは時計で間引かれる（{@code UiView.resizeDue}: 直前のレイアウトの所要時間の
+ * テスト用: {@link StandaloneView#resize} の反映を待たずに確かめる。リサイズは時計で間引かれる（{@code EngineView.resizeDue}: 直前のレイアウトの所要時間の
  * 2 倍が過ぎるまで次のフレームへ持ち越す）ので、実時計のままだと、直前のレイアウトが重く測られた回だけ古い幅が残って落ちる
  * （全件の並列実行でだけ時々落ちた {@code MeasureReadSetTest} の原因。計画書 §6-178）。
  *
@@ -20,7 +20,7 @@ public final class ResizeSettle {
 
     /** 止まった時計を注入する（既に手動の時計なら触らない）。間引きを無効にして、resize が次のフレームで必ず反映されるようにする。 */
     public static void freezeClock(StandaloneView v) {
-        if (!(v.ui().clock instanceof Clock.Manual)) v.clock(new Clock.Manual());
+        if (!(v.ui().clock() instanceof Clock.Manual)) v.clock(new Clock.Manual());
     }
 
     /** 反映されるまで無効化処理を回す（描かないテスト用）。 */

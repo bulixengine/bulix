@@ -18,15 +18,15 @@ class TextEditControllerTest {
             + "<textarea id='t' style='position:absolute;left:0;top:80px;width:200px;height:80px'>one two\nthree</textarea>"
             + "<div id='d'>not a field</div></body></html>";
 
-    private static UiView view() {
-        UiView v = new UiView("text-edit");
+    private static EngineView view() {
+        EngineView v = new EngineView("text-edit");
         v.loadLocalHtml(HTML, 320, 240);
         return v;
     }
 
     @Test
     void typingAndKeysWriteTheValueToTheDomAndMoveTheCaret() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             TextEditController edit = new UiInput(v).textEdit();
             HtmlNode a = v.findNode("a");
             assertEquals(11, edit.state(a).caret, "まだ編集していなければ末尾");
@@ -48,7 +48,7 @@ class TextEditControllerTest {
 
     @Test
     void beforeInputCanCancelAndReadonlyFieldsDoNotChange() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             TextEditController edit = new UiInput(v).textEdit();
             HtmlNode a = v.findNode("a");
             a.addEventListener("beforeinput", e -> e.preventDefault());
@@ -67,7 +67,7 @@ class TextEditControllerTest {
 
     @Test
     void caretFollowsAValueChangedFromOutside() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             TextEditController edit = new UiInput(v).textEdit();
             HtmlNode a = v.findNode("a");
             edit.placeCaret(a, 11, false);
@@ -80,7 +80,7 @@ class TextEditControllerTest {
 
     @Test
     void repeatedPressesSelectTheWordThenTheLine() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             Clock.Manual clock = new Clock.Manual();
             TextEditController edit = new UiInput(v).textEdit();
             edit.clickClock(clock::millis);

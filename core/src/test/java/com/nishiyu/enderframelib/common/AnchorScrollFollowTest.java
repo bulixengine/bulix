@@ -91,7 +91,7 @@ class AnchorScrollFollowTest {
             sv.frame(now += 16, be, true);
             assertEquals(110, y(sv, "t"), 0.01f);
             List<String> incremental = TestItems.of(sv.ui()).stream().map(MutationScenario::sig).toList();
-            sv.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            sv.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             sv.frame(now += 16, be, true);
             assertEquals(110, y(sv, "t"), 0.01f, "作り直しても反転した候補のまま");
             assertEquals(incremental, TestItems.of(sv.ui()).stream().map(MutationScenario::sig).toList());
@@ -129,7 +129,7 @@ class AnchorScrollFollowTest {
 
     /** ビューの面が、同じスクロール量・同じ覚えたスクロール量からゼロから組んで描いた面と画素で一致すること。 */
     private static void assertSamePixels(String what, StandaloneView sv, SoftwareRenderBackend live) {
-        UiView ui = sv.ui();
+        EngineView ui = sv.ui();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), W, H), session);

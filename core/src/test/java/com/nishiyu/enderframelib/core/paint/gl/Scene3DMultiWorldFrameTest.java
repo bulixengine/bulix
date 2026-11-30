@@ -43,13 +43,13 @@ class Scene3DMultiWorldFrameTest {
 
     private static int[] render(Supplier<RenderBackend> make, int[] counts) {
         StandaloneView v = new StandaloneView(HTML, 300, 100);
-        fill(v.scene3dWorldById("a"), 0xFFFF2020, counts[0]);
-        fill(v.scene3dWorldById("b"), 0xFF2020FF, counts[1]);
-        fill(v.scene3dWorldById("c"), 0xFF20FF20, counts[2]);
+        fill(v.scene3d().byElementId("a"), 0xFFFF2020, counts[0]);
+        fill(v.scene3d().byElementId("b"), 0xFF2020FF, counts[1]);
+        fill(v.scene3d().byElementId("c"), 0xFF20FF20, counts[2]);
         try (RenderBackend be = make.get()) {
-            if (be instanceof SoftwareRenderBackend sw) sw.scene3dWorlds(v::scene3dWorld);
-            else if (be instanceof LwjglGlRenderBackend gl) gl.scene3dWorlds(v::scene3dWorld);
-            else ((VkRenderBackend) be).scene3dWorlds(v::scene3dWorld);
+            if (be instanceof SoftwareRenderBackend sw) sw.scene3dWorlds(v.scene3d()::world);
+            else if (be instanceof LwjglGlRenderBackend gl) gl.scene3dWorlds(v.scene3d()::world);
+            else ((VkRenderBackend) be).scene3dWorlds(v.scene3d()::world);
             v.frame(1000, be, true);
             return be.pixmap().pixels().clone();
         }

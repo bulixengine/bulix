@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.BaselineEntry;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.ScenarioTarget;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
@@ -232,7 +232,7 @@ class MemoryAndLatencyGateTest {
             long t0 = System.nanoTime();
             MemoryAndLatencyGate.step(scenario, view, backend, t, now, i, html, full);
             totalNs += System.nanoTime() - t0;
-            if (full) view[0].ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            if (full) view[0].ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
         }
         return totalNs / 1e6 / frames;
     }

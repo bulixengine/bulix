@@ -83,7 +83,7 @@ class MotionCullingTest {
             assertTrue(culled * 10 < all, "見えるチャンクだけ: " + culled + " / " + all);
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             for (int i = 0; i < 6; i++) {
-                v.ui().handleScrollLocally(20, 20, 0, -7); // 文書を下へ
+                v.input().scrolling().wheel(20, 20, 0, -7); // 文書を下へ
                 v.frame(t += 16, b, true);
                 assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "スクロール後の画素 = カリングしない全面: " + i);
             }

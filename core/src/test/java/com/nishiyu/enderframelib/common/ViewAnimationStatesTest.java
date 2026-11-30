@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-2a: 補間の状態はビューが持つ（{@link UiView#cssAnimations()}）。描画器はフレームのシーンが運ぶビューの表に書き足して読み、
+ * M4-2a: 補間の状態はビューが持つ（{@link EngineView#cssAnimations()}）。描画器はフレームのシーンが運ぶビューの表に書き足して読み、
  * セッションの名前で引くプロセス共有の表は無い。以前は描画器ごとに名前を発行して共有の表へ溜め、閉じ忘れると状態が溜まって
  * 全テストを 1 本の JVM で流す CI が OOM で落ちた（描画器を閉じると捨てる約束で防いでいた）。
  */

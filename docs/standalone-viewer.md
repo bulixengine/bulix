@@ -92,7 +92,7 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f)) {   // �
 
 ### 動くページにする（ホバー・スクロール・クリック・キー・タイマー）
 
-`StandaloneView` が `UiView`（文書・状態・タイマー）と `UiInput`（クリック合成・フォーム）の上でフレームを進めます。入力（GLFW・Swing など）は座標（CSS px）とキーコード（GLFW）を渡すだけです。
+`StandaloneView` が `EngineView`（文書・状態・タイマー）と `UiInput`（クリック合成・フォーム）の上でフレームを進めます。入力（GLFW・Swing など）は座標（CSS px）とキーコード（GLFW）を渡すだけです。
 
 ```java
 StandaloneView view = new StandaloneView(html, 1280, 800);

@@ -16,7 +16,7 @@ class Scene3DPickTest {
     private static StandaloneView view(String extra) {
         StandaloneView v = new StandaloneView(String.format(HTML, extra), 400, 300, FontResolver.FALLBACK);
         v.frame(1000, new NullBackend(), true);
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         int cube = w.geometry().createCube(2f).meshId();
         Scene3DArena a = w.arena();
         int n = a.allocateNode();
@@ -30,20 +30,20 @@ class Scene3DPickTest {
     @Test
     void pickingThroughTheSceneElementFindsTheMesh() {
         StandaloneView v = view("");
-        UiView.Scene3DPick p = v.pickScene3d(200, 100); // シーンの中心（left 100 + 100, top 50 + 50）
+        Scene3DWorlds.Pick p = v.scene3d().pick(200, 100); // シーンの中心（left 100 + 100, top 50 + 50）
         assertNotNull(p);
         assertEquals(42, p.hit().entityTag);
         assertEquals(1f, p.hit().z, 1e-3f);
-        assertNull(v.pickScene3d(110, 55), "シーンの隅は立方体の外");
-        assertNull(v.pickScene3d(350, 250), "シーンの外は 3D ではない");
+        assertNull(v.scene3d().pick(110, 55), "シーンの隅は立方体の外");
+        assertNull(v.scene3d().pick(350, 250), "シーンの外は 3D ではない");
     }
 
     @Test
     void anOverlappingTwoDElementWinsOverTheScene() {
         // 立方体は画面で x 188〜212・y 88〜112。右半分（x ≥ 205）だけを 2D の要素で覆う
         StandaloneView v = view("<div style='position:absolute;left:205px;top:75px;width:50px;height:50px;background:#f00'></div>");
-        assertNull(v.pickScene3d(208, 100), "上に重なった 2D の要素が先に当たる");
-        assertNotNull(v.pickScene3d(195, 100), "覆われていない所は 3D まで届く");
+        assertNull(v.scene3d().pick(208, 100), "上に重なった 2D の要素が先に当たる");
+        assertNotNull(v.scene3d().pick(195, 100), "覆われていない所は 3D まで届く");
     }
 
     private static final class NullBackend implements com.nishiyu.enderframelib.core.paint.RenderBackend {

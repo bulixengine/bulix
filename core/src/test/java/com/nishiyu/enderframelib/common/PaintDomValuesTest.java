@@ -82,7 +82,7 @@ class PaintDomValuesTest {
 
     /** ビューの直近の表示リストが、同じ DOM・同じ状態からゼロから組んだ新経路の表示リストと項目ごとに一致すること。 */
     private static void assertSameAsFresh(String what, StandaloneView sv) {
-        UiView ui = sv.ui();
+        EngineView ui = sv.ui();
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);

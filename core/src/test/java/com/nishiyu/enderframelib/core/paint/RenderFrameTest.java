@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -31,7 +31,7 @@ class RenderFrameTest {
     private static final String HTML = "<style>body{margin:0}#a{width:60px;height:20px;background:#3a3}#b{margin:8px;width:40px;height:30px;"
             + "background:#33a}</style><div id='a'></div><div id='b'></div><p>text</p>";
 
-    private static RenderFrame frameOf(UiView ui, DrawOps overlays, long now) {
+    private static RenderFrame frameOf(EngineView ui, DrawOps overlays, long now) {
         return ui.renderFrame(overlays, null, now);
     }
 

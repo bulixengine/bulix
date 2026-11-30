@@ -388,6 +388,10 @@ class ArchitectureHealthTest {
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
                 main + "common/UiHitSupport.java", main + "common/TextEditController.java",
                 main + "common/SelectController.java", main + "common/InputFocus.java"));
+        // M4-4a: 1 画面の核とホストのフック、核から分けた役割の部品（3D・DOM を書く口・フレームの予約・入力の途中経過・スクロールの入力）
+        for (String c : List.of("EngineView", "ViewHost", "Scene3DWorlds", "DomEdits", "FrameRequests", "InputSessionState", "ScrollInput")) {
+            out.add(main + "common/" + c + ".java");
+        }
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -636,11 +640,36 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "テキスト欄の編集の別の実装が戻った（TextEditController だけで編集する。計画書 §3.6 M4-3a）");
     }
 
+    // ---- 10d. ホストはビューを継がずに持つ（M4-4a。計画書 §3.6） ----
+
+    /**
+     * M4-4a で消した、ホストが継いでフックを上書きしていたビュー {@code UiView}。1 画面の核は {@code EngineView}（final）で、ホスト
+     * （MOD の {@code SessionContext}・{@code StandaloneView}）はそれを持ち、事情は {@code ViewHost} で渡す。MOD の画面だけが使う状態
+     * （編集中の入力欄の ID・範囲選択・テンプレート変数の更新の記録）はコアのビューに置かない（MOD の {@code SessionInput}・{@code SessionContext}）。
+     */
+    static final Pattern MOD_ONLY_VIEW_STATE = Pattern.compile(
+            "\\b(activeInputId|activeInputBaseId|setActiveInputId|activateInput|isFocusedBase|envLastUpdate|envUsedKeys|envApplied)\\b");
+
+    @Test
+    void hostsHoldTheViewInsteadOfExtendingIt() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("UiView")));
+        for (String root : PURE_JAVA_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), MOD_ONLY_VIEW_STATE)) bad.add(root + "/" + hit);
+        }
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add(root + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "ビューを継ぐホストか、MOD だけの状態がコアのビューに戻った（ホストは EngineView を持ち ViewHost を渡す。計画書 §3.6 M4-4a）");
+    }
+
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
 
     /**
      * M4-2a で消した、セッションの名前で補間の状態を引くプロセス共有の表とその口（ホストが差し込む置き場・ビューが描画器の名前に合わせる口・
-     * 描画器の名前と「動いている補間があるか」の問い合わせ）。補間の状態は {@code UiView#cssAnimations()} がビューごとに持ち、描画は
+     * 描画器の名前と「動いている補間があるか」の問い合わせ）。補間の状態は {@code EngineView#cssAnimations()} がビューごとに持ち、描画は
      * {@code SceneSource#animations()} から読む。描画器はセッションの名前を持たない。
      */
     static final Pattern SESSION_KEYED_ANIMATION = Pattern.compile(
@@ -1002,10 +1031,10 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M3b-4c-2b-1: ホストは表示項目の列でなくビューのフレームの値（{@code UiView#renderFrame}。シーン・除く節・重ね描き）を描画器へ渡し、
-     * 要素の位置はシーンから引く（{@code UiView#locate}）。M3b-4c-2b-2b からビューは列を持たず、{@code relativeElements()} はその場で組む。
+     * M3b-4c-2b-1: ホストは表示項目の列でなくビューのフレームの値（{@code EngineView#renderFrame}。シーン・除く節・重ね描き）を描画器へ渡し、
+     * 要素の位置はシーンから引く（{@code EngineView#locate}）。M3b-4c-2b-2b からビューは列を持たず、{@code relativeElements()} はその場で組む。
      * M3b-4c-2b-3b-2b-1 から本体でそれを呼ぶのはビュー自身だけ（IME の位置は重ね描きから、MOD の面のキャレット・ツールチップはシーンから引く。
-     * MOD のメディアはシーンの命令から読む {@code UiView#videos}）。MOD は描画器の準備した列（{@code PreparedFrame#drawList}）を読まない
+     * MOD のメディアはシーンの命令から読む {@code EngineView#videos}）。MOD は描画器の準備した列（{@code PreparedFrame#drawList}）を読まない
      * （Minecraft が描く中身は準備が集めた値 {@code PreparedFrame#hostContents}。M3b-4c-2b-3b-2b-2）。M3b-4c-2b-3b-2b-3 から本体は列を組む口
      * （{@code relativeElements}・{@code FrameRender.Frame#items}・{@code SoftwareRendering.displayList}・{@code renderDocument}）を持たず、
      * 列はテストの道具（{@code TestItems}）だけが組む。
@@ -1029,7 +1058,7 @@ class ArchitectureHealthTest {
             String file = hit.substring(0, hit.indexOf(':')).replace('\\', '/');
             if (!MOD_PREPARED_LIST_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add("mod/src/main/java/" + hit);
         }
-        assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは UiView#renderFrame、位置は UiView#locate。計画書 §3.4 M3b-4c-2b-1・2b-3b-2b-1）");
+        assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは EngineView#renderFrame、位置は EngineView#locate。計画書 §3.4 M3b-4c-2b-1・2b-3b-2b-1）");
     }
 
     // ---- 12. 使い手の無いまま残っていた部品・散っていた「消した型」の番人を 1 か所に（2026-11-30 のテストの棚卸し） ----

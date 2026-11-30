@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 部分の描き直し（M3b-4b-4a）で、シーンの違いに現れない変化も塗り直されること: シーンの外から足した重ね描き（キャレット。前の位置と今の位置）と、
- * 利用者の描画上の平行移動（{@code UiView#setPaintOffset}）。毎フレーム、新しい描画器で全面に描いた画素と比べる。
+ * 利用者の描画上の平行移動（{@code EngineView#setPaintOffset}）。毎フレーム、新しい描画器で全面に描いた画素と比べる。
  */
 class PartialRepaintOutsideSceneTest {
     private static final int W = 320, H = 160;

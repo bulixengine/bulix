@@ -270,7 +270,7 @@ public class BoxTreeTest {
             assertEquals("#111111", marker(li).paintChildren().getFirst().style().get(CssProperty.COLOR));
             assertEquals("#111111", textChild(li).style().get(CssProperty.COLOR));
 
-            view.ui().setHoveredElement("li");
+            view.ui().edits().hover("li");
             view.ui().flushInvalidation();
             li = findElement(TestBoxes.root(view.ui()), "li");
             assertEquals("#222222", marker(li).paintChildren().getFirst().style().get(CssProperty.COLOR));

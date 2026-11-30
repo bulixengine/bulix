@@ -90,7 +90,7 @@ public final class V3HeapBreakdownMain {
      * ここにも足す（足し忘れると、その段と後の段が 0 になり全部が「測りきれない差」へ落ちる）。
      */
     private static long releaseStages(StandaloneView view, Map<String, Long> stages, long prev) throws Exception {
-        UiView ui = view.ui();
+        EngineView ui = view.ui();
         // 1. 表示リストとその索引（ビューと窓が持つ出力）。cachedSource は描画器へ渡すシーンの束（シーン・列・動的状態。M3b-4b-4a）、
         //    cachedDynRoot は動的状態を作った根の層の覚え
         set(view, "items", List.of());

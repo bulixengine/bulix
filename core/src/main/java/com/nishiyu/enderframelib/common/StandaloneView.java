@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Minecraft なしで HTML/CSS を「生きた画面」として動かすホスト。{@link UiView}（文書・レイアウト・無効化・
+ * Minecraft なしで HTML/CSS を「生きた画面」として動かすホスト。{@link EngineView}（文書・レイアウト・無効化・
  * 状態・タイマー）と {@link UiInput}（ポインタ・クリック合成・フォーム）の上に載り、窓の入力と描画ループだけを足す。
  * {@link #frame} を毎フレーム呼ぶと、{@code requestAnimationFrame} / タイマー → トランジション／アニメーション →
  * 必要な分の再スタイル・再レイアウトの順に進めて {@link RenderBackend} に描く。
@@ -55,19 +55,15 @@ public final class StandaloneView implements AutoCloseable {
     private static final float WHEEL_PIXELS = 40f;
     /** スクロールが止まってから、平行移動で使い回した項目を厳密に作り直すまでの待ち（ms）。 */
 
-    /** 窓のための {@link UiView}。フォントと、時計（フレームの時刻）と、画面外の箱を省く描画だけ差し込む。 */
-    private final class Ui extends UiView {
-        Ui() {
-            super("standalone");
-        }
-
+    /** 窓のためのビューのフック: フォントと、アニメーションの時刻（フレームの時刻）だけを差し込む。 */
+    private final class Hooks implements ViewHost {
         @Override
-        protected FontResolver fontResolver() {
+        public FontResolver fontResolver() {
             return fonts;
         }
 
         @Override
-        protected long nowMs() {
+        public long nowMs(Clock clock) {
             return lastNow;
         }
     }
@@ -75,7 +71,7 @@ public final class StandaloneView implements AutoCloseable {
     private int width;
     private int height;
     private final FontResolver fonts;
-    private final Ui ui;
+    private final EngineView ui;
     private final UiInput input;
     private final InteractionState interaction;
 
@@ -122,7 +118,7 @@ public final class StandaloneView implements AutoCloseable {
         this.height = height;
         this.fonts = fonts;
         com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withPixelSizeFallback(com.nishiyu.enderframelib.core.paint.software.ImageSizes.STANDARD));
-        this.ui = new Ui();
+        this.ui = new EngineView("standalone", new Hooks());
         this.ui.alphaMaskProvider(com.nishiyu.enderframelib.core.paint.software.AlphaMasks.from(com.nishiyu.enderframelib.core.paint.resource.ImageProvider.standard()));
         this.input = new UiInput(ui);
         this.edit = input.textEdit();
@@ -152,29 +148,19 @@ public final class StandaloneView implements AutoCloseable {
 
     public double pointerY() { return mouseY; }
 
-    /** 下の {@link UiView}（DOM・タイマー・状態を直接触りたいとき）。 */
-    public UiView ui() {
+    /** 下の {@link EngineView}（DOM・タイマー・状態を直接触りたいとき）。 */
+    public EngineView ui() {
         return ui;
     }
 
-    /** DOM nodeId に対応する 3D ワールドを返す（未作成なら null）。 */
-    public Scene3DWorld scene3dWorld(long nodeId) {
-        return ui.scene3dWorld(nodeId);
+    /** 入力の処理（{@link UiInput}。ホイール・スクロールバーの部品 {@link UiInput#scrolling()} などを直接呼びたいとき）。 */
+    public UiInput input() {
+        return input;
     }
 
-    /** DOM nodeId に対応する 3D ワールドを取得または作成する。 */
-    public Scene3DWorld getOrCreateScene3dWorld(long nodeId) {
-        return ui.getOrCreateScene3dWorld(nodeId);
-    }
-
-    /** UI の画素にある {@code <scene-3d>} 越しに、3D の最も近いメッシュを選ぶ（なければ null）。 */
-    public UiView.Scene3DPick pickScene3d(double pixelX, double pixelY) {
-        return ui.pickScene3d(pixelX, pixelY);
-    }
-
-    /** 要素 ID に対応する 3D ワールドを取得または作成する（要素が無ければ null）。 */
-    public Scene3DWorld scene3dWorldById(String elementId) {
-        return ui.scene3dWorldById(elementId);
+    /** {@code <scene-3d>} の 3D ワールド（{@link Scene3DWorlds}）。 */
+    public Scene3DWorlds scene3d() {
+        return ui.scene3d();
     }
 
     /** 文書の DOM。 */
@@ -250,8 +236,8 @@ public final class StandaloneView implements AutoCloseable {
     /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー）。false なら描き直さなくてよい。 */
     public boolean needsFrame() {
         return redraw || animating || lastNow < compositorUntil || !scrollTargets.isEmpty()
-                || ui.invalidationLevel() != UiView.InvalidationLevel.NONE || interaction.hasDirtyNodes()
-                || !ui.timers().isEmpty() || ui.scene3dChangeSignature() != sceneSignature;
+                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || interaction.hasDirtyNodes()
+                || !ui.timers().isEmpty() || ui.scene3d().changeSignature() != sceneSignature;
     }
 
     /**
@@ -259,7 +245,7 @@ public final class StandaloneView implements AutoCloseable {
      * 描画スレッドから呼ぶ。
      */
     public void fontsChanged() {
-        ui.markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+        ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
         redraw = true;
     }
 
@@ -300,7 +286,7 @@ public final class StandaloneView implements AutoCloseable {
         Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
         boolean running = interaction.animator().isRunning(nowMs);
         if (changed) lastFlushNs = Clock.SYSTEM.nanos() - t0;
-        long sceneSig = ui.scene3dChangeSignature();
+        long sceneSig = ui.scene3d().changeSignature();
         if (sceneSig != sceneSignature) { // 3D のノード・カメラ・ライトなどが変わった（DOM は変わらないので、ここで拾う）
             sceneSignature = sceneSig;
             redraw = true;
@@ -321,7 +307,7 @@ public final class StandaloneView implements AutoCloseable {
         }
         // 描画自身が世界を更新することがある（初回にビューポートの縦横比をカメラへ入れる）。それは描いた絵に含まれるので、
         // 次のフレームで「3D が変わった」と数えて一度余計に描かないよう、ここで署名を取り直す
-        sceneSignature = ui.scene3dChangeSignature();
+        sceneSignature = ui.scene3d().changeSignature();
         drawn = true;
         return true;
     }
@@ -358,7 +344,7 @@ public final class StandaloneView implements AutoCloseable {
     /** ヒットした層が {@code data-orbit} の {@code <scene-3d>} なら、その 3D ワールド。 */
     private Scene3DWorld orbitWorldAt(SceneHit hit) {
         if (hit == null || hit.node() == null || !Scene3DTags.isScene(hit.node().tag)) return null;
-        Scene3DWorld w = ui.scene3dWorld(hit.node().nodeId());
+        Scene3DWorld w = ui.scene3d().world(hit.node().nodeId());
         String orbit = hit.layer().values().attr("data-orbit");
         return w != null && ("true".equalsIgnoreCase(orbit) || "1".equals(orbit) || w.orbitControls()) ? w : null;
     }
@@ -366,7 +352,7 @@ public final class StandaloneView implements AutoCloseable {
     /** ウィンドウ外へ出た。 */
     public void mouseLeave() {
         mouseX = mouseY = -1;
-        ui.setHoveredElement("");
+        ui.edits().hover("");
     }
 
     /**
@@ -449,11 +435,8 @@ public final class StandaloneView implements AutoCloseable {
 
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。別の時計の時刻は比べられないので、直前のレイアウトの記録は捨てる。 */
     public void clock(Clock c) {
-        long before = ui.clock.millis();
-        ui.clock = c != null ? c : Clock.SYSTEM;
-        ui.timers().shiftClock(ui.clock.millis() - before); // 待っているタイマーは残りの待ち時間を保つ
-        ui.lastLayoutCostNanos = ui.lastLayoutFinishedNanos = 0L;
-        edit.clickClock(ui.clock::millis);
+        ui.clock(c);
+        edit.clickClock(ui.clock()::millis);
     }
 
     /** ダブルクリックの判定に使う時計（ミリ秒）。テスト用。 */
@@ -463,7 +446,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /**
      * 表示領域の大きさ（CSS px）が変わった。次の {@link #frame} で再レイアウトする
-     * （連続したリサイズは {@link UiView} が間引く）。描画先のバックエンドは呼び出し側が同じ大きさで作り直す。
+     * （連続したリサイズは {@link EngineView} が間引く）。描画先のバックエンドは呼び出し側が同じ大きさで作り直す。
      */
     public void resize(int newWidth, int newHeight) {
         if (newWidth <= 0 || newHeight <= 0 || (newWidth == width && newHeight == height)) return;

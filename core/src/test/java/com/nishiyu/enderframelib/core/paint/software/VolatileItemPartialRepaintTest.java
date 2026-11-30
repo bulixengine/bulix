@@ -47,7 +47,7 @@ class VolatileItemPartialRepaintTest {
             view.frame(now, cpu, true);
             for (int step = 0; step < steps; step++) {
                 switch (rnd.nextInt(4)) {
-                    case 0 -> view.ui().setHoveredElement(view.root().getNodeById("r" + rnd.nextInt(12)).key());
+                    case 0 -> view.ui().edits().hover(view.root().getNodeById("r" + rnd.nextInt(12)).key());
                     case 1 -> {
                         HtmlNode t = view.root().getNodeById("t" + rnd.nextInt(12));
                         if (t != null) t.updateTextContent("n" + rnd.nextInt(10000));

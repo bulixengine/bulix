@@ -32,11 +32,11 @@ public final class InputFocus {
         }
     }
 
-    private final UiView view;
+    private final EngineView view;
     private PointerCapture capture;
     private double lastX = Double.NaN, lastY = Double.NaN;
 
-    InputFocus(UiView view) {
+    InputFocus(EngineView view) {
         this.view = view;
     }
 
@@ -51,7 +51,7 @@ public final class InputFocus {
 
     /** {@code node} へフォーカスを移す（null なら外す）。{@code visible} はキーボードで移したとき（{@code :focus-visible}）。 */
     public void focus(HtmlNode node, boolean visible) {
-        view.setFocusedElement(node != null ? node.key() : "", visible);
+        view.edits().focus(node != null ? node.key() : "", visible);
     }
 
     /** {@code Tab} 順（{@code tabindex} の正の値が先、続いて文書順）の次（{@code step} が負なら前）へ移す。移した先（無ければ null）。 */

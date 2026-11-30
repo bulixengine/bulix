@@ -25,7 +25,7 @@ public class UiStateStore {
     private static final String DEP_ALWAYS = TemplateDeps.ALWAYS;
 
     private final String sessionId;
-    private final Supplier<? extends UiView> viewSupplier;
+    private final Supplier<EngineView> viewSupplier;
     private final Map<String, String> values = new ConcurrentHashMap<>();
     private final Map<String, List<Map<String, String>>> lists = new ConcurrentHashMap<>();
     private final Map<String, List<Map<String, String>>> lastRawBoundLists = new ConcurrentHashMap<>();
@@ -41,7 +41,7 @@ public class UiStateStore {
     private final Set<String> loggedCallbackFailures = ConcurrentHashMap.newKeySet();
 
     /** @param viewSupplier このストアが書き換える文書を持つビューを引く口（ビューが無ければ null を返す）。 */
-    public UiStateStore(String sessionId, Supplier<? extends UiView> viewSupplier) {
+    public UiStateStore(String sessionId, Supplier<EngineView> viewSupplier) {
         this.sessionId = sessionId;
         this.viewSupplier = viewSupplier;
         this.dirty = true;
@@ -115,7 +115,7 @@ public class UiStateStore {
     }
 
     public void notifyElementModelChanged(String elementId, String newValue) {
-        UiView session = viewSupplier.get();
+        EngineView session = viewSupplier.get();
         HtmlNode vRoot = session != null ? session.rootNode() : null;
         if (vRoot == null || elementId == null) return;
         HtmlNode node = vRoot.getNodeById(elementId);
@@ -216,7 +216,7 @@ public class UiStateStore {
     public void syncToDom() {
         pollBoundSuppliers();
         if (!dirty) return;
-        UiView session = viewSupplier.get();
+        EngineView session = viewSupplier.get();
         HtmlNode root = session != null ? session.rootNode() : null;
         if (root == null) return;
 

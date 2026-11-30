@@ -45,7 +45,7 @@ class ViewportResizeTest {
         BoxNode fixBefore = boxOf(p.boxRoot(), "fix");
         BoxNode li7Before = boxOf(p.boxRoot(), "li7");
         for (int w : new int[]{480, 400, 640, 700, 700, 300}) {
-            boolean rulesChanged = doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h)); // UiView.recomputeLayout と同じ
+            boolean rulesChanged = doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h)); // EngineView.recomputeLayout と同じ
             p.restyleWith(new StyleSource(doc.sheet, state, null, w, h));
             state.changeLedger().freeze();
             LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);

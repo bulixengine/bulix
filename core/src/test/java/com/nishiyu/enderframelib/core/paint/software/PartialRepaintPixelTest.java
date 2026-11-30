@@ -71,7 +71,7 @@ class PartialRepaintPixelTest {
                     }
                     case 2 -> {
                         HtmlNode r = view.root().getNodeById("r" + rnd.nextInt(30));
-                        if (r != null) view.ui().setHoveredElement(r.key());
+                        if (r != null) view.ui().edits().hover(r.key());
                     }
                     case 3 -> {
                         HtmlNode c = view.root().getNodeById("clip");
@@ -182,7 +182,7 @@ class PartialRepaintPixelTest {
             List<int[]> frames = new ArrayList<>();
             long now = 1000;
             view.frame(now, cpu, true);
-            view.ui().setHoveredElement(view.root().getNodeById("a").key());
+            view.ui().edits().hover(view.root().getNodeById("a").key());
             for (int i = 0; i < 40; i++) {
                 now += 20;
                 view.frame(now, cpu, true);
@@ -212,13 +212,13 @@ class PartialRepaintPixelTest {
             List<int[]> out = new ArrayList<>();
             long now = 1000;
             view.frame(now, cpu, true);
-            view.ui().setHoveredElement(view.root().getNodeById("a").key());
+            view.ui().edits().hover(view.root().getNodeById("a").key());
             for (int i = 0; i < frames; i++) {
                 now += 20;
                 view.frame(now, cpu, true);
                 out.add(cpu.pixmap().pixels().clone());
             }
-            view.ui().setHoveredElement(view.root().getNodeById("b").key());
+            view.ui().edits().hover(view.root().getNodeById("b").key());
             for (int i = 0; i < frames; i++) {
                 now += 20;
                 view.frame(now, cpu, true);

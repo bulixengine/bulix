@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import com.nishiyu.enderframelib.core.dom.parser.MarkdownParser;
@@ -157,7 +157,7 @@ class RealDocumentFramesTest {
         }
 
         void frameUnrecorded(long now) {
-            if (full) v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            if (full) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             v.frame(now, backend, true);
         }
 

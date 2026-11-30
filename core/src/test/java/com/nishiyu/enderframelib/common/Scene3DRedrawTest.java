@@ -23,7 +23,7 @@ class Scene3DRedrawTest {
             "<body style=\"margin:0\"><scene-3d id=\"s\" style=\"width:100px;height:100px;display:block\"></scene-3d></body>";
 
     private static Scene3DWorld populate(StandaloneView v, int[] nodeOut) {
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         w.camera().lookAt(0, 0, 4, 0, 0, 0, 0, 1, 0);
         w.camera().setPerspective(0.8f, 1f, 0.1f, 20f);
         MeshHandle b = w.geometry().createBox(1.5f, 1.5f, 1.5f);
@@ -41,8 +41,8 @@ class Scene3DRedrawTest {
         try (RenderBackend be = backendFactory.get()) {
             be.getClass(); // 生成の失敗はここで例外
             // ワールドの引き当てを渡す
-            if (be instanceof SoftwareRenderBackend sw) sw.scene3dWorlds(v::scene3dWorld);
-            else ((LwjglGlRenderBackend) be).scene3dWorlds(v::scene3dWorld);
+            if (be instanceof SoftwareRenderBackend sw) sw.scene3dWorlds(v.scene3d()::world);
+            else ((LwjglGlRenderBackend) be).scene3dWorlds(v.scene3d()::world);
 
             assertTrue(v.frame(1000, be, true));
             int first = Arrays.hashCode(be.pixmap().pixels());
