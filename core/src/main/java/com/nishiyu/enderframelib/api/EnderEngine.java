@@ -190,7 +190,11 @@ public final class EnderEngine {
             return font(SurfaceFont.of(family, file));
         }
 
-        /** OS の書体を使うか。false なら持ち込んだ書体と内蔵の標準フォントだけ（環境に依らない描画）。既定 true。 */
+        /**
+         * OS の書体を使うか。既定 true。false なら文字の配置（送り幅）は持ち込んだ書体と内蔵の標準フォント（幅の表だけ）で決まるが、
+         * 描画は、持ち込んだ書体に輪郭のある書体が無いと OS の書体で字を描く。OS をまたいで同じ画素にするには {@link #font} で書体を渡す
+         * （同じ書体ファイルなら Windows と Linux で画素が一致する。計画書 P8f-8b）。
+         */
         public Builder systemFonts(boolean use) {
             this.systemFonts = use;
             return this;
