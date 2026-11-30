@@ -82,6 +82,27 @@ class UiDiffTest {
         assertTrue(d.finding(UiDiff.Layer.PIXELS).isPresent());
     }
 
+    /**
+     * {@link UiCase#font} で渡した書体が配置と描画に使われる: 渡さない版とは画素が違い、同じ書体を渡した版どうしは差が無い
+     * （OS をまたいで同じ画素にするための使い方。書体ファイルは OS の書体のフォルダから 1 つ借り、無ければ飛ばす）。
+     */
+    @Test
+    void aSuppliedFontIsUsedForLayoutAndPaint() throws Exception {
+        java.nio.file.Path font = null;
+        for (java.nio.file.Path dir : com.nishiyu.enderframelib.core.text.font.FontScanner.defaultDirectories()) {
+            if (font != null || !java.nio.file.Files.isDirectory(dir)) continue;
+            try (var files = java.nio.file.Files.walk(dir, 3)) {
+                font = files.filter(p -> p.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".ttf")).sorted().findFirst().orElse(null);
+            }
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(font != null, "OS の書体のフォルダに .ttf が無い");
+        String html = "<p id=\"t\" style=\"margin:4px;font:20px TestFont\">Save</p>";
+        UiCase plain = UiCase.of(html).size(120, 40);
+        UiCase withFont = plain.font("TestFont", font);
+        assertTrue(UiDiff.between(plain, withFont, InputScript.empty(), Sampling.every(50, 0)).finding(UiDiff.Layer.PIXELS).isPresent(), font::toString);
+        UiDiff.between(withFont, plain.font("TestFont", font), InputScript.empty(), Sampling.every(50, 0)).assertNone();
+    }
+
     /** 片方にだけある要素は DOM の層で報告される。 */
     @Test
     void anAddedElementShowsInTheDomLayer() {

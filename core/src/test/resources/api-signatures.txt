@@ -896,6 +896,7 @@ public final class api.testing.UiBaseline
     public static api.testing.UiBaseline api.testing.UiBaseline.record(api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
     public void api.testing.UiBaseline.write(java.nio.file.Path) throws java.io.IOException
 public final record api.testing.UiCase
+    public api.testing.UiCase api.testing.UiCase.font(java.lang.String,java.nio.file.Path)
     public api.testing.UiCase api.testing.UiCase.options(java.util.function.UnaryOperator<api.EnderEngine$Builder>)
     public api.testing.UiCase api.testing.UiCase.setup(java.util.function.Consumer<api.WebViewSurface>)
     public api.testing.UiCase api.testing.UiCase.size(int,int)

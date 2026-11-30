@@ -9,8 +9,11 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 比べる 1 つの版: 文書・面の大きさ・Java の配線（イベントの登録・状態の結び付け）・面の組み立ての指定。
- * 面は必ず時刻を注入する面（{@link EnderEngine.Builder#manualTime}）で、既定は OS の書体を使わない（環境に依らない画素。
+ * 面は必ず時刻を注入する面（{@link EnderEngine.Builder#manualTime}）で、既定は OS の書体を配置に使わない（{@code systemFonts(false)}。
  * {@code options} で {@code systemFonts(true)} にできる）・白の背景・CPU の描画。
+ *
+ * <p><b>OS をまたいで画素を比べるなら、{@link #font} で書体を渡す</b>。渡さないと、字は OS の書体で描かれ、文字の画素だけが OS で違う
+ * （層の値〔DOM と文字・計算済みスタイル・位置〕は書体を渡さなくても OS に依らない）。同じ書体ファイルを渡せば、画素まで Windows と Linux で一致する。</p>
  *
  * @param html    文書
  * @param width   面の幅（CSS px）
@@ -45,6 +48,17 @@ public record UiCase(String html, int width, int height, Consumer<WebViewSurface
     /** 面の組み立ての指定を差し替える。 */
     public UiCase options(UnaryOperator<EnderEngine.Builder> builderOptions) {
         return new UiCase(html, width, height, setup, builderOptions);
+    }
+
+    /**
+     * 書体を渡す（{@code family} は CSS の {@code font-family} で書く名前）。今の組み立ての指定に重ねる。文書の文字がこの書体で配置・描画され、
+     * OS をまたいで同じ画素になる。
+     */
+    public UiCase font(String family, java.nio.file.Path file) {
+        Objects.requireNonNull(family, "family");
+        Objects.requireNonNull(file, "file");
+        UnaryOperator<EnderEngine.Builder> before = options;
+        return new UiCase(html, width, height, setup, b -> before.apply(b).font(family, file));
     }
 
     /** 面を開いて配線する（呼び出し側が閉じる）。 */
