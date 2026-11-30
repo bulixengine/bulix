@@ -24,7 +24,7 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install
 node run-vrt.js 20 5 6          # R=20・D=5・6 並列
 ```
 
-## 結果（2026-12-01・Windows 11・24 コア・Chrome 158・Playwright 1.55.0・JDK 21）
+## 結果（2026-12-01・Windows 11・24 コア・Chrome 158・Playwright 1.55.0・JDK 21。③ は WSL2 の Ubuntu も）
 
 ### ① 決まった時刻で流し直したときの一致（51 標本の算出スタイルと画素）
 
@@ -49,4 +49,14 @@ node run-vrt.js 20 5 6          # R=20・D=5・6 並列
 
 1 回の所要時間（中央値）: Playwright 0.6〜1.3 秒（版 1 つ・撮影 2〜4 回）、`UiDiff` 0.5〜0.7 秒（版 2 つ・51 標本。温まった JVM・6 並列）。条件が揃っていないので、速さの比較には使わない。
 
-Playwright の基準の画像は OS ごとに別の名前（`*-win32.png`）になる。`:core` の画素が OS をまたいで一致するかは未確認（計画書 P8f-8b）。
+Playwright の基準の画像は OS ごとに別の名前（`*-win32.png`）になる。
+
+### ③ OS をまたいだ一致（Windows 11 と WSL2 の Ubuntu・同じ 24 コアの機械・JDK 21・`systemFonts(false)`）
+
+| 層 | 結果 |
+| :--- | :--- |
+| 決定性（OS の中） | Linux でも 1 通り（`ReplayDeterminismMain` base 37 回・fork 19 回）。軌跡の鍵は Windows `416673740a0b5e10`・Linux `cd33f7f6b6ea3e66` で違う |
+| `UiDiff` の報告（DOM と文字・スタイル・位置） | 4 つの版の報告が両 OS で同じ。違うのは text の版の画素の数（245 / 269）だけ |
+| 画素 | 全 51 標本で違うが、違うのは文字の領域だけ（`Save` と `row N`。1,419 画素、同じ字形で Linux が約 1 px 右・アンチエイリアスが違う）。図形・色・transform（400 ms の回転したカードを含む）・遷移・スクロールの画素は一致 |
+
+→ 層の値は OS に依らない。画素の基準は OS ごとに持つか、文字の領域を別に扱う（計画書 P8f-8b）。文字のラスタライズの差の原因（グリフを描くネイティブの部品の版か設定）は未確認。
