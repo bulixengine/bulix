@@ -1,0 +1,176 @@
+package com.nishiyu.enderframelib.api.testing;
+
+import com.nishiyu.enderframelib.api.WebViewSurface;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * UI の変更の前後の比較。2 つの版（{@link UiCase}）を、同じ入力の台本（{@link InputScript}）と同じ時刻の列（{@link Sampling}）で
+ * 同時に流し、標本ごとに 4 つの層 — DOM の形・計算済みスタイル・位置と大きさ・画素 — を比べて、層ごとに「何標本で違ったか」と
+ * 「最初に違った時刻とその中身」を返す。面は時刻を注入する面なので、同じ入力なら何度流しても同じ結果になる（揺れない）。
+ *
+ * <p>層を分けるのは、画素の差の理由を読めるようにするため: 遷移の長さだけを変えた版は、計算済みスタイルの
+ * {@code transition} が時刻 0 から違い、画素は遷移が動く標本で初めて違う。見た目を変えないつもりのリファクタリングは
+ * {@link #assertPixelsUnchanged} で、画素が 1 つも動かないことを確かめる。</p>
+ *
+ * <pre>{@code
+ * UiDiff d = UiDiff.between(UiCase.of(oldHtml), UiCase.of(newHtml),
+ *         InputScript.empty().move(200, 140, 100), Sampling.every(50, 1000));
+ * d.assertNone(); // 違えば、層ごとの最初の差を並べた AssertionError
+ * }</pre>
+ */
+@ApiStatus.Experimental
+public final class UiDiff {
+
+    /** 比べる層（上ほど原因に近い）。 */
+    public enum Layer {
+        DOM("DOM の形"),
+        STYLE("計算済みスタイル"),
+        GEOMETRY("位置と大きさ"),
+        PIXELS("画素");
+
+        private final String title;
+
+        Layer(String title) {
+            this.title = title;
+        }
+
+        /** 報告に出す名前。 */
+        public String title() {
+            return title;
+        }
+    }
+
+    /**
+     * 1 つの層の差。
+     *
+     * @param layer      層
+     * @param firstAtMs  最初に違った標本の時刻
+     * @param samples    違った標本の数
+     * @param details    最初に違った標本での差（1 行ずつ。文書の順）
+     * @param lastInput  最初に違った標本より前に渡した最後の入力（無ければ null）
+     */
+    public record Finding(Layer layer, long firstAtMs, int samples, List<String> details, @Nullable String lastInput) {}
+
+    /** 報告に出す差の行数の上限（層ごと）。 */
+    private static final int REPORT_LINES = 12;
+
+    private final Sampling sampling;
+    private final Map<Layer, Finding> findings;
+
+    private UiDiff(Sampling sampling, Map<Layer, Finding> findings) {
+        this.sampling = sampling;
+        this.findings = findings;
+    }
+
+    /** {@code before} と {@code after} を同じ台本で流して比べる。 */
+    public static UiDiff between(UiCase before, UiCase after, InputScript script, Sampling sampling) {
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(after, "after");
+        Objects.requireNonNull(script, "script");
+        Objects.requireNonNull(sampling, "sampling");
+        Map<Layer, Finding> first = new EnumMap<>(Layer.class);
+        int[] counts = new int[Layer.values().length];
+        List<InputScript.Step> steps = script.steps();
+        try (WebViewSurface a = before.open(); WebViewSurface b = after.open()) {
+            int next = 0;
+            String lastInput = null;
+            for (long t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {
+                for (long f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
+                    boolean sample = f >= t; // 標本の時刻（刻みが割り切れなくても標本の時刻で必ず 1 枚出す）
+                    long now = sample ? t : f;
+                    a.frame(now, sample);
+                    b.frame(now, sample);
+                    if (sample) compare(UiSnapshot.capture(a), UiSnapshot.capture(b), t, first, counts, lastInput);
+                    while (next < steps.size() && steps.get(next).atMs() <= now) {
+                        InputScript.Step step = steps.get(next++);
+                        step.action().accept(a);
+                        step.action().accept(b);
+                        lastInput = step.atMs() + " ms " + step.label();
+                    }
+                    if (sample) break;
+                }
+            }
+        }
+        Map<Layer, Finding> out = new EnumMap<>(Layer.class);
+        for (var e : first.entrySet()) {
+            Finding f = e.getValue();
+            out.put(e.getKey(), new Finding(f.layer(), f.firstAtMs(), counts[e.getKey().ordinal()], f.details(), f.lastInput()));
+        }
+        return new UiDiff(sampling, out);
+    }
+
+    private static void compare(UiSnapshot a, UiSnapshot b, long t, Map<Layer, Finding> first, int[] counts, String lastInput) {
+        for (Layer layer : Layer.values()) {
+            List<String> d = switch (layer) {
+                case DOM -> UiSnapshot.domDiff(a, b);
+                case STYLE -> UiSnapshot.styleDiff(a, b);
+                case GEOMETRY -> UiSnapshot.geometryDiff(a, b);
+                case PIXELS -> UiSnapshot.pixelDiff(a, b);
+            };
+            if (d.isEmpty()) continue;
+            counts[layer.ordinal()]++;
+            first.putIfAbsent(layer, new Finding(layer, t, 0, List.copyOf(d), lastInput));
+        }
+    }
+
+    /** どの層も違わなかったか。 */
+    public boolean isEmpty() {
+        return findings.isEmpty();
+    }
+
+    /** その層の差（違わなければ空）。 */
+    public Optional<Finding> finding(Layer layer) {
+        return Optional.ofNullable(findings.get(layer));
+    }
+
+    /** 層ごとの差を読める形で並べた報告。 */
+    public String report() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("UI の前後の比較（").append(sampling.count()).append(" 標本: 0〜").append(sampling.endMs())
+                .append(" ms・").append(sampling.stepMs()).append(" ms おき）");
+        for (Layer layer : Layer.values()) {
+            Finding f = findings.get(layer);
+            sb.append("\n- ").append(layer.title()).append(": ");
+            if (f == null) {
+                sb.append("違いなし");
+                continue;
+            }
+            sb.append(f.samples()).append(" 標本で違う。最初は ").append(f.firstAtMs()).append(" ms");
+            if (f.lastInput() != null) sb.append("（直前の入力: ").append(f.lastInput()).append("）");
+            sb.append(':');
+            List<String> d = f.details();
+            for (int i = 0; i < Math.min(d.size(), REPORT_LINES); i++) sb.append("\n    ").append(d.get(i));
+            if (d.size() > REPORT_LINES) sb.append("\n    … ほか ").append(d.size() - REPORT_LINES).append(" 件");
+        }
+        return sb.toString();
+    }
+
+    /** どの層にも違いが無いことを確かめる（違えば {@link #report} を持つ {@link AssertionError}）。 */
+    public void assertNone() {
+        if (!isEmpty()) throw new AssertionError(report());
+    }
+
+    /** 画素が全標本で同じことを確かめる（見た目を変えないリファクタリング。スタイルや DOM の差は許す）。 */
+    public void assertPixelsUnchanged() {
+        if (findings.containsKey(Layer.PIXELS)) throw new AssertionError(report());
+    }
+
+    @Override
+    public String toString() {
+        return report();
+    }
+
+    /** 層ごとの最初の時刻だけの短い要約（ログ向け）。 */
+    public List<String> summary() {
+        List<String> out = new ArrayList<>();
+        for (var f : findings.values()) out.add(f.layer().name() + "@" + f.firstAtMs() + "ms×" + f.samples());
+        return out;
+    }
+}
