@@ -36,6 +36,7 @@ public final class CatalogProfileMain {
     private static final boolean HOVER_MOVE = Boolean.getBoolean("catalog.hovermove");
 
     public static void main(String[] args) throws Exception {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         String scenario = args.length > 0 ? args[0] : "scroll";
         int frames = args.length > 1 ? Integer.parseInt(args[1]) : 600;
         boolean gl = args.length > 2 && args[2].equals("gl");

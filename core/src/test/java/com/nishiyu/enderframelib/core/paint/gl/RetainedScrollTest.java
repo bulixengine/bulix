@@ -39,8 +39,7 @@ class RetainedScrollTest {
     }
 
     private static Run run(String html, boolean retained, long seed, int steps) {
-        boolean saved = com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on();
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.set(true); // 整数画素への丸めは両方で有効。違うのは層を保持するか（ドライバへの問い合わせ）だけ
+        // 整数画素への丸めは両方で有効。違うのは層を保持するか（ドライバへの問い合わせ）だけ
         StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H).retainScrollLayers(retained)) {
             Random rnd = new Random(seed);
@@ -58,7 +57,6 @@ class RetainedScrollTest {
             return new Run(out, g.scrollLayersSkipped(), g.scrollLayersRecorded());
         } finally {
             view.close();
-            com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.set(saved);
         }
     }
 

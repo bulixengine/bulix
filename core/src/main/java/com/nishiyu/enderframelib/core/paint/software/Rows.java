@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import com.nishiyu.enderframelib.core.layout.LayoutTaskPool;
 
 /**
@@ -23,15 +22,12 @@ final class Rows {
     /** {@code [y0, y1)} を行のまとまりに割り、{@code body} を呼ぶ。まとまり同士は互いに触れない前提。 */
     static void forEach(int y0, int y1, long pixels, Body body) {
         int rows = y1 - y0;
-        int cpus = LayoutTaskPool.workerCount(); // ホストが決めたワーカー数（-Denderframe.threads）に従う
-        if (rows < 2 * MIN_ROWS || cpus < 2 || pixels < PARALLEL_MIN_PIXELS || !PARALLEL) {
+        int cpus = LayoutTaskPool.workerCount(); // ホストが決めたワーカー数（LayoutTaskPool#setWorkerThreads）に従う。1 なら直列
+        if (rows < 2 * MIN_ROWS || cpus < 2 || pixels < PARALLEL_MIN_PIXELS) {
             body.run(y0, y1);
             return;
         }
         int chunks = Math.min(cpus * 2, rows / MIN_ROWS);
         LayoutTaskPool.forEachIndex(chunks, k -> body.run(y0 + (int) ((long) rows * k / chunks), y0 + (int) ((long) rows * (k + 1) / chunks)));
     }
-
-    /** 検証用に止められる（{@code -Denderframe.raster.serial}）。 */
-    static final boolean PARALLEL = EngineFlags.RASTER_PARALLEL;
 }

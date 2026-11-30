@@ -13,6 +13,7 @@ public class ColdStartMain {
     }
 
     public static void main(String[] args) {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         String doc = args.length > 0 ? args[0] : "showcase";
         // -Dcold.sample=1: メインスレッドのスタックを 1 ms ごとに採って、開く処理の中身（クラスロード・初期化を含む）を集計する
         final java.util.Map<String, Integer> incl = new java.util.TreeMap<>();

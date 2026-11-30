@@ -81,6 +81,7 @@ public final class FineProfileMain {
     }
 
     public static void main(String[] args) {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         applyDisabledFlags(System.getProperty("profile.disable"));
         String scenario = args.length > 0 ? args[0] : "idle";
         String doc = args.length > 1 ? args[1] : Workloads.SHOWCASE;

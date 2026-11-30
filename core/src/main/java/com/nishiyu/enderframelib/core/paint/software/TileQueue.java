@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.function.Consumer;
@@ -18,10 +17,15 @@ final class TileQueue {
     private final ArrayList<Op> pending = new ArrayList<>();
     private final Scratch scratch = new Scratch();
     private final Consumer<Op> recycle;
+    private final boolean tiled;
 
-    /** @param recycle 実行し終えた命令を手放す（掴んでいる参照を捨てて置き場へ戻す）。 */
-    TileQueue(Consumer<Op> recycle) {
+    /**
+     * @param recycle 実行し終えた命令を手放す（掴んでいる参照を捨てて置き場へ戻す）。
+     * @param tiled   溜めてタイルで実行するか（偽なら命令ごとにその場で全範囲を実行する。比較の基準用。{@link SceneRasterizer.Switches#tiled}）
+     */
+    TileQueue(Consumer<Op> recycle, boolean tiled) {
         this.recycle = recycle;
+        this.tiled = tiled;
     }
 
     boolean isEmpty() { return pending.isEmpty(); }
@@ -30,7 +34,7 @@ final class TileQueue {
 
     /** {@code defer} の命令は溜めてタイルで実行。そうでなければ、溜めた分を先に実行してからその場で全範囲を実行（順序を守る）。 */
     void submit(Op op, boolean defer) {
-        if (defer && com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.on()) {
+        if (defer && tiled) {
             if (!pending.isEmpty() && pending.get(0).px != op.px) flush();
             pending.add(op);
             return;
@@ -56,7 +60,7 @@ final class TileQueue {
             Op o = pending.get(i);
             area += (long) (o.x1 - o.x0) * (o.y1 - o.y0);
         }
-        if (n == 1 || LayoutTaskPool.workerCount() < 2 || area < Rows.PARALLEL_MIN_PIXELS || !Rows.PARALLEL) {
+        if (n == 1 || LayoutTaskPool.workerCount() < 2 || area < Rows.PARALLEL_MIN_PIXELS) {
             for (int i = 0; i < n; i++) {
                 Op o = pending.get(i);
                 o.run(o.x0, o.y0, o.x1, o.y1, scratch);

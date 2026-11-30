@@ -121,6 +121,7 @@ public final class MemFootprintMain {
     }
 
     public static void main(String[] args) {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         int jars = Boolean.getBoolean("mem.nohold") ? 0 : holdClasspathJars();
         System.out.println("MEM held classpath jars=" + jars + " (中央ディレクトリを土台へ寄せる。-Dmem.nohold=true で従来の測り方)");
         // 文書に依らない土台（フォント・キャッシュ）を先に温める

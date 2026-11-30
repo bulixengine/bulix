@@ -6,12 +6,11 @@ import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * B12: 動く持ち主（アニメーション中の {@code overflow: hidden} の箱）の下の項目は、項目ごとのクリップの覚えが毎フレーム外れる。
- * 同じフレームの中で同じクリップの元を持つ項目どうしは、組んだクリップを分け合う（{@link com.nishiyu.enderframelib.core.kernel.Shortcut#CLIP_SHARE}）。
+ * 同じフレームの中で同じクリップの元を持つ項目どうしは、組んだクリップを分け合う（{@link SceneRasterizer.Switches#shareClips}。描画器ごとの設定）。
  * 分け合っても画素は 1 つも変わらないこと（移動・回転・拡縮の持ち主、入れ子のクリップ、角丸のクリップ）と、実際に分け合ったことを確かめる。
  */
 class FrameClipShareTest {
@@ -32,15 +31,9 @@ class FrameClipShareTest {
             + "<div class='still'><div class='row'>static 1</div><div class='row'>static 2</div></div>"
             + "</body></html>";
 
-    @AfterEach
-    void restore() {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.set(true);
-    }
-
     private static List<int[]> run(boolean share, long[] sharedOut) {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.set(share);
         List<int[]> out = new ArrayList<>();
-        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
+        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f, SceneRasterizer.Switches.DEFAULT.withShareClips(share));
              StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 24; i++) {

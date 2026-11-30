@@ -26,7 +26,7 @@
 # 保持ヒープ（MB）と交互 A/B 遅延（ms）の回帰ゲート（M0 新設）
 ./gradlew :core:memoryAndLatencyGate
 
-# アーキテクチャ健全性・Shortcut 凍結チェック
+# アーキテクチャ健全性（行数・可変の static・循環・純度・消した型が戻らないこと）
 ./gradlew :core:test --tests '*ArchitectureHealthTest'
 
 # 単独 JVM での性能・メモリベンチマーク回帰判定（MOD）

@@ -19,17 +19,18 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * システムプロパティ・環境変数の読み口のラチェット（ENGINE_REARCHITECTURE_PLAN T1 ④。S1 で読み口を {@code EngineFlags} 1 つにする）。
+ * システムプロパティ・環境変数の読み口のラチェット（ENGINE_REARCHITECTURE_PLAN T1 ④。S1 で読み口を 1 つにし、M3b-4.31 でエンジンの本体から無くした）。
  *
  * <p>main が読むキーを全部 {@code system-properties.txt}（キー | 種類 | 読むファイル | 説明）に載せる。表に無いキー・表にあるのに
  * 読まれないキー・読むファイルの食い違い・キーを文字列リテラルで書かない読み（{@code System.getProperty(name)} など）で失敗する。
  * 種類 {@code SHORTCUT} は近道スイッチ（{@code enderframe.<面>.no<名前> / .off}、M0 で凍結・M1〜M3b で順次削除）と一致しなければならない。
- * {@code enderframe.*} を読むファイルの数は {@link #MAX_ENGINE_READER_FILES}（= 1。{@code EngineFlags}）を超えられない。</p>
+ * {@code :core} の本体は {@code enderframe.*} を読まない（{@link #MAX_ENGINE_READER_FILES} = 0）: エンジンの設定は読む所の設定（描画器ごとの
+ * 切り替え・{@code LayoutTaskPool#setWorkerThreads}・{@code StageProfiler#enable}）で、起動引数を読むのはホスト（MOD）と計測の入口だけ。</p>
  */
 class SystemPropertyRatchetTest {
 
-    /** {@code enderframe.*} を読むファイルの数の上限（S1 ① で 22 → 1。読むのは {@code core/kernel/EngineFlags.java} だけ）。 */
-    static final int MAX_ENGINE_READER_FILES = 1;
+    /** {@code enderframe.*} を読むファイルの数の上限（S1 ① で 22 → 1、M3b-4.31 で 1 → 0。設定の表 {@code EngineFlags} を消した）。 */
+    static final int MAX_ENGINE_READER_FILES = 0;
 
     static final List<String> KINDS = List.of(
             "SHORTCUT",    // 近道の切り分け（true で近道を切る）。M0 で新規追加禁止・凍結
@@ -43,7 +44,7 @@ class SystemPropertyRatchetTest {
     private static final String HEADER = """
             # SystemPropertyRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ④）: キー | 種類 | 読むファイル（, 区切り） | 説明
             # 環境変数は env:NAME。種類は SHORTCUT / GPU / DIAGNOSTIC / TUNING / COMPAT / PLATFORM。
-            # 新しいキーを足すときは S1（EngineFlags への一元化）の後なら EngineFlags だけで読む。""";
+            # エンジンの本体は enderframe.* を読まない（M3b-4.31）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。""";
 
     private static final String READERS = "System\\.getProperty|Boolean\\.getBoolean|Integer\\.getInteger|Long\\.getLong|System\\.getenv";
     private static final Pattern LITERAL_READ = Pattern.compile("\\b(" + READERS + ")\\(\\s*\"([^\"]+)\"");
@@ -87,7 +88,7 @@ class SystemPropertyRatchetTest {
         for (String d : scan.dynamic) bad.add("キーを文字列リテラルで書いていない読み（表で追えない）: " + d);
         for (var e : scan.keys.entrySet()) {
             Entry t = table.get(e.getKey());
-            if (t == null) bad.add("表に無いキー: " + e.getKey() + " ← " + e.getValue() + "（表に種類と説明を足す。S1 の後は EngineFlags で読む）");
+            if (t == null) bad.add("表に無いキー: " + e.getKey() + " ← " + e.getValue() + "（表に種類と説明を足す。enderframe.* はエンジンの本体で読まない）");
             else if (!t.files.equals(e.getValue())) bad.add("読むファイルが表と違う: " + e.getKey() + " 表 " + t.files + " / 実際 " + e.getValue());
         }
         for (var e : table.entrySet()) {
@@ -145,7 +146,7 @@ class SystemPropertyRatchetTest {
     void engineSettingsAreReadInNoMoreFilesThanBefore() throws IOException {
         Set<String> files = engineReaderFiles(scan(RatchetSupport.mainRoot()));
         assertTrue(files.size() <= MAX_ENGINE_READER_FILES, "enderframe.* を読むファイルが増えた: " + files.size() + " > " + MAX_ENGINE_READER_FILES
-                + "（設定は 1 か所で読む〔S1 の EngineFlags〕）\n  " + String.join("\n  ", files));
+                + "（エンジンの本体は起動引数を読まない。設定は読む所の設定にし、ホストと計測の入口が読む。M3b-4.31）\n  " + String.join("\n  ", files));
         assertTrue(files.size() >= MAX_ENGINE_READER_FILES, "減ったので MAX_ENGINE_READER_FILES を " + files.size() + " へ下げる");
     }
 

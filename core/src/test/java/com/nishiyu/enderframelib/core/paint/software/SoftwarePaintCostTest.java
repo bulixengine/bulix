@@ -36,21 +36,17 @@ class SoftwarePaintCostTest {
                 new com.nishiyu.enderframelib.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
     }
 
+    private static SceneRasterizer.Switches switches(boolean fast, boolean tiled) {
+        return SceneRasterizer.Switches.DEFAULT.withFastSolid(fast).withTiled(tiled);
+    }
+
     private static int[] render(com.nishiyu.enderframelib.core.paint.RenderFrame items, int w, int h, boolean fast, boolean tiled) {
-        boolean savedFast = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on(), savedTiled = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.on();
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(fast);
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(tiled);
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f, switches(fast, tiled));
         try {
-            SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f);
-            try {
-                cpu.render(items.at(1000));
-                return cpu.pixmap().pixels().clone();
-            } finally {
-                cpu.close();
-            }
+            cpu.render(items.at(1000));
+            return cpu.pixmap().pixels().clone();
         } finally {
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(savedFast);
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(savedTiled);
+            cpu.close();
         }
     }
 
@@ -128,9 +124,7 @@ class SoftwarePaintCostTest {
             assertSame("乱数 " + doc, its, 640, 480);
             // 命令の置き場を使い回す（2 フレーム目以降は前のフレームの命令を再利用する）。何度目のフレームも毎回新しく作った基準と一致する
             int[] base = render(its, 640, 480, false, false);
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(true);
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(true);
-            SoftwareRenderBackend reuse = new SoftwareRenderBackend(640, 480, 1f);
+            SoftwareRenderBackend reuse = new SoftwareRenderBackend(640, 480, 1f, switches(true, true));
             try {
                 for (int frame = 0; frame < 4; frame++) {
                     reuse.render(its.at(1000));
@@ -228,11 +222,8 @@ class SoftwarePaintCostTest {
     }
 
     private static double frameMs(com.nishiyu.enderframelib.core.paint.RenderFrame items, boolean fast, boolean tiled) {
-        boolean savedFast = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on(), savedTiled = com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.on();
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(fast);
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(tiled);
         // 毎フレーム全面を描く（同じシーンのフレームを差分で描くと描き直す範囲が空になり、何も描かない）
-        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f).partialRepaint(false);
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f, switches(fast, tiled)).partialRepaint(false);
         try {
             long now = 1000;
             for (int i = 0; i < 150; i++) cpu.render(items.at(now += 16));
@@ -243,8 +234,6 @@ class SoftwarePaintCostTest {
             return ms;
         } finally {
             cpu.close();
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.set(savedFast);
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_TILED.set(savedTiled);
         }
     }
 }

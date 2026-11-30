@@ -31,9 +31,7 @@ class RectTreesBackendTest {
     }
 
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats) {
-        boolean saved = com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.on();
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(trees);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr)) {
+        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).rectTrees(trees)) {
             SoftwareRendering.renderHtml(html, w, h, T0, g);
             if (stats != null) {
                 stats[0] = 0; // 旧経路は撤去済み。CPU 経路との比較なので GPU の旧描画は常に 0
@@ -43,8 +41,6 @@ class RectTreesBackendTest {
                 if (trees) System.arraycopy(g.rectTreeRejects(), 0, REJ, 0, 5);
             }
             return g.pixmap().pixels().clone();
-        } finally {
-            com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(saved);
         }
     }
 
@@ -244,17 +240,13 @@ class RectTreesBackendTest {
         String html = showcase();
         double[] ms = new double[2];
         for (int mode = 0; mode < 2; mode++) {
-            boolean saved = com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.on();
-            com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(mode == 1);
-            try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(900, 700)) {
+            try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(900, 700).rectTrees(mode == 1)) {
                 for (int i = 0; i < 30; i++) SoftwareRendering.renderHtml(html, 900, 700, T0, g);
                 long t0 = System.nanoTime();
                 int n = 100;
                 for (int i = 0; i < n; i++) SoftwareRendering.renderHtml(html, 900, 700, T0, g);
                 g.pixmap(); // GPU の仕事の完了まで含める
                 ms[mode] = (System.nanoTime() - t0) / 1e6 / n;
-            } finally {
-                com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(saved);
             }
         }
         System.out.println("RECT-TREES frame: cpu " + String.format("%.2f", ms[0]) + " ms; gpu trees "
@@ -264,8 +256,6 @@ class RectTreesBackendTest {
     @Test
     void steadyFramesUploadNothingToTheTrees() {
         requireGl();
-        boolean saved = com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.on();
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(true);
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(240, 180)) {
             SoftwareRendering.renderHtml(MIXED, 240, 180, T0, g);
             int[] first = g.pixmap().pixels().clone();
@@ -273,8 +263,31 @@ class RectTreesBackendTest {
             SoftwareRendering.renderHtml(MIXED, 240, 180, T0, g);
             assertArrayEquals(first, g.pixmap().pixels());
             assertEquals(shapes * 2, g.rectTreeShapes(), "2 回目も同じ数を受け付ける");
-        } finally {
-            com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.set(saved);
+        }
+    }
+
+    /**
+     * M3b-4.31: 矩形の木の切り替えは描画器ごとの設定（以前はプロセス共有の {@code GL_RECT_TREES}）。切った描画器と既定の描画器を同時に持って
+     * 交互に描いても、互いに漏れない。切った側は図形を全て CPU の画素へ描き、絵は既定の側と小さな差の内で同じ。
+     */
+    @Test
+    void rectTreesSettingBelongsToTheBackend() {
+        requireGl();
+        try (LwjglGlRenderBackend trees = new LwjglGlRenderBackend(240, 180);
+             LwjglGlRenderBackend cpuOnly = new LwjglGlRenderBackend(240, 180).rectTrees(false)) {
+            for (int i = 0; i < 2; i++) {
+                SoftwareRendering.renderHtml(MIXED, 240, 180, T0, trees);
+                SoftwareRendering.renderHtml(MIXED, 240, 180, T0, cpuOnly);
+                int[] a = trees.pixmap().pixels().clone(), b = cpuOnly.pixmap().pixels().clone();
+                assertTrue(maxDiff(a, b) <= 2, "矩形の木の有無で絵が変わった: " + maxDiff(a, b));
+            }
+            assertTrue(trees.rectTreeShapes() > 0, "既定の描画器は矩形の木で描く");
+            assertEquals(0, cpuOnly.rectTreeShapes(), "切った描画器は矩形の木を持たない");
+            // 切り直すと矩形の木を開き直す（最初のフレームの前に呼ぶ設定だが、作り直しても壊れない）
+            cpuOnly.rectTrees(true);
+            SoftwareRendering.renderHtml(MIXED, 240, 180, T0, cpuOnly);
+            assertTrue(cpuOnly.rectTreeShapes() > 0, "入れ直した描画器は矩形の木で描く");
+            assertTrue(maxDiff(trees.pixmap().pixels(), cpuOnly.pixmap().pixels()) <= 2);
         }
     }
 }

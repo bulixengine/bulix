@@ -1,13 +1,9 @@
 package com.nishiyu.enderframelib.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
-import com.nishiyu.enderframelib.core.kernel.Shortcut;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +27,7 @@ import org.junit.jupiter.api.Test;
  *   <li>グローバル mutable static 数: {@code static volatile}・{@code ThreadLocal}・{@code Atomic*}/{@code LongAdder}・{@code *EPOCH} の上限凍結。</li>
  *   <li>パッケージ循環数（SCC）: {@code :core} と MOD 本体の強連結成分（SCC）の増加・拡大禁止。</li>
  *   <li>{@code :core} 境界純度: Minecraft / NeoForge / 上位層 / プレビュー API への非依存。</li>
- *   <li>既存 {@code Shortcut} / {@code EngineFlags} の上限凍結: 新規追加を禁止し、単調減少のみ許可。</li>
+ *   <li>プロセス共有の切り替えの表 {@code Shortcut}・{@code EngineFlags} が戻らない（M0 で凍結し、M3b-4.31 で型ごと消した。切り替えは読む所の設定）。</li>
  *   <li>新経路のレイアウト（{@code core/layout/fragment}）は描画だけの群（{@code Style.inheritedPaint}・{@code Style.visual}）を読まない
  *       （M2c。描画だけの変化はレイアウトの入力の木を変えないので、読むと古い値を読む。計画書 §3.4.2-3）。</li>
  *   <li>新経路（{@link #NEW_PATH_SOURCES}）は {@code Shortcut}・{@code EngineFlags}・文脈の切り替え・{@code static volatile}・
@@ -54,8 +50,6 @@ class ArchitectureHealthTest {
     static final int MAX_ATOMIC_STATIC = 18;
     static final int MAX_EPOCH_STATIC = 0;
     static final int MAX_MOD_SCC = 3;
-    static final int MAX_SHORTCUTS = 9;
-    static final int MAX_ENGINE_FLAGS = 16;
 
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
@@ -65,30 +59,7 @@ class ArchitectureHealthTest {
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-glfw/src/main/java");
 
-    private static final Set<String> FROZEN_SHORTCUTS = Set.of(
-            "SHEET_CACHE", "FRESH_LAYOUT_PASS_REUSE", "RESIZE_SKIP_REBUILD",
-            "DEFER_SCROLL_LAYOUT", "FLOAT_MEMO",
-            "FLEX_SKIP_SAME_WIDTH", "BLOCK_PERCENT_FREE", "DEFINITE_LEAF_REUSE", "TENTATIVE_REUSE",
-            "CUTOFF", "SAME_PASS_REUSE", "WIDTH_INDEPENDENT_REUSE", "VIEWPORT_WIDTH_FREE_REUSE",
-            "FIT_REUSE", "LAYOUT_PARALLEL", "WINDOWED", "SCROLL_CONTENT_NODES",
-            "GL_RECT_TREES", "GL_BOUNDED_LAYERS", "GL_DOWNSAMPLED_BLUR", "GL_RETAINED_SCROLL",
-            "STICKY_IN_SCROLL_NODE", "CULL_RECORDED_RANGES",
-            "CLIP_SHARE", "SOFT_CULL_OFFSCREEN",
-            "SOFT_FAST_SOLID", "SOFT_TILED");
 
-    private static final Set<String> FROZEN_ENGINE_FLAGS = Set.of(
-            "BLOCK_PERCENT_FREE", "KERNEL_STATS", "CUTOFF", "DEFINITE_LEAF_REUSE",
-            "FIT_REUSE", "FLEX_SKIP_SAME_WIDTH", "FLOAT_MEMO", "FRESH_LAYOUT_PASS_REUSE",
-            "LAZY_THROUGH_INELIGIBLE", "LAYOUT_PARALLEL", "RESIZE_SKIP_REBUILD", "SAME_PASS_REUSE",
-            "TENTATIVE_REUSE", "VIEWPORT_WIDTH_FREE_REUSE", "WIDTH_INDEPENDENT_REUSE",
-            "PARENT_RELATIVE", "SCROLL_CONTENT_NODES",
-            "WINDOWED", "SHEET_CACHE", "SOFT_CULL_OFFSCREEN",
-            "SOFT_FAST_SOLID", "SOFT_TILED", "KEEP_NEWLINE_WHITESPACE",
-            "WINDOW_MIN_OWNERS", "RASTER_PARALLEL", "SPLIT_PER_PARTICIPANT",
-            "THREADS", "LAYOUT_PROBE",
-            "PROFILE", "PROFILE_ALLOC", "GL_DOWNSAMPLED_BLUR",
-            "GL_BOUNDED_LAYERS", "GL_RECT_CAPACITY", "GL_RECT_TREES",
-            "GL_RETAINED_SCROLL");
 
     private static final List<Set<String>> FROZEN_MOD_SCCS = List.of(
             Set.of("api", "api.state"),
@@ -265,38 +236,30 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), violations, ":core 境界純度違反（Minecraft・上位層非依存）");
     }
 
-    // ---- 5. Shortcut / EngineFlags 上限凍結（新規追加禁止・単調減少のみ） ----
+    // ---- 5. プロセス共有の切り替えの表が戻らない（M0 で凍結、M3b-4.31 で型ごと削除） ----
 
-    static List<String> checkFrozenSwitches(List<String> actualShortcuts, List<String> actualFlags) {
-        List<String> bad = new ArrayList<>();
-        if (actualShortcuts.size() > MAX_SHORTCUTS) {
-            bad.add("Shortcut 数が増加: " + actualShortcuts.size() + " > " + MAX_SHORTCUTS);
-        }
-        for (String s : actualShortcuts) {
-            if (!FROZEN_SHORTCUTS.contains(s)) {
-                bad.add("新規 Shortcut の追加は禁止（M0 凍結）: " + s);
-            }
-        }
-        if (actualFlags.size() > MAX_ENGINE_FLAGS) {
-            bad.add("EngineFlags 欄数が増加: " + actualFlags.size() + " > " + MAX_ENGINE_FLAGS);
-        }
-        for (String f : actualFlags) {
-            if (!FROZEN_ENGINE_FLAGS.contains(f)) {
-                bad.add("新規 EngineFlags の追加は禁止（M0 凍結）: " + f);
-            }
-        }
-        return bad;
-    }
+    /**
+     * M3b-4.31 で消したプロセス共有の切り替えの表。切り替えは読む所の設定にした: CPU の描画器の比較の基準は {@code SceneRasterizer.Switches}、
+     * GPU の描画器は描画器ごとの {@code rectTrees}・{@code boundedLayers}・{@code downsampledBlur}・{@code retainScrollLayers}、ワーカー数は
+     * {@code LayoutTaskPool#setWorkerThreads}（起動引数はホストと計測の入口が読む）、段別計測は {@code StageProfiler#enable}。誰も既定値から
+     * 変えていなかった切り替え（レイアウトの並列・分割数・行の直列化・矩形の容量・改行の空白・確保量の計測・GPU のスクロール量の丸め・シートの雛形）は
+     * 切り替えごと消した。
+     */
+    static final List<String> M3B431_DELETED_TYPES = List.of("Shortcut", "EngineFlags");
 
     @Test
-    void shortcutAndEngineFlagsAreFrozen() {
-        List<String> shortcuts = Arrays.stream(Shortcut.values()).map(Enum::name).toList();
-        List<String> flags = Arrays.stream(EngineFlags.class.getDeclaredFields())
-                .filter(f -> !f.isSynthetic())
-                .map(Field::getName)
-                .toList();
-        List<String> bad = checkFrozenSwitches(shortcuts, flags);
-        assertEquals(List.of(), bad, "Shortcut / EngineFlags 上限凍結違反");
+    void processSwitchTablesStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        for (String root : roots) {
+            for (String hit : checkTypeNames(repoRoot().resolve(root), M3B431_DELETED_TYPES)) bad.add(root + "/" + hit);
+        }
+        for (String f : M3B431_DELETED_TYPES) {
+            Path src = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/kernel/" + f + ".java");
+            if (Files.exists(src)) bad.add("core/kernel/" + f + ".java が戻った");
+        }
+        assertEquals(List.of(), bad, "プロセス共有の切り替えの表が戻った（切り替えは読む所の設定にする。計画書 §3.4 M3b-4.31）");
     }
 
     // ---- 6. 新経路のレイアウトは描画だけの群を読まない（M2c） ----
@@ -338,8 +301,7 @@ class ArchitectureHealthTest {
     /**
      * 新経路のソース（新経路のパッケージと、旧経路と同じパッケージに置いた新経路のクラス。新しく足したクラスはその段のうちにここへ足す）。
      * 描画命令・走査器・描き直す範囲（M3b-4a〜4b）、問い合わせの文脈（M3b-3）、DOM の分割（M5-1〜M5-3a）のクラスは M3b-4c-0 の点検で
-     * 入れた。{@code ParserText} は互換の切り替え（{@code EngineFlags.KEEP_NEWLINE_WHITESPACE}。結果を変える従来の挙動への切り替えで、
-     * 近道ではない）を読むので入れない。箱 1 つの描画の道具（{@code BoxItemPainter} ほか）は、層の値だけを読むようにした M3b-4c-1a で入れた。
+     * 入れた。{@code ParserText} は互換の切り替えを読んでいたので外していたが、M3b-4.31 で切り替えを消して入れた。箱 1 つの描画の道具（{@code BoxItemPainter} ほか）は、層の値だけを読むようにした M3b-4c-1a で入れた。
      */
     static final List<String> NEW_PATH_SOURCES = newPathSources();
 
@@ -358,7 +320,7 @@ class ArchitectureHealthTest {
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
                 "node/ElementCssomView", "node/HtmlCSSStyleDeclaration", "node/HtmlDOMTokenList", "node/NodeAttributes", "node/NodeEvents",
                 "node/NodeIds", "node/NodeNumbering", "node/NodeState", "node/NodeText", "node/SelectorIndex", "node/TopLayerOps", "node/TreeOps",
-                "parser/ActiveFormatting", "parser/BodyMode", "parser/TableModes", "parser/TagSets", "parser/TreeBuilder")) {
+                "parser/ActiveFormatting", "parser/BodyMode", "parser/ParserText", "parser/TableModes", "parser/TagSets", "parser/TreeBuilder")) {
             out.add(main + "core/dom/" + c + ".java");
         }
         // M5-5: 文字の測定の記憶（書体が持つ TextMemo）と、旧 TextShaper から移した空白の処理。書体の登録（core/text/font の
@@ -422,11 +384,6 @@ class ArchitectureHealthTest {
                 Map.of("core/Old.java", 700, "core/Shrunk.java", 700));
         assertEquals(3, lines.violations().size(), lines.violations().toString());
 
-        List<String> swBad = checkFrozenSwitches(
-                List.of("CUTOFF", "BRAND_NEW_SHORTCUT"),
-                List.of("CUTOFF", "NEW_FLAG"));
-        assertEquals(2, swBad.size(), swBad.toString());
-
         List<String> sccBad = checkSccs(
                 List.of(new TreeSet<>(Set.of("a", "b")), new TreeSet<>(Set.of("api.dom", "api.event", "extra"))),
                 List.of(Set.of("api.dom", "api.event")), 1);
@@ -440,7 +397,6 @@ class ArchitectureHealthTest {
                     assertEquals(1, sc.threadLocals());
                     assertEquals(1, sc.epochs());
                 });
-        assertFalse(checkFrozenSwitches(List.of("CUTOFF"), List.of("CUTOFF")).stream().findAny().isPresent());
 
         RatchetSupport.withTempSources(Map.of("Flow.java",
                 "class Flow {\n  int a(Style s) { return s.inheritedPaint.color; }\n  /** s.visual は描画 */\n"

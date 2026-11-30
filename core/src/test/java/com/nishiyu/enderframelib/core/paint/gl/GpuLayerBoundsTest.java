@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.paint.gl;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,16 +41,8 @@ class GpuLayerBoundsTest {
         if (probe != null) probe.close();
     }
 
-    @AfterEach
-    void restore() {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_BOUNDED_LAYERS.set(true);
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_DOWNSAMPLED_BLUR.set(true);
-    }
-
     private static Pixmap render(String body, int w, int h, float dpr, boolean bounded, boolean downsampled) {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_BOUNDED_LAYERS.set(bounded);
-        com.nishiyu.enderframelib.core.kernel.Shortcut.GL_DOWNSAMPLED_BLUR.set(downsampled);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr)) {
+        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).boundedLayers(bounded).downsampledBlur(downsampled)) {
             SoftwareRendering.renderHtml(BODY0 + body + "</body></html>", w, h, T0, g);
             Pixmap src = g.pixmap();
             Pixmap copy = new Pixmap(src.width(), src.height());

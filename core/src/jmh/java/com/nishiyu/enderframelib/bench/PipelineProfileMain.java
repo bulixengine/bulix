@@ -30,6 +30,7 @@ public final class PipelineProfileMain {
     private PipelineProfileMain() { }
 
     public static void main(String[] args) {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         String doc = args.length > 0 ? args[0] : Workloads.SHOWCASE;
         int frames = args.length > 1 && !args[1].startsWith("--") ? Integer.parseInt(args[1]) : 300;
         boolean alloc = false;

@@ -10,20 +10,14 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * W1: クリップの範囲に掛からない項目を塗らない（{@link com.nishiyu.enderframelib.core.kernel.Shortcut#SOFT_CULL_OFFSCREEN}）。省いても全フレームの全画素が、
+ * W1: クリップの範囲に掛からない項目を塗らない（{@link SceneRasterizer.Switches#cullOffscreen}。描画器ごとの設定）。省いても全フレームの全画素が、
  * 省かない場合と同じであること（影・あふれる文字・スクロール箱・変形を含む）、画面外の項目が実際に省かれることを確かめる。
  */
 class OffscreenItemCullPixelTest {
     private static final int W = 360, H = 300, ROWS = 400;
-
-    @AfterEach
-    void restore() {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_CULL_OFFSCREEN.set(true);
-    }
 
     private static String html() {
         StringBuilder rows = new StringBuilder();
@@ -41,11 +35,10 @@ class OffscreenItemCullPixelTest {
     private record Result(List<int[]> frames, long culled) {}
 
     private static Result run(boolean cull, long seed, int steps) {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_CULL_OFFSCREEN.set(cull);
         List<int[]> out = new ArrayList<>();
         StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
         long culled;
-        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f, SceneRasterizer.Switches.DEFAULT.withCullOffscreen(cull))) {
             Random rnd = new Random(seed);
             long now = 1000;
             view.frame(now, cpu, true);

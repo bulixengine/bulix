@@ -1,22 +1,6 @@
 # SystemPropertyRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ④）: キー | 種類 | 読むファイル（, 区切り） | 説明
 # 環境変数は env:NAME。種類は SHORTCUT / GPU / DIAGNOSTIC / TUNING / COMPAT / PLATFORM。
-# 新しいキーを足すときは S1（EngineFlags への一元化）の後なら EngineFlags だけで読む。
-enderframe.gl.fullresblur | GPU | core/kernel/EngineFlags.java | GpuRenderBackend.downsampledBlur（縮小してぼかす）を切る
-enderframe.gl.fullscreenlayers | GPU | core/kernel/EngineFlags.java | GpuRenderBackend.boundedLayers（層を外接矩形に限る）を切る
-enderframe.gl.rectcapacity | GPU | core/kernel/EngineFlags.java | RectStream の初期容量（図形数。既定 16384）
-enderframe.gl.recttrees | GPU | core/kernel/EngineFlags.java | GpuRenderBackend.rectTrees（"false" で切る）
-enderframe.gl.retainscroll | GPU | core/kernel/EngineFlags.java | GpuRenderBackend.retainedScroll（"false" で切る）
-enderframe.layout.noparallel | SHORTCUT | core/kernel/EngineFlags.java | LayoutTaskPool の並列実行（ソフトウェア描画のタイル・3D のラスタ）を直列にする（起動時に決まる）
-enderframe.parser.dropnewlinews | COMPAT | core/kernel/EngineFlags.java | HtmlParser の要素の間の改行入りの空白を捨てる（A11 第 4 段より前の挙動）
-enderframe.profile | DIAGNOSTIC | core/kernel/EngineFlags.java | StageProfiler の段別計測
-enderframe.profile.alloc | DIAGNOSTIC | core/kernel/EngineFlags.java | StageProfiler の段別の確保量
-enderframe.raster.serial | TUNING | core/kernel/EngineFlags.java | Rows.PARALLEL を切り、行の塗りを直列にする
-enderframe.sheetcache.off | SHORTCUT | core/kernel/EngineFlags.java | DocumentLoader.sheetTemplateCache
-enderframe.soft.nocull | SHORTCUT | core/kernel/EngineFlags.java | SoftwareRenderBackend.cullOffscreen
-enderframe.soft.nofastsolid | SHORTCUT | core/kernel/EngineFlags.java | SoftwareRenderBackend.fastSolid
-enderframe.soft.notiled | SHORTCUT | core/kernel/EngineFlags.java | TileQueue.tiled（タイル並列ラスタ）
-enderframe.split | TUNING | core/kernel/EngineFlags.java | LayoutTaskPool.SPLIT_PER_PARTICIPANT（並列区間の分割数。既定 4）
-enderframe.threads | TUNING | core/kernel/EngineFlags.java | ワーカー数（A3。EnderEngine.workerThreads と同じ）
+# エンジンの本体は enderframe.* を読まない（M3b-4.31）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。
 env:LOCALAPPDATA | PLATFORM | core/text/font/FontCatalog.java, core/text/font/FontScanner.java | 利用者の書体のフォルダと書体の目録の置き場所（Windows）
 env:WINDIR | PLATFORM | core/text/font/FontScanner.java | システムの書体のフォルダ（Windows）
 env:XDG_CACHE_HOME | PLATFORM | core/text/font/FontCatalog.java | 書体の目録の置き場所（Linux）

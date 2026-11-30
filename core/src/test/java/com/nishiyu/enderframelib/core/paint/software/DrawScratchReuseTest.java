@@ -3,10 +3,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.kernel.Shortcut;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 /**
  * M3b-4.30f: 描くフレームは項目ごとの写し・字の色の表を作らず、使い回す置き場を使う。置き場を使い回しても絵が変わらないこと。
@@ -44,8 +41,8 @@ class DrawScratchReuseTest {
             if (i % 3 == 0) sb.append("<span style='color:#c02'>x</span>");
         }
         String html = sb.append("</p>").toString();
-        int[] immediate = Shortcut.with(Map.of(Shortcut.SOFT_TILED, false), () -> pixels(html));
-        int[] tiled = Shortcut.with(Map.of(Shortcut.SOFT_TILED, true), () -> pixels(html));
+        int[] immediate = pixels(html, SceneRasterizer.Switches.DEFAULT.withTiled(false));
+        int[] tiled = pixels(html, SceneRasterizer.Switches.DEFAULT);
         assertArrayEquals(immediate, tiled, "溜めた字の命令が参照する色の表が、実行する前に書き換わった");
         int inked = 0;
         for (int p : tiled) if (p != 0xFFFFFFFF) inked++;
@@ -53,7 +50,11 @@ class DrawScratchReuseTest {
     }
 
     private static int[] pixels(String html) {
-        SoftwareRenderBackend b = SoftwareRendering.renderHtml(html, W, H, 0L);
+        return pixels(html, SceneRasterizer.Switches.DEFAULT);
+    }
+
+    private static int[] pixels(String html, SceneRasterizer.Switches switches) {
+        SoftwareRenderBackend b = SoftwareRendering.renderHtml(html, W, H, 0L, new SoftwareRenderBackend(W, H, 1f, switches));
         try {
             return b.pixmap().pixels().clone();
         } finally {

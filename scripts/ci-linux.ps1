@@ -6,7 +6,7 @@
 #   powershell -File scripts/ci-linux.ps1 -Full      # also costGate + memoryAndLatencyGate (~6 min instead of ~3)
 #
 # Default runs build test + runGameTestServer only (what differs between Windows and Linux).
-# Use -Full when the change touches shortcuts (Shortcut), allocation, heap, or latency baselines.
+# Use -Full when the change touches backend switches, allocation, heap, or latency baselines.
 #
 # NOTE: keep this file ASCII-only (Windows PowerShell 5.1 reads BOM-less UTF-8 as ANSI).
 param([string]$Distro = "Ubuntu", [switch]$Full)
