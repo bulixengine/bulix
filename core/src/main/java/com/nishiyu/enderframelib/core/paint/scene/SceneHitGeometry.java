@@ -71,6 +71,10 @@ final class SceneHitGeometry {
         if (l.isEmptyCellHidden()) return null;
         if (l.isText()) {
             DrawOps runs = l.ops();
+            if (l.runsFromSelf()) { // 断片は層自身から（M3b-5b）
+                originX = lx;
+                originY = ly;
+            }
             for (int i = runs.runCount() - 1; i >= 0; i--) {
                 String t = runs.runText(i);
                 if (t == null || t.isBlank()) continue;

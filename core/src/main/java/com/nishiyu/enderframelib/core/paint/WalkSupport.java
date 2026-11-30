@@ -17,11 +17,11 @@ import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
-import com.nishiyu.enderframelib.core.paint.model.StickyShift;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
+import com.nishiyu.enderframelib.core.paint.scene.StickyConstraint;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,24 +68,40 @@ final class WalkSupport {
         return null;
     }
 
+    /** {@link #scrollsAsOneNode} の 1 つの sticky の語の数（上の限界・包含ブロックの下端・貼り付く前の y・高さ・下の余白・親が動くか・組んだときのずれ）。 */
+    static final int STICKY_WORDS = 7;
+    private static final float[] NO_STICKIES = new float[0];
+
     /**
-     * スクロールコンテナ {@code box} の中身を 1 つの節にまとめられるか（まとめるなら中の sticky の移動、まとめられなければ null）。子はスクロール 0 で
+     * スクロールコンテナ {@code box} の中身を 1 つの節にまとめられるか。まとめるなら中の sticky の箱（上の inset だけ）を描く順に {@code stickies} へ足し、
+     * スクロールに伴う貼り付きの式の値（{@link #STICKY_WORDS} 語ずつ。{@link #stickyDyAt}）を返す。まとめられなければ null。子はスクロール 0 で
      * 組んだ位置で見る（走査が先にスクロール 0 で組むと決めてから呼ぶ）。
      */
-    static List<StickyShift> scrollsAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers, int rootW, int rootH) {
+    static float[] scrollsAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers, int rootW, int rootH, List<WalkBox> stickies) {
         if (!mayScrollAsOneNode(box, followedScrollers)) return null;
-        List<WalkBox> stickies = new ArrayList<>(0);
         if (hasUnscrollableDescendant(box, box, false, stickies, rootW, rootH)) return null;
-        if (stickies.isEmpty()) return List.of();
-        List<StickyShift> shifts = new ArrayList<>(stickies.size());
-        for (WalkBox s : stickies) {
+        if (stickies.isEmpty()) return NO_STICKIES;
+        float[] out = new float[stickies.size() * STICKY_WORDS];
+        for (int i = 0, n = stickies.size(); i < n; i++) {
+            WalkBox s = stickies.get(i);
             float[] p = boxHasOwnNode(s) ? stickyScrollParams(s, box, rootW, rootH) : null;
             if (p == null) return null;
-            StickyShift shift = new StickyShift(s.node.key(), p[0], p[1], p[2], p[3], p[4], p[5] != 0f, s.stickyDy());
-            if (Float.floatToIntBits(shift.dyAt(0f)) != Float.floatToIntBits(s.stickyDy())) return null;
-            shifts.add(shift);
+            System.arraycopy(p, 0, out, i * STICKY_WORDS, 6);
+            out[i * STICKY_WORDS + 6] = s.stickyDy();
+            if (Float.floatToIntBits(stickyDyAt(out, i, 0f)) != Float.floatToIntBits(s.stickyDy())) return null;
         }
-        return shifts;
+        return out;
+    }
+
+    /**
+     * まとめたコンテナの中の {@code i} 番目の sticky の、スクロールが組んだときから {@code delta}（下へ正）進んだときの貼り付きのずれ（式は
+     * レイアウトと同じ {@link StickyConstraint#topDy}。中身と一緒に貼り付く前の y が {@code delta} 上へ動き、親が中身の中なら包含ブロックの
+     * 下端も動く。上の限界は動かない）。
+     */
+    static float stickyDyAt(float[] p, int i, float delta) {
+        int o = i * STICKY_WORDS;
+        float cbBottom = p[o + 5] != 0f ? p[o + 1] - delta : p[o + 1];
+        return StickyConstraint.topDy(p[o + 2] - delta, p[o], cbBottom, p[o + 3], p[o + 4]);
     }
 
     /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。 */

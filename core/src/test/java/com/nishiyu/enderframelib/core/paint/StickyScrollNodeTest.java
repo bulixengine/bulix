@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * B12: {@code position: sticky}（上の inset だけ）を含むスクロールコンテナも中身を 1 つの節にまとめ、スクロールだけの更新では
- * 表示リストを作り直さず、中身の節の移動に「貼り付きのずれの増減」（{@link com.nishiyu.enderframelib.core.paint.model.StickyShift}）を
+ * 表示リストを作り直さず、中身の節の移動に「貼り付きのずれの増減」（{@link WalkSupport#stickyDyAt}）を
  * sticky の箱の節へ足して済ませる。毎フレーム全体を作り直した面（参照）と、スクロールの毎フレームの画素と
  * ヒットテストが一致すること、作り直しを実際に省いたことを確かめる。親がコンテナ自身の sticky（ずっと貼り付く）と、
  * 親が中身の中の sticky（節の終わりで外れる）の両方を、貼り付く前・貼り付いている間・外れた後まで回す。
@@ -116,14 +116,16 @@ class StickyScrollNodeTest {
     @Test
     void stickyShiftFormulaMatchesLayout() {
         // 式の単体: 親がコンテナ自身（下端は動かない）なら上の限界に貼り付き続け、親が中身の中なら包含ブロックの下端で外れる
-        var fixedParent = new com.nishiyu.enderframelib.core.paint.model.StickyShift("n", 0f, 220f, 0f, 24f, 0f, false, 0f);
-        assertEquals(0f, fixedParent.dyAt(0f));
-        assertEquals(100f, fixedParent.dyAt(100f), "100 下へスクロールすると 100 だけ下げて上に留める");
-        var movingParent = new com.nishiyu.enderframelib.core.paint.model.StickyShift("n", 25f, 200f, 30f, 18f, 0f, true, 0f);
-        assertEquals(0f, movingParent.dyAt(0f), "まだ限界より下");
-        assertEquals(15f, movingParent.dyAt(20f), "限界を越えたぶんだけ下げる");
+        // 語の並びは WalkSupport#STICKY_WORDS（上の限界・包含ブロックの下端・貼り付く前の y・高さ・下の余白・親が動くか・組んだときのずれ）
+        float[] fixedParent = {0f, 220f, 0f, 24f, 0f, 0f, 0f};
+        assertEquals(0f, WalkSupport.stickyDyAt(fixedParent, 0, 0f));
+        assertEquals(100f, WalkSupport.stickyDyAt(fixedParent, 0, 100f), "100 下へスクロールすると 100 だけ下げて上に留める");
+        float[] movingParent = {25f, 200f, 30f, 18f, 0f, 1f, 0f};
+        assertEquals(0f, WalkSupport.stickyDyAt(movingParent, 0, 0f), "まだ限界より下");
+        assertEquals(15f, WalkSupport.stickyDyAt(movingParent, 0, 20f), "限界を越えたぶんだけ下げる");
         // 400 進むと貼り付く前の y は -370・包含ブロックの下端は -200。箱の下端を包含ブロックの下端に揃えた所（-218）で止まる
-        assertEquals(152f, movingParent.dyAt(400f), "包含ブロックの下端より下へは出ない（一緒に画面の外へ去る）");
-        assertEquals(15f - 0f, movingParent.extraAt(20f));
+        assertEquals(152f, WalkSupport.stickyDyAt(movingParent, 0, 400f), "包含ブロックの下端より下へは出ない（一緒に画面の外へ去る）");
+        float[] two = {0f, 0f, 0f, 1f, 0f, 0f, 9f, 25f, 200f, 30f, 18f, 0f, 1f, 0f};
+        assertEquals(15f, WalkSupport.stickyDyAt(two, 1, 20f), "2 番目の sticky は語の並びの 2 つ目から読む");
     }
 }

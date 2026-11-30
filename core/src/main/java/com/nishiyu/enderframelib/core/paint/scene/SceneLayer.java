@@ -99,7 +99,6 @@ public final class SceneLayer {
     public final int zIndex;
     public final int flags;
     public final int propagatedLayers;
-    public final int anonChain;
     /** 自身の原点基準での部分木の包含矩形（カリング用）。 */
     public final float boundsMinX, boundsMinY, boundsMaxX, boundsMaxY;
     /**
@@ -157,11 +156,6 @@ public final class SceneLayer {
                 | ((effects != null && effects.hasBackdrop()) || this.children.backdropBelow ? FLAG_BACKDROP_BELOW : 0);
         this.flags = resolvedFlags;
         this.propagatedLayers = propagatedLayers;
-        int chain = 0;
-        if ((flags & FLAG_ANONYMOUS) != 0) {
-            chain = 1 + this.children.anonChain;
-        }
-        this.anonChain = chain;
         this.stickyDescendants = ((flags & FLAG_SCROLL_CONTAINER) != 0 || stackingKind == StackingKind.ROOT)
                 ? this.children.collectStickies() : NO_LAYERS;
 
@@ -171,7 +165,7 @@ public final class SceneLayer {
         // 原点でない層の子は原点の節からの位置に並ぶので、自分の位置を引いて自分からの座標にする（断片と同じ）
         float[] b = opsFrom != null ? opsFrom.inkBounds() : new float[4];
         b[0] = 0f; b[1] = 0f; b[2] = Math.max(0f, w); b[3] = Math.max(0f, h);
-        this.ops.inkInto(opsFrom != null ? opsFrom.inkCursor() : null, b, -x, -y);
+        this.ops.inkInto(opsFrom != null ? opsFrom.inkCursor() : null, b, runsFromSelf() ? 0f : -x, runsFromSelf() ? 0f : -y);
         // 両方向を切る箱は子孫を枠で切る（絶対・固定配置の箱は包含ブロックの層の子に置かれるので、切られない子孫はこの層の下に無い）
         boolean clippedOwn = (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagatedLayers & LAYER_HOIST) == 0;
         if (!clippedOwn && this.children.chunks.length > 0) {
@@ -275,7 +269,6 @@ public final class SceneLayer {
         this.zIndex = src.zIndex;
         this.flags = src.flags;
         this.propagatedLayers = src.propagatedLayers;
-        this.anonChain = src.anonChain;
         this.boundsMinX = src.boundsMinX;
         this.boundsMinY = src.boundsMinY;
         this.boundsMaxX = src.boundsMaxX;
@@ -333,6 +326,13 @@ public final class SceneLayer {
     public boolean anonymous() { return (flags & FLAG_ANONYMOUS) != 0; }
     public boolean verticalWrapper() { return (flags & FLAG_VERTICAL_WRAPPER) != 0; }
     public boolean isText() { return (flags & FLAG_TEXT) != 0; }
+
+    /**
+     * 断片（{@link DrawOps} の断片の欄）の座標がこの層自身からか（M3b-5b）。断片から作ったブロックの文字の層（flex・grid の子の文字）だけが真で、
+     * 層の位置に依らない値になり、鍵 {@code (断片 ==, 最新の箱 ==)} だけで使い回せる。それ以外の層（インラインの文字・インラインの箱）の断片は
+     * 原点の節（文字を並べたブロック）から数える。
+     */
+    public boolean runsFromSelf() { return (flags & FLAG_TEXT) != 0 && frag != null; }
     public boolean interactive() { return (flags & FLAG_INTERACTIVE) != 0; }
     public boolean isScrollContainer() { return (flags & FLAG_SCROLL_CONTAINER) != 0; }
     public boolean clipsX() { return (flags & FLAG_CLIPS_X) != 0; }

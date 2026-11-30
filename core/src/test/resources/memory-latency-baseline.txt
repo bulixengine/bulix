@@ -5,23 +5,24 @@
 # M3b-4.16 から描くフレームは見えるチャンクだけを組む。latency の scroll は連続スクロール（内側のコンテナ・文書全体）。上限は実測の 2 倍＋3 ms。
 # card-grid-3000:scroll（2026-11-28 に追加）は M3b-4.27a の後の実測で置き直した（4.26 で補間の宣言でカリングを止めず flex の塊を 32 個ずつのチャンクに、4.27a で影を抜く穴の内側の画素を飛ばした。40 + 200 フレーム）。
 # card-grid-3000:scrolllive（M3b-4.27a で追加。CardGridLive: ポインタを置いたままホバーが移るスクロールと 60 フレームごとの書き換え）は、シーンを組み直すフレームの費用（4.27b）を見る。
-# ヒープの上限（varied-list-2000 68.5 MB・large-list-2000 19.3 MB）は期限付きの緩和 ②。M3b-5b で 28.0 / 9.0 MB へ戻す（-Pgate.update の値ではなく手で置く）。
+# ヒープの上限は M3b-5b で期限付きの緩和 ②（68.5 / 19.3 MB）から 28.0 / 9.0 MB（計画書 §1.4 決定 J）へ戻した（-Pgate.update の値ではなく手で置く）。
+# M3b-5b で fontsize・child の上限の比を M3b-5a の実測の 1.5 倍（18.8・0.58）へ、showcase の hover・text の交互 A/B の上限を実測の約 1.5 倍（0.70・0.30）へ締めた（手で置く）。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
-heap:large-list-2000:open | 8.803 | 19.300
-heap:varied-list-2000:open | 27.490 | 68.500
-heap:large-list-2000:child | 8.810 | 19.300
-heap:varied-list-2000:hover | 27.515 | 68.500
+heap:large-list-2000:open | 8.092 | 9.000
+heap:varied-list-2000:open | 25.866 | 28.000
+heap:large-list-2000:child | 8.121 | 9.000
+heap:varied-list-2000:hover | 25.935 | 28.000
 heap:showcase:text | 1.620 | 4.140
-ab-inc-vs-full:showcase:hover | 0.4545 | 0.9000
-ab-inc-vs-full:showcase:text | 0.1798 | 0.9800
+ab-inc-vs-full:showcase:hover | 0.4545 | 0.7000
+ab-inc-vs-full:showcase:text | 0.1798 | 0.3000
 ab-inc-vs-full:large-list-2000:child | 0.0609 | 1.0500
 ab-inc-vs-full:varied-list-2000:hover | 0.0075 | 0.6000
 latency:showcase:open | 2.1512 | 4.8502 | ms=12.2932 ref=5.4760
 latency:showcase:resizeexact | 1.0569 | 2.6529 | ms=6.1223 ref=5.5649
 latency:voidwave.html:open | 6.7269 | 14.0017 | ms=36.8394 ref=5.4764
-latency:varied-list-2000:fontsize | 12.5283 | 25.6139 | ms=69.8259 ref=5.3823
-latency:large-list-8000:child | 0.3874 | 1.3043 | ms=2.1476 ref=5.6667
+latency:varied-list-2000:fontsize | 12.5283 | 18.8000 | ms=69.8259 ref=5.3823
+latency:large-list-8000:child | 0.3874 | 0.5800 | ms=2.1476 ref=5.6667
 latency:large-list-8000:scroll | 0.1978 | 0.9258 | ms=1.1259 ref=5.6592
 latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664
 latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335

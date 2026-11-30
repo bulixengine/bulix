@@ -88,6 +88,90 @@ class SceneReuseKeyTest {
         assertSame(a0, find(run.scene.root, "a"), "flex の子（浮動の指定は効かない）は鍵が当たれば前回の層");
     }
 
+    @Test
+    void blockTextLayersAreReusedByTheKeyAloneWhenTheyMove() {
+        // M3b-5b: flex・grid の子の文字（ブロックの文字の層）は断片を層自身の座標で持つ。前の兄弟が伸びて位置だけ変わっても、
+        // 鍵が当たれば前回の命令を使う（以前は断片の座標が層の位置を含むので、毎回作り直した）。描く項目は作り直したシーンと同じ
+        SpikeView v = new SpikeView("<html><head><style>body{margin:0} .x{width:40px;height:12px;background:#09f}"
+                + "</style></head><body><div id=c style='display:flex;flex-direction:column'><div id=a class=x>a</div>"
+                + "flex text item<div id=b class=x>b</div></div>"
+                + "<div style='display:grid;grid-template-columns:60px 1fr'><div id=g class=x>g</div>grid text</div></body></html>", W, H);
+        Run run = new Run(v);
+        run.check("初め");
+        List<SceneLayer> texts = new ArrayList<>();
+        collectBlockTexts(run.scene.root, texts);
+        assertEquals(2, texts.size(), "前提: flex と grid の子の文字の層");
+
+        v.byId("a").setAttribute("style", "height:30px");
+        v.byId("g").setAttribute("style", "height:40px"); // grid の行が伸びるので文字の断片も作り直す（作り直したシーンと同じかだけ見る）
+        run.check("前の兄弟を伸ばした");
+        List<SceneLayer> moved = new ArrayList<>();
+        collectBlockTexts(run.scene.root, moved);
+        assertTrue(moved.get(0).y > texts.get(0).y, "前提: flex の文字が下へずれた");
+        assertSame(texts.get(0).ops(), moved.get(0).ops(), "flex の子の文字の層は位置だけ替えた前回の層");
+    }
+
+    private static void collectBlockTexts(SceneLayer l, List<SceneLayer> out) {
+        if (l.runsFromSelf()) out.add(l);
+        for (SceneChunk c : l.children.chunks) for (SceneLayer k : c.layers) collectBlockTexts(k, out);
+    }
+
+    @Test
+    void anonymousTableBoxesAreReusedByTheKeyAloneAndKeepUniqueIds() {
+        // M3b-5b: 表の匿名の箱の ID は包んだ子から決まる箱の値。前に匿名の箱が増えても、後ろの匿名の箱の層は鍵だけで使い回す
+        // （以前は走査の順の通し番号で、番号がずれると作り直した）
+        // ブロックの流れの中のセルの並びは、匿名の表（の中の匿名の行）で包まれる。前の匿名の表は高さ 0（空のセル）なので、消しても
+        // 後ろの断片は同じで、変わるのは前の匿名の箱の数だけ
+        SpikeView v = new SpikeView("<html><head><style>body{margin:0} .c{display:table-cell;padding:2px;background:#eef}"
+                + "</style></head><body><div id=t><div id=c1 style='display:table-cell'></div><div id=b1>block</div>"
+                + "<div id=c2 class=c>two</div><div id=b2>block</div><div id=c3 class=c>three</div></div></body></html>", W, H);
+        Run run = new Run(v);
+        run.check("初め");
+        assertUniqueAnonymousIds(run.scene.root);
+        SceneLayer c2Table = anonymousWrapping(run.scene.root, "c2");
+        assertNotNull(c2Table, "c2 は匿名の表に包まれる");
+        assertNotNull(anonymousWrapping(run.scene.root, "c1"), "前提: 空のセルも匿名の表に包まれる");
+
+        v.byId("c1").setAttribute("style", "display:none");
+        run.check("前の匿名の表を消した");
+        assertUniqueAnonymousIds(run.scene.root);
+        assertSame(c2Table.children, anonymousWrapping(run.scene.root, "c2").children,
+                "前の匿名の箱が減っても c2 を包む匿名の表の層は前回の層");
+
+        // 戻すとレイアウトが流れの断片を作り直す（層も作り直す）。ID は作り直したシーンと同じで重ならない
+        v.byId("c1").setAttribute("style", "display:table-cell");
+        run.check("前の匿名の表を戻した");
+        assertUniqueAnonymousIds(run.scene.root);
+    }
+
+    private static void assertUniqueAnonymousIds(SceneLayer root) {
+        List<String> ids = new ArrayList<>();
+        collectAnonymousIds(root, ids);
+        assertTrue(ids.size() >= 3, "匿名の箱がある: " + ids);
+        assertEquals(ids.size(), new java.util.HashSet<>(ids).size(), "匿名の箱の ID は重ならない: " + ids);
+    }
+
+    private static void collectAnonymousIds(SceneLayer l, List<String> out) {
+        if (l.box != null && l.box.anonymousTableBox()) out.add(l.node.getId());
+        for (SceneChunk c : l.children.chunks) for (SceneLayer k : c.layers) collectAnonymousIds(k, out);
+    }
+
+    /** 最初の子が節 {@code id} の匿名の箱の層のうち、いちばん外のもの。 */
+    private static SceneLayer anonymousWrapping(SceneLayer l, String id) {
+        if (l.box != null && l.box.anonymousTableBox()) {
+            com.nishiyu.enderframelib.core.box.BoxNode first = l.box;
+            while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
+            if (id.equals(first.node.getId())) return l;
+        }
+        for (SceneChunk c : l.children.chunks) {
+            for (SceneLayer k : c.layers) {
+                SceneLayer hit = anonymousWrapping(k, id);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
     /** 増分の構築と、毎回同じ断片から作り直したシーンを比べる。 */
     private static final class Run {
         final SpikeView v;

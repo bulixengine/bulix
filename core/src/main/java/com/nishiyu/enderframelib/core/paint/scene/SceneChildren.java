@@ -12,7 +12,7 @@ import java.util.List;
 public final class SceneChildren {
     private static final float[] NO_POS = new float[0];
     private static final int[] NO_INTS = new int[0];
-    public static final SceneChildren EMPTY = new SceneChildren(SceneChunk.NO_CHUNKS, NO_POS, NO_POS, true, 0, 0, false, false, 0, false, false, NO_INTS,
+    public static final SceneChildren EMPTY = new SceneChildren(SceneChunk.NO_CHUNKS, NO_POS, NO_POS, true, 0, 0, false, false, false, false, NO_INTS,
             null, false);
 
     public final SceneChunk[] chunks;
@@ -24,7 +24,6 @@ public final class SceneChildren {
     public final int propagatedLayers;
     public final boolean anchoredBelow;
     public final boolean propagatesBlend;
-    public final int anonChain;
     public final boolean hasDynamicBounds;
     /** 子孫が補間（アニメーション・遷移）を宣言しているか（{@link SceneChunk#declaresMotion}）。 */
     public final boolean declaresMotion;
@@ -39,7 +38,7 @@ public final class SceneChildren {
     public final boolean backdropBelow;
 
     private SceneChildren(SceneChunk[] chunks, float[] chunkX, float[] chunkY, boolean monotonicY, int size,
-                          int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend, int anonChain,
+                          int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
                           boolean hasDynamicBounds, boolean declaresMotion, int[] unculledChunks, BoxNode legend, boolean backdropBelow) {
         this.chunks = chunks;
         this.chunkX = chunkX;
@@ -49,7 +48,6 @@ public final class SceneChildren {
         this.propagatedLayers = propagatedLayers;
         this.anchoredBelow = anchoredBelow;
         this.propagatesBlend = propagatesBlend;
-        this.anonChain = anonChain;
         this.hasDynamicBounds = hasDynamicBounds;
         this.declaresMotion = declaresMotion;
         this.unculledChunks = unculledChunks;
@@ -60,7 +58,7 @@ public final class SceneChildren {
     /** 描画される {@code <legend>} の子の箱を {@code box} にしたもの（null なら自分）。 */
     SceneChildren withLegend(BoxNode box) {
         if (box == legend) return this;
-        return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend, anonChain,
+        return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend,
                 hasDynamicBounds, declaresMotion, unculledChunks, box, backdropBelow);
     }
 
@@ -71,7 +69,7 @@ public final class SceneChildren {
 
     public static SceneChildren of(SceneChunk[] chunks, float[] chunkX, float[] chunkY) {
         if (chunks == null || chunks.length == 0) return EMPTY;
-        int total = 0, prop = 0, anon = 0, dynCount = 0;
+        int total = 0, prop = 0, dynCount = 0;
         boolean anch = false, blend = false, mono = true, backdrop = false, motion = false;
         float prevMinY = Float.NEGATIVE_INFINITY, prevMaxY = Float.NEGATIVE_INFINITY;
         for (int k = 0; k < chunks.length; k++) {
@@ -82,7 +80,6 @@ public final class SceneChildren {
             blend |= c.propagatesBlend;
             backdrop |= c.backdropBelow;
             motion |= c.declaresMotion;
-            anon += c.anonChain;
             if (c.hasDynamicBounds) dynCount++;
             if (mono && c.layers.length > 0) {
                 float cMinY = chunkY[k] + c.minY;
@@ -101,7 +98,7 @@ public final class SceneChildren {
                 if (chunks[k].hasDynamicBounds) unculled[idx++] = k;
             }
         }
-        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, anon, dynCount > 0, motion, unculled, null, backdrop);
+        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, dynCount > 0, motion, unculled, null, backdrop);
     }
 
     /**

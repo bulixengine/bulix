@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
@@ -12,7 +13,6 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -63,7 +63,7 @@ public final class TestItems {
     }
 
     /** シーン {@code scene} でまとめたスクロールコンテナの中身（{@link #of(DisplayScene, DynamicSceneState, Map)} と同じたどり）。 */
-    public static List<ScrollContentInfo> contents(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
+    public static List<ScrollContent> contents(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
         return walk(source(scene, dyn, keyframes), null).contents();
     }
 
@@ -82,7 +82,21 @@ public final class TestItems {
      * 1 回のたどりの結果: 描く順の項目と節の錨の値（{@link #items}）・それぞれの親の錨の値（{@link #parents}。無ければ null）・マスク画像の項目か
      * （{@link #masks}）・まとめたスクロールコンテナの中身（{@link #contents}）。
      */
-    public record Walked(List<TestItem> items, List<TestItem> parents, List<Boolean> masks, List<ScrollContentInfo> contents) {
+    /**
+     * 走査が中身を 1 つの節にまとめたスクロールコンテナの値（道具の値。本体は {@link SceneTraversal.Content} を持つだけで値にしない）: コンテナの節・
+     * 中身の節の ID・つまみの節の ID・スクロール 1px あたりのつまみの移動量と組んだときの丸めの端数・中の sticky の箱の節の ID。中身は
+     * スクロール 0 で組む。
+     */
+    public record ScrollContent(HtmlNode node, String contentId, String thumbVId, String thumbHId, float kx, float ky, float fx0, float fy0,
+                                List<String> stickyIds) {
+        static ScrollContent of(SceneTraversal.Content c) {
+            List<String> ids = new ArrayList<>(c.stickyCount());
+            for (int i = 0; i < c.stickyCount(); i++) ids.add(c.stickyId(i));
+            return new ScrollContent(c.node(), c.id(), c.thumbVId(), c.thumbHId(), c.kx(), c.ky(), c.fx0(), c.fy0(), List.copyOf(ids));
+        }
+    }
+
+    public record Walked(List<TestItem> items, List<TestItem> parents, List<Boolean> masks, List<ScrollContent> contents) {
         /** 位置 {@code i} の親の錨の位置（無ければ -1。錨の値の同一性で引く）。 */
         public int parent(int i) {
             TestItem p = parents.get(i);
@@ -162,7 +176,9 @@ public final class TestItems {
                 return anchors.computeIfAbsent(a, k -> value(k.item()));
             }
         });
-        return new Walked(items, parents, masks, t.contents());
+        List<ScrollContent> contents = new ArrayList<>();
+        for (SceneTraversal.Content c : t.contents()) contents.add(ScrollContent.of(c));
+        return new Walked(items, parents, masks, contents);
     }
 
     /**
@@ -172,20 +188,20 @@ public final class TestItems {
      */
     public static PaintOffsets offsets(UiView ui) {
         PaintOffsets base = ui.paintOffsets();
-        List<ScrollContentInfo> contents = contents(ui);
+        List<SceneTraversal.Content> contents = liveContents(ui);
         ScrollState scroll = ui.scrollState();
         if (contents.isEmpty() || scroll == null) return base;
         PaintOffsets out = new PaintOffsets();
         for (int i = 0, n = base.size(); i < n; i++) out.set(base.idAt(i), base.dxAt(i), base.dyAt(i));
-        for (ScrollContentInfo info : contents) {
-            float dx = scroll.getScrollX(info.node()) - info.sx0();
-            float dy = scroll.getScrollY(info.node()) - info.sy0();
-            out.setIfActive(info.contentId(), -dx, -dy);
+        for (SceneTraversal.Content info : contents) {
+            float dx = scroll.getScrollX(info.node()); // 中身はスクロール 0 で組む
+            float dy = scroll.getScrollY(info.node());
+            out.setIfActive(info.id(), -dx, -dy);
             // つまみは組んだときと同じ整数の位置へ（小数のまま動かすと角の縁の画素が組み直しと違う）
             if (info.thumbVId() != null) out.setIfActive(info.thumbVId(), 0f, Math.round(info.fy0() + info.ky() * dy));
             if (info.thumbHId() != null) out.setIfActive(info.thumbHId(), Math.round(info.fx0() + info.kx() * dx), 0f);
             // 中身の中の sticky の箱: 中身と一緒に動いた分に、貼り付きのずれの増減を足す
-            for (var st : info.stickies()) out.setIfActive(st.nodeId(), 0f, st.extraAt(dy));
+            for (int i = 0; i < info.stickyCount(); i++) out.setIfActive(info.stickyId(i), 0f, info.stickyExtraAt(i, dy));
         }
         return out.snapshot();
     }
@@ -196,9 +212,22 @@ public final class TestItems {
     }
 
     /** ビュー {@code ui} の列で中身を 1 つの節にまとめたスクロールコンテナ（シーンが無ければ空）。 */
-    public static List<ScrollContentInfo> contents(UiView ui) {
+    public static List<ScrollContent> contents(UiView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         return f.scene() != null ? walk(f.scene(), null).contents() : List.of();
+    }
+
+    /** {@link #contents(UiView)} の、走査の記録そのもの（中の sticky の移動を今のスクロール量で求める。{@link #offsets}）。 */
+    private static List<SceneTraversal.Content> liveContents(UiView ui) {
+        RenderFrame f = ui.renderFrame(null, null, 0L);
+        if (f.scene() == null) return List.of();
+        SceneTraversal t = traversal(f.scene());
+        t.walk(f.scene().scene(), f.scene().dynamic(), null, new SceneTraversal.Visitor() {
+            @Override public void anchor(WalkAnchor a) { }
+
+            @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
+        });
+        return t.contents();
     }
 
     private static SceneTraversal traversal(SceneSource s) {

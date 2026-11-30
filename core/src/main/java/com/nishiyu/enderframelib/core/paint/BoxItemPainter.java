@@ -281,7 +281,7 @@ final class BoxItemPainter {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
                 AnimationSpec textAnim = own.isEmpty() ? OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS : own;
-                text.drawTextNodeElement(elements, box, decor.bounds.originX(), decor.bounds.originY(), id, color, bgColor, normalizedClip,
+                text.drawTextNodeElement(elements, box, decor.bounds.runsOriginX(), decor.bounds.runsOriginY(), id, color, bgColor, normalizedClip,
                         fontHVal, ox, oy, partsEvents, transDur, textAnim);
                 return;
             }

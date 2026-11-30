@@ -180,6 +180,31 @@ class ArchitectureHealthTest {
         assertTrue(unlisted.isEmpty(), "増分・キャッシュの名前の型が一覧に無い: " + unlisted);
     }
 
+    // ---- 1c. L4（シーンと描画）のコードの規模（M3b-5b。計画書 §3.4 の完了ゲート・§4） ----
+
+    /** L4 の本体（シーンを組み・たどり・描く型。{@code core.paint} と GPU の描画器のモジュール）。 */
+    static final List<String> L4_ROOTS = List.of(
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java");
+    /**
+     * L4 の行数の合計の上限（M3b-5b の実測 34,111 行。`wc -l` では {@code core.paint} 29,343・core-gl 1,592・core-vulkan 3,175）。増やさず、{@value #LINE_SLACK} 行を
+     * 超えて減ったら下げる。M0 前（{@code 085d12e4}）は 31,902 行（{@code core.paint} 26,847）で、以前の完了ゲート「30% 以上の削減」は内訳から
+     * 導いた値でなく届かないので取り下げた（決定 R。M0 前と比べた削減は MOD の旧レンダラの撤去〔M3a〕の分。シーンの型は表示項目の列と描画用の木を
+     * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。
+     */
+    static final int MAX_L4_LINES = 34_111;
+
+    @Test
+    void l4CodeStaysWithinBudget() throws IOException {
+        int total = 0;
+        for (String root : L4_ROOTS) {
+            Path dir = repoRoot().resolve(root);
+            assertTrue(Files.isDirectory(dir), "L4 の置き場が無い: " + root);
+            for (Path f : RatchetSupport.javaFiles(dir)) total += Files.readAllLines(f, StandardCharsets.UTF_8).size();
+        }
+        assertTrue(total <= MAX_L4_LINES, "L4（シーンと描画）のコードが増えた: " + total + " > " + MAX_L4_LINES + " 行（構造で直す。計画書 §3.4）");
+        assertTrue(total >= MAX_L4_LINES - LINE_SLACK, "L4 のコードが減ったので上限を下げる: " + MAX_L4_LINES + " → " + total + " 行");
+    }
+
     // ---- 2. グローバル mutable static 数 ----
 
     record StaticCounts(int volatileFields, int threadLocals, int atomics, int epochs) {}
@@ -940,6 +965,8 @@ class ArchitectureHealthTest {
      * 本流から呼ばれず、テストだけが残していた部品と、以前は各テストに散っていた「消した型」。前者は M3a で MOD の描画器を消したときに
      * :core に残った部品（角丸の帯・世界内の面の字形の切り抜き・MC の字形の置き場・FBO のプールと層の矩形）、M3b-3 で使い手が消えた
      * {@code ClipResolver}、未接続の層の置き場・GSUB・SIMD のレイアウト部品、別名だけのシェーダーの型、呼ばれないホログラムの管理。
+     * {@code StickyShift}・{@code ScrollContentInfo} は表示リストの時代のスクロールの中身の記録で、M3b-5b で走査の記録
+     * {@code SceneTraversal.Content} へ吸収した（計画書 §3.4 の削除対象）。
      * 戻すなら本流へ接続してから、この一覧から外す（計画書 §5 運用ルール 7）。
      */
     static final List<String> UNWIRED_OR_REMOVED_TYPES = List.of(
@@ -947,7 +974,7 @@ class ArchitectureHealthTest {
             "LayerBounds", "ClipResolver", "LayerAtlas", "GpuRectShader", "GpuAnimation", "GsubTable", "ShapedLine", "IntArrayListLite",
             "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
-            "AwtFontResolver");
+            "AwtFontResolver", "StickyShift", "ScrollContentInfo");
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {

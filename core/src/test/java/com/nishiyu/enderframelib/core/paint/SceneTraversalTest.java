@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.common.UiView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
-import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,7 @@ class SceneTraversalTest {
         final List<int[]> ranges = new ArrayList<>();
         final List<SceneTraversal.Content> began = new ArrayList<>();
         final RetainPlan plan;
-        List<ScrollContentInfo> contents = List.of();
+        List<SceneTraversal.Content> contents = List.of();
 
         Rec(RetainPlan plan) { this.plan = plan; }
 
@@ -174,7 +173,7 @@ class SceneTraversalTest {
             UiView ui = v.ui();
             Rec a = walk(ui, RetainPlan.NONE);
             assertEquals(1, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ");
-            String id = a.contents.get(0).contentId();
+            String id = a.contents.get(0).id();
             assertTrue(a.anchors.get(a.indexOf(id)).dy == 0f, "スクロール 0 なら動かない");
 
             ui.handleScrollLocally(40, 40, 0, -3); // コンテナの上でスクロールする
@@ -216,7 +215,7 @@ class SceneTraversalTest {
 
     private static List<String> mergedIds(Rec r) {
         List<String> ids = new ArrayList<>();
-        for (ScrollContentInfo c : r.contents) ids.add(c.node().getId());
+        for (SceneTraversal.Content c : r.contents) ids.add(c.node().getId());
         return ids;
     }
 

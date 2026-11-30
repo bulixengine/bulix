@@ -38,7 +38,7 @@ public final class StickyConstraint {
                 style.inherited.fontSize, style.inherited.rootFontSizePx, mT, mR, mB, mL);
     }
 
-    /** 上の inset だけを持つ単純な sticky か（スクロール節の {@code StickyShift} 用）。 */
+    /** 上の inset だけを持つ単純な sticky か（中身を 1 つの節にまとめたスクロールコンテナの中の sticky。走査の {@code WalkSupport#scrollsAsOneNode}）。 */
     public boolean isTopOnly() {
         return !CssLength.isAutoOrUndeclared(top)
                 && CssLength.isAutoOrUndeclared(bottom)
@@ -52,6 +52,14 @@ public final class StickyConstraint {
     }
 
     /**
+     * 上の inset の貼り付きのずれ: 貼り付く前の上端 {@code y} が上の限界 {@code limit} より上なら限界まで下げ、包含ブロックの下端
+     * {@code cbBottom} より下へは出さない（箱の高さ {@code h}・下の余白 {@code marginBottom}）。
+     */
+    public static float topDy(float y, float limit, float cbBottom, float h, float marginBottom) {
+        return y < limit ? Math.max(0f, Math.min(limit - y, cbBottom - (y + h + marginBottom))) : 0f;
+    }
+
+    /**
      * スクロールポートと包含ブロックの内容ボックスから貼り付きのずれ {@code {dx, dy}} を返す。ずれが無ければ {@code null}。
      */
     public float[] offset(float bx, float by, float w, float h,
@@ -61,7 +69,7 @@ public final class StickyConstraint {
         float dx = 0f, dy = 0f;
         if (!CssLength.isAutoOrUndeclared(top)) {
             float limit = portY + CssLength.resolve(top, exprs, portH, fontSize, rootFontSizePx, vw, vh);
-            if (by < limit) dy = Math.max(0f, Math.min(limit - by, cbBottom - (by + h + mB)));
+            dy = topDy(by, limit, cbBottom, h, mB);
         } else if (!CssLength.isAutoOrUndeclared(bottom)) {
             float limit = portY + portH - CssLength.resolve(bottom, exprs, portH, fontSize, rootFontSizePx, vw, vh);
             if (by + h > limit) dy = -Math.max(0f, Math.min(by + h - limit, by - mT - cbTop));
