@@ -586,6 +586,26 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "DOM の木を写した番号の表が戻った（M5-1 で消した。計画書 §3.7）");
     }
 
+    // ---- 10a. Minecraft のサーバー同期の状態はコアに無い（M4-1。計画書 §3.6） ----
+
+    /**
+     * M4-1 で {@code UiView} から MOD の {@code SessionContext} へ移した、Minecraft のサーバー同期の状態と口（サーバー所有か・ヘッドレスか・
+     * 受けた木の要約・同期要求の間隔・画面の大きさを誰が決めるか・ホストの上書きのフック・再同期の木の採用）。コアのビューは文書を入れる
+     * {@code installDocument} と、ホストが中身を差し替えた文書を組み直す {@code reloadDocumentInPlace} だけを持つ。
+     */
+    static final Pattern MINECRAFT_SYNC_STATE = Pattern.compile(
+            "\\b(serverManaged|ServerManaged|headlessState|HeadlessState|lastSyncRequestTime|shouldRequestSync|domHash|DomHash"
+                    + "|explicitSize|ExplicitSize|applyOverrides|ServerTreeAdoption|setRequested|isRequested)\\b");
+
+    @Test
+    void minecraftSyncStateStaysOutOfCore() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : PURE_JAVA_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), MINECRAFT_SYNC_STATE)) bad.add(root + "/" + hit);
+        }
+        assertEquals(List.of(), bad, "Minecraft のサーバー同期の状態がコアに戻った（MOD の SessionContext が持つ。計画書 §3.6 M4-1）");
+    }
+
     // ---- 10b. 旧 TextShaper の記憶が戻らない（M5-5。計画書 §3.7） ----
 
     /**

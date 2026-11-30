@@ -61,7 +61,7 @@ public final class FrameOracle {
         fresh.clock(new Clock.Manual());
         if (!(live.root().cloneNode(true) instanceof HtmlDocument copy)) throw new IllegalStateException("root が文書でない");
         adopt(copy, copy);
-        fresh.ui().installDocument(copy, live.ui().document().authorCss(), live.width(), live.height(), false);
+        fresh.ui().installDocument(copy, live.ui().document().authorCss(), live.width(), live.height());
         return fresh;
     }
 
