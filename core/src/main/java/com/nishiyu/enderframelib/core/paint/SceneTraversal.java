@@ -11,8 +11,6 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
-import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
-import com.nishiyu.enderframelib.core.paint.model.StickyShift;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -72,20 +70,25 @@ public final class SceneTraversal {
     /** 中身を 1 つの節にまとめたスクロールコンテナの中身（保持層の候補）。 */
     public static final class Content implements AnchorSlot {
         final WalkBox box;
+        final HtmlNode node;
         final String id;
         final ClipRect clip;
-        final List<StickyShift> stickies;
+        /** 中の sticky の箱の節の ID（描く順）と、貼り付きの式の値（{@link WalkSupport#STICKY_WORDS} 語ずつ。{@link WalkSupport#stickyDyAt}）。 */
+        final String[] stickyIds;
+        final float[] sticky;
         /** 中身がコンテナの子を描く段の中で続けて描かれるか（保持層の候補。{@link WalkSupport#paintsContentTogether}）。 */
         final boolean together;
         WalkAnchor anchor;
         String thumbVId, thumbHId;
         float kx, ky, fx0, fy0;
 
-        Content(WalkBox box, String id, ClipRect clip, List<StickyShift> stickies, boolean together) {
+        Content(WalkBox box, String id, ClipRect clip, String[] stickyIds, float[] sticky, boolean together) {
             this.box = box;
+            this.node = box.node;
             this.id = id;
             this.clip = clip;
-            this.stickies = stickies;
+            this.stickyIds = stickyIds;
+            this.sticky = sticky;
             this.together = together;
         }
 
@@ -97,8 +100,29 @@ public final class SceneTraversal {
         /** 中身の同一性の印（コンテナの層の子の並び。中身の層が使い回される限り同じ参照で、スクロール量に依らない）。 */
         public Object token() { return box.layer.children; }
 
-        ScrollContentInfo info() {
-            return new ScrollContentInfo(box.node, id, thumbVId, thumbHId, 0f, 0f, kx, ky, fx0, fy0, stickies);
+        /** スクロールするコンテナの節。 */
+        public HtmlNode node() { return node; }
+
+        /** 縦・横のつまみの節の ID（つまみが無ければ null）。 */
+        public String thumbVId() { return thumbVId; }
+        public String thumbHId() { return thumbHId; }
+
+        /**
+         * スクロール 1px あたりのつまみの移動量（横・縦）と、組んだときのつまみの位置の丸めの端数（位置 - round(位置)）。つまみの移動量を
+         * {@code round(fx0 + kx * Δx)} にすると、組み直したときの整数の位置と同じになる（中身はスクロール 0 で組む）。
+         */
+        public float kx() { return kx; }
+        public float ky() { return ky; }
+        public float fx0() { return fx0; }
+        public float fy0() { return fy0; }
+
+        /** 中の sticky の箱（上の inset だけ）の数と、{@code i} 番目の節の ID。 */
+        public int stickyCount() { return stickyIds.length; }
+        public String stickyId(int i) { return stickyIds[i]; }
+
+        /** {@code i} 番目の sticky の箱に、中身と一緒に縦へ {@code dy} スクロールしたとき足す移動（貼り付きのずれの増減）。 */
+        public float stickyExtraAt(int i, float dy) {
+            return WalkSupport.stickyDyAt(sticky, i, dy) - sticky[i * WalkSupport.STICKY_WORDS + 6];
         }
     }
 
@@ -141,10 +165,8 @@ public final class SceneTraversal {
     }
 
     /** 直近の走査で中身を 1 つの節にまとめたスクロールコンテナ（描く順）。 */
-    public List<ScrollContentInfo> contents() {
-        List<ScrollContentInfo> l = new ArrayList<>(contents.size());
-        for (Content c : contents) l.add(c.info());
-        return l;
+    public List<Content> contents() {
+        return List.copyOf(contents);
     }
 
     /**
@@ -312,7 +334,7 @@ public final class SceneTraversal {
         for (WalkBox child : box.paintChildren()) {
             if (child.displayNone()) continue;
             if ("#text".equals(child.node.tag)) {
-                WalkBox op = child.originParent();
+                WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
                 out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
             } else {
                 maskTexts(child, out);
@@ -510,15 +532,19 @@ public final class SceneTraversal {
         AnchorSlot childRef = root ? null : own ? box : pref;
         if (WalkSupport.mayScrollAsOneNode(box, followedScrollers)) {
             box.setUnscrolled(true);
-            List<StickyShift> stickies = WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH);
-            if (stickies == null) {
+            List<WalkBox> stickyBoxes = new ArrayList<>(0);
+            float[] sticky = WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH, stickyBoxes);
+            if (sticky == null) {
                 box.setUnscrolled(false);
             } else {
-                Content content = new Content(box, box.node.scrollContentKey(), childClip, stickies, WalkSupport.paintsContentTogether(box));
+                String[] stickyIds = new String[stickyBoxes.size()];
+                for (int i = 0; i < stickyIds.length; i++) stickyIds[i] = stickyBoxes.get(i).node.key();
+                Content content = new Content(box, box.node.scrollContentKey(), childClip, stickyIds, sticky,
+                        WalkSupport.paintsContentTogether(box));
                 box.content = content;
                 contents.add(content);
                 float dy = box.actualScrollY();
-                for (StickyShift st : stickies) moves.put(st.nodeId(), new float[]{0f, st.extraAt(dy)});
+                for (int i = 0; i < stickyIds.length; i++) moves.put(stickyIds[i], new float[]{0f, content.stickyExtraAt(i, dy)});
                 childParent = content.id;
                 childRef = content;
             }

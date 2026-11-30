@@ -65,7 +65,6 @@ public final class SceneEmitter {
     private final Map<BoxNode, BoxNode> latest = new IdentityHashMap<>();
     private final Set<BoxChunk> divergedChunks = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<LayoutFragment, float[]> overflow = new IdentityHashMap<>();
-    private final Map<HtmlNode, Integer> anonymousCounts = new IdentityHashMap<>();
     private int vw, vh;
     private int builtLayers, reusedLayers, reusedChunks;
 
@@ -135,7 +134,6 @@ public final class SceneEmitter {
             latest.clear();
             divergedChunks.clear();
             overflow.clear();
-            anonymousCounts.clear();
         }
     }
 
@@ -186,20 +184,20 @@ public final class SceneEmitter {
      * 断片 {@code f} の層。前回の層は鍵 {@code (断片 ==, 最新の箱 ==)} で使い回す（§2.3 L4a）。親の文脈（flex・grid の子か・浮動を止める親か）は
      * 親の {@code display} だけで決まり、子を引く口 {@code prev}（{@link PrevLayers}）は親の {@code display} が前回と同じときだけ渡すので、鍵が当たった層の文脈は同じ
      * （根の断片は根でしか当たらない。M3b-4c-1c。§1.6 決定 U）。描画される {@code <legend>} は親の値（{@link SceneChildren#legend}）。
-     * 鍵のほかに残る条件は 2 つ: ブロックの文字の層は断片の座標が層の位置を含む（原点の箱から）ので作り直す。表の匿名の箱の ID は走査の順の
-     * 通し番号なので番号が同じときだけ使い回す（どちらも M3b-5 で層・箱の値にする）。
+     * 鍵のほかの条件は無い（M3b-5b）: ブロックの文字の層は断片を層自身の座標で持ち（{@link SceneLayer#runsFromSelf}）、表の匿名の箱の ID は
+     * 箱の値（{@link #anonymousKey}）なので、どちらも鍵だけで使い回す。
      */
     SceneLayer buildBlock(LayoutFragment f, float x, float y, PrevLayers prev,
                           boolean parentInFlexOrGrid, boolean parentBlocksFloat, boolean isRoot) {
         BoxNode b = f.box;
         BoxNode lb = latestOf(b);
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
-        if (old != null && old.box == lb && b.kind != BoxKind.TEXT && anonymousMatches(old, b)) {
+        if (old != null && old.box == lb) {
             reusedLayers++;
             return old.withPosition(x, y);
         }
         SceneLayer before = old != null ? old : prev == null ? null : prev.byBox(b);
-        HtmlNode node = nodeOf(b, anonymousCounts);
+        HtmlNode node = nodeOf(b);
         ComputedStyle style = new ComputedStyle(lb.style);
         Display display = Display.of(node, style).blockified(style);
         boolean anonymous = b.anonymousTableBox();
@@ -256,7 +254,7 @@ public final class SceneEmitter {
             SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
             Map<BoxNode, SceneInlineBuilder.Draft> boxes = new IdentityHashMap<>();
             boxes.put(b, d);
-            SceneInlineBuilder.lines(d, f.lines, x + f.insetLeft, y + f.insetTop, boxes, kidsIdx, null,
+            SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     this, session, childFlexGrid, childBlocksFloat);
             SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, f.width, f.height,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
@@ -386,7 +384,7 @@ public final class SceneEmitter {
             FlowChunk fc = f.flow.chunks[k];
             boolean canReuseChunk = f.flow.isUniformChunk(k) && fc.source != null && !divergedChunks.contains(fc.source);
             SceneChunk hit = canReuseChunk ? prevChunks.get(fc) : null;
-            if (hit != null && hit.anonChain == 0) {
+            if (hit != null) {
                 hits[k] = hit;
                 if (consumed == null) consumed = Collections.newSetFromMap(new IdentityHashMap<>());
                 consumed.add(hit);
@@ -528,19 +526,11 @@ public final class SceneEmitter {
         return children.size();
     }
 
-    private boolean anonymousMatches(SceneLayer old, BoxNode b) {
-        if (old.anonChain == 0) return true;
-        int next = anonymousCounts.getOrDefault(b.node, 0) + 1;
-        if (!(b.node.key() + "_anon" + next).equals(old.node.getId())) return false;
-        anonymousCounts.put(b.node, next - 1 + old.anonChain);
-        return true;
-    }
-
     private static boolean inlineFlow(Display d) {
         return d != null && d.outer() == Display.Outer.INLINE && d.inner() == Display.Inner.FLOW;
     }
 
-    static HtmlNode nodeOf(BoxNode b, Map<HtmlNode, Integer> anonymousCounts) {
+    static HtmlNode nodeOf(BoxNode b) {
         if (!b.generated()) return b.node;
         if (b.orthogonalWrapper()) {
             HtmlNode n = new HtmlNode("div");
@@ -553,8 +543,7 @@ public final class SceneEmitter {
         if (b.anonymousTableBox()) {
             HtmlNode n = new HtmlNode("div");
             n.parent = b.node;
-            int idx = anonymousCounts != null ? anonymousCounts.merge(b.node, 1, Integer::sum) : 1;
-            n.setId(b.node.key() + "_anon" + idx);
+            n.setId(anonymousKey(b));
             return n;
         }
         HtmlNode n = b.kind == BoxKind.TEXT ? new HtmlText(b.text) : new HtmlNode("span");
@@ -562,5 +551,18 @@ public final class SceneEmitter {
         n.parent = b.node;
         n.setId(b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : ""));
         return n;
+    }
+
+    /**
+     * 表の匿名の箱の ID（M3b-5b）: 持ち主の節・箱の種類・包んだ最初の子（匿名の箱なら、その中の最初の子をたどる）から決まる箱の値。
+     * 持ち主の下の匿名の箱は互いに重ならない子の並びを包み、入れ子（匿名の表の中の匿名の行）は種類で分かれるので、1 つの文書の中で重ならない。
+     * 前の兄弟の匿名の箱の有無に依らないので、使い回した層の ID は組み直した層の ID と同じ（以前は走査の順の通し番号で、番号が同じときだけ使い回した）。
+     */
+    static String anonymousKey(BoxNode b) {
+        BoxNode first = b;
+        while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
+        String child = first.anonymousTableBox() ? "" : first.generated()
+                ? first.node.key() + "_" + first.pseudo.name().toLowerCase(Locale.ROOT) : first.node.key();
+        return b.node.key() + "_anon_" + b.kind.name().toLowerCase(Locale.ROOT) + "_" + child;
     }
 }

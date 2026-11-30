@@ -129,6 +129,26 @@ class MemoryAndLatencyGateTest {
         }
     }
 
+    /**
+     * M3b の完了ゲート（M3b-5b。計画書 §3.4）の上限が基準の表に手で置かれている: ヒープ 28.0 / 9.0 MB（決定 J）・{@code fontsize} の比 18.8・
+     * {@code child} の比 0.58（M3b-5a の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30。{@code -Pgate.update} は上限を
+     * 実測から置き直すので、緩めた表をそのまま入れるとここで落ちる（緩めるなら計画書の目標を先に改める）。
+     */
+    @Test
+    void m3bCompletionGateCeilingsStayInTheBaseline() throws IOException {
+        Map<String, BaselineEntry> e = MemoryAndLatencyGate.readBaseline(MemoryAndLatencyGate.BASELINE);
+        Map<String, Double> ceilings = Map.of(
+                "heap:varied-list-2000:open", 28.0, "heap:varied-list-2000:hover", 28.0,
+                "heap:large-list-2000:open", 9.0, "heap:large-list-2000:child", 9.0,
+                "latency:varied-list-2000:fontsize", 18.8, "latency:large-list-8000:child", 0.58,
+                "ab-inc-vs-full:showcase:hover", 0.70, "ab-inc-vs-full:showcase:text", 0.30);
+        for (Map.Entry<String, Double> c : ceilings.entrySet()) {
+            BaselineEntry b = e.get(c.getKey());
+            assertTrue(b != null, "基準の表に行が無い: " + c.getKey());
+            assertTrue(b.maxAllowed() <= c.getValue() + 1e-9, "上限が M3b の完了ゲートより緩い: " + c.getKey() + " " + b.maxAllowed() + " > " + c.getValue());
+        }
+    }
+
     /** 基準の仕事は決まった計算で（検査和が毎回同じ）、エンジンの型を使わない（エンジンを変えても基準は動かない）。 */
     @Test
     void referenceWorkIsDeterministicAndIndependentOfTheEngine() throws IOException {

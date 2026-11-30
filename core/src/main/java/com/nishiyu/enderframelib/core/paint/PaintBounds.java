@@ -52,6 +52,9 @@ final class PaintBounds {
     /** 置いた層の原点の節の左上。 */
     float originX() { return originX; }
     float originY() { return originY; }
+    /** 置いた層の断片の座標の基準（ブロックの文字の層は層自身。{@link SceneLayer#runsFromSelf}。それ以外は原点の節）。 */
+    float runsOriginX() { return placed != null && placed.runsFromSelf() ? px : originX; }
+    float runsOriginY() { return placed != null && placed.runsFromSelf() ? py : originY; }
     ComputedStyle parentFirstLine() { return parentFirstLine; }
     SceneLayer placed() { return placed; }
 

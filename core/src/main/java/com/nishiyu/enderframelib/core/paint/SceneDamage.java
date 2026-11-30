@@ -442,9 +442,9 @@ public final class SceneDamage {
             float pad = it.inkPad();
             add(bx + it.x() - pad, by + it.y() - pad, bx + it.x() + it.w() + pad, by + it.y() + it.h() + pad);
         }
-        for (int i = 0, n = ops.runCount(); i < n; i++) {
-            float rx = ops.runX(i), ry = ops.runY(i), rw = ops.runW(i), rh = ops.runH(i);
-            float pad = DrawOps.runPad(rh);
+        for (int i = 0, n = ops.runCount(); i < n; i++) { // ブロックの文字の層の断片は層自身から（M3b-5b。SceneLayer#runsFromSelf）
+            float rx = ops.runX(i) + (l.runsFromSelf() ? box.x - ox : 0f), ry = ops.runY(i) + (l.runsFromSelf() ? box.y - oy : 0f);
+            float rw = ops.runW(i), rh = ops.runH(i), pad = DrawOps.runPad(rh);
             add(ox + rx - pad, oy + ry - pad, ox + rx + rw + pad, oy + ry + rh + pad);
         }
     }

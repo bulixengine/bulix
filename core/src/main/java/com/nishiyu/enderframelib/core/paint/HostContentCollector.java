@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
-import com.nishiyu.enderframelib.core.paint.model.ScrollContentInfo;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
@@ -90,7 +89,7 @@ public final class HostContentCollector {
             });
             last = got.isEmpty() ? List.of() : got;
             handled.clear();
-            for (ScrollContentInfo c : traversal.contents()) handled.add(c.node());
+            for (SceneTraversal.Content c : traversal.contents()) handled.add(c.node());
             scrollAtBuild = scroll.snapshot();
             lastRoot = s.scene().root;
             lastCulled = cull;

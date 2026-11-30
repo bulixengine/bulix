@@ -112,7 +112,7 @@ final class SceneInlineBuilder {
     private static Draft inlineDraft(BoxNode c, BoxNode lc, float cbw, LayoutSession session) {
         Draft d = new Draft();
         d.box = lc;
-        d.node = SceneEmitter.nodeOf(c, null);
+        d.node = SceneEmitter.nodeOf(c);
         d.style = new ComputedStyle(lc.style);
         d.display = Display.of(d.node, d.style).blockified(d.style);
         d.text = c.kind == BoxKind.TEXT;

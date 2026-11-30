@@ -201,7 +201,7 @@ final class TextRunPainter {
         List<BoxDecorations.Shadow> baseTextShadows = null;
         RenderMeta baseTextMeta = null; // 箱の文字で共有するメタ（行の値は命令ごと。M3b-4c-1b）
         long savedBase = elements.saveOrigin();
-        elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）
+        if (!box.runsFromSelf()) elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）。ブロックの文字の層は層自身から（M3b-5b）
         try {
             for (int ri = 0, rn = runs.runCount(); ri < rn; ri++) {
                 String runText = runs.runText(ri);
