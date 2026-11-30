@@ -34,6 +34,8 @@ public class UiInput {
     private static final long DRAG_EVENT_INTERVAL_MS = 40;
 
     private final UiView session;
+    /** テキスト欄の編集（M4-3a。スタンドアロンと MOD が同じ部品で編集する）。 */
+    private final TextEditController textEdit;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -42,6 +44,12 @@ public class UiInput {
 
     public UiInput(UiView session) {
         this.session = session;
+        this.textEdit = new TextEditController(session, this);
+    }
+
+    /** このビューのテキスト欄の編集。 */
+    public TextEditController textEdit() {
+        return textEdit;
     }
 
     // ------------------------------------------------------------------
@@ -55,11 +63,6 @@ public class UiInput {
     /** ホバー中の要素へ {@code hover} 属性を書き込む設定か。 */
     protected boolean mutateDomOnHover() {
         return false;
-    }
-
-    /** いまアクティブな隠し入力欄の文字列。無ければ null。 */
-    protected String activeInputText() {
-        return null;
     }
 
     /** アクション名を持つ DOM イベントをホストへ渡す（GUI のルータ・グローバルハンドラ・サーバー送信など）。 */
@@ -722,13 +725,7 @@ public class UiInput {
         if (mutateDomOnHover() && !hoveredId.isEmpty()) {
             session.updateNodeAttributeLocally(hoveredId, "hover", "true", false);
         }
-        String activeId = session.activeInputId();
-        if (activeId != null && !activeId.isEmpty() && !activeId.endsWith("_textarea")) {
-            String activeVal = activeInputText();
-            if (activeVal != null) {
-                updateInputLocally(session.activeInputBaseId(), activeVal);
-            }
-        }
+        // 編集中の欄の文字は TextEditController が打つたびに localInputCache へ書くので、上の繰り返しが戻す（M4-3a）
     }
 
     public void syncServerValueOverride(String elementId, String newValue) {

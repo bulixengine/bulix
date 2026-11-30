@@ -386,7 +386,7 @@ class ArchitectureHealthTest {
         String main = "core/src/main/java/com/nishiyu/enderframelib/";
         List<String> out = new ArrayList<>(List.of(
                 main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
-                main + "common/UiHitSupport.java"));
+                main + "common/UiHitSupport.java", main + "common/TextEditController.java"));
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -608,6 +608,29 @@ class ArchitectureHealthTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), MINECRAFT_SYNC_STATE)) bad.add(root + "/" + hit);
         }
         assertEquals(List.of(), bad, "Minecraft のサーバー同期の状態がコアに戻った（MOD の SessionContext が持つ。計画書 §3.6 M4-1）");
+    }
+
+    // ---- 10c. テキスト欄の編集は 1 つの部品（M4-3a。計画書 §3.6） ----
+
+    /**
+     * M4-3a で消した、MOD だけのテキスト欄の編集（Minecraft の隠した入力欄 {@code EditBox} を包んだ {@code WebTextInputHost}・
+     * textarea 用の {@code TextareaEditor} とその状態 {@code TextEditState}・ビューの描画 ID ごとのキャレットとスクロールの表）。
+     * スタンドアロンと MOD はどちらも {@code TextEditController}（{@code UiInput#textEdit()}）で編集する。
+     */
+    static final List<String> M4_3A_DELETED_TYPES = List.of("WebTextInputHost", "TextareaEditor", "TextEditState");
+
+    @Test
+    void textEditingHasOneImplementation() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "mod/src/test/java"));
+        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
+        for (String hit : checkCodeLines(repoRoot().resolve("mod/src/main/java"), Pattern.compile("\\bEditBox\\b"))) bad.add("mod/" + hit);
+        for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common"),
+                Pattern.compile("\\b(inputScrollOffsets|textareaCursorIndex|textareaScrollRow|clearTextEditState|activeInputText)\\b"))) {
+            bad.add("core/common/" + hit);
+        }
+        assertEquals(List.of(), bad, "テキスト欄の編集の別の実装が戻った（TextEditController だけで編集する。計画書 §3.6 M4-3a）");
     }
 
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----

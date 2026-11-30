@@ -22,7 +22,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
-import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
@@ -99,21 +98,14 @@ public final class StandaloneView implements AutoCloseable {
     /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
     private int otherButton = -1;
     private Consumer<String> navigation = href -> {};
-    private final Map<HtmlNode, TextEditing.State> edits = new HashMap<>();
-    private TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
     private final SelectPopup popup = new SelectPopup();
-    /** ドラッグで範囲選択している最中のテキスト欄。 */
-    private HtmlNode dragField;
+    /** テキスト欄の編集（M4-3a。MOD と同じ部品。{@link UiInput#textEdit()}）。 */
+    private final TextEditController edit;
     /** 押下をポップアップが使ったので、対になる解放は文書へ渡さない。 */
     private boolean swallowRelease;
     /** 左ボタンを押した位置が {@code data-orbit} の {@code <scene-3d>} なら、その世界（ドラッグでカメラを回している間だけ非 null）。 */
     private Scene3DWorld orbitWorld;
     private static final float ORBIT_RAD_PER_PIXEL = (float) Math.toRadians(0.4);
-    private java.util.function.LongSupplier clickClock = Clock.SYSTEM::millis;
-    private long lastClickAt = Long.MIN_VALUE;
-    private double lastClickX, lastClickY;
-    private int clickCount;
-    private HtmlNode lastClickField;
 
     /** HTML なしで空の文書（{@code <html><head/><body/>}）からビューを始める。 */
     public StandaloneView(int width, int height) {
@@ -132,6 +124,7 @@ public final class StandaloneView implements AutoCloseable {
         this.ui = new Ui();
         this.ui.alphaMaskProvider(com.nishiyu.enderframelib.core.paint.software.AlphaMasks.from(com.nishiyu.enderframelib.core.paint.resource.ImageProvider.standard()));
         this.input = new UiInput(ui);
+        this.edit = input.textEdit();
         this.interaction = ui.interactionState();
         long t0 = Clock.SYSTEM.nanos();
         ui.loadLocalHtml(html, width, height);
@@ -141,10 +134,9 @@ public final class StandaloneView implements AutoCloseable {
     /** 文書を別の HTML に差し替える（入力中の編集・ポップアップ・スクロール先は捨てる）。 */
     public void load(String html) {
         popup.close();
-        dragField = null;
         swallowRelease = false;
         scrollTargets.clear();
-        edits.clear();
+        edit.clear();
         ui.loadLocalHtml(html, width, height);
         lastPaintVersion = -1;
         lastSceneRoot = null;
@@ -225,7 +217,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** クリップボードの実体（窓では GLFW のクリップボードにつなぐ）。既定はこのビューの中だけのメモリ。 */
     public void setClipboard(TextEditing.Clipboard clipboard) {
-        this.clipboard = clipboard != null ? clipboard : TextEditing.Clipboard.inMemory();
+        edit.clipboard(clipboard);
     }
 
     /** 開いている {@code <select>} のポップアップ。 */
@@ -235,9 +227,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** テキスト欄のキャレット／選択（まだ編集していなければ末尾）。 */
     public TextEditing.State editState(HtmlNode field) {
-        TextEditing.State st = edits.computeIfAbsent(field, f -> new TextEditing.State(valueOf(f).length()));
-        st.clampTo(valueOf(field));
-        return st;
+        return edit.state(field);
     }
 
     /** フォーカス中の要素の id。無ければ空。 */
@@ -349,13 +339,10 @@ public final class StandaloneView implements AutoCloseable {
         }
         input.hover(x, y);
         if (mouseDown) input.drag(x, y);
-        if (mouseDown && dragField != null) {
-            TextEditing.State st = editState(dragField);
-            int at = caretAt(dragField, x, y);
-            if (at >= 0 && at != st.caret) {
-                st.caret = at;
-                redraw = true;
-            }
+        if (mouseDown) {
+            int before = edit.version();
+            edit.drag(x, y);
+            if (edit.version() != before) redraw = true;
         }
     }
 
@@ -416,27 +403,9 @@ public final class StandaloneView implements AutoCloseable {
             if (focusable != interaction.focusedNode()) {
                 ui.setFocusedElement(focusable != null ? focusable.key() : "", false);
             }
-            dragField = null;
+            edit.release();
             if (focusable != null && isTextControl(focusable)) {
-                TextEditing.State st = editState(focusable);
-                int at = caretAt(focusable, mouseX, mouseY);
-                int count = countClick(focusable);
-                if (at >= 0) {
-                    String text = valueOf(focusable);
-                    if (count == 2) {
-                        int[] w = TextEditing.wordRange(text, at);
-                        st.anchor = w[0];
-                        st.caret = w[1];
-                    } else if (count >= 3) {
-                        int[] l = ElementTraits.isTextarea(focusable.tag)
-                                ? TextEditing.lineRange(text, at) : new int[]{0, text.length()};
-                        st.anchor = l[0];
-                        st.caret = l[1];
-                    } else {
-                        st.set(at, false);
-                    }
-                }
-                dragField = count >= 2 ? null : focusable; // 単語・行の選択はドラッグで崩さない
+                edit.press(focusable, mouseX, mouseY); // キャレット・単語・行の選択（TextEditController）
                 redraw = true;
             } else if (focusable != null && ElementTraits.isSelect(focusable.tag)) {
                 openSelect(focusable);
@@ -444,7 +413,7 @@ public final class StandaloneView implements AutoCloseable {
             return;
         }
         mouseDown = false;
-        dragField = null;
+        edit.release();
         if (swallowRelease) {
             swallowRelease = false;
             return;
@@ -476,31 +445,18 @@ public final class StandaloneView implements AutoCloseable {
         input.release(mouseX, mouseY, hostButton, true, linkSink);
     }
 
-    /** 同じ場所を続けて押した回数（500ms・4px 以内で積む）。 */
-    private int countClick(HtmlNode field) {
-        long now = clickClock.getAsLong();
-        boolean chained = field == lastClickField && now - lastClickAt <= 500
-                && Math.abs(mouseX - lastClickX) <= 4 && Math.abs(mouseY - lastClickY) <= 4;
-        clickCount = chained ? clickCount + 1 : 1;
-        lastClickAt = now;
-        lastClickX = mouseX;
-        lastClickY = mouseY;
-        lastClickField = field;
-        return clickCount;
-    }
-
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。別の時計の時刻は比べられないので、直前のレイアウトの記録は捨てる。 */
     public void clock(Clock c) {
         long before = ui.clock.millis();
         ui.clock = c != null ? c : Clock.SYSTEM;
         ui.timers().shiftClock(ui.clock.millis() - before); // 待っているタイマーは残りの待ち時間を保つ
         ui.lastLayoutCostNanos = ui.lastLayoutFinishedNanos = 0L;
-        this.clickClock = ui.clock::millis;
+        edit.clickClock(ui.clock::millis);
     }
 
     /** ダブルクリックの判定に使う時計（ミリ秒）。テスト用。 */
     public void setClickClock(java.util.function.LongSupplier clock) {
-        this.clickClock = clock != null ? clock : Clock.SYSTEM::millis;
+        edit.clickClock(clock);
     }
 
     /**
@@ -693,21 +649,18 @@ public final class StandaloneView implements AutoCloseable {
                 (mods & Keys.MOD_ALT) != 0, (mods & Keys.MOD_SUPER) != 0);
     }
 
-    /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄の末尾に足す。入ったか。 */
+    /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄のキャレットの位置に入れる。入ったか。 */
     public boolean charTyped(int codePoint) {
         HtmlNode focused = interaction.focusedNode();
-        if (focused == null || !isTextControl(focused) || codePoint < 0x20 || codePoint == 0x7F) return false;
-        String s = new String(Character.toChars(codePoint));
-        return applyEdit(focused, TextEditing.type(editState(focused), valueOf(focused), s));
+        if (focused == null || !isTextControl(focused)) return false;
+        return edited(edit.typeCodePoint(focused, codePoint));
     }
 
     /** IME 未確定入力の開始（compositionstart）。 */
     public void compositionStart() {
         HtmlNode focused = interaction.focusedNode();
         if (focused == null || !isTextControl(focused)) return;
-        TextEditing.State st = editState(focused);
-        st.startComposition();
-        focused.dispatchEvent(CoreEvent.composition("compositionstart", ""));
+        edit.compositionStart(focused);
         redraw = true;
     }
 
@@ -715,10 +668,7 @@ public final class StandaloneView implements AutoCloseable {
     public void compositionUpdate(String data, int cursor) {
         HtmlNode focused = interaction.focusedNode();
         if (focused == null || !isTextControl(focused)) return;
-        TextEditing.State st = editState(focused);
-        if (!st.isComposing()) st.startComposition();
-        st.updateComposition(data, cursor);
-        focused.dispatchEvent(CoreEvent.composition("compositionupdate", st.compositionText));
+        edit.compositionUpdate(focused, data, cursor);
         redraw = true;
     }
 
@@ -726,45 +676,19 @@ public final class StandaloneView implements AutoCloseable {
     public void compositionEnd(String data) {
         HtmlNode focused = interaction.focusedNode();
         if (focused == null || !isTextControl(focused)) return;
-        TextEditing.State st = editState(focused);
-        String committed = data != null ? data : st.endComposition();
-        st.endComposition();
-        focused.dispatchEvent(CoreEvent.composition("compositionend", committed));
-        if (committed != null && !committed.isEmpty()) {
-            applyEdit(focused, TextEditing.type(st, valueOf(focused), committed));
-        }
+        edit.compositionEnd(focused, data);
         redraw = true;
     }
 
     /** フォーカス中のテキスト欄のキャレット表示矩形 {x, y, w, h}（CSS px）。IME 候補窓の配置用。 */
     public float[] imeCursorRect() {
         HtmlNode field = interaction.focusedNode();
-        if (field == null || !isTextControl(field)) return null;
-        // キャレットはシーンの外の重ね描き（TextFieldOverlay。詰めた命令の列。M3b-4.30b）
-        float[] caret = OverlayOps.boundsOf(overlays(), field.key() + "_caret");
-        if (caret != null) return caret;
-        SceneLocation loc = ui.locate(field);
-        if (loc != null) {
-            return new float[]{loc.x() + loc.bL() + 4f, loc.y() + loc.bT() + 4f, 1f, Math.max(1f, loc.h() - loc.bT() - loc.bB() - 8f)};
-        }
-        return null;
+        return field != null && isTextControl(field) ? edit.caretRect(field) : null;
     }
 
-    /** 編集の結果を反映する。値が変わるなら {@code beforeinput} が通ってからキャレットを動かす。 */
-    private boolean applyEdit(HtmlNode field, TextEditing.Result r) {
-        if (!r.handled()) return false;
-        TextEditing.State st = editState(field);
-        if (r.changed()) {
-            if (!replaceValue(field, r.text(), r.data(), r.inputType())) return false;
-            int len = valueOf(field).length();
-            st.caret = Math.min(r.caret(), len);
-            st.anchor = Math.min(r.anchor(), len);
-        } else {
-            st.caret = r.caret();
-            st.anchor = r.anchor();
-        }
-        redraw = true;
-        return true;
+    private boolean edited(boolean changed) {
+        if (changed) redraw = true;
+        return changed;
     }
 
     private void editKey(HtmlNode field, int key, int mods, boolean enter, UIEvents.Keyboard ev) {
@@ -786,7 +710,7 @@ public final class StandaloneView implements AutoCloseable {
             });
             return;
         }
-        applyEdit(field, TextEditing.key(editState(field), valueOf(field), key, mods, multiline, clipboard));
+        edited(edit.key(field, key, mods));
     }
 
     // ------------------------------------------------------------------
@@ -861,31 +785,11 @@ public final class StandaloneView implements AutoCloseable {
         return out.build();
     }
 
-    /** 点（文書座標）の下の文字位置。欄の要素がシーンに無ければ -1。 */
-    private int caretAt(HtmlNode field, double px, double py) {
-        SceneLocation loc = ui.locate(field);
-        OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts, loc) : null;
-        if (face == null) return -1;
-        return TextFieldOverlay.caretAt(loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), px, py);
-    }
-
-    /** フォーカス中のテキスト欄の選択範囲（行ごとの矩形）とキャレットを {@code out} へ足す。 */
+    /** フォーカス中のテキスト欄の選択範囲（行ごとの矩形）とキャレットを {@code out} へ足す（{@link TextEditController#overlay}）。 */
     private void textOverlay(OverlayOps out) {
         HtmlNode field = interaction.focusedNode();
         if (field == null || popup.isOpen() || !isTextControl(field)) return;
-        SceneLocation loc = ui.locate(field);
-        OutlineFontFace face = loc != null ? TextFieldOverlay.face(fonts, loc) : null;
-        if (face == null) return;
-        TextFieldOverlay.build(out, field.key(), loc, face, valueOf(field), ElementTraits.isTextarea(field.tag), editState(field));
-    }
-
-    private boolean replaceValue(HtmlNode field, String next, String data, String inputType) {
-        if (field.attrs.containsKey("readonly") || field.attrs.containsKey("disabled")) return false;
-        String id = field.key();
-        if (!input.beginTextEdit(id, data, inputType)) return false; // beforeinput が止めた
-        input.commitTextEdit(id, next, data, inputType);
-        input.updateInputLocally(id, next);
-        return true;
+        edit.overlay(out, field);
     }
 
     private static String valueOf(HtmlNode field) {

@@ -1,0 +1,108 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * M4-3a: テキスト欄の編集の部品 {@link TextEditController}（スタンドアロンのビューと MOD の画面・世界の面が同じものを使う）を、ビューと
+ * {@link UiInput} だけで確かめる。ホストに依らない約束（値は DOM へ書く・{@code beforeinput} で止まる・読み取り専用・外から変わった値へ
+ * キャレットを寄せる・押下の数え）。
+ */
+class TextEditControllerTest {
+    private static final String HTML = "<html><body style='margin:0'>"
+            + "<input id='a' type='text' value='hello world' style='position:absolute;left:0;top:0;width:200px;height:24px;font-size:16px'>"
+            + "<input id='ro' type='text' value='fixed' readonly style='position:absolute;left:0;top:40px;width:200px;height:24px'>"
+            + "<textarea id='t' style='position:absolute;left:0;top:80px;width:200px;height:80px'>one two\nthree</textarea>"
+            + "<div id='d'>not a field</div></body></html>";
+
+    private static UiView view() {
+        UiView v = new UiView("text-edit");
+        v.loadLocalHtml(HTML, 320, 240);
+        return v;
+    }
+
+    @Test
+    void typingAndKeysWriteTheValueToTheDomAndMoveTheCaret() {
+        try (UiView v = view()) {
+            TextEditController edit = new UiInput(v).textEdit();
+            HtmlNode a = v.findNode("a");
+            assertEquals(11, edit.state(a).caret, "まだ編集していなければ末尾");
+            int before = edit.version();
+
+            assertTrue(edit.type(a, "!"));
+            assertEquals("hello world!", a.attrs.get("value"));
+            assertEquals(12, edit.state(a).caret);
+            assertTrue(edit.version() > before, "描き直しの合図が増える");
+
+            assertTrue(edit.key(a, Keys.HOME, 0));
+            assertEquals(0, edit.state(a).caret);
+            assertTrue(edit.key(a, Keys.DELETE, 0));
+            assertEquals("ello world!", a.attrs.get("value"));
+            assertFalse(edit.key(a, Keys.F12, 0), "編集のキーでなければ使わない");
+            assertFalse(edit.typeCodePoint(a, 0x07), "制御文字は入れない");
+        }
+    }
+
+    @Test
+    void beforeInputCanCancelAndReadonlyFieldsDoNotChange() {
+        try (UiView v = view()) {
+            TextEditController edit = new UiInput(v).textEdit();
+            HtmlNode a = v.findNode("a");
+            a.addEventListener("beforeinput", e -> e.preventDefault());
+            assertFalse(edit.type(a, "x"), "beforeinput が止めた");
+            assertEquals("hello world", a.attrs.get("value"));
+            assertEquals(11, edit.state(a).caret, "止まったらキャレットも動かない");
+
+            HtmlNode ro = v.findNode("ro");
+            assertFalse(edit.type(ro, "x"));
+            assertEquals("fixed", ro.attrs.get("value"));
+
+            HtmlNode d = v.findNode("d");
+            assertFalse(edit.type(d, "x"), "文字の欄でなければ編集しない");
+        }
+    }
+
+    @Test
+    void caretFollowsAValueChangedFromOutside() {
+        try (UiView v = view()) {
+            TextEditController edit = new UiInput(v).textEdit();
+            HtmlNode a = v.findNode("a");
+            edit.placeCaret(a, 11, false);
+            a.setAttribute("value", "hi"); // スクリプト・サーバーが値を短くした
+            assertEquals(2, edit.state(a).caret, "キャレットを値の長さへ寄せる");
+            edit.clear();
+            assertEquals(2, edit.state(a).caret, "捨てた後は末尾から");
+        }
+    }
+
+    @Test
+    void repeatedPressesSelectTheWordThenTheLine() {
+        try (UiView v = view()) {
+            Clock.Manual clock = new Clock.Manual();
+            TextEditController edit = new UiInput(v).textEdit();
+            edit.clickClock(clock::millis);
+            HtmlNode t = v.findNode("t");
+            var loc = v.locate(t);
+            assertNotNull(loc);
+            double x = loc.x() + 6, y = loc.y() + 6; // 1 行目の先頭の語（"one"）の上
+
+            edit.press(t, x, y);
+            assertFalse(edit.state(t).hasSelection(), "1 回目はキャレットを置くだけ");
+            clock.advanceMillis(100);
+            edit.press(t, x, y);
+            String value = TextEditController.valueOf(t);
+            var st = edit.state(t);
+            assertEquals("one", value.substring(st.start(), st.end()), "2 回目は語を選ぶ");
+            clock.advanceMillis(100);
+            edit.press(t, x, y);
+            st = edit.state(t);
+            assertEquals("one two", value.substring(st.start(), st.end()).replace("\n", ""), "3 回目は行を選ぶ");
+            clock.advanceMillis(1000);
+            edit.press(t, x, y);
+            assertFalse(edit.state(t).hasSelection(), "間が空けば 1 回目に戻る");
+        }
+    }
+}
