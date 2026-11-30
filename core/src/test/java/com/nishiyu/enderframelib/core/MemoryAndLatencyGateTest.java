@@ -68,6 +68,84 @@ class MemoryAndLatencyGateTest {
         assertEquals(1, abFail.size(), abFail.toString());
     }
 
+    /** 決定 T（M3b-5a）: latency は基準の仕事との比で判定する。機械が一様に遅くなっただけなら通り、場面だけが遅くなれば落ちる。 */
+    @Test
+    void latencyIsJudgedByRatioToReferenceWork() {
+        Map<String, BaselineEntry> base = Map.of("latency:x:child", new BaselineEntry(0.5, 1.0));
+        // 速い機械: 2 ms ÷ 4 ms = 0.5
+        assertTrue(MemoryAndLatencyGate.checkLatencyRatios(
+                Map.of("latency:x:child", new MemoryAndLatencyGate.LatencyResult(2.0, 4.0, 0.5)), base).isEmpty());
+        // 機械が一様に 3 倍遅い（場面も基準も 3 倍）: 絶対値は 6 ms でも比は 0.5 のまま通る
+        assertTrue(MemoryAndLatencyGate.checkLatencyRatios(
+                Map.of("latency:x:child", new MemoryAndLatencyGate.LatencyResult(6.0, 12.0, 0.5)), base).isEmpty());
+        // 場面だけが 3 倍遅い: 比 1.5 > 上限 1.0 で落ちる
+        List<String> slow = MemoryAndLatencyGate.checkLatencyRatios(
+                Map.of("latency:x:child", new MemoryAndLatencyGate.LatencyResult(6.0, 4.0, 1.5)), base);
+        assertEquals(1, slow.size(), slow.toString());
+        // 基準の行が無い・基準の仕事を測れなかった（NaN）なら落ちる（黙って通さない）
+        assertEquals(1, MemoryAndLatencyGate.checkLatencyRatios(
+                Map.of("latency:y:child", new MemoryAndLatencyGate.LatencyResult(1.0, 4.0, 0.25)), base).size());
+        assertEquals(1, MemoryAndLatencyGate.checkLatencyRatios(
+                Map.of("latency:x:child", new MemoryAndLatencyGate.LatencyResult(1.0, Double.NaN, Double.NaN)), base).size());
+    }
+
+    /** 基準の表に書く上限の比は、測った時の基準の仕事で以前の絶対値の上限（実測の 2 倍＋3 ms）と同じ幅になる。 */
+    @Test
+    void latencyCeilingRatioKeepsTheAbsoluteWidthAtMeasurementTime() {
+        MemoryAndLatencyGate.LatencyResult r = new MemoryAndLatencyGate.LatencyResult(6.0, 4.0, 1.5);
+        assertEquals(6.0 * 2.0 + 3.0, MemoryAndLatencyGate.latencyCeilingRatio(r) * r.refMs(), 1e-9);
+    }
+
+    @Test
+    void latencyLineCarriesReferenceTimeAndOldChildrenParseAsNaN() {
+        MemoryAndLatencyGate.LatencySample s = MemoryAndLatencyGate.parseLatency(
+                "LATENCY scenario=a:b mode=inc meanMs=2.5000 p50Ms=2.4 p99Ms=3.1 refMs=4.2500");
+        assertEquals(2.5, s.meanMs(), 1e-9);
+        assertEquals(4.25, s.refMs(), 1e-9);
+        MemoryAndLatencyGate.LatencySample old = MemoryAndLatencyGate.parseLatency(
+                "LATENCY scenario=a:b mode=inc meanMs=2.5000 p50Ms=2.4 p99Ms=3.1");
+        assertTrue(Double.isNaN(old.refMs()), "-Pgate.base の旧版の子 JVM は基準の仕事を出さない");
+    }
+
+    /** 基準の表の latency の行は比で、記録の欄の ms ÷ 基準の仕事の ms と合い、上限の比は実測の比より大きい。 */
+    @Test
+    void baselineLatencyRowsAreRatiosWithRecordedMilliseconds() throws IOException {
+        Map<String, BaselineEntry> entries = MemoryAndLatencyGate.readBaseline(MemoryAndLatencyGate.BASELINE);
+        java.util.Map<String, String> records = new java.util.HashMap<>();
+        for (String line : Files.readAllLines(MemoryAndLatencyGate.BASELINE)) {
+            String[] p = line.split("\\|");
+            if (p.length >= 4 && p[0].trim().startsWith("latency:")) records.put(p[0].trim(), p[3].trim());
+        }
+        for (String[] r : MemoryAndLatencyGate.LATENCY_RUNS) {
+            String key = "latency:" + r[0] + ":" + r[1];
+            String rec = records.get(key);
+            assertTrue(rec != null && rec.startsWith("ms=") && rec.contains(" ref="), "記録の欄（ms= ref=）が無い: " + key);
+            double ms = Double.parseDouble(rec.substring(3, rec.indexOf(' ')));
+            double ref = Double.parseDouble(rec.substring(rec.indexOf("ref=") + 4));
+            BaselineEntry b = entries.get(key);
+            assertEquals(ms / ref, b.valueMbOrMs(), Math.max(0.15 * b.valueMbOrMs(), 0.01),
+                    "比の欄は記録の ms ÷ 基準の仕事の ms（ラウンドごとの比の中央値なので少しずれてよい）: " + key);
+            assertTrue(b.maxAllowed() > b.valueMbOrMs(), "上限の比が実測の比以下: " + key);
+        }
+    }
+
+    /** 基準の仕事は決まった計算で（検査和が毎回同じ）、エンジンの型を使わない（エンジンを変えても基準は動かない）。 */
+    @Test
+    void referenceWorkIsDeterministicAndIndependentOfTheEngine() throws IOException {
+        assertEquals(ReferenceWork.CHECKSUM, ReferenceWork.once());
+        assertEquals(ReferenceWork.CHECKSUM, ReferenceWork.once());
+        String src = Files.readString(Path.of("core/src/test/java/com/nishiyu/enderframelib/core/ReferenceWork.java"));
+        for (String line : src.split("\\R")) {
+            if (line.startsWith("import ")) {
+                assertTrue(line.startsWith("import java."), "基準の仕事が JDK の外を使う: " + line);
+                assertFalse(line.contains("java.util.Map") || line.contains("java.util.List") || line.contains("java.util.HashMap")
+                        || line.contains("java.util.Comparator"), "JDK の共有の呼び出し口を使う（場面の JIT の型の記録を汚す）: " + line);
+            }
+        }
+        assertFalse(src.contains("enderframelib.core.") || src.contains("enderframelib.common."),
+                "基準の仕事がエンジンの型を名指しする");
+    }
+
     @Test
     void retainedHeapInFreshChildJvmStaysWithinBaseline() throws Exception {
         String cp = System.getProperty("java.class.path");

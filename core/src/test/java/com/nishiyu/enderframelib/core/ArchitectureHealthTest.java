@@ -132,6 +132,54 @@ class ArchitectureHealthTest {
                 "1,000 行超クラス数が増加: " + result.over1000Count() + " > " + MAX_OVER_1000_CLASSES);
     }
 
+    // ---- 1b. 増分・キャッシュ専用のコードの規模（M3b-5a。計画書 §4 の「増分・キャッシュ専用のコードの規模」） ----
+
+    /**
+     * 増分・キャッシュ専用の型: 毎フレーム全部を作り直すエンジンなら要らない型（変更の台帳と無効化・1 層の記憶・描き直す範囲と保持層・
+     * 前のフレームとの比べる相手）。箱の木・シーンを組む型（{@code BoxTreeCompiler}・{@code SceneEmitter}）の使い回しの分岐は数えない
+     * （全部を作り直すエンジンにも組む型はあり、使い回しは §2.3 の鍵の 1 層の記憶）。書体・画像の資源の置き場は数えない
+     * （{@link #RESOURCE_CACHES}）。M3b-5a で数える型を決め、以前の目標 {@code ≤ 1,000 行}（組む型を丸ごと数えていた）は取り下げた。
+     */
+    static final List<String> INCREMENTAL_ONLY_TYPES = List.of(
+            "dom/node/ChangeLedger", "dom/StyleInvalidation", "css/InvalidationSets", "css/ShareCache",
+            "layout/fragment/LayoutCache", "paint/scene/PrevLayers", "text/model/TextMemo",
+            "paint/SceneDamage", "paint/FrameDamage", "paint/LayerFrames", "paint/software/DamageRegion", "paint/software/DirtyRect",
+            "paint/software/ScrollRetain", "paint/RetainPlan", "paint/OutsideSceneRecord", "paint/WalkMotion");
+    /** 名前が増分・キャッシュの形でも数えない資源の置き場（全部を作り直すエンジンも持つ字形・画像の置き場）。 */
+    static final Set<String> RESOURCE_CACHES = Set.of("paint/software/GlyphCache", "paint/gpu/ImageTextureCache");
+    /** 一覧の行数の合計の上限（M3b-5a の実測 2,597 行）。増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。 */
+    static final int MAX_INCREMENTAL_ONLY_LINES = 2_597;
+    private static final Pattern INCREMENTAL_NAME = Pattern.compile(
+            "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
+
+    @Test
+    void incrementalOnlyCodeStaysWithinBudget() throws IOException {
+        Path core = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core");
+        int total = 0;
+        for (String t : INCREMENTAL_ONLY_TYPES) {
+            Path f = core.resolve(t + ".java");
+            assertTrue(Files.isRegularFile(f), "一覧の型が無い（消したら一覧からも外す）: " + t);
+            total += Files.readAllLines(f, StandardCharsets.UTF_8).size();
+        }
+        assertTrue(total <= MAX_INCREMENTAL_ONLY_LINES,
+                "増分・キャッシュ専用のコードが増えた: " + total + " > " + MAX_INCREMENTAL_ONLY_LINES + " 行（構造で直す。計画書 §5）");
+        assertTrue(total >= MAX_INCREMENTAL_ONLY_LINES - LINE_SLACK,
+                "増分・キャッシュ専用のコードが減ったので上限を下げる: " + MAX_INCREMENTAL_ONLY_LINES + " → " + total + " 行");
+        // 名前が増分・キャッシュの形の型は、一覧か資源の置き場に載せる（載せずに足して数から逃げない）
+        List<String> unlisted = new ArrayList<>();
+        for (String moduleRoot : PURE_JAVA_MAIN_ROOTS) {
+            Path dir = repoRoot().resolve(moduleRoot);
+            if (!Files.isDirectory(dir)) continue;
+            for (Path f : RatchetSupport.javaFiles(dir)) {
+                String name = f.getFileName().toString().replace(".java", "");
+                if (!INCREMENTAL_NAME.matcher(name).matches()) continue;
+                String rel = RatchetSupport.rel(repoRoot(), f).replaceFirst("^[^/]+/src/main/java/com/nishiyu/enderframelib/core/", "").replace(".java", "");
+                if (!INCREMENTAL_ONLY_TYPES.contains(rel) && !RESOURCE_CACHES.contains(rel)) unlisted.add(rel);
+            }
+        }
+        assertTrue(unlisted.isEmpty(), "増分・キャッシュの名前の型が一覧に無い: " + unlisted);
+    }
+
     // ---- 2. グローバル mutable static 数 ----
 
     record StaticCounts(int volatileFields, int threadLocals, int atomics, int epochs) {}
