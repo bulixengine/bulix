@@ -13,16 +13,16 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 
 - **Built for a 144 Hz frame budget (6.94 ms)**. These are measured values on one machine, not guarantees (see *Performance notes* below):
   - Idle frames are skipped entirely: nothing is restyled, laid out, or drawn.
-  - `scroll` (OpenGL, real frame): `0.007 ms` on the showcase page, `0.09 ms` on a 2,000-row list (headless Chrome 157: `0.50 ms`)
-  - `:hover` toggle (OpenGL, real frame, showcase page): `0.10 ms` (Chrome: `1.24 ms`)
-  - Text update (showcase page): `0.17 ms` (Chrome: `1.07 ms`)
-  - Opening the showcase page in a warm JVM: `4.19 ms` (Chrome: `5.30 ms`)
+  - `:hover` toggle (OpenGL, real frame including drawing, showcase page): `0.787 ms` (headless Chrome 158: `0.995 ms`)
+  - Text update (showcase page): `0.673 ms` (Chrome: `0.848 ms`)
+  - One scroll step on a 2,000-row list: `0.227 ms` (Chrome: `0.383 ms`)
+  - Opening the showcase page in a warm JVM: `4.35 ms` (Chrome: `5.20 ms`)
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
   - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, or Vulkan. GPU backends and the GLFW window (`:core-glfw`) are discovered through `ServiceLoader`.
 - **A subset of web standards** (this is not a browser; see [FIDELITY.md](../docs/FIDELITY.md) for known divergences):
-  - Layout: Block, Inline, Flexbox, Grid, Table, Multicolumn, and Container Queries (`@container`). Coverage is partial: on a 260-pair subset of WPT reftests, **160 pass (62%)**: flexbox 106/120, grid 23/80, text 31/60 (tracked by `WptReftestRatchetTest`).
+  - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout is incomplete on the current layout path and is being rebuilt (Phase M3c). Coverage is partial: on a 260-pair subset of WPT reftests, **170 pass (65%)**: flexbox 110/120, grid 29/80 (46 of the grid pairs are the out-of-scope `grid-lanes`), text 31/60 (tracked by `WptV3BaselineTest`). For parsing and computed values, 2,641 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; declarations are not yet validated at parse time).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
   - CSS `@keyframes` and `transition` animations.
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, and IME Composition) for Java callers. There is no JavaScript engine.
@@ -32,15 +32,14 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 
 ### Performance notes
 
-All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "`:core` の実フレーム計測"): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM), median of 3 runs, ±10–15% run-to-run variation. Both engines were forced to the same font (Arial). Chrome figures are per-frame CPU time from traces of headless Chrome 157 on the same documents. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how long the same change to the same document takes, not which engine is better overall.
+All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開している性能値（今の経路）", measured 2026-11-30): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend), median of 3 runs, ±10–15% run-to-run variation. Both engines were forced to the same font (Arial). Chrome figures are per-frame CPU time from traces of headless Chrome 158 on the same documents. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how long the same change to the same document takes, not which engine is better overall. Values published before 2026-11-30 were measured on the old layout path (removed in Phase M2c) and are kept in BENCHMARK.md only as a record.
 
-Where `:core` is not ahead:
+Where `:core` is behind:
 
-- **Row insertion is on par with Chrome**: inserting and removing one row in a 2,000-row list takes `1.44 ms` (Chrome: `1.34 ms`).
-- **Large relayouts depend on core count.** A font-size change across 2,000 rows that each have a different design takes `5.72 ms` with a real font on the default worker count and `6.71 ms` on 4 worker threads, inside the 144 Hz frame (Chrome: `39.35 ms`), but `7.32 ms` on 3 and `17.20 ms` on 1. Hosts that share cores with a game should expect the lower rows; set the worker count with `EnderEngine.workerThreads(n)` or `-Denderframe.threads=N`.
-- **Cold start** (process start → first frame): `510–594 ms`, against about `300 ms` for Chrome (see the AOT cache section below).
-- **Retained heap**: about 1.35–1.57x Chrome's on 2,000-row documents.
-- **Documents with constant animation** fall off the incremental paths and rebuild every frame; the bundled `voidwave.html` demo runs at 0.57–0.79x of Chrome's frame time instead of the 0.04–0.17x seen on the showcase page.
+- **Document-wide restyles are slower than Chrome.** A font-size change across 2,000 rows that each have a different design takes `70.73 ms` (Chrome: `37.94 ms`); changing the inherited `color` on `body` of the same document takes `45.80 ms` (Chrome: `3.55 ms`). Every element is restyled and the scene is rebuilt. Restyling is not parallel on the current path, so `EnderEngine.workerThreads(n)` does not change these numbers.
+- **Resizing**: a width change of the showcase page takes `1.29 ms` per frame including drawing; Chrome's style + layout alone is `0.086 ms`.
+- **Cold start** (process start → first frame, JDK 21): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
+- **Retained heap**: about 25.9 MB and 8.1 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap and process memory has not been re-measured on the current path.
 
 ---
 
@@ -232,9 +231,9 @@ java -XX:AOTCacheOutput=app.aot -cp <your classpath as jars> YourMain     # trai
 java -XX:AOTCache=app.aot        -cp <same jars>             YourMain     # normal runs
 ```
 
-Measured on Windows / JDK 27 (`ColdStartMain`, median of 7 fresh JVMs, 800x600): the showcase page went from 482 ms to `220 ms`, and a 2,000-row list from 575 ms to `249 ms`. The cache must be built from the same jars (directories are rejected) and the same JDK.
+Measured on Windows (`./gradlew :core:coldStartAb`, median of 7 alternating rounds, 800x600, no system fonts): process start to first frame on the showcase page is 443 ms on JDK 21, 385 ms on JDK 25, and `219 ms` on JDK 25 with the cache; a 2,000-row list goes from 630 ms (JDK 21) to 303 ms. The cache must be built from the same jars (directories are rejected) and the same JDK.
 
-To reproduce in this repository: `./gradlew :core:coldStartAb` trains a cache with a JDK 25 toolchain (only that task uses JDK 25; the engine and the mod still build and run on Java 21) and alternates fresh JVMs on JDK 21, JDK 25, and JDK 25 + cache. Measured on Windows, showcase with system fonts, median of 7 rounds: `540 / 473 / 228 ms` open + first frame (`0.42x`). The cache is only used at runtime on the JDK that built it; Minecraft 1.21.1 runs on Java 21, so the mod does not benefit.
+To reproduce in this repository: `./gradlew :core:coldStartAb` trains a cache with a JDK 25 toolchain (only that task uses JDK 25; the engine and the mod still build and run on Java 21) and alternates fresh JVMs on JDK 21, JDK 25, and JDK 25 + cache. With system fonts, the showcase page takes `477 / 421 / 202 ms` open + first frame (`0.42x`). The cache is only used at runtime on the JDK that built it; Minecraft 1.21.1 runs on Java 21, so the mod does not benefit.
 
 System fonts: the first start scans the OS font folders (opening every font file with FreeType; about 250-400 ms for ~500 files on Windows) and writes a catalog to the per-user cache folder (`%LOCALAPPDATA%\EnderFrame`, `~/Library/Caches/EnderFrame`, or `$XDG_CACHE_HOME/enderframe`). Later starts read the catalog instead (about 25 ms) as long as the font folders' modification times are unchanged; installing or removing a font invalidates it. To control the location, build the resolver yourself with `SystemFonts.load(roots, catalogPath, locale)` (`null` disables the catalog).
 
