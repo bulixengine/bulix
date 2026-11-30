@@ -103,9 +103,11 @@ public class UiView implements AutoCloseable {
     private volatile boolean repositionPending = false;
     /** スクロール以外の理由（レイアウトの問い合わせ・JS のスクロール指定など）でも位置の更新が要求された。 */
     private volatile boolean nonScrollRepositionPending = false;
-    /** 診断: スクロールだけの更新を、シーンを組み直さずに済ませた回数・アンカーの追従のためにシーンを組み直した回数。 */
-    public static final java.util.concurrent.atomic.LongAdder STAT_SCROLL_TRANSLATED = new java.util.concurrent.atomic.LongAdder(),
-            STAT_SCROLL_FALLBACK = new java.util.concurrent.atomic.LongAdder();
+    /**
+     * 診断: このビューで、スクロールだけの更新をシーンを組み直さずに済ませた回数・アンカーの追従のためにシーンを組み直した回数・何も無効化されて
+     * いなかったので早期に返したフレームの数（M4-2b でプロセス共有の数えからビューの欄にした。描くスレッドだけが書く）。
+     */
+    private long scrollTranslatedFrames, scrollFallbackFrames, idleFrames;
     /** まだ反映していないビューポートの大きさ。無ければ -1。 */
     private volatile int pendingResizeW = -1;
     private volatile int pendingResizeH = -1;
@@ -446,13 +448,6 @@ public class UiView implements AutoCloseable {
         return env;
     }
 
-    public void setEnv(Map<String, String> newEnv) {
-        this.env.clear();
-        if (newEnv != null) {
-            this.env.putAll(newEnv);
-        }
-    }
-
     public ScrollState scrollState() {
         return scrollState;
     }
@@ -652,21 +647,12 @@ public class UiView implements AutoCloseable {
         }
     }
 
-    public boolean isActiveInput(String renderId) {
-        return !activeInputId.isEmpty() && activeInputId.equals(renderId);
-    }
-
     public boolean isFocusedBase(String baseId) {
         if (baseId == null || baseId.isEmpty()) return false;
         if (baseId.equals(focusedId())) {
             return true;
         }
         return baseId.equals(activeInputBaseId);
-    }
-
-    public boolean isPressedBase(String baseId) {
-        String pressed = activePressedId();
-        return !pressed.isEmpty() && pressed.equals(baseId);
     }
 
     public void setActivePressedId(String id) {
@@ -729,8 +715,14 @@ public class UiView implements AutoCloseable {
         return true;
     }
 
-    /** 何も無効化されていなかったために早期に返したフレームの数（診断・テスト用）。 */
-    static final java.util.concurrent.atomic.AtomicLong IDLE_FRAMES = new java.util.concurrent.atomic.AtomicLong();
+    /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数（このビュー）。 */
+    public long scrollTranslatedFrames() { return scrollTranslatedFrames; }
+
+    /** 診断: スクロールだけの更新なのに、アンカーの追従のためにシーンを組み直した回数（このビュー）。 */
+    public long scrollFallbackFrames() { return scrollFallbackFrames; }
+
+    /** 診断: 何も無効化されていなかったために早期に返したフレームの数（このビュー）。 */
+    public long idleFrames() { return idleFrames; }
 
     /**
      * 静止フレームか。リサイズ・無効化・凍結した台帳の変化・位置の決め直し・汚れた節のどれも無く、箱の木もある（初回の構築では
@@ -769,7 +761,7 @@ public class UiView implements AutoCloseable {
         boolean resize = resizeDue();
         InvalidationLevel level = consumeInvalidationLevel();
         if (isIdleFrame(resize, level, ledger)) {
-            IDLE_FRAMES.incrementAndGet();
+            idleFrames++;
             return;
         }
         scene3dSync.sync(document.root); // DOM（属性・束縛）が変わったかもしれないフレームだけ、3D の記述を世界へ写す
@@ -780,9 +772,9 @@ public class UiView implements AutoCloseable {
         if (resize) recomputeLayout(pendingResizeW, pendingResizeH);
         else if (scrollOnly && onlyScroll(ledger) && !v3.followsScroll()) { // アンカーが追従しなければ、シーンは同じ
             scrolled();
-            STAT_SCROLL_TRANSLATED.increment();
+            scrollTranslatedFrames++;
         } else {
-            if (scrollOnly) STAT_SCROLL_FALLBACK.increment();
+            if (scrollOnly) scrollFallbackFrames++;
             v3Frame(false);
         }
     }
@@ -1080,11 +1072,6 @@ public class UiView implements AutoCloseable {
 
     public SceneHit hitTest(double pixelX, double pixelY) {
         return SceneHitTest.hitTest(scene(), hitTestContext(), pixelX, pixelY);
-    }
-
-    /** {@link #hitTest} の別名（シーン当たり判定は最初から絶対座標を返す）。 */
-    public SceneHit hitTestAbsolute(double pixelX, double pixelY) {
-        return hitTest(pixelX, pixelY);
     }
 
     public SceneHit localCoords(String elementId, double pixelX, double pixelY) {

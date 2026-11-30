@@ -136,7 +136,7 @@ final class GpuCanvas implements GpuSink {
     public boolean fillRoundRect(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                  int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 1) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 1) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
             float mg = shapeMargin(pose);
             beforeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
             rects.push(pose, x0, y0, x1, y1, rx, ry, argb, clips, opacity);
@@ -150,7 +150,7 @@ final class GpuCanvas implements GpuSink {
                                      float ix0, float iy0, float ix1, float iy1, float[] irx, float[] iry, boolean innerEmpty,
                                      int[] colors, float[] widths, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 2) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 2) != 0 && rects.accepts(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
             float mg = shapeMargin(pose);
             beforeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
             rects.pushStroke(pose, x0, y0, x1, y1, rx, ry, ix0, iy0, ix1, iy1, irx, iry, innerEmpty, colors, widths, clips, opacity);
@@ -165,7 +165,7 @@ final class GpuCanvas implements GpuSink {
                                       int[] colors, float[] widths, float bx, float by, float cxm, float cym, float[] pcx, float[] pcy,
                                       float period, float dash, boolean round, float thickness, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 1024) != 0 && period > 0f && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 1024) != 0 && period > 0f && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
             float mg = shapeMargin(pose);
             beforeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
             rects.pushStrokeDashed(pose, x0, y0, x1, y1, rx, ry, ix0, iy0, ix1, iy1, irx, iry, innerEmpty, colors, widths,
@@ -179,7 +179,7 @@ final class GpuCanvas implements GpuSink {
     public boolean strokeCircleBorder(Matrix2D pose, float cx, float cy, float outerR, float innerR,
                                       float bx0, float by0, float bx1, float by1, int[] colors, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 128) != 0 && rects.acceptsPosed(pose, bx0, by0, bx1, by1, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 128) != 0 && rects.acceptsPosed(pose, bx0, by0, bx1, by1, clips, opacity)) {
             beforeShape(pose, bx0, by0, bx1, by1);
             rects.pushCircleBorder(pose, cx, cy, outerR, innerR, bx0, by0, bx1, by1, colors, clips, opacity);
             return true;
@@ -191,7 +191,7 @@ final class GpuCanvas implements GpuSink {
     public boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                 ShaderGradient g, float dx, float dy, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 16) != 0 && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 16) != 0 && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
             float mg = shapeMargin(pose);
             beforeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
             rects.pushGradient(pose, x0, y0, x1, y1, rx, ry, g, dx, dy, clips, opacity);
@@ -205,7 +205,7 @@ final class GpuCanvas implements GpuSink {
                                float sx0, float sy0, float sx1, float sy1, float[] srx, float[] sry, float sigma,
                                float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 4) != 0 && rects.acceptsOuterShadow(pose, qx0, qy0, qx1, qy1, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 4) != 0 && rects.acceptsOuterShadow(pose, qx0, qy0, qx1, qy1, clips, opacity)) {
             beforeShape(pose, qx0, qy0, qx1, qy1);
             rects.pushOuterShadow(pose, qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, hole, hrx, hry, argb, clips, opacity);
             return true;
@@ -217,7 +217,7 @@ final class GpuCanvas implements GpuSink {
     public boolean insetShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry,
                                float sigma, float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects != null && (RectStream.opMask & 8) != 0 && rects.acceptsWithExt(pose, qx0, qy0, qx1, qy1, rx, ry, clips, opacity)) {
+        if (rects != null && (gpu.rectOps & 8) != 0 && rects.acceptsWithExt(pose, qx0, qy0, qx1, qy1, rx, ry, clips, opacity)) {
             beforeShape(pose, qx0 - 1, qy0 - 1, qx1 + 1, qy1 + 1);
             rects.pushInsetShadow(pose, qx0, qy0, qx1, qy1, rx, ry, sigma, hole, hrx, hry, argb, clips, opacity);
             return true;
@@ -230,7 +230,7 @@ final class GpuCanvas implements GpuSink {
     @Override
     public boolean drawGlyph(GlyphBitmap g, int bx, int by, int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects == null || (RectStream.opMask & 32) == 0 || !atlas.fits(g)
+        if (rects == null || (gpu.rectOps & 32) == 0 || !atlas.fits(g)
                 || !rects.acceptsGlyph(bx, by, g.width(), g.height(), clips, opacity)) return false;
         int[] slot = atlasSlot(g);
         beforeShape(Matrix2D.IDENTITY, bx, by, bx + g.width(), by + g.height());
@@ -242,7 +242,7 @@ final class GpuCanvas implements GpuSink {
     @Override
     public boolean drawGlyphStroke(GlyphBitmap sdf, int bx, int by, float half, int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects == null || (RectStream.opMask & 512) == 0 || !atlas.fits(sdf)
+        if (rects == null || (gpu.rectOps & 512) == 0 || !atlas.fits(sdf)
                 || !rects.acceptsPosed(Matrix2D.IDENTITY, bx, by, bx + sdf.width(), by + sdf.height(), clips, opacity)) return false;
         int[] slot = atlasSlot(sdf);
         beforeShape(Matrix2D.IDENTITY, bx, by, bx + sdf.width(), by + sdf.height());
@@ -255,7 +255,7 @@ final class GpuCanvas implements GpuSink {
     public boolean drawGlyphTransformed(Matrix2D pose, GlyphBitmap g, float ox, float oy, float s,
                                         float bx0, float by0, float bx1, float by1, int argb, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
-        if (rects == null || (RectStream.opMask & 256) == 0 || !atlas.fits(g)
+        if (rects == null || (gpu.rectOps & 256) == 0 || !atlas.fits(g)
                 || !rects.acceptsPosed(pose, bx0, by0, bx1, by1, clips, opacity)) return false;
         int[] slot = atlasSlot(g);
         beforeShape(pose, bx0, by0, bx1, by1);
@@ -379,7 +379,7 @@ final class GpuCanvas implements GpuSink {
     boolean acceptsRectImage(Matrix2D pose, float bx0, float by0, float bx1, float by1, float[] rx, float[] ry,
                              GpuClip[] clips, float opacity, int maskBit) {
         RectStream rects = gpu.rects;
-        if (rects == null || (RectStream.opMask & maskBit) == 0) return false;
+        if (rects == null || (gpu.rectOps & maskBit) == 0) return false;
         float m = 1f / Math.max((float) pose.meanScale(), 0.01f);
         return rects.acceptsImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, rx, ry, clips, opacity);
     }

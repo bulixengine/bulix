@@ -291,10 +291,10 @@ class V3ViewTest {
              var be = new MutationScenario.NoDraw()) {
             Object opened = sv.ui().scene().root;
             int version = sv.ui().paintVersion();
-            long idle = UiView.IDLE_FRAMES.get();
+            long idle = sv.ui().idleFrames();
             sv.frame(1000, be, true);
             assertTrue(opened == sv.ui().scene().root && version == sv.ui().paintVersion(), "開いた直後のフレームでシーンを組み直した");
-            assertEquals(idle + 1, UiView.IDLE_FRAMES.get(), "開いた直後のフレームが静止フレームにならない");
+            assertEquals(idle + 1, sv.ui().idleFrames(), "開いた直後のフレームが静止フレームにならない");
         }
     }
 

@@ -187,7 +187,7 @@ public final class ShowcaseApp {
                 Thread.sleep(4);
             }
             // Windows の ThreadMXBean は 15.6ms 刻みなので、中央値ではなく合計から平均を出す
-            System.out.println("scroll: translated=" + com.nishiyu.enderframelib.common.UiView.STAT_SCROLL_TRANSLATED.sum() + " fallback=" + com.nishiyu.enderframelib.common.UiView.STAT_SCROLL_FALLBACK.sum());
+            System.out.println("scroll: translated=" + view.ui().scrollTranslatedFrames() + " fallback=" + view.ui().scrollFallbackFrames());
             double cpuMean = java.util.Arrays.stream(cpu).sum() / n, wallMean = java.util.Arrays.stream(wall).sum() / n;
             java.util.Arrays.sort(wall);
             System.out.printf("scroll frames: cpu mean=%.1f | wall mean=%.1f median=%.1f p90=%.1f p99=%.1f max=%.1f ms | %s%n",

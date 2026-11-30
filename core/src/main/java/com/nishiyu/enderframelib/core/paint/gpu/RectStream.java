@@ -18,8 +18,7 @@ public final class RectStream implements AutoCloseable {
     private static final int CLIP_CAP = 1024, KEY = 20;
     private static final float[] ZERO4 = new float[4];
 
-    /** 診断・切り分け用: 新経路に載せる図形の種類（ビット 0〜11）。 */
-    public static volatile int opMask = 0xFFF;
+    public static final int ALL_OPS = 0xFFF; // 載せる図形の種類の既定（ビット 0〜11 の全部）。切り分けは描画器ごとの {@link GpuRenderBackend#rectOps(int)}
 
     private final GpuTreeStore store;
     private final RectRenderer renderer;

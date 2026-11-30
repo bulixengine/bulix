@@ -118,6 +118,11 @@ public class ScrollTranslateTest {
     }
 
     private static List<Frame> run(boolean nodes, long seed, int steps) {
+        return run(nodes, seed, steps, null);
+    }
+
+    /** {@code translated} が null でなければ、走らせたビューでスクロールを節の移動で済ませた回数を [0] に書く。 */
+    private static List<Frame> run(boolean nodes, long seed, int steps, long[] translated) {
         Random rnd = new Random(seed);
         int[][] probes = new int[8][];
         for (int i = 0; i < probes.length; i++) probes[i] = new int[]{rnd.nextInt(W), rnd.nextInt(H)};
@@ -168,6 +173,7 @@ public class ScrollTranslateTest {
                     out.add(snapshot(view, probes));
                 }
             }
+            if (translated != null) translated[0] = view.ui().scrollTranslatedFrames();
             return out;
         } finally {
             view.close();
@@ -235,9 +241,9 @@ public class ScrollTranslateTest {
     @Test
     public void scrollingReallyUsesTheNodeMove() {
         // 高速経路が実際に使われること（使われないなら、安全でも無意味）
-        long before = UiView.STAT_SCROLL_TRANSLATED.sum();
-        run(true, 3, 45);
-        assertTrue(UiView.STAT_SCROLL_TRANSLATED.sum() - before > 5, "スクロールが節の移動で済んでいない");
+        long[] translated = new long[1];
+        run(true, 3, 45, translated);
+        assertTrue(translated[0] > 5, "スクロールが節の移動で済んでいない: " + translated[0]);
     }
 
     @Test

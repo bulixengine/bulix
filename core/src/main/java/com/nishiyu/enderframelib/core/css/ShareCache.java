@@ -29,8 +29,6 @@ public final class ShareCache {
     private int hits, misses;
     private int sheetVersion = -1;
     private static final int MAX_ENTRIES = 4096;
-    /** 切り分け用: false なら使い回さず従来の経路で解く（結果は同じになるはず）。 */
-    static volatile boolean enabled = true;
     private static final java.util.concurrent.atomic.AtomicLong TOTAL_HITS = new java.util.concurrent.atomic.AtomicLong();
 
     /** 診断用: プロセス全体で使い回せた回数。 */
@@ -53,7 +51,7 @@ public final class ShareCache {
     public Shared resolve(HtmlNode node, Style parent, StyleSheet sheet, StateLookup lookup,
                           Map<String, String> env, float parentFontSize, float rootFontSize, float rootLineHeight,
                           int viewportW, int viewportH, ContainerBox container) {
-        if (!enabled || node == null || sheet == null || lookup == null || parent == null) return null;
+        if (node == null || sheet == null || lookup == null || parent == null) return null;
         if (node.attrs.containsKey("style") || node.inlineOverlay != null || node.attrs.containsKey("hidden")
                 || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag)) return null;
         int version = sheet.rules.version();

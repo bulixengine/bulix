@@ -45,9 +45,9 @@ class ArchitectureHealthTest {
     static final int MAX_OVER_1000_CLASSES = 20;
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 40;
+    static final int MAX_VOLATILE_STATIC = 35;
     static final int MAX_THREAD_LOCAL_STATIC = 5;
-    static final int MAX_ATOMIC_STATIC = 18;
+    static final int MAX_ATOMIC_STATIC = 6;
     static final int MAX_EPOCH_STATIC = 0;
     static final int MAX_MOD_SCC = 3;
 
@@ -231,7 +231,8 @@ class ArchitectureHealthTest {
     void globalMutableStaticsAreBounded() throws IOException {
         Path coreMain = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib");
         StaticCounts c = countGlobalMutableStatics(coreMain);
-        assertTrue(c.volatileFields() >= 20 && c.atomics() >= 10, "検出器が壊れている: " + c);
+        System.out.println("STATICS " + c);
+        assertTrue(c.volatileFields() >= 20 && c.atomics() >= 5, "検出器が壊れている: " + c);
         assertTrue(c.volatileFields() <= MAX_VOLATILE_STATIC,
                 "static volatile が増加: " + c.volatileFields() + " > " + MAX_VOLATILE_STATIC);
         assertTrue(c.threadLocals() <= MAX_THREAD_LOCAL_STATIC,
@@ -240,6 +241,9 @@ class ArchitectureHealthTest {
                 "static Atomic/LongAdder が増加: " + c.atomics() + " > " + MAX_ATOMIC_STATIC);
         assertTrue(c.epochs() <= MAX_EPOCH_STATIC,
                 "共有 EPOCH カウンタが増加: " + c.epochs() + " > " + MAX_EPOCH_STATIC);
+        // 減らす向きだけ（M4-2b。計画書 §1.9 決定 AG）: 減ったら上限を下げる。1 つずつの理由は StaticStateRatchetTest の表
+        assertEquals(new StaticCounts(MAX_VOLATILE_STATIC, MAX_THREAD_LOCAL_STATIC, MAX_ATOMIC_STATIC, MAX_EPOCH_STATIC), c,
+                "可変の static が減ったので上限を下げる");
     }
 
     // ---- 3. パッケージ循環数（SCC） ----

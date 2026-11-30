@@ -29,18 +29,18 @@ public class IdleFrameTest {
         v.ui().flushInvalidation(); // 初回の構築は省かれない
         List<String> base = sig(v);
 
-        long idle = UiView.IDLE_FRAMES.get();
+        long idle = v.ui().idleFrames();
         for (int i = 0; i < 10; i++) v.ui().flushInvalidation();
-        assertEquals(idle + 10, UiView.IDLE_FRAMES.get(), "変化が無ければ毎回省く");
+        assertEquals(idle + 10, v.ui().idleFrames(), "変化が無ければ毎回省く");
         assertEquals(base, sig(v));
 
         v.root().getNodeById("a").setAttribute("style", "width:120px");
-        long before = UiView.IDLE_FRAMES.get();
+        long before = v.ui().idleFrames();
         v.ui().flushInvalidation();
-        assertEquals(before, UiView.IDLE_FRAMES.get(), "変更のあったフレームは省かない");
+        assertEquals(before, v.ui().idleFrames(), "変更のあったフレームは省かない");
         assertTrue(!base.equals(sig(v)), "変更が反映される");
 
         v.ui().flushInvalidation();
-        assertEquals(before + 1, UiView.IDLE_FRAMES.get(), "反映後はまた省く");
+        assertEquals(before + 1, v.ui().idleFrames(), "反映後はまた省く");
     }
 }

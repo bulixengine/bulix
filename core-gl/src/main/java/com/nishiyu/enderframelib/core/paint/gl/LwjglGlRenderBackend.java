@@ -75,8 +75,9 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public LwjglGlRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
-    /** {@link GpuRenderBackend#maxLayerDepth(int)}。最初のフレームの前に呼ぶ。 */
+    /** {@link GpuRenderBackend#maxLayerDepth(int)}・{@link GpuRenderBackend#rectOps(int)}。最初のフレームの前に呼ぶ。 */
     public LwjglGlRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
+    public LwjglGlRenderBackend rectOps(int mask) { gpu.rectOps(mask); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
