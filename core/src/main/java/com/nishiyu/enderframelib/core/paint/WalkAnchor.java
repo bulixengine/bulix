@@ -33,7 +33,7 @@ public final class WalkAnchor {
 
     /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
     WalkAnchor() {
-        this.own = new OpItem(false);
+        this.own = new OpItem();
         this.item = own;
     }
 

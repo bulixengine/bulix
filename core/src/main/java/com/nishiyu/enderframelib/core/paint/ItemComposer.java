@@ -1,13 +1,10 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
-import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
-
-import java.util.List;
 
 /**
  * 描画命令（{@link DrawOps}。使い回すカーソルで読む）に毎フレームの文脈（基準の位置・原点・祖先のクリップ・親の錨・祖先の文字色）を足して
@@ -15,12 +12,12 @@ import java.util.List;
  * 列でなく走査の受け手へ渡す形にした）。
  *
  * <p><b>項目は語から読む</b>（M3b-4.29）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
- * 読み、持ち続けるなら {@link OpItem#stable()} の写しを持つ）。項目の持ち主の節の鍵は組んでいる箱の節の鍵で、描画 ID はそれと命令の鍵から
+ * 読み、持ち続けるなら自分の読み口へ写す。{@link OpItem#copyFrom}）。項目の持ち主の節の鍵は組んでいる箱の節の鍵で、描画 ID はそれと命令の鍵から
  * 組む（M3b-4.30e。命令は ID の綴りを持たない）。メタ・付帯情報のオブジェクト・描画 ID の文字列・項目の
  * オブジェクトは作らない。節の錨は層の命令の列の錨の記録（描く命令に数えない。M3b-4.30a）から、使い回す錨（{@link WalkAnchor}）へ直接写す
- * （走査の中では錨ごとに別の実体で、走査をまたいで同じ実体を使う）。ほかに作るのは、命令のメタが自分のクリップを持つときの積み直した
- * クリップ（箱の組み立ての中で同じクリップ・同じずれなら使い回す）と、影の形・グラデーションに基準のずれを足したもの（{@link OpItem} が
- * 読むときに作る）だけ。</p>
+ * （走査の中では錨ごとに別の実体で、走査をまたいで同じ実体を使う）。命令が自分で狭めたクリップは祖先のクリップへ積み直さず、命令の基準の位置と
+ * 項目の原点と一緒に項目へ渡す（積むのは描画側のクリップの組み立て。影の形・グラデーションのずれも描画側が足す。M3b-4.30f。以前はここで積み直した
+ * クリップを、読み口でずらした影の形・グラデーションを描くたびに作った）。</p>
  *
  * <p>座標を整数に丸めるのはここ 1 箇所だけ。命令の座標は基準（層自身か原点の節）からなので、基準の絶対位置から項目の原点
  * （自分の節・祖先の節・絶対）の整数の位置を引いた差を足してから、左右（上下）の辺を丸める。</p>
@@ -32,12 +29,7 @@ import java.util.List;
 final class ItemComposer {
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
     /** 描く項目の読み口（使い回す）。 */
-    private final OpItem item = new OpItem(true);
-    /** 1 つの箱の中で、同じ命令のクリップ（同一性）と同じずれから積み直したクリップを使い回す。 */
-    private ClipRect[] clipSrc = new ClipRect[8];
-    private ClipRect[] clipDst = new ClipRect[8];
-    private long[] clipShift = new long[8];
-    private int clipCount;
+    private final OpItem item = new OpItem();
 
     /** 受け手と、これから組む項目がマスク画像の項目か（走査が決める）。 */
     SceneTraversal.Visitor out;
@@ -81,7 +73,7 @@ final class ItemComposer {
             WalkAnchor a = c.isAnchor() ? nextAnchor() : null;
             OpItem it = a != null ? a.own : item;
             c.load(it);
-            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null, selfKey);
+            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null, null, selfKey);
             if (a != null) emitAnchor(a, c.flags());
             else emit(it);
         }
@@ -104,7 +96,7 @@ final class ItemComposer {
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.next()) {
                 c.load(item);
-                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null, null);
+                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null, null, null);
                 out.item(item, null, false);
             }
         } finally {
@@ -286,7 +278,6 @@ final class ItemComposer {
     private void begin(float layerX, float layerY, float originX, float originY, int selfX, int selfY, WalkBox node,
                        ClipRect frameClip, String anchorParentId, SceneTraversal.AnchorSlot anchorParent, WalkBox self,
                        LayerSpec spec, WalkBox textBox, BoxAnimation textAnimator) {
-        clipCount = 0;
         clearNodes();
         this.anchorParent = anchorParent;
         setSelf(self, spec);
@@ -313,11 +304,6 @@ final class ItemComposer {
         textAnim = null;
         setSelf(null, null);
         anchorParent = null;
-        for (int i = 0; i < clipCount; i++) {
-            clipSrc[i] = null;
-            clipDst[i] = null;
-        }
-        clipCount = 0;
     }
 
     private OpItem compose(DrawOps.Cursor op, OpItem it) {
@@ -331,9 +317,10 @@ final class ItemComposer {
         boolean fromOrigin = (flags & DrawOps.BASE_ORIGIN_PARENT) != 0;
         float bx = fromOrigin ? originX : layerX, by = fromOrigin ? originY : layerY;
         op.load(it);
-        ClipRect c = it.metaClip();
-        ClipRect clip = !it.hasMeta() ? null : c == null ? frameClip : rebased(c, bx, by, rx, ry);
-        place(it, op, bx, by, rx, ry, clip, (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey);
+        // 命令が自分で狭めたクリップは積み直さず、祖先のクリップと別に渡す（描画側のクリップの組み立てが積む。M3b-4.30f）
+        boolean meta = it.hasMeta();
+        place(it, op, bx, by, rx, ry, meta ? frameClip : null, meta ? it.metaClip() : null,
+                (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey);
         if (!anchorOnly && (flags & DrawOps.INHERIT_TEXT_COLOR_ANIM) != 0 && textBox != null) {
             if (textAnim == null) textAnim = ancestorTextColorAnimation(textBox, textAnimator);
             if (textAnim != it.animDef()) it.overrideAnimation(textAnim);
@@ -361,56 +348,13 @@ final class ItemComposer {
         return AnimationSpec.NONE;
     }
 
-    /** 命令のメタのクリップ {@code c} を箱のクリップへ積み直したもの（箱の組み立ての中で、同じクリップ・同じずれなら使い回す）。 */
-    private ClipRect rebased(ClipRect c, float bx, float by, int rx, int ry) {
-        long shift = shift(bx - rx, by - ry);
-        for (int i = 0; i < clipCount; i++) {
-            if (clipSrc[i] == c && clipShift[i] == shift) return clipDst[i];
-        }
-        ClipRect res = rebase(c, frameClip, bx, by, rx, ry);
-        if (clipCount == clipSrc.length) {
-            clipSrc = java.util.Arrays.copyOf(clipSrc, clipCount * 2);
-            clipDst = java.util.Arrays.copyOf(clipDst, clipCount * 2);
-            clipShift = java.util.Arrays.copyOf(clipShift, clipCount * 2);
-        }
-        clipSrc[clipCount] = c;
-        clipDst[clipCount] = res;
-        clipShift[clipCount] = shift;
-        clipCount++;
-        return res;
-    }
-
-    /** 部品が狭めたクリップを、箱のクリップ {@code frameClip} の上へ連鎖の 1 つずつ積み直す（絶対座標に直してから項目の原点を引く）。 */
-    private static ClipRect rebase(ClipRect c, ClipRect frameClip, float bx, float by, int rx, int ry) {
-        List<ClipChainPart> chain = c.chain();
-        ClipRect cur = frameClip;
-        for (int i = 0, n = chain.size(); i < n; i++) {
-            ClipChainPart p = chain.get(i);
-            float[] r = p.rect();
-            float x0 = r[0] + bx, y0 = r[1] + by, x1 = r[2] + bx, y1 = r[3] + by;
-            r[0] = x0 - rx;
-            r[1] = y0 - ry;
-            r[2] = x1 - rx;
-            r[3] = y1 - ry;
-            boolean ell = r.length >= 12;
-            cur = BoxDecorations.intersectClipRect(cur, x0, y0, x1, y1,
-                    r[4], r[5], r[6], r[7],
-                    ell ? r[8] : 0f, ell ? r[9] : 0f, ell ? r[10] : 0f, ell ? r[11] : 0f,
-                    ell, p.ownerId(), ClipRect.appendChain(cur, r, p.ownerId(), rx, ry));
-        }
-        return cur;
-    }
-
-    private static long shift(float sx, float sy) {
-        return (((long) Float.floatToRawIntBits(sx)) << 32) | (Float.floatToRawIntBits(sy) & 0xFFFFFFFFL);
-    }
-
     /**
-     * 命令の座標を絶対座標（基準 {@code (bx, by)} を足す）にしてから項目の原点 {@code (rx, ry)} を引き、辺を丸めて項目に書く。基準のずれ
-     * （影の形・グラデーションに足す）と、箱の錨の親の錨の ID（メタを持つ錨だけ。メタの無い項目は付帯情報を持たない）も書く。
+     * 命令の座標を絶対座標（基準 {@code (bx, by)} を足す）にしてから項目の原点 {@code (rx, ry)} を引き、辺を丸めて項目に書く。祖先のクリップ
+     * {@code clip} と命令が自分で狭めたクリップ {@code own}、基準と原点（描画側が自分のクリップ・影の形・グラデーションに足す）と、箱の錨の親の錨の
+     * ID（メタを持つ錨だけ。メタの無い項目は付帯情報を持たない）も書く。
      */
-    private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, String parentId,
-                              String owner) {
+    private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, ClipRect own,
+                              String parentId, String owner) {
         float x = op.x(), y = op.y();
         if (bx != 0f) x += bx;
         if (by != 0f) y += by;
@@ -420,6 +364,6 @@ final class ItemComposer {
         int top = Math.round(y);
         int width = Math.round(x + op.w()) - left;
         int height = Math.round(y + op.h()) - top;
-        it.place(left, top, width, height, clip, bx - rx, by - ry, it.hasMeta() ? parentId : null, owner);
+        it.place(left, top, width, height, clip, own, bx, by, rx, ry, it.hasMeta() ? parentId : null, owner);
     }
 }

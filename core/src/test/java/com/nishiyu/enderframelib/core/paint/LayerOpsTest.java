@@ -68,7 +68,7 @@ class LayerOpsTest {
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.w()).append(',').append(it.h())
                     .append(" c=").append(it.color()).append(" bg=").append(it.bgColor()).append(" r=").append(it.radius())
                     .append(" f=").append(it.flags());
-            var item = new com.nishiyu.enderframelib.core.paint.scene.OpItem(false); // メタは語から写して読む（M3b-4.30d）
+            var item = new com.nishiyu.enderframelib.core.paint.scene.OpItem(); // メタは語から写して読む（M3b-4.30d）
             it.load(item);
             if (item.metaClip() != null) {
                 for (var part : item.metaClip().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));

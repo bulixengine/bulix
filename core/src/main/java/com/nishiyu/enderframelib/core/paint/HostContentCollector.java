@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -83,7 +84,7 @@ public final class HostContentCollector {
                 @Override public void anchor(WalkAnchor a) { }
 
                 @Override
-                public void item(PaintItem it, WalkAnchor parent, boolean mask) {
+                public void item(OpItem it, WalkAnchor parent, boolean mask) {
                     if (wants(it, host)) got.add(HostContent.of(it));
                 }
             });
@@ -107,7 +108,7 @@ public final class HostContentCollector {
             @Override public void anchor(WalkAnchor a) { }
 
             @Override
-            public void item(PaintItem it, WalkAnchor parent, boolean mask) {
+            public void item(OpItem it, WalkAnchor parent, boolean mask) {
                 if (wants(it, host)) out.add(HostContent.of(it));
             }
         });

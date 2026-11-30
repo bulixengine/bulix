@@ -51,13 +51,18 @@ public record ShaderGradient(int kind, float[] gradA, float[] gradB, float repea
     public ShaderGradient offset(float dx, float dy) {
         if (dx == 0f && dy == 0f) return this;
         float[] na = gradA.clone();
-        if (kind == LINEAR) {
-            na[2] = (float) ((double) na[2] - ((double) na[0] * dx + (double) na[1] * dy));
-        } else {
-            na[0] += dx;
-            na[1] += dy;
-        }
+        for (int i = 0; i < 3; i++) na[i] = shiftedA(i, dx, dy);
         return new ShaderGradient(kind, na, gradB, repeatOrigin, repeatPeriod, color0, color1);
+    }
+
+    /**
+     * {@link #offset}{@code (dx, dy)} の {@code gradA} の {@code i} 番（0〜3。3 は種類と範囲の印でずらさない）。描画側が描く項目の基準のずれ
+     * （{@code PaintItem#shapeShiftX}）を足すときに、オブジェクトを作らずに同じ値を読む（M3b-4.30f）。
+     */
+    public float shiftedA(int i, float dx, float dy) {
+        if ((dx == 0f && dy == 0f) || i == 3) return gradA[i];
+        if (kind == LINEAR) return i == 2 ? (float) ((double) gradA[2] - ((double) gradA[0] * dx + (double) gradA[1] * dy)) : gradA[i];
+        return i == 0 ? gradA[0] + dx : i == 1 ? gradA[1] + dy : gradA[i];
     }
 
     @Override

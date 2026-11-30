@@ -75,9 +75,9 @@ class DrawOpsTest {
 
     /** 今の命令を、持ち主の節の鍵 {@code owner} の項目として語から写したもの（ID は持ち主と鍵から組む）。 */
     private static OpItem loaded(DrawOps.Cursor c, String owner) {
-        OpItem item = new OpItem(false);
+        OpItem item = new OpItem();
         c.load(item);
-        item.place(0, 0, 0, 0, item.metaClip(), 0f, 0f, null, owner);
+        item.place(0, 0, 0, 0, item.metaClip(), null, 0f, 0f, 0, 0, null, owner);
         return item;
     }
 
@@ -240,7 +240,7 @@ class DrawOpsTest {
         assertTrue(c.hasLine());
         assertEquals(9.5f, c.baseline());
         assertEquals(12f, c.lineHeight());
-        OpItem item = new OpItem(false);
+        OpItem item = new OpItem();
         c.load(item); // 描く項目は語から写す（M3b-4.29）
         assertEquals(9.5f, item.baseline());
         assertEquals(12f, item.lineHeight());

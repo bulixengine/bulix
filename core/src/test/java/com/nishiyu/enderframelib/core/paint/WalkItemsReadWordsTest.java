@@ -43,10 +43,14 @@ class WalkItemsReadWordsTest {
             + "<div id=s>" + "<p>row</p>".repeat(8) + "</div>"
             + "<input value='field' id=i><div class=fade id=f2>one text item</div>";
 
-    /** 描く項目の欄を値で写したもの（描いたときに読む。使い回す読み口なので、後で読むと次の項目の中身になる）。 */
+    /**
+     * 描く項目の欄を値で写したもの（描いたときに読む。使い回す読み口なので、後で読むと次の項目の中身になる）。読み口が別に渡す自分のクリップと
+     * 基準のずれ（M3b-4.30f）は、値の項目と同じ規則で積んで比べる（{@link TestItem#of}）。
+     */
     private record Seen(String id, ElementType type, int x, int y, int w, int h, int color, int bgColor, String text, float fontHeight,
                         float baseline, Object clip, Object radii, float shadowBlur, Object shadow, Object gradient, String parentId) {
-        static Seen of(PaintItem p) {
+        static Seen of(PaintItem item) {
+            TestItem p = TestItem.of(item);
             return new Seen(p.id(), p.type(), p.x(), p.y(), p.width(), p.height(), p.color(), p.bgColor(), p.text(), p.fontHeight(),
                     p.baseline(), p.clipRect() == null ? null : java.util.Arrays.toString(p.clipRect().toArray()) + p.clipRect().chain().size(), p.borderRadii(), p.shadowBlur(), p.shadowShape(), p.shaderGradient(), p.parentId());
         }
@@ -67,8 +71,8 @@ class WalkItemsReadWordsTest {
             };
             SceneWalkAccess.walk(v, new SceneWalker("words-test"), 1000L, Matrix2D.IDENTITY, rec);
             assertTrue(drawn.size() > 20, "前提: 項目を描いた: " + drawn.size());
-            // 待たせた項目（部品が 1 つのグループ）だけが写しで、ほかは 1 つの実体を使い回す
-            assertTrue(instances.size() <= 3, "描く項目を項目ごとに作った: " + instances.size() + " 個の実体");
+            // 待たせた項目（部品が 1 つのグループ）は走査器の置き場 1 つへ写し、ほかは組み立ての 1 つの実体を使い回す（M3b-4.30f。写しを作らない）
+            assertEquals(2, instances.size(), "描く項目を項目ごとに作った・待たせる項目の写しを作った: " + instances.size() + " 個の実体");
 
             var f = v.ui().renderFrame(null, null, 0L);
             float[] cull = {0f, 0f, W, H};
@@ -93,7 +97,7 @@ class WalkItemsReadWordsTest {
             List<PaintItem> anchors = new ArrayList<>();
             t.walk(source.scene(), source.dynamic(), null, new SceneTraversal.Visitor() {
                 @Override public void anchor(WalkAnchor a) { anchors.add(a.item()); }
-                @Override public void item(PaintItem item, WalkAnchor parent, boolean mask) { }
+                @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
             });
             assertFalse(anchors.isEmpty());
             for (PaintItem a : anchors) assertInstanceOf(OpItem.class, a, "錨も語から読む（値の項目を作らない）: " + a);

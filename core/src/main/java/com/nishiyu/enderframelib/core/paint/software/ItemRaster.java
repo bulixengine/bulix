@@ -116,14 +116,14 @@ final class ItemRaster {
         if (el.shadowBlur() > 0f) {
             drawShadow(el, anim, rx, ry, res, clip, opacity);
         } else if ((gradient = el.shaderGradient()) != null) {
-            backend.drawGradient(gradient, x0, y0, x1, y1, rx, ry, res, clip, opacity);
+            backend.drawGradient(gradient, el.shapeShiftX(), el.shapeShiftY(), x0, y0, x1, y1, rx, ry, res, clip, opacity);
         } else {
             backend.fillRoundRect(res.pose(), x0, y0, x1, y1, rx, ry, anim.bgColor(), clip, opacity);
         }
     }
 
-    /** シェーダーのグラデーションの CPU 命令を記録する（GPU に渡せなかったときだけ）。 */
-    void recordGradient(ShaderGradient g, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
+    /** シェーダーのグラデーション（座標を {@code (gdx, gdy)} ずらして読む）の CPU 命令を記録する（GPU に渡せなかったときだけ）。 */
+    void recordGradient(ShaderGradient g, float gdx, float gdy, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                 Resolved res, Clip clip, float opacity) {
         float scale = (float) res.pose().meanScale();
         float m = 1f / Math.max(scale, 0.01f);
@@ -148,7 +148,7 @@ final class ItemRaster {
         op.spLo = op.spHi = 0;
         op.px = px; op.w = w;
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.g = g;
+        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.g = g; op.gdx = gdx; op.gdy = gdy;
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
         op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
@@ -168,8 +168,8 @@ final class ItemRaster {
             if (n == 0 || hi - lo != n) { lo = hi = 0; } // 空、または連続でない（想定外）: 範囲の近道を使わない
             op.lxs = lxs; op.lys = lys;
             // 色が列の中で一定の線形グラデーションは、色を列ごとに 1 回だけ求める
-            if (hi > lo && ShaderGradientEmulator.prepare(g).constantAlongColumns()) {
-                ShaderGradientEmulator.Prepared sh0 = ShaderGradientEmulator.prepare(g);
+            ShaderGradientEmulator.Prepared sh0 = hi > lo ? ShaderGradientEmulator.prepare(g, gdx, gdy) : null;
+            if (sh0 != null && sh0.constantAlongColumns()) {
                 if (op.colFinal == null || op.colFinal.length < hi - lo) op.colFinal = new int[hi - lo];
                 op.hasCol = true;
                 for (int x = lo; x < hi; x++) op.colFinal[x - lo] = PixelOps.spanColor(sh0.colorOrZero(lxs[x - rx0], lys[0]), opacity);
@@ -193,16 +193,20 @@ final class ItemRaster {
         float scale = (float) res.pose().meanScale();
         float qx0 = el.x(), qy0 = el.y(), qx1 = el.x() + el.width(), qy1 = el.y() + el.height();
         ShadowShape shape = el.shadowShape();
+        // 穴の形は命令の基準の座標なので、項目の基準のずれを足す（{@link ShadowShape#offset} と同じ式。形を作らない。M3b-4.30f）
+        float sdx = el.shapeShiftX(), sdy = el.shapeShiftY();
+        final float hx0 = shape != null ? shape.x0() + sdx : 0f, hy0 = shape != null ? shape.y0() + sdy : 0f;
+        final float hx1 = shape != null ? shape.x1() + sdx : 0f, hy1 = shape != null ? shape.y1() + sdy : 0f;
 
         if (shape != null && shape.inset()) {
             float[] hrx = GpuAttempt.shapeRx(shape);
             float[] hry = GpuAttempt.shapeRy(shape);
-            if (GpuAttempt.insetShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, rx, ry, sigma, shape, color, clip, opacity)) return;
+            if (GpuAttempt.insetShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, rx, ry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
             final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
             backend.paint(res.pose(), qx0 - 1, qy0 - 1, qx1 + 1, qy1 + 1, clip, opacity, (lx, ly) -> {
                 float inRect = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, qx0, qy0, qx1, qy1, crx, cry), scale);
                 if (inRect <= 0f) return 0;
-                float sd = SoftShapes.sdRoundRect(lx, ly, shape.x0(), shape.y0(), shape.x1(), shape.y1(), hrx, hry);
+                float sd = SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, hrx, hry);
                 float a = SoftShapes.blurredEdge(-sd, sigma);
                 return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a * inRect);
             });
@@ -219,19 +223,19 @@ final class ItemRaster {
             hry = GpuAttempt.shapeRy(shape);
         }
         final float[] holeRx = hrx, holeRy = hry;
-        if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, color, clip, opacity)) return;
+        if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
         // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 距離を測らずに飛ばす（M3b-4.27。カードの影は面積の
         // ほとんどが穴で、画素ごとに 2 つの距離を測っていた）。穴が無ければシェーダーが純粋なだけの印
         Fast fast = Fast.PURE;
         if (shape != null) {
             fast = new Fast();
-            fast.roundRect(shape.x0(), shape.y0(), shape.x1(), shape.y1(), holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
+            fast.roundRect(hx0, hy0, hx1, hy1, holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
         }
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry), sigma);
             if (a <= 0f) return 0;
             if (shape != null) {
-                float hole = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, shape.x0(), shape.y0(), shape.x1(), shape.y1(), holeRx, holeRy), scale);
+                float hole = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, holeRx, holeRy), scale);
                 a *= 1f - hole;
             }
             return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);

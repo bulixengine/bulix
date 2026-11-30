@@ -22,9 +22,10 @@ import java.util.Map;
  * 祖先の文字色のアニメーション・層の指定）を足す。メタ・付帯情報のオブジェクト（M3b-4.30d から生成器の側にも付帯情報のオブジェクトは無い）・
  * 描画 ID の文字列（ID は持ち主の節の鍵と鍵から組む）・項目のオブジェクトを作らない。
  *
- * <p>描く項目は組み立てが 1 つを使い回す（{@link #stable()} が写しを作る）。節の錨は走査の間だけ持つので、錨ごとに 1 つ作る。
- * 欄の意味と既定値は {@link PaintItem}。影の形とグラデーションは基準のずれ（命令の基準の位置と項目の整数の原点の差）を読むときに足す
- * （ずれが 0 でなければそのとき 1 度だけ作る）。</p>
+ * <p>描く項目は組み立てが 1 つを使い回す。持ち続ける側（走査器が待たせる項目）は自分の読み口へ写す（{@link #copyFrom}）。節の錨は使い回す錨
+ * （{@code WalkAnchor}）ごとに 1 つ持つ。欄の意味と既定値は {@link PaintItem}。命令が自分で狭めたクリップ・影の形・グラデーションは命令の基準の座標の
+ * まま渡し、基準の位置と項目の整数の原点（{@link #opBaseX}・{@link #opOriginX}）を足すのは描画側（M3b-4.30f。読み口は描くたびのオブジェクトを
+ * 作らない）。</p>
  */
 public final class OpItem implements PaintItem {
     // ---- 命令の欄（カーソルが写す） ----
@@ -64,21 +65,20 @@ public final class OpItem implements PaintItem {
 
     // ---- 毎フレームの文脈（組み立てが書く） ----
     private int x, y, w, h;
-    private ClipRect clip;
-    private float shiftX, shiftY;
+    /** 祖先のクリップと、命令が自分で狭めたクリップ（命令の基準の座標。描画側が積む）。 */
+    private ClipRect clip, ownClip;
+    /** 命令の基準の絶対位置と、項目の原点の整数の絶対位置。 */
+    private float baseX, baseY;
+    private int originPx, originPy;
     private String parentOverride;
     private LayerSpec layerOverride;
-    private boolean reused;
-    /** ずれを足した影の形・グラデーション（読んだときに 1 度だけ作る）。 */
-    private ShadowShape shiftedShape;
-    private ShaderGradient shiftedGradient;
 
-    /** 組み立てが使い回す読み口（{@code reused} なら {@link #stable()} が写しを作る）。 */
-    public OpItem(boolean reused) {
-        this.reused = reused;
+    /** 空の読み口（組み立て・錨・待たせる項目の置き場がそれぞれ 1 つ持って使い回す）。 */
+    public OpItem() {
     }
 
-    private OpItem(OpItem o) {
+    /** {@code o} の中身を写す（走査器が待たせる項目を自分の読み口に持つ。M3b-4.30f。以前は写しのオブジェクトを作った）。 */
+    public void copyFrom(OpItem o) {
         type = o.type; fitMode = o.fitMode; flags = o.flags; text = o.text;
         color = o.color; bgColor = o.bgColor; radius = o.radius; transitionDuration = o.transitionDuration; events = o.events;
         opacity = o.opacity; tx = o.tx; ty = o.ty; sx = o.sx; sy = o.sy; rot = o.rot; anim = o.anim; key = o.key;
@@ -88,18 +88,18 @@ public final class OpItem implements PaintItem {
         itemCount = o.itemCount; parentId = o.parentId; parentKey = o.parentKey;
         shadowBlur = o.shadowBlur; skew = o.skew; shape = o.shape; gradient = o.gradient; font = o.font; easing = o.easing;
         property = o.property; layerSpec = o.layerSpec; delayMs = o.delayMs;
-        x = o.x; y = o.y; w = o.w; h = o.h; clip = o.clip; shiftX = o.shiftX; shiftY = o.shiftY;
+        x = o.x; y = o.y; w = o.w; h = o.h; clip = o.clip; ownClip = o.ownClip;
+        baseX = o.baseX; baseY = o.baseY; originPx = o.originPx; originPy = o.originPy;
         parentOverride = o.parentOverride; layerOverride = o.layerOverride;
-        shiftedShape = o.shiftedShape; shiftedGradient = o.shiftedGradient;
     }
 
-    /** 持っている参照を放す（使い回す錨の読み口を走査の終わりに。前のシーンの値を持ち続けない。M3b-4.30a）。 */
+    /** 持っている参照を放す（使い回す錨・待たせる項目の読み口を。前のシーンの値を持ち続けない。M3b-4.30a）。 */
     public void release() {
         text = null; events = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
         font = null; easing = null; property = null; layerSpec = null;
-        clip = null; parentOverride = null; layerOverride = null; shiftedShape = null; shiftedGradient = null;
+        clip = null; ownClip = null; parentOverride = null; layerOverride = null;
     }
 
     /** メタが無いことにする（カーソルが写す前に）。 */
@@ -110,20 +110,23 @@ public final class OpItem implements PaintItem {
     }
 
     /**
-     * 毎フレームの文脈を書く（組み立て）: 丸めた矩形 {@code (x, y, w, h)}、祖先と命令のクリップ {@code clip}、基準のずれ {@code (shiftX, shiftY)}
-     * （影の形・グラデーションに足す）、親の錨の ID（箱の錨だけ。無ければ null で命令のメタのもの）、持ち主の節の鍵 {@code owner}（無ければ null。
-     * 描画 ID はこれと鍵から組む）。層の指定・アニメーションの上書きは消す。
+     * 毎フレームの文脈を書く（組み立て）: 丸めた矩形 {@code (x, y, w, h)}、祖先のクリップ {@code clip}、命令が自分で狭めたクリップ {@code ownClip}
+     * （命令の基準の座標。積み直さない）、命令の基準の絶対位置 {@code (baseX, baseY)} と項目の原点の整数の絶対位置 {@code (originX, originY)}
+     * （自分のクリップ・影の形・グラデーションに描画側が足す）、親の錨の ID（箱の錨だけ。無ければ null で命令のメタのもの）、持ち主の節の鍵
+     * {@code owner}（無ければ null。描画 ID はこれと鍵から組む）。層の指定・アニメーションの上書きは消す。
      */
-    public void place(int x, int y, int w, int h, ClipRect clip, float shiftX, float shiftY, String parentId, String owner) {
+    public void place(int x, int y, int w, int h, ClipRect clip, ClipRect ownClip, float baseX, float baseY, int originX, int originY,
+                      String parentId, String owner) {
         this.x = x; this.y = y; this.w = w; this.h = h;
         this.owner = owner;
         this.clip = clip;
-        this.shiftX = shiftX;
-        this.shiftY = shiftY;
+        this.ownClip = ownClip;
+        this.baseX = baseX;
+        this.baseY = baseY;
+        this.originPx = originX;
+        this.originPy = originY;
         this.parentOverride = parentId;
         this.layerOverride = null;
-        this.shiftedShape = null;
-        this.shiftedGradient = null;
     }
 
     /** 祖先から継いだ文字色のアニメーションで上書きする。 */
@@ -135,7 +138,7 @@ public final class OpItem implements PaintItem {
     /** 命令の印（{@link DrawOps#ORIGIN_MASK} ほか）。 */
     public int flags() { return flags; }
 
-    /** 命令のメタのクリップ（部品が狭めたもの。命令の基準の座標。無ければ null）。組み立てが祖先のクリップへ積み直す。 */
+    /** 命令のメタのクリップ（部品が狭めたもの。命令の基準の座標。無ければ null）。描画側が祖先のクリップの後ろに積む（{@link #ownClip}）。 */
     public ClipRect metaClip() { return (mf & MetaWords.CLIP) != 0 ? metaClip : null; }
 
     // ---- PaintItem ----
@@ -185,6 +188,11 @@ public final class OpItem implements PaintItem {
 
     @Override public boolean hasMeta() { return hasMeta; }
     @Override public ClipRect clipRect() { return clip; }
+    @Override public ClipRect ownClip() { return ownClip; }
+    @Override public float opBaseX() { return baseX; }
+    @Override public float opBaseY() { return baseY; }
+    @Override public int opOriginX() { return originPx; }
+    @Override public int opOriginY() { return originPy; }
     @Override public Corners borderRadii() { return (mf & MetaWords.RADII) != 0 ? radii : null; }
     @Override public CircleBorderSpec circleBorder() { return (mf & MetaWords.CIRCLE) != 0 ? circle : null; }
     @Override public RoundedBorderSpec roundedBorder() { return (mf & MetaWords.ROUNDED) != 0 ? rounded : null; }
@@ -209,21 +217,9 @@ public final class OpItem implements PaintItem {
 
     @Override public float shadowBlur() { return (mf & MetaWords.BLUR) != 0 ? shadowBlur : 0f; }
 
-    @Override
-    public ShadowShape shadowShape() {
-        ShadowShape s = (mf & MetaWords.SHAPE) != 0 ? shape : null;
-        if (s == null || (shiftX == 0f && shiftY == 0f)) return s;
-        if (shiftedShape == null) shiftedShape = s.offset(shiftX, shiftY);
-        return shiftedShape;
-    }
+    @Override public ShadowShape shadowShape() { return (mf & MetaWords.SHAPE) != 0 ? shape : null; }
 
-    @Override
-    public ShaderGradient shaderGradient() {
-        ShaderGradient g = (mf & MetaWords.GRADIENT) != 0 ? gradient : null;
-        if (g == null || (shiftX == 0f && shiftY == 0f)) return g;
-        if (shiftedGradient == null) shiftedGradient = g.offset(shiftX, shiftY);
-        return shiftedGradient;
-    }
+    @Override public ShaderGradient shaderGradient() { return (mf & MetaWords.GRADIENT) != 0 ? gradient : null; }
 
     @Override public String fontFamily() { return (mf & MetaWords.FONT) != 0 ? font : null; }
 
@@ -238,11 +234,6 @@ public final class OpItem implements PaintItem {
     @Override public int transitionDelayMs() { return (mf & MetaWords.DELAY) != 0 ? delayMs : 0; }
     @Override public String transitionEasing() { return (mf & MetaWords.EASING) != 0 ? easing : null; }
     @Override public String transitionProperty() { return (mf & MetaWords.PROPERTY) != 0 ? property : null; }
-
-    @Override
-    public PaintItem stable() {
-        return reused ? new OpItem(this) : this;
-    }
 
     /**
      * 算出値の {@code pointer-events: none} を付帯情報に持つか（描画は読まない。当たり判定はシーンから答える。テストの道具が部品に載ったことを

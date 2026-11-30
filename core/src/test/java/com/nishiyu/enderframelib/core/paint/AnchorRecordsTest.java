@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -86,7 +87,7 @@ class AnchorRecordsTest {
         List<WalkAnchor> out = new ArrayList<>();
         t.walk(s.scene(), s.dynamic(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { out.add(a); }
-            @Override public void item(PaintItem item, WalkAnchor parent, boolean mask) { }
+            @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
         });
         return out;
     }

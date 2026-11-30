@@ -60,28 +60,29 @@ public final class GpuAttempt {
         return new float[]{shape.rTLv(), shape.rTRv(), shape.rBRv(), shape.rBLv()};
     }
 
-    private static float[] shapeRect(ShadowShape shape) {
-        return new float[]{shape.x0(), shape.y0(), shape.x1(), shape.y1()};
+    /** 穴の形の矩形に {@code (dx, dy)} を足したもの（描く項目の基準のずれ。{@link ShadowShape#offset} と同じ式）。 */
+    private static float[] shapeRect(ShadowShape shape, float dx, float dy) {
+        return new float[]{shape.x0() + dx, shape.y0() + dy, shape.x1() + dx, shape.y1() + dy};
     }
 
-    /** 内側のぼかし影を GPU が受け取ったら true。{@code shape} は穴の形（内側の影では必ずある）。 */
+    /** 内側のぼかし影を GPU が受け取ったら true。{@code shape} は穴の形（内側の影では必ずある。座標に {@code (dx, dy)} を足して読む）。 */
     public static boolean insetShadow(GpuSink sink, Matrix2D pose, float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry,
-                               float sigma, ShadowShape shape, int argb, Clip clip, float opacity) {
+                               float sigma, ShadowShape shape, float dx, float dy, int argb, Clip clip, float opacity) {
         if (sink == null) return false;
         GpuClip[] gc = gpuClips(clip);
         return GpuCoverage.note(GpuCoverage.Kind.INSET_SHADOW, gc != null && sink.insetShadow(pose, qx0, qy0, qx1, qy1, rx, ry, sigma,
-                shapeRect(shape), shapeRx(shape), shapeRy(shape), argb, gc, opacity));
+                shapeRect(shape, dx, dy), shapeRx(shape), shapeRy(shape), argb, gc, opacity));
     }
 
-    /** 外側のぼかし影を GPU が受け取ったら true。{@code shape} は抜く穴（無ければ null）。 */
+    /** 外側のぼかし影を GPU が受け取ったら true。{@code shape} は抜く穴（無ければ null。座標に {@code (dx, dy)} を足して読む）。 */
     public static boolean outerShadow(GpuSink sink, Matrix2D pose, float qx0, float qy0, float qx1, float qy1,
                                float sx0, float sy0, float sx1, float sy1, float[] srx, float[] sry, float sigma,
-                               ShadowShape shape, int argb, Clip clip, float opacity) {
+                               ShadowShape shape, float dx, float dy, int argb, Clip clip, float opacity) {
         if (sink == null) return false;
         GpuClip[] gc = gpuClips(clip);
         if (gc == null) return GpuCoverage.note(GpuCoverage.Kind.OUTER_SHADOW, false);
         return GpuCoverage.note(GpuCoverage.Kind.OUTER_SHADOW, sink.outerShadow(pose, qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma,
-                shape != null ? shapeRect(shape) : null, shape != null ? shapeRx(shape) : null,
+                shape != null ? shapeRect(shape, dx, dy) : null, shape != null ? shapeRx(shape) : null,
                 shape != null ? shapeRy(shape) : null, argb, gc, opacity));
     }
 
@@ -203,12 +204,12 @@ public final class GpuAttempt {
                 effPx0, effPy0, kx, sy, x0, y0, x0 + w, y0 + h, rx, ry, gc, opacity));
     }
 
-    /** 角丸矩形のシェーダーグラデーションを GPU が受け取ったら true。 */
+    /** 角丸矩形のシェーダーグラデーション（座標を {@code (dx, dy)} ずらして読む）を GPU が受け取ったら true。 */
     public static boolean gradient(GpuSink sink, Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                            ShaderGradient g, Clip clip, float opacity) {
+                            ShaderGradient g, float dx, float dy, Clip clip, float opacity) {
         if (sink == null) return false;
         GpuClip[] gc = gpuClips(clip);
-        return GpuCoverage.note(GpuCoverage.Kind.GRADIENT, gc != null && sink.fillGradient(pose, x0, y0, x1, y1, rx, ry, g, gc, opacity));
+        return GpuCoverage.note(GpuCoverage.Kind.GRADIENT, gc != null && sink.fillGradient(pose, x0, y0, x1, y1, rx, ry, g, dx, dy, gc, opacity));
     }
 
     /** {@code <scene-3d>} を GPU 側 FBO ＋ゼロコピーテクスチャ合成で描けたら true。 */

@@ -189,12 +189,12 @@ final class GpuCanvas implements GpuSink {
 
     @Override
     public boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                ShaderGradient g, GpuClip[] clips, float opacity) {
+                                ShaderGradient g, float dx, float dy, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
         if (rects != null && (RectStream.opMask & 16) != 0 && rects.acceptsWithExt(pose, x0, y0, x1, y1, rx, ry, clips, opacity)) {
             float mg = shapeMargin(pose);
             beforeShape(pose, x0 - mg, y0 - mg, x1 + mg, y1 + mg);
-            rects.pushGradient(pose, x0, y0, x1, y1, rx, ry, g, clips, opacity);
+            rects.pushGradient(pose, x0, y0, x1, y1, rx, ry, g, dx, dy, clips, opacity);
             return true;
         }
         return false;

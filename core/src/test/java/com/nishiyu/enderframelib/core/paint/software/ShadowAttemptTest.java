@@ -58,11 +58,11 @@ class ShadowAttemptTest {
     @Test
     void adapterPassesTheShapeAsRectAndPerCornerRadii() {
         ShadowSink s = new ShadowSink(true);
-        assertTrue(GpuAttempt.outerShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, SHAPE, 0xff000000, OPEN, 1f));
+        assertTrue(GpuAttempt.outerShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, SHAPE, 0f, 0f, 0xff000000, OPEN, 1f));
         assertArrayEquals(new float[]{1, 2, 3, 4}, s.hole);
         assertArrayEquals(new float[]{5, 6, 7, 8}, s.hrx);
         assertArrayEquals(new float[]{9, 10, 11, 12}, s.hry);
-        assertTrue(GpuAttempt.insetShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 0xff000000, OPEN, 1f));
+        assertTrue(GpuAttempt.insetShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 0f, 0f, 0xff000000, OPEN, 1f));
         assertArrayEquals(new float[]{1, 2, 3, 4}, s.hole);
         assertEquals(1, s.inset);
     }
@@ -70,24 +70,24 @@ class ShadowAttemptTest {
     @Test
     void outerShadowWithoutAHoleSendsNulls() {
         ShadowSink s = new ShadowSink(true);
-        assertTrue(GpuAttempt.outerShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 0xff000000, OPEN, 1f));
+        assertTrue(GpuAttempt.outerShadow(s, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 0f, 0f, 0xff000000, OPEN, 1f));
         assertNull(s.hole); assertNull(s.hrx); assertNull(s.hry);
     }
 
     @Test
     void noSinkRefusalOrTooManyClipsMeansFalse() {
-        assertFalse(GpuAttempt.outerShadow(null, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 1, OPEN, 1f));
-        assertFalse(GpuAttempt.insetShadow(null, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 1, OPEN, 1f));
+        assertFalse(GpuAttempt.outerShadow(null, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 0f, 0f, 1, OPEN, 1f));
+        assertFalse(GpuAttempt.insetShadow(null, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 0f, 0f, 1, OPEN, 1f));
         ShadowSink no = new ShadowSink(false);
-        assertFalse(GpuAttempt.outerShadow(no, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 1, OPEN, 1f));
-        assertFalse(GpuAttempt.insetShadow(no, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 1, OPEN, 1f));
+        assertFalse(GpuAttempt.outerShadow(no, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 0f, 0f, 1, OPEN, 1f));
+        assertFalse(GpuAttempt.insetShadow(no, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 0f, 0f, 1, OPEN, 1f));
         assertEquals(1, no.outer);
         assertEquals(1, no.inset);
         ClipPart p = new ClipPart(Matrix2D.IDENTITY, 1f, 0, 0, 10, 10, Z, Z, 0, 0, 10, 10, 0, 0, 10, 10, 0, 0, 10, 10);
         Clip many = new Clip(Collections.nCopies(GpuSink.MAX_CLIPS + 1, p), 0, 0, 10, 10, 0, 0, 10, 10);
         ShadowSink yes = new ShadowSink(true);
-        assertFalse(GpuAttempt.outerShadow(yes, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 1, many, 1f));
-        assertFalse(GpuAttempt.insetShadow(yes, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 1, many, 1f));
+        assertFalse(GpuAttempt.outerShadow(yes, Matrix2D.IDENTITY, 0, 0, 9, 9, 1, 1, 8, 8, Z, Z, 2f, null, 0f, 0f, 1, many, 1f));
+        assertFalse(GpuAttempt.insetShadow(yes, Matrix2D.IDENTITY, 0, 0, 9, 9, Z, Z, 2f, SHAPE, 0f, 0f, 1, many, 1f));
         assertEquals(0, yes.outer + yes.inset);
     }
 
