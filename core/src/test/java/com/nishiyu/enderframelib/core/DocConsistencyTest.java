@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -36,7 +37,8 @@ import org.junit.jupiter.api.Test;
  * <ol>
  *   <li>追跡している {@code .md} の相対リンクが実在し、追跡対象外（{@code .gitignore}）の文書を指していない</li>
  *   <li>{@code core/README.md} の {@code java} のコード例がコンパイルできる</li>
- *   <li>{@code core/README.md} に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.md} にある</li>
+ *   <li>README（リポジトリ直下と {@code core/}）に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.md} の
+ *   「今の経路」の節にある（計画書 §1.8 決定 Z）。WPT の合格数がラチェットの一覧の実数と一致する</li>
  * </ol>
  * 作業ディレクトリはリポジトリ直下（{@code core/build.gradle} の {@code test} が設定する）。
  */
@@ -235,14 +237,104 @@ class DocConsistencyTest {
         return out;
     }
 
+    /** 公開する README（性能値と WPT の合格数を書く文書）。 */
+    private static final List<Path> PUBLIC_READMES = List.of(ROOT.resolve("README.md"), CORE_README);
+
+    /** BENCHMARK.md の中で公開してよい値の節の見出し（計画書 §1.8 決定 Z: 今の経路で測った値だけを公開する）。 */
+    static final String CURRENT_SECTION = "## 公開している性能値（今の経路";
+
+    /** {@code ## 公開している性能値（今の経路…} から次の {@code ## } の見出しまで。無ければ空。 */
+    static String currentPathSection(String bench) {
+        int s = bench.indexOf(CURRENT_SECTION);
+        if (s < 0) return "";
+        int e = bench.indexOf("\n## ", s + CURRENT_SECTION.length());
+        return bench.substring(s, e < 0 ? bench.length() : e);
+    }
+
+    /**
+     * README の性能値（{@code `… ms`}）は、BENCHMARK.md の「今の経路」の節にある値だけにする。旧経路の節（記録）にしか無い値を
+     * 公開しない（決定 Z。2026-11-30 までは旧経路の 2026-11-17 の値が README に残っていた）。
+     */
     @Test
-    void readmePerformanceNumbersComeFromBenchmarkDoc() throws IOException {
-        String readme = Files.readString(CORE_README, StandardCharsets.UTF_8);
-        String bench = Files.readString(BENCHMARK, StandardCharsets.UTF_8);
-        Set<String> values = msValues(readme);
-        assertTrue(values.size() >= 3, "core/README.md の性能値（`… ms`）が見つからない");
-        List<String> missing = new ArrayList<>();
-        for (String v : values) if (!bench.contains("`" + v + "`")) missing.add(v);
-        assertTrue(missing.isEmpty(), "core/README.md の性能値が BENCHMARK.md（出所）に無い。測り直したら両方を同じ値にする: " + missing);
+    void readmePerformanceNumbersComeFromTheCurrentPathSection() throws IOException {
+        String section = currentPathSection(Files.readString(BENCHMARK, StandardCharsets.UTF_8));
+        assertFalse(section.isEmpty(), "BENCHMARK.md に「" + CURRENT_SECTION + "」の節が無い");
+        for (Path readme : PUBLIC_READMES) {
+            Set<String> values = msValues(Files.readString(readme, StandardCharsets.UTF_8));
+            assertTrue(values.size() >= 3, ROOT.relativize(readme) + " の性能値（`… ms`）が見つからない");
+            List<String> missing = new ArrayList<>();
+            for (String v : values) if (!section.contains("`" + v + "`")) missing.add(v);
+            assertTrue(missing.isEmpty(), ROOT.relativize(readme) + " の性能値が BENCHMARK.md の「今の経路」の節（出所）に無い。"
+                    + "測り直したら両方を同じ値にする（旧経路の節の値は公開しない）: " + missing);
+        }
+    }
+
+    @Test
+    void currentPathSectionCheckerIgnoresLegacySections() {
+        String bench = "## 旧経路の記録\n`9.99 ms`\n" + CURRENT_SECTION + "。2026-11-30）\n`1.00 ms`\n## 次の節\n`2.00 ms`\n";
+        String section = currentPathSection(bench);
+        assertTrue(section.contains("`1.00 ms`"));
+        assertFalse(section.contains("`9.99 ms`") || section.contains("`2.00 ms`"), section);
+        assertTrue(currentPathSection("## 別の節\n`1.00 ms`").isEmpty());
+    }
+
+    // ---- README の WPT の合格数 ----
+
+    private static final Path REFTESTS = ROOT.resolve("core/src/test/resources/wpt/reftests");
+    private static final Pattern WPT_TOTAL = Pattern.compile("(\\d+)-pair (?:WPT reftest subset|subset of WPT reftests), \\*\\*(\\d+) pass \\((\\d+)%\\)\\*\\*");
+    private static final Pattern WPT_SPEC = Pattern.compile("(?i)\\b(flexbox|grid|text) (\\d+)/(\\d+)");
+
+    private static List<String> entries(Path file) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            if (!line.isBlank() && !line.startsWith("#")) out.add(line.split("\t")[0].trim());
+        }
+        return out;
+    }
+
+    /**
+     * README に書いた WPT の reftest の合格数（全体と仕様ごと）が、ラチェットの一覧（{@code reftest-passing-v3.txt}）と
+     * 選んだ組（{@code manifest.tsv}）の実数と一致する（決定 Z。旧経路の 160/260 が残っていた）。
+     */
+    @Test
+    void readmeWptCountsMatchTheRatchetList() throws IOException {
+        List<String> passing = entries(REFTESTS.resolve("reftest-passing-v3.txt"));
+        List<String> pairs = entries(REFTESTS.resolve("manifest.tsv"));
+        for (Path readme : PUBLIC_READMES) {
+            String text = Files.readString(readme, StandardCharsets.UTF_8);
+            String name = ROOT.relativize(readme).toString();
+            Matcher total = WPT_TOTAL.matcher(text);
+            assertTrue(total.find(), name + " に WPT の合格数（「N-pair WPT reftest subset, **M pass (P%)**」）が無い");
+            assertEquals(pairs.size(), Integer.parseInt(total.group(1)), name + ": 組の数");
+            assertEquals(passing.size(), Integer.parseInt(total.group(2)), name + ": 合格数");
+            assertEquals(Math.round(100f * passing.size() / pairs.size()), Integer.parseInt(total.group(3)), name + ": 合格率");
+            String line = text.substring(total.start(), text.indexOf('\n', total.start()));
+            Matcher spec = WPT_SPEC.matcher(line);
+            int specs = 0;
+            while (spec.find()) {
+                String prefix = "css/css-" + spec.group(1).toLowerCase(Locale.ROOT) + "/";
+                assertEquals(passing.stream().filter(p -> p.startsWith(prefix)).count(), Long.parseLong(spec.group(2)), name + ": " + spec.group());
+                assertEquals(pairs.stream().filter(p -> p.startsWith(prefix)).count(), Long.parseLong(spec.group(3)), name + ": " + spec.group());
+                specs++;
+            }
+            assertEquals(3, specs, name + " の WPT の行に flexbox・grid・text の内訳が無い");
+        }
+    }
+
+    private static final Path PARSING = ROOT.resolve("core/src/test/resources/wpt/parsing");
+    private static final Pattern PARSING_COUNT = Pattern.compile("([\\d,]+) of ([\\d,]+) cases extracted from WPT's `css/\\*/parsing/`");
+
+    /** README に書いた構文と算出値のテスト（機能拡張の P7c）の合格数が、{@code WptParsingRatchetTest} の一覧と表の実数と一致する。 */
+    @Test
+    void readmeParsingCountsMatchTheRatchetList() throws IOException {
+        long passing = entries(PARSING.resolve("parsing-passing.txt")).size();
+        long cases = entries(PARSING.resolve("cases.tsv")).size();
+        for (Path readme : PUBLIC_READMES) {
+            Matcher m = PARSING_COUNT.matcher(Files.readString(readme, StandardCharsets.UTF_8));
+            String name = ROOT.relativize(readme).toString();
+            assertTrue(m.find(), name + " に構文テストの合格数（「N of M cases extracted from WPT's `css/*/parsing/`」）が無い");
+            assertEquals(passing, Long.parseLong(m.group(1).replace(",", "")), name + ": 合格数");
+            assertEquals(cases, Long.parseLong(m.group(2).replace(",", "")), name + ": 件数");
+        }
     }
 }
