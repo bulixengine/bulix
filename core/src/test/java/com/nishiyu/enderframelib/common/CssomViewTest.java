@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -225,6 +226,18 @@ public class CssomViewTest {
         assertEquals("10px", style.getPropertyValue("margin-left"));
         assertThrows(DOMException.class, () -> style.setProperty("width", "1px"));
         assertEquals("", style.getPropertyValue("no-such-property"));
+    }
+
+    /** 対応しないプロパティを宣言しても、算出値には出ない（以前は書いた文字列がそのまま返り、列挙にも出ていた。P7c で発見）。 */
+    @Test
+    public void computedStyleHidesUnsupportedDeclarations() {
+        Page page = new Page("<html><body><div id=\"a\" style=\"no-such-property: 1px; --x: 2px; color: red\">x</div></body></html>");
+        var style = page.live.getComputedStyle(page.el("a"));
+        assertEquals("", style.getPropertyValue("no-such-property"));
+        assertEquals("2px", style.getPropertyValue("--x").strip());
+        assertEquals("rgb(255, 0, 0)", style.getPropertyValue("color"));
+        for (int i = 0; i < style.getLength(); i++) assertNotEquals("no-such-property", style.item(i));
+        assertFalse(style.getCssText().contains("no-such-property"), style.getCssText());
     }
 
     @Test

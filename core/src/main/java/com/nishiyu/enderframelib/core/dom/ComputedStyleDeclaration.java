@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.dom;
 import com.nishiyu.enderframelib.api.dom.CSSStyleDeclaration;
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +34,16 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
     private Map<String, String> map() {
         Map<String, String> m = lazyMap;
-        if (m == null) lazyMap = m = style != null ? style.toCssMap() : Map.of();
+        if (m == null) {
+            m = new java.util.LinkedHashMap<>();
+            if (style != null) {
+                // 対応しないプロパティ（登録表に無い名前）は列挙にも出さない（getPropertyValue と同じ。StyleProperties#getCssom）
+                for (var e : style.toCssMap().entrySet()) {
+                    if (e.getKey().startsWith("--") || PropertyRegistry.get(e.getKey()) != null) m.put(e.getKey(), e.getValue());
+                }
+            }
+            lazyMap = m;
+        }
         return m;
     }
 

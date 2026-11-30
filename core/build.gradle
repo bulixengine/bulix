@@ -135,7 +135,7 @@ def configureCoreTest = { Test t, List<String> includeTagList, List<String> excl
     t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
     t.workingDir = rootProject.projectDir
     t.testLogging { showStandardStreams = true }
-    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.v3.update', 'wpt.v3.diag', 'wpt.reftest.diag', 'wpt.reftest.strict', 'wpt.reftest.dump', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.v3.update', 'wpt.v3.diag', 'wpt.parsing.update', 'wpt.parsing.diag', 'wpt.reftest.diag', 'wpt.reftest.strict', 'wpt.reftest.dump', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
         def value = System.getProperty(key)
         if (value != null) t.systemProperty key, value
         t.inputs.property key, value ?: ''
@@ -473,7 +473,7 @@ def jmhJar = tasks.register('jmhJar', Jar) {
 tasks.register('coldStartAb', JavaExec) {
     group = 'verification'
     description = 'コールド起動の交互 A/B: JDK 21 / JDK 25 / JDK 25 + AOT キャッシュ（ColdStartAbMain）'
-    dependsOn tasks.named('jar'), jmhJar
+    dependsOn tasks.named('jar'), jmhJar, tasks.named('testFixturesJar')
     classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
     mainClass = 'com.nishiyu.enderframelib.bench.ColdStartAbMain'
     workingDir = rootProject.projectDir
@@ -483,11 +483,13 @@ tasks.register('coldStartAb', JavaExec) {
     def runtime = sourceSets.jmh.runtimeClasspath
     def coreJar = tasks.named('jar').flatMap { it.archiveFile }
     def benchJar = jmhJar.flatMap { it.archiveFile }
+    // 計測の入口が使う MeasureEntry（M3b-4.31）は testFixtures にあり、実行時のクラスパスではディレクトリなので jar で渡す
+    def fixturesJar = tasks.named('testFixturesJar').flatMap { it.archiveFile }
     def aotFile = layout.buildDirectory.file('aot/coldstart.aot')
     outputs.upToDateWhen { false }
     jvmArgumentProviders.add({
         def dirs = mainDirs.files
-        def jars = [coreJar.get().asFile, benchJar.get().asFile] +
+        def jars = [coreJar.get().asFile, benchJar.get().asFile, fixturesJar.get().asFile] +
                 runtime.files.findAll { it.isFile() && it.name.endsWith('.jar') && !dirs.contains(it) }
         def props = [
                 "-Dab.java21=${java21.get().executablePath.asFile.absolutePath}",
