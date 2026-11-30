@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * 「最初に違った時刻とその中身」を返す。面は時刻を注入する面なので、同じ入力なら何度流しても同じ結果になる（揺れない）。
  *
  * <p>層を分けるのは、画素の差の理由を読めるようにするため: 遷移の長さだけを変えた版は、計算済みスタイルの
- * {@code transition} が時刻 0 から違い、画素は遷移が動く標本で初めて違う。見た目を変えないつもりのリファクタリングは
+ * {@code transition-duration} が時刻 0 から違い、画素は遷移が動く標本で初めて違う。見た目を変えないつもりのリファクタリングは
  * {@link #assertPixelsUnchanged} で、画素が 1 つも動かないことを確かめる。</p>
  *
  * <pre>{@code
@@ -77,27 +77,35 @@ public final class UiDiff {
         Objects.requireNonNull(sampling, "sampling");
         Map<Layer, Finding> first = new EnumMap<>(Layer.class);
         int[] counts = new int[Layer.values().length];
-        List<InputScript.Step> steps = script.steps();
         try (WebViewSurface a = before.open(); WebViewSurface b = after.open()) {
-            int next = 0;
-            String lastInput = null;
-            for (long t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {
-                for (long f = t == 0 ? 0 : t - sampling.stepMs() + sampling.frameMs(); ; f += sampling.frameMs()) {
-                    boolean sample = f >= t; // 標本の時刻（刻みが割り切れなくても標本の時刻で必ず 1 枚出す）
-                    long now = sample ? t : f;
-                    a.frame(now, sample);
-                    b.frame(now, sample);
-                    if (sample) compare(UiSnapshot.capture(a), UiSnapshot.capture(b), t, first, counts, lastInput);
-                    while (next < steps.size() && steps.get(next).atMs() <= now) {
-                        InputScript.Step step = steps.get(next++);
-                        step.action().accept(a);
-                        step.action().accept(b);
-                        lastInput = step.atMs() + " ms " + step.label();
-                    }
-                    if (sample) break;
-                }
-            }
+            UiReplay.drive(new WebViewSurface[] {a, b}, script, sampling, true,
+                    (t, snaps, last) -> compare(snaps[0], snaps[1], t, first, counts, last));
         }
+        return result(sampling, first, counts);
+    }
+
+    /**
+     * 基準のファイル（前の版。{@link UiBaseline}）と、今の版 {@code after} を比べる（コミットをまたぐ比較）。台本と標本の時刻は基準と
+     * 同じでなければならない（違えば {@link IllegalArgumentException}）。基準は画素を持たないので、画素の層はハッシュで比べる。
+     */
+    public static UiDiff against(UiBaseline before, UiCase after, InputScript script) {
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(after, "after");
+        String fp = UiReplay.fingerprint(script);
+        if (!fp.equals(before.script())) throw new IllegalArgumentException("台本が基準と違う: 基準 [" + before.script() + "]・今 [" + fp + "]");
+        Sampling sampling = before.sampling();
+        List<UiSnapshot> base = before.samples();
+        Map<Layer, Finding> first = new EnumMap<>(Layer.class);
+        int[] counts = new int[Layer.values().length];
+        try (WebViewSurface b = after.open()) {
+            int[] i = {0};
+            UiReplay.drive(new WebViewSurface[] {b}, script, sampling, false,
+                    (t, snaps, last) -> compare(base.get(i[0]++), snaps[0], t, first, counts, last));
+        }
+        return result(sampling, first, counts);
+    }
+
+    private static UiDiff result(Sampling sampling, Map<Layer, Finding> first, int[] counts) {
         Map<Layer, Finding> out = new EnumMap<>(Layer.class);
         for (var e : first.entrySet()) {
             Finding f = e.getValue();
@@ -160,6 +168,14 @@ public final class UiDiff {
     /** 画素が全標本で同じことを確かめる（見た目を変えないリファクタリング。スタイルや DOM の差は許す）。 */
     public void assertPixelsUnchanged() {
         if (findings.containsKey(Layer.PIXELS)) throw new AssertionError(report());
+    }
+
+    /**
+     * 選んだ層だけが全標本で同じことを確かめる。OS をまたぐ CI で、面に書体を渡さずに基準と比べるときは
+     * {@code assertUnchanged(Layer.DOM, Layer.STYLE, Layer.GEOMETRY)}（画素は書体と OS に依る）。
+     */
+    public void assertUnchanged(Layer... layers) {
+        for (Layer layer : layers) if (findings.containsKey(layer)) throw new AssertionError(report());
     }
 
     @Override

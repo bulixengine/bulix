@@ -47,9 +47,12 @@ class UiDiffTest {
         UiDiff d = UiDiff.between(scenario("300ms ease"), scenario("800ms linear"), SCRIPT, Sampling.every(50, 1000));
         UiDiff.Finding style = d.finding(UiDiff.Layer.STYLE).orElseThrow();
         assertEquals(0, style.firstAtMs());
-        assertTrue(style.details().stream().anyMatch(l -> l.startsWith("#card transition: transform 300ms ease") && l.contains("→ transform 800ms linear")), String.join("\n", style.details()));
+        assertTrue(style.details().stream().anyMatch(l -> l.equals("#card transition-duration: 0.3s, 0.3s → 0.8s, 0.8s")), String.join("\n", style.details()));
         UiDiff.Finding px = d.finding(UiDiff.Layer.PIXELS).orElseThrow();
         assertEquals(250, px.firstAtMs());
+        UiDiff.Finding geo = d.finding(UiDiff.Layer.GEOMETRY).orElseThrow(); // 遷移の途中の transform を含む境界の矩形
+        assertEquals(250, geo.firstAtMs());
+        assertTrue(geo.details().stream().anyMatch(l -> l.startsWith("#card ")), String.join("\n", geo.details()));
         assertEquals("200 ms move(140,100)", px.lastInput());
         assertFalse(d.finding(UiDiff.Layer.DOM).isPresent(), "要素の並びは同じ");
         AssertionError e = assertThrows(AssertionError.class, d::assertNone);

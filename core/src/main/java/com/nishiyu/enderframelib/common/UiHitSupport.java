@@ -26,6 +26,11 @@ final class UiHitSupport {
     private final InteractionState interactionState;
     private final PaintOffsets userPaintOffsets;
     private final SceneHitTest.TransformOverride transformOverride = this::resolveTransform;
+
+    /** 層の姿勢（補間の途中・利用者の平行移動を含む）。CSSOM の境界の矩形も同じ姿勢を読む（{@link BoxLayoutQuery}）。 */
+    SceneHitTest.TransformOverride transforms() {
+        return transformOverride;
+    }
     private final Predicate<SceneLayer> inertAccept;
 
     private AlphaMaskProvider lastProvider;

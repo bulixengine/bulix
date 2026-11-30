@@ -240,6 +240,51 @@ public class CssomViewTest {
         assertFalse(style.getCssText().contains("no-such-property"), style.getCssText());
     }
 
+    /**
+     * {@code getBoundingClientRect} は自分と祖先の {@code transform} を含めた外接矩形（CSSOM View §6）。{@code offsetWidth} は含めない。
+     * 以前は変形を無視し、P8f-8 の前後の比較で、遷移で拡大・回転するカードの位置の層が「違いなし」になって見つけた。
+     */
+    @Test
+    public void boundingRectIncludesOwnAndAncestorTransforms() {
+        Page page = new Page("<html><body style=\"margin:0\"><div id=\"p\" style=\"position:absolute;left:0;top:0;width:200px;height:200px;"
+                + "transform:scale(2);transform-origin:0 0\"><div id=\"a\" style=\"margin-left:10px;width:100px;height:50px;transform:rotate(90deg)\">"
+                + "</div></div></body></html>");
+        var a = page.el("a");
+        // 箱 (10, 0, 100×50) を中心 (60, 25) で 90° 回すと (35, -25, 50×100)。親が原点 (0, 0) で 2 倍にすると (70, -50, 100×200)
+        var r = a.getBoundingClientRect();
+        assertEquals(70f, r.x(), 0.01f);
+        assertEquals(-50f, r.y(), 0.01f);
+        assertEquals(100f, r.width(), 0.01f);
+        assertEquals(200f, r.height(), 0.01f);
+        assertEquals(List.of(r), a.getClientRects());
+        assertEquals(100, a.getOffsetWidth(), "offsetWidth は変形を含めない");
+        var p = page.el("p").getBoundingClientRect();
+        assertEquals(400f, p.width(), 0.01f);
+    }
+
+    /**
+     * 算出スタイルは宣言の有無に依らない（CSSOM §6.7.2）: 列挙は対応する全部のロングハンドを名前の順に並べ、指定の無いものは初期値
+     * （色は {@code rgb()} の表記）、{@code transition-*} は一括指定から求める。以前は宣言したプロパティだけを列挙し、指定の無いものと
+     * 一括指定から決まるロングハンドに空文字を返した（P8f-8 の前後の比較で、遷移の差が {@code transition} の 1 行にしか出ず見つけた）。
+     */
+    @Test
+    public void computedStyleListsEveryLonghandWithItsValue() {
+        Page page = new Page("<html><body><div id=\"a\" style=\"transition: transform 300ms ease, opacity 1s linear 50ms\">x</div></body></html>");
+        var style = page.live.getComputedStyle(page.el("a"));
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < style.getLength(); i++) if (!style.item(i).startsWith("--")) names.add(style.item(i));
+        assertEquals(new java.util.TreeSet<>(com.nishiyu.enderframelib.core.css.PropertyRegistry.allLonghands()), new java.util.TreeSet<>(names));
+        assertEquals(new java.util.ArrayList<>(new java.util.TreeSet<>(names)), names, "名前の順");
+        assertEquals("transform, opacity", style.getPropertyValue("transition-property"));
+        assertEquals("0.3s, 1s", style.getPropertyValue("transition-duration"));
+        assertEquals("0s, 0.05s", style.getPropertyValue("transition-delay"));
+        assertEquals("ease, linear", style.getPropertyValue("transition-timing-function"));
+        assertEquals("none", style.getPropertyValue("transform"));
+        assertEquals("rgb(0, 0, 0)", style.getPropertyValue("color"));
+        assertEquals("rgba(0, 0, 0, 0)", style.getPropertyValue("background-color"));
+        assertEquals("rgb(0, 0, 0)", style.getPropertyValue("border-top-color"), "currentcolor は color の値");
+    }
+
     @Test
     public void viewportAndMediaQueries() {
         Page page = new Page(BOX_HTML);

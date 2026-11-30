@@ -890,6 +890,11 @@ public final record api.testing.Sampling
     public int api.testing.Sampling.frameMs()
     public int api.testing.Sampling.stepMs()
     public static api.testing.Sampling api.testing.Sampling.every(int,int)
+public final class api.testing.UiBaseline
+    public api.testing.Sampling api.testing.UiBaseline.sampling()
+    public static api.testing.UiBaseline api.testing.UiBaseline.read(java.nio.file.Path) throws java.io.IOException
+    public static api.testing.UiBaseline api.testing.UiBaseline.record(api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
+    public void api.testing.UiBaseline.write(java.nio.file.Path) throws java.io.IOException
 public final record api.testing.UiCase
     public api.testing.UiCase api.testing.UiCase.options(java.util.function.UnaryOperator<api.EnderEngine$Builder>)
     public api.testing.UiCase api.testing.UiCase.setup(java.util.function.Consumer<api.WebViewSurface>)
@@ -910,9 +915,11 @@ public final class api.testing.UiDiff
     public java.lang.String api.testing.UiDiff.toString()
     public java.util.List<java.lang.String> api.testing.UiDiff.summary()
     public java.util.Optional<api.testing.UiDiff$Finding> api.testing.UiDiff.finding(api.testing.UiDiff$Layer)
+    public static api.testing.UiDiff api.testing.UiDiff.against(api.testing.UiBaseline,api.testing.UiCase,api.testing.InputScript)
     public static api.testing.UiDiff api.testing.UiDiff.between(api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
     public void api.testing.UiDiff.assertNone()
     public void api.testing.UiDiff.assertPixelsUnchanged()
+    public void api.testing.UiDiff.assertUnchanged(api.testing.UiDiff$Layer...)
 public static final record api.testing.UiDiff$Finding
     public api.testing.UiDiff$Finding(api.testing.UiDiff$Layer,long,int,java.util.List<java.lang.String>,java.lang.String)
     public api.testing.UiDiff$Layer api.testing.UiDiff$Finding.layer()

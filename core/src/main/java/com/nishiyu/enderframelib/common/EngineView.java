@@ -221,8 +221,12 @@ public final class EngineView implements AutoCloseable {
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
     public SceneHitTest.Context hitTestContext() {
+        return hits().context(dynamicState(), alphaMaskProvider, document);
+    }
+
+    private UiHitSupport hits() {
         if (hitSupport == null) hitSupport = new UiHitSupport(cssAnimations, interactionState, userPaintOffsets);
-        return hitSupport.context(dynamicState(), alphaMaskProvider, document);
+        return hitSupport;
     }
 
     public SceneHit hitTest(double pixelX, double pixelY) {
@@ -309,7 +313,9 @@ public final class EngineView implements AutoCloseable {
         this.document = document;
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
-            if (boxLayoutQuery == null) boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true)); // スクロール以外の位置の更新
+            if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ姿勢（補間の途中を含む）で変形する
+                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().transforms().resolve(layer, pose));
+            }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);
         }
