@@ -164,7 +164,7 @@ public final class TestBoxes {
         return scene != null ? root(scene, DynamicSceneState.of(scroll, w, h)) : null;
     }
 
-    public static Box root(UiView ui) {
+    public static Box root(EngineView ui) {
         return ui != null ? root(ui.scene(), ui.dynamicState()) : null;
     }
 

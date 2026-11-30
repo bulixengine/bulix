@@ -158,7 +158,7 @@ public class InertTest {
             assertEquals(0f, v.ui().scrollState().getScrollY(scroller), 0.01f);
 
             // Tab はモーダル内だけを循環する
-            v.ui().setFocusedElement("in1", true);
+            v.ui().edits().focus("in1", true);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             assertEquals("in2", v.focusedId());
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);

@@ -13,13 +13,13 @@ import java.util.Optional;
 
 /** {@link Scene3DController} の実装: {@code <scene-3d>} 1 つの {@link Scene3DWorld} を、公開 API の型だけで操作させる。 */
 final class Scene3DControllerImpl implements Scene3DController {
-    private final UiView ui;
+    private final EngineView ui;
     private final String elementId;
     private final long worldId;
     private final Scene3DWorld world;
     private final Raycaster3D caster = new Raycaster3D();
 
-    Scene3DControllerImpl(UiView ui, String elementId, long worldId, Scene3DWorld world) {
+    Scene3DControllerImpl(EngineView ui, String elementId, long worldId, Scene3DWorld world) {
         this.ui = ui;
         this.elementId = elementId;
         this.worldId = worldId;
@@ -45,7 +45,7 @@ final class Scene3DControllerImpl implements Scene3DController {
 
     @Override
     public Optional<Hit3DResult> pick(double x, double y) {
-        UiView.Scene3DPick p = ui.pickScene3d(x, y);
+        Scene3DWorlds.Pick p = ui.scene3d().pick(x, y);
         if (p == null || p.worldId() != worldId) return Optional.empty();
         return Optional.of(result(p.hit()));
     }

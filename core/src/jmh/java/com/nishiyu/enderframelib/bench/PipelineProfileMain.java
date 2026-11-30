@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.bench;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
@@ -49,9 +49,9 @@ public final class PipelineProfileMain {
         if (mode.equals("text") && target == null) {
             throw new IllegalStateException("変更対象の文字ノードが見つからない: " + doc);
         }
-        UiView.InvalidationLevel level = switch (mode) {
-            case "restyle" -> UiView.InvalidationLevel.RESTYLE;
-            case "relayout" -> UiView.InvalidationLevel.RELAYOUT;
+        EngineView.InvalidationLevel level = switch (mode) {
+            case "restyle" -> EngineView.InvalidationLevel.RESTYLE;
+            case "relayout" -> EngineView.InvalidationLevel.RELAYOUT;
             default -> null;
         };
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f);
@@ -79,7 +79,7 @@ public final class PipelineProfileMain {
         }
     }
 
-    private static void disturb(StandaloneView view, HtmlText target, UiView.InvalidationLevel level, String text) {
+    private static void disturb(StandaloneView view, HtmlText target, EngineView.InvalidationLevel level, String text) {
         if (target != null) target.setData(text);
         if (level != null) view.ui().markInvalidation(level);
     }

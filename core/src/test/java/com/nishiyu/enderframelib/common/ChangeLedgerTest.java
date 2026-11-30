@@ -95,7 +95,7 @@ public class ChangeLedgerTest {
 
     /** 今の表示リストと、同じ DOM から最初から作った表示リスト。 */
     private static List<List<String>> liveAndFresh(StandaloneView v) {
-        UiView ui = v.ui();
+        EngineView ui = v.ui();
         ui.flushInvalidation();
         List<String> live = new ArrayList<>(), fresh = new ArrayList<>();
         for (TestItem i : TestItems.of(ui)) live.add(sig(i));

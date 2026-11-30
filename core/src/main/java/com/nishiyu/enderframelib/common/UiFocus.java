@@ -65,7 +65,7 @@ public final class UiFocus {
     }
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */
-    public static List<Candidate> tabOrder(UiView ui) {
+    public static List<Candidate> tabOrder(EngineView ui) {
         Map<HtmlNode, SceneLocation> boxes = SceneQuery.indexElements(ui.scene(), ui.dynamicState());
         List<Candidate> out = new ArrayList<>();
         collect(ui, boxes, ui.rootNode(), out, new int[]{0});
@@ -82,7 +82,7 @@ public final class UiFocus {
         return out;
     }
 
-    private static void collect(UiView ui, Map<HtmlNode, SceneLocation> boxes, HtmlNode node,
+    private static void collect(EngineView ui, Map<HtmlNode, SceneLocation> boxes, HtmlNode node,
                                 List<Candidate> out, int[] order) {
         if (node == null || node.attrs.containsKey("hidden") || node.attrs.containsKey("inert")) return;
         SceneLocation loc = boxes.get(node);
@@ -102,7 +102,7 @@ public final class UiFocus {
     }
 
     /** {@code current} から {@code step}（+1 / -1）だけ {@code Tab} 順に進んだ要素。先頭・末尾は反対側へ回る。無ければ null。 */
-    public static HtmlNode next(UiView ui, HtmlNode current, int step) {
+    public static HtmlNode next(EngineView ui, HtmlNode current, int step) {
         List<Candidate> order = tabOrder(ui);
         if (order.isEmpty()) return null;
         int at = -1;
@@ -120,7 +120,7 @@ public final class UiFocus {
      * 十字キー（GLFW のキーコード）による空間移動。向きの先にあり、主軸の距離 + 副軸の距離 × 2.5 が最小の候補。
      * 何も選ばれていなければ最初の候補。向きの先に候補が無ければ null。
      */
-    public static HtmlNode spatial(UiView ui, HtmlNode current, int key) {
+    public static HtmlNode spatial(EngineView ui, HtmlNode current, int key) {
         List<Candidate> all = tabOrder(ui);
         List<Candidate> cands = new ArrayList<>();
         for (Candidate c : all) {

@@ -29,7 +29,7 @@ import java.util.Map;
  * テスト・ベンチの道具（M3b-4.22）: ビュー・1 回だけのフレームのシーンから、表示項目の列（親相対。中身を 1 つの節にまとめるスクロール
  * コンテナはスクロール 0 で組む。カリングしない）をその場で組む。本体はこの列を持たず読まない（走査器は描くときにシーンをたどり、ホストはシーンの
  * 問い合わせと準備の値を読む）。列は走査（{@link SceneTraversal}）が描く順に渡す節の錨と項目を並べたもの（M3b-4.24b。以前は一時アダプタが組んだ）。
- * 以前の {@code UiView#relativeElements}・{@code FrameRender.Frame#items}・{@code SoftwareRendering.displayList}・
+ * 以前の {@code EngineView#relativeElements}・{@code FrameRender.Frame#items}・{@code SoftwareRendering.displayList}・
  * {@code UiDocumentCompiler#renderDocument} を置き換えた。項目はテストの値 {@link TestItem}（M3b-4.30c。以前は値の項目 {@code DisplayItem}）。
  * 親相対の列を絶対座標へ直す道具（{@link #absolute(List)}。以前の {@code TestFlatItems}・{@code DisplayItem#resolveAbsolute}）もここに置く。
  */
@@ -37,7 +37,7 @@ public final class TestItems {
     private TestItems() { }
 
     /** ビュー {@code ui} の直近のシーンの列（シーンが無ければ空。必要なら先に環境変数と描画キューを更新する）。 */
-    public static List<TestItem> of(UiView ui) {
+    public static List<TestItem> of(EngineView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         return f.scene() != null ? of(f.scene()) : List.of();
     }
@@ -182,11 +182,11 @@ public final class TestItems {
     }
 
     /**
-     * ビュー {@code ui} の列（{@link #of(UiView)}）から画面の上の位置を読むときに足す描画上の平行移動: 利用者の分に、列で中身を 1 つの節にまとめた
+     * ビュー {@code ui} の列（{@link #of(EngineView)}）から画面の上の位置を読むときに足す描画上の平行移動: 利用者の分に、列で中身を 1 つの節にまとめた
      * スクロールコンテナの中身の今のスクロール量での移動を足す（走査がまとめた中身の節・つまみ・中の sticky の錨に渡す移動と同じ。
      * {@link #absolute(List, TestItem, PaintOffsets)}。M3b-4.24b で本体の {@code ScrollTranslation} からここへ移した）。
      */
-    public static PaintOffsets offsets(UiView ui) {
+    public static PaintOffsets offsets(EngineView ui) {
         PaintOffsets base = ui.paintOffsets();
         List<SceneTraversal.Content> contents = liveContents(ui);
         ScrollState scroll = ui.scrollState();
@@ -212,13 +212,13 @@ public final class TestItems {
     }
 
     /** ビュー {@code ui} の列で中身を 1 つの節にまとめたスクロールコンテナ（シーンが無ければ空）。 */
-    public static List<ScrollContent> contents(UiView ui) {
+    public static List<ScrollContent> contents(EngineView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         return f.scene() != null ? walk(f.scene(), null).contents() : List.of();
     }
 
-    /** {@link #contents(UiView)} の、走査の記録そのもの（中の sticky の移動を今のスクロール量で求める。{@link #offsets}）。 */
-    private static List<SceneTraversal.Content> liveContents(UiView ui) {
+    /** {@link #contents(EngineView)} の、走査の記録そのもの（中の sticky の移動を今のスクロール量で求める。{@link #offsets}）。 */
+    private static List<SceneTraversal.Content> liveContents(EngineView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         if (f.scene() == null) return List.of();
         SceneTraversal t = traversal(f.scene());

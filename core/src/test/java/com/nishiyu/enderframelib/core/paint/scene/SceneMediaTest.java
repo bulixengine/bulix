@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import java.util.List;
@@ -25,7 +25,7 @@ class SceneMediaTest {
 
     @Test
     void videosAreReadFromTheSceneOpsAndMatchTheListItems() {
-        try (UiView v = new UiView("scene-media")) {
+        try (EngineView v = new EngineView("scene-media")) {
             v.loadLocalHtml(HTML, 200, 200);
             List<SceneVideo> videos = v.videos();
             assertEquals(Set.of(new SceneVideo("https://example.com/a.mp4", true, true), new SceneVideo("https://example.com/b.mp4", false, false)),

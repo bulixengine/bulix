@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
@@ -49,7 +49,7 @@ class ExcludedNodesTest {
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, b, true);
             assertEquals(0xFF0000, rgb(b, 15, 15), "除かなければ赤い背景");
-            UiView ui = v.ui();
+            EngineView ui = v.ui();
             b.render(ui.renderFrame(null, MOUNTED, 1016));
             assertEquals(b.pixmap().get(195, 115), b.pixmap().get(15, 15), "除いた節の背景は描かない（何も無い所と同じ色）");
             assertEquals(0x00FF00, rgb(b, 10 + 20 + 5, 10 + 20 + 5), "除いた節の子は描き、親の原点の上に置く");
@@ -62,7 +62,7 @@ class ExcludedNodesTest {
     void framesWithExclusionKeepTheSceneSoStaticFramesSkipAndChangesRepaintOnlyTheirRange() {
         try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
-            UiView ui = v.ui();
+            EngineView ui = v.ui();
             v.frame(1000, b, true);
             RenderFrame first = ui.renderFrame(null, MOUNTED, 1016);
             assertNotNull(first.scene(), "除いてもフレームの値はシーンを持つ（絞った列と違い、前のフレームと比べられる）");
@@ -71,7 +71,7 @@ class ExcludedNodesTest {
             assertFalse(still.needsRepaint(), "同じ値の除く節で何も変わらなければ描き直しは要らない");
             b.render(still);
 
-            ui.setHoveredElement("s");
+            ui.edits().hover("s");
             ui.flushInvalidation();
             RenderFrame hovered = ui.renderFrame(null, MOUNTED, 1048);
             long partial = b.partialFrames();
@@ -86,7 +86,7 @@ class ExcludedNodesTest {
     void changingTheExclusionRepaintsInFull() {
         try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
-            UiView ui = v.ui();
+            EngineView ui = v.ui();
             v.frame(1000, b, true);
             b.render(ui.renderFrame(null, MOUNTED, 1016));
             PreparedFrame back = b.prepare(ui.renderFrame(null, null, 1032));

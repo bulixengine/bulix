@@ -321,7 +321,7 @@ public class SceneWalkerTest {
     /**
      * 列はスクロール 0 で組むので、画面の上の位置は平行移動を足して求める（{@code TestItems#absolute(List, TestItem, PaintOffsets)}。
      * MOD のツールチップ・面の上のキャレットが使う）。内側のコンテナをスクロールした後の行の背景の位置が、シーンから求めた位置
-     * （{@code UiView#locate}）と合うこと。平行移動を足さない変異で落ちる。
+     * （{@code EngineView#locate}）と合うこと。平行移動を足さない変異で落ちる。
      */
     @Test
     public void absolutePositionOfAnItemFollowsTheScrollOffsets() {

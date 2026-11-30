@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
@@ -51,7 +51,7 @@ class ScrollNodeClipRegressionTest {
             for (double notch : new double[]{-1, -1, 1}) {
                 v.scroll(0, notch);
                 for (int k = 0; k < 4; k++) {
-                    if (full) v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+                    if (full) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
                     v.frame(t += 60, sw, true);
                     pixels.add(sw.pixmap().pixels().clone());
                     StringBuilder h = new StringBuilder();

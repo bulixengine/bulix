@@ -181,7 +181,7 @@ class StandaloneInteractionTest {
         StandaloneView v = new StandaloneView(html, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(0, cpu, true);
-            v.timers().setTimeout(() -> v.ui().updateNodeStyleLocally("b", "background", "#00ff00"), 0);
+            v.timers().setTimeout(() -> v.ui().edits().style("b", "background", "#00ff00"), 0);
             assertTrue(v.frame(10, cpu, false));
             assertEquals(0x00FF00, cpu.pixmap().getStraight(25, 25) & 0xFFFFFF);
         }

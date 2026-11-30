@@ -150,7 +150,7 @@ class ChildPatchTest {
 
     /** 記憶の無いビルダーが、今の箱の木から作る表示リスト。 */
     private static List<TestItem> freshList(StandaloneView v) {
-        UiView ui = v.ui();
+        EngineView ui = v.ui();
         return V3Fresh.displayList(ui);
     }
 

@@ -22,15 +22,15 @@ class InputPartsTest {
             + "<button id='b2' style='position:absolute;left:100px;top:120px;width:80px;height:24px'>two</button>"
             + "</body></html>";
 
-    private static UiView view() {
-        UiView v = new UiView("input-parts");
+    private static EngineView view() {
+        EngineView v = new EngineView("input-parts");
         v.loadLocalHtml(HTML, 320, 240);
         return v;
     }
 
     @Test
     void selectOpensChoosesAndFiresChangeOnlyWhenTheValueChanges() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             UiInput input = new UiInput(v);
             SelectController select = input.select();
             HtmlNode s = v.findNode("s");
@@ -57,7 +57,7 @@ class InputPartsTest {
 
     @Test
     void selectKeysAndPressesOutsideCloseTheList() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             SelectController select = new UiInput(v).select();
             HtmlNode s = v.findNode("s");
             assertTrue(select.open(s));
@@ -85,7 +85,7 @@ class InputPartsTest {
 
     @Test
     void focusMovesByTabSpatialAndPress() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             InputFocus focus = new UiInput(v).focus();
             assertNull(focus.focused());
             assertEquals("s", focus.next(1).key());
@@ -100,7 +100,7 @@ class InputPartsTest {
 
     @Test
     void capturedPointerGetsRelativeMovesAndEscapeReleasesIt() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             InputFocus focus = new UiInput(v).focus();
             List<String> log = new ArrayList<>();
             assertFalse(focus.pointerMoved(5, 5), "捕捉していなければ文書へ");

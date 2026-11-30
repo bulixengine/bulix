@@ -711,9 +711,9 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 
 ## 6. L5: ホストとビュー
 
-`common/`・`api/`。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は `UiView`（文書・状態・無効化）、
-`StandaloneView`（窓の入力と描画ループ）、`UiInput`（ポインタ・クリックの合成・フォーム）で、純化後の形（`EngineView`・
-`InputController`）は計画書 M4。
+`common/`・`api/`。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 `EngineView`（文書・状態・無効化。ホストは継がずに持ち、
+事情は `ViewHost` で渡す）、`StandaloneView`（窓の入力と描画ループ。M4-4b で `StandaloneHost` にする）、`UiInput`（ポインタ・クリックの合成・
+フォーム。編集・一覧・フォーカス・スクロールの部品を持つ）。
 
 ### 6.1 状態の置き場
 
@@ -728,7 +728,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 ```text
  1. requestAnimationFrame・期限の来たタイマーを実行        （DOM を変える → 台帳へ追記）
  2. 慣性スクロールを進める                                  （ScrollState）
- 3. UiView#flushInvalidation
+ 3. EngineView#flushInvalidation
     a. 時間で動くスタイルを進める（動いていれば再スタイルを要求）
     b. 無効化セットで変更を規則の範囲へ広げる → 台帳を freeze
     c. 何も無ければここで終わる                              O(1)

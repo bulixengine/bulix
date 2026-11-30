@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link UiView#setPaintOffset} / {@link UiView#clearPaintOffset} の更新が {@link DisplayScene} や表示リストを
+ * {@link EngineView#setPaintOffset} / {@link EngineView#clearPaintOffset} の更新が {@link DisplayScene} や表示リストを
  * 作り直さずに直接の当たり判定へ反映されることを検証する（M3b-3）。
  */
 class PaintOffsetHitTestCacheTest {

@@ -33,19 +33,21 @@ public class UiInput {
     private static final long MOVE_EVENT_INTERVAL_MS = 50;
     private static final long DRAG_EVENT_INTERVAL_MS = 40;
 
-    private final UiView session;
+    private final EngineView session;
     /** 入力の部品（M4-3。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
     private final TextEditController textEdit;
     private final SelectController select;
     private final InputFocus focus;
+    private final ScrollInput scrolling;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
     private SceneHit activeClickedHit = null;
     private int activeClickButton = 0;
 
-    public UiInput(UiView session) {
+    public UiInput(EngineView session) {
         this.session = session;
+        this.scrolling = new ScrollInput(session);
         this.textEdit = new TextEditController(session, this);
         this.select = new SelectController(session, this);
         this.focus = new InputFocus(session);
@@ -54,6 +56,7 @@ public class UiInput {
     public TextEditController textEdit() { return textEdit; }
     public SelectController select() { return select; }
     public InputFocus focus() { return focus; }
+    public ScrollInput scrolling() { return scrolling; }
 
     // ------------------------------------------------------------------
     // ホストが差し込むフック（既定は何もしない）
@@ -121,7 +124,7 @@ public class UiInput {
     public record PressResult(SceneHit hit, HtmlNode pressedNode, int hostButton, boolean consumed) {
     }
 
-    private UiView.InputSessionState state() {
+    private InputSessionState state() {
         return session.inputState();
     }
 
@@ -130,7 +133,7 @@ public class UiInput {
     // ------------------------------------------------------------------
 
     public String hover(double pixelX, double pixelY) {
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         SceneHit hit = session.hitTest(pixelX, pixelY);
         state.hoverX = pixelX;
         state.hoverY = pixelY;
@@ -150,13 +153,13 @@ public class UiInput {
             dispatchHoverTransition(previous, next, localX, localY);
             if (mutateDomOnHover()) {
                 if (previous != null && !previous.key().isEmpty()) {
-                    session.updateNodeAttributeLocally(previous.key(), "hover", null, true);
+                    session.edits().attribute(previous.key(), "hover", null, true);
                 }
                 if (next != null && !next.key().isEmpty()) {
-                    session.updateNodeAttributeLocally(next.key(), "hover", "true", false);
+                    session.edits().attribute(next.key(), "hover", "true", false);
                 }
             }
-            session.setHoveredElement(next != null ? next.key() : "");
+            session.edits().hover(next != null ? next.key() : "");
         }
 
         long now = Clock.SYSTEM.millis();
@@ -171,21 +174,21 @@ public class UiInput {
     public PressResult press(double pixelX, double pixelY, int hostButton, Host host) {
         SceneHit hit = session.hitTest(pixelX, pixelY);
         if (hit == null) {
-            session.setActivePressedId("");
+            session.edits().press("");
             return null;
         }
 
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
 
         if (hit.isScrollbar()) {
             String sbPart = hit.scrollbarPart();
             HtmlNode sbOwner = hit.node() != null ? hit.node() : session.findNode(hit.baseId());
             if (sbOwner != null && session.interactionState().isInert(sbOwner)) {
-                session.setActivePressedId("");
+                session.edits().press("");
                 return null;
             }
-            if (UiView.SB_V_TRACK.equals(sbPart) || UiView.SB_H_TRACK.equals(sbPart)) {
-                session.handleScrollbarClick(hit, pixelX, pixelY);
+            if (ScrollInput.SB_V_TRACK.equals(sbPart) || ScrollInput.SB_H_TRACK.equals(sbPart)) {
+                scrolling.trackClick(hit, pixelX, pixelY);
                 PressResult result = new PressResult(hit, null, hostButton, true);
                 if (host != null) host.pressed(result);
                 return result;
@@ -202,10 +205,10 @@ public class UiInput {
         String baseId = baseIdOf(hit);
         HtmlNode pressed = session.findInteractiveNode(baseId);
         if (pressed != null && session.interactionState().isInert(pressed)) {
-            session.setActivePressedId("");
+            session.edits().press("");
             return null;
         }
-        session.setActivePressedId(baseId);
+        session.edits().press(baseId);
         state.pressedHit = hit;
         playElementSound(hit);
 
@@ -220,9 +223,9 @@ public class UiInput {
     }
 
     public boolean drag(double pixelX, double pixelY) {
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         if (state.draggingId.isEmpty()) return false;
-        if (session.handleScrollbarDrag(state.draggingId, state.draggingScrollbarPart, pixelX, pixelY)) {
+        if (scrolling.drag(state.draggingId, state.draggingScrollbarPart, pixelX, pixelY)) {
             return true;
         }
         SceneHit dragHit = session.localCoords(state.draggingId, pixelX, pixelY);
@@ -259,11 +262,11 @@ public class UiInput {
     }
 
     public void release(double pixelX, double pixelY, int hostButton, boolean synthesizeClick, ClickSink clickSink) {
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         // 押下中の節は InteractionState が持つ。解除する前に読み、クリック合成に使う。
         HtmlNode pressed = session.interactionState().activeNode();
         SceneHit pressedHit = state.pressedHit;
-        session.setActivePressedId("");
+        session.edits().press("");
 
         SceneHit hit = session.hitTest(pixelX, pixelY);
         HtmlNode released = hit != null
@@ -347,7 +350,7 @@ public class UiInput {
                 return true;
             }
         }
-        return session.handleScrollLocally(pixelX, pixelY, deltaX, deltaY);
+        return scrolling.wheel(pixelX, pixelY, deltaX, deltaY);
     }
 
     // ------------------------------------------------------------------
@@ -409,7 +412,7 @@ public class UiInput {
                 control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
             }
         }
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         state.lastSubmittedId = baseId;
         state.lastSubmittedText = safeText;
         state.lastSubmitTime = Clock.SYSTEM.millis();
@@ -425,7 +428,7 @@ public class UiInput {
         String baseId = elementId;
         String safeText = text != null ? text : "";
         state().localInputCache.put(baseId, safeText);
-        session.updateElementTextLocally(baseId, safeText);
+        session.edits().value(baseId, safeText);
     }
 
     public void setDraggingId(String draggingId) {
@@ -565,7 +568,7 @@ public class UiInput {
     }
 
     private void dispatchDoubleClickIfRepeated(HtmlNode target, double x, double y) {
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         long now = Clock.SYSTEM.millis();
         if (state.lastClickNode == target && now - state.lastClickTime <= DOUBLE_CLICK_INTERVAL_MS) {
             state.lastClickNode = null;
@@ -581,7 +584,7 @@ public class UiInput {
         return new DefaultActionContext() {
             @Override
             public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {
-                session.updateNodeAttributeLocally(node.key(), attrName, attrValue, attrValue == null);
+                session.edits().attribute(node.key(), attrName, attrValue, attrValue == null);
                 if ("checked".equalsIgnoreCase(attrName)) {
                     String val = Boolean.toString(attrValue != null);
                     submitInput(node.key(), val);
@@ -613,11 +616,11 @@ public class UiInput {
     // レンジ・ドラッグ
     // ------------------------------------------------------------------
 
-    private void startDragInteraction(UiView session, SceneHit hit, HtmlNode pressed) {
+    private void startDragInteraction(EngineView session, SceneHit hit, HtmlNode pressed) {
         boolean isRange = isRangeNode(hit.node(), hit.layer());
         if (!isRange && !hasDragHandler(hit.layer(), pressed)) return;
 
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         state.draggingId = hit.baseId();
         state.draggingScrollbarPart = "";
         state.lastSentX = hit.localX();
@@ -663,7 +666,7 @@ public class UiInput {
         return false;
     }
 
-    private static void dispatchRangeInput(UiView session, String baseId, String value) {
+    private static void dispatchRangeInput(EngineView session, String baseId, String value) {
         HtmlNode slider = session.findNode(baseId);
         if (slider == null) return;
         slider.setAttribute("value", value);
@@ -687,7 +690,7 @@ public class UiInput {
         return newVal + ":" + min + ":" + max;
     }
 
-    private void finishDrag(UiView session, UiView.InputSessionState state) {
+    private void finishDrag(EngineView session, InputSessionState state) {
         if (state.draggingId.isEmpty()) return;
 
         HtmlNode dragged = session.findInteractiveNode(state.draggingId);
@@ -714,19 +717,19 @@ public class UiInput {
     // ------------------------------------------------------------------
 
     public void applyLocalOverrides() {
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         for (Map.Entry<String, String> entry : state.localInputCache.entrySet()) {
-            session.updateElementTextLocally(entry.getKey(), entry.getValue());
+            session.edits().value(entry.getKey(), entry.getValue());
         }
         if (!state.draggingId.isEmpty() && !state.lastRangeText.isEmpty()) {
-            session.updateElementTextLocally(state.draggingId, state.lastRangeText);
+            session.edits().value(state.draggingId, state.lastRangeText);
         }
         if (Clock.SYSTEM.millis() - state.lastSubmitTime < 1500 && !state.lastSubmittedId.isEmpty()) {
-            session.updateElementTextLocally(state.lastSubmittedId, state.lastSubmittedText);
+            session.edits().value(state.lastSubmittedId, state.lastSubmittedText);
         }
         String hoveredId = hoveredId();
         if (mutateDomOnHover() && !hoveredId.isEmpty()) {
-            session.updateNodeAttributeLocally(hoveredId, "hover", "true", false);
+            session.edits().attribute(hoveredId, "hover", "true", false);
         }
         // 編集中の欄の文字は TextEditController が打つたびに localInputCache へ書くので、上の繰り返しが戻す（M4-3a）
     }
@@ -734,7 +737,7 @@ public class UiInput {
     public void syncServerValueOverride(String elementId, String newValue) {
         if (elementId == null) return;
         String baseId = elementId;
-        UiView.InputSessionState state = state();
+        InputSessionState state = state();
         if (state.localInputCache.containsKey(baseId)) {
             state.localInputCache.put(baseId, newValue != null ? newValue : "");
         }

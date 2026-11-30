@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.bench;
 
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -263,13 +263,13 @@ public final class FineProfileMain {
         switch (scenario) {
             case "idle" -> { }
             case "hover" -> {
-                v.ui().setHoveredElement(t.hoverIds[i & 1]);
+                v.ui().edits().hover(t.hoverIds[i & 1]);
             }
             case "scrollhover" -> {
                 // スクロールを 1 度起こして保持層を作らせたあと、画面外の項目の :hover を往復する（記録フレームの走査コスト）
                 if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
                 if (i == -599 || i == -598) v.scroll(0, -1); // 負が下方向（先頭では上へは動かない）
-                if (i >= -597) v.ui().setHoveredElement(t.hoverIds[i & 1]);
+                if (i >= -597) v.ui().edits().hover(t.hoverIds[i & 1]);
             }
             case "scroll" -> {
                 if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
@@ -307,7 +307,7 @@ public final class FineProfileMain {
                     t.added = null;
                 }
             }
-            case "relayout" -> v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+            case "relayout" -> v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             case "resize" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
             // 切り分け用: 幅を 2px ずつ変える。中央寄せの箱の移動量が 0.5px → 1px（整数）になり、表示項目の平行移動の再利用が効くかを確かめる
             case "resize2" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - 2 * (i & 1), Workloads.VIEWPORT_H);

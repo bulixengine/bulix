@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ class StickyScrollNodeTest {
             for (int step = 0; step < 28; step++) {
                 v.scroll(0, step < 22 ? -1 : 1); // 下へ 22 段、戻りを 6 段
                 for (int f = 0; f < 3; f++) {
-                    if (!stickyNode) v.ui().markInvalidation(com.nishiyu.enderframelib.common.UiView.InvalidationLevel.RELAYOUT);
+                    if (!stickyNode) v.ui().markInvalidation(com.nishiyu.enderframelib.common.EngineView.InvalidationLevel.RELAYOUT);
                     v.frame(t += 16, backend, true);
                     pixels.add(backend.pixmap().pixels().clone());
                 }

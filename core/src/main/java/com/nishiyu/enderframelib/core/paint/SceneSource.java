@@ -13,7 +13,7 @@ import java.util.Map;
  *
  * @param scene              シーン
  * @param dynamic            今のスクロール量とビューポート
- * @param userOffsetsVersion 利用者の描画上の平行移動（{@code UiView#setPaintOffset}）の版。変わったフレームは全面を描き直す
+ * @param userOffsetsVersion 利用者の描画上の平行移動（{@code EngineView#setPaintOffset}）の版。変わったフレームは全面を描き直す
  * @param keyframes          シーンを組んだ文書のキーフレーム（列を組むときにアニメーションを引く。同じ実体なら組み方は同じ）
  * @param devicePixelRatio   シーンを組んだ装置の画素比
  * @param animations         シーンを組んだビューの補間の状態（M4-2a。ビューが持ち、描画は書き足して読む。以前はセッション ID で引くプロセス共有の表）

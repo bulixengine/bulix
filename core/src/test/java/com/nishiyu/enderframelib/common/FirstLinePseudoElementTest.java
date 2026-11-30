@@ -128,7 +128,7 @@ public class FirstLinePseudoElementTest {
             for (int c : before) if ((c & 0xFFFFFF) == 0xCC0000) sawRed = true;
             assertTrue(sawRed, "ホバー前の ::first-line は赤");
 
-            view.ui().setHoveredElement(view.root().getNodeById("t").key());
+            view.ui().edits().hover(view.root().getNodeById("t").key());
             view.frame(1016, cpu, true);
             int[] after = cpu.pixmap().pixels().clone();
             boolean sawBlue = false;

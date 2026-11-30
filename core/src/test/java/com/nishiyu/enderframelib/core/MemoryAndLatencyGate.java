@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
@@ -302,7 +302,7 @@ public final class MemoryAndLatencyGate {
                         ScenarioTarget t, long[] now, int i, String html, boolean forceFull) {
         StandaloneView v = view[0];
         switch (scenario) {
-            case "hover" -> v.ui().setHoveredElement(t.hoverIds[i & 1]);
+            case "hover" -> v.ui().edits().hover(t.hoverIds[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
             case "child" -> {
@@ -320,7 +320,7 @@ public final class MemoryAndLatencyGate {
             case "resizeexact" -> v.ui().recomputeLayout(VIEWPORT_W - (i & 1), VIEWPORT_H);
             case "scroll" -> {
                 // 点の下のスクロールコンテナ（内側の #scroller か文書）を 1 段下へ。端に着いたら先頭へ戻す
-                if (!v.ui().handleScrollLocally(100, 100, 0, -1)) v.ui().handleScrollLocally(100, 100, 0, 1_000_000);
+                if (!v.input().scrolling().wheel(100, 100, 0, -1)) v.input().scrolling().wheel(100, 100, 0, 1_000_000);
             }
             case "open" -> {
                 view[0].close();
@@ -329,7 +329,7 @@ public final class MemoryAndLatencyGate {
             }
             default -> throw new IllegalArgumentException("未知のシナリオ: " + scenario);
         }
-        if (forceFull) v.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT);
+        if (forceFull) v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
         return v.frame(now[0] += 16, backend, false);
     }
 

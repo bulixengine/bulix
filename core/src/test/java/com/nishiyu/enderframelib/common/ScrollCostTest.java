@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 実際のスクロール更新（{@code view.scroll} → {@code view.frame}）の 1 回あたりの CPU 時間とヒープ確保を測る。
- * スクロールが「位置に焼き込まない更新」で済んでいるか（{@link UiView#scrollTranslatedFrames()}）の確認も兼ねる。
+ * スクロールが「位置に焼き込まない更新」で済んでいるか（{@link EngineView#scrollTranslatedFrames()}）の確認も兼ねる。
  */
 class ScrollCostTest {
     private static final int W = 320, H = 240;

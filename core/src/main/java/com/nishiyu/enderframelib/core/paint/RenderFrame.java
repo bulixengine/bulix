@@ -12,7 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
  *
  * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。詰めた命令の列 {@link OverlayOps}。シーンの後ろに描く。前のフレームと
  *                 今の範囲を描き直す）
- * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code UiView#paintOffsets}）
+ * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets}）
  * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
  * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
  * @param nowMs    描く時刻（ミリ秒。補間の時刻）

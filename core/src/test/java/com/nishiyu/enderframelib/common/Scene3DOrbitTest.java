@@ -96,7 +96,7 @@ class Scene3DOrbitTest {
     @Test
     void draggingInsideAnOrbitSceneTurnsTheCamera() {
         StandaloneView v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         assertEquals(6f, w.camera().eyeZ(), 1e-4f);
         v.mouseMove(200, 100);
         v.mouseButton(true);
@@ -109,7 +109,7 @@ class Scene3DOrbitTest {
     @Test
     void dragEndsWhenTheButtonIsReleased() {
         StandaloneView v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         v.mouseMove(200, 100);
         v.mouseButton(true);
         v.mouseMove(220, 100);
@@ -122,7 +122,7 @@ class Scene3DOrbitTest {
     @Test
     void aSceneWithoutOrbitIgnoresDragAndWheel() {
         StandaloneView v = view("");
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         v.mouseMove(200, 100);
         v.mouseButton(true);
         v.mouseMove(260, 120);
@@ -136,7 +136,7 @@ class Scene3DOrbitTest {
     @Test
     void aDragThatStartsOutsideTheSceneNeverTurnsIt() {
         StandaloneView v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         v.mouseMove(30, 25); // ボタンの上で押して
         v.mouseButton(true);
         v.mouseMove(200, 100); // シーンの上へ引きずる
@@ -148,7 +148,7 @@ class Scene3DOrbitTest {
     @Test
     void theWheelZoomsAnOrbitScene() {
         StandaloneView v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3dWorldById("s");
+        Scene3DWorld w = v.scene3d().byElementId("s");
         v.mouseMove(200, 100);
         assertTrue(v.scroll(0, 2));
         assertEquals(6f * 0.81f, w.camera().eyeZ(), 1e-3f, "上へ 2 ノッチで 0.9² 倍へ近づく");

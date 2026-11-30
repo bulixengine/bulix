@@ -160,7 +160,7 @@ public final class EngineSurface implements WebViewSurface {
         StandaloneView[] viewHolder = new StandaloneView[1];
         LongFunction<Scene3DWorld> scene3dProvider = id -> {
             StandaloneView v = viewHolder[0];
-            return v == null ? null : v.scene3dWorld(id);
+            return v == null ? null : v.scene3d().world(id);
         };
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         BackendFactory f = switch (s.target()) {
@@ -268,7 +268,7 @@ public final class EngineSurface implements WebViewSurface {
     @Override public int height() { return h; }
 
     public Scene3DWorld scene3dWorld(long nodeId) {
-        return view.scene3dWorld(nodeId);
+        return view.scene3d().world(nodeId);
     }
 
     @Override
@@ -276,11 +276,11 @@ public final class EngineSurface implements WebViewSurface {
         com.nishiyu.enderframelib.core.dom.node.HtmlNode n = elementId == null ? null : view.ui().findNode(elementId);
         if (n == null || !com.nishiyu.enderframelib.core.scene3d.Scene3DTags.isScene(n.tag)) return java.util.Optional.empty();
         long id = n.nodeId();
-        return java.util.Optional.of(new Scene3DControllerImpl(view.ui(), elementId, id, view.ui().getOrCreateScene3dWorld(id)));
+        return java.util.Optional.of(new Scene3DControllerImpl(view.ui(), elementId, id, view.ui().scene3d().getOrCreate(id)));
     }
 
     public Scene3DWorld getOrCreateScene3dWorld(String elementId) {
-        return view.scene3dWorldById(elementId);
+        return view.scene3d().byElementId(elementId);
     }
 
     public RenderBackend backend() {

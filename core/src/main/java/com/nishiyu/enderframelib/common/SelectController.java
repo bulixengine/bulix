@@ -15,13 +15,13 @@ import java.util.function.BiConsumer;
  * <p>座標は文書の CSS px。スレッドセーフではない（ビューの論理のスレッドだけが呼ぶ）。</p>
  */
 public final class SelectController {
-    private final UiView view;
+    private final EngineView view;
     private final UiInput input;
     private final SelectPopup popup = new SelectPopup();
     /** 開閉・ハイライトが変わるたびに増える（ホストが描き直すかを決める）。 */
     private int version;
 
-    SelectController(UiView view, UiInput input) {
+    SelectController(EngineView view, UiInput input) {
         this.view = view;
         this.input = input;
     }

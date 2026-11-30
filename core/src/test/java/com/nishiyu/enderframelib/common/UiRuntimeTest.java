@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Step 5-3: タイマー・リアクティブ状態・pub/sub・canvas が Minecraft なし（コアだけ）で動くことの確認。 */
 class UiRuntimeTest {
 
-    private static UiView load(String html) {
-        UiView view = new UiView("rt");
+    private static EngineView load(String html) {
+        EngineView view = new EngineView("rt");
         view.loadLocalHtml(html, 320, 240);
         return view;
     }
@@ -144,7 +144,7 @@ class UiRuntimeTest {
 
     @Test
     void closingTheViewDropsItsRegistrations() {
-        UiView view = load("<div id='x'></div>");
+        EngineView view = load("<div id='x'></div>");
         view.timers().setInterval(() -> {}, 10);
         view.timers().requestAnimationFrame(t -> {});
         view.dataBindings().add(new UiPubSub.DataBinding("x", "c", "p", "text"));
@@ -158,7 +158,7 @@ class UiRuntimeTest {
 
     @Test
     void stateStoreRewritesThePlaceholdersOfTheView() {
-        UiView view = load("<div id='root'><p id='msg'>Hello {{name}}, count is {{count}}</p></div>");
+        EngineView view = load("<div id='root'><p id='msg'>Hello {{name}}, count is {{count}}</p></div>");
         UiStateStore store = new UiStateStore("rt", () -> view);
         store.set("name", "Alice").set("count", 1);
         store.syncToDom();
@@ -171,7 +171,7 @@ class UiRuntimeTest {
 
     @Test
     void stateStoreWatchersAndSuppliersWork() {
-        UiView view = load("<p id='msg'>{{v}}</p>");
+        EngineView view = load("<p id='msg'>{{v}}</p>");
         UiStateStore store = new UiStateStore("rt", () -> view);
         List<String> seen = new ArrayList<>();
         store.watch("v", seen::add);
@@ -197,8 +197,8 @@ class UiRuntimeTest {
 
     @Test
     void pubSubUpdatesSubscribedViewsOnly() {
-        UiView sub = load("<div><span id='n'>0</span></div>");
-        UiView other = load("<div><span id='n'>0</span></div>");
+        EngineView sub = load("<div><span id='n'>0</span></div>");
+        EngineView other = load("<div><span id='n'>0</span></div>");
         UiPubSub bus = new UiPubSub();
         List<String> sent = new ArrayList<>();
         bus.subscriptionSender = sent::add;
@@ -240,7 +240,7 @@ class UiRuntimeTest {
 
     @Test
     void pubSubReregisteringReplacesTheBinding() {
-        UiView view = load("<span id='n'></span>");
+        EngineView view = load("<span id='n'></span>");
         UiPubSub bus = new UiPubSub();
         bus.registerDataBinding(view, "n", "c1", "a", "text");
         bus.registerDataBinding(view, "n", "c2", "b", "text");

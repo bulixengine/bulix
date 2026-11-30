@@ -27,7 +27,7 @@ public final class TextEditController {
     private static final int MULTI_CLICK_MS = 500;
     private static final double MULTI_CLICK_PX = 4;
 
-    private final UiView view;
+    private final EngineView view;
     private final UiInput input;
     private final Map<HtmlNode, TextEditing.State> states = new WeakHashMap<>();
     private TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
@@ -42,10 +42,10 @@ public final class TextEditController {
     private double lastClickX, lastClickY;
     private int clickCount;
 
-    TextEditController(UiView view, UiInput input) {
+    TextEditController(EngineView view, UiInput input) {
         this.view = view;
         this.input = input;
-        this.clickClock = () -> view.clock.millis();
+        this.clickClock = () -> view.clock().millis();
     }
 
     /** この欄が文字の編集の対象か（{@code <input>} の文字の種類・{@code <textarea>}）。 */
@@ -77,7 +77,7 @@ public final class TextEditController {
 
     /** 連続した押下を数える時計（テストは手で進める時計を渡す）。 */
     public void clickClock(LongSupplier clock) {
-        this.clickClock = clock != null ? clock : () -> view.clock.millis();
+        this.clickClock = clock != null ? clock : () -> view.clock().millis();
     }
 
     /** 全ての欄の状態を捨てる（文書を入れ替えたとき）。 */
@@ -273,6 +273,6 @@ public final class TextEditController {
     }
 
     private FontResolver fonts() {
-        return view.fontResolver();
+        return view.host().fontResolver();
     }
 }

@@ -56,7 +56,7 @@ final class CardGridLive {
 
     /** 第 {@code i} フレームの入力（ホイール 1 段・ポインタ・{@value #TICK_FRAMES} フレームごとの書き換え）。 */
     void step(StandaloneView v, RenderBackend backend, int i) {
-        if (!v.ui().handleScrollLocally(100, 100, 0, -1)) v.ui().handleScrollLocally(100, 100, 0, 1_000_000);
+        if (!v.input().scrolling().wheel(100, 100, 0, -1)) v.input().scrolling().wheel(100, 100, 0, 1_000_000);
         v.mouseMove(100, 100);
         if (Math.floorMod(i, TICK_FRAMES) == 0) update();
     }

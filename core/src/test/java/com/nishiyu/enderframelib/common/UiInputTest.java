@@ -10,7 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Minecraft なしの {@link UiView} + {@link UiInput} だけで、ポインタ・クリック・スクロール・キーが動くことの確認。 */
+/** Minecraft なしの {@link EngineView} + {@link UiInput} だけで、ポインタ・クリック・スクロール・キーが動くことの確認。 */
 class UiInputTest {
 
     private static final String HTML = "<html><head><style>"
@@ -23,25 +23,25 @@ class UiInputTest {
             + "<div id=\"a\" onclick=\"go\"></div><input id=\"cb\" type=\"checkbox\">"
             + "<div id=\"box\"><div id=\"tall\"></div></div></body></html>";
 
-    private static UiView view() {
-        UiView v = new UiView("in");
+    private static EngineView view() {
+        EngineView v = new EngineView("in");
         v.loadLocalHtml(HTML, 320, 240);
         return v;
     }
 
-    private static boolean checked(UiView v, HtmlNode n) {
+    private static boolean checked(EngineView v, HtmlNode n) {
         var st = v.interactionState().get(n);
         return st != null && Boolean.TRUE.equals(st.tri(com.nishiyu.enderframelib.core.css.model.ElementState.CHECKED));
     }
 
     @Test
     void hoverSetsInteractionStateAndRestyles() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             UiInput in = new UiInput(v);
             assertEquals("a", in.hover(20, 20));
             assertEquals("a", in.hoveredId());
             assertEquals("a", v.interactionState().hoveredNode().getId());
-            assertEquals(UiView.InvalidationLevel.RESTYLE, v.invalidationLevel());
+            assertEquals(EngineView.InvalidationLevel.RESTYLE, v.invalidationLevel());
             assertEquals("", in.hover(300, 230));
             assertEquals("", in.hoveredId());
         }
@@ -50,12 +50,12 @@ class UiInputTest {
     @Test
     void clickRunsTheInlineActionThroughTheHook() {
         List<String> actions = new ArrayList<>();
-        try (UiView v = new UiView("in") {
+        try (EngineView v = new EngineView("in", new ViewHost() {
             @Override
-            protected void runInlineAction(HtmlNode node, Event event, String action) {
+            public void runInlineAction(HtmlNode node, Event event, String action) {
                 actions.add(node.getId() + ":" + event.getType() + ":" + action);
             }
-        }) {
+        })) {
             v.loadLocalHtml(HTML, 320, 240);
             UiInput in = new UiInput(v);
             in.press(20, 20, 0, UiInput.Host.NONE);
@@ -68,7 +68,7 @@ class UiInputTest {
 
     @Test
     void clickingACheckboxTogglesIt() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             UiInput in = new UiInput(v);
             HtmlNode cb = v.findNode("cb");
             assertFalse(checked(v, cb));
@@ -80,7 +80,7 @@ class UiInputTest {
 
     @Test
     void wheelScrollsThroughTheInput() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             UiInput in = new UiInput(v);
             HtmlNode box = v.findNode("box");
             in.scroll(10, 110, 0, -1, false, false, false, UiInput.Host.NONE);
@@ -90,7 +90,7 @@ class UiInputTest {
 
     @Test
     void mouseEventsReachTheDocumentListeners() {
-        try (UiView v = view()) {
+        try (EngineView v = view()) {
             UiInput in = new UiInput(v);
             List<String> seen = new ArrayList<>();
             HtmlNode a = v.findNode("a");
@@ -117,7 +117,7 @@ class UiInputTest {
 
     @Test
     void closeClearsInputState() {
-        UiView v = view();
+        EngineView v = view();
         UiInput in = new UiInput(v);
         in.press(20, 20, 0, UiInput.Host.NONE);
         assertNotNull(v.inputState().pressedHit);

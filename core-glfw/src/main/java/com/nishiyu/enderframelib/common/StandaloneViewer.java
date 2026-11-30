@@ -111,7 +111,7 @@ public final class StandaloneViewer {
             StandaloneView view = new StandaloneView(html, w, h);
             setup.accept(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
-                cpu.images(ImageProvider.web()).scene3dWorlds(view::scene3dWorld); // <scene-3d> を描く（GPU 無しはソフトウェアのラスタライザ）
+                cpu.images(ImageProvider.web()).scene3dWorlds(view.scene3d()::world); // <scene-3d> を描く（GPU 無しはソフトウェアのラスタライザ）
                 long t0 = System.currentTimeMillis();
                 view.frame(t0, cpu, true);
                 // http の @font-face は取れてから描き直す（最大 5 秒待つ）
@@ -172,7 +172,7 @@ public final class StandaloneViewer {
         ImageProvider.Web images = ImageProvider.web();
         try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(w, h, 1f, true, "EnderFrameLib", resizable)) {
             StandaloneView view = new StandaloneView(html, w, h).images(images);
-            gl.images(images).clearColor(0xFFFFFFFF).scene3dWorlds(view::scene3dWorld);
+            gl.images(images).clearColor(0xFFFFFFFF).scene3dWorlds(view.scene3d()::world);
             setup.accept(view);
             long window = gl.windowHandle();
             Keys.nameProvider(code -> GLFW.glfwGetKeyName(code, 0)); // 印字キーの表示名は GLFW（配列依存）に聞く

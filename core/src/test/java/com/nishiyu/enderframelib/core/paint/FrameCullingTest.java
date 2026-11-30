@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.common.StandaloneView;
-import com.nishiyu.enderframelib.common.UiView;
+import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -34,7 +34,7 @@ class FrameCullingTest {
 
     /** {@code v} の今の状態を新しい描画器で全面に描いた画素（{@code unculled} なら利用者の平行移動でカリングを切る）。 */
     private static int[] paint(StandaloneView v, boolean unculled, long t) {
-        UiView ui = v.ui();
+        EngineView ui = v.ui();
         if (unculled) ui.setPaintOffset("z", 0.5f, 0f); // 中身の無い節: 描く絵は同じで、組む列は全部
         try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             b.render(ui.renderFrame(null, null, t));
@@ -62,7 +62,7 @@ class FrameCullingTest {
                 assertTrue(java.util.Arrays.equals(paint(v, true, 0), paint(v, false, 0)), "画素 = カリングしない列");
                 float before = scrollY(v);
                 // 真ん中までスクロールしても見える分だけで、入ってきた行が描かれる
-                for (int i = 0; i < 40; i++) v.ui().handleScrollLocally(20, 20, 0, -40); // 内側ならコンテナ、そうでなければ文書
+                for (int i = 0; i < 40; i++) v.input().scrolling().wheel(20, 20, 0, -40); // 内側ならコンテナ、そうでなければ文書
                 v.ui().flushInvalidation();
                 assertTrue(scrollY(v) > before + 500f, "前提: スクロールした " + scrollY(v));
                 int scrolled = composedCount(v, 16);
@@ -79,7 +79,7 @@ class FrameCullingTest {
             long t = 1000;
             v.frame(t, b, true);
             for (int step = 0; step < 12; step++) { // チャンク（32 行）の境目を何度もまたぐ
-                v.ui().handleScrollLocally(20, 20, 0, -7);
+                v.input().scrolling().wheel(20, 20, 0, -7);
                 v.frame(t += 16, b, true);
                 assertTrue(java.util.Arrays.equals(paint(v, true, t), b.pixmap().pixels()), "差分で描いた画素 = カリングしない全面: " + step);
             }
@@ -108,7 +108,7 @@ class FrameCullingTest {
             sb.append("<div><span id=z></span></div>");
             try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK)) {
                 assertTrue(v.ui().hasFrame()); // シーンを組んでから（スクロールの当たりはシーンで取る）
-                v.ui().handleScrollLocally(20, 20, 0, -11); // 文書を 330px（1 段 30px）
+                v.input().scrolling().wheel(20, 20, 0, -11); // 文書を 330px（1 段 30px）
                 v.ui().flushInvalidation();
                 assertEquals(330f, scrollY(v), 0.5f, "前提: 先頭のチャンクがビューポートの上の外");
                 assertTrue(composedCount(v, 0) < TestItems.of(v.ui()).size(), "前提: 先頭のチャンクを飛ばす");
@@ -140,7 +140,7 @@ class FrameCullingTest {
         try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK)) {
             assertTrue(v.ui().hasFrame());
             for (int step = 0; step < 6; step++) {
-                v.ui().handleScrollLocally(20, 20, 0, -10); // 300px ずつ（1 つ目の見出しは貼り付いたまま、行は何チャンクも先）
+                v.input().scrolling().wheel(20, 20, 0, -10); // 300px ずつ（1 つ目の見出しは貼り付いたまま、行は何チャンクも先）
                 v.ui().flushInvalidation();
                 assertTrue(java.util.Arrays.equals(paint(v, true, step), paint(v, false, step)), "貼り付いた見出しの画素 = カリングしない列: " + step);
             }
@@ -150,7 +150,7 @@ class FrameCullingTest {
     @Test
     void userPaintOffsetsComposeEverything() {
         try (StandaloneView v = new StandaloneView(list(400, false), W, H, FontResolver.FALLBACK)) {
-            UiView ui = v.ui();
+            EngineView ui = v.ui();
             int all = TestItems.of(ui).size();
             ui.setPaintOffset("z", 1f, 0f);
             List<TestItem> items = TestItems.drawn(ui.renderFrame(null, null, 0));

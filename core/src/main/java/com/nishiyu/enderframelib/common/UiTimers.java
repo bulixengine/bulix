@@ -12,11 +12,11 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * 1 つの {@link UiView} が持つ {@code requestAnimationFrame} / {@code setTimeout} / {@code setInterval} の登録簿。
+ * 1 つの {@link EngineView} が持つ {@code requestAnimationFrame} / {@code setTimeout} / {@code setInterval} の登録簿。
  * ID はプロセス全体で一意なので、{@code cancel*} は所有者が分からなくても登録簿ごとに試せる。
  * 文書（セッション）を閉じると {@link #clear()} で全登録が消える。
  *
- * <p>タイマーの時刻は持ち主のビューの時計（{@code UiView#clock}。テストは {@code Clock.Manual}）で読む（M3b-4.25a）。実時間の時計を
+ * <p>タイマーの時刻は持ち主のビューの時計（{@code EngineView#clock}。テストは {@code Clock.Manual}）で読む（M3b-4.25a）。実時間の時計を
  * 直に読むと、描くフレームが遅いほど毎フレームにタイマーが入り、テストで決まった時刻に再現できない。</p>
  */
 public final class UiTimers {

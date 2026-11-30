@@ -403,10 +403,10 @@ public class VerticalWritingTest {
         StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             int[] before = frameAfter(view, cpu, 1000);
-            view.ui().setHoveredElement(view.root().getNodeById("h").key());
+            view.ui().edits().hover(view.root().getNodeById("h").key());
             int[] hovered = frameAfter(view, cpu, 1016);
             assertFalse(java.util.Arrays.equals(before, hovered), "ホバーで色が変わる");
-            view.ui().setHoveredElement("");
+            view.ui().edits().hover("");
             assertArrayEquals(before, frameAfter(view, cpu, 1032));
         } finally {
             view.close();

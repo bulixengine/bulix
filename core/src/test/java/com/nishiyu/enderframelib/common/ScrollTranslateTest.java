@@ -160,7 +160,7 @@ public class ScrollTranslateTest {
                 // 減速は経過時間で進む。数フレーム回して、減速の途中の状態も比べる
                 for (int f = 0, n = 1 + rnd.nextInt(3); f < n; f++) {
                     now += 16 + rnd.nextInt(40);
-                    if (!nodes) view.ui().markInvalidation(UiView.InvalidationLevel.RELAYOUT); // 毎回作り直す側
+                    if (!nodes) view.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT); // 毎回作り直す側
                     view.frame(now, backend, true);
                     for (int spin = 0; spin < 2000 && (view.ui().rootW() != view.width() || view.ui().rootH() != view.height()); spin++) {
                         try {

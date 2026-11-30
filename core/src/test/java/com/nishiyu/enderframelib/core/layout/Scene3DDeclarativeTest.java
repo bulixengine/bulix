@@ -27,7 +27,7 @@ class Scene3DDeclarativeTest {
     }
 
     private static Scene3DWorld world(StandaloneView v) {
-        Scene3DWorld w = v.ui().scene3dWorldById("s");
+        Scene3DWorld w = v.ui().scene3d().byElementId("s");
         assertNotNull(w, "scene-3d の世界ができている");
         return w;
     }
@@ -178,7 +178,7 @@ class Scene3DDeclarativeTest {
         s.parent.removeChild(s);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
-        assertNull(v.ui().scene3dWorldById("s"), "要素が無い");
+        assertNull(v.ui().scene3d().byElementId("s"), "要素が無い");
     }
 
     /** シーンの無い文書は、節が新しく作られないかぎり文書を歩かない。あとから入れた scene-3d は次のフレームで拾う。 */
@@ -189,7 +189,7 @@ class Scene3DDeclarativeTest {
             v.ui().requestRestyle();
             v.ui().flushInvalidation();
         }
-        assertNull(v.ui().scene3dWorldById("late"));
+        assertNull(v.ui().scene3d().byElementId("late"));
         HtmlNode holder = v.ui().findNode("p").parent;
         com.nishiyu.enderframelib.core.dom.node.HtmlElement scene = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("scene-3d");
         scene.setAttribute("id", "late");
@@ -197,6 +197,6 @@ class Scene3DDeclarativeTest {
         holder.appendChild(scene);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
-        assertNotNull(v.ui().scene3dWorldById("late"), "あとから入れた scene-3d の世界ができる");
+        assertNotNull(v.ui().scene3d().byElementId("late"), "あとから入れた scene-3d の世界ができる");
     }
 }
