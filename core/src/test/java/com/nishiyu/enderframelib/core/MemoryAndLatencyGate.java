@@ -29,10 +29,16 @@ import java.util.zip.ZipFile;
  * Engine v3 メモリ・レイテンシ回帰ゲート（計画書 §3.1 Phase M0）。
  *
  * <p>内部カウンタ（{@code memo*}）を一切参照せず、外から観測できる「保持ヒープ（MB）」と「交互 A/B 実行時間（ms）」のみを監視する。</p>
+ * <p><b>latency は基準の仕事との比で判定する</b>（計画書 §1.6 決定 T。M3b-5a）: 場面の子 JVM は場面を測る前に同じ JVM で
+ * {@link ReferenceWork}（エンジンに依らない決まった計算）を測り、場面の 1 フレーム ÷ 基準の仕事 1 回の比を出す。基準の表の
+ * {@code latency:*} の行は比と上限の比を持ち（絶対値の ms は記録の欄）、判定は比で毎回行う。セッションの差（±40%）は分子と
+ * 分母に同じく掛かるので消える。</p>
  * <ul>
- *   <li>{@code ./gradlew :core:memoryAndLatencyGate}: 全再計算・差分シナリオのヒープ保持量と交互 A/B 実行時間を検査する。</li>
+ *   <li>{@code ./gradlew :core:memoryAndLatencyGate}: 全再計算・差分シナリオのヒープ保持量・交互 A/B・latency の比を検査する。</li>
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.update}: 現在の実測値で基準値ファイルを更新する。</li>
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.base=HEAD~1}: 指定コミットと作業ツリーの交互 A/B 比較を行う。</li>
+ *   <li>{@code -Pgate.stages}: latency の行ごとに 1 フレームの段の内訳（箱の木・レイアウト・シーン・描画）も出す（M3b-5a の測り直し）。
+ *       {@code -Pgate.backend=gl} は描画器を GL（見えない窓）にする。どちらも内訳を見るためのもので、判定には使わない。</li>
  * </ul>
  */
 public final class MemoryAndLatencyGate {
@@ -91,6 +97,18 @@ public final class MemoryAndLatencyGate {
     private static String lastLatencyLine = "";
 
     record BaselineEntry(double valueMbOrMs, double maxAllowed) {}
+
+    /** latency の 1 行: 場面の 1 フレーム（ms）・基準の仕事 1 回（ms）・その比（各ラウンドの比の中央値）。 */
+    record LatencyResult(double ms, double refMs, double ratio) {}
+
+    /** latency の子 JVM の 1 回: 場面の 1 フレームの平均（ms）と同じ JVM の基準の仕事（ms。旧版の子 JVM は出さないので NaN）。 */
+    record LatencySample(double meanMs, double refMs) {}
+
+    /** 基準の仕事の測り方（{@link ReferenceWork#medianMs}）: 暖機の回数と測る回数。 */
+    private static final int REF_WARMUP = 80;
+    private static final int REF_REPS = 41;
+    /** 直前の子 JVM の段の内訳の行（{@code -Pgate.stages}）。 */
+    private static String lastStagesLine = "";
 
     private static final class NullBackend implements RenderBackend {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) { }
@@ -340,29 +358,39 @@ public final class MemoryAndLatencyGate {
     }
 
     private static void runChildLatency(String doc, String scenario, String mode, int warmup, int frames) throws IOException {
+        // 基準の仕事は場面の前に、まだ何も持たない JVM で測る（場面の後だと、重い文書の残したヒープの形が基準を 1〜2 割ずらした。決定 T）。
+        // エンジンの型も JDK の共有の呼び出し口も使わないので、場面の側の JIT の型の記録を汚さない
+        double refMs = ReferenceWork.medianMs(REF_WARMUP, REF_REPS);
+        System.gc();
         String html = loadHtml(doc);
         boolean forceFull = mode.equals("full");
-        // 描画まで含めた 1 フレーム（M3b-4c-2b-2a。CPU の描画器で差分描画する。列の組み立ては 4c-2b-2b から描画の中へ移る）
-        com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend backend =
-                new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
+        boolean stages = Boolean.getBoolean("gate.stages");
+        // 描画まで含めた 1 フレーム（M3b-4c-2b-2a。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
+        RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
+                ? new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f)
+                : new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
+        RenderBackend backend = stages ? new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw) : raw;
         StandaloneView[] view = {new StandaloneView(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
         long[] now = {1000};
         view[0].frame(now[0], backend, true);
         ScenarioTarget t = ScenarioTarget.find(view[0], doc);
         double[] ms = new double[frames];
         for (int i = -warmup; i < frames; i++) {
+            if (i == 0 && stages) GateStages.start();
             long t0 = System.nanoTime();
             step(scenario, view, backend, t, now, i, html, forceFull);
             long t1 = System.nanoTime();
             if (i >= 0) ms[i] = (t1 - t0) / 1e6;
         }
+        if (stages) GateStages.stop();
         view[0].close();
         backend.close();
         double sum = 0;
         for (double v : ms) sum += v;
         Arrays.sort(ms);
-        System.out.printf(Locale.ROOT, "LATENCY scenario=%s:%s mode=%s meanMs=%.4f p50Ms=%.4f p99Ms=%.4f%n",
-                doc, scenario, mode, sum / frames, ms[frames / 2], ms[Math.min(frames - 1, (int) Math.ceil(frames * 0.99) - 1)]);
+        System.out.printf(Locale.ROOT, "LATENCY scenario=%s:%s mode=%s meanMs=%.4f p50Ms=%.4f p99Ms=%.4f refMs=%.4f%n",
+                doc, scenario, mode, sum / frames, ms[frames / 2], ms[Math.min(frames - 1, (int) Math.ceil(frames * 0.99) - 1)], refMs);
+        if (stages) System.out.println(GateStages.line(doc + ":" + scenario, frames, sum / frames));
     }
 
     // ---- 統計・判定ヘルパ（単体テストからも利用） ----
@@ -390,6 +418,27 @@ public final class MemoryAndLatencyGate {
         return failures;
     }
 
+    /** latency の比の判定（決定 T）: 比が基準の表の上限の比を超えたら失敗。基準の行が無ければ失敗（-Pgate.update で足す）。 */
+    static List<String> checkLatencyRatios(Map<String, LatencyResult> measured, Map<String, BaselineEntry> baseline) {
+        List<String> failures = new ArrayList<>();
+        for (var e : measured.entrySet()) {
+            BaselineEntry b = baseline.get(e.getKey());
+            LatencyResult r = e.getValue();
+            if (b == null) {
+                failures.add(e.getKey() + ": latency の基準値が無い（-Pgate.update で追加）");
+            } else if (!(r.ratio() <= b.maxAllowed())) {
+                failures.add(String.format(Locale.ROOT, "%s: 基準の仕事との比 %.3f > 上限 %.3f（基準 %.3f。%.4f ms ÷ 基準の仕事 %.4f ms）",
+                        e.getKey(), r.ratio(), b.maxAllowed(), b.valueMbOrMs(), r.ms(), r.refMs()));
+            }
+        }
+        return failures;
+    }
+
+    /** 基準の表に書く latency の上限の比: 実測の 2 倍＋3 ms（以前の絶対値の上限と同じ幅を、測った時の基準の仕事で比に直す）。 */
+    static double latencyCeilingRatio(LatencyResult r) {
+        return r.ratio() * 2.0 + 3.0 / r.refMs();
+    }
+
     static List<String> checkAbComparison(String label, double[] baseRounds, double[] curRounds, double maxRatio) {
         double baseMed = median(baseRounds);
         double curMed = median(curRounds);
@@ -408,7 +457,7 @@ public final class MemoryAndLatencyGate {
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] p = line.split("\\|");
-            if (p.length < 3) continue;
+            if (p.length < 3) continue; // 4 欄目（latency の ms と基準の仕事の ms）は記録だけ
             out.put(p[0].trim(), new BaselineEntry(Double.parseDouble(p[1].trim()), Double.parseDouble(p[2].trim())));
         }
         return out;
@@ -427,17 +476,28 @@ public final class MemoryAndLatencyGate {
         throw new IllegalStateException("HEAP 出力不正: " + line);
     }
 
-    private static double spawnLatency(String cp, String doc, String scenario, String mode, int warmup, int frames)
+    private static LatencySample spawnLatency(String cp, String doc, String scenario, String mode, int warmup, int frames)
             throws IOException, InterruptedException {
-        List<String> cmd = List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
-                "-Denderframe.threads=1", "-Xmx1g", "-cp", cp, MemoryAndLatencyGate.class.getName(),
-                "child", "latency", doc, scenario, mode, String.valueOf(warmup), String.valueOf(frames));
+        List<String> cmd = new ArrayList<>(List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                "-Denderframe.threads=1", "-Xmx1g"));
+        if (Boolean.getBoolean("gate.stages")) cmd.add("-Dgate.stages=true");
+        if (System.getProperty("gate.backend") != null) cmd.add("-Dgate.backend=" + System.getProperty("gate.backend"));
+        cmd.addAll(List.of("-cp", cp, MemoryAndLatencyGate.class.getName(),
+                "child", "latency", doc, scenario, mode, String.valueOf(warmup), String.valueOf(frames)));
         String line = runChildAndFind(cmd, "LATENCY ");
         lastLatencyLine = line;
+        return parseLatency(line);
+    }
+
+    /** 子 JVM の LATENCY 行を読む（旧版の子 JVM は refMs を出さないので NaN）。 */
+    static LatencySample parseLatency(String line) {
+        double mean = Double.NaN, ref = Double.NaN;
         for (String tok : line.split("\\s+")) {
-            if (tok.startsWith("meanMs=")) return Double.parseDouble(tok.substring(7));
+            if (tok.startsWith("meanMs=")) mean = Double.parseDouble(tok.substring(7));
+            if (tok.startsWith("refMs=")) ref = Double.parseDouble(tok.substring(6));
         }
-        throw new IllegalStateException("LATENCY 出力不正: " + line);
+        if (Double.isNaN(mean)) throw new IllegalStateException("LATENCY 出力不正: " + line);
+        return new LatencySample(mean, ref);
     }
 
     private static String javaBin() {
@@ -451,6 +511,7 @@ public final class MemoryAndLatencyGate {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) {
                 if (line.startsWith(prefix)) found = line;
+                else if (line.startsWith("STAGES ")) lastStagesLine = line;
                 else if (tail.length() < 4000) tail.append(line).append('\n');
             }
         }
@@ -495,11 +556,11 @@ public final class MemoryAndLatencyGate {
             double[] fullRounds = new double[AB_ROUNDS], incRounds = new double[AB_ROUNDS];
             for (int round = 0; round < AB_ROUNDS; round++) {
                 if ((round & 1) == 0) {
-                    fullRounds[round] = spawnLatency(cp, r[0], r[1], "full", warm, frames);
-                    incRounds[round] = spawnLatency(cp, r[0], r[1], "inc", warm, frames);
+                    fullRounds[round] = spawnLatency(cp, r[0], r[1], "full", warm, frames).meanMs();
+                    incRounds[round] = spawnLatency(cp, r[0], r[1], "inc", warm, frames).meanMs();
                 } else {
-                    incRounds[round] = spawnLatency(cp, r[0], r[1], "inc", warm, frames);
-                    fullRounds[round] = spawnLatency(cp, r[0], r[1], "full", warm, frames);
+                    incRounds[round] = spawnLatency(cp, r[0], r[1], "inc", warm, frames).meanMs();
+                    fullRounds[round] = spawnLatency(cp, r[0], r[1], "full", warm, frames).meanMs();
                 }
             }
             abBase.put(key, fullRounds);
@@ -509,19 +570,24 @@ public final class MemoryAndLatencyGate {
                     key, median(incRounds), median(fullRounds), median(incRounds) / median(fullRounds));
         }
 
-        Map<String, Double> latMeasured = new LinkedHashMap<>();
+        Map<String, LatencyResult> latMeasured = new LinkedHashMap<>();
         for (String[] r : LATENCY_RUNS) {
             String key = "latency:" + r[0] + ":" + r[1];
             if (!only.isEmpty() && !key.contains(only)) continue;
             int warm = Integer.parseInt(r[2]), frames = Integer.parseInt(r[3]);
-            double[] rounds = new double[AB_ROUNDS];
+            double[] rounds = new double[AB_ROUNDS], refs = new double[AB_ROUNDS], ratios = new double[AB_ROUNDS];
             for (int round = 0; round < AB_ROUNDS; round++) {
-                rounds[round] = spawnLatency(cp, r[0], r[1], "inc", warm, frames);
+                LatencySample s = spawnLatency(cp, r[0], r[1], "inc", warm, frames);
+                rounds[round] = s.meanMs();
+                refs[round] = s.refMs();
+                ratios[round] = s.meanMs() / s.refMs();
+                if (!lastStagesLine.isEmpty()) System.out.println("  " + lastStagesLine);
+                lastStagesLine = "";
             }
-            double med = median(rounds);
-            latMeasured.put(key, med);
-            System.out.printf(Locale.ROOT, "GATE %-34s median=%.4f ms%s%n", key, med,
-                    NEW_SCENARIOS.contains(r[1]) ? "  (last round: " + lastLatencyLine.replaceAll(".*mode=\\S+ ", "") + ")" : "");
+            LatencyResult res = new LatencyResult(median(rounds), median(refs), median(ratios));
+            latMeasured.put(key, res);
+            System.out.printf(Locale.ROOT, "GATE %-34s median=%.4f ms  ref=%.4f ms  ratio=%.3f%s%n", key, res.ms(), res.refMs(), res.ratio(),
+                    NEW_SCENARIOS.contains(r[1]) ? "  (last round: " + lastLatencyLine.replaceAll(".*mode=\\S+ ", "").replaceAll(" refMs=\\S+", "") + ")" : "");
         }
 
         if (!baseRef.isEmpty()) {
@@ -532,7 +598,8 @@ public final class MemoryAndLatencyGate {
             if (!only.isEmpty()) throw new IllegalArgumentException("gate.only と gate.update は併用不可");
             StringBuilder sb = new StringBuilder();
             sb.append("# MemoryAndLatencyGate 基準値（キー | 基準値 | 上限）。./gradlew :core:memoryAndLatencyGate -Pgate.update で更新。\n");
-            sb.append("# 内部カウンタ（memo*）不使用。ヒープは MB、交互 A/B は inc/full 比または ms。\n");
+            sb.append("# 内部カウンタ（memo*）不使用。ヒープは MB、交互 A/B は inc/full 比。\n");
+            sb.append("# latency は 基準の仕事（ReferenceWork）との比 | 上限の比 | 記録（1 フレームの ms・基準の仕事の ms）。上限は実測の 2 倍＋3 ms を比に直した値（決定 T）。\n");
             for (var e : heapMeasured.entrySet()) {
                 double ceil = Math.max(e.getValue() * (1.0 + DEFAULT_HEAP_SLACK_PCT) + DEFAULT_HEAP_SLACK_MB, e.getValue() + 2.0);
                 sb.append(String.format(Locale.ROOT, "%s | %.3f | %.3f%n", e.getKey(), e.getValue(), ceil));
@@ -542,7 +609,9 @@ public final class MemoryAndLatencyGate {
                 sb.append(String.format(Locale.ROOT, "%s | %.4f | %.4f%n", e.getKey(), ratio, abMaxRatio.get(e.getKey())));
             }
             for (var e : latMeasured.entrySet()) {
-                sb.append(String.format(Locale.ROOT, "%s | %.4f | %.4f%n", e.getKey(), e.getValue(), e.getValue() * 2.0 + 3.0));
+                LatencyResult r = e.getValue();
+                sb.append(String.format(Locale.ROOT, "%s | %.4f | %.4f | ms=%.4f ref=%.4f%n",
+                        e.getKey(), r.ratio(), latencyCeilingRatio(r), r.ms(), r.refMs()));
             }
             Files.writeString(BASELINE, sb.toString(), StandardCharsets.UTF_8);
             System.out.println("MEMORY_AND_LATENCY_GATE baseline updated: " + BASELINE);
@@ -556,15 +625,7 @@ public final class MemoryAndLatencyGate {
             double limit = b != null ? b.maxAllowed() : abMaxRatio.get(e.getKey());
             failures.addAll(checkAbComparison(e.getKey(), abBase.get(e.getKey()), e.getValue(), limit));
         }
-        if (Boolean.getBoolean("gate.enforceTiming")) {
-            for (var e : latMeasured.entrySet()) {
-                BaselineEntry b = baseline.get(e.getKey());
-                if (b != null && e.getValue() > b.maxAllowed()) {
-                    failures.add(String.format(Locale.ROOT, "%s: レイテンシ超過 %.4f ms > 上限 %.4f ms",
-                            e.getKey(), e.getValue(), b.maxAllowed()));
-                }
-            }
-        }
+        failures.addAll(checkLatencyRatios(latMeasured, baseline));
         if (failures.isEmpty()) {
             System.out.println("MEMORY_AND_LATENCY_GATE OK");
             return;
@@ -594,11 +655,11 @@ public final class MemoryAndLatencyGate {
                 double[] baseRounds = new double[AB_ROUNDS], curRounds = new double[AB_ROUNDS];
                 for (int round = 0; round < AB_ROUNDS; round++) {
                     if ((round & 1) == 0) {
-                        baseRounds[round] = spawnLatency(baseCp, r[0], r[1], "inc", warm, frames);
-                        curRounds[round] = spawnLatency(curCp, r[0], r[1], "inc", warm, frames);
+                        baseRounds[round] = spawnLatency(baseCp, r[0], r[1], "inc", warm, frames).meanMs();
+                        curRounds[round] = spawnLatency(curCp, r[0], r[1], "inc", warm, frames).meanMs();
                     } else {
-                        curRounds[round] = spawnLatency(curCp, r[0], r[1], "inc", warm, frames);
-                        baseRounds[round] = spawnLatency(baseCp, r[0], r[1], "inc", warm, frames);
+                        curRounds[round] = spawnLatency(curCp, r[0], r[1], "inc", warm, frames).meanMs();
+                        baseRounds[round] = spawnLatency(baseCp, r[0], r[1], "inc", warm, frames).meanMs();
                     }
                 }
                 List<String> bad = checkAbComparison(key, baseRounds, curRounds, maxRatio);
