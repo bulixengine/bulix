@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.layout;
 
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.atomic.AtomicLong;
@@ -11,9 +10,10 @@ import java.util.function.LongConsumer;
 /**
  * 独立した兄弟部分木（再スタイル・測定・配置・変更マーク・後片付け）を並列実行するための共通プール。
  *
- * <p>{@code -Denderframe.layout.noparallel=true} で直列実行へ切り替えられ（起動時に決まる）、
- * 並列・直列の結果の等価性検証に使う。ワーカー数は {@code -Denderframe.threads=N} か {@link #setWorkerThreads} で決める。
- * ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じプールを使う。</p>
+ * <p>ワーカー数はホストが {@link #setWorkerThreads} で決める（1 なら直列。結果はワーカー数に依らない）。エンジンの本体は
+ * システムプロパティを読まない: {@code -Denderframe.threads=N} を読むのはホスト（MOD）と計測の入口だけ（M3b-4.31）。
+ * ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じプールを使う。プロセスで共有する池の扱いは M4 の可変の static の
+ * 棚卸しで決める。</p>
  */
 public final class LayoutTaskPool {
 
@@ -30,19 +30,26 @@ public final class LayoutTaskPool {
         }
     }
 
-    private static volatile ForkJoinPool pool = createPool(defaultThreads());
+    /** 最初に使うときに作る（ホストが先に {@link #setWorkerThreads} を呼べばその数で作り、既定の池を作ってから作り直さない）。 */
+    private static volatile ForkJoinPool pool;
     private static final AtomicLong PARALLEL_DISPATCHES = new AtomicLong();
 
     private LayoutTaskPool() {}
 
     /**
-     * 既定のワーカー数。{@code -Denderframe.threads=N} があればその値（1 以下は直列）、無ければ論理コア数 − 1。
-     * ゲームなど他の処理とコアを分け合うホストは、小さい値を指定するか {@link #setWorkerThreads} で実行時に変える。
+     * 既定のワーカー数（論理コア数 − 1）。ゲームなど他の処理とコアを分け合うホストは {@link #setWorkerThreads} で変える。
      */
     public static int defaultThreads() {
-        Integer configured = EngineFlags.THREADS;
-        if (configured != null) return Math.max(1, configured);
         return Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
+    }
+
+    private static ForkJoinPool pool() {
+        ForkJoinPool p = pool;
+        if (p != null) return p;
+        synchronized (LayoutTaskPool.class) {
+            if (pool == null) pool = createPool(defaultThreads());
+            return pool;
+        }
     }
 
     private static ForkJoinPool createPool(int threads) {
@@ -56,14 +63,14 @@ public final class LayoutTaskPool {
     public static synchronized void setWorkerThreads(int threads) {
         int n = Math.max(1, threads);
         ForkJoinPool old = pool;
-        if (old.getParallelism() == n) return;
+        if (old != null && old.getParallelism() == n) return;
         pool = createPool(n);
-        old.shutdown();
+        if (old != null) old.shutdown();
     }
 
     /** 推奨されるワーカー並列数。 */
     public static int workerCount() {
-        return Math.max(1, pool.getParallelism());
+        return Math.max(1, pool().getParallelism());
     }
 
     /** 並列プールへディスパッチした累計回数（テスト・計測用）。 */
@@ -98,9 +105,9 @@ public final class LayoutTaskPool {
 
     /**
      * 1 つの並列区間を、加わるスレッド 1 本あたり何個の仕事に割るか。1 本に 1 個だと、起きるのが遅いワーカーの分を
-     * 他のスレッドが拾えず待つ。{@code -Denderframe.split=N} で変えられる（計測用）。
+     * 他のスレッドが拾えず待つ。
      */
-    static final int SPLIT_PER_PARTICIPANT = Math.max(1, EngineFlags.SPLIT_PER_PARTICIPANT);
+    static final int SPLIT_PER_PARTICIPANT = 4;
 
     /** {@link #forRange} に渡す粒度: {@code n} 件を {@link #SPLIT_PER_PARTICIPANT} × 加わる本数に割る（{@code minGrain} 件以上）。 */
     public static int grainFor(int n, int minGrain) {
@@ -119,7 +126,7 @@ public final class LayoutTaskPool {
      */
     public static void forEachIndex(int count, IntConsumer task) {
         if (count <= 0) return;
-        ForkJoinPool p = pool;
+        ForkJoinPool p = pool();
         if (count == 1 || p.getParallelism() <= 1 || inWorker()) {
             for (int i = 0; i < count; i++) task.accept(i);
             return;
@@ -251,8 +258,8 @@ public final class LayoutTaskPool {
     public static void forRange(int count, int minGrain, Consumer<Runnable> scopeRunner, IntConsumer task) {
         if (count <= 0) return;
         int grain = Math.max(1, minGrain);
-        ForkJoinPool p = pool;
-        if (!EngineFlags.LAYOUT_PARALLEL || count < Math.max(PARALLEL_THRESHOLD, grain * 2)
+        ForkJoinPool p = pool();
+        if (count < Math.max(PARALLEL_THRESHOLD, grain * 2)
                 || p.getParallelism() <= 1 || inWorker()) {
             for (int i = 0; i < count; i++) {
                 task.accept(i);
@@ -274,8 +281,8 @@ public final class LayoutTaskPool {
     public static void forChunks(int itemCount, int desiredChunks, Consumer<Runnable> scopeRunner, LongConsumer consumer) {
         if (itemCount <= 0) return;
         int chunks = Math.max(1, Math.min(desiredChunks, itemCount));
-        ForkJoinPool p = pool;
-        if (!EngineFlags.LAYOUT_PARALLEL || itemCount < PARALLEL_THRESHOLD || chunks <= 1
+        ForkJoinPool p = pool();
+        if (itemCount < PARALLEL_THRESHOLD || chunks <= 1
                 || p.getParallelism() <= 1 || inWorker()) {
             consumer.accept(packSpan(0, 0, itemCount));
             return;

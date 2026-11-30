@@ -26,7 +26,7 @@ import java.util.concurrent.Future;
  * <pre>
  * ./gradlew :core:costGate                        判定（赤なら終了コード 1）
  * ./gradlew :core:costGate -Pcostgate.update      基準値を書き換える（git diff を目で確認してからコミット）
- * ./gradlew :core:costGate -Pcostgate.jvmArgs="-Denderframe.layout.nofitreuse=true"   子 JVM へ引数を足す（ゲートが効くことの確認用）
+ * ./gradlew :core:costGate -Pcostgate.jvmArgs="-Dprofile.disable=..."   子 JVM へ引数を足す（ゲートが効くことの確認用）
  * </pre>
  * 確保量が減った場合も赤にする（基準値を更新して、良くなった値を固定するため）。
  */
@@ -177,7 +177,6 @@ public final class CostGateMain {
         cmd.add("-Dfile.encoding=UTF-8");
         cmd.add("-Dstdout.encoding=UTF-8");
         cmd.add("-Denderframe.threads=1");
-        cmd.add("-Denderframe.kernel.stats=true");
         cmd.add("-Xmx1g");
         if (!extraJvmArgs.isEmpty()) cmd.addAll(List.of(extraJvmArgs.split("\\s+")));
         cmd.add("-cp");

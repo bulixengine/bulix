@@ -10,19 +10,14 @@ import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 解析済みスタイルシートの雛形のキャッシュ（{@link com.nishiyu.enderframelib.core.kernel.Shortcut#SHEET_CACHE}）が、毎回解析する場合と
+ * 解析済みスタイルシートの雛形のキャッシュ（{@link DocumentLoader#buildStyleSheet}。M3b-4.31 で切り替えを消し、比較の基準は雛形を使わない解析
+ * {@code parseStyleSheet} か、雛形を捨てた直後の 1 回目）が、毎回解析する場合と
  * 同じシート・同じ描画を返し、写しどうしが互いに影響しないこと。
  */
 class StyleSheetTemplateCacheTest {
-
-    @AfterEach
-    void restore() {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(true);
-    }
 
     /** シートの中身を、規則の順・詳細度・宣言・状態・メディア・レイヤーまで文字列にする。 */
     private static String dump(StyleSheet sheet) {
@@ -59,9 +54,8 @@ class StyleSheetTemplateCacheTest {
     @Test
     void cachedSheetsHaveTheSameContentAsFreshlyParsedOnes() {
         for (int[] vp : new int[][]{{320, 200}, {800, 600}, {200, 200}}) {
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(false);
-            String fresh = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1]));
-            com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(true);
+            String fresh = dump(DocumentLoader.parseStyleSheet(null, CSS, vp[0], vp[1]));
+            DocumentLoader.clearSheetTemplates();
             String first = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形を作る
             String second = dump(DocumentLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形の写し
             assertEquals(fresh, first, "初回 @" + vp[0]);
@@ -71,7 +65,6 @@ class StyleSheetTemplateCacheTest {
 
     @Test
     void copiesAreIndependent() {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(true);
         StyleSheet a = DocumentLoader.buildStyleSheet(CSS, 800, 600);
         StyleSheet b = DocumentLoader.buildStyleSheet(CSS, 800, 600);
         StyleSheet c = DocumentLoader.buildStyleSheet(CSS, 800, 600);
@@ -104,7 +97,7 @@ class StyleSheetTemplateCacheTest {
     }
 
     private static List<TestItem> render(String html, int w, int h, boolean cache) {
-        com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.set(cache);
+        if (!cache) DocumentLoader.clearSheetTemplates(); // 捨てた直後の 1 回目は解析し直した結果そのもの（雛形の写しではない）
         StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
         return new ArrayList<>(TestItems.of(v.ui()));

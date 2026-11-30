@@ -252,7 +252,7 @@ guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms。Res
 
 ### ワーカー数への依存（`font-size` の変更・GL・内蔵の簡易書体）
 
-レイアウトの並列実行は論理コア数 − 1 本のワーカーを使う（`-Denderframe.threads=N` / `EnderEngine.workerThreads(n)` で変えられる）。
+レイアウトの並列実行は論理コア数 − 1 本のワーカーを使う（`EnderEngine.workerThreads(n)` で変えられる。計測の入口と MOD は起動引数 `-Denderframe.threads=N` を読んでそこへ渡す。エンジンの本体は読まない〔M3b-4.31〕）。
 2026-11-18（B11）から、並列区間を始めた描画スレッドも仕事を取るので、ワーカー N 本で N+1 本が働く。varied-list-2000 の行は B11 後の 3 回の中央値（範囲）、large-list-2000 の行は B11 前の値。
 ゲームなど他の処理とコアを分け合うホストでは、下の表の小さいワーカー数の行が実際の値に近い。
 
@@ -359,8 +359,8 @@ Chrome の `open`（`srcdoc` の設定 → load → レイアウトの強制）�
 時間は機械と負荷で揺れるため、`:core` の回帰は以下の 2 つの独立ゲートで判定する（どちらも毎回の CI で回る）。
 
 1. **`./gradlew :core:costGate`**: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（`cpu` の行のみソフトウェア描画）で代表シナリオを測り、基準値（`core/src/bench-crossengine/costgate-baseline.txt`）と 1 フレームの確保量（±5%）と描画経路の回数（完全一致）を比べる（旧 `memo*` / `memoCeil` 判定は Phase M0 で撤去）。
-   - 近道を 1 つ無効にすると赤になる: `-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true` で `child` の確保量が +141%・+178%、`-Denderframe.layout.notentative=true` で showcase の `text` が +1,753%、`-Denderframe.css.noshare=true` で `style` が +46%。
+   - 近道を 1 つ無効にすると赤になる（M2c より前の記録。これらの近道と切り替えの表は M2c〜M3b-4.31 で消した）: `-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true` で `child` の確保量が +141%・+178%、`-Denderframe.layout.notentative=true` で showcase の `text` が +1,753%、`-Denderframe.css.noshare=true` で `style` が +46%。
    - **見ていないもの**: 描画バックエンドの中（GPU の差分再生・ソフトウェアの損傷範囲）。そこは画素の一致テスト（`GlDamageParityTest` ほか）が番をする。
 2. **`./gradlew :core:memoryAndLatencyGate`**: Phase M0 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（`core/src/test/resources/memory-latency-baseline.txt`、更新は `-Pgate.update`）の上限を超えていないかを判定する。
    - **デモの診断（ゲートではない）**: `./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]"`（M3b-4.27a）がデモの `CatalogApp`（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。`open 6` で開く時間、`-Pcatalog.jfr=…` で JFR。ゲートの `card-grid-3000:scrolllive` はこの場面をゲートの文書に移したもの。
-   - **単体検査**: `./gradlew :core:test --tests '*ArchitectureHealthTest'` がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・`:core` 純度・既存 `Shortcut`（35 個凍結）/`EngineFlags`（45 個凍結）の新規追加禁止を監視する。
+   - **単体検査**: `./gradlew :core:test --tests '*ArchitectureHealthTest'` がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・`:core` 純度と、プロセス共有の切り替えの表 `Shortcut`/`EngineFlags`（M0 で凍結し、M3b-4.31 で型ごと消した）が戻らないことを監視する。

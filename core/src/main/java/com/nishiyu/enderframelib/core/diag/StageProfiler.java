@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.diag;
 
 import com.nishiyu.enderframelib.core.kernel.Clock;
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,7 +11,7 @@ import java.util.Locale;
  * 描画パイプラインの段ごとの所要時間（と、望めば割り当て量）を集める、切り替え式の計測器。
  *
  * <p><b>無効のときの費用</b>: {@link #begin} は volatile の読みが 1 回だけで 0 を返し、{@link #end} は {@code t0 == 0} を見て戻る
- * （時計も配列も触らない）。既定は無効で、{@code -Denderframe.profile=true} か {@link #enable} で有効にする。
+ * （時計も配列も触らない）。既定は無効で、{@link #enable} で有効にする（起動時から有効にしたいホストは自分の設定を読んで呼ぶ。MOD は {@code -Denderframe.profile=true}）。
  * 有効なときも画面の出力・描画結果には一切影響しない（時間を記録するだけ）。
  *
  * <p><b>使い方</b>:
@@ -33,8 +32,8 @@ public final class StageProfiler {
 
     private static final int RING = 1024;
 
-    private static volatile boolean enabled = EngineFlags.PROFILE;
-    private static volatile boolean trackAllocations = EngineFlags.PROFILE_ALLOC;
+    private static volatile boolean enabled;
+    private static volatile boolean trackAllocations;
 
     private static final Stats[] STATS = new Stats[PipelineStage.values().length];
     /** 段ごとの「開始時の割り当て済みバイト」。段を入れ子にしない前提で、スレッドごとに 1 つ持つ。 */

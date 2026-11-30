@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  *       A7（{@code LayoutBox}）の合否線に使う。</li>
  *   <li><b>methods</b>: 最上位の型が宣言するメソッドの数（合成・橋渡しのメソッド〔ラムダの本体など〕は除く）。神クラスの目安。</li>
  *   <li><b>setters</b>: {@code public static void setXxx(...)}。static な配線（A13・S1 で 0 にする）。</li>
- *   <li><b>pubStatic</b>: public static で final でない欄。グローバルな切り替え・状態（S1 で {@code EngineFlags} へ移す）。</li>
+ *   <li><b>pubStatic</b>: public static で final でない欄。グローバルな切り替え・状態（S1 で設定の読み口へ集め、M3b-4.31 で読む所の設定にした）。</li>
  * </ol>
  * どれかが 0 でない（methods は {@value #METHODS_FREE} を超える）ファイルは {@code class-shape-ceilings.txt} に載せ、値を上限にする。
  * 表に無いファイルは pubMut・setters・pubStatic が 0、methods が {@value #METHODS_FREE} 以下。

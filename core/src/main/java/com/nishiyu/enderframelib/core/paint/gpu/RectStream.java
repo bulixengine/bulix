@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gpu;
 
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
@@ -49,6 +48,21 @@ public final class RectStream implements AutoCloseable {
     private final float[] trs = new float[4];
     private GpuClip[] lastClips;
     private int lastA, lastB, lastC, lastD;
+
+    /** 既定の初期容量（図形数）。 */
+    static final int DEFAULT_CAPACITY = 16384;
+
+    /** 既定の容量で開く。作れない環境（拡張・メモリが無い）なら null を返し、図形は全て CPU の画素へ描く。ホストの文脈の中で呼ぶ。 */
+    static RectStream open(GpuDevice device) {
+        try {
+            RectStream rects = new RectStream(device, DEFAULT_CAPACITY);
+            org.slf4j.LoggerFactory.getLogger(RectStream.class).info(
+                    "GPU プリミティブ経路を使う（永続マップ={}, 容量={}）", rects.isPersistent(), rects.capacity());
+            return rects;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
 
     public RectStream(GpuDevice device, int requestedCapacity) {
         // 1 プリミティブ = 128 バイト（R16F で 64 テクセル）。maxBufferBytes は R16F 基準の上限バイト数。

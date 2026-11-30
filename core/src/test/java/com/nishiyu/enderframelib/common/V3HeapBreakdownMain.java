@@ -33,6 +33,7 @@ public final class V3HeapBreakdownMain {
     }
 
     public static void main(String[] args) throws Exception {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         String docs = System.getProperty("heap.doc", "varied-list-2000,large-list-2000");
         String scenario = System.getProperty("heap.scenario", "open");
         try (StandaloneView warm = new StandaloneView(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {

@@ -19,7 +19,7 @@ import java.util.function.LongFunction;
  * GPU が受け取らなかった図形の CPU の画素は {@link GpuRenderBackend} が自分で回す部品が描く（M3b-4.28）。このクラス自身は GL/GLFW の API を直接呼ばない。
  */
 public final class LwjglGlRenderBackend implements RenderBackend {
-    /** GPU の層の深さの上限（構築のときに {@link GpuRenderBackend#maxLayerDepth} へ写す）。近道の切り替えは {@link com.nishiyu.enderframelib.core.kernel.Shortcut}。 */
+    /** GPU の層の深さの上限（構築のときに {@link GpuRenderBackend#maxLayerDepth} へ写す）。比較の基準用の切り替えは描画器ごと（{@link #rectTrees} ほか）。 */
     public static volatile int maxLayerDepth = GpuRenderBackend.maxLayerDepth;
 
     private final GlContext context;
@@ -95,6 +95,12 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public long cpuOverlayFlushCount() { return gpu.cpuOverlayFlushCount(); }
     public long readbackCount() { return gpu.readbackCount(); }
     public LwjglGlRenderBackend retainScrollLayers(boolean on) { gpu.retainScrollLayers(on); return this; }
+    /** {@link GpuRenderBackend#rectTrees}。最初のフレームの前に呼ぶ。 */
+    public LwjglGlRenderBackend rectTrees(boolean on) { gpu.rectTrees(on); return this; }
+    /** {@link GpuRenderBackend#boundedLayers}。 */
+    public LwjglGlRenderBackend boundedLayers(boolean on) { gpu.boundedLayers(on); return this; }
+    /** {@link GpuRenderBackend#downsampledBlur}。 */
+    public LwjglGlRenderBackend downsampledBlur(boolean on) { gpu.downsampledBlur(on); return this; }
     public long scrollLayersSkipped() { return gpu.scrollLayersSkipped(); }
     public long scrollLayersRecorded() { return gpu.scrollLayersRecorded(); }
     int atlasSize() { return gpu.atlasSize(); }

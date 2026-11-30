@@ -176,6 +176,7 @@ public final class MutationFuzz {
     }
 
     public static void main(String[] args) throws IOException {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         int seeds = Integer.getInteger("fuzz.seeds", 24);
         long start = Long.getLong("fuzz.start", 1_000_000L + LocalDate.now().toEpochDay() * 1_000L);
         boolean record = Boolean.getBoolean("fuzz.record");

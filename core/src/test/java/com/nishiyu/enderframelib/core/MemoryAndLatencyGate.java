@@ -462,6 +462,7 @@ public final class MemoryAndLatencyGate {
     }
 
     public static void main(String[] args) throws Exception {
+        com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         if (args.length > 0 && args[0].equals("child")) {
             if (args[1].equals("heap")) runChildHeap(args[2], args[3]);
             else if (args[1].equals("latency")) runChildLatency(args[2], args[3], args[4],

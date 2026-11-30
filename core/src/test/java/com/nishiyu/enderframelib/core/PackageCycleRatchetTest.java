@@ -182,7 +182,7 @@ class PackageCycleRatchetTest {
         String src = "package com.nishiyu.enderframelib.core.css;\n"
                 + "import com.nishiyu.enderframelib.core.dom.node.HtmlNode;\n"
                 + "import com.nishiyu.enderframelib.core.event.*;\n"
-                + "import static com.nishiyu.enderframelib.core.kernel.Shortcut.on;\n"
+                + "import static com.nishiyu.enderframelib.core.kernel.Clock.now;\n"
                 + "import java.util.List;\n"
                 + "// import com.nishiyu.enderframelib.core.paint.tree.PaintView;\n"
                 + "class A { Object o = com.nishiyu.enderframelib.core.paint.model.PaintItem.class; }";

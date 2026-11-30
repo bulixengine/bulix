@@ -32,7 +32,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.slf4j.LoggerFactory;
 
 /**
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
@@ -104,6 +103,7 @@ public final class GpuRenderBackend implements RenderBackend {
     private long seenOverflows;
     private boolean retainOverflow;
     private boolean retainScrollLayers = true; // スクロール層を保持するか（描画器ごと。切ると毎フレーム全部を描く。絵は同じでなければならない）
+    boolean boundedLayers = true, downsampledBlur = true; // 層の効果を描いた範囲に限る・大きなぼかしを縮小する（比較の基準用。描画器ごと。M3b-4.31）
 
     // 層の管理
     final ArrayDeque<GpuTexture> layerPool = new ArrayDeque<>();
@@ -198,10 +198,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /** 走査と図形への分解の部品（補間の状態は自分のセッション。文字・画像の供給元は自分のものを共有する）。 */
     private SceneRasterizer newRasterizer(int cssW, int cssH) {
-        return new SceneRasterizer(cssW, cssH, dpr, sessionId, resources, new SceneRasterizer.Switches(
-                com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_CULL_OFFSCREEN.on(),
-                com.nishiyu.enderframelib.core.kernel.Shortcut.CLIP_SHARE.on(),
-                com.nishiyu.enderframelib.core.kernel.Shortcut.SOFT_FAST_SOLID.on()));
+        return new SceneRasterizer(cssW, cssH, dpr, sessionId, resources, SceneRasterizer.Switches.DEFAULT);
     }
 
     private void initResources() {
@@ -218,16 +215,18 @@ public final class GpuRenderBackend implements RenderBackend {
         this.fxBlendPipeline = device.createPipeline(new PipelineDesc("fx", true, false));
         this.fxCopyPipeline = device.createPipeline(new PipelineDesc("fx", false, false));
 
-        if (com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RECT_TREES.on()) {
-            try {
-                this.rects = new RectStream(device, com.nishiyu.enderframelib.core.kernel.EngineFlags.GL_RECT_CAPACITY);
-                LoggerFactory.getLogger(GpuRenderBackend.class).info(
-                        "GPU プリミティブ経路を使う（永続マップ={}, 容量={}）", rects.isPersistent(), rects.capacity());
-            } catch (RuntimeException | LinkageError e) {
-                this.rects = null;
-            }
-        }
+        this.rects = RectStream.open(device);
     }
+
+    /** 図形を GPU の矩形の木で描くか（既定は描く。切ると図形は全て CPU の画素へ描き GPU は重ねるだけ＝矩形の木を作れない環境と同じ経路）。比較の基準用。 */
+    public GpuRenderBackend rectTrees(boolean on) {
+        if (closed || on == (rects != null)) return this;
+        host.enter();
+        try { if (on) rects = RectStream.open(device); else { releaseRetained(); rects.close(); rects = null; } } finally { host.exit(); }
+        return this;
+    }
+    public GpuRenderBackend boundedLayers(boolean on) { boundedLayers = on; return this; } // 切ると層の効果を画面全体に掛ける（絵は同じ）
+    public GpuRenderBackend downsampledBlur(boolean on) { downsampledBlur = on; return this; } // 切ると等倍でぼかす（絵は小さな差の内で同じ）
 
     // ------------------------------------------------------------------ 公開・構成メソッド
 
@@ -349,7 +348,7 @@ public final class GpuRenderBackend implements RenderBackend {
                     activePass = activeFrame.beginPass(mainTarget, LoadOp.CLEAR, clearPremul, null);
                     activeMainCleared = true;
                     // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）
-                    cpu.paintOver(c, canvas, com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on());
+                    cpu.paintOver(c, canvas, true); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
                     while (!layerStack.isEmpty()) endGroup();
                     flushAll();
                     endPass();
@@ -363,7 +362,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
                 if (rects != null && rects.overflows != seenOverflows) {
                     seenOverflows = rects.overflows;
-                    if (com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on() && !retainOverflow) {
+                    if (!retainOverflow) {
                         retainOverflow = true;
                         releaseRetained();
                     }
@@ -645,7 +644,7 @@ public final class GpuRenderBackend implements RenderBackend {
     /** スクロールの中身を保持層にするか（{@code GpuLayerSink#planScrollLayerBounds}。画布から呼ばれる）。 */
     RetainPlan planScrollLayerBounds(String key, Object token, Matrix2D pose, int x0, int y0, int x1, int y1) {
         RetainPlan NONE = RetainPlan.NONE;
-        if (!com.nishiyu.enderframelib.core.kernel.Shortcut.GL_RETAINED_SCROLL.on() || !retainScrollLayers || retainOverflow || rects == null || closed || !layerStack.isEmpty()) return NONE;
+        if (!retainScrollLayers || retainOverflow || rects == null || closed || !layerStack.isEmpty()) return NONE;
         if ((long) (x1 - x0) * (y1 - y0) * 8L < (long) width * height) return NONE;
         Retained r = retained.get(key);
         if (r == null) {

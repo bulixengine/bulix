@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.kernel.EngineFlags;
 import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -163,7 +162,7 @@ public class DocumentLoader {
 
     public static StyleSheet buildStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
         String ua = userAgentCss();
-        if (!com.nishiyu.enderframelib.core.kernel.Shortcut.SHEET_CACHE.on() || uncacheableCss(ua) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
+        if (uncacheableCss(ua) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
             return parseStyleSheet(userCss, authorCss, rootW, rootH);
         }
         SheetKey key = new SheetKey(ua, userCss == null ? "" : userCss, authorCss == null ? "" : authorCss, rootW, rootH);
@@ -183,7 +182,15 @@ public class DocumentLoader {
         return template.copy();
     }
 
-    private static StyleSheet parseStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
+    /** 雛形を捨てる（テストの比較の基準用: 次の {@link #buildStyleSheet} は解析し直した結果そのものを返す）。 */
+    static void clearSheetTemplates() {
+        synchronized (SHEET_TEMPLATES) {
+            SHEET_TEMPLATES.clear();
+        }
+    }
+
+    /** 雛形を使わずに解析する（{@link #buildStyleSheet} の比較の基準）。 */
+    static StyleSheet parseStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
         CssParser.MediaEnvironment media =
                 CssParser.MediaEnvironment.of(rootW, rootH)
                         .withImportResolver(effectiveResourceTextResolver());

@@ -135,7 +135,7 @@ def configureCoreTest = { Test t, List<String> includeTagList, List<String> excl
     t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
     t.workingDir = rootProject.projectDir
     t.testLogging { showStandardStreams = true }
-    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'enderframe.gl.recttrees', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.v3.update', 'wpt.v3.diag', 'wpt.reftest.diag', 'wpt.reftest.strict', 'wpt.reftest.dump', 'enderframe.parser.dropnewlinews', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.v3.update', 'wpt.v3.diag', 'wpt.reftest.diag', 'wpt.reftest.strict', 'wpt.reftest.dump', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
         def value = System.getProperty(key)
         if (value != null) t.systemProperty key, value
         t.inputs.property key, value ?: ''
@@ -344,7 +344,6 @@ tasks.register('profile', JavaExec) {
     if (project.hasProperty('profile.sample')) systemProperty 'profile.sample', 'true'
     if (project.hasProperty('threads')) systemProperty 'enderframe.threads', project.property('threads').toString() // A3: ワーカー数ごとの計測
     if (project.hasProperty('profile.font')) systemProperty 'profile.font', project.property('profile.font').toString() // A2: 実書体での計測
-    if (project.hasProperty('gpu.nodamage')) systemProperty 'enderframe.gpu.nodamage', 'true'
     if (project.hasProperty('profile.stagealloc')) systemProperty 'profile.stagealloc', 'true'
     if (project.hasProperty('profile.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('profile.jfr')},settings=profile"
     if (project.hasProperty('profile.args')) args(project.property('profile.args').toString().split(' ').findAll { !it.isEmpty() })

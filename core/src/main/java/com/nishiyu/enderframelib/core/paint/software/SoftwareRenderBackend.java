@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.kernel.Shortcut;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
@@ -38,7 +37,15 @@ public final class SoftwareRenderBackend implements RenderBackend {
 
     /** CSS px の大きさ {@code cssW × cssH}、1 CSS px が {@code devicePixelRatio} 画素の描画先を作る。名前は自分で発行し、閉じるときに捨てる。 */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio) {
-        this(cssW, cssH, devicePixelRatio, "software-" + SESSIONS.incrementAndGet(), new PaintResources(), true);
+        this(cssW, cssH, devicePixelRatio, SceneRasterizer.Switches.DEFAULT);
+    }
+
+    /**
+     * 切り分け・比較の基準用の切り替え（{@link SceneRasterizer.Switches}。絵は既定と同じでなければならない）を指定して作る。
+     * 切り替えは描画器ごとの設定で、プロセス共有の表は持たない（M3b-4.31）。
+     */
+    public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, SceneRasterizer.Switches switches) {
+        this(cssW, cssH, devicePixelRatio, "software-" + SESSIONS.incrementAndGet(), new PaintResources(), true, switches);
     }
 
     /**
@@ -46,24 +53,20 @@ public final class SoftwareRenderBackend implements RenderBackend {
      * 借りた名前の補間状態は持ち主が捨てる。
      */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId) {
-        this(cssW, cssH, devicePixelRatio, sessionId, new PaintResources(), false);
+        this(cssW, cssH, devicePixelRatio, sessionId, new PaintResources(), false, SceneRasterizer.Switches.DEFAULT);
     }
 
     /** 文字・画像の供給元を共有して作る。 */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId, PaintResources resources) {
-        this(cssW, cssH, devicePixelRatio, sessionId, resources, false);
+        this(cssW, cssH, devicePixelRatio, sessionId, resources, false, SceneRasterizer.Switches.DEFAULT);
     }
 
-    private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId, PaintResources resources, boolean owns) {
+    private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, String sessionId, PaintResources resources, boolean owns,
+                                  SceneRasterizer.Switches switches) {
         this.sessionId = java.util.Objects.requireNonNull(sessionId, "sessionId");
-        this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, sessionId, resources, switches());
+        this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, sessionId, resources, java.util.Objects.requireNonNull(switches, "switches"));
         this.walker = raster.walker;
         this.ownsSession = owns;
-    }
-
-    /** 切り分け・比較の基準用の切り替えの今の値（描画器を作るときに読む）。 */
-    static SceneRasterizer.Switches switches() {
-        return new SceneRasterizer.Switches(Shortcut.SOFT_CULL_OFFSCREEN.on(), Shortcut.CLIP_SHARE.on(), Shortcut.SOFT_FAST_SOLID.on());
     }
 
     /** 根の画素を確保済みか（診断・テスト用）。 */

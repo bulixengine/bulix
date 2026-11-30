@@ -169,7 +169,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 一覧は作った OS（Windows）でだけ判定する。他の OS では差分を出力するだけ（`-Dwpt.reftest.strict=true` で強制） |
 | GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
 
-- **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 は自動取得）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。近道（`Shortcut`）・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。
+- **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 は自動取得）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。
 - **push 前フック**: `powershell -File scripts/install-hooks.ps1`（clone ごとに 1 回）。以降 `git push` で `./gradlew build -x test` が走る。`EFL_PREPUSH_LINUX=1 git push` で Linux の全件も回す。急ぐときは `git push --no-verify`。
 - **CI が赤くなったら**: ジョブの「Summarize test failures」のサマリーと注釈に、失敗したテスト名とメッセージが出る（ログを開かなくても読める。注釈は API の `check-runs/<id>/annotations` でも取れる）。
 

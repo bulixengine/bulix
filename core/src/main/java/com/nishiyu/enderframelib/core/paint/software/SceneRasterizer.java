@@ -43,9 +43,18 @@ import java.util.List;
  * マスク・{@code clip-path}・{@code backdrop-filter}・混合。CPU の層は {@link CpuRaster}・{@link LayerFx}）。スレッドセーフではない。
  */
 public final class SceneRasterizer {
-    /** 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない）。 */
-    public record Switches(boolean cullOffscreen, boolean shareClips, boolean fastSolid) {
-        public static final Switches DEFAULT = new Switches(true, true, true);
+    /**
+     * 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない。M3b-4.31 でプロセス共有の切り替えの表から
+     * 描画器ごとの設定へ移した）: クリップの外の項目を塗りの経路へ渡さない・同じフレームで組んだクリップを分け合う・行ごとの近道の塗り・
+     * 64×64 のタイルへ溜めて実行する。
+     */
+    public record Switches(boolean cullOffscreen, boolean shareClips, boolean fastSolid, boolean tiled) {
+        public static final Switches DEFAULT = new Switches(true, true, true, true);
+
+        public Switches withCullOffscreen(boolean on) { return new Switches(on, shareClips, fastSolid, tiled); }
+        public Switches withShareClips(boolean on) { return new Switches(cullOffscreen, on, fastSolid, tiled); }
+        public Switches withFastSolid(boolean on) { return new Switches(cullOffscreen, shareClips, on, tiled); }
+        public Switches withTiled(boolean on) { return new Switches(cullOffscreen, shareClips, fastSolid, on); }
     }
 
     private final TextRaster textRaster = new TextRaster(this);
@@ -91,6 +100,7 @@ public final class SceneRasterizer {
         this.cullOffscreen = switches.cullOffscreen();
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
+        this.queue = new TileQueue(pool::release, switches.tiled());
         this.retain = new ScrollRetain(route, raster, clips, frame);
     }
 
@@ -394,7 +404,7 @@ public final class SceneRasterizer {
     // ------------------------------------------------------------------ 画素を書く命令とタイル実行
 
     final OpPool pool = new OpPool();
-    final TileQueue queue = new TileQueue(pool::release);
+    final TileQueue queue;
 
     // 記録時（1 スレッド）だけ使う作業表
     private final int[] fastDx0 = new int[Fast.MAX], fastDx1 = new int[Fast.MAX], fastDy0 = new int[Fast.MAX], fastDy1 = new int[Fast.MAX];
