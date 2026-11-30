@@ -539,7 +539,9 @@ public final class StyleProperties {
             case "border-left-color" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor);
             case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "invert" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor));
             case "column-rule-color" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor);
-            default -> get(s, name);
+            // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
+            // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
+            default -> name.startsWith("--") || PropertyRegistry.get(name) != null ? get(s, name) : null;
         };
     }
 
