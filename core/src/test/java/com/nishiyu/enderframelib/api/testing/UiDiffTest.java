@@ -1,0 +1,80 @@
+package com.nishiyu.enderframelib.api.testing;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.api.ReplayScenario;
+import com.nishiyu.enderframelib.api.WebViewSurface;
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
+
+/** {@link UiDiff}（P8f-8a）: 前後の版を同じ台本で流し、層ごとに最初の差を報告する。 */
+class UiDiffTest {
+
+    /** 通知はクリックの 250 ms 後（ReplayScenario の頁と同じ配線）。 */
+    private static final Consumer<WebViewSurface> WIRE = s -> {
+        var toast = s.dom().getElementById("toast");
+        s.dom().getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
+    };
+
+    private static final InputScript SCRIPT = InputScript.empty()
+            .move(200, 140, 100)
+            .click(700, 100, 240)
+            .move(1500, 500, 560)
+            .wheel(1600, 190, 400, -5);
+
+    private static UiCase scenario(String transition) {
+        return UiCase.of(ReplayScenario.page(transition, "1s")).setup(WIRE);
+    }
+
+    /** 同じ版どうしは、遷移・タイマー・スクロールが動いていても、どの層も違わない（揺れない）。 */
+    @Test
+    void theSameCaseNeverDiffers() {
+        UiDiff d = UiDiff.between(scenario("300ms ease"), scenario("300ms ease"), SCRIPT, Sampling.every(50, 2000));
+        assertTrue(d.isEmpty(), d::report);
+        d.assertNone();
+    }
+
+    /**
+     * 遷移の長さだけを変えた版: 計算済みスタイルは時刻 0 から {@code #card} の transition で違い、画素は hover（200 ms）の後の
+     * 250 ms の標本で初めて違う。報告はその順と直前の入力を示す。
+     */
+    @Test
+    void aTransitionChangeIsExplainedByStyleBeforePixels() {
+        UiDiff d = UiDiff.between(scenario("300ms ease"), scenario("800ms linear"), SCRIPT, Sampling.every(50, 1000));
+        UiDiff.Finding style = d.finding(UiDiff.Layer.STYLE).orElseThrow();
+        assertEquals(0, style.firstAtMs());
+        assertTrue(style.details().stream().anyMatch(l -> l.startsWith("#card transition: transform 300ms ease") && l.contains("→ transform 800ms linear")), String.join("\n", style.details()));
+        UiDiff.Finding px = d.finding(UiDiff.Layer.PIXELS).orElseThrow();
+        assertEquals(250, px.firstAtMs());
+        assertEquals("200 ms move(140,100)", px.lastInput());
+        assertFalse(d.finding(UiDiff.Layer.DOM).isPresent(), "要素の並びは同じ");
+        AssertionError e = assertThrows(AssertionError.class, d::assertNone);
+        assertTrue(e.getMessage().contains("計算済みスタイル: ") && e.getMessage().contains("最初は 250 ms（直前の入力: 200 ms move(140,100)）"), e.getMessage());
+    }
+
+    /** 見た目を変えないリファクタリング（子の margin を親の padding へ移す）は画素が全標本で同じ。スタイルと位置の差は報告される。 */
+    @Test
+    void aRefactoringThatKeepsThePixelsPassesThePixelCheck() {
+        String before = "<html><body style=\"margin:0\"><div id=\"p\" style=\"background:#fff\"><div id=\"c\" style=\"margin-top:20px;"
+                + "height:30px;background:#36c\"></div></div></body></html>";
+        String after = "<html><body style=\"margin:0\"><div id=\"p\" style=\"background:#fff;padding-top:20px\"><div id=\"c\" style=\""
+                + "height:30px;background:#36c\"></div></div></body></html>";
+        UiDiff d = UiDiff.between(UiCase.of(before).size(100, 80), UiCase.of(after).size(100, 80), InputScript.empty(), Sampling.every(50, 100));
+        d.assertPixelsUnchanged();
+        assertThrows(AssertionError.class, d::assertNone);
+        List<String> style = d.finding(UiDiff.Layer.STYLE).orElseThrow().details();
+        assertTrue(style.contains("#c margin-top: 20px → 0px") && style.contains("#p padding-top: 0px → 20px"), String.join("\n", style));
+    }
+
+    /** 片方にだけある要素は DOM の層で報告される。 */
+    @Test
+    void anAddedElementShowsInTheDomLayer() {
+        UiDiff d = UiDiff.between(UiCase.of("<div id=\"a\"></div>").size(50, 50), UiCase.of("<div id=\"a\"></div><p id=\"b\">x</p>").size(50, 50),
+                InputScript.empty(), Sampling.every(50, 0));
+        assertEquals(List.of("+ #b"), d.finding(UiDiff.Layer.DOM).orElseThrow().details());
+    }
+}

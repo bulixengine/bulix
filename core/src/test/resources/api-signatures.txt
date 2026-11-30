@@ -863,6 +863,74 @@ public final enum api.spi.ReplacedKind
 public abstract interface api.spi.TagTemplate
     public abstract java.lang.String api.spi.TagTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
     public static java.lang.String api.spi.TagTemplate.escape(java.lang.String)
+public final class api.testing.InputScript
+    public api.testing.InputScript api.testing.InputScript.click(long,double,double)
+    public api.testing.InputScript api.testing.InputScript.key(long,int,int)
+    public api.testing.InputScript api.testing.InputScript.move(long,double,double)
+    public api.testing.InputScript api.testing.InputScript.then(long,java.lang.String,java.util.function.Consumer<api.WebViewSurface>)
+    public api.testing.InputScript api.testing.InputScript.type(long,java.lang.String)
+    public api.testing.InputScript api.testing.InputScript.wheel(long,double,double,double)
+    public java.util.List<api.testing.InputScript$Step> api.testing.InputScript.steps()
+    public static api.testing.InputScript api.testing.InputScript.empty()
+public static final record api.testing.InputScript$Step
+    public api.testing.InputScript$Step(long,java.lang.String,java.util.function.Consumer<api.WebViewSurface>)
+    public final boolean api.testing.InputScript$Step.equals(java.lang.Object)
+    public final int api.testing.InputScript$Step.hashCode()
+    public final java.lang.String api.testing.InputScript$Step.toString()
+    public java.lang.String api.testing.InputScript$Step.label()
+    public java.util.function.Consumer<api.WebViewSurface> api.testing.InputScript$Step.action()
+    public long api.testing.InputScript$Step.atMs()
+public final record api.testing.Sampling
+    public api.testing.Sampling(int,int,int)
+    public final boolean api.testing.Sampling.equals(java.lang.Object)
+    public final int api.testing.Sampling.hashCode()
+    public final java.lang.String api.testing.Sampling.toString()
+    public int api.testing.Sampling.count()
+    public int api.testing.Sampling.endMs()
+    public int api.testing.Sampling.frameMs()
+    public int api.testing.Sampling.stepMs()
+    public static api.testing.Sampling api.testing.Sampling.every(int,int)
+public final record api.testing.UiCase
+    public api.testing.UiCase api.testing.UiCase.options(java.util.function.UnaryOperator<api.EnderEngine$Builder>)
+    public api.testing.UiCase api.testing.UiCase.setup(java.util.function.Consumer<api.WebViewSurface>)
+    public api.testing.UiCase api.testing.UiCase.size(int,int)
+    public api.testing.UiCase(java.lang.String,int,int,java.util.function.Consumer<api.WebViewSurface>,java.util.function.UnaryOperator<api.EnderEngine$Builder>)
+    public final boolean api.testing.UiCase.equals(java.lang.Object)
+    public final int api.testing.UiCase.hashCode()
+    public final java.lang.String api.testing.UiCase.toString()
+    public int api.testing.UiCase.height()
+    public int api.testing.UiCase.width()
+    public java.lang.String api.testing.UiCase.html()
+    public java.util.function.Consumer<api.WebViewSurface> api.testing.UiCase.setup()
+    public java.util.function.UnaryOperator<api.EnderEngine$Builder> api.testing.UiCase.options()
+    public static api.testing.UiCase api.testing.UiCase.of(java.lang.String)
+public final class api.testing.UiDiff
+    public boolean api.testing.UiDiff.isEmpty()
+    public java.lang.String api.testing.UiDiff.report()
+    public java.lang.String api.testing.UiDiff.toString()
+    public java.util.List<java.lang.String> api.testing.UiDiff.summary()
+    public java.util.Optional<api.testing.UiDiff$Finding> api.testing.UiDiff.finding(api.testing.UiDiff$Layer)
+    public static api.testing.UiDiff api.testing.UiDiff.between(api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling)
+    public void api.testing.UiDiff.assertNone()
+    public void api.testing.UiDiff.assertPixelsUnchanged()
+public static final record api.testing.UiDiff$Finding
+    public api.testing.UiDiff$Finding(api.testing.UiDiff$Layer,long,int,java.util.List<java.lang.String>,java.lang.String)
+    public api.testing.UiDiff$Layer api.testing.UiDiff$Finding.layer()
+    public final boolean api.testing.UiDiff$Finding.equals(java.lang.Object)
+    public final int api.testing.UiDiff$Finding.hashCode()
+    public final java.lang.String api.testing.UiDiff$Finding.toString()
+    public int api.testing.UiDiff$Finding.samples()
+    public java.lang.String api.testing.UiDiff$Finding.lastInput()
+    public java.util.List<java.lang.String> api.testing.UiDiff$Finding.details()
+    public long api.testing.UiDiff$Finding.firstAtMs()
+public static final enum api.testing.UiDiff$Layer
+    public java.lang.String api.testing.UiDiff$Layer.title()
+    public static api.testing.UiDiff$Layer api.testing.UiDiff$Layer.valueOf(java.lang.String)
+    public static api.testing.UiDiff$Layer[] api.testing.UiDiff$Layer.values()
+    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.DOM
+    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.GEOMETRY
+    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.PIXELS
+    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.STYLE
 public abstract interface api.ui.Prop
     public abstract void api.ui.Prop.apply(api.dom.Element)
 public final class api.ui.RecordState<R extends java.lang.Record>
