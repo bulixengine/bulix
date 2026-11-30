@@ -519,9 +519,11 @@ public final class SceneRasterizer {
         fillRoundRect(pose, x0, y0, x1, y1, ZERO4, ZERO4, argb, clip, opacity);
     }
 
-    void drawGradient(ShaderGradient g, float x0, float y0, float x1, float y1, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        if (GpuAttempt.gradient(route.current(), res.pose(), x0, y0, x1, y1, rx, ry, g, clip, opacity)) return;
-        itemRaster.recordGradient(g, x0, y0, x1, y1, rx, ry, res, clip, opacity);
+    /** グラデーション {@code g}（座標を {@code (gdx, gdy)} ずらして読む。描く項目の基準のずれ）で角丸矩形を塗る。 */
+    void drawGradient(ShaderGradient g, float gdx, float gdy, float x0, float y0, float x1, float y1, float[] rx, float[] ry, Resolved res,
+                      Clip clip, float opacity) {
+        if (GpuAttempt.gradient(route.current(), res.pose(), x0, y0, x1, y1, rx, ry, g, gdx, gdy, clip, opacity)) return;
+        itemRaster.recordGradient(g, gdx, gdy, x0, y0, x1, y1, rx, ry, res, clip, opacity);
     }
 
     /** 事前乗算の画素の双一次補間（範囲の外は端の画素）。 */

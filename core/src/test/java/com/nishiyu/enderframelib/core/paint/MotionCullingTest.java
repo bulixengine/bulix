@@ -46,7 +46,7 @@ class MotionCullingTest {
         int[] n = {0};
         t.walk(f.scene().scene(), f.scene().dynamic(), new float[]{0f, 0f, W, H}, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { n[0]++; }
-            @Override public void item(com.nishiyu.enderframelib.core.paint.model.PaintItem item, WalkAnchor parent, boolean mask) { n[0]++; }
+            @Override public void item(com.nishiyu.enderframelib.core.paint.scene.OpItem item, WalkAnchor parent, boolean mask) { n[0]++; }
         }, motion);
         return n[0];
     }

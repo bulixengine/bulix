@@ -116,11 +116,11 @@ public final class TestItems {
      */
     public static List<TestItem> of(DrawOps overlays) {
         List<TestItem> out = new ArrayList<>();
-        OpItem o = new OpItem(false);
+        OpItem o = new OpItem();
         for (DrawOps.Cursor c = new DrawOps.Cursor().reset(overlays); c.next(); ) {
             c.load(o);
             int left = Math.round(c.x()), top = Math.round(c.y());
-            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), 0f, 0f, null, null);
+            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), null, 0f, 0f, 0, 0, null, null);
             out.add(TestItem.of(o));
         }
         return out;
@@ -152,7 +152,7 @@ public final class TestItems {
             }
 
             @Override
-            public void item(PaintItem item, WalkAnchor parent, boolean mask) {
+            public void item(OpItem item, WalkAnchor parent, boolean mask) {
                 items.add(value(item));
                 parents.add(parent != null ? valueOf(parent) : null);
                 masks.add(mask);

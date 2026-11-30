@@ -11,7 +11,8 @@ import java.util.Map;
  * オブジェクト・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない（付帯情報のオブジェクト {@code RenderHints} は M3b-4.30d で消した）。値の項目（旧 {@code DisplayItem}）は M3b-4.30c で消し、
  * テストは道具の値（{@code TestItem}）で読む。</p>
  *
- * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続けるなら {@link #stable()} の値を持つ。
+ * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続ける側（走査器が待たせる項目）は自分の読み口へ写す
+ * （{@code OpItem#copyFrom}。M3b-4.30f で写しのオブジェクトを作る口 {@code stable()} を消した）。
  * 項目の実体の同一性で覚えない（同じ実体が別の項目を指す）。ID を比べるなら {@link #idIs}・{@link #isPart} で（文字列を作らない）。</p>
  *
  * <p>メタの欄は生成器の入力 {@link RenderMeta} と同じ意味と既定値、付帯情報の欄は生成器の付帯情報（{@code DrawOpsBuilder.Hints}）と同じ意味と既定値（メタが無ければ {@link #hasMeta()} が偽で、書体の高さ・ベースライン・
@@ -95,8 +96,37 @@ public interface PaintItem {
     /** メタを持つか（無ければ下の欄は既定値）。 */
     boolean hasMeta();
 
-    /** 祖先と自分のクリップ（項目の原点の座標。無ければ null）。 */
+    /**
+     * 祖先のクリップ（項目の原点の座標。無ければ null）。シーンの項目では命令が自分のクリップを持っても積み直さず、それは {@link #ownClip} で別に渡す
+     * （M3b-4.30f。以前は組み立てが項目ごとに積み直したクリップを作った）。
+     */
     ClipRect clipRect();
+
+    /**
+     * 命令が自分で狭めたクリップ（命令の基準の座標。無ければ null）。描画側は連鎖の 1 つずつを {@code (矩形 + 基準) − 原点}（{@link #opBaseX}・
+     * {@link #opOriginX}）で項目の原点の座標に直し、{@link #clipRect} の連鎖の後ろに積む（連鎖の無い自分のクリップは掛けない。祖先のクリップが連鎖を
+     * 持たなければ祖先の合成した矩形は使わない。以前の組み立ての積み直しと同じ規則）。値の項目（{@code TestItem}）は積み直したものを {@link #clipRect} に
+     * 持ち、これは null。
+     */
+    default ClipRect ownClip() { return null; }
+
+    /** 命令の基準（層自身か原点の節）の絶対位置（自分のクリップ・影の形・グラデーションの座標の原点。値の項目は 0）。 */
+    default float opBaseX() { return 0f; }
+
+    default float opBaseY() { return 0f; }
+
+    /** 項目の原点の整数の絶対位置（{@link #x()}・{@link #y()} はここから。値の項目は 0）。 */
+    default int opOriginX() { return 0; }
+
+    default int opOriginY() { return 0; }
+
+    /**
+     * 影の形・グラデーションの座標に足すずれ（基準 − 原点）。{@link #shadowShape}・{@link #shaderGradient} は命令の基準の座標のまま返し、描画側が
+     * 読むときに足す（M3b-4.30f。以前は読み口が足した形・グラデーションを作った）。
+     */
+    default float shapeShiftX() { return opBaseX() - opOriginX(); }
+
+    default float shapeShiftY() { return opBaseY() - opOriginY(); }
 
     Corners borderRadii();
 
@@ -126,10 +156,10 @@ public interface PaintItem {
 
     float shadowBlur();
 
-    /** 影の部品の形（項目の原点の座標。影の部品でなければ null）。 */
+    /** 影の部品の形（命令の基準の座標。描くときに {@link #shapeShiftX} を足す。影の部品でなければ null）。 */
     ShadowShape shadowShape();
 
-    /** シェーダーで描くグラデーション（項目の原点の座標。無ければ null）。 */
+    /** シェーダーで描くグラデーション（命令の基準の座標。描くときに {@link #shapeShiftX} を足す。無ければ null）。 */
     ShaderGradient shaderGradient();
 
     String fontFamily();
@@ -146,9 +176,4 @@ public interface PaintItem {
     String transitionEasing();
 
     String transitionProperty();
-
-    // ---- 寿命と値 ----
-
-    /** 呼び出しの後も中身の変わらない項目（使い回す読み口なら写しを作る。値の項目は自分）。 */
-    PaintItem stable();
 }

@@ -412,6 +412,37 @@ final class TextRaster {
     /** 被覆率 0..255 → 色（{@code covLutColor} の事前乗算を {@code cov/255} 倍したもの）。同じ色の字が続く間は再利用（命令が参照するので上書きしない）。 */
     int[] covLut;
     int covLutColor;
+    /**
+     * 色の表の置き場（M3b-4.30f。以前は字の色が変わるたびに 256 項の表を作り、文字の多い描くフレームの確保の約 2 割だった）。溜めた画素命令
+     * （{@code PixelOps.GlyphOp}）が表を参照するので、溜めた命令がある間は使った表を書き換えず次の表を使い、溜めた命令が無くなった（実行し終えた）ら
+     * 初めから使う。溜めた命令の間に同じ色が戻れば、その表を引く（覚えるのは溜めた命令の間だけで、フレームをまたいで引く記憶ではない）。
+     */
+    private int[][] luts = new int[8][];
+    private int[] lutColors = new int[8];
+    private int lutCount;
+    /** 置き場の表の数の上限（溜めた命令の間に色がこれより多く変われば、置き場の外に作る）。 */
+    static final int MAX_LUTS = 64;
+
+    /** 事前乗算の色 {@code pm} の表（{@link #luts}）。 */
+    private int[] lutFor(int pm) {
+        if (backend.queue.isEmpty()) lutCount = 0; // 前の表を参照する命令は全部実行した
+        for (int i = 0; i < lutCount; i++) if (lutColors[i] == pm) return luts[i];
+        int[] lut;
+        if (lutCount < MAX_LUTS) {
+            if (lutCount == luts.length) {
+                luts = java.util.Arrays.copyOf(luts, lutCount * 2);
+                lutColors = java.util.Arrays.copyOf(lutColors, lutCount * 2);
+            }
+            lut = luts[lutCount];
+            if (lut == null) lut = luts[lutCount] = new int[256];
+            lutColors[lutCount++] = pm;
+        } else {
+            lut = new int[256]; // 置き場の外（溜めた命令の間に色が上限より多く変わった）
+        }
+        lut[0] = 0;
+        for (int i = 1; i < 256; i++) lut[i] = SoftShapes.scalePremul(pm, i / 255f);
+        return lut;
+    }
 
     /**
      * 字形の左上が画素の格子に載るとき（原点・左・上が整数）の貼り付け。恒等の姿勢の {@code paint} と同じ画素を同じ式で重ねるが、
@@ -422,9 +453,7 @@ final class TextRaster {
         int[] r = backend.paintRange(Matrix2D.IDENTITY, bx, by, bx + g.width(), by + g.height(), clip);
         if (r == null) return;
         if (covLut == null || covLutColor != pm) {
-            int[] lut = new int[256];
-            for (int i = 1; i < 256; i++) lut[i] = SoftShapes.scalePremul(pm, i / 255f);
-            covLut = lut;
+            covLut = lutFor(pm);
             covLutColor = pm;
         }
         PixelOps.GlyphOp op = backend.pool.acquireGlyph();

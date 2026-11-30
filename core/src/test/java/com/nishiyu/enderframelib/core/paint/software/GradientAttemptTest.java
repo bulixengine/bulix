@@ -38,7 +38,7 @@ class GradientAttemptTest {
 
         @Override
         public boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                    ShaderGradient gradient, GpuClip[] clips, float opacity) {
+                                    ShaderGradient gradient, float dx, float dy, GpuClip[] clips, float opacity) {
             gradients++; last = gradient; this.x1 = x1; this.y1 = y1;
             return accept;
         }
@@ -54,14 +54,14 @@ class GradientAttemptTest {
 
     @Test
     void noSinkRefusalOrTooManyClipsMeansFalse() {
-        assertFalse(GpuAttempt.gradient(null, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, OPEN, 1f));
+        assertFalse(GpuAttempt.gradient(null, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, 0f, 0f, OPEN, 1f));
         GradSink no = new GradSink(false);
-        assertFalse(GpuAttempt.gradient(no, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, OPEN, 1f));
+        assertFalse(GpuAttempt.gradient(no, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, 0f, 0f, OPEN, 1f));
         assertEquals(1, no.gradients);
         GradSink yes = new GradSink(true);
-        assertFalse(GpuAttempt.gradient(yes, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, manyClips(), 1f));
+        assertFalse(GpuAttempt.gradient(yes, Matrix2D.IDENTITY, 0, 0, 5, 5, Z, Z, null, 0f, 0f, manyClips(), 1f));
         assertEquals(0, yes.gradients, "クリップが多すぎるときは GPU に聞かない");
-        assertTrue(GpuAttempt.gradient(yes, Matrix2D.IDENTITY, 0, 0, 5, 7, Z, Z, null, OPEN, 1f));
+        assertTrue(GpuAttempt.gradient(yes, Matrix2D.IDENTITY, 0, 0, 5, 7, Z, Z, null, 0f, 0f, OPEN, 1f));
         assertEquals(7f, yes.y1);
     }
 

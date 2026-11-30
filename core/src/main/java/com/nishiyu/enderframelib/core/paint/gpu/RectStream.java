@@ -271,11 +271,16 @@ public final class RectStream implements AutoCloseable {
         trees.setExtDash(nextExtSlot(), bx, by, cxm, cym, pcx, pcy, period, dash, round, thickness);
     }
 
+    /** グラデーションの位置の値をずらして写す作業表（{@code PropertyTrees#setPrimitiveGradient} がその場で写す）。 */
+    private final float[] gradAScratch = new float[4];
+
     public void pushGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                             ShaderGradient g, GpuClip[] clips, float opacity) {
+                             ShaderGradient g, float dx, float dy, GpuClip[] clips, float opacity) {
         int k = open(pose, PropertyTrees.OP_GRADIENT, x0, y0, x1, y1, 0, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveRadiiXY(k, rx, ry);
-        trees.setPrimitiveGradient(nextExtSlot(), g.gradA(), g.gradB(), g.repeatOrigin(), g.repeatPeriod(), g.color0(), g.color1());
+        float[] a = gradAScratch;
+        for (int i = 0; i < 4; i++) a[i] = g.shiftedA(i, dx, dy);
+        trees.setPrimitiveGradient(nextExtSlot(), a, g.gradB(), g.repeatOrigin(), g.repeatPeriod(), g.color0(), g.color1());
     }
 
     public void pushOuterShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1,

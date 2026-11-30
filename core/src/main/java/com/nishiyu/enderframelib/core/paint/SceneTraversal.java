@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -44,9 +45,9 @@ public final class SceneTraversal {
 
         /**
          * 描く項目。{@code parent} は親の錨（無ければ null）、{@code mask} はマスク画像の項目（親の錨の箱のマスク用の描画先へ描く）。
-         * {@code item} は呼び出しの間だけ有効（使い回す読み口。持ち続けるなら {@link PaintItem#stable()}。M3b-4.29）。
+         * {@code item} は呼び出しの間だけ有効（使い回す読み口。M3b-4.29。持ち続けるなら自分の読み口へ写す: {@link OpItem#copyFrom}。M3b-4.30f）。
          */
-        void item(PaintItem item, WalkAnchor parent, boolean mask);
+        void item(OpItem item, WalkAnchor parent, boolean mask);
 
         /**
          * 中身を 1 つの節にまとめたスクロールコンテナの中身を描く前（保持層の候補。中身が描く順に続けて描かれるものだけ。外側の候補を記録している間の

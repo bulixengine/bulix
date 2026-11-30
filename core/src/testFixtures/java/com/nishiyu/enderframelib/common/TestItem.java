@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.paint.BoxDecorations;
 import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
+import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -55,15 +57,52 @@ public record TestItem(
                 .transform(p.translateX(), p.translateY(), p.scaleX(), p.scaleY(), p.rotate())
                 .transition(p.transitionDuration()).anim(p.animDef()).fit(p.fitMode()).key(p.key());
         if (p.hasMeta()) {
-            b.meta().clip(p.clipRect()).radii(p.borderRadii()).circle(p.circleBorder()).rounded(p.roundedBorder())
+            b.meta().clip(composedClip(p)).radii(p.borderRadii()).circle(p.circleBorder()).rounded(p.roundedBorder())
                     .font(p.fontHeight(), p.baseline(), p.lineHeight()).origin(p.originX(), p.originY())
                     .interactive(p.interactiveState())
-                    .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), p.shadowShape()).gradient(p.shaderGradient())
+                    .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
                     .transitionTiming(p.transitionDelayMs(), p.transitionEasing(), p.transitionProperty())
                     .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone());
         }
         return b.build();
+    }
+
+    /**
+     * 項目 {@code p} のクリップを 1 つの値にしたもの: 走査の読み口は命令が自分で狭めたクリップ（{@link PaintItem#ownClip}）を祖先のクリップと別に渡す
+     * （描画側が積む。M3b-4.30f）ので、値には描画側と同じ規則（連鎖の 1 つずつを {@code (矩形 + 基準) − 原点} に直して祖先の後ろに積む）で積み直した
+     * ものを持つ（以前の組み立ての積み直しと同じ値）。
+     */
+    static ClipRect composedClip(PaintItem p) {
+        ClipRect own = p.ownClip(), cur = p.clipRect();
+        if (own == null) return cur;
+        float bx = p.opBaseX(), by = p.opBaseY();
+        int rx = p.opOriginX(), ry = p.opOriginY();
+        for (ClipChainPart part : own.chain()) {
+            float[] r = part.rect();
+            float x0 = r[0] + bx, y0 = r[1] + by, x1 = r[2] + bx, y1 = r[3] + by;
+            r[0] = x0 - rx;
+            r[1] = y0 - ry;
+            r[2] = x1 - rx;
+            r[3] = y1 - ry;
+            boolean ell = r.length >= 12;
+            cur = BoxDecorations.intersectClipRect(cur, x0, y0, x1, y1, r[4], r[5], r[6], r[7],
+                    ell ? r[8] : 0f, ell ? r[9] : 0f, ell ? r[10] : 0f, ell ? r[11] : 0f,
+                    ell, part.ownerId(), ClipRect.appendChain(cur, r, part.ownerId(), rx, ry));
+        }
+        return cur;
+    }
+
+    /** 影の形に基準のずれを足したもの（読み口は命令の基準の座標のまま渡す。M3b-4.30f）。 */
+    static ShadowShape shiftedShape(PaintItem p) {
+        ShadowShape s = p.shadowShape();
+        return s == null ? null : s.offset(p.shapeShiftX(), p.shapeShiftY());
+    }
+
+    /** グラデーションに基準のずれを足したもの。 */
+    static ShaderGradient shiftedGradient(PaintItem p) {
+        ShaderGradient g = p.shaderGradient();
+        return g == null ? null : g.offset(p.shapeShiftX(), p.shapeShiftY());
     }
 
     /** ID {@code id}・種類 {@code type} の項目を組む（持ち主の節の ID は {@code id}、不透明度と拡大は 1、メタは無し）。 */
@@ -117,11 +156,6 @@ public record TestItem(
     public boolean isPart(String suffix) {
         String base = baseId();
         return id != null && base != null && id.length() == base.length() + suffix.length() && id.startsWith(base) && id.endsWith(suffix);
-    }
-
-    @Override
-    public PaintItem stable() {
-        return this;
     }
 
     /** 項目を組む（欄の既定値は {@link #builder}）。 */

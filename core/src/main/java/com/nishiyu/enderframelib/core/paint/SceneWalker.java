@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
@@ -60,8 +61,13 @@ public final class SceneWalker {
     private long now;
     private byte[] groupSeen = new byte[64];
     private final List<Group> layeredScratch = new ArrayList<>();
-    /** 部品が 1 つのグループを持つので、描くのを待たせている項目（無ければ null）と、その文脈・鎖。 */
+    /** 部品が 1 つのグループを持つので、描くのを待たせている項目（無ければ null。{@link #held} を指す）と、その文脈・鎖。 */
     private PaintItem pending;
+    /**
+     * 待たせる項目の置き場（走査器が 1 つ持って使い回す。M3b-4.30f。以前は待たせるたびに写しのオブジェクトを作った）。待たせるのは 1 つまでで、次の項目で
+     * 描き終えるので 1 つで足りる。組み立ての読み口は、待たせた後に描かない項目（除く節・不透明度 0）を組むときにも書き換わるので、置き場は別に持つ。
+     */
+    private final OpItem held = new OpItem();
     private Resolved pendingRes;
     private AnimatedValues pendingAnim;
     private WalkAnchor pendingParent;
@@ -158,6 +164,7 @@ public final class SceneWalker {
             Arrays.fill(groupSeen, 0, Math.min(groupSeen.length, poses.seqCount()), G_NONE);
             layeredScratch.clear();
             pending = null;
+            held.release(); // 前のシーンの値を持ち続けない
             pendingRes = null;
             pendingAnim = null;
             pendingParent = null;
@@ -267,7 +274,7 @@ public final class SceneWalker {
         @Override public void anchor(WalkAnchor a) { }
 
         @Override
-        public void item(PaintItem it, WalkAnchor parent, boolean mask) {
+        public void item(OpItem it, WalkAnchor parent, boolean mask) {
             Matrix2D pose = poses.item(it, null, poses.anim(it)).pose();
             float[] b = OutsideSceneRecord.bounds(it, pose, poses.frame(), boundsScratch);
             prevOverlay.add(b[0], b[1], b[2], b[3]);
@@ -293,7 +300,7 @@ public final class SceneWalker {
         }
 
         @Override
-        public void item(PaintItem el, WalkAnchor parent, boolean mask) {
+        public void item(OpItem el, WalkAnchor parent, boolean mask) {
             touch(el);
             if (exclude != null && exclude.test(el)) return; // 描かない節の部品は描かない（動いても絵を変えない）
             CssAnimator.AnimState st = CssAnimator.stateFor(anims, el, now);
@@ -374,7 +381,7 @@ public final class SceneWalker {
      * 描く順に来た項目（グループの鎖 {@code chain}）を描く。鎖に部品の数がまだ 1 つのグループがあれば、層にするかが決まるまで 1 つだけ待たせる
      * （{@link #settle}）。フィルター・マスクのあるグループはいつも層にするので数えない。
      */
-    private void submit(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
+    private void submit(OpItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
         if (pending != null) settle(chain);
         boolean wait = false;
         for (int gi = 0, gn = chain.size(); gi < gn; gi++) {
@@ -387,7 +394,8 @@ public final class SceneWalker {
             drawChained(el, r, av, parent, chain);
             return;
         }
-        pending = el.stable(); // 項目は呼び出しの間だけ有効な読み口なので、待たせるなら写す（M3b-4.29）
+        held.copyFrom(el); // 項目は呼び出しの間だけ有効な読み口なので、待たせるなら置き場へ写す（M3b-4.29・4.30f）
+        pending = held;
         pendingRes = r;
         pendingAnim = av;
         pendingParent = parent;

@@ -29,7 +29,12 @@ public final class ShaderGradientEmulator {
 
     /** 勾配 1 つぶんの定数を先に畳んだ評価器（画素ごとに呼ぶ側向け）。結果は {@link #colorOfOrZero} とビットまで同じ。 */
     public static Prepared prepare(ShaderGradient s) {
-        return new Prepared(s);
+        return new Prepared(s, 0f, 0f);
+    }
+
+    /** 座標を {@code (dx, dy)} だけ平行移動した {@code s}（{@link ShaderGradient#offset} と同じ値。オブジェクトを作らない。M3b-4.30f）の評価器。 */
+    public static Prepared prepare(ShaderGradient s, float dx, float dy) {
+        return new Prepared(s, dx, dy);
     }
 
     /** 1 スレッドで使う（直前の位置の色を覚える）。 */
@@ -40,12 +45,12 @@ public final class ShaderGradientEmulator {
         private float lastT = Float.NaN;
         private int lastColor;
 
-        private Prepared(ShaderGradient s) {
+        private Prepared(ShaderGradient s, float dx, float dy) {
             float[] a = s.gradA(), b = s.gradB();
             int g = Math.round(a[3]);
             kind = g % 10;
             bounds = g / 10;
-            a0 = a[0]; a1 = a[1]; a2 = a[2];
+            a0 = s.shiftedA(0, dx, dy); a1 = s.shiftedA(1, dx, dy); a2 = s.shiftedA(2, dx, dy);
             b0 = b[0]; b1 = b[1]; b2 = b[2]; b3 = b[3];
             period = s.repeatPeriod();
             origin = s.repeatOrigin();

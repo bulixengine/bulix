@@ -111,6 +111,8 @@ final class PixelOps {
         boolean clipped, axis;
         float opacity, sx0, sy0, sx1, sy1, scale, fIx0, fIx1, fIy0, fIy1;
         ShaderGradient g;
+        /** {@code g} の座標に足すずれ（描く項目の基準のずれ。M3b-4.30f）。 */
+        float gdx, gdy;
         float[] rx, ry, lxs, lys;
         int spLo, spHi;
         int[] colFinal;
@@ -118,7 +120,7 @@ final class PixelOps {
 
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
-            ShaderGradientEmulator.Prepared shader = ShaderGradientEmulator.prepare(g); // 直前の色を覚えるのでスレッドごと
+            ShaderGradientEmulator.Prepared shader = ShaderGradientEmulator.prepare(g, gdx, gdy); // 直前の色を覚えるのでスレッドごと
             boolean rowConst = axis && shader.constantAlongRows();
             int a = Math.max(ax0, Math.min(ax1, spLo)), b = Math.max(ax0, Math.min(ax1, spHi)); // 内側の列の範囲をタイルに収める
             for (int y = ay0; y < ay1; y++) {

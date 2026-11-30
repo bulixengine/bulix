@@ -21,6 +21,10 @@ import java.util.List;
  * <p>記憶は、同じフレームの中で同じクリップの元・同じ部品を持つ項目どうしの分け合いだけ（フレームの頭で空にする。持ち主の姿勢〔{@link Resolved}
  * の同一実体〕が同じ間だけ使う）。項目ごとの覚えは M3b-4.29 で消した（項目は描くたびに組む読み口で、M3b-4.24b から当たっていなかった）。
  * 保持するスクロール層へ記録している間（{@link #recordOwner}）は、コンテナの切り取りを外して組むので記憶を使わない。
+ *
+ * <p><b>命令が自分で狭めたクリップ</b>（{@link PaintItem#ownClip}。M3b-4.30f）: 走査の読み口は祖先のクリップと別に、命令の基準の座標のまま渡すので、
+ * ここで連鎖の 1 つずつを {@code (矩形 + 基準) − 原点} に直して祖先の連鎖の後ろに積む（以前は組み立てが積み直したクリップの値を描くたびに作った）。
+ * 分け合いの鍵は自分のクリップの同一実体（命令の値なのでフレームをまたいで同じ）で、祖先のクリップの同一実体と基準・原点が同じときだけ使う。</p>
  */
 final class ItemClips {
     private final CpuRaster raster;
@@ -40,6 +44,8 @@ final class ItemClips {
      * 以前は持ち主の下の項目の数だけ同じクリップを組み直していた。照合は持ち主の姿勢の同一性。
      */
     private final IdentityHashMap<Object, SharedClip> frameClips = new IdentityHashMap<>();
+    /** 同上で、命令が自分で狭めたクリップを持つ項目どうし（鍵は自分のクリップの同一実体。祖先のクリップ・基準・原点も照らす）。 */
+    private final IdentityHashMap<ClipRect, OwnClip> ownClips = new IdentityHashMap<>();
     /** 同じフレームの中で、連鎖の部品（同一実体）と持ち主の姿勢が同じなら、組んだ部品（逆行列・デバイスの範囲）を使い回す（B12）。 */
     private final IdentityHashMap<ClipChainPart, PartMemo> frameParts = new IdentityHashMap<>();
     /** 診断: 同じフレームの別の項目が組んだクリップを使い回した回数（この描画器の累計）。 */
@@ -58,7 +64,11 @@ final class ItemClips {
 
     private record SharedClip(Clip clip, String[] owner, Resolved[] ownerRes, int w, int h) { }
 
-    private record PartMemo(Resolved owner, ClipPart part, int w, int h) { }
+    /** 自分のクリップを積んだクリップの分け合い（祖先のクリップ {@code frame}・基準 {@code (bx, by)}・原点 {@code (rx, ry)} が同じときだけ）。 */
+    private record OwnClip(SharedClip shared, ClipRect frame, float bx, float by, int rx, int ry) { }
+
+    /** 組んだ部品（自分のクリップの部品は、直した基準 {@code (bx, by)}・原点 {@code (rx, ry)} も照らす。祖先の連鎖の部品は 0）。 */
+    private record PartMemo(Resolved owner, ClipPart part, int w, int h, float bx, float by, int rx, int ry) { }
 
     /** {@code frame} は CSS px → デバイス画素の姿勢（持ち主の無い部品に使う）、{@code share} は同じフレームでの分け合い（切り分け用）。 */
     ItemClips(CpuRaster raster, Matrix2D frame, boolean share) {
@@ -71,6 +81,7 @@ final class ItemClips {
     void beginFrame() {
         recordOwner = null;
         if (!frameClips.isEmpty()) frameClips.clear();
+        if (!ownClips.isEmpty()) ownClips.clear();
         if (!frameParts.isEmpty()) frameParts.clear();
     }
 
@@ -89,12 +100,61 @@ final class ItemClips {
      */
     Clip build(PaintItem el, AnimatedValues anim) {
         ClipRect cr0 = el.clipRect();
+        ClipRect own = el.ownClip();
+        if (own != null && own.chain().isEmpty()) own = null; // 連鎖の無い自分のクリップは掛けない（以前の積み直しと同じ規則）
         int tw = raster.targetWidth(), th = raster.targetHeight();
+        if (own != null) return buildOwn(cr0, own, el.opBaseX(), el.opBaseY(), el.opOriginX(), el.opOriginY(), tw, th);
         if (cr0 == null && anim.clipData == null) {
             if (noClip == null || noClip.x1() != tw || noClip.y1() != th) noClip = finish(List.of());
             return noClip;
         }
         return build(cr0, anim, tw, th);
+    }
+
+    /**
+     * 祖先のクリップ {@code frame}（null 可）の連鎖の後ろに、命令が自分で狭めたクリップ {@code own}（命令の基準の座標）の連鎖を
+     * {@code (矩形 + 基準) − 原点} に直して積んだクリップ（クラスの説明）。祖先のクリップが連鎖を持たなければ、祖先の合成した矩形は使わない
+     * （以前の積み直しは祖先の連鎖に足したので、連鎖の無い祖先の矩形は落ちた）。
+     */
+    private Clip buildOwn(ClipRect frame, ClipRect own, float bx, float by, int rx, int ry, int tw, int th) {
+        boolean recording = recordOwner != null;
+        boolean sharing = share && !recording;
+        if (sharing) {
+            OwnClip oc = ownClips.get(own);
+            if (oc != null && oc.frame() == frame && oc.bx() == bx && oc.by() == by && oc.rx() == rx && oc.ry() == ry) {
+                SharedClip sc = oc.shared();
+                if (sc.w() == tw && sc.h() == th && ownersUnchanged(sc.owner(), sc.ownerRes())) {
+                    sharedClips++;
+                    return sc.clip();
+                }
+            }
+        }
+        sawUnresolvedOwner = false;
+        ownerCount = 0;
+        List<ClipPart> parts = partsScratch;
+        parts.clear();
+        if (frame != null) {
+            List<ClipChainPart> chain = frame.chain();
+            for (int ci = 0, cn = chain.size(); ci < cn; ci++) {
+                ClipChainPart p = chain.get(ci);
+                if (recording && recordOwner.equals(p.ownerId())) continue;
+                addChainPart(parts, p, 0f, 0f, 0, 0);
+            }
+        }
+        List<ClipChainPart> chain = own.chain();
+        for (int ci = 0, cn = chain.size(); ci < cn; ci++) {
+            ClipChainPart p = chain.get(ci);
+            if (recording && recordOwner.equals(p.ownerId())) continue;
+            addChainPart(parts, p, bx, by, rx, ry);
+        }
+        Clip clip = finish(parts);
+        if (sharing && !sawUnresolvedOwner) {
+            if (ownClips.size() >= 4096) ownClips.clear();
+            SharedClip sc = new SharedClip(clip, ownerCount == 0 ? NO_OWNERS : java.util.Arrays.copyOf(ownerScratch, ownerCount),
+                    ownerCount == 0 ? NO_OWNER_RES : java.util.Arrays.copyOf(ownerResScratch, ownerCount), tw, th);
+            ownClips.put(own, new OwnClip(sc, frame, bx, by, rx, ry));
+        }
+        return clip;
     }
 
     private Clip build(ClipRect cr, AnimatedValues anim, int tw, int th) {
@@ -116,7 +176,7 @@ final class ItemClips {
             for (int ci = 0, cn = chain.size(); ci < cn; ci++) {
                 ClipChainPart p = chain.get(ci);
                 if (recording && recordOwner.equals(p.ownerId())) continue;
-                addChainPart(parts, p);
+                addChainPart(parts, p, 0f, 0f, 0, 0);
             }
         } else if (cr != null) {
             if (!(recording && recordOwner.equals(cr.ownerId()))) addPart(parts, cr.toArray(), cr.ownerId());
@@ -223,28 +283,46 @@ final class ItemClips {
         return new Clip(parts, x0, y0, x1, y1, ix0, iy0, ix1, iy1);
     }
 
-    /** 連鎖の部品 1 つ分（{@link #addPart} と同じ結果。同じフレームの同じ部品・同じ姿勢なら使い回す）。 */
-    private void addChainPart(List<ClipPart> parts, ClipChainPart p) {
+    /**
+     * 連鎖の部品 1 つ分（{@link #addPart} と同じ結果。同じフレームの同じ部品・同じ姿勢なら使い回す）。命令が自分で狭めたクリップの部品は、矩形を
+     * {@code (矩形 + 基準 (bx, by)) − 原点 (rx, ry)} に直す（祖先の連鎖の部品は 0 を渡し、直さない）。
+     */
+    private void addChainPart(List<ClipPart> parts, ClipChainPart p, float bx, float by, int rx, int ry) {
         if (!share || recordOwner != null) {
-            addPart(parts, p.rectView(), p.ownerId(), p.radiiXView(), p.radiiYView());
+            addShiftedPart(parts, p, bx, by, rx, ry);
             return;
         }
         int tw = raster.targetWidth(), th = raster.targetHeight();
         Resolved owner = p.ownerId() == null ? null : context.owner(p.ownerId());
         boolean found = owner != null || p.ownerId() == null;
         PartMemo memo = frameParts.get(p);
-        if (memo != null && memo.owner() == owner && memo.w() == tw && memo.h() == th && found) {
+        if (memo != null && memo.owner() == owner && memo.w() == tw && memo.h() == th && found
+                && memo.bx() == bx && memo.by() == by && memo.rx() == rx && memo.ry() == ry) {
             noteOwner(p.ownerId(), owner);
             parts.add(memo.part());
             return;
         }
         int before = parts.size();
-        addPart(parts, p.rectView(), p.ownerId(), p.radiiXView(), p.radiiYView());
+        addShiftedPart(parts, p, bx, by, rx, ry);
         // 持ち主の id があるのに見つからない部品は覚えない（後から現れると結果が変わる）
         if (parts.size() == before + 1 && found) {
             if (frameParts.size() >= 4096) frameParts.clear();
-            frameParts.put(p, new PartMemo(owner, parts.get(before), tw, th));
+            frameParts.put(p, new PartMemo(owner, parts.get(before), tw, th, bx, by, rx, ry));
         }
+    }
+
+    /** 部品 {@code p} を、矩形を {@code (矩形 + 基準) − 原点} に直して足す（基準・原点が 0 なら矩形そのまま。半径は直さない）。 */
+    private void addShiftedPart(List<ClipPart> parts, ClipChainPart p, float bx, float by, int rx, int ry) {
+        float[] r = p.rectView();
+        if (bx == 0f && by == 0f && rx == 0 && ry == 0) {
+            addPart(parts, r, p.ownerId(), p.radiiXView(), p.radiiYView());
+            return;
+        }
+        if (r.length < 4) return;
+        // 以前の組み立ての積み直しと同じ式（絶対座標に直してから原点を引く。浮動小数の丸めも同じ）
+        float x0 = (r[0] + bx) - rx, y0 = (r[1] + by) - ry, x1 = (r[2] + bx) - rx, y1 = (r[3] + by) - ry;
+        float[] prx = p.radiiXView(), pry = p.radiiYView();
+        addPart(parts, x0, y0, x1, y1, p.ownerId(), prx != null ? prx : SceneRasterizer.ZERO4, pry != null ? pry : SceneRasterizer.ZERO4, r);
     }
 
     private void noteOwner(String id, Resolved owner) {
@@ -263,6 +341,15 @@ final class ItemClips {
     /** {@code preRx} / {@code preRy} は、{@code rect} の角の半径を先に分けたもの（読むだけ。null なら {@code rect} から作る）。 */
     private void addPart(List<ClipPart> parts, float[] rect, String ownerId, float[] preRx, float[] preRy) {
         if (rect == null || rect.length < 4) return;
+        addPart(parts, rect[0], rect[1], rect[2], rect[3], ownerId, preRx, preRy, rect);
+    }
+
+    /**
+     * 矩形 {@code (x0, y0, x1, y1)} の部品を足す。角の半径は {@code rect} が 4 値なら 0、{@code preRx}・{@code preRy} があればそれ（読むだけ）、
+     * 無ければ {@code rect} の 4〜11 番から作る。
+     */
+    private void addPart(List<ClipPart> parts, float x0, float y0, float x1, float y1, String ownerId, float[] preRx, float[] preRy,
+                         float[] rect) {
         Matrix2D pose = frame;
         Resolved owner = null;
         if (ownerId != null) {
@@ -288,7 +375,7 @@ final class ItemClips {
                 ry[i] = rect.length >= 12 ? rect[8 + i] : rx[i];
             }
         }
-        double[] b = deviceBounds(pose, rect[0], rect[1], rect[2], rect[3], scratchBounds4);
+        double[] b = deviceBounds(pose, x0, y0, x1, y1, scratchBounds4);
         float scale = (float) pose.meanScale();
         float reach = 0.5f / Math.max(scale, 0.01f) + 1e-3f;
         float mrx = SoftShapes.maxOf(rx), mry = SoftShapes.maxOf(ry);
@@ -296,16 +383,16 @@ final class ItemClips {
         double dev0 = Double.POSITIVE_INFINITY, dev1 = Double.POSITIVE_INFINITY;
         double dev2 = Double.NEGATIVE_INFINITY, dev3 = Double.NEGATIVE_INFINITY;
         if (pose.b() == 0.0 && pose.c() == 0.0) {
-            double ax = pose.applyX(rect[0] + mrx + reach, 0), bx = pose.applyX(rect[2] - mrx - reach, 0);
-            double ay = pose.applyY(0, rect[1] + mry + reach), by = pose.applyY(0, rect[3] - mry - reach);
+            double ax = pose.applyX(x0 + mrx + reach, 0), bx = pose.applyX(x1 - mrx - reach, 0);
+            double ay = pose.applyY(0, y0 + mry + reach), by = pose.applyY(0, y1 - mry - reach);
             dev0 = Math.min(ax, bx) + 1e-3;
             dev1 = Math.min(ay, by) + 1e-3;
             dev2 = Math.max(ax, bx) - 1e-3;
             dev3 = Math.max(ay, by) - 1e-3;
         }
-        parts.add(new ClipPart(inv, scale, rect[0], rect[1], rect[2], rect[3], rx, ry,
+        parts.add(new ClipPart(inv, scale, x0, y0, x1, y1, rx, ry,
                 (int) Math.floor(b[0]), (int) Math.floor(b[1]), (int) Math.ceil(b[2]), (int) Math.ceil(b[3]),
-                rect[0] + mrx + reach, rect[1] + mry + reach, rect[2] - mrx - reach, rect[3] - mry - reach,
+                x0 + mrx + reach, y0 + mry + reach, x1 - mrx - reach, y1 - mry - reach,
                 dev0, dev1, dev2, dev3));
     }
 

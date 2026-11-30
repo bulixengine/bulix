@@ -716,14 +716,39 @@ class ArchitectureHealthTest {
             if (!hit.startsWith("ItemComposer.java:")) bad.add(hit);
         }
         for (String hit : checkCodeLines(paint, Pattern.compile("\\bnew OpItem\\("))) {
-            if (hit.contains("private final OpItem item = new OpItem(true)") || hit.contains("this.own = new OpItem(false)")) continue;
-            if (hit.contains("OpItem.java:") && hit.contains("reused ? new OpItem(this) : this")) continue; // 待たせる項目の写し（4.30d で見直す）
+            if (hit.startsWith("ItemComposer.java:") && hit.contains("private final OpItem item = new OpItem()")) continue;
+            if (hit.startsWith("WalkAnchor.java:") && hit.contains("this.own = new OpItem()")) continue;
+            if (hit.startsWith("SceneWalker.java:") && hit.contains("private final OpItem held = new OpItem()")) continue; // 待たせる項目の置き場（4.30f）
             bad.add(hit);
         }
         for (String f : List.of("SceneDamage.java", "scene/SceneMedia.java")) {
             bad.addAll(checkCodeLines(paint.resolve(f), Pattern.compile("ElementType\\.NODE")));
         }
         assertEquals(List.of(), bad, "節の錨を描くフレームごとに作るか、描く命令の読み手が錨を見ている（計画書 §3.4 M3b-4.30a）");
+    }
+
+    /**
+     * M3b-4.30f: 描くフレームは項目ごとの写し・積み直したクリップ・ずらした影の形とグラデーション・字の色の表を作らない。待たせる項目は走査器の
+     * 置き場へ写し（{@code OpItem#copyFrom}。写しのオブジェクトを作る口 {@code stable()} は無い）、命令が自分で狭めたクリップは祖先のクリップと別に
+     * 渡して描画側のクリップの組み立て（{@code ItemClips}）が積み、影の形とグラデーションの基準のずれは描画側が足す（読み口は形を作らない）。
+     * 字の色の表は文字の描画器の置き場から引く。
+     */
+    @Test
+    void walkMakesNoPerItemCopiesOrShiftedValues() throws IOException {
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        List<String> bad = new ArrayList<>();
+        Pattern stable = Pattern.compile("\\bstable\\(\\)");
+        for (String root : ALL_MODULE_MAIN_ROOTS) bad.addAll(checkCodeLines(repoRoot().resolve(root), stable));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java"), stable));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/OpItem.java"), Pattern.compile("\\.offset\\(|\\bnew OpItem\\(")));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "ItemComposer.java"),
+                Pattern.compile("intersectClipRect|appendChain|\\brebased?\\(|\\bnew ClipRect\\(")));
+        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "software/ItemRaster.java"), Pattern.compile("\\.offset\\(")));
+        for (String hit : checkCodeLines(repoRoot().resolve(paint + "software/TextRaster.java"), Pattern.compile("new int\\[256\\]"))) {
+            if (hit.contains("luts[lutCount] = new int[256]") || hit.contains("lut = new int[256]; // 置き場の外")) continue;
+            bad.add(hit);
+        }
+        assertEquals(List.of(), bad, "描くフレームが項目ごとの写し・積み直したクリップ・ずらした形・字の色の表を作っている（計画書 §3.4 M3b-4.30f）");
     }
 
     /**
