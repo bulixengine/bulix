@@ -1,0 +1,106 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import java.util.HashMap;
+import java.util.Map;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 減速して近づけるスクロール（ホイール・アンカーへの移動・{@code scroll-behavior: smooth} の箱へのプログラムからのスクロール）。
+ * ビューに 1 つ（{@link EngineView#smoothScrolls}）で、ビューの時刻で毎フレーム進める（{@link EngineView#flushInvalidation} が
+ * {@link #advanceTo} を呼ぶので、どのホストでも同じに動く）。目標は整数の px に揃え、途中の値も整数の px にする。
+ */
+public final class SmoothScrolls {
+
+    private final ScrollState scroll;
+    private final Runnable onMoved;
+    /** 動かしている最中の箱 → 目標 {x, y}。 */
+    private final Map<HtmlNode, float[]> targets = new HashMap<>();
+    /** 直前に進めた時刻（まだ進めていなければ {@link Long#MIN_VALUE}。時刻 0 も正しい時刻なので 0 を「まだ」の印にしない）。 */
+    private long lastMs = Long.MIN_VALUE;
+
+    /** @param onMoved スクロール量を動かしたときに呼ぶ（位置の決め直しと描き直しを求める） */
+    SmoothScrolls(ScrollState scroll, Runnable onMoved) {
+        this.scroll = scroll;
+        this.onMoved = onMoved;
+    }
+
+    /** 動かしている最中の箱が無いか。 */
+    public boolean isEmpty() {
+        return targets.isEmpty();
+    }
+
+    /** 全部の目標を捨てる（文書の差し替え）。 */
+    public void clear() {
+        targets.clear();
+    }
+
+    /** その箱の目標（動かしていなければ null）。続けて回したホイールは、今の位置ではなくこの目標から積む。 */
+    @Nullable
+    public float[] target(HtmlNode node) {
+        return targets.get(node);
+    }
+
+    /** 目標を置く（整数の px に揃えて {@code 0..max} に収める）。 */
+    public void scrollTo(HtmlNode node, float x, float y, float maxX, float maxY) {
+        float[] t = targets.computeIfAbsent(node, k -> new float[2]);
+        t[0] = snap(clamp(x, maxX), maxX);
+        t[1] = snap(clamp(y, maxY), maxY);
+    }
+
+    /** その箱の目標を捨てる（即時のスクロールが上書きした）。 */
+    public void cancel(HtmlNode node) {
+        targets.remove(node);
+    }
+
+    /**
+     * 時刻 {@code nowMs} まで進める（指数的に減速。60 Hz なら 1 フレームで残りの 3 割ずつ、近ければ吸着）。最初の呼び出しは 16 ms 進めたことにする。
+     * 時刻が進んでいなければ減速も進めない。
+     */
+    public void advanceTo(long nowMs) {
+        long dt = lastMs == Long.MIN_VALUE ? 16 : nowMs - lastMs;
+        lastMs = nowMs;
+        if (targets.isEmpty() || dt <= 0) return;
+        // 1 フレームで残りの 3 割（60Hz のとき）を、経過時間に直して掛ける: フレームの時間が揺れても速さが揺れない
+        float keep = (float) Math.pow(0.7, Math.min(100, dt) / 16.667);
+        boolean moved = false;
+        var it = targets.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            HtmlNode node = e.getKey();
+            float[] t = e.getValue();
+            float cx = scroll.getScrollX(node), cy = scroll.getScrollY(node);
+            float nx = easeOnPixelGrid(cx, t[0], keep), ny = easeOnPixelGrid(cy, t[1], keep);
+            if (nx != cx || ny != cy) {
+                scroll.setScroll(node, nx, ny);
+                moved = true;
+            }
+            if (nx == t[0] && ny == t[1]) it.remove();
+        }
+        if (moved) onMoved.run();
+    }
+
+    static float clamp(float v, float max) {
+        return Math.max(0, Math.min(max, v));
+    }
+
+    /**
+     * 次のフレームのスクロール量: 残りを {@code keep} の割合だけ残して近づけ、整数の px に丸める。
+     * 以前は途中の値が小数（12.4px など）のままで、既定（中身の節を小数だけ平行移動して描く＝縁が 1 画素ぼける）と、
+     * 作り直す経路（箱の座標へ焼き込んで項目の整数の座標へ丸める）で縁の画素が違った。表示項目の座標は整数の px なので、
+     * スクロール量も整数なら、どちらも同じ位置に描く。1 フレームで 1px も進まないときは 1px だけ進め、行き過ぎるなら止める。
+     */
+    private static float easeOnPixelGrid(float cur, float target, float keep) {
+        if (Math.abs(target - cur) < 0.5f) return target;
+        float next = Math.round(cur + (target - cur) * (1 - keep));
+        if (next == cur) next = cur + Math.signum(target - cur);
+        return (target - cur) * (target - next) <= 0 ? target : next;
+    }
+
+    /** スクロール先を整数の px に揃える（範囲の端を越えない側へ）。途中の値と終わりの値がどちらも整数になる。 */
+    static float snap(float v, float max) {
+        float s = Math.round(v);
+        return s > max ? (float) Math.floor(max) : Math.max(0, s);
+    }
+}

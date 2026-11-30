@@ -212,7 +212,9 @@ public final class GenStyleGroups {
         s.append("            case \"border-left-color\" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor);\n");
         s.append("            case \"outline-color\" -> (s.visual.currentColorMask & 32) != 0 ? \"invert\" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor));\n");
         s.append("            case \"column-rule-color\" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor);\n");
-        s.append("            default -> get(s, name);\n");
+        s.append("            // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない\n");
+        s.append("            // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）\n");
+        s.append("            default -> name.startsWith(\"--\") || PropertyRegistry.get(name) != null ? get(s, name) : null;\n");
         s.append("        };\n    }\n\n");
         s.append("    private static String rgbCol(int argb) {\n");
         s.append("        int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;\n");

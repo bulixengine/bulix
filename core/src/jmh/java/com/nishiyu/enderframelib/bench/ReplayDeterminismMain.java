@@ -17,7 +17,7 @@ import java.util.concurrent.Future;
  * <pre>
  *   ./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.ReplayDeterminismMain -Pprofile.args="base 6 6 0"
  * </pre>
- * 引数: {@code <base|fork> <runs> <threads> <burners>}（fork は遷移 800 ms linear・回転 2 s の別案）。
+ * 引数: {@code <base|fork|full> <runs> <threads> <burners>}（fork は遷移 800 ms linear・回転 2 s の別案、full はプログラムからのスムーズスクロールを含む版）。
  */
 public final class ReplayDeterminismMain {
     private ReplayDeterminismMain() {}
@@ -30,11 +30,12 @@ public final class ReplayDeterminismMain {
         int threads = args.length > 2 ? Integer.parseInt(args[2]) : 1;
         int burners = args.length > 3 ? Integer.parseInt(args[3]) : 0;
         String page = "fork".equals(variant) ? ReplayScenario.page("800ms linear", "2s") : ReplayScenario.page();
+        boolean full = "full".equals(variant); // プログラムからのスムーズスクロールを含む全部入りの版（ReplayScenario#runFull）
 
         long c0 = System.nanoTime();
-        Sample cold = once(page); // この JVM で最初の再生（JIT が温まる前）
+        Sample cold = once(page, full); // この JVM で最初の再生（JIT が温まる前）
         double coldMs = (System.nanoTime() - c0) / 1e6;
-        once(page);
+        once(page, full);
 
         List<Thread> burn = new ArrayList<>();
         for (int i = 0; i < burners; i++) {
@@ -45,7 +46,7 @@ public final class ReplayDeterminismMain {
         }
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         List<Future<Sample>> futures = new ArrayList<>();
-        for (int i = 0; i < threads * runs; i++) futures.add(pool.submit(() -> once(page)));
+        for (int i = 0; i < threads * runs; i++) futures.add(pool.submit(() -> once(page, full)));
         Map<String, Integer> groups = new LinkedHashMap<>();
         groups.merge(cold.key(), 1, Integer::sum);
         double[] ms = new double[futures.size()];
@@ -67,9 +68,9 @@ public final class ReplayDeterminismMain {
     }
 
     /** 1 回の再生: 画素と状態の列をまとめた鍵（同じ軌跡なら同じ鍵）と、所要時間。 */
-    private static Sample once(String page) {
+    private static Sample once(String page, boolean full) {
         long t0 = System.nanoTime();
-        ReplayScenario.Run r = ReplayScenario.run(page, 50, 2500);
+        ReplayScenario.Run r = full ? ReplayScenario.runFull(50, 2500) : ReplayScenario.run(page, 50, 2500);
         double ms = (System.nanoTime() - t0) / 1e6;
         long h = 1469598103934665603L;
         for (long p : r.pixels()) h = (h ^ p) * 1099511628211L;

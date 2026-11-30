@@ -18,6 +18,7 @@ body{margin:0;font:16px sans-serif;background:#fff}
 // 比べる版（?v=）: base・layout（カードを 4px 下げる）・motion（遷移だけ 800ms linear）・text（ボタンの文字）・refactor（見た目を変えずに CSS を書き換える）
 if (location.search.includes('fork')) document.documentElement.style.cssText='--dur:800ms;--ease:linear;--spin:2s';
 const VARIANT=new URLSearchParams(location.search).get('v')||'base';
+if (location.search.includes('font')) document.write('<style>@font-face{font-family:TestFont;src:url(/font.ttf)}*{font-family:TestFont !important}</style>');
 document.write({layout:'<style>#card{top:44px}</style>',motion:'<style>#card{--dur:800ms;--ease:linear}</style>',
   refactor:'<style>#btn{left:0;margin-left:40px}</style>'}[VARIANT]||'');
 </script>

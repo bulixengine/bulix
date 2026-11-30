@@ -105,7 +105,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         // 誰も指定していないロングハンドは初期値（継承するものは祖先の値が型つきの群で共有されて届く）。色は算出値の表記にそろえる
         if (p.type() == PropertyRegistry.ValueType.COLOR) {
             if ("currentcolor".equalsIgnoreCase(p.initial())) return "color".equals(name) ? "" : getPropertyValue("color");
-            return com.nishiyu.enderframelib.core.css.StyleProperties.rgbCol(com.nishiyu.enderframelib.core.css.ColorParser.parseColor(p.initial()));
+            return rgb(com.nishiyu.enderframelib.core.css.ColorParser.parseColor(p.initial()));
         }
         return p.initial();
     }
@@ -131,6 +131,13 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             }
         }
         return sb.toString();
+    }
+
+    /** 色の算出値の表記（{@code rgb(r, g, b)}、半透明なら {@code rgba(…)}。StyleProperties の生成物と同じ書き方）。 */
+    private static String rgb(int argb) {
+        int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
+        if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
+        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + com.nishiyu.enderframelib.core.css.CssNumbers.trimmed4(a / 255.0) + ")";
     }
 
     /** ミリ秒を CSS の秒の表記へ（300 → {@code 0.3s}）。 */

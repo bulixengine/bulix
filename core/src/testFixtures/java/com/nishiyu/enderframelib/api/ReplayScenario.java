@@ -107,8 +107,24 @@ public final class ReplayScenario {
      * 書体は内蔵の標準フォントだけ（OS に依らない）。
      */
     public static Run run(String page, int stepMs, int endMs) {
+        return run(page, stepMs, endMs, false);
+    }
+
+    /**
+     * 全部入りの版（Chrome 版の頁の {@code ?common} を付けない版と同じ）: スクロール箱を {@code scroll-behavior: smooth} にし、クリックで
+     * {@code scrollTop = 600} にする（プログラムからのスムーズスクロール）。減速の曲線は Chrome と違うので、比べるのは決定性だけ。
+     */
+    public static Run runFull(int stepMs, int endMs) {
+        return run(page().replace("#scroller{position:absolute;", "#scroller{scroll-behavior:smooth;position:absolute;"), stepMs, endMs, true);
+    }
+
+    private static Run run(String page, int stepMs, int endMs, boolean smoothScrollOnClick) {
         try (WebViewSurface s = EnderEngine.html(page).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
             wire(s);
+            if (smoothScrollOnClick) {
+                var sc = s.dom().getElementById("scroller");
+                s.dom().getElementById("btn").addEventListener("click", e -> sc.setScrollTop(600));
+            }
             long[] out = new long[endMs / stepMs + 1];
             String[] states = new String[out.length];
             for (int i = 0, t = 0; t <= endMs; t += stepMs, i++) {

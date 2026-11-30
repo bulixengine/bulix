@@ -28,6 +28,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** 層の姿勢の上書き（補間の途中など。無ければ層の静的な変形）。 */
     @Nullable
     private final SceneHitTest.TransformOverride transforms;
+    /** {@code scroll-behavior: smooth} の箱へのスクロールを減速して進める先（無ければ即時）。 */
+    @Nullable
+    private final SmoothScrolls smooth;
     private DisplayScene scene;
     private DynamicSceneState dynamic;
     private StyleSheet sheet;
@@ -39,14 +42,23 @@ public final class BoxLayoutQuery implements LayoutQuery {
      * @param onScrollChanged スクロール位置を変えたときに呼ぶ（位置の決め直しと描き直しを求める）
      */
     public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged) {
-        this(scrollState, onScrollChanged, null);
+        this(scrollState, onScrollChanged, null, null);
     }
 
     /** @param transforms 層の姿勢の上書き（当たり判定と同じもの。補間の途中の {@code transform} を境界の矩形に入れる） */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable SceneHitTest.TransformOverride transforms) {
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable SceneHitTest.TransformOverride transforms,
+                          @Nullable SmoothScrolls smooth) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
         this.transforms = transforms;
+        this.smooth = smooth;
+    }
+
+    /** その箱が {@code scroll-behavior: smooth} で、減速して進める先があるか（CSSOM View §13）。 */
+    private boolean smoothFor(HtmlNode node) {
+        if (smooth == null) return false;
+        SceneLocation box = locatedOf(node);
+        return box != null && box.style() != null && "smooth".equals(box.style().typed().visual.scrollBehavior);
     }
 
     /** 直近のフレームの結果（シーン・シート・ビューポート寸法）に差し替える。 */
@@ -164,6 +176,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (m == null || !m.scrolls()) return;
         float nx = Math.clamp(Float.isNaN(x) ? 0 : x, 0, m.maxScrollX());
         float ny = Math.clamp(Float.isNaN(y) ? 0 : y, 0, m.maxScrollY());
+        if (smoothFor(node)) { // 目標だけを置き、ビューの時刻で毎フレーム近づける（読み出しは途中の位置）
+            smooth.scrollTo(node, nx, ny, m.maxScrollX(), m.maxScrollY());
+            onScrollChanged.run();
+            return;
+        }
+        if (smooth != null) smooth.cancel(node); // 即時のスクロールは、動いている最中の減速を上書きする
         if (nx == scrollState.getScrollX(node) && ny == scrollState.getScrollY(node)) return;
         scrollState.setScroll(node, nx, ny);
         invalidateDynamic();
@@ -193,7 +211,8 @@ public final class BoxLayoutQuery implements LayoutQuery {
             else if (ex + ew > right) dx = Math.min(ex + ew - right, ex - left);
             float nextX = Math.clamp(curX + dx, 0, m.maxScrollX());
             if (nextX != curX || nextY != curY) {
-                scrollState.setScroll(a, nextX, nextY);
+                if (smoothFor(a)) smooth.scrollTo(a, nextX, nextY, m.maxScrollX(), m.maxScrollY());
+                else scrollState.setScroll(a, nextX, nextY);
                 changed = true;
             }
             ex -= nextX - curX;

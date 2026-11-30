@@ -131,6 +131,7 @@ final class StyleDiff {
             if (!java.util.Objects.equals(x.maskMode, y.maskMode)) v.changed("mask-mode", true, false);
             if (!java.util.Objects.equals(x.maskComposite, y.maskComposite)) v.changed("mask-composite", true, false);
             if (!java.util.Objects.equals(x.userSelect, y.userSelect)) v.changed("user-select", true, false);
+            if (!java.util.Objects.equals(x.scrollBehavior, y.scrollBehavior)) v.changed("scroll-behavior", true, false);
             if (!java.util.Objects.equals(x.transitionProperty, y.transitionProperty)) v.changed("transition-property", true, false);
             if (!java.util.Objects.equals(x.transitionDuration, y.transitionDuration)) v.changed("transition-duration", true, false);
             if (!java.util.Objects.equals(x.transitionDelay, y.transitionDelay)) v.changed("transition-delay", true, false);
