@@ -545,7 +545,8 @@ public final class StyleProperties {
         };
     }
 
-    private static String rgbCol(int argb) {
+    /** 色の算出値の表記（{@code rgb(r, g, b)}、半透明なら {@code rgba(…)}。CSSOM の getComputedStyle と同じ）。 */
+    public static String rgbCol(int argb) {
         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
         if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
         return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.trimmed4(a / 255.0) + ")";

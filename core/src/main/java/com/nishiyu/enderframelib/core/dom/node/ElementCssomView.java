@@ -31,14 +31,21 @@ abstract class ElementCssomView extends HtmlNode implements Element {
 
     @Override
     public DOMRect getBoundingClientRect() {
-        LayoutQuery.BoxMetrics m = boxMetrics();
-        return m == null ? DOMRect.EMPTY : new DOMRect(m.x(), m.y(), m.w(), m.h());
+        float[] r = boundingRect();
+        return r == null ? DOMRect.EMPTY : new DOMRect(r[0], r[1], r[2], r[3]);
     }
 
     @Override
     public List<DOMRect> getClientRects() {
-        LayoutQuery.BoxMetrics m = boxMetrics();
-        return m == null ? List.of() : List.of(new DOMRect(m.x(), m.y(), m.w(), m.h()));
+        float[] r = boundingRect();
+        return r == null ? List.of() : List.of(new DOMRect(r[0], r[1], r[2], r[3]));
+    }
+
+    /** 変形を含めた枠の箱の外接矩形（{@link LayoutQuery#boundingRect}）。 */
+    @Nullable
+    private float[] boundingRect() {
+        LayoutQuery query = layoutQuery();
+        return query != null ? query.boundingRect(this) : null;
     }
 
     @Override

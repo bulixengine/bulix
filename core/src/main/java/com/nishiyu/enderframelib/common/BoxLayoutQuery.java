@@ -8,7 +8,10 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +25,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
+    /** 層の姿勢の上書き（補間の途中など。無ければ層の静的な変形）。 */
+    @Nullable
+    private final SceneHitTest.TransformOverride transforms;
     private DisplayScene scene;
     private DynamicSceneState dynamic;
     private StyleSheet sheet;
@@ -33,8 +39,14 @@ public final class BoxLayoutQuery implements LayoutQuery {
      * @param onScrollChanged スクロール位置を変えたときに呼ぶ（位置の決め直しと描き直しを求める）
      */
     public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged) {
+        this(scrollState, onScrollChanged, null);
+    }
+
+    /** @param transforms 層の姿勢の上書き（当たり判定と同じもの。補間の途中の {@code transform} を境界の矩形に入れる） */
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable SceneHitTest.TransformOverride transforms) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
+        this.transforms = transforms;
     }
 
     /** 直近のフレームの結果（シーン・シート・ビューポート寸法）に差し替える。 */
@@ -86,6 +98,50 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 box.mL(), box.mT(), box.mR(), box.mB(),
                 box.scrollWidth(), box.scrollHeight(),
                 box.style() != null && box.style().facts().borderBox, box.isScrollContainer(), clips(box), box.isCollapsedTable(), offsetParent);
+    }
+
+    /** 枠の箱の 4 隅を、自分から根までの変形で前向きに写した外接矩形（変形が 1 つも無ければ箱の矩形のまま）。 */
+    @Nullable
+    @Override
+    public float[] boundingRect(HtmlNode node) {
+        SceneLocation box = locatedOf(node);
+        if (box == null || box.displayNone()) return null;
+        double[] xs = {box.x(), box.x() + box.w(), box.x() + box.w(), box.x()};
+        double[] ys = {box.y(), box.y(), box.y() + box.h(), box.y() + box.h()};
+        float[] pose = new float[6];
+        boolean transformed = false;
+        for (HtmlNode a = node; a != null; a = a.parent) {
+            SceneLocation at = a == node ? box : locatedOf(a);
+            if (at == null) continue;
+            SceneLayer layer = at.layer();
+            Transform2D tr = layer.transform;
+            if (transforms == null || !transforms.resolve(layer, pose)) {
+                if (tr == null) continue;
+                pose[0] = tr.tx(); pose[1] = tr.ty(); pose[2] = tr.sx(); pose[3] = tr.sy(); pose[4] = tr.rotate(); pose[5] = tr.skew();
+            }
+            mapForward(xs, ys, at.x(), at.y(), layer.w, layer.h, tr != null ? tr.originX() : 0.5f, tr != null ? tr.originY() : 0.5f, pose);
+            transformed = true;
+        }
+        if (!transformed) return new float[] {box.x(), box.y(), box.w(), box.h()};
+        double x0 = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), x1 = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
+        double y0 = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3])), y1 = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
+        return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
+    }
+
+    /**
+     * 点の列（{@code xs}・{@code ys}。ビューポートの座標）を、位置 {@code (lx, ly)}・大きさ {@code w×h} の箱の変形で前向きに写す
+     * （{@code getBoundingClientRect}。当たり判定の逆写像 {@code SceneHitGeometry#toLayerSpace} の逆: 拡大 → 傾斜 → 回転 → 平行移動）。
+     * 姿勢は {@code pose6 = {tx, ty, sx, sy, rotateDeg, skewDeg}}、原点 {@code (ox, oy)} は箱に対する割合。
+     */
+    private static void mapForward(double[] xs, double[] ys, float lx, float ly, float w, float h, float ox, float oy, float[] pose6) {
+        double cx = lx + w * ox, cy = ly + h * oy;
+        double rad = Math.toRadians(pose6[4]), cos = Math.cos(rad), sin = Math.sin(rad), tan = Math.tan(Math.toRadians(pose6[5]));
+        for (int i = 0; i < xs.length; i++) {
+            double dx = (xs[i] - cx) * pose6[2], dy = (ys[i] - cy) * pose6[3];
+            dx += tan * dy;
+            xs[i] = dx * cos - dy * sin + cx + pose6[0];
+            ys[i] = dx * sin + dy * cos + cy + pose6[1];
+        }
     }
 
     private static boolean clips(SceneLocation box) {

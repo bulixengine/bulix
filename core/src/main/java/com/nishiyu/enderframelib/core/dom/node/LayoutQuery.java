@@ -59,6 +59,16 @@ public interface LayoutQuery {
     @Nullable
     BoxMetrics metrics(HtmlNode node);
 
+    /**
+     * 境界の矩形 {@code {x, y, w, h}}（{@code getBoundingClientRect}。CSSOM View §6）: 枠の箱を自分と祖先の変形（補間の途中の姿勢を含む）に
+     * 通した外接矩形。{@link #metrics} の矩形は変形を含めない（{@code offset*} 用）。レイアウトされていなければ null。
+     */
+    @Nullable
+    default float[] boundingRect(HtmlNode node) {
+        BoxMetrics m = metrics(node);
+        return m == null ? null : new float[] {m.x(), m.y(), m.w(), m.h()};
+    }
+
     float scrollLeft(HtmlNode node);
 
     float scrollTop(HtmlNode node);

@@ -14,44 +14,60 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つの標本の写し: 要素の並び（DOM の形）・要素ごとの計算済みスタイルと位置・画素。公開 API の読み口（{@code getComputedStyle}・
- * {@code getBoundingClientRect}・{@code pixels}）だけで採る。要素の名前は {@code #id}、無ければ親からの道（{@code tag:nth-of-type(k)}）。
+ * 1 つの標本の写し（面に依らないデータ）: 要素の並び（DOM の形）と親・要素ごとの計算済みスタイル・境界の矩形・文字と、画素。
+ * 公開 API の読み口（{@code getComputedStyle}・{@code getBoundingClientRect}・{@code pixels}）だけで採る。要素の名前は {@code #id}、
+ * 無ければ親からの道（{@code tag:nth-of-type(k)}）。基準のファイル（{@link UiBaseline}）から読んだ写しは画素を持たず、ハッシュだけを持つ。
  */
 final class UiSnapshot {
 
     final List<String> labels = new ArrayList<>();
-    /** 要素ごとの、列挙された（宣言のある）プロパティの算出値。 */
+    /** 要素 → 親の要素（根は空文字）。 */
+    final Map<String, String> parents = new HashMap<>();
+    /** 要素ごとの計算済みスタイル（対応する全部のロングハンドとカスタムプロパティ）。 */
     final Map<String, Map<String, String>> styles = new HashMap<>();
-    /** 要素（片方にしか列挙されないプロパティの算出値を、比べる時点で問い合わせる）。 */
-    private final Map<String, Element> elements = new HashMap<>();
-    private Document dom;
     final Map<String, DOMRect> rects = new HashMap<>();
     /** 子要素を持たない要素の文字（{@code textContent}。{@code style}・{@code script} は除く）。 */
     final Map<String, String> texts = new HashMap<>();
+    /** 画素（基準のファイルから読んだ写しは null）。 */
+    @Nullable
     final int[] pixels;
     final int pixelWidth;
     final int pixelHeight;
+    final long pixelHash;
 
-    private UiSnapshot(int[] pixels, int pixelWidth, int pixelHeight) {
+    UiSnapshot(@Nullable int[] pixels, int pixelWidth, int pixelHeight, long pixelHash) {
         this.pixels = pixels;
         this.pixelWidth = pixelWidth;
         this.pixelHeight = pixelHeight;
+        this.pixelHash = pixelHash;
     }
 
-    static UiSnapshot capture(WebViewSurface s) {
-        UiSnapshot snap = new UiSnapshot(s.pixels().clone(), s.pixelWidth(), s.pixelHeight());
+    /** 面の今の標本を採る。{@code keepPixels} が false なら画素はハッシュだけを持つ（基準の記録）。 */
+    static UiSnapshot capture(WebViewSurface s, boolean keepPixels) {
+        int[] px = s.pixels();
+        UiSnapshot snap = new UiSnapshot(keepPixels ? px.clone() : null, s.pixelWidth(), s.pixelHeight(), hash(px));
         Document dom = s.dom();
-        snap.dom = dom;
-        if (dom != null && dom.getDocumentElement() != null) snap.walk(dom, dom.getDocumentElement(), "");
+        if (dom != null && dom.getDocumentElement() != null) snap.walk(dom, dom.getDocumentElement(), "", "");
         return snap;
     }
 
-    private void walk(Document dom, Element el, String label) {
+    /** 画素の列の 64 bit の FNV-1a（基準のファイルに書く値）。 */
+    static long hash(int[] px) {
+        long h = 0xcbf29ce484222325L;
+        for (int p : px) {
+            h ^= p;
+            h *= 0x100000001b3L;
+        }
+        return h;
+    }
+
+    private void walk(Document dom, Element el, String label, String parent) {
         if (label.isEmpty()) label = name(el, "", 1, 1);
         labels.add(label);
-        elements.put(label, el);
+        parents.put(label, parent);
         CSSStyleDeclaration cs = dom.getComputedStyle(el);
         Map<String, String> style = new LinkedHashMap<>();
         for (int i = 0, n = cs.getLength(); i < n; i++) {
@@ -67,7 +83,7 @@ final class UiSnapshot {
         Map<String, Integer> seen = new HashMap<>();
         for (Element c = el.getFirstElementChild(); c != null; c = c.getNextElementSibling()) {
             int k = seen.merge(tag(c), 1, Integer::sum);
-            walk(dom, c, name(c, label, k, sameTag.get(tag(c))));
+            walk(dom, c, name(c, label, k, sameTag.get(tag(c))), label);
         }
     }
 
@@ -101,10 +117,7 @@ final class UiSnapshot {
         return v == null ? "（子要素あり）" : "\"" + v + "\"";
     }
 
-    /**
-     * 両方にある要素の、値の違う計算済みスタイル。片方にしか列挙されないプロパティは、もう片方の面へその名前の算出値を問い合わせる
-     * （比べるのは両方の標本を採った直後で、面はまだ同じ時刻にある）。
-     */
+    /** 両方にある要素の、値の違う計算済みスタイル（片方にしか無いのは、片方にだけあるカスタムプロパティ）。 */
     static List<String> styleDiff(UiSnapshot a, UiSnapshot b) {
         List<String> out = new ArrayList<>();
         for (String l : a.labels) {
@@ -113,16 +126,11 @@ final class UiSnapshot {
             Set<String> props = new LinkedHashSet<>(sa.keySet());
             props.addAll(sb.keySet());
             for (String p : props) {
-                String va = sa.containsKey(p) ? sa.get(p) : a.valueOf(l, p), vb = sb.containsKey(p) ? sb.get(p) : b.valueOf(l, p);
+                String va = sa.get(p), vb = sb.get(p);
                 if (!Objects.equals(va, vb)) out.add(l + " " + p + ": " + show(va) + " → " + show(vb));
             }
         }
         return out;
-    }
-
-    private String valueOf(String label, String prop) {
-        Element el = elements.get(label);
-        return el == null || dom == null ? null : dom.getComputedStyle(el).getPropertyValue(prop);
     }
 
     /** 両方にある要素の、違う境界の矩形（{@code getBoundingClientRect}）。 */
@@ -135,10 +143,14 @@ final class UiSnapshot {
         return out;
     }
 
-    /** 違う画素の数と、それを囲む矩形（大きさが違えばその旨だけ）。 */
+    /** 違う画素の数と、それを囲む矩形。片方が画素を持たない（基準のファイル）ならハッシュだけで比べる。 */
     static List<String> pixelDiff(UiSnapshot a, UiSnapshot b) {
         if (a.pixelWidth != b.pixelWidth || a.pixelHeight != b.pixelHeight) {
             return List.of("面の大きさ " + a.pixelWidth + "×" + a.pixelHeight + " → " + b.pixelWidth + "×" + b.pixelHeight);
+        }
+        if (a.pixels == null || b.pixels == null) {
+            return a.pixelHash == b.pixelHash ? List.of()
+                    : List.of(String.format(Locale.ROOT, "画素のハッシュが違う（%016x → %016x。基準のファイルは画素を持たない）", a.pixelHash, b.pixelHash));
         }
         int n = 0, x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = -1, y1 = -1, w = a.pixelWidth;
         for (int i = 0; i < a.pixels.length; i++) {
