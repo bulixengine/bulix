@@ -1,0 +1,119 @@
+package com.nishiyu.enderframelib.api;
+
+import java.util.List;
+import java.util.function.DoubleConsumer;
+
+/**
+ * 記録した入力の列を、{@link EnderEngine.Builder#manualTime} の面で決まった時刻に流し直す見本（P8f-6。PX の比較実験で
+ * Chrome の {@code --deterministic-mode} と同じ頁・同じ入力の列を流したものの :core 版）。
+ *
+ * <p>1 枚に、hover で始まる遷移（transform・背景色）・回り続けるキーフレーム・クリックから 250 ms 後にタイマーで出す通知（不透明度の遷移）・
+ * ホイールのスクロール・{@code requestAnimationFrame} で動く棒を置く。ホストは 60 Hz（16 ms おき）でフレームを出し、
+ * {@code stepMs} ごとの標本の時刻で画素のハッシュを採り、その時刻の入力を渡す。</p>
+ */
+public final class ReplayScenario {
+
+    /** 1 回の再生の結果: 標本ごとの画素のハッシュと、文書の状態（通知の class・スクロール箱の位置）。 */
+    public record Run(long[] pixels, String[] states) {}
+
+    /** 入力の 1 件（{@code t} ms の標本を採った直後に渡す）。 */
+    public record Input(long t, String type, double x, double y, double notches) {}
+
+    /** Chrome の実験と同じ入力の列: hover → ボタンを押す → 離れる → スクロール箱でホイール。 */
+    public static final List<Input> LOG = List.of(
+            new Input(200, "move", 140, 100, 0),
+            new Input(700, "click", 100, 240, 0),
+            new Input(1500, "move", 500, 560, 0),
+            new Input(1600, "wheel", 190, 400, -5));
+
+    private ReplayScenario() {}
+
+    /** 基準の頁（遷移 300 ms ease・回転 1 s）。 */
+    public static String page() {
+        return page("300ms ease", "1s");
+    }
+
+    /** 遷移（{@code transition} の長さと緩急）と回転の周期を差し替えた頁（前後の比較・別案の分岐に使う）。 */
+    public static String page(String transition, String spinPeriod) {
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < 40; i++) rows.append("<div>row ").append(i).append("</div>");
+        return "<html><head><style>"
+                + "body{margin:0;font:16px sans-serif;background:#fff}"
+                + "#card{position:absolute;left:40px;top:40px;width:200px;height:120px;background:#4a7;"
+                + "transition:transform " + transition + ", background-color " + transition + "}"
+                + "#card:hover{transform:scale(1.25) rotate(8deg);background:#a47}"
+                + "#spin{position:absolute;left:600px;top:40px;width:60px;height:60px;background:#47a;animation:spin " + spinPeriod + " linear infinite}"
+                + "@keyframes spin{to{transform:rotate(360deg)}}"
+                + "#btn{position:absolute;left:40px;top:220px;width:120px;height:40px}"
+                + "#toast{position:absolute;left:200px;top:220px;padding:8px;background:#333;color:#fff;opacity:0;transition:opacity 200ms}"
+                + "#toast.show{opacity:1}"
+                + "#scroller{position:absolute;left:40px;top:300px;width:300px;height:200px;overflow:auto;border:1px solid #888}"
+                + "#scroller div{height:40px;border-bottom:1px solid #ccc}"
+                + "#bar{position:absolute;left:400px;top:300px;width:20px;height:20px;background:#e83}"
+                + "</style></head><body>"
+                + "<div id=\"card\"></div><div id=\"spin\"></div>"
+                + "<button id=\"btn\">Save</button><div id=\"toast\">Saved</div>"
+                + "<div id=\"scroller\">" + rows + "</div><div id=\"bar\"></div>"
+                + "</body></html>";
+    }
+
+    /** 文書の振る舞いを Java で付ける（Chrome 版の頁の script と同じ: クリックで 250 ms 後に通知・rAF で棒を動かす）。 */
+    static void wire(WebViewSurface s) {
+        var dom = s.dom();
+        var toast = dom.getElementById("toast");
+        dom.getElementById("btn").addEventListener("click", e -> s.setTimeout(() -> toast.setAttribute("class", "show"), 250));
+        var bar = dom.getElementById("bar");
+        DoubleConsumer[] loop = new DoubleConsumer[1];
+        loop[0] = t -> {
+            bar.setAttribute("style", "left:" + (400 + (long) (t / 5) % 300) + "px");
+            s.requestAnimationFrame(loop[0]);
+        };
+        s.requestAnimationFrame(loop[0]);
+    }
+
+    /** 入力を面へ渡す。 */
+    static void apply(WebViewSurface s, Input in) {
+        s.mouseMove(in.x(), in.y());
+        switch (in.type()) {
+            case "click" -> {
+                s.mouseButton(true);
+                s.mouseButton(false);
+            }
+            case "wheel" -> s.scroll(0, in.notches());
+            default -> { }
+        }
+    }
+
+    /**
+     * {@code page} を 800×600 の CPU の面で開き、{@link #LOG} を流して {@code 0..endMs} の {@code stepMs} ごとの標本を採る。
+     * 書体は内蔵の標準フォントだけ（OS に依らない）。
+     */
+    public static Run run(String page, int stepMs, int endMs) {
+        try (WebViewSurface s = EnderEngine.html(page).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
+            wire(s);
+            long[] out = new long[endMs / stepMs + 1];
+            String[] states = new String[out.length];
+            for (int i = 0, t = 0; t <= endMs; t += stepMs, i++) {
+                if (t > 0) {
+                    for (long k = t - stepMs + 16; k < t; k += 16) s.frame(k, false); // 60 Hz のホストの間のフレーム
+                }
+                s.frame(t, true);
+                out[i] = hash(s.pixels());
+                var toast = s.dom().getElementById("toast");
+                states[i] = toast.getAttribute("class") + "|" + s.dom().getElementById("scroller").getScrollTop();
+                for (Input in : LOG) if (in.t() == t) apply(s, in);
+            }
+            return new Run(out, states);
+        }
+    }
+
+    /** 画素の列の 64 bit の FNV-1a。 */
+    public static long hash(int[] px) {
+        long h = 0xcbf29ce484222325L;
+        for (int p : px) {
+            h ^= p;
+            h *= 0x100000001b3L;
+        }
+        return h;
+    }
+}

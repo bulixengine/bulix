@@ -49,7 +49,8 @@ import java.util.function.Consumer;
  * キャレット移動・範囲選択（Shift・ドラッグ）・単語単位・Ctrl+A/C/X/V・複数行の上下移動ができる。
  * {@code <select>} は押すと {@link SelectPopup} が開き、クリックか {@code ↑↓ Enter} で選ぶ。キャレットの点滅はしない
  * （アイドル時は描き直さないため）。
- * タイマーは実時計（{@code Clock.SYSTEM.millis()}）で数え、{@link #frame} のたびに期限が来たものを実行する。
+ * タイマー・入力の間引き・ダブルクリック・イベントの時刻はビューの時計（既定は実時計。{@link #clock} で差し替える）で数え、
+ * {@link #frame} のたびに期限が来たものを実行する。
  */
 public final class StandaloneView implements AutoCloseable {
     private static final float WHEEL_PIXELS = 40f;
@@ -84,6 +85,8 @@ public final class StandaloneView implements AutoCloseable {
     private long compositorUntil;
     private int lastPaintVersion = -1;
     private long lastNow;
+    /** 1 度でも {@link #frame} を呼んだか（時刻 0 も正しい時刻なので、{@code lastNow == 0} を「まだ」の印にしない）。 */
+    private boolean hadFrame;
     private String timings = "";
     /** ホイールで動かしている最中のスクロール先（節 → {x, y}）。毎フレーム少しずつ近づける。 */
     private final Map<HtmlNode, float[]> scrollTargets = new HashMap<>();
@@ -278,7 +281,8 @@ public final class StandaloneView implements AutoCloseable {
         interaction.setAnimationTime(nowMs);
         ui.timers().runAnimationFrames((double) nowMs);
         ui.timers().runDueTimers();
-        stepScroll(prevNow == 0 ? 16 : nowMs - prevNow);
+        stepScroll(hadFrame ? nowMs - prevNow : 16);
+        hadFrame = true;
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
         int paintVersion = ui.paintVersion(); // シーン・スクロール量・利用者の平行移動のどれかが変わったら進む（列はビューに無い。M3b-4c-2b-2b）
@@ -435,13 +439,7 @@ public final class StandaloneView implements AutoCloseable {
 
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。別の時計の時刻は比べられないので、直前のレイアウトの記録は捨てる。 */
     public void clock(Clock c) {
-        ui.clock(c);
-        edit.clickClock(ui.clock()::millis);
-    }
-
-    /** ダブルクリックの判定に使う時計（ミリ秒）。テスト用。 */
-    public void setClickClock(java.util.function.LongSupplier clock) {
-        edit.clickClock(clock);
+        ui.clock(c); // テキスト欄の多重クリックの判定も、既定でビューの時計を読む（TextEditController）
     }
 
     /**

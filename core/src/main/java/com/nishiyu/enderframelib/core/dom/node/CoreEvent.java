@@ -23,7 +23,8 @@ public class CoreEvent implements Event {
     private final boolean bubbles;
     private final boolean cancelable;
     private boolean composed;
-    private final double timeStamp;
+    /** 最初に配送したときの文書の時刻（ビューの時計。注入した時計ならその時刻）。配送の前に読まれたら、そのときの実時計。 */
+    private double timeStamp = Double.NaN;
 
     private EventTarget target;
     private EventTarget currentTarget;
@@ -41,7 +42,6 @@ public class CoreEvent implements Event {
         this.bubbles = bubbles;
         this.cancelable = cancelable;
         this.composed = composed;
-        this.timeStamp = Clock.SYSTEM.millis();
     }
 
     public CoreEvent(String type, boolean bubbles, boolean cancelable) {
@@ -163,7 +163,13 @@ public class CoreEvent implements Event {
 
     @Override
     public double getTimeStamp() {
+        if (Double.isNaN(timeStamp)) timeStamp = Clock.SYSTEM.millis(); // 文書へ配送する前に読まれた（作っただけのイベント）
         return timeStamp;
+    }
+
+    /** 配送の入口が、まだ時刻の無いイベントに文書の時刻を付ける（同じイベントを配送し直しても変えない）。 */
+    void stampIfUnset(long docTimeMs) {
+        if (Double.isNaN(timeStamp)) timeStamp = docTimeMs;
     }
 
     public boolean isInPassiveListener() {

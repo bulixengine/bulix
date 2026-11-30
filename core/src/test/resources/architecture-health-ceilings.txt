@@ -4,7 +4,7 @@
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
 core/src/main/java/com/nishiyu/enderframelib/api/config/EnderConfigManager.java | 616
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 876
-core/src/main/java/com/nishiyu/enderframelib/common/StandaloneView.java | 758
+core/src/main/java/com/nishiyu/enderframelib/common/StandaloneView.java | 756
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 799
 core/src/main/java/com/nishiyu/enderframelib/core/css/ColorParser.java | 1272
 core/src/main/java/com/nishiyu/enderframelib/core/css/CssParser.java | 842

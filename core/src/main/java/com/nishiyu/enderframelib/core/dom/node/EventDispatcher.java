@@ -56,6 +56,8 @@ public class EventDispatcher {
         CoreEvent coreEvent = event instanceof CoreEvent ce ? ce : null;
         if (coreEvent != null) {
             coreEvent.setTarget(target);
+            Object owner = target instanceof HtmlDocument d ? d : target.getOwnerDocument();
+            if (owner instanceof HtmlDocument doc) coreEvent.stampIfUnset(doc.interactionState().nowMs());
         }
 
         // ターゲットからルートまでのパス（[target, parent, ..., root]。composedPath と伝播の両方で共有）

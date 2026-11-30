@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.StandaloneView;
 import com.nishiyu.enderframelib.common.TextEditing;
+import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,8 +30,8 @@ class StandaloneMultiClickTest {
     @Test
     void doubleClickSelectsAWordAndTripleSelectsAll() {
         StandaloneView v = new StandaloneView(HTML, 200, 200);
-        long[] clock = {1000};
-        v.setClickClock(() -> clock[0]);
+        Clock.Manual clock = new Clock.Manual().advanceMillis(1000);
+        v.clock(clock); // 多重クリックの判定はビューの時計で数える
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             var t = v.root().getNodeById("t");
@@ -38,16 +39,16 @@ class StandaloneMultiClickTest {
             v.mouseButton(true);
             v.mouseButton(false);
             assertFalse(v.editState(t).hasSelection());
-            clock[0] += 200;
+            clock.advanceMillis(200);
             v.mouseButton(true);
             v.mouseButton(false);
             assertEquals("foo", v.editState(t).selected("foo bar baz"));
-            clock[0] += 200;
+            clock.advanceMillis(200);
             v.mouseButton(true);
             v.mouseButton(false);
             assertEquals("foo bar baz", v.editState(t).selected("foo bar baz"));
             // 間が空けば 1 回目に戻る
-            clock[0] += 2000;
+            clock.advanceMillis(2000);
             v.mouseButton(true);
             v.mouseButton(false);
             assertFalse(v.editState(t).hasSelection());
@@ -57,14 +58,14 @@ class StandaloneMultiClickTest {
     @Test
     void tripleClickInTextareaSelectsTheLine() {
         StandaloneView v = new StandaloneView(HTML, 200, 200);
-        long[] clock = {0};
-        v.setClickClock(() -> clock[0]);
+        Clock.Manual clock = new Clock.Manual();
+        v.clock(clock);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             var ta = v.root().getNodeById("ta");
             v.mouseMove(6, 44 + 22); // 2 行目
             for (int i = 0; i < 3; i++) {
-                clock[0] += 100;
+                clock.advanceMillis(100);
                 v.mouseButton(true);
                 v.mouseButton(false);
             }

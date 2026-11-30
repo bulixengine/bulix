@@ -43,7 +43,7 @@ surface_test.html open | allocBytes=4197278 drawn=600 elements=123 items=548
 animation_test.html open | allocBytes=6308706 drawn=600 elements=229 items=1080
 media_test.html open | allocBytes=8723896 drawn=600 elements=332 items=2350
 hud_test.html open | allocBytes=786831 drawn=600 elements=22 items=64 allocTol=8
-item_block_test.html open | allocBytes=12278336 drawn=600 elements=506 items=3370
+item_block_test.html open | allocBytes=11670929 drawn=600 elements=506 items=3370
 machine_ui.html open | allocBytes=758177 drawn=600 elements=22 items=68 allocTol=8
 guidebook open | allocBytes=2308848 drawn=600 elements=119 items=880
 voidwave.html hover cpu | allocBytes=16016401 drawn=600 elements=503 items=2212

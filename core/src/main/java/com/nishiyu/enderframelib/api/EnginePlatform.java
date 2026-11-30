@@ -17,7 +17,8 @@ public interface EnginePlatform {
                 @Nullable ImageSource images, boolean webImages,
                 GpuApi gpuApi, @Nullable HostGpu hostGpu,
                 @Nullable java.util.function.Function<String, String> i18n,
-                @Nullable java.util.function.Function<String, String> resources) {}
+                @Nullable java.util.function.Function<String, String> resources,
+                boolean manualTime) {}
 
     WebViewSurface create(Spec spec);
 

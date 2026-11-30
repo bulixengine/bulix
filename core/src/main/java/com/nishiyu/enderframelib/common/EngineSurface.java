@@ -95,6 +95,8 @@ public final class EngineSurface implements WebViewSurface {
     private boolean closed;
     /** Builder で翻訳を差し込んだ面。読み込みのたびに data-i18n を解決する。 */
     private boolean translate;
+    /** {@code manualTime()} の面の時計（{@link #frame} の時刻へ進める）。実時計の面は null。 */
+    private com.nishiyu.enderframelib.core.kernel.Clock.Manual frameClock;
 
     private EngineSurface(StandaloneView view, BackendFactory factory, GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend,
                           int w, int h, float dpr, ImageProvider images) {
@@ -192,6 +194,10 @@ public final class EngineSurface implements WebViewSurface {
             if (s.i18n() != null) applyI18n(view);
             EngineSurface surface = new EngineSurface(view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
             surface.translate = s.i18n() != null;
+            if (s.manualTime()) {
+                surface.frameClock = new com.nishiyu.enderframelib.core.kernel.Clock.Manual(); // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
+                view.clock(surface.frameClock);
+            }
             return surface;
         } catch (RuntimeException e) {
             backend.close();
@@ -307,6 +313,7 @@ public final class EngineSurface implements WebViewSurface {
 
     @Override
     public boolean frame(long nowMs, boolean force) {
+        if (frameClock != null && nowMs > frameClock.millis()) frameClock.advanceMillis(nowMs - frameClock.millis()); // 時計は戻さない
         // 取得中の画像が取れた・アニメーションが動いている間は描き直す（StandaloneViewer と同じ合図）
         ImageProvider.Web web = images instanceof ImageProvider.Web x ? x
                 : images instanceof OverrideImages o ? o.web() : null;

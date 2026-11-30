@@ -21,7 +21,7 @@ public interface Clock {
         @Override public long millis() { return System.currentTimeMillis(); }
     };
 
-    /** 手動で進める時計（テスト用）。{@link #advanceNanos} しない限り止まったまま。スレッド安全。 */
+    /** 手動で進める時計（テストと、時刻を {@code frame(nowMs)} だけで進める面 {@code EnderEngine.Builder#manualTime}）。{@link #advanceNanos} しない限り止まったまま。スレッド安全。 */
     final class Manual implements Clock {
         private final java.util.concurrent.atomic.AtomicLong nanos;
 
