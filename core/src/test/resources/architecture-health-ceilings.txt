@@ -5,7 +5,6 @@
 core/src/main/java/com/nishiyu/enderframelib/api/config/EnderConfigManager.java | 616
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 876
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 799
-core/src/main/java/com/nishiyu/enderframelib/core/css/ColorParser.java | 1272
 core/src/main/java/com/nishiyu/enderframelib/core/css/CssParser.java | 842
 core/src/main/java/com/nishiyu/enderframelib/core/css/CssSyntax.java | 964
 core/src/main/java/com/nishiyu/enderframelib/core/css/LengthResolver.java | 949
@@ -15,14 +14,12 @@ core/src/main/java/com/nishiyu/enderframelib/core/css/ShorthandExpanders.java | 
 core/src/main/java/com/nishiyu/enderframelib/core/css/StyleSheet.java | 818
 core/src/main/java/com/nishiyu/enderframelib/core/dom/node/HtmlDocument.java | 706
 core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/MarkdownParser.java | 604
-core/src/main/java/com/nishiyu/enderframelib/core/kernel/gpu/shader/ShaderSources.java | 1001
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 837
 core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorationPainter.java | 799
 core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 985
 core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 878
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 787
 core/src/main/java/com/nishiyu/enderframelib/core/paint/model/ClipShape.java | 733
-core/src/main/java/com/nishiyu/enderframelib/core/raster/canvas/CanvasRenderingContext2D.java | 1144
 core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 779
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 761
 core/src/main/java/com/nishiyu/enderframelib/core/text/font/LoadedFace.java | 948

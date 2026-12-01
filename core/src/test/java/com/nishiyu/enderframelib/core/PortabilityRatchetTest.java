@@ -67,11 +67,13 @@ class PortabilityRatchetTest {
 
     /**
      * GLSL のシェーダー本体（{@code void main()}）を持つファイルと、その本数。G2（シェーダーの単一ソース化）で
-     * {@code core.kernel.gpu.shader.ShaderSources} へ集め終えた。ここ以外へ GLSL を書き足してはならない。
+     * {@code core.kernel.gpu.shader} の 3 つ（{@code ShaderSources}・M5-9 で分けた {@code LayerShaderSources}・{@code Scene3DShaderSources}）へ集め終えた。ここ以外へ GLSL を書き足してはならない。
      * 版の行（{@code #version}）は {@code Glsl}（API ごとの前置き）だけが持つ。
      */
     private static final Map<String, Integer> GLSL_SOURCES = Map.of(
-            "core/kernel/gpu/shader/ShaderSources.java", 8);
+            "core/kernel/gpu/shader/ShaderSources.java", 2,
+            "core/kernel/gpu/shader/LayerShaderSources.java", 3,
+            "core/kernel/gpu/shader/Scene3DShaderSources.java", 3);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
     private static final Set<String> GLSL_VERSION_FILES = Set.of("core/kernel/gpu/shader/Glsl.java");
@@ -101,7 +103,7 @@ class PortabilityRatchetTest {
             }
         }
         assertEquals(new java.util.TreeMap<>(GLSL_SOURCES), found,
-                "GLSL を持つファイル・本数が一覧と違う（シェーダーは core.kernel.gpu.shader.ShaderSources だけに書く）");
+                "GLSL を持つファイル・本数が一覧と違う（シェーダーは core.kernel.gpu.shader の *ShaderSources だけに書く）");
     }
 
     @Test

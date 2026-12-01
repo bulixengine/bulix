@@ -13,7 +13,7 @@ public final class ShaderPrograms {
      * {@code uOpacity} を掛けて重ねる。{@code uFlip} は 0 でテクスチャの行を描画先と同じ向きで読み（RHI のテクスチャ同士）、
      * 1 で上下反転して読む（左上原点の CPU の画素を、そのまま上げたとき）。
      */
-    public static final ShaderProgram TEX = new ShaderProgram("tex", ShaderSources.TEX_VERT, ShaderSources.TEX_FRAG,
+    public static final ShaderProgram TEX = new ShaderProgram("tex", LayerShaderSources.TEX_VERT, LayerShaderSources.TEX_FRAG,
             List.of(new Uniform("uDev", UniformType.VEC4), new Uniform("uView", UniformType.VEC2),
                     new Uniform("uOpacity", UniformType.FLOAT), new Uniform("uFlip", UniformType.INT)),
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
@@ -36,7 +36,7 @@ public final class ShaderPrograms {
                     new RecordView("uClF", 6, ViewFormat.FLOAT32, 26), new RecordView("uClH", 6, ViewFormat.HALF16, 27)));
 
     /** 層の合成（色行列・ぼかし・影・マスク・mix-blend-mode・backdrop-filter・clip-path）。定数は std140 整列順。 */
-    public static final ShaderProgram FX = new ShaderProgram("fx", ShaderSources.fxVertex(), ShaderSources.FX_FRAG,
+    public static final ShaderProgram FX = new ShaderProgram("fx", LayerShaderSources.fxVertex(), LayerShaderSources.FX_FRAG,
             List.of(new Uniform("uDev", UniformType.VEC4),
                     new Uniform("uView", UniformType.VEC2), new Uniform("uDir", UniformType.VEC2),
                     new Uniform("uRow0", UniformType.VEC4), new Uniform("uRow1", UniformType.VEC4),
@@ -60,7 +60,7 @@ public final class ShaderPrograms {
 
     /** 3D インスタンス描画（{@code Scene3DRenderer} 用）。vec3 は std140 の 16B 整列を明示するため vec4 で受け渡しする。 */
     public static final ShaderProgram SCENE3D = new ShaderProgram("scene3d",
-            ShaderSources.SCENE3D_VERTEX, ShaderSources.SCENE3D_FRAGMENT,
+            Scene3DShaderSources.SCENE3D_VERTEX, Scene3DShaderSources.SCENE3D_FRAGMENT,
             List.of(new Uniform("uViewProj", UniformType.MAT4),
                     new Uniform("uCameraPos", UniformType.VEC4), new Uniform("uLightDir", UniformType.VEC4),
                     new Uniform("uLightColor", UniformType.VEC4), new Uniform("uAmbientColor", UniformType.VEC4),
@@ -72,11 +72,11 @@ public final class ShaderPrograms {
 
     /** {@link #SCENE3D} の HDR 版（8 bit への丸めをしない）。Bloom 有効のワールドを RGBA16F へ描く。 */
     public static final ShaderProgram SCENE3D_HDR = new ShaderProgram("scene3d_hdr",
-            SCENE3D.vertexBody(), ShaderSources.scene3dFragmentHdr(),
+            SCENE3D.vertexBody(), Scene3DShaderSources.scene3dFragmentHdr(),
             SCENE3D.uniforms(), SCENE3D.samplers(), SCENE3D.firstTextureUnit(), SCENE3D.records());
 
-    /** 3D の Bloom（取り出し付き縮小・縮小・拡大して足し戻し・ACES 合成）。{@code ShaderSources.BLOOM_FRAGMENT} を参照。 */
-    public static final ShaderProgram BLOOM = new ShaderProgram("bloom", ShaderSources.bloomVertex(), ShaderSources.BLOOM_FRAGMENT,
+    /** 3D の Bloom（取り出し付き縮小・縮小・拡大して足し戻し・ACES 合成）。{@code Scene3DShaderSources.BLOOM_FRAGMENT} を参照。 */
+    public static final ShaderProgram BLOOM = new ShaderProgram("bloom", Scene3DShaderSources.bloomVertex(), Scene3DShaderSources.BLOOM_FRAGMENT,
             List.of(new Uniform("uDev", UniformType.VEC4), new Uniform("uView", UniformType.VEC2),
                     new Uniform("uOffset", UniformType.FLOAT), new Uniform("uThreshold", UniformType.FLOAT),
                     new Uniform("uKnee", UniformType.FLOAT), new Uniform("uIntensity", UniformType.FLOAT),

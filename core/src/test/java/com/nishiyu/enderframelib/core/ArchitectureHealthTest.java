@@ -432,6 +432,10 @@ class ArchitectureHealthTest {
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
         }
+        // M5-9: 1,000 行超のクラスを役割で分けた部品（色の解釈・Canvas・シェーダーの源）
+        for (String c : List.of("ColorFunctions", "ColorSpaces", "ColorValue", "ColorSpace")) out.add(main + "core/css/" + c + ".java");
+        for (String c : List.of("CanvasText", "CanvasCompositor", "CanvasImages", "CanvasState")) out.add(main + "core/raster/canvas/" + c + ".java");
+        for (String c : List.of("LayerShaderSources", "Scene3DShaderSources")) out.add(main + "core/kernel/gpu/shader/" + c + ".java");
         return List.copyOf(out);
     }
 
