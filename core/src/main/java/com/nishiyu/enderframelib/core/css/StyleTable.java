@@ -31,11 +31,18 @@ final class StyleTable extends AbstractMap<String, String> {
     byte valuesViewport = 0;
     int size;
     int groupMask;
+    /** ショートハンドを書いたことがあるか（消しても戻さない。偽なら {@link ShorthandPlan#expand} は表を見回らない）。 */
+    boolean mayHaveShorthand;
     /**
-     * 算出（{@code ValueComputer.compute}）が、どれかの値がビューポート・コンテナ基準の単位を使うと決めた結果
-     * （1 = 使う、0 = 使わない、-1 = 未確定）。書き込みのたびに未確定へ戻す。算出スタイルが引き取って、値を走査し直さずに答える。
+     * 添字の値に CSS 全域キーワード（{@code inherit} など）を書いたことがあるか（消しても戻さない。偽なら算出は添字の値の全域キーワードを
+     * 見回らない）。解析のときに分かっている書き手（宣言の適用・展開）は自分で立て、それ以外は {@link #putById(int, String)} が値を見て立てる。
      */
-    byte relativeUnits = -1;
+    boolean mayHaveWideKeyword;
+    /**
+     * {@link #extras} が、親の算出スタイルの {@code --*} を共有したまま 1 度も書き換えていない表か（{@link #shareExtrasFrom}）。真なら
+     * 値は親が解き終えた算出値なので、{@code var()} の置換・全域キーワード・単位の算出で見回らない（M5-8a）。
+     */
+    boolean extrasFromParent;
 
     StyleTable() {
         values = new String[ComputedStyle.CssPropertyId.count()];
@@ -49,7 +56,10 @@ final class StyleTable extends AbstractMap<String, String> {
             t.size = other.size;
             t.groupMask = other.groupMask;
             t.valuesViewport = other.valuesViewport;
+            t.mayHaveShorthand = other.mayHaveShorthand;
+            t.mayHaveWideKeyword = other.mayHaveWideKeyword;
             if (other.extras != null) {
+                t.extrasFromParent = other.extrasFromParent;
                 t.extras = other.extras;
                 t.extrasShared = true;
                 t.extrasViewport = other.extrasViewport;
@@ -61,25 +71,21 @@ final class StyleTable extends AbstractMap<String, String> {
         return t;
     }
 
-    /** 作業表の {@link #extras} を他と共有したと印を付ける（次に書くとき自分の分を写す）。 */
-    void markExtrasShared() {
-        extrasShared = true;
-    }
-
-    /** 空の表へ、{@code source}（変更されない表）の {@code --*} を丸ごと共有して取り込む。 */
-    void shareExtrasFrom(Map<String, String> source) {
-        shareExtrasFrom(source, (byte) -1);
-    }
-
+    /**
+     * 空の表へ、親の算出スタイルの {@code --*} の表 {@code source}（変更されない表）を丸ごと共有して取り込む。{@code viewport} は
+     * そのどれかの値がビューポート基準か（1 / 0。分からなければ -1）。
+     */
     void shareExtrasFrom(Map<String, String> source, byte viewport) {
         extras = source;
         extrasShared = true;
+        extrasFromParent = true;
         extrasViewport = viewport;
         size += source.size();
     }
 
     /** {@link #extras} を自分だけのものにする（共有中なら写す）。書く前に呼ぶ。 */
     private void ownExtras() {
+        extrasFromParent = false;
         if (extrasShared) {
             extras = new LinkedHashMap<>(extras);
             extrasShared = false;
@@ -94,7 +100,7 @@ final class StyleTable extends AbstractMap<String, String> {
             String[] arr = values;
             for (int i = 0; i < arr.length; i++) {
                 String value = arr[i];
-                if (value != null && StyleResolver.valueDependsOnViewport(value)) {
+                if (value != null && ViewportUnits.inValue(value)) {
                     v = 1;
                     break;
                 }
@@ -107,7 +113,7 @@ final class StyleTable extends AbstractMap<String, String> {
         if (e < 0) {
             e = 0;
             for (String value : extras.values()) {
-                if (value != null && StyleResolver.valueDependsOnViewport(value)) {
+                if (value != null && ViewportUnits.inValue(value)) {
                     e = 1;
                     break;
                 }
@@ -119,29 +125,38 @@ final class StyleTable extends AbstractMap<String, String> {
 
     /** 添字（{@code CssPropertyId}）で直接書く。null は宣言の削除。 */
     void putById(int id, String value) {
-        relativeUnits = -1;
+        if (value != null && ValueComputer.CssWideKeyword.of(value) != null) mayHaveWideKeyword = true;
+        putById(id, value, value != null && ViewportUnits.inValue(value));
+    }
+
+    /**
+     * 添字で直接書く。{@code viewport} は値がビューポート基準か（{@link ViewportUnits#inValue}。宣言を解析したときに求めた答えを渡し、
+     * 書くたびに値を走査し直さない）。前の値を消すときは答えを未確定に戻し、問われたときに走査する。
+     */
+    void putById(int id, String value, boolean viewport) {
         String prev = values[id];
         if (value == null) {
             if (prev != null) {
                 size--;
                 values[id] = null;
-                if (valuesViewport == 1 && StyleResolver.valueDependsOnViewport(prev)) valuesViewport = -1;
+                if (valuesViewport == 1) valuesViewport = -1;
             }
             return;
         }
         if (prev == null) size++;
         values[id] = value;
         groupMask |= StyleProperties.groupBit(id);
-        if (StyleResolver.valueDependsOnViewport(value)) {
+        if (ComputedStyle.isShorthandId(id)) mayHaveShorthand = true;
+        if (viewport) {
             valuesViewport = 1;
-        } else if (valuesViewport == 1 && prev != null && StyleResolver.valueDependsOnViewport(prev)) {
+        } else if (valuesViewport == 1 && prev != null) {
             valuesViewport = -1;
         }
     }
 
-    /** 添字で、まだ宣言が無いときだけ書く（{@code putIfAbsent}）。 */
-    void putIfAbsentById(int id, String value) {
-        if (values[id] == null && value != null) putById(id, value);
+    /** 添字で、まだ宣言が無いときだけ書く（{@code putIfAbsent}）。{@code viewport} は {@link #putById(int, String, boolean)}。 */
+    void putIfAbsentById(int id, String value, boolean viewport) {
+        if (values[id] == null && value != null) putById(id, value, viewport);
     }
 
     /** 添字の宣言の文字列（無ければ null）。 */
@@ -174,7 +189,6 @@ final class StyleTable extends AbstractMap<String, String> {
 
     @Override
     public String put(String key, String value) {
-        relativeUnits = -1;
         int id = ComputedStyle.CssPropertyId.of(key);
         if (id != ComputedStyle.CssPropertyId.NONE) {
             String old = textById(id);
@@ -190,9 +204,9 @@ final class StyleTable extends AbstractMap<String, String> {
         }
         String old = extras.put(key, value);
         if (old == null) size++;
-        if (StyleResolver.valueDependsOnViewport(value)) {
+        if (ViewportUnits.inValue(value)) {
             extrasViewport = 1;
-        } else if (extrasViewport == 1 && old != null && StyleResolver.valueDependsOnViewport(old)) {
+        } else if (extrasViewport == 1 && old != null && ViewportUnits.inValue(old)) {
             extrasViewport = -1;
         }
         return old;
@@ -200,14 +214,13 @@ final class StyleTable extends AbstractMap<String, String> {
 
     @Override
     public String remove(Object key) {
-        relativeUnits = -1;
         if (!(key instanceof String name)) return null;
         int id = ComputedStyle.CssPropertyId.of(name);
         if (id != ComputedStyle.CssPropertyId.NONE) {
             String prev = values[id];
             if (prev != null) {
                 values[id] = null;
-                if (valuesViewport == 1 && StyleResolver.valueDependsOnViewport(prev)) valuesViewport = -1;
+                if (valuesViewport == 1 && ViewportUnits.inValue(prev)) valuesViewport = -1;
                 size--;
                 return prev;
             }
@@ -219,21 +232,23 @@ final class StyleTable extends AbstractMap<String, String> {
         String old = extras.remove(name);
         if (old != null) {
             size--;
-            if (extrasViewport == 1 && StyleResolver.valueDependsOnViewport(old)) extrasViewport = -1;
+            if (extrasViewport == 1 && ViewportUnits.inValue(old)) extrasViewport = -1;
         }
         return old;
     }
 
     @Override
     public void clear() {
-        relativeUnits = -1;
         valuesViewport = 0;
         java.util.Arrays.fill(values, null);
         extras = null;
         extrasShared = false;
+        extrasFromParent = false;
         extrasViewport = 0;
         size = 0;
         groupMask = 0;
+        mayHaveShorthand = false;
+        mayHaveWideKeyword = false;
     }
 
     @Override

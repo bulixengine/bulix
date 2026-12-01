@@ -27,6 +27,8 @@ final class CompiledDeclarations {
     /** ショートハンドが先行するロングハンドを消すために列挙するサブプロパティ（無ければ長さ 0）。 */
     final String[][] subNames;
     final int[][] subIds;
+    /** 値がビューポート基準の単位・{@code var()}・{@code env()} を使うか（{@link ViewportUnits#inValue}。適用のたびに走査し直さない）。 */
+    final boolean[] viewport;
     /** 値の先頭が {@code revert} の宣言を含むか（{@link StyleResolver} が巻き戻し先の追跡を要するかの保守的な判定）。 */
     final boolean mentionsRevert;
 
@@ -40,6 +42,7 @@ final class CompiledDeclarations {
         invalid = new boolean[n];
         subNames = new String[n][];
         subIds = new int[n][];
+        viewport = new boolean[n];
         mentionsRevert = false;
     }
 
@@ -54,6 +57,7 @@ final class CompiledDeclarations {
         invalid = new boolean[n];
         subNames = new String[n][];
         subIds = new int[n][];
+        viewport = new boolean[n];
         boolean revert = false;
         int i = 0;
         for (Map.Entry<String, String> e : decls.entrySet()) {
@@ -64,12 +68,13 @@ final class CompiledDeclarations {
             ids[i] = ComputedStyle.idOf(key);
             wide[i] = CssWideKeyword.of(value);
             isAll[i] = "all".equals(key);
+            viewport[i] = ViewportUnits.inValue(value);
             if (value != null && value.trim().regionMatches(true, 0, "revert", 0, 6)) revert = true;
             if (!isAll[i]) {
                 PropertyRegistry.Property p = PropertyRegistry.get(key);
                 if (wide[i] == null && value != null && !value.contains("var(")) {
                     invalid[i] = (p != null && p.expander() != null && p.expander().apply(value.trim()).isEmpty())
-                            || !StyleResolver.isValidColorValue(p, key, value);
+                            || !CascadeState.isValidColorValue(p, key, value);
                 }
                 var subs = PropertyRegistry.subproperties(key);
                 String[] sn = subs.toArray(new String[0]);

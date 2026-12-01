@@ -473,62 +473,6 @@ public final class StyleProperties {
         return argb == 0 ? "transparent" : "rgba(" + r + "," + g + "," + b + "," + CssNumbers.trimmed4(a / 255.0) + ")";
     }
 
-    public static void inheritInto(Style parent, StyleTable into) {
-        if (parent == null || parent == Style.DEFAULT) return;
-        InheritedStyle inh = parent.inherited;
-        if (inh != InheritedStyle.DEFAULT) {
-            if (inh.visibility != InheritedStyle.DEFAULT.visibility && inh.visibility != null) into.putById(InheritedStyle.ID_visibility, inh.visibility.cssName());
-            if (inh.borderCollapse != InheritedStyle.DEFAULT.borderCollapse && inh.borderCollapse != null) into.putById(InheritedStyle.ID_borderCollapse, inh.borderCollapse.cssName());
-            if (inh.borderSpacing != null) into.putById(InheritedStyle.ID_borderSpacing, inh.borderSpacing);
-            if (inh.captionSide != InheritedStyle.DEFAULT.captionSide && inh.captionSide != null) into.putById(InheritedStyle.ID_captionSide, inh.captionSide.cssName());
-            if (inh.listStyleType != null) into.putById(InheritedStyle.ID_listStyleType, inh.listStyleType);
-            if (inh.listStylePosition != InheritedStyle.DEFAULT.listStylePosition && inh.listStylePosition != null) into.putById(InheritedStyle.ID_listStylePosition, inh.listStylePosition.cssName());
-            if (inh.listStyleImage != null) into.putById(InheritedStyle.ID_listStyleImage, inh.listStyleImage);
-            if (inh.fontFamily != null) into.putById(InheritedStyle.ID_fontFamily, inh.fontFamily);
-            if (Float.floatToIntBits(inh.fontSize) != Float.floatToIntBits(InheritedStyle.DEFAULT.fontSize)) into.putById(InheritedStyle.ID_fontSize, px(inh.fontSize));
-            if (inh.fontWeight != 400) into.putById(InheritedStyle.ID_fontWeight, inh.fontWeight == 700 ? "bold" : Integer.toString(inh.fontWeight));
-            if (inh.fontStyle != InheritedStyle.DEFAULT.fontStyle && inh.fontStyle != null) into.putById(InheritedStyle.ID_fontStyle, inh.fontStyle.cssName());
-            if (inh.fontVariant != null) into.putById(InheritedStyle.ID_fontVariant, inh.fontVariant);
-            if (inh.fontKerning != null) into.putById(InheritedStyle.ID_fontKerning, inh.fontKerning);
-            if (inh.lineHeightKind != InheritedStyle.DEFAULT.lineHeightKind || Float.floatToIntBits(inh.lineHeightValue) != Float.floatToIntBits(InheritedStyle.DEFAULT.lineHeightValue)) into.putById(InheritedStyle.ID_lineHeightValue, lh(inh.lineHeightKind, inh.lineHeightValue));
-            if (CssLength.isDeclared(inh.letterSpacing)) into.putById(InheritedStyle.ID_letterSpacing, CssLength.toCssString(inh.letterSpacing, inh.exprs));
-            if (CssLength.isDeclared(inh.wordSpacing)) into.putById(InheritedStyle.ID_wordSpacing, CssLength.toCssString(inh.wordSpacing, inh.exprs));
-            if (CssLength.isDeclared(inh.textIndent)) into.putById(InheritedStyle.ID_textIndent, CssLength.toCssString(inh.textIndent, inh.exprs));
-            if (inh.textAlign != InheritedStyle.DEFAULT.textAlign && inh.textAlign != null) into.putById(InheritedStyle.ID_textAlign, inh.textAlign.cssName());
-            if (inh.textAlignLast != null) into.putById(InheritedStyle.ID_textAlignLast, inh.textAlignLast);
-            if (inh.textJustify != null) into.putById(InheritedStyle.ID_textJustify, inh.textJustify);
-            if (inh.tabSize != null) into.putById(InheritedStyle.ID_tabSize, inh.tabSize);
-            if (inh.textWrap != null) into.putById(InheritedStyle.ID_textWrap, inh.textWrap);
-            if (inh.textWrapStyle != null) into.putById(InheritedStyle.ID_textWrapStyle, inh.textWrapStyle);
-            if (inh.textTransform != InheritedStyle.DEFAULT.textTransform && inh.textTransform != null) into.putById(InheritedStyle.ID_textTransform, inh.textTransform.cssName());
-            if (inh.whiteSpace != null) into.putById(InheritedStyle.ID_whiteSpace, inh.whiteSpace);
-            if (inh.wordBreak != null) into.putById(InheritedStyle.ID_wordBreak, inh.wordBreak);
-            if (inh.overflowWrap != InheritedStyle.DEFAULT.overflowWrap && inh.overflowWrap != null) into.putById(InheritedStyle.ID_overflowWrap, inh.overflowWrap.cssName());
-            if (inh.direction != null) into.putById(InheritedStyle.ID_direction, inh.direction);
-            if (inh.quotes != null) into.putById(InheritedStyle.ID_quotes, inh.quotes);
-            if (inh.writingMode != null) into.putById(InheritedStyle.ID_writingMode, inh.writingMode);
-            if (inh.textOrientation != null) into.putById(InheritedStyle.ID_textOrientation, inh.textOrientation);
-        }
-        InheritedPaintStyle paint = parent.inheritedPaint;
-        if (paint != InheritedPaintStyle.DEFAULT) {
-            if (paint.emptyCells != null) into.putById(InheritedPaintStyle.ID_emptyCells, paint.emptyCells);
-            if (paint.hasColor) into.putById(InheritedPaintStyle.ID_color, col(paint.color));
-            if (paint.accentColor != null) into.putById(InheritedPaintStyle.ID_accentColor, paint.accentColor);
-            if (paint.textDecoration != null) into.putById(InheritedPaintStyle.ID_textDecoration, paint.textDecoration);
-            if (paint.textShadow != null) into.putById(InheritedPaintStyle.ID_textShadow, paint.textShadow);
-            if (paint.webkitTextStrokeWidth != null) into.putById(InheritedPaintStyle.ID_webkitTextStrokeWidth, paint.webkitTextStrokeWidth);
-            if (paint.webkitTextStrokeColor != null) into.putById(InheritedPaintStyle.ID_webkitTextStrokeColor, paint.webkitTextStrokeColor);
-            if (paint.cursor != null) into.putById(InheritedPaintStyle.ID_cursor, paint.cursor);
-            if (paint.pointerEvents != InheritedPaintStyle.DEFAULT.pointerEvents && paint.pointerEvents != null) into.putById(InheritedPaintStyle.ID_pointerEvents, paint.pointerEvents.cssName());
-        }
-        if (parent.custom != null) {
-            for (var e : parent.custom.asMap().entrySet()) {
-                String k = e.getKey();
-                if (k.startsWith("--") || StyleResolver.inheritsAsLonghand(k)) into.put(k, e.getValue());
-            }
-        }
-    }
-
     /** CSSOM {@code getComputedStyle} 形式（色は {@code rgb(...)} / {@code rgba(...)}）。 */
     public static String getCssom(Style s, String name) {
         if (s == null || name == null) return null;

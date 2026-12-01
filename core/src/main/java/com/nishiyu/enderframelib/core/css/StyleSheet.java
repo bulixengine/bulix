@@ -136,13 +136,13 @@ public class StyleSheet {
             boolean found = false;
             for (StyleRule rule : rules) {
                 for (String value : rule.properties.values()) {
-                    if (StyleResolver.valueDependsOnViewport(value)) { found = true; break; }
+                    if (ViewportUnits.inValue(value)) { found = true; break; }
                 }
                 if (found) break;
             }
             for (String value : variables.values()) {
                 if (found) break;
-                found = StyleResolver.valueDependsOnViewport(value);
+                found = ViewportUnits.inValue(value);
             }
             viewportValues = found;
             viewportValuesVersion = v;

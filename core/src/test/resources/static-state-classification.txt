@@ -5,8 +5,9 @@
 core/css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/ColorParser.java#SLOW_MEMO | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
 core/css/ComputedStyle.java#LAST_FACE | RACY_CACHE | 1 スロットの記憶。中身は不変の値で、読み手は取り出した 1 個だけを使うので、競合しても取り違えない（最悪は作り直し）
-core/css/ComputedStyle.java#INHERITS_AS_LONGHAND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ComputedStyle.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ComputedStyle.java#INITIAL_KEYWORDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/ComputedStyle.java#SHORTHAND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ComputedStyle.java#VALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/CounterStyles.java#BUILTINS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/CounterStyles.java#LOWER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
@@ -82,10 +83,7 @@ core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のと�
 core/css/LengthResolver.java#RADIUS_EXPANDED | PURE_MEMO | border-radius の値 → 展開。上限 RADIUS_CACHE_LIMIT で空にする
 core/css/LengthResolver.java#RADIUS_TOKENS | PURE_MEMO | border-radius の値 → 字句。上限 RADIUS_CACHE_LIMIT で空にする
 core/css/SelectorMatcher.java#SELECTOR_CACHE | PURE_MEMO | セレクタの文字列 → 解析結果。上限 MAX_CACHED_SELECTORS を超えたら足さない
-core/css/ShareCache.java#TOTAL_HITS | DIAGNOSTIC | 使い回せた回数の累計（計測用。M5-8 で ShareCache ごと消す）
 core/css/ShorthandPlan.java#CACHE | PURE_MEMO | ショートハンドの値 → 展開（プロパティごと）。上限 CACHE_LIMIT で空にする
-core/css/StyleResolver.java#LAYOUT_DIFF | THREAD_SCOPE | 再スタイルのワーカーごとの作業域（M5-8 で文字列の経路と一緒に消す）
-core/css/StyleResolver.java#WORKER_STYLE_SHARE | THREAD_SCOPE | ワーカーごとの兄弟のスタイルの使い回し（M5-8 で文字列の経路と一緒に消す）
 core/css/ValueComputer.java#LINE_HEIGHT_TOKENS | PURE_MEMO | line-height の宣言 → 字句。256 件を超えたら足さない
 core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
 core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）

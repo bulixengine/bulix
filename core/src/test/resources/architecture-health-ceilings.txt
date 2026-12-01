@@ -12,7 +12,6 @@ core/src/main/java/com/nishiyu/enderframelib/core/css/LengthResolver.java | 949
 core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorMatcher.java | 680
 core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorParser.java | 771
 core/src/main/java/com/nishiyu/enderframelib/core/css/ShorthandExpanders.java | 812
-core/src/main/java/com/nishiyu/enderframelib/core/css/StyleResolver.java | 1101
 core/src/main/java/com/nishiyu/enderframelib/core/css/StyleSheet.java | 818
 core/src/main/java/com/nishiyu/enderframelib/core/dom/node/HtmlDocument.java | 706
 core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/MarkdownParser.java | 604

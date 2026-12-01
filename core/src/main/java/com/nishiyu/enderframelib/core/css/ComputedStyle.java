@@ -113,7 +113,7 @@ public final class ComputedStyle {
             } else if (v != null) {
                 mask |= StyleProperties.groupBit(id);
             }
-            if (!vp && v != null && StyleResolver.valueDependsOnViewport(v)) vp = true;
+            if (!vp && v != null && ViewportUnits.inValue(v)) vp = true;
         }
         StyleReader.Source src = new StyleReader.Source() {
             @Override public String get(int id) { return srcMap.get(CssPropertyId.name(id)); }
@@ -146,7 +146,10 @@ public final class ComputedStyle {
     String get(int id) { return style.cssProperty(CssPropertyId.name(id)); }
     public static int idOf(String propertyName) { return CssPropertyId.of(propertyName); }
     static String initialOf(int id) { return CssPropertyId.INITIALS[id]; }
+    /** キーワードだけを値に取るプロパティの初期値（型付き。そうでなければ null）。 */
+    static Object initialKeywordOf(int id) { return CssPropertyId.INITIAL_KEYWORDS[id]; }
     static boolean isInheritedId(int id) { return CssPropertyId.INHERITED[id]; }
+    static boolean isShorthandId(int id) { return CssPropertyId.SHORTHAND[id]; }
 
     public Overflow overflowX() { return style.facts.overflowX; }
     public Overflow overflowY() { return style.facts.overflowY; }
@@ -392,9 +395,11 @@ public final class ComputedStyle {
     static final class CssPropertyId {
         static final int NONE = -1;
         private static final String[] NAMES, KEYS, INITIALS;
+        /** 添字ごとの、キーワードの初期値を解いた値（{@link StyleReader#keyword} が名前で登録表を引き直さない）。 */
+        private static final Object[] INITIAL_KEYWORDS;
         private static final int[] HASHES, VALS;
         private static final int MASK;
-        static final boolean[] PAINT_ONLY, INHERITED, INHERITS_AS_LONGHAND;
+        static final boolean[] PAINT_ONLY, INHERITED, SHORTHAND;
         static {
             var all = PropertyRegistry.all();
             int n = all.size();
@@ -411,14 +416,19 @@ public final class ComputedStyle {
             }
             NAMES = names; KEYS = keys; HASHES = hashes; VALS = vals; MASK = cap - 1;
             PAINT_ONLY = new boolean[n]; INHERITED = new boolean[n];
-            INHERITS_AS_LONGHAND = new boolean[n]; INITIALS = new String[n];
+            SHORTHAND = new boolean[n]; INITIALS = new String[n]; INITIAL_KEYWORDS = new Object[n];
             for (int k = 0; k < n; k++) {
                 PropertyRegistry.Property p = PropertyRegistry.get(names[k]);
                 PAINT_ONLY[k] = PropertyRegistry.isPaintOnly(names[k]);
                 INHERITED[k] = PropertyRegistry.isInherited(names[k]);
-                INHERITS_AS_LONGHAND[k] = p != null && p.inherited() && !p.isShorthand();
+                SHORTHAND[k] = p != null && p.isShorthand();
                 INITIALS[k] = p != null ? p.initial() : null;
+                INITIAL_KEYWORDS[k] = p != null && p.keywords() != null ? parseKeyword(p.keywords(), p.initial()) : null;
             }
+        }
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private static Object parseKeyword(Class<?> type, String value) {
+            return com.nishiyu.enderframelib.core.css.model.CssKeywords.parse((Class) type, value);
         }
         static int count() { return NAMES.length; }
         static int of(String name) {

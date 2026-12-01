@@ -38,7 +38,7 @@ public final class InheritedStyle {
     static final int ID_textOrientation = ComputedStyle.idOf("text-orientation");
 
     /** 宣言が 1 つも無いときの共有インスタンス（初期値だけ）。ID_* の初期化より後に置く。 */
-    public static final InheritedStyle DEFAULT = new InheritedStyle(null);
+    public static final InheritedStyle DEFAULT = new InheritedStyle(null, null);
 
     /** {@code calc()} 等の式の表。式を持たない値は共有の空表。 */
     public final CssExprs exprs;
@@ -110,44 +110,66 @@ public final class InheritedStyle {
     public final float rootFontSizePx;
     /** 書体と字間の不変指定（継承群と同一寿命）。 */
     public final com.nishiyu.enderframelib.core.text.model.FontStyle fontStyleSpec;
+    /** 値のどれかがビューポート基準の単位・式を使うか（継承した子の {@code usesViewportUnits} の入力。構築時に 1 回だけ決める）。 */
+    public final boolean usesViewport;
 
-    private InheritedStyle(StyleReader.Source cs) {
+    private InheritedStyle(StyleReader.Source cs, InheritedStyle p) {
         CssExprs.Builder ex = new CssExprs.Builder();
-        this.visibility = StyleReader.keyword(cs, ID_visibility, com.nishiyu.enderframelib.core.css.model.Visibility.class);
-        this.borderCollapse = StyleReader.keyword(cs, ID_borderCollapse, com.nishiyu.enderframelib.core.css.model.CssKeywords.BorderCollapse.class);
-        this.borderSpacing = StyleReader.text(cs, ID_borderSpacing);
-        this.captionSide = StyleReader.keyword(cs, ID_captionSide, com.nishiyu.enderframelib.core.css.model.CssKeywords.CaptionSide.class);
-        this.listStyleType = StyleReader.text(cs, ID_listStyleType);
-        this.listStylePosition = StyleReader.keyword(cs, ID_listStylePosition, com.nishiyu.enderframelib.core.css.model.CssKeywords.ListStylePosition.class);
-        this.listStyleImage = StyleReader.text(cs, ID_listStyleImage);
-        this.fontFamily = StyleReader.text(cs, ID_fontFamily);
+        this.visibility = p == null || StyleReader.isDeclared(cs, ID_visibility) ? StyleReader.keyword(cs, ID_visibility, com.nishiyu.enderframelib.core.css.model.Visibility.class) : p.visibility;
+        this.borderCollapse = p == null || StyleReader.isDeclared(cs, ID_borderCollapse) ? StyleReader.keyword(cs, ID_borderCollapse, com.nishiyu.enderframelib.core.css.model.CssKeywords.BorderCollapse.class) : p.borderCollapse;
+        this.borderSpacing = p == null || StyleReader.isDeclared(cs, ID_borderSpacing) ? StyleReader.text(cs, ID_borderSpacing) : p.borderSpacing;
+        this.captionSide = p == null || StyleReader.isDeclared(cs, ID_captionSide) ? StyleReader.keyword(cs, ID_captionSide, com.nishiyu.enderframelib.core.css.model.CssKeywords.CaptionSide.class) : p.captionSide;
+        this.listStyleType = p == null || StyleReader.isDeclared(cs, ID_listStyleType) ? StyleReader.text(cs, ID_listStyleType) : p.listStyleType;
+        this.listStylePosition = p == null || StyleReader.isDeclared(cs, ID_listStylePosition) ? StyleReader.keyword(cs, ID_listStylePosition, com.nishiyu.enderframelib.core.css.model.CssKeywords.ListStylePosition.class) : p.listStylePosition;
+        this.listStyleImage = p == null || StyleReader.isDeclared(cs, ID_listStyleImage) ? StyleReader.text(cs, ID_listStyleImage) : p.listStyleImage;
+        this.fontFamily = p == null || StyleReader.isDeclared(cs, ID_fontFamily) ? StyleReader.text(cs, ID_fontFamily) : p.fontFamily;
         this.fontSize = cs != null ? cs.fontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;
-        this.fontWeight = StyleReader.fontWeight(cs, ID_fontWeight);
-        this.fontStyle = StyleReader.keyword(cs, ID_fontStyle, com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.class);
-        this.fontVariant = StyleReader.text(cs, ID_fontVariant);
-        this.fontKerning = StyleReader.text(cs, ID_fontKerning);
-        long lh = StyleReader.lineHeightBits(cs, ID_lineHeightValue);
+        this.fontWeight = p == null || StyleReader.isDeclared(cs, ID_fontWeight) ? StyleReader.fontWeight(cs, ID_fontWeight) : p.fontWeight;
+        this.fontStyle = p == null || StyleReader.isDeclared(cs, ID_fontStyle) ? StyleReader.keyword(cs, ID_fontStyle, com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.class) : p.fontStyle;
+        this.fontVariant = p == null || StyleReader.isDeclared(cs, ID_fontVariant) ? StyleReader.text(cs, ID_fontVariant) : p.fontVariant;
+        this.fontKerning = p == null || StyleReader.isDeclared(cs, ID_fontKerning) ? StyleReader.text(cs, ID_fontKerning) : p.fontKerning;
+        long lh = p == null || StyleReader.isDeclared(cs, ID_lineHeightValue) ? StyleReader.lineHeightBits(cs, ID_lineHeightValue) : StyleReader.lineHeightBits(p.lineHeightKind, p.lineHeightValue);
         this.lineHeightKind = (byte) (lh >>> 32);
         this.lineHeightValue = Float.intBitsToFloat((int) lh);
-        this.letterSpacing = StyleReader.length(cs, ID_letterSpacing, ex);
-        this.wordSpacing = StyleReader.length(cs, ID_wordSpacing, ex);
-        this.textIndent = StyleReader.length(cs, ID_textIndent, ex);
-        this.textAlign = StyleReader.keyword(cs, ID_textAlign, com.nishiyu.enderframelib.core.css.model.TextAlign.class);
-        this.textAlignLast = StyleReader.text(cs, ID_textAlignLast);
-        this.textJustify = StyleReader.text(cs, ID_textJustify);
-        this.tabSize = StyleReader.text(cs, ID_tabSize);
-        this.textWrap = StyleReader.text(cs, ID_textWrap);
-        this.textWrapStyle = StyleReader.text(cs, ID_textWrapStyle);
-        this.textTransform = StyleReader.keyword(cs, ID_textTransform, com.nishiyu.enderframelib.core.css.model.CssKeywords.TextTransform.class);
-        this.whiteSpace = StyleReader.text(cs, ID_whiteSpace);
-        this.wordBreak = StyleReader.text(cs, ID_wordBreak);
-        this.overflowWrap = StyleReader.keyword(cs, ID_overflowWrap, com.nishiyu.enderframelib.core.css.model.CssKeywords.OverflowWrap.class);
-        this.direction = StyleReader.text(cs, ID_direction);
-        this.quotes = StyleReader.text(cs, ID_quotes);
-        this.writingMode = StyleReader.text(cs, ID_writingMode);
-        this.textOrientation = StyleReader.text(cs, ID_textOrientation);
+        this.letterSpacing = p == null || StyleReader.isDeclared(cs, ID_letterSpacing) ? StyleReader.length(cs, ID_letterSpacing, ex) : CssLength.copy(p.letterSpacing, p.exprs, ex);
+        this.wordSpacing = p == null || StyleReader.isDeclared(cs, ID_wordSpacing) ? StyleReader.length(cs, ID_wordSpacing, ex) : CssLength.copy(p.wordSpacing, p.exprs, ex);
+        this.textIndent = p == null || StyleReader.isDeclared(cs, ID_textIndent) ? StyleReader.length(cs, ID_textIndent, ex) : CssLength.copy(p.textIndent, p.exprs, ex);
+        this.textAlign = p == null || StyleReader.isDeclared(cs, ID_textAlign) ? StyleReader.keyword(cs, ID_textAlign, com.nishiyu.enderframelib.core.css.model.TextAlign.class) : p.textAlign;
+        this.textAlignLast = p == null || StyleReader.isDeclared(cs, ID_textAlignLast) ? StyleReader.text(cs, ID_textAlignLast) : p.textAlignLast;
+        this.textJustify = p == null || StyleReader.isDeclared(cs, ID_textJustify) ? StyleReader.text(cs, ID_textJustify) : p.textJustify;
+        this.tabSize = p == null || StyleReader.isDeclared(cs, ID_tabSize) ? StyleReader.text(cs, ID_tabSize) : p.tabSize;
+        this.textWrap = p == null || StyleReader.isDeclared(cs, ID_textWrap) ? StyleReader.text(cs, ID_textWrap) : p.textWrap;
+        this.textWrapStyle = p == null || StyleReader.isDeclared(cs, ID_textWrapStyle) ? StyleReader.text(cs, ID_textWrapStyle) : p.textWrapStyle;
+        this.textTransform = p == null || StyleReader.isDeclared(cs, ID_textTransform) ? StyleReader.keyword(cs, ID_textTransform, com.nishiyu.enderframelib.core.css.model.CssKeywords.TextTransform.class) : p.textTransform;
+        this.whiteSpace = p == null || StyleReader.isDeclared(cs, ID_whiteSpace) ? StyleReader.text(cs, ID_whiteSpace) : p.whiteSpace;
+        this.wordBreak = p == null || StyleReader.isDeclared(cs, ID_wordBreak) ? StyleReader.text(cs, ID_wordBreak) : p.wordBreak;
+        this.overflowWrap = p == null || StyleReader.isDeclared(cs, ID_overflowWrap) ? StyleReader.keyword(cs, ID_overflowWrap, com.nishiyu.enderframelib.core.css.model.CssKeywords.OverflowWrap.class) : p.overflowWrap;
+        this.direction = p == null || StyleReader.isDeclared(cs, ID_direction) ? StyleReader.text(cs, ID_direction) : p.direction;
+        this.quotes = p == null || StyleReader.isDeclared(cs, ID_quotes) ? StyleReader.text(cs, ID_quotes) : p.quotes;
+        this.writingMode = p == null || StyleReader.isDeclared(cs, ID_writingMode) ? StyleReader.text(cs, ID_writingMode) : p.writingMode;
+        this.textOrientation = p == null || StyleReader.isDeclared(cs, ID_textOrientation) ? StyleReader.text(cs, ID_textOrientation) : p.textOrientation;
         this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;
         this.exprs = ex.build();
+        this.usesViewport = ViewportUnits.inValue(borderSpacing)
+                || ViewportUnits.inValue(listStyleType)
+                || ViewportUnits.inValue(listStyleImage)
+                || ViewportUnits.inValue(fontFamily)
+                || ViewportUnits.inValue(fontVariant)
+                || ViewportUnits.inValue(fontKerning)
+                || CssLength.usesViewport(letterSpacing, exprs)
+                || CssLength.usesViewport(wordSpacing, exprs)
+                || CssLength.usesViewport(textIndent, exprs)
+                || ViewportUnits.inValue(textAlignLast)
+                || ViewportUnits.inValue(textJustify)
+                || ViewportUnits.inValue(tabSize)
+                || ViewportUnits.inValue(textWrap)
+                || ViewportUnits.inValue(textWrapStyle)
+                || ViewportUnits.inValue(whiteSpace)
+                || ViewportUnits.inValue(wordBreak)
+                || ViewportUnits.inValue(direction)
+                || ViewportUnits.inValue(quotes)
+                || ViewportUnits.inValue(writingMode)
+                || ViewportUnits.inValue(textOrientation);
         this.fontStyleSpec = new com.nishiyu.enderframelib.core.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,
                 this.fontStyle != com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.NORMAL,
                 CssLength.resolve(this.letterSpacing, this.exprs, 0, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
@@ -156,7 +178,15 @@ public final class InheritedStyle {
 
     /** 宣言入力から、この群の値を取り出す。 */
     public static InheritedStyle of(StyleReader.Source cs) {
-        return new InheritedStyle(cs);
+        return new InheritedStyle(cs, null);
+    }
+
+    /**
+     * カスケードの入力（要素が宣言した値だけ）から、この群の値を取り出す。宣言の無い値は親の群 {@code parent} の型付きの値を
+     * そのまま写す（継承。M5-8a）。{@code parent} が null なら初期値。
+     */
+    public static InheritedStyle of(StyleReader.Source cs, InheritedStyle parent) {
+        return new InheritedStyle(cs, parent);
     }
 
     @Override

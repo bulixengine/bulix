@@ -53,9 +53,11 @@ final class StyleReader {
         return cs != null ? cs.get(id) : null;
     }
 
+    /** キーワードの値。宣言が無い・解けないなら初期値（添字の表から引く。名前で登録表を引き直さない）。 */
+    @SuppressWarnings("unchecked")
     static <E extends Enum<E> & CssKeywords.Keyword> E keyword(Source cs, int id, Class<E> type) {
         E parsed = CssKeywords.parse(type, cs != null ? cs.get(id) : null);
-        return parsed != null ? parsed : PropertyRegistry.initialKeyword(ComputedStyle.CssPropertyId.name(id), type);
+        return parsed != null ? parsed : (E) ComputedStyle.initialKeywordOf(id);
     }
 
     /** 揃えの宣言に {@code safe } 修飾が付いているか（{@link CssKeywords#parse} が落とす情報を補う）。 */
@@ -114,6 +116,11 @@ final class StyleReader {
                 value = 0f;
             }
         }
+        return ((long) (kind & 0xFF) << 32) | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
+    }
+
+    /** 解いた {@code line-height}（種類と値）を {@link #lineHeightBits(Source, int)} と同じ配置にする（継承の型付きの写し）。 */
+    static long lineHeightBits(byte kind, float value) {
         return ((long) (kind & 0xFF) << 32) | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
     }
 

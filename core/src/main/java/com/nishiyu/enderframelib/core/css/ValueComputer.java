@@ -122,80 +122,54 @@ final class ValueComputer {
         float ownFontSize = ctx.parentFontSize();
         if (fontSize != null) {
             ownFontSize = resolveFontSize(fontSize, ctx);
-            style.putById(CssPropertyIndex.FONT_SIZE, px(ownFontSize));
+            style.putById(CssPropertyIndex.FONT_SIZE, px(ownFontSize), false);
         }
 
         if (KeywordMatch.is(style.textById(CssPropertyIndex.COLOR), "currentcolor")) {
             putInheritedOrInitial(style, CssPropertyIndex.COLOR, ctx);
         }
-        String color = style.textById(CssPropertyIndex.COLOR);
-        if (color == null && ctx.parent() != null) color = ctx.parent().cssProperty(CssProperty.COLOR);
-        if (color == null) color = ComputedStyle.initialOf(CssPropertyIndex.COLOR);
 
         Metrics metrics = unitMetrics(style, ctx, ownFontSize);
+        String ownColor = style.textById(CssPropertyIndex.COLOR); // currentcolor の置き換えは、color を解く前の値で
 
-        // ビューポート・コンテナ基準の単位を使う値があるか。単位の付いた数値（寸法トークン）を持たない値は使い得ないので、
-        // その近道（mayContainDimension）を通った値だけを候補にして、線幅・ブロック寸法の最終処理のあとに候補だけ確かめる
-        // （この 2 つは値を単位なしの "0" / "auto" などに書き換え得る）。font-size は px に解いた値で、使わない
-        int[] candidates = new int[16];
-        int candidateCount = 0;
+        // 表は要素が宣言した値だけを持つ（M5-8a）。継承する値は親が算出済みで、群を組むときに型付きのまま写すので、ここでは解かない
         for (int id = 0; id < v.length; id++) {
             String raw = v[id];
             if (raw == null || id == CssPropertyIndex.FONT_SIZE) continue;
             String done = finishValue(raw, id == CssPropertyIndex.LINE_HEIGHT, id == CssPropertyIndex.COLOR, OPAQUE_BY_ID[id],
-                    ownFontSize, metrics, color);
+                    ownFontSize, metrics, ownColor, ctx);
             if (!done.equals(raw)) {
                 v[id] = done;
             }
-            if (mayContainDimension(done)) {
-                if (candidateCount < candidates.length) candidates[candidateCount] = id;
-                candidateCount++;
-            }
         }
-        boolean relative = false;
-        // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない
-        if (style.extras != null) {
+        // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない（親から共有したまま書き換えていない表は {@code --*} だけ）
+        if (style.extras != null && !style.extrasFromParent) {
             for (String key : style.extras.keySet().toArray(new String[0])) {
                 if (key.startsWith("--")) continue;
                 String value = style.extras.get(key);
                 if (value == null) continue;
                 String done = finishValue(value, CssProperty.LINE_HEIGHT.equals(key), CssProperty.COLOR.equals(key),
-                        OPAQUE_PROPERTIES.contains(key), ownFontSize, metrics, color);
+                        OPAQUE_PROPERTIES.contains(key), ownFontSize, metrics, ownColor, ctx);
                 style.put(key, done);
-                if (!relative && mayContainDimension(done) && RelativeUnitScan.scan(done)) relative = true;
-            }
-            // {@code --*} は値を解かないが、単位の判定には含める（算出スタイルが読む {@code var()} の先の値になり得る）
-            if (!relative) {
-                for (String value : style.extras.values()) {
-                    if (value != null && mayContainDimension(value) && RelativeUnitScan.scan(value)) {
-                        relative = true;
-                        break;
-                    }
-                }
             }
         }
         computeLineWidths(style);
         computeBlockSizeKeywords(style);
         if (style.valuesViewport == 1) style.valuesViewport = -1;
-        if (!relative) {
-            if (candidateCount > candidates.length) {
-                // 候補が多いときは最終の値を全部確かめる
-                for (int id = 0; id < v.length && !relative; id++) {
-                    if (v[id] != null && mayContainDimension(v[id]) && RelativeUnitScan.scan(v[id])) relative = true;
-                }
-            } else {
-                for (int k = 0; k < candidateCount && !relative; k++) {
-                    String finalValue = v[candidates[k]];
-                    if (finalValue != null && mayContainDimension(finalValue) && RelativeUnitScan.scan(finalValue)) relative = true;
-                }
-            }
-        }
-        style.relativeUnits = (byte) (relative ? 1 : 0);
+    }
+
+    /**
+     * {@code currentcolor} を置き換える色の文字列: 要素の {@code color}、宣言が無ければ親の算出値。{@code currentcolor} を書いた値が
+     * あるときだけ求める（親の色を要素ごとに文字列へ直さない）。
+     */
+    private static String currentColor(String color, Context ctx) {
+        if (color == null && ctx.parent() != null) color = ctx.parent().cssProperty(CssProperty.COLOR);
+        return color != null ? color : ComputedStyle.initialOf(CssPropertyIndex.COLOR);
     }
 
     /** 1 つの宣言の算出値: {@code line-height} の %・単位の px 化・{@code currentcolor} の置き換え。 */
     private static String finishValue(String value, boolean lineHeight, boolean isColor, boolean opaque,
-                                      float fontPx, Metrics metrics, String currentColor) {
+                                      float fontPx, Metrics metrics, String ownColor, Context ctx) {
         boolean dimension = mayContainDimension(value);
         boolean currentColorMentioned = !isColor && containsIgnoreCase(value, "currentcolor");
         if (lineHeight && value.trim().endsWith("%")) {
@@ -207,7 +181,7 @@ final class ValueComputer {
             }
         }
         if (!opaque && dimension) value = absolutizeUnits(value, metrics);
-        if (currentColorMentioned) value = replaceCurrentColor(value, currentColor);
+        if (currentColorMentioned) value = replaceCurrentColor(value, currentColor(ownColor, ctx));
         return value;
     }
 
@@ -260,8 +234,9 @@ final class ValueComputer {
      */
     private static Metrics unitMetrics(StyleTable style, Context ctx, float ownFontSize) {
         String declared = trimmed(style.textById(CssPropertyIndex.LINE_HEIGHT));
-        if (declared == null && ctx.parent() != null) declared = trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT));
-        float lineHeight = lineHeightPx(declared, ownFontSize, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH());
+        float lineHeight = declared == null && ctx.parent() != null
+                ? inheritedLineHeightPx(ctx.parent().inherited, ownFontSize, ctx)
+                : lineHeightPx(declared, ownFontSize, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH());
         return new Metrics(0, ctx.viewportW(), ctx.viewportH(), ownFontSize, ctx.rootFontSize(), lineHeight,
                 ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(),
                 GlyphUnits.of(style, ctx.parent(), ownFontSize));
@@ -282,6 +257,21 @@ final class ValueComputer {
         Token t = values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
         if (LINE_HEIGHT_TOKENS.size() < 256) LINE_HEIGHT_TOKENS.putIfAbsent(declared, t != null ? t : NO_TOKEN);
         return t;
+    }
+
+    /**
+     * 宣言の無い要素の {@code line-height}（親の算出値を継承する）を px にする。親の型付きの値を読む: {@code normal}・px・数値は
+     * 文字列に直さずに解き、それ以外の種類（親が絶対化しなかった % / em。通常は算出のときに px になっている）は
+     * {@link #lineHeightPx} の文字列の解き方に合わせる。
+     */
+    private static float inheritedLineHeightPx(InheritedStyle parent, float fontSize, Context ctx) {
+        return switch (parent.lineHeightKind) {
+            case ComputedStyle.LH_NORMAL -> fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
+            case ComputedStyle.LH_PX -> parent.lineHeightValue;
+            case ComputedStyle.LH_NUMBER -> parent.lineHeightValue * fontSize;
+            default -> lineHeightPx(trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT)), fontSize, ctx.rootFontSize(),
+                    ctx.viewportW(), ctx.viewportH());
+        };
     }
 
     static float lineHeightPx(String declared, float fontSize, float rootFontSize, int viewportW, int viewportH) {
@@ -339,7 +329,7 @@ final class ValueComputer {
 
     private static void resolveCssWideKeywords(StyleTable style, Context ctx) {
         String[] v = style.values;
-        for (int id = 0; id < v.length; id++) {
+        for (int id = 0; style.mayHaveWideKeyword && id < v.length; id++) {
             String raw = v[id];
             if (raw == null) continue;
             CssWideKeyword kw = CssWideKeyword.of(raw);
@@ -354,8 +344,8 @@ final class ValueComputer {
                 }
             }
         }
-        // 添字を持たない宣言（{@code --*} と未登録の名前）
-        if (style.extras == null) return;
+        // 添字を持たない宣言（{@code --*} と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
+        if (style.extras == null || style.extrasFromParent) return;
         for (String key : style.extras.keySet().toArray(new String[0])) {
             CssWideKeyword kw = CssWideKeyword.of(style.extras.get(key));
             if (kw == null) continue;
@@ -441,7 +431,7 @@ final class ValueComputer {
         boolean[] changed = {false};
         String result = CssSyntax.serialize(values, token -> {
             if (token.type() != Type.DIMENSION) return token.raw();
-            String unit = token.unit().toLowerCase(Locale.ROOT);
+            String unit = lowerUnit(token.unit());
             String replacement = replaceUnit(token, unit, metrics);
             if (replacement == null) return token.raw();
             changed[0] = true;
@@ -457,7 +447,7 @@ final class ValueComputer {
             switch (v) {
                 case CssSyntax.Preserved p -> {
                     Token t = p.token();
-                    if (t.type() == Type.DIMENSION && replaceUnit(t, t.unit().toLowerCase(Locale.ROOT), metrics) != null) return true;
+                    if (t.type() == Type.DIMENSION && replaceUnit(t, lowerUnit(t.unit()), metrics) != null) return true;
                 }
                 case CssSyntax.Function f -> {
                     if (anyReplaceableDimension(f.args(), metrics)) return true;
@@ -482,6 +472,15 @@ final class ValueComputer {
             if ((d >= 'a' && d <= 'z') || (d >= 'A' && d <= 'Z') || d == '_' || d == '-' || d == '\\' || d > 127) return true;
         }
         return false;
+    }
+
+    /** 単位の小文字形。もともと小文字なら写しを作らない（値ごと・寸法ごとに呼ばれる）。 */
+    private static String lowerUnit(String unit) {
+        for (int i = 0, n = unit.length(); i < n; i++) {
+            char c = unit.charAt(i);
+            if (c >= 'A' && c <= 'Z' || c > 127) return unit.toLowerCase(Locale.ROOT);
+        }
+        return unit;
     }
 
     /** 換算して置き換える文字列。換算しない単位（px・ビューポート単位・時間・角度など）は null。 */
