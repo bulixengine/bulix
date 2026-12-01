@@ -119,7 +119,9 @@ class BoxTreeCompilerTest {
         v.frame();
         ((HtmlElement) v.byId("list")).setAttribute("style", "font-size:20px");
         v.frame();
-        assertTrue(v.compiler.stats().restyled() >= 200, "li と文字は全て解き直す: " + v.compiler.stats());
+        // li は宣言が書体に依らないので継承する群だけを作り直す（M5-10）。li と文字の全てが新しい値を受け取る
+        assertTrue(v.compiler.stats().restyled() + v.compiler.stats().reinherited() >= 200, "li と文字は全て解き直す: " + v.compiler.stats());
+        assertEquals(20f, find(v.boxRoot, v.byId("item-7")).computed.inherited.fontSize);
     }
 
     @Test

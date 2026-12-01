@@ -111,6 +111,15 @@ public final class StyleSource {
     }
 
     /**
+     * 親の継承する値だけが変わった要素の算出スタイル（M5-10）。前回の算出スタイル {@code prev} の継承しない群を使い、継承する群だけを
+     * 新しい親 {@code parent} から作り直す。宣言が変わった種類 {@code changed} に依る・ルート要素なら null（{@link #element} で全部を解く）。
+     */
+    public Style reinherit(HtmlNode node, Style prev, Style parent, int changed) {
+        if (prev == null || node.parent == null || node.parent.parent == null) return null;
+        return prev.reinherit(parent, changed, rootFontSize);
+    }
+
+    /**
      * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（M1 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）。
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */

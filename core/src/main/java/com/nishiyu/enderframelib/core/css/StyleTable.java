@@ -36,6 +36,8 @@ public final class StyleTable {
      * 値は親が解き終えた算出値なので、{@code var()} の置換・全域キーワード・単位の算出で見回らない（M5-8a）。
      */
     boolean extrasFromParent;
+    /** カスケードが見つけた、親の値に依る宣言の印（{@link InheritanceRecipe}。論理プロパティを写したなど）。 */
+    int inheritDeps;
 
     StyleTable() {
         values = new SpecifiedValue[ComputedStyle.CssPropertyId.count()];
@@ -57,6 +59,7 @@ public final class StyleTable {
         t.viewportCount = viewportCount;
         t.pendingShorthand = pendingShorthand;
         t.mayHaveWideKeyword = mayHaveWideKeyword;
+        t.inheritDeps = inheritDeps;
         if (extras != null) {
             t.extrasFromParent = extrasFromParent;
             t.extras = extras;
@@ -287,6 +290,7 @@ public final class StyleTable {
         groupMask = 0;
         pendingShorthand = false;
         mayHaveWideKeyword = false;
+        inheritDeps = 0;
     }
 
     @Override

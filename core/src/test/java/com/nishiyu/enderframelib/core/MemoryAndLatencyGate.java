@@ -78,6 +78,8 @@ public final class MemoryAndLatencyGate {
             {"showcase", "resizeexact", "150", "300"},
             {"voidwave.html", "open", "40", "60"},
             {"varied-list-2000", "fontsize", "40", "80"},
+            // 継承する色の変更（M5-10）: body の color を毎フレーム替える。宣言が色に依らない子孫は継承する群だけを作り直す
+            {"varied-list-2000", "inherited", "40", "80"},
             {"large-list-8000", "child", "40", "80"},
             // 連続スクロール（M3b-4c-2b-2c。描くフレームは見えるチャンクだけを組み、スクロールしたら組み直す）: 内側のコンテナと文書全体。
             // 1 段 30px ずつ下へ、32 行のチャンクの境目を何度もまたぐ。中央値と p99 を出す（旧版の子 JVM はこの場面を知らないので -Pgate.base の比較から外す）
@@ -95,7 +97,7 @@ public final class MemoryAndLatencyGate {
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment");
+    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited");
 
     /** {@code fragment} の場面で 1 回に挿入する子の数。 */
     static final int FRAGMENT_CHILDREN = 1_000;
@@ -312,6 +314,7 @@ public final class MemoryAndLatencyGate {
             case "hover" -> v.ui().edits().hover(t.hoverIds[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
+            case "inherited" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
             case "child" -> {
                 if ((i & 1) == 0) {
                     HtmlNode added = new HtmlElement("li");

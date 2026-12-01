@@ -36,9 +36,18 @@ public final class Style {
     public final CustomProperties custom;
     /** 導出値（構築時に 1 回だけ作る不変の値）。 */
     public final StyleFacts facts;
+    /** 継承し直しの手がかり（M5-10。要素のカスケードから作った値だけが持つ。値の一部ではなく、{@link #equals} は見ない）。 */
+    final InheritanceRecipe recipe;
 
     private Style(InheritedStyle inherited, InheritedPaintStyle inheritedPaint, BoxGeomStyle box, VisualStyle visual,
                   FlexGridStyle flexGrid, TableStyle table, RareStyle rare, CustomProperties custom, boolean usesViewportUnits) {
+        this(inherited, inheritedPaint, box, visual, flexGrid, table, rare, custom, usesViewportUnits, null);
+    }
+
+    private Style(InheritedStyle inherited, InheritedPaintStyle inheritedPaint, BoxGeomStyle box, VisualStyle visual,
+                  FlexGridStyle flexGrid, TableStyle table, RareStyle rare, CustomProperties custom, boolean usesViewportUnits,
+                  InheritanceRecipe recipe) {
+        this.recipe = recipe;
         this.inherited = inherited;
         this.inheritedPaint = inheritedPaint;
         this.box = box;
@@ -64,7 +73,7 @@ public final class Style {
                 ? parent.inheritedPaint : s.inheritedPaint;
         if (inh == s.inherited && paint == s.inheritedPaint) return s;
         CustomProperties c = s.custom != null && s.custom.equals(parent.custom) ? parent.custom : s.custom;
-        return new Style(inh, paint, s.box, s.visual, s.flexGrid, s.table, s.rare, c, s.facts.usesViewportUnits);
+        return new Style(inh, paint, s.box, s.visual, s.flexGrid, s.table, s.rare, c, s.facts.usesViewportUnits, s.recipe);
     }
 
     /**
@@ -78,6 +87,12 @@ public final class Style {
      * @param usesViewportUnits {@code src}・{@code extras} のどれかの値がビューポート基準か（継承した群の分はここで足す）
      */
     static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent, int groupMask) {
+        return fromSource(src, extras, usesViewportUnits, parent, groupMask, null);
+    }
+
+    /** {@link #fromSource(StyleReader.Source, Map, boolean, Style, int)} の、継承し直しの手がかり {@code recipe} を持たせる版。 */
+    static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent, int groupMask,
+                            InheritanceRecipe recipe) {
         InheritedStyle inh;
         float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
         if ((groupMask & 1) == 0 && parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
@@ -135,7 +150,46 @@ public final class Style {
             }
         }
         boolean viewport = usesViewportUnits || inheritedUsesViewport(inh, paint, custom);
-        return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport);
+        return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport, recipe);
+    }
+
+    /** 子を継承し直さない印（{@link #reinherit} の {@code changed}）。 */
+    public static final int NO_REINHERIT = InheritanceRecipe.NONE;
+
+    /** 親の算出スタイルが {@code before} から {@code after} になったときに、子の継承する値のどの種類が変わり得るか（{@link #reinherit} へ渡す）。 */
+    public static int inheritedChange(Style before, Style after) {
+        return InheritanceRecipe.changed(before, after);
+    }
+
+    /**
+     * 親の継承する値だけが変わったときの算出スタイル（M5-10。計画書 §1.10 決定 AH）: 継承しない 5 群と {@code --*} は前回（この値）のまま、
+     * 継承する 2 群を、要素が宣言した継承値（{@link #recipe}）と新しい親 {@code parent} の群から作り直す。宣言が変わった種類
+     * {@code changed}（{@link InheritanceRecipe#changed}）に依る・手がかりが無い・ルートの書体の大きさが前回と違うなら null（全部を解き直す）。
+     * 群が前回と同じ値なら前回の参照（全部同じならこの値そのもの）を返すので、子孫の作り直しは参照の比較で打ち切られる。
+     */
+    public Style reinherit(Style parent, int changed, float rootFontSizePx) {
+        InheritanceRecipe r = recipe;
+        if (r == null || parent == null || !r.allows(changed) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
+        float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
+        StyleReader.Source src = r.source(font, rootFontSizePx);
+        InheritedStyle inh;
+        if ((r.groupMask & 1) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
+                && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0) {
+            inh = parent.inherited;
+        } else {
+            inh = InheritedStyle.of(src, parent.inherited);
+            inh = inh.equals(inherited) ? inherited : inh.equals(parent.inherited) ? parent.inherited : inh;
+        }
+        InheritedPaintStyle paint;
+        if ((r.groupMask & 64) == 0) {
+            paint = parent.inheritedPaint;
+        } else {
+            paint = InheritedPaintStyle.of(src, parent.inheritedPaint);
+            paint = paint.equals(inheritedPaint) ? inheritedPaint : paint.equals(parent.inheritedPaint) ? parent.inheritedPaint : paint;
+        }
+        if (inh == inherited && paint == inheritedPaint) return this;
+        boolean viewport = r.viewport || inheritedUsesViewport(inh, paint, custom);
+        return new Style(inh, paint, box, visual, flexGrid, table, rare, custom, viewport, r);
     }
 
     /** テキストの節用: 親の継承群と {@code --*} をそのまま共有し、他の 5 群は {@code DEFAULT} を指す。 */
@@ -170,7 +224,12 @@ public final class Style {
      */
     public Style shareEqualGroups(Style prev) {
         if (prev == null || prev == this) return this;
-        if (equals(prev)) return prev;
+        if (equals(prev)) {
+            // 値が同じでも、宣言が違えば継承し直しの手がかり（印）が違う。手がかりも同じときだけ前回そのもの
+            if (java.util.Objects.equals(recipe, prev.recipe)) return prev;
+            return new Style(prev.inherited, prev.inheritedPaint, prev.box, prev.visual, prev.flexGrid, prev.table, prev.rare, prev.custom,
+                    prev.facts.usesViewportUnits, recipe);
+        }
         InheritedStyle inh = inherited.equals(prev.inherited) ? prev.inherited : inherited;
         InheritedPaintStyle ip = inheritedPaint.equals(prev.inheritedPaint) ? prev.inheritedPaint : inheritedPaint;
         BoxGeomStyle b = box.equals(prev.box) ? prev.box : box;
@@ -181,7 +240,7 @@ public final class Style {
         CustomProperties c = java.util.Objects.equals(custom, prev.custom) ? prev.custom : custom;
         if (inh == inherited && ip == inheritedPaint && b == box && v == visual && fg == flexGrid && t == table && r == rare
                 && c == custom) return this;
-        return new Style(inh, ip, b, v, fg, t, r, c, facts.usesViewportUnits);
+        return new Style(inh, ip, b, v, fg, t, r, c, facts.usesViewportUnits, recipe);
     }
 
     /**
