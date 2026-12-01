@@ -81,13 +81,19 @@ public final class ComputedStyle {
     }
 
     static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport) {
+        return ofOwned(owned, parentFontSize, rootFontSize, parent, readViewport, null);
+    }
+
+    /** {@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。M5-10）。 */
+    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport,
+                                 InheritanceRecipe recipe) {
         float own = parentFontSize;
         SpecifiedValue fontSize = owned.value(CssPropertyIndex.FONT_SIZE);
         if (fontSize != null) {
             own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, 0, 0));
         }
         return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize), owned.extras,
-                readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask));
+                readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask, recipe));
     }
 
     private static StyleReader.Source source(StyleTable table, float elFont, float rootFont) {

@@ -154,7 +154,10 @@ final class CascadeState {
                 continue;
             }
             SpecifiedValue value = keyword == CssWideKeyword.REVERT ? UNSET : decls.values[i];
-            if (keyword != CssWideKeyword.REVERT && LogicalProperties.apply(target, key, value.text, parent)) continue;
+            if (keyword != CssWideKeyword.REVERT && LogicalProperties.apply(target, key, value.text, parent)) {
+                target.inheritDeps |= InheritanceRecipe.OTHER; // 写す先は writing-mode・direction（継承する値）で決まる
+                continue;
+            }
             if (id >= 0) target.put(id, value);
             else target.putExtra(key, value.text);
         }

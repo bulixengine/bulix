@@ -34,12 +34,17 @@ final class StyleFinalizer {
                 ownFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM, rootLineHeightPx,
                 container.width(), container.height());
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
+        int deps = style.inheritDeps; // 継承し直しの印（M5-10）は置き換え・算出の前の宣言から
+        SpecifiedValue[] declared = style.values;
+        for (int id = 0; id < declared.length; id++) {
+            if (declared[id] != null) deps |= InheritanceRecipe.depsOf(id, declared[id]);
+        }
         substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
         Shorthands.expandPending(style);
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
                 container.width(), container.height(), rootLineHeight));
-        return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport);
+        return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport, InheritanceRecipe.of(style, deps, viewport));
     }
 
     /** 登録したカスタムプロパティの絶対化に使う、この要素のフォントサイズ（var() を含むなら親のまま）。 */

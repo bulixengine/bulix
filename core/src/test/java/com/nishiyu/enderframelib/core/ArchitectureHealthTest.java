@@ -412,6 +412,8 @@ class ArchitectureHealthTest {
         for (String c : List.of("SpecifiedValue", "Shorthands", "UnitText", "StyleTable", "CompiledDeclarations", "DeclarationMemo")) {
             out.add(main + "core/css/" + c + ".java");
         }
+        // M5-10: 継承し直しの手がかり（親の継承する値だけが変わった要素は継承する群だけを作り直す）
+        out.add(main + "core/css/InheritanceRecipe.java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
