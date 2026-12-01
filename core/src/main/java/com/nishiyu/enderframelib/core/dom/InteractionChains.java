@@ -149,10 +149,10 @@ final class InteractionChains {
         HtmlNode cur = node;
         HtmlNode root = null;
         while (cur != null) {
-            if (cur.attrs != null && cur.attrs.containsKey("inert")) return true;
+            if (cur.hasAttribute("inert")) return true;
             if (cur == topModal) return false;
             root = cur;
-            cur = cur.parent;
+            cur = cur.parent();
         }
         if (topModal == null) return false;
         if (root != rootOf(topModal)) return false;
@@ -183,12 +183,12 @@ final class InteractionChains {
 
     private static HtmlNode rootOf(HtmlNode n) {
         HtmlNode cur = n;
-        while (cur != null && cur.parent != null) cur = cur.parent;
+        while (cur != null && cur.parent() != null) cur = cur.parent();
         return cur;
     }
 
     private static boolean isDescendantOrSelf(HtmlNode node, HtmlNode ancestor) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
             if (cur == ancestor) return true;
         }
         return false;
@@ -209,7 +209,7 @@ final class InteractionChains {
 
     private static ArrayList<HtmlNode> fillAncestorsAndSelf(HtmlNode node, ArrayList<HtmlNode> out) {
         out.clear();
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
             out.add(cur);
         }
         return out;

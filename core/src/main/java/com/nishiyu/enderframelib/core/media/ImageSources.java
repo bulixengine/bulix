@@ -121,12 +121,15 @@ public final class ImageSources {
 
     /** {@code <img>} の属性（{@code srcset} / {@code sizes} / {@code src}）から選ぶ。何も無ければ null。 */
     public static ImageChoice forImg(java.util.Map<String, String> attrs, double viewportW, double viewportH, double dppx) {
-        String src = attrs.get("src");
-        String srcset = attrs.get("srcset");
+        return forImg(attrs.get("src"), attrs.get("srcset"), attrs.get("sizes"), viewportW, viewportH, dppx);
+    }
+
+    /** {@code src} / {@code srcset} / {@code sizes} の値（無ければ null）から選ぶ。何も無ければ null。 */
+    public static ImageChoice forImg(String src, String srcset, String sizes, double viewportW, double viewportH, double dppx) {
         if (srcset == null || srcset.isBlank()) {
             return src == null || src.isBlank() ? null : new ImageChoice(src.trim(), 1);
         }
-        return selectSrcset(srcset, attrs.get("sizes"), src, viewportW, viewportH, dppx);
+        return selectSrcset(srcset, sizes, src, viewportW, viewportH, dppx);
     }
 
     // ------------------------------------------------------------------ sizes

@@ -67,7 +67,7 @@ class InteractionStateOwnershipTest {
         NodeIds arena = doc.nodeIds();
         int liveBefore = arena.liveCount();
         HtmlNode virtual = new HtmlNode("span");
-        virtual.parent = doc.getElementById("host");
+        virtual.setParentQuiet(doc.getElementById("host"));
         assertTrue(virtual.isVirtualNode());
 
         InteractionState viewA = new InteractionState();
@@ -194,11 +194,10 @@ class InteractionStateOwnershipTest {
         List<HtmlNode> texts = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             HtmlNode pseudo = new HtmlNode("span");
-            pseudo.isPseudoNode = true;
-            pseudo.parent = host;
+            pseudo.markPseudoNode();
+            pseudo.setParentQuiet(host);
             HtmlNode txt = new HtmlNode("#text");
-            txt.parent = pseudo;
-            pseudo.children.add(txt);
+            pseudo.appendChildQuiet(txt);
             assertTrue(txt.isVirtualNode());
 
             viewA.setHovered(txt, true);
@@ -214,7 +213,7 @@ class InteractionStateOwnershipTest {
             assertFalse(viewA.get(txt).isActive());
             assertTrue(viewB.get(txt).isActive());
             assertFalse(viewB.get(txt).isHovered());
-            for (HtmlNode cur = txt; cur != null; cur = cur.parent) {
+            for (HtmlNode cur = txt; cur != null; cur = cur.parent()) {
                 var f = viewA.get(cur);
                 if (f != null) f.clearStyleDirtyFlag();
             }

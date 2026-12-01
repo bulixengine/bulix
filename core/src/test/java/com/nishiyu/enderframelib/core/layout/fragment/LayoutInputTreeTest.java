@@ -176,7 +176,7 @@ class LayoutInputTreeTest {
 
     private static HtmlNode byTag(HtmlNode n, String tag) {
         if (tag.equals(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode r = byTag(c, tag);
             if (r != null) return r;
         }
@@ -198,8 +198,8 @@ class LayoutInputTreeTest {
     }
 
     private static void collectElements(HtmlNode n, List<HtmlNode> out) {
-        if (n instanceof HtmlElement && n.parent != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
-        for (HtmlNode c : n.children) {
+        if (n instanceof HtmlElement && n.parent() != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
+        for (HtmlNode c : n.children()) {
             if (!"head".equals(c.tag) && !"style".equals(c.tag)) collectElements(c, out);
         }
     }

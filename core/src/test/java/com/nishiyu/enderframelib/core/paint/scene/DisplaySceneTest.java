@@ -69,7 +69,7 @@ class DisplaySceneTest {
         int pseudoCount = 0;
         for (SceneChunk c : la.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (child.node != null && child.node.isPseudoNode) {
+                if (child.node != null && child.node.isPseudoNode()) {
                     assertEquals(0, child.nodeId);
                     pseudoCount++;
                 }
@@ -187,7 +187,7 @@ class DisplaySceneTest {
         HtmlNode ulNode = doc.root.getElementById("ul");
         HtmlElement inserted = new HtmlElement("li");
         inserted.updateTextContent("inserted");
-        ulNode.insertBefore(inserted, ulNode.children.getFirst());
+        ulNode.insertBefore(inserted, ulNode.children().getFirst());
         ledger.append(ulNode, com.nishiyu.enderframelib.core.dom.node.ChangeKind.CHILDREN);
         ledger.freeze();
 

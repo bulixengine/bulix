@@ -20,7 +20,7 @@ public interface StateLookup {
      * {@code cqw} などのコンテナ単位の基準になる。無ければ {@link ContainerBox#NONE_SIZE}。
      */
     default ContainerBox nearestSizeContainer(HtmlNode from) {
-        for (HtmlNode cur = from; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = from; cur != null; cur = cur.parent()) {
             ContainerBox box = containerOf(cur);
             if (box != null && box.isSizeContainer()) return box;
         }

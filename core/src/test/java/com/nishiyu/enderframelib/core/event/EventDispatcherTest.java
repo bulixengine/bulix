@@ -32,8 +32,8 @@ public class EventDispatcherTest {
     public void testEventBubblingFiresContainerOnClick() {
         // コンテナの onclick が子のクリックで発火すること（F5 の完了条件）
         HtmlNode root = HtmlParser.parse("<div id=\"container\" onclick=\"container_clicked\"><button id=\"btn\">Click Me</button></div>");
-        HtmlNode container = root.children.get(0);
-        HtmlNode btn = container.children.get(0);
+        HtmlNode container = root.children().get(0);
+        HtmlNode btn = container.children().get(0);
 
         List<String> actions = new ArrayList<>();
         UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
@@ -49,8 +49,8 @@ public class EventDispatcherTest {
     @Test
     public void testStopPropagationPreventsBubbling() {
         HtmlNode root = HtmlParser.parse("<div id=\"parent\" onclick=\"parent_act\"><button id=\"child\" onclick=\"child_act\">Btn</button></div>");
-        HtmlNode parent = root.children.get(0);
-        HtmlNode child = parent.children.get(0);
+        HtmlNode parent = root.children().get(0);
+        HtmlNode child = parent.children().get(0);
 
         List<String> actions = new ArrayList<>();
         UIEvents.Mouse clickEvent = CoreEvent.click(10, 10, 0);
@@ -69,25 +69,25 @@ public class EventDispatcherTest {
     @Test
     public void testSummaryTogglesDetailsOpenDefaultAction() {
         HtmlNode root = HtmlParser.parse("<details id=\"d\"><summary id=\"s\">Title</summary><p>Content</p></details>");
-        HtmlNode details = root.children.get(0);
-        HtmlNode summary = details.children.get(0);
+        HtmlNode details = root.children().get(0);
+        HtmlNode summary = details.children().get(0);
 
-        assertFalse(details.attrs.containsKey("open"), "初期状態は閉じている");
+        assertFalse(details.hasAttribute("open"), "初期状態は閉じている");
 
         UIEvents.Mouse click1 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click1, null, ev -> StandardDefaultActions.execute(ev, null));
-        assertTrue(details.attrs.containsKey("open"), "1 回目のクリックで開く");
+        assertTrue(details.hasAttribute("open"), "1 回目のクリックで開く");
 
         UIEvents.Mouse click2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click2, null, ev -> StandardDefaultActions.execute(ev, null));
-        assertFalse(details.attrs.containsKey("open"), "2 回目のクリックで閉じる");
+        assertFalse(details.hasAttribute("open"), "2 回目のクリックで閉じる");
     }
 
     @Test
     public void testPreventDefaultCancelsDefaultAction() {
         HtmlNode root = HtmlParser.parse("<details id=\"d\"><summary id=\"s\" onclick=\"cancel_me\">Title</summary></details>");
-        HtmlNode details = root.children.get(0);
-        HtmlNode summary = details.children.get(0);
+        HtmlNode details = root.children().get(0);
+        HtmlNode summary = details.children().get(0);
 
         UIEvents.Mouse click = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(summary, click, (node, act) -> {
@@ -95,23 +95,23 @@ public class EventDispatcherTest {
         }, ev -> StandardDefaultActions.execute(ev, null));
 
         assertTrue(click.isDefaultPrevented());
-        assertFalse(details.attrs.containsKey("open"), "preventDefault されたので開かない");
+        assertFalse(details.hasAttribute("open"), "preventDefault されたので開かない");
     }
 
     @Test
     public void testCheckboxToggleDefaultAction() {
         HtmlNode root = HtmlParser.parse("<div><input type=\"checkbox\" id=\"cb\"></div>");
-        HtmlNode cb = root.children.get(0).children.get(0);
+        HtmlNode cb = root.children().get(0).children().get(0);
 
-        assertFalse(cb.attrs.containsKey("checked"));
+        assertFalse(cb.hasAttribute("checked"));
 
         UIEvents.Mouse click1 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(cb, click1, null, ev -> StandardDefaultActions.execute(ev, null));
-        assertTrue(cb.attrs.containsKey("checked"));
+        assertTrue(cb.hasAttribute("checked"));
 
         UIEvents.Mouse click2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(cb, click2, null, ev -> StandardDefaultActions.execute(ev, null));
-        assertFalse(cb.attrs.containsKey("checked"));
+        assertFalse(cb.hasAttribute("checked"));
     }
 
     @Test
@@ -120,25 +120,25 @@ public class EventDispatcherTest {
                 "<input type=\"radio\" name=\"r\" id=\"r1\" checked=\"true\">" +
                 "<input type=\"radio\" name=\"r\" id=\"r2\">" +
                 "</div>");
-        HtmlNode parent = root.children.get(0);
-        HtmlNode r1 = parent.children.get(0);
-        HtmlNode r2 = parent.children.get(1);
+        HtmlNode parent = root.children().get(0);
+        HtmlNode r1 = parent.children().get(0);
+        HtmlNode r2 = parent.children().get(1);
 
-        assertTrue(r1.attrs.containsKey("checked"));
-        assertFalse(r2.attrs.containsKey("checked"));
+        assertTrue(r1.hasAttribute("checked"));
+        assertFalse(r2.hasAttribute("checked"));
 
         UIEvents.Mouse clickR2 = CoreEvent.click(5, 5, 0);
         EventDispatcher.dispatchEvent(r2, clickR2, null, ev -> StandardDefaultActions.execute(ev, null));
 
-        assertFalse(r1.attrs.containsKey("checked"), "r1 は解除される");
-        assertTrue(r2.attrs.containsKey("checked"), "r2 がチェックされる");
+        assertFalse(r1.hasAttribute("checked"), "r1 は解除される");
+        assertTrue(r2.hasAttribute("checked"), "r2 がチェックされる");
     }
 
     @Test
     public void testLabelForDispatchesClickToTarget() {
         HtmlNode root = HtmlParser.parse("<div><label for=\"chk\">Check me</label><input type=\"checkbox\" id=\"chk\"></div>");
-        HtmlNode label = root.children.get(0).children.get(0);
-        HtmlNode chk = root.children.get(0).children.get(1);
+        HtmlNode label = root.children().get(0).children().get(0);
+        HtmlNode chk = root.children().get(0).children().get(1);
 
         AtomicReference<HtmlNode> forwardedNode = new AtomicReference<>();
         DefaultActionContext ctx = new DefaultActionContext() {
@@ -157,8 +157,8 @@ public class EventDispatcherTest {
     @Test
     public void testSubmitButtonTriggersFormOnSubmit() {
         HtmlNode root = HtmlParser.parse("<form id=\"myform\" onsubmit=\"submit_action\"><button type=\"submit\" id=\"btn\">Submit</button></form>");
-        HtmlNode form = root.children.get(0);
-        HtmlNode btn = form.children.get(0);
+        HtmlNode form = root.children().get(0);
+        HtmlNode btn = form.children().get(0);
 
         AtomicBoolean formSubmitted = new AtomicBoolean(false);
         DefaultActionContext ctx = new DefaultActionContext() {

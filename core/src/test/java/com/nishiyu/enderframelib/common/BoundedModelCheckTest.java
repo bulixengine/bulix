@@ -48,7 +48,7 @@ class BoundedModelCheckTest {
     private static int made;
 
     private static HtmlElement el(StandaloneHost v, String text) {
-        HtmlElement e = (HtmlElement) v.root().ownerDocument.createElement("div");
+        HtmlElement e = (HtmlElement) v.root().ownerDocumentField().createElement("div");
         e.setAttribute("id", "m" + (++made));
         e.setTextContent(text);
         return e;
@@ -81,7 +81,7 @@ class BoundedModelCheckTest {
         ops.add(new Op("b.append", v -> v.root().getNodeById("b").appendChild(el(v, "new " + made))));
         ops.add(new Op("b.removeLast", v -> {
             HtmlNode b = v.root().getNodeById("b");
-            if (b.children.size() > 1) b.removeChild(b.children.get(b.children.size() - 1));
+            if (b.children().size() > 1) b.removeChild(b.children().get(b.children().size() - 1));
         }));
         ops.add(new Op("b.hide", v -> toggleStyle(v, "b", "display:none")));
         ops.add(new Op("b.rel", v -> toggleClass(v, "b", "rel")));

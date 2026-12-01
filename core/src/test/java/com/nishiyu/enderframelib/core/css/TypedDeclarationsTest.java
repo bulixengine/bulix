@@ -54,7 +54,7 @@ class TypedDeclarationsTest {
     @Test
     void invalidValuesInTheStyleAttributeAreDroppedAndTheEarlierDeclarationStays() {
         HtmlNode node = new HtmlNode("div");
-        node.attrs.put("style", "color: red; color: not-a-color; float: right; float: sideways; padding: 3px; padding: a b c d e");
+        node.putAttributeQuiet("style", "color: red; color: not-a-color; float: right; float: sideways; padding: 3px; padding: a b c d e");
         StyleTable raw = cascade(sheet("", ""), node);
         assertEquals("red", raw.get(CssProperty.COLOR));
         assertEquals("right", raw.get(CssProperty.FLOAT));
@@ -71,7 +71,7 @@ class TypedDeclarationsTest {
         assertTrue(CompiledDeclarations.accepts("made-up-prop", "anything"), "未登録の名前は値を調べない");
         // var() を置き換えた結果が不正なら、算出のときに無効（unset。float は継承しないので初期値）
         HtmlNode node = new HtmlNode("div");
-        node.attrs.put("style", "--side: sideways; float: left; float: var(--side)");
+        node.putAttributeQuiet("style", "--side: sideways; float: left; float: var(--side)");
         assertEquals("none", computed(sheet("", ""), node).get(CssProperty.FLOAT));
     }
 
@@ -103,14 +103,14 @@ class TypedDeclarationsTest {
     @Test
     void shorthandWithVarExpandsAfterSubstitutionAndKeepsLaterLonghands() {
         HtmlNode node = new HtmlNode("div");
-        node.attrs.put("style", "--b: 2px solid green; border: var(--b); border-top-color: red");
+        node.putAttributeQuiet("style", "--b: 2px solid green; border: var(--b); border-top-color: red");
         ComputedStyle s = computed(sheet("", ""), node);
         assertEquals(ColorParser.parseColor("red"), ColorParser.parseColor(s.get("border-top-color")));
         assertEquals(ColorParser.parseColor("green"), ColorParser.parseColor(s.get("border-left-color")));
         assertEquals("2px", s.get("border-left-width"));
 
         HtmlNode later = new HtmlNode("div");
-        later.attrs.put("style", "--b: 2px solid green; border-top-color: red; border: var(--b)");
+        later.putAttributeQuiet("style", "--b: 2px solid green; border-top-color: red; border: var(--b)");
         ComputedStyle t = computed(sheet("", ""), later);
         assertEquals(ColorParser.parseColor("green"), ColorParser.parseColor(t.get("border-top-color")),
                 "前のロングハンドは後のショートハンドが消す");
@@ -122,9 +122,9 @@ class TypedDeclarationsTest {
     void elementsMatchingARuleShareItsParsedValues() {
         StyleSheet sheet = sheet("", ".a { width: 10px; color: red; margin: 1px 2px; }");
         HtmlNode n1 = new HtmlNode("div");
-        n1.attrs.put("class", "a");
+        n1.putAttributeQuiet("class", "a");
         HtmlNode n2 = new HtmlNode("span");
-        n2.attrs.put("class", "a");
+        n2.putAttributeQuiet("class", "a");
         StyleTable t1 = cascade(sheet, n1), t2 = cascade(sheet, n2);
         for (String p : List.of("width", "color", "margin-left", "margin-top")) {
             int id = ComputedStyle.idOf(p);
@@ -138,8 +138,8 @@ class TypedDeclarationsTest {
     void styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument() {
         StyleSheet sheet = sheet("", "");
         HtmlNode a = new HtmlNode("li"), b = new HtmlNode("li");
-        a.attrs.put("style", "padding: 4px 6px; margin-bottom: 1px; color: #123");
-        b.attrs.put("style", "font-size: 90%; padding: 4px 6px; color: #123");
+        a.putAttributeQuiet("style", "padding: 4px 6px; margin-bottom: 1px; color: #123");
+        b.putAttributeQuiet("style", "font-size: 90%; padding: 4px 6px; color: #123");
         StyleTable ta = cascade(sheet, a), tb = cascade(sheet, b);
         for (String p : List.of("padding-top", "padding-left", "color")) {
             int id = ComputedStyle.idOf(p);
@@ -147,7 +147,7 @@ class TypedDeclarationsTest {
         }
         // 別の文書は記憶を共有しない（プロセスで共有する表を持たない）
         HtmlNode c = new HtmlNode("li");
-        c.attrs.put("style", "padding: 4px 6px");
+        c.putAttributeQuiet("style", "padding: 4px 6px");
         assertNotSame(ta.value(CssPropertyIndex.PADDING_TOP), cascade(sheet("", ""), c).value(CssPropertyIndex.PADDING_TOP));
     }
 

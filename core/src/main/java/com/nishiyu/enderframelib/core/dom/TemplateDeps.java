@@ -61,7 +61,7 @@ public final class TemplateDeps {
     private Set<String> build(HtmlNode node) {
         Set<String> deps = new HashSet<>();
         collectOwnDeps(node, deps);
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             deps.addAll(build(child));
         }
         Set<String> frozen = Set.copyOf(deps);
@@ -70,11 +70,11 @@ public final class TemplateDeps {
     }
 
     static void collectOwnDeps(HtmlNode node, Set<String> out) {
-        addPlaceholderDeps(node.text, out);
+        addPlaceholderDeps(node.text(), out);
 
-        for (Map.Entry<String, String> entry : node.attrs.entrySet()) {
-            String name = entry.getKey();
-            String value = entry.getValue();
+        for (int i = 0, c = node.attributeCount(); i < c; i++) {
+            String name = node.attributeName(i);
+            String value = node.attributeValue(i);
             addPlaceholderDeps(value, out);
             if (value == null) continue;
 

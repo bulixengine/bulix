@@ -65,7 +65,7 @@ class StyleFootprintTest {
             s = typed ? Style.of(cs, parent) : null;
             out.add(new Pair(cs, s, parent));
         }
-        for (HtmlNode c : n.children) collect(c, st, out, s, typed);
+        for (HtmlNode c : n.children()) collect(c, st, out, s, typed);
     }
 
     /** 親と値が同じなのに別の実体の継承群（共有の取りこぼし。組み立てが作った算出スタイルそのもので数える）。 */

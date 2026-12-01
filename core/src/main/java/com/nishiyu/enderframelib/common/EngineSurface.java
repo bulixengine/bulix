@@ -209,7 +209,7 @@ public final class EngineSurface implements WebViewSurface {
 
     private static boolean applyI18nTo(com.nishiyu.enderframelib.core.dom.node.HtmlNode node) {
         boolean changed = com.nishiyu.enderframelib.core.dom.Bindings.applyI18nAttributes(node);
-        for (var child : new java.util.ArrayList<>(node.children)) changed |= applyI18nTo(child);
+        for (var child : new java.util.ArrayList<>(node.children())) changed |= applyI18nTo(child);
         return changed;
     }
 

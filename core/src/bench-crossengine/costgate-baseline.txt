@@ -3,7 +3,7 @@
 # allocBytes は ±5%（+256 B の余裕）、ほかの項目は完全一致で比べる。
 # allocTol=N の行は allocBytes を ±N% で比べる（OS・JDK の JIT の違いで確保量が揺れる小さな行。経路の回数は同じ）。更新しても保つ。
 showcase idle | allocBytes=80 drawn=0 elements=164 items=634
-showcase hover | allocBytes=73402 drawn=600 elements=164 items=634
+showcase hover | allocBytes=69883 drawn=600 elements=164 items=634
 showcase text | allocBytes=60782 drawn=600 elements=164 items=639
 showcase style | allocBytes=42745 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=680 drawn=0 elements=164 items=634
@@ -23,12 +23,12 @@ showcase hover cpu | allocBytes=260376 drawn=600 elements=164 items=634
 showcase text cpu | allocBytes=236557 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=206378 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=680 drawn=0 elements=164 items=634
-large-list hover cpu | allocBytes=49000 drawn=600 elements=506 items=2512 allocTol=8
+large-list hover cpu | allocBytes=44922 drawn=600 elements=506 items=2512 allocTol=8
 voidwave.html hover | allocBytes=171250 drawn=600 elements=503 items=1707
 voidwave.html scroll | allocBytes=1400 drawn=600 elements=503 items=1707
-voidwave.html text | allocBytes=53974 drawn=600 elements=503 items=1707
+voidwave.html text | allocBytes=51334 drawn=600 elements=503 items=1707
 surface_test.html hover | allocBytes=278842 drawn=600 elements=123 items=465 allocTol=8
-surface_test.html scroll | allocBytes=11520 drawn=600 elements=123 items=463
+surface_test.html scroll | allocBytes=10440 drawn=600 elements=123 items=463
 surface_test.html text | allocBytes=51746 drawn=600 elements=123 items=463
 animation_test.html hover | allocBytes=134257 drawn=600 elements=229 items=914 allocTol=10
 animation_test.html text | allocBytes=62221 drawn=600 elements=229 items=919
@@ -45,7 +45,7 @@ media_test.html open | allocBytes=6716739 drawn=600 elements=332 items=1257
 hud_test.html open | allocBytes=698310 drawn=600 elements=22 items=60 allocTol=8
 item_block_test.html open | allocBytes=9137608 drawn=600 elements=506 items=1963
 machine_ui.html open | allocBytes=693947 drawn=600 elements=22 items=64 allocTol=8
-guidebook open | allocBytes=1998590 drawn=600 elements=119 items=524
+guidebook open | allocBytes=1883843 drawn=600 elements=119 items=524
 voidwave.html hover cpu | allocBytes=16016401 drawn=600 elements=503 items=1707
 surface_test.html hover cpu | allocBytes=396803 drawn=600 elements=123 items=465
 surface_test.html scroll cpu | allocBytes=137330 drawn=600 elements=123 items=463

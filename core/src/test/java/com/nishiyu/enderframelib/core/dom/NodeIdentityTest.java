@@ -31,7 +31,7 @@ class NodeIdentityTest {
 
     private static void walk(HtmlNode n, List<HtmlNode> out) {
         out.add(n);
-        for (HtmlNode c : n.children) walk(c, out);
+        for (HtmlNode c : n.children()) walk(c, out);
     }
 
     private static List<HtmlNode> all(HtmlNode root) {
@@ -45,7 +45,7 @@ class NodeIdentityTest {
         HtmlDocument d = doc(PAGE);
         int explicit = 0;
         for (HtmlNode n : all(d)) {
-            String id = n.attrs.get("id");
+            String id = n.getAttribute("id");
             if (id != null) {
                 assertFalse(id.startsWith("gen_") || id.startsWith("txt_"), "合成 id が属性に残っている: " + id);
                 if (!id.isEmpty() && n != d) explicit++; // 文書の根（html_root）は索引に載せない
@@ -63,10 +63,10 @@ class NodeIdentityTest {
         assertEquals("a", a.key());
         assertEquals("a", a.getId());
 
-        HtmlNode span = a.children.get(0);
+        HtmlNode span = a.children().get(0);
         assertEquals("", span.getId(), "DOM の id は作者の値だけ");
         assertEquals("~" + span.nodeId(), span.key());
-        HtmlNode text = a.children.get(1);
+        HtmlNode text = a.children().get(1);
         assertEquals(NodeType.TEXT, text.nodeType);
         assertEquals("~t" + text.nodeId(), text.key());
 
@@ -105,12 +105,12 @@ class NodeIdentityTest {
     /** 子の並びの位置と、セレクタの索引（自分の Bloom は属性どおり・子孫の Bloom は子孫の和を含む）が木と一致する。 */
     static void assertTreeIndexesMatch(HtmlNode root) {
         for (HtmlNode n : all(root)) {
-            for (int i = 0; i < n.children.size(); i++) {
-                HtmlNode c = n.children.get(i);
+            for (int i = 0; i < n.children().size(); i++) {
+                HtmlNode c = n.children().get(i);
                 assertEquals(i, c.indexInParent(), "indexInParent of child " + i + " of " + n.tag);
-                assertSame(n, c.parent);
-                assertSame(i == 0 ? null : n.children.get(i - 1), c.getPreviousSibling());
-                assertSame(i == n.children.size() - 1 ? null : n.children.get(i + 1), c.getNextSibling());
+                assertSame(n, c.parent());
+                assertSame(i == 0 ? null : n.children().get(i - 1), c.getPreviousSibling());
+                assertSame(i == n.children().size() - 1 ? null : n.children().get(i + 1), c.getNextSibling());
             }
             long expected = SelectorIndex.nameBits(n.tag) | SelectorIndex.nameBits(n.getId());
             List<Integer> classHashes = new ArrayList<>();
@@ -130,7 +130,7 @@ class NodeIdentityTest {
     @Test
     void mutationsKeepIndexesAndNeverLeakNumbers() {
         HtmlDocument d = doc(PAGE);
-        HtmlNode body = d.getElementById("a").parent;
+        HtmlNode body = d.getElementById("a").parent();
         Random random = new Random(7);
         for (int step = 0; step < 400; step++) {
             List<HtmlNode> nodes = all(d);
@@ -140,41 +140,40 @@ class NodeIdentityTest {
             switch (random.nextInt(9)) {
                 case 0 -> target.appendChild(new HtmlElement(random.nextBoolean() ? "div" : "span"));
                 case 1 -> {
-                    if (!target.children.isEmpty() && target != d) {
-                        HtmlNode kid = target.children.get(random.nextInt(target.children.size()));
+                    if (!target.children().isEmpty() && target != d) {
+                        HtmlNode kid = target.children().get(random.nextInt(target.children().size()));
                         target.removeChild(kid);
                     }
                 }
                 case 2 -> { // 木の中での付け替え（同じ文書の別の親へ）
                     HtmlNode mover = nodes.get(random.nextInt(nodes.size()));
-                    if (mover != d && mover != target && !mover.contains(target) && mover.parent != null) {
+                    if (mover != d && mover != target && !mover.contains(target) && mover.parent() != null) {
                         target.appendChild(mover);
                     }
                 }
                 case 3 -> target.setTextContent("t" + step);
                 case 4 -> target.setAttribute("class", "m" + random.nextInt(5) + " k" + step);
-                case 5 -> { // 子の並びを直接触る経路（パーサ・バインディング。親は呼び出し側が先に結ぶ）: まとめて足す・条件で外す
+                case 5 -> { // 構築の口（パーサ・バインディングの経路）: まとめて足す・条件で外す
                     if (random.nextBoolean()) {
                         HtmlElement em = new HtmlElement("em"), u = new HtmlElement("u");
-                        em.parent = target;
-                        u.parent = target;
-                        target.children.addAll(random.nextInt(target.children.size() + 1), List.of(em, u));
+                        target.insertChildrenQuiet(random.nextInt(target.children().size() + 1), List.of(em, u));
                     } else {
-                        target.children.removeIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                        target.removeChildrenQuietIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
                     }
                 }
                 case 6 -> {
-                    if (!target.children.isEmpty()) {
+                    if (!target.children().isEmpty()) {
                         HtmlElement s = new HtmlElement("s");
-                        s.parent = target;
-                        HtmlNode old = target.children.set(random.nextInt(target.children.size()), s);
-                        old.parent = null;
+                        int at = random.nextInt(target.children().size());
+                        HtmlNode old = target.removeChildQuiet(at);
+                        target.insertChildQuiet(at, s);
+                        old.setParentQuiet(null);
                     }
                 }
                 case 7 -> target.setInnerHTML("<b class=\"in" + step + "\">x</b><i>y</i>");
                 default -> {
-                    if (!target.children.isEmpty()) {
-                        HtmlNode ref = target.children.get(random.nextInt(target.children.size()));
+                    if (!target.children().isEmpty()) {
+                        HtmlNode ref = target.children().get(random.nextInt(target.children().size()));
                         target.insertBefore(new HtmlElement("i"), ref);
                     }
                 }
@@ -195,7 +194,7 @@ class NodeIdentityTest {
     void staticNodeKeepsItsKeyWhenMovedAndDynamicNumbersAreRecycled() {
         HtmlDocument d = doc(PAGE);
         HtmlNode a = d.getElementById("a");
-        HtmlNode span = a.children.get(0);
+        HtmlNode span = a.children().get(0);
         String spanKey = span.key();
         int staticCount = d.nodeIds().staticCount();
 
@@ -220,7 +219,7 @@ class NodeIdentityTest {
         HtmlNode frag = HtmlParser.parseFragment("<p>a<b>b</b></p><i>c</i>", "div");
         List<HtmlNode> nodes = all(frag);
         for (int i = 0; i < nodes.size(); i++) assertEquals(i, nodes.get(i).nodeId());
-        HtmlNode p = frag.children.get(0);
+        HtmlNode p = frag.children().get(0);
         assertSame(p, frag.getNodeById(p.key()));
         assertNotSame(nodes.get(0).nodeIds(), doc(PAGE).nodeIds());
         assertTreeIndexesMatch(frag);
@@ -233,7 +232,7 @@ class NodeIdentityTest {
         int live = a.liveCount();
         HtmlNode owner = d.getElementById("a");
         HtmlNode pseudo = new HtmlNode("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
-        pseudo.parent = owner;
+        pseudo.setParentQuiet(owner);
         pseudo.setId("a_before");
         assertTrue(pseudo.isVirtualNode());
 
@@ -259,11 +258,11 @@ class NodeIdentityTest {
         // 子孫の class は祖先の子孫 Bloom に入る（:has() の棄却用）
         HtmlNode li = d.querySelector("li.on");
         long on = SelectorIndex.nameBits("on");
-        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(li.parent), on));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(li.parent()), on));
         assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(d), on));
 
         // class を書き換えたら作り直される
-        a.attrs.put("class", "zzz-m1-new");
+        a.putAttributeQuiet("class", "zzz-m1-new");
         long fresh = SelectorIndex.nameBits("zzz-m1-new");
         assertArrayEquals(new int[]{"zzz-m1-new".hashCode()}, SelectorIndex.classHashes(a));
         assertTrue(SelectorIndex.mayContain(SelectorIndex.selfBloom(a), fresh));
@@ -284,7 +283,7 @@ class NodeIdentityTest {
         assertFalse(detached.hasNodeId(), "索引を読んでも番号を振らない");
 
         HtmlNode pseudo = new HtmlNode("span");
-        pseudo.parent = detached; // 子の並びに載らない仮想の節
+        pseudo.setParentQuiet(detached); // 子の並びに載らない仮想の節
         pseudo.setAttribute("class", "zzz-m5-virtual");
         assertTrue(pseudo.hasClass("zzz-m5-virtual"));
         assertFalse(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-virtual")),
@@ -392,11 +391,11 @@ class NodeIdentityTest {
         assertTrue((bits & ElementState.FOCUS) != 0);
         assertTrue((bits & ElementState.FOCUS_VISIBLE) != 0);
         assertTrue((bits & ElementState.FOCUS_WITHIN) != 0);
-        assertTrue((state.stateBitsOf(b.parent) & ElementState.FOCUS_WITHIN) != 0, "祖先は focus-within");
-        assertEquals(0, state.stateBitsOf(b.parent) & ElementState.FOCUS);
+        assertTrue((state.stateBitsOf(b.parent()) & ElementState.FOCUS_WITHIN) != 0, "祖先は focus-within");
+        assertEquals(0, state.stateBitsOf(b.parent()) & ElementState.FOCUS);
         assertTrue(state.setFocusedNode(null, false));
         assertEquals(0, state.stateBitsOf(b) & (ElementState.FOCUS | ElementState.FOCUS_VISIBLE | ElementState.FOCUS_WITHIN));
-        assertEquals(0, state.stateBitsOf(b.parent) & ElementState.FOCUS_WITHIN);
+        assertEquals(0, state.stateBitsOf(b.parent()) & ElementState.FOCUS_WITHIN);
     }
 
     @Test

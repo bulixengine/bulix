@@ -74,21 +74,21 @@ public final class TextContent {
      * （{@code span}・{@code b}・{@code i}・{@code a}・{@code em}）の外へ出て続ける。それ以外の要素の境目は語を区切る。
      */
     static boolean continuesWord(HtmlNode n) {
-        for (HtmlNode cur = n; cur != null && cur.parent != null; cur = cur.parent) {
-            List<HtmlNode> sib = cur.parent.children;
+        for (HtmlNode cur = n; cur != null && cur.parent() != null; cur = cur.parent()) {
+            List<HtmlNode> sib = cur.parent().children();
             for (int i = sib.indexOf(cur) - 1; i >= 0; i--) {
                 int c = lastChar(sib.get(i));
                 if (c >= 0) return Character.isLetterOrDigit(c);
             }
-            if (cur.parent.nodeType == NodeType.ELEMENT && !ElementTraits.isWordInlineFormatting(cur.parent.tag)) return false;
+            if (cur.parent().nodeType == NodeType.ELEMENT && !ElementTraits.isWordInlineFormatting(cur.parent().tag)) return false;
         }
         return false;
     }
 
     private static int lastChar(HtmlNode n) {
-        if (n.nodeType == NodeType.TEXT) return n.text == null || n.text.isEmpty() ? -1 : n.text.charAt(n.text.length() - 1);
-        for (int i = n.children.size() - 1; i >= 0; i--) {
-            int c = lastChar(n.children.get(i));
+        if (n.nodeType == NodeType.TEXT) return n.text() == null || n.text().isEmpty() ? -1 : n.text().charAt(n.text().length() - 1);
+        for (int i = n.children().size() - 1; i >= 0; i--) {
+            int c = lastChar(n.children().get(i));
             if (c >= 0) return c;
         }
         return -1;

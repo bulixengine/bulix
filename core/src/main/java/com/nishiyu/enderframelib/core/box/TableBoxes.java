@@ -57,7 +57,7 @@ public final class TableBoxes {
      * 表のセル・列でなければ 0。
      */
     static int spanOf(HtmlNode node, BoxKind kind, BoxNode.Pseudo pseudo) {
-        if (pseudo != BoxNode.Pseudo.NONE || node == null || node.attrs == null) return 0;
+        if (pseudo != BoxNode.Pseudo.NONE || node == null) return 0;
         if (kind == BoxKind.TABLE_CELL) return attr(node, "colspan", false, 1000) | attr(node, "rowspan", true, 65534) << 16;
         if (kind == BoxKind.TABLE_COLUMN) return attr(node, "span", false, 1000);
         return 0;
@@ -74,7 +74,7 @@ public final class TableBoxes {
     }
 
     private static int attr(HtmlNode node, String name, boolean zero, int max) {
-        String v = node.attrs.get(name);
+        String v = node.getAttribute(name);
         if (v == null) return 1;
         try {
             int n = Integer.parseInt(v.trim());

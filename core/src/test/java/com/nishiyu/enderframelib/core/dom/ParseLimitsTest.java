@@ -12,7 +12,7 @@ public class ParseLimitsTest {
 
     private static int count(HtmlNode n, String tag) {
         int c = tag.equals(n.tag) ? 1 : 0;
-        for (HtmlNode ch : n.children) c += count(ch, tag);
+        for (HtmlNode ch : n.children()) c += count(ch, tag);
         return c;
     }
 

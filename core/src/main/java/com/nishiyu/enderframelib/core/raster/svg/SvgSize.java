@@ -14,7 +14,7 @@ public final class SvgSize {
     public record Size(double width, double height) {}
 
     public static Size of(HtmlNode svg) {
-        return new Size(absolute(svg.attrs.get("width")), absolute(svg.attrs.get("height")));
+        return new Size(absolute(svg.getAttribute("width")), absolute(svg.getAttribute("height")));
     }
 
     private static double absolute(String s) {
@@ -25,7 +25,7 @@ public final class SvgSize {
 
     /** {@code [minX, minY, width, height]}。無い・不正（幅か高さが 0 以下）なら null。 */
     public static double[] viewBox(HtmlNode svg) {
-        String s = svg.attrs.get("viewbox");
+        String s = svg.getAttribute("viewbox");
         if (s == null) return null;
         double[] v = SvgRenderer.numbers(s);
         if (v.length != 4 || !(v[2] > 0) || !(v[3] > 0)) return null;
@@ -61,7 +61,7 @@ public final class SvgSize {
     }
 
     private static boolean hasPercent(HtmlNode svg) {
-        String w = svg.attrs.get("width"), h = svg.attrs.get("height");
+        String w = svg.getAttribute("width"), h = svg.getAttribute("height");
         return (w != null && w.trim().endsWith("%")) || (h != null && h.trim().endsWith("%"));
     }
 

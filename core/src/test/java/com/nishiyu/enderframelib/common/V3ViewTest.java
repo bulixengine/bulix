@@ -69,7 +69,7 @@ class V3ViewTest {
                         HtmlNode list = sv.ui().findNode("list");
                         HtmlElement li = new HtmlElement("li");
                         li.updateTextContent("added " + step);
-                        list.insertBefore(li, rnd.nextBoolean() ? list.children.getFirst() : null);
+                        list.insertBefore(li, rnd.nextBoolean() ? list.children().getFirst() : null);
                         op = "insert";
                     }
                     case 4 -> {
@@ -165,7 +165,7 @@ class V3ViewTest {
                 HtmlElement e = new HtmlElement("b");
                 e.setAttribute("class", "on");
                 c.appendChild(e);
-            }, () -> c.removeChild(c.children.getLast()), () -> p.updateTextContent(""), () -> p.updateTextContent("back"));
+            }, () -> c.removeChild(c.children().getLast()), () -> p.updateTextContent(""), () -> p.updateTextContent("back"));
             for (int i = 0; i < steps.size(); i++) {
                 steps.get(i).run();
                 now += 16;
@@ -268,7 +268,7 @@ class V3ViewTest {
         try (StandaloneHost sv = new StandaloneHost("<style>body{margin:0}</style><div id=b style='width:100px;height:10px'></div>", W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
-            sv.ui().findNode("b").attrs.put("style", "width:50px;height:10px"); // 通知しない書き換え（台帳に載らない）
+            sv.ui().findNode("b").putAttributeQuiet("style", "width:50px;height:10px"); // 通知しない書き換え（台帳に載らない）
             sv.ui().markInvalidation(EngineView.InvalidationLevel.RESTYLE);
             sv.frame(1016, live, true);
             assertEquals(100f, box(sv, "b").w(), 0.01f, "増分は台帳に載った変化だけを読む");

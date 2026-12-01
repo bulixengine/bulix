@@ -106,20 +106,20 @@ class ChildPatchTest {
             // 途中に挿入
             (v, rnd, step) -> {
                 HtmlNode p = parent(v, rnd);
-                List<HtmlNode> kids = new ArrayList<>(p.children);
+                List<HtmlNode> kids = new ArrayList<>(p.children());
                 HtmlNode ref = kids.isEmpty() ? null : kids.get(rnd.nextInt(kids.size()));
                 p.insertBefore(fresh(p.getId(), step, rnd), ref);
             },
             // 削除
             (v, rnd, step) -> {
                 HtmlNode p = parent(v, rnd);
-                List<HtmlNode> kids = new ArrayList<>(p.children);
+                List<HtmlNode> kids = new ArrayList<>(p.children());
                 if (kids.size() > 2) p.removeChild(kids.get(rnd.nextInt(kids.size())));
             },
             // 置き換え（削除 + 挿入）
             (v, rnd, step) -> {
                 HtmlNode p = parent(v, rnd);
-                List<HtmlNode> kids = new ArrayList<>(p.children);
+                List<HtmlNode> kids = new ArrayList<>(p.children());
                 if (kids.size() > 2) {
                     HtmlNode victim = kids.get(rnd.nextInt(kids.size()));
                     p.insertBefore(fresh(p.getId(), step, rnd), victim);
@@ -135,8 +135,8 @@ class ChildPatchTest {
             // 同じフレームの別の変更（文字・class）と重ねる
             (v, rnd, step) -> {
                 HtmlNode p = parent(v, rnd);
-                if (!p.children.isEmpty()) {
-                    HtmlNode k = p.children.get(rnd.nextInt(p.children.size()));
+                if (!p.children().isEmpty()) {
+                    HtmlNode k = p.children().get(rnd.nextInt(p.children().size()));
                     if (k instanceof HtmlElement el && el.tag.equals("div")) el.toggleClass("hot");
                 }
                 p.appendChild(fresh(p.getId(), step, rnd));

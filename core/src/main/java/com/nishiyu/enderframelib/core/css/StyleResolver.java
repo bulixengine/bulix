@@ -67,7 +67,7 @@ public class StyleResolver {
                                                    float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
         StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
         ContainerBox container = node != null && type != null && sheet != null && parentComputedStyle != null
-                && node.nodeType == NodeType.ELEMENT && !node.isPseudoNode && sheet.index().hasPseudoRules(type)
+                && node.nodeType == NodeType.ELEMENT && !node.isPseudoNode() && sheet.index().hasPseudoRules(type)
                 ? lookup.nearestSizeContainer(node)
                 : ContainerBox.NONE_SIZE;
         return resolvePseudoStyle(node, type, sheet, stateLookup, parentComputedStyle, env,
@@ -81,7 +81,7 @@ public class StyleResolver {
                                                    float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
                                                    ContainerBox container) {
         if (node == null || type == null || sheet == null || parentComputedStyle == null) return null;
-        if (node.nodeType != NodeType.ELEMENT || node.isPseudoNode) return null;
+        if (node.nodeType != NodeType.ELEMENT || node.isPseudoNode()) return null;
         // その疑似要素に掛かる規則が 1 つも無ければ、結果は無い（::before / ::after は生成されない。::marker / ::placeholder は
         // 継承だけで何も宣言されず null になる）。規則が 1 つも無い文書では、要素ごとにカスケードを解かない
         // （リストの項目・入力欄ごとに 920 B の表を作っていた）
@@ -141,7 +141,7 @@ public class StyleResolver {
         if (node == null || sheet == null) return SelectionStyle.NONE;
         Integer color = null;
         Integer background = null;
-        for (HtmlNode cur = node; cur != null && (color == null || background == null); cur = cur.parent) {
+        for (HtmlNode cur = node; cur != null && (color == null || background == null); cur = cur.parent()) {
             if (cur.nodeType != NodeType.ELEMENT) continue;
             StyleTable declared = resolveDeclarations(cur, PseudoType.SELECTION, Style.DEFAULT, sheet, stateLookup);
             String c = declared.get(CssProperty.COLOR);
@@ -177,8 +177,8 @@ public class StyleResolver {
      */
     private static boolean matchesContainerQuery(ContainerQuery query, HtmlNode node, PseudoType pseudo,
                                                  StateLookup lookup) {
-        HtmlNode start = pseudo != null ? node : node.parent;
-        for (HtmlNode cur = start; cur != null; cur = cur.parent) {
+        HtmlNode start = pseudo != null ? node : node.parent();
+        for (HtmlNode cur = start; cur != null; cur = cur.parent()) {
             ContainerBox box = lookup.containerOf(cur);
             if (box == null || !box.hasName(query.name())) continue;
             // 寸法の問い合わせは寸法を答えられるコンテナ、style() だけの問い合わせは名前が合う最も近い要素が相手
@@ -203,13 +203,13 @@ public class StyleResolver {
         CompiledDeclarations inlineNormal = null;
         CompiledDeclarations inlineImportant = null;
         boolean trackRevert = false;
-        if (pseudo == null && node != null && (node.attrs.containsKey("style") || node.inlineOverlay != null)) {
+        if (pseudo == null && node != null && (node.hasAttribute("style") || node.inlineOverlay() != null)) {
             DeclarationMemo memo = sheet != null ? sheet.declarationMemo : null;
             InlineStyleEntry cachedInline = resolveInlineStyleEntry(node, memo);
-            if (node.inlineOverlay != null) {
+            if (node.inlineOverlay() != null) {
                 Map<String, String> overlaid = cachedInline != null && cachedInline.normalRaw() != null
                         ? new LinkedHashMap<>(cachedInline.normalRaw()) : new LinkedHashMap<>();
-                node.inlineOverlay.overlayInline(node, overlaid);
+                node.inlineOverlay().overlayInline(node, overlaid);
                 if (!overlaid.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaid, memo);
                 if (cachedInline != null) {
                     inlineImportant = cachedInline.important();
@@ -269,7 +269,7 @@ public class StyleResolver {
         if (node.inlineStyleCache() instanceof InlineStyleEntry cached && cached.attrVersion() == attrVer) {
             return cached;
         }
-        String styleText = node.attrs.get("style");
+        String styleText = node.getAttribute("style");
         if (styleText == null) {
             node.setInlineStyleCache(null);
             return null;
@@ -282,7 +282,7 @@ public class StyleResolver {
         }
         CompiledDeclarations compiledNormal = normal.isEmpty() ? null : CompiledDeclarations.of(normal, memo);
         CompiledDeclarations compiledImp = (important == null || important.isEmpty()) ? null : CompiledDeclarations.of(important, memo);
-        Map<String, String> rawNormal = (node.inlineOverlay != null && !normal.isEmpty()) ? normal : null;
+        Map<String, String> rawNormal = (node.inlineOverlay() != null && !normal.isEmpty()) ? normal : null;
         InlineStyleEntry entry = new InlineStyleEntry(attrVer, compiledNormal, compiledImp, rawNormal,
                 compiledNormal != null && compiledNormal.mentionsRevert,
                 compiledImp != null && compiledImp.mentionsRevert);
@@ -297,7 +297,7 @@ public class StyleResolver {
 
     private static boolean isNativeControl(HtmlNode node, String appearance, boolean range) {
         if (!com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag)) return false;
-        String type = node.attrs.getOrDefault("type", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String type = node.getAttributeOr("type", "").trim().toLowerCase(java.util.Locale.ROOT);
         boolean match = range ? type.equals("range") : (type.equals("checkbox") || type.equals("radio"));
         return match && appearance != null && !"none".equalsIgnoreCase(appearance.trim());
     }

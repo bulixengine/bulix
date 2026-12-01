@@ -43,12 +43,12 @@ class HostElementProviderTest {
     void hostVoidElementChangesParsing() {
         assertFalse(VoidElements.isVoid("x-gap"));
         var before = find(HtmlParser.parse("<div><x-gap>after</div>"), "x-gap");
-        assertFalse(before.children.isEmpty(), "未登録なら後続の文字は子になる");
+        assertFalse(before.children().isEmpty(), "未登録なら後続の文字は子になる");
         VoidElements.registerHost("x-gap");
         assertTrue(VoidElements.isVoid("x-gap"));
         var gap = find(HtmlParser.parse("<div><x-gap>after</div>"), "x-gap");
         assertNotNull(gap);
-        assertTrue(gap.children.isEmpty(), "空要素は子を持たない");
+        assertTrue(gap.children().isEmpty(), "空要素は子を持たない");
         VoidElements.resetHost();
         assertFalse(VoidElements.isVoid("x-gap"));
     }
@@ -87,7 +87,7 @@ class HostElementProviderTest {
 
     private static com.nishiyu.enderframelib.core.dom.node.HtmlNode find(com.nishiyu.enderframelib.core.dom.node.HtmlNode n, String tag) {
         if (tag.equals(n.tag)) return n;
-        for (var ch : n.children) {
+        for (var ch : n.children()) {
             var r = find(ch, tag);
             if (r != null) return r;
         }

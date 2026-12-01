@@ -26,32 +26,32 @@ public final class UiFocus {
     public static boolean isInert(HtmlNode node) {
         if (node == null) return false;
         HtmlNode root = node;
-        while (root.parent != null) root = root.parent;
+        while (root.parent() != null) root = root.parent();
         if (root instanceof HtmlDocument doc) return doc.interactionState().isInert(node);
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
-            if (cur.attrs != null && cur.attrs.containsKey("inert")) return true;
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
+            if (cur.hasAttribute("inert")) return true;
         }
         return false;
     }
 
     /** クリックでフォーカスできるか（{@code tabindex} が負でもクリックならできる）。 */
     public static boolean isMouseFocusable(HtmlNode node) {
-        if (node == null || node.attrs.containsKey("hidden") || node.attrs.containsKey("disabled")
+        if (node == null || node.hasAttribute("hidden") || node.hasAttribute("disabled")
                 || isInert(node)) return false;
         return explicitTabIndex(node) != null || isNaturallyFocusable(node);
     }
 
     /** クリックされた節から祖先を辿り、最初にフォーカスできる要素。無ければ null（フォーカスを外す）。 */
     public static HtmlNode nearestFocusable(HtmlNode start) {
-        for (HtmlNode n = start; n != null; n = n.parent) {
-            if (n.attrs.containsKey("hidden") || n.attrs.containsKey("disabled") || isInert(n)) return null;
+        for (HtmlNode n = start; n != null; n = n.parent()) {
+            if (n.hasAttribute("hidden") || n.hasAttribute("disabled") || isInert(n)) return null;
             if (isMouseFocusable(n)) return n;
         }
         return null;
     }
 
     private static Integer explicitTabIndex(HtmlNode node) {
-        String raw = node.attrs.get("tabindex");
+        String raw = node.getAttribute("tabindex");
         if (raw == null) return null;
         try {
             return Integer.parseInt(raw.trim());
@@ -84,18 +84,18 @@ public final class UiFocus {
 
     private static void collect(EngineView ui, Map<HtmlNode, SceneLocation> boxes, HtmlNode node,
                                 List<Candidate> out, int[] order) {
-        if (node == null || node.attrs.containsKey("hidden") || node.attrs.containsKey("inert")) return;
+        if (node == null || node.hasAttribute("hidden") || node.hasAttribute("inert")) return;
         SceneLocation loc = boxes.get(node);
         // display:none の部分木は箱があっても描かれない。ここから先へは降りない
         if (loc != null && loc.displayNone()) return;
         Integer tab = explicitTabIndex(node);
-        boolean focusable = !node.attrs.containsKey("disabled") && !ui.interactionState().isInert(node)
+        boolean focusable = !node.hasAttribute("disabled") && !ui.interactionState().isInert(node)
                 && (tab != null || isNaturallyFocusable(node));
         if (loc != null && focusable && (tab == null || tab >= 0) && !node.key().isEmpty()) {
             out.add(new Candidate(node, loc, tab != null ? tab : 0, order[0]++));
         }
-        boolean open = node.attrs.containsKey("open");
-        for (HtmlNode child : node.children) {
+        boolean open = node.hasAttribute("open");
+        for (HtmlNode child : node.children()) {
             if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(node, open, child)) continue;
             collect(ui, boxes, child, out, order);
         }

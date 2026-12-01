@@ -61,7 +61,7 @@ final class BlockFlow implements FormattingEngine {
         FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
         float spill = lp == null ? 0 : lp.spill();
         // 文書の根とルート要素（html）は独立した整形コンテキスト: 子と余白を相殺しない
-        boolean root = space.formattingRoot() || node.node.parent == null || node.node.parent.parent == null
+        boolean root = space.formattingRoot() || node.node.parent() == null || node.node.parent().parent() == null
                 || BoxGeometry.establishesBfc(st);
         float fixedH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
                 : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
@@ -72,7 +72,7 @@ final class BlockFlow implements FormattingEngine {
         boolean collapseTop = !root && g.pT == 0 && g.bT == 0;
         boolean collapseBottom = !root && g.pB == 0 && g.bB == 0 && heightAuto;
         // 文書の根の子（html）の % の高さの基準は初期包含ブロック（ビューポート）の高さ（CSS 2 §10.5）
-        float childPct = node.node.parent == null ? space.percentHeightBase
+        float childPct = node.node.parent() == null ? space.percentHeightBase
                 : !Float.isNaN(ratioH) ? Math.max(0, ratioH - g.vdec() - spill)
                 : heightAuto ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
         // 同じ BFC の外の float（親が渡す。独立した整形コンテキストの根は受け取らない）を内容ボックス基準へ
@@ -135,7 +135,7 @@ final class BlockFlow implements FormattingEngine {
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
-            boolean docRoot = node.node.parent == null;
+            boolean docRoot = node.node.parent() == null;
             // 包含ブロック: パディングの箱で流れの外の子孫を置く（文書の根は初期包含ブロックで fixed も置く。位置指定の箱は absolute だけ）
             OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.split(pend, st);
             if (!sp.here().isEmpty()) {

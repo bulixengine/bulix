@@ -57,7 +57,7 @@ class PaintDomValuesTest {
                 sv.frame(now += 16, live, false);
                 assertSameAsFresh(s[0] + " " + (s[1] != null ? s[1] + "=" + s[2] : "-" + s[2]), sv);
             }
-            sv.ui().findNode("ta").children.getFirst().updateTextContent("two lines\nof text");
+            sv.ui().findNode("ta").children().getFirst().updateTextContent("two lines\nof text");
             sv.frame(now += 16, live, false);
             assertSameAsFresh("textarea の中身", sv);
         }

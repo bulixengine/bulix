@@ -161,14 +161,14 @@ class IncrementalOracleTest {
                 td.updateTextContent("new " + step);
                 tr.appendChild(td);
                 List<HtmlNode> rows = new ArrayList<>();
-                for (HtmlNode c : tb.children) if (c instanceof HtmlElement) rows.add(c);
+                for (HtmlNode c : tb.children()) if (c instanceof HtmlElement) rows.add(c);
                 tb.insertBefore(tr, rows.isEmpty() ? null : rows.get(rnd.nextInt(rows.size())));
                 return "insert tr";
             }
             case 1 -> {
                 if (tb == null) return "skip";
                 List<HtmlNode> rows = new ArrayList<>();
-                for (HtmlNode c : tb.children) if (c instanceof HtmlElement) rows.add(c);
+                for (HtmlNode c : tb.children()) if (c instanceof HtmlElement) rows.add(c);
                 if (rows.isEmpty()) return "skip";
                 tb.removeChild(rows.get(rnd.nextInt(rows.size())));
                 return "remove tr";
@@ -178,7 +178,7 @@ class IncrementalOracleTest {
                 if (c == null) return "skip";
                 String a = rnd.nextBoolean() ? "colspan" : "rowspan";
                 c.setAttribute(a, Integer.toString(rnd.nextInt(4)));
-                return a + " " + c.attrs.get("id");
+                return a + " " + c.getAttribute("id");
             }
             default -> {
                 List<HtmlNode> elems = new ArrayList<>();
@@ -186,7 +186,7 @@ class IncrementalOracleTest {
                 HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
                 String st = TABLE_STYLES[rnd.nextInt(TABLE_STYLES.length)];
                 target.setAttribute("style", st);
-                return st + " " + target.tag + " " + target.attrs.get("id");
+                return st + " " + target.tag + " " + target.getAttribute("id");
             }
         }
     }
@@ -211,7 +211,7 @@ class IncrementalOracleTest {
         HtmlNode list = v.byId("l" + rnd.nextInt(4));
         if (list == null) return "skip"; // 汎用の変異が消した
         List<HtmlNode> items = new ArrayList<>();
-        for (HtmlNode c : list.children) if (c instanceof HtmlElement) items.add(c);
+        for (HtmlNode c : list.children()) if (c instanceof HtmlElement) items.add(c);
         switch (rnd.nextInt(7)) {
             case 0 -> {
                 HtmlElement e = new HtmlElement("li");
@@ -246,7 +246,7 @@ class IncrementalOracleTest {
             default -> {
                 HtmlElement d = (HtmlElement) v.byId("d" + rnd.nextInt(3));
                 if (d == null) return "skip";
-                if (d.attrs.containsKey("open")) d.removeAttribute("open");
+                if (d.hasAttribute("open")) d.removeAttribute("open");
                 else d.setAttribute("open", "");
                 return "toggle details";
             }
@@ -260,19 +260,19 @@ class IncrementalOracleTest {
         HtmlNode target = elems.get(rnd.nextInt(elems.size()));
         switch (rnd.nextInt(10)) {
             case 0 -> { // 挿入
-                HtmlElement e = new HtmlElement(target.parent != null && "ul".equals(target.parent.tag) ? "li" : "div");
+                HtmlElement e = new HtmlElement(target.parent() != null && "ul".equals(target.parent().tag) ? "li" : "div");
                 e.updateTextContent("inserted " + step + " word word word");
-                if (target.parent == null) return "skip";
-                target.parent.insertBefore(e, rnd.nextBoolean() ? target : null);
+                if (target.parent() == null) return "skip";
+                target.parent().insertBefore(e, rnd.nextBoolean() ? target : null);
                 return "insert near " + target.tag;
             }
             case 1 -> { // 削除
-                if (target.parent == null || "body".equals(target.tag) || "html".equals(target.tag)) return "skip";
-                target.parent.removeChild(target);
+                if (target.parent() == null || "body".equals(target.tag) || "html".equals(target.tag)) return "skip";
+                target.parent().removeChild(target);
                 return "remove " + target.tag;
             }
             case 2 -> { // 文字
-                for (HtmlNode c : target.children) {
+                for (HtmlNode c : target.children()) {
                     if (c instanceof HtmlText t) {
                         t.setData(rnd.nextBoolean() ? "short" : "a much longer replacement text that should wrap around " + step);
                         return "text in " + target.tag;
@@ -347,7 +347,7 @@ class IncrementalOracleTest {
         HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
         String st = FLEX_STYLES[rnd.nextInt(FLEX_STYLES.length)];
         target.setAttribute("style", st);
-        return st + " " + target.tag + " " + target.attrs.get("id");
+        return st + " " + target.tag + " " + target.getAttribute("id");
     }
 
     private static final String CONTAINER_CSS = " .q{container-type:inline-size} .n{container:side / inline-size}"
@@ -364,14 +364,14 @@ class IncrementalOracleTest {
         collect(v.doc.root, elems);
         HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
         if (rnd.nextBoolean()) {
-            String base = target.attrs.getOrDefault("class", "").replace(" q", "").replace(" n", "");
+            String base = target.getAttributeOr("class", "").replace(" q", "").replace(" n", "");
             String cls = base + new String[]{"", " q", " n"}[rnd.nextInt(3)];
             target.setAttribute("class", cls.trim());
-            return "containers class=" + cls + " " + target.attrs.get("id");
+            return "containers class=" + cls + " " + target.getAttribute("id");
         }
         String st = CONTAINER_STYLES[rnd.nextInt(CONTAINER_STYLES.length)];
         target.setAttribute("style", st);
-        return "containers " + st + " " + target.tag + " " + target.attrs.get("id");
+        return "containers " + st + " " + target.tag + " " + target.getAttribute("id");
     }
 
     private static final String[] WRITING_STYLES = {
@@ -390,7 +390,7 @@ class IncrementalOracleTest {
         HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
         String st = WRITING_STYLES[rnd.nextInt(WRITING_STYLES.length)];
         target.setAttribute("style", st);
-        return "writing " + st + " " + target.tag + " " + target.attrs.get("id");
+        return "writing " + st + " " + target.tag + " " + target.getAttribute("id");
     }
 
     private static final String[] GRID_STYLES = {
@@ -409,7 +409,7 @@ class IncrementalOracleTest {
         HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
         String st = GRID_STYLES[rnd.nextInt(GRID_STYLES.length)];
         target.setAttribute("style", st);
-        return st + " " + target.tag + " " + target.attrs.get("id");
+        return st + " " + target.tag + " " + target.getAttribute("id");
     }
 
     /** 置換要素の変異を 1 つ加える（属性だけ・スタイル・選択肢の文字・親の表示型）。 */
@@ -469,7 +469,7 @@ class IncrementalOracleTest {
         HtmlNode target = elems.get(rnd.nextInt(elems.size()));
         if (rnd.nextInt(4) == 0) { // タブ・和文・その他の空白を含む文字へ差し替える
             String[] texts = {"a\tb\t\tc  d", "東京へ行きましょう。次は", "x\u1680y z", "  lead and trail  ", "line1\nline2\n\nline4 " + step};
-            for (HtmlNode c : target.children) {
+            for (HtmlNode c : target.children()) {
                 if (c instanceof HtmlText t) {
                     t.setData(texts[rnd.nextInt(texts.length)]);
                     return "text-content " + target.tag;
@@ -488,6 +488,6 @@ class IncrementalOracleTest {
             out.add(n);
         }
         if ("head".equals(n.tag)) return;
-        for (HtmlNode c : n.children) collect(c, out);
+        for (HtmlNode c : n.children()) collect(c, out);
     }
 }

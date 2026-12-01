@@ -90,7 +90,7 @@ class ScrollNodeClipRegressionTest {
             v.mouseMove(150, 100);
             v.scroll(0, -1); // 外側を下へ
             for (int k = 0; k < 10; k++) v.frame(t += 60, sw, true);
-            float sy = v.ui().scrollState().getScrollY(v.root().ownerDocument.getElementById("outer"));
+            float sy = v.ui().scrollState().getScrollY(v.root().ownerDocumentField().getElementById("outer"));
             assertTrue(sy >= 20, "外側がスクロールした前提: " + sy);
             // スクロールした分だけ上に描かれている文字の点に当たる（親の span ではなく、同じ文字の項目）
             var after = v.ui().hitTest(30, 82 - sy);

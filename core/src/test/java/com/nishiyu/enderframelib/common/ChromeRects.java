@@ -61,8 +61,8 @@ final class ChromeRects {
     }
 
     private static void collect(TestBoxes.Box b, Map<String, Rect> out) {
-        if (b.node != null && !b.isAnonymous && b.node.attrs.containsKey("id")) {
-            out.putIfAbsent(b.node.attrs.get("id"), new Rect(b.x(), b.y(), b.w(), b.h()));
+        if (b.node != null && !b.isAnonymous && b.node.hasAttribute("id")) {
+            out.putIfAbsent(b.node.getAttribute("id"), new Rect(b.x(), b.y(), b.w(), b.h()));
         }
         for (TestBoxes.Box c : b.paintChildren()) collect(c, out);
     }

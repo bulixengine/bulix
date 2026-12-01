@@ -3,13 +3,16 @@ package com.nishiyu.enderframelib.core.dom.node;
 import com.nishiyu.enderframelib.core.kernel.CompactList;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 /**
- * 子の並び。直接 {@code add} / {@code remove} する呼び出し（パーサ・バインディング）も、
- * DOM のツリー操作と同じく id 索引・番号・セレクタの索引へ反映するため、変更の入口をここに集める。
+ * 子の並び。外（{@link NodeState#children()}）へは読み取り専用で渡し、{@code List} の変える操作は
+ * {@link UnsupportedOperationException} にする（M5-4 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
+ * 変更は DOM の木の操作（{@link TreeOps}）と構築の口（{@link NodeState#appendChildQuiet} ほか）が下の
+ * パッケージの中の操作で行い、id 索引・番号・セレクタの索引へ反映する。
  *
  * <p>子の並びが木の形の唯一の正本で、各子の位置（{@link HtmlNode#siblingIndex}）も変更のたびにここで保つ
  * （M5-1。前後の兄弟・{@link #indexOf} が O(1) になる）。変更は {@link CompactList} の基本の操作へ直接降ろし、
@@ -58,70 +61,44 @@ final class ChildList extends CompactList<HtmlNode> {
         return indexOf(o) >= 0;
     }
 
-    @Override
-    public boolean add(HtmlNode node) {
+    // ---- パッケージの中の変更 ----
+
+    void append(HtmlNode node) {
         super.add(node);
         node.siblingIndex = size() - 1;
         owner.childAttached(node);
-        return true;
     }
 
-    @Override
-    public void add(int index, HtmlNode node) {
+    void insert(int index, HtmlNode node) {
         super.add(index, node);
         reindexFrom(index);
         owner.childAttached(node);
     }
 
-    @Override
-    public boolean addAll(Collection<? extends HtmlNode> nodes) {
-        return addAll(size(), nodes);
-    }
-
-    @Override
-    public boolean addAll(int index, Collection<? extends HtmlNode> nodes) {
+    void insertAll(int index, Collection<? extends HtmlNode> nodes) {
         List<HtmlNode> added = new ArrayList<>(nodes);
-        if (added.isEmpty()) return false;
-        // 1 個の追加は CompactList が add(int, E) へ回す（この上書きを通って 2 回付く）ので、基本の操作を直接呼ぶ
+        if (added.isEmpty()) return;
         if (added.size() == 1) super.add(index, added.get(0));
         else super.addAll(index, added);
         reindexFrom(index);
         for (HtmlNode n : added) owner.childAttached(n);
-        return true;
     }
 
-    @Override
-    public HtmlNode set(int index, HtmlNode node) {
-        HtmlNode replaced = super.set(index, node);
-        if (replaced == node) return replaced;
-        // 並べ替え（listIterator の set）で先に別の位置へ置かれた子の位置は消さない
-        node.siblingIndex = index;
-        if (stillOurs(replaced)) {
-            if (replaced.siblingIndex == index) replaced.siblingIndex = -1;
-            owner.childDetached(replaced);
-        }
-        owner.childAttached(node);
-        return replaced;
-    }
-
-    @Override
-    public HtmlNode remove(int index) {
+    HtmlNode removeAt(int index) {
         HtmlNode removed = super.remove(index);
         reindexFrom(index);
         detach(removed);
         return removed;
     }
 
-    @Override
-    public boolean remove(Object node) {
+    boolean removeNode(HtmlNode node) {
         int i = indexOf(node);
         if (i < 0) return false;
-        remove(i);
+        removeAt(i);
         return true;
     }
 
-    @Override
-    public boolean removeIf(Predicate<? super HtmlNode> filter) {
+    boolean removeWhere(Predicate<? super HtmlNode> filter) {
         List<HtmlNode> removed = new ArrayList<>();
         int first = -1;
         for (int i = size() - 1; i >= 0; i--) {
@@ -137,38 +114,85 @@ final class ChildList extends CompactList<HtmlNode> {
         return true;
     }
 
-    @Override
-    public boolean removeAll(Collection<?> nodes) {
-        return removeIf(nodes::contains);
-    }
-
-    @Override
-    public boolean retainAll(Collection<?> nodes) {
-        return removeIf(node -> !nodes.contains(node));
-    }
-
-    @Override
-    public void clear() {
+    void removeEvery() {
         List<HtmlNode> removed = new ArrayList<>(this);
         super.clear();
         removed.forEach(this::detach);
     }
 
+    // ---- 外からは変えられない（List の変える操作） ----
+
+    private static UnsupportedOperationException readOnly() {
+        return new UnsupportedOperationException("子の並びは読み取り専用。変更は DOM の木の操作か構築の口（appendChildQuiet ほか）を通す");
+    }
+
+    @Override
+    public boolean add(HtmlNode node) {
+        throw readOnly();
+    }
+
+    @Override
+    public void add(int index, HtmlNode node) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean addAll(Collection<? extends HtmlNode> nodes) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean addAll(int index, Collection<? extends HtmlNode> nodes) {
+        throw readOnly();
+    }
+
+    @Override
+    public HtmlNode set(int index, HtmlNode node) {
+        throw readOnly();
+    }
+
+    @Override
+    public HtmlNode remove(int index) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean remove(Object node) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean removeIf(Predicate<? super HtmlNode> filter) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean removeAll(Collection<?> nodes) {
+        throw readOnly();
+    }
+
+    @Override
+    public boolean retainAll(Collection<?> nodes) {
+        throw readOnly();
+    }
+
+    @Override
+    public void clear() {
+        throw readOnly();
+    }
+
     @Override
     protected void removeRange(int fromIndex, int toIndex) {
-        List<HtmlNode> removed = new ArrayList<>(subList(fromIndex, toIndex));
-        super.removeRange(fromIndex, toIndex);
-        reindexFrom(fromIndex);
-        removed.forEach(this::detach);
+        throw readOnly();
     }
 
     @Override
     public void replaceAll(UnaryOperator<HtmlNode> operator) {
-        List<HtmlNode> before = new ArrayList<>(this);
-        for (int i = 0; i < size(); i++) super.set(i, operator.apply(get(i)));
-        for (HtmlNode n : before) n.siblingIndex = -1;
-        reindexFrom(0);
-        before.forEach(owner::childDetached);
-        forEach(owner::childAttached);
+        throw readOnly();
+    }
+
+    @Override
+    public void sort(Comparator<? super HtmlNode> c) {
+        throw readOnly();
     }
 }

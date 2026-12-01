@@ -126,6 +126,17 @@ public final class HostSyntax {
     }
 
     /** 正規名の属性値。無ければホストの別名を順に探す。どちらも無ければ null。 */
+    /** 要素 {@code node} の {@link #attr(Map, String)}（表を作らない）。 */
+    public static String attr(HtmlNode node, String canonical) {
+        String v = node.getAttribute(canonical);
+        if (v != null) return v;
+        for (String a : aliasesOf(canonical)) {
+            v = node.getAttribute(a);
+            if (v != null) return v;
+        }
+        return null;
+    }
+
     public static String attr(Map<String, String> attrs, String canonical) {
         String v = attrs.get(canonical);
         if (v != null) return v;

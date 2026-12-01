@@ -198,7 +198,7 @@ public class MulticolTest {
     private static List<float[]> lineOrigins(TestBoxes.Box box) {
         List<float[]> out = new ArrayList<>();
         TestBoxes.Box m = box;
-        while (m.paintParent() != null && !"m".equals(m.node.attrs.get("id"))) m = m.paintParent();
+        while (m.paintParent() != null && !"m".equals(m.node.getAttribute("id"))) m = m.paintParent();
         collectFragments(box, m.x() + m.bL() + m.pL(), m.y() + m.bT() + m.pT(), out);
         return out;
     }
@@ -217,7 +217,7 @@ public class MulticolTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = find(child, id);
             if (hit != null) return hit;

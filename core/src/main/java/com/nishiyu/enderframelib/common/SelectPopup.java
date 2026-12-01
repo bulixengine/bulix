@@ -84,7 +84,7 @@ public final class SelectPopup {
 
     private boolean open(HtmlNode node, int boxX, int boxY, int boxW, int boxH, int viewportHeight) {
         close();
-        if (node == null || node.attrs.containsKey("disabled")) return false;
+        if (node == null || node.hasAttribute("disabled")) return false;
         collect(node, options);
         if (options.isEmpty()) return false;
         select = node;
@@ -93,7 +93,7 @@ public final class SelectPopup {
         int total = totalHeight();
         int below = boxY + boxH + 2;
         y = below + total > viewportHeight && boxY - 2 - total >= 0 ? boxY - 2 - total : below;
-        String current = node.attrs.getOrDefault("value", "");
+        String current = node.getAttributeOr("value", "");
         highlighted = indexOfValue(current);
         if (highlighted < 0) highlighted = firstEnabled();
         return true;
@@ -106,20 +106,20 @@ public final class SelectPopup {
     }
 
     private static void collect(HtmlNode select, List<Option> out) {
-        for (HtmlNode child : select.children) {
+        for (HtmlNode child : select.children()) {
             if (ElementTraits.isOption(child.tag)) {
                 addOption(child, out, false);
             } else if ("optgroup".equalsIgnoreCase(child.tag)) {
-                boolean groupOff = child.attrs.containsKey("disabled");
-                for (HtmlNode o : child.children) if (ElementTraits.isOption(o.tag)) addOption(o, out, groupOff);
+                boolean groupOff = child.hasAttribute("disabled");
+                for (HtmlNode o : child.children()) if (ElementTraits.isOption(o.tag)) addOption(o, out, groupOff);
             }
         }
     }
 
     private static void addOption(HtmlNode option, List<Option> out, boolean groupDisabled) {
         String label = option.getTextContent().trim();
-        String value = option.attrs.getOrDefault("value", label);
-        out.add(new Option(value, label.isEmpty() ? value : label, groupDisabled || option.attrs.containsKey("disabled")));
+        String value = option.getAttributeOr("value", label);
+        out.add(new Option(value, label.isEmpty() ? value : label, groupDisabled || option.hasAttribute("disabled")));
     }
 
     private int indexOfValue(String value) {
@@ -183,7 +183,7 @@ public final class SelectPopup {
     public void overlay(OverlayOps out) {
         if (!isOpen()) return;
         String base = select.key();
-        String current = select.attrs.getOrDefault("value", "");
+        String current = select.getAttributeOr("value", "");
         int total = totalHeight();
         out.rect(base + "_pop_border", x, y, width, total, BORDER);
         out.rect(base + "_pop_bg", x + 1, y + 1, width - 2, total - 2, BACKGROUND);

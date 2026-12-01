@@ -76,7 +76,7 @@ class StyleFactsGoldenTest {
     private static void collect(HtmlNode n, InteractionState st, List<ComputedStyle> out) {
         ComputedStyle cs = st.computedStyleOf(n);
         if (cs != null) out.add(cs);
-        for (HtmlNode c : n.children) collect(c, st, out);
+        for (HtmlNode c : n.children()) collect(c, st, out);
     }
 
     private static Map<String, String> current() throws Exception {

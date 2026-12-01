@@ -53,7 +53,7 @@ public class FragmentInsertTest {
     }
 
     private static void assertPositionsExact(HtmlNode parent) {
-        for (int i = 0; i < parent.children.size(); i++) assertEquals(i, parent.children.get(i).indexInParent(), "子 " + i + " の位置");
+        for (int i = 0; i < parent.children().size(); i++) assertEquals(i, parent.children().get(i).indexInParent(), "子 " + i + " の位置");
     }
 
     /** 1 万個の子の断片を挿入しても、台帳は数件で、子の数に比例しない（兄弟の規則があっても挿入した子は記録しない）。 */
@@ -65,22 +65,22 @@ public class FragmentInsertTest {
             HtmlDocument document = (HtmlDocument) sib.getOwnerDocument();
             ChangeLedger ledger = document.interactionState().changeLedger();
             HtmlNode frag = fragment(document, "n", 10_000);
-            HtmlNode first = sib.children.get(0), second = sib.children.get(1);
+            HtmlNode first = sib.children().get(0), second = sib.children().get(1);
             assertEquals(0, ledger.pendingCount(), "切り離された断片を組む間は台帳に積まない");
 
             sib.insertBefore(frag, second);
 
             assertTrue(ledger.pendingCount() <= 8, "台帳の記録は子の数に比例しない: " + ledger.pendingCount() + " " + Arrays.toString(ledger.pendingKinds()));
             assertTrue(ledger.pendingHas(sib, ChangeKind.CHILDREN), "親の子の並びの変更は 1 件");
-            assertEquals(10_003, sib.children.size());
-            assertEquals(0, frag.children.size(), "断片は空になる");
-            assertSame(first, sib.children.get(0));
-            assertSame(second, sib.children.get(10_001));
+            assertEquals(10_003, sib.children().size());
+            assertEquals(0, frag.children().size(), "断片は空になる");
+            assertSame(first, sib.children().get(0));
+            assertSame(second, sib.children().get(10_001));
             assertPositionsExact(sib);
-            HtmlNode mid = sib.children.get(5_001);
-            assertSame(sib, mid.parent);
+            HtmlNode mid = sib.children().get(5_001);
+            assertSame(sib, mid.parent());
             assertSame(mid, document.getElementById("n5000"), "id の索引に載る");
-            assertSame(mid.children.get(0), document.querySelector(".sib .n5000"), "祖先の子孫の Bloom へ広がる");
+            assertSame(mid.children().get(0), document.querySelector(".sib .n5000"), "祖先の子孫の Bloom へ広がる");
             assertTrue(mid.hasNodeId(), "文書の番号の空間で番号を持つ");
 
             v.ui().flushInvalidation();
@@ -97,7 +97,7 @@ public class FragmentInsertTest {
         HtmlNode a = (HtmlNode) parent.appendChild(document.createElement("a"));
         HtmlNode b = (HtmlNode) parent.appendChild(document.createElement("b"));
         HtmlNode frag = fragment(document, "m", 50);
-        List<HtmlNode> moved = List.copyOf(frag.children);
+        List<HtmlNode> moved = List.copyOf(frag.children());
 
         MutationObserver onParent = MutationObserver.create((r, o) -> {});
         onParent.observe(parent, CHILD_LIST);
@@ -143,8 +143,8 @@ public class FragmentInsertTest {
         before.setStart(parent, 1);
         before.setEnd(parent, 1);
         Range inside = document.createRange();
-        inside.setStart(frag.children.get(1), 0);
-        inside.setEnd(frag.children.get(2), 1);
+        inside.setStart(frag.children().get(1), 0);
+        inside.setEnd(frag.children().get(2), 1);
 
         parent.insertBefore(frag, b);
 
@@ -174,14 +174,14 @@ public class FragmentInsertTest {
                         v.ui().flushInvalidation();
                         HtmlNode sib = v.root().getNodeById("sib");
                         HtmlDocument document = (HtmlDocument) sib.getOwnerDocument();
-                        HtmlNode ref = pos < 0 ? null : sib.children.get(pos);
+                        HtmlNode ref = pos < 0 ? null : sib.children().get(pos);
                         sib.insertBefore(fragment(document, "f", count), ref);
                         v.ui().flushInvalidation();
                         String what = rule + " / #" + pos + " x" + count;
                         assertNull(FrameOracle.firstDifference(v), what);
                         assertPositionsExact(sib);
                         // 続けて 2 回目（算出スタイルの記憶が効く状態）
-                        sib.insertBefore(fragment(document, "s", count), sib.children.get(1));
+                        sib.insertBefore(fragment(document, "s", count), sib.children().get(1));
                         v.ui().flushInvalidation();
                         assertNull(FrameOracle.firstDifference(v), what + " / 2 回目");
                     }
@@ -198,18 +198,18 @@ public class FragmentInsertTest {
             HtmlNode sib = v.root().getNodeById("sib");
             HtmlDocument document = (HtmlDocument) sib.getOwnerDocument();
             HtmlNode frag = (HtmlNode) document.createDocumentFragment();
-            HtmlNode g1 = sib.children.get(1), g4 = sib.children.get(4);
+            HtmlNode g1 = sib.children().get(1), g4 = sib.children().get(4);
             frag.appendChild(g4);
             frag.appendChild(g1);
             assertNull(document.getElementById("g4"), "断片へ移した子は文書の索引から外れる");
             HtmlNode post = v.root().getNodeById("post");
-            post.parent.insertBefore(frag, post);
+            post.parent().insertBefore(frag, post);
             assertSame(g4, document.getElementById("g4"));
             assertSame(g1, document.getElementById("g1"));
             assertSame(g1, post.getPreviousSibling());
             assertSame(g4, g1.getPreviousSibling());
             assertTrue(g4.hasNodeId() && g1.hasNodeId());
-            assertPositionsExact(post.parent);
+            assertPositionsExact(post.parent());
             assertPositionsExact(sib);
             v.ui().flushInvalidation();
             assertNull(FrameOracle.firstDifference(v));

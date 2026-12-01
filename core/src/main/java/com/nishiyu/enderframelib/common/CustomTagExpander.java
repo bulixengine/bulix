@@ -85,14 +85,14 @@ public final class CustomTagExpander {
     }
 
     private static void collectDefinitions(HtmlNode parent, Map<String, HtmlNode> defs) {
-        for (int i = 0; i < parent.children.size(); i++) {
-            HtmlNode child = parent.children.get(i);
+        for (int i = 0; i < parent.children().size(); i++) {
+            HtmlNode child = parent.children().get(i);
             if (child.nodeType != NodeType.ELEMENT) continue;
-            String name = "template".equals(child.tag) ? child.attrs.get("component") : null;
+            String name = "template".equals(child.tag) ? child.getAttribute("component") : null;
             if (name != null) {
                 String key = name.trim().toLowerCase(Locale.ROOT);
                 if (key.indexOf('-') > 0) defs.put(key, child);
-                parent.children.remove(i--);
+                parent.removeChildQuiet(i--);
             } else if (!"template".equals(child.tag)) {
                 collectDefinitions(child, defs);
             }
@@ -100,7 +100,7 @@ public final class CustomTagExpander {
     }
 
     private static void instantiate(HtmlNode parent, Map<String, HtmlNode> defs, java.util.Deque<String> active) {
-        for (HtmlNode child : new java.util.ArrayList<>(parent.children)) {
+        for (HtmlNode child : new java.util.ArrayList<>(parent.children())) {
             if (child.nodeType != NodeType.ELEMENT) continue;
             String key = child.tag.toLowerCase(Locale.ROOT);
             HtmlNode def = defs.get(key);
@@ -108,15 +108,14 @@ public final class CustomTagExpander {
                 instantiate(child, defs, active);
                 continue;
             }
-            List<HtmlNode> light = new java.util.ArrayList<>(child.children);
-            child.children.clear();
+            List<HtmlNode> light = new java.util.ArrayList<>(child.children());
+            child.clearChildrenQuiet();
             // template の中身は要素の子ではなく content の子
             HtmlNode source = def instanceof com.nishiyu.enderframelib.core.dom.node.HtmlElement e && e.getContent() != null
                     ? e.getContent() : def;
-            for (HtmlNode node : new java.util.ArrayList<>(source.children)) {
+            for (HtmlNode node : new java.util.ArrayList<>(source.children())) {
                 HtmlNode copy = node.cloneNode(true);
-                copy.parent = child;
-                child.children.add(copy);
+                child.appendChildQuiet(copy);
             }
             project(child, light);
             active.push(key);
@@ -127,18 +126,18 @@ public final class CustomTagExpander {
 
     /** {@code host} の中の {@code <slot>} を、ライト DOM（{@code light}）か既定の内容に置き換える。 */
     private static void project(HtmlNode host, List<HtmlNode> light) {
-        for (HtmlNode node : new java.util.ArrayList<>(host.children)) {
+        for (HtmlNode node : new java.util.ArrayList<>(host.children())) {
             if (node.nodeType != NodeType.ELEMENT) continue;
             if (!"slot".equals(node.tag)) {
                 project(node, light);
                 continue;
             }
-            String name = node.attrs.getOrDefault("name", "");
+            String name = node.getAttributeOr("name", "");
             List<HtmlNode> assigned = new java.util.ArrayList<>();
             boolean content = false;
             for (HtmlNode l : light) {
                 boolean element = l.nodeType == NodeType.ELEMENT;
-                String target = element ? l.attrs.getOrDefault("slot", "") : "";
+                String target = element ? l.getAttributeOr("slot", "") : "";
                 if (!target.equals(name)) continue;
                 assigned.add(l);
                 content |= element || !l.getTextContent().isBlank();
@@ -149,14 +148,13 @@ public final class CustomTagExpander {
                 light.removeAll(assigned);
             } else {
                 project(node, light); // 既定の内容の中にも <slot> があり得る
-                replacement = new java.util.ArrayList<>(node.children);
+                replacement = new java.util.ArrayList<>(node.children());
             }
-            int at = host.children.indexOf(node);
-            host.children.remove(at);
+            int at = host.children().indexOf(node);
+            host.removeChildQuiet(at);
             for (int k = 0; k < replacement.size(); k++) {
                 HtmlNode r = replacement.get(k);
-                r.parent = host;
-                host.children.add(at + k, r);
+                host.insertChildQuiet(at + k, r);
             }
         }
     }
@@ -165,19 +163,18 @@ public final class CustomTagExpander {
     private static boolean expandOnce(HtmlNode parent, Map<String, TagMacro> table) {
         boolean expanded = false;
 
-        for (int i = 0; i < parent.children.size(); i++) {
-            HtmlNode child = parent.children.get(i);
+        for (int i = 0; i < parent.children().size(); i++) {
+            HtmlNode child = parent.children().get(i);
             if (child.nodeType != NodeType.ELEMENT) continue;
 
             TagMacro macro = table.get(child.tag.toLowerCase(Locale.ROOT));
             List<HtmlNode> replacement = macro == null ? null : macro.expand(child);
 
             if (replacement != null) {
-                parent.children.remove(i);
+                parent.removeChildQuiet(i);
                 for (int k = 0; k < replacement.size(); k++) {
                     HtmlNode node = replacement.get(k);
-                    node.parent = parent;
-                    parent.children.add(i + k, node);
+                    parent.insertChildQuiet(i + k, node);
                 }
                 i += replacement.size() - 1;
                 expanded = true;

@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 class ApiSpiProviderTest {
 
     private static HtmlNode find(HtmlNode n, String key, String value) {
-        if (value.equals(n.attrs.get(key)) || value.equals(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        if (value.equals(n.getAttribute(key)) || value.equals(n.tag)) return n;
+        for (HtmlNode c : n.children()) {
             HtmlNode r = find(c, key, value);
             if (r != null) return r;
         }
@@ -47,8 +47,8 @@ class ApiSpiProviderTest {
         HtmlNode root = HtmlParser.parse("<div id=\"p\"><x-spi-sep><span id=\"after\"></span></div>");
         HtmlNode sep = find(root, "", "x-spi-sep");
         assertNotNull(sep);
-        assertTrue(sep.children.isEmpty(), "空要素は子を取らない");
-        assertEquals("p", find(root, "id", "after").parent.attrs.get("id"), "後続は親の子");
+        assertTrue(sep.children().isEmpty(), "空要素は子を取らない");
+        assertEquals("p", find(root, "id", "after").parent().getAttribute("id"), "後続は親の子");
     }
 
     @Test

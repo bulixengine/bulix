@@ -23,7 +23,7 @@ class InlineTextTest {
 
     /** {@code id} の要素の断片（行の原子の中も探す）。 */
     static LayoutFragment frag(LayoutFragment f, String id) {
-        if (f.box != null && id.equals(f.box.node.attrs.get("id"))) return f;
+        if (f.box != null && id.equals(f.box.node.getAttribute("id"))) return f;
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 for (PlacedFragment a : l.atoms()) {
@@ -329,7 +329,7 @@ class InlineTextTest {
         assertEquals("FoobarBaz", lineText(frag(r, "p").lines[0]).replace(" ", "")); // 片の間の空白は片に入らない
         assertEquals("Yes", lineText(frag(r, "q").lines[0]).trim());
         // 前の節の文字が変わると続きの判定も変わる: capitalize を使う文書は全体を作り直すので最初から作った結果と同じ
-        v.byId("p").children.get(0).updateTextContent("foo ");
+        v.byId("p").children().get(0).updateTextContent("foo ");
         LayoutFragment inc = v.frame();
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
         assertTrue(lineText(frag(inc, "p").lines[0]).contains("Bar"));

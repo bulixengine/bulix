@@ -72,7 +72,7 @@ public class Document implements WebDocument {
     @Override
     public String attributeOf(String elementId, String attributeName) {
         HtmlNode node = find(elementId);
-        return node != null && attributeName != null ? node.attrs.get(attributeName) : null;
+        return node != null && attributeName != null ? node.getAttribute(attributeName) : null;
     }
 
     private HtmlNode find(String elementId) {

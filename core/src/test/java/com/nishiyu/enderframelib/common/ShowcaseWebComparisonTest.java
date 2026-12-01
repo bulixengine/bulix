@@ -79,7 +79,7 @@ public class ShowcaseWebComparisonTest {
 
         TestBoxes.Box byId(String id) {
             List<TestBoxes.Box> out = new ArrayList<>();
-            collect(rootBox, b -> b.node != null && id.equals(b.node.attrs.get("id")), out);
+            collect(rootBox, b -> b.node != null && id.equals(b.node.getAttribute("id")), out);
             assertFalse(out.isEmpty(), "#" + id + " が存在すること");
             return out.get(0);
         }
@@ -89,7 +89,7 @@ public class ShowcaseWebComparisonTest {
         }
 
         private static boolean hasClass(TestBoxes.Box b, String cls) {
-            String attr = b.node.attrs.get("class");
+            String attr = b.node.getAttribute("class");
             if (attr == null) return false;
             for (String c : attr.trim().split("\\s+")) if (c.equals(cls)) return true;
             return false;

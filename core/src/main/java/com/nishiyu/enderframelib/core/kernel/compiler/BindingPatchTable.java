@@ -72,7 +72,7 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
      * @return 登録したパッチ数
      */
     public int compile(HtmlNode root) {
-        return compile(root, n -> n.attrs == null ? null : n.attrs.get("style"));
+        return compile(root, n -> n.getAttribute("style"));
     }
 
     /** {@code styleSource} は節の「置換前の」style 属性を返す（同期で解決済みになる前のテンプレート文字列）。 */
@@ -112,7 +112,7 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
                 if (field >= 0 && !key.isEmpty() && !key.startsWith("@") && !key.contains(":")) register(key, id, field);
             }
         }
-        for (HtmlNode child : node.children) scan(child, styleSource);
+        for (HtmlNode child : node.children()) scan(child, styleSource);
     }
 
     /** style 属性の 1 宣言から読み取った、直接書き込みの対象。 */

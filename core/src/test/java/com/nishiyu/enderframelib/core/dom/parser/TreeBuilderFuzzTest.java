@@ -66,30 +66,30 @@ class TreeBuilderFuzzTest {
     /** 木を 1 行ずつ書き出す（属性は書かれた順、template は中身を content として）。 */
     static void dump(HtmlNode node, String indent, StringBuilder out) {
         if (node.nodeType == NodeType.TEXT) {
-            out.append(indent).append('"').append(node.text.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")).append("\"\n");
+            out.append(indent).append('"').append(node.text().replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")).append("\"\n");
             return;
         }
         out.append(indent).append('<').append(node.tag);
-        for (Map.Entry<String, String> a : node.attrs.entrySet()) out.append(' ').append(a.getKey()).append("=\"").append(a.getValue()).append('"');
+        for (Map.Entry<String, String> a : node.attributesCopy().entrySet()) out.append(' ').append(a.getKey()).append("=\"").append(a.getValue()).append('"');
         out.append(">\n");
-        for (HtmlNode c : node.children) dump(c, indent + "  ", out);
+        for (HtmlNode c : node.children()) dump(c, indent + "  ", out);
         if (node instanceof HtmlElement el && el.isTemplateElement()) {
             out.append(indent).append("  content\n");
-            for (HtmlNode c : el.getContent().children) dump(c, indent + "    ", out);
+            for (HtmlNode c : el.getContent().children()) dump(c, indent + "    ", out);
         }
     }
 
     /** 親子の結び・位置・同じ節が 2 度現れないこと、template の子は中身にだけあること、表の部品の置き場。 */
     private static void assertWellFormed(HtmlNode node, Set<HtmlNode> seen, boolean inTemplateContentTop, String rootTag, String input) {
         assertTrue(seen.add(node), () -> "同じ節が 2 度現れた: " + input);
-        String tag = node.parent == null ? rootTag : node.tag; // 断片の根は文脈の要素の代わり
-        for (int i = 0; i < node.children.size(); i++) {
-            HtmlNode c = node.children.get(i);
-            assertSame(node, c.parent, () -> "親の結びが食い違う: " + input);
+        String tag = node.parent() == null ? rootTag : node.tag; // 断片の根は文脈の要素の代わり
+        for (int i = 0; i < node.children().size(); i++) {
+            HtmlNode c = node.children().get(i);
+            assertSame(node, c.parent(), () -> "親の結びが食い違う: " + input);
             assertEquals(i, c.indexInParent(), () -> "子の位置が食い違う: " + input);
             if (c.nodeType == NodeType.TEXT) {
-                assertFalse(c.text.isEmpty(), () -> "空の文字の節: " + input);
-                if (i > 0) assertNotEquals(NodeType.TEXT, node.children.get(i - 1).nodeType, () -> "隣り合う文字の節は繋がる: " + input);
+                assertFalse(c.text().isEmpty(), () -> "空の文字の節: " + input);
+                if (i > 0) assertNotEquals(NodeType.TEXT, node.children().get(i - 1).nodeType, () -> "隣り合う文字の節は繋がる: " + input);
                 continue;
             }
             if (!inTemplateContentTop && !inForeign(c)) {
@@ -103,17 +103,17 @@ class TreeBuilderFuzzTest {
             assertWellFormed(c, seen, false, rootTag, input);
         }
         if (node instanceof HtmlElement el && el.isTemplateElement()) {
-            assertTrue(node.children.isEmpty(), () -> "template の子は中身（content）に入る: " + input);
+            assertTrue(node.children().isEmpty(), () -> "template の子は中身（content）に入る: " + input);
             HtmlNode content = el.getContent();
-            for (int i = 0; i < content.children.size(); i++) {
-                assertSame(content, content.children.get(i).parent, () -> "中身の親の結び: " + input);
-                assertWellFormed(content.children.get(i), seen, true, rootTag, input);
+            for (int i = 0; i < content.children().size(); i++) {
+                assertSame(content, content.children().get(i).parent(), () -> "中身の親の結び: " + input);
+                assertWellFormed(content.children().get(i), seen, true, rootTag, input);
             }
         }
     }
 
     private static boolean inForeign(HtmlNode n) {
-        for (HtmlNode cur = n.parent; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = n.parent(); cur != null; cur = cur.parent()) {
             if (cur.tag.equals("svg") || cur.tag.equals("math")) return true;
         }
         return false;
@@ -146,11 +146,11 @@ class TreeBuilderFuzzTest {
             String html = soup(r);
             HtmlNode doc = HtmlParser.parseDocument(html);
             assertInstanceOf(HtmlDocument.class, doc);
-            List<HtmlNode> top = doc.children.stream().filter(c -> c.nodeType == NodeType.ELEMENT).toList();
+            List<HtmlNode> top = doc.children().stream().filter(c -> c.nodeType == NodeType.ELEMENT).toList();
             assertEquals(1, top.size(), () -> "文書の要素は html の 1 つ: " + html);
             HtmlNode htmlEl = top.get(0);
             assertEquals("html", htmlEl.tag);
-            List<String> sections = htmlEl.children.stream().filter(c -> c.nodeType == NodeType.ELEMENT).map(c -> c.tag).toList();
+            List<String> sections = htmlEl.children().stream().filter(c -> c.nodeType == NodeType.ELEMENT).map(c -> c.tag).toList();
             assertEquals(List.of("head", "body"), sections, () -> "html の下は head と body: " + html);
             assertWellFormed(doc, Collections.newSetFromMap(new IdentityHashMap<>()), false, "#document", html);
 

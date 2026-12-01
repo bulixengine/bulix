@@ -59,7 +59,7 @@ class LocalInputValueTest {
             String rangeBefore = item(v, "r_input").text();
             v.edits().value("r", "7:0:10"); // MOD のドラッグは「値:最小:最大」で入れる
             v.flushInvalidation();
-            assertEquals("7", v.findNode("r").attrs.get("value"), "DOM には値だけを書く");
+            assertEquals("7", v.findNode("r").getAttribute("value"), "DOM には値だけを書く");
             String rangeAfter = item(v, "r_input").text();
             assertNotEquals(rangeBefore, rangeAfter);
             assertTrue(rangeAfter.startsWith("7"), "range の描画の値は新しい値: " + rangeAfter);

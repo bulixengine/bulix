@@ -30,8 +30,8 @@ class UiViewDocumentReloadTest {
         HtmlNode fresh = new UiDocumentCompiler().parseDocument("<html><body>" + bodyHtml + "</body></html>", "", 320, 240).root;
         HtmlNode liveBody = view.rootNode().querySelector("body");
         HtmlNode freshBody = fresh.querySelector("body");
-        for (HtmlNode stale : new ArrayList<>(liveBody.children)) liveBody.removeChild(stale);
-        for (HtmlNode child : new ArrayList<>(freshBody.children)) liveBody.appendChild(child);
+        for (HtmlNode stale : new ArrayList<>(liveBody.children())) liveBody.removeChild(stale);
+        for (HtmlNode child : new ArrayList<>(freshBody.children())) liveBody.appendChild(child);
     }
 
     @Test

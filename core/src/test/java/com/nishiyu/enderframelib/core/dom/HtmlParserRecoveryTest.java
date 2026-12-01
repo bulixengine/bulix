@@ -26,13 +26,13 @@ public class HtmlParserRecoveryTest {
     @Test
     public void testListItemsAreSiblingsNotNested() {
         HtmlNode root = HtmlParser.parse("<ul><li>a<li>b<li>c</ul>");
-        HtmlNode ul = root.children.get(0);
+        HtmlNode ul = root.children().get(0);
 
-        assertEquals(3, ul.children.size(), "li が入れ子になっている: " + ul.getOuterHTML());
-        for (HtmlNode li : ul.children) {
+        assertEquals(3, ul.children().size(), "li が入れ子になっている: " + ul.getOuterHTML());
+        for (HtmlNode li : ul.children()) {
             assertEquals("li", li.tag);
             // 各項目はテキスト 1 つだけを持つ（次の項目を抱えていない）
-            assertEquals(1, li.children.size(), li.getOuterHTML());
+            assertEquals(1, li.children().size(), li.getOuterHTML());
         }
     }
 
@@ -40,24 +40,24 @@ public class HtmlParserRecoveryTest {
     public void testParagraphIsClosedByFollowingBlock() {
         HtmlNode root = HtmlParser.parse("<p>first<p>second<div>third</div>");
 
-        assertEquals(3, root.children.size(), root.getOuterHTML());
-        assertEquals("p", root.children.get(0).tag);
-        assertEquals("p", root.children.get(1).tag);
-        assertEquals("div", root.children.get(2).tag);
+        assertEquals(3, root.children().size(), root.getOuterHTML());
+        assertEquals("p", root.children().get(0).tag);
+        assertEquals("p", root.children().get(1).tag);
+        assertEquals("div", root.children().get(2).tag);
     }
 
     @Test
     public void testInlineElementsStillNestInsideParagraph() {
         // ブロック以外の開始タグでは <p> を閉じない
         HtmlNode root = HtmlParser.parse("<p>a<span>b</span></p>");
-        assertEquals(1, root.children.size());
-        assertEquals(2, root.children.get(0).children.size());
+        assertEquals(1, root.children().size());
+        assertEquals(2, root.children().get(0).children().size());
     }
 
     @Test
     public void testDefinitionListItemsAreSiblings() {
         HtmlNode root = HtmlParser.parse("<dl><dt>term<dd>desc<dt>term2</dl>");
-        assertEquals(3, root.children.get(0).children.size());
+        assertEquals(3, root.children().get(0).children().size());
     }
 
     @Test
@@ -100,8 +100,8 @@ public class HtmlParserRecoveryTest {
             HtmlNode tbody = root.getElementById("body");
             tbody.setInnerHTML("<tr><td>a</td></tr>");
             // body の文脈で解析すると表の外の <tr> / <td> は捨てられ、"a" だけが残る
-            assertEquals("tr", tbody.children.getFirst().tag);
-            assertEquals("td", tbody.children.getFirst().children.getFirst().tag);
+            assertEquals("tr", tbody.children().getFirst().tag);
+            assertEquals("td", tbody.children().getFirst().children().getFirst().tag);
         } finally {
             DomUtils.innerHtmlParser = previous;
         }
@@ -110,13 +110,13 @@ public class HtmlParserRecoveryTest {
     @Test
     public void testDocumentGetsImpliedHtmlHeadBody() {
         HtmlNode root = HtmlParser.parseDocument("<link rel=\"stylesheet\" href=\"a.css\"><div id=\"x\"></div>");
-        assertEquals(1, root.children.size());
-        HtmlNode html = root.children.getFirst();
+        assertEquals(1, root.children().size());
+        HtmlNode html = root.children().getFirst();
         assertEquals("html", html.tag);
-        assertEquals("head", html.children.get(0).tag);
-        assertEquals("link", html.children.get(0).children.getFirst().tag);
-        assertEquals("body", html.children.get(1).tag);
-        assertEquals("x", html.children.get(1).children.getFirst().getId());
+        assertEquals("head", html.children().get(0).tag);
+        assertEquals("link", html.children().get(0).children().getFirst().tag);
+        assertEquals("body", html.children().get(1).tag);
+        assertEquals("x", html.children().get(1).children().getFirst().getId());
     }
 
     @Test
@@ -129,7 +129,7 @@ public class HtmlParserRecoveryTest {
     @Test
     public void testNumericReferencesReachTheDom() {
         HtmlNode root = HtmlParser.parse("<p>&#65;&#x42;</p>");
-        HtmlNode text = root.children.get(0).children.get(0);
-        assertTrue(text.text.contains("AB"), "実際のテキスト: " + text.text);
+        HtmlNode text = root.children().get(0).children().get(0);
+        assertTrue(text.text().contains("AB"), "実際のテキスト: " + text.text());
     }
 }

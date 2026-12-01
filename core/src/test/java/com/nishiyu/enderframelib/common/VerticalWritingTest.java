@@ -42,7 +42,7 @@ public class VerticalWritingTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box c : box.paintChildren()) {
             TestBoxes.Box h = find(c, id);
             if (h != null) return h;
@@ -425,7 +425,7 @@ public class VerticalWritingTest {
             view.frame(1016, cpu, true);
             var hit = view.ui().interactionState().hoveredNode();
             assertNotNull(hit);
-            assertEquals("a", hit.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT ? hit.parent.getId() : hit.getId(),
+            assertEquals("a", hit.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT ? hit.parent().getId() : hit.getId(),
                     "回転した文字の上でホバーが取れる");
             // 左の空き（文字が無い列）
             view.mouseMove(110, 130);

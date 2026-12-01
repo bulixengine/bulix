@@ -30,7 +30,7 @@ public class HtmlParserGoldenTest {
 
     private static String outerOfChildren(HtmlNode root) {
         StringBuilder sb = new StringBuilder();
-        for (HtmlNode child : root.children) {
+        for (HtmlNode child : root.children()) {
             sb.append(DomUtils.getOuterHTML(child));
         }
         return sb.toString();
@@ -65,7 +65,7 @@ public class HtmlParserGoldenTest {
     @Test
     public void testEntitiesAreDecodedOutsideRawText() {
         HtmlNode root = HtmlParser.parse("<p>a &amp; b &lt;c&gt;</p>");
-        assertEquals("a & b <c>", root.children.get(0).getTextContent());
+        assertEquals("a & b <c>", root.children().get(0).getTextContent());
     }
 
     @Test
@@ -95,25 +95,25 @@ public class HtmlParserGoldenTest {
     @Test
     public void testExplicitIdWins() {
         HtmlNode root = HtmlParser.parse("<div id=\"mine\"><span></span></div>");
-        HtmlNode div = root.children.get(0);
+        HtmlNode div = root.children().get(0);
         assertEquals("mine", div.getId());
         // 明示 id が無い子は id 属性を持たず、鍵だけがアリーナの番号から導かれる
-        assertEquals("", div.children.get(0).getId());
-        assertTrue(div.children.get(0).key().startsWith("~"));
-        assertNotEquals("mine", div.children.get(0).key());
+        assertEquals("", div.children().get(0).getId());
+        assertTrue(div.children().get(0).key().startsWith("~"));
+        assertNotEquals("mine", div.children().get(0).key());
     }
 
     @Test
     public void testClassListIsDerivedFromAttrs() {
         HtmlNode root = HtmlParser.parse("<div class=\"a b\"></div>");
-        HtmlNode div = root.children.get(0);
+        HtmlNode div = root.children().get(0);
         assertEquals(2, div.getClasses().size());
         assertTrue(div.hasClass("a"));
 
         div.addClass("c");
-        assertEquals("a b c", div.attrs.get("class"));
+        assertEquals("a b c", div.getAttribute("class"));
         div.removeClass("a");
-        assertEquals("b c", div.attrs.get("class"));
+        assertEquals("b c", div.getAttribute("class"));
     }
 
     @Test

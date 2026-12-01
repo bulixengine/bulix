@@ -106,8 +106,7 @@ final class TreeBuilder {
         if (!fragment && htmlEl == null) {
             if (token.type == HtmlTokenizer.Token.Type.TEXT && isWhitespace(token.text)) return;
             htmlEl = createElement("html", token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html") ? token.attrs : Map.of());
-            root.children.add(htmlEl);
-            htmlEl.parent = root;
+            root.appendChildQuiet(htmlEl);
             stack.add(htmlEl);
             if (token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html")) return;
         }
@@ -184,14 +183,12 @@ final class TreeBuilder {
         if (fragment || bodyEl != null) return;
         if (htmlEl == null) {
             htmlEl = createElement("html", Map.of());
-            root.children.add(htmlEl);
-            htmlEl.parent = root;
+            root.appendChildQuiet(htmlEl);
             stack.add(htmlEl);
         }
         if (headEl == null) {
             headEl = createElement("head", Map.of());
-            htmlEl.children.add(headEl);
-            headEl.parent = htmlEl;
+            htmlEl.appendChildQuiet(headEl);
         }
         while (stack.size() > 1) stack.removeLast();
         bodyEl = insertElement("body", Map.of(), false);
@@ -266,7 +263,7 @@ final class TreeBuilder {
         for (var entry : attrs.entrySet()) {
             String val = entry.getValue();
             if (val != null && val.length() > 4096) val = val.substring(0, 4096);
-            node.attrs.put(entry.getKey(), val);
+            node.putAttributeQuiet(entry.getKey(), val);
         }
         return node;
     }
@@ -288,16 +285,14 @@ final class TreeBuilder {
         HtmlNode target = currentNode();
         if (fosterParenting && FOSTER_TARGETS.contains(target.tag)) {
             HtmlNode table = lastOpen("table");
-            if (table != null && table.parent != null) {
-                HtmlNode parent = table.parent;
-                node.parent = parent;
-                parent.children.add(parent.children.indexOf(table), node);
+            if (table != null && table.parent() != null) {
+                HtmlNode parent = table.parent();
+                parent.insertChildQuiet(parent.children().indexOf(table), node);
                 return;
             }
         }
         HtmlNode host = childHost(target);
-        node.parent = host;
-        host.children.add(node);
+        host.appendChildQuiet(node);
     }
 
     /** 要素の子の置き場。{@code template} だけは不活性な content に置く。 */
@@ -316,8 +311,8 @@ final class TreeBuilder {
     void mergeAttributes(HtmlNode node, Map<String, String> attrs) {
         if (node == null) return;
         for (var entry : attrs.entrySet()) {
-            if (!node.attrs.containsKey(entry.getKey())) {
-                node.attrs.put(entry.getKey(), entry.getValue());
+            if (!node.hasAttribute(entry.getKey())) {
+                node.putAttributeQuiet(entry.getKey(), entry.getValue());
                 if ("inert".equals(entry.getKey()) && root instanceof HtmlDocument doc) doc.noteInertAttribute(1);
             }
         }
@@ -329,8 +324,8 @@ final class TreeBuilder {
         boolean fostered = false;
         if (fosterParenting && FOSTER_TARGETS.contains(target.tag)) {
             HtmlNode table = lastOpen("table");
-            if (table != null && table.parent != null) {
-                parent = table.parent;
+            if (table != null && table.parent() != null) {
+                parent = table.parent();
                 fostered = true;
             }
         }
@@ -340,19 +335,18 @@ final class TreeBuilder {
         if (text.length() > maxText) text = text.substring(0, maxText);
         if (text.isEmpty()) return;
 
-        int at = fostered ? parent.children.indexOf(lastOpen("table")) : parent.children.size();
+        int at = fostered ? parent.children().indexOf(lastOpen("table")) : parent.children().size();
         // 捨てたタグを挟んだ文字（"a<tr>b"）や表の前に出した文字は、隣のテキストノードに繋げる
-        HtmlNode previous = at > 0 ? parent.children.get(at - 1) : null;
+        HtmlNode previous = at > 0 ? parent.children().get(at - 1) : null;
         if (previous != null && previous.nodeType == NodeType.TEXT) {
-            previous.text = previous.text + text;
+            previous.setTextQuiet(previous.text() + text);
         } else {
             HtmlNode textNode = new HtmlText(text);
-            textNode.parent = parent;
-            parent.children.add(at, textNode);
+            parent.insertChildQuiet(at, textNode);
         }
 
-        if ("textarea".equals(parent.tag) && !parent.attrs.containsKey("value")) {
-            parent.attrs.put("value", text);
+        if ("textarea".equals(parent.tag) && !parent.hasAttribute("value")) {
+            parent.putAttributeQuiet("value", text);
         }
     }
 }

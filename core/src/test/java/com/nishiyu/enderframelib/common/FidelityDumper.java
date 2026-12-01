@@ -138,7 +138,7 @@ final class FidelityDumper {
         computed.put("overflow", computeOverflow(box));
 
         Set<String> allProps = new LinkedHashSet<>(caseProps);
-        String elProps = box.node.attrs.get("data-fidelity-properties");
+        String elProps = box.node.getAttribute("data-fidelity-properties");
         if (elProps != null) {
             for (String p : elProps.split(",")) {
                 String trimmed = p.trim().toLowerCase(java.util.Locale.ROOT);
@@ -180,7 +180,7 @@ final class FidelityDumper {
     }
 
     private static void collect(TestBoxes.Box box, Set<String> authored, Map<String, TestBoxes.Box> out) {
-        String id = box.node.attrs.get("id");
+        String id = box.node.getAttribute("id");
         if (id != null && authored.contains(id)) out.putIfAbsent(id, box);
         for (TestBoxes.Box child : TestBoxes.elements(box)) collect(child, authored, out);
     }

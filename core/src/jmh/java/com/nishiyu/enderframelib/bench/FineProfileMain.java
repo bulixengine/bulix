@@ -248,7 +248,7 @@ public final class FineProfileMain {
 
     private static int countElements(HtmlNode n) {
         int c = n instanceof HtmlElement ? 1 : 0;
-        for (HtmlNode ch : n.children) c += countElements(ch);
+        for (HtmlNode ch : n.children()) c += countElements(ch);
         return c;
     }
 
@@ -339,18 +339,18 @@ public final class FineProfileMain {
             HtmlNode row = list ? v.root().getNodeById("item-250") : null;
             if (list) {
                 t.styleTarget = v.root().getNodeById("item-100");
-                t.parent = row.parent;
+                t.parent = row.parent();
                 t.anchor = row;
-                if (row.children.get(0) instanceof HtmlText tx) t.textTarget = tx;
+                if (row.children().get(0) instanceof HtmlText tx) t.textTarget = tx;
             } else {
                 HtmlNode button = firstOf(v.root(), "button");
                 if (button == null) { // ボタンの無い文書（実文書の被覆率の測定用）: body の最初の子の要素で代える
                     HtmlNode bd = firstOf(v.root(), "body");
-                    for (HtmlNode c : bd.children) if (c.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT) { button = c; break; }
+                    for (HtmlNode c : bd.children()) if (c.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT) { button = c; break; }
                     if (button == null) button = bd;
                 }
                 t.styleTarget = button;
-                t.parent = button.parent;
+                t.parent = button.parent();
                 t.anchor = button;
                 HtmlNode body = firstOf(v.root(), "body");
                 t.textTarget = firstTextUnder(body, false);
@@ -383,12 +383,12 @@ public final class FineProfileMain {
         private static void collectBtnClass(HtmlNode n, java.util.List<HtmlNode> out) {
             if (out.size() >= 2) return;
             if (n instanceof HtmlElement && n.hasClass("btn")) out.add(n);
-            for (HtmlNode c : n.children) collectBtnClass(c, out);
+            for (HtmlNode c : n.children()) collectBtnClass(c, out);
         }
 
         private static HtmlNode firstOf(HtmlNode n, String tag) {
             if (tag.equals(n.tag)) return n;
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 HtmlNode r = firstOf(c, tag);
                 if (r != null) return r;
             }
@@ -403,7 +403,7 @@ public final class FineProfileMain {
         private static HtmlNode after(HtmlNode n, String tag, HtmlNode first, boolean[] seen) {
             if (n == first) seen[0] = true;
             else if (seen[0] && tag.equals(n.tag)) return n;
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 HtmlNode r = after(c, tag, first, seen);
                 if (r != null) return r;
             }
@@ -412,7 +412,7 @@ public final class FineProfileMain {
 
         /** body の下で最初の、空白だけでない文字。{@code insideButtonOnly} なら button の中の文字、でなければ button / label の外の文字。 */
         private static HtmlText firstTextUnder(HtmlNode n, boolean insideButtonOnly) {
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 if (c instanceof HtmlText tx && !tx.getData().isBlank()) {
                     boolean btn = n.tag != null && (n.tag.equals("button") || n.tag.equals("label"));
                     if (insideButtonOnly == btn || (insideButtonOnly && n.tag != null && n.tag.equals("button"))) return tx;
@@ -425,7 +425,7 @@ public final class FineProfileMain {
         }
 
         private static HtmlText firstText(HtmlNode n) {
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 if (c instanceof HtmlText tx && !tx.getData().isBlank()) return tx;
                 HtmlText r = firstText(c);
                 if (r != null) return r;

@@ -31,7 +31,7 @@ final class Quotes {
     static int[] depth(HtmlNode owner, boolean after, Counters counters) {
         if (counters != null) return new int[]{counters.quoteDepth, 1};
         int d = 0;
-        for (HtmlNode a = owner.parent; a != null; a = a.parent) if (ElementTraits.isQuote(a.tag)) d++;
+        for (HtmlNode a = owner.parent(); a != null; a = a.parent()) if (ElementTraits.isQuote(a.tag)) d++;
         if (after && ElementTraits.isQuote(owner.tag)) d++;
         return new int[]{d, 0};
     }

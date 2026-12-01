@@ -27,8 +27,8 @@ public final class DeclarativeBindings {
     public static void scan(HtmlNode rootNode, Handler handler) {
         if (rootNode == null || handler == null) return;
 
-        if (rootNode.attrs.containsKey("data-bind")) {
-            String bindDefinition = rootNode.attrs.get("data-bind");
+        if (rootNode.hasAttribute("data-bind")) {
+            String bindDefinition = rootNode.getAttribute("data-bind");
             String targetAttr = "text";
             String path = bindDefinition;
 
@@ -41,54 +41,54 @@ public final class DeclarativeBindings {
             handler.bindData(rootNode.key(), channel, path, targetAttr);
         }
 
-        if (rootNode.attrs.containsKey("data-list")) {
-            String listPath = rootNode.attrs.get("data-list");
+        if (rootNode.hasAttribute("data-list")) {
+            String listPath = rootNode.getAttribute("data-list");
             HtmlNode templateNode = findTemplateChild(rootNode);
 
             if (templateNode != null) {
                 int itemW = 36;
                 int itemH = 36;
-                try { itemW = Integer.parseInt(rootNode.attrs.getOrDefault("data-item-width", "36")); } catch (Exception ignored) {}
-                try { itemH = Integer.parseInt(rootNode.attrs.getOrDefault("data-item-height", "36")); } catch (Exception ignored) {}
+                try { itemW = Integer.parseInt(rootNode.getAttributeOr("data-item-width", "36")); } catch (Exception ignored) {}
+                try { itemH = Integer.parseInt(rootNode.getAttributeOr("data-item-height", "36")); } catch (Exception ignored) {}
                 String channel = resolveChannel(rootNode, listPath);
                 handler.bindVirtualList(rootNode.key(), channel, templateNode, itemW, itemH);
             }
         }
 
-        if (rootNode.attrs.containsKey("data-hud")) {
-            String origDisplay = rootNode.attrs.getOrDefault("data-hud-display", "flex");
+        if (rootNode.hasAttribute("data-hud")) {
+            String origDisplay = rootNode.getAttributeOr("data-hud-display", "flex");
             List<String> requireNbt = new ArrayList<>();
-            if (rootNode.attrs.containsKey("data-hud-require-nbt")) {
-                String[] nbtKeys = rootNode.attrs.get("data-hud-require-nbt").split(",");
+            if (rootNode.hasAttribute("data-hud-require-nbt")) {
+                String[] nbtKeys = rootNode.getAttribute("data-hud-require-nbt").split(",");
                 for (String key : nbtKeys) requireNbt.add(key.trim());
             }
             handler.bindHud(rootNode.key(), origDisplay, rootNode, requireNbt);
         }
 
-        if (rootNode.attrs.containsKey("data-tracker")) {
+        if (rootNode.hasAttribute("data-tracker")) {
             double radius = 24.0;
             double yOffset = 0.8;
             String targetType = "living";
             List<String> requireNbt = new ArrayList<>();
 
-            if (rootNode.attrs.containsKey("data-tracker-radius")) {
-                try { radius = Double.parseDouble(rootNode.attrs.get("data-tracker-radius")); } catch (Exception ignored) {}
+            if (rootNode.hasAttribute("data-tracker-radius")) {
+                try { radius = Double.parseDouble(rootNode.getAttribute("data-tracker-radius")); } catch (Exception ignored) {}
             }
-            if (rootNode.attrs.containsKey("data-tracker-y-offset")) {
-                try { yOffset = Double.parseDouble(rootNode.attrs.get("data-tracker-y-offset")); } catch (Exception ignored) {}
+            if (rootNode.hasAttribute("data-tracker-y-offset")) {
+                try { yOffset = Double.parseDouble(rootNode.getAttribute("data-tracker-y-offset")); } catch (Exception ignored) {}
             }
-            if (rootNode.attrs.containsKey("data-tracker-type")) {
-                targetType = rootNode.attrs.get("data-tracker-type");
+            if (rootNode.hasAttribute("data-tracker-type")) {
+                targetType = rootNode.getAttribute("data-tracker-type");
             }
-            if (rootNode.attrs.containsKey("data-tracker-require-nbt")) {
-                String[] nbtKeys = rootNode.attrs.get("data-tracker-require-nbt").split(",");
+            if (rootNode.hasAttribute("data-tracker-require-nbt")) {
+                String[] nbtKeys = rootNode.getAttribute("data-tracker-require-nbt").split(",");
                 for (String key : nbtKeys) requireNbt.add(key.trim());
             }
 
             handler.bindTracker(rootNode, radius, yOffset, targetType, requireNbt);
         }
 
-        for (HtmlNode child : rootNode.children) {
+        for (HtmlNode child : rootNode.children()) {
             scan(child, handler);
         }
     }
@@ -97,16 +97,16 @@ public final class DeclarativeBindings {
         String attrName = "data-channel-" + bindKey.toLowerCase(Locale.ROOT);
         HtmlNode current = node;
         while (current != null) {
-            if (current.attrs.containsKey(attrName)) {
-                return current.attrs.get(attrName);
+            if (current.hasAttribute(attrName)) {
+                return current.getAttribute(attrName);
             }
-            current = current.parent;
+            current = current.parent();
         }
-        return Objects.requireNonNull(node).attrs.getOrDefault("data-channel", bindKey);
+        return Objects.requireNonNull(node).getAttributeOr("data-channel", bindKey);
     }
 
     private static HtmlNode findTemplateChild(HtmlNode parent) {
-        for (HtmlNode child : parent.children) {
+        for (HtmlNode child : parent.children()) {
             if ("template".equalsIgnoreCase(child.tag)) return child;
         }
         return null;

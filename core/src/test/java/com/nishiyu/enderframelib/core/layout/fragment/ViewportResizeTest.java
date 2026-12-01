@@ -66,7 +66,7 @@ class ViewportResizeTest {
     }
 
     private static BoxNode boxOf(BoxNode b, String id) {
-        if (b.node != null && id.equals(b.node.attrs.get("id"))) return b;
+        if (b.node != null && id.equals(b.node.getAttribute("id"))) return b;
         for (int i = 0; i < b.children.size(); i++) {
             BoxNode hit = boxOf(b.children.get(i), id);
             if (hit != null) return hit;

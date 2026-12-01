@@ -43,16 +43,16 @@ public class ChildDiffTest {
                 }
                 for (String parent : new String[]{"un", "no", "dd"}) {
                     HtmlNode p = v.root().getNodeById(parent);
-                    int[] at = {0, 30, p.children.size()};
+                    int[] at = {0, 30, p.children().size()};
                     for (int a : at) {
-                        HtmlNode ref = a < p.children.size() ? p.children.get(a) : null;
+                        HtmlNode ref = a < p.children().size() ? p.children().get(a) : null;
                         p.insertBefore(el("li", parent + "x" + a), ref);
                         v.ui().flushInvalidation();
                         assertNull(FrameOracle.firstDifference(v), parent + " 挿入 @" + a + " sep=" + sep.length());
                     }
                     for (int which = 0; which < 3; which++) {
-                        int a = which == 0 ? 0 : which == 1 ? 31 : p.children.size() - 1;
-                        p.removeChild(p.children.get(a));
+                        int a = which == 0 ? 0 : which == 1 ? 31 : p.children().size() - 1;
+                        p.removeChild(p.children().get(a));
                         v.ui().flushInvalidation();
                         assertNull(FrameOracle.firstDifference(v), parent + " 削除 @" + a + " sep=" + sep.length());
                     }

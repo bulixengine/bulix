@@ -28,7 +28,7 @@ public class NodeKeyedStateTest {
     public void getElementByIdReturnsNullForUnknownIdInsteadOfCreatingElement() {
         HtmlNode root = HtmlParser.parse("<div id=\"a\"><span id=\"b\"></span></div>");
 
-        assertSame(root.children.get(0), root.getElementById("a"));
+        assertSame(root.children().get(0), root.getElementById("a"));
         assertNull(root.getElementById("missing"));
         assertNull(root.getElementById(""));
         assertNull(root.getElementById(null));
@@ -37,8 +37,8 @@ public class NodeKeyedStateTest {
     @Test
     public void getElementByIdFollowsTreeMutation() {
         HtmlNode root = HtmlParser.parse("<div id=\"a\"></div>");
-        HtmlNode added = HtmlParser.parseFragment("<p id=\"late\"></p>", "div").children.get(0);
-        HtmlNode container = root.children.get(0);
+        HtmlNode added = HtmlParser.parseFragment("<p id=\"late\"></p>", "div").children().get(0);
+        HtmlNode container = root.children().get(0);
         container.appendChild(added);
         assertSame(added, root.getElementById("late"));
 
@@ -48,8 +48,8 @@ public class NodeKeyedStateTest {
 
     @Test
     public void interactionStateKeepsSameIdNodesApart() {
-        HtmlNode first = HtmlParser.parse("<div id=\"dup\"></div>").children.get(0);
-        HtmlNode second = HtmlParser.parse("<div id=\"dup\"></div>").children.get(0);
+        HtmlNode first = HtmlParser.parse("<div id=\"dup\"></div>").children().get(0);
+        HtmlNode second = HtmlParser.parse("<div id=\"dup\"></div>").children().get(0);
         InteractionState state = new InteractionState();
 
         assertTrue(state.setHovered(first, true));
@@ -61,8 +61,8 @@ public class NodeKeyedStateTest {
 
     @Test
     public void scrollStateKeepsSameIdNodesApart() {
-        HtmlNode first = HtmlParser.parse("<div id=\"dup\"></div>").children.get(0);
-        HtmlNode second = HtmlParser.parse("<div id=\"dup\"></div>").children.get(0);
+        HtmlNode first = HtmlParser.parse("<div id=\"dup\"></div>").children().get(0);
+        HtmlNode second = HtmlParser.parse("<div id=\"dup\"></div>").children().get(0);
         ScrollState scroll = new ScrollState();
 
         scroll.setScroll(first, 3, 7);

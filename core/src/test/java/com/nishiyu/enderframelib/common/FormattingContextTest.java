@@ -159,7 +159,7 @@ public class FormattingContextTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = find(child, id);
             if (hit != null) return hit;

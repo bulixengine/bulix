@@ -20,7 +20,7 @@ class ElementTraitsTest {
 
     private static HtmlNode el(String tag, String... attrs) {
         HtmlElement e = new HtmlElement(tag);
-        for (int i = 0; i < attrs.length; i += 2) e.attrs.put(attrs[i], attrs[i + 1]);
+        for (int i = 0; i < attrs.length; i += 2) e.putAttributeQuiet(attrs[i], attrs[i + 1]);
         return e;
     }
 

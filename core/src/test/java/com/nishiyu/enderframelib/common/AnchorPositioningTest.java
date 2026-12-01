@@ -22,7 +22,7 @@ public class AnchorPositioningTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box c : TestBoxes.elements(box)) {
             TestBoxes.Box h = find(c, id);
             if (h != null) return h;
@@ -50,7 +50,7 @@ public class AnchorPositioningTest {
                 + "<div id=t style='position-anchor:--a;height:30px;margin-top:4px;top:anchor(bottom);left:anchor(left);"
                 + "position-try-fallbacks:flip-block'></div>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
-            var a = v.root().ownerDocument.getElementById("a");
+            var a = v.root().ownerDocumentField().getElementById("a");
             float[][] expect = {{0, 4}, {4, 0}, {0, 4}}; // 下にはみ出す（上へ反転）→ 収まる → はみ出す
             String[] tops = {"265px", "20px", "265px"};
             for (int i = 0; i < tops.length; i++) {

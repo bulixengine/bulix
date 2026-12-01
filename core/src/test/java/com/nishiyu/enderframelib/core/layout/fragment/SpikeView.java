@@ -116,7 +116,7 @@ final class SpikeView {
     }
 
     private static String idOf(HtmlNode n) {
-        String id = n.attrs.get("id");
+        String id = n.getAttribute("id");
         return id != null ? "#" + id : "";
     }
 
@@ -129,7 +129,7 @@ final class SpikeView {
 
     private static void find(LayoutFragment f, float x, float y, String id, float[][] hit) {
         if (hit[0] != null) return;
-        if (f.box != null && id.equals(f.box.node.attrs.get("id"))) {
+        if (f.box != null && id.equals(f.box.node.getAttribute("id"))) {
             hit[0] = new float[]{x, y, f.width, f.height};
             return;
         }
@@ -153,7 +153,7 @@ final class SpikeView {
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 for (LineFragment.Span sp : l.spans()) {
-                    if (id.equals(sp.box().node.attrs.get("id"))) {
+                    if (id.equals(sp.box().node.getAttribute("id"))) {
                         out.add(new float[]{cx + l.x() + sp.x(), cy + l.y() + sp.y(), sp.width(), sp.height(), sp.startEdge() ? 1 : 0, sp.endEdge() ? 1 : 0});
                     }
                 }

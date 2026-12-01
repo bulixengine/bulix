@@ -74,7 +74,7 @@ public class ShowcaseChromeParityTest {
     private static void collect(TestBoxes.Box b, IdentityHashMap<HtmlNode, Boolean> seen, Map<String, Integer> counters,
                                 Map<String, Rect> out) {
         if (b.node != null && seen.put(b.node, Boolean.TRUE) == null) {
-            String cls = b.node.attrs.get("class");
+            String cls = b.node.getAttribute("class");
             if (cls != null) {
                 for (String c : cls.trim().split("\\s+")) {
                     int i = counters.merge(c, 1, Integer::sum) - 1;

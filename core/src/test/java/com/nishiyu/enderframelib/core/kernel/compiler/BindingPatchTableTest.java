@@ -85,10 +85,10 @@ class BindingPatchTableTest {
 
     private static String inlineOf(HtmlNode n) {
         java.util.Map<String, String> m = new java.util.TreeMap<>();
-        for (var decl : com.nishiyu.enderframelib.core.css.CssSyntax.parseDeclarationList(n.attrs.getOrDefault("style", ""))) {
+        for (var decl : com.nishiyu.enderframelib.core.css.CssSyntax.parseDeclarationList(n.getAttributeOr("style", ""))) {
             m.put(decl.name(), decl.valueText());
         }
-        if (n.inlineOverlay != null) n.inlineOverlay.overlayInline(n, m);
+        if (n.inlineOverlay() != null) n.inlineOverlay().overlayInline(n, m);
         return m.toString();
     }
 
@@ -111,10 +111,10 @@ class BindingPatchTableTest {
         assertEquals(12f, table.get(BindingPatchTable.F_FONT_SIZE_PX, d.getElementById("size").nodeId()));
 
         // 属性には数値バインディングの宣言が残らない（文字列置換＋再パースの二重コストを払わない）
-        assertEquals("height: 4px", bar.attrs.get("style").trim());
-        assertEquals("", d.getElementById("two").attrs.get("style").trim());
+        assertEquals("height: 4px", bar.getAttribute("style").trim());
+        assertEquals("", d.getElementById("two").getAttribute("style").trim());
         // 式の中の置換は従来の属性経路
-        assertTrue(d.getElementById("mixed").attrs.get("style").contains("calc(5% - 2px)"));
+        assertTrue(d.getElementById("mixed").getAttribute("style").contains("calc(5% - 2px)"));
         // スタイル解決が読む宣言（属性＋重ね書き）には値が揃っている
         assertEquals("{height=4px, width=30%}", inlineOf(bar));
         assertEquals("{opacity=0.75}", inlineOf(d.getElementById("fade")));
@@ -167,7 +167,7 @@ class BindingPatchTableTest {
         values.put("hp_pct", "40");
         binder.sync(d, values, java.util.Map.of(), java.util.Set.of("hp_pct"));
         assertEquals("{height=4px, width=40%}", inlineOf(bar));
-        assertEquals("height: 4px", bar.attrs.get("style").trim());
+        assertEquals("height: 4px", bar.getAttribute("style").trim());
     }
 
     @Test
@@ -177,8 +177,8 @@ class BindingPatchTableTest {
         var binder = new com.nishiyu.enderframelib.core.dom.ReactiveDomBinder();
         binder.sync(d, new java.util.HashMap<>(java.util.Map.of("k", "9")), java.util.Map.of(), ALL);
         HtmlNode x = d.getElementById("x");
-        assertNull(x.inlineOverlay, "後ろの width が勝つ宣言順を壊さない");
-        assertTrue(x.attrs.get("style").contains("width: 9px"));
+        assertNull(x.inlineOverlay(), "後ろの width が勝つ宣言順を壊さない");
+        assertTrue(x.getAttribute("style").contains("width: 9px"));
     }
 
     @Test

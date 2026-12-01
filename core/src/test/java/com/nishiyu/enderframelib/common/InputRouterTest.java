@@ -52,7 +52,7 @@ class InputRouterTest {
             assertFalse(r.takeRedraw(), "一度読んだら下りる");
             assertTrue(r.charTyped('h'));
             assertTrue(r.charTyped('i'));
-            assertEquals("hi", v.findNode("t").attrs.get("value"), "文字はフォーカス中の欄の編集（TextEditController）へ届く");
+            assertEquals("hi", v.findNode("t").getAttribute("value"), "文字はフォーカス中の欄の編集（TextEditController）へ届く");
             assertNotNull(r.imeCursorRect(), "テキスト欄ならキャレットの矩形がある");
 
             r.keyDown(Keys.TAB, 0);

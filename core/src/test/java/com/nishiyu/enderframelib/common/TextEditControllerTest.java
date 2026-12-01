@@ -33,14 +33,14 @@ class TextEditControllerTest {
             int before = edit.version();
 
             assertTrue(edit.type(a, "!"));
-            assertEquals("hello world!", a.attrs.get("value"));
+            assertEquals("hello world!", a.getAttribute("value"));
             assertEquals(12, edit.state(a).caret);
             assertTrue(edit.version() > before, "描き直しの合図が増える");
 
             assertTrue(edit.key(a, Keys.HOME, 0));
             assertEquals(0, edit.state(a).caret);
             assertTrue(edit.key(a, Keys.DELETE, 0));
-            assertEquals("ello world!", a.attrs.get("value"));
+            assertEquals("ello world!", a.getAttribute("value"));
             assertFalse(edit.key(a, Keys.F12, 0), "編集のキーでなければ使わない");
             assertFalse(edit.typeCodePoint(a, 0x07), "制御文字は入れない");
         }
@@ -53,12 +53,12 @@ class TextEditControllerTest {
             HtmlNode a = v.findNode("a");
             a.addEventListener("beforeinput", e -> e.preventDefault());
             assertFalse(edit.type(a, "x"), "beforeinput が止めた");
-            assertEquals("hello world", a.attrs.get("value"));
+            assertEquals("hello world", a.getAttribute("value"));
             assertEquals(11, edit.state(a).caret, "止まったらキャレットも動かない");
 
             HtmlNode ro = v.findNode("ro");
             assertFalse(edit.type(ro, "x"));
-            assertEquals("fixed", ro.attrs.get("value"));
+            assertEquals("fixed", ro.getAttribute("value"));
 
             HtmlNode d = v.findNode("d");
             assertFalse(edit.type(d, "x"), "文字の欄でなければ編集しない");

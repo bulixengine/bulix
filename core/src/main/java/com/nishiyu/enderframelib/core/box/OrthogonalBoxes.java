@@ -28,7 +28,7 @@ public final class OrthogonalBoxes {
 
     /** 書字方向 {@code contextFlow} の文脈に置かれた要素の根の種類の符号（根でなければ 0）。{@code computed} は軸を入れ替える前の算出スタイル。 */
     static int rootCode(HtmlNode n, Style computed, BoxKind kind, int contextFlow) {
-        if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode || !candidate(kind)) return 0;
+        if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !candidate(kind)) return 0;
         if (com.nishiyu.enderframelib.core.replaced.ReplacedElements.isReplacedTag(n.tag)
                 || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isEmbeddedMedia(n.tag)) return 0; // 置換要素は根にならない
         int own = WritingModes.flowOf(computed.inherited.writingMode);

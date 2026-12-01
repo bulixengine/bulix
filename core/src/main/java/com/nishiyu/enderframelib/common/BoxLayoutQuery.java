@@ -93,7 +93,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         SceneLocation box = locatedOf(node);
         if (box == null || box.displayNone()) return null;
         HtmlNode offsetParent = null;
-        for (HtmlNode a = node.parent; a != null; a = a.parent) {
+        for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
             SceneLocation ab = locatedOf(a);
             if (ab != null && positioned(ab)) {
                 offsetParent = a;
@@ -118,7 +118,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         double[] ys = {box.y(), box.y(), box.y() + box.h(), box.y() + box.h()};
         float[] pose = new float[6];
         boolean transformed = false;
-        for (HtmlNode a = node; a != null; a = a.parent) {
+        for (HtmlNode a = node; a != null; a = a.parent()) {
             SceneLocation at = a == node ? box : locatedOf(a);
             if (at == null) continue;
             SceneLayer layer = at.layer();
@@ -192,7 +192,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         float ey = target.y();
         float ew = target.w();
         boolean changed = false;
-        for (HtmlNode a = node.parent; a != null; a = a.parent) {
+        for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
             SceneLocation ab = locatedOf(a);
             BoxMetrics m = ab != null ? metrics(a) : null;
             if (m == null || !m.scrolls()) continue;
@@ -226,7 +226,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (m == null) return DOMRect.EMPTY;
         DOMRect rect = new DOMRect(m.x(), m.y(), m.w(), m.h());
         boolean reachedRoot = scrollRoot == null;
-        for (HtmlNode a = node.parent; a != null && !rect.isEmpty(); a = a.parent) {
+        for (HtmlNode a = node.parent(); a != null && !rect.isEmpty(); a = a.parent()) {
             BoxMetrics am = metrics(a);
             if (am == null) continue;
             if (a == scrollRoot) {

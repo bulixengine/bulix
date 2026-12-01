@@ -111,7 +111,7 @@ class CpuScrollBlitPixelTest {
                 now += 16;
                 if (step % 3 != 2 || dynamicNodes.isEmpty()) {
                     // 行の挿入
-                    HtmlElement newRow = (HtmlElement) view.root().ownerDocument.createElement("div");
+                    HtmlElement newRow = (HtmlElement) view.root().ownerDocumentField().createElement("div");
                     newRow.setAttribute("id", "dyn-" + step);
                     newRow.setAttribute("class", "row");
                     newRow.setTextContent("Dynamic Row " + step);
@@ -122,7 +122,7 @@ class CpuScrollBlitPixelTest {
                 } else {
                     // 行の削除
                     HtmlNode removed = dynamicNodes.remove(dynamicNodes.size() - 1);
-                    if (container != null && removed.parent != null) {
+                    if (container != null && removed.parent() != null) {
                         container.removeChild(removed);
                     }
                 }

@@ -155,21 +155,21 @@ class BlockInInlineTest {
     void incrementalChangesMatchAFullRebuild() {
         String html = BASE + "<div id=c>x <span id=s>a<div id=d>b</div>c</span> y</div><p id=after>z</p>";
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("d").setTextContent("changed text"));
+                v -> v.root().ownerDocumentField().getElementById("d").setTextContent("changed text"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { }, v -> {
-            var doc = v.root().ownerDocument;
+            var doc = v.root().ownerDocumentField();
             var e = doc.createElement("div");
             e.setTextContent("second");
             doc.getElementById("s").appendChild(e);
         });
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { }, v -> {
-            var d = v.root().ownerDocument.getElementById("d");
-            d.parent.removeChild(d);
+            var d = v.root().ownerDocumentField().getElementById("d");
+            d.parent().removeChild(d);
         });
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("d").setAttribute("style", "display:inline"));
+                v -> v.root().ownerDocumentField().getElementById("d").setAttribute("style", "display:inline"));
         // 容器だけが組み直され、中のブロックの描画用の節は前回のまま使われる: 割れたインラインの矩形もそのブロックを囲む
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("c").appendChild(v.root().ownerDocument.createTextNode(" more")));
+                v -> v.root().ownerDocumentField().getElementById("c").appendChild(v.root().ownerDocumentField().createTextNode(" more")));
     }
 }

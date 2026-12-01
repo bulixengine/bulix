@@ -250,18 +250,18 @@ public final class MemoryAndLatencyGate {
             boolean isList = doc.startsWith("large-list-") || doc.startsWith("varied-list-") || doc.startsWith("page-list-");
             if (isList) {
                 HtmlNode row = v.root().getNodeById("item-250");
-                t.parent = row.parent;
+                t.parent = row.parent();
                 t.anchor = row;
-                if (!row.children.isEmpty() && row.children.get(0) instanceof HtmlText tx) t.textTarget = tx;
+                if (!row.children().isEmpty() && row.children().get(0) instanceof HtmlText tx) t.textTarget = tx;
                 t.hoverIds = new String[]{v.root().getNodeById("item-100").key(), v.root().getNodeById("item-101").key()};
             } else {
                 HtmlNode btn = firstTag(v.root(), "button");
                 if (btn == null) {
                     HtmlNode bd = firstTag(v.root(), "body");
-                    for (HtmlNode c : bd.children) if (c.nodeType == NodeType.ELEMENT) { btn = c; break; }
+                    for (HtmlNode c : bd.children()) if (c.nodeType == NodeType.ELEMENT) { btn = c; break; }
                     if (btn == null) btn = bd;
                 }
-                t.parent = btn.parent;
+                t.parent = btn.parent();
                 t.anchor = btn;
                 t.textTarget = firstNonBlankText(firstTag(v.root(), "body"));
                 HtmlNode b2 = secondTag(v.root(), "button", btn);
@@ -274,7 +274,7 @@ public final class MemoryAndLatencyGate {
 
         private static HtmlNode firstTag(HtmlNode n, String tag) {
             if (tag.equals(n.tag)) return n;
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 HtmlNode r = firstTag(c, tag);
                 if (r != null) return r;
             }
@@ -289,7 +289,7 @@ public final class MemoryAndLatencyGate {
         private static HtmlNode findAfter(HtmlNode n, String tag, HtmlNode first, boolean[] seen) {
             if (n == first) seen[0] = true;
             else if (seen[0] && tag.equals(n.tag)) return n;
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 HtmlNode r = findAfter(c, tag, first, seen);
                 if (r != null) return r;
             }
@@ -298,7 +298,7 @@ public final class MemoryAndLatencyGate {
 
         private static HtmlText firstNonBlankText(HtmlNode n) {
             if (n == null) return null;
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 if (c instanceof HtmlText tx && !tx.getData().isBlank()) return tx;
                 HtmlText r = firstNonBlankText(c);
                 if (r != null) return r;
@@ -334,7 +334,7 @@ public final class MemoryAndLatencyGate {
                         li.updateTextContent("fragment " + i + " row " + k);
                         fragment.appendChild(li);
                     }
-                    t.fragmentChildren = List.copyOf(fragment.children);
+                    t.fragmentChildren = List.copyOf(fragment.children());
                     t.parent.insertBefore(fragment, t.anchor);
                 } else {
                     for (int k = t.fragmentChildren.size() - 1; k >= 0; k--) t.parent.removeChild(t.fragmentChildren.get(k));

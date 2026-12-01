@@ -40,7 +40,7 @@ class SelectorIndexOracleTest {
     private static void paths(HtmlNode n, String path, List<HtmlNode> nodes, List<String> out) {
         nodes.add(n);
         out.add(path);
-        for (int i = 0; i < n.children.size(); i++) paths(n.children.get(i), path + "/" + i, nodes, out);
+        for (int i = 0; i < n.children().size(); i++) paths(n.children().get(i), path + "/" + i, nodes, out);
     }
 
     private static List<String> matchedPaths(HtmlNode root, String selector) {
@@ -55,7 +55,7 @@ class SelectorIndexOracleTest {
     /** 複製（番号を持たない切り離しの木。索引は作りたて）と同じ結果になる。 */
     private static void assertSameAsRebuilt(HtmlDocument doc, String label) {
         HtmlNode plain = new HtmlNode(NodeType.ROOT, "root"); // 断片の根は鍵を問われるまで番号を持たない
-        for (HtmlNode child : doc.children) plain.appendChild(child.cloneNode(true));
+        for (HtmlNode child : doc.children()) plain.appendChild(child.cloneNode(true));
         assertFalse(plain.hasNodeId(), "複製は番号を持たない");
         for (String s : SELECTORS) {
             assertEquals(matchedPaths(plain, s), matchedPaths(doc, s), label + " / " + s);
@@ -82,35 +82,33 @@ class SelectorIndexOracleTest {
             paths(doc, "", nodes, new ArrayList<>());
             HtmlNode t = nodes.get(random.nextInt(nodes.size()));
             if (t == doc || t.nodeType != NodeType.ELEMENT) continue;
-            int at = random.nextInt(t.children.size() + 1);
+            int at = random.nextInt(t.children().size() + 1);
             try {
                 switch (random.nextInt(10)) {
                     case 0 -> {
                         HtmlElement e = new HtmlElement(random.nextBoolean() ? "li" : "span");
-                        e.attrs.put("class", classes[random.nextInt(classes.length)]);
-                        t.insertBefore(e, at < t.children.size() ? t.children.get(at) : null);
+                        e.putAttributeQuiet("class", classes[random.nextInt(classes.length)]);
+                        t.insertBefore(e, at < t.children().size() ? t.children().get(at) : null);
                     }
-                    case 1 -> { if (!t.children.isEmpty()) t.removeChild(t.children.get(random.nextInt(t.children.size()))); }
-                    case 2 -> t.attrs.put("class", classes[random.nextInt(classes.length)] + " " + classes[random.nextInt(classes.length)]);
-                    case 3 -> t.attrs.remove("class");
+                    case 1 -> { if (!t.children().isEmpty()) t.removeChild(t.children().get(random.nextInt(t.children().size()))); }
+                    case 2 -> t.putAttributeQuiet("class", classes[random.nextInt(classes.length)] + " " + classes[random.nextInt(classes.length)]);
+                    case 3 -> t.removeAttributeQuiet("class");
                     case 4 -> { // 同じ文書の中での移動（任意の位置へ）
                         HtmlNode m = nodes.get(random.nextInt(nodes.size()));
-                        if (m != doc && m != t && !m.contains(t) && m.parent != null) {
-                            t.insertBefore(m, at < t.children.size() ? t.children.get(at) : null);
+                        if (m != doc && m != t && !m.contains(t) && m.parent() != null) {
+                            t.insertBefore(m, at < t.children().size() ? t.children().get(at) : null);
                         }
                     }
-                    case 5 -> { // パーサ・バインディングの経路: 子の並びへ直接まとめて足す（親は呼び出し側が結ぶ）
+                    case 5 -> { // パーサ・バインディングの経路: 構築の口で子の並びへまとめて足す
                         HtmlElement li = new HtmlElement("li"), em = new HtmlElement("em");
-                        li.attrs.put("class", "on");
-                        em.attrs.put("class", "x zz");
-                        li.parent = t;
-                        em.parent = t;
-                        t.children.addAll(at, List.of(li, em));
+                        li.putAttributeQuiet("class", "on");
+                        em.putAttributeQuiet("class", "x zz");
+                        t.insertChildrenQuiet(at, List.of(li, em));
                     }
-                    case 6 -> t.children.removeIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                    case 6 -> t.removeChildrenQuietIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
                     case 7 -> t.setInnerHTML("<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
-                    case 8 -> t.attrs.put("id", random.nextBoolean() ? "a" : "z" + step);
-                    default -> { if (!t.children.isEmpty()) t.insertBefore(new HtmlElement("b"), t.children.get(0)); }
+                    case 8 -> t.putAttributeQuiet("id", random.nextBoolean() ? "a" : "z" + step);
+                    default -> { if (!t.children().isEmpty()) t.insertBefore(new HtmlElement("b"), t.children().get(0)); }
                 }
             } catch (RuntimeException rejectedByDom) {
                 // DOM が拒否した操作は木を変えない
@@ -120,7 +118,7 @@ class SelectorIndexOracleTest {
     }
 
     /**
-     * 子の並びへ直接まとめて足した（{@code addAll}。パーサ・バインディングの経路）子孫の class も、祖先の子孫 Bloom に入る。
+     * 構築の口でまとめて足した（{@code appendChildrenQuiet}。パーサ・バインディングの経路）子孫の class も、祖先の子孫 Bloom に入る。
      * 以前はこの経路だけ番号を振って兄弟を結び直すだけで祖先の子孫 Bloom へ広げず、{@code :has()} が当たりを棄却していた。
      */
     @Test
@@ -128,10 +126,8 @@ class SelectorIndexOracleTest {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<html><body><div id=\"p\"><i>0</i></div></body></html>");
         HtmlNode p = doc.getElementById("p");
         HtmlElement a = new HtmlElement("em"), b = new HtmlElement("em");
-        a.attrs.put("class", "zzz-m5-bulk");
-        a.parent = p;
-        b.parent = p;
-        p.children.addAll(List.of(a, b));
+        a.putAttributeQuiet("class", "zzz-m5-bulk");
+        p.appendChildrenQuiet(List.of(a, b));
         assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(.zzz-m5-bulk)"));
         assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(> em.zzz-m5-bulk + em)"));
     }
@@ -144,8 +140,8 @@ class SelectorIndexOracleTest {
         assertEquals(1, li2.indexInParent());
         assertEquals(1, matchedPaths(doc, "li.on + li").size());
         HtmlNode frag = HtmlParser.parseFragment("<li>a</li><li class=\"on\">b</li>", "ul");
-        assertFalse(frag.children.get(0).hasNodeId());
-        assertEquals(1, frag.children.get(1).indexInParent(), "番号の無い木でも位置は引ける");
+        assertFalse(frag.children().get(0).hasNodeId());
+        assertEquals(1, frag.children().get(1).indexInParent(), "番号の無い木でも位置は引ける");
         assertEquals(1, SelectorEngine.querySelectorAll(frag, "li + li.on").size());
     }
 

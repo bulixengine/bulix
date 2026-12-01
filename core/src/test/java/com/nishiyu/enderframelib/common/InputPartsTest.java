@@ -44,7 +44,7 @@ class InputPartsTest {
             assertTrue(select.contains(20, y1));
             assertTrue(select.press(20, y1, (owner, value) -> chosen.add(owner.key() + "=" + value)), "一覧の中の押下は解放も使う");
             assertFalse(select.isOpen());
-            assertEquals("b", s.attrs.get("value"));
+            assertEquals("b", s.getAttribute("value"));
             assertEquals(List.of("change"), events);
             assertEquals(List.of("s=b"), chosen);
 
@@ -79,7 +79,7 @@ class InputPartsTest {
             assertTrue(select.open(s));
             assertFalse(select.press(300, 230, null), "何も無い所の押下は閉じて、文書へ渡す");
             assertFalse(select.isOpen());
-            assertEquals("a", s.attrs.getOrDefault("value", "a"));
+            assertEquals("a", s.getAttributeOr("value", "a"));
         }
     }
 

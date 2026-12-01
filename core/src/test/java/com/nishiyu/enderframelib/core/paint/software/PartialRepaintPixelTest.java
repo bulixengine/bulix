@@ -66,7 +66,7 @@ class PartialRepaintPixelTest {
                         // 不透明度の層（グループ）は差分描画の対象外。同じ行を往復させ、層が無いフレームも作る
                         HtmlNode r = view.root().getNodeById("r0");
                         if (r instanceof HtmlElement e) {
-                            e.setAttribute("class", "row dim".equals(e.attrs.get("class")) ? "row" : "row dim");
+                            e.setAttribute("class", "row dim".equals(e.getAttribute("class")) ? "row" : "row dim");
                         }
                     }
                     case 2 -> {
@@ -94,7 +94,7 @@ class PartialRepaintPixelTest {
                     case 6 -> {
                         HtmlNode r = view.root().getNodeById("r" + rnd.nextInt(30));
                         if (r != null) {
-                            HtmlElement add = (HtmlElement) view.root().ownerDocument.createElement(rnd.nextBoolean() ? "div" : "span");
+                            HtmlElement add = (HtmlElement) view.root().ownerDocumentField().createElement(rnd.nextBoolean() ? "div" : "span");
                             add.setAttribute("id", "z" + step); // DOM API で作った要素は id を持たない
                             add.setAttribute("class", "row");
                             add.setTextContent("n" + step);
@@ -105,7 +105,7 @@ class PartialRepaintPixelTest {
                     case 7 -> {
                         if (!added.isEmpty()) {
                             HtmlNode gone = added.remove(rnd.nextInt(added.size()));
-                            if (gone.parent != null) gone.parent.removeChild(gone);
+                            if (gone.parent() != null) gone.parent().removeChild(gone);
                         }
                     }
                     default -> {

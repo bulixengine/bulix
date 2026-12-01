@@ -188,14 +188,14 @@ public final class BoxTreeCompiler {
      * 継承の打ち切りの規則で解き直される。
      */
     private void markViewportDependent(HtmlNode domRoot) {
-        for (HtmlNode c : domRoot.children) if (c.nodeType == NodeType.ELEMENT) markSelf(c, SELF_STYLE);
+        for (HtmlNode c : domRoot.children()) if (c.nodeType == NodeType.ELEMENT) markSelf(c, SELF_STYLE);
         java.util.ArrayDeque<BoxNode> stack = new java.util.ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
             BoxNode b = stack.pop();
             if (b.kind != BoxKind.TEXT && b.node != null && b.computed != null
                     && (b.computed.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node))) {
-                markSelf(b.node.isPseudoNode && b.node.parent != null ? b.node.parent : b.node, SELF_STYLE);
+                markSelf(b.node.isPseudoNode() && b.node.parent() != null ? b.node.parent() : b.node, SELF_STYLE);
             }
             BoxChildren kids = b.children;
             for (int c = 0, cn = kids.chunkCount(); c < cn; c++) {
@@ -207,8 +207,8 @@ public final class BoxTreeCompiler {
 
     private void markSelf(HtmlNode node, int bit) {
         self.merge(node, bit, (a, b) -> a | b);
-        for (HtmlNode cur = node; cur != null && touched.add(cur); cur = cur.parent) {
-            if (cur.parent != null) parentOfTouched.add(cur.parent);
+        for (HtmlNode cur = node; cur != null && touched.add(cur); cur = cur.parent()) {
+            if (cur.parent() != null) parentOfTouched.add(cur.parent());
         }
     }
 
@@ -228,8 +228,8 @@ public final class BoxTreeCompiler {
         try {
             for (HtmlNode c : containers) {
                 restyleBelow.add(c);
-                for (HtmlNode cur = c; cur != null && touched.add(cur); cur = cur.parent) {
-                    if (cur.parent != null) parentOfTouched.add(cur.parent);
+                for (HtmlNode cur = c; cur != null && touched.add(cur); cur = cur.parent()) {
+                    if (cur.parent() != null) parentOfTouched.add(cur.parent());
                 }
             }
             root = compileNode(domRoot, Style.DEFAULT, root, false, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
@@ -266,8 +266,8 @@ public final class BoxTreeCompiler {
             if (bit == 0) continue;
             if (ledger.frozenIs(i, ChangeKind.STYLE_SUBTREE)) restyleBelow.add(node); // 子孫を全て解き直す（容器の 2 段目と同じ仕組み）
             self.merge(node, bit, (a, b) -> a | b);
-            for (HtmlNode cur = node; cur != null && touched.add(cur); cur = cur.parent) {
-                if (cur.parent != null) parentOfTouched.add(cur.parent);
+            for (HtmlNode cur = node; cur != null && touched.add(cur); cur = cur.parent()) {
+                if (cur.parent() != null) parentOfTouched.add(cur.parent());
             }
         }
         return false;
@@ -304,8 +304,8 @@ public final class BoxTreeCompiler {
         BoxKind kind = BoxKind.of(n, style);
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
-        if (kind != BoxKind.NONE && n.parent != null
-                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(n.parent, n.parent.attrs.containsKey("open"), n)) {
+        if (kind != BoxKind.NONE && n.parent() != null
+                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(n.parent(), n.parent().hasAttribute("open"), n)) {
             kind = BoxKind.NONE;
         }
         String text = null;
@@ -313,7 +313,7 @@ public final class BoxTreeCompiler {
         BoxNode before = null, after = null, marker = null;
         Style firstLine = null, backdrop = null;
         if (kind == BoxKind.TEXT) {
-            text = TextContent.of(n.text, style, style.inherited.textTransform == com.nishiyu.enderframelib.core.css.model.CssKeywords.TextTransform.CAPITALIZE
+            text = TextContent.of(n.text(), style, style.inherited.textTransform == com.nishiyu.enderframelib.core.css.model.CssKeywords.TextTransform.CAPITALIZE
                     && TextContent.continuesWord(n));
             if (prev != null && prev.text != null && prev.text.equals(text)) text = prev.text;
         } else if (kind != BoxKind.NONE) {
@@ -414,7 +414,7 @@ public final class BoxTreeCompiler {
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。旧 {@code RenderTreeBuilder} と同じ）。 */
     private static boolean topLayerCapable(HtmlNode n) {
-        return "dialog".equals(n.tag) || n.attrs != null && n.attrs.containsKey("popover");
+        return "dialog".equals(n.tag) || n.hasAttribute("popover");
     }
 
     /** {@code ::first-line} を持てるブロックコンテナ（ブロック・インラインブロック・表のセルと見出し。旧 {@code LayoutBox.isFirstLineContainer}）。 */
@@ -465,7 +465,7 @@ public final class BoxTreeCompiler {
     /** 子の並び。前回の並びのチャンクのうち、DOM の並びが同じで触れられていないものは参照のまま使う。 */
     private BoxChildren compileChildren(HtmlNode p, Style pStyle, BoxChildren prevKids, boolean parentChanged, boolean elemRestyle,
                                         int reinherit, int selfKinds, int flow) {
-        List<HtmlNode> dom = p.children;
+        List<HtmlNode> dom = p.children();
         int n = dom.size();
         if (prevKids == null) {
             List<BoxNode> fresh = new ArrayList<>(n);
@@ -542,7 +542,7 @@ public final class BoxTreeCompiler {
             BoxChunk c = prevKids.chunk(k);
             for (int j = 0, cs = c.size(); j < cs; j++) {
                 HtmlNode a = c.get(j).node;
-                if (a.parent != p) continue;
+                if (a.parent() != p) continue;
                 for (int i = d; i < n; i++) if (dom.get(i) == a) return i;
             }
         }

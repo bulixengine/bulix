@@ -191,8 +191,8 @@ public class BoxTreeTest {
         // 描画用の木は行の原子を行の文字の後ろに足す（並びは描く順に効かない）ので、画像の子を引いて確かめる
         TestBoxes.Box image = marker.paintChildren().stream().filter(c -> "img".equals(c.node.tag)).findFirst().orElse(null);
         assertNotNull(image, "マーカーの中の画像");
-        assertTrue(marker.paintChildren().stream().noneMatch(c -> c.node.text != null && !c.node.text.isBlank()), "記号の文字は無い");
-        assertEquals(svg, image.node.attrs.get("src"));
+        assertTrue(marker.paintChildren().stream().noneMatch(c -> c.node.text() != null && !c.node.text().isBlank()), "記号の文字は無い");
+        assertEquals(svg, image.node.getAttribute("src"));
         assertEquals(12, image.w(), 0.01f);
         assertEquals(10, image.h(), 0.01f);
         assertTrue(marker.w() >= 12, "marker.w()=" + marker.w());
@@ -207,11 +207,11 @@ public class BoxTreeTest {
         String html = "<style>body{margin:0}</style><ul id=u><li id=a>a</li><li id=b>b</li></ul>";
         for (String to : new String[]{"list-style-image:url(" + svg + ")", "list-style-image:url(" + big + ")"}) {
             IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                    v -> v.root().ownerDocument.getElementById("u").setAttribute("style", to));
+                    v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", to));
         }
         IncrementalVsFullTest.assertIncrementalMatchesFull(html,
-                v -> v.root().ownerDocument.getElementById("u").setAttribute("style", "list-style-image:url(" + svg + ")"),
-                v -> v.root().ownerDocument.getElementById("u").setAttribute("style", "list-style-image:none"));
+                v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", "list-style-image:url(" + svg + ")"),
+                v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", "list-style-image:none"));
     }
 
     @Test
@@ -329,7 +329,7 @@ public class BoxTreeTest {
                 <div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div>
                 """);
         for (String id : new String[]{"a", "b", "c"}) {
-            assertTrue(TestBoxes.elements(findElement(root, id)).stream().noneMatch(c -> c.node.isPseudoNode), id);
+            assertTrue(TestBoxes.elements(findElement(root, id)).stream().noneMatch(c -> c.node.isPseudoNode()), id);
         }
         TestBoxes.Box d = findElement(root, "d");
         assertEquals("d_after", TestBoxes.elements(d).getLast().node.getId(), "空文字列の content は箱を作る");
@@ -380,7 +380,7 @@ public class BoxTreeTest {
 
     /** 要素ツリーから id で探す（display: contents の要素も見つかる）。 */
     private static TestBoxes.Box findElement(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = findElement(child, id);
             if (hit != null) return hit;
@@ -396,7 +396,7 @@ public class BoxTreeTest {
     private static String beforeText(TestBoxes.Box element) {
         List<TestBoxes.Box> pseudo = new ArrayList<>();
         for (TestBoxes.Box child : TestBoxes.elements(element)) {
-            if (child.node.isPseudoNode && child.node.getId().endsWith("_before")) pseudo.add(child);
+            if (child.node.isPseudoNode() && child.node.getId().endsWith("_before")) pseudo.add(child);
         }
         assertEquals(1, pseudo.size());
         TestBoxes.Box content = pseudo.getFirst();
