@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 
 /**
- * {@link SceneLayer} が持つ、行に置かれた断片 1 つ（文字の語、またはインライン要素の行ごとの箱。M3b-2）。
+ * {@link SceneLayer} が持つ、行に置かれた断片 1 つ（文字の片〈行の中で同じ文字の節が続く範囲。M5-4a で語から片にした〉、またはインライン要素の行ごとの箱。M3b-2）。
  * 座標は持ち主の原点の箱（{@code isOrigin} な祖先）の左上が原点。不変。
  */
 public final class SceneRun {

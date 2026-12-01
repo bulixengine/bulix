@@ -140,7 +140,7 @@ class LayerOpsTest {
         Built b = build(html, true);
         SceneLayer text = null;
         for (SceneLayer l : allLayers(b.scene.root, new ArrayList<>())) {
-            if (l.ops().runCount() > 100) text = l;
+            if (l.ops().runCount() >= 10) text = l; // 文字の命令は行の片ごと（M5-4a）: 幅 200px に 120 語で 10 行以上
         }
         assertNotNull(text, "120 語の文字の層");
         DrawOps ops = text.ops();
@@ -154,7 +154,7 @@ class LayerOpsTest {
             assertFalse(r instanceof com.nishiyu.enderframelib.core.paint.model.RenderMeta, "メタは語の表に持つ");
             assertFalse(r instanceof String s && s.contains("_txt_") && s.length() > "_txt_".length(), "描画 ID の文字列を持たない: " + r);
         }
-        assertEquals(ops.runCount(), textOps, "語ごとに 1 つの文字の命令");
+        assertEquals(ops.runCount(), textOps, "行の片ごとに 1 つの文字の命令");
         assertEquals(2, ops.metaCount(), "メタは錨の 1 つと、文字の命令が共有する 1 つだけ（行の値は命令の語）");
         assertTrue(ops.refCount() < 20, "参照の表は持ち主・接尾辞・属性・メタ・7 種の語だけ: " + ops.refCount());
         int runWords = ops.runCount() * 7;
