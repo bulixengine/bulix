@@ -138,7 +138,7 @@ class SceneEmitterIncrementalTest {
         int reused = 0;
         for (int step = 0; step < 40; step++) {
             List<HtmlNode> rows = new ArrayList<>();
-            for (HtmlNode c : list.children) if (c instanceof HtmlElement) rows.add(c);
+            for (HtmlNode c : list.children()) if (c instanceof HtmlElement) rows.add(c);
             HtmlElement row = (HtmlElement) rows.get(rnd.nextInt(rows.size()));
             HtmlElement last = (HtmlElement) rows.get(rows.size() - 1);
             String op;
@@ -197,7 +197,7 @@ class SceneEmitterIncrementalTest {
         int kept = 0;
         for (int step = 0; step < 36; step++) {
             List<HtmlNode> cards = new ArrayList<>();
-            for (HtmlNode c : grid.children) if (c instanceof HtmlElement) cards.add(c);
+            for (HtmlNode c : grid.children()) if (c instanceof HtmlElement) cards.add(c);
             HtmlElement card = (HtmlElement) cards.get(rnd.nextInt(cards.size()));
             HtmlElement other = (HtmlElement) cards.get(rnd.nextInt(cards.size()));
             String op;
@@ -446,8 +446,8 @@ class SceneEmitterIncrementalTest {
     }
 
     private static void collect(HtmlNode n, List<HtmlNode> out) {
-        if (n instanceof HtmlElement && n.parent != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
-        for (HtmlNode c : n.children) {
+        if (n instanceof HtmlElement && n.parent() != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
+        for (HtmlNode c : n.children()) {
             if (!"head".equals(c.tag) && !"style".equals(c.tag)) collect(c, out);
         }
     }

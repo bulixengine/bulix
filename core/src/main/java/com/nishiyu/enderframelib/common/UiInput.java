@@ -385,7 +385,7 @@ public class UiInput {
         if (control == null) return;
         String prev = state().lastCommittedValues.get(baseId);
         if (prev == null) {
-            prev = control.attrs.getOrDefault("value", "");
+            prev = control.getAttributeOr("value", "");
         }
         if (safeValue.equals(prev)) return;
         state().lastCommittedValues.put(baseId, safeValue);
@@ -400,7 +400,7 @@ public class UiInput {
         HtmlNode control = session.findNode(baseId);
         String prev = state().lastCommittedValues.get(baseId);
         if (prev == null && control != null) {
-            prev = control.attrs.getOrDefault("value", "");
+            prev = control.getAttributeOr("value", "");
         }
         boolean valueChanged = prev != null ? !safeText.equals(prev) : !safeText.isEmpty();
         updateInputLocally(baseId, safeText);
@@ -505,7 +505,7 @@ public class UiInput {
     }
 
     public static String controlValue(HtmlNode control) {
-        return isCheckable(control) ? Boolean.toString(control.attrs.containsKey("checked")) : control.attrs.getOrDefault("value", "");
+        return isCheckable(control) ? Boolean.toString(control.hasAttribute("checked")) : control.getAttributeOr("value", "");
     }
 
     public static boolean isCheckable(HtmlNode node) {
@@ -537,7 +537,7 @@ public class UiInput {
         if (previous != null) {
             previous.dispatchEvent(CoreEvent.pointer("pointerout", x, y, 0, 0, false, false, false, false, next));
             previous.dispatchEvent(CoreEvent.mouse("mouseout", x, y, 0, 0, false, false, false, false, next));
-            for (HtmlNode left = previous; left != null && !isInclusiveAncestor(left, next); left = left.parent) {
+            for (HtmlNode left = previous; left != null && !isInclusiveAncestor(left, next); left = left.parent()) {
                 left.dispatchEvent(CoreEvent.pointer("pointerleave", x, y, 0, 0, false, false, false, false, next));
                 left.dispatchEvent(CoreEvent.mouse("mouseleave", x, y, 0, 0, false, false, false, false, next));
             }
@@ -546,7 +546,7 @@ public class UiInput {
             next.dispatchEvent(CoreEvent.pointer("pointerover", x, y, 0, 0, false, false, false, false, previous));
             next.dispatchEvent(CoreEvent.mouse("mouseover", x, y, 0, 0, false, false, false, false, previous));
             List<HtmlNode> entered = new ArrayList<>();
-            for (HtmlNode node = next; node != null && !isInclusiveAncestor(node, previous); node = node.parent) {
+            for (HtmlNode node = next; node != null && !isInclusiveAncestor(node, previous); node = node.parent()) {
                 entered.addFirst(node);
             }
             for (HtmlNode node : entered) {
@@ -557,14 +557,14 @@ public class UiInput {
     }
 
     public static boolean isInclusiveAncestor(HtmlNode ancestor, HtmlNode node) {
-        for (HtmlNode current = node; current != null; current = current.parent) {
+        for (HtmlNode current = node; current != null; current = current.parent()) {
             if (current == ancestor) return true;
         }
         return false;
     }
 
     public static HtmlNode nearestCommonAncestor(HtmlNode first, HtmlNode second) {
-        for (HtmlNode candidate = first; candidate != null; candidate = candidate.parent) {
+        for (HtmlNode candidate = first; candidate != null; candidate = candidate.parent()) {
             if (isInclusiveAncestor(candidate, second)) return candidate;
         }
         return null;
@@ -609,7 +609,7 @@ public class UiInput {
 
             @Override
             public void executeFormAction(HtmlNode form, String actionType) {
-                String act = form.attrs.get(actionType);
+                String act = form.getAttribute(actionType);
                 if (act != null && clickSink != null) clickSink.action(act, clickedHit, button);
             }
         };
@@ -648,22 +648,22 @@ public class UiInput {
 
     private static String rangeMinMaxText(HtmlNode node, SceneLayer layer) {
         String min = layer != null ? layer.values().attr("min", "") : "";
-        if (min.isEmpty() && node != null) min = node.attrs.getOrDefault("min", "0");
+        if (min.isEmpty() && node != null) min = node.getAttributeOr("min", "0");
         String max = layer != null ? layer.values().attr("max", "") : "";
-        if (max.isEmpty() && node != null) max = node.attrs.getOrDefault("max", "100");
+        if (max.isEmpty() && node != null) max = node.getAttributeOr("max", "100");
         return "0:" + (min.isEmpty() ? "0" : min) + ":" + (max.isEmpty() ? "100" : max);
     }
 
     private static boolean hasDragHandler(SceneLayer layer, HtmlNode pressed) {
-        if (layer != null && layer.values().hasEventHandlers() && hasEvent(layer.values().attrs(), "ondrag")) return true;
-        if (pressed != null && hasEvent(pressed.attrs, "ondrag")) return true;
+        if (layer != null && layer.values().hasEventHandlers() && hasEvent(layer.values().attrs().keySet(), "ondrag")) return true;
+        if (pressed != null && hasEvent(pressed.getAttributeNames(), "ondrag")) return true;
         var custom = layer != null && layer.style != null ? layer.style.typed().custom : null;
-        return custom != null && hasEvent(custom.asMap(), "ondrag");
+        return custom != null && hasEvent(custom.asMap().keySet(), "ondrag");
     }
 
-    private static boolean hasEvent(Map<String, String> events, String eventName) {
-        if (events == null || events.isEmpty()) return false;
-        for (String key : events.keySet()) {
+    private static boolean hasEvent(java.util.Collection<String> names, String eventName) {
+        if (names == null || names.isEmpty()) return false;
+        for (String key : names) {
             if (key.equalsIgnoreCase(eventName)) return true;
         }
         return false;

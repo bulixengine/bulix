@@ -40,7 +40,7 @@ public class IncrementalBench {
                 FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         row = view.root().getNodeById("item-250");
-        list = row.parent;
+        list = row.parent();
     }
 
     /** 1 行の文字を、同じ大きさのまま差し替える。 */

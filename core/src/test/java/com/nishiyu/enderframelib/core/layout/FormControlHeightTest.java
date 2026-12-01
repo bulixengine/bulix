@@ -37,7 +37,7 @@ public class FormControlHeightTest {
     };
 
     private static TestBoxes.Box byId(TestBoxes.Box b, String id) {
-        if (b.node != null && id.equals(b.node.attrs.get("id"))) return b;
+        if (b.node != null && id.equals(b.node.getAttribute("id"))) return b;
         for (TestBoxes.Box c : b.paintChildren()) {
             TestBoxes.Box found = byId(c, id);
             if (found != null) return found;

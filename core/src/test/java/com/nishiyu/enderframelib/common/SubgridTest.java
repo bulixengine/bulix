@@ -258,12 +258,12 @@ public class SubgridTest {
                 </div>
                 """;
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("h1").setAttribute("style", "width: 90px; height: 45px;"));
+                v -> v.root().ownerDocumentField().getElementById("h1").setAttribute("style", "width: 90px; height: 45px;"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("g").setAttribute("style",
+                v -> v.root().ownerDocumentField().getElementById("g").setAttribute("style",
                         "display: grid; width: 200px; grid-template-columns: 1fr 2fr; align-items: start;"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocument.getElementById("c2").setAttribute("style", "display: grid; grid-column: 1 / span 2;"));
+                v -> v.root().ownerDocumentField().getElementById("c2").setAttribute("style", "display: grid; grid-column: 1 / span 2;"));
     }
 
     private static TestBoxes.Box layout(String html) {
@@ -273,7 +273,7 @@ public class SubgridTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.attrs.get("id"))) return box;
+        if (id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = find(child, id);
             if (hit != null) return hit;

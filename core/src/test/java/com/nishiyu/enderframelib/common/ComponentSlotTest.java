@@ -30,8 +30,8 @@ public class ComponentSlotTest {
     }
 
     private static HtmlNode byId(HtmlNode node, String id) {
-        if (node.nodeType == NodeType.ELEMENT && id.equals(node.attrs.get("id"))) return node;
-        for (HtmlNode c : node.children) {
+        if (node.nodeType == NodeType.ELEMENT && id.equals(node.getAttribute("id"))) return node;
+        for (HtmlNode c : node.children()) {
             HtmlNode hit = byId(c, id);
             if (hit != null) return hit;
         }
@@ -44,7 +44,7 @@ public class ComponentSlotTest {
 
     private static boolean anyTag(HtmlNode node, String tag) {
         if (node.nodeType == NodeType.ELEMENT && tag.equals(node.tag)) return true;
-        for (HtmlNode c : node.children) if (anyTag(c, tag)) return true;
+        for (HtmlNode c : node.children()) if (anyTag(c, tag)) return true;
         return false;
     }
 
@@ -53,7 +53,7 @@ public class ComponentSlotTest {
         HtmlNode root = parse(CARD + "<my-card id=\"h\" class=\"big\"><span slot=\"title\" id=\"t\">題名</span>本文<b id=\"b\">太</b></my-card>");
         HtmlNode host = byId(root, "h");
         assertNotNull(host);
-        assertEquals("big", host.attrs.get("class"), "ホストの属性は残る");
+        assertEquals("big", host.getAttribute("class"), "ホストの属性は残る");
         assertEquals("題名", text(byId(root, "head")));
         assertEquals("本文太", text(byId(root, "body")));
         assertFalse(anyTag(root, "slot"), "slot は残らない");
@@ -77,7 +77,7 @@ public class ComponentSlotTest {
 
     private static void collectTitles(HtmlNode node, StringBuilder out) {
         if (node.nodeType == NodeType.ELEMENT && "h3".equals(node.tag)) out.append(text(node));
-        for (HtmlNode c : node.children) collectTitles(c, out);
+        for (HtmlNode c : node.children()) collectTitles(c, out);
     }
 
     @Test
@@ -89,7 +89,7 @@ public class ComponentSlotTest {
                 """);
         assertEquals("中身", text(byId(root, "p")), "外のライト DOM が内側の slot まで運ばれる");
         assertEquals("section", byId(root, "w").tag);
-        assertEquals(byId(root, "inner"), byId(root, "w").parent, "入れ子のホストの下に定義の写しが入る");
+        assertEquals(byId(root, "inner"), byId(root, "w").parent(), "入れ子のホストの下に定義の写しが入る");
         assertFalse(anyTag(root, "slot"));
     }
 

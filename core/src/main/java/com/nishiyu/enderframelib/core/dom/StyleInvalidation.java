@@ -59,7 +59,7 @@ final class StyleInvalidation {
      * （IncrementalLayoutFuzzTest で、印済みの節の祖先が未印の状態が見つかった）。
      */
     private void markAncestorsDirtyBelow(HtmlNode node) {
-        for (HtmlNode cur = node.parent; cur != null; cur = cur.parent) s.getOrCreate(cur).markDirtyBelow();
+        for (HtmlNode cur = node.parent(); cur != null; cur = cur.parent()) s.getOrCreate(cur).markDirtyBelow();
     }
 
     /** 対話状態（{@code :hover} など）のビットが変わった要素の影響範囲を汚す。 */
@@ -156,9 +156,9 @@ final class StyleInvalidation {
         }
         dirty(parent, false);
         Set<Relation> relations = sets.forStructureChange();
-        if (parent.parent == null) relations.addAll(sets.forRootChange());
+        if (parent.parent() == null) relations.addAll(sets.forRootChange());
         if (relations.isEmpty()) return;
-        List<HtmlNode> siblings = parent.children;
+        List<HtmlNode> siblings = parent.children();
         int size = siblings.size();
         for (Relation relation : relations) {
             switch (relation) {
@@ -171,7 +171,7 @@ final class StyleInvalidation {
                     for (int i = 0; i < Math.min(changedAt, size); i++) dirty(siblings.get(i), false);
                 }
                 case ANCESTORS -> {
-                    for (HtmlNode cur = parent; cur != null; cur = cur.parent) dirty(cur, false);
+                    for (HtmlNode cur = parent; cur != null; cur = cur.parent()) dirty(cur, false);
                 }
                 case WHOLE_TREE -> markAllDirty();
                 case SELF -> dirty(parent, false);
@@ -187,17 +187,17 @@ final class StyleInvalidation {
                 case DESCENDANTS -> dirty(node, true);
                 case FOLLOWING_SIBLINGS, FOLLOWING_SIBLINGS_SUBTREE -> {
                     boolean subtree = relation == Relation.FOLLOWING_SIBLINGS_SUBTREE;
-                    List<HtmlNode> siblings = node.parent != null ? node.parent.children : List.of();
+                    List<HtmlNode> siblings = node.parent() != null ? node.parent().children() : List.of();
                     int index = siblings.indexOf(node);
                     for (int i = index + 1; index >= 0 && i < siblings.size(); i++) dirty(siblings.get(i), subtree);
                 }
                 case PRECEDING_SIBLINGS -> {
-                    List<HtmlNode> siblings = node.parent != null ? node.parent.children : List.of();
+                    List<HtmlNode> siblings = node.parent() != null ? node.parent().children() : List.of();
                     int index = siblings.indexOf(node);
                     for (int i = 0; i < index; i++) dirty(siblings.get(i), false);
                 }
                 case ANCESTORS -> {
-                    for (HtmlNode cur = node.parent; cur != null; cur = cur.parent) dirty(cur, false);
+                    for (HtmlNode cur = node.parent(); cur != null; cur = cur.parent()) dirty(cur, false);
                 }
                 case WHOLE_TREE -> markAllDirty();
             }
@@ -245,7 +245,7 @@ final class StyleInvalidation {
         }
         unscopedLog.clear();
         for (HtmlNode node : dirty) {
-            for (HtmlNode cur = node.parent; cur != null; cur = cur.parent) {
+            for (HtmlNode cur = node.parent(); cur != null; cur = cur.parent()) {
                 StateFlags flags = s.get(cur);
                 if (flags != null) {
                     flags.markStyleDirty(); s.ledger.append(cur, com.nishiyu.enderframelib.core.dom.node.ChangeKind.STYLE); // 新経路は台帳を読む

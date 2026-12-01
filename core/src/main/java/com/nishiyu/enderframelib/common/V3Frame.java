@@ -116,7 +116,7 @@ final class V3Frame {
         ChangeLedger recalc = null;
         for (SceneLayer n : nodes) {
             HtmlNode el = n.node;
-            if (el == null || el.isPseudoNode) continue;
+            if (el == null || el.isPseudoNode()) continue;
             AnchorScroll a = n.follow;
             RememberedScroll known = remembered.get(el);
             RememberedScroll now = SceneAnchorFollow.snapshot(a, scroll);
@@ -245,7 +245,7 @@ final class V3Frame {
         com.nishiyu.enderframelib.core.box.BoxNode b = pipeline != null ? pipeline.boxRoot() : null;
         if (b == null || node == null) return null;
         java.util.ArrayDeque<HtmlNode> path = new java.util.ArrayDeque<>();
-        for (HtmlNode cur = node; cur != null && cur != b.node; cur = cur.parent) path.push(cur);
+        for (HtmlNode cur = node; cur != null && cur != b.node; cur = cur.parent()) path.push(cur);
         HtmlNode parent = b.node;
         for (HtmlNode cur : path) {
             int i = parent == null ? -1 : cur.indexInParent(); // cur.parent == parent。子の並びが保つ位置（O(1)）

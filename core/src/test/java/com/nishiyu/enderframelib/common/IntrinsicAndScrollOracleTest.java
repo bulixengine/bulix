@@ -25,7 +25,7 @@ class IntrinsicAndScrollOracleTest {
             if (legendClass != null) ((HtmlElement) v.root().getNodeById("lg")).setAttribute("class", legendClass);
             v.frame(1016, be, true);
             if (bodyClass != null) {
-                ((HtmlElement) v.root().getNodeById("f").parent).setAttribute("class", bodyClass);
+                ((HtmlElement) v.root().getNodeById("f").parent()).setAttribute("class", bodyClass);
                 v.frame(1032, be, true);
             }
             assertNull(FrameOracle.firstDifference(v), legendClass + " / " + bodyClass);
@@ -42,7 +42,7 @@ class IntrinsicAndScrollOracleTest {
         try (StandaloneHost v = new StandaloneHost("<div id=a><div id=b>q</div>\n</div><p>x</p>", 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             var b = v.root().getNodeById("b");
-            b.parent.removeChild(b);
+            b.parent().removeChild(b);
             v.frame(1016, be, true);
             assertNull(FrameOracle.firstDifference(v));
         }

@@ -73,7 +73,7 @@ class StyleMemoTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String cls) {
-        if (box.node != null && cls.equals(box.node.attrs.get("class"))) return box;
+        if (box.node != null && cls.equals(box.node.getAttribute("class"))) return box;
         for (var child : com.nishiyu.enderframelib.common.TestBoxes.elements(box)) {
             var hit = find(child, cls);
             if (hit != null) return hit;

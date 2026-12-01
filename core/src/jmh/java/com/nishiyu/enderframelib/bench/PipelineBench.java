@@ -46,7 +46,7 @@ public class PipelineBench {
 
     private static HtmlNode firstButton(HtmlNode n) {
         if ("button".equals(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode r = firstButton(c);
             if (r != null) return r;
         }

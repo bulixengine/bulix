@@ -89,11 +89,11 @@ public final class PipelineProfileMain {
         if (el == null) {
             for (String sel : new String[]{"td", "label", "button", "li", "span", "b", "div"}) {
                 for (var c : view.root().querySelectorAll(sel)) {
-                    if (c instanceof HtmlNode hn && !hn.children.isEmpty() && hn.children.get(0) instanceof HtmlText t0 && !t0.getData().isBlank()) return t0;
+                    if (c instanceof HtmlNode hn && !hn.children().isEmpty() && hn.children().get(0) instanceof HtmlText t0 && !t0.getData().isBlank()) return t0;
                 }
             }
         }
-        if (el == null || el.children.isEmpty() || !(el.children.get(0) instanceof HtmlText t)) return null;
+        if (el == null || el.children().isEmpty() || !(el.children().get(0) instanceof HtmlText t)) return null;
         return t;
     }
 }

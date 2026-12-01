@@ -135,25 +135,25 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         HtmlNode el = new HtmlNode("div");
 
         test("Attributes should not be present initially", () -> {
-            assertFalseWpt(el.attrs.containsKey("title"), "attribute 'title' initially absent");
-            assertFalseWpt(el.attrs.containsKey("data-custom"), "attribute 'data-custom' initially absent");
+            assertFalseWpt(el.hasAttribute("title"), "attribute 'title' initially absent");
+            assertFalseWpt(el.hasAttribute("data-custom"), "attribute 'data-custom' initially absent");
         });
 
         test("Setting an attribute reflects in hasAttribute and getAttribute", () -> {
-            el.attrs.put("title", "tooltip");
-            assertTrueWpt(el.attrs.containsKey("title"), "attribute 'title' present after put");
-            assertEqualsWpt("tooltip", el.attrs.get("title"), "attribute value matches");
+            el.putAttributeQuiet("title", "tooltip");
+            assertTrueWpt(el.hasAttribute("title"), "attribute 'title' present after put");
+            assertEqualsWpt("tooltip", el.getAttribute("title"), "attribute value matches");
         });
 
         test("Empty attribute value is still considered present", () -> {
-            el.attrs.put("disabled", "");
-            assertTrueWpt(el.attrs.containsKey("disabled"), "empty attribute is present");
-            assertEqualsWpt("", el.attrs.get("disabled"), "empty attribute value is empty string");
+            el.putAttributeQuiet("disabled", "");
+            assertTrueWpt(el.hasAttribute("disabled"), "empty attribute is present");
+            assertEqualsWpt("", el.getAttribute("disabled"), "empty attribute value is empty string");
         });
 
         test("Removing an attribute reflects in hasAttribute", () -> {
-            el.attrs.remove("title");
-            assertFalseWpt(el.attrs.containsKey("title"), "attribute 'title' absent after remove");
+            el.removeAttributeQuiet("title");
+            assertFalseWpt(el.hasAttribute("title"), "attribute 'title' absent after remove");
         });
     }
 
@@ -168,7 +168,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         HtmlNode parent = new HtmlNode("div");
 
         test("Newly created element has empty childNodes", () -> {
-            assertEqualsWpt(0, parent.children.size(), "initial children count is 0");
+            assertEqualsWpt(0, parent.children().size(), "initial children count is 0");
         });
 
         HtmlNode first = new HtmlNode("header");
@@ -180,27 +180,27 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             parent.appendChild(second);
             parent.appendChild(third);
 
-            assertEqualsWpt(3, parent.children.size(), "children count is 3");
-            assertEqualsWpt(first, parent.children.get(0), "first child");
-            assertEqualsWpt(second, parent.children.get(1), "second child");
-            assertEqualsWpt(third, parent.children.get(2), "third child");
-            assertEqualsWpt(parent, first.parent, "child parent link established");
+            assertEqualsWpt(3, parent.children().size(), "children count is 3");
+            assertEqualsWpt(first, parent.children().get(0), "first child");
+            assertEqualsWpt(second, parent.children().get(1), "second child");
+            assertEqualsWpt(third, parent.children().get(2), "third child");
+            assertEqualsWpt(parent, first.parent(), "child parent link established");
         });
 
         test("removeChild removes node and unlinks parent", () -> {
             parent.removeChild(second);
-            assertEqualsWpt(2, parent.children.size(), "children count is now 2");
-            assertEqualsWpt(first, parent.children.get(0), "first child remains");
-            assertEqualsWpt(third, parent.children.get(1), "third child shifted to index 1");
-            assertEqualsWpt(null, second.parent, "removed child parent link cleared");
+            assertEqualsWpt(2, parent.children().size(), "children count is now 2");
+            assertEqualsWpt(first, parent.children().get(0), "first child remains");
+            assertEqualsWpt(third, parent.children().get(1), "third child shifted to index 1");
+            assertEqualsWpt(null, second.parent(), "removed child parent link cleared");
         });
 
         test("prependChild inserts node at the beginning", () -> {
             HtmlNode pre = new HtmlNode("nav");
             parent.prependChild(pre);
-            assertEqualsWpt(3, parent.children.size(), "children count is 3 after prepend");
-            assertEqualsWpt(pre, parent.children.get(0), "prepended node is at index 0");
-            assertEqualsWpt(first, parent.children.get(1), "previous index 0 shifted to 1");
+            assertEqualsWpt(3, parent.children().size(), "children count is 3 after prepend");
+            assertEqualsWpt(pre, parent.children().get(0), "prepended node is at index 0");
+            assertEqualsWpt(first, parent.children().get(1), "previous index 0 shifted to 1");
         });
     }
 
@@ -721,7 +721,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testMutationObserver() {
         com.nishiyu.enderframelib.core.dom.node.HtmlElement root = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
-        root.ownerDocument = new com.nishiyu.enderframelib.core.dom.node.HtmlDocument();
+        root.setOwnerDocumentQuiet(new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
         java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
 
         com.nishiyu.enderframelib.api.dom.MutationObserver observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create(
@@ -871,7 +871,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     /** DOM Standard の Node.contains(other) アルゴリズム */
     private static boolean nodeContains(HtmlNode node, HtmlNode other) {
         if (node == null || other == null) return false;
-        for (HtmlNode cur = other; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = other; cur != null; cur = cur.parent()) {
             if (cur == node) return true;
         }
         return false;

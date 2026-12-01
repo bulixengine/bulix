@@ -142,7 +142,7 @@ class EngineViewHostTest {
             v.edits().hover("");
             assertNull(v.interactionState().hoveredNode(), "空の ID で外す");
 
-            v.findNode("a").attrs.put("inert", "");
+            v.findNode("a").putAttributeQuiet("inert", "");
             v.interactionState().markAllDirty();
             v.flushInvalidation();
             v.edits().hover("a");

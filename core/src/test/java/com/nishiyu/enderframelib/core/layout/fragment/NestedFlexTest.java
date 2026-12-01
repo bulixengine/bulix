@@ -64,7 +64,7 @@ class NestedFlexTest {
             cache.trackPerBox(true);
             v.frame();
             String leaf = "leaf-" + "0".repeat(depth + 1);
-            ((HtmlText) v.byId(leaf).children.get(0)).setData("leaf changed to a noticeably longer text");
+            ((HtmlText) v.byId(leaf).children().get(0)).setData("leaf changed to a noticeably longer text");
             v.frame();
             LayoutCache.Stats st = cache.stats();
             assertEquals(0, st.slotEvictions, "depth " + depth + ": " + st);
@@ -78,7 +78,7 @@ class NestedFlexTest {
             assertSame(before, v.layout.root());
 
             // 同じ葉を元へ戻すと、前回の結果のどれかに当たり得るが、少なくとも再測定は箱あたり上限以下
-            ((HtmlText) v.byId(leaf).children.get(0)).setData("leaf " + "0".repeat(depth + 1) + " text");
+            ((HtmlText) v.byId(leaf).children().get(0)).setData("leaf " + "0".repeat(depth + 1) + " text");
             v.frame();
             assertMaxPerBox(v.boxRoot, cache, MAX_LAYOUTS_PER_BOX, 1, "depth " + depth + " 戻し");
         }

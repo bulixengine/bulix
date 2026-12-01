@@ -268,7 +268,7 @@ flowchart TD
 | **M8** | CSS の値を文字列で分割する自前の関数 | 8（新しく書かない。`CssSyntax` を使う） |
 | **M1拡張** | シングルトンの static フィールドに持つ画面・セッション単位のコールバック | 0 |
 | **M1拡張** | コマンド定義クラス内のサーバー状態コレクション | 0 |
-| **DOM直書き** | `node/`・パーサ・直列化以外の `.attrs.put` / `.attrs.remove` 直接呼び出し | 0 |
+| **DOM直書き** | `node/`・パーサ・直列化以外の、知らせを出さない属性の書き込み（`putAttributeQuiet` / `removeAttributeQuiet`）。節の欄そのものは `core.dom.node` の外から見えない（M5-4 ①） | 0 |
 | **R6** | シーン・表示リスト生成の一群（`SceneEmitter`・`BoxItemPainter` ほか）の `Pattern.compile` の数（型付き値と `CssSyntax` を使う） | 0 |
 
 指標の外にも、次を同じテストで検査している。

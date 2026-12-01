@@ -71,19 +71,19 @@ final class Counters {
             if (!listItem) return;
             int i = innermost(LIST_ITEM);
             increment(LIST_ITEM, i >= 0 && reversed.contains(i) ? -1 : 1);
-            Integer v = node.attrs.containsKey("value") ? parseInt(node.attrs.get("value")) : null;
+            Integer v = node.hasAttribute("value") ? parseInt(node.getAttribute("value")) : null;
             if (v != null) set(LIST_ITEM, v);
             return;
         }
         Map<String, Integer> resets = parseList(rs, 0);
         boolean ol = ElementTraits.isOrderedList(node.tag);
-        if (resets.containsKey(LIST_ITEM) && ol && node.attrs.containsKey("start")) {
-            Integer start = parseInt(node.attrs.get("start"));
+        if (resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("start")) {
+            Integer start = parseInt(node.getAttribute("start"));
             if (start != null) resets.put(LIST_ITEM, start - 1);
         }
-        boolean rev = resets.containsKey(LIST_ITEM) && ol && node.attrs.containsKey("reversed");
+        boolean rev = resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("reversed");
         if (rev) {
-            Integer start = node.attrs.containsKey("start") ? parseInt(node.attrs.get("start")) : null;
+            Integer start = node.hasAttribute("start") ? parseInt(node.getAttribute("start")) : null;
             resets.put(LIST_ITEM, (start != null ? start : listItemChildren(node)) + 1);
         }
         for (var r : resets.entrySet()) {
@@ -97,8 +97,8 @@ final class Counters {
         }
         increments.forEach(this::increment);
         Map<String, Integer> sets = parseList(set, 0);
-        if (listItem && !sets.containsKey(LIST_ITEM) && node.attrs.containsKey("value")) {
-            Integer v = parseInt(node.attrs.get("value"));
+        if (listItem && !sets.containsKey(LIST_ITEM) && node.hasAttribute("value")) {
+            Integer v = parseInt(node.getAttribute("value"));
             if (v != null) sets.put(LIST_ITEM, v);
         }
         sets.forEach(this::set);
@@ -106,7 +106,7 @@ final class Counters {
 
     private static int listItemChildren(HtmlNode list) {
         int count = 0;
-        for (HtmlNode c : list.children) if (c.nodeType == NodeType.ELEMENT && "li".equalsIgnoreCase(c.tag)) count++;
+        for (HtmlNode c : list.children()) if (c.nodeType == NodeType.ELEMENT && "li".equalsIgnoreCase(c.tag)) count++;
         return count;
     }
 

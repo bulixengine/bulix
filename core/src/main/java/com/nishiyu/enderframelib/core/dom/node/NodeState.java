@@ -24,12 +24,15 @@ public abstract class NodeState {
      * attrs を真のデータソース（Single Source of Truth）とする。id の増減はドキュメントの索引に反映される。
      * テキスト・コメントの節は子を持てず、属性もほぼ持たない（鍵の {@code id} だけ）ので、共有の空の不変の表を指し、
      * 最初に書くときに作る（A16②: 節ごとに表 2 つ・64 バイトを確保していた）。書き込みは {@link #attrsForWrite()} を通す
-     * （共有の空の表へ直接 {@code put} すると {@link UnsupportedOperationException}）。読み取りは従来どおりこの欄。
+     * （共有の空の表へ直接 {@code put} すると {@link UnsupportedOperationException}）。
+     *
+     * <p>欄（属性の表・子の並び・親・文字・文書・印）はこのパッケージの中だけが触り、外は下の読む口と書く口を通す（M5-4 ①。
+     * 表現を替えられるようにするため。欄を公開に戻すと {@code ArchitectureHealthTest#domNodeFieldsStayHidden} が落とす）。</p>
      */
-    public Map<String, String> attrs;
+    Map<String, String> attrs;
 
     /** 書き込める属性の表（テキスト・コメントの節はここで初めて作る）。 */
-    public Map<String, String> attrsForWrite() {
+    Map<String, String> attrsForWrite() {
         Map<String, String> a = attrs;
         if (a == NO_ATTRS) attrs = a = new AttributeMap(self());
         return a;
@@ -43,12 +46,165 @@ public abstract class NodeState {
         return attrs instanceof AttributeMap map && map.hasEventAttribute();
     }
 
-    /** 子の増減は、接続中のドキュメントの id 索引に反映される（{@code children} を直接触る経路も含む）。 */
-    public final List<HtmlNode> children;
-    public String text = "";
-    public HtmlNode parent = null;
-    public HtmlDocument ownerDocument = null;
-    public boolean isPseudoNode = false;
+    /**
+     * 子の並び（要素・文書・断片は {@link ChildList}、文字・コメントの節は共有の空の並び）。子の増減は、接続中のドキュメントの
+     * id 索引・番号・セレクタの索引に反映される。外へは読み取り専用で渡し（{@link #children()}）、変更は DOM の木の操作か
+     * 下の構築の口を通す。
+     */
+    final List<HtmlNode> children;
+    String text = "";
+    HtmlNode parent = null;
+    HtmlDocument ownerDocument = null;
+    boolean isPseudoNode = false;
+
+    // ---- 読む口（M5-4 ①） ----
+
+    /** 親（子の並びに載らない仮想の節の親も含む）。無ければ null。 */
+    public final HtmlNode parent() {
+        return parent;
+    }
+
+    /** 子の並び（読み取り専用。変える操作は {@link UnsupportedOperationException}）。 */
+    public final List<HtmlNode> children() {
+        return children;
+    }
+
+    /** 文字・コメントの節の中身（要素では空か、描画が作る仮想の節が持つ文字）。 */
+    public final String text() {
+        return text;
+    }
+
+    /** 作られた文書（{@code createElement} などで結んだもの。親を辿らない。DOM の {@code ownerDocument} は {@link HtmlNode#getOwnerDocument}）。 */
+    public final HtmlDocument ownerDocumentField() {
+        return ownerDocument;
+    }
+
+    /** 描画が作る疑似要素（{@code ::before} など）の節か。 */
+    public final boolean isPseudoNode() {
+        return isPseudoNode;
+    }
+
+    /** 属性 {@code name} の値。無ければ {@code fallback}。 */
+    public final String getAttributeOr(String name, String fallback) {
+        String v = attrs.get(name);
+        return v != null ? v : fallback;
+    }
+
+    /** 属性の数。{@link #attributeName}・{@link #attributeValue} と合わせて、表を作らずに順に読む。 */
+    public final int attributeCount() {
+        return attrs.size();
+    }
+
+    /** {@code i} 番目（書いた順）の属性の名前。 */
+    public final String attributeName(int i) {
+        if (attrs instanceof AttributeMap m) return m.nameAt(i);
+        throw new IndexOutOfBoundsException(i);
+    }
+
+    /** {@code i} 番目（書いた順）の属性の値。 */
+    public final String attributeValue(int i) {
+        if (attrs instanceof AttributeMap m) return m.valueAt(i);
+        throw new IndexOutOfBoundsException(i);
+    }
+
+    /** 属性の写し（書いた順。書き換えても節に効かない）。 */
+    public final Map<String, String> attributesCopy() {
+        return new java.util.LinkedHashMap<>(attrs);
+    }
+
+    // ---- 構築の口（解析・複製・バインディング・描画の仮想の節。M5-4 ①） ----
+    // DOM の操作（appendChild・setAttribute ほか）と違い、MutationObserver の記録と文書への変化の知らせを出さない。
+    // id 索引・番号・セレクタの索引は子の並びと属性の表が保つ（以前の欄への直接の書き込みと同じ）。
+
+    /** 子の並びを変える（文字・コメントの節は子を持てない）。 */
+    final ChildList childList() {
+        if (children instanceof ChildList c) return c;
+        throw new UnsupportedOperationException("文字・コメントの節は子を持てない: " + nodeType);
+    }
+
+    /** {@code child} の親をこの節にして、子の並びの末尾へ足す（前の親の並びからは外さない。外すのは呼ぶ側）。 */
+    public final void appendChildQuiet(HtmlNode child) {
+        child.parent = self();
+        childList().append(child);
+    }
+
+    /** {@code child} の親をこの節にして、子の並びの {@code index} へ足す。 */
+    public final void insertChildQuiet(int index, HtmlNode child) {
+        child.parent = self();
+        childList().insert(index, child);
+    }
+
+    /** {@code kids} の親をこの節にして、子の並びの末尾へまとめて足す（{@code kids} は足す前に写す）。 */
+    public final void appendChildrenQuiet(java.util.Collection<? extends HtmlNode> kids) {
+        insertChildrenQuiet(children.size(), kids);
+    }
+
+    /** {@code kids} の親をこの節にして、子の並びの {@code index} へまとめて足す（{@code kids} は足す前に写す）。 */
+    public final void insertChildrenQuiet(int index, java.util.Collection<? extends HtmlNode> kids) {
+        List<HtmlNode> copy = new java.util.ArrayList<>(kids);
+        for (HtmlNode k : copy) k.parent = self();
+        childList().insertAll(index, copy);
+    }
+
+    /** {@code index} の子を並びから外して返す（子の親は残す。別の親へ移っていなければ外れた扱いにする）。 */
+    public final HtmlNode removeChildQuiet(int index) {
+        return childList().removeAt(index);
+    }
+
+    /** {@code child} を並びから外す（載っていなければ false）。子の親は残す。 */
+    public final boolean removeChildQuiet(HtmlNode child) {
+        return children instanceof ChildList c && c.removeNode(child);
+    }
+
+    /** {@code filter} に当たる子を並びから外す。 */
+    public final boolean removeChildrenQuietIf(java.util.function.Predicate<? super HtmlNode> filter) {
+        return children instanceof ChildList c && c.removeWhere(filter);
+    }
+
+    /** 子を全て並びから外す。 */
+    public final void clearChildrenQuiet() {
+        if (children instanceof ChildList c) c.removeEvery();
+    }
+
+    /** 親の並びから外し、親を消す。 */
+    public final void detachQuiet() {
+        HtmlNode p = parent;
+        if (p != null) p.removeChildQuiet(self());
+        parent = null;
+    }
+
+    /**
+     * 親を結ぶだけで、親の子の並びには載せない（描画・展開が作る仮想の節と、並びへ載せる前に親を決める経路。
+     * null で外す）。
+     */
+    public final void setParentQuiet(HtmlNode p) {
+        parent = p;
+    }
+
+    /** 文字の中身を書く（知らせない。DOM の書き換えは {@code HtmlText#setData}・{@code setTextContent}）。 */
+    public final void setTextQuiet(String t) {
+        text = t;
+    }
+
+    /** 属性を書く（知らせない。id・class の索引は属性の表が保つ）。 */
+    public final void putAttributeQuiet(String name, String value) {
+        attrsForWrite().put(name, value);
+    }
+
+    /** 属性を消す（知らせない）。消した値（無ければ null）。 */
+    public final String removeAttributeQuiet(String name) {
+        return attrs.isEmpty() ? null : attrs.remove(name);
+    }
+
+    /** 作られた文書を結ぶ（親を辿らない欄）。 */
+    public final void setOwnerDocumentQuiet(HtmlDocument doc) {
+        ownerDocument = doc;
+    }
+
+    /** 描画が作る疑似要素の節の印を付ける。 */
+    public final void markPseudoNode() {
+        isPseudoNode = true;
+    }
 
     /**
      * まれにしか使わない欄（A16②: 節 1 つの大きさを 112 → 80 バイトにするため、使うときだけ作る）。
@@ -303,7 +459,17 @@ public abstract class NodeState {
     int attrVersion, nonStyleAttrVer;
 
     /** 数値バインディングの直接書き込み値を持つ節の重ね先（無ければ null）。 */
-    public InlineStyleOverlay inlineOverlay;
+    private InlineStyleOverlay inlineOverlay;
+
+    /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
+    public final InlineStyleOverlay inlineOverlay() {
+        return inlineOverlay;
+    }
+
+    /** 直接書き込み値の重ね先を結ぶ（null で外す）。 */
+    public final void setInlineOverlay(InlineStyleOverlay overlay) {
+        inlineOverlay = overlay;
+    }
 
     /** 直接書き込み値が変わった。属性は変わらないが、属性に依存する算出結果の使い回しは捨てさせる。 */
     public void touchInlineOverlay() {

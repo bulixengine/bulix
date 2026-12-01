@@ -84,7 +84,7 @@ class HostSyntaxTest {
                 "<div><p id=\"t\" " + attrName + "=\"" + expr + "\">x</p></div>");
         new ReactiveDomBinder().sync(root, values, Map.of(), Set.of(TemplateDeps.ALWAYS));
         var p = com.nishiyu.enderframelib.core.css.SelectorMatcher.SelectorEngine.querySelectorAll(root, "#t").get(0);
-        return p.attrs.containsKey("hidden");
+        return p.hasAttribute("hidden");
     }
 
     @Test

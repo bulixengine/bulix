@@ -106,7 +106,7 @@ class SvgStyleCascadeTest {
 
     private static HtmlNode find(HtmlNode n, String tag) {
         if (tag.equals(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode h = find(c, tag);
             if (h != null) return h;
         }

@@ -18,10 +18,8 @@ import org.junit.jupiter.api.Test;
  */
 class ChildListIndexTest {
 
-    private static HtmlElement child(HtmlNode parent, String tag) {
-        HtmlElement e = new HtmlElement(tag);
-        e.parent = parent; // 子の並びを直接触る経路では、親は呼び出し側が結ぶ
-        return e;
+    private static HtmlElement el(String tag) {
+        return new HtmlElement(tag);
     }
 
     private static void assertExact(HtmlNode parent, List<HtmlNode> removed) {
@@ -42,32 +40,35 @@ class ChildListIndexTest {
 
         p.insertBefore(new HtmlElement("b"), p.children.get(0));                 // 先頭へ挿入
         assertExact(p, gone);
-        p.children.add(3, child(p, "u"));                                         // 途中へ直接
+        p.insertChildQuiet(3, el("u"));                                           // 途中へ構築の口で
         assertExact(p, gone);
-        p.children.addAll(2, List.of(child(p, "s"), child(p, "s")));              // 途中へまとめて
+        p.insertChildrenQuiet(2, List.of(el("s"), el("s")));                      // 途中へまとめて
         assertExact(p, gone);
-        p.children.addAll(List.of(child(p, "q")));                                // 末尾へ 1 個
+        p.appendChildrenQuiet(List.of(el("q")));                                  // 末尾へ 1 個
+        assertExact(p, gone);
+        p.appendChildQuiet(el("q"));                                              // 末尾へ
         assertExact(p, gone);
         gone.add(p.children.get(4));
         p.removeChild(p.children.get(4));                                         // 途中を外す
         assertExact(p, gone);
         gone.add(p.children.get(0));
-        p.children.remove(p.children.get(0));                                     // 節で外す
+        p.removeChildQuiet(p.children.get(0));                                    // 節で外す
         assertExact(p, gone);
-        HtmlNode replaced = p.children.set(2, child(p, "em"));                    // 置き換え
-        gone.add(replaced);
+        gone.add(p.removeChildQuiet(2));                                          // 位置で外して置き換える
+        p.insertChildQuiet(2, el("em"));
         assertExact(p, gone);
-        p.children.removeIf(n -> n.tag.equals("s"));                              // 条件で外す
-        assertExact(p, gone);
-        List<HtmlNode> before = new ArrayList<>(p.children);
-        p.children.subList(1, 3).clear();                                         // 範囲で外す
-        gone.addAll(before.subList(1, 3));
+        p.removeChildrenQuietIf(n -> n.tag.equals("s"));                          // 条件で外す
         assertExact(p, gone);
         HtmlNode moved = p.children.get(0);
         p.appendChild(moved);                                                     // 同じ親の中で末尾へ移す
         assertExact(p, gone);
+        HtmlNode last = p.children.get(p.children.size() - 1);
+        last.detachQuiet();                                                       // 親の並びから外し、親を消す
+        gone.add(last);
+        assertNull(last.parent);
+        assertExact(p, gone);
         gone.addAll(p.children);
-        p.children.clear();
+        p.clearChildrenQuiet();
         assertExact(p, gone);
     }
 
@@ -84,8 +85,14 @@ class ChildListIndexTest {
                 case 1 -> p.appendChild(new HtmlElement("li"));
                 case 2 -> { if (n > 0) { HtmlNode r = p.children.get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
-                case 4 -> p.children.add(random.nextInt(n + 1), child(p, "li"));
-                default -> { if (n > 0) gone.add(p.children.set(random.nextInt(n), child(p, "li"))); }
+                case 4 -> p.insertChildQuiet(random.nextInt(n + 1), el("li"));
+                default -> {
+                    if (n > 0) {
+                        int at = random.nextInt(n);
+                        gone.add(p.removeChildQuiet(at));
+                        p.insertChildQuiet(at, el("li"));
+                    }
+                }
             }
             assertExact(p, gone);
         }
@@ -109,13 +116,12 @@ class ChildListIndexTest {
         assertEquals(1, z.parent.children.get(1).siblingIndex);
         assertEquals(List.of(z.parent.parent), SelectorEngine.querySelectorAll(doc, "p:has(.k)"), "祖先の子孫 Bloom に入る");
 
-        // 子の並びを直接触る呼び出しの同じ順
+        // 構築の口で同じ順（新しい親へまとめて足してから古い並びを空にする）
         HtmlDocument d2 = (HtmlDocument) HtmlParser.parseDocument("<div id=\"a\"><i id=\"x\"></i><i id=\"y\"></i></div><div id=\"b\"><u></u></div>");
         HtmlNode a = d2.getElementById("a"), b = d2.getElementById("b");
         List<HtmlNode> moving = new ArrayList<>(a.children);
-        for (HtmlNode c : moving) c.parent = b;
-        b.children.addAll(moving);
-        a.children.clear();
+        b.appendChildrenQuiet(moving);
+        a.clearChildrenQuiet();
         assertTrue(a.children.isEmpty());
         assertExact(b, List.of());
         for (HtmlNode c : moving) {
@@ -138,7 +144,7 @@ class ChildListIndexTest {
                 case 1 -> p.insertBefore(new HtmlText("t"), n == 0 ? null : p.children.get(random.nextInt(n)));
                 case 2 -> { if (n > 0) p.removeChild(p.children.get(random.nextInt(n))); }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
-                default -> p.children.add(random.nextInt(n + 1), child(p, "b"));
+                default -> p.insertChildQuiet(random.nextInt(n + 1), el("b"));
             }
             for (int i = 0; i < p.children.size(); i++) {
                 if (!(p.children.get(i) instanceof HtmlElement e)) continue;
@@ -152,5 +158,43 @@ class ChildListIndexTest {
         HtmlElement detached = new HtmlElement("i");
         assertNull(detached.getPreviousElementSibling());
         assertNull(detached.getNextElementSibling());
+    }
+
+    /**
+     * 外へ渡す子の並び（{@link NodeState#children()}）は読み取り専用で、{@code List} の変える操作は全て
+     * {@link UnsupportedOperationException} になり、並びも位置も変えない（M5-4 ①。変更の入口は DOM の木の操作と構築の口だけ）。
+     */
+    @Test
+    void childrenViewRejectsEveryListMutation() {
+        HtmlElement p = new HtmlElement("ol");
+        for (int i = 0; i < 4; i++) p.appendChild(new HtmlElement("li"));
+        List<HtmlNode> kids = p.children();
+        List<HtmlNode> before = new ArrayList<>(kids);
+        HtmlNode extra = new HtmlElement("li");
+        List<Runnable> mutations = List.of(
+                () -> kids.add(extra),
+                () -> kids.add(0, extra),
+                () -> kids.addAll(List.of(extra)),
+                () -> kids.addAll(1, List.of(extra, new HtmlElement("li"))),
+                () -> kids.set(0, extra),
+                () -> kids.remove(0),
+                () -> kids.remove(before.get(1)),
+                () -> kids.removeIf(n -> true),
+                () -> kids.removeAll(List.of(before.get(0))),
+                () -> kids.retainAll(List.of()),
+                () -> kids.clear(),
+                () -> kids.subList(1, 3).clear(),
+                () -> kids.replaceAll(n -> extra),
+                () -> kids.sort((x, y) -> 0),
+                () -> { var it = kids.iterator(); it.next(); it.remove(); },
+                () -> { var it = kids.listIterator(); it.next(); it.set(extra); });
+        for (int i = 0; i < mutations.size(); i++) {
+            assertThrows(UnsupportedOperationException.class, mutations.get(i)::run, "変える操作 " + i);
+            assertEquals(before, kids, "操作 " + i + " の後も並びは変わらない");
+            assertExact(p, List.of());
+            for (HtmlNode k : before) assertSame(p, k.parent());
+        }
+        assertNull(extra.parent(), "足そうとした節は結ばれない");
+        assertThrows(UnsupportedOperationException.class, () -> new HtmlText("t").appendChildQuiet(extra), "文字の節は子を持てない");
     }
 }

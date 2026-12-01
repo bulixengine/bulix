@@ -28,7 +28,7 @@ class CustomTagExpanderSpiTest {
 
     private static HtmlNode find(HtmlNode n, String tag) {
         if (tag.equals(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode r = find(c, tag);
             if (r != null) return r;
         }
@@ -50,15 +50,15 @@ class CustomTagExpanderSpiTest {
     void registeredMacroReplacesTheSubtreeAndIsCaseInsensitive() {
         withContext(h -> h.withTagMacro("X-Card", src -> {
             HtmlNode d = new HtmlElement("section");
-            d.attrs.put("data-from", src.attrs.getOrDefault("name", ""));
+            d.putAttributeQuiet("data-from", src.getAttributeOr("name", ""));
             return List.of(d);
         }), () -> {
             HtmlNode root = expandedDoc("<div><x-card name=\"a\"></x-card></div>");
             assertNull(find(root, "x-card"));
             HtmlNode s = find(root, "section");
             assertNotNull(s);
-            assertEquals("a", s.attrs.get("data-from"));
-            assertSame(find(root, "div"), s.parent, "親が付け替わること");
+            assertEquals("a", s.getAttribute("data-from"));
+            assertSame(find(root, "div"), s.parent(), "親が付け替わること");
         });
     }
 

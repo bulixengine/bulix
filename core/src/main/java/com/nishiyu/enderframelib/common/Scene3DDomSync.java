@@ -94,7 +94,7 @@ public final class Scene3DDomSync {
             out.add(n);
             return;
         }
-        List<HtmlNode> ch = n.children;
+        List<HtmlNode> ch = n.children();
         for (int i = 0, cn = ch.size(); i < cn; i++) find(ch.get(i), out);
     }
 
@@ -126,7 +126,7 @@ public final class Scene3DDomSync {
         }
 
         void sync(HtmlNode scene) {
-            int ss = hash(scene.attrs);
+            int ss = hash(scene);
             if (ss != sceneSig) {
                 sceneSig = ss;
                 applyScene(scene);
@@ -141,7 +141,7 @@ public final class Scene3DDomSync {
         }
 
         private void walk(HtmlNode parent, int parentNode, Elem parentElem) {
-            for (HtmlNode c : parent.children) {
+            for (HtmlNode c : parent.children()) {
                 String tag = c.tag;
                 if (tag == null) continue;
                 switch (tag) {
@@ -149,7 +149,7 @@ public final class Scene3DDomSync {
                     case "light-3d" -> lights.add(c);
                     case "group-3d", "mesh-3d" -> {
                         Elem e = elems.get(c);
-                        int sig = hash(c.attrs);
+                        int sig = hash(c);
                         if (e == null) {
                             e = new Elem();
                             e.anchor = world.arena().allocateNode(parentNode);
@@ -189,33 +189,33 @@ public final class Scene3DDomSync {
         // ---------------------------------------------------------------- 属性 → 世界
 
         private void applyScene(HtmlNode scene) {
-            Map<String, String> a = scene.attrs;
-            String bg = a.get("data-background");
+            HtmlNode a = scene;
+            String bg = a.getAttribute("data-background");
             world.clearColorArgb(bg != null && ColorParser.isColor(bg) ? ColorParser.parseColor(bg) : 0x00000000);
-            boolean bloom = isTrue(a.get("data-bloom"));
-            world.bloom(bloom, num(a.get("data-bloom-threshold"), 1f), num(a.get("data-bloom-intensity"), 0.8f),
-                    num(a.get("data-bloom-sigma"), 12f));
-            world.msaaSamples((int) num(a.get("data-msaa"), 0f));
+            boolean bloom = isTrue(a.getAttribute("data-bloom"));
+            world.bloom(bloom, num(a.getAttribute("data-bloom-threshold"), 1f), num(a.getAttribute("data-bloom-intensity"), 0.8f),
+                    num(a.getAttribute("data-bloom-sigma"), 12f));
+            world.msaaSamples((int) num(a.getAttribute("data-msaa"), 0f));
         }
 
         private void applyCamera(HtmlNode scene) {
-            int sig = camera != null ? hash(camera.attrs) : 31 * hash(scene.attrs) + 7;
+            int sig = camera != null ? hash(camera) : 31 * hash(scene) + 7;
             if (hadCamera == (camera != null) && sig == cameraSig) return;
             hadCamera = camera != null;
             cameraSig = sig;
-            Map<String, String> a = camera != null ? camera.attrs : Map.of();
-            float[] pos = vec(a.get("position"), 3, new float[]{0f, 0f, 5f});
-            float[] at = vec(a.get("look-at"), 3, new float[]{0f, 0f, 0f});
-            float[] up = vec(a.get("up"), 3, new float[]{0f, 1f, 0f});
-            float fov = num(camera != null ? a.get("fov") : scene.attrs.get("data-fov"), 45f);
+            HtmlNode a = camera;
+            float[] pos = vec(attr(a, "position"), 3, new float[]{0f, 0f, 5f});
+            float[] at = vec(attr(a, "look-at"), 3, new float[]{0f, 0f, 0f});
+            float[] up = vec(attr(a, "up"), 3, new float[]{0f, 1f, 0f});
+            float fov = num(camera != null ? attr(a, "fov") : scene.getAttribute("data-fov"), 45f);
             world.camera().lookAt(pos[0], pos[1], pos[2], at[0], at[1], at[2], up[0], up[1], up[2]);
             world.camera().setPerspective((float) Math.toRadians(fov), world.camera().aspect(),
-                    num(a.get("near"), 0.1f), num(a.get("far"), 100f));
+                    num(attr(a, "near"), 0.1f), num(attr(a, "far"), 100f));
         }
 
         private void applyLights() {
             int sig = lights.size();
-            for (HtmlNode l : lights) sig = 31 * sig + hash(l.attrs);
+            for (HtmlNode l : lights) sig = 31 * sig + hash(l);
             if (sig == lightsSig) return;
             lightsSig = sig;
             LightDesc ld = world.light();
@@ -225,24 +225,24 @@ public final class Scene3DDomSync {
             ld.setColor(0f, 0f, 0f, 0f); // 記述したライトだけにする
             ld.setAmbient(0f, 0f, 0f);
             for (HtmlNode l : lights) {
-                Map<String, String> a = l.attrs;
-                String type = a.getOrDefault("type", "directional").trim().toLowerCase(java.util.Locale.ROOT);
-                int argb = color(a.get("color"), 0xFFFFFFFF);
+                HtmlNode a = l;
+                String type = a.getAttributeOr("type", "directional").trim().toLowerCase(java.util.Locale.ROOT);
+                int argb = color(a.getAttribute("color"), 0xFFFFFFFF);
                 float r = ((argb >> 16) & 0xFF) / 255f, g = ((argb >> 8) & 0xFF) / 255f, b = (argb & 0xFF) / 255f;
-                float inten = num(a.get("intensity"), 1f);
-                float[] pos = vec(a.get("position"), 3, new float[]{0f, 3f, 0f});
+                float inten = num(a.getAttribute("intensity"), 1f);
+                float[] pos = vec(a.getAttribute("position"), 3, new float[]{0f, 3f, 0f});
                 switch (type) {
                     case "ambient" -> ld.setAmbient(r * inten, g * inten, b * inten);
-                    case "point" -> ld.addPoint(pos[0], pos[1], pos[2], r, g, b, inten, num(a.get("range"), 10f));
+                    case "point" -> ld.addPoint(pos[0], pos[1], pos[2], r, g, b, inten, num(a.getAttribute("range"), 10f));
                     case "spot" -> {
-                        float[] dir = vec(a.get("direction"), 3, new float[]{0f, -1f, 0f});
-                        ld.addSpot(pos[0], pos[1], pos[2], dir[0], dir[1], dir[2], r, g, b, inten, num(a.get("range"), 10f),
-                                num(a.get("inner"), 20f), num(a.get("outer"), 30f));
+                        float[] dir = vec(a.getAttribute("direction"), 3, new float[]{0f, -1f, 0f});
+                        ld.addSpot(pos[0], pos[1], pos[2], dir[0], dir[1], dir[2], r, g, b, inten, num(a.getAttribute("range"), 10f),
+                                num(a.getAttribute("inner"), 20f), num(a.getAttribute("outer"), 30f));
                     }
                     default -> { // directional: 最初の 1 灯だけが主ライト
                         if (!directional) {
                             directional = true;
-                            float[] dir = vec(a.get("direction"), 3, new float[]{-0.4f, -0.8f, -0.45f});
+                            float[] dir = vec(a.getAttribute("direction"), 3, new float[]{-0.4f, -0.8f, -0.45f});
                             ld.setDirection(dir[0], dir[1], dir[2]);
                             ld.setColor(r, g, b, inten);
                         }
@@ -253,21 +253,21 @@ public final class Scene3DDomSync {
 
         private void apply(HtmlNode el, Elem e) {
             Scene3DArena arena = world.arena();
-            Map<String, String> a = el.attrs;
-            float[] p = vec(a.get("position"), 3, new float[]{0f, 0f, 0f});
-            float[] r = vec(a.get("rotation"), 3, new float[]{0f, 0f, 0f});
-            float[] s = vec(a.get("scale"), 3, null);
+            HtmlNode a = el;
+            float[] p = vec(a.getAttribute("position"), 3, new float[]{0f, 0f, 0f});
+            float[] r = vec(a.getAttribute("rotation"), 3, new float[]{0f, 0f, 0f});
+            float[] s = vec(a.getAttribute("scale"), 3, null);
             if (s == null) {
-                float u = num(a.get("scale"), 1f);
+                float u = num(a.getAttribute("scale"), 1f);
                 s = new float[]{u, u, u};
             }
             arena.setPosition(e.anchor, p[0], p[1], p[2]);
             arena.setRotationEulerRadians(e.anchor, (float) Math.toRadians(r[0]), (float) Math.toRadians(r[1]), (float) Math.toRadians(r[2]));
             arena.setScale(e.anchor, s[0], s[1], s[2]);
-            arena.setVisible(e.anchor, !a.containsKey("hidden"));
+            arena.setVisible(e.anchor, !a.hasAttribute("hidden"));
             if (!"mesh-3d".equals(el.tag)) return;
 
-            String src = a.get("src");
+            String src = a.getAttribute("src");
             if (src != null && !src.isBlank()) {
                 if (!src.equals(e.src)) { // 読み込み直し: 前の glTF の子ノードを外す
                     freeChildren(e.anchor);
@@ -301,28 +301,28 @@ public final class Scene3DDomSync {
             }
         }
 
-        private MeshHandle shape(Map<String, String> a) {
-            String shape = a.getOrDefault("shape", "box").trim().toLowerCase(java.util.Locale.ROOT);
+        private MeshHandle shape(HtmlNode a) {
+            String shape = a.getAttributeOr("shape", "box").trim().toLowerCase(java.util.Locale.ROOT);
             String key;
             switch (shape) {
                 case "sphere" -> {
-                    float rad = Math.max(1e-3f, num(a.get("radius"), 0.5f));
+                    float rad = Math.max(1e-3f, num(a.getAttribute("radius"), 0.5f));
                     key = "sphere:" + rad;
                     MeshHandle h = meshes.get(key);
                     if (h == null) meshes.put(key, h = world.geometry().createSphere(rad, 16, 24));
                     return h;
                 }
                 case "plane" -> {
-                    float[] sz = vec(a.get("size"), 2, new float[]{1f, 1f});
+                    float[] sz = vec(a.getAttribute("size"), 2, new float[]{1f, 1f});
                     key = "plane:" + sz[0] + "," + sz[1];
                     MeshHandle h = meshes.get(key);
                     if (h == null) meshes.put(key, h = world.geometry().createPlane(sz[0], sz[1]));
                     return h;
                 }
                 default -> {
-                    float[] sz = vec(a.get("size"), 3, null);
+                    float[] sz = vec(a.getAttribute("size"), 3, null);
                     if (sz == null) {
-                        float u = num(a.get("size"), 1f);
+                        float u = num(a.getAttribute("size"), 1f);
                         sz = new float[]{u, u, u};
                     }
                     key = "box:" + sz[0] + "," + sz[1] + "," + sz[2];
@@ -333,14 +333,14 @@ public final class Scene3DDomSync {
             }
         }
 
-        private MaterialDesc material(Map<String, String> a) {
-            int argb = color(a.get("color"), 0xFFFFFFFF);
-            float metallic = clamp01(num(a.get("metallic"), 0f)), rough = clamp01(num(a.get("roughness"), 0.55f));
-            int emissive = color(a.get("emissive"), 0xFF000000) & 0xFFFFFF;
-            float es = Math.max(0f, num(a.get("emissive-strength"), emissive != 0 ? 1f : 0f));
-            boolean unlit = isTrue(a.get("unlit")), dbl = isTrue(a.get("double-sided"));
-            String tex = a.get("texture");
-            boolean rep = isTrue(a.get("texture-repeat"));
+        private MaterialDesc material(HtmlNode a) {
+            int argb = color(a.getAttribute("color"), 0xFFFFFFFF);
+            float metallic = clamp01(num(a.getAttribute("metallic"), 0f)), rough = clamp01(num(a.getAttribute("roughness"), 0.55f));
+            int emissive = color(a.getAttribute("emissive"), 0xFF000000) & 0xFFFFFF;
+            float es = Math.max(0f, num(a.getAttribute("emissive-strength"), emissive != 0 ? 1f : 0f));
+            boolean unlit = isTrue(a.getAttribute("unlit")), dbl = isTrue(a.getAttribute("double-sided"));
+            String tex = a.getAttribute("texture");
+            boolean rep = isTrue(a.getAttribute("texture-repeat"));
             String key = argb + "|" + metallic + "|" + rough + "|" + emissive + "|" + es + "|" + unlit + "|" + dbl + "|" + tex + "|" + rep;
             MaterialDesc m = materials.get(key);
             if (m != null) return m;
@@ -391,12 +391,19 @@ public final class Scene3DDomSync {
     }
 
     /** 属性の集合の署名（順序に依らない）。 */
-    private static int hash(Map<String, String> attrs) {
-        int h = attrs.size();
-        for (Map.Entry<String, String> en : attrs.entrySet()) {
-            h += en.getKey().hashCode() * 31 + (en.getValue() == null ? 0 : en.getValue().hashCode()) * 17;
+    /** 属性の名前と値から作る印（順に依らない。表を作らない）。 */
+    private static int hash(HtmlNode n) {
+        int c = n.attributeCount(), h = c;
+        for (int i = 0; i < c; i++) {
+            String v = n.attributeValue(i);
+            h += n.attributeName(i).hashCode() * 31 + (v == null ? 0 : v.hashCode()) * 17;
         }
         return h;
+    }
+
+    /** 節 {@code n}（null なら無い）の属性。 */
+    private static String attr(HtmlNode n, String name) {
+        return n != null ? n.getAttribute(name) : null;
     }
 
     private static boolean isTrue(String v) {

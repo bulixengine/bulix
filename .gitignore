@@ -32,6 +32,7 @@ hs_err_pid*.log
 # ---- 文書 ----
 # 文書は docs/（エンジン）と mod/docs/（MOD）に置く。core 配下の .md はモジュールの README 以外を追跡しない（作業メモ用）
 /core/**/*.md
+/acmart-primary/
 !/core/**/README.md
 
 # ---- IDE・ツール ----

@@ -58,13 +58,13 @@ class StandaloneInteractionTest {
             assertEquals("b", v.focusedId());
 
             List<String> inputs = new ArrayList<>();
-            node(v, "b").addEventListener("input", e -> inputs.add(node(v, "b").attrs.get("value")));
+            node(v, "b").addEventListener("input", e -> inputs.add(node(v, "b").getAttribute("value")));
             assertTrue(v.charTyped('h'));
             assertTrue(v.charTyped('i'));
-            assertEquals("hi", node(v, "b").attrs.get("value"));
+            assertEquals("hi", node(v, "b").getAttribute("value"));
             assertEquals(List.of("h", "hi"), inputs);
             v.keyDown(GLFW.GLFW_KEY_BACKSPACE, 0);
-            assertEquals("h", node(v, "b").attrs.get("value"));
+            assertEquals("h", node(v, "b").getAttribute("value"));
             v.frame(16, cpu, false);
             assertTrue(TestItems.of(v.ui()).stream().anyMatch(i -> i.text() != null && i.text().contains("h")), "表示にも反映される");
 
@@ -105,11 +105,11 @@ class StandaloneInteractionTest {
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             assertEquals("c", v.focusedId());
-            assertFalse(node(v, "c").attrs.containsKey("checked"));
+            assertFalse(node(v, "c").hasAttribute("checked"));
             v.keyDown(GLFW.GLFW_KEY_SPACE, 0);
-            assertTrue(node(v, "c").attrs.containsKey("checked"));
+            assertTrue(node(v, "c").hasAttribute("checked"));
             v.keyDown(GLFW.GLFW_KEY_SPACE, 0);
-            assertFalse(node(v, "c").attrs.containsKey("checked"));
+            assertFalse(node(v, "c").hasAttribute("checked"));
         }
     }
 
@@ -198,7 +198,7 @@ class StandaloneInteractionTest {
             v.mouseButton(true);
             v.mouseMove(190, 10); // 右端の外まで引いても最大値で止まる
             v.mouseButton(false);
-            assertEquals("100", node(v, "r").attrs.get("value"));
+            assertEquals("100", node(v, "r").getAttribute("value"));
         }
     }
 

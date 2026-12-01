@@ -60,8 +60,8 @@ public final class ElementInspector {
                         && !v.equals(com.nishiyu.enderframelib.core.css.Style.DEFAULT.cssProperty(p))) shown.put(p, v);
             }
         }
-        String text = node.children.size() == 1 && node.children.getFirst().nodeType == NodeType.TEXT
-                ? node.children.getFirst().getTextContent().strip() : "";
+        String text = node.children().size() == 1 && node.children().getFirst().nodeType == NodeType.TEXT
+                ? node.children().getFirst().getTextContent().strip() : "";
         return new Info(selectorOf(node), box.x(), box.y(), box.w(), box.h(),
                 new float[]{box.mT(), box.mR(), box.mB(), box.mL()}, new float[]{box.bT(), box.bR(), box.bB(), box.bL()},
                 new float[]{box.pT(), box.pR(), box.pB(), box.pL()}, shown, text);
@@ -70,9 +70,9 @@ public final class ElementInspector {
     /** {@code div#main.card.big}（タグ・id・class）。 */
     public static String selectorOf(HtmlNode node) {
         StringBuilder sb = new StringBuilder(node.tag == null ? "" : node.tag.toLowerCase(Locale.ROOT));
-        String id = node.attrs.get("id");
+        String id = node.getAttribute("id");
         if (id != null && !id.isBlank()) sb.append('#').append(id.trim());
-        String cls = node.attrs.get("class");
+        String cls = node.getAttribute("class");
         if (cls != null) {
             for (String c : cls.trim().split("\\s+")) if (!c.isEmpty()) sb.append('.').append(c);
         }
@@ -83,7 +83,7 @@ public final class ElementInspector {
     public static HtmlNode pick(EngineView ui, double x, double y) {
         SceneHit hit = ui != null ? ui.hitTest(x, y) : null;
         HtmlNode node = hit != null ? hit.node() : null;
-        while (node != null && (node.nodeType != NodeType.ELEMENT || node.isPseudoNode)) node = node.parent;
+        while (node != null && (node.nodeType != NodeType.ELEMENT || node.isPseudoNode())) node = node.parent();
         return node;
     }
 

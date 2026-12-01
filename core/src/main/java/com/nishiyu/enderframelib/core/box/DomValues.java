@@ -66,28 +66,31 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = resolve || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
         String text = ElementTraits.isTextarea(n.tag) ? n.getTextContent() : null;
-        Map<String, String> src = n.attrs;
-        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && sameAttrs(prev.attrs, src)) return prev;
-        int kept = 0;
-        for (String k : src.keySet()) if (!skipped(k)) kept++;
+        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && sameAttrs(prev.attrs, n)) return prev;
+        int count = n.attributeCount(), kept = 0;
+        for (int i = 0; i < count; i++) if (!skipped(n.attributeName(i))) kept++;
         if (kept == 0 && text == null) return interactive ? INTERACTIVE_ONLY : NONE;
         Map<String, String> copy = Map.of();
         if (kept > 0) {
             Map<String, String> m = new LinkedHashMap<>(kept * 2);
-            for (Map.Entry<String, String> e : src.entrySet()) if (!skipped(e.getKey())) m.put(e.getKey(), e.getValue());
+            for (int i = 0; i < count; i++) {
+                String k = n.attributeName(i);
+                if (!skipped(k)) m.put(k, n.attributeValue(i));
+            }
             copy = Collections.unmodifiableMap(m);
         }
         return new DomValues(copy, text, interactive);
     }
 
-    /** 写した表 {@code copy} が DOM の表 {@code live}（写さない属性を除く）と同じか（確保しない）。 */
-    private static boolean sameAttrs(Map<String, String> copy, Map<String, String> live) {
+    /** 写した表 {@code copy} が要素 {@code live} の属性（写さない属性を除く）と同じか（確保しない）。 */
+    private static boolean sameAttrs(Map<String, String> copy, HtmlNode live) {
         int n = 0;
-        for (Map.Entry<String, String> e : live.entrySet()) {
-            if (skipped(e.getKey())) continue;
+        for (int i = 0, c = live.attributeCount(); i < c; i++) {
+            String k = live.attributeName(i);
+            if (skipped(k)) continue;
             n++;
-            String v = copy.get(e.getKey());
-            if (v == null ? e.getValue() != null || !copy.containsKey(e.getKey()) : !v.equals(e.getValue())) return false;
+            String v = copy.get(k), lv = live.attributeValue(i);
+            if (v == null ? lv != null || !copy.containsKey(k) : !v.equals(lv)) return false;
         }
         return n == copy.size();
     }

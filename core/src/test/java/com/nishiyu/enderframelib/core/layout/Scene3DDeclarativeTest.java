@@ -131,13 +131,13 @@ class Scene3DDeclarativeTest {
         assertTrue(a >= 0, "子はグループの下にいる");
 
         HtmlNode b = v.ui().findNode("b");
-        b.parent.removeChild(b);
+        b.parent().removeChild(b);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
         assertEquals(2, w.arena().aliveCount(), "消えた要素のノードは解放される");
 
         HtmlNode g = v.ui().findNode("g");
-        g.parent.removeChild(g);
+        g.parent().removeChild(g);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
         assertEquals(0, w.arena().aliveCount(), "グループを消せば子も一緒に（二重解放なし）");
@@ -175,7 +175,7 @@ class Scene3DDeclarativeTest {
         StandaloneHost v = view(SCENE);
         world(v);
         HtmlNode s = v.ui().findNode("s");
-        s.parent.removeChild(s);
+        s.parent().removeChild(s);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
         assertNull(v.ui().scene3d().byElementId("s"), "要素が無い");
@@ -190,7 +190,7 @@ class Scene3DDeclarativeTest {
             v.ui().flushInvalidation();
         }
         assertNull(v.ui().scene3d().byElementId("late"));
-        HtmlNode holder = v.ui().findNode("p").parent;
+        HtmlNode holder = v.ui().findNode("p").parent();
         com.nishiyu.enderframelib.core.dom.node.HtmlElement scene = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("scene-3d");
         scene.setAttribute("id", "late");
         scene.setAttribute("style", "width:64px;height:64px");

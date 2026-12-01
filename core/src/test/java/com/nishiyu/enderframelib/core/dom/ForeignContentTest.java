@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ForeignContentTest {
 
     private static List<HtmlNode> elements(HtmlNode parent) {
-        return parent.children.stream().filter(c -> c.nodeType == NodeType.ELEMENT).toList();
+        return parent.children().stream().filter(c -> c.nodeType == NodeType.ELEMENT).toList();
     }
 
     @Test

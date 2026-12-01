@@ -26,7 +26,7 @@ final class ParserText {
         if (trimmed.isEmpty()) {
             // 要素の間の空白だけのテキスト（改行を含む）も原文で残す。畳まれる空白なら 1 つの空白（inline-block の隙間）、
             // white-space: pre 系なら改行のまま。ブロックの間の空白はボックスツリーが捨てる。要素の先頭の空白は作らない
-            if (parent.children.isEmpty()) return "";
+            if (parent.children().isEmpty()) return "";
             String t = token.text;
             return t.indexOf('\r') >= 0 ? t.replace("\r\n", "\n").replace('\r', '\n') : t;
         }

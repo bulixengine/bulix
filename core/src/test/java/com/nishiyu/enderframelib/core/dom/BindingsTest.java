@@ -111,15 +111,15 @@ public class BindingsTest {
     @Test
     public void testApplyI18nAttributes() {
         HtmlNode node = new HtmlElement("div");
-        node.attrs.put("data-i18n", "gui.title");
-        node.attrs.put("data-i18n-placeholder", "gui.search");
-        node.attrs.put("data-i18n-title", "gui.tooltip");
+        node.putAttributeQuiet("data-i18n", "gui.title");
+        node.putAttributeQuiet("data-i18n-placeholder", "gui.search");
+        node.putAttributeQuiet("data-i18n-title", "gui.tooltip");
 
         boolean changed = Bindings.applyI18nAttributes(node);
         assertTrue(changed);
         assertEquals("TR:gui.title", node.getTextContent());
-        assertEquals("TR:gui.search", node.attrs.get("placeholder"));
-        assertEquals("TR:gui.tooltip", node.attrs.get("title"));
+        assertEquals("TR:gui.search", node.getAttribute("placeholder"));
+        assertEquals("TR:gui.tooltip", node.getAttribute("title"));
     }
 
     @Test
@@ -168,15 +168,15 @@ public class BindingsTest {
     public void testRenderVirtualList() {
         HtmlNode target = new HtmlElement("div");
         target.setId("vlist_target");
-        target.attrs.put("data-scroll-y", "0");
-        target.attrs.put("data-container-width", "400");
-        target.attrs.put("data-visible-rows", "5");
+        target.putAttributeQuiet("data-scroll-y", "0");
+        target.putAttributeQuiet("data-container-width", "400");
+        target.putAttributeQuiet("data-visible-rows", "5");
 
         HtmlNode template = new HtmlElement("template");
         HtmlNode itemTmpl = new HtmlElement("div");
-        itemTmpl.attrs.put("id", "row");
-        itemTmpl.text = "{{name}} - {{count}}";
-        ((HtmlElement) template).getContent().children.add(itemTmpl);
+        itemTmpl.putAttributeQuiet("id", "row");
+        itemTmpl.setTextQuiet("{{name}} - {{count}}");
+        ((HtmlElement) template).getContent().appendChildQuiet(itemTmpl);
 
         List<Map<String, String>> data = List.of(
                 Map.of("name", "Apple", "count", "5"),
@@ -185,40 +185,40 @@ public class BindingsTest {
 
         boolean rendered = Bindings.renderVirtualList(target, template, data, 100, 20, 400, 5);
         assertTrue(rendered);
-        assertEquals("20", target.attrs.get("data-scroll-h")); // 1 row total * 20px
+        assertEquals("20", target.getAttribute("data-scroll-h")); // 1 row total * 20px
         // topSpacer + 2 items + botSpacer = 4 children
-        assertEquals(4, target.children.size());
-        assertEquals("Apple - 5", target.children.get(1).text);
-        assertEquals("Banana - 12", target.children.get(2).text);
+        assertEquals(4, target.children().size());
+        assertEquals("Apple - 5", target.children().get(1).text());
+        assertEquals("Banana - 12", target.children().get(2).text());
     }
 
     @Test
     public void testApplyHudTemplateData() {
         HtmlNode root = new HtmlElement("div");
         HtmlNode showNode = new HtmlElement("p");
-        showNode.attrs.put("data-show", "visible");
-        showNode.attrs.put("style", "display: flex; color: red;");
-        showNode.text = "Hello {{target}}";
-        root.children.add(showNode);
+        showNode.putAttributeQuiet("data-show", "visible");
+        showNode.putAttributeQuiet("style", "display: flex; color: red;");
+        showNode.setTextQuiet("Hello {{target}}");
+        root.appendChildQuiet(showNode);
 
         HtmlNode listNode = new HtmlElement("div");
-        listNode.attrs.put("data-list", "['item1', 'item2']");
+        listNode.putAttributeQuiet("data-list", "['item1', 'item2']");
         HtmlNode rowTmpl = new HtmlElement("span");
-        rowTmpl.text = "Val: {{_value}}";
-        listNode.children.add(rowTmpl);
-        root.children.add(listNode);
+        rowTmpl.setTextQuiet("Val: {{_value}}");
+        listNode.appendChildQuiet(rowTmpl);
+        root.appendChildQuiet(listNode);
 
         Map<String, String> data = Map.of("visible", "false", "target", "World");
         Bindings.applyHudTemplateData(root, data, Map.of());
 
         // data-show が false のため display: none になり、data-show 属性は消去される
-        assertTrue(showNode.attrs.get("style").contains("display: none"));
-        assertFalse(showNode.attrs.containsKey("data-show"));
-        assertEquals("Hello World", showNode.text);
+        assertTrue(showNode.getAttribute("style").contains("display: none"));
+        assertFalse(showNode.hasAttribute("data-show"));
+        assertEquals("Hello World", showNode.text());
 
         // data-list の展開
-        assertEquals(2, listNode.children.size());
-        assertEquals("Val: item1", listNode.children.get(0).text);
-        assertEquals("Val: item2", listNode.children.get(1).text);
+        assertEquals(2, listNode.children().size());
+        assertEquals("Val: item1", listNode.children().get(0).text());
+        assertEquals("Val: item2", listNode.children().get(1).text());
     }
 }

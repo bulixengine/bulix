@@ -107,13 +107,13 @@ public final class SceneQuery {
                                      float portX, float portY, float portW, float portH, float stickyDy,
                                      DynamicSceneState dynamic, HtmlNode targetNode, String targetId, int targetNodeId, float[] tmp3) {
         if (!layer.anonymous()) {
-            if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode) {
+            if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode()) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
             }
             if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
             }
-            if (targetId != null && layer.node != null && !layer.node.isPseudoNode
+            if (targetId != null && layer.node != null && !layer.node.isPseudoNode()
                     && (targetId.equals(layer.node.getId()) || targetId.equals(layer.node.key()))) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
             }
@@ -148,7 +148,7 @@ public final class SceneQuery {
         if (scene == null) return out;
         DynamicSceneState dyn = normalize(scene, dynamic);
         forEachElement(scene, dyn, loc -> {
-            if (loc.layer().node != null && !loc.layer().node.isPseudoNode) {
+            if (loc.layer().node != null && !loc.layer().node.isPseudoNode()) {
                 out.putIfAbsent(loc.layer().node, loc);
             }
         });

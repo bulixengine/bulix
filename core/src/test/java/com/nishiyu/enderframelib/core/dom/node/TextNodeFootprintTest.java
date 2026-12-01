@@ -1,10 +1,7 @@
-package com.nishiyu.enderframelib.core.dom;
+package com.nishiyu.enderframelib.core.dom.node;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import org.junit.jupiter.api.Test;
 
 /** A16②: テキストの節は属性の表・子の並びを共有の空のものにし、書くときだけ作る。 */

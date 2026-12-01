@@ -39,7 +39,7 @@ final class CardGridLive {
             if (!(n instanceof HtmlElement e)) break;
             cs.add(e);
             HtmlNode price = byClass(e, "price");
-            ps.add(price != null && !price.children.isEmpty() && price.children.get(0) instanceof HtmlText t ? t : null);
+            ps.add(price != null && !price.children().isEmpty() && price.children().get(0) instanceof HtmlText t ? t : null);
         }
         if (cs.isEmpty()) throw new IllegalStateException("カードの格子でない文書");
         return new CardGridLive(cs.toArray(new HtmlElement[0]), ps.toArray(new HtmlText[0]));
@@ -47,7 +47,7 @@ final class CardGridLive {
 
     private static HtmlNode byClass(HtmlNode n, String cls) {
         if (n instanceof HtmlElement e && cls.equals(e.getAttribute("class"))) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode r = byClass(c, cls);
             if (r != null) return r;
         }

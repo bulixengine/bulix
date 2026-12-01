@@ -196,7 +196,7 @@ class StandaloneEditingTest {
             + "</body></html>";
 
     private static String value(StandaloneHost v, String id) {
-        return v.root().getNodeById(id).attrs.getOrDefault("value", "");
+        return v.root().getNodeById(id).getAttributeOr("value", "");
     }
 
     @Test

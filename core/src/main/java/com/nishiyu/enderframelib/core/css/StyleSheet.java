@@ -676,12 +676,12 @@ public class StyleSheet {
             groups[groupCount++] = universal;
             int[] tag = byTag.get(node.tag);
             if (tag != null) groups[groupCount++] = tag;
-            String id = node.attrs.get("id");
+            String id = node.getAttribute("id");
             int[] idRules = id == null || id.isEmpty() ? null : byId.get(id);
             if (idRules != null) groups[groupCount++] = idRules;
 
             List<int[]> classGroups = null;
-            String classAttr = node.attrs.get("class");
+            String classAttr = node.getAttribute("class");
             if (classAttr != null && !classAttr.isBlank() && !byClass.isEmpty()) {
                 for (String name : classAttr.trim().split("\\s+")) {
                     int[] bucket = byClass.get(name);

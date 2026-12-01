@@ -37,11 +37,11 @@ public class SiblingCombinatorInvalidationTest {
                 HtmlNode sib = v.root().getNodeById("sib");
                 sib.appendChild(row("x"));
                 v.ui().flushInvalidation();
-                sib.removeChild(sib.children.get(0));
+                sib.removeChild(sib.children().get(0));
                 v.ui().flushInvalidation();
                 assertNull(FrameOracle.firstDifference(v), rule);
-                sib.children.get(0).toggleClass("hot");
-                sib.children.get(1).removeAttribute("class");
+                sib.children().get(0).toggleClass("hot");
+                sib.children().get(1).removeAttribute("class");
                 v.ui().flushInvalidation();
                 assertNull(FrameOracle.firstDifference(v), rule + " / 属性");
             }
@@ -57,8 +57,8 @@ public class SiblingCombinatorInvalidationTest {
                     try (StandaloneHost v = new StandaloneHost(doc(rule), 420, 520, FontResolver.FALLBACK)) {
                         v.ui().flushInvalidation();
                         HtmlNode sib = v.root().getNodeById("sib");
-                        if (remove) sib.removeChild(sib.children.get(pos));
-                        else sib.insertBefore(row("n" + pos), sib.children.get(pos));
+                        if (remove) sib.removeChild(sib.children().get(pos));
+                        else sib.insertBefore(row("n" + pos), sib.children().get(pos));
                         v.ui().flushInvalidation();
                         assertNull(FrameOracle.firstDifference(v), rule + " / " + (remove ? "remove" : "insert") + " #" + pos);
                     }

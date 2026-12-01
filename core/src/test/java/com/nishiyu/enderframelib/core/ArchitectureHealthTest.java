@@ -474,7 +474,8 @@ class ArchitectureHealthTest {
      * 区別できない {@code .text} の欄は、描画用の木が節の文字を持つので数えない）。
      */
     static final Pattern DOM_VALUE_READ = Pattern.compile(
-            "\\.attrs\\b(?!\\s*\\()|\\b(getAttribute|hasAttribute|getAttributeNames|getTextContent|hasEventAttributes|attrsForWrite|getDataset"
+            "\\.attrs\\b(?!\\s*\\()|\\b(getAttribute|getAttributeOr|attributeCount|attributeName|attributeValue|attributesCopy|hasAttribute"
+                    + "|getAttributeNames|getTextContent|hasEventAttributes|getDataset"
                     + "|hasInteractiveRules|interactiveMask)\\s*\\(");
 
     @Test
@@ -619,6 +620,24 @@ class ArchitectureHealthTest {
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), LEGACY_DOM_ARENA_TYPES));
         assertEquals(List.of(), bad, "DOM の木を写した番号の表が戻った（M5-1 で消した。計画書 §3.7）");
+    }
+
+    /**
+     * 節の欄（属性の表・子の並び・親・文字・文書・印・重ね先）は {@code core.dom.node} の中だけが触り、外は読む口と構築の口を通す
+     * （M5-4 ①。表現を替えられるようにするため）。公開の欄は不変の {@code nodeType}・{@code tag} だけ。
+     */
+    @Test
+    void domNodeFieldsStayHidden() {
+        List<String> exposed = new ArrayList<>();
+        for (Class<?> c = com.nishiyu.enderframelib.core.dom.node.HtmlElement.class; c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                int m = f.getModifiers();
+                if (java.lang.reflect.Modifier.isStatic(m) || !java.lang.reflect.Modifier.isPublic(m)) continue;
+                if (java.lang.reflect.Modifier.isFinal(m) && Set.of("nodeType", "tag").contains(f.getName())) continue;
+                exposed.add(c.getSimpleName() + "#" + f.getName());
+            }
+        }
+        assertEquals(List.of(), exposed, "節の欄が公開に戻った（M5-4 ①。読む口・構築の口を通す。計画書 §3.7）");
     }
 
     // ---- 10a. Minecraft のサーバー同期の状態はコアに無い（M4-1。計画書 §3.6） ----

@@ -53,7 +53,7 @@ final class TreeOps {
         boolean keepIds = NodeNumbering.treeIds(parent, false) != null;
         for (HtmlNode c : nodes) c.movingInTree = keepIds && c.hasNodeId();
         try {
-            fragment.children.clear();
+            fragment.childList().removeEvery();
         } finally {
             for (HtmlNode c : nodes) {
                 c.movingInTree = false;
@@ -73,8 +73,7 @@ final class TreeOps {
         if (insertIndex < 0) insertIndex = parent.children.size();
         int count = nodes.size();
         for (HtmlNode c : nodes) c.parent = parent;
-        if (count == 1) parent.children.add(insertIndex, nodes.get(0));
-        else parent.children.addAll(insertIndex, nodes);
+        parent.childList().insertAll(insertIndex, nodes);
         HtmlDocument document = parent.findDocument();
         for (HtmlNode c : nodes) propagateDocument(c, document);
         if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
@@ -94,7 +93,7 @@ final class TreeOps {
         Node prevSibling = target.getPreviousSibling();
         Node nextSibling = target.getNextSibling();
         if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeRemoving(target, parent, removedIndex);
-        parent.children.remove(removedIndex);
+        parent.childList().removeAt(removedIndex);
         target.parent = null;
 
         MutationObserverManager.queueChildList(parent, List.of(), List.of(target), prevSibling, nextSibling);
@@ -263,8 +262,7 @@ final class TreeOps {
     private static void cloneChildren(HtmlNode from, HtmlNode to) {
         for (HtmlNode child : from.children) {
             HtmlNode childCopy = child.cloneNode(true);
-            childCopy.parent = to;
-            to.children.add(childCopy);
+            to.appendChildQuiet(childCopy);
         }
     }
 }

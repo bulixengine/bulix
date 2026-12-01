@@ -79,14 +79,14 @@ final class MarkerBoxes {
      */
     static BoxChildren renumber(HtmlNode parent, BoxChildren kids, StyleSource styles, CounterStyles cs, int[] rebuilt) {
         boolean ol = ElementTraits.isOrderedList(parent.tag);
-        boolean reversed = ol && parent.attrs.containsKey("reversed");
-        Integer start = ol && parent.attrs.containsKey("start") ? parseInt(parent.attrs.get("start")) : null;
+        boolean reversed = ol && parent.hasAttribute("reversed");
+        Integer start = ol && parent.hasAttribute("start") ? parseInt(parent.getAttribute("start")) : null;
         int v;
         if (start != null) {
             v = start;
         } else if (reversed) {
             v = 0;
-            for (HtmlNode c : parent.children) if (c.nodeType == NodeType.ELEMENT && ElementTraits.isListItem(c.tag)) v++;
+            for (HtmlNode c : parent.children()) if (c.nodeType == NodeType.ELEMENT && ElementTraits.isListItem(c.tag)) v++;
         } else {
             v = 1;
         }
@@ -98,7 +98,7 @@ final class MarkerBoxes {
             for (int i = 0, n = c.size(); i < n; i++) {
                 BoxNode b = c.get(i);
                 if (b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT || !listItem(b.style)) continue;
-                Integer own = b.node.attrs.containsKey("value") ? parseInt(b.node.attrs.get("value")) : null;
+                Integer own = b.node.hasAttribute("value") ? parseInt(b.node.getAttribute("value")) : null;
                 if (own != null) v = own;
                 BoxNode m = b.marker;
                 if (m != null && m.ordinal != NO_ORDINAL && m.ordinal != v) {
@@ -137,7 +137,7 @@ final class MarkerBoxes {
     private static BoxNode makeImage(HtmlNode owner, Style st, BoxKind kind, String url, BoxNode prev, StyleSource styles) {
         BoxNode prevImg = prev != null && prev.children.size() == 2 && prev.children.get(0).replaced != null ? prev.children.get(0) : null;
         BoxNode prevGap = prevImg != null ? prev.children.get(1) : null;
-        HtmlNode img = prevImg != null && url.equals(prevImg.node.attrs.get("src")) ? prevImg.node : imageNode(owner, url);
+        HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node : imageNode(owner, url);
         ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH());
         if (prevImg != null && prevImg.node == img && Objects.equals(r, prevImg.replaced)) r = prevImg.replaced;
         Style ts = styles.text(st);
@@ -156,9 +156,9 @@ final class MarkerBoxes {
 
     private static HtmlNode imageNode(HtmlNode owner, String url) {
         HtmlNode image = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("img");
-        image.isPseudoNode = true;
+        image.markPseudoNode();
         image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
-        image.parent = owner;
+        image.setParentQuiet(owner);
         image.setId(owner.key() + "_marker_img");
         return image;
     }

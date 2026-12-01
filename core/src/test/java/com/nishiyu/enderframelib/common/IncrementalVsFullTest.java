@@ -62,8 +62,8 @@ class IncrementalVsFullTest {
             long now = 1000;
             v.frame(now, be, true);
             java.util.function.Supplier<List<String>> sigs = () -> TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
-            var d1 = v.root().ownerDocument.getElementById("d1");
-            d1.removeChild(v.root().ownerDocument.getElementById("z1"));
+            var d1 = v.root().ownerDocumentField().getElementById("d1");
+            d1.removeChild(v.root().ownerDocumentField().getElementById("z1"));
             v.frame(now += 16, be, true);
             List<String> incremental = sigs.get();
             v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
@@ -115,7 +115,7 @@ class IncrementalVsFullTest {
                      com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
-            v.root().ownerDocument.getElementById("a2").setAttribute("style", "flex-basis:50%");
+            v.root().ownerDocumentField().getElementById("a2").setAttribute("style", "flex-basis:50%");
             v.frame(1016, be, true);
             incremental = sigs.apply(v);
             v.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
@@ -139,11 +139,11 @@ class IncrementalVsFullTest {
         assertIncrementalMatchesFull("<style>body{margin:0}.fl{float:left;width:70px;background:#cfc}.b{background:#def}</style>"
                 + "<div id=\"a\" class=\"b\">x<div class=\"fl\">f</div></div>",
                 v -> {
-                    var doc = v.root().ownerDocument;
+                    var doc = v.root().ownerDocumentField();
                     var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) doc.createElement("div");
                     add.setAttribute("id", "z");
                     add.setTextContent("added");
-                    doc.getElementById("a").parent.appendChild(add);
+                    doc.getElementById("a").parent().appendChild(add);
                 });
     }
 
@@ -152,7 +152,7 @@ class IncrementalVsFullTest {
     void flexSpanTurnedInlineKeepsItsTextUnderARelativeAncestor() {
         assertIncrementalMatchesFull("<style>body{margin:0}.rel{position:relative;top:2px}.fx{display:flex}</style>"
                 + "<div class=\"rel\"><div>333<span id=\"s\" class=\"fx\">n6</span></div></div>",
-                v -> ((com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().ownerDocument.getElementById("s")).setAttribute("class", ""));
+                v -> ((com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().ownerDocumentField().getElementById("s")).setAttribute("class", ""));
     }
 
     /** 記憶を持たない箱（表）が子の削除で動くとき、子パッチは全体の作り直しへ退く（§6-109。種 23 の手 19）。 */
@@ -160,7 +160,7 @@ class IncrementalVsFullTest {
     void removingABlockMovesAFollowingTable() {
         assertIncrementalMatchesFull("<style>body{margin:0}td{border:1px solid #999}</style><div id=\"w\"><p id=\"p\">para</p><div>x</div></div>"
                 + "<table id=\"tb\"><tr><td>a</td><td>bb</td></tr></table>",
-                v -> v.root().ownerDocument.getElementById("w").removeChild(v.root().ownerDocument.getElementById("p")));
+                v -> v.root().ownerDocumentField().getElementById("w").removeChild(v.root().ownerDocumentField().getElementById("p")));
     }
 
     /** float の子を足して float が高くなると、後ろの段落の折り返し（高さ）が変わる。子パッチは全体の作り直しへ退く（§6-112。差分ファズ layouts の種 33）。 */
@@ -169,7 +169,7 @@ class IncrementalVsFullTest {
         assertIncrementalMatchesFull("<style>body{margin:0;width:110px}.fl{float:left;width:70px;background:#fed}p{background:#cfc}</style>"
                 + "<div id=\"g\" class=\"fl\"><div>one</div><div>two</div></div><div style=\"padding:9px\"><p>text beside floats that wraps around the floated box for a while</p></div><div>after</div>",
                 v -> {
-                    var doc = v.root().ownerDocument;
+                    var doc = v.root().ownerDocumentField();
                     var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) doc.createElement("div");
                     add.setAttribute("id", "z");
                     add.setTextContent("added");
@@ -185,7 +185,7 @@ class IncrementalVsFullTest {
     void shrinkingARelativeBoxMovesTheFollowingSiblings() {
         assertIncrementalMatchesFull("<style>body{margin:0}.rel{position:relative;top:2px;left:3px;padding:8px;background:#def}.b{background:#fed}</style>"
                 + "<div id=\"r\" class=\"rel\"><div id=\"a\">alpha beta</div><div>gamma</div></div><div class=\"b\">after</div><p class=\"b\">para</p>",
-                v -> v.root().ownerDocument.getElementById("r").removeChild(v.root().ownerDocument.getElementById("a")));
+                v -> v.root().ownerDocumentField().getElementById("r").removeChild(v.root().ownerDocumentField().getElementById("a")));
     }
 
     /** body を消して html の高さが 0 になると、全体の作り直しは html を描かない。子パッチも項目を残さない（§6-112。差分ファズ nested の種 64）。 */
@@ -193,9 +193,9 @@ class IncrementalVsFullTest {
     void removingTheLastChildOfAZeroHeightAncestorLeavesNoItems() {
         assertIncrementalMatchesFull("<style>body{margin:0}.box{padding:2px;background:#def}</style><div id=\"only\" class=\"box\">x</div>",
                 v -> { // body を消し、html の直下に描かれる子を 1 つ置く
-                    var doc = v.root().ownerDocument;
-                    var body = doc.getElementById("only").parent;
-                    var html = body.parent;
+                    var doc = v.root().ownerDocumentField();
+                    var body = doc.getElementById("only").parent();
+                    var html = body.parent();
                     html.removeChild(body);
                     var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) doc.createElement("div");
                     add.setAttribute("id", "z");
@@ -204,8 +204,8 @@ class IncrementalVsFullTest {
                     html.appendChild(add);
                 },
                 v -> {
-                    var z = v.root().ownerDocument.getElementById("z");
-                    z.parent.removeChild(z);
+                    var z = v.root().ownerDocumentField().getElementById("z");
+                    z.parent().removeChild(z);
                 });
     }
 
@@ -220,7 +220,7 @@ class IncrementalVsFullTest {
     @Test
     void tableInsideAnAnonymousCellKeepsItsMinContentAcrossRelayouts() {
         assertIncrementalMatchesFull(TABLE_IN_ANON_CELL, v -> v.resize(260, 240),
-                v -> v.root().ownerDocument.getElementById("tb").parent.setAttribute("style", "margin-left:11px"));
+                v -> v.root().ownerDocumentField().getElementById("tb").parent().setAttribute("style", "margin-left:11px"));
     }
 
     /** 同じ文書（祖先の余白で狭めた形）を一から組んだとき、匿名のセルは中の匿名の表（セルの padding と中の箱の padding・枠線を含む min-content）より狭くならない。 */
@@ -251,8 +251,8 @@ class IncrementalVsFullTest {
         assertIncrementalMatchesFull("<style>body{margin:0}.rel{position:relative;left:3px;background:#def}</style>"
                 + "<div><span class=\"rel\" id=\"p1\">p1</span></div><div id=\"r\">text <span class=\"rel\">p2</span></div><div>after</div>",
                 v -> {
-                    var r = v.root().ownerDocument.getElementById("r");
-                    r.parent.removeChild(r);
+                    var r = v.root().ownerDocumentField().getElementById("r");
+                    r.parent().removeChild(r);
                 });
     }
 
@@ -265,16 +265,16 @@ class IncrementalVsFullTest {
         assertIncrementalMatchesFull("<style>body{margin:0}.fl{float:left;width:70px;background:#cfc}td{border:1px solid #999}.b{background:#def}</style>"
                 + "<div class=\"b\">x<div class=\"fl\">f</div><p class=\"b\">para</p></div><table id=\"tb\"><tbody id=\"tbody\"><tr><td>a</td></tr></tbody></table>",
                 v -> {
-                    var tbody = v.root().ownerDocument.getElementById("tbody");
-                    tbody.parent.removeChild(tbody);
+                    var tbody = v.root().ownerDocumentField().getElementById("tbody");
+                    tbody.parent().removeChild(tbody);
                 },
                 v -> {
-                    var doc = v.root().ownerDocument;
+                    var doc = v.root().ownerDocumentField();
                     var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) doc.createElement("div");
                     add.setAttribute("id", "z");
                     add.setAttribute("class", "b");
                     add.setTextContent("added");
-                    doc.getElementById("tb").parent.appendChild(add);
+                    doc.getElementById("tb").parent().appendChild(add);
                 });
     }
 
@@ -312,12 +312,12 @@ class IncrementalVsFullTest {
     @Test
     void textOfAFormerFlexItemKeepsItsFragmentsWhenItsSpanStopsFloating() {
         assertMatchesRemeasuredAndFresh(String.format(FLOAT_SPAN, " class=\"fl\""),
-                v -> v.root().ownerDocument.getElementById("w2").setAttribute("class", ""),
+                v -> v.root().ownerDocumentField().getElementById("w2").setAttribute("class", ""),
                 String.format(FLOAT_SPAN, " class=\"\""));
     }
 
     private static com.nishiyu.enderframelib.core.dom.node.HtmlElement newElement(StandaloneHost v, String tag, String id, String cls, String text) {
-        var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().ownerDocument.createElement(tag);
+        var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().ownerDocumentField().createElement(tag);
         add.setAttribute("id", id);
         if (cls != null) add.setAttribute("class", cls);
         add.setTextContent(text);
@@ -334,14 +334,14 @@ class IncrementalVsFullTest {
     @Test
     void textAddedBesideOnlyAFloatGoesAfterTheFloatLayer() {
         assertIncrementalMatchesFull(FLOAT_ONLY + "<div id=\"p\"><div class=\"fl\">f</div></div>",
-                v -> v.root().ownerDocument.getElementById("p").appendChild(newElement(v, "span", "z", "fx", "n17")));
+                v -> v.root().ownerDocumentField().getElementById("p").appendChild(newElement(v, "span", "z", "fx", "n17")));
     }
 
     /** 同じ形で、祖先の兄弟に文字があれば、それを手がかりに子パッチのまま（全体を作り直さずに）正しい位置へ入れる（§6-119）。 */
     @Test
     void textAddedBesideOnlyAFloatUsesTheTextOfTheAncestorsSiblingsAsTheAnchor() {
         assertIncrementalMatchesFull(FLOAT_ONLY + "<p>before</p><div id=\"p\" style=\"height:60px\"><div class=\"fl\">f</div></div><p>after</p>",
-                v -> v.root().ownerDocument.getElementById("p").appendChild(newElement(v, "span", "z", "fx", "n17")));
+                v -> v.root().ownerDocumentField().getElementById("p").appendChild(newElement(v, "span", "z", "fx", "n17")));
     }
 
     /**
@@ -352,14 +352,14 @@ class IncrementalVsFullTest {
     void blockAddedIntoAZeroHeightParentGoesAfterThePrecedingSiblingsBlocks() {
         assertIncrementalMatchesFull("<style>body{margin:0;font-size:13px}.in{background:#def}</style>"
                         + "<div class=\"in\">pre</div><div id=\"p\" style=\"height:0\"><div id=\"e\"></div></div><div class=\"in\">post</div>",
-                v -> v.root().ownerDocument.getElementById("p").appendChild(newElement(v, "div", "z", "in", "inner")));
+                v -> v.root().ownerDocumentField().getElementById("p").appendChild(newElement(v, "div", "z", "in", "inner")));
     }
 
     /** 描かれていなかった親（float しか持たず高さ 0）が、子を足して寸法を持つと描かれる。子パッチは祖先の出現を追わないので全体を作り直す（§6-119）。 */
     @Test
     void parentThatStartsToBeDrawnWhenAChildIsAddedMatchesFullRelayout() {
         assertIncrementalMatchesFull(FLOAT_ONLY + "<p>before</p><div id=\"p\" style=\"background:#eee\"><div class=\"fl\">f</div></div><p>after</p>",
-                v -> v.root().ownerDocument.getElementById("p").appendChild(newElement(v, "div", "z", null, "n17")));
+                v -> v.root().ownerDocumentField().getElementById("p").appendChild(newElement(v, "div", "z", null, "n17")));
     }
 
     /**
@@ -371,8 +371,8 @@ class IncrementalVsFullTest {
         assertIncrementalMatchesFull("<style>body{margin:0}.abs{position:absolute;right:4px;top:4px;width:50px;height:20px;background:#f99}</style>"
                         + "<div id=\"h\" style=\"height:20px;background:#eee\"></div><div id=\"b\"><p>t</p><div class=\"abs\" id=\"ab\"></div></div>",
                 v -> {
-                    var h = v.root().ownerDocument.getElementById("h");
-                    h.parent.removeChild(h);
+                    var h = v.root().ownerDocumentField().getElementById("h");
+                    h.parent().removeChild(h);
                 });
     }
 
@@ -384,7 +384,7 @@ class IncrementalVsFullTest {
     void blockAddedAfterABlockInsideAnInlineGoesAfterIt() {
         assertIncrementalMatchesFull("<style>body{margin:0;font-size:13px}.fx{display:flex;background:#def}</style>"
                         + "<div id=\"n1\"><div id=\"a2\">delta <b>eps<div class=\"fx\">z15</div></b></div></div>",
-                v -> v.root().ownerDocument.getElementById("n1").appendChild(newElement(v, "div", "z", "fx", "n19")));
+                v -> v.root().ownerDocumentField().getElementById("n1").appendChild(newElement(v, "div", "z", "fx", "n19")));
     }
 
     /**
@@ -395,7 +395,7 @@ class IncrementalVsFullTest {
     void textAddedAfterAnAtomicItemWhoseLastChildIsABlockGoesAfterTheItemsText() {
         assertIncrementalMatchesFull("<style>body{margin:0;font-size:13px}.row{display:flex}.bar{height:6px;background:#ccc}</style>"
                         + "<div class=\"row\" id=\"n4\"><div id=\"d3\">grow<div class=\"bar\"></div></div></div>",
-                v -> v.root().ownerDocument.getElementById("n4").parent.appendChild(newElement(v, "div", "z", null, "n43")));
+                v -> v.root().ownerDocumentField().getElementById("n4").parent().appendChild(newElement(v, "div", "z", null, "n43")));
     }
 
     @Test
@@ -500,7 +500,7 @@ class IncrementalVsFullTest {
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);
-            var sc = v.root().ownerDocument.getElementById("sc");
+            var sc = v.root().ownerDocumentField().getElementById("sc");
             v.mouseMove(100, 100);
             List<Float> seen = new ArrayList<>();
             for (double notch : new double[] {-1, -3, 2}) {

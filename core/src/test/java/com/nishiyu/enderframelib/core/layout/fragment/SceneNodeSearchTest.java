@@ -95,22 +95,22 @@ class SceneNodeSearchTest {
         List<HtmlNode> elems = new ArrayList<>();
         collect(v.doc.root, elems);
         HtmlNode a = elems.get(rnd.nextInt(elems.size())), b = elems.get(rnd.nextInt(elems.size()));
-        if (a.parent == null || "body".equals(a.tag) || b.parent == null || isAncestor(a, b)) return "skip";
-        a.parent.removeChild(a);
+        if (a.parent() == null || "body".equals(a.tag) || b.parent() == null || isAncestor(a, b)) return "skip";
+        a.parent().removeChild(a);
         HtmlElement fresh = new HtmlElement("div");
         fresh.updateTextContent("moved " + step);
-        b.parent.insertBefore(fresh, rnd.nextBoolean() ? b : null);
+        b.parent().insertBefore(fresh, rnd.nextBoolean() ? b : null);
         return "remove " + a.tag + " + insert near " + b.tag;
     }
 
     private static boolean isAncestor(HtmlNode a, HtmlNode b) {
-        for (HtmlNode n = b; n != null; n = n.parent) if (n == a) return true;
+        for (HtmlNode n = b; n != null; n = n.parent()) if (n == a) return true;
         return false;
     }
 
     private static void collect(HtmlNode n, List<HtmlNode> out) {
-        if (n instanceof HtmlElement && n.parent != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
-        for (HtmlNode c : n.children) {
+        if (n instanceof HtmlElement && n.parent() != null && !"html".equals(n.tag) && !"head".equals(n.tag)) out.add(n);
+        for (HtmlNode c : n.children()) {
             if (!"head".equals(c.tag) && !"style".equals(c.tag)) collect(c, out);
         }
     }

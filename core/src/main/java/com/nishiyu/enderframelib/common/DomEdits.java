@@ -34,7 +34,7 @@ public final class DomEdits {
      */
     void attach(HtmlDocument live, ViewHost host) {
         live.setDomChangeListener((node, attributeName) -> {
-            if (attributeName != null) syncAttribute(node, attributeName, node.attrs.containsKey(attributeName));
+            if (attributeName != null) syncAttribute(node, attributeName, node.hasAttribute(attributeName));
             if (attributeName != null && (isPresentationalAttribute(attributeName) || isPaintOnlyAttribute(node, attributeName))) {
                 view.requestRestyle(); // 描画だけの属性・文字の変更は、台帳から restyleAndUpdate が読む（K5b L1）
             } else if (attributeName == null && node.nodeType == NodeType.TEXT) {
@@ -135,8 +135,8 @@ public final class DomEdits {
         String text = newText != null ? newText : "";
         HtmlNode target = view.findNode(elementId);
         if (target == null) return;
-        if ("range".equalsIgnoreCase(target.attrs.getOrDefault("type", "")) && text.contains(":")) text = text.split(":")[0];
-        if (Objects.equals(target.attrs.get("value"), text)) return;
+        if ("range".equalsIgnoreCase(target.getAttributeOr("type", "")) && text.contains(":")) text = text.split(":")[0];
+        if (Objects.equals(target.getAttribute("value"), text)) return;
         DomUtils.updateAttribute(target, "value", text, false);
         interaction.markDirty(target);
         if (isPaintOnlyAttribute(target, "value")) view.requestRestyle();

@@ -127,7 +127,7 @@ class WritingModeTest {
     }
 
     private static BoxNode find(BoxNode b, String id) {
-        if (b.node != null && b.pseudo == BoxNode.Pseudo.NONE && id.equals(b.node.attrs.get("id"))) return b;
+        if (b.node != null && b.pseudo == BoxNode.Pseudo.NONE && id.equals(b.node.getAttribute("id"))) return b;
         for (int i = 0; i < b.children.size(); i++) {
             BoxNode r = find(b.children.get(i), id);
             if (r != null) return r;

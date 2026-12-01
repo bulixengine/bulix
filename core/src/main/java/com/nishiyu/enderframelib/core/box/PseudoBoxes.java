@@ -97,7 +97,7 @@ final class PseudoBoxes {
     private static String function(String name, String args, HtmlNode owner, Counters counters, CounterStyles cs) {
         List<String> parts = splitArgs(args);
         return switch (name) {
-            case "attr" -> owner != null && !parts.isEmpty() ? owner.attrs.getOrDefault(parts.getFirst(), "") : "";
+            case "attr" -> owner != null && !parts.isEmpty() ? owner.getAttributeOr(parts.getFirst(), "") : "";
             case "counter" -> parts.isEmpty() ? ""
                     : cs.representation(counters != null ? counters.value(parts.get(0)) : 0, parts.size() > 1 ? parts.get(1) : "decimal");
             case "counters" -> {

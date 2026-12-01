@@ -225,12 +225,12 @@ class RealDocumentFramesTest {
     private static void collectHoverables(HtmlNode n, List<String> out) {
         if (n instanceof com.nishiyu.enderframelib.core.dom.node.HtmlElement
                 && ("button".equals(n.tag) || "a".equals(n.tag) || n.hasClass("btn"))) out.add(n.key());
-        for (HtmlNode c : n.children) collectHoverables(c, out);
+        for (HtmlNode c : n.children()) collectHoverables(c, out);
     }
 
     /** {@code node} が要素 {@code baseId} 自身かその子孫か（DOM の親連鎖をたどる）。 */
     private static boolean within(HtmlNode node, String baseId) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
             if (baseId.equals(cur.key())) return true;
         }
         return false;
@@ -256,7 +256,7 @@ class RealDocumentFramesTest {
 
     /** body の下で最初の、空白だけでない文字（button / label の中は除く。FineProfileMain の text と同じ選び方）。 */
     private static HtmlText firstText(HtmlNode n) {
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             if (c instanceof HtmlText tx) {
                 if (!tx.getData().isBlank() && !"button".equals(n.tag) && !"label".equals(n.tag)
                         && !"style".equals(n.tag) && !"script".equals(n.tag) && !"title".equals(n.tag)) return tx;

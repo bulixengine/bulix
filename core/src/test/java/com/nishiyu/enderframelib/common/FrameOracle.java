@@ -66,8 +66,8 @@ public final class FrameOracle {
     }
 
     private static void adopt(HtmlNode n, HtmlDocument doc) {
-        n.ownerDocument = doc;
-        for (HtmlNode c : n.children) adopt(c, doc);
+        n.setOwnerDocumentQuiet(doc);
+        for (HtmlNode c : n.children()) adopt(c, doc);
     }
 
     private static long nowOf(StandaloneHost v) {
@@ -106,6 +106,6 @@ public final class FrameOracle {
      */
     private static boolean invisibleText(Box c) {
         return c.node != null && c.node.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT
-                && c.runs().isEmpty() && c.w() == 0 && (c.node.text == null || c.node.text.isBlank());
+                && c.runs().isEmpty() && c.w() == 0 && (c.node.text() == null || c.node.text().isBlank());
     }
 }

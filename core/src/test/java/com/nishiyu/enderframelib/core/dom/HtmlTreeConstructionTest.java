@@ -114,18 +114,18 @@ public class HtmlTreeConstructionTest {
                     ? HtmlParser.parseDocument(c[1])
                     : HtmlParser.parseFragment(c[1], c[0]);
             StringBuilder out = new StringBuilder();
-            for (HtmlNode child : root.children) serialize(child, out);
+            for (HtmlNode child : root.children()) serialize(child, out);
             assertEquals(c[2], out.toString());
         }));
     }
 
     private static void serialize(HtmlNode node, StringBuilder out) {
         if (node.nodeType == NodeType.TEXT) {
-            out.append(node.text.replace(" ", "&nbsp;"));
+            out.append(node.text().replace(" ", "&nbsp;"));
             return;
         }
         out.append('<').append(node.tag);
-        for (Map.Entry<String, String> attr : node.attrs.entrySet()) {
+        for (Map.Entry<String, String> attr : node.attributesCopy().entrySet()) {
             String value = attr.getValue();
             if (attr.getKey().equals("id") && (value.startsWith("gen_") || value.startsWith("txt_"))) continue;
             if (attr.getKey().equals("value") && node.tag.equals("textarea")) continue;
@@ -134,8 +134,8 @@ public class HtmlTreeConstructionTest {
         out.append('>');
         if (VoidElements.isVoid(node.tag)) return;
         List<HtmlNode> children = node instanceof HtmlElement el && el.isTemplateElement() && el.getContent() != null
-                ? el.getContent().children
-                : node.children;
+                ? el.getContent().children()
+                : node.children();
         for (HtmlNode child : children) serialize(child, out);
         out.append("</").append(node.tag).append('>');
     }

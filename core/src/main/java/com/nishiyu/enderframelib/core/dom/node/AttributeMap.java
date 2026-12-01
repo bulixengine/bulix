@@ -130,6 +130,18 @@ public final class AttributeMap extends AbstractMap<String, String> {
         }
     }
 
+    /** {@code i} 番目（書いた順）の名前。 */
+    String nameAt(int i) {
+        Objects.checkIndex(i, count);
+        return pairs[i << 1];
+    }
+
+    /** {@code i} 番目（書いた順）の値。 */
+    String valueAt(int i) {
+        Objects.checkIndex(i, count);
+        return pairs[(i << 1) + 1];
+    }
+
     boolean hasEventAttribute() {
         for (int i = 0; i < count; i++) {
             String k = pairs[i << 1];

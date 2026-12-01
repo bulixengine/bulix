@@ -94,11 +94,11 @@ public final class ApiSpiBridge implements HostElementProvider {
     static TagMacro macro(TagTemplate t) {
         if (t == null) return null;
         return source -> {
-            String html = t.expand(Map.copyOf(source.attrs), source.getInnerHTML());
+            String html = t.expand(Map.copyOf(source.attributesCopy()), source.getInnerHTML());
             if (html == null) return null;
             HtmlNode root = HtmlParser.parseFragment(html, "div");
             List<HtmlNode> out = new ArrayList<>();
-            for (HtmlNode child : new ArrayList<>(root.children)) out.add(child.cloneNode(true));
+            for (HtmlNode child : new ArrayList<>(root.children())) out.add(child.cloneNode(true));
             return out;
         };
     }

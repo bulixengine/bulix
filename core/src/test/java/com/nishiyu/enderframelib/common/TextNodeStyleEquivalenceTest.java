@@ -59,8 +59,8 @@ class TextNodeStyleEquivalenceTest {
             collect(root, textBoxes);
             for (int i = 0; i < textBoxes.size(); i++) {
                 TestBoxes.Box b = textBoxes.get(i);
-                boolean generated = b.paintParent() != null && b.paintParent().node != null && b.paintParent().node.isPseudoNode;
-                ComputedStyle domParent = !generated && b.node != null && b.node.parent != null ? state.computedStyleOf(b.node.parent) : null;
+                boolean generated = b.paintParent() != null && b.paintParent().node != null && b.paintParent().node.isPseudoNode();
+                ComputedStyle domParent = !generated && b.node != null && b.node.parent() != null ? state.computedStyleOf(b.node.parent()) : null;
                 ComputedStyle parentStyle = domParent != null ? domParent : (b.paintParent() != null ? b.paintParent().style() : null);
                 if (parentStyle == null) continue;
                 compared++;

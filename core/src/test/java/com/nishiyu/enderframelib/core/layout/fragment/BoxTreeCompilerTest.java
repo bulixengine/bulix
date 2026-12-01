@@ -79,7 +79,7 @@ class BoxTreeCompilerTest {
     void textChangeRebuildsPathWithoutRestyle() {
         SpikeView v = new SpikeView(SpikeView.largeList(300), 800, 600);
         v.frame();
-        ((HtmlText) v.byId("item-150").children.get(0)).setData("changed text");
+        ((HtmlText) v.byId("item-150").children().get(0)).setData("changed text");
         v.frame();
         assertEquals(LIST_ANCESTORS + 2, v.compiler.stats().rebuiltBoxes());
         assertEquals(0, v.compiler.stats().restyled(), "文字の変更はスタイルを解き直さない");

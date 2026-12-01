@@ -33,7 +33,7 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
     /** {@link #of} の写しがビューポートの大きさに依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートで選ぶ）。 */
     static boolean dependsOnViewport(HtmlNode n) {
         if (n == null || n.nodeType != NodeType.ELEMENT || !ElementTraits.isImage(n.tag)) return false;
-        String srcset = n.attrs.get("srcset");
+        String srcset = n.getAttribute("srcset");
         return srcset != null && !srcset.isBlank();
     }
 
@@ -42,9 +42,9 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
         if (n.nodeType != NodeType.ELEMENT) return null;
         String tag = n.tag;
         if (ElementTraits.isButton(tag) || !(ReplacedElements.isReplacedTag(tag) || ElementTraits.isEmbeddedMedia(tag))) return null;
-        String type = n.attrs.getOrDefault("type", "text");
+        String type = n.getAttributeOr("type", "text");
         int size = -1;
-        String sz = n.attrs.get("size");
+        String sz = n.getAttribute("size");
         if (sz != null) {
             try {
                 size = Integer.parseInt(sz.trim());
@@ -62,8 +62,8 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
             w = (float) Math.max(1, Math.round(Double.isNaN(d[0]) ? 300 : d[0]));
             h = (float) Math.max(1, Math.round(Double.isNaN(d[1]) ? 150 : d[1]));
         } else if (ElementTraits.isImage(tag)) {
-            ImageChoice sel = ImageSources.forImg(n.attrs, viewportW, viewportH, 1f);
-            String src = sel != null ? sel.url() : n.attrs.getOrDefault("src", "");
+            ImageChoice sel = ImageSources.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
+            String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
             if (com.nishiyu.enderframelib.core.raster.svg.SvgImage.isSvgDataUri(src)) {
                 var svg = com.nishiyu.enderframelib.core.raster.svg.SvgImage.cachedFromDataUri(src);
                 if (svg != null) {
@@ -78,9 +78,9 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
         List<String> labels = List.of();
         if (ElementTraits.isSelect(tag)) {
             List<String> out = new ArrayList<>();
-            for (HtmlNode c : n.children) {
+            for (HtmlNode c : n.children()) {
                 if ("optgroup".equals(c.tag)) {
-                    for (HtmlNode o : c.children) if (ElementTraits.isOption(o.tag)) out.add(label(o));
+                    for (HtmlNode o : c.children()) if (ElementTraits.isOption(o.tag)) out.add(label(o));
                 } else if (ElementTraits.isOption(c.tag)) {
                     out.add(label(c));
                 }
@@ -91,12 +91,12 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
     }
 
     private static String label(HtmlNode o) {
-        String l = o.attrs.containsKey("label") ? o.attrs.get("label") : o.getTextContent();
+        String l = o.hasAttribute("label") ? o.getAttribute("label") : o.getTextContent();
         return l == null ? "" : l.strip().replaceAll("\\s+", " ");
     }
 
     private static float attr(HtmlNode n, String name, int def) {
-        String v = n.attrs.get(name);
+        String v = n.getAttribute(name);
         if (v == null) return def;
         try {
             int i = Integer.parseInt(v.trim());

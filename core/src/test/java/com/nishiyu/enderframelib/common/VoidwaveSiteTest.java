@@ -94,7 +94,7 @@ public class VoidwaveSiteTest {
     }
 
     private static TestBoxes.Box findByClass(TestBoxes.Box b, String cls) {
-        if (b.node != null && b.node.attrs != null && (" " + b.node.attrs.getOrDefault("class", "") + " ").contains(" " + cls + " ")) return b;
+        if (b.node != null && (" " + b.node.getAttributeOr("class", "") + " ").contains(" " + cls + " ")) return b;
         for (TestBoxes.Box c : b.paintChildren()) {
             TestBoxes.Box r = findByClass(c, cls);
             if (r != null) return r;

@@ -252,13 +252,13 @@ public class DocumentLoader {
     }
 
     public static void collectStyleSheets(HtmlNode node, StringBuilder css) {
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             if (child.nodeType != NodeType.ELEMENT || "template".equals(child.tag)) continue;
             if ("style".equals(child.tag)) {
                 css.append(child.getTextContent().trim()).append("\n");
             } else if ("link".equals(child.tag)) {
-                String href = child.attrs.get("href");
-                String rel = child.attrs.getOrDefault("rel", "").toLowerCase(Locale.ROOT);
+                String href = child.getAttribute("href");
+                String rel = child.getAttributeOr("rel", "").toLowerCase(Locale.ROOT);
                 if (href != null && (rel.contains("stylesheet") || href.endsWith(".css"))) {
                     Function<String, String> res = effectiveResourceTextResolver();
                     String loadedCss = res != null ? res.apply(href) : "";

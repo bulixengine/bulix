@@ -176,7 +176,7 @@ public final class ReactiveDomBinder {
             if (kept.length() > 0) kept.append(';');
             kept.append(decl);
         }
-        if (armed && vNode.inlineOverlay != table) vNode.inlineOverlay = table;
+        if (armed && vNode.inlineOverlay() != table) vNode.setInlineOverlay(table);
         if (patchChanged[0]) vNode.touchInlineOverlay();
         return resolve(kept.toString(), scopeData, null);
     }
@@ -184,7 +184,7 @@ public final class ReactiveDomBinder {
     /** 節の「置換前の」style 属性（同期で解決済みになる前のテンプレート文字列）。 */
     private String templateStyleOf(HtmlNode n) {
         Map<String, String> orig = originalNodeAttrs.get(n);
-        return orig != null && orig.get("style") != null ? orig.get("style") : n.attrs.get("style");
+        return orig != null && orig.get("style") != null ? orig.get("style") : n.getAttribute("style");
     }
 
     private boolean applyRecursive(HtmlNode vNode, Map<String, String> scopeData,
@@ -214,12 +214,12 @@ public final class ReactiveDomBinder {
     }
 
     private boolean applyTextPlaceholders(HtmlNode vNode, Map<String, String> scopeData) {
-        if (vNode.text == null && !originalNodeTexts.containsKey(vNode)) return false;
-        String rawText = originalNodeTexts.computeIfAbsent(vNode, n -> n.text != null ? n.text : "");
+        if (vNode.text() == null && !originalNodeTexts.containsKey(vNode)) return false;
+        String rawText = originalNodeTexts.computeIfAbsent(vNode, n -> n.text() != null ? n.text() : "");
         if (rawText.contains("{{") && !rawText.contains("{{@")) {
             String resolved = resolve(rawText, scopeData, null);
-            if (!Objects.equals(resolved, vNode.text)) {
-                vNode.text = resolved;
+            if (!Objects.equals(resolved, vNode.text())) {
+                vNode.setTextQuiet(resolved);
                 return true;
             }
         }
@@ -227,8 +227,8 @@ public final class ReactiveDomBinder {
     }
 
     private boolean applyAttributePlaceholders(HtmlNode vNode, Map<String, String> scopeData) {
-        if (vNode.attrs.isEmpty() && !originalNodeAttrs.containsKey(vNode)) return false;
-        Map<String, String> origAttrs = originalNodeAttrs.computeIfAbsent(vNode, n -> new HashMap<>(n.attrs));
+        if (!vNode.hasAttributes() && !originalNodeAttrs.containsKey(vNode)) return false;
+        Map<String, String> origAttrs = originalNodeAttrs.computeIfAbsent(vNode, n -> new HashMap<>(n.attributesCopy()));
         boolean changed = false;
         for (Map.Entry<String, String> entry : new ArrayList<>(origAttrs.entrySet())) {
             String k = entry.getKey();
@@ -239,7 +239,7 @@ public final class ReactiveDomBinder {
                         ? resolveInlineStyle(vNode, rawVal, scopeData, patchChanged)
                         : resolve(rawVal, scopeData, null);
                 if (patchChanged[0]) changed = true; // 属性は変わらなくても、見た目は変わった
-                if (!Objects.equals(resolved, vNode.attrs.get(k))) {
+                if (!Objects.equals(resolved, vNode.getAttribute(k))) {
                     DomUtils.updateAttribute(vNode, k, resolved, false);
                     changed = true;
                     if (!isPresentationalAttribute(k)) layoutTreeChanged = true;
@@ -250,37 +250,37 @@ public final class ReactiveDomBinder {
     }
 
     private boolean applyDataModel(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.attrs.containsKey("data-model")) return false;
-        String modelKey = vNode.attrs.get("data-model").trim();
+        if (!vNode.hasAttribute("data-model")) return false;
+        String modelKey = vNode.getAttribute("data-model").trim();
         if (scopeData.containsKey(modelKey)) {
             String modelVal = scopeData.getOrDefault(modelKey, "");
-            String type = vNode.attrs.getOrDefault("type", "text");
+            String type = vNode.getAttributeOr("type", "text");
             if ("checkbox".equalsIgnoreCase(type) || "radio".equalsIgnoreCase(type)) {
                 boolean shouldCheck = "true".equalsIgnoreCase(modelVal) || "1".equals(modelVal);
-                boolean isCurrentlyChecked = vNode.attrs.containsKey("checked");
+                boolean isCurrentlyChecked = vNode.hasAttribute("checked");
                 if (shouldCheck != isCurrentlyChecked) {
                     DomUtils.updateAttribute(vNode, "checked", shouldCheck ? "true" : null, !shouldCheck);
                     return true;
                 }
-            } else if (!Objects.equals(vNode.attrs.get("value"), modelVal)) {
+            } else if (!Objects.equals(vNode.getAttribute("value"), modelVal)) {
                 DomUtils.updateAttribute(vNode, "value", modelVal, false);
                 return true;
             }
         } else {
-            String type = vNode.attrs.getOrDefault("type", "text");
+            String type = vNode.getAttributeOr("type", "text");
             if ("checkbox".equalsIgnoreCase(type) || "radio".equalsIgnoreCase(type)) {
-                scopeData.put(modelKey, Boolean.toString(vNode.attrs.containsKey("checked")));
+                scopeData.put(modelKey, Boolean.toString(vNode.hasAttribute("checked")));
             } else {
-                scopeData.put(modelKey, vNode.attrs.getOrDefault("value", vNode.getTextContent().trim()));
+                scopeData.put(modelKey, vNode.getAttributeOr("value", vNode.getTextContent().trim()));
             }
         }
         return false;
     }
 
     private boolean applyDataBind(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.attrs.containsKey("data-bind")) return false;
+        if (!vNode.hasAttribute("data-bind")) return false;
         boolean changed = false;
-        for (String part : vNode.attrs.get("data-bind").split(",")) {
+        for (String part : vNode.getAttribute("data-bind").split(",")) {
             part = part.trim();
             if (part.isEmpty()) continue;
             String target = "text";
@@ -300,12 +300,12 @@ public final class ReactiveDomBinder {
                     }
                 } else if (target.startsWith("style.")) {
                     String prop = target.substring(6).trim();
-                    String prevStyle = vNode.attrs.getOrDefault("style", "");
+                    String prevStyle = vNode.getAttributeOr("style", "");
                     vNode.setStyleProperty(prop, val);
-                    if (!Objects.equals(prevStyle, vNode.attrs.getOrDefault("style", ""))) {
+                    if (!Objects.equals(prevStyle, vNode.getAttributeOr("style", ""))) {
                         changed = true;
                     }
-                } else if (!Objects.equals(vNode.attrs.get(target), val)) {
+                } else if (!Objects.equals(vNode.getAttribute(target), val)) {
                     DomUtils.updateAttribute(vNode, target, val, false);
                     changed = true;
                     if (!isPresentationalAttribute(target)) layoutTreeChanged = true;
@@ -317,11 +317,11 @@ public final class ReactiveDomBinder {
 
     private boolean applyConditionalVisibility(HtmlNode vNode, Map<String, String> scopeData) {
         boolean changed = false;
-        String ifExpr = HostSyntax.attr(vNode.attrs, "data-if");
+        String ifExpr = HostSyntax.attr(vNode, "data-if");
         if (ifExpr != null && !ifExpr.isBlank()) {
             Boolean evalResult = evaluateCondition(ifExpr.trim(), scopeData);
             if (evalResult != null) {
-                boolean currentlyHidden = vNode.attrs.containsKey("hidden");
+                boolean currentlyHidden = vNode.hasAttribute("hidden");
                 boolean shouldBeHidden = !evalResult;
                 if (currentlyHidden != shouldBeHidden) {
                     DomUtils.updateAttribute(vNode, "hidden", shouldBeHidden ? "true" : null, !shouldBeHidden);
@@ -329,13 +329,13 @@ public final class ReactiveDomBinder {
                 }
             }
         }
-        if (vNode.attrs.containsKey("data-show")) {
-            Boolean visibleObj = evaluateCondition(vNode.attrs.get("data-show").trim(), scopeData);
+        if (vNode.hasAttribute("data-show")) {
+            Boolean visibleObj = evaluateCondition(vNode.getAttribute("data-show").trim(), scopeData);
             if (visibleObj != null) {
                 // 表示時は元のインライン display を復元する。インライン指定が無ければ
                 // display を外してスタイルシートの値（例: block / flex）に委ねる。
                 String origDisp = originalShowDisplay.computeIfAbsent(vNode, n -> {
-                    String explicit = n.attrs.get("data-orig-display");
+                    String explicit = n.getAttribute("data-orig-display");
                     if (explicit != null && !explicit.isBlank()) return explicit.trim();
                     String inline = n.getStyleProperty("display");
                     return inline == null || "none".equalsIgnoreCase(inline) ? "" : inline;
@@ -357,9 +357,9 @@ public final class ReactiveDomBinder {
     }
 
     private boolean applyDataClass(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.attrs.containsKey("data-class")) return false;
+        if (!vNode.hasAttribute("data-class")) return false;
         boolean changed = false;
-        for (String item : vNode.attrs.get("data-class").split(",")) {
+        for (String item : vNode.getAttribute("data-class").split(",")) {
             int colon = item.indexOf(':');
             if (colon > 0) {
                 String className = item.substring(0, colon).trim();
@@ -384,10 +384,10 @@ public final class ReactiveDomBinder {
                                                   boolean changedSoFar, Set<String> changedKeys) {
         String listKey = null;
         String itemAlias = null;
-        if (vNode.attrs.containsKey("data-list")) {
-            listKey = vNode.attrs.get("data-list").trim();
+        if (vNode.hasAttribute("data-list")) {
+            listKey = vNode.getAttribute("data-list").trim();
         } else {
-            String forAttr = HostSyntax.attr(vNode.attrs, "data-for");
+            String forAttr = HostSyntax.attr(vNode, "data-for");
             if (forAttr != null && !forAttr.isBlank()) {
                 Matcher fm = FOR_EXPR_PATTERN.matcher(forAttr.trim());
                 if (fm.matches()) {
@@ -411,9 +411,9 @@ public final class ReactiveDomBinder {
                 if (!tmplNodes.isEmpty()) {
                     Map<String, HtmlNode> existingKeyedNodes = new LinkedHashMap<>();
                     List<HtmlNode> nonKeyedNodes = new ArrayList<>();
-                    for (HtmlNode child : vNode.children) {
+                    for (HtmlNode child : vNode.children()) {
                         if ("template".equalsIgnoreCase(child.tag)) continue;
-                        String rowKey = child.attrs.get("data-row-key");
+                        String rowKey = child.getAttribute("data-row-key");
                         if (rowKey != null && !rowKey.isEmpty()) {
                             existingKeyedNodes.put(rowKey, child);
                         } else {
@@ -422,7 +422,7 @@ public final class ReactiveDomBinder {
                     }
 
                     List<HtmlNode> newChildren = new ArrayList<>();
-                    for (HtmlNode child : vNode.children) {
+                    for (HtmlNode child : vNode.children()) {
                         if ("template".equalsIgnoreCase(child.tag)) {
                             newChildren.add(child);
                         }
@@ -457,17 +457,17 @@ public final class ReactiveDomBinder {
                             }
 
                             applyRecursive(instance, merged, lists, null);
-                            instance.parent = vNode;
+                            instance.setParentQuiet(vNode);
                             newChildren.add(instance);
                         }
                         idx++;
                     }
 
-                    for (HtmlNode leftover : existingKeyedNodes.values()) leftover.parent = null;
-                    for (HtmlNode leftover : nonKeyedNodes) leftover.parent = null;
+                    for (HtmlNode leftover : existingKeyedNodes.values()) leftover.setParentQuiet(null);
+                    for (HtmlNode leftover : nonKeyedNodes) leftover.setParentQuiet(null);
 
-                    vNode.children.clear();
-                    vNode.children.addAll(newChildren);
+                    vNode.clearChildrenQuiet();
+                    vNode.appendChildrenQuiet(newChildren);
                     lastRenderedLists.put(vNode.key(), new ArrayList<>(itemDataList));
                     layoutTreeChanged = true;
                     return true;
@@ -477,9 +477,9 @@ public final class ReactiveDomBinder {
         }
 
         boolean changed = changedSoFar;
-        int vSize = vNode.children.size();
+        int vSize = vNode.children().size();
         for (int i = 0; i < vSize; i++) {
-            HtmlNode vChild = vNode.children.get(i);
+            HtmlNode vChild = vNode.children().get(i);
             if (applyRecursive(vChild, scopeData, lists, changedKeys)) {
                 changed = true;
             }

@@ -115,7 +115,7 @@ final class SceneInlineBuilder {
         d.style = new ComputedStyle(lc.style);
         d.display = Display.of(d.node, d.style).blockified(d.style);
         d.text = c.kind == BoxKind.TEXT;
-        d.interactive = !d.text && d.node != null && !d.node.isPseudoNode && lc.values.interactive();
+        d.interactive = !d.text && d.node != null && !d.node.isPseudoNode() && lc.values.interactive();
         d.lineHeight = InlineFlow.lineHeight(c.style, session.face(c.style));
         if (!d.text) {
             BoxGeometry g = new BoxGeometry(c.style, cbw, session);
@@ -219,7 +219,7 @@ final class SceneInlineBuilder {
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
                 d.anonymous, d.verticalWrapper, d.interactive,
                 parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh, keyframes);
-        int nid = (d.box != null && d.box.generated()) || d.node == null || d.node.isPseudoNode ? 0 : d.node.nodeId();
+        int nid = (d.box != null && d.box.generated()) || d.node == null || d.node.isPseudoNode() ? 0 : d.node.nodeId();
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);
         emitter.countBuilt();
         return new SceneLayer(nid, d.x, d.y, d.w, d.h, p.transform(), p.clip(),

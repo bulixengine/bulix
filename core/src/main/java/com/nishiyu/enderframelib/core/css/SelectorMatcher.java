@@ -96,7 +96,7 @@ public final class SelectorMatcher {
     private record Anchor(HtmlNode element, char combinator) {
         boolean accepts(HtmlNode leftmost) {
             return switch (combinator) {
-                case '>' -> leftmost.parent == element;
+                case '>' -> leftmost.parent() == element;
                 case '+' -> previousElementSibling(leftmost) == element;
                 case '~' -> {
                     for (HtmlNode s = previousElementSibling(leftmost); s != null; s = previousElementSibling(s)) {
@@ -105,7 +105,7 @@ public final class SelectorMatcher {
                     yield false;
                 }
                 default -> {
-                    for (HtmlNode p = leftmost.parent; p != null; p = p.parent) {
+                    for (HtmlNode p = leftmost.parent(); p != null; p = p.parent()) {
                         if (p == element) yield true;
                     }
                     yield false;
@@ -128,7 +128,7 @@ public final class SelectorMatcher {
         char combinator = combinators.get(index - 1);
         switch (combinator) {
             case '>': {
-                return matchesChain(selector, index - 1, node.parent, compoundTest, anchor);
+                return matchesChain(selector, index - 1, node.parent(), compoundTest, anchor);
             }
             case '+': {
                 return matchesChain(selector, index - 1, previousElementSibling(node), compoundTest, anchor);
@@ -140,7 +140,7 @@ public final class SelectorMatcher {
                 return false;
             }
             default: { // ' ' 子孫結合子
-                for (HtmlNode p = node.parent; p != null; p = p.parent) {
+                for (HtmlNode p = node.parent(); p != null; p = p.parent()) {
                     if (matchesChain(selector, index - 1, p, compoundTest, anchor)) return true;
                 }
                 return false;
@@ -223,11 +223,11 @@ public final class SelectorMatcher {
         if (token.isLink && !isLink(node)) return false;
         if (token.isEnabled && !isFormControl(node)) return false;
         if ((token.isRequired || token.isOptional) && !isRequirable(node)) return false;
-        if (token.isRequired && !node.attrs.containsKey("required")) return false;
-        if (token.isOptional && node.attrs.containsKey("required")) return false;
+        if (token.isRequired && !node.hasAttribute("required")) return false;
+        if (token.isOptional && node.hasAttribute("required")) return false;
         for (int i = 0, n = token.attrMatchers.size(); i < n; i++) {
             AttrMatcher m = token.attrMatchers.get(i);
-            if (!m.matches(node.attrs.get(m.name()))) return false;
+            if (!m.matches(node.getAttribute(m.name()))) return false;
         }
         for (int i = 0, n = token.documentPseudoClasses.size(); i < n; i++) {
             if (!matchesDocumentPseudoClass(token.documentPseudoClasses.get(i), node)) return false;
@@ -270,8 +270,8 @@ public final class SelectorMatcher {
     /** 相対セレクタの主語になり得る要素: 子孫は {@code anchor} の部分木、兄弟は後続の兄弟とその部分木。 */
     private static void forEachCandidate(HtmlNode anchor, char combinator, java.util.function.Consumer<HtmlNode> action) {
         if (combinator == '+' || combinator == '~') {
-            if (anchor.parent == null) return;
-            List<HtmlNode> siblings = anchor.parent.children;
+            if (anchor.parent() == null) return;
+            List<HtmlNode> siblings = anchor.parent().children();
             int at = anchor.indexInParent();
             if (at < 0) return;
             for (int i = at + 1, n = siblings.size(); i < n; i++) {
@@ -280,14 +280,14 @@ public final class SelectorMatcher {
             }
             return;
         }
-        for (HtmlNode child : anchor.children) {
+        for (HtmlNode child : anchor.children()) {
             if (isCountableElement(child)) visitSubtree(child, action);
         }
     }
 
     private static void visitSubtree(HtmlNode root, java.util.function.Consumer<HtmlNode> action) {
         action.accept(root);
-        for (HtmlNode child : root.children) {
+        for (HtmlNode child : root.children()) {
             if (isCountableElement(child)) visitSubtree(child, action);
         }
     }
@@ -318,7 +318,7 @@ public final class SelectorMatcher {
         boolean textarea = ElementTraits.isTextarea(node.tag);
         boolean input = ElementTraits.isInputTag(node.tag) && supportsPlaceholder(inputType(node));
         if (!textarea && !input) return false;
-        String placeholder = node.attrs.get("placeholder");
+        String placeholder = node.getAttribute("placeholder");
         return placeholder != null && !placeholder.isEmpty() && ConstraintValidator.getControlValue(el).isEmpty();
     }
 
@@ -330,7 +330,7 @@ public final class SelectorMatcher {
     }
 
     private static String inputType(HtmlNode node) {
-        String type = node.attrs.get("type");
+        String type = node.getAttribute("type");
         return type == null || type.isBlank() ? "text" : type.trim().toLowerCase(Locale.ROOT);
     }
 
@@ -347,11 +347,11 @@ public final class SelectorMatcher {
             default -> false;
         };
         if (editableControl) {
-            return !node.attrs.containsKey("readonly") && !node.attrs.containsKey("disabled");
+            return !node.hasAttribute("readonly") && !node.hasAttribute("disabled");
         }
         // contenteditable は編集ホストとその子孫
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
-            String value = cur.attrs.get("contenteditable");
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
+            String value = cur.getAttribute("contenteditable");
             if (value != null) {
                 String v = value.trim().toLowerCase(Locale.ROOT);
                 if (v.isEmpty() || v.equals("true") || v.equals("plaintext-only")) return true;
@@ -375,7 +375,7 @@ public final class SelectorMatcher {
     }
 
     private static boolean allControlsValid(HtmlNode container) {
-        for (HtmlNode child : container.children) {
+        for (HtmlNode child : container.children()) {
             if (child instanceof HtmlElement el && ConstraintValidator.willValidate(el) && !el.getValidity().isValid()) {
                 return false;
             }
@@ -395,7 +395,7 @@ public final class SelectorMatcher {
             }
         }
         // min / max を書いていない number なども範囲内として扱う（ブラウザの :in-range と同じ）
-        if (!ConstraintValidator.willValidate(el) || node.attrs.containsKey("readonly")) return null;
+        if (!ConstraintValidator.willValidate(el) || node.hasAttribute("readonly")) return null;
         var state = el.getValidity();
         return !(state.isRangeOverflow() || state.isRangeUnderflow());
     }
@@ -404,9 +404,9 @@ public final class SelectorMatcher {
 
     /** 要素の言語。自分か最も近い祖先の {@code lang}（{@code xml:lang}）。無ければ空。 */
     private static String languageOf(HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
-            String lang = cur.attrs.get("lang");
-            if (lang == null) lang = cur.attrs.get("xml:lang");
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
+            String lang = cur.getAttribute("lang");
+            if (lang == null) lang = cur.getAttribute("xml:lang");
             if (lang != null) return lang.trim().toLowerCase(Locale.ROOT);
         }
         return "";
@@ -450,8 +450,8 @@ public final class SelectorMatcher {
      * どこにも無ければ {@code ltr}。
      */
     private static String directionOf(HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) {
-            String dir = cur.attrs.get("dir");
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
+            String dir = cur.getAttribute("dir");
             if (dir != null) {
                 String d = dir.trim().toLowerCase(Locale.ROOT);
                 if (d.equals("ltr") || d.equals("rtl")) return d;
@@ -481,7 +481,7 @@ public final class SelectorMatcher {
 
     private static boolean hasFocusedDescendant(HtmlNode node, StateLookup stateLookup) {
         if (node == null || stateLookup == null) return false;
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             ElementState childState = stateLookup.stateOf(child);
             if (childState != null && (childState.focus() || childState.focusWithin())) return true;
             if (hasFocusedDescendant(child, stateLookup)) return true;
@@ -514,10 +514,10 @@ public final class SelectorMatcher {
      * {@code S} に合う兄弟の中で数える。親が無ければ 1。
      */
     private static int siblingIndex(HtmlNode node, Nth nth, StateLookup lookup) {
-        if (node.parent == null) return 1;
+        if (node.parent() == null) return 1;
         int count = 0;
         int found = -1;
-        for (HtmlNode child : node.parent.children) {
+        for (HtmlNode child : node.parent().children()) {
             if (!isCountableElement(child) || (nth.ofType() && !child.tag.equals(node.tag))) continue;
             if (nth.hasFilter() && !matchesAnyOf(nth.of(), child, lookup)) continue;
             count++;
@@ -528,7 +528,7 @@ public final class SelectorMatcher {
     }
 
     private static boolean isLink(HtmlNode node) {
-        return (ElementTraits.isAnchor(node.tag) || "area".equals(node.tag)) && node.attrs.containsKey("href");
+        return (ElementTraits.isAnchor(node.tag) || "area".equals(node.tag)) && node.hasAttribute("href");
     }
 
     /** :enabled / :disabled の対象（HTML §4.16.3 の「無効にできる」要素）。 */
@@ -549,15 +549,15 @@ public final class SelectorMatcher {
 
     private static boolean isDocumentElement(HtmlNode node) {
         return node.nodeType == NodeType.ELEMENT && "html".equals(node.tag)
-                && (node.parent == null || node.parent.nodeType == NodeType.ROOT);
+                && (node.parent() == null || node.parent().nodeType == NodeType.ROOT);
     }
 
     private static boolean hasContent(HtmlNode node) {
-        if (node.text != null && !node.text.trim().isEmpty()) return true;
-        for (HtmlNode c : node.children) {
-            if (c.isPseudoNode) continue;
+        if (node.text() != null && !node.text().trim().isEmpty()) return true;
+        for (HtmlNode c : node.children()) {
+            if (c.isPseudoNode()) continue;
             if (c.nodeType != NodeType.TEXT) return true;
-            if (c.text != null && !c.text.trim().isEmpty()) return true;
+            if (c.text() != null && !c.text().trim().isEmpty()) return true;
         }
         return false;
     }
@@ -578,8 +578,8 @@ public final class SelectorMatcher {
 
     /** 前の兄弟の要素。子の並びの位置（{@link HtmlNode#indexInParent}）から O(1) で戻る。並びに載らない仮想の節は null。 */
     private static HtmlNode previousElementSibling(HtmlNode node) {
-        if (node == null || node.parent == null) return null;
-        List<HtmlNode> siblings = node.parent.children;
+        if (node == null || node.parent() == null) return null;
+        List<HtmlNode> siblings = node.parent().children();
         for (int i = node.indexInParent() - 1; i >= 0; i--) {
             HtmlNode sib = siblings.get(i);
             if (isCountableElement(sib)) return sib;
@@ -588,7 +588,7 @@ public final class SelectorMatcher {
     }
 
     private static boolean isCountableElement(HtmlNode node) {
-        return node.nodeType == NodeType.ELEMENT && !node.tag.equals("template") && !node.isPseudoNode;
+        return node.nodeType == NodeType.ELEMENT && !node.tag.equals("template") && !node.isPseudoNode();
     }
 
     /**
@@ -648,7 +648,7 @@ public final class SelectorMatcher {
 
         private static HtmlNode querySelectorInternal(HtmlNode node, List<Selector> selectors) {
             if (matchesAny(selectors, node)) return node;
-            for (HtmlNode child : node.children) {
+            for (HtmlNode child : node.children()) {
                 HtmlNode found = querySelectorInternal(child, selectors);
                 if (found != null) return found;
             }
@@ -664,7 +664,7 @@ public final class SelectorMatcher {
 
         private static void querySelectorAllInternal(HtmlNode node, List<Selector> selectors, List<HtmlNode> results) {
             if (matchesAny(selectors, node)) results.add(node);
-            for (HtmlNode child : node.children) {
+            for (HtmlNode child : node.children()) {
                 querySelectorAllInternal(child, selectors, results);
             }
         }

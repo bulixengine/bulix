@@ -74,22 +74,22 @@ public final class StyleSource {
     public Style element(HtmlNode node, Style parent, Style before) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
-        boolean isRoot = node.parent != null && node.parent.parent == null && "html".equalsIgnoreCase(node.tag);
+        boolean isRoot = node.parent() != null && node.parent().parent() == null && "html".equalsIgnoreCase(node.tag);
         float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
         float rootLh = isRoot ? Float.NaN : rootLineHeight;
         com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
-        if (node.attrs.containsKey("hidden")) raw.put(CssProperty.DISPLAY, "none");
-        ContainerBox container = scope.nearestSizeContainer(node.parent); // cqw などの単位の基準
+        if (node.hasAttribute("hidden")) raw.put(CssProperty.DISPLAY, "none");
+        ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
         ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
                 rootFont, rootLh, viewportW, viewportH, container);
         StyleAnimator anim = animator();
-        if (anim != null && sheet != null && !node.isPseudoNode) {
+        if (anim != null && sheet != null && !node.isPseudoNode()) {
             long now = ((InteractionState) lookup).animationTimeMs();
             anim.observe(node, before == null ? null : new ComputedStyle(before), cs, p, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
             if (!values.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す
                 com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
-                if (node.attrs.containsKey("hidden")) animated.put(CssProperty.DISPLAY, "none");
+                if (node.hasAttribute("hidden")) animated.put(CssProperty.DISPLAY, "none");
                 values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
                         rootFont, rootLh, viewportW, viewportH, container);
@@ -115,7 +115,7 @@ public final class StyleSource {
      * 新しい親 {@code parent} から作り直す。宣言が変わった種類 {@code changed} に依る・ルート要素なら null（{@link #element} で全部を解く）。
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, int changed) {
-        if (prev == null || node.parent == null || node.parent.parent == null) return null;
+        if (prev == null || node.parent() == null || node.parent().parent() == null) return null;
         return prev.reinherit(parent, changed, rootFontSize);
     }
 

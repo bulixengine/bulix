@@ -45,12 +45,12 @@ public record ElementState(int flags) {
 
     /** DOM ノードの静的属性（checked / disabled / indeterminate / open）から初期状態を導出する。 */
     public static ElementState fromNodeAttributes(HtmlNode node) {
-        if (node == null || node.attrs == null || node.attrs.isEmpty()) return NONE;
+        if (node == null || !node.hasAttributes()) return NONE;
         int f = 0;
-        if (node.attrs.containsKey("checked")) f |= CHECKED;
-        if (node.attrs.containsKey("disabled")) f |= DISABLED;
-        if (node.attrs.containsKey("indeterminate")) f |= INDETERMINATE;
-        if (node.attrs.containsKey("open")) f |= OPEN;
+        if (node.hasAttribute("checked")) f |= CHECKED;
+        if (node.hasAttribute("disabled")) f |= DISABLED;
+        if (node.hasAttribute("indeterminate")) f |= INDETERMINATE;
+        if (node.hasAttribute("open")) f |= OPEN;
         return of(f);
     }
 

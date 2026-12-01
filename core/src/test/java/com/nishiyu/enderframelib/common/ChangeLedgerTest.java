@@ -85,7 +85,7 @@ public class ChangeLedgerTest {
 
     private static void walk(HtmlNode n, List<HtmlNode> out) {
         out.add(n);
-        for (HtmlNode c : n.children) walk(c, out);
+        for (HtmlNode c : n.children()) walk(c, out);
     }
 
     private static String sig(TestItem i) {
@@ -121,14 +121,14 @@ public class ChangeLedgerTest {
                         case 2, 3 -> { if (t instanceof HtmlText x) x.setData("t" + rnd.nextInt(1000) + (rnd.nextBoolean() ? " longer text to wrap" : "")); what = "text"; }
                         case 4 -> {
                             if (t instanceof HtmlElement e) {
-                                HtmlElement add = (HtmlElement) v.root().ownerDocument.createElement("div");
+                                HtmlElement add = (HtmlElement) v.root().ownerDocumentField().createElement("div");
                                 add.setAttribute("class", "row");
                                 add.setTextContent("n" + step);
                                 e.appendChild(add);
                             }
                             what = "append";
                         }
-                        case 5 -> { if (!t.children.isEmpty() && t != v.root()) t.removeChild(t.children.get(rnd.nextInt(t.children.size()))); what = "remove"; }
+                        case 5 -> { if (!t.children().isEmpty() && t != v.root()) t.removeChild(t.children().get(rnd.nextInt(t.children().size()))); what = "remove"; }
                         case 6 -> { HtmlNode pg = v.root().getNodeById("pg"); if (pg instanceof HtmlElement e) e.setAttribute("value", String.valueOf(rnd.nextInt(10))); what = "attr"; }
                         default -> { v.mouseMove(rnd.nextInt(320), rnd.nextInt(240)); what = "hover"; }
                     }
@@ -149,7 +149,7 @@ public class ChangeLedgerTest {
             try (StandaloneHost v = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
                 ResizeSettle.freezeClock(v);
                 v.frame(1000, be, true);
-                HtmlText text = (HtmlText) v.root().getNodeById("tail").children.get(0);
+                HtmlText text = (HtmlText) v.root().getNodeById("tail").children().get(0);
                 text.setData("changed text that is rather longer");
                 if (drop) {
                     ChangeLedger l = v.ui().interactionState().changeLedger();

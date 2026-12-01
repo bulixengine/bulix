@@ -39,22 +39,22 @@ public final class Bindings {
     public static void applyTemplate(HtmlNode node, Function<String, String> replacer) {
         if (node == null || replacer == null) return;
 
-        if (node.text != null && node.text.contains("{{")) {
-            node.text = replacer.apply(node.text);
+        if (node.text() != null && node.text().contains("{{")) {
+            node.setTextQuiet(replacer.apply(node.text()));
         }
 
-        for (String key : new ArrayList<>(node.attrs.keySet())) {
-            String val = node.attrs.get(key);
+        for (String key : node.getAttributeNames()) {
+            String val = node.getAttribute(key);
             if (val != null && val.contains("{{")) {
                 DomUtils.updateAttribute(node, key, replacer.apply(val), false);
             }
         }
 
-        if (node.attrs.containsKey("id")) {
-            node.setId(node.attrs.get("id"));
+        if (node.hasAttribute("id")) {
+            node.setId(node.getAttribute("id"));
         }
 
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             applyTemplate(child, replacer);
         }
     }
@@ -144,8 +144,8 @@ public final class Bindings {
         if (vNode == null) return false;
         boolean changed = false;
 
-        if (vNode.attrs.containsKey("data-i18n")) {
-            String key = vNode.attrs.get("data-i18n").trim();
+        if (vNode.hasAttribute("data-i18n")) {
+            String key = vNode.getAttribute("data-i18n").trim();
             if (!key.isEmpty()) {
                 String tr = BindingHooks.current().i18nResolver().apply(key);
                 if (!Objects.equals(vNode.getTextContent(), tr)) {
@@ -154,16 +154,16 @@ public final class Bindings {
                 }
             }
         }
-        if (vNode.attrs.containsKey("data-i18n-placeholder")) {
-            String tr = BindingHooks.current().i18nResolver().apply(vNode.attrs.get("data-i18n-placeholder").trim());
-            if (!Objects.equals(vNode.attrs.get("placeholder"), tr)) {
+        if (vNode.hasAttribute("data-i18n-placeholder")) {
+            String tr = BindingHooks.current().i18nResolver().apply(vNode.getAttribute("data-i18n-placeholder").trim());
+            if (!Objects.equals(vNode.getAttribute("placeholder"), tr)) {
                 vNode.setAttribute("placeholder", tr);
                 changed = true;
             }
         }
-        if (vNode.attrs.containsKey("data-i18n-title")) {
-            String tr = BindingHooks.current().i18nResolver().apply(vNode.attrs.get("data-i18n-title").trim());
-            if (!Objects.equals(vNode.attrs.get("title"), tr)) {
+        if (vNode.hasAttribute("data-i18n-title")) {
+            String tr = BindingHooks.current().i18nResolver().apply(vNode.getAttribute("data-i18n-title").trim());
+            if (!Objects.equals(vNode.getAttribute("title"), tr)) {
                 vNode.setAttribute("title", tr);
                 changed = true;
             }
@@ -177,20 +177,21 @@ public final class Bindings {
 
     public static void collectLocalVariableKeys(HtmlNode node, Set<String> keys) {
         if (node == null || keys == null) return;
-        if (node.text != null && node.text.contains("{{@")) {
-            Matcher m = LOCAL_PLACEHOLDER.matcher(node.text);
+        if (node.text() != null && node.text().contains("{{@")) {
+            Matcher m = LOCAL_PLACEHOLDER.matcher(node.text());
             while (m.find()) {
                 String rawKey = m.group(1);
                 if (rawKey.startsWith("i18n:")) keys.add("@lang");
                 else keys.add("@" + rawKey);
             }
         }
-        if (node.attrs.containsKey("data-i18n")
-                || node.attrs.containsKey("data-i18n-placeholder")
-                || node.attrs.containsKey("data-i18n-title")) {
+        if (node.hasAttribute("data-i18n")
+                || node.hasAttribute("data-i18n-placeholder")
+                || node.hasAttribute("data-i18n-title")) {
             keys.add("@lang");
         }
-        for (String val : node.attrs.values()) {
+        for (int ai = 0, ac = node.attributeCount(); ai < ac; ai++) {
+            String val = node.attributeValue(ai);
             if (val != null && val.contains("{{@")) {
                 Matcher m = LOCAL_PLACEHOLDER.matcher(val);
                 while (m.find()) {
@@ -200,7 +201,7 @@ public final class Bindings {
                 }
             }
         }
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             collectLocalVariableKeys(child, keys);
         }
     }
@@ -209,28 +210,28 @@ public final class Bindings {
         if (origNode == null || vNode == null) return false;
         boolean changed = applyI18nAttributes(vNode);
 
-        if (origNode.text != null && (origNode.text.contains("{{@") || origNode.text.contains("{{i18n:"))) {
-            String resolved = resolve(origNode.text, null, env);
-            if (!resolved.equals(vNode.text)) {
-                vNode.text = resolved;
+        if (origNode.text() != null && (origNode.text().contains("{{@") || origNode.text().contains("{{i18n:"))) {
+            String resolved = resolve(origNode.text(), null, env);
+            if (!resolved.equals(vNode.text())) {
+                vNode.setTextQuiet(resolved);
                 changed = true;
             }
         }
 
-        for (String key : new ArrayList<>(origNode.attrs.keySet())) {
-            String origVal = origNode.attrs.get(key);
+        for (String key : origNode.getAttributeNames()) {
+            String origVal = origNode.getAttribute(key);
             if (origVal != null && (origVal.contains("{{@") || origVal.contains("{{i18n:"))) {
                 String resolved = resolve(origVal, null, env);
-                if (!resolved.equals(vNode.attrs.get(key))) {
+                if (!resolved.equals(vNode.getAttribute(key))) {
                     vNode.setAttribute(key, resolved);
                     changed = true;
                 }
             }
         }
 
-        int min = Math.min(origNode.children.size(), vNode.children.size());
+        int min = Math.min(origNode.children().size(), vNode.children().size());
         for (int i = 0; i < min; i++) {
-            if (applyLocalVariables(origNode.children.get(i), vNode.children.get(i), env)) {
+            if (applyLocalVariables(origNode.children().get(i), vNode.children().get(i), env)) {
                 changed = true;
             }
         }
@@ -292,13 +293,13 @@ public final class Bindings {
     public static List<HtmlNode> extractTemplateChildren(HtmlNode src) {
         if (src == null) return Collections.emptyList();
         List<HtmlNode> extracted = new ArrayList<>();
-        for (HtmlNode c : src.children) {
+        for (HtmlNode c : src.children()) {
             if ("template".equalsIgnoreCase(c.tag)) {
                 for (HtmlNode tc : templateContentChildren(c)) extracted.add(tc.cloneNode(true));
             }
         }
         if (extracted.isEmpty()) {
-            for (HtmlNode c : src.children) {
+            for (HtmlNode c : src.children()) {
                 extracted.add(c.cloneNode(true));
             }
         }
@@ -309,7 +310,7 @@ public final class Bindings {
     private static List<HtmlNode> templateContentChildren(HtmlNode template) {
         if (template instanceof HtmlElement el && el.isTemplateElement()) {
             HtmlDocumentFragment content = el.getContent();
-            return content != null ? content.children : Collections.emptyList();
+            return content != null ? content.children() : Collections.emptyList();
         }
         return Collections.emptyList();
     }
@@ -317,7 +318,7 @@ public final class Bindings {
     /** 仮想リストが1行ごとに複製する雛形。template なら content の中身、そうでなければ子。 */
     private static List<HtmlNode> templateChildrenForRender(HtmlNode template) {
         if (template instanceof HtmlElement el && el.isTemplateElement()) return templateContentChildren(template);
-        return template.children;
+        return template.children();
     }
 
     public static void uniquifyIds(HtmlNode node, int index, String rowKey) {
@@ -326,7 +327,7 @@ public final class Bindings {
             String suffix = (rowKey != null && !rowKey.isEmpty()) ? "_k_" + rowKey : "_row_" + index;
             node.setId(node.getId() + suffix);
         }
-        for (HtmlNode child : node.children) uniquifyIds(child, index, rowKey);
+        for (HtmlNode child : node.children()) uniquifyIds(child, index, rowKey);
     }
 
     // ------------------------------------------------------------------
@@ -339,22 +340,22 @@ public final class Bindings {
                                             int defaultContainerWidth, int defaultVisibleRows) {
         if (targetNode == null) return false;
 
-        targetNode.children.removeIf(node -> !"template".equalsIgnoreCase(node.tag));
+        targetNode.removeChildrenQuietIf(node -> !"template".equalsIgnoreCase(node.tag));
         if (dataList == null) return true;
 
         int scrollY = 0;
-        try { scrollY = (int) Float.parseFloat(targetNode.attrs.getOrDefault("data-scroll-y", "0")); } catch (Exception ignored) {}
+        try { scrollY = (int) Float.parseFloat(targetNode.getAttributeOr("data-scroll-y", "0")); } catch (Exception ignored) {}
 
         int estimatedContainerW = defaultContainerWidth;
-        if (targetNode.attrs.containsKey("data-container-width")) {
-            try { estimatedContainerW = Integer.parseInt(targetNode.attrs.get("data-container-width")); } catch (Exception ignored) {}
+        if (targetNode.hasAttribute("data-container-width")) {
+            try { estimatedContainerW = Integer.parseInt(targetNode.getAttribute("data-container-width")); } catch (Exception ignored) {}
         }
         int itemsPerRow = Math.max(1, estimatedContainerW / Math.max(1, itemW));
         int totalRows = (int) Math.ceil((double) dataList.size() / itemsPerRow);
 
         int visibleRows = defaultVisibleRows;
-        if (targetNode.attrs.containsKey("data-visible-rows")) {
-            try { visibleRows = Integer.parseInt(targetNode.attrs.get("data-visible-rows")); } catch (Exception ignored) {}
+        if (targetNode.hasAttribute("data-visible-rows")) {
+            try { visibleRows = Integer.parseInt(targetNode.getAttribute("data-visible-rows")); } catch (Exception ignored) {}
         }
         int startRow = Math.max(0, scrollY / Math.max(1, itemH));
         int endRow = Math.min(totalRows, startRow + visibleRows);
@@ -364,8 +365,7 @@ public final class Bindings {
 
         HtmlNode topSpacer = new HtmlElement("div");
         topSpacer.setAttribute("style", "width: 100%; height: " + topPadding + "px; flex-shrink: 0;");
-        topSpacer.parent = targetNode;
-        targetNode.children.add(topSpacer);
+        targetNode.appendChildQuiet(topSpacer);
 
         HtmlNode templateRoot = templateNode != null ? templateNode.cloneNode(true) : new HtmlNode("template");
         int startIndex = startRow * itemsPerRow;
@@ -376,15 +376,13 @@ public final class Bindings {
             for (HtmlNode tmpl : templateChildrenForRender(templateRoot)) {
                 HtmlNode itemNode = tmpl.cloneNode(true);
                 applyTemplate(itemNode, text -> resolve(text, localData, null));
-                itemNode.parent = targetNode;
-                targetNode.children.add(itemNode);
+                targetNode.appendChildQuiet(itemNode);
             }
         }
 
         HtmlNode botSpacer = new HtmlElement("div");
         botSpacer.setAttribute("style", "width: 100%; height: " + bottomPadding + "px; flex-shrink: 0;");
-        botSpacer.parent = targetNode;
-        targetNode.children.add(botSpacer);
+        targetNode.appendChildQuiet(botSpacer);
 
         String scrollH = String.valueOf(totalRows * itemH);
         if (!scrollH.equals(targetNode.getAttribute("data-scroll-h"))) targetNode.setAttribute("data-scroll-h", scrollH);
@@ -405,13 +403,13 @@ public final class Bindings {
             }
         } else if (targetAttr.startsWith("style.")) {
             String styleKey = targetAttr.substring(6);
-            String prevStyle = targetNode.attrs.getOrDefault("style", "");
+            String prevStyle = targetNode.getAttributeOr("style", "");
             targetNode.setStyleProperty(styleKey, val);
-            if (!Objects.equals(prevStyle, targetNode.attrs.getOrDefault("style", ""))) {
+            if (!Objects.equals(prevStyle, targetNode.getAttributeOr("style", ""))) {
                 return true;
             }
         } else {
-            String prevVal = targetNode.attrs.get(targetAttr);
+            String prevVal = targetNode.getAttribute(targetAttr);
             if (!Objects.equals(prevVal, val)) {
                 DomUtils.updateAttribute(targetNode, targetAttr, val, false);
                 return true;
@@ -429,8 +427,8 @@ public final class Bindings {
         applyI18nAttributes(node);
         applyTemplate(node, text -> resolve(text, data, localEnv));
 
-        if (node.attrs.containsKey("data-show")) {
-            String showVal = node.attrs.get("data-show").trim();
+        if (node.hasAttribute("data-show")) {
+            String showVal = node.getAttribute("data-show").trim();
             Boolean condResult = evaluateCondition(showVal, data);
             boolean hide = (condResult != null) ? !condResult
                     : (showVal.isEmpty() || "false".equalsIgnoreCase(showVal) || "0".equals(showVal) || showVal.contains("{{"));
@@ -438,11 +436,11 @@ public final class Bindings {
             node.removeAttribute("data-show");
         }
 
-        if (node.attrs.containsKey("data-list")) {
+        if (node.hasAttribute("data-list")) {
             String jsonStr = node.getAttribute("data-list");
             node.removeAttribute("data-list");
             List<HtmlNode> templateChildren = extractTemplateChildren(node);
-            node.children.clear();
+            node.clearChildrenQuiet();
 
             if (jsonStr != null && !jsonStr.isEmpty() && !jsonStr.contains("{{") && BindingHooks.current().jsonListParser() != null) {
                 try {
@@ -459,7 +457,7 @@ public final class Bindings {
             return;
         }
 
-        for (HtmlNode child : node.children) {
+        for (HtmlNode child : node.children()) {
             applyHudTemplateData(child, data, localEnv);
         }
     }
@@ -469,8 +467,7 @@ public final class Bindings {
         for (HtmlNode tmplChild : templateChildren) {
             HtmlNode clonedChild = tmplChild.cloneNode();
             applyHudTemplateData(clonedChild, localData, localEnv);
-            clonedChild.parent = parent;
-            parent.children.add(clonedChild);
+            parent.appendChildQuiet(clonedChild);
         }
     }
 
@@ -479,8 +476,8 @@ public final class Bindings {
     // ------------------------------------------------------------------
 
     public static String getModelKey(HtmlNode node) {
-        if (node == null || !node.attrs.containsKey("data-model")) return null;
-        String key = node.attrs.get("data-model").trim();
+        if (node == null || !node.hasAttribute("data-model")) return null;
+        String key = node.getAttribute("data-model").trim();
         return key.isEmpty() ? null : key;
     }
 }

@@ -75,7 +75,7 @@ public class FieldsetLegendChromeParityTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box b, String id) {
-        if (b.node != null && !b.isAnonymous && id.equals(b.node.attrs.get("id"))) return b;
+        if (b.node != null && !b.isAnonymous && id.equals(b.node.getAttribute("id"))) return b;
         for (TestBoxes.Box c : b.paintChildren()) {
             TestBoxes.Box f = find(c, id);
             if (f != null) return f;

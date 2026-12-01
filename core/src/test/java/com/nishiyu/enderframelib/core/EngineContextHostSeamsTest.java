@@ -163,7 +163,7 @@ class EngineContextHostSeamsTest {
                             && (other + "-when").equals(com.nishiyu.enderframelib.core.dom.node.HostSyntax.canonicalOf(other + "-when"))
                             && com.nishiyu.enderframelib.core.dom.node.HostSyntax.isMarkdownTag(my + "-md")
                             && !com.nishiyu.enderframelib.core.dom.node.HostSyntax.isMarkdownTag(other + "-md")
-                            && root.children.get(0).children.size() == 1 && tag.equals(root.children.get(0).children.get(0).tag);
+                            && root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
             }));

@@ -13,8 +13,8 @@ public record PopoverLink(String invokes, String id) {
     /** 呼び出し元かポップオーバーなら写し、どちらでもなければ null。 */
     static PopoverLink of(HtmlNode n) {
         if (n.nodeType != NodeType.ELEMENT) return null;
-        String target = n.attrs.get("popovertarget");
-        String id = n.attrs.containsKey("popover") ? n.attrs.get("id") : null;
+        String target = n.getAttribute("popovertarget");
+        String id = n.hasAttribute("popover") ? n.getAttribute("id") : null;
         if (target == null && id == null) return null;
         return new PopoverLink(target == null ? null : target.trim(), id == null ? null : id.trim());
     }

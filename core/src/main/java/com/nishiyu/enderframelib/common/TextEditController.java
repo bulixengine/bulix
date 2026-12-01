@@ -55,7 +55,7 @@ public final class TextEditController {
 
     /** 欄の値（{@code value} 属性。無ければ空）。 */
     public static String valueOf(HtmlNode field) {
-        return field.attrs.getOrDefault("value", "");
+        return field.getAttributeOr("value", "");
     }
 
     /** 欄の編集の状態（無ければ値の末尾にキャレットを置いて作る）。 */
@@ -139,7 +139,7 @@ public final class TextEditController {
     }
 
     private boolean replaceValue(HtmlNode field, String next, String data, String inputType) {
-        if (field.attrs.containsKey("readonly") || field.attrs.containsKey("disabled")) return false;
+        if (field.hasAttribute("readonly") || field.hasAttribute("disabled")) return false;
         String id = field.key();
         if (!input.beginTextEdit(id, data, inputType)) return false; // beforeinput が止めた
         input.commitTextEdit(id, next, data, inputType);

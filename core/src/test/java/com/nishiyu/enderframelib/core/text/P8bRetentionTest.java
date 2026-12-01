@@ -21,8 +21,8 @@ public class P8bRetentionTest {
     @Test
     public void parserSharesTagAndAttributeNames() {
         HtmlNode root = HtmlParser.parse("<ul><li id=\"a\">x</li><li id=\"b\">y</li></ul>");
-        HtmlNode ul = root.tag.equals("ul") ? root : root.children.get(0);
-        HtmlNode li1 = ul.children.get(0), li2 = ul.children.get(1);
+        HtmlNode ul = root.tag.equals("ul") ? root : root.children().get(0);
+        HtmlNode li1 = ul.children().get(0), li2 = ul.children().get(1);
         assertEquals("li", li1.tag);
         assertSame(li1.tag, li2.tag, "同じタグ名は 1 つの String");
         assertSame("li", li1.tag, "共有はリテラル（intern）と同じ実体");

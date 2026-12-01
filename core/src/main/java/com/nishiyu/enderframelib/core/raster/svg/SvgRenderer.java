@@ -107,10 +107,10 @@ public final class SvgRenderer {
         double vbH = vb != null ? vb[3] : docH;
         r.vpW = vbW;
         r.vpH = vbH;
-        Matrix2D fit = SvgSize.viewBoxTransform(vb, vbW, vbH, w, h, svg.attrs.get("preserveaspectratio"));
+        Matrix2D fit = SvgSize.viewBoxTransform(vb, vbW, vbH, w, h, svg.getAttribute("preserveaspectratio"));
         ctx.setTransform(fit);
         ctx.save();
-        if (vb != null && !SvgSize.isSlice(svg.attrs.get("preserveaspectratio"))) {
+        if (vb != null && !SvgSize.isSlice(svg.getAttribute("preserveaspectratio"))) {
             // viewBox の外は描かない（meet のとき余白に出ない）。slice は出力の枠で切れる。
             ctx.beginPath();
             ctx.rect(vb[0], vb[1], vb[2], vb[3]);
@@ -139,14 +139,14 @@ public final class SvgRenderer {
     private static void sign(HtmlNode n, long[] h, int depth, List<StyleSheet.StyleRule> rules) {
         if (depth > MAX_DEPTH * 4) return;
         if (n.nodeType == NodeType.TEXT) {
-            mix(h, n.text == null ? "" : n.text);
+            mix(h, n.text() == null ? "" : n.text());
             return;
         }
         if (n.nodeType != NodeType.ELEMENT) return;
         mix(h, n.tag);
-        for (Map.Entry<String, String> e : n.attrs.entrySet()) {
-            mix(h, e.getKey());
-            mix(h, e.getValue());
+        for (int i = 0, c = n.attributeCount(); i < c; i++) {
+            mix(h, n.attributeName(i));
+            mix(h, n.attributeValue(i));
         }
         if (!rules.isEmpty()) {
             for (Map.Entry<String, String> e : cascadedDeclarations(n, rules).entrySet()) {
@@ -155,7 +155,7 @@ public final class SvgRenderer {
             }
         }
         h[0] = h[0] * 0x100000001b3L + 0x3b;
-        for (HtmlNode c : n.children) sign(c, h, depth + 1, rules);
+        for (HtmlNode c : n.children()) sign(c, h, depth + 1, rules);
         h[0] = h[0] * 0x100000001b3L + 0x3d;
     }
 
@@ -204,15 +204,15 @@ public final class SvgRenderer {
 
     private void collectIds(HtmlNode n, int depth) {
         if (depth > MAX_DEPTH * 4) return;
-        String id = n.attrs.get("id");
+        String id = n.getAttribute("id");
         if (id != null && !id.isEmpty()) ids.putIfAbsent(id, n);
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             if (c.nodeType == NodeType.ELEMENT) collectIds(c, depth + 1);
         }
     }
 
     private void renderChildren(HtmlNode parent, Style style, int depth) {
-        for (HtmlNode c : parent.children) {
+        for (HtmlNode c : parent.children()) {
             if (c.nodeType == NodeType.ELEMENT) renderElement(c, style, depth + 1);
         }
     }
@@ -232,7 +232,7 @@ public final class SvgRenderer {
         ctx.save();
         CanvasRenderingContext2D parentCtx = null;
         try {
-            Matrix2D t = parseTransform(el.attrs.get("transform"));
+            Matrix2D t = parseTransform(el.getAttribute("transform"));
             if (t != null) ctx.transform(t.a(), t.b(), t.c(), t.d(), t.e(), t.f());
             applyClip(el, st);
 
@@ -266,15 +266,15 @@ public final class SvgRenderer {
     }
 
     private void renderNestedSvg(HtmlNode el, Style st, int depth) {
-        double x = length(el.attrs.get("x"), 0, vpW);
-        double y = length(el.attrs.get("y"), 0, vpH);
+        double x = length(el.getAttribute("x"), 0, vpW);
+        double y = length(el.getAttribute("y"), 0, vpH);
         SvgSize.Size size = SvgSize.of(el);
         double w = Double.isNaN(size.width()) ? vpW : size.width();
         double h = Double.isNaN(size.height()) ? vpH : size.height();
         double[] vb = SvgSize.viewBox(el);
         double pw = vpW, ph = vpH;
         if (vb != null) {
-            Matrix2D m = SvgSize.viewBoxTransform(vb, vb[2], vb[3], w, h, el.attrs.get("preserveaspectratio"));
+            Matrix2D m = SvgSize.viewBoxTransform(vb, vb[2], vb[3], w, h, el.getAttribute("preserveaspectratio"));
             Matrix2D at = Matrix2D.translate(x, y).multiply(m);
             ctx.transform(at.a(), at.b(), at.c(), at.d(), at.e(), at.f());
             vpW = vb[2];
@@ -288,12 +288,12 @@ public final class SvgRenderer {
     }
 
     private void renderUse(HtmlNode el, Style st, int depth) {
-        String href = el.attrs.getOrDefault("href", el.attrs.get("xlink:href"));
+        String href = el.getAttributeOr("href", el.getAttribute("xlink:href"));
         if (href == null || !href.startsWith("#")) return;
         HtmlNode target = ids.get(href.substring(1));
         if (target == null || isAncestor(target, el)) return;
-        double x = length(el.attrs.get("x"), 0, vpW);
-        double y = length(el.attrs.get("y"), 0, vpH);
+        double x = length(el.getAttribute("x"), 0, vpW);
+        double y = length(el.getAttribute("y"), 0, vpH);
         ctx.translate(x, y);
         if (target.tag.equals("symbol")) {
             renderChildren(target, styleFor(target, st), depth);
@@ -303,7 +303,7 @@ public final class SvgRenderer {
     }
 
     private static boolean isAncestor(HtmlNode maybeAncestor, HtmlNode of) {
-        for (HtmlNode p = of; p != null; p = p.parent) if (p == maybeAncestor) return true;
+        for (HtmlNode p = of; p != null; p = p.parent()) if (p == maybeAncestor) return true;
         return false;
     }
 
@@ -354,10 +354,10 @@ public final class SvgRenderer {
         double diag = Math.sqrt((w * w + h * h) / 2);
         switch (el.tag) {
             case "rect" -> {
-                double x = length(el.attrs.get("x"), 0, w), y = length(el.attrs.get("y"), 0, h);
-                double rw = length(el.attrs.get("width"), 0, w), rh = length(el.attrs.get("height"), 0, h);
+                double x = length(el.getAttribute("x"), 0, w), y = length(el.getAttribute("y"), 0, h);
+                double rw = length(el.getAttribute("width"), 0, w), rh = length(el.getAttribute("height"), 0, h);
                 if (!(rw > 0) || !(rh > 0)) return null;
-                String rxs = el.attrs.get("rx"), rys = el.attrs.get("ry");
+                String rxs = el.getAttribute("rx"), rys = el.getAttribute("ry");
                 double rx = rxs == null ? Double.NaN : length(rxs, 0, w);
                 double ry = rys == null ? Double.NaN : length(rys, 0, h);
                 if (Double.isNaN(rx) && Double.isNaN(ry)) {
@@ -371,30 +371,30 @@ public final class SvgRenderer {
                 }
             }
             case "circle" -> {
-                double r = length(el.attrs.get("r"), 0, diag);
+                double r = length(el.getAttribute("r"), 0, diag);
                 if (!(r > 0)) return null;
-                p.ellipse(length(el.attrs.get("cx"), 0, w), length(el.attrs.get("cy"), 0, h), r, r, 0, 0, Math.PI * 2, false);
+                p.ellipse(length(el.getAttribute("cx"), 0, w), length(el.getAttribute("cy"), 0, h), r, r, 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case "ellipse" -> {
-                double rx = length(el.attrs.get("rx"), 0, w), ry = length(el.attrs.get("ry"), 0, h);
+                double rx = length(el.getAttribute("rx"), 0, w), ry = length(el.getAttribute("ry"), 0, h);
                 if (!(rx > 0) || !(ry > 0)) return null;
-                p.ellipse(length(el.attrs.get("cx"), 0, w), length(el.attrs.get("cy"), 0, h), rx, ry, 0, 0, Math.PI * 2, false);
+                p.ellipse(length(el.getAttribute("cx"), 0, w), length(el.getAttribute("cy"), 0, h), rx, ry, 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case "line" -> {
-                p.moveTo(length(el.attrs.get("x1"), 0, w), length(el.attrs.get("y1"), 0, h));
-                p.lineTo(length(el.attrs.get("x2"), 0, w), length(el.attrs.get("y2"), 0, h));
+                p.moveTo(length(el.getAttribute("x1"), 0, w), length(el.getAttribute("y1"), 0, h));
+                p.lineTo(length(el.getAttribute("x2"), 0, w), length(el.getAttribute("y2"), 0, h));
             }
             case "polyline", "polygon" -> {
-                double[] pts = numbers(el.attrs.get("points"));
+                double[] pts = numbers(el.getAttribute("points"));
                 if (pts.length < 4) return null;
                 p.moveTo(pts[0], pts[1]);
                 for (int i = 2; i + 1 < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]);
                 if (el.tag.equals("polygon")) p.closePath();
             }
             case "path" -> {
-                String d = el.attrs.get("d");
+                String d = el.getAttribute("d");
                 if (d == null) return null;
                 return Path2D.fromSvg(d);
             }
@@ -428,7 +428,7 @@ public final class SvgRenderer {
     private void renderText(HtmlNode el, Style st, double opacity) {
         String content = collapseSpaces(el.getTextContent());
         if (content.isEmpty() || "hidden".equals(st.get("visibility"))) return;
-        double x = firstLength(el.attrs.get("x"), 0, vpW), y = firstLength(el.attrs.get("y"), 0, vpH);
+        double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH);
         double size = length(st.get("font-size"), 16, 0);
         String weight = st.get("font-weight");
         String style = st.get("font-style");
@@ -511,7 +511,7 @@ public final class SvgRenderer {
         }
         double last = 0;
         for (HtmlNode s : stops) {
-            double off = offset(s.attrs.get("offset"));
+            double off = offset(s.getAttribute("offset"));
             off = Math.max(last, Math.min(1, off));
             last = off;
             grad.addColorStop(off, withAlpha(stopColor(s), alpha * stopOpacity(s)));
@@ -553,7 +553,7 @@ public final class SvgRenderer {
         HtmlNode cur = g;
         for (int i = 0; i < 8 && cur != null; i++) {
             List<HtmlNode> out = new ArrayList<>();
-            for (HtmlNode c : cur.children) if (c.nodeType == NodeType.ELEMENT && c.tag.equals("stop")) out.add(c);
+            for (HtmlNode c : cur.children()) if (c.nodeType == NodeType.ELEMENT && c.tag.equals("stop")) out.add(c);
             if (!out.isEmpty()) return out;
             cur = hrefTarget(cur);
         }
@@ -561,7 +561,7 @@ public final class SvgRenderer {
     }
 
     private HtmlNode hrefTarget(HtmlNode n) {
-        String href = n.attrs.getOrDefault("href", n.attrs.get("xlink:href"));
+        String href = n.getAttributeOr("href", n.getAttribute("xlink:href"));
         return href != null && href.startsWith("#") ? ids.get(href.substring(1)) : null;
     }
 
@@ -569,7 +569,7 @@ public final class SvgRenderer {
     private String inherited(HtmlNode g, String attr) {
         HtmlNode cur = g;
         for (int i = 0; i < 8 && cur != null; i++) {
-            String v = cur.attrs.get(attr);
+            String v = cur.getAttribute(attr);
             if (v != null) return v;
             cur = hrefTarget(cur);
         }
@@ -597,19 +597,19 @@ public final class SvgRenderer {
         if (cp == null || !cp.tag.equals("clippath")) return;
         Path2D clip = new Path2D();
         Matrix2D base = Matrix2D.IDENTITY;
-        if ("objectboundingbox".equals(lower(cp.attrs.get("clippathunits")))) {
+        if ("objectboundingbox".equals(lower(cp.getAttribute("clippathunits")))) {
             Path2D own = shapePath(el);
             double[] bb = own == null ? null : own.bounds(Matrix2D.IDENTITY);
             if (bb == null) return;
             base = Matrix2D.translate(bb[0], bb[1]).multiply(Matrix2D.scale(bb[2] - bb[0], bb[3] - bb[1]));
         }
-        Matrix2D cpt = parseTransform(cp.attrs.get("transform"));
+        Matrix2D cpt = parseTransform(cp.getAttribute("transform"));
         if (cpt != null) base = base.multiply(cpt);
-        for (HtmlNode c : cp.children) {
+        for (HtmlNode c : cp.children()) {
             if (c.nodeType != NodeType.ELEMENT || !SHAPES.contains(c.tag)) continue;
             Path2D sp = shapePath(c);
             if (sp == null) continue;
-            Matrix2D ct = parseTransform(c.attrs.get("transform"));
+            Matrix2D ct = parseTransform(c.getAttribute("transform"));
             clip.append(sp, ct == null ? base : base.multiply(ct));
         }
         ctx.clip(clip, "evenodd".equals(st.local("clip-rule")));
@@ -643,11 +643,11 @@ public final class SvgRenderer {
             if (v != null) s.inheritedValues.put(k, v);
         }
         for (String k : PRESENTATION) {
-            String v = el.attrs.get(k);
+            String v = el.getAttribute(k);
             if (v != null) s.own.put(k, v.trim());
         }
         if (!rules.isEmpty()) s.own.putAll(cascadedDeclarations(el, rules));
-        String style = el.attrs.get("style");
+        String style = el.getAttribute("style");
         if (style != null) {
             for (String decl : style.split(";")) {
                 int colon = decl.indexOf(':');

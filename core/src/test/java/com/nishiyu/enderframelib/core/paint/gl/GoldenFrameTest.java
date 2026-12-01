@@ -119,7 +119,7 @@ class GoldenFrameTest {
     private static void collectButtons(com.nishiyu.enderframelib.core.dom.node.HtmlNode n, List<String> out, int max) {
         if (out.size() >= max) return;
         if ("button".equals(n.tag)) out.add(n.key());
-        for (var c : n.children) collectButtons(c, out, max);
+        for (var c : n.children()) collectButtons(c, out, max);
     }
 
     /** 画素のハッシュはフォントの描画が OS で違うので OS ごとのファイル、表示リスト要約と項目数は OS に依らない 1 つのファイル。 */

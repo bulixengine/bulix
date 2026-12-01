@@ -38,7 +38,7 @@ final class MutationScenario {
     }
 
     static void elements(HtmlNode node, List<HtmlElement> out) {
-        for (HtmlNode c : node.children) {
+        for (HtmlNode c : node.children()) {
             if (c instanceof HtmlElement e && !e.tag.startsWith("#")) {
                 out.add(e);
                 elements(e, out);
@@ -114,23 +114,23 @@ final class MutationScenario {
                     case 0, 1 -> { String v = classes[rnd.nextInt(classes.length)]; LOG.add("class #" + target.getId() + " = '" + v + "'"); target.setAttribute("class", v); }
                     case 2 -> { String v = styles[rnd.nextInt(styles.length)]; LOG.add("style #" + target.getId() + " = '" + v + "'"); target.setAttribute("style", v); }
                     case 3 -> {
-                        if (target.children.size() <= 1) {
+                        if (target.children().size() <= 1) {
                             String v = "t" + rnd.nextInt(100) + (rnd.nextBoolean() ? " long text for wrapping" : "");
                             LOG.add("text #" + target.getId() + " = '" + v + "'");
                             target.setTextContent(v);
                         }
                     }
                     case 4 -> {
-                        HtmlElement add = (HtmlElement) view.root().ownerDocument.createElement(rnd.nextBoolean() ? "div" : "span");
+                        HtmlElement add = (HtmlElement) view.root().ownerDocumentField().createElement(rnd.nextBoolean() ? "div" : "span");
                         add.setAttribute("id", "z" + step); // DOM API で作った要素は id を持たないので、明示する（showcase と同じ）
                         add.setAttribute("class", classes[rnd.nextInt(classes.length)]);
                         add.setTextContent("n" + step);
-                        LOG.add("append <" + add.tag + " class='" + add.attrs.get("class") + "'> to #" + target.getId());
+                        LOG.add("append <" + add.tag + " class='" + add.getAttribute("class") + "'> to #" + target.getId());
                         target.appendChild(add);
                     }
                     case 5 -> {
-                        if (!target.children.isEmpty() && !"d".equals(target.getId())) {
-                            HtmlNode gone = target.children.get(rnd.nextInt(target.children.size()));
+                        if (!target.children().isEmpty() && !"d".equals(target.getId())) {
+                            HtmlNode gone = target.children().get(rnd.nextInt(target.children().size()));
                             LOG.add("remove " + gone.tag + "#" + gone.getId() + " from #" + target.getId());
                             target.removeChild(gone);
                         }

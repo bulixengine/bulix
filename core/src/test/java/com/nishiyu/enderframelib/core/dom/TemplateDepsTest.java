@@ -34,7 +34,7 @@ public class TemplateDepsTest {
 
     private static HtmlNode findByTag(HtmlNode root, String tag) {
         if (tag.equalsIgnoreCase(root.tag)) return root;
-        for (HtmlNode child : root.children) {
+        for (HtmlNode child : root.children()) {
             HtmlNode found = findByTag(child, tag);
             if (found != null) return found;
         }
@@ -42,8 +42,8 @@ public class TemplateDepsTest {
     }
 
     private static HtmlNode findById(HtmlNode root, String id) {
-        if (id.equals(root.attrs.get("id"))) return root;
-        for (HtmlNode child : root.children) {
+        if (id.equals(root.getAttribute("id"))) return root;
+        for (HtmlNode child : root.children()) {
             HtmlNode found = findById(child, id);
             if (found != null) return found;
         }

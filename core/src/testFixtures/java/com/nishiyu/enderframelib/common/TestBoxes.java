@@ -187,7 +187,7 @@ public final class TestBoxes {
 
     public static Box find(Box root, String id) {
         if (root == null) return null;
-        if (!root.isAnonymous && root.node != null && !root.node.isPseudoNode && id.equals(root.node.attrs.get("id"))) return root;
+        if (!root.isAnonymous && root.node != null && !root.node.isPseudoNode() && id.equals(root.node.getAttribute("id"))) return root;
         for (Box c : root.paintChildren()) {
             Box hit = find(c, id);
             if (hit != null) return hit;
@@ -197,7 +197,7 @@ public final class TestBoxes {
 
     public static Box byNode(Box root, HtmlNode node) {
         if (root == null) return null;
-        if (!root.isAnonymous && root.node == node && (node == null || !node.isPseudoNode)) return root;
+        if (!root.isAnonymous && root.node == node && (node == null || !node.isPseudoNode())) return root;
         for (Box c : root.paintChildren()) {
             Box hit = byNode(c, node);
             if (hit != null) return hit;

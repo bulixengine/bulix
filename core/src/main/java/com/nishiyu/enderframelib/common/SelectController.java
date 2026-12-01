@@ -122,7 +122,7 @@ public final class SelectController {
 
     /** 選んだ値を反映し、変わっていれば {@code input} と {@code change} を送ってから {@code onChosen} へ知らせる。 */
     private void commit(HtmlNode select, String value, BiConsumer<HtmlNode, String> onChosen) {
-        if (select == null || value.equals(select.attrs.getOrDefault("value", ""))) return;
+        if (select == null || value.equals(select.getAttributeOr("value", ""))) return;
         input.submitInput(select.key(), value);
         if (onChosen != null) onChosen.accept(select, value);
     }

@@ -60,7 +60,7 @@ public final class SvgImage {
 
     private static void collectStyles(HtmlNode n, StringBuilder css, int depth) {
         if (depth > 64) return;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             if (c.nodeType != com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT) continue;
             if ("style".equals(c.tag)) css.append(c.getTextContent()).append('\n');
             else collectStyles(c, css, depth + 1);
@@ -142,7 +142,7 @@ public final class SvgImage {
 
     private static HtmlNode findSvg(HtmlNode n) {
         if (n.nodeType == NodeType.ELEMENT && ElementTraits.isSvg(n.tag)) return n;
-        for (HtmlNode c : n.children) {
+        for (HtmlNode c : n.children()) {
             HtmlNode f = findSvg(c);
             if (f != null) return f;
         }

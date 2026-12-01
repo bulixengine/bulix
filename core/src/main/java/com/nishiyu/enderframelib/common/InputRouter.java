@@ -280,7 +280,7 @@ public final class InputRouter {
         } else {
             boolean activates = ElementTraits.isAnchor(focused.tag) ? enter
                     : (ElementTraits.isButton(focused.tag) || ElementTraits.isCheckable(focused)) && (enter || key == Keys.SPACE);
-            if (activates && !focused.attrs.containsKey("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
+            if (activates && !focused.hasAttribute("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
         }
     }
 

@@ -90,7 +90,7 @@ public final class ScrollInput {
         SceneLocation target = node != null ? view.locate(node) : null;
         if (target == null) return false;
         ScrollState state = view.scrollState();
-        for (HtmlNode p = node.parent; p != null; p = p.parent) {
+        for (HtmlNode p = node.parent(); p != null; p = p.parent()) {
             SceneLocation box = view.locate(p);
             if (box == null || !box.isScrollContainer()) continue;
             float limit = Math.max(0f, box.scrollHeight() - box.h());

@@ -34,9 +34,9 @@ class FrameOracleTest {
     /** 変更の入れ方。{@code notify} は通常の API（無効化が起きる）、{@code silent} は属性の直書き（無効化の漏れ）。 */
     private record Change(String id, String attr, String value) {
         void apply(StandaloneHost v, boolean notify) {
-            HtmlElement el = (HtmlElement) v.root().ownerDocument.getElementById(id);
+            HtmlElement el = (HtmlElement) v.root().ownerDocumentField().getElementById(id);
             if (notify) el.setAttribute(attr, value);
-            else el.attrsForWrite().put(attr, value);
+            else el.putAttributeQuiet(attr, value);
         }
     }
 
@@ -105,11 +105,11 @@ class FrameOracleTest {
             v.frame(1000, be, true);
             List<String> before = FrameOracle.boxes(TestBoxes.root(v.ui()), true);
             int items = TestItems.of(v.ui()).size();
-            String dom = v.root().children.toString();
+            String dom = v.root().children().toString();
             for (int i = 0; i < 3; i++) assertNull(FrameOracle.firstDifference(v, FrameOracle.Scope.GEOMETRY_AND_SCROLL_EXTENTS));
             assertEquals(before, FrameOracle.boxes(TestBoxes.root(v.ui()), true));
             assertEquals(items, TestItems.of(v.ui()).size());
-            assertEquals(dom, v.root().children.toString());
+            assertEquals(dom, v.root().children().toString());
         }
     }
 

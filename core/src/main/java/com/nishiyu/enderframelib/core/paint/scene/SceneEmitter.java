@@ -202,7 +202,7 @@ public final class SceneEmitter {
         Display display = Display.of(node, style).blockified(style);
         boolean anonymous = b.anonymousTableBox();
         boolean verticalWrapper = b.orthogonalWrapper();
-        boolean interactive = node != null && !node.isPseudoNode && lb.values.interactive();
+        boolean interactive = node != null && !node.isPseudoNode() && lb.values.interactive();
         boolean isText = b.kind == BoxKind.TEXT;
 
         float mT, mR, mB, mL, pT, pR, pB, pL, bT, bR, bB, bL;
@@ -261,7 +261,7 @@ public final class SceneEmitter {
                     anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot, vw, vh, keyframes);
             builtLayers++;
-            int nid = b.generated() || node == null || node.isPseudoNode ? 0 : node.nodeId();
+            int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
             return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
@@ -342,7 +342,7 @@ public final class SceneEmitter {
                 anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot, vw, vh, keyframes);
         builtLayers++;
-        int nid = b.generated() || node == null || node.isPseudoNode ? 0 : node.nodeId();
+        int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
         return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
@@ -478,7 +478,7 @@ public final class SceneEmitter {
 
     private static void insertOof(List<ChunkEntry> entries, SceneLayer oof) {
         HtmlNode node = oof.node;
-        if (node == null || node.isPseudoNode) {
+        if (node == null || node.isPseudoNode()) {
             entries.add(new ChunkEntry(SceneChunk.of(null, new SceneLayer[]{oof}), 0f, 0f));
             return;
         }
@@ -509,7 +509,7 @@ public final class SceneEmitter {
     }
 
     private static boolean followsInDocument(HtmlNode node, HtmlNode candidate) {
-        if (candidate == null || candidate == node || candidate.isPseudoNode) return false;
+        if (candidate == null || candidate == node || candidate.isPseudoNode()) return false;
         int pos = node.compareDocumentPosition(candidate);
         if ((pos & com.nishiyu.enderframelib.api.dom.Node.DOCUMENT_POSITION_DISCONNECTED) != 0) return false;
         return (pos & com.nishiyu.enderframelib.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0
@@ -517,7 +517,7 @@ public final class SceneEmitter {
     }
 
     private static int documentOrderIndex(List<SceneInlineBuilder.Child> children, HtmlNode node) {
-        if (node == null || node.isPseudoNode) return children.size();
+        if (node == null || node.isPseudoNode()) return children.size();
         for (int i = 0, n = children.size(); i < n; i++) {
             Object c = children.get(i).item();
             HtmlNode cn = c instanceof SceneInlineBuilder.Draft cd ? cd.node : c instanceof SceneLayer sl ? sl.node : null;
@@ -534,21 +534,21 @@ public final class SceneEmitter {
         if (!b.generated()) return b.node;
         if (b.orthogonalWrapper()) {
             HtmlNode n = new HtmlNode("div");
-            n.isPseudoNode = true;
-            n.parent = b.node;
+            n.markPseudoNode();
+            n.setParentQuiet(b.node);
             n.setId(b.node.key() + (b.style.inherited.writingMode != null
                     && WritingModes.flowOf(b.style.inherited.writingMode) == WritingModes.HORIZONTAL ? "_hw" : "_vw"));
             return n;
         }
         if (b.anonymousTableBox()) {
             HtmlNode n = new HtmlNode("div");
-            n.parent = b.node;
+            n.setParentQuiet(b.node);
             n.setId(anonymousKey(b));
             return n;
         }
         HtmlNode n = b.kind == BoxKind.TEXT ? new HtmlText(b.text) : new HtmlNode("span");
-        n.isPseudoNode = true;
-        n.parent = b.node;
+        n.markPseudoNode();
+        n.setParentQuiet(b.node);
         n.setId(b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : ""));
         return n;
     }
