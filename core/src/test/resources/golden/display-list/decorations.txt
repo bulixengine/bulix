@@ -16,8 +16,6 @@
 015: [inner] NODE rect=[11,195,160,150] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
 016: [inner_bg] RECT rect=[11,195,160,150] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
 017: [~t7] NODE rect=[20,10,144,18] color=#FFFFFFFF
-018: [~t7_txt_0] TEXT rect=[22,12,57,18] color=#FFFFFFFF text="Card "
-019: [~t7_txt_1] TEXT rect=[79,12,87,18] color=#FFFFFFFF text="content"
-020: [~t13] NODE rect=[11,195,130,18] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
-021: [~t13_txt_0] TEXT rect=[11,195,43,18] color=#FFFFFFFF text="Tall " clip=[11.0,195.0,171.0,275.0]
-022: [~t13_txt_1] TEXT rect=[54,195,87,18] color=#FFFFFFFF text="content" clip=[11.0,195.0,171.0,275.0]
+018: [~t7_txt_0] TEXT rect=[22,12,144,18] color=#FFFFFFFF text="Card content"
+019: [~t13] NODE rect=[11,195,130,18] color=#FFFFFFFF clip=[11.0,195.0,171.0,275.0]
+020: [~t13_txt_0] TEXT rect=[11,195,130,18] color=#FFFFFFFF text="Tall content" clip=[11.0,195.0,171.0,275.0]

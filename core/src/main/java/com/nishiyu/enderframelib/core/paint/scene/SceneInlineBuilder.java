@@ -16,7 +16,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.fragment.LineFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -197,20 +196,13 @@ final class SceneInlineBuilder {
                 Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
                 FontFace face = session.face(st);
-                FontStyle fs = st.facts.fontStyle;
                 float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, session);
                 float fy = LayoutUnit.snap(oy + l.y() + (lineBase - runBase) + p.dy());
                 String text = first
                         ? FirstLine.transform(p.text().text, p.text().style, st).substring(p.start(), p.end()) : p.string();
-                float x = ox + l.x() + p.x(), end = x + p.width();
-                for (int i = 0, n = text.length(); i < n; ) {
-                    int stop = InlineFlow.nextBreak(text, i, n, st.facts.wordBreak);
-                    String word = text.substring(i, stop);
-                    float w = stop == n ? end - x : face.advance(word, fs);
-                    tb.runs.add(new SceneRun(x, fy, w, runH, word, runBase, true, true, fl));
-                    x += w;
-                    i = stop;
-                }
+                // 文字の命令は行の片（同じ文字の節が行の中で続く範囲）ごとに 1 つ。位置と幅はレイアウトが測った片の値で、語に分けて
+                // 測り直さない（M5-4a。以前は語ごとに送り幅を測り直し、語ごとに命令を作っていた）
+                tb.runs.add(new SceneRun(ox + l.x() + p.x(), fy, p.width(), runH, text, runBase, true, true, fl));
             }
         }
     }

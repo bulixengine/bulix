@@ -22,7 +22,7 @@ class PseudoRuleIndexTest {
                 + "<body><p class='k'>mid</p></body></html>";
         List<TestItem> items = TestItems.displayList(html, 300, 200);
         assertTrue(hasText(items, "PRE-"), "::before の内容");
-        assertTrue(hasText(items, "POST"), "::after の内容");
+        assertTrue(hasText(items, "-POST"), "::after の内容（文字の命令は行の片ごと。M5-4a）");
         assertTrue(items.stream().anyMatch(i -> i.id().contains("_before")));
         assertTrue(items.stream().anyMatch(i -> i.id().contains("_after")));
     }
