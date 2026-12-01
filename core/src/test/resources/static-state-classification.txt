@@ -21,10 +21,11 @@ core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化�
 core/replaced/ReplacedElements.java#SPI | IMMUTABLE_TABLE | SPI が宣言した置換要素。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
 core/css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/PropertyRegistry.java#SUBPROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-core/css/ShorthandPlan.java#IDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/css/ShorthandPlan.java#NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/css/ShorthandPlan.java#PROPS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/css/ShorthandPlan.java#UNSET_ALL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/Shorthands.java#ORDER_IDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/Shorthands.java#POSITION | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/SpecifiedValue.java#KEYWORD_TYPE | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/SpecifiedValue.java#INITIAL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/SpecifiedValue.java#KIND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
 core/dom/node/NodeState.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
@@ -83,7 +84,6 @@ core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のと�
 core/css/LengthResolver.java#RADIUS_EXPANDED | PURE_MEMO | border-radius の値 → 展開。上限 RADIUS_CACHE_LIMIT で空にする
 core/css/LengthResolver.java#RADIUS_TOKENS | PURE_MEMO | border-radius の値 → 字句。上限 RADIUS_CACHE_LIMIT で空にする
 core/css/SelectorMatcher.java#SELECTOR_CACHE | PURE_MEMO | セレクタの文字列 → 解析結果。上限 MAX_CACHED_SELECTORS を超えたら足さない
-core/css/ShorthandPlan.java#CACHE | PURE_MEMO | ショートハンドの値 → 展開（プロパティごと）。上限 CACHE_LIMIT で空にする
 core/css/ValueComputer.java#LINE_HEIGHT_TOKENS | PURE_MEMO | line-height の宣言 → 字句。256 件を超えたら足さない
 core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
 core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）

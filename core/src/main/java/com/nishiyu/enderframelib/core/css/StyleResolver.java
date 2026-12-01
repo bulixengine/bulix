@@ -30,8 +30,8 @@ public class StyleResolver {
     public static StyleSet resolveStyleSet(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet) { return resolveStyleSet(node, Style.ofMap(inheritedStyle), sheet); }
 
     /** 指定状態参照先のもとで、継承・シート規則・インライン・!important をカスケード解決して返す。 */
-    public static Map<String, String> resolveDeclarations(HtmlNode node, Style inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, inheritedStyle, sheet, stateLookup); }
-    public static Map<String, String> resolveDeclarations(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, Style.ofMap(inheritedStyle), sheet, stateLookup); }
+    public static StyleTable resolveDeclarations(HtmlNode node, Style inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, inheritedStyle, sheet, stateLookup); }
+    public static StyleTable resolveDeclarations(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, Style.ofMap(inheritedStyle), sheet, stateLookup); }
 
     /**
      * 要素に付く疑似要素。{@code BEFORE} / {@code AFTER} は箱を作り（{@link #GENERATED}）、
@@ -87,7 +87,7 @@ public class StyleResolver {
         // （リストの項目・入力欄ごとに 920 B の表を作っていた）
         if (!sheet.index().hasPseudoRules(type)) return null;
         Style parent = parentComputedStyle.typed();
-        Map<String, String> raw = resolveDeclarations(node, type, parent, sheet, stateLookup);
+        StyleTable raw = resolveDeclarations(node, type, parent, sheet, stateLookup);
         if (container == null) {
             StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
             // 疑似要素にとっては、持ち主の要素もコンテナになり得る（cqw などの基準）
@@ -112,8 +112,8 @@ public class StyleResolver {
     }
 
     /** 継承した値のほかに、規則が宣言した値が 1 つでもあるか。 */
-    private static boolean declaresAnything(Map<String, String> raw, Style parent) {
-        for (Map.Entry<String, String> e : raw.entrySet()) {
+    private static boolean declaresAnything(StyleTable raw, Style parent) {
+        for (Map.Entry<String, String> e : raw.toMap().entrySet()) {
             String key = e.getKey();
             if (key.startsWith("--")) continue;
             if (!e.getValue().equals(parent.cssProperty(key))) return true;
@@ -143,8 +143,7 @@ public class StyleResolver {
         Integer background = null;
         for (HtmlNode cur = node; cur != null && (color == null || background == null); cur = cur.parent) {
             if (cur.nodeType != NodeType.ELEMENT) continue;
-            Map<String, String> declared = resolveDeclarations(cur, PseudoType.SELECTION, Style.DEFAULT, sheet, stateLookup);
-            expandSelectionColors(declared);
+            StyleTable declared = resolveDeclarations(cur, PseudoType.SELECTION, Style.DEFAULT, sheet, stateLookup);
             String c = declared.get(CssProperty.COLOR);
             String b = declared.get(CssProperty.BACKGROUND_COLOR);
             if (color == null && c != null && ColorParser.isColor(c) && !"currentcolor".equalsIgnoreCase(c.trim())) {
@@ -155,15 +154,6 @@ public class StyleResolver {
             }
         }
         return color == null && background == null ? SelectionStyle.NONE : new SelectionStyle(color, background);
-    }
-
-    /** {@code ::selection { background: red }} のショートハンドから背景色を取り出す。 */
-    private static void expandSelectionColors(Map<String, String> declared) {
-        String background = declared.get(CssProperty.BACKGROUND);
-        if (background == null) return;
-        Map<String, String> expanded = ShorthandExpanders.background(background);
-        String color = expanded.get(CssProperty.BACKGROUND_COLOR);
-        if (color != null) declared.putIfAbsent(CssProperty.BACKGROUND_COLOR, color);
     }
 
     /** ルールがこの対象（要素自身なら pseudo は null）に掛かるか。 */
@@ -199,7 +189,7 @@ public class StyleResolver {
         return false;
     }
 
-    private static Map<String, String> resolveDeclarations(HtmlNode node, PseudoType pseudo,
+    private static StyleTable resolveDeclarations(HtmlNode node, PseudoType pseudo,
                                                            Style inheritedStyle, StyleSheet sheet,
                                                            StateLookup stateLookup) {
         StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
@@ -214,12 +204,13 @@ public class StyleResolver {
         CompiledDeclarations inlineImportant = null;
         boolean trackRevert = false;
         if (pseudo == null && node != null && (node.attrs.containsKey("style") || node.inlineOverlay != null)) {
-            InlineStyleEntry cachedInline = resolveInlineStyleEntry(node);
+            DeclarationMemo memo = sheet != null ? sheet.declarationMemo : null;
+            InlineStyleEntry cachedInline = resolveInlineStyleEntry(node, memo);
             if (node.inlineOverlay != null) {
                 Map<String, String> overlaid = cachedInline != null && cachedInline.normalRaw() != null
                         ? new LinkedHashMap<>(cachedInline.normalRaw()) : new LinkedHashMap<>();
                 node.inlineOverlay.overlayInline(node, overlaid);
-                if (!overlaid.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaid);
+                if (!overlaid.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaid, memo);
                 if (cachedInline != null) {
                     inlineImportant = cachedInline.important();
                     trackRevert = cachedInline.impRevert();
@@ -238,8 +229,8 @@ public class StyleResolver {
         for (int i = 0; !trackOrigins && i < candidates.size(); i++) {
             trackOrigins = candidates.get(i).compiled().mentionsRevert;
         }
-        Map<String, String> uaValues = trackOrigins ? StyleTable.copyOf(result) : null;
-        Map<String, String> userValues = trackOrigins ? StyleTable.copyOf(result) : null;
+        StyleTable uaValues = trackOrigins ? result.copy() : null;
+        StyleTable userValues = trackOrigins ? result.copy() : null;
 
         // 規則はカスケード順（弱い順）に並んでいる。通常の宣言 → style 属性の通常の宣言 →
         // 作者の !important → style 属性の !important → ユーザー・UA の !important の順に重ねる。
@@ -273,7 +264,7 @@ public class StyleResolver {
     private record InlineStyleEntry(int attrVersion, CompiledDeclarations normal, CompiledDeclarations important,
                                     Map<String, String> normalRaw, boolean normalRevert, boolean impRevert) {}
 
-    private static InlineStyleEntry resolveInlineStyleEntry(HtmlNode node) {
+    private static InlineStyleEntry resolveInlineStyleEntry(HtmlNode node, DeclarationMemo memo) {
         int attrVer = node.attrVersion();
         if (node.inlineStyleCache() instanceof InlineStyleEntry cached && cached.attrVersion() == attrVer) {
             return cached;
@@ -286,18 +277,11 @@ public class StyleResolver {
         Map<String, String> normal = new LinkedHashMap<>();
         Map<String, String> important = null;
         for (Declaration decl : CssSyntax.parseDeclarationList(styleText)) {
-            Map<String, String> target;
-            if (decl.important()) {
-                if (important == null) important = new LinkedHashMap<>();
-                target = important;
-            } else {
-                target = normal;
-            }
-            target.remove(decl.name());
-            target.put(decl.name(), decl.valueText());
+            if (decl.important() && important == null) important = new LinkedHashMap<>();
+            CompiledDeclarations.declare(decl.important() ? important : normal, decl.name(), decl.valueText());
         }
-        CompiledDeclarations compiledNormal = normal.isEmpty() ? null : CompiledDeclarations.of(normal);
-        CompiledDeclarations compiledImp = (important == null || important.isEmpty()) ? null : CompiledDeclarations.of(important);
+        CompiledDeclarations compiledNormal = normal.isEmpty() ? null : CompiledDeclarations.of(normal, memo);
+        CompiledDeclarations compiledImp = (important == null || important.isEmpty()) ? null : CompiledDeclarations.of(important, memo);
         Map<String, String> rawNormal = (node.inlineOverlay != null && !normal.isEmpty()) ? normal : null;
         InlineStyleEntry entry = new InlineStyleEntry(attrVer, compiledNormal, compiledImp, rawNormal,
                 compiledNormal != null && compiledNormal.mentionsRevert,
@@ -308,8 +292,8 @@ public class StyleResolver {
 
     public static boolean isNativeRange(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, true); }
     public static boolean isNativeToggle(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, false); }
-    public static boolean isNativeRange(HtmlNode node, Map<String, String> style) { return isNativeControl(node, style.get(CssProperty.APPEARANCE), true); }
-    public static boolean isNativeToggle(HtmlNode node, Map<String, String> style) { return isNativeControl(node, style.get(CssProperty.APPEARANCE), false); }
+    static boolean isNativeRange(HtmlNode node, String appearance) { return isNativeControl(node, appearance, true); }
+    static boolean isNativeToggle(HtmlNode node, String appearance) { return isNativeControl(node, appearance, false); }
 
     private static boolean isNativeControl(HtmlNode node, String appearance, boolean range) {
         if (!com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag)) return false;
@@ -384,10 +368,7 @@ public class StyleResolver {
     }
 
     /**
-     * カスケードの結果から算出スタイルを確定する。
-     *
-     * 順序は CSS と同じで、{@code var()} の置換 → ショートハンドの展開 → 算出値
-     * （CSS 全域キーワード・{@code font-size}・{@code em} / {@code rem}・{@code currentcolor}）。
+     * 名前と値の表（ホスト・テストが直に書いた宣言）から算出スタイルを確定する。値はここで型付きにする（{@link StyleTable#fromMap}）。
      *
      * @param parentStyle    親の算出スタイル（{@code inherit} の参照先）
      * @param parentFontSize 親のフォントサイズ（px）。{@code font-size} 自身の em / % の基準
@@ -396,48 +377,45 @@ public class StyleResolver {
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Style parentStyle,
                                                       float parentFontSize, float rootFontSize, int viewportW, int viewportH) {
-        return finalizeComputedStyle(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, viewportW, viewportH, ContainerBox.NONE_SIZE);
+        return finalizeComputedStyle(StyleTable.fromMap(rawStyle), sheet, env, parentStyle, parentFontSize, rootFontSize,
+                Float.NaN, viewportW, viewportH, ContainerBox.NONE_SIZE);
     }
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Map<String, String> parentStyle,
                                                       float parentFontSize, float rootFontSize, int viewportW, int viewportH) {
-        return finalizeComputedStyle(rawStyle, sheet, env, Style.ofMap(parentStyle), parentFontSize, rootFontSize, viewportW, viewportH, ContainerBox.NONE_SIZE);
+        return finalizeComputedStyle(rawStyle, sheet, env, Style.ofMap(parentStyle), parentFontSize, rootFontSize, viewportW, viewportH);
     }
     /** 問い合わせコンテナの寸法を足した算出。{@code cqw} などのコンテナ単位は、この寸法で px に解く。 */
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
-                                                      Map<String, String> env, Style parentStyle,
-                                                      float parentFontSize, float rootFontSize, int viewportW, int viewportH, ContainerBox container) {
-        return finalizeComputedStyle(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, Float.NaN, viewportW, viewportH, container);
-    }
-    public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Map<String, String> parentStyle,
                                                       float parentFontSize, float rootFontSize, int viewportW, int viewportH, ContainerBox container) {
-        return finalizeComputedStyle(rawStyle, sheet, env, Style.ofMap(parentStyle), parentFontSize, rootFontSize, Float.NaN, viewportW, viewportH, container);
+        return finalizeComputedStyle(StyleTable.fromMap(rawStyle), sheet, env, Style.ofMap(parentStyle), parentFontSize, rootFontSize,
+                Float.NaN, viewportW, viewportH, container);
     }
 
     /**
-     * ルート要素の行の高さを足した算出。{@code rlh} は、この高さ（px）で px に解く。
+     * カスケードの結果から算出スタイルを確定する（表は写してから書き換える）。順序は CSS と同じで、{@code var()} の置換 →
+     * 置き換えを待つショートハンドの展開 → 算出値（CSS 全域キーワード・{@code font-size}・{@code em} / {@code rem}・{@code currentcolor}）。
      *
      * @param rootLineHeight ルート要素の行の高さ（px）。分からなければ NaN（ルートの {@code normal} の高さ）
      */
-    public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
+    public static ComputedStyle finalizeComputedStyle(StyleTable rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Style parentStyle,
                                                       float parentFontSize, float rootFontSize, float rootLineHeight,
                                                       int viewportW, int viewportH,
                                                       ContainerBox container) {
-        return StyleFinalizer.finish(StyleTable.copyOf(rawStyle), rawStyle, sheet, env, parentStyle,
+        return StyleFinalizer.finish(rawStyle.copy(), rawStyle, sheet, env, parentStyle,
                 parentFontSize, rootFontSize, rootLineHeight, viewportW, viewportH, container);
     }
 
-    /** 呼び出し側が生の {@link StyleTable} の所有権を手放せる場合に防御的コピーを省く経路。 */
-    public static ComputedStyle finalizeComputedStyleOwned(Map<String, String> rawStyle, StyleSheet sheet,
+    /** 呼び出し側がカスケードの表の所有権を手放せる場合に、写さずに書き換えて算出スタイルを確定する経路。 */
+    public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
                                                            int viewportW, int viewportH,
                                                            ContainerBox container) {
-        StyleTable style = (rawStyle instanceof StyleTable owned && owned.extras == null)
-                ? owned
-                : StyleTable.copyOf(rawStyle);
+        // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
+        StyleTable style = rawStyle.extras == null ? rawStyle : rawStyle.copy();
         return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
                 rootLineHeight, viewportW, viewportH, container);
     }

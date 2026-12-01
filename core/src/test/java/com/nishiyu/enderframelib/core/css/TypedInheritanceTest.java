@@ -55,7 +55,7 @@ class TypedInheritanceTest {
     private static ComputedStyle resolve(String tag, String css, ComputedStyle parent) {
         StyleSheet sheet = CssParser.parse(css, 800);
         Style p = parent == null ? Style.DEFAULT : parent.typed();
-        Map<String, String> raw = StyleResolver.resolveDeclarations(new HtmlNode(tag), p, sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(new HtmlNode(tag), p, sheet, null);
         return StyleResolver.finalizeComputedStyleOwned(raw, sheet, Map.of(), p, p.inherited.fontSize, 16f, Float.NaN,
                 800, 600, ContainerBox.NONE_SIZE);
     }
@@ -160,8 +160,8 @@ class TypedInheritanceTest {
     void cascadeTableHoldsOnlyTheElementsOwnDeclarations() {
         ComputedStyle parent = resolve("section", "section { color: #123456; font-weight: 700; --x: 1px; }", null);
         StyleSheet sheet = CssParser.parse("p { width: 5px; }", 800);
-        Map<String, String> raw = StyleResolver.resolveDeclarations(new HtmlNode("p"), parent.typed(), sheet, null);
-        List<String> keys = new ArrayList<>(raw.keySet());
+        StyleTable raw = StyleResolver.resolveDeclarations(new HtmlNode("p"), parent.typed(), sheet, null);
+        List<String> keys = new ArrayList<>(raw.toMap().keySet());
         assertEquals(List.of("width", "--x"), keys, "継承するロングハンドは表に無い（--* だけ var() の参照先として共有する）");
     }
 }

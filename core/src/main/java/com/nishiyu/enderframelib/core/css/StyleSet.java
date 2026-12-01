@@ -5,8 +5,6 @@ import com.nishiyu.enderframelib.core.css.model.StateLookup;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * ノードに対する適用可能なルール集合を保持し、要素状態に応じた宣言を解決する型。
@@ -26,14 +24,14 @@ public class StyleSet {
     }
 
     /** 対象ノード自身の要素状態を指定して、適用すべき宣言をカスケード解決して返す。 */
-    public Map<String, String> resolve(ElementState state) {
+    public StyleTable resolve(ElementState state) {
         ElementState effective = ElementState.fromNodeAttributes(node)
                 .with(state != null ? state.flags() : 0);
         return resolve(n -> n == node ? effective : ElementState.fromNodeAttributes(n));
     }
 
     /** 文書ツリーの要素状態参照先を指定して、適用すべき宣言をカスケード解決して返す。 */
-    public Map<String, String> resolve(StateLookup stateLookup) {
+    public StyleTable resolve(StateLookup stateLookup) {
         return StyleResolver.resolveDeclarations(node, inheritedStyle, sheet, stateLookup);
     }
 

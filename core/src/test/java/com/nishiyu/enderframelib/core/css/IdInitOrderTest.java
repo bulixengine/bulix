@@ -18,7 +18,7 @@ class IdInitOrderTest {
             "com.nishiyu.enderframelib.core.css.LengthResolver",
             "com.nishiyu.enderframelib.core.css.ValueComputer",
             "com.nishiyu.enderframelib.core.css.StyleFacts",
-            "com.nishiyu.enderframelib.core.css.ShorthandPlan",
+            "com.nishiyu.enderframelib.core.css.Shorthands",
             "com.nishiyu.enderframelib.core.css.StyleTable",
             "com.nishiyu.enderframelib.core.paint.BoxDecorationPainter",
             "com.nishiyu.enderframelib.core.paint.SceneTraversal");

@@ -59,9 +59,9 @@ final class DerivedStyles {
 
     static ComputedStyle markerFromOwner(ComputedStyle parent) {
         StyleTable tbl = CascadeState.start(parent.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
-        tbl.putById(CssPropertyIndex.DISPLAY, "inline-block");
-        tbl.putById(CssPropertyIndex.WHITE_SPACE, "pre");
-        tbl.putById(CssPropertyIndex.TEXT_TRANSFORM, "none");
+        tbl.putText(CssPropertyIndex.DISPLAY, "inline-block");
+        tbl.putText(CssPropertyIndex.WHITE_SPACE, "pre");
+        tbl.putText(CssPropertyIndex.TEXT_TRANSFORM, "none");
         return ComputedStyle.ofOwned(tbl, parent.fontSizePx(), parent.rootFontSizePx(), parent.typed(), false);
     }
 
@@ -76,11 +76,11 @@ final class DerivedStyles {
 
     static ComputedStyle orthogonalWrapper(ComputedStyle root, int transformKind, String displayValue, boolean copyBoxSizes) {
         StyleTable tbl = CascadeState.start(root.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
-        tbl.putById(CssPropertyIndex.DISPLAY, displayValue);
+        tbl.putText(CssPropertyIndex.DISPLAY, displayValue);
         if (transformKind != 0) {
-            tbl.putById(CssPropertyIndex.TRANSFORM, transformKind == 3 ? "matrix(0,1,1,0,0,0)"
+            tbl.putText(CssPropertyIndex.TRANSFORM, transformKind == 3 ? "matrix(0,1,1,0,0,0)"
                     : transformKind == 2 ? "rotate(-90deg)" : "rotate(90deg)");
-            tbl.putById(CssPropertyIndex.TRANSFORM_ORIGIN, "0px 0px");
+            tbl.putText(CssPropertyIndex.TRANSFORM_ORIGIN, "0px 0px");
             int[] grp = switch (displayValue) {
                 case "flex" -> ORTHO_FLEX;
                 case "grid" -> ORTHO_GRID;
@@ -96,7 +96,7 @@ final class DerivedStyles {
     private static void copyProps(Style src, StyleTable dst, int[] ids) {
         for (int id : ids) {
             String v = src.cssProperty(ComputedStyle.CssPropertyId.name(id));
-            if (v != null) dst.putById(id, v);
+            if (v != null) dst.putText(id, v);
         }
     }
 

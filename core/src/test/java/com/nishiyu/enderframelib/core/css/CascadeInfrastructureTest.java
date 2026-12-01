@@ -153,7 +153,7 @@ public class CascadeInfrastructureTest {
         HtmlNode node = root.getElementById("a");
         assertNotNull(node);
         return StyleResolver.finalizeComputedStyle(
-                StyleResolver.resolveDeclarations(node, Map.of(), sheet, SelectorMatcher.STATIC_ATTRIBUTES), sheet, Map.of())
+                StyleResolver.resolveDeclarations(node, Map.of(), sheet, SelectorMatcher.STATIC_ATTRIBUTES).toMap(), sheet, Map.of())
                 .get(CssProperty.COLOR);
     }
 

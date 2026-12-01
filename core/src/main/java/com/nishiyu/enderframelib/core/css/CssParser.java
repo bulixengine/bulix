@@ -748,9 +748,7 @@ public final class CssParser {
             for (Item item : items) {
                 if (item.declaration() != null) {
                     Declaration d = item.declaration();
-                    Map<String, String> target = d.important() ? important : normal;
-                    target.remove(d.name());
-                    target.put(d.name(), d.valueText());
+                    CompiledDeclarations.declare(d.important() ? important : normal, d.name(), d.valueText());
                     continue;
                 }
                 flush(selectors, normal, important, ctx, scope);

@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.LengthResolver.Metrics;
-import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 import com.nishiyu.enderframelib.core.css.model.ContainerBox;
 
 import java.util.Map;
@@ -25,7 +24,7 @@ final class StyleFinalizer {
      * @param rootFontSize   ルート要素のフォントサイズ（px）。{@code rem} の基準
      * @param rootLineHeight ルート要素の行の高さ（px）。分からなければ NaN（ルートの {@code normal} の高さ）
      */
-    static ComputedStyle finish(StyleTable style, Map<String, String> rawStyle, StyleSheet sheet, Map<String, String> env,
+    static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container) {
         float ownFontSize = estimateFontSize(rawStyle, parentFontSize, rootFontSize, viewportW, viewportH);
@@ -36,7 +35,7 @@ final class StyleFinalizer {
                 container.width(), container.height());
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
         substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
-        PropertyRegistry.expandShorthands(style);
+        Shorthands.expandPending(style);
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
                 container.width(), container.height(), rootLineHeight));
@@ -44,10 +43,10 @@ final class StyleFinalizer {
     }
 
     /** 登録したカスタムプロパティの絶対化に使う、この要素のフォントサイズ（var() を含むなら親のまま）。 */
-    private static float estimateFontSize(Map<String, String> raw, float parentFontSize, float rootFontSize,
+    private static float estimateFontSize(StyleTable raw, float parentFontSize, float rootFontSize,
                                           int viewportW, int viewportH) {
-        String fontSize = raw instanceof StyleTable table ? table.textById(CssPropertyIndex.FONT_SIZE) : raw.get(CssProperty.FONT_SIZE);
-        if (fontSize == null || fontSize.contains("var(") || CssWideKeyword.of(fontSize) != null) return parentFontSize;
+        SpecifiedValue fontSize = raw.value(CssPropertyIndex.FONT_SIZE);
+        if (fontSize == null || fontSize.hasVar || fontSize.wide != null) return parentFontSize;
         return ValueComputer.resolveFontSize(fontSize,
                 new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, viewportW, viewportH));
     }
@@ -60,13 +59,13 @@ final class StyleFinalizer {
      * 登録したカスタムプロパティ（{@code @property}）は、解いた値が構文に合うかを確かめて算出値（絶対化した形）にする。
      * 合わなければ算出時に無効で、継承するなら親の算出値、しなければ初期値になる。
      */
-    private static void substituteVariables(StyleTable style, Map<String, String> raw,
+    private static void substituteVariables(StyleTable style, StyleTable raw,
                                             StyleSheet sheet, Map<String, String> env,
                                             Style parent, Metrics metrics) {
         Function<String, CustomPropertyRegistration> registrations =
                 name -> sheet == null ? null : sheet.registeredProperties.get(name);
         VarResolver vars = new VarResolver(name -> {
-            String v = raw.get(name);
+            String v = raw.custom(name);
             if (v == null && sheet != null) v = sheet.variables.get(name);
             if (v == null && env != null) v = env.get(name.substring(2));
             // 空のカスタムプロパティは未定義と同じに扱う（フォールバックが効く。従来の挙動）
@@ -81,14 +80,13 @@ final class StyleFinalizer {
             return fallback != null ? fallback : registration.initialValue();
         });
         // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する）
-        String[] values = style.values;
+        SpecifiedValue[] values = style.values;
         for (int id = 0; id < values.length; id++) {
-            String value = values[id];
-            if (value == null || !value.contains("var(")) continue;
-            String key = ComputedStyle.CssPropertyId.name(id);
-            String resolved = vars.substitute(value);
-            if (resolved != null && !CascadeState.isValidColorValue(PropertyRegistry.get(key), key, resolved)) resolved = null;
-            style.putById(id, resolved != null ? resolved : "unset");
+            SpecifiedValue value = values[id];
+            if (value == null || !value.hasVar) continue;
+            String resolved = vars.substitute(value.text);
+            if (resolved != null && !CompiledDeclarations.acceptsSubstituted(id, resolved)) resolved = null;
+            style.put(id, SpecifiedValue.of(id, resolved != null ? resolved : "unset"));
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
         if (style.extras == null || style.extrasFromParent) return;
@@ -98,12 +96,11 @@ final class StyleFinalizer {
                 // 参照も登録も無い普通のカスタムプロパティ（継承で大量に届く）は、解いた値が宣言そのもの
                 if (value != null && !value.isBlank() && !value.contains("var(") && registrations.apply(key) == null) continue;
                 String resolved = vars.resolveCustomProperty(key);
-                if (resolved == null) style.remove(key);
-                else style.put(key, resolved);
+                if (resolved == null) style.removeExtra(key);
+                else style.putExtra(key, resolved);
             } else if (value != null && value.contains("var(")) {
                 String resolved = vars.substitute(value);
-                if (resolved != null && !CascadeState.isValidColorValue(PropertyRegistry.get(key), key, resolved)) resolved = null;
-                style.put(key, resolved != null ? resolved : "unset");
+                style.putExtra(key, resolved != null ? resolved : "unset");
             }
         }
     }

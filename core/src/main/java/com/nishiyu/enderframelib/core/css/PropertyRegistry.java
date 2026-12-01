@@ -504,39 +504,8 @@ public final class PropertyRegistry {
         return out;
     }
 
-    /**
-     * 算出スタイルのショートハンドをロングハンドへ展開する（{@code putIfAbsent} なので
-     * 既にあるロングハンドが優先）。値が CSS 全域キーワードなら全ロングハンドに同じキーワードを配る。
-     * 値に書かれなかったロングハンドは初期値に戻す。{@code var()} を置き換えた結果が解釈できなければ
-     * ロングハンドはすべて {@code unset}（CSS Variables 1 §3.1 の「算出時に無効」）。
-     *
-     * 何が壊れていたか: 以前は書かれなかったロングハンドを入れなかったので、継承するロングハンドが
-     * 親の値のまま残り得た。{@code var()} が無効なショートハンドはロングハンドが 1 つも入らなかった。
-     */
-    /** 展開の順（入れ子のショートハンドが先）。{@link ShorthandPlan} が添字の表を組むのに使う。 */
+    /** 展開の順（入れ子のショートハンドが先）。{@link Shorthands} が添字の表を組むのに使う。 */
     static List<String> expansionOrder() {
         return EXPANSION_ORDER;
-    }
-
-    /**
-     * 算出スタイルのショートハンドをロングハンドへ展開する（{@code putIfAbsent} なので
-     * 既にあるロングハンドが優先）。値が CSS 全域キーワードなら全ロングハンドに同じキーワードを配る。
-     * 値に書かれなかったロングハンドは初期値に戻す。{@code var()} を置き換えた結果が解釈できなければ
-     * ロングハンドはすべて {@code unset}（CSS Variables 1 §3.1 の「算出時に無効」）。
-     *
-     * 何が壊れていたか: 以前は書かれなかったロングハンドを入れなかったので、継承するロングハンドが
-     * 親の値のまま残り得た。{@code var()} が無効なショートハンドはロングハンドが 1 つも入らなかった。
-     *
-     * 実際の展開は {@link ShorthandPlan}（添字の表と、（ショートハンド, 値）ごとに覚えた展開結果）が行う。
-     * 作業表（{@link StyleTable}）なら配列を直接読み書きし、素のマップは作業表に写して展開して書き戻す。
-     */
-    public static void expandShorthands(Map<String, String> style) {
-        if (style instanceof StyleTable table) {
-            ShorthandPlan.expand(table);
-            return;
-        }
-        StyleTable table = StyleTable.copyOf(style);
-        ShorthandPlan.expand(table);
-        for (Map.Entry<String, String> e : table.entrySet()) style.putIfAbsent(e.getKey(), e.getValue());
     }
 }

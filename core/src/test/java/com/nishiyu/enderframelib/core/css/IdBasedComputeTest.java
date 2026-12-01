@@ -13,7 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * Milestone 2: {@code ValueComputer.compute} と {@code PropertyRegistry.expandShorthands} を、名前の {@code Map} 走査から
+ * Milestone 2: {@code ValueComputer.compute} とショートハンドの展開を、名前の {@code Map} 走査から
  * 添字での配列走査（{@link StyleTable}）へ移しても、結果が旧実装（名前で引く版。ここに基準として写してある）と同じ。
  */
 class IdBasedComputeTest {
@@ -48,7 +48,7 @@ class IdBasedComputeTest {
         if (declared == null) declared = trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT));
         float lineHeight = ValueComputer.lineHeightPx(declared, own, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH());
         Metrics metrics = new Metrics(0, ctx.viewportW(), ctx.viewportH(), own, ctx.rootFontSize(), lineHeight,
-                ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(), GlyphUnits.of(style, ctx.parent(), own));
+                ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(), GlyphUnits.of(StyleTable.fromMap(style), ctx.parent(), own));
         for (String key : new ArrayList<>(style.keySet())) {
             if (key.startsWith("--") || CssProperty.FONT_SIZE.equals(key)) continue;
             String value = style.get(key);
@@ -60,8 +60,8 @@ class IdBasedComputeTest {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            if (!OPAQUE.contains(key)) value = ValueComputer.absolutizeUnits(value, metrics);
-            if (!CssProperty.COLOR.equals(key)) value = ValueComputer.replaceCurrentColor(value, color);
+            if (!OPAQUE.contains(key)) value = UnitText.absolutizeUnits(value, metrics);
+            if (!CssProperty.COLOR.equals(key)) value = UnitText.replaceCurrentColor(value, color);
             style.put(key, value);
         }
         for (String side : SIDES) refLineWidth(style, "border-" + side + "-style", "border-" + side + "-width");
@@ -190,56 +190,34 @@ class IdBasedComputeTest {
             Map<String, String> expected = new LinkedHashMap<>(src);
             referenceCompute(expected, ctx);
 
-            StyleTable table = StyleTable.copyOf(src);
+            StyleTable table = StyleTable.fromMap(src);
             ValueComputer.compute(table, ctx);
-            assertEquals(expected, new LinkedHashMap<>(table), "round " + round + " src=" + src);
+            assertEquals(expected, table.toMap(), "round " + round + " src=" + src);
             assertEquals(expected.size(), table.size(), "size " + round);
-
-            Map<String, String> plain = new LinkedHashMap<>(src);
-            ValueComputer.compute(plain, ctx);
-            assertEquals(expected, plain, "素のマップ round " + round);
         }
     }
 
+    /**
+     * 1 つのショートハンドの宣言を解析のときに展開した結果（M5-8b）が、名前で引く展開の基準と同じ（解ける値だけ。解けない値は
+     * 宣言ごと捨てる）。展開したショートハンドそのものは表に残さない。
+     */
     @Test
-    void expandShorthandsMatchesTheNameBasedReference() {
+    void parseTimeExpansionOfOneDeclarationMatchesTheNameBasedReference() {
         List<String> shorthands = new ArrayList<>(PropertyRegistry.expansionOrder());
-        List<String> longhands = new ArrayList<>();
-        for (PropertyRegistry.Property p : PropertyRegistry.all()) if (!p.isShorthand()) longhands.add(p.name());
-        Random rnd = new Random(20261117);
-        for (int round = 0; round < 8000; round++) {
-            Map<String, String> src = new LinkedHashMap<>();
-            int n = 1 + rnd.nextInt(5);
-            for (int i = 0; i < n; i++) src.put(shorthands.get(rnd.nextInt(shorthands.size())), VALUES[rnd.nextInt(VALUES.length)]);
-            int m = rnd.nextInt(4);
-            for (int i = 0; i < m; i++) src.put(longhands.get(rnd.nextInt(longhands.size())), VALUES[rnd.nextInt(VALUES.length)]);
-            if (rnd.nextInt(4) == 0) src.put("--x", "1");
-
-            Map<String, String> expected = new LinkedHashMap<>(src);
-            referenceExpand(expected);
-
-            StyleTable table = StyleTable.copyOf(src);
-            PropertyRegistry.expandShorthands(table);
-            assertEquals(expected, new LinkedHashMap<>(table), "round " + round + " src=" + src);
-
-            Map<String, String> plain = new LinkedHashMap<>(src);
-            PropertyRegistry.expandShorthands(plain);
-            assertEquals(expected, plain, "素のマップ round " + round);
+        int checked = 0;
+        for (String shorthand : shorthands) {
+            for (String value : VALUES) {
+                if (value.isBlank() || !Shorthands.accepts(ComputedStyle.idOf(shorthand), value)) continue;
+                Map<String, String> expected = new LinkedHashMap<>();
+                expected.put(shorthand, value);
+                referenceExpand(expected);
+                expected.keySet().removeIf(k -> Shorthands.expands(ComputedStyle.idOf(k)));
+                StyleTable table = new StyleTable();
+                table.put(shorthand, value);
+                assertEquals(expected, table.toMap(), shorthand + ": " + value);
+                checked++;
+            }
         }
-    }
-
-    @Test
-    void expansionIsRememberedPerValue() {
-        // 同じ宣言を何度展開しても同じ結果（記憶した展開結果が汚れない）
-        for (int i = 0; i < 3; i++) {
-            StyleTable t = new StyleTable();
-            t.put("border", "1px solid red");
-            t.put("border-top-width", "9px");
-            PropertyRegistry.expandShorthands(t);
-            assertEquals("9px", t.get("border-top-width"), "既にあるロングハンドが優先");
-            assertEquals("1px", t.get("border-left-width"));
-            assertEquals("solid", t.get("border-left-style"));
-            assertEquals("red", t.get("border-left-color"));
-        }
+        assertTrue(checked > 100, "比べた組が少ない: " + checked);
     }
 }

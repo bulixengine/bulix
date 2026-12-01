@@ -1,0 +1,132 @@
+package com.nishiyu.enderframelib.core.css;
+
+import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
+
+/**
+ * 1 つの宣言の値を、解析のときに 1 回だけ型付きにした不変の値（M5-8b）。カスケードの表（{@link StyleTable}）はこれを添字で持ち、
+ * 算出（{@link ValueComputer}）と群の構築（{@link StyleReader}）は文字列を解き直さずに読む。
+ *
+ * <p>規則の宣言は解析のときに作り、照合した全ての要素が同じ値を共有する。要素ごとに作るのは、要素に依って値が変わるもの
+ * （{@code em} などの単位を px に解いた値・{@code var()} を置き換えた値・論理プロパティを写した値）だけ。</p>
+ *
+ * <p>型付きの形はプロパティの種類（{@link #kindOf}）で決まる: 長さは {@link CssLength} の詰めた値（式を持つ値は持たない）、
+ * キーワードの値は {@link CssKeywords} の enum、色は ARGB。字句から分かる事実（全域キーワード・{@code var()}・ビューポートの単位・
+ * 算出で書き換わる単位・{@code currentcolor}）も、ここで 1 回だけ求める。</p>
+ */
+final class SpecifiedValue {
+    static final byte K_NONE = 0, K_LENGTH = 1, K_KEYWORD = 2, K_COLOR = 3;
+
+    /** 値の字句（宣言のまま）。 */
+    final String text;
+    /** 値が CSS 全域キーワードならその種別、でなければ null。 */
+    final CssWideKeyword wide;
+    /** 値がビューポート・コンテナの単位、{@code var()}、{@code env()} を使い得るか（{@link ViewportUnits#inValue}）。 */
+    final boolean viewport;
+    /** 値が {@code var()} を含むか（要素ごとに置き換える）。 */
+    final boolean hasVar;
+    /** 算出で px に解く単位（{@code em}・{@code rem}・コンテナの単位・絶対長さ）を含むか（{@link UnitText#absolutizeUnits}）。 */
+    final boolean absolutize;
+    /** 値の中に {@code currentcolor} の語があるか。 */
+    final boolean currentColor;
+    /** 長さの詰めた値（{@link #hasLength} のときだけ意味を持つ）。 */
+    final long length;
+    final boolean hasLength;
+    /** キーワードの値（プロパティがキーワードだけを取り、値が解けたとき）。 */
+    final Enum<?> keyword;
+    /** 色の ARGB（{@link #hasColor} のときだけ意味を持つ）。 */
+    final int color;
+    final boolean hasColor;
+
+    private static final byte[] KIND = new byte[ComputedStyle.CssPropertyId.count()];
+    @SuppressWarnings("rawtypes")
+    private static final Class[] KEYWORD_TYPE = new Class[ComputedStyle.CssPropertyId.count()];
+
+    static {
+        for (int id = 0; id < KIND.length; id++) {
+            PropertyRegistry.Property p = PropertyRegistry.get(ComputedStyle.CssPropertyId.name(id));
+            if (p == null || p.isShorthand()) continue;
+            if (p.keywords() != null) {
+                KIND[id] = K_KEYWORD;
+                KEYWORD_TYPE[id] = p.keywords();
+            } else if (p.type() == PropertyRegistry.ValueType.COLOR) {
+                KIND[id] = K_COLOR;
+            } else if (p.type() == PropertyRegistry.ValueType.LENGTH || p.type() == PropertyRegistry.ValueType.LENGTH_PERCENTAGE) {
+                KIND[id] = K_LENGTH;
+            }
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private SpecifiedValue(int id, String text, boolean computed) {
+        this.text = text;
+        this.wide = computed ? null : CssWideKeyword.of(text);
+        this.hasVar = !computed && text.contains("var(");
+        this.viewport = ViewportUnits.inValue(text);
+        this.absolutize = !computed && wide == null && UnitText.hasAbsolutizableUnit(text);
+        this.currentColor = wide == null && UnitText.mentionsCurrentColor(text);
+        byte kind = id >= 0 ? KIND[id] : K_NONE;
+        boolean typed = wide == null && !hasVar;
+        long len = 0L;
+        boolean hasLen = false;
+        Enum<?> kw = null;
+        int argb = 0;
+        boolean hasCol = false;
+        if (typed && kind == K_LENGTH) {
+            // em などを含む値も詰められる（font-size の算出が読む。群の構築に届く値は算出で px にしてある）
+            CssExprs.Builder scratch = new CssExprs.Builder();
+            long v = CssLength.parse(text, scratch);
+            if (!CssLength.isCalc(v)) {
+                len = v;
+                hasLen = true;
+            }
+        } else if (typed && kind == K_KEYWORD) {
+            kw = CssKeywords.parse((Class) KEYWORD_TYPE[id], text);
+        } else if (typed && kind == K_COLOR && !currentColor) {
+            String t = text.trim();
+            if (!"invert".equalsIgnoreCase(t)) {
+                argb = ColorParser.parseColor(t);
+                hasCol = true;
+            }
+        }
+        this.length = len;
+        this.hasLength = hasLen;
+        this.keyword = kw;
+        this.color = argb;
+        this.hasColor = hasCol;
+    }
+
+    /** 添字 {@code id} のプロパティ（未登録の名前は {@code ComputedStyle.CssPropertyId.NONE}）の値 {@code text}。null は null。 */
+    static SpecifiedValue of(int id, String text) {
+        return text == null ? null : new SpecifiedValue(id, text, false);
+    }
+
+    /**
+     * 算出値（要素ごとに解いた値・親の算出値・初期値）。算出値は全域キーワード・{@code var()}・px に解く単位を持たないので、
+     * それらの字句を走査しない（要素ごと・フレームごとに作る値の費用）。null は null。
+     */
+    static SpecifiedValue computed(int id, String text) {
+        return text == null ? null : new SpecifiedValue(id, text, true);
+    }
+
+    /** 添字 {@code id} の初期値（登録表の初期値の字句。展開が書かれなかったロングハンドへ配る値を、宣言ごとに作らない）。無ければ null。 */
+    static SpecifiedValue initial(int id) {
+        return INITIAL[id];
+    }
+
+    /** 添字ごとの初期値（静的初期化で作った後は読むだけ。値は不変）。 */
+    private static final SpecifiedValue[] INITIAL = new SpecifiedValue[KIND.length];
+
+    static {
+        for (int id = 0; id < INITIAL.length; id++) INITIAL[id] = computed(id, ComputedStyle.initialOf(id));
+    }
+
+    static byte kindOf(int id) {
+        return id >= 0 ? KIND[id] : K_NONE;
+    }
+
+    @Override
+    public String toString() {
+        return text;
+    }
+}

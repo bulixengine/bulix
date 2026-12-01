@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import java.util.Map;
-
 /**
  * 値がビューポート（{@code vw} / {@code vh} …）・コンテナ（{@code cqw} …）の単位、{@code var()}、{@code env()} を使い得るかの判定
  * （M5-8a で {@code StyleResolver} から分けた）。ビューポートの大きさが変わったときに解き直す要素を決める入力
@@ -38,16 +36,9 @@ public final class ViewportUnits {
         return false;
     }
 
-    /**
-     * 宣言の表のどれかの値が {@link #inValue} を満たすか。{@link StyleTable} なら、書き込みのたびに保っている答えを引く
-     * （値の文字列を走査し直さない）。
-     */
-    public static boolean inTable(Map<String, String> raw) {
-        if (raw instanceof StyleTable table) return table.anyValueDependsOnViewport();
-        for (String value : raw.values()) {
-            if (inValue(value)) return true;
-        }
-        return false;
+    /** 宣言の表のどれかの値が {@link #inValue} を満たすか（表が値ごとに解析のときに求めた答えを数えている）。 */
+    public static boolean inTable(StyleTable raw) {
+        return raw.anyValueDependsOnViewport();
     }
 
     /** 末尾の単位（w / h / i / b / min / max）が {@code at} から始まり、その直後が英字でないか。 */
