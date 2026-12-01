@@ -22,11 +22,7 @@ final class TreeOps {
         HtmlNode refChild = (HtmlNode) child;
         ensureCanInsert(parent, newChild, refChild);
 
-        // DocumentFragment の場合はその子ノード群を順番に挿入
-        if (newChild.nodeType == NodeType.DOCUMENT_FRAGMENT) {
-            for (HtmlNode fragChild : new ArrayList<>(newChild.children)) parent.insertBefore(fragChild, refChild);
-            return newChild;
-        }
+        if (newChild.nodeType == NodeType.DOCUMENT_FRAGMENT) return insertFragment(parent, newChild, refChild);
 
         Node prevSibling = refChild != null ? refChild.getPreviousSibling() : parent.getLastChild();
         // すでに親がある場合は旧親から取り外す（挿入先にも番号の空間があるなら番号と状態を保つ）
@@ -38,17 +34,53 @@ final class TreeOps {
                 newChild.movingInTree = false;
             }
         }
+        attach(parent, List.of(newChild), refChild, prevSibling);
+        return newChild;
+    }
 
+    /**
+     * 断片の子をまとめて挿入する（DOM Standard §4.2.3 insert の 4: 断片の子を観測を抑えて外し、断片に 1 つの記録を積み、
+     * 子をまとめて足す）。台帳の記録・無効化・{@code MutationRecord}・範囲の更新は子の数に依らず 1 組（M5-7。以前は子ごとに
+     * {@link #insertBefore} を通り、1 万個の子で台帳が上限をあふれて全体の作り直しへ退いた）。
+     */
+    private static HtmlNode insertFragment(HtmlNode parent, HtmlNode fragment, HtmlNode refChild) {
+        if (fragment.children.isEmpty()) return fragment;
+        List<HtmlNode> nodes = new ArrayList<>(fragment.children);
+        // 範囲の境界は 1 つずつ先頭から外したのと同じに動かす（外す前の木で、外す子の中の境界を断片の先頭へ寄せる）
+        HtmlDocument fragmentDocument = fragment.ownerDocument;
+        if (fragmentDocument != null) for (HtmlNode c : nodes) fragmentDocument.rangesNodeRemoving(c, fragment, 0);
+        // 挿入先にも番号の空間があるなら、番号と状態を保ったまま移す（1 個の挿入と同じ規則）
+        boolean keepIds = NodeNumbering.treeIds(parent, false) != null;
+        for (HtmlNode c : nodes) c.movingInTree = keepIds && c.hasNodeId();
+        try {
+            fragment.children.clear();
+        } finally {
+            for (HtmlNode c : nodes) {
+                c.movingInTree = false;
+                c.parent = null;
+            }
+        }
+        MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
+        fragment.notifyChildListChanged(0, 0);
+
+        attach(parent, nodes, refChild, refChild != null ? refChild.getPreviousSibling() : parent.getLastChild());
+        return fragment;
+    }
+
+    /** 外し終えた節の並びを {@code refChild} の前（null なら末尾）へまとめて足し、知らせを 1 組にする。 */
+    private static void attach(HtmlNode parent, List<HtmlNode> nodes, HtmlNode refChild, Node prevSibling) {
         int insertIndex = refChild != null ? parent.children.indexOf(refChild) : parent.children.size();
         if (insertIndex < 0) insertIndex = parent.children.size();
-        newChild.parent = parent;
-        parent.children.add(insertIndex, newChild);
-        propagateDocument(newChild, parent.findDocument());
-        if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, 1);
+        int count = nodes.size();
+        for (HtmlNode c : nodes) c.parent = parent;
+        if (count == 1) parent.children.add(insertIndex, nodes.get(0));
+        else parent.children.addAll(insertIndex, nodes);
+        HtmlDocument document = parent.findDocument();
+        for (HtmlNode c : nodes) propagateDocument(c, document);
+        if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
 
-        MutationObserverManager.queueChildList(parent, List.of(newChild), List.of(), prevSibling, refChild);
-        parent.notifyChildListChanged(insertIndex);
-        return newChild;
+        MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.of(), prevSibling, refChild);
+        parent.notifyChildListChanged(insertIndex, count);
     }
 
     static Node removeChild(HtmlNode parent, Node child) {
@@ -66,7 +98,7 @@ final class TreeOps {
         target.parent = null;
 
         MutationObserverManager.queueChildList(parent, List.of(), List.of(target), prevSibling, nextSibling);
-        parent.notifyChildListChanged(removedIndex);
+        parent.notifyChildListChanged(removedIndex, 0);
         return target;
     }
 

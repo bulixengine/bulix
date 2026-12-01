@@ -328,9 +328,9 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     /** 子が増減した。兄弟の並びを読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */
-    void childListChanged(HtmlNode parent, int index) {
+    void childListChanged(HtmlNode parent, int index, int inserted) {
         interactionState.notifyDomStructureChanged();
-        interactionState.invalidateChildList(parent, index);
+        interactionState.invalidateChildList(parent, index, inserted);
         interactionState.changeLedger().append(parent, ChangeKind.CHILDREN);
         DomChangeListener listener = domChangeListener;
         if (listener != null) listener.onDomChanged(parent, null);

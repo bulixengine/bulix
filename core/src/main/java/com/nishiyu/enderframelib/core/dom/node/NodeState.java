@@ -171,10 +171,13 @@ public abstract class NodeState {
         if (doc != null) doc.nodeChanged(self(), attributeName);
     }
 
-    /** 子の挿入・削除を知らせる。{@code index} は増減があった子の位置（削除なら削除前の位置）。 */
-    void notifyChildListChanged(int index) {
+    /**
+     * 子の挿入・削除を知らせる。{@code index} は増減があった子の位置（削除なら削除前の位置）、{@code inserted} は
+     * {@code index} から足した子の数（削除なら 0）。断片の挿入は子の数に依らず 1 回で知らせる（M5-7）。
+     */
+    void notifyChildListChanged(int index, int inserted) {
         HtmlDocument doc = connectedDocument();
-        if (doc != null) doc.childListChanged(self(), index);
+        if (doc != null) doc.childListChanged(self(), index, inserted);
     }
 
     void notifyAttributeChanged(String name, @Nullable String oldValue, @Nullable String newValue) {

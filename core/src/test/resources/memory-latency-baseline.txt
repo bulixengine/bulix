@@ -7,6 +7,7 @@
 # card-grid-3000:scrolllive（M3b-4.27a で追加。CardGridLive: ポインタを置いたままホバーが移るスクロールと 60 フレームごとの書き換え）は、シーンを組み直すフレームの費用（4.27b）を見る。
 # ヒープの上限は M3b-5b で期限付きの緩和 ②（68.5 / 19.3 MB）から 28.0 / 9.0 MB（計画書 §1.4 決定 J）へ戻した（-Pgate.update の値ではなく手で置く）。
 # M3b-5b で fontsize・child の上限の比を M3b-5a の実測の 1.5 倍（18.8・0.58）へ、showcase の hover・text の交互 A/B の上限を実測の約 1.5 倍（0.70・0.30）へ締めた（手で置く）。
+# large-list-8000:fragment（M5-7 で追加）: 偶数のフレームで 1,000 個の子の DocumentFragment を 1 回で挿入し、奇数のフレームで 1 つずつ外す。上限は実測の 2 倍＋3 ms。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 8.092 | 9.000
@@ -27,3 +28,4 @@ latency:large-list-8000:scroll | 0.1978 | 0.9258 | ms=1.1259 ref=5.6592
 latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664
 latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335
 latency:card-grid-3000:scrolllive | 1.2699 | 3.0768 | ms=7.0954 ref=5.5873
+latency:large-list-8000:fragment | 4.0950 | 8.7178 | ms=23.2726 ref=5.6835
