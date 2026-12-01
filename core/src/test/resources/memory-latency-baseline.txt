@@ -9,6 +9,7 @@
 # M3b-5b で fontsize・child の上限の比を M3b-5a の実測の 1.5 倍（18.8・0.58）へ、showcase の hover・text の交互 A/B の上限を実測の約 1.5 倍（0.70・0.30）へ締めた（手で置く）。
 # large-list-8000:fragment（M5-7 で追加）: 偶数のフレームで 1,000 個の子の DocumentFragment を 1 回で挿入し、奇数のフレームで 1 つずつ外す。上限は実測の 2 倍＋3 ms。
 # varied-list-2000:inherited（M5-10 で追加）: body の color を毎フレーム替える。上限は実測の 1.5 倍（手で置く）。実測の内訳（描画なし）は箱の木 3.8・シーン 20.2 ms で、残りの大半はシーンの組み直し（M5-4 ④・M3d）。
+# 2026-12-02: M5-8b・M5-10・M5-4 ④ の改善を守るため、fontsize・inherited の上限の比を、3 つのセッションの実測の比（6.23〜6.63・2.68〜2.89）の最大の 1.5 倍（9.9・4.3）へ締めた（手で置く。9.9 は M5-8 の目標）。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 8.092 | 9.000
@@ -23,8 +24,8 @@ ab-inc-vs-full:varied-list-2000:hover | 0.0075 | 0.6000
 latency:showcase:open | 2.1512 | 4.8502 | ms=12.2932 ref=5.4760
 latency:showcase:resizeexact | 1.0569 | 2.6529 | ms=6.1223 ref=5.5649
 latency:voidwave.html:open | 6.7269 | 14.0017 | ms=36.8394 ref=5.4764
-latency:varied-list-2000:fontsize | 12.5283 | 18.8000 | ms=69.8259 ref=5.3823
-latency:varied-list-2000:inherited | 4.7180 | 7.0800 | ms=26.0841 ref=5.5843
+latency:varied-list-2000:fontsize | 6.6260 | 9.9000 | ms=37.2032 ref=5.6148
+latency:varied-list-2000:inherited | 2.8940 | 4.3000 | ms=16.0343 ref=5.5709
 latency:large-list-8000:child | 0.3874 | 0.5800 | ms=2.1476 ref=5.6667
 latency:large-list-8000:scroll | 0.1978 | 0.9258 | ms=1.1259 ref=5.6592
 latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664

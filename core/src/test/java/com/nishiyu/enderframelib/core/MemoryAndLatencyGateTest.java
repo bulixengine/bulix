@@ -130,8 +130,9 @@ class MemoryAndLatencyGateTest {
     }
 
     /**
-     * M3b の完了ゲート（M3b-5b。計画書 §3.4）の上限が基準の表に手で置かれている: ヒープ 28.0 / 9.0 MB（決定 J）・{@code fontsize} の比 18.8・
-     * {@code child} の比 0.58（M3b-5a の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30。{@code -Pgate.update} は上限を
+     * 手で置いた上限が基準の表に残っている: M3b の完了ゲート（M3b-5b。計画書 §3.4）のヒープ 28.0 / 9.0 MB（決定 J）・{@code child} の比 0.58
+     * （M3b-5a の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30 と、M5 で締めた {@code fontsize} の比 9.9・
+     * {@code inherited} の比 4.3（M5-8b・M5-10・M5-4 ④ の後の実測の比の 1.5 倍。2026-12-02）。{@code -Pgate.update} は上限を
      * 実測から置き直すので、緩めた表をそのまま入れるとここで落ちる（緩めるなら計画書の目標を先に改める）。
      */
     @Test
@@ -140,7 +141,8 @@ class MemoryAndLatencyGateTest {
         Map<String, Double> ceilings = Map.of(
                 "heap:varied-list-2000:open", 28.0, "heap:varied-list-2000:hover", 28.0,
                 "heap:large-list-2000:open", 9.0, "heap:large-list-2000:child", 9.0,
-                "latency:varied-list-2000:fontsize", 18.8, "latency:large-list-8000:child", 0.58,
+                "latency:varied-list-2000:fontsize", 9.9, "latency:varied-list-2000:inherited", 4.3,
+                "latency:large-list-8000:child", 0.58,
                 "ab-inc-vs-full:showcase:hover", 0.70, "ab-inc-vs-full:showcase:text", 0.30);
         for (Map.Entry<String, Double> c : ceilings.entrySet()) {
             BaselineEntry b = e.get(c.getKey());
