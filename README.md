@@ -112,15 +112,16 @@ When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires Ender
 
 ### Performance Highlights & Honest Caveats
 
-Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMARK.md) (measured 2026-11-30 on Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend, Arial forced on both engines, median of 3 runs, ±10–15% run-to-run variance; headless Chrome 158 on the same documents). Figures published before 2026-11-30 came from the old layout path that was removed in Phase M2c and are kept there only as a record.
+Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMARK.md) (measured 2026-12-02 on Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend, Arial forced on both engines; `:core` and headless Chrome 158 alternate on each scenario, median of 3 runs, ±10–15% run-to-run variance). Figures published before 2026-11-30 came from the old layout path that was removed in Phase M2c and are kept there only as a record.
 
 - **Idle frames:** Skipped completely (no restyle, layout, or draw).
-- **Incremental updates (OpenGL, real frame including drawing):** `:hover` toggle on the showcase page takes `0.787 ms` (Chrome: `0.995 ms`); text update `0.673 ms` (Chrome: `0.848 ms`); one scroll step on a 2,000-row list `0.227 ms` (Chrome: `0.383 ms`); inserting/removing a row in a 2,000-row list `0.636 ms` (Chrome: `1.23 ms`); opening the showcase page in a warm JVM `4.35 ms` (Chrome: `5.20 ms`).
+- **Incremental updates (OpenGL, real frame including drawing):** `:hover` toggle on the showcase page takes `0.753 ms` (Chrome: `1.14 ms`); text update `0.665 ms` (Chrome: `0.978 ms`); one scroll step on a 2,000-row list `0.214 ms` (Chrome: `0.455 ms`); inserting/removing a row in a 2,000-row list `0.586 ms` (Chrome: `1.37 ms`); opening the showcase page in a warm JVM `3.63 ms` (Chrome: `5.10 ms`).
+- **Document-wide `font-size` change:** about the same as Chrome. Across 2,000 rows that each have a different design it takes `38.67 ms` (Chrome: `39.81 ms`). Restyling is not parallel on the current path, so the worker count does not help.
 - **Where `:core` is slower than Chrome** (the plan assigns each to a phase; see [the plan §1.10](docs/plan/ENGINE_REARCHITECTURE_PLAN.md)):
-  - **Document-wide restyles:** changing `font-size` across 2,000 rows that each have a different design takes `70.73 ms` (Chrome: `37.94 ms`), and changing the inherited `color` on `body` takes `45.80 ms` (Chrome: `3.55 ms`). Restyling is not parallel on the current path, so the worker count does not help.
-  - **Resizing:** a width change of the showcase page takes `1.29 ms` per frame including drawing; Chrome's style + layout alone is `0.086 ms`.
-  - **Cold start:** process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
-- **Retained heap:** about 25.9 MB / 8.1 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap and process memory has not been re-measured on the current path yet.
+  - **Inherited style changes:** changing the inherited `color` on `body` of the same 2,000-row document takes `13.29 ms` (Chrome: `3.80 ms`). Most of the remaining time rebuilds scene layers that are off screen.
+  - **Resizing:** a width change of the showcase page takes `1.30 ms` per frame including drawing; Chrome's style + layout alone is `0.090 ms`.
+  - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
+- **Retained heap:** about 19.7 MB / 6.8 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap and process memory has not been re-measured on the current path yet.
 
 ### Browser Fidelity Status
 

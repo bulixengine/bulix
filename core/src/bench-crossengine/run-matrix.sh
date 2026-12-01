@@ -10,6 +10,10 @@
 #   font    : A2  Chrome 列のある行を、内蔵の簡易書体と実書体（Arial）の両方で（:core）
 #   real    : A12 実文書 5 本 × hover / scroll / text / open（:core・実書体）
 #   chrome  : A2 / A12 の Chrome 側（trace.js・run.js。書体の強制あり / なし）
+#   pair    : A2 の行と voidwave の open を、行ごとに :core と Chrome を交互に（反復ごとに先手を入れ替えて）実書体で回す。
+#             公開する Chrome との比はこの段で取る。Chrome の 1 フレームは時間帯で最大 2 倍ほど揺れ（2026-12-02。どの段も一様に
+#             遅くなり、:core は揺れなかった）、:core を全部回してから Chrome を回す font + chrome では揺れがそのまま比に入る。
+#             font.log・chrome-trace.log を上書きするので、font・chrome と同じ出力ディレクトリで回さない
 #
 # クラスパスは出力ディレクトリの snap/ へ複製してから使う（計測中に core/build が作り直されても影響を受けない）。
 set -u
@@ -98,6 +102,30 @@ for stage in $STAGES; do
       mv "$HERE"/res-chrome-*-"$FONT".json "$OUT/" 2>/dev/null
       cp "$HERE/res-chrome-showcase.json" "$OUT/res-chrome-showcase-default.json" 2>/dev/null
       cp "$OUT/res-chrome-showcase-committed.json" "$HERE/res-chrome-showcase.json" 2>/dev/null ;;
+    pair)
+      : > "$OUT/font.log"; : > "$OUT/chrome-trace.log"
+      java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
+      export VARIED_FILE="$OUT/varied-list-2000.html"
+      for rep in $(seq 1 "$REPS"); do
+        for row in $A2_ROWS voidwave.html:open:gl; do
+          doc="${row%%:*}"; rest="${row#*:}"; scs="${rest%%:*}"; be="${rest#*:}"
+          mode=gpu; [ "$be" = cpu ] && mode=soft
+          for sc in ${scs//,/ }; do
+            [ "$sc" = resizeexact ] && continue   # Chrome の幅変更は style + layout だけで範囲が違い、比を取らない
+            for side in core chrome; do
+              [ $((rep % 2)) = 0 ] && side=$([ "$side" = core ] && echo chrome || echo core)   # 偶数の反復は Chrome が先
+              if [ "$side" = core ]; then
+                fine "$OUT/font.log" "rep=$rep font=$FONT" "-Dprofile.font=$FONT" -- "$sc" "$doc" "$(frames "$sc")" "$be"
+              elif [ "$sc" = open ]; then
+                (cd "$HERE" && BENCH_FONT="$FONT" node run.js chrome "$doc" >/dev/null 2>&1)
+                mv "$HERE/res-chrome-$doc-$FONT.json" "$OUT/res-chrome-$doc-$FONT-rep$rep.json" 2>/dev/null
+              else
+                BENCH_FONT="$FONT" node "$HERE/trace.js" "$doc" "$sc" "$mode" 2>/dev/null >> "$OUT/chrome-trace.log"
+              fi
+            done
+          done
+        done
+      done ;;
   esac
   echo "stage $stage done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
 done
