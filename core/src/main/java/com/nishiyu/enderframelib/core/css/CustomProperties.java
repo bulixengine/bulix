@@ -10,15 +10,22 @@ import java.util.Map;
 public final class CustomProperties {
     private final Map<String, String> map;
     private final boolean hasNonCustom;
+    /** どれかの値がビューポート基準の単位・{@code var()}・{@code env()} を使うか（構築時に 1 回だけ決める）。 */
+    private final boolean usesViewport;
 
     CustomProperties(Map<String, String> map) {
         this.map = Collections.unmodifiableMap(map);
-        boolean non = false;
-        for (String k : map.keySet()) {
-            if (!k.startsWith("--")) { non = true; break; }
+        boolean non = false, viewport = false;
+        for (Map.Entry<String, String> e : map.entrySet()) {
+            if (!non && !e.getKey().startsWith("--")) non = true;
+            if (!viewport && ViewportUnits.inValue(e.getValue())) viewport = true;
         }
         this.hasNonCustom = non;
+        this.usesViewport = viewport;
     }
+
+    /** どれかの値がビューポート基準の単位・{@code var()}・{@code env()} を使うか。 */
+    public boolean usesViewport() { return usesViewport; }
 
     public String get(String name) { return map.get(name); }
 

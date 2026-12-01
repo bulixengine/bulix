@@ -235,9 +235,17 @@ public final class CssLength {
         return a == b;
     }
 
+    /**
+     * 別の群の値 {@code v}（式の表は {@code from}）を、組み立て中の群の式の表 {@code to} へ写す。式でなければ値そのもの
+     * （継承する群が親の値を文字列に直さずに受け取る。M5-8a）。
+     */
+    static long copy(long v, CssExprs from, CssExprs.Builder to) {
+        return isCalc(v) ? PackedCssValue.calc(to.add(from.get(PackedCssValue.payload(v)))) : v;
+    }
+
     /** ビューポート基準の単位または式を含むか（テキスト子の判定用）。 */
     public static boolean usesViewport(long v, CssExprs ex) {
-        if (isCalc(v)) return StyleResolver.valueDependsOnViewport(ex.raw(v));
+        if (isCalc(v)) return ViewportUnits.inValue(ex.raw(v));
         if (!isLength(v)) return false;
         int u = PackedCssValue.unit(v);
         return u == PackedCssValue.U_VW || u == PackedCssValue.U_VH

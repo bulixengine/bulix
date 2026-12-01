@@ -58,8 +58,7 @@ final class DerivedStyles {
             CssPropertyIndex.BOX_SIZING, CssPropertyIndex.ASPECT_RATIO};
 
     static ComputedStyle markerFromOwner(ComputedStyle parent) {
-        StyleTable tbl = new StyleTable();
-        StyleProperties.inheritInto(parent.typed(), tbl);
+        StyleTable tbl = CascadeState.start(parent.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
         tbl.putById(CssPropertyIndex.DISPLAY, "inline-block");
         tbl.putById(CssPropertyIndex.WHITE_SPACE, "pre");
         tbl.putById(CssPropertyIndex.TEXT_TRANSFORM, "none");
@@ -76,8 +75,7 @@ final class DerivedStyles {
     }
 
     static ComputedStyle orthogonalWrapper(ComputedStyle root, int transformKind, String displayValue, boolean copyBoxSizes) {
-        StyleTable tbl = new StyleTable();
-        StyleProperties.inheritInto(root.typed(), tbl);
+        StyleTable tbl = CascadeState.start(root.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
         tbl.putById(CssPropertyIndex.DISPLAY, displayValue);
         if (transformKind != 0) {
             tbl.putById(CssPropertyIndex.TRANSFORM, transformKind == 3 ? "matrix(0,1,1,0,0,0)"

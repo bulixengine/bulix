@@ -46,8 +46,8 @@ class ArchitectureHealthTest {
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
     static final int MAX_VOLATILE_STATIC = 35;
-    static final int MAX_THREAD_LOCAL_STATIC = 5;
-    static final int MAX_ATOMIC_STATIC = 6;
+    static final int MAX_THREAD_LOCAL_STATIC = 3;
+    static final int MAX_ATOMIC_STATIC = 5;
     static final int MAX_EPOCH_STATIC = 0;
     /** MOD のパッケージの循環の数（M4-6a で 0。以前は api・client・server の 3 組を凍結していた）。 */
     static final int MAX_MOD_SCC = 0;
@@ -141,14 +141,14 @@ class ArchitectureHealthTest {
      * （{@link #RESOURCE_CACHES}）。M3b-5a で数える型を決め、以前の目標 {@code ≤ 1,000 行}（組む型を丸ごと数えていた）は取り下げた。
      */
     static final List<String> INCREMENTAL_ONLY_TYPES = List.of(
-            "dom/node/ChangeLedger", "dom/StyleInvalidation", "css/InvalidationSets", "css/ShareCache",
+            "dom/node/ChangeLedger", "dom/StyleInvalidation", "css/InvalidationSets",
             "layout/fragment/LayoutCache", "paint/scene/PrevLayers", "text/model/TextMemo",
             "paint/SceneDamage", "paint/FrameDamage", "paint/LayerFrames", "paint/software/DamageRegion", "paint/software/DirtyRect",
             "paint/software/ScrollRetain", "paint/RetainPlan", "paint/OutsideSceneRecord", "paint/WalkMotion");
     /** 名前が増分・キャッシュの形でも数えない資源の置き場（全部を作り直すエンジンも持つ字形・画像の置き場）。 */
     static final Set<String> RESOURCE_CACHES = Set.of("paint/software/GlyphCache", "paint/gpu/ImageTextureCache");
-    /** 一覧の行数の合計の上限（M3b-5a の実測 2,597 行）。増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。 */
-    static final int MAX_INCREMENTAL_ONLY_LINES = 2_597;
+    /** 一覧の行数の合計の上限（M3b-5a の実測 2,597 行。M5-8a で ShareCache を消し、M5-7 の 4 行と合わせて 2,423 行）。増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。 */
+    static final int MAX_INCREMENTAL_ONLY_LINES = 2_423;
     private static final Pattern INCREMENTAL_NAME = Pattern.compile(
             "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
 
@@ -400,6 +400,10 @@ class ArchitectureHealthTest {
         for (String c : List.of("ScrollOffsets", "ScrollPositions")) out.add(main + "core/layout/model/" + c + ".java");
         // M4-5b: 3D のワールドの不変の写しとフレームの組
         for (String c : List.of("Scene3DSnapshot", "Scene3DSnapshots")) out.add(main + "core/scene3d/" + c + ".java");
+        // M5-8a: カスケードを役割で分けた部品（継承は型付きの群で渡し、文字列の経路と ThreadLocal<ShareCache> を消した）
+        for (String c : List.of("StyleResolver", "CascadeState", "LogicalProperties", "StyleFinalizer", "VarResolver", "ViewportUnits")) {
+            out.add(main + "core/css/" + c + ".java");
+        }
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",

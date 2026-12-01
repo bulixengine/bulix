@@ -2,24 +2,17 @@ package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.*;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Declaration;
-import com.nishiyu.enderframelib.core.css.LengthResolver.Metrics;
 import com.nishiyu.enderframelib.core.css.Selector.RelativeSelector;
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.StyleSheet.ContainerQuery;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
-import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 
 /**
  * カスケード（どの宣言が勝つか）と、その結果から算出スタイルを確定する段。
@@ -206,45 +199,13 @@ public class StyleResolver {
         return false;
     }
 
-    /** {@link ShareCache} に覚える 1 件: 確定した算出スタイルとビューポート依存の有無（生の宣言は保持しない）。 */
-    public record Shared(ComputedStyle computed, boolean viewportDependent) {}
-
-    private static final ThreadLocal<ShareCache> WORKER_STYLE_SHARE = ThreadLocal.withInitial(ShareCache::new);
-
-    /** 並列再スタイルのワーカー用スタイル共有表を空にする。 */
-    public static void resetWorkerShareCache() {
-        WORKER_STYLE_SHARE.get().clear();
-    }
-
-    /** 並列再スタイルのワーカースレッド専用の {@link ShareCache} で解決を試みる。 */
-    public static Shared resolveWithWorkerShare(HtmlNode node, Style parent, StyleSheet sheet,
-                                                StateLookup lookup, Map<String, String> env,
-                                                float parentFontSize, float rootFontSize, float rootLineHeight,
-                                                int viewportW, int viewportH, ContainerBox container) {
-        return WORKER_STYLE_SHARE.get().resolve(node, parent, sheet, lookup, env, parentFontSize, rootFontSize,
-                rootLineHeight, viewportW, viewportH, container);
-    }
-
-    /** 掛かった規則の列（カスケード順）で解く。{@code style} 属性と {@code revert} が無いときの {@link #resolveDeclarations} と同じ結果。 */
-    static Map<String, String> cascadeMatched(Style parent, StyleSheet sheet,
-                                              StyleRule[] matched, int count) {
-        StyleTable result = new StyleTable();
-        inheritInto(parent, result);
-        applyRegisteredInitialValues(result, parent, sheet);
-        CascadeState state = new CascadeState(result, null, null, parent);
-        for (int i = 0; i < count; i++) state.apply(matched[i]);
-        return result;
-    }
-
     private static Map<String, String> resolveDeclarations(HtmlNode node, PseudoType pseudo,
                                                            Style inheritedStyle, StyleSheet sheet,
                                                            StateLookup stateLookup) {
         StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
         Style parent = inheritedStyle != null ? inheritedStyle : Style.DEFAULT;
-        StyleTable result = new StyleTable();
-
-        inheritInto(parent, result);
-        applyRegisteredInitialValues(result, parent, sheet);
+        // 表は要素が宣言した値だけを持つ。継承する値は算出スタイルを組むときに親の型付きの群から写す（M5-8a）
+        StyleTable result = CascadeState.start(parent, sheet);
 
         List<StyleRule> candidates = sheet != null && node != null && node.nodeType != NodeType.TEXT ? sheet.index().candidates(node) : List.of();
 
@@ -305,7 +266,7 @@ public class StyleResolver {
         if (!inlineNormalDone) state.applyInline(inlineNormal);
         if (!inlineImportantDone) state.applyInline(inlineImportant);
 
-        if (uaValues != null && pseudo == null && node != null) adjustForAppearance(node, result, uaValues);
+        if (uaValues != null && pseudo == null && node != null) CascadeState.adjustForAppearance(node, result, uaValues);
         return result;
     }
 
@@ -345,36 +306,6 @@ public class StyleResolver {
         return entry;
     }
 
-    private static final String[] SIDES = {"top", "right", "bottom", "left"};
-    private static final String[] CORNERS = {"top-left", "top-right", "bottom-right", "bottom-left"};
-
-    /**
-     * UA の部品で描くチェックボックス・ラジオボタン（{@code appearance} が none 以外）の算出値の調整。
-     * Chrome（LayoutTheme::AdjustStyle）と同じく、作者の枠線・padding・角丸は効かない（0 に戻す）。
-     * 枠の色は UA のスタイルシートだけでカスケードした値（状態ごとの部品の色。ua.css の :hover / :checked など）に
-     * 置き換え、描画側はこれを部品の輪・強調色として読む。背景色は算出値に残るが描画に使わない。
-     *
-     * 何が壊れていたか: 以前は作者の border / background / padding がそのまま部品の見た目と大きさに効き、
-     * Chrome と違って見えた。
-     */
-    private static void adjustForAppearance(HtmlNode node, Map<String, String> result, Map<String, String> uaValues) {
-        boolean toggle = isNativeToggle(node, result);
-        if (!toggle && !isNativeRange(node, result)) return;
-        // UA の宣言はショートハンド（border など）のまま入っているので、展開してから辺ごとの色を読む
-        Map<String, String> ua = StyleTable.copyOf(uaValues);
-        PropertyRegistry.expandShorthands(ua);
-        for (int i = 0; i < 4; i++) {
-            String side = SIDES[i];
-            if (toggle) {
-                result.put("border-" + side + "-width", "0px");
-                result.put("padding-" + side, "0px");
-                result.put("border-" + CORNERS[i] + "-radius", "0px");
-            }
-            String uaColor = ua.get("border-" + side + "-color");
-            if (uaColor != null) result.put("border-" + side + "-color", uaColor);
-        }
-    }
-
     public static boolean isNativeRange(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, true); }
     public static boolean isNativeToggle(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, false); }
     public static boolean isNativeRange(HtmlNode node, Map<String, String> style) { return isNativeControl(node, style.get(CssProperty.APPEARANCE), true); }
@@ -385,335 +316,6 @@ public class StyleResolver {
         String type = node.attrs.getOrDefault("type", "").trim().toLowerCase(java.util.Locale.ROOT);
         boolean match = range ? type.equals("range") : (type.equals("checkbox") || type.equals("radio"));
         return match && appearance != null && !"none".equalsIgnoreCase(appearance.trim());
-    }
-
-    /**
-     * カスケードを重ねていく途中の状態。規則の宣言を、オリジンとレイヤーが変わるたびに巻き戻し先の
-     * スナップショットを取りながら、宣言順に適用する。
-     */
-    private static final class CascadeState {
-        private final Map<String, String> result;
-        private final Map<String, String> uaValues;
-        private final Map<String, String> userValues;
-        private final Style parent;
-
-        /** 現在のレイヤー（と重要度・オリジン）の始まりの時点の結果。{@code revert-layer} の巻き戻し先。 */
-        private Map<String, String> layerBase;
-        private CascadeOrigin currentOrigin;
-        private int currentLayer;
-        private boolean currentImportant;
-        private boolean started;
-
-        CascadeState(Map<String, String> result, Map<String, String> uaValues, Map<String, String> userValues,
-                     Style parent) {
-            this.result = result;
-            this.uaValues = uaValues;
-            this.userValues = userValues;
-            this.parent = parent;
-            this.layerBase = uaValues != null ? StyleTable.copyOf(result) : null;
-        }
-
-        void apply(StyleRule rule) {
-            StyleSheet.Specificity s = rule.specificity;
-            if (!started || s.origin() != currentOrigin || s.layer() != currentLayer || s.important() != currentImportant) {
-                if (uaValues != null) layerBase = StyleTable.copyOf(result);
-                currentOrigin = s.origin();
-                currentLayer = s.layer();
-                currentImportant = s.important();
-                started = true;
-            }
-            switch (s.origin()) {
-                case USER_AGENT -> {
-                    applyDeclarations(result, rule.compiled(), null, layerBase, parent);
-                    if (uaValues != null) {
-                        applyDeclarations(uaValues, rule.compiled(), null, uaValues, parent);
-                        applyDeclarations(userValues, rule.compiled(), null, userValues, parent);
-                    }
-                }
-                case USER -> {
-                    applyDeclarations(result, rule.compiled(), uaValues, layerBase, parent);
-                    if (uaValues != null) applyDeclarations(userValues, rule.compiled(), uaValues, userValues, parent);
-                }
-                default -> applyDeclarations(result, rule.compiled(), userValues, layerBase, parent);
-            }
-        }
-
-        /** style 属性の宣言。作者のスタイルの層に入っていない宣言と同じ位置で重なる。 */
-        void applyInline(CompiledDeclarations declarations) {
-            if (declarations == null) return;
-            if (currentOrigin != CascadeOrigin.AUTHOR || currentLayer != StyleSheet.LayerTree.UNLAYERED) {
-                if (uaValues != null) layerBase = StyleTable.copyOf(result);
-                currentOrigin = CascadeOrigin.AUTHOR;
-                currentLayer = StyleSheet.LayerTree.UNLAYERED;
-            }
-            applyDeclarations(result, declarations, userValues, layerBase, parent);
-        }
-    }
-
-    /**
-     * 登録済みのカスタムプロパティ（{@code @property}）の初期値と継承の有無を反映する。
-     * 継承しないプロパティは親から受け取らず、初期値があれば初期値から始める。継承するプロパティは
-     * 親が値を持っていなければ初期値から始める。
-     */
-    private static void applyRegisteredInitialValues(Map<String, String> result, Style parent,
-                                                     StyleSheet sheet) {
-        if (sheet == null || sheet.registeredProperties.isEmpty()) return;
-        for (CustomPropertyRegistration registration : sheet.registeredProperties.values()) {
-            String name = registration.name();
-            if (!registration.inherits()) result.remove(name);
-            if (!result.containsKey(name) && registration.initialValue() != null) {
-                result.put(name, registration.initialValue());
-            }
-        }
-    }
-
-    /** カスケードの初期値: 親から継承するロングハンドと {@code --*} を {@link Style} の継承群から直接写す。 */
-    static void inheritInto(Style parent, StyleTable result) {
-        StyleProperties.inheritInto(parent, result);
-    }
-
-    /** 互換用（テストの {@code Map} ベース呼び出し用）。 */
-    static void inheritInto(Map<String, String> parent, Map<String, String> result) {
-        for (Map.Entry<String, String> entry : parent.entrySet()) {
-            String key = entry.getKey();
-            if (key.startsWith("--") || inheritsAsLonghand(key)) result.put(key, entry.getValue());
-        }
-    }
-
-    /** 継承の初期値として親から受け取るのはロングハンドだけ（ショートハンドは展開済みの結果が届く）。 */
-    static boolean inheritsAsLonghand(String key) {
-        PropertyRegistry.Property p = PropertyRegistry.get(key);
-        return p != null && p.inherited() && !p.isShorthand();
-    }
-
-    /**
-     * 宣言を宣言順に適用する。
-     *
-     * ショートハンドを適用するときは、先行するルールのロングハンド（入れ子のショートハンドを含む）を
-     * 消してから置く。こうしないと算出時の展開が {@code putIfAbsent} なので、後に書いた
-     * ショートハンドが前に書いたロングハンドに負ける。
-     *
-     * @param revertSource {@code revert} の巻き戻し先（1 つ下のオリジンの結果）。UA オリジンの宣言を適用するときは
-     *                     null（UA 自身の {@code revert} は {@code unset} になる）
-     * @param layerBase    {@code revert-layer} の巻き戻し先（今のレイヤーの始まりの時点の結果）
-     */
-    private static void applyDeclarations(Map<String, String> target, CompiledDeclarations decls,
-                                          Map<String, String> revertSource, Map<String, String> layerBase,
-                                          Style parent) {
-        StyleTable table = target instanceof StyleTable t ? t : null;
-        for (int i = 0; i < decls.n; i++) {
-            String key = decls.names[i];
-            CssWideKeyword keyword = decls.wide[i];
-
-            if (decls.isAll[i]) {
-                if (keyword != null) applyAll(target, keyword, revertSource, layerBase, parent);
-                continue;
-            }
-            if (keyword == CssWideKeyword.REVERT && revertSource != null) {
-                revert(target, key, revertSource);
-                continue;
-            }
-            if (keyword == CssWideKeyword.REVERT_LAYER) {
-                revert(target, key, layerBase);
-                continue;
-            }
-            // 解釈できないショートハンド・色は宣言ごと無効（先行するロングハンドを消さない）。判定は解析時に済んでいる
-            if (decls.invalid[i]) continue;
-
-            int[] subIds = decls.subIds[i];
-            if (subIds.length != 0) {
-                String[] subNames = decls.subNames[i];
-                for (int j = 0; j < subIds.length; j++) {
-                    if (table != null && subIds[j] >= 0) table.putById(subIds[j], null);
-                    else target.remove(subNames[j]);
-                }
-            }
-            if (keyword != CssWideKeyword.REVERT && applyLogical(target, key, decls.values[i])) continue;
-            int id = decls.ids[i];
-            if (table != null && id >= 0) {
-                table.putById(id, keyword == CssWideKeyword.REVERT ? "unset" : decls.values[i]);
-            } else {
-                target.put(key, keyword == CssWideKeyword.REVERT ? "unset" : decls.values[i]);
-            }
-        }
-    }
-
-    /**
-     * 論理プロパティ（CSS Logical Properties 1）を、その時点の {@code writing-mode} / {@code direction}（継承値を含む）で
-     * 物理プロパティへ写して書く。カスケードの順に写すので、後に来た物理・論理の宣言が勝つ。論理プロパティでなければ false。
-     * 縦書きの箱は物理プロパティを局所の軸へ読み替えて組む（{@code LayoutBox.axisStyle}）ので、ここで物理へ写せば整合する。
-     */
-    static boolean applyLogical(Map<String, String> target, String key, String value) {
-        if (key == null || value == null || key.length() < 9) return false;
-        int dash = key.indexOf("-inline");
-        boolean inline = dash >= 0;
-        if (!inline) dash = key.indexOf("-block");
-        String prefix;
-        String rest;
-        if (key.endsWith("inline-size") || key.endsWith("block-size")) {
-            // inline-size / min-inline-size / max-block-size …
-            boolean in = key.endsWith("inline-size");
-            prefix = key.substring(0, key.length() - (in ? "inline-size".length() : "block-size".length()));
-            if (!prefix.isEmpty() && !prefix.equals("min-") && !prefix.equals("max-")) return false;
-            String axis = in == isVerticalFlow(target) ? "height" : "width";
-            target.put(prefix + axis, value);
-            return true;
-        }
-        if (dash <= 0) return false;
-        prefix = key.substring(0, dash); // margin / padding / inset / border
-        if (!prefix.equals("margin") && !prefix.equals("padding") && !prefix.equals("inset") && !prefix.equals("border")) return false;
-        rest = key.substring(dash + (inline ? 7 : 6)); // "", "-start", "-end", "-start-width" …
-        String suffix = "";
-        String side;
-        if (rest.isEmpty()) {
-            side = null;
-        } else if (rest.startsWith("-start")) {
-            side = "start";
-            suffix = rest.substring(6);
-        } else if (rest.startsWith("-end")) {
-            side = "end";
-            suffix = rest.substring(4);
-        } else {
-            suffix = rest; // border-inline-width など（両側）
-            side = null;
-        }
-        if (prefix.equals("border") && suffix.isEmpty()) return false; // border-inline-start: 1px solid … のショートハンドは未対応
-        if (!prefix.equals("border") && !suffix.isEmpty()) return false;
-        String[] sides = physicalSides(target, inline); // {start, end}
-        if (side != null) {
-            target.put(physicalName(prefix, side.equals("start") ? sides[0] : sides[1], suffix), value);
-            return true;
-        }
-        // 2 値（start end）。1 値なら両方
-        String[] parts = prefix.equals("border") ? new String[]{value.trim()} : value.trim().split("\\s+");
-        String startValue = parts[0], endValue = parts.length > 1 ? parts[1] : parts[0];
-        target.put(physicalName(prefix, sides[0], suffix), startValue);
-        target.put(physicalName(prefix, sides[1], suffix), endValue);
-        return true;
-    }
-
-    private static String physicalName(String prefix, String physicalSide, String suffix) {
-        if (prefix.equals("inset")) return physicalSide;
-        return prefix + "-" + physicalSide + suffix;
-    }
-
-    private static boolean isVerticalFlow(Map<String, String> s) {
-        return WritingModes.flowOf(s.get(CssProperty.WRITING_MODE)) != WritingModes.HORIZONTAL;
-    }
-
-    /** 論理の軸の {始点, 終点} の物理の辺（top / right / bottom / left）。 */
-    private static String[] physicalSides(Map<String, String> s, boolean inline) {
-        int flow = WritingModes.flowOf(s.get(CssProperty.WRITING_MODE));
-        String dir = s.get(CssProperty.DIRECTION);
-        boolean rtl = dir != null && "rtl".equalsIgnoreCase(dir.trim());
-        if (flow == WritingModes.HORIZONTAL) {
-            return inline ? (rtl ? new String[]{"right", "left"} : new String[]{"left", "right"}) : new String[]{"top", "bottom"};
-        }
-        if (inline) {
-            boolean upward = flow == WritingModes.SIDEWAYS_LR; // 文字が下から上
-            return rtl != upward ? new String[]{"bottom", "top"} : new String[]{"top", "bottom"};
-        }
-        boolean leftToRight = flow == WritingModes.VERTICAL_LR || flow == WritingModes.SIDEWAYS_LR;
-        return leftToRight ? new String[]{"left", "right"} : new String[]{"right", "left"};
-    }
-
-    /** 色の型のプロパティなら、値が色として解けるか。色の型でなければ常に真。 */
-    static boolean isValidColorValue(PropertyRegistry.Property p, String key, String value) {
-        if (p == null || p.type() != PropertyRegistry.ValueType.COLOR || CssWideKeyword.of(value) != null) return true;
-        // outline-color だけは invert を取る（CSS UI 4 §3.4）
-        if ("outline-color".equals(key) && "invert".equalsIgnoreCase(value.trim())) return true;
-        return ColorParser.isColor(value);
-    }
-
-    private static void revert(Map<String, String> target, String key, Map<String, String> source) {
-        List<String> keys = new ArrayList<>();
-        keys.add(key);
-        keys.addAll(PropertyRegistry.subproperties(key));
-        for (String k : keys) {
-            String v = source.get(k);
-            if (v != null) target.put(k, v);
-            else target.remove(k);
-        }
-    }
-
-    /** {@code all} はカスタムプロパティと {@code direction} 以外のすべてを書き換える。 */
-    private static void applyAll(Map<String, String> target, CssWideKeyword keyword,
-                                 Map<String, String> revertSource, Map<String, String> layerBase,
-                                 Style parent) {
-        target.keySet().removeIf(k -> !k.startsWith("--") && !"direction".equals(k));
-        Map<String, String> source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
-                : keyword == CssWideKeyword.REVERT ? revertSource : null;
-        if (source != null) {
-            source.forEach((k, v) -> {
-                if (!k.startsWith("--") && !"direction".equals(k)) target.put(k, v);
-            });
-            return;
-        }
-        for (String longhand : PropertyRegistry.allLonghands()) {
-            boolean fromParent = keyword == CssWideKeyword.INHERIT
-                    || (keyword != CssWideKeyword.INITIAL && PropertyRegistry.isInherited(longhand));
-            String value = fromParent && parent != null ? parent.cssProperty(longhand) : null;
-            if (value == null) value = PropertyRegistry.initialValue(longhand);
-            if (value != null) target.put(longhand, value);
-        }
-    }
-
-    private static final String[] VIEWPORT_SUFFIXES = {"w", "h", "i", "b", "min", "max"};
-
-    /** 末尾の単位（w / h / i / b / min / max）が {@code at} から始まり、その直後が英字でないか。 */
-    private static boolean viewportSuffixAt(String v, int at) {
-        for (String suffix : VIEWPORT_SUFFIXES) {
-            int end = at + suffix.length();
-            if (v.regionMatches(true, at, suffix, 0, suffix.length())
-                    && (end >= v.length() || !isAsciiLetter(v.charAt(end)))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isAsciiLetter(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-    }
-
-    /**
-     * 値がビューポート（vw/vh…）・コンテナ（cqw…）の単位、{@code var()}、{@code env()} を含むか。
-     * 正規表現（{@code Matcher}）を作らずに判定する。
-     */
-    public static boolean valueDependsOnViewport(String v) {
-        int n = v.length();
-        for (int i = 0; i < n; i++) {
-            char c = v.charAt(i);
-            if (c == '(' && i >= 3) {
-                if (v.regionMatches(true, i - 3, "var", 0, 3) || v.regionMatches(true, i - 3, "env", 0, 3)) return true;
-            }
-            if (c >= '0' && c <= '9' && i + 1 < n) {
-                int j = i + 1;
-                char d = v.charAt(j);
-                if ((d == 's' || d == 'S' || d == 'l' || d == 'L' || d == 'd' || d == 'D') && j + 1 < n
-                        && (v.charAt(j + 1) == 'v' || v.charAt(j + 1) == 'V') && viewportSuffixAt(v, j + 2)) {
-                    return true;
-                }
-                if ((d == 'v' || d == 'V') && viewportSuffixAt(v, j + 1)) return true;
-                if ((d == 'c' || d == 'C') && j + 1 < n && (v.charAt(j + 1) == 'q' || v.charAt(j + 1) == 'Q')
-                        && viewportSuffixAt(v, j + 2)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * 生の宣言のどれかの値が {@link #valueDependsOnViewport} を満たすか。{@link StyleTable} なら、値の文字列を毎回走査せず
-     * 正規の値（{@link CssValue}）が覚えた答えを引く（同じ値は全要素で 1 回しか解析しない）。
-     */
-    public static boolean rawDependsOnViewport(Map<String, String> raw) {
-        if (raw instanceof StyleTable table) return table.anyValueDependsOnViewport();
-        for (String value : raw.values()) {
-            if (value != null && valueDependsOnViewport(value)) return true;
-        }
-        return false;
     }
 
     /**
@@ -765,43 +367,6 @@ public class StyleResolver {
             if (stateOnLeft && (c == '+' || c == '~')) return true;
         }
         return false;
-    }
-
-    /**
-     * 2 つの算出スタイルの差分がレイアウト（measure / layout）の再実行を要するかどうかを判定する。
-     * ペイント専用プロパティしか変わっていなければ false を返し、repaint のみで済ませる。
-     */
-    /** 直近の判定の記憶（古い・新しいスタイルの組 → 結果）。共有された算出スタイルは同じ組が行ごとに何度も来るので、差分を取り直さない。 */
-    private static final class LayoutDiffSlot {
-        ComputedStyle oldStyle;
-        ComputedStyle newStyle;
-        boolean affects;
-    }
-
-    private static final int LAYOUT_DIFF_SIZE = 256;
-    private static final ThreadLocal<LayoutDiffSlot[]> LAYOUT_DIFF = ThreadLocal.withInitial(() -> {
-        LayoutDiffSlot[] slots = new LayoutDiffSlot[LAYOUT_DIFF_SIZE];
-        for (int i = 0; i < slots.length; i++) slots[i] = new LayoutDiffSlot();
-        return slots;
-    });
-
-    public static boolean isLayoutAffectingChange(ComputedStyle oldStyle, ComputedStyle newStyle) {
-        if (oldStyle == null || newStyle == null) return true;
-        if (oldStyle == newStyle) return false;
-        LayoutDiffSlot[] cache = LAYOUT_DIFF.get();
-        int slot = (System.identityHashCode(oldStyle) * 31 + System.identityHashCode(newStyle)) & (cache.length - 1);
-        LayoutDiffSlot hit = cache[slot];
-        if (hit.oldStyle == oldStyle && hit.newStyle == newStyle) return hit.affects;
-        boolean affects = computeLayoutAffectingChange(oldStyle, newStyle);
-        hit.oldStyle = oldStyle;
-        hit.newStyle = newStyle;
-        hit.affects = affects;
-        return affects;
-    }
-
-    private static boolean computeLayoutAffectingChange(ComputedStyle oldStyle, ComputedStyle newStyle) {
-        if (oldStyle == null || newStyle == null) return true;
-        return oldStyle.hasLayoutAffectingDiffFrom(newStyle);
     }
 
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet, Map<String, String> env) {
@@ -860,7 +425,7 @@ public class StyleResolver {
                                                       float parentFontSize, float rootFontSize, float rootLineHeight,
                                                       int viewportW, int viewportH,
                                                       ContainerBox container) {
-        return finalizeComputedStyleInternal(StyleTable.copyOf(rawStyle), rawStyle, sheet, env, parentStyle,
+        return StyleFinalizer.finish(StyleTable.copyOf(rawStyle), rawStyle, sheet, env, parentStyle,
                 parentFontSize, rootFontSize, rootLineHeight, viewportW, viewportH, container);
     }
 
@@ -873,229 +438,7 @@ public class StyleResolver {
         StyleTable style = (rawStyle instanceof StyleTable owned && owned.extras == null)
                 ? owned
                 : StyleTable.copyOf(rawStyle);
-        return finalizeComputedStyleInternal(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
+        return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
                 rootLineHeight, viewportW, viewportH, container);
-    }
-
-    private static ComputedStyle finalizeComputedStyleInternal(StyleTable style, Map<String, String> rawStyle,
-                                                               StyleSheet sheet, Map<String, String> env,
-                                                               Style parentStyle, float parentFontSize,
-                                                               float rootFontSize, float rootLineHeight, int viewportW,
-                                                               int viewportH, ContainerBox container) {
-        float ownFontSize = estimateFontSize(rawStyle, parentFontSize, rootFontSize, viewportW, viewportH);
-        float rootLineHeightPx = Float.isNaN(rootLineHeight)
-                ? rootFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM : rootLineHeight;
-        Metrics typedMetrics = new Metrics(0, viewportW, viewportH, ownFontSize, rootFontSize,
-                ownFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM, rootLineHeightPx,
-                container.width(), container.height());
-        Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
-        substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
-        PropertyRegistry.expandShorthands(style);
-        boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
-        ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
-                container.width(), container.height(), rootLineHeight));
-        return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport);
-    }
-
-    /** 登録したカスタムプロパティの絶対化に使う、この要素のフォントサイズ（var() を含むなら親のまま）。 */
-    private static float estimateFontSize(Map<String, String> raw, float parentFontSize, float rootFontSize,
-                                          int viewportW, int viewportH) {
-        String fontSize = raw instanceof StyleTable table ? table.textById(CssPropertyIndex.FONT_SIZE) : raw.get(CssProperty.FONT_SIZE);
-        if (fontSize == null || fontSize.contains("var(") || CssWideKeyword.of(fontSize) != null) return parentFontSize;
-        return ValueComputer.resolveFontSize(fontSize,
-                new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, viewportW, viewportH,
-                        Float.NaN, Float.NaN));
-    }
-
-    /**
-     * カスタムプロパティの参照を解く。参照先は要素自身（継承分を含む）→ {@code :root} の変数表 →
-     * 埋め込み側の環境変数（{@code --name} を {@code name} で引く）の順。
-     * 算出時に無効になった宣言は {@code unset} に、無効なカスタムプロパティは削除する。
-     *
-     * 登録したカスタムプロパティ（{@code @property}）は、解いた値が構文に合うかを確かめて算出値（絶対化した形）にする。
-     * 合わなければ算出時に無効で、継承するなら親の算出値、しなければ初期値になる。
-     */
-    private static void substituteVariables(StyleTable style, Map<String, String> raw,
-                                            StyleSheet sheet, Map<String, String> env,
-                                            Style parent, Metrics metrics) {
-        Function<String, CustomPropertyRegistration> registrations =
-                name -> sheet == null ? null : sheet.registeredProperties.get(name);
-        VarResolver vars = new VarResolver(name -> {
-            String v = raw.get(name);
-            if (v == null && sheet != null) v = sheet.variables.get(name);
-            if (v == null && env != null) v = env.get(name.substring(2));
-            // 空のカスタムプロパティは未定義と同じに扱う（フォールバックが効く。従来の挙動）
-            return v == null || v.isBlank() ? null : v;
-        }, (name, resolved) -> {
-            CustomPropertyRegistration registration = registrations.apply(name);
-            if (registration == null) return resolved;
-            String computed = registration.compute(resolved, metrics);
-            if (computed != null) return computed;
-            // 算出時に無効: 継承するなら親の算出値、そうでなければ初期値
-            String fallback = registration.inherits() && parent != null ? parent.cssProperty(name) : null;
-            return fallback != null ? fallback : registration.initialValue();
-        });
-        // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する）
-        String[] values = style.values;
-        for (int id = 0; id < values.length; id++) {
-            String value = values[id];
-            if (value == null || !value.contains("var(")) continue;
-            String key = ComputedStyle.CssPropertyId.name(id);
-            String resolved = vars.substitute(value);
-            if (resolved != null && !isValidColorValue(PropertyRegistry.get(key), key, resolved)) resolved = null;
-            style.putById(id, resolved != null ? resolved : "unset");
-        }
-        // 添字を持たない宣言: {@code --*}（と未登録の名前）
-        if (style.extras == null) return;
-        for (String key : style.extras.keySet().toArray(new String[0])) {
-            String value = style.extras.get(key);
-            if (key.startsWith("--")) {
-                // 参照も登録も無い普通のカスタムプロパティ（継承で大量に届く）は、解いた値が宣言そのもの
-                if (value != null && !value.isBlank() && !value.contains("var(") && registrations.apply(key) == null) continue;
-                String resolved = vars.resolveCustomProperty(key);
-                if (resolved == null) style.remove(key);
-                else style.put(key, resolved);
-            } else if (value != null && value.contains("var(")) {
-                String resolved = vars.substitute(value);
-                if (resolved != null && !isValidColorValue(PropertyRegistry.get(key), key, resolved)) resolved = null;
-                style.put(key, resolved != null ? resolved : "unset");
-            }
-        }
-    }
-
-    /**
-     * 1 つの DOM ノードに対するスタイル解決の文脈。
-     *
-     * 以前は {@code base / hover / active / focus} の 4 マップに分けて {@code putAll} で重ねていたため、
-     * 詳細度や出現順に関わらず {@code :hover} が基底スタイルに勝ち、{@code :active} が {@code :focus} に勝っていた。
-     * 現在は状態をカスケードの入力（{@link StateLookup}）として渡し、
-     * 詳細度と出現順に従った単一のカスケードで解決する。
-     */
-    static final class VarResolver {
-
-        /** 置換結果がこの長さを超えたら無効にする（{@code --a: var(--b) var(--b)} の倍々ゲーム対策）。 */
-        private static final int MAX_LENGTH = 65536;
-
-        private final Function<String, String> lookup;
-        /** 解いた値を、登録済みのプロパティの型で算出値にする（登録が無ければそのまま返す）。 */
-        private final java.util.function.BiFunction<String, String, String> finisher;
-
-        /**
-         * @param lookup カスタムプロパティ名（{@code --x}）→ 置換前の値。未定義なら null
-         */
-        VarResolver(Function<String, String> lookup) {
-            this(lookup, (name, resolved) -> resolved);
-        }
-
-        VarResolver(Function<String, String> lookup, java.util.function.BiFunction<String, String, String> finisher) {
-            this.lookup = lookup;
-            this.finisher = finisher;
-        }
-
-        /** {@code var()} を含まない値に置き換える。算出時に無効なら null。 */
-        String substitute(String value) {
-            return substitute(value, new HashSet<>());
-        }
-
-        /** カスタムプロパティ {@code name} の算出値（参照を解いた値）。循環・未定義なら null。 */
-        String resolveCustomProperty(String name) {
-            return resolveVariable(name, new HashSet<>());
-        }
-
-        private String substitute(String value, Set<String> resolving) {
-            if (value == null) return null;
-            if (!value.contains("var(")) return value;
-
-            StringBuilder out = new StringBuilder();
-            int i = 0;
-            int len = value.length();
-            while (i < len) {
-                int start = indexOfVar(value, i);
-                if (start < 0) {
-                    out.append(value, i, len);
-                    break;
-                }
-                out.append(value, i, start);
-                int open = start + 3; // "var" の後ろの '('
-                int close = matchingParen(value, open);
-                if (close < 0) return null; // 閉じていない var( は構文として無効
-
-                String args = value.substring(open + 1, close);
-                int comma = topLevelComma(args);
-                String name = (comma >= 0 ? args.substring(0, comma) : args).trim();
-                String fallback = comma >= 0 ? args.substring(comma + 1).trim() : null;
-                if (!name.startsWith("--")) return null;
-
-                String resolved = resolveVariable(name, resolving);
-                if (resolved == null && fallback != null) resolved = substitute(fallback, resolving);
-                if (resolved == null) return null;
-
-                out.append(resolved);
-                if (out.length() > MAX_LENGTH) return null;
-                i = close + 1;
-            }
-            return out.toString();
-        }
-
-        private String resolveVariable(String name, Set<String> resolving) {
-            if (!resolving.add(name)) return null; // 循環
-            try {
-                String raw = lookup.apply(name);
-                String substituted = raw == null ? null : substitute(raw, resolving);
-                return finisher.apply(name, substituted);
-            } finally {
-                resolving.remove(name);
-            }
-        }
-
-        /** 識別子の途中（{@code --my-var(} など）ではない {@code var(} の位置。 */
-        private static int indexOfVar(String s, int from) {
-            int idx = s.indexOf("var(", from);
-            while (idx > 0) {
-                char prev = s.charAt(idx - 1);
-                if (!Character.isLetterOrDigit(prev) && prev != '-' && prev != '_') break;
-                idx = s.indexOf("var(", idx + 1);
-            }
-            return idx;
-        }
-
-        private static int matchingParen(String s, int open) {
-            int depth = 0;
-            char quote = 0;
-            for (int i = open; i < s.length(); i++) {
-                char c = s.charAt(i);
-                if (quote != 0) {
-                    if (c == quote) quote = 0;
-                } else if (c == '"' || c == '\'') {
-                    quote = c;
-                } else if (c == '(') {
-                    depth++;
-                } else if (c == ')') {
-                    depth--;
-                    if (depth == 0) return i;
-                }
-            }
-            return -1;
-        }
-
-        private static int topLevelComma(String s) {
-            int depth = 0;
-            char quote = 0;
-            for (int i = 0; i < s.length(); i++) {
-                char c = s.charAt(i);
-                if (quote != 0) {
-                    if (c == quote) quote = 0;
-                } else if (c == '"' || c == '\'') {
-                    quote = c;
-                } else if (c == '(') {
-                    depth++;
-                } else if (c == ')') {
-                    depth--;
-                } else if (c == ',' && depth == 0) {
-                    return i;
-                }
-            }
-            return -1;
-        }
     }
 }

@@ -67,27 +67,27 @@ public final class Style {
         return new Style(inh, paint, s.box, s.visual, s.flexGrid, s.table, s.rare, c, s.facts.usesViewportUnits);
     }
 
-    /** 型付き入力（{@link StyleTable} やマップ経由の宣言）から {@link Style} を直接構築する。 */
-    static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent) {
-        return fromSource(src, extras, usesViewportUnits, parent, 127);
-    }
-
-    /** {@code groupMask} で宣言の有る群（bit 0..6）だけを構築し、未宣言の群は {@code DEFAULT} / 親を無確保で共有する。 */
+    /**
+     * 型付き入力（{@link StyleTable} やマップ経由の宣言）から {@link Style} を直接構築する。{@code groupMask} で宣言の有る群（bit 0..6）
+     * だけを構築し、未宣言の群は {@code DEFAULT} / 親を無確保で共有する。
+     *
+     * <p>{@code parent} が null でなければ、{@code src} は要素が宣言した値だけを持つ（カスケードの結果。M5-8a）: 継承する 2 群は、
+     * 宣言の無い値を親の群の型付きの値から写す（親の値を文字列に直して子が解き直す経路は無い）。{@code parent} が null なら
+     * {@code src} が全ての値を持ち、宣言の無い値は初期値。</p>
+     *
+     * @param usesViewportUnits {@code src}・{@code extras} のどれかの値がビューポート基準か（継承した群の分はここで足す）
+     */
     static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent, int groupMask) {
         InheritedStyle inh;
-        if ((groupMask & 1) == 0) {
-            float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
-            if (parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
-                    && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)) {
-                inh = parent.inherited;
-            } else if (parent == null && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
-                    && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)) {
-                inh = InheritedStyle.DEFAULT;
-            } else {
-                inh = InheritedStyle.of(src);
-            }
+        float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
+        if ((groupMask & 1) == 0 && parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
+                && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)) {
+            inh = parent.inherited;
+        } else if ((groupMask & 1) == 0 && parent == null && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
+                && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)) {
+            inh = InheritedStyle.DEFAULT;
         } else {
-            inh = InheritedStyle.of(src);
+            inh = InheritedStyle.of(src, parent != null ? parent.inherited : null);
             if (parent != null && inh.equals(parent.inherited)) inh = parent.inherited;
             else if (inh.equals(InheritedStyle.DEFAULT)) inh = InheritedStyle.DEFAULT;
         }
@@ -95,7 +95,7 @@ public final class Style {
         if ((groupMask & 64) == 0) {
             paint = parent != null ? parent.inheritedPaint : InheritedPaintStyle.DEFAULT;
         } else {
-            paint = InheritedPaintStyle.of(src);
+            paint = InheritedPaintStyle.of(src, parent != null ? parent.inheritedPaint : null);
             if (parent != null && paint.equals(parent.inheritedPaint)) paint = parent.inheritedPaint;
             else if (paint.equals(InheritedPaintStyle.DEFAULT)) paint = InheritedPaintStyle.DEFAULT;
         }
@@ -126,10 +126,16 @@ public final class Style {
         }
         CustomProperties custom = null;
         if (extras != null && !extras.isEmpty()) {
-            custom = new CustomProperties(new java.util.LinkedHashMap<>(extras));
-            if (parent != null && custom.equals(parent.custom)) custom = parent.custom;
+            // 親の {@code --*} を共有したまま書き換えていない表（StyleTable#shareExtrasFrom）は、親の表そのもの
+            if (parent != null && parent.custom != null && extras == parent.custom.asMap()) {
+                custom = parent.custom;
+            } else {
+                custom = new CustomProperties(new java.util.LinkedHashMap<>(extras));
+                if (parent != null && custom.equals(parent.custom)) custom = parent.custom;
+            }
         }
-        return new Style(inh, paint, box, visual, fg, table, rare, custom, usesViewportUnits);
+        boolean viewport = usesViewportUnits || inheritedUsesViewport(inh, paint, custom);
+        return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport);
     }
 
     /** テキストの節用: 親の継承群と {@code --*} をそのまま共有し、他の 5 群は {@code DEFAULT} を指す。 */
@@ -200,23 +206,9 @@ public final class Style {
                 && CustomProperties.sameNonInherited(custom, o.custom);
     }
 
-    /** 継承プロパティと {@code --*} のどれかがビューポート／コンテナ単位・{@code var()}/{@code env()} を使うか。 */
+    /** 継承プロパティと {@code --*} のどれかがビューポート／コンテナ単位・{@code var()}/{@code env()} を使うか（群が構築時に決めた答え）。 */
     static boolean inheritedUsesViewport(InheritedStyle inh, InheritedPaintStyle paint, CustomProperties custom) {
-        if (CssLength.usesViewport(inh.letterSpacing, inh.exprs)
-                || CssLength.usesViewport(inh.wordSpacing, inh.exprs)
-                || CssLength.usesViewport(inh.textIndent, inh.exprs)) return true;
-        for (String s : new String[]{inh.fontFamily, inh.fontVariant, inh.fontKerning, inh.textAlignLast,
-                inh.textJustify, inh.tabSize, inh.textWrap, inh.textWrapStyle, inh.whiteSpace, inh.wordBreak,
-                inh.direction, paint.accentColor, paint.textDecoration, paint.textShadow, paint.webkitTextStrokeWidth,
-                paint.webkitTextStrokeColor, inh.writingMode, inh.textOrientation, paint.cursor}) {
-            if (s != null && StyleResolver.valueDependsOnViewport(s)) return true;
-        }
-        if (custom != null) {
-            for (String v : custom.asMap().values()) {
-                if (v != null && StyleResolver.valueDependsOnViewport(v)) return true;
-            }
-        }
-        return false;
+        return inh.usesViewport || paint.usesViewport || (custom != null && custom.usesViewport());
     }
 
     /** この要素のフォントサイズ（px）。 */

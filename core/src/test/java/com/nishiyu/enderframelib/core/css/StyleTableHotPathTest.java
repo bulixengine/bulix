@@ -24,7 +24,7 @@ class StyleTableHotPathTest {
 
     private static boolean naive(Map<String, String> raw) {
         for (String v : raw.values()) {
-            if (v != null && StyleResolver.valueDependsOnViewport(v)) return true;
+            if (v != null && ViewportUnits.inValue(v)) return true;
         }
         return false;
     }
@@ -33,10 +33,10 @@ class StyleTableHotPathTest {
     void knownValuesAreClassifiedAsBefore() {
         for (String v : new String[]{"10vw", "5vh", "2vmin", "3VMAX", "100dvh", "4cqw", "var(--x)", "env(x)",
                 "calc(100vh - 2px)", "9vi", "9vb"}) {
-            assertTrue(StyleResolver.valueDependsOnViewport(v), v);
+            assertTrue(ViewportUnits.inValue(v), v);
         }
         for (String v : new String[]{"10px", "red", "10vwx", "10v", "vw", "calc(100% - 20px)", "50%", "1cq"}) {
-            assertFalse(StyleResolver.valueDependsOnViewport(v), v);
+            assertFalse(ViewportUnits.inValue(v), v);
         }
     }
 
@@ -54,17 +54,17 @@ class StyleTableHotPathTest {
                 t.put(names.get(rnd.nextInt(names.size())), VALUES[rnd.nextInt(VALUES.length)]);
             }
             if (rnd.nextInt(4) == 0) t.remove(names.get(rnd.nextInt(names.size())));
-            assertEquals(naive(t), StyleResolver.rawDependsOnViewport(t), "round " + round + " " + t);
+            assertEquals(naive(t), ViewportUnits.inTable(t), "round " + round + " " + t);
             // 書き換えたあとも古い答えを返さない
             t.put(names.get(rnd.nextInt(names.size())), VALUES[rnd.nextInt(VALUES.length)]);
-            assertEquals(naive(t), StyleResolver.rawDependsOnViewport(t), "after write " + round);
+            assertEquals(naive(t), ViewportUnits.inTable(t), "after write " + round);
         }
         // 普通のマップでも同じ
         Map<String, String> plain = new HashMap<>();
         plain.put("width", "10vw");
-        assertTrue(StyleResolver.rawDependsOnViewport(plain));
+        assertTrue(ViewportUnits.inTable(plain));
         plain.put("width", "10px");
-        assertFalse(StyleResolver.rawDependsOnViewport(plain));
+        assertFalse(ViewportUnits.inTable(plain));
     }
 
     @Test
@@ -129,37 +129,36 @@ class StyleTableHotPathTest {
         parentSrc.put("width", "10vw");
         ComputedStyle parentWithVpCustom = new ComputedStyle(parentSrc, 16f, 16f);
 
-        StyleTable childA = new StyleTable();
-        StyleProperties.inheritInto(parentWithVpCustom.typed(), childA);
-        assertFalse(childA.isEmpty());
-        assertTrue(StyleResolver.rawDependsOnViewport(childA), "親の --vp を共有して引き継ぐので true");
+        StyleTable childA = CascadeState.start(parentWithVpCustom.typed(), null);
+        assertFalse(childA.isEmpty(), "親の --* を共有して始まる");
+        assertNull(childA.get("color"), "継承するロングハンドは表に写さない（群を組むときに親から型付きで写す。M5-8a）");
+        assertTrue(ViewportUnits.inTable(childA), "親の --vp を共有して引き継ぐので true");
         childA.put("--vp", "8px");
-        assertFalse(StyleResolver.rawDependsOnViewport(childA), "--vp を上書きして消したあとは false");
+        assertFalse(ViewportUnits.inTable(childA), "--vp を上書きして消したあとは false");
         childA.put("margin-left", "2vh");
-        assertTrue(StyleResolver.rawDependsOnViewport(childA));
+        assertTrue(ViewportUnits.inTable(childA));
         childA.put("margin-left", "4px");
-        assertFalse(StyleResolver.rawDependsOnViewport(childA));
+        assertFalse(ViewportUnits.inTable(childA));
         childA.put("padding-top", "3vmin");
-        assertTrue(StyleResolver.rawDependsOnViewport(childA));
+        assertTrue(ViewportUnits.inTable(childA));
         childA.remove("padding-top");
-        assertFalse(StyleResolver.rawDependsOnViewport(childA));
+        assertFalse(ViewportUnits.inTable(childA));
         childA.put("height", "5vh");
         childA.clear();
-        assertFalse(StyleResolver.rawDependsOnViewport(childA));
+        assertFalse(ViewportUnits.inTable(childA));
 
         StyleTable parentNoVp = new StyleTable();
         parentNoVp.put("--a", "10px");
         parentNoVp.put("color", "blue");
         ComputedStyle computedNoVp = new ComputedStyle(parentNoVp, 16f, 16f);
-        StyleTable childB = new StyleTable();
-        StyleProperties.inheritInto(computedNoVp.typed(), childB);
+        StyleTable childB = CascadeState.start(computedNoVp.typed(), null);
         assertFalse(childB.isEmpty());
-        assertFalse(StyleResolver.rawDependsOnViewport(childB));
+        assertFalse(ViewportUnits.inTable(childB));
         StyleTable copied = StyleTable.copyOf(computedNoVp.asMap());
-        assertFalse(StyleResolver.rawDependsOnViewport(copied));
+        assertFalse(ViewportUnits.inTable(copied));
         copied.put("--b", "10dvh");
-        assertTrue(StyleResolver.rawDependsOnViewport(copied));
+        assertTrue(ViewportUnits.inTable(copied));
         copied.remove("--b");
-        assertFalse(StyleResolver.rawDependsOnViewport(copied));
+        assertFalse(ViewportUnits.inTable(copied));
     }
 }

@@ -27,15 +27,37 @@ final class ShorthandPlan {
     private static final ConcurrentHashMap<String, Expansion>[] CACHE;
     private static final int CACHE_LIMIT = 2048;
 
-    /** 展開の結果: 書く先（添字。未登録の名前は -1 で名前）と値。順序は元の {@code putIfAbsent} の順。 */
-    record Expansion(String[] names, int[] ids, String[] values) {
+    /**
+     * 展開の結果: 書く先（添字。未登録の名前は -1 で名前）と値。順序は元の {@code putIfAbsent} の順。{@code viewport} は値ごとの
+     * {@link ViewportUnits#inValue}（展開を覚えるときに 1 回だけ求め、書くたびに値を走査し直さない）。
+     */
+    record Expansion(String[] names, int[] ids, String[] values, boolean[] viewport, boolean anyWide) {
+        Expansion(String[] names, int[] ids, String[] values) {
+            this(names, ids, values, viewportOf(values), anyWide(values));
+        }
+
         void applyTo(StyleTable t) {
+            if (anyWide) t.mayHaveWideKeyword = true;
             for (int k = 0; k < ids.length; k++) {
-                if (ids[k] >= 0) t.putIfAbsentById(ids[k], values[k]);
+                if (ids[k] >= 0) t.putIfAbsentById(ids[k], values[k], viewport[k]);
                 else t.putIfAbsent(names[k], values[k]);
             }
         }
+
+        private static boolean anyWide(String[] values) {
+            for (String v : values) if (CssWideKeyword.of(v) != null) return true;
+            return false;
+        }
+
+        private static boolean[] viewportOf(String[] values) {
+            boolean[] out = new boolean[values.length];
+            for (int k = 0; k < values.length; k++) out[k] = ViewportUnits.inValue(values[k]);
+            return out;
+        }
     }
+
+    /** 展開の順のショートハンドがどれも添字を持つか（持てば、ショートハンドを書いていない表は見回らずに済む）。 */
+    private static final boolean ALL_HAVE_IDS;
 
     static {
         List<String> order = PropertyRegistry.expansionOrder();
@@ -58,6 +80,9 @@ final class ShorthandPlan {
             UNSET_ALL[i] = new Expansion(LONGHANDS[i], LONGHAND_IDS[i], unset);
             CACHE[i] = new ConcurrentHashMap<>();
         }
+        boolean all = true;
+        for (int id : IDS) all &= id >= 0;
+        ALL_HAVE_IDS = all;
     }
 
     private ShorthandPlan() {}
@@ -70,14 +95,16 @@ final class ShorthandPlan {
 
     /** 作業表のショートハンドを展開する（意味は {@link PropertyRegistry#expandShorthands}）。 */
     static void expand(StyleTable t) {
+        if (ALL_HAVE_IDS && !t.mayHaveShorthand) return;
         for (int i = 0; i < NAMES.length; i++) {
             int id = IDS[i];
             String value = id >= 0 ? t.textById(id) : t.get(NAMES[i]);
             if (value == null || value.isBlank()) continue;
             if (CssWideKeyword.of(value) != null) {
                 String keyword = value.trim();
+                t.mayHaveWideKeyword = true;
                 for (int k = 0; k < LONGHANDS[i].length; k++) {
-                    if (LONGHAND_IDS[i][k] >= 0) t.putIfAbsentById(LONGHAND_IDS[i][k], keyword);
+                    if (LONGHAND_IDS[i][k] >= 0) t.putIfAbsentById(LONGHAND_IDS[i][k], keyword, false);
                     else t.putIfAbsent(LONGHANDS[i][k], keyword);
                 }
                 continue;

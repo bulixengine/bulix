@@ -185,21 +185,6 @@ public final class GenStyleGroups {
         s.append("        int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;\n");
         s.append("        if (a == 0xFF) return CssNumbers.hexRgb(r, g, b);\n");
         s.append("        return argb == 0 ? \"transparent\" : \"rgba(\" + r + \",\" + g + \",\" + b + \",\" + CssNumbers.trimmed4(a / 255.0) + \")\";\n    }\n\n");
-        s.append("    public static void inheritInto(Style parent, StyleTable into) {\n");
-        s.append("        if (parent == null || parent == Style.DEFAULT) return;\n");
-        for (String g : List.of("InheritedStyle", "InheritedPaintStyle")) {
-            String var = g.equals("InheritedStyle") ? "inh" : "paint";
-            s.append("        ").append(g).append(' ').append(var).append(" = parent.")
-             .append(g.equals("InheritedStyle") ? "inherited" : "inheritedPaint").append(";\n");
-            s.append("        if (").append(var).append(" != ").append(g).append(".DEFAULT) {\n");
-            for (Field f : groups.get(g)) {
-                s.append(inheritStmt(g, var, f));
-            }
-            s.append("        }\n");
-        }
-        s.append("        if (parent.custom != null) {\n            for (var e : parent.custom.asMap().entrySet()) {\n");
-        s.append("                String k = e.getKey();\n                if (k.startsWith(\"--\") || StyleResolver.inheritsAsLonghand(k)) into.put(k, e.getValue());\n");
-        s.append("            }\n        }\n    }\n\n");
         s.append("    /** CSSOM {@code getComputedStyle} 形式（色は {@code rgb(...)} / {@code rgba(...)}）。 */\n");
         s.append("    public static String getCssom(Style s, String name) {\n");
         s.append("        if (s == null || name == null) return null;\n");
@@ -223,18 +208,22 @@ public final class GenStyleGroups {
         return s.toString();
     }
 
-    private static String inheritStmt(String cls, String v, Field f) {
-        String id = cls + ".ID_" + f.name;
-        String d = cls + ".DEFAULT";
+    /**
+     * 継承する群の 1 つの値: 要素が宣言していれば宣言を解き、していなければ親の群の型付きの値をそのまま写す（M5-8a。親の値を文字列に
+     * 直して子が解き直す経路は無い）。{@code font-size} は算出した値（宣言が無ければ親の大きさ）を入力が持つので、常に入力から読む。
+     */
+    private static String inheritRead(Field f) {
+        if (f.kind == Kind.FONT_SIZE) return read(f);
+        String copy = f.kind == Kind.LENGTH ? "CssLength.copy(p." + f.name + ", p.exprs, ex)" : "p." + f.name;
+        return "p == null || StyleReader.isDeclared(cs, ID_" + f.name + ") ? " + read(f) + " : " + copy;
+    }
+
+    /** 継承する群の、ビューポート基準の単位を使い得る値（文字列のまま持つ値と長さ）の判定の項。 */
+    private static String viewportTerm(Field f) {
         return switch (f.kind) {
-            case COLOR -> "            if (" + v + ".hasColor) into.putById(" + id + ", col(" + v + ".color));\n";
-            case FONT_SIZE -> "            if (Float.floatToIntBits(" + v + ".fontSize) != Float.floatToIntBits(" + d + ".fontSize)) into.putById(" + id + ", px(" + v + ".fontSize));\n";
-            case FONT_WEIGHT -> "            if (" + v + ".fontWeight != 400) into.putById(" + id + ", " + v + ".fontWeight == 700 ? \"bold\" : Integer.toString(" + v + ".fontWeight));\n";
-            case LINE_HEIGHT -> "            if (" + v + ".lineHeightKind != " + d + ".lineHeightKind || Float.floatToIntBits(" + v + ".lineHeightValue) != Float.floatToIntBits(" + d + ".lineHeightValue)) into.putById(" + id + ", lh(" + v + ".lineHeightKind, " + v + ".lineHeightValue));\n";
-            case LENGTH -> "            if (CssLength.isDeclared(" + v + "." + f.name + ")) into.putById(" + id + ", CssLength.toCssString(" + v + "." + f.name + ", " + v + ".exprs));\n";
-            case NUMBER -> "            if (!Float.isNaN(" + v + "." + f.name + ")) into.putById(" + id + ", num(" + v + "." + f.name + "));\n";
-            case ENUM -> "            if (" + v + "." + f.name + " != " + d + "." + f.name + " && " + v + "." + f.name + " != null) into.putById(" + id + ", " + v + "." + f.name + ".cssName());\n";
-            case TEXT -> "            if (" + v + "." + f.name + " != null) into.putById(" + id + ", " + v + "." + f.name + ");\n";
+            case TEXT -> "ViewportUnits.inValue(" + f.name + ")";
+            case LENGTH -> "CssLength.usesViewport(" + f.name + ", exprs)";
+            default -> null;
         };
     }
 
@@ -308,6 +297,7 @@ public final class GenStyleGroups {
     private static String render(String cls, List<Field> fields) {
         boolean inherited = cls.equals("InheritedStyle");
         boolean inheritedPaint = cls.equals("InheritedPaintStyle");
+        boolean inheritable = inherited || inheritedPaint;
         boolean hasLength = fields.stream().anyMatch(f -> f.kind == Kind.LENGTH);
         StringBuilder s = new StringBuilder();
         s.append("package com.nishiyu.enderframelib.core.css;\n\n");
@@ -323,7 +313,7 @@ public final class GenStyleGroups {
              .append(f.name).append(" = ComputedStyle.idOf(\"").append(f.prop).append("\");\n");
         }
         s.append("\n    /** 宣言が 1 つも無いときの共有インスタンス（初期値だけ）。ID_* の初期化より後に置く。 */\n");
-        s.append("    public static final ").append(cls).append(" DEFAULT = new ").append(cls).append("(null);\n\n");
+        s.append("    public static final ").append(cls).append(" DEFAULT = new ").append(cls).append(inheritable ? "(null, null);\n\n" : "(null);\n\n");
         if (hasLength) {
             s.append("    /** {@code calc()} 等の式の表。式を持たない値は共有の空表。 */\n    public final CssExprs exprs;\n");
         }
@@ -347,6 +337,10 @@ public final class GenStyleGroups {
             s.append("    /** {@code color} が明示宣言（または継承）されているか（{@code ::placeholder}/{@code ::first-line} 用）。 */\n");
             s.append("    public final boolean hasColor;\n");
         }
+        if (inheritable) {
+            s.append("    /** 値のどれかがビューポート基準の単位・式を使うか（継承した子の {@code usesViewportUnits} の入力。構築時に 1 回だけ決める）。 */\n");
+            s.append("    public final boolean usesViewport;\n");
+        }
         if (cls.equals("VisualStyle")) {
             s.append("    /** {@code border-*-color}(bit 0..3) と {@code outline-color}(bit 4) が {@code currentcolor}/{@code invert}/未宣言か。 */\n");
             s.append("    public final byte currentColorMask;\n");
@@ -357,25 +351,27 @@ public final class GenStyleGroups {
             s.append("    /** {@code column-rule-color} が {@code currentcolor}/未宣言か。 */\n");
             s.append("    public final boolean columnRuleColorCurrent;\n");
         }
-        s.append("\n    private ").append(cls).append("(StyleReader.Source cs) {\n");
+        s.append("\n    private ").append(cls).append(inheritable ? "(StyleReader.Source cs, " + cls + " p) {\n" : "(StyleReader.Source cs) {\n");
         if (hasLength) s.append("        CssExprs.Builder ex = new CssExprs.Builder();\n");
         for (Field f : fields) {
             if (f.kind == Kind.LINE_HEIGHT) {
-                s.append("        long lh = StyleReader.lineHeightBits(cs, ID_").append(f.name).append(");\n");
+                s.append("        long lh = ").append(inheritable ? "p == null || StyleReader.isDeclared(cs, ID_" + f.name + ") ? " : "")
+                 .append("StyleReader.lineHeightBits(cs, ID_").append(f.name).append(")")
+                 .append(inheritable ? " : StyleReader.lineHeightBits(p.lineHeightKind, p.lineHeightValue)" : "").append(";\n");
                 s.append("        this.lineHeightKind = (byte) (lh >>> 32);\n");
                 s.append("        this.lineHeightValue = Float.intBitsToFloat((int) lh);\n");
             } else {
                 if (f.prop.equals("justify-content") || f.prop.equals("align-content")) {
                     s.append("        this.").append(f.name).append("Safe = StyleReader.isSafeKeyword(cs, ID_").append(f.name).append(");\n");
                 }
-                s.append("        this.").append(f.name).append(" = ").append(read(f)).append(";\n");
+                s.append("        this.").append(f.name).append(" = ").append(inheritable ? inheritRead(f) : read(f)).append(";\n");
             }
         }
         if (inherited) {
             s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
         }
         if (inheritedPaint) {
-            s.append("        this.hasColor = StyleReader.isDeclared(cs, ID_color);\n");
+            s.append("        this.hasColor = StyleReader.isDeclared(cs, ID_color) || (p != null && p.hasColor);\n");
         }
         if (cls.equals("VisualStyle")) {
             s.append("        int cc = 0;\n");
@@ -392,6 +388,14 @@ public final class GenStyleGroups {
             s.append("        this.columnRuleColorCurrent = StyleReader.isCurrentColor(cs, ID_columnRuleColor, false);\n");
         }
         if (hasLength) s.append("        this.exprs = ex.build();\n");
+        if (inheritable) {
+            List<String> vp = new ArrayList<>();
+            for (Field f : fields) {
+                String t = viewportTerm(f);
+                if (t != null) vp.add(t);
+            }
+            s.append("        this.usesViewport = ").append(vp.isEmpty() ? "false" : String.join("\n                || ", vp)).append(";\n");
+        }
         if (inherited) {
             s.append("        this.fontStyleSpec = new com.nishiyu.enderframelib.core.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,\n");
             s.append("                this.fontStyle != com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.NORMAL,\n");
@@ -404,7 +408,13 @@ public final class GenStyleGroups {
             s.append("    static int positionOnlyAxes(BoxGeomStyle a, BoxGeomStyle b) { return 0; }\n");
         }
         s.append("    /** 宣言入力から、この群の値を取り出す。 */\n");
-        s.append("    public static ").append(cls).append(" of(StyleReader.Source cs) {\n        return new ").append(cls).append("(cs);\n    }\n\n");
+        s.append("    public static ").append(cls).append(" of(StyleReader.Source cs) {\n        return new ").append(cls).append(inheritable ? "(cs, null);\n    }\n\n" : "(cs);\n    }\n\n");
+        if (inheritable) {
+            s.append("    /**\n     * カスケードの入力（要素が宣言した値だけ）から、この群の値を取り出す。宣言の無い値は親の群 {@code parent} の型付きの値を\n");
+            s.append("     * そのまま写す（継承。M5-8a）。{@code parent} が null なら初期値。\n     */\n");
+            s.append("    public static ").append(cls).append(" of(StyleReader.Source cs, ").append(cls).append(" parent) {\n        return new ")
+             .append(cls).append("(cs, parent);\n    }\n\n");
+        }
         s.append("    @Override\n    public boolean equals(Object other) {\n        if (this == other) return true;\n");
         s.append("        if (!(other instanceof ").append(cls).append(" o)) return false;\n        return ");
         List<String> terms = new ArrayList<>();

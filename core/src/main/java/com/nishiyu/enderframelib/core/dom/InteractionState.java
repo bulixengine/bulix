@@ -93,10 +93,6 @@ public class InteractionState implements StyledDocumentState {
     StyleSheet sheet;
 
     /** 無効化セットを引くシートを結ぶ。描画のたびに呼んでよい（同じシートなら何もしない）。 */
-    /** 1 回の再スタイル／箱の木の組み立ての間だけ使う、スタイル解決の使い回し表。走査の前後で空にする。 */
-    public final com.nishiyu.enderframelib.core.css.ShareCache styleShare =
-            new com.nishiyu.enderframelib.core.css.ShareCache();
-
     public void bindStyleSheet(StyleSheet sheet) { this.sheet = sheet; }
 
     InvalidationSets invalidationSets() { return sheet != null ? sheet.invalidationSets() : null; }

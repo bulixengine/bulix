@@ -89,34 +89,6 @@ class KeywordMatchTest {
         return rnd.nextInt(3) == 0 ? null : WORDS[rnd.nextInt(WORDS.length)];
     }
 
-    private static boolean oldRelativeUnit(String u) {
-        return switch (u.toLowerCase(Locale.ROOT)) {
-            case "vw", "vh", "vi", "vb", "vmin", "vmax",
-                 "svw", "svh", "svi", "svb", "svmin", "svmax",
-                 "lvw", "lvh", "lvi", "lvb", "lvmin", "lvmax",
-                 "dvw", "dvh", "dvi", "dvb", "dvmin", "dvmax",
-                 "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax" -> true;
-            default -> false;
-        };
-    }
-
-    @Test
-    void relativeUnitMatchMatchesOldSwitch() {
-        String[] units = {"vw", "VH", "vi", "vb", "vmin", "VMAX", "svw", "lvh", "dvi", "svb", "lvmin", "dvmax", "cqw", "CQH", "cqi",
-                "cqb", "cqmin", "cqmax", "px", "em", "rem", "vx", "svx", "cq", "cqx", "cqminx", "v", "s", "sv", "dvminn", "pt", "deg",
-                "vmi", "svmi", "xvw", "cqwh", "ch", "cm", "lv", "dv"};
-        for (String u : units) assertEquals(oldRelativeUnit(u), RelativeUnitScan.isRelativeUnit(u, 0, u.length()), u);
-        Random rnd = new Random(7);
-        String alphabet = "vscqdlwhibmnaxp";
-        for (int k = 0; k < 20000; k++) {
-            int n = 1 + rnd.nextInt(7);
-            StringBuilder b = new StringBuilder();
-            for (int j = 0; j < n; j++) b.append(alphabet.charAt(rnd.nextInt(alphabet.length())));
-            String u = b.toString();
-            assertEquals(oldRelativeUnit(u), RelativeUnitScan.isRelativeUnit("12" + u + "!", 2, 2 + u.length()), u);
-        }
-    }
-
     @Test
     void cssWideKeywordMatchesOldRule() {
         String[] vals = {"inherit", "INHERIT", " Initial ", "unset", "revert", "REVERT-LAYER", "revert-layer", "revert-layers", "inheri", "", " ", "red", null};

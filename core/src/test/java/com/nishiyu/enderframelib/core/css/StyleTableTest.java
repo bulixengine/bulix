@@ -107,13 +107,13 @@ class StyleTableTest {
     void putIfAbsentByIdOnlyFillsAnEmptySlot() {
         StyleTable t = new StyleTable();
         int color = ComputedStyle.idOf("color");
-        t.putIfAbsentById(color, "red");
-        t.putIfAbsentById(color, "blue");
-        t.putIfAbsentById(ComputedStyle.idOf("width"), null);
+        t.putIfAbsentById(color, "red", false);
+        t.putIfAbsentById(color, "blue", false);
+        t.putIfAbsentById(ComputedStyle.idOf("width"), null, false);
         assertEquals("red", t.get("color"));
         assertEquals(1, t.size());
         t.remove("color");
-        t.putIfAbsentById(color, "blue");
+        t.putIfAbsentById(color, "blue", false);
         assertEquals("blue", t.get("color"));
         assertEquals(1, t.size());
     }

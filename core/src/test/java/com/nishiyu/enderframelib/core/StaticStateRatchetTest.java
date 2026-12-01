@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
 class StaticStateRatchetTest {
 
     /** 表の行数の上限（M4-2b の実測。減ったら下げる。増やすなら、本当にプロセス共有の状態が要るかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 123;
+    static final int MAX_CLASSIFIED = 121;
 
     private static final Pattern STATIC_FIELD = Pattern.compile("^\\s*(?:(?:private|public|protected)\\s+)?static\\s+(.*)$");
     private static final Pattern TYPE_DECL = Pattern.compile("^(final\\s+|abstract\\s+|sealed\\s+)?(class|interface|enum|record)\\b.*");
