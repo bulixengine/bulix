@@ -111,7 +111,8 @@ core/
 ├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
 ├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・DynamicSceneState）、
 │             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描く項目の読み口（model/PaintItem・
-│             命令の語を読む scene/OpItem）、描画モデル（列だけのフレームの DisplayItem・BoxDecorations・Gradients）
+│             命令の語を読む scene/OpItem）、描画モデル（model/: 鍵と部品の番号 PaintKeys・PaintParts、ClipShape・Transforms ほか）、
+│             箱の飾りとグラデーション（BoxDecorations・Gradients）
 └── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
               システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）
 ```
@@ -122,14 +123,15 @@ core/
   ノードのインスタンスがキー。`InteractionState` の実体はビューの表が持ち（`WeakHashMap` は使わない）、文書の節は番号の空間
   （`NodeIds`）の番号で引く表（`NodeIds.NodeSlots`。番号が再利用されると世代で無効になる）、仮想の節は別の表に置く。
 - **ノードの鍵**: `getId()` は作者が書いた id だけ（パーサは `gen_N` / `txt_N` を属性へ振らない）。描画・ネットワークで節を指す
-  文字列は `HtmlNode.key()`（明示 id、無ければアリーナ番号から導く `~N`、テキストは `~tN`）。`getNodeById` が両方を解決する。
+  文字列は `HtmlNode.key()`（明示 id、無ければ番号の空間 `NodeIds` の番号から導く `~N`、テキストは `~tN`）。`getNodeById` が両方を解決する。
   読み込み後の番号は文書順（行きがけ順）で固定され（静的領域）、シリアライズで番号ごとクライアントへ運ぶので鍵が揃う。
   読み込み後に増えた節の番号は動的領域で、外れると再利用される。
 - **木の形の正本は子の並び（`children`）と `parent` だけ**（M5-1）。子の並び（`ChildList`）は変更のたびに各子の位置
   （`indexInParent()`）を保ち、前後の兄弟・挿入位置を O(1) で引ける。番号の空間 `NodeIds` は番号と世代だけを持ち、木の形を写さない
   （以前の `DocumentArena` はオフヒープの列に木の形・タグ・Bloom を写して二重に同期していた）。描画が作る仮想の節（疑似要素・
   匿名ボックス・マーカー）は親の `children` に載らないので番号を持たない。整合は `NodeIdentityTest`・`ChildListIndexTest` が守る。
-- **セレクタの足切り（`SelectorIndex`）**: 節ごとの class の atom・タグ / id / class の Bloom・子孫の Bloom（`:has()` 用の上位集合）。
+- **セレクタの足切り（`SelectorIndex`）**: 節ごとの class のハッシュ・タグ / id / class の Bloom・子孫の Bloom（`:has()` 用の上位集合）。
+  名前は辞書に振らず、名前のハッシュから決める（M5-6。以前はプロセス共有の `AtomTable` の番号で、連番の名前で上限に当たった）。
   属性の変化と子の並びへの追加でその場で保つので、番号の有無に依らず切り離された木・仮想の節でも効く。作り直した木との照合の
   一致は `SelectorIndexOracleTest` が守る。
 - **`HtmlNode` の分け方**: 節の欄と DOM の API の入口だけを持ち、番号と鍵（`NodeNumbering`）・木の変更と文書順と複製（`TreeOps`）・
@@ -150,9 +152,9 @@ core/
 - カスケードは CSS Cascade 5 の順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）。`@layer`・CSS ネスト・`@container`・
   `@property`・`:has()` を含む。対応範囲の一覧は README の "Supported CSS"。
 - 規則は右端の複合セレクタの id / class / tag で振り分けて照合する（`StyleSheet`）。
-- `SelectorMatcher` はアリーナの列を使う: 前の兄弟（`+` / `~`）は兄弟リンクで O(1)、複合セレクタの tag/id/class は節の
-  `selfBloom` との AND 1 回で棄却、`:has()` は子孫 Bloom（`subtreeBloom`）で棄却する。番号を持たない木（断片・仮想の節）は
-  従来どおり子の並びを走査し、結果は同じ（`SelectorArenaMigrationTest` が複製との一致を乱数変異で確かめる）。
+- `SelectorMatcher` は子の並びと節の足切りの欄（`SelectorIndex`）を使う: 前の兄弟（`+` / `~`）は子の並びの位置
+  （`indexInParent()`）から O(1) で戻り、複合セレクタの tag/id/class は節の `selfBloom` との AND 1 回で棄却、`:has()` は
+  子孫 Bloom（`subtreeBloom`）で棄却する。番号の有無に依らず、切り離された木・仮想の節でも同じ経路で照合する。
 - セレクタから作る無効化セット（`InvalidationSets`）は `StyleSheet.invalidationSets()` で組み、`InteractionState` に接続して、
   状態・属性・子の増減で汚れた要素と関係する要素だけを再スタイルの対象にする。
 
