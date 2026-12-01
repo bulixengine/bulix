@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -123,7 +122,7 @@ public final class SceneDamage {
 
     private DisplayScene prevScene;
     private DynamicSceneState prevDyn;
-    private Map<HtmlNode, float[]> prevScroll = Map.of();
+    private ScrollOffsets prevScroll = ScrollOffsets.EMPTY;
     private final Rects out = new Rects();
     private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
     /** スクロール量の変わったコンテナと、その祖先の層（前後のシーンの両方。使い回した層でも下りる道）。 */
@@ -144,7 +143,7 @@ public final class SceneDamage {
     public void reset() {
         prevScene = null;
         prevDyn = null;
-        prevScroll = Map.of();
+        prevScroll = ScrollOffsets.EMPTY;
     }
 
     public long visitedPairs() { return visitedPairs; }
@@ -157,7 +156,7 @@ public final class SceneDamage {
     public Rects next(DisplayScene scene, DynamicSceneState dyn) {
         Objects.requireNonNull(scene, "scene");
         DynamicSceneState cur = dyn != null ? dyn : DynamicSceneState.of(null, scene.root.w, scene.root.h);
-        Map<HtmlNode, float[]> curScroll = cur.scroll.snapshot();
+        ScrollOffsets curScroll = cur.scroll; // フレームの値の不変の写し（M4-5a。以前はフレームごとにライブの表を写していた）
         out.clear();
         try {
             compute(scene, cur, curScroll);
@@ -168,12 +167,12 @@ public final class SceneDamage {
             depth = 0;
             prevScene = scene;
             prevScroll = curScroll;
-            prevDyn = DynamicSceneState.of(copyOf(curScroll), cur.viewportW, cur.viewportH);
+            prevDyn = cur; // 不変の値なので、そのまま覚える
         }
         return out;
     }
 
-    private void compute(DisplayScene scene, DynamicSceneState cur, Map<HtmlNode, float[]> curScroll) {
+    private void compute(DisplayScene scene, DynamicSceneState cur, ScrollOffsets curScroll) {
         if (prevScene == null || prevDyn.viewportW != cur.viewportW || prevDyn.viewportH != cur.viewportH) { out.setFull("first-or-viewport"); return; }
         if (!collectScrolled(scene, curScroll)) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
@@ -204,12 +203,13 @@ public final class SceneDamage {
      * スクロール量の変わった節を集める。文書のスクロール（根・html・body）と、アンカーが追従する文書のスクロールは全面（false）。
      * スクロールコンテナでない節の値は描画に効かないので数えない。
      */
-    private boolean collectScrolled(DisplayScene scene, Map<HtmlNode, float[]> curScroll) {
+    private boolean collectScrolled(DisplayScene scene, ScrollOffsets curScroll) {
+        if (curScroll == prevScroll) return true; // 同じ写し: 量の変わった節は無い（スクロールしないフレームは表を見ない）
         for (int pass = 0; pass < 2; pass++) {
-            Map<HtmlNode, float[]> from = pass == 0 ? curScroll : prevScroll, other = pass == 0 ? prevScroll : curScroll;
-            for (Map.Entry<HtmlNode, float[]> e : from.entrySet()) {
-                HtmlNode node = e.getKey();
-                if (scrolled.containsKey(node) || Arrays.equals(e.getValue(), other.get(node))) continue;
+            ScrollOffsets from = pass == 0 ? curScroll : prevScroll, other = pass == 0 ? prevScroll : curScroll;
+            for (int i = 0, n = from.size(); i < n; i++) {
+                HtmlNode node = from.node(i); // 写しは 0 でない量だけを持つので、相手に無い節は変わった節
+                if (scrolled.containsKey(node) || (from.getScrollX(node) == other.getScrollX(node) && from.getScrollY(node) == other.getScrollY(node))) continue;
                 SceneLayer now = scene.layerByNodeId(node.nodeId()), was = prevScene.layerByNodeId(node.nodeId());
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
@@ -227,12 +227,6 @@ public final class SceneDamage {
      */
     private void markPaths(DisplayScene s) {
         for (HtmlNode node : scrolled.keySet()) s.forEachToRoot(node.nodeId(), true, onPathSet, (l, in) -> { });
-    }
-
-    private static ScrollState copyOf(Map<HtmlNode, float[]> snapshot) {
-        ScrollState s = new ScrollState();
-        for (Map.Entry<HtmlNode, float[]> e : snapshot.entrySet()) s.setScroll(e.getKey(), e.getValue()[0], e.getValue()[1]);
-        return s;
     }
 
     // ---- 対にしてたどる ----

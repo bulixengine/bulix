@@ -32,7 +32,6 @@ public final class BoxLayoutQuery implements LayoutQuery {
     @Nullable
     private final SmoothScrolls smooth;
     private DisplayScene scene;
-    private DynamicSceneState dynamic;
     private StyleSheet sheet;
     private int viewportW;
     private int viewportH;
@@ -67,21 +66,18 @@ public final class BoxLayoutQuery implements LayoutQuery {
         this.sheet = sheet;
         this.viewportW = viewportW;
         this.viewportH = viewportH;
-        this.dynamic = scene != null ? DynamicSceneState.of(scrollState, viewportW, viewportH) : null;
         this.index = null;
     }
 
-    /** スクロール量だけが変わったときに呼ぶ。シーンはそのまま使い回し、位置索引だけを次回の問い合わせで組み直す。 */
+    /** スクロール量だけが変わったときに呼ぶ。シーンはそのまま使い回し、位置索引だけを次回の問い合わせで今のスクロール量から組み直す。 */
     public void invalidateDynamic() {
-        if (this.dynamic == null && scene != null) this.dynamic = DynamicSceneState.of(scrollState, viewportW, viewportH);
         this.index = null;
     }
 
     private SceneLocation locatedOf(HtmlNode node) {
         if (scene == null || node == null) return null;
         if (index == null) {
-            DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(scrollState, viewportW, viewportH);
-            index = SceneQuery.indexElements(scene, dyn);
+            index = SceneQuery.indexElements(scene, DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH)); // 組むときの量の写し（M4-5a）
         }
         return index.get(node);
     }

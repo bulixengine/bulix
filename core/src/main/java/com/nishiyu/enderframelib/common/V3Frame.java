@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
 import com.nishiyu.enderframelib.core.layout.fragment.FragmentPipeline;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -177,7 +178,7 @@ final class V3Frame {
     }
 
     /** ビューが最後に描く絵の版を進めたときの、全ての節のスクロール位置（{@link #takeScrollChange}）。 */
-    private Map<HtmlNode, float[]> scrollPainted = Map.of();
+    private ScrollOffsets scrollPainted = ScrollOffsets.EMPTY;
 
     /**
      * 前に呼んだときから、シーン内のスクロールコンテナの位置が変わったか（スクロールしない要素の値は描画に効かない）。今の位置を覚える
@@ -185,13 +186,15 @@ final class V3Frame {
      */
     boolean takeScrollChange(ScrollState state) {
         if (state == null || scene == null) return false;
+        ScrollOffsets now = state.offsets();
+        if (now == scrollPainted) return false; // 量が変わっていなければ同じ写し
         boolean[] changed = {false};
-        state.changedSince(scrollPainted, n -> {
+        now.changedSince(scrollPainted, n -> {
             if (changed[0] || n == null) return;
             SceneLayer l = scene.layerByNodeId(n.nodeId());
             if (l != null && l.isScrollContainer()) changed[0] = true;
         });
-        scrollPainted = state.snapshot();
+        scrollPainted = now;
         return changed[0];
     }
 
@@ -227,7 +230,7 @@ final class V3Frame {
 
     /** 直近のフレームに対する動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
     DynamicSceneState dynamicState(ScrollState currentScroll) {
-        return scene != null ? DynamicSceneState.of(currentScroll != null ? currentScroll : scroll, width, height) : null;
+        return scene != null ? DynamicSceneState.of((currentScroll != null ? currentScroll : scroll).offsets(), width, height) : null;
     }
 
     /** シーン生成器（テストが再利用数を読む。まだ無ければ null）。 */

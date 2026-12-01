@@ -313,7 +313,7 @@ class V3ViewTest {
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
-        b.render(TestItems.frame(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes, 0));
+        b.render(TestItems.frame(scene, DynamicSceneState.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes, 0));
         Pixmap a = live.pixmap(), z = b.pixmap();
         int diff = 0;
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (a.get(x, y) != z.get(x, y)) diff++;

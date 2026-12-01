@@ -66,7 +66,7 @@ class SceneHitTestTest {
             Compiled c = new Compiled(sb.toString(), W, H);
             ScrollState scroll = new ScrollState();
             scroll.setScroll(c.el("sc"), 0f, 300f + rnd.nextInt(1500));
-            SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll, W, H));
+            SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
 
             int hits = 0;
             for (int p = 0; p < 2000; p++) {
@@ -159,7 +159,7 @@ class SceneHitTestTest {
 
         ScrollState scroll = new ScrollState();
         scroll.setScroll(c.el("sc"), 0f, 2000f);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
         SceneHit culled = SceneHitTest.hitTest(c.scene, ctx, 50, 15);
         SceneHit linear = SceneHitTest.hitTestLinear(c.scene, ctx, 50, 15);
         assertNotNull(culled);
@@ -181,7 +181,7 @@ class SceneHitTestTest {
                         + "</div>", W, H);
         ScrollState scroll = new ScrollState();
         scroll.setScroll(c.el("inner"), 0f, 20f); // target is now at local y = 20..50 inside inner
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
         // mid scales 2x from (20, 10): target spans screen x = 20..420, y = 50..110 unless clipped
         assertEquals("target", hitKey(SceneHitTest.hitTest(c.scene, ctx, 80, 70)));
         // outside outer 220px clip: target would cover x=240, y=80 if not clipped

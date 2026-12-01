@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.core.box.RememberedScroll;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollPositions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +18,7 @@ public final class SceneAnchorFollow {
     private SceneAnchorFollow() { }
 
     /** 今のスクロール量 {@code scroll} で、箱をずらす量 {dx, dy}。 */
-    public static float[] shift(AnchorScroll a, ScrollState scroll) {
+    public static float[] shift(AnchorScroll a, ScrollPositions scroll) {
         float sx = 0, sy = 0;
         for (HtmlNode n : a.followed()) {
             sx += scroll.getScrollX(n);
@@ -28,14 +28,14 @@ public final class SceneAnchorFollow {
     }
 
     /** ずらした箱が包含ブロックからはみ出し、選び直せる候補があるか。 */
-    public static boolean needsRecalculation(AnchorScroll a, ScrollState scroll) {
+    public static boolean needsRecalculation(AnchorScroll a, ScrollPositions scroll) {
         if (!a.retries()) return false;
         float[] d = shift(a, scroll);
         return (d[0] != 0f || d[1] != 0f) && a.overflowsAfter(d[0], d[1]);
     }
 
     /** 箱が参照するアンカーの上のスクロールコンテナの今の量を写した、覚えたスクロール量。 */
-    public static RememberedScroll snapshot(AnchorScroll a, ScrollState scroll) {
+    public static RememberedScroll snapshot(AnchorScroll a, ScrollPositions scroll) {
         HtmlNode[] ns = a.scrollers();
         float[] off = new float[ns.length * 2];
         for (int i = 0; i < ns.length; i++) {

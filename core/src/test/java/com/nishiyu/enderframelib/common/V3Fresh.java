@@ -26,6 +26,6 @@ final class V3Fresh {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
-        return TestItems.of(scene, DynamicSceneState.of(ui.scrollState(), w, h), doc.sheet.keyframes);
+        return TestItems.of(scene, DynamicSceneState.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
     }
 }

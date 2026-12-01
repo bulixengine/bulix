@@ -349,7 +349,7 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
-        DynamicSceneState dyn = DynamicSceneState.of(scroll, v.vw, v.vh);
+        DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
         DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
         int all = emitter.builtLayers();
         assertEquals(1, TestItems.contents(first, dyn, v.doc.sheet.keyframes).size(), "中身を 1 つの節にまとめたスクロールコンテナ");
@@ -370,7 +370,7 @@ class SceneEmitterIncrementalTest {
         DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
-            DynamicSceneState dyn = DynamicSceneState.of(scroll, v.vw, v.vh);
+            DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
             List<TestItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
             DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                     .emit(v.frame(), v.boxRoot, v.vw, v.vh);

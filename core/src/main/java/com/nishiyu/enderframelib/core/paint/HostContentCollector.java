@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
@@ -35,7 +35,7 @@ public final class HostContentCollector {
     private HostContent.Filter lastHost = HostContent.Filter.NONE;
     private boolean lastCulled;
     private List<HostContent> last = List.of();
-    private Map<HtmlNode, float[]> scrollAtBuild = Map.of();
+    private ScrollOffsets scrollAtBuild = ScrollOffsets.EMPTY;
     private final Set<HtmlNode> handled = Collections.newSetFromMap(new IdentityHashMap<>());
     private long builds;
 
@@ -74,10 +74,10 @@ public final class HostContentCollector {
             height = h;
             lastRoot = null;
         }
-        ScrollState scroll = dyn.scroll;
+        ScrollOffsets scroll = dyn.scroll;
         boolean cull = f.offsets().isEmpty();
         if (s.scene().root != lastRoot || cull != lastCulled || host != lastHost
-                || scroll.hasUncheckedChange(scrollAtBuild, cull ? Set.of() : handled)) {
+                || scroll.changedOutside(scrollAtBuild, cull ? Set.of() : handled)) {
             List<HostContent> got = new ArrayList<>(4);
             traversal.walk(s.scene(), dyn, cull ? new float[]{0f, 0f, w, h} : null, new SceneTraversal.Visitor() {
                 @Override public void anchor(WalkAnchor a) { }
@@ -90,7 +90,7 @@ public final class HostContentCollector {
             last = got.isEmpty() ? List.of() : got;
             handled.clear();
             for (SceneTraversal.Content c : traversal.contents()) handled.add(c.node());
-            scrollAtBuild = scroll.snapshot();
+            scrollAtBuild = scroll;
             lastRoot = s.scene().root;
             lastCulled = cull;
             lastHost = host;
@@ -126,7 +126,7 @@ public final class HostContentCollector {
     public void reset() {
         lastRoot = null;
         last = List.of();
-        scrollAtBuild = Map.of();
+        scrollAtBuild = ScrollOffsets.EMPTY;
         handled.clear();
     }
 }

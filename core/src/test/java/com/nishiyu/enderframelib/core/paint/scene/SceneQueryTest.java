@@ -76,12 +76,12 @@ class SceneQueryTest {
                         + "  <div style='height:200px'></div>"
                         + "</div>");
         ScrollState scroll = new ScrollState();
-        SceneLocation before = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll, W, H), "target");
+        SceneLocation before = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll.offsets(), W, H), "target");
         assertNotNull(before);
         assertEquals(80f, before.y(), 0.1f);
 
         scroll.setScroll(c.el("sc"), 0f, 50f);
-        SceneLocation after = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll, W, H), "target");
+        SceneLocation after = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll.offsets(), W, H), "target");
         assertNotNull(after);
         assertEquals(30f, after.y(), 0.1f);
         assertSame(before.layer(), after.layer(), "DisplayScene の節はそのまま再利用される");

@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
 import com.nishiyu.enderframelib.core.paint.AnimationStates;
@@ -91,6 +92,7 @@ public final class EngineView implements AutoCloseable {
 
     private DynamicSceneState cachedDynState;
     private Object cachedDynRoot;
+    private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
     private SceneSource cachedSource;
     private UiHitSupport hitSupport;
@@ -159,11 +161,13 @@ public final class EngineView implements AutoCloseable {
     public DynamicSceneState dynamicState() {
         DisplayScene s = v3.scene();
         if (s == null) return null;
-        if (cachedDynState == null || cachedDynRoot != s.root || cachedDynW != rootW || cachedDynH != rootH) {
+        ScrollOffsets scroll = scrollState.offsets(); // 描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
+        if (cachedDynState == null || cachedDynRoot != s.root || cachedDynScroll != scroll || cachedDynW != rootW || cachedDynH != rootH) {
             cachedDynRoot = s.root;
+            cachedDynScroll = scroll;
             cachedDynW = rootW;
             cachedDynH = rootH;
-            cachedDynState = DynamicSceneState.of(scrollState, rootW, rootH);
+            cachedDynState = DynamicSceneState.of(scroll, rootW, rootH);
         }
         return cachedDynState;
     }
@@ -182,22 +186,23 @@ public final class EngineView implements AutoCloseable {
 
     /**
      * ビューのフレームの値（M3b-4c-2b-1）: 直近のシーンと動的な値・描画上の平行移動・ホストの重ね描き {@code overlays}（無ければ null）・
-     * 描かない節 {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。先にホストの準備（{@link ViewHost#beforeFrame}）を呼ぶ。
+     * 描かない節 {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。
+     *
+     * <p>論理と描画の境界（M4-5a）: これが描画の側へ渡す唯一の値で、中身は全て不変（シーン・スクロール量の写し・平行移動の写し・重ね描き）。
+     * 読むだけで、ホストの論理（描画キューの消化・テンプレート変数の更新）は走らせない。論理の側はこの前に済ませておく
+     * （{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
      */
     public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
-        host.beforeFrame();
         return new RenderFrame(overlays, userPaintOffsets.snapshot(), paintSource(), exclude, nowMs);
     }
 
-    /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。先にホストの準備を呼ぶ。 */
+    /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。読むだけ（M4-5a）。 */
     public List<SceneVideo> videos() {
-        host.beforeFrame();
         return SceneMedia.videos(v3.scene());
     }
 
-    /** 描くフレームがあるか（文書を組んだシーンがある。ホストの空の判定）。先にホストの準備を呼ぶ。 */
+    /** 描くフレームがあるか（文書を組んだシーンがある。ホストの空の判定）。読むだけ（M4-5a）。 */
     public boolean hasFrame() {
-        host.beforeFrame();
         return v3.scene() != null;
     }
 

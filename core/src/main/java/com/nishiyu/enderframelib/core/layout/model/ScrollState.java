@@ -10,19 +10,27 @@ import java.util.WeakHashMap;
 /**
  * スクロール位置（px。小数を持つ。丸めは描画の 1 箇所）。節そのものをキーにするので、同じ id を持つ別の節とは混ざらない。
  * 節が文書から外れたら位置も一緒に回収されるよう、キーは弱参照で持つ。
+ *
+ * <p>論理の側（ビュー・レイアウト・入力）が書いて読む表。描画の側へは {@link #offsets()} の不変の写しだけを渡す（M4-5a。論理と描画の境界）。
+ * 写しは量が変わったときだけ作り直す。</p>
  */
-public class ScrollState {
+public class ScrollState implements ScrollPositions {
     private final Map<HtmlNode, float[]> offsetsByNode = Collections.synchronizedMap(new WeakHashMap<>());
-
     /** 一度でも位置が書かれたか。書かれていなければ、レイアウトが箱ごとに引く同期付きの弱参照の表を見ずに 0 を返す。 */
     private volatile boolean anyScroll;
+    /** 量が変わるたびに進む版（このインスタンスの欄。{@link #offsets()} の写しを作り直すか）。 */
+    private int version;
+    private int offsetsVersion;
+    private ScrollOffsets offsets = ScrollOffsets.EMPTY;
 
+    @Override
     public float getScrollX(HtmlNode node) {
         if (!anyScroll) return 0;
         float[] offset = node != null ? offsetsByNode.get(node) : null;
         return offset != null ? offset[0] : 0;
     }
 
+    @Override
     public float getScrollY(HtmlNode node) {
         if (!anyScroll) return 0;
         float[] offset = node != null ? offsetsByNode.get(node) : null;
@@ -35,70 +43,34 @@ public class ScrollState {
         synchronized (offsetsByNode) {
             float[] cur = offsetsByNode.get(node);
             if (cur != null) {
+                if (cur[0] == x && cur[1] == y) return;
                 cur[0] = x;
                 cur[1] = y;
             } else {
                 offsetsByNode.put(node, new float[]{x, y});
             }
+            version++;
         }
     }
 
-    /** {@code baseline} から位置が変わった節のうち、{@code handled} に含まれないものがあれば true（スナップショットを作らない）。 */
-    public boolean hasUncheckedChange(Map<HtmlNode, float[]> baseline, java.util.Set<HtmlNode> handled) {
-        if (!anyScroll && baseline.isEmpty()) return false;
+    /**
+     * 今のスクロール位置の不変の写し（0 でない量の節だけ）。量が変わっていなければ前と同じ実体を返すので、描画器は参照で比べられる。
+     */
+    public ScrollOffsets offsets() {
         synchronized (offsetsByNode) {
-            for (Map.Entry<HtmlNode, float[]> e : offsetsByNode.entrySet()) {
-                float[] v = e.getValue();
-                if (v[0] == 0f && v[1] == 0f) continue;
-                HtmlNode node = e.getKey();
-                if (handled.contains(node)) continue;
-                float[] was = baseline.get(node);
-                if (was == null || was[0] != v[0] || was[1] != v[1]) return true;
+            if (offsetsVersion != version) {
+                offsets = ScrollOffsets.copyOf(offsetsByNode);
+                offsetsVersion = version;
             }
-            for (Map.Entry<HtmlNode, float[]> e : baseline.entrySet()) {
-                HtmlNode node = e.getKey();
-                if (handled.contains(node)) continue;
-                float[] cur = offsetsByNode.get(node);
-                if (cur == null || (cur[0] == 0f && cur[1] == 0f)) return true;
-            }
+            return offsets;
         }
-        return false;
-    }
-
-    /** {@code baseline}（{@link #snapshot} の写し）から位置が変わった節を {@code out} へ渡す。 */
-    public void changedSince(Map<HtmlNode, float[]> baseline, java.util.function.Consumer<HtmlNode> out) {
-        if (!anyScroll && baseline.isEmpty()) return;
-        synchronized (offsetsByNode) {
-            for (Map.Entry<HtmlNode, float[]> e : offsetsByNode.entrySet()) {
-                float[] v = e.getValue();
-                float[] was = baseline.get(e.getKey());
-                boolean zero = v[0] == 0f && v[1] == 0f;
-                if (was == null ? !zero : was[0] != v[0] || was[1] != v[1]) out.accept(e.getKey());
-            }
-            for (HtmlNode node : baseline.keySet()) {
-                if (!offsetsByNode.containsKey(node)) out.accept(node);
-            }
-        }
-    }
-
-    /** 今のスクロール位置の写し（節 → {x, y}）。スクロールした節の数だけ。 */
-    public Map<HtmlNode, float[]> snapshot() {
-        if (!anyScroll) return Map.of();
-        Map<HtmlNode, float[]> copy = null;
-        synchronized (offsetsByNode) {
-            for (Map.Entry<HtmlNode, float[]> e : offsetsByNode.entrySet()) {
-                float[] v = e.getValue();
-                if (v[0] != 0 || v[1] != 0) {
-                    if (copy == null) copy = new java.util.IdentityHashMap<>();
-                    copy.put(e.getKey(), v.clone());
-                }
-            }
-        }
-        return copy != null ? copy : Map.of();
     }
 
     public void clear() {
-        offsetsByNode.clear();
-        anyScroll = false;
+        synchronized (offsetsByNode) {
+            offsetsByNode.clear();
+            anyScroll = false;
+            version++;
+        }
     }
 }

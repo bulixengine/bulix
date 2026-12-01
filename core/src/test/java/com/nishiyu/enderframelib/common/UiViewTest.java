@@ -88,11 +88,6 @@ class UiViewTest {
             }
 
             @Override
-            public void beforeFrame() {
-                calls.add("beforeFrame");
-            }
-
-            @Override
             public void tickLocalVariables(HtmlNode root) {
                 calls.add("tickLocalVariables");
             }
@@ -117,8 +112,9 @@ class UiViewTest {
             view.flushInvalidation();
             assertEquals(150f, view.locate("a").w(), 0.5f);
 
+            calls.clear();
             TestItems.of(view);
-            assertTrue(calls.contains("beforeFrame"));
+            assertEquals(List.of(), calls, "フレームを読むだけではフックを呼ばない（M4-5a）");
         }
     }
 
