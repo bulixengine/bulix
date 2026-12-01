@@ -18,8 +18,8 @@ class ViewAnimationStatesTest {
 
     @Test
     void drawingWritesIntoTheViewsOwnStatesAndViewsDoNotShare() {
-        try (StandaloneView v1 = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
-             StandaloneView v2 = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v1 = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
+             StandaloneHost v2 = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
              SoftwareRenderBackend shared = new SoftwareRenderBackend(200, 100, 1f)) {
             v1.frame(0L, shared, true);
             AnimationStates s1 = v1.ui().cssAnimations();
@@ -36,7 +36,7 @@ class ViewAnimationStatesTest {
 
     @Test
     void closingTheViewDropsItsStatesAndBackendsHoldNone() {
-        StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
         AnimationStates states = v.ui().cssAnimations();
         for (int i = 0; i < 20; i++) { // 描画器を作っては捨てても、状態はビューの 1 つの表だけに書かれる
             try (SoftwareRenderBackend b = new SoftwareRenderBackend(200, 100, 1f)) {
@@ -51,7 +51,7 @@ class ViewAnimationStatesTest {
 
     @Test
     void hoverTransitionRunsInTheViewsStatesAndHitTestingSeesIt() {
-        try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(200, 100, 1f)) {
             v.frame(1000L, b, true);
             assertFalse(v.ui().hasActiveAnimation(1000L));

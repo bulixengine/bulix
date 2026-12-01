@@ -114,7 +114,7 @@ public final class MutationFuzz {
 
     static final Path SEEDS_FILE = Path.of("core/src/test/resources/mutation-seeds.txt");
 
-    private static List<String> sigs(StandaloneView v) {
+    private static List<String> sigs(StandaloneHost v) {
         List<String> out = new ArrayList<>();
         for (var it : TestItems.of(v.ui())) out.add(MutationScenario.sig(it));
         return out;
@@ -122,7 +122,7 @@ public final class MutationFuzz {
 
     /**
      * 種 {@code seed} の変更列を {@code steps} 手流し、最初に増分と全面が食い違った手の説明を返す（一致すれば null）。
-     * 全面は同じ時刻（{@code StandaloneView.lastNow}）で回す（時間が進むとトランジションが進んで近道と無関係な差が出る。§6-79）。
+     * 全面は同じ時刻（{@code StandaloneHost.lastNow}）で回す（時間が進むとトランジションが進んで近道と無関係な差が出る。§6-79）。
      */
     public static String firstMismatch(Doc doc, long seed, int steps) {
         String[] found = {null};
@@ -133,7 +133,7 @@ public final class MutationFuzz {
             // 全体の作り直しの要求（RELAYOUT）は前回の木と記憶を捨てるので、記憶に頼らない結果と比べられる
             view.ui().markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
             try (var be = new MutationScenario.NoDraw()) {
-                var f = StandaloneView.class.getDeclaredField("lastNow");
+                var f = StandaloneHost.class.getDeclaredField("lastNow");
                 f.setAccessible(true);
                 view.frame(f.getLong(view), be, true);
             } catch (ReflectiveOperationException e) {

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice;
 import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
@@ -36,7 +36,7 @@ class GpuRenderBackendRecordingTest {
     private static Counts recordFrame(int rows) {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 800, 600, 1f);
-             StandaloneView view = new StandaloneView(rowsHtml(rows), 800, 600, FontResolver.FALLBACK)) {
+             StandaloneHost view = new StandaloneHost(rowsHtml(rows), 800, 600, FontResolver.FALLBACK)) {
             rec.clearLog();
             view.frame(1000L, backend, true);
             List<RecordingGpuDevice.Command> cmds = rec.commands();
@@ -84,7 +84,7 @@ class GpuRenderBackendRecordingTest {
                 """;
         RecordingGpuDevice rec = new RecordingGpuDevice();
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 400, 400, 1f);
-             StandaloneView view = new StandaloneView(html, 400, 400, FontResolver.FALLBACK)) {
+             StandaloneHost view = new StandaloneHost(html, 400, 400, FontResolver.FALLBACK)) {
             backend.resources().scene3dWorlds(view.scene3d()::world);
             Scene3DWorld world = view.scene3d().byElementId("s3d");
             assertNotNull(world, "<scene-3d id=s3d> のワールドが取得できること");

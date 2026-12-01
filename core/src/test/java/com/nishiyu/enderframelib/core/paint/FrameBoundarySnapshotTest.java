@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
@@ -57,7 +57,7 @@ class FrameBoundarySnapshotTest {
 
     @Test
     void uiViewPaintOffsetsAndFrameSnapshotAreIsolatedFromSubsequentMutations() {
-        StandaloneView view = new StandaloneView(
+        StandaloneHost view = new StandaloneHost(
                 "<style>body{margin:0}#box{position:absolute;left:0;top:0;width:80px;height:80px;background:#369}</style><div id='box'>hi</div>",
                 120, 120, FontResolver.FALLBACK);
         try (var backend = new NoDrawBackend()) {
@@ -85,7 +85,7 @@ class FrameBoundarySnapshotTest {
 
     @Test
     void concurrentLogicUpdatesAndRenderThreadConsumptionNeverTearOrThrow() throws Exception {
-        StandaloneView view = new StandaloneView(
+        StandaloneHost view = new StandaloneHost(
                 "<style>body{margin:0}#box{position:absolute;left:0;top:0;width:20px;height:20px;background:#0f0}</style><div id='box'></div>",
                 100, 100, FontResolver.FALLBACK);
         try (var noDraw = new NoDrawBackend();

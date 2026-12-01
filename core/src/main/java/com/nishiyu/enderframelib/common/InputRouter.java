@@ -1,0 +1,394 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.api.event.UIEvents;
+import com.nishiyu.enderframelib.core.dom.node.CoreEvent;
+import com.nishiyu.enderframelib.core.dom.node.DefaultActionContext;
+import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.StandardDefaultActions;
+import com.nishiyu.enderframelib.core.paint.OverlayOps;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.core.scene3d.CameraOrbit;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+
+import java.util.function.Consumer;
+
+/**
+ * 1 つのビューの窓の入力の振り分け（M4-4b。計画書 §3.6 の {@code InputController} の部品。{@link UiInput#router()}）: 窓から来たポインタ・
+ * ボタン・ホイール・キー・文字・IME を、{@code <select>} の一覧（{@link SelectController}）・テキスト欄の編集（{@link TextEditController}）・
+ * フォーカスとポインタの捕捉（{@link InputFocus}）・スクロール（{@link ScrollInput}）・文書のイベントの合成（{@link UiInput}）へ配り、
+ * キーの既定動作（{@code Tab}・十字キー・{@code Enter}・{@code Space}・{@code F12} の要素インスペクタ）と、{@code data-orbit} の
+ * {@code <scene-3d>} のカメラの回転・ズームを行う。以前は {@code StandaloneView} が持っていた。窓のホスト（{@link StandaloneHost}）は
+ * 窓の座標を CSS px にしてここへ渡すだけで、入力の状態を持たない。
+ *
+ * <p>座標は文書の左上が原点の CSS px。キーは GLFW のキーコード（{@link Keys}）。見た目が変わる入力（一覧・キャレット・選択・
+ * インスペクタ）のあとは {@link #takeRedraw()} が true を返すので、ホストはそれで描き直す。スレッドセーフではない。</p>
+ */
+public final class InputRouter {
+    /** ドラッグ 1 px でカメラを回す角度。 */
+    private static final float ORBIT_RAD_PER_PIXEL = (float) Math.toRadians(0.4);
+    /** ホイール 1 目盛りで近づく倍率（上に回すと近づく）。 */
+    private static final double ORBIT_ZOOM_PER_NOTCH = 0.9;
+
+    private final EngineView view;
+    private final UiInput input;
+    private final TextEditController edit;
+    private final SelectController select;
+    private final InputFocus focus;
+    private final ScrollInput scrolling;
+
+    private double pointerX = -1, pointerY = -1;
+    private boolean leftDown;
+    /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
+    private int otherButton = -1;
+    /** 押下を一覧が使ったので、対になる解放は文書へ渡さない。 */
+    private boolean swallowRelease;
+    /** 左ボタンを押した位置が {@code data-orbit} の {@code <scene-3d>} なら、その世界（ドラッグでカメラを回している間だけ非 null）。 */
+    private Scene3DWorld orbitWorld;
+    /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
+    private boolean inspector;
+    private boolean redraw;
+    private Consumer<String> navigation = href -> {};
+
+    /** リンクの遷移先の振り分け: {@code #id} は同じページ内のスクロール、それ以外はホストへ。 */
+    private final UiInput.ClickSink linkSink = new UiInput.ClickSink() {
+        @Override
+        public void action(String action, SceneHit clicked, int button) {
+            if (action == null) return;
+            if (action.startsWith("#")) scrolling.scrollToAnchor(action.substring(1));
+            else navigation.accept(action);
+        }
+    };
+
+    InputRouter(EngineView view, UiInput input) {
+        this.view = view;
+        this.input = input;
+        this.edit = input.textEdit();
+        this.select = input.select();
+        this.focus = input.focus();
+        this.scrolling = input.scrolling();
+    }
+
+    // ------------------------------------------------------------------
+    // ホストとの受け渡し
+    // ------------------------------------------------------------------
+
+    /** 直近のポインタの位置（文書の左上が原点の CSS px。窓の外なら -1）。 */
+    public double pointerX() {
+        return pointerX;
+    }
+
+    public double pointerY() {
+        return pointerY;
+    }
+
+    /** ナビゲーション（{@code href} が {@code #id} 以外）の受け皿。既定は何もしない。 */
+    public void onNavigate(Consumer<String> handler) {
+        this.navigation = handler != null ? handler : href -> {};
+    }
+
+    /** 前に呼んでから、見た目の変わる入力があったか（呼ぶと下ろす）。 */
+    public boolean takeRedraw() {
+        boolean was = redraw;
+        redraw = false;
+        return was;
+    }
+
+    /** {@link #takeRedraw()} を下ろさずに見る。 */
+    public boolean redrawPending() {
+        return redraw;
+    }
+
+    /** 文書を差し替えた: 開いている一覧・編集の途中・押下の途中・減速中のスクロールの目標を捨てる。 */
+    public void documentReplaced() {
+        select.close();
+        view.smoothScrolls().clear();
+        edit.clear();
+        swallowRelease = false;
+        orbitWorld = null;
+        redraw = true;
+    }
+
+    /** 表示領域の大きさが変わった: 位置が古くなる一覧を閉じる。 */
+    public void resized() {
+        select.close();
+        redraw = true;
+    }
+
+    // ------------------------------------------------------------------
+    // ポインタ
+    // ------------------------------------------------------------------
+
+    /** ポインタの移動。ホバー中の要素が変われば再スタイルを予約し、押している間はドラッグ（range・テキストの選択・3D の回転）も進める。 */
+    public void mouseMove(double x, double y) {
+        if (orbitWorld != null && leftDown) {
+            // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
+            CameraOrbit.orbit(orbitWorld.camera(), (float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
+        }
+        pointerX = x;
+        pointerY = y;
+        if (focus.pointerMoved(x, y)) return; // 捕捉している受け手へ相対の移動で渡す（文書のホバーへは渡さない）
+        if (inspector) redraw = true;
+        if (select.isOpen()) {
+            select.hover(x, y);
+            redraw = true;
+            if (select.contains(x, y)) return;
+        }
+        input.hover(x, y);
+        if (!leftDown) return;
+        input.drag(x, y);
+        int before = edit.version();
+        edit.drag(x, y);
+        if (edit.version() != before) redraw = true;
+    }
+
+    /** ポインタが窓の外へ出た。 */
+    public void mouseLeave() {
+        pointerX = pointerY = -1;
+        view.edits().hover("");
+    }
+
+    /**
+     * ボタンの押下と解放（GLFW の番号: 0=左・1=右・2=中）。左は押している間 {@code :active}、押した要素の上で離すと {@code click} と既定動作。
+     * 押した要素から近いフォーカスできる祖先へフォーカスが移り、テキスト欄ならキャレットを置き、{@code <select>} なら一覧を開く。
+     * 右・中は押下で {@code pointerdown} / {@code mousedown}、押した要素の上で離すと右は {@code contextmenu}、右と中は {@code auxclick}。
+     * 一覧が開いている間の押下は選ぶか閉じるかだけで、その解放は文書へ渡さない。
+     */
+    public void mouseButton(boolean down, int hostButton) {
+        if (focus.pointerButton(hostButton, down)) return;
+        if (hostButton < 0 || hostButton > 2) return;
+        if (hostButton != 0) {
+            otherButton(down, hostButton);
+        } else if (down) {
+            leftPressed();
+        } else {
+            leftDown = false;
+            orbitWorld = null;
+            edit.release();
+            if (!takeSwallowedRelease()) input.release(pointerX, pointerY, 0, true, linkSink);
+        }
+    }
+
+    private void leftPressed() {
+        if (select.isOpen()) {
+            redraw = true;
+            if (select.press(pointerX, pointerY, null)) { // 閉じる押下が select 自身なら開き直さない
+                swallowRelease = true;
+                return;
+            }
+        }
+        leftDown = true;
+        orbitWorld = view.scene3d().orbitTarget(view.hitTest(pointerX, pointerY));
+        UiInput.PressResult pressed = input.press(pointerX, pointerY, 0, UiInput.Host.NONE);
+        HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
+        edit.release();
+        if (focusable != null && ElementTraits.isTextControl(focusable)) {
+            edit.press(focusable, pointerX, pointerY); // キャレット・単語・行の選択
+            redraw = true;
+        } else if (focusable != null && ElementTraits.isSelect(focusable.tag) && select.open(focusable)) {
+            redraw = true;
+        }
+    }
+
+    /** 左以外のボタン。押しているのは 1 つのボタンだけとして扱う（別のボタンの押下中の押下は無視）。 */
+    private void otherButton(boolean down, int hostButton) {
+        if (down) {
+            if (leftDown || otherButton != -1) return;
+            otherButton = hostButton;
+            if (select.isOpen()) {
+                select.close();
+                redraw = true;
+                swallowRelease = true;
+                return;
+            }
+            input.press(pointerX, pointerY, hostButton, UiInput.Host.NONE);
+            return;
+        }
+        if (otherButton != hostButton) return;
+        otherButton = -1;
+        if (!takeSwallowedRelease()) input.release(pointerX, pointerY, hostButton, true, linkSink);
+    }
+
+    private boolean takeSwallowedRelease() {
+        boolean was = swallowRelease;
+        swallowRelease = false;
+        return was;
+    }
+
+    /**
+     * ホイール（上・左に回すと正の目盛り）。ポインタの下の要素へ {@code wheel} を送り、止められなければ、{@code data-orbit} の 3D なら
+     * ズームし、そうでなければポインタの下のスクロールする箱を減速して動かす（{@link ScrollInput#glide}）。使ったか。
+     */
+    public boolean scroll(double notchesX, double notchesY) {
+        SceneHit top = view.hitTest(pointerX, pointerY);
+        if (top != null) {
+            HtmlNode node = view.findInteractiveNode(top.baseId());
+            if (node != null && !view.interactionState().isInert(node)) {
+                var wheel = CoreEvent.wheel(top.localX(), top.localY(), notchesX, notchesY, false, false, false, false);
+                node.dispatchEvent(wheel);
+                if (wheel.isDefaultPrevented()) return true;
+            }
+            Scene3DWorld orbit = view.scene3d().orbitTarget(top);
+            if (orbit != null && notchesY != 0) {
+                CameraOrbit.zoom(orbit.camera(), (float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
+                return true;
+            }
+        }
+        return scrolling.glide(pointerX, pointerY, notchesX, notchesY);
+    }
+
+    /** {@code #id} へ、その要素を囲むスクロールする箱を減速して寄せる（{@link ScrollInput#scrollToAnchor}）。 */
+    public boolean scrollToAnchor(String id) {
+        return scrolling.scrollToAnchor(id);
+    }
+
+    // ------------------------------------------------------------------
+    // キーボード・文字・IME
+    // ------------------------------------------------------------------
+
+    /**
+     * キーの押下（GLFW のキーコードと修飾キー）。ポインタを捕捉した受け手が先。{@code keydown} を（フォーカス中の要素、無ければ文書へ）送り、
+     * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、{@code Tab} でフォーカス移動、テキスト欄の
+     * 編集と {@code Enter} の送信、{@code <select>} を開く、十字キーの空間移動、ボタン・リンクの {@code Enter} とチェックボックス・ボタンの {@code Space}。
+     */
+    public void keyDown(int key, int mods) {
+        if (focus.key(key, mods, true)) return; // 捕捉している受け手が先（Esc は捕捉を放す）
+        HtmlNode focused = focus.focused();
+        boolean shift = (mods & Keys.MOD_SHIFT) != 0;
+        UIEvents.Keyboard ev = keyEvent("keydown", focused, key, mods);
+        if (ev == null || ev.isDefaultPrevented()) return;
+        if (key == Keys.F12) {
+            setInspectorEnabled(!inspector);
+            return;
+        }
+        if (select.isOpen()) {
+            redraw = true;
+            if (select.key(key, null)) return;
+        }
+        if (key == Keys.TAB) {
+            focus.next(shift ? -1 : 1);
+            return;
+        }
+        if (focused == null) return;
+        boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
+        if (ElementTraits.isTextControl(focused)) {
+            editKey(focused, key, mods, enter, ev);
+        } else if (ElementTraits.isSelect(focused.tag)) {
+            if ((enter || key == Keys.SPACE || key == Keys.UP || key == Keys.DOWN) && select.open(focused)) redraw = true;
+        } else if (key == Keys.UP || key == Keys.DOWN || key == Keys.LEFT || key == Keys.RIGHT) {
+            focus.spatial(key);
+        } else {
+            boolean activates = ElementTraits.isAnchor(focused.tag) ? enter
+                    : (ElementTraits.isButton(focused.tag) || ElementTraits.isCheckable(focused)) && (enter || key == Keys.SPACE);
+            if (activates && !focused.attrs.containsKey("disabled")) input.dispatchClick(focused, 0, 0, 0, null, linkSink);
+        }
+    }
+
+    /** キーの解放。{@code keyup} をフォーカス中の要素（無ければ文書）へ送る。 */
+    public void keyUp(int key, int mods) {
+        if (focus.key(key, mods, false)) return;
+        keyEvent("keyup", focus.focused(), key, mods);
+    }
+
+    private UIEvents.Keyboard keyEvent(String type, HtmlNode focused, int key, int mods) {
+        return input.keyEvent(type, focused != null ? focused : view.rootNode(), key, (mods & Keys.MOD_CONTROL) != 0,
+                (mods & Keys.MOD_SHIFT) != 0, (mods & Keys.MOD_ALT) != 0, (mods & Keys.MOD_SUPER) != 0);
+    }
+
+    /** テキスト欄のキー: 1 行の欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
+    private void editKey(HtmlNode field, int key, int mods, boolean enter, UIEvents.Keyboard ev) {
+        if (enter && !ElementTraits.isTextarea(field.tag)) {
+            input.submitInput(field.key(), TextEditController.valueOf(field)); // change を送る
+            StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信
+                @Override
+                public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {}
+
+                @Override
+                public void dispatchClickTo(HtmlNode other) {}
+
+                @Override
+                public void navigateTo(String href) {}
+
+                @Override
+                public void executeFormAction(HtmlNode form, String eventType) {}
+            });
+            return;
+        }
+        if (edit.key(field, key, mods)) redraw = true;
+    }
+
+    /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄のキャレットの位置に入れる。入ったか。 */
+    public boolean charTyped(int codePoint) {
+        HtmlNode field = focusedTextControl();
+        boolean changed = field != null && edit.typeCodePoint(field, codePoint);
+        if (changed) redraw = true;
+        return changed;
+    }
+
+    /** IME 未確定入力の開始（{@code compositionstart}）。 */
+    public void compositionStart() {
+        HtmlNode field = focusedTextControl();
+        if (field == null) return;
+        edit.compositionStart(field);
+        redraw = true;
+    }
+
+    /** IME 未確定文字列の更新（{@code compositionupdate}）。 */
+    public void compositionUpdate(String data, int cursor) {
+        HtmlNode field = focusedTextControl();
+        if (field == null) return;
+        edit.compositionUpdate(field, data, cursor);
+        redraw = true;
+    }
+
+    /** IME の確定または取り消し（{@code compositionend}）。確定文字列があればテキスト欄に反映する。 */
+    public void compositionEnd(String data) {
+        HtmlNode field = focusedTextControl();
+        if (field == null) return;
+        edit.compositionEnd(field, data);
+        redraw = true;
+    }
+
+    /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。テキスト欄でなければ null。 */
+    public float[] imeCursorRect() {
+        HtmlNode field = focusedTextControl();
+        return field != null ? edit.caretRect(field) : null;
+    }
+
+    private HtmlNode focusedTextControl() {
+        HtmlNode f = focus.focused();
+        return f != null && ElementTraits.isTextControl(f) ? f : null;
+    }
+
+    // ------------------------------------------------------------------
+    // 重ね描き（キャレット・選択・一覧・インスペクタ）
+    // ------------------------------------------------------------------
+
+    /** 要素インスペクタ（{@code F12}）を開閉する。開いている間はポインタの下の要素を検査して重ねる。 */
+    public void setInspectorEnabled(boolean on) {
+        if (inspector == on) return;
+        inspector = on;
+        redraw = true;
+    }
+
+    public boolean inspectorEnabled() {
+        return inspector;
+    }
+
+    /** インスペクタが今見ている要素（開いていない・ポインタの下に要素が無いなら null）。 */
+    public ElementInspector.Info inspected() {
+        if (!inspector || pointerX < 0 || pointerY < 0) return null;
+        return ElementInspector.inspect(view, ElementInspector.pick(view, pointerX, pointerY));
+    }
+
+    /**
+     * シーンの外の重ね描きを {@code out} へ足す: フォーカス中のテキスト欄の選択とキャレット（一覧が開いていなければ）・{@code <select>} の一覧・
+     * インスペクタ（{@code viewW}・{@code viewH} は表示領域の CSS px）。
+     */
+    public void overlay(OverlayOps out, int viewW, int viewH) {
+        HtmlNode field = focusedTextControl();
+        if (field != null && !select.isOpen()) edit.overlay(out, field);
+        select.overlay(out);
+        if (inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
+    }
+}

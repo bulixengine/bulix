@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -43,7 +43,7 @@ class ScrollNodeClipRegressionTest {
     /** 毎フレームの画素とヒットテスト（格子）。{@code full} なら各フレームの前に全体の再レイアウトを強いる。 */
     private static List<String> run(boolean full, List<int[]> pixels) {
         List<String> hits = new ArrayList<>();
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, sw, true);
@@ -81,7 +81,7 @@ class ScrollNodeClipRegressionTest {
 
     @Test
     void textInNestedClipIsHitWhereItIsDrawnAfterOuterScroll() {
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, sw, true);

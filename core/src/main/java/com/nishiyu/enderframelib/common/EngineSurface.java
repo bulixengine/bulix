@@ -43,7 +43,7 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * {@link WebViewSurface} の実装: {@link StandaloneView}（文書・入力・フレーム）と {@link RenderBackend}（描画先）の組。
+ * {@link WebViewSurface} の実装: {@link StandaloneHost}（文書・入力・フレーム）と {@link RenderBackend}（描画先）の組。
  * 利用者は {@link EnderEngine} から作る（{@link Platform} が ServiceLoader で api へつながる）。
  */
 @ApiStatus.Internal
@@ -78,7 +78,7 @@ public final class EngineSurface implements WebViewSurface {
         RenderBackend create(int widthCss, int heightCss, float devicePixelRatio);
     }
 
-    private final StandaloneView view;
+    private final StandaloneHost view;
     private final BackendFactory factory;
     /** GPU 描画のときだけ。最初に作れた実装（リサイズで作り直すときも同じものを使う）。 */
     private final GpuBackendProvider[] gpuProvider;
@@ -98,7 +98,7 @@ public final class EngineSurface implements WebViewSurface {
     /** {@code manualTime()} の面の時計（{@link #frame} の時刻へ進める）。実時計の面は null。 */
     private com.nishiyu.enderframelib.core.kernel.Clock.Manual frameClock;
 
-    private EngineSurface(StandaloneView view, BackendFactory factory, GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend,
+    private EngineSurface(StandaloneHost view, BackendFactory factory, GpuBackendProvider[] gpuProvider, PixelSink sink, RenderBackend backend,
                           int w, int h, float dpr, ImageProvider images) {
         this.images = images;
         this.gpuProvider = gpuProvider;
@@ -159,9 +159,9 @@ public final class EngineSurface implements WebViewSurface {
         int clear = s.clearColor();
         FontResolver fonts = fontsFor(s);
         ImageProvider images = imagesFor(s);
-        StandaloneView[] viewHolder = new StandaloneView[1];
+        StandaloneHost[] viewHolder = new StandaloneHost[1];
         LongFunction<Scene3DWorld> scene3dProvider = id -> {
-            StandaloneView v = viewHolder[0];
+            StandaloneHost v = viewHolder[0];
             return v == null ? null : v.scene3d().world(id);
         };
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
@@ -189,7 +189,7 @@ public final class EngineSurface implements WebViewSurface {
         };
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         try {
-            StandaloneView view = new StandaloneView(s.html(), s.width(), s.height(), fonts).images(images);
+            StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
             viewHolder[0] = view;
             if (s.i18n() != null) applyI18n(view);
             EngineSurface surface = new EngineSurface(view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
@@ -210,7 +210,7 @@ public final class EngineSurface implements WebViewSurface {
      * {@code data-i18n} / {@code data-i18n-placeholder} / {@code data-i18n-title} を、差し込まれた翻訳で DOM へ反映する。
      * 翻訳を差し込んだ面だけが呼ぶ（既定の翻訳はキーを返すだけで、文書の本文をキーで潰してしまうため）。
      */
-    private static void applyI18n(StandaloneView view) {
+    private static void applyI18n(StandaloneHost view) {
         if (applyI18nTo(view.root())) view.invalidate();
     }
 
@@ -293,7 +293,7 @@ public final class EngineSurface implements WebViewSurface {
         return backend;
     }
 
-    public StandaloneView view() {
+    public StandaloneHost view() {
         return view;
     }
 

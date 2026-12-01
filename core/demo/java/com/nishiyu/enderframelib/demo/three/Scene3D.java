@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.demo.three;
 
 import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.Scene3DWorlds;
 import com.nishiyu.enderframelib.core.scene3d.CameraSpec;
@@ -41,7 +41,7 @@ public final class Scene3D {
 
     private static final double CLICK_SLOP_PX = 4;
 
-    private final StandaloneView view;
+    private final StandaloneHost view;
     private final Scene3DWorld world;
     private final Element element;
     private final Camera camera;
@@ -52,7 +52,7 @@ public final class Scene3D {
     private double lastX = Double.NaN, lastY = Double.NaN;
     private long lastChange = -1;
 
-    private Scene3D(StandaloneView view, String elementId) {
+    private Scene3D(StandaloneHost view, String elementId) {
         this.view = view;
         this.element = view.document().getElementById(elementId);
         this.world = view.scene3d().byElementId(elementId);
@@ -62,7 +62,7 @@ public final class Scene3D {
     }
 
     /** {@code id} の {@code <scene-3d>} をシーンとして扱う。文書に無ければ {@link IllegalArgumentException}。 */
-    public static Scene3D of(StandaloneView view, String elementId) {
+    public static Scene3D of(StandaloneHost view, String elementId) {
         return new Scene3D(view, elementId);
     }
 
@@ -176,13 +176,13 @@ public final class Scene3D {
     private void wireInput() {
         // イベントの clientX/Y は要素基準なので、面の座標はビューの現在のポインタ位置から取る
         element.addEventListener("mousedown", e -> {
-            downX = view.pointerX();
-            downY = view.pointerY();
+            downX = view.router().pointerX();
+            downY = view.router().pointerY();
         });
         element.addEventListener("click", e -> {
             // ドラッグでカメラを回した後の離しはクリックにしない
-            if (Math.abs(view.pointerX() - downX) > CLICK_SLOP_PX || Math.abs(view.pointerY() - downY) > CLICK_SLOP_PX) return;
-            Hit h = pick(view.pointerX(), view.pointerY());
+            if (Math.abs(view.router().pointerX() - downX) > CLICK_SLOP_PX || Math.abs(view.router().pointerY() - downY) > CLICK_SLOP_PX) return;
+            Hit h = pick(view.router().pointerX(), view.router().pointerY());
             for (Object3D o = h == null ? null : h.object(); o != null; o = o.parent()) o.fireClick(h);
         });
         // mousemove は一定間隔に間引かれ、最後の動きが落ちる（物体から外れて止まると光ったままになる）。要素の上にいる間だけ、
@@ -200,7 +200,7 @@ public final class Scene3D {
 
     /** ポインタの下の物体を見直し、変わっていれば enter / leave を送る。 */
     void updateHover() {
-        double x = view.pointerX(), y = view.pointerY();
+        double x = view.router().pointerX(), y = view.router().pointerY();
         if (x == lastX && y == lastY && lastChange == world.changeCount()) return;
         lastX = x;
         lastY = y;

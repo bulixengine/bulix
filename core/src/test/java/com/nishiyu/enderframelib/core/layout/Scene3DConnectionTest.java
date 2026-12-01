@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
@@ -25,7 +25,7 @@ class Scene3DConnectionTest {
     }
 
     private static List<TestItem> render(String html) {
-        StandaloneView view = new StandaloneView(html, 640, 480, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 640, 480, FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         return TestItems.of(view.ui());
     }

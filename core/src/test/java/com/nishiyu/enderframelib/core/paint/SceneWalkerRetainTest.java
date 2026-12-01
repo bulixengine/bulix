@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -99,7 +99,7 @@ class SceneWalkerRetainTest {
         }
     }
 
-    private static Rec walk(StandaloneView v, SceneWalker walker, long now, BiFunction<Object, String, RetainPlan> answer) {
+    private static Rec walk(StandaloneHost v, SceneWalker walker, long now, BiFunction<Object, String, RetainPlan> answer) {
         Rec r = new Rec(answer);
         SceneWalkAccess.walk(v, walker, now, Matrix2D.IDENTITY, r);
         return r;
@@ -108,7 +108,7 @@ class SceneWalkerRetainTest {
     @Test
     void rangeIsTheContentOfTheScrollContainerAndTheTokenSurvivesScrolling() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, 300, 300, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec plain = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
@@ -151,7 +151,7 @@ class SceneWalkerRetainTest {
     @Test
     void everyAnswerDrawsTheSameItemsAsAWalkWithoutRetaining() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, 300, 300, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec plain = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
@@ -183,7 +183,7 @@ class SceneWalkerRetainTest {
     @Test
     void contentContextCarriesTheContainerClipAndWhetherTheContentIsRetainable() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(DOC, 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, 300, 300, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
@@ -198,7 +198,7 @@ class SceneWalkerRetainTest {
                 "<style>@keyframes p{from{opacity:1}to{opacity:.2}}</style><div class=r id=r4 style='animation:p 1s infinite;");
         assertNotEquals(DOC, animated, "前提: 行にアニメーションを足した");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(animated, 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(animated, 300, 300, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.NONE);
@@ -214,7 +214,7 @@ class SceneWalkerRetainTest {
     @Test
     void containerWhoseContentIsInterleavedWithOtherBoxesIsNotOffered() {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(doc(""), 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(doc(""), 300, 300, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.SKIP);
@@ -227,7 +227,7 @@ class SceneWalkerRetainTest {
         String html = "<style>body{margin:0}</style><div style='opacity:.5'><div style='overflow:auto;width:200px;height:60px'>"
                 + "<div style='height:200px;background:#c33'>x</div></div></div>";
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
-             StandaloneView v = new StandaloneView(html, 300, 200, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, 300, 200, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             Rec r = walk(v, walker, 1000L, (t, id) -> RetainPlan.SKIP);
@@ -248,7 +248,7 @@ class SceneWalkerRetainTest {
         assertNotEquals(DOC, html);
         for (RetainPlan plan : List.of(RetainPlan.RECORD, RetainPlan.SKIP)) {
             try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-                 StandaloneView v = new StandaloneView(html, 300, 300, FontResolver.FALLBACK)) {
+                 StandaloneHost v = new StandaloneHost(html, 300, 300, FontResolver.FALLBACK)) {
                 SceneWalker walker = new SceneWalker();
                 v.frame(1000L, backend, true);
                 Rec r = walk(v, walker, 1000L, (t, id) -> plan);
@@ -280,7 +280,7 @@ class SceneWalkerRetainTest {
         String html = DOC.replace("<div id=head style='height:30px;background:#999'>head</div>",
                 "<div id=head style='opacity:.5;height:30px;background:#999'></div>");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-             StandaloneView v = new StandaloneView(html, 300, 300, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, 300, 300, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
             PreparedFrame p = PreparedFrame.full(f);

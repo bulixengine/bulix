@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.demo.three;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,11 +21,11 @@ class Scene3DApiTest {
         @Override public float devicePixelRatio() { return 1f; }
     }
 
-    private StandaloneView view;
+    private StandaloneHost view;
     private Scene3D scene;
 
     private Mesh setUp() {
-        view = new StandaloneView(HTML, 400, 300, FontResolver.FALLBACK);
+        view = new StandaloneHost(HTML, 400, 300, FontResolver.FALLBACK);
         scene = Scene3D.of(view, "s");
         scene.camera().position(0, 0, 6).lookAt(0, 0, 0).fov(40);
         Mesh box = new Mesh(Geometry.box(2, 2, 2), new Material(0xFF0000));
@@ -42,7 +42,7 @@ class Scene3DApiTest {
 
     @Test
     void missingSceneIsAnError() {
-        StandaloneView v = new StandaloneView(HTML, 400, 300, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 400, 300, FontResolver.FALLBACK);
         assertThrows(IllegalArgumentException.class, () -> Scene3D.of(v, "nope"));
     }
 

@@ -30,7 +30,7 @@ public class EnginePrewarmTest {
     }
 
     private static List<TestItem> open() {
-        StandaloneView v = new StandaloneView(DOC, 400, 300, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(DOC, 400, 300, FontResolver.FALLBACK);
         try {
             Capture c = new Capture();
             v.frame(1000, c, true);

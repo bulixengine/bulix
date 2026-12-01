@@ -15,7 +15,7 @@ public class IdleFrameTest {
     private static final String HTML = "<style>body{margin:0}#a{width:50px;height:10px;background:red}"
             + "#a:hover{background:blue}</style><div id=a>x</div><p id=p>hello</p>";
 
-    private static List<String> sig(StandaloneView v) {
+    private static List<String> sig(StandaloneHost v) {
         List<String> out = new ArrayList<>();
         for (TestItem i : TestItems.of(v.ui())) {
             out.add(i.id() + "|" + i.x() + "," + i.y() + "," + i.width() + "," + i.height() + "|" + i.text() + "|" + i.bgColor());
@@ -25,7 +25,7 @@ public class IdleFrameTest {
 
     @Test
     public void quietFramesAreSkippedAndChangesAreNot() {
-        StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
         v.ui().flushInvalidation(); // 初回の構築は省かれない
         List<String> base = sig(v);
 

@@ -33,7 +33,7 @@ class FrameOracleTest {
 
     /** 変更の入れ方。{@code notify} は通常の API（無効化が起きる）、{@code silent} は属性の直書き（無効化の漏れ）。 */
     private record Change(String id, String attr, String value) {
-        void apply(StandaloneView v, boolean notify) {
+        void apply(StandaloneHost v, boolean notify) {
             HtmlElement el = (HtmlElement) v.root().ownerDocument.getElementById(id);
             if (notify) el.setAttribute(attr, value);
             else el.attrsForWrite().put(attr, value);
@@ -62,8 +62,8 @@ class FrameOracleTest {
             new Scene("純粋性の素通し", CSS + "<div><div><p id=p style=\"height:10px\">hi</p><p style=\"height:10px\">there</p></div></div>",
                     new Change("p", "style", "height:10px;width:30px;margin-left:15px"), FrameOracle.Scope.GEOMETRY));
 
-    private static StandaloneView open(Scene s) {
-        StandaloneView v = new StandaloneView(s.html(), 320, 240, FontResolver.FALLBACK);
+    private static StandaloneHost open(Scene s) {
+        StandaloneHost v = new StandaloneHost(s.html(), 320, 240, FontResolver.FALLBACK);
         v.clock(new Clock.Manual());
         return v;
     }
@@ -72,7 +72,7 @@ class FrameOracleTest {
     @Test
     void healthyEngineMatchesTheFreshSurface() {
         for (Scene s : SCENES) {
-            try (StandaloneView v = open(s); var be = new MutationScenario.NoDraw()) {
+            try (StandaloneHost v = open(s); var be = new MutationScenario.NoDraw()) {
                 v.frame(1000, be, true);
                 assertNull(FrameOracle.firstDifference(v, s.scope()), s.name() + ": 変更の前");
                 s.change().apply(v, true);
@@ -87,7 +87,7 @@ class FrameOracleTest {
     void invalidationLeakMutantsAreAllKilled() {
         List<String> survived = new ArrayList<>();
         for (Scene s : SCENES) {
-            try (StandaloneView v = open(s); var be = new MutationScenario.NoDraw()) {
+            try (StandaloneHost v = open(s); var be = new MutationScenario.NoDraw()) {
                 v.frame(1000, be, true);
                 s.change().apply(v, false); // 漏れ: DOM だけが変わり、レイアウトは走らない
                 v.frame(1016, be, true);
@@ -101,7 +101,7 @@ class FrameOracleTest {
     @Test
     void oracleDoesNotDisturbTheLiveSurface() {
         Scene s = SCENES.get(0);
-        try (StandaloneView v = open(s); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost v = open(s); var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             List<String> before = FrameOracle.boxes(TestBoxes.root(v.ui()), true);
             int items = TestItems.of(v.ui()).size();
@@ -117,7 +117,7 @@ class FrameOracleTest {
     @Test
     void differenceNamesTheBoxAndBothValues() {
         Scene s = SCENES.get(0);
-        try (StandaloneView v = open(s); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost v = open(s); var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             s.change().apply(v, false);
             v.frame(1016, be, true);

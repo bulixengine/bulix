@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
@@ -106,7 +106,7 @@ class PaintOffsetsTest {
         }
         String html = "<style>body{margin:0}#box{position:absolute;left:10px;top:10px;width:140px;height:120px;overflow-y:auto}</style>"
                 + "<div id='box'>" + rows + "</div>";
-        StandaloneView view = new StandaloneView(html, 180, 160, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 180, 160, FontResolver.FALLBACK);
         try (SoftwareRenderBackend inc = new SoftwareRenderBackend(180, 160, 1f);
              SoftwareRenderBackend full = new SoftwareRenderBackend(180, 160, 1f)) {
             view.frame(1000, inc, true);

@@ -139,7 +139,7 @@ public class ColrV1EmojiTest {
         String family = face().familyNames().iterator().next();
         String html = "<html><body style='margin:0;background:#fff'><div style='position:absolute;left:10px;top:10px'>"
                 + "<span style=\"font-family:'" + family + "';font-size:70px;color:#000\">😀</span></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 160, 100);
+        StandaloneHost view = new StandaloneHost(html, 160, 100);
         int[] px;
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(160, 100, 1f)) {
             view.frame(1000, backend, true);
@@ -190,7 +190,7 @@ public class ColrV1EmojiTest {
     private static int[] renderSnippet(String body) {
         String html = "<html><body style='margin:0;background:#fff'><div style='position:absolute;left:10px;top:10px'>"
                 + body + "</div></body></html>";
-        StandaloneView view = new StandaloneView(html, 120, 80);
+        StandaloneHost view = new StandaloneHost(html, 120, 80);
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(120, 80, 1f)) {
             view.frame(1000, backend, true);
             return backend.pixmap().pixels().clone();

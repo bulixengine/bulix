@@ -25,7 +25,7 @@ public class FirstLinePseudoElementTest {
     }
 
     private static int[] paint(String html) {
-        StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             return cpu.pixmap().pixels().clone();
@@ -120,7 +120,7 @@ public class FirstLinePseudoElementTest {
         String html = "<style>body{margin:0;background:#fff} p{margin:0;width:160px;font:bold 20px/24px monospace;color:#000} "
                 + "p::first-line{color:#c00} p:hover::first-line{color:#00f}</style>"
                 + "<p id=t>WWWW</p>";
-        StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             int[] before = cpu.pixmap().pixels().clone();

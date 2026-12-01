@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -45,7 +45,7 @@ class ExcludedNodesTest {
 
     @Test
     void excludedNodesPaintNothingOfTheirOwnButKeepTheirDescendantsAndSiblings() {
-        try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, b, true);
             assertEquals(0xFF0000, rgb(b, 15, 15), "除かなければ赤い背景");
@@ -60,7 +60,7 @@ class ExcludedNodesTest {
 
     @Test
     void framesWithExclusionKeepTheSceneSoStaticFramesSkipAndChangesRepaintOnlyTheirRange() {
-        try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             EngineView ui = v.ui();
             v.frame(1000, b, true);
@@ -84,7 +84,7 @@ class ExcludedNodesTest {
 
     @Test
     void changingTheExclusionRepaintsInFull() {
-        try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             EngineView ui = v.ui();
             v.frame(1000, b, true);

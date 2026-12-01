@@ -9,7 +9,7 @@ import java.util.function.BiConsumer;
 /**
  * 1 つのビューの {@code <select>} の選択の一覧（M4-3b。計画書 §3.6 の {@code InputController} のポップアップの部品）。一覧の中身と位置は
  * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link UiInput#submitInput} で {@code input} と {@code change}）と、シーンの外の
- * 重ね描きを持つ。スタンドアロンのビュー（{@link StandaloneView}）と MOD の画面・世界の面が同じ部品を使い、一覧は面の重ね描きで描く
+ * 重ね描きを持つ。スタンドアロンのビュー（{@link StandaloneHost}）と MOD の画面・世界の面が同じ部品を使い、一覧は面の重ね描きで描く
  * （以前は MOD が同じ一覧を Minecraft の描画で描き直し、押下とキーの扱いも別に持っていた）。
  *
  * <p>座標は文書の CSS px。スレッドセーフではない（ビューの論理のスレッドだけが呼ぶ）。</p>

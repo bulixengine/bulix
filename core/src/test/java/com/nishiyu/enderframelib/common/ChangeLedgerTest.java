@@ -94,7 +94,7 @@ public class ChangeLedgerTest {
     }
 
     /** 今の表示リストと、同じ DOM から最初から作った表示リスト。 */
-    private static List<List<String>> liveAndFresh(StandaloneView v) {
+    private static List<List<String>> liveAndFresh(StandaloneHost v) {
         EngineView ui = v.ui();
         ui.flushInvalidation();
         List<String> live = new ArrayList<>(), fresh = new ArrayList<>();
@@ -107,7 +107,7 @@ public class ChangeLedgerTest {
     void randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet() {
         for (long seed = 1; seed <= 12; seed++) {
             Random rnd = new Random(seed);
-            try (StandaloneView v = new StandaloneView(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
+            try (StandaloneHost v = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
                 ResizeSettle.freezeClock(v); // 止めた時計: リサイズの間引きが実時間に依らない
                 v.frame(1000, be, true);
                 for (int step = 0; step < 40; step++) {
@@ -146,7 +146,7 @@ public class ChangeLedgerTest {
     @Test
     void theLedgerIsTheOnlyInletOfTheTextRelayout() {
         for (boolean drop : new boolean[]{false, true}) {
-            try (StandaloneView v = new StandaloneView(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
+            try (StandaloneHost v = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
                 ResizeSettle.freezeClock(v);
                 v.frame(1000, be, true);
                 HtmlText text = (HtmlText) v.root().getNodeById("tail").children.get(0);
@@ -170,7 +170,7 @@ public class ChangeLedgerTest {
 
     @Test
     void hoverAndResizeReachTheLedger() {
-        try (StandaloneView v = new StandaloneView(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost v = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
             ChangeLedger l = v.ui().interactionState().changeLedger();
             v.frame(1000, be, true);
             assertEquals(0, l.pendingCount());

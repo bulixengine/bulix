@@ -38,6 +38,7 @@ public class UiInput {
     private final SelectController select;
     private final InputFocus focus;
     private final ScrollInput scrolling;
+    private final InputRouter router;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -50,12 +51,15 @@ public class UiInput {
         this.textEdit = new TextEditController(session, this);
         this.select = new SelectController(session, this);
         this.focus = new InputFocus(session);
+        this.router = new InputRouter(session, this);
     }
 
     public TextEditController textEdit() { return textEdit; }
     public SelectController select() { return select; }
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
+    /** 窓の入力の振り分け（M4-4b。スタンドアロンのホストが使う。MOD の画面を寄せるのは M4-6）。 */
+    public InputRouter router() { return router; }
 
     // ------------------------------------------------------------------
     // ホストが差し込むフック（既定は何もしない）

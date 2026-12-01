@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +15,7 @@ class TextEffectsTest {
     }
 
     private static int[] render(String css) {
-        StandaloneView view = new StandaloneView(page(css), 200, 160);
+        StandaloneHost view = new StandaloneHost(page(css), 200, 160);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 160, 1f)) {
             view.frame(1000, cpu, true);
             int[] px = new int[200 * 160];
@@ -59,7 +59,7 @@ class TextEffectsTest {
                 + "#t{position:absolute;left:10px;top:10px;width:180px;height:70px;font-size:56px;font-weight:bold;color:transparent;"
                 + "background:linear-gradient(90deg,#ff0000,#ff0000);" + clipDecl + "}"
                 + "</style></head><body><div id='t'>HI</div></body></html>";
-        StandaloneView view = new StandaloneView(html, 200, 100);
+        StandaloneHost view = new StandaloneHost(html, 200, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 100, 1f)) {
             view.frame(1000, cpu, true);
             int[] px = new int[200 * 100];
@@ -92,7 +92,7 @@ class TextEffectsTest {
         String html = "<html><head><style>body{margin:0;background:#000}"
                 + "#b{position:absolute;left:75px;top:75px;width:50px;height:50px;background:#00ff00;" + boxCss + "}"
                 + "</style></head><body><div id='b'></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 200, 200);
+        StandaloneHost view = new StandaloneHost(html, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             view.frame(now, cpu, true);
             int[] px = new int[200 * 200];
@@ -124,7 +124,7 @@ class TextEffectsTest {
         String html = "<html><head><style>body{margin:0;background:#000}"
                 + "#b{position:absolute;left:75px;top:75px;width:50px;height:50px;background:#00ff00;animation:k 2s linear infinite}"
                 + "@keyframes k{from{transform:skewX(0deg)}to{transform:skewX(45deg)}}</style></head><body><div id='b'></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 200, 200);
+        StandaloneHost view = new StandaloneHost(html, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             view.frame(1000, cpu, true);
             assertEquals(0x000000, cpu.pixmap().getStraight(140, 120) & 0xFFFFFF, "開始時は未変形");
@@ -138,7 +138,7 @@ class TextEffectsTest {
         String html = "<html><head><style>body{margin:0;background:#000;font-size:56px;font-weight:bold}"
                 + ".g{color:transparent;background:linear-gradient(90deg,#ff0000,#ff0000);background-clip:text}"
                 + "</style></head><body><span class='g'>HI</span></body></html>";
-        StandaloneView view = new StandaloneView(html, 200, 100);
+        StandaloneHost view = new StandaloneHost(html, 200, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 100, 1f)) {
             view.frame(1000, cpu, true);
             int n = 0;

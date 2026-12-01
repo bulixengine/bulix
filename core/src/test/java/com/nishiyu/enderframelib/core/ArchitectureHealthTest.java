@@ -394,6 +394,8 @@ class ArchitectureHealthTest {
         for (String c : List.of("EngineView", "ViewHost", "Scene3DWorlds", "DomEdits", "FrameRequests", "InputSessionState", "ScrollInput")) {
             out.add(main + "common/" + c + ".java");
         }
+        // M4-4b: 窓のホスト（大きさ・クリップボード・描画ループだけ）と、窓の入力の振り分け
+        for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -646,7 +648,7 @@ class ArchitectureHealthTest {
 
     /**
      * M4-4a で消した、ホストが継いでフックを上書きしていたビュー {@code UiView}。1 画面の核は {@code EngineView}（final）で、ホスト
-     * （MOD の {@code SessionContext}・{@code StandaloneView}）はそれを持ち、事情は {@code ViewHost} で渡す。MOD の画面だけが使う状態
+     * （MOD の {@code SessionContext}・{@code StandaloneHost}）はそれを持ち、事情は {@code ViewHost} で渡す。MOD の画面だけが使う状態
      * （編集中の入力欄の ID・範囲選択・テンプレート変数の更新の記録）はコアのビューに置かない（MOD の {@code SessionInput}・{@code SessionContext}）。
      */
     static final Pattern MOD_ONLY_VIEW_STATE = Pattern.compile(
@@ -665,6 +667,27 @@ class ArchitectureHealthTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), Pattern.compile("\\bextends\\s+EngineView\\b"))) bad.add(root + "/" + hit);
         }
         assertEquals(List.of(), bad, "ビューを継ぐホストか、MOD だけの状態がコアのビューに戻った（ホストは EngineView を持ち ViewHost を渡す。計画書 §3.6 M4-4a）");
+    }
+
+    // ---- 10e. 窓のホストは入力の状態を持たない（M4-4b。計画書 §3.6） ----
+
+    /**
+     * M4-4b で {@code StandaloneView} から入力の振り分け {@code InputRouter}（{@code UiInput#router()}）へ移した、窓の入力の状態と規則（押下中のボタン・
+     * 一覧が使った押下の解放・{@code data-orbit} のドラッグ・要素インスペクタ・ポインタの位置・リンクの受け皿）と、それが直接使っていた入力の部品と
+     * 3D のカメラの操作。窓のホスト {@code StandaloneHost} は大きさ・クリップボード・描画ループだけを持ち、入力は {@code InputRouter} へ渡す。
+     */
+    static final Pattern HOST_INPUT_STATE = Pattern.compile(
+            "\\b(SelectController|TextEditController|InputFocus|ScrollInput|SmoothScrolls|Scene3DWorld|CameraOrbit|ElementInspector|ClickSink"
+                    + "|mouseDown|otherButton|swallowRelease|orbitWorld|inspector|mouseX|mouseY|navigation|linkSink)\\b");
+
+    @Test
+    void standaloneHostHoldsNoInputState() throws IOException {
+        Path host = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common/StandaloneHost.java");
+        String code = RatchetSupport.stripCommentsAndStrings(Files.readString(host, StandardCharsets.UTF_8), false);
+        List<String> bad = new ArrayList<>();
+        Matcher m = HOST_INPUT_STATE.matcher(code);
+        while (m.find()) bad.add(m.group(1));
+        assertEquals(List.of(), bad, "窓のホストが入力の状態か入力の部品を直接持った（InputRouter へ渡す。計画書 §3.6 M4-4b）");
     }
 
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
@@ -1078,7 +1101,8 @@ class ArchitectureHealthTest {
             "LayerBounds", "ClipResolver", "LayerAtlas", "GpuRectShader", "GpuAnimation", "GsubTable", "ShapedLine", "IntArrayListLite",
             "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
-            "AwtFontResolver", "StickyShift", "ScrollContentInfo");
+            "AwtFontResolver", "StickyShift", "ScrollContentInfo",
+            "StandaloneView"); // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {

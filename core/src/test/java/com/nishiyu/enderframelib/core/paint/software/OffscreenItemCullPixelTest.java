@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -36,7 +36,7 @@ class OffscreenItemCullPixelTest {
 
     private static Result run(boolean cull, long seed, int steps) {
         List<int[]> out = new ArrayList<>();
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         long culled;
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f, SceneRasterizer.Switches.DEFAULT.withCullOffscreen(cull))) {
             Random rnd = new Random(seed);

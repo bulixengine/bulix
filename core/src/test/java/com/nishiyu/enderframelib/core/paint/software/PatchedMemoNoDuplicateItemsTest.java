@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -33,7 +33,7 @@ class PatchedMemoNoDuplicateItemsTest {
     @Test
     void noFrameHasTwoItemsWithTheSameId() {
         for (long seed = 1; seed <= 3; seed++) {
-            StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+            StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
                 Random rnd = new Random(seed);
                 long now = 1000;

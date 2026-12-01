@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.api.ui.VNode;
 import com.nishiyu.enderframelib.api.ui.style.Color;
 import com.nishiyu.enderframelib.api.ui.style.Length;
 import com.nishiyu.enderframelib.api.ui.style.Theme;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.StandaloneViewer;
 
 import java.time.LocalTime;
@@ -57,7 +57,7 @@ public final class NoHtmlSiteApp {
         StandaloneViewer.launchEmpty(args, NoHtmlSiteApp::wire);
     }
 
-    static void wire(StandaloneView view) {
+    static void wire(StandaloneHost view) {
         Element body = view.document().getBody();
 
         var activeTab = State.of("dashboard");

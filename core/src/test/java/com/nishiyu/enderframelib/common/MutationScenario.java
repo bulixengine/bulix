@@ -74,7 +74,7 @@ final class MutationScenario {
     static final List<int[]> PIXEL_DATA = new ArrayList<>();
 
     /** 調査用: 毎手のあと、手の番号と面を受け取る（ある手で全面の再レイアウトを強いて、増分の結果と比べるなど）。 */
-    static java.util.function.BiConsumer<Integer, StandaloneView> STEP_HOOK;
+    static java.util.function.BiConsumer<Integer, StandaloneHost> STEP_HOOK;
 
     static List<List<String>> run(String html, String[] classes, String[] styles, long seed, int steps, boolean draw) {
         return run(html, classes, styles, seed, steps, draw, false);
@@ -100,7 +100,7 @@ final class MutationScenario {
         PIXEL_DATA.clear();
         // 時間で動く文書（transition・animation）とホイールの手（スクロール量）は、履歴の無い新しい面と比べられない（FrameOracle の「使える場面」）ので、オラクルから外す
         final boolean ORACLE = Boolean.getBoolean("verify.oracle") && !scroll && !html.contains("transition") && !html.contains("animation");
-        StandaloneView view = new StandaloneView(html, 320, 240, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 320, 240, FontResolver.FALLBACK);
         ResizeSettle.freezeClock(view); // 止めた時計: リサイズの間引きは起きず、手順は実時間に依らず決定的（K0 ①）
         try (com.nishiyu.enderframelib.core.paint.RenderBackend backend = draw ? new SoftwareRenderBackend(400, 300, 1f).partialRepaint(partialRepaint) : new NoDraw()) {
             List<List<String>> out = new ArrayList<>();

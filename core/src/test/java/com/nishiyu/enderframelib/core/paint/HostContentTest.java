@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -38,15 +38,15 @@ public class HostContentTest {
         return new SoftwareRenderBackend(W, H, 1f, new PaintResources().hostTextures(ITEMS));
     }
 
-    private static StandaloneView view(String body) {
-        StandaloneView v = new StandaloneView("<html><body style='margin:0'>" + body + "</body></html>", W, H, FontResolver.FALLBACK);
+    private static StandaloneHost view(String body) {
+        StandaloneHost v = new StandaloneHost("<html><body style='margin:0'>" + body + "</body></html>", W, H, FontResolver.FALLBACK);
         v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
         return v;
     }
 
     @Test
     public void contentsAreTheWantedDrawnItemsOneToOne() {
-        try (StandaloneView v = view("<img id=a src='item:minecraft:stone' style='width:16px;height:16px'>"
+        try (StandaloneHost v = view("<img id=a src='item:minecraft:stone' style='width:16px;height:16px'>"
                 + "<img id=b src='data:,x' style='width:16px;height:16px'><span>text</span>")) {
             PreparedFrame p = backend().prepare(v.ui().renderFrame(null, null, 1000L));
             List<HostContent> contents = p.hostContents();
@@ -65,7 +65,7 @@ public class HostContentTest {
     public void contentsFollowTheCulledDrawList() {
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < 400; i++) rows.append("<div style='height:20px'><img src='item:minecraft:stone' style='width:16px;height:16px'></div>");
-        try (StandaloneView v = view(rows.toString())) {
+        try (StandaloneHost v = view(rows.toString())) {
             PreparedFrame p = backend().prepare(v.ui().renderFrame(null, null, 1000L));
             List<TestItem> wanted = TestItems.drawn(p.frame()).stream()
                     .filter(it -> it.type() == ElementType.IMAGE && "item:minecraft:stone".equals(it.text())).toList();
@@ -77,7 +77,7 @@ public class HostContentTest {
 
     @Test
     public void excludedNodesAreLeftOutButOverlaysAreIn() {
-        try (StandaloneView v = view("<img src='item:minecraft:stone' data-hide style='width:16px;height:16px'>"
+        try (StandaloneHost v = view("<img src='item:minecraft:stone' data-hide style='width:16px;height:16px'>"
                 + "<img src='item:minecraft:dirt' style='width:16px;height:16px'>")) {
             RenderFrame f = v.ui().renderFrame(null, new ExcludedNodes("data-hide"), 1000L);
             List<HostContent> kept = backend().prepare(f).hostContents();
@@ -105,7 +105,7 @@ public class HostContentTest {
                 return type == ElementType.TEXT;
             }
         };
-        try (StandaloneView v = view("<p style='margin:0;font-size:18px;line-height:30px'>Hello</p>")) {
+        try (StandaloneHost v = view("<p style='margin:0;font-size:18px;line-height:30px'>Hello</p>")) {
             PreparedFrame p = new SoftwareRenderBackend(W, H, 1f, new PaintResources().hostTextures(texts))
                     .prepare(v.ui().renderFrame(null, null, 1000L));
             List<HostContent> contents = p.hostContents();
@@ -122,7 +122,7 @@ public class HostContentTest {
 
     @Test
     public void hostThatWantsNothingCollectsNothing() {
-        try (StandaloneView v = view("<img src='item:minecraft:stone' style='width:16px;height:16px'>")) {
+        try (StandaloneHost v = view("<img src='item:minecraft:stone' style='width:16px;height:16px'>")) {
             PreparedFrame p = new SoftwareRenderBackend(W, H, 1f).prepare(v.ui().renderFrame(null, null, 1000L));
             assertEquals(List.of(), p.hostContents());
         }

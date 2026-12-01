@@ -57,7 +57,7 @@ class IncrementalVsFullTest {
         String html = "<style>body{margin:0;font-size:13px}.row{display:flex}.it{border:1px solid #99a;background:#def;min-width:10px}"
                 + ".z{width:30px;height:12px}</style><div class=\"row\"><div class=\"it\" id=\"d1\"><div class=\"z\" id=\"z1\"></div></div>"
                 + "<div class=\"it\" id=\"d2\">two</div></div>";
-        try (StandaloneView v = new StandaloneView(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);
@@ -72,13 +72,13 @@ class IncrementalVsFullTest {
         }
     }
 
-    private static void assertIncrementalMatchesFull(String html, java.util.function.Consumer<StandaloneView> change) {
+    private static void assertIncrementalMatchesFull(String html, java.util.function.Consumer<StandaloneHost> change) {
         assertIncrementalMatchesFull(html, v -> { }, change);
     }
 
     /** {@code setup} を当てて 1 フレーム描いてから {@code change} を当て、増分の結果が全面の作り直しと一致すること。 */
-    static void assertIncrementalMatchesFull(String html, java.util.function.Consumer<StandaloneView> setup, java.util.function.Consumer<StandaloneView> change) {
-        try (StandaloneView v = new StandaloneView(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+    static void assertIncrementalMatchesFull(String html, java.util.function.Consumer<StandaloneHost> setup, java.util.function.Consumer<StandaloneHost> change) {
+        try (StandaloneHost v = new StandaloneHost(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);
@@ -109,9 +109,9 @@ class IncrementalVsFullTest {
      */
     @Test
     void flexBasisPercentInsideAContentSizedFlexItemResizesTheItem() {
-        java.util.function.Function<StandaloneView, List<String>> sigs = v -> TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
+        java.util.function.Function<StandaloneHost, List<String>> sigs = v -> TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
         List<String> incremental, relayout, expected;
-        try (StandaloneView v = new StandaloneView(String.format(CONTENT_SIZED_BODY, ""), 400, 300,
+        try (StandaloneHost v = new StandaloneHost(String.format(CONTENT_SIZED_BODY, ""), 400, 300,
                      com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
@@ -123,7 +123,7 @@ class IncrementalVsFullTest {
             relayout = sigs.apply(v);
         }
         // 比べる相手は、最初から変えた後の文書で作った面（変えた面の後に作る）
-        try (StandaloneView fresh = new StandaloneView(String.format(CONTENT_SIZED_BODY, " style=\"flex-basis:50%\""), 400, 300,
+        try (StandaloneHost fresh = new StandaloneHost(String.format(CONTENT_SIZED_BODY, " style=\"flex-basis:50%\""), 400, 300,
                      com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             fresh.frame(1000, be, true);
@@ -226,7 +226,7 @@ class IncrementalVsFullTest {
     /** 同じ文書（祖先の余白で狭めた形）を一から組んだとき、匿名のセルは中の匿名の表（セルの padding と中の箱の padding・枠線を含む min-content）より狭くならない。 */
     @Test
     void anonymousCellIsNotNarrowerThanTheTableInsideIt() {
-        try (StandaloneView v = new StandaloneView(TABLE_IN_ANON_CELL.replace("<table", "<div style=\"margin-left:11px\"><table"), 260, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(TABLE_IN_ANON_CELL.replace("<table", "<div style=\"margin-left:11px\"><table"), 260, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             TestBoxes.Box[] innerTable = {null};
@@ -279,10 +279,10 @@ class IncrementalVsFullTest {
     }
 
     /** 増分の結果が、測定の記憶を全部捨てて組み直した全面（{@link MutationFuzz} の比べる相手）と、最初から変えた後の文書で作った面の両方と一致すること。 */
-    private static void assertMatchesRemeasuredAndFresh(String html, java.util.function.Consumer<StandaloneView> change, String finalHtml) {
-        java.util.function.Function<StandaloneView, List<String>> sigs = v -> TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
+    private static void assertMatchesRemeasuredAndFresh(String html, java.util.function.Consumer<StandaloneHost> change, String finalHtml) {
+        java.util.function.Function<StandaloneHost, List<String>> sigs = v -> TestItems.of(v.ui()).stream().map(MutationScenario::sig).toList();
         List<String> incremental, remeasured, fresh;
-        try (StandaloneView v = new StandaloneView(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             change.accept(v);
@@ -292,7 +292,7 @@ class IncrementalVsFullTest {
             v.frame(1016, be, true);
             remeasured = sigs.apply(v);
         }
-        try (StandaloneView v = new StandaloneView(finalHtml, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(finalHtml, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             fresh = sigs.apply(v);
@@ -316,7 +316,7 @@ class IncrementalVsFullTest {
                 String.format(FLOAT_SPAN, " class=\"\""));
     }
 
-    private static com.nishiyu.enderframelib.core.dom.node.HtmlElement newElement(StandaloneView v, String tag, String id, String cls, String text) {
+    private static com.nishiyu.enderframelib.core.dom.node.HtmlElement newElement(StandaloneHost v, String tag, String id, String cls, String text) {
         var add = (com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().ownerDocument.createElement(tag);
         add.setAttribute("id", id);
         if (cls != null) add.setAttribute("class", cls);
@@ -418,7 +418,7 @@ class IncrementalVsFullTest {
     @Test
     void canvasBackgroundFollowsBodyHoverStyleInTheSameFrame() {
         String html = "<style>body{margin:0}body{background:#eef}body:hover{background:#fdd}.r{height:30px}</style><div class=\"r\" id=\"r1\">row</div>";
-        try (StandaloneView v = new StandaloneView(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);
@@ -435,7 +435,7 @@ class IncrementalVsFullTest {
         }
     }
 
-    private static java.util.Map<String, Object> clipsOf(StandaloneView v, String prefix) {
+    private static java.util.Map<String, Object> clipsOf(StandaloneHost v, String prefix) {
         java.util.Map<String, Object> out = new java.util.TreeMap<>();
         for (var it : TestItems.of(v.ui())) if (it.id().startsWith(prefix)) out.put(it.id(), it.hasMeta() ? it.clipRect() : null);
         return out;
@@ -452,7 +452,7 @@ class IncrementalVsFullTest {
                 + "table{border-collapse:separate}td{height:40px;width:150px;background:#eef}td:hover{background:#fdd}</style>"
                 + "<div id=\"sc\"><table>" + "<tr><td id=\"c0\">0</td></tr><tr><td id=\"c1\">1</td></tr><tr><td id=\"c2\">2</td></tr>"
                 + "<tr><td id=\"c3\">3</td></tr></table></div>";
-        try (StandaloneView v = new StandaloneView(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);
@@ -496,7 +496,7 @@ class IncrementalVsFullTest {
     /** ホイールで動き始めたスクロールは、減速の途中も止まった後も整数の px にいる（A6b ⑤。小数だと上の 2 つの経路の画素が違う）。 */
     @Test
     void smoothScrollStaysOnWholePixels() {
-        try (StandaloneView v = new StandaloneView(MutationFuzz.scrollList(), 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(MutationFuzz.scrollList(), 320, 240, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             v.frame(now, be, true);

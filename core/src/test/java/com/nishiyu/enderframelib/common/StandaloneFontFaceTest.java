@@ -43,7 +43,7 @@ class StandaloneFontFaceTest {
         FontSources fonts = StandaloneViewer.installFonts(page.toString());
         try {
             assertFalse(WebFonts.has("win font"));
-            StandaloneView view = new StandaloneView(html, 400, 200);
+            StandaloneHost view = new StandaloneHost(html, 400, 200);
             assertTrue(WebFonts.has("win font"), "文書を読んだ時点で登録される");
             view.close();
         } finally {

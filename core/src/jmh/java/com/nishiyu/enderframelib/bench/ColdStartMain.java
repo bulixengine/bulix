@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.bench;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -48,7 +48,7 @@ public class ColdStartMain {
             if (pw.equals("join")) f.join();
             System.out.printf("PREWARM %s %.1f ms%n", pw, (System.nanoTime() - pwStart) / 1e6);
         }
-        // -Dcold.fonts=system: OS の書体で開く（既定の StandaloneView と同じ。書体の目録があれば走査しない）。
+        // -Dcold.fonts=system: OS の書体で開く（既定の StandaloneHost と同じ。書体の目録があれば走査しない）。
         // =scan: 目録を消してから開く（初回起動・書体を足した直後と同じ全走査）。無指定は書体を使わない（FontResolver.FALLBACK）
         String fonts = System.getProperty("cold.fonts", "fallback");
         if (fonts.equals("scan")) {
@@ -64,7 +64,7 @@ public class ColdStartMain {
         long t1 = System.nanoTime();
         FontResolver resolver = fonts.equals("fallback") ? FontResolver.FALLBACK
                 : com.nishiyu.enderframelib.core.text.font.SystemFonts.system();
-        StandaloneView v = new StandaloneView(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, resolver);
+        StandaloneHost v = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, resolver);
         long t2 = System.nanoTime();
         NullBackend b = new NullBackend();
         double[] f = new double[10];
@@ -92,7 +92,7 @@ public class ColdStartMain {
         int train = Integer.getInteger("cold.train", 0);
         for (int r = 0; r < train; r++) {
             for (String d : new String[] {Workloads.SHOWCASE, Workloads.GUIDEBOOK, Workloads.LARGE_LIST, "varied-list-200"}) {
-                try (StandaloneView t = new StandaloneView(Workloads.html(d), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, resolver)) {
+                try (StandaloneHost t = new StandaloneHost(Workloads.html(d), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, resolver)) {
                     for (int i = 0; i < 3; i++) t.frame(1000 + i * 16, b, true);
                 }
             }

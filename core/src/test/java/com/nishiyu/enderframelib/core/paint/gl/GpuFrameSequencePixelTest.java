@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -54,7 +54,7 @@ class GpuFrameSequencePixelTest {
         requireGl();
         int frames = 0;
         try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H);
-             StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             double[][] moves = {{-1, -1}, {40, 30}, {40, 31}, {200, 80}, {60, 70}, {60, 70}, {300, 200}, {20, 330}, {-1, -1}, {100, 50},
                     {120, 260}, {120, 262}};

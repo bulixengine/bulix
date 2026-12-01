@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.ui.State;
 import com.nishiyu.enderframelib.api.ui.VNode;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.StandaloneViewer;
 import com.nishiyu.enderframelib.common.UiTimers;
 
@@ -43,7 +43,7 @@ public final class ShowcaseApp {
     public static void main(String[] args) throws Exception {
         Path html = Path.of("core/demo/resources/showcase.html");
         if (args.length > 0 && args[0].equals("--dump")) {
-            StandaloneView v = new StandaloneView(java.nio.file.Files.readString(html), 1280, 800);
+            StandaloneHost v = new StandaloneHost(java.nio.file.Files.readString(html), 1280, 800);
             wire(v);
             try (var cpu = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(1280, 800, 1f)) {
                 v.frame(0, cpu, true);
@@ -78,7 +78,7 @@ public final class ShowcaseApp {
         }
         if (args.length > 1 && args[0].equals("--gpupng")) {
             // GPU の経路で 1 枚描いて PNG にする（範囲の限定などの切り替えで、絵が変わらないことを見る）
-            StandaloneView v = new StandaloneView(java.nio.file.Files.readString(html), 1280, 800);
+            StandaloneHost v = new StandaloneHost(java.nio.file.Files.readString(html), 1280, 800);
             wire(v);
             try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
                 v.frame(0, gl, true);
@@ -104,7 +104,7 @@ public final class ShowcaseApp {
     private static void hoverBench(Path html) throws Exception {
         String page = java.nio.file.Files.readString(html);
         var tmx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
-        StandaloneView view = new StandaloneView(page, 1280, 800);
+        StandaloneHost view = new StandaloneHost(page, 1280, 800);
         // タイマー（clock など）を止めて、:hover だけの費用を見る
         try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) view.frame(i * 16L, gl, false);
@@ -130,7 +130,7 @@ public final class ShowcaseApp {
     /** 窓なし（見えない GL 窓）で 120 フレーム回し、1 フレームの所要時間を出す。 */
     private static void bench(Path html) throws Exception {
         String src = java.nio.file.Files.readString(html).replace("</style>", System.getProperty("showcase.inject", "") + "</style>");
-        StandaloneView view = new StandaloneView(src, 1280, 800);
+        StandaloneHost view = new StandaloneHost(src, 1280, 800);
         wire(view);
         try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
             int n = Integer.getInteger("showcase.frames", 400), warm = n / 2;
@@ -168,7 +168,7 @@ public final class ShowcaseApp {
 
     /** 窓と同じ GL 経路で、ホイールを回し続けながらフレームの CPU 時間を計る（スクロールの重さ）。 */
     private static void scrollBench(Path html) throws Exception {
-        StandaloneView view = new StandaloneView(java.nio.file.Files.readString(html), 1280, 800);
+        StandaloneHost view = new StandaloneHost(java.nio.file.Files.readString(html), 1280, 800);
         wire(view);
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
         try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
@@ -201,7 +201,7 @@ public final class ShowcaseApp {
      */
     private static void renderBench(Path html) throws Exception {
         String page = java.nio.file.Files.readString(html).replace("</style>", System.getProperty("showcase.inject", "") + "</style>");
-        StandaloneView view = new StandaloneView(page, 1280, 800);
+        StandaloneHost view = new StandaloneHost(page, 1280, 800);
         wire(view);
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
         try (var cpu = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
@@ -226,7 +226,7 @@ public final class ShowcaseApp {
         }
     }
 
-    private static float galleryY(StandaloneView v) {
+    private static float galleryY(StandaloneHost v) {
         var loc = v.ui().locate("gallery"); // 要素の位置はシーンから引く
         return loc != null ? loc.y() : Float.NaN;
     }
@@ -297,7 +297,7 @@ public final class ShowcaseApp {
     }
 
     /** 文書を読み込んだ直後に呼ばれる。以降は State と直接 DOM 操作・タイマーで画面を駆動する。 */
-    static void wire(StandaloneView view) {
+    static void wire(StandaloneHost view) {
         UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", () -> 0L) : view.timers();
         Document doc = view.document();
         var rnd = new Random(42);

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.BaselineEntry;
 import com.nishiyu.enderframelib.core.MemoryAndLatencyGate.ScenarioTarget;
@@ -198,11 +198,11 @@ class MemoryAndLatencyGateTest {
     void alternatingAbIncrementalBeatsFullRebuild() throws IOException {
         String html = MemoryAndLatencyGate.largeList(500);
         NoOpBackend backend = new NoOpBackend();
-        try (StandaloneView v = new StandaloneView(html, MemoryAndLatencyGate.VIEWPORT_W, MemoryAndLatencyGate.VIEWPORT_H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, MemoryAndLatencyGate.VIEWPORT_W, MemoryAndLatencyGate.VIEWPORT_H, FontResolver.FALLBACK)) {
             long[] now = {1000};
             v.frame(now[0], backend, true);
             ScenarioTarget t = ScenarioTarget.find(v, "large-list-500");
-            StandaloneView[] box = {v};
+            StandaloneHost[] box = {v};
             for (int i = 0; i < 60; i++) {
                 MemoryAndLatencyGate.step("text", box, backend, t, now, i, html, (i & 1) == 0);
             }
@@ -224,7 +224,7 @@ class MemoryAndLatencyGateTest {
         }
     }
 
-    private static double measureMeanMs(String scenario, StandaloneView[] view, RenderBackend backend,
+    private static double measureMeanMs(String scenario, StandaloneHost[] view, RenderBackend backend,
                                         ScenarioTarget t, long[] now, String html, boolean full) {
         int frames = 60;
         long totalNs = 0;

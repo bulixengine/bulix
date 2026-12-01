@@ -12,7 +12,7 @@ public class InlineSvgDocumentStyleTest {
     private static final int W = 60, H = 40;
 
     private static int pixelAtIcon(String html) {
-        StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, backend, true);
             // アイコンは (10,10)〜(30,30)。中央を見る

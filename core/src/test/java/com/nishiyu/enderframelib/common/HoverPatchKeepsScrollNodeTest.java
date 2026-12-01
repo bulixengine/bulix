@@ -39,7 +39,7 @@ class HoverPatchKeepsScrollNodeTest {
 
     @Test
     void hoverAfterScrollKeepsEveryScrollContentNode() {
-        StandaloneView view = new StandaloneView(html(), 320, 240, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), 320, 240, FontResolver.FALLBACK);
         try (var backend = new SoftwareRenderBackend(320, 240)) {
             long now = 1000;
             view.frame(now, backend, true);

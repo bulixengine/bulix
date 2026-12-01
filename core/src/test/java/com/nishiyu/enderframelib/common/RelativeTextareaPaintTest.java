@@ -32,7 +32,7 @@ class RelativeTextareaPaintTest {
     @Test
     void textareaTextIsPaintedFromParentRelativeItems() {
         Assumptions.assumeTrue(SystemFonts.system().resolve(null) instanceof OutlineFontFace, "no system fonts");
-        try (StandaloneView v = new StandaloneView(HTML, 300, 160, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, 300, 160, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(300, 160, 1f)) {
             v.frame(0, sw, true);
             List<TestItem> rel = TestItems.of(v.ui());

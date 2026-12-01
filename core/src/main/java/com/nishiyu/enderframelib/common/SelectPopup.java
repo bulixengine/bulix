@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * {@code <select>} のポップアップ（選択肢の一覧）。Minecraft の {@code Screen} に依存せず、選択肢の取り出し・
  * ハイライトの移動・当たり判定・重ねて描く表示項目の生成までを持つ。値の反映（{@code input} / {@code change} の発火）は
- * 呼び出し側（{@link StandaloneView}）が行う。
+ * 呼び出し側（{@link StandaloneHost}）が行う。
  */
 public final class SelectPopup {
     /** 1 行の高さ（CSS px）。 */

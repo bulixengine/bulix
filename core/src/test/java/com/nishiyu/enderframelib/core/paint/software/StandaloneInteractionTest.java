@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -23,13 +23,13 @@ class StandaloneInteractionTest {
             + "<div id='hidden' style='display:none'><input id='h' type='text'></div>"
             + "</body></html>";
 
-    private static HtmlNode node(StandaloneView v, String id) {
+    private static HtmlNode node(StandaloneHost v, String id) {
         return v.root().getNodeById(id);
     }
 
     @Test
     void tabMovesFocusInDocumentOrderAndSkipsHidden() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             assertEquals("", v.focusedId());
@@ -49,7 +49,7 @@ class StandaloneInteractionTest {
 
     @Test
     void clickingFocusesAndTypingEditsTheValue() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             v.mouseMove(10, 40);
@@ -78,7 +78,7 @@ class StandaloneInteractionTest {
 
     @Test
     void keydownCanBePrevented() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             node(v, "a").addEventListener("keydown", e -> e.preventDefault());
@@ -92,7 +92,7 @@ class StandaloneInteractionTest {
 
     @Test
     void enterFiresChangeOnTextAndSpaceTogglesCheckbox() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             AtomicInteger changes = new AtomicInteger();
@@ -115,7 +115,7 @@ class StandaloneInteractionTest {
 
     @Test
     void enterOnButtonClicksIt() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             AtomicInteger clicks = new AtomicInteger();
@@ -131,7 +131,7 @@ class StandaloneInteractionTest {
     void focusStyleAppliesWhileFocused() {
         String html = "<html><head><style>#a{position:absolute;left:0;top:0;width:50px;height:50px;background:#ff0000}"
                 + "#a:focus{background:#0000ff}</style></head><body style='margin:0'><button id='a'></button></body></html>";
-        StandaloneView v = new StandaloneView(html, 60, 60);
+        StandaloneHost v = new StandaloneHost(html, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(0, cpu, true);
             assertEquals(0xFF0000, cpu.pixmap().getStraight(25, 25) & 0xFFFFFF);
@@ -144,7 +144,7 @@ class StandaloneInteractionTest {
 
     @Test
     void animationFramesAndTimersRunInFrame() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             assertFalse(v.needsFrame());
@@ -178,7 +178,7 @@ class StandaloneInteractionTest {
     @Test
     void timerChangeRepaintsWithoutInput() {
         String html = "<html><body style='margin:0'><div id='b' style='position:absolute;left:0;top:0;width:50px;height:50px;background:#ff0000'></div></body></html>";
-        StandaloneView v = new StandaloneView(html, 60, 60);
+        StandaloneHost v = new StandaloneHost(html, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(0, cpu, true);
             v.timers().setTimeout(() -> v.ui().edits().style("b", "background", "#00ff00"), 0);
@@ -191,7 +191,7 @@ class StandaloneInteractionTest {
     void rangeSliderDragsWithThePointer() {
         String html = "<html><body style='margin:0'><input id='r' type='range' min='0' max='100' value='0' "
                 + "style='position:absolute;left:0;top:0;width:116px;height:20px'></body></html>";
-        StandaloneView v = new StandaloneView(html, 200, 50);
+        StandaloneHost v = new StandaloneHost(html, 200, 50);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 50, 1f)) {
             v.frame(0, cpu, true);
             v.mouseMove(8, 10);
@@ -204,7 +204,7 @@ class StandaloneInteractionTest {
 
     @Test
     void closeClearsTimersAndDocument() {
-        StandaloneView v = new StandaloneView(FORM, 200, 200);
+        StandaloneHost v = new StandaloneHost(FORM, 200, 200);
         v.timers().setTimeout(() -> {}, 10_000);
         v.close();
         assertTrue(v.timers().isEmpty());

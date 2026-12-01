@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
@@ -50,7 +50,7 @@ class RepaintSkipTest {
         String html = "<style>body{margin:0;font:13px sans-serif}#box{width:80px;height:30px;background:#36c}"
                 + "#sc{height:60px;overflow-y:auto;background:#eef}#sc p{margin:0;height:20px}</style>"
                 + "<div id='box'>box</div><p id='t'>text</p><div id='sc'><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
             long t = 1000;
             assertTrue(twin.step(v, t), "初めのフレームは描く");
@@ -83,7 +83,7 @@ class RepaintSkipTest {
     @Test
     void overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved() {
         String html = "<style>body{margin:0}#a{width:60px;height:20px;background:#3a3}</style><div id='a'></div><p>text</p>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
             long t = 1000;
             twin.step(v, t);
@@ -103,7 +103,7 @@ class RepaintSkipTest {
     void animationsArePaintedUntilTheFirstFrameAfterTheyStop() {
         String html = "<style>body{margin:0}@keyframes m{from{background:#f00}to{background:#00f}}"
                 + "#a{width:60px;height:20px;animation:m 200ms linear 1 forwards}</style><div id='a'></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
             long t = 1000;
             assertTrue(twin.step(v, t));
@@ -119,7 +119,7 @@ class RepaintSkipTest {
     @Test
     void externallyDrivenItemsAreAlwaysPainted() {
         String html = "<style>body{margin:0}</style><img src='nothing-yet.png' width=20 height=20><p>x</p>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
             long t = 1000;
             for (int i = 0; i < 4; i++) assertTrue(twin.step(v, t += 16), "画像を含む文書は描く（フレーム " + i + "）");
@@ -137,7 +137,7 @@ class RepaintSkipTest {
                 + "<input id='i' value='first'><textarea id='ta'>one</textarea><progress id='p' max='100' value='20'></progress>"
                 + "<input id='r' type='range' min='0' max='10' value='2'><input id='c' type='checkbox'>"
                 + "<select id='s'><option>alpha</option><option>beta</option></select>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              SkipTwin twin = new SkipTwin(W, H)) {
             long t = 1000;
             twin.step(v, t);
@@ -173,13 +173,13 @@ class RepaintSkipTest {
         }
 
         /** ビューの 1 フレーム（タイマー・滑らかなスクロールを進め、列を組み、ここへ描かせる）。描いたら true。 */
-        boolean step(StandaloneView v, long now) {
+        boolean step(StandaloneHost v, long now) {
             v.frame(now, this, true);
             return lastNeed;
         }
 
         /** ビューの今の列に重ね描き {@code overlays} を添えたフレームを描く。描いたら true。 */
-        boolean stepOverlays(StandaloneView v, com.nishiyu.enderframelib.core.paint.scene.DrawOps overlays, long now) {
+        boolean stepOverlays(StandaloneHost v, com.nishiyu.enderframelib.core.paint.scene.DrawOps overlays, long now) {
             return paint(v.ui().renderFrame(overlays, null, now));
         }
 

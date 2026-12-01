@@ -32,7 +32,7 @@ public class SiblingCombinatorInvalidationTest {
     @Test
     void secondChildListChangeAfterAFlushStillRestylesSiblings() {
         for (String rule : new String[]{".sib > .row + .row { margin-top: 9px }", ".sib > .row:nth-child(2) { margin-top: 9px }"}) {
-            try (StandaloneView v = new StandaloneView(doc(rule), 420, 520, FontResolver.FALLBACK)) {
+            try (StandaloneHost v = new StandaloneHost(doc(rule), 420, 520, FontResolver.FALLBACK)) {
                 v.ui().flushInvalidation();
                 HtmlNode sib = v.root().getNodeById("sib");
                 sib.appendChild(row("x"));
@@ -54,7 +54,7 @@ public class SiblingCombinatorInvalidationTest {
         for (String rule : rules) {
             for (int pos : new int[]{0, 1, 3, 5}) {
                 for (boolean remove : new boolean[]{true, false}) {
-                    try (StandaloneView v = new StandaloneView(doc(rule), 420, 520, FontResolver.FALLBACK)) {
+                    try (StandaloneHost v = new StandaloneHost(doc(rule), 420, 520, FontResolver.FALLBACK)) {
                         v.ui().flushInvalidation();
                         HtmlNode sib = v.root().getNodeById("sib");
                         if (remove) sib.removeChild(sib.children.get(pos));

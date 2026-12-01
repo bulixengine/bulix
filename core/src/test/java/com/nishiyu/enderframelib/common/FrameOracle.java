@@ -12,7 +12,7 @@ import java.util.List;
  * フレームのオラクル（計画書 K0 ③・旧設計書 {@code docs/plan/archive/06_incremental_kernel_design.md} §3.5・K3）: 増分で作った今の面を、<b>最初から作った独立の面</b>と全体で比べる。
  *
  * <p>今の面の DOM を構造のまま複製し（クラス・style 属性・文字・要素の増減はすべて載る）、記憶・箱の木・表示リストが何も無い新しい
- * {@link StandaloneView} へ入れて、同じ大きさ・同じ時刻に描き、箱の木（種類・位置・大きさ・子の数。任意でスクロール範囲）を行きがけ順に比べる。
+ * {@link StandaloneHost} へ入れて、同じ大きさ・同じ時刻に描き、箱の木（種類・位置・大きさ・子の数。任意でスクロール範囲）を行きがけ順に比べる。
  * 部分木だけを置き直す検証（{@code PlacementVerifier} など）と違い、<b>無効化の漏れ</b>〔レイアウトが走るべきなのに走らなかった〕も、
  * 保持の誤りも、同じ形（今の面と最初から作った面の違い）で見つかる。画面全体を別に作るので、断片の管理の人工物による偽陽性も出ない。</p>
  *
@@ -36,14 +36,14 @@ public final class FrameOracle {
     public enum Scope { GEOMETRY, GEOMETRY_AND_SCROLL_EXTENTS }
 
     /** {@link Scope#GEOMETRY_AND_SCROLL_EXTENTS} で比べる。 */
-    public static Difference firstDifference(StandaloneView live) {
+    public static Difference firstDifference(StandaloneHost live) {
         return firstDifference(live, Scope.GEOMETRY_AND_SCROLL_EXTENTS);
     }
 
     /** {@code live} を最初から作った独立の面と比べ、最初に見つかった違い（無ければ null）を返す。{@code live} は触らない。 */
-    public static Difference firstDifference(StandaloneView live, Scope scope) {
+    public static Difference firstDifference(StandaloneHost live, Scope scope) {
         boolean scroll = scope == Scope.GEOMETRY_AND_SCROLL_EXTENTS;
-        try (StandaloneView fresh = freshCopy(live); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost fresh = freshCopy(live); var be = new MutationScenario.NoDraw()) {
             fresh.frame(nowOf(live), be, true);
             List<String> a = boxes(TestBoxes.root(live.ui()), scroll);
             List<String> b = boxes(TestBoxes.root(fresh.ui()), scroll);
@@ -56,8 +56,8 @@ public final class FrameOracle {
     }
 
     /** {@code live} の DOM を構造のまま複製した、記憶の無い新しい面。 */
-    static StandaloneView freshCopy(StandaloneView live) {
-        StandaloneView fresh = new StandaloneView("", live.width(), live.height(), FontResolver.FALLBACK);
+    static StandaloneHost freshCopy(StandaloneHost live) {
+        StandaloneHost fresh = new StandaloneHost("", live.width(), live.height(), FontResolver.FALLBACK);
         fresh.clock(new Clock.Manual());
         if (!(live.root().cloneNode(true) instanceof HtmlDocument copy)) throw new IllegalStateException("root が文書でない");
         adopt(copy, copy);
@@ -70,9 +70,9 @@ public final class FrameOracle {
         for (HtmlNode c : n.children) adopt(c, doc);
     }
 
-    private static long nowOf(StandaloneView v) {
+    private static long nowOf(StandaloneHost v) {
         try {
-            var f = StandaloneView.class.getDeclaredField("lastNow");
+            var f = StandaloneHost.class.getDeclaredField("lastNow");
             f.setAccessible(true);
             return f.getLong(v);
         } catch (ReflectiveOperationException e) {

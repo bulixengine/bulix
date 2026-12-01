@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
@@ -75,9 +75,9 @@ class RealDocumentFramesTest {
 
     /** {@link #script} の、記録するフレームごとにビューも渡す版（走査器の影の確かめがビューのシーンを読む。M3b-4b-2）。 */
     static void scriptWithView(String doc, com.nishiyu.enderframelib.core.paint.RenderBackend backend, boolean full, boolean keepPixels,
-                               java.util.function.BiConsumer<StandaloneView, Frame> sink) throws IOException {
+                               java.util.function.BiConsumer<StandaloneHost, Frame> sink) throws IOException {
         String html = html(doc);
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long[] t = {T0};
             Recorder rec = new Recorder(v, backend, full, keepPixels, sink, doc);
             rec.frame("open", t[0]);
@@ -135,19 +135,19 @@ class RealDocumentFramesTest {
     }
 
     /** リサイズが反映された（レイアウトの基準幅が {@code w} になった）か。 */
-    private static boolean widthApplied(StandaloneView v, int w) {
+    private static boolean widthApplied(StandaloneHost v, int w) {
         return v.ui().rootW() == w;
     }
 
     private static final class Recorder {
-        final StandaloneView v;
+        final StandaloneHost v;
         final com.nishiyu.enderframelib.core.paint.RenderBackend backend;
         final boolean full, keepPixels;
-        final java.util.function.BiConsumer<StandaloneView, Frame> sink;
+        final java.util.function.BiConsumer<StandaloneHost, Frame> sink;
         final String doc;
 
-        Recorder(StandaloneView v, com.nishiyu.enderframelib.core.paint.RenderBackend backend, boolean full, boolean keepPixels,
-                 java.util.function.BiConsumer<StandaloneView, Frame> sink, String doc) {
+        Recorder(StandaloneHost v, com.nishiyu.enderframelib.core.paint.RenderBackend backend, boolean full, boolean keepPixels,
+                 java.util.function.BiConsumer<StandaloneHost, Frame> sink, String doc) {
             this.v = v; this.backend = backend; this.full = full; this.keepPixels = keepPixels; this.sink = sink; this.doc = doc;
         }
 
@@ -171,7 +171,7 @@ class RealDocumentFramesTest {
     }
 
     /** 8 × 6 の格子でヒットテストした要素の ID。 */
-    private static String hits(StandaloneView v) {
+    private static String hits(StandaloneHost v) {
         StringBuilder h = new StringBuilder();
         for (int y = 50; y < H; y += 100) {
             for (int x = 50; x < W; x += 100) {
@@ -186,7 +186,7 @@ class RealDocumentFramesTest {
      * ホバーする点（最大 3 つ）。先に {@code button}・{@code a}・class に {@code btn} を含む要素（FineProfileMain・Chrome 側の trace.js と
      * 同じ選び方）、足りなければ :hover の規則が掛かる部品の大きさの項目。中心のヒットテストがその要素に当たるものだけ。
      */
-    private static List<double[]> hoverTargets(StandaloneView v) {
+    private static List<double[]> hoverTargets(StandaloneHost v) {
         List<double[]> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         List<TestItem> items = TestItems.of(v.ui());
@@ -237,7 +237,7 @@ class RealDocumentFramesTest {
     }
 
     /** 画面の中にある、文書の根でない最初のスクロールコンテナの中心。 */
-    private static double[] firstScrollContainer(StandaloneView v) {
+    private static double[] firstScrollContainer(StandaloneHost v) {
         TestBoxes.Box root = TestBoxes.root(v.ui());
         return root == null ? null : findScroll(root, root);
     }

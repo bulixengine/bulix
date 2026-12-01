@@ -21,7 +21,7 @@ class RelativeElementsTest {
 
     @Test
     void relativeElementsAreRelativeAndResolvePerItem() {
-        try (StandaloneView v = new StandaloneView(HTML, 400, 300, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, 400, 300, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(400, 300, 1f)) {
             v.frame(0, sw, true);
             List<TestItem> rel = TestItems.of(v.ui());
@@ -48,7 +48,7 @@ class RelativeElementsTest {
         String html = "<html><body style='margin:0'><div id='outer' style='margin:20px 30px;padding:10px;background:#123'>"
                 + "<div id='inner' style='margin:5px;padding:7px;background:#456;transform:translate(3px,4px)'>inner <b id='b'>text</b></div></div>"
                 + "<div id='scroller' style='height:40px;overflow:auto'><div id='tall' style='height:200px'>x</div></div></body></html>";
-        try (StandaloneView v = new StandaloneView(html, 400, 300, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK);
              SoftwareRenderBackend sw = new SoftwareRenderBackend(400, 300, 1f)) {
             v.frame(0, sw, true);
             List<TestItem> flat = TestItems.absolute(TestItems.of(v.ui()));
@@ -71,7 +71,7 @@ class RelativeElementsTest {
                 assertFalse(names.contains(gone), "列から引く口・列を書き換える口は戻さない: " + gone);
             }
             // 列を読む入口はその場で組む relativeElements の 1 つだけ（M3b-4c-2b-2a。スタンドアロンのビューの items() も削除した）
-            assertFalse(Arrays.stream(StandaloneView.class.getMethods()).anyMatch(m -> m.getName().equals("items")), "StandaloneView#items は戻さない");
+            assertFalse(Arrays.stream(StandaloneHost.class.getMethods()).anyMatch(m -> m.getName().equals("items")), "StandaloneHost#items は戻さない");
         }
     }
 }

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -86,8 +86,8 @@ class SceneTraversalTest {
         }
     }
 
-    private static StandaloneView view(String body) {
-        StandaloneView v = new StandaloneView("<html><body style='margin:0;font:16px/20px monospace'>" + body + "</body></html>", W, H,
+    private static StandaloneHost view(String body) {
+        StandaloneHost v = new StandaloneHost("<html><body style='margin:0;font:16px/20px monospace'>" + body + "</body></html>", W, H,
                 FontResolver.FALLBACK);
         v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
         return v;
@@ -105,7 +105,7 @@ class SceneTraversalTest {
 
     @Test
     void partsAndChildAnchorsHangUnderTheirBoxAnchor() {
-        try (StandaloneView v = view("<div id=a style='transform:rotate(5deg);background:#eee;padding:4px'>"
+        try (StandaloneHost v = view("<div id=a style='transform:rotate(5deg);background:#eee;padding:4px'>"
                 + "<div id=b style='background:#f00;width:20px;height:20px'></div></div>")) {
             Rec r = walk(v.ui(), RetainPlan.NONE);
             int a = r.indexOf("a"), aBg = r.indexOf("a_bg"), b = r.indexOf("b"), bBg = r.indexOf("b_bg");
@@ -119,7 +119,7 @@ class SceneTraversalTest {
 
     @Test
     void backdropHangsUnderTheDialogAnchorDrawnAfterIt() {
-        try (StandaloneView v = view("<style>dialog::backdrop{background:rgba(255,0,0,0.5)}</style><dialog id=d>x</dialog>")) {
+        try (StandaloneHost v = view("<style>dialog::backdrop{background:rgba(255,0,0,0.5)}</style><dialog id=d>x</dialog>")) {
             ((HtmlElement) v.root().getNodeById("d")).showModal();
             v.frame(1016L, new SoftwareRenderBackend(W, H, 1f), true);
             Rec r = walk(v.ui(), RetainPlan.NONE);
@@ -131,7 +131,7 @@ class SceneTraversalTest {
 
     @Test
     void retainRangeIsExactlyTheContentDescendants() {
-        try (StandaloneView v = view("<div id=s style='overflow:auto;height:60px;width:150px;opacity:.9'>"
+        try (StandaloneHost v = view("<div id=s style='overflow:auto;height:60px;width:150px;opacity:.9'>"
                 + "<p>one</p><p>two</p><p>three</p><p>four</p><p>five</p></div><div id=after style='height:10px;background:#00f'></div>")) {
             Rec r = walk(v.ui(), RetainPlan.RECORD);
             assertEquals(1, r.ranges.size(), "中身を 1 つの節にまとめた重なりの文脈のコンテナ");
@@ -149,7 +149,7 @@ class SceneTraversalTest {
     @Test
     void contentPaintedOutOfOrderIsNotRetained() {
         // 重なりの文脈を作らないコンテナの中身の文字は祖先のインラインの段で描かれ、後ろの兄弟の背景が間に入る（重ねると順が変わる）
-        try (StandaloneView v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
+        try (StandaloneHost v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
                 + "<p style='background:#eee'>one</p><p style='background:#ddd'>two</p><p>three</p><p>four</p></div>"
                 + "<div style='height:10px;background:#00f'></div>")) {
             Rec r = walk(v.ui(), RetainPlan.RECORD);
@@ -169,7 +169,7 @@ class SceneTraversalTest {
 
     @Test
     void scrollingAOneNodeContainerMovesOnlyItsContentNode() {
-        try (StandaloneView v = new StandaloneView(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
             EngineView ui = v.ui();
             Rec a = walk(ui, RetainPlan.NONE);
             assertEquals(1, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ");
@@ -187,7 +187,7 @@ class SceneTraversalTest {
 
     @Test
     void scrolledFramesMatchAFreshBackend() {
-        try (StandaloneView v = new StandaloneView(scrollDoc(), 200, 160, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(scrollDoc(), 200, 160, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(200, 160, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -222,7 +222,7 @@ class SceneTraversalTest {
     @Test
     void onlyContainersThatActuallyScrollMergeTheirContent() {
         // M3b-4.25b（決定 Y）: 切り抜くだけの overflow: hidden・範囲の無いコンテナは、中身を 1 つの節にまとめず、保持層の候補にもしない
-        try (StandaloneView v = new StandaloneView(clipDoc(), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(clipDoc(), W, H, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
             Rec r = walk(v.ui(), RetainPlan.NONE);
             assertEquals(List.of("auto"), mergedIds(r), "まとめるのは利用者がスクロールでき、範囲のあるコンテナだけ");
@@ -246,7 +246,7 @@ class SceneTraversalTest {
     @Test
     void clipOnlyContainersDrawTheSamePixelsAcrossScrollStates() {
         // まとめるかの決めがフレームごとに変わっても（hidden を 0 → 30 → 0 と動かす）、差分で描いた画素は新しい描画器の全面と同じ
-        try (StandaloneView v = new StandaloneView(clipDoc(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(clipDoc(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -274,7 +274,7 @@ class SceneTraversalTest {
         String html = "<style>body{margin:0}#scroller{height:200px;overflow-y:auto;overflow-x:hidden;opacity:.95}#list{display:flex;flex-wrap:wrap;gap:8px}"
                 + ".card{width:120px;background:#fff;border-radius:6px;overflow:hidden;transition:transform .15s}.thumb{height:30px;background:#cde}"
                 + ".desc{font-size:12px;line-height:1.4;height:30px;overflow:hidden}</style><div id=scroller><div id=list>" + cards + "</div></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
             Rec r = walk(v.ui(), RetainPlan.NONE);
             assertEquals(List.of("scroller"), mergedIds(r), "カードと説明文の切り抜きはまとめない");

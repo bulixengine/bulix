@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.api.EnderEngine;
 import com.nishiyu.enderframelib.api.WebViewSurface;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
@@ -152,7 +152,7 @@ class NoHtmlSiteTest {
 
     @Test
     void standaloneViewWithoutHtmlRunsTimersAndBuildsDom() throws Exception {
-        StandaloneView view = new StandaloneView(640, 360);
+        StandaloneHost view = new StandaloneHost(640, 360);
         try {
             Clock.Manual clock = new Clock.Manual();
             view.clock(clock);
@@ -201,7 +201,7 @@ class NoHtmlSiteTest {
 
     @Test
     void standaloneViewThemeSwitchUpdatesBodyDirectlyOnButtonClick() {
-        StandaloneView view = new StandaloneView(640, 360);
+        StandaloneHost view = new StandaloneHost(640, 360);
         try {
             Element body = view.document().getBody();
             var activeTab = State.of("home");
@@ -253,7 +253,7 @@ class NoHtmlSiteTest {
         }
     }
 
-    private static void clickStandaloneElement(StandaloneView view, SoftwareRenderBackend cpu, Element target, long nowMs) {
+    private static void clickStandaloneElement(StandaloneHost view, SoftwareRenderBackend cpu, Element target, long nowMs) {
         assertNotNull(target);
         DOMRect r = target.getBoundingClientRect();
         assertFalse(r.isEmpty());

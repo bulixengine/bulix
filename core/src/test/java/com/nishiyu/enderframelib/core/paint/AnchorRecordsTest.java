@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
@@ -40,7 +40,7 @@ class AnchorRecordsTest {
 
     @Test
     void layerOpsHoldAnchorsAsRecordsThatTheDrawCursorSkips() {
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
             int anchors = 0, drawn = 0, shadowAnchors = 0;
             DrawOps.Cursor c = new DrawOps.Cursor();
@@ -70,7 +70,7 @@ class AnchorRecordsTest {
 
     @Test
     void anchorsAreReusedAcrossWalksAndDistinctWithinAWalk() {
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             var source = v.ui().renderFrame(null, null, 0L).scene();
             SceneTraversal t = new SceneTraversal(W, H, source.keyframes());
             List<WalkAnchor> first = walk(t, source), second = walk(t, source);

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ class FrameClipShareTest {
     private static List<int[]> run(boolean share, long[] sharedOut) {
         List<int[]> out = new ArrayList<>();
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f, SceneRasterizer.Switches.DEFAULT.withShareClips(share));
-             StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 24; i++) {
                 v.frame(t += 53, cpu, true);

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -58,7 +58,7 @@ class WalkItemsReadWordsTest {
 
     @Test
     void drawnItemsAreOneReusedWordReaderAndMatchTheValueItems() {
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             Set<PaintItem> instances = Collections.newSetFromMap(new IdentityHashMap<>());
             List<Seen> drawn = new ArrayList<>();
             Painter rec = new Painter() {
@@ -90,7 +90,7 @@ class WalkItemsReadWordsTest {
 
     @Test
     void anchorsAreNotValueItems() {
-        try (StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             var f = v.ui().renderFrame(null, null, 0L);
             var source = f.scene();
             SceneTraversal t = new SceneTraversal(W, H, source.keyframes());

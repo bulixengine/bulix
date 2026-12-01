@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -41,7 +41,7 @@ class CpuScrollBlitPixelTest {
     private record RunResult(List<int[]> frames, long partial, long full, long untouched) {}
 
     private static RunResult runScroll(boolean damage, int rowCount, int scrollSteps) {
-        StandaloneView view = new StandaloneView(scrollListHtml(rowCount), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(scrollListHtml(rowCount), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> frames = new ArrayList<>();
             long now = 1000;
@@ -98,7 +98,7 @@ class CpuScrollBlitPixelTest {
     }
 
     private static RunResult runChildMutations(boolean damage) {
-        StandaloneView view = new StandaloneView(scrollListHtml(20), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(scrollListHtml(20), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> frames = new ArrayList<>();
             long now = 1000;

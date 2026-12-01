@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
@@ -62,7 +62,7 @@ class RenderFrameTest {
 
     @Test
     void preparingAdvancesTheComparisonOnceAndUnchangedFramesNeedNoRepaint() {
-        try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -90,7 +90,7 @@ class RenderFrameTest {
 
     @Test
     void staleOrReusedPreparedFramesArePaintedInFull() {
-        try (StandaloneView v = new StandaloneView(HTML, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
             long t = 1000;
             v.frame(t, b, true);

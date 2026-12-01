@@ -74,7 +74,7 @@ class ChildPatchTest {
     static String lastParent = "";
     static final String[] PARENTS = {"plain", "scr", "ul", "bul", "ol", "nth", "first", "sib", "mixed", "nest-in", "flex"};
 
-    private static HtmlNode parent(StandaloneView v, Random rnd) {
+    private static HtmlNode parent(StandaloneHost v, Random rnd) {
         String id = PARENTS[rnd.nextInt(PARENTS.length)];
         lastParent = id;
         return v.root().getNodeById(id);
@@ -94,7 +94,7 @@ class ChildPatchTest {
     }
 
     interface Mutation {
-        void apply(StandaloneView v, Random rnd, int step);
+        void apply(StandaloneHost v, Random rnd, int step);
     }
 
     static final Mutation[] MUTATIONS = {
@@ -143,13 +143,13 @@ class ChildPatchTest {
             },
     };
 
-    private static List<TestItem> flush(StandaloneView v) {
+    private static List<TestItem> flush(StandaloneHost v) {
         v.ui().flushInvalidation();
         return TestItems.of(v.ui());
     }
 
     /** 記憶の無いビルダーが、今の箱の木から作る表示リスト。 */
-    private static List<TestItem> freshList(StandaloneView v) {
+    private static List<TestItem> freshList(StandaloneHost v) {
         EngineView ui = v.ui();
         return V3Fresh.displayList(ui);
     }
@@ -183,7 +183,7 @@ class ChildPatchTest {
 
     private void run(String sep, boolean structural, int seeds) {
         for (long seed = 1; seed <= seeds; seed++) {
-            try (StandaloneView v = new StandaloneView(html(sep, structural), 420, 520, FontResolver.FALLBACK)) {
+            try (StandaloneHost v = new StandaloneHost(html(sep, structural), 420, 520, FontResolver.FALLBACK)) {
                 sameItems(freshList(v), flush(v), "seed " + seed + " 初回");
                 Random r = new Random(seed);
                 for (int step = 0; step < 50; step++) {

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import org.junit.jupiter.api.Assumptions;
@@ -28,7 +28,7 @@ class GpuTimingTest {
     void timingIsOffByDefaultAndTouchesNoQueries() {
         try (LwjglGlRenderBackend gl = open()) {
             assertEquals(-1.0, gl.lastGpuMillis());
-            StandaloneView view = new StandaloneView(HTML, 256, 128);
+            StandaloneHost view = new StandaloneHost(HTML, 256, 128);
             for (int i = 0; i < 5; i++) view.frame(1000 + i * 16L, gl, true);
             assertEquals(-1.0, gl.lastGpuMillis());
         }
@@ -42,8 +42,8 @@ class GpuTimingTest {
             StageProfiler.enable(true);
             StageProfiler.reset();
             try {
-                StandaloneView a = new StandaloneView(HTML, 256, 128);
-                StandaloneView b = new StandaloneView(HTML, 256, 128);
+                StandaloneHost a = new StandaloneHost(HTML, 256, 128);
+                StandaloneHost b = new StandaloneHost(HTML, 256, 128);
                 for (int i = 0; i < 40; i++) {
                     a.frame(1000 + i * 16L, plain, true);
                     b.frame(1000 + i * 16L, timed, true);

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 回帰: DOM が変わらなくても、{@code <scene-3d>} の中身（ノード・カメラ・ライト）が変われば描き直す。
- * 以前は {@link StandaloneView#frame} が「変化なし」と判断して、タイマーで回している 3D が止まって見えた。
+ * 以前は {@link StandaloneHost#frame} が「変化なし」と判断して、タイマーで回している 3D が止まって見えた。
  * 逆に、何も変わらない静止シーンは描き直さない（毎フレーム GPU / CPU を使わない）。
  */
 class Scene3DRedrawTest {
@@ -22,7 +22,7 @@ class Scene3DRedrawTest {
     private static final String HTML =
             "<body style=\"margin:0\"><scene-3d id=\"s\" style=\"width:100px;height:100px;display:block\"></scene-3d></body>";
 
-    private static Scene3DWorld populate(StandaloneView v, int[] nodeOut) {
+    private static Scene3DWorld populate(StandaloneHost v, int[] nodeOut) {
         Scene3DWorld w = v.scene3d().byElementId("s");
         w.camera().lookAt(0, 0, 4, 0, 0, 0, 0, 1, 0);
         w.camera().setPerspective(0.8f, 1f, 0.1f, 20f);
@@ -35,7 +35,7 @@ class Scene3DRedrawTest {
     }
 
     private static void spinsAndRests(Supplier<RenderBackend> backendFactory) {
-        StandaloneView v = new StandaloneView(HTML, 100, 100);
+        StandaloneHost v = new StandaloneHost(HTML, 100, 100);
         int[] node = new int[1];
         Scene3DWorld w = populate(v, node);
         try (RenderBackend be = backendFactory.get()) {

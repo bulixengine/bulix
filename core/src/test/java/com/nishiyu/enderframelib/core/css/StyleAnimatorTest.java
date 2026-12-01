@@ -133,11 +133,11 @@ public class StyleAnimatorTest {
      * 箱の木から読むので、1 回だけのフレームを作り直す形では測れない）。項目は親相対のまま比べる（{@link #staticFrame} と同じ形）。
      */
     private static final class Live {
-        final com.nishiyu.enderframelib.common.StandaloneView view;
+        final com.nishiyu.enderframelib.common.StandaloneHost view;
         final InteractionState state;
 
         Live(String html, long now) {
-            view = new com.nishiyu.enderframelib.common.StandaloneView("", W, H, FontResolver.FALLBACK);
+            view = new com.nishiyu.enderframelib.common.StandaloneHost("", W, H, FontResolver.FALLBACK);
             state = view.ui().interactionState();
             state.setAnimationTime(now); // @keyframes は文書を入れた時刻から始まる: 入れる前に時計を合わせる
             view.load(html);

@@ -33,7 +33,7 @@ public class KeyframeAnimationTest {
     }
 
     private static int[] shot(String html, boolean toggleClass, long dt) {
-        StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f)) {
             // 変更の前の絵を先に描く（描画側の補間は、項目が変わるのを見て始まる。最初の絵が終わった後の状態だと補間されない）
             view.frame(T0 - 100, backend, true);

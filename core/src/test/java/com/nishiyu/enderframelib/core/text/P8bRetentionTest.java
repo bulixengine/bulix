@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.text;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
@@ -50,10 +50,10 @@ public class P8bRetentionTest {
         StringBuilder sb = new StringBuilder("<html><body><div style=\"height:400px;overflow-y:auto\"><ul>");
         for (int i = 1; i <= 2000; i++) sb.append("<li id=\"item-").append(i).append("\">Row item #").append(i).append(" with description text</li>");
         sb.append("</ul></div></body></html>");
-        StandaloneView warm = new StandaloneView("<html><body><ul><li>warm</li></ul></body></html>", 800, 600, FontResolver.FALLBACK);
+        StandaloneHost warm = new StandaloneHost("<html><body><ul><li>warm</li></ul></body></html>", 800, 600, FontResolver.FALLBACK);
         warm.frame(1000, new NullBackend(), true);
         long before = used();
-        StandaloneView v = new StandaloneView(sb.toString(), 800, 600, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(sb.toString(), 800, 600, FontResolver.FALLBACK);
         NullBackend b = new NullBackend();
         for (int i = 0; i < 5; i++) v.frame(1000 + i * 16, b, true);
         long retained = used() - before;

@@ -4,7 +4,7 @@ package com.nishiyu.enderframelib.common;
 /**
  * テキスト欄（{@code input} / {@code textarea}）の編集規則（Minecraft の {@code EditBox} に依存しない純 Java）。
  * キャレットと選択範囲・単語単位の移動・行頭／行末・上下移動・クリップボードを、文字列とキーから計算して返す。
- * DOM は触らない。結果を適用する側（{@link StandaloneView}）が {@code beforeinput} / {@code input} を送る。
+ * DOM は触らない。結果を適用する側（{@link StandaloneHost}）が {@code beforeinput} / {@code input} を送る。
  *
  * <p>位置は UTF-16 の添字で、サロゲートペアの途中には止まらない。
  */

@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.box.BoxTreeCompiler;
 import com.nishiyu.enderframelib.core.box.StyleSource;
@@ -144,7 +144,7 @@ class DisplaySceneTest {
                 + "</style><div id=sc><div id=neg></div><div id=blk></div><div id=pos0></div><div id=posz></div></div>"
                 + "<dialog id=dlg open style='position:fixed;z-index:2147483647;left:80px;top:10px;right:auto;margin:0;width:30px;height:30px;background:#f0f;border:0;padding:0'></dialog>";
 
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, be, true);
             // #sc は z-index: auto なのでスタッキングコンテキストを作らない。#neg (z=-1) は #blk の後ろに描かれる
@@ -210,7 +210,7 @@ class DisplaySceneTest {
         }
         sb.append("</div>");
 
-        try (StandaloneView sv = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, be, true);
             assertEquals(0xFF00AA00, be.pixmap().get(20, 15));

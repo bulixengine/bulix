@@ -43,18 +43,18 @@ class BoundedModelCheckTest {
             """;
 
     /** 操作: 名前と、見に入る手の中身。 */
-    private record Op(String name, java.util.function.Consumer<StandaloneView> run) {}
+    private record Op(String name, java.util.function.Consumer<StandaloneHost> run) {}
 
     private static int made;
 
-    private static HtmlElement el(StandaloneView v, String text) {
+    private static HtmlElement el(StandaloneHost v, String text) {
         HtmlElement e = (HtmlElement) v.root().ownerDocument.createElement("div");
         e.setAttribute("id", "m" + (++made));
         e.setTextContent(text);
         return e;
     }
 
-    private static void toggleClass(StandaloneView v, String id, String cls) {
+    private static void toggleClass(StandaloneHost v, String id, String cls) {
         HtmlNode n = v.root().getNodeById(id);
         String cur = n.getAttribute("class") == null ? "" : n.getAttribute("class");
         List<String> parts = new ArrayList<>(List.of(cur.split("\\s+")));
@@ -63,7 +63,7 @@ class BoundedModelCheckTest {
         n.setAttribute("class", String.join(" ", parts));
     }
 
-    private static void toggleStyle(StandaloneView v, String id, String css) {
+    private static void toggleStyle(StandaloneHost v, String id, String css) {
         HtmlNode n = v.root().getNodeById(id);
         n.setAttribute("style", css.equals(n.getAttribute("style")) ? "" : css);
     }
@@ -105,7 +105,7 @@ class BoundedModelCheckTest {
     }
 
     /** 記憶を使う描画と、記憶なしの描画が、項目ごとに同じか。違えば説明、同じなら null。 */
-    private static String firstDifference(StandaloneView view) {
+    private static String firstDifference(StandaloneHost view) {
         var ui = view.ui();
         ui.flushInvalidation();
         List<String> memoized = sigs(TestItems.of(ui));
@@ -140,7 +140,7 @@ class BoundedModelCheckTest {
     /** 列を新しい画面で先頭から実行する。手ごとに、記憶ありと記憶なしを比べる。 */
     private void check(List<Op> ops, List<Integer> seq) {
         sequences++;
-        StandaloneView view = new StandaloneView(HTML, 320, 240, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK);
         try {
             String d = firstDifference(view); // 初回
             if (d != null) failures.add("初回: " + d);

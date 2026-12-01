@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** {@code inert} 属性とモーダル {@code <dialog>} による背面不活性化（ヒットテスト・ポインタ・フォーカス・Tab 順・スクロール）。 */
 public class InertTest {
 
-    private static List<String> tabIds(StandaloneView v) {
+    private static List<String> tabIds(StandaloneHost v) {
         List<String> ids = new ArrayList<>();
         for (UiFocus.Candidate c : UiFocus.tabOrder(v.ui())) {
             ids.add(c.node().getId());
@@ -22,7 +22,7 @@ public class InertTest {
         return ids;
     }
 
-    private static void clickAt(StandaloneView v, double x, double y) {
+    private static void clickAt(StandaloneHost v, double x, double y) {
         v.mouseMove(x, y);
         v.mouseButton(true);
         v.mouseButton(false);
@@ -37,7 +37,7 @@ public class InertTest {
                 + "</div>"
                 + "<button id='c' style='position:absolute;left:0;top:90px;width:80px;height:30px'>C</button>"
                 + "</body></html>";
-        StandaloneView v = new StandaloneView(html, 300, 200);
+        StandaloneHost v = new StandaloneHost(html, 300, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(300, 200, 1f)) {
             v.frame(0, cpu, true);
 
@@ -94,7 +94,7 @@ public class InertTest {
                 + "<button id='under' style='position:absolute;left:10px;top:10px;width:80px;height:30px'>Under</button>"
                 + "<div id='over' inert style='position:absolute;left:10px;top:10px;width:80px;height:30px;background:#f00'>Over</div>"
                 + "</body></html>";
-        StandaloneView v = new StandaloneView(html, 200, 100);
+        StandaloneHost v = new StandaloneHost(html, 200, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 100, 1f)) {
             v.frame(0, cpu, true);
             AtomicInteger underClicks = new AtomicInteger();
@@ -123,7 +123,7 @@ public class InertTest {
                 + "  <button id='in2' autofocus style='width:50px;height:20px'>In2</button>"
                 + "</dialog>"
                 + "</body></html>";
-        StandaloneView v = new StandaloneView(html, 300, 200);
+        StandaloneHost v = new StandaloneHost(html, 300, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(300, 200, 1f)) {
             v.frame(0, cpu, true);
 
@@ -184,7 +184,7 @@ public class InertTest {
                 + "  <div id='p' popover><button id='bp' style='width:40px;height:20px'>bp</button></div>"
                 + "</dialog>"
                 + "</body></html>";
-        StandaloneView v = new StandaloneView(html, 300, 200);
+        StandaloneHost v = new StandaloneHost(html, 300, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(300, 200, 1f)) {
             v.frame(0, cpu, true);
             HtmlElement bg = (HtmlElement) v.ui().rootNode().getElementById("bg");

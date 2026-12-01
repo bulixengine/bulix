@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.common.SelectPopup;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.UiFocus;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -135,7 +135,7 @@ class StandaloneEditingTest {
         assertEquals("ab", apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false, null));
     }
 
-    // ---- UiFocus・StandaloneView ----
+    // ---- UiFocus・StandaloneHost ----
 
     private static final String TABS = "<html><body style='margin:0'>"
             + "<button id='p2' tabindex='2' style='position:absolute;left:0;top:0;width:50px;height:20px'>2</button>"
@@ -147,7 +147,7 @@ class StandaloneEditingTest {
 
     @Test
     void positiveTabindexComesFirstAndNegativeOrDisabledAreSkipped() {
-        StandaloneView v = new StandaloneView(TABS, 200, 200);
+        StandaloneHost v = new StandaloneHost(TABS, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             List<String> order = new ArrayList<>();
@@ -174,7 +174,7 @@ class StandaloneEditingTest {
                 + "<button id='b' style='position:absolute;left:100px;top:0;width:50px;height:20px'>b</button>"
                 + "<button id='c' style='position:absolute;left:0;top:60px;width:50px;height:20px'>c</button>"
                 + "</body></html>";
-        StandaloneView v = new StandaloneView(html, 200, 200);
+        StandaloneHost v = new StandaloneHost(html, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
@@ -195,13 +195,13 @@ class StandaloneEditingTest {
             + "<textarea id='ta' style='position:absolute;left:0;top:40px;width:180px;height:80px;font-size:16px'>ab\ncd</textarea>"
             + "</body></html>";
 
-    private static String value(StandaloneView v, String id) {
+    private static String value(StandaloneHost v, String id) {
         return v.root().getNodeById(id).attrs.getOrDefault("value", "");
     }
 
     @Test
     void viewEditsAtTheCaretWithSelectionAndClipboard() {
-        StandaloneView v = new StandaloneView(FIELDS, 200, 200);
+        StandaloneHost v = new StandaloneHost(FIELDS, 200, 200);
         TextEditing.Clipboard cb = TextEditing.Clipboard.inMemory();
         v.setClipboard(cb);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
@@ -213,7 +213,7 @@ class StandaloneEditingTest {
             v.mouseButton(true);
             v.mouseButton(false);
             assertEquals("t", v.focusedId());
-            assertEquals(0, v.editState(v.root().getNodeById("t")).caret);
+            assertEquals(0, v.input().textEdit().state(v.root().getNodeById("t")).caret);
             v.charTyped('>');
             assertEquals(">hello", value(v, "t"));
             v.keyDown(GLFW.GLFW_KEY_END, 0);
@@ -230,26 +230,26 @@ class StandaloneEditingTest {
             v.mouseMove(170, 12);
             v.mouseButton(true);
             v.mouseButton(false);
-            assertEquals(6, v.editState(v.root().getNodeById("t")).caret);
+            assertEquals(6, v.input().textEdit().state(v.root().getNodeById("t")).caret);
         }
     }
 
     @Test
     void beforeInputCanVetoAnEditAndKeepsTheCaret() {
-        StandaloneView v = new StandaloneView(FIELDS, 200, 200);
+        StandaloneHost v = new StandaloneHost(FIELDS, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             v.root().getNodeById("t").addEventListener("beforeinput", e -> e.preventDefault());
             assertFalse(v.charTyped('x'));
             assertEquals("hello", value(v, "t"));
-            assertEquals(5, v.editState(v.root().getNodeById("t")).caret);
+            assertEquals(5, v.input().textEdit().state(v.root().getNodeById("t")).caret);
         }
     }
 
     @Test
     void textareaKeepsNewlinesAndMovesVertically() {
-        StandaloneView v = new StandaloneView(FIELDS, 200, 200);
+        StandaloneHost v = new StandaloneHost(FIELDS, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
@@ -258,17 +258,17 @@ class StandaloneEditingTest {
             HtmlNode ta = v.root().getNodeById("ta");
             v.keyDown(GLFW.GLFW_KEY_HOME, CTRL); // 先頭へ
             v.keyDown(GLFW.GLFW_KEY_DOWN, 0);
-            assertEquals(3, v.editState(ta).caret);
+            assertEquals(3, v.input().textEdit().state(ta).caret);
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
             assertEquals("ab\n\ncd", value(v, "ta"));
             v.keyDown(GLFW.GLFW_KEY_UP, 0);
-            assertEquals(3, v.editState(ta).caret, "空の 2 行目の列 0");
+            assertEquals(3, v.input().textEdit().state(ta).caret, "空の 2 行目の列 0");
         }
     }
 
     @Test
     void caretAndSelectionArePaintedOnTheCanvas() {
-        StandaloneView v = new StandaloneView(FIELDS, 200, 200);
+        StandaloneHost v = new StandaloneHost(FIELDS, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             int[] before = scan(cpu);
@@ -312,7 +312,7 @@ class StandaloneEditingTest {
 
     @Test
     void selectOpensChoosesWithTheMouseAndFiresChange() {
-        StandaloneView v = new StandaloneView(SELECT, 200, 200);
+        StandaloneHost v = new StandaloneHost(SELECT, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             List<String> changes = new ArrayList<>();
@@ -320,7 +320,7 @@ class StandaloneEditingTest {
             v.mouseMove(20, 20);
             v.mouseButton(true);
             v.mouseButton(false);
-            SelectPopup pop = v.selectPopup();
+            SelectPopup pop = v.input().select().popup();
             assertTrue(pop.isOpen());
             assertEquals(3, pop.options().size());
             assertTrue(v.frame(16, cpu, false), "開いたら描き直す");
@@ -336,36 +336,36 @@ class StandaloneEditingTest {
 
     @Test
     void selectKeyboardNavigationSkipsDisabledAndEscapeCloses() {
-        StandaloneView v = new StandaloneView(SELECT, 200, 200);
+        StandaloneHost v = new StandaloneHost(SELECT, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
             assertEquals("s", v.focusedId());
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
-            assertTrue(v.selectPopup().isOpen());
-            assertEquals(0, v.selectPopup().highlightedIndex());
+            assertTrue(v.input().select().popup().isOpen());
+            assertEquals(0, v.input().select().popup().highlightedIndex());
             v.keyDown(GLFW.GLFW_KEY_DOWN, 0);
-            assertEquals(2, v.selectPopup().highlightedIndex(), "disabled の Green は飛ばす");
+            assertEquals(2, v.input().select().popup().highlightedIndex(), "disabled の Green は飛ばす");
             v.keyDown(GLFW.GLFW_KEY_ESCAPE, 0);
-            assertFalse(v.selectPopup().isOpen());
+            assertFalse(v.input().select().popup().isOpen());
             assertEquals("", value(v, "s"), "Esc では値は変わらない");
             v.keyDown(GLFW.GLFW_KEY_SPACE, 0);
             v.keyDown(GLFW.GLFW_KEY_DOWN, 0);
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
             assertEquals("b", value(v, "s"));
-            assertFalse(v.selectPopup().isOpen());
+            assertFalse(v.input().select().popup().isOpen());
             // 開いたまま Tab: 閉じて次へ
             v.keyDown(GLFW.GLFW_KEY_ENTER, 0);
-            assertTrue(v.selectPopup().isOpen());
+            assertTrue(v.input().select().popup().isOpen());
             v.keyDown(GLFW.GLFW_KEY_TAB, 0);
-            assertFalse(v.selectPopup().isOpen());
+            assertFalse(v.input().select().popup().isOpen());
             assertEquals("after", v.focusedId());
         }
     }
 
     @Test
     void selectPopupIsPaintedOverTheDocumentAndClickOutsideJustCloses() {
-        StandaloneView v = new StandaloneView(SELECT, 200, 200);
+        StandaloneHost v = new StandaloneHost(SELECT, 200, 200);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
             v.frame(0, cpu, true);
             assertEquals(0xFFFFFF, cpu.pixmap().getStraight(60, 70) & 0xFFFFFF);
@@ -376,7 +376,7 @@ class StandaloneEditingTest {
             v.mouseMove(150, 170);
             v.mouseButton(true);
             v.mouseButton(false);
-            assertFalse(v.selectPopup().isOpen());
+            assertFalse(v.input().select().popup().isOpen());
             assertEquals("", value(v, "s"));
             v.frame(32, cpu, false);
             assertEquals(0xFFFFFF, cpu.pixmap().getStraight(125, 70) & 0xFFFFFF, "閉じたら消える");

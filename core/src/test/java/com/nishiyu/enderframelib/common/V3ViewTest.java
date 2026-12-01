@@ -46,7 +46,7 @@ class V3ViewTest {
 
     @Test
     void interactionsMatchAFreshV3Render() {
-        try (StandaloneView sv = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -108,7 +108,7 @@ class V3ViewTest {
         String html = "<style>body{margin:0}#sc{position:absolute;left:10px;top:30px;width:150px;height:100px;overflow:auto;border:2px solid #333}"
                 + ".h{position:sticky;top:0;height:16px;background:#fc6}</style><div id=sc><div id=g1><div class=h id=h1>one</div>" + rows
                 + "</div><div id=g2><div class=h id=h2>two</div>" + rows + "</div></div>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             HtmlNode sc = sv.ui().findNode("sc");
@@ -136,7 +136,7 @@ class V3ViewTest {
         String html = "<style>body{margin:0}#sc{width:200px;height:120px;overflow-y:auto}.r{height:20px;background:#9cf;margin-bottom:4px}"
                 + "#st{position:sticky;bottom:0;height:10px;background:#f00}</style><div id=w><div id=sc>" + "<div class=r></div>".repeat(12)
                 + "<div id=st></div></div></div><p>tail</p>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             assertTrue(TestItems.contents(sv.ui()).isEmpty(), "前提: 中身を 1 つの節にまとめないコンテナ");
@@ -155,7 +155,7 @@ class V3ViewTest {
     void hasSelectorRestylesTheAncestorInTheSameFrame() {
         String html = "<style>body{margin:0} .card{padding:4px;border:1px solid #888} .card:has(.on){padding:20px} .card:has(p:empty){margin-left:30px}</style>"
                 + "<div class=card id=c><span id=s>x</span><p id=p>t</p></div><div id=after>after</div>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -185,7 +185,7 @@ class V3ViewTest {
                 + "<div style='position:absolute;left:0;top:0;width:200px;height:100px;background:#f00'></div>"
                 + "<div style='position:relative;width:100px;height:50px;background:#00f'></div>"
                 + "<div style='position:absolute;left:150px;top:0;width:50px;height:50px;background:#0f0'></div></div>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             assertEquals(0xFF0000FF, live.pixmap().get(20, 20), "後ろの relative の兄弟が前の absolute の上");
@@ -203,7 +203,7 @@ class V3ViewTest {
     void reusedScrollContentKeepsTheCurrentScrollAfterAnUnrelatedChange() {
         String html = "<style>body{margin:0;font:12px sans-serif}#sc{width:200px;height:80px;overflow:auto;border:1px solid #333}"
                 + ".r{height:18px;background:#def;margin:2px}</style><div id=w><div id=sc>" + "<div class=r>row</div>".repeat(20) + "</div></div><p id=p>tail</p>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             sv.ui().scrollState().setScroll(sv.ui().findNode("sc"), 0f, 70f);
@@ -224,7 +224,7 @@ class V3ViewTest {
     void ancestorHoverRestylesDescendantsThroughTheLedger() {
         String html = "<style>body{margin:0;font:14px sans-serif}.list{padding:10px;background:#eee}.item{height:20px;color:#000;background:#fff}"
                 + ".list:hover .item{background:#c00}</style><div class=list id=l><div class=item>one</div><div class=item>two</div></div>";
-        try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             sv.mouseMove(4, 4); // .list の padding の上（.item の外）
@@ -246,7 +246,7 @@ class V3ViewTest {
         String html = "<style>body{margin:0}#b{width:100px;height:20px;background:#00f;transition:width 1000ms linear}#b.wide{width:300px}</style><div id=b></div>";
         float[] widths = new float[2];
         for (int run = 0; run < 2; run++) {
-            try (StandaloneView sv = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+            try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
                 sv.clock(new com.nishiyu.enderframelib.core.kernel.Clock.Manual());
                 SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
                 sv.frame(1000, live, true);
@@ -265,7 +265,7 @@ class V3ViewTest {
     /** 全体の作り直しの要求は、台帳に載らない変化（ここでは通知の無い属性の書き換え）も読む（新経路が要求を無視して増分で組まないこと）。 */
     @Test
     void fullRebuildRequestReadsChangesOutsideTheLedger() {
-        try (StandaloneView sv = new StandaloneView("<style>body{margin:0}</style><div id=b style='width:100px;height:10px'></div>", W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost("<style>body{margin:0}</style><div id=b style='width:100px;height:10px'></div>", W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             sv.frame(1000, live, true);
             sv.ui().findNode("b").attrs.put("style", "width:50px;height:10px"); // 通知しない書き換え（台帳に載らない）
@@ -287,7 +287,7 @@ class V3ViewTest {
     void firstFrameAfterOpeningIsIdle() {
         StringBuilder rows = new StringBuilder("<ul>");
         for (int i = 0; i < 300; i++) rows.append("<li id=r").append(i).append(">row ").append(i).append("</li>");
-        try (StandaloneView sv = new StandaloneView(rows.append("</ul>").toString(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost sv = new StandaloneHost(rows.append("</ul>").toString(), W, H, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             Object opened = sv.ui().scene().root;
             int version = sv.ui().paintVersion();
@@ -298,13 +298,13 @@ class V3ViewTest {
         }
     }
 
-    private static com.nishiyu.enderframelib.core.paint.scene.SceneLocation box(StandaloneView sv, String id) {
+    private static com.nishiyu.enderframelib.core.paint.scene.SceneLocation box(StandaloneHost sv, String id) {
         HtmlNode n = sv.ui().findNode(id);
         return n == null ? null : sv.ui().locate(n);
     }
 
     /** ビューの面（{@code live}）が、同じ状態からゼロから新経路で描いた面と画素で一致すること。 */
-    private static void assertSame(String what, StandaloneView sv, SoftwareRenderBackend live) {
+    private static void assertSame(String what, StandaloneHost sv, SoftwareRenderBackend live) {
         EngineView ui = sv.ui();
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();

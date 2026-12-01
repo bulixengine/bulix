@@ -126,11 +126,11 @@ class InputPartsTest {
     void standaloneViewDoesNotHoverOrClickWhileThePointerIsCaptured() {
         String html = "<html><head><style>#b{width:100px;height:40px;background:#000}#b:hover{background:#fff}</style></head>"
                 + "<body style='margin:0'><button id='b' onclick='x'>b</button></body></html>";
-        try (StandaloneView v = new StandaloneView(html, 200, 100, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, 200, 100, FontResolver.FALLBACK)) {
             List<String> clicks = new ArrayList<>();
             v.root().getNodeById("b").addEventListener("click", e -> clicks.add("click"));
             List<String> moves = new ArrayList<>();
-            v.inputFocus().capturePointer((dx, dy) -> moves.add(dx + "," + dy));
+            v.input().focus().capturePointer((dx, dy) -> moves.add(dx + "," + dy));
             v.mouseMove(20, 20);
             v.mouseButton(true);
             v.mouseButton(false);

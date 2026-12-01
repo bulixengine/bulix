@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.demo;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.kernel.Clock;
@@ -54,7 +54,7 @@ public final class CatalogProfileMain {
         double[] ms = new double[rounds];
         for (int i = 0; i < rounds; i++) {
             long t0 = System.nanoTime();
-            StandaloneView view = new StandaloneView(html, W, H);
+            StandaloneHost view = new StandaloneHost(html, W, H);
             CatalogApp.wire(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
                  RenderBackend backend = new ProfilingRenderBackend(cpu)) {
@@ -73,7 +73,7 @@ public final class CatalogProfileMain {
     }
 
     private static void frames(String html, String scenario, int frames, boolean gl) {
-        StandaloneView view = new StandaloneView(html, W, H);
+        StandaloneHost view = new StandaloneHost(html, W, H);
         CatalogApp.wire(view);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -59,7 +59,7 @@ class GoldenFrameTest {
         return c.getValue();
     }
 
-    private static void record(Map<String, String> out, String name, StandaloneView v, SoftwareRenderBackend sw, long now) {
+    private static void record(Map<String, String> out, String name, StandaloneHost v, SoftwareRenderBackend sw, long now) {
         v.frame(now, sw, true);
         List<TestItem> items = TestItems.of(v.ui());
         out.put(name, Long.toHexString(pixelsHash(sw.pixmap().pixels())) + " "
@@ -72,7 +72,7 @@ class GoldenFrameTest {
         for (String doc : List.of("showcase", "large-list", "varied-list")) {
             String html = GpuBaselineTest.doc(doc);
             if (!doc.equals("showcase")) html = html.replace("</style>", " li:hover { background: #eef; }</style>");
-            try (StandaloneView v = new StandaloneView(html, 800, 600, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
                  SoftwareRenderBackend sw = new SoftwareRenderBackend(800, 600, 1f)) {
                 long t = T0;
                 record(out, doc + "/open", v, sw, t);
@@ -95,7 +95,7 @@ class GoldenFrameTest {
                 record(out, doc + "/scrollBack", v, sw, t += 16);
             }
             // スクロールの慣性は実時間に依るので、スクロールしない新しいビューで幅の変更と再構築を取る
-            try (StandaloneView v = new StandaloneView(html, 800, 600, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
                  SoftwareRenderBackend sw = new SoftwareRenderBackend(800, 600, 1f)) {
                 long t = T0;
                 v.frame(t, sw, true);

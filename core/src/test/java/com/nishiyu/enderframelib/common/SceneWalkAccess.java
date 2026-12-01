@@ -13,7 +13,7 @@ public final class SceneWalkAccess {
     private SceneWalkAccess() { }
 
     /** ビュー {@code v} の直近のフレームを {@code walker} でたどる（描き直す範囲は求めない）。 */
-    public static void walk(StandaloneView v, SceneWalker walker, long nowMs, Matrix2D frame, Painter painter) {
+    public static void walk(StandaloneHost v, SceneWalker walker, long nowMs, Matrix2D frame, Painter painter) {
         EngineView ui = v.ui();
         walker.run(prepared(ui.renderFrame(null, null, nowMs)), frame, painter, null);
     }
@@ -22,7 +22,7 @@ public final class SceneWalkAccess {
      * ビュー {@code v} の直近のフレームの描き直す範囲（描画器と同じ求め方）: {@code damage} に直近のシーンと今のスクロール量を渡してシーンの違いを
      * 求め、走査器でたどって補間・外の事情で変わる項目・重ね描きの範囲を足す。
      */
-    public static SceneDamage.Rects damage(StandaloneView v, SceneDamage damage, SceneWalker walker, long nowMs, Painter painter) {
+    public static SceneDamage.Rects damage(StandaloneHost v, SceneDamage damage, SceneWalker walker, long nowMs, Painter painter) {
         EngineView ui = v.ui();
         SceneDamage.Rects r = damage.next(ui.scene(), ui.dynamicState());
         walker.run(prepared(ui.renderFrame(null, null, nowMs)), Matrix2D.IDENTITY, painter, r);

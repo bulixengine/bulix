@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.node.ReplacedKind;
 import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -35,7 +35,7 @@ class CustomElementPainterTest {
     }
 
     private static List<TestItem> render(String html) {
-        StandaloneView view = new StandaloneView(html, 320, 240, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 320, 240, FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         return TestItems.of(view.ui());
     }

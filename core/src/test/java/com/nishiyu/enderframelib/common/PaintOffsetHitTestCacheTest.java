@@ -18,7 +18,7 @@ class PaintOffsetHitTestCacheTest {
                 + "#c{position:absolute;left:10px;top:200px;width:40px;height:40px}</style>"
                 + "<div id=\"b\"><div id=\"kb\" style=\"width:50px;height:50px;background:#c33\" onclick=\"x()\"></div></div>"
                 + "<div id=\"c\"><div id=\"kc\" style=\"width:40px;height:40px;background:#33c\" onclick=\"x()\"></div></div>";
-        StandaloneView view = new StandaloneView(html, 320, 320, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 320, 320, FontResolver.FALLBACK);
         try (var backend = new MutationScenario.NoDraw()) {
             long now = 1000;
             view.frame(now, backend, true);

@@ -20,7 +20,7 @@ class IntrinsicAndScrollOracleTest {
             """;
 
     private static void check(String legendClass, String bodyClass) {
-        try (StandaloneView v = new StandaloneView(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost v = new StandaloneHost(HTML, 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             if (legendClass != null) ((HtmlElement) v.root().getNodeById("lg")).setAttribute("class", legendClass);
             v.frame(1016, be, true);
@@ -39,7 +39,7 @@ class IntrinsicAndScrollOracleTest {
     @Test void legendPlainThenShrinkToFit() { check("row", "row fl"); }
 
     @Test void collapsedWhitespaceTextAddsNoScrollExtent() {
-        try (StandaloneView v = new StandaloneView("<div id=a><div id=b>q</div>\n</div><p>x</p>", 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
+        try (StandaloneHost v = new StandaloneHost("<div id=a><div id=b>q</div>\n</div><p>x</p>", 320, 240, FontResolver.FALLBACK); var be = new MutationScenario.NoDraw()) {
             v.frame(1000, be, true);
             var b = v.root().getNodeById("b");
             b.parent.removeChild(b);

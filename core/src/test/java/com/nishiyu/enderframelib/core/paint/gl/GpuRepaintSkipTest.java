@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -45,7 +45,7 @@ class GpuRepaintSkipTest {
     void skippedGpuFramesMatchAFreshGpuBackend() {
         requireGl();
         try (GpuSkipTwin twin = new GpuSkipTwin();
-             StandaloneView v = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             assertTrue(twin.step(v, t), "初めのフレームは描く");
             assertFalse(twin.step(v, t += 16), "何も変わらないフレームは描かない");
@@ -78,7 +78,7 @@ class GpuRepaintSkipTest {
         int frames, skipped;
         private boolean lastNeed;
 
-        boolean step(StandaloneView v, long now) {
+        boolean step(StandaloneHost v, long now) {
             v.frame(now, this, true);
             return lastNeed;
         }

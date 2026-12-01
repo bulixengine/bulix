@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.demo;
 import static com.nishiyu.enderframelib.api.ui.UI.onClick;
 
 import com.nishiyu.enderframelib.api.dom.Document;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.StandaloneViewer;
 import com.nishiyu.enderframelib.demo.three.Geometry;
 import com.nishiyu.enderframelib.demo.three.Material;
@@ -66,7 +66,7 @@ public final class Scene3DApp {
         StandaloneViewer.launch(a.toArray(new String[0]), Scene3DApp::wire);
     }
 
-    static void wire(StandaloneView view) {
+    static void wire(StandaloneHost view) {
         Document doc = view.document();
         Scene3D grid = Scene3D.of(view, "grid");
         Scene3D model = Scene3D.of(view, "model");

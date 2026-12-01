@@ -41,7 +41,7 @@ class PaintDomValuesTest {
     /** スタイルも寸法も変えない属性・入力の値・textarea の中身の変化が、次のフレームの表示リストに出る。 */
     @Test
     void attributeOnlyChangesReachThePaintedItems() {
-        try (StandaloneView sv = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -66,7 +66,7 @@ class PaintDomValuesTest {
     /** 属性だけの変化で作り直す描画の箱は、変わった箱と祖先だけ（台帳の祖先の照合ではなく、最新の箱の同一性で決まる）。 */
     @Test
     void attributeChangeRepaintsOnlyTheChangedBranch() {
-        try (StandaloneView sv = new StandaloneView(DOC, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -81,7 +81,7 @@ class PaintDomValuesTest {
     }
 
     /** ビューの直近の表示リストが、同じ DOM・同じ状態からゼロから組んだ新経路の表示リストと項目ごとに一致すること。 */
-    private static void assertSameAsFresh(String what, StandaloneView sv) {
+    private static void assertSameAsFresh(String what, StandaloneHost sv) {
         EngineView ui = sv.ui();
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();

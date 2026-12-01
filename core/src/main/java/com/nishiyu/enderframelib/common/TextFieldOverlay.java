@@ -17,7 +17,7 @@ import com.nishiyu.enderframelib.core.text.model.FontStyle;
  * 点からキャレットの位置を求める。
  *
  * <p>欄の文字はコアの描画（{@code TextRaster}）が、欄の項目の左上から {@link #PAD} だけ内側に、{@link #face} の書体で描く。
- * ここも同じ書体・同じ原点で位置を決めるので、描いた文字とキャレットがずれない。スタンドアロンのビュー（{@link StandaloneView}）と
+ * ここも同じ書体・同じ原点で位置を決めるので、描いた文字とキャレットがずれない。スタンドアロンのビュー（{@link StandaloneHost}）と
  * Minecraft の MOD の画面が、この同じ計算を使う（M3a で MOD の旧レンダラの欄の描き方を撤去した）。
  */
 public final class TextFieldOverlay {

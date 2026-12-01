@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -148,7 +148,7 @@ public class SceneWalkerTest {
                 + "#a{position:absolute;left:10px;top:10px;width:30px;height:20px;animation:c 1s linear infinite}"
                 + "#b{position:absolute;left:200px;top:60px;width:30px;height:20px;background:#0c0}</style><div id=a></div><div id=b></div>";
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 100);
-             StandaloneView v = new StandaloneView(html, 300, 100, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, 300, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             SceneWalker walker = new SceneWalker();
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
@@ -192,7 +192,7 @@ public class SceneWalkerTest {
      */
     @Test
     public void parentsComeFromTheTraversalNotTheItemKeys() throws Exception {
-        try (StandaloneView v = new StandaloneView("<html><body style='margin:0'><div id=a style='margin:20px;transform:rotate(30deg);"
+        try (StandaloneHost v = new StandaloneHost("<html><body style='margin:0'><div id=a style='margin:20px;transform:rotate(30deg);"
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
@@ -247,7 +247,7 @@ public class SceneWalkerTest {
         String html = "<style>body{margin:0}</style><div id=f style='filter:blur(1px);width:200px;height:60px'>"
                 + "<div id=z style='height:0'><div id=c style='width:40px;height:20px;background:#c33'></div></div></div>";
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 100);
-             StandaloneView v = new StandaloneView(html, 300, 100, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, 300, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             Recorder rec = new Recorder();
             rec.walker = new SceneWalker();
@@ -270,7 +270,7 @@ public class SceneWalkerTest {
         for (int i = 0; i < 10; i++) html.append("<div class=r style='background:#").append(i % 2 == 0 ? "c33" : "3c3").append("'>").append(i).append("</div>");
         html.append("</div><div id=x style='width:20px;height:12px;background:#00f'></div>");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
-             StandaloneView v = new StandaloneView(html.toString(), 300, 200, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html.toString(), 300, 200, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             v.mouseMove(50, 50);
@@ -329,7 +329,7 @@ public class SceneWalkerTest {
         for (int i = 0; i < 10; i++) html.append("<div class=r id=r").append(i).append(">").append(i).append("</div>");
         html.append("</div>");
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 200);
-             StandaloneView v = new StandaloneView(html.toString(), 300, 200, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html.toString(), 300, 200, FontResolver.FALLBACK)) {
             v.frame(1000L, backend, true);
             v.mouseMove(50, 50);
             v.scroll(0, -2);
