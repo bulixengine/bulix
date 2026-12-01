@@ -741,6 +741,20 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "描画の側の外から補間を進めた（補間の表は描画の側だけが書く。計画書 §3.6 M4-5b）");
     }
 
+    /**
+     * M4-6b: MOD の描画のコード（{@code client/renderer}）は、セッションの論理（描画キューの消化・再スタイルとレイアウト・テンプレート変数の更新）
+     * を走らせず、ビューの不変のフレームの値を読むだけ。論理は 1 フレームに 1 回、描画の前に {@code ClientWebManager#beginFrame}（と HUD の
+     * {@code WebHudRenderer#onFrameStart}）が行う。以前は描画のコードがそれぞれ描く前にセッションの準備と描画キューの消化を呼んでいた。
+     */
+    @Test
+    void modDrawCodeDoesNotRunSessionLogic() throws IOException {
+        Pattern logic = Pattern.compile("\\b(processRenderQueue|beginFrame|flushInvalidation|tickSessionLocalVariables|tickTemplateVariables|prepareFrame)\\s*\\(");
+        List<String> bad = new ArrayList<>();
+        Path draw = repoRoot().resolve("mod/src/main/java/com/nishiyu/enderframelib/client/renderer");
+        for (String hit : checkCodeLines(draw, logic)) bad.add("client/renderer/" + hit);
+        assertEquals(List.of(), bad, "MOD の描画のコードがセッションの論理を走らせた（描画の前の ClientWebManager#beginFrame で済ませる。計画書 §3.6 M4-6b）");
+    }
+
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
 
     /**
