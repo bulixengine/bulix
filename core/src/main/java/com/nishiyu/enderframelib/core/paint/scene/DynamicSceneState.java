@@ -1,29 +1,31 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 
 /**
  * {@link DisplayScene} の外に置く動的な描画状態（スクロール量・ビューポートの大きさ。M3b-2。計画書 §2.1-3 / §3.4）。
  * シーン木自体を書き換えずに、走査時にスクロール・sticky・アンカー追従の平行移動を加える。
+ *
+ * <p>描画の側へ渡すフレームの値なので不変（M4-5a）: スクロール量はライブの {@code ScrollState} ではなく、その時点の写し {@link ScrollOffsets}。</p>
  */
 public final class DynamicSceneState {
     /** {@code content-visibility: auto} の箱を関連範囲とみなすビューポート外余白（CSS px）。 */
     public static final float CONTENT_VISIBILITY_MARGIN = 640f;
 
-    public final ScrollState scroll;
+    public final ScrollOffsets scroll;
     public final float viewportW, viewportH;
     /** スクロール量を 0 として読むスクロールコンテナ（{@link #unscrolled}。走査器が中身を焼き込まずに組むとき）。 */
     private final java.util.Set<HtmlNode> unscrolled;
 
-    private DynamicSceneState(ScrollState scroll, float viewportW, float viewportH, java.util.Set<HtmlNode> unscrolled) {
-        this.scroll = scroll != null ? scroll : new ScrollState();
+    private DynamicSceneState(ScrollOffsets scroll, float viewportW, float viewportH, java.util.Set<HtmlNode> unscrolled) {
+        this.scroll = scroll != null ? scroll : ScrollOffsets.EMPTY;
         this.viewportW = viewportW;
         this.viewportH = viewportH;
         this.unscrolled = unscrolled;
     }
 
-    public static DynamicSceneState of(ScrollState scroll, float viewportW, float viewportH) {
+    public static DynamicSceneState of(ScrollOffsets scroll, float viewportW, float viewportH) {
         return new DynamicSceneState(scroll, viewportW, viewportH, java.util.Set.of());
     }
 

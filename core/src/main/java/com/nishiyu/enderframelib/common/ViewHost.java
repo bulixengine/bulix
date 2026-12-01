@@ -19,10 +19,6 @@ public interface ViewHost {
     default void invalidated() {
     }
 
-    /** フレームの値を読む前の準備（環境変数の更新や、溜まった描画要求の消化）。 */
-    default void beforeFrame() {
-    }
-
     /** 環境変数を使うテンプレート変数を更新する（文書を入れたとき）。 */
     default void tickLocalVariables(HtmlNode root) {
     }

@@ -126,7 +126,7 @@ class SceneWalkerRetainTest {
             v.mouseMove(50, 60);
             v.scroll(0, -2);
             v.frame(1500L, backend, true);
-            assertTrue(v.ui().dynamicState().scroll.snapshot().values().stream().anyMatch(xy -> xy[1] > 0f), "前提: 中身がスクロールした");
+            assertTrue(v.ui().dynamicState().scroll.asMap().values().stream().anyMatch(xy -> xy[1] > 0f), "前提: 中身がスクロールした");
             Object[] seen = {null};
             Rec scrolled = walk(v, walker, 1500L, (t, id) -> { seen[0] = t; return t == first.token ? RetainPlan.SKIP : RetainPlan.RECORD; });
             assertSame(first.token, seen[0], "スクロールだけで中身の印が変わった（スクロール量を中身に焼き込んだ）");

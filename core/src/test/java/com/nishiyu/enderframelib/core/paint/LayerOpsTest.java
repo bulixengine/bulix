@@ -50,11 +50,11 @@ class LayerOpsTest {
     }
 
     private static List<TestItem> items(Built b) {
-        return com.nishiyu.enderframelib.common.TestItems.of(b.scene, DynamicSceneState.of(new ScrollState(), W, H), b.doc.sheet.keyframes);
+        return com.nishiyu.enderframelib.common.TestItems.of(b.scene, DynamicSceneState.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
     }
 
     private static SceneLayer layer(Built b, String id) {
-        var loc = SceneQuery.locateById(b.scene, DynamicSceneState.of(new ScrollState(), W, H), id);
+        var loc = SceneQuery.locateById(b.scene, DynamicSceneState.of(new ScrollState().offsets(), W, H), id);
         assertNotNull(loc, id);
         return loc.layer();
     }

@@ -32,7 +32,6 @@ class EngineViewHostTest {
         boolean sceneWhenAttached = true;
 
         @Override public void invalidated() { calls.add("invalidated"); }
-        @Override public void beforeFrame() { calls.add("beforeFrame"); }
         @Override public void tickLocalVariables(HtmlNode root) { calls.add("tick"); }
         @Override public void initializeBindings(HtmlNode target) { calls.add("bind"); }
 
@@ -81,7 +80,7 @@ class EngineViewHostTest {
             host.calls.clear();
             v.renderFrame(null, null, 0L);
             v.hasFrame();
-            assertEquals(List.of("beforeFrame", "beforeFrame"), host.calls, "フレームの値を読む前にホストの準備");
+            assertEquals(List.of(), host.calls, "フレームの値を読むだけではホストの論理を走らせない（M4-5a。準備はホストが先に済ませる）");
         }
         assertTrue(host.calls.contains("closed"), "閉じたらホストへ知らせる");
     }

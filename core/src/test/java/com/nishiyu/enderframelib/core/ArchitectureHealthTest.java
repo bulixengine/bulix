@@ -396,6 +396,8 @@ class ArchitectureHealthTest {
         }
         // M4-4b: 窓のホスト（大きさ・クリップボード・描画ループだけ）と、窓の入力の振り分け
         for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
+        // M4-5a: 描画の側へ渡すスクロール量の不変の写しと、両方の側が読む口
+        for (String c : List.of("ScrollOffsets", "ScrollPositions")) out.add(main + "core/layout/model/" + c + ".java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -688,6 +690,32 @@ class ArchitectureHealthTest {
         Matcher m = HOST_INPUT_STATE.matcher(code);
         while (m.find()) bad.add(m.group(1));
         assertEquals(List.of(), bad, "窓のホストが入力の状態か入力の部品を直接持った（InputRouter へ渡す。計画書 §3.6 M4-4b）");
+    }
+
+    // ---- 10f. 描画の側はフレームの値だけを読む（M4-5a。計画書 §3.6） ----
+
+    /**
+     * 論理の側（ビュー・レイアウト・入力）が書き換える状態の型。描画の側（{@code core.paint}・core-gl・core-vulkan）はこれらを読まず、
+     * {@code EngineView#renderFrame} が作る不変のフレームの値（シーン・スクロール量の写し {@code ScrollOffsets}・平行移動の写し・重ね描き）
+     * だけを読む。以前はフレームの動的な値がビューのライブの {@code ScrollState} を持ち、描画器がフレームごとにそれを写していた。
+     * 3D のワールド（{@code Scene3DWorld}）の写しと補間の表の持ち主は M4-5b。
+     */
+    static final List<String> LOGIC_SIDE_STATE_TYPES = List.of("ScrollState", "EngineView", "InteractionState", "UiTimers", "ChangeLedger",
+            "LayoutCache", "V3Frame", "SmoothScrolls", "DomEdits", "FrameRequests", "ViewHost", "UiInput", "Scene3DWorlds", "BoxLayoutQuery");
+
+    @Test
+    void drawSideReadsOnlyTheFrameValues() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : List.of("core/src/main/java/com/nishiyu/enderframelib/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
+            for (String hit : checkTypeNames(repoRoot().resolve(root), LOGIC_SIDE_STATE_TYPES)) bad.add(root + "/" + hit);
+        }
+        for (Class<?> c : List.of(com.nishiyu.enderframelib.core.paint.RenderFrame.class, com.nishiyu.enderframelib.core.paint.SceneSource.class,
+                com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState.class)) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
+            }
+        }
+        assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
     }
 
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
