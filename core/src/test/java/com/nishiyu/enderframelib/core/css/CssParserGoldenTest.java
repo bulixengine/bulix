@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet.Specificity;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,7 +98,8 @@ public class CssParserGoldenTest {
 
     @Test
     public void testLonghandWinsOverShorthand() {
-        Map<String, String> raw = new HashMap<>();
+        // 宣言の順に重なる: 後に書いたロングハンドが前のショートハンドに勝つ
+        Map<String, String> raw = new LinkedHashMap<>();
         raw.put("margin", "10px");
         raw.put("margin-left", "99px");
 
@@ -139,7 +141,7 @@ public class CssParserGoldenTest {
 
     @Test
     public void testGapLonghandsAndGridAliases() {
-        Map<String, String> longhand = new HashMap<>();
+        Map<String, String> longhand = new LinkedHashMap<>();
         longhand.put("gap", "8px");
         longhand.put("column-gap", "20px");
         ComputedStyle s = StyleResolver.finalizeComputedStyle(longhand, null, null);

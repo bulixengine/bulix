@@ -77,7 +77,7 @@ public final class StyleSource {
         boolean isRoot = node.parent != null && node.parent.parent == null && "html".equalsIgnoreCase(node.tag);
         float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
         float rootLh = isRoot ? Float.NaN : rootLineHeight;
-        Map<String, String> raw = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
+        com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
         if (node.attrs.containsKey("hidden")) raw.put(CssProperty.DISPLAY, "none");
         ContainerBox container = scope.nearestSizeContainer(node.parent); // cqw などの単位の基準
         ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
@@ -88,9 +88,9 @@ public final class StyleSource {
             anim.observe(node, before == null ? null : new ComputedStyle(before), cs, p, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
             if (!values.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す
-                Map<String, String> animated = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
+                com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
                 if (node.attrs.containsKey("hidden")) animated.put(CssProperty.DISPLAY, "none");
-                animated.putAll(values);
+                values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
                         rootFont, rootLh, viewportW, viewportH, container);
             }

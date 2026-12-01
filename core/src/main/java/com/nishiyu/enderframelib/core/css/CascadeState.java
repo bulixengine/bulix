@@ -5,9 +5,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * カスケードを重ねていく途中の状態（M5-8a で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
@@ -17,13 +15,13 @@ import java.util.Map;
  * {@link Style#fromSource}）。{@code --*} だけは {@code var()} の参照先なので、親の表を共有して始める。</p>
  */
 final class CascadeState {
-    private final Map<String, String> result;
-    private final Map<String, String> uaValues;
-    private final Map<String, String> userValues;
+    private final StyleTable result;
+    private final StyleTable uaValues;
+    private final StyleTable userValues;
     private final Style parent;
 
     /** 現在のレイヤー（と重要度・オリジン）の始まりの時点の結果。{@code revert-layer} の巻き戻し先。 */
-    private Map<String, String> layerBase;
+    private StyleTable layerBase;
     private CascadeOrigin currentOrigin;
     private int currentLayer;
     private boolean currentImportant;
@@ -33,18 +31,18 @@ final class CascadeState {
      * @param uaValues   UA オリジンの宣言だけで重ねた結果（{@code revert} の巻き戻し先）。巻き戻しを追わないなら null
      * @param userValues UA とユーザーのオリジンの宣言で重ねた結果。巻き戻しを追わないなら null
      */
-    CascadeState(Map<String, String> result, Map<String, String> uaValues, Map<String, String> userValues, Style parent) {
+    CascadeState(StyleTable result, StyleTable uaValues, StyleTable userValues, Style parent) {
         this.result = result;
         this.uaValues = uaValues;
         this.userValues = userValues;
         this.parent = parent;
-        this.layerBase = uaValues != null ? StyleTable.copyOf(result) : null;
+        this.layerBase = uaValues != null ? result.copy() : null;
     }
 
     void apply(StyleRule rule) {
         StyleSheet.Specificity s = rule.specificity;
         if (!started || s.origin() != currentOrigin || s.layer() != currentLayer || s.important() != currentImportant) {
-            if (uaValues != null) layerBase = StyleTable.copyOf(result);
+            if (uaValues != null) layerBase = result.copy();
             currentOrigin = s.origin();
             currentLayer = s.layer();
             currentImportant = s.important();
@@ -70,7 +68,7 @@ final class CascadeState {
     void applyInline(CompiledDeclarations declarations) {
         if (declarations == null) return;
         if (currentOrigin != CascadeOrigin.AUTHOR || currentLayer != StyleSheet.LayerTree.UNLAYERED) {
-            if (uaValues != null) layerBase = StyleTable.copyOf(result);
+            if (uaValues != null) layerBase = result.copy();
             currentOrigin = CascadeOrigin.AUTHOR;
             currentLayer = StyleSheet.LayerTree.UNLAYERED;
         }
@@ -97,13 +95,13 @@ final class CascadeState {
      * 継承しないプロパティは親から受け取らず、初期値があれば初期値から始める。継承するプロパティは
      * 親が値を持っていなければ初期値から始める。
      */
-    private static void applyRegisteredInitialValues(Map<String, String> result, StyleSheet sheet) {
+    private static void applyRegisteredInitialValues(StyleTable result, StyleSheet sheet) {
         if (sheet == null || sheet.registeredProperties.isEmpty()) return;
         for (CustomPropertyRegistration registration : sheet.registeredProperties.values()) {
             String name = registration.name();
-            if (!registration.inherits()) result.remove(name);
-            if (!result.containsKey(name) && registration.initialValue() != null) {
-                result.put(name, registration.initialValue());
+            if (!registration.inherits()) result.removeExtra(name);
+            if (result.custom(name) == null && registration.initialValue() != null) {
+                result.putExtra(name, registration.initialValue());
             }
         }
     }
@@ -119,10 +117,8 @@ final class CascadeState {
      *                     null（UA 自身の {@code revert} は {@code unset} になる）
      * @param layerBase    {@code revert-layer} の巻き戻し先（今のレイヤーの始まりの時点の結果）
      */
-    private static void applyDeclarations(Map<String, String> target, CompiledDeclarations decls,
-                                          Map<String, String> revertSource, Map<String, String> layerBase,
-                                          Style parent) {
-        StyleTable table = target instanceof StyleTable t ? t : null;
+    private static void applyDeclarations(StyleTable target, CompiledDeclarations decls,
+                                          StyleTable revertSource, StyleTable layerBase, Style parent) {
         for (int i = 0; i < decls.n; i++) {
             String key = decls.names[i];
             CssWideKeyword keyword = decls.wide[i];
@@ -132,35 +128,40 @@ final class CascadeState {
                 continue;
             }
             if (keyword == CssWideKeyword.REVERT && revertSource != null) {
-                revert(target, key, revertSource);
+                revert(target, i, decls, revertSource);
                 continue;
             }
             if (keyword == CssWideKeyword.REVERT_LAYER) {
-                revert(target, key, layerBase);
+                revert(target, i, decls, layerBase);
                 continue;
             }
-            // 解釈できないショートハンド・色は宣言ごと無効（先行するロングハンドを消さない）。判定は解析時に済んでいる
+            // 不正な値は宣言ごと無効（先行するロングハンドを消さない）。判定は解析時に済んでいる
             if (decls.invalid[i]) continue;
 
             int[] subIds = decls.subIds[i];
             if (subIds.length != 0) {
                 String[] subNames = decls.subNames[i];
                 for (int j = 0; j < subIds.length; j++) {
-                    if (table != null && subIds[j] >= 0) table.putById(subIds[j], null, false);
-                    else target.remove(subNames[j]);
+                    if (subIds[j] >= 0) target.remove(subIds[j]);
+                    else target.removeExtra(subNames[j]);
                 }
             }
-            if (keyword != CssWideKeyword.REVERT && LogicalProperties.apply(target, key, decls.values[i], parent)) continue;
             int id = decls.ids[i];
-            if (table != null && id >= 0) {
-                if (keyword != null) table.mayHaveWideKeyword = true;
-                if (keyword == CssWideKeyword.REVERT) table.putById(id, "unset", false);
-                else table.putById(id, decls.values[i], decls.viewport[i]);
-            } else {
-                target.put(key, keyword == CssWideKeyword.REVERT ? "unset" : decls.values[i]);
+            Shorthands.Expansion expansion = decls.expanded[i];
+            if (expansion != null) {
+                if (id >= 0) target.remove(id);
+                target.writeAll(expansion);
+                continue;
             }
+            SpecifiedValue value = keyword == CssWideKeyword.REVERT ? UNSET : decls.values[i];
+            if (keyword != CssWideKeyword.REVERT && LogicalProperties.apply(target, key, value.text, parent)) continue;
+            if (id >= 0) target.put(id, value);
+            else target.putExtra(key, value.text);
         }
     }
+
+    /** UA 自身の {@code revert}（巻き戻すオリジンが無い）は {@code unset}。 */
+    private static final SpecifiedValue UNSET = SpecifiedValue.of(ComputedStyle.CssPropertyId.NONE, "unset");
 
     /** 色の型のプロパティなら、値が色として解けるか。色の型でなければ常に真。 */
     static boolean isValidColorValue(PropertyRegistry.Property p, String key, String value) {
@@ -170,28 +171,34 @@ final class CascadeState {
         return ColorParser.isColor(value);
     }
 
-    private static void revert(Map<String, String> target, String key, Map<String, String> source) {
-        List<String> keys = new ArrayList<>();
-        keys.add(key);
-        keys.addAll(PropertyRegistry.subproperties(key));
-        for (String k : keys) {
-            String v = source.get(k);
-            if (v != null) target.put(k, v);
-            else target.remove(k);
-        }
+    /** 宣言 {@code i} のプロパティ（ショートハンドならサブプロパティも）を {@code source} の値へ戻す。 */
+    private static void revert(StyleTable target, int i, CompiledDeclarations decls, StyleTable source) {
+        revertOne(target, decls.ids[i], decls.names[i], source);
+        int[] subIds = decls.subIds[i];
+        for (int j = 0; j < subIds.length; j++) revertOne(target, subIds[j], decls.subNames[i][j], source);
+    }
+
+    private static void revertOne(StyleTable target, int id, String name, StyleTable source) {
+        if (id >= 0) target.put(id, source.value(id));
+        else target.putExtra(name, source.custom(name));
     }
 
     /** {@code all} はカスタムプロパティと {@code direction} 以外のすべてを書き換える。 */
-    private static void applyAll(Map<String, String> target, CssWideKeyword keyword,
-                                 Map<String, String> revertSource, Map<String, String> layerBase,
-                                 Style parent) {
-        target.keySet().removeIf(k -> !k.startsWith("--") && !"direction".equals(k));
-        Map<String, String> source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
+    private static void applyAll(StyleTable target, CssWideKeyword keyword,
+                                 StyleTable revertSource, StyleTable layerBase, Style parent) {
+        target.clearForAll();
+        StyleTable source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
                 : keyword == CssWideKeyword.REVERT ? revertSource : null;
+        int direction = CssPropertyIndex.DIRECTION;
         if (source != null) {
-            source.forEach((k, v) -> {
-                if (!k.startsWith("--") && !"direction".equals(k)) target.put(k, v);
-            });
+            for (int id = 0; id < source.values.length; id++) {
+                if (id != direction && source.values[id] != null) target.put(id, source.values[id]);
+            }
+            if (source.extras != null) {
+                source.extras.forEach((k, v) -> {
+                    if (!k.startsWith("--")) target.putExtra(k, v);
+                });
+            }
             return;
         }
         for (String longhand : PropertyRegistry.allLonghands()) {
@@ -215,12 +222,10 @@ final class CascadeState {
      * 何が壊れていたか: 以前は作者の border / background / padding がそのまま部品の見た目と大きさに効き、
      * Chrome と違って見えた。
      */
-    static void adjustForAppearance(HtmlNode node, Map<String, String> result, Map<String, String> uaValues) {
-        boolean toggle = StyleResolver.isNativeToggle(node, result);
-        if (!toggle && !StyleResolver.isNativeRange(node, result)) return;
-        // UA の宣言はショートハンド（border など）のまま入っているので、展開してから辺ごとの色を読む
-        Map<String, String> ua = StyleTable.copyOf(uaValues);
-        PropertyRegistry.expandShorthands(ua);
+    static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues) {
+        boolean toggle = StyleResolver.isNativeToggle(node, result.get(CssProperty.APPEARANCE));
+        if (!toggle && !StyleResolver.isNativeRange(node, result.get(CssProperty.APPEARANCE))) return;
+        // UA の宣言は解析のときにロングハンドへ展開してあるので、辺ごとの色をそのまま読む
         for (int i = 0; i < 4; i++) {
             String side = SIDES[i];
             if (toggle) {
@@ -228,7 +233,7 @@ final class CascadeState {
                 result.put("padding-" + side, "0px");
                 result.put("border-" + CORNERS[i] + "-radius", "0px");
             }
-            String uaColor = ua.get("border-" + side + "-color");
+            String uaColor = uaValues.get("border-" + side + "-color");
             if (uaColor != null) result.put("border-" + side + "-color", uaColor);
         }
     }

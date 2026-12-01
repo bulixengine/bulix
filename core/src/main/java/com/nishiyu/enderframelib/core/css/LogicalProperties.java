@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import java.util.Map;
-
 /**
  * 論理プロパティ（CSS Logical Properties 1）を物理プロパティへ写す（M5-8a で {@code StyleResolver} から分けた）。
  *
@@ -13,7 +11,7 @@ final class LogicalProperties {
     private LogicalProperties() {}
 
     /** 論理プロパティなら物理プロパティへ写して書き、真を返す。論理プロパティでなければ何もせず偽。 */
-    static boolean apply(Map<String, String> target, String key, String value, Style parent) {
+    static boolean apply(StyleTable target, String key, String value, Style parent) {
         if (key == null || value == null || key.length() < 9) return false;
         int dash = key.indexOf("-inline");
         boolean inline = dash >= 0;
@@ -69,13 +67,13 @@ final class LogicalProperties {
     }
 
     /** 要素の宣言、無ければ親の継承値の {@code writing-mode}。 */
-    private static String writingMode(Map<String, String> target, Style parent) {
+    private static String writingMode(StyleTable target, Style parent) {
         String declared = target.get(CssProperty.WRITING_MODE);
         return declared != null || parent == null ? declared : parent.inherited.writingMode;
     }
 
     /** 論理の軸の {始点, 終点} の物理の辺（top / right / bottom / left）。 */
-    private static String[] physicalSides(Map<String, String> s, Style parent, boolean inline) {
+    private static String[] physicalSides(StyleTable s, Style parent, boolean inline) {
         int flow = WritingModes.flowOf(writingMode(s, parent));
         String dir = s.get(CssProperty.DIRECTION);
         if (dir == null && parent != null) dir = parent.inherited.direction;

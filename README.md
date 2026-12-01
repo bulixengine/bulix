@@ -126,7 +126,7 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 
 Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest` and `WptReftestRatchetTest` (see [FIDELITY.md](docs/FIDELITY.md)):
 - On the tracked 260-pair WPT reftest subset, **170 pass (65%)**: Flexbox 110/120, Grid 29/80 (46 of the 80 grid pairs are `grid-lanes`, which is out of scope), Text 31/60 (`WptV3BaselineTest`).
-- CSS parsing and computed values: 2,790 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are not validated at parse time yet, so tests that expect invalid values to be dropped do not pass.
+- CSS parsing and computed values: 3,009 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time for shorthands, colors, and keyword-only properties (356 of 2,563 invalid-value cases are dropped as required); values of other properties are not validated yet, and syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
 
 ---
 

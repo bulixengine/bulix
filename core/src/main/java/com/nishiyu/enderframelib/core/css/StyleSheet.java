@@ -40,8 +40,8 @@ public class StyleSheet {
     public final Map<String, PositionTryRule> positionTryRules = new LinkedHashMap<>();
     public final LayerTree layers = new LayerTree();
 
-    private RuleIndex index;
-    private int indexedVersion = -1;
+    final DeclarationMemo declarationMemo = new DeclarationMemo(); // 宣言の解析の記憶（style 属性が引く。§2.3 の L1。M5-8b）
+    private RuleIndex index; private int indexedVersion = -1;
     private CssParser.MediaEnvironment mediaEnvironment = CssParser.MediaEnvironment.of(0, 0);
 
     /** 規則を引くための索引。規則が変わっていれば作り直す。 */

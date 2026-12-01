@@ -1,87 +1,78 @@
 package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
+
 import java.util.Map;
 
 /**
- * 規則の宣言を、カスケードで使う形に <b>解析時に 1 回だけ</b> 前処理した表（宣言の事前コンパイル）。
+ * 規則の宣言を、カスケードで使う形に <b>解析時に 1 回だけ</b> 前処理した表（M5-8b で値を型付きにした）。
  *
- * 以前は宣言を適用するたびに、値の全域キーワード判定・{@code var(} の有無・ショートハンドの展開の成否・色の構文検査・
- * 名前でのレジストリ引き・サブプロパティの列挙をやり直していた。これらは宣言の（名前, 値）だけで決まり、
- * 要素や状態には依らないので、ここで宣言ごとに配列へ詰めておき、適用は添字で書き込むだけにする。
+ * <p>値は {@link SpecifiedValue}（型付きの指定値）にし、展開するショートハンドはロングハンドへ展開しておく（{@link Shorthands}）。
+ * 適用は添字で書き込むだけで、要素ごとに値の文字列を解かない。これらは宣言の（名前, 値）だけで決まり、要素や状態には依らない。</p>
+ *
+ * <p>解析のときに不正な値は {@link #accepts} が捨てる（CSS Syntax 3 §5.4.4: 宣言は解析のときに捨てるので、同じ規則の前の宣言が
+ * 残る）。ここに届いた不正な値（ホストが直に書いた表など）も {@link #invalid} で読み飛ばす。</p>
  */
 final class CompiledDeclarations {
-    static final CompiledDeclarations EMPTY = new CompiledDeclarations(0);
+    static final CompiledDeclarations EMPTY = new CompiledDeclarations(Map.of(), null);
 
     final int n;
     final String[] names;
-    final String[] values;
+    /** 宣言の値（型付き）。展開したショートハンドでは宣言そのものの値（{@code revert} の判定と {@link #expanded} の元）。 */
+    final SpecifiedValue[] values;
     /** 登録済みプロパティの添字。登録に無い名前は {@code ComputedStyle.CssPropertyId.NONE}。 */
     final int[] ids;
     /** 値が CSS 全域キーワードならその種別、でなければ null。 */
     final CssWideKeyword[] wide;
     /** 名前が {@code all} か。 */
     final boolean[] isAll;
-    /** 通常の値として無効（解釈できないショートハンド・色）で、適用せず読み飛ばす宣言か。 */
+    /** 通常の値として無効で、適用せず読み飛ばす宣言か。 */
     final boolean[] invalid;
-    /** ショートハンドが先行するロングハンドを消すために列挙するサブプロパティ（無ければ長さ 0）。 */
+    /** ショートハンドが先行するロングハンド（入れ子のショートハンドを含む）を消すために列挙するサブプロパティ（無ければ長さ 0）。 */
     final String[][] subNames;
     final int[][] subIds;
-    /** 値がビューポート基準の単位・{@code var()}・{@code env()} を使うか（{@link ViewportUnits#inValue}。適用のたびに走査し直さない）。 */
-    final boolean[] viewport;
+    /** 解析のときに展開したショートハンドのロングハンド（展開しない宣言は null）。 */
+    final Shorthands.Expansion[] expanded;
     /** 値の先頭が {@code revert} の宣言を含むか（{@link StyleResolver} が巻き戻し先の追跡を要するかの保守的な判定）。 */
     final boolean mentionsRevert;
 
-    private CompiledDeclarations(int n) {
-        this.n = n;
-        names = new String[n];
-        values = new String[n];
-        ids = new int[n];
-        wide = new CssWideKeyword[n];
-        isAll = new boolean[n];
-        invalid = new boolean[n];
-        subNames = new String[n][];
-        subIds = new int[n][];
-        viewport = new boolean[n];
-        mentionsRevert = false;
-    }
-
-    private CompiledDeclarations(Map<String, String> decls) {
+    private CompiledDeclarations(Map<String, String> decls, DeclarationMemo memo) {
         int n = decls.size();
         this.n = n;
         names = new String[n];
-        values = new String[n];
+        values = new SpecifiedValue[n];
         ids = new int[n];
         wide = new CssWideKeyword[n];
         isAll = new boolean[n];
         invalid = new boolean[n];
         subNames = new String[n][];
         subIds = new int[n][];
-        viewport = new boolean[n];
+        expanded = new Shorthands.Expansion[n];
         boolean revert = false;
         int i = 0;
         for (Map.Entry<String, String> e : decls.entrySet()) {
             String key = e.getKey();
-            String value = e.getValue();
+            String text = e.getValue() != null ? e.getValue() : "";
+            int id = ComputedStyle.idOf(key);
             names[i] = key;
-            values[i] = value;
-            ids[i] = ComputedStyle.idOf(key);
-            wide[i] = CssWideKeyword.of(value);
+            ids[i] = id;
+            values[i] = memo != null ? memo.value(id, text) : SpecifiedValue.of(id, text);
+            wide[i] = values[i].wide;
             isAll[i] = "all".equals(key);
-            viewport[i] = ViewportUnits.inValue(value);
-            if (value != null && value.trim().regionMatches(true, 0, "revert", 0, 6)) revert = true;
+            if (text.trim().regionMatches(true, 0, "revert", 0, 6)) revert = true;
             if (!isAll[i]) {
-                PropertyRegistry.Property p = PropertyRegistry.get(key);
-                if (wide[i] == null && value != null && !value.contains("var(")) {
-                    invalid[i] = (p != null && p.expander() != null && p.expander().apply(value.trim()).isEmpty())
-                            || !CascadeState.isValidColorValue(p, key, value);
+                subNames[i] = id >= 0 ? SUB_NAMES[id] : subNamesOf(key);
+                subIds[i] = id >= 0 ? SUB_IDS[id] : idsOf(subNames[i]);
+                if (Shorthands.expands(id) && wide[i] != CssWideKeyword.REVERT && wide[i] != CssWideKeyword.REVERT_LAYER
+                        && !values[i].hasVar) {
+                    // 展開できるかが受け取るかの答え（展開を 2 度解かない）
+                    expanded[i] = memo != null ? memo.expansion(id, text) : Shorthands.expand(id, text);
+                    invalid[i] = expanded[i].isEmpty();
+                    if (invalid[i]) expanded[i] = null;
+                } else {
+                    invalid[i] = !accepts(key, text);
                 }
-                var subs = PropertyRegistry.subproperties(key);
-                String[] sn = subs.toArray(new String[0]);
-                int[] si = new int[sn.length];
-                for (int j = 0; j < sn.length; j++) si[j] = ComputedStyle.idOf(sn[j]);
-                subNames[i] = sn;
-                subIds[i] = si;
             }
             i++;
         }
@@ -89,6 +80,67 @@ final class CompiledDeclarations {
     }
 
     static CompiledDeclarations of(Map<String, String> decls) {
-        return decls == null || decls.isEmpty() ? EMPTY : new CompiledDeclarations(decls);
+        return of(decls, null);
+    }
+
+    /** 値と展開を文書の記憶 {@code memo}（null なら作るだけ）から引いて前処理する（要素ごとの {@code style} 属性）。 */
+    static CompiledDeclarations of(Map<String, String> decls, DeclarationMemo memo) {
+        return decls == null || decls.isEmpty() ? EMPTY : new CompiledDeclarations(decls, memo);
+    }
+
+    /** 添字ごとのサブプロパティ（宣言ごとに写さない。静的初期化で作った後は読むだけ）。 */
+    private static final String[][] SUB_NAMES = new String[ComputedStyle.CssPropertyId.count()][];
+    private static final int[][] SUB_IDS = new int[SUB_NAMES.length][];
+
+    static {
+        for (int id = 0; id < SUB_NAMES.length; id++) {
+            SUB_NAMES[id] = subNamesOf(ComputedStyle.CssPropertyId.name(id));
+            SUB_IDS[id] = idsOf(SUB_NAMES[id]);
+        }
+    }
+
+    private static String[] subNamesOf(String key) {
+        return PropertyRegistry.subproperties(key).toArray(new String[0]);
+    }
+
+    private static int[] idsOf(String[] names) {
+        int[] ids = new int[names.length];
+        for (int j = 0; j < names.length; j++) ids[j] = ComputedStyle.idOf(names[j]);
+        return ids;
+    }
+
+    /**
+     * 宣言 {@code name: value} を受け取るか（解析のときの棄却）。CSS 全域キーワードと {@code var()} を含む値は置き換えるまで
+     * 分からないので受け取る。解けないショートハンド・色の型のプロパティの色でない値・キーワードだけを取るプロパティの知らない語を捨てる。
+     */
+    static boolean accepts(String name, String value) {
+        if (value == null) return false;
+        if (CssWideKeyword.of(value) != null || value.contains("var(")) return true;
+        int id = ComputedStyle.idOf(name);
+        if (id < 0) return true;
+        if (Shorthands.expands(id)) return Shorthands.accepts(id, value);
+        PropertyRegistry.Property p = PropertyRegistry.get(name);
+        if (!CascadeState.isValidColorValue(p, name, value)) return false;
+        return p.keywords() == null || acceptsKeyword(p, value);
+    }
+
+    /**
+     * 解析した宣言を、宣言の順の表 {@code target} へ入れる（規則・style 属性の解析の共通の口）。不正な値は捨てるので、同じ名前の前の宣言が
+     * 残る（CSS Syntax 3 §5.4.4）。受け取った宣言は、同じ名前の前の宣言を外して後ろへ置く（後に書いた宣言の位置で重なる）。
+     */
+    static void declare(Map<String, String> target, String name, String value) {
+        if (!accepts(name, value)) return;
+        target.remove(name);
+        target.put(name, value);
+    }
+
+    /** {@code var()} を置き換えた値が受け取れるか（算出のときに無効なら {@code unset}。CSS Variables 1 §3.1）。 */
+    static boolean acceptsSubstituted(int id, String value) {
+        return id < 0 || accepts(ComputedStyle.CssPropertyId.name(id), value);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean acceptsKeyword(PropertyRegistry.Property p, String value) {
+        return CssKeywords.parse((Class) p.keywords(), value) != null;
     }
 }

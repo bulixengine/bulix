@@ -144,11 +144,15 @@ class ArchitectureHealthTest {
             "dom/node/ChangeLedger", "dom/StyleInvalidation", "css/InvalidationSets",
             "layout/fragment/LayoutCache", "paint/scene/PrevLayers", "text/model/TextMemo",
             "paint/SceneDamage", "paint/FrameDamage", "paint/LayerFrames", "paint/software/DamageRegion", "paint/software/DirtyRect",
-            "paint/software/ScrollRetain", "paint/RetainPlan", "paint/OutsideSceneRecord", "paint/WalkMotion");
+            "paint/software/ScrollRetain", "paint/RetainPlan", "paint/OutsideSceneRecord", "paint/WalkMotion", "css/DeclarationMemo");
     /** 名前が増分・キャッシュの形でも数えない資源の置き場（全部を作り直すエンジンも持つ字形・画像の置き場）。 */
     static final Set<String> RESOURCE_CACHES = Set.of("paint/software/GlyphCache", "paint/gpu/ImageTextureCache");
-    /** 一覧の行数の合計の上限（M3b-5a の実測 2,597 行。M5-8a で ShareCache を消し、M5-7 の 4 行と合わせて 2,423 行）。増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。 */
-    static final int MAX_INCREMENTAL_ONLY_LINES = 2_423;
+    /**
+     * 一覧の行数の合計の上限（M3b-5a の実測 2,597 行。M5-8a で ShareCache を消し、M5-7 の 4 行と合わせて 2,423 行。M5-8b で、数えていなかった
+     * 要素ごとの展開のプロセス共有の記憶 ShorthandPlan.CACHE を文書の宣言の記憶 DeclarationMemo〈§2.3 の L1〉に置き換え、その 37 行を足した）。
+     * 増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。
+     */
+    static final int MAX_INCREMENTAL_ONLY_LINES = 2_460;
     private static final Pattern INCREMENTAL_NAME = Pattern.compile(
             "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
 
@@ -402,6 +406,10 @@ class ArchitectureHealthTest {
         for (String c : List.of("Scene3DSnapshot", "Scene3DSnapshots")) out.add(main + "core/scene3d/" + c + ".java");
         // M5-8a: カスケードを役割で分けた部品（継承は型付きの群で渡し、文字列の経路と ThreadLocal<ShareCache> を消した）
         for (String c : List.of("StyleResolver", "CascadeState", "LogicalProperties", "StyleFinalizer", "VarResolver", "ViewportUnits")) {
+            out.add(main + "core/css/" + c + ".java");
+        }
+        // M5-8b: 宣言を解析のときに型付きにした値・解析のときのショートハンドの展開・算出値の字句の置き換え（要素ごとの展開 ShorthandPlan を消した）
+        for (String c : List.of("SpecifiedValue", "Shorthands", "UnitText", "StyleTable", "CompiledDeclarations", "DeclarationMemo")) {
             out.add(main + "core/css/" + c + ".java");
         }
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
@@ -1175,7 +1183,8 @@ class ArchitectureHealthTest {
             "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
             "AwtFontResolver", "StickyShift", "ScrollContentInfo",
-            "StandaloneView"); // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
+            "StandaloneView", // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
+            "ShorthandPlan"); // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {

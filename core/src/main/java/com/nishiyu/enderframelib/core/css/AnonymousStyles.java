@@ -21,7 +21,8 @@ public final class AnonymousStyles {
 
     private static BoxGeomStyle box(String display) {
         return BoxGeomStyle.of(new StyleReader.Source() {
-            @Override public String get(int id) { return id == CssPropertyIndex.DISPLAY ? display : null; }
+            private final SpecifiedValue value = SpecifiedValue.of(CssPropertyIndex.DISPLAY, display);
+            @Override public SpecifiedValue value(int id) { return id == CssPropertyIndex.DISPLAY ? value : null; }
             @Override public float fontSizePx() { return ComputedStyle.DEFAULT_FONT_SIZE; }
             @Override public float rootFontSizePx() { return ComputedStyle.DEFAULT_FONT_SIZE; }
         });

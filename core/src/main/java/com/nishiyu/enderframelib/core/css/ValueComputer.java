@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
+import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
 
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
@@ -99,48 +100,39 @@ final class ValueComputer {
     }
 
     /**
-     * 算出値を決める。作業表（{@link StyleTable}）なら、プロパティを名前ではなく添字で配列から直接読み書きする。
-     * 素のマップ（テストや埋め込み側が直に渡すもの）は作業表に写して算出し、結果を書き戻す。
+     * 算出値を決める。値は解析のときに型付きにした {@link SpecifiedValue} で、算出で書き換わり得るか（単位・{@code currentcolor}・
+     * {@code line-height} の %）は値が知っているので、書き換えない値の文字列は走査しない（M5-8b）。
      */
-    static void compute(Map<String, String> style, Context ctx) {
-        if (style instanceof StyleTable table) {
-            computeTable(table, ctx);
-            return;
-        }
-        StyleTable table = StyleTable.copyOf(style);
-        computeTable(table, ctx);
-        style.clear();
-        style.putAll(table);
-    }
-
-    private static void computeTable(StyleTable style, Context ctx) {
+    static void compute(StyleTable style, Context ctx) {
         resolveCssWideKeywords(style, ctx);
-        String[] v = style.values;
+        SpecifiedValue[] v = style.values;
         resolveMatchParent(style, ctx);
 
-        String fontSize = style.textById(CssPropertyIndex.FONT_SIZE);
+        SpecifiedValue fontSize = v[CssPropertyIndex.FONT_SIZE];
         float ownFontSize = ctx.parentFontSize();
         if (fontSize != null) {
             ownFontSize = resolveFontSize(fontSize, ctx);
-            style.putById(CssPropertyIndex.FONT_SIZE, px(ownFontSize), false);
+            style.put(CssPropertyIndex.FONT_SIZE, SpecifiedValue.computed(CssPropertyIndex.FONT_SIZE, px(ownFontSize)));
         }
 
-        if (KeywordMatch.is(style.textById(CssPropertyIndex.COLOR), "currentcolor")) {
+        SpecifiedValue color = v[CssPropertyIndex.COLOR];
+        if (color != null && KeywordMatch.is(color.text, "currentcolor")) {
             putInheritedOrInitial(style, CssPropertyIndex.COLOR, ctx);
         }
 
-        Metrics metrics = unitMetrics(style, ctx, ownFontSize);
+        Metrics metrics = null; // 書き換える値があるときだけ組む（ch・ex の書体を引く部品を含む）
         String ownColor = style.textById(CssPropertyIndex.COLOR); // currentcolor の置き換えは、color を解く前の値で
 
         // 表は要素が宣言した値だけを持つ（M5-8a）。継承する値は親が算出済みで、群を組むときに型付きのまま写すので、ここでは解かない
         for (int id = 0; id < v.length; id++) {
-            String raw = v[id];
+            SpecifiedValue raw = v[id];
             if (raw == null || id == CssPropertyIndex.FONT_SIZE) continue;
-            String done = finishValue(raw, id == CssPropertyIndex.LINE_HEIGHT, id == CssPropertyIndex.COLOR, OPAQUE_BY_ID[id],
-                    ownFontSize, metrics, ownColor, ctx);
-            if (!done.equals(raw)) {
-                v[id] = done;
-            }
+            boolean lineHeightPercent = id == CssPropertyIndex.LINE_HEIGHT && raw.text.trim().endsWith("%");
+            boolean replaceColor = raw.currentColor && id != CssPropertyIndex.COLOR;
+            if (!lineHeightPercent && !replaceColor && (!raw.absolutize || OPAQUE_BY_ID[id])) continue;
+            if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
+            String done = finishValue(raw.text, lineHeightPercent, replaceColor, OPAQUE_BY_ID[id], ownFontSize, metrics, ownColor, ctx);
+            if (!done.equals(raw.text)) style.put(id, SpecifiedValue.computed(id, done));
         }
         // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない（親から共有したまま書き換えていない表は {@code --*} だけ）
         if (style.extras != null && !style.extrasFromParent) {
@@ -148,14 +140,16 @@ final class ValueComputer {
                 if (key.startsWith("--")) continue;
                 String value = style.extras.get(key);
                 if (value == null) continue;
-                String done = finishValue(value, CssProperty.LINE_HEIGHT.equals(key), CssProperty.COLOR.equals(key),
-                        OPAQUE_PROPERTIES.contains(key), ownFontSize, metrics, ownColor, ctx);
-                style.put(key, done);
+                boolean lineHeightPercent = CssProperty.LINE_HEIGHT.equals(key) && value.trim().endsWith("%");
+                boolean replaceColor = !CssProperty.COLOR.equals(key) && UnitText.mentionsCurrentColor(value);
+                boolean absolutize = !OPAQUE_PROPERTIES.contains(key) && UnitText.hasAbsolutizableUnit(value);
+                if (!lineHeightPercent && !replaceColor && !absolutize) continue;
+                if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
+                style.putExtra(key, finishValue(value, lineHeightPercent, replaceColor, !absolutize, ownFontSize, metrics, ownColor, ctx));
             }
         }
         computeLineWidths(style);
         computeBlockSizeKeywords(style);
-        if (style.valuesViewport == 1) style.valuesViewport = -1;
     }
 
     /**
@@ -168,20 +162,14 @@ final class ValueComputer {
     }
 
     /** 1 つの宣言の算出値: {@code line-height} の %・単位の px 化・{@code currentcolor} の置き換え。 */
-    private static String finishValue(String value, boolean lineHeight, boolean isColor, boolean opaque,
+    private static String finishValue(String value, boolean lineHeightPercent, boolean replaceColor, boolean opaque,
                                       float fontPx, Metrics metrics, String ownColor, Context ctx) {
-        boolean dimension = mayContainDimension(value);
-        boolean currentColorMentioned = !isColor && containsIgnoreCase(value, "currentcolor");
-        if (lineHeight && value.trim().endsWith("%")) {
+        if (lineHeightPercent) {
             Float pct = parseNumber(value.trim().substring(0, value.trim().length() - 1));
-            if (pct != null) {
-                value = px(fontPx * pct / 100f);
-                dimension = true;
-                currentColorMentioned = false;
-            }
+            if (pct != null) return px(fontPx * pct / 100f);
         }
-        if (!opaque && dimension) value = absolutizeUnits(value, metrics);
-        if (currentColorMentioned) value = replaceCurrentColor(value, currentColor(ownColor, ctx));
+        if (!opaque) value = UnitText.absolutizeUnits(value, metrics);
+        if (replaceColor) value = UnitText.replaceCurrentColor(value, currentColor(ownColor, ctx));
         return value;
     }
 
@@ -208,23 +196,21 @@ final class ValueComputer {
             case CENTER -> "center";
             case JUSTIFY -> "justify";
         };
-        style.putById(CssPropertyIndex.TEXT_ALIGN, resolved);
+        style.put(CssPropertyIndex.TEXT_ALIGN, SpecifiedValue.computed(CssPropertyIndex.TEXT_ALIGN, resolved));
     }
 
     private static void computeBlockSizeKeywords(StyleTable style) {
-        String[] v = style.values;
+        SpecifiedValue[] v = style.values;
         for (int id : BLOCK_SIZE_IDS) {
-            String value = v[id];
-            if (value == null) continue;
+            SpecifiedValue sv = v[id];
+            if (sv == null) continue;
+            String value = sv.text;
             if (KeywordMatch.is(value, "min-content") || KeywordMatch.is(value, "max-content")
                     || KeywordMatch.is(value, "fit-content") || KeywordMatch.trimmedStartsWithIgnoreCase(value, "fit-content(")) {
-                v[id] = id == CssPropertyIndex.MAX_HEIGHT ? V_NONE : V_AUTO;
+                style.put(id, SpecifiedValue.computed(id, id == CssPropertyIndex.MAX_HEIGHT ? "none" : "auto"));
             }
         }
     }
-
-    private static final String V_NONE = "none", V_AUTO = "auto", V_ZERO = "0",
-            V_1PX = "1px", V_3PX = "3px", V_5PX = "5px";
 
     private static final int[] BLOCK_SIZE_IDS = {CssPropertyIndex.HEIGHT, CssPropertyIndex.MIN_HEIGHT, CssPropertyIndex.MAX_HEIGHT};
 
@@ -307,32 +293,39 @@ final class ValueComputer {
      * （ブラウザでは 3px）。
      */
     private static void computeLineWidths(StyleTable style) {
-        String[] v = style.values;
+        SpecifiedValue[] v = style.values;
         for (int[] pair : LINE_PAIRS) {
             int widthId = pair[1];
-            String lineStyle = v[pair[0]];
-            if (lineStyle == null || KeywordMatch.is(lineStyle, "none") || KeywordMatch.is(lineStyle, "hidden")) {
-                if (v[widthId] != null) v[widthId] = V_ZERO;
+            SpecifiedValue lineStyle = v[pair[0]];
+            SpecifiedValue width = v[widthId];
+            if (lineStyle == null || KeywordMatch.is(lineStyle.text, "none") || KeywordMatch.is(lineStyle.text, "hidden")) {
+                if (width != null) style.put(widthId, LINE_WIDTH_ZERO);
                 continue;
             }
-            String width = v[widthId];
             if (width == null) {
-                style.putById(widthId, V_3PX);
+                style.put(widthId, LINE_WIDTH_MEDIUM);
                 continue;
             }
-            if (width.isBlank()) continue;
-            if (KeywordMatch.is(width, "thin")) v[widthId] = V_1PX;
-            else if (KeywordMatch.is(width, "medium")) v[widthId] = V_3PX;
-            else if (KeywordMatch.is(width, "thick")) v[widthId] = V_5PX;
+            String t = width.text;
+            if (t.isBlank()) continue;
+            if (KeywordMatch.is(t, "thin")) style.put(widthId, LINE_WIDTH_THIN);
+            else if (KeywordMatch.is(t, "medium")) style.put(widthId, LINE_WIDTH_MEDIUM);
+            else if (KeywordMatch.is(t, "thick")) style.put(widthId, LINE_WIDTH_THICK);
         }
     }
 
+    /** 線の幅のキーワードの算出値（どの線の幅も同じ長さの種類なので、1 つの不変の値を全ての添字で共有する）。 */
+    private static final SpecifiedValue LINE_WIDTH_ZERO = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "0"),
+            LINE_WIDTH_THIN = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "1px"),
+            LINE_WIDTH_MEDIUM = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "3px"),
+            LINE_WIDTH_THICK = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "5px");
+
     private static void resolveCssWideKeywords(StyleTable style, Context ctx) {
-        String[] v = style.values;
+        SpecifiedValue[] v = style.values;
         for (int id = 0; style.mayHaveWideKeyword && id < v.length; id++) {
-            String raw = v[id];
+            SpecifiedValue raw = v[id];
             if (raw == null) continue;
-            CssWideKeyword kw = CssWideKeyword.of(raw);
+            CssWideKeyword kw = raw.wide;
             if (kw == null) continue;
             switch (kw) {
                 case INHERIT -> putInheritedOrInitial(style, id, ctx);
@@ -362,24 +355,42 @@ final class ValueComputer {
 
     private static void putInheritedOrInitial(StyleTable style, int id, Context ctx) {
         String pv = ctx.parent() != null ? ctx.parent().cssProperty(ComputedStyle.CssPropertyId.name(id)) : null;
-        if (pv != null) style.putById(id, pv);
+        if (pv != null) style.put(id, SpecifiedValue.of(id, pv)); // 親の値も算出で書き換え得る（親を名前の表から組んだ値など）
         else putInitial(style, id);
     }
 
     private static void putInitial(StyleTable style, int id) {
-        style.putById(id, ComputedStyle.initialOf(id));
+        style.put(id, SpecifiedValue.initial(id));
     }
 
-    private static void putInheritedOrInitial(Map<String, String> style, String key, Context ctx) {
+    private static void putInheritedOrInitial(StyleTable style, String key, Context ctx) {
         String parentValue = ctx.parent() != null ? ctx.parent().cssProperty(key) : null;
-        if (parentValue != null) style.put(key, parentValue);
+        if (parentValue != null) style.putExtra(key, parentValue);
         else putInitial(style, key);
     }
 
-    private static void putInitial(Map<String, String> style, String key) {
-        String initial = PropertyRegistry.initialValue(key);
-        if (initial != null) style.put(key, initial);
-        else style.remove(key);
+    private static void putInitial(StyleTable style, String key) {
+        style.putExtra(key, PropertyRegistry.initialValue(key));
+    }
+
+    /**
+     * 型付きの {@code font-size}。px・em・rem・% の値は解析のときに詰めた長さから解き、字句を読み直さない。それ以外（キーワード・式・
+     * ほかの単位）は字句から解く。
+     */
+    static float resolveFontSize(SpecifiedValue value, Context ctx) {
+        if (value.hasLength && PackedCssValue.kind(value.length) == PackedCssValue.K_LENGTH) {
+            float n = PackedCssValue.floatPayload(value.length);
+            float parent = ctx.parentFontSize();
+            float result = switch (PackedCssValue.unit(value.length)) {
+                case PackedCssValue.U_PX -> n;
+                case PackedCssValue.U_EM -> n * parent;
+                case PackedCssValue.U_REM -> n * ctx.rootFontSize();
+                case PackedCssValue.U_PERCENT -> parent * n / 100f;
+                default -> Float.NaN;
+            };
+            if (!Float.isNaN(result)) return result >= 0 ? result : parent;
+        }
+        return resolveFontSize(value.text, ctx);
     }
 
     /** font-size の em / % / smaller / larger は「親の」フォントサイズが基準。 */
@@ -394,7 +405,7 @@ final class ValueComputer {
         // font-size の中では、em / lh などの基準は親のフォントサイズ（自身のサイズを決めている最中なので）
         Metrics metrics = new Metrics(parent, ctx.viewportW(), ctx.viewportH(), parent, ctx.rootFontSize(),
                 parent * LengthResolver.NORMAL_LINE_HEIGHT_EM, ctx.rootFontSize() * LengthResolver.NORMAL_LINE_HEIGHT_EM,
-                ctx.containerW(), ctx.containerH(), GlyphUnits.of(Map.of(), ctx.parent(), parent));
+                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent));
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
         if (values.size() != 1) return parent;
         float result;
@@ -414,139 +425,6 @@ final class ValueComputer {
         }
         // 負のサイズと解けない値は宣言ごと無効なので、親の値を継承したのと同じになる
         return !Float.isNaN(result) && result >= 0 ? result : parent;
-    }
-
-    /**
-     * 値の中のフォント相対の長さ（{@code em} / {@code rem} / {@code lh} / {@code rlh} / {@code cap} / {@code ch} / {@code ex}）・
-     * コンテナ単位と絶対長さ（{@code pt} / {@code pc} / {@code in} / {@code cm} / {@code mm} / {@code q}）を px に置き換える。
-     * 置き換えるのは寸法のトークンだけで、文字列・{@code url()}・識別子・16 進の色の中は触らない。
-     * コンテナを知らない文脈の {@code cq*} は、仕様どおり小ビューポート単位（{@code vw} / {@code vh} …）に直す。
-     */
-    static String absolutizeUnits(String value, Metrics metrics) {
-        // 寸法のトークン（数値の直後に単位）が 1 つも無い値（キーワード・色・単位なしの数値）は、字句解析も直列化もしない
-        if (!mayContainDimension(value)) return value;
-        List<ComponentValue> values = CssSyntax.parseComponentValues(value);
-        // 置き換える寸法が 1 つも無ければ（px だけの値など）、直列化しない（値ごとに文字列を作って捨てていた）
-        if (!anyReplaceableDimension(values, metrics)) return value;
-        boolean[] changed = {false};
-        String result = CssSyntax.serialize(values, token -> {
-            if (token.type() != Type.DIMENSION) return token.raw();
-            String unit = lowerUnit(token.unit());
-            String replacement = replaceUnit(token, unit, metrics);
-            if (replacement == null) return token.raw();
-            changed[0] = true;
-            return replacement;
-        });
-        return changed[0] ? result : value;
-    }
-
-    /** 値の木に、{@link #replaceUnit} が px などへ置き換える寸法のトークンがあるか（関数・ブロックの中も見る）。 */
-    private static boolean anyReplaceableDimension(List<ComponentValue> values, Metrics metrics) {
-        for (int i = 0, n = values.size(); i < n; i++) { // 反復子を作らない（値ごとに呼ばれる）
-            ComponentValue v = values.get(i);
-            switch (v) {
-                case CssSyntax.Preserved p -> {
-                    Token t = p.token();
-                    if (t.type() == Type.DIMENSION && replaceUnit(t, lowerUnit(t.unit()), metrics) != null) return true;
-                }
-                case CssSyntax.Function f -> {
-                    if (anyReplaceableDimension(f.args(), metrics)) return true;
-                }
-                case CssSyntax.Block b -> {
-                    if (anyReplaceableDimension(b.body(), metrics)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * 値に寸法のトークン（数値の直後に識別子が続く形）があり得るか。偽なら確実に無い（{@code 12px} の {@code 2p} のように、
-     * 数字の直後に英字・{@code _}・{@code -}・{@code \}・非 ASCII が来る所が無い）。真は「あるかもしれない」。
-     */
-    static boolean mayContainDimension(String value) {
-        for (int i = 0, n = value.length() - 1; i < n; i++) {
-            char c = value.charAt(i);
-            if (c < '0' || c > '9') continue;
-            char d = value.charAt(i + 1);
-            if ((d >= 'a' && d <= 'z') || (d >= 'A' && d <= 'Z') || d == '_' || d == '-' || d == '\\' || d > 127) return true;
-        }
-        return false;
-    }
-
-    /** 単位の小文字形。もともと小文字なら写しを作らない（値ごと・寸法ごとに呼ばれる）。 */
-    private static String lowerUnit(String unit) {
-        for (int i = 0, n = unit.length(); i < n; i++) {
-            char c = unit.charAt(i);
-            if (c >= 'A' && c <= 'Z' || c > 127) return unit.toLowerCase(Locale.ROOT);
-        }
-        return unit;
-    }
-
-    /** 換算して置き換える文字列。換算しない単位（px・ビューポート単位・時間・角度など）は null。 */
-    private static String replaceUnit(Token token, String unit, Metrics metrics) {
-        float n = (float) token.number();
-        switch (unit) {
-            case "px", "vw", "vh", "vmin", "vmax", "vi", "vb", "svw", "svh", "svmin", "svmax", "svi", "svb",
-                 "lvw", "lvh", "lvmin", "lvmax", "lvi", "lvb", "dvw", "dvh", "dvmin", "dvmax", "dvi", "dvb":
-                return null;
-            case "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax":
-                if (!containerKnows(unit, metrics)) {
-                    // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
-                    String viewportUnit = switch (unit) {
-                        case "cqw", "cqi" -> "vw";
-                        case "cqh", "cqb" -> "vh";
-                        case "cqmin" -> "vmin";
-                        default -> "vmax";
-                    };
-                    return numberText(token.number()) + viewportUnit;
-                }
-                return px(n * LengthResolver.lengthUnitInPixels(unit, metrics));
-            case "em", "rem", "lh", "rlh", "cap", "ic", "ch", "ex":
-                return px(n * LengthResolver.lengthUnitInPixels(unit, metrics));
-            default: {
-                float absolute = LengthResolver.absoluteToPixels(1f, unit);
-                return Float.isNaN(absolute) ? null : px(n * absolute);
-            }
-        }
-    }
-
-    /** そのコンテナ単位が使う軸（幅・高さ）の寸法を、問い合わせコンテナが答えられるか。 */
-    private static boolean containerKnows(String unit, Metrics metrics) {
-        boolean width = !Float.isNaN(metrics.containerW());
-        boolean height = !Float.isNaN(metrics.containerH());
-        return switch (unit) {
-            case "cqw", "cqi" -> width;
-            case "cqh", "cqb" -> height;
-            default -> width && height;
-        };
-    }
-
-    private static String numberText(double number) {
-        return number == Math.rint(number) ? Long.toString((long) number) : Double.toString(number);
-    }
-
-    /** {@code currentcolor} を色の値で置き換える。識別子の一部（{@code mycurrentcolor}）は触らない。 */
-    static String replaceCurrentColor(String value, String color) {
-        if (color == null || !containsIgnoreCase(value, "currentcolor")) return value;
-        boolean[] changed = {false};
-        String result = CssSyntax.serialize(CssSyntax.parseComponentValues(value), token -> {
-            if (token.type() == Type.IDENT && token.value().equalsIgnoreCase("currentcolor")) {
-                changed[0] = true;
-                return color;
-            }
-            return token.raw();
-        });
-        return changed[0] ? result : value;
-    }
-
-    /** {@code value.toLowerCase().contains(lowerNeedle)} と同じ（新しい文字列を作らない）。 */
-    private static boolean containsIgnoreCase(String value, String lowerNeedle) {
-        int m = lowerNeedle.length();
-        for (int i = 0, last = value.length() - m; i <= last; i++) {
-            if (value.regionMatches(true, i, lowerNeedle, 0, m)) return true;
-        }
-        return false;
     }
 
     private static String trimmed(String s) {

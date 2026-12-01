@@ -33,7 +33,7 @@ class StyleTypedParityTest {
 
     private static List<Object> groupsOf(ComputedStyle cs) {
         StyleReader.Source src = new StyleReader.Source() {
-            @Override public String get(int id) { return cs.get(id); }
+            @Override public SpecifiedValue value(int id) { return SpecifiedValue.of(id, cs.get(id)); }
             @Override public float fontSizePx() { return cs.fontSizePx(); }
             @Override public float rootFontSizePx() { return cs.rootFontSizePx(); }
         };

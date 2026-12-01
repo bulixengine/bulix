@@ -82,17 +82,20 @@ public final class ComputedStyle {
 
     static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport) {
         float own = parentFontSize;
-        String fontSize = owned.textById(CssPropertyIndex.FONT_SIZE);
+        SpecifiedValue fontSize = owned.value(CssPropertyIndex.FONT_SIZE);
         if (fontSize != null) {
             own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, 0, 0));
         }
-        final float elFont = own;
-        StyleReader.Source src = new StyleReader.Source() {
-            @Override public String get(int id) { return owned.textById(id); }
+        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize), owned.extras,
+                readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask));
+    }
+
+    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont) {
+        return new StyleReader.Source() {
+            @Override public SpecifiedValue value(int id) { return table.value(id); }
             @Override public float fontSizePx() { return elFont; }
-            @Override public float rootFontSizePx() { return rootFontSize; }
+            @Override public float rootFontSizePx() { return rootFont; }
         };
-        return new ComputedStyle(Style.fromSource(src, owned.extras, readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask));
     }
 
     private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont, Style parent) {
@@ -100,27 +103,9 @@ public final class ComputedStyle {
                 && Float.compare(rootFont, DEFAULT_FONT_SIZE) == 0 && parent == null) {
             return Style.DEFAULT;
         }
-        Map<String, String> srcMap = source != null ? source : Map.of();
-        Map<String, String> extras = null;
-        boolean vp = false;
-        int mask = 0;
-        for (Map.Entry<String, String> e : srcMap.entrySet()) {
-            String k = e.getKey(), v = e.getValue();
-            int id = CssPropertyId.of(k);
-            if (id == CssPropertyId.NONE) {
-                if (extras == null) extras = new LinkedHashMap<>();
-                extras.put(k, v);
-            } else if (v != null) {
-                mask |= StyleProperties.groupBit(id);
-            }
-            if (!vp && v != null && ViewportUnits.inValue(v)) vp = true;
-        }
-        StyleReader.Source src = new StyleReader.Source() {
-            @Override public String get(int id) { return srcMap.get(CssPropertyId.name(id)); }
-            @Override public float fontSizePx() { return elFont; }
-            @Override public float rootFontSizePx() { return rootFont; }
-        };
-        return Style.fromSource(src, extras, vp, parent, mask);
+        StyleTable table = StyleTable.fromMap(source);
+        return Style.fromSource(source(table, elFont, rootFont), table.extras, table.anyValueDependsOnViewport(), parent,
+                table.groupMask);
     }
 
     public Style typed() { return style; }
@@ -320,7 +305,8 @@ public final class ComputedStyle {
                 INLINE_BLOCK = boxWithDisplay("inline-block");
         static BoxGeomStyle boxWithDisplay(String d) {
             return BoxGeomStyle.of(new StyleReader.Source() {
-                @Override public String get(int id) { return id == CssPropertyIndex.DISPLAY ? d : null; }
+                private final SpecifiedValue value = SpecifiedValue.of(CssPropertyIndex.DISPLAY, d);
+                @Override public SpecifiedValue value(int id) { return id == CssPropertyIndex.DISPLAY ? value : null; }
                 @Override public float fontSizePx() { return DEFAULT_FONT_SIZE; }
                 @Override public float rootFontSizePx() { return DEFAULT_FONT_SIZE; }
             });

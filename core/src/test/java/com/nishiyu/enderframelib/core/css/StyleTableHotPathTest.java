@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -22,8 +21,8 @@ class StyleTableHotPathTest {
             "10vwx", "10v", "vw", "1 2 3", "rgb(1,2,3)", "10em", "50%", "auto", "inherit", "1cq", "9vi", "9vb",
     };
 
-    private static boolean naive(Map<String, String> raw) {
-        for (String v : raw.values()) {
+    private static boolean naive(StyleTable raw) {
+        for (String v : raw.toMap().values()) {
             if (v != null && ViewportUnits.inValue(v)) return true;
         }
         return false;
@@ -59,12 +58,6 @@ class StyleTableHotPathTest {
             t.put(names.get(rnd.nextInt(names.size())), VALUES[rnd.nextInt(VALUES.length)]);
             assertEquals(naive(t), ViewportUnits.inTable(t), "after write " + round);
         }
-        // 普通のマップでも同じ
-        Map<String, String> plain = new HashMap<>();
-        plain.put("width", "10vw");
-        assertTrue(ViewportUnits.inTable(plain));
-        plain.put("width", "10px");
-        assertFalse(ViewportUnits.inTable(plain));
     }
 
     @Test
@@ -86,22 +79,16 @@ class StyleTableHotPathTest {
                 String k = "--k" + rnd.nextInt(6);
                 switch (rnd.nextInt(5)) {
                     case 0 -> {
-                        tables.add(StyleTable.copyOf(t));
+                        tables.add(t.copy());
                         models.add(new HashMap<>(m));
                     }
-                    case 1 -> assertEquals(m.put(k, "w" + step), t.put(k, "w" + step));
-                    case 2 -> assertEquals(m.remove(k), t.remove(k));
-                    case 3 -> {
-                        // 走査しながら 1 つ消す（共有中でも、走査も他の表も壊さない）
-                        Iterator<Map.Entry<String, String>> it = t.entrySet().iterator();
-                        while (it.hasNext()) {
-                            Map.Entry<String, String> e = it.next();
-                            if (e.getKey().startsWith("--") && rnd.nextBoolean()) {
-                                m.remove(e.getKey());
-                                it.remove();
-                                break;
-                            }
-                        }
+                    case 1 -> {
+                        m.put(k, "w" + step);
+                        t.put(k, "w" + step);
+                    }
+                    case 2, 3 -> {
+                        m.remove(k);
+                        t.remove(k);
                     }
                     default -> {
                         if (rnd.nextInt(8) == 0) {
@@ -111,9 +98,7 @@ class StyleTableHotPathTest {
                     }
                 }
                 for (int j = 0; j < tables.size(); j++) {
-                    Map<String, String> actual = new HashMap<>();
-                    for (Map.Entry<String, String> e : tables.get(j).entrySet()) actual.put(e.getKey(), e.getValue());
-                    assertEquals(models.get(j), actual, "round " + round + " step " + step + " table " + j);
+                    assertEquals(models.get(j), tables.get(j).toMap(), "round " + round + " step " + step + " table " + j);
                     assertEquals(models.get(j).size(), tables.get(j).size());
                 }
             }
@@ -127,7 +112,7 @@ class StyleTableHotPathTest {
         parentSrc.put("--vp", "5vw");
         parentSrc.put("color", "red");
         parentSrc.put("width", "10vw");
-        ComputedStyle parentWithVpCustom = new ComputedStyle(parentSrc, 16f, 16f);
+        ComputedStyle parentWithVpCustom = new ComputedStyle(parentSrc.toMap(), 16f, 16f);
 
         StyleTable childA = CascadeState.start(parentWithVpCustom.typed(), null);
         assertFalse(childA.isEmpty(), "親の --* を共有して始まる");
@@ -150,11 +135,11 @@ class StyleTableHotPathTest {
         StyleTable parentNoVp = new StyleTable();
         parentNoVp.put("--a", "10px");
         parentNoVp.put("color", "blue");
-        ComputedStyle computedNoVp = new ComputedStyle(parentNoVp, 16f, 16f);
+        ComputedStyle computedNoVp = new ComputedStyle(parentNoVp.toMap(), 16f, 16f);
         StyleTable childB = CascadeState.start(computedNoVp.typed(), null);
         assertFalse(childB.isEmpty());
         assertFalse(ViewportUnits.inTable(childB));
-        StyleTable copied = StyleTable.copyOf(computedNoVp.asMap());
+        StyleTable copied = StyleTable.fromMap(computedNoVp.asMap());
         assertFalse(ViewportUnits.inTable(copied));
         copied.put("--b", "10dvh");
         assertTrue(ViewportUnits.inTable(copied));

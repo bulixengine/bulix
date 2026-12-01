@@ -5,15 +5,23 @@ import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 /**
  * 生成された型付き群の構築が、算出スタイルから 1 つの宣言を解く読み口。宣言が無い（または {@code cs} が null）ときは
  * {@link PropertyRegistry} の初期値を使う。解き方は旧 {@code ComputedStyle} の型付き読み取りと同じ。
+ *
+ * <p>値は解析のときに型付きにした {@link SpecifiedValue} で、長さ・キーワード・色は詰めた形をそのまま読む（M5-8b。字句を解き直すのは、
+ * 式を持つ長さなど詰めた形を持たない値だけ）。</p>
  */
 final class StyleReader {
     private StyleReader() {}
 
     /** 型付き群の構築が宣言を読むための最小限の入力（{@link StyleTable} やマップからのアダプタ）。 */
     interface Source {
-        String get(int id);
+        SpecifiedValue value(int id);
         float fontSizePx();
         float rootFontSizePx();
+
+        default String get(int id) {
+            SpecifiedValue v = value(id);
+            return v != null ? v.text : null;
+        }
     }
 
     private static String raw(Source cs, int id) {
@@ -23,8 +31,9 @@ final class StyleReader {
 
     /** 長さ。宣言が無ければ {@link CssLength#UNDECLARED}（0 px に解け、旧 {@code ComputedStyle#length} と同じ。「宣言があるか」を読み手が問える）。 */
     static long length(Source cs, int id, CssExprs.Builder exprs) {
-        String t = cs != null ? cs.get(id) : null;
-        return t == null ? CssLength.UNDECLARED : CssLength.parse(t, exprs);
+        SpecifiedValue v = cs != null ? cs.value(id) : null;
+        if (v == null) return CssLength.UNDECLARED;
+        return v.hasLength ? v.length : CssLength.parse(v.text, exprs);
     }
 
     /** 単位なしの数値。解けない値（{@code auto} など）は NaN。 */
@@ -43,6 +52,8 @@ final class StyleReader {
     }
 
     static int color(Source cs, int id) {
+        SpecifiedValue v = cs != null ? cs.value(id) : null;
+        if (v != null && v.hasColor) return v.color;
         String t = raw(cs, id);
         if (t == null || "currentcolor".equalsIgnoreCase(t) || "invert".equalsIgnoreCase(t)) return 0;
         return ColorParser.parseColor(t);
@@ -56,7 +67,9 @@ final class StyleReader {
     /** キーワードの値。宣言が無い・解けないなら初期値（添字の表から引く。名前で登録表を引き直さない）。 */
     @SuppressWarnings("unchecked")
     static <E extends Enum<E> & CssKeywords.Keyword> E keyword(Source cs, int id, Class<E> type) {
-        E parsed = CssKeywords.parse(type, cs != null ? cs.get(id) : null);
+        SpecifiedValue v = cs != null ? cs.value(id) : null;
+        if (v != null && type.isInstance(v.keyword)) return (E) v.keyword;
+        E parsed = CssKeywords.parse(type, v != null ? v.text : null);
         return parsed != null ? parsed : (E) ComputedStyle.initialKeywordOf(id);
     }
 
@@ -82,7 +95,7 @@ final class StyleReader {
     }
 
     static boolean isDeclared(Source cs, int id) {
-        return cs != null && cs.get(id) != null;
+        return cs != null && cs.value(id) != null;
     }
 
     static int fontWeight(Source cs, int id) {
