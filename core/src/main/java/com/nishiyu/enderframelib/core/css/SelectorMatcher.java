@@ -211,15 +211,11 @@ public final class SelectorMatcher {
         if (!token.tag.equals("*") && !token.tag.equals(node.tag)) return false;
 
         // 添字ループ: 拡張 for は項目のある一覧ごとに反復子を作る（照合は再スタイルのたびに大量に走る）
-        int[] wantedClasses = token.classes.isEmpty() ? null : token.classAtoms();
-        if (wantedClasses != null) {
-            // 整数の比較だけで済ませる（節の class の atom は属性が変わるたびに SelectorIndex が作り直している）
-            for (int atom : wantedClasses) {
-                if (!SelectorIndex.hasClassAtom(node, atom)) return false;
-            }
-        } else {
-            for (int i = 0, n = token.classes.size(); i < n; i++) {
-                if (!node.hasClass(token.classes.get(i))) return false;
+        if (!token.classes.isEmpty()) {
+            // 整数の比較で絞り、一致したときだけ文字列で確かめる（節の class のハッシュは属性が変わるたびに SelectorIndex が作り直している）
+            int[] wanted = token.classHashes();
+            for (int i = 0; i < wanted.length; i++) {
+                if (!SelectorIndex.hasClass(node, token.classes.get(i), wanted[i])) return false;
             }
         }
 
