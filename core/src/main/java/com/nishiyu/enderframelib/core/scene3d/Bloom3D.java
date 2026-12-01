@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.scene3d;
 import com.nishiyu.enderframelib.core.kernel.gpu.DualKawase;
 
 /**
- * 3D の HDR Bloom（X3-2）。GL / Vulkan のシェーダー（{@code ShaderSources.BLOOM_FRAGMENT}）と同じ式の CPU 実装で、
+ * 3D の HDR Bloom（X3-2）。GL / Vulkan のシェーダー（{@code Scene3DShaderSources.BLOOM_FRAGMENT}）と同じ式の CPU 実装で、
  * ソフトウェア描画（{@code SoftwareScene3DRasterizer}）が使い、GPU 版の照合基準にもなる。
  *
  * <p>流れ: ①HDR の画素（事前乗算の RGBA、制限なし）から、しきい値を超える分だけを取り出しつつ 1/2 へ縮小（Dual-Kawase の 5 タップ。

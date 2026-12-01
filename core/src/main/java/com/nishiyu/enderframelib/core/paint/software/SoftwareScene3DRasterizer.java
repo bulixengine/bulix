@@ -380,7 +380,7 @@ public final class SoftwareScene3DRasterizer {
         }
     }
 
-    /** 画素の色。GL 版（{@code ShaderSources.SCENE3D_FRAGMENT}）と同じ式。 */
+    /** 画素の色。GL 版（{@code Scene3DShaderSources.SCENE3D_FRAGMENT}）と同じ式。 */
     private static final class Shader {
         final float lr, lg, lb, ar, ag, ab, ldx, ldy, ldz;
         final float[] eye;
@@ -471,7 +471,7 @@ public final class SoftwareScene3DRasterizer {
                 float vl = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
                 if (vl > 1e-20f) { vx /= vl; vy /= vl; vz /= vl; }
                 float ndv = Math.max(nx * vx + ny * vy + nz * vz, 1e-4f);
-                // Cook-Torrance（GGX・Smith 相関・Schlick）。ShaderSources.SCENE3D_FRAGMENT と同じ式
+                // Cook-Torrance（GGX・Smith 相関・Schlick）。Scene3DShaderSources.SCENE3D_FRAGMENT と同じ式
                 float metallic = m.metallic();
                 float roughness = Math.min(1f, Math.max(m.roughness(), 0.05f));
                 float a2 = roughness * roughness * roughness * roughness;

@@ -11,12 +11,15 @@ import org.junit.jupiter.api.Test;
 
 /** G2: シェーダーの源は版の行を持たず、前置き（{@link Glsl}）が付けるだけ。API ごとの違いは前置きに閉じ、ビルド時に SPIR-V を検証する。 */
 class ShaderSourcesTest {
+    /** GLSL の源を持つ型（M5-9 で ShaderSources を役割で 3 つに分けた）。 */
+    private static final java.util.List<Class<?>> SOURCES = java.util.List.of(ShaderSources.class, LayerShaderSources.class, Scene3DShaderSources.class);
+
     private static final String SPIRV_DIR = "com/nishiyu/enderframelib/core/kernel/gpu/shader/spirv/";
 
     @Test
     void sourcesCarryNoVersionLineAndThePreambleAddsExactlyOne() throws Exception {
         int n = 0;
-        for (Field f : ShaderSources.class.getDeclaredFields()) {
+        for (Field f : SOURCES.stream().flatMap(c -> java.util.Arrays.stream(c.getDeclaredFields())).toList()) {
             if (!Modifier.isStatic(f.getModifiers()) || f.getType() != String.class) continue;
             String src = (String) f.get(null);
             n++;
@@ -34,7 +37,14 @@ class ShaderSourcesTest {
     @Test
     void everyEntryPointIsDeclaredOnce() throws Exception {
         for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "BLOOM_FRAGMENT"}) {
-            String src = (String) ShaderSources.class.getField(name).get(null);
+            String src = null;
+            for (Class<?> c : SOURCES) {
+                try {
+                    src = (String) c.getField(name).get(null);
+                } catch (NoSuchFieldException e) {
+                    continue;
+                }
+            }
             assertEquals(1, src.split("void\\s+main\\s*\\(\\s*\\)", -1).length - 1, name);
         }
     }

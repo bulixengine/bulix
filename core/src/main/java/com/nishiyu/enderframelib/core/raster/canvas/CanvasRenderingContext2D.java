@@ -2,12 +2,9 @@ package com.nishiyu.enderframelib.core.raster.canvas;
 
 import com.nishiyu.enderframelib.core.raster.*;
 import com.nishiyu.enderframelib.core.text.font.*;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -32,53 +29,17 @@ import java.util.Locale;
  */
 public final class CanvasRenderingContext2D {
 
-    private static final double FLATTEN_TOLERANCE = 0.1;
+    static final double FLATTEN_TOLERANCE = 0.1;
 
-    /** save / restore で戻す状態。 */
-    private static final class State implements Cloneable {
-        Matrix2D transform = Matrix2D.IDENTITY;
-        Paint fillStyle = Paint.solid(0xFF000000);
-        Paint strokeStyle = Paint.solid(0xFF000000);
-        String fillCss = "#000000";
-        String strokeCss = "#000000";
-        double lineWidth = 1;
-        Stroker.Cap lineCap = Stroker.Cap.BUTT;
-        Stroker.Join lineJoin = Stroker.Join.MITER;
-        double miterLimit = 10;
-        double[] lineDash = new double[0];
-        double lineDashOffset = 0;
-        double globalAlpha = 1;
-        CompositeOp composite = CompositeOp.SOURCE_OVER;
-        int shadowColor = 0;
-        double shadowBlur = 0;
-        double shadowOffsetX = 0;
-        double shadowOffsetY = 0;
-        boolean smoothing = true;
-        String font = "10px sans-serif";
-        String textAlign = "start";
-        String textBaseline = "alphabetic";
-        String direction = "ltr";
-        String smoothingQuality = "low";
-        byte[] clip;
-
-        @Override
-        public State clone() {
-            try {
-                State s = (State) super.clone();
-                s.lineDash = lineDash.clone();
-                return s;
-            } catch (CloneNotSupportedException e) {
-                throw new AssertionError(e);
-            }
-        }
-    }
-
-    private Pixmap bitmap;
-    private State state = new State();
-    private final ArrayDeque<State> stack = new ArrayDeque<>();
+    Pixmap bitmap;
+    CanvasState state = new CanvasState();
+    private final ArrayDeque<CanvasState> stack = new ArrayDeque<>();
     private Path2D path = new Path2D();
-    private FontResolver fonts = FontResolver.FALLBACK;
-    private long modCount;
+    FontResolver fonts = FontResolver.FALLBACK;
+    long modCount;
+    final CanvasCompositor compositor = new CanvasCompositor(this);
+    private final CanvasText texts = new CanvasText(this);
+    private final CanvasImages images = new CanvasImages(this);
 
     public CanvasRenderingContext2D(int width, int height) {
         this.bitmap = new Pixmap(Math.max(1, width), Math.max(1, height));
@@ -116,7 +77,7 @@ public final class CanvasRenderingContext2D {
     }
 
     private void resetState() {
-        state = new State();
+        state = new CanvasState();
         stack.clear();
         path = new Path2D();
         modCount++;
@@ -283,7 +244,7 @@ public final class CanvasRenderingContext2D {
     }
 
     public void font(String css) {
-        if (css != null && parseFont(css) != null) state.font = css;
+        if (css != null && texts.parseFont(css) != null) state.font = css;
     }
 
     public String font() {
@@ -474,53 +435,16 @@ public final class CanvasRenderingContext2D {
 
     /** 変換した矩形の領域を透明にする（クリップは効く）。 */
     public void clearRect(double x, double y, double w, double h) {
-        if (!finite(x, y) || !finite(w, h) || w == 0 || h == 0) return;
-        Rasterizer.Coverage cov = Rasterizer.fill(
-                new Path2D().rect(x, y, w, h).flatten(state.transform, FLATTEN_TOLERANCE), false, bitmap.width(), bitmap.height());
-        if (cov == null) return;
-        int[] px = bitmap.pixels();
-        byte[] clip = state.clip;
-        for (int row = 0; row < cov.height(); row++) {
-            int y0 = cov.y() + row;
-            for (int col = 0; col < cov.width(); col++) {
-                int c = cov.data()[row * cov.width() + col] & 0xFF;
-                if (c == 0) continue;
-                int x0 = cov.x() + col;
-                int idx = y0 * bitmap.width() + x0;
-                if (clip != null) c = Pixmap.div255(c * (clip[idx] & 0xFF));
-                if (c == 0) continue;
-                px[idx] = c == 255 ? 0 : scalePremultiplied(px[idx], 255 - c);
-            }
-        }
-        modCount++;
+        compositor.clearRect(x, y, w, h);
     }
 
     /** 現在のパスでクリップを狭める。 */
     public void clip(boolean evenOdd) {
-        clipPolys(path.flatten(Matrix2D.IDENTITY, FLATTEN_TOLERANCE), evenOdd);
+        compositor.clipPolys(path.flatten(Matrix2D.IDENTITY, FLATTEN_TOLERANCE), evenOdd);
     }
 
     public void clip(Path2D p, boolean evenOdd) {
-        clipPolys(p.flatten(state.transform, FLATTEN_TOLERANCE), evenOdd);
-    }
-
-    private void clipPolys(List<Path2D.Polyline> polys, boolean evenOdd) {
-        int w = bitmap.width();
-        int h = bitmap.height();
-        byte[] next = new byte[w * h];
-        Rasterizer.Coverage cov = Rasterizer.fill(polys, evenOdd, w, h);
-        if (cov != null) {
-            byte[] old = state.clip;
-            for (int row = 0; row < cov.height(); row++) {
-                for (int col = 0; col < cov.width(); col++) {
-                    int c = cov.data()[row * cov.width() + col] & 0xFF;
-                    if (c == 0) continue;
-                    int idx = (cov.y() + row) * w + cov.x() + col;
-                    next[idx] = (byte) (old == null ? c : Pixmap.div255(c * (old[idx] & 0xFF)));
-                }
-            }
-        }
-        state.clip = next;
+        compositor.clipPolys(p.flatten(state.transform, FLATTEN_TOLERANCE), evenOdd);
     }
 
     public boolean isPointInPath(double x, double y, boolean evenOdd) {
@@ -536,38 +460,21 @@ public final class CanvasRenderingContext2D {
         Matrix2D inv = state.transform.invert();
         if (inv == null) return false;
         double scale = state.transform.meanScale();
-        List<Path2D.Polyline> polys = strokePolygons(path.flatten(inv, FLATTEN_TOLERANCE / scale), scale);
+        List<Path2D.Polyline> polys = compositor.strokePolygons(path.flatten(inv, FLATTEN_TOLERANCE / scale), scale);
         return Rasterizer.contains(polys, x, y, false);
     }
 
     public boolean isPointInStroke(Path2D p, double x, double y) {
         if (!finite(x, y)) return false;
         double scale = Math.max(1e-6, state.transform.meanScale());
-        List<Path2D.Polyline> polys = strokePolygons(p.flatten(Matrix2D.IDENTITY, FLATTEN_TOLERANCE / scale), scale);
+        List<Path2D.Polyline> polys = compositor.strokePolygons(p.flatten(Matrix2D.IDENTITY, FLATTEN_TOLERANCE / scale), scale);
         return Rasterizer.contains(polys, x, y, false);
-    }
-
-    /** ユーザー空間の折れ線を太らせ、デバイス座標の多角形にする。 */
-    private List<Path2D.Polyline> strokePolygons(List<Path2D.Polyline> userLines, double scale) {
-        List<Path2D.Polyline> user = Stroker.stroke(userLines, state.lineWidth, state.lineCap, state.lineJoin,
-                state.miterLimit, state.lineDash, state.lineDashOffset, FLATTEN_TOLERANCE / Math.max(1e-6, scale));
-        List<Path2D.Polyline> out = new ArrayList<>(user.size());
-        Matrix2D m = state.transform;
-        for (Path2D.Polyline pl : user) {
-            double[] xy = new double[pl.count() * 2];
-            for (int i = 0; i < pl.count(); i++) {
-                xy[i * 2] = m.applyX(pl.x(i), pl.y(i));
-                xy[i * 2 + 1] = m.applyY(pl.x(i), pl.y(i));
-            }
-            out.add(new Path2D.Polyline(xy, pl.count(), true));
-        }
-        return out;
     }
 
     private void strokeUser(List<Path2D.Polyline> userLines, Paint paint) {
         if (!state.transform.isInvertible()) return;
         double scale = Math.max(1e-6, state.transform.meanScale());
-        fillPolys(strokePolygons(userLines, scale), false, paint);
+        fillPolys(compositor.strokePolygons(userLines, scale), false, paint);
     }
 
     // ------------------------------------------------------------------ グラデーション・パターン
@@ -600,37 +507,7 @@ public final class CanvasRenderingContext2D {
 
     public void drawImage(Pixmap img, double sx, double sy, double sw, double sh,
                           double dx, double dy, double dw, double dh) {
-        if (img == null || !finite(sx, sy) || !finite(sw, sh) || !finite(dx, dy) || !finite(dw, dh)) return;
-        if (sw == 0 || sh == 0 || dw == 0 || dh == 0) return;
-        // 負の幅・高さは、反対側を起点にした同じ矩形
-        if (sw < 0) {
-            sx += sw;
-            sw = -sw;
-        }
-        if (sh < 0) {
-            sy += sh;
-            sh = -sh;
-        }
-        double cx0 = Math.max(0, sx);
-        double cy0 = Math.max(0, sy);
-        double cx1 = Math.min(img.width(), sx + sw);
-        double cy1 = Math.min(img.height(), sy + sh);
-        if (cx0 >= cx1 || cy0 >= cy1) return;
-        // 元の矩形が画像からはみ出す分は、先の矩形も同じ比で切る
-        double kx = dw / sw;
-        double ky = dh / sh;
-        double ndx = dx + (cx0 - sx) * kx;
-        double ndy = dy + (cy0 - sy) * ky;
-        double ndw = (cx1 - cx0) * kx;
-        double ndh = (cy1 - cy0) * ky;
-        int isx = (int) Math.floor(cx0);
-        int isy = (int) Math.floor(cy0);
-        int isw = Math.max(1, (int) Math.ceil(cx1) - isx);
-        int ish = Math.max(1, (int) Math.ceil(cy1) - isy);
-        CanvasPattern pattern = new CanvasPattern(img, isx, isy, isw, ish, "no-repeat").smoothing(state.smoothing);
-        pattern.setTransform(Matrix2D.translate(ndx - (cx0 - isx) * ndw / (cx1 - cx0), ndy - (cy0 - isy) * ndh / (cy1 - cy0))
-                .multiply(Matrix2D.scale(ndw / (cx1 - cx0), ndh / (cy1 - cy0))));
-        fillPolys(new Path2D().rect(ndx, ndy, ndw, ndh).flatten(state.transform, FLATTEN_TOLERANCE), false, pattern);
+        images.draw(img, sx, sy, sw, sh, dx, dy, dw, dh);
     }
 
     public void drawImage(CanvasRenderingContext2D canvas, double dx, double dy) {
@@ -656,23 +533,7 @@ public final class CanvasRenderingContext2D {
     }
 
     public ImageData getImageData(int sx, int sy, int sw, int sh) {
-        if (sw == 0 || sh == 0) throw new IllegalArgumentException("IndexSizeError: zero size");
-        if (sw < 0) {
-            sx += sw;
-            sw = -sw;
-        }
-        if (sh < 0) {
-            sy += sh;
-            sh = -sh;
-        }
-        ImageData out = new ImageData(sw, sh);
-        for (int y = 0; y < sh; y++) {
-            for (int x = 0; x < sw; x++) {
-                int argb = bitmap.getStraight(sx + x, sy + y);
-                if (argb != 0) out.setArgb(x, y, argb);
-            }
-        }
-        return out;
+        return images.get(sx, sy, sw, sh);
     }
 
     /** 変換・クリップ・合成を使わず、そのまま上書きする。 */
@@ -681,168 +542,13 @@ public final class CanvasRenderingContext2D {
     }
 
     public void putImageData(ImageData img, int dx, int dy, int dirtyX, int dirtyY, int dirtyW, int dirtyH) {
-        if (dirtyW < 0) {
-            dirtyX += dirtyW;
-            dirtyW = -dirtyW;
-        }
-        if (dirtyH < 0) {
-            dirtyY += dirtyH;
-            dirtyH = -dirtyH;
-        }
-        int x0 = Math.max(0, dirtyX);
-        int y0 = Math.max(0, dirtyY);
-        int x1 = Math.min(img.width(), dirtyX + dirtyW);
-        int y1 = Math.min(img.height(), dirtyY + dirtyH);
-        for (int y = y0; y < y1; y++) {
-            for (int x = x0; x < x1; x++) {
-                int bx = dx + x;
-                int by = dy + y;
-                if (bx < 0 || by < 0 || bx >= bitmap.width() || by >= bitmap.height()) continue;
-                bitmap.setStraight(bx, by, img.argbAt(x, y));
-            }
-        }
-        modCount++;
+        images.put(img, dx, dy, dirtyX, dirtyY, dirtyW, dirtyH);
     }
 
     // ------------------------------------------------------------------ テキスト
 
-    private record ParsedFont(float sizePx, int weight, boolean italic, String family) {}
-
-    private static ParsedFont parseFont(String css) {
-        String s = css.trim();
-        if (s.isEmpty()) return null;
-        String[] tokens = s.split("\\s+");
-        int weight = 400;
-        boolean italic = false;
-        int i = 0;
-        for (; i < tokens.length; i++) {
-            String t = tokens[i].toLowerCase(Locale.ROOT);
-            if (t.equals("normal") || t.equals("small-caps")) continue;
-            if (t.equals("italic") || t.equals("oblique")) {
-                italic = true;
-                continue;
-            }
-            if (t.equals("bold")) {
-                weight = 700;
-                continue;
-            }
-            if (t.equals("bolder")) {
-                weight = 700;
-                continue;
-            }
-            if (t.equals("lighter")) {
-                weight = 300;
-                continue;
-            }
-            if (t.matches("[1-9]00")) {
-                weight = Integer.parseInt(t);
-                continue;
-            }
-            break;
-        }
-        if (i >= tokens.length - 1) return null;
-        String size = tokens[i].toLowerCase(Locale.ROOT);
-        int slash = size.indexOf('/');
-        if (slash >= 0) size = size.substring(0, slash);
-        float px;
-        try {
-            if (size.endsWith("px")) px = Float.parseFloat(size.substring(0, size.length() - 2));
-            else if (size.endsWith("pt")) px = Float.parseFloat(size.substring(0, size.length() - 2)) * 4f / 3f;
-            else if (size.endsWith("rem")) px = Float.parseFloat(size.substring(0, size.length() - 3)) * 16f;
-            else if (size.endsWith("em")) px = Float.parseFloat(size.substring(0, size.length() - 2)) * 16f;
-            else if (size.endsWith("%")) px = Float.parseFloat(size.substring(0, size.length() - 1)) * 0.16f;
-            else return null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-        if (!(px > 0) || !Float.isFinite(px)) return null;
-        StringBuilder fam = new StringBuilder();
-        for (int k = i + 1; k < tokens.length; k++) {
-            if (fam.length() > 0) fam.append(' ');
-            fam.append(tokens[k]);
-        }
-        return new ParsedFont(px, weight, italic, fam.toString());
-    }
-
-    private ParsedFont currentFont() {
-        ParsedFont f = parseFont(state.font);
-        return f != null ? f : new ParsedFont(10, 400, false, "sans-serif");
-    }
-
     public TextMetrics measureText(String text) {
-        ParsedFont f = currentFont();
-        FontFace face = fonts.resolve(f.family());
-        FontStyle style = new FontStyle(f.sizePx(), f.weight() >= 600, f.italic(), 0, f.weight(), true);
-        double width = text == null || text.isEmpty() ? 0 : face.advance(text, style);
-        double dx = alignOffset(width);
-        double asc = face.ascent(style), desc = face.descent(style);
-        double shift = baselineShift(asc, desc);
-        // 墨の範囲（輪郭があれば輪郭から。無ければ送り幅とフォントの上下で近似する）
-        double inkLeft = dx, inkRight = dx + width, inkTop = asc - shift, inkBottom = desc + shift;
-        if (text != null && !text.isEmpty() && face instanceof OutlineFontFace outline) {
-            Path2D ink = textOutline(outline, text, outline.positions(text, style), 0, 0, f.sizePx(), style);
-            double[] b = ink.bounds(Matrix2D.IDENTITY);
-            if (b != null) {
-                // 輪郭は原点（呼び出しの x, y に揃えた位置 + 揃えの補正）を基準にした canvas 座標（y が下向き）
-                inkLeft = dx + b[0];
-                inkRight = dx + b[2];
-                inkTop = -(b[1] + shift);
-                inkBottom = b[3] + shift;
-            }
-        }
-        double em = f.sizePx();
-        double emAsc = em * asc / Math.max(1e-9, asc + desc);
-        return new TextMetrics(width, -inkLeft, inkRight, asc - shift, desc + shift, inkTop, inkBottom,
-                emAsc - shift, em - emAsc + shift, asc * 0.8 - shift, -shift, -desc - shift);
-    }
-
-    private boolean rtl() {
-        return "rtl".equals(state.direction);
-    }
-
-    private double alignOffset(double width) {
-        return switch (state.textAlign) {
-            case "center" -> -width / 2;
-            case "right" -> -width;
-            case "end" -> rtl() ? 0 : -width;
-            case "start" -> rtl() ? -width : 0;
-            default -> 0; // left
-        };
-    }
-
-    /** 呼び出しの y から欧文のベースラインまでの下向きの距離（{@code textBaseline} による）。 */
-    private double baselineShift(double asc, double desc) {
-        return switch (state.textBaseline) {
-            case "top" -> asc;
-            case "hanging" -> asc * 0.8;
-            case "middle" -> (asc - desc) / 2;
-            case "ideographic", "bottom" -> -desc;
-            default -> 0;
-        };
-    }
-
-    /** 文字列の輪郭を、原点 {@code (ox, oy)}（欧文のベースライン上）に置いたユーザー空間のパスにする。 */
-    private static Path2D textOutline(OutlineFontFace outline, String text, float[] positions, double ox, double oy,
-                                      float px, FontStyle style) {
-        Path2D out = new Path2D();
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
-                var gf = outline.glyphFace(cp, style);
-                var lf = gf.face();
-                Path2D g = lf.glyphOutline(lf.glyphId(cp));
-                if (!g.isEmpty()) {
-                    double k = px / (double) lf.unitsPerEm();
-                    Matrix2D m = Matrix2D.translate(ox + positions[i], oy).multiply(Matrix2D.scale(k, -k));
-                    // 擬似斜体: 設計単位の y（上向き）に比例して右へ傾ける
-                    if (gf.syntheticItalic()) m = m.multiply(new Matrix2D(1, 0, 0.2, 1, 0, 0));
-                    out.append(g, m);
-                }
-            }
-            i += n;
-        }
-        return out;
+        return texts.measure(text);
     }
 
     public void fillText(String text, double x, double y) {
@@ -850,7 +556,7 @@ public final class CanvasRenderingContext2D {
     }
 
     public void fillText(String text, double x, double y, double maxWidth) {
-        drawText(text, x, y, maxWidth, state.fillStyle);
+        texts.drawText(text, x, y, maxWidth, state.fillStyle, false);
     }
 
     public void strokeText(String text, double x, double y) {
@@ -859,286 +565,18 @@ public final class CanvasRenderingContext2D {
 
     /** 輪郭を現在の線の太さ・端・結合・破線で縁取る。 */
     public void strokeText(String text, double x, double y, double maxWidth) {
-        drawText(text, x, y, maxWidth, state.strokeStyle, true);
-    }
-
-    private void drawText(String text, double x, double y, double maxWidth, Paint paint) {
-        drawText(text, x, y, maxWidth, paint, false);
-    }
-
-    private void drawText(String text, double x, double y, double maxWidth, Paint paint, boolean strokeOutline) {
-        if (text == null || text.isEmpty() || !finite(x, y) || maxWidth <= 0) return;
-        ParsedFont f = currentFont();
-        FontFace face = fonts.resolve(f.family());
-        if (!(face instanceof OutlineFontFace outline)) return;
-        Matrix2D m = state.transform;
-        double scale = m.meanScale();
-        if (!(scale > 0) || !Double.isFinite(scale)) return;
-        float px = f.sizePx();
-        FontStyle userStyle = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
-        double width = face.advance(text, userStyle);
-        if (Double.isFinite(maxWidth) && width > maxWidth) {
-            px = (float) (px * maxWidth / width);
-            width = maxWidth;
-        }
-        double ox = x + alignOffset(width);
-        double asc = face.ascent(userStyle);
-        double desc = face.descent(userStyle);
-        double baselineShift = baselineShift(asc, desc);
-        double oy = y + baselineShift;
-        boolean plainScale = m.b() == 0 && m.c() == 0 && m.a() > 0 && Math.abs(m.a() - m.d()) <= 1e-9 * Math.max(1, m.a());
-        int fgArgb = paint instanceof Paint.Solid s ? s.argb() : 0xFF000000;
-        if (strokeOutline || !plainScale) {
-            // 回転・せん断・反転・非一様な拡大、または縁取り: 輪郭をパスとして変換して塗る / 縁取る
-            FontStyle style = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
-            float[] positions = outline.positions(text, style);
-            if (strokeOutline) {
-                Path2D outlinePath = textOutline(outline, text, positions, ox, oy, px, style);
-                if (!outlinePath.isEmpty()) stroke(outlinePath);
-            } else {
-                drawTransformedText(outline, text, positions, ox, oy, px, scale, style, paint, m, fgArgb);
-            }
-            return;
-        }
-        double devX = m.applyX(ox, oy);
-        double devY = m.applyY(ox, oy);
-        float devPx = (float) (px * scale);
-        FontStyle devStyle = new FontStyle(devPx, f.weight() >= 600, f.italic(), 0, f.weight(), true);
-        float[] positions = outline.positions(text, devStyle);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
-                var gf = outline.glyphFace(cp, devStyle);
-                ColorBitmap cb = gf.face().colorBitmap(cp, devPx, fgArgb);
-                if (cb != null) {
-                    drawColorBitmap(cb, Math.round(devX + positions[i]) + cb.left(), Math.round(devY) - cb.top(),
-                            cb.width(), cb.height(), Matrix2D.IDENTITY);
-                    i += n;
-                    continue;
-                }
-                ColorLayers cl = gf.face().colorLayers(cp);
-                if (cl != null) {
-                    int baseX = (int) Math.round(devX + positions[i]);
-                    int baseY = (int) Math.round(devY);
-                    for (int k = 0; k < cl.count(); k++) {
-                        var lbmp = gf.face().rasterizeGlyphIndex(cl.glyphs()[k], devPx, 0);
-                        if (lbmp != null && !lbmp.isEmpty()) {
-                            Rasterizer.Coverage cov = clipToBitmap(new Rasterizer.Coverage(
-                                    baseX + lbmp.left(), baseY - lbmp.top(), lbmp.width(), lbmp.height(), lbmp.coverage()));
-                            if (cov != null) {
-                                drawCoverage(cov, cl.foreground()[k] ? paint : Paint.solid(cl.argb()[k]), Matrix2D.IDENTITY);
-                            }
-                        }
-                    }
-                    i += n;
-                    continue;
-                }
-                var bmp = gf.face().rasterize(cp, devPx, gf.syntheticBold(), gf.syntheticItalic());
-                if (bmp != null && !bmp.isEmpty()) {
-                    int gx = (int) Math.round(devX + positions[i]) + bmp.left();
-                    int gy = (int) Math.round(devY) - bmp.top();
-                    Rasterizer.Coverage cov = clipToBitmap(new Rasterizer.Coverage(gx, gy, bmp.width(), bmp.height(), bmp.coverage()));
-                    if (cov != null) drawCoverage(cov, paint, Matrix2D.IDENTITY);
-                }
-            }
-            i += n;
-        }
-    }
-
-    private void drawTransformedText(OutlineFontFace outline, String text, float[] positions, double ox, double oy,
-                                     float px, double scale, FontStyle style, Paint paint, Matrix2D m, int fgArgb) {
-        Path2D mono = new Path2D();
-        float devPx = (float) (px * scale);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
-                var gf = outline.glyphFace(cp, style);
-                LoadedFace lf = gf.face();
-                ColorBitmap cb = lf.colorBitmap(cp, devPx, fgArgb);
-                if (cb != null) {
-                    drawColorBitmap(cb, ox + positions[i] + cb.left() / scale, oy - cb.top() / scale,
-                            cb.width() / scale, cb.height() / scale, m);
-                    i += n;
-                    continue;
-                }
-                ColorLayers cl = lf.colorLayers(cp);
-                if (cl != null) {
-                    double k = px / (double) lf.unitsPerEm();
-                    Matrix2D gm = Matrix2D.translate(ox + positions[i], oy).multiply(Matrix2D.scale(k, -k));
-                    if (gf.syntheticItalic()) gm = gm.multiply(new Matrix2D(1, 0, 0.2, 1, 0, 0));
-                    for (int li = 0; li < cl.count(); li++) {
-                        Path2D g = lf.glyphOutline(cl.glyphs()[li]);
-                        if (!g.isEmpty()) {
-                            fillPolys(g.flatten(m.multiply(gm), FLATTEN_TOLERANCE), false,
-                                    cl.foreground()[li] ? paint : Paint.solid(cl.argb()[li]));
-                        }
-                    }
-                    i += n;
-                    continue;
-                }
-                Path2D g = lf.glyphOutline(lf.glyphId(cp));
-                if (!g.isEmpty()) {
-                    double k = px / (double) lf.unitsPerEm();
-                    Matrix2D gm = Matrix2D.translate(ox + positions[i], oy).multiply(Matrix2D.scale(k, -k));
-                    if (gf.syntheticItalic()) gm = gm.multiply(new Matrix2D(1, 0, 0.2, 1, 0, 0));
-                    mono.append(g, gm);
-                }
-            }
-            i += n;
-        }
-        if (!mono.isEmpty()) fillPolys(mono.flatten(m, FLATTEN_TOLERANCE), false, paint);
-    }
-
-    private void drawColorBitmap(ColorBitmap cb, double gx, double gy, double w, double h, Matrix2D toDevice) {
-        if (!(w > 0) || !(h > 0)) return;
-        Pixmap img = cb.pixmap();
-        CanvasPattern pattern = new CanvasPattern(img, 0, 0, img.width(), img.height(), "no-repeat")
-                .smoothing(state.smoothing);
-        pattern.setTransform(Matrix2D.translate(gx, gy).multiply(Matrix2D.scale(w / img.width(), h / img.height())));
-        Rasterizer.Coverage cov = Rasterizer.fill(new Path2D().rect(gx, gy, w, h).flatten(toDevice, FLATTEN_TOLERANCE),
-                false, bitmap.width(), bitmap.height());
-        if (cov != null) drawCoverage(cov, pattern, toDevice);
-    }
-
-    private Rasterizer.Coverage clipToBitmap(Rasterizer.Coverage c) {
-        int x0 = Math.max(0, c.x());
-        int y0 = Math.max(0, c.y());
-        int x1 = Math.min(bitmap.width(), c.x() + c.width());
-        int y1 = Math.min(bitmap.height(), c.y() + c.height());
-        if (x0 >= x1 || y0 >= y1) return null;
-        if (x0 == c.x() && y0 == c.y() && x1 - x0 == c.width() && y1 - y0 == c.height()) return c;
-        byte[] data = new byte[(x1 - x0) * (y1 - y0)];
-        for (int y = y0; y < y1; y++) {
-            System.arraycopy(c.data(), (y - c.y()) * c.width() + (x0 - c.x()), data, (y - y0) * (x1 - x0), x1 - x0);
-        }
-        return new Rasterizer.Coverage(x0, y0, x1 - x0, y1 - y0, data);
+        texts.drawText(text, x, y, maxWidth, state.strokeStyle, true);
     }
 
     // ------------------------------------------------------------------ 描画の中心
 
-    private void fillPolys(List<Path2D.Polyline> devicePolys, boolean evenOdd, Paint paint) {
+    void fillPolys(List<Path2D.Polyline> devicePolys, boolean evenOdd, Paint paint) {
         Rasterizer.Coverage cov = Rasterizer.fill(devicePolys, evenOdd, bitmap.width(), bitmap.height());
         if (cov == null && !state.composite.affectsOutsideShape()) return;
-        drawCoverage(cov, paint, state.transform);
+        compositor.drawCoverage(cov, paint, state.transform);
     }
 
-    /**
-     * 被覆率を、塗りと合成演算と影とクリップに従って描く。{@code paintToDevice} は塗りの座標系からデバイスへの変換。
-     */
-    private void drawCoverage(Rasterizer.Coverage cov, Paint paint, Matrix2D paintToDevice) {
-        if (cov != null && hasShadow()) drawShadow(cov);
-        composite(cov, paint.shader(paintToDevice), state.globalAlpha);
-        modCount++;
-    }
-
-    private boolean hasShadow() {
-        return (state.shadowColor >>> 24) != 0
-                && (state.shadowBlur != 0 || state.shadowOffsetX != 0 || state.shadowOffsetY != 0);
-    }
-
-    private void drawShadow(Rasterizer.Coverage cov) {
-        double sigma = state.shadowBlur / 2;
-        int pad = sigma > 0 ? (int) Math.ceil(sigma * 3) + 1 : 0;
-        int ox = (int) Math.round(state.shadowOffsetX);
-        int oy = (int) Math.round(state.shadowOffsetY);
-        int w = cov.width() + pad * 2;
-        int h = cov.height() + pad * 2;
-        float[] a = new float[w * h];
-        for (int y = 0; y < cov.height(); y++) {
-            for (int x = 0; x < cov.width(); x++) {
-                a[(y + pad) * w + x + pad] = (cov.data()[y * cov.width() + x] & 0xFF) / 255f;
-            }
-        }
-        if (sigma > 0) blur(a, w, h, sigma);
-        byte[] data = new byte[w * h];
-        for (int i = 0; i < data.length; i++) data[i] = (byte) Math.min(255, Math.round(a[i] * 255f));
-        Rasterizer.Coverage sc = clipToBitmap(new Rasterizer.Coverage(cov.x() - pad + ox, cov.y() - pad + oy, w, h, data));
-        if (sc == null) return;
-        final int shadow = Pixmap.premultiply(state.shadowColor);
-        composite(sc, (x, y) -> shadow, state.globalAlpha);
-    }
-
-    /** ガウスぼかしを 3 回の箱ぼかしで近似する。 */
-    private static void blur(float[] a, int w, int h, double sigma) {
-        int d = Math.max(1, (int) Math.floor(sigma * 3 * Math.sqrt(2 * Math.PI) / 4 + 0.5));
-        float[] tmp = new float[Math.max(w, h)];
-        for (int pass = 0; pass < 3; pass++) {
-            for (int y = 0; y < h; y++) boxLine(a, y * w, 1, w, d, tmp);
-            for (int x = 0; x < w; x++) boxLine(a, x, w, h, d, tmp);
-        }
-    }
-
-    private static void boxLine(float[] a, int start, int step, int n, int d, float[] tmp) {
-        int r0 = d / 2;
-        int r1 = d - r0 - 1;
-        float sum = 0;
-        for (int i = -r0; i <= r1; i++) if (i >= 0 && i < n) sum += a[start + i * step];
-        float inv = 1f / d;
-        for (int i = 0; i < n; i++) {
-            tmp[i] = sum * inv;
-            int add = i + r1 + 1;
-            int sub = i - r0;
-            if (add < n) sum += a[start + add * step];
-            if (sub >= 0) sum -= a[start + sub * step];
-        }
-        for (int i = 0; i < n; i++) a[start + i * step] = tmp[i];
-    }
-
-    private void composite(Rasterizer.Coverage cov, Paint.Shader shader, double globalAlpha) {
-        CompositeOp op = state.composite;
-        int w = bitmap.width();
-        int h = bitmap.height();
-        int[] px = bitmap.pixels();
-        byte[] clip = state.clip;
-        int alpha256 = (int) Math.round(globalAlpha * 255);
-        boolean everywhere = op.affectsOutsideShape();
-        int x0 = everywhere ? 0 : cov.x();
-        int y0 = everywhere ? 0 : cov.y();
-        int x1 = everywhere ? w : cov.x() + cov.width();
-        int y1 = everywhere ? h : cov.y() + cov.height();
-        boolean solid = shader.isSolid();
-        int solidColor = shader.solidColor();
-        boolean fast = op == CompositeOp.SOURCE_OVER;
-        for (int y = y0; y < y1; y++) {
-            for (int x = x0; x < x1; x++) {
-                int c = cov == null ? 0 : cov.at(x, y);
-                if (c == 0 && !everywhere) continue;
-                int idx = y * w + x;
-                int mask = clip == null ? 255 : (clip[idx] & 0xFF);
-                if (mask == 0) continue;
-                int src = c == 0 ? 0 : (solid ? solidColor : shader.colorAt(x + 0.5, y + 0.5));
-                int scale = c == 0 ? 0 : Pixmap.div255(c * alpha256);
-                if (scale != 255 && src != 0) src = scalePremultiplied(src, scale);
-                if (fast && src == 0) continue;
-                int dst = px[idx];
-                int out = op.apply(src, dst);
-                if (mask != 255) out = lerp(dst, out, mask);
-                px[idx] = out;
-            }
-        }
-    }
-
-    /** 事前乗算の画素の全成分に {@code k / 255} を掛ける。 */
-    static int scalePremultiplied(int pm, int k) {
-        if (k >= 255) return pm;
-        if (k <= 0) return 0;
-        return (Pixmap.div255((pm >>> 24) * k) << 24)
-                | (Pixmap.div255(((pm >> 16) & 0xFF) * k) << 16)
-                | (Pixmap.div255(((pm >> 8) & 0xFF) * k) << 8)
-                | Pixmap.div255((pm & 0xFF) * k);
-    }
-
-    private static int lerp(int from, int to, int t) {
-        int it = 255 - t;
-        return (Pixmap.div255((from >>> 24) * it + (to >>> 24) * t) << 24)
-                | (Pixmap.div255(((from >> 16) & 0xFF) * it + ((to >> 16) & 0xFF) * t) << 16)
-                | (Pixmap.div255(((from >> 8) & 0xFF) * it + ((to >> 8) & 0xFF) * t) << 8)
-                | Pixmap.div255((from & 0xFF) * it + (to & 0xFF) * t);
-    }
-
-    private static boolean finite(double a, double b) {
+    static boolean finite(double a, double b) {
         return Double.isFinite(a) && Double.isFinite(b);
     }
 }
