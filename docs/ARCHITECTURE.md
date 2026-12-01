@@ -174,6 +174,7 @@ core/
 以前 10 クラス以上に分散していたセッション ID キーの static マップ（hover・drag・focus・input・scheduler など）は、
 すべて 1 つの `SessionContext` インスタンスのフィールドになった。
 - **`ClientWebManager`**: セッションの登録簿（取得・作成・破棄・描画キュー）だけを持つ。
+- **`HudBindings`**: HUD テンプレートと追跡表示の結び（`HudTemplateConfig`・`TrackerEntry`）をセッションに付け、サーバーへの購読の送り直しを要求する（描画の `WebHudRenderer` が受け取って送る）。
 - **`SessionContext.close()`**: タイマー・アニメーション・キャンバス・購読を 1 箇所で破棄する。
 - **`InteractionState`**: フォーカス・ホバー・アクティブなノードの唯一の保持者。
 
@@ -269,6 +270,10 @@ flowchart TD
 
 - `core/` が Minecraft・NeoForge・上位パッケージを参照しない（import でも完全修飾名でも）。
 - `client/` が `server/` を参照しない（両側で使う型は `network/` か `common/` に置く）。
+- MOD のパッケージに循環が無い（M4-6a）。クライアントは `client`（セッション・入力・HUD の結び・書体）→ `client/renderer/surface` →
+  `client/renderer`（面の描画・`Surfaces`）→ `client/gui`（画面・世界に貼った面へのマウスの入力 `WorldSurfaceInput`）→ `client/gui/desktop` →
+  `client/boot`（`EnderFrameClientInit`）の一方向。`network` は `server` を知らず（サーバーの受け手は MOD の入口が登録に渡す）、
+  `server/state` → `server` の一方向。
 - `api/` が実装パッケージを参照しない（`ApiBoundaryTest`）。
 - テストのパッケージが本体のパッケージに対応する（WPT の移植ハーネスを除く）。
 - README・CONTRIBUTING・docs の FIDELITY・ARCHITECTURE・BENCHMARK に、消した型の名前が残っていない。
@@ -282,4 +287,4 @@ flowchart TD
 組み立ては `SurfaceRenderer` の 1 か所にあり、`PaintRequest` はその内部の値になった。描くのはセッションのフレームの値
 （`EngineView#renderFrame`。シーン・平行移動・重ね描き・除く節）で、ホストは表示項目の列を渡さない。描き方（ライト・描く部品・
 除く節〔HUD は `data-mount-entity` の要素を描かない〕・奥行き・音・遠距離の塗り）は `SurfaceStyle` に集まり、場所ごとの既定（`gui` / `hud` / `billboard` / `world` / `item` / `overlay`）
-から `with*` で 1 項目ずつ変える。世界に出す登録口は `client/Surfaces`（`block` / `item` / `map` / `hologram`）の 1 つ。
+から `with*` で 1 項目ずつ変える。世界に出す登録口は `client/renderer/Surfaces`（`block` / `item` / `map` / `hologram`）の 1 つ。

@@ -32,7 +32,6 @@ core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.j
 core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkPipelines.java | 603
 mod/src/main/java/com/nishiyu/enderframelib/client/gui/EnderScreenDelegate.java | 1212
 mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 951
-mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebHudRenderer.java | 619
 mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java | 1312
 mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 939
 mod/src/main/java/com/nishiyu/enderframelib/server/EnderFrameCommands.java | 1834
