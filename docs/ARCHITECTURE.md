@@ -84,7 +84,7 @@ flowchart LR
 
 - 単一のライブ DOM を直接変える。以前の 3 コピー（テンプレート木・仮想木・実体木）と仮想 diff エンジンは無い。
 - サーバーの更新は `DomMutationRecord`（子の挿入・削除、属性、文字データ、style）の列。全木の再同期は
-  `SessionContext.adoptServerTree` が受け、文書のハンドルは変えずに中身を差し替える。
+  セッションのサーバー同期 `ServerSync#applySync`（`SessionContext#sync()`）が受け、文書のハンドルは変えずに中身を差し替える。
 - 部分木ごとにサーバー所有 / クライアント所有を持つ（`core/dom/node/Ownership`、`data-owner`）。
   クライアント所有の部分木へのサーバー変異は適用しない。
 - イベントのサーバー転送は宣言で行う（`core/dom/EventForwardDeclaration`：`data-forward` / `data-forward-action`、
@@ -176,10 +176,11 @@ core/
 - **`ClientWebManager`**: セッションの登録簿（取得・作成・破棄・描画キュー）だけを持つ。
 - **`HudBindings`**: HUD テンプレートと追跡表示の結び（`HudTemplateConfig`・`TrackerEntry`）をセッションに付け、サーバーへの購読の送り直しを要求する（描画の `WebHudRenderer` が受け取って送る）。
 - **`SessionContext.close()`**: タイマー・アニメーション・キャンバス・購読を 1 箇所で破棄する。
+- **`ServerSync`**（`SessionContext#sync()`）: Minecraft のサーバーとの同期（文書の所有・ヘッドレス・受けた木の要約・同期要求の間隔・画面の大きさ）と、届いた木と変異の適用。
 - **`InteractionState`**: フォーカス・ホバー・アクティブなノードの唯一の保持者。
 
 ### 入力経路の一本化（`SessionInput`）と画面の基底
-GUI 画面（`AbstractEnderScreen` / `AbstractEnderContainerScreen`、共通部分は `EnderScreenDelegate` と `EnderScreenHost`）と
+GUI 画面（`AbstractEnderScreen` / `AbstractEnderContainerScreen`。共通部分は `EnderScreenDelegate`〔結び・テキスト欄・DOM の口〕と役割の部品 `ScreenKeyboard`〔Minecraft の作法のキーの既定動作〕・`ScreenPointer`〔押下・ドラッグ・解放・ホイール〕、`EnderScreenHost`）と
 ワールド内 UI（ブロック面・手持ちアイテム・HUD）は、同じ `SessionInput` を通る。
 - 各ホストは「ホスト固有の座標 → Web 空間の (x, y)」の変換だけを受け持つ。
 - ヒットテスト、`pointerdown` / `mousedown`、解放時の `click` 合成、打鍵（`beforeinput` → 編集 → `input` / `change`）、
@@ -193,6 +194,10 @@ GUI 画面（`AbstractEnderScreen` / `AbstractEnderContainerScreen`、共通部�
 ### 描画（`client/renderer`）
 MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、`SurfaceRenderer` を入口に
 `MinecraftHostSurface` だけが描く（M3a で旧レンダラ `DisplayItemDrawer`・`WebSdfShader`・`LayerCompositor` ほかを撤去した）。
+1 フレームは「論理の側を 1 回 → 描画」（M4-6b）: 描画が始まる前（`RenderFrameEvent.Pre`）に `ClientWebManager#beginFrame` がテンプレート変数を使う
+セッションの変数を更新して描画キューを消化し（HUD のデータと大きさは `WebHudRenderer#onFrameStart` がその前に写す）、画面は描く前に自分の論理
+（状態の DOM への写し・同期の確認・ホバー）を済ませる。描画のコード（`client/renderer`）はビューの不変のフレームの値を読むだけで、セッションの
+論理を走らせない（`ArchitectureHealthTest#modDrawCodeDoesNotRunSessionLogic`）。
 `SceneEmitter`（`:core`）が作った不変の `DisplayScene` を走査器 `SceneWalker` が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
 `LwjglGlRenderBackend`（コアの GPU 描画。スタンドアロンと同じコード）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。
