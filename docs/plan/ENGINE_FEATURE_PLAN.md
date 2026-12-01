@@ -1,7 +1,7 @@
 # EnderFrameLib 機能拡張プラン（Track P: 新しい機能・ホスト・配布）
 
-> **更新日**: 2026-12-01（**P8f-8c**〔`UiReport` と監視モード `UiWatchApp`〕を完了。§0・§3.3）。2026-12-01（**P8f-8b**〔`UiBaseline` と `UiDiff.against`。あわせて `getBoundingClientRect` の変形と `getComputedStyle` の全ロングハンドを直し、文字の画素の OS 差の原因を特定した〕を完了。§0・§3.3）。2026-12-01（**P8f-8a**〔公開 API `api.testing` の `UiDiff`: 前後の版を同じ入力の台本で流し、DOM の形・計算済みスタイル・位置・画素の層ごとに最初の差を報告する。P8f-8 を新設〕を完了。§0・§3.3）。2026-12-01（**P8f-6a**〔`EnderEngine.Builder#manualTime()`: 面の時刻を `frame(nowMs)` だけで進め、入力の経路・イベントの時刻もビューの時計で読む。P8f-6 を a・b に分けた〕を完了。§0・§3.3・§4）。2026-11-30（**P7c ①**〔WPT の構文と算出値のテストの抜き出しとラチェット〕を完了し、**P7a** の Chrome との比とコールド起動を今の経路で測った〔本流の決定 Z。公開文書はこの値〕。§0・§3.7・§4）。2026-11-30（P2 段 0 の「継承群の参照の差し替えだけで済む要素」を本流の M5-10 へ移した。本流 §1.10）。2026-11-30（Java の書き心地の議論〔外からの型安全な UI DSL の提案の点検を含む〕で、「始めるのは簡単で、極めると奥が深い」API の方針を §1.8 に置き、**P5b-0**〔描画の範囲と購読の寿命。前提なし〕と **P8f**〔開発ツール〕を新設した）。2026-11-29（設計点検と方針の議論で、P6 を「Three.js 風の書き心地で 3D のゲームと空間 UI を作れる実用コア」に絞り直し、凍結を解く条件を本流の M3b・M4 の完了に改め、カスケードの文字列の経路を本流の M5-8 へ移した〔§1.7〕。同日、外からの評価の点検で、P2 段 0 の最初にカスケードの文字列の経路を置き、P3a・P3d〜P3h・P6 を凍結した〔§1.6〕）。2026-11-28（リファクタリングの計画書 [`ENGINE_REARCHITECTURE_PLAN.md`](ENGINE_REARCHITECTURE_PLAN.md) の §3.0b・§3.9 から Track P1〜P5 を移して分離した。同日 **P3 を「脱 LWJGL・純 Java のホストと OS のメディア」に作り直し**〔旧 P3 の AWT 窓ホストは撤回〕、**P6「Three.js 本家レベルの 3D と HTML の融合」**を新設した。同日、Chrome ほかのエンジンを越える方針〔§1.3・リファクタリングの計画書 §1.5〕に合わせて P1〔P1c・P1d〕と P2〔並列の再スタイル・合成スレッドでの実行。property tree の表現は本流の M3d〕を広げ、**P7「物差し: 他エンジンとの比較と WPT の拡張」**・**P8「開発体験と信頼」**を新設した。同日、計画の点検〔§1.4〕で P2 の目標・P3 と P6 の順序・P5a の前提・ライセンスを決める時期・P7 の範囲を直した。同日、計画の外にあった最適化の候補を §1.5 で段へ振り分け、**P5c-0**〔`content-visibility: auto` の前倒し〕・**P7f**〔ファズと変成テスト〕を新設した）
-> **対象**: エンジン（`:core` 系）に足す機能・ホスト・配布。エンジン内部のデータ構造の刷新（本流 Phase M0〜M6）はリファクタリングの計画書が扱い、本書はその段（M3b・M4・M6）を前提として参照するだけにする。
+> **更新日**: 2026-12-02（**P7b・P7c ②・P7f ① を本流の M6g〈正しさと安全〉へ移した**〔WPT の合格数とセキュリティを GA の条件にした。本流の GA は M6h。§0・§1.9・§2・§3.5〕）。2026-12-02（**配布〔v2.0.0 GA〕の前に要る段をリファクタリングの計画書の M6 へ移した**〔P3a・P1d ①③ → M6b、P3c〜P3e → M6c、P3f-1 → M6d、P3b-1・P3b-2 → M6e、P2 段 0・P5b-0・P8c と公開 API の名前と形 → M6f、P4-2 → M6a〈改名〉・M6h〈切り出し・Maven Central〉。本書は GA の後に足す機能だけを扱う。§1.8 の柱 3 を改めた。§0・§1.1・§1.6・§1.8・§1.9・§2・§3・§4〕）。2026-12-01（**P8f-8c**〔`UiReport` と監視モード `UiWatchApp`〕を完了。§0・§3.3）。2026-12-01（**P8f-8b**〔`UiBaseline` と `UiDiff.against`。あわせて `getBoundingClientRect` の変形と `getComputedStyle` の全ロングハンドを直し、文字の画素の OS 差の原因を特定した〕を完了。§0・§3.3）。2026-12-01（**P8f-8a**〔公開 API `api.testing` の `UiDiff`: 前後の版を同じ入力の台本で流し、DOM の形・計算済みスタイル・位置・画素の層ごとに最初の差を報告する。P8f-8 を新設〕を完了。§0・§3.3）。2026-12-01（**P8f-6a**〔`EnderEngine.Builder#manualTime()`: 面の時刻を `frame(nowMs)` だけで進め、入力の経路・イベントの時刻もビューの時計で読む。P8f-6 を a・b に分けた〕を完了。§0・§3.3・§4）。2026-11-30（**P7c ①**〔WPT の構文と算出値のテストの抜き出しとラチェット〕を完了し、**P7a** の Chrome との比とコールド起動を今の経路で測った〔本流の決定 Z。公開文書はこの値〕。§0・§3.7・§4）。2026-11-30（P2 段 0 の「継承群の参照の差し替えだけで済む要素」を本流の M5-10 へ移した。本流 §1.10）。2026-11-30（Java の書き心地の議論〔外からの型安全な UI DSL の提案の点検を含む〕で、「始めるのは簡単で、極めると奥が深い」API の方針を §1.8 に置き、**P5b-0**〔描画の範囲と購読の寿命。前提なし〕と **P8f**〔開発ツール〕を新設した）。2026-11-29（設計点検と方針の議論で、P6 を「Three.js 風の書き心地で 3D のゲームと空間 UI を作れる実用コア」に絞り直し、凍結を解く条件を本流の M3b・M4 の完了に改め、カスケードの文字列の経路を本流の M5-8 へ移した〔§1.7〕。同日、外からの評価の点検で、P2 段 0 の最初にカスケードの文字列の経路を置き、P3a・P3d〜P3h・P6 を凍結した〔§1.6〕）。2026-11-28（リファクタリングの計画書 [`ENGINE_REARCHITECTURE_PLAN.md`](ENGINE_REARCHITECTURE_PLAN.md) の §3.0b・§3.9 から Track P1〜P5 を移して分離した。同日 **P3 を「脱 LWJGL・純 Java のホストと OS のメディア」に作り直し**〔旧 P3 の AWT 窓ホストは撤回〕、**P6「Three.js 本家レベルの 3D と HTML の融合」**を新設した。同日、Chrome ほかのエンジンを越える方針〔§1.3・リファクタリングの計画書 §1.5〕に合わせて P1〔P1c・P1d〕と P2〔並列の再スタイル・合成スレッドでの実行。property tree の表現は本流の M3d〕を広げ、**P7「物差し: 他エンジンとの比較と WPT の拡張」**・**P8「開発体験と信頼」**を新設した。同日、計画の点検〔§1.4〕で P2 の目標・P3 と P6 の順序・P5a の前提・ライセンスを決める時期・P7 の範囲を直した。同日、計画の外にあった最適化の候補を §1.5 で段へ振り分け、**P5c-0**〔`content-visibility: auto` の前倒し〕・**P7f**〔ファズと変成テスト〕を新設した）
+> **対象**: GA（v2.0.0）の後にエンジン（`:core` 系）へ足す機能・ホスト・配布の拡張。エンジン内部のデータ構造の刷新と、GA までに要るもの（改名・純 Java の書体とホストと動画・公開 API の形・配布。本流 Phase M0〜M6）はリファクタリングの計画書が扱い、本書はその段を前提として参照するだけにする（2026-12-02 に分け方を「GA の前か後か」に改めた。§1.9）。
 > **ルール**: リファクタリングの計画書の §5（8 原則）をそのまま適用する（キャッシュの鍵・プロセスグローバルな可変状態の禁止・クラスの規模・旧経路の同時削除・判定は絶対の上限と外から見た正しさ・計画書は状態表）。本書に固有の追加ルールは §5。
 > **この文書の書き方**: 状態表であり作業ログではない。§0 と §4 を作業のたびに上書きし、経緯はコミットの本文と [`ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md`](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)（付録 5.A に 1 行）へ書く。
 
@@ -13,12 +13,13 @@
 | :--- | :--- |
 | 完了 | **P1a**（書体の目録。2026-11-25）・**P4-1**（リポジトリの Core 主体化。MOD を `mod/` へ分離。2026-11-27）・**P7c ①**（構文と算出値。2026-11-30）・**P8f-6a**（時刻を注入する面 `manualTime()`。2026-12-01）・**P8f-8a**（前後の比較 `UiDiff`。2026-12-01）・**P8f-8b**（基準のファイル `UiBaseline`。2026-12-01）・**P8f-8c**（時間の上の報告 `UiReport` と監視モード。2026-12-01） |
 | 進行中 | **P7a**（Chrome との比・コールド起動・AOT は 2026-11-30 に今の経路で測った。残りは他エンジン・RSS・GC の停止）。P1b は計測の道具 `:core:coldStartAb` まで |
-| 次の一手 | **P7a〜P7c の残り**（本流の優先順位の ②。本流の決定 Z は 2026-11-30 に済）: P7a の残り（Firefox・JavaFX ほかの相手・RSS・GC の停止）、P7b（WPT の段と道具・Ahem・`fuzzy`）、P7c ②（`check-layout-th.js` のレイアウトの検査）。ほかに前提の要らない準備: P1d ①・P1b のゲートの判定・P3b-1・P3b-2 のスパイク・P7f・P1d ④・**P5b-0**（購読が解除されない不具合の修正。§1.8 の 1） |
-| 凍結（2026-11-29） | **P3a・P3d〜P3h**（§1.6。本流の M6 が完了するまで着手しない。解く条件は §1.6 の表）。**P6** は範囲を絞り直し（§1.7）、本流の M3b と M4 の完了まで凍結する（その後は本流を壊さない前提で解いてよい） |
+| 次の一手 | **P7a の残り**（Firefox・JavaFX ほかの相手・RSS・GC の停止）。ほかに前提の要らない準備: P1b のゲートの判定・P1d ④・P7f ②（変成テスト）。P7b・P7c ②・P7f ①（WPT の段と道具・レイアウトの検査・ファズ）と P1d ①・P3b-1・P3b-2・P5b-0 は 2026-12-02 に本流の M6 へ移した（§1.9） |
+| 凍結（2026-11-29。2026-12-02 に改めた） | **P3b-3・P3f-2（X11）・P3g・P3h**（GA の後。macOS は環境ができてから）。P3a〜P3e・P3f-1 は 2026-12-02 に凍結を解いて本流の M6b〜M6d へ移した（§1.9）。**P6** は範囲を絞り直し（§1.7）、本流の M3b と M4 の完了まで凍結する（その後は本流を壊さない前提で解いてよい） |
 | 最適化の候補（2026-11-28） | §1.5 の表。どれも未計測で、採否は各段の最初のスパイクで決める（本流の側はリファクタリングの計画書 §1.7） |
-| 止まっている条件 | 本流の M3b（P3a）・M3d と M4 と M5-5（P2。段 0 のスパイクは前提なし）・M3b と M3c（P5c-0）・M4（P3c〜P3e・P4-2）・M3b と M4（P6。§1.7）・M6（P3f〜P3h・P5） |
-| 決めること（作者） | ①ライセンスは 2026-11-28 に決定・更新済み（`:core` 系 = `Apache-2.0`、`:mod` = `MIT`） ②旧 P3 の AWT 窓ホストを撤回した理由を §3.2 に 1 行で残す（AWT は §1.2 の定義では純 Java） ③P3a のヒンティングの扱い（今は FreeType の軽いヒンティング）をスパイクで決める（§1.4） ④P8f-1〜P8f-3（F12 の部品のタブ・ソースへ飛ぶ・状態を保った描き直し）を、P5b-0 の後に M6 を待たずに進めるか（本流 M3b との優先順位） ⑤`systemFonts(false)` の面の文字は、2026-12-01 に**書体を渡す使い方**に決めた（`UiCase#font`。`Builder#systemFonts` の説明を事実に合わせた。書体の同梱は採らない） |
-| 一時的に無い機能 | なし（P3 で OS ごとに GLFW から切り替える間に開く穴は、ここに書く） |
+| 止まっている条件 | 本流の M3d と M4 と M5-5（P2）・M3b と M3c（P5c-0）・M3b と M4（P6。§1.7）・M6（P3b-3・P3f-2・P3g・P3h・P5・P8 の多く） |
+| 決めること（作者） | ①ライセンスは 2026-11-28 に決定・更新済み（`:core` 系 = `Apache-2.0`、`:mod` = `MIT`） ②旧 P3 の AWT 窓ホストを撤回した理由を §3.2 に 1 行で残す（AWT は §1.2 の定義では純 Java） ③書体のヒンティングの扱い（2026-12-02 に本流の M6b へ移した） ④P8f-1〜P8f-3（F12 の部品のタブ・ソースへ飛ぶ・状態を保った描き直し）を、P5b-0 の後に M6 を待たずに進めるか（本流 M3b との優先順位） ⑤`systemFonts(false)` の面の文字は、2026-12-01 に**書体を渡す使い方**に決めた（`UiCase#font`。`Builder#systemFonts` の説明を事実に合わせた。書体の同梱は採らない） |
+| 本流へ移した段（2026-12-02。§1.9） | P3a・P1d ①③ → M6b、P3c・P3d・P3e → M6c、P3f-1 → M6d、P3b-1・P3b-2 → M6e、P2 段 0・P5b-0・P8c と公開 API の名前と形 → M6f、P7b・P7c ②・P7f ① → M6g、P4-2 → M6a（改名）・M6h（切り出し・Maven Central）。本書からは本文を消し、移した先だけを残した |
+| 一時的に無い機能 | なし（GLFW から切り替える間に開く穴は本流の §0 に書く。macOS の単体アプリの窓は本流の M6d から P3g まで無い） |
 
 ---
 
@@ -27,7 +28,7 @@
 ### 1.1 位置づけ（2026-11-25 確定。2026-11-28 に 3 を追加）
 
 `:core` 系は Minecraft に依存しない汎用の HTML/CSS レイアウト・描画エンジンであり、MOD はその利用者の 1 つにすぎない（依存は MOD → Core の一方向）。目標は **JavaFX・Compose Multiplatform Desktop と並ぶ Java の汎用 UI 基盤**とする。勝ち筋の順序は次のとおり。
-1. **先に強い分野を取る**（M6 まで）: 既存の GL/Vulkan の描画ループへの埋め込み（LWJGL・libGDX・jMonkeyEngine・Minecraft 等。JavaFX が苦手とする領域）と、決定的なヘッドレス描画。
+1. **先に強い分野を取る**（M6 まで）: 既存の GL/Vulkan の描画ループへの埋め込み（LWJGL・libGDX・jMonkeyEngine・Minecraft 等。JavaFX が苦手とする領域）と、決定的なヘッドレス描画。あわせて、ネイティブを同梱しない純 Java の配布物と、Windows・Linux（Wayland）の単体アプリの窓を GA に入れる（2026-12-02。本流 §1.11。macOS の窓は GA の後）。
 2. **M6 の後に汎用ツールキットへ広げる**（群 C・Track P5）: JavaFX に対して欠けているもの（アクセシビリティ・状態バインディング・高機能部品・OS 統合）を埋める。
 3. **3D と HTML の融合**（群 D・Track P6。2026-11-29 に絞り直した。§1.7）: Three.js と同じ語彙と考え方の Java の API で 3D のゲームと HTML/CSS の UI を書け、HTML の部品を 3D の中で深度つきで操作できる（ブラウザの Three.js では作りにくい領域）。Three.js の挙動・描画との完全一致は目指さない。
 
@@ -102,7 +103,7 @@
 | # | 見つけたこと | 直し |
 | :---: | :--- | :--- |
 | 1 | **P2 段 0 に、カスケードの文字列の経路を直す仕事が無い**: `StyleResolver` は一致した宣言を `StyleTable`（`Map<String, String>`）に書き、ショートハンドの展開を文字列で通してから `Style` を作る。段 0 の候補は記憶（§1.5 の 1）とコンパイル（2）だけだった | 段 0 の最初に文字列の経路を測り、型付きの宣言でやめる。記憶の候補はその後の費用で採否を決める（本流 §1.8 決定 AA） |
-| 2 | **範囲が本流の残りに対して広い**: 純 Java の書体（P3a）・窓 4 系統と Metal（P3d〜P3h）・Three.js 水準の 3D（P6）は、それぞれが別のエンジン 1 つ分の仕事で、「埋め込みで 1 位」には要らない | **P3a・P3d〜P3h・P6 を凍結する**（本流の M6 の完了まで着手しない）。解く条件: P3a・P3d〜P3h は、FreeType・GLFW では解けない具体の事例（ホストとの衝突・配布の障害）を 1 つ本書に書いてから。P6 は、埋め込みの利用者から 3D の要望が出てから（`<ui-panel-3d>` の口から始める。**P6 の範囲と条件は 2026-11-29 に §1.7 で改めた**）。P3 で進めるのは P3b・P3c と、P3e のうち `GlDevice` を口 `GlApi` 越しに呼ぶ形にする部分（LWJGL 版の実装だけ。ホストの LWJGL と衝突しない。§1.4 の 2）だけ |
+| 2 | **範囲が本流の残りに対して広い**: 純 Java の書体（P3a）・窓 4 系統と Metal（P3d〜P3h）・Three.js 水準の 3D（P6）は、それぞれが別のエンジン 1 つ分の仕事で、「埋め込みで 1 位」には要らない | **P3a・P3d〜P3h・P6 を凍結する**（本流の M6 の完了まで着手しない）。解く条件: P3a・P3d〜P3h は、FreeType・GLFW では解けない具体の事例（ホストとの衝突・配布の障害）を 1 つ本書に書いてから。P6 は、埋め込みの利用者から 3D の要望が出てから（`<ui-panel-3d>` の口から始める。**P6 の範囲と条件は 2026-11-29 に §1.7 で改めた**）。P3 で進めるのは P3b・P3c と、P3e のうち `GlDevice` を口 `GlApi` 越しに呼ぶ形にする部分（LWJGL 版の実装だけ。ホストの LWJGL と衝突しない。§1.4 の 2）だけ。**2026-12-02 に改めた**: 作者が配布物にネイティブを同梱しないと決めた（解く条件の「配布の障害」）ので、P3a〜P3e・P3f-1・P3b-1・P3b-2 の凍結を解いて本流の M6b〜M6e へ移した。凍結のまま残るのは P3b-3・P3f-2・P3g・P3h（GA の後。§1.9） |
 | 3 | **物差しが今の経路を測っていない**: 公開文書の Chrome との比は旧経路の値で、ゲートは簡易書体・1 スレッド・CPU の描画器だけ | P7a の前に公開文書へ注記（本流 §1.8 決定 Z）。P7a は本流の M3b-4.24b の後すぐに、GL の実フレーム・実書体・RSS で測る（順序は §1.3 の 1 のまま） |
 
 ### 1.7 設計点検と方針の議論（2026-11-29）
@@ -117,6 +118,8 @@
 | 4 | **カスケードの文字列の経路（P2 段 0 の最初）が、P2 の前提（M3d・M4）の後まで待つ形に見えた** | 本流の独立した段 M5-8 へ移した（本流の決定 AF）。P2 段 0 は、その後に残った費用で記憶とコンパイルの採否を決める |
 
 ### 1.8 Java の書き心地の方針（2026-11-30）
+
+> **2026-12-02 に改めた（§1.9）**: 公開 API の名前と形は本流の M6f で決め直す（`div(...)` は残し、名前を Web 標準・React / Preact・Signals にそろえる）。柱 3 は「型付きを主にする」から「プロパティと値の型は残し、`Token`・`Theme`・`Modifier`・`StyleClass` などの CSS に無い概念を CSS の概念と名前に置き換え、衝突をエンジンが検査する」に改めた。状態は `State` から `signal`/`computed`/`effect`/`batch` にし、`watch`・`each` ほかの独自の名前を消す（下の 4 つの基本の部品の `State`・`Prop` は名前が変わる）。原則 1〜7 は保つ。下の表は 2026-11-30 の判断の記録。
 
 JS を持たないので、画面の振る舞いは Java で書く。外から受けた「型安全な Java の UI DSL」の提案（柱 1 要素ごとのスコープ付きビルダー・柱 2 依存を引数で強制する `State`・柱 3 型付き CSS への一本化・柱 4 HTML からの ViewBinding の生成）を、`core/demo` と `api.ui`（`UI`・`State`・`StyleClass`）に突き合わせて決めた。目標は **「始めるのは簡単で、極めると奥が深い」API**（P5b・P8f）。
 
@@ -148,20 +151,36 @@ JS を持たないので、画面の振る舞いは Java で書く。外から�
 
 **段**: 0 = HTML ＋ Java 数行（`State` とイベントだけ）／1 = Java だけ・文字列のクラス名でよい／2 = 部品・型付きスタイル・派生した状態／3 = 範囲の機能（キーつきの `each` と行ごとの `State`・`onCleanup`・`Clock` に結んだタイマー・`provide`/`inject`・`async`・まとめての更新）／4 = 自作の `Prop`・`ReadState`・独自タグの部品（`<scene-3d>` と同じ道）。
 
+### 1.9 配布の前の範囲（2026-12-02）
+
+本流の完了が近づいたので、v2.0.0 GA で配る前に要る段を本流の M6（M6a〜M6h）へ移した（判断と決定はリファクタリングの計画書 §1.11 の決定 AK〜AQ）。本書は GA の後に足す機能だけを扱う。
+
+| 移した段 | 移した先 | 理由 |
+| :--- | :--- | :--- |
+| P3a（純 Java の書体）・P1d ①③（書体の二重持ち・表のヒープへの写し） | M6b | 配布物にネイティブ（FreeType）を同梱しない。①③は書体の経路と同じ段で解ける |
+| P3c・P3d・P3e（ホストの口と static・Win32・GPU の FFM 化） | M6c | 同上（GLFW・LWJGL）。`Keys.nameProvider` の static は M6 のゲートに当たり、`WindowHost` の SPI は GA の後に変えると破壊的 |
+| P3f-1（Wayland） | M6d | GA で Linux の単体アプリが動く（X11 は GA の後） |
+| P3b-1・P3b-2（動画と音声） | M6e | `lunex_video.dll` を同梱しない |
+| P5b-0・公開 API の名前と形・P8c・P2 段 0 | M6f | GA の後に変えると破壊的（API）・不具合・内部の記憶 |
+| P4-2（改名・切り出し・Maven Central） | M6a・M6h | 改名は早く（コードに旧名が残るほど手間が増える）、切り出しは GA で |
+| P7b・P7c ②・P7f ①（WPT の段と道具・レイアウトの検査・ファズ） | M6g | WPT の合格数（対応している CSS の一覧）とセキュリティ（MOD はサーバーが送る文書をクライアントで解析する）を GA の条件にした |
+
+GA の後に残すもの: P3b-3・P3f-2（X11）・P3g・P3h（macOS。環境ができてから）、P1b〜P1d の残り、P2 の並列化（①〜④）、P5（P5a の OS のアクセシビリティ・P5d の OS 統合を含む）、P6、P7（P7a・P7d・P7e・P7f ②。段 1 `≥ 90%` は GA の後の目標）、P8（P8c を除く。P8d の Maven Central は M6h）。
+
 ---
 
 ## 2. 優先順位表（Track P の唯一の表）
 
 | 群 | トラック | タイトル | 前提条件 | 完了時の定量的な成果 | 状態 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| **A. 性能** | **P1** | コールド起動・開く時間・プロセスのメモリ（P1a〜P1d） | P1a・P1b・P1d: なし／P1c-1: M3b 完了／P1c-2: M4 完了 | P1a: 書体の読み込み `243 → 24 ms`。P1b: コールド起動 `≤ 200 ms`。P1c: `showcase` を開く `≤ 2.6 ms`（ウォーム・GL・実書体）・2 回目以降の起動でシェーダのコンパイル `0`。P1d: 書体と画像を足した文書のヒープ・RSS の行を §4 に置き、書体の分を半分以下 | P1a 完了・P1b 計測の道具まで・P1c・P1d 未着手 |
-| **A. 性能** | **P2** | 並列の再スタイルとレイアウト・合成スレッドでの実行 | 本流の M3d・M4・M5-5 完了（段 0 のスパイクは前提なし） | `voidwave.html open`（GL・1 スレッド・描画込み）を基準の仕事との比 `≤ 1.9`（約 10.5 ms。本流 M3b-5a の 17.2 ms から M5-8 と 4 スレッドの完全な効きを引いた下限。以前の `9.15 → ≤ 5.5 ms` は旧経路の描画を含まない値で取り下げ）・`varied-list-2000 fontsize` はワーカー 2 本で同じ実行の 1 スレッドの `≤ 0.6x`（絶対値は段 0 のスパイクで置き直す。§1.4 の 1）・スクロールと transform・opacity のアニメーションのフレームがレイアウトの最中も p99 `≤ 6.94 ms` | 未着手 |
-| **B. ホストと配布** | **P3** | 脱 LWJGL・純 Java のホストと OS のメディア（P3a〜P3h） | P3a: M3b 完了／P3b: なし（画面への組み込みは M3b の後）／P3c〜P3e: M4 完了／P3f〜P3h: M6 完了と P3d の関門（§1.4 の 2） | エンジンのモジュールで `org.lwjgl`・`com.sun.jna` が `0`・同梱のネイティブ `0`・MOD が使うモジュールは Java 21 のまま・Win32 / Wayland / X11 / Cocoa の窓を 144Hz・MP4 / WebM / MP3 / GIF を Windows・macOS・Linux で再生 | 未着手（2026-11-28 に作り直し。旧 P3 の AWT 窓ホストは撤回）。**P3a・P3d〜P3h は凍結**（2026-11-29。§1.6） |
-| **B. ホストと配布** | **P4** | リポジトリの Core 主体化・分割・独立名への改名 | P4-1: M2c の完了の後（旧経路の削除で `:core` の API が落ち着いてから）／P4-2: M4 完了・API 確定（M6 と同時） | P4-1: `:core` 系だけのビルドで NeoForge の設定処理 0。P4-2: エンジンのリポジトリ単体で全ゲート緑・Maven Central 公開 | **P4-1 完了**（2026-11-27）・P4-2 未着手（前提 M4） |
-| **C. 汎用ツールキット化** | **P5** | JavaFX と並ぶ汎用 UI 基盤へ（P5a〜P5f） | P5b-0・P5f の測定基盤: なし／P5c-0: M3b・M3c 完了／他: M6 完了（P5d と、P5a の OS へ出す部分は P3d〜P3g も） | 業務アプリ相当の見本がスクリーンリーダーで操作可能・JavaFX / Compose との交互 A/B の比較表を公開・書き心地のベンチ 4 課題（§3.3 P5b） | 未着手（P5b-0 は 2026-11-30 新設） |
-| **C. 汎用ツールキット化** | **P8** | 開発体験と信頼（P8a〜P8f） | P8a: M4 完了／P8f: P5b-0 完了（M6 を待つかは §0 の決めること ④）／他: M6 完了 | ホットリロード・文書のサイトと移行ガイド・互換性の方針・見本アプリ 3 本を文書の手順だけで作れる・F12 で部品の木と状態を見て書き換えられる | 未着手（2026-11-28 新設。P8f は 2026-11-30 新設） |
+| **A. 性能** | **P1** | コールド起動・開く時間・プロセスのメモリ（P1a〜P1d） | P1a・P1b・P1d: なし／P1c-1: M3b 完了／P1c-2: M4 完了 | P1a: 書体の読み込み `243 → 24 ms`。P1b: コールド起動 `≤ 200 ms`。P1c: `showcase` を開く `≤ 2.6 ms`（ウォーム・GL・実書体）・2 回目以降の起動でシェーダのコンパイル `0`。P1d: 書体と画像を足した文書のヒープ・RSS の行を §4 に置き、書体の分を半分以下 | P1a 完了・P1b 計測の道具まで・P1c・P1d 未着手（P1d ①③ は 2026-12-02 に本流の M6b へ移した） |
+| **A. 性能** | **P2** | 並列の再スタイルとレイアウト・合成スレッドでの実行 | 本流の M3d・M4・M5-5 完了（段 0 のスパイクは前提なし） | `voidwave.html open`（GL・1 スレッド・描画込み）を基準の仕事との比 `≤ 1.9`（約 10.5 ms。本流 M3b-5a の 17.2 ms から M5-8 と 4 スレッドの完全な効きを引いた下限。以前の `9.15 → ≤ 5.5 ms` は旧経路の描画を含まない値で取り下げ）・`varied-list-2000 fontsize` はワーカー 2 本で同じ実行の 1 スレッドの `≤ 0.6x`（絶対値は段 0 のスパイクで置き直す。§1.4 の 1）・スクロールと transform・opacity のアニメーションのフレームがレイアウトの最中も p99 `≤ 6.94 ms` | 未着手（段 0 は 2026-12-02 に本流の M6f へ移した） |
+| **B. ホストと配布** | **P3** | GA の後の OS のホストとメディア（P3b-3・P3f-2・P3g・P3h） | P3b-3: 本流 M6e／P3f-2・P3g・P3h: 本流 M6 完了（P3g は macOS の環境も） | X11 と macOS（Cocoa）の窓・Metal・macOS の動画・ハードウェアの復号 | **凍結**（GA の後）。P3a〜P3e・P3f-1・P3b-1・P3b-2 は 2026-12-02 に本流の M6b〜M6e へ移した（§1.9） |
+| **B. ホストと配布** | **P4** | リポジトリの Core 主体化（P4-1） | P4-1: M2c の完了の後 | P4-1: `:core` 系だけのビルドで NeoForge の設定処理 0 | **P4-1 完了**（2026-11-27）。P4-2（改名・切り出し・Maven Central）は 2026-12-02 に本流の M6a・M6h へ移した（§1.9） |
+| **C. 汎用ツールキット化** | **P5** | JavaFX と並ぶ汎用 UI 基盤へ（P5a〜P5f） | P5b-0・P5f の測定基盤: なし／P5c-0: M3b・M3c 完了／他: M6 完了（P5d と、P5a の OS へ出す部分は P3d〜P3g も） | 業務アプリ相当の見本がスクリーンリーダーで操作可能・JavaFX / Compose との交互 A/B の比較表を公開・書き心地のベンチ 4 課題（§3.3 P5b） | 未着手（P5b-0 と公開 API の名前と形は 2026-12-02 に本流の M6f へ移した） |
+| **C. 汎用ツールキット化** | **P8** | 開発体験と信頼（P8a〜P8f） | P8a: M4 完了／P8f: P5b-0 完了（M6 を待つかは §0 の決めること ④）／他: M6 完了 | ホットリロード・文書のサイトと移行ガイド・互換性の方針・見本アプリ 3 本を文書の手順だけで作れる・F12 で部品の木と状態を見て書き換えられる | 一部完了（P8f-6a・P8f-8a〜8c。2026-12-01）。P8c と P8d の Maven Central は 2026-12-02 に本流の M6f・M6h へ移した |
 | **D. 空間 UI（3D）** | **P6** | Three.js 風の書き心地で 3D のゲームと空間 UI を作れる実用コア（P6a〜P6e） | 本流の M3b・M4 完了（それまで凍結。§1.7） | 本物の Minecraft（MOD）の中で、ミニ Minecraft 相当の 3D のボクセルの世界と HTML/CSS の UI（HUD・インベントリ・メニュー）が外側のフレームレートを落とさずに動く・3D の定常フレームの確保 0 B・`<ui-panel-3d>` で 3D の中の HTML を文字入力と IME まで操作できる | **凍結**（2026-11-29。M3b・M4 の完了で解く。§1.7。2026-11-28 新設） |
-| **E. 物差し** | **P7** | 他エンジンとの比較と WPT の拡張・ファズと変成テスト（P7a〜P7f） | なし（P7a の本番の値は M3b-4.24b の後）。**Track P の中で最優先**（§1.4 の 6） | 他エンジンとの比の行列が 3 回の中央値で ±15% 以内に再現・WPT の段 1 の合格率 `≥ 90%`（Chrome と Firefox がどちらも合格するテストのうち）・段 2 `≥ 70%`・合格の一覧を Linux の CI でも判定 | 進行中（2026-11-30: P7c ① 済・P7a は Chrome とコールド起動まで） |
+| **E. 物差し** | **P7** | 他エンジンとの比較と WPT の拡張・ファズと変成テスト（P7a〜P7f） | なし（P7a の本番の値は M3b-4.24b の後）。**Track P の中で最優先**（§1.4 の 6） | 他エンジンとの比の行列が 3 回の中央値で ±15% 以内に再現・WPT の段 1 の合格率 `≥ 90%`（Chrome と Firefox がどちらも合格するテストのうち）・段 2 `≥ 70%`・合格の一覧を Linux の CI でも判定 | 進行中（2026-11-30: P7c ① 済・P7a は Chrome とコールド起動まで）。P7b・P7c ②・P7f ① は 2026-12-02 に本流の M6g へ移した |
 
 ---
 
@@ -180,13 +199,13 @@ JS を持たないので、画面の振る舞いは Java で書く。外から�
     3. **P1c-3 シェーダの事前コンパイル**（前提なし）: GL の program binary・Vulkan の pipeline cache を保存し、2 回目以降の起動で最初のフレームのコンパイル待ちを無くす（書体の目録〔P1a〕と同じ扱いのディスクの資源で、エンジンの記憶ではない）。
     - ゲート: `showcase` を開く `≤ 2.6 ms`（ウォーム JVM・GL・実書体。Chrome 5.30 ms の約 0.5x）・2 回目以降の起動でシェーダのコンパイル `0`。
   - **P1d プロセスのメモリ**（2026-11-28 新設。前提なし）:
-    1. Web フォントの二重持ちを解く: `FontSources` が読んだ `byte[]`（`record.data()`・HTTP の取得結果の表）を残したまま、FreeType 用に `memAlloc` で写しを作っている（`LoadedFace#openRecord`）。片方にし、ローカルのファイルはパスで開く。
+    1. （2026-12-02 に本流の M6b へ移した: Web フォントの二重持ちを解く）
     2. 単体アプリの JVM の既定（JDK 25 の Compact Object Headers〔`-XX:+UseCompactObjectHeaders`〕・GC とヒープの大きさ）を、`heapBreakdown` と RSS の交互 A/B で決める。MOD は Minecraft の JVM なので対象外。
-    3. 書体の表は P3a の純 Java の解析で `FileChannel.map` の slice から読み、ヒープへ写さない（P3a に含める）。
+    3. （2026-12-02 に本流の M6b へ移した: 書体の表をヒープへ写さない）
     4. 画像を表示の大きさで復号する（候補。§1.5 の 6）: 元の大きさの画素を持たず、使う大きさ（DPR 込み）へ縮めながら復号する。大きさが変わったら復号し直す。
-    - ゲート: 書体と画像を足した文書のヒープ・RSS の行を §4 に置き、①で書体の分を半分以下。
+    - ゲート: 書体と画像を足した文書のヒープ・RSS の行を §4 に置く（書体の分を半分以下にするゲートは本流の M6b）。
 - **Track P2: 並列の再スタイルとレイアウト・合成スレッドでの実行**（前提: 本流の M3d・M4 完了）: 不変の断片木と scene の上で、次を行う。property tree の表現は本流の M3d、論理と描画のスレッドの境界は本流の M4 で作り、P2 はその上で並列に動かす。
-  0. **段 0 再スタイルの費用のスパイク**（2026-11-28。§1.4 の 1）: `varied-list-2000 fontsize` の再スタイル（1 スレッド 26.3 ms）を要素あたりの内訳に分けて測り、並列にする前に構造で下げられる分（解き直しの要らない群）を決める（継承群の参照の差し替えだけで済む要素は、継承する色の変更が Chrome の 13x と分かったので本流の M5-10 へ移した。2026-11-30。本流 §1.10 決定 AH）。ここで 1 スレッドと 4 スレッドの絶対の目標を根拠つきで置く。**カスケードの文字列の経路は本流の M5-8 へ移した**（2026-11-29。§1.7 の 4・本流の決定 AF。以前は本段の最初）: 段 0 は、M5-8 の後に残った費用で下の記憶の候補の採否を決める。候補（§1.5 の 1・2）: 一致した規則の組でスタイルを引く記憶と群の同一化（本流 §2.3 の表の L2 の行。採るなら行を確定し、採らないなら消す）・熱いセレクタと `calc()` のコンパイル。前提に本流の M5-5（`TextShaper` の記憶を規則に入れる。`ThreadLocal` の記憶は並列で競合の元になる）を足す（2026-11-29 完了: 旧 `TextShaper` は新経路から呼ばれない残骸で削除し、新経路の記憶は書体が持つ `TextMemo`〔スレッドで共有し、static・`ThreadLocal` を持たない〕にした。本流 §2.3 の L1）。
+  0. **段 0**: 2026-12-02 に本流の M6f の ⑧ へ移した（再スタイルの費用の内訳・スタイルの記憶とセレクタのコンパイルの採否・1 スレッドと 4 スレッドの絶対の目標）。P2 は段 0 の結果の上で ①〜④ を行う。
   1. 並列の再スタイル: 部分木ごとに仕事を奪い合って解き、不変の `Style` 群を `==` で共有する（Firefox の Stylo の形）。
   2. 並列のレイアウト: 独立した整形文脈（BFC・flex・grid の項目）を `LayoutTaskPool` で並べて解く。
   3. 合成スレッド: スクロールと transform・opacity のアニメーションは、M3d の property tree の値だけを替えて、レイアウトを待たずに保持層を合成して描く。
@@ -195,52 +214,18 @@ JS を持たないので、画面の振る舞いは Java で書く。外から�
 
 ### 3.2 群 B. ホストと配布
 
-#### Track P3: 脱 LWJGL・純 Java のホストと OS のメディア（2026-11-28 に作り直し）
+#### Track P3: GA の後の OS のホストとメディア（2026-11-28 に作り直し。2026-12-02 に GA の前の段を本流へ移した）
 
-**現状（2026-11-28 の実コード）**:
-- `:core` は `org.lwjgl:lwjgl`・`lwjgl-freetype` を `api` 依存で持つが、使うのは FreeType の 7 ファイル（`LoadedFace` 948 行ほか。輪郭・SDF・COLR v0/v1・可変書体・SFNT の表・合成太字）だけ。
-- `:core-gl` の `GlContext` は窓なしの描画でも見えない GLFW の窓で GL のコンテキストを作る。呼ぶ関数は GL が約 90（`GlDevice`）、Vulkan が約 98（SPIR-V は事前にコンパイルした資源）、GLFW が約 30（`:core-glfw` の `StandaloneViewer` 266 行）。
-- `WindowHost` SPI は `show(html, w, h)`（閉じるまで戻らない）だけで、窓を扱う口が無い。`Keys.nameProvider` は GLFW が書く `static volatile`（ルール 4 の残り）。
-- 動画は `lunex_video.dll`（Windows x64 専用）を JNA（`NativeVideoApi`）で呼ぶ。GIF は純 Java（`GifAnimation`）。
-- MOD の 11 ファイルが直接使う `org.lwjgl`（Minecraft の GL・入力）は P3 の対象外（MOD の GL は Minecraft が持つ）。
-
-**段**:
+P3a〜P3e・P3f-1・P3b-1・P3b-2（純 Java の書体・ホストの口と static・Win32・GPU の FFM 化・Wayland・動画と音声）は、配布物にネイティブを同梱しないと決めたので、2026-12-02 にリファクタリングの計画書の M6b〜M6e へ移した（同書 §1.11 決定 AL・AM。本書 §1.9）。実コードの状態と OS のデコーダの表も同書 §3.8 にある。本書に残るのは GA の後の段だけで、本流の M6 が完了するまで凍結する。
 
 | 段 | 内容 | Java | 前提 | 状態 |
 | :--- | :--- | :---: | :--- | :--- |
-| **P3a** | **純 Java の書体エンジン**: FreeType を置き換える。sfnt の表（cmap・glyf/loca・CFF/CFF2・fvar/gvar/avar/HVAR・COLR/CPAL・CBDT/sbix・name・OS/2・hhea/hmtx）を要るときだけ読み、面積を累積する AA のラスタライザ・SDF の生成・合成太字と斜体を持つ。既存の `KerningTable` を使う（GSUB は未対応。未接続のまま残っていた自前の `GsubTable` は 2026-11-30 に消した。P5e で本流へ接続する形で作り直す。元の実装は a85dafd6）。同じ段で FreeType の経路を削除し、`:core` から `lwjgl`・`lwjgl-freetype` を外す。ゲート: WPT `≥ 170/260`・文字のゴールデンは人が違いを確かめて取り直す・不正な書体のファズで例外と過大な確保が外へ出ない・初回表示の文字の準備時間の絶対の上限（スパイクで決める）・ヒンティングの扱い（今は FreeType の軽いヒンティング。なしか縦だけの軽い合わせかを、低 DPI の 12〜14 px で人が見比べてスパイクで決める）。候補（§1.5 の 4・5）: ラスタライザを疎な帯の形にして書体とパスで共有する・線形の色空間での合成とガンマを合わせた文字の塗り（ゴールデンの取り直しは 1 回にまとめる） | 21 | M3b 完了（取り直しを M3b の画素の検証と重ねない） | 未着手 |
-| **P3b** | **動画と音声（ブラウザ型）**: 対象は MP4（H.264/AAC）・WebM（VP8/VP9・Opus）・MP3・GIF。コンテナの分離・音と映像の同期（ビューの `Clock`）・バッファ・シーク・HTTP の範囲取得は Java で 1 つだけ書き、圧縮されたフレームの復号だけを OS のデコーダに借りる（Chrome・Firefox と同じ形。OS ごとに振る舞いが変わらない）。MP3・Opus・GIF は純 Java。音の出力は MOD が Minecraft の音（位置つきにできる）、単体アプリが `javax.sound.sampled`。段と OS の表は下の「P3b の段と OS のデコーダ」 | 21（FFM の口だけ 25） | なし（画面への組み込みは M3b の後） | 未着手 |
-| **P3c** | **ホストの口と static の除去**: `WindowHost.show` を、`WindowSystem` → `PlatformWindow`（複数）→ `PresentTarget`（ソフトウェアの転送か GPU の swapchain）と、M4 の `InputController` へ入力を渡す口に置き換える。キー名の問い合わせを窓ごとにし、`Keys.nameProvider` の `static volatile` を消す。偽の `WindowSystem` を `Clock.Manual` と組み、ドラッグ領域・ポップアップ・DPI の変化をヘッドレスで確かめる | 21 | M4 完了 | 未着手 |
-| **P3d** | **Win32 のホスト（FFM）**: 窓の手続きを upcall で受け、`WM_SIZE`・`WM_PAINT` の中で描く。`WM_NCHITTEST` を scene の当たり判定と CSS の `app-region: drag / no-drag` で答える（HTML のタイトルバー・リサイズの縁）。枠なし・DWM の透過と背景・Per-Monitor DPI v2・IMM32 の IME（候補窓をキャレットへ）・CSS の `cursor`・クリップボード（テキスト・HTML・画像）・`<select>`/メニュー/ツールチップを OS の窓として出すポップアップ・複数窓。表示はまずソフトウェア描画（`StretchDIBits`/`UpdateLayeredWindow`。描き直す範囲だけ送る）。同じ段で Windows の GLFW の経路を外す。**関門**: 終わりに、かかった規模・残った穴・得た窓の自由度を §0 に記録し、P3f〜P3h へ進むかを決める（§1.4 の 2） | 25 | P3c | 未着手 |
-| **P3e** | **GPU の FFM 化**: GL は WGL / EGL で直接コンテキストを作る（見えない窓を使わない。窓なしは EGL の pbuffer か surfaceless）。Vulkan はローダを FFM で呼び、`VK_KHR_win32_surface`/`wayland_surface`/`xlib_surface` で窓に出す。呼び出しの部品は `scripts/GenGlBindings.java` が Khronos の XML から使う関数だけを生成する（手で直さない）。`GlDevice` は口 `GlApi` 越しに呼ぶ形にし（Java 21）、実装は FFM 版と LWJGL 版（`:mod` に置く）の 2 つだけ。`:core-gl`・`:core-vulkan` から LWJGL を外す | 21（`GlDevice`）/ 25 | P3d | 未着手 |
-| **P3f** | **Linux のホスト（Wayland → X11）**: **P3f-1 Wayland**: `libwayland-client` を FFM で呼び、プロトコルは XML から生成する。枠は自分で描き（GNOME はサーバー側の枠を出さない）、移動とリサイズは `xdg_toplevel.move/resize`、ポップアップは `xdg_popup` + `xdg_positioner`（親からの相対）、`fractional-scale-v1` + `viewporter`・`text-input-v3`（IME）・`cursor-shape-v1`・`wl_data_device`・`frame` のコールバックで描く拍を合わせる。キーは `libxkbcommon`、連打は `Clock`。表示は `wl_shm`・EGL・Vulkan。コンポジタごとに使えるプロトコルを起動時に調べる。CI は Weston のヘッドレス。同じ段で Linux の GLFW の経路を外す。**P3f-2 X11**（Xfce・MATE・古い LTS。XIM・`_NET_WM_MOVERESIZE`）。P3f-2 まで、X11 だけの環境では窓を開かない（PNG の出力と埋め込みは使える） | 25 | P3e・M6 完了・P3d の関門 | 未着手 |
-| **P3g** | **macOS のホスト（Cocoa）**: Objective-C の実行時（`objc_msgSend` ほか）を FFM で呼ぶ。呼び出しの部品は「使うメソッドと型の一覧」から生成し（型の誤りは例外でなく JVM ごと落ちるので手書きしない）、全ての呼び出しを macOS の CI で一度は通す。`NSWindow`/`NSView`・`NSTextInputClient`（IME）・retain/release と自動解放のまとまり・主スレッドの制約（jpackage の起動器で `-XstartOnFirstThread`）。表示はソフトウェア描画（`CALayer`）。**GL は飛ばす**（非推奨で 4.1 止まり・macOS だけのコンテキストの作り方が増えて後で捨てるため）。対象は Apple Silicon（macOS 26 が Intel の最後の版。Intel はできる範囲）。同じ段で `:core-glfw` を削除する（macOS の GPU 描画は P3h まで「一時的に無い機能」） | 25 | P3e・M6 完了・P3d の関門 | 未着手 |
-| **P3h** | **Metal のバックエンド（`:core-metal`）**: RHI を対応させる（`GpuDevice` → `MTLDevice`・`GpuBuffer` → 共有メモリの `MTLBuffer`〔`contents()` へ直接書くのでコピーなし〕・`PipelineDesc` → `MTLRenderPipelineState` + `MTLDepthStencilState`・`GpuPass` → レンダーパスの記述・`GpuFrame` → 3 面のリングと `MTLSharedEvent`・表示は `CAMetalLayer`〔120Hz は `CADisplayLink`〕）。シェーダは 3D を P6b の中間表現から MSL で生成し、2D は当面ビルド時に SPIRV-Cross で変換した MSL を資源で持つ（実行時は OS の `newLibraryWithSource`。ネイティブのコンパイラを同梱しない）。命令の記録はどのスレッドからでもできる（P2 に有利）。動画は `CVMetalTextureCache` でコピーなし | 25 | P3g | 未着手 |
+| **P3b-3** | ハードウェアの復号とコピーなしの受け渡し: Media Foundation に D3D11 を渡す（まず読み戻し、次に `WGL_NV_DX_interop2`）、macOS は IOSurface → GL / Metal のテクスチャ。P6 の `VideoTexture` もここを使う | 25 中心 | 本流 M6e | 凍結（GA の後） |
+| **P3f-2** | **X11 のホスト**（Xfce・MATE・古い LTS。XIM・`_NET_WM_MOVERESIZE`）。本流の M6d の Wayland のホストと同じ口に載せる。それまで X11 だけの環境では窓を開かない（PNG の出力と埋め込みは使える） | 25 | 本流 M6 完了 | 凍結（GA の後） |
+| **P3g** | **macOS のホスト（Cocoa）**: Objective-C の実行時（`objc_msgSend` ほか）を FFM で呼ぶ。呼び出しの部品は「使うメソッドと型の一覧」から生成し（型の誤りは例外でなく JVM ごと落ちるので手書きしない）、全ての呼び出しを macOS の CI で一度は通す。`NSWindow`/`NSView`・`NSTextInputClient`（IME）・retain/release と自動解放のまとまり・主スレッドの制約（jpackage の起動器で `-XstartOnFirstThread`）。表示はソフトウェア描画（`CALayer`）。**GL は飛ばす**（非推奨で 4.1 止まり・macOS だけのコンテキストの作り方が増えて後で捨てるため）。対象は Apple Silicon（macOS 26 が Intel の最後の版。Intel はできる範囲）。`:core-glfw` は本流の M6d で削除済みで、macOS の窓はそれから本段まで「一時的に無い機能」（macOS の GPU 描画は P3h まで）。macOS の動画（VideoToolbox〔`VTDecompressionSession`。音は AudioToolbox〕。MP4 は ◎・WebM の VP9 は macOS 11 以降の `VTRegisterSupplementalVideoDecoderIfAvailable` で要確認。AVFoundation〔`AVPlayer`〕は WebM を再生できないので使わない）も同じ段で、本流の M6e の口 `NativeCall` に載せる | 25 | 本流 M6 完了・macOS の環境 | 凍結（GA の後） |
+| **P3h** | **Metal のバックエンド（`:core-metal`）**: RHI を対応させる（`GpuDevice` → `MTLDevice`・`GpuBuffer` → 共有メモリの `MTLBuffer`〔`contents()` へ直接書くのでコピーなし〕・`PipelineDesc` → `MTLRenderPipelineState` + `MTLDepthStencilState`・`GpuPass` → レンダーパスの記述・`GpuFrame` → 3 面のリングと `MTLSharedEvent`・表示は `CAMetalLayer`〔120Hz は `CADisplayLink`〕）。シェーダは 3D を P6b の中間表現から MSL で生成し、2D は当面ビルド時に SPIRV-Cross で変換した MSL を資源で持つ（実行時は OS の `newLibraryWithSource`。ネイティブのコンパイラを同梱しない）。命令の記録はどのスレッドからでもできる（P2 に有利）。動画は `CVMetalTextureCache` でコピーなし | 25 | P3g | 凍結（GA の後） |
 
-**P3b の段と OS のデコーダ**:
-
-| 段 | 内容 | Java |
-| :--- | :--- | :---: |
-| **P3b-1** | 純 Java の部分: MP4（ISO BMFF）・WebM（Matroska）の分離器、MP3・Opus の復号器、音と映像の同期、HTTP の範囲取得（既存の `VideoStreamServer`・`SafeHttpClient` を使う。YouTube の yt-dlp は今のまま）、NV12 → RGB の変換（GPU はシェーダ、ソフトウェア描画は Java） | 21 |
-| **P3b-2** | OS のデコーダ（下の表）と口 `NativeCall`（関数のポインタを呼ぶ・メモリを読み書きする・コールバックを受ける）。各 OS の呼び方は Java 21 で 1 度だけ書き、口の実装は JNA 版（`:mod`。Minecraft 1.21.1 が同梱する JNA を使う）と FFM 版（単体アプリ）の 2 つだけ。最初にスパイクで、1080p30 の H.264 と VP9 を各 OS で 1 フレームの時間内に解けることを確かめる。同じ段で `lunex_video.dll`・`NativeVideoApi` を削除し、`:core` から JNA を外す | 21 / 25 |
-| **P3b-3** | ハードウェアの復号とコピーなしの受け渡し: Media Foundation に D3D11 を渡す（まず読み戻し、次に `WGL_NV_DX_interop2`）、macOS は IOSurface → GL / Metal のテクスチャ。P6 の `VideoTexture` もここを使う | 25 中心 |
-
-| OS | 仕組み（使う層） | MP4（H.264/AAC） | WebM（VP9/Opus） | 注意 |
-| :--- | :--- | :---: | :---: | :--- |
-| Windows | Media Foundation（デコーダ MFT `IMFTransform`） | ◎（標準） | ○（VP9 は「VP9 Video Extensions」。大抵入っている。Opus は純 Java） | N エディションは Media Feature Pack が要る。HEVC の拡張は有料なので当てにしない |
-| macOS | VideoToolbox（`VTDecompressionSession`。音は AudioToolbox） | ◎（ハードウェア） | △（VP9 は macOS 11 以降の `VTRegisterSupplementalVideoDecoderIfAvailable`。要確認） | AVFoundation（`AVPlayer`）は WebM を再生できないので使わない |
-| Linux | GStreamer（`appsrc` → `decodebin` → `appsink`） | △（`gst-libav` か openh264 が要る） | ○（`gst-plugins-good`） | ハードウェアは VA-API のプラグインがあれば自動 |
-
-OS にデコーダが無い形式は「この環境では再生できない」と表示して止める（純 Java の H.264・VP9 の復号器は作らない）。
-
-**P3 の完了ゲート**:
-- エンジンのモジュール（`:mod` を除く）で `org.lwjgl`・`com.sun.jna` の import が `0`（`ArchitectureHealthTest`）・同梱のネイティブ `0`・`:core-glfw` 削除済み。
-- MOD が使うモジュールは `--release 21` でコンパイルする（Java 22 以降の API を使えば落ちる）。
-- 窓 {Win32, Wayland, X11, Cocoa} × 描画 {SOFTWARE, GL, VULKAN, METAL（macOS）} の直交のテストが合格・144Hz で起動。
-- MP4 / WebM / MP3 / GIF が Windows・macOS・Linux（OS のデコーダがある環境）で再生でき、音と映像のずれが 1 フレーム以内。
-- 性能: GL の 1 フレーム（交互 A/B。旧実装との比は記録）・初回表示の文字の準備時間・コールド起動（P1b と合わせて `≤ 200 ms`）・1080p30 の動画の CPU 時間がそれぞれの上限内。
-- 旧 P3 の AWT 窓ホストは撤回した（**理由は未記入**。AWT は §1.2 の定義では純 Java で、IME・クリップボードが 3 つの OS で手に入るので、撤回の理由を作者がここに 1 行で残す。§0）。Swing / JavaFX のアプリへ埋め込む部品（AWT）は P5d で検討する。
-- P3f〜P3h は M6 の後なので、P3 の完了ゲートの判定も M6 の後になる。P3a〜P3e が済んだ時点の状態（`:core`・`:core-gl`・`:core-vulkan` の LWJGL `0`・Windows の GLFW `0`）は §4 に途中の値として書く。
+**P3 の残りの完了ゲート**: 窓 {X11, Cocoa} × 描画 {SOFTWARE, GL, VULKAN, METAL（macOS）} の直交のテストが合格・macOS で MP4 / WebM / MP3 / GIF が再生できる・ハードウェアの復号で 1080p30 の CPU 時間が上限内。旧 P3 の AWT 窓ホストは撤回した（**理由は未記入**。AWT は §1.2 の定義では純 Java で、IME・クリップボードが 3 つの OS で手に入るので、撤回の理由を作者がここに 1 行で残す。§0）。Swing / JavaFX のアプリへ埋め込む部品（AWT）は P5d で検討する。
 
 #### Track P4
 
@@ -251,13 +236,7 @@ OS にデコーダが無い形式は「この環境では再生できない」�
     3. ルートの文書の主役を Core にする。
     - ゲート: 全ゲート緑・`:core` 系だけのビルドで NeoForge の設定処理 `0`。
     - **結果（2026-11-27 完了）**: ①ルートの `build.gradle` はプラグインなし（`wrapper` の設定だけ）。MOD は `mod/`（`build.gradle`・`gradle.properties`〔Minecraft・NeoForge・MOD の値〕・`src`・`run/`）。エンジンの座標は `engine_group_id`/`engine_version`/`engine_artifact_prefix`（ルートの `gradle.properties`）。`org.gradle.configureondemand=true` で、`:core:test` は root と `:core` 系だけを評価し `:mod` を評価しない（CI の build に検査の段を足した） ②`:mod` は `testFixtures(project(':core'))` だけを借りる（`GoldenFiles`・`TestBoxes`・`WptHarness`/`WptBehaviorTest`・`TransformParseTestBridge` と WPT の既知差分の台帳。公開物には載せない）。テストの資源はコアのもの（WPT・忠実度・書体・パーサのゴールデン・`machine_ui.html`）を `core/src/test/resources`、MOD だけのもの（表示リストのゴールデン・Chrome の矩形・サーバーの基準値）を `mod/src/test/resources` へ分けた。全テストの作業ディレクトリはリポジトリ直下 ③README・ARCHITECTURE・CONTRIBUTING・docs を `:mod` の構成に合わせ、`mod/README.md` を置いた。続けて文書を置き場で分けた: ルートは README・CONTRIBUTING・CLAUDE・ライセンスだけ、エンジンの文書（ARCHITECTURE・BENCHMARK・FIDELITY）は `docs/`、計画書と ARCHIVE は `docs/plan/`（旧 `core/archive/` は `docs/plan/archive/`、MOD 時代の旧 `REFACTORING_PLAN.md` は `archive/00`）、MOD の文書（導入・Headless State・ハイブリッド・コマンド・`COMMAND_GUIDE`・`TEST_SPEC_*`）は `mod/docs/`。公開物の出力先は `build/repo/`。`DocConsistencyTest` は `docs/`・`mod/docs/` の全体（`docs/plan/archive/` は原文の保存なので除く）のリンクを見る
-    - **P4-2 へ持ち越す結合**（別リポジトリにすると切れるもの。今は同じリポジトリなので動く）: コアのテスト・計測が MOD の同梱の文書（`mod/src/main/resources/data/enderframelib/enderframe_ui`。showcase・voidwave ほか）を読む（約 20 ファイル。文書をコアの資料へ移す）・`ArchitectureHealthTest`/`PortabilityRatchetTest` などが MOD のソースを走査する（MOD 側の検査へ移す）・`WptManifestTest` が MOD の uievents の移植のソースを読む（M4 で uievents を `:core` へ）・MOD の `PacketBandwidthTest` が `core/src/test/resources/benchmark/machine_ui.html` を読む
-  - **P4-2（M4 完了・API 確定の後。M6 と同時）**: エンジンを独立名へ改名する（パッケージ・`groupId`）。
-    1. `git filter-repo` で履歴付きの別リポジトリへ切り出す。
-    2. MOD は公開版に依存させる（同時に触るときは `includeBuild`）。
-    3. CI はエンジン側へ移す。
-    - ゲート: エンジン側のソースに `enderframelib` の名前 `0`。
-    - 名前の候補（2026-11-25 の Web 検索。商標と GitHub の Organization 名は未確認なので、確定の前に再確認する）: **Weft**（候補）・**Quire**（候補）・**Facet**（次点）。Vellum（Minecraft 用の HTML の GUI ライブラリ「Vellum GUI」と重なる）と Tessera（ConsenSys の Java 製品と重なる）は不可。
+  - **P4-2（改名・別リポジトリへの切り出し・Maven Central）は 2026-12-02 にリファクタリングの計画書へ移した**: 改名は M6a（M5-4 の直後）、切り出し・MOD を公開版へ依存させる・CI の移動・Maven Central は M6h（同書 §3.8。持ち越す結合の一覧と名前の候補の調べも同書へ移した）。
 
 ### 3.3 群 C. 汎用ツールキット化
 
@@ -265,8 +244,8 @@ OS にデコーダが無い形式は「この環境では再生できない」�
 
 - **Track P5: JavaFX と並ぶ汎用 UI 基盤へ**（前提: P5f の測定基盤は随時。それ以外は M6 完了。P5d は P3 も）。順序は P5a → P5b → P5c → P5d で、P5e・P5f は並行して進める。
   - **P5a アクセシビリティ**: DOM と ARIA から、役割・名前・状態のアクセシビリティツリーを不変の木として作る。それを OS の支援技術（Windows UI Automation・macOS NSAccessibility・Linux AT-SPI）へ出す。木を作る部分の前提は M6 だけで、OS へ出す部分は OS の窓に結ぶので、その OS の P3d〜P3g が前提（§1.4 の 4）。
-  - **P5b-0 描画の範囲と購読の寿命の前倒し**（2026-11-30 新設。§1.8 の 1。前提なし）: `watch`・`each`・部品の範囲が、自分の中で作った購読（`State.map`・`StyleClass.is`・`when`・`bindText` ほか）を持ち、作り直す・外すときにまとめて外す。範囲は `VNode` の mount の引数で渡す（グローバル・`ThreadLocal` の「今の範囲」を持たない）。範囲に名前を付ける口（`component("TasksPage", s -> …)`・範囲の状態 `s.state(name, init)`・`s.onCleanup`）を置き、段 3 の機能（§1.8）を後から足せる形にする。mount の形を変えるので、`UI` の呼び手は同じ段で全部移す（本流 §5 のルール 7）。ゲート: `NoHtmlSiteApp` 相当でタブを 100 回切り替えた後、`statusFilter`・`filteredTasks` の購読の数と保持ヒープが 1 回目と同じ（再現テストを先に書き、`regression-catalog.txt` に 1 行）。
-  - **P5b Java 側の状態バインディングと部品モデル**: 型付きスタイル API（`01edc0dc`）を延長し、Java の状態と画面を結ぶ。方針・原則・4 つの基本の部品・段は §1.8。中身: 段 3 の範囲の機能（キーつきの `each` と行ごとの `State`・`Clock` に結んだタイマー・`provide`/`inject`・裏のスレッドで読んで UI のスレッドで反映する `async`・ビューに持たせるまとめての更新）・段 4 の口（自作の `Prop`・`ReadState`・独自タグを部品として登録）・`State` の便利（3 引数の `combine`・`toggle`）・`StyleClass.with`・`Object...` を型付きの `Prop<E>` 系に締めるかの採否・`byId` の種別の照合と教えるエラー。ゲート: **書き心地のベンチ**（カウンター・TodoMVC・入力チェックつきのフォーム・ゲームの HUD の 4 課題を demo 兼テストに置き、使う概念の数と行数を §4 に記録して悪化を検出）・P5c の標準の部品が `api.ui` の公開 API だけで書けている。
+  - **P5b-0 描画の範囲と購読の寿命の前倒し**: 2026-12-02 に本流の M6f の ④ へ移した（公開 API の名前と形を Web にそろえる段と一緒に直す）。
+  - **P5b Java 側の状態バインディングと部品モデル**（GA の後。名前と形〔`State`・`StyleClass`・`watch`/`each` ほか〕は 2026-12-02 に本流の M6f で Web の名前に決め直すので、下の中身は M6f の名前で読み替えて足す）: 型付きスタイル API（`01edc0dc`）を延長し、Java の状態と画面を結ぶ。方針・原則・4 つの基本の部品・段は §1.8。中身: 段 3 の範囲の機能（キーつきの `each` と行ごとの `State`・`Clock` に結んだタイマー・`provide`/`inject`・裏のスレッドで読んで UI のスレッドで反映する `async`・ビューに持たせるまとめての更新）・段 4 の口（自作の `Prop`・`ReadState`・独自タグを部品として登録）・`State` の便利（3 引数の `combine`・`toggle`）・`StyleClass.with`・`Object...` を型付きの `Prop<E>` 系に締めるかの採否・`byId` の種別の照合と教えるエラー。ゲート: **書き心地のベンチ**（カウンター・TodoMVC・入力チェックつきのフォーム・ゲームの HUD の 4 課題を demo 兼テストに置き、使う概念の数と行数を §4 に記録して悪化を検出）・P5c の標準の部品が `api.ui` の公開 API だけで書けている。
   - **P5c-0 `content-visibility: auto` の前倒し**（2026-11-28 新設。§1.5 の 3。前提は本流の M3b・M3c だけ）: 画面外のチャンクのレイアウトと描画を省く（`contain-intrinsic-size` で大きさを置く）。見えているかはスクロール量で決まるので、レイアウトの入力へは G8 と同じく台帳から入れる（スクロール量を鍵に入れない）。ゲート: 8,000 行の文書を開く時間の上限（スパイクで決める）・`FrameOracle`・WPT の css-contain の該当分をラチェットに足す。
   - **P5c 高機能部品**: 仮想化した一覧・表・木（M3b のチャンク単位のカリングと P5c-0 の上に作る）・日付選択・分割ペイン。ゲート: 10 万行の表のスクロールで 144Hz。
   - **P5d OS 統合**（P3 の窓のホストの上）: ネイティブのメニュー・ファイルダイアログ・ドラッグ＆ドロップ（クリップボードの形式と複数窓は P3d〜P3g で入れる）。Swing / JavaFX のアプリへ埋め込む部品（AWT）もここで検討する。
@@ -279,8 +258,8 @@ OS にデコーダが無い形式は「この環境では再生できない」�
 UI ライブラリが選ばれる理由の多くはエンジンの外にある。JS を持たないので、画面の振る舞いは Java で書く。P5b（状態バインディングと部品モデル）が利用者から見て最も大事な部分で、P8 はその周りを埋める。
 - **P8a ホットリロード**（前提: M4 完了。ホストの口が決まってから）: HTML・CSS を保存すると、開いているビューの文書を差し替える。ファイルの監視はホストの側で行い（コアは時刻とファイルを読まない）、変更は `ChangeLedger` の入口から入れる。
 - **P8b 文書**: 文書のサイト・チュートリアル・JavaFX / Swing からの移行ガイド・独自タグの一覧（IDE の補完に使える形で出す）。
-- **P8c 互換性の方針**: semver・非推奨の期間・`ApiSignatureTest` で破壊的な変更を検出して、版の上げ方に結びつける。
-- **P8d 配布と実績**: Maven Central（P4-2・本流 M6）・見本アプリ（業務フォーム・ゲームの HUD・3D のパネル）・MOD を含む採用の事例。
+- **P8c 互換性の方針**: 2026-12-02 に本流の M6f の ⑦ へ移した。
+- **P8d 配布と実績**: Maven Central（本流 M6h）・見本アプリ（業務フォーム・ゲームの HUD・3D のパネル）・MOD を含む採用の事例。
 - **P8e 保守の体制**: 協力者の受け入れ（CONTRIBUTING・良い入門の課題）・運営の形。ライセンスは 2026-11-28 にエンジン本体（`:core` 系）を `Apache-2.0`、Minecraft MOD（`:mod`）を `MIT` へ更新済み（§0。以前の LGPL-3.0 による Native Image・MOD 同梱時の制約を解消）。
 - **P8f 開発ツール**（2026-11-30 新設。前提: P5b-0。§1.8）: 1 つの JVM で全部が動くことを生かす。記録は**開発モードの時だけ・ビューの中に**持ち、描くフレームの費用に入れない。ファイルの監視と HotSwap の検知はホスト側（コアは時刻とファイルを読まない）。
   - **P8f-1 F12 の部品のタブ**（`ElementInspector` を延長）: 部品の木（要素 ⇔ 持ち主の部品）・範囲の状態の一覧と書き換え（`String`・数・真偽・`enum`・record。型から編集欄を選ぶ）・作り直しの理由（どの `State` の変化か）・`State` ごとの購読の数（増え続けるものをリークの候補として示す）。
@@ -347,14 +326,14 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 | 段 | 内容 | 前提 | 状態 |
 | :--- | :--- | :--- | :--- |
 | **P7a** | **他エンジンとの比較の行列**（2026-11-30: Chrome 158 との行列・コールド起動・AOT を今の経路で測った。値は BENCHMARK.md の「今の経路」の節）: `run-matrix.sh` を新経路で回し直す。相手: Chrome・Firefox・JavaFX・Compose Desktop（P5f と共有）・JxBrowser / JCEF / JavaFX の WebView（HTML を Java で描く分野。JxBrowser は評価版の使用条件を確かめてから）・imgui-java（埋め込み UI）・メモリの参考に Ultralight / Sciter。条件（Arial・800×600・同じ変更）を揃え、1 フレームの CPU 時間の p50 / p99・開く時間・コールド起動・保持ヒープ・プロセスのメモリ（RSS・NMT。Chrome は全プロセスの合計）・GC の停止を測る。Chrome のヒープの測り方を `:core` と揃え直す。結果は §4 に記録するだけ | なし（本番の値は M3b-4.24b の後） | 進行中（Chrome・コールド起動は済。残りは Chrome 以外の相手・RSS・NMT・GC の停止・ヒープの測り方の揃え直し） |
-| **P7b** | **WPT の段と道具の拡張**: 段 1（UI の中核: CSS 2.1 の箱と整形・display・flexbox・grid・sizing・position・overflow・backgrounds・color・values・cascade・selectors・variables・text・fonts・inline・transforms・writing-modes・conditional〔コンテナクエリを含む〕・images・masking・filter と合成・pseudo・lists・tables・ui）、段 2（multicol・ruby・text-decor・anchor-position・scroll-snap・logical・contain・nesting・scrollbars・shapes）、入れない（印刷・regions・exclusions・grid-lanes〔2026-11-18 決定〕・speech・`-webkit-` の互換）。分母は同じ版で Chrome と Firefox がどちらも合格するテスト（wpt.fyi）。順位は Interop の重点分野を目安にする。道具: WPT の木を基準のディレクトリにして `url()`・`@font-face`・画像を読む・Ahem を同梱する（ライセンスを確かめてから）・`<meta name=fuzzy>` に対応する。Ahem で書体の差が消えるので、合格の一覧を Linux の CI でも判定する。一覧は `reftest-passing-v3.txt` の 1 つのまま、作業中の速い組（今の 260 組）は同じ一覧の部分集合として回す | なし | 未着手 |
-| **P7c** | **構文と算出値のテストの抜き出し**: WPT の `css/*/parsing/*.html` の `test_valid_value`・`test_invalid_value`・`test_computed_value` を表に抜き出し、Java のパーサとスタイルの解決に直接かける（JS なし）。抜き出しは `scripts/` の生成物で、手で直さない。合格数をラチェットで固定する。**レイアウトの検査も同じ形で足す**（2026-11-28。§1.4 の 6）: `check-layout-th.js` を使うテストは、要素の `data-expected-width`・`-height`・`data-offset-x`・`-y` ほかの属性と幾何を比べるだけなので、スクリプトで DOM を組まないものを選び、`SceneQuery` の答えと直接比べる（JS なし。flexbox・grid の母集団が大きく増える） | なし | **① 済**（2026-11-30。`scripts/ExtractWptParsing.java` が固定版から段 1・段 2 の 9,084 件を `core/src/test/resources/wpt/parsing/` へ抜き出し、`WptParsingRatchetTest` が `getComputedStyle` で判定する。受理・棄却は「前の宣言に勝つ・前の宣言を残す」で外から見る。2,641 件合格・不正な値の棄却 0 件〔本流の M5-8〕。M5-8b〈2026-12-02〉で宣言を解析のときに検証して 3,009 件・棄却 356 件〔受理の 137 件は旧来の欠陥で偽って通っていた〕。未対応のプロパティが書いた文字列のまま返る不具合を直した）。② レイアウトの検査は未着手 |
+| **P7b** | **WPT の段と道具の拡張**: 2026-12-02 に本流の M6g の ① へ移した（段 1・段 2 の分母・道具・合格の一覧の判定） | — | 本流へ移した |
+| **P7c** | **構文と算出値のテストの抜き出し**: WPT の `css/*/parsing/*.html` の `test_valid_value`・`test_invalid_value`・`test_computed_value` を表に抜き出し、Java のパーサとスタイルの解決に直接かける（JS なし）。抜き出しは `scripts/` の生成物で、手で直さない。合格数をラチェットで固定する。**レイアウトの検査も同じ形で足す**（2026-11-28。§1.4 の 6）: `check-layout-th.js` を使うテストは、要素の `data-expected-width`・`-height`・`data-offset-x`・`-y` ほかの属性と幾何を比べるだけなので、スクリプトで DOM を組まないものを選び、`SceneQuery` の答えと直接比べる（JS なし。flexbox・grid の母集団が大きく増える） | なし | **① 済**（2026-11-30。`scripts/ExtractWptParsing.java` が固定版から段 1・段 2 の 9,084 件を `core/src/test/resources/wpt/parsing/` へ抜き出し、`WptParsingRatchetTest` が `getComputedStyle` で判定する。受理・棄却は「前の宣言に勝つ・前の宣言を残す」で外から見る。2,641 件合格・不正な値の棄却 0 件〔本流の M5-8〕。M5-8b〈2026-12-02〉で宣言を解析のときに検証して 3,009 件・棄却 356 件〔受理の 137 件は旧来の欠陥で偽って通っていた〕。未対応のプロパティが書いた文字列のまま返る不具合を直した）。② レイアウトの検査は 2026-12-02 に本流の M6g の ① へ移した |
 | **P7d** | **（任意）スクリプトで DOM を組む reftest**: ヘッドレスの Chrome でスクリプトを実行して書き出した DOM を、静的な HTML として読ませる。Chrome は前処理にだけ使い、画素の参照には使わない | P7b | 未着手 |
 | **P7e** | **UI のよくある形の組**: カード・ナビゲーション・フォーム・表・モーダル・縦書き・ruby。参照画像は Chrome の描画（Ahem か同じ書体・許容差つき）を人が確かめて取り込む（リファクタリングの計画書 §5 ルール 6 の「人が確かめたゴールデン」。取り込んだ後は Chrome を呼ばない） | P7b | 未着手 |
 
-| **P7f** | **ファズと変成テスト**（2026-11-28 新設。§1.5 の 8・9）: ①カバレッジ誘導のファズ（Jazzer）を HTML・CSS のパーサと、P3a の後は書体の解析にかける。見つけた入力は回帰の資料として取り込む。テストだけの依存で配布物に入れない ②変成テスト: 全体の平行移動で画素が同じ・DPR を 2 倍にして縮めると許容差内・無関係な兄弟を足しても対象の部分木の断片が `==`・増分と全再計算の一致（既存の `FrameOracle`）を、乱数で作った文書と変更の列にかける | なし | 未着手 |
+| **P7f** | **ファズと変成テスト**（2026-11-28 新設。§1.5 の 8・9）: ①カバレッジ誘導のファズは 2026-12-02 に本流の M6g の ④ へ移した ②変成テスト: 全体の平行移動で画素が同じ・DPR を 2 倍にして縮めると許容差内・無関係な兄弟を足しても対象の部分木の断片が `==`・増分と全再計算の一致（既存の `FrameOracle`）を、乱数で作った文書と変更の列にかける | なし | 未着手 |
 
-**P7 の完了ゲート**: P7f のファズを決めた時間だけ回して落ちない・変成テストが緑・P7a の行列が 3 回の中央値で ±15% 以内に再現する・WPT の段 1 の合格率 `≥ 90%`（その後 `95%`）・段 2 `≥ 70%`・合格の一覧を Linux の CI でも判定する・P7c の合格数を固定している。
+**P7 の完了ゲート**: 変成テストが緑・P7a の行列が 3 回の中央値で ±15% 以内に再現する・WPT の段 1 の合格率 `≥ 90%`（その後 `95%`）・段 2 `≥ 70%`・合格の一覧を Linux の CI でも判定する・P7c の合格数を固定している。
 
 ---
 
@@ -367,16 +346,12 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 | **性能** | コールド起動（`showcase`） | `546 ms`（書体なし。2026-11-24） | 書体の読み込み `243 → 24 ms`（P1a）・今の経路で JDK 21 / 25 / 25 + AOT の開く＋最初のフレーム `477 / 421 / 202 ms`（OS の書体）・プロセスから `443 / 385 / 219 ms`（書体なし。2026-11-30） | **`≤ 200 ms`**（P1b） |
 | **性能** | `voidwave.html open` | `9.15 ms`（2026-11-24。旧経路・描画を含まない） | GL・1 スレッド・描画込み 17.2 ms（比 3.1。本流 M3b-5a の §4.1） | **比 `≤ 1.9`**（約 10.5 ms。本流 M5-8 + P2。以前の `≤ 5.5 ms` は取り下げ） |
 | **構造** | リポジトリの構成（`:core` 系だけのタスクで設定する NeoForge のプロジェクト） | ルートが NeoForge の MOD | **0**（P4-1。`mod/`〔`:mod`〕分離） | `0`（P4-1。**達成**）→ P4-2 |
-| **構造** | `org.lwjgl` / `com.sun.jna` を import するファイル（`:mod` を除くエンジンのモジュール） | — | `16` / `2`（`:core` 7 / 2・`:core-gl` 3・`:core-vulkan` 5・`:core-glfw` 1） | **`0` / `0`**（P3） |
-| **構造** | 同梱のネイティブ | — | LWJGL（FreeType・GLFW・GL・Vulkan）・`lunex_video.dll` | **`0`**（P3） |
-| **機能** | 動画・音声の形式 × OS | — | `lunex_video.dll` の形式を Windows x64 だけ（GIF は純 Java で全 OS） | MP4 / WebM / MP3 / GIF を Windows・macOS・Linux（P3b） |
-| **機能** | 窓のホスト | — | GLFW（`:core-glfw`）だけ | Win32・Wayland・X11・Cocoa（P3d〜P3g） |
+| **構造・機能** | 脱 LWJGL・同梱のネイティブ・窓のホスト・動画の形式 × OS・購読の寿命 | — | 本流の §4 へ移した（2026-12-02。GA の前の段になったため） | 本流 M6b〜M6f |
 | **正しさ** | 3D: 不変条件（BVH のレイキャスト = 総当たり・行列・視錐台のカリング・半透明の並べ方）・`<ui-panel-3d>` の入力 | — | 一部（今の `Scene3D*` のテスト。一覧は P6a で作る） | 全部を単体テストで固定（P6） |
 | **正しさ** | 3D: CPU / GL / Vulkan の一致 | — | 許容差つき（`Scene3DSoftwareParityTest`。基本の PBR だけ） | 今の範囲を保つ（P6 で新しい機能は GL・Vulkan だけ。§3.4 の原則 6） |
 | **性能** | 3D: 目標の場面（Minecraft の中のミニ Minecraft）で P6 が描画スレッドで使う時間・定常の確保 | — | 未計測 | 外側のフレームの予算の中（上限は P6e の最初の実測で置く）・確保 0 B（P6） |
 | **性能** | `showcase` を開く（ウォーム JVM・GL・実書体） | `4.19 ms`（旧経路。2026-11-17） | **`4.35 ms`**（今の経路。2026-11-30。Chrome 158 は 5.20 ms） | **`≤ 2.6 ms`**（P1c） |
 | **性能** | スクロール・アニメーションの p99（レイアウトの最中） | — | 未計測 | **`≤ 6.94 ms`**（P2） |
-| **正しさ** | 部品を作り直した後に残る購読（`NoHtmlSiteApp` 相当でタブを 100 回切り替えた後の、寿命の長い `State` の購読の数） | — | 切り替えのたびに増える（2026-11-30 にコードで確認。数は未計測） | **1 回目と同じ**（P5b-0） |
 | **開発体験** | 書き心地のベンチ（カウンター・TodoMVC・入力チェックつきのフォーム・ゲームの HUD の使う概念の数と行数） | — | 未作成 | 4 課題を置いて記録し、悪化させない（P5b） |
 | **正しさ** | 決定的な再生（`ReplayDeterminismMain`。遷移・キーフレーム・タイマー・ホイール・rAF の 2.5 秒の入力の列を流し、51 標本の画素と状態の列が分かれた数） | 実時計を読む経路あり（入力・イベント） | **1 通り**（2026-12-01。244 回: 1 JVM で 6 並列・24 並列＋空回り 24 本、6 JVM の並列＋空回り。24 コア。同じ頁の Chrome 158 の `--deterministic-mode` は 6 本並列で 60 回中 1 回・12 本並列で 50 回中 6 回ずれ、12 本中 2 本が止まった。記録だけ） | **1 通りを保つ**（`ManualTimeTest` が見張る。P8f-6a） |
 | **メモリ** | 書体と画像を足した文書のヒープ・RSS | — | 未計測（ゲートは書体なしで測るので、書体と画像の分は本流 §4 のヒープに入らない） | 書体の分を半分以下（P1d） |
