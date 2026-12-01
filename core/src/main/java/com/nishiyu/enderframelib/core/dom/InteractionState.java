@@ -344,8 +344,8 @@ public class InteractionState implements StyledDocumentState {
         invalidation.invalidateAttribute(node, name, oldValue, newValue);
     }
 
-    /** 子の増減で汚す。{@code changedAt} は {@code parent} の子のうち増減があった位置。 */
-    public void invalidateChildList(HtmlNode parent, int changedAt) { invalidation.invalidateChildList(parent, changedAt); }
+    /** 子の増減で汚す。{@code changedAt} は {@code parent} の子のうち増減があった位置、{@code inserted} はそこから足した子の数。 */
+    public void invalidateChildList(HtmlNode parent, int changedAt, int inserted) { invalidation.invalidateChildList(parent, changedAt, inserted); }
 
     public void markAllDirty() { invalidation.markAllDirty(); }
 

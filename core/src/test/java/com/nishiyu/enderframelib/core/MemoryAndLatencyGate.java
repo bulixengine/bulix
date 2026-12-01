@@ -89,10 +89,16 @@ public final class MemoryAndLatencyGate {
             {"card-grid-3000", "scroll", "40", "200"},
             // デモの CatalogApp で測った形（M3b-4.27）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
             {"card-grid-3000", "scrolllive", "60", "300"},
+            // 断片の挿入（M5-7）: 偶数のフレームで 1,000 個の子を持つ DocumentFragment を 1 回で挿入し（台帳・記録・無効化は 1 組）、
+            // 奇数のフレームで 1 つずつ外す。1 フレームは 2 つの平均
+            {"large-list-8000", "fragment", "40", "80"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive");
+    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment");
+
+    /** {@code fragment} の場面で 1 回に挿入する子の数。 */
+    static final int FRAGMENT_CHILDREN = 1_000;
     /** 直前の子 JVM の時間の行（中央値と p99 の表示用）。 */
     private static String lastLatencyLine = "";
 
@@ -233,6 +239,7 @@ public final class MemoryAndLatencyGate {
         HtmlNode parent;
         HtmlNode anchor;
         HtmlNode added;
+        List<HtmlNode> fragmentChildren = List.of();
         String[] hoverIds = {"", ""};
         CardGridLive live;
 
@@ -314,6 +321,21 @@ public final class MemoryAndLatencyGate {
                 } else if (t.added != null) {
                     t.parent.removeChild(t.added);
                     t.added = null;
+                }
+            }
+            case "fragment" -> {
+                if ((i & 1) == 0) {
+                    HtmlNode fragment = (HtmlNode) t.parent.getOwnerDocument().createDocumentFragment();
+                    for (int k = 0; k < FRAGMENT_CHILDREN; k++) {
+                        HtmlNode li = new HtmlElement("li");
+                        li.updateTextContent("fragment " + i + " row " + k);
+                        fragment.appendChild(li);
+                    }
+                    t.fragmentChildren = List.copyOf(fragment.children);
+                    t.parent.insertBefore(fragment, t.anchor);
+                } else {
+                    for (int k = t.fragmentChildren.size() - 1; k >= 0; k--) t.parent.removeChild(t.fragmentChildren.get(k));
+                    t.fragmentChildren = List.of();
                 }
             }
             case "scrolllive" -> t.live.step(v, backend, i);

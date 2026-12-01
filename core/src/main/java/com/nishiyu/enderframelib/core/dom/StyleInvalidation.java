@@ -142,9 +142,13 @@ final class StyleInvalidation {
 
     /**
      * 子の増減で汚す。{@code changedAt} は {@code parent} の子のうち増減があった位置
-     * （挿入ならその子の位置、削除なら削除前にその子がいた位置）。
+     * （挿入なら最初に足した子の位置、削除なら削除前にその子がいた位置）。{@code inserted} は足した子の数（削除なら 0）。
+     *
+     * <p>足した子 {@code [changedAt, changedAt + inserted)} には印を付けない（M5-7）: 箱の木は、この親の前回の子の並びに無い子を
+     * 前回の箱なしで解き、兄弟・位置の規則があれば子の並びの変わった親の子を全部解き直す（{@code BoxTreeCompiler#compileChildren}）。
+     * 印を付けると、断片の 1 万個の子の挿入で台帳に子の数だけ積まれ、上限をあふれる。汚すのは前後の既存の兄弟だけ。</p>
      */
-    void invalidateChildList(HtmlNode parent, int changedAt) {
+    void invalidateChildList(HtmlNode parent, int changedAt, int inserted) {
         InvalidationSets sets = s.invalidationSets();
         if (sets == null) {
             markDirty(parent);
@@ -159,9 +163,9 @@ final class StyleInvalidation {
         for (Relation relation : relations) {
             switch (relation) {
                 case FOLLOWING_SIBLINGS, FOLLOWING_SIBLINGS_SUBTREE -> {
-                    // 挿入ならその子の次から、削除なら同じ位置に詰めた子から
+                    // 挿入なら足した子の次から、削除なら同じ位置に詰めた子から
                     boolean subtree = relation == Relation.FOLLOWING_SIBLINGS_SUBTREE;
-                    for (int i = Math.max(0, changedAt); i < size; i++) dirty(siblings.get(i), subtree);
+                    for (int i = Math.max(0, changedAt + inserted); i < size; i++) dirty(siblings.get(i), subtree);
                 }
                 case PRECEDING_SIBLINGS -> {
                     for (int i = 0; i < Math.min(changedAt, size); i++) dirty(siblings.get(i), false);
