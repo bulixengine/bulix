@@ -49,7 +49,8 @@ class ArchitectureHealthTest {
     static final int MAX_THREAD_LOCAL_STATIC = 5;
     static final int MAX_ATOMIC_STATIC = 6;
     static final int MAX_EPOCH_STATIC = 0;
-    static final int MAX_MOD_SCC = 3;
+    /** MOD のパッケージの循環の数（M4-6a で 0。以前は api・client・server の 3 組を凍結していた）。 */
+    static final int MAX_MOD_SCC = 0;
 
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
@@ -61,10 +62,9 @@ class ArchitectureHealthTest {
 
 
 
-    private static final List<Set<String>> FROZEN_MOD_SCCS = List.of(
-            Set.of("api", "api.state"),
-            Set.of("client", "client.gui", "client.gui.desktop", "client.renderer", "client.renderer.surface"),
-            Set.of("network", "server", "server.state"));
+    /** 凍結した MOD のパッケージの循環（M4-6a で全て解いた。依存は client → client.renderer.surface → client.renderer → client.gui →
+     *  client.gui.desktop → client.boot の一方向、server.state → server、network は server を知らない）。 */
+    private static final List<Set<String>> FROZEN_MOD_SCCS = List.of();
 
     private static final Pattern STATIC_FIELD_DECL = Pattern.compile(
             "^\\s*(?:(?:public|private|protected)\\s+)?static\\s+(?!class\\b|interface\\b|enum\\b|record\\b|void\\b)([^(=;]+?)\\s+(\\w+)\\s*(?:=|;)");
