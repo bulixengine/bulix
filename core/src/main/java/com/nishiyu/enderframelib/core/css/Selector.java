@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.css.StyleResolver.PseudoType;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.StyleSheet.Specificity;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -253,60 +254,35 @@ public record Selector(
 
         public SelectorToken() {}
 
-        /** 未知の atom を含むときの印。全ビットが立つので、実在する節の Bloom には（ほぼ）含まれず棄却される。 */
-        public static final long UNKNOWN_ATOM = ~0L;
         private long cachedBloom;
         private boolean bloomCached;
 
         /**
-         * タグ・id・class が要求する atom の 64-bit Bloom。{@code NodeArena} 上の節の {@code selfBloom} が
-         * これを含まなければ、この複合セレクタは確実に一致しない（ビット AND 1 回で棄却）。
-         * 要求が無ければ 0。まだ誰も使っていない名前（atom 未登録）を含むなら {@link #UNKNOWN_ATOM}（後で登録されうるのでキャッシュしない）。
+         * タグ・id・class の名前が要求する 64-bit Bloom（{@link SelectorIndex#nameBits}）。節の {@code selfBloom} が
+         * これを含まなければ、この複合セレクタは確実に一致しない（ビット AND 1 回で棄却）。要求が無ければ 0。
+         * 名前のハッシュだけで決まるので、名前がまだ DOM に現れていなくても求めて覚えてよい（M5-6。以前は辞書に未登録の名前で覚えられなかった）。
          */
         public long requiredBloom() {
             if (bloomCached) return cachedBloom;
-            com.nishiyu.enderframelib.core.kernel.memory.AtomTable atoms =
-                    com.nishiyu.enderframelib.core.kernel.memory.AtomTable.shared();
             long bits = 0L;
-            if (!"*".equals(tag)) {
-                int a = atoms.lookup(tag);
-                if (a == 0) return UNKNOWN_ATOM;
-                bits |= com.nishiyu.enderframelib.core.kernel.memory.AtomTable.bloomBits(a);
-            }
-            if (id != null && !id.isEmpty()) {
-                int a = atoms.lookup(id);
-                if (a == 0) return UNKNOWN_ATOM;
-                bits |= com.nishiyu.enderframelib.core.kernel.memory.AtomTable.bloomBits(a);
-            }
-            for (String c : classes) {
-                int a = atoms.lookup(c);
-                if (a == 0) return UNKNOWN_ATOM;
-                bits |= com.nishiyu.enderframelib.core.kernel.memory.AtomTable.bloomBits(a);
-            }
+            if (!"*".equals(tag)) bits |= SelectorIndex.nameBits(tag);
+            bits |= SelectorIndex.nameBits(id);
+            for (int i = 0, n = classes.size(); i < n; i++) bits |= SelectorIndex.nameBits(classes.get(i));
             cachedBloom = bits;
             bloomCached = true;
             return bits;
         }
 
-        private int[] cachedClassAtoms;
+        private int[] cachedClassHashes;
 
-        /**
-         * {@link #classes} を atom にしたもの（節の {@code classAtoms} と整数で比べるため）。
-         * まだ誰も使っていない名前を含むなら null（後で登録されうるのでキャッシュしない。呼び出し側は文字列で比べる）。
-         */
-        public int[] classAtoms() {
-            int[] cached = cachedClassAtoms;
+        /** {@link #classes} のハッシュ（{@link String#hashCode}。節の class のハッシュと整数で比べ、一致したら文字列で確かめる）。 */
+        public int[] classHashes() {
+            int[] cached = cachedClassHashes;
             if (cached != null) return cached;
-            com.nishiyu.enderframelib.core.kernel.memory.AtomTable atoms =
-                    com.nishiyu.enderframelib.core.kernel.memory.AtomTable.shared();
             int n = classes.size();
             int[] out = new int[n];
-            for (int i = 0; i < n; i++) {
-                int a = atoms.lookup(classes.get(i));
-                if (a == 0) return null;
-                out[i] = a;
-            }
-            return cachedClassAtoms = out;
+            for (int i = 0; i < n; i++) out[i] = classes.get(i).hashCode();
+            return cachedClassHashes = out;
         }
 
         /** この複合セレクタ（{@code :not()} / {@code :is()} の中も含む）の照合が依存する状態ビット集合。 */

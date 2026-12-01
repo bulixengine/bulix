@@ -9,7 +9,6 @@ import com.nishiyu.enderframelib.core.dom.node.NodeIds;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
-import com.nishiyu.enderframelib.core.kernel.memory.AtomTable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -105,7 +104,6 @@ class NodeIdentityTest {
 
     /** 子の並びの位置と、セレクタの索引（自分の Bloom は属性どおり・子孫の Bloom は子孫の和を含む）が木と一致する。 */
     static void assertTreeIndexesMatch(HtmlNode root) {
-        AtomTable atoms = AtomTable.shared();
         for (HtmlNode n : all(root)) {
             for (int i = 0; i < n.children.size(); i++) {
                 HtmlNode c = n.children.get(i);
@@ -114,20 +112,18 @@ class NodeIdentityTest {
                 assertSame(i == 0 ? null : n.children.get(i - 1), c.getPreviousSibling());
                 assertSame(i == n.children.size() - 1 ? null : n.children.get(i + 1), c.getNextSibling());
             }
-            long expected = AtomTable.bloomBits(atoms.lookup(n.tag)) | AtomTable.bloomBits(atoms.lookup(n.getId()));
-            List<Integer> classAtoms = new ArrayList<>();
+            long expected = SelectorIndex.nameBits(n.tag) | SelectorIndex.nameBits(n.getId());
+            List<Integer> classHashes = new ArrayList<>();
             for (String c : n.getClasses()) {
-                int atom = atoms.lookup(c);
-                assertNotEquals(0, atom, "class の語は atom になっている: " + c);
-                classAtoms.add(atom);
-                expected |= AtomTable.bloomBits(atom);
+                classHashes.add(c.hashCode());
+                expected |= SelectorIndex.nameBits(c);
             }
-            assertArrayEquals(classAtoms.stream().mapToInt(Integer::intValue).toArray(), SelectorIndex.classAtoms(n),
-                    "class の atom は属性どおり: " + n.tag);
+            assertArrayEquals(classHashes.stream().mapToInt(Integer::intValue).toArray(), SelectorIndex.classHashes(n),
+                    "class のハッシュは属性どおり: " + n.tag);
             assertEquals(expected, SelectorIndex.selfBloom(n), "自分の Bloom は属性どおり: " + n.tag);
             long union = 0L;
             for (HtmlNode x : all(n)) union |= SelectorIndex.selfBloom(x);
-            assertTrue(AtomTable.mayContain(SelectorIndex.subtreeBloom(n), union), "子孫の Bloom は子孫の和を含む: " + n.tag);
+            assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(n), union), "子孫の Bloom は子孫の和を含む: " + n.tag);
         }
     }
 
@@ -253,28 +249,25 @@ class NodeIdentityTest {
     void classAndTagAreHashedIntoTheSelectorIndex() {
         HtmlDocument d = doc(PAGE);
         HtmlNode a = d.getElementById("a");
-        AtomTable atoms = AtomTable.shared();
 
-        int card = atoms.lookup("card"), big = atoms.lookup("big");
-        assertNotEquals(0, card);
-        assertArrayEquals(new int[]{card, big}, SelectorIndex.classAtoms(a));
+        assertArrayEquals(new int[]{"card".hashCode(), "big".hashCode()}, SelectorIndex.classHashes(a));
         long self = SelectorIndex.selfBloom(a);
-        assertTrue(AtomTable.mayContain(self, AtomTable.bloomBits(card)));
-        assertTrue(AtomTable.mayContain(self, AtomTable.bloomBits(atoms.lookup("div"))));
-        assertTrue(AtomTable.mayContain(self, AtomTable.bloomBits(atoms.lookup("a"))), "id も入る");
+        assertTrue(SelectorIndex.mayContain(self, SelectorIndex.nameBits("card")));
+        assertTrue(SelectorIndex.mayContain(self, SelectorIndex.nameBits("div")));
+        assertTrue(SelectorIndex.mayContain(self, SelectorIndex.nameBits("a")), "id も入る");
 
         // 子孫の class は祖先の子孫 Bloom に入る（:has() の棄却用）
         HtmlNode li = d.querySelector("li.on");
-        long on = AtomTable.bloomBits(atoms.lookup("on"));
-        assertTrue(AtomTable.mayContain(SelectorIndex.subtreeBloom(li.parent), on));
-        assertTrue(AtomTable.mayContain(SelectorIndex.subtreeBloom(d), on));
+        long on = SelectorIndex.nameBits("on");
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(li.parent), on));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(d), on));
 
         // class を書き換えたら作り直される
         a.attrs.put("class", "zzz-m1-new");
-        int fresh = atoms.lookup("zzz-m1-new");
-        assertArrayEquals(new int[]{fresh}, SelectorIndex.classAtoms(a));
-        assertTrue(AtomTable.mayContain(SelectorIndex.selfBloom(a), AtomTable.bloomBits(fresh)));
-        assertTrue(AtomTable.mayContain(SelectorIndex.subtreeBloom(d), AtomTable.bloomBits(fresh)), "祖先へ広がる");
+        long fresh = SelectorIndex.nameBits("zzz-m1-new");
+        assertArrayEquals(new int[]{"zzz-m1-new".hashCode()}, SelectorIndex.classHashes(a));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.selfBloom(a), fresh));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(d), fresh), "祖先へ広がる");
     }
 
     /** 番号の無い節（仮想の節・切り離された木）も索引を持つ（以前は番号を振った節だけが Bloom を持っていた）。 */
@@ -286,16 +279,15 @@ class NodeIdentityTest {
         kid.setAttribute("id", "zzz-m5-kid");
         detached.appendChild(kid);
         assertFalse(detached.hasNodeId(), "番号は問われるまで振らない");
-        AtomTable atoms = AtomTable.shared();
         assertTrue(detached.hasClass("zzz-m5-detached"));
-        assertTrue(AtomTable.mayContain(SelectorIndex.subtreeBloom(detached), AtomTable.bloomBits(atoms.lookup("zzz-m5-kid"))));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-kid")));
         assertFalse(detached.hasNodeId(), "索引を読んでも番号を振らない");
 
         HtmlNode pseudo = new HtmlNode("span");
         pseudo.parent = detached; // 子の並びに載らない仮想の節
         pseudo.setAttribute("class", "zzz-m5-virtual");
         assertTrue(pseudo.hasClass("zzz-m5-virtual"));
-        assertFalse(AtomTable.mayContain(SelectorIndex.subtreeBloom(detached), AtomTable.bloomBits(atoms.lookup("zzz-m5-virtual"))),
+        assertFalse(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-virtual")),
                 "仮想の節は親の子孫 Bloom に混ざらない");
         assertEquals(-1, pseudo.indexInParent());
     }

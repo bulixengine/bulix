@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
-import com.nishiyu.enderframelib.core.kernel.memory.AtomTable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -154,14 +153,15 @@ class SelectorIndexOracleTest {
     void bloomRejectsAbsentNamesWithoutTouchingTheNode() {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument(PAGE);
         SelectorToken unknown = new SelectorToken("div.never-seen-m1-class");
-        assertEquals(SelectorToken.UNKNOWN_ATOM, unknown.requiredBloom());
+        assertEquals(SelectorIndex.nameBits("div") | SelectorIndex.nameBits("never-seen-m1-class"), unknown.requiredBloom(),
+                "DOM に現れていない名前もハッシュで要るビットが決まる（M5-6）");
         assertTrue(SelectorEngine.querySelectorAll(doc, "div.never-seen-m1-class").isEmpty());
 
         SelectorToken known = new SelectorToken("div.card");
         long need = known.requiredBloom();
         assertNotEquals(0L, need);
         HtmlNode a = doc.getElementById("a");
-        assertTrue(AtomTable.mayContain(SelectorIndex.selfBloom(a), need));
+        assertTrue(SelectorIndex.mayContain(SelectorIndex.selfBloom(a), need));
         assertEquals(0L, new SelectorToken("*").requiredBloom());
     }
 }

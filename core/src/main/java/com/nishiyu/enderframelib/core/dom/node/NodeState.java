@@ -97,8 +97,8 @@ public abstract class NodeState {
     int siblingIndex = -1;
 
     // ---- セレクタの足切り（SelectorIndex が保つ） ----
-    /** class 属性の語の atom。 */
-    int[] classAtoms;
+    /** class 属性の語のハッシュ（{@link String#hashCode}。M5-6 で辞書の番号から替えた）。 */
+    int[] classHashes;
     /** タグ・id・class の Bloom。 */
     long selfBloom;
     /** 自分と子の並びに載った子孫の {@link #selfBloom} の和の上位集合。 */
