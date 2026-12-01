@@ -8,10 +8,9 @@ import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
-import java.util.function.LongFunction;
 
 /**
  * {@link RenderBackend} の LWJGL (GLFW + OpenGL 3.2 core) 向けファサード。
@@ -71,7 +70,6 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public LwjglGlRenderBackend fonts(FontResolver resolver) { gpu.fonts(resolver); return this; }
     public LwjglGlRenderBackend images(ImageProvider provider) { gpu.resources().images(provider); return this; }
     public LwjglGlRenderBackend hostTextures(HostTextures provider) { gpu.resources().hostTextures(provider); return this; }
-    public LwjglGlRenderBackend scene3dWorlds(LongFunction<Scene3DWorld> provider) { gpu.resources().scene3dWorlds(provider); return this; }
     public LwjglGlRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
@@ -79,7 +77,7 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public LwjglGlRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
     public LwjglGlRenderBackend rectOps(int mask) { gpu.rectOps(mask); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
-    public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
+    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
     public long rectTreeDrawCalls() { return gpu.rectTreeDrawCalls(); }
     public long rectTreeChangedWrites() { return gpu.rectTreeChangedWrites(); }

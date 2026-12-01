@@ -29,7 +29,7 @@ public final class GlBackendProvider implements GpuBackendProvider {
         LwjglGlRenderBackend b = r.host() != null
                 ? LwjglGlRenderBackend.sharedWith(r.host().window(), r.widthCss(), r.heightCss(), r.devicePixelRatio())
                 : new LwjglGlRenderBackend(r.widthCss(), r.heightCss(), r.devicePixelRatio());
-        return b.fonts(r.fonts()).images(r.images()).scene3dWorlds(r.scene3dWorlds());
+        return b.fonts(r.fonts()).images(r.images());
     }
 
     @Override

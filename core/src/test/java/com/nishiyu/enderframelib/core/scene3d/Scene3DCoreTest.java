@@ -128,7 +128,10 @@ class Scene3DCoreTest {
         world.arena().setMesh(behind, cube.meshId());
         world.arena().setMaterial(behind, matOpaque.materialId());
 
-        Scene3DUploadPlan plan = world.updateAndPrepare(800, 800);
+        Scene3DSnapshot snap = world.snapshot(); // 論理の側の写し（M4-5b）。描画の側はこれをカリングしてまとめる
+        Scene3DUploadPlan plan = new Scene3DUploadPlan();
+        InstancedBatcher batcher = new InstancedBatcher();
+        batcher.preparePlan(snap, snap.cameraInto(new CameraSpec(), 800, 800), plan);
         assertEquals(1202, plan.totalRenderableCount());
         assertEquals(1, plan.culledCount());
         assertEquals(1201, plan.instanceCount());
@@ -147,7 +150,7 @@ class Scene3DCoreTest {
 
         // CPU シャドウ側 PersistentVramBuffer に 128B/インスタンスでパックして中身を検証
         PersistentVramBuffer vram = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, 1300, (PersistentVramBuffer.Device) null);
-        int written = world.packInstances(vram);
+        int written = batcher.writeInstances(snap, plan, vram, 0);
         assertEquals(1201, written);
 
         // 先頭スロット（first ノード: 非一様スケール 2, 1, 0.5）のモデル・法線行列（逆転置 0.5, 1, 2）を確認

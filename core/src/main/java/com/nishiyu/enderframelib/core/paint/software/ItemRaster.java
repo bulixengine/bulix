@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.BorderDashPattern;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
@@ -75,7 +75,7 @@ final class ItemRaster {
         } catch (NumberFormatException ignored) {
             return;
         }
-        Scene3DWorld world = backend.resources.scene3dWorld(worldId);
+        Scene3DSnapshot world = backend.scene3d(worldId); // 描いているフレームの写し（M4-5b）
         if (world == null) {
             return;
         }

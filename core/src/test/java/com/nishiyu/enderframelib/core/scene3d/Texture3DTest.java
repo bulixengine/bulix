@@ -80,7 +80,7 @@ class Texture3DTest {
             w.arena().setMesh(n, box.meshId());
             w.arena().setMaterial(n, m.materialId());
         }
-        Scene3DUploadPlan plan = w.updateAndPrepare(64, 64);
+        Scene3DUploadPlan plan = plan(w, 64, 64);
         Set<Texture3D> seen = new HashSet<>();
         for (DrawBatch3D batch : plan.batches()) {
             assertNotNull(batch.texture());
@@ -99,8 +99,16 @@ class Texture3DTest {
         int n = w.arena().allocateNode();
         w.arena().setMesh(n, box.meshId());
         w.arena().setMaterial(n, w.materials().registerColor(0xFF336699).materialId());
-        Scene3DUploadPlan plan = w.updateAndPrepare(64, 64);
+        Scene3DUploadPlan plan = plan(w, 64, 64);
         assertEquals(1, plan.batches().size());
         assertNull(plan.batches().get(0).texture());
+    }
+
+    /** 描画の側と同じ手順の計画（論理の側の写しを、描く範囲の縦横比のカメラでまとめる。M4-5b）。 */
+    private static Scene3DUploadPlan plan(Scene3DWorld w, int width, int height) {
+        Scene3DSnapshot s = w.snapshot();
+        Scene3DUploadPlan p = new Scene3DUploadPlan();
+        new InstancedBatcher().preparePlan(s, s.cameraInto(new CameraSpec(), width, height), p);
+        return p;
     }
 }

@@ -164,7 +164,7 @@ class GltfTextureTest {
     void theImageIsDrawnOnTheModelBySoftwareRendering() throws IOException {
         Scene3DWorld w = camera(new Scene3DWorld());
         GltfBinaryLoader.load(quadGlb(true, "", ""), w);
-        Pixmap p = SoftwareScene3DRasterizer.render(w, 64, 64);
+        Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
         int left = p.get(22, 32), right = p.get(42, 32);
         assertTrue(((left >> 16) & 0xFF) > 200 && (left & 0xFF) < 60, "左は赤: " + Integer.toHexString(left));
         assertTrue((right & 0xFF) > 200 && ((right >> 16) & 0xFF) < 60, "右は青: " + Integer.toHexString(right));

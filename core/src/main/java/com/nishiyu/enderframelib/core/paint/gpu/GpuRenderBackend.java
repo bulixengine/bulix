@@ -19,7 +19,7 @@ import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.paint.software.SceneRasterizer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.nio.ByteBuffer;
@@ -260,7 +260,7 @@ public final class GpuRenderBackend implements RenderBackend {
     public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(2, depth); return this; }
     public GpuRenderBackend rectOps(int mask) { this.rectOps = mask & RectStream.ALL_OPS; return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
-    public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
+    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
     @Override public float devicePixelRatio() { return dpr; }
     /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の描画器が求め、描くときは全面。M3b-4c-2a）。 */
     @Override public PreparedFrame prepare(RenderFrame f) {

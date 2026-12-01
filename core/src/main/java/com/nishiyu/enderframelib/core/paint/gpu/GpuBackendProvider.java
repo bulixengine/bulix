@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.paint.gpu;
 
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import java.util.function.LongFunction;
 
 /**
  * GPU 描画の実装（OpenGL・Vulkan など）を {@link java.util.ServiceLoader} で見つけるための SPI。
@@ -34,14 +33,12 @@ public interface GpuBackendProvider {
      * @param host ホストが持つ GPU デバイス。{@code null} なら自前で作る
      */
     record Request(int widthCss, int heightCss, float devicePixelRatio, FontResolver fonts,
-                   com.nishiyu.enderframelib.core.paint.resource.ImageProvider images,
-                   LongFunction<com.nishiyu.enderframelib.core.scene3d.Scene3DWorld> scene3dWorlds, HostDevice host) {
+                   com.nishiyu.enderframelib.core.paint.resource.ImageProvider images, HostDevice host) {
 
-        /** ホストデバイスなし。 */
+        /** ホストデバイスなし。3D ワールドは描画器へ渡さない（フレームの値が写しを持つ。M4-5b）。 */
         public Request(int widthCss, int heightCss, float devicePixelRatio, FontResolver fonts,
-                       com.nishiyu.enderframelib.core.paint.resource.ImageProvider images,
-                       LongFunction<com.nishiyu.enderframelib.core.scene3d.Scene3DWorld> scene3dWorlds) {
-            this(widthCss, heightCss, devicePixelRatio, fonts, images, scene3dWorlds, null);
+                       com.nishiyu.enderframelib.core.paint.resource.ImageProvider images) {
+            this(widthCss, heightCss, devicePixelRatio, fonts, images, null);
         }
     }
 }

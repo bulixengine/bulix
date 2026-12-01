@@ -53,7 +53,7 @@ class Scene3DBloomTest {
             int p = Bloom3D.plan(w.bloomSigma(), size, size).levels();
             assertTrue(p >= 2, "この σ では複数段: " + p);
             int before = dev.commandCount();
-            r.render(w, size, size);
+            r.render(w.snapshot(), size, size);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
 
             // 描画 1 + 縮小 p + 拡大 (p-1) + 合成 1
@@ -74,7 +74,7 @@ class Scene3DBloomTest {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
             int before = dev.commandCount();
-            r.render(scene(false), 96, 96);
+            r.render(scene(false).snapshot(), 96, 96);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
             assertEquals(1, count(log, Command.BeginPass.class));
             assertEquals(1, binds(log, "scene3d"));
@@ -88,19 +88,19 @@ class Scene3DBloomTest {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
             Scene3DWorld w = scene(true);
-            r.render(w, 96, 96);
+            r.render(w.snapshot(), 96, 96);
             int textures = (int) count(dev.commands(), Command.CreateTexture.class);
-            r.render(w, 96, 96);
-            r.render(w, 96, 96);
+            r.render(w.snapshot(), 96, 96);
+            r.render(w.snapshot(), 96, 96);
             assertEquals(textures, count(dev.commands(), Command.CreateTexture.class), "同じ設定ならテクスチャを作り直さない");
             w.bloom(false);
-            r.render(w, 96, 96);
+            r.render(w.snapshot(), 96, 96);
             long afterOff = count(dev.commands(), Command.CreateTexture.class);
             assertTrue(afterOff > textures, "切り替えで目標を作り直す");
-            r.render(w, 96, 96);
+            r.render(w.snapshot(), 96, 96);
             assertEquals(afterOff, count(dev.commands(), Command.CreateTexture.class));
             w.bloom(true);
-            r.render(w, 128, 128); // 大きさを変えても Bloom の連鎖が作り直される
+            r.render(w.snapshot(), 128, 128); // 大きさを変えても Bloom の連鎖が作り直される
             long levelsAt128 = Bloom3D.plan(w.bloomSigma(), 128, 128).levels();
             assertTrue(levelsAt128 >= 1);
         }
@@ -109,7 +109,7 @@ class Scene3DBloomTest {
     // ------------------------------------------------------------------ GL での振る舞い
 
     private static Pixmap gl(LwjglGlRenderBackend b, Scene3DWorld w, int size) {
-        return b.renderScene3DPixmap(w, size, size);
+        return b.renderScene3DPixmap(w.snapshot(), size, size);
     }
 
     private static int far(Pixmap a, Pixmap b, int size, int tol) {
@@ -140,7 +140,7 @@ class Scene3DBloomTest {
             Pixmap lit = gl(b, w, 96).copy();
             assertTrue(far(plain, lit, 96, 4) > 50, "ブルームで絵が変わる");
             Pixmap litBig = gl(b, w, 128).copy(); // リサイズしても Bloom が働く
-            assertTrue(far(SoftwareScene3DRasterizer.render(w, 128, 128), litBig, 128, 6) < 128 * 128 * 0.01);
+            assertTrue(far(SoftwareScene3DRasterizer.render(w.snapshot(), 128, 128), litBig, 128, 6) < 128 * 128 * 0.01);
             w.bloom(false);
             Pixmap back = gl(b, w, 96).copy();
             assertArrayEquals(plain.pixels(), back.pixels(), "ブルームを切れば、元の 8 bit の絵に完全に戻る");
@@ -159,7 +159,7 @@ class Scene3DBloomTest {
         try (b) {
             Scene3DWorld w = scene(true).msaaSamples(4);
             Pixmap msaa = gl(b, w, 96).copy();
-            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true), 96, 96);
+            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true).snapshot(), 96, 96);
             // 縁だけが違う（多重標本の平滑化）。全体の明るさ・ブルームは一致する
             assertTrue(far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom: " + far(msaa, sw, 96, 24));
             double mean = Arrays.stream(msaa.pixels()).mapToDouble(px -> (px >> 8) & 0xFF).average().orElse(0);
@@ -178,8 +178,8 @@ class Scene3DBloomTest {
             return;
         }
         try (b) {
-            Pixmap msaa = b.renderScene3DPixmap(scene(true).msaaSamples(4), 96, 96).copy();
-            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true), 96, 96);
+            Pixmap msaa = b.renderScene3DPixmap(scene(true).msaaSamples(4).snapshot(), 96, 96).copy();
+            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true).snapshot(), 96, 96);
             assertTrue(far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom (Vulkan): " + far(msaa, sw, 96, 24));
         }
     }

@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.core.scene3d;
 
 import com.nishiyu.enderframelib.core.kernel.gpu.PersistentVramBuffer;
-import com.nishiyu.enderframelib.core.kernel.memory.OffHeapFloatColumn;
-import com.nishiyu.enderframelib.core.kernel.memory.OffHeapIntColumn;
 
 import java.util.Arrays;
 
@@ -22,53 +20,35 @@ public final class InstancedBatcher {
     private long[] sortKeys = new long[256];
     private int[] sortNodes = new int[256];
 
-    public void preparePlan(Scene3DArena arena, GeometryPool geometry, MaterialPool materials,
-                            CameraSpec camera, Scene3DUploadPlan plan) {
-        int highWater = arena.highWater();
-        plan.reset(highWater);
-        if (sortKeys.length < highWater) {
-            int nextCap = Math.max(highWater, sortKeys.length * 2);
+    /**
+     * 写し {@code s} の描きうるノードを、カメラ {@code camera}（描画の側の作業用。描く範囲の縦横比を入れたもの）でカリングし、
+     * {@code (blendMode, doubleSided, meshId, materialId)} の順に並べて、まとめ描きに分ける（M4-5b。以前はライブのワールドのノードを直接読んでいた）。
+     * 計画の番号は写しのノードの番号。
+     */
+    public void preparePlan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan) {
+        int n = s.count();
+        plan.reset(n);
+        if (sortKeys.length < n) {
+            int nextCap = Math.max(n, sortKeys.length * 2);
             sortKeys = new long[nextCap];
             sortNodes = new int[nextCap];
         }
-
-        OffHeapIntColumn render = arena.renderRef();
-        OffHeapFloatColumn bounds = arena.bounds();
         camera.ensureUpdated();
 
         int visible = 0;
         int culled = 0;
-        int totalRenderables = 0;
-
-        for (int id = 0; id < highWater; id++) {
-            int rb = id * Scene3DArena.RENDER_STRIDE;
-            int flags = render.get(rb + Scene3DArena.RENDER_FLAGS);
-            if ((flags & Scene3DArena.FLAG_ALIVE) == 0 || (flags & Scene3DArena.FLAG_VISIBLE) == 0) {
-                continue;
-            }
-            int meshId = render.get(rb + Scene3DArena.RENDER_MESH_ID);
-            if (meshId < 0 || geometry.meshOrNull(meshId) == null) {
-                continue;
-            }
-            totalRenderables++;
-
-            int bb = id * Scene3DArena.BOUNDS_STRIDE;
-            if (!camera.intersectsAabb(
-                    bounds.get(bb), bounds.get(bb + 1), bounds.get(bb + 2),
-                    bounds.get(bb + 3), bounds.get(bb + 4), bounds.get(bb + 5))) {
+        for (int i = 0; i < n; i++) {
+            if (!camera.intersectsAabb(s.bound(i, 0), s.bound(i, 1), s.bound(i, 2), s.bound(i, 3), s.bound(i, 4), s.bound(i, 5))) {
                 culled++;
                 continue;
             }
-
-            int matId = render.get(rb + Scene3DArena.RENDER_MATERIAL_ID);
-            MaterialDesc mat = materials.get(matId);
+            MaterialDesc mat = s.material(i);
             long key = (((long) mat.blendMode().code() & 0x3L) << 60)
                     | ((mat.doubleSided() ? 1L : 0L) << 59)
-                    | (((long) meshId & 0x7FFFFFFL) << 32)
+                    | (((long) s.meshId(i) & 0x7FFFFFFL) << 32)
                     | ((long) mat.materialId() & 0xFFFFFFFFL);
-
             sortKeys[visible] = key;
-            sortNodes[visible] = id;
+            sortNodes[visible] = i;
             visible++;
         }
 
@@ -78,14 +58,13 @@ public final class InstancedBatcher {
 
         int[] dstNodes = plan.sortedNodesArray();
         System.arraycopy(sortNodes, 0, dstNodes, 0, visible);
-        plan.setCounts(visible, culled, totalRenderables);
+        plan.setCounts(visible, culled, n);
 
         int i = 0;
         while (i < visible) {
-            int firstNode = dstNodes[i];
-            int rb0 = firstNode * Scene3DArena.RENDER_STRIDE;
-            int meshId = render.get(rb0 + Scene3DArena.RENDER_MESH_ID);
-            MaterialDesc mat0 = materials.get(render.get(rb0 + Scene3DArena.RENDER_MATERIAL_ID));
+            int first = dstNodes[i];
+            int meshId = s.meshId(first);
+            MaterialDesc mat0 = s.material(first);
             BlendMode3D blend = mat0.blendMode();
             boolean doubleSided = mat0.doubleSided();
             Texture3D texture = mat0.baseColorMap();
@@ -93,10 +72,8 @@ public final class InstancedBatcher {
             int j = i + 1;
             while (j < visible) {
                 int node = dstNodes[j];
-                int rbj = node * Scene3DArena.RENDER_STRIDE;
-                int nextMesh = render.get(rbj + Scene3DArena.RENDER_MESH_ID);
-                MaterialDesc nextMat = materials.get(render.get(rbj + Scene3DArena.RENDER_MATERIAL_ID));
-                if (nextMesh != meshId || nextMat.blendMode() != blend || nextMat.doubleSided() != doubleSided
+                MaterialDesc nextMat = s.material(node);
+                if (s.meshId(node) != meshId || nextMat.blendMode() != blend || nextMat.doubleSided() != doubleSided
                         || nextMat.baseColorMap() != texture) {
                     break;
                 }
@@ -107,35 +84,25 @@ public final class InstancedBatcher {
         }
     }
 
-    public int writeInstances(Scene3DArena arena, MaterialPool materials,
-                              Scene3DUploadPlan plan, PersistentVramBuffer instanceBuffer) {
-        return writeInstances(arena, materials, plan, instanceBuffer, 0);
-    }
-
     /**
-     * {@code firstSlot} 番目のスロットから詰める。1 フレームに複数のワールドを描くとき、先のワールドの範囲を上書きしないよう
-     * 後のワールドは後ろへ置く（描画コマンドは書き込みのあとで実行されるため）。
+     * 計画の順に、写し {@code s} のノードの行列・法線行列・材質を {@code instanceBuffer} の {@code firstSlot} 番目のスロットから詰める。
+     * 1 フレームに複数のワールドを描くとき、先のワールドの範囲を上書きしないよう後のワールドは後ろへ置く（描画コマンドは書き込みのあとで実行されるため）。
      */
-    public int writeInstances(Scene3DArena arena, MaterialPool materials,
-                              Scene3DUploadPlan plan, PersistentVramBuffer instanceBuffer, int firstSlot) {
+    public int writeInstances(Scene3DSnapshot s, Scene3DUploadPlan plan, PersistentVramBuffer instanceBuffer, int firstSlot) {
         int count = Math.min(plan.instanceCount(), Math.max(0, instanceBuffer.capacity() - firstSlot));
         while (instanceBuffer.highWater() < firstSlot + count) {
             if (instanceBuffer.allocate() < 0) break;
         }
-        OffHeapFloatColumn world = arena.worldMat();
-        OffHeapIntColumn render = arena.renderRef();
         int[] nodes = plan.sortedNodesArray();
 
         for (int i = 0; i < count; i++) {
             int slot = firstSlot + i;
             int id = nodes[i];
-            int wb = id * Scene3DArena.MAT_STRIDE;
-            int rb = id * Scene3DArena.RENDER_STRIDE;
 
-            float m0 = world.get(wb), m1 = world.get(wb + 1), m2 = world.get(wb + 2), m3 = world.get(wb + 3);
-            float m4 = world.get(wb + 4), m5 = world.get(wb + 5), m6 = world.get(wb + 6), m7 = world.get(wb + 7);
-            float m8 = world.get(wb + 8), m9 = world.get(wb + 9), m10 = world.get(wb + 10), m11 = world.get(wb + 11);
-            float m12 = world.get(wb + 12), m13 = world.get(wb + 13), m14 = world.get(wb + 14), m15 = world.get(wb + 15);
+            float m0 = s.matrix(id, 0), m1 = s.matrix(id, 1), m2 = s.matrix(id, 2), m3 = s.matrix(id, 3);
+            float m4 = s.matrix(id, 4), m5 = s.matrix(id, 5), m6 = s.matrix(id, 6), m7 = s.matrix(id, 7);
+            float m8 = s.matrix(id, 8), m9 = s.matrix(id, 9), m10 = s.matrix(id, 10), m11 = s.matrix(id, 11);
+            float m12 = s.matrix(id, 12), m13 = s.matrix(id, 13), m14 = s.matrix(id, 14), m15 = s.matrix(id, 15);
 
             // Texel 0..3: Model 4x4 (64B)
             instanceBuffer.putFloat(slot, 0, m0);
@@ -188,9 +155,8 @@ public final class InstancedBatcher {
             instanceBuffer.putFloat(slot, 96, nm8);
 
             // Texel 6.yza & Texel 7: マテリアル・タグ・パック属性 (28B)
-            int matId = render.get(rb + Scene3DArena.RENDER_MATERIAL_ID);
-            int entityTag = render.get(rb + Scene3DArena.RENDER_ENTITY_TAG);
-            MaterialDesc mat = materials.get(matId);
+            int entityTag = s.entityTag(id);
+            MaterialDesc mat = s.material(id);
             int instFlags = (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0)
                     | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0);
 
@@ -212,12 +178,6 @@ public final class InstancedBatcher {
             instanceBuffer.putInt(slot, 124, 0);
         }
         return count;
-    }
-
-    public int batch(Scene3DArena arena, GeometryPool geometry, MaterialPool materials,
-                     CameraSpec camera, PersistentVramBuffer instanceBuffer, Scene3DUploadPlan plan) {
-        preparePlan(arena, geometry, materials, camera, plan);
-        return writeInstances(arena, materials, plan, instanceBuffer);
     }
 
     private static int clampByte(float v) {

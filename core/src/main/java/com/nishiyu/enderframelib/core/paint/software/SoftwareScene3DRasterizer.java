@@ -1,17 +1,13 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.kernel.memory.OffHeapFloatColumn;
-import com.nishiyu.enderframelib.core.kernel.memory.OffHeapIntColumn;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.scene3d.BlendMode3D;
 import com.nishiyu.enderframelib.core.scene3d.Bloom3D;
 import com.nishiyu.enderframelib.core.scene3d.CameraSpec;
-import com.nishiyu.enderframelib.core.scene3d.GeometryPool;
 import com.nishiyu.enderframelib.core.scene3d.LightDesc;
 import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DArena;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -37,13 +33,15 @@ public final class SoftwareScene3DRasterizer {
     /** 並列にするタイル数の下限（これ未満は呼び出しスレッドで回す）。 */
     private static final int PARALLEL_TILES = 6;
 
-    /** 1 枚描く。{@code width}・{@code height} は画素。背景は {@link Scene3DWorld#clearColorArgb()}（ストレート ARGB）。 */
-    public static Pixmap render(Scene3DWorld world, int width, int height) {
+    /**
+     * 1 枚描く。{@code width}・{@code height} は画素。背景は {@link Scene3DSnapshot#clearColorArgb()}（ストレート ARGB）。ワールドの写しだけを読み、
+     * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
+     */
+    public static Pixmap render(Scene3DSnapshot world, int width, int height) {
         Pixmap out = new Pixmap(width, height);
         int[] px = out.pixels();
         Arrays.fill(px, Pixmap.premultiply(world.clearColorArgb()));
-        world.updateAndPrepare(width, height);
-        Scene scene = new Scene(world, width, height);
+        Scene scene = new Scene(world, world.cameraInto(new CameraSpec(), width, height), width, height);
         scene.collect();
         if (world.bloomEnabled()) {
             // HDR（制限なしの float）へ描き、Bloom を足して ACES で 8 bit にする（GPU 版と同じ式: Bloom3D）
@@ -91,77 +89,63 @@ public final class SoftwareScene3DRasterizer {
     }
 
     private static final class Scene {
-        final Scene3DWorld world;
+        final Scene3DSnapshot world;
+        final CameraSpec cam;
         final int w, h;
         final float[] vp;
         final List<MaterialDesc> materials = new ArrayList<>();
         final Tris opaque = new Tris(), blend = new Tris();
 
-        Scene(Scene3DWorld world, int w, int h) {
+        Scene(Scene3DSnapshot world, CameraSpec cam, int w, int h) {
             this.world = world;
+            this.cam = cam;
             this.w = w;
             this.h = h;
-            this.vp = world.camera().viewProjMatrix();
+            this.vp = cam.viewProjMatrix();
         }
 
         void collect() {
-            Scene3DArena arena = world.arena();
-            GeometryPool geo = world.geometry();
-            CameraSpec cam = world.camera();
-            OffHeapIntColumn render = arena.renderRef();
-            OffHeapFloatColumn bounds = arena.bounds();
-            ByteBuffer vb = geo.vertexBufferSlice(), ib = geo.indexBufferSlice();
+            ByteBuffer vb = world.vertices(), ib = world.indices();
 
             // 半透明は視点からの距離で後ろから前へ
             record Item(int node, float depth) {}
             List<Item> transparent = new ArrayList<>();
             List<Integer> opaqueNodes = new ArrayList<>();
-            OffHeapFloatColumn wm = arena.worldMat();
-            for (int id = 0, hi = arena.highWater(); id < hi; id++) {
-                int rb = id * Scene3DArena.RENDER_STRIDE;
-                int flags = render.get(rb + Scene3DArena.RENDER_FLAGS);
-                if ((flags & Scene3DArena.FLAG_ALIVE) == 0 || (flags & Scene3DArena.FLAG_VISIBLE) == 0) continue;
-                int meshId = render.get(rb + Scene3DArena.RENDER_MESH_ID);
-                if (meshId < 0 || geo.meshOrNull(meshId) == null) continue;
-                int bb = id * Scene3DArena.BOUNDS_STRIDE;
-                if (!cam.intersectsAabb(bounds.get(bb), bounds.get(bb + 1), bounds.get(bb + 2),
-                        bounds.get(bb + 3), bounds.get(bb + 4), bounds.get(bb + 5))) continue;
-                MaterialDesc mat = world.materials().get(render.get(rb + Scene3DArena.RENDER_MATERIAL_ID));
+            for (int i = 0, n = world.count(); i < n; i++) {
+                if (!cam.intersectsAabb(world.bound(i, 0), world.bound(i, 1), world.bound(i, 2),
+                        world.bound(i, 3), world.bound(i, 4), world.bound(i, 5))) continue;
+                MaterialDesc mat = world.material(i);
                 if (mat.blendMode() == BlendMode3D.TRANSPARENT) {
-                    int b = id * Scene3DArena.MAT_STRIDE;
-                    float dx = wm.get(b + 12) - cam.eyeX(), dy = wm.get(b + 13) - cam.eyeY(), dz = wm.get(b + 14) - cam.eyeZ();
-                    transparent.add(new Item(id, dx * dx + dy * dy + dz * dz));
+                    float dx = world.matrix(i, 12) - cam.eyeX(), dy = world.matrix(i, 13) - cam.eyeY(), dz = world.matrix(i, 14) - cam.eyeZ();
+                    transparent.add(new Item(i, dx * dx + dy * dy + dz * dz));
                 } else {
-                    opaqueNodes.add(id);
+                    opaqueNodes.add(i);
                 }
             }
             transparent.sort((a, b) -> Float.compare(b.depth, a.depth));
-            for (int id : opaqueNodes) addNode(arena, geo, vb, ib, id, opaque);
-            for (Item it : transparent) addNode(arena, geo, vb, ib, it.node, blend);
+            for (int i : opaqueNodes) addNode(vb, ib, i, opaque);
+            for (Item it : transparent) addNode(vb, ib, it.node, blend);
         }
 
-        /** 1 ノードの三角形を、クリップ・投影して {@code dst} へ足す。 */
-        void addNode(Scene3DArena arena, GeometryPool geo, ByteBuffer vb, ByteBuffer ib, int node, Tris dst) {
-            int rb = node * Scene3DArena.RENDER_STRIDE;
-            MeshHandle mesh = geo.mesh(arena.renderRef().get(rb + Scene3DArena.RENDER_MESH_ID));
-            MaterialDesc mat = world.materials().get(arena.renderRef().get(rb + Scene3DArena.RENDER_MATERIAL_ID));
+        /** 写しのノード {@code node} の三角形を、クリップ・投影して {@code dst} へ足す。 */
+        void addNode(ByteBuffer vb, ByteBuffer ib, int node, Tris dst) {
+            MeshHandle mesh = world.mesh(world.meshId(node));
+            MaterialDesc mat = world.material(node);
             int matIdx = materials.size();
             materials.add(mat);
 
-            OffHeapFloatColumn wmc = arena.worldMat();
-            int b = node * Scene3DArena.MAT_STRIDE;
             float[] m = new float[16];
-            for (int i = 0; i < 16; i++) m[i] = wmc.get(b + i);
+            for (int i = 0; i < 16; i++) m[i] = world.matrix(node, i);
             float[] nm = normalMatrix(m);
             // 反射（行列式が負）のときは前面の向きが反転する
             boolean mirrored = det3(m) < 0f;
 
-            int vBase = mesh.firstVertex() * GeometryPool.VERTEX_STRIDE_BYTES;
-            int iBase = mesh.firstIndex() * GeometryPool.INDEX_STRIDE_BYTES;
+            int vBase = mesh.firstVertex() * Scene3DSnapshot.VERTEX_STRIDE_BYTES;
+            int iBase = mesh.firstIndex() * Scene3DSnapshot.INDEX_STRIDE_BYTES;
             float[] v = new float[3 * 12]; // 三角形の頂点（クリップ座標 4 + ワールド位置 3 + ワールド法線 3 + 余白 2）
             for (int t = 0, tris = mesh.indexCount() / 3; t < tris; t++) {
                 for (int k = 0; k < 3; k++) {
-                    int p = vBase + ib.getInt(iBase + (t * 3 + k) * 4) * GeometryPool.VERTEX_STRIDE_BYTES;
+                    int p = vBase + ib.getInt(iBase + (t * 3 + k) * 4) * Scene3DSnapshot.VERTEX_STRIDE_BYTES;
                     float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
                     float nx = vb.getFloat(p + 12), ny = vb.getFloat(p + 16), nz = vb.getFloat(p + 20);
                     int o = k * 12;
@@ -271,7 +255,7 @@ public final class SoftwareScene3DRasterizer {
             int tiles = tx * ty;
             IntArrayList[] opaqueBins = bin(opaque, tx, ty), blendBins = bin(blend, tx, ty);
             LightDesc light = world.light();
-            float[] eye = {world.camera().eyeX(), world.camera().eyeY(), world.camera().eyeZ()};
+            float[] eye = {cam.eyeX(), cam.eyeY(), cam.eyeZ()};
             Shader shader = new Shader(light, eye);
             java.util.function.IntConsumer tile = t -> {
                 int x0 = (t % tx) * TILE, y0 = (t / tx) * TILE;

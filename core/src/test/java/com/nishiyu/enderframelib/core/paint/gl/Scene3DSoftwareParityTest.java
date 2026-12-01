@@ -42,13 +42,13 @@ class Scene3DSoftwareParityTest {
         int size = 160;
         Pixmap gl;
         try (LwjglGlRenderBackend backend = new LwjglGlRenderBackend(size, size, 1f)) {
-            gl = backend.renderScene3DPixmap(scene(), size, size);
+            gl = backend.renderScene3DPixmap(scene().snapshot(), size, size);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
             return;
         }
         assertNotNull(gl);
-        Pixmap sw = SoftwareScene3DRasterizer.render(scene(), size, size);
+        Pixmap sw = SoftwareScene3DRasterizer.render(scene().snapshot(), size, size);
 
         int far = 0, total = 0, sum = 0, max = 0;
         for (int y = 0; y < size; y++) {
@@ -75,18 +75,18 @@ class Scene3DSoftwareParityTest {
         Pixmap vk, gl;
         try (com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend backend =
                      new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(size, size, 1f)) {
-            vk = backend.renderScene3DPixmap(scene(), size, size);
+            vk = backend.renderScene3DPixmap(scene().snapshot(), size, size);
         } catch (Throwable t) {
             Assumptions.abort("Vulkan unavailable: " + t);
             return;
         }
         try (LwjglGlRenderBackend backend = new LwjglGlRenderBackend(size, size, 1f)) {
-            gl = backend.renderScene3DPixmap(scene(), size, size);
+            gl = backend.renderScene3DPixmap(scene().snapshot(), size, size);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
             return;
         }
-        Pixmap sw = SoftwareScene3DRasterizer.render(scene(), size, size);
+        Pixmap sw = SoftwareScene3DRasterizer.render(scene().snapshot(), size, size);
         assertNotNull(vk);
         int farGl = 0, farSw = 0;
         for (int y = 0; y < size; y++) {
@@ -122,8 +122,8 @@ class Scene3DSoftwareParityTest {
     @Test
     void bloomAgreesAcrossSoftwareGlAndVulkan() {
         int size = 160;
-        Pixmap sw = SoftwareScene3DRasterizer.render(bloomScene(), size, size);
-        Pixmap plain = SoftwareScene3DRasterizer.render(scene(), size, size);
+        Pixmap sw = SoftwareScene3DRasterizer.render(bloomScene().snapshot(), size, size);
+        Pixmap plain = SoftwareScene3DRasterizer.render(scene().snapshot(), size, size);
         // ブルームは効いている: 発光球の周りの背景が、ブルーム無しより明るい
         long gain = 0;
         for (int i = 0; i < size * size; i++) {
@@ -133,14 +133,14 @@ class Scene3DSoftwareParityTest {
 
         int farGl = -1, farVk = -1;
         try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
-            Pixmap gl = b.renderScene3DPixmap(bloomScene(), size, size);
+            Pixmap gl = b.renderScene3DPixmap(bloomScene().snapshot(), size, size);
             farGl = far(gl, sw, size);
         } catch (Throwable t) {
             System.out.println("[bloom parity] GL unavailable: " + t);
         }
         try (com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend b =
                      new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(size, size, 1f)) {
-            Pixmap vk = b.renderScene3DPixmap(bloomScene(), size, size);
+            Pixmap vk = b.renderScene3DPixmap(bloomScene().snapshot(), size, size);
             farVk = far(vk, sw, size);
         } catch (Throwable t) {
             System.out.println("[bloom parity] Vulkan unavailable: " + t);
@@ -170,21 +170,21 @@ class Scene3DSoftwareParityTest {
     @Test
     void extraLightsAgreeAcrossSoftwareGlAndVulkan() {
         int size = 160;
-        Pixmap sw = SoftwareScene3DRasterizer.render(multiLightScene(), size, size);
-        Pixmap base = SoftwareScene3DRasterizer.render(scene(), size, size);
+        Pixmap sw = SoftwareScene3DRasterizer.render(multiLightScene().snapshot(), size, size);
+        Pixmap base = SoftwareScene3DRasterizer.render(scene().snapshot(), size, size);
         int changed = 0;
         for (int i = 0; i < size * size; i++) if (maxDiff(sw.pixels()[i], base.pixels()[i]) > 8) changed++;
         assertTrue(changed > 1500, "追加ライトが絵を変えている: " + changed);
 
         int farGl = -1, farVk = -1;
         try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
-            farGl = far(b.renderScene3DPixmap(multiLightScene(), size, size), sw, size);
+            farGl = far(b.renderScene3DPixmap(multiLightScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[light parity] GL unavailable: " + t);
         }
         try (com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend b =
                      new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(size, size, 1f)) {
-            farVk = far(b.renderScene3DPixmap(multiLightScene(), size, size), sw, size);
+            farVk = far(b.renderScene3DPixmap(multiLightScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[light parity] Vulkan unavailable: " + t);
         }
@@ -234,7 +234,7 @@ class Scene3DSoftwareParityTest {
     @Test
     void texturedMaterialsAgreeAcrossSoftwareGlAndVulkan() {
         int size = 160;
-        Pixmap sw = SoftwareScene3DRasterizer.render(texturedScene(), size, size);
+        Pixmap sw = SoftwareScene3DRasterizer.render(texturedScene().snapshot(), size, size);
         // 画像が効いている: 市松の明暗が絵に出ている（ベタ塗りなら赤成分がどちらかに偏る）
         int bright = 0;
         for (int px : sw.pixels()) if (((px >> 16) & 0xFF) > 150) bright++;
@@ -242,13 +242,13 @@ class Scene3DSoftwareParityTest {
 
         int farGl = -1, farVk = -1;
         try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
-            farGl = far(b.renderScene3DPixmap(texturedScene(), size, size), sw, size);
+            farGl = far(b.renderScene3DPixmap(texturedScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[texture parity] GL unavailable: " + t);
         }
         try (com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend b =
                      new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(size, size, 1f)) {
-            farVk = far(b.renderScene3DPixmap(texturedScene(), size, size), sw, size);
+            farVk = far(b.renderScene3DPixmap(texturedScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[texture parity] Vulkan unavailable: " + t);
         }

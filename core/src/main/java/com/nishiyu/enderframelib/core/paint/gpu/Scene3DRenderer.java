@@ -23,13 +23,12 @@ import com.nishiyu.enderframelib.core.scene3d.BlendMode3D;
 import com.nishiyu.enderframelib.core.scene3d.Bloom3D;
 import com.nishiyu.enderframelib.core.scene3d.CameraSpec;
 import com.nishiyu.enderframelib.core.scene3d.DrawBatch3D;
-import com.nishiyu.enderframelib.core.scene3d.GeometryPool;
 import com.nishiyu.enderframelib.core.scene3d.InstancedBatcher;
 import com.nishiyu.enderframelib.core.scene3d.LightDesc;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DUploadPlan;
 import com.nishiyu.enderframelib.core.scene3d.Texture3D;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
@@ -84,6 +83,10 @@ public final class Scene3DRenderer implements AutoCloseable {
     private PersistentVramBuffer instanceBuffer;
 
     private final Map<Long, WorldTarget> targets = new HashMap<>();
+    /** 描画の側の作業用（M4-5b）: 写しから作るカメラ・カリングとまとめ描きの計画（1 ワールドずつ順に描くので 1 つずつ）。 */
+    private final CameraSpec camera = new CameraSpec();
+    private final InstancedBatcher batcher = new InstancedBatcher();
+    private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
     private ByteBuffer readbackScratch;
     private int fboReallocations;
     private int lastDrawCalls;
@@ -105,7 +108,7 @@ public final class Scene3DRenderer implements AutoCloseable {
 
         GpuBuffer vbo;
         GpuBuffer ibo;
-        GeometryPool lastPool;
+        Object lastPool;
         long uploadedGeomVersion = -1L;
 
         void closeTargets() {
@@ -215,15 +218,18 @@ public final class Scene3DRenderer implements AutoCloseable {
     }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
-    public GpuTexture render(Scene3DWorld world, int width, int height) {
+    public GpuTexture render(Scene3DSnapshot world, int width, int height) {
         GpuFrame frame = device.beginFrame();
         GpuTexture out = render(frame, world, width, height);
         frame.end();
         return out;
     }
 
-    /** 開いている {@link GpuFrame} 上で 3D ワールドを描き、合成用カラーテクスチャを返す（呼び出し前に開いたパスは閉じておくこと）。 */
-    public GpuTexture render(GpuFrame frame, Scene3DWorld world, int width, int height) {
+    /**
+     * 開いている {@link GpuFrame} 上で 3D ワールドの写しを描き、合成用カラーテクスチャを返す（呼び出し前に開いたパスは閉じておくこと）。
+     * ワールドは読まない（M4-5b）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
+     */
+    public GpuTexture render(GpuFrame frame, Scene3DSnapshot world, int width, int height) {
         if (closed) throw new IllegalStateException("Scene3DRenderer is closed");
         int w = Math.max(1, width);
         int h = Math.max(1, height);
@@ -236,7 +242,9 @@ public final class Scene3DRenderer implements AutoCloseable {
             for (GpuBuffer old : retired) old.close();
             retired.clear();
         }
-        Scene3DUploadPlan plan = world.updateAndPrepare(w, h);
+        CameraSpec cam = world.cameraInto(camera, w, h);
+        Scene3DUploadPlan plan = this.plan;
+        batcher.preparePlan(world, cam, plan);
         int base = cursor;
         ensureInstanceCapacity(Math.max(1, base + plan.instanceCount()));
         // このワールドの描画が参照するバッファ（容量を広げると以降は別のバッファになるので、描画ごとに持つ）
@@ -246,7 +254,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         boolean bloom = world.bloomEnabled();
         Bloom3D.Plan bloomPlan = bloom ? Bloom3D.plan(world.bloomSigma(), w, h) : null;
         ensureTargets(target, w, h, world.msaaSamples(), bloomPlan);
-        ensureGeometryUploaded(target, world.geometry());
+        ensureGeometryUploaded(target, world);
 
         int bg = world.clearColorArgb();
         int a = (bg >>> 24) & 0xFF;
@@ -260,7 +268,7 @@ public final class Scene3DRenderer implements AutoCloseable {
 
         boolean hasDraw = plan.instanceCount() > 0 && target.vbo != null && target.ibo != null;
         if (hasDraw) {
-            cursor = base + world.packInstances(instanceBuffer, base);
+            cursor = base + batcher.writeInstances(world, plan, instanceBuffer, base);
             instanceBuffer.flush();
         }
 
@@ -280,8 +288,6 @@ public final class Scene3DRenderer implements AutoCloseable {
         GpuPass pass = frame.beginPass(target.drawColor, target.drawDepth,
                 LoadOp.CLEAR, premulClear, 1.0f, null);
         if (hasDraw) {
-            GeometryPool geom = world.geometry();
-            CameraSpec cam = world.camera();
             LightDesc light = world.light();
             float[] vp = cam.viewProjMatrix();
             float lr = light.lightR() * light.intensity();
@@ -290,7 +296,7 @@ public final class Scene3DRenderer implements AutoCloseable {
 
             boolean meshBound = false;
             for (DrawBatch3D batch : plan.batches()) {
-                MeshHandle mesh = geom.meshOrNull(batch.meshId());
+                MeshHandle mesh = world.mesh(batch.meshId());
                 if (mesh == null || batch.instanceCount() <= 0) continue;
 
                 uniforms.clear();
@@ -323,7 +329,7 @@ public final class Scene3DRenderer implements AutoCloseable {
                     pass.bindMesh(target.vbo, target.ibo);
                     meshBound = true;
                 }
-                long indexOffsetBytes = (long) mesh.firstIndex() * GeometryPool.INDEX_STRIDE_BYTES;
+                long indexOffsetBytes = (long) mesh.firstIndex() * Scene3DSnapshot.INDEX_STRIDE_BYTES;
                 pass.drawIndexedInstanced(mesh.indexCount(), indexOffsetBytes,
                         batch.instanceCount(), mesh.firstVertex(), 0);
                 drawCalls++;
@@ -347,7 +353,7 @@ public final class Scene3DRenderer implements AutoCloseable {
      * HDR の {@code hdrTex} から Bloom を作り、ACES で {@code resolveTex}（RGBA8）へ合成する。
      * 取り出し付き縮小 → 縮小 → 拡大して足し戻し（{@link Bloom3D} と同じ式）→ 合成。
      */
-    private void runBloom(GpuFrame frame, WorldTarget t, Scene3DWorld world, int w, int h, Bloom3D.Plan plan) {
+    private void runBloom(GpuFrame frame, WorldTarget t, Scene3DSnapshot world, int w, int h, Bloom3D.Plan plan) {
         int p = plan.levels();
         float threshold = world.bloomThreshold();
         float knee = Math.max(1e-4f, threshold * Bloom3D.KNEE_RATIO);
@@ -452,13 +458,13 @@ public final class Scene3DRenderer implements AutoCloseable {
         fboReallocations++;
     }
 
-    private void ensureGeometryUploaded(WorldTarget t, GeometryPool pool) {
-        if (pool.totalVertices() == 0 || pool.totalIndices() == 0) return;
-        if (t.lastPool == pool && t.uploadedGeomVersion == pool.version() && t.vbo != null && t.ibo != null) {
+    private void ensureGeometryUploaded(WorldTarget t, Scene3DSnapshot s) {
+        if (!s.hasGeometry()) return;
+        if (t.lastPool == s.geometryKey() && t.uploadedGeomVersion == s.geometryVersion() && t.vbo != null && t.ibo != null) {
             return;
         }
-        ByteBuffer vbSrc = pool.vertexBufferSlice();
-        ByteBuffer ibSrc = pool.indexBufferSlice();
+        ByteBuffer vbSrc = s.vertices();
+        ByteBuffer ibSrc = s.indices();
         int vbBytes = vbSrc.remaining();
         int ibBytes = ibSrc.remaining();
 
@@ -483,8 +489,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         ibDst.position(0);
         t.ibo.markDirty(0, ibBytes);
 
-        t.lastPool = pool;
-        t.uploadedGeomVersion = pool.version();
+        t.lastPool = s.geometryKey();
+        t.uploadedGeomVersion = s.geometryVersion();
     }
 
     @Override

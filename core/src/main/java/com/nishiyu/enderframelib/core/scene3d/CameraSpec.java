@@ -41,6 +41,21 @@ public final class CameraSpec {
         changes++;
     }
 
+    /**
+     * {@code o} の視点・注視点・上方向・画角・縦横比・近遠の面を写す（M4-5b。描画の側が、論理の側の写し {@link Scene3DSnapshot} のカメラを
+     * 自分の作業用のカメラへ写し、自分の描く範囲の縦横比を入れて使う）。変更の通し回数は進めない。
+     */
+    public void copyFrom(CameraSpec o) {
+        eyeX = o.eyeX; eyeY = o.eyeY; eyeZ = o.eyeZ;
+        targetX = o.targetX; targetY = o.targetY; targetZ = o.targetZ;
+        upX = o.upX; upY = o.upY; upZ = o.upZ;
+        fovYRadians = o.fovYRadians;
+        aspect = o.aspect;
+        nearZ = o.nearZ;
+        farZ = o.farZ;
+        dirty = true;
+    }
+
     public void setAspect(float aspect) {
         float clamped = Math.max(1e-4f, aspect);
         if (Math.abs(clamped - this.aspect) > 1e-6f) {

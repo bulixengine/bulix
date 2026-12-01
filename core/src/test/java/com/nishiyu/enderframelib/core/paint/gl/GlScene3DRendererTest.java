@@ -82,13 +82,13 @@ class GlScene3DRendererTest {
              GlDevice subDataDev = new GlDevice(false, 1);
              Scene3DRenderer persistentRenderer = new Scene3DRenderer(persistentDev);
              Scene3DRenderer subDataRenderer = new Scene3DRenderer(subDataDev)) {
-            GpuTexture tex1 = persistentRenderer.render(world, 256, 256);
+            GpuTexture tex1 = persistentRenderer.render(world.snapshot(), 256, 256);
             assertNotNull(tex1);
             assertTrue(persistentDev.nativeHandle(tex1) > 0);
             assertEquals(1, persistentRenderer.lastDrawCalls());
             assertEquals(1024, persistentRenderer.lastInstanceCount());
 
-            GpuTexture tex2 = subDataRenderer.render(world, 256, 256);
+            GpuTexture tex2 = subDataRenderer.render(world.snapshot(), 256, 256);
             assertNotNull(tex2);
             assertTrue(subDataDev.nativeHandle(tex2) > 0);
             assertEquals(1, subDataRenderer.lastDrawCalls());
@@ -140,12 +140,12 @@ class GlScene3DRendererTest {
 
         try (GlDevice dev = new GlDevice();
              Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
-            GpuTexture tex = renderer.render(world, 128, 128);
+            GpuTexture tex = renderer.render(world.snapshot(), 128, 128);
             assertEquals(1, renderer.fboReallocations());
 
             // 同じサイズで複数フレーム描画しても FBO は再生成されない
-            renderer.render(world, 128, 128);
-            renderer.render(world, 128, 128);
+            renderer.render(world.snapshot(), 128, 128);
+            renderer.render(world.snapshot(), 128, 128);
             assertEquals(1, renderer.fboReallocations());
 
             int[] pixels = renderer.readTexturePixelsArgb(tex, 128, 128);
@@ -158,9 +158,9 @@ class GlScene3DRendererTest {
             assertGreenDominant(centerPx, "Front green must occlude back blue");
 
             // サイズ変更時だけ 1 回だけ FBO を作り直す
-            renderer.render(world, 160, 120);
+            renderer.render(world.snapshot(), 160, 120);
             assertEquals(2, renderer.fboReallocations());
-            renderer.render(world, 160, 120);
+            renderer.render(world.snapshot(), 160, 120);
             assertEquals(2, renderer.fboReallocations());
         }
     }

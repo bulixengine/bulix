@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
-import java.util.function.LongFunction;
 
 import com.nishiyu.enderframelib.api.EnderEngine;
 import com.nishiyu.enderframelib.api.EnginePlatform;
@@ -159,14 +158,9 @@ public final class EngineSurface implements WebViewSurface {
         int clear = s.clearColor();
         FontResolver fonts = fontsFor(s);
         ImageProvider images = imagesFor(s);
-        StandaloneHost[] viewHolder = new StandaloneHost[1];
-        LongFunction<Scene3DWorld> scene3dProvider = id -> {
-            StandaloneHost v = viewHolder[0];
-            return v == null ? null : v.scene3d().world(id);
-        };
         GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
         BackendFactory f = switch (s.target()) {
-            case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images).scene3dWorlds(scene3dProvider);
+            case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
             case GPU, GPU_OFFSCREEN -> {
                 HostDevice host = hostDevice(s.hostGpu());
                 GpuApiKind api = s.target() == EnderEngine.Target.GPU_OFFSCREEN ? GpuApiKind.GL : kind(s.gpuApi());
@@ -179,7 +173,7 @@ public final class EngineSurface implements WebViewSurface {
                 }
                 final GpuApiKind chosen = api;
                 yield (cw, ch, r) -> {
-                    var req = new GpuBackendProvider.Request(cw, ch, r, fonts, images, scene3dProvider, host);
+                    var req = new GpuBackendProvider.Request(cw, ch, r, fonts, images, host);
                     if (gpuProvider[0] != null) return gpuProvider[0].create(req); // 最初に決めた実装を使い続ける
                     GpuBackends.Created c = GpuBackends.create(chosen, req);
                     gpuProvider[0] = c.provider();
@@ -190,7 +184,6 @@ public final class EngineSurface implements WebViewSurface {
         RenderBackend backend = f.create(s.width(), s.height(), s.devicePixelRatio());
         try {
             StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
-            viewHolder[0] = view;
             if (s.i18n() != null) applyI18n(view);
             EngineSurface surface = new EngineSurface(view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
             surface.translate = s.i18n() != null;

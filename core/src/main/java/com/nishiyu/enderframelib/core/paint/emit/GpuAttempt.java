@@ -214,7 +214,7 @@ public final class GpuAttempt {
 
     /** {@code <scene-3d>} を GPU 側 FBO ＋ゼロコピーテクスチャ合成で描けたら true。 */
     public static boolean scene3D(GpuSink sink, Matrix2D pose,
-                           com.nishiyu.enderframelib.core.scene3d.Scene3DWorld world,
+                           com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot world,
                            int fboW, int fboH, float x0, float y0, float x1, float y1,
                            float[] rx, float[] ry, Clip clip, float opacity) {
         if (sink == null) return false;
@@ -223,7 +223,7 @@ public final class GpuAttempt {
     }
 
     /** フォールバック合成用に 3D シーンの描画結果を事前乗算 ARGB ピクセルへ読み戻す。 */
-    public static Pixmap renderScene3DPixmap(GpuSink sink, com.nishiyu.enderframelib.core.scene3d.Scene3DWorld world,
+    public static Pixmap renderScene3DPixmap(GpuSink sink, com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot world,
                                       int fboW, int fboH) {
         return sink == null ? null : sink.renderScene3DPixmap(world, fboW, fboH);
     }
