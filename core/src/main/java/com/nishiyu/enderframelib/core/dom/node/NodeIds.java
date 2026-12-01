@@ -27,8 +27,6 @@ public final class NodeIds {
     private int live;
     private int freeHead = NONE;
     private int epoch;
-    /** {@link #allocate} の通し番号（単調に増える。解放では減らない）。構造が増えたかを、木を歩かずに調べる用。 */
-    private int allocSerial;
 
     private Object[] owners;
     /** 世代（解放のたびに +1）。 */
@@ -67,11 +65,8 @@ public final class NodeIds {
     // 確保・解放
     // ------------------------------------------------------------------
 
-    public int allocSerial() { return allocSerial; }
-
     /** 番号を 1 つ確保する。静的領域が閉じていれば空きリストを優先する。 */
     public int allocate(Object owner) {
-        allocSerial++;
         int id;
         if (freeHead != NONE) {
             id = freeHead;

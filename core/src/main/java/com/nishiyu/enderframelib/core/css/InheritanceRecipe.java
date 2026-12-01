@@ -10,9 +10,14 @@ import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
  * （親の継承群の比較と台帳は今までどおり）。
  *
  * <p>印（どれも保守的）: {@link #FONT} は書体と行の高さに依る値（{@code em}・{@code rem}・{@code ch}・{@code lh} ほかの単位・相対の
- * {@code font-size}・{@code font-weight} の {@code bolder} / {@code lighter}・{@code line-height} の %）、{@link #COLOR} は
- * {@code currentcolor}、{@link #OTHER} はそれ以外の親への依存（{@code inherit} などの全域キーワード・{@code var()}・論理プロパティ・
- * {@code match-parent}・{@code --*} と未登録の名前の宣言）と、補間・アニメーションの宣言（遷移の始まりを補間の部品が見る）。</p>
+ * {@code font-size}・{@code line-height} の %）、{@link #COLOR} は {@code currentcolor}、{@link #OTHER} はそれ以外の親への依存
+ * （{@code inherit} などの全域キーワード・{@code var()}・論理プロパティ・{@code match-parent}・{@code --*} と未登録の名前の宣言）。
+ * {@code initial} は初期値が親に依るときだけ印を持つ（{@code border-*-color} の {@code currentcolor} ほか）。</p>
+ *
+ * <p>印を持たないもの（M5-12 に登録の全プロパティで確かめた）: 継承するプロパティだけに効く相対の値（{@code font-weight} の
+ * {@code bolder} / {@code lighter}）は、継承し直しが宣言した継承値を新しい親から解き直すので要らない。補間・アニメーションの宣言も
+ * 要らない: 動いている節は駆動側が毎フレーム解き直し、重ねた値（終わって値を保つものを含む）は重ねた表を算出し直すときに値の印が付き
+ * （{@code StyleSource#element}）、親から継承した値の変化では子の遷移を始めない（{@code StyleAnimator#startTransitions}）。</p>
  */
 final class InheritanceRecipe {
     static final int FONT = 1, COLOR = 2, OTHER = 4;
@@ -55,20 +60,28 @@ final class InheritanceRecipe {
         return c;
     }
 
+    /**
+     * 添字 {@code id} の初期値が親の値に依る印（{@code initial} の宣言の印。初期値が {@code currentcolor} なら色、算出で px に解く単位を
+     * 含むなら書体）。宣言の値と同じ字句の規則で登録表の初期値から求める（{@code initial} の宣言は少ないので表に持たない）。
+     */
+    private static int initialDeps(int id) {
+        String init = ComputedStyle.initialOf(id);
+        if (init == null) return 0;
+        return (UnitText.mentionsCurrentColor(init) ? COLOR : 0) | (UnitText.hasAbsolutizableUnit(init) ? FONT : 0);
+    }
+
     /** 宣言 {@code v}（添字 {@code id}）が親の値に依る印。 */
     static int depsOf(int id, SpecifiedValue v) {
         int d = 0;
         CssWideKeyword w = v.wide;
         if (w != null && w != CssWideKeyword.INITIAL) d |= OTHER;
+        if (w == CssWideKeyword.INITIAL) d |= initialDeps(id); // 初期値が親に依る（border-*-color の currentcolor ほか。M5-12）
         if (v.hasVar) d |= OTHER;
         if (v.absolutize) d |= FONT;
         if (v.currentColor) d |= COLOR;
         if (id == CssPropertyIndex.FONT_SIZE && w == null && !absoluteFontSize(v)) d |= FONT;
-        if (id == CssPropertyIndex.FONT_WEIGHT && (containsWord(v.text, "bolder") || containsWord(v.text, "lighter"))) d |= FONT;
         if (id == CssPropertyIndex.LINE_HEIGHT && v.text.trim().endsWith("%")) d |= FONT;
         if (id == CssPropertyIndex.TEXT_ALIGN && containsWord(v.text, "match-parent")) d |= OTHER;
-        if (id == CssPropertyIndex.TRANSITION || id == CssPropertyIndex.TRANSITION_PROPERTY || id == CssPropertyIndex.ANIMATION
-                || id == CssPropertyIndex.ANIMATION_NAME) d |= OTHER;
         return d;
     }
 

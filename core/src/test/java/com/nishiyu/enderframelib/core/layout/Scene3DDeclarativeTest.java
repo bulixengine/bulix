@@ -35,8 +35,7 @@ class Scene3DDeclarativeTest {
     private static void set(StandaloneHost v, String id, String attr, String value) {
         HtmlNode n = v.ui().findNode(id);
         assertNotNull(n, id);
-        com.nishiyu.enderframelib.core.dom.node.DomUtils.updateAttribute(n, attr, value, false);
-        v.ui().requestRestyle();
+        n.setAttribute(attr, value); // 知らせる書き込み: 台帳に載り、そのシーンだけが読み直される（M5-4 ⑤）
         v.ui().flushInvalidation();
     }
 
@@ -181,7 +180,7 @@ class Scene3DDeclarativeTest {
         assertNull(v.ui().scene3d().byElementId("s"), "要素が無い");
     }
 
-    /** シーンの無い文書は、節が新しく作られないかぎり文書を歩かない。あとから入れた scene-3d は次のフレームで拾う。 */
+    /** シーンの無い文書でも、あとから入れた scene-3d は次のフレームで拾う（子の並びが変わった親の下を台帳から探す）。 */
     @Test
     void aSceneAddedLaterIsPickedUpAfterSceneLessFrames() {
         StandaloneHost v = view("<p id='p'>no scene yet</p>");
@@ -197,6 +196,7 @@ class Scene3DDeclarativeTest {
         holder.appendChild(scene);
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
-        assertNotNull(v.ui().scene3d().byElementId("late"), "あとから入れた scene-3d の世界ができる");
+        // world() は作らずに引く（byElementId は無ければ作るので、同期が拾ったかを確かめられない）
+        assertNotNull(v.ui().scene3d().world(scene.nodeId()), "あとから入れた scene-3d の世界ができる");
     }
 }

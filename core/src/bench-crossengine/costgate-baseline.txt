@@ -7,7 +7,7 @@ showcase hover | allocBytes=69883 drawn=600 elements=164 items=634
 showcase text | allocBytes=60782 drawn=600 elements=164 items=639
 showcase style | allocBytes=42745 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=680 drawn=0 elements=164 items=634
-showcase inherited | allocBytes=351312 drawn=600 elements=164 items=634
+showcase inherited | allocBytes=302136 drawn=600 elements=164 items=634
 showcase resizeexact | allocBytes=892185 drawn=600 elements=164 items=634
 showcase open | allocBytes=3581704 drawn=600 elements=164 items=634
 large-list hover | allocBytes=42768 drawn=600 elements=506 items=2512

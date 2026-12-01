@@ -52,6 +52,7 @@ A6b | IncrementalVsFullTest#nestedDocumentMatchesFullRelayoutEveryStep | 絶対�
 §6-182, K3 | FrameOracleTest#scrollExtentMatchesAfterDisplayTypeChange | display の型を変えた箱の子テキストに残る遅延消去待ちの inlineFragments を ScrollExtentCalc が読み、scrollHeight 等が大きく残った（layouts 種 1・種 3）
 
 M2c | ViewportResizeTest#resizeRestylesIncrementallyAndMatchesAFreshBuild | 派生の事実 StyleFacts.usesViewportUnits を値を解いた後に数えていたので、値を解く段で px になる font-size の vw などを数え落とした（ビューポートの変化でその要素を解き直さず、文字の大きさが古いまま残った。解く前の宣言で数える）
+M5 | ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch | 継承だけの再スタイル（M5-10）で、initial の宣言に親への依存の印を付けず、初期値が currentcolor のプロパティ（border-*-color・column-rule-color ほか。border: initial などのショートハンドからも）が親の color の変化で前の色のまま残った。M5-12 で ReinheritOracleTest を登録の全プロパティ × 値の見本から作って見つけた。InheritanceRecipe#depsOf が initial に登録表の初期値の印を付ける。印を外す変異で落ちる
 
 # --- 描画（表示リスト・差分パッチ・クリップ） ---
 M2b, M4 | ViewAnimationStatesTest#closingTheViewDropsItsStatesAndBackendsHoldNone, ViewAnimationStatesTest#drawingWritesIntoTheViewsOwnStatesAndViewsDoNotShare | 描画器（Software・GPU）が閉じても CssAnimator の既定の置き場に自分のセッションの補間状態（表示項目を握る）を残し、描画器を作るたびに溜まって、全テストを 1 本の JVM で流す CI（4 コア）がヒープ 3g を使い切って落ちた（M4-2a で置き場ごと消し、状態はビューが持つ）
@@ -90,6 +91,8 @@ eb1c9da | Scene3DRedrawTest#changeCountOnlyGrowsOnVisibleChanges, Scene3DRedrawT
 §6-101, T2b | ShaderBindingConsistencyTest#glslBindingsMatchTheJavaDeclarations, RealDocumentFramesTest#vulkanValidationIsCleanOnRealDocuments | Vulkan の記述子の binding が GLSL と食い違い（fx・tex が 0 始まり）、違う絵を出した
 §6-102, T2b | RealDocumentFramesTest#gpuMatchesSoftwareEveryFrame | 保持したスクロールの層の合成だけが GL の行の向きを決め打ちし、Vulkan で上下が反転した
 
+M5 | Scene3DDomSyncOracleTest#ledgerDrivenSyncMatchesAFreshDocument | 宣言的 3D で、シーンの最後の <light-3d> を消すと、主ライトと環境光が消えた記述の値（0）のまま残り、最初から作った文書（既定のライト）より暗くなった（追加ライトだけを消していた）。M5-4 ⑤ の突き合わせで見つけた。記述の集合が変わったら LightDesc#resetToDefaults から組み直す。既定へ戻さない変異で落ちる
+M5 | Scene3DDomSyncOracleTest#aRemovedScenesWorldIsDropped, Scene3DDomSyncOracleTest#ledgerDrivenSyncMatchesAFreshDocument | 文書から外した <scene-3d> の世界を Scene3DWorlds が持ち続け、外したシーンの節の番号を後で別のシーンが使うと前のシーンのノード・ライトの載った世界を引き継いだ。外れたシーンの世界は捨てる（世界はシーンの要素のもの）。捨てない変異で落ちる
 # --- 入力・その他 ---
 dcbad05 | WebControlInteractionTest#testClickingNonFocusableElementDoesNotFocusAndBlursPrevious | フォーカスできない要素のクリックで常にフォーカスが出た
 98454c4 | ServerOwnershipAndForwardingTest#resyncCarriesScrollFocusAndHoverByElementId | 再同期でスクロール・フォーカス・ホバーが失われた

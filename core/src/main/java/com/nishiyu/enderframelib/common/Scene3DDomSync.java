@@ -1,7 +1,10 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.css.ColorParser;
+import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
+import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
 import com.nishiyu.enderframelib.core.raster.ImageDecoder;
 import com.nishiyu.enderframelib.core.scene3d.BlendMode3D;
@@ -17,10 +20,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
 
 /**
@@ -28,8 +35,9 @@ import java.util.function.LongFunction;
  * {@link Scene3DWorld} へ写す。DOM は 2D の箱を作らないので、ここが記述の唯一の読み手。{@code data-bind="rotation:heroRot"} のような
  * 属性への束縛（{@link Bindings}）は属性を書き換えるだけなので、次の同期でそのまま反映される。
  *
- * <p>差分更新: 各要素の属性の署名が変わったときだけ世界へ書く（静止した文書では世界の変更回数が増えない = 描き直されない）。
- * 消えた要素のノードは解放する。形（箱・球・板）と材質と画像は {@code <scene-3d>} ごとに同じ記述を共有するので、記述を変え続けても
+ * <p>差分更新: どのシーンを読み直すかは変更台帳から決め（{@link #syncChanges}。文書の全部はたどらない）、読み直したシーンでも
+ * 各要素の属性の署名が変わったときだけ世界へ書く（静止した文書では世界の変更回数が増えない = 描き直されない）。
+ * 消えた要素のノードは解放し、文書から外れたシーンの世界は捨てる（世界はシーンの要素のもの）。形（箱・球・板）と材質と画像は {@code <scene-3d>} ごとに同じ記述を共有するので、記述を変え続けても
  * プールは増えない。</p>
  *
  * <p>属性（数値は空白かカンマ区切り。角度は度）:</p>
@@ -47,55 +55,129 @@ import java.util.function.LongFunction;
  * </ul>
  */
 public final class Scene3DDomSync {
+    /** {@code <scene-3d>} のタグの Bloom のビット（子孫の Bloom がこれを含まない部分木にシーンは無い）。 */
+    private static final long SCENE_BITS = SelectorIndex.nameBits(Scene3DTags.SCENE);
+
     private final LongFunction<Scene3DWorld> worlds;
+    /** シーンが文書から外れたときに、その世界を捨てる口（世界はシーンの要素のもの。同じ番号を後で別のシーンが使っても前の記述が残らない）。 */
+    private final LongConsumer dropWorld;
+    /** 文書の中の、祖先にシーンを持たない {@code <scene-3d>}（節の番号 → 状態）。 */
     private final Map<Long, SceneState> scenes = new HashMap<>();
     private final List<HtmlNode> foundScratch = new ArrayList<>(2);
 
-    public Scene3DDomSync(LongFunction<Scene3DWorld> worlds) {
+    public Scene3DDomSync(LongFunction<Scene3DWorld> worlds, LongConsumer dropWorld) {
         this.worlds = worlds;
+        this.dropWorld = dropWorld;
     }
 
-    /** 文書の中の全 {@code <scene-3d>} を同期する。消えたシーンの状態は捨てる。 */
-    public void sync(HtmlNode root) {
+    private void drop(SceneState st) {
+        dropWorld.accept(st.id);
+    }
+
+    /**
+     * 文書の中の全 {@code <scene-3d>} を最初から同期する（文書を入れたときと、台帳を読まずに全体を組み直すフレーム）。消えたシーンの
+     * 世界は捨てる。
+     */
+    public void syncAll(HtmlNode root) {
         if (root == null) return;
-        // シーンが無い文書は、節が新しく作られていないかぎり（同じ文書の同じ確保の通し番号）、文書全体を歩かない
-        com.nishiyu.enderframelib.core.dom.node.NodeIds ids = scenes.isEmpty() ? root.nodeIds() : null;
-        if (ids != null && ids == lastIds && ids.allocSerial() == lastAllocSerial && lastRoot == root) return;
         foundScratch.clear();
-        find(root, foundScratch);
-        if (ids != null && foundScratch.isEmpty()) {
-            lastIds = ids;
-            lastAllocSerial = ids.allocSerial();
-            lastRoot = root;
-        } else {
-            lastIds = null;
-        }
-        if (foundScratch.isEmpty() && scenes.isEmpty()) return;
-        java.util.Set<Long> alive = new java.util.HashSet<>();
+        collect(root, foundScratch);
+        Map<Long, SceneState> kept = new HashMap<>();
         for (int i = 0, fn = foundScratch.size(); i < fn; i++) {
             HtmlNode scene = foundScratch.get(i);
-            long id = scene.nodeId();
-            alive.add(id);
-            SceneState st = scenes.computeIfAbsent(id, k -> new SceneState(worlds.apply(id)));
-            st.sync(scene);
+            adopt(scene, kept).sync(scene);
         }
-        scenes.keySet().retainAll(alive);
+        for (SceneState gone : scenes.values()) if (!kept.containsValue(gone)) drop(gone); // シーンの数は小さい
+        scenes.clear();
+        scenes.putAll(kept);
         foundScratch.clear();
     }
 
-    private com.nishiyu.enderframelib.core.dom.node.NodeIds lastIds;
-    private int lastAllocSerial;
-    private HtmlNode lastRoot;
+    /**
+     * 凍結した変更台帳の分だけ同期する（M5-4 ⑤。以前は DOM の変わったフレームごとに文書の全部をたどってシーンを探した）。
+     * 新しいシーンは子の並びが変わった親の下だけを探し（セレクタの索引の子孫の Bloom がシーンのタグを含まない部分木は降りない）、
+     * 既知のシーンは子の並びが変わった世代にだけ接続を確かめ（祖先を辿るだけ）、中身は台帳がそのシーンの下に変更を持つときだけ
+     * 読み直す。あふれた世代は {@link #syncAll} へ退く。
+     */
+    public void syncChanges(HtmlNode root, ChangeLedger ledger) {
+        if (root == null) return;
+        if (ledger.frozenOverflow()) {
+            syncAll(root);
+            return;
+        }
+        int n = ledger.frozenSize();
+        if (n == 0) return;
+        boolean structural = false;
+        foundScratch.clear();
+        for (int i = 0; i < n; i++) {
+            if (!ledger.frozenIs(i, ChangeKind.CHILDREN)) continue;
+            structural = true;
+            HtmlNode parent = ledger.frozenNode(i);
+            if (parent == null || SelectorIndex.rejectsDescendants(parent, SCENE_BITS) || !outsideScenes(parent, root)) continue;
+            List<HtmlNode> ch = parent.children();
+            for (int c = 0, cn = ch.size(); c < cn; c++) collect(ch.get(c), foundScratch);
+        }
+        if (structural && !scenes.isEmpty()) { // 外れた・別のシーンの中へ移った・番号が替わったシーンを捨てる（シーンの数 × 深さ）
+            Iterator<SceneState> it = scenes.values().iterator();
+            while (it.hasNext()) {
+                SceneState st = it.next();
+                HtmlNode p = st.node.parent();
+                if (p == null || !outsideScenes(p, root) || st.node.nodeId() != st.id) {
+                    drop(st);
+                    it.remove();
+                }
+            }
+        }
+        Set<SceneState> fresh = null;
+        for (int i = 0, fn = foundScratch.size(); i < fn; i++) {
+            HtmlNode scene = foundScratch.get(i);
+            SceneState known = scenes.get(scene.nodeId());
+            if (known != null && known.node == scene) continue; // 既知のシーンの祖先が子の並びを変えただけ
+            SceneState st = adopt(scene, scenes);
+            if (fresh == null) fresh = Collections.newSetFromMap(new IdentityHashMap<>());
+            fresh.add(st);
+            st.sync(scene);
+        }
+        foundScratch.clear();
+        for (SceneState st : scenes.values()) {
+            if ((fresh == null || !fresh.contains(st)) && ledger.touches(st.node)) st.sync(st.node);
+        }
+    }
+
+    /** 見つけたシーンの状態を {@code into} へ入れる（番号が同じで節が替わったなら、前の節の世界を捨てて作り直す）。 */
+    private SceneState adopt(HtmlNode scene, Map<Long, SceneState> into) {
+        long id = scene.nodeId();
+        SceneState st = scenes.get(id);
+        if (st != null && st.node != scene) {
+            drop(st);
+            scenes.remove(id);
+            st = null;
+        }
+        if (st == null) st = new SceneState(id, worlds.apply(id), scene);
+        into.put(id, st);
+        return st;
+    }
 
     public int sceneCount() { return scenes.size(); }
 
-    private static void find(HtmlNode n, List<HtmlNode> out) {
+    /** {@code n} とその祖先にシーンが無く、{@code root} へ届くか。 */
+    private static boolean outsideScenes(HtmlNode n, HtmlNode root) {
+        for (HtmlNode cur = n; cur != null; cur = cur.parent()) {
+            if (Scene3DTags.isScene(cur.tag)) return false;
+            if (cur == root) return true;
+        }
+        return false;
+    }
+
+    /** {@code n} の部分木の、祖先にシーンを持たないシーン（シーンの中と、子孫の Bloom がシーンのタグを含まない部分木へは降りない）。 */
+    private static void collect(HtmlNode n, List<HtmlNode> out) {
         if (Scene3DTags.isScene(n.tag)) {
             out.add(n);
             return;
         }
+        if (SelectorIndex.rejectsDescendants(n, SCENE_BITS)) return;
         List<HtmlNode> ch = n.children();
-        for (int i = 0, cn = ch.size(); i < cn; i++) find(ch.get(i), out);
+        for (int i = 0, cn = ch.size(); i < cn; i++) collect(ch.get(i), out);
     }
 
     // ------------------------------------------------------------------ 1 つのシーン
@@ -110,7 +192,10 @@ public final class Scene3DDomSync {
     }
 
     private static final class SceneState {
+        /** 世界の番号（見つけたときのシーンの節の番号）。 */
+        final long id;
         final Scene3DWorld world;
+        final HtmlNode node;
         final Map<HtmlNode, Elem> elems = new IdentityHashMap<>();
         final Map<String, MeshHandle> meshes = new HashMap<>();
         final Map<String, MaterialDesc> materials = new HashMap<>();
@@ -121,8 +206,10 @@ public final class Scene3DDomSync {
         HtmlNode camera;
         final List<HtmlNode> lights = new ArrayList<>();
 
-        SceneState(Scene3DWorld world) {
+        SceneState(long id, Scene3DWorld world, HtmlNode node) {
+            this.id = id;
             this.world = world;
+            this.node = node;
         }
 
         void sync(HtmlNode scene) {
@@ -219,8 +306,9 @@ public final class Scene3DDomSync {
             if (sig == lightsSig) return;
             lightsSig = sig;
             LightDesc ld = world.light();
-            ld.clearExtras();
-            if (lights.isEmpty()) return; // 記述が無ければ既定のライトのまま
+            // 記述の集合が変わったら既定から組み直す（最後のライトを消したら既定のライトへ戻る。以前は消えた記述の値が残り暗いままだった）
+            ld.resetToDefaults();
+            if (lights.isEmpty()) return; // 記述が無ければ既定のライト
             boolean directional = false;
             ld.setColor(0f, 0f, 0f, 0f); // 記述したライトだけにする
             ld.setAmbient(0f, 0f, 0f);
@@ -390,7 +478,6 @@ public final class Scene3DDomSync {
         return null;
     }
 
-    /** 属性の集合の署名（順序に依らない）。 */
     /** 属性の名前と値から作る印（順に依らない。表を作らない）。 */
     private static int hash(HtmlNode n) {
         int c = n.attributeCount(), h = c;
