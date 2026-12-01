@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -49,7 +49,7 @@ class PartialRepaintPixelTest {
      * {@code seed} の手順を {@code steps} 手進める。{@code damage} が false なら毎フレーム全面描画（比較の基準）。
      */
     private static Run run(boolean damage, long seed, int steps) {
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> frames = new ArrayList<>();
             List<HtmlNode> added = new ArrayList<>();
@@ -129,14 +129,14 @@ class PartialRepaintPixelTest {
      */
     @Test
     void partialRepaintSwitchIsPerBackend() {
-        StandaloneView a = new StandaloneView(html(), W, H, FontResolver.FALLBACK), b = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost a = new StandaloneHost(html(), W, H, FontResolver.FALLBACK), b = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend partial = new SoftwareRenderBackend(W, H, 1f);
              SoftwareRenderBackend full = new SoftwareRenderBackend(W, H, 1f).partialRepaint(false)) {
             long now = 1000;
             a.frame(now, partial, true);
             b.frame(now, full, true);
             for (int step = 0; step < 12; step++) {
-                for (StandaloneView v : List.of(a, b)) v.root().getNodeById("t" + (step % 5)).updateTextContent("s" + step);
+                for (StandaloneHost v : List.of(a, b)) v.root().getNodeById("t" + (step % 5)).updateTextContent("s" + step);
                 now += 16;
                 a.frame(now, partial, true);
                 b.frame(now, full, true);
@@ -177,7 +177,7 @@ class PartialRepaintPixelTest {
 
     /** ホバーで背景色のトランジションを始め、40 フレーム（800ms）進める。 */
     private static Run animationRun(boolean damage) {
-        StandaloneView view = new StandaloneView(animationHtml(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(animationHtml(), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> frames = new ArrayList<>();
             long now = 1000;
@@ -207,7 +207,7 @@ class PartialRepaintPixelTest {
 
     /** {@code #a} へ hover を当て、{@code frames} フレーム進めたあと外す（外す遷移も含む）。 */
     private static Run hoverRun(String html, boolean damage, int frames) {
-        StandaloneView view = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> out = new ArrayList<>();
             long now = 1000;
@@ -292,7 +292,7 @@ class PartialRepaintPixelTest {
 
     /** 表示リストが変わらないキーフレームだけが進むフレーム。差分描画は全面へ戻らなければならない。 */
     private static Run keyframeRun(boolean damage) {
-        StandaloneView view = new StandaloneView(keyframeHtml(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(keyframeHtml(), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f).partialRepaint(damage)) {
             List<int[]> frames = new ArrayList<>();
             long[] times = {1000, 1500, 2100, 2600, 3200, 3400};

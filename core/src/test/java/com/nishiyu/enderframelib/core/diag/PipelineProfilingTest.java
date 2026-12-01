@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.diag;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -33,7 +33,7 @@ class PipelineProfilingTest {
 
     private static int[] renderPixels(boolean profiled) {
         StageProfiler.enable(profiled);
-        StandaloneView view = new StandaloneView(HTML, 160, 120);
+        StandaloneHost view = new StandaloneHost(HTML, 160, 120);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(160, 120, 1f);
              ProfilingRenderBackend wrapped = new ProfilingRenderBackend(cpu)) {
             view.frame(1000, wrapped, true);
@@ -52,16 +52,16 @@ class PipelineProfilingTest {
     @Test
     void profilingDoesNotChangeDisplayList() {
         StageProfiler.enable(false);
-        List<TestItem> off = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
+        List<TestItem> off = TestItems.of(new StandaloneHost(HTML, 160, 120).ui());
         StageProfiler.enable(true);
-        List<TestItem> on = TestItems.of(new StandaloneView(HTML, 160, 120).ui());
+        List<TestItem> on = TestItems.of(new StandaloneHost(HTML, 160, 120).ui());
         assertEquals(off, on);
     }
 
     @Test
     void everyPipelineStageIsRecorded() {
         StageProfiler.enable(true);
-        StandaloneView view = new StandaloneView(HTML, 160, 120, com.nishiyu.enderframelib.core.text.font.SystemFonts.system());
+        StandaloneHost view = new StandaloneHost(HTML, 160, 120, com.nishiyu.enderframelib.core.text.font.SystemFonts.system());
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(160, 120, 1f);
              ProfilingRenderBackend wrapped = new ProfilingRenderBackend(cpu)) {
             view.frame(1000, wrapped, true);
@@ -94,7 +94,7 @@ class PipelineProfilingTest {
      */
     @Test
     void wrapperForwardsTheSceneAndTheRepaintDecision() {
-        StandaloneView view = new StandaloneView(HTML, 160, 120);
+        StandaloneHost view = new StandaloneHost(HTML, 160, 120);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(160, 120, 1f);
              ProfilingRenderBackend wrapped = new ProfilingRenderBackend(cpu)) {
             view.frame(1000, wrapped, true);

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -17,7 +17,7 @@ class ZeroSizeAncestorTest {
     private static int[] redBox(String wrapperStyle, String ancestorStyle) {
         String html = "<style>body{margin:0}</style><div style='" + ancestorStyle + ";margin:10px 0 0 30px;width:300px;height:120px'>"
                 + "<div style='" + wrapperStyle + "'><div style='width:40px;height:20px;background:#f00'></div></div></div>";
-        try (StandaloneView v = new StandaloneView(html, 400, 200, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 400, 200, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(400, 200)) {
             v.frame(1000L, b, true);
             int[] px = b.pixmap().pixels();
@@ -51,7 +51,7 @@ class ZeroSizeAncestorTest {
     private static int pixelAt(String wrapperStyle, String ancestorStyle, int[] box) {
         String html = "<style>body{margin:0}</style><div style='" + ancestorStyle + ";margin:10px 0 0 30px;width:300px;height:120px'>"
                 + "<div style='" + wrapperStyle + "'><div style='width:40px;height:20px;background:#f00'></div></div></div>";
-        try (StandaloneView v = new StandaloneView(html, 400, 200, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, 400, 200, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(400, 200)) {
             v.frame(1000L, b, true);
             return b.pixmap().pixels()[(box[1] + 5) * 400 + box[0] + 5];

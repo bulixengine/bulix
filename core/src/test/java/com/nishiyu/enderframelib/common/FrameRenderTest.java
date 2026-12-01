@@ -28,7 +28,7 @@ class FrameRenderTest {
     void documentFrameMatchesTheView() {
         Document doc = new UiDocumentCompiler().parseDocument(HTML, "", 320, 200);
         FrameRender.Frame f = FrameRender.document(doc, 320, 200, FontResolver.FALLBACK);
-        try (StandaloneView view = new StandaloneView(HTML, 320, 200, FontResolver.FALLBACK)) {
+        try (StandaloneHost view = new StandaloneHost(HTML, 320, 200, FontResolver.FALLBACK)) {
             for (String id : new String[]{"c", "b", "p"}) {
                 TestBoxes.Box a = TestBoxes.find(TestBoxes.root(f), id), v = TestBoxes.find(TestBoxes.root(view.ui()), id);
                 assertNotNull(a, id);

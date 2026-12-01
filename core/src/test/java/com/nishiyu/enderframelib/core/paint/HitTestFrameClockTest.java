@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +22,7 @@ class HitTestFrameClockTest {
             + "animation:slide 1000ms linear infinite}"
             + "</style></head><body><button id='m'></button></body></html>";
 
-    private static String hitId(StandaloneView v, double x, double y) {
+    private static String hitId(StandaloneHost v, double x, double y) {
         var hit = v.ui().hitTest(x, y);
         return hit == null ? null : hit.baseId();
     }
@@ -30,7 +30,7 @@ class HitTestFrameClockTest {
     @Test
     void animatedElementIsHitWhereItWasDrawnAtTheFrameTime() {
         // フレームの時刻は壁時計から遠い値（ゲームの tick・テストの固定の時刻など）
-        try (StandaloneView v = new StandaloneView(DOC, 400, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(DOC, 400, 100, FontResolver.FALLBACK);
              var be = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(400, 100, 1f)) {
             long t = 10_000;
             v.frame(t, be, true);

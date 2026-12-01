@@ -24,7 +24,7 @@ class ScrollCostTest {
 
     @Test
     void measureScrollUpdate() {
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (var backend = new MutationScenario.NoDraw()) {
             long now = 1000;
             view.frame(now, backend, true);
@@ -66,7 +66,7 @@ class ScrollCostTest {
         StringBuilder out = new StringBuilder("SCROLL-GL");
         double[] cpuMs = new double[2];
         for (boolean trees : new boolean[]{false, true}) {
-            StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+            StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
             try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H).rectTrees(trees)) {
                 long now = 1000;
                 view.frame(now, backend, true);
@@ -110,7 +110,7 @@ class ScrollCostTest {
         double[] cpuMs = new double[2];
         for (int mode = 0; mode < 2; mode++) {
             boolean retain = mode == 1;
-            StandaloneView view = new StandaloneView(html, 520, 520, FontResolver.FALLBACK);
+            StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
             try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520).retainScrollLayers(retain)) {
                 long now = 1000;
                 view.frame(now, backend, true);
@@ -156,7 +156,7 @@ class ScrollCostTest {
         String html = "<style>body{margin:0;font-size:13px;background:#123}.row{height:26px;margin:2px;padding:2px 6px;background:#eef;border:1px solid #99a}"
                 + "#outer{position:absolute;left:100px;top:150px;width:300px;height:230px;overflow-y:auto;border:2px solid #333;border-radius:8px}</style>"
                 + "<div id=\"outer\">" + rows + "</div>";
-        StandaloneView view = new StandaloneView(html, 520, 520, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
         try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520)) {
             long now = 1000;
             view.frame(now, backend, true);

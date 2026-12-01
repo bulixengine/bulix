@@ -49,7 +49,7 @@ public class AnchorPositioningTest {
         String html = CSS + "<div id=a style='top:265px'></div>"
                 + "<div id=t style='position-anchor:--a;height:30px;margin-top:4px;top:anchor(bottom);left:anchor(left);"
                 + "position-try-fallbacks:flip-block'></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             var a = v.root().ownerDocument.getElementById("a");
             float[][] expect = {{0, 4}, {4, 0}, {0, 4}}; // 下にはみ出す（上へ反転）→ 収まる → はみ出す
             String[] tops = {"265px", "20px", "265px"};

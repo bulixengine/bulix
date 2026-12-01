@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.bench;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.FrameRender;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
@@ -33,7 +33,7 @@ public class PipelineBench {
     public String doc;
 
     private Document document;
-    private StandaloneView view;
+    private StandaloneHost view;
     private HtmlNode hoverTarget;
     private boolean hoverOn;
     private long now = 1000;
@@ -56,7 +56,7 @@ public class PipelineBench {
     @Setup(Level.Trial)
     public void setUp() {
         document = new UiDocumentCompiler().parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
-        view = new StandaloneView(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK);
+        view = new StandaloneHost(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK);
         hoverTarget = firstButton(view.root());
         for (int i = 0; i < 4; i++) hoverFrame();
     }

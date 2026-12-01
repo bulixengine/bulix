@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
@@ -31,7 +31,7 @@ final class CardGridLive {
     }
 
     /** 文書 {@code MemoryAndLatencyGate#cardGrid} のカード（{@code item-1} から）と、その価格の文字の節。 */
-    static CardGridLive of(StandaloneView v) {
+    static CardGridLive of(StandaloneHost v) {
         List<HtmlElement> cs = new ArrayList<>();
         List<HtmlText> ps = new ArrayList<>();
         for (int i = 1; ; i++) {
@@ -55,7 +55,7 @@ final class CardGridLive {
     }
 
     /** 第 {@code i} フレームの入力（ホイール 1 段・ポインタ・{@value #TICK_FRAMES} フレームごとの書き換え）。 */
-    void step(StandaloneView v, RenderBackend backend, int i) {
+    void step(StandaloneHost v, RenderBackend backend, int i) {
         if (!v.input().scrolling().wheel(100, 100, 0, -1)) v.input().scrolling().wheel(100, 100, 0, 1_000_000);
         v.mouseMove(100, 100);
         if (Math.floorMod(i, TICK_FRAMES) == 0) update();

@@ -12,7 +12,7 @@ public class ElementInspectorTest {
             + "<div id='box' class='card big' style='position:absolute;left:50px;top:40px;width:100px;height:60px;"
             + "margin:10px;padding:8px;border:4px solid #000;background:#ffffff;color:#112233'>hi</div></body></html>";
 
-    private static int[] frame(StandaloneView view) {
+    private static int[] frame(StandaloneHost view) {
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 220, 1f)) {
             view.frame(1000, backend, true);
             return backend.pixmap().pixels().clone();
@@ -21,14 +21,14 @@ public class ElementInspectorTest {
 
     @Test
     public void f12TogglesAndInspectsTheElementUnderThePointer() {
-        StandaloneView view = new StandaloneView(PAGE, 300, 220);
+        StandaloneHost view = new StandaloneHost(PAGE, 300, 220);
         try {
-            assertFalse(view.inspectorEnabled());
-            assertNull(view.inspected(), "閉じていれば何も見ない");
+            assertFalse(view.router().inspectorEnabled());
+            assertNull(view.router().inspected(), "閉じていれば何も見ない");
             view.keyDown(Keys.F12, 0);
-            assertTrue(view.inspectorEnabled());
+            assertTrue(view.router().inspectorEnabled());
             view.mouseMove(100, 80);
-            ElementInspector.Info info = view.inspected();
+            ElementInspector.Info info = view.router().inspected();
             assertNotNull(info);
             assertEquals("div#box.card.big", info.selector());
             assertArrayEquals(new float[]{10, 10, 10, 10}, info.margin());
@@ -38,8 +38,8 @@ public class ElementInspectorTest {
             assertEquals("#112233", info.style().get("color"));
             assertEquals("hi", info.text());
             view.keyDown(Keys.F12, 0);
-            assertFalse(view.inspectorEnabled());
-            assertNull(view.inspected());
+            assertFalse(view.router().inspectorEnabled());
+            assertNull(view.router().inspected());
         } finally {
             view.close();
         }
@@ -47,14 +47,14 @@ public class ElementInspectorTest {
 
     @Test
     public void overlayColoursTheBoxModelRegions() {
-        StandaloneView plain = new StandaloneView(PAGE, 300, 220);
-        StandaloneView view = new StandaloneView(PAGE, 300, 220);
+        StandaloneHost plain = new StandaloneHost(PAGE, 300, 220);
+        StandaloneHost view = new StandaloneHost(PAGE, 300, 220);
         try {
             int[] before = frame(plain);
-            view.setInspectorEnabled(true);
+            view.router().setInspectorEnabled(true);
             view.mouseMove(100, 80);
             int[] after = frame(view);
-            ElementInspector.Info info = view.inspected();
+            ElementInspector.Info info = view.router().inspected();
             int cx = Math.round(info.x() + info.w() / 2), cy = Math.round(info.y() + info.h() / 2);
             assertNotEquals(before[cy * 300 + cx], after[cy * 300 + cx], "content 領域が色づく");
             int mx = Math.round(info.x()) - 5, my = Math.round(info.y() + info.h() / 2);
@@ -69,7 +69,7 @@ public class ElementInspectorTest {
 
     @Test
     public void nothingUnderThePointerOrADisplayNoneNodeInspectsToNull() {
-        StandaloneView view = new StandaloneView("<html><body><p id='h' style='display:none'>x</p></body></html>", 300, 220);
+        StandaloneHost view = new StandaloneHost("<html><body><p id='h' style='display:none'>x</p></body></html>", 300, 220);
         try {
             assertNull(ElementInspector.inspect(view.ui(), null));
             assertNull(ElementInspector.inspect(view.ui(), view.ui().findNode("h")));

@@ -31,7 +31,7 @@ public class ChildDiffTest {
         for (String sep : new String[]{"", "\n  "}) {
             String html = "<style>ul.n{list-style:none;padding:0}li{margin:1px 0}</style><div id=fl><p id=para>text beside</p><div>c</div></div>"
                     + rows("ul class=n", "un", 60, sep).replace("</ul class=n>", "</ul>") + rows("ol", "no", 60, sep) + rows("ul", "dd", 60, sep);
-            try (StandaloneView v = new StandaloneView(html, 320, 240, FontResolver.FALLBACK)) {
+            try (StandaloneHost v = new StandaloneHost(html, 320, 240, FontResolver.FALLBACK)) {
                 v.ui().flushInvalidation();
                 HtmlNode para = v.root().getNodeById("para");
                 para.updateTextContent(" "); // 空白だけの文字は、隣に block が増えると落ちる

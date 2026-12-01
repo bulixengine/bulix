@@ -712,8 +712,8 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 ## 6. L5: ホストとビュー
 
 `common/`・`api/`。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 `EngineView`（文書・状態・無効化。ホストは継がずに持ち、
-事情は `ViewHost` で渡す）、`StandaloneView`（窓の入力と描画ループ。M4-4b で `StandaloneHost` にする）、`UiInput`（ポインタ・クリックの合成・
-フォーム。編集・一覧・フォーカス・スクロールの部品を持つ）。
+事情は `ViewHost` で渡す）、窓のホスト `StandaloneHost`（表示領域の大きさ・クリップボード・描画ループだけ。窓の入力は
+`InputRouter` へ渡す）、`UiInput`（ポインタ・クリックの合成・フォーム。編集・一覧・フォーカス・スクロール・窓の入力の振り分け `InputRouter` の部品を持つ）。
 
 ### 6.1 状態の置き場
 
@@ -723,7 +723,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 
 時刻は `Clock` から注入する（コアは `System.nanoTime` を読まない）。テストは `Clock.Manual` で決定的に進める。
 
-### 6.2 1 フレームの手順（`StandaloneView#frame`）
+### 6.2 1 フレームの手順（`StandaloneHost#frame`）
 
 ```text
  1. requestAnimationFrame・期限の来たタイマーを実行        （DOM を変える → 台帳へ追記）

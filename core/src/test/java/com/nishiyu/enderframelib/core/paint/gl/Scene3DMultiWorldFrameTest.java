@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend;
@@ -42,7 +42,7 @@ class Scene3DMultiWorldFrameTest {
     }
 
     private static int[] render(Supplier<RenderBackend> make, int[] counts) {
-        StandaloneView v = new StandaloneView(HTML, 300, 100);
+        StandaloneHost v = new StandaloneHost(HTML, 300, 100);
         fill(v.scene3d().byElementId("a"), 0xFFFF2020, counts[0]);
         fill(v.scene3d().byElementId("b"), 0xFF2020FF, counts[1]);
         fill(v.scene3d().byElementId("c"), 0xFF20FF20, counts[2]);

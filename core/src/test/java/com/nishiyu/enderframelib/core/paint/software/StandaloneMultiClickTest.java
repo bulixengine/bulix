@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class StandaloneMultiClickTest {
 
     @Test
     void doubleClickSelectsAWordAndTripleSelectsAll() {
-        StandaloneView v = new StandaloneView(HTML, 200, 200);
+        StandaloneHost v = new StandaloneHost(HTML, 200, 200);
         Clock.Manual clock = new Clock.Manual().advanceMillis(1000);
         v.clock(clock); // 多重クリックの判定はビューの時計で数える
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
@@ -38,26 +38,26 @@ class StandaloneMultiClickTest {
             v.mouseMove(2, 12); // 先頭 → 'foo'
             v.mouseButton(true);
             v.mouseButton(false);
-            assertFalse(v.editState(t).hasSelection());
+            assertFalse(v.input().textEdit().state(t).hasSelection());
             clock.advanceMillis(200);
             v.mouseButton(true);
             v.mouseButton(false);
-            assertEquals("foo", v.editState(t).selected("foo bar baz"));
+            assertEquals("foo", v.input().textEdit().state(t).selected("foo bar baz"));
             clock.advanceMillis(200);
             v.mouseButton(true);
             v.mouseButton(false);
-            assertEquals("foo bar baz", v.editState(t).selected("foo bar baz"));
+            assertEquals("foo bar baz", v.input().textEdit().state(t).selected("foo bar baz"));
             // 間が空けば 1 回目に戻る
             clock.advanceMillis(2000);
             v.mouseButton(true);
             v.mouseButton(false);
-            assertFalse(v.editState(t).hasSelection());
+            assertFalse(v.input().textEdit().state(t).hasSelection());
         }
     }
 
     @Test
     void tripleClickInTextareaSelectsTheLine() {
-        StandaloneView v = new StandaloneView(HTML, 200, 200);
+        StandaloneHost v = new StandaloneHost(HTML, 200, 200);
         Clock.Manual clock = new Clock.Manual();
         v.clock(clock);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
@@ -69,14 +69,14 @@ class StandaloneMultiClickTest {
                 v.mouseButton(true);
                 v.mouseButton(false);
             }
-            assertEquals("ef gh", v.editState(ta).selected("ab cd\nef gh"));
+            assertEquals("ef gh", v.input().textEdit().state(ta).selected("ab cd\nef gh"));
         }
     }
 
     @Test
     void resizeRelayoutsToTheNewViewport() {
         String html = "<html><body style='margin:0'><div id='d' style='width:100%;height:20px;background:#f00'></div></body></html>";
-        StandaloneView v = new StandaloneView(html, 100, 100);
+        StandaloneHost v = new StandaloneHost(html, 100, 100);
         try (SoftwareRenderBackend a = new SoftwareRenderBackend(100, 100, 1f)) {
             v.frame(0, a, true);
             assertEquals(100, TestItems.of(v.ui()).stream().filter(i -> i.baseId().equals("d")).findFirst().orElseThrow().width());

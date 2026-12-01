@@ -13,8 +13,8 @@ class Scene3DPickTest {
             + "<scene-3d id='s' style='position:absolute;left:100px;top:50px;width:200px;height:100px'></scene-3d>"
             + "%s</body></html>";
 
-    private static StandaloneView view(String extra) {
-        StandaloneView v = new StandaloneView(String.format(HTML, extra), 400, 300, FontResolver.FALLBACK);
+    private static StandaloneHost view(String extra) {
+        StandaloneHost v = new StandaloneHost(String.format(HTML, extra), 400, 300, FontResolver.FALLBACK);
         v.frame(1000, new NullBackend(), true);
         Scene3DWorld w = v.scene3d().byElementId("s");
         int cube = w.geometry().createCube(2f).meshId();
@@ -29,7 +29,7 @@ class Scene3DPickTest {
 
     @Test
     void pickingThroughTheSceneElementFindsTheMesh() {
-        StandaloneView v = view("");
+        StandaloneHost v = view("");
         Scene3DWorlds.Pick p = v.scene3d().pick(200, 100); // シーンの中心（left 100 + 100, top 50 + 50）
         assertNotNull(p);
         assertEquals(42, p.hit().entityTag);
@@ -41,7 +41,7 @@ class Scene3DPickTest {
     @Test
     void anOverlappingTwoDElementWinsOverTheScene() {
         // 立方体は画面で x 188〜212・y 88〜112。右半分（x ≥ 205）だけを 2D の要素で覆う
-        StandaloneView v = view("<div style='position:absolute;left:205px;top:75px;width:50px;height:50px;background:#f00'></div>");
+        StandaloneHost v = view("<div style='position:absolute;left:205px;top:75px;width:50px;height:50px;background:#f00'></div>");
         assertNull(v.scene3d().pick(208, 100), "上に重なった 2D の要素が先に当たる");
         assertNotNull(v.scene3d().pick(195, 100), "覆われていない所は 3D まで届く");
     }

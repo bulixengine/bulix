@@ -22,7 +22,7 @@ class TextFieldOverlayTest {
 
     /** 欄の要素（id {@code fld}）のシーン上の位置（M3b-4.30b から欄の位置はシーンから引く）。 */
     private static SceneLocation field(String html) {
-        StandaloneView v = new StandaloneView(html, 300, 150, SystemFonts.system());
+        StandaloneHost v = new StandaloneHost(html, 300, 150, SystemFonts.system());
         SceneLocation loc = v.ui().locate(v.root().getNodeById("fld"));
         if (loc == null) throw new AssertionError("欄の要素が無い");
         return loc;

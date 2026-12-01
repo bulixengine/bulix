@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * 記憶を持ち越さない 1 回だけのフレーム（M3b-2）。文書（または要素の部分木）から、箱の木 → 断片木 → {@code DisplayScene} → 表示リストを 1 度だけ作る。
- * 状態は呼び出しの中に閉じ、前回の木も記憶も持たない（対話のある画面は {@link EngineView} / {@link StandaloneView} を使う）。
+ * 状態は呼び出しの中に閉じ、前回の木も記憶も持たない（対話のある画面は {@link EngineView} / {@link StandaloneHost} を使う）。
  */
 public final class FrameRender {
     private FrameRender() { }

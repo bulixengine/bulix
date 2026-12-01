@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -236,7 +236,7 @@ public final class MemoryAndLatencyGate {
         String[] hoverIds = {"", ""};
         CardGridLive live;
 
-        static ScenarioTarget find(StandaloneView v, String doc) {
+        static ScenarioTarget find(StandaloneHost v, String doc) {
             ScenarioTarget t = new ScenarioTarget();
             boolean isList = doc.startsWith("large-list-") || doc.startsWith("varied-list-") || doc.startsWith("page-list-");
             if (isList) {
@@ -298,9 +298,9 @@ public final class MemoryAndLatencyGate {
         }
     }
 
-    static boolean step(String scenario, StandaloneView[] view, RenderBackend backend,
+    static boolean step(String scenario, StandaloneHost[] view, RenderBackend backend,
                         ScenarioTarget t, long[] now, int i, String html, boolean forceFull) {
-        StandaloneView v = view[0];
+        StandaloneHost v = view[0];
         switch (scenario) {
             case "hover" -> v.ui().edits().hover(t.hoverIds[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
@@ -324,7 +324,7 @@ public final class MemoryAndLatencyGate {
             }
             case "open" -> {
                 view[0].close();
-                view[0] = new StandaloneView(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK);
+                view[0] = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK);
                 return view[0].frame(now[0] += 16, backend, true);
             }
             default -> throw new IllegalArgumentException("未知のシナリオ: " + scenario);
@@ -335,12 +335,12 @@ public final class MemoryAndLatencyGate {
 
     private static void runChildHeap(String doc, String scenario) throws IOException {
         holdClasspathJars();
-        try (StandaloneView warm = new StandaloneView(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
+        try (StandaloneHost warm = new StandaloneHost(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
             warm.frame(1000, new NullBackend(), true);
         }
         long before = usedBytesAfterGc();
         String html = loadHtml(doc);
-        StandaloneView[] view = {new StandaloneView(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
+        StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
         NullBackend backend = new NullBackend();
         long[] now = {1000};
         view[0].frame(now[0], backend, true);
@@ -370,7 +370,7 @@ public final class MemoryAndLatencyGate {
                 ? new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f)
                 : new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
         RenderBackend backend = stages ? new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw) : raw;
-        StandaloneView[] view = {new StandaloneView(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
+        StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
         long[] now = {1000};
         view[0].frame(now[0], backend, true);
         ScenarioTarget t = ScenarioTarget.find(view[0], doc);

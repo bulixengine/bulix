@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.common.Document;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
@@ -271,7 +271,7 @@ class SceneHitTestTest {
                 + "  <div id='drag'></div>"
                 + "  <div id='fill'></div>"
                 + "</div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              var be = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, be, true);
             v.ui().scrollState().setScroll(v.ui().findNode("sc"), 0f, 400f);

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.ElementInspector;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.common.UiFocus;
 import com.nishiyu.enderframelib.common.Keys;
@@ -114,7 +114,7 @@ class SceneQueryTest {
     void boxLayoutQueryScrollsWithoutRebuildingScene() {
         String html = "<style>body{margin:0}#sc{width:200px;height:100px;overflow-y:auto}#sp{height:120px}#item{height:40px}</style>"
                 + "<div id='sc'><div id='sp'></div><div id='item'></div><div style='height:200px'></div></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              var be = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, be, true);
             DisplayScene sceneBefore = v.ui().scene();
@@ -140,7 +140,7 @@ class SceneQueryTest {
                 + "<button id='b0' style='left:10px;top:80px'>0</button>"
                 + "<button id='skip' tabindex='-1' style='left:120px;top:80px'>-1</button>"
                 + "<button id='dis' disabled style='left:200px;top:80px'>x</button>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              var be = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, be, true);
             List<UiFocus.Candidate> order = UiFocus.tabOrder(v.ui());
@@ -168,7 +168,7 @@ class SceneQueryTest {
                 + "#card{position:absolute;left:20px;top:30px;width:100px;height:50px;"
                 + "padding:6px;border:2px solid #112233;margin:4px;background-color:#abcdef}</style>"
                 + "<div id='card' class='box primary'>Hi</div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
              var be = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, be, true);
             HtmlNode card = v.ui().findNode("card");

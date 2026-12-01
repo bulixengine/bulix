@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.bench;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -125,7 +125,7 @@ public final class MemFootprintMain {
         int jars = Boolean.getBoolean("mem.nohold") ? 0 : holdClasspathJars();
         System.out.println("MEM held classpath jars=" + jars + " (中央ディレクトリを土台へ寄せる。-Dmem.nohold=true で従来の測り方)");
         // 文書に依らない土台（フォント・キャッシュ）を先に温める
-        StandaloneView warm = new StandaloneView(Workloads.html("large-list-50"), 800, 600, FontResolver.FALLBACK);
+        StandaloneHost warm = new StandaloneHost(Workloads.html("large-list-50"), 800, 600, FontResolver.FALLBACK);
         warm.frame(1000, new NullBackend(), true);
         System.out.printf("MEM baseline(after warm-up view, GC) used=%.1f MB%n", used() / 1048576.0);
         for (String doc : args) {
@@ -133,7 +133,7 @@ public final class MemFootprintMain {
             java.util.Map<String, long[]> histoBefore = histogramMap();
             double privBefore = privateMb();
             String html = Workloads.html(doc);
-            StandaloneView v = new StandaloneView(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK);
+            StandaloneHost v = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FontResolver.FALLBACK);
             NullBackend b = new NullBackend();
             for (int i = 0; i < 5; i++) v.frame(1000 + i * 16, b, true);
             long after = used();

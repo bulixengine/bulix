@@ -78,7 +78,7 @@ class UiRuntimeTest {
     /** ビューのタイマーはビューの時計で動く（M3b-4.25a）。時計を差し替えても、待っているタイマーの残りの待ち時間は変わらない。 */
     @Test
     void viewTimersFollowTheViewClock() {
-        StandaloneView view = new StandaloneView("<div id='x'></div>", 100, 100);
+        StandaloneHost view = new StandaloneHost("<div id='x'></div>", 100, 100);
         try {
             AtomicInteger every = new AtomicInteger();
             Clock.Manual first = new Clock.Manual(5_000_000_000L);

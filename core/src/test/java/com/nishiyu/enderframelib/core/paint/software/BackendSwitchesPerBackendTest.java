@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.software;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +28,7 @@ class BackendSwitchesPerBackendTest {
     @Test
     void switchesBelongToTheBackendAndDoNotLeakAcrossBackends() {
         SceneRasterizer.Switches off = new SceneRasterizer.Switches(false, false, false, false);
-        StandaloneView a = new StandaloneView(html(), W, H, FontResolver.FALLBACK), b = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost a = new StandaloneHost(html(), W, H, FontResolver.FALLBACK), b = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend dflt = new SoftwareRenderBackend(W, H, 1f);
              SoftwareRenderBackend plain = new SoftwareRenderBackend(W, H, 1f, off)) {
             long now = 1000;

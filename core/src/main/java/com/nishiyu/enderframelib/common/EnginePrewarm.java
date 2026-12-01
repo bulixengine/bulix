@@ -48,7 +48,7 @@ public final class EnginePrewarm {
 
     /** 呼び出したスレッドで温める（テスト・計測用）。 */
     public static void runNow() {
-        StandaloneView v = new StandaloneView(HTML, 800, 600, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 800, 600, FontResolver.FALLBACK);
         try {
             NullBackend b = new NullBackend();
             long t = 1000;

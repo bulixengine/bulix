@@ -36,7 +36,7 @@ public final class V3HeapBreakdownMain {
         com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         String docs = System.getProperty("heap.doc", "varied-list-2000,large-list-2000");
         String scenario = System.getProperty("heap.scenario", "open");
-        try (StandaloneView warm = new StandaloneView(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {
+        try (StandaloneHost warm = new StandaloneHost(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {
             warm.frame(1000, new NullBackend(), true);
         }
         for (String doc : docs.split(",")) run(doc.trim(), scenario);
@@ -46,7 +46,7 @@ public final class V3HeapBreakdownMain {
         Map<String, Long> histBefore = histogram();
         long base = used();
         String html = MemoryAndLatencyGateAccess.loadHtml(doc);
-        StandaloneView view = new StandaloneView(html, 800, 600, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
         NullBackend backend = new NullBackend();
         long[] now = {1000};
         view.frame(now[0], backend, true);
@@ -89,7 +89,7 @@ public final class V3HeapBreakdownMain {
      * 出力に近い段から参照を外して、段ごとの減りを {@code stages} に記録する。外す欄の名前は反射で引くので、ビュー・窓に出力を持つ欄を足したら
      * ここにも足す（足し忘れると、その段と後の段が 0 になり全部が「測りきれない差」へ落ちる）。
      */
-    private static long releaseStages(StandaloneView view, Map<String, Long> stages, long prev) throws Exception {
+    private static long releaseStages(StandaloneHost view, Map<String, Long> stages, long prev) throws Exception {
         EngineView ui = view.ui();
         // 1. 表示リストとその索引（ビューと窓が持つ出力）。cachedSource は描画器へ渡すシーンの束（シーン・列・動的状態。M3b-4b-4a）、
         //    cachedDynRoot は動的状態を作った根の層の覚え

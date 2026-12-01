@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.kernel.Clock;
@@ -92,7 +92,7 @@ class CardGridScrollRebuildTest {
      * 前の回のカードの影を戻し、別の {@link #FLASHED} 枚に影を付ける（デモの {@code .flash}）。
      */
     private static Run scroll(long stepMs, int frames, String doc) {
-        StandaloneView view = new StandaloneView(doc, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(doc, W, H, FontResolver.FALLBACK);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
         try (RenderBackend backend = new NullBackend()) {

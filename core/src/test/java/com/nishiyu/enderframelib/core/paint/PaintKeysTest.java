@@ -73,7 +73,7 @@ class PaintKeysTest {
         String html = "<div id=\"card\" style=\"width:120px;height:40px;background:#fc0;"
                 + "box-shadow:4px 4px 0 #000, 0 0 8px #333, inset 0 0 3px #00f;\">card text</div>"
                 + "<p>a <code id=\"c\" style=\"background:#eee;border:1px solid #888;border-radius:4px\">inline code</code> b</p>";
-        com.nishiyu.enderframelib.common.StandaloneView view = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(
                 html, 300, 200, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -105,7 +105,7 @@ class PaintKeysTest {
     @Test
     void renderedTextDisplayItemsHavePackedKeysFromNode() {
         String html = "<div id=\"parent\"><span id=\"s1\">hello</span> <span id=\"s2\">world</span></div>";
-        com.nishiyu.enderframelib.common.StandaloneView view = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(
                 html, 300, 200, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -155,7 +155,7 @@ class PaintKeysTest {
                 + "<input id=\"chk\" type=\"checkbox\" checked>"
                 + "<select id=\"sel\"><option value=\"1\">one</option></select>"
                 + "</div>";
-        com.nishiyu.enderframelib.common.StandaloneView view = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(
                 html, 300, 200, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -262,7 +262,7 @@ class PaintKeysTest {
                 + "<progress id=\"prog\" value=\"40\" max=\"100\" style=\"width:80px;height:10px;\"></progress>"
                 + "<div id=\"content\" style=\"width:150px;height:120px;\">hello</div>"
                 + "</div>";
-        com.nishiyu.enderframelib.common.StandaloneView view = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(
                 html, 300, 200, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -307,7 +307,7 @@ class PaintKeysTest {
         String html = "<div id=\"box\" style=\"width:100px;height:50px;background:#112233;\">"
                 + "<span id=\"txt\">Sample</span>"
                 + "</div>";
-        com.nishiyu.enderframelib.common.StandaloneView view = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost view = new com.nishiyu.enderframelib.common.StandaloneHost(
                 html, 300, 200, com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());

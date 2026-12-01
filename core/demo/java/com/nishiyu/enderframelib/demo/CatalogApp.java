@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.demo;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.ui.State;
 import com.nishiyu.enderframelib.api.ui.VNode;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.StandaloneViewer;
 
 import java.nio.file.Path;
@@ -98,7 +98,7 @@ public final class CatalogApp {
         );
     }
 
-    static void wire(StandaloneView view) {
+    static void wire(StandaloneHost view) {
         var rnd = new Random(7);
         int n = Integer.getInteger("catalog.items", 3000);
         String[] kinds = {"Pickaxe", "Lantern", "Compass", "Bread", "Obsidian", "Shield", "Elytra", "Barrel"};

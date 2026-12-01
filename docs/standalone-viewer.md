@@ -47,7 +47,7 @@
 ### まだできないこと
 
 - 長い値でのキャレット追従スクロール、IME の変換中表示
-- GL 窓のリサイズへの追従（固定サイズを拡縮して表示。`StandaloneView.resize` はあるが、バックエンドの作り直しは呼び出し側）
+- GL 窓のリサイズへの追従（固定サイズを拡縮して表示。`StandaloneHost.resize` はあるが、バックエンドの作り直しは呼び出し側）
 - WOFF / WOFF2 の `@font-face`（TTF / OTF は使える）、窓での音声
 - `http` 先の外部 CSS の読み込み、`<a href>` による別ページへの遷移（`#id` だけ動く）
 - 取得した画像の固有サイズのレイアウト反映（画像には `width` / `height` を書く）
@@ -92,10 +92,10 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f)) {   // �
 
 ### 動くページにする（ホバー・スクロール・クリック・キー・タイマー）
 
-`StandaloneView` が `EngineView`（文書・状態・タイマー）と `UiInput`（クリック合成・フォーム）の上でフレームを進めます。入力（GLFW・Swing など）は座標（CSS px）とキーコード（GLFW）を渡すだけです。
+窓のホスト `StandaloneHost` が、1 画面の核 `EngineView`（文書・状態・タイマー）と入力の部品 `UiInput`（クリック合成・フォーム・編集・一覧・フォーカス）の上でフレームを進めます。入力（GLFW・Swing など）は座標（CSS px）とキーコード（GLFW）を渡すだけで、押下を一覧・編集・フォーカスへ配る・キーの既定動作・ホイールの減速は入力の振り分け `InputRouter`（`view.router()`）が行います（ポインタの位置・`F12` の要素インスペクタもそこから読みます）。
 
 ```java
-StandaloneView view = new StandaloneView(html, 1280, 800);
+StandaloneHost view = new StandaloneHost(html, 1280, 800);
 try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f, true, "demo")) {
     // 入力: view.mouseMove(x, y) / view.mouseButton(down) / view.scroll(dx, dy)（補間の状態はビューが持つので、描画器の名前は渡さない）
     //       view.keyDown(key, mods) / view.keyUp(key, mods) / view.charTyped(codePoint)

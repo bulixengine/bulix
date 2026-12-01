@@ -17,7 +17,7 @@ import java.util.function.LongSupplier;
  * テキスト編集と IME の部品）。欄ごとのキャレット・選択・IME の未確定文字列（{@link TextEditing.State}）を持ち、キー・文字・IME・押下と
  * ドラッグを {@link TextEditing} の規則で値の変更にして、{@link UiInput} の {@code beforeinput} / {@code input} を通して DOM へ書く。
  *
- * <p>スタンドアロンのビュー（{@link StandaloneView}）と MOD の画面・世界の面は、どちらもこの部品だけで編集する（以前は MOD が Minecraft の
+ * <p>スタンドアロンのビュー（{@link StandaloneHost}）と MOD の画面・世界の面は、どちらもこの部品だけで編集する（以前は MOD が Minecraft の
  * 隠した入力欄と textarea 用の別の編集器を持っていた）。ホストに残るのは、どのキーを編集に渡すか（Enter で送信・Esc で抜けるなど）と
  * クリップボードの接続だけ。</p>
  *

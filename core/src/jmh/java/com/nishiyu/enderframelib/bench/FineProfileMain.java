@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.bench;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 実フレームの経路（{@link StandaloneView#frame}）を、シナリオ別に回して、フレーム全体の分布・段別の時間・確保量を出す。
+ * 実フレームの経路（{@link StandaloneHost#frame}）を、シナリオ別に回して、フレーム全体の分布・段別の時間・確保量を出す。
  *
  * <pre>
  * ./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain \
@@ -105,7 +105,7 @@ public final class FineProfileMain {
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
             RenderBackend backend = new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw);
-            StandaloneView[] view = {newView(html)};
+            StandaloneHost[] view = {newView(html)};
             long[] now = {1000};
             view[0].frame(now[0], backend, true);
             Target t = Target.find(view[0], doc);
@@ -252,14 +252,14 @@ public final class FineProfileMain {
         return c;
     }
 
-    private static StandaloneView newView(String html) {
-        return new StandaloneView(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FONTS);
+    private static StandaloneHost newView(String html) {
+        return new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FONTS);
     }
 
     /** 1 フレームぶんの変化を起こして、1 フレーム進める。描いたら true。 */
-    private static boolean step(String scenario, StandaloneView[] view, RenderBackend backend, Target t, long[] now, int i,
+    private static boolean step(String scenario, StandaloneHost[] view, RenderBackend backend, Target t, long[] now, int i,
                                 String html) {
-        StandaloneView v = view[0];
+        StandaloneHost v = view[0];
         switch (scenario) {
             case "idle" -> { }
             case "hover" -> {
@@ -311,7 +311,7 @@ public final class FineProfileMain {
             case "resize" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
             // 切り分け用: 幅を 2px ずつ変える。中央寄せの箱の移動量が 0.5px → 1px（整数）になり、表示項目の平行移動の再利用が効くかを確かめる
             case "resize2" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - 2 * (i & 1), Workloads.VIEWPORT_H);
-            // ホストが実際に通る経路（StandaloneView.resize → requestResize → flushInvalidation の resize 分岐）。
+            // ホストが実際に通る経路（StandaloneHost.resize → requestResize → flushInvalidation の resize 分岐）。
             // recomputeLayout の直呼びと違い、表示項目の厳密な平行移動（exactTranslation）が有効になる
             case "resizeframe" -> v.resize(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
             // 旧: 厳密な平行移動つきの resize 分岐の再現。平行移動の再利用を削除した（C1m）ので recomputeLayout と同じ。costGate の行名のために残す
@@ -333,7 +333,7 @@ public final class FineProfileMain {
         double[] scrollPoint = {50, 50};
         String[] hoverIds = {"", ""};
 
-        static Target find(StandaloneView v, String doc) {
+        static Target find(StandaloneHost v, String doc) {
             Target t = new Target();
             boolean list = Workloads.isList(doc);
             HtmlNode row = list ? v.root().getNodeById("item-250") : null;

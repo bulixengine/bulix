@@ -43,7 +43,7 @@ public final class TestItems {
     }
 
     /** スタンドアロンのビュー {@code v} の直近のシーンの列。 */
-    public static List<TestItem> of(StandaloneView v) {
+    public static List<TestItem> of(StandaloneHost v) {
         return of(v.ui());
     }
 

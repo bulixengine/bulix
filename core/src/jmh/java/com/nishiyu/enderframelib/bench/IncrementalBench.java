@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.bench;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -10,7 +10,7 @@ import org.openjdk.jmh.annotations.*;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 実際の更新の経路（{@link StandaloneView} の無効化 → 差分レイアウト → 表示リスト）を、{@code large-list}（500 行）で測る。
+ * 実際の更新の経路（{@link StandaloneHost} の無効化 → 差分レイアウト → 表示リスト）を、{@code large-list}（500 行）で測る。
  * M3 ゲートの「リスト 1 行挿入 &lt; 0.05 ms」用。
  *
  * <pre>./gradlew :core:jmh -Pjmh.args="IncrementalBench -f 1 -wi 3 -i 5 -prof gc"</pre>
@@ -27,7 +27,7 @@ public class IncrementalBench {
     @Param({"fractional", "integer"})
     public String rows;
 
-    private StandaloneView view;
+    private StandaloneHost view;
     private HtmlNode list;
     private HtmlNode row;
     private int n;
@@ -36,7 +36,7 @@ public class IncrementalBench {
     public void setUp() {
         String html = Workloads.html(Workloads.LARGE_LIST);
         if (rows.equals("integer")) html = html.replace("li { padding: 4px;", "li { height: 24px; line-height: 20px; padding: 0 4px;");
-        view = new StandaloneView(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H,
+        view = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H,
                 FontResolver.FALLBACK);
         view.ui().flushInvalidation();
         row = view.root().getNodeById("item-250");

@@ -98,7 +98,7 @@ class StyleSheetTemplateCacheTest {
 
     private static List<TestItem> render(String html, int w, int h, boolean cache) {
         if (!cache) DocumentLoader.clearSheetTemplates(); // 捨てた直後の 1 回目は解析し直した結果そのもの（雛形の写しではない）
-        StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
         return new ArrayList<>(TestItems.of(v.ui()));
     }

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.dom.Element;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -40,7 +40,7 @@ class MotionCullingTest {
     }
 
     /** 走査 {@code motion} で組む項目の数（描く範囲はビューポート）。 */
-    private static int composed(StandaloneView v, WalkMotion motion) {
+    private static int composed(StandaloneHost v, WalkMotion motion) {
         RenderFrame f = v.ui().renderFrame(null, null, 0L);
         SceneTraversal t = new SceneTraversal(W, H, f.scene().keyframes());
         int[] n = {0};
@@ -53,7 +53,7 @@ class MotionCullingTest {
 
     @Test
     void idleDeclaredTransitionsAreCulledOnUnchangedFrames() {
-        try (StandaloneView v = new StandaloneView(cards(600), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(cards(600), W, H, FontResolver.FALLBACK)) {
             assertTrue(v.ui().hasFrame());
             SceneLayer root = v.ui().renderFrame(null, null, 0L).scene().scene().root;
             int declared = composed(v, WalkMotion.ALL_DECLARED);
@@ -74,7 +74,7 @@ class MotionCullingTest {
                 + ".c:nth-child(3n){background:#f00}</style><div id=l>");
         for (int i = 0; i < 600; i++) sb.append("<div class=c></div>");
         sb.append("</div><div><span id=z></span></div>");
-        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -102,7 +102,7 @@ class MotionCullingTest {
                 + "transition:transform 1s linear}.c.m{transform:translateY(10px)}</style><div id=l>");
         for (int i = 0; i < 600; i++) sb.append("<div class=c id=c").append(i).append("></div>");
         sb.append("</div><div><span id=z></span></div>");
-        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -134,7 +134,7 @@ class MotionCullingTest {
      */
     @Test
     void offscreenOnlyChangeStartsTheTransitionEvenWithNothingToRepaint() {
-        try (StandaloneView v = new StandaloneView(cards(600), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(cards(600), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -157,7 +157,7 @@ class MotionCullingTest {
     }
 
     /** 描画器 {@code b} と同じ補間の状態で、新しい描画器がカリングせずに全面に描いた画素。 */
-    private static int[] reference(StandaloneView v, SoftwareRenderBackend b, long t) {
+    private static int[] reference(StandaloneHost v, SoftwareRenderBackend b, long t) {
         v.ui().setPaintOffset("z", 0.5f, 0f); // 利用者の平行移動: 全部を組む（中身の無い節なので絵は同じ）
         try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
             fresh.render(v.ui().renderFrame(null, null, t));
@@ -179,7 +179,7 @@ class MotionCullingTest {
             sb.append(i == 80 ? "<div class='r up' id=m></div>" : "<div class=r></div>");
         }
         sb.append("<div><span id=z></span></div>");
-        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -208,7 +208,7 @@ class MotionCullingTest {
                 + "transform:translate(40px,-1550px) rotate(12deg) scale(1.5)}</style>");
         for (int i = 0; i < 100; i++) sb.append(i == 80 ? "<div class=r id=m></div>" : "<div class=r></div>");
         sb.append("<div><span id=z></span></div>");
-        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             v.frame(1000, b, true);
             int[] ref = reference(v, b, 1000);
@@ -230,7 +230,7 @@ class MotionCullingTest {
      */
     @Test
     void offscreenTargetChangeStartsTheTransitionWhenItHappens() {
-        try (StandaloneView v = new StandaloneView(cards(600), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(cards(600), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);

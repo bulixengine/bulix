@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.paint;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SceneWalkAccess;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
@@ -114,20 +114,20 @@ class SceneDamageTest {
     // ---- 小さな文書 ----
 
     /** {@code html} を描き、{@code change} の後をもう 1 度描いて、変わった画素が範囲に入ることと範囲の割合を返す。 */
-    private static double check(String html, Consumer<StandaloneView> change) {
+    private static double check(String html, Consumer<StandaloneHost> change) {
         return check(html, change, new SceneDamage());
     }
 
-    private static double check(String html, Consumer<StandaloneView> change, SceneDamage damage) {
+    private static double check(String html, Consumer<StandaloneHost> change, SceneDamage damage) {
         return check(html, null, change, damage);
     }
 
     /** {@code prepare}（null 可）の後のフレームを前のフレームにして、{@code change} の後と比べる。 */
-    private static double check(String html, Consumer<StandaloneView> prepare, Consumer<StandaloneView> change,
+    private static double check(String html, Consumer<StandaloneHost> prepare, Consumer<StandaloneHost> change,
                                 SceneDamage damage) {
         int w = 400, h = 300;
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(w, h);
-             StandaloneView v = new StandaloneView(html, w, h, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
             SceneWalker walker = new SceneWalker();
             v.frame(1000L, backend, true);
             assertTrue(SceneWalkAccess.damage(v, damage, walker, 1000L, NOOP).full(), "初回は全面");

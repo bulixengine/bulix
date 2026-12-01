@@ -71,7 +71,7 @@ public class ScrollTranslateTest {
     private record Frame(Map<String, float[]> pos, Map<String, String> body, Map<String, TestItem> items, List<String> hits, int[][] probes,
                          Map<String, String> missing) {}
 
-    private static Frame snapshot(StandaloneView view, int[][] probes) {
+    private static Frame snapshot(StandaloneHost view, int[][] probes) {
         Map<String, TestItem> byId = new HashMap<>();
         List<TestItem> current = TestItems.of(view.ui()); // ヒットテストが読むのと同じリスト
         PaintOffsets offsets = TestItems.offsets(view.ui());
@@ -126,7 +126,7 @@ public class ScrollTranslateTest {
         Random rnd = new Random(seed);
         int[][] probes = new int[8][];
         for (int i = 0; i < probes.length; i++) probes[i] = new int[]{rnd.nextInt(W), rnd.nextInt(H)};
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (var backend = new MutationScenario.NoDraw()) {
             List<Frame> out = new ArrayList<>();
             long now = 1000;
@@ -249,7 +249,7 @@ public class ScrollTranslateTest {
     @Test
     public void stickyTopContainersMoveAsOneNodeOtherStickiesFallBack() {
         // 上の inset だけの sticky を含むコンテナも節にまとめる（貼り付きの増減を sticky の節へ足す。B12）
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try {
             List<String> ids = new ArrayList<>();
             for (TestItem it : TestItems.of(view.ui())) if (synthetic(it.id())) ids.add(it.id());
@@ -259,7 +259,7 @@ public class ScrollTranslateTest {
             view.close();
         }
         // 固定配置は描画用の木で根へ出る（包含ブロックはビューポート）ので、コンテナの中身に入らず、コンテナは節にまとめてよい
-        StandaloneView fx = new StandaloneView(html().replace(".hdr{position:sticky;top:0;background:#fc6}", ".hdr{position:fixed;top:0;background:#fc6}"), W, H, FontResolver.FALLBACK);
+        StandaloneHost fx = new StandaloneHost(html().replace(".hdr{position:sticky;top:0;background:#fc6}", ".hdr{position:fixed;top:0;background:#fc6}"), W, H, FontResolver.FALLBACK);
         try {
             List<String> ids = new ArrayList<>();
             TestItem hdr = null;
@@ -274,7 +274,7 @@ public class ScrollTranslateTest {
         }
         // 下の inset の sticky（式を持たない）を含むコンテナは従来どおり作り直す
         for (String hdr : new String[]{".hdr{position:sticky;top:auto;bottom:0;background:#fc6}"}) {
-            StandaloneView v2 = new StandaloneView(html().replace(".hdr{position:sticky;top:0;background:#fc6}", hdr), W, H, FontResolver.FALLBACK);
+            StandaloneHost v2 = new StandaloneHost(html().replace(".hdr{position:sticky;top:0;background:#fc6}", hdr), W, H, FontResolver.FALLBACK);
             try {
                 List<String> ids = new ArrayList<>();
                 for (TestItem it : TestItems.of(v2.ui())) if (synthetic(it.id())) ids.add(it.id());

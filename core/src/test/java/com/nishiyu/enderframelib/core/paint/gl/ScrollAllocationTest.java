@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ class ScrollAllocationTest {
 
     @Test
     void wheelTargetSearchDoesNotAllocatePerAncestor() throws Exception {
-        try (StandaloneView v = new StandaloneView(GpuBaselineTest.doc("showcase"), 800, 600, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(GpuBaselineTest.doc("showcase"), 800, 600, FontResolver.FALLBACK)) {
             v.ui().flushInvalidation();
             v.mouseMove(50, 50);
             for (int i = 0; i < 600; i++) { v.scroll(0, (i & 1) == 0 ? 1 : -1); v.ui().flushInvalidation(); }

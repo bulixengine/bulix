@@ -95,7 +95,7 @@ public class ColorEmojiTest {
     private static int[] shot(String body) {
         String html = "<html><body style='margin:0;background:#fff'><div style='position:absolute;left:10px;top:10px'>"
                 + body + "</div></body></html>";
-        StandaloneView view = new StandaloneView(html, W, H);
+        StandaloneHost view = new StandaloneHost(html, W, H);
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, backend, true);
             return backend.pixmap().pixels().clone();

@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.bench;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 
 /**
- * 実フレームの経路（{@link StandaloneView#frame}）を回して、段ごとの内訳を表にする。
+ * 実フレームの経路（{@link StandaloneHost#frame}）を回して、段ごとの内訳を表にする。
  * JMH が「ある段を孤立させて」測るのに対し、こちらは「本番の経路でどの段がいくらか」を見るためのもの。
  *
  * <pre>
@@ -44,7 +44,7 @@ public final class PipelineProfileMain {
         }
         int warmup = Math.max(10, Math.min(120, frames / 2));
 
-        StandaloneView view = new StandaloneView(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
+        StandaloneHost view = new StandaloneHost(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
         HtmlText target = mode.equals("text") ? findText(view, doc) : null;
         if (mode.equals("text") && target == null) {
             throw new IllegalStateException("変更対象の文字ノードが見つからない: " + doc);
@@ -79,12 +79,12 @@ public final class PipelineProfileMain {
         }
     }
 
-    private static void disturb(StandaloneView view, HtmlText target, EngineView.InvalidationLevel level, String text) {
+    private static void disturb(StandaloneHost view, HtmlText target, EngineView.InvalidationLevel level, String text) {
         if (target != null) target.setData(text);
         if (level != null) view.ui().markInvalidation(level);
     }
 
-    private static HtmlText findText(StandaloneView view, String doc) {
+    private static HtmlText findText(StandaloneHost view, String doc) {
         HtmlNode el = doc.equals(Workloads.LARGE_LIST) ? view.root().getElementById("item-250") : view.root().querySelector("p");
         if (el == null) {
             for (String sel : new String[]{"td", "label", "button", "li", "span", "b", "div"}) {

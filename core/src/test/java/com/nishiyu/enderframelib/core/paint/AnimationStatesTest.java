@@ -111,7 +111,7 @@ class AnimationStatesTest {
      */
     @Test
     void driverSweepsOnStructureChangeWithoutWallClock() {
-        try (com.nishiyu.enderframelib.common.StandaloneView v = new com.nishiyu.enderframelib.common.StandaloneView(
+        try (com.nishiyu.enderframelib.common.StandaloneHost v = new com.nishiyu.enderframelib.common.StandaloneHost(
                 "<html><body style='margin:0'><div id=a style='height:10px;background:#000'></div>"
                         + "<div id=b style='height:10px;background:#000'></div></body></html>", 100, 100,
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK)) {

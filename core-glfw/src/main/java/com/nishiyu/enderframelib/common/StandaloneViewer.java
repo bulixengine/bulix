@@ -42,7 +42,7 @@ public final class StandaloneViewer {
      * HTML ファイル／URL を使わず、空の文書（{@code about:blank}）から単体ビューアを起動する。
      * 先頭が {@code width height [resizable]} でなければ既定値（1280×800・リサイズ可）を補う。
      */
-    public static void launchEmpty(String[] args, java.util.function.Consumer<StandaloneView> setup) throws Exception {
+    public static void launchEmpty(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         java.util.List<String> a = new java.util.ArrayList<>();
         a.add("about:blank");
         boolean sized = args.length >= 2 && args[0].matches("[0-9]+") && args[1].matches("[0-9]+");
@@ -69,7 +69,7 @@ public final class StandaloneViewer {
      * {@link #main} と同じ。文書を読み込んだ直後に {@code setup} を 1 度呼ぶので、Java から DOM・タイマー・イベントを仕込める
      * （窓でも {@code --png} でも呼ばれる）。
      */
-    public static void launch(String[] args, java.util.function.Consumer<StandaloneView> setup) throws Exception {
+    public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         if (args.length < 1) {
             System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable]");
             System.exit(2);
@@ -108,7 +108,7 @@ public final class StandaloneViewer {
         String html = load(source);
         FontSources fonts = installFonts(source);
         if (png != null) {
-            StandaloneView view = new StandaloneView(html, w, h);
+            StandaloneHost view = new StandaloneHost(html, w, h);
             setup.accept(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
                 cpu.images(ImageProvider.web()).scene3dWorlds(view.scene3d()::world); // <scene-3d> を描く（GPU 無しはソフトウェアのラスタライザ）
@@ -133,12 +133,12 @@ public final class StandaloneViewer {
     }
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
-    public static void show(String html, int w, int h, java.util.function.Consumer<StandaloneView> setup) {
+    public static void show(String html, int w, int h, java.util.function.Consumer<StandaloneHost> setup) {
         show(html, w, h, false, setup);
     }
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
-    public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneView> setup) {
+    public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
         run(html, w, h, resizable, installFonts(""), setup);
     }
 
@@ -168,10 +168,10 @@ public final class StandaloneViewer {
         return Files.readString(Path.of(source), StandardCharsets.UTF_8);
     }
 
-    private static void run(String html, int w, int h, boolean resizable, FontSources fonts, java.util.function.Consumer<StandaloneView> setup) {
+    private static void run(String html, int w, int h, boolean resizable, FontSources fonts, java.util.function.Consumer<StandaloneHost> setup) {
         ImageProvider.Web images = ImageProvider.web();
         try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(w, h, 1f, true, "EnderFrameLib", resizable)) {
-            StandaloneView view = new StandaloneView(html, w, h).images(images);
+            StandaloneHost view = new StandaloneHost(html, w, h).images(images);
             gl.images(images).clearColor(0xFFFFFFFF).scene3dWorlds(view.scene3d()::world);
             setup.accept(view);
             long window = gl.windowHandle();

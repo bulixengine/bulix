@@ -68,7 +68,7 @@ class CompiledDeclarationsTest {
         // 後の宣言が前のロングハンドを消す・無効な宣言は先行値を残す・全域キーワードは算出で解ける
         String css = "div { margin-top: 5px; margin: 1px 2px } div { background-color: red } div { background-color: nope }"
                 + " div { padding: 1 2 3 4 5 6 } p { width: inherit }";
-        com.nishiyu.enderframelib.common.StandaloneView v = new com.nishiyu.enderframelib.common.StandaloneView(
+        com.nishiyu.enderframelib.common.StandaloneHost v = new com.nishiyu.enderframelib.common.StandaloneHost(
                 "<style>" + css + "</style><div id=a><p id=b>x</p></div>", 300, 200,
                 com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
         v.ui().flushInvalidation();

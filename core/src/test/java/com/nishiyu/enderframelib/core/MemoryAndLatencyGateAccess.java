@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 
 import java.io.IOException;
@@ -18,9 +18,9 @@ public final class MemoryAndLatencyGateAccess {
     }
 
     /** ゲートの子 JVM と同じ手順で {@code scenario} を {@code count} 回進める（open 以外）。 */
-    public static void steps(StandaloneView view, String doc, String scenario, int count, long[] now, RenderBackend backend) {
+    public static void steps(StandaloneHost view, String doc, String scenario, int count, long[] now, RenderBackend backend) {
         MemoryAndLatencyGate.ScenarioTarget t = MemoryAndLatencyGate.ScenarioTarget.find(view, doc);
-        StandaloneView[] holder = {view};
+        StandaloneHost[] holder = {view};
         for (int i = 0; i < count; i++) MemoryAndLatencyGate.step(scenario, holder, backend, t, now, i, null, false);
     }
 }

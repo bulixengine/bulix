@@ -41,7 +41,7 @@ class AnchorScrollFollowTest {
     /** 候補の無い箱も、スクロールしたアンカーと一緒に動く（スクロールだけの更新で、中身の節を動かして済ませる経路でも）。 */
     @Test
     void fixedBoxFollowsItsScrolledAnchor() {
-        try (StandaloneView sv = new StandaloneView(doc(50, false), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(doc(50, false), W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -62,7 +62,7 @@ class AnchorScrollFollowTest {
      */
     @Test
     void scrollReselectsTheFallbackOnlyWhenTheChosenOneOverflows() {
-        try (StandaloneView sv = new StandaloneView(doc(250, true), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost sv = new StandaloneHost(doc(250, true), W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend live = new SoftwareRenderBackend(W, H, 1f);
             long now = 1000;
             sv.frame(now, live, true);
@@ -83,7 +83,7 @@ class AnchorScrollFollowTest {
     /** 覚えたスクロール量はビューの履歴なので、全体の作り直し（{@code RELAYOUT}）をまたいでも候補が変わらない。 */
     @Test
     void rememberedScrollSurvivesAFullRebuild() {
-        try (StandaloneView sv = new StandaloneView(doc(250, true), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost sv = new StandaloneHost(doc(250, true), W, H, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             sv.frame(now, be, true);
@@ -101,7 +101,7 @@ class AnchorScrollFollowTest {
     /** スクロールした後で箱を作り始めた（display: none から戻した）ときは再計算点: 今のスクロール量で候補を選ぶ。 */
     @Test
     void boxGeneratedWhileScrolledChoosesWithTheCurrentScroll() {
-        try (StandaloneView sv = new StandaloneView(doc(250, true), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost sv = new StandaloneHost(doc(250, true), W, H, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             long now = 1000;
             sv.frame(now, be, true);
@@ -116,19 +116,19 @@ class AnchorScrollFollowTest {
         }
     }
 
-    private static void scroll(StandaloneView sv, float y) {
+    private static void scroll(StandaloneHost sv, float y) {
         sv.ui().scrollState().setScroll(sv.ui().findNode("sc"), 0f, y);
         sv.ui().requestScrollReposition();
     }
 
-    private static float y(StandaloneView sv, String id) {
+    private static float y(StandaloneHost sv, String id) {
         TestBoxes.Box b = TestBoxes.find(TestBoxes.root(sv.ui()), id);
         if (b == null) throw new AssertionError(id + " が無い");
         return b.y();
     }
 
     /** ビューの面が、同じスクロール量・同じ覚えたスクロール量からゼロから組んで描いた面と画素で一致すること。 */
-    private static void assertSamePixels(String what, StandaloneView sv, SoftwareRenderBackend live) {
+    private static void assertSamePixels(String what, StandaloneHost sv, SoftwareRenderBackend live) {
         EngineView ui = sv.ui();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);

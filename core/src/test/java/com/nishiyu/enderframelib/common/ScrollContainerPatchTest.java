@@ -32,7 +32,7 @@ class ScrollContainerPatchTest {
 
     @Test
     void nestedScrollContainersMatchLinearAndPreserveScene() {
-        StandaloneView view = new StandaloneView(html(), W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try (var backend = new MutationScenario.NoDraw()) {
             long now = 1000;
             view.frame(now, backend, true);

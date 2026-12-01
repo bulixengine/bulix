@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.common.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -33,7 +33,7 @@ class FrameCullingTest {
     }
 
     /** {@code v} の今の状態を新しい描画器で全面に描いた画素（{@code unculled} なら利用者の平行移動でカリングを切る）。 */
-    private static int[] paint(StandaloneView v, boolean unculled, long t) {
+    private static int[] paint(StandaloneHost v, boolean unculled, long t) {
         EngineView ui = v.ui();
         if (unculled) ui.setPaintOffset("z", 0.5f, 0f); // 中身の無い節: 描く絵は同じで、組む列は全部
         try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
@@ -44,18 +44,18 @@ class FrameCullingTest {
         }
     }
 
-    private static float scrollY(StandaloneView v) {
+    private static float scrollY(StandaloneHost v) {
         return (float) v.ui().dynamicState().scroll.snapshot().values().stream().mapToDouble(xy -> xy[1]).max().orElse(0);
     }
 
-    private static int composedCount(StandaloneView v, long t) {
+    private static int composedCount(StandaloneHost v, long t) {
         return TestItems.drawn(v.ui().renderFrame(null, null, t)).size();
     }
 
     @Test
     void longListsComposeOnlyTheVisibleChunks() {
         for (boolean inner : new boolean[]{false, true}) {
-            try (StandaloneView v = new StandaloneView(list(2000, inner), W, H, FontResolver.FALLBACK)) {
+            try (StandaloneHost v = new StandaloneHost(list(2000, inner), W, H, FontResolver.FALLBACK)) {
                 int all = TestItems.of(v.ui()).size();
                 int culled = composedCount(v, 0);
                 assertTrue(culled * 20 < all, (inner ? "内側" : "文書") + ": 見えるチャンクだけ " + culled + " / " + all);
@@ -74,7 +74,7 @@ class FrameCullingTest {
 
     @Test
     void scrollingRecomposesAndMatchesAFreshUnculledPaint() {
-        try (StandaloneView v = new StandaloneView(list(600, true), W, H, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(list(600, true), W, H, FontResolver.FALLBACK);
              SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
             long t = 1000;
             v.frame(t, b, true);
@@ -106,7 +106,7 @@ class FrameCullingTest {
             sb.append(cases[ci]);
             for (int i = 0; i < 200; i++) sb.append("<div style='height:20px'></div>"); // 背景なし（後の兄弟が影の上を塗らない）
             sb.append("<div><span id=z></span></div>");
-            try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK)) {
+            try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
                 assertTrue(v.ui().hasFrame()); // シーンを組んでから（スクロールの当たりはシーンで取る）
                 v.input().scrolling().wheel(20, 20, 0, -11); // 文書を 330px（1 段 30px）
                 v.ui().flushInvalidation();
@@ -137,7 +137,7 @@ class FrameCullingTest {
             sb.append("</div>");
         }
         sb.append("</div><div><span id=z></span></div>");
-        try (StandaloneView v = new StandaloneView(sb.toString(), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
             assertTrue(v.ui().hasFrame());
             for (int step = 0; step < 6; step++) {
                 v.input().scrolling().wheel(20, 20, 0, -10); // 300px ずつ（1 つ目の見出しは貼り付いたまま、行は何チャンクも先）
@@ -149,7 +149,7 @@ class FrameCullingTest {
 
     @Test
     void userPaintOffsetsComposeEverything() {
-        try (StandaloneView v = new StandaloneView(list(400, false), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(list(400, false), W, H, FontResolver.FALLBACK)) {
             EngineView ui = v.ui();
             int all = TestItems.of(ui).size();
             ui.setPaintOffset("z", 1f, 0f);

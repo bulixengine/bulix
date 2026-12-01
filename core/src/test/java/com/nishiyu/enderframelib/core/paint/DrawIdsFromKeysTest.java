@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
@@ -32,7 +32,7 @@ class DrawIdsFromKeysTest {
     void realDocumentLayersCarryKeysButNoIdStrings() throws Exception {
         int layers = 0, entries = 0;
         for (String name : RealDocumentFramesTest.DOCS) {
-            try (StandaloneView v = new StandaloneView(RealDocumentFramesTest.html(name), RealDocumentFramesTest.W, RealDocumentFramesTest.H,
+            try (StandaloneHost v = new StandaloneHost(RealDocumentFramesTest.html(name), RealDocumentFramesTest.W, RealDocumentFramesTest.H,
                     FontResolver.FALLBACK)) {
                 var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
                 DrawOps.Cursor c = new DrawOps.Cursor();
@@ -69,7 +69,7 @@ class DrawIdsFromKeysTest {
                 + "#d{width:200px;height:20px;border-top:4px dotted #345}"
                 + "#t{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"
                 + "</style><div id=c></div><div id=d></div><div id=t></div>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             List<TestItem> items = TestItems.of(v.ui());
             Set<String> ids = new HashSet<>();
             for (TestItem it : items) if (it.id() != null) ids.add(it.id());
@@ -88,7 +88,7 @@ class DrawIdsFromKeysTest {
     @Test
     void canvasBackgroundKeepsItsIdAndIsKeyedToTheSourceNode() {
         String html = "<style>body{margin:0;background:#224;transition:background-color 1s}</style><body><p>x</p></body>";
-        try (StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             TestItem canvas = TestItems.of(v.ui()).stream().filter(i -> "bg_root".equals(i.id())).findFirst().orElseThrow();
             assertEquals(PaintParts.CANVAS_BG, PaintKeys.partOrdinalOf(canvas.key()), "キャンバスの背景は自分の部品の番号");
             assertTrue(PaintKeys.nodeHandleOf(canvas.key()) > 0, "背景を譲った節の番号の鍵（補間の状態・除く節はその節で引く）");

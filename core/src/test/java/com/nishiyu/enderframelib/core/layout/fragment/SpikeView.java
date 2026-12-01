@@ -74,7 +74,7 @@ final class SpikeView {
                 .frame(doc.root, null, vw, vh);
     }
 
-    /** 旧経路（{@code StandaloneView}）を描画なしで回すためのバックエンド（比較・A/B 用）。 */
+    /** 旧経路（{@code StandaloneHost}）を描画なしで回すためのバックエンド（比較・A/B 用）。 */
     static final class NullBackend implements com.nishiyu.enderframelib.core.paint.RenderBackend {
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) { }
         @Override public com.nishiyu.enderframelib.core.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }

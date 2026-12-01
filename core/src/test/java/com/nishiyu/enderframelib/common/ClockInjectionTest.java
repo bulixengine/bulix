@@ -32,7 +32,7 @@ class ClockInjectionTest {
     /** 既定は実時計（単調に進む）。コアが時刻を読む入口はここだけ。 */
     @Test
     void defaultClockIsTheSystemClock() {
-        try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK)) {
             assertEquals(Clock.SYSTEM, v.ui().clock());
             long a = Clock.SYSTEM.nanos();
             assertTrue(Clock.SYSTEM.nanos() >= a);
@@ -48,7 +48,7 @@ class ClockInjectionTest {
     @Test
     void resizeThrottleFollowsTheInjectedClock() {
         Clock.Manual clock = new Clock.Manual();
-        try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.clock(clock);
             // レイアウトの前後で時計を進めて「重いレイアウト」を作る: 開始時刻・終了時刻を時計から取る
@@ -71,7 +71,7 @@ class ClockInjectionTest {
     @Test
     void frozenClockNeverThrottlesResize() {
         for (int i = 0; i < 50; i++) {
-            try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
                  var be = new MutationScenario.NoDraw()) {
                 ResizeSettle.freezeClock(v);
                 v.frame(1000, be, true);
@@ -89,7 +89,7 @@ class ClockInjectionTest {
     @Test
     void layoutCostIsMeasuredWithTheInjectedClock() {
         Clock.Manual clock = new Clock.Manual(777L);
-        try (StandaloneView v = new StandaloneView(HTML, 200, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(HTML, 200, 100, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.clock(clock);
             v.resize(240, 100);
@@ -109,12 +109,12 @@ class ClockInjectionTest {
             + "</body></html>";
 
     /** 時計を {@code t} まで進めて、その時刻のフレームを出す（ホストが時刻を握る形）。 */
-    private static void at(StandaloneView v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
+    private static void at(StandaloneHost v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
         clock.advanceMillis(t - clock.millis());
         v.frame(t, be, false);
     }
 
-    private static void click(StandaloneView v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
+    private static void click(StandaloneHost v, MutationScenario.NoDraw be, Clock.Manual clock, long t) {
         v.mouseMove(10, 10);
         at(v, be, clock, t);
         v.mouseButton(true);
@@ -127,7 +127,7 @@ class ClockInjectionTest {
     void doubleClickFollowsTheInjectedClock() {
         for (long gap : new long[] {1000, 100}) {
             Clock.Manual clock = new Clock.Manual();
-            try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(INPUT, 160, 100, FontResolver.FALLBACK);
                  var be = new MutationScenario.NoDraw()) {
                 v.clock(clock);
                 List<String> log = new ArrayList<>();
@@ -144,7 +144,7 @@ class ClockInjectionTest {
     @Test
     void pointerMoveThrottleFollowsTheInjectedClock() {
         Clock.Manual clock = new Clock.Manual();
-        try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(INPUT, 160, 100, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.clock(clock);
             List<Double> moves = new ArrayList<>();
@@ -162,7 +162,7 @@ class ClockInjectionTest {
     @Test
     void inputEventTimeStampIsTheInjectedTime() {
         Clock.Manual clock = new Clock.Manual();
-        try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+        try (StandaloneHost v = new StandaloneHost(INPUT, 160, 100, FontResolver.FALLBACK);
              var be = new MutationScenario.NoDraw()) {
             v.clock(clock);
             List<Double> stamps = new ArrayList<>();
@@ -179,7 +179,7 @@ class ClockInjectionTest {
         List<List<Float>> runs = new ArrayList<>();
         for (long origin : new long[] {0, 10_000}) {
             Clock.Manual clock = new Clock.Manual();
-            try (StandaloneView v = new StandaloneView(INPUT, 160, 100, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(INPUT, 160, 100, FontResolver.FALLBACK);
                  var be = new MutationScenario.NoDraw()) {
                 v.clock(clock);
                 at(v, be, clock, origin);

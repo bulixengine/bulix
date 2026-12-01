@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +15,7 @@ import java.net.URI;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Minecraft も OpenGL も無しで、ホバー・スクロール・トランジション・HTTP 画像が動くことを確かめる。 */
-class StandaloneViewTest {
+class StandaloneHostTest {
 
     private static final String HOVER = "<html><head><style>"
             + "#b{position:absolute;left:10px;top:10px;width:50px;height:50px;background:#ff0000}"
@@ -27,7 +27,7 @@ class StandaloneViewTest {
 
     @Test
     void hoverChangesTheColor() {
-        StandaloneView view = new StandaloneView(HOVER, 100, 100);
+        StandaloneHost view = new StandaloneHost(HOVER, 100, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             assertTrue(view.frame(1000, cpu, true));
             assertEquals(0xFF0000, rgb(cpu, 30, 30));
@@ -45,7 +45,7 @@ class StandaloneViewTest {
 
     @Test
     void idleViewDoesNotRedraw() {
-        StandaloneView view = new StandaloneView(HOVER, 100, 100);
+        StandaloneHost view = new StandaloneHost(HOVER, 100, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(1000, cpu, true);
             assertFalse(view.needsFrame());
@@ -58,7 +58,7 @@ class StandaloneViewTest {
         String html = "<html><head><style>"
                 + "#b{position:absolute;left:0;top:0;width:50px;height:50px;background:#000000;transition:background-color 1000ms linear}"
                 + "#b:hover{background:#ffffff}</style></head><body style='margin:0'><div id='b'></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 60, 60);
+        StandaloneHost view = new StandaloneHost(html, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             view.frame(0, cpu, true);
             view.mouseMove(10, 10);
@@ -77,7 +77,7 @@ class StandaloneViewTest {
     void wheelScrollsTheContainer() {
         String html = "<html><body style='margin:0'><div id='s' style='position:absolute;left:0;top:0;width:100px;height:100px;overflow-y:scroll'>"
                 + "<div style='height:50px;background:#ff0000'></div><div style='height:400px;background:#00ff00'></div></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 100, 100);
+        StandaloneHost view = new StandaloneHost(html, 100, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(0, cpu, true);
             assertEquals(0xFF0000, rgb(cpu, 20, 20));
@@ -91,13 +91,13 @@ class StandaloneViewTest {
     }
 
 /** スクロールの減速と transition が済むまで、フレームを進める。 */
-private static void settle(StandaloneView v, SoftwareRenderBackend cpu, long from) {
+private static void settle(StandaloneHost v, SoftwareRenderBackend cpu, long from) {
     long t = from;
     for (int i = 0; i < 60 && v.needsFrame(); i++) v.frame(t += 50, cpu, false);
     v.frame(t + 2000, cpu, false);
 }
 
-private static void click(StandaloneView v, SoftwareRenderBackend cpu, double x, double y, long now) {
+private static void click(StandaloneHost v, SoftwareRenderBackend cpu, double x, double y, long now) {
         v.mouseMove(x, y);
         v.frame(now, cpu, false);
         v.mouseButton(true);
@@ -110,7 +110,7 @@ private static void click(StandaloneView v, SoftwareRenderBackend cpu, double x,
         String html = "<html><body style='margin:0'><details id='d' style='position:absolute;left:0;top:0;width:100px'>"
                 + "<summary style='height:30px;background:#ff0000'>Q</summary>"
                 + "<div style='height:40px;background:#00ff00'></div></details></body></html>";
-        StandaloneView view = new StandaloneView(html, 100, 100);
+        StandaloneHost view = new StandaloneHost(html, 100, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(0, cpu, true);
             assertEquals(0, rgb(cpu, 50, 50), "閉じていると中身は出ない");
@@ -127,7 +127,7 @@ private static void click(StandaloneView v, SoftwareRenderBackend cpu, double x,
                 + "<a href='#t' style='display:block;height:20px;background:#0000ff'>go</a>"
                 + "<div style='height:300px;background:#ff0000'></div>"
                 + "<div id='t' style='height:200px;background:#00ff00'></div></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 100, 100);
+        StandaloneHost view = new StandaloneHost(html, 100, 100);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(0, cpu, true);
             assertEquals(0x0000FF, rgb(cpu, 20, 5));

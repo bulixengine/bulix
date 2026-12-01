@@ -25,7 +25,7 @@ class InputToDisplayLatencyTest {
     @Test
     void hoverIsDrawnInTheSameFrameThatReceivedTheInput() {
         SoftwareRenderBackend b = new SoftwareRenderBackend(300, 300, 1f);
-        StandaloneView v = new StandaloneView(HTML, 300, 300, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 300, 300, FontResolver.FALLBACK);
         assertTrue(v.frame(1000, b, true));
         assertEquals(0x0000FF, px(b, 10, 10), "ホバー前");
 
@@ -40,7 +40,7 @@ class InputToDisplayLatencyTest {
     @Test
     void hoverOutIsAlsoDrawnInTheSameFrame() {
         SoftwareRenderBackend b = new SoftwareRenderBackend(300, 300, 1f);
-        StandaloneView v = new StandaloneView(HTML, 300, 300, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost(HTML, 300, 300, FontResolver.FALLBACK);
         v.frame(1000, b, true);
         v.mouseMove(10, 10);
         v.frame(1016, b, false);

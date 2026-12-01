@@ -41,14 +41,14 @@ class TwoSurfacesIsolationTest {
     /** 1 つの面の描画（面を作るのも、各フレームも、その面の文脈の中で行う）。 */
     private static final class Surface implements AutoCloseable {
         final EngineContext ctx;
-        final StandaloneView view;
+        final StandaloneHost view;
         final SoftwareRenderBackend backend = new SoftwareRenderBackend(W, H, 1f);
         long now = 1000;
 
         Surface(EngineContext ctx) {
             this.ctx = ctx;
-            StandaloneView[] v = new StandaloneView[1];
-            EngineContext.runWith(ctx, () -> v[0] = new StandaloneView(DOC, W, H, FontResolver.FALLBACK));
+            StandaloneHost[] v = new StandaloneHost[1];
+            EngineContext.runWith(ctx, () -> v[0] = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK));
             this.view = v[0];
         }
 

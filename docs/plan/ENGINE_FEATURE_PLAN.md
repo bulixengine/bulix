@@ -308,7 +308,7 @@ UI ライブラリが選ばれる理由の多くはエンジンの外にある�
 
 **現状（2026-11-28 の実コード）**:
 - 公開の `api.scene3d.Scene3DController` は int のノード番号で命令する形（形は箱と球・glTF、追加ライト 8 灯まで、Bloom、オービット）。
-- Three.js 風の API（`Object3D`・`Mesh`・`Material` ほか）は `core/demo/java/.../demo/three` だけにあり配布物に入らない（S5 で降格）。`StandaloneView` の内部に依存し、`System.nanoTime` を読み（時刻の注入の規則に反する）、hover を 16 ms の `setInterval` でポーリングする。
+- Three.js 風の API（`Object3D`・`Mesh`・`Material` ほか）は `core/demo/java/.../demo/three` だけにあり配布物に入らない（S5 で降格）。`StandaloneHost`（M4-4b より前は `StandaloneView`）の内部に依存し、`System.nanoTime` を読み（時刻の注入の規則に反する）、hover を 16 ms の `setInterval` でポーリングする。
 - 土台: オフヒープ SoA の `Scene3DArena`・インスタンスのバッチ・GGX の PBR・BVH のレイキャスト・Bloom・ソフトウェアのラスタライザ（`SoftwareScene3DRasterizer`）と RHI のレンダラ（`Scene3DRenderer`）。一致は許容差つき（`Scene3DSoftwareParityTest`: ソフトウェアと GL は差の平均 `< 0.5`・差が 2 を超える画素 `< 0.5%`・最大差 `≤ 24`、GL と Vulkan は最大差 `≤ 4`）。
 - 穴: `<ui-panel-3d>` はタグの登録だけ・glTF のアニメーション・スキン・モーフが無い・テクスチャはベースカラーだけ・照明を表示空間（sRGB）で計算している・正投影・影・IBL・法線マップ・霧・線・点が無い・変更の検知がノードごとの `FLAG_DIRTY` と `changeCount` の合算の 2 本立て。
 

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareScene3DRasterizer;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -20,19 +20,19 @@ class Scene3DDeclarativeTest {
             + "<mesh-3d id='hero' shape='box' size='1.5' color='#ff0000' position='0 0 0'></mesh-3d>"
             + "</scene-3d>";
 
-    private static StandaloneView view(String html) {
-        StandaloneView v = new StandaloneView("<div>" + html + "</div>", 200, 200, FontResolver.FALLBACK);
+    private static StandaloneHost view(String html) {
+        StandaloneHost v = new StandaloneHost("<div>" + html + "</div>", 200, 200, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
         return v;
     }
 
-    private static Scene3DWorld world(StandaloneView v) {
+    private static Scene3DWorld world(StandaloneHost v) {
         Scene3DWorld w = v.ui().scene3d().byElementId("s");
         assertNotNull(w, "scene-3d の世界ができている");
         return w;
     }
 
-    private static void set(StandaloneView v, String id, String attr, String value) {
+    private static void set(StandaloneHost v, String id, String attr, String value) {
         HtmlNode n = v.ui().findNode(id);
         assertNotNull(n, id);
         com.nishiyu.enderframelib.core.dom.node.DomUtils.updateAttribute(n, attr, value, false);
@@ -42,7 +42,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void childrenBecomeNodesCameraAndLights() {
-        StandaloneView v = view(SCENE);
+        StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
         assertEquals(1, w.arena().aliveCount(), "mesh-3d が 1 ノード");
         assertEquals(4f, w.camera().eyeZ(), 1e-5f);
@@ -64,7 +64,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void noChangeMeansNoWorldChange() {
-        StandaloneView v = view(SCENE);
+        StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
         long before = w.changeCount();
         v.ui().requestRestyle();
@@ -75,7 +75,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void anAttributeChangeUpdatesOnlyThatNode() {
-        StandaloneView v = view(SCENE);
+        StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
         long meshes = w.geometry().version();
         set(v, "hero", "position", "1.5 0 0");
@@ -89,7 +89,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void changingTheSameShapeBackAndForthDoesNotGrowThePools() {
-        StandaloneView v = view(SCENE);
+        StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
         set(v, "hero", "color", "#00ff00");
         int materials = w.materials().count();
@@ -103,7 +103,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void pointLightsAndSpotsFillTheExtraLightList() {
-        StandaloneView v = view("<scene-3d id='s' style='width:64px;height:64px'>"
+        StandaloneHost v = view("<scene-3d id='s' style='width:64px;height:64px'>"
                 + "<light-3d type='point' position='1 2 3' color='#ff0000' intensity='4' range='9'></light-3d>"
                 + "<light-3d type='spot' position='0 3 0' direction='0 -1 0' inner='10' outer='20'></light-3d>"
                 + "</scene-3d>");
@@ -118,7 +118,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void groupsMoveTheirChildrenAndRemovedElementsAreFreed() {
-        StandaloneView v = view("<scene-3d id='s' style='width:64px;height:64px' data-background='#000000'>"
+        StandaloneHost v = view("<scene-3d id='s' style='width:64px;height:64px' data-background='#000000'>"
                 + "<camera-3d position='0 0 6'></camera-3d>"
                 + "<group-3d id='g' position='1 0 0'>"
                 + "<mesh-3d id='a' shape='sphere' radius='0.4'></mesh-3d>"
@@ -145,7 +145,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void invalidAttributesFallBackToDefaultsWithoutThrowing() {
-        StandaloneView v = view("<scene-3d id='s' style='width:64px;height:64px'>"
+        StandaloneHost v = view("<scene-3d id='s' style='width:64px;height:64px'>"
                 + "<camera-3d position='a b c' fov='wide'></camera-3d>"
                 + "<mesh-3d shape='teapot' size='x y' color='nonsense' position='1 2'></mesh-3d>"
                 + "<mesh-3d src='not-a-model'></mesh-3d>"
@@ -160,7 +160,7 @@ class Scene3DDeclarativeTest {
     void anImageAttributeTexturesTheMesh() throws Exception {
         byte[] png = com.nishiyu.enderframelib.core.raster.PngEncoder.encode(2, 1, new int[]{0xFFFF0000, 0xFF0000FF});
         String uri = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png);
-        StandaloneView v = view("<scene-3d id='s' style='width:64px;height:64px' data-background='#000000'>"
+        StandaloneHost v = view("<scene-3d id='s' style='width:64px;height:64px' data-background='#000000'>"
                 + "<camera-3d position='0 0 3.2'></camera-3d>"
                 + "<light-3d type='ambient' color='#ffffff' intensity='1'></light-3d>"
                 + "<mesh-3d shape='box' size='2 2 0.2' unlit texture='" + uri + "'></mesh-3d></scene-3d>");
@@ -172,7 +172,7 @@ class Scene3DDeclarativeTest {
 
     @Test
     void aSceneThatDisappearsDropsItsSyncState() {
-        StandaloneView v = view(SCENE);
+        StandaloneHost v = view(SCENE);
         world(v);
         HtmlNode s = v.ui().findNode("s");
         s.parent.removeChild(s);
@@ -184,7 +184,7 @@ class Scene3DDeclarativeTest {
     /** シーンの無い文書は、節が新しく作られないかぎり文書を歩かない。あとから入れた scene-3d は次のフレームで拾う。 */
     @Test
     void aSceneAddedLaterIsPickedUpAfterSceneLessFrames() {
-        StandaloneView v = view("<p id='p'>no scene yet</p>");
+        StandaloneHost v = view("<p id='p'>no scene yet</p>");
         for (int i = 0; i < 3; i++) { // シーンの無いフレームを重ねる（走査を省く状態にする）
             v.ui().requestRestyle();
             v.ui().flushInvalidation();

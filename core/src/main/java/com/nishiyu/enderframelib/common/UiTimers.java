@@ -152,7 +152,7 @@ public final class UiTimers {
     }
 
     /**
-     * 時計の差し替え（{@code StandaloneView#clock}）: 別の時計の時刻は比べられないので、待っているタイマーの時刻を {@code deltaMs} だけ
+     * 時計の差し替え（{@code StandaloneHost#clock}）: 別の時計の時刻は比べられないので、待っているタイマーの時刻を {@code deltaMs} だけ
      * ずらし、残りの待ち時間を保つ。
      */
     public void shiftClock(long deltaMs) {

@@ -74,6 +74,17 @@ public final class Scene3DWorlds {
         return new Pick(worldId, r.baseId() + "_scene", hit);
     }
 
+    /**
+     * 当たった層が、マウスでカメラを回せる {@code <scene-3d>}（{@code data-orbit="true"} / {@code "1"}、または世界の
+     * {@link Scene3DWorld#orbitControls()}）なら、その世界（M4-4b で {@code StandaloneView} から移した。回すのは {@link InputRouter}）。
+     */
+    public Scene3DWorld orbitTarget(SceneHit hit) {
+        if (hit == null || hit.node() == null || !Scene3DTags.isScene(hit.node().tag)) return null;
+        Scene3DWorld w = world(hit.node().nodeId()); // nodeId は int なので、long の口で引く（Map#get へ直接渡すと Integer になり当たらない）
+        String orbit = hit.layer().values().attr("data-orbit");
+        return w != null && ("true".equalsIgnoreCase(orbit) || "1".equals(orbit) || w.orbitControls()) ? w : null;
+    }
+
     /** {@link #pick} の結果: どの {@code <scene-3d>}（世界の nodeId・表示項目の id）の、どのメッシュに当たったか。 */
     public record Pick(long worldId, String itemId, Raycaster3D.Hit hit) {
     }

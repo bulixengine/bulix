@@ -127,7 +127,7 @@ public class BitmapEmojiTest {
     private static int[] renderEmoji(String family, String extraStyle) {
         String html = "<html><body style='margin:0;background:#fff'><div style='position:absolute;left:20px;top:20px;"
                 + extraStyle + "'><span style=\"font-family:'" + family + "';font-size:40px;color:#000\">😀</span></div></body></html>";
-        StandaloneView view = new StandaloneView(html, 120, 120);
+        StandaloneHost view = new StandaloneHost(html, 120, 120);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(120, 120, 1f)) {
             view.frame(1000, cpu, true);
             return cpu.pixmap().pixels().clone();

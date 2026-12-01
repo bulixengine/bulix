@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.nishiyu.enderframelib.common.Keys;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -25,7 +25,7 @@ class PartialRepaintOutsideSceneTest {
                 + "#o{position:absolute;left:20px;top:90px;width:60px;height:30px;background:#36c}</style>"
                 + "<input id=f value='hello caret world'><div id=o></div>";
         try (PartialRepaintRealDocumentsTest.Twin twin = new PartialRepaintRealDocumentsTest.Twin(W, H);
-             StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             v.frame(t, twin, true);
             v.mouseMove(200, 34);
@@ -49,9 +49,9 @@ class PartialRepaintOutsideSceneTest {
         String html = "<style>body{margin:0}#a{position:absolute;left:10px;top:10px;width:80px;height:50px;background:#c33}"
                 + "#b{position:absolute;left:200px;top:90px;width:80px;height:50px;background:#36c}</style><div id=a></div><div id=b></div>";
         try (PartialRepaintRealDocumentsTest.Twin twin = new PartialRepaintRealDocumentsTest.Twin(W, H);
-             StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
-            v.setInspectorEnabled(true);
+            v.router().setInspectorEnabled(true);
             v.frame(t, twin, true);
             long partialBefore = twin.partialBackend.partialFrames();
             double[][] at = {{40, 30}, {240, 110}, {40, 30}, {300, 20}, {240, 110}};
@@ -69,7 +69,7 @@ class PartialRepaintOutsideSceneTest {
         String html = "<style>body{margin:0}#m{position:absolute;left:20px;top:20px;width:60px;height:40px;background:#c33}"
                 + "#o{position:absolute;left:200px;top:90px;width:60px;height:30px;background:#36c}</style><div id=m></div><div id=o></div>";
         try (PartialRepaintRealDocumentsTest.Twin twin = new PartialRepaintRealDocumentsTest.Twin(W, H);
-             StandaloneView v = new StandaloneView(html, W, H, FontResolver.FALLBACK)) {
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             v.frame(t, twin, true);
             v.frame(t += 16, twin, true);

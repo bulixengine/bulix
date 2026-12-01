@@ -334,7 +334,7 @@ README（直下と `core/`）はここから引く（測り直したら両方を
 > **2026-11-30**: この節は M2c で削除した旧経路（`LayoutBox`・表示リスト）の値で、記録として残す。公開する値は上の「今の経路」の節だけにする
 > （計画書 §1.8 決定 Z）。下の「README に引用していた値（旧経路）」は 2026-11-30 まで README に載っていた値。
 
-- **道具**: `FineProfileMain`（実フレームの経路 `StandaloneView.frame` を、ウォームアップ 600 フレームの後に 400〜1,500 フレーム回す）。
+- **道具**: `FineProfileMain`（実フレームの経路 `StandaloneHost.frame`（M4-4b より前は `StandaloneView.frame`）を、ウォームアップ 600 フレームの後に 400〜1,500 フレーム回す）。
   Chrome 側は `core/src/bench-crossengine/trace.js`（CDP のトレースから 1 フレームの CPU 時間 = main + raster + draw）。
   手順は [core/src/bench-crossengine/README.md](../core/src/bench-crossengine/README.md)。
 - **条件**: 開発機 1 台（Windows・JDK 21・論理 24 スレッド・800×600・ウォーム JVM）。`:core` は 3 回の中央値、Chrome 157（headless・GPU）は 3 回の中央値。

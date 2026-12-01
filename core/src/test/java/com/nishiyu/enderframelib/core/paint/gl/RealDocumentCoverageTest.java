@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.port.GpuCoverage;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.nio.file.Files;
@@ -28,7 +28,7 @@ class RealDocumentCoverageTest {
             Path file = DIR.resolve(name);
             if (!Files.exists(file)) file = Path.of("..").resolve(file); // :core のテストの作業ディレクトリが core/ のとき
             String html = Files.readString(file);
-            try (StandaloneView v = new StandaloneView(html, 800, 600, FontResolver.FALLBACK);
+            try (StandaloneHost v = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
                  LwjglGlRenderBackend gl = new LwjglGlRenderBackend(800, 600, 1f)) {
                 GpuCoverage.reset();
                 GpuCoverage.enable(true);

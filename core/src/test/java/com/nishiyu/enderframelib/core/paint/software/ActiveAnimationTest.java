@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.common.TestItems;
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,7 +21,7 @@ class ActiveAnimationTest {
 
     @Test
     void staticDocumentIsSettled() {
-        StandaloneView v = new StandaloneView(STATIC, 60, 60);
+        StandaloneHost v = new StandaloneHost(STATIC, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
             assertFalse(v.ui().hasActiveAnimation(1000));
@@ -31,7 +31,7 @@ class ActiveAnimationTest {
 
     @Test
     void infiniteAnimationNeverSettles() {
-        StandaloneView v = new StandaloneView(LOOP, 60, 60);
+        StandaloneHost v = new StandaloneHost(LOOP, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
             assertTrue(v.ui().hasActiveAnimation(1000));
@@ -41,7 +41,7 @@ class ActiveAnimationTest {
 
     @Test
     void transitionIsActiveUntilItEnds() {
-        StandaloneView v = new StandaloneView(HOVER, 60, 60);
+        StandaloneHost v = new StandaloneHost(HOVER, 60, 60);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(60, 60, 1f)) {
             v.frame(1000, cpu, true);
             v.mouseMove(10, 10);

@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.common.StandaloneView;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -51,7 +51,7 @@ class StickyScrollNodeTest {
         List<int[]> pixels = new ArrayList<>();
         List<String> hits = new ArrayList<>();
         int[][] probes = {{40, 8}, {150, 12}, {60, 32}, {200, 120}};
-        try (StandaloneView v = new StandaloneView(doc(), W, H, FontResolver.FALLBACK)) {
+        try (StandaloneHost v = new StandaloneHost(doc(), W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             v.frame(t, backend, true);
             v.mouseMove(150, 150);

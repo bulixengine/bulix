@@ -7,7 +7,7 @@ import java.util.function.IntFunction;
  *
  * <p>値は GLFW / USB HID 風の事実上の標準（英字・数字は ASCII の大文字、特殊キーは 256 以降、修飾は 1 / 2 / 4 / 8 のビット）に
  * 意図して揃えてある。GLFW を使うウィンドウ（OpenGL でも Vulkan でも）は受け取ったコードをそのまま渡せ、
- * それ以外の環境（Swing・SDL・ゲームエンジン）はこの表へ変換して {@code StandaloneView.keyDown} に渡す。
+ * それ以外の環境（Swing・SDL・ゲームエンジン）はこの表へ変換して {@code StandaloneHost.keyDown} に渡す。
  * コア（L0）は GLFW を import しない。</p>
  */
 public final class Keys {

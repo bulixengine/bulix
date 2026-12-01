@@ -258,7 +258,7 @@ public class BoxTreeTest {
     @Test
     public void testPaintOnlyRestyleUpdatesMarkerAndAnonymousBoxes() {
         // :hover の色はマーカー（生成した箱）と、ブロックの横の文字（匿名ブロックに入る文字）まで届く
-        try (StandaloneView view = new StandaloneView("""
+        try (StandaloneHost view = new StandaloneHost("""
                 <style>
                   body { margin: 0; }
                   li { color: #111111; }

@@ -285,7 +285,7 @@ public class VerticalWritingTest {
     }
 
     private static int[] paint(String html) {
-        StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             return cpu.pixmap().pixels().clone();
@@ -356,7 +356,7 @@ public class VerticalWritingTest {
 
     // ------------------------------------------------------------------ 動的な変更
 
-    private static int[] frameAfter(StandaloneView view, SoftwareRenderBackend cpu, long now) {
+    private static int[] frameAfter(StandaloneHost view, SoftwareRenderBackend cpu, long now) {
         view.frame(now, cpu, true);
         return cpu.pixmap().pixels().clone();
     }
@@ -366,7 +366,7 @@ public class VerticalWritingTest {
     @Test
     public void togglingWritingModeAtRuntimeMatchesAFreshRender() {
         String html = "<div id=d style='" + BOX + "'>WW WW WW</div>";
-        StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             int[] horizontal = frameAfter(view, cpu, 1000);
             assertArrayEquals(paint(html), horizontal);
@@ -386,7 +386,7 @@ public class VerticalWritingTest {
     @Test
     public void textUpdateInsideVerticalRootMatchesAFreshRender() {
         String style = BOX + "writing-mode:vertical-rl";
-        StandaloneView view = new StandaloneView(CSS + "<div style='" + style + "'><span id=t>WW</span> WW</div>", W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + "<div style='" + style + "'><span id=t>WW</span> WW</div>", W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             frameAfter(view, cpu, 1000);
             view.root().getNodeById("t").updateTextContent("日本W");
@@ -400,7 +400,7 @@ public class VerticalWritingTest {
     @Test
     public void hoverInsideVerticalRootMatchesAFreshRender() {
         String html = "<style>#h:hover{color:#f00}</style><div style='" + BOX + "writing-mode:vertical-rl'><span id=h>WW</span> WW</div>";
-        StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             int[] before = frameAfter(view, cpu, 1000);
             view.ui().edits().hover(view.root().getNodeById("h").key());
@@ -417,7 +417,7 @@ public class VerticalWritingTest {
     public void hitTestFollowsTheRotation() {
         // 縦書きの文字列の先頭（右列の上端）を指すと、その span に当たる。横書きなら当たらない位置（箱の右上）
         String html = "<div style='" + BOX + "writing-mode:vertical-rl'><span id=a>WWWW</span></div>";
-        StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             // 1 行目は右端の列（x 140〜160）の上（y 100〜）から下へ。文字列の中ほど (150, 130)
@@ -484,7 +484,7 @@ public class VerticalWritingTest {
         // 段落の背景は転置のまま物理の向きに合う: 1 つ目の段落が左、2 つ目がその右（子孫の width は物理幅 30px）
         String html = "<div id=v style='position:absolute;left:100px;top:100px;writing-mode:vertical-lr;height:100px'>"
                 + "<p id=a style='background:#f00;width:30px'>x</p><p id=b style='background:#00f;width:30px'>y</p></div>";
-        StandaloneView view = new StandaloneView(CSS + html, W, H, FontResolver.FALLBACK);
+        StandaloneHost view = new StandaloneHost(CSS + html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
             int[] px = cpu.pixmap().pixels();
