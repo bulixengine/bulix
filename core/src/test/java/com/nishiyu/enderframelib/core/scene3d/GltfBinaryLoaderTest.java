@@ -351,7 +351,7 @@ class GltfBinaryLoaderTest {
         w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 20f);
         String mats = "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,0,0,1]},\"extensions\":{\"KHR_materials_unlit\":{}},\"doubleSided\":true}],";
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(triJson(mats, ",\"material\":0", "\"nodes\":[{\"mesh\":0}]"), TRI_BIN), w);
-        Pixmap p = SoftwareScene3DRasterizer.render(w, 64, 64);
+        Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
         assertEquals(0xFF0000, p.get(32, 36) & 0xFFFFFF, "三角形の中は赤（unlit）");
         assertEquals(0, p.get(2, 2) & 0xFFFFFF, "外は背景");
         Raycaster3D.Hit hit = new Raycaster3D.Hit();

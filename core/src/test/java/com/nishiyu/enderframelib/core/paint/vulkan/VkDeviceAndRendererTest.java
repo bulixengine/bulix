@@ -166,7 +166,7 @@ class VkDeviceAndRendererTest {
         int size = 160;
         int[] vkPixels;
         try (Scene3DRenderer vk3d = new Scene3DRenderer(vkDev)) {
-            GpuTexture tex = vk3d.render(world, size, size);
+            GpuTexture tex = vk3d.render(world.snapshot(), size, size);
             assertNotNull(tex);
             assertEquals(3, vk3d.lastInstanceCount());
             assertTrue(vk3d.lastDrawCalls() >= 1);
@@ -192,7 +192,7 @@ class VkDeviceAndRendererTest {
             Assumptions.abort("OpenGL 3.2 を使えないため GL<->Vulkan 突合をスキップ: " + t);
         }
         try (LwjglGlRenderBackend glBackend = gl) {
-            int[] glPixels = glBackend.renderScene3DPixmap(world, size, size).pixels();
+            int[] glPixels = glBackend.renderScene3DPixmap(world.snapshot(), size, size).pixels();
             int maxDiff = 0;
             int diffOver4 = 0;
             for (int i = 0; i < vkPixels.length; i++) {

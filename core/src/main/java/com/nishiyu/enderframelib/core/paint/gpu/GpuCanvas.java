@@ -12,7 +12,7 @@ import com.nishiyu.enderframelib.core.paint.port.GpuScrollLayer;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -335,7 +335,7 @@ final class GpuCanvas implements GpuSink {
     }
 
     @Override
-    public boolean drawScene3D(Matrix2D pose, Scene3DWorld world, int fboW, int fboH,
+    public boolean drawScene3D(Matrix2D pose, Scene3DSnapshot world, int fboW, int fboH,
                                float x0, float y0, float x1, float y1,
                                float[] rx, float[] ry, GpuClip[] clips, float opacity) {
         if (world == null || fboW <= 0 || fboH <= 0 || !(x1 > x0) || !(y1 > y0)) return false;
@@ -354,7 +354,7 @@ final class GpuCanvas implements GpuSink {
     }
 
     @Override
-    public Pixmap renderScene3DPixmap(Scene3DWorld world, int fboW, int fboH) {
+    public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) {
         if (world == null || fboW <= 0 || fboH <= 0) return null;
         if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.device);
         Pixmap pm = new Pixmap(fboW, fboH);

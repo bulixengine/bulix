@@ -114,6 +114,17 @@ public final class LightDesc {
 
     public int extraCount() { return extraCount; }
 
+    /** 同じ値の別の実体（M4-5b。論理の側の写し {@link Scene3DSnapshot} が持つ。変更の通し回数は 0 から）。 */
+    public LightDesc copy() {
+        LightDesc c = new LightDesc();
+        c.dirX = dirX; c.dirY = dirY; c.dirZ = dirZ;
+        c.lightR = lightR; c.lightG = lightG; c.lightB = lightB; c.intensity = intensity;
+        c.ambientR = ambientR; c.ambientG = ambientG; c.ambientB = ambientB;
+        System.arraycopy(extra, 0, c.extra, 0, extra.length);
+        c.extraCount = extraCount;
+        return c;
+    }
+
     /** 追加ライトの生データ（{@code extraCount() × VEC4_PER_EXTRA × 4} 個の float が有効。読み取り専用で使う）。 */
     public float[] extraData() { return extra; }
 

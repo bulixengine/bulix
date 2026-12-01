@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.resource;
 
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
-import java.util.function.LongFunction;
 
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -16,7 +14,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 public final class PaintResources {
     private volatile FontResolver fonts = SystemFonts.system();
     private volatile ImageProvider images = ImageProvider.standard();
-    private volatile LongFunction<Scene3DWorld> scene3dWorlds = id -> null;
     private volatile HostTextures hostTextures = HostTextures.NONE;
 
     public HostTextures hostTextures() {
@@ -49,17 +46,4 @@ public final class PaintResources {
         return this;
     }
 
-    public LongFunction<Scene3DWorld> scene3dWorlds() {
-        return scene3dWorlds;
-    }
-
-    public Scene3DWorld scene3dWorld(long worldId) {
-        LongFunction<Scene3DWorld> fn = this.scene3dWorlds;
-        return fn == null ? null : fn.apply(worldId);
-    }
-
-    public PaintResources scene3dWorlds(LongFunction<Scene3DWorld> provider) {
-        this.scene3dWorlds = provider == null ? id -> null : provider;
-        return this;
-    }
 }

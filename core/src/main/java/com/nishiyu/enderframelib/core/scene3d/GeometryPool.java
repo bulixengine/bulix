@@ -30,6 +30,11 @@ public final class GeometryPool {
         return meshes.get(meshId);
     }
 
+    /** 登録済みのメッシュの不変の写し（M4-5b。{@link Scene3DSnapshot} が持つ。足すだけなので、写した後の番号は変わらない）。 */
+    public synchronized java.util.List<MeshHandle> meshesView() {
+        return java.util.List.copyOf(meshes);
+    }
+
     public MeshHandle meshOrNull(int meshId) {
         if (meshId < 0 || meshId >= meshes.size()) return null;
         return meshes.get(meshId);

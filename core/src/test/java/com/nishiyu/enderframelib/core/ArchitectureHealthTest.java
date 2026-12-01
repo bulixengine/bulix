@@ -398,6 +398,8 @@ class ArchitectureHealthTest {
         for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
         // M4-5a: 描画の側へ渡すスクロール量の不変の写しと、両方の側が読む口
         for (String c : List.of("ScrollOffsets", "ScrollPositions")) out.add(main + "core/layout/model/" + c + ".java");
+        // M4-5b: 3D のワールドの不変の写しとフレームの組
+        for (String c : List.of("Scene3DSnapshot", "Scene3DSnapshots")) out.add(main + "core/scene3d/" + c + ".java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -698,10 +700,13 @@ class ArchitectureHealthTest {
      * 論理の側（ビュー・レイアウト・入力）が書き換える状態の型。描画の側（{@code core.paint}・core-gl・core-vulkan）はこれらを読まず、
      * {@code EngineView#renderFrame} が作る不変のフレームの値（シーン・スクロール量の写し {@code ScrollOffsets}・平行移動の写し・重ね描き）
      * だけを読む。以前はフレームの動的な値がビューのライブの {@code ScrollState} を持ち、描画器がフレームごとにそれを写していた。
-     * 3D のワールド（{@code Scene3DWorld}）の写しと補間の表の持ち主は M4-5b。
+     * 3D のワールドも、論理の側が変形を解いて作る不変の写し {@code Scene3DSnapshot}（{@code SceneSource#scene3d}）だけを読む（M4-5b。以前は
+     * ホストが渡すライブのワールドの引き当てを読み、描画器がワールドの変形を解いてカメラの縦横比を書き込んでいた）。
      */
     static final List<String> LOGIC_SIDE_STATE_TYPES = List.of("ScrollState", "EngineView", "InteractionState", "UiTimers", "ChangeLedger",
-            "LayoutCache", "V3Frame", "SmoothScrolls", "DomEdits", "FrameRequests", "ViewHost", "UiInput", "Scene3DWorlds", "BoxLayoutQuery");
+            "LayoutCache", "V3Frame", "SmoothScrolls", "DomEdits", "FrameRequests", "ViewHost", "UiInput", "Scene3DWorlds", "BoxLayoutQuery",
+            // M4-5b: 3D のワールドは写し Scene3DSnapshot（SceneSource#scene3d）で読み、ライブのワールドとその部品は読まない
+            "Scene3DWorld", "Scene3DArena", "Transform3DSystem", "MaterialPool", "GeometryPool");
 
     @Test
     void drawSideReadsOnlyTheFrameValues() throws IOException {
@@ -716,6 +721,24 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
+    }
+
+    /**
+     * M4-5b: 補間の表 {@code AnimationStates} は描画の側の状態（走査器が層の値の違いから補間を始めて進める）。ビューは置き場として持ち、
+     * 文書を捨てるときに空にするだけで、論理の側（当たり判定・{@code needsFrame}）は読むだけ。論理の側が補間を進める口
+     * （{@code CssAnimator} の操作・{@code retainNodes}）を呼ぶ形が戻ったら落ちる。論理の側が描画の側の状態を読む向きは、並列に動かす P2 の前に
+     * property tree（M3d）で姿勢を木の値として渡す形で解く。
+     */
+    @Test
+    void interpolationIsWrittenOnlyByTheDrawSide() throws IOException {
+        Pattern drive = Pattern.compile("\\bretainNodes\\(|\\bCssAnimator\\.(?!AnimState\\b)\\w+\\s*\\(");
+        List<String> bad = new ArrayList<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), drive)) {
+                if (!hit.replace('\\', '/').contains("core/paint/")) bad.add(root + "/" + hit);
+            }
+        }
+        assertEquals(List.of(), bad, "描画の側の外から補間を進めた（補間の表は描画の側だけが書く。計画書 §3.6 M4-5b）");
     }
 
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----

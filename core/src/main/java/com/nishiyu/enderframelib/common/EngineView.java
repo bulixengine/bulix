@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.paint.AnimationStates;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
@@ -177,9 +178,11 @@ public final class EngineView implements AutoCloseable {
         DisplayScene s = v3.scene();
         if (s == null) return null;
         SceneSource c = cachedSource;
+        Scene3DSnapshots worlds3d = scene3d.snapshots(s); // 3D ワールドの不変の写し（M4-5b。変わったワールドだけ作り直す）
         if (c == null || c.scene() != s || c.dynamic() != dynamicState() || c.userOffsetsVersion() != userPaintOffsets.version()
-                || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0) {
-            c = cachedSource = new SceneSource(s, dynamicState(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations);
+                || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0 || c.scene3d() != worlds3d) {
+            c = cachedSource = new SceneSource(s, dynamicState(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations,
+                    worlds3d);
         }
         return c;
     }

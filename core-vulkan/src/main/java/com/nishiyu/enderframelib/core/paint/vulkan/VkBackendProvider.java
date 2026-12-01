@@ -36,7 +36,6 @@ public final class VkBackendProvider implements GpuBackendProvider {
         }
         b.fonts(r.fonts());
         b.images(r.images());
-        b.scene3dWorlds(r.scene3dWorlds());
         return b;
     }
 

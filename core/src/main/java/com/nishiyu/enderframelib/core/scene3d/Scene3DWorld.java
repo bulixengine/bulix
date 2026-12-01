@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.scene3d;
 
-import com.nishiyu.enderframelib.core.kernel.gpu.PersistentVramBuffer;
 
 /**
  * 1 つの {@code <scene-3d>} 要素に対応する GL 非依存 3D ワールド。
@@ -13,8 +12,6 @@ public final class Scene3DWorld {
     private final CameraSpec camera = new CameraSpec();
     private final LightDesc light = new LightDesc();
     private final Transform3DSystem transformSystem = new Transform3DSystem();
-    private final InstancedBatcher batcher = new InstancedBatcher();
-    private final Scene3DUploadPlan uploadPlan = new Scene3DUploadPlan();
     private int clearColorArgb = 0x00000000;
     private int msaaSamples = 0;
     private long settings;
@@ -36,8 +33,6 @@ public final class Scene3DWorld {
     public CameraSpec camera() { return camera; }
     public LightDesc light() { return light; }
     public Transform3DSystem transformSystem() { return transformSystem; }
-    public InstancedBatcher batcher() { return batcher; }
-    public Scene3DUploadPlan uploadPlan() { return uploadPlan; }
 
     public int clearColorArgb() { return clearColorArgb; }
     public Scene3DWorld clearColorArgb(int argb) { this.clearColorArgb = argb; settings++; return this; }
@@ -90,21 +85,20 @@ public final class Scene3DWorld {
         return this;
     }
 
-    public Scene3DUploadPlan updateAndPrepare(int viewportWidth, int viewportHeight) {
-        if (viewportWidth > 0 && viewportHeight > 0) {
-            camera.setAspect((float) viewportWidth / (float) viewportHeight);
+    /** 直近の写しと、それを作ったときの変更の通し回数。 */
+    private Scene3DSnapshot snapshot;
+    private long snapshotAt = -1L;
+
+    /**
+     * 今のワールドの不変の写し（M4-5b。論理の側で変形を解いて作り、描画の側はこれだけを読む）。変わっていなければ前と同じ実体を返すので、
+     * フレームの値は参照で比べられる。描画の側は呼ばない（論理の側のビューがフレームを組むときに呼ぶ）。
+     */
+    public Scene3DSnapshot snapshot() {
+        long c = changeCount();
+        if (snapshot == null || c != snapshotAt) {
+            snapshot = Scene3DSnapshot.of(this);
+            snapshotAt = c;
         }
-        transformSystem.update(arena, geometry);
-        batcher.preparePlan(arena, geometry, materials, camera, uploadPlan);
-        return uploadPlan;
-    }
-
-    public int packInstances(PersistentVramBuffer instanceBuffer) {
-        return packInstances(instanceBuffer, 0);
-    }
-
-    /** {@code firstSlot} 番目のスロットから詰める（1 フレームに複数のワールドを描くときの、範囲の分割）。 */
-    public int packInstances(PersistentVramBuffer instanceBuffer, int firstSlot) {
-        return batcher.writeInstances(arena, materials, uploadPlan, instanceBuffer, firstSlot);
+        return snapshot;
     }
 }

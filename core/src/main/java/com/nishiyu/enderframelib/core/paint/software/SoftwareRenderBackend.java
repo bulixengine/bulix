@@ -7,10 +7,8 @@ import com.nishiyu.enderframelib.core.paint.SceneWalker;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
-import java.util.function.LongFunction;
 
 /**
  * 準備したフレームを {@link Pixmap} に描く、依存ゼロの CPU の描画器。OpenGL のコンテキストも Minecraft も要らず、JUnit やサーバー、
@@ -58,8 +56,6 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public SoftwareRenderBackend images(ImageProvider provider) { raster.resources.images(provider); return this; }
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く。比較の基準・切り分け用で、絵は同じでなければならない）。 */
     public SoftwareRenderBackend partialRepaint(boolean on) { raster.partialRepaint(on); return this; }
-    public SoftwareRenderBackend scene3dWorlds(LongFunction<Scene3DWorld> provider) { raster.resources.scene3dWorlds(provider); return this; }
-    public Scene3DWorld scene3dWorld(long worldId) { return raster.resources.scene3dWorld(worldId); }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }

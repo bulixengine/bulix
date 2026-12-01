@@ -85,7 +85,6 @@ class GpuRenderBackendRecordingTest {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 400, 400, 1f);
              StandaloneHost view = new StandaloneHost(html, 400, 400, FontResolver.FALLBACK)) {
-            backend.resources().scene3dWorlds(view.scene3d()::world);
             Scene3DWorld world = view.scene3d().byElementId("s3d");
             assertNotNull(world, "<scene-3d id=s3d> のワールドが取得できること");
             world.clearColorArgb(0xFF102030);

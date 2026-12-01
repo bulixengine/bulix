@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
 import java.util.Arrays;
 import java.util.function.Supplier;
@@ -40,9 +41,7 @@ class Scene3DRedrawTest {
         Scene3DWorld w = populate(v, node);
         try (RenderBackend be = backendFactory.get()) {
             be.getClass(); // 生成の失敗はここで例外
-            // ワールドの引き当てを渡す
-            if (be instanceof SoftwareRenderBackend sw) sw.scene3dWorlds(v.scene3d()::world);
-            else ((LwjglGlRenderBackend) be).scene3dWorlds(v.scene3d()::world);
+            // ワールドは渡さない: フレームの値がワールドの写しを持つ（M4-5b）
 
             assertTrue(v.frame(1000, be, true));
             int first = Arrays.hashCode(be.pixmap().pixels());
@@ -105,11 +104,10 @@ class Scene3DRedrawTest {
         w.light().setAmbient(0.1f, 0.1f, 0.1f);
         assertTrue(w.changeCount() > c3);
         long c4 = w.changeCount();
-        w.updateAndPrepare(64, 64); // 描画の準備（アスペクトの反映・行列の更新）は「変更」ではない
-        w.updateAndPrepare(64, 64);
+        Scene3DSnapshot first = w.snapshot(); // 写し（変形を解く）は「変更」ではない
         long c5 = w.changeCount();
-        w.updateAndPrepare(64, 64);
-        assertEquals(c5, w.changeCount(), "準備を繰り返しても増えない");
-        assertTrue(c5 >= c4);
+        assertSame(first, w.snapshot(), "変わらなければ同じ写し");
+        assertEquals(c5, w.changeCount(), "写しを取り直しても増えない");
+        assertEquals(c4, c5);
     }
 }

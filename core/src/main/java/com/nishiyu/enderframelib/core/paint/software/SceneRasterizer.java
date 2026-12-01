@@ -6,6 +6,8 @@ import com.nishiyu.enderframelib.core.paint.LayerContext;
 import com.nishiyu.enderframelib.core.paint.Painter;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
 import com.nishiyu.enderframelib.core.paint.RetainPlan;
 import com.nishiyu.enderframelib.core.paint.SceneDamage;
 import com.nishiyu.enderframelib.core.paint.SceneWalker;
@@ -66,6 +68,11 @@ public final class SceneRasterizer {
     final float dpr;
     private final Matrix2D frame;
     final PaintResources resources;
+    /** 描いているフレームの 3D ワールドの写し（M4-5b。{@code <scene-3d>} の項目はこれから描く）。 */
+    private Scene3DSnapshots scene3d = Scene3DSnapshots.EMPTY;
+
+    /** 描いているフレームの、ワールドの番号 {@code worldId} の写し（無ければ null）。 */
+    Scene3DSnapshot scene3d(long worldId) { return scene3d.get(worldId); }
     final GlyphCache glyphCache = new GlyphCache();
     final ItemClips clips;
     private final ScrollRetain retain;
@@ -148,6 +155,7 @@ public final class SceneRasterizer {
     }
 
     private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu, float snapDpr, boolean clearFirst) {
+        scene3d = q.frame().scene() != null ? q.frame().scene().scene3d() : Scene3DSnapshots.EMPTY;
         route.begin(gpu);
         walker.setScrollSnapDpr(snapDpr);
         raster.beginFrame();
