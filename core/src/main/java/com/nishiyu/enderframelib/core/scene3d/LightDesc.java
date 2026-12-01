@@ -112,6 +112,19 @@ public final class LightDesc {
         changes++;
     }
 
+    /** 作りたてと同じ既定のライト（主ライト・環境光の既定値、追加ライトなし）へ戻す。 */
+    public void resetToDefaults() {
+        LightDesc d = new LightDesc();
+        boolean same = extraCount == 0 && dirX == d.dirX && dirY == d.dirY && dirZ == d.dirZ && lightR == d.lightR && lightG == d.lightG
+                && lightB == d.lightB && intensity == d.intensity && ambientR == d.ambientR && ambientG == d.ambientG && ambientB == d.ambientB;
+        if (same) return;
+        dirX = d.dirX; dirY = d.dirY; dirZ = d.dirZ;
+        lightR = d.lightR; lightG = d.lightG; lightB = d.lightB; intensity = d.intensity;
+        ambientR = d.ambientR; ambientG = d.ambientG; ambientB = d.ambientB;
+        extraCount = 0;
+        changes++;
+    }
+
     public int extraCount() { return extraCount; }
 
     /** 同じ値の別の実体（M4-5b。論理の側の写し {@link Scene3DSnapshot} が持つ。変更の通し回数は 0 から）。 */

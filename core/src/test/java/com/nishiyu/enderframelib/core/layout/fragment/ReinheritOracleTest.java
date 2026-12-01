@@ -4,50 +4,175 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.StyleSource;
+import com.nishiyu.enderframelib.core.css.PropertyRegistry;
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
  * M5-10: 親の継承する値だけが変わった要素は、継承しない群を前回のまま使い、継承する群だけを作り直す（{@code Style#reinherit}）。
  * 判定は独立の面（同じ DOM を前回の木も記憶も無しで作った箱の木。{@code FrameOracle} と同じ考え方）との比較で、要素ごとの算出スタイルが
- * 値で等しく、断片木も同じであること。宣言は継承する値に依るもの（{@code em}・{@code rem}・{@code currentcolor}・相対の
- * {@code font-size}・{@code bolder}・{@code var()}・{@code inherit}・論理プロパティ・{@code match-parent}・補間）と依らないものを混ぜ、
- * 祖先の継承する値（色・書体・行の高さ・書字の向き・{@code --*}）を乱数で書き換える。
+ * 値で等しく、断片木も同じであること。
+ *
+ * <p>M5-12: 宣言は決め打ちの一覧でなく、{@link PropertyRegistry} の全プロパティ（ショートハンドを含む）と論理プロパティ × 値の見本
+ * （全域キーワード・キーワードの全部・初期値・型ごとの相対の単位・{@code currentcolor}・{@code var()}）から作り、決まった種で混ぜて
+ * 全部を文書へ配る。1 つの要素は宣言を 1 つだけ持つ（見本の約半分は全部を解く印の付く全域キーワードなので、並べるとほかの宣言の印を
+ * 隠す）。祖先は毎文書で、書体・色・子孫が宣言したのと同じプロパティ・ほかの値の基準になる継承値（{@code direction} ほか）を 1 手ずつ
+ * 変え、残りの手で継承する全プロパティ × 値の見本を順に回す。新しいプロパティは登録しただけで対象に入る（{@code StyleGroupCoverageTest}
+ * と同じ考え方）。{@code InheritanceRecipe#depsOf} の特例は、どれを外してもこのクラスのどれかが落ちる。</p>
  */
 class ReinheritOracleTest {
 
-    private static final String[] DECLS = {
-            "margin-left: 1em", "padding: 2px 3px", "width: 10rem", "border: 1px solid", "border-left: 2px solid red",
-            "box-shadow: 0 0 2px currentcolor", "text-decoration: underline", "font-size: 80%", "font-size: 13px", "font-size: larger",
-            "font-weight: bolder", "font-weight: 700", "color: #345", "color: currentcolor", "line-height: 150%", "line-height: 1.4",
-            "letter-spacing: 0.1em", "outline: 1px solid currentcolor", "margin-inline-start: 4px", "padding-block-end: 1em",
-            "text-align: match-parent", "width: inherit", "height: var(--h, 12px)", "--h: 20px", "transition: color 1s",
-            "background: #eee", "display: inline-block", "text-indent: 2ch", "min-height: 1lh", "visibility: visible",
-            "--w: 2em", "margin-top: var(--w, 3px)", "padding-left: var(--w)"};
+    /** 登録の外の形（カスタムプロパティ・ショートハンドの具体的な値・擬似要素）。 */
+    private static final String[] EXTRA = {
+            "padding: 2px 3px", "border: 1px solid", "border-left: 2px solid red", "box-shadow: 0 0 2px currentcolor",
+            "outline: 1px solid currentcolor", "font-size: larger", "font-size: smaller", "font-size: 80%", "font-size: 13px",
+            "font-size: xx-large", "font-weight: bolder", "font-weight: lighter", "font-weight: 700", "line-height: 150%",
+            "line-height: 1.4", "line-height: 2em", "--h: 20px", "--w: 2em", "--n: 3", "--c: green", "transition: color 1s",
+            "animation: none", "background: #eee", "margin: 1em auto", "font: italic 1.2em serif", "text-decoration: underline currentcolor"};
 
-    private static final String[] ANCESTOR = {"color: red", "color: blue", "font-size: 20px", "font-size: 12px", "line-height: 2",
-            "writing-mode: vertical-rl", "direction: rtl", "--h: 30px", "font-weight: 300", "text-align: right", "width: 300px",
-            "font-family: serif", "visibility: hidden"};
+    private static final List<String> LENGTHS = List.of("2em", "1rem", "3ch", "2ex", "1lh", "5px", "2vw", "calc(1em + 2px)",
+            "max(1em, 4px)", "var(--w, 3px)");
+    private static final List<String> COLORS = List.of("currentcolor", "#345", "color-mix(in srgb, currentcolor 40%, red)",
+            "var(--c, blue)");
+    private static final List<String> WIDE = List.of("inherit", "initial", "unset", "revert", "revert-layer");
 
-    private static String document(Random rnd) {
+    /** 全プロパティ × 値の見本の宣言（登録の順。決まった順に配るので、どの宣言も必ず 1 回は文書に載る）。 */
+    static List<String> declarations() {
+        List<String> out = new ArrayList<>();
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            for (String v : samples(p)) out.add(p.name() + ": " + v);
+        }
+        for (String logical : logicalProperties()) {
+            for (String v : logical.startsWith("border") && logical.endsWith("color") ? COLORS
+                    : logical.startsWith("border") && logical.endsWith("style") ? List.of("solid", "inherit") : lengthsAnd("10%")) {
+                out.add(logical + ": " + v);
+            }
+            out.add(logical + ": inherit");
+        }
+        out.addAll(List.of(EXTRA));
+        return out;
+    }
+
+    /** 継承する全プロパティ × 値の見本（祖先へ書く）。 */
+    static List<String> ancestorDeclarations() {
+        List<String> out = new ArrayList<>();
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            if (!p.inherited()) continue;
+            for (String v : samples(p)) out.add(p.name() + ": " + v);
+        }
+        out.addAll(List.of("--h: 30px", "--w: 1.5em", "--c: purple", "--n: 1"));
+        return out;
+    }
+
+    private static Set<String> samples(PropertyRegistry.Property p) {
+        Set<String> v = new LinkedHashSet<>(WIDE);
+        if (p.keywords() != null) {
+            for (Object e : p.keywords().getEnumConstants()) v.add(((CssKeywords.Keyword) e).cssName());
+        }
+        if (p.initial() != null && !p.initial().isBlank()) v.add(p.initial());
+        if (p.isShorthand()) {
+            v.add("var(--w)");
+            return v;
+        }
+        switch (p.type()) {
+            case LENGTH -> v.addAll(LENGTHS);
+            case LENGTH_PERCENTAGE -> v.addAll(lengthsAnd("10%"));
+            case NUMBER -> v.addAll(List.of("1.5", "0", "var(--n, 2)"));
+            case INTEGER -> v.addAll(List.of("2", "var(--n, 2)"));
+            case COLOR -> v.addAll(COLORS);
+            case TIME -> v.addAll(List.of("1s", "var(--t, 2s)"));
+            default -> v.add("var(--x, " + (p.initial() == null || p.initial().isBlank() ? "0" : p.initial()) + ")");
+        }
+        return v;
+    }
+
+    /** 宣言 {@code decl} と同じプロパティの、全域キーワードでも var() でもない別の値（祖先へ書く）。 */
+    private static String sameProperty(String decl, Random rnd) {
+        String name = decl.substring(0, decl.indexOf(':')).trim(), value = decl.substring(decl.indexOf(':') + 1).trim();
+        PropertyRegistry.Property p = PropertyRegistry.get(name);
+        List<String> pool = new ArrayList<>();
+        if (p != null) {
+            for (String v : samples(p)) if (!WIDE.contains(v) && !v.contains("var(") && !v.equals(value)) pool.add(v);
+        }
+        if (pool.isEmpty()) pool.addAll(name.startsWith("--") ? List.of("7px", "1.5em", "purple") : List.of("7px", "1.5em"));
+        return name + ": " + pool.get(rnd.nextInt(pool.size()));
+    }
+
+    private static List<String> lengthsAnd(String extra) {
+        List<String> out = new ArrayList<>(LENGTHS);
+        out.add(extra);
+        return out;
+    }
+
+    /** 論理プロパティ（{@code LogicalProperties} が物理へ写す名前の全部）。 */
+    private static List<String> logicalProperties() {
+        List<String> out = new ArrayList<>();
+        for (String axis : List.of("inline", "block")) {
+            for (String prefix : List.of("margin", "padding", "inset")) {
+                out.add(prefix + "-" + axis);
+                out.add(prefix + "-" + axis + "-start");
+                out.add(prefix + "-" + axis + "-end");
+            }
+            for (String suffix : List.of("width", "style", "color")) {
+                out.add("border-" + axis + "-" + suffix);
+                out.add("border-" + axis + "-start-" + suffix);
+                out.add("border-" + axis + "-end-" + suffix);
+            }
+            for (String size : List.of("", "min-", "max-")) out.add(size + axis + "-size");
+        }
+        return out;
+    }
+
+    /** 宣言を順に配る位置（文書をまたいで進む）。 */
+    private static final class Cursor {
+        final List<String> items;
+        int next;
+
+        /** 決まった種で混ぜる（登録の順のままだと、1 つの規則に同じプロパティの値が並んで最後の 1 つしか効かない）。 */
+        Cursor(List<String> items, long seed) {
+            this.items = new ArrayList<>(items);
+            java.util.Collections.shuffle(this.items, new Random(seed));
+        }
+
+        /** 今の文書に配った宣言（同じプロパティを祖先で変える手に使う）。 */
+        final List<String> taken = new ArrayList<>();
+
+        String take() {
+            String d = items.get(next++ % items.size());
+            taken.add(d);
+            return d;
+        }
+
+        boolean wrapped() {
+            return next >= items.size();
+        }
+    }
+
+    /** 規則の数（1 つの規則に宣言を 1 つだけ置き、要素も宣言を 1 つだけ持つ。ほかの宣言の印に隠されず、1 つの印を単独で確かめる）。 */
+    private static final int RULES = 18;
+
+    private static String document(Random rnd, Cursor decls, String[] rules) {
         StringBuilder sb = new StringBuilder("<html><head><style>");
-        for (int k = 0; k < 6; k++) {
-            sb.append(".c").append(k).append(" {");
-            for (int j = 0, n = 1 + rnd.nextInt(3); j < n; j++) sb.append(DECLS[rnd.nextInt(DECLS.length)]).append("; ");
-            sb.append("} ");
+        for (int k = 0; k < RULES; k++) {
+            rules[k] = decls.take();
+            sb.append(".c").append(k).append(" {").append(rules[k]).append("} ");
         }
         sb.append(".c2::before { content: 'x'; border: 1px solid; }</style></head><body><div id=\"a0\"><div id=\"a1\">");
         for (int i = 0; i < 24; i++) {
-            sb.append("<div id=\"e").append(i).append("\" class=\"c").append(rnd.nextInt(6)).append('"');
-            if (rnd.nextInt(4) == 0) sb.append(" style=\"").append(DECLS[rnd.nextInt(DECLS.length)]).append('"');
+            sb.append("<div id=\"e").append(i).append('"');
+            if (i < RULES) sb.append(" class=\"c").append(i).append('"');
+            else sb.append(" style=\"").append(decls.take().replace('"', '\'')).append('"');
             sb.append(">t").append(i);
-            if (rnd.nextBoolean()) sb.append("<span class=\"c").append(rnd.nextInt(6)).append("\">s</span>");
+            if (rnd.nextBoolean()) sb.append("<span class=\"c").append(rnd.nextInt(RULES)).append("\">s</span>");
             sb.append("</div>");
         }
         return sb.append("</div></div></body></html>").toString();
@@ -69,7 +194,7 @@ class ReinheritOracleTest {
             return;
         }
         if (!inc.computed.equals(fresh.computed)) {
-            bad.add(path + " " + inc.node + ": 算出スタイルが違う " + diff(inc, fresh));
+            bad.add(path + " " + describe(inc.node) + ": 算出スタイルが違う " + diff(inc, fresh));
         }
         for (BoxNode.Pseudo which : List.of(BoxNode.Pseudo.BEFORE, BoxNode.Pseudo.AFTER)) {
             compare(inc.pseudoChild(which), fresh.pseudoChild(which), path + "::" + which, bad);
@@ -77,6 +202,11 @@ class ReinheritOracleTest {
         int n = Math.min(inc.children.size(), fresh.children.size());
         if (inc.children.size() != fresh.children.size()) bad.add(path + ": 子の数が違う");
         for (int i = 0; i < n; i++) compare(inc.children.get(i), fresh.children.get(i), path + "/" + i, bad);
+    }
+
+    private static String describe(HtmlNode n) {
+        if (n == null) return "(擬似)";
+        return "<" + n.tag + " class=" + n.getAttribute("class") + " style=" + n.getAttribute("style") + ">";
     }
 
     private static String diff(BoxNode a, BoxNode b) {
@@ -87,31 +217,106 @@ class ReinheritOracleTest {
         return out.toString();
     }
 
+    /**
+     * 終わって値を保つアニメーション（{@code forwards}）の {@code em} の値は、駆動側がもう解き直さない節でも、祖先の書体の大きさに従う
+     * （補間・アニメーションの宣言は印を持たない。重ねた値を算出し直した表の値の印が守る。M5-12）。
+     */
+    @Test
+    void aFinishedForwardsAnimationFollowsTheAncestorsFontSize() {
+        SpikeView v = new SpikeView("<html><head><style>@keyframes g { to { width: 2em; margin-left: 3em } }</style></head><body>"
+                + "<div id=\"p\" style=\"font-size: 10px\"><div id=\"c\" style=\"animation: g 100ms linear forwards\">t</div></div></body></html>",
+                400, 300);
+        v.state.setAnimationTime(0);
+        v.frame();
+        v.state.setAnimationTime(5000); // 終わった後
+        v.frame();
+        assertEquals("20px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("width"));
+        ((HtmlElement) v.byId("p")).setAttribute("style", "font-size: 20px");
+        v.frame();
+        assertEquals("40px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("width"));
+        assertEquals("60px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("margin-left"));
+        List<String> bad = new ArrayList<>();
+        compare(v.boxRoot, scratchBoxes(v), "", bad);
+        assertEquals(List.of(), bad);
+    }
+
+    /**
+     * 登録したカスタムプロパティ（{@code @property}。長さは算出で px になる）を {@code em} で宣言した要素は、祖先の書体の大きさに依る。
+     * {@code var()} で読む子が、作り直した値を見る。
+     */
+    @Test
+    void aRegisteredCustomPropertyFollowsTheAncestorsFontSize() {
+        SpikeView v = new SpikeView("<html><head><style>@property --rw { syntax: '<length>'; inherits: true; initial-value: 0px }"
+                + " .u { display: inline-block; width: var(--rw) }</style></head><body><div id=\"a\" style=\"font-size: 10px\">"
+                + "<div id=\"w\" style=\"--rw: 2em\"><span id=\"u\" class=\"u\">u</span></div></div></body></html>", 400, 300);
+        v.frame();
+        ((HtmlElement) v.byId("a")).setAttribute("style", "font-size: 20px");
+        v.frame();
+        List<String> bad = new ArrayList<>();
+        compare(v.boxRoot, scratchBoxes(v), "", bad);
+        assertEquals(List.of(), bad);
+        assertEquals("40px", boxOf(v.boxRoot, v.byId("u")).computed.cssProperty("width"));
+    }
+
+    private static BoxNode boxOf(BoxNode b, HtmlNode n) {
+        if (b == null) return null;
+        if (b.node == n) return b;
+        for (int i = 0; i < b.children.size(); i++) {
+            BoxNode f = boxOf(b.children.get(i), n);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
     @Test
     void reinheritedStylesEqualStylesBuiltFromScratch() {
         Random rnd = new Random(20261202);
+        Cursor decls = new Cursor(declarations(), 1), ancestors = new Cursor(ancestorDeclarations(), 2);
+        String[] fontAndColor = {"font-size: 20px", "font-size: 12px", "color: red", "color: blue"};
+        // 他の値の基準になる継承する値（論理プロパティ・match-parent・bolder・% の行の高さ・var() の基準）を毎文書で 1 手変える
+        String[] context = {"direction: rtl", "font-weight: 300", "font-weight: 900", "text-align: right", "line-height: 2",
+                "--h: 30px", "--w: 1.5em", "visibility: hidden", "font-family: serif", "writing-mode: vertical-rl"};
         int reinherited = 0, rounds = 0;
-        for (int doc = 0; doc < 60; doc++) {
-            SpikeView v = new SpikeView(document(rnd), 800, 600);
+        List<String> misses = new ArrayList<>();
+        String[] rules = new String[RULES];
+        for (int doc = 0; !decls.wrapped() || !ancestors.wrapped(); doc++) {
+            decls.taken.clear();
+            SpikeView v = new SpikeView(document(rnd, decls, rules), 800, 600);
+            List<String> docDecls = new ArrayList<>(decls.taken);
+            v.state.setAnimationTime(1000L); // 補間の時刻を止める（増分のフレームと最初から作る面が同じ時刻を見る。実時間を読まない）
             v.frame();
-            for (int step = 0; step < 6; step++) {
+            int steps = 2 + 1 + context.length + 2;
+            for (int step = 0; step < steps; step++) {
                 HtmlElement target = (HtmlElement) v.byId(rnd.nextBoolean() ? "a0" : "a1");
                 StringBuilder style = new StringBuilder();
-                for (int j = 0, n = 1 + rnd.nextInt(2); j < n; j++) style.append(ANCESTOR[rnd.nextInt(ANCESTOR.length)]).append("; ");
+                if (step < 2) style.append(fontAndColor[2 * step + (doc & 1)]).append("; "); // 書体・色の変更は毎文書
+                else if (step == 2) { // 子孫が宣言した全部のプロパティを祖先でも変える（inherit などの全域キーワードは親の継承しない値も読む）
+                    for (String d : docDecls) {
+                        if (!d.startsWith("--") && !d.startsWith("writing-mode")) style.append(sameProperty(d, rnd)).append("; ");
+                    }
+                } else if (step < 3 + context.length) style.append(context[step - 3]).append("; "); // 基準の値を 1 つずつ
+                else for (int j = 0; j < 2; j++) style.append(ancestors.take()).append("; ");
                 target.setAttribute("style", style.toString());
                 if (rnd.nextInt(5) == 0) { // 子孫の宣言を書き換えた節も混ぜる（その節は全部を解く）
                     HtmlNode e = v.byId("e" + rnd.nextInt(24));
-                    ((HtmlElement) e).setAttribute("class", "c" + rnd.nextInt(6));
+                    ((HtmlElement) e).setAttribute("class", "c" + rnd.nextInt(RULES));
                 }
                 LayoutFragment incremental = v.frame();
                 reinherited += v.compiler.stats().reinherited();
                 rounds++;
                 List<String> bad = new ArrayList<>();
                 compare(v.boxRoot, scratchBoxes(v), "", bad);
-                assertEquals(List.of(), bad, "文書 " + doc + " 手 " + step + " " + style);
-                assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(incremental), "断片木 文書 " + doc + " 手 " + step);
+                if (bad.isEmpty() && !SpikeView.dump(v.scratch()).equals(SpikeView.dump(incremental))) bad.add("断片木が違う");
+                if (!bad.isEmpty()) { // 1 文書で 1 件（崩れた木の上で手を重ねない）。規則を添えて、全部の取りこぼしを一度に見る
+                    misses.add("文書 " + doc + " 手 " + step + " 祖先 {" + style + "} 規則 " + java.util.Arrays.toString(rules) + ": " + bad);
+                    break;
+                }
             }
         }
-        assertTrue(reinherited > rounds * 3, "継承し直しの経路を通っていない: " + reinherited + " / " + rounds + " 手");
+        System.out.println("[reinherit] 宣言 " + decls.items.size() + "・祖先の宣言 " + ancestors.items.size() + "・" + rounds + " 手・継承し直し "
+                + reinherited);
+        assertEquals(List.of(), misses, misses.size() + " 件の取りこぼし");
+        assertTrue(reinherited > rounds, // 基準の値を変える手は全部を解く要素が多いので、1 手あたり 1 件を下限にする
+                "継承し直しの経路を通っていない: " + reinherited + " / " + rounds + " 手");
     }
 }

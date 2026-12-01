@@ -400,6 +400,8 @@ class ArchitectureHealthTest {
         }
         // M4-4b: 窓のホスト（大きさ・クリップボード・描画ループだけ）と、窓の入力の振り分け
         for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
+        // M5-4 ⑤: 宣言的 3D の同期（台帳が名指しした親の下だけを探す）
+        out.add(main + "common/Scene3DDomSync.java");
         // M4-5a: 描画の側へ渡すスクロール量の不変の写しと、両方の側が読む口
         for (String c : List.of("ScrollOffsets", "ScrollPositions")) out.add(main + "core/layout/model/" + c + ".java");
         // M4-5b: 3D のワールドの不変の写しとフレームの組

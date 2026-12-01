@@ -377,7 +377,6 @@ public final class EngineView implements AutoCloseable {
     private void startDocument(Document doc) {
         host.initializeBindings(doc.root);
         host.tickLocalVariables(doc.root);
-        scene3d.sync(doc.root); // 初回の記述を世界へ（以後は再スタイル・再レイアウトを伴うフレームで差分だけ）
         interactionState.markAllDirty();
         v3.reset();
         v3Frame(true);
@@ -465,7 +464,6 @@ public final class EngineView implements AutoCloseable {
             idleFrames++;
             return;
         }
-        scene3d.sync(document.root); // DOM（属性・束縛）が変わったかもしれないフレームだけ、3D の記述を世界へ写す
         // 入口は台帳 1 本。スクロール量だけの変化は中身の節を動かし、それ以外は増分で組み直す
         boolean scrollOnly = requests.takeScrollOnly(level, interactionState.hasDirtyNodes());
         if (level == InvalidationLevel.RELAYOUT) v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
@@ -509,6 +507,9 @@ public final class EngineView implements AutoCloseable {
         // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの markAllDirty など）もこのフレームで消化する。
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
         if (full) interactionState.changeLedger().freeze();
+        // 3D の記述（属性・束縛）を世界へ写す: 全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ（M5-4 ⑤）
+        if (full) scene3d.syncAll(document.root);
+        else scene3d.syncChanges(document.root, interactionState.changeLedger());
         boolean changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
                 scrollState, host.fontResolver());
         interactionState.clearAllStyleDirty();

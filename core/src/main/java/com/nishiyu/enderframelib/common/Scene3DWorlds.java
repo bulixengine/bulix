@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -23,8 +24,8 @@ public final class Scene3DWorlds {
     private final Map<Long, Raycaster3D> raycasters = new ConcurrentHashMap<>();
     /** 直近にフレームへ渡した写しの組（どのワールドも変わっていなければ同じ実体を返す）。 */
     private Scene3DSnapshots lastSnapshots = Scene3DSnapshots.EMPTY;
-    /** 子要素の属性を 3D ワールドへ写す（文書を入れたときと、再スタイル・再レイアウトを伴うフレームで走る）。 */
-    private Scene3DDomSync sync = new Scene3DDomSync(this::getOrCreate);
+    /** 子要素の属性を 3D ワールドへ写す（全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ）。 */
+    private Scene3DDomSync sync = new Scene3DDomSync(this::getOrCreate, this::drop);
 
     Scene3DWorlds(EngineView view) {
         this.view = view;
@@ -118,9 +119,20 @@ public final class Scene3DWorlds {
     public record Pick(long worldId, String itemId, Raycaster3D.Hit hit) {
     }
 
-    /** 3D の記述（子要素の属性・束縛）を世界へ写す。 */
-    void sync(HtmlNode root) {
-        sync.sync(root);
+    /** 3D の記述（子要素の属性・束縛）を最初から世界へ写す（台帳を読まずに全体を組むフレーム）。 */
+    void syncAll(HtmlNode root) {
+        sync.syncAll(root);
+    }
+
+    /** 凍結した変更台帳が触れたシーンの記述だけを世界へ写す。 */
+    void syncChanges(HtmlNode root, ChangeLedger ledger) {
+        sync.syncChanges(root, ledger);
+    }
+
+    /** {@code <scene-3d>} が文書から外れた: その世界とレイキャストを捨てる（次の写しの組から消える）。 */
+    private void drop(long nodeId) {
+        worlds.remove(nodeId);
+        raycasters.remove(nodeId);
     }
 
     /** 文書を捨てた: 世界・レイキャスト・写しの記憶を全て捨てる。 */
@@ -128,6 +140,6 @@ public final class Scene3DWorlds {
         worlds.clear();
         lastSnapshots = Scene3DSnapshots.EMPTY;
         raycasters.clear();
-        sync = new Scene3DDomSync(this::getOrCreate);
+        sync = new Scene3DDomSync(this::getOrCreate, this::drop);
     }
 }
