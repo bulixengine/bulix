@@ -49,10 +49,16 @@ public final class InvalidationSets {
     private final Map<String, Set<Relation>> byId = new HashMap<>();
     private final Map<String, Set<Relation>> byAttribute = new HashMap<>();
     private final Map<Integer, Set<Relation>> byState = new HashMap<>();
-    /** 兄弟の増減・順序の変化（{@code :first-child}・{@code :nth-child()}・{@code :empty}・兄弟結合子）が及ぶ範囲。 */
-    private final Set<Relation> structure = EnumSet.noneOf(Relation.class);
-    /** 文書直下の子の増減（{@code :root} が別の要素になり得る）が及ぶ範囲。文書の最上位だけが対象。 */
-    private final Set<Relation> rootStructure = EnumSet.noneOf(Relation.class);
+    /**
+     * 子の増減・並べ替え（{@code :first-child}・{@code :nth-child()}・{@code :empty}・兄弟結合子）が、子の並びの変わった親から見て
+     * 及ぶ範囲（{@link #childListReach}。{@code REACH_*} のビット）。親の子を解き直すこと（位置を読む規則があれば常に要る）は含めない。
+     */
+    private int childListReach;
+    /**
+     * {@link #childListReach} のビット: 子の子孫まで（{@code .a + .b .c}・{@code :nth-last-child(2) .c}）・親の兄弟（親の {@code :empty}。
+     * {@code .e:empty + .x}）・親の兄弟の子孫まで（{@code .e:empty ~ .x .y}）・範囲を絞れない（主語でない {@code :has()} の中の位置の規則）。
+     */
+    public static final int REACH_CHILD_SUBTREES = 1, REACH_PARENT_SIBLINGS = 2, REACH_PARENT_SIBLING_SUBTREES = 4, REACH_WHOLE_TREE = 8;
     /** 入力の値や検証の状態（{@code :valid}・{@code :placeholder-shown} など）が及ぶ範囲。 */
     private final Set<Relation> formState = EnumSet.noneOf(Relation.class);
     @SuppressWarnings("unchecked")
@@ -109,20 +115,16 @@ public final class InvalidationSets {
         return result;
     }
 
-    /** 子の挿入・削除・並べ替えで、兄弟や親のスタイルが変わり得る範囲。 */
-    public Set<Relation> forStructureChange() {
-        return EnumSet.copyOf(structure.isEmpty() ? EnumSet.noneOf(Relation.class) : structure);
-    }
-
-    /** 文書の最上位の子の増減で、{@code :root} に一致する要素が変わり得る範囲。{@code :root} を読む規則が無ければ空。 */
-    public Set<Relation> forRootChange() {
-        return rootStructure.isEmpty() ? EnumSet.noneOf(Relation.class) : EnumSet.copyOf(rootStructure);
-    }
+    /**
+     * 子の挿入・削除・並べ替えが、子の並びの変わった親から見て及ぶ範囲（{@code REACH_*} のビット。M5-11）。親の子の解き直しは含めない:
+     * 位置を読む規則があれば、箱の木が子の並びの変わった親の子を全て解き直す（{@code BoxTreeCompiler#compileChildren}）。
+     */
+    public int childListReach() { return childListReach; }
 
     /** どの規則も、変化を見張る必要のない（class・属性・状態・構造のどれにも依存しない）シートか。 */
     public boolean isEmpty() {
         return byClass.isEmpty() && byId.isEmpty() && byAttribute.isEmpty() && byState.isEmpty()
-                && structure.isEmpty() && rootStructure.isEmpty() && formState.isEmpty();
+                && childListReach == 0 && formState.isEmpty();
     }
 
     private static Set<Relation> union(Set<Relation>... sets) {
@@ -155,13 +157,13 @@ public final class InvalidationSets {
         List<SelectorToken> compounds = selector.compounds();
         List<Character> combinators = selector.combinators();
         Set<Relation> current = relation;
-        // 隣接・一般兄弟結合子は、先行する兄弟の挿入・削除でも一致が変わる（後続の兄弟とその子孫が影響を受ける）
-        for (char c : combinators) {
-            if (c == '+' || c == '~') { structure.add(Relation.FOLLOWING_SIBLINGS_SUBTREE); break; }
-        }
         for (int i = compounds.size() - 1; i >= 0; i--) {
             addCompound(compounds.get(i), current, i == compounds.size() - 1, viaHas);
-            if (i > 0) current = compose(combinators.get(i - 1), current);
+            if (i > 0) {
+                // 隣接・一般兄弟結合子の右の要素は、兄弟の挿入・削除で一致が変わる（その要素から見た主語の範囲へ及ぶ）
+                if (combinators.get(i - 1) == '+' || combinators.get(i - 1) == '~') childListReach |= reachFromChild(current);
+                current = compose(combinators.get(i - 1), current);
+            }
         }
     }
 
@@ -206,8 +208,8 @@ public final class InvalidationSets {
                 byState.computeIfAbsent(mask, k -> EnumSet.noneOf(Relation.class)).addAll(scope);
             }
         }
-        if (token.isEmpty || !token.nths.isEmpty()) structure.addAll(structureScope(scope));
-        if (token.isRoot) rootStructure.addAll(structureScope(scope));
+        if (!token.nths.isEmpty()) childListReach |= reachFromChild(scope);
+        if (token.isEmpty) childListReach |= reachFromParent(scope);
         for (DocumentPseudoClass pseudo : token.documentPseudoClasses) {
             addDocumentPseudoClass(pseudo, scope);
         }
@@ -235,15 +237,37 @@ public final class InvalidationSets {
 
     /** 兄弟の増減が及ぶ範囲: 主語が自身・子孫・兄弟のどれでも、その親の子の並びが変わるので兄弟側に広げる。 */
     private static Set<Relation> structureScope(Set<Relation> scope) {
-        Set<Relation> out = EnumSet.noneOf(Relation.class);
-        out.add(Relation.SELF);
-        out.add(Relation.FOLLOWING_SIBLINGS_SUBTREE);
-        out.add(Relation.PRECEDING_SIBLINGS);
-        out.add(Relation.ANCESTORS);
-        for (Relation r : scope) {
-            if (r == Relation.WHOLE_TREE) out.add(Relation.WHOLE_TREE);
-        }
+        Set<Relation> out = EnumSet.of(Relation.SELF, Relation.FOLLOWING_SIBLINGS_SUBTREE, Relation.PRECEDING_SIBLINGS, Relation.ANCESTORS);
+        if (scope.contains(Relation.WHOLE_TREE)) out.add(Relation.WHOLE_TREE);
         return out;
+    }
+
+    /**
+     * 兄弟の中の位置で一致が変わる要素（子の並びの変わった親の子）から見た主語の範囲 {@code scope} を、親から見た範囲にする。自身・兄弟は
+     * 親の子の解き直しで足りる。祖先・先行する兄弟は {@code :has()} の持ち主で、{@code :has()} を使う文書は箱の木が全体を作り直す。
+     */
+    private static int reachFromChild(Set<Relation> scope) {
+        int reach = 0;
+        for (Relation r : scope) {
+            if (r == Relation.DESCENDANTS || r == Relation.FOLLOWING_SIBLINGS_SUBTREE) reach |= REACH_CHILD_SUBTREES;
+            else if (r == Relation.WHOLE_TREE) reach |= REACH_WHOLE_TREE;
+        }
+        return reach;
+    }
+
+    /** {@code :empty} を読む要素（子の並びの変わった親自身）から見た主語の範囲を、親から見た範囲にする（自身は親の印で足りる）。 */
+    private static int reachFromParent(Set<Relation> scope) {
+        int reach = 0;
+        for (Relation r : scope) {
+            reach |= switch (r) {
+                case DESCENDANTS -> REACH_CHILD_SUBTREES;
+                case FOLLOWING_SIBLINGS -> REACH_PARENT_SIBLINGS;
+                case FOLLOWING_SIBLINGS_SUBTREE -> REACH_PARENT_SIBLINGS | REACH_PARENT_SIBLING_SUBTREES;
+                case WHOLE_TREE -> REACH_WHOLE_TREE;
+                default -> 0;
+            };
+        }
+        return reach;
     }
 
     /** {@code lang} / {@code dir} は継承するので、変わった要素の部分木に及ぶ。 */

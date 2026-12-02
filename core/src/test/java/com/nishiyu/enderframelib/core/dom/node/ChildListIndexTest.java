@@ -23,8 +23,16 @@ class ChildListIndexTest {
     }
 
     private static void assertExact(HtmlNode parent, List<HtmlNode> removed) {
-        for (int i = 0; i < parent.children.size(); i++) {
-            assertEquals(i, parent.children.get(i).siblingIndex, "子 " + i + " の位置");
+        int elements = 0;
+        for (HtmlNode c : parent.children) if (c.countsAsSiblingElement()) elements++;
+        for (int i = 0, e = 0; i < parent.children.size(); i++) {
+            HtmlNode c = parent.children.get(i);
+            assertEquals(i, c.siblingIndex, "子 " + i + " の位置");
+            // 数える要素の中の位置（M5-11。:nth-child・:nth-last-child が O(1) で読む）。数えない節（文字・template）は -1
+            boolean counted = c.countsAsSiblingElement();
+            assertEquals(counted ? e : -1, c.siblingElementPosition(false), "子 " + i + " の要素の位置");
+            assertEquals(counted ? elements - 1 - e : -1, c.siblingElementPosition(true), "子 " + i + " の末尾からの要素の位置");
+            if (counted) e++;
         }
         for (HtmlNode r : removed) {
             if (!parent.children.contains(r)) assertEquals(-1, r.siblingIndex, "外れた子の位置は -1");
@@ -70,6 +78,11 @@ class ChildListIndexTest {
         gone.addAll(p.children);
         p.clearChildrenQuiet();
         assertExact(p, gone);
+        p.appendChildQuiet(el("i"));                                              // 空にした後に足す（要素の数も 0 から）
+        p.appendChildQuiet(el("i"));                                              // 数え直さない末尾の口でも
+        assertExact(p, gone);
+        p.appendChild(new HtmlElement("i"));
+        assertExact(p, gone);
     }
 
     @Test
@@ -80,8 +93,10 @@ class ChildListIndexTest {
         for (int step = 0; step < 2000; step++) {
             gone.clear(); // この手で外れた子だけを確かめる
             int n = p.children.size();
-            switch (random.nextInt(6)) {
+            switch (random.nextInt(7)) {
                 case 0 -> p.insertBefore(new HtmlElement("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                case 6 -> p.insertBefore(random.nextBoolean() ? new HtmlText("t") : new HtmlElement("template"),
+                        n == 0 ? null : p.children.get(random.nextInt(n))); // 数えない節（要素の位置を進めない）
                 case 1 -> p.appendChild(new HtmlElement("li"));
                 case 2 -> { if (n > 0) { HtmlNode r = p.children.get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
@@ -95,6 +110,43 @@ class ChildListIndexTest {
                 }
             }
             assertExact(p, gone);
+        }
+    }
+
+    /**
+     * 要素の位置は読むときに数え直す（M5-11。変更は古い所を下げるだけ）。読まずに何手も重ねた後でも、前からでも後ろからでも、
+     * どの子から読み始めても正しい（1 手ごとに読む上の試験では、数え直しの始まりと要素の数の付け直しの漏れが見えない）。
+     */
+    @Test
+    void positionsReadAfterManyUnreadMutationsAreExact() {
+        HtmlElement p = new HtmlElement("ul");
+        Random random = new Random(11);
+        for (int round = 0; round < 600; round++) {
+            for (int k = 0, moves = 1 + random.nextInt(6); k < moves; k++) {
+                int n = p.children.size();
+                switch (random.nextInt(6)) {
+                    case 0 -> p.insertBefore(new HtmlElement("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                    case 1 -> p.appendChildQuiet(random.nextInt(4) == 0 ? new HtmlText("t") : el("li"));
+                    case 2, 3 -> { if (n > 0) p.removeChild(p.children.get(random.nextBoolean() ? n - 1 : random.nextInt(n))); }
+                    case 4 -> p.insertChildQuiet(random.nextInt(n + 1), random.nextBoolean() ? el("template") : el("li"));
+                    default -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
+                }
+            }
+            int n = p.children.size();
+            if (n == 0) continue;
+            HtmlNode first = p.children.get(random.nextInt(n)); // 最初に読む子と向き（数え直しが途中で止まる場合を含める）
+            boolean fromEnd = random.nextBoolean();
+            int want = -1;
+            if (first.countsAsSiblingElement()) {
+                int before = 0, all = 0;
+                for (HtmlNode c : p.children) {
+                    if (c == first) before = all;
+                    if (c.countsAsSiblingElement()) all++;
+                }
+                want = fromEnd ? all - 1 - before : before;
+            }
+            assertEquals(want, first.siblingElementPosition(fromEnd), "round " + round + " の最初の読み");
+            assertExact(p, List.of());
         }
     }
 

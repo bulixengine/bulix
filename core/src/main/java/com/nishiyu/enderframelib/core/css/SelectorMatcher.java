@@ -515,16 +515,17 @@ public final class SelectorMatcher {
      */
     private static int siblingIndex(HtmlNode node, Nth nth, StateLookup lookup) {
         if (node.parent() == null) return 1;
-        int count = 0;
-        int found = -1;
+        // 型・of S で絞らない数え方は、子の並びが保つ位置から O(1)（M5-11。以前は照合のたびに兄弟を全部数え、1 万個の子の解き直しが 2 乗だった）
+        int at = nth.ofType() || nth.hasFilter() ? -1 : node.siblingElementPosition(nth.fromEnd());
+        if (at >= 0) return at + 1;
+        int count = 0, found = -1;
         for (HtmlNode child : node.parent().children()) {
             if (!isCountableElement(child) || (nth.ofType() && !child.tag.equals(node.tag))) continue;
             if (nth.hasFilter() && !matchesAnyOf(nth.of(), child, lookup)) continue;
             count++;
             if (child == node) found = count;
         }
-        if (found < 0) return -1;
-        return nth.fromEnd() ? count - found + 1 : found;
+        return found < 0 ? -1 : nth.fromEnd() ? count - found + 1 : found;
     }
 
     private static boolean isLink(HtmlNode node) {
@@ -588,7 +589,7 @@ public final class SelectorMatcher {
     }
 
     private static boolean isCountableElement(HtmlNode node) {
-        return node.nodeType == NodeType.ELEMENT && !node.tag.equals("template") && !node.isPseudoNode();
+        return node.countsAsSiblingElement();
     }
 
     /**

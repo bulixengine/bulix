@@ -10,6 +10,7 @@
 # large-list-8000:fragment（M5-7 で追加）: 偶数のフレームで 1,000 個の子の DocumentFragment を 1 回で挿入し、奇数のフレームで 1 つずつ外す。上限は実測の 2 倍＋3 ms。
 # varied-list-2000:inherited（M5-10 で追加）: body の color を毎フレーム替える。上限は実測の 1.5 倍（手で置く）。実測の内訳（描画なし）は箱の木 3.8・シーン 20.2 ms で、残りの大半はシーンの組み直し（M5-4 ④・M3d）。
 # 2026-12-02: M5-8b・M5-10・M5-4 ④ の改善を守るため、fontsize・inherited の上限の比を、3 つのセッションの実測の比（6.23〜6.63・2.68〜2.89）の最大の 1.5 倍（9.9・4.3）へ締めた（手で置く。9.9 は M5-8 の目標）。
+# sibling-list-10000:child（M5-11 で追加）: 兄弟の規則〈+・:first-child・:last-child〉がある 1 万行の 250 行目へ挿入と削除。上限は実測の 2 倍＋3 ms（HEAD〈f1663df2〉との交互 A/B の中央値 680.8 → 23.3 ms）。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 8.092 | 9.000
@@ -32,3 +33,4 @@ latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664
 latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335
 latency:card-grid-3000:scrolllive | 1.2699 | 3.0768 | ms=7.0954 ref=5.5873
 latency:large-list-8000:fragment | 4.0950 | 8.7178 | ms=23.2726 ref=5.6835
+latency:sibling-list-10000:child | 4.0670 | 8.6579 | ms=23.2910 ref=5.7268

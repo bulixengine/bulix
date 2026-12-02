@@ -261,7 +261,9 @@ public final class Scene3DDomSync {
 
         private void removeUnseen() {
             List<Map.Entry<HtmlNode, Elem>> gone = new ArrayList<>();
-            for (Map.Entry<HtmlNode, Elem> en : elems.entrySet()) if (!en.getValue().seen) gone.add(en);
+            // 項目の写しを持つ（IdentityHashMap の項目は表の位置を指す見え方で、先の remove が衝突した項目を詰めると別の要素を指す。
+            // 以前はそれで消えていない要素の記録を外し、生きたままの節を次の同期が二重に作っていた）
+            for (Map.Entry<HtmlNode, Elem> en : elems.entrySet()) if (!en.getValue().seen) gone.add(Map.entry(en.getKey(), en.getValue()));
             if (gone.isEmpty()) return;
             // 祖先も消えた要素は、祖先のサブツリーの解放で一緒に解放される（二重に解放しない）
             for (Map.Entry<HtmlNode, Elem> en : gone) {

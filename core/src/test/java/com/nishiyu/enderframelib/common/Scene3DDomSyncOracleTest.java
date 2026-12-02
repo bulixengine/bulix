@@ -61,6 +61,27 @@ class Scene3DDomSyncOracleTest {
         assertNull(v.ui().scene3d().world(id), "外したシーンの世界は無い");
     }
 
+    /**
+     * 1 フレームで多くの要素を外しても、外していない要素の記録を失わない。以前は外す要素を {@code IdentityHashMap} の項目の見え方のまま
+     * 集めてから 1 つずつ外したので、衝突した項目が詰められると別の要素の記録を外し、生きたままの節を次の同期が二重に作った（乱数の試験では
+     * 同一性のハッシュの並び次第で、全件の実行の中でだけ落ちた）。要素が多いと衝突と詰め直しがほぼ必ず起きる。
+     */
+    @Test
+    void removingManyPartsInOneFrameKeepsTheRemainingParts() {
+        StringBuilder html = new StringBuilder("<div id='list'><div class='row'><scene-3d style='width:20px;height:20px;display:block'>");
+        for (int i = 0; i < 400; i++) html.append("<mesh-3d shape='box' position='").append(i).append(" 0 0'></mesh-3d>");
+        StandaloneHost v = new StandaloneHost(html.append("</scene-3d></div></div>").toString(), W, H, FontResolver.FALLBACK);
+        v.ui().flushInvalidation();
+        HtmlNode scene = v.ui().findNode("list").children().get(0).children().get(0);
+        List<HtmlNode> meshes = new ArrayList<>(scene.children());
+        for (int i = 0; i < meshes.size(); i += 3) scene.removeChild(meshes.get(i));
+        v.ui().flushInvalidation();
+        assertMatchesFresh(v, 0, "多くの要素を外した");
+        ((HtmlElement) scene).setAttribute("data-background", "#123456"); // シーンを読み直す
+        v.ui().flushInvalidation();
+        assertMatchesFresh(v, 0, "外した後に読み直した");
+    }
+
     // ------------------------------------------------------------------ 乱数の変更
 
     private static void run(long seed, int steps) {
