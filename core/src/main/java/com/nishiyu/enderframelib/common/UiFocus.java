@@ -66,7 +66,7 @@ public final class UiFocus {
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */
     public static List<Candidate> tabOrder(EngineView ui) {
-        Map<HtmlNode, SceneLocation> boxes = SceneQuery.indexElements(ui.scene(), ui.dynamicState());
+        Map<HtmlNode, SceneLocation> boxes = SceneQuery.indexAllElements(ui.scene(), ui.dynamicState()); // 窓の外の要素も巡る（M3d-1）
         List<Candidate> out = new ArrayList<>();
         collect(ui, boxes, ui.rootNode(), out, new int[]{0});
         out.sort((a, b) -> {

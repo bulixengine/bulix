@@ -183,14 +183,14 @@ class SceneReuseKeyTest {
             this.v = v;
             this.emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
             emitter.opsSource(new LayerOps(W, H, v.doc.sheet.keyframes));
-            this.scene = emitter.emit(v.frame(), v.boxRoot, W, H);
+            this.scene = emitter.emit(v.frame(), v.boxRoot, W, H, null);
         }
 
         void check(String what) {
-            scene = emitter.emit(v.frame(), v.boxRoot, W, H);
+            scene = emitter.emit(v.frame(), v.boxRoot, W, H, null);
             SceneEmitter freshEmitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
             freshEmitter.opsSource(new LayerOps(W, H, v.doc.sheet.keyframes));
-            DisplayScene fresh = freshEmitter.emit(v.layout.root(), v.boxRoot, W, H);
+            DisplayScene fresh = freshEmitter.emit(v.layout.root(), v.boxRoot, W, H, null);
             List<String> want = new ArrayList<>(), got = new ArrayList<>();
             walk(fresh.root, 0, want::add);
             walk(scene.root, 0, got::add);

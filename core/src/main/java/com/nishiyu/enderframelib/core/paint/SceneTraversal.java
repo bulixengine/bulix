@@ -178,6 +178,17 @@ public final class SceneTraversal {
     }
 
     /**
+     * スクロールの窓の外の組んでいないチャンク（M3d-1）も、その場で組んでたどるか（既定は偽: 描く範囲だけ）。文書の全部の項目を読む読み手
+     * （テストの道具が増分と最初から組んだシーンを項目で比べる）が使う。組んだ層は記憶しない。
+     */
+    public SceneTraversal readUnbuilt(boolean on) {
+        this.readUnbuilt = on;
+        return this;
+    }
+
+    private boolean readUnbuilt;
+
+    /**
      * {@link #walk(DisplayScene, DynamicSceneState, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
      * 走査器が前に描いたシーンと動いている節から作る）。
      */
@@ -193,7 +204,7 @@ public final class SceneTraversal {
         this.out = v;
         this.composer.beginWalk();
         this.composer.out = v;
-        WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion);
+        WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion, readUnbuilt);
         try {
             if ("root".equals(top.node.tag)) {
                 WalkBox source = WalkSupport.canvasBackgroundSource(top);

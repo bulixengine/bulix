@@ -93,7 +93,7 @@ public final class TestBoxes {
                 for (int k = 0; k < sc.chunks.length; k++) {
                     SceneChunk c = sc.chunks[k];
                     float cx = sc.chunkX[k], cy = sc.chunkY[k];
-                    for (SceneLayer child : c.layers) out.add(createChild(child, cx, cy));
+                    for (SceneLayer child : c.readLayers(false)) out.add(createChild(child, cx, cy)); // 窓の外は入力から組む（M3d-1）
                 }
                 kids = out;
             }

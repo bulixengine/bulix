@@ -193,9 +193,10 @@ class ArchitectureHealthTest {
      * L4 の行数の合計の上限（M4-2a の実測 33,995 行。`wc -l` では {@code core.paint} 29,241・core-gl 1,585・core-vulkan 3,168。M3b-5b は 34,111 行）。増やさず、{@value #LINE_SLACK} 行を
      * 超えて減ったら下げる。M0 前（{@code 085d12e4}）は 31,902 行（{@code core.paint} 26,847）で、以前の完了ゲート「30% 以上の削減」は内訳から
      * 導いた値でなく届かないので取り下げた（決定 R。M0 前と比べた削減は MOD の旧レンダラの撤去〔M3a〕の分。シーンの型は表示項目の列と描画用の木を
-     * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。
+     * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。M3d-1（2026-12-02）で 34,463 行へ上げた（+468: シーンをスクロールの窓と帯だけ組む
+     * 規則 {@code SceneWindows}・窓の値・窓の外のチャンクをその場で組む口 {@code UnbuiltSource} と、窓の外を読む読み手の移し替え。計画書 §3.5a）。
      */
-    static final int MAX_L4_LINES = 33_995;
+    static final int MAX_L4_LINES = 34_463;
 
     @Test
     void l4CodeStaysWithinBudget() throws IOException {

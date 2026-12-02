@@ -82,7 +82,10 @@ public final class SceneQuery {
         return DynamicSceneState.of(null, scene != null ? scene.root.w : 0f, scene != null ? scene.root.h : 0f);
     }
 
-    /** {@code target} に対応する最初の非匿名要素を返す（無ければ null）。 */
+    /**
+     * {@code target} に対応する最初の非匿名要素を返す（無ければ null）。スクロールの窓の外の組んでいないチャンクにある要素は、そのチャンクだけを
+     * その場で組んで答える（{@link SceneChunk#readLayers}。M3d-1。以下の 2 つも同じ）。
+     */
     public static SceneLocation locate(DisplayScene scene, DynamicSceneState dynamic, HtmlNode target) {
         if (scene == null || target == null) return null;
         DynamicSceneState dyn = normalize(scene, dynamic);
@@ -103,6 +106,30 @@ public final class SceneQuery {
         return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, null, null, nodeId, new float[3]);
     }
 
+    /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木だけを読む）。 */
+    private static boolean mayHold(SceneChunk c, HtmlNode targetNode, String targetId, int targetNodeId) {
+        for (int i = 0; i < c.latest.length; i++) {
+            if (holds(c.latest[i], targetNode, targetId, targetNodeId)) return true;
+        }
+        return false;
+    }
+
+    private static boolean holds(com.nishiyu.enderframelib.core.box.BoxNode b, HtmlNode targetNode, String targetId, int targetNodeId) {
+        if (targetNode != null) { // 子の箱の節が問いの要素か祖先なら、その子の下にある
+            if (b.node == null) return false;
+            for (HtmlNode n = targetNode; n != null; n = n.parent()) if (n == b.node) return true;
+            return false;
+        }
+        HtmlNode n = b.generated() ? null : b.node;
+        if (n != null && (n.nodeId() == targetNodeId || (targetId != null && (targetId.equals(n.getId()) || targetId.equals(n.key()))))) {
+            return true;
+        }
+        for (int i = 0, k = b.children.size(); i < k; i++) {
+            if (holds(b.children.get(i), null, targetId, targetNodeId)) return true;
+        }
+        return false;
+    }
+
     private static SceneLocation findFirst(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
                                      float portX, float portY, float portW, float portH, float stickyDy,
                                      DynamicSceneState dynamic, HtmlNode targetNode, String targetId, int targetNodeId, float[] tmp3) {
@@ -119,7 +146,7 @@ public final class SceneQuery {
             }
         }
         SceneChildren sc = layer.children;
-        if (sc.size == 0) return null;
+        if (sc.chunks.length == 0) return null;
         float cox = nextOriginX(layer, lx, parentOriginX, dynamic);
         float coy = nextOriginY(layer, ly, parentOriginY, dynamic);
         float px = portX, py = portY, pw = portW, ph = portH;
@@ -132,7 +159,8 @@ public final class SceneQuery {
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
-            for (SceneLayer child : c.layers) {
+            if (c.isUnbuilt() && !mayHold(c, targetNode, targetId, targetNodeId)) continue;
+            for (SceneLayer child : c.readLayers(false)) {
                 resolveChildPos(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, dynamic, tmp3);
                 SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2],
                         dynamic, targetNode, targetId, targetNodeId, tmp3);
@@ -142,32 +170,47 @@ public final class SceneQuery {
         return null;
     }
 
-    /** 全要素（疑似要素を除く）の {@code HtmlNode -> SceneLocation} 索引を 1 パス（O(N)）で作る。 */
+    /**
+     * 組んだ層の要素（疑似要素を除く）の {@code HtmlNode -> SceneLocation} 索引を 1 パス（O(N)）で作る。スクロールの窓の外の組んでいないチャンクの
+     * 要素は含まない（M3d-1。それらは {@link #locate} が引く。全部が要る読み手は {@link #indexAllElements}）。
+     */
     public static Map<HtmlNode, SceneLocation> indexElements(DisplayScene scene, DynamicSceneState dynamic) {
+        return index(scene, dynamic, false);
+    }
+
+    /**
+     * 文書の全要素（疑似要素を除く）の索引。組んでいないチャンクも命令なしでその場で組んで含める（M3d-1。費用は文書の大きさに比例するので、
+     * 全部を巡る問い〔フォーカスの巡回〕だけが使う。組んだ層は記憶しない）。
+     */
+    public static Map<HtmlNode, SceneLocation> indexAllElements(DisplayScene scene, DynamicSceneState dynamic) {
+        return index(scene, dynamic, true);
+    }
+
+    private static Map<HtmlNode, SceneLocation> index(DisplayScene scene, DynamicSceneState dynamic, boolean all) {
         Map<HtmlNode, SceneLocation> out = new IdentityHashMap<>();
         if (scene == null) return out;
         DynamicSceneState dyn = normalize(scene, dynamic);
-        forEachElement(scene, dyn, loc -> {
+        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, loc -> {
             if (loc.layer().node != null && !loc.layer().node.isPseudoNode()) {
                 out.putIfAbsent(loc.layer().node, loc);
             }
-        });
+        }, new float[3], all);
         return out;
     }
 
-    /** シーン内の全 {@link SceneLayer} を解決済み位置つきで走査する。 */
+    /** シーン内の組んだ {@link SceneLayer} を解決済み位置つきで走査する（描く範囲。窓の外の組んでいないチャンクは含まない。M3d-1）。 */
     public static void forEachElement(DisplayScene scene, DynamicSceneState dynamic, Consumer<SceneLocation> visitor) {
         if (scene == null || visitor == null) return;
         DynamicSceneState dyn = normalize(scene, dynamic);
-        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, visitor, new float[3]);
+        walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, visitor, new float[3], false);
     }
 
     private static void walk(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
                              float portX, float portY, float portW, float portH, float stickyDy,
-                             DynamicSceneState dynamic, Consumer<SceneLocation> visitor, float[] tmp3) {
+                             DynamicSceneState dynamic, Consumer<SceneLocation> visitor, float[] tmp3, boolean all) {
         visitor.accept(new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy));
         SceneChildren sc = layer.children;
-        if (sc.size == 0) return;
+        if (sc.chunks.length == 0) return;
         float cox = nextOriginX(layer, lx, parentOriginX, dynamic);
         float coy = nextOriginY(layer, ly, parentOriginY, dynamic);
         float px = portX, py = portY, pw = portW, ph = portH;
@@ -180,16 +223,16 @@ public final class SceneQuery {
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
-            for (SceneLayer child : c.layers) {
+            for (SceneLayer child : all ? c.readLayers(false) : c.layers) {
                 resolveChildPos(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, dynamic, tmp3);
-                walk(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], dynamic, visitor, tmp3);
+                walk(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], dynamic, visitor, tmp3, all);
             }
         }
     }
 
-    /** 1 つの親 {@link SceneLocation} の直接の子一覧を位置解決して返す（テスト・木走査補助用）。 */
+    /** 1 つの親 {@link SceneLocation} の直接の子一覧を位置解決して返す（テスト・木走査補助用。組んでいないチャンクの子はその場で組む）。 */
     public static List<SceneLocation> children(SceneLocation parent, DynamicSceneState dynamic) {
-        if (parent == null || parent.layer().children.size == 0) return List.of();
+        if (parent == null || parent.layer().children.chunks.length == 0) return List.of();
         DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, 0f, 0f);
         SceneLayer layer = parent.layer();
         float cox = nextOriginX(layer, parent.x(), parent.originX(), dyn);
@@ -205,7 +248,7 @@ public final class SceneQuery {
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
-            for (SceneLayer child : c.layers) {
+            for (SceneLayer child : c.readLayers(false)) {
                 resolveChildPos(layer, parent.x(), parent.y(), cox, coy, px, py, pw, ph, cx, cy, child, dyn, tmp3);
                 out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox, coy, tmp3[2]));
             }

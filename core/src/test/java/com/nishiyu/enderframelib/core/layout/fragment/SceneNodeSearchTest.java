@@ -79,7 +79,7 @@ class SceneNodeSearchTest {
             Random rnd = new Random(20261129L + d);
             String op = "first";
             for (int step = 0; step < 45; step++) {
-                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
                 try {
                     check(scene, rnd);
                 } catch (AssertionError err) {
@@ -244,7 +244,7 @@ class SceneNodeSearchTest {
         SpikeView v = new SpikeView(mixed(), 480, 360);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         emitter.opsSource(new LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
-        DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         Full full = new Full(scene.root);
         boolean scroller = false;
         for (int id = 1; id <= full.maxId; id++) {
@@ -255,7 +255,7 @@ class SceneNodeSearchTest {
         SpikeView g = new SpikeView(cardGrid(150), 480, 360);
         SceneEmitter ge = new SceneEmitter(g.layout.session(), g.doc.sheet.keyframes);
         ge.opsSource(new LayerOps(g.vw, g.vh, g.doc.sheet.keyframes));
-        DisplayScene gs = ge.emit(g.frame(), g.boxRoot, g.vw, g.vh);
+        DisplayScene gs = ge.emit(g.frame(), g.boxRoot, g.vw, g.vh, null);
         SceneLayer grid = gs.layerByNodeId(g.byId("g").nodeId());
         assertTrue(grid.children.chunks.length >= 4, "1 つの塊の流れを分けたチャンク " + grid.children.chunks.length);
         assertEquals(1000L + 400 + 50, SceneAnimations.until(gs, 1000L), "有限の補間の最大（キーフレーム 400 ms）");

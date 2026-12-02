@@ -11,6 +11,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
+import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import org.jetbrains.annotations.Nullable;
@@ -76,10 +77,15 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private SceneLocation locatedOf(HtmlNode node) {
         if (scene == null || node == null) return null;
-        if (index == null) {
-            index = SceneQuery.indexElements(scene, DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH)); // 組むときの量の写し（M4-5a）
+        DynamicSceneState dyn = DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH); // 組むときの量の写し（M4-5a）
+        if (index == null) index = SceneQuery.indexElements(scene, dyn);
+        SceneLocation at = index.get(node);
+        if (at == null && SceneWindows.hasUnbuilt(scene) && !node.isPseudoNode()) {
+            // 窓の外の組んでいないチャンクの要素（M3d-1）: そのチャンクだけをその場で組んで引き、同じ索引の寿命の間は覚える
+            at = SceneQuery.locate(scene, dyn, node);
+            if (at != null) index.put(node, at);
         }
-        return index.get(node);
+        return at;
     }
 
     private static boolean positioned(SceneLocation box) {

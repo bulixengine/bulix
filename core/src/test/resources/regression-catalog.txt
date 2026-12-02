@@ -77,6 +77,10 @@ e626eb7 | CpuFallbackOfRareShapesTest#cpuFallbackShapeKeepsTheDrawingOrderBetwee
 §6-131 | EngineContextTest#scopedContextChangesBehaviourOnlyInsideTheScope | 並列のワーカーが面の文脈を引き継がず、面に登録した置換要素を取り違えて並列と直列の結果がずれた（M2c-3: 旧経路の物差しを消し、同じ種類を新経路で守るテストへ付け替えた）
 §6-164, C1p | MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout | 親の flex/grid↔block 切替で位置・スタイル不変の子の Fragment.Kind（ATOMIC↔BLOCK 等）が変わるのに FragmentPaint.Memo の鍵に isFlexOrGridItem が無く描画順がずれた
 
+M3d | SceneWindowTest#scrolledFramesPaintTheSamePixelsAsTheFullyBuiltList, ScrollIndexReuseTest#sceneRemainsImmutableAndCulledHitTestMatchesLinearAcrossScrolls | スクロールの窓（M3d-1）の実装の途中で、組んでいないチャンクを下に持つチャンクを FlowChunk == で丸ごと使い回し、中のスクロールコンテナの層が窓の照合を通らずに前の窓のまま残った（帯を越えてスクロールした行が描かれなかった）。窓の外を下に持つチャンクは丸ごと使い回さず、層ごとに受けた窓を照らす
+M3d | SceneWindowTest#scrolledFramesPaintTheSamePixelsAsTheFullyBuiltList, SceneDamageTest#rowsOfAScrolledContainerAreComparedAtTheirScrolledPosition | スクロールの窓（M3d-1）の実装の途中で、要求の無いフレーム（スクロール量を直に書いた・滑らかなスクロールが進んだ）は窓が動いたかを見ずに戻り、見えている行が組まれなかった。EngineView#flushInvalidation が要求の有無より先に窓を見る
+M3d | MotionCullingTest#offscreenOnlyChangeStartsTheTransitionEvenWithNothingToRepaint, MotionCullingTest#offscreenTargetChangeStartsTheTransitionWhenItHappens | スクロールの窓（M3d-1）の実装の途中で、補間を宣言した行を窓の外で組まず、見えない行の補間が目標の変わったフレームに始まらなかった（見えたときに遅れて始まる）。部分木に補間の宣言があるチャンクは窓の外でも組む
+
 # --- ヒットテスト ---
 §6-95, T2 | HitTestFrameClockTest#animatedElementIsHitWhereItWasDrawnAtTheFrameTime | ヒットテストが描画と別の時計（壁時計）でアニメーションを評価し、当たる位置が見えている位置とずれた
 §6-96, T2 | ScrollNodeClipRegressionTest#textInNestedClipIsHitWhereItIsDrawnAfterOuterScroll | 動く節の下の入れ子のクリップを作ったときの位置で比べ、文字ではなく親の箱に当たった

@@ -155,6 +155,7 @@ public final class TestItems {
         List<TestItem> items = new ArrayList<>(), parents = new ArrayList<>();
         List<Boolean> masks = new ArrayList<>();
         SceneTraversal t = traversal(s);
+        t.readUnbuilt(cull == null); // 全部をたどるときは窓の外の組んでいないチャンクも項目にする（増分と最初から組んだシーンを窓に依らずに比べる。M3d-1）
         // 走査が渡す項目は語から読む読み口（M3b-4.29）なので、値の項目にして並べる。錨は 1 度だけ値にして、子の親の照合に同じ実体を使う
         java.util.Map<WalkAnchor, TestItem> anchors = new java.util.IdentityHashMap<>();
         t.walk(s.scene(), s.dynamic(), cull, new SceneTraversal.Visitor() {
@@ -221,7 +222,7 @@ public final class TestItems {
     private static List<SceneTraversal.Content> liveContents(EngineView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         if (f.scene() == null) return List.of();
-        SceneTraversal t = traversal(f.scene());
+        SceneTraversal t = traversal(f.scene()).readUnbuilt(true); // 全部をたどる（窓の外も。M3d-1）
         t.walk(f.scene().scene(), f.scene().dynamic(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { }
 

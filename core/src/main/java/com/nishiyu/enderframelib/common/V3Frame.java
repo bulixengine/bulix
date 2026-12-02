@@ -20,6 +20,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
 import java.util.List;
@@ -99,7 +100,7 @@ final class V3Frame {
         if (fresh != null) fresh.history(null);
         SceneLayer prevRoot = scene != null ? scene.root : null;
         long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
-        scene = emitter.emit(frag, pipeline.boxRoot(), w, h);
+        scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
         StageProfiler.end(PipelineStage.PAINT_TREE, t0);
         settleAnchors(doc, w, h);
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
@@ -127,13 +128,21 @@ final class V3Frame {
                 recalc.append(el, ChangeKind.ANCHOR);
             }
         }
+        // 窓の外の組んでいないチャンクの中の箱（M3d-1）: 層が無いので集まらないが、文書にあって組んだ層に無い要素は覚えた量を持ち続ける
+        // （窓に入ったフレームで再計算点を判定する。外した量を覚え直すと、窓へ入るたびに再計算点になる）
+        if (SceneWindows.hasUnbuilt(scene)) {
+            for (Map.Entry<HtmlNode, RememberedScroll> e : remembered.entrySet()) {
+                HtmlNode el = e.getKey();
+                if (!keep.containsKey(el) && el.isConnected() && !scene.contains(el.nodeId())) keep.put(el, e.getValue());
+            }
+        }
         remembered.clear();
         remembered.putAll(keep);
         if (recalc == null) return;
         recalc.freeze();
         long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
         LayoutFragment frag = pipeline.frame(doc.root, recalc, w, h);
-        scene = emitter.emit(frag, pipeline.boxRoot(), w, h);
+        scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
         StageProfiler.end(PipelineStage.PAINT_TREE, t0);
     }
 
@@ -155,7 +164,7 @@ final class V3Frame {
         emitter = new SceneEmitter(session, kf);
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf));
         LayoutFragment frag = pipeline.frameSubtree(root, w, h);
-        this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h);
+        this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
     }
 
     /**
@@ -201,6 +210,14 @@ final class V3Frame {
     /** スクロール量の変化でシーンを組み直すか（アンカーが追従する・覚えたスクロール量がある。{@link #settleAnchors} が見る条件）。 */
     boolean followsScroll() {
         return scene != null && (!remembered.isEmpty() || SceneAnchorFollow.any(scene));
+    }
+
+    /**
+     * 今のスクロール量 {@code state} で、シーンのスクロールの窓のどれかが帯の半分より動いたか（M3d-1。{@link SceneWindows#stale}）。真なら
+     * スクロールだけのフレームでもシーンを組み直す（新しく窓に入ったチャンクだけを組む）。
+     */
+    boolean windowMoved(ScrollState state) {
+        return scene != null && state != null && SceneWindows.stale(scene, state.offsets());
     }
 
     /** シーンを組んだ文書のキーフレーム（描画器が列を組むときに引く。{@link SceneEmitter} と同じ実体）。 */

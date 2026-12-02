@@ -42,7 +42,7 @@ class TextRunPerPieceTest {
         SpikeView v = new SpikeView(SpikeView.variedList(40), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         LayoutFragment root = v.frame();
-        DisplayScene scene = emitter.emit(root, v.boxRoot, v.vw, v.vh);
+        DisplayScene scene = emitter.emit(root, v.boxRoot, v.vw, v.vh, null);
         List<String> want = new ArrayList<>(), got = new ArrayList<>();
         pieces(root, want);
         runs(TestBoxes.root(scene), got);
