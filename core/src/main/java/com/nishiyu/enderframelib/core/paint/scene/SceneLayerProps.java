@@ -262,10 +262,6 @@ final class SceneLayerProps {
 
     /** アニメーションか遷移を持つか（描く位置・形を補間が動かし得る）。 */
     public static boolean hasAnimationOrTransition(VisualStyle v) {
-        return (v.animation != null && !v.animation.isBlank() && !"none".equalsIgnoreCase(v.animation.trim()))
-                || (v.animationName != null && !v.animationName.isBlank() && !"none".equalsIgnoreCase(v.animationName.trim()))
-                || (v.transition != null && !v.transition.isBlank() && !"none".equalsIgnoreCase(v.transition.trim()))
-                || (v.transitionDuration != null && !v.transitionDuration.isBlank()
-                && !"0s".equalsIgnoreCase(v.transitionDuration.trim()) && !"0ms".equalsIgnoreCase(v.transitionDuration.trim()));
+        return com.nishiyu.enderframelib.core.css.StyleFacts.declaresMotion(v);
     }
 }

@@ -35,6 +35,23 @@ public final class TextContent {
         return of(raw, st, false);
     }
 
+    /**
+     * 文字の節 {@code n} の箱の中身。{@code prev} は同じ節の前回の箱（無ければ null）、{@code textChanged} は節の文字列が台帳に載ったか。
+     * 中身は節の文字列・{@code white-space}・{@code text-transform} だけで決まる（M3d-2）ので、文字列が台帳に載らず 2 つの値が前回と
+     * 同じなら前回の中身を返す（{@code capitalize} は前の節の文字に依るので除く）。作り直した値も前回と同じなら前回の参照。
+     */
+    static String of(HtmlNode n, Style style, BoxNode prev, boolean textChanged) {
+        CssKeywords.TextTransform tt = style.inherited.textTransform;
+        boolean capitalize = tt == CssKeywords.TextTransform.CAPITALIZE;
+        String before = prev != null && prev.kind == BoxKind.TEXT ? prev.text : null;
+        if (before != null && !textChanged && !capitalize && style.facts.whiteSpace == prev.computed.facts.whiteSpace
+                && tt == prev.computed.inherited.textTransform) {
+            return before;
+        }
+        String text = of(n.text(), style, capitalize && continuesWord(n));
+        return before != null && before.equals(text) ? before : text;
+    }
+
     /** {@code continues} は前の節の文字が語の途中で終わっているか（{@code capitalize} で最初の語の頭を大文字にしない）。 */
     static String of(String raw, Style st, boolean continues) {
         String text = WhiteSpaceProcessing.normalize(raw, st.facts.whiteSpace);

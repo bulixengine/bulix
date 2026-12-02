@@ -301,8 +301,9 @@ public final class BoxTreeCompiler {
         // 文字の節のスタイルは親だけで決まる（Style.forTextChild）ので、文字の節への STYLE は解き直しの理由にしない
         boolean resolve = prev == null || restyle || ((selfKinds & SELF_STYLE) != 0 && n.nodeType != NodeType.TEXT);
         Style style;
+        boolean matched = false, reinherited = false; // 要素に掛かる規則を引き直したか・継承し直しただけか
         if (n.nodeType == NodeType.TEXT) {
-            style = resolve ? styles.text(parentStyle) : prev.computed;
+            style = resolve ? styles.text(parentStyle, prev != null ? prev.computed : null) : prev.computed;
             if (resolve) stats.restyled++;
         } else if (n.nodeType == NodeType.ELEMENT) {
             // 親の継承する値だけが変わった（M5-10）: 自分の宣言が変わった種類に依らなければ、継承しない群は前回のまま
@@ -310,6 +311,8 @@ public final class BoxTreeCompiler {
                     ? styles.reinherit(n, prev.computed, parentStyle, reinherit) : null;
             if (re != null) stats.reinherited++;
             else if (resolve) stats.restyled++;
+            matched = resolve && re == null;
+            reinherited = re != null;
             style = re != null ? re : resolve ? styles.element(n, parentStyle, prev != null ? prev.computed : null) : prev.computed;
         } else {
             style = Style.DEFAULT;
@@ -319,18 +322,21 @@ public final class BoxTreeCompiler {
         BoxKind kind = BoxKind.of(n, style);
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
-        if (kind != BoxKind.NONE && n.parent() != null
+        if (kind != BoxKind.NONE && n.parent() != null && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.parent().tag)
                 && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isHiddenByClosedDetails(n.parent(), n.parent().hasAttribute("open"), n)) {
             kind = BoxKind.NONE;
         }
+        // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
+        // 属性の写しは前回の値（M3d-2）
+        boolean domSame = reinherited && prev.kind == kind && !touched.contains(n);
+        PopoverLink popover = kind == BoxKind.NONE ? null : domSame ? prev.popover : PopoverLink.of(n); // 暗黙のアンカーの属性の写し（M2b-5）
+        if (popover != null && prev != null && popover.equals(prev.popover)) popover = prev.popover;
         String text = null;
         BoxChildren children = BoxChunk.EMPTY;
         BoxNode before = null, after = null, marker = null;
         Style firstLine = null, backdrop = null;
         if (kind == BoxKind.TEXT) {
-            text = TextContent.of(n.text(), style, style.inherited.textTransform == com.nishiyu.enderframelib.core.css.model.CssKeywords.TextTransform.CAPITALIZE
-                    && TextContent.continuesWord(n));
-            if (prev != null && prev.text != null && prev.text.equals(text)) text = prev.text;
+            text = TextContent.of(n, style, prev, (selfKinds & SELF_TEXT) != 0);
         } else if (kind != BoxKind.NONE) {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.computed.inherited || style.inheritedPaint != prev.computed.inheritedPaint
@@ -378,7 +384,7 @@ public final class BoxTreeCompiler {
                     firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine;
                     if (usable && firstLine != null && firstLine.equals(prev.firstLine)) firstLine = prev.firstLine;
                 }
-                if (element && topLayerCapable(n)) { // ::backdrop（描画だけが読む。値が前回と同じなら前回の参照）
+                if (element && topLayerCapable(n, popover)) { // ::backdrop（描画だけが読む。値が前回と同じなら前回の参照）
                     backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop;
                     if (usable && backdrop != null && backdrop.equals(prev.backdrop)) backdrop = prev.backdrop;
                 }
@@ -390,17 +396,15 @@ public final class BoxTreeCompiler {
         }
         // 置換要素の大きさの入力（属性・選択肢の文字）の写し。値が前回と同じなら前回の参照（属性だけの変化も箱の変化として下流へ届く）
         ReplacedInput replaced = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : ReplacedInput.of(n, styles.viewportW(), styles.viewportH());
+                : domSame ? prev.replaced : ReplacedInput.of(n, styles.viewportW(), styles.viewportH());
         if (replaced != null && prev != null && replaced.equals(prev.replaced)) replaced = prev.replaced;
-        PopoverLink popover = kind == BoxKind.NONE ? null : PopoverLink.of(n); // 暗黙のアンカーの属性の写し（M2b-5）
-        if (popover != null && prev != null && popover.equals(prev.popover)) popover = prev.popover;
         // 覚えたスクロール量（G8。全て 0 なら載せない。値が前回と同じなら前回の参照）
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);
         if (anchorScroll != null && anchorScroll.zero()) anchorScroll = null;
         if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll)) anchorScroll = prev.anchorScroll;
         // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
         DomValues values = kind == BoxKind.NONE ? DomValues.NONE
-                : DomValues.of(n, styles.sheet(), resolve, prev != null ? prev.values : null);
+                : DomValues.of(n, styles.sheet(), matched, prev != null ? prev.values : null);
         // 縦書きの文脈（M2b-5）: レイアウトが読むスタイルは軸を入れ替えたもの、直交フローの根は流れの中身を包む箱のスタイルを持つ。
         // 算出スタイルと文脈が前回と同じなら前回の参照（レイアウトのキャッシュが == で照合する）
         int axis = n.nodeType == NodeType.ELEMENT && kind != BoxKind.NONE ? OrthogonalBoxes.axisOf(flow, style) : WritingModes.HORIZONTAL;
@@ -427,9 +431,9 @@ public final class BoxTreeCompiler {
                 prev != null ? prev.layout : null);
     }
 
-    /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。旧 {@code RenderTreeBuilder} と同じ）。 */
-    private static boolean topLayerCapable(HtmlNode n) {
-        return "dialog".equals(n.tag) || n.hasAttribute("popover");
+    /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */
+    private static boolean topLayerCapable(HtmlNode n, PopoverLink popover) {
+        return "dialog".equals(n.tag) || (popover != null && popover.popover());
     }
 
     /** {@code ::first-line} を持てるブロックコンテナ（ブロック・インラインブロック・表のセルと見出し。旧 {@code LayoutBox.isFirstLineContainer}）。 */

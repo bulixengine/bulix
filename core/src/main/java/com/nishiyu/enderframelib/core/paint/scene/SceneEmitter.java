@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
-import com.nishiyu.enderframelib.core.box.BoxChildren;
-import com.nishiyu.enderframelib.core.box.BoxChunk;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
@@ -66,8 +64,7 @@ public final class SceneEmitter {
     private UnbuiltSource unbuiltSource;
 
     // ---- 1 回の構築の間だけ使う作業領域 ----
-    private final Map<BoxNode, BoxNode> latest = new IdentityHashMap<>();
-    private final Set<BoxChunk> divergedChunks = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final LatestBoxes latestBoxes = new LatestBoxes();
     private final Map<LayoutFragment, float[]> overflow = new IdentityHashMap<>();
     private int vw, vh;
     private ScrollPositions scroll = ScrollOffsets.EMPTY;
@@ -131,7 +128,7 @@ public final class SceneEmitter {
         this.vh = viewportH;
         this.scroll = scroll != null ? scroll : ScrollOffsets.EMPTY;
         try {
-            diverge(latestRoot.layout, latestRoot);
+            latestBoxes.pair(latestRoot.layout, latestRoot);
             PrevLayers prev = prevScene != null && prevVw == viewportW && prevVh == viewportH ? PrevLayers.ofRoot(prevScene.root) : null;
             refresh = prev != null && SceneWindows.stale(prevScene, this.scroll);
             SceneLayer root = buildBlock(rootFrag, 0f, 0f, prev, false, false, true, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
@@ -143,8 +140,7 @@ public final class SceneEmitter {
             prevVh = viewportH;
             return prevScene;
         } finally {
-            latest.clear();
-            divergedChunks.clear();
+            latestBoxes.clear();
             overflow.clear();
             refresh = false;
         }
@@ -160,7 +156,7 @@ public final class SceneEmitter {
         this.vh = viewportH;
         this.windows = false;
         try {
-            for (int i = 0; i < fc.frags.length; i++) diverge(fc.frags[i].box, c.latest[i]);
+            for (int i = 0; i < fc.frags.length; i++) latestBoxes.pair(fc.frags[i].box, c.latest[i]);
             SceneLayer[] out = new SceneLayer[fc.frags.length];
             for (int i = 0; i < out.length; i++) {
                 out[i] = buildBlock(fc.frags[i], fc.x[i], fc.y[i], null, c.flexGrid, c.blocksFloat, false,
@@ -168,8 +164,7 @@ public final class SceneEmitter {
             }
             return out;
         } finally {
-            latest.clear();
-            divergedChunks.clear();
+            latestBoxes.clear();
             overflow.clear();
         }
     }
@@ -179,37 +174,6 @@ public final class SceneEmitter {
             unbuiltSource = new UnbuiltSource(session, keyframes, opsSource, vw, vh);
         }
         return unbuiltSource;
-    }
-
-    private void diverge(BoxNode l, BoxNode p) {
-        if (l == p) return;
-        latest.put(l, p);
-        divergeChildren(l.flow, p.flow);
-        if (l.marker != null && p.marker != null) diverge(l.marker, p.marker);
-    }
-
-    private void divergeChildren(BoxChildren lf, BoxChildren pf) {
-        int lc = lf.chunkCount(), pc = pf.chunkCount();
-        if (lc == pc) {
-            for (int c = 0; c < lc; c++) {
-                BoxChunk lch = lf.chunk(c), pch = pf.chunk(c);
-                if (lch == pch) continue;
-                divergedChunks.add(lch);
-                for (int i = 0, n = Math.min(lch.size(), pch.size()); i < n; i++) {
-                    diverge(lch.get(i), pch.get(i));
-                }
-            }
-            return;
-        }
-        for (int c = 0; c < lc; c++) divergedChunks.add(lf.chunk(c));
-        for (int i = 0, n = Math.min(lf.size(), pf.size()); i < n; i++) {
-            diverge(lf.get(i), pf.get(i));
-        }
-    }
-
-    private BoxNode latestOf(BoxNode l) {
-        BoxNode p = latest.get(l);
-        return p != null ? p : l;
     }
 
     /**
@@ -223,7 +187,7 @@ public final class SceneEmitter {
     SceneLayer buildBlock(LayoutFragment f, float x, float y, PrevLayers prev,
                           boolean parentInFlexOrGrid, boolean parentBlocksFloat, boolean isRoot, float wTop, float wBot) {
         BoxNode b = f.box;
-        BoxNode lb = latestOf(b);
+        BoxNode lb = latestBoxes.of(b);
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
         if (old != null && old.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh)) {
             reusedLayers++;
@@ -272,6 +236,8 @@ public final class SceneEmitter {
 
         boolean sameDisplay = before != null && java.util.Objects.equals(before.display, display);
         boolean pureFlow = !isText && f.lines == null && SceneNodes.isPureFlow(b, f);
+        // 行・流れでない並びの断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
+        if (!pureFlow) latestBoxes.expandSubtree(b);
         PrevLayers kidsIdx = sameDisplay && !pureFlow ? PrevLayers.of(before, null, false) : null;
         Display.Inner inner = display != null ? display.inner() : null;
         boolean childFlexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
@@ -422,7 +388,7 @@ public final class SceneEmitter {
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && fc.source != null && !divergedChunks.contains(fc.source);
+            boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
             SceneChunk same = canReuseChunk && prevChunks != null ? prevChunks.get(fc) : null;
             float top = oy + f.flow.chunkY[k];
             if (windowed && uniform && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
@@ -447,7 +413,7 @@ public final class SceneEmitter {
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && fc.source != null && !divergedChunks.contains(fc.source);
+            boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
             if (kept[k] != null) {
                 if (!kept[k].isUnbuilt()) {
                     reusedChunks++;
@@ -456,6 +422,9 @@ public final class SceneEmitter {
                 entries.add(new ChunkEntry(kept[k], ox, oy + f.flow.chunkY[k]));
                 continue;
             }
+            // 組むチャンクの子を 1 段たどる（一様でない・display: contents の子を持つチャンクは子の子の断片も持つので部分木）
+            if (uniform && !fc.source.hasContents()) latestBoxes.expand(fc.source);
+            else latestBoxes.expandSubtree(f.box);
             int len = fc.frags.length;
             SceneLayer[] layers = new SceneLayer[len];
             float chunkOx = uniform ? ox : 0f;
@@ -483,6 +452,7 @@ public final class SceneEmitter {
         }
         BoxNode legend = null;
         if (f.oof != null) {
+            latestBoxes.expandSubtree(f.box); // 流れの外の断片は部分木のどこの箱でも指し得る（窓の外の行の子孫も）
             for (PlacedFragment p : f.oof) {
                 SceneLayer placed = buildOof(f.box, p, kidsIdx, childFlexGrid, childBlocksFloat);
                 if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
@@ -511,7 +481,7 @@ public final class SceneEmitter {
         FlowChunk fc = f.flow.chunks[k];
         BoxNode[] boxes = new BoxNode[fc.frags.length];
         for (int i = 0; i < boxes.length; i++) {
-            BoxNode lb = latestOf(fc.frags[i].box);
+            BoxNode lb = latestBoxes.itemOf(fc.source, fc.frags[i].box, i);
             if (SceneNodes.buildsOffWindow(lb)) return null;
             boxes[i] = lb;
         }

@@ -59,12 +59,13 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     }
 
     /**
-     * 要素 {@code n} の写し。{@code resolve} はこのコンパイルで要素のスタイルを解き直したか（状態の規則が掛かるかは解き直したときだけ
-     * 引き直し、それ以外は前回の値）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。
+     * 要素 {@code n} の写し。{@code matched} はこのコンパイルで要素に掛かる規則を引き直したか（状態の規則が掛かるかはセレクタの照合で
+     * 決まるので、引き直したときだけ照合し直し、それ以外は前回の値。親の継承する値だけが変わって継承し直した要素は規則を引き直さない。
+     * M3d-2）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。
      */
-    static DomValues of(HtmlNode n, StyleSheet sheet, boolean resolve, DomValues prev) {
+    static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
-        boolean interactive = resolve || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
+        boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
         String text = ElementTraits.isTextarea(n.tag) ? n.getTextContent() : null;
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && sameAttrs(prev.attrs, n)) return prev;
         int count = n.attributeCount(), kept = 0;
