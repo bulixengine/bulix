@@ -44,8 +44,8 @@ public interface DocumentState {
     /** 属性が変わった（再スタイルの無効化）。 */
     void invalidateAttribute(HtmlNode node, String name, String oldValue, String newValue);
 
-    /** 子の並びが変わった（再スタイルの無効化）。{@code inserted} は {@code changedAt} から足した子の数（削除なら 0）。 */
-    void invalidateChildList(HtmlNode parent, int changedAt, int inserted);
+    /** 子の並びが変わった（再スタイルの無効化）。 */
+    void invalidateChildList(HtmlNode parent);
 
     /** {@code getComputedStyle} の結果（レイアウトの寸法 {@code box} は無くてよい）。 */
     CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box);

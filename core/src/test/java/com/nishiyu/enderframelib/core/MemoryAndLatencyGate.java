@@ -94,10 +94,14 @@ public final class MemoryAndLatencyGate {
             // 断片の挿入（M5-7）: 偶数のフレームで 1,000 個の子を持つ DocumentFragment を 1 回で挿入し（台帳・記録・無効化は 1 組）、
             // 奇数のフレームで 1 つずつ外す。1 フレームは 2 つの平均
             {"large-list-8000", "fragment", "40", "80"},
+            // 兄弟の規則がある 1 万行の一覧の先頭近く（250 行目）の 1 個の挿入・削除（M5-11）: 台帳は親の 1 件で、箱の木が親の子を解き直す
+            {"sibling-list-10000", "child", "40", "80"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
     private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited");
+    /** 旧版の子 JVM が知らない文書（{@code -Pgate.base} の交互 A/B から外す）。 */
+    private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-"); }
 
     /** {@code fragment} の場面で 1 回に挿入する子の数。 */
     static final int FRAGMENT_CHILDREN = 1_000;
@@ -132,6 +136,7 @@ public final class MemoryAndLatencyGate {
             case "voidwave.html" -> readFixture("voidwave.html");
             default -> {
                 if (doc.startsWith("large-list-")) yield largeList(Integer.parseInt(doc.substring("large-list-".length())));
+                if (doc.startsWith("sibling-list-")) yield siblingList(Integer.parseInt(doc.substring("sibling-list-".length())));
                 if (doc.startsWith("varied-list-")) yield variedList(Integer.parseInt(doc.substring("varied-list-".length())));
                 if (doc.startsWith("page-list-")) yield pageList(Integer.parseInt(doc.substring("page-list-".length())));
                 if (doc.startsWith("card-grid-")) yield cardGrid(Integer.parseInt(doc.substring("card-grid-".length())));
@@ -153,6 +158,15 @@ public final class MemoryAndLatencyGate {
             sb.append("<li id=\"item-").append(i).append("\">Row item #").append(i).append(" with description text</li>");
         }
         return sb.append("</ul></div></body></html>").toString();
+    }
+
+    /**
+     * {@link #largeList} に兄弟・位置の規則（{@code + :first-child :last-child}）を足した文書（M5-11）。途中の 1 個の挿入・削除で
+     * 他の行の見た目は変わらない（{@code :nth-child(odd)} の縞は後ろの行が全部変わるので、ここでは測らない）。
+     */
+    static String siblingList(int count) {
+        return largeList(count).replace("li { padding", "li + li { margin-top: 1px } li:first-child { border-top: 1px solid #ccc }"
+                + " li:last-child { border-bottom: 0 } li { padding");
     }
 
     /** {@link #largeList} と同じ行を、内側のスクロールコンテナでなく文書（body）のスクロールに入れた文書。 */
@@ -247,7 +261,7 @@ public final class MemoryAndLatencyGate {
 
         static ScenarioTarget find(StandaloneHost v, String doc) {
             ScenarioTarget t = new ScenarioTarget();
-            boolean isList = doc.startsWith("large-list-") || doc.startsWith("varied-list-") || doc.startsWith("page-list-");
+            boolean isList = doc.startsWith("large-list-") || doc.startsWith("varied-list-") || doc.startsWith("page-list-") || doc.startsWith("sibling-list-");
             if (isList) {
                 HtmlNode row = v.root().getNodeById("item-250");
                 t.parent = row.parent();
@@ -612,7 +626,7 @@ public final class MemoryAndLatencyGate {
             LatencyResult res = new LatencyResult(median(rounds), median(refs), median(ratios));
             latMeasured.put(key, res);
             System.out.printf(Locale.ROOT, "GATE %-34s median=%.4f ms  ref=%.4f ms  ratio=%.3f%s%n", key, res.ms(), res.refMs(), res.ratio(),
-                    NEW_SCENARIOS.contains(r[1]) ? "  (last round: " + lastLatencyLine.replaceAll(".*mode=\\S+ ", "").replaceAll(" refMs=\\S+", "") + ")" : "");
+                    newRow(r) ? "  (last round: " + lastLatencyLine.replaceAll(".*mode=\\S+ ", "").replaceAll(" refMs=\\S+", "") + ")" : "");
         }
 
         if (!baseRef.isEmpty()) {
@@ -674,7 +688,7 @@ public final class MemoryAndLatencyGate {
             double maxRatio = 1.0 + DEFAULT_AB_MAX_REGRESSION_PCT / 100.0;
             for (String[] r : LATENCY_RUNS) {
                 String key = "git-ab:" + r[0] + ":" + r[1];
-                if (NEW_SCENARIOS.contains(r[1])) continue;
+                if (newRow(r)) continue;
                 if (!only.isEmpty() && !key.contains(only)) continue;
                 int warm = Integer.parseInt(r[2]), frames = Integer.parseInt(r[3]);
                 double[] baseRounds = new double[AB_ROUNDS], curRounds = new double[AB_ROUNDS];

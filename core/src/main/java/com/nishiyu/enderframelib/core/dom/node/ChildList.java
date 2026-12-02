@@ -25,6 +25,13 @@ final class ChildList extends CompactList<HtmlNode> {
 
     /** 子の並びの持ち主（A8 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
     private final HtmlNode owner;
+    /**
+     * 先頭から何個の子の {@link NodeState#elementIndex} が正しいか（M5-11）。変更は位置を付け直す代わりにこれを下げるだけにし、
+     * 読むときに下げた所から読む子まで数え直す（1 個ずつ外す・足すたびに残り全部を数え直すと、千個の子を外す手が数を数える分だけ遅くなった）。
+     */
+    private int elementsValid;
+    /** 数える要素（{@link NodeState#countsAsSiblingElement}）の子の数。{@link #elementsValid} が並びの長さのときだけ正しい。 */
+    private int elementCount;
 
     ChildList(HtmlNode owner) {
         this.owner = owner;
@@ -42,9 +49,35 @@ final class ChildList extends CompactList<HtmlNode> {
         owner.childDetached(n);
     }
 
-    /** {@code from} 以降の子の位置を付け直す。 */
+    /** {@code from} 以降の子の位置を付け直し、数える要素の中の位置は {@code from} から古いとする。 */
     private void reindexFrom(int from) {
-        for (int i = Math.max(0, from), n = size(); i < n; i++) get(i).siblingIndex = i;
+        int start = Math.max(0, from);
+        for (int i = start, n = size(); i < n; i++) get(i).siblingIndex = i;
+        // 1 個前から数え直す（末尾を外したときも、読むときに数え直しが走って要素の数が付け直る）
+        elementsValid = Math.min(elementsValid, Math.max(0, start - 1));
+    }
+
+    /** 位置 {@code i} の子までにある数える要素の数（{@code i} は数えてある子。-1 なら 0）。 */
+    private int elementsAfter(int i) {
+        if (i < 0) return 0;
+        HtmlNode prev = get(i);
+        return prev.elementIndex + (prev.countsAsSiblingElement() ? 1 : 0);
+    }
+
+    /** 並びの中の {@code c} の、数える要素の中の 0 始まりの位置（{@code fromEnd} なら末尾から）。古い所から読む所まで数え直す。 */
+    int elementPosition(HtmlNode c, boolean fromEnd) {
+        int upTo = fromEnd ? size() : c.siblingIndex + 1;
+        if (elementsValid < upTo) {
+            int e = elementsAfter(elementsValid - 1);
+            for (int i = elementsValid; i < upTo; i++) {
+                HtmlNode n = get(i);
+                n.elementIndex = e;
+                if (n.countsAsSiblingElement()) e++;
+            }
+            elementsValid = upTo;
+            if (upTo == size()) elementCount = e;
+        }
+        return fromEnd ? elementCount - 1 - c.elementIndex : c.elementIndex;
     }
 
     @Override
@@ -66,6 +99,11 @@ final class ChildList extends CompactList<HtmlNode> {
     void append(HtmlNode node) {
         super.add(node);
         node.siblingIndex = size() - 1;
+        if (elementsValid == size() - 1) { // 前が全て数えてあれば続けて数える（末尾へ足すだけの構築で数え直さない）
+            node.elementIndex = elementsAfter(size() - 2);
+            elementCount = node.elementIndex + (node.countsAsSiblingElement() ? 1 : 0);
+            elementsValid = size();
+        }
         owner.childAttached(node);
     }
 
@@ -117,6 +155,8 @@ final class ChildList extends CompactList<HtmlNode> {
     void removeEvery() {
         List<HtmlNode> removed = new ArrayList<>(this);
         super.clear();
+        elementsValid = 0;
+        elementCount = 0;
         removed.forEach(this::detach);
     }
 

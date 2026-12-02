@@ -251,6 +251,12 @@ public abstract class NodeState {
      * O(1) で引ける（以前は {@code DocumentArena} のオフヒープの兄弟の列に写して二重に持っていた）。
      */
     int siblingIndex = -1;
+    /**
+     * 親の子の並びの中で、この節より前にある数える要素（{@link #countsAsSiblingElement}）の数（M5-11）。変更の後に読むとき
+     * {@link ChildList#elementPosition} が古い所から数え直す（子を順に照合すれば全体で兄弟の数に比例）。{@code :first-child}・
+     * {@code :nth-child(An+B)}・{@code :nth-last-child} を兄弟の数に依らず解く。
+     */
+    int elementIndex;
 
     // ---- セレクタの足切り（SelectorIndex が保つ） ----
     /** class 属性の語のハッシュ（{@link String#hashCode}。M5-6 で辞書の番号から替えた）。 */
@@ -327,13 +333,10 @@ public abstract class NodeState {
         if (doc != null) doc.nodeChanged(self(), attributeName);
     }
 
-    /**
-     * 子の挿入・削除を知らせる。{@code index} は増減があった子の位置（削除なら削除前の位置）、{@code inserted} は
-     * {@code index} から足した子の数（削除なら 0）。断片の挿入は子の数に依らず 1 回で知らせる（M5-7）。
-     */
-    void notifyChildListChanged(int index, int inserted) {
+    /** 子の挿入・削除を知らせる。断片の挿入は子の数に依らず 1 回で知らせる（M5-7）。 */
+    void notifyChildListChanged() {
         HtmlDocument doc = connectedDocument();
-        if (doc != null) doc.childListChanged(self(), index, inserted);
+        if (doc != null) doc.childListChanged(self());
     }
 
     void notifyAttributeChanged(String name, @Nullable String oldValue, @Nullable String newValue) {
@@ -386,6 +389,21 @@ public abstract class NodeState {
         if (p == null || !listed) return -1;
         int i = siblingIndex;
         return i >= 0 && i < p.children.size() && p.children.get(i) == this ? i : p.children.indexOf(this);
+    }
+
+    /** 兄弟の中の位置の規則で数える要素か（要素で、{@code template} でも疑似要素でもない。{@code :nth-*} の数え方）。 */
+    public final boolean countsAsSiblingElement() {
+        return nodeType == NodeType.ELEMENT && !"template".equals(tag) && !isPseudoNode;
+    }
+
+    /**
+     * 親の子の並びの中の、数える要素の中での位置（0 始まり。O(1)）と、親の数える子の数。数える要素でない・並びに載っていないなら -1
+     * （{@code fromEnd} なら末尾から数えた 0 始まりの位置）。
+     */
+    public final int siblingElementPosition(boolean fromEnd) {
+        HtmlNode p = parent;
+        if (p == null || !listed || !countsAsSiblingElement() || indexInParent() < 0) return -1;
+        return ((ChildList) p.children).elementPosition(self(), fromEnd);
     }
 
     /** 番号を持っているか（番号を振らずに調べる）。 */

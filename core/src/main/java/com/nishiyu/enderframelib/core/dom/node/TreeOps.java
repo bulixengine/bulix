@@ -61,7 +61,7 @@ final class TreeOps {
             }
         }
         MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
-        fragment.notifyChildListChanged(0, 0);
+        fragment.notifyChildListChanged();
 
         attach(parent, nodes, refChild, refChild != null ? refChild.getPreviousSibling() : parent.getLastChild());
         return fragment;
@@ -79,7 +79,7 @@ final class TreeOps {
         if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
 
         MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.of(), prevSibling, refChild);
-        parent.notifyChildListChanged(insertIndex, count);
+        parent.notifyChildListChanged();
     }
 
     static Node removeChild(HtmlNode parent, Node child) {
@@ -97,7 +97,7 @@ final class TreeOps {
         target.parent = null;
 
         MutationObserverManager.queueChildList(parent, List.of(), List.of(target), prevSibling, nextSibling);
-        parent.notifyChildListChanged(removedIndex, 0);
+        parent.notifyChildListChanged();
         return target;
     }
 

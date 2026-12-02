@@ -154,6 +154,30 @@ class BoxTreeCompilerTest {
         assertEquals(0, v.compiler.stats().rebuiltBoxes());
     }
 
+    /**
+     * M5-11: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除は、台帳をあふれさせず（全体を作り直さず）、子の並びの変わった親の子を
+     * 解き直す。規則が子の子孫に及ばなければ子の部分木は解き直さず、及ぶ（{@code li + li b}）なら部分木まで解き直す。
+     */
+    @Test
+    void siblingRuleInsertNearTheHeadOfTenThousandRowsRestylesOnlyWhatTheRulesReach() {
+        for (String rule : new String[]{"li + li { margin-top: 1px } li:nth-last-child(2) { padding-left: 3px }", "li + li b { color: red }"}) {
+            boolean reachesSubtrees = rule.contains(" b ");
+            SpikeView v = new SpikeView(SpikeView.largeList(10_000).replace("li { padding", rule + " li { padding"), 800, 600);
+            v.frame();
+            HtmlNode ul = v.byId("list");
+            for (boolean remove : new boolean[]{false, true}) {
+                if (remove) ul.removeChild(ul.children().get(1));
+                else ul.insertBefore(new HtmlElement("li"), ul.children().get(1));
+                assertTrue(v.ledger().pendingCount() <= 4, rule + ": 台帳は兄弟の数に比例しない " + v.ledger().pendingCount());
+                v.frame();
+                BoxTreeCompiler.Stats st = v.compiler.stats();
+                assertFalse(st.full(), rule + ": 全体を作り直さない " + st);
+                if (reachesSubtrees) assertTrue(st.restyled() >= 19_000, rule + ": 子と子の文字を解き直す " + st);
+                else assertTrue(st.restyled() >= 9_999 && st.restyled() <= 10_000 + 20, rule + ": 子だけを解き直す " + st);
+            }
+        }
+    }
+
     private static BoxNode list(SpikeView v) {
         return find(v.boxRoot, v.byId("list"));
     }

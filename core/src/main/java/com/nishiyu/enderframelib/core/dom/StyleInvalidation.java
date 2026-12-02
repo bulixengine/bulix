@@ -141,43 +141,19 @@ final class StyleInvalidation {
     private static char asciiLower(char c) { return (c >= 'A' && c <= 'Z') ? (char) (c + 32) : c; }
 
     /**
-     * 子の増減で汚す。{@code changedAt} は {@code parent} の子のうち増減があった位置
-     * （挿入なら最初に足した子の位置、削除なら削除前にその子がいた位置）。{@code inserted} は足した子の数（削除なら 0）。
-     *
-     * <p>足した子 {@code [changedAt, changedAt + inserted)} には印を付けない（M5-7）: 箱の木は、この親の前回の子の並びに無い子を
-     * 前回の箱なしで解き、兄弟・位置の規則があれば子の並びの変わった親の子を全部解き直す（{@code BoxTreeCompiler#compileChildren}）。
-     * 印を付けると、断片の 1 万個の子の挿入で台帳に子の数だけ積まれ、上限をあふれる。汚すのは前後の既存の兄弟だけ。</p>
+     * 子の増減で汚す: 印を付けるのは親（{@code :empty}）だけで、台帳の記録は親の 1 件（M5-11）。兄弟・位置の規則が及ぶ範囲（子・子の部分木・
+     * {@code :empty} が変わった親の兄弟）は、箱の木が子の並びの変わった親から解き直す（{@code BoxTreeCompiler#compileChildren}。範囲は
+     * {@link InvalidationSets#childListReach}）。以前は後続・先行の兄弟を全て汚して台帳に積み、1 万個の子の先頭近くの 1 個の挿入で台帳が
+     * あふれて全体の作り直しへ退いていた（箱の木は印に依らずに子を全て解き直していた）。
      */
-    void invalidateChildList(HtmlNode parent, int changedAt, int inserted) {
+    void invalidateChildList(HtmlNode parent) {
         InvalidationSets sets = s.invalidationSets();
         if (sets == null) {
             markDirty(parent);
             return;
         }
         dirty(parent, false);
-        Set<Relation> relations = sets.forStructureChange();
-        if (parent.parent() == null) relations.addAll(sets.forRootChange());
-        if (relations.isEmpty()) return;
-        List<HtmlNode> siblings = parent.children();
-        int size = siblings.size();
-        for (Relation relation : relations) {
-            switch (relation) {
-                case FOLLOWING_SIBLINGS, FOLLOWING_SIBLINGS_SUBTREE -> {
-                    // 挿入なら足した子の次から、削除なら同じ位置に詰めた子から
-                    boolean subtree = relation == Relation.FOLLOWING_SIBLINGS_SUBTREE;
-                    for (int i = Math.max(0, changedAt + inserted); i < size; i++) dirty(siblings.get(i), subtree);
-                }
-                case PRECEDING_SIBLINGS -> {
-                    for (int i = 0; i < Math.min(changedAt, size); i++) dirty(siblings.get(i), false);
-                }
-                case ANCESTORS -> {
-                    for (HtmlNode cur = parent; cur != null; cur = cur.parent()) dirty(cur, false);
-                }
-                case WHOLE_TREE -> markAllDirty();
-                case SELF -> dirty(parent, false);
-                case DESCENDANTS -> dirty(parent, true);
-            }
-        }
+        if ((sets.childListReach() & InvalidationSets.REACH_WHOLE_TREE) != 0) markAllDirty();
     }
 
     private void invalidate(HtmlNode node, Set<Relation> relations) {
