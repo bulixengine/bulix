@@ -107,6 +107,20 @@ public final class BoxChunk extends BoxChildren {
     }
     @Override public BoxNode get(int index) { return items[index]; }
 
+    /** 節 {@code node} の箱（{@code hint} の位置を先に見る）。無ければ null。 */
+    BoxNode find(com.nishiyu.enderframelib.core.dom.node.HtmlNode node, int hint) {
+        if (hint >= 0 && hint < items.length && items[hint].node == node) return items[hint];
+        for (BoxNode b : items) if (b.node == node) return b;
+        return null;
+    }
+
+    /** {@code list} の {@code from} から末尾までが、中身と同じ参照で同じ数だけ並んでいるか。 */
+    boolean sameItems(java.util.List<BoxNode> list, int from) {
+        if (list.size() - from != items.length) return false;
+        for (int i = 0; i < items.length; i++) if (items[i] != list.get(from + i)) return false;
+        return true;
+    }
+
     /** 中身が {@code other} の {@code from} から同じ参照で並んでいるか。 */
     boolean sameItems(BoxNode[] other, int from, int to) {
         if (to - from != items.length) return false;

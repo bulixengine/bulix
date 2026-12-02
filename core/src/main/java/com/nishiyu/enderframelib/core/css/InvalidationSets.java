@@ -59,6 +59,15 @@ public final class InvalidationSets {
      * {@code .e:empty + .x}）・親の兄弟の子孫まで（{@code .e:empty ~ .x .y}）・範囲を絞れない（主語でない {@code :has()} の中の位置の規則）。
      */
     public static final int REACH_CHILD_SUBTREES = 1, REACH_PARENT_SIBLINGS = 2, REACH_PARENT_SIBLING_SUBTREES = 4, REACH_WHOLE_TREE = 8;
+    /** 位置の範囲に限りが無い（{@link #followReach}・{@link #startBound}・{@link #endBound}）。 */
+    public static final int UNBOUNDED = Integer.MAX_VALUE;
+    /**
+     * 子の並びの変わった窓（前後で同じ節が続く所を除く）から見て一致が変わり得る子（M5-13。数える要素の数）: 窓の後ろで数が変わらなくても届く数
+     * （{@code +} の連なり。{@code ~} と型・{@code of S} で前から数える規則は全て）・数が変わったとき前から / 後ろから数えた 0 始まりの位置の境
+     * （{@code :first-child} は 1。{@code A > 1} の {@code An+B} は限り無し。前から数える境は {@code +} の連なりの分だけ広げる）・窓の前の全て。
+     */
+    private int followReach, startBound, endBound;
+    private boolean wholePrefix;
     /** 入力の値や検証の状態（{@code :valid}・{@code :placeholder-shown} など）が及ぶ範囲。 */
     private final Set<Relation> formState = EnumSet.noneOf(Relation.class);
     @SuppressWarnings("unchecked")
@@ -70,7 +79,7 @@ public final class InvalidationSets {
     public static InvalidationSets build(List<StyleRule> rules) {
         InvalidationSets sets = new InvalidationSets();
         for (StyleRule rule : rules) {
-            sets.addSelector(rule.parsedSelector(), EnumSet.of(Relation.SELF), false);
+            sets.addSelector(rule.parsedSelector(), EnumSet.of(Relation.SELF), false, 0);
         }
         return sets;
     }
@@ -116,10 +125,16 @@ public final class InvalidationSets {
     }
 
     /**
-     * 子の挿入・削除・並べ替えが、子の並びの変わった親から見て及ぶ範囲（{@code REACH_*} のビット。M5-11）。親の子の解き直しは含めない:
-     * 位置を読む規則があれば、箱の木が子の並びの変わった親の子を全て解き直す（{@code BoxTreeCompiler#compileChildren}）。
+     * 子の挿入・削除・並べ替えが、子の並びの変わった親から見て及ぶ範囲（{@code REACH_*} のビット。M5-11）。親の子のうちどれを解き直すかは
+     * 含めない（{@link #followReach} ほかの位置の届く範囲から、箱の木が求める。{@code SiblingWindow}）。
      */
     public int childListReach() { return childListReach; }
+
+    /** 位置の届く範囲（M5-13。欄の説明を参照）: 窓の後ろの数・前から / 後ろから数えた位置の境（{@link #UNBOUNDED} は限り無し）・窓の前の全て。 */
+    public int followReach() { return followReach; }
+    public int startBound() { return startBound; }
+    public int endBound() { return endBound; }
+    public boolean wholePrefix() { return wholePrefix; }
 
     /** どの規則も、変化を見張る必要のない（class・属性・状態・構造のどれにも依存しない）シートか。 */
     public boolean isEmpty() {
@@ -152,17 +167,23 @@ public final class InvalidationSets {
      *
      * @param relation  この {@code selector} の主語が、記録の起点（変化する要素）から見てどの範囲か
      * @param viaHas    {@code :has()} の中のセレクタなら、変化は祖先・先行する兄弟に及ぶ
+     * @param offset    主語と同じ兄弟の並びにある、主語より後ろの要素で一致が決まる段の数（M5-13。{@code :is(.a) + .b} の {@code :is()}
+     *                  の中は 1。{@link #UNBOUNDED} は {@code ~} を挟む）
      */
-    private void addSelector(Selector selector, Set<Relation> relation, boolean viaHas) {
+    private void addSelector(Selector selector, Set<Relation> relation, boolean viaHas, int offset) {
         List<SelectorToken> compounds = selector.compounds();
         List<Character> combinators = selector.combinators();
         Set<Relation> current = relation;
         for (int i = compounds.size() - 1; i >= 0; i--) {
-            addCompound(compounds.get(i), current, i == compounds.size() - 1, viaHas);
+            addCompound(compounds.get(i), current, i == compounds.size() - 1, viaHas, offset);
             if (i > 0) {
+                char c = combinators.get(i - 1);
                 // 隣接・一般兄弟結合子の右の要素は、兄弟の挿入・削除で一致が変わる（その要素から見た主語の範囲へ及ぶ）
-                if (combinators.get(i - 1) == '+' || combinators.get(i - 1) == '~') childListReach |= reachFromChild(current);
-                current = compose(combinators.get(i - 1), current);
+                if (c == '+' || c == '~') childListReach |= reachFromChild(current);
+                // 兄弟の並びの中の段: + は 1 つ前、~ は前の全て。子孫・子の結合子で祖先の並びへ移る
+                offset = c == '+' ? (offset == UNBOUNDED ? UNBOUNDED : offset + 1) : c == '~' ? UNBOUNDED : 0;
+                if (c == '+' || c == '~') followReach = Math.max(followReach, offset);
+                current = compose(c, current);
             }
         }
     }
@@ -197,8 +218,8 @@ public final class InvalidationSets {
         return out;
     }
 
-    private void addCompound(SelectorToken token, Set<Relation> relation, boolean isSubject, boolean viaHas) {
-        Set<Relation> scope = viaHas ? hasScope(relation) : relation;
+    private void addCompound(SelectorToken token, Set<Relation> relation, boolean isSubject, boolean viaHas, int offset) {
+        Set<Relation> scope = relation; // :has() の中の範囲は呼び出し側が持ち主からの向きに直してある
         if (token.id != null) add(byId, token.id, scope);
         for (String c : token.classes) add(byClass, c, scope);
         for (Selector.AttrMatcher m : token.attrMatchers) add(byAttribute, m.name(), scope);
@@ -209,6 +230,7 @@ public final class InvalidationSets {
             }
         }
         if (!token.nths.isEmpty()) childListReach |= reachFromChild(scope);
+        for (Selector.Nth nth : token.nths) addPositionBound(nth, offset);
         if (token.isEmpty) childListReach |= reachFromParent(scope);
         for (DocumentPseudoClass pseudo : token.documentPseudoClasses) {
             addDocumentPseudoClass(pseudo, scope);
@@ -218,21 +240,37 @@ public final class InvalidationSets {
         if (token.isLink) add(byAttribute, "href", scope);
         if (token.isRequired || token.isOptional) add(byAttribute, "required", scope);
 
-        for (Selector not : token.notSelectors) addSelector(not, scope, viaHas);
+        for (Selector not : token.notSelectors) addSelector(not, scope, viaHas, offset);
         for (List<Selector> group : token.anyOfSelectors) {
-            for (Selector s : group) addSelector(s, scope, viaHas);
+            for (Selector s : group) addSelector(s, scope, viaHas, offset);
         }
         for (Selector.Nth nth : token.nths) {
-            for (Selector s : nth.of()) addSelector(s, structureScope(scope), viaHas);
+            // of S の主語は数える兄弟（どれかは決まらない）なので、段に限りが無い
+            for (Selector s : nth.of()) addSelector(s, structureScope(scope), viaHas, UNBOUNDED);
         }
         for (List<RelativeSelector> group : token.hasSelectors) {
             for (RelativeSelector relative : group) {
                 // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
                 // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
                 Set<Relation> inner = isSubject ? ownerScope(relative.combinator()) : EnumSet.of(Relation.WHOLE_TREE);
-                addSelector(relative.selector(), inner, true);
+                addSelector(relative.selector(), inner, true, UNBOUNDED); // :has() を使う文書は箱の木が全体を作り直す
             }
         }
+    }
+
+    /**
+     * 位置の条件 1 つが届く範囲（M5-13）: 型・{@code of S} で数える位置は窓の中の型で変わるので窓の後ろ（後ろから数えるなら前）の全て。{@code An+B}
+     * は一致が {@code B} 以下（{@code A <= 0}）か {@code B} 以上の全て（{@code A = 1}）ならその境まで。前から数える境は主語までの {@code offset} 段を足す。
+     */
+    private void addPositionBound(Selector.Nth nth, int offset) {
+        if (nth.ofType() || nth.hasFilter()) {
+            if (nth.fromEnd()) wholePrefix = true;
+            else followReach = UNBOUNDED;
+            return;
+        }
+        int bound = nth.a() <= 0 ? Math.max(nth.b(), 0) : nth.a() == 1 ? Math.max(nth.b() - 1, 0) : UNBOUNDED;
+        if (nth.fromEnd()) endBound = Math.max(endBound, bound);
+        else startBound = Math.max(startBound, bound > UNBOUNDED - offset ? UNBOUNDED : bound + offset);
     }
 
     /** 兄弟の増減が及ぶ範囲: 主語が自身・子孫・兄弟のどれでも、その親の子の並びが変わるので兄弟側に広げる。 */
@@ -283,11 +321,6 @@ public final class InvalidationSets {
         return (combinator == '+' || combinator == '~')
                 ? EnumSet.of(Relation.PRECEDING_SIBLINGS, Relation.ANCESTORS)
                 : EnumSet.of(Relation.ANCESTORS);
-    }
-
-    /** {@code :has()} の中にある特徴の変化範囲。{@code relation} は既に持ち主からの向きに直してある。 */
-    private static Set<Relation> hasScope(Set<Relation> relation) {
-        return relation;
     }
 
     private void addDocumentPseudoClass(DocumentPseudoClass pseudo, Set<Relation> scope) {
