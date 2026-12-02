@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.common;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -37,6 +38,7 @@ class ScrollContainerPatchTest {
             long now = 1000;
             view.frame(now, backend, true);
             DisplayScene scene0 = view.ui().scene();
+            int rebuilt = 0;
             Random rnd = new Random(8);
             for (int step = 0; step < 100; step++) {
                 double mx = 20 + rnd.nextInt(200), my = 40 + rnd.nextInt(150);
@@ -44,7 +46,12 @@ class ScrollContainerPatchTest {
                 view.scroll(0, rnd.nextInt(9) - 4);
                 now += 16;
                 view.frame(now, backend, true);
-                assertSame(scene0, view.ui().scene(), "入れ子スクロールでも DisplayScene を作り直さない step " + step);
+                // 入れ子スクロールでも作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（M3d-1）
+                if (view.ui().scene() != scene0) {
+                    assertTrue(SceneWindows.stale(scene0, view.ui().scrollState().offsets()), "窓が動かないスクロールで作り直した step " + step);
+                    rebuilt++;
+                    scene0 = view.ui().scene();
+                }
                 SceneHitTest.Context ctx = view.ui().hitTestContext();
                 List<SceneHit> sc1 = SceneHitTest.scrollContainersAt(scene0, ctx, mx, my);
                 List<SceneHit> sc2 = SceneHitTest.scrollContainersAt(scene0, ctx, mx, my);
@@ -56,6 +63,7 @@ class ScrollContainerPatchTest {
                     assertEquals(b == null ? "-" : b.baseId(), a == null ? "-" : a.baseId());
                 }
             }
+            assertTrue(rebuilt <= 10, "作り直したのは窓が動いたフレームだけ: " + rebuilt + " / 100");
         } finally {
             view.close();
         }

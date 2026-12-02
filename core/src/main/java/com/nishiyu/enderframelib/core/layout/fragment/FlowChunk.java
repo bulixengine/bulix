@@ -32,6 +32,11 @@ public final class FlowChunk {
     final int leadCount;
     /** 子のどれかが float を外へ返すか（{@link LayoutFragment#floatsOut}。ブロックだけの流れはこのとき混在の流れで並べ直す）。 */
     final boolean exportsFloats;
+    /**
+     * 子の border-box の縦の範囲（{@link #y} と同じ基準。子が無ければ {@code top > bottom}）。シーンがスクロールの窓の外のチャンクを
+     * 組まないかを、中を下りずに決める（M3d-1。塗る範囲〔影・変形〕は含まないので、シーンは先読みの帯の分だけ広く組む）。
+     */
+    public final float top, bottom;
 
     FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height,
               float leadPos, float leadNeg, float trailPos, float trailNeg, boolean through, LayoutFragment[][] slots,
@@ -51,13 +56,17 @@ public final class FlowChunk {
         this.pending = pending;
         this.leadCount = leadCount;
         boolean ex = false;
-        for (LayoutFragment f : frags) {
-            if (f != null && !f.floatsOut.isEmpty()) {
-                ex = true;
-                break;
-            }
+        float t = Float.POSITIVE_INFINITY, b = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < frags.length; i++) {
+            LayoutFragment f = frags[i];
+            if (f == null) continue;
+            if (!f.floatsOut.isEmpty()) ex = true;
+            t = Math.min(t, y[i]);
+            b = Math.max(b, y[i] + f.height);
         }
         this.exportsFloats = ex;
+        this.top = t;
+        this.bottom = b;
     }
 
     /** この制約で並べた、このチャンクの結果か。 */

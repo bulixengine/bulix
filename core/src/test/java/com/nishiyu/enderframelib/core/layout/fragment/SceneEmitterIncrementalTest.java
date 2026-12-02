@@ -35,12 +35,12 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverRebuildsOnlyTheSpine() {
-        SpikeView v = new SpikeView(SpikeView.variedList(200), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
         v.state.setHoveredNode(v.byId("item-50"));
-        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertNotSame(s0.root, s1.root);
         assertTrue(emitter.builtLayers() < 40, "作り直した節 " + emitter.builtLayers() + " / " + total);
         assertTrue(emitter.reusedLayers() > 0 || emitter.reusedChunks() > 0);
@@ -52,30 +52,30 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverKeepsTheOpsOfUntouchedLayers() {
-        SpikeView v = new SpikeView(SpikeView.variedList(60), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
-        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         SceneLayer untouched = find(s0.root, v.byId("item-40"));
         SceneLayer hovered = find(s0.root, v.byId("item-20"));
         assertTrue(!untouched.ops().isEmpty() && !hovered.ops().isEmpty(), "層は自分の描画命令を持つ（M3b-4a）");
         v.state.setHoveredNode(v.byId("item-20"));
-        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertSame(untouched.ops(), find(s1.root, v.byId("item-40")).ops(), "作り直さなかった層は命令をそのまま持つ（記憶は層の鍵だけ）");
         assertNotSame(hovered.ops(), find(s1.root, v.byId("item-20")).ops(), "作り直した層は命令も作り直す");
     }
 
     @Test
     void insertingAtTheTopReusesTheShiftedItemsAndChunks() {
-        SpikeView v = new SpikeView(SpikeView.largeList(300), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
         SceneLayer item200 = find(s0.root, v.byId("item-200"));
         HtmlElement e = new HtmlElement("li");
         e.updateTextContent("new first row");
         v.byId("list").insertBefore(e, v.byId("item-1"));
-        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertSame(item200, find(s1.root, v.byId("item-200")), "下へずれただけの項目は前回の節（位置はチャンク・親が持つ）");
         assertTrue(emitter.reusedChunks() >= 8, "FlowChunk == で使い回したチャンク数 " + emitter.reusedChunks());
         assertTrue(emitter.builtLayers() < total / 10, "作り直した節 " + emitter.builtLayers() + " / " + total);
@@ -96,7 +96,7 @@ class SceneEmitterIncrementalTest {
             };
             SpikeView v = new SpikeView(html, 640, 480);
             SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-            emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+            emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             Random rnd = new Random(kind.hashCode() * 31L + 7);
             for (int step = 0; step < 60; step++) {
                 List<HtmlNode> elems = new ArrayList<>();
@@ -113,7 +113,7 @@ class SceneEmitterIncrementalTest {
                 } else {
                     op = IncrementalOracleTest.mutate(v, rnd, step);
                 }
-                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
                 try {
                     assertSameDump(v, scene);
                 } catch (AssertionError err) {
@@ -132,7 +132,7 @@ class SceneEmitterIncrementalTest {
     void longFlowMutationsKeepTheReusedChunkOverflow() {
         SpikeView v = new SpikeView(SpikeView.largeList(300).replace("height: 400px; overflow-y: auto;", "height: 400px; overflow: auto;"), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         Random rnd = new Random(20261128L);
         HtmlNode list = v.byId("list");
         int reused = 0;
@@ -168,7 +168,7 @@ class SceneEmitterIncrementalTest {
                     list.appendChild(e);
                 }
             }
-            DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+            DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             reused += emitter.reusedChunks();
             try {
                 assertSameDump(v, scene);
@@ -191,7 +191,7 @@ class SceneEmitterIncrementalTest {
         for (int i = 1; i <= 140; i++) sb.append("<div class=card id=item-").append(i).append(">card ").append(i).append("</div>");
         SpikeView v = new SpikeView(sb.append("</div></body></html>").toString(), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         HtmlNode grid = v.byId("g");
         Random rnd = new Random(202611291L);
         int kept = 0;
@@ -231,7 +231,7 @@ class SceneEmitterIncrementalTest {
                 }
             }
             SceneLayer before = step % 6 >= 4 && other != card ? find(emitter.scene().root, other) : null;
-            DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+            DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             try {
                 assertSameDump(v, scene);
             } catch (AssertionError err) {
@@ -252,22 +252,22 @@ class SceneEmitterIncrementalTest {
     /** {@code backdrop-filter} の有無はシーンをたどらず根の印で答え、使い回したチャンクの奥の層の変化も根まで届く（M3b-4c-2b-3a）。 */
     @Test
     void backdropFilterDeepInAReusedFlowReachesTheRoot() {
-        SpikeView v = new SpikeView(SpikeView.largeList(300), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(!s0.hasBackdropFilter());
         HtmlElement row = (HtmlElement) v.byId("item-200");
         row.setAttribute("style", "backdrop-filter: blur(2px)");
-        DisplayScene with = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene with = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.reusedChunks() > 0, "他のチャンクは使い回す");
         assertSame(find(s0.root, v.byId("item-201")), find(with.root, v.byId("item-201")),
                 "作り直すチャンクの隣の行は前回の層（前回の子の表は作り直すチャンクの分だけ引く）");
         assertTrue(with.hasBackdropFilter(), "奥の行の backdrop-filter");
         ((HtmlElement) v.byId("item-1")).setAttribute("style", "color: red");
-        DisplayScene stillWith = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene stillWith = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(stillWith.hasBackdropFilter(), "使い回したチャンクの奥の印も親へ伝わる");
         row.setAttribute("style", "");
-        assertTrue(!emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh).hasBackdropFilter(), "外したら消える");
+        assertTrue(!emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null).hasBackdropFilter(), "外したら消える");
     }
 
     /** 増分シーンから出した表示リスト = ゼロから組んだシーンの表示リスト。描画だけ・寸法・属性だけの変化を混ぜる。 */
@@ -275,14 +275,14 @@ class SceneEmitterIncrementalTest {
     void adapterOutputMatchesAFreshScene() {
         for (String kind : new String[]{"varied", "flex", "text"}) {
             String html = switch (kind) {
-                case "varied" -> SpikeView.variedList(80).replace("</style>", " .sc{height:60px;overflow:auto}</style>");
+                case "varied" -> unwindowed(SpikeView.variedList(80)).replace("</style>", " .sc{height:60px;overflow:auto}</style>");
                 case "text" -> SpikeView.inlineText(14).replace("</style>", " .pb::before{content:'[' attr(id) ']';color:#900}</style>");
                 default -> SpikeView.nestedFlex(4, 3, true);
             };
             SpikeView v = new SpikeView(html, 640, 480);
             SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
                 DynamicSceneState dyn = DynamicSceneState.of(null, v.vw, v.vh);
-            TestItems.of(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh), dyn, v.doc.sheet.keyframes);
+            TestItems.of(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null), dyn, v.doc.sheet.keyframes);
             Random rnd = new Random(kind.hashCode() * 17L + 3);
             for (int step = 0; step < 60; step++) {
                 List<HtmlNode> elems = new ArrayList<>();
@@ -303,10 +303,10 @@ class SceneEmitterIncrementalTest {
                 } else {
                     op = IncrementalOracleTest.mutate(v, rnd, step);
                 }
-                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+                DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
                 List<TestItem> inc = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
                 DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
-                        .emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
+                        .emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
                 List<TestItem> fresh = TestItems.of(freshScene, dyn, v.doc.sheet.keyframes);
                 for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
                     if (!inc.get(i).equals(fresh.get(i))) {
@@ -321,12 +321,12 @@ class SceneEmitterIncrementalTest {
 
     @Test
     void hoverRebuildsOnlyTheHoveredBranch() {
-        SpikeView v = new SpikeView(SpikeView.variedList(200), 640, 480);
+        SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
         v.state.setHoveredNode(v.byId("item-50"));
-        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.builtLayers() < 15, "作り直した節 " + emitter.builtLayers() + " / " + all);
         assertTrue(emitter.reusedLayers() + emitter.reusedChunks() > 5,
                 "使い回した節/チャンク " + emitter.reusedLayers() + " / " + emitter.reusedChunks());
@@ -350,13 +350,13 @@ class SceneEmitterIncrementalTest {
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
         DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
-        DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
         assertEquals(1, TestItems.contents(first, dyn, v.doc.sheet.keyframes).size(), "中身を 1 つの節にまとめたスクロールコンテナ");
         v.state.setHoveredNode(v.byId("li20"));
-        DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.builtLayers() < 10, "作り直した節 " + emitter.builtLayers() + " / " + all);
-        DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
+        DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), TestItems.of(scene, dyn, v.doc.sheet.keyframes));
         assertEquals(1, TestItems.contents(scene, dyn, v.doc.sheet.keyframes).size(), "使い回したスクロールコンテナの中身の節の記録");
     }
@@ -367,13 +367,13 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
-        DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh);
+        DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
             DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
             List<TestItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
             DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
-                    .emit(v.frame(), v.boxRoot, v.vw, v.vh);
+                    .emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), inc, "scrollY=" + y);
             assertEquals(TestItems.contents(freshScene, dyn, v.doc.sheet.keyframes), TestItems.contents(initial, dyn, v.doc.sheet.keyframes),
                     "scrollY=" + y + " の中身の節の記録");
@@ -385,13 +385,13 @@ class SceneEmitterIncrementalTest {
 
     private static void assertSameDump(SpikeView v, DisplayScene inc) {
         List<String> a = dump(inc.root, v.vw, v.vh);
-        DisplayScene sameScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh);
+        DisplayScene sameScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         List<String> same = dump(sameScene.root, v.vw, v.vh);
         FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh),
                 new LayoutSession(FontResolver.FALLBACK));
         LayoutFragment f = fresh.frame(v.doc.root, null, v.vw, v.vh);
         DisplayScene scratchScene = new SceneEmitter(fresh.layout().session(), v.doc.sheet.keyframes)
-                .emit(f, fresh.boxRoot(), v.vw, v.vh);
+                .emit(f, fresh.boxRoot(), v.vw, v.vh, null);
         List<String> scratch = dump(scratchScene.root, v.vw, v.vh);
         firstDiff("同じ断片から作り直したシーン", same, a);
         firstDiff("ゼロから組み直した文書のシーン", scratch, a);
@@ -432,6 +432,16 @@ class SceneEmitterIncrementalTest {
             for (SceneLayer l : ch.layers) c += count(l);
         }
         return c;
+    }
+
+    /**
+     * リストを入れる箱のスクロールを外した文書（全部の行を組む）。この試験は使い回しの鍵（断片・箱・{@code FlowChunk} の {@code ==}）を確かめるので、
+     * スクロールの窓の外を組まない段（M3d-1）とは分けて、窓の外の行も層を持つ形で見る（窓の振る舞いは {@code SceneWindowTest}）。
+     */
+    private static String unwindowed(String html) {
+        String out = html.replace("overflow-y: auto;", "");
+        assertTrue(!out.equals(html), "前提: リストはスクロールコンテナの中");
+        return out;
     }
 
     private static SceneLayer find(SceneLayer n, HtmlNode node) {

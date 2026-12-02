@@ -460,7 +460,9 @@ public final class EngineView implements AutoCloseable {
 
         boolean resize = requests.resizeDue(rootW, rootH, v3.hasScene(), clock.nanos() - lastLayoutFinishedNanos, lastLayoutCostNanos);
         InvalidationLevel level = requests.consume();
-        if (requests.idle(resize, level, v3.hasScene(), interactionState.hasDirtyNodes())) {
+        // スクロールの窓が帯の半分より動いたら、要求が無くても（スクロール量を直に書いた・滑らかなスクロールが進んだ）新しく窓に入ったチャンクを組む（M3d-1）
+        boolean windowMoved = v3.windowMoved(scrollState);
+        if (!windowMoved && requests.idle(resize, level, v3.hasScene(), interactionState.hasDirtyNodes())) {
             idleFrames++;
             return;
         }
@@ -468,7 +470,8 @@ public final class EngineView implements AutoCloseable {
         boolean scrollOnly = requests.takeScrollOnly(level, interactionState.hasDirtyNodes());
         if (level == InvalidationLevel.RELAYOUT) v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
         if (resize) recomputeLayout(requests.pendingW(), requests.pendingH());
-        else if (scrollOnly && requests.onlyScroll() && !v3.followsScroll()) { // アンカーが追従しなければ、シーンは同じ
+        else if (scrollOnly && requests.onlyScroll() && !v3.followsScroll() && !windowMoved) {
+            // アンカーが追従せず、スクロールの窓が帯の中にあれば、シーンは同じ（M3d-1。窓が動いたら新しく入ったチャンクを組む）
             scrolled();
             scrollTranslatedFrames++;
         } else {

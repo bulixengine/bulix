@@ -33,6 +33,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private final SceneLayer prev;
     /** 親から受けた子を描く範囲（組む座標。null ならカリングしない。{@link #kidCull}）。 */
     private final float[] cullBase;
+    /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
+    private boolean readUnbuilt;
     /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
     private boolean unscrolled;
     private List<WalkBox> kids;
@@ -67,10 +69,12 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /** 根の箱。{@code cull} は描く範囲（ビューポートの座標。null ならカリングしない）。{@code motion} は補間でカリングから外す範囲。 */
-    static WalkBox root(SceneLayer root, DynamicSceneState dynamic, float[] cull, WalkMotion motion) {
+    static WalkBox root(SceneLayer root, DynamicSceneState dynamic, float[] cull, WalkMotion motion, boolean readUnbuilt) {
         DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, root.w, root.h);
         WalkMotion m = motion != null ? motion : WalkMotion.ALL_DECLARED;
-        return new WalkBox(root, null, 0f, 0f, dyn, 0f, cull, m, m.prevRoot);
+        WalkBox b = new WalkBox(root, null, 0f, 0f, dyn, 0f, cull, m, m.prevRoot);
+        b.readUnbuilt = readUnbuilt;
+        return b;
     }
 
     /** この層の下で補間が動いている・このフレームに始まりうるか（中身を保持層にしない。{@link WalkSupport#contentRetainable}）。 */
@@ -136,6 +140,12 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     private WalkBox createChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine, SceneLayer cPrev) {
+        WalkBox k = placeChild(c, chunkOx, chunkOy, mine, cPrev);
+        k.readUnbuilt = readUnbuilt;
+        return k;
+    }
+
+    private WalkBox placeChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine, SceneLayer cPrev) {
         WalkBox o = layer.isOrigin() ? this : originParent();
         float ox = o != null ? o.x : 0f, oy = o != null ? o.y : 0f;
         if (o != null && o.isScrollContainer()) {
@@ -187,7 +197,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 SceneChunk pc = prevChunk(k);
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
                 SceneLayer[] ls = c.layers;
-                if (r != null && !c.hasDynamicBounds && ls.length > 0 && !motion.moving(c)
+                boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（M3d-1）
+                if (r != null && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
                         && (bx + cx + c.maxX < r[0] || bx + cx + c.minX > r[2] || by + cy + c.maxY < r[1] || by + cy + c.minY > r[3])) {
                     culledAny = true;
                     if (!motion.mayStart(c, pc)) continue;
@@ -198,6 +209,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                     }
                     continue;
                 }
+                if (read) ls = c.readLayers(true);
                 for (int i = 0; i < ls.length; i++) out.add(createChild(ls[i], cx, cy, mine, motion.pair(pc, c, i, ls[i])));
             }
             kids = out;
@@ -216,7 +228,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
             for (int k = 0; k < sc.chunks.length; k++) {
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
                 SceneChunk c = sc.chunks[k], pc = prevChunk(k);
-                SceneLayer[] ls = c.layers;
+                SceneLayer[] ls = readUnbuilt ? c.readLayers(true) : c.layers;
                 for (int i = 0; i < ls.length; i++) out.add(createChild(ls[i], cx, cy, mine, motion.pair(pc, c, i, ls[i])));
             }
             allKids = out;

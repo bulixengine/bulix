@@ -37,12 +37,25 @@ class DisplaySceneTest {
     private static final int W = 400, H = 300;
 
     private static DisplayScene compile(String html, int w, int h) {
+        return compile(html, w, h, null, 0f);
+    }
+
+    /** {@code scrolledId}（null 可）の要素を縦に {@code scrollY} スクロールした位置で組む（シーンはスクロールの窓と帯だけ組む。M3d-1）。 */
+    private static DisplayScene compile(String html, int w, int h, String scrolledId, float scrollY) {
         Document doc = new UiDocumentCompiler().parseDocument(html, "", w, h);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), w, h);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, w, h);
-        return new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, w, h);
+        com.nishiyu.enderframelib.core.layout.model.ScrollPositions scroll = scrolledId == null ? null
+                : new com.nishiyu.enderframelib.core.layout.model.ScrollPositions() {
+                    @Override public float getScrollX(com.nishiyu.enderframelib.core.dom.node.HtmlNode node) { return 0f; }
+
+                    @Override public float getScrollY(com.nishiyu.enderframelib.core.dom.node.HtmlNode node) {
+                        return node != null && scrolledId.equals(node.getId()) ? scrollY : 0f;
+                    }
+                };
+        return new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, w, h, scroll);
     }
 
     @Test
@@ -54,7 +67,7 @@ class DisplaySceneTest {
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
-        DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H);
+        DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H, null);
 
         HtmlNode a = doc.root.getElementById("a");
         HtmlNode b = doc.root.getElementById("b");
@@ -88,7 +101,7 @@ class DisplaySceneTest {
         StringBuilder sb = new StringBuilder("<style>body{margin:0}#sc{height:120px;overflow-y:auto}.r{height:20px}</style><div id=sc><ul id=ul style='margin:0;padding:0'>");
         for (int i = 0; i < 8000; i++) sb.append("<li class=r id=r").append(i).append(">row</li>");
         sb.append("</ul></div>");
-        DisplayScene scene = compile(sb.toString(), W, H);
+        DisplayScene scene = compile(sb.toString(), W, H, "sc", 50_000f); // 窓をスクロール位置へ（窓の外のチャンクは組まない。M3d-1）
 
         SceneLayer ul = findById(scene.root, "ul");
         assertNotNull(ul);
@@ -105,6 +118,11 @@ class DisplaySceneTest {
         float cMinY = ul.children.chunkY[first] + fc.minY;
         float cMaxY = ul.children.chunkY[first] + fc.maxY;
         assertTrue(cMaxY >= 50_000f && cMinY <= 50_120f);
+        // 窓の外（先頭）のチャンクは組まず、問いは組んだチャンクだけを返す
+        assertTrue(ul.children.chunks[0].isUnbuilt(), "窓の外のチャンクは組まない");
+        List<Integer> top = new ArrayList<>();
+        ul.children.forEachVisible(0f, 0f, W, 120f, (k, chunk, ox, oy) -> top.add(k));
+        assertTrue(top.isEmpty(), "組んでいないチャンクは描く範囲の問いに出ない: " + top);
     }
 
     @Test
@@ -178,7 +196,7 @@ class DisplaySceneTest {
 
         var box0 = compiler.compile(doc.root, null);
         LayoutFragment frag0 = layout.layout(box0.layout, W, H);
-        DisplayScene scene0 = emitter.emit(frag0, box0, W, H);
+        DisplayScene scene0 = emitter.emit(frag0, box0, W, H, null);
         SceneLayer ul0 = findById(scene0.root, "ul");
         SceneChunk lastChunk0 = ul0.children.chunks[ul0.children.chunks.length - 1];
 
@@ -193,7 +211,7 @@ class DisplaySceneTest {
 
         var box1 = compiler.compile(doc.root, ledger);
         LayoutFragment frag1 = layout.layout(box1.layout, W, H);
-        DisplayScene scene1 = emitter.emit(frag1, box1, W, H);
+        DisplayScene scene1 = emitter.emit(frag1, box1, W, H, null);
         SceneLayer ul1 = findById(scene1.root, "ul");
         SceneChunk lastChunk1 = ul1.children.chunks[ul1.children.chunks.length - 1];
 
@@ -221,7 +239,7 @@ class DisplaySceneTest {
             StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
             var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
             LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
-            DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H);
+            DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H, null);
 
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
@@ -243,7 +261,7 @@ class DisplaySceneTest {
         SceneEmitter emitter = new SceneEmitter(session, doc.sheet.keyframes);
 
         var box0 = compiler.compile(doc.root, null);
-        DisplayScene s0 = emitter.emit(layout.layout(box0.layout, W, H), box0, W, H);
+        DisplayScene s0 = emitter.emit(layout.layout(box0.layout, W, H), box0, W, H, null);
         SceneLayer b0 = findById(s0.root, "b");
         assertEquals(20f, b0.y, 0.01f);
 
@@ -254,7 +272,7 @@ class DisplaySceneTest {
         ledger.freeze();
 
         var box1 = compiler.compile(doc.root, ledger);
-        DisplayScene s1 = emitter.emit(layout.layout(box1.layout, W, H), box1, W, H);
+        DisplayScene s1 = emitter.emit(layout.layout(box1.layout, W, H), box1, W, H, null);
         SceneLayer b1 = findById(s1.root, "b");
         assertEquals(50f, b1.y, 0.01f);
         assertSame(b0.children, b1.children, "前の兄弟が伸びて動いただけの節は子配列をそのまま共有する");

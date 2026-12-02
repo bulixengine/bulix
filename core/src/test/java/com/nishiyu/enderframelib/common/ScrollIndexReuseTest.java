@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -38,13 +39,20 @@ class ScrollIndexReuseTest {
             long now = 1000;
             view.frame(now, backend, true);
             DisplayScene initialScene = view.ui().scene();
+            int rebuilt = 0;
             Random rnd = new Random(5);
             for (int step = 0; step < 120; step++) {
                 view.mouseMove(rnd.nextBoolean() ? 60 : 250, rnd.nextInt(H));
                 view.scroll(0, rnd.nextInt(7) - 3);
                 now += 16;
                 view.frame(now, backend, true);
-                assertSame(initialScene, view.ui().scene(), "スクロール中に DisplayScene を作り直さない step " + step);
+                // スクロールでは作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（新しく窓に入ったチャンクを組む。M3d-1）
+                if (view.ui().scene() != initialScene) {
+                    assertTrue(SceneWindows.stale(initialScene, view.ui().scrollState().offsets()), "窓が動かないスクロールで作り直した step " + step);
+                    rebuilt++;
+                    initialScene = view.ui().scene();
+                }
+                assertFalse(SceneWindows.stale(initialScene, view.ui().scrollState().offsets()), "シーンの窓が今のスクロール量を覆う step " + step);
                 SceneHitTest.Context ctx = view.ui().hitTestContext();
                 for (int i = 0; i < 160; i++) {
                     double x = rnd.nextDouble() * W, y = rnd.nextDouble() * H;
@@ -58,6 +66,7 @@ class ScrollIndexReuseTest {
                     }
                 }
             }
+            assertTrue(rebuilt <= 12, "作り直したのは窓が動いたフレームだけ: " + rebuilt + " / 120");
         } finally {
             view.close();
         }

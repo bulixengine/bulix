@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
 
 import java.util.ArrayList;
@@ -11,6 +12,11 @@ import java.util.List;
  *
  * <p>{@link #source} はこのチャンクを作った {@link FlowChunk}（均質なチャンクでない場合や OOF を差し込んだ場合は null）。
  * 同じ {@code FlowChunk} かつ配下の {@code BoxNode} が最新の木で分岐していなければ、チャンク全体をそのまま（{@code ==}）使い回す。</p>
+ *
+ * <p><b>組んでいないチャンク</b>（M3d-1。計画書 §1.12 決定 BI）: スクロールの窓と先読みの帯の外のチャンクは層を組まず、入力
+ * （{@link #input} の断片の並びと、子ごとの最新の箱）・包含矩形（断片の縦の範囲）・到達範囲だけを持つ（{@link #layers} は空、
+ * {@link #isUnbuilt}）。描く・当たり判定・描き直す範囲は組んだ層だけを読む。窓の外を読む問い（要素の位置・フォーカスの巡回・
+ * メディア）は {@link #readLayers} でその場で層に組み、組んだ層は記憶しない（§2.3 の鍵の外の記憶を作らない）。</p>
  */
 public final class SceneChunk {
     public static final SceneChunk[] NO_CHUNKS = new SceneChunk[0];
@@ -43,11 +49,22 @@ public final class SceneChunk {
     public final int nodeLo, nodeHi;
     /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。M3b-4.27b）。 */
     public final int motionMs;
+    /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（M3d-1。窓を持つ層をたどる問いの足切り）。 */
+    public final boolean unbuiltBelow;
+    /** 組んでいないチャンクの入力の断片の並び（組んだチャンクは null。鍵 {@link #source} は箱が分岐していれば null だが、こちらは常に持つ）。 */
+    public final FlowChunk input;
+    /** 組んでいないチャンクの子ごとの最新の箱（{@code input.frags[i].box} の最新の木の箱）。 */
+    final BoxNode[] latest;
+    /** 組んでいないチャンクを層に組む文脈（組んだチャンクは null）。 */
+    final UnbuiltSource from;
+    /** 組んでいないチャンクの子の文脈（親が flex・grid か・浮動を止める親か。親の {@code display} で決まる）。 */
+    final boolean flexGrid, blocksFloat;
 
     private SceneChunk(FlowChunk source, SceneLayer[] layers, float minX, float minY, float maxX, float maxY,
                        int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
                        SceneLayer[] stickyDescendants, boolean hasDynamicBounds, boolean declaresMotion, boolean backdropBelow,
-                       float[] overflow, int nodeLo, int nodeHi, int motionMs) {
+                       float[] overflow, int nodeLo, int nodeHi, int motionMs, boolean unbuiltBelow,
+                       FlowChunk input, BoxNode[] latest, UnbuiltSource from, boolean flexGrid, boolean blocksFloat) {
         this.source = source;
         this.layers = layers;
         this.minX = minX;
@@ -65,6 +82,44 @@ public final class SceneChunk {
         this.nodeLo = nodeLo;
         this.nodeHi = nodeHi;
         this.motionMs = motionMs;
+        this.unbuiltBelow = unbuiltBelow;
+        this.input = input;
+        this.latest = latest;
+        this.from = from;
+        this.flexGrid = flexGrid;
+        this.blocksFloat = blocksFloat;
+    }
+
+    /**
+     * 組んでいないチャンク（M3d-1）。{@code source} は使い回しの鍵（箱が分岐していれば null）、{@code input} は断片の並び、{@code latest} は子ごとの
+     * 最新の箱、{@code overflow} は親の流れのこのチャンクの到達範囲（{@link #overflow}）。包含矩形は断片の位置と大きさ（塗る範囲は含まない）で、
+     * 節の番号の範囲は持たない（節から層を引く問いは組んだ層だけを答える）。
+     */
+    static SceneChunk unbuilt(FlowChunk source, FlowChunk input, BoxNode[] latest, float[] overflow, UnbuiltSource from,
+                              boolean flexGrid, boolean blocksFloat) {
+        float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < input.frags.length; i++) {
+            minX = Math.min(minX, input.x[i]);
+            maxX = Math.max(maxX, input.x[i] + input.frags[i].width);
+        }
+        float minY = input.top, maxY = input.bottom;
+        if (minX > maxX || minY > maxY) { minX = minY = maxX = maxY = 0f; }
+        return new SceneChunk(source, SceneLayer.NO_LAYERS, minX, minY, maxX, maxY, 0, false, false, SceneLayer.NO_LAYERS,
+                false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, true,
+                input, latest, from, flexGrid, blocksFloat);
+    }
+
+    /** 層を組んでいないチャンクか（M3d-1。{@link #layers} は空）。 */
+    public boolean isUnbuilt() {
+        return from != null;
+    }
+
+    /**
+     * 読み手が読む層（M3d-1）: 組んだチャンクは {@link #layers}、組んでいないチャンクはその場で入力から組んだ層（窓は掛けず、中は全部組む。
+     * 記憶しない）。{@code withOps} が偽なら描画命令を作らない（位置・寸法・スタイルを読む問い）。シーンを組む論理の側だけが呼ぶ。
+     */
+    public SceneLayer[] readLayers(boolean withOps) {
+        return from == null ? layers : from.build(this, withOps);
     }
 
     public static SceneChunk of(FlowChunk source, SceneLayer[] layers) {
@@ -76,12 +131,12 @@ public final class SceneChunk {
         float[] ov = source != null ? overflow : null;
         if (layers == null || layers.length == 0) {
             return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, false, false, false, ov,
-                    Integer.MAX_VALUE, 0, 0);
+                    Integer.MAX_VALUE, 0, 0, false, null, null, null, false, false);
         }
         float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
         int prop = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0;
-        boolean anch = false, blend = false, dyn = false, motion = false, backdrop = false;
+        boolean anch = false, blend = false, dyn = false, motion = false, backdrop = false, unbuilt = false;
         SceneLayer[] singleStickies = null;
         List<SceneLayer> multiStickies = null;
         for (SceneLayer l : layers) {
@@ -95,6 +150,7 @@ public final class SceneChunk {
             dyn |= l.hasDynamicBounds();
             motion |= l.declaresMotion();
             backdrop |= l.backdropBelow();
+            unbuilt |= l.children.unbuiltBelow;
             if (l.nodeLo() < lo) lo = l.nodeLo();
             if (l.nodeHi() > hi) hi = l.nodeHi();
             if (l.declaresMotion() && l.motionMs > motionMs) motionMs = l.motionMs;
@@ -115,7 +171,7 @@ public final class SceneChunk {
         SceneLayer[] stickies = multiStickies != null ? multiStickies.toArray(SceneLayer.NO_LAYERS)
                 : singleStickies != null ? singleStickies : SceneLayer.NO_LAYERS;
         return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, dyn, motion, backdrop, ov,
-                lo, hi, motionMs);
+                lo, hi, motionMs, unbuilt, null, null, null, false, false);
     }
 
     public int size() {

@@ -46,7 +46,7 @@ class LayerOpsTest {
         LayoutFragment f = p.frame(doc.root, null, W, H);
         SceneEmitter emitter = new SceneEmitter(session, doc.sheet.keyframes);
         if (withOps) emitter.opsSource(new LayerOps(W, H, doc.sheet.keyframes));
-        return new Built(doc, emitter.emit(f, p.boxRoot(), W, H));
+        return new Built(doc, emitter.emit(f, p.boxRoot(), W, H, null));
     }
 
     private static List<TestItem> items(Built b) {

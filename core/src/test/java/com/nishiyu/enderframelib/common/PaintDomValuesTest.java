@@ -88,7 +88,7 @@ class PaintDomValuesTest {
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
-        DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h);
+        DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h, null);
         List<TestItem> fresh = TestItems.of(scene, DynamicSceneState.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
         List<TestItem> inc = TestItems.of(sv.ui());
         for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {

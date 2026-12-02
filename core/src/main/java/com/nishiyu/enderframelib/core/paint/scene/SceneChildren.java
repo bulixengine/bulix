@@ -13,13 +13,14 @@ public final class SceneChildren {
     private static final float[] NO_POS = new float[0];
     private static final int[] NO_INTS = new int[0];
     public static final SceneChildren EMPTY = new SceneChildren(SceneChunk.NO_CHUNKS, NO_POS, NO_POS, true, 0, 0, false, false, false, false, NO_INTS,
-            null, false);
+            null, false, false, null);
 
     public final SceneChunk[] chunks;
     /** 各チャンクの原点（親の border-box 左上基準）。 */
     public final float[] chunkX, chunkY;
     /** 各チャンクの包含矩形の minY と maxY がともに非減少で並んでいるか（二分探索カリングが可能）。 */
     public final boolean monotonicY;
+    /** 組んだ層の数（組んでいないチャンクの子は数えない。M3d-1）。 */
     public final int size;
     public final int propagatedLayers;
     public final boolean anchoredBelow;
@@ -36,10 +37,18 @@ public final class SceneChildren {
     public final BoxNode legend;
     /** 子孫が {@code backdrop-filter} を持つか（{@link SceneChunk#backdropBelow}）。 */
     public final boolean backdropBelow;
+    /** 子の並びか子孫に組んでいないチャンクがあるか（{@link SceneChunk#unbuiltBelow}。M3d-1）。 */
+    public final boolean unbuiltBelow;
+    /**
+     * 子を組んだときのスクロールの窓（{@link SceneWindow}。M3d-1）。{@link #unbuiltBelow} が真の並びだけが持つ（無ければ null）。層の使い回しは、
+     * 窓を親から受けた層なら受けた窓が同じときだけ（{@link SceneWindows#reusable}）。
+     */
+    public final SceneWindow window;
 
     private SceneChildren(SceneChunk[] chunks, float[] chunkX, float[] chunkY, boolean monotonicY, int size,
                           int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
-                          boolean hasDynamicBounds, boolean declaresMotion, int[] unculledChunks, BoxNode legend, boolean backdropBelow) {
+                          boolean hasDynamicBounds, boolean declaresMotion, int[] unculledChunks, BoxNode legend, boolean backdropBelow,
+                          boolean unbuiltBelow, SceneWindow window) {
         this.chunks = chunks;
         this.chunkX = chunkX;
         this.chunkY = chunkY;
@@ -53,13 +62,22 @@ public final class SceneChildren {
         this.unculledChunks = unculledChunks;
         this.legend = legend;
         this.backdropBelow = backdropBelow;
+        this.unbuiltBelow = unbuiltBelow;
+        this.window = unbuiltBelow ? window : null;
     }
 
     /** 描画される {@code <legend>} の子の箱を {@code box} にしたもの（null なら自分）。 */
     SceneChildren withLegend(BoxNode box) {
         if (box == legend) return this;
         return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend,
-                hasDynamicBounds, declaresMotion, unculledChunks, box, backdropBelow);
+                hasDynamicBounds, declaresMotion, unculledChunks, box, backdropBelow, unbuiltBelow, window);
+    }
+
+    /** 子を組んだ窓を {@code w} にしたもの（組んでいないチャンクが下に無ければ自分）。 */
+    SceneChildren withWindow(SceneWindow w) {
+        if (!unbuiltBelow || w == window) return this;
+        return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend,
+                hasDynamicBounds, declaresMotion, unculledChunks, legend, backdropBelow, true, w);
     }
 
     /** 子の層 {@code c} が描画される {@code <legend>} か。 */
@@ -70,7 +88,7 @@ public final class SceneChildren {
     public static SceneChildren of(SceneChunk[] chunks, float[] chunkX, float[] chunkY) {
         if (chunks == null || chunks.length == 0) return EMPTY;
         int total = 0, prop = 0, dynCount = 0;
-        boolean anch = false, blend = false, mono = true, backdrop = false, motion = false;
+        boolean anch = false, blend = false, mono = true, backdrop = false, motion = false, unbuilt = false;
         float prevMinY = Float.NEGATIVE_INFINITY, prevMaxY = Float.NEGATIVE_INFINITY;
         for (int k = 0; k < chunks.length; k++) {
             SceneChunk c = chunks[k];
@@ -80,8 +98,10 @@ public final class SceneChildren {
             blend |= c.propagatesBlend;
             backdrop |= c.backdropBelow;
             motion |= c.declaresMotion;
+            unbuilt |= c.unbuiltBelow;
             if (c.hasDynamicBounds) dynCount++;
-            if (mono && c.layers.length > 0) {
+            // 組んでいないチャンクも断片の範囲を包含矩形に持つので、二分探索の並びに入れる（描く側は層が無いので飛ばす）
+            if (mono && (c.layers.length > 0 || c.isUnbuilt())) {
                 float cMinY = chunkY[k] + c.minY;
                 float cMaxY = chunkY[k] + c.maxY;
                 if (cMinY < prevMinY || cMaxY < prevMaxY) mono = false;
@@ -89,7 +109,7 @@ public final class SceneChildren {
                 prevMaxY = cMaxY;
             }
         }
-        if (total == 0) return EMPTY;
+        if (total == 0 && !unbuilt) return EMPTY;
         int[] unculled = NO_INTS;
         if (dynCount > 0) {
             unculled = new int[dynCount];
@@ -98,7 +118,8 @@ public final class SceneChildren {
                 if (chunks[k].hasDynamicBounds) unculled[idx++] = k;
             }
         }
-        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, dynCount > 0, motion, unculled, null, backdrop);
+        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, dynCount > 0, motion, unculled, null, backdrop,
+                unbuilt, null);
     }
 
     /**

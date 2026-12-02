@@ -111,7 +111,7 @@ final class SceneInlineBuilder {
     private static Draft inlineDraft(BoxNode c, BoxNode lc, float cbw, LayoutSession session) {
         Draft d = new Draft();
         d.box = lc;
-        d.node = SceneEmitter.nodeOf(c);
+        d.node = SceneNodes.nodeOf(c);
         d.style = new ComputedStyle(lc.style);
         d.display = Display.of(d.node, d.style).blockified(d.style);
         d.text = c.kind == BoxKind.TEXT;
@@ -181,7 +181,8 @@ final class SceneInlineBuilder {
             float lineBase = l.baseline();
             for (PlacedFragment a : l.atoms()) {
                 float ax = ox + l.x() + a.x(), ay = oy + l.y() + a.y();
-                block.add(emitter.buildBlock(a.frag(), ax, ay, prev, inFlexOrGrid, blocksFloat, false), ax, ay);
+                block.add(emitter.buildBlock(a.frag(), ax, ay, prev, inFlexOrGrid, blocksFloat, false,
+                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), ax, ay);
             }
             for (LineFragment.Span sp : l.spans()) {
                 Draft eb = boxes.get(sp.box());
