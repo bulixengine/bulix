@@ -130,7 +130,7 @@ def css_properties(probed, unread_ok):
     kind_counts = {}
     lines.append('### 3.1 登録済みのロングハンド（{} 件）\n'.format(len(longs)))
     lines.append('`PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。'
-                 '**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（multicol。M3c で戻す）。\n')
+                 '**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。\n')
     for kind, *_ in C.KINDS:
         names = by_kind.get(kind, [])
         if not names:

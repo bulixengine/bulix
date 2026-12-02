@@ -1,4 +1,4 @@
-# 新経路（BoxTreeCompiler → FragmentLayout → PaintTreeBuilder → TreePainter）で合格している reftest（WptV3BaselineTest が固定）
+# 合格している reftest（BoxTreeCompiler → FragmentLayout → SceneEmitter → SceneWalker。WptV3BaselineTest が固定）
 css/css-flexbox/abspos/abspos-autopos-htb-ltr.html
 css/css-flexbox/abspos/flex-abspos-staticpos-fallback-justify-content-001.html
 css/css-flexbox/abspos/flexbox-abspos-child-001b.html
@@ -138,6 +138,23 @@ css/css-grid/grid-within-flexbox-indefinite.html
 css/css-grid/placement/grid-layout-placement-shorthands.html
 css/css-grid/relative-grandchild.html
 css/css-grid/subgrid/standalone-axis-size-006.html
+css/css-multicol/always-balancing-before-column-span.html
+css/css-multicol/baseline-000.html
+css/css-multicol/baseline-006.html
+css/css-multicol/column-fill-balance-orthog-block-001.html
+css/css-multicol/column-wrap-no-constraints-001.html
+css/css-multicol/float-and-block.html
+css/css-multicol/multicol-br-inside-avoidcolumn-001.xht
+css/css-multicol/multicol-fill-auto-block-children-003.html
+css/css-multicol/multicol-fill-balance-029.html
+css/css-multicol/multicol-nested-033.html
+css/css-multicol/multicol-overflow-clip.html
+css/css-multicol/multicol-span-all-004.html
+css/css-multicol/multicol-span-all-list-item-001.html
+css/css-multicol/nested-at-outer-boundary-as-fieldset.html
+css/css-multicol/nested-with-too-tall-line.html
+css/css-multicol/overflow-unsplittable-001.html
+css/css-multicol/subpixel-column-rule-width.tentative.html
 css/css-text/hyphens/hyphens-manual-inline-010.html
 css/css-text/letter-spacing/letter-spacing-end-of-line-002.html
 css/css-text/letter-spacing/letter-spacing-nesting-002.html

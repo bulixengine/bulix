@@ -133,7 +133,16 @@ public final class TestBoxes {
                     | (inner == Display.Inner.FLEX || inner == Display.Inner.GRID ? 8 : 0);
         }
         public float stickyDy() { return stickyDy; }
-        public float[][] columnRules() { return null; }
+        /** 段組の列の間の線（絶対位置の矩形 {x, y, w, h}。無ければ null）。 */
+        public float[][] columnRules() {
+            float[] r = layer.columnRules();
+            if (r == null) return null;
+            float[][] out = new float[r.length / 4][];
+            for (int i = 0; i < out.length; i++) out[i] = new float[]{x + r[i * 4], y + r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]};
+            return out;
+        }
+        /** 段組の列で切り出した断片か（同じ節の箱が列ごとにある）。 */
+        public boolean columnSlice() { return layer.columnSlice(); }
         public Box renderedLegend() {
             for (Box c : paintChildren()) {
                 if (layer.children.isRenderedLegend(c.layer)) return c.displayNone() ? null : c;
@@ -193,6 +202,19 @@ public final class TestBoxes {
             if (hit != null) return hit;
         }
         return null;
+    }
+
+    /** {@code id} の要素の箱の全部（段組の列ごとの断片を含む。描く順）。 */
+    public static List<Box> findAll(Box root, String id) {
+        List<Box> out = new ArrayList<>();
+        collectById(root, id, out);
+        return out;
+    }
+
+    private static void collectById(Box box, String id, List<Box> out) {
+        if (box == null) return;
+        if (!box.isAnonymous && box.node != null && !box.node.isPseudoNode() && id.equals(box.node.getAttribute("id"))) out.add(box);
+        for (Box c : box.paintChildren()) collectById(c, id, out);
     }
 
     public static Box byNode(Box root, HtmlNode node) {

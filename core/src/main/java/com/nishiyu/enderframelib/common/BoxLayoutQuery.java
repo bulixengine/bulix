@@ -120,8 +120,17 @@ public final class BoxLayoutQuery implements LayoutQuery {
     public float[] boundingRect(HtmlNode node) {
         SceneLocation box = locatedOf(node);
         if (box == null || box.displayNone()) return null;
-        double[] xs = {box.x(), box.x() + box.w(), box.x() + box.w(), box.x()};
-        double[] ys = {box.y(), box.y(), box.y() + box.h(), box.y() + box.h()};
+        float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
+        if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
+            for (SceneLocation f : SceneQuery.locateAll(scene, DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH), node)) {
+                fx0 = Math.min(fx0, f.x());
+                fy0 = Math.min(fy0, f.y());
+                fx1 = Math.max(fx1, f.x() + f.w());
+                fy1 = Math.max(fy1, f.y() + f.h());
+            }
+        }
+        double[] xs = {fx0, fx1, fx1, fx0};
+        double[] ys = {fy0, fy0, fy1, fy1};
         float[] pose = new float[6];
         boolean transformed = false;
         for (HtmlNode a = node; a != null; a = a.parent()) {
@@ -136,7 +145,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
             mapForward(xs, ys, at.x(), at.y(), layer.w, layer.h, tr != null ? tr.originX() : 0.5f, tr != null ? tr.originY() : 0.5f, pose);
             transformed = true;
         }
-        if (!transformed) return new float[] {box.x(), box.y(), box.w(), box.h()};
+        if (!transformed) return new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
         double x0 = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), x1 = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
         double y0 = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3])), y1 = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
         return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};

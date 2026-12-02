@@ -35,12 +35,13 @@ public final class ConstraintSpace {
      *   <li>{@link TableBorders.Edges}: 枠線を重ねる表（{@code border-collapse: collapse}）のセルの使う枠線の幅（表が隣のセル・表の枠線と
      *       重ねて決めた半分ずつ。M2b-4。旧経路の箱への書き込み {@code collapsedBorders} の代わり）。</li>
      *   <li>{@link GridSubgrid.Tracks}: 親グリッドがサブグリッドの項目へ渡す、共有する軸の線の名前と寸法（G2）。</li>
+     *   <li>{@link Multicol.Slice}: 段組の列で切り出した断片の印（M3c。子へ渡す入力ではなく、切り出した断片を箱の全体の断片と照合させない）。</li>
      * </ul>
      */
     final Extra extra;
 
     /** {@link #extra} に載る値（値等価）。 */
-    sealed interface Extra permits TableBorders.Edges, GridSubgrid.Tracks { }
+    sealed interface Extra permits TableBorders.Edges, GridSubgrid.Tracks, Multicol.Slice { }
 
     public ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags) {
         this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, Floats.Space.EMPTY);
@@ -74,6 +75,11 @@ public final class ConstraintSpace {
     /** サブグリッドの項目へ渡す共有の軸だけを差し替えた制約（同じなら自分。G2）。 */
     ConstraintSpace withSubgrid(GridSubgrid.Tracks t) {
         return withExtra(t);
+    }
+
+    /** 段組の列で切り出した断片の印を付けた制約（M3c）。 */
+    ConstraintSpace withSlice(Multicol.Slice sl) {
+        return withExtra(sl);
     }
 
     private ConstraintSpace withExtra(Extra e) {

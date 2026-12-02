@@ -89,21 +89,21 @@ public final class SceneQuery {
     public static SceneLocation locate(DisplayScene scene, DynamicSceneState dynamic, HtmlNode target) {
         if (scene == null || target == null) return null;
         DynamicSceneState dyn = normalize(scene, dynamic);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, target, null, 0, new float[3]);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, target, null, 0, new float[3], null);
     }
 
     /** DOM の {@code id} 属性（または {@code node.key()}）が {@code id} の最初の非匿名要素を返す。 */
     public static SceneLocation locateById(DisplayScene scene, DynamicSceneState dynamic, String id) {
         if (scene == null || id == null || id.isEmpty()) return null;
         DynamicSceneState dyn = normalize(scene, dynamic);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, null, id, 0, new float[3]);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, null, id, 0, new float[3], null);
     }
 
     /** 文書内の一意な数値 {@code nodeId} で要素を引く（無ければ null）。 */
     public static SceneLocation locateByNodeId(DisplayScene scene, DynamicSceneState dynamic, int nodeId) {
         if (scene == null || nodeId <= 0) return null;
         DynamicSceneState dyn = normalize(scene, dynamic);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, null, null, nodeId, new float[3]);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, null, null, nodeId, new float[3], null);
     }
 
     /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木だけを読む）。 */
@@ -132,10 +132,13 @@ public final class SceneQuery {
 
     private static SceneLocation findFirst(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
                                      float portX, float portY, float portW, float portH, float stickyDy,
-                                     DynamicSceneState dynamic, HtmlNode targetNode, String targetId, int targetNodeId, float[] tmp3) {
+                                     DynamicSceneState dynamic, HtmlNode targetNode, String targetId, int targetNodeId, float[] tmp3,
+                                     List<SceneLocation> every) {
         if (!layer.anonymous()) {
             if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode()) {
-                return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
+                SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
+                if (every == null) return hit;
+                every.add(hit); // 1 対多（段組の列ごとの断片。M3c）: 全部を集める
             }
             if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, stickyDy);
@@ -163,7 +166,7 @@ public final class SceneQuery {
             for (SceneLayer child : c.readLayers(false)) {
                 resolveChildPos(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, dynamic, tmp3);
                 SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2],
-                        dynamic, targetNode, targetId, targetNodeId, tmp3);
+                        dynamic, targetNode, targetId, targetNodeId, tmp3, every);
                 if (hit != null) return hit;
             }
         }
@@ -195,6 +198,19 @@ public final class SceneQuery {
                 out.putIfAbsent(loc.layer().node, loc);
             }
         }, new float[3], all);
+        return out;
+    }
+
+    /**
+     * {@code target} の層の全部（描く順。段組の列ごとに切り出した断片は同じ要素の層が複数ある。M3c）。{@link #locate} と同じたどり方で、
+     * 組んでいないチャンクは箱の木で要素を持ちうるものだけへ下りるが、最初の層で止まらず最後までたどるので、断片に分かれた要素
+     * （{@link SceneLayer#columnSlice}）の問いだけが使う。
+     */
+    public static List<SceneLocation> locateAll(DisplayScene scene, DynamicSceneState dynamic, HtmlNode target) {
+        List<SceneLocation> out = new ArrayList<>(2);
+        if (scene == null || target == null || target.isPseudoNode()) return out;
+        DynamicSceneState dyn = normalize(scene, dynamic);
+        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, 0f, dyn, target, null, 0, new float[3], out);
         return out;
     }
 

@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -15,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 段組（multicol。R9）。期待値は Edge 156 ヘッドレスの {@code getBoundingClientRect} と {@code Range} の実測。
+ * 段組（multicol。R9。M3c で新経路に作り直した）。期待値は Edge 156 ヘッドレスの {@code getBoundingClientRect} と {@code Range} の実測。
  * 文字の幅に依存しないよう、行は {@code line-height: 20px} と {@code <br>} で作り、位置は列の x と行の順で見る。
  * ブラウザは行を持たない空のブロックも途中で分けるが、このエンジンは分けないので、そこが割り切れる高さで比べる。
  */
@@ -24,7 +23,6 @@ public class MulticolTest {
     private static final int VIEWPORT_H = 300;
     private static final String CSS = "<style>body{margin:0;font:16px/20px monospace} .b{height:20px} p{margin:0}</style>";
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testBalancedColumnsFillTopToBottom() {
         TestBoxes.Box root = layout("<div id=m style='columns:3;column-gap:0;width:300px'>" + blocks("a", "b", "c", "d", "e", "f") + "</div>");
@@ -37,7 +35,6 @@ public class MulticolTest {
         assertEquals(40, find(root, "m").h(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testDefaultGapIsOneEm() {
         TestBoxes.Box root = layout("<div id=m style='column-count:3;width:300px'>" + blocks("a", "b", "c") + "</div>");
@@ -46,7 +43,6 @@ public class MulticolTest {
         assertRect(root, "c", 210.67f, 0, 89.33f, 20);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnWidthDecidesTheCount() {
         TestBoxes.Box root = layout("<div id=m style='column-width:100px;column-gap:0;width:350px'>" + blocks("a", "b", "c") + "</div>");
@@ -55,7 +51,6 @@ public class MulticolTest {
         assertRect(root, "c", 233.33f, 0, 116.67f, 20);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnCountIsCappedByColumnWidth() {
         // 幅 250 に 100px の列は 2 本しか入らない（count: 5 でも 2 列）
@@ -64,7 +59,6 @@ public class MulticolTest {
         assertRect(root, "b", 125, 0, 125, 20);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnFillAutoFillsToTheHeight() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
@@ -75,7 +69,6 @@ public class MulticolTest {
         assertEquals(60, find(root, "m").h(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnSpanAllBreaksTheColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'>" + blocks("a", "b")
@@ -88,11 +81,10 @@ public class MulticolTest {
         assertEquals(70, find(root, "m").h(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testOwnInlineContentBreaksBetweenLines() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'><span id=t>l1<br>l2<br>l3<br>l4<br>l5<br>l6<br>l7</span></div>");
-        List<float[]> lines = lineOrigins(find(root, "t"));
+        List<float[]> lines = lineOrigins(root, "t");
         assertEquals(7, lines.size());
         // 4 行 + 3 行。2 列目は 1 列目の先頭と同じ高さから始まる
         for (int i = 0; i < 4; i++) assertEquals(0, lines.get(i)[0], 0.01f, "line " + i);
@@ -102,22 +94,20 @@ public class MulticolTest {
         assertEquals(80, find(root, "m").h(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testBlockChildrenGoToSeparateColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;width:200px'>"
                 + "<p id=p1>a1<br>a2<br>a3<br>a4</p><p id=p2>b1<br>b2<br>b3<br>b4</p></div>");
         assertEquals(80, find(root, "m").h(), 0.01f);
-        for (float[] o : lineOrigins(find(root, "p2"))) assertEquals(100, o[0], 0.01f);
-        for (float[] o : lineOrigins(find(root, "p1"))) assertEquals(0, o[0], 0.01f);
+        for (float[] o : lineOrigins(root, "p2")) assertEquals(100, o[0], 0.01f);
+        for (float[] o : lineOrigins(root, "p1")) assertEquals(0, o[0], 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testParagraphIsSplitAcrossColumns() {
         TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:10px;width:210px'>"
                 + "<p id=p1>a1<br>a2<br>a3<br>a4<br>a5</p></div>");
-        List<float[]> lines = lineOrigins(find(root, "p1"));
+        List<float[]> lines = lineOrigins(root, "p1");
         assertEquals(5, lines.size());
         for (int i = 0; i < 3; i++) assertEquals(0, lines.get(i)[0], 0.01f);
         for (int i = 3; i < 5; i++) assertEquals(110, lines.get(i)[0], 0.01f);
@@ -125,7 +115,6 @@ public class MulticolTest {
         assertEquals(60, find(root, "m").h(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testContainerContentBoxIsTheOrigin() {
         // 段組の前後にブロックがあっても、列はコンテナの内容ボックスから
@@ -136,7 +125,6 @@ public class MulticolTest {
         assertEquals(7 + 5 + 20 + 5, find(root, "after").y(), 0.01f);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testColumnRuleSitsInTheMiddleOfTheGap() {
         TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:10px;column-rule:2px solid red;width:210px'>"
@@ -162,7 +150,6 @@ public class MulticolTest {
         assertRect(root, "b", 0, 20, 300, 20);
     }
 
-    @Disabled("G3 multicol は M3c で戻す（計画書 §3.5）")
     @Test
     public void testDecoratedBlockIsNotSplit() {
         // 背景を持つブロックは 1 つの単位。2 つ目は次の列へ
@@ -194,18 +181,20 @@ public class MulticolTest {
         assertEquals(h, b.h(), 0.02f, id + ".h");
     }
 
-    /** 要素の下のテキスト断片（行ごと）の左上。{@code m} の内容ボックスが原点。文書順。 */
-    private static List<float[]> lineOrigins(TestBoxes.Box box) {
+    /** 要素の下のテキスト断片（行ごと）の左上。{@code m} の内容ボックスが原点。列ごとに切り出した断片を全て文書順に辿る。 */
+    private static List<float[]> lineOrigins(TestBoxes.Box root, String id) {
         List<float[]> out = new ArrayList<>();
-        TestBoxes.Box m = box;
-        while (m.paintParent() != null && !"m".equals(m.node.getAttribute("id"))) m = m.paintParent();
-        collectFragments(box, m.x() + m.bL() + m.pL(), m.y() + m.bT() + m.pT(), out);
+        TestBoxes.Box m = find(root, "m");
+        for (TestBoxes.Box box : TestBoxes.findAll(root, id)) collectFragments(box, m.x() + m.bL() + m.pL(), m.y() + m.bT() + m.pT(), out);
         return out;
     }
 
     private static void collectFragments(TestBoxes.Box box, float ox, float oy, List<float[]> out) {
+        // 断片の座標は文字の層なら自分、それ以外は原点の箱（isOrigin な祖先）の左上が原点（SceneRun）
+        TestBoxes.Box op = box.layer.runsFromSelf() ? box : box.originParent();
+        float bx = op != null ? op.x() : 0f, by = op != null ? op.y() : 0f;
         for (var f : box.runs()) {
-            if (f.isText() && !f.text().isBlank()) out.add(new float[]{f.x() - ox, f.y() - oy});
+            if (f.isText() && !f.text().isBlank()) out.add(new float[]{f.x() + bx - ox, f.y() + by - oy});
         }
         for (TestBoxes.Box child : TestBoxes.elements(box)) collectFragments(child, ox, oy, out);
     }

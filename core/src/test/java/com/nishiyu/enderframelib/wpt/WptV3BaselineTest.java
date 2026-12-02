@@ -81,7 +81,7 @@ class WptV3BaselineTest {
 
         if (Boolean.getBoolean("wpt.v3.update")) {
             List<String> out = new ArrayList<>();
-            out.add("# 合格している reftest（BoxTreeCompiler → FragmentLayout → PaintTreeBuilder → TreePainter。WptV3BaselineTest が固定）");
+            out.add("# 合格している reftest（BoxTreeCompiler → FragmentLayout → SceneEmitter → SceneWalker。WptV3BaselineTest が固定）");
             out.addAll(passing);
             Files.write(PASSING_V3, out, StandardCharsets.UTF_8);
             System.out.println("WPT-V3 一覧を更新: " + passing.size());

@@ -282,7 +282,7 @@ class DocConsistencyTest {
 
     private static final Path REFTESTS = ROOT.resolve("core/src/test/resources/wpt/reftests");
     private static final Pattern WPT_TOTAL = Pattern.compile("(\\d+)-pair (?:WPT reftest subset|subset of WPT reftests), \\*\\*(\\d+) pass \\((\\d+)%\\)\\*\\*");
-    private static final Pattern WPT_SPEC = Pattern.compile("(?i)\\b(flexbox|grid|text) (\\d+)/(\\d+)");
+    private static final Pattern WPT_SPEC = Pattern.compile("(?i)\\b(flexbox|grid|text|multicol) (\\d+)/(\\d+)");
 
     private static List<String> entries(Path file) throws IOException {
         List<String> out = new ArrayList<>();
@@ -317,7 +317,7 @@ class DocConsistencyTest {
                 assertEquals(pairs.stream().filter(p -> p.startsWith(prefix)).count(), Long.parseLong(spec.group(3)), name + ": " + spec.group());
                 specs++;
             }
-            assertEquals(3, specs, name + " の WPT の行に flexbox・grid・text の内訳が無い");
+            assertEquals(4, specs, name + " の WPT の行に flexbox・grid・text・multicol の内訳が無い");
         }
     }
 

@@ -26,7 +26,7 @@ import java.util.Map;
  *
  * <p>余白の相殺: 兄弟の間・親と最初/最後の子（親に上/下の枠線・パディングが無く、独立した整形コンテキストでないとき）・
  * 高さ 0 の素通しの箱を、正の最大と負の最小の組で扱う。チャンクは前後の余白を相殺前のまま外へ出すので、
- * チャンクの中身は前のチャンクに依らない。M2a の範囲外: float・clearance・positioned・multicol（M2b）。</p>
+ * チャンクの中身は前のチャンクに依らない。段組の容器（{@link Multicol}。M3c）は中身を列の幅で組んでから列に分ける。</p>
  */
 final class BlockFlow implements FormattingEngine {
     static final BlockFlow INSTANCE = new BlockFlow();
@@ -56,6 +56,10 @@ final class BlockFlow implements FormattingEngine {
         w = LayoutUnit.snap(w);
         ml = LayoutUnit.snap(ml);
         float cw = Math.max(0, w - g.hdec());
+        // 段組の容器は中身を列の幅で組み、後で列に分ける（Multicol。M3c）
+        Multicol.Columns mc = text || !Multicol.is(st) ? null : Multicol.columns(st, cw, s);
+        float flowW = mc != null ? mc.width() : cw;
+        int dir = st.facts.rtl ? ConstraintSpace.CONTAINER_RTL : 0;
         // fieldset の描画される legend は流れに入らず上の枠線にまたがり、中身ははみ出した分だけ下がる（FieldsetLegend）
         BoxNode legend = text ? null : FieldsetLegend.of(node);
         FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
@@ -87,15 +91,14 @@ final class BlockFlow implements FormattingEngine {
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
         if (legend == null && (text || (kids.hasInline() && !kids.hasBlock() && !kids.hasBlockInInline()))) {
-            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine, cw, prior, inherited, 0,
+            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine, flowW, prior, inherited, 0,
                     childPct, s);
             lines = r.lines().length > 0 ? r.lines() : null;
             a = new Assembled(r.height());
             for (OutOfFlow.Pending p : r.pending()) pend.add(p.shift(insetL, insetT));
         } else {
-            int dir = st.facts.rtl ? ConstraintSpace.CONTAINER_RTL : 0;
-            ConstraintSpace base = s.space(cw, Float.NaN, Float.NaN, Float.NaN, dir);
-            ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(cw, Float.NaN, Float.NaN, childPct, dir);
+            ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir);
+            ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(flowW, Float.NaN, Float.NaN, childPct, dir);
             ChunkedFlow priorFlow = prior != null ? prior.flow : null;
             float[] floatBottom = {0};
             Floats.Space[] excOut = {Floats.Space.EMPTY};
@@ -122,6 +125,15 @@ final class BlockFlow implements FormattingEngine {
                 if (chunks[k].pending == null) continue;
                 for (OutOfFlow.Pending p : chunks[k].pending) pend.add(p.shift(insetL, insetT + a.chunkY[k]));
             }
+        }
+        float[] rules = null;
+        if (mc != null) {
+            Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill),
+                    cw, dir, insetL, insetT, prior, s);
+            lines = r.lines();
+            flow = r.flow();
+            a.contentH = r.height();
+            rules = r.rules();
         }
         float h = heightAuto ? a.contentH + g.vdec() + spill : fixedH;
         if (!Float.isNaN(ratioH)) h = Math.max(h, ratioH);
@@ -156,12 +168,12 @@ final class BlockFlow implements FormattingEngine {
         }
         if (lp != null) oof = OutsideMarker.prepend(lp.frag(), oof); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
         LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
-                Float.NaN, floatsOut);
+                Float.NaN, floatsOut, rules);
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて左外に置く（OutsideMarker）
         PlacedFragment marker = text || node.marker == null ? null : OutsideMarker.place(node, out, cw, prior, s);
         if (marker == null) return out;
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
-                OutsideMarker.prepend(marker, oof), Float.NaN, floatsOut);
+                OutsideMarker.prepend(marker, oof), Float.NaN, floatsOut, rules);
     }
 
     /** ブロック水準の子だけの流れ: チャンクごとに前回の {@link FlowChunk} を引き、外れたチャンクだけ並べ直す。 */
@@ -377,133 +389,6 @@ final class BlockFlow implements FormattingEngine {
         return a;
     }
 
-    /** 1 チャンクの子を縦に並べ、兄弟の間の余白を相殺する（1 回の整形の間だけの作業域）。 */
-    static final class ChunkBuilder {
-        private LayoutFragment[] frags;
-        private float[] xs, ys;
-        private int n;
-        private boolean started;
-        private int leadCount;
-        private float cursor, lp, ln, pp, pn;
-        private final LayoutSession s;
-        private List<OutOfFlow.Pending> pend;
-
-        ChunkBuilder(int cap, LayoutSession s) {
-            this.s = s;
-            frags = new LayoutFragment[Math.max(1, cap)];
-            xs = new float[frags.length];
-            ys = new float[frags.length];
-        }
-
-        /** 流れの箱を次の位置に置く（{@code dx} は外の float を避けて右へ寄せる分）。 */
-        void add(LayoutFragment f, float dx) {
-            if (n == frags.length) {
-                frags = java.util.Arrays.copyOf(frags, n * 2);
-                xs = java.util.Arrays.copyOf(xs, n * 2);
-                ys = java.util.Arrays.copyOf(ys, n * 2);
-            }
-            float y;
-            if (f.collapseThrough) {
-                float sp = Math.max(f.topPos, f.bottomPos), sn = Math.min(f.topNeg, f.bottomNeg);
-                // 素通しの箱の上端は、前の余白と自分の上の余白を相殺した位置（CSS 2 §8.3.1）
-                if (!started) { y = Math.max(lp, f.topPos) + Math.min(ln, f.topNeg); lp = Math.max(lp, sp); ln = Math.min(ln, sn); }
-                else { y = cursor + Math.max(pp, f.topPos) + Math.min(pn, f.topNeg); pp = Math.max(pp, sp); pn = Math.min(pn, sn); }
-            } else if (!started) {
-                started = true;
-                leadCount = n;
-                lp = Math.max(lp, f.topPos);
-                ln = Math.min(ln, f.topNeg);
-                y = 0;
-                cursor = f.height;
-                pp = f.bottomPos;
-                pn = f.bottomNeg;
-            } else {
-                y = cursor + Math.max(pp, f.topPos) + Math.min(pn, f.topNeg);
-                cursor = y + f.height;
-                pp = f.bottomPos;
-                pn = f.bottomNeg;
-            }
-            float x = f.marginLeft + dx;
-            if (f.box != null) { // position: relative は流れを変えず置く位置だけずらす
-                float[] rel = OutOfFlow.relativeOffset(f.box.style, f.space.availableWidth, f.space.percentHeightBase, s);
-                if (rel != null) { x += rel[0]; y += rel[1]; }
-            }
-            frags[n] = f;
-            xs[n] = x;
-            ys[n++] = LayoutUnit.snap(y);
-            if (f.pending != null) {
-                if (pend == null) pend = new ArrayList<>();
-                for (OutOfFlow.Pending p : f.pending) pend.add(p.shift(x, y));
-            }
-        }
-
-        boolean started() {
-            return started;
-        }
-
-        /** 次の流れの箱 {@code f} の border-box の上端を {@code y} に置く（float の下へ下げた箱。前の余白とは相殺しない）。 */
-        void placeAt(float y, LayoutFragment f) {
-            if (!started) {
-                started = true;
-                leadCount = n;
-            }
-            cursor = y - Math.max(0, f.topPos) - Math.min(0, f.topNeg);
-            pp = pn = 0;
-        }
-
-        /** 上の余白 {@code (tp, tn)} の流れの箱を次に置いたときの border-box の上端（チャンク基準。素通しの箱は除く）。 */
-        float peekY(float tp, float tn) {
-            return started ? cursor + Math.max(pp, tp) + Math.min(pn, tn) : 0;
-        }
-
-        /** 次の流れの箱の上端が来るはずの位置（チャンクの上端基準。相殺前の余白は正の最大 ＋ 負の最小で足す）。 */
-        float flowY() {
-            return started ? cursor + pp + pn : 0;
-        }
-
-        /** {@code clear}: 次の流れの箱を {@code y} より下へ（clearance。前の余白とは相殺しない）。 */
-        void clearTo(float y) {
-            if (y == Float.NEGATIVE_INFINITY || y <= flowY()) return;
-            if (!started) {
-                started = true;
-                leadCount = n;
-            }
-            cursor = y;
-            pp = pn = 0;
-        }
-
-        /** float を流れに影響させずに置く（{@code x}, {@code y} はチャンク基準の border-box の左上）。 */
-        void addFloat(LayoutFragment f, float x, float y) {
-            if (n == frags.length) {
-                frags = java.util.Arrays.copyOf(frags, n * 2);
-                xs = java.util.Arrays.copyOf(xs, n * 2);
-                ys = java.util.Arrays.copyOf(ys, n * 2);
-            }
-            frags[n] = f;
-            xs[n] = x;
-            ys[n++] = y;
-            if (f.pending != null) {
-                if (pend == null) pend = new ArrayList<>();
-                for (OutOfFlow.Pending p : f.pending) pend.add(p.shift(x, y));
-            }
-        }
-
-        /** 流れの外の子: 今の流れの位置（内容ボックスの左・次の子が来るはずの上端）を静的位置として渡す。 */
-        void addOutOfFlow(BoxNode child) {
-            if (pend == null) pend = new ArrayList<>();
-            pend.add(new OutOfFlow.Pending(child, 0, started ? cursor + pp + pn : 0));
-        }
-
-        FlowChunk build(BoxChunk source, ConstraintSpace space, LayoutFragment[][] slots) {
-            LayoutFragment[] fs = n == frags.length ? frags : java.util.Arrays.copyOf(frags, n);
-            float[] x = n == xs.length ? xs : java.util.Arrays.copyOf(xs, n);
-            float[] y = n == ys.length ? ys : java.util.Arrays.copyOf(ys, n);
-            OutOfFlow.Pending[] up = pend == null ? null : pend.toArray(OutOfFlow.NONE);
-            if (!started) return new FlowChunk(source, space, fs, x, y, 0, lp, ln, lp, ln, true, slots, up, n);
-            return new FlowChunk(source, space, fs, x, y, LayoutUnit.snap(cursor), lp, ln, pp, pn, false, slots, up, leadCount);
-        }
-    }
-
     /**
      * 前回の流れの {@code [from, to]} 番目のチャンクの断片を、DOM の順に先頭から照合する（並びは概ね保たれるので、
      * 位置を覚えて少しずつ進める。足された節は見つからず位置は進まない）。表を作らない。
@@ -569,6 +454,11 @@ final class BlockFlow implements FormattingEngine {
                 min = Math.max(min, m.min);
                 max = Math.max(max, m.max);
             }
+        }
+        if (node.kind != BoxKind.TEXT && Multicol.is(st)) { // 段組の容器: max-content は列の数だけ並べた幅
+            MinMaxSizes m = Multicol.minMax(st, min, max, s);
+            min = m.min;
+            max = m.max;
         }
         return new MinMaxSizes(LayoutUnit.snap(min + g.hdec()), LayoutUnit.snap(max + g.hdec()));
     }
