@@ -14,8 +14,46 @@ import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 final class PixelOps {
     private PixelOps() {}
 
-    /** 1 行の区間の数の上限（矩形の四角形と、角丸の内側〔軸平行は 1 区間、斜めは十字の 2 帯の四角形〕）。 */
-    static final int MAX_SPANS = Fast.MAX + 2 * Fast.MAX_ROUND;
+    /** 1 行の区間の数の上限（矩形の四角形と、角丸の内側〔軸平行は 1 区間、斜めは十字の 2 帯の四角形〕と、描く範囲の外の左右 2 つ）。 */
+    static final int MAX_SPANS = Fast.MAX + 2 * Fast.MAX_ROUND + 2;
+
+    /** 描く範囲の四角形と行の帯の比較に足す余裕（device px）。範囲を広げる向きにだけ足す（飛ばす画素を減らす向き）。 */
+    private static final double TOUCH_EPS = 1e-4;
+
+    /**
+     * 描く範囲（局所の矩形を姿勢で写した凸の四角形 {@code q}。頂点 4 つの x, y）に、画素の正方形 {@code [x, x+1] × [y, y+1]} が触れる
+     * 画素の区間を {@code [ax0, ax1)} の中で求め、{@code out[0], out[1]} に書く。無ければ false。軸平行の姿勢では外接矩形
+     * （{@link SceneRasterizer#paintRange} の床・天井）と同じ区間になる。斜めの姿勢では、外接矩形の隅（四角形に触れない画素）を除く（M3e-2）。
+     */
+    static boolean touchSpan(double[] q, int y, int ax0, int ax1, int[] out) {
+        double top = y - TOUCH_EPS, bottom = y + 1 + TOUCH_EPS, lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            double ax = q[2 * i], ay = q[2 * i + 1];
+            if (ay >= top && ay <= bottom) { lo = Math.min(lo, ax); hi = Math.max(hi, ax); }
+            int j = (i + 1) & 3;
+            double bx = q[2 * j], by = q[2 * j + 1];
+            for (int k = 0; k < 2; k++) { // 辺と帯の上下の線の交点（凸なので、帯の中の x の範囲は頂点と交点で決まる）
+                double line = k == 0 ? top : bottom;
+                if ((ay - line) * (by - line) < 0) {
+                    double x = ax + (line - ay) * (bx - ax) / (by - ay);
+                    lo = Math.min(lo, x); hi = Math.max(hi, x);
+                }
+            }
+        }
+        if (hi < lo) return false;
+        int a = Math.max(ax0, (int) Math.floor(lo - TOUCH_EPS)), b = Math.min(ax1, (int) Math.floor(hi + TOUCH_EPS) + 1);
+        if (b <= a) return false;
+        out[0] = a; out[1] = b;
+        return true;
+    }
+
+    /** 局所の矩形 {@code (x0, y0)-(x1, y1)} を姿勢 {@code pose} で写した四角形を {@code q} に書く（{@link #touchSpan} の入力）。 */
+    static void boundQuad(Matrix2D pose, double x0, double y0, double x1, double y1, double[] q) {
+        q[0] = pose.applyX(x0, y0); q[1] = pose.applyY(x0, y0);
+        q[2] = pose.applyX(x1, y0); q[3] = pose.applyY(x1, y0);
+        q[4] = pose.applyX(x1, y1); q[5] = pose.applyY(x1, y1);
+        q[6] = pose.applyX(x0, y1); q[7] = pose.applyY(x0, y1);
+    }
 
     /** 形の塗り（シェーダー＋近道の領域）の命令。 */
     static final class PaintOp extends Op {
@@ -32,10 +70,20 @@ final class PixelOps {
         int nq;
         final double[] quad = new double[8 * MAX_SPANS];
         final int[] quadColor = new int[MAX_SPANS];
+        /**
+         * 斜めの姿勢で描く範囲（局所の範囲を写した四角形 {@link #bound}）を持つか（M3e-2）。外接矩形のうち、画素の正方形が四角形に
+         * 触れない画素はシェーダーを呼ばずに飛ばす。軸平行の姿勢が外接矩形で切るのと同じ規則を姿勢によらず使う（近道の切り替えによらない
+         * 命令の意味。前は斜めの姿勢だけ外接矩形の隅まで評価し、局所の範囲の外へにじむシェーダー〔拡大した画像の双一次補間〕が描いていた）。
+         */
+        boolean bounded;
+        final double[] bound = new double[8];
+
+        /** 行を区間に分けるか（近道の領域か、描く範囲を持つ）。偽なら全画素を評価する。 */
+        boolean spanned() { return bounded || nRound > 0 || nq > 0; }
 
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
-            boolean any = nRound > 0 || nq > 0;
+            boolean any = spanned();
             for (int y = ay0; y < ay1; y++) {
                 double dy = y + 0.5;
                 if (!any) {
@@ -62,6 +110,11 @@ final class PixelOps {
         /** 行 y の「塗りだけ／飛ばす」区間 [s.a, s.b) と色 s.c（0 は飛ばす）を開始位置の昇順で書き、数を返す（外は画素ごとに評価。診断も同じ区間で数える）。 */
         int rowSpans(int y, double dy, int ax0, int ax1, Scratch s) {
             int ns = 0;
+            if (bounded) { // 描く範囲の外（左右）は飛ばす。行が範囲に触れなければ行の全体を飛ばす
+                if (!touchSpan(bound, y, ax0, ax1, s.span)) { s.a[0] = ax0; s.b[0] = ax1; s.c[0] = 0; return 1; }
+                if (s.span[0] > ax0) { s.a[ns] = ax0; s.b[ns] = s.span[0]; s.c[ns] = 0; ns++; }
+                if (s.span[1] < ax1) { s.a[ns] = s.span[1]; s.b[ns] = ax1; s.c[ns] = 0; ns++; }
+            }
             for (int k = 0; k < nRound; k++) {
                 if (roundRow(pose, inv, clip, clipped && roundColor[k] != 0, dy, ax0, ax1, fast, k, s.a, s.b, ns, s.out)) {
                     s.c[ns] = roundColor[k]; ns++;
@@ -188,6 +241,9 @@ final class PixelOps {
         int spLo, spHi;
         int[] colFinal;
         boolean hasCol;
+        /** 斜めの姿勢で描く範囲（{@link PaintOp#bounded} と同じ。M3e-2）。外接矩形のうち四角形に触れない画素は評価しない。 */
+        boolean bounded;
+        final double[] bound = new double[8];
 
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
@@ -224,7 +280,12 @@ final class PixelOps {
                         continue;
                     }
                 }
-                paintGradientPixels(px, w, y, dy, ax0, ax1, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
+                int xa = ax0, xb = ax1;
+                if (bounded) {
+                    if (!touchSpan(bound, y, ax0, ax1, s.span)) continue;
+                    xa = s.span[0]; xb = s.span[1];
+                }
+                paintGradientPixels(px, w, y, dy, xa, xb, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
             }
         }
     }

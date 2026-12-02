@@ -159,6 +159,8 @@ final class ItemRaster {
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
         op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
+        op.bounded = !(pose.b() == 0.0 && pose.c() == 0.0); // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
+        if (op.bounded) PixelOps.boundQuad(pose, x0 - m, y0 - m, x1 + m, y1 + m, op.bound);
         int lo = 0, hi = 0;
         if (op.axis) {
             float[] lxs = op.lxs != null && op.lxs.length >= rx1 - rx0 ? op.lxs : new float[rx1 - rx0];

@@ -15,9 +15,9 @@ final class PaintTally implements RasterProbe.Sink {
         FILL_ROW,
         /** 塗りの命令のうち、画素ごとに形・色の関数を評価する画素（縁・角・影・切り抜きの境）。 */
         FILL_SHADED,
-        /** 塗りの命令の範囲のうち、何も書かないと分かっていて飛ばす画素（影の穴など）。 */
+        /** 塗り・グラデーションの命令の範囲のうち、何も書かないと分かっていて飛ばす画素（影の穴・斜めの姿勢の描く範囲の外など）。 */
         FILL_SKIPPED,
-        /** グラデーションの命令の画素。 */
+        /** グラデーションの命令の画素（斜めの姿勢では描く範囲に触れる画素だけ。外は {@link #FILL_SKIPPED}）。 */
         GRADIENT,
         /** 字形の命令の画素（字形の画像の範囲）。 */
         GLYPH,
@@ -71,13 +71,13 @@ final class PaintTally implements RasterProbe.Sink {
 
     /**
      * 受け付けた命令 1 つを数える。塗りの命令は、描くのと同じ行の区間（{@link PixelOps.PaintOp#rowSpans}）で、行ごとに埋める画素・
-     * 飛ばす画素・残り（画素ごとの評価）に分ける。
+     * 飛ばす画素・残り（画素ごとの評価）に分ける。グラデーションの命令は、描くのと同じ描く範囲（{@link PixelOps#touchSpan}）の外を飛ばす画素にする。
      */
     void count(Op op) {
         long area = (long) (op.x1 - op.x0) * (op.y1 - op.y0);
         if (op instanceof PixelOps.PaintOp p) {
             long row = 0, skip = 0;
-            if (p.nRound > 0 || p.nq > 0) {
+            if (p.spanned()) {
                 Scratch s = scratch;
                 for (int y = op.y0; y < op.y1; y++) {
                     int ns = p.rowSpans(y, y + 0.5, op.x0, op.x1, s), cur = op.x0;
@@ -93,8 +93,16 @@ final class PaintTally implements RasterProbe.Sink {
             pixels[Unit.FILL_SHADED.ordinal()] += area - row - skip;
             pixels[Unit.FILL_ROW.ordinal()] += row;
             pixels[Unit.FILL_SKIPPED.ordinal()] += skip;
-        } else if (op instanceof PixelOps.GradientOp) {
-            add(Unit.GRADIENT, area);
+        } else if (op instanceof PixelOps.GradientOp g) {
+            long in = area;
+            if (g.bounded) {
+                in = 0;
+                for (int y = op.y0; y < op.y1; y++) {
+                    if (PixelOps.touchSpan(g.bound, y, op.x0, op.x1, scratch.span)) in += scratch.span[1] - scratch.span[0];
+                }
+            }
+            add(Unit.GRADIENT, in);
+            pixels[Unit.FILL_SKIPPED.ordinal()] += area - in;
         } else if (op instanceof PixelOps.GlyphOp) {
             add(Unit.GLYPH, area);
         }

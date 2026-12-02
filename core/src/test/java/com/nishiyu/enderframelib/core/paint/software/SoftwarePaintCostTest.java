@@ -237,6 +237,139 @@ class SoftwarePaintCostTest {
         }
     }
 
+    private static final String PNG4 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAG0lEQVR4nGP4z8AARAwLwAiFA+F+OMEARCgcAInbEVlQ+3eaAAAAAElFTkSuQmCC"; // 4×4
+
+    /** 塗りの命令を作る画像以外の全ての形（背景・角丸・枠線の各種・輪郭線・円の枠線・影の 3 種・グラデーションの 4 種・文字と縁取り）。 */
+    private static final String[] SLANTED_KINDS = {
+            "background:#c03",
+            "background:#c03;border-radius:14px",
+            "background:#c03;border-radius:30px / 9px",
+            "border:5px solid #36c",
+            "border:1px solid #36c",
+            "border:6px solid;border-color:#36c #c03 #3a7 #fc0;border-radius:16px",
+            "border:4px dashed #36c;border-radius:10px",
+            "border:5px dotted #36c",
+            "outline:3px solid #36c;background:#fff",
+            "border:6px solid;border-color:#36c #c03 #3a7 #fc0;border-radius:50%",
+            "background:#fff;box-shadow:4px 6px 12px 3px rgba(0,0,0,.5)",
+            "background:transparent;box-shadow:0 0 0 7px #c03",
+            "background:#fff;box-shadow:inset 3px 4px 10px 2px rgba(200,0,0,.7)",
+            "background:linear-gradient(37deg,#c03,#36c 60%,#fc0)",
+            "background:radial-gradient(circle at 30% 40%,#c03,#36c);border-radius:12px",
+            "background:conic-gradient(#c03,#36c,#fc0)",
+            "background:repeating-linear-gradient(to right,#c03 0,#36c 7px)",
+            "background:#eee;color:#123;font-size:22px;-webkit-text-stroke:2px #c03",
+    };
+
+    /** 回転・大きい回転と拡大・傾き・0.5 倍未満の縮小を伴う回転・90°・縦横で違う拡縮。 */
+    private static final String[] SLANTED_POSES = {"rotate(17deg)", "rotate(63.5deg) scale(1.6)", "skew(-24deg,9deg)", "rotate(31deg) scale(0.3)",
+            "rotate(90deg)", "rotate(200deg) scale(0.7,1.9)"};
+
+    /**
+     * {@link #SLANTED_KINDS} を姿勢 {@code pose} で並べた文書（切り抜く親の縁にかかる 1 つを足す）。{@code img} なら拡大して貼る画像
+     * （画像の要素 2 つと背景の画像 1 つ）を足す。画像は貼った範囲の縁の被覆率を持たず、縦横で違う拡縮では局所の範囲の外へにじむ
+     * （軸平行の姿勢では外接矩形が切る。斜めの姿勢では描く範囲が同じく切る）。
+     */
+    private static String slantedDoc(String pose, int seed, boolean img) {
+        StringBuilder d = new StringBuilder("<html><head><style>body{margin:0;background:#f3f4f6}"
+                + ".clip{position:absolute;left:470px;top:330px;width:150px;height:130px;overflow:hidden;border-radius:14px}</style></head><body>");
+        for (int i = 0; i < SLANTED_KINDS.length; i++) {
+            int k = seed + i, x = 20 + (i % 5) * 120, y = 20 + (i / 5) * 110, w = 37 + (k * 13) % 50, h = 23 + (k * 7) % 40;
+            d.append("<div style=\"position:absolute;left:").append(x).append("px;top:").append(y).append("px;width:").append(w).append("px;height:")
+                    .append(h).append("px;").append(SLANTED_KINDS[i]).append(";transform:").append(pose).append("\">")
+                    .append(i == SLANTED_KINDS.length - 1 ? "Ag" : "").append("</div>");
+        }
+        if (img) { // 拡大して貼る画像（余白を残して収める・引き伸ばす）
+            for (int i = 0; i < 2; i++) {
+                d.append("<img src=\"").append(PNG4).append("\" style=\"position:absolute;left:").append(380 + 120 * i).append("px;top:350px;width:")
+                        .append(57 + 9 * i).append("px;height:").append(31 + 5 * i).append("px;object-fit:").append(i == 0 ? "contain" : "fill")
+                        .append(";transform:").append(pose).append("\">");
+            }
+            d.append("<div style=\"position:absolute;left:150px;top:425px;width:61px;height:29px;background:url(").append(PNG4)
+                    .append(") center/100% 100% no-repeat;transform:").append(pose).append("\"></div>");
+        }
+        d.append("<div class=clip><div style=\"margin:12px 0 0 -24px;width:110px;height:70px;background:linear-gradient(#c03,#36c);"
+                + "border:3px solid #fc0;border-radius:12px;box-shadow:0 3px 9px #000;transform:").append(pose).append("\"></div></div>");
+        return d.append("</body></html>").toString();
+    }
+
+    /**
+     * M3e-2: 斜めの姿勢の命令は、外接矩形のうち画素の正方形が描く範囲（局所の範囲を写した四角形）に触れない画素でシェーダーを呼ばない。
+     * 塗りの命令を作る全ての形と画像の要素を、回転・傾き・縮小を伴う回転で描き、近道（行ごとに埋める内側の四角形）あり／なしの画素が
+     * 完全に一致する。
+     */
+    @Test
+    void slantedShapesOfEveryKindAreIdenticalWithAndWithoutTheShortcut() {
+        for (int p = 0; p < SLANTED_POSES.length; p++) {
+            assertSame("斜めの形 " + SLANTED_POSES[p], items(slantedDoc(SLANTED_POSES[p], 7 * p, true), 640, 480), 640, 480);
+        }
+    }
+
+    /**
+     * M3e-2: 描く範囲の外で飛ばす画素では、シェーダーが必ず 0 を返す（飛ばしても描く結果は変わらない）。診断の口 {@link RasterProbe} で
+     * 受け付けた塗りの命令ごとに、描く範囲 {@link PixelOps#touchSpan} の外の画素の中心でシェーダーを呼んで確かめる（画像を除く全ての形。
+     * 画像は範囲の外へにじむので、描く範囲が切る: 下の {@link #rotatedContainedImageDoesNotBleedOutsideItsPlacement}）。飛ばす画素が十分あること（範囲の外を本当に飛ばしていること）も見る。
+     */
+    @Test
+    void shadersReturnZeroOnEveryPixelOutsideTheDrawnRange() {
+        long[] skipped = {0};
+        List<String> bad = new java.util.ArrayList<>();
+        RasterProbe.Sink sink = new RasterProbe.Sink() {
+            final int[] span = new int[2];
+            @Override public void op(Op op) {
+                if (!(op instanceof PixelOps.PaintOp p) || !p.bounded) return;
+                for (int y = op.y0; y < op.y1; y++) {
+                    boolean any = PixelOps.touchSpan(p.bound, y, op.x0, op.x1, span);
+                    for (int x = op.x0; x < op.x1; x++) {
+                        if (any && x >= span[0] && x < span[1]) continue;
+                        skipped[0]++;
+                        int c = p.shader.shade((float) p.inv.applyX(x + 0.5, y + 0.5), (float) p.inv.applyY(x + 0.5, y + 0.5));
+                        if (c != 0 && bad.size() < 5) bad.add("(" + x + "," + y + ") = " + Integer.toHexString(c));
+                    }
+                }
+            }
+            @Override public void layer(RasterProbe.Layer kind, int[] region) {}
+        };
+        for (int p = 0; p < SLANTED_POSES.length; p++) {
+            SoftwareRenderBackend cpu = new SoftwareRenderBackend(640, 480, 1f);
+            try {
+                cpu.probe().attach(sink);
+                cpu.render(items(slantedDoc(SLANTED_POSES[p], 7 * p, false), 640, 480).at(1000));
+            } finally {
+                cpu.close();
+            }
+            assertEquals(List.of(), bad, "描く範囲の外でシェーダーが色を返した: " + SLANTED_POSES[p]);
+        }
+        assertTrue(skipped[0] > 10_000, "斜めの姿勢で外接矩形の隅を飛ばしていない: " + skipped[0]);
+    }
+
+    /**
+     * M3e-2 で直した不具合: 拡大して余白を残して収めた画像（{@code object-fit: contain}）を回すと、双一次補間が貼った範囲の外へ半テクセル
+     * （ここでは約 3.9px）にじみ、余白に端の画素の色が帯になって出ていた（軸平行の姿勢では外接矩形が切るので出ない）。貼った範囲
+     * （31×31 の正方形）を 1.5px 広げた範囲の外は地の色のまま。
+     */
+    @Test
+    void rotatedContainedImageDoesNotBleedOutsideItsPlacement() {
+        int bg = 0xFFF3F4F6, x = 200, y = 150, w = 57, h = 31;
+        String html = "<html><head><style>body{margin:0;background:#f3f4f6}</style></head><body><img src=\"" + PNG4
+                + "\" style=\"position:absolute;left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;object-fit:contain;"
+                + "transform:rotate(17deg)\"></body></html>";
+        int[] px = render(items(html, 480, 360), 480, 360, true, true);
+        double t = Math.toRadians(17), cx = x + w / 2.0, cy = y + h / 2.0;
+        int painted = 0;
+        for (int py = 0; py < 360; py++) {
+            for (int qx = 0; qx < 480; qx++) {
+                double dx = qx + 0.5 - cx, dy = py + 0.5 - cy;
+                double lx = dx * Math.cos(t) + dy * Math.sin(t), ly = -dx * Math.sin(t) + dy * Math.cos(t);
+                boolean outside = Math.abs(lx) > Math.min(w, h) / 2.0 + 1.5 || Math.abs(ly) > Math.min(w, h) / 2.0 + 1.5;
+                int c = px[py * 480 + qx];
+                if (!outside) { if (c != bg) painted++; continue; }
+                if (c != bg) fail("貼った範囲の外 (" + qx + "," + py + ") に色 " + Integer.toHexString(c));
+            }
+        }
+        assertTrue(painted > 200, "画像を描いていない: " + painted);
+    }
+
     private static String rgb(Random rnd) {
         return String.format("rgba(%d,%d,%d,%.2f)", rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256), 0.3 + rnd.nextInt(70) / 100.0);
     }
