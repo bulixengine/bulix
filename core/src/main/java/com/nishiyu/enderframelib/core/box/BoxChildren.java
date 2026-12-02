@@ -33,6 +33,12 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
         return false;
     }
 
+    /** どれかのチャンクの子かその部分木が補間を宣言しているか（{@link BoxChunk#declaresMotion()}。O(チャンク数)）。 */
+    public boolean declaresMotion() {
+        for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).declaresMotion()) return true;
+        return false;
+    }
+
     public boolean hasInline() {
         for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasInline()) return true;
         return false;

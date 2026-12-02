@@ -83,12 +83,27 @@ public final class StyleFacts {
     /** 余白・パディング・オフセットに % / auto / ビューポート単位が無い（親が幅を決めて渡すなら、使える幅を読まない）。 */
     public final boolean edgesAvailableFree;
 
+    /**
+     * 補間（{@code animation}・{@code transition}）を宣言している（描く位置・形を補間が動かし得る。{@link #declaresMotion(VisualStyle)}）。
+     * 描画だけの群の値だが、箱の木が部分木の事実として集める（{@code BoxChunk#declaresMotion}。M3d-2）。
+     */
+    public final boolean declaresMotion;
+
     /** 整形に使う、スタイルだけで決まる値。 */
     public final WhiteSpace whiteSpace;
     public final WordBreak wordBreak;
     public final boolean overflowWrapBreaks, ellipsis;
     /** 文字の測定に使う書体の指定（同じスタイルなら同じ不変の値）。 */
     public final FontStyle fontStyle;
+
+    /** アニメーションか遷移を持つか（描く位置・形を補間が動かし得る）。 */
+    public static boolean declaresMotion(VisualStyle v) {
+        return (v.animation != null && !v.animation.isBlank() && !"none".equalsIgnoreCase(v.animation.trim()))
+                || (v.animationName != null && !v.animationName.isBlank() && !"none".equalsIgnoreCase(v.animationName.trim()))
+                || (v.transition != null && !v.transition.isBlank() && !"none".equalsIgnoreCase(v.transition.trim()))
+                || (v.transitionDuration != null && !v.transitionDuration.isBlank()
+                && !"0s".equalsIgnoreCase(v.transitionDuration.trim()) && !"0ms".equalsIgnoreCase(v.transitionDuration.trim()));
+    }
 
     StyleFacts(Style s, boolean usesViewportUnits) {
         InheritedStyle in = s.inherited;
@@ -138,6 +153,7 @@ public final class StyleFacts {
         displayNone = "none".equals(b.display);
         this.usesViewportUnits = usesViewportUnits;
         containsFixed = isSet(s.visual.transform) || isSet(s.visual.filter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0;
+        declaresMotion = declaresMotion(s.visual);
 
         long w = b.width, h = b.height;
         definiteWidth = definite(w, b.exprs);

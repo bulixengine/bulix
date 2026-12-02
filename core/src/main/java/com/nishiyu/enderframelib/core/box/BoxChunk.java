@@ -21,13 +21,16 @@ public final class BoxChunk extends BoxChildren {
     private final boolean inFlowBlock, blockInInline;
     /** 全ての子が自分自身をレイアウトの入力とするか（{@link BoxNode#layout}。M2c）。 */
     private final boolean self;
+    /** 子かその部分木（{@link BoxNode#flow}）のどれかが補間を宣言しているか（{@code StyleFacts#declaresMotion}。M3d-2）。 */
+    private final boolean motion;
 
     /** {@code items} の所有権を受け取る（呼び出し側は以後書き換えない）。 */
     BoxChunk(BoxNode[] items) {
         this.items = items;
-        boolean in = false, bl = false, fl = false, co = false, od = false, tb = false, sf = true, ib = false, bi = false;
+        boolean in = false, bl = false, fl = false, co = false, od = false, tb = false, sf = true, ib = false, bi = false, mo = false;
         for (BoxNode b : items) {
             if (b.layout != b) sf = false;
+            if ((b.style != null && b.style.facts.declaresMotion) || b.flow.declaresMotion()) mo = true;
             if (b.kind.tableInternal()) tb = true;
             if (b.marker != null && b.marker.ordinal != MarkerBoxes.NO_ORDINAL) od = true;
             if (b.kind == BoxKind.CONTENTS) { // 中身の事実を引き継ぐ（中身のチャンクは構築済み）
@@ -59,6 +62,7 @@ public final class BoxChunk extends BoxChildren {
         this.self = sf;
         this.inFlowBlock = ib;
         this.blockInInline = bi;
+        this.motion = mo;
     }
 
     /** 全ての子が自分自身をレイアウトの入力とするか（M2c）。 */
@@ -80,6 +84,9 @@ public final class BoxChunk extends BoxChildren {
 
     /** 番号に依るマーカー（{@link MarkerBoxes}）を持つ子を含むか（親が子の並びを組み直したら数え直す）。 */
     public boolean hasOrdinalMarkers() { return ordinals; }
+
+    /** 子かその部分木のどれかが補間（{@code animation}・{@code transition}）を宣言しているか。 */
+    public boolean declaresMotion() { return motion; }
 
     /** {@code display: contents} の子を含むか（レイアウトはチャンク単位で使い回さず、展開した列で並べる）。 */
     public boolean hasContents() { return contents; }

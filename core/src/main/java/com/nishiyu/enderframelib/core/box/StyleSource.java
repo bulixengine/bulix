@@ -190,4 +190,9 @@ public final class StyleSource {
     public Style text(Style parent) {
         return Style.forTextChild(parent);
     }
+
+    /** {@link #text(Style)} の、同じ節の前回の値 {@code prev} を使う版（群が前回と同じ参照なら前回の値・導出値を共有する）。 */
+    public Style text(Style parent, Style prev) {
+        return Style.forTextChild(parent, prev);
+    }
 }

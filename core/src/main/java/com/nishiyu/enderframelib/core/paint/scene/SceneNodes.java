@@ -117,15 +117,10 @@ final class SceneNodes {
      * 流れの直接の子の最新の箱 {@code lb} のチャンクを、スクロールの窓の外でも組むか（M3d-1）: sticky（包含ブロックの中ならどこへでも貼り付く）・
      * {@code <legend>}（スクロールする fieldset でも枠に描く）か、
      * 部分木に補間（{@code transition}・{@code animation}）の宣言がある（補間は層の値から目標の変わったフレームに始める。見えないまま後で
-     * 組んで始めると遅れる）。読むのは前回と違うチャンクの箱だけ（同じ {@code FlowChunk} の組んでいないチャンクは使い回す）。
+     * 組んで始めると遅れる）。部分木の事実は箱の木のチャンクが持つ（{@code BoxChunk#declaresMotion}。M3d-2。部分木をたどらない）。
      */
     static boolean buildsOffWindow(BoxNode lb) {
-        return lb.style.box.position == Position.STICKY || (lb.node != null && "legend".equals(lb.node.tag)) || declaresMotion(lb);
-    }
-
-    private static boolean declaresMotion(BoxNode b) {
-        if (b.style != null && SceneLayerProps.hasAnimationOrTransition(b.style.visual)) return true;
-        for (int i = 0, n = b.children.size(); i < n; i++) if (declaresMotion(b.children.get(i))) return true;
-        return false;
+        return lb.style.box.position == Position.STICKY || (lb.node != null && "legend".equals(lb.node.tag))
+                || lb.style.facts.declaresMotion || lb.flow.declaresMotion();
     }
 }

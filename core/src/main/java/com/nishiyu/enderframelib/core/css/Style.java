@@ -59,6 +59,31 @@ public final class Style {
         this.facts = new StyleFacts(this, usesViewportUnits);
     }
 
+    /**
+     * {@code base} と描画だけの継承群 {@code paint} だけが違う値（M3d-2）。導出値 {@link StyleFacts} は {@link #inheritedPaint} を読まない
+     * ので、ビューポートの印が同じなら {@code base} のものを共有する（作り直さない）。
+     */
+    private Style(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
+        this.recipe = recipe;
+        this.inherited = base.inherited;
+        this.inheritedPaint = paint;
+        this.box = base.box;
+        this.visual = base.visual;
+        this.flexGrid = base.flexGrid;
+        this.table = base.table;
+        this.rare = base.rare;
+        this.custom = base.custom;
+        this.facts = base.facts;
+    }
+
+    /**
+     * {@code base} の描画だけの継承群を {@code paint} に替えた値。群のビューポートの印が同じなら、{@link StyleFacts#usesViewportUnits}
+     * （宣言の印と群の印の和）も同じなので導出値を共有する。印が違えば null（呼び出し側が全部を作る）。
+     */
+    private static Style withPaint(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
+        return paint.usesViewport == base.inheritedPaint.usesViewport ? new Style(base, paint, recipe) : null;
+    }
+
     /** 宣言が 1 つも無い、初期値だけのスタイル。 */
     public static final Style DEFAULT = new Style(InheritedStyle.DEFAULT, InheritedPaintStyle.DEFAULT, BoxGeomStyle.DEFAULT, VisualStyle.DEFAULT,
             FlexGridStyle.DEFAULT, TableStyle.DEFAULT, RareStyle.DEFAULT, null, false);
@@ -166,6 +191,11 @@ public final class Style {
      * 継承する 2 群を、要素が宣言した継承値（{@link #recipe}）と新しい親 {@code parent} の群から作り直す。宣言が変わった種類
      * {@code changed}（{@link InheritanceRecipe#changed}）に依る・手がかりが無い・ルートの書体の大きさが前回と違うなら null（全部を解き直す）。
      * 群が前回と同じ値なら前回の参照（全部同じならこの値そのもの）を返すので、子孫の作り直しは参照の比較で打ち切られる。
+     *
+     * <p>親の群のうち変わらなかった群（{@code changed} に印が無い）は作り直さない（M3d-2。Blink の independent inheritance と同じ形）:
+     * 群は宣言した値（{@link #recipe}。前回と同じ）と親の同じ群だけから作るので、親の群が前回と同値なら結果も前回と同値。レイアウトに
+     * 効く群（書体）は {@link InheritanceRecipe#FONT}、描画だけの群（色）は {@link InheritanceRecipe#COLOR} の印で分かる。描画だけの群が
+     * 変わったときは導出値 {@link StyleFacts} を共有する（{@link #withPaint}）。</p>
      */
     public Style reinherit(Style parent, int changed, float rootFontSizePx) {
         InheritanceRecipe r = recipe;
@@ -173,7 +203,9 @@ public final class Style {
         float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
         StyleReader.Source src = r.source(font, rootFontSizePx);
         InheritedStyle inh;
-        if ((r.groupMask & 1) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
+        if ((changed & InheritanceRecipe.FONT) == 0) {
+            inh = inherited;
+        } else if ((r.groupMask & 1) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
                 && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0) {
             inh = parent.inherited;
         } else {
@@ -181,13 +213,17 @@ public final class Style {
             inh = inh.equals(inherited) ? inherited : inh.equals(parent.inherited) ? parent.inherited : inh;
         }
         InheritedPaintStyle paint;
-        if ((r.groupMask & 64) == 0) {
+        if ((changed & InheritanceRecipe.COLOR) == 0) {
+            paint = inheritedPaint;
+        } else if ((r.groupMask & 64) == 0) {
             paint = parent.inheritedPaint;
         } else {
             paint = InheritedPaintStyle.of(src, parent.inheritedPaint);
             paint = paint.equals(inheritedPaint) ? inheritedPaint : paint.equals(parent.inheritedPaint) ? parent.inheritedPaint : paint;
         }
         if (inh == inherited && paint == inheritedPaint) return this;
+        Style onlyPaint = inh == inherited ? withPaint(this, paint, r) : null;
+        if (onlyPaint != null) return onlyPaint;
         boolean viewport = r.viewport || inheritedUsesViewport(inh, paint, custom);
         return new Style(inh, paint, box, visual, flexGrid, table, rare, custom, viewport, r);
     }
@@ -203,8 +239,21 @@ public final class Style {
     }
 
     public static Style forTextChild(Style parent) {
+        return forTextChild(parent, null);
+    }
+
+    /**
+     * {@link #forTextChild(Style)} の、同じ節の前回の値 {@code prev} を使う版（M3d-2）。文字の節の値は親の継承群と {@code --*} だけで
+     * 決まるので、それらが前回と同じ参照なら {@code prev} そのもの、描画だけの継承群だけが違えば導出値を {@code prev} と共有する。
+     */
+    public static Style forTextChild(Style parent, Style prev) {
         if (parent == null || parent == DEFAULT) return DEFAULT;
         CustomProperties custom = parent.custom != null ? parent.custom.onlyCustom() : null;
+        if (prev != null && prev != DEFAULT && prev.inherited == parent.inherited && java.util.Objects.equals(prev.custom, custom)) {
+            if (prev.inheritedPaint == parent.inheritedPaint) return prev;
+            Style s = withPaint(prev, parent.inheritedPaint, null);
+            if (s != null) return s;
+        }
         return new Style(parent.inherited, parent.inheritedPaint, BoxGeomStyle.DEFAULT, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
                 TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint, custom));
     }
