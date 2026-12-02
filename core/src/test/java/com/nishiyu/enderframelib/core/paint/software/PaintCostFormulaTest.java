@@ -107,22 +107,84 @@ class PaintCostFormulaTest {
     }
 
     /**
-     * 回転（θ 度、中心が軸）した背景: 範囲は (w+2)×(h+2) を回した外接矩形。そのうち、内側の矩形 [e, w−e]×[e, h−e]（e = 0.503。
-     * 角丸の領域の余白）を回した四角形に中心が入る画素は行ごとに埋め、残りを評価する。
+     * 回転（θ 度、中心が軸）した背景: 範囲は (w+2)×(h+2) を回した外接矩形。そのうち、画素の正方形が (w+2)×(h+2) を回した四角形
+     * （描く範囲）に触れない外接矩形の隅は飛ばし（M3e-2）、内側の矩形 [e, w−e]×[e, h−e]（e = 0.503。角丸の領域の余白）を回した四角形に
+     * 中心が入る画素は行ごとに埋め、残り（縁の帯。周 × 約 2px）を評価する。
      */
     static Map<Unit, Long> rotated(int x, int y, int w, int h, double deg) {
+        long a = rotatedBounds(x, y, w, h, deg), touched = rotatedTouched(x, y, w, h, deg);
+        long row = rotatedInterior(x, y, w, h, deg);
+        return m(Unit.FILL_ROW, row, Unit.FILL_SKIPPED, a - touched, Unit.FILL_SHADED, touched - row);
+    }
+
+    /** 回転したグラデーション: 描く範囲に触れる画素だけが GRADIENT、外接矩形の隅は飛ばす（M3e-2）。 */
+    static Map<Unit, Long> rotatedGradient(int x, int y, int w, int h, double deg) {
+        long a = rotatedBounds(x, y, w, h, deg), touched = rotatedTouched(x, y, w, h, deg);
+        return m(Unit.GRADIENT, touched, Unit.FILL_SKIPPED, a - touched);
+    }
+
+    /** (w+2)×(h+2) を中心で θ 度回した四角形の頂点（x, y を 4 つ。順に回る）。 */
+    static double[] rotatedQuad(int x, int y, int w, int h, double deg) {
         double t = Math.toRadians(deg), cx = x + w / 2.0, cy = y + h / 2.0;
+        double[][] local = {{-1, -1}, {w + 1, -1}, {w + 1, h + 1}, {-1, h + 1}};
+        double[] q = new double[8];
+        for (int i = 0; i < 4; i++) {
+            double lx = local[i][0] - w / 2.0, ly = local[i][1] - h / 2.0;
+            q[2 * i] = cx + lx * Math.cos(t) - ly * Math.sin(t);
+            q[2 * i + 1] = cy + lx * Math.sin(t) + ly * Math.cos(t);
+        }
+        return q;
+    }
+
+    /** 回した四角形の外接矩形（床・天井）の画素の数。 */
+    static long rotatedBounds(int x, int y, int w, int h, double deg) {
+        double[] q = rotatedQuad(x, y, w, h, deg);
         double x0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y0 = Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
-        for (double lx : new double[]{-1, w + 1}) {
-            for (double ly : new double[]{-1, h + 1}) {
-                double px = cx + (lx - w / 2.0) * Math.cos(t) - (ly - h / 2.0) * Math.sin(t);
-                double py = cy + (lx - w / 2.0) * Math.sin(t) + (ly - h / 2.0) * Math.cos(t);
-                x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+        for (int i = 0; i < 4; i++) {
+            x0 = Math.min(x0, q[2 * i]); x1 = Math.max(x1, q[2 * i]); y0 = Math.min(y0, q[2 * i + 1]); y1 = Math.max(y1, q[2 * i + 1]);
+        }
+        return (long) (Math.ceil(x1 - 1e-6) - Math.floor(x0 + 1e-6)) * (long) (Math.ceil(y1 - 1e-6) - Math.floor(y0 + 1e-6));
+    }
+
+    /**
+     * 画素の正方形が回した四角形に触れる画素の数。行 {@code py} ごとに、四角形を帯 {@code [py, py+1]}（上下に 1e-4 の余裕）で切った多角形
+     * （Sutherland–Hodgman）の x の範囲 {@code [lo, hi]} を求め、{@code ⌊lo−1e-4⌋ ≤ px ≤ ⌊hi+1e-4⌋} の画素を数える（外接矩形の中に限る）。
+     */
+    static long rotatedTouched(int x, int y, int w, int h, double deg) {
+        double[] q = rotatedQuad(x, y, w, h, deg);
+        double x0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y0 = Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            x0 = Math.min(x0, q[2 * i]); x1 = Math.max(x1, q[2 * i]); y0 = Math.min(y0, q[2 * i + 1]); y1 = Math.max(y1, q[2 * i + 1]);
+        }
+        long bx0 = (long) Math.floor(x0 + 1e-6), bx1 = (long) Math.ceil(x1 - 1e-6);
+        long n = 0;
+        for (long py = (long) Math.floor(y0 + 1e-6); py < (long) Math.ceil(y1 - 1e-6); py++) {
+            List<double[]> poly = new ArrayList<>();
+            for (int i = 0; i < 4; i++) poly.add(new double[]{q[2 * i], q[2 * i + 1]});
+            poly = clipY(poly, py - 1e-4, true);
+            poly = clipY(poly, py + 1 + 1e-4, false);
+            if (poly.isEmpty()) continue;
+            double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+            for (double[] v : poly) { lo = Math.min(lo, v[0]); hi = Math.max(hi, v[0]); }
+            long a = Math.max(bx0, (long) Math.floor(lo - 1e-4)), b = Math.min(bx1, (long) Math.floor(hi + 1e-4) + 1);
+            n += Math.max(0, b - a);
+        }
+        return n;
+    }
+
+    /** 多角形を半平面 {@code y ≥ line}（{@code keepAbove}）または {@code y ≤ line} で切る。 */
+    static List<double[]> clipY(List<double[]> poly, double line, boolean keepAbove) {
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < poly.size(); i++) {
+            double[] a = poly.get(i), b = poly.get((i + 1) % poly.size());
+            boolean ina = keepAbove ? a[1] >= line : a[1] <= line, inb = keepAbove ? b[1] >= line : b[1] <= line;
+            if (ina) out.add(a);
+            if (ina != inb) {
+                double t = (line - a[1]) / (b[1] - a[1]);
+                out.add(new double[]{a[0] + t * (b[0] - a[0]), line});
             }
         }
-        long a = (long) (Math.ceil(x1 - 1e-6) - Math.floor(x0 + 1e-6)) * (long) (Math.ceil(y1 - 1e-6) - Math.floor(y0 + 1e-6));
-        long row = rotatedInterior(x, y, w, h, deg);
-        return m(Unit.FILL_ROW, row, Unit.FILL_SHADED, a - row);
+        return out;
     }
 
     /**
@@ -173,6 +235,8 @@ class PaintCostFormulaTest {
             mask.put(Unit.GRADIENT, (long) (w + 2) * (h + 2)); // マスクの画像（グラデーション）を別の層に描く
             l.add(new Check("mask-image", "background:#c03;mask-image:linear-gradient(#000,transparent)", w, h, mask));
             l.add(new Check("回転 " + deg + "°", "background:#c03;transform:rotate(" + deg + "deg)", w, h, rotated(100, 100, w, h, deg)));
+            l.add(new Check("回転したグラデーション " + deg + "°", "background:linear-gradient(#c03,#36c);transform:rotate(" + deg + "deg)", w, h,
+                    rotatedGradient(100, 100, w, h, deg)));
         }
         return l;
     }

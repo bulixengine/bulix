@@ -198,8 +198,10 @@ class ArchitectureHealthTest {
      * M3e-1（2026-12-02）で 34,533 行へ上げた（+71: 描画の素因数の診断の口〔状態機械 {@code RasterProbe}。OFF と ON〕と、描くのと数えるのが
      * 同じ行の区間を使う {@code PixelOps.PaintOp.rowSpans}、近道の矩形の領域を姿勢によらない四角形に〔軸平行の専用の経路 {@code deviceRange} は
      * 消した〕、ぼかしの無い外側の影の穴 {@code ItemRaster.drawHardShadow}。段の付いた影の近似 {@code BoxDecorations.shadowLayers} は消した。計画書 §3.5b）。
+     * M3e-2（2026-12-02）で 34,602 行へ上げた（+69: 斜めの姿勢の命令の描く範囲〔画素の正方形が局所の範囲を写した四角形に触れる画素。
+     * {@code PixelOps.touchSpan}・{@code boundQuad}〕と、塗り・グラデーションの命令の欄。外接矩形の隅でシェーダーを呼ばない。計画書 §3.5b）。
      */
-    static final int MAX_L4_LINES = 34_533;
+    static final int MAX_L4_LINES = 34_602;
 
     @Test
     void l4CodeStaysWithinBudget() throws IOException {

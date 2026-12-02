@@ -416,7 +416,8 @@ public final class SceneRasterizer {
 
     /**
      * 局所の矩形 {@code (bx0,by0)-(bx1,by1)} を姿勢 {@code pose} で写した範囲の画素ごとに {@code shader} を呼び、
-     * クリップと不透明度を掛けて重ねる。画素の中心を逆変換した点で評価する。
+     * クリップと不透明度を掛けて重ねる。画素の中心を逆変換した点で評価する。描く範囲は、画素の正方形が写した四角形に触れる画素
+     * （軸平行の姿勢では外接矩形。斜めの姿勢では外接矩形の隅を除く。M3e-2）で、範囲の外ではシェーダーを呼ばない。
      */
     void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader) {
         paint(pose, bx0, by0, bx1, by1, clip, opacity, shader, null);
@@ -440,7 +441,10 @@ public final class SceneRasterizer {
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
         op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.fast = fast;
         op.clipped = !clip.parts().isEmpty();
-        if (fastSolid && fast != null) op.regions(fast, opacity, pose.b() == 0.0 && pose.c() == 0.0);
+        boolean axis = pose.b() == 0.0 && pose.c() == 0.0;
+        op.bounded = !axis; // 描く範囲は命令の意味（軸平行では外接矩形と同じ）。近道の切り替えによらない
+        if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
+        if (fastSolid && fast != null) op.regions(fast, opacity, axis);
         queue.submit(op, fast != null);
     }
 
