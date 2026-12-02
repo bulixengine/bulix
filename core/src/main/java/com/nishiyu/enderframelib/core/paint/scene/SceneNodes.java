@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.WritingModes;
@@ -28,21 +29,21 @@ final class SceneNodes {
         if (!b.generated()) return b.node;
         if (b.orthogonalWrapper()) {
             HtmlNode n = new HtmlNode("div");
-            n.markPseudoNode();
-            n.setParentQuiet(b.node);
+            NodeBuild.markPseudo(n);
+            NodeBuild.linkParent(n, b.node);
             n.setId(b.node.key() + (b.style.inherited.writingMode != null
                     && WritingModes.flowOf(b.style.inherited.writingMode) == WritingModes.HORIZONTAL ? "_hw" : "_vw"));
             return n;
         }
         if (b.anonymousTableBox()) {
             HtmlNode n = new HtmlNode("div");
-            n.setParentQuiet(b.node);
+            NodeBuild.linkParent(n, b.node);
             n.setId(anonymousKey(b));
             return n;
         }
         HtmlNode n = b.kind == BoxKind.TEXT ? new HtmlText(b.text) : new HtmlNode("span");
-        n.markPseudoNode();
-        n.setParentQuiet(b.node);
+        NodeBuild.markPseudo(n);
+        NodeBuild.linkParent(n, b.node);
         n.setId(b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : ""));
         return n;
     }

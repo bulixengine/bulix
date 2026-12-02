@@ -48,11 +48,11 @@ final class NodeNumbering {
     /** {@code n} の木（根まで辿った先）の番号の空間。文書の根は常に作る。断片の根は {@code create} のときだけ作り、木ごと番号を振る。 */
     static NodeIds treeIds(HtmlNode n, boolean create) {
         HtmlNode top = n.treeTop();
-        if (top.rootIds() == null && (create || top instanceof HtmlDocument)) {
-            NodeIds ids = top.ensureRootIds();
+        if (NodeRare.rootIds(top) == null && (create || top instanceof HtmlDocument)) {
+            NodeIds ids = NodeRare.ensureRootIds(top);
             if (!(top instanceof HtmlDocument)) numberTree(top, ids);
         }
-        return top.rootIds();
+        return NodeRare.rootIds(top);
     }
 
     /** 木全体を行きがけ順に番号付けする（既存の番号は捨てて振り直す）。 */
@@ -103,7 +103,7 @@ final class NodeNumbering {
     /** {@link #key} に {@code "_scrollc"} を付けたスクロール内容ノード用の鍵（鍵が同じ間は同じ文字列）。 */
     static String scrollContentKey(HtmlNode n) {
         String k = key(n);
-        HtmlNode.Rare r = n.rare();
+        NodeRare r = n.rare();
         if (r.scrollContentKeyBase == k && r.scrollContentKeyCache != null) return r.scrollContentKeyCache;
         r.scrollContentKeyBase = k;
         return r.scrollContentKeyCache = k + "_scrollc";
@@ -119,14 +119,14 @@ final class NodeNumbering {
             value = value * 10 + (c - '0');
         }
         if (value > Integer.MAX_VALUE) return null;
-        NodeIds ids = scope.treeTop().rootIds();
+        NodeIds ids = NodeRare.rootIds(scope.treeTop());
         return ids != null && ids.owner((int) value) instanceof HtmlNode found ? found : null;
     }
 
     /** 文書のパースが終わった。番号を行きがけ順に振り直し、静的領域として閉じる（サーバーとクライアントで鍵が揃う）。 */
     static void seal(HtmlNode any) {
         HtmlNode top = any.treeTop();
-        numberTree(top, top.ensureRootIds());
+        numberTree(top, NodeRare.ensureRootIds(top));
     }
 
     /**
@@ -135,7 +135,7 @@ final class NodeNumbering {
      */
     static void restore(HtmlNode any, ToIntFunction<HtmlNode> idOf, int staticCount) {
         HtmlNode top = any.treeTop();
-        NodeIds ids = top.ensureRootIds();
+        NodeIds ids = NodeRare.ensureRootIds(top);
         ids.reset();
         List<HtmlNode> unnumbered = new ArrayList<>();
         restoreWalk(top, ids, idOf, unnumbered);

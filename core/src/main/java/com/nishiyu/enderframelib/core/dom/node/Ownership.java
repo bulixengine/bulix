@@ -35,4 +35,17 @@ public enum Ownership {
             default -> null;
         };
     }
+
+    /**
+     * 節が属する部分木の所有者。祖先へ向かって最初の {@code data-owner} 属性が決め、無ければ文書の既定、文書に接続していない木は
+     * {@link #CLIENT}。
+     */
+    public static Ownership of(HtmlNode node) {
+        for (HtmlNode current = node; current != null; current = current.parent) {
+            Ownership declared = current.attrs != null ? parse(current.attrs.get(ATTRIBUTE)) : null;
+            if (declared != null) return declared;
+        }
+        HtmlDocument document = DocumentLink.find(node);
+        return document != null ? document.getDefaultOwnership() : CLIENT;
+    }
 }

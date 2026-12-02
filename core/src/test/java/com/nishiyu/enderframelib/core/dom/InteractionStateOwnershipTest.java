@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -67,7 +68,7 @@ class InteractionStateOwnershipTest {
         NodeIds arena = doc.nodeIds();
         int liveBefore = arena.liveCount();
         HtmlNode virtual = new HtmlNode("span");
-        virtual.setParentQuiet(doc.getElementById("host"));
+        NodeBuild.linkParent(virtual, doc.getElementById("host"));
         assertTrue(virtual.isVirtualNode());
 
         InteractionState viewA = new InteractionState();
@@ -194,10 +195,10 @@ class InteractionStateOwnershipTest {
         List<HtmlNode> texts = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             HtmlNode pseudo = new HtmlNode("span");
-            pseudo.markPseudoNode();
-            pseudo.setParentQuiet(host);
+            NodeBuild.markPseudo(pseudo);
+            NodeBuild.linkParent(pseudo, host);
             HtmlNode txt = new HtmlNode("#text");
-            pseudo.appendChildQuiet(txt);
+            NodeBuild.appendChild(pseudo, txt);
             assertTrue(txt.isVirtualNode());
 
             viewA.setHovered(txt, true);

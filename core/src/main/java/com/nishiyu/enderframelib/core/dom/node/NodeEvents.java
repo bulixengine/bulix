@@ -24,7 +24,7 @@ final class NodeEvents {
         if (signal != null && signal.isAborted()) return;
 
         // 同一 (type, listener, capture) の重複登録を防止 (§2.7)
-        List<EventListenerEntry> listeners = n.eventListeners(true);
+        List<EventListenerEntry> listeners = NodeRare.eventListeners(n, true);
         for (EventListenerEntry existing : listeners) {
             if (existing.type().equalsIgnoreCase(type)
                     && Objects.equals(existing.listener(), listener)
@@ -41,7 +41,7 @@ final class NodeEvents {
     static void remove(HtmlNode n, String type, EventListener listener, EventListenerOptions options) {
         if (type == null || type.isEmpty() || listener == null) return;
         boolean capture = options != null && options.isCapture();
-        List<EventListenerEntry> listeners = n.eventListeners(false);
+        List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
         if (listeners == null) return;
         listeners.removeIf(entry -> entry.type().equalsIgnoreCase(type)
                 && Objects.equals(entry.listener(), listener)
@@ -49,7 +49,7 @@ final class NodeEvents {
     }
 
     static List<EventListenerEntry> snapshot(HtmlNode n) {
-        List<EventListenerEntry> listeners = n.eventListeners(false);
+        List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
         return listeners == null || listeners.isEmpty() ? List.of() : new ArrayList<>(listeners);
     }
 

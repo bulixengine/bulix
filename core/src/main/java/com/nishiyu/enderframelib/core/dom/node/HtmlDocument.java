@@ -324,7 +324,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (listener != null) listener.onDomChanged(parent, null);
     }
 
-    /** {@link HtmlNode#notifyDomChanged} から呼ばれる。汚れの印を付け（算出スタイルを使い回させない）、持ち主に知らせる。 */
+    /** {@link DocumentLink#nodeChanged} から呼ばれる。汚れの印を付け（算出スタイルを使い回させない）、持ち主に知らせる。 */
     void nodeChanged(HtmlNode node, @Nullable String attributeName) {
         interactionState.markDirty(node);
         // 文字の節 → TEXT。属性名の無い要素の変更（内容の差し替え）は、箱の木には子の増減として効く → CHILDREN
@@ -597,7 +597,7 @@ public class HtmlDocument extends HtmlNode implements Document {
             String oldVal = this.text;
             this.text = data != null ? data : "";
             MutationObserverManager.queueCharacterData(this, oldVal);
-            notifyDomChanged(null);
+            DocumentLink.nodeChanged(this, null);
         }
 
         @Override

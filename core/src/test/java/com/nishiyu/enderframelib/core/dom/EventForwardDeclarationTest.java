@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.EventForwardDeclaration;
 import com.nishiyu.enderframelib.core.dom.node.*;
 import com.nishiyu.enderframelib.core.dom.parser.*;
@@ -48,8 +49,8 @@ public class EventForwardDeclarationTest {
     @DisplayName("data-forward は 種別[:値] の列で、値の既定は DEFAULT、アクション名は data-forward-action")
     void parsesEventTypesPayloadsAndAction() {
         HtmlElement pad = element("div", "pad");
-        pad.putAttributeQuiet("data-forward", "click wheel:point, MouseDown:target keydown:key");
-        pad.putAttributeQuiet("data-forward-action", "pan:main");
+        NodeBuild.putAttribute(pad, "data-forward", "click wheel:point, MouseDown:target keydown:key");
+        NodeBuild.putAttribute(pad, "data-forward-action", "pan:main");
 
         assertEquals(List.of(
                 "click:DEFAULT->pan:main",
@@ -62,10 +63,10 @@ public class EventForwardDeclarationTest {
     @DisplayName("未知の送る値の種別と、宛先（アクション名）の無い宣言は捨てる")
     void ignoresUnknownPayloadsAndActionlessDeclarations() {
         HtmlElement button = element("button", "b");
-        button.putAttributeQuiet("data-forward", "click:bogus dblclick");
+        NodeBuild.putAttribute(button, "data-forward", "click:bogus dblclick");
         assertTrue(EventForwardDeclaration.declaredOn(button).isEmpty());
 
-        button.putAttributeQuiet("data-forward-action", "go");
+        NodeBuild.putAttribute(button, "data-forward-action", "go");
         assertEquals(List.of("dblclick:DEFAULT->go"), summarize(EventForwardDeclaration.declaredOn(button)));
     }
 
@@ -73,7 +74,7 @@ public class EventForwardDeclarationTest {
     @DisplayName("アクション名の無い input/change の宣言は、入力コントロールの値の書き戻しとして残る")
     void valueControlsKeepActionlessInputDeclarations() {
         HtmlElement input = element("input", "i");
-        input.putAttributeQuiet("data-forward", "input:value change:value click");
+        NodeBuild.putAttribute(input, "data-forward", "input:value change:value click");
 
         assertEquals(List.of("input:VALUE->", "change:VALUE->"), summarize(EventForwardDeclaration.declaredOn(input)));
     }
@@ -87,7 +88,7 @@ public class EventForwardDeclarationTest {
         HtmlElement clientInput = element("input", "client-input");
         HtmlElement serverButton = element("button", "server-button");
         HtmlElement island = element("div", "island");
-        island.putAttributeQuiet(Ownership.ATTRIBUTE, "client");
+        NodeBuild.putAttribute(island, Ownership.ATTRIBUTE, "client");
         island.appendChild(clientInput);
         document.appendChild(host);
         host.appendChild(serverInput);
@@ -109,8 +110,8 @@ public class EventForwardDeclarationTest {
         HtmlDocument document = new HtmlDocument();
         document.setDefaultOwnership(Ownership.SERVER);
         HtmlElement input = element("input", "name");
-        input.putAttributeQuiet("data-forward", "change:key");
-        input.putAttributeQuiet("data-forward-action", "rename");
+        NodeBuild.putAttribute(input, "data-forward", "change:key");
+        NodeBuild.putAttribute(input, "data-forward-action", "rename");
         document.appendChild(input);
 
         assertEquals(List.of("change:KEY->rename", "input:VALUE->"), summarize(EventForwardDeclaration.declaredOn(input)));
@@ -120,10 +121,10 @@ public class EventForwardDeclarationTest {
     @DisplayName("送出アクション名は data-forward-action と糖衣の on*=\"server:…\" の頭だけを数える")
     void declaredActionNamesCoverForwardAttributeAndServerSugar() {
         HtmlElement node = element("button", "b");
-        node.putAttributeQuiet("data-forward-action", "buy:sword");
-        node.putAttributeQuiet("onclick", "server:sell:3");
-        node.putAttributeQuiet("onmouseover", "local_only");
-        node.putAttributeQuiet("title", "server:not-an-handler");
+        NodeBuild.putAttribute(node, "data-forward-action", "buy:sword");
+        NodeBuild.putAttribute(node, "onclick", "server:sell:3");
+        NodeBuild.putAttribute(node, "onmouseover", "local_only");
+        NodeBuild.putAttribute(node, "title", "server:not-an-handler");
 
         assertEquals(Set.of("buy", "sell"), EventForwardDeclaration.declaredActionNames(node));
     }
@@ -134,10 +135,10 @@ public class EventForwardDeclarationTest {
         HtmlDocument document = new HtmlDocument();
         HtmlElement outer = element("div", "outer");
         HtmlElement island = element("div", "island");
-        island.putAttributeQuiet(Ownership.ATTRIBUTE, " Client ");
+        NodeBuild.putAttribute(island, Ownership.ATTRIBUTE, " Client ");
         HtmlElement inner = element("span", "inner");
         HtmlElement serverAgain = element("em", "again");
-        serverAgain.putAttributeQuiet(Ownership.ATTRIBUTE, "server");
+        NodeBuild.putAttribute(serverAgain, Ownership.ATTRIBUTE, "server");
         document.appendChild(outer);
         outer.appendChild(island);
         island.appendChild(inner);
@@ -154,7 +155,7 @@ public class EventForwardDeclarationTest {
 
         assertEquals(Ownership.CLIENT, element("div", "detached").ownership());
         document.setDefaultOwnership(Ownership.SERVER);
-        island.putAttributeQuiet(Ownership.ATTRIBUTE, "bogus");
+        NodeBuild.putAttribute(island, Ownership.ATTRIBUTE, "bogus");
         assertEquals(Ownership.SERVER, island.ownership(), "未知の値は宣言と見なさず継承に落ちる");
     }
 
@@ -180,12 +181,12 @@ public class EventForwardDeclarationTest {
     /** {@code parent > child} の木。どちらも click の転送を宣言し、child は on* も持つ。 */
     private static HtmlElement[] buildTree(HtmlDocument document) {
         HtmlElement parent = element("div", "parent");
-        parent.putAttributeQuiet("data-forward", "click");
-        parent.putAttributeQuiet("data-forward-action", "parentAction");
+        NodeBuild.putAttribute(parent, "data-forward", "click");
+        NodeBuild.putAttribute(parent, "data-forward-action", "parentAction");
         HtmlElement child = element("button", "child");
-        child.putAttributeQuiet("onclick", "childLocal");
-        child.putAttributeQuiet("data-forward", "click");
-        child.putAttributeQuiet("data-forward-action", "childAction");
+        NodeBuild.putAttribute(child, "onclick", "childLocal");
+        NodeBuild.putAttribute(child, "data-forward", "click");
+        NodeBuild.putAttribute(child, "data-forward-action", "childAction");
         document.appendChild(parent);
         parent.appendChild(child);
         return new HtmlElement[]{parent, child};
@@ -243,8 +244,8 @@ public class EventForwardDeclarationTest {
         HtmlDocument document = new HtmlDocument();
         document.setInlineActionSink(new RecordingSink(log));
         HtmlElement[] tree = buildTree(document);
-        tree[0].putAttributeQuiet("data-forward", "focus");
-        tree[1].putAttributeQuiet("data-forward", "focus");
+        NodeBuild.putAttribute(tree[0], "data-forward", "focus");
+        NodeBuild.putAttribute(tree[1], "data-forward", "focus");
 
         tree[1].dispatchEvent(new CoreEvent.CoreFocusEvent("focus", false, false, null));
 

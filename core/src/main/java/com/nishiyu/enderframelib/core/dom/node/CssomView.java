@@ -1,0 +1,114 @@
+package com.nishiyu.enderframelib.core.dom.node;
+
+import com.nishiyu.enderframelib.api.dom.DOMRect;
+import com.nishiyu.enderframelib.api.dom.Element;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * {@link Element} のうち CSSOM View（§6〜7: 箱の位置・大きさ・スクロール）の中身。{@link HtmlElement} の同名の公開メソッドが呼ぶ
+ * （M5-3b で上位の {@code ElementCssomView} から委譲の部品にした。計画書 §1.4 決定 L）。値はつながっている文書のレイアウトの問い合わせ
+ * （{@link LayoutQuery}）から読み、文書に繋がっていない・まだ並べていない要素は 0 か空を返す。
+ */
+final class CssomView {
+
+    private CssomView() {}
+
+    @Nullable
+    private static LayoutQuery query(HtmlElement el) {
+        return el.getOwnerDocument() instanceof HtmlDocument doc ? doc.layoutQuery() : null;
+    }
+
+    @Nullable
+    private static LayoutQuery.BoxMetrics metrics(HtmlElement el) {
+        LayoutQuery query = query(el);
+        return query != null ? query.metrics(el) : null;
+    }
+
+    /** 変形を含めた枠の箱の外接矩形（{@link LayoutQuery#boundingRect}）。並べていなければ空。 */
+    static DOMRect boundingClientRect(HtmlElement el) {
+        LayoutQuery query = query(el);
+        float[] r = query != null ? query.boundingRect(el) : null;
+        return r == null ? DOMRect.EMPTY : new DOMRect(r[0], r[1], r[2], r[3]);
+    }
+
+    static List<DOMRect> clientRects(HtmlElement el) {
+        DOMRect r = boundingClientRect(el);
+        return r == DOMRect.EMPTY ? List.of() : List.of(r);
+    }
+
+    /** 箱の寸法の 1 つを丸めて読む（並べていなければ 0）。 */
+    static int metric(HtmlElement el, Metric which) {
+        LayoutQuery.BoxMetrics m = metrics(el);
+        if (m == null) return 0;
+        return Math.round(switch (which) {
+            case OFFSET_WIDTH -> m.w();
+            case OFFSET_HEIGHT -> m.h();
+            case CLIENT_WIDTH -> m.clientWidth();
+            case CLIENT_HEIGHT -> m.clientHeight();
+            case CLIENT_LEFT -> m.bL();
+            case CLIENT_TOP -> m.bT();
+            case SCROLL_WIDTH -> m.fullScrollWidth();
+            case SCROLL_HEIGHT -> m.fullScrollHeight();
+        });
+    }
+
+    /** {@link #metric} が読む寸法。 */
+    enum Metric { OFFSET_WIDTH, OFFSET_HEIGHT, CLIENT_WIDTH, CLIENT_HEIGHT, CLIENT_LEFT, CLIENT_TOP, SCROLL_WIDTH, SCROLL_HEIGHT }
+
+    /** offsetParent の padding edge（border の内側）から測った位置（offsetParent が無ければ初期包含ブロックから）。 */
+    static int offsetFromParent(HtmlElement el, boolean horizontal) {
+        LayoutQuery query = query(el);
+        LayoutQuery.BoxMetrics m = query != null ? query.metrics(el) : null;
+        if (m == null) return 0;
+        LayoutQuery.BoxMetrics parent = m.offsetParent() != null ? query.metrics(m.offsetParent()) : null;
+        if (parent == null) return Math.round(horizontal ? m.x() : m.y());
+        return Math.round(horizontal ? m.x() - parent.x() - parent.bL() : m.y() - parent.y() - parent.bT());
+    }
+
+    @Nullable
+    static Element offsetParent(HtmlElement el) {
+        LayoutQuery.BoxMetrics m = metrics(el);
+        return m != null && m.offsetParent() instanceof Element e ? e : null;
+    }
+
+    static float scroll(HtmlElement el, boolean horizontal) {
+        LayoutQuery query = query(el);
+        return query == null ? 0 : horizontal ? query.scrollLeft(el) : query.scrollTop(el);
+    }
+
+    /** 片方の軸だけを {@code value} へスクロールする（もう片方は今の位置のまま）。 */
+    static void scrollAxis(HtmlElement el, boolean horizontal, float value) {
+        LayoutQuery query = query(el);
+        if (query == null) return;
+        if (horizontal) query.scrollTo(el, value, query.scrollTop(el));
+        else query.scrollTo(el, query.scrollLeft(el), value);
+    }
+
+    static void scrollTo(HtmlElement el, float x, float y) {
+        LayoutQuery query = query(el);
+        if (query != null) query.scrollTo(el, x, y);
+    }
+
+    static void scrollIntoView(HtmlElement el) {
+        LayoutQuery query = query(el);
+        if (query != null) query.scrollIntoView(el);
+    }
+
+    /** 内容の箱（padding の内側）の、枠の箱の左上からの矩形。並べていなければ null。 */
+    @Nullable
+    static DOMRect contentRect(HtmlElement el) {
+        LayoutQuery.BoxMetrics m = metrics(el);
+        if (m == null) return null;
+        float w = Math.max(0, m.w() - m.bL() - m.bR() - m.pL() - m.pR());
+        float h = Math.max(0, m.h() - m.bT() - m.bB() - m.pT() - m.pB());
+        return new DOMRect(m.pL(), m.pT(), w, h);
+    }
+
+    static DOMRect visibleClientRect(HtmlElement el, @Nullable Element root) {
+        LayoutQuery query = query(el);
+        if (query == null) return DOMRect.EMPTY;
+        return query.visibleRect(el, root instanceof HtmlNode node ? node : null);
+    }
+}

@@ -461,7 +461,7 @@ public final class HtmlRange implements Range {
         int removed = end - offset;
         node.text = old.substring(0, offset) + data + old.substring(end);
         document.rangesReplaceData(node, offset, removed, data.length());
-        node.notifyDomChanged(null);
+        DocumentLink.nodeChanged(node, null);
     }
 
     private static boolean isCharacterData(HtmlNode node) {

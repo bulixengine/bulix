@@ -40,10 +40,10 @@ core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する�
 core/dom/node/HtmlDocument.java#defineCustomElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/dom/node/HtmlDocument.java#indexedNodeCount | PROBE | テストが観測する診断・数・中身
 core/dom/node/HtmlNode.java#prependChild | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-core/dom/node/NodeState.java#detachQuiet | SETUP | テストが状態を作る・後始末する口
-core/dom/node/NodeState.java#ownerDocumentField | PROBE | テストが観測する診断・数・中身
-core/dom/node/NodeState.java#removeAttributeQuiet | SETUP | テストが状態を作る・後始末する口
-core/dom/node/NodeState.java#setOwnerDocumentQuiet | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後始末する口
+core/dom/node/HtmlNode.java#ownerDocumentField | PROBE | テストが観測する診断・数・中身
+core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeBuild.java#bindDocument | SETUP | テストが状態を作る・後始末する口
 core/dom/node/VoidElements.java#registerHost | SETUP | テストが状態を作る・後始末する口
 core/dom/node/VoidElements.java#resetHost | SETUP | テストが状態を作る・後始末する口
 core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

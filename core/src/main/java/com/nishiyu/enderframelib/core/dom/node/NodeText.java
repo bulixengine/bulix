@@ -25,7 +25,7 @@ final class NodeText {
             String oldVal = n.text;
             n.text = textContent != null ? textContent : "";
             MutationObserverManager.queueCharacterData(n, oldVal);
-            n.notifyDomChanged(null);
+            DocumentLink.nodeChanged(n, null);
             return;
         }
         // 要素やフラグメントの場合: 既存の子を全削除し、非空なら Text ノードを1つ追加

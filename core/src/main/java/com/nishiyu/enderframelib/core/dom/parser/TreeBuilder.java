@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom.parser;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.MAX_RAW_TEXT;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.MAX_TEXT;
 import static com.nishiyu.enderframelib.core.dom.parser.ParserText.isEnd;
@@ -106,7 +107,7 @@ final class TreeBuilder {
         if (!fragment && htmlEl == null) {
             if (token.type == HtmlTokenizer.Token.Type.TEXT && isWhitespace(token.text)) return;
             htmlEl = createElement("html", token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html") ? token.attrs : Map.of());
-            root.appendChildQuiet(htmlEl);
+            NodeBuild.appendChild(root, htmlEl);
             stack.add(htmlEl);
             if (token.type == HtmlTokenizer.Token.Type.START_TAG && token.name.equals("html")) return;
         }
@@ -183,12 +184,12 @@ final class TreeBuilder {
         if (fragment || bodyEl != null) return;
         if (htmlEl == null) {
             htmlEl = createElement("html", Map.of());
-            root.appendChildQuiet(htmlEl);
+            NodeBuild.appendChild(root, htmlEl);
             stack.add(htmlEl);
         }
         if (headEl == null) {
             headEl = createElement("head", Map.of());
-            htmlEl.appendChildQuiet(headEl);
+            NodeBuild.appendChild(htmlEl, headEl);
         }
         while (stack.size() > 1) stack.removeLast();
         bodyEl = insertElement("body", Map.of(), false);
@@ -263,7 +264,7 @@ final class TreeBuilder {
         for (var entry : attrs.entrySet()) {
             String val = entry.getValue();
             if (val != null && val.length() > 4096) val = val.substring(0, 4096);
-            node.putAttributeQuiet(entry.getKey(), val);
+            NodeBuild.putAttribute(node, entry.getKey(), val);
         }
         return node;
     }
@@ -287,12 +288,12 @@ final class TreeBuilder {
             HtmlNode table = lastOpen("table");
             if (table != null && table.parent() != null) {
                 HtmlNode parent = table.parent();
-                parent.insertChildQuiet(parent.children().indexOf(table), node);
+                NodeBuild.insertChild(parent, parent.children().indexOf(table), node);
                 return;
             }
         }
         HtmlNode host = childHost(target);
-        host.appendChildQuiet(node);
+        NodeBuild.appendChild(host, node);
     }
 
     /** 要素の子の置き場。{@code template} だけは不活性な content に置く。 */
@@ -312,7 +313,7 @@ final class TreeBuilder {
         if (node == null) return;
         for (var entry : attrs.entrySet()) {
             if (!node.hasAttribute(entry.getKey())) {
-                node.putAttributeQuiet(entry.getKey(), entry.getValue());
+                NodeBuild.putAttribute(node, entry.getKey(), entry.getValue());
                 if ("inert".equals(entry.getKey()) && root instanceof HtmlDocument doc) doc.noteInertAttribute(1);
             }
         }
@@ -339,14 +340,14 @@ final class TreeBuilder {
         // 捨てたタグを挟んだ文字（"a<tr>b"）や表の前に出した文字は、隣のテキストノードに繋げる
         HtmlNode previous = at > 0 ? parent.children().get(at - 1) : null;
         if (previous != null && previous.nodeType == NodeType.TEXT) {
-            previous.setTextQuiet(previous.text() + text);
+            NodeBuild.writeText(previous, previous.text() + text);
         } else {
             HtmlNode textNode = new HtmlText(text);
-            parent.insertChildQuiet(at, textNode);
+            NodeBuild.insertChild(parent, at, textNode);
         }
 
         if ("textarea".equals(parent.tag) && !parent.hasAttribute("value")) {
-            parent.putAttributeQuiet("value", text);
+            NodeBuild.putAttribute(parent, "value", text);
         }
     }
 }

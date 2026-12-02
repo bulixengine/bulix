@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -50,7 +51,7 @@ class CustomTagExpanderSpiTest {
     void registeredMacroReplacesTheSubtreeAndIsCaseInsensitive() {
         withContext(h -> h.withTagMacro("X-Card", src -> {
             HtmlNode d = new HtmlElement("section");
-            d.putAttributeQuiet("data-from", src.getAttributeOr("name", ""));
+            NodeBuild.putAttribute(d, "data-from", src.getAttributeOr("name", ""));
             return List.of(d);
         }), () -> {
             HtmlNode root = expandedDoc("<div><x-card name=\"a\"></x-card></div>");

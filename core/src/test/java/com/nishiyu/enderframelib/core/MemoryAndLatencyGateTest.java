@@ -41,6 +41,10 @@ class MemoryAndLatencyGateTest {
             assertTrue(entries.containsKey(key), "ヒープ基準値が不足: " + key);
             assertTrue(entries.get(key).maxAllowed() > 0.0, "上限が正でない: " + key);
         }
+        for (String[] r : MemoryAndLatencyGate.HEAP_STAGE_RUNS) {
+            String key = "heap-stages:" + r[0] + ":" + r[1];
+            assertTrue(entries.containsKey(key), "段の合計のヒープ基準値が不足: " + key);
+        }
         for (String[] r : MemoryAndLatencyGate.AB_INC_VS_FULL_RUNS) {
             String key = "ab-inc-vs-full:" + r[0] + ":" + r[1];
             assertTrue(entries.containsKey(key), "交互 A/B 基準値が不足: " + key);
@@ -130,20 +134,23 @@ class MemoryAndLatencyGateTest {
     }
 
     /**
-     * 手で置いた上限が基準の表に残っている: M3b の完了ゲート（M3b-5b。計画書 §3.4）のヒープ 28.0 / 9.0 MB（決定 J）・{@code child} の比 0.58
+     * 手で置いた上限が基準の表に残っている: M5 の完了ゲート（M5-3b。計画書 §3.7）のヒープ 13.5 / 4.1 MB（M3b-5b の 28.0 / 9.0 MB〔決定 J〕から
+     * M5-4 ②③ を見送った後の実測の 1.1 倍へ締めた）・{@code child} の比 0.58
      * （M3b-5a の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30 と、M5 で締めた {@code fontsize} の比 9.9・
-     * {@code inherited} の比 4.3（M5-8b・M5-10・M5-4 ④ の後の実測の比の 1.5 倍。2026-12-02）。{@code -Pgate.update} は上限を
+     * {@code inherited} の比 4.3（M5-8b・M5-10・M5-4 ④ の後の実測の比の 1.5 倍。2026-12-02）と、M5-4 のゲートの DOM・ビュー・箱の木・
+     * 断片木の段の合計 10.7 / 4.1 MB（②③ を見送った後の実測の 1.1 倍。2026-12-03）。{@code -Pgate.update} は上限を
      * 実測から置き直すので、緩めた表をそのまま入れるとここで落ちる（緩めるなら計画書の目標を先に改める）。
      */
     @Test
     void m3bCompletionGateCeilingsStayInTheBaseline() throws IOException {
         Map<String, BaselineEntry> e = MemoryAndLatencyGate.readBaseline(MemoryAndLatencyGate.BASELINE);
-        Map<String, Double> ceilings = Map.of(
-                "heap:varied-list-2000:open", 28.0, "heap:varied-list-2000:hover", 28.0,
-                "heap:large-list-2000:open", 9.0, "heap:large-list-2000:child", 9.0,
+        Map<String, Double> ceilings = new java.util.HashMap<>(Map.of(
+                "heap:varied-list-2000:open", 13.5, "heap:varied-list-2000:hover", 13.5,
+                "heap:large-list-2000:open", 4.1, "heap:large-list-2000:child", 4.1,
                 "latency:varied-list-2000:fontsize", 9.9, "latency:varied-list-2000:inherited", 4.3,
                 "latency:large-list-8000:child", 0.58,
-                "ab-inc-vs-full:showcase:hover", 0.70, "ab-inc-vs-full:showcase:text", 0.30);
+                "ab-inc-vs-full:showcase:hover", 0.70, "ab-inc-vs-full:showcase:text", 0.30));
+        ceilings.putAll(Map.of("heap-stages:varied-list-2000:open", 10.7, "heap-stages:large-list-2000:open", 4.1));
         for (Map.Entry<String, Double> c : ceilings.entrySet()) {
             BaselineEntry b = e.get(c.getKey());
             assertTrue(b != null, "基準の表に行が無い: " + c.getKey());

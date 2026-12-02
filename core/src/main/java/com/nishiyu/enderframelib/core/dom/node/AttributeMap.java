@@ -145,10 +145,10 @@ public final class AttributeMap extends AbstractMap<String, String> {
         String after = rawGet("id");
         if (!Objects.equals(before, after)) {
             owner.derivedKey = null;
-            owner.idAttributeChanged(before, after);
-            owner.identityAttributeChanged();
+            DocumentLink.idChanged(owner, before, after);
+            SelectorIndex.identityChanged(owner);
         } else if (!Objects.equals(classBefore, rawGet("class"))) {
-            owner.identityAttributeChanged();
+            SelectorIndex.identityChanged(owner);
         }
         return result;
     }

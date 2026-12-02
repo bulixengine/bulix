@@ -28,8 +28,8 @@ core/css/SpecifiedValue.java#INITIAL | IMMUTABLE_TABLE | 静的初期化で作�
 core/css/SpecifiedValue.java#KIND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
-core/dom/node/NodeState.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
-core/dom/node/NodeState.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
+core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
+core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/media/NativeVideoApi.java#instance | LOCKED | shared が synchronized
 core/media/NativeVideoApi.java#tried | LOCKED | shared が synchronized
 core/net/VideoStreamServer.java#server | LOCKED | ensureStarted が synchronized

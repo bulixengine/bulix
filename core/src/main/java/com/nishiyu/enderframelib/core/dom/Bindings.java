@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 
 import com.nishiyu.enderframelib.core.dom.node.*;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment;
@@ -40,7 +41,7 @@ public final class Bindings {
         if (node == null || replacer == null) return;
 
         if (node.text() != null && node.text().contains("{{")) {
-            node.setTextQuiet(replacer.apply(node.text()));
+            NodeBuild.writeText(node, replacer.apply(node.text()));
         }
 
         for (String key : node.getAttributeNames()) {
@@ -213,7 +214,7 @@ public final class Bindings {
         if (origNode.text() != null && (origNode.text().contains("{{@") || origNode.text().contains("{{i18n:"))) {
             String resolved = resolve(origNode.text(), null, env);
             if (!resolved.equals(vNode.text())) {
-                vNode.setTextQuiet(resolved);
+                NodeBuild.writeText(vNode, resolved);
                 changed = true;
             }
         }
@@ -340,7 +341,7 @@ public final class Bindings {
                                             int defaultContainerWidth, int defaultVisibleRows) {
         if (targetNode == null) return false;
 
-        targetNode.removeChildrenQuietIf(node -> !"template".equalsIgnoreCase(node.tag));
+        NodeBuild.removeChildrenIf(targetNode, node -> !"template".equalsIgnoreCase(node.tag));
         if (dataList == null) return true;
 
         int scrollY = 0;
@@ -365,7 +366,7 @@ public final class Bindings {
 
         HtmlNode topSpacer = new HtmlElement("div");
         topSpacer.setAttribute("style", "width: 100%; height: " + topPadding + "px; flex-shrink: 0;");
-        targetNode.appendChildQuiet(topSpacer);
+        NodeBuild.appendChild(targetNode, topSpacer);
 
         HtmlNode templateRoot = templateNode != null ? templateNode.cloneNode(true) : new HtmlNode("template");
         int startIndex = startRow * itemsPerRow;
@@ -376,13 +377,13 @@ public final class Bindings {
             for (HtmlNode tmpl : templateChildrenForRender(templateRoot)) {
                 HtmlNode itemNode = tmpl.cloneNode(true);
                 applyTemplate(itemNode, text -> resolve(text, localData, null));
-                targetNode.appendChildQuiet(itemNode);
+                NodeBuild.appendChild(targetNode, itemNode);
             }
         }
 
         HtmlNode botSpacer = new HtmlElement("div");
         botSpacer.setAttribute("style", "width: 100%; height: " + bottomPadding + "px; flex-shrink: 0;");
-        targetNode.appendChildQuiet(botSpacer);
+        NodeBuild.appendChild(targetNode, botSpacer);
 
         String scrollH = String.valueOf(totalRows * itemH);
         if (!scrollH.equals(targetNode.getAttribute("data-scroll-h"))) targetNode.setAttribute("data-scroll-h", scrollH);
@@ -415,7 +416,7 @@ public final class Bindings {
             String jsonStr = node.getAttribute("data-list");
             node.removeAttribute("data-list");
             List<HtmlNode> templateChildren = extractTemplateChildren(node);
-            node.clearChildrenQuiet();
+            NodeBuild.clearChildren(node);
 
             if (jsonStr != null && !jsonStr.isEmpty() && !jsonStr.contains("{{") && BindingHooks.current().jsonListParser() != null) {
                 try {
@@ -442,7 +443,7 @@ public final class Bindings {
         for (HtmlNode tmplChild : templateChildren) {
             HtmlNode clonedChild = tmplChild.cloneNode();
             applyHudTemplateData(clonedChild, localData, localEnv);
-            parent.appendChildQuiet(clonedChild);
+            NodeBuild.appendChild(parent, clonedChild);
         }
     }
 

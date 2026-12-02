@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.api.dom.Element;
@@ -48,38 +49,38 @@ class ChildListIndexTest {
 
         p.insertBefore(new HtmlElement("b"), p.children.get(0));                 // 先頭へ挿入
         assertExact(p, gone);
-        p.insertChildQuiet(3, el("u"));                                           // 途中へ構築の口で
+        NodeBuild.insertChild(p, 3, el("u"));                                           // 途中へ構築の口で
         assertExact(p, gone);
-        p.insertChildrenQuiet(2, List.of(el("s"), el("s")));                      // 途中へまとめて
+        NodeBuild.insertChildren(p, 2, List.of(el("s"), el("s")));                      // 途中へまとめて
         assertExact(p, gone);
-        p.appendChildrenQuiet(List.of(el("q")));                                  // 末尾へ 1 個
+        NodeBuild.appendChildren(p, List.of(el("q")));                                  // 末尾へ 1 個
         assertExact(p, gone);
-        p.appendChildQuiet(el("q"));                                              // 末尾へ
+        NodeBuild.appendChild(p, el("q"));                                              // 末尾へ
         assertExact(p, gone);
         gone.add(p.children.get(4));
         p.removeChild(p.children.get(4));                                         // 途中を外す
         assertExact(p, gone);
         gone.add(p.children.get(0));
-        p.removeChildQuiet(p.children.get(0));                                    // 節で外す
+        NodeBuild.removeChild(p, p.children.get(0));                                    // 節で外す
         assertExact(p, gone);
-        gone.add(p.removeChildQuiet(2));                                          // 位置で外して置き換える
-        p.insertChildQuiet(2, el("em"));
+        gone.add(NodeBuild.removeChild(p, 2));                                          // 位置で外して置き換える
+        NodeBuild.insertChild(p, 2, el("em"));
         assertExact(p, gone);
-        p.removeChildrenQuietIf(n -> n.tag.equals("s"));                          // 条件で外す
+        NodeBuild.removeChildrenIf(p, n -> n.tag.equals("s"));                          // 条件で外す
         assertExact(p, gone);
         HtmlNode moved = p.children.get(0);
         p.appendChild(moved);                                                     // 同じ親の中で末尾へ移す
         assertExact(p, gone);
         HtmlNode last = p.children.get(p.children.size() - 1);
-        last.detachQuiet();                                                       // 親の並びから外し、親を消す
+        NodeBuild.unlink(last);                                                       // 親の並びから外し、親を消す
         gone.add(last);
         assertNull(last.parent);
         assertExact(p, gone);
         gone.addAll(p.children);
-        p.clearChildrenQuiet();
+        NodeBuild.clearChildren(p);
         assertExact(p, gone);
-        p.appendChildQuiet(el("i"));                                              // 空にした後に足す（要素の数も 0 から）
-        p.appendChildQuiet(el("i"));                                              // 数え直さない末尾の口でも
+        NodeBuild.appendChild(p, el("i"));                                              // 空にした後に足す（要素の数も 0 から）
+        NodeBuild.appendChild(p, el("i"));                                              // 数え直さない末尾の口でも
         assertExact(p, gone);
         p.appendChild(new HtmlElement("i"));
         assertExact(p, gone);
@@ -100,12 +101,12 @@ class ChildListIndexTest {
                 case 1 -> p.appendChild(new HtmlElement("li"));
                 case 2 -> { if (n > 0) { HtmlNode r = p.children.get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
-                case 4 -> p.insertChildQuiet(random.nextInt(n + 1), el("li"));
+                case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), el("li"));
                 default -> {
                     if (n > 0) {
                         int at = random.nextInt(n);
-                        gone.add(p.removeChildQuiet(at));
-                        p.insertChildQuiet(at, el("li"));
+                        gone.add(NodeBuild.removeChild(p, at));
+                        NodeBuild.insertChild(p, at, el("li"));
                     }
                 }
             }
@@ -126,9 +127,9 @@ class ChildListIndexTest {
                 int n = p.children.size();
                 switch (random.nextInt(6)) {
                     case 0 -> p.insertBefore(new HtmlElement("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
-                    case 1 -> p.appendChildQuiet(random.nextInt(4) == 0 ? new HtmlText("t") : el("li"));
+                    case 1 -> NodeBuild.appendChild(p, random.nextInt(4) == 0 ? new HtmlText("t") : el("li"));
                     case 2, 3 -> { if (n > 0) p.removeChild(p.children.get(random.nextBoolean() ? n - 1 : random.nextInt(n))); }
-                    case 4 -> p.insertChildQuiet(random.nextInt(n + 1), random.nextBoolean() ? el("template") : el("li"));
+                    case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), random.nextBoolean() ? el("template") : el("li"));
                     default -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
                 }
             }
@@ -172,8 +173,8 @@ class ChildListIndexTest {
         HtmlDocument d2 = (HtmlDocument) HtmlParser.parseDocument("<div id=\"a\"><i id=\"x\"></i><i id=\"y\"></i></div><div id=\"b\"><u></u></div>");
         HtmlNode a = d2.getElementById("a"), b = d2.getElementById("b");
         List<HtmlNode> moving = new ArrayList<>(a.children);
-        b.appendChildrenQuiet(moving);
-        a.clearChildrenQuiet();
+        NodeBuild.appendChildren(b, moving);
+        NodeBuild.clearChildren(a);
         assertTrue(a.children.isEmpty());
         assertExact(b, List.of());
         for (HtmlNode c : moving) {
@@ -196,7 +197,7 @@ class ChildListIndexTest {
                 case 1 -> p.insertBefore(new HtmlText("t"), n == 0 ? null : p.children.get(random.nextInt(n)));
                 case 2 -> { if (n > 0) p.removeChild(p.children.get(random.nextInt(n))); }
                 case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
-                default -> p.insertChildQuiet(random.nextInt(n + 1), el("b"));
+                default -> NodeBuild.insertChild(p, random.nextInt(n + 1), el("b"));
             }
             for (int i = 0; i < p.children.size(); i++) {
                 if (!(p.children.get(i) instanceof HtmlElement e)) continue;
@@ -213,7 +214,7 @@ class ChildListIndexTest {
     }
 
     /**
-     * 外へ渡す子の並び（{@link NodeState#children()}）は読み取り専用で、{@code List} の変える操作は全て
+     * 外へ渡す子の並び（{@link HtmlNode#children()}）は読み取り専用で、{@code List} の変える操作は全て
      * {@link UnsupportedOperationException} になり、並びも位置も変えない（M5-4 ①。変更の入口は DOM の木の操作と構築の口だけ）。
      */
     @Test
@@ -247,6 +248,6 @@ class ChildListIndexTest {
             for (HtmlNode k : before) assertSame(p, k.parent());
         }
         assertNull(extra.parent(), "足そうとした節は結ばれない");
-        assertThrows(UnsupportedOperationException.class, () -> new HtmlText("t").appendChildQuiet(extra), "文字の節は子を持てない");
+        assertThrows(UnsupportedOperationException.class, () -> NodeBuild.appendChild(new HtmlText("t"), extra), "文字の節は子を持てない");
     }
 }

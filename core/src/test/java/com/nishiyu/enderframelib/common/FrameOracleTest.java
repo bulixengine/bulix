@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,7 +37,7 @@ class FrameOracleTest {
         void apply(StandaloneHost v, boolean notify) {
             HtmlElement el = (HtmlElement) v.root().ownerDocumentField().getElementById(id);
             if (notify) el.setAttribute(attr, value);
-            else el.putAttributeQuiet(attr, value);
+            else NodeBuild.putAttribute(el, attr, value);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
@@ -156,18 +157,18 @@ class NodeIdentityTest {
                 case 5 -> { // 構築の口（パーサ・バインディングの経路）: まとめて足す・条件で外す
                     if (random.nextBoolean()) {
                         HtmlElement em = new HtmlElement("em"), u = new HtmlElement("u");
-                        target.insertChildrenQuiet(random.nextInt(target.children().size() + 1), List.of(em, u));
+                        NodeBuild.insertChildren(target, random.nextInt(target.children().size() + 1), List.of(em, u));
                     } else {
-                        target.removeChildrenQuietIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                        NodeBuild.removeChildrenIf(target, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
                     }
                 }
                 case 6 -> {
                     if (!target.children().isEmpty()) {
                         HtmlElement s = new HtmlElement("s");
                         int at = random.nextInt(target.children().size());
-                        HtmlNode old = target.removeChildQuiet(at);
-                        target.insertChildQuiet(at, s);
-                        old.setParentQuiet(null);
+                        HtmlNode old = NodeBuild.removeChild(target, at);
+                        NodeBuild.insertChild(target, at, s);
+                        NodeBuild.linkParent(old, null);
                     }
                 }
                 case 7 -> target.setInnerHTML("<b class=\"in" + step + "\">x</b><i>y</i>");
@@ -232,7 +233,7 @@ class NodeIdentityTest {
         int live = a.liveCount();
         HtmlNode owner = d.getElementById("a");
         HtmlNode pseudo = new HtmlNode("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
-        pseudo.setParentQuiet(owner);
+        NodeBuild.linkParent(pseudo, owner);
         pseudo.setId("a_before");
         assertTrue(pseudo.isVirtualNode());
 
@@ -262,7 +263,7 @@ class NodeIdentityTest {
         assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(d), on));
 
         // class を書き換えたら作り直される
-        a.putAttributeQuiet("class", "zzz-m1-new");
+        NodeBuild.putAttribute(a, "class", "zzz-m1-new");
         long fresh = SelectorIndex.nameBits("zzz-m1-new");
         assertArrayEquals(new int[]{"zzz-m1-new".hashCode()}, SelectorIndex.classHashes(a));
         assertTrue(SelectorIndex.mayContain(SelectorIndex.selfBloom(a), fresh));
@@ -283,7 +284,7 @@ class NodeIdentityTest {
         assertFalse(detached.hasNodeId(), "索引を読んでも番号を振らない");
 
         HtmlNode pseudo = new HtmlNode("span");
-        pseudo.setParentQuiet(detached); // 子の並びに載らない仮想の節
+        NodeBuild.linkParent(pseudo, detached); // 子の並びに載らない仮想の節
         pseudo.setAttribute("class", "zzz-m5-virtual");
         assertTrue(pseudo.hasClass("zzz-m5-virtual"));
         assertFalse(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-virtual")),

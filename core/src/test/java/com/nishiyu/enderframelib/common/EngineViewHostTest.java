@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -142,7 +143,7 @@ class EngineViewHostTest {
             v.edits().hover("");
             assertNull(v.interactionState().hoveredNode(), "空の ID で外す");
 
-            v.findNode("a").putAttributeQuiet("inert", "");
+            NodeBuild.putAttribute(v.findNode("a"), "inert", "");
             v.interactionState().markAllDirty();
             v.flushInvalidation();
             v.edits().hover("a");

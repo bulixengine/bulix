@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
@@ -36,7 +37,7 @@ class Scene3DDomSyncOracleTest {
         StandaloneHost v = host(new Random(7));
         HtmlNode list = v.ui().findNode("list");
         HtmlElement quiet = scene(new Random(3));
-        list.parent().appendChildQuiet(quiet); // 知らせない構築の口（台帳に載らない）で、一覧の外へ
+        NodeBuild.appendChild(list.parent(), quiet); // 知らせない構築の口（台帳に載らない）で、一覧の外へ
         HtmlElement row = new HtmlElement("div");
         row.setAttribute("class", "row");
         list.appendChild(row); // 別の親の子の並びだけが変わる

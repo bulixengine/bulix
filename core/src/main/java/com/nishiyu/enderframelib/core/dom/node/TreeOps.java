@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.dom.node;
 
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.api.dom.Document;
+import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.Node;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 
@@ -61,7 +62,7 @@ final class TreeOps {
             }
         }
         MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
-        fragment.notifyChildListChanged();
+        DocumentLink.childListChanged(fragment);
 
         attach(parent, nodes, refChild, refChild != null ? refChild.getPreviousSibling() : parent.getLastChild());
         return fragment;
@@ -74,12 +75,12 @@ final class TreeOps {
         int count = nodes.size();
         for (HtmlNode c : nodes) c.parent = parent;
         parent.childList().insertAll(insertIndex, nodes);
-        HtmlDocument document = parent.findDocument();
+        HtmlDocument document = DocumentLink.find(parent);
         for (HtmlNode c : nodes) propagateDocument(c, document);
         if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
 
         MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.of(), prevSibling, refChild);
-        parent.notifyChildListChanged();
+        DocumentLink.childListChanged(parent);
     }
 
     static Node removeChild(HtmlNode parent, Node child) {
@@ -97,7 +98,7 @@ final class TreeOps {
         target.parent = null;
 
         MutationObserverManager.queueChildList(parent, List.of(), List.of(target), prevSibling, nextSibling);
-        parent.notifyChildListChanged();
+        DocumentLink.childListChanged(parent);
         return target;
     }
 
@@ -233,6 +234,44 @@ final class TreeOps {
     }
 
     /** 切り離された木の id の線形走査。文書順で最初に一致する節を返す。 */
+    /**
+     * {@code id} 属性か派生鍵（{@code ~番号}）が {@code targetId} の節を {@code scope} の部分木から引く（{@code elementOnly} なら要素だけ）。
+     * 文書に接続していれば索引から、切り離された木では部分木を走査する。
+     */
+    static HtmlNode lookupById(HtmlNode scope, String targetId, boolean elementOnly) {
+        if (targetId == null || targetId.isEmpty()) return null;
+        if (targetId.equals(scope.getId()) && (!elementOnly || scope instanceof Element)) return scope;
+        HtmlNode derived = NodeNumbering.resolveDerivedKey(scope, targetId);
+        if (derived != null && (!elementOnly || derived instanceof Element) && contains(scope, derived)) return derived;
+        HtmlDocument doc = DocumentLink.connected(scope);
+        return doc != null ? doc.lookupIndexed(targetId, elementOnly, scope) : scanById(scope, targetId, elementOnly);
+    }
+
+    /** {@code other} が {@code self} か、その子孫か（DOM の {@code contains}）。 */
+    static boolean contains(HtmlNode self, Node other) {
+        for (Node cur = other; cur != null; cur = cur.getParentNode()) {
+            if (cur == self) return true;
+        }
+        return false;
+    }
+
+    /** 親を辿った根（DOM の {@code getRootNode}）。 */
+    static Node root(HtmlNode n) {
+        Node cur = n;
+        while (cur.getParentNode() != null) cur = cur.getParentNode();
+        return cur;
+    }
+
+    /** {@code source} と同じ種類・タグ（文字・コメントは中身も）の、子と属性の無い節（複製の始まり）。 */
+    private static HtmlNode blankCopy(HtmlNode source) {
+        if (source instanceof HtmlElement) return new HtmlElement(source.tag);
+        if (source instanceof HtmlText) return new HtmlText(source.text);
+        if (source instanceof HtmlDocument.HtmlComment) return new HtmlDocument.HtmlComment(source.text);
+        if (source instanceof HtmlDocument) return new HtmlDocument();
+        if (source instanceof HtmlDocument.HtmlDocumentFragment) return new HtmlDocument.HtmlDocumentFragment();
+        return new HtmlNode(source.nodeType, source.tag);
+    }
+
     static HtmlNode scanById(HtmlNode scope, String targetId, boolean elementOnly) {
         for (HtmlNode child : scope.children) {
             if (targetId.equals(child.getId()) && (!elementOnly || child instanceof com.nishiyu.enderframelib.api.dom.Element)) {
@@ -245,7 +284,7 @@ final class TreeOps {
     }
 
     static HtmlNode cloneNode(HtmlNode source, boolean deep) {
-        HtmlNode copy = source.createNodeInstance();
+        HtmlNode copy = blankCopy(source);
         if (!source.attrs.isEmpty()) copy.attrsForWrite().putAll(source.attrs);
         copy.text = source.text;
         copy.isPseudoNode = source.isPseudoNode;
@@ -262,7 +301,7 @@ final class TreeOps {
     private static void cloneChildren(HtmlNode from, HtmlNode to) {
         for (HtmlNode child : from.children) {
             HtmlNode childCopy = child.cloneNode(true);
-            to.appendChildQuiet(childCopy);
+            NodeBuild.appendChild(to, childCopy);
         }
     }
 }

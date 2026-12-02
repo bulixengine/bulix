@@ -1,0 +1,101 @@
+package com.nishiyu.enderframelib.core.dom.node;
+
+import com.nishiyu.enderframelib.api.dom.Document;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 節とつながっている文書の間の手入れ（M5-3b で上位の {@code NodeState} から出した部品。計画書 §1.4 決定 L）: 節が属する文書を引く、
+ * DOM の操作による変化を文書へ知らせる、子の部分木の付け外しで文書の id 索引・番号・セレクタの索引を保つ、id 属性の付け替え。
+ *
+ * <p>サーバーの変異もクライアントのスクリプトも同じ入口を通るので、どちらから変えても同じ無効化になる。切り離された木（根が文書でない）
+ * では何もしない。</p>
+ */
+final class DocumentLink {
+
+    private DocumentLink() {}
+
+    /** 節が属する木の根が {@link HtmlDocument} ならそれ。切り離された木では null。 */
+    static HtmlDocument connected(HtmlNode n) {
+        HtmlNode top = n;
+        while (top.parent != null) top = top.parent;
+        return top instanceof HtmlDocument doc ? doc : null;
+    }
+
+    /** 節の文書: 自分が文書ならそれ、無ければ自分か祖先に結んだ文書（{@code createElement} の持ち主）か、祖先の文書。 */
+    static HtmlDocument find(HtmlNode n) {
+        if (n instanceof HtmlDocument doc) return doc;
+        if (n.ownerDocument != null) return n.ownerDocument;
+        for (HtmlNode cur = n; cur != null; cur = cur.parent) {
+            if (cur instanceof HtmlDocument doc) return doc;
+            if (cur.ownerDocument != null) return cur.ownerDocument;
+        }
+        return null;
+    }
+
+    /** DOM の {@code ownerDocument}: 文書そのものは null、それ以外は自分か祖先に結んだ文書か祖先の文書。 */
+    @Nullable
+    static Document ownerDocument(HtmlNode n) {
+        if (n instanceof Document) return null;
+        if (n.ownerDocument != null) return n.ownerDocument;
+        for (HtmlNode cur = n.parent; cur != null; cur = cur.parent) {
+            if (cur instanceof Document doc) return doc;
+            if (cur.ownerDocument != null) return cur.ownerDocument;
+        }
+        return null;
+    }
+
+    /** 祖先（自分を含む）に文書があるか（DOM の {@code isConnected}）。 */
+    static boolean isConnected(HtmlNode n) {
+        for (HtmlNode cur = n; cur != null; cur = cur.parent) {
+            if (cur instanceof Document || cur.nodeType == NodeType.ROOT) return true;
+        }
+        return false;
+    }
+
+    /**
+     * DOM の操作（{@code setAttribute}・{@code textContent} など）で節が変わったことを、つながっている文書に知らせる。文書は対話状態に
+     * 汚れの印を付け、持ち主のセッションに再描画を求める。
+     *
+     * @param attributeName 属性の変化ならその名前、子の並び・文字の変化なら null
+     */
+    static void nodeChanged(HtmlNode n, @Nullable String attributeName) {
+        HtmlDocument doc = connected(n);
+        if (doc != null) doc.nodeChanged(n, attributeName);
+    }
+
+    /** 子の挿入・削除を知らせる。断片の挿入は子の数に依らず 1 回で知らせる（M5-7）。 */
+    static void childListChanged(HtmlNode parent) {
+        HtmlDocument doc = connected(parent);
+        if (doc != null) doc.childListChanged(parent);
+    }
+
+    static void attributeChanged(HtmlNode n, String name, @Nullable String oldValue, @Nullable String newValue) {
+        HtmlDocument doc = connected(n);
+        if (doc != null) doc.attributeChanged(n, name, oldValue, newValue);
+    }
+
+    /** {@code child} の部分木が {@code parent} の子として加わった。接続中なら id 索引に載せ、番号とセレクタの索引を保つ。 */
+    static void attached(HtmlNode parent, HtmlNode child) {
+        if (child == null) return;
+        child.listed = true;
+        HtmlDocument doc = connected(parent);
+        if (doc != null) doc.indexSubtree(child);
+        SelectorIndex.attached(parent, child);
+        NodeNumbering.attached(parent, child);
+    }
+
+    /** {@code child} の部分木が {@code parent} の子から外れた。接続中なら id 索引から外し、番号を返す。 */
+    static void detached(HtmlNode parent, HtmlNode child) {
+        if (child == null) return;
+        child.listed = false;
+        HtmlDocument doc = connected(parent);
+        if (doc != null) doc.unindexSubtree(child);
+        NodeNumbering.detached(child);
+    }
+
+    /** 節の {@code id} 属性が変わった。接続中なら id 索引を付け替える。 */
+    static void idChanged(HtmlNode n, String oldId, String newId) {
+        HtmlDocument doc = connected(n);
+        if (doc != null && n != doc) doc.reindexNode(n, oldId, newId);
+    }
+}

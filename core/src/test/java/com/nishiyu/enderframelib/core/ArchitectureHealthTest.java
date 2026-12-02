@@ -42,7 +42,15 @@ import org.junit.jupiter.api.Test;
 class ArchitectureHealthTest {
 
     static final int NEW_CLASS_MAX_LINES = 600;
-    static final int MAX_OVER_1000_CLASSES = 20;
+    /**
+     * 1,000 行超を許すファイルと、分ける段（M5 の完了ゲート〔M5-3b〕: {@code :core} 本体と MOD の 1,000 行超 {@code 0}。残りは受け持つ段が
+     * 決まったものだけで、全モジュールの {@code 0} は M6h で固定する。計画書 §3.7）。一覧の外が 1,000 行を超えるか、一覧の型が 1,000 行以下に
+     * なったら落ちる（一覧から外す）。
+     */
+    static final Map<String, String> OVER_1000_ASSIGNED = Map.of(
+            "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java", "M6e",
+            "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java", "M6c ③",
+            "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
     static final int MAX_VOLATILE_STATIC = 35;
@@ -82,14 +90,14 @@ class ArchitectureHealthTest {
 
     // ---- 1. クラス行数上限 ----
 
-    record LineCheckResult(List<String> violations, int over1000Count) {}
+    record LineCheckResult(List<String> violations, Set<String> over1000) {}
 
     static LineCheckResult checkLineCounts(Map<String, Integer> actualLines, Map<String, Integer> ceilings) {
         List<String> bad = new ArrayList<>();
-        int over1000 = 0;
+        Set<String> over1000 = new TreeSet<>();
         for (var e : actualLines.entrySet()) {
             int lines = e.getValue();
-            if (lines > 1000) over1000++;
+            if (lines > 1000) over1000.add(e.getKey());
             Integer cap = ceilings.get(e.getKey());
             if (cap == null) {
                 if (lines > NEW_CLASS_MAX_LINES) {
@@ -128,8 +136,8 @@ class ArchitectureHealthTest {
         assertTrue(result.violations().isEmpty(),
                 "クラス行数上限違反（新規・刷新クラスは " + NEW_CLASS_MAX_LINES + " 行以下、既存は単調減少）:\n  "
                         + String.join("\n  ", result.violations()));
-        assertTrue(result.over1000Count() <= MAX_OVER_1000_CLASSES,
-                "1,000 行超クラス数が増加: " + result.over1000Count() + " > " + MAX_OVER_1000_CLASSES);
+        assertEquals(new TreeSet<>(OVER_1000_ASSIGNED.keySet()), result.over1000(),
+                "1,000 行超のファイルが受け持つ段の決まった一覧と合わない（:core と MOD は 0。M5 の完了ゲート。計画書 §3.7）");
     }
 
     // ---- 1b. 増分・キャッシュ専用のコードの規模（M3b-5a。計画書 §4 の「増分・キャッシュ専用のコードの規模」） ----
@@ -399,8 +407,8 @@ class ArchitectureHealthTest {
             out.add(main + "core/paint/" + c + ".java");
         }
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
-                "node/ElementCssomView", "node/HtmlCSSStyleDeclaration", "node/HtmlDOMTokenList", "node/NodeAttributes", "node/NodeEvents",
-                "node/NodeIds", "node/NodeNumbering", "node/NodeState", "node/NodeText", "node/SelectorIndex", "node/TopLayerOps", "node/TreeOps",
+                "node/CssomView", "node/DocumentLink", "node/NodeBuild", "node/NodeRare", "node/HtmlCSSStyleDeclaration", "node/HtmlDOMTokenList", "node/NodeAttributes", "node/NodeEvents",
+                "node/NodeIds", "node/NodeNumbering", "node/NodeText", "node/SelectorIndex", "node/TopLayerOps", "node/TreeOps",
                 "parser/ActiveFormatting", "parser/BodyMode", "parser/ParserText", "parser/TableModes", "parser/TagSets", "parser/TreeBuilder")) {
             out.add(main + "core/dom/" + c + ".java");
         }
@@ -472,6 +480,8 @@ class ArchitectureHealthTest {
                 Map.of("core/NewBig.java", 601, "core/Old.java", 701, "core/Ok.java", 600, "core/Shrunk.java", 640),
                 Map.of("core/Old.java", 700, "core/Shrunk.java", 700));
         assertEquals(3, lines.violations().size(), lines.violations().toString());
+        assertEquals(Set.of("core/Huge.java"), checkLineCounts(Map.of("core/Huge.java", 1001, "core/Edge.java", 1000),
+                Map.of("core/Huge.java", 1001, "core/Edge.java", 1000)).over1000(), "1,000 行を超えたファイルだけを数える");
 
         List<String> sccBad = checkSccs(
                 List.of(new TreeSet<>(Set.of("a", "b")), new TreeSet<>(Set.of("api.dom", "api.event", "extra"))),
@@ -618,6 +628,88 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), exposed, "節の欄が公開に戻った（M5-4 ①。読む口・構築の口を通す。計画書 §3.7）");
+    }
+
+    // ---- 9c. 1 つの子しか継がない上位クラスで行数を合わせない（M5-3b。計画書 §1.4 決定 L） ----
+
+    /**
+     * 1 つの子しか継がない抽象の上位クラスを許す型と理由。生成物の {@code Css} の群は静的メソッドだけの鎖で、インスタンスを作らず
+     * （{@code import static ...style.Css.*} の入口を 1 つにするため。scripts/GenTypedCss.java）、欄も {@code self()} の下向きのキャストも無い。
+     */
+    static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(
+            "BoxProperties", "生成物の静的メソッドの群（Css の鎖）", "BorderProperties", "生成物の静的メソッドの群（Css の鎖）",
+            "VisualProperties", "生成物の静的メソッドの群（Css の鎖）", "FlexGridProperties", "生成物の静的メソッドの群（Css の鎖）",
+            "TextProperties", "生成物の静的メソッドの群（Css の鎖）", "OtherProperties", "生成物の静的メソッドの群（Css の鎖）");
+
+    private static final Pattern ABSTRACT_CLASS = Pattern.compile("\\babstract\\s+(?:static\\s+)?(?:sealed\\s+|non-sealed\\s+)?class\\s+(\\w+)");
+    private static final Pattern EXTENDS_TYPE = Pattern.compile("\\bextends\\s+((?:\\w+\\.)*\\w+)");
+    private static final Pattern ANONYMOUS_SUBCLASS = Pattern.compile("\\bnew\\s+(\\w+)\\s*(?:<[^>]*>)?\\s*\\([^;{]*?\\)\\s*\\{");
+
+    /** 抽象の上位クラスのうち、継ぐ型（名前のある子と匿名の子）がちょうど 1 つのもの（{@code 型名 ← 子}）。源は注釈と文字列を除いた本文。 */
+    static List<String> singleChildSuperclasses(Map<String, String> codeByFile) {
+        Map<String, String> abstracts = new TreeMap<>();
+        for (var e : codeByFile.entrySet()) {
+            Matcher m = ABSTRACT_CLASS.matcher(e.getValue());
+            while (m.find()) abstracts.put(m.group(1), e.getKey());
+        }
+        Map<String, List<String>> children = new TreeMap<>();
+        for (var e : codeByFile.entrySet()) {
+            String file = e.getKey().substring(e.getKey().lastIndexOf('/') + 1);
+            for (Pattern p : List.of(EXTENDS_TYPE, ANONYMOUS_SUBCLASS)) {
+                Matcher m = p.matcher(e.getValue());
+                while (m.find()) {
+                    String name = m.group(1).substring(m.group(1).lastIndexOf('.') + 1);
+                    if (abstracts.containsKey(name)) children.computeIfAbsent(name, k -> new ArrayList<>()).add(file);
+                }
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (var e : children.entrySet()) if (e.getValue().size() == 1) out.add(e.getKey() + " ← " + e.getValue().get(0));
+        return out;
+    }
+
+    /**
+     * M5-3b: 行数を合わせるために 1 つの子しか継がない上位クラスを挟まない（決定 L。{@code NodeState} ← {@code HtmlNode} ←
+     * {@code ElementCssomView} ← {@code HtmlElement} の鎖を、欄を持ち主へ戻し振る舞いを委譲の部品〔{@code DocumentLink}・{@code NodeRare}・
+     * {@code CssomView}〕へ出して解いた）。全モジュールの本体が対象。許すのは {@link #SINGLE_CHILD_SUPERCLASS_ALLOWED} だけ。
+     */
+    @Test
+    void noSuperclassHasExactlyOneChild() throws IOException {
+        Map<String, String> code = new TreeMap<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            Path dir = repoRoot().resolve(root);
+            if (!Files.isDirectory(dir)) continue;
+            try (var files = Files.walk(dir)) {
+                for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                    code.put(root + "/" + dir.relativize(f).toString().replace('\\', '/'),
+                            RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+                }
+            }
+        }
+        assertTrue(code.size() >= 600, "走査したファイルが少なすぎる: " + code.size());
+        List<String> bad = new ArrayList<>();
+        for (String hit : singleChildSuperclasses(code)) {
+            if (!SINGLE_CHILD_SUPERCLASS_ALLOWED.containsKey(hit.substring(0, hit.indexOf(' ')))) bad.add(hit);
+        }
+        assertEquals(List.of(), bad, "1 つの子しか継がない上位クラスが増えた（行数は委譲の部品で満たす。計画書 §1.4 決定 L）");
+        for (String allowed : SINGLE_CHILD_SUPERCLASS_ALLOWED.keySet()) {
+            assertTrue(singleChildSuperclasses(code).stream().anyMatch(h -> h.startsWith(allowed + " ")),
+                    "許す一覧の型がもう 1 つの子の上位クラスでない（一覧から外す）: " + allowed);
+        }
+    }
+
+    /** 番人の判定そのもの: 子が 1 つの抽象クラス（名前のある子・匿名の子）を拾い、子が 0 か 2 つ以上なら拾わない。 */
+    @Test
+    void singleChildSuperclassDetectionSeesNamedAndAnonymousChildren() {
+        Map<String, String> sample = Map.of(
+                "a/State.java", "abstract class State { final Node self() { return (Node) this; } }",
+                "a/Node.java", "public class Node extends State { }",
+                "a/Base.java", "public abstract class Base { }",
+                "a/One.java", "class One extends a.Base { }",
+                "a/Two.java", "class Two extends Base { }",
+                "a/Hook.java", "public abstract class Hook { }",
+                "a/Lone.java", "abstract static class Lone { } Object o = new Lone() { };");
+        assertEquals(List.of("Lone ← Lone.java", "State ← Node.java"), singleChildSuperclasses(sample));
     }
 
     // ---- 10a. Minecraft のサーバー同期の状態はコアに無い（M4-1。計画書 §3.6） ----

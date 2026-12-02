@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.dom.node;
 
 import com.nishiyu.enderframelib.api.dom.CSSStyleDeclaration;
 import com.nishiyu.enderframelib.api.dom.DOMException;
+import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.DOMCollections.DOMTokenList;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.DOMCollections.HTMLCollection;
@@ -20,9 +21,9 @@ import java.util.List;
  *
  * <p>{@code classList} は {@link HtmlDOMTokenList}、{@code style} は {@link HtmlCSSStyleDeclaration}、dialog / popover の
  * Top Layer の操作は {@link TopLayerOps}、制約の検証とフォームは {@link ConstraintValidator} / {@link FormController}、
- * CSSOM View（箱の位置・大きさ・スクロール）は上位の {@link ElementCssomView} にある。</p>
+ * CSSOM View（箱の位置・大きさ・スクロール）は {@link CssomView} にある（M5-3b で上位クラスから委譲の部品にした）。</p>
  */
-public class HtmlElement extends ElementCssomView {
+public class HtmlElement extends HtmlNode implements Element {
 
     private HtmlDOMTokenList classList = null;
     private HtmlCSSStyleDeclaration style = null;
@@ -31,8 +32,52 @@ public class HtmlElement extends ElementCssomView {
     private HtmlDocumentFragment templateContent = null;
 
     public HtmlElement(String tag) {
-        super(tag);
+        super(NodeType.ELEMENT, tag);
     }
+
+    // ---- CSSOM View（CssomView） ----
+
+    @Override public DOMRect getBoundingClientRect() { return CssomView.boundingClientRect(this); }
+
+    @Override public List<DOMRect> getClientRects() { return CssomView.clientRects(this); }
+
+    @Override public int getOffsetWidth() { return CssomView.metric(this, CssomView.Metric.OFFSET_WIDTH); }
+
+    @Override public int getOffsetHeight() { return CssomView.metric(this, CssomView.Metric.OFFSET_HEIGHT); }
+
+    @Override public int getOffsetLeft() { return CssomView.offsetFromParent(this, true); }
+
+    @Override public int getOffsetTop() { return CssomView.offsetFromParent(this, false); }
+
+    @Nullable @Override public Element getOffsetParent() { return CssomView.offsetParent(this); }
+
+    @Override public int getClientWidth() { return CssomView.metric(this, CssomView.Metric.CLIENT_WIDTH); }
+
+    @Override public int getClientHeight() { return CssomView.metric(this, CssomView.Metric.CLIENT_HEIGHT); }
+
+    @Override public int getClientLeft() { return CssomView.metric(this, CssomView.Metric.CLIENT_LEFT); }
+
+    @Override public int getClientTop() { return CssomView.metric(this, CssomView.Metric.CLIENT_TOP); }
+
+    @Override public int getScrollWidth() { return CssomView.metric(this, CssomView.Metric.SCROLL_WIDTH); }
+
+    @Override public int getScrollHeight() { return CssomView.metric(this, CssomView.Metric.SCROLL_HEIGHT); }
+
+    @Override public float getScrollLeft() { return CssomView.scroll(this, true); }
+
+    @Override public float getScrollTop() { return CssomView.scroll(this, false); }
+
+    @Override public void setScrollLeft(float x) { CssomView.scrollAxis(this, true, x); }
+
+    @Override public void setScrollTop(float y) { CssomView.scrollAxis(this, false, y); }
+
+    @Override public void scrollTo(float x, float y) { CssomView.scrollTo(this, x, y); }
+
+    @Override public void scrollIntoView() { CssomView.scrollIntoView(this); }
+
+    @Nullable @Override public DOMRect getContentRect() { return CssomView.contentRect(this); }
+
+    @Override public DOMRect getVisibleClientRect(@Nullable Element root) { return CssomView.visibleClientRect(this, root); }
 
     /** {@code template} 要素か。{@code cloneNode} と直列化が中身の置き場を切り替える。 */
     public boolean isTemplateElement() {
@@ -325,57 +370,33 @@ public class HtmlElement extends ElementCssomView {
         return defaultChecked;
     }
 
-    // ==========================================
-    // Focus (§7.5.3)
-    // ==========================================
-
-    // ==========================================
-    // Top Layer（HTML §4.11 dialog / §6.12 popover。中身は TopLayerOps）
-    // ==========================================
+    // ---- Top Layer（HTML §4.11 dialog / §6.12 popover。中身は TopLayerOps） ----
 
     /** {@code dialog.show()}: モードレスで開く（{@code open} 属性だけ）。 */
-    public void show() {
-        TopLayerOps.show(this);
-    }
+    public void show() { TopLayerOps.show(this); }
 
     /** {@code dialog.showModal()}: Top Layer に載せて開く（{@code :modal}）。すでに開いていれば何もしない。 */
-    public void showModal() {
-        TopLayerOps.showModal(this);
-    }
+    public void showModal() { TopLayerOps.showModal(this); }
 
     /** この要素が不活性（{@code inert} 属性の配下、またはモーダル {@code <dialog>} の外側）か。 */
-    public boolean isInert() {
-        return TopLayerOps.isInert(this);
-    }
+    public boolean isInert() { return TopLayerOps.isInert(this); }
 
     /** {@code dialog.close()}。閉じたら {@code close} イベントを送る。 */
-    public void close() {
-        TopLayerOps.close(this);
-    }
+    public void close() { TopLayerOps.close(this); }
 
     /** {@code showModal()} で開いていて、まだ閉じていないか（{@code :modal}）。 */
-    public boolean isModalOpen() {
-        return TopLayerOps.isModalOpen(this);
-    }
+    public boolean isModalOpen() { return TopLayerOps.isModalOpen(this); }
 
     /** {@code popover} 属性を持ち、表示中か（{@code :popover-open}）。 */
-    public boolean isPopoverOpen() {
-        return TopLayerOps.isPopoverOpen(this);
-    }
+    public boolean isPopoverOpen() { return TopLayerOps.isPopoverOpen(this); }
 
     /** {@code popover} 属性を持つ要素を表示する（Top Layer に載る）。 */
-    public void showPopover() {
-        TopLayerOps.setPopoverOpen(this, true);
-    }
+    public void showPopover() { TopLayerOps.setPopoverOpen(this, true); }
 
-    public void hidePopover() {
-        TopLayerOps.setPopoverOpen(this, false);
-    }
+    public void hidePopover() { TopLayerOps.setPopoverOpen(this, false); }
 
     /** @return 呼び出し後に表示中か */
-    public boolean togglePopover() {
-        return TopLayerOps.togglePopover(this);
-    }
+    public boolean togglePopover() { return TopLayerOps.togglePopover(this); }
 
     @Override
     public void focus() {
@@ -408,9 +429,7 @@ public class HtmlElement extends ElementCssomView {
         }
     }
 
-    // ==========================================
-    // Form & Constraint Validation (§4.10)
-    // ==========================================
+    // ---- フォームと制約の検証（§4.10） ----
 
     @Override
     public ValidityState getValidity() {
