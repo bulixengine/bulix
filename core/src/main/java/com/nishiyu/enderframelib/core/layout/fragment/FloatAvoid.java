@@ -28,7 +28,7 @@ final class FloatAvoid {
      * 独立した整形コンテキストを作らないブロックの子を、除外領域 {@code exc}（チャンク基準）を渡して整形し {@code b} に足す。
      * 子が置いた float を足した領域を返す。
      */
-    static Floats.Space intrude(BoxNode child, ConstraintSpace sp, Floats.Space exc, BlockFlow.ChunkBuilder b, LayoutFragment prev,
+    static Floats.Space intrude(BoxNode child, ConstraintSpace sp, Floats.Space exc, ChunkBuilder b, LayoutFragment prev,
                                 LayoutSession s) {
         BoxGeometry cg = new BoxGeometry(child.style, sp.availableWidth, s);
         float y = b.peekY(Math.max(0, cg.mT), Math.min(0, cg.mT));
@@ -45,7 +45,7 @@ final class FloatAvoid {
     }
 
     /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す。 */
-    static void place(BoxNode child, ConstraintSpace sp, Floats.Space exc, BlockFlow.ChunkBuilder b, LayoutFragment prev,
+    static void place(BoxNode child, ConstraintSpace sp, Floats.Space exc, ChunkBuilder b, LayoutFragment prev,
                       LayoutSession s) {
         float cw = sp.availableWidth;
         BoxGeometry cg = new BoxGeometry(child.style, cw, s);

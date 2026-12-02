@@ -45,6 +45,11 @@ public final class LayoutFragment {
      * 親が後ろの兄弟に避けさせる（{@link Floats}）。無ければ {@link Floats.Space#EMPTY}。
      */
     final Floats.Space floatsOut;
+    /**
+     * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
+     * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
+     */
+    public final float[] columnRules;
 
     LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
@@ -66,7 +71,16 @@ public final class LayoutFragment {
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
                    boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
                    PlacedFragment[] oof, float baseline, Floats.Space floatsOut) {
+        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
+                flow, lines, pending, oof, baseline, floatsOut, null);
+    }
+
+    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
+                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
+                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
+                   PlacedFragment[] oof, float baseline, Floats.Space floatsOut, float[] columnRules) {
         this.floatsOut = floatsOut;
+        this.columnRules = columnRules;
         this.box = box;
         this.space = space;
         this.width = width;
@@ -84,6 +98,14 @@ public final class LayoutFragment {
         this.pending = pending;
         this.oof = oof;
         this.baseline = baseline;
+    }
+
+    /**
+     * 段組の列で切り出した断片か（M3c。同じ箱が列ごとに複数の断片になる。{@link Multicol}）。切り出した断片は制約に印を持つので、次のフレームの
+     * 照合（{@link #matches}）で箱の全体の断片として使われない。
+     */
+    public boolean columnSlice() {
+        return space.extra instanceof Multicol.Slice;
     }
 
     /** この制約で作った、この箱の断片か（キャッシュの照合。{@code ==} の高速路つきの値等価）。 */

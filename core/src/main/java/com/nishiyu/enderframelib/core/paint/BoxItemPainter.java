@@ -352,6 +352,7 @@ final class BoxItemPainter {
                     }
                 }
             }
+            decor.drawColumnRules(elements, box, id, color, passiveBorderEvents, innerMeta, transDur);
             decor.drawFirstLineBackground(elements, box, id, color, partsEvents, innerMeta, transDur);
             decor.drawOutline(elements, box, id, color, passiveBorderEvents, baseMeta, transDur);
         } finally {

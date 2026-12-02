@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `b5017b2b`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `3b615cbc`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -26,8 +26,8 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 242 | 17 | 234 | **49.1%** | 96 | 171 | 199 | 2 | 25 | 94.5% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 806 | 638 | 0 | 168 | **79.2%** | — | — | — | — | — | — |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 252 | 17 | 224 | **51.1%** | 96 | 183 | 203 | 2 | 9 | 97.8% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 806 | 639 | 0 | 167 | **79.3%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 11 | 0 | 6 | **64.7%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 82 | 1 | 12 | **86.3%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
@@ -124,7 +124,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | A4 | 規則 | 表の列幅（自動） | `TableColumns` | ✅ | 証拠: 自動の表 ≠ auto の grid（`L5auto!=L4`） |
 | L6 | 規則 | 流れの外の配置（包含ブロック・アンカー） | `OutOfFlow`・`Anchors` | ✅ | 論証: 祖先（親とは限らない）の箱へ飛ぶ |
 | L7 | 規則 | float の除外 | `Floats` | ✅ | 論証: 除外の領域が後ろの箱の行の幅を変える。位置がレイアウトの結果なので静的に書き換えられない |
-| L9 | 規則 | 断片化（multicol・改ページ） | 無い（計画書 G3、M3c） | ✖ | 論証: 箱を途中で切って次の断片へ続ける。今の部品のどれも箱を割らない |
+| L9 | 規則 | 断片化（multicol。改ページは無い） | `Multicol`（列ごとの断片。M3c） | ✅ | 論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数） |
 | T1 | 規則 | 字形の整形（書体・字送り） | `TextRun`・`text.font` | ✅ | 論証: 文字列 → 字形の列は書体のデータに依る |
 | T2 | 規則 | 行分割（改行の機会） | `InlineLineBuilder` | ✅ | 論証: 切れ目が測った字の幅に依る（A2 と同じ理由で静的に書き換えられない） |
 | T3 | 規則 | 双方向（bidi） | `InlineFlow` の向き | ✅ | 論証: Unicode の双方向のアルゴリズムで並びを入れ替える |
@@ -289,13 +289,13 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ### 3.1 登録済みのロングハンド（192 件）
 
-`PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（multicol。M3c で戻す）。
+`PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
-#### 描（37 件、うち効くもの 33 件）
+#### 描（37 件、うち効くもの 34 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
-| `column-rule-color` | — | S1 S2 L9（L9 D3） | px の矩形・FILL（辺ごと） | 新部品 | PAINT | ⏸ G3 | multicol の列の間の線 |
+| `column-rule-color` | — | S1 S2 L9（L9 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | multicol の列の間の線 |
 | `color` | — | S1 S2（D1 D6） | FILL・GLYPH | 積 | PAINT | ✅ | `currentcolor` で他の描画の値にも効く |
 | `accent-color` | — | S1 S2（D1） | FILL | 余り | PAINT | ✅ | 部品（`ControlPainter`）だけが読む |
 | `visibility` | 並 | S1 S2 A1 A2 A4（D1 L3 L5） | FILL・px の矩形 | 積 | PAINT | ✅ | `collapse` は表の行・列と flex の項目を畳む |
@@ -341,7 +341,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `scrollbar-width` | 輪 | S1 S3 B1 E1（B1 Y6） | px の矩形・範囲のずらし | 積 | LAYOUT | ✅ | スクロールバーの出現で使える幅が減る |
 | `contain-intrinsic-width` `contain-intrinsic-height` | — | B1 | px の矩形 | 素 | LAYOUT | ✅ | — |
 
-#### 並（39 件、うち効くもの 32 件）
+#### 並（39 件、うち効くもの 39 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -354,9 +354,9 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `table-layout` `border-spacing` `caption-side` | 輪 | A1 A4（L5） | px の矩形 | 積 | LAYOUT | ✅ | — |
 | `border-collapse` | 輪 | S1 S2 A1 A4（L5 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | 隣のセルと枠線を重ねる |
 | `vertical-align` | — | A1 A4 T2（L2 L5） | px の矩形 | 積 | LAYOUT | ✅ | 行の箱の中・表のセルの中の縦位置 |
-| `column-count` `column-width` `column-fill` `column-span` | 輪 | L9 | px の矩形 | 新部品 | LAYOUT | ⏸ G3 | multicol |
-| `column-rule-style` `column-rule-width` | 描 | S1 S2 L9（L9 D3） | px の矩形・FILL（辺ごと） | 新部品 | LAYOUT | ⏸ G3 | multicol の列の間の線 |
-| `break-inside` | — | L9 | px の矩形 | 新部品 | LAYOUT | ⏸ G3 | 断片化 |
+| `column-count` `column-width` `column-fill` `column-span` | 輪 | L9 | px の矩形 | 素 | LAYOUT | ✅ | multicol |
+| `column-rule-style` `column-rule-width` | 描 | S1 S2 L9（L9 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | multicol の列の間の線 |
+| `break-inside` | — | L9 | px の矩形 | 素 | LAYOUT | ✅ | 断片化 |
 
 #### 生（11 件、うち効くもの 11 件）
 
@@ -450,8 +450,8 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `grid-gap` | `row-gap`, `column-gap` | ✅ |
 | `grid-row-gap` | `row-gap` | ✅ |
 | `grid-column-gap` | `column-gap` | ✅ |
-| `columns` | `column-width`, `column-count` | ⏸ G3 |
-| `column-rule` | `column-rule-width`, `column-rule-style`, `column-rule-color` | ⏸ G3 |
+| `columns` | `column-width`, `column-count` | ✅ |
+| `column-rule` | `column-rule-width`, `column-rule-style`, `column-rule-color` | ✅ |
 | `grid-template` | `grid-template-rows`, `grid-template-columns`, `grid-template-areas` | ✅ |
 | `grid` | `grid-template-rows`, `grid-template-columns`, `grid-template-areas`, `grid-auto-rows`, `grid-auto-columns`, `grid-auto-flow` | ✅ |
 | `list-style` | `list-style-type`, `list-style-position`, `list-style-image` | ✅ |
@@ -526,8 +526,8 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Overflow | `scroll-target-group` | ✖ | 生 | C1 E1（C2） | 積 | — |
 | CSS Overflow | `scrollbar-gutter` | ✖ | 寸 | S1 S3 B1 E1（B1 Y6） | 積 | — |
 | Motion Path | `offset` `offset-anchor` `offset-distance` `offset-path` `offset-position` `offset-rotate` | ✖ | 親 | S3（Y1） | 素 | 経路に沿う変形 |
-| CSS Fragmentation | `box-decoration-break` | ✖ | 描 | S1 S2 L9（L9 D3） | 新部品 | — |
-| CSS Fragmentation | `break-after` `break-before` `orphans` `widows` | ✖ | 並 | L9 | 新部品 | — |
+| CSS Fragmentation | `box-decoration-break` | ✖ | 描 | S1 S2 L9（L9 D3） | 積 | — |
+| CSS Fragmentation | `break-after` `break-before` `orphans` `widows` | ✖ | 並 | L9 | 素 | — |
 | CSS Overscroll Behavior | `overscroll-behavior` `overscroll-behavior-block` `overscroll-behavior-inline` `overscroll-behavior-x` `overscroll-behavior-y` | ✖ | 外 | S1 S3 E1（Y6） | 積 | — |
 | CSS Color | `color-scheme` | ✖ | 横 | S1 S2 V1（D1 V2） | 積 | UA の既定の色を切り替える |
 | CSS Color | `dynamic-range-limit` | ✖ | 描 | S2（D7） | 素 | — |
@@ -536,7 +536,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Transforms | `perspective-origin` | ✖ | 親 | S3（Y1） | 素 | 補間の表にだけ名前がある |
 | CSS Transforms | `transform-box` | ✖ | 親 | S3 B1（Y1 B1） | 積 | — |
 | Filter Effects | `color-interpolation-filters` `flood-color` `flood-opacity` `lighting-color` | ✖ | 描 | S2（D7） | 素 | SVG のフィルタの原始 |
-| CSS Box Sizing | `column-height` `column-wrap` | ✖ | 並 | L9 | 新部品 | — |
+| CSS Box Sizing | `column-height` `column-wrap` | ✖ | 並 | L9 | 素 | — |
 | CSS Box Sizing | `frame-sizing` | ✖ | 寸 | B1 N5 | 新部品 | — |
 | CSS Ruby | `ruby-align` `ruby-overhang` `ruby-position` | ✖ | 並 | N1 | 新部品 | — |
 | CSS Shapes | `shape-image-threshold` `shape-margin` `shape-outside` | ✖ | 飛 | S1 L7（L7 D4） | 積 | float の除外領域の形 |
@@ -549,7 +549,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | MathML | `math-depth` `math-style` | ✖ | 並 | N2 | 新部品 | — |
 | CSS Cascading and Inheritance | `all` | ✅ | 糖 | C4 | 合成 | 全プロパティへの CSS 全域キーワード |
 | CSS Flexible Box Layout | `flex-line-count` | ✖ | 並 | A1 A2（L3） | 積 | — |
-| CSS Paged Media | `page` | ✖ | 並 | L9 | 新部品 | — |
+| CSS Paged Media | `page` | ✖ | 並 | L9 | 素 | — |
 | CSS Scroll Anchoring | `overflow-anchor` | ✖ | 時 | S1 S3 E1（Y6） | 積 | — |
 | CSS Scrollbars Styling | `scrollbar-color` | ✖ | 描 | S1 S2（D1） | 積 | — |
 | CSS Transitions | `transition-behavior` | ✖ | 時 | M1 | 素 | — |
@@ -558,7 +558,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（806 件中 638 件）
+### 3.4 キーワード値（806 件中 639 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -699,7 +699,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `scale` | 1/1 | 文字列（推定） | — |
 | `writing-mode` | 5/5 | 文字列（推定） | — |
 | `text-orientation` | 3/3 | 文字列（推定） | — |
-| `break-inside` | 1/5 | 文字列（推定） | `avoid` `avoid-column` `avoid-page` `avoid-region` |
+| `break-inside` | 2/5 | 文字列（推定） | `avoid-column` `avoid-page` `avoid-region` |
 | `perspective` | 1/1 | 文字列（推定） | — |
 | `filter` | 1/1 | 文字列（推定） | — |
 | `mix-blend-mode` | 4/18 | 文字列（推定） | `color-burn` `color-dodge` `darken` `difference` `exclusion` `hard-light` `lighten` `luminosity` `multiply` `overlay` `plus-darker` `plus-lighter` `saturation` `soft-light` |

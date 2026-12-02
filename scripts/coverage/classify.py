@@ -121,7 +121,7 @@ PRIMES = [
     ('L6', '規則', '流れの外の配置（包含ブロック・アンカー）', '`OutOfFlow`・`Anchors`', True, '論証: 祖先（親とは限らない）の箱へ飛ぶ'),
     ('L7', '規則', 'float の除外', '`Floats`', True,
      '論証: 除外の領域が後ろの箱の行の幅を変える。位置がレイアウトの結果なので静的に書き換えられない'),
-    ('L9', '規則', '断片化（multicol・改ページ）', '無い（計画書 G3、M3c）', False, '論証: 箱を途中で切って次の断片へ続ける。今の部品のどれも箱を割らない'),
+    ('L9', '規則', '断片化（multicol。改ページは無い）', '`Multicol`（列ごとの断片。M3c）', True, '論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数）'),
     ('T1', '規則', '字形の整形（書体・字送り）', '`TextRun`・`text.font`', True, '論証: 文字列 → 字形の列は書体のデータに依る'),
     ('T2', '規則', '行分割（改行の機会）', '`InlineLineBuilder`', True, '論証: 切れ目が測った字の幅に依る（A2 と同じ理由で静的に書き換えられない）'),
     ('T3', '規則', '双方向（bidi）', '`InlineFlow` の向き', True, '論証: Unicode の双方向のアルゴリズムで並びを入れ替える'),
@@ -315,9 +315,8 @@ _p('user-select', '外', '', 'I3')
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
 UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite', 'user-select', 'cursor',
           'background-attachment'}
-# 一時的に無い（計画書 §3.2 G3 multicol。M3c で戻す）
-G3 = {'column-count', 'column-width', 'column-fill', 'column-span', 'column-rule-color', 'column-rule-style',
-      'column-rule-width', 'break-inside'}
+# 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
+G3 = set()
 # 余り: 効く先が名前で特別扱いする部品の描画だけ
 PROP_RESIDUE = {'accent-color': '部品（`ControlPainter`）だけが読む', 'appearance': '部品の特例の入り切り'}
 

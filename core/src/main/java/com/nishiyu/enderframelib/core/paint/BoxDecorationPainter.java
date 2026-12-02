@@ -254,6 +254,19 @@ public final class BoxDecorationPainter {
                 new int[]{c, c, c, c}, 0, events, meta, transDur, false, box);
     }
 
+    /** 段組の列の間の線（{@code column-rule}。M3c）。矩形はレイアウトが列の間の中央に置き（{@link SceneLayer#columnRules}）、色だけをここで読む。 */
+    void drawColumnRules(OpList elements, SceneLayer box, String id, int color, ItemProps events, RenderMeta meta, int transDur) {
+        float[] r = box.columnRules();
+        if (r == null) return;
+        Style st = box.style.typed();
+        String ls = st.rare.columnRuleStyle.cssName();
+        int c = st.columnRuleColor(color);
+        for (int i = 0; i + 3 < r.length; i += 4) {
+            drawLines(elements, id, "_cr_", bounds.px() + r[i], bounds.py() + r[i + 1], r[i + 2], r[i + 3], new float[]{0, 0, 0, r[i + 2]},
+                    new String[]{ls, ls, ls, ls}, new int[]{c, c, c, c}, 0, events, meta, transDur, true, box);
+        }
+    }
+
     /** {@code ::first-line} の背景色（透明以外なら 1 行目の領域に矩形を敷く）。 */
     void drawFirstLineBackground(OpList elements, SceneLayer box, String id, int fallbackColor,
                                  ItemProps events, RenderMeta meta, int transDur) {
