@@ -155,13 +155,20 @@ class BoxTreeCompilerTest {
     }
 
     /**
-     * M5-11: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除は、台帳をあふれさせず（全体を作り直さず）、子の並びの変わった親の子を
-     * 解き直す。規則が子の子孫に及ばなければ子の部分木は解き直さず、及ぶ（{@code li + li b}）なら部分木まで解き直す。
+     * M5-11・M5-13: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除は、台帳をあふれさせず（全体を作り直さず）、規則が届く子だけを
+     * 解き直す（{@code SiblingWindow}）。{@code +} と後ろから数える位置は変わった所の数個、前から {@code B} 以下を数える位置は {@code B} 個まで、
+     * 一致が周期の {@code :nth-child(odd)} は後ろの全て。規則が子の子孫に及ぶ（{@code li + li b}）なら届く子の部分木まで。
      */
     @Test
     void siblingRuleInsertNearTheHeadOfTenThousandRowsRestylesOnlyWhatTheRulesReach() {
-        for (String rule : new String[]{"li + li { margin-top: 1px } li:nth-last-child(2) { padding-left: 3px }", "li + li b { color: red }"}) {
-            boolean reachesSubtrees = rule.contains(" b ");
+        Object[][] cases = {
+                {"li + li { margin-top: 1px } li:nth-last-child(2) { padding-left: 3px } li:first-child { color: red }", 1, 8},
+                {"li + li b { color: red }", 1, 8},
+                {"li:nth-child(-n+300) { padding-left: 2px }", 295, 310},
+                {"li:nth-child(odd) { padding-left: 2px }", 9_990, 10_010},
+        };
+        for (Object[] c : cases) {
+            String rule = (String) c[0];
             SpikeView v = new SpikeView(SpikeView.largeList(10_000).replace("li { padding", rule + " li { padding"), 800, 600);
             v.frame();
             HtmlNode ul = v.byId("list");
@@ -172,8 +179,8 @@ class BoxTreeCompilerTest {
                 v.frame();
                 BoxTreeCompiler.Stats st = v.compiler.stats();
                 assertFalse(st.full(), rule + ": 全体を作り直さない " + st);
-                if (reachesSubtrees) assertTrue(st.restyled() >= 19_000, rule + ": 子と子の文字を解き直す " + st);
-                else assertTrue(st.restyled() >= 9_999 && st.restyled() <= 10_000 + 20, rule + ": 子だけを解き直す " + st);
+                assertTrue(st.restyled() >= (int) c[1] && st.restyled() <= (int) c[2], rule + ": 規則が届く子だけを解き直す " + st);
+                if ((int) c[2] < 1_000) assertTrue(st.reusedChunks() >= 300, rule + ": 届かないチャンクは前回の参照のまま " + st);
             }
         }
     }

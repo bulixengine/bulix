@@ -39,9 +39,9 @@ import java.util.Set;
  * 子の要素を解き直す（文字の節は解き直さない）。</p>
  *
  * <p>非局所の依存は次の規則 1 つに閉じる: 兄弟の位置を読むセレクタ（{@code + ~ :nth-* :empty}）を使う文書では、子の増減が
- * あった親の子を全員解き直す。規則が子の子孫に及ぶ（{@code .a + .b .c}）なら子の部分木を、親の {@code :empty} が親の兄弟に及ぶ
- * （{@code .e:empty + .x}）なら祖父母の子（とその部分木）も解き直す（M5-11。範囲は {@link InvalidationSets#childListReach}。台帳は
- * 子の並びの変わった親の 1 件だけで、兄弟ごとの記録は無い）。{@code :has()} を使う文書と、台帳があふれた／節を絞れない変更（{@code ENV}・
+ * あった親の子のうち、変わった所から規則が届く子（{@link SiblingWindow}。M5-13）を解き直す。規則が子の子孫に及ぶ（{@code .a + .b .c}）
+ * ならその子の部分木を、親の {@code :empty} が親の兄弟に及ぶ（{@code .e:empty + .x}）なら祖父母の子（とその部分木）も解き直す（M5-11。
+ * 範囲は {@link InvalidationSets#childListReach}。台帳は子の並びの変わった親の 1 件だけ）。{@code :has()} を使う文書と、台帳があふれた／節を絞れない変更（{@code ENV}・
  * 全体の {@code STYLE}）の世代は、全体を作り直す。コンテナ問い合わせは、容器の寸法が変わった（{@link #restyleContainers}）・
  * 容器の {@code container-type} / {@code container-name} が変わったときに容器の部分木を解き直す（M2b-5）。</p>
  */
@@ -63,6 +63,7 @@ public final class BoxTreeCompiler {
     private boolean positional, usesInherit;
     /** 子の並びの変化が及ぶ範囲（{@link InvalidationSets#childListReach}。位置を読む規則が無ければ 0）。 */
     private int childListReach;
+    private InvalidationSets siblingSets;
     /** 部分木を全て解き直す容器（{@link #restyleContainers}）と、その中を辿っている深さ（0 より大きい間は子孫を全て解き直す）。 */
     private final Set<HtmlNode> restyleBelow = Collections.newSetFromMap(new IdentityHashMap<>());
     private int deep;
@@ -283,7 +284,8 @@ public final class BoxTreeCompiler {
     private void readSheet(StyleSheet sheet) {
         positional = sheet != null && sheet.usesPositionalSelectors();
         usesInherit = sheet != null && sheet.usesInheritKeyword();
-        childListReach = positional ? sheet.invalidationSets().childListReach() : 0;
+        siblingSets = positional ? sheet.invalidationSets() : null;
+        childListReach = positional ? siblingSets.childListReach() : 0;
     }
 
     /**
@@ -488,23 +490,24 @@ public final class BoxTreeCompiler {
             return out;
         }
         boolean childListChanged = (selfKinds & SELF_CHILDREN) != 0, emptiness = (selfKinds & CHILD_EMPTINESS) != 0;
-        boolean moved = positional && childListChanged || emptiness; // 位置のセレクタ・子の :empty は子の並びで照合が変わる
-        boolean restyleAll = parentChanged || moved;
-        if (moved) reinherit = Style.NO_REINHERIT;
+        boolean restyleAll = parentChanged || emptiness; // 子の :empty は親の兄弟（この子の並び）の照合を変える
+        if (emptiness) reinherit = Style.NO_REINHERIT;
         boolean anyTouched = parentOfTouched.contains(p);
         if (!restyleAll && !elemRestyle && !childListChanged && !anyTouched) return prevKids;
+        // 位置のセレクタ: 子の並びの変わった所から規則が届く子 [lo, hi) を解き直す（M5-13）
+        long reach = positional && childListChanged && !emptiness ? SiblingWindow.of(dom, prevKids, siblingSets) : 0;
+        int lo = (int) (reach >>> 32), hi = (int) reach;
         // 規則が子の子孫に及ぶなら、子の部分木を全て解き直す（深さの数え方は容器の 2 段目と同じ。例外のときは compile が 0 に戻す）
-        boolean subtrees = positional && childListChanged && (childListReach & InvalidationSets.REACH_CHILD_SUBTREES) != 0
-                || emptiness && (childListReach & InvalidationSets.REACH_PARENT_SIBLING_SUBTREES) != 0;
-        if (subtrees) deep++;
-
+        boolean subtrees = lo < hi && (childListReach & InvalidationSets.REACH_CHILD_SUBTREES) != 0;
+        boolean emptySubtrees = emptiness && (childListReach & InvalidationSets.REACH_PARENT_SIBLING_SUBTREES) != 0;
+        if (emptySubtrees) deep++;
         boolean chunked = prevKids.chunkCount() > 1;
         List<BoxChunk> out = new ArrayList<>(prevKids.chunkCount() + 1);
         List<BoxNode> pending = new ArrayList<>();
         int d = 0;
         for (int k = 0, kc = prevKids.chunkCount(); k < kc; k++) {
             BoxChunk c = prevKids.chunk(k);
-            if (!restyleAll && !elemRestyle && chunkIntact(c, dom, d, anyTouched)) {
+            if (!restyleAll && !elemRestyle && (d + c.size() <= lo || d >= hi) && chunkIntact(c, dom, d, anyTouched)) {
                 flush(pending, out, chunked);
                 out.add(c);
                 if (chunked) stats.reusedChunks++;
@@ -515,10 +518,13 @@ public final class BoxTreeCompiler {
             int base = pending.size();
             for (int i = d; i < end; i++) {
                 HtmlNode ch = dom.get(i);
-                pending.add(compileNode(ch, pStyle, findIn(c, ch, i - d), restyleAll || (elemRestyle && ch.nodeType == NodeType.ELEMENT),
-                        reinherit, flow));
+                boolean in = i >= lo && i < hi;
+                if (in && subtrees) deep++;
+                pending.add(compileNode(ch, pStyle, c.find(ch, i - d), restyleAll || in || (elemRestyle && ch.nodeType == NodeType.ELEMENT),
+                        in ? Style.NO_REINHERIT : reinherit, flow));
+                if (in && subtrees) deep--;
             }
-            if (pending.size() - base == c.size() && sameAs(c, pending, base)) { // 中身が前回と同じ: チャンクも同じ参照
+            if (c.sameItems(pending, base)) { // 中身が前回と同じ: チャンクも同じ参照
                 for (int i = pending.size() - 1; i >= base; i--) pending.remove(i);
                 flush(pending, out, chunked);
                 out.add(c);
@@ -527,7 +533,7 @@ public final class BoxTreeCompiler {
             d = end;
         }
         for (int i = d; i < n; i++) pending.add(compileNode(dom.get(i), pStyle, null, true, Style.NO_REINHERIT, flow)); // 末尾に足された子
-        if (subtrees) deep--;
+        if (emptySubtrees) deep--;
         flush(pending, out, chunked);
         if (out.size() == prevKids.chunkCount()) {
             boolean same = true;
@@ -566,18 +572,6 @@ public final class BoxTreeCompiler {
             }
         }
         return n;
-    }
-
-    /** チャンク内で節 {@code node} の前回の箱（{@code hint} の位置を先に見る）。無ければ null。 */
-    private static BoxNode findIn(BoxChunk c, HtmlNode node, int hint) {
-        if (hint >= 0 && hint < c.size() && c.get(hint).node == node) return c.get(hint);
-        for (int i = 0, n = c.size(); i < n; i++) if (c.get(i).node == node) return c.get(i);
-        return null;
-    }
-
-    private static boolean sameAs(BoxChunk c, List<BoxNode> list, int from) {
-        for (int i = 0, n = c.size(); i < n; i++) if (c.get(i) != list.get(from + i)) return false;
-        return true;
     }
 
     /** 作り直した子をチャンクにして {@code out} へ足す（{@link BoxChildren#MAX_CHUNK} 以下は 1 個、超えたら 32 ずつ）。 */
