@@ -13,11 +13,13 @@
 # sibling-list-10000:child（M5-11 で追加）: 兄弟の規則〈+・:first-child・:last-child〉がある 1 万行の 250 行目へ挿入と削除。上限は実測の 2 倍＋3 ms（HEAD〈f1663df2〉との交互 A/B の中央値 680.8 → 23.3 ms）。M5-13 で規則が届く子だけを解き直し、実測の 2 倍＋3 ms へ締めた（HEAD〈d171e5bd〉との交互 A/B の中央値 34.4 → 2.53 ms）。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
-heap:large-list-2000:open | 8.092 | 9.000
-heap:varied-list-2000:open | 25.866 | 28.000
-heap:large-list-2000:child | 8.121 | 9.000
-heap:varied-list-2000:hover | 25.935 | 28.000
+heap:large-list-2000:open | 3.696 | 4.100
+heap:varied-list-2000:open | 12.264 | 13.500
+heap:large-list-2000:child | 3.717 | 4.100
+heap:varied-list-2000:hover | 12.271 | 13.500
 heap:showcase:text | 1.620 | 4.140
+heap-stages:varied-list-2000:open | 9.693 | 10.700
+heap-stages:large-list-2000:open | 3.718 | 4.100
 ab-inc-vs-full:showcase:hover | 0.4545 | 0.7000
 ab-inc-vs-full:showcase:text | 0.1798 | 0.3000
 ab-inc-vs-full:large-list-2000:child | 0.0609 | 1.0500
@@ -34,3 +36,5 @@ latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335
 latency:card-grid-3000:scrolllive | 1.2699 | 3.0768 | ms=7.0954 ref=5.5873
 latency:large-list-8000:fragment | 4.0950 | 8.7178 | ms=23.2726 ref=5.6835
 latency:sibling-list-10000:child | 0.4430 | 1.4340 | ms=2.3207 ref=5.3262
+# heap-stages（M5-4 のゲート。2026-12-03）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（V3HeapBreakdownMain と同じ段の外し方）。M5-4 ②③ を見送った後の実測（9.69 / 3.64〜3.72 MB）の 1.1 倍を手で置く（-Pgate.update は上限を保つ）。
+# M5 の完了ゲート（M5-3b。2026-12-03）: varied-list-2000・large-list-2000 の全体の保持ヒープの上限を 28.0 / 9.0 MB（M3b-5b）から、M5-4 ②③ を見送った後の実測（12.26〜12.27 / 3.70〜3.72 MB）の 1.1 倍の 13.5 / 4.1 MB へ締めた（手で置く）。

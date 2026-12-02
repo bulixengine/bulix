@@ -9,9 +9,9 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 /**
- * 子の並び。外（{@link NodeState#children()}）へは読み取り専用で渡し、{@code List} の変える操作は
+ * 子の並び。外（{@link HtmlNode#children()}）へは読み取り専用で渡し、{@code List} の変える操作は
  * {@link UnsupportedOperationException} にする（M5-4 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
- * 変更は DOM の木の操作（{@link TreeOps}）と構築の口（{@link NodeState#appendChildQuiet} ほか）が下の
+ * 変更は DOM の木の操作（{@link TreeOps}）と知らせない構築の口（{@link NodeBuild}）が下の
  * パッケージの中の操作で行い、id 索引・番号・セレクタの索引へ反映する。
  *
  * <p>子の並びが木の形の唯一の正本で、各子の位置（{@link HtmlNode#siblingIndex}）も変更のたびにここで保つ
@@ -26,11 +26,11 @@ final class ChildList extends CompactList<HtmlNode> {
     /** 子の並びの持ち主（A8 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
     private final HtmlNode owner;
     /**
-     * 先頭から何個の子の {@link NodeState#elementIndex} が正しいか（M5-11）。変更は位置を付け直す代わりにこれを下げるだけにし、
+     * 先頭から何個の子の {@link HtmlNode#elementIndex} が正しいか（M5-11）。変更は位置を付け直す代わりにこれを下げるだけにし、
      * 読むときに下げた所から読む子まで数え直す（1 個ずつ外す・足すたびに残り全部を数え直すと、千個の子を外す手が数を数える分だけ遅くなった）。
      */
     private int elementsValid;
-    /** 数える要素（{@link NodeState#countsAsSiblingElement}）の子の数。{@link #elementsValid} が並びの長さのときだけ正しい。 */
+    /** 数える要素（{@link HtmlNode#countsAsSiblingElement}）の子の数。{@link #elementsValid} が並びの長さのときだけ正しい。 */
     private int elementCount;
 
     ChildList(HtmlNode owner) {
@@ -46,7 +46,7 @@ final class ChildList extends CompactList<HtmlNode> {
     private void detach(HtmlNode n) {
         if (!stillOurs(n)) return;
         n.siblingIndex = -1;
-        owner.childDetached(n);
+        DocumentLink.detached(owner, n);
     }
 
     /** {@code from} 以降の子の位置を付け直し、数える要素の中の位置は {@code from} から古いとする。 */
@@ -104,13 +104,13 @@ final class ChildList extends CompactList<HtmlNode> {
             elementCount = node.elementIndex + (node.countsAsSiblingElement() ? 1 : 0);
             elementsValid = size();
         }
-        owner.childAttached(node);
+        DocumentLink.attached(owner, node);
     }
 
     void insert(int index, HtmlNode node) {
         super.add(index, node);
         reindexFrom(index);
-        owner.childAttached(node);
+        DocumentLink.attached(owner, node);
     }
 
     void insertAll(int index, Collection<? extends HtmlNode> nodes) {
@@ -119,7 +119,7 @@ final class ChildList extends CompactList<HtmlNode> {
         if (added.size() == 1) super.add(index, added.get(0));
         else super.addAll(index, added);
         reindexFrom(index);
-        for (HtmlNode n : added) owner.childAttached(n);
+        for (HtmlNode n : added) DocumentLink.attached(owner, n);
     }
 
     HtmlNode removeAt(int index) {
@@ -163,7 +163,7 @@ final class ChildList extends CompactList<HtmlNode> {
     // ---- 外からは変えられない（List の変える操作） ----
 
     private static UnsupportedOperationException readOnly() {
-        return new UnsupportedOperationException("子の並びは読み取り専用。変更は DOM の木の操作か構築の口（appendChildQuiet ほか）を通す");
+        return new UnsupportedOperationException("子の並びは読み取り専用。変更は DOM の木の操作か構築の口（NodeBuild）を通す");
     }
 
     @Override

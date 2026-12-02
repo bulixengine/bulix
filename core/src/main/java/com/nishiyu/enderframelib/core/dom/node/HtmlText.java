@@ -39,7 +39,7 @@ public class HtmlText extends HtmlNode implements Text {
         this.text = data != null ? data : "";
         if (ownerDocument != null) ownerDocument.rangesReplaceData(this, 0, oldVal.length(), this.text.length());
         MutationObserverManager.queueCharacterData(this, oldVal);
-        notifyDomChanged(null);
+        DocumentLink.nodeChanged(this, null);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class HtmlText extends HtmlNode implements Text {
         String oldVal = this.text;
         this.text = text.substring(0, offset);
         MutationObserverManager.queueCharacterData(this, oldVal);
-        notifyDomChanged(null);
+        DocumentLink.nodeChanged(this, null);
 
         HtmlText newText = new HtmlText(secondHalf);
         newText.ownerDocument = this.ownerDocument;

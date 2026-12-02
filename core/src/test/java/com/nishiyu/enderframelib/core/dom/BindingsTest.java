@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.*;
 import com.nishiyu.enderframelib.core.dom.parser.*;
 
@@ -111,9 +112,9 @@ public class BindingsTest {
     @Test
     public void testApplyI18nAttributes() {
         HtmlNode node = new HtmlElement("div");
-        node.putAttributeQuiet("data-i18n", "gui.title");
-        node.putAttributeQuiet("data-i18n-placeholder", "gui.search");
-        node.putAttributeQuiet("data-i18n-title", "gui.tooltip");
+        NodeBuild.putAttribute(node, "data-i18n", "gui.title");
+        NodeBuild.putAttribute(node, "data-i18n-placeholder", "gui.search");
+        NodeBuild.putAttribute(node, "data-i18n-title", "gui.tooltip");
 
         boolean changed = Bindings.applyI18nAttributes(node);
         assertTrue(changed);
@@ -168,15 +169,15 @@ public class BindingsTest {
     public void testRenderVirtualList() {
         HtmlNode target = new HtmlElement("div");
         target.setId("vlist_target");
-        target.putAttributeQuiet("data-scroll-y", "0");
-        target.putAttributeQuiet("data-container-width", "400");
-        target.putAttributeQuiet("data-visible-rows", "5");
+        NodeBuild.putAttribute(target, "data-scroll-y", "0");
+        NodeBuild.putAttribute(target, "data-container-width", "400");
+        NodeBuild.putAttribute(target, "data-visible-rows", "5");
 
         HtmlNode template = new HtmlElement("template");
         HtmlNode itemTmpl = new HtmlElement("div");
-        itemTmpl.putAttributeQuiet("id", "row");
-        itemTmpl.setTextQuiet("{{name}} - {{count}}");
-        ((HtmlElement) template).getContent().appendChildQuiet(itemTmpl);
+        NodeBuild.putAttribute(itemTmpl, "id", "row");
+        NodeBuild.writeText(itemTmpl, "{{name}} - {{count}}");
+        NodeBuild.appendChild(((HtmlElement) template).getContent(), itemTmpl);
 
         List<Map<String, String>> data = List.of(
                 Map.of("name", "Apple", "count", "5"),
@@ -196,17 +197,17 @@ public class BindingsTest {
     public void testApplyHudTemplateData() {
         HtmlNode root = new HtmlElement("div");
         HtmlNode showNode = new HtmlElement("p");
-        showNode.putAttributeQuiet("data-show", "visible");
-        showNode.putAttributeQuiet("style", "display: flex; color: red;");
-        showNode.setTextQuiet("Hello {{target}}");
-        root.appendChildQuiet(showNode);
+        NodeBuild.putAttribute(showNode, "data-show", "visible");
+        NodeBuild.putAttribute(showNode, "style", "display: flex; color: red;");
+        NodeBuild.writeText(showNode, "Hello {{target}}");
+        NodeBuild.appendChild(root, showNode);
 
         HtmlNode listNode = new HtmlElement("div");
-        listNode.putAttributeQuiet("data-list", "['item1', 'item2']");
+        NodeBuild.putAttribute(listNode, "data-list", "['item1', 'item2']");
         HtmlNode rowTmpl = new HtmlElement("span");
-        rowTmpl.setTextQuiet("Val: {{_value}}");
-        listNode.appendChildQuiet(rowTmpl);
-        root.appendChildQuiet(listNode);
+        NodeBuild.writeText(rowTmpl, "Val: {{_value}}");
+        NodeBuild.appendChild(listNode, rowTmpl);
+        NodeBuild.appendChild(root, listNode);
 
         Map<String, String> data = Map.of("visible", "false", "target", "World");
         Bindings.applyHudTemplateData(root, data, Map.of());

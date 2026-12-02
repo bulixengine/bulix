@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -66,7 +67,7 @@ public final class FrameOracle {
     }
 
     private static void adopt(HtmlNode n, HtmlDocument doc) {
-        n.setOwnerDocumentQuiet(doc);
+        NodeBuild.bindDocument(n, doc);
         for (HtmlNode c : n.children()) adopt(c, doc);
     }
 

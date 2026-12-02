@@ -65,12 +65,12 @@ public class DomUtils {
         // template の中身は要素の子ではなく content の子
         HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
         if (container == null) return;
-        container.clearChildrenQuiet();
+        NodeBuild.clearChildren(container);
         if (html != null && !html.trim().isEmpty()) {
             if (innerHtmlParser != null) {
                 HtmlNode parsedRoot = innerHtmlParser.apply(html, target.tag);
                 if (parsedRoot != null) {
-                    for (HtmlNode child : parsedRoot.children) container.appendChildQuiet(child);
+                    for (HtmlNode child : parsedRoot.children) NodeBuild.appendChild(container, child);
                 }
             }
         }

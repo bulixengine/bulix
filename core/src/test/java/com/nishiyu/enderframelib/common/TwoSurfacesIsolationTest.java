@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,7 +33,7 @@ class TwoSurfacesIsolationTest {
         EngineContext c = new EngineContext();
         c.updateHost(h -> h.withTagMacro("x-card", src -> {
             HtmlElement d = new HtmlElement("div");
-            d.putAttributeQuiet("style", "width:80px;height:40px;background:" + color);
+            NodeBuild.putAttribute(d, "style", "width:80px;height:40px;background:" + color);
             return List.of(d);
         }).withAttributeAlias("data-iso", "data-if").withParseLimits(new ParseLimits(maxTokens, 256, false)));
         return c;

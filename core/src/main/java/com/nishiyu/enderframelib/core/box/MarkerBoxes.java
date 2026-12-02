@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.box;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CounterStyles;
 import com.nishiyu.enderframelib.core.css.GeneratedContentStyles;
@@ -156,9 +157,9 @@ final class MarkerBoxes {
 
     private static HtmlNode imageNode(HtmlNode owner, String url) {
         HtmlNode image = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("img");
-        image.markPseudoNode();
+        NodeBuild.markPseudo(image);
         image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
-        image.setParentQuiet(owner);
+        NodeBuild.linkParent(image, owner);
         image.setId(owner.key() + "_marker_img");
         return image;
     }

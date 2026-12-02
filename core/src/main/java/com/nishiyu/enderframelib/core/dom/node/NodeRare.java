@@ -1,0 +1,40 @@
+package com.nishiyu.enderframelib.core.dom.node;
+
+import com.nishiyu.enderframelib.core.dom.node.EventDispatcher.EventListenerEntry;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * 節がまれにしか使わない欄（A16②: 節 1 つの大きさを抑えるため、使うときだけ {@link HtmlNode#rare()} が作る）: イベントリスナー・
+ * 木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style の解析結果。M5-3b で上位の {@code NodeState} の入れ子の型から
+ * 出した。
+ */
+final class NodeRare {
+
+    List<EventListenerEntry> eventListeners;
+    /** この節が木の根のときだけ持つ番号の空間（文書は最初の子が付いたとき、断片は鍵を問われたときに作る）。 */
+    NodeIds rootIds;
+    String scrollContentKeyBase, scrollContentKeyCache;
+    Object inlineStyleCache;
+
+    /** {@code n} が根のときの番号の空間（無ければ null）。 */
+    static NodeIds rootIds(HtmlNode n) {
+        NodeRare r = n.rare;
+        return r != null ? r.rootIds : null;
+    }
+
+    /** {@code n} が根のときの番号の空間（無ければ作る）。 */
+    static NodeIds ensureRootIds(HtmlNode n) {
+        NodeRare r = n.rare();
+        return r.rootIds != null ? r.rootIds : (r.rootIds = new NodeIds());
+    }
+
+    /** イベントリスナーの並び（無ければ {@code create} のときだけ作り、それ以外は null）。 */
+    static List<EventListenerEntry> eventListeners(HtmlNode n, boolean create) {
+        NodeRare r = create ? n.rare() : n.rare;
+        if (r == null) return null;
+        if (r.eventListeners == null && create) r.eventListeners = new CopyOnWriteArrayList<>();
+        return r.eventListeners;
+    }
+}

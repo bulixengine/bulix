@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
@@ -87,12 +88,12 @@ class SelectorIndexOracleTest {
                 switch (random.nextInt(10)) {
                     case 0 -> {
                         HtmlElement e = new HtmlElement(random.nextBoolean() ? "li" : "span");
-                        e.putAttributeQuiet("class", classes[random.nextInt(classes.length)]);
+                        NodeBuild.putAttribute(e, "class", classes[random.nextInt(classes.length)]);
                         t.insertBefore(e, at < t.children().size() ? t.children().get(at) : null);
                     }
                     case 1 -> { if (!t.children().isEmpty()) t.removeChild(t.children().get(random.nextInt(t.children().size()))); }
-                    case 2 -> t.putAttributeQuiet("class", classes[random.nextInt(classes.length)] + " " + classes[random.nextInt(classes.length)]);
-                    case 3 -> t.removeAttributeQuiet("class");
+                    case 2 -> NodeBuild.putAttribute(t, "class", classes[random.nextInt(classes.length)] + " " + classes[random.nextInt(classes.length)]);
+                    case 3 -> NodeBuild.deleteAttribute(t, "class");
                     case 4 -> { // 同じ文書の中での移動（任意の位置へ）
                         HtmlNode m = nodes.get(random.nextInt(nodes.size()));
                         if (m != doc && m != t && !m.contains(t) && m.parent() != null) {
@@ -101,13 +102,13 @@ class SelectorIndexOracleTest {
                     }
                     case 5 -> { // パーサ・バインディングの経路: 構築の口で子の並びへまとめて足す
                         HtmlElement li = new HtmlElement("li"), em = new HtmlElement("em");
-                        li.putAttributeQuiet("class", "on");
-                        em.putAttributeQuiet("class", "x zz");
-                        t.insertChildrenQuiet(at, List.of(li, em));
+                        NodeBuild.putAttribute(li, "class", "on");
+                        NodeBuild.putAttribute(em, "class", "x zz");
+                        NodeBuild.insertChildren(t, at, List.of(li, em));
                     }
-                    case 6 -> t.removeChildrenQuietIf(c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
+                    case 6 -> NodeBuild.removeChildrenIf(t, c -> c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0);
                     case 7 -> t.setInnerHTML("<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
-                    case 8 -> t.putAttributeQuiet("id", random.nextBoolean() ? "a" : "z" + step);
+                    case 8 -> NodeBuild.putAttribute(t, "id", random.nextBoolean() ? "a" : "z" + step);
                     default -> { if (!t.children().isEmpty()) t.insertBefore(new HtmlElement("b"), t.children().get(0)); }
                 }
             } catch (RuntimeException rejectedByDom) {
@@ -118,7 +119,7 @@ class SelectorIndexOracleTest {
     }
 
     /**
-     * 構築の口でまとめて足した（{@code appendChildrenQuiet}。パーサ・バインディングの経路）子孫の class も、祖先の子孫 Bloom に入る。
+     * 構築の口でまとめて足した（{@code NodeBuild.appendChildren}。パーサ・バインディングの経路）子孫の class も、祖先の子孫 Bloom に入る。
      * 以前はこの経路だけ番号を振って兄弟を結び直すだけで祖先の子孫 Bloom へ広げず、{@code :has()} が当たりを棄却していた。
      */
     @Test
@@ -126,8 +127,8 @@ class SelectorIndexOracleTest {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<html><body><div id=\"p\"><i>0</i></div></body></html>");
         HtmlNode p = doc.getElementById("p");
         HtmlElement a = new HtmlElement("em"), b = new HtmlElement("em");
-        a.putAttributeQuiet("class", "zzz-m5-bulk");
-        p.appendChildrenQuiet(List.of(a, b));
+        NodeBuild.putAttribute(a, "class", "zzz-m5-bulk");
+        NodeBuild.appendChildren(p, List.of(a, b));
         assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(.zzz-m5-bulk)"));
         assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(> em.zzz-m5-bulk + em)"));
     }

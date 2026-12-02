@@ -39,13 +39,31 @@ public final class V3HeapBreakdownMain {
         try (StandaloneHost warm = new StandaloneHost(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {
             warm.frame(1000, new NullBackend(), true);
         }
-        for (String doc : docs.split(",")) run(doc.trim(), scenario);
+        for (String doc : docs.split(",")) run(doc.trim(), scenario, true);
     }
 
-    private static void run(String doc, String scenario) throws Exception {
+    /** M5-4 のゲートが見る段（DOM・ビュー・その他／箱の木と {@code Style}／断片木とレイアウトの記憶）。 */
+    static final String STAGE_DOM = "DOM・ビュー・その他";
+    static final String STAGE_BOX = "箱の木（BoxNode・BoxChunk と Style）";
+    static final String STAGE_FRAGMENT = "断片木とレイアウトの記憶（LayoutFragment・FlowChunk・LayoutCache）";
+
+    /**
+     * M5-4 のゲート（計画書 §3.7）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（MB）。{@code MemoryAndLatencyGate} の子 JVM が
+     * {@code heap-stages:<文書>:<場面>} の行として判定する。段の外し方は {@link #main} の内訳と同じ（同じ関数を通す）。
+     */
+    public static double engineStagesMb(String doc, String scenario) throws Exception {
+        try (StandaloneHost warm = new StandaloneHost(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {
+            warm.frame(1000, new NullBackend(), true);
+        }
+        Map<String, Long> stages = run(doc, scenario, false);
+        return mb(stages.get(STAGE_DOM) + stages.get(STAGE_BOX) + stages.get(STAGE_FRAGMENT));
+    }
+
+    private static Map<String, Long> run(String doc, String scenario, boolean print) throws Exception {
+        String html = MemoryAndLatencyGateAccess.loadHtml(doc);
+        if (print) domOnly(doc, html);
         Map<String, Long> histBefore = histogram();
         long base = used();
-        String html = MemoryAndLatencyGateAccess.loadHtml(doc);
         StandaloneHost view = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
         NullBackend backend = new NullBackend();
         long[] now = {1000};
@@ -67,7 +85,8 @@ public final class V3HeapBreakdownMain {
         long prev = releaseStages(view, stages, total); // 段を外す局所変数（ビューへの逆参照を持つ）はこの呼び出しの中で消える
         view.close();
         view = null;
-        prev = record(stages, "DOM・ビュー・その他", prev);
+        prev = record(stages, STAGE_DOM, prev);
+        if (!print) return stages;
 
         System.out.printf(Locale.ROOT, "%n== %s:%s  保持ヒープ全体 %.2f MB ==%n", doc, scenario, mb(total - base));
         for (var e : stages.entrySet()) {
@@ -83,6 +102,7 @@ public final class V3HeapBreakdownMain {
         System.out.println("  -- ビューを閉じた後にも残るもの（構築前との差） --");
         Map<String, Long> histAfter = histogram();
         printTop(histBefore, histAfter, 12, COUNTS);
+        return stages;
     }
 
     /**
@@ -93,9 +113,9 @@ public final class V3HeapBreakdownMain {
         EngineView ui = view.ui();
         // 1. 表示リストとその索引（ビューと窓が持つ出力）。cachedSource は描画器へ渡すシーンの束（シーン・列・動的状態。M3b-4b-4a）、
         //    cachedDynRoot は動的状態を作った根の層の覚え
-        set(view, "items", List.of());
         set(view, "lastFrame", null);
-        for (String f : new String[]{"renderCache", "byIdSource", "byIdIndex", "scrollBase", "cachedDynState", "cachedDynRoot", "cachedSource"}) {
+        set(view, "lastSceneRoot", null); // 補間の時刻を求め直すための前回の根の層（シーンを生かす）
+        for (String f : new String[]{"cachedDynState", "cachedDynRoot", "cachedSource"}) {
             set(ui, f, defaultFor(ui, f));
         }
         Object hits = get(ui, "hitSupport"); // 当たり判定の文脈（M3b-3）が前回の動的状態を持つ
@@ -107,16 +127,14 @@ public final class V3HeapBreakdownMain {
         Object query = get(ui, "boxLayoutQuery");
         if (query != null) {
             set(query, "scene", null);
-            set(query, "dynamic", null);
             set(query, "index", null);
         }
         prev = record(stages, "CSSOM の問い合わせが持つ箱の索引", prev);
         V3Frame v3 = ui.v3;
-        set(v3, "adapter", null);
-        prev = record(stages, "表示リストアダプタ（一時アダプタ・記憶なし）", prev);
         set(v3, "scene", null);
         Object emitter = get(v3, "emitter");
-        set(emitter, "prevScene", null);
+        // 前回のシーンと、窓の外の組んでいない分の覚え（M3d-1）・前回の箱と断片の索引（どれもシーンの層を引ける）
+        for (String f : new String[]{"prevScene", "unbuiltSource", "opsSource", "latest", "divergedChunks", "overflow"}) release(emitter, f);
         prev = record(stages, "描画シーン（DisplayScene / SceneLayer / SceneChunk）", prev);
         Object pipeline = get(v3, "pipeline");
         Object layout = get(pipeline, "layout");
@@ -126,13 +144,38 @@ public final class V3HeapBreakdownMain {
             if (f.getType().getSimpleName().equals("LayoutSession")) continue;
             f.set(layout, null);
         }
-        prev = record(stages, "断片木とレイアウトの記憶（LayoutFragment・FlowChunk・LayoutCache）", prev);
+        prev = record(stages, STAGE_FRAGMENT, prev);
         set(pipeline, "boxRoot", null);
         set(get(pipeline, "compiler"), "root", null);
-        prev = record(stages, "箱の木（BoxNode・BoxChunk と Style）", prev);
+        release(v3, "history"); // 前のフレームの算出値（トランジションの始点）
+        prev = record(stages, STAGE_BOX, prev);
         set(v3, "pipeline", null);
         set(v3, "emitter", null);
         return record(stages, "新経路の残り（解き方・セッション）", prev);
+    }
+
+    /**
+     * 解析しただけの文書（ビュー・スタイル・箱を作らない）の保持量と中身の上位（M5-4 ②③ のスパイク: DOM の節そのものの大きさを、スタイルの
+     * 算出値と分けて見る。ビューの段の「DOM・ビュー・その他」はシートと宣言の解析結果・ビューの状態も含む）。
+     */
+    private static void domOnly(String doc, String html) throws Exception {
+        Map<String, Long> before = histogram();
+        long base = used();
+        com.nishiyu.enderframelib.core.dom.node.HtmlNode root = com.nishiyu.enderframelib.core.dom.parser.HtmlParser.parseDocument(html);
+        long held = used() - base;
+        Map<String, Long> after = histogram();
+        int[] counts = new int[2];
+        ArrayDeque<com.nishiyu.enderframelib.core.dom.node.HtmlNode> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            var n = stack.pop();
+            counts[n.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT ? 0 : 1]++;
+            for (var c : n.children()) stack.push(c);
+        }
+        System.out.printf(Locale.ROOT, "%n== %s  DOM だけ（解析した文書。要素 %d・ほかの節 %d）%.2f MB（節あたり %.0f B） ==%n",
+                doc, counts[0], counts[1], mb(held), (double) held / (counts[0] + counts[1]));
+        printTop(before, after, 14, COUNTS);
+        java.lang.ref.Reference.reachabilityFence(root);
     }
 
     private static void printTop(Map<String, Long> before, Map<String, Long> after, int limit, Map<String, String> counts) {
@@ -248,10 +291,25 @@ public final class V3HeapBreakdownMain {
     private static void set(Object o, String name, Object value) throws Exception {
         Field f = field(o.getClass(), name);
         if (f == null) {
-            System.out.println("  (欄が無い: " + o.getClass().getSimpleName() + "." + name + ")");
-            return;
+            throw new IllegalStateException("欄が無い: " + o.getClass().getSimpleName() + "." + name
+                    + "（ビューの欄の名前が変わった。releaseStages を今の形に直す）");
         }
         f.set(o, value);
+    }
+
+    /** 欄を外す: 可変の欄は null に、final の表と集合は空にする（final の欄は書き換えられないので中身を外す）。 */
+    private static void release(Object o, String name) throws Exception {
+        Field f = field(o.getClass(), name);
+        if (f == null) throw new IllegalStateException("欄が無い: " + o.getClass().getSimpleName() + "." + name);
+        if (!java.lang.reflect.Modifier.isFinal(f.getModifiers())) {
+            f.set(o, null);
+        } else if (f.get(o) instanceof Map<?, ?> m) {
+            m.clear();
+        } else if (f.get(o) instanceof java.util.Collection<?> c) {
+            c.clear();
+        } else {
+            throw new IllegalStateException("外せない final の欄: " + name);
+        }
     }
 
     private static Object get(Object o, String name) throws Exception {

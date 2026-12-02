@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.wpt;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.node.HtmlText;
@@ -140,19 +141,19 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("Setting an attribute reflects in hasAttribute and getAttribute", () -> {
-            el.putAttributeQuiet("title", "tooltip");
+            NodeBuild.putAttribute(el, "title", "tooltip");
             assertTrueWpt(el.hasAttribute("title"), "attribute 'title' present after put");
             assertEqualsWpt("tooltip", el.getAttribute("title"), "attribute value matches");
         });
 
         test("Empty attribute value is still considered present", () -> {
-            el.putAttributeQuiet("disabled", "");
+            NodeBuild.putAttribute(el, "disabled", "");
             assertTrueWpt(el.hasAttribute("disabled"), "empty attribute is present");
             assertEqualsWpt("", el.getAttribute("disabled"), "empty attribute value is empty string");
         });
 
         test("Removing an attribute reflects in hasAttribute", () -> {
-            el.removeAttributeQuiet("title");
+            NodeBuild.deleteAttribute(el, "title");
             assertFalseWpt(el.hasAttribute("title"), "attribute 'title' absent after remove");
         });
     }
@@ -721,7 +722,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testMutationObserver() {
         com.nishiyu.enderframelib.core.dom.node.HtmlElement root = new com.nishiyu.enderframelib.core.dom.node.HtmlElement("div");
-        root.setOwnerDocumentQuiet(new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
+        NodeBuild.bindDocument(root, new com.nishiyu.enderframelib.core.dom.node.HtmlDocument());
         java.util.List<com.nishiyu.enderframelib.api.dom.MutationObserver.Record> received = new java.util.ArrayList<>();
 
         com.nishiyu.enderframelib.api.dom.MutationObserver observer = com.nishiyu.enderframelib.api.dom.MutationObserver.create(

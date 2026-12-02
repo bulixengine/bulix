@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.node.TagMacro;
@@ -92,7 +93,7 @@ public final class CustomTagExpander {
             if (name != null) {
                 String key = name.trim().toLowerCase(Locale.ROOT);
                 if (key.indexOf('-') > 0) defs.put(key, child);
-                parent.removeChildQuiet(i--);
+                NodeBuild.removeChild(parent, i--);
             } else if (!"template".equals(child.tag)) {
                 collectDefinitions(child, defs);
             }
@@ -109,13 +110,13 @@ public final class CustomTagExpander {
                 continue;
             }
             List<HtmlNode> light = new java.util.ArrayList<>(child.children());
-            child.clearChildrenQuiet();
+            NodeBuild.clearChildren(child);
             // template の中身は要素の子ではなく content の子
             HtmlNode source = def instanceof com.nishiyu.enderframelib.core.dom.node.HtmlElement e && e.getContent() != null
                     ? e.getContent() : def;
             for (HtmlNode node : new java.util.ArrayList<>(source.children())) {
                 HtmlNode copy = node.cloneNode(true);
-                child.appendChildQuiet(copy);
+                NodeBuild.appendChild(child, copy);
             }
             project(child, light);
             active.push(key);
@@ -151,10 +152,10 @@ public final class CustomTagExpander {
                 replacement = new java.util.ArrayList<>(node.children());
             }
             int at = host.children().indexOf(node);
-            host.removeChildQuiet(at);
+            NodeBuild.removeChild(host, at);
             for (int k = 0; k < replacement.size(); k++) {
                 HtmlNode r = replacement.get(k);
-                host.insertChildQuiet(at + k, r);
+                NodeBuild.insertChild(host, at + k, r);
             }
         }
     }
@@ -171,10 +172,10 @@ public final class CustomTagExpander {
             List<HtmlNode> replacement = macro == null ? null : macro.expand(child);
 
             if (replacement != null) {
-                parent.removeChildQuiet(i);
+                NodeBuild.removeChild(parent, i);
                 for (int k = 0; k < replacement.size(); k++) {
                     HtmlNode node = replacement.get(k);
-                    parent.insertChildQuiet(i + k, node);
+                    NodeBuild.insertChild(parent, i + k, node);
                 }
                 i += replacement.size() - 1;
                 expanded = true;

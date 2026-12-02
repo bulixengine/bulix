@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.css.model.*;
 
 import com.nishiyu.enderframelib.core.css.CssParser.MediaEnvironment;
@@ -175,7 +176,7 @@ public class ValueModelTest {
     public void testLaterShorthandOverridesEarlierLonghandInTheCascade() {
         StyleSheet sheet = sheet("", ".a { flex-grow: 5; } .a.b { flex: 1; }");
         HtmlNode node = new HtmlNode("div");
-        node.putAttributeQuiet("class", "a b");
+        NodeBuild.putAttribute(node, "class", "a b");
         ComputedStyle s = StyleResolver.finalizeComputedStyle(
                 StyleResolver.resolveDeclarations(node, Map.of(), sheet, null).toMap(), sheet, null);
         assertEquals("1", s.get(CssProperty.FLEX_GROW));
@@ -185,7 +186,7 @@ public class ValueModelTest {
     public void testInvalidShorthandDoesNotClearEarlierLonghands() {
         StyleSheet sheet = sheet("", ".a { margin-top: 5px; } .a.b { margin: 1px 2px 3px 4px 5px; }");
         HtmlNode node = new HtmlNode("div");
-        node.putAttributeQuiet("class", "a b");
+        NodeBuild.putAttribute(node, "class", "a b");
         StyleTable raw = StyleResolver.resolveDeclarations(node, Map.of(), sheet, null);
         assertEquals("5px", raw.get(CssProperty.MARGIN_TOP));
         assertNull(raw.get(CssProperty.MARGIN));
@@ -400,7 +401,7 @@ public class ValueModelTest {
     /** 親の算出スタイルから、カスケード（継承の種まき）と算出までを通す。 */
     private static ComputedStyle computeChild(ComputedStyle parent, String declarations) {
         HtmlNode node = new HtmlNode("div");
-        node.putAttributeQuiet("style", declarations);
+        NodeBuild.putAttribute(node, "style", declarations);
         StyleTable raw = StyleResolver.resolveDeclarations(node, parent.asMap(), null, null);
         return StyleResolver.finalizeComputedStyle(raw.toMap(), null, null, parent.asMap(),
                 parent.fontSizePx(), 16f, 320, 200);

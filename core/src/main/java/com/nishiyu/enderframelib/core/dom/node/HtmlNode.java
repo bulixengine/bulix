@@ -1,7 +1,5 @@
 package com.nishiyu.enderframelib.core.dom.node;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlDocumentFragment;
-import com.nishiyu.enderframelib.core.dom.node.HtmlDocument.HtmlComment;
 import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.dom.Node;
@@ -17,343 +15,362 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 
 /**
- * DOM ツリーの基礎となるノードクラス。
- *
- * <p>WHATWG DOM Standard の {@link Node} インターフェースを実装し、
- * 事前検証（Pre-insertion validation）を伴うツリー操作（appendChild, insertBefore, removeChild 等）
- * および ChildNode ミックスイン（remove, before, after, replaceWith）を提供する。</p>
+ * DOM ツリーの基礎となるノードクラス（WHATWG DOM の {@link Node}。事前検証を伴う木の操作と ChildNode ミックスイン）。
  *
  * <p>木の形の正本は子の並び（{@link #children}）と {@link #parent} だけ。節に付く他の情報は役割ごとに分けた（M5-1）:
  * 番号は {@link NodeNumbering}（空間は {@link NodeIds}）、セレクタの足切りは {@link SelectorIndex}、
  * 属性の上の便利な操作は {@link NodeAttributes}、イベントは {@link NodeEvents}、木の変更（挿入・削除・ChildNode）・文書順・複製は {@link TreeOps}。
- * 節の欄（木の形・番号・鍵・セレクタの足切り・属性の版）と、その手入れ（文書への通知・子の付け外し）は上位の {@link NodeState} にある
- * （M5-3a）。このクラスは DOM の API の入口。</p>
+ * つながっている文書への変化の知らせと子の付け外しの手入れは {@link DocumentLink}、まれにしか使わない欄は {@link NodeRare}、所有者は
+ * {@link Ownership#of}。知らせない構築の口は {@link NodeBuild}。このクラスは節の欄（木の形・番号と鍵・セレクタの足切り・属性の版）と、
+ * それを読む口・DOM の API の入口だけを持つ（M5-3b: M5-3a で行数を合わせるために挟んだ上位の {@code NodeState} を戻し、振る舞いを部品へ出した。
+ * 計画書 §1.4 決定 L）。</p>
+ *
+ * <p>欄（属性の表・子の並び・親・文字・文書・印）はこのパッケージの中だけが触り、外は下の読む口と {@link NodeBuild} を通す（M5-4 ①。表現を
+ * 替えられるようにするため。欄を公開に戻すと {@code ArchitectureHealthTest#domNodeFieldsStayHidden} が落とす）。</p>
  */
 @org.jetbrains.annotations.ApiStatus.Internal
-public class HtmlNode extends NodeState implements Node {
+public class HtmlNode implements Node {
 
     /** 派生鍵の接頭辞。作者の id にまず現れない文字で始める。 */
     public static final char DERIVED_KEY_PREFIX = '~';
     /** テキスト節の派生鍵の接頭辞（{@code ~t番号}）。描画では文字の節だけ位置を持たないので、鍵から区別できるようにする。 */
     public static final String DERIVED_TEXT_KEY_PREFIX = "~t";
 
-    // Element ノード用コンストラクタ（"#text" の場合は NodeType.TEXT として扱う）
+    /** タグから種類を決めて作る（{@code #text}・{@code #comment} はその節、ほかは要素）。 */
     public HtmlNode(String tag) {
         this("#text".equals(tag) ? NodeType.TEXT : ("#comment".equals(tag) ? NodeType.COMMENT : NodeType.ELEMENT), tag);
     }
 
-    // 指定タイプ用コンストラクタ
     public HtmlNode(NodeType type, String tag) {
-        super(type, tag);
+        this.nodeType = type;
+        this.tag = tag != null ? tag : "";
+        boolean leaf = type == NodeType.TEXT || type == NodeType.COMMENT;
+        this.attrs = leaf ? NO_ATTRS : new AttributeMap(this);
+        this.children = leaf ? NO_CHILDREN : new ChildList(this);
         SelectorIndex.init(this);
     }
 
-    // ==========================================
-    // Node インターフェース基本メソッド
-    // ==========================================
+    public final NodeType nodeType;
+    public final String tag;
 
-    @Override
-    public short getNodeType() {
-        return switch (nodeType) {
-            case ELEMENT -> ELEMENT_NODE;
-            case TEXT -> TEXT_NODE;
-            case COMMENT -> COMMENT_NODE;
-            case ROOT -> DOCUMENT_NODE;
-            case DOCUMENT_FRAGMENT -> DOCUMENT_FRAGMENT_NODE;
-        };
+    /**
+     * 属性の表（id の増減は文書の索引へ届く）。テキスト・コメントの節は共有の空の不変の表を指し、最初に書くときに作る
+     * （A16②。書き込みは {@link #attrsForWrite()} を通す）。
+     */
+    Map<String, String> attrs;
+    /** 子の並び（要素・文書・断片は {@link ChildList}、文字・コメントの節は共有の空の並び）。外へは読み取り専用で渡す。 */
+    final List<HtmlNode> children;
+    String text = "";
+    HtmlNode parent = null;
+    HtmlDocument ownerDocument = null;
+    boolean isPseudoNode = false;
+    /** まれにしか使わない欄（使うときだけ作る。A16②）。 */
+    NodeRare rare;
+
+    // 番号（NodeNumbering が振る）: 番号の空間上の番号（未だなら -1）・振った空間・明示 id の無い節の鍵（~番号）・子の並びに載っているか・
+    // 同じ木の中で移っている最中か（外れても番号を手放さない）
+    int nodeId = -1;
+    NodeIds ids;
+    String derivedKey;
+    boolean listed;
+    boolean movingInTree;
+    /** 親の子の並びの中の位置（載っていなければ -1。{@link ChildList} が保つので前後の兄弟・挿入位置を O(1) で引ける）。 */
+    int siblingIndex = -1;
+    /** 親の子の並びの中で、この節より前にある数える要素の数（M5-11。読むとき {@link ChildList#elementPosition} が古い所から数え直す）。 */
+    int elementIndex;
+
+    // セレクタの足切り（SelectorIndex が保つ）: class の語のハッシュ・タグと id と class の Bloom・自分と子孫の Bloom の和の上位集合
+    int[] classHashes;
+    long selfBloom;
+    long subtreeBloom;
+
+    /** 属性の版（自分）と、木の根に置く非スタイル属性の版。 */
+    int attrVersion, nonStyleAttrVer;
+    /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
+    private InlineStyleOverlay inlineOverlay;
+
+    private static final Map<String, String> NO_ATTRS = Collections.emptyMap();
+    private static final List<HtmlNode> NO_CHILDREN = Collections.emptyList();
+
+    // ---- 読む口（M5-4 ①） ----
+
+    /** 親（子の並びに載らない仮想の節の親も含む）。無ければ null。 */
+    public final HtmlNode parent() { return parent; }
+
+    /** 子の並び（読み取り専用。変える操作は {@link UnsupportedOperationException}）。 */
+    public final List<HtmlNode> children() { return children; }
+
+    /** 文字・コメントの節の中身（要素では空か、描画が作る仮想の節が持つ文字）。 */
+    public final String text() { return text; }
+
+    /** 作られた文書（{@code createElement} などで結んだもの。親を辿らない。DOM の {@code ownerDocument} は {@link #getOwnerDocument}）。 */
+    public final HtmlDocument ownerDocumentField() { return ownerDocument; }
+
+    /** 描画が作る疑似要素（{@code ::before} など）の節か。 */
+    public final boolean isPseudoNode() { return isPseudoNode; }
+
+    /** 属性 {@code name} の値。無ければ {@code fallback}。 */
+    public final String getAttributeOr(String name, String fallback) {
+        String v = attrs.get(name);
+        return v != null ? v : fallback;
     }
 
-    @Override
-    public String getNodeName() {
-        return switch (nodeType) {
-            case ELEMENT -> tag;
-            case TEXT -> "#text";
-            case COMMENT -> "#comment";
-            case ROOT -> "#document";
-            case DOCUMENT_FRAGMENT -> "#document-fragment";
-        };
+    /** 属性の数。{@link #attributeName}・{@link #attributeValue} と合わせて、表を作らずに順に読む。 */
+    public final int attributeCount() { return attrs.size(); }
+
+    /** {@code i} 番目（書いた順）の属性の名前。 */
+    public final String attributeName(int i) {
+        if (attrs instanceof AttributeMap m) return m.nameAt(i);
+        throw new IndexOutOfBoundsException(i);
     }
 
-    @Nullable
-    @Override
-    public Document getOwnerDocument() {
-        if (this instanceof Document) return null;
-        if (ownerDocument != null) return ownerDocument;
-        for (HtmlNode cur = parent; cur != null; cur = cur.parent) {
-            if (cur instanceof Document doc) return doc;
-            if (cur.ownerDocument != null) return cur.ownerDocument;
-        }
-        return null;
+    /** {@code i} 番目（書いた順）の属性の値。 */
+    public final String attributeValue(int i) {
+        if (attrs instanceof AttributeMap m) return m.valueAt(i);
+        throw new IndexOutOfBoundsException(i);
     }
 
-    @Nullable
-    @Override
-    public Node getParentNode() {
-        return parent;
+    /** 属性の写し（書いた順。書き換えても節に効かない）。 */
+    public final Map<String, String> attributesCopy() { return new java.util.LinkedHashMap<>(attrs); }
+
+    /** 書き込める属性の表（テキスト・コメントの節はここで初めて作る。共有の空の表へ直接 {@code put} すると例外）。 */
+    Map<String, String> attrsForWrite() {
+        Map<String, String> a = attrs;
+        if (a == NO_ATTRS) attrs = a = new AttributeMap(this);
+        return a;
     }
 
-    @Nullable
-    @Override
-    public Element getParentElement() {
-        return parent instanceof Element el ? el : null;
+    /** 子の並びを変える口（文字・コメントの節は子を持てない。知らせない構築の口は {@link NodeBuild}）。 */
+    final ChildList childList() {
+        if (children instanceof ChildList c) return c;
+        throw new UnsupportedOperationException("文字・コメントの節は子を持てない: " + nodeType);
     }
 
-    @Override
-    public NodeList getChildNodes() {
-        return new HtmlCollections.LiveChildNodeList(() -> children);
+    // ---- 木の中の位置・番号と鍵・属性の版 ----
+
+    /** この節が属する部分木の所有者（{@link Ownership#of}）。 */
+    public Ownership ownership() { return Ownership.of(this); }
+
+    /** 子の並びを根へ向かって辿った先。仮想の節は自分が根。 */
+    HtmlNode treeTop() {
+        HtmlNode top = this;
+        while (top.parent != null && top.listed) top = top.parent;
+        return top;
     }
 
-    @Nullable
-    @Override
-    public Node getFirstChild() {
-        return children.isEmpty() ? null : children.get(0);
+    /** 描画が作る仮想の節か（{@code parent} は持つが親の子の並びには載らない節とその子孫）。番号は振らない。 */
+    public boolean isVirtualNode() {
+        HtmlNode top = parent != null && listed ? treeTop() : this;
+        return top.parent != null && !top.listed;
     }
 
-    @Nullable
-    @Override
-    public Node getLastChild() {
-        return children.isEmpty() ? null : children.get(children.size() - 1);
+    /** 親の子の並びの中の位置（O(1)）。子の並びに載っていなければ -1。 */
+    public int indexInParent() {
+        HtmlNode p = parent;
+        if (p == null || !listed) return -1;
+        int i = siblingIndex;
+        return i >= 0 && i < p.children.size() && p.children.get(i) == this ? i : p.children.indexOf(this);
     }
 
-    @Nullable
-    @Override
-    public Node getPreviousSibling() {
-        if (parent == null) return null;
-        int idx = parent.children.indexOf(this);
-        return idx > 0 ? parent.children.get(idx - 1) : null;
+    /** 兄弟の中の位置の規則で数える要素か（要素で、{@code template} でも疑似要素でもない。{@code :nth-*} の数え方）。 */
+    public final boolean countsAsSiblingElement() {
+        return nodeType == NodeType.ELEMENT && !"template".equals(tag) && !isPseudoNode;
     }
 
-    @Nullable
-    @Override
-    public Node getNextSibling() {
-        if (parent == null) return null;
-        int idx = parent.children.indexOf(this);
-        return (idx >= 0 && idx + 1 < parent.children.size()) ? parent.children.get(idx + 1) : null;
+    /**
+     * 親の子の並びの中の、数える要素の中での位置（0 始まり。O(1)）。数える要素でない・並びに載っていないなら -1
+     * （{@code fromEnd} なら末尾から数えた 0 始まりの位置）。
+     */
+    public final int siblingElementPosition(boolean fromEnd) {
+        HtmlNode p = parent;
+        if (p == null || !listed || !countsAsSiblingElement() || indexInParent() < 0) return -1;
+        return ((ChildList) p.children).elementPosition(this, fromEnd);
     }
 
-    @Override
-    public boolean hasChildNodes() {
-        return !children.isEmpty();
+    /** 番号を持っているか（番号を振らずに調べる）。 */
+    public boolean hasNodeId() { return NodeNumbering.numberedIn(this, ids); }
+
+    /** 番号。無ければ（切り離された木でも）ここで木ごと番号を振る。 */
+    public int nodeId() { return NodeNumbering.idOf(this); }
+
+    /**
+     * 描画項目の整数鍵に使う節の番号。文書に繋がっていない節（描画が作る仮想の節・疑似要素の文字など）は、節ごとに別の木の
+     * 空間で同じ番号（1）が振られて鍵が衝突するので 0（文字列の ID から鍵を導く）を返す。
+     */
+    public int paintHandle() { return treeTop() instanceof HtmlDocument ? nodeId() : 0; }
+
+    /** {@link #nodeId()} を振った番号の空間。 */
+    public NodeIds nodeIds() {
+        nodeId();
+        return ids;
     }
 
-    @Override
-    public boolean isConnected() {
-        for (HtmlNode cur = this; cur != null; cur = cur.parent) {
-            if (cur instanceof Document || cur.nodeType == NodeType.ROOT) return true;
-        }
-        return false;
+    /** 描画・ネットワークで節を指す鍵: 明示した {@code id} か、番号から導く {@code ~番号}（属性に書き込まない。{@link #getId()} は作者の id だけ）。 */
+    public String key() { return NodeNumbering.key(this); }
+
+    /** {@link #key()} に {@code "_scrollc"} を付けたスクロール内容ノード用 ID をキャッシュして返す。 */
+    public String scrollContentKey() { return NodeNumbering.scrollContentKey(this); }
+
+    /** 静的領域の大きさ（{@link #sealNodeIds} で閉じた番号の数）。木の根に対して呼ぶ。 */
+    public int staticNodeCount() {
+        nodeId();
+        return ids.staticCount();
     }
 
-    @Nullable
-    @Override
-    public String getTextContent() {
-        return NodeText.textContent(this);
+    /** ネットワーク越しに受け取った番号で、この木の番号を振り直す（{@code idOf} が負を返す節には空いている番号を振る）。 */
+    public void restoreNodeIds(ToIntFunction<HtmlNode> idOf, int staticCount) { NodeNumbering.restore(this, idOf, staticCount); }
+
+    /** 文書のパースが終わった。番号を行きがけ順に振り直し、静的領域として閉じる（サーバーとクライアントで鍵が揃う）。 */
+    public void sealNodeIds() { NodeNumbering.seal(this); }
+
+    /** インライン {@code style} 属性の解析済みキャッシュ（{@link #attrVersion()} に紐づく）。無ければ null。 */
+    public Object inlineStyleCache() {
+        NodeRare r = rare;
+        return r != null ? r.inlineStyleCache : null;
     }
 
-    @Override
-    public void setTextContent(@Nullable String textContent) {
-        NodeText.setTextContent(this, textContent);
+    public void setInlineStyleCache(Object cache) {
+        if (cache == null && rare == null) return;
+        rare().inlineStyleCache = cache;
     }
+
+    /** まれな欄（無ければ作る）。 */
+    NodeRare rare() {
+        NodeRare r = rare;
+        return r != null ? r : (rare = new NodeRare());
+    }
+
+    /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
+    public final InlineStyleOverlay inlineOverlay() { return inlineOverlay; }
+
+    /** 直接書き込み値の重ね先を結ぶ（null で外す）。 */
+    public final void setInlineOverlay(InlineStyleOverlay overlay) { inlineOverlay = overlay; }
+
+    /** 直接書き込み値が変わった。属性は変わらないが、属性に依存する算出結果の使い回しは捨てさせる。 */
+    public void touchInlineOverlay() {
+        attrVersion++;
+        treeTop().nonStyleAttrVer++;
+    }
+
+    /** 属性を書き換えるたびに増える版番号（属性に依存する算出結果の使い回しの目印）。 */
+    public int attrVersion() { return attrVersion; }
+
+    // ---- DOM の API（Node・ChildNode・EventTarget） ----
+
+    @Override public short getNodeType() { return nodeType.domType(); }
+
+    @Override public String getNodeName() { return nodeType.domName(tag); }
+
+    @Nullable @Override public Document getOwnerDocument() { return DocumentLink.ownerDocument(this); }
+
+    @Nullable @Override public Node getParentNode() { return parent; }
+
+    @Nullable @Override public Element getParentElement() { return parent instanceof Element el ? el : null; }
+
+    @Override public NodeList getChildNodes() { return new HtmlCollections.LiveChildNodeList(() -> children); }
+
+    @Nullable @Override public Node getFirstChild() { return children.isEmpty() ? null : children.get(0); }
+
+    @Nullable @Override public Node getLastChild() { return children.isEmpty() ? null : children.get(children.size() - 1); }
+
+    /** 前の兄弟（子の並びが保つ位置から O(1) で引く。並びに載っていなければ null）。 */
+    @Nullable @Override public Node getPreviousSibling() {
+        int i = indexInParent();
+        return i > 0 ? parent.children.get(i - 1) : null;
+    }
+
+    /** 次の兄弟（子の並びが保つ位置から O(1) で引く。並びに載っていなければ null）。 */
+    @Nullable @Override public Node getNextSibling() {
+        int i = indexInParent();
+        return i >= 0 && i + 1 < parent.children.size() ? parent.children.get(i + 1) : null;
+    }
+
+    @Override public boolean hasChildNodes() { return !children.isEmpty(); }
+
+    @Override public boolean isConnected() { return DocumentLink.isConnected(this); }
+
+    @Nullable @Override public String getTextContent() { return NodeText.textContent(this); }
+
+    @Override public void setTextContent(@Nullable String textContent) { NodeText.setTextContent(this, textContent); }
 
     /**
      * {@link #setTextContent} と同じ結果の文字にするが、要素の子が空でない Text 1 つだけのときは、その Text の文字を
      * 書き換えるだけにする（Text 節を作り直さない。{@link NodeText#updateTextContent}）。
      */
-    public void updateTextContent(@Nullable String textContent) {
-        NodeText.updateTextContent(this, textContent);
-    }
+    public void updateTextContent(@Nullable String textContent) { NodeText.updateTextContent(this, textContent); }
 
-    // ==========================================
-    // DOM Standard ツリー操作（事前検証付き）
-    // ==========================================
+    @Override public Node appendChild(Node node) { return insertBefore(node, null); }
 
-    @Override
-    public Node appendChild(Node node) {
-        return insertBefore(node, null);
-    }
+    @Override public Node insertBefore(Node node, @Nullable Node child) { return TreeOps.insertBefore(this, node, child); }
 
-    @Override
-    public Node insertBefore(Node node, @Nullable Node child) {
-        return TreeOps.insertBefore(this, node, child);
-    }
+    @Override public Node removeChild(Node child) { return TreeOps.removeChild(this, child); }
 
-    @Override
-    public Node removeChild(Node child) {
-        return TreeOps.removeChild(this, child);
-    }
+    @Override public Node replaceChild(Node node, Node child) { return TreeOps.replaceChild(this, node, child); }
 
-    @Override
-    public Node replaceChild(Node node, Node child) {
-        return TreeOps.replaceChild(this, node, child);
-    }
+    @Override public boolean contains(@Nullable Node other) { return TreeOps.contains(this, other); }
 
-    // ==========================================
-    // 比較・複製・階層判定
-    // ==========================================
+    @Override public short compareDocumentPosition(Node other) { return TreeOps.compareDocumentPosition(this, other); }
 
-    @Override
-    public boolean contains(@Nullable Node other) {
-        if (other == null) return false;
-        if (other == this) return true;
-        for (Node cur = other; cur != null; cur = cur.getParentNode()) {
-            if (cur == this) return true;
-        }
-        return false;
-    }
+    @Override public Node getRootNode() { return TreeOps.root(this); }
 
-    @Override
-    public short compareDocumentPosition(Node other) {
-        return TreeOps.compareDocumentPosition(this, other);
-    }
+    @Override public HtmlNode cloneNode(boolean deep) { return TreeOps.cloneNode(this, deep); }
 
-    @Override
-    public Node getRootNode() {
-        Node cur = this;
-        while (cur.getParentNode() != null) {
-            cur = cur.getParentNode();
-        }
-        return cur;
-    }
+    @Override public HtmlNode cloneNode() { return cloneNode(false); }
 
-    @Override
-    public HtmlNode cloneNode(boolean deep) {
-        return TreeOps.cloneNode(this, deep);
-    }
-
-    @Override
-    public HtmlNode cloneNode() {
-        return cloneNode(false);
-    }
-
-    protected HtmlNode createNodeInstance() {
-        if (this instanceof HtmlElement) return new HtmlElement(this.tag);
-        if (this instanceof HtmlText) return new HtmlText(this.text);
-        if (this instanceof HtmlComment) return new HtmlComment(this.text);
-        if (this instanceof HtmlDocument) return new HtmlDocument();
-        if (this instanceof HtmlDocumentFragment) return new HtmlDocumentFragment();
-        return new HtmlNode(this.nodeType, this.tag);
-    }
-
-    // ==========================================
-    // ChildNode ミックスイン実装
-    // ==========================================
-
-    @Override
-    public void remove() {
+    @Override public void remove() {
         if (parent != null) parent.removeChild(this);
     }
 
-    @Override
-    public void before(Node... nodes) {
-        TreeOps.before(this, nodes);
-    }
+    @Override public void before(Node... nodes) { TreeOps.before(this, nodes); }
 
-    @Override
-    public void after(Node... nodes) {
-        TreeOps.after(this, nodes);
-    }
+    @Override public void after(Node... nodes) { TreeOps.after(this, nodes); }
 
-    @Override
-    public void replaceWith(Node... nodes) {
-        TreeOps.replaceWith(this, nodes);
-    }
+    @Override public void replaceWith(Node... nodes) { TreeOps.replaceWith(this, nodes); }
 
-    // ==========================================
-    // 属性・プロパティ・クラス・スタイル互換 API
-    // ==========================================
+    // ---- 属性・クラス・スタイル・検索・innerHTML ----
 
-    public String getId() {
-        return attrs.getOrDefault("id", "");
-    }
+    public String getId() { return attrs.getOrDefault("id", ""); }
 
-    public void setId(@Nullable String id) {
-        if (id == null || id.trim().isEmpty()) {
-            attrs.remove("id");
-        } else {
-            attrsForWrite().put("id", id.trim());
-        }
-    }
+    public void setId(@Nullable String id) { NodeAttributes.setId(this, id); }
 
-    public List<String> getClasses() {
-        return NodeAttributes.classes(this);
-    }
+    public List<String> getClasses() { return NodeAttributes.classes(this); }
 
-    public boolean hasClass(String className) {
-        return SelectorIndex.hasClass(this, className);
-    }
+    public boolean hasClass(String className) { return SelectorIndex.hasClass(this, className); }
 
-    public void addClass(String... classNames) {
-        NodeAttributes.addClass(this, classNames);
-    }
+    public void addClass(String... classNames) { NodeAttributes.addClass(this, classNames); }
 
-    public void removeClass(String... classNames) {
-        NodeAttributes.removeClass(this, classNames);
-    }
+    public void removeClass(String... classNames) { NodeAttributes.removeClass(this, classNames); }
 
-    public boolean toggleClass(String className) {
-        return NodeAttributes.toggleClass(this, className);
-    }
+    public boolean toggleClass(String className) { return NodeAttributes.toggleClass(this, className); }
 
-    public String getAttribute(String name) {
-        return this.attrs.get(name);
-    }
+    public String getAttribute(String name) { return attrs.get(name); }
 
-    public void setAttribute(String name, String value) {
-        NodeAttributes.set(this, name, value);
-    }
+    public void setAttribute(String name, String value) { NodeAttributes.set(this, name, value); }
 
-    public void removeAttribute(String name) {
-        NodeAttributes.remove(this, name);
-    }
+    public void removeAttribute(String name) { NodeAttributes.remove(this, name); }
 
-    public boolean toggleAttribute(String name) {
-        return toggleAttribute(name, !hasAttribute(name));
-    }
+    public boolean toggleAttribute(String name) { return toggleAttribute(name, !hasAttribute(name)); }
 
-    public boolean toggleAttribute(String name, boolean force) {
-        if (name == null) return false;
-        if (force) {
-            setAttribute(name, "");
-            return true;
-        } else {
-            removeAttribute(name);
-            return false;
-        }
-    }
+    public boolean toggleAttribute(String name, boolean force) { return NodeAttributes.toggle(this, name, force); }
 
-    public boolean hasAttribute(String name) {
-        return name != null && this.attrs.containsKey(name);
-    }
+    public boolean hasAttribute(String name) { return name != null && attrs.containsKey(name); }
 
-    public boolean hasAttributes() {
-        return !this.attrs.isEmpty();
-    }
+    public boolean hasAttributes() { return !attrs.isEmpty(); }
 
-    public List<String> getAttributeNames() {
-        return new ArrayList<>(this.attrs.keySet());
-    }
+    public List<String> getAttributeNames() { return new ArrayList<>(attrs.keySet()); }
 
-    public Map<String, String> getDataset() {
-        return NodeAttributes.dataset(this);
-    }
+    public Map<String, String> getDataset() { return NodeAttributes.dataset(this); }
 
-    public void setStyleProperty(String property, String value) {
-        NodeAttributes.setStyleProperty(this, property, value);
-    }
+    public void setStyleProperty(String property, String value) { NodeAttributes.setStyleProperty(this, property, value); }
 
     /** インライン {@code style} 属性に宣言された値を返す。未宣言なら {@code null}。 */
-    public @Nullable String getStyleProperty(String property) {
-        return NodeAttributes.styleProperty(this, property);
-    }
-
-    // ==========================================
-    // 検索・走査 API
-    // ==========================================
+    public @Nullable String getStyleProperty(String property) { return NodeAttributes.styleProperty(this, property); }
 
     public HtmlElement getElementById(String targetId) {
-        return lookupById(targetId, true) instanceof HtmlElement element ? element : null;
+        return TreeOps.lookupById(this, targetId, true) instanceof HtmlElement element ? element : null;
     }
 
     /**
@@ -361,18 +378,7 @@ public class HtmlNode extends NodeState implements Node {
      * 描画とネットワークが使う合成 ID（{@code gen_N_txt} など）を持ち、{@link #getElementById} には現れない。
      * ドキュメントに接続していれば索引から引き、切り離された木では部分木を走査する。
      */
-    public HtmlNode getNodeById(String targetId) {
-        return lookupById(targetId, false);
-    }
-
-    private HtmlNode lookupById(String targetId, boolean elementOnly) {
-        if (targetId == null || targetId.isEmpty()) return null;
-        if (targetId.equals(getId()) && (!elementOnly || this instanceof Element)) return this;
-        HtmlNode derived = NodeNumbering.resolveDerivedKey(this, targetId);
-        if (derived != null && (!elementOnly || derived instanceof Element) && this.contains(derived)) return derived;
-        HtmlDocument doc = connectedDocument();
-        return doc != null ? doc.lookupIndexed(targetId, elementOnly, this) : TreeOps.scanById(this, targetId, elementOnly);
-    }
+    public HtmlNode getNodeById(String targetId) { return TreeOps.lookupById(this, targetId, false); }
 
     public HtmlElement querySelector(String selector) {
         if (selector == null || selector.trim().isEmpty()) return null;
@@ -381,62 +387,41 @@ public class HtmlNode extends NodeState implements Node {
     }
 
     public NodeList querySelectorAll(String selector) {
-        if (selector == null || selector.trim().isEmpty()) {
-            return new HtmlCollections.StaticNodeList(Collections.emptyList());
-        }
-        return new HtmlCollections.StaticNodeList(NodeServices.get().querySelectorAll(this, selector));
+        boolean blank = selector == null || selector.trim().isEmpty();
+        return new HtmlCollections.StaticNodeList(blank ? Collections.emptyList() : NodeServices.get().querySelectorAll(this, selector));
     }
-
-    // ==========================================
-    // innerHTML / outerHTML
-    // ==========================================
 
     public void setInnerHTML(String html) {
         DomUtils.setInnerHTML(this, html);
-        notifyDomChanged(null);
+        DocumentLink.nodeChanged(this, null);
     }
 
-    public String getInnerHTML() {
-        return DomUtils.getInnerHTML(this);
-    }
+    public String getInnerHTML() { return DomUtils.getInnerHTML(this); }
 
-    public String getOuterHTML() {
-        return DomUtils.getOuterHTML(this);
-    }
+    public String getOuterHTML() { return DomUtils.getOuterHTML(this); }
 
     public void prependChild(HtmlNode child) {
         if (child == null) return;
         insertBefore(child, getFirstChild());
     }
 
-    // ==========================================
-    // EventTarget インターフェース実装
-    // ==========================================
-
-    @Override
-    public void addEventListener(String type, EventListener listener, AddEventListenerOptions options) {
+    @Override public void addEventListener(String type, EventListener listener, AddEventListenerOptions options) {
         NodeEvents.add(this, type, listener, options);
     }
 
-    @Override
-    public void removeEventListener(String type, EventListener listener, EventListenerOptions options) {
+    @Override public void removeEventListener(String type, EventListener listener, EventListenerOptions options) {
         NodeEvents.remove(this, type, listener, options);
     }
 
-    @Override
-    public boolean dispatchEvent(Event event) {
-        return dispatchEvent(event, ev -> StandardDefaultActions.execute(ev, null));
-    }
+    @Override public boolean dispatchEvent(Event event) { return dispatchEvent(event, ev -> StandardDefaultActions.execute(ev, null)); }
 
     /**
      * 既定動作を {@code defaultActions} に差し替えて配送する。リンク遷移やフォーム送信のように
      * 呼び出し側の文脈（画面・セッション）が要る既定動作を、同じ伝播経路で走らせるための入口（{@link NodeEvents#dispatch}）。
      */
     public boolean dispatchEvent(Event event, EventDispatcher.DefaultActionHandler defaultActions) {
-        return NodeEvents.dispatch(this, findDocument(), event, defaultActions);
+        return NodeEvents.dispatch(this, DocumentLink.find(this), event, defaultActions);
     }
 
-    public List<EventListenerEntry> getEventListenersSnapshot() {
-        return NodeEvents.snapshot(this);
-    }
+    public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }
 }

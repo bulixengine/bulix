@@ -25,7 +25,24 @@ final class NodeAttributes {
         n.attrsForWrite().put(name, newVal);
         if (n instanceof HtmlElement el && "style".equals(name)) el.syncStyleFromAttribute(newVal);
         MutationObserverManager.queueAttributes(n, name, oldVal);
-        n.notifyAttributeChanged(name, oldVal, newVal);
+        DocumentLink.attributeChanged(n, name, oldVal, newVal);
+    }
+
+    /** {@code id} を書く（空白だけ・null なら消す。前後の空白は落とす）。 */
+    static void setId(HtmlNode n, String id) {
+        if (id == null || id.trim().isEmpty()) {
+            n.attrs.remove("id");
+        } else {
+            n.attrsForWrite().put("id", id.trim());
+        }
+    }
+
+    /** {@code force} なら空の値で書き、そうでなければ消す（DOM の {@code toggleAttribute}。名前が null なら何もせず false）。 */
+    static boolean toggle(HtmlNode n, String name, boolean force) {
+        if (name == null) return false;
+        if (force) n.setAttribute(name, "");
+        else n.removeAttribute(name);
+        return force;
     }
 
     static void remove(HtmlNode n, String name) {
@@ -33,7 +50,7 @@ final class NodeAttributes {
         String oldVal = n.attrs.remove(name);
         if (n instanceof HtmlElement el && "style".equals(name)) el.syncStyleFromAttribute(null);
         MutationObserverManager.queueAttributes(n, name, oldVal);
-        n.notifyAttributeChanged(name, oldVal, null);
+        DocumentLink.attributeChanged(n, name, oldVal, null);
     }
 
     static List<String> classes(HtmlNode n) {

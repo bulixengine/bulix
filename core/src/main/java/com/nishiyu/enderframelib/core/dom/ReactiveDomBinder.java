@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static com.nishiyu.enderframelib.core.dom.Bindings.FOR_EXPR_PATTERN;
 import static com.nishiyu.enderframelib.core.dom.Bindings.applyI18nAttributes;
 import static com.nishiyu.enderframelib.core.dom.Bindings.evaluateCondition;
@@ -213,7 +214,7 @@ public final class ReactiveDomBinder {
         if (rawText.contains("{{") && !rawText.contains("{{@")) {
             String resolved = resolve(rawText, scopeData, null);
             if (!Objects.equals(resolved, vNode.text())) {
-                vNode.setTextQuiet(resolved);
+                NodeBuild.writeText(vNode, resolved);
                 return true;
             }
         }
@@ -451,17 +452,17 @@ public final class ReactiveDomBinder {
                             }
 
                             applyRecursive(instance, merged, lists, null);
-                            instance.setParentQuiet(vNode);
+                            NodeBuild.linkParent(instance, vNode);
                             newChildren.add(instance);
                         }
                         idx++;
                     }
 
-                    for (HtmlNode leftover : existingKeyedNodes.values()) leftover.setParentQuiet(null);
-                    for (HtmlNode leftover : nonKeyedNodes) leftover.setParentQuiet(null);
+                    for (HtmlNode leftover : existingKeyedNodes.values()) NodeBuild.linkParent(leftover, null);
+                    for (HtmlNode leftover : nonKeyedNodes) NodeBuild.linkParent(leftover, null);
 
-                    vNode.clearChildrenQuiet();
-                    vNode.appendChildrenQuiet(newChildren);
+                    NodeBuild.clearChildren(vNode);
+                    NodeBuild.appendChildren(vNode, newChildren);
                     lastRenderedLists.put(vNode.key(), new ArrayList<>(itemDataList));
                     layoutTreeChanged = true;
                     return true;

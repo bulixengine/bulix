@@ -64,6 +64,15 @@ public final class MemoryAndLatencyGate {
             {"showcase", "text"},
     };
 
+    /**
+     * M5-4 のゲート（計画書 §3.7・§4.1）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（{@code V3HeapBreakdownMain} と同じ段の外し方）。
+     * 上限は手で置く（M5-4 ②③ を見送った後の実測の 1.1 倍。{@code -Pgate.update} は基準の表の上限を保つ）。
+     */
+    static final String[][] HEAP_STAGE_RUNS = {
+            {"varied-list-2000", "open"},
+            {"large-list-2000", "open"},
+    };
+
     /** 増分 vs 全再計算の交互 A/B シナリオ: {doc, scenario, warmup, frames, maxIncToFullRatio}。 */
     static final String[][] AB_INC_VS_FULL_RUNS = {
             {"showcase", "hover", "200", "300", "0.90"},
@@ -515,6 +524,17 @@ public final class MemoryAndLatencyGate {
         throw new IllegalStateException("HEAP 出力不正: " + line);
     }
 
+    private static double spawnHeapStages(String cp, String doc, String scenario) throws IOException, InterruptedException {
+        List<String> cmd = List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                "-Denderframe.threads=1", "-Xmx1g", "-cp", cp, MemoryAndLatencyGate.class.getName(),
+                "child", "heapstages", doc, scenario);
+        String line = runChildAndFind(cmd, "HEAPSTAGES ");
+        for (String tok : line.split("\s+")) {
+            if (tok.startsWith("mb=")) return Double.parseDouble(tok.substring(3));
+        }
+        throw new IllegalStateException("HEAPSTAGES 出力不正: " + line);
+    }
+
     private static LatencySample spawnLatency(String cp, String doc, String scenario, String mode, int warmup, int frames)
             throws IOException, InterruptedException {
         List<String> cmd = new ArrayList<>(List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
@@ -565,6 +585,11 @@ public final class MemoryAndLatencyGate {
         com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         if (args.length > 0 && args[0].equals("child")) {
             if (args[1].equals("heap")) runChildHeap(args[2], args[3]);
+            else if (args[1].equals("heapstages")) {
+                holdClasspathJars();
+                double mb = com.nishiyu.enderframelib.common.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
+                System.out.printf(Locale.ROOT, "HEAPSTAGES scenario=%s:%s mb=%.3f%n", args[2], args[3], mb);
+            }
             else if (args[1].equals("latency")) runChildLatency(args[2], args[3], args[4],
                     Integer.parseInt(args[5]), Integer.parseInt(args[6]));
             else throw new IllegalArgumentException("未知の子モード: " + Arrays.toString(args));
@@ -582,6 +607,15 @@ public final class MemoryAndLatencyGate {
             if (!only.isEmpty() && !key.contains(only)) continue;
             double mb = spawnHeap(cp, r[0], r[1]);
             heapMeasured.put(key, mb);
+            System.out.printf(Locale.ROOT, "GATE %-34s %.3f MB%n", key, mb);
+        }
+
+        Map<String, Double> stagesMeasured = new LinkedHashMap<>();
+        for (String[] r : HEAP_STAGE_RUNS) {
+            String key = "heap-stages:" + r[0] + ":" + r[1];
+            if (!only.isEmpty() && !key.contains(only)) continue;
+            double mb = spawnHeapStages(cp, r[0], r[1]);
+            stagesMeasured.put(key, mb);
             System.out.printf(Locale.ROOT, "GATE %-34s %.3f MB%n", key, mb);
         }
 
@@ -643,6 +677,12 @@ public final class MemoryAndLatencyGate {
                 double ceil = Math.max(e.getValue() * (1.0 + DEFAULT_HEAP_SLACK_PCT) + DEFAULT_HEAP_SLACK_MB, e.getValue() + 2.0);
                 sb.append(String.format(Locale.ROOT, "%s | %.3f | %.3f%n", e.getKey(), e.getValue(), ceil));
             }
+            Map<String, BaselineEntry> old = readBaseline(BASELINE);
+            for (var e : stagesMeasured.entrySet()) { // 上限は手で置いた値を保つ（無い行だけ実測の 1.1 倍）
+                BaselineEntry prev = old.get(e.getKey());
+                double ceil = prev != null ? prev.maxAllowed() : Math.ceil(e.getValue() * 11.0) / 10.0;
+                sb.append(String.format(Locale.ROOT, "%s | %.3f | %.3f%n", e.getKey(), e.getValue(), ceil));
+            }
             for (var e : abCur.entrySet()) {
                 double ratio = median(e.getValue()) / median(abBase.get(e.getKey()));
                 sb.append(String.format(Locale.ROOT, "%s | %.4f | %.4f%n", e.getKey(), ratio, abMaxRatio.get(e.getKey())));
@@ -659,6 +699,7 @@ public final class MemoryAndLatencyGate {
 
         Map<String, BaselineEntry> baseline = readBaseline(BASELINE);
         List<String> failures = new ArrayList<>(checkHeap(heapMeasured, baseline));
+        failures.addAll(checkHeap(stagesMeasured, baseline));
         for (var e : abCur.entrySet()) {
             BaselineEntry b = baseline.get(e.getKey());
             double limit = b != null ? b.maxAllowed() : abMaxRatio.get(e.getKey());
