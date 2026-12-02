@@ -200,6 +200,7 @@ class ArchitectureHealthTest {
      * 消した〕、ぼかしの無い外側の影の穴 {@code ItemRaster.drawHardShadow}。段の付いた影の近似 {@code BoxDecorations.shadowLayers} は消した。計画書 §3.5b）。
      * M3e-2（2026-12-02）で 34,602 行へ上げた（+69: 斜めの姿勢の命令の描く範囲〔画素の正方形が局所の範囲を写した四角形に触れる画素。
      * {@code PixelOps.touchSpan}・{@code boundQuad}〕と、塗り・グラデーションの命令の欄。外接矩形の隅でシェーダーを呼ばない。計画書 §3.5b）。
+     * M3e の残りの段（M3e-3〜M3e-6）はこの値を上げない（置き換える経路を消して賄う。超えるなら段の採否と一緒に作者に諮る。計画書 §1.12 決定 BJ ⑥）。
      */
     static final int MAX_L4_LINES = 34_602;
 
