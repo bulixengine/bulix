@@ -7,7 +7,7 @@ EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）�
 
 - これから何をどの順でやるか: [計画書 ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md)
 - 性能の基準値と実測: [BENCHMARK.md](BENCHMARK.md)
-- ブラウザとの差異の台帳: [FIDELITY.md](FIDELITY.md)
+- 対応範囲とブラウザとの差異の台帳: [COVERAGE.md](COVERAGE.md)
 - 規約（言語・コメント・テスト）: [CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ---
@@ -247,7 +247,7 @@ flowchart TD
 - **プロパティの知識は 1 箇所**（`PropertyRegistry`）。
 - **DOM と箱は別物**（レイアウトの入力はボックスツリー）。
 - **描画順は木で決める**（CSS 2.2 付録 E のスタッキングコンテキスト）。描画とヒットテスト（`SceneHitTest`。`DisplayScene` を描画順の逆にたどる）は同じ順序を使う。
-- **差は台帳に書く。** FIDELITY.md・コードの `LIMITATION`・README の "Not supported" の 3 点セット。
+- **差は台帳に書く。** COVERAGE.md の §5・コードの `LIMITATION`・README の "Not supported" の 3 点セット。
 - **同じ処理の 2 つめの入口を作らない。** 入口が使いにくければ入口のほうを直す。
 
 ---
@@ -283,7 +283,7 @@ flowchart TD
   `server/state` → `server` の一方向。
 - `api/` が実装パッケージを参照しない（`ApiBoundaryTest`）。
 - テストのパッケージが本体のパッケージに対応する（WPT の移植ハーネスを除く）。
-- README・CONTRIBUTING・docs の FIDELITY・ARCHITECTURE・BENCHMARK に、消した型の名前が残っていない。
+- README・CONTRIBUTING・docs の COVERAGE・ARCHITECTURE・BENCHMARK に、消した型の名前が残っていない。
 - サーバーのセッション属性を並行マップで持たない（`WebSession` のフィールドに集約）、`EnderFrameScriptingBridge` が
   グローバルな登録簿を持たない、差分の送り方が `dom_mutations` の 1 系統である。
 

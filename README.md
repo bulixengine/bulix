@@ -125,7 +125,7 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 
 ### Browser Fidelity Status
 
-Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest` and `WptReftestRatchetTest` (see [FIDELITY.md](docs/FIDELITY.md)):
+Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest` and `WptReftestRatchetTest` (see [COVERAGE.md](docs/COVERAGE.md)):
 - On the tracked 260-pair WPT reftest subset, **170 pass (65%)**: Flexbox 110/120, Grid 29/80 (46 of the 80 grid pairs are `grid-lanes`, which is out of scope), Text 31/60 (`WptV3BaselineTest`).
 - CSS parsing and computed values: 3,009 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time for shorthands, colors, and keyword-only properties (356 of 2,563 invalid-value cases are dropped as required); values of other properties are not validated yet, and syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
 
@@ -317,7 +317,7 @@ Full details and upgrade steps are in [docs/migration.md](docs/migration.md).
 
 ## Not Supported
 
-Known gaps are documented here so you do not have to discover them by debugging; code-level `LIMITATION` markers and browser-measured differences are tracked in [FIDELITY.md](docs/FIDELITY.md).
+Known gaps are documented here so you do not have to discover them by debugging; code-level `LIMITATION` markers and browser-measured differences are tracked in [COVERAGE.md](docs/COVERAGE.md).
 
 - **Scripting & `MutationObserver` timing.** No JavaScript anywhere. Behaviour is driven from Java (or server-side / reactive `data-*` attributes in the mod). `onclick` is read only as an action name in the mod host, never evaluated as JS. A Java-side `MutationObserver` API is available, with notifications batched and dispatched on tick/frame or manual flush rather than JS microtasks.
 - **HTML parsing in full.** Formatting elements are reconstructed by the adoption agency algorithm, but SVG and MathML elements are parsed without XML namespaces (tag and attribute names stay lower-case, e.g., `viewBox` becomes `viewbox`). Rules from `<style>` and an SVG's own `<style>` apply to presentation properties (`fill`, `stroke`, `opacity`, …), not `:hover`, pseudo-elements, `@container`, or `var()`.
@@ -332,7 +332,7 @@ Known gaps are documented here so you do not have to discover them by debugging;
 - **Compositing on in-world Minecraft surfaces.** Screen-space surfaces (GUI screens, HUDs, standalone windows) composite `opacity < 1`, `filter`, `backdrop-filter`, `mix-blend-mode`, `isolation`, `clip-path`, `mask-image`, and rotated rounded clips via offscreen FBO layers (`url()` SVG references in `filter`/`clip-path` and `rect()`/`xywh()` are not read). On in-world surfaces (blocks, holograms, held items), offscreen FBO compositing is omitted to preserve world depth testing: `opacity` is applied per painted part, `overflow` clipping runs in each element's local transformed space, and flex/grid items paint in document order rather than `order`-modified order.
 - **Borders and outlines in full.** On boxes with `border-radius`, `solid`, `dashed`, and `dotted` borders follow the rounded/elliptical path, while `double`/`groove`/`ridge`/`inset`/`outset` draw solid; where adjacent sides of different colors meet at a rounded corner, color transitions at side width rather than along the diagonal. Outlines do not follow `border-radius` or inline fragment bounds. `inset`/`outset`/`groove`/`ridge` shading is approximated.
 - **Backgrounds in full.** Multiple layers, `url()` images, and `background-size / position / repeat / clip / origin` work on block boxes; inline boxes paint background colors and borders per line fragment without background images. Gradients in non-sRGB color spaces are approximated with 32 linear sRGB segments per stop pair and require the SDF shader. `background-attachment` is always `scroll`.
-- **Box shadows in full.** Blurred `box-shadow` uses a stepped Gaussian-like approximation in the SDF shader (outer blurred shadows cut out the border box; unblurred outer shadows still paint beneath translucent boxes).
+- **Box shadows in full.** Blurred `box-shadow` uses a stepped Gaussian-like approximation in the SDF shader (outer shadows, blurred or not, cut out the border box).
 - **Native form controls.** Controls are rendered by EnderFrameLib (styled after Chromium's light theme) rather than OS native widgets.
 - **Glyph-level fidelity.** Text uses system or `@font-face` fonts without OpenType ligatures; `line-height: normal` ignores fallback font metrics; `font-weight: 500` without a 500 face picks Regular per spec. Line breaking follows UAX #14; BiDi text reorders per fragment (UAX #9) without Arabic contextual shaping or cross-element BiDi reordering. No `contenteditable`; color emoji ignore text `color`.
 - **Media features that need a display.** `color-gamut` is unknown (`false`); `prefers-color-scheme` is `light`; `prefers-reduced-motion` is `no-preference`; `hover` / `pointer` report a mouse; `prefers-contrast` / `forced-colors` report no preference.
@@ -401,13 +401,13 @@ Build outputs stay under each project's `build/`; the published engine modules g
   - [docs/plan/ENGINE_REARCHITECTURE_PLAN.md](docs/plan/ENGINE_REARCHITECTURE_PLAN.md) — The current plan: status, priorities, KPIs, and operating rules (Japanese).
   - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Module layout, layer dependency rules, and architectural ratchets (Japanese).
   - [docs/BENCHMARK.md](docs/BENCHMARK.md) — Benchmark methodology and measured numbers (Japanese).
-  - [docs/FIDELITY.md](docs/FIDELITY.md) — Browser-measured fidelity corpus and divergence ledger (Japanese).
+  - [docs/COVERAGE.md](docs/COVERAGE.md) — Supported HTML elements and CSS properties classified by on-screen interaction, plus the browser-measured fidelity corpus and divergence ledger (Japanese).
 
 ---
 
 ## Contributing & License
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/FIDELITY.md`, and this README.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.md`, and this README.
 
 **License:** Core engine (`:core`, `:core-gl`, `:core-vulkan`, `:core-glfw`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
 

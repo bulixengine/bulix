@@ -198,6 +198,45 @@ class SoftwarePaintCostTest {
         }
     }
 
+    /**
+     * M3e-1: ぼかしの無い外側の影（箱を穴として抜く輪）と、斜めの姿勢（回転・傾き）の近道（領域を画面へ写した四角形の行ごとの区間）で、
+     * 角の丸み・広げる量・ずらし・不透明度・切り抜き・半透明の背景の組み合わせの画素が、近道あり／なしで完全に一致する。
+     */
+    @Test
+    void hardShadowsAndSlantedFillsAreIdenticalWithAndWithoutTheShortcut() {
+        Random rnd = new Random(31);
+        for (int doc = 0; doc < 10; doc++) {
+            StringBuilder d = new StringBuilder("<html><head><style>body{margin:0;background:#" + Integer.toHexString(0x100000 + rnd.nextInt(0xEFFFFF))
+                    + "}.clip{position:absolute;left:300px;top:200px;width:180px;height:150px;overflow:hidden;border-radius:18px}</style></head><body>");
+            for (int i = 0; i < 12; i++) {
+                String r = switch (rnd.nextInt(4)) {
+                    case 0 -> "0";
+                    case 1 -> rnd.nextInt(40) + "px";
+                    case 2 -> rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px " + rnd.nextInt(30) + "px";
+                    default -> "50%";
+                };
+                String t = switch (rnd.nextInt(6)) {
+                    case 0 -> "transform:rotate(" + (rnd.nextInt(360) + rnd.nextInt(100) / 100.0) + "deg);";
+                    case 1 -> "transform:skew(" + (rnd.nextInt(60) - 30) + "deg," + (rnd.nextInt(30) - 15) + "deg);";
+                    case 2 -> "transform:rotate(" + rnd.nextInt(90) + "deg) scale(" + (0.5 + rnd.nextInt(150) / 100.0) + ");";
+                    case 3 -> "transform:rotate(90deg);";
+                    case 4 -> "opacity:" + (0.2 + rnd.nextInt(80) / 100.0) + ";transform:rotate(" + rnd.nextInt(90) + "deg);";
+                    default -> "";
+                };
+                String shadow = rnd.nextInt(3) == 0 ? "" : "box-shadow:" + (rnd.nextInt(21) - 10) + "px " + (rnd.nextInt(21) - 10) + "px 0 "
+                        + (rnd.nextInt(17) - 4) + "px " + rgb(rnd) + ";";
+                String bg = rnd.nextBoolean() ? rgb(rnd) : "transparent";
+                String box = "width:" + (1 + rnd.nextInt(160)) + "px;height:" + (1 + rnd.nextInt(120)) + "px;background:" + bg
+                        + ";border-radius:" + r + ";" + shadow + t;
+                if (i == 11) d.append("<div class=clip><div style=\"margin:10px 0 0 -20px;").append(box).append("\"></div></div>");
+                else d.append("<div style=\"position:absolute;left:").append(rnd.nextInt(500)).append("px;top:").append(rnd.nextInt(360))
+                        .append("px;").append(box).append("\"></div>");
+            }
+            d.append("</body></html>");
+            assertSame("影と斜めの塗り " + doc, items(d.toString(), 640, 480), 640, 480);
+        }
+    }
+
     private static String rgb(Random rnd) {
         return String.format("rgba(%d,%d,%d,%.2f)", rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256), 0.3 + rnd.nextInt(70) / 100.0);
     }

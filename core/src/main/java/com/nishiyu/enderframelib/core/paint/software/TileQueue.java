@@ -18,14 +18,17 @@ final class TileQueue {
     private final Scratch scratch = new Scratch();
     private final Consumer<Op> recycle;
     private final boolean tiled;
+    private final RasterProbe probe;
 
     /**
      * @param recycle 実行し終えた命令を手放す（掴んでいる参照を捨てて置き場へ戻す）。
      * @param tiled   溜めてタイルで実行するか（偽なら命令ごとにその場で全範囲を実行する。比較の基準用。{@link SceneRasterizer.Switches#tiled}）
+     * @param probe   受け付けた命令を渡す診断の口（{@link RasterProbe}）
      */
-    TileQueue(Consumer<Op> recycle, boolean tiled) {
+    TileQueue(Consumer<Op> recycle, boolean tiled, RasterProbe probe) {
         this.recycle = recycle;
         this.tiled = tiled;
+        this.probe = probe;
     }
 
     boolean isEmpty() { return pending.isEmpty(); }
@@ -34,6 +37,7 @@ final class TileQueue {
 
     /** {@code defer} の命令は溜めてタイルで実行。そうでなければ、溜めた分を先に実行してからその場で全範囲を実行（順序を守る）。 */
     void submit(Op op, boolean defer) {
+        probe.op(op);
         if (defer && tiled) {
             if (!pending.isEmpty() && pending.get(0).px != op.px) flush();
             pending.add(op);

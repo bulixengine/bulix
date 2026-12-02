@@ -171,6 +171,37 @@ class GpuBaselineTest {
         assertEquals(0, maxDiff(a, b));
     }
 
+    /**
+     * M3e-1: ぼかしの無い外側の影（σ = 0。辺は被覆率）は GPU の外側の影の命令が受け取り、箱を穴として抜く（透明・半透明の箱の内側に
+     * 影を描かない）。SOFTWARE と最大差 8 以内。
+     */
+    @Test
+    void hardShadowsMatchSoftwareOnTheGpu() {
+        requireGl();
+        String html = "<html><body style='margin:0;background:#fff'>"
+                + "<div style='position:absolute;left:30px;top:30px;width:90px;height:60px;box-shadow:0 0 0 8px #c03'></div>"
+                + "<div style='position:absolute;left:170px;top:30px;width:90px;height:60px;background:rgba(0,0,255,.3);border-radius:14px;"
+                + "box-shadow:6px 4px 0 3px rgba(0,120,0,.7)'></div>"
+                + "<div style='position:absolute;left:310px;top:30px;width:70px;height:70px;border-radius:50%;box-shadow:0 0 0 5px #36c'></div>"
+                + "</body></html>";
+        SoftwareRenderBackend cpu = SoftwareRendering.renderHtml(html, 420, 140, 1f, T0);
+        boolean prev = GpuCoverage.enabled();
+        GpuCoverage.reset();
+        GpuCoverage.enable(true);
+        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(420, 140, 1f)) {
+            SoftwareRendering.renderHtml(html, 420, 140, T0, g);
+            assertTrue(GpuCoverage.accepted(GpuCoverage.Kind.OUTER_SHADOW) >= 3, "GPU が影を受け取る: " + GpuCoverage.declinedHistogram());
+            assertEquals(0, GpuCoverage.declined(GpuCoverage.Kind.OUTER_SHADOW), "影を断らない");
+            Pixmap gl = g.pixmap();
+            assertEquals(0xffffffff, gl.get(75, 60), "透明な箱の内側に影を描かない");
+            int vsCpu = maxDiff(gl, cpu.pixmap());
+            assertTrue(vsCpu <= 8, "GL と SOFTWARE の最大差 " + vsCpu);
+        } finally {
+            GpuCoverage.reset();
+            GpuCoverage.enable(prev);
+        }
+    }
+
     /** 新経路が断る図形（せん断の姿勢）が、実際の GL 描画で「断り」として数えられ、被覆率が 1 を割る。 */
     @Test
     void coverageSeesShapesTheGpuRefuses() {

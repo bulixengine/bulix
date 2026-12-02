@@ -53,7 +53,7 @@ class TileQueueTest {
 
         int[] got = new int[w * h], want = new int[w * h];
         List<Op> recycled = new ArrayList<>();
-        TileQueue q = new TileQueue(recycled::add, true);
+        TileQueue q = new TileQueue(recycled::add, true, new RasterProbe());
         for (int[] s : specs) q.submit(stamp(got, w, s[0], s[1], s[2], s[3], s[4]), true);
         assertEquals(specs.size(), q.size());
         q.flush();
@@ -68,7 +68,7 @@ class TileQueueTest {
         int w = 40, h = 30;
         List<int[]> specs = randomSpecs(w, h, 10, 3);
         int[] got = new int[w * h], want = new int[w * h];
-        TileQueue q = new TileQueue(o -> {}, true);
+        TileQueue q = new TileQueue(o -> {}, true, new RasterProbe());
         for (int[] s : specs) q.submit(stamp(got, w, s[0], s[1], s[2], s[3], s[4]), true);
         q.flush();
         reference(want, w, specs);
@@ -80,7 +80,7 @@ class TileQueueTest {
         int w = 20, h = 20;
         int[] px = new int[w * h];
         List<Op> recycled = new ArrayList<>();
-        TileQueue q = new TileQueue(recycled::add, true);
+        TileQueue q = new TileQueue(recycled::add, true, new RasterProbe());
         q.submit(stamp(px, w, 1, 0, 0, 10, 10), true);
         assertFalse(q.isEmpty());
         q.submit(stamp(px, w, 2, 5, 5, 15, 15), false); // 順序を守るため、先に溜めた分が先に実行される
@@ -95,7 +95,7 @@ class TileQueueTest {
     void switchingTargetFlushesWhatWasQueuedForTheOldTarget() {
         int w = 16, h = 16;
         int[] a = new int[w * h], b = new int[w * h];
-        TileQueue q = new TileQueue(o -> {}, true);
+        TileQueue q = new TileQueue(o -> {}, true, new RasterProbe());
         q.submit(stamp(a, w, 1, 0, 0, 4, 4), true);
         q.submit(stamp(b, w, 2, 0, 0, 4, 4), true); // 描画先が変わる: a への分が先に書かれる
         assertEquals(1, a[0], "古い描画先の分は新しい描画先の命令を溜める前に実行済み");
@@ -108,7 +108,7 @@ class TileQueueTest {
     void discardDropsQueuedWorkWithoutRunningOrRecycling() {
         int[] px = new int[16 * 16];
         List<Op> recycled = new ArrayList<>();
-        TileQueue q = new TileQueue(recycled::add, true);
+        TileQueue q = new TileQueue(recycled::add, true, new RasterProbe());
         q.submit(stamp(px, 16, 1, 0, 0, 4, 4), true);
         q.discard();
         assertTrue(q.isEmpty());

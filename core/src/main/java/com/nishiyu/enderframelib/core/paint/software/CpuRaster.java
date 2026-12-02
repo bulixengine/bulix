@@ -44,6 +44,8 @@ final class CpuRaster {
     private final PixmapPool pool;
     private final DirtyRect dirty = new DirtyRect();
     private final ArrayList<Layer> layers = new ArrayList<>();
+    /** 診断の口（命令は {@link TileQueue}、層の処理はここから渡す）。 */
+    final RasterProbe probe = new RasterProbe();
     /** 根の描画先。CPU が実際に画素を塗るまで確保しない。 */
     private Pixmap root;
     /** いま描いている先（グループの層の中なら、その層）。根を指すときは {@link #root}（未確保なら null）。 */
@@ -243,9 +245,11 @@ final class CpuRaster {
             dirty.reset();
         }
         if (any && spec != null && !spec.filters().isEmpty()) {
+            for (int k = 0; k < spec.filters().size(); k++) probe.layer(RasterProbe.Layer.FILTER, region);
             region = LayerFx.filter(l.pixmap, region, spec.filters(), l.group.map());
         }
         if (any && spec != null && spec.clip() != null) {
+            probe.layer(RasterProbe.Layer.CLIP, region);
             LayerFx.clip(l.pixmap, region, spec.clip(), l.group.pose());
         }
         if (spec != null && spec.hasBackdrop()) {
@@ -254,8 +258,10 @@ final class CpuRaster {
                     spec.clip(), l.group.opacity());
             pool.give(scratch);
             if (area != null) grow(viaGpu ? gpuArea : null, area);
+            probe.layer(RasterProbe.Layer.BACKDROP, area);
         }
         if (any && l.maskPixmap != null) {
+            probe.layer(RasterProbe.Layer.MASK, region);
             LayerFx.mask(l.pixmap, region, l.maskPixmap, l.maskRegion, spec.maskLuminance());
         }
         if (l.maskPixmap != null) {
@@ -267,6 +273,7 @@ final class CpuRaster {
         int[] src = l.pixmap.pixels(), dst = parent.pixels();
         BlendMode blend = spec != null ? spec.blend() : BlendMode.NORMAL;
         if (any) {
+            probe.layer(RasterProbe.Layer.COMPOSITE, region);
             final float groupOpacity = l.group.opacity();
             final int cx0 = region[0], cx1 = region[2];
             final int width = w;

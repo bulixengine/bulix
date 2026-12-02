@@ -107,7 +107,7 @@ public final class SceneRasterizer {
         this.cullOffscreen = switches.cullOffscreen();
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
-        this.queue = new TileQueue(pool::release, switches.tiled());
+        this.queue = new TileQueue(pool::release, switches.tiled(), raster.probe);
         this.retain = new ScrollRetain(route, raster, clips, frame);
     }
 
@@ -414,11 +414,6 @@ public final class SceneRasterizer {
     final OpPool pool = new OpPool();
     final TileQueue queue;
 
-    // 記録時（1 スレッド）だけ使う作業表
-    private final int[] fastDx0 = new int[Fast.MAX], fastDx1 = new int[Fast.MAX], fastDy0 = new int[Fast.MAX], fastDy1 = new int[Fast.MAX];
-    private final int[] fastCol = new int[Fast.MAX];
-    private final int[] roundCol = new int[Fast.MAX_ROUND];
-
     /**
      * 局所の矩形 {@code (bx0,by0)-(bx1,by1)} を姿勢 {@code pose} で写した範囲の画素ごとに {@code shader} を呼び、
      * クリップと不透明度を掛けて重ねる。画素の中心を逆変換した点で評価する。
@@ -439,54 +434,14 @@ public final class SceneRasterizer {
         int[] r = paintRange(pose, bx0, by0, bx1, by1, clip);
         if (r == null) return;
         PixelOps.PaintOp op = pool.acquirePaint();
-        op.nr = 0;
-        op.nRound = 0;
+        op.nRound = 0; op.nq = 0;
         op.px = raster.target().pixels();
         op.w = raster.targetWidth();
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
         op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.fast = fast;
         op.clipped = !clip.parts().isEmpty();
-        boolean axis = fastSolid && fast != null && pose.b() == 0.0 && pose.c() == 0.0;
-        int nr = 0;
-        if (axis) {
-            for (int k = 0; k < fast.n; k++) {
-                int col = fast.color[k] == 0 ? 0 : (opacity < 1f ? SoftShapes.scalePremul(fast.color[k], opacity) : fast.color[k]);
-                if (!deviceRange(pose, clip, op.clipped, fast.rect[4 * k], fast.rect[4 * k + 1], fast.rect[4 * k + 2], fast.rect[4 * k + 3],
-                        col != 0, r[0], r[1], r[2], r[3], nr)) continue;
-                fastCol[nr++] = col;
-            }
-            for (int k = 0; k < fast.nRound; k++) {
-                roundCol[k] = fast.roundColor[k] == 0 ? 0
-                        : (opacity < 1f ? SoftShapes.scalePremul(fast.roundColor[k], opacity) : fast.roundColor[k]);
-            }
-            op.nRound = fast.nRound;
-            System.arraycopy(roundCol, 0, op.roundColor, 0, fast.nRound);
-        }
-        op.nr = nr;
-        System.arraycopy(fastDx0, 0, op.dx0, 0, nr); System.arraycopy(fastDx1, 0, op.dx1, 0, nr);
-        System.arraycopy(fastDy0, 0, op.dy0, 0, nr); System.arraycopy(fastDy1, 0, op.dy1, 0, nr);
-        System.arraycopy(fastCol, 0, op.col, 0, nr);
+        if (fastSolid && fast != null) op.regions(fast, opacity, pose.b() == 0.0 && pose.c() == 0.0);
         queue.submit(op, fast != null);
-    }
-
-    /** 局所の矩形の内側の画素の範囲を作業表の {@code slot} に書く。空なら false。色つきの領域はクリップの被覆率 1 の内側に限る。 */
-    private boolean deviceRange(Matrix2D pose, Clip clip, boolean clipped, float lx0, float ly0, float lx1, float ly1, boolean painting,
-                                int x0, int y0, int x1, int y1, int slot) {
-        if (!(lx1 > lx0) || !(ly1 > ly0)) return false;
-        double ax = pose.applyX(lx0, 0), bx = pose.applyX(lx1, 0);
-        double ay = pose.applyY(0, ly0), by = pose.applyY(0, ly1);
-        double lo = Math.min(ax, bx) + 1e-3, hi = Math.max(ax, bx) - 1e-3;
-        double lo2 = Math.min(ay, by) + 1e-3, hi2 = Math.max(ay, by) - 1e-3;
-        if (clipped && painting) { // クリップの被覆率が 1 と分かっている内側（クリップ自身の判定と同じ比較）
-            lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
-            lo2 = Math.max(lo2, clip.iy0()); hi2 = Math.min(hi2, clip.iy1());
-        }
-        if (hi < lo || hi2 < lo2) return false;
-        int a = Math.max(x0, (int) Math.ceil(lo - 0.5)), b = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
-        int c = Math.max(y0, (int) Math.ceil(lo2 - 0.5)), d = Math.min(y1, (int) Math.floor(hi2 - 0.5) + 1);
-        if (b <= a || d <= c) return false;
-        fastDx0[slot] = a; fastDx1[slot] = b; fastDy0[slot] = c; fastDy1[slot] = d;
-        return true;
     }
 
     /**

@@ -14,6 +14,9 @@ import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 final class PixelOps {
     private PixelOps() {}
 
+    /** 1 行の区間の数の上限（矩形の四角形と、角丸の内側〔軸平行は 1 区間、斜めは十字の 2 帯の四角形〕）。 */
+    static final int MAX_SPANS = Fast.MAX + 2 * Fast.MAX_ROUND;
+
     /** 形の塗り（シェーダー＋近道の領域）の命令。 */
     static final class PaintOp extends Op {
         Matrix2D pose, inv;
@@ -22,35 +25,24 @@ final class PixelOps {
         float opacity;
         Shader shader;
         Fast fast;
-        int nr, nRound;
-        final int[] dx0 = new int[Fast.MAX], dx1 = new int[Fast.MAX], dy0 = new int[Fast.MAX], dy1 = new int[Fast.MAX], col = new int[Fast.MAX];
+        /** 軸平行の姿勢の角丸の内側の数と色（行ごとの区間は {@link #roundRow}）。 */
+        int nRound;
         final int[] roundColor = new int[Fast.MAX_ROUND];
+        /** 近道の領域（被覆率 1 の内側の局所の矩形）を画面へ写した四角形（頂点 4 つの x, y）と色（0 は飛ばす）。姿勢によらない。 */
+        int nq;
+        final double[] quad = new double[8 * MAX_SPANS];
+        final int[] quadColor = new int[MAX_SPANS];
 
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
-            boolean any = nr > 0 || nRound > 0;
+            boolean any = nRound > 0 || nq > 0;
             for (int y = ay0; y < ay1; y++) {
                 double dy = y + 0.5;
                 if (!any) {
                     paintPixels(px, w, y, dy, ax0, ax1, inv, clip, clipped, opacity, shader);
                     continue;
                 }
-                // この行の「塗りだけ／飛ばす」区間 [a, b) と色 c（0 は飛ばす）
-                int ns = 0;
-                for (int k = 0; k < nr; k++) {
-                    if (y < dy0[k] || y >= dy1[k]) continue;
-                    s.a[ns] = dx0[k]; s.b[ns] = dx1[k]; s.c[ns] = col[k]; ns++;
-                }
-                for (int k = 0; k < nRound; k++) {
-                    if (roundRow(pose, inv, clip, clipped && roundColor[k] != 0, dy, ax0, ax1, fast, k, s.a, s.b, ns, s.out)) {
-                        s.c[ns] = roundColor[k]; ns++;
-                    }
-                }
-                for (int i = 1; i < ns; i++) { // 開始位置の昇順（区間は多くて数個）
-                    int a = s.a[i], b = s.b[i], c = s.c[i], j = i - 1;
-                    while (j >= 0 && s.a[j] > a) { s.a[j + 1] = s.a[j]; s.b[j + 1] = s.b[j]; s.c[j + 1] = s.c[j]; j--; }
-                    s.a[j + 1] = a; s.b[j + 1] = b; s.c[j + 1] = c;
-                }
+                int ns = rowSpans(y, dy, ax0, ax1, s);
                 int cur = ax0;
                 int base = y * w;
                 for (int i = 0; i < ns; i++) {
@@ -66,6 +58,85 @@ final class PixelOps {
                 }
                 if (cur < ax1) paintPixels(px, w, y, dy, cur, ax1, inv, clip, clipped, opacity, shader);
             }
+        }
+        /** 行 y の「塗りだけ／飛ばす」区間 [s.a, s.b) と色 s.c（0 は飛ばす）を開始位置の昇順で書き、数を返す（外は画素ごとに評価。診断も同じ区間で数える）。 */
+        int rowSpans(int y, double dy, int ax0, int ax1, Scratch s) {
+            int ns = 0;
+            for (int k = 0; k < nRound; k++) {
+                if (roundRow(pose, inv, clip, clipped && roundColor[k] != 0, dy, ax0, ax1, fast, k, s.a, s.b, ns, s.out)) {
+                    s.c[ns] = roundColor[k]; ns++;
+                }
+            }
+            for (int k = 0; k < nq; k++) {
+                if (quadRow(k, dy, ax0, ax1, s.a, s.b, ns)) { s.c[ns] = quadColor[k]; ns++; }
+            }
+            for (int i = 1; i < ns; i++) { // 開始位置の昇順（区間は多くて数個）
+                int a = s.a[i], b = s.b[i], c = s.c[i], j = i - 1;
+                while (j >= 0 && s.a[j] > a) { s.a[j + 1] = s.a[j]; s.b[j + 1] = s.b[j]; s.c[j + 1] = s.c[j]; j--; }
+                s.a[j + 1] = a; s.b[j + 1] = b; s.c[j + 1] = c;
+            }
+            return ns;
+        }
+
+        /**
+         * 近道の領域を命令に写す。矩形は姿勢によらず画面の四角形にする。角丸の内側は、軸平行の姿勢なら行ごとに円の区間を解き
+         * （{@link #roundRow}）、斜めの姿勢なら角の丸みの分だけ縮めた十字の 2 帯の四角形にする（重なりは同じ色なので構わない）。
+         */
+        void regions(Fast fast, float opacity, boolean axis) {
+            for (int k = 0; k < fast.n; k++) {
+                quad(fast.rect[4 * k], fast.rect[4 * k + 1], fast.rect[4 * k + 2], fast.rect[4 * k + 3], fast.color[k], opacity);
+            }
+            if (axis) {
+                for (int k = 0; k < fast.nRound; k++) roundColor[k] = scaled(fast.roundColor[k], opacity);
+                nRound = fast.nRound;
+                return;
+            }
+            for (int k = 0; k < fast.nRound; k++) {
+                float x0 = fast.rb[5 * k], y0 = fast.rb[5 * k + 1], x1 = fast.rb[5 * k + 2], y1 = fast.rb[5 * k + 3], e = fast.rb[5 * k + 4];
+                float r = SoftShapes.maxOf(fast.rr[k]);
+                quad(x0 + e, y0 + r + e, x1 - e, y1 - r - e, fast.roundColor[k], opacity);
+                if (r > 0f) quad(x0 + r + e, y0 + e, x1 - r - e, y1 - e, fast.roundColor[k], opacity);
+            }
+        }
+
+        private void quad(float x0, float y0, float x1, float y1, int color, float opacity) {
+            if (!(x1 > x0) || !(y1 > y0)) return;
+            int o = 8 * nq;
+            corner(o, x0, y0); corner(o + 2, x1, y0); corner(o + 4, x1, y1); corner(o + 6, x0, y1);
+            quadColor[nq++] = scaled(color, opacity);
+        }
+
+        private static int scaled(int color, float opacity) { return color == 0 || opacity >= 1f ? color : SoftShapes.scalePremul(color, opacity); }
+
+        private void corner(int o, float x, float y) { quad[o] = pose.applyX(x, y); quad[o + 1] = pose.applyY(x, y); }
+
+        /**
+         * 四角形 {@code k} が高さ {@code dy} の行で画素の中心を含む区間を {@code a[ns], b[ns]} に書く。無ければ false。端から 1e-3 内側
+         * （縦も横も）の中心だけを数える。色つきの領域はクリップの被覆率 1 の内側に限る（クリップ自身の判定と同じ比較）。
+         */
+        private boolean quadRow(int k, double dy, int x0, int x1, int[] a, int[] b, int ns) {
+            int o = 8 * k;
+            double top = Math.min(Math.min(quad[o + 1], quad[o + 3]), Math.min(quad[o + 5], quad[o + 7]));
+            double bottom = Math.max(Math.max(quad[o + 1], quad[o + 3]), Math.max(quad[o + 5], quad[o + 7]));
+            if (dy < top + 1e-3 || dy > bottom - 1e-3) return false;
+            double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+            for (int i = 0; i < 4; i++) {
+                int j = (i + 1) & 3;
+                double ax = quad[o + 2 * i], ay = quad[o + 2 * i + 1], bx = quad[o + 2 * j], by = quad[o + 2 * j + 1];
+                if ((dy < ay) == (dy < by)) continue; // 辺が行の高さを跨がない（凸なので跨ぐ辺は 0 か 2）
+                double x = ax + (dy - ay) * (bx - ax) / (by - ay);
+                lo = Math.min(lo, x); hi = Math.max(hi, x);
+            }
+            lo += 1e-3; hi -= 1e-3;
+            if (clipped && quadColor[k] != 0) {
+                if (dy < clip.iy0() || dy > clip.iy1()) return false;
+                lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
+            }
+            if (hi < lo) return false;
+            int s = Math.max(x0, (int) Math.ceil(lo - 0.5)), e = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
+            if (e <= s) return false;
+            a[ns] = s; b[ns] = e;
+            return true;
         }
     }
 

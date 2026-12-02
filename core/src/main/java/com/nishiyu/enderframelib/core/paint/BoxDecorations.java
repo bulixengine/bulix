@@ -731,31 +731,6 @@ public final class BoxDecorations {
         return out;
     }
 
-    /** ぼかしを近似する層 1 枚。{@code grow} は影の形を外へ広げる量（負なら内へ）、{@code color} はその層の色。 */
-    public record ShadowLayer(float grow, int color) {}
-
-    /**
-     * ぼかしを同じ色の層の重ね塗りで近似する。ぼかし半径 b の影は形の辺の前後 b の幅で透明から影の色へ変わるので、
-     * 辺を −b から +b まで均等にずらした層を重ね、全部が重なる内側で影の色の不透明度になるように各層の不透明度を決める。
-     *
-     * LIMITATION(制約): ガウスぼかしではなく段の付いた近似。README の "Not supported" に対応。
-     */
-    public static List<ShadowLayer> shadowLayers(Shadow shadow) {
-        int alpha = shadow.color() >>> 24;
-        int rgb = shadow.color() & 0x00FFFFFF;
-        if (shadow.blur() <= 0) return List.of(new ShadowLayer(0, shadow.color()));
-        int n = Math.clamp(Math.round(shadow.blur() / 2f), 2, 6);
-        // n 枚重ねて元の不透明度になる 1 枚の不透明度（完全に不透明だと段が出ないので上限を少し下げる）
-        double target = Math.min(alpha / 255.0, 0.96);
-        int layerAlpha = Math.clamp((int) Math.round((1 - Math.pow(1 - target, 1.0 / n)) * 255), 1, 255);
-        List<ShadowLayer> out = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
-            float grow = shadow.blur() - 2 * shadow.blur() * i / (n - 1);
-            out.add(new ShadowLayer(grow, (layerAlpha << 24) | rgb));
-        }
-        return out;
-    }
-
     /** 括弧の外の空白で分ける（{@code rgba(0, 0, 0, .5)} を 1 語に保つ）。 */
     static List<String> splitTopLevelWhitespace(String s) {
         List<String> out = new ArrayList<>();

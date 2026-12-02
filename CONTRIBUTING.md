@@ -34,7 +34,7 @@
 | 公開 API（`api/` パッケージ）の Javadoc | **英語** |
 | 内部実装のコメント・Javadoc | **日本語**（既存コードに合わせる） |
 | `README.md`・`NOTICE`・公開されるドキュメント | **英語** |
-| `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.md`・`BENCHMARK.md`・`FIDELITY.md`・計画書） | **日本語** |
+| `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.md`・`BENCHMARK.md`・`COVERAGE.md`・計画書） | **日本語** |
 | コミットメッセージ | 件名は英語（Conventional Commits）、本文は日本語でよい |
 
 `api/` を英語にしているのは、このライブラリに対してコンパイルする他 Mod の
@@ -96,7 +96,7 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 `::first-line` などの疑似要素は照合しない、未対応の擬似クラス（`:user-valid` など）はセレクタごと無効、
 `ch` / `ex` / `cap` / `ic` の近似と楕円の角は小さい方の半径の円弧、transform は translate / scale / rotate だけを
 固定の順で、動画は Windows 専用。
-忠実度コーパスで測れる差は FIDELITY.md の「既知の差異」がフェーズ別に持つ。
+忠実度コーパスで測れる差は COVERAGE.md の §5「既知の差異」がフェーズ別に持つ。
 
 ---
 
@@ -222,7 +222,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   エンジンに通し、ブラウザで測った期待値
   （`core/src/test/resources/fidelity/expected/`）と突き合わせる。
   幾何（x / y / w / h）は ±0.5px、描画順の列（z）は完全一致。列の定義と
-  コーパスを書くときの約束は [FIDELITY.md](docs/FIDELITY.md) の「仕組み」にある。
+  コーパスを書くときの約束は [COVERAGE.md](docs/COVERAGE.md) の §5「仕組み」にある。
   計算値の列（`opacity` / `transform` / `color` など）はケースの
   `data-fidelity-properties` か `<meta name="fidelity-properties" content="...">` で宣言する。
   空白を含む値はダンプで二重引用符に包む（`color="rgb(10, 20, 30)"`）。
@@ -248,7 +248,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   （`DOMParser` と innerHTML）が組んだ木を書き出したもの。パーサの出力を期待値にしない。
 
   一致しない差異は `core/src/test/resources/fidelity/known-divergences.txt` と
-  [FIDELITY.md](docs/FIDELITY.md) の**両方**に同じキー（`case#id.field`）で書く
+  [COVERAGE.md](docs/COVERAGE.md) の §5 の**両方**に同じキー（`case#id.field`）で書く
   （前者に書いて後者に書き忘れるとテストが落ちる）。
   **台帳に無い差異は回帰として落ち、台帳にあるのに一致した差異も「台帳が古い」として
   落ちる。** 差異を 1 つ埋めたら、同じコミットで台帳の行・コードの `LIMITATION`・
@@ -287,7 +287,7 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   描画時に丸めてはいけない（送り幅が変わって測定と合わなくなる）。
 - **Chrome の実測と比べるテスト**（`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・`ToggleBaselineTest`・
   `FieldsetLegendChromeParityTest`）はシステムの書体で組むので Windows でだけ走る。期待値は Chrome（Windows）で採った値で、
-  エンジンの出力を期待値にしない。一覧は [FIDELITY.md](docs/FIDELITY.md) の「コーパスの外でブラウザと突き合わせているもの」。
+  エンジンの出力を期待値にしない。一覧は [COVERAGE.md](docs/COVERAGE.md) の §5「コーパスの外でブラウザと突き合わせているもの」。
 - サーバー側のライフサイクル（ログアウト・ディメンション移動・サーバー停止で
   static マップが空に戻るか）は `gametest/WebScreenGameTest` が
   `./gradlew :mod:runGameTestServer` で検証する。

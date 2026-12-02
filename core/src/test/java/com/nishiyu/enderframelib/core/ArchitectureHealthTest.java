@@ -195,8 +195,11 @@ class ArchitectureHealthTest {
      * 導いた値でなく届かないので取り下げた（決定 R。M0 前と比べた削減は MOD の旧レンダラの撤去〔M3a〕の分。シーンの型は表示項目の列と描画用の木を
      * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。M3d-1（2026-12-02）で 34,463 行へ上げた（+468: シーンをスクロールの窓と帯だけ組む
      * 規則 {@code SceneWindows}・窓の値・窓の外のチャンクをその場で組む口 {@code UnbuiltSource} と、窓の外を読む読み手の移し替え。計画書 §3.5a）。
+     * M3e-1（2026-12-02）で 34,533 行へ上げた（+71: 描画の素因数の診断の口〔状態機械 {@code RasterProbe}。OFF と ON〕と、描くのと数えるのが
+     * 同じ行の区間を使う {@code PixelOps.PaintOp.rowSpans}、近道の矩形の領域を姿勢によらない四角形に〔軸平行の専用の経路 {@code deviceRange} は
+     * 消した〕、ぼかしの無い外側の影の穴 {@code ItemRaster.drawHardShadow}。段の付いた影の近似 {@code BoxDecorations.shadowLayers} は消した。計画書 §3.5b）。
      */
-    static final int MAX_L4_LINES = 34_463;
+    static final int MAX_L4_LINES = 34_533;
 
     @Test
     void l4CodeStaysWithinBudget() throws IOException {
@@ -441,6 +444,8 @@ class ArchitectureHealthTest {
                 "software/ItemRaster")) {
             out.add(main + "core/paint/" + c + ".java");
         }
+        // M3e-1: 描画の素因数の診断の口（状態は OFF と ON の 2 つ。描画器ごと）
+        out.add(main + "core/paint/software/RasterProbe.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");

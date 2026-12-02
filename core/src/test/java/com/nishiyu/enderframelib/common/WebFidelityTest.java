@@ -45,7 +45,7 @@ public class WebFidelityTest {
 
     private static final Path EXPECTED_DIR = Path.of("core/src/test/resources/fidelity/expected");
     private static final Path LEDGER = Path.of("core/src/test/resources/fidelity/known-divergences.txt");
-    private static final Path FIDELITY_DOC = Path.of("docs/FIDELITY.md");
+    private static final Path FIDELITY_DOC = Path.of("docs/COVERAGE.md");
 
     @Test
     public void testEngineMatchesBrowserExceptKnownDivergences() {
@@ -106,12 +106,12 @@ public class WebFidelityTest {
             if (!regressions.isEmpty()) {
                 sb.append("台帳に無い差異（回帰）:\n");
                 regressions.forEach(r -> sb.append("  ").append(r).append('\n'));
-                sb.append("意図した差なら ").append(LEDGER).append(" と FIDELITY.md に追記する。\n");
+                sb.append("意図した差なら ").append(LEDGER).append(" と COVERAGE.md の §5 に追記する。\n");
             }
             if (!staleLedgerRows.isEmpty()) {
                 sb.append("台帳が古い（差が解消済み）:\n");
                 staleLedgerRows.forEach(r -> sb.append("  ").append(r).append('\n'));
-                sb.append("該当行を ").append(LEDGER).append(" と FIDELITY.md から削除する。\n");
+                sb.append("該当行を ").append(LEDGER).append(" と COVERAGE.md の §5 から削除する。\n");
             }
             fail(sb.toString());
         }
@@ -136,12 +136,12 @@ public class WebFidelityTest {
         }
     }
 
-    /** 台帳の各項目が FIDELITY.md にも書かれていること（軸 4 の 3 点セットのうち 2 点）。 */
+    /** 台帳の各項目が COVERAGE.md の §5 にも書かれていること（軸 4 の 3 点セットのうち 2 点）。 */
     @Test
     public void testEveryLedgerRowIsDocumented() throws IOException {
         String doc = Files.readString(FIDELITY_DOC, StandardCharsets.UTF_8);
         for (String key : readLedger().keySet()) {
-            assertTrue(doc.contains(key), key + " が FIDELITY.md に書かれていない");
+            assertTrue(doc.contains(key), key + " が COVERAGE.md の §5 に書かれていない");
         }
     }
 
