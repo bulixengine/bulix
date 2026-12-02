@@ -109,16 +109,23 @@ final class ItemRaster {
         }, Fast.PURE);
     }
 
+    /** 箱の塗りの種類。項目はどれか 1 つで、{@link #fillOf} だけが決める（影は影の形 {@code ShadowShape} を持つ項目だけ）。 */
+    enum Fill { COLOR, GRADIENT, OUTER_SHADOW, HARD_SHADOW, INSET_SHADOW }
+
+    static Fill fillOf(PaintItem el) {
+        ShadowShape s = el.shadowShape();
+        if (s != null) return s.inset() ? Fill.INSET_SHADOW : el.shadowBlur() > 0f ? Fill.OUTER_SHADOW : Fill.HARD_SHADOW;
+        return el.shaderGradient() != null ? Fill.GRADIENT : Fill.COLOR;
+    }
+
     void drawBackground(PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
                                 Resolved res, Clip clip, float opacity) {
         float x0 = el.x(), y0 = el.y(), x1 = el.x() + el.width(), y1 = el.y() + el.height();
-        ShaderGradient gradient;
-        if (el.shadowBlur() > 0f) {
-            drawShadow(el, anim, rx, ry, res, clip, opacity);
-        } else if ((gradient = el.shaderGradient()) != null) {
-            backend.drawGradient(gradient, el.shapeShiftX(), el.shapeShiftY(), x0, y0, x1, y1, rx, ry, res, clip, opacity);
-        } else {
-            backend.fillRoundRect(res.pose(), x0, y0, x1, y1, rx, ry, anim.bgColor(), clip, opacity);
+        Fill kind = fillOf(el);
+        switch (kind) {
+            case COLOR -> backend.fillRoundRect(res.pose(), x0, y0, x1, y1, rx, ry, anim.bgColor(), clip, opacity);
+            case GRADIENT -> backend.drawGradient(el.shaderGradient(), el.shapeShiftX(), el.shapeShiftY(), x0, y0, x1, y1, rx, ry, res, clip, opacity);
+            case OUTER_SHADOW, HARD_SHADOW, INSET_SHADOW -> drawShadow(kind, el, anim, rx, ry, res, clip, opacity);
         }
     }
 
@@ -182,8 +189,9 @@ final class ItemRaster {
     /**
      * ぼかした影。要素の矩形は影が消える所までの広さで、外側の影はそこから {@link BoxDecorationPainter#SHADOW_REACH} ×
      * ぼかし半径だけ内側が影の形、箱そのものは影を抜く穴。内側の影は穴の外を塗る。濃さはガウスぼかし（標準偏差 = 半径 / 2）。
+     * ぼかしの無い外側の影は {@link #drawHardShadow}。{@code kind} は {@link #fillOf} の影の 3 つのどれか（影の形は必ずある）。
      */
-    private void drawShadow(PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
+    private void drawShadow(Fill kind, PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
                             Resolved res, Clip clip, float opacity) {
         int color = anim.bgColor();
         if ((color >>> 24) == 0) return;
@@ -195,10 +203,9 @@ final class ItemRaster {
         ShadowShape shape = el.shadowShape();
         // 穴の形は命令の基準の座標なので、項目の基準のずれを足す（{@link ShadowShape#offset} と同じ式。形を作らない。M3b-4.30f）
         float sdx = el.shapeShiftX(), sdy = el.shapeShiftY();
-        final float hx0 = shape != null ? shape.x0() + sdx : 0f, hy0 = shape != null ? shape.y0() + sdy : 0f;
-        final float hx1 = shape != null ? shape.x1() + sdx : 0f, hy1 = shape != null ? shape.y1() + sdy : 0f;
+        final float hx0 = shape.x0() + sdx, hy0 = shape.y0() + sdy, hx1 = shape.x1() + sdx, hy1 = shape.y1() + sdy;
 
-        if (shape != null && shape.inset()) {
+        if (kind == Fill.INSET_SHADOW) {
             float[] hrx = GpuAttempt.shapeRx(shape);
             float[] hry = GpuAttempt.shapeRy(shape);
             if (GpuAttempt.insetShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, rx, ry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
@@ -213,31 +220,54 @@ final class ItemRaster {
             return;
         }
 
+        if (kind == Fill.HARD_SHADOW) {
+            drawHardShadow(qx0, qy0, qx1, qy1, rx, ry, shape, sdx, sdy, color, pm, scale, res, clip, opacity);
+            return;
+        }
         ShapeGeometry.OuterShadow os = ShapeGeometry.outerShadow(qx0, qy0, qx1, qy1, blur, rx, ry);
         if (os == null) return;
         float sx0 = os.sx0(), sy0 = os.sy0(), sx1 = os.sx1(), sy1 = os.sy1();
         float[] srx = os.srx(), sry = os.sry();
-        float[] hrx = null, hry = null;
-        if (shape != null) {
-            hrx = GpuAttempt.shapeRx(shape);
-            hry = GpuAttempt.shapeRy(shape);
-        }
-        final float[] holeRx = hrx, holeRy = hry;
+        final float[] holeRx = GpuAttempt.shapeRx(shape), holeRy = GpuAttempt.shapeRy(shape);
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
         // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 距離を測らずに飛ばす（M3b-4.27。カードの影は面積の
-        // ほとんどが穴で、画素ごとに 2 つの距離を測っていた）。穴が無ければシェーダーが純粋なだけの印
-        Fast fast = Fast.PURE;
-        if (shape != null) {
-            fast = new Fast();
-            fast.roundRect(hx0, hy0, hx1, hy1, holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
-        }
+        // ほとんどが穴で、画素ごとに 2 つの距離を測っていた）
+        Fast fast = new Fast();
+        fast.roundRect(hx0, hy0, hx1, hy1, holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry), sigma);
             if (a <= 0f) return 0;
-            if (shape != null) {
-                float hole = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, holeRx, holeRy), scale);
-                a *= 1f - hole;
-            }
+            a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, holeRx, holeRy), scale);
+            return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
+        }, fast);
+    }
+
+    /**
+     * ぼかしの無い外側の影: 影の形 {@code q}（角丸 {@code rx, ry}）から穴（箱そのもの）を抜いた輪。辺は被覆率で滑らかにする（GPU も同じ。σ = 0）。
+     * 描くときの単位（docs/COVERAGE.md §2）: 穴の被覆率 1 の内側は飛ばし、影の形の被覆率 1 の内側のうち穴の外接矩形の外の帯（上下左右）は
+     * 行ごとに埋め、残り（影の縁と穴の縁）だけを画素ごとに評価する。
+     */
+    private void drawHardShadow(float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry, ShadowShape shape, float sdx, float sdy,
+                                int color, int pm, float scale, Resolved res, Clip clip, float opacity) {
+        // e: 被覆率が 1（または 0）と言える余白。Fast.roundRect が角丸の内側に取るのと同じ 0.5px＋3e-3（半画素＋丸めの余裕）
+        float m = 1f / Math.max(scale, 0.01f), e = 0.5f * m + 3e-3f;
+        float hx0 = shape.x0() + sdx, hy0 = shape.y0() + sdy, hx1 = shape.x1() + sdx, hy1 = shape.y1() + sdy;
+        float[] hrx = GpuAttempt.shapeRx(shape), hry = GpuAttempt.shapeRy(shape);
+        if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0 - m, qy0 - m, qx1 + m, qy1 + m, qx0, qy0, qx1, qy1, rx, ry, 0f,
+                shape, sdx, sdy, color, clip, opacity)) return;
+        final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
+        Fast fast = new Fast();
+        fast.roundRect(hx0, hy0, hx1, hy1, hrx, hry, 0.5f * m + 1e-3f, 0);
+        float in = Math.max(SoftShapes.maxOf(crx), SoftShapes.maxOf(cry)) + e;
+        float ix0 = qx0 + in, ix1 = qx1 - in, iy0 = qy0 + in, iy1 = qy1 - in, ox0 = hx0 - e, ox1 = hx1 + e, oy0 = hy0 - e, oy1 = hy1 + e;
+        fast.rect(ix0, iy0, ix1, Math.min(iy1, oy0), pm);
+        fast.rect(ix0, Math.max(iy0, oy1), ix1, iy1, pm);
+        fast.rect(ix0, Math.max(iy0, oy0), Math.min(ix1, ox0), Math.min(iy1, oy1), pm);
+        fast.rect(Math.max(ix0, ox1), Math.max(iy0, oy0), ix1, Math.min(iy1, oy1), pm);
+        backend.paint(res.pose(), qx0 - m, qy0 - m, qx1 + m, qy1 + m, clip, opacity, (lx, ly) -> {
+            float a = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, qx0, qy0, qx1, qy1, crx, cry), scale);
+            if (a <= 0f) return 0;
+            a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, hrx, hry), scale);
             return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
         }, fast);
     }

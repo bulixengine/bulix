@@ -353,8 +353,9 @@ public final class ShaderSources {
                     int cs = abs(dd.y) >= abs(dd.x) - 1e-3 ? (dd.y < 0.0 ? 0 : 2) : (dd.x > 0.0 ? 1 : 3);
                     col = color(cs);
                 } else if (op == 3) {
-                    // 外側の影: 影の形を σ でぼかし、穴（箱そのもの）があれば抜く
-                    a = blurredEdge(sdRR(vLocal, extF4(0), extF4(10), extF4(14)), extF(8));
+                    // 外側の影: 影の形を σ でぼかし（σ = 0 はぼかさず、辺を被覆率で滑らかにする）、穴（箱そのもの）があれば抜く
+                    float sdS = sdRR(vLocal, extF4(0), extF4(10), extF4(14));
+                    a = extF(8) <= 0.0 ? cover(sdS, vScale) : blurredEdge(sdS, extF(8));
                     if (a <= 0.0) discard;
                     if ((EF_REC_I(uPrI, (vSlot + 1) * 32 + 9) & 1) != 0) a *= 1.0 - cover(sdRR(vLocal, extF4(4), extF4(18), extF4(22)), vScale);
                 } else if (op == 4) {

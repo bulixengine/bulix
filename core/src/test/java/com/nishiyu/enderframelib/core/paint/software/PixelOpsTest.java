@@ -41,7 +41,7 @@ class PixelOpsTest {
             PixelOps.PaintOp op = new PixelOps.PaintOp();
             op.px = px; op.w = W; op.x0 = x0; op.y0 = y0; op.x1 = x1; op.y1 = y1;
             op.pose = Matrix2D.IDENTITY; op.inv = Matrix2D.IDENTITY; op.clip = openClip(); op.clipped = false;
-            op.opacity = opacity; op.shader = shader; op.nr = 0; op.nRound = 0;
+            op.opacity = opacity; op.shader = shader; op.nq = 0; op.nRound = 0;
             op.run(x0, y0, x1, y1, new Scratch());
             assertArrayEquals(ref, px, "round " + round);
         }

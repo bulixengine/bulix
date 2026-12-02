@@ -272,11 +272,8 @@ public final class BoxDecorationPainter {
 
     /**
      * 外側の影（{@code inset} でないもの）。リストの先頭が最前面なので後ろから描き、箱の背景より下に置く。
-     * 影の形は箱をオフセットだけずらして広がりだけ膨らませた角丸矩形で、ぼかしは層の重ね塗りで近似する
-     * （{@link BoxDecorations#shadowLayers}）。部品の id は {@code <id>_shadow_<番号>}。
-     *
-     * LIMITATION(制約): ぼかしのない外側の影は箱の下全体に塗るので、背景が透明・半透明の箱では箱の内側にも影が見える
-     * （ブラウザは影を枠線ボックスの外だけに描く）。ぼかした影は箱の形を穴として抜く。README の "Not supported" に対応。
+     * 影の形は箱をオフセットだけずらして広がりだけ膨らませた角丸矩形。ぼかしの有無によらず 1 枚の板で、箱そのもの（枠線ボックス）を
+     * 穴として抜く（§7.1.1: 外側の影は枠線ボックスの外だけに描く）。部品の id は {@code <id>_shadow_<番号>}。
      */
     void drawOuterShadows(OpList elements, SceneLayer box, String id, List<BoxDecorations.Shadow> shadows,
                                   Corners radii, ClipRect clip, float fontHVal, float ox, float oy) {
@@ -286,39 +283,24 @@ public final class BoxDecorationPainter {
         for (int i = shadows.size() - 1; i >= 0; i--) {
             BoxDecorations.Shadow s = shadows.get(i);
             if (s.inset()) continue;
-            if (s.blur() > 0) {
-                // ぼかしは 1 枚の板に任せ、シェーダーが辺からの距離で滑らかに減衰させる（層の重ね塗りは段が見えた）。
-                // 板は影の形から「ぼかしが消える所まで」広げた矩形で、形の角丸は広がりの分だけ変える
-                float reach = SHADOW_REACH * s.blur();
-                float grow = s.spread() + reach;
-                float w = box.w + 2 * grow, h = box.h + 2 * grow;
-                if (w <= 0 || h <= 0) continue;
-                Corners r = grow(radii, s.spread());
-                ItemProps blurEvents = events.copy();
-                blurEvents.shadowBlur(s.blur());
-                // 影は箱の外だけに出す（背景が透明・半透明の箱の内側に透けないよう、箱の形を穴として抜く）
-                blurEvents.shadowShape(new ShadowShape(false, bounds.px(), bounds.py(), bounds.px() + box.w, bounds.py() + box.h,
-                        radii.topLeft(), radii.topRight(), radii.bottomRight(), radii.bottomLeft(),
-                        radii.topLeftV(), radii.topRightV(), radii.bottomRightV(), radii.bottomLeftV()));
-                addElement(elements, ElementType.RECT,
-                        bounds.px() + s.offsetX() - grow, bounds.py() + s.offsetY() - grow, w, h, "", 0, s.color(), blurEvents,
-                        r.topLeft(), 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                        new RenderMeta(clip, r, null, fontHVal, ox, oy, 1, false), PaintSupport.partKey(box, PaintParts.shadow(n)));
-                n++;
-                continue;
-            }
-            for (BoxDecorations.ShadowLayer layer : BoxDecorations.shadowLayers(s)) {
-                float grow = s.spread() + layer.grow();
-                float w = box.w + 2 * grow, h = box.h + 2 * grow;
-                if (w <= 0 || h <= 0) continue;
-                // 広がりは角の丸みも同じだけ変える（丸みの無い角は角のまま。§7.1.1）
-                Corners r = grow(radii, grow);
-                addElement(elements, ElementType.RECT,
-                        bounds.px() + s.offsetX() - grow, bounds.py() + s.offsetY() - grow, w, h, "", 0, layer.color(), events,
-                        r.topLeft(), 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
-                        new RenderMeta(clip, r, null, fontHVal, ox, oy, 1, false), PaintSupport.partKey(box, PaintParts.shadow(n)));
-                n++;
-            }
+            // ぼかしはシェーダーが辺からの距離で滑らかに減衰させる。板は影の形から「ぼかしが消える所まで」広げた矩形
+            // （ぼかしが 0 なら影の形そのもの）で、形の角丸は広がりの分だけ変える（丸みの無い角は角のまま。§7.1.1）
+            float reach = SHADOW_REACH * s.blur();
+            float grow = s.spread() + reach;
+            float w = box.w + 2 * grow, h = box.h + 2 * grow;
+            if (w <= 0 || h <= 0) continue;
+            Corners r = grow(radii, s.spread());
+            ItemProps shadowEvents = events.copy();
+            shadowEvents.shadowBlur(s.blur());
+            // 影は箱の外だけに出す（背景が透明・半透明の箱の内側に透けないよう、箱の形を穴として抜く）
+            shadowEvents.shadowShape(new ShadowShape(false, bounds.px(), bounds.py(), bounds.px() + box.w, bounds.py() + box.h,
+                    radii.topLeft(), radii.topRight(), radii.bottomRight(), radii.bottomLeft(),
+                    radii.topLeftV(), radii.topRightV(), radii.bottomRightV(), radii.bottomLeftV()));
+            addElement(elements, ElementType.RECT,
+                    bounds.px() + s.offsetX() - grow, bounds.py() + s.offsetY() - grow, w, h, "", 0, s.color(), shadowEvents,
+                    r.topLeft(), 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
+                    new RenderMeta(clip, r, null, fontHVal, ox, oy, 1, false), PaintSupport.partKey(box, PaintParts.shadow(n)));
+            n++;
         }
     }
 

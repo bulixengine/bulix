@@ -59,6 +59,9 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }
+    /** 診断の口（状態は OFF と ON。{@link RasterProbe}）。 */
+    RasterProbe probe() { return raster.raster.probe; }
+
     @Override public float devicePixelRatio() { return raster.dpr; }
 
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化）。 */

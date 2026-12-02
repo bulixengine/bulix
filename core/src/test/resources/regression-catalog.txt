@@ -80,6 +80,7 @@ e626eb7 | CpuFallbackOfRareShapesTest#cpuFallbackShapeKeepsTheDrawingOrderBetwee
 M3d | SceneWindowTest#scrolledFramesPaintTheSamePixelsAsTheFullyBuiltList, ScrollIndexReuseTest#sceneRemainsImmutableAndCulledHitTestMatchesLinearAcrossScrolls | スクロールの窓（M3d-1）の実装の途中で、組んでいないチャンクを下に持つチャンクを FlowChunk == で丸ごと使い回し、中のスクロールコンテナの層が窓の照合を通らずに前の窓のまま残った（帯を越えてスクロールした行が描かれなかった）。窓の外を下に持つチャンクは丸ごと使い回さず、層ごとに受けた窓を照らす
 M3d | SceneWindowTest#scrolledFramesPaintTheSamePixelsAsTheFullyBuiltList, SceneDamageTest#rowsOfAScrolledContainerAreComparedAtTheirScrolledPosition | スクロールの窓（M3d-1）の実装の途中で、要求の無いフレーム（スクロール量を直に書いた・滑らかなスクロールが進んだ）は窓が動いたかを見ずに戻り、見えている行が組まれなかった。EngineView#flushInvalidation が要求の有無より先に窓を見る
 M3d | MotionCullingTest#offscreenOnlyChangeStartsTheTransitionEvenWithNothingToRepaint, MotionCullingTest#offscreenTargetChangeStartsTheTransitionWhenItHappens | スクロールの窓（M3d-1）の実装の途中で、補間を宣言した行を窓の外で組まず、見えない行の補間が目標の変わったフレームに始まらなかった（見えたときに遅れて始まる）。部分木に補間の宣言があるチャンクは窓の外でも組む
+M3e | SoftwarePaintCostTest#hardShadowsAndSlantedFillsAreIdenticalWithAndWithoutTheShortcut, GpuBaselineTest#hardShadowsMatchSoftwareOnTheGpu, DeclarationRewriteTest#rewritesHoldAsTheDocumentSays, PaintCostFormulaTest#pixelCountsFollowTheFormulas | ぼかしの無い外側の影（box-shadow: 0 0 0 10px）を箱を広げた矩形の塗りで描いたので、背景が透明・半透明の箱の内側に影が見えた（仕様は枠線ボックスの外だけ。ぼかした影は穴を抜いていた）。描画の素因数の式（箱の下を重ね塗りする画素 (w−2)(h−2)）で見つけた。M3e-1 でぼかした影と同じ板にして箱を穴として抜く（ItemRaster#drawHardShadow。GPU は σ = 0）
 
 # --- ヒットテスト ---
 §6-95, T2 | HitTestFrameClockTest#animatedElementIsHitWhereItWasDrawnAtTheFrameTime | ヒットテストが描画と別の時計（壁時計）でアニメーションを評価し、当たる位置が見えている位置とずれた

@@ -106,7 +106,7 @@ class CpuRasterPartsTest {
     @Test
     void scratchSizedForEveryRegionAndMaxOf() {
         Scratch s = new Scratch();
-        assertEquals(Fast.MAX + Fast.MAX_ROUND, s.a.length);
+        assertEquals(Fast.MAX + 2 * Fast.MAX_ROUND, s.a.length, "斜めの姿勢は角丸の内側を十字の 2 帯の四角形にする（PixelOps.MAX_SPANS）");
         assertEquals(2, s.out.length);
         assertEquals(0f, SoftShapes.maxOf(new float[]{-1, -2}));
         assertEquals(3f, SoftShapes.maxOf(new float[]{1, 3, 2}));

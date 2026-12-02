@@ -22,7 +22,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
   - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, or Vulkan. GPU backends and the GLFW window (`:core-glfw`) are discovered through `ServiceLoader`.
-- **A subset of web standards** (this is not a browser; see [FIDELITY.md](../docs/FIDELITY.md) for known divergences):
+- **A subset of web standards** (this is not a browser; see [COVERAGE.md](../docs/COVERAGE.md) for supported elements and properties and known divergences):
   - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout is incomplete on the current layout path and is being rebuilt (Phase M3c). Coverage is partial: on a 260-pair subset of WPT reftests, **170 pass (65%)**: flexbox 110/120, grid 29/80 (46 of the grid pairs are the out-of-scope `grid-lanes`), text 31/60 (tracked by `WptV3BaselineTest`). For parsing and computed values, 3,009 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; shorthands, colors, and keyword-only properties are validated at parse time, other properties not yet).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
   - CSS `@keyframes` and `transition` animations.
@@ -244,4 +244,4 @@ System fonts: the first start scans the OS font folders (opening every font file
 
 - [BENCHMARK.md](../docs/BENCHMARK.md): Measured numbers, conditions, and how to reproduce them (Japanese).
 - [ARCHITECTURE.md](../docs/ARCHITECTURE.md): Module layout, layers, and the mechanical checks that guard them (Japanese).
-- [FIDELITY.md](../docs/FIDELITY.md): Ledger of known differences from browsers, with measured cases.
+- [COVERAGE.md](../docs/COVERAGE.md): Supported HTML elements and CSS properties, classified by how they interact on screen, plus the ledger of known differences from browsers.
