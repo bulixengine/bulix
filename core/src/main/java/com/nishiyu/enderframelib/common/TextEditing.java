@@ -303,17 +303,4 @@ public final class TextEditing {
     private static int startOfLine(String text, int caret) {
         return caret == 0 ? 0 : text.lastIndexOf('\n', caret - 1) + 1;
     }
-
-    /** 文字列中の {@code at} が属する行の番号（0 起点）と行頭からの列。 */
-    public static int[] rowAndColumn(String text, int at) {
-        int row = 0, start = 0;
-        int limit = Math.min(at, text.length());
-        for (int i = 0; i < limit; i++) {
-            if (text.charAt(i) == '\n') {
-                row++;
-                start = i + 1;
-            }
-        }
-        return new int[]{row, limit - start};
-    }
 }

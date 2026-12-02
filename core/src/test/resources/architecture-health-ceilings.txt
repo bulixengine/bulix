@@ -16,7 +16,7 @@ core/src/main/java/com/nishiyu/enderframelib/core/dom/node/HtmlDocument.java | 7
 core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/MarkdownParser.java | 604
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 837
 core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorationPainter.java | 799
-core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 985
+core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 846
 core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 878
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 787
 core/src/main/java/com/nishiyu/enderframelib/core/paint/model/ClipShape.java | 733

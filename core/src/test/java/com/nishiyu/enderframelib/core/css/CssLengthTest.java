@@ -35,7 +35,6 @@ class CssLengthTest {
         assertTrue(CssLength.isKeyword(CssLength.parse("garbage", b), CssLength.KW_OTHER));
         assertTrue(CssLength.isPercent(CssLength.parse("50%", b)));
         long px = CssLength.parse("12px", b);
-        assertTrue(CssLength.isPixels(px));
         assertEquals(12f, CssLength.pixels(px));
         assertEquals(px, CssLength.px(12f));
         assertFalse(CssLength.isAuto(px));

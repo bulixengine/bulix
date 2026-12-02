@@ -25,9 +25,4 @@ public final class LayoutUnit {
         if (!(Math.abs(v) < EXACT_LIMIT)) return v;
         return Math.round(v * SCALE) / (float) SCALE;
     }
-
-    /** 格子の倍数で、かつ厳密に足せる大きさか。 */
-    public static boolean isOnGrid(float v) {
-        return Math.abs(v) < EXACT_LIMIT && v * SCALE == Math.rint(v * SCALE);
-    }
 }

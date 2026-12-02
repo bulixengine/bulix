@@ -203,6 +203,14 @@ public final class ShaderSources {
             float cover(float sd, float scale) {
                 return clamp(0.5 - sd * scale, 0.0, 1.0);
             }
+            // 枠線の辺の継ぎ目: 一番近い辺の色 near と次に近い辺の色 far を、継ぎ目からの距離 dist で混ぜる（事前乗算で。CPU の
+            // SoftShapes.joinPremul と同じ式）。0.5 / scale 以上離れれば near そのもの
+            vec4 joinMix(vec4 near, vec4 far, float dist, float scale) {
+                float t = 0.5 + dist * scale;
+                if (t >= 1.0) return near;
+                vec4 m = mix(vec4(far.rgb * far.a, far.a), vec4(near.rgb * near.a, near.a), t);
+                return m.a > 0.0 ? vec4(m.rgb / m.a, m.a) : vec4(0.0);
+            }
             // 影のぼかし（ガウスの縁を誤差関数で）。従来のシェーダーと同じ近似
             float erfcf(float x) {
                 float z = abs(x);
@@ -350,8 +358,9 @@ public final class ShaderSources {
                     a = cover(dist - cr.z, vScale) * (cr.w > 0.0 ? 1.0 - cover(dist - cr.w, vScale) : 1.0);
                     if (a <= 0.0) discard;
                     vec2 dd = vLocal - cr.xy;
-                    int cs = abs(dd.y) >= abs(dd.x) - 1e-3 ? (dd.y < 0.0 ? 0 : 2) : (dd.x > 0.0 ? 1 : 3);
-                    col = color(cs);
+                    bool vert = abs(dd.y) >= abs(dd.x);
+                    int cs = vert ? (dd.y < 0.0 ? 0 : 2) : (dd.x > 0.0 ? 1 : 3), co = vert ? (dd.x > 0.0 ? 1 : 3) : (dd.y < 0.0 ? 0 : 2);
+                    col = joinMix(color(cs), color(co), abs(abs(dd.y) - abs(dd.x)) * 0.70710678, vScale);
                 } else if (op == 3) {
                     // 外側の影: 影の形を σ でぼかし（σ = 0 はぼかさず、辺を被覆率で滑らかにする）、穴（箱そのもの）があれば抜く
                     float sdS = sdRR(vLocal, extF4(0), extF4(10), extF4(14));
@@ -403,17 +412,22 @@ public final class ShaderSources {
                     float innerCov = innerEmpty ? 0.0 : cover(sdRR(vLocal, inner, half4(32), half4(36)), vScale);
                     a *= 1.0 - innerCov;
                     if (a <= 0.0) discard;
-                    // 一番近い辺（幅で割った距離が最小）の色。幅 0 の辺は飛ばす
+                    // 一番近い辺（幅で割った距離が最小）の色。幅 0 の辺は飛ばす。継ぎ目の両側 0.5 画素は次に近い辺の色と混ぜる
                     float d[4] = float[4](vLocal.y - rect.y, rect.z - vLocal.x, rect.w - vLocal.y, vLocal.x - rect.x);
-                    int side = -1;
-                    float best = 3.4e38;
+                    int side = -1, next = -1;
+                    float best = 3.4e38, second = 3.4e38;
                     for (int s = 0; s < 4; s++) {
                         if (widths[s] <= 0.0) continue;
                         float v = d[s] / widths[s];
-                        if (v < best) { best = v; side = s; }
+                        if (v < best) { second = best; next = side; best = v; side = s; } else if (v < second) { second = v; next = s; }
                     }
                     if (side < 0) discard;
                     col = color(side);
+                    if (next >= 0) {
+                        float wa = widths[side], wb = widths[next];
+                        float g = ((side ^ next) & 1) != 0 ? length(vec2(1.0 / wa, 1.0 / wb)) : 1.0 / wa + 1.0 / wb;
+                        col = joinMix(col, color(next), (second - best) / g, vScale);
+                    }
                     if ((strokeFlags & 2) != 0) {
                         // 破線・点線: 中心線に沿った位相で on/off（丸なら点）
                         vec4 t44 = extF4(0), t47 = extF4(12);

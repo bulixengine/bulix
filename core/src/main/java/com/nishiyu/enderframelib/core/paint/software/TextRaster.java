@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 
 import com.nishiyu.enderframelib.core.paint.emit.Clip;
-import com.nishiyu.enderframelib.core.paint.emit.ClipPart;
 import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 import com.nishiyu.enderframelib.core.paint.emit.ShapeGeometry;
 
@@ -27,8 +26,6 @@ import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -275,7 +272,7 @@ final class TextRaster {
             if (col < 0 || row < 0 || col >= g.width() || row >= g.height()) return 0;
             float cov = GlyphCache.strokeCoverage(g.coverageAt(col, row), half);
             return cov <= 0f ? 0 : SoftShapes.scalePremul(pm, cov);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 
     void blitStrokeTransformed(GlyphBitmap g, float ox, float oy, float s, Matrix2D pose, float half, int pm, Clip clip, float opacity) {
@@ -284,7 +281,7 @@ final class TextRaster {
             float col = (lx - ox) * s - g.left() - 0.5f, row = (ly - oy) * s + g.top() - 0.5f;
             float cov = GlyphCache.strokeCoverage(GlyphCache.sampleRaw(g, col, row), half);
             return cov <= 0f ? 0 : SoftShapes.scalePremul(pm, cov);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 
     void drawGlyphs(String text, float[] positions, OutlineFontFace face, FontStyle style, float x, float baseline,
@@ -369,7 +366,7 @@ final class TextRaster {
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
             return SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 
     /** カラー字形（COLR）を、レイヤーごとの色で下から重ねて描く。レイヤーの被覆率は通常の字形と同じ経路（GL でも CPU でも）を通る。 */
@@ -406,7 +403,7 @@ final class TextRaster {
             if (col < 0 || row < 0 || col >= g.width() || row >= g.height()) return 0;
             int cov = g.coverageAt(col, row);
             return cov == 0 ? 0 : SoftShapes.scalePremul(pm, cov / 255f);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 
     /** 被覆率 0..255 → 色（{@code covLutColor} の事前乗算を {@code cov/255} 倍したもの）。同じ色の字が続く間は再利用（命令が参照するので上書きしない）。 */
@@ -471,6 +468,6 @@ final class TextRaster {
             float col = (lx - ox) * s - g.left() - 0.5f, row = (ly - oy) * s + g.top() - 0.5f;
             float cov = GlyphCache.sampleCoverage(g, col, row);
             return cov <= 0f ? 0 : SoftShapes.scalePremul(pm, cov);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 }

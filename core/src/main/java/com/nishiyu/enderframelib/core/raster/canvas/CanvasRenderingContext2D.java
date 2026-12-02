@@ -345,12 +345,6 @@ public final class CanvasRenderingContext2D {
         path.lineTo(m.applyX(x, y), m.applyY(x, y));
     }
 
-    public void quadraticCurveTo(double cx, double cy, double x, double y) {
-        if (!finite(cx, cy) || !finite(x, y)) return;
-        Matrix2D m = state.transform;
-        path.quadTo(m.applyX(cx, cy), m.applyY(cx, cy), m.applyX(x, y), m.applyY(x, y));
-    }
-
     public void bezierCurveTo(double c1x, double c1y, double c2x, double c2y, double x, double y) {
         if (!finite(c1x, c1y) || !finite(c2x, c2y) || !finite(x, y)) return;
         Matrix2D m = state.transform;
@@ -390,11 +384,6 @@ public final class CanvasRenderingContext2D {
         path.append(tmp, m, true);
     }
 
-    /** 現在のパスのコピー（デバイス座標）。 */
-    public Path2D currentPath() {
-        return new Path2D(path);
-    }
-
     // ------------------------------------------------------------------ 塗りと線
 
     public void fill() {
@@ -424,13 +413,6 @@ public final class CanvasRenderingContext2D {
     public void fillRect(double x, double y, double w, double h) {
         if (!finite(x, y) || !finite(w, h) || w == 0 || h == 0) return;
         fillPolys(new Path2D().rect(x, y, w, h).flatten(state.transform, FLATTEN_TOLERANCE), false, state.fillStyle);
-    }
-
-    public void strokeRect(double x, double y, double w, double h) {
-        if (!finite(x, y) || !finite(w, h)) return;
-        if (w == 0 && h == 0) return;
-        double scale = Math.max(1e-6, state.transform.meanScale());
-        strokeUser(new Path2D().rect(x, y, w, h).flatten(Matrix2D.IDENTITY, FLATTEN_TOLERANCE / scale), state.strokeStyle);
     }
 
     /** 変換した矩形の領域を透明にする（クリップは効く）。 */

@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.*;
 
-import com.nishiyu.enderframelib.core.css.CssParser.CssTokenizer;
 import com.nishiyu.enderframelib.core.css.CssParser.MediaEnvironment;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
@@ -17,16 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /**
  * W1 の値モデル（指定値 → 算出値、CSS 全域キーワード、var()、アットルール）を固定する。
@@ -415,7 +407,7 @@ public class ValueModelTest {
     }
 
     private static Map<String, String> decls(String declarations) {
-        return new LinkedHashMap<>(CssTokenizer.parseDeclarations(declarations));
+        return new LinkedHashMap<>(declarationsOf(declarations));
     }
 
     private static StyleSheet sheet(String uaCss, String authorCss) {
@@ -423,5 +415,15 @@ public class ValueModelTest {
         sheet.rules.addAll(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR).rules);
         sheet.rules.sort(StyleRule::compareSpecificity);
         return sheet;
+    }
+
+    /** 宣言ブロックの本文をプロパティ → 値に（本番の {@link CssSyntax#parseDeclarationList}。{@code !important} は値に残す）。 */
+    private static Map<String, String> declarationsOf(String body) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (var d : CssSyntax.parseDeclarationList(body)) {
+            out.remove(d.name());
+            out.put(d.name(), d.important() ? d.valueText() + " !important" : d.valueText());
+        }
+        return out;
     }
 }

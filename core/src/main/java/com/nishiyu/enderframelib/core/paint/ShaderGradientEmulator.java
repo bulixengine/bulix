@@ -18,15 +18,6 @@ public final class ShaderGradientEmulator {
         return Float.isNaN(t) ? null : Gradients.lerpPremultiplied(s.color0(), s.color1(), t);
     }
 
-    /**
-     * {@link #colorOf(ShaderGradient, float, float)} の箱詰めなし版。範囲の外で捨てられる点は 0 を返す
-     * （描画側は「捨てる」と「透明」を区別しない）。
-     */
-    public static int colorOfOrZero(ShaderGradient s, float x, float y) {
-        float t = position(s, x, y);
-        return Float.isNaN(t) ? 0 : Gradients.lerpPremultiplied(s.color0(), s.color1(), t);
-    }
-
     /** 勾配 1 つぶんの定数を先に畳んだ評価器（画素ごとに呼ぶ側向け）。結果は {@link #colorOfOrZero} とビットまで同じ。 */
     public static Prepared prepare(ShaderGradient s) {
         return new Prepared(s, 0f, 0f);

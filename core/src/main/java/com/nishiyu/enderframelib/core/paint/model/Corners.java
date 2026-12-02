@@ -60,11 +60,6 @@ public record Corners(int topLeft, int topRight, int bottomRight, int bottomLeft
         return new float[]{topLeft, topRight, bottomRight, bottomLeft};
     }
 
-    /** 縦の半径（左上・右上・右下・左下の順）。 */
-    public float[] toFloatArrayV() {
-        return new float[]{topLeftV, topRightV, bottomRightV, bottomLeftV};
-    }
-
     public static Corners fromArray(int[] arr) {
         if (arr == null || arr.length == 0) return ZERO;
         if (arr.length == 1) return all(arr[0]);

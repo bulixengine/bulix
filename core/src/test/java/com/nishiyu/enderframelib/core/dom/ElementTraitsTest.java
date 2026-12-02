@@ -35,8 +35,6 @@ class ElementTraitsTest {
         assertTrue(ElementTraits.isValueControl("select"));
         assertTrue(ElementTraits.isValueControl("textarea"));
         assertFalse(ElementTraits.isValueControl("button"), "button は value 同期の対象外");
-        assertTrue(ElementTraits.isTextEntryTag("input"));
-        assertFalse(ElementTraits.isTextEntryTag("select"));
         assertTrue(ElementTraits.isGauge("meter"));
         assertTrue(ElementTraits.isGauge("progress"));
         assertFalse(ElementTraits.isGauge("input"));
@@ -44,9 +42,6 @@ class ElementTraitsTest {
 
     @Test
     void replacedSizingSets() {
-        for (String t : List.of("input", "select", "progress")) assertTrue(ElementTraits.isControlSizedByContent(t), t);
-        for (String t : List.of("textarea", "button", "img", "meter", "")) assertFalse(ElementTraits.isControlSizedByContent(t), t);
-        assertFalse(ElementTraits.isControlSizedByContent(null));
         for (String t : List.of("img", "canvas", "svg")) assertTrue(ElementTraits.isBuiltinReplacedImage(t), t);
         for (String t : List.of("video", "iframe", "picture", "input")) assertFalse(ElementTraits.isBuiltinReplacedImage(t), t);
         for (String t : List.of("img", "canvas", "svg", "video", "iframe")) assertTrue(ElementTraits.isBuiltinReplacedMedia(t), t);
@@ -58,15 +53,6 @@ class ElementTraitsTest {
 
     @Test
     void behaviorSets() {
-        assertTrue(ElementTraits.hasOpaqueContent("textarea"));
-        assertTrue(ElementTraits.hasOpaqueContent("svg"));
-        assertFalse(ElementTraits.hasOpaqueContent("input"));
-        assertFalse(ElementTraits.hasOpaqueContent(null));
-        for (String t : List.of("ol", "fieldset", "details", "textarea", "svg", "select", "button")) {
-            assertTrue(ElementTraits.blocksInlineRunFolding(t), t);
-        }
-        assertFalse(ElementTraits.blocksInlineRunFolding("div"));
-        assertFalse(ElementTraits.blocksInlineRunFolding(null));
         for (String t : List.of("button", "select", "summary")) assertTrue(ElementTraits.isClickActivated(t), t);
         assertFalse(ElementTraits.isClickActivated("a"));
 
@@ -90,14 +76,6 @@ class ElementTraitsTest {
         assertFalse(ElementTraits.isRangeInput(el("input", "type", "text")));
         assertFalse(ElementTraits.isRangeInput(el("div", "type", "range")));
         assertFalse(ElementTraits.isRangeInput(null));
-        assertTrue(ElementTraits.selectsImageCandidates("img"));
-        assertTrue(ElementTraits.selectsImageCandidates("picture"));
-        assertFalse(ElementTraits.selectsImageCandidates("canvas"));
-        assertTrue(ElementTraits.isFallbackSizedMedia("video"));
-        assertTrue(ElementTraits.isFallbackSizedMedia("iframe"));
-        assertFalse(ElementTraits.isFallbackSizedMedia("img"));
-        for (String t : List.of("textarea", "select", "option")) assertTrue(ElementTraits.contentTextAffectsMeasure(t), t);
-        assertFalse(ElementTraits.contentTextAffectsMeasure("input"));
     }
 
     @Test

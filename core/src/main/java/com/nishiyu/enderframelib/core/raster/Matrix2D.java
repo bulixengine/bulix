@@ -68,11 +68,6 @@ public record Matrix2D(double a, double b, double c, double d, double e, double 
         return b * x + d * y + f;
     }
 
-    /** 平行移動だけの変換か。 */
-    public boolean isTranslation() {
-        return a == 1 && b == 0 && c == 0 && d == 1;
-    }
-
     /** 長さの平均的な拡大率（{@code sqrt(|det|)}）。 */
     public double meanScale() {
         return Math.sqrt(Math.abs(determinant()));

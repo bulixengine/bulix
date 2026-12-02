@@ -4,12 +4,9 @@ import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.model.CssKeywords;
-import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
-import java.util.regex.Pattern;
 
 /**
  * レイアウト全体で共有する定数と、文字列まわりの小さな共通処理。
@@ -58,30 +55,6 @@ public final class LayoutMetrics {
 
     public static int numericWeight(ComputedStyle style) {
         return style.facts().fontWeight;
-    }
-
-    /**
-     * {@code text-transform} を適用する。
-     */
-    public static String applyTextTransform(String text, ComputedStyle style) {
-        if (text == null || text.isEmpty()) return text;
-        return switch (style.typed().inherited.textTransform) {
-            case UPPERCASE -> text.toUpperCase(java.util.Locale.ROOT);
-            case LOWERCASE -> text.toLowerCase(java.util.Locale.ROOT);
-            case CAPITALIZE -> capitalizeWords(text);
-            case NONE -> text;
-        };
-    }
-
-    private static String capitalizeWords(String text) {
-        StringBuilder sb = new StringBuilder(text.length());
-        boolean atWordStart = true;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            sb.append(atWordStart ? Character.toUpperCase(c) : c);
-            atWordStart = Character.isWhitespace(c);
-        }
-        return sb.toString();
     }
 
     /**

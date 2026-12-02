@@ -23,9 +23,9 @@ import org.junit.jupiter.api.Test;
 class PaintCostFormulaTest {
     static int pos(int x) { return Math.max(0, x); }
 
-    /** 角丸の内側（行ごとに埋める領域）が四隅で欠ける画素の数。半径 {@code r} だけで決まる（{@link Fast#roundSpan} の規則を閉じた式にしたもの）。 */
+    /** 角丸の内側（行ごとに埋める領域）が四隅で欠ける画素の数。半径 {@code r} だけで決まる（形の値 {@link Ring} の円の角の行ごとの区間の規則を閉じた式にしたもの）。 */
     static long cornerLoss(int r) {
-        double e = 0.503; // 被覆率 1 と言える内側の余白（0.5 画素＋丸めの余裕。Fast.roundRect の reach＋2e-3）
+        double e = 0.503; // 被覆率 1 と言える内側の余白（0.5 画素＋丸めの余裕。Ring.margin）
         long lost = 0;
         for (int j = 1; j + 0.5 < r; j++) {
             double dyc = r - (j + 0.5), rd = r - e;
@@ -57,12 +57,57 @@ class PaintCostFormulaTest {
         return m(Unit.FILL_ROW, row, Unit.FILL_SHADED, area - row);
     }
 
-    /** 角丸の枠線（外の半径 r、幅 b）: 1 命令。直線の帯を行ごとに埋め、内側（半径 r−b の角丸）を飛ばす。 */
+    /**
+     * 角丸の枠線（外の半径 r、幅 b）: 1 命令（形の値の輪。M3e-3）。輪の行ごとの区間 {@link #ringRows} を埋め、内側（半径 r−b の角丸）を飛ばす。
+     */
     static Map<Unit, Long> ring(int w, int h, int b, int r) {
         long area = (long) (w + 2 * b + 2) * (h + 2 * b + 2);
-        long row = 2L * pos(b - 2) * (w + h + 4L * b - 4L * r - 4);
+        long row = ringRows(w, h, b, r);
         long skip = (long) pos(w - 2) * pos(h - 2) - cornerLoss(pos(r - b));
         return m(Unit.FILL_ROW, row, Unit.FILL_SKIPPED, skip, Unit.FILL_SHADED, area - row - skip);
+    }
+
+    /**
+     * 角丸の枠線（4 辺とも幅 b・同じ色、外の半径 r、内の半径 r−b。整数の位置・等倍）の行ごとに埋める画素の数。4 辺が同じ色なので単色の輪:
+     * 外形 W = w+2b・H = h+2b の行 {@code ly = y + 0.5} ごとに、外の角丸の被覆率 1 の内側（縁と円から余白 e = 0.503 内側）から、穴の縁が届く
+     * 範囲（内の角丸の縁と円から e 外側）を抜いた区間。区間の両端から 1e-3 内側に中心がある画素を数える。
+     */
+    static long ringRows(int w, int h, int b, int r) {
+        double e = 0.5f + 3e-3f, W = w + 2.0 * b, H = h + 2.0 * b;
+        long n = 0;
+        for (int y = 0; y < H; y++) {
+            double ly = y + 0.5;
+            double[] core = circleSpan(0, 0, W, H, r, ly, -e);
+            if (core == null) continue;
+            double[] reach = circleSpan(b, b, W - b, H - b, r - b, ly, e);
+            if (reach == null) { n += count(core[0], core[1]); continue; }
+            n += count(core[0], Math.min(core[1], reach[0])) + count(Math.max(core[0], reach[1]), core[1]);
+        }
+        return n;
+    }
+
+    /** 区間 {@code [lo, hi]} の両端から 1e-3 内側に中心がある画素の数。 */
+    static long count(double lo, double hi) {
+        if (!(hi > lo)) return 0;
+        return Math.max(0, (long) Math.floor(hi - 1e-3 - 0.5) + 1 - (long) Math.ceil(lo + 1e-3 - 0.5));
+    }
+
+    /**
+     * 円の角（半径 r）の角丸矩形の行 {@code ly} の区間。{@code g < 0} なら縁から −g 内側（被覆率 1）、{@code g > 0} なら縁から g 外側
+     * （被覆率が 0 でない所）。無ければ null。
+     */
+    static double[] circleSpan(double x0, double y0, double x1, double y1, double r, double ly, double g) {
+        if (g < 0 ? ly < y0 - g || ly > y1 + g : ly <= y0 - g || ly >= y1 + g) return null;
+        double xl = x0 - g, xr = x1 + g, cy = ly < (y0 + y1) / 2 ? y0 + r : y1 - r;
+        boolean corner = ly < (y0 + y1) / 2 ? ly < y0 + r : ly > y1 - r;
+        if (r > (g < 0 ? -g : 0) && corner) {
+            double rd = r + g, q = rd * rd - (ly - cy) * (ly - cy);
+            if (q < 0) return g < 0 ? null : new double[]{x0 + r, x1 - r};
+            xl = x0 + r - Math.sqrt(q);
+            xr = x1 - r + Math.sqrt(q);
+            if (g < 0) { xl = Math.max(xl, x0 - g); xr = Math.min(xr, x1 + g); }
+        }
+        return xl <= xr ? new double[]{xl, xr} : null;
     }
 
     /** 外の影（ぼかし s、広がり 0）＋背景: 影は箱を 1.5s 広げた範囲の 1 命令で、箱の内側を飛ばす。 */

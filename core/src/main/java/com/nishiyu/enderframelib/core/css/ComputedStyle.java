@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.css.model.Overflow;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -140,36 +139,12 @@ public final class ComputedStyle {
     /** キーワードだけを値に取るプロパティの初期値（型付き。そうでなければ null）。 */
     static Object initialKeywordOf(int id) { return CssPropertyId.INITIAL_KEYWORDS[id]; }
     static boolean isInheritedId(int id) { return CssPropertyId.INHERITED[id]; }
-    static boolean isShorthandId(int id) { return CssPropertyId.SHORTHAND[id]; }
 
     public Overflow overflowX() { return style.facts.overflowX; }
     public Overflow overflowY() { return style.facts.overflowY; }
     public int containment() { return style.facts.containment; }
-    public boolean skipsContents() { return style.facts.contentVisibilityHidden; }
     public boolean isContentVisibilityAuto() { return style.facts.contentVisibilityAuto; }
     public boolean usesViewportUnits() { return style.facts.usesViewportUnits; }
-    /** {@code box-sizing: border-box} か。 */
-    public boolean isBorderBox() { return style.facts.borderBox; }
-
-    public float containIntrinsicWidthPx(float rootW, float rootH, float rememberedPx) {
-        return resolveContainIntrinsic(style.rare.containIntrinsicWidth, rootW, rootH, rememberedPx);
-    }
-
-    public float containIntrinsicHeightPx(float rootW, float rootH, float rememberedPx) {
-        return resolveContainIntrinsic(style.rare.containIntrinsicHeight, rootW, rootH, rememberedPx);
-    }
-
-    private float resolveContainIntrinsic(String raw, float rootW, float rootH, float rememberedPx) {
-        if (raw == null || raw.isBlank()) return Float.NaN;
-        String s = raw.trim();
-        if (s.length() > 4 && s.regionMatches(true, 0, "auto", 0, 4) && Character.isWhitespace(s.charAt(4))) {
-            if (!Float.isNaN(rememberedPx)) return Math.max(0f, rememberedPx);
-            s = s.substring(4).trim();
-        }
-        if (s.isEmpty() || "none".equalsIgnoreCase(s) || s.indexOf('%') >= 0) return Float.NaN;
-        float px = LengthResolver.parseDim(s, 0f, rootW, rootH, fontSizePx(), rootFontSizePx());
-        return px >= 0f ? px : Float.NaN;
-    }
 
     public Map<String, String> customProperties() {
         Map<String, String> c = customProperties;
@@ -190,27 +165,6 @@ public final class ComputedStyle {
 
     public Object derivedFacts() { return derivedFacts; }
     public void derivedFacts(Object facts) { this.derivedFacts = facts; }
-
-    public void carryDerivedFrom(ComputedStyle previous) {
-        if (previous == null || previous == this || derivedFacts != null) return;
-        Object carried = previous.derivedFacts;
-        if (carried != null && style.sameNonInherited(previous.style)) derivedFacts = carried;
-    }
-
-    public com.nishiyu.enderframelib.core.text.model.FontFace peekFace(
-            com.nishiyu.enderframelib.core.text.model.FontResolver resolver, long generation) {
-        CachedFace c = cachedFace;
-        return c != null && c.resolver == resolver && c.generation == generation ? c.face : null;
-    }
-
-    public void cacheFace(com.nishiyu.enderframelib.core.text.model.FontResolver resolver, long generation,
-                          com.nishiyu.enderframelib.core.text.model.FontFace face) {
-        CachedFace last = LAST_FACE;
-        if (last == null || last.resolver != resolver || last.generation != generation || last.face != face) {
-            LAST_FACE = last = new CachedFace(resolver, generation, face);
-        }
-        this.cachedFace = last;
-    }
 
     public <T> T paintMemo(Object key, Function<Object, T> compute) { return paintMemoInternal(key, compute, null); }
     public <T> T paintMemoSelf(Object key, Function<ComputedStyle, T> compute) { return paintMemoInternal(key, null, compute); }
@@ -256,41 +210,6 @@ public final class ComputedStyle {
         return a == b || (a != null && b != null && a.style.equals(b.style));
     }
 
-    public boolean hasLayoutAffectingDiffFrom(ComputedStyle other) {
-        return other == null || StyleDiff.hasLayoutDiff(style, other.style);
-    }
-
-    /** 0 = NONE, 1 = NON_INHERITED, 2 = INHERITED。 */
-    public int classifyPropagationFrom(ComputedStyle previous) {
-        if (previous == null) return 2;
-        if (this == previous) return 0;
-        Style o = previous.style;
-        if (!style.inherited.equals(o.inherited) || !style.inheritedPaint.equals(o.inheritedPaint)
-                || !Objects.equals(style.custom, o.custom)) return 2;
-        if (!style.box.equals(o.box) || !style.visual.equals(o.visual) || !style.flexGrid.equals(o.flexGrid)
-                || !style.table.equals(o.table) || !style.rare.equals(o.rare)) return 1;
-        return 0;
-    }
-
-    public boolean hasStructureAffectingDiff(ComputedStyle other) {
-        if (other == null) return true;
-        if (this == other) return false;
-        Style o = other.style;
-        BoxGeomStyle ba = style.box, bb = o.box;
-        InheritedStyle ia = style.inherited, ib = o.inherited;
-        RareStyle ra = style.rare, rb = o.rare;
-        return !Objects.equals(ba.display, bb.display) || ba.position != bb.position || ba.floatValue != bb.floatValue
-                || !Objects.equals(ia.whiteSpace, ib.whiteSpace) || !Objects.equals(ra.content, rb.content)
-                || ra.contentVisibility != rb.contentVisibility || !Objects.equals(ia.writingMode, ib.writingMode)
-                || !Objects.equals(ia.listStyleType, ib.listStyleType) || ia.listStylePosition != ib.listStylePosition
-                || !Objects.equals(ia.listStyleImage, ib.listStyleImage) || !Objects.equals(ra.counterReset, rb.counterReset)
-                || !Objects.equals(ra.counterIncrement, rb.counterIncrement) || !Objects.equals(ra.counterSet, rb.counterSet);
-    }
-
-    public int classifyPositionOnlyDiff(ComputedStyle other) {
-        return other == null ? -1 : StyleDiff.positionOnlyAxes(style, other.style);
-    }
-
     @FunctionalInterface
     public interface DiffVisitor extends Style.DiffVisitor {
         @Override void changed(String name, boolean paintOnly, boolean inherited);
@@ -319,32 +238,7 @@ public final class ComputedStyle {
         }
     }
 
-    public ComputedStyle derivedAnonymous(String display) {
-        Object key = switch (display) {
-            case "block" -> KEY_ANON_BLOCK;
-            case "inline" -> KEY_ANON_INLINE;
-            case "inline-block" -> KEY_ANON_INLINE_BLOCK;
-            default -> new DerivedAnonKey(display);
-        };
-        return paintMemo(key, k -> {
-            BoxGeomStyle box = switch (display) {
-                case "block" -> AnonHolder.BLOCK;
-                case "inline" -> AnonHolder.INLINE;
-                case "inline-block" -> AnonHolder.INLINE_BLOCK;
-                default -> AnonHolder.boxWithDisplay(display);
-            };
-            return new ComputedStyle(Style.forAnonymous(style, box));
-        });
-    }
-
     public record TextChild(ComputedStyle style, boolean viewportDependent) {}
-
-    public TextChild derivedTextChild() {
-        return paintMemoSelf(KEY_TEXT_CHILD, p -> {
-            Style ts = Style.forTextChild(p.style);
-            return new TextChild(new ComputedStyle(ts), ts.facts.usesViewportUnits);
-        });
-    }
 
     public ComputedStyle derivedMarker(ComputedStyle declaredMarker) {
         return declaredMarker == null

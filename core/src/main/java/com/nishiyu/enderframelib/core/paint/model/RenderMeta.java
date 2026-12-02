@@ -39,30 +39,10 @@ public record RenderMeta(
 
     public static final RenderMeta EMPTY = new RenderMeta(null, null, null, 16.0f, 0.5f, 0.5f, 1, false);
 
-    public RenderMeta withClip(ClipRect newClip) {
-        if (java.util.Objects.equals(clipRect, newClip)) return this;
-        return new RenderMeta(newClip, borderRadii, circleBorder, fontHeight, baseline, lineHeight,
-                originX, originY, itemCount, interactiveState, roundedBorder);
-    }
-
     /**
      * 素のサイズからのフォントの倍率。
      */
     public float textScale() {
         return fontHeight / BitmapFontFace.MC_UNITS_PER_EM;
-    }
-
-    /** 行送り（px）。レイアウトが解決していなければ {@code line-height: normal} 相当。 */
-    public float resolvedLineHeight() {
-        if (lineHeight > 0) return lineHeight;
-        return fontHeight * (1.0f + BitmapFontFace.MC_LINE_GAP_RATIO);
-    }
-
-    public boolean hasClip() {
-        return clipRect != null;
-    }
-
-    public boolean hasBorderRadii() {
-        return borderRadii != null && borderRadii.hasRadius();
     }
 }

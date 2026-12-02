@@ -38,7 +38,6 @@ public class ClipMaskDisplayListTest {
         assertEquals(50f, shape.data()[0], 0.5f);
         assertEquals(30f, shape.data()[1], 0.5f);
         assertEquals(20f, shape.data()[2], 0.01f);
-        assertTrue(layer.needsLayer(1f));
     }
 
     @Test
@@ -115,7 +114,6 @@ public class ClipMaskDisplayListTest {
         assertEquals(ClipShape.Kind.INSET, layer.backdropShape().kind());
         assertEquals(12f, layer.backdropShape().data()[4], 0.01f);
         // backdrop-filter は箱の後ろを加工して貼るだけなので、箱自身をレイヤーに描く理由にはならない
-        assertFalse(layer.needsLayer(1f));
     }
 
     @Test

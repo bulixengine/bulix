@@ -39,8 +39,4 @@ public final class Scene3DTags {
     public static boolean isScene(String tag) {
         return SCENE.equals(tag);
     }
-
-    public static boolean isSceneChild(String tag) {
-        return tag != null && CHILDREN.contains(tag);
-    }
 }

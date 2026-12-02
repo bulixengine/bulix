@@ -5,7 +5,6 @@ import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.LongConsumer;
 
 /**
  * 独立した兄弟部分木（再スタイル・測定・配置・変更マーク・後片付け）を並列実行するための共通プール。
@@ -16,10 +15,6 @@ import java.util.function.LongConsumer;
  * 棚卸しで決める。</p>
  */
 public final class LayoutTaskPool {
-
-    /** これ未満の作業数ではフォークのオーバーヘッドを避けて直列実行する。 */
-    public static final int PARALLEL_THRESHOLD = 32;
-
 
     /** プールのワーカー。入れ子の再フォークを防ぐ判定（{@link #inWorker}）は、プールを作り直しても効くようこの型で見る。 */
     private static final class Worker extends ForkJoinWorkerThread {
@@ -95,32 +90,6 @@ public final class LayoutTaskPool {
     }
 
     /**
-     * 1 つの並列区間に加わるスレッドの数（ワーカー＋呼び出し側）。分割数を決める側が使う。直列なら 1。
-     * 呼び出し側は待つ間も仕事を取るので、ワーカーが {@code N} 本なら {@code N + 1} 本で回る（B11）。
-     */
-    public static int participants() {
-        int w = workerCount();
-        return w <= 1 ? 1 : w + 1;
-    }
-
-    /**
-     * 1 つの並列区間を、加わるスレッド 1 本あたり何個の仕事に割るか。1 本に 1 個だと、起きるのが遅いワーカーの分を
-     * 他のスレッドが拾えず待つ。
-     */
-    static final int SPLIT_PER_PARTICIPANT = 4;
-
-    /** {@link #forRange} に渡す粒度: {@code n} 件を {@link #SPLIT_PER_PARTICIPANT} × 加わる本数に割る（{@code minGrain} 件以上）。 */
-    public static int grainFor(int n, int minGrain) {
-        return Math.max(minGrain, n / (participants() * SPLIT_PER_PARTICIPANT));
-    }
-
-    /** {@link #forChunks} に渡す区間の数: {@link #grainFor} と同じ割り方で、1 区間 {@code minPerChunk} 件以上。 */
-    public static int chunksFor(int n, int minPerChunk) {
-        if (participants() <= 1) return 1; // 直列なら割らない（区間ごとの一覧・数えの配列を作らない）
-        return Math.max(1, Math.min(participants() * SPLIT_PER_PARTICIPANT, (n + minPerChunk - 1) / minPerChunk));
-    }
-
-    /**
      * {@code [0, count)} の各番号を、互いに独立な仕事として並列（ワーカーが 2 本以上で、呼び出し元がワーカーでないとき）または
      * 直列に実行する。件数のしきい値は設けない（呼び出し側が「並列にする価値がある」と判断済みの仕事用。ソフトウェア描画のタイル）。
      */
@@ -131,7 +100,7 @@ public final class LayoutTaskPool {
             for (int i = 0; i < count; i++) task.accept(i);
             return;
         }
-        runShared(p, count, null, task);
+        runShared(p, count, task);
     }
 
     /** 呼び出したスレッドの文脈（面）を捕まえて、ワーカーでその文脈の中で仕事を実行する包みを返す口。global なら null（包まない）。 */
@@ -207,11 +176,11 @@ public final class LayoutTaskPool {
      * で、呼び出し側（ホストの描画スレッド）は区間の間ずっと待つだけだった（B11: ワーカー 4 本の varied-2000 `fontsize` で
      * main の標本の 7 割が待ち）。結果は誰がどの番号を実行しても同じ（番号ごとに独立な仕事だけを渡すこと）。
      */
-    private static void runShared(ForkJoinPool p, int chunks, Consumer<Runnable> scopeRunner, IntConsumer chunkBody) {
+    private static void runShared(ForkJoinPool p, int chunks, IntConsumer chunkBody) {
         PARALLEL_DISPATCHES.incrementAndGet();
-        // 呼び出したスレッドの面の文脈を、明示の指定が無ければここで捕まえてワーカーへ引き継ぐ（A13。指定が null の呼び出しでも、
-        // ワーカーが global を見て面の置換要素・書体・解析の上限を取り違えない）
-        SharedRun run = new SharedRun(chunks, scopeRunner != null ? scopeRunner : scopeCapture.capture(), chunkBody, Thread.currentThread());
+        // 呼び出したスレッドの面の文脈をここで捕まえてワーカーへ引き継ぐ（A13。ワーカーが global を見て面の置換要素・書体・解析の上限を
+        // 取り違えない）
+        SharedRun run = new SharedRun(chunks, scopeCapture.capture(), chunkBody, Thread.currentThread());
         int helpers = Math.min(p.getParallelism(), chunks - 1);
         for (int i = 0; i < helpers; i++) p.execute(run);
         boolean[] flag = CALLER_IN_TASK.get();
@@ -226,72 +195,5 @@ public final class LayoutTaskPool {
         if (t instanceof RuntimeException re) throw re;
         if (t instanceof Error e) throw e;
         if (t != null) throw new java.util.concurrent.CompletionException(t);
-    }
-
-    /** チャンク呼び出しに渡す 64bit スパン値からチャンク番号を取り出す。 */
-    public static int spanChunk(long span) {
-        return (int) (span >>> 48);
-    }
-
-    /** チャンク呼び出しに渡す 64bit スパン値から開始インデックス（含む）を取り出す。 */
-    public static int spanStart(long span) {
-        return (int) ((span >>> 24) & 0xFF_FFFFL);
-    }
-
-    /** チャンク呼び出しに渡す 64bit スパン値から終了インデックス（含まない）を取り出す。 */
-    public static int spanEnd(long span) {
-        return (int) (span & 0xFF_FFFFL);
-    }
-
-    private static long packSpan(int chunk, int start, int end) {
-        return (((long) chunk) << 48) | (((long) start & 0xFF_FFFFL) << 24) | ((long) end & 0xFF_FFFFL);
-    }
-
-    /**
-     * {@code [0, count)} を並列または直列に処理する。
-     *
-     * @param count       要素数
-     * @param minGrain    1タスクにまとめる最小要素数
-     * @param scopeRunner 各リーフ実行を包むスコープ（不要なら {@code null}）
-     * @param task        各インデックスに対する処理
-     */
-    public static void forRange(int count, int minGrain, Consumer<Runnable> scopeRunner, IntConsumer task) {
-        if (count <= 0) return;
-        int grain = Math.max(1, minGrain);
-        ForkJoinPool p = pool();
-        if (count < Math.max(PARALLEL_THRESHOLD, grain * 2)
-                || p.getParallelism() <= 1 || inWorker()) {
-            for (int i = 0; i < count; i++) {
-                task.accept(i);
-            }
-            return;
-        }
-        int chunks = (count + grain - 1) / grain;
-        runShared(p, chunks, scopeRunner, c -> {
-            int start = (int) (((long) c * count) / chunks);
-            int end = (int) (((long) (c + 1) * count) / chunks);
-            for (int i = start; i < end; i++) task.accept(i);
-        });
-    }
-
-    /**
-     * {@code [0, itemCount)} を最大 {@code desiredChunks} 個の連続スパンに分け、並列または直列に実行する。
-     * 各スパンは {@link #spanChunk(long)} / {@link #spanStart(long)} / {@link #spanEnd(long)} で受け取る。
-     */
-    public static void forChunks(int itemCount, int desiredChunks, Consumer<Runnable> scopeRunner, LongConsumer consumer) {
-        if (itemCount <= 0) return;
-        int chunks = Math.max(1, Math.min(desiredChunks, itemCount));
-        ForkJoinPool p = pool();
-        if (itemCount < PARALLEL_THRESHOLD || chunks <= 1
-                || p.getParallelism() <= 1 || inWorker()) {
-            consumer.accept(packSpan(0, 0, itemCount));
-            return;
-        }
-        final int total = chunks;
-        runShared(p, total, scopeRunner, c -> {
-            int start = (int) (((long) c * itemCount) / total);
-            int end = (int) (((long) (c + 1) * itemCount) / total);
-            consumer.accept(packSpan(c, start, end));
-        });
     }
 }

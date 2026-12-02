@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.dom.node;
 
 
 import com.nishiyu.enderframelib.api.dom.CSSStyleDeclaration;
-import com.nishiyu.enderframelib.api.dom.DOMRect;
 import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.api.dom.DOMCollections.DOMTokenList;
 import com.nishiyu.enderframelib.api.dom.Element;
@@ -319,20 +318,11 @@ public class HtmlElement extends ElementCssomView {
         return defaultValue != null ? defaultValue : "";
     }
 
-    public void setDefaultValue(String val) {
-        this.defaultValue = val;
-        this.defaultValueInitialized = true;
-    }
-
     public boolean isDefaultChecked() {
         if (defaultChecked == null) {
             defaultChecked = attrs.containsKey("checked");
         }
         return defaultChecked;
-    }
-
-    public void setDefaultChecked(boolean checked) {
-        this.defaultChecked = checked;
     }
 
     // ==========================================

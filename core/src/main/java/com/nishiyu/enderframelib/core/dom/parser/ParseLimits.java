@@ -18,10 +18,6 @@ public record ParseLimits(int maxTokens, int maxDepth, boolean strict) {
         if (maxDepth < 1) throw new IllegalArgumentException("maxDepth must be >= 1");
     }
 
-    public ParseLimits withStrict(boolean strict) {
-        return new ParseLimits(maxTokens, maxDepth, strict);
-    }
-
     /** 上限を超えたことを知らせる（{@link #strict()} のときだけ投げる）。 */
     public static final class HtmlLimitExceededException extends RuntimeException {
         public HtmlLimitExceededException(String message) {

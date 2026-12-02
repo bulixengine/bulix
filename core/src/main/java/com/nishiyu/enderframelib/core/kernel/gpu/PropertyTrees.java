@@ -127,8 +127,6 @@ public final class PropertyTrees {
         return s;
     }
 
-    public void setTransformParent(int slot, int parent) { transforms.putInt(slot, T_PARENT, parent); }
-
     public void setScroll(int slot, int scrollId) { transforms.putInt(slot, T_SCROLL, scrollId); }
 
     /** {@link #T_FLAGS} の値: 目標欄が TRS ではなく 2x3 行列 {@code a b c d e f}（アニメ無し）。 */

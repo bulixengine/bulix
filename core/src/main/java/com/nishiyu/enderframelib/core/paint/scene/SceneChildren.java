@@ -198,24 +198,4 @@ public final class SceneChildren {
         return lo - 1;
     }
 
-    @FunctionalInterface
-    public interface ChunkVisitor {
-        void visit(int chunkIndex, SceneChunk chunk, float offsetX, float offsetY);
-    }
-
-    /** 可視範囲 {@code [viewMinX..viewMaxX, viewMinY..viewMaxY]}（親座標）と交わるチャンクだけを順に訪ねる。 */
-    public void forEachVisible(float viewMinX, float viewMinY, float viewMaxX, float viewMaxY, ChunkVisitor visitor) {
-        int start = firstVisibleChunk(viewMinY);
-        for (int k = start; k < chunks.length; k++) {
-            SceneChunk c = chunks[k];
-            if (c.layers.length == 0) continue;
-            float cx = chunkX[k], cy = chunkY[k];
-            float cMinY = cy + c.minY;
-            if (monotonicY && cMinY > viewMaxY) break;
-            float cMaxY = cy + c.maxY;
-            if (cMaxY < viewMinY || cMinY > viewMaxY) continue;
-            if (cx + c.maxX < viewMinX || cx + c.minX > viewMaxX) continue;
-            visitor.visit(k, c, cx, cy);
-        }
-    }
 }

@@ -16,18 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /**
  * 描画モデル（W5）の検証。
@@ -216,7 +209,6 @@ public class PaintModelTest {
     @Test
     public void testTransparentRoundedBorderPaintsOnlyTheBorderArea() {
         Rendered r = render("<div id=\"a\" style=\"width: 40px; height: 20px; border: 2px solid rgb(255, 0, 0); border-radius: 6px; background: transparent;\"></div>");
-        TestBoxes.Box a = find(r.root, "a");
         // 以前は箱全体を枠の色で塗った下地（_bbg）が出て、透明な背景の箱が赤く塗りつぶされていた
         assertTrue(r.elements.stream().noneMatch(e -> e.id().startsWith("a_") && e.bgColor() == RED),
                 "枠の色で塗りつぶす部品が残っている");
@@ -227,24 +219,7 @@ public class PaintModelTest {
         assertEquals(2, spec.widthTop(), 0.01f);
         assertEquals(RED, spec.colorLeft());
         assertEquals(6, ring.borderRadii().topLeft());
-
-        // 片は枠の領域だけを覆う: 中央の行は左右の 2px だけ、どの片も内側の矩形に食い込まない
-        List<BoxDecorations.Span> spans = BoxDecorations.roundedBorderSpans(a.x(), a.y(), a.w(), a.h(),
-                new float[]{6, 6, 6, 6}, new float[]{2, 2, 2, 2});
-        float midY = a.y() + a.h() / 2;
-        List<BoxDecorations.Span> middle = spans.stream().filter(s -> s.y() <= midY && s.y() + s.h() >= midY).toList();
-        assertEquals(2, middle.size());
-        for (BoxDecorations.Span s : middle) assertEquals(2, s.w(), 0.01f);
-        for (BoxDecorations.Span s : spans) {
-            boolean overlapsInner = s.x() < a.x() + a.w() - 6 && s.x() + s.w() > a.x() + 6
-                    && s.y() < a.y() + a.h() - 2 && s.y() + s.h() > a.y() + 2;
-            assertTrue(!overlapsInner, "枠の片が内側を塗っている: " + s);
-        }
-        // 面積は「外側の角丸矩形 − 内側の角丸矩形」に近い（content-box なので枠線ボックスは 44 × 24）
-        double area = spans.stream().mapToDouble(s -> s.w() * s.h()).sum();
-        double outer = a.w() * a.h() - (4 - Math.PI) * 36;
-        double inner = (a.w() - 4) * (a.h() - 4) - (4 - Math.PI) * 16;
-        assertEquals(outer - inner, area, 6.0);
+        // 枠の領域だけを塗ること（内側が透明のまま）は画素で守る: CpuRasterPartsTest#ringRowsOnlyPromiseWhatTheShaderPaints・3 者画素一致
     }
 
     @Test

@@ -12,16 +12,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /** 旧 CSS_PATTERN 正規表現が扱えなかったケースを固定する。 */
 public class CssTokenizerTest {
@@ -33,8 +26,6 @@ public class CssTokenizerTest {
 
         assertEquals(2, blocks.size());
         assertTrue(blocks.get(0).isAtRule());
-        assertEquals("@media", blocks.get(0).atRuleName());
-        assertEquals("(min-width: 100px)", blocks.get(0).atRuleParams());
         // 中身はネストしたブロックのまま保持され、再帰的にパースできる
         assertEquals(2, CssTokenizer.tokenize(blocks.get(0).body()).size());
         assertEquals(".c", blocks.get(1).prelude());
@@ -43,7 +34,7 @@ public class CssTokenizerTest {
     @Test
     public void testUrlAndStringsDoNotBreakDeclarations() {
         // url() の中のセミコロン・波括弧、文字列中のコロンで分割されないこと
-        Map<String, String> decls = CssTokenizer.parseDeclarations(
+        Map<String, String> decls = declarationsOf(
                 "background: url(a;b{c}.png); content: \"a: b; c\"; color: red");
 
         assertEquals(3, decls.size());
@@ -54,13 +45,13 @@ public class CssTokenizerTest {
 
     @Test
     public void testCommentsAreStrippedOutsideStrings() {
-        Map<String, String> decls = CssTokenizer.parseDeclarations("color: red; /* background: blue; */ margin: 0");
+        Map<String, String> decls = declarationsOf("color: red; /* background: blue; */ margin: 0");
         assertEquals(2, decls.size());
         assertEquals("red", decls.get("color"));
         assertEquals("0", decls.get("margin"));
 
         // 文字列リテラルの中はコメントとして扱わない
-        assertEquals("\"/* keep */\"", CssTokenizer.parseDeclarations("content: \"/* keep */\"").get("content"));
+        assertEquals("\"/* keep */\"", declarationsOf("content: \"/* keep */\"").get("content"));
     }
 
     @Test
@@ -109,5 +100,15 @@ public class CssTokenizerTest {
         assertFalse(sheet.updateMediaEnvironment(CssParser.MediaEnvironment.of(710, 0)), "変わらなければ false");
         assertTrue(sheet.updateMediaEnvironment(CssParser.MediaEnvironment.of(1200, 0)));
         assertEquals(1, sheet.activeRuleCount());
+    }
+
+    /** 宣言ブロックの本文をプロパティ → 値に（本番の {@link CssSyntax#parseDeclarationList}。{@code !important} は値に残す）。 */
+    private static Map<String, String> declarationsOf(String body) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (var d : CssSyntax.parseDeclarationList(body)) {
+            out.remove(d.name());
+            out.put(d.name(), d.important() ? d.valueText() + " !important" : d.valueText());
+        }
+        return out;
     }
 }

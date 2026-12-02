@@ -307,15 +307,6 @@ final class CpuRaster {
         dirty.add(r[0], r[1], r[2], r[3]);
     }
 
-    /** 一時の Pixmap を借りる／返す（backdrop 用など）。 */
-    Pixmap takeScratch() {
-        return pool.take();
-    }
-
-    void giveScratch(Pixmap p) {
-        pool.give(p);
-    }
-
     /** {@code mix-blend-mode} の合成。{@code src}・{@code dst} は事前乗算の ARGB で、結果も事前乗算。 */
     static int blendPixel(BlendMode mode, int src, int dst) {
         float as = (src >>> 24) / 255f, ab = (dst >>> 24) / 255f;

@@ -34,26 +34,10 @@ public final class ElementTraits {
         };
     }
 
-    /** 文字を打ち込める部品の入れ物（input / textarea）。type による絞り込みは {@link #isTextControl}。 */
-    public static boolean isTextEntryTag(String tag) {
-        return switch (lower(tag)) {
-            case "input", "textarea" -> true;
-            default -> false;
-        };
-    }
-
     /** 行の断片に分けず 1 つの塊として描く要素（テキスト・画像・フォームの部品・ゲージ・canvas・svg）。 */
     public static boolean isNonFragmented(String tag) {
         return switch (tag == null ? "" : tag) {
             case "#text", "img", "input", "select", "progress", "meter", "textarea", "canvas", "svg" -> true;
-            default -> false;
-        };
-    }
-
-    /** 幅を最小内容幅（既定の部品の幅）で決める部品（input / select / progress）。 */
-    public static boolean isControlSizedByContent(String tag) {
-        return switch (tag == null ? "" : tag) {
-            case "input", "select", "progress" -> true;
             default -> false;
         };
     }
@@ -79,25 +63,9 @@ public final class ElementTraits {
         };
     }
 
-    /** 子を箱にしない要素（textarea は値の文字、svg は図形を自分で読む）。 */
-    public static boolean hasOpaqueContent(String tag) {
-        return switch (tag == null ? "" : lower(tag)) {
-            case "textarea", "svg" -> true;
-            default -> false;
-        };
-    }
-
     /** 閉じた {@code details} の中で、箱を作らない子か（{@code summary} 以外）。 */
     public static boolean isHiddenByClosedDetails(HtmlNode details, boolean open, HtmlNode child) {
         return !open && "details".equalsIgnoreCase(details.tag) && !"summary".equalsIgnoreCase(child.tag);
-    }
-
-    /** 行の断片を子のあいだで畳まない要素（リスト・fieldset・details・文字入力・svg・select・button）。 */
-    public static boolean blocksInlineRunFolding(String tag) {
-        return switch (tag == null ? "" : lower(tag)) {
-            case "ol", "fieldset", "details", "textarea", "svg", "select", "button" -> true;
-            default -> false;
-        };
     }
 
     /** click の既定の操作を持つ要素（button / select / summary）。 */
@@ -121,21 +89,6 @@ public final class ElementTraits {
     /** スライダー（type が range の input）。 */
     public static boolean isRangeInput(HtmlNode node) {
         return node != null && "input".equals(node.tag) && "range".equalsIgnoreCase(node.attrs.getOrDefault("type", "").trim());
-    }
-
-    /** 画像の候補選び（srcset / sizes）をする要素（img / picture）。ビューポートの寸法に依る。 */
-    public static boolean selectsImageCandidates(String tag) {
-        return "img".equals(tag) || "picture".equals(tag);
-    }
-
-    /** 標準の置換メディアのうち、固有寸法を持たず既定寸法で測る要素（video / iframe）。 */
-    public static boolean isFallbackSizedMedia(String tag) {
-        return "video".equals(tag) || "iframe".equals(tag);
-    }
-
-    /** 中身のテキストが属性ハッシュ（測定キー）に効く要素（textarea / select / option）。 */
-    public static boolean contentTextAffectsMeasure(String tag) {
-        return "textarea".equals(tag) || "select".equals(tag) || "option".equals(tag);
     }
 
     /** 数値の表示部品（progress / meter）。 */
@@ -185,10 +138,6 @@ public final class ElementTraits {
 
     public static boolean isDetails(String tag) {
         return "details".equalsIgnoreCase(tag);
-    }
-
-    public static boolean isSummary(String tag) {
-        return "summary".equalsIgnoreCase(tag);
     }
 
     public static boolean isFieldset(String tag) {

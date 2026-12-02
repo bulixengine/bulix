@@ -47,22 +47,6 @@ public record ClipRect(
         this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, null);
     }
 
-    public ClipRect withOwner(String ownerId) {
-        return new ClipRect(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, ownerId,
-                radiusTopLeftV, radiusTopRightV, radiusBottomRightV, radiusBottomLeftV, chain);
-    }
-
-    /** 連鎖を差し替える（合成した矩形はそのまま）。 */
-    public ClipRect withChain(java.util.List<ClipChainPart> newChain) {
-        return new ClipRect(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, ownerId,
-                radiusTopLeftV, radiusTopRightV, radiusBottomRightV, radiusBottomLeftV, newChain);
-    }
-
-    /** この矩形の連鎖に、{@code ownerId} の要素の空間の矩形 {@code rect}（{@link #toArray} の並び）を 1 つ足したもの。 */
-    public java.util.List<ClipChainPart> chainPlus(float[] rect, String owner) {
-        return appendChain(this, rect, owner);
-    }
-
     /** {@code parent}（null 可）の連鎖末尾に 1 要素を足した不変リストを作る。 */
     public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, String owner) {
         return appendChain(parent, rect, owner, 0, 0);

@@ -14,8 +14,8 @@ import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 final class PixelOps {
     private PixelOps() {}
 
-    /** 1 行の区間の数の上限（矩形の四角形と、角丸の内側〔軸平行は 1 区間、斜めは十字の 2 帯の四角形〕と、描く範囲の外の左右 2 つ）。 */
-    static final int MAX_SPANS = Fast.MAX + 2 * Fast.MAX_ROUND + 2;
+    /** 1 行の区間の数の上限（形の値の区間〔軸平行は行ごと、斜めは局所の矩形を写した四角形〕と、描く範囲の外の左右 2 つ）。 */
+    static final int MAX_SPANS = Math.max(Ring.MAX_ROW, Ring.MAX_RECTS) + 2;
 
     /** 描く範囲の四角形と行の帯の比較に足す余裕（device px）。範囲を広げる向きにだけ足す（飛ばす画素を減らす向き）。 */
     private static final double TOUCH_EPS = 1e-4;
@@ -55,21 +55,22 @@ final class PixelOps {
         q[6] = pose.applyX(x0, y1); q[7] = pose.applyY(x0, y1);
     }
 
-    /** 形の塗り（シェーダー＋近道の領域）の命令。 */
+    /** 形の塗り（シェーダー＋形の値から導く近道の区間）の命令。 */
     static final class PaintOp extends Op {
         Matrix2D pose, inv;
         Clip clip;
         boolean clipped;
         float opacity;
         Shader shader;
-        Fast fast;
-        /** 軸平行の姿勢の角丸の内側の数と色（行ごとの区間は {@link #roundRow}）。 */
-        int nRound;
-        final int[] roundColor = new int[Fast.MAX_ROUND];
-        /** 近道の領域（被覆率 1 の内側の局所の矩形）を画面へ写した四角形（頂点 4 つの x, y）と色（0 は飛ばす）。姿勢によらない。 */
+        /** 形の値（{@link Ring}）。軸平行の姿勢で近道を使うなら {@link #rowRing}（行ごとの区間は {@link Ring#row}）。 */
+        Ring ring;
+        boolean rowRing;
+        /** 斜めの姿勢の近道の領域（形の値の局所の矩形を画面へ写した四角形。頂点 4 つの x, y）と色（0 は飛ばす）。 */
         int nq;
         final double[] quad = new double[8 * MAX_SPANS];
         final int[] quadColor = new int[MAX_SPANS];
+        private final float[] rects = new float[4 * Ring.MAX_RECTS];
+        private final int[] rectColor = new int[Ring.MAX_RECTS];
         /**
          * 斜めの姿勢で描く範囲（局所の範囲を写した四角形 {@link #bound}）を持つか（M3e-2）。外接矩形のうち、画素の正方形が四角形に
          * 触れない画素はシェーダーを呼ばずに飛ばす。軸平行の姿勢が外接矩形で切るのと同じ規則を姿勢によらず使う（近道の切り替えによらない
@@ -79,7 +80,7 @@ final class PixelOps {
         final double[] bound = new double[8];
 
         /** 行を区間に分けるか（近道の領域か、描く範囲を持つ）。偽なら全画素を評価する。 */
-        boolean spanned() { return bounded || nRound > 0 || nq > 0; }
+        boolean spanned() { return bounded || rowRing || nq > 0; }
 
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
@@ -115,11 +116,7 @@ final class PixelOps {
                 if (s.span[0] > ax0) { s.a[ns] = ax0; s.b[ns] = s.span[0]; s.c[ns] = 0; ns++; }
                 if (s.span[1] < ax1) { s.a[ns] = s.span[1]; s.b[ns] = ax1; s.c[ns] = 0; ns++; }
             }
-            for (int k = 0; k < nRound; k++) {
-                if (roundRow(pose, inv, clip, clipped && roundColor[k] != 0, dy, ax0, ax1, fast, k, s.a, s.b, ns, s.out)) {
-                    s.c[ns] = roundColor[k]; ns++;
-                }
-            }
+            if (rowRing) ns = ringRow(dy, ax0, ax1, s, ns);
             for (int k = 0; k < nq; k++) {
                 if (quadRow(k, dy, ax0, ax1, s.a, s.b, ns)) { s.c[ns] = quadColor[k]; ns++; }
             }
@@ -132,24 +129,38 @@ final class PixelOps {
         }
 
         /**
-         * 近道の領域を命令に写す。矩形は姿勢によらず画面の四角形にする。角丸の内側は、軸平行の姿勢なら行ごとに円の区間を解き
-         * （{@link #roundRow}）、斜めの姿勢なら角の丸みの分だけ縮めた十字の 2 帯の四角形にする（重なりは同じ色なので構わない）。
+         * 形の値の近道を命令に写す。軸平行の姿勢なら行ごとに区間を解き（{@link #ringRow}）、斜めの姿勢なら局所の矩形を画面の四角形にする。
          */
-        void regions(Fast fast, float opacity, boolean axis) {
-            for (int k = 0; k < fast.n; k++) {
-                quad(fast.rect[4 * k], fast.rect[4 * k + 1], fast.rect[4 * k + 2], fast.rect[4 * k + 3], fast.color[k], opacity);
-            }
+        void regions(Ring ring, float opacity, boolean axis) {
+            this.ring = ring;
             if (axis) {
-                for (int k = 0; k < fast.nRound; k++) roundColor[k] = scaled(fast.roundColor[k], opacity);
-                nRound = fast.nRound;
+                rowRing = ring.regions();
                 return;
             }
-            for (int k = 0; k < fast.nRound; k++) {
-                float x0 = fast.rb[5 * k], y0 = fast.rb[5 * k + 1], x1 = fast.rb[5 * k + 2], y1 = fast.rb[5 * k + 3], e = fast.rb[5 * k + 4];
-                float r = SoftShapes.maxOf(fast.rr[k]);
-                quad(x0 + e, y0 + r + e, x1 - e, y1 - r - e, fast.roundColor[k], opacity);
-                if (r > 0f) quad(x0 + r + e, y0 + e, x1 - r - e, y1 - e, fast.roundColor[k], opacity);
+            int n = ring.rects(rects, rectColor);
+            for (int k = 0; k < n; k++) quad(rects[4 * k], rects[4 * k + 1], rects[4 * k + 2], rects[4 * k + 3], rectColor[k], opacity);
+        }
+
+        /**
+         * 行（中心の高さ {@code dy}）の形の値の区間を画素の区間にして {@code s.a, s.b, s.c} の {@code ns} 番目から書き、数を返す。端から 1e-3
+         * 内側の中心だけを数え、色つきの区間はクリップの被覆率 1 の内側に限る（{@link #quadRow} と同じ規則）。
+         */
+        private int ringRow(double dy, int x0, int x1, Scratch s, int ns) {
+            int m = ring.row(inv.applyY(x0 + 0.5, dy), s);
+            for (int i = 0; i < m; i++) {
+                int c = s.rc[i];
+                double p = pose.applyX(s.lo[i], 0), q = pose.applyX(s.hi[i], 0);
+                double lo = Math.min(p, q) + 1e-3, hi = Math.max(p, q) - 1e-3;
+                if (clipped && c != 0) {
+                    if (dy < clip.iy0() || dy > clip.iy1()) continue;
+                    lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
+                }
+                if (hi < lo) continue;
+                int a = Math.max(x0, (int) Math.ceil(lo - 0.5)), b = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
+                if (b <= a) continue;
+                s.a[ns] = a; s.b[ns] = b; s.c[ns] = scaled(c, opacity); ns++;
             }
+            return ns;
         }
 
         private void quad(float x0, float y0, float x1, float y1, int color, float opacity) {
@@ -191,24 +202,6 @@ final class PixelOps {
             a[ns] = s; b[ns] = e;
             return true;
         }
-    }
-
-    /** 1 行ぶんの角丸矩形の内側の画素区間を {@code a[ns], b[ns]} に書く。無ければ false。 */
-    static boolean roundRow(Matrix2D pose, Matrix2D inv, Clip clip, boolean clipped, double dy, int x0, int x1, Fast fast, int k,
-                                    int[] a, int[] b, int ns, double[] out) {
-        double ly = inv.applyY(x0 + 0.5, dy);
-        if (!fast.roundSpan(k, ly, out)) return false;
-        double p = pose.applyX(out[0], 0), q = pose.applyX(out[1], 0);
-        double lo = Math.min(p, q) + 1e-3, hi = Math.max(p, q) - 1e-3;
-        if (clipped) {
-            if (dy < clip.iy0() || dy > clip.iy1()) return false;
-            lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
-        }
-        if (hi < lo) return false;
-        int s = Math.max(x0, (int) Math.ceil(lo - 0.5)), e = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
-        if (e <= s) return false;
-        a[ns] = s; b[ns] = e;
-        return true;
     }
 
     static void paintPixels(int[] px, int w, int y, double dy, int xa, int xb, Matrix2D inv, Clip clip, boolean clipped,

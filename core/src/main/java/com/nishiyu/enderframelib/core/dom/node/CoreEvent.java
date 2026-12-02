@@ -8,11 +8,8 @@ import com.nishiyu.enderframelib.api.event.Event;
 import com.nishiyu.enderframelib.api.dom.FormData;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.nishiyu.enderframelib.api.dom.Node;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 /**
  * WHATWG DOM Standard §2.2 Interface Event の具象実装。
@@ -80,10 +77,6 @@ public class CoreEvent implements Event {
     @Override
     public List<EventTarget> composedPath() {
         return Collections.unmodifiableList(composedPath);
-    }
-
-    public void setComposedPath(List<EventTarget> path) {
-        this.composedPath = path != null ? new ArrayList<>(path) : Collections.emptyList();
     }
 
     /** 呼び出し側がこれ以上書き換えないリストを、複写せずそのまま保持する。 */
@@ -157,10 +150,6 @@ public class CoreEvent implements Event {
         this.composed = composed;
     }
 
-    public void setTrusted(boolean trusted) {
-        this.isTrusted = trusted;
-    }
-
     @Override
     public double getTimeStamp() {
         if (Double.isNaN(timeStamp)) timeStamp = Clock.SYSTEM.millis(); // 文書へ配送する前に読まれた（作っただけのイベント）
@@ -170,10 +159,6 @@ public class CoreEvent implements Event {
     /** 配送の入口が、まだ時刻の無いイベントに文書の時刻を付ける（同じイベントを配送し直しても変えない）。 */
     void stampIfUnset(long docTimeMs) {
         if (Double.isNaN(timeStamp)) timeStamp = docTimeMs;
-    }
-
-    public boolean isInPassiveListener() {
-        return inPassiveListener;
     }
 
     public void setInPassiveListener(boolean inPassiveListener) {

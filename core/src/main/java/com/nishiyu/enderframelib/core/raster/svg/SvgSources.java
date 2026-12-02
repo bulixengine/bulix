@@ -92,9 +92,4 @@ public final class SvgSources {
         resources.put(src, loaded == null ? MISSING : loaded);
         return loaded;
     }
-
-    /** 覚えている読み込み結果を全面ぶん捨てる。 */
-    public static void clearResources() {
-        CACHES.clear();
-    }
 }

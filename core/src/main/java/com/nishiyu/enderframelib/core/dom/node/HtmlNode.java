@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * DOM ツリーの基礎となるノードクラス。
@@ -342,10 +341,6 @@ public class HtmlNode extends NodeState implements Node {
 
     public void setStyleProperty(String property, String value) {
         NodeAttributes.setStyleProperty(this, property, value);
-    }
-
-    public void removeStyleProperty(String property) {
-        setStyleProperty(property, null);
     }
 
     /** インライン {@code style} 属性に宣言された値を返す。未宣言なら {@code null}。 */

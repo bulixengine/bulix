@@ -44,8 +44,6 @@ public final class OffHeapColumns {
         public float get(int i) { return (float) FLOATS.get(buf, check(i) << 2); }
         public void set(int i, float v) { FLOATS.set(buf, check(i) << 2, v); }
         public void fill(float v) { for (int i = 0; i < length; i++) FLOATS.set(buf, i << 2, v); }
-        /** ヒープ配列へ一括コピー（自動ベクトル化されるループへ渡す用）。 */
-        public void copyTo(float[] dst, int n) { buf.asFloatBuffer().get(0, dst, 0, n); }
         public void copyFrom(float[] src, int n) { buf.asFloatBuffer().put(0, src, 0, n); }
         public boolean isAligned() { return buf.alignmentOffset(0, ALIGNMENT) == 0; }
         private int check(int i) { if (i < 0 || i >= length) throw new IndexOutOfBoundsException(i); return i; }

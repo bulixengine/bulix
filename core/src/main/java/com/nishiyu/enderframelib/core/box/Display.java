@@ -98,20 +98,5 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
 
     public boolean isNone() { return outer == Outer.NONE; }
 
-    public boolean isContents() { return outer == Outer.CONTENTS; }
-
     public boolean isInlineLevel() { return outer == Outer.INLINE; }
-
-    /** ブロックとインラインの両方を子に持てる箱（ブロックコンテナ）。匿名ブロックはこの中にだけ作る。 */
-    public boolean isBlockContainer() {
-        // inline flow はインラインボックスで、ブロックコンテナではない
-        return (inner == Inner.FLOW && outer == Outer.BLOCK) || inner == Inner.FLOW_ROOT
-                || inner == Inner.TABLE_CELL || inner == Inner.TABLE_CAPTION;
-    }
-
-    /** 表の内部の箱（行グループ・行・セル・キャプション・列）。 */
-    public boolean isTableInternal() {
-        return inner == Inner.TABLE_ROW_GROUP || inner == Inner.TABLE_ROW || inner == Inner.TABLE_CELL
-                || inner == Inner.TABLE_CAPTION || inner == Inner.TABLE_COLUMN;
-    }
 }

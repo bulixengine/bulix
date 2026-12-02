@@ -44,11 +44,6 @@ public final class Raycaster3D {
     private final int[] stack = new int[STACK];
     private int[] tmpOrder = new int[0];
 
-    /** 前回の作り直しで BVH に入れたノード数。 */
-    public int primitiveCount() {
-        return prims.length;
-    }
-
     /** BVH を作り直した回数（試験用）。 */
     public int rebuilds() {
         return rebuilds;

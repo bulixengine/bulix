@@ -13,12 +13,10 @@ import com.nishiyu.enderframelib.core.layout.fragment.FragmentLayout;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -108,21 +106,16 @@ class DisplaySceneTest {
         assertTrue(ul.children.monotonicY, "8,000 行の一覧のチャンクは Y 単調");
         assertTrue(ul.children.chunks.length >= 200, "32 子単位のチャンク数: " + ul.children.chunks.length);
 
-        List<Integer> visited = new ArrayList<>();
-        // スクロール位置 y = 50,000..50,120 付近だけを可視範囲として問い合わせる
-        ul.children.forEachVisible(0f, 50_000f, W, 50_120f, (k, chunk, ox, oy) -> visited.add(k));
-        assertTrue(visited.size() >= 1 && visited.size() <= 3, "可視チャンク数 " + visited.size());
-        // その先頭と末尾のチャンクが本当に可視範囲と交差していること
-        int first = visited.getFirst();
+        // スクロール位置 y = 50,000..50,120 付近だけを可視範囲として問い合わせる（描画が使う二分探索の問い）
+        int first = ul.children.firstVisibleChunk(50_000f), last = ul.children.lastVisibleChunk(50_120f);
+        assertTrue(last - first + 1 >= 1 && last - first + 1 <= 3, "可視チャンク数 " + (last - first + 1));
+        // その先頭のチャンクが本当に可視範囲と交差していること
         SceneChunk fc = ul.children.chunks[first];
         float cMinY = ul.children.chunkY[first] + fc.minY;
         float cMaxY = ul.children.chunkY[first] + fc.maxY;
         assertTrue(cMaxY >= 50_000f && cMinY <= 50_120f);
-        // 窓の外（先頭）のチャンクは組まず、問いは組んだチャンクだけを返す
+        // 窓の外（先頭）のチャンクは組まない
         assertTrue(ul.children.chunks[0].isUnbuilt(), "窓の外のチャンクは組まない");
-        List<Integer> top = new ArrayList<>();
-        ul.children.forEachVisible(0f, 0f, W, 120f, (k, chunk, ox, oy) -> top.add(k));
-        assertTrue(top.isEmpty(), "組んでいないチャンクは描く範囲の問いに出ない: " + top);
     }
 
     @Test

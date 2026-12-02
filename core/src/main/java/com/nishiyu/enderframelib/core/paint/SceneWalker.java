@@ -99,9 +99,6 @@ public final class SceneWalker {
     /** スクロールの中身の節の見える移動量を、デバイス画素の整数倍へ丸める（{@code dpr} が 0 以下なら丸めない。保持した層をずらして使うとき）。 */
     public void setScrollSnapDpr(float dpr) { poses.scrollSnapDpr = dpr; }
 
-    /** 作った姿勢の数の累計（親との共有は数えない）。 */
-    public long posesBuilt() { return poses.built; }
-
     /** {@link #run} のたびに進む（項目はたどるたびに組むので、項目の実体で引く描画側の覚え〔クリップ〕はフレームの間だけ有効）。 */
     public long generation() { return generation; }
 

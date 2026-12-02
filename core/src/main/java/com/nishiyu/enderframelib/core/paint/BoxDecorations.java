@@ -286,13 +286,6 @@ public final class BoxDecorations {
         };
     }
 
-    /** {@code mask-mode} のリスト（{@code alpha} / {@code luminance} / {@code match-source}）。 */
-    public static List<String> maskModes(ComputedStyle style) {
-        List<String> out = new ArrayList<>();
-        for (String m : list(style.typed().visual.maskMode, "match-source")) out.add(m.trim().toLowerCase(Locale.ROOT));
-        return out;
-    }
-
     /** {@code background-clip: text}（{@code -webkit-} 付きも）のレイヤーがあるか。背景を文字の形で切る（箱の中身を文字のアルファでマスクする）。 */
     public static boolean clipsText(ComputedStyle style) {
         String v = style.typed().visual.backgroundClip;
@@ -585,107 +578,6 @@ public final class BoxDecorations {
             case "right", "bottom" -> free - off;
             default -> off;
         };
-    }
-
-    // ==========================================
-    // 角丸の枠線（CSS Backgrounds 3 §4.3 / §5）
-    // ==========================================
-
-    /** 枠線の領域の 1 片（{@code side} はその片の色を決める辺）。 */
-    public record Span(float x, float y, float w, float h, Side side) {}
-
-    /** 角丸の行を刻む高さ（px）。描画は仮想ピクセルの上で行われ、GUI の倍率で拡大されるので 1px より細かく刻む。 */
-    static final float RING_ROW_STEP = 0.5f;
-
-    /**
-     * 角丸の枠線の領域（外側の角丸矩形から内側のパディングボックスの角丸矩形を抜いたもの）を、重ならない矩形の片に分ける。
-     * 辺の帯は角の外にある部分を 1 枚ずつ、角は行ごとに外側と内側の曲線の間を刻む。
-     *
-     * 何が壊れていたか: 以前は箱全体を枠の色で塗り、内側を背景色で塗り重ねて枠に見せていた。
-     * 背景が透明なら内側が塗られず箱全体が枠の色になり、半透明なら枠の色と混ざっていた。
-     *
-     * {@code radii} は外側の半径（左上・右上・右下・左下）、{@code widths} は枠の太さ（上・右・下・左）。
-     * 内側の角は外側の半径から隣り合う辺の太さを引いた楕円（§5.2）。
-     */
-    public static List<Span> roundedBorderSpans(float x, float y, float w, float h, float[] radii, float[] widths) {
-        List<Span> out = new ArrayList<>();
-        if (w <= 0 || h <= 0) return out;
-        float[] r = scaledRadii(w, h, radii);
-        float wt = widths[0], wr = widths[1], wb = widths[2], wl = widths[3];
-        float rTL = r[0], rTR = r[1], rBR = r[2], rBL = r[3];
-
-        // 角の領域は半径と隣り合う辺の太さの大きい方。帯はその外側だけを受け持つので片は重ならない
-        float topL = Math.max(rTL, wl), topR = Math.max(rTR, wr), botL = Math.max(rBL, wl), botR = Math.max(rBR, wr);
-        float topZone = Math.min(h, Math.max(Math.max(rTL, rTR), wt));
-        float botZone = Math.min(h - topZone, Math.max(Math.max(rBL, rBR), wb));
-
-        // 上下の角の行（行の全体を外側と内側の曲線で切る）
-        for (float ry = 0; ry < topZone; ry += RING_ROW_STEP) {
-            float y0 = y + ry, y1 = y + Math.min(topZone, ry + RING_ROW_STEP);
-            ringRow(out, x, w, y0, y1, (y0 + y1) / 2f - y, rTL, rTR, wt, wl, wr, topL, topR, Side.TOP);
-        }
-        for (float ry = 0; ry < botZone; ry += RING_ROW_STEP) {
-            float y1 = y + h - ry, y0 = y + h - Math.min(botZone, ry + RING_ROW_STEP);
-            ringRow(out, x, w, y0, y1, y + h - (y0 + y1) / 2f, rBL, rBR, wb, wl, wr, botL, botR, Side.BOTTOM);
-        }
-        // 角の行の間は左右の辺の帯だけ
-        float midY0 = y + topZone, midY1 = y + h - botZone;
-        if (midY1 > midY0) {
-            if (wl > 0) out.add(new Span(x, midY0, Math.min(wl, w), midY1 - midY0, Side.LEFT));
-            if (wr > 0) out.add(new Span(x + w - Math.min(wr, w), midY0, Math.min(wr, w), midY1 - midY0, Side.RIGHT));
-        }
-        return out;
-    }
-
-    /**
-     * 角の 1 行。{@code d} は行の中心から外側の辺（上の角なら上端）までの距離、{@code edge} は上か下の辺の太さ。
-     * 行が辺の太さの中にあれば行の全体が上（下）の辺、そうでなければ左右の端の外側と内側の曲線の間だけが枠。
-     */
-    private static void ringRow(List<Span> out, float x, float w, float y0, float y1, float d,
-                                float rL, float rR, float edge, float wl, float wr, float zoneL, float zoneR, Side edgeSide) {
-        float outL = x + outerInset(rL, d), outR = x + w - outerInset(rR, d);
-        if (outR <= outL) return;
-        if (d < edge) {
-            // 帯の部分は角の領域の外だけ。角の領域の中も同じ辺の色なので 1 枚にまとめる
-            out.add(new Span(outL, y0, outR - outL, y1 - y0, edgeSide));
-            return;
-        }
-        float inL = x + innerEdge(rL, wl, edge, d), inR = x + w - innerEdge(rR, wr, edge, d);
-        inL = Math.clamp(inL, outL, Math.max(outL, x + zoneL));
-        inR = Math.clamp(inR, Math.min(outR, x + w - zoneR), outR);
-        if (inR <= inL) {
-            // 内側が無い（太い枠で左右の内側の曲線が重なる）行は全体が枠
-            out.add(new Span(outL, y0, outR - outL, y1 - y0, edgeSide));
-            return;
-        }
-        if (inL > outL) out.add(new Span(outL, y0, inL - outL, y1 - y0, Side.LEFT));
-        if (outR > inR) out.add(new Span(inR, y0, outR - inR, y1 - y0, Side.RIGHT));
-    }
-
-    /** 外側の円弧が辺から食い込む量。{@code d} は行の中心から外側の辺までの距離。 */
-    private static float outerInset(float r, float d) {
-        if (r <= 0 || d >= r) return 0;
-        float dy = r - d;
-        return r - (float) Math.sqrt(Math.max(0, r * r - dy * dy));
-    }
-
-    /** 内側の曲線（半径 r − 太さの楕円）の、外側の縦の辺からの距離。 */
-    private static float innerEdge(float r, float sideWidth, float edgeWidth, float d) {
-        float rx = r - sideWidth, ry = r - edgeWidth;
-        if (rx <= 0 || ry <= 0 || d >= r) return sideWidth;
-        float dy = r - d; // 楕円の中心からの縦の距離
-        if (dy >= ry) return r; // 行は内側の楕円の上（辺の太さの中）。呼び出し側で扱い済み
-        return r - rx * (float) Math.sqrt(1 - (dy / ry) * (dy / ry));
-    }
-
-    /** 隣り合う半径の和が辺の長さを超えるなら全体を同じ比で縮める（§5.5）。 */
-    static float[] scaledRadii(float w, float h, float[] radii) {
-        float f = 1f;
-        if (radii[0] + radii[1] > w) f = Math.min(f, w / (radii[0] + radii[1]));
-        if (radii[3] + radii[2] > w) f = Math.min(f, w / (radii[3] + radii[2]));
-        if (radii[0] + radii[3] > h) f = Math.min(f, h / (radii[0] + radii[3]));
-        if (radii[1] + radii[2] > h) f = Math.min(f, h / (radii[1] + radii[2]));
-        return new float[]{radii[0] * f, radii[1] * f, radii[2] * f, radii[3] * f};
     }
 
     // ==========================================

@@ -72,6 +72,30 @@ public final class SoftShapes {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
+    /**
+     * 枠線の辺の継ぎ目（外の角と内の角を結ぶ線）の色: 一番近い辺の色 {@code near} と次に近い辺の色 {@code far}（どちらも事前乗算の ARGB）を、
+     * 継ぎ目の線からの距離 {@code dist}（局所の px。0 以上）で混ぜる。継ぎ目の上は半々、{@code 0.5 / scale} 以上離れれば {@code near} そのもの
+     * （縁の被覆率 {@link #coverage} と同じ幅）。GPU のシェーダー（{@code ShaderSources} の {@code joinMix}）と同じ式。
+     */
+    public static int joinPremul(int near, int far, float dist, float scale) {
+        float t = 0.5f + dist * scale;
+        if (t >= 1f || near == far) return near;
+        int f = Math.round(t * 256f), g = 256 - f;
+        int a = ((near >>> 24) * f + (far >>> 24) * g + 128) >> 8;
+        int r = (((near >> 16) & 0xFF) * f + ((far >> 16) & 0xFF) * g + 128) >> 8;
+        int gg = (((near >> 8) & 0xFF) * f + ((far >> 8) & 0xFF) * g + 128) >> 8;
+        int b = ((near & 0xFF) * f + (far & 0xFF) * g + 128) >> 8;
+        return (Math.min(a, 255) << 24) | (Math.min(r, 255) << 16) | (Math.min(gg, 255) << 8) | Math.min(b, 255);
+    }
+
+    /**
+     * 辺 {@code a} と辺 {@code b}（0 上・1 右・2 下・3 左）の「辺からの距離 ÷ 幅」の差の勾配の大きさ。差をこれで割ると継ぎ目の線からの距離
+     * （隣り合う辺は直交する 2 つの勾配、向かい合う辺は逆向きの 2 つの勾配）。
+     */
+    public static float joinGradient(int a, int b, float wa, float wb) {
+        return ((a ^ b) & 1) != 0 ? hypot(1f / wa, 1f / wb) : 1f / wa + 1f / wb;
+    }
+
     /** {@code src} を {@code dst} に重ねる（どちらも事前乗算の ARGB。source-over）。 */
     public static int over(int src, int dst) {
         int sa = src >>> 24;

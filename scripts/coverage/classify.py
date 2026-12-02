@@ -28,7 +28,7 @@ DRAW_FORMULAS = [
     ('グラデーション', '`background-image: linear-gradient()`', 'グラデーション 1', 'GRADIENT = (w+2)(h+2)', 'checks'),
     ('実線の枠線', '`border: b solid`', '塗り 4（辺ごと）', '外形 W = w+2b・H = h+2b として、全体 2(W+2)(b+2) + 2(b+2)(H+2)。幅 3px 以上の辺は FILL_ROW = 2(b−2)(W−2 + H−2)、残りは評価', 'border'),
     ('輪郭線', '`outline: o solid`', '塗り 4', '実線の枠線の式で b = o（箱の外側に出る）', 'border'),
-    ('角丸の枠線', '`border: b solid; border-radius: r`', '塗り 1', '全体 (w+2b+2)(h+2b+2)。FILL_ROW = 2(b−2)(w+h+4b−4r−4)、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）、残りは評価', 'ring'),
+    ('角丸の枠線', '`border: b solid; border-radius: r`', '塗り 1', '全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。M3e-3）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）、残りは評価', 'ring'),
     ('影（ぼかし）', '`box-shadow: 0 0 s`', '塗り 1（＋背景）', '範囲 (w+2⌈1.5s⌉)(h+2⌈1.5s⌉)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、残りは全て評価', 'shadow'),
     ('影（広がりだけ）', '`box-shadow: 0 0 0 sp`', '塗り 1（＋背景）', '外形 W = w+2sp・H = h+2sp として全体 (W+2)(H+2)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、FILL_ROW = 2(sp−2)(W + h)（上下と左右の帯）、残りは評価', 'spread'),
     ('単体の不透明度', '`opacity`（子の無い箱）', '0（塗りの命令の不透明度に畳む）', '層を作らない。背景の式のまま', 'checks'),
@@ -41,7 +41,7 @@ DRAW_FORMULAS = [
     ('文字', '文字の節', '字形 1 / 見える字', 'GLYPH = 字形の画像の面積の和（書体のデータで決まる）', 'textCostsOneGlyphCommandPerVisibleCharacter'),
 ]
 
-# d(r) の閉じた式（Fast.roundSpan の規則）
+# d(r) の閉じた式（形の値 Ring の円の角の行ごとの区間の規則）
 CORNER_LOSS = 'd(r) = 4 · Σ_{j=1}^{⌈r−1.5⌉} (⌈r − √((r−0.503)² − (r−j−0.5)²) − 0.499⌉ − 1)'
 
 # 測って分かった、速さと予測に効くこと

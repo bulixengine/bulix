@@ -66,10 +66,6 @@ public record ElementState(int flags) {
         return of(flags | mask);
     }
 
-    public ElementState without(int mask) {
-        return of(flags & ~mask);
-    }
-
     public boolean hover() { return (flags & HOVER) != 0; }
     public boolean active() { return (flags & ACTIVE) != 0; }
     public boolean focus() { return (flags & FOCUS) != 0; }
@@ -81,8 +77,4 @@ public record ElementState(int flags) {
     public boolean open() { return (flags & OPEN) != 0; }
     public boolean modal() { return (flags & MODAL) != 0; }
     public boolean popoverOpen() { return (flags & POPOVER_OPEN) != 0; }
-
-    public boolean isAny() {
-        return flags != 0;
-    }
 }

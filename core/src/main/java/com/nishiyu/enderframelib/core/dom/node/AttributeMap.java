@@ -20,16 +20,6 @@ import java.util.function.Supplier;
  */
 public final class AttributeMap extends AbstractMap<String, String> {
 
-    /** 文書木内の style/class 以外の属性変更の通し番号（表示リストの部分木スキップの安全弁）。 */
-    public static int treeNonStyleAttrVersion(HtmlNode node) {
-        return node == null ? 0 : node.treeTop().nonStyleAttrVer;
-    }
-
-    /** K4f: 親 {@code p} の木の根 {@code pTop} が分かっているとき O(1) の木の根（親が違う・子の並びに載らない仮想の節は根まで辿る）。 */
-    public static HtmlNode treeTopBelow(HtmlNode node, HtmlNode p, HtmlNode pTop) {
-        return p != null && node.parent == p && node.listed ? pTop : node.treeTop();
-    }
-
     /** 属性の持ち主（A8 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
     private final HtmlNode owner;
 
@@ -140,14 +130,6 @@ public final class AttributeMap extends AbstractMap<String, String> {
     String valueAt(int i) {
         Objects.checkIndex(i, count);
         return pairs[(i << 1) + 1];
-    }
-
-    boolean hasEventAttribute() {
-        for (int i = 0; i < count; i++) {
-            String k = pairs[i << 1];
-            if (k != null && k.regionMatches(true, 0, "on", 0, 2)) return true;
-        }
-        return false;
     }
 
     private <R> R trackingId(Supplier<R> mutation) {

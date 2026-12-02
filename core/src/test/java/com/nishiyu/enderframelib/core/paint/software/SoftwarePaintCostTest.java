@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -8,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -235,6 +233,35 @@ class SoftwarePaintCostTest {
             d.append("</body></html>");
             assertSame("影と斜めの塗り " + doc, items(d.toString(), 640, 480), 640, 480);
         }
+    }
+
+    /**
+     * M3e-3: 箱の飾りを乱数で組み合わせた文書（{@link com.nishiyu.enderframelib.core.paint.DecorationCorpus}。GPU と CPU の比較と同じ。
+     * 辺ごとの幅と色・楕円の角・半透明・影の 3 種・輪郭線・破線と点線・変形）で、形の値から導く近道あり／なしの画素が完全に一致する。
+     */
+    @Test
+    void randomDecorationsAreIdenticalWithAndWithoutTheShortcut() {
+        int w = com.nishiyu.enderframelib.core.paint.DecorationCorpus.W, h = com.nishiyu.enderframelib.core.paint.DecorationCorpus.H;
+        for (int seed = 0; seed < 16; seed++) {
+            assertSame("飾り " + seed, items(com.nishiyu.enderframelib.core.paint.DecorationCorpus.doc(5000 + seed, true), w, h), w, h);
+        }
+    }
+
+    /**
+     * M3e-3: 穴の角が平たい楕円（20px / 1px）の影の輪。楕円の近似の距離は外接矩形から半画素より外でも半画素を下回るので、外接矩形＋半画素を
+     * 穴の縁の届く範囲とした手組みの近道（M3e-1）は、穴の角の右下の 1 画素を影の色で埋めた（シェーダーは 94%）。形の値は範囲を半径の比で広げる。
+     */
+    @Test
+    void flatEllipticalHoleCornersAreIdenticalWithAndWithoutTheShortcut() {
+        String[] boxes = {"border-radius:20px / 1px;box-shadow:30px 50px 0 0 #000", "border-radius:1px / 20px;box-shadow:50px 30px 0 0 #000",
+                "border-radius:40px / 2px;box-shadow:-30px 45px 0 3px #c03;transform:scale(1.5)",
+                "border-radius:20px / 1px;border:3px solid;border-color:#c03 #36c #3a7 #fc0"};
+        StringBuilder d = new StringBuilder("<html><head><style>body{margin:0;background:#fff}</style></head><body>");
+        for (int i = 0; i < boxes.length; i++) {
+            d.append("<div style=\"position:absolute;left:").append(40 + (i % 2) * 300).append("px;top:").append(40 + (i / 2) * 200)
+                    .append("px;width:100px;height:100px;background:transparent;").append(boxes[i]).append("\"></div>");
+        }
+        assertSame("平たい楕円の穴", items(d.append("</body></html>").toString(), 640, 480), 640, 480);
     }
 
     private static final String PNG4 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAG0lEQVR4nGP4z8AARAwLwAiFA+F+OMEARCgcAInbEVlQ+3eaAAAAAElFTkSuQmCC"; // 4×4

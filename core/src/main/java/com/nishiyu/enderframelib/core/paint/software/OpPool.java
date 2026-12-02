@@ -30,7 +30,7 @@ final class OpPool {
     void release(Op op) {
         op.px = null;
         if (op instanceof PixelOps.PaintOp p) {
-            p.clip = null; p.shader = null; p.fast = null; p.pose = null; p.inv = null;
+            p.clip = null; p.shader = null; p.ring = null; p.pose = null; p.inv = null;
             freePaint.addLast(p);
         } else if (op instanceof PixelOps.GradientOp g) {
             g.clip = null; g.inv = null; g.g = null; g.rx = null; g.ry = null;

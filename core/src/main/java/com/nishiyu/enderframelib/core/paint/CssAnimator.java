@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
@@ -59,15 +58,6 @@ public class CssAnimator {
         if (s == null || s.isEmpty()) return fallback;
         try {
             return Float.parseFloat(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    private static int parseIntSafe(String s, int fallback) {
-        if (s == null || s.isEmpty()) return fallback;
-        try {
-            return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
             return fallback;
         }
@@ -214,25 +204,6 @@ public class CssAnimator {
                 return now < endMs;
             }
             return false;
-        }
-
-        /**
-         * 今の時刻で、姿勢（変形）と不透明度が動いていないか。色だけが補間される項目（{@code @keyframes} が色のチャンネルだけを持つなど）は
-         * true で、描画側は姿勢の行列を作り直さずに済む。動いているかもしれないなら false。
-         */
-        public boolean geometryStaticAt(long now) {
-            final int geometry = AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM;
-            if (currentAnimDef != null && !currentAnimDef.frames.isEmpty() && (currentAnimDef.animatedChannels & geometry) != 0) return false;
-            return !(durationMs > 0 && transitionMask != 0 && now < startTime + delayMs + durationMs && (transitionMask & geometry) != 0);
-        }
-
-        /**
-         * 今の時刻の姿勢が「変形なし・不透明度 1」で、かつ動いていないと言えるか（目標が中立で、姿勢のトランジション・キーフレームが動いていない）。
-         * 色だけが動いていてもよい。
-         */
-        public boolean isNeutralGeometryAt(long now) {
-            return geometryStaticAt(now) && targetTx == 0f && targetTy == 0f && targetSx == 1f && targetSy == 1f
-                    && targetRot == 0f && targetSkew == 0f && targetOpacity == 1f;
         }
 
         /**

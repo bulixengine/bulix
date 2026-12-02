@@ -1,0 +1,129 @@
+# 本番から呼ばれず、テストからだけ呼ばれるメソッド（ProductionReachRatchetTest が読む。計画書 §1.12 決定 BJ ⑥）
+# 鍵 | 種類 | 理由。鍵は com/nishiyu/enderframelib/ からの相対パス#メソッド名。公開 API（api.*）は数えない。
+# 種類: PROBE（テストが観測する診断・数）/ BASELINE（比較の基準を作る切り替え）/ SETUP（テストが状態を作る口）/
+#       HOST（埋め込み側・道具が呼ぶ口）/ UNWIRED（本番に繋がっていない実装。使う段か消す段で 0 にする）
+# どこからも呼ばれないメソッドは載せずに消す。載せずに足すと落ちる。
+common/CanvasSurface.java#drawArrow | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+common/CanvasSurface.java#drawCircle | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+common/CanvasSurface.java#drawNodeLink | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+common/CanvasSurface.java#drawSparkline | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+common/DocumentLoader.java#clearSheetTemplates | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
+common/LocalEnvironment.java#clearCustomVariables | SETUP | テストが状態を作る・後始末する口
+common/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/StandaloneHost.java#frameSnapshot | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/UiDocumentCompiler.java#layoutDocument | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
+core/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withImageDecoder | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withTagMacro | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
+core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
+core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/css/ComputedStyle.java#sameDeclarations | PROBE | テストが 2 つの作り方の算出スタイルが同じ宣言かを比べる
+core/css/StyleSheet.java#activeRuleCount | PROBE | テストが観測する診断・数・中身
+core/dom/StateFlags.java#dirtyBelow | PROBE | テストが観測する診断・数・中身
+core/dom/StateFlags.java#dirtyBits | PROBE | テストが観測する診断・数・中身
+core/dom/StateFlags.java#isFocused | PROBE | テストが観測する診断・数・中身
+core/dom/StateFlags.java#isHovered | PROBE | テストが観測する診断・数・中身
+core/dom/StateFlags.java#subtreeDirty | PROBE | テストが観測する診断・数・中身
+core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する診断・数・中身
+core/dom/node/HtmlDocument.java#defineCustomElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/dom/node/HtmlDocument.java#indexedNodeCount | PROBE | テストが観測する診断・数・中身
+core/dom/node/HtmlNode.java#prependChild | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/dom/node/NodeState.java#detachQuiet | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeState.java#ownerDocumentField | PROBE | テストが観測する診断・数・中身
+core/dom/node/NodeState.java#removeAttributeQuiet | SETUP | テストが状態を作る・後始末する口
+core/dom/node/NodeState.java#setOwnerDocumentQuiet | SETUP | テストが状態を作る・後始末する口
+core/dom/node/VoidElements.java#registerHost | SETUP | テストが状態を作る・後始末する口
+core/dom/node/VoidElements.java#resetHost | SETUP | テストが状態を作る・後始末する口
+core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/kernel/compiler/BindingPatchTable.java#fieldName | PROBE | テストが観測する診断・数・中身
+core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/PropertyTrees.java#registerCurve | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#setEffectAtlas | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#setPrimitiveRadii | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#setScrollOffset | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#startOpacityAnimation | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#startTransformAnimation | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/PropertyTrees.java#transformValue | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
+core/kernel/gpu/rhi/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
+core/kernel/gpu/rhi/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/rhi/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/shader/Glsl.java#vk450 | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/kernel/memory/AtomTable.java#bloomBits | PROBE | テストが観測する診断・数・中身
+core/kernel/memory/AtomTable.java#onNearLimit | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/kernel/memory/AtomTable.java#reservedCount | PROBE | テストが観測する診断・数・中身
+core/kernel/memory/OffHeapColumns.java#isAligned | PROBE | テストが観測する診断・数・中身
+core/kernel/memory/OffHeapFloatColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
+core/kernel/memory/OffHeapIntColumn.java#isAligned | PROBE | テストが観測する診断・数・中身
+core/kernel/style/PackedCssValue.java#isImportant | PROBE | テストが観測する診断・数・中身
+core/layout/LayoutTaskPool.java#parallelDispatchCount | PROBE | テストが観測する診断・数・中身
+core/layout/LayoutTaskPool.java#resetParallelDispatchCount | SETUP | テストが状態を作る・後始末する口
+core/layout/fragment/LayoutCache.java#trackPerBox | SETUP | テストが状態を作る・後始末する口
+core/layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測する診断・数・中身
+core/paint/AnimationStates.java#partsByNode | PROBE | テストが観測する診断・数・中身
+core/paint/BoxAnimation.java#parseTransformProps | BASELINE | テスト（MOD の窓の試験を含む）が変形の期待値を作る基準
+core/paint/CssAnimator.java#getValuesAt | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
+core/paint/SceneDamage.java#fullReason | PROBE | テストが観測する診断・数・中身
+core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
+core/paint/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
+core/paint/gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
+core/paint/gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
+core/paint/gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
+core/paint/gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
+core/paint/gl/LwjglGlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
+core/paint/model/PaintKeys.java#bgKeyOf | PROBE | テストが観測する診断・数・中身
+core/paint/model/PaintOffsets.java#setIfActive | SETUP | テストの道具（TestItems）が平行移動の表を作る
+core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
+core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
+core/paint/resource/ImageProvider.java#remembers | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DisplayScene.java#layersByNodeId | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#metaCount | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#refCount | PROBE | テストが観測する診断・数・中身
+core/paint/scene/DrawOps.java#runList | PROBE | テストが観測する診断・数・中身
+core/paint/scene/SceneHitTest.java#hitTestLinear | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/DamageRegion.java#dirtyTileCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/GlyphCache.java#sdfGlyphCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/PixmapPool.java#createdCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/PixmapPool.java#idleCount | PROBE | テストが観測する診断・数・中身
+core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/vulkan/VkContext.java#createForSurface | HOST | 窓の面へ描く Vulkan の作り方（窓のホストが呼ぶ。今は試験だけ）
+core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
+core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/paint/vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身
+core/raster/canvas/CanvasRenderingContext2D.java#createConicGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#createImageData | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#createLinearGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#createPattern | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#createRadialGradient | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#getImageData | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#getLineDash | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#imageSmoothingEnabled | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#imageSmoothingQuality | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#isPointInPath | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#isPointInStroke | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/raster/canvas/CanvasRenderingContext2D.java#measureText | HOST | Canvas 2D の API（埋め込み側が呼ぶ。公開 API の形は M6f で決める）
+core/scene3d/GeometryPool.java#createCube | SETUP | 光線の当たり判定の試験の世界を作る（本番の 3D の形は文書から作る）
+core/scene3d/Scene3DArena.java#setEntityTag | SETUP | 光線の当たり判定の試験で、当たった実体を見分ける印を付ける
+core/scene3d/Scene3DUploadPlan.java#batchCount | PROBE | テストが観測する診断・数・中身
+core/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
+core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

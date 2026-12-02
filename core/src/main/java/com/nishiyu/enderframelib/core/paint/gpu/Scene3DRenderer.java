@@ -17,7 +17,6 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPipeline;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
-import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderProgram;
 import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderPrograms;
 import com.nishiyu.enderframelib.core.scene3d.BlendMode3D;
 import com.nishiyu.enderframelib.core.scene3d.Bloom3D;
@@ -195,9 +194,6 @@ public final class Scene3DRenderer implements AutoCloseable {
             return true;
         });
     }
-
-    /** GPU に載っている画像の枚数（試験用）。 */
-    public int imageTextureCount() { return images.size(); }
 
     private void allocateInstanceBuffer(int capacity) {
         if (instanceGpuBuffer != null) {

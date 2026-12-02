@@ -81,30 +81,10 @@ public final class CssParser {
          * 波括弧を持たない文のアットルール（{@code @import ...;}）は body が null。
          */
         public record Block(String prelude, String body) {
-            /** {@code @import} のように {@code ;} で終わるアットルールなら true。 */
-            public boolean isStatement() {
-                return body == null;
-            }
 
             /** @media などのアットルールなら true。 */
             public boolean isAtRule() {
                 return prelude.startsWith("@");
-            }
-
-            /** アットルール名（"@media" など）。アットルールでなければ空文字列。 */
-            public String atRuleName() {
-                if (!isAtRule()) return "";
-                int end = 1;
-                while (end < prelude.length() && !Character.isWhitespace(prelude.charAt(end))
-                        && prelude.charAt(end) != '(' && prelude.charAt(end) != '{') {
-                    end++;
-                }
-                return prelude.substring(0, end);
-            }
-
-            /** アットルールの引数部（アットルール名を除いた条件式など）。 */
-            public String atRuleParams() {
-                return isAtRule() ? prelude.substring(atRuleName().length()).trim() : "";
             }
         }
 
@@ -130,21 +110,6 @@ public final class CssParser {
                 }
             }
             return blocks;
-        }
-
-        /**
-         * 宣言ブロックの本文を プロパティ -> 値 に分解する。
-         * 値に {@code !important} が付いていればそのまま残す。宣言順を保つため LinkedHashMap を返す。
-         */
-        public static Map<String, String> parseDeclarations(String body) {
-            Map<String, String> out = new LinkedHashMap<>();
-            if (body == null || body.isEmpty()) return out;
-            for (Declaration d : CssSyntax.parseDeclarationList(body)) {
-                String value = d.valueText();
-                out.remove(d.name());
-                out.put(d.name(), d.important() ? value + " !important" : value);
-            }
-            return out;
         }
 
         /**

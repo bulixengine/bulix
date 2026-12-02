@@ -50,8 +50,6 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
     /** 長さを px にする文脈（{@code blur()} と {@code drop-shadow()} の長さ）。 */
     public record Context(float rootW, float rootH, float fontSize, float rootFontSize, int currentColor) {}
 
-    private static final float[] IDENTITY = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
-
     /** 値を操作の列にする。{@code none}・空・読めない値は空（フィルターなし）。 */
     public static List<FilterOp> parse(String value, Context ctx) {
         List<FilterOp> out = new ArrayList<>();
@@ -208,22 +206,6 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
             }
         }
         return out;
-    }
-
-    /** 色の行列を、アルファで割った（ストレートな）sRGB の色 {@code rgb[3]} に掛ける。結果は 0〜1 に切る。 */
-    public static float[] applyColor(float[] m, float[] rgb) {
-        float[] out = new float[3];
-        for (int row = 0; row < 3; row++) {
-            float v = m[row * 4] * rgb[0] + m[row * 4 + 1] * rgb[1] + m[row * 4 + 2] * rgb[2] + m[row * 4 + 3];
-            out[row] = Math.max(0f, Math.min(1f, v));
-        }
-        return out;
-    }
-
-    /** 恒等行列か。 */
-    public static boolean isIdentity(float[] m) {
-        for (int i = 0; i < 12; i++) if (Math.abs(m[i] - IDENTITY[i]) > 1e-6f) return false;
-        return true;
     }
 
     // ---- 引数 ----

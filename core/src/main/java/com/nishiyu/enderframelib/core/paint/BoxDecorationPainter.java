@@ -662,7 +662,7 @@ public final class BoxDecorationPainter {
 
     /**
      * 角丸の枠線。枠の領域（外側の角丸矩形 − パディングボックス）だけを塗る部品 {@code <id>_b_round} を 1 つ出す。
-     * 片への分割は描画側が {@link BoxDecorations#roundedBorderSpans} で行う。
+     * 描画器は外の角丸矩形から内の角丸矩形を抜いた形の値（CPU は {@code Ring#border}）で描く。
      *
      * 何が壊れていたか: 以前は箱全体を枠の色で塗った下地（{@code _bbg}）に内側の背景を重ねていたので、
      * 背景が透明な角丸の箱（{@code background: transparent; border: 1px solid; border-radius: 4px}）は
