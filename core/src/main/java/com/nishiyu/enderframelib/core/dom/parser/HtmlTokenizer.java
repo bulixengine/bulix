@@ -169,11 +169,6 @@ public class HtmlTokenizer {
         }
     }
 
-    /** 本文の中の文字参照を解く。 */
-    public static String decodeHtmlEntities(String s) {
-        return CharacterReferences.decode(s, false);
-    }
-
     static boolean isAsciiAlpha(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }

@@ -158,11 +158,6 @@ public final class CssLength {
     /** 数値＋単位の長さ（% を含む。キーワード・式は含まない）。 */
     public static boolean isLength(long v) { return PackedCssValue.kind(v) == PackedCssValue.K_LENGTH; }
 
-    /** 単位が px の長さか。 */
-    public static boolean isPixels(long v) {
-        return PackedCssValue.kind(v) == PackedCssValue.K_LENGTH && PackedCssValue.unit(v) == PackedCssValue.U_PX;
-    }
-
     /** px の長さの値（{@link #isPixels} が真のとき）。 */
     public static float pixels(long v) { return PackedCssValue.floatPayload(v); }
 

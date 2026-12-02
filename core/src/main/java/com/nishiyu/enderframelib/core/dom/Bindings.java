@@ -393,31 +393,6 @@ public final class Bindings {
     // 単一データバインディング適用
     // ------------------------------------------------------------------
 
-    public static boolean applyDataBinding(HtmlNode targetNode, String targetAttr, String val) {
-        if (targetNode == null || targetAttr == null) return false;
-
-        if ("text".equals(targetAttr)) {
-            if (!Objects.equals(targetNode.getTextContent(), val)) {
-                targetNode.updateTextContent(val);
-                return true;
-            }
-        } else if (targetAttr.startsWith("style.")) {
-            String styleKey = targetAttr.substring(6);
-            String prevStyle = targetNode.getAttributeOr("style", "");
-            targetNode.setStyleProperty(styleKey, val);
-            if (!Objects.equals(prevStyle, targetNode.getAttributeOr("style", ""))) {
-                return true;
-            }
-        } else {
-            String prevVal = targetNode.getAttribute(targetAttr);
-            if (!Objects.equals(prevVal, val)) {
-                DomUtils.updateAttribute(targetNode, targetAttr, val, false);
-                return true;
-            }
-        }
-        return false;
-    }
-
     // ------------------------------------------------------------------
     // HUD / トラッカー用テンプレートデータ適用（旧 WebHudRenderer.applyTemplateData）
     // ------------------------------------------------------------------

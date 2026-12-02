@@ -25,8 +25,6 @@ public interface NativeVideoApi extends Library {
     long initVideo(WString url);
     int getVideoWidth(long handle);
     int getVideoHeight(long handle);
-    int checkNewFrame(long handle);
-    int copyVideoFrame(long handle, ByteBuffer dst);
     int copyNewVideoFrame(long handle, ByteBuffer dst);
     double getVideoDuration(long handle);
     double getVideoPosition(long handle);

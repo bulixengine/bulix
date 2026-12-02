@@ -60,10 +60,10 @@ public class FilterAndBlendTest {
         // 先に brightness(0.5)、次に invert(1): C' = 1 - 0.5 C
         List<FilterOp> ops = FilterOp.parse("brightness(0.5) invert(1)", CTX);
         assertEquals(1, ops.size());
-        float[] out = FilterOp.applyColor(ops.getFirst().matrix(), new float[]{1f, 0.5f, 0f});
+        float[] out = applyColor(ops.getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0.5f, 0.75f, 1f}, out, 0.001f);
         // 逆順は C' = 0.5 (1 - C)
-        float[] reversed = FilterOp.applyColor(FilterOp.parse("invert(1) brightness(0.5)", CTX).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
+        float[] reversed = applyColor(FilterOp.parse("invert(1) brightness(0.5)", CTX).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0f, 0.25f, 0.5f}, reversed, 0.001f);
         // 間に blur があれば畳まない
         assertEquals(3, FilterOp.parse("brightness(2) blur(1px) invert(1)", CTX).size());
@@ -73,25 +73,25 @@ public class FilterAndBlendTest {
     public void colorMatricesMatchTheSpecification() {
         float[] white = {1f, 1f, 1f};
         float[] red = {1f, 0f, 0f};
-        assertArrayEquals(white, FilterOp.applyColor(m("grayscale(1)"), white), 0.001f);
+        assertArrayEquals(white, applyColor(m("grayscale(1)"), white), 0.001f);
         // 完全なグレースケールの赤は輝度 0.2126
-        assertArrayEquals(new float[]{0.2126f, 0.2126f, 0.2126f}, FilterOp.applyColor(m("grayscale(1)"), red), 0.001f);
+        assertArrayEquals(new float[]{0.2126f, 0.2126f, 0.2126f}, applyColor(m("grayscale(1)"), red), 0.001f);
         // 半分は元の色との平均
-        assertArrayEquals(new float[]{0.6063f, 0.1063f, 0.1063f}, FilterOp.applyColor(m("grayscale(0.5)"), red), 0.001f);
-        assertArrayEquals(new float[]{0f, 1f, 1f}, FilterOp.applyColor(m("invert(1)"), red), 0.001f);
-        assertArrayEquals(new float[]{0.5f, 0.5f, 0.5f}, FilterOp.applyColor(m("invert(0.5)"), red), 0.001f);
+        assertArrayEquals(new float[]{0.6063f, 0.1063f, 0.1063f}, applyColor(m("grayscale(0.5)"), red), 0.001f);
+        assertArrayEquals(new float[]{0f, 1f, 1f}, applyColor(m("invert(1)"), red), 0.001f);
+        assertArrayEquals(new float[]{0.5f, 0.5f, 0.5f}, applyColor(m("invert(0.5)"), red), 0.001f);
         // sepia(1) の赤
-        assertArrayEquals(new float[]{0.393f, 0.349f, 0.272f}, FilterOp.applyColor(m("sepia(1)"), red), 0.001f);
+        assertArrayEquals(new float[]{0.393f, 0.349f, 0.272f}, applyColor(m("sepia(1)"), red), 0.001f);
         // brightness と contrast
-        assertArrayEquals(new float[]{0.5f, 0.25f, 0f}, FilterOp.applyColor(m("brightness(0.5)"), new float[]{1f, 0.5f, 0f}), 0.001f);
-        assertArrayEquals(new float[]{0.5f, 0.5f, 0.5f}, FilterOp.applyColor(m("contrast(0)"), red), 0.001f);
-        assertArrayEquals(new float[]{1f, 0f, 0f}, FilterOp.applyColor(m("contrast(5)"), red), 0.001f);
+        assertArrayEquals(new float[]{0.5f, 0.25f, 0f}, applyColor(m("brightness(0.5)"), new float[]{1f, 0.5f, 0f}), 0.001f);
+        assertArrayEquals(new float[]{0.5f, 0.5f, 0.5f}, applyColor(m("contrast(0)"), red), 0.001f);
+        assertArrayEquals(new float[]{1f, 0f, 0f}, applyColor(m("contrast(5)"), red), 0.001f);
         // saturate(0) は輝度のグレー、hue-rotate(0) は恒等、hue-rotate(360deg) も恒等
-        assertArrayEquals(new float[]{0.213f, 0.213f, 0.213f}, FilterOp.applyColor(m("saturate(0)"), red), 0.001f);
-        assertTrue(FilterOp.isIdentity(m("hue-rotate(0deg)")));
-        assertTrue(FilterOp.isIdentity(m("hue-rotate(360deg)")));
+        assertArrayEquals(new float[]{0.213f, 0.213f, 0.213f}, applyColor(m("saturate(0)"), red), 0.001f);
+        assertTrue(isIdentity(m("hue-rotate(0deg)")));
+        assertTrue(isIdentity(m("hue-rotate(360deg)")));
         // 赤を 120deg 回すと緑寄り
-        float[] rotated = FilterOp.applyColor(m("hue-rotate(120deg)"), red);
+        float[] rotated = applyColor(m("hue-rotate(120deg)"), red);
         assertTrue(rotated[1] > rotated[0] && rotated[1] > rotated[2], "赤を 120° 回しても緑が最大にならない");
     }
 
@@ -180,5 +180,21 @@ public class FilterAndBlendTest {
         assertEquals(BlendMode.NORMAL, BlendMode.fromCss("unknown"));
         assertEquals(BlendMode.NORMAL, BlendMode.fromCss(null));
         assertFalse(BlendMode.NORMAL.ordinal() != 0, "シェーダーは番号 0 を normal としている");
+    }
+
+    /** 色の行列を、アルファで割った（ストレートな）sRGB の色 {@code rgb[3]} に掛ける（0〜1 に切る）。描画器のシェーダーと同じ式で行列を確かめる。 */
+    private static float[] applyColor(float[] m, float[] rgb) {
+        float[] out = new float[3];
+        for (int row = 0; row < 3; row++) {
+            float v = m[row * 4] * rgb[0] + m[row * 4 + 1] * rgb[1] + m[row * 4 + 2] * rgb[2] + m[row * 4 + 3];
+            out[row] = Math.max(0f, Math.min(1f, v));
+        }
+        return out;
+    }
+
+    private static boolean isIdentity(float[] m) {
+        float[] id = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+        for (int i = 0; i < 12; i++) if (Math.abs(m[i] - id[i]) > 1e-6f) return false;
+        return true;
     }
 }

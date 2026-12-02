@@ -49,11 +49,6 @@ public final class StyleFacts {
 
     public static final byte IW_NONE = 0, IW_MIN_CONTENT = 1, IW_MAX_CONTENT = 2, IW_FIT_CONTENT = 3, IW_FIT_CONTENT_FN = 4;
 
-    /** {@code width} が内容から決まるキーワード（{@code min-content} / {@code max-content} / {@code fit-content}）か。 */
-    public boolean hasIntrinsicWidth() {
-        return intrinsicWidthKind != IW_NONE;
-    }
-
     /** {@code margin-left} / {@code margin-right} が {@code auto}。 */
     public final boolean marginLeftAuto, marginRightAuto;
     /** 四辺の余白が {@code auto}（flex が読む）。 */

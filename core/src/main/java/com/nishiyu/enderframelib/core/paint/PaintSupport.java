@@ -18,7 +18,6 @@ import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 
-import java.util.List;
 import java.util.Map;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import com.nishiyu.enderframelib.core.css.model.TextAlign;
@@ -39,12 +38,6 @@ final class PaintSupport {
     static boolean atomicInline(SceneLayer box) {
         Display d = box.display;
         return d != null && d.isInlineLevel() && d.inner() != Display.Inner.FLOW;
-    }
-
-    /** 表のセルか。 */
-    static boolean tableCell(SceneLayer box) {
-        Display d = box.display;
-        return d != null && d.inner() == Display.Inner.TABLE_CELL;
     }
 
     /**
@@ -252,18 +245,6 @@ final class PaintSupport {
         return BoxDecorations.intersectClipRect(
                 parent, x0, y0, x1, y1, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
                 ell, ownerId, ClipRect.appendChain(parent, chainOwn, ownerId, ox, oy));
-    }
-
-    /** 角丸の半径は描画側の整数値（{@link Corners}）なので、解いた長さをここで丸める。 */
-    static int[] roundRadii(float[] radii) {
-        int[] rounded = new int[radii.length];
-        for (int i = 0; i < radii.length; i++) rounded[i] = Math.round(radii[i]);
-        return rounded;
-    }
-
-    static ClipRect normalizeClipRect(float[] clipRect) {
-        if (clipRect == null) return null;
-        return ClipRect.fromArray(clipRect);
     }
 
     static float parseFloatAttr(Map<String, String> map, String key, float fallback) {

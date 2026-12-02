@@ -158,8 +158,6 @@ public final class Scene3DDomSync {
         return st;
     }
 
-    public int sceneCount() { return scenes.size(); }
-
     /** {@code n} とその祖先にシーンが無く、{@code root} へ届くか。 */
     private static boolean outsideScenes(HtmlNode n, HtmlNode root) {
         for (HtmlNode cur = n; cur != null; cur = cur.parent()) {

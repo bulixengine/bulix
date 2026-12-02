@@ -106,7 +106,7 @@ final class ItemRaster {
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
             int sample = SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
             return cov >= 1f ? sample : SoftShapes.scalePremul(sample, cov);
-        }, Fast.PURE);
+        }, Ring.PURE);
     }
 
     /** 箱の塗りの種類。項目はどれか 1 つで、{@link #fillOf} だけが決める（影は影の形 {@code ShadowShape} を持つ項目だけ）。 */
@@ -134,10 +134,9 @@ final class ItemRaster {
                                 Resolved res, Clip clip, float opacity) {
         float scale = (float) res.pose().meanScale();
         float m = 1f / Math.max(scale, 0.01f);
-        // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける）。
-        float reach = 0.5f / Math.max(scale, 0.01f) + 1e-3f;
-        float ix0 = x0 + SoftShapes.maxOf(rx) + reach, ix1 = x1 - SoftShapes.maxOf(rx) - reach;
-        float iy0 = y0 + SoftShapes.maxOf(ry) + reach, iy1 = y1 - SoftShapes.maxOf(ry) - reach;
+        // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける。形の値の内側の矩形）
+        float[] core = Ring.fill(x0, y0, x1, y1, rx, ry, scale, 0).coreBox();
+        float ix0 = core[0], iy0 = core[1], ix1 = core[2], iy1 = core[3];
         Matrix2D pose = res.pose();
         if (opacity <= 0f) return;
         Matrix2D inv = pose.invert();
@@ -232,46 +231,34 @@ final class ItemRaster {
         float[] srx = os.srx(), sry = os.sry();
         final float[] holeRx = GpuAttempt.shapeRx(shape), holeRy = GpuAttempt.shapeRy(shape);
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
-        // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 距離を測らずに飛ばす（M3b-4.27。カードの影は面積の
-        // ほとんどが穴で、画素ごとに 2 つの距離を測っていた）
-        Fast fast = new Fast();
-        fast.roundRect(hx0, hy0, hx1, hy1, holeRx, holeRy, 0.5f / Math.max(scale, 0.01f) + 1e-3f, 0);
+        // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 形の値の穴として飛ばす（M3b-4.27・M3e-3）
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry), sigma);
             if (a <= 0f) return 0;
             a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, holeRx, holeRy), scale);
             return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
-        }, fast);
+        }, Ring.hole(hx0, hy0, hx1, hy1, holeRx, holeRy, scale));
     }
 
     /**
      * ぼかしの無い外側の影: 影の形 {@code q}（角丸 {@code rx, ry}）から穴（箱そのもの）を抜いた輪。辺は被覆率で滑らかにする（GPU も同じ。σ = 0）。
-     * 描くときの単位（docs/COVERAGE.md §2）: 穴の被覆率 1 の内側は飛ばし、影の形の被覆率 1 の内側のうち穴の外接矩形の外の帯（上下左右）は
-     * 行ごとに埋め、残り（影の縁と穴の縁）だけを画素ごとに評価する。
+     * 描くときの単位（docs/COVERAGE.md §2）: 形の値（{@link Ring#ring}）の区間。穴の被覆率 1 の内側は飛ばし、影の形の被覆率 1 の内側のうち
+     * 穴の縁が届かない所は行ごとに埋め、残り（影の縁と穴の縁）だけを画素ごとに評価する。
      */
     private void drawHardShadow(float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry, ShadowShape shape, float sdx, float sdy,
                                 int color, int pm, float scale, Resolved res, Clip clip, float opacity) {
-        // e: 被覆率が 1（または 0）と言える余白。Fast.roundRect が角丸の内側に取るのと同じ 0.5px＋3e-3（半画素＋丸めの余裕）
-        float m = 1f / Math.max(scale, 0.01f), e = 0.5f * m + 3e-3f;
+        float m = 1f / Math.max(scale, 0.01f);
         float hx0 = shape.x0() + sdx, hy0 = shape.y0() + sdy, hx1 = shape.x1() + sdx, hy1 = shape.y1() + sdy;
         float[] hrx = GpuAttempt.shapeRx(shape), hry = GpuAttempt.shapeRy(shape);
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0 - m, qy0 - m, qx1 + m, qy1 + m, qx0, qy0, qx1, qy1, rx, ry, 0f,
                 shape, sdx, sdy, color, clip, opacity)) return;
         final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
-        Fast fast = new Fast();
-        fast.roundRect(hx0, hy0, hx1, hy1, hrx, hry, 0.5f * m + 1e-3f, 0);
-        float in = Math.max(SoftShapes.maxOf(crx), SoftShapes.maxOf(cry)) + e;
-        float ix0 = qx0 + in, ix1 = qx1 - in, iy0 = qy0 + in, iy1 = qy1 - in, ox0 = hx0 - e, ox1 = hx1 + e, oy0 = hy0 - e, oy1 = hy1 + e;
-        fast.rect(ix0, iy0, ix1, Math.min(iy1, oy0), pm);
-        fast.rect(ix0, Math.max(iy0, oy1), ix1, iy1, pm);
-        fast.rect(ix0, Math.max(iy0, oy0), Math.min(ix1, ox0), Math.min(iy1, oy1), pm);
-        fast.rect(Math.max(ix0, ox1), Math.max(iy0, oy0), ix1, Math.min(iy1, oy1), pm);
         backend.paint(res.pose(), qx0 - m, qy0 - m, qx1 + m, qy1 + m, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, qx0, qy0, qx1, qy1, crx, cry), scale);
             if (a <= 0f) return 0;
             a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, hrx, hry), scale);
             return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
-        }, fast);
+        }, Ring.ring(qx0, qy0, qx1, qy1, crx, cry, hx0, hy0, hx1, hy1, hrx, hry, scale, pm));
     }
 
     void drawRoundedBorder(PaintItem el, RoundedBorderSpec spec, float[] rx, float[] ry,
@@ -299,26 +286,6 @@ final class ItemRaster {
 
         float scale = (float) res.pose().meanScale();
         float m = 1f / Math.max(scale, 0.01f);
-        // 距離を測らずに済む領域。穴（内側の角丸矩形から角の最大半径と縁の 0.5 画素を除いた内側）は内側の被覆率がちょうど 1 で何も塗らない。
-        // 4 辺の直線部分は、外側の被覆率が 1・内側が 0 で、辺の色の判定も一意（その辺の比が 1 未満、ほかの辺は 1 以上）な帯
-        Fast fast = new Fast();
-        if (!innerEmpty) {
-            float reach = 0.5f / Math.max(scale, 0.01f) + 1e-3f;
-            float mx = SoftShapes.maxOf(irx), my = SoftShapes.maxOf(iry);
-            fast.roundRect(ix0, iy0, ix1, iy1, irx, iry, reach, 0); // 穴（円の角なら行ごとに、そうでなければ矩形で）
-            boolean circles = true; // 円の角だけ（楕円の近似距離では「枠の外ならいくら以上」を保証しない）
-            float hx = (x1 - x0) * 0.5f, hy = (y1 - y0) * 0.5f, ihx = (ix1 - ix0) * 0.5f, ihy = (iy1 - iy0) * 0.5f;
-            for (int i = 0; i < 4; i++) {
-                if (rx[i] != ry[i] || rx[i] > hx || ry[i] > hy || irx[i] != iry[i] || irx[i] > ihx || iry[i] > ihy) circles = false;
-            }
-            if (dash == null && circles) {
-                float e = reach + 2e-3f;
-                fast.rect(x0 + Math.max(rx[0], wl) + e, y0 + e, x1 - Math.max(rx[1], wr) - e, iy0 - e, colors[0]);
-                fast.rect(ix1 + e, y0 + Math.max(ry[1], wt) + e, x1 - e, y1 - Math.max(ry[2], wb) - e, colors[1]);
-                fast.rect(x0 + Math.max(rx[3], wl) + e, iy1 + e, x1 - Math.max(rx[2], wr) - e, y1 - e, colors[2]);
-                fast.rect(x0 + e, y0 + Math.max(ry[0], wt) + e, ix0 - e, y1 - Math.max(ry[3], wb) - e, colors[3]);
-            }
-        }
         final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
         backend.paint(res.pose(), x0 - m, y0 - m, x1 + m, y1 + m, clip, opacity, (lx, ly) -> {
             float outer = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, crx, cry), scale);
@@ -327,15 +294,18 @@ final class ItemRaster {
                     : SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, ix0, iy0, ix1, iy1, irx, iry), scale);
             float cov = outer * (1f - inner);
             if (cov <= 0f) return 0;
-            // 辺の色: 外側の角と内側の角を結ぶ線で辺を分ける（辺からの距離 / 太さが小さい辺）
-            int side = -1;
-            float best = Float.MAX_VALUE;
-            if (widths[0] > 0f) { float v = (ly - y0) / widths[0]; if (v < best) { best = v; side = 0; } }
-            if (widths[1] > 0f) { float v = (x1 - lx) / widths[1]; if (v < best) { best = v; side = 1; } }
-            if (widths[2] > 0f) { float v = (y1 - ly) / widths[2]; if (v < best) { best = v; side = 2; } }
-            if (widths[3] > 0f) { float v = (lx - x0) / widths[3]; if (v < best) { best = v; side = 3; } }
+            // 辺の色: 外側の角と内側の角を結ぶ線（継ぎ目）で辺を分ける（辺からの距離 / 太さが小さい辺）。継ぎ目の両側 0.5 画素は
+            // 次に近い辺の色と、継ぎ目からの距離で混ぜる（継ぎ目の上の画素で辺の選び方が丸めに左右されない。GPU と同じ式）
+            int side = -1, next = -1;
+            float best = Float.MAX_VALUE, second = Float.MAX_VALUE;
+            for (int s = 0; s < 4; s++) {
+                if (widths[s] <= 0f) continue;
+                float v = (s == 0 ? ly - y0 : s == 1 ? x1 - lx : s == 2 ? y1 - ly : lx - x0) / widths[s];
+                if (v < best) { second = best; next = side; best = v; side = s; } else if (v < second) { second = v; next = s; }
+            }
             if (side < 0) return 0;
-            int c = colors[side];
+            int c = next < 0 ? colors[side] : SoftShapes.joinPremul(colors[side], colors[next],
+                    (second - best) / SoftShapes.joinGradient(side, next, widths[side], widths[next]), scale);
             if (dash != null) {
                 float s = BorderPath.param(lx - cxm, ly - cym, fbx, fby, pcx, pcy);
                 float phase = s - dash.period() * (float) Math.floor(s / dash.period());
@@ -351,7 +321,7 @@ final class ItemRaster {
                 if (cov <= 0f) return 0;
             }
             return SoftShapes.scalePremul(c, cov);
-        }, fast);
+        }, Ring.border(x0, y0, x1, y1, crx, cry, innerEmpty, ix0, iy0, ix1, iy1, irx, iry, widths, dash == null ? colors : null, scale));
     }
 
     /** 円の枠線（円の外半径 = 短い辺の半分、4 方向で色が違ってよい）。描いたら true。 */
@@ -368,8 +338,10 @@ final class ItemRaster {
             float dist = (float) Math.hypot(dx, dy);
             float cov = SoftShapes.coverage(dist - outerR, scale) * (innerR > 0f ? 1f - SoftShapes.coverage(dist - innerR, scale) : 1f);
             if (cov <= 0f) return 0;
-            int side = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 0 : 2) : (dx > 0 ? 1 : 3);
-            return SoftShapes.scalePremul(colors[side], cov);
+            // 辺の色は対角線で分け、対角線の両側 0.5 画素は隣の辺の色と対角線からの距離で混ぜる（GPU と同じ式）
+            float ay = Math.abs(dy), ax = Math.abs(dx);
+            int side = ay >= ax ? (dy < 0 ? 0 : 2) : (dx > 0 ? 1 : 3), other = ay >= ax ? (dx > 0 ? 1 : 3) : (dy < 0 ? 0 : 2);
+            return SoftShapes.scalePremul(SoftShapes.joinPremul(colors[side], colors[other], Math.abs(ay - ax) * 0.70710678f, scale), cov);
         });
         return true;
     }

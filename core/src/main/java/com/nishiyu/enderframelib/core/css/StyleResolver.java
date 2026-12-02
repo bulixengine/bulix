@@ -132,30 +132,6 @@ public class StyleResolver {
         public static final SelectionStyle NONE = new SelectionStyle(null, null);
     }
 
-    /**
-     * 要素の中の選択範囲に掛かる {@code ::selection} の見た目。ハイライト疑似要素は親のハイライトから継承するので、
-     * 要素から文書のルートへ祖先をたどり、色ごとに最初に見つかった宣言を使う。
-     */
-    public static SelectionStyle resolveSelectionStyle(HtmlNode node, StyleSheet sheet,
-                                                       StateLookup stateLookup) {
-        if (node == null || sheet == null) return SelectionStyle.NONE;
-        Integer color = null;
-        Integer background = null;
-        for (HtmlNode cur = node; cur != null && (color == null || background == null); cur = cur.parent()) {
-            if (cur.nodeType != NodeType.ELEMENT) continue;
-            StyleTable declared = resolveDeclarations(cur, PseudoType.SELECTION, Style.DEFAULT, sheet, stateLookup);
-            String c = declared.get(CssProperty.COLOR);
-            String b = declared.get(CssProperty.BACKGROUND_COLOR);
-            if (color == null && c != null && ColorParser.isColor(c) && !"currentcolor".equalsIgnoreCase(c.trim())) {
-                color = ColorParser.parseColor(c);
-            }
-            if (background == null && b != null && ColorParser.isColor(b) && !"currentcolor".equalsIgnoreCase(b.trim())) {
-                background = ColorParser.parseColor(b);
-            }
-        }
-        return color == null && background == null ? SelectionStyle.NONE : new SelectionStyle(color, background);
-    }
-
     /** ルールがこの対象（要素自身なら pseudo は null）に掛かるか。 */
     static boolean targets(StyleRule rule, PseudoType pseudo) {
         return rule.pseudoElement == pseudo;

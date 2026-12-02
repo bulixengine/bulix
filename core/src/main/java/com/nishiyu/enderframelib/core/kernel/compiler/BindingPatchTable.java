@@ -83,16 +83,6 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
         return patchCount - before;
     }
 
-    /**
-     * 前回のコンパイルから節の数が変わっていたら（リスト行の追加など）、木を走査し直して新しい節だけを登録する。
-     *
-     * @return 新しく登録したパッチ数
-     */
-    public int compileNewNodes(HtmlNode root, java.util.function.Function<HtmlNode, String> styleSource) {
-        if (ids.liveCount() == compiledLive) return 0;
-        return compile(root, styleSource);
-    }
-
     private void scan(HtmlNode node, java.util.function.Function<HtmlNode, String> styleSource) {
         if (node == null) return;
         int id = node.nodeId();
@@ -186,26 +176,6 @@ public final class BindingPatchTable implements com.nishiyu.enderframelib.core.d
             case "font-size" -> unit.equals("px") ? F_FONT_SIZE_PX : -1;
             default -> -1;
         };
-    }
-
-    /**
-     * キーに結ばれたすべての欄へ値を直接書く。値が変わった欄だけ数える。
-     *
-     * @return 値が変わった欄の数（結ばれていないキーは 0）
-     */
-    public int setFloat(String key, float value) {
-        int[] patches = patchesByKey.get(key);
-        if (patches == null) return 0;
-        int changed = 0;
-        for (int i = 0; i < patches.length; i += 2) {
-            int node = patches[i], field = patches[i + 1];
-            if (node >= columnLength) ensureCapacity(node);
-            OffHeapColumns.Floats col = columns[field];
-            if (Float.floatToRawIntBits(col.get(node)) == Float.floatToRawIntBits(value)) continue;
-            col.set(node, value);
-            changed++;
-        }
-        return changed;
     }
 
     /** 欄の現在値。まだ書かれていなければ NaN。 */

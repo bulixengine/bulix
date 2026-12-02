@@ -77,14 +77,6 @@ public enum ElementType {
         };
     }
 
-    /** 文字・画像・3D など、四角形の描画ではなくバッファ（部品固有の描き方）へ出す種類。 */
-    public boolean drawsToBuffer() {
-        return switch (this) {
-            case CANVAS, SCENE, TEXTAREA, IMAGE, VIDEO, INPUT, SELECT, RANGE, PROGRESS, TOGGLE, CHECKBOX, RADIO -> true;
-            case NODE, RECT, TEXT, CIRCLE_BORDER, ROUNDED_BORDER, BUTTON, A -> false;
-        };
-    }
-
     /** 押下を自分で受け取る種類（アクションの有無に依らず、押下を消費する）。 */
     public boolean capturesPress() {
         return switch (this) {

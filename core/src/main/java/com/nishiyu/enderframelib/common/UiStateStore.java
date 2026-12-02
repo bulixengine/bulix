@@ -90,16 +90,6 @@ public class UiStateStore {
         return this;
     }
 
-    public UiStateStore bindList(String key, Supplier<List<Map<String, String>>> listSupplier) {
-        if (key != null && listSupplier != null) {
-            boundListSuppliers.put(key, listSupplier);
-            try {
-                setList(key, listSupplier.get());
-            } catch (Exception e) { warnCallbackFailureOnce("bindList supplier", key, e); }
-        }
-        return this;
-    }
-
     public UiStateStore watch(String key, Consumer<String> listener) {
         if (key != null && listener != null) {
             watchers.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(listener);

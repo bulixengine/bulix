@@ -370,11 +370,6 @@ public final class RectStream implements AutoCloseable {
         return key[o] == r[0] && key[o + 1] == r[1] && key[o + 2] == r[2] && key[o + 3] == r[3];
     }
 
-    @SuppressWarnings("unused")
-    private static boolean onGrid(float v) {
-        return Math.abs(v - Math.round(v)) <= GRID_EPS;
-    }
-
     /** 溜めた矩形を開いている {@link GpuPass} へ 1 回のインスタンス描画で吐く。 */
     public void drain(GpuPass pass, GpuTexture atlasTex, GpuTexture imgTex, int viewW, int viewH) {
         int n = count - runStart;

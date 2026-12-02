@@ -27,12 +27,4 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
     public FontStyle withSize(float px) {
         return new FontStyle(px, bold, italic, letterSpacingPx, weight, kerning);
     }
-
-    public FontStyle withBold(boolean isBold) {
-        return new FontStyle(fontSizePx, isBold, italic, letterSpacingPx, isBold ? Math.max(weight, BOLD_WEIGHT) : NORMAL_WEIGHT, kerning);
-    }
-
-    public FontStyle withKerning(boolean on) {
-        return new FontStyle(fontSizePx, bold, italic, letterSpacingPx, weight, on);
-    }
 }

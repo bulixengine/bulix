@@ -341,13 +341,11 @@ public final class SceneLayer {
     public boolean contentVisibilityAuto() { return (flags & FLAG_CONTENT_VISIBILITY_AUTO) != 0; }
     public boolean anchoredBelow() { return (flags & FLAG_ANCHORED_BELOW) != 0; }
     public boolean backdropBelow() { return (flags & FLAG_BACKDROP_BELOW) != 0; }
-    public boolean hasBlendDescendant() { return (flags & FLAG_BLEND_DESCENDANT) != 0; }
     public boolean propagatesBlend() { return (flags & FLAG_PROPAGATES_BLEND) != 0; }
     public boolean wantsScrollbars() { return (flags & FLAG_WANTS_SCROLLBARS) != 0; }
     public boolean isOrigin() { return (flags & FLAG_IS_ORIGIN) != 0; }
     public boolean isAbsolute() { return (flags & FLAG_ABSOLUTE) != 0; }
     public boolean isFixed() { return (flags & FLAG_FIXED) != 0; }
-    public boolean isZAuto() { return (flags & FLAG_Z_AUTO) != 0; }
     public boolean displayNone() { return (flags & FLAG_DISPLAY_NONE) != 0; }
     public boolean hasSelf() { return (flags & FLAG_HAS_SELF) != 0; }
     public boolean hasDynamicBounds() { return (flags & FLAG_DYNAMIC_BOUNDS) != 0; }

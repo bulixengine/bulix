@@ -67,9 +67,4 @@ public record LayerSpec(float opacity, List<FilterOp> filters, BlendMode blend, 
     public boolean hasBackdrop() {
         return !backdrop.isEmpty() && backdropShape != null;
     }
-
-    /** 錨の不透明度 {@code animatedOpacity} のとき、レイヤーに描く意味があるか（無いなら直に描く）。 */
-    public boolean needsLayer(float animatedOpacity) {
-        return animatedOpacity < 0.999f || !filters.isEmpty() || blend != BlendMode.NORMAL || isolate || clip != null || masked();
-    }
 }

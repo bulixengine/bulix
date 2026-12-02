@@ -225,9 +225,6 @@ public final class GlDevice implements GpuDevice {
     public boolean isPersistent(GpuBuffer buffer) {
         return ((Buffer) buffer).persistent;
     }
-
-    /** テスト・診断用: リングの面の数・現在面・待ち回数・設置フェンス数。 */
-    int ringSegments() { return fences.size(); }
     int currentSegment() { return fences.current(); }
     int fenceWaits() { return fences.waits(); }
     int fencesPlaced() { return fences.fencesPlaced(); }

@@ -126,30 +126,6 @@ public class StyleSheet {
     private boolean viewportValues;
     private int viewportValuesVersion = -1;
 
-    /**
-     * どれかの規則・カスタムプロパティの宣言値が、ビューポートの大きさで変わり得るか（{@code vw} / {@code cqw} などの単位、{@code var()}、{@code env()}）。
-     * 偽なら、疑似要素・{@code ::marker} の算出値もビューポートの幅に依らない（幅変更で再スタイルを飛ばしてよい判定の材料）。
-     */
-    public boolean declaresViewportDependentValues() {
-        int v = rules.version();
-        if (viewportValuesVersion != v) {
-            boolean found = false;
-            for (StyleRule rule : rules) {
-                for (String value : rule.properties.values()) {
-                    if (ViewportUnits.inValue(value)) { found = true; break; }
-                }
-                if (found) break;
-            }
-            for (String value : variables.values()) {
-                if (found) break;
-                found = ViewportUnits.inValue(value);
-            }
-            viewportValues = found;
-            viewportValuesVersion = v;
-        }
-        return viewportValues;
-    }
-
     /** {@code :has()} を使う規則があるか。あれば、子孫・後続の兄弟の変化で祖先も再スタイルする。 */
     public boolean usesHasSelectors() {
         int v = rules.version();
@@ -235,22 +211,6 @@ public class StyleSheet {
     }
 
     private int warmedVersion = -1;
-
-    /** 並列再スタイル前にシート内の遅延索引を現在の版へ確定させる（すでに温まっていれば即座に返る）。 */
-    public void warmCaches() {
-        int v = rules.version();
-        if (warmedVersion == v) return;
-        index();
-        interactiveRules();
-        stateOnSubjectOnly();
-        declaresContainers();
-        declaresViewportDependentValues();
-        usesHasSelectors();
-        usesInheritKeyword();
-        usesContainerQueries();
-        for (int i = 0, n = rules.size(); i < n; i++) rules.get(i).compiled();
-        warmedVersion = v;
-    }
 
     /**
      * 独立した写し。規則は {@link StyleRule#copy()}、{@code @keyframes} / {@code @counter-style} / {@code @property} の値は不変なので

@@ -424,28 +424,28 @@ public final class SceneRasterizer {
     }
 
     /**
-     * 同上。{@code fast} の領域は、軸平行の姿勢のとき距離の計算なしに行ごとの塗り（または省略）で済ませる（結果は画素ごとの評価と同じ）。
-     * 縁・角・クリップの被覆率が 1 と言えない画素だけが従来の経路を通る。
-     * {@code fast} がある（呼び出し側がシェーダーを純粋と保証する）塗りは、溜めてタイルで実行する。
+     * 同上。形の値 {@code ring}（{@link Ring}）から導く区間は、距離の計算なしに行ごとの塗り（または省略）で済ませる（結果は画素ごとの評価と
+     * 同じ）。縁・角・継ぎ目・クリップの被覆率が 1 と言えない画素だけをシェーダーで評価する。
+     * {@code ring} がある（呼び出し側がシェーダーを純粋と保証する）塗りは、溜めてタイルで実行する。
      */
-    void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader, Fast fast) {
+    void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader, Ring ring) {
         if (opacity <= 0f || !(bx1 > bx0) || !(by1 > by0)) return;
         Matrix2D inv = pose.invert();
         if (inv == null || !inv.isFinite()) return;
         int[] r = paintRange(pose, bx0, by0, bx1, by1, clip);
         if (r == null) return;
         PixelOps.PaintOp op = pool.acquirePaint();
-        op.nRound = 0; op.nq = 0;
+        op.rowRing = false; op.nq = 0;
         op.px = raster.target().pixels();
         op.w = raster.targetWidth();
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.fast = fast;
+        op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.ring = ring;
         op.clipped = !clip.parts().isEmpty();
         boolean axis = pose.b() == 0.0 && pose.c() == 0.0;
         op.bounded = !axis; // 描く範囲は命令の意味（軸平行では外接矩形と同じ）。近道の切り替えによらない
         if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
-        if (fastSolid && fast != null) op.regions(fast, opacity, axis);
-        queue.submit(op, fast != null);
+        if (fastSolid && ring != null) op.regions(ring, opacity, axis);
+        queue.submit(op, ring != null);
     }
 
     /**
@@ -476,13 +476,10 @@ public final class SceneRasterizer {
         int pm = Pixmap.premultiply(argb);
         float scale = (float) pose.meanScale();
         float m = 1f / Math.max(scale, 0.01f);
-        // 縁の 0.5 画素ぶんと角の丸みを除いた内側は被覆率がちょうど 1。そこは距離を測らず塗る
-        Fast fast = new Fast();
-        fast.roundRect(x0, y0, x1, y1, crx, cry, 0.5f / Math.max(scale, 0.01f) + 1e-3f, pm);
         paint(pose, x0 - m, y0 - m, x1 + m, y1 + m, clip, opacity, (lx, ly) -> {
             float cov = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, crx, cry), scale);
             return cov <= 0f ? 0 : SoftShapes.scalePremul(pm, cov);
-        }, fast);
+        }, Ring.fill(x0, y0, x1, y1, crx, cry, scale, pm));
     }
 
     static final float[] ZERO4 = new float[4];

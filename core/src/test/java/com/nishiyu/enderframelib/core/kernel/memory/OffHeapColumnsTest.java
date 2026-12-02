@@ -41,9 +41,6 @@ class OffHeapColumnsTest {
         for (int i = 0; i < 37; i++) src[i] = i * 1.25f;
         f.copyFrom(src, 37);
         for (int i = 0; i < 37; i++) assertEquals(src[i], f.get(i));
-        float[] dst = new float[37];
-        f.copyTo(dst, 37);
-        assertArrayEquals(src, dst);
     }
 
     @Test

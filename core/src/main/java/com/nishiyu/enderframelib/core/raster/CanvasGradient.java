@@ -93,10 +93,6 @@ public final class CanvasGradient extends Paint {
         return this;
     }
 
-    public int stopCount() {
-        return stops.size();
-    }
-
     private int[] lut() {
         int[] l = lut;
         if (l != null) return l;

@@ -84,9 +84,6 @@ public final class CameraSpec {
         extractFrustumPlanes();
         dirty = false;
     }
-
-    public float[] viewMatrix() { ensureUpdated(); return view; }
-    public float[] projMatrix() { ensureUpdated(); return proj; }
     public float[] viewProjMatrix() { ensureUpdated(); return viewProj; }
     public float[] frustumPlanes() { ensureUpdated(); return frustumPlanes; }
 

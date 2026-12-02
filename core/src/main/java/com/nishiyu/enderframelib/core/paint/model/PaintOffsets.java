@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
 import java.util.Arrays;
-import java.util.Set;
 
 /**
  * 描画の上だけの平行移動（スクロールの中身のずれ・つまみの位置・sticky の補正・ウィンドウのドラッグ）を
@@ -193,27 +192,6 @@ public final class PaintOffsets {
         return dy(el.id());
     }
 
-    public boolean hasOffset(PaintItem el) {
-        int n = size;
-        if (n == 0 || el == null || el.type() != ElementType.NODE) return false;
-        String id = el.id();
-        if (id == null) return false;
-        if (immutable) return hasNonZero(n, id);
-        synchronized (this) {
-            return hasNonZero(size, id);
-        }
-    }
-
-    private boolean hasNonZero(int n, String id) {
-        for (int i = 0; i < n; i++) {
-            if (ids[i] == id || ids[i].equals(id)) {
-                int ci = i * 2;
-                return coords[ci] != 0f || coords[ci + 1] != 0f;
-            }
-        }
-        return false;
-    }
-
     /** 項目自身の基準移動量にこの表の平行移動を足した実効 X 移動量。 */
     public float translateX(PaintItem el) {
         float d = dx(el);
@@ -236,11 +214,6 @@ public final class PaintOffsets {
         synchronized (this) { return ids[i]; }
     }
 
-    public long keyAt(int i) {
-        if (immutable) { int ignored = size; return keys[i]; }
-        synchronized (this) { return keys[i]; }
-    }
-
     public float dxAt(int i) {
         if (immutable) { int ignored = size; return coords[i * 2]; }
         synchronized (this) { return coords[i * 2]; }
@@ -249,17 +222,6 @@ public final class PaintOffsets {
     public float dyAt(int i) {
         if (immutable) { int ignored = size; return coords[i * 2 + 1]; }
         synchronized (this) { return coords[i * 2 + 1]; }
-    }
-
-    public void copyKeysInto(Set<String> dst) {
-        int n = size;
-        if (immutable) {
-            for (int i = 0; i < n; i++) dst.add(ids[i]);
-            return;
-        }
-        synchronized (this) {
-            for (int i = 0, sz = size; i < sz; i++) dst.add(ids[i]);
-        }
     }
 
     /** この時点の値を持つ不変の写し（フレームの記録・検証・フレーム境界越え用）。 */

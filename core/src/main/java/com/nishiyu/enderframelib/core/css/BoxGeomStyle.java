@@ -164,9 +164,6 @@ public final class BoxGeomStyle {
         this.textOverflow = StyleReader.keyword(cs, ID_textOverflow, com.nishiyu.enderframelib.core.css.model.CssKeywords.TextOverflow.class);
         this.exprs = ex.build();
     }
-
-    /** {@code left/right} (bit 0)・{@code top/bottom} (bit 1) だけが違うならそのビット和、それ以外の差は -1。 */
-    static int positionOnlyAxes(BoxGeomStyle a, BoxGeomStyle b) { return 0; }
     /** 宣言入力から、この群の値を取り出す。 */
     public static BoxGeomStyle of(StyleReader.Source cs) {
         return new BoxGeomStyle(cs);

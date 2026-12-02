@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
 import com.nishiyu.enderframelib.core.dom.node.NodeIds;
-import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Test;
 
 class BindingPatchTableTest {
@@ -36,48 +35,13 @@ class BindingPatchTableTest {
     }
 
     @Test
-    void setFloatWritesColumnAndCountsOnlyChanges() {
-        HtmlDocument d = doc();
-        HtmlNode bar = d.getElementById("bar");
-        HtmlNode two = d.getElementById("two");
-        NodeIds arena = bar.nodeIds();
-        BindingPatchTable t = new BindingPatchTable(arena);
-        t.compile(d);
-
-        assertTrue(Float.isNaN(t.get(BindingPatchTable.F_WIDTH_PCT, bar.nodeId())));
-        assertEquals(2, t.setFloat("hp_pct", 75f), "2 つの欄が変わる");
-        assertEquals(75f, t.get(BindingPatchTable.F_WIDTH_PCT, bar.nodeId()));
-        assertEquals(75f, t.get(BindingPatchTable.F_WIDTH_PCT, two.nodeId()));
-
-        assertEquals(0, t.setFloat("hp_pct", 75f), "同じ値なら何も変わらない");
-        assertEquals(0, t.setFloat("unknown", 1f));
-    }
-
-    @Test
     void registerGrowsColumnsForLateNodes() {
         NodeIds arena = new NodeIds(8);
         BindingPatchTable t = new BindingPatchTable(arena);
         t.register("k", 5000, BindingPatchTable.F_WIDTH_PX);
-        assertEquals(0, t.setFloat("k", 3f) == 1 ? 0 : 1, "未使用の節番号でも書ける（汚れは立てない）");
-        assertEquals(3f, t.get(BindingPatchTable.F_WIDTH_PX, 5000));
+        assertTrue(Float.isNaN(t.get(BindingPatchTable.F_WIDTH_PX, 5000)), "未使用の節番号でも欄が伸びる");
         assertThrows(IllegalArgumentException.class, () -> t.register("k", -1, 0));
         assertThrows(IllegalArgumentException.class, () -> t.register("k", 1, 99));
-    }
-
-    @Test
-    void hotPathAllocatesNothing() {
-        HtmlDocument d = doc();
-        BindingPatchTable t = new BindingPatchTable(d.nodeIds());
-        t.compile(d);
-        for (int i = 0; i < 200_000; i++) t.setFloat("hp_pct", i);
-        var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        long tid = Thread.currentThread().getId();
-        long before = mx.getThreadAllocatedBytes(tid);
-        int changed = 0;
-        for (int i = 0; i < 100_000; i++) changed += t.setFloat("hp_pct", i);
-        long used = mx.getThreadAllocatedBytes(tid) - before;
-        assertTrue(changed > 0);
-        assertTrue(used < 4096, "バインディングの直接書き込みがヒープを確保している: " + used + " B");
     }
 
     private static final java.util.Set<String> ALL =

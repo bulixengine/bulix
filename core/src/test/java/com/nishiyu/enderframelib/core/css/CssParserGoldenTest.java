@@ -12,16 +12,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 public class CssParserGoldenTest {
 
@@ -64,14 +57,6 @@ public class CssParserGoldenTest {
         assertEquals(0xFFFFFFFF, ColorParser.parseColor("#fff"));    // 白 (短縮)
         assertEquals(0x8000FF00, ColorParser.parseColor("rgba(0, 255, 0, 0.5)")); // 半透明 (0.5 * 255 = 127.5 は 128。ブラウザと同じく丸める)
         assertEquals(0x00000000, ColorParser.parseColor("transparent"));
-    }
-
-    @Test
-    public void testBoxEdgesShorthand() {
-        assertArrayEqualsStr(new String[]{"1px", "1px", "1px", "1px"}, LengthResolver.parseBoxEdgesStr("1px"));
-        assertArrayEqualsStr(new String[]{"1px", "2px", "1px", "2px"}, LengthResolver.parseBoxEdgesStr("1px 2px"));
-        assertArrayEqualsStr(new String[]{"1px", "2px", "3px", "2px"}, LengthResolver.parseBoxEdgesStr("1px 2px 3px"));
-        assertArrayEqualsStr(new String[]{"1px", "2px", "3px", "4px"}, LengthResolver.parseBoxEdgesStr("1px 2px 3px 4px"));
     }
 
     @Test
@@ -205,9 +190,5 @@ public class CssParserGoldenTest {
     public void testRootVariablesAreCollected() {
         StyleSheet sheet = CssParser.parse(":root { --accent: #ff0000; } .x { color: var(--accent); }", 1920);
         assertEquals("#ff0000", sheet.variables.get("--accent"));
-    }
-
-    private static void assertArrayEqualsStr(String[] expected, String[] actual) {
-        assertEquals(String.join("|", expected), String.join("|", actual));
     }
 }

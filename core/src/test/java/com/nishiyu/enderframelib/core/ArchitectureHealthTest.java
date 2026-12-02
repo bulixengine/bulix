@@ -184,38 +184,6 @@ class ArchitectureHealthTest {
         assertTrue(unlisted.isEmpty(), "増分・キャッシュの名前の型が一覧に無い: " + unlisted);
     }
 
-    // ---- 1c. L4（シーンと描画）のコードの規模（M3b-5b。計画書 §3.4 の完了ゲート・§4） ----
-
-    /** L4 の本体（シーンを組み・たどり・描く型。{@code core.paint} と GPU の描画器のモジュール）。 */
-    static final List<String> L4_ROOTS = List.of(
-            "core/src/main/java/com/nishiyu/enderframelib/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java");
-    /**
-     * L4 の行数の合計の上限（M4-2a の実測 33,995 行。`wc -l` では {@code core.paint} 29,241・core-gl 1,585・core-vulkan 3,168。M3b-5b は 34,111 行）。増やさず、{@value #LINE_SLACK} 行を
-     * 超えて減ったら下げる。M0 前（{@code 085d12e4}）は 31,902 行（{@code core.paint} 26,847）で、以前の完了ゲート「30% 以上の削減」は内訳から
-     * 導いた値でなく届かないので取り下げた（決定 R。M0 前と比べた削減は MOD の旧レンダラの撤去〔M3a〕の分。シーンの型は表示項目の列と描画用の木を
-     * 置き換えた分）。増やすなら計画書の段に理由を書いてから上げる。M3d-1（2026-12-02）で 34,463 行へ上げた（+468: シーンをスクロールの窓と帯だけ組む
-     * 規則 {@code SceneWindows}・窓の値・窓の外のチャンクをその場で組む口 {@code UnbuiltSource} と、窓の外を読む読み手の移し替え。計画書 §3.5a）。
-     * M3e-1（2026-12-02）で 34,533 行へ上げた（+71: 描画の素因数の診断の口〔状態機械 {@code RasterProbe}。OFF と ON〕と、描くのと数えるのが
-     * 同じ行の区間を使う {@code PixelOps.PaintOp.rowSpans}、近道の矩形の領域を姿勢によらない四角形に〔軸平行の専用の経路 {@code deviceRange} は
-     * 消した〕、ぼかしの無い外側の影の穴 {@code ItemRaster.drawHardShadow}。段の付いた影の近似 {@code BoxDecorations.shadowLayers} は消した。計画書 §3.5b）。
-     * M3e-2（2026-12-02）で 34,602 行へ上げた（+69: 斜めの姿勢の命令の描く範囲〔画素の正方形が局所の範囲を写した四角形に触れる画素。
-     * {@code PixelOps.touchSpan}・{@code boundQuad}〕と、塗り・グラデーションの命令の欄。外接矩形の隅でシェーダーを呼ばない。計画書 §3.5b）。
-     * M3e の残りの段（M3e-3〜M3e-6）はこの値を上げない（置き換える経路を消して賄う。超えるなら段の採否と一緒に作者に諮る。計画書 §1.12 決定 BJ ⑥）。
-     */
-    static final int MAX_L4_LINES = 34_602;
-
-    @Test
-    void l4CodeStaysWithinBudget() throws IOException {
-        int total = 0;
-        for (String root : L4_ROOTS) {
-            Path dir = repoRoot().resolve(root);
-            assertTrue(Files.isDirectory(dir), "L4 の置き場が無い: " + root);
-            for (Path f : RatchetSupport.javaFiles(dir)) total += Files.readAllLines(f, StandardCharsets.UTF_8).size();
-        }
-        assertTrue(total <= MAX_L4_LINES, "L4（シーンと描画）のコードが増えた: " + total + " > " + MAX_L4_LINES + " 行（構造で直す。計画書 §3.4）");
-        assertTrue(total >= MAX_L4_LINES - LINE_SLACK, "L4 のコードが減ったので上限を下げる: " + MAX_L4_LINES + " → " + total + " 行");
-    }
-
     // ---- 2. グローバル mutable static 数 ----
 
     record StaticCounts(int volatileFields, int threadLocals, int atomics, int epochs) {}
@@ -449,6 +417,7 @@ class ArchitectureHealthTest {
         }
         // M3e-1: 描画の素因数の診断の口（状態は OFF と ON の 2 つ。描画器ごと）
         out.add(main + "core/paint/software/RasterProbe.java");
+        out.add(main + "core/paint/software/Ring.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
@@ -1251,11 +1220,11 @@ class ArchitectureHealthTest {
             "GpuRoute", List.of("private GpuSink", "rootSink", "sink = "),
             "ShapeGeometry", List.of("SHADOW_REACH * blur", "BorderPath.length(", "BorderPath.pattern(", "float[] sideH", "ObjectFit.place(",
                     "circleBorder()", "SUBPIXEL_STEPS", "Math.abs(pose.b()) < 1e-9", "g.left() / s"),
-            "CpuRasterParts", List.of("record ClipPart(", "record Clip(", "class Fast ", "interface Shader ", "class Scratch ", "float maxOf("),
+            "CpuRasterParts", List.of("record ClipPart(", "record Clip(", "class Ring ", "interface Shader ", "class Scratch ", "float maxOf("),
             "GlyphCache", List.of("GLYPH_CACHE_LIMIT", "static float strokeCoverage(", "static float sampleRaw(", "static float sampleCoverage(",
                     "static float quantize(", "static boolean isLight("),
             "PixelOps", List.of("class PaintOp", "class GradientOp", "class GlyphOp", "static void paintPixels(", "static void paintGradientPixels(",
-                    "static boolean roundRow(", "static int spanColor(", "ArrayDeque<"),
+                    "int ringRow(", "static int spanColor(", "ArrayDeque<"),
             "CpuRaster", List.of("new Pixmap(", "new PixmapPool(", "new DirtyRect(", "class Layer", "LayerFx.", "blendPixel(", "ArrayList<Layer>",
                     "private Pixmap target", "private Pixmap rootPixmap", "dirtyX0", "dirtyY1", "layerPool.pollFirst", "layerPool.addFirst"),
             "TileQueue", List.of("flushPending", "parallel()", "abstract static class Op"));

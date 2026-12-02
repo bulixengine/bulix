@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
 
 /**
  * 長さの解決と、{@code calc()} などの数式（CSS Values 4 §10）の評価。
@@ -306,32 +305,6 @@ public class LengthResolver {
                 float px = absoluteToPixels(n, unit);
                 return Float.isNaN(px) ? CompiledLength.ZERO : new CompiledLength(Unit.PIXELS, px, raw);
         }
-    }
-
-    /** 空白区切りの 1〜4 値を上右下左に配る（{@code margin} などの 4 辺の規則）。 */
-    public static String[] parseBoxEdgesStr(String val) {
-        if (val == null) return new String[]{"0", "0", "0", "0"};
-        List<String> parts = new ArrayList<>();
-        for (List<ComponentValue> part : CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(val))) {
-            parts.add(CssSyntax.serialize(part));
-        }
-        String[] edges = new String[4];
-        if (parts.size() == 1) {
-            edges[0] = edges[1] = edges[2] = edges[3] = parts.get(0);
-        } else if (parts.size() == 2) {
-            edges[0] = edges[2] = parts.get(0);
-            edges[1] = edges[3] = parts.get(1);
-        } else if (parts.size() == 3) {
-            edges[0] = parts.get(0);
-            edges[1] = edges[3] = parts.get(1);
-            edges[2] = parts.get(2);
-        } else if (parts.size() >= 4) {
-            edges[0] = parts.get(0);
-            edges[1] = parts.get(1);
-            edges[2] = parts.get(2);
-            edges[3] = parts.get(3);
-        }
-        return edges;
     }
 
     private static final String[] CORNER_PROPERTIES = {

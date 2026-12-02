@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
-import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder;
 
@@ -337,10 +336,6 @@ final class ItemProps {
             }
         }
         return out == null ? NO_HANDLERS : out.toArray(new String[0]);
-    }
-
-    static ItemProps forParts(SceneLayer box, String id, TransitionSpec transSpec) {
-        return populateForParts(new ItemProps(), box, id, transSpec);
     }
 
     static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id, TransitionSpec transSpec) {

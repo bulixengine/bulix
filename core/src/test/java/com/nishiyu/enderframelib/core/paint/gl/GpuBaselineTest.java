@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.paint.gl;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
+import com.nishiyu.enderframelib.core.paint.DecorationCorpus;
 import com.nishiyu.enderframelib.core.paint.port.GpuCoverage;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -175,6 +176,63 @@ class GpuBaselineTest {
      * M3e-1: ぼかしの無い外側の影（σ = 0。辺は被覆率）は GPU の外側の影の命令が受け取り、箱を穴として抜く（透明・半透明の箱の内側に
      * 影を描かない）。SOFTWARE と最大差 8 以内。
      */
+    /**
+     * M3e-3: 箱の飾りを乱数で組み合わせた文書（{@link DecorationCorpus}。角の丸み・辺ごとの幅と色・半透明・影の 3 種・輪郭線・変形）で、
+     * GL と SOFTWARE の画素が一致する。GPU のシェーダーは CPU の描画器の近道と独立した物差しで、CPU の近道（行ごとの区間）を作り替えても
+     * CPU の画素が GPU から離れないことを見る。合否線は実測から: 文書ごとに最大差 24 以下・差が 8 を超える画素が 8 個以下（楕円の角と
+     * 回した縁の数画素が浮動小数の差で 11〜18 違う）、GPU が受け取った飾りの割合は全文書の合計で 0.75 以上（実測 約 0.84。変形・切り抜きで
+     * 断る分がある）。この比較で、辺ごとの色の継ぎ目の同点と、半径が半辺を超える薄い箱の切り抜きの不具合が見つかった。
+     */
+    @Test
+    void randomDecorationsMatchSoftwareOnTheGpu() throws IOException {
+        requireGl();
+        int w = DecorationCorpus.W, h = DecorationCorpus.H;
+        StringBuilder bad = new StringBuilder();
+        boolean prev = GpuCoverage.enabled();
+        double coverageSum = 0;
+        int docs = 24;
+        try {
+            for (int seed = 0; seed < docs; seed++) {
+                String html = DecorationCorpus.doc(3000 + seed, false);
+                SoftwareRenderBackend cpu = SoftwareRendering.renderHtml(html, w, h, 1f, T0);
+                GpuCoverage.reset();
+                GpuCoverage.enable(true);
+                try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, 1f)) {
+                    SoftwareRendering.renderHtml(html, w, h, T0, g);
+                    Pixmap gl = g.pixmap().copy();
+                    int vsCpu = maxDiff(gl, cpu.pixmap()), over = pixelsOver(gl, cpu.pixmap(), 8);
+                    double coverage = GpuCoverage.coverage();
+                    coverageSum += coverage;
+                    System.out.printf("飾り %d: GL と SOFTWARE の最大差 %d・差が 8 を超える画素 %d・GPU 被覆率 %.3f（%s）%n", seed, vsCpu, over, coverage,
+                            GpuCoverage.declinedHistogram());
+                    if (vsCpu > 24 || over > 8) {
+                        bad.append("文書 ").append(seed).append(": 最大差 ").append(vsCpu).append("・差が 8 を超える画素 ").append(over).append('\n');
+                        writePng(gl, Path.of("build/gpu-decor/" + seed + "-gl.png"));
+                        writePng(cpu.pixmap(), Path.of("build/gpu-decor/" + seed + "-cpu.png"));
+                    }
+                }
+            }
+        } finally {
+            GpuCoverage.reset();
+            GpuCoverage.enable(prev);
+        }
+        assertEquals("", bad.toString(), "GL と SOFTWARE の飾りの画素（build/gpu-decor に両方の画像）");
+        assertTrue(coverageSum / docs >= 0.75, "GPU が受け取った飾りの割合 " + coverageSum / docs);
+    }
+
+    /** 2 枚の画素で、チャンネルの差が {@code limit} を超える画素の数。 */
+    static int pixelsOver(Pixmap a, Pixmap b, int limit) {
+        int n = 0;
+        for (int y = 0; y < a.height(); y++)
+            for (int x = 0; x < a.width(); x++) {
+                int p = a.get(x, y), q = b.get(x, y);
+                for (int sh = 0; sh < 32; sh += 8) {
+                    if (Math.abs(((p >>> sh) & 0xFF) - ((q >>> sh) & 0xFF)) > limit) { n++; break; }
+                }
+            }
+        return n;
+    }
+
     @Test
     void hardShadowsMatchSoftwareOnTheGpu() {
         requireGl();

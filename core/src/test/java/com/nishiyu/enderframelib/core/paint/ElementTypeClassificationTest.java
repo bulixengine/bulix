@@ -40,12 +40,8 @@ class ElementTypeClassificationTest {
             assertEquals(external.contains(t), t.isExternallyDriven(), "isExternallyDriven " + t);
             assertEquals(live.contains(t), t.hasLiveWidgetState(), "hasLiveWidgetState " + t);
         }
-        Set<ElementType> buffer = EnumSet.of(ElementType.CANVAS, ElementType.SCENE, ElementType.TEXTAREA, ElementType.IMAGE,
-                ElementType.VIDEO, ElementType.INPUT, ElementType.SELECT, ElementType.RANGE, ElementType.PROGRESS,
-                ElementType.TOGGLE, ElementType.CHECKBOX, ElementType.RADIO);
         Set<ElementType> press = EnumSet.of(ElementType.SCENE, ElementType.TEXTAREA, ElementType.INPUT, ElementType.SELECT, ElementType.RANGE);
         for (ElementType t : ElementType.values()) {
-            assertEquals(buffer.contains(t), t.drawsToBuffer(), "drawsToBuffer " + t);
             assertEquals(press.contains(t), t.capturesPress(), "capturesPress " + t);
         }
         assertEquals(RasterRoute.TOGGLE, ElementType.CHECKBOX.rasterRoute());

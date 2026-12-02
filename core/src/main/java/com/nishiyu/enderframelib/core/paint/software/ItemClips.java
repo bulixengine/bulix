@@ -379,12 +379,14 @@ final class ItemClips {
         float scale = (float) pose.meanScale();
         float reach = 0.5f / Math.max(scale, 0.01f) + 1e-3f;
         float mrx = SoftShapes.maxOf(rx), mry = SoftShapes.maxOf(ry);
-        // 端末空間での「被覆率が 1 と分かっている内側」。軸平行の姿勢のときだけ（そうでなければ空）。
+        // 端末空間での「被覆率が 1 と分かっている内側」。軸平行の姿勢のときだけ（そうでなければ空）。局所の内側が空（半径が半辺を超える
+        // 薄い箱）なら空のまま（両端を入れ替えると箱の全体を覆う区間になる。min/max は裏返す姿勢のためだけ）
         double dev0 = Double.POSITIVE_INFINITY, dev1 = Double.POSITIVE_INFINITY;
         double dev2 = Double.NEGATIVE_INFINITY, dev3 = Double.NEGATIVE_INFINITY;
-        if (pose.b() == 0.0 && pose.c() == 0.0) {
-            double ax = pose.applyX(x0 + mrx + reach, 0), bx = pose.applyX(x1 - mrx - reach, 0);
-            double ay = pose.applyY(0, y0 + mry + reach), by = pose.applyY(0, y1 - mry - reach);
+        float lx0 = x0 + mrx + reach, lx1 = x1 - mrx - reach, ly0 = y0 + mry + reach, ly1 = y1 - mry - reach;
+        if (pose.b() == 0.0 && pose.c() == 0.0 && lx0 <= lx1 && ly0 <= ly1) {
+            double ax = pose.applyX(lx0, 0), bx = pose.applyX(lx1, 0);
+            double ay = pose.applyY(0, ly0), by = pose.applyY(0, ly1);
             dev0 = Math.min(ax, bx) + 1e-3;
             dev1 = Math.min(ay, by) + 1e-3;
             dev2 = Math.max(ax, bx) - 1e-3;

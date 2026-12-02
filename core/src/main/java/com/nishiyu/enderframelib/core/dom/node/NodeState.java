@@ -41,11 +41,6 @@ public abstract class NodeState {
     private static final Map<String, String> NO_ATTRS = Collections.emptyMap();
     private static final List<HtmlNode> NO_CHILDREN = Collections.emptyList();
 
-    /** {@code on*} イベント属性を 1 つでも持つか（走査時の反復子確保を避けるための O(attrs) 無確保判定）。 */
-    public boolean hasEventAttributes() {
-        return attrs instanceof AttributeMap map && map.hasEventAttribute();
-    }
-
     /**
      * 子の並び（要素・文書・断片は {@link ChildList}、文字・コメントの節は共有の空の並び）。子の増減は、接続中のドキュメントの
      * id 索引・番号・セレクタの索引に反映される。外へは読み取り専用で渡し（{@link #children()}）、変更は DOM の木の操作か

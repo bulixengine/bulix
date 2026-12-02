@@ -484,7 +484,7 @@ def primes_section():
            '### 2.2 機能の式\n',
            f'`PaintCostFormulaTest` が、固定の種の乱数で選んだ寸法・値の {n_kinds} 種 × 6 組で、式の予測と描画の実測が**画素 1 つまで**一致することを'
            '確かめる（式が外れたら、式か描画のどちらかが変わった）。w・h は箱（border-box）の device px、位置は整数、等倍。'
-           f'角丸の四隅の欠けは {C.CORNER_LOSS}（`Fast.roundSpan` の規則を閉じた式にしたもの）。\n',
+           f'角丸の四隅の欠けは {C.CORNER_LOSS}（形の値 `Ring` の円の角の行ごとの区間の規則を閉じた式にしたもの）。\n',
            table('| 機能 | CSS | 命令 | 画素の式 | 式 |',
                  [f'| {a} | {b} | {c} | {d} | `{e}` |' for a, b, c, d, e in C.DRAW_FORMULAS]),
            '### 2.3 速さと予測について分かったこと\n',

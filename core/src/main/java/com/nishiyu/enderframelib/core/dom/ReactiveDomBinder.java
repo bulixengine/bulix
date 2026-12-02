@@ -181,12 +181,6 @@ public final class ReactiveDomBinder {
         return resolve(kept.toString(), scopeData, null);
     }
 
-    /** 節の「置換前の」style 属性（同期で解決済みになる前のテンプレート文字列）。 */
-    private String templateStyleOf(HtmlNode n) {
-        Map<String, String> orig = originalNodeAttrs.get(n);
-        return orig != null && orig.get("style") != null ? orig.get("style") : n.getAttribute("style");
-    }
-
     private boolean applyRecursive(HtmlNode vNode, Map<String, String> scopeData,
                                    Map<String, List<Map<String, String>>> lists,
                                    Set<String> changedKeys) {

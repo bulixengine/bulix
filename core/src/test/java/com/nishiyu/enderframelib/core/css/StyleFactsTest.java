@@ -142,7 +142,6 @@ class StyleFactsTest {
             assertEquals(heightStr.contains("%"), f.heightPercent, at);
             String intrinsic = !"auto".equals(widthStr) && LayoutMetrics.isIntrinsicSizeKeyword(widthStr) ? widthStr.toLowerCase() : null;
             assertEquals(legacyIntrinsicKind(intrinsic), f.intrinsicWidthKind, at);
-            assertEquals(intrinsic != null, f.hasIntrinsicWidth(), at);
             String fitArg = intrinsic != null && intrinsic.startsWith("fit-content(") && intrinsic.endsWith(")")
                     ? intrinsic.substring("fit-content(".length(), intrinsic.length() - 1).trim() : null;
             assertEquals(fitArg, f.fitContentArg, at);

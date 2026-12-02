@@ -42,16 +42,6 @@ public final class StateFlags {
     /** {@link #viewportDependent} を一度でも確かめたか（作りたては未確認で、依存するとみなす）。 */
     private boolean viewportDependenceKnown;
 
-    /**
-     * 要素のビューポート依存を記録する。ルート以外で依存が増えた・初めて確かめたときは、持ち主の世代
-     * （{@link InteractionState#viewportDependenceEpoch}）を進めて「依存する要素は無い」の記憶を捨てさせる。
-     */
-    public void noteViewportDependence(boolean root, boolean dependent) {
-        if (!root && (!viewportDependenceKnown || viewportDependent != dependent) && owner != null) owner.viewportDependenceEpoch.incrementAndGet();
-        viewportDependenceKnown = true;
-        viewportDependent = dependent;
-    }
-
     public boolean viewportDependenceKnown() { return viewportDependenceKnown; }
     /** {@code content-visibility: auto} で直近の配置時に表示域内（非スキップ）だったか、最後に記録された内容寸法。 */
     public boolean contentAutoActive;
@@ -72,7 +62,6 @@ public final class StateFlags {
     public boolean isActive() { return (state & ElementState.ACTIVE) != 0; }
     public boolean isFocused() { return (state & ElementState.FOCUS) != 0; }
     public boolean isFocusVisible() { return (state & ElementState.FOCUS_VISIBLE) != 0; }
-    public boolean isFocusWithin() { return (state & ElementState.FOCUS_WITHIN) != 0; }
 
     /** 2 値のビットを書く。変わったら true。 */
     boolean setBit(int bit, boolean on) {

@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import com.nishiyu.enderframelib.api.dom.DOMException;
 
 /**
  * WHATWG DOM Standard の {@link Document} インターフェースを実装したクラス。
@@ -133,11 +132,6 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** {@code customElements.define} で登録した、ハイフンを含む要素名（小文字）。 */
     private final java.util.Set<String> definedCustomElements = new java.util.HashSet<>();
     private java.util.function.BiConsumer<HtmlNode, HtmlNode> targetChangeListener = null;
-
-    /** 現在のフラグメント識別子。 */
-    public String getTargetFragment() {
-        return targetFragment;
-    }
 
     /**
      * フラグメント識別子を変える（{@code <a href="#id">} の既定動作が呼ぶ）。{@code :target} の規則が掛かる
@@ -254,12 +248,6 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** この文書を観測中の MutationObserver。文書と同じ寿命で、文書が捨てられれば一緒に解放される。 */
     public List<com.nishiyu.enderframelib.core.dom.node.MutationObserverManager.HtmlMutationObserver> mutationObservers() {
         return mutationObservers;
-    }
-
-    /** レイアウトまたはスクロールが確定したときに呼ぶ。ResizeObserver / IntersectionObserver の通知を出す。 */
-    /** レイアウトの観測者（ResizeObserver / IntersectionObserver など）がいるか。 */
-    public boolean hasLayoutObservers() {
-        return !layoutObservers.isEmpty();
     }
 
     public void notifyLayoutObservers() {

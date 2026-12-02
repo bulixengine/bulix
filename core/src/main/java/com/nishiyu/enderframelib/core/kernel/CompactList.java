@@ -44,14 +44,6 @@ public class CompactList<E> extends AbstractList<E> implements RandomAccess {
         return false;
     }
 
-    /** {@link #sameAs} の一般の {@link java.util.List} 版（{@code CompactList} でなければ 1 要素ずつ比べる）。 */
-    public static boolean sameElements(java.util.List<?> list, Object[] other, int n) {
-        if (list instanceof CompactList<?> c) return c.sameAs(other, n);
-        if (list.size() != n) return false;
-        for (int i = 0; i < n; i++) if (other[i] != list.get(i)) return false;
-        return true;
-    }
-
     @Override
     @SuppressWarnings("unchecked")
     public E get(int index) {

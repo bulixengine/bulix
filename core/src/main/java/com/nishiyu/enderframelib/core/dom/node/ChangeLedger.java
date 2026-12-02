@@ -85,33 +85,6 @@ public final class ChangeLedger {
     /** 凍結した世代の {@code i} 番目が、この種別か。 */
     public synchronized boolean frozenIs(int i, ChangeKind kind) { return fKinds[i] == kind.ordinal(); }
 
-    /** 凍結した世代の {@code i} 番目の詳細〔{@link ChangeKind#ATTR} の属性名。無ければ null〕。 */
-    public synchronized String frozenDetail(int i) { return fDetails[i]; }
-
-    /**
-     * 凍結した世代で、{@code parent} の直接の子のうち、自分か子孫に変更がある子（同一性）。小さい集合を毎回作る
-     * 〔変更数 × 深さ〕。全体に効く世代〔あふれ・節を絞れない要素〕は null。
-     */
-    public synchronized Set<HtmlNode> touchedChildren(HtmlNode parent) {
-        if (fOverflow || fNodeless) return null;
-        Set<HtmlNode> out = Collections.newSetFromMap(new IdentityHashMap<>(8));
-        for (int i = 0; i < fCount; i++) {
-            for (HtmlNode cur = fNodes[i]; cur != null; cur = cur.parent) {
-                if (cur.parent == parent) { out.add(cur); break; }
-            }
-        }
-        return out;
-    }
-
-    /** 凍結した世代に、節を絞れない要素〔{@link ChangeKind#ENV}・{@link ChangeKind#SCROLL}・絞れない {@link ChangeKind#STYLE}〕があるか。 */
-    public synchronized boolean frozenNodeless() { return fNodeless; }
-
-    /** 凍結した世代に、この種別の要素が 1 つでもあるか。 */
-    public synchronized boolean frozenHas(ChangeKind kind) {
-        for (int i = 0; i < fCount; i++) if (fKinds[i] == kind.ordinal()) return true;
-        return false;
-    }
-
     /**
      * 凍結した世代で、この節自身か子孫に変更があるか。あふれた世代・節を絞れない変更がある世代は常に true。
      * 集合は世代ごとに最初の問い合わせで 1 回だけ作る〔変更数 × 深さ〕。
@@ -137,13 +110,6 @@ public final class ChangeLedger {
     public synchronized boolean pendingHas(HtmlNode node, ChangeKind kind) {
         if (overflow) return true;
         for (int i = 0; i < count; i++) if (nodes[i] == node && kinds[i] == kind.ordinal()) return true;
-        return false;
-    }
-
-    /** 凍結前の追記に、この節の変更が種別を問わずあるか（観測・テスト用）。節を絞れない変更があれば常に true。 */
-    public synchronized boolean pendingTouches(HtmlNode node) {
-        if (overflow) return true;
-        for (int i = 0; i < count; i++) if (nodes[i] == node || nodes[i] == null) return true;
         return false;
     }
 

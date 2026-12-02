@@ -4,21 +4,13 @@ import com.nishiyu.enderframelib.core.dom.node.DomUtils;
 import com.nishiyu.enderframelib.core.dom.node.*;
 import com.nishiyu.enderframelib.core.dom.parser.*;
 
-import com.nishiyu.enderframelib.core.dom.parser.HtmlTokenizer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.core.paint.*;
 import com.nishiyu.enderframelib.core.text.*;
 import com.nishiyu.enderframelib.core.text.model.*;
-import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.layout.model.Viewport;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.css.model.TextAlign;
-import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 
 /** 閉じタグ省略と文字参照の扱い（フェーズ4で追加した挙動）。 */
 public class HtmlParserRecoveryTest {
@@ -62,33 +54,33 @@ public class HtmlParserRecoveryTest {
 
     @Test
     public void testNumericCharacterReferences() {
-        assertEquals("A&B", HtmlTokenizer.decodeHtmlEntities("&#65;&amp;&#66;"));
-        assertEquals("'", HtmlTokenizer.decodeHtmlEntities("&#39;"));
-        assertEquals("→", HtmlTokenizer.decodeHtmlEntities("&#x2192;"));
-        assertEquals("→", HtmlTokenizer.decodeHtmlEntities("&#8594;"));
+        assertEquals("A&B", CharacterReferences.decode("&#65;&amp;&#66;", false));
+        assertEquals("'", CharacterReferences.decode("&#39;", false));
+        assertEquals("→", CharacterReferences.decode("&#x2192;", false));
+        assertEquals("→", CharacterReferences.decode("&#8594;", false));
     }
 
     @Test
     public void testMalformedNumericReferencesFollowTheSpec() {
         // 桁が無いものは参照ではない。';' の無いものも解き、範囲外とサロゲートと 0 は U+FFFD（HTML §13.2.5.80）。
         // W6 までは ';' の無いものと範囲外を生のまま残していた
-        assertEquals("&#;", HtmlTokenizer.decodeHtmlEntities("&#;"));
-        assertEquals("A", HtmlTokenizer.decodeHtmlEntities("&#65"));
-        assertEquals("�", HtmlTokenizer.decodeHtmlEntities("&#99999999;"));
-        assertEquals("�", HtmlTokenizer.decodeHtmlEntities("&#xD800;"));
+        assertEquals("&#;", CharacterReferences.decode("&#;", false));
+        assertEquals("A", CharacterReferences.decode("&#65", false));
+        assertEquals("�", CharacterReferences.decode("&#99999999;", false));
+        assertEquals("�", CharacterReferences.decode("&#xD800;", false));
         // 0x80〜0x9F は Windows-1252 の文字
-        assertEquals("™", HtmlTokenizer.decodeHtmlEntities("&#153;"));
+        assertEquals("™", CharacterReferences.decode("&#153;", false));
     }
 
     @Test
     public void testNamedReferencesUseTheFullTable() {
         // 以前は 6 つの名前しか知らず、&nbsp; は普通の空白になっていた
-        assertEquals("© …  ", HtmlTokenizer.decodeHtmlEntities("&copy; &hellip; &nbsp;"));
-        assertEquals("∳", HtmlTokenizer.decodeHtmlEntities("&CounterClockwiseContourIntegral;"));
+        assertEquals("© …  ", CharacterReferences.decode("&copy; &hellip; &nbsp;", false));
+        assertEquals("∳", CharacterReferences.decode("&CounterClockwiseContourIntegral;", false));
         // 2 文字に展開される名前
-        assertEquals("≂̸", HtmlTokenizer.decodeHtmlEntities("&NotEqualTilde;"));
+        assertEquals("≂̸", CharacterReferences.decode("&NotEqualTilde;", false));
         // 未知の名前はそのまま
-        assertEquals("&nosuch;", HtmlTokenizer.decodeHtmlEntities("&nosuch;"));
+        assertEquals("&nosuch;", CharacterReferences.decode("&nosuch;", false));
     }
 
     @Test
@@ -122,8 +114,8 @@ public class HtmlParserRecoveryTest {
     @Test
     public void testEscapedReferenceIsNotDecodedTwice() {
         // "&amp;#39;" は「&#39; という文字列」を意味するので、アポストロフィにしてはいけない
-        assertEquals("&#39;", HtmlTokenizer.decodeHtmlEntities("&amp;#39;"));
-        assertEquals("&lt;", HtmlTokenizer.decodeHtmlEntities("&amp;lt;"));
+        assertEquals("&#39;", CharacterReferences.decode("&amp;#39;", false));
+        assertEquals("&lt;", CharacterReferences.decode("&amp;lt;", false));
     }
 
     @Test
