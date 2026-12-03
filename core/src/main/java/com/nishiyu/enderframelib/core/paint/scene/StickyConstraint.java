@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.css.model.Position;
 
 /**
  * {@code position: sticky} の貼り付き制約（M3b-2）。スクロール量に依らない静的な値だけを保持し、
- * 実際のずれは走査時に {@link DynamicSceneState} から計算する。
+ * 実際のずれは走査時に {@link PropertyTrees} から計算する。
  */
 public final class StickyConstraint {
     public final long top, right, bottom, left;

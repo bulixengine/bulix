@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
 import java.util.ArrayList;
@@ -58,8 +58,8 @@ public final class HostContentCollector {
     }
 
     private List<HostContent> fromScene(RenderFrame f, SceneSource s, HostContent.Filter host) {
-        DynamicSceneState dyn = s.dynamic();
-        int w = Math.round(dyn.viewportW), h = Math.round(dyn.viewportH);
+        PropertyTrees dyn = s.properties();
+        int w = Math.round(dyn.viewportW()), h = Math.round(dyn.viewportH());
         if (traversal == null || s.keyframes() != keyframes || Float.compare(s.devicePixelRatio(), dpr) != 0) {
             traversal = new SceneTraversal(w, h, s.keyframes());
             traversal.setDevicePixelRatio(s.devicePixelRatio());
@@ -74,7 +74,7 @@ public final class HostContentCollector {
             height = h;
             lastRoot = null;
         }
-        ScrollOffsets scroll = dyn.scroll;
+        ScrollOffsets scroll = dyn.scroll.offsets();
         boolean cull = f.offsets().isEmpty();
         if (s.scene().root != lastRoot || cull != lastCulled || host != lastHost
                 || scroll.changedOutside(scrollAtBuild, cull ? Set.of() : handled)) {

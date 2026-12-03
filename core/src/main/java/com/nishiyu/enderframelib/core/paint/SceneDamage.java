@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
@@ -121,7 +121,7 @@ public final class SceneDamage {
     }
 
     private DisplayScene prevScene;
-    private DynamicSceneState prevDyn;
+    private PropertyTrees prevDyn;
     private ScrollOffsets prevScroll = ScrollOffsets.EMPTY;
     private final Rects out = new Rects();
     private final IdentityHashMap<HtmlNode, Boolean> scrolled = new IdentityHashMap<>();
@@ -132,7 +132,7 @@ public final class SceneDamage {
     /** 層の命令を読むカーソル（使い回す）。 */
     private final DrawOps.Cursor cursor = new DrawOps.Cursor();
     /** たどっている間の前（{@code a} の側）と今（{@code b} の側）の動的な値。 */
-    private DynamicSceneState dynA, dynB;
+    private PropertyTrees dynA, dynB;
     private int depth;
     /** 診断用: 下りた対の数（前のフレームの使い回しで飛ばした部分木は数えない）。 */
     private long visitedPairs;
@@ -153,10 +153,10 @@ public final class SceneDamage {
     /**
      * 前に渡したフレームから、{@code scene} と {@code dyn} のフレームまでに描き直す範囲を返し、今のフレームを覚える。返す値は次の呼び出しまで有効。
      */
-    public Rects next(DisplayScene scene, DynamicSceneState dyn) {
+    public Rects next(DisplayScene scene, PropertyTrees dyn) {
         Objects.requireNonNull(scene, "scene");
-        DynamicSceneState cur = dyn != null ? dyn : DynamicSceneState.of(null, scene.root.w, scene.root.h);
-        ScrollOffsets curScroll = cur.scroll; // フレームの値の不変の写し（M4-5a。以前はフレームごとにライブの表を写していた）
+        PropertyTrees cur = PropertyTrees.orStatic(scene, dyn);
+        ScrollOffsets curScroll = cur.scroll.offsets(); // フレームの値の不変の写し（M4-5a。以前はフレームごとにライブの表を写していた）
         out.clear();
         try {
             compute(scene, cur, curScroll);
@@ -172,8 +172,8 @@ public final class SceneDamage {
         return out;
     }
 
-    private void compute(DisplayScene scene, DynamicSceneState cur, ScrollOffsets curScroll) {
-        if (prevScene == null || prevDyn.viewportW != cur.viewportW || prevDyn.viewportH != cur.viewportH) { out.setFull("first-or-viewport"); return; }
+    private void compute(DisplayScene scene, PropertyTrees cur, ScrollOffsets curScroll) {
+        if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()) { out.setFull("first-or-viewport"); return; }
         if (!collectScrolled(scene, curScroll)) { out.setFull("document-scroll-or-anchor"); return; }
         if (prevScene == scene && scrolled.isEmpty()) return;
         if (scene.hasBackdropFilter() || prevScene.hasBackdropFilter()) { out.setFull("backdrop-filter"); return; }
@@ -188,7 +188,7 @@ public final class SceneDamage {
         this.dynA = prevDyn;
         this.dynB = cur;
         try {
-            diff(PlacedLayer.root(prevScene.root), PlacedLayer.root(scene.root), null);
+            diff(PlacedLayer.root(prevScene.root, prevDyn), PlacedLayer.root(scene.root, cur), null);
         } finally {
             this.dynA = null;
             this.dynB = null;
@@ -358,14 +358,14 @@ public final class SceneDamage {
      * 原点の箱 {@code p} の子の {@code k} 番目のチャンクの包含矩形（塗る範囲）が、窓 {@code window} の外か。包含矩形が塗る位置を表さないチャンク
      * （{@code hasDynamicBounds}・sticky・アンカーの追従を持つもの）とスクロール量の変わったコンテナへの道を含むチャンクは外としない。
      */
-    private boolean outside(PlacedLayer p, SceneChildren sc, int k, DynamicSceneState dyn, float[] window) {
+    private boolean outside(PlacedLayer p, SceneChildren sc, int k, PropertyTrees dyn, float[] window) {
         if (!p.layer.isOrigin()) return false;
         SceneChunk c = sc.chunks[k];
         if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || onPathIn(c)) return false;
         float bx = p.x, by = p.y;
         if (p.layer.isScrollContainer()) {
-            bx -= dyn.scrollX(p.layer);
-            by -= dyn.scrollY(p.layer);
+            bx -= dyn.scroll.scrollX(p.layer);
+            by -= dyn.scroll.scrollY(p.layer);
         }
         bx += sc.chunkX[k];
         by += sc.chunkY[k];
@@ -466,7 +466,7 @@ public final class SceneDamage {
     }
 
     /** 部分木の範囲（自分・子孫。両方向を切る箱は子孫を枠で切るので下りない）。 */
-    private void subtree(PlacedLayer box, DynamicSceneState dyn, float[] window) {
+    private void subtree(PlacedLayer box, PropertyTrees dyn, float[] window) {
         if (out.full || box.layer.displayNone()) return;
         if (++depth > 256) { out.setFull("depth"); return; }
         int mark = chain.n;

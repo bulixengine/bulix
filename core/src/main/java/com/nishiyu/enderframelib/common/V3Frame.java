@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -33,7 +33,7 @@ import java.util.Objects;
  * 入口は台帳 1 本で、状態はこのビューに閉じる（プロセス共有はしない）。
  *
  * <p>{@link DisplayScene} は親相対座標・スクロール 0・unstuck で不変のため、スクロールだけの変化では {@code DisplayScene} を作り直さず
- * {@link DynamicSceneState} を渡して描く。台帳の {@code SCROLL} 祖先の照合は不要になった。</p>
+ * {@link PropertyTrees} を渡して描く。台帳の {@code SCROLL} 祖先の照合は不要になった。</p>
  */
 final class V3Frame {
     private FragmentPipeline pipeline;
@@ -244,8 +244,8 @@ final class V3Frame {
     }
 
     /** 直近のフレームに対する動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
-    DynamicSceneState dynamicState(ScrollState currentScroll) {
-        return scene != null ? DynamicSceneState.of((currentScroll != null ? currentScroll : scroll).offsets(), width, height) : null;
+    PropertyTrees propertyTrees(ScrollState currentScroll) {
+        return scene != null ? PropertyTrees.of((currentScroll != null ? currentScroll : scroll).offsets(), width, height) : null;
     }
 
     /** シーン生成器（テストが再利用数を読む。まだ無ければ null）。 */

@@ -34,7 +34,7 @@ class PaintBoundsTest {
         Document doc = compiler.parseDocument(html, "", 400, 400);
         var scene = compiler.layoutDocument(doc, 400, 400, Map.of(), new ScrollState(),
                 FontResolver.FALLBACK, new InteractionState());
-        PlacedLayer top = PlacedLayer.root(scene.root);
+        PlacedLayer top = PlacedLayer.root(scene.root, com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.orStatic(scene, null));
         PlacedLayer pb = find(top, "b", scene), po = find(top, "o", scene);
         assertNotNull(pb);
         assertNotNull(po);
@@ -121,7 +121,7 @@ class PaintBoundsTest {
 
     private static PlacedLayer find(PlacedLayer p, String id, com.nishiyu.enderframelib.core.paint.scene.DisplayScene scene) {
         if (p.layer.node != null && id.equals(p.layer.node.getId())) return p;
-        var dyn = com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState.of(null, scene.root.w, scene.root.h);
+        var dyn = com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.of(null, scene.root.w, scene.root.h);
         var sc = p.layer.children;
         for (int k = 0; k < sc.chunks.length; k++) {
             for (SceneLayer c : sc.chunks[k].layers) {

@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -89,7 +89,7 @@ class PaintDomValuesTest {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h), session);
         LayoutFragment f = p.frame(doc.root, null, w, h);
         DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(f, p.boxRoot(), w, h, null);
-        List<TestItem> fresh = TestItems.of(scene, DynamicSceneState.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
+        List<TestItem> fresh = TestItems.of(scene, PropertyTrees.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
         List<TestItem> inc = TestItems.of(sv.ui());
         for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
             if (!inc.get(i).equals(fresh.get(i)) || inc.get(i).interactiveState() != fresh.get(i).interactiveState()) {

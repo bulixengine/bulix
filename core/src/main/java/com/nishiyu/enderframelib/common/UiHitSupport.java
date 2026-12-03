@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.AnimationStates;
 import com.nishiyu.enderframelib.core.paint.CssAnimator;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
@@ -35,7 +35,7 @@ final class UiHitSupport {
 
     private AlphaMaskProvider lastProvider;
     private SceneHitTest.AlphaHitTest cachedAlpha;
-    private DynamicSceneState lastDyn;
+    private PropertyTrees lastDyn;
     private boolean lastHasInert;
     private boolean lastAllowCull;
     private boolean lastHasOverride;
@@ -50,7 +50,7 @@ final class UiHitSupport {
         this.inertAccept = layer -> layer.node == null || !interactionState.isInert(layer.node);
     }
 
-    SceneHitTest.Context context(DynamicSceneState dyn, AlphaMaskProvider provider, Document document) {
+    SceneHitTest.Context context(PropertyTrees dyn, AlphaMaskProvider provider, Document document) {
         if (provider != lastProvider) {
             lastProvider = provider;
             cachedAlpha = provider == null ? null

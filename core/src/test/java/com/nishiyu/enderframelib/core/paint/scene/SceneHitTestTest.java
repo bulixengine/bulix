@@ -66,7 +66,7 @@ class SceneHitTestTest {
             Compiled c = new Compiled(sb.toString(), W, H);
             ScrollState scroll = new ScrollState();
             scroll.setScroll(c.el("sc"), 0f, 300f + rnd.nextInt(1500));
-            SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
+            SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(scroll.offsets(), W, H));
 
             int hits = 0;
             for (int p = 0; p < 2000; p++) {
@@ -104,7 +104,7 @@ class SceneHitTestTest {
                 + "<div id='clip'><dialog id='dlg'></dialog></div>";
         Document doc = c.parseDocument(html, "", W, H);
         InteractionState ist = (InteractionState) ((HtmlDocument) doc.root).interactionState();
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
 
         DisplayScene beforeDialog = c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
         assertEquals("pos2", hitKey(SceneHitTest.hitTest(beforeDialog, ctx, 15, 15)));
@@ -131,7 +131,7 @@ class SceneHitTestTest {
         }
         sb.append("</div>");
         Compiled c = new Compiled(sb.toString(), W, rows * 10);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, rows * 10));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, rows * 10));
 
         int[] visited = new int[1];
         SceneHit hit = SceneHitTest.hitTest(c.scene, ctx, 50, 6500 * 10 + 5, visited);
@@ -153,13 +153,13 @@ class SceneHitTestTest {
         }
         sb.append("</div>");
         Compiled c = new Compiled(sb.toString(), W, H);
-        SceneLayer scLayer = SceneQuery.locateById(c.scene, DynamicSceneState.of(null, W, H), "sc").layer();
+        SceneLayer scLayer = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "sc").layer();
         assertTrue(scLayer.children.chunks.length > 1, "複数チャンクに分割されている");
         assertTrue(scLayer.children.unculledChunks.length > 0, "sticky チャンクが unculledChunks に記録されている");
 
         ScrollState scroll = new ScrollState();
         scroll.setScroll(c.el("sc"), 0f, 2000f);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(scroll.offsets(), W, H));
         SceneHit culled = SceneHitTest.hitTest(c.scene, ctx, 50, 15);
         SceneHit linear = SceneHitTest.hitTestLinear(c.scene, ctx, 50, 15);
         assertNotNull(culled);
@@ -181,7 +181,7 @@ class SceneHitTestTest {
                         + "</div>", W, H);
         ScrollState scroll = new ScrollState();
         scroll.setScroll(c.el("inner"), 0f, 20f); // target is now at local y = 20..50 inside inner
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(scroll.offsets(), W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(scroll.offsets(), W, H));
         // mid scales 2x from (20, 10): target spans screen x = 20..420, y = 50..110 unless clipped
         assertEquals("target", hitKey(SceneHitTest.hitTest(c.scene, ctx, 80, 70)));
         // outside outer 220px clip: target would cover x=240, y=80 if not clipped
@@ -201,7 +201,7 @@ class SceneHitTestTest {
                         + "  <div id='vis' style='width:30px;height:30px;background:#00f;visibility:visible'></div>"
                         + "</div>"
                         + "<button id='under' style='position:absolute;left:50px;top:60px;width:60px;height:40px'></button>", W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
         assertEquals("btn", hitKey(SceneHitTest.hitTest(c.scene, ctx, 30, 30)));
         assertEquals("vis", hitKey(SceneHitTest.hitTest(c.scene, ctx, 20, 75)));
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 75, 75)));
@@ -216,7 +216,7 @@ class SceneHitTestTest {
                         + "<div id='none' style='position:absolute;left:120px;top:0;width:100px;height:100px;overflow:scroll;scrollbar-width:none;background:#123'>"
                         + "  <div style='width:400px;height:400px'></div>"
                         + "</div>", W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
         assertEquals("sc_sb_v", hitKey(SceneHitTest.hitTest(c.scene, ctx, 95, 10)));
         assertEquals("sc_sb_vt", hitKey(SceneHitTest.hitTest(c.scene, ctx, 95, 80)));
         assertEquals("sc_sb_h", hitKey(SceneHitTest.hitTest(c.scene, ctx, 10, 95)));
@@ -240,7 +240,7 @@ class SceneHitTestTest {
                 W, H);
         SceneHitTest.AlphaHitTest alpha = (layer, src, threshold, lx, ly, bw, bh, fit, objPos, fontPx) ->
                 AlphaMask.of(pm, threshold).hitsRect(lx, ly, bw, bh, 100f, 100f, fit, objPos, fontPx);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H), null, alpha, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), null, alpha, null, true);
 
         // object-fit:contain により 100x100 が (50,0)-(150,100) に中央配置される
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 20, 50), "レターボックス余白は透明扱い");
@@ -254,7 +254,7 @@ class SceneHitTestTest {
                 "<button id='under' style='position:absolute;left:10px;top:10px;width:80px;height:40px'></button>"
                         + "<div id='inertOverlay' style='position:absolute;left:10px;top:10px;width:80px;height:40px;background:#fff'></div>",
                 W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H),
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H),
                 null, null, l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 40, 25)));
     }
@@ -308,7 +308,7 @@ class SceneHitTestTest {
             }
             return false;
         };
-        DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
+        PropertyTrees dyn = PropertyTrees.of(null, W, H);
         // 上書きは補間の姿勢: 動いている節として渡す（M3b-4.26。動いている節から根まではカリングで飛ばさない）
         int[] moving = {SceneQuery.locateById(c.scene, dyn, "box").nodeId()};
         SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, override, null, null, true, moving);
@@ -328,7 +328,7 @@ class SceneHitTestTest {
                         + "  </div>"
                         + "  <div style='height:400px'></div>"
                         + "</div>", W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 50, 50);
         assertFalse(containers.isEmpty());
         for (SceneHit h : containers) {
@@ -351,7 +351,7 @@ class SceneHitTestTest {
             }
             return false;
         };
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H), override, null, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), override, null, null, true);
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 60, 60);
         assertFalse(containers.isEmpty(), "Z パスの逆変換で共有座標が壊れず scroller が返る");
         assertEquals("scroller", containers.getFirst().baseId());
@@ -363,7 +363,7 @@ class SceneHitTestTest {
                 "<fieldset id='fs' style='position:absolute;left:10px;top:20px;width:200px;height:100px;border:2px solid #444;background:#222;padding:0;margin:0'>"
                         + "  <legend id='lg' style='height:20px;margin:0;padding:0 4px;background:#555'>Title</legend>"
                         + "</fieldset>", W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
         // legend.h=20, bT=2 -> shift=(20-2)/2=9px: y=20..29 の legend 外（右端 x=180）は fieldset の箱の外
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 180, 23), "legend の上半分による上端シフトより上は fieldset に当たらない");
         assertEquals("fs", hitKey(SceneHitTest.hitTest(c.scene, ctx, 180, 40)), "シフト後（y>=29）は fieldset に当たる");
@@ -374,7 +374,7 @@ class SceneHitTestTest {
         Compiled c = new Compiled(
                 "<div id='box' style='width:220px;padding:12px 24px;font:14px sans-serif'>padded selectable label text</div>",
                 W, H);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(DynamicSceneState.of(null, W, H));
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
         for (int y = 4; y < 44; y += 4) {
             for (int x = 10; x < 260; x += 6) {
                 SceneHit culled = SceneHitTest.hitTest(c.scene, ctx, x, y);

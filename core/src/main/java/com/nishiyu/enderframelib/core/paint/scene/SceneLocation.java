@@ -6,8 +6,11 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 /**
- * {@link DisplayScene} 上で {@link DynamicSceneState}（スクロール・アンカー追従・sticky）を適用した
+ * {@link DisplayScene} 上で {@link PropertyTrees}（スクロール・アンカー追従・sticky）を適用した
  * 1 要素の解決済み位置と節への参照。親参照や子リストを持たない純粋な値（M3b-3）。
+ *
+ * <p>{@code originX/Y} と {@code portX/Y/W/H} は、この層を置いた枠（親から受けた原点と最も近いスクロールのポート。{@link ScrollTree}）。
+ * 子の位置はこの枠から {@link SceneQuery#children} が求める（M3d-3）。</p>
  */
 public record SceneLocation(
         SceneLayer layer,
@@ -15,6 +18,10 @@ public record SceneLocation(
         float y,
         float originX,
         float originY,
+        float portX,
+        float portY,
+        float portW,
+        float portH,
         float stickyDy
 ) {
     public HtmlNode node() { return layer.node; }

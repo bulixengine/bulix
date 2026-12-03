@@ -24,7 +24,7 @@ public final class SceneWalkAccess {
      */
     public static SceneDamage.Rects damage(StandaloneHost v, SceneDamage damage, SceneWalker walker, long nowMs, Painter painter) {
         EngineView ui = v.ui();
-        SceneDamage.Rects r = damage.next(ui.scene(), ui.dynamicState());
+        SceneDamage.Rects r = damage.next(ui.scene(), ui.propertyTrees());
         walker.run(prepared(ui.renderFrame(null, null, nowMs)), Matrix2D.IDENTITY, painter, r);
         return r;
     }

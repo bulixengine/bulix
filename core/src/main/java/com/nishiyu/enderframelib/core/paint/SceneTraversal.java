@@ -13,7 +13,7 @@ import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnchorFollow;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
@@ -139,7 +139,7 @@ public final class SceneTraversal {
     private float devicePixelRatio = 1f;
 
     // ---- 1 回の走査の間だけ使う ----
-    private DynamicSceneState dynamic;
+    private PropertyTrees dynamic;
     /** 背景をキャンバスに譲る要素の層（シーンから引く。描く範囲で飛ばした子の箱からは引かない。M3e-7）。 */
     private SceneLayer canvasSource;
     private Set<HtmlNode> followedScrollers = Set.of();
@@ -174,7 +174,7 @@ public final class SceneTraversal {
      * シーン {@code scene} を動的な値 {@code dynamicState} で描く順にたどり、{@code v} へ渡す。{@code cull} は描く範囲（ビューポートの座標の
      * minX・minY・maxX・maxY を 1 組以上。null なら全部）で、どの組にもかからないチャンクはたどらない。
      */
-    public void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v) {
+    public void walk(DisplayScene scene, PropertyTrees dynamicState, float[] cull, Visitor v) {
         walk(scene, dynamicState, cull, v, WalkMotion.ALL_DECLARED);
     }
 
@@ -190,11 +190,11 @@ public final class SceneTraversal {
     private boolean readUnbuilt;
 
     /**
-     * {@link #walk(DisplayScene, DynamicSceneState, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
+     * {@link #walk(DisplayScene, PropertyTrees, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
      * 走査器が前に描いたシーンと動いている節から作る）。
      */
-    void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v, WalkMotion motion) {
-        this.dynamic = dynamicState != null ? dynamicState : DynamicSceneState.of(null, rootW, rootH);
+    void walk(DisplayScene scene, PropertyTrees dynamicState, float[] cull, Visitor v, WalkMotion motion) {
+        this.dynamic = dynamicState != null ? dynamicState : PropertyTrees.of(null, rootW, rootH);
         this.painter.decor.setDevicePixelRatio(devicePixelRatio);
         this.fragIds.set(0);
         this.contents.clear();
@@ -498,7 +498,7 @@ public final class SceneTraversal {
     private boolean isVisible(WalkBox box) {
         SceneLayer l = box.layer;
         if (l.displayNone() || ElementTraits.isOption(l.node.tag)) return false;
-        return !l.contentVisibilityAuto() || dynamic.nearViewport(box.x(), box.y(), box.w(), box.h());
+        return !l.contentVisibilityAuto() || dynamic.scroll.nearViewport(box.x(), box.y(), box.w(), box.h());
     }
 
     // ---- 箱自身・子の文脈 ----

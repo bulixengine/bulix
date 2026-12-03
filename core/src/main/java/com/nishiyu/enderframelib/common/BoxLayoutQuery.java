@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.LayoutQuery;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * 直近の描画シーン（{@link DisplayScene}）と {@link DynamicSceneState} から {@link LayoutQuery} を答える。
+ * 直近の描画シーン（{@link DisplayScene}）と {@link PropertyTrees} から {@link LayoutQuery} を答える。
  * スクロールだけの更新では {@link #invalidateDynamic} で動的状態と位置索引だけを捨て、シーン自体は作り直さない。
  */
 public final class BoxLayoutQuery implements LayoutQuery {
@@ -77,7 +77,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private SceneLocation locatedOf(HtmlNode node) {
         if (scene == null || node == null) return null;
-        DynamicSceneState dyn = DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH); // 組むときの量の写し（M4-5a）
+        PropertyTrees dyn = PropertyTrees.of(scrollState.offsets(), viewportW, viewportH); // 組むときの量の写し（M4-5a）
         if (index == null) index = SceneQuery.indexElements(scene, dyn);
         SceneLocation at = index.get(node);
         if (at == null && SceneWindows.hasUnbuilt(scene) && !node.isPseudoNode()) {
@@ -122,7 +122,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (box == null || box.displayNone()) return null;
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
-            for (SceneLocation f : SceneQuery.locateAll(scene, DynamicSceneState.of(scrollState.offsets(), viewportW, viewportH), node)) {
+            for (SceneLocation f : SceneQuery.locateAll(scene, PropertyTrees.of(scrollState.offsets(), viewportW, viewportH), node)) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
                 fx1 = Math.max(fx1, f.x() + f.w());

@@ -95,7 +95,7 @@ class WalkItemsReadWordsTest {
             var source = f.scene();
             SceneTraversal t = new SceneTraversal(W, H, source.keyframes());
             List<PaintItem> anchors = new ArrayList<>();
-            t.walk(source.scene(), source.dynamic(), null, new SceneTraversal.Visitor() {
+            t.walk(source.scene(), source.properties(), null, new SceneTraversal.Visitor() {
                 @Override public void anchor(WalkAnchor a) { anchors.add(a.item()); }
                 @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
             });

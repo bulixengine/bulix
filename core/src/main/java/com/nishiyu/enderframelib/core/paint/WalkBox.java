@@ -4,10 +4,11 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollTree;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +27,13 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     final HtmlNode node;
     private final WalkBox parent;
     private final float x, y;
-    private final DynamicSceneState dynamic;
+    private final PropertyTrees dynamic;
     private final float stickyDy;
     /** 補間でカリングから外す範囲（走査ごとに 1 つ）と、前に描いたシーンで対にした層（無ければ null。{@link WalkMotion#pair}）。 */
     private final WalkMotion motion;
     private final SceneLayer prev;
+    /** 置く式（{@link ScrollTree#place}）の出力（1 回の走査で根から共有する。読んですぐ写す）。 */
+    private final float[] out3;
     /** 親から受けた子を描く範囲（組む座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。null ならカリングしない。{@link #kidCull}）。 */
     private float[] cullBase;
     /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
@@ -54,8 +57,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkAnchor anchor;
     private boolean anchorEarly;
 
-    private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, DynamicSceneState dynamic, float stickyDy, float[] cullBase,
-                    WalkMotion motion, SceneLayer prev) {
+    private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, PropertyTrees dynamic, float stickyDy, float[] cullBase,
+                    WalkMotion motion, SceneLayer prev, float[] out3) {
         this.layer = layer;
         this.node = layer.node;
         this.parent = parent;
@@ -66,16 +69,17 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         this.cullBase = cullBase;
         this.motion = motion;
         this.prev = prev;
+        this.out3 = out3;
     }
 
     /**
      * 根の箱。{@code cull} は描く範囲（ビューポートの座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。どれかと交わる所を描く。null ならカリング
      * しない）。{@code motion} は補間でカリングから外す範囲。
      */
-    static WalkBox root(SceneLayer root, DynamicSceneState dynamic, float[] cull, WalkMotion motion, boolean readUnbuilt) {
-        DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, root.w, root.h);
+    static WalkBox root(SceneLayer root, PropertyTrees dynamic, float[] cull, WalkMotion motion, boolean readUnbuilt) {
+        PropertyTrees dyn = dynamic != null ? dynamic : PropertyTrees.of(null, root.w, root.h);
         WalkMotion m = motion != null ? motion : WalkMotion.ALL_DECLARED;
-        WalkBox b = new WalkBox(root, null, 0f, 0f, dyn, 0f, cull, m, m.prevRoot);
+        WalkBox b = new WalkBox(root, null, 0f, 0f, dyn, 0f, cull, m, m.prevRoot, new float[3]);
         b.readUnbuilt = readUnbuilt;
         return b;
     }
@@ -120,7 +124,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
      */
     void cullToViewport() {
         if (cullBase == null) return;
-        float w = Math.round(dynamic.viewportW), h = Math.round(dynamic.viewportH);
+        float w = Math.round(dynamic.viewportW()), h = Math.round(dynamic.viewportH());
         if (cullBase.length == 4 && cullBase[0] <= 0f && cullBase[1] <= 0f && cullBase[2] >= w && cullBase[3] >= h) return;
         cullBase = new float[]{0f, 0f, w, h};
         kids = null;
@@ -129,13 +133,14 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /** 子を組むときに引くスクロール量（スクロール 0 で組むなら 0）。 */
-    float scrollUsedX() { return unscrolled ? 0f : dynamic.scrollX(layer); }
+    float scrollUsedX() { return unscrolled ? 0f : actualScrollX(); }
 
-    float scrollUsedY() { return unscrolled ? 0f : dynamic.scrollY(layer); }
+    float scrollUsedY() { return unscrolled ? 0f : actualScrollY(); }
 
-    float actualScrollX() { return dynamic.actualScrollX(layer); }
+    /** スクロール 0 で組むかに依らない今のスクロール量（スクロールの木の節の値）。 */
+    float actualScrollX() { return dynamic.scroll.scrollX(layer); }
 
-    float actualScrollY() { return dynamic.actualScrollY(layer); }
+    float actualScrollY() { return dynamic.scroll.scrollY(layer); }
 
     /**
      * 子を描く範囲（子の組む座標）: 親から受けた範囲。中身をスクロール 0 で組むなら、描くときに今のスクロール量だけ戻すので、見える中身は組む座標で
@@ -177,35 +182,27 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         return k;
     }
 
+    /**
+     * 子 {@code c} を置く（式は {@link ScrollTree#place}。原点はスクロール 0 で組むコンテナならスクロール量を引かない。ポートは sticky の子だけが読むので、
+     * そのときだけ祖先をたどって求める）。
+     */
     private WalkBox placeChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine, SceneLayer cPrev) {
         WalkBox o = layer.isOrigin() ? this : originParent();
-        float ox = o != null ? o.x : 0f, oy = o != null ? o.y : 0f;
-        if (o != null && o.isScrollContainer()) {
-            ox -= o.scrollUsedX();
-            oy -= o.scrollUsedY();
-        }
-        float cx = ox + chunkOx + c.x;
-        float cy = oy + chunkOy + c.y;
-        float[] cc = cullFor(c, mine);
-        if (c.follow == null && c.sticky == null) return new WalkBox(c, this, cx, cy, dynamic, 0f, cc, motion, cPrev);
-        float[] d = dynamic.anchorShift(c);
-        if (d != null) {
-            cx += d[0];
-            cy += d[1];
-        }
-        float[] stick = null;
+        float ox = o != null ? ScrollTree.childOrigin(o.layer, o.x, 0f, o.scrollUsedX()) : 0f;
+        float oy = o != null ? ScrollTree.childOrigin(o.layer, o.y, 0f, o.scrollUsedY()) : 0f;
+        float portX = 0f, portY = 0f, portW = dynamic.viewportW(), portH = dynamic.viewportH();
         if (c.sticky != null) {
             WalkBox port = this;
             while (port != null && !port.isScrollContainer()) port = port.parent;
-            float portX = port != null ? port.x + port.bL() : 0f;
-            float portY = port != null ? port.y + port.bT() : 0f;
-            float portW = port != null ? Math.max(0f, port.w() - port.bL() - port.bR()) : dynamic.viewportW;
-            float portH = port != null ? Math.max(0f, port.h() - port.bT() - port.bB()) : dynamic.viewportH;
-            stick = dynamic.stickyOffset(c, cx, cy, portX, portY, portW, portH,
-                    x + bL() + layer.pL, y + bT() + layer.pT, x + w() - bR() - layer.pR, y + h() - bB() - layer.pB);
+            if (port != null) {
+                portX = ScrollTree.childPortX(port.layer, port.x, portX);
+                portY = ScrollTree.childPortY(port.layer, port.y, portY);
+                portW = ScrollTree.childPortW(port.layer, portW);
+                portH = ScrollTree.childPortH(port.layer, portH);
+            }
         }
-        if (stick == null) return new WalkBox(c, this, cx, cy, dynamic, 0f, cc, motion, cPrev);
-        return new WalkBox(c, this, cx + stick[0], cy + stick[1], dynamic, stick[1], cc, motion, cPrev);
+        dynamic.scroll.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, out3);
+        return new WalkBox(c, this, out3[0], out3[1], dynamic, out3[2], cullFor(c, mine), motion, cPrev, out3);
     }
 
     /**
@@ -295,7 +292,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     float stickyDy() { return stickyDy; }
     boolean isScrollContainer() { return layer.isScrollContainer(); }
     boolean isAbsolute() { return layer.isAbsolute(); }
-    DynamicSceneState dynamic() { return dynamic; }
+    PropertyTrees properties() { return dynamic; }
 
     /** 表示しない箱か（{@code display: none}）。 */
     boolean displayNone() { return layer.display != null && layer.display.isNone(); }

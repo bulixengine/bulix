@@ -45,7 +45,7 @@ class FrameCullingTest {
     }
 
     private static float scrollY(StandaloneHost v) {
-        return (float) v.ui().dynamicState().scroll.asMap().values().stream().mapToDouble(xy -> xy[1]).max().orElse(0);
+        return (float) v.ui().propertyTrees().scroll.offsets().asMap().values().stream().mapToDouble(xy -> xy[1]).max().orElse(0);
     }
 
     private static int composedCount(StandaloneHost v, long t) {
