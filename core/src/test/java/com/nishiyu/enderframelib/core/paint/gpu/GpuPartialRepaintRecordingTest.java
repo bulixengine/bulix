@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.LoadOp;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice.Command;
+import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,8 @@ import org.junit.jupiter.api.Test;
 /**
  * M3e-7（計画書 §1.14 決定 BQ）: GPU の描画器が、動く部品の前後の範囲だけを鋏で描くこと（GL の無い環境で、描画器が RHI へ出した命令を見る）。
  * 以前は描くたびに主の描画先を全面で消して全部を描いた。主の描画先は範囲の鋏で消して開き（フレームの最初のパス）、描くパスは全てその鋏
- * （層は 2 px 広げた鋏）の中、層を消すパスは主の鋏を覆う。画素の一致は GL の {@code GpuPartialRepaintTest} が見る。
+ * （層は 2 px 広げた鋏）の中、層を消すパスは主の鋏を覆う。M3e-8: 鋏は互いに重ならない矩形の列で、離れて動く部品は別の矩形になる（1 つの
+ * 外接矩形の間の止まった画素を描かない）。画素の一致は GL の {@code GpuPartialRepaintTest} が見る。
  */
 class GpuPartialRepaintRecordingTest {
     private static final int W = 400, H = 300, LAYER_MARGIN = 2;
@@ -37,21 +39,25 @@ class GpuPartialRepaintRecordingTest {
 
     /** フレームごとの、主の描画先と同じ大きさの描画先（主の描画先と層）へのパス。 */
     private static List<List<Pass>> passesPerFrame(String html, int frames) {
+        return passesPerFrame(html, frames, W, H, 1f);
+    }
+
+    private static List<List<Pass>> passesPerFrame(String html, int frames, int w, int h, float dpr) {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         List<List<Pass>> out = new ArrayList<>();
-        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, W, H, 1f);
-             StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, w, h, dpr);
+             StandaloneHost view = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
             long t = 1000L;
             for (int i = 0; i < frames; i++) {
                 rec.clearLog();
                 view.frame(t += 16, backend, true);
-                out.add(passes(rec.commands()));
+                out.add(passes(rec.commands(), Math.round(w * dpr), Math.round(h * dpr)));
             }
         }
         return out;
     }
 
-    private static List<Pass> passes(List<Command> cmds) {
+    private static List<Pass> passes(List<Command> cmds, int w, int h) {
         List<Pass> out = new ArrayList<>();
         Command.BeginPass open = null;
         boolean init = false, created = false;
@@ -60,7 +66,7 @@ class GpuPartialRepaintRecordingTest {
             if (c instanceof Command.CreateTexture ct) {
                 created = ct.renderTarget();
             } else if (c instanceof Command.BeginPass b) {
-                open = b.targetWidth() == W && b.targetHeight() == H ? b : null;
+                open = b.targetWidth() == w && b.targetHeight() == h ? b : null;
                 init = created;
                 created = false;
                 draws = 0;
@@ -74,12 +80,41 @@ class GpuPartialRepaintRecordingTest {
         return out;
     }
 
-    private static boolean inside(int[] in, int[] out, int margin) {
-        return in[0] >= out[0] - margin && in[1] >= out[1] - margin
-                && in[0] + in[2] <= out[0] + out[2] + margin && in[1] + in[3] <= out[1] + out[3] + margin;
+    /** 鋏 {@code in} の矩形がどれも鋏 {@code out} のどれかの矩形の中か（矩形の列 {@code {x, y, 幅, 高さ}}）。 */
+    private static boolean inside(int[] in, int[] out) {
+        for (int i = 0; i < in.length; i += 4) {
+            boolean ok = false;
+            for (int o = 0; o < out.length && !ok; o += 4) {
+                ok = in[i] >= out[o] && in[i + 1] >= out[o + 1] && in[i] + in[i + 2] <= out[o] + out[o + 2] && in[i + 1] + in[i + 3] <= out[o + 1] + out[o + 3];
+            }
+            if (!ok) return false;
+        }
+        return true;
     }
 
-    private static String str(int[] s) { return s[0] + "," + s[1] + " " + s[2] + "x" + s[3]; }
+    private static long area(int[] s) {
+        long a = 0;
+        for (int o = 0; o < s.length; o += 4) a += (long) s[o + 2] * s[o + 3];
+        return a;
+    }
+
+    /** 鋏の矩形の外接矩形の面積。 */
+    private static long boundsArea(int[] s) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+        for (int o = 0; o < s.length; o += 4) {
+            x0 = Math.min(x0, s[o]);
+            y0 = Math.min(y0, s[o + 1]);
+            x1 = Math.max(x1, s[o] + s[o + 2]);
+            y1 = Math.max(y1, s[o + 1] + s[o + 3]);
+        }
+        return (long) (x1 - x0) * (y1 - y0);
+    }
+
+    private static String str(int[] s) {
+        StringBuilder b = new StringBuilder();
+        for (int o = 0; o < s.length; o += 4) b.append(o == 0 ? "" : " + ").append(s[o]).append(',').append(s[o + 1]).append(' ').append(s[o + 2]).append('x').append(s[o + 3]);
+        return b.toString();
+    }
 
     @Test
     void movingPartsAreDrawnInsideTheDamageScissor() {
@@ -93,21 +128,64 @@ class GpuPartialRepaintRecordingTest {
             assertTrue(!passes.isEmpty(), "動く部品のあるフレーム " + f + " を描いていない");
             Pass main = passes.get(0);
             int[] m = main.scissor();
+            int[] grown = ScissorSet.grow(m, LAYER_MARGIN, W, H); // 層の鋏（主の鋏の矩形を 2 px 広げて、重なれば合わせる）
             assertEquals(LoadOp.CLEAR, main.load(), "フレーム " + f + " の主の描画先は範囲を消して開く");
-            assertTrue((long) m[2] * m[3] < (long) W * H / 2, "フレーム " + f + " の範囲が広すぎる: " + str(m));
-            assertTrue(m[1] + m[3] <= 110, "止まったカード（y ≥ 200）まで描き直している: " + str(m));
+            assertTrue(area(m) < (long) W * H / 2, "フレーム " + f + " の範囲が広すぎる: " + str(m));
+            for (int o = 0; o < m.length; o += 4) assertTrue(m[o + 1] + m[o + 3] <= 110, "止まったカード（y ≥ 200）まで描き直している: " + str(m));
             for (Pass p : passes.subList(1, passes.size())) {
                 if (p.init()) continue; // 作ったばかりの層の描画先を全部消す（1 度だけ）
-                assertTrue(inside(p.scissor(), m, LAYER_MARGIN), "フレーム " + f + " のパスが範囲の外まで描く: " + str(p.scissor()) + "（範囲 " + str(m) + "）");
+                assertTrue(inside(p.scissor(), grown), "フレーム " + f + " のパスが範囲の外まで描く: " + str(p.scissor()) + "（範囲 " + str(m) + "）");
                 if (p.draws() == 0 && p.load() == LoadOp.CLEAR) {
                     layerClears++;
-                    assertTrue(inside(m, p.scissor(), 0), "フレーム " + f + " の層を範囲より狭く消した: " + str(p.scissor()) + "（範囲 " + str(m) + "）");
+                    assertTrue(inside(m, p.scissor()), "フレーム " + f + " の層を範囲より狭く消した: " + str(p.scissor()) + "（範囲 " + str(m) + "）");
                 } else if (p.draws() > 0) {
                     layerDraws++;
                 }
             }
         }
         assertTrue(layerClears + layerDraws > 0, "主の描画先の後のパスが無い（層の鋏を確かめられない）: 消す " + layerClears + "・描く " + layerDraws);
+    }
+
+    /** 四隅で動く部品と、真ん中の止まったカード（M3e-8）。 */
+    private static final String CORNERS = "<style>body{margin:0;background:#f4f4f8;font:14px sans-serif}"
+            + "@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"
+            + "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}"
+            + ".m{position:absolute;width:30px;height:30px;background:#36c;animation:spin 1.1s linear infinite}"
+            + ".p{position:absolute;width:30px;height:20px;background:#393;animation:pulse .7s infinite}"
+            + "#mid{position:absolute;left:120px;top:110px;width:160px;height:80px;background:#fff;border:1px solid #ccd;border-radius:8px}</style>"
+            + "<div class=m style='left:10px;top:10px'></div><div class=p style='left:360px;top:12px'></div>"
+            + "<div class=p style='left:12px;top:268px'></div><div class=m style='left:360px;top:260px'></div><div id=mid>static</div>";
+
+    @Test
+    void distantMovingPartsAreDrawnInSeparateScissorRects() {
+        List<List<Pass>> frames = passesPerFrame(CORNERS, 10);
+        for (int f = 1; f < frames.size(); f++) {
+            int[] m = frames.get(f).get(0).scissor();
+            assertEquals(4 * 4, m.length, "フレーム " + f + " の四隅の部品は 4 つの矩形で描く: " + str(m));
+            assertTrue(area(m) * 10 < boundsArea(m), "フレーム " + f + " の矩形の面積が外接矩形に比べて大きい: " + area(m) + " / " + boundsArea(m));
+            for (int o = 0; o < m.length; o += 4) {
+                boolean hitsCard = m[o] < 282 && 118 < m[o] + m[o + 2] && m[o + 1] < 192 && 108 < m[o + 1] + m[o + 3];
+                assertTrue(!hitsCard, "フレーム " + f + " で止まったカードまで描き直している: " + str(m));
+            }
+        }
+    }
+
+    /** 散らばった動く部品（{@link ScatteredMotion}）: 塊は上限の {@link ScissorSet#MAX} 個までに合わせ（上限に届く）、外接矩形より狭い所だけを描く。 */
+    @Test
+    void scatteredMotionIsDrawnInSeveralRectsWithinTheLimit() {
+        float dpr = 1.5f;
+        int w = Math.round(ScatteredMotion.W * dpr), h = Math.round(ScatteredMotion.H * dpr);
+        List<List<Pass>> frames = passesPerFrame(ScatteredMotion.HTML, 8, ScatteredMotion.W, ScatteredMotion.H, dpr);
+        int most = 0;
+        for (int f = 1; f < frames.size(); f++) {
+            int[] m = frames.get(f).get(0).scissor();
+            int rects = m.length / 4;
+            most = Math.max(most, rects);
+            assertTrue(rects >= 2 && rects <= ScissorSet.MAX, "フレーム " + f + " の矩形の数: " + str(m));
+            assertTrue(area(m) * 2 < (long) w * h, "フレーム " + f + " の範囲が面の半分を超える: " + area(m) + " / " + (long) w * h);
+            assertTrue(area(m) < boundsArea(m), "フレーム " + f + " は外接矩形より狭く描く");
+        }
+        assertEquals(ScissorSet.MAX, most, "上限まで合わせる場面になっていない（合わせる経路を通らない）");
     }
 
     @Test

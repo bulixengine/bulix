@@ -31,7 +31,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     /** 補間でカリングから外す範囲（走査ごとに 1 つ）と、前に描いたシーンで対にした層（無ければ null。{@link WalkMotion#pair}）。 */
     private final WalkMotion motion;
     private final SceneLayer prev;
-    /** 親から受けた子を描く範囲（組む座標。null ならカリングしない。{@link #kidCull}）。 */
+    /** 親から受けた子を描く範囲（組む座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。null ならカリングしない。{@link #kidCull}）。 */
     private float[] cullBase;
     /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
     private boolean readUnbuilt;
@@ -68,7 +68,10 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         this.prev = prev;
     }
 
-    /** 根の箱。{@code cull} は描く範囲（ビューポートの座標。null ならカリングしない）。{@code motion} は補間でカリングから外す範囲。 */
+    /**
+     * 根の箱。{@code cull} は描く範囲（ビューポートの座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。どれかと交わる所を描く。null ならカリング
+     * しない）。{@code motion} は補間でカリングから外す範囲。
+     */
     static WalkBox root(SceneLayer root, DynamicSceneState dynamic, float[] cull, WalkMotion motion, boolean readUnbuilt) {
         DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, root.w, root.h);
         WalkMotion m = motion != null ? motion : WalkMotion.ALL_DECLARED;
@@ -118,7 +121,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     void cullToViewport() {
         if (cullBase == null) return;
         float w = Math.round(dynamic.viewportW), h = Math.round(dynamic.viewportH);
-        if (cullBase[0] <= 0f && cullBase[1] <= 0f && cullBase[2] >= w && cullBase[3] >= h) return;
+        if (cullBase.length == 4 && cullBase[0] <= 0f && cullBase[1] <= 0f && cullBase[2] >= w && cullBase[3] >= h) return;
         cullBase = new float[]{0f, 0f, w, h};
         kids = null;
         allKids = null;
@@ -142,7 +145,22 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         float[] r = cullBase;
         if (r == null || !unscrolled) return r;
         float sx = actualScrollX(), sy = actualScrollY();
-        return new float[]{r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy};
+        float[] out = new float[r.length];
+        for (int o = 0; o + 3 < r.length; o += 4) {
+            out[o] = r[o] + sx;
+            out[o + 1] = r[o + 1] + sy;
+            out[o + 2] = r[o + 2] + sx;
+            out[o + 3] = r[o + 3] + sy;
+        }
+        return out;
+    }
+
+    /** 矩形 {@code [x0, x1] × [y0, y1]} が描く範囲 {@code r}（矩形の列）のどれとも交わらないか。 */
+    private static boolean outside(float[] r, float x0, float y0, float x1, float y1) {
+        for (int o = 0; o + 3 < r.length; o += 4) {
+            if (!(x1 < r[o] || x0 > r[o + 2] || y1 < r[o + 1] || y0 > r[o + 3])) return false;
+        }
+        return true;
     }
 
     /** 子 {@code c} が親から受ける範囲（変形・フィルター・補間・sticky・アンカー追従の下は、組む座標が描く位置を表さないのでカリングしない）。 */
@@ -213,7 +231,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 SceneLayer[] ls = c.layers;
                 boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（M3d-1）
                 if (r != null && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
-                        && (bx + cx + c.maxX < r[0] || bx + cx + c.minX > r[2] || by + cy + c.maxY < r[1] || by + cy + c.minY > r[3])) {
+                        && outside(r, bx + cx + c.minX, by + cy + c.minY, bx + cx + c.maxX, by + cy + c.maxY)) {
                     culledAny = true;
                     if (!motion.mayStart(c, pc)) continue;
                     // 範囲の外で前と違うチャンク: 補間が始まりうる層（宣言があり前と違う実体）だけを組む（M3b-4.27。前と同じ層は目標が変わらない）

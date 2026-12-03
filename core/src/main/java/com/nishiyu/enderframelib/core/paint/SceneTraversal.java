@@ -172,7 +172,7 @@ public final class SceneTraversal {
 
     /**
      * シーン {@code scene} を動的な値 {@code dynamicState} で描く順にたどり、{@code v} へ渡す。{@code cull} は描く範囲（ビューポートの座標の
-     * minX・minY・maxX・maxY。null なら全部）で、範囲にかからないチャンクはたどらない。
+     * minX・minY・maxX・maxY を 1 組以上。null なら全部）で、どの組にもかからないチャンクはたどらない。
      */
     public void walk(DisplayScene scene, DynamicSceneState dynamicState, float[] cull, Visitor v) {
         walk(scene, dynamicState, cull, v, WalkMotion.ALL_DECLARED);

@@ -16,8 +16,8 @@ public interface Painter {
     default boolean beginWalk(SceneDamage.Rects damage) { return true; }
 
     /**
-     * {@link #beginWalk} が真を返した後に、描画側が描き直す範囲（CSS px のビューポート座標 {@code {x0, y0, x1, y1}}。外の画素は前のフレームのまま
-     * 残す）。走査器はこれと交わるチャンクだけをたどる（M3e-7）。全部を描くなら null（既定）。
+     * {@link #beginWalk} が真を返した後に、描画側が描き直す範囲（CSS px のビューポート座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。外の画素は
+     * 前のフレームのまま残す）。走査器はどれかと交わるチャンクだけをたどる（M3e-7。M3e-8 で矩形の列）。全部を描くなら null（既定）。
      */
     default float[] repaintBounds() { return null; }
 

@@ -18,6 +18,7 @@ import com.nishiyu.enderframelib.core.paint.emit.GpuAttempt;
 import com.nishiyu.enderframelib.core.paint.emit.GpuLayerAttempt;
 import com.nishiyu.enderframelib.core.paint.emit.GpuRoute;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
+import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.Corners;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -90,6 +91,8 @@ public final class SceneRasterizer {
     private final FrameDamage frameDamage = new FrameDamage();
     /** このフレームの差分描画が有効（塗りを {@link #damage} に収める）。 */
     private boolean partialActive;
+    /** GPU の画布へ重ねるフレームの描き直す範囲の塊（{@link #beginOver}。M3e-8。走査もこれと交わる所だけ）。 */
+    private final ScissorSet overRegion = new ScissorSet();
     /** GPU の画布へ重ねている（{@link #paintOver}）ときの描画先（範囲で描き直すかを決める。重ねていなければ null）。 */
     private OverTarget over;
 
@@ -101,8 +104,11 @@ public final class SceneRasterizer {
         /** 前に描き終えた画素を今のフレームでも残せるか（偽なら全面で描く）。 */
         boolean keepsPixels();
 
-        /** 描き直す範囲 {@code region}（デバイス画素 {@code {x0, y0, x1, y1}}。null なら全面）で描画先を開く。フレームに 1 度だけ呼ぶ。 */
-        void open(int[] region);
+        /**
+         * 描き直す範囲 {@code scissor}（デバイス画素の互いに重ならない矩形 {@code {x, y, 幅, 高さ}} を 1 つ以上。{@link ScissorSet}。null なら全面）で
+         * 描画先を開く。フレームに 1 度だけ呼ぶ。
+         */
+        void open(int[] scissor);
     }
 
     /** 診断用: 差分描画したフレーム・全面描画したフレームの累計と、差分描画で塗り直さなかった画素・クリップの外で省いた項目の累計。 */
@@ -217,8 +223,9 @@ public final class SceneRasterizer {
     }
 
     /**
-     * GPU の画布へ重ねるフレームの範囲（M3e-7）: 描画先が前の画素を残せて範囲が全面でなければ、範囲の外接矩形（デバイス画素。縁のアンチエイリアスに
-     * 1 画素。タイルへは広げない）で描画先を開き、CPU の塗りもそこへ収める。そうでなければ全面で開く。範囲が空なら開かずに描かない。
+     * GPU の画布へ重ねるフレームの範囲（M3e-7）: 描画先が前の画素を残せて範囲が全面でなければ、範囲を互いに重ならない塊（デバイス画素。縁の
+     * アンチエイリアスに 1 画素。タイルへは広げない。M3e-8: 以前は外接矩形 1 つ）で描画先を開く。CPU の塗りは塊の外接矩形へ収める（GPU へ重ねるとき
+     * 塊の鋏が切る）。そうでなければ全面で開く。範囲が空なら開かずに描かない。
      */
     private boolean beginOver(SceneDamage.Rects rects) {
         if (rects == null || rects.full() || !over.keepsPixels()) {
@@ -228,13 +235,18 @@ public final class SceneRasterizer {
             return true;
         }
         damage.reset(raster.targetWidth(), raster.targetHeight());
-        addDamage(rects);
+        overRegion.reset(raster.targetWidth(), raster.targetHeight());
+        for (int k = 0, n = rects.size(); k < n; k++) {
+            int x0 = (int) Math.floor(rects.x0(k) * dpr) - 1, y0 = (int) Math.floor(rects.y0(k) * dpr) - 1;
+            int x1 = (int) Math.ceil(rects.x1(k) * dpr) + 1, y1 = (int) Math.ceil(rects.y1(k) * dpr) + 1;
+            damage.add(x0, y0, x1, y1);
+            overRegion.add(x0, y0, x1, y1);
+        }
         partialFrames++;
-        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight()
-                - (damage.isEmpty() ? 0L : (long) (damage.x1() - damage.x0()) * (damage.y1() - damage.y0()));
-        if (damage.isEmpty()) return false;
+        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight() - overRegion.area();
+        if (overRegion.isEmpty()) return false;
         partialActive = true;
-        over.open(new int[]{damage.x0(), damage.y0(), damage.x1(), damage.y1()});
+        over.open(overRegion.toScissor());
         return true;
     }
 
@@ -246,10 +258,21 @@ public final class SceneRasterizer {
         }
     }
 
-    /** 描き直す範囲（CSS px。{@link Painter#repaintBounds}）: 差分描画のフレームなら塗りを収める外接矩形、そうでなければ null（全部）。 */
+    /**
+     * 描き直す範囲（CSS px の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。{@link Painter#repaintBounds}）: GPU へ重ねる差分描画のフレームなら塊ごと、
+     * CPU の差分描画のフレームなら塗りを収める外接矩形、そうでなければ null（全部）。
+     */
     private float[] repaintBounds() {
         if (!partialActive || damage.isEmpty()) return null;
-        return new float[]{damage.x0() / dpr, damage.y0() / dpr, damage.x1() / dpr, damage.y1() / dpr};
+        if (over == null) return new float[]{damage.x0() / dpr, damage.y0() / dpr, damage.x1() / dpr, damage.y1() / dpr};
+        float[] out = new float[4 * overRegion.size()];
+        for (int k = 0, o = 0; k < overRegion.size(); k++) {
+            out[o++] = overRegion.x0(k) / dpr;
+            out[o++] = overRegion.y0(k) / dpr;
+            out[o++] = overRegion.x1(k) / dpr;
+            out[o++] = overRegion.y1(k) / dpr;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）

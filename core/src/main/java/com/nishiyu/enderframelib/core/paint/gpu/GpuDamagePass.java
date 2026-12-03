@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.port.GpuLayerSink;
 import com.nishiyu.enderframelib.core.paint.software.SceneRasterizer;
+import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
 
 import java.util.List;
 
@@ -12,12 +13,16 @@ import java.util.List;
  * 主の描画先と層へのパスの全てに範囲の鋏を掛ける（{@link #limit}）。範囲の外の画素は前のフレームのまま残し、範囲の中は塗りの色で消してから描く
  * （以前は毎フレーム全面を消して描いた。動く部品が小さくても面の全体の画素を描いていた）。
  *
- * <p>層（グループ・マスク）の鋏は親の鋏を 2 px 広げたもの（重ねるときに読む所より外まで塗る。{@code GpuLayerBoundsTest} の規則）。画素を外へ広げる
- * 効果（フィルター・背景のフィルター）の層と保持するスクロール層は全面に描く（範囲の外の画素も読む・後のフレームで使う）。鋏は {@code {x, y, 幅, 高さ}}
- * （null = 全面）。1 フレームの間だけ使い、スレッドセーフではない。</p>
+ * <p>鋏は互いに重ならない矩形の列（{@code {x, y, 幅, 高さ}} を 1 つ以上。{@link ScissorSet}。M3e-8: 範囲を動く部品ごとの塊に分け、1 つの外接矩形の
+ * 間の止まった画素を描かない。装置は描く命令を矩形ごとに繰り返す）。null は全面、長さ 0 は空（このパスでは何も描かない）。</p>
+ *
+ * <p>層（グループ・マスク）の鋏は親の鋏の矩形を 2 px 広げたもの（重ねるときに読む所より外まで塗る。{@code GpuLayerBoundsTest} の規則。広げて重なった
+ * 矩形は合わせる。層は自分の鋏で消すので、合わせて広がっても前の画素の上へは描かない）。画素を外へ広げる効果（フィルター・背景のフィルター）の層と
+ * 保持するスクロール層は全面に描く（範囲の外の画素も読む・後のフレームで使う）。1 フレームの間だけ使い、スレッドセーフではない。</p>
  */
 final class GpuDamagePass implements SceneRasterizer.OverTarget {
     private static final int LAYER_MARGIN = 2;
+    private static final int[] EMPTY = new int[0];
 
     private final GpuRenderBackend gpu;
     private boolean keeps;
@@ -37,8 +42,8 @@ final class GpuDamagePass implements SceneRasterizer.OverTarget {
     public boolean keepsPixels() { return keeps; }
 
     @Override
-    public void open(int[] region) {
-        main = region == null ? null : new int[]{region[0], region[1], region[2] - region[0], region[3] - region[1]};
+    public void open(int[] scissor) {
+        main = scissor == null ? null : scissor.clone();
         gpu.openMain();
     }
 
@@ -55,14 +60,13 @@ final class GpuDamagePass implements SceneRasterizer.OverTarget {
         int[] parent = current();
         boolean spreads = (filters != null && !filters.isEmpty()) || (extras != null && extras.backdrop() != null && !extras.backdrop().isEmpty());
         if (parent == null || spreads) return null;
-        int m = LAYER_MARGIN;
-        return limit(new int[]{parent[0] - m, parent[1] - m, parent[2] + 2 * m, parent[3] + 2 * m}, new int[]{0, 0, gpu.width, gpu.height});
+        return ScissorSet.grow(parent, LAYER_MARGIN, gpu.width, gpu.height);
     }
 
     /** 鋏 {@code s} が空か（このパスでは何も描かない。null は全面で空ではない）。 */
-    static boolean isEmpty(int[] s) { return s != null && (s[2] <= 0 || s[3] <= 0); }
+    static boolean isEmpty(int[] s) { return s != null && s.length == 0; }
 
-    /** 描画先 {@code target} へのパスが望む鋏 {@code wanted}（null = 全面）を、描画先の鋏に収める（描くものが無ければ空の鋏。{@link #isEmpty}）。 */
+    /** 描画先 {@code target} へのパスが望む鋏 {@code wanted}（矩形 1 つか null = 全面）を、描画先の鋏に収める（描くものが無ければ空。{@link #isEmpty}）。 */
     int[] limit(GpuTexture target, int[] wanted) {
         if (target == gpu.colorTarget()) return limit(wanted, main);
         for (int i = gpu.layerStack.size() - 1; i >= 0; i--) {
@@ -72,12 +76,11 @@ final class GpuDamagePass implements SceneRasterizer.OverTarget {
         return wanted;
     }
 
-    /** パスが望む鋏 {@code wanted}（null = 全面）を、描画先の鋏 {@code bound}（null = 全面）に収める（交わらなければ空の鋏）。 */
+    /** パスが望む鋏 {@code wanted}（矩形 1 つか null = 全面）を、描画先の鋏 {@code bound}（矩形の列か null = 全面）に収める（交わらなければ空）。 */
     static int[] limit(int[] wanted, int[] bound) {
         if (bound == null) return wanted;
         if (wanted == null) return bound;
-        int x0 = Math.max(wanted[0], bound[0]), y0 = Math.max(wanted[1], bound[1]);
-        int x1 = Math.min(wanted[0] + wanted[2], bound[0] + bound[2]), y1 = Math.min(wanted[1] + wanted[3], bound[1] + bound[3]);
-        return new int[]{x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)};
+        int[] s = ScissorSet.intersect(bound, wanted);
+        return s.length == 0 ? EMPTY : s;
     }
 }

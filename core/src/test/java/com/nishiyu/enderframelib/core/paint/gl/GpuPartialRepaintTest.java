@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
+import com.nishiyu.enderframelib.core.paint.gpu.ScatteredMotion;
+import com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.io.IOException;
@@ -18,7 +20,8 @@ import org.junit.jupiter.api.Test;
 /**
  * M3e-7（計画書 §1.14 決定 BQ）の番人: GPU の描画器が範囲の鋏で描いた画素（前のフレームの画素を残す）と、同じフレームを新しい GPU の描画器で
  * 全面に描いた画素が、時刻を進めるフレームごとに全画素で一致すること。文書はゲーム内の板で重かった {@code animation_test.html}（変形・不透明度・色の
- * キーフレームとトランジション）と、入れ子の補間・不透明度の層・ぼかしの層の中で動く部品。範囲で描いたこと自体は {@code GpuPartialRepaintRecordingTest}。
+ * キーフレームとトランジション）と、入れ子の補間・不透明度の層・ぼかしの層の中で動く部品。M3e-8: 範囲が離れた塊の鋏になる場面
+ * （{@link ScatteredMotion}）を GL と Vulkan で。範囲で描いたこと自体は {@code GpuPartialRepaintRecordingTest}。
  */
 class GpuPartialRepaintTest {
     private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
@@ -56,8 +59,34 @@ class GpuPartialRepaintTest {
         check(html, 400, 300, 1f, 16, 23);
     }
 
+    /** M3e-8: 範囲が離れた塊の鋏になる場面（{@link ScatteredMotion}）。GL と Vulkan（装置が描く命令を鋏の矩形ごとに繰り返す）。 */
+    @Test
+    void scatteredMotionAcrossScissorRectsMatchesAFullRepaint() {
+        requireGl();
+        check(ScatteredMotion.HTML, ScatteredMotion.W, ScatteredMotion.H, 1.5f, 14, 29);
+    }
+
+    @Test
+    void scatteredMotionMatchesAFullRepaintOnVulkan() {
+        try (VkRenderBackend v = new VkRenderBackend(8, 8, 1f)) {
+            // 作れれば良い
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan を使えない: " + t);
+        }
+        check(ScatteredMotion.HTML, ScatteredMotion.W, ScatteredMotion.H, 1.5f, 14, 29, VkRenderBackend::new);
+    }
+
+    /** 描画器を作る口（幅・高さ・画素比）。 */
+    private interface Maker {
+        RenderBackend make(int w, int h, float dpr);
+    }
+
     private static void check(String html, int w, int h, float dpr, int frames, long step) {
-        try (Twin twin = new Twin(w, h, dpr);
+        check(html, w, h, dpr, frames, step, LwjglGlRenderBackend::new);
+    }
+
+    private static void check(String html, int w, int h, float dpr, int frames, long step, Maker maker) {
+        try (Twin twin = new Twin(w, h, dpr, maker);
              StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
             long t = 10_000L;
             for (int i = 0; i < frames; i++) v.frame(t += step, twin, true);
@@ -68,17 +97,19 @@ class GpuPartialRepaintTest {
 
     /** 範囲で描く GPU の描画器と、同じフレームを新しい GPU の描画器で全面に描いた画素を比べる受け手。 */
     private static final class Twin implements RenderBackend {
-        final LwjglGlRenderBackend partial;
+        final RenderBackend partial;
+        final Maker maker;
         final int w, h;
         final float dpr;
         final StringBuilder report = new StringBuilder();
         int frames;
 
-        Twin(int w, int h, float dpr) {
+        Twin(int w, int h, float dpr, Maker maker) {
             this.w = w;
             this.h = h;
             this.dpr = dpr;
-            this.partial = new LwjglGlRenderBackend(w, h, dpr);
+            this.maker = maker;
+            this.partial = maker.make(w, h, dpr);
         }
 
         @Override
@@ -88,7 +119,7 @@ class GpuPartialRepaintTest {
         public void render(PreparedFrame p) {
             partial.render(p);
             Pixmap got = partial.pixmap().copy();
-            try (LwjglGlRenderBackend fresh = new LwjglGlRenderBackend(w, h, dpr)) {
+            try (RenderBackend fresh = maker.make(w, h, dpr)) {
                 fresh.render(fresh.prepare(p.frame())); // 新しい描画器の最初のフレームは全面（同じ時刻なので補間の状態は進まない）
                 Pixmap want = fresh.pixmap();
                 int diff = 0, first = -1, max = 0;

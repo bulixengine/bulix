@@ -71,6 +71,52 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /** M3e-8: 鋏は互いに重ならない矩形の列で、消すパスは矩形ごとに消し、矩形の間（と外）は残す。 */
+    @Test
+    void multiRectScissoredClearTouchesOnlyTheRects() {
+        GpuDevice d = open();
+        try {
+            GpuTexture t = d.createTexture(TextureDesc.rgba8(8, 6, true));
+            clear(d, t, 0x00000000, null);
+            clear(d, t, 0xFF0000FF, new int[]{0, 0, 2, 2, 5, 3, 3, 2, 3, 0, 1, 1}); // 左上 2×2・右下 3×2・(3,0) の 1 画素
+            byte[] all = readAll(d, t, new int[]{0, 0, 8, 6});
+            for (int y = 0; y < 6; y++) {
+                for (int x = 0; x < 8; x++) {
+                    boolean inside = (x < 2 && y < 2) || (x >= 5 && y >= 3 && y < 5) || (x == 3 && y == 0);
+                    assertEquals(inside ? 0x0000FFFF : 0x00000000, px(all, 8, x, y), x + "," + y);
+                }
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
+    /** M3e-8: 重なる矩形・長さが 4 の倍数でない鋏・上限を超える数の矩形・描画先の外の矩形は断る（重なると描く命令を 2 度重ねる）。 */
+    @Test
+    void overlappingOrMalformedScissorRectsAreRejected() {
+        GpuDevice d = open();
+        try {
+            GpuTexture t = d.createTexture(TextureDesc.rgba8(8, 6, true));
+            int[][] bad = {
+                    {0, 0, 4, 4, 3, 3, 2, 2},
+                    {0, 0, 4},
+                    {},
+                    {0, 0, 9, 1},
+                    new int[4 * (GpuFrame.MAX_SCISSOR_RECTS + 1)],
+            };
+            for (int[] sc : bad) {
+                GpuFrame f = d.beginFrame();
+                try {
+                    assertThrows(IllegalArgumentException.class, () -> f.beginPass(t, LoadOp.CLEAR, 0, sc), java.util.Arrays.toString(sc));
+                } finally {
+                    f.end();
+                }
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void loadKeepsThePreviousContents() {
         GpuDevice d = open();
