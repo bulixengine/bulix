@@ -240,7 +240,7 @@ class SceneHitTestTest {
                 W, H);
         SceneHitTest.AlphaHitTest alpha = (layer, src, threshold, lx, ly, bw, bh, fit, objPos, fontPx) ->
                 AlphaMask.of(pm, threshold).hitsRect(lx, ly, bw, bh, 100f, 100f, fit, objPos, fontPx);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), null, alpha, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), alpha, null, true);
 
         // object-fit:contain により 100x100 が (50,0)-(150,100) に中央配置される
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 20, 50), "レターボックス余白は透明扱い");
@@ -255,7 +255,7 @@ class SceneHitTestTest {
                         + "<div id='inertOverlay' style='position:absolute;left:10px;top:10px;width:80px;height:40px;background:#fff'></div>",
                 W, H);
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H),
-                null, null, l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
+                null, l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 40, 25)));
     }
 
@@ -292,11 +292,11 @@ class SceneHitTestTest {
     }
 
     @Test
-    void transformOverrideOverridesStaticTransform() {
+    void movingPoseOfTheTransformTreeOverridesStaticTransform() {
         Compiled c = new Compiled(
                 "<div id='box' style='position:absolute;left:0;top:0;width:50px;height:50px;background:#f00;transform:translateX(10px)'></div>",
                 W, H);
-        SceneHitTest.TransformOverride override = (layer, out6) -> {
+        TransformTree.Moving override = (layer, out6) -> {
             if (layer.node != null && "box".equals(layer.node.key())) {
                 out6[0] = 150f;
                 out6[1] = 20f;
@@ -308,14 +308,14 @@ class SceneHitTestTest {
             }
             return false;
         };
-        PropertyTrees dyn = PropertyTrees.of(null, W, H);
+        PropertyTrees dyn = PropertyTrees.of(null, W, H, override); // 動いている姿勢は変形の木の値（M3d-4）
         // 上書きは補間の姿勢: 動いている節として渡す（M3b-4.26。動いている節から根まではカリングで飛ばさない）
         int[] moving = {SceneQuery.locateById(c.scene, dyn, "box").nodeId()};
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, override, null, null, true, moving);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, null, true, moving);
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 35, 25), "静的位置 (10..60, 0..50) には当たらない");
         assertEquals("box", hitKey(SceneHitTest.hitTest(c.scene, ctx, 175, 45)), "上書き後の位置 (150..200, 20..70) に当たる");
         // 動いている節を渡さなければ、包含矩形（静的な変形の範囲）の外の上書きの姿勢はカリングで飛ぶ（宣言でも変形でもカリングから外さない）
-        SceneHitTest.Context still = SceneHitTest.Context.of(dyn, override, null, null, true);
+        SceneHitTest.Context still = SceneHitTest.Context.of(dyn, null, null, true);
         assertNull(SceneHitTest.hitTest(c.scene, still, 175, 45), "動いていない節の包含矩形の外は見ない");
     }
 
@@ -344,14 +344,14 @@ class SceneHitTestTest {
                         + "  <div id='badge' style='position:relative;z-index:10;width:80px;height:30px;transform:translate(200px,200px)'></div>"
                         + "  <div style='height:600px'></div>"
                         + "</div>", W, H);
-        SceneHitTest.TransformOverride override = (layer, out6) -> {
+        TransformTree.Moving override = (layer, out6) -> {
             if (layer.node != null && "badge".equals(layer.node.key())) {
                 out6[0] = 500f; out6[1] = 500f; out6[2] = 1f; out6[3] = 1f; out6[4] = 0f; out6[5] = 0f;
                 return true;
             }
             return false;
         };
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H), override, null, null, true);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, override), null, null, true);
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 60, 60);
         assertFalse(containers.isEmpty(), "Z パスの逆変換で共有座標が壊れず scroller が返る");
         assertEquals("scroller", containers.getFirst().baseId());

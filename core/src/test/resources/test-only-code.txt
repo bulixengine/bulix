@@ -52,13 +52,6 @@ core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測�
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
-core/kernel/gpu/PropertyTrees.java#registerCurve | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#setEffectAtlas | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#setPrimitiveRadii | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#setScrollOffset | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#startOpacityAnimation | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#startTransformAnimation | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
-core/kernel/gpu/PropertyTrees.java#transformValue | UNWIRED | GPU の属性の木（シェーダーが補間する動き）。本番の描画器は使っていない。M3d の property tree で使うか、M3d の完了で消す
 core/kernel/gpu/rhi/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
 core/kernel/gpu/rhi/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/rhi/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身

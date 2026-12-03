@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gpu;
 
 import com.nishiyu.enderframelib.core.paint.port.GpuClip;
-import com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees;
+import com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.Arrays;
 
 /**
- * バックエンドが受け取る角丸矩形・枠線・影・グラデーション・字形・画像を、{@link GpuTreeStore} の
+ * バックエンドが受け取る角丸矩形・枠線・影・グラデーション・字形・画像を、{@link GpuRecordStore} の
  * プリミティブとして RHI 経由で GPU へ流す API 非依存ストリーム。
  */
 public final class RectStream implements AutoCloseable {
@@ -20,9 +20,9 @@ public final class RectStream implements AutoCloseable {
 
     public static final int ALL_OPS = 0xFFF; // 載せる図形の種類の既定（ビット 0〜11 の全部）。切り分けは描画器ごとの {@link GpuRenderBackend#rectOps(int)}
 
-    private final GpuTreeStore store;
+    private final GpuRecordStore store;
     private final RectRenderer renderer;
-    private final PropertyTrees trees;
+    private final GpuRecords trees;
     private final int capacity, usableCapacity, deadSlot, clipCapacity;
 
     private final float[] clipKeys;
@@ -66,19 +66,19 @@ public final class RectStream implements AutoCloseable {
         this.usableCapacity = this.capacity - 1;
         this.deadSlot = this.usableCapacity;
         this.clipCapacity = Math.min(CLIP_CAP, Math.max(4, maxPrimitives));
-        this.store = new GpuTreeStore(device, capacity, clipCapacity, capacity, capacity);
+        this.store = new GpuRecordStore(device, capacity, clipCapacity, capacity, capacity);
         this.clipKeys = new float[clipCapacity * KEY];
         this.clipTable = new int[Integer.highestOneBit(clipCapacity * 2 - 1) << 1];
-        this.trees = store.trees;
+        this.trees = store.records;
         this.renderer = new RectRenderer(device);
 
         for (int k = 0; k < clipCapacity; k++) trees.clips.allocate();
         for (int k = 0; k < capacity; k++) {
-            trees.addTransform(PropertyTrees.NONE, 0, 0, 1, 1, 0);
-            trees.addEffect(PropertyTrees.NONE, 1f, 0, 0, 0f);
+            trees.addTransform();
+            trees.addEffect(1f);
             trees.addPrimitive();
         }
-        trees.setPrimitive(deadSlot, 0, PropertyTrees.NONE, 0, PropertyTrees.NONE, 0f, 0f, 0f, 0f, 0, 0);
+        trees.setPrimitive(deadSlot, 0, GpuRecords.NONE, 0, GpuRecords.NONE, 0f, 0f, 0f, 0f, 0, 0);
         store.flush();
     }
 
@@ -88,7 +88,7 @@ public final class RectStream implements AutoCloseable {
     public long accepted() { return accepted; }
     public long drawCalls() { return drawCalls; }
     public int frameCount() { return count; }
-    public GpuTreeStore store() { return store; }
+    public GpuRecordStore store() { return store; }
 
     public void begin() {
         slots = 0;
@@ -113,9 +113,9 @@ public final class RectStream implements AutoCloseable {
 
     private boolean accepts(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry, GpuClip[] clips,
                             float opacity, int slotsNeeded) {
-        if (clips != null && clips.length > 0 && (clips.length > PropertyTrees.MAX_CLIPS_PER_PRIMITIVE || clipCount + clips.length > clipCapacity)) {
+        if (clips != null && clips.length > 0 && (clips.length > GpuRecords.MAX_CLIPS_PER_PRIMITIVE || clipCount + clips.length > clipCapacity)) {
             rejects[3]++;
-            if (clips.length <= PropertyTrees.MAX_CLIPS_PER_PRIMITIVE) overflows++;
+            if (clips.length <= GpuRecords.MAX_CLIPS_PER_PRIMITIVE) overflows++;
             return false;
         }
         if (slots + slotsNeeded > usableCapacity) { rejects[3]++; overflows++; return false; }
@@ -154,7 +154,7 @@ public final class RectStream implements AutoCloseable {
     }
 
     public void pushGlyph(int bx, int by, int w, int h, int atlasX, int atlasY, int argb, GpuClip[] clips, float opacity) {
-        int k = open(Matrix2D.IDENTITY, PropertyTrees.OP_GLYPH, bx, by, bx + w, by + h, argb, clips, opacity, 0f);
+        int k = open(Matrix2D.IDENTITY, GpuRecords.OP_GLYPH, bx, by, bx + w, by + h, argb, clips, opacity, 0f);
         trees.setPrimitiveAtlas(k, atlasX, atlasY, w, h);
     }
 
@@ -171,7 +171,7 @@ public final class RectStream implements AutoCloseable {
     }
 
     public void pushGlyphStroke(int bx, int by, int w, int h, int atlasX, int atlasY, float half, int argb, GpuClip[] clips, float opacity) {
-        open(Matrix2D.IDENTITY, PropertyTrees.OP_GLYPH_STROKE, bx, by, bx + w, by + h, argb, clips, opacity, 0f);
+        open(Matrix2D.IDENTITY, GpuRecords.OP_GLYPH_STROKE, bx, by, bx + w, by + h, argb, clips, opacity, 0f);
         int ext = nextExtSlot();
         trees.setExtFloat(ext, 0, atlasX);
         trees.setExtFloat(ext, 1, atlasY);
@@ -182,7 +182,7 @@ public final class RectStream implements AutoCloseable {
 
     public void pushGlyphTransformed(Matrix2D pose, float bx0, float by0, float bx1, float by1, int atlasX, int atlasY, int w, int h,
                                      float ox, float oy, float s, float left, float top, int argb, GpuClip[] clips, float opacity) {
-        open(pose, PropertyTrees.OP_GLYPH_TRANSFORMED, bx0, by0, bx1, by1, argb, clips, opacity, 0f);
+        open(pose, GpuRecords.OP_GLYPH_TRANSFORMED, bx0, by0, bx1, by1, argb, clips, opacity, 0f);
         int ext = nextExtSlot();
         trees.setExtFloat(ext, 0, atlasX);
         trees.setExtFloat(ext, 1, atlasY);
@@ -197,7 +197,7 @@ public final class RectStream implements AutoCloseable {
 
     public void pushCircleBorder(Matrix2D pose, float cx, float cy, float outerR, float innerR,
                                  float bx0, float by0, float bx1, float by1, int[] colors, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_CIRCLE_BORDER, bx0, by0, bx1, by1, colors[0], clips, opacity, 0f);
+        int k = open(pose, GpuRecords.OP_CIRCLE_BORDER, bx0, by0, bx1, by1, colors[0], clips, opacity, 0f);
         trees.setPrimitiveColors(k, colors[0], colors[1], colors[2], colors[3]);
         int ext = nextExtSlot();
         trees.setExtFloat(ext, 0, cx);
@@ -209,7 +209,7 @@ public final class RectStream implements AutoCloseable {
     public void pushImage(Matrix2D pose, float bx0, float by0, float bx1, float by1, float px0, float py0, float sx, float sy,
                           float x0, float y0, float x1, float y1, float[] rx, float[] ry, int imgW, int imgH,
                           int taps, float stepX, float stepY, GpuClip[] clips, float opacity) {
-        open(pose, PropertyTrees.OP_IMAGE, bx0, by0, bx1, by1, 0, clips, opacity, 0f);
+        open(pose, GpuRecords.OP_IMAGE, bx0, by0, bx1, by1, 0, clips, opacity, 0f);
         int ext = nextExtSlot();
         trees.setExtFloat(ext, 0, x0);
         trees.setExtFloat(ext, 1, y0);
@@ -235,9 +235,9 @@ public final class RectStream implements AutoCloseable {
         int k = slots++;
         trees.setTransformMatrix(k, (float) pose.a(), (float) pose.b(), (float) pose.c(), (float) pose.d(),
                 (float) pose.e(), (float) pose.f());
-        int ef = PropertyTrees.NONE;
+        int ef = GpuRecords.NONE;
         if (opacity < 1f) {
-            trees.setEffect(k, PropertyTrees.NONE, opacity, 0, 0, 0f);
+            trees.setEffect(k, opacity);
             ef = k;
         }
         trees.setPrimitive(k, opcode, k, clips == null ? 0 : clips.length, ef, x0, y0, x1 - x0, y1 - y0, argb, 0);
@@ -249,17 +249,17 @@ public final class RectStream implements AutoCloseable {
     }
 
     public void push(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry, int argb, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_FILL, x0, y0, x1, y1, argb, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
+        int k = open(pose, GpuRecords.OP_FILL, x0, y0, x1, y1, argb, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveRadiiXY(k, rx, ry);
     }
 
     public void pushStroke(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                            float ix0, float iy0, float ix1, float iy1, float[] irx, float[] iry, boolean innerEmpty,
                            int[] colors, float[] widths, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_STROKE, x0, y0, x1, y1, colors[0], clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
+        int k = open(pose, GpuRecords.OP_STROKE, x0, y0, x1, y1, colors[0], clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveColors(k, colors[0], colors[1], colors[2], colors[3]);
         trees.setPrimitiveRadiiXY(k, rx, ry);
-        trees.setPrimitiveInner(k, ix0, iy0, ix1, iy1, irx, iry, innerEmpty ? PropertyTrees.FLAG_INNER_EMPTY : 0);
+        trees.setPrimitiveInner(k, ix0, iy0, ix1, iy1, irx, iry, innerEmpty ? GpuRecords.FLAG_INNER_EMPTY : 0);
         trees.setPrimitiveBorderWidths(k, widths[0], widths[1], widths[2], widths[3]);
     }
 
@@ -267,11 +267,11 @@ public final class RectStream implements AutoCloseable {
                                  float ix0, float iy0, float ix1, float iy1, float[] irx, float[] iry, boolean innerEmpty,
                                  int[] colors, float[] widths, float bx, float by, float cxm, float cym, float[] pcx, float[] pcy,
                                  float period, float dash, boolean round, float thickness, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_STROKE, x0, y0, x1, y1, colors[0], clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
+        int k = open(pose, GpuRecords.OP_STROKE, x0, y0, x1, y1, colors[0], clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveColors(k, colors[0], colors[1], colors[2], colors[3]);
         trees.setPrimitiveRadiiXY(k, rx, ry);
         trees.setPrimitiveInner(k, ix0, iy0, ix1, iy1, irx, iry,
-                (innerEmpty ? PropertyTrees.FLAG_INNER_EMPTY : 0) | PropertyTrees.FLAG_DASHED);
+                (innerEmpty ? GpuRecords.FLAG_INNER_EMPTY : 0) | GpuRecords.FLAG_DASHED);
         trees.setPrimitiveBorderWidths(k, widths[0], widths[1], widths[2], widths[3]);
         trees.setExtDash(nextExtSlot(), bx, by, cxm, cym, pcx, pcy, period, dash, round, thickness);
     }
@@ -281,7 +281,7 @@ public final class RectStream implements AutoCloseable {
 
     public void pushGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                              ShaderGradient g, float dx, float dy, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_GRADIENT, x0, y0, x1, y1, 0, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
+        int k = open(pose, GpuRecords.OP_GRADIENT, x0, y0, x1, y1, 0, clips, opacity, 1f / Math.max((float) pose.meanScale(), 0.01f));
         trees.setPrimitiveRadiiXY(k, rx, ry);
         float[] a = gradAScratch;
         for (int i = 0; i < 4; i++) a[i] = g.shiftedA(i, dx, dy);
@@ -291,13 +291,13 @@ public final class RectStream implements AutoCloseable {
     public void pushOuterShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1,
                                 float sx0, float sy0, float sx1, float sy1, float[] srx, float[] sry, float sigma,
                                 float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
-        open(pose, PropertyTrees.OP_OUTER_SHADOW, qx0, qy0, qx1, qy1, argb, clips, opacity, 0f);
+        open(pose, GpuRecords.OP_OUTER_SHADOW, qx0, qy0, qx1, qy1, argb, clips, opacity, 0f);
         trees.setPrimitiveShadow(nextExtSlot(), sx0, sy0, sx1, sy1, srx, sry, sigma, hole, hrx, hry);
     }
 
     public void pushInsetShadow(Matrix2D pose, float qx0, float qy0, float qx1, float qy1, float[] rx, float[] ry,
                                 float sigma, float[] hole, float[] hrx, float[] hry, int argb, GpuClip[] clips, float opacity) {
-        int k = open(pose, PropertyTrees.OP_INSET_SHADOW, qx0, qy0, qx1, qy1, argb, clips, opacity, 1f);
+        int k = open(pose, GpuRecords.OP_INSET_SHADOW, qx0, qy0, qx1, qy1, argb, clips, opacity, 1f);
         trees.setPrimitiveRadiiXY(k, rx, ry);
         trees.setPrimitiveShadow(nextExtSlot(), qx0, qy0, qx1, qy1, rx, ry, sigma, hole, hrx, hry);
     }
@@ -367,7 +367,7 @@ public final class RectStream implements AutoCloseable {
         int n = count - runStart;
         if (n <= 0) return;
         store.flush();
-        renderer.draw(pass, store, atlasTex, imgTex, runStart, n, 0f, viewW, viewH, true);
+        renderer.draw(pass, store, atlasTex, imgTex, runStart, n, viewW, viewH, true);
         runStart = count;
         drawCalls++;
     }

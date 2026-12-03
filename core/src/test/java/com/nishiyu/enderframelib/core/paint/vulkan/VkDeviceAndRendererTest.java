@@ -11,7 +11,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
-import com.nishiyu.enderframelib.core.paint.gpu.GpuTreeStore;
+import com.nishiyu.enderframelib.core.paint.gpu.GpuRecordStore;
 import com.nishiyu.enderframelib.core.paint.gpu.RectRenderer;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -56,11 +56,11 @@ class VkDeviceAndRendererTest {
                 .transform(tx, ty, sx, sy, rot).anim(null).fit(null).build();
     }
 
-    private static int[] drawRectsVk(VkDevice dev, GpuTreeStore st, RectRenderer rr, GpuTexture target, GpuTexture dummy, int count) {
+    private static int[] drawRectsVk(VkDevice dev, GpuRecordStore st, RectRenderer rr, GpuTexture target, GpuTexture dummy, int count) {
         st.flush();
         GpuFrame f = dev.beginFrame();
         GpuPass p = f.beginPass(target, LoadOp.CLEAR, 0, null);
-        rr.draw(p, st, dummy, dummy, 0, count, 0f, W, H, true);
+        rr.draw(p, st, dummy, dummy, 0, count, W, H, true);
         p.end();
         ByteBuffer rgba = ByteBuffer.allocateDirect(W * H * 4);
         f.readback(target, new int[]{0, 0, W, H}, rgba);
@@ -97,11 +97,11 @@ class VkDeviceAndRendererTest {
     @Test
     void rectRendererRoundedRectsAndMutationsMatchCpu() {
         VkDevice dev = openVk();
-        try (GpuTreeStore st = new GpuTreeStore(dev, 256, 16, 256, 256);
+        try (GpuRecordStore st = new GpuRecordStore(dev, 256, 16, 256, 256);
              RectRenderer rr = new RectRenderer(dev);
              GpuTexture target = dev.createTexture(TextureDesc.rgba8(W, H, true));
              GpuTexture dummy = dev.createTexture(TextureDesc.rgba8(1, 1, false))) {
-            GpuSceneSync sync = new GpuSceneSync(st.trees);
+            GpuSceneSync sync = new GpuSceneSync(st.records);
             Random r = new Random(42);
             List<TestItem> items = new ArrayList<>();
             SimdTileSoftwareRenderer cpu = new SimdTileSoftwareRenderer(W, H);

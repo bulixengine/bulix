@@ -158,7 +158,7 @@ public final class EngineView implements AutoCloseable {
     /** 直近のフレームの不変描画シーン（まだ無ければ null）。 */
     public DisplayScene scene() { return v3.scene(); }
 
-    /** 直近のフレームの動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
+    /** 直近のフレームの property tree（スクロール位置・ビューポート寸法・動いている姿勢の読み口。シーンが無ければ null）。 */
     public PropertyTrees propertyTrees() {
         DisplayScene s = v3.scene();
         if (s == null) return null;
@@ -168,7 +168,7 @@ public final class EngineView implements AutoCloseable {
             cachedDynScroll = scroll;
             cachedDynW = rootW;
             cachedDynH = rootH;
-            cachedDynState = PropertyTrees.of(scroll, rootW, rootH);
+            cachedDynState = PropertyTrees.of(scroll, rootW, rootH, hits().movingPoses()); // 変形の木は動いている姿勢の読み口（M3d-4）
         }
         return cachedDynState;
     }
@@ -324,8 +324,8 @@ public final class EngineView implements AutoCloseable {
         this.document = document;
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
-            if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ姿勢（補間の途中を含む）で変形する
-                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().transforms().resolve(layer, pose), smoothScrolls);
+            if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ変形の木の姿勢（補間の途中を含む）で変形する
+                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().movingPoses().pose(layer, pose), smoothScrolls);
             }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);

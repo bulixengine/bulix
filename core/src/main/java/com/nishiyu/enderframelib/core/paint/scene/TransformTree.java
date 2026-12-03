@@ -1,0 +1,105 @@
+package com.nishiyu.enderframelib.core.paint.scene;
+
+/**
+ * 変形の木（{@link PropertyTrees} の 1 本。M3d-4。計画書 §2.4・§3.5a）。
+ *
+ * <p><b>節と形</b>: 節は変形を持つ層（静的な {@link SceneLayer#transform}、または今のフレームで動いている層）。木の形は scroll の木
+ * （{@link ScrollTree}）と同じくシーンの層の親子が表し、節の番号の表は持たない。節の局所の値（静的な姿勢と原点）は層の
+ * {@link SceneLayer#transform} が 1 度だけ持つ。</p>
+ *
+ * <p><b>値</b>: フレームの動いている姿勢（補間の途中・利用者の平行移動）の読み口 {@link Moving}。無ければ静的な木。</p>
+ *
+ * <p><b>今の姿勢を解くのはここだけ</b>（{@link #local}）: 当たり判定（{@code SceneHitGeometry#toLayerSpace}）と CSSOM の境界の矩形
+ * （{@code BoxLayoutQuery#boundingRect}）は、層の今の姿勢をこの口から読み、前向きの写像 {@link #forward} とその逆 {@link #inverse} で写す。
+ * 以前は 2 つの読み手が「動いている姿勢を先に、無ければ静的な変形」を別々に組み、写像の式も別々に持っていた。走査器の項目ごとの姿勢
+ * （{@code WalkPoses}）は補間の状態を書く側なので M3d-5 で木の値へ移す。</p>
+ */
+public final class TransformTree {
+    /** 局所の姿勢の欄の数: {@code {tx, ty, sx, sy, rotateDeg, skewDeg, originX, originY}}（原点は箱に対する割合）。 */
+    public static final int POSE = 8;
+
+    /** 動いている層の今のフレームの姿勢を答える読み口（補間の途中・利用者の平行移動）。 */
+    @FunctionalInterface
+    public interface Moving {
+        /**
+         * 層 {@code layer} が今のフレームで動いていれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。
+         * 動いていなければ偽（静的な変形が使われる）。
+         */
+        boolean pose(SceneLayer layer, float[] out6);
+    }
+
+    /** 動いている層の無い木。 */
+    public static final TransformTree STATIC = new TransformTree(null);
+
+    private final Moving moving;
+
+    private TransformTree(Moving moving) {
+        this.moving = moving;
+    }
+
+    /** 動いている姿勢の読み口 {@code moving}（null は静的な木）の木。 */
+    public static TransformTree of(Moving moving) {
+        return moving == null ? STATIC : new TransformTree(moving);
+    }
+
+    /**
+     * 層 {@code l} の今の局所の姿勢を {@code out}（長さ {@link #POSE} 以上）へ書く。変形が無ければ偽（{@code out} は書かない）。
+     * 動いている姿勢があればそれを、無ければ静的な変形を使い、原点は静的な変形の値（無ければ中心）。
+     */
+    public boolean local(SceneLayer l, float[] out) {
+        Transform2D tr = l.transform;
+        boolean moved = moving != null && moving.pose(l, out);
+        if (!moved) {
+            if (tr == null) return false;
+            out[0] = tr.tx();
+            out[1] = tr.ty();
+            out[2] = tr.sx();
+            out[3] = tr.sy();
+            out[4] = tr.rotate();
+            out[5] = tr.skew();
+        }
+        out[6] = tr != null ? tr.originX() : 0.5f;
+        out[7] = tr != null ? tr.originY() : 0.5f;
+        return true;
+    }
+
+    /**
+     * 点の列（{@code xs}・{@code ys}）を、位置 {@code (lx, ly)}・大きさ {@code w×h} の箱の姿勢 {@code pose}（{@link #local} の値）で前向きに写す
+     * （拡大 → 傾斜 → 回転 → 平行移動。原点が軸）。
+     */
+    public static void forward(double[] xs, double[] ys, float lx, float ly, float w, float h, float[] pose) {
+        double cx = lx + w * pose[6], cy = ly + h * pose[7];
+        double rad = Math.toRadians(pose[4]), cos = Math.cos(rad), sin = Math.sin(rad), tan = Math.tan(Math.toRadians(pose[5]));
+        for (int i = 0; i < xs.length; i++) {
+            double dx = (xs[i] - cx) * pose[2], dy = (ys[i] - cy) * pose[3];
+            dx += tan * dy;
+            xs[i] = dx * cos - dy * sin + cx + pose[0];
+            ys[i] = dx * sin + dy * cos + cy + pose[1];
+        }
+    }
+
+    /**
+     * 点 {@code (px, py)} を {@link #forward} の逆で箱の局所へ戻し、{@code out2 = {x, y}} へ書く。拡大が 0 の軸は割らずにそのまま
+     * （潰れた箱でも答えが有限になる）。
+     */
+    public static void inverse(double px, double py, float lx, float ly, float w, float h, float[] pose, double[] out2) {
+        double cx = lx + w * pose[6];
+        double cy = ly + h * pose[7];
+        double dx = px - cx - pose[0];
+        double dy = py - cy - pose[1];
+        float rot = pose[4], skew = pose[5], sx = pose[2], sy = pose[3];
+        if (rot != 0f) {
+            double rad = -Math.toRadians(rot);
+            double cos = Math.cos(rad), sin = Math.sin(rad);
+            double nx = dx * cos - dy * sin;
+            double ny = dx * sin + dy * cos;
+            dx = nx;
+            dy = ny;
+        }
+        if (skew != 0f) dx -= Math.tan(Math.toRadians(skew)) * dy;
+        if (sx != 0f && sx != 1f) dx /= sx;
+        if (sy != 0f && sy != 1f) dy /= sy;
+        out2[0] = dx + cx;
+        out2[1] = dy + cy;
+    }
+}

@@ -19,21 +19,19 @@ public final class ShaderPrograms {
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
 
     /**
-     * 矩形（SDF 図形）。図形・変換・クリップ・効果・スクロール・曲線・描画順は Property Tree のレコード列（7 本）として渡し、
-     * 添字で引いて {@code drawInstanced} 1 回で描く。2D のサンプラーは字形アトラスと画像（ユニット 1・2）。
-     * レコード列は {@code Bindings#records} の 0=図形・1=描画順・2=変換・3=スクロール・4=曲線・5=効果・6=クリップ。
+     * 矩形（SDF 図形）。図形・描画順・変換・効果・クリップは記録の表（{@code GpuRecords} の 5 本）として渡し、添字で引いて
+     * {@code drawInstanced} 1 回で描く。2D のサンプラーは字形アトラスと画像（ユニット 1・2）。
+     * レコード列は {@code Bindings#records} の 0=図形・1=描画順・2=変換・3=効果・4=クリップ。
      */
     public static final ShaderProgram RECTS = new ShaderProgram("rects",
-            ShaderSources.ANIMATION + ShaderSources.RECT_VERTEX, ShaderSources.RECT_FRAGMENT,
-            List.of(new Uniform("uView", UniformType.VEC2), new Uniform("uFrameTimeMs", UniformType.FLOAT),
-                    new Uniform("uOrderBase", UniformType.INT), new Uniform("uYSign", UniformType.FLOAT)),
+            ShaderSources.RECORDS + ShaderSources.RECT_VERTEX, ShaderSources.RECT_FRAGMENT,
+            List.of(new Uniform("uView", UniformType.VEC2), new Uniform("uOrderBase", UniformType.INT),
+                    new Uniform("uYSign", UniformType.FLOAT)),
             List.of("uAtlas", "uImgTex"), 1,
             List.of(new RecordView("uPrF", 0, ViewFormat.FLOAT32, 16), new RecordView("uPrI", 0, ViewFormat.INT32, 17),
                     new RecordView("uPrH", 0, ViewFormat.HALF16, 18), new RecordView("uOrder", 1, ViewFormat.INT32, 19),
-                    new RecordView("uTrF", 2, ViewFormat.FLOAT32, 20), new RecordView("uTrI", 2, ViewFormat.INT32, 21),
-                    new RecordView("uScroll", 3, ViewFormat.FLOAT32, 22), new RecordView("uCurves", 4, ViewFormat.FLOAT32, 23),
-                    new RecordView("uEfF", 5, ViewFormat.FLOAT32, 24), new RecordView("uEfI", 5, ViewFormat.INT32, 25),
-                    new RecordView("uClF", 6, ViewFormat.FLOAT32, 26), new RecordView("uClH", 6, ViewFormat.HALF16, 27)));
+                    new RecordView("uTrF", 2, ViewFormat.FLOAT32, 20), new RecordView("uEfF", 3, ViewFormat.FLOAT32, 21),
+                    new RecordView("uClF", 4, ViewFormat.FLOAT32, 22), new RecordView("uClH", 4, ViewFormat.HALF16, 23)));
 
     /** 層の合成（色行列・ぼかし・影・マスク・mix-blend-mode・backdrop-filter・clip-path）。定数は std140 整列順。 */
     public static final ShaderProgram FX = new ShaderProgram("fx", LayerShaderSources.fxVertex(), LayerShaderSources.FX_FRAG,

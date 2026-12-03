@@ -41,7 +41,8 @@ $$
 各段の出力（`BoxNode`・`LayoutFragment`・`DisplayScene`）は**作った後に書き換えない不変の木**で、段は入力の引数だけを読む
 （レイアウトは DOM を読まず、描画は DOM もレイアウトの入力も読まない。`ArchitectureHealthTest` が検査する）。
 スクロール量・補間の値・`position: sticky` のずれのように毎フレーム動く値は木に入れず、走査のときに外から足す
-（フレームの property tree `PropertyTrees`。今は scroll の木 `ScrollTree` で、層を置く式は `ScrollTree#place` の 1 つ）。
+（フレームの property tree `PropertyTrees`。scroll の木 `ScrollTree` は層を置く式 `ScrollTree#place` の 1 つを、transform の木 `TransformTree` は
+層の今の姿勢を解く口 `TransformTree#local` の 1 つを持つ）。
 
 ### 0.3 補題 1: 1 層メモ化の健全性
 
@@ -223,9 +224,9 @@ $$
 `core/kernel/gpu/rhi/GpuDevice` は OpenGL・Vulkan の型を出さない描画 API 中立の口で、粒度は「パス」と「バッチ」である
 （図形ごとの口が無い）。実装は `:core-gl`・`:core-vulkan` と、GL 無しで呼び出しを記録する `RecordingGpuDevice`。
 
-- **`PropertyTrees`**: GPU が読む 4 つの木（Transform 64 B・Clip 64 B・Effect 32 B・Primitive 128 B の固定長レコード）。
-  変換は行列でなく**分解した TRS**（平行移動・拡縮・回転）で持ち、開始値・目標値・開始時刻・長さを同じレコードに置く。
-  補間はシェーダーが現在時刻から行うので、動いている間も CPU はレコードを書き直さない: CPU の費用は $O(\text{変化したレコード})$。
+- **`GpuRecords`**: GPU が読む平坦な記録の表（Transform 32 B・Clip 64 B・Effect 16 B・Primitive 128 B の固定長レコードと描画順）。
+  変換は CPU が解いた今のフレームの 2x3 行列、効果は不透明度で、親・補間・スクロールの欄は持たない（計画書 §1.13 決定 BL。階層と今の姿勢は
+  CPU の property tree が解く）。動いた図形の記録だけを書き直すので、CPU の費用は $O(	ext{変化したレコード})$。
 - **`PersistentVramBuffer`**: 固定長レコードの配列。スロットの確保・解放は事前確保の `int[]` スタックで $O(1)$・確保 0。
   同じ値の書き込みは汚れにせず、転送は汚れた範囲だけ（永続マップが使える環境では転送そのものが無い）。
 - **図形の数に依らないドローコール**: プリミティブを SSBO のレコードとして流し、ドローコールは $O(\text{パスの数})$。
@@ -704,7 +705,7 @@ $$
 
 #### GPU: `GpuRenderBackend`
 
-`Painter` の呼び出しを、§2.5 の 4 つの木のレコードとして流す（`RectStream` → `GpuTreeStore`）。フレームの CPU の費用は
+`Painter` の呼び出しを、図形ごとに解いた姿勢・不透明度を持つ平坦な記録として流す（`RectStream` → `GpuRecordStore`。階層と補間は CPU の property tree が解く）。フレームの CPU の費用は
 $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス})$。スクロールコンテナの中身は別の層に保持でき
 （`retainScrollLayers`）、スクロールは層の平行移動になる。効果の層の描画先は、描画器がフレームをまたいで使い回す層のテクスチャの列
 （`GpuRenderBackend#layerPool`）から借りる。GPU が描けない要素は CPU で描いてテクスチャとして渡す。

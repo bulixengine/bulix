@@ -5,8 +5,8 @@ import com.nishiyu.enderframelib.common.TestItem;
 import java.util.List;
 
 /**
- * 【テスト専用】表示項目の並び（矩形だけ）を {@link PropertyTrees} へ流し込む。本番の書き手は {@code GlRectStream} の 1 系統で、
- * これは PropertyTrees のカーネル・GL 描画器を単体で検証するための道具（番人: {@code Milestone4GateTest.gpuSceneSyncStaysTestOnly}）。
+ * 【テスト専用】表示項目の並び（矩形だけ）を {@link GpuRecords} へ流し込む。本番の書き手は {@code GlRectStream} の 1 系統で、
+ * これは 記録の表・GL 描画器を単体で検証するための道具（番人: {@code Milestone4GateTest.gpuSceneSyncStaysTestOnly}）。
  *
  * <p>{@code TestItem.key()} → プリミティブのスロットを覚え、
  * 前のフレームと同じ項目は同じスロットの同じバイトに書くだけ（変化がなければ汚れも立たない）。
@@ -16,17 +16,18 @@ import java.util.List;
  * 変換／効果スロットを持つ。描画順はプリミティブの並び順＝項目の並び順を、{@link #orderSlot} が保つ。</p>
  */
 public final class GpuSceneSync {
-    private final PropertyTrees trees;
+    private final GpuRecords trees;
     private final LongIntMap slotOf;
     private final int[] xformOf;
     private final int[] effectOf;
     private final int[] stamp;
     private final long[] keyOf;
     private final int[] order;
+    private final float[] radii = new float[4];
     private int orderCount;
     private int frame;
 
-    public GpuSceneSync(PropertyTrees trees) {
+    public GpuSceneSync(GpuRecords trees) {
         this.trees = trees;
         int cap = trees.primitives.capacity();
         this.slotOf = new LongIntMap(cap);
@@ -51,8 +52,8 @@ public final class GpuSceneSync {
                 if (slot < 0) break;
                 slotOf.put(key, slot);
                 keyOf[slot] = key;
-                xformOf[slot] = PropertyTrees.NONE;
-                effectOf[slot] = PropertyTrees.NONE;
+                xformOf[slot] = GpuRecords.NONE;
+                effectOf[slot] = GpuRecords.NONE;
             }
             stamp[slot] = frame;
             write(slot, it);
@@ -70,28 +71,33 @@ public final class GpuSceneSync {
         if (xf) {
             // 拡縮・回転は要素の中心が軸。矩形は中心原点で持ち、変換の平行移動に中心の位置を畳み込む
             float hw = it.width() * 0.5f, hh = it.height() * 0.5f;
-            if (t < 0) { t = trees.addTransform(PropertyTrees.NONE, 0, 0, 1, 1, 0); xformOf[slot] = t; }
-            if (t >= 0) trees.setTransformTarget(t, it.x() + hw + it.translateX(), it.y() + hh + it.translateY(),
-                    it.scaleX(), it.scaleY(), it.rotate());
+            if (t < 0) { t = trees.addTransform(); xformOf[slot] = t; }
+            if (t >= 0) {
+                // 平行移動・拡縮・回転を行列にして書く（記録は行列だけを持つ。決定 BL）
+                float c = (float) Math.cos(it.rotate()), sn = (float) Math.sin(it.rotate());
+                trees.setTransformMatrix(t, c * it.scaleX(), sn * it.scaleX(), -sn * it.scaleY(), c * it.scaleY(),
+                        it.x() + hw + it.translateX(), it.y() + hh + it.translateY());
+            }
             rx = -hw; ry = -hh;
         } else if (t >= 0) {
             trees.transforms.free(t);
-            xformOf[slot] = PropertyTrees.NONE;
-            t = PropertyTrees.NONE;
+            xformOf[slot] = GpuRecords.NONE;
+            t = GpuRecords.NONE;
         }
         int e = effectOf[slot];
         if (it.opacity() != 1f) {
-            if (e < 0) { e = trees.addEffect(PropertyTrees.NONE, it.opacity(), 0, 0, 0f); effectOf[slot] = e; }
-            if (e >= 0) trees.setEffect(e, PropertyTrees.NONE, it.opacity(), 0, 0, 0f);
+            if (e < 0) { e = trees.addEffect(it.opacity()); effectOf[slot] = e; }
+            if (e >= 0) trees.setEffect(e, it.opacity());
         } else if (e >= 0) {
             trees.effects.free(e);
-            effectOf[slot] = PropertyTrees.NONE;
-            e = PropertyTrees.NONE;
+            effectOf[slot] = GpuRecords.NONE;
+            e = GpuRecords.NONE;
         }
-        trees.setPrimitive(slot, PropertyTrees.OP_FILL, t, PropertyTrees.NONE, e,
+        trees.setPrimitive(slot, GpuRecords.OP_FILL, t, GpuRecords.NONE, e,
                 rx, ry, it.width(), it.height(), it.bgColor(), it.color());
         float r = it.radius();
-        trees.setPrimitiveRadii(slot, r, r, r, r);
+        java.util.Arrays.fill(radii, r); // 円の角（rx = ry）。定常状態で確保しない作業表
+        trees.setPrimitiveRadiiXY(slot, radii, radii);
     }
 
     /** このフレームに現れなかったプリミティブを解放する。 */
@@ -102,8 +108,8 @@ public final class GpuSceneSync {
             long k = keyOf[s];
             if (slotOf.get(k) != s) continue;
             slotOf.remove(k);
-            if (xformOf[s] >= 0) { trees.transforms.free(xformOf[s]); xformOf[s] = PropertyTrees.NONE; }
-            if (effectOf[s] >= 0) { trees.effects.free(effectOf[s]); effectOf[s] = PropertyTrees.NONE; }
+            if (xformOf[s] >= 0) { trees.transforms.free(xformOf[s]); xformOf[s] = GpuRecords.NONE; }
+            if (effectOf[s] >= 0) { trees.effects.free(effectOf[s]); effectOf[s] = GpuRecords.NONE; }
             keyOf[s] = 0L;
             p.free(s);
         }

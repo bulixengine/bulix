@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.kernel.gpu.shader;
 
 /**
- * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN G2）。ここは補間・スクロールの評価と矩形（SDF 図形）。
+ * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN G2）。ここは記録の表の読み口と矩形（SDF 図形）。
  * 層の合成は {@link LayerShaderSources}、3D と Bloom は {@link Scene3DShaderSources}（M5-9 で分けた）。版の行（{@code #version}）は付けない: 実行時に
  * {@link Glsl} が API ごとの前置きを付ける。ここ以外の本体ファイルに GLSL の main 関数を書いてはならない
  * （{@code PortabilityRatchetTest} が数える）。
@@ -9,114 +9,28 @@ package com.nishiyu.enderframelib.core.kernel.gpu.shader;
 public final class ShaderSources {
     private ShaderSources() {}
 
-    /** アニメーション・スクロール評価の断片（本番で評価するのはこれだけ。同じ数学の CPU 版はテストの {@code GpuAnimationReference}）。先頭に版を付けず、利用側のシェーダーの前へ連結する。 */
-    public static final String ANIMATION = """
+    /**
+     * 記録の表（{@code GpuRecords}）の姿勢と不透明度を読む断片。表は図形ごとに解いた今のフレームの値を平坦に持つ（親・補間・スクロールの表は無い。
+     * 計画書 §1.13 決定 BL）。先頭に版を付けず、利用側のシェーダーの前へ連結する。
+     */
+    public static final String RECORDS = """
             EF_UBO(0, PassParams) {
                 vec2 uView;
-                float uFrameTimeMs;
                 int uOrderBase;
                 float uYSign;
             };
             EF_TBO_F(20, uTrF);
-            EF_TBO_I(21, uTrI);
-            EF_TBO_F(22, uScroll);
-            EF_TBO_F(23, uCurves);
-            EF_TBO_F(24, uEfF);
-            EF_TBO_I(25, uEfI);
-            float trF(int slot, int i) { return EF_REC_F(uTrF, slot * 16 + i); }
-            int trI(int slot, int i) { return EF_REC_I(uTrI, slot * 16 + i); }
-            float efProgress(float startMs, float durationMs) {
-                return durationMs <= 0.0 ? 1.0 : clamp((uFrameTimeMs - startMs) / durationMs, 0.0, 1.0);
+            EF_TBO_F(21, uEfF);
+            mat3 recPose(int slot) {
+                int b = slot * 8;
+                return mat3(EF_REC_F(uTrF, b), EF_REC_F(uTrF, b + 1), 0.0,
+                            EF_REC_F(uTrF, b + 2), EF_REC_F(uTrF, b + 3), 0.0,
+                            EF_REC_F(uTrF, b + 4), EF_REC_F(uTrF, b + 5), 1.0);
             }
-            float efCubic(float x, vec4 p) {
-                float cx = 3.0 * p.x, bx = 3.0 * (p.z - p.x) - cx, ax = 1.0 - cx - bx;
-                float cy = 3.0 * p.y, by = 3.0 * (p.w - p.y) - cy, ay = 1.0 - cy - by;
-                float u = x;
-                for (int i = 0; i < 8; i++) {
-                    float e = ((ax * u + bx) * u + cx) * u - x;
-                    float d = (3.0 * ax * u + 2.0 * bx) * u + cx;
-                    if (abs(d) < 1e-6) break;
-                    u = clamp(u - e / d, 0.0, 1.0);
-                }
-                float lo = 0.0, hi = 1.0;
-                for (int i = 0; i < 12; i++) {
-                    float xe = ((ax * u + bx) * u + cx) * u;
-                    if (abs(xe - x) < 1e-6) break;
-                    if (x > xe) lo = u; else hi = u;
-                    u = 0.5 * (lo + hi);
-                }
-                return ((ay * u + by) * u + cy) * u;
-            }
-            float efEase(int easing, float t) {
-                if (t <= 0.0) return 0.0;
-                if (t >= 1.0) return 1.0;
-                int kind = easing & 255;
-                if (kind == 0) return t;
-                vec4 p;
-                if (kind == 5) {
-                    int c = (easing >> 8) * 4;
-                    p = vec4(EF_REC_F(uCurves, c), EF_REC_F(uCurves, c + 1), EF_REC_F(uCurves, c + 2), EF_REC_F(uCurves, c + 3));
-                } else if (kind == 1) p = vec4(0.25, 0.1, 0.25, 1.0);
-                else if (kind == 2) p = vec4(0.42, 0.0, 1.0, 1.0);
-                else if (kind == 3) p = vec4(0.0, 0.0, 0.58, 1.0);
-                else p = vec4(0.42, 0.0, 0.58, 1.0);
-                return efCubic(t, p);
-            }
-            mat3 efTrs(float tx, float ty, float sx, float sy, float rot) {
-                float c = cos(rot), s = sin(rot);
-                return mat3(c * sx, s * sx, 0.0, -s * sy, c * sy, 0.0, tx, ty, 1.0);
-            }
-            mat3 efLocal(int slot) {
-                mat3 m;
-                if (trI(slot, 5) == 1) {
-                    // 行列のまま書かれた静止した姿勢（分解し直さない。三角関数も補間も無い）
-                    m = mat3(trF(slot, 6), trF(slot, 7), 0.0, trF(slot, 8), trF(slot, 9), 0.0, trF(slot, 10), trF(slot, 11), 1.0);
-                } else {
-                    float dur = trF(slot, 3);
-                    float e = dur <= 0.0 ? 1.0 : efEase(trI(slot, 4), efProgress(trF(slot, 2), dur));
-                    float v[5];
-                    for (int i = 0; i < 5; i++) {
-                        float target = trF(slot, 6 + i);
-                        float start = dur <= 0.0 ? target : trF(slot, 11 + i);
-                        v[i] = start + (target - start) * e;
-                    }
-                    m = efTrs(v[0], v[1], v[2], v[3], v[4]);
-                }
-                int sc = trI(slot, 1);
-                if (sc >= 0) {
-                    m[2].x -= EF_REC_F(uScroll, sc * 2);
-                    m[2].y -= EF_REC_F(uScroll, sc * 2 + 1);
-                }
-                return m;
-            }
-            mat3 efWorld(int slot) {
-                mat3 world = mat3(1.0);
-                for (int depth = 0; depth < 64 && slot >= 0; depth++) {
-                    world = efLocal(slot) * world;
-                    slot = trI(slot, 0);
-                }
-                return world;
-            }
-            float efOpacity(int e) {
-                float result = 1.0;
-                for (int depth = 0; depth < 64 && e >= 0; depth++) {
-                    float target = EF_REC_F(uEfF, e * 8);
-                    int timing = EF_REC_I(uEfI, e * 8 + 5);
-                    float o = target;
-                    if (timing >= 0) {
-                        float dur = trF(timing, 3);
-                        float k = dur <= 0.0 ? 1.0 : efEase(trI(timing, 4), efProgress(trF(timing, 2), dur));
-                        float st = EF_REC_F(uEfF, e * 8 + 1);
-                        o = st + (target - st) * k;
-                    }
-                    result *= o;
-                    e = EF_REC_I(uEfI, e * 8 + 4);
-                }
-                return result;
-            }
+            float recOpacity(int e) { return EF_REC_F(uEfF, e * 4); }
             """;
 
-    /** 矩形（SDF 図形）の頂点シェーダーの本体。{@link #ANIMATION} の後ろに連結する。 */
+    /** 矩形（SDF 図形）の頂点シェーダーの本体。{@link #RECORDS} の後ろに連結する。 */
     public static final String RECT_VERTEX = """
             EF_TBO_F(16, uPrF);
             EF_TBO_I(17, uPrI);
@@ -134,12 +48,12 @@ public final class ShaderSources {
                 int tr = EF_REC_I(uPrI, base + 1);
                 int ef = EF_REC_I(uPrI, base + 3);
                 vSlot = slot;
-                vOpacity = ef >= 0 ? efOpacity(ef) : 1.0;
+                vOpacity = ef >= 0 ? recOpacity(ef) : 1.0;
                 vec2 corner = vec2(float(EF_VERTEX_ID & 1), float(EF_VERTEX_ID >> 1));
                 // 描く範囲は形の矩形に余白を足す（斜めの縁の滑らかな画素が矩形の外へはみ出す分。従来のシェーダーと同じ）
                 float margin = EF_REC_F(uPrF, base + 27);
                 vLocal = (rect.xy - margin) + corner * (rect.zw + 2.0 * margin);
-                mat3 m = tr >= 0 ? efWorld(tr) : mat3(1.0);
+                mat3 m = tr >= 0 ? recPose(tr) : mat3(1.0);
                 vec2 p = (m * vec3(vLocal, 1.0)).xy;
                 vScale = sqrt(abs(m[0].x * m[1].y - m[0].y * m[1].x)); // 局所の 1 単位が何画素か（縁の幅を画素で保つ）
                 vec2 ndc = p / uView * 2.0 - 1.0;
@@ -151,15 +65,14 @@ public final class ShaderSources {
     public static final String RECT_FRAGMENT = """
             EF_UBO(0, PassParams) {
                 vec2 uView;
-                float uFrameTimeMs;
                 int uOrderBase;
                 float uYSign;
             };
             EF_TBO_F(16, uPrF);
             EF_TBO_I(17, uPrI);
             EF_TBO_F(18, uPrH);
-            EF_TBO_F(26, uClF);
-            EF_TBO_F(27, uClH);
+            EF_TBO_F(22, uClF);
+            EF_TBO_F(23, uClH);
             EF_TEX2D(1, uAtlas);
             EF_TEX2D(2, uImgTex);
             EF_LOC(0) flat in int vSlot;

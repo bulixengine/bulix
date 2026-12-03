@@ -194,51 +194,17 @@ final class SceneHitGeometry {
         return true;
     }
 
+    /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。M3d-4）。 */
     static void toLayerSpace(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
-        Transform2D tr = l.transform;
-        SceneHitTest.TransformOverride ov = s.ctx.transformOverride();
-        boolean hasOverride = false;
-        float[] a = null;
-        if (ov != null) {
-            a = s.anim6();
-            hasOverride = ov.resolve(l, a);
-        }
-        if (!hasOverride && tr == null) {
+        float[] pose = s.pose;
+        if (!s.dyn.transform.local(l, pose)) {
             s.ptX = px;
             s.ptY = py;
             return;
         }
-        float tx = hasOverride ? a[0] : tr.tx();
-        float ty = hasOverride ? a[1] : tr.ty();
-        float sx = hasOverride ? a[2] : tr.sx();
-        float sy = hasOverride ? a[3] : tr.sy();
-        float rot = hasOverride ? a[4] : tr.rotate();
-        float skew = hasOverride ? a[5] : tr.skew();
-        float ox = tr != null ? tr.originX() : 0.5f;
-        float oy = tr != null ? tr.originY() : 0.5f;
-        inverseInto(px, py, lx, ly, l.w, l.h, ox, oy, tx, ty, sx, sy, rot, skew, s);
-    }
-
-    private static void inverseInto(double px, double py, float lx, float ly, float w, float h,
-                                    float ox, float oy, float tx, float ty, float sx, float sy,
-                                    float rot, float skew, HitScratch out) {
-        double cx = lx + w * ox;
-        double cy = ly + h * oy;
-        double dx = px - cx - tx;
-        double dy = py - cy - ty;
-        if (rot != 0f) {
-            double rad = -Math.toRadians(rot);
-            double cos = Math.cos(rad), sin = Math.sin(rad);
-            double nx = dx * cos - dy * sin;
-            double ny = dx * sin + dy * cos;
-            dx = nx;
-            dy = ny;
-        }
-        if (skew != 0f) dx -= Math.tan(Math.toRadians(skew)) * dy;
-        if (sx != 0f && sx != 1f) dx /= sx;
-        if (sy != 0f && sy != 1f) dy /= sy;
-        out.ptX = dx + cx;
-        out.ptY = dy + cy;
+        TransformTree.inverse(px, py, lx, ly, l.w, l.h, pose, s.pt2);
+        s.ptX = s.pt2[0];
+        s.ptY = s.pt2[1];
     }
 
     // ------------------------------------------------------------------
