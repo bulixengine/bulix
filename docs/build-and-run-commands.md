@@ -102,8 +102,14 @@ Java 側は時計・カウンタ・進捗バー・ログの追加と削除・表
 ## Minecraft（NeoForge）
 
 ```bash
-# 開発クライアントを起動
+# 開発クライアントを起動（IDE では「mod - Client」）
 ./gradlew :mod:runClient
+
+# 計測用のクライアントを起動（IDE では「mod - Client (Profile)」）。30 秒ごとに FPS と段ごとの表をログへ出す
+#   -PefQuickPlay=<ワールド名>  そのワールドへ直接入る
+#   -PefProfile=N               N 回目の表を出したところでゲームを閉じる（自動計測用）
+#   -PefJvm=k=v,k=v             描画のスイッチを渡す
+./gradlew :mod:runProfileClient -PefQuickPlay=efperf_bench -PefProfile=3
 
 # 開発サーバーを起動
 ./gradlew :mod:runServer
