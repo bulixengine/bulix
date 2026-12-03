@@ -112,7 +112,7 @@ class MotionCullingTest {
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
             v.frame(t += 16, b, true);
-            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
+            int[] live = anchorsMovingAt(v, t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
@@ -146,12 +146,12 @@ class MotionCullingTest {
             assertTrue(b.prepare(v.ui().renderFrame(null, null, t + 16)).needsRepaint(),
                     "見えない節が変わったフレームは描く（前の描画を持ち続ける描画先も走査する）");
             v.frame(t += 16, b, true);
-            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
+            int[] live = anchorsMovingAt(v, t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えない節だけが変わったフレームに補間が始まる: " + Arrays.toString(live));
             v.frame(t += 3000, b, true); // 補間（1 秒）は終わっている
             assertTrue(v.scrollToAnchor("c500"), "前提: スクロールして見せる");
             v.frame(t += 16, b, true);
-            int[] after = v.ui().cssAnimations().liveNodes(t + 1);
+            int[] after = anchorsMovingAt(v, t + 1);
             assertTrue(Arrays.stream(after).noneMatch(n -> n == node), "見えたときに遅れて補間が始まらない: " + Arrays.toString(after));
         }
     }
@@ -242,8 +242,13 @@ class MotionCullingTest {
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
             v.frame(t += 16, b, true);
-            int[] live = v.ui().cssAnimations().liveNodes(t + 1);
+            int[] live = anchorsMovingAt(v, t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えないカードの補間が目標の変わったフレームに始まる: " + Arrays.toString(live));
         }
+    }
+
+    /** 時刻 {@code t} に動いている錨の節（錨の変形の補間は論理の側が始め、property tree の動いている値に入る。M3d-5）。 */
+    private static int[] anchorsMovingAt(StandaloneHost v, long t) {
+        return v.ui().propertyTrees().transform.motion().movingNodes(t);
     }
 }

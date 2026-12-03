@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
+import com.nishiyu.enderframelib.core.paint.AnchorMotion;
 import com.nishiyu.enderframelib.core.paint.AnimationStates;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
@@ -16,6 +17,7 @@ import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
@@ -23,6 +25,7 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
 import com.nishiyu.enderframelib.core.paint.scene.SceneMedia;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
 import com.nishiyu.enderframelib.core.paint.scene.SceneVideo;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 
 import java.util.List;
 import java.util.Map;
@@ -84,14 +87,24 @@ public final class EngineView implements AutoCloseable {
     private Clock clock = Clock.SYSTEM;
 
     private final InputSessionState inputState = new InputSessionState();
-    /** このビューの補間の状態（節ごと。M3b-4b-2）。描画は {@link #paintSource()} から、当たり判定はここから読む（M4-2a）。 */
+    /** このビューの項目（背景・枠線・文字）の色の補間の状態（節ごと。M3b-4b-2）。描画の側が書き、{@link #paintSource()} で渡す（M4-2a）。 */
     private final AnimationStates cssAnimations = new AnimationStates();
+    /**
+     * 節の錨の変形・不透明度の補間（論理の側。M3d-5）: シーンが変わったフレームで錨の目標を渡し、property tree の動いている値
+     * （{@link #propertyTrees()} の変形の木）として不変の曲線を渡す。描画・当たり判定・CSSOM はその曲線をそれぞれの時刻で引く。
+     */
+    private final AnchorMotion anchorMotion = new AnchorMotion();
     private final UiTimers timers;
     private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
     private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
     private final List<UiPubSub.VirtualListBinding> virtualListBindings = new CopyOnWriteArrayList<>();
 
     private PropertyTrees cachedDynState;
+    /** スクロール量とビューポートだけの木（錨の目標を渡す走査が読む）。 */
+    private PropertyTrees cachedScrollTrees;
+    private MotionFrame cachedMotion;
+    private PaintOffsets cachedOffsets;
+    private long cachedDynTime;
     private Object cachedDynRoot;
     private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
@@ -149,7 +162,7 @@ public final class EngineView implements AutoCloseable {
     public long nowMs() { return host.nowMs(clock); }
 
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
-    public boolean hasActiveAnimation(long nowMs) { return cssAnimations.liveNodes(nowMs).length > 0; }
+    public boolean hasActiveAnimation(long nowMs) { return cssAnimations.liveNodes(nowMs).length > 0 || anchorMotion.activeAt(nowMs); }
 
     // ------------------------------------------------------------------
     // シーンと描画の値
@@ -158,17 +171,31 @@ public final class EngineView implements AutoCloseable {
     /** 直近のフレームの不変描画シーン（まだ無ければ null）。 */
     public DisplayScene scene() { return v3.scene(); }
 
-    /** 直近のフレームの property tree（スクロール位置・ビューポート寸法・動いている姿勢の読み口。シーンが無ければ null）。 */
+    /**
+     * 直近のフレームの property tree（スクロール位置・ビューポート寸法と、ビューの時刻の動いている錨の曲線・利用者の平行移動。シーンが無ければ null）。
+     * シーンが前と別の実体なら、先に錨の目標を渡す（{@link AnchorMotion#advance}。目標が変わった錨はビューの時刻に補間を始める）。動いている錨が
+     * 無いフレームは、量が変わるまで同じ値を返す。
+     */
     public PropertyTrees propertyTrees() {
         DisplayScene s = v3.scene();
         if (s == null) return null;
         ScrollOffsets scroll = scrollState.offsets(); // 描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
-        if (cachedDynState == null || cachedDynRoot != s.root || cachedDynScroll != scroll || cachedDynW != rootW || cachedDynH != rootH) {
+        if (cachedScrollTrees == null || cachedDynRoot != s.root || cachedDynScroll != scroll || cachedDynW != rootW || cachedDynH != rootH) {
             cachedDynRoot = s.root;
             cachedDynScroll = scroll;
             cachedDynW = rootW;
             cachedDynH = rootH;
-            cachedDynState = PropertyTrees.of(scroll, rootW, rootH, hits().movingPoses()); // 変形の木は動いている姿勢の読み口（M3d-4）
+            cachedScrollTrees = PropertyTrees.of(scroll, rootW, rootH);
+            cachedDynState = null;
+        }
+        long now = nowMs();
+        MotionFrame motion = anchorMotion.advance(s, now);
+        PaintOffsets offsets = userPaintOffsets.snapshot();
+        if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
+            cachedMotion = motion;
+            cachedOffsets = offsets;
+            cachedDynTime = now;
+            cachedDynState = cachedScrollTrees.withTransform(TransformTree.of(motion, offsets, now)); // 変形の木（M3d-4・M3d-5）
         }
         return cachedDynState;
     }
@@ -236,7 +263,7 @@ public final class EngineView implements AutoCloseable {
     }
 
     private UiHitSupport hits() {
-        if (hitSupport == null) hitSupport = new UiHitSupport(cssAnimations, interactionState, userPaintOffsets);
+        if (hitSupport == null) hitSupport = new UiHitSupport(interactionState, userPaintOffsets);
         return hitSupport;
     }
 
@@ -325,7 +352,10 @@ public final class EngineView implements AutoCloseable {
         if (document != null && document.root instanceof HtmlDocument live) {
             live.setInteractionState(interactionState);
             if (boxLayoutQuery == null) { // スクロール以外の位置の更新。境界の矩形は当たり判定と同じ変形の木の姿勢（補間の途中を含む）で変形する
-                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), (layer, pose) -> hits().movingPoses().pose(layer, pose), smoothScrolls);
+                boxLayoutQuery = new BoxLayoutQuery(scrollState, () -> requests.reposition(true), () -> {
+                    PropertyTrees p = propertyTrees();
+                    return p != null ? p.transform : null;
+                }, smoothScrolls);
             }
             live.setLayoutQuery(boxLayoutQuery);
             edits.attach(live, host);
@@ -555,6 +585,9 @@ public final class EngineView implements AutoCloseable {
         requests.clear();
         inputState.clear();
         cssAnimations.clear();
+        anchorMotion.clear();
+        cachedDynState = null;
+        cachedScrollTrees = null;
         subscriptions.clear();
         dataBindings.clear();
         virtualListBindings.clear();

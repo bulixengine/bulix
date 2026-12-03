@@ -520,7 +520,7 @@ class SoftwareRenderBackendTest {
     void keyframeOpacityFollowsTheClock() {
         String html = BODY0 + "<style>@keyframes fade{from{opacity:0}to{opacity:1}}"
                 + "#b{width:30px;height:30px;background:#000;animation:fade 1s linear forwards}</style><div id='b'></div></body></html>";
-        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(html, 40, 40);
+        com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrameAt(html, 40, 40, 5_000); // 錨の補間は 5 秒に始まる
         SoftwareRenderBackend s = new SoftwareRenderBackend(40, 40);
         s.render(items.at(5_000));
         int start = a(px(s, 15, 15));

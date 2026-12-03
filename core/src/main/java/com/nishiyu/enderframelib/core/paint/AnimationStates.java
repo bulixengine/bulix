@@ -26,7 +26,9 @@ import java.util.Map;
  * 終わったものを外して答える。描くフレームのカリングと当たり判定は、宣言でなくこの節から根までを飛ばさない（{@code MovingLayers}）。
  * 費用は動いている節の数に比例する。</p>
  *
- * <p>描く側と当たり判定の側が同じ表を引くので、表の出し入れは同期する（状態そのものの読み書きは呼び出し側の責任）。</p>
+ * <p>表は 2 つある（M3d-5）: 項目（背景・枠線・文字の色）の表は描画の側の走査器が、節の錨（変形・不透明度）の表は論理の側の
+ * {@link AnchorMotion} が書く。どちらも 1 つの側だけが書き、もう一方の側は表を読まずに不変の曲線（{@link com.nishiyu.enderframelib.core.paint.scene.MotionCurve}）
+ * を読む。</p>
  */
 public final class AnimationStates {
     /** 1 つの節の部品ごとの状態。部品は数個なので、線形に探す。 */
@@ -75,6 +77,8 @@ public final class AnimationStates {
     private final IntOpenHashSet live = new IntOpenHashSet();
     private int sweepMark;
     private int stateCount;
+    /** 状態を作る・目標を替える・捨てるたびに進む（{@link AnchorMotion} が動いている値を作り直すかを決める）。 */
+    private long version;
 
     /** 項目 {@code el} の持ち主の節の番号（文字列から作った鍵・鍵の無い項目は 0）。 */
     static int nodeOf(PaintItem el) {
@@ -129,7 +133,8 @@ public final class AnimationStates {
             st = new CssAnimator.AnimState(el, now);
             ns.put(partOf(el), st); // 部品の ID は状態を作るときだけ組む
             stateCount++;
-            if (st.currentAnimDef != null) live.add(node);
+            if (st.animated()) live.add(node);
+            version++;
         }
         return st;
     }
@@ -146,6 +151,7 @@ public final class AnimationStates {
             if (ns != null) ns.declared = true;
         }
         if (started) live.add(node);
+        version++;
     }
 
     /**
@@ -174,6 +180,10 @@ public final class AnimationStates {
      * 見えない節が、後で目標の変化から補間を始められるように。null なら残さない）。問うのは印の無い宣言のある節だけで、番号ごとに問わず
      * まとめて 1 度問う（M3b-4.27b。シーンは節から層を引く索引を持たない）。
      */
+    /** {@link #retainNodes} の作業用の列（1 回の呼び出しの間だけ意味を持つ）。 */
+    private int[] askedScratch = NO_INTS;
+    private boolean[] keptScratch = new boolean[0];
+
     public synchronized void retainNodes(int[] nodes, int n, Presence present) {
         if (byNode.isEmpty()) return;
         int mark = ++sweepMark;
@@ -181,7 +191,7 @@ public final class AnimationStates {
             NodeStates ns = byNode.get(nodes[i]);
             if (ns != null) ns.mark = mark;
         }
-        int[] asked = NO_INTS;
+        int[] asked = askedScratch; // 作業用の列は使い回す（シーンが変わるたびに作らない）
         boolean[] kept = null;
         int an = 0;
         if (present != null) {
@@ -189,12 +199,14 @@ public final class AnimationStates {
                 var e = it.next();
                 NodeStates ns = e.getValue();
                 if (ns.mark == mark || !ns.declared || e.getIntKey() <= 0) continue;
-                if (an == asked.length) asked = java.util.Arrays.copyOf(asked, Math.max(16, an * 2));
+                if (an == asked.length) asked = askedScratch = java.util.Arrays.copyOf(asked, Math.max(16, an * 2));
                 asked[an++] = e.getIntKey();
             }
             if (an > 0) {
                 java.util.Arrays.sort(asked, 0, an);
-                kept = new boolean[an];
+                if (keptScratch.length < an) keptScratch = new boolean[asked.length];
+                kept = keptScratch;
+                java.util.Arrays.fill(kept, 0, an, false);
                 present.mark(asked, an, kept);
             }
         }
@@ -209,6 +221,7 @@ public final class AnimationStates {
             stateCount -= ns.size;
             live.remove(e.getIntKey());
             it.remove();
+            version++;
         }
     }
 
@@ -231,6 +244,25 @@ public final class AnimationStates {
         byNode.clear();
         live.clear();
         stateCount = 0;
+        version++;
+    }
+
+    /** 状態を作る・目標を替える・捨てるたびに進む数。 */
+    synchronized long version() {
+        return version;
+    }
+
+    /** 節 {@code node} の部品ごとの状態を {@code visit} へ渡す（無ければ何もしない）。 */
+    synchronized void forEachState(int node, PartVisitor visit) {
+        NodeStates ns = byNode.get(node);
+        if (ns == null) return;
+        for (int i = 0; i < ns.size; i++) visit.part(ns.ids[i], ns.states[i]);
+    }
+
+    /** 節の部品の状態の受け手（{@link #forEachState}）。 */
+    @FunctionalInterface
+    interface PartVisitor {
+        void part(String id, CssAnimator.AnimState state);
     }
 
     /** 診断用: 節ごとの部品の ID（テストが状態の置き場所を確かめる）。 */

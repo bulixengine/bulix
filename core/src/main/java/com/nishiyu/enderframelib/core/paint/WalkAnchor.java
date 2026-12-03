@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 /**
@@ -24,15 +25,19 @@ public final class WalkAnchor {
 
     // ---- 走査器が 1 回の走査の間だけ書く ----
     SceneWalker.Resolved resolved;
-    CssAnimator.AnimState state;
+    /** property tree の動いている値の、この錨の曲線（{@link #curveLooked} のときだけ有効。無ければ null）。 */
+    MotionCurve curve;
+    boolean curveLooked;
+    /** この錨の今の値（曲線の値か錨の静的な値。走査器が錨ごとに 1 度だけ書く。使い回す錨が持つので、フレームごとに作らない）。 */
+    final AnimatedValues values = new AnimatedValues();
     /** 走査の中の通し番号（グループの錨の番号。まだ振っていなければ -1）。 */
     int seq = -1;
     /** グループの部品の数え（{@link SceneWalker} の G_*）。 */
     byte groupSeen;
     boolean resolving;
-    /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間の状態。 */
+    /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
-    CssAnimator.AnimState cause;
+    long causeUntil = Long.MIN_VALUE;
 
     /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
     WalkAnchor() {
@@ -48,20 +53,22 @@ public final class WalkAnchor {
         dy = 0f;
         moved = false;
         resolved = null;
-        state = null;
+        curve = null;
+        curveLooked = false;
         seq = -1;
         groupSeen = 0;
         resolving = false;
         motion = 0;
-        cause = null;
+        causeUntil = Long.MIN_VALUE;
     }
 
     /** 走査の終わりに、前のシーンの値を持ち続けないよう参照を放す。 */
     void release() {
         parent = null;
         resolved = null;
-        state = null;
-        cause = null;
+        curve = null;
+        curveLooked = false;
+        causeUntil = Long.MIN_VALUE;
         own.release();
     }
 

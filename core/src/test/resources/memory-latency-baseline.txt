@@ -5,6 +5,7 @@
 # M3b-4.16 から描くフレームは見えるチャンクだけを組む。latency の scroll は連続スクロール（内側のコンテナ・文書全体）。上限は実測の 2 倍＋3 ms。
 # card-grid-3000:scroll（2026-11-28 に追加）は M3b-4.27a の後の実測で置き直した（4.26 で補間の宣言でカリングを止めず flex の塊を 32 個ずつのチャンクに、4.27a で影を抜く穴の内側の画素を飛ばした。40 + 200 フレーム）。
 # card-grid-3000:scrolllive（M3b-4.27a で追加。CardGridLive: ポインタを置いたままホバーが移るスクロールと 60 フレームごとの書き換え）は、シーンを組み直すフレームの費用（4.27b）を見る。
+# card-grid-3000:animate（M3d-5 で追加）は変形と不透明度の補間だけが動くフレーム（見える 24 枚の遷移を 20 フレームごとに替える。間のフレームは論理の側が渡した錨の曲線を走査器が引くだけ）。60 + 300 フレーム。
 # ヒープの上限は M3b-5b で期限付きの緩和 ②（68.5 / 19.3 MB）から 28.0 / 9.0 MB（計画書 §1.4 決定 J）へ戻した（-Pgate.update の値ではなく手で置く）。
 # M3b-5b で fontsize・child の上限の比を M3b-5a の実測の 1.5 倍（18.8・0.58）へ、showcase の hover・text の交互 A/B の上限を実測の約 1.5 倍（0.70・0.30）へ締めた（手で置く）。
 # large-list-8000:fragment（M5-7 で追加）: 偶数のフレームで 1,000 個の子の DocumentFragment を 1 回で挿入し、奇数のフレームで 1 つずつ外す。上限は実測の 2 倍＋3 ms。
@@ -34,6 +35,7 @@ latency:large-list-8000:scroll | 0.1978 | 0.9258 | ms=1.1259 ref=5.6592
 latency:page-list-8000:scroll | 0.2153 | 0.9601 | ms=1.2209 ref=5.6664
 latency:card-grid-3000:scroll | 0.6953 | 1.9232 | ms=3.9200 ref=5.6335
 latency:card-grid-3000:scrolllive | 1.2699 | 3.0768 | ms=7.0954 ref=5.5873
+latency:card-grid-3000:animate | 1.7606 | 4.0574 | ms=9.8508 ref=5.5951
 latency:large-list-8000:fragment | 4.0950 | 8.7178 | ms=23.2726 ref=5.6835
 latency:sibling-list-10000:child | 0.4430 | 1.4340 | ms=2.3207 ref=5.3262
 # heap-stages（M5-4 のゲート。2026-12-03）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（V3HeapBreakdownMain と同じ段の外し方）。M5-4 ②③ を見送った後の実測（9.69 / 3.64〜3.72 MB）の 1.1 倍を手で置く（-Pgate.update は上限を保つ）。

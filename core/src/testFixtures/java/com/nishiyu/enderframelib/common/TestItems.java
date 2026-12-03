@@ -145,6 +145,11 @@ public final class TestItems {
         return sceneFrame(html, width, height, SystemFonts.system());
     }
 
+    /** {@link #sceneFrame(String, int, int)} の、初めて見た錨の補間（キーフレーム）を時刻 {@code startMs} に始めるフレーム（M3d-5）。 */
+    public static RenderFrame sceneFrameAt(String html, int width, int height, long startMs) {
+        return SoftwareRendering.frame(html, width, height, SystemFonts.system()).renderFrameAt(startMs);
+    }
+
     /** 書体 {@code fonts} で {@link #sceneFrame(String, int, int)}。 */
     public static RenderFrame sceneFrame(String html, int width, int height, FontResolver fonts) {
         return SoftwareRendering.frame(html, width, height, fonts).renderFrame();

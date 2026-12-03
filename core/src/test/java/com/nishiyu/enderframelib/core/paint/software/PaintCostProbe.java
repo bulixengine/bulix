@@ -36,7 +36,7 @@ final class PaintCostProbe {
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         PaintTally tally = new PaintTally().attach(b);
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
-                com.nishiyu.enderframelib.core.text.font.SystemFonts.system(), state).renderFrame().at(10_000L));
+                com.nishiyu.enderframelib.core.text.font.SystemFonts.system(), state).renderFrameAt(10_000L));
         Map<Unit, Cost> m = new EnumMap<>(Unit.class);
         for (Unit u : Unit.values()) m.put(u, new Cost(tally.ops(u), tally.pixels(u)));
         return m;

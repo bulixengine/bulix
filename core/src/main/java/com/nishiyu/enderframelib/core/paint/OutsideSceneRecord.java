@@ -21,30 +21,29 @@ import java.util.Arrays;
 final class OutsideSceneRecord {
     /** 記録の 1 本（項目ごとに補間の状態・外の事情の印・範囲の有無と範囲）。 */
     private static final class Rec {
-        CssAnimator.AnimState[] states = new CssAnimator.AnimState[16];
-        /** 動く項目を動かしていた補間の状態（{@link MotionDamage#cause}。動かない項目は null）。 */
-        CssAnimator.AnimState[] causes = new CssAnimator.AnimState[16];
+        /** 項目の補間が止まる時刻（この時刻より前は動いている。補間の無い項目は {@link #NONE}）。 */
+        long[] until = new long[16];
+        /** 動く項目を動かしていた補間が止まる時刻（{@link MotionDamage#cause}。動かない項目は {@link #NONE}）。 */
+        long[] causes = new long[16];
         boolean[] external = new boolean[16];
         boolean[] hasBox = new boolean[16];
         float[] box = new float[64];
         int n;
 
         void clear() {
-            Arrays.fill(states, 0, n, null);
-            Arrays.fill(causes, 0, n, null);
             n = 0;
         }
 
-        void add(CssAnimator.AnimState st, boolean ext, CssAnimator.AnimState cause, boolean withBox, float x0, float y0, float x1, float y1) {
-            if (n == states.length) {
+        void add(long st, boolean ext, long cause, boolean withBox, float x0, float y0, float x1, float y1) {
+            if (n == until.length) {
                 int cap = n * 2;
-                states = Arrays.copyOf(states, cap);
+                until = Arrays.copyOf(until, cap);
                 causes = Arrays.copyOf(causes, cap);
                 external = Arrays.copyOf(external, cap);
                 hasBox = Arrays.copyOf(hasBox, cap);
                 box = Arrays.copyOf(box, cap * 4);
             }
-            states[n] = st;
+            until[n] = st;
             causes[n] = cause;
             external[n] = ext;
             hasBox[n] = withBox;
@@ -56,7 +55,15 @@ final class OutsideSceneRecord {
         }
     }
 
+    /** 補間の無い・動かす補間の無い印。 */
+    static final long NONE = Long.MIN_VALUE;
+
     private Rec prev = new Rec(), cur = new Rec();
+
+    /** 止まる時刻 {@code until} の補間が、時刻 {@code now} か前の時刻 {@code prevNow}（無ければ負）に動いているか。 */
+    private static boolean activeAt(long until, long now, long prevNow) {
+        return now < until || (prevNow >= 0L && prevNow < until);
+    }
 
     /** 今の走査の記録を始める（前の走査の記録は {@link #commit} まで読める）。 */
     void begin() { cur.clear(); }
@@ -67,17 +74,15 @@ final class OutsideSceneRecord {
     /** 今の走査の記録を {@code mark} まで戻す（保持層へ描いた範囲を、ふつうに描き直すとき）。 */
     void truncate(int mark) {
         if (mark >= cur.n) return;
-        Arrays.fill(cur.states, mark, cur.n, null);
-        Arrays.fill(cur.causes, mark, cur.n, null);
         cur.n = mark;
     }
 
     /**
-     * 描いた項目を記録する。{@code st} は補間の状態（補間の無い外の事情の項目は null 可）。{@code cause} は動く項目を動かしている補間の状態
-     * （自分か祖先の錨の補間。{@link MotionDamage#cause}。動かない項目は null）。範囲は CSS px（節の錨は範囲を持たない）。
+     * 描いた項目を記録する。{@code until} は項目の補間が止まる時刻（補間の無い項目は {@link #NONE}）。{@code cause} は動く項目を動かしている
+     * 補間が止まる時刻（自分か祖先の錨の補間。{@link MotionDamage#cause}。動かない項目は {@link #NONE}）。範囲は CSS px（節の錨は範囲を持たない）。
      */
-    void add(CssAnimator.AnimState st, boolean external, CssAnimator.AnimState cause, boolean hasBox, float x0, float y0, float x1, float y1) {
-        cur.add(st, external, cause, hasBox, x0, y0, x1, y1);
+    void add(long until, boolean external, long cause, boolean hasBox, float x0, float y0, float x1, float y1) {
+        cur.add(until, external, cause, hasBox, x0, y0, x1, y1);
     }
 
     /** 今の走査の記録を、次のフレームが読む記録にする。 */
@@ -99,8 +104,7 @@ final class OutsideSceneRecord {
         Rec r = prev;
         for (int k = 0; k < r.n; k++) {
             if (r.external[k]) return true;
-            CssAnimator.AnimState st = r.states[k];
-            if (st != null && (st.isActiveAt(now) || (prevNow >= 0L && st.isActiveAt(prevNow)))) return true;
+            if (activeAt(r.until[k], now, prevNow)) return true;
         }
         return false;
     }
@@ -114,14 +118,14 @@ final class OutsideSceneRecord {
     void addDamage(SceneDamage.Rects damage, long now, long prevNow) {
         Rec r = prev;
         for (int k = 0; k < r.n && !damage.full(); k++) {
-            CssAnimator.AnimState cause = r.causes[k], st = r.states[k];
-            if (cause != null && !cause.isActiveAt(now)) {
+            long cause = r.causes[k];
+            if (cause != NONE && !(now < cause)) {
                 damage.setFull("animation-ended");
                 return;
             }
             if (!r.hasBox[k]) continue;
-            boolean active = st != null && (st.isActiveAt(now) || (prevNow >= 0L && st.isActiveAt(prevNow)));
-            if (cause != null || r.external[k] || active) damage.add(r.box[k * 4], r.box[k * 4 + 1], r.box[k * 4 + 2], r.box[k * 4 + 3]);
+            boolean active = activeAt(r.until[k], now, prevNow);
+            if (cause != NONE || r.external[k] || active) damage.add(r.box[k * 4], r.box[k * 4 + 1], r.box[k * 4 + 2], r.box[k * 4 + 3]);
         }
     }
 

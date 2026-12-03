@@ -1,55 +1,66 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+
 /**
- * 変形の木（{@link PropertyTrees} の 1 本。M3d-4。計画書 §2.4・§3.5a）。
+ * 変形の木（{@link PropertyTrees} の 1 本。M3d-4・M3d-5。計画書 §2.4・§3.5a）。
  *
  * <p><b>節と形</b>: 節は変形を持つ層（静的な {@link SceneLayer#transform}、または今のフレームで動いている層）。木の形は scroll の木
  * （{@link ScrollTree}）と同じくシーンの層の親子が表し、節の番号の表は持たない。節の局所の値（静的な姿勢と原点）は層の
  * {@link SceneLayer#transform} が 1 度だけ持つ。</p>
  *
- * <p><b>値</b>: フレームの動いている姿勢（補間の途中・利用者の平行移動）の読み口 {@link Moving}。無ければ静的な木。</p>
+ * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。論理の側の {@code AnchorMotion} が目標を渡したもの）と、利用者の平行移動の写し
+ * （{@link PaintOffsets}）と、当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。不透明度（effect）の値も同じ曲線が持ち、
+ * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。</p>
  *
  * <p><b>今の姿勢を解くのはここだけ</b>（{@link #local}）: 当たり判定（{@code SceneHitGeometry#toLayerSpace}）と CSSOM の境界の矩形
  * （{@code BoxLayoutQuery#boundingRect}）は、層の今の姿勢をこの口から読み、前向きの写像 {@link #forward} とその逆 {@link #inverse} で写す。
- * 以前は 2 つの読み手が「動いている姿勢を先に、無ければ静的な変形」を別々に組み、写像の式も別々に持っていた。走査器の項目ごとの姿勢
- * （{@code WalkPoses}）は補間の状態を書く側なので M3d-5 で木の値へ移す。</p>
+ * 走査器の錨の姿勢（{@code WalkPoses}）も同じ曲線を読む（M3d-5。以前は描画の側が書く補間の表を読んだ）。</p>
  */
 public final class TransformTree {
     /** 局所の姿勢の欄の数: {@code {tx, ty, sx, sy, rotateDeg, skewDeg, originX, originY}}（原点は箱に対する割合）。 */
     public static final int POSE = 8;
 
-    /** 動いている層の今のフレームの姿勢を答える読み口（補間の途中・利用者の平行移動）。 */
-    @FunctionalInterface
-    public interface Moving {
-        /**
-         * 層 {@code layer} が今のフレームで動いていれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。
-         * 動いていなければ偽（静的な変形が使われる）。
-         */
-        boolean pose(SceneLayer layer, float[] out6);
-    }
-
     /** 動いている層の無い木。 */
-    public static final TransformTree STATIC = new TransformTree(null);
+    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, PaintOffsets.EMPTY, 0L);
 
-    private final Moving moving;
+    private final MotionFrame motion;
+    private final PaintOffsets offsets;
+    private final long timeMs;
 
-    private TransformTree(Moving moving) {
-        this.moving = moving;
+    private TransformTree(MotionFrame motion, PaintOffsets offsets, long timeMs) {
+        this.motion = motion;
+        this.offsets = offsets;
+        this.timeMs = timeMs;
     }
 
-    /** 動いている姿勢の読み口 {@code moving}（null は静的な木）の木。 */
-    public static TransformTree of(Moving moving) {
-        return moving == null ? STATIC : new TransformTree(moving);
+    /**
+     * 動いている値 {@code motion}（null は無し）・利用者の平行移動の写し {@code offsets}（null は無し。不変の写しを渡す）・曲線を引く時刻
+     * {@code timeMs} の木。
+     */
+    public static TransformTree of(MotionFrame motion, PaintOffsets offsets, long timeMs) {
+        MotionFrame m = motion != null ? motion : MotionFrame.NONE;
+        PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
+        return m.isEmpty() && o.isEmpty() ? STATIC : new TransformTree(m, o, timeMs);
+    }
+
+    /** 動いている錨の曲線（走査器は自分のフレームの時刻で引く）。 */
+    public MotionFrame motion() {
+        return motion;
+    }
+
+    /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。 */
+    public long timeMs() {
+        return timeMs;
     }
 
     /**
      * 層 {@code l} の今の局所の姿勢を {@code out}（長さ {@link #POSE} 以上）へ書く。変形が無ければ偽（{@code out} は書かない）。
-     * 動いている姿勢があればそれを、無ければ静的な変形を使い、原点は静的な変形の値（無ければ中心）。
+     * 動いている錨の曲線があれば時刻 {@link #timeMs} の値を、無ければ静的な変形を使い、利用者の平行移動を足す。原点は静的な変形の値（無ければ中心）。
      */
     public boolean local(SceneLayer l, float[] out) {
         Transform2D tr = l.transform;
-        boolean moved = moving != null && moving.pose(l, out);
-        if (!moved) {
+        if (!moving(l, out)) {
             if (tr == null) return false;
             out[0] = tr.tx();
             out[1] = tr.ty();
@@ -60,6 +71,32 @@ public final class TransformTree {
         }
         out[6] = tr != null ? tr.originX() : 0.5f;
         out[7] = tr != null ? tr.originY() : 0.5f;
+        return true;
+    }
+
+    /** 層 {@code layer} が動いて（補間の途中・利用者の平行移動）いれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。 */
+    private boolean moving(SceneLayer layer, float[] out6) {
+        if (this == STATIC || layer.node == null) return false;
+        String key = layer.node.key();
+        if (key == null || key.isEmpty()) return false;
+        MotionCurve c = motion.isEmpty() ? null : motion.curve(layer.node.paintHandle(), key); // 節の錨の曲線（部品の ID は節の鍵）
+        float udx = offsets.dx(key), udy = offsets.dy(key);
+        if (c == null && udx == 0f && udy == 0f) return false;
+        if (c != null) {
+            c.sample(timeMs, (op, tx, ty, sx, sy, rot, skew, col, bg) -> {
+                out6[0] = tx + udx; out6[1] = ty + udy;
+                out6[2] = sx; out6[3] = sy;
+                out6[4] = rot; out6[5] = skew;
+            });
+            return true;
+        }
+        Transform2D tr = layer.transform;
+        out6[0] = (tr != null ? tr.tx() : 0f) + udx;
+        out6[1] = (tr != null ? tr.ty() : 0f) + udy;
+        out6[2] = tr != null ? tr.sx() : 1f;
+        out6[3] = tr != null ? tr.sy() : 1f;
+        out6[4] = tr != null ? tr.rotate() : 0f;
+        out6[5] = tr != null ? tr.skew() : 0f;
         return true;
     }
 

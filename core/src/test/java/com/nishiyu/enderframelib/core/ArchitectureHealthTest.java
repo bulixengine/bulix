@@ -363,7 +363,7 @@ class ArchitectureHealthTest {
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
                 "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
-                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames")) {
+                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames", "AnchorMotion")) {
             out.add(main + "core/paint/" + c + ".java");
         }
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
@@ -795,7 +795,8 @@ class ArchitectureHealthTest {
         }
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.paint.RenderFrame.class, com.nishiyu.enderframelib.core.paint.SceneSource.class,
                 com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.class, com.nishiyu.enderframelib.core.paint.scene.ScrollTree.class,
-                com.nishiyu.enderframelib.core.paint.scene.TransformTree.class)) {
+                com.nishiyu.enderframelib.core.paint.scene.TransformTree.class, com.nishiyu.enderframelib.core.paint.scene.MotionFrame.class,
+                com.nishiyu.enderframelib.core.paint.scene.MotionCurve.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -804,10 +805,10 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M4-5b: 補間の表 {@code AnimationStates} は描画の側の状態（走査器が層の値の違いから補間を始めて進める）。ビューは置き場として持ち、
-     * 文書を捨てるときに空にするだけで、論理の側（当たり判定・{@code needsFrame}）は読むだけ。論理の側が補間を進める口
-     * （{@code CssAnimator} の操作・{@code retainNodes}）を呼ぶ形が戻ったら落ちる。論理の側が描画の側の状態を読む向きは、並列に動かす P2 の前に
-     * property tree（M3d）で姿勢を木の値として渡す形で解く。
+     * M4-5b・M3d-5: 項目（背景・枠線・文字）の色の補間の表 {@code AnimationStates} は描画の側の状態（走査器が項目の値の違いから補間を始めて進める）。
+     * ビューは置き場として持ち、文書を捨てるときに空にするだけ。描画の側の外（{@code core/paint} の外）が補間を進める口（{@code CssAnimator} の
+     * 操作・{@code retainNodes}）を呼ぶ形が戻ったら落ちる。錨の変形・不透明度は論理の側の {@code AnchorMotion}（{@code core/paint} の中にあり、
+     * ビューが呼ぶ）が進める（{@link #anchorMotionIsDrivenOnlyByTheLogicSide}）。
      */
     @Test
     void interpolationIsWrittenOnlyByTheDrawSide() throws IOException {
@@ -819,6 +820,33 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), bad, "描画の側の外から補間を進めた（補間の表は描画の側だけが書く。計画書 §3.6 M4-5b）");
+    }
+
+    /**
+     * M3d-5: 錨（変形・不透明度を子孫へ渡す箱）の補間は論理の側の {@code AnchorMotion} だけが進め、描画の側（走査器とその部品）・当たり判定・CSSOM は
+     * property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。以前は走査器が描くときに錨の補間を始め、当たり判定は
+     * その表（描画の側が書く可変の状態）を読んでいた。走査器とその部品が {@code AnchorMotion} を呼ぶ・錨が補間の状態を持つ・ビューの側
+     * （{@code common/}・MOD）が補間の状態や値を読む形が戻ったら落ちる。
+     */
+    @Test
+    void anchorMotionIsDrivenOnlyByTheLogicSide() throws IOException, ReflectiveOperationException {
+        List<String> bad = new ArrayList<>();
+        String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
+        for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "MotionDamage", "OutsideSceneRecord", "SceneTraversal",
+                "ItemComposer", "SceneSource", "RenderFrame")) {
+            for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), Pattern.compile("\\bAnchorMotion\\b"))) bad.add(hit);
+        }
+        for (java.lang.reflect.Field fld : Class.forName("com.nishiyu.enderframelib.core.paint.WalkAnchor").getDeclaredFields()) {
+            if (fld.getType() == com.nishiyu.enderframelib.core.paint.CssAnimator.AnimState.class) bad.add("WalkAnchor#" + fld.getName());
+        }
+        Pattern reads = Pattern.compile("\\b(CssAnimator|AnimatedValues)\\b|\\.peek\\(");
+        for (String root : List.of("core/src/main/java/com/nishiyu/enderframelib/common", "mod/src/main/java")) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), reads)) {
+                if (hit.contains("peek(") && !hit.contains("nimation")) continue; // 補間の表でない peek
+                bad.add(root + "/" + hit);
+            }
+        }
+        assertEquals(List.of(), bad, "錨の補間を描画の側が進めた・ビューの側が補間の状態を読んだ（論理の側の AnchorMotion が進め、読み手は木の曲線を引く。計画書 §3.5a M3d-5）");
     }
 
     /**
@@ -1020,6 +1048,7 @@ class ArchitectureHealthTest {
             if (hit.startsWith("ItemComposer.java:") && hit.contains("private final OpItem item = new OpItem()")) continue;
             if (hit.startsWith("WalkAnchor.java:") && hit.contains("this.own = new OpItem()")) continue;
             if (hit.startsWith("SceneWalker.java:") && hit.contains("private final OpItem held = new OpItem()")) continue; // 待たせる項目の置き場（4.30f）
+            if (hit.startsWith("AnchorMotion.java:") && hit.contains("private final OpItem anchor = new OpItem()")) continue; // 錨の記録を読む置き場（M3d-5。ビューに 1 つ）
             bad.add(hit);
         }
         for (String f : List.of("SceneDamage.java", "scene/SceneMedia.java")) {

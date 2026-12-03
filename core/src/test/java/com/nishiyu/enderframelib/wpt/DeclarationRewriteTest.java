@@ -221,7 +221,7 @@ class DeclarationRewriteTest {
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
         com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend b = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(w, h, 1f);
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
-                .renderFrame().at(WptReftestRatchetTest.T0));
+                .renderFrameAt(WptReftestRatchetTest.T0));
         return b.pixmap();
     }
 

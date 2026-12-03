@@ -64,7 +64,7 @@ class WptReftestRatchetTest {
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
-                FONTS, state).renderFrame().at(T0));
+                FONTS, state).renderFrameAt(T0));
         return b.pixmap();
     }
 
