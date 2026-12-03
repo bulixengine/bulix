@@ -33,7 +33,7 @@ public final class SoftwareRendering {
 
     /** 描画器へ渡すフレームの値（シーンから描画器が列を組む。列だけのフレームにしない〔M3b-4c-2b-3b-2a。マスクの印は組む側の階層にある〕）。 */
     private static com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame(String html, int width, int height, long nowMs) {
-        return frame(html, width, height, SystemFonts.system()).renderFrame().at(nowMs);
+        return frame(html, width, height, SystemFonts.system()).renderFrameAt(nowMs);
     }
 
     /** HTML を時刻 {@code nowMs} の見た目で描いた {@link SoftwareRenderBackend} を返す（等倍・透明な地）。 */

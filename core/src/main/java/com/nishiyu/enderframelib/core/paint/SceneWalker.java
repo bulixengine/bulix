@@ -8,6 +8,8 @@ import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
+import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -28,7 +30,8 @@ import java.util.Map;
  * グループを層にするか（部品が 2 つ以上か）は、部品が 1 つのうちは項目を 1 つだけ待たせ、次の項目がそのグループに続くかで決める。補間・外の事情で
  * 変わる項目の描き直す範囲と描く前の判定は、前の走査で描いた項目の記録（{@link OutsideSceneRecord}）から求める。保持層の扱いは中身の始まりで問う。</p>
  *
- * <p>フレームをまたいで持つのは、補間の状態（節ごとの表 {@link AnimationStates}。シーンが別の実体になったら、たどった節の分だけ残す）・前のフレームの
+ * <p>フレームをまたいで持つのは、項目の色の補間の状態（節ごとの表 {@link AnimationStates}。シーンが別の実体になったら、たどった節の分だけ残す。
+ * 錨の変形・不透明度は論理の側が目標を渡した曲線〈property tree の動いている値 {@link MotionFrame}。M3d-5〉を読むだけ）・前のフレームの
  * 時刻・前のシーンの根・前のフレームの重ね描きの範囲と動く項目の記録（どれも比べる相手）と、組み立ての道具（キーフレーム・画素比で作り直す）だけ。
  * 錨・姿勢は毎フレーム作り直す。スレッドセーフではない。</p>
  */
@@ -131,7 +134,7 @@ public final class SceneWalker {
                 sceneless.clear();
                 this.anims = sceneless;
             }
-            poses.begin(frame, nowMs, anims, f.offsets());
+            poses.begin(frame, nowMs, anims, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE);
             if (scene && source.scene().root != lastRoot) { // 構造の変化: たどった節の補間の状態だけを残す（実時間は見ない。M3b-4.3）
                 lastRoot = source.scene().root;
                 touched = new int[64];
@@ -203,8 +206,19 @@ public final class SceneWalker {
 
     /** 走査で補間がカリングから外す範囲: 今動いている節から根までと、前にたどったシーンと別の実体なら補間が始まりうる層。 */
     private WalkMotion motionOf(DisplayScene sc, long nowMs) {
-        int[] live = anims.liveNodes(nowMs);
+        int[] live = liveNodes(nowMs);
         return new WalkMotion(sc.root != walkedRoot, walkedRoot, MovingLayers.of(sc, live, live.length));
+    }
+
+    /** 時刻 {@code nowMs} に補間が動いている節: 項目の色の補間（描画の側の表）と、錨の変形・不透明度の補間（property tree の動いている値）。 */
+    private int[] liveNodes(long nowMs) {
+        int[] items = anims.liveNodes(nowMs);
+        int[] anchors = poses.motion().movingNodes(nowMs);
+        if (anchors.length == 0) return items;
+        if (items.length == 0) return anchors;
+        int[] all = Arrays.copyOf(items, items.length + anchors.length);
+        System.arraycopy(anchors, 0, all, items.length, anchors.length);
+        return all;
     }
 
     /**
@@ -225,8 +239,9 @@ public final class SceneWalker {
             traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, motion);
         } finally {
             motionDamage.end();
+            MotionFrame m = poses.motion();
             poses.end();
-            poses.begin(poses.frame(), now, anims, f.offsets());
+            poses.begin(poses.frame(), now, anims, f.offsets(), m);
         }
     }
 
@@ -286,7 +301,7 @@ public final class SceneWalker {
             walkedRoot = sc.root;
             return;
         }
-        int[] live = anims.liveNodes(now);
+        int[] live = liveNodes(now);
         WalkMotion motion = new WalkMotion(true, walkedRoot, MovingLayers.of(sc, live, live.length));
         visit.paint = false;
         try {
@@ -339,11 +354,9 @@ public final class SceneWalker {
         @Override
         public void anchor(WalkAnchor a) {
             touch(a.item);
-            // 補間が走るのは、トランジションかキーフレームを宣言した錨だけ（姿勢の補間を次のフレームの判定に記録する。宣言の無い錨の状態は引かない）
-            PaintItem el = a.item;
-            if (el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
-            CssAnimator.AnimState st = poses.state(a);
-            if (paint && (st.durationMs > 0 || st.currentAnimDef != null)) outside.add(st, false, null, false, 0f, 0f, 0f, 0f);
+            // 錨の補間は論理の側が目標を渡した曲線（property tree の動いている値。M3d-5）を読むだけ。動いている錨は次のフレームの判定に記録する
+            MotionCurve c = poses.curve(a);
+            if (paint && c != null) outside.add(c.until(), false, OutsideSceneRecord.NONE, false, 0f, 0f, 0f, 0f);
         }
 
         @Override
@@ -404,12 +417,14 @@ public final class SceneWalker {
      */
     private void record(PaintItem el, CssAnimator.AnimState st, Resolved r, WalkAnchor parent) {
         boolean external = el.type().isExternallyDriven();
-        CssAnimator.AnimState cause = motionDamage.cause(st, parent);
-        if (!external && cause == null && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
-        boolean animated = st.durationMs > 0 || st.currentAnimDef != null;
-        if (!external && !animated && cause == null) return;
+        long cause = motionDamage.cause(st.activeUntil(), parent);
+        boolean moved = cause != MotionDamage.NO_CAUSE;
+        if (!external && !moved && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
+        boolean animated = st.animated();
+        if (!external && !animated && !moved) return;
         float[] b = OutsideSceneRecord.bounds(el, r.pose(), poses.frame(), boundsScratch);
-        outside.add(animated ? st : null, external, cause, true, b[0], b[1], b[2], b[3]);
+        outside.add(animated ? st.activeUntil() : OutsideSceneRecord.NONE, external, moved ? cause : OutsideSceneRecord.NONE, true,
+                b[0], b[1], b[2], b[3]);
     }
 
     // ---- グループ ----

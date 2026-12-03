@@ -4,8 +4,11 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.paint.AnchorMotion;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
 import java.util.List;
@@ -20,12 +23,25 @@ public final class FrameRender {
 
     /** 1 回のフレームの結果: 不変の描画シーン・動的状態（スクロール等）と、描画器へ渡すシーンの添え物（表示項目の列は持たない。M3b-4c-2b-3b-2b-3）。 */
     public record Frame(DisplayScene scene, PropertyTrees properties, com.nishiyu.enderframelib.core.paint.SceneSource source) {
-        /**
-         * 描画器へ渡すフレームの値（シーンつき・時刻 0。列は描画器が組む。描くホストが {@link com.nishiyu.enderframelib.core.paint.RenderFrame#at}
-         * で時刻を入れる）。シーンが無ければ何も描かないフレーム。
-         */
+        /** {@link #renderFrameAt} の時刻 0 の形。 */
         public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame() {
-            return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, source, null, 0L);
+            return renderFrameAt(0L);
+        }
+
+        /**
+         * 描画器へ渡す時刻 {@code nowMs} のフレームの値（シーンつき。列は描画器が組む）。シーンが無ければ何も描かないフレーム。この 1 回の
+         * フレームで初めて見た錨の補間（キーフレーム）は時刻 {@code nowMs} に始める（論理の側の {@link AnchorMotion}。M3d-5）。同じ値を後の時刻で
+         * 描くホストは {@link com.nishiyu.enderframelib.core.paint.RenderFrame#at} で時刻を進める。
+         */
+        public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrameAt(long nowMs) {
+            if (source == null) return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, null, null, nowMs);
+            MotionFrame motion = new AnchorMotion().advance(scene, nowMs);
+            com.nishiyu.enderframelib.core.paint.SceneSource s = source;
+            if (!motion.isEmpty()) {
+                s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(motion, null, nowMs)), 0,
+                        source.keyframes(), source.devicePixelRatio(), source.animations());
+            }
+            return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, s, null, nowMs);
         }
     }
 

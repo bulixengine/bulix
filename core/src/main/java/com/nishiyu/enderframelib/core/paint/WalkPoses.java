@@ -7,6 +7,8 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -18,6 +20,9 @@ import java.util.Map;
  * 走査器（{@link SceneWalker}）の姿勢（M3b-4.24b。走査器から分けた）: 錨（{@link WalkAnchor}）ごとに 1 度だけ作る姿勢（親の錨から引き継ぐ
  * 変形）・祖先の不透明度・グループの鎖と、項目の姿勢（補間の無い項目は親の錨のものを共有する）。平行移動は錨の姿勢を作るときに足す（スクロールの
  * 移動は走査が錨に書いたもの、利用者の移動は同じ ID の最初の錨へ 1 度だけ）。1 回の走査の間だけ使い、前のフレームの姿勢は使い回さない。
+ *
+ * <p>錨の今の値（変形・不透明度）は property tree の動いている値（{@link MotionFrame}。論理の側が目標を渡した不変の曲線。M3d-5）をこの走査の時刻で
+ * 引き、曲線の無い錨は錨の静的な値を使う。錨の補間の表は読まない（項目の色の補間は描画の側の表 {@link AnimationStates}）。</p>
  */
 final class WalkPoses {
     float scrollSnapDpr;
@@ -26,15 +31,17 @@ final class WalkPoses {
     private Matrix2D frame = Matrix2D.IDENTITY;
     private long now;
     private AnimationStates anims;
+    private MotionFrame motion = MotionFrame.NONE;
     private int seq;
     /** 利用者の平行移動の表の ID → 番号と移動量（1 回の走査の間だけ。姿勢を作るときに、同じ ID の最初の錨へ 1 度だけ足す）。 */
     private final Map<String, Integer> offsetOf = new HashMap<>();
     private float[] offDx = new float[8], offDy = new float[8];
 
-    void begin(Matrix2D frame, long now, AnimationStates anims, PaintOffsets offsets) {
+    void begin(Matrix2D frame, long now, AnimationStates anims, PaintOffsets offsets, MotionFrame motion) {
         this.frame = frame;
         this.now = now;
         this.anims = anims;
+        this.motion = motion != null ? motion : MotionFrame.NONE;
         this.seq = 0;
         offsetOf.clear();
         if (offsets == null || offsets.isEmpty()) return;
@@ -45,7 +52,11 @@ final class WalkPoses {
     void end() {
         offsetOf.clear();
         anims = null;
+        motion = MotionFrame.NONE;
     }
+
+    /** 走査の動いている値（{@link #begin} で渡したもの）。 */
+    MotionFrame motion() { return motion; }
 
     /** この走査で番号を振った錨の数。 */
     int seqCount() { return seq; }
@@ -71,10 +82,26 @@ final class WalkPoses {
         return a.seq;
     }
 
-    /** 錨 {@code a} の補間の状態（1 度だけ引く）。 */
-    CssAnimator.AnimState state(WalkAnchor a) {
-        if (a.state == null) a.state = CssAnimator.stateFor(anims, a.item, now);
-        return a.state;
+    /** 錨 {@code a} の動いている値の曲線（無ければ null。1 度だけ引く）。 */
+    MotionCurve curve(WalkAnchor a) {
+        if (!a.curveLooked) {
+            a.curveLooked = true;
+            a.curve = motion.isEmpty() ? null : motion.curve(AnimationStates.nodeOf(a.item), a.item);
+        }
+        return a.curve;
+    }
+
+    /** 錨 {@code a} の今の値（曲線があればこの走査の時刻の値、無ければ錨の静的な値）。 */
+    AnimatedValues values(WalkAnchor a) {
+        MotionCurve c = curve(a);
+        AnimatedValues v = a.values;
+        if (c != null) {
+            c.sample(now, v);
+        } else {
+            PaintItem el = a.item;
+            v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
+        }
+        return v;
     }
 
     /** 項目 {@code el} の今の補間値。 */
@@ -90,7 +117,7 @@ final class WalkPoses {
         a.resolving = true; // 親子が輪になっていても止まる
         try {
             Resolved parent = anchor(a.parent);
-            AnimatedValues av = state(a).getInterpolatedValues(now);
+            AnimatedValues av = values(a);
             boolean node = a.item.type() == ElementType.NODE;
             r = parent != null && !node && isIdentityGeometry(av) ? parent : build(a.item, a, parent, av);
         } finally {

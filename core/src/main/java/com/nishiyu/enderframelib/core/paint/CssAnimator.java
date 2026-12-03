@@ -1,38 +1,24 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.css.model.*;
-import com.nishiyu.enderframelib.core.css.AnimationTiming;
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
+import com.nishiyu.enderframelib.core.paint.model.CircleBorderSpec;
+import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import com.nishiyu.enderframelib.core.paint.model.PaintItem;
-import com.nishiyu.enderframelib.core.paint.model.*;
 
 /**
- * 描く項目の前値→次値の汎用トランジション補間および {@code @keyframes} アニメーションを評価する。
+ * 描く項目の前値→次値の汎用トランジション補間および {@code @keyframes} アニメーションの状態を進める。
  *
- * <p>以前は {@code PseudoTarget} を介して {@code :hover}/{@code :active}/{@code :focus} の 4 プロパティだけを
- * 特例補間していたが、状態がスタイル解決の入力になったことで、再スタイル後の描く項目の目標値変化を
- * そのまま検知して補間する一般化された仕組みとなった。
+ * <p>状態がスタイル解決の入力になったので、再スタイル後の描く項目の目標値の変化をそのまま検知して補間する。値を決める式は不変の曲線
+ * （{@link MotionCurve}。M3d-5）が持ち、状態は目標が変わるたびに曲線を替える。</p>
  */
 public class CssAnimator {
 
-    // 補間の状態はビューが持つ {@link AnimationStates}（M4-2a。以前はセッション ID ごとのプロセス共有の表と、ホストが差し込む置き場）。
-    // 描画は {@link SceneSource#animations()} を、当たり判定はビューの表を読む。
-
-    /**
-     * DisplayListBuilder が解決した {@link AnimationSpec} を、補間しやすい進行度順のキーフレーム列に正規化する。
-     */
-    private static AnimationDef normalize(AnimationSpec spec) {
-        if (spec == null || spec.isEmpty()) return null;
-        AnimationDef def = new AnimationDef(spec);
-        def.frames.addAll(spec.frames());
-        def.frames.sort(Comparator.comparingDouble(AnimationSpec.Keyframe::pct));
-        return def;
-    }
+    // 補間の状態は表 {@link AnimationStates} が持つ（M4-2a）。項目（背景・枠線・文字の色）の表は描画の側（{@link SceneSource#animations()}）、
+    // 節の錨（変形・不透明度）の表は論理の側（{@link AnchorMotion}。M3d-5）が書く。
 
     /** 表 {@code states} で、時刻を明示して項目 {@code el} の補間値を引く（テストと時刻を握るホスト）。 */
     public static AnimatedValues getValuesAt(AnimationStates states, PaintItem el, long now) {
@@ -40,15 +26,14 @@ public class CssAnimator {
     }
 
     /**
-     * 項目 {@code el} の補間状態（無ければ作り、項目が前回と変わっていれば目標を更新する）。描画側は、同じシーンの間はこの状態を持ち回って
-     * {@link AnimState#isActiveAt} で静止を見分け、動いていない項目の補間と姿勢の計算を飛ばす。項目は描くたびに組む読み口なので（M3b-4.29）、実体の同一性で
-     * 比べるのを飛ばさない（以前は前回と同じ項目の実体なら飛ばしたが、走査がシーンを直接たどる M3b-4.24b から当たらなかった）。
+     * 項目 {@code el} の補間状態（無ければ作り、項目が前回と変わっていれば目標を更新する）。同じシーンの間はこの状態を持ち回って
+     * {@link AnimState#isActiveAt} で静止を見分ける。項目は組むたびの読み口なので（M3b-4.29）、実体の同一性で比べるのを飛ばさない。
      */
     public static AnimState stateFor(AnimationStates states, PaintItem el, long now) {
         AnimState state = states.getOrCreate(el, now);
         if (state.hasTargetChanged(el)) {
             state.updateTarget(el, now);
-            states.targetChanged(el, state.durationMs > 0 || state.currentAnimDef != null); // 動き出したか（M3b-4.26）
+            states.targetChanged(el, state.animated()); // 動き出したか（M3b-4.26）
         }
         state.updateStyleCache(el);
         return state;
@@ -64,108 +49,17 @@ public class CssAnimator {
     }
 
     /**
-     * {@code transition-property} の指定文字列をアニメーション対象チャネルのビットマスクに変換する。
+     * 1 つの項目の補間の状態: 今の目標（項目の値）と、目標を渡した曲線（{@link MotionCurve}。無ければ目標に止まっている）と、描くときに読む
+     * スタイルの写し。
      */
-    static int parseTransitionPropertyMask(String propSpec) {
-        if (propSpec == null) {
-            return AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR;
-        }
-        int len = propSpec.length();
-        int i = 0;
-        while (i < len && (propSpec.charAt(i) == ',' || Character.isWhitespace(propSpec.charAt(i)))) i++;
-        if (i == len) {
-            return AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR;
-        }
-        int mask = 0;
-        while (i < len) {
-            int start = i;
-            while (i < len) {
-                char c = propSpec.charAt(i);
-                if (c == ',' || Character.isWhitespace(c)) break;
-                i++;
-            }
-            int tokLen = i - start;
-            if (tokLen == 4 && propSpec.regionMatches(true, start, "none", 0, 4)) return 0;
-            if (tokLen == 3 && propSpec.regionMatches(true, start, "all", 0, 3)) {
-                return AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR;
-            }
-            mask |= transitionPropertyBit(propSpec, start, tokLen);
-            while (i < len && (propSpec.charAt(i) == ',' || Character.isWhitespace(propSpec.charAt(i)))) i++;
-        }
-        return mask;
-    }
-
-    private static int transitionPropertyBit(String s, int start, int len) {
-        return switch (len) {
-            case 5 -> s.regionMatches(true, start, "color", 0, 5) ? AnimationSpec.CH_COLOR
-                    : (s.regionMatches(true, start, "scale", 0, 5) ? AnimationSpec.CH_TRANSFORM : 0);
-            case 6 -> (s.regionMatches(true, start, "border", 0, 6)) ? AnimationSpec.CH_BG_COLOR
-                    : (s.regionMatches(true, start, "rotate", 0, 6) ? AnimationSpec.CH_TRANSFORM : 0);
-            case 7 -> s.regionMatches(true, start, "opacity", 0, 7) ? AnimationSpec.CH_OPACITY : 0;
-            case 9 -> (s.regionMatches(true, start, "transform", 0, 9) || s.regionMatches(true, start, "translate", 0, 9))
-                    ? AnimationSpec.CH_TRANSFORM : 0;
-            case 10 -> s.regionMatches(true, start, "background", 0, 10) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 12 -> s.regionMatches(true, start, "border-color", 0, 12) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 16 -> (s.regionMatches(true, start, "background-color", 0, 16)
-                    || s.regionMatches(true, start, "border-top-color", 0, 16))
-                    ? AnimationSpec.CH_BG_COLOR : 0;
-            case 17 -> s.regionMatches(true, start, "border-left-color", 0, 17) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 18 -> s.regionMatches(true, start, "border-right-color", 0, 18) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 19 -> s.regionMatches(true, start, "border-bottom-color", 0, 19) ? AnimationSpec.CH_BG_COLOR : 0;
-            default -> 0;
-        };
-    }
-
-    /** 進行度順に並べ替えたキーフレーム列。{@link AnimationSpec} から作る。 */
-    static class AnimationDef {
-        final int durationMs;
-        final int delayMs;
-        final float iterationCount;
-        final AnimationSpec.Direction direction;
-        final AnimationSpec.FillMode fillMode;
-        final String easing;
-        final int animatedChannels;
-        final List<AnimationSpec.Keyframe> frames = new ArrayList<>();
-
-        AnimationDef(AnimationSpec spec) {
-            this.durationMs = spec.durationMs();
-            this.delayMs = spec.delayMs();
-            this.iterationCount = spec.iterationCount();
-            this.direction = spec.direction();
-            this.fillMode = spec.fillMode();
-            this.easing = spec.easing();
-            this.animatedChannels = spec.animatedChannels();
-        }
-
-        boolean infinite() {
-            return Float.isInfinite(iterationCount);
-        }
-
-        double totalActiveDurationMs() {
-            return infinite() ? Double.POSITIVE_INFINITY : (double) durationMs * iterationCount;
-        }
-    }
-
     public static class AnimState {
         private final AnimatedValues cachedValues = new AnimatedValues();
-        public float startOpacity, targetOpacity, baseTargetOpacity;
-        public float startTx, targetTx, baseTx;
-        public float startTy, targetTy, baseTy;
-        public float startSx, targetSx, baseSx;
-        public float startSy, targetSy, baseSy;
-        public float startRot, targetRot, baseRot;
-        public float startSkew, targetSkew, baseSkew;
-        public int startColor, targetColor, baseColor;
-        public int startBgColor, targetBgColor, baseBgColor;
-
-        public long startTime;
-        public int durationMs;
-        public int delayMs;
-        public String easing;
-        public int transitionMask = AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR;
-        public AnimationSpec currentAnimSpec = AnimationSpec.NONE;
-        public AnimationDef currentAnimDef = null;
-        public long animStartTime = 0;
+        private final float[] current = new float[7];
+        private float baseOpacity, baseTx, baseTy, baseSx, baseSy, baseRot, baseSkew;
+        private int baseColor, baseBgColor;
+        private AnimationSpec spec;
+        /** 今の曲線（遷移もキーフレームも無ければ null: 目標に止まっている）。 */
+        private MotionCurve curve;
 
         public String cachedText = null;
         public Map<String, String> cachedEvents = null;
@@ -176,38 +70,32 @@ public class CssAnimator {
 
         public AnimState(PaintItem el, long now) {
             syncBaseTargets(el);
-            this.targetOpacity = this.startOpacity = this.baseTargetOpacity;
-            this.targetTx = this.startTx = this.baseTx;
-            this.targetTy = this.startTy = this.baseTy;
-            this.targetSx = this.startSx = this.baseSx;
-            this.targetSy = this.startSy = this.baseSy;
-            this.targetRot = this.startRot = this.baseRot;
-            this.targetSkew = this.startSkew = this.baseSkew;
-            this.targetColor = this.startColor = this.baseColor;
-            this.targetBgColor = this.startBgColor = this.baseBgColor;
-
-            this.durationMs = 0;
-            this.delayMs = 0;
-            this.easing = EasingFunction.DEFAULT_EASING;
-            this.startTime = now;
-            this.currentAnimSpec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
-            this.currentAnimDef = normalize(this.currentAnimSpec);
-            this.animStartTime = now;
+            this.spec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
+            this.curve = MotionCurve.still(el, MotionCurve.keyframesOf(spec), now);
             updateStyleCache(el);
         }
 
+        /** 今の曲線（無ければ null）。 */
+        public MotionCurve curve() {
+            return curve;
+        }
+
+        /** 遷移が走った・キーフレームを持つ（曲線がある。終わった後も残る）。 */
+        public boolean animated() {
+            return curve != null;
+        }
+
         public boolean isActiveAt(long now) {
-            if (durationMs > 0 && now < startTime + delayMs + durationMs) return true;
-            if (currentAnimDef != null) {
-                if (currentAnimDef.infinite()) return true;
-                double endMs = (double) animStartTime + currentAnimDef.delayMs + currentAnimDef.totalActiveDurationMs();
-                return now < endMs;
-            }
-            return false;
+            return curve != null && curve.activeAt(now);
+        }
+
+        /** この時刻より前は動いている（動かない状態は {@link Long#MIN_VALUE}）。 */
+        public long activeUntil() {
+            return curve != null ? curve.until() : Long.MIN_VALUE;
         }
 
         public boolean hasTargetChanged(PaintItem el) {
-            return Float.compare(baseTargetOpacity, el.opacity()) != 0
+            return Float.compare(baseOpacity, el.opacity()) != 0
                     || Float.compare(baseTx, el.translateX()) != 0
                     || Float.compare(baseTy, el.translateY()) != 0
                     || Float.compare(baseSx, el.scaleX()) != 0
@@ -216,11 +104,11 @@ public class CssAnimator {
                     || Float.compare(baseSkew, el.skew()) != 0
                     || baseColor != el.color()
                     || baseBgColor != el.bgColor()
-                    || !Objects.equals(el.animDef(), currentAnimSpec);
+                    || !Objects.equals(el.animDef(), spec);
         }
 
-        public void syncBaseTargets(PaintItem el) {
-            this.baseTargetOpacity = el.opacity();
+        private void syncBaseTargets(PaintItem el) {
+            this.baseOpacity = el.opacity();
             this.baseTx = el.translateX();
             this.baseTy = el.translateY();
             this.baseSx = el.scaleX();
@@ -272,143 +160,28 @@ public class CssAnimator {
             }
         }
 
+        /** 目標を項目 {@code el} の値にし、今の値から始める新しい曲線に替える（{@code transition-property} に無いチャネルはすぐ目標）。 */
         public void updateTarget(PaintItem el, long now) {
-            AnimatedValues current = getInterpolatedValues(now);
-
-            if (!Objects.equals(el.animDef(), this.currentAnimSpec)) {
-                this.currentAnimSpec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
-                this.currentAnimDef = normalize(this.currentAnimSpec);
-                this.animStartTime = now;
+            AnimatedValues cur = getInterpolatedValues(now);
+            current[0] = cur.opacity(); current[1] = cur.tx(); current[2] = cur.ty(); current[3] = cur.sx(); current[4] = cur.sy();
+            current[5] = cur.rot(); current[6] = cur.skew();
+            MotionCurve.Keyframes keyframes;
+            long animStart;
+            if (!Objects.equals(el.animDef(), spec)) {
+                spec = el.animDef() != null ? el.animDef() : AnimationSpec.NONE;
+                keyframes = MotionCurve.keyframesOf(spec);
+                animStart = now;
+            } else {
+                keyframes = curve != null ? curve.keyframes() : null;
+                animStart = curve != null ? curve.animStartTime() : now;
             }
-
             syncBaseTargets(el);
-            this.targetOpacity = el.opacity();
-            this.targetTx = el.translateX();
-            this.targetTy = el.translateY();
-            this.targetSx = el.scaleX();
-            this.targetSy = el.scaleY();
-            this.targetRot = el.rotate();
-            this.targetSkew = el.skew();
-            this.targetColor = el.color();
-            this.targetBgColor = el.bgColor();
-
-            this.durationMs = el.transitionDuration();
-            this.delayMs = 0;
-            this.easing = EasingFunction.DEFAULT_EASING;
-            String propSpec = "all";
-            this.delayMs = el.transitionDelayMs();
-            if (el.transitionEasing() != null) this.easing = el.transitionEasing();
-            if (el.transitionProperty() != null) propSpec = el.transitionProperty();
-            this.transitionMask = parseTransitionPropertyMask(propSpec);
-
-            // transition-property に含まれるチャネルは現在値から補間し、含まれないチャネルは即座に目標値へスナップする
-            if ((this.transitionMask & AnimationSpec.CH_OPACITY) != 0) {
-                this.startOpacity = current.opacity();
-            } else {
-                this.startOpacity = this.targetOpacity;
-            }
-
-            if ((this.transitionMask & AnimationSpec.CH_TRANSFORM) != 0) {
-                this.startTx = current.tx();
-                this.startTy = current.ty();
-                this.startSx = current.sx();
-                this.startSy = current.sy();
-                this.startRot = current.rot();
-                this.startSkew = current.skew();
-            } else {
-                this.startTx = this.targetTx;
-                this.startTy = this.targetTy;
-                this.startSx = this.targetSx;
-                this.startSy = this.targetSy;
-                this.startRot = this.targetRot;
-                this.startSkew = this.targetSkew;
-            }
-
-            if ((this.transitionMask & AnimationSpec.CH_COLOR) != 0) {
-                this.startColor = current.color();
-            } else {
-                this.startColor = this.targetColor;
-            }
-
-            if ((this.transitionMask & AnimationSpec.CH_BG_COLOR) != 0) {
-                this.startBgColor = current.bgColor();
-            } else {
-                this.startBgColor = this.targetBgColor;
-            }
-
-            if (this.transitionMask == 0) {
-                this.durationMs = 0;
-            }
-            this.startTime = now;
+            curve = MotionCurve.retarget(el, current, cur.color(), cur.bgColor(), keyframes, animStart, now);
         }
 
         public AnimatedValues getInterpolatedValues(long now) {
-            float op, tx, ty, sx, sy, rot, skew;
-            int col, bgCol;
-
-            if (durationMs <= 0 || transitionMask == 0 || now >= startTime + delayMs + durationMs) {
-                op = targetOpacity; tx = targetTx; ty = targetTy;
-                sx = targetSx; sy = targetSy; rot = targetRot; skew = targetSkew;
-                col = targetColor; bgCol = targetBgColor;
-            } else if (now < startTime + delayMs) {
-                op = startOpacity; tx = startTx; ty = startTy;
-                sx = startSx; sy = startSy; rot = startRot; skew = startSkew;
-                col = startColor; bgCol = startBgColor;
-            } else {
-                float rawT = (float) (now - (startTime + delayMs)) / durationMs;
-                float t = EasingFunction.apply(rawT, easing);
-
-                op = lerp(startOpacity, targetOpacity, t);
-                tx = lerp(startTx, targetTx, t);
-                ty = lerp(startTy, targetTy, t);
-                sx = lerp(startSx, targetSx, t);
-                sy = lerp(startSy, targetSy, t);
-                rot = lerp(startRot, targetRot, t);
-                skew = lerp(startSkew, targetSkew, t);
-                col = lerpColor(startColor, targetColor, t);
-                bgCol = lerpColor(startBgColor, targetBgColor, t);
-            }
-
-            if (currentAnimDef != null && !currentAnimDef.frames.isEmpty() && currentAnimDef.animatedChannels != 0) {
-                float animPct = computeKeyframePct(currentAnimDef, now - animStartTime);
-                if (!Float.isNaN(animPct)) {
-                    AnimationSpec.Keyframe f0 = currentAnimDef.frames.getFirst();
-                    AnimationSpec.Keyframe f1 = currentAnimDef.frames.getLast();
-                    for (int i = 0; i < currentAnimDef.frames.size() - 1; i++) {
-                        AnimationSpec.Keyframe cur = currentAnimDef.frames.get(i);
-                        AnimationSpec.Keyframe next = currentAnimDef.frames.get(i + 1);
-                        if (animPct >= cur.pct() && animPct <= next.pct()) {
-                            f0 = cur;
-                            f1 = next;
-                            break;
-                        }
-                    }
-                    float span = f1.pct() - f0.pct();
-                    float rawLocalT = span > 0f ? Math.clamp((animPct - f0.pct()) / span, 0f, 1f) : 0f;
-                    float localT = EasingFunction.apply(rawLocalT, currentAnimDef.easing);
-
-                    // @keyframes で実際に宣言されたチャネルだけを上書きし、他のチャネルのトランジションを潰さない
-                    if ((currentAnimDef.animatedChannels & AnimationSpec.CH_OPACITY) != 0) {
-                        op = lerp(f0.op(), f1.op(), localT);
-                    }
-                    if ((currentAnimDef.animatedChannels & AnimationSpec.CH_TRANSFORM) != 0) {
-                        tx = lerp(f0.tx(), f1.tx(), localT);
-                        ty = lerp(f0.ty(), f1.ty(), localT);
-                        sx = lerp(f0.sx(), f1.sx(), localT);
-                        sy = lerp(f0.sy(), f1.sy(), localT);
-                        rot = lerp(f0.rot(), f1.rot(), localT);
-                        skew = lerp(f0.skew(), f1.skew(), localT);
-                    }
-                    if ((currentAnimDef.animatedChannels & AnimationSpec.CH_COLOR) != 0) {
-                        col = lerpColor(f0.color(), f1.color(), localT);
-                    }
-                    if ((currentAnimDef.animatedChannels & AnimationSpec.CH_BG_COLOR) != 0) {
-                        bgCol = lerpColor(f0.bgColor(), f1.bgColor(), localT);
-                    }
-                }
-            }
-
-            cachedValues.set(op, tx, ty, sx, sy, rot, skew, col, bgCol);
+            if (curve != null) curve.sample(now, cachedValues);
+            else cachedValues.set(baseOpacity, baseTx, baseTy, baseSx, baseSy, baseRot, baseSkew, baseColor, baseBgColor);
             cachedValues.clipData = this.clipData;
             cachedValues.radiusData = this.radiusData;
             cachedValues.rangeVal = this.rangeVal;
@@ -418,30 +191,5 @@ public class CssAnimator {
             cachedValues.circleColors = this.circleColors;
             return cachedValues;
         }
-
-        /**
-         * 現在のキーフレーム進行度（0〜100）。適用外（delay 中で backwards 無し、または終了後で forwards 無し）は {@code Float.NaN}。
-         * 計算は {@link AnimationTiming#progressPct} が持つ（再スタイルで動かす他のプロパティと共通）。
-         */
-        private static float computeKeyframePct(AnimationDef def, long elapsedFromStartMs) {
-            return AnimationTiming.progressPct(def.durationMs, def.delayMs, def.iterationCount, def.direction,
-                    def.fillMode, elapsedFromStartMs);
-        }
-
-        private static float lerp(float a, float b, float t) {
-            return a + (b - a) * t;
-        }
-
-        private static int lerpColor(int c1, int c2, float t) {
-            if (c1 == c2) return c1;
-            float a1 = ((c1 >>> 24) & 0xFF) / 255f, r1 = ((c1 >>> 16) & 0xFF) / 255f, g1 = ((c1 >>> 8) & 0xFF) / 255f, b1 = (c1 & 0xFF) / 255f;
-            float a2 = ((c2 >>> 24) & 0xFF) / 255f, r2 = ((c2 >>> 16) & 0xFF) / 255f, g2 = ((c2 >>> 8) & 0xFF) / 255f, b2 = (c2 & 0xFF) / 255f;
-            int a = Math.round(lerp(a1, a2, t) * 255f) & 0xFF;
-            int r = Math.round(lerp(r1, r2, t) * 255f) & 0xFF;
-            int g = Math.round(lerp(g1, g2, t) * 255f) & 0xFF;
-            int b = Math.round(lerp(b1, b2, t) * 255f) & 0xFF;
-            return (a << 24) | (r << 16) | (g << 8) | b;
-        }
     }
-
 }

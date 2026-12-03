@@ -8,8 +8,9 @@ import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
  *
  * <p>今の木は scroll（{@link ScrollTree}。スクロール・sticky・アンカー追従。M3d-3 で以前の {@code DynamicSceneState} を置き換えた）と
  * transform（{@link TransformTree}。今の姿勢。M3d-4）の 2 本。どちらも木の形は層の親子が表し、節の局所の値は層が 1 度だけ持つ
- * （{@link SceneLayer#transform}・{@link SceneLayer#clip}・{@link SceneLayer#effects}）。木が持つのはフレームの値だけ。effect の木は
- * 不透明度の補間を木の値にする M3d-5 で足す（今はフレームの値が無い。clip はフレームで動く値を持たない）。</p>
+ * （{@link SceneLayer#transform}・{@link SceneLayer#clip}・{@link SceneLayer#effects}）。木が持つのはフレームの値だけ。動いている変形と
+ * 不透明度（effect）の値は、論理の側が目標を渡した錨ごとの不変の曲線（{@link MotionFrame}。M3d-5）で、変形の木が持つ
+ * （{@link TransformTree#motion}。CSS の遷移は錨ごとに変形と不透明度を一緒に解くので、曲線は 1 つ）。clip はフレームで動く値を持たない。</p>
  *
  * <p>不変の値で、フレームをまたいで持つのは前のフレームの値と比べる読み手（描き直す範囲）だけ。プロセス共有の状態は持たない。</p>
  */
@@ -26,12 +27,18 @@ public final class PropertyTrees {
 
     /** スクロール量 {@code scroll}（null は全て 0）・ビューポートの大きさ {@code viewportW × viewportH} の、動いている層の無いフレームの木。 */
     public static PropertyTrees of(ScrollOffsets scroll, float viewportW, float viewportH) {
-        return of(scroll, viewportW, viewportH, null);
+        return new PropertyTrees(new ScrollTree(scroll, viewportW, viewportH), TransformTree.STATIC);
     }
 
-    /** {@link #of(ScrollOffsets, float, float)} に、動いている層の今の姿勢の読み口 {@code moving}（null は無し）を足したフレームの木。 */
-    public static PropertyTrees of(ScrollOffsets scroll, float viewportW, float viewportH, TransformTree.Moving moving) {
-        return new PropertyTrees(new ScrollTree(scroll, viewportW, viewportH), TransformTree.of(moving));
+    /** scroll の木（スクロール量 {@code scroll}・ビューポート）と変形の木 {@code transform}（null は静的な木）の木。 */
+    public static PropertyTrees of(ScrollOffsets scroll, float viewportW, float viewportH, TransformTree transform) {
+        return new PropertyTrees(new ScrollTree(scroll, viewportW, viewportH), transform != null ? transform : TransformTree.STATIC);
+    }
+
+    /** 同じ scroll の木で、変形の木を {@code transform} に替えた木。 */
+    public PropertyTrees withTransform(TransformTree transform) {
+        TransformTree t = transform != null ? transform : TransformTree.STATIC;
+        return t == this.transform ? this : new PropertyTrees(scroll, t);
     }
 
     /** {@code props} が null なら、シーン {@code scene} の根の大きさをビューポートにした、スクロールしていないフレームの木。 */

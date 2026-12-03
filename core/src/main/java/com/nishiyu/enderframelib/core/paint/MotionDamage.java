@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 import java.util.List;
@@ -41,30 +42,30 @@ final class MotionDamage implements SceneTraversal.Visitor {
     void at(long now) { this.now = now; }
 
     /**
-     * 項目（自分の補間の状態 {@code st}・親の錨 {@code parent}）を動かしている補間の状態: 自分の補間が今動いていればそれ、そうでなければ今動いている
-     * 一番近い祖先の錨の補間（祖先の補間は色も子孫へ引き継ぐので種類を問わない）。動いていなければ null。
+     * 項目（自分の補間が止まる時刻 {@code ownUntil}・親の錨 {@code parent}）を動かしている補間が止まる時刻: 自分の補間が今動いていればそれ、
+     * そうでなければ今動いている一番近い祖先の錨の補間（祖先の補間は色も子孫へ引き継ぐので種類を問わない）。動いていなければ {@link #NO_CAUSE}。
      */
-    CssAnimator.AnimState cause(CssAnimator.AnimState st, WalkAnchor parent) {
-        if (st != null && st.isActiveAt(now)) return st;
-        return movingAt(parent, 0) ? parent.cause : null;
+    long cause(long ownUntil, WalkAnchor parent) {
+        if (now < ownUntil) return ownUntil;
+        return movingAt(parent, 0) ? parent.causeUntil : NO_CAUSE;
     }
 
-    /** 錨 {@code a} か祖先の錨の補間が今動いているか（錨ごとに 1 度だけ求めて錨に書く。補間を宣言した錨だけ状態を引く）。 */
+    /** 動かす補間が無い（{@link #cause}）。 */
+    static final long NO_CAUSE = Long.MIN_VALUE;
+
+    /** 錨 {@code a} か祖先の錨の補間が今動いているか（錨ごとに 1 度だけ求めて錨に書く。錨の曲線は property tree の動いている値から引く）。 */
     private boolean movingAt(WalkAnchor a, int depth) {
         if (a == null) return false;
         if (a.motion != 0) return a.motion == MOVING;
         if (depth > 1024) return false; // 親子が輪になっている（姿勢と同じく止める）
-        PaintItem el = a.item;
-        if (el.transitionDuration() > 0 || (el.animDef() != null && !el.animDef().isEmpty())) {
-            CssAnimator.AnimState st = poses.state(a);
-            if (st.isActiveAt(now)) {
-                a.cause = st;
-                a.motion = MOVING;
-                return true;
-            }
+        MotionCurve c = poses.curve(a); // property tree の動いている値（論理の側が目標を渡した錨だけ）
+        if (c != null && c.activeAt(now)) {
+            a.causeUntil = c.until();
+            a.motion = MOVING;
+            return true;
         }
         if (movingAt(a.parent, depth + 1)) {
-            a.cause = a.parent.cause;
+            a.causeUntil = a.parent.causeUntil;
             a.motion = MOVING;
             return true;
         }
@@ -102,7 +103,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
     public void item(OpItem el, WalkAnchor parent, boolean mask) {
         if (damage.full() || (exclude != null && exclude.test(el))) return;
         CssAnimator.AnimState st = CssAnimator.stateFor(anims, el, now);
-        if (cause(st, parent) == null) return;
+        if (cause(st.activeUntil(), parent) == NO_CAUSE) return;
         Resolved r = poses.item(el, parent, st.getInterpolatedValues(now));
         if (r.opacity() <= 0.005f) return; // 今は描かない（前に描いた範囲は前の走査の記録が足す）
         if (spreads(r.groups())) {

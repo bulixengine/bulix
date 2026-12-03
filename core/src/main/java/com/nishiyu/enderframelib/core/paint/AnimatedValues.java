@@ -13,7 +13,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public class AnimatedValues {
+/** 補間の値（{@link com.nishiyu.enderframelib.core.paint.scene.MotionCurve#sample} の受け手）。 */
+public class AnimatedValues implements com.nishiyu.enderframelib.core.paint.scene.MotionCurve.Sink {
     public float[] clipData;
     public float[] radiusData;
     public float rangeVal, rangeMin, rangeMax, circleThickness;
@@ -34,6 +35,7 @@ public class AnimatedValues {
     }
 
     /** {@link #set(float, float, float, float, float, float, int, int)} に skewX（度）を足したもの。 */
+    @Override
     public void set(float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bgCol) {
         set(op, tx, ty, sx, sy, rot, col, bgCol);
         this.skew = skew;

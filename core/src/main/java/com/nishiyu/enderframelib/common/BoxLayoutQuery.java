@@ -25,9 +25,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
-    /** 動いている層の今の姿勢の読み口（補間の途中など。無ければ層の静的な変形。当たり判定と同じ変形の木の値）。 */
+    /** 今のフレームの変形の木（動いている錨の曲線と利用者の平行移動。当たり判定と同じ値。無ければ静的な木）。 */
     @Nullable
-    private final TransformTree.Moving moving;
+    private final java.util.function.Supplier<TransformTree> transforms;
     /** {@code scroll-behavior: smooth} の箱へのスクロールを減速して進める先（無ければ即時）。 */
     @Nullable
     private final SmoothScrolls smooth;
@@ -44,12 +44,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
         this(scrollState, onScrollChanged, null, null);
     }
 
-    /** @param moving 動いている層の今の姿勢（当たり判定と同じ変形の木の値。補間の途中の {@code transform} を境界の矩形に入れる） */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable TransformTree.Moving moving,
+    /** @param transforms 今のフレームの変形の木（当たり判定と同じ値。補間の途中の {@code transform} を境界の矩形に入れる） */
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable java.util.function.Supplier<TransformTree> transforms,
                           @Nullable SmoothScrolls smooth) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
-        this.moving = moving;
+        this.transforms = transforms;
         this.smooth = smooth;
     }
 
@@ -89,7 +89,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /** 今のスクロール量とビューポートと動いている姿勢のフレームの木。 */
     private PropertyTrees properties() {
-        return PropertyTrees.of(scrollState.offsets(), viewportW, viewportH, moving);
+        return PropertyTrees.of(scrollState.offsets(), viewportW, viewportH, transforms != null ? transforms.get() : null);
     }
 
     private static boolean positioned(SceneLocation box) {

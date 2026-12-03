@@ -31,6 +31,12 @@ public final class SceneHitTest {
      * 当たり判定の入力コンテキスト（スレッドローカルや静的状態を持たない）。ビューが持ち回す前提で、作業用の値
      * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。
      */
+    /** 動いている節の列から求めた、直近のシーンの層（{@link Context#moving}。不変の組を 1 つの参照で差し替える）。 */
+    static final class MovingMemo {
+        record Entry(DisplayScene scene, MovingLayers layers) { }
+        volatile Entry last;
+    }
+
     public static final class Context {
         public final PropertyTrees properties;
         public final AlphaHitTest alphaHitTest;
@@ -38,20 +44,37 @@ public final class SceneHitTest {
         public final boolean allowCull;
         /** いま補間が動いている節の番号（M3b-4.26。ここから根まではカリングで飛ばさない。宣言だけでは外さない）。 */
         final int[] movingNodes;
+        /** {@link #movingNodes} から求めた直近のシーンの層（同じ節の列の文脈どうしで共有する）。 */
+        private final MovingMemo movingMemo;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
         private Context(PropertyTrees properties, AlphaHitTest alphaHitTest,
-                        Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
+                        Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes, MovingMemo movingMemo) {
             this.properties = properties;
             this.alphaHitTest = alphaHitTest;
             this.accept = accept;
             this.allowCull = allowCull;
             this.movingNodes = movingNodes != null ? movingNodes : NO_NODES;
+            this.movingMemo = movingMemo != null ? movingMemo : new MovingMemo();
         }
 
-        /** シーン {@code scene} の、動いている節から根までの層（問いごとに引く）。 */
+        /**
+         * シーン {@code scene} の、動いている節から根までの層。シーンの実体を鍵にした 1 層の記憶（計画書 §2.3）で、問いごと・スクロールで
+         * 作り直した文脈ごとには求め直さない（以前は当たり判定のたびに根までの道をたどっていた）。
+         */
         MovingLayers moving(DisplayScene scene) {
-            return movingNodes.length == 0 ? MovingLayers.NONE : MovingLayers.of(scene, movingNodes, movingNodes.length);
+            if (movingNodes.length == 0) return MovingLayers.NONE;
+            MovingMemo.Entry e = movingMemo.last;
+            if (e == null || e.scene() != scene) {
+                e = new MovingMemo.Entry(scene, MovingLayers.of(scene, movingNodes, movingNodes.length));
+                movingMemo.last = e;
+            }
+            return e.layers();
+        }
+
+        /** 同じ動いている節の列（と、そこから求めた層の記憶）のまま、フレームの木と受け手を替えた文脈。 */
+        public Context with(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
+            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes, movingMemo);
         }
 
         public PropertyTrees properties() { return properties; }
@@ -72,18 +95,18 @@ public final class SceneHitTest {
         }
 
         public static Context of(PropertyTrees properties) {
-            return new Context(properties, null, null, true, NO_NODES);
+            return new Context(properties, null, null, true, NO_NODES, null);
         }
 
         /** 動いている節の無い文脈（変形の木の動いている姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
         public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, alphaHitTest, accept, allowCull, NO_NODES);
+            return new Context(properties, alphaHitTest, accept, allowCull, NO_NODES, null);
         }
 
         /** 補間の姿勢で答える文脈（{@code movingNodes} はいま補間が動いている節の番号。M3b-4.26）。 */
         public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept,
                                  boolean allowCull, int[] movingNodes) {
-            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes);
+            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes, null);
         }
     }
 
@@ -97,7 +120,7 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(visitedChunksOut);
         try {
@@ -113,8 +136,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
-                : new Context(dyn, null, null, false, NO_NODES);
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes, ctx.movingMemo))
+                : new Context(dyn, null, null, false, NO_NODES, null);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene.root, pixelX, pixelY, s);
@@ -133,7 +156,7 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
@@ -150,7 +173,7 @@ public final class SceneHitTest {
         if (scene == null || target == null) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {

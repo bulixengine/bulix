@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.common.TestMotion;
+
 import com.nishiyu.enderframelib.common.Document;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
@@ -296,21 +298,12 @@ class SceneHitTestTest {
         Compiled c = new Compiled(
                 "<div id='box' style='position:absolute;left:0;top:0;width:50px;height:50px;background:#f00;transform:translateX(10px)'></div>",
                 W, H);
-        TransformTree.Moving override = (layer, out6) -> {
-            if (layer.node != null && "box".equals(layer.node.key())) {
-                out6[0] = 150f;
-                out6[1] = 20f;
-                out6[2] = 1f;
-                out6[3] = 1f;
-                out6[4] = 0f;
-                out6[5] = 0f;
-                return true;
-            }
-            return false;
-        };
-        PropertyTrees dyn = PropertyTrees.of(null, W, H, override); // 動いている姿勢は変形の木の値（M3d-4）
+        SceneLayer box = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "box").layer();
+        // 動いている姿勢は変形の木の値（論理の側が渡す錨の曲線。M3d-4・M3d-5）
+        PropertyTrees dyn = PropertyTrees.of(null, W, H, TransformTree.of(TestMotion.poses(Map.of(box, new float[]{150f, 20f, 1f, 1f, 0f, 0f})), null, 0L));
         // 上書きは補間の姿勢: 動いている節として渡す（M3b-4.26。動いている節から根まではカリングで飛ばさない）
-        int[] moving = {SceneQuery.locateById(c.scene, dyn, "box").nodeId()};
+        int[] moving = dyn.transform.motion().movingNodes(0L);
+        assertArrayEquals(new int[]{box.node.paintHandle()}, moving, "曲線が動いている節");
         SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, null, true, moving);
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 35, 25), "静的位置 (10..60, 0..50) には当たらない");
         assertEquals("box", hitKey(SceneHitTest.hitTest(c.scene, ctx, 175, 45)), "上書き後の位置 (150..200, 20..70) に当たる");
@@ -344,14 +337,9 @@ class SceneHitTestTest {
                         + "  <div id='badge' style='position:relative;z-index:10;width:80px;height:30px;transform:translate(200px,200px)'></div>"
                         + "  <div style='height:600px'></div>"
                         + "</div>", W, H);
-        TransformTree.Moving override = (layer, out6) -> {
-            if (layer.node != null && "badge".equals(layer.node.key())) {
-                out6[0] = 500f; out6[1] = 500f; out6[2] = 1f; out6[3] = 1f; out6[4] = 0f; out6[5] = 0f;
-                return true;
-            }
-            return false;
-        };
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, override), null, null, true);
+        SceneLayer badge = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "badge").layer();
+        TransformTree moved = TransformTree.of(TestMotion.poses(Map.of(badge, new float[]{500f, 500f, 1f, 1f, 0f, 0f})), null, 0L);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, moved), null, null, true);
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 60, 60);
         assertFalse(containers.isEmpty(), "Z パスの逆変換で共有座標が壊れず scroller が返る");
         assertEquals("scroller", containers.getFirst().baseId());

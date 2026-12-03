@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.common.BoxLayoutQuery;
 import com.nishiyu.enderframelib.common.Document;
+import com.nishiyu.enderframelib.common.TestMotion;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
@@ -75,11 +76,8 @@ class TransformTreeTest {
         assertTrue(still.transform.local(inner, pose));
         assertEquals(1.2f, pose[2], 1e-6f, "静的な変形");
         assertFalse(still.transform.local(side, pose), "変形も動きも無い層");
-        PropertyTrees moving = PropertyTrees.of(null, W, H, (layer, out6) -> {
-            if (layer != inner) return false;
-            out6[0] = 5f; out6[1] = 6f; out6[2] = 2f; out6[3] = 3f; out6[4] = 0f; out6[5] = 0f;
-            return true;
-        });
+        PropertyTrees moving = PropertyTrees.of(null, W, H,
+                TransformTree.of(TestMotion.poses(Map.of(inner, new float[]{5f, 6f, 2f, 3f, 0f, 0f})), null, 0L));
         assertTrue(moving.transform.local(inner, pose));
         assertArrayEquals(new float[]{5f, 6f, 2f, 3f, 0f, 0f, inner.transform.originX(), inner.transform.originY()}, pose, 1e-6f);
     }
@@ -93,25 +91,27 @@ class TransformTreeTest {
         Compiled c = compile(DOC);
         Random r = new Random(11);
         Map<String, float[]> poses = new HashMap<>();
-        TransformTree.Moving moving = (layer, out6) -> {
-            float[] p = layer.node != null ? poses.get(layer.node.getAttribute("id")) : null;
-            if (p == null) return false;
-            System.arraycopy(p, 0, out6, 0, 6);
-            return true;
-        };
+        PropertyTrees still = PropertyTrees.of(null, W, H);
+        Map<String, SceneLayer> layers = new HashMap<>();
+        for (String id : new String[]{"outer", "mid", "inner"}) layers.put(id, SceneQuery.locateById(c.scene, still, id).layer());
+        TransformTree[] tree = {TransformTree.STATIC};
         ScrollState scroll = new ScrollState();
-        BoxLayoutQuery cssom = new BoxLayoutQuery(scroll, () -> { }, moving, null);
+        BoxLayoutQuery cssom = new BoxLayoutQuery(scroll, () -> { }, () -> tree[0], null);
         cssom.update(c.scene, null, W, H);
-        PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, moving);
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, null, false); // 動いている姿勢が包含矩形の外へ出てもカリングしない
         int checked = 0;
         for (int round = 0; round < 100; round++) {
             poses.clear();
+            Map<SceneLayer, float[]> byLayer = new HashMap<>();
             for (String id : new String[]{"outer", "mid", "inner"}) {
                 if (r.nextInt(4) == 0) continue; // 動いていない層（静的な変形か、変形無し）を混ぜる
-                poses.put(id, new float[]{r.nextFloat() * 60 - 30, r.nextFloat() * 60 - 30, 0.7f + r.nextFloat() * 0.6f,
-                        0.7f + r.nextFloat() * 0.6f, r.nextFloat() * 90 - 45, r.nextFloat() * 20 - 10});
+                float[] p = {r.nextFloat() * 60 - 30, r.nextFloat() * 60 - 30, 0.7f + r.nextFloat() * 0.6f,
+                        0.7f + r.nextFloat() * 0.6f, r.nextFloat() * 90 - 45, r.nextFloat() * 20 - 10};
+                poses.put(id, p);
+                byLayer.put(layers.get(id), p);
             }
+            tree[0] = TransformTree.of(TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（M3d-5）
+            PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, tree[0]);
+            SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, null, false); // 動いている姿勢が包含矩形の外へ出てもカリングしない
             cssom.invalidateDynamic();
             for (String id : new String[]{"inner", "mid"}) {
                 float[] rect = cssom.boundingRect(c.el(id));

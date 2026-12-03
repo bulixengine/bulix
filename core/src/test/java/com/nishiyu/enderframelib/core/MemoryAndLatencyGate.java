@@ -100,6 +100,9 @@ public final class MemoryAndLatencyGate {
             {"card-grid-3000", "scroll", "40", "200"},
             // デモの CatalogApp で測った形（M3b-4.27）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
             {"card-grid-3000", "scrolllive", "60", "300"},
+            // 変形と不透明度の補間だけが動くフレーム（M3d-5）: 見える 24 枚のカードの遷移を 20 フレームごとに替え、間のフレームは論理の側が渡した
+            // 錨の曲線を走査器がフレームの時刻で引くだけ（シーンは作り直さない）。描画まで含めた 1 フレーム
+            {"card-grid-3000", "animate", "60", "300"},
             // 断片の挿入（M5-7）: 偶数のフレームで 1,000 個の子を持つ DocumentFragment を 1 回で挿入し（台帳・記録・無効化は 1 組）、
             // 奇数のフレームで 1 つずつ外す。1 フレームは 2 つの平均
             {"large-list-8000", "fragment", "40", "80"},
@@ -108,7 +111,7 @@ public final class MemoryAndLatencyGate {
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited");
+    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited", "animate");
     /** 旧版の子 JVM が知らない文書（{@code -Pgate.base} の交互 A/B から外す）。 */
     private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-"); }
 
@@ -330,6 +333,10 @@ public final class MemoryAndLatencyGate {
         }
     }
 
+    /** {@code animate} の場面のカードの 2 つの姿勢（変形と不透明度を 0.3 秒で補間する）。 */
+    private static final String ANIMATE_OFF = "transition:transform .3s linear,opacity .3s linear";
+    private static final String ANIMATE_ON = ANIMATE_OFF + ";transform:translateY(-6px) rotate(2deg);opacity:.75";
+
     static boolean step(String scenario, StandaloneHost[] view, RenderBackend backend,
                         ScenarioTarget t, long[] now, int i, String html, boolean forceFull) {
         StandaloneHost v = view[0];
@@ -365,6 +372,12 @@ public final class MemoryAndLatencyGate {
                 }
             }
             case "scrolllive" -> t.live.step(v, backend, i);
+            case "animate" -> {
+                if (i % 20 == 0) {
+                    String style = ((i / 20) & 1) == 0 ? ANIMATE_ON : ANIMATE_OFF;
+                    for (int k = 1; k <= 24; k++) ((HtmlElement) v.root().getNodeById("item-" + k)).setAttribute("style", style);
+                }
+            }
             case "resizeexact" -> v.ui().recomputeLayout(VIEWPORT_W - (i & 1), VIEWPORT_H);
             case "scroll" -> {
                 // 点の下のスクロールコンテナ（内側の #scroller か文書）を 1 段下へ。端に着いたら先頭へ戻す

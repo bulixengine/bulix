@@ -6,7 +6,7 @@
 # 増やさない。減ったら下げる（-Dratchet.update=true で現在値へ書き直す）。
 api/ui/UI.java | 0 | 132 | 1 | 0
 core/raster/canvas/CanvasRenderingContext2D.java | 0 | 107 | 0 | 0
-core/paint/CssAnimator.java | 44 | 0 | 0 | 0
+core/paint/CssAnimator.java | 9 | 0 | 0 | 0
 core/css/Selector.java | 32 | 0 | 0 | 0
 core/dom/InteractionState.java | 8 | 0 | 0 | 0
 common/InputSessionState.java | 16 | 0 | 0 | 0
