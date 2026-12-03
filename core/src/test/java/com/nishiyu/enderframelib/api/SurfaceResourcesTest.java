@@ -129,6 +129,33 @@ class SurfaceResourcesTest {
         }
     }
 
+    /** ローカルのファイルの画像は {@code localImages} で渡したディレクトリの下だけ読む。既定では読まない（M6g ⑥・決定 BO）。 */
+    @Test
+    void localImagesAreReadOnlyBelowTheGivenDirectory(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path root = Files.createDirectories(dir.resolve("root"));
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < 4; i++) img.setRGB(i % 2, i / 2, 0xFFFF0000);
+        javax.imageio.ImageIO.write(img, "png", root.resolve("a.png").toFile());
+        javax.imageio.ImageIO.write(img, "png", dir.resolve("outside.png").toFile());
+        String abs = root.resolve("a.png").toAbsolutePath().toString().replace('\\', '/');
+
+        int on = render(EnderEngine.html(imgPage("a.png")).size(40, 40).clearColor(0xFFFFFFFF).localImages(root))[10 * 40 + 10];
+        assertEquals(255, red(on));
+        assertEquals(0, green(on), "相対パスは基準のディレクトリから引く");
+        int absOn = render(EnderEngine.html(imgPage(abs)).size(40, 40).clearColor(0xFFFFFFFF).localImages(root))[10 * 40 + 10];
+        assertEquals(0, green(absOn), "基準の下の絶対パスも読む");
+
+        int off = render(EnderEngine.html(imgPage(abs)).size(40, 40).clearColor(0xFFFFFFFF))[10 * 40 + 10];
+        assertEquals(255, green(off), "既定ではローカルのファイルを読まない（背景の白のまま）");
+        int webOff = render(EnderEngine.html(imgPage(abs)).size(40, 40).clearColor(0xFFFFFFFF).webImages(true))[10 * 40 + 10];
+        assertEquals(255, green(webOff), "HTTP を許してもローカルのファイルは読まない");
+        int outside = render(EnderEngine.html(imgPage("../outside.png")).size(40, 40).clearColor(0xFFFFFFFF).localImages(root))[10 * 40 + 10];
+        assertEquals(255, green(outside), "基準の外は読まない");
+
+        assertThrows(IllegalArgumentException.class, () -> EnderEngine.html("x").localImages(root.resolve("a.png")));
+        assertThrows(NullPointerException.class, () -> EnderEngine.html("x").localImages(null));
+    }
+
     @Test
     void imageSourceBuilderRejectsNull() {
         assertThrows(NullPointerException.class, () -> EnderEngine.html("x").images(null));

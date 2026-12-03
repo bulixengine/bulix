@@ -5,7 +5,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 画像（{@code <img src>}・{@code background-image}）の出所をホストが差し込む窓口。引けなければ {@code null} を返すと、
- * エンジンの既定の解決（{@code data:}・ローカルファイル・クラスパス、{@link EnderEngine.Builder#webImages} なら HTTP）へ回る。
+ * エンジンの既定の解決（{@code data:}・クラスパス、{@link EnderEngine.Builder#localImages} ならその下のローカルファイル、
+ * {@link EnderEngine.Builder#webImages} なら HTTP）へ回る。
  * 描画のたびに呼ばれうるので、結果は呼び出し側で覚えておくこと。
  */
 @FunctionalInterface

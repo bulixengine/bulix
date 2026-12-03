@@ -14,7 +14,7 @@ public interface EnginePlatform {
     record Spec(String html, int width, int height, float devicePixelRatio, int clearColor,
                 EnderEngine.Target target, @Nullable PixelSink sink,
                 java.util.List<SurfaceFont> fonts, boolean systemFonts,
-                @Nullable ImageSource images, boolean webImages,
+                @Nullable ImageSource images, boolean webImages, @Nullable java.nio.file.Path localImages,
                 GpuApi gpuApi, @Nullable HostGpu hostGpu,
                 @Nullable java.util.function.Function<String, String> i18n,
                 @Nullable java.util.function.Function<String, String> resources,

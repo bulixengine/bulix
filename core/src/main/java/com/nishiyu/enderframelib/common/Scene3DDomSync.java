@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
+import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
 import com.nishiyu.enderframelib.core.raster.ImageDecoder;
 import com.nishiyu.enderframelib.core.scene3d.BlendMode3D;
@@ -19,7 +20,6 @@ import com.nishiyu.enderframelib.core.scene3d.Texture3D;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -461,11 +461,7 @@ public final class Scene3DDomSync {
     /** {@code data:…;base64,…} か {@code classpath:}・{@code /} から始まるクラスパス資源。それ以外（ネットワーク・ファイル）は読まない。 */
     static byte[] bytes(String src) {
         try {
-            if (src.startsWith("data:")) {
-                int comma = src.indexOf(',');
-                if (comma < 0 || !src.substring(0, comma).endsWith(";base64")) return null;
-                return Base64.getMimeDecoder().decode(src.substring(comma + 1));
-            }
+            if (DataUri.is(src)) return DataUri.isBase64(src) ? DataUri.decode(src) : null; // 復号の前に長さで断る（M6g ⑤）
             if (src.startsWith("classpath:") || src.startsWith("/")) {
                 String path = src.startsWith("classpath:") ? src.substring(10) : src;
                 try (InputStream in = Scene3DDomSync.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {

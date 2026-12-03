@@ -22,10 +22,31 @@ public final class AwtImageDecoder implements ImageDecoder {
 
     @Override
     public DecodedBitmap decode(byte[] bytes) throws IOException {
-        BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
-        if (img == null) return null;
-        int w = img.getWidth(), h = img.getHeight();
-        return new DecodedBitmap(w, h, img.getRGB(0, 0, w, h, null, 0, w));
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            if (in == null) return null;
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) return null;
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                // ヘッダの寸法だけを読んで、画素を確保する前に断る（ImageIO.read は先に全部を復号する）
+                if (!headerFits(reader)) return null;
+                BufferedImage img = reader.read(0);
+                int w = img.getWidth(), h = img.getHeight();
+                return new DecodedBitmap(w, h, img.getRGB(0, 0, w, h, null, 0, w));
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    /** 1 枚目の寸法が {@link Pixmap#fits} の内か。ヘッダが読めない（壊れた・寸法が負や桁あふれ）なら false。 */
+    private static boolean headerFits(ImageReader reader) {
+        try {
+            return Pixmap.fits(reader.getWidth(0), reader.getHeight(0));
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     @Override
@@ -43,11 +64,18 @@ public final class AwtImageDecoder implements ImageDecoder {
             int w = screen[0], h = screen[1];
             // 論理画面の記載が無いときは先頭フレームの大きさに合わせる
             if (w <= 0 || h <= 0) {
-                BufferedImage first = reader.read(0);
-                w = first.getWidth();
-                h = first.getHeight();
+                w = reader.getWidth(0);
+                h = reader.getHeight(0);
             }
-            if (w > Pixmap.MAX_DIMENSION || h > Pixmap.MAX_DIMENSION || (long) w * h * count > maxTotalPixels) return null;
+            if (!Pixmap.fits(w, h) || (long) w * h * count > maxTotalPixels) return null;
+            // フレームの寸法もヘッダだけで確かめる（論理画面より大きいと名乗るフレームで確保が膨らまないように）
+            long framePixels = 0;
+            for (int i = 0; i < count; i++) {
+                int fw = reader.getWidth(i), fh = reader.getHeight(i);
+                if (!Pixmap.fits(fw, fh)) return null;
+                framePixels += (long) fw * fh;
+            }
+            if (framePixels > maxTotalPixels) return null;
 
             List<GifFrame> frames = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {

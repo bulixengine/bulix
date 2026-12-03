@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.paint.PaintServices;
 import com.nishiyu.enderframelib.core.paint.RasterPainting;
 import com.nishiyu.enderframelib.core.media.NativeVideoApi;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
+import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.net.MediaUrls;
 import com.nishiyu.enderframelib.core.raster.GifAnimation;
 import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
@@ -23,7 +24,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -67,10 +67,21 @@ public interface ImageProvider {
 
     /**
      * 既定の解決。次を引く: {@code raster:}（{@link RasterImageStore}）・{@code data:} の SVG と PNG/JPEG/GIF・
-     * {@code file:} とローカルパス・クラスパス（{@code classpath:} か先頭 {@code /}）。HTTP は引かない（{@link #web()} を使う）。
+     * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
+     * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。M6g ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
      */
     static ImageProvider standard() {
         return Standard.INSTANCE;
+    }
+
+    /**
+     * {@link #standard()} に加えて、{@code directory} の下にあるローカルのファイルを読む。相対パスは {@code directory} からの相対で、
+     * {@code file:} と絶対パスは {@code directory} の下にあるときだけ（{@code ..}・シンボリックリンクで外へ出るものは読まない）。
+     *
+     * @throws IllegalArgumentException {@code directory} がディレクトリでない
+     */
+    static ImageProvider standard(Path directory) {
+        return new Standard(null, LocalFiles.root(directory));
     }
 
     /**
@@ -82,14 +93,24 @@ public interface ImageProvider {
         return new Web(false);
     }
 
+    /** {@link #web()} に加えて、{@code directory} の下のローカルのファイルを読む（{@link #standard(Path)} と同じ規則）。 */
+    static Web web(Path directory) {
+        return new Web(false, directory);
+    }
+
     /** {@link #web()} の実体。{@link #fetcher()} で取得の進み具合を見られる。 */
     final class Web implements ImageProvider {
         private final HttpImageFetcher fetcher;
         private final Standard delegate;
 
         public Web(boolean allowPrivate) {
+            this(allowPrivate, null);
+        }
+
+        /** {@code localDirectory} が null ならローカルのファイルは読まない。 */
+        public Web(boolean allowPrivate, Path localDirectory) {
             fetcher = new HttpImageFetcher(allowPrivate);
-            delegate = new Standard(fetcher);
+            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory));
         }
 
         public HttpImageFetcher fetcher() {
@@ -131,12 +152,14 @@ public interface ImageProvider {
     }
 
     final class Standard implements ImageProvider {
-        static final Standard INSTANCE = new Standard(null);
+        static final Standard INSTANCE = new Standard(null, null);
         private static final int MAX_CACHE = 128;
         private static final Image MISSING = new Image(new Pixmap(0, 0), 0, 0);
         private final Map<String, Image> decoded = new ConcurrentHashMap<>();
 
         private final HttpImageFetcher remote;
+        /** ローカルのファイルを読む基準のディレクトリ（実パス）。null なら読まない。 */
+        private final Path localRoot;
         volatile java.util.function.LongSupplier clock = System::currentTimeMillis;
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile java.util.function.Supplier<NativeVideoApi> nativeVideo =
@@ -149,8 +172,9 @@ public interface ImageProvider {
         });
         private static final GifAnimation.Player NOT_GIF = new GifAnimation.Player(GifAnimation.single());
 
-        private Standard(HttpImageFetcher remote) {
+        private Standard(HttpImageFetcher remote, Path localRoot) {
             this.remote = remote;
+            this.localRoot = localRoot;
         }
 
         boolean hasAnimation() {
@@ -295,14 +319,7 @@ public interface ImageProvider {
         }
 
         private byte[] readBytes(String src) throws IOException {
-            if (src.startsWith("data:")) {
-                int comma = src.indexOf(',');
-                if (comma < 0) return null;
-                String head = src.substring(5, comma);
-                String body = src.substring(comma + 1);
-                return head.endsWith(";base64") ? Base64.getMimeDecoder().decode(body)
-                        : java.net.URLDecoder.decode(body.replace("+", "%2B"), StandardCharsets.UTF_8).getBytes(StandardCharsets.UTF_8);
-            }
+            if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
             if (isHttp(src)) {
                 if (remote == null) return null;
                 byte[] got = remote.get(src);
@@ -313,11 +330,11 @@ public interface ImageProvider {
                 try (InputStream in = ImageProvider.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {
                     if (in != null) return in.readAllBytes();
                 }
-                // Linux / macOS の絶対パス（/tmp/a.gif など）も "/" で始まるので、リソースが無ければ実ファイルとして読む
+                // Linux / macOS の絶対パス（/tmp/a.gif など）も "/" で始まるので、リソースが無ければ実ファイルとして読む（基準の下だけ）
                 if (src.startsWith("classpath:")) return null;
             }
-            Path path = src.startsWith("file:") ? Path.of(java.net.URI.create(src)) : Path.of(src);
-            return Files.isRegularFile(path) ? Files.readAllBytes(path) : null;
+            Path path = LocalFiles.resolve(localRoot, src);
+            return path == null ? null : Files.readAllBytes(path);
         }
     }
 }
