@@ -107,11 +107,12 @@ public final class StandaloneViewer {
 
         String html = load(source);
         FontSources fonts = installFonts(source);
+        ImageProvider.Web images = imagesFor(source);
         if (png != null) {
             StandaloneHost view = new StandaloneHost(html, w, h);
             setup.accept(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
-                cpu.images(ImageProvider.web()); // <scene-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
+                cpu.images(images); // <scene-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
                 long t0 = System.currentTimeMillis();
                 view.frame(t0, cpu, true);
                 // http の @font-face は取れてから描き直す（最大 5 秒待つ）
@@ -129,7 +130,7 @@ public final class StandaloneViewer {
             System.out.println("wrote " + png);
             return;
         }
-        run(html, w, h, resizable, fonts, setup);
+        run(html, w, h, resizable, fonts, images, setup);
     }
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
@@ -139,7 +140,7 @@ public final class StandaloneViewer {
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
     public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
-        run(html, w, h, resizable, installFonts(""), setup);
+        run(html, w, h, resizable, installFonts(""), ImageProvider.web(), setup);
     }
 
     /**
@@ -151,6 +152,18 @@ public final class StandaloneViewer {
         com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontReader(fonts));
         CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
         return fonts;
+    }
+
+    /**
+     * 画像の読み方。開いたのがローカルの HTML なら、そのディレクトリの下のファイルの画像を読む（相対パスはそこからの相対）。
+     * それ以外はローカルのファイルを読まない（M6g ⑥・決定 BO）。
+     */
+    static ImageProvider.Web imagesFor(String source) {
+        if (source.isEmpty() || "about:blank".equalsIgnoreCase(source) || source.startsWith("http://") || source.startsWith("https://")) {
+            return ImageProvider.web();
+        }
+        Path dir = Path.of(source).toAbsolutePath().getParent();
+        return dir == null ? ImageProvider.web() : ImageProvider.web(dir);
     }
 
     static String load(String source) throws Exception {
@@ -168,8 +181,8 @@ public final class StandaloneViewer {
         return Files.readString(Path.of(source), StandardCharsets.UTF_8);
     }
 
-    private static void run(String html, int w, int h, boolean resizable, FontSources fonts, java.util.function.Consumer<StandaloneHost> setup) {
-        ImageProvider.Web images = ImageProvider.web();
+    private static void run(String html, int w, int h, boolean resizable, FontSources fonts, ImageProvider.Web images,
+                            java.util.function.Consumer<StandaloneHost> setup) {
         try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(w, h, 1f, true, "EnderFrameLib", resizable)) {
             StandaloneHost view = new StandaloneHost(html, w, h).images(images);
             gl.images(images).clearColor(0xFFFFFFFF);

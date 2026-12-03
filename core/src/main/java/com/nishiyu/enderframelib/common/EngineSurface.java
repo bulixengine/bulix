@@ -144,7 +144,9 @@ public final class EngineSurface implements WebViewSurface {
 
     /** 画像の読み方。差し込みがあれば先に引き、無ければ既定（HTTP を許すなら取得つき）。 */
     private static ImageProvider imagesFor(EnginePlatform.Spec s) {
-        ImageProvider base = s.webImages() ? ImageProvider.web() : ImageProvider.standard();
+        java.nio.file.Path local = s.localImages();
+        ImageProvider base = s.webImages() ? (local == null ? ImageProvider.web() : ImageProvider.web(local))
+                : (local == null ? ImageProvider.standard() : ImageProvider.standard(local));
         if (s.images() == null) return base;
         ImageSource src = s.images();
         return new OverrideImages(base, path -> {

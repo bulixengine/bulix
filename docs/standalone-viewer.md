@@ -109,6 +109,7 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f, true, "de
 
 `view.needsFrame()` が false のあいだは描き直さなくてよいので、スリープして構いません。
 `ImageProvider.web()` を `gl.images(...)` に渡すと `http(s)` の画像を背景で取得します（LAN・ループバックは拒否、20MB まで）。
+ローカルのファイルの画像（`file:`・絶対パス・相対パス）は既定では読みません。`ImageProvider.web(dir)`・`ImageProvider.standard(dir)`（公開 API では `EnderEngine.Builder#localImages(dir)`）で渡したディレクトリの下だけを読み、相対パスはそこからの相対です（`..` やシンボリックリンクで外へ出るものは読みません）。`StandaloneViewer` は開いた HTML のディレクトリを基準にします。
 取得が終わったら `view.invalidate()` で描き直してください（`StandaloneViewer` は `fetcher().completedCount()` の変化で行っています）。
 
 ## 4. Chromium との見た目の比較
@@ -129,5 +130,5 @@ msedge --headless --disable-gpu --hide-scrollbars --window-size=1280,800 --virtu
 |:---|:---|
 | 窓が出ずに `GLFW` の例外 | OpenGL 3.2 core が使えない環境（リモートデスクトップ・VM など）。`--png` で CPU 描画を使う |
 | 文字が出ない | OS のフォントが見つからない。`font-family` に OS にあるフォントを指定する |
-| 画像が出ない | `http(s)` は取得に少し時間がかかる。LAN の URL は拒否される。`width` / `height` を指定する |
+| 画像が出ない | `http(s)` は取得に少し時間がかかる。LAN の URL は拒否される。ローカルのファイルは基準のディレクトリ（開いた HTML のディレクトリ・`localImages`）の下だけ読む。`data:` は復号した後 20MB まで。`width` / `height` を指定する |
 | スクロールが重い | 項目が密なページの先頭付近で 1 フレーム 50〜70ms 程度（約 15〜20fps）。画面外の項目は省いているが、画面内の項目が多いほど重い |

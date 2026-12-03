@@ -104,6 +104,7 @@ public final class EnderEngine {
         private boolean systemFonts = true;
         private ImageSource images;
         private boolean webImages;
+        private java.nio.file.Path localImages;
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
         private java.util.function.Function<String, String> i18n;
@@ -213,6 +214,20 @@ public final class EnderEngine {
         }
 
         /**
+         * ローカルのファイルの画像（{@code file:}・絶対パス・相対パス）を、{@code directory} の下に限って読む。相対パスは
+         * {@code directory} からの相対。{@code ..} やシンボリックリンクで外へ出るものは読まない。既定ではローカルのファイルを読まない
+         * （{@code data:}・クラスパス・{@link #images} で差し込んだ出所は常に引く）。
+         *
+         * @throws IllegalArgumentException {@code directory} が無い・ディレクトリでない
+         */
+        public Builder localImages(java.nio.file.Path directory) {
+            Objects.requireNonNull(directory, "directory");
+            if (!java.nio.file.Files.isDirectory(directory)) throw new IllegalArgumentException("not a directory: " + directory);
+            this.localImages = directory;
+            return this;
+        }
+
+        /**
          * 翻訳（{@code {{i18n:key}}} など）の解決を差し込む。既定はキーをそのまま返す。
          * 現状は同じ JVM の全ての面に効く（面ごとの文脈は A13 で分ける）。
          */
@@ -246,7 +261,7 @@ public final class EnderEngine {
         /** 面を作ってマウントする。 */
         public WebViewSurface build() {
             return platform().create(new EnginePlatform.Spec(html, width, height, dpr, clearColor, target, sink,
-                    java.util.List.copyOf(fonts), systemFonts, images, webImages, gpuApi, hostGpu, i18n, resources, manualTime));
+                    java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, gpuApi, hostGpu, i18n, resources, manualTime));
         }
 
         /** GLFW の窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。 */

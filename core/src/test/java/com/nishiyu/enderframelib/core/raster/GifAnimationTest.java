@@ -116,7 +116,7 @@ class GifAnimationTest {
         Path file = dir.resolve("a.gif");
         Files.write(file, gif(2, 2, 20));
         AtomicLong now = new AtomicLong(5000);
-        ImageProvider.Web web = ImageProvider.web().clock(now::get);
+        ImageProvider.Web web = ImageProvider.web(dir).clock(now::get); // ローカルのファイルは基準のディレクトリを渡したときだけ読む（M6g ⑥）
         try {
             TestItem item = TestItem.builder("g", ElementType.VIDEO).bounds(0, 0, 2, 2).text(file.toString())
                     .anim(null).fit(null).build();

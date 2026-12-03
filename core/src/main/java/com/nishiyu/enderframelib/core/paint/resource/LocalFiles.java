@@ -1,0 +1,41 @@
+package com.nishiyu.enderframelib.core.paint.resource;
+
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * 画像の {@code src} をローカルのファイルとして読むときの線引き（M6g ⑥・決定 BO）。ホストが基準のディレクトリを渡したときだけ読み、
+ * 読めるのはその下の通常ファイルで、{@link HttpImageFetcher#MAX_BYTES} 以下のものだけ。{@code ..} とシンボリックリンクで基準の外へ
+ * 出るものは読まない。
+ */
+final class LocalFiles {
+
+    private LocalFiles() {}
+
+    /** 基準のディレクトリの実パス（シンボリックリンクを解いた形）。 */
+    static Path root(Path directory) {
+        try {
+            Path real = directory.toRealPath();
+            if (!Files.isDirectory(real)) throw new IllegalArgumentException("not a directory: " + directory);
+            return real;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("not a directory: " + directory, e);
+        }
+    }
+
+    /**
+     * {@code src}（{@code file:}・絶対パス・{@code root} からの相対パス）を読んでよいファイルにする。{@code root} が null・
+     * 基準の外・通常ファイルでない・大きすぎるときは null。パスとして読めない名前は {@link RuntimeException}（呼び出し側が「無い」と覚える）。
+     */
+    static Path resolve(Path root, String src) throws IOException {
+        if (root == null) return null;
+        Path p = src.regionMatches(true, 0, "file:", 0, 5) ? Path.of(URI.create(src)) : Path.of(src);
+        p = p.isAbsolute() ? p : root.resolve(p);
+        if (!Files.isRegularFile(p)) return null;
+        Path real = p.toRealPath(); // .. とシンボリックリンクを解いた実パスで、基準の下かを見る
+        if (!real.startsWith(root)) return null;
+        return Files.size(real) <= HttpImageFetcher.MAX_BYTES ? real : null;
+    }
+}

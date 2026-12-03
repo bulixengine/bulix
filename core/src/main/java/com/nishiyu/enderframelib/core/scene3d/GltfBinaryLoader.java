@@ -4,11 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.nishiyu.enderframelib.core.net.DataUri;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -492,14 +492,8 @@ public final class GltfBinaryLoader {
             byte[] bytes = null;
             String uri = str(o, "uri");
             if (uri != null) {
-                if (!uri.startsWith("data:")) throw new GltfException("external image files are not supported: " + uri);
-                int comma = uri.indexOf(',');
-                if (comma < 0 || !uri.substring(0, comma).endsWith(";base64")) throw new GltfException("only base64 data URIs are supported");
-                try {
-                    bytes = Base64.getDecoder().decode(uri.substring(comma + 1));
-                } catch (IllegalArgumentException e) {
-                    throw new GltfException("invalid base64 in image " + i);
-                }
+                if (!DataUri.is(uri)) throw new GltfException("external image files are not supported: " + uri);
+                bytes = dataUri(uri, "image " + i);
             } else if (o.has("bufferView")) {
                 JsonArray bvs = arr(root, "bufferViews");
                 int bvi = o.get("bufferView").getAsInt();
@@ -542,14 +536,8 @@ public final class GltfBinaryLoader {
             if (uri == null) {
                 if (i != 0 || glbBin == null) throw new GltfException("buffer " + i + " has no uri and no GLB binary chunk");
                 data = glbBin;
-            } else if (uri.startsWith("data:")) {
-                int comma = uri.indexOf(',');
-                if (comma < 0 || !uri.substring(0, comma).endsWith(";base64")) throw new GltfException("only base64 data URIs are supported");
-                try {
-                    data = Base64.getDecoder().decode(uri.substring(comma + 1));
-                } catch (IllegalArgumentException e) {
-                    throw new GltfException("invalid base64 in buffer " + i);
-                }
+            } else if (DataUri.is(uri)) {
+                data = dataUri(uri, "buffer " + i);
             } else {
                 throw new GltfException("external buffer files are not supported: " + uri);
             }
@@ -735,6 +723,14 @@ public final class GltfBinaryLoader {
     private static JsonArray arr(JsonObject o, String k) {
         JsonElement e = o.get(k);
         return e != null && e.isJsonArray() ? e.getAsJsonArray() : null;
+    }
+
+    /** base64 の {@code data:} の本文（復号の前に長さで断る。M6g ⑤）。 */
+    private static byte[] dataUri(String uri, String what) {
+        if (!DataUri.isBase64(uri)) throw new GltfException("only base64 data URIs are supported");
+        byte[] bytes = DataUri.decode(uri);
+        if (bytes == null) throw new GltfException("invalid or too large base64 in " + what);
+        return bytes;
     }
 
     private static String str(JsonObject o, String k) {

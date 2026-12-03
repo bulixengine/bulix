@@ -11,13 +11,20 @@ public final class Pixmap {
     /** 1 辺の上限。これを超える確保は拒む（メモリの暴走を防ぐ）。 */
     public static final int MAX_DIMENSION = 8192;
 
+    /** 画素の数の上限（{@code 8192 × 8192}）。 */
+    public static final long MAX_PIXELS = 64L * 1024 * 1024;
+
+    /** この大きさの面を作れるか（復号の前に、ヘッダの寸法で確かめるのに使う）。 */
+    public static boolean fits(int width, int height) {
+        return width >= 0 && height >= 0 && width <= MAX_DIMENSION && height <= MAX_DIMENSION && (long) width * height <= MAX_PIXELS;
+    }
+
     private final int width;
     private final int height;
     private final int[] pixels;
 
     public Pixmap(int width, int height) {
-        if (width < 0 || height < 0 || width > MAX_DIMENSION || height > MAX_DIMENSION
-                || (long) width * height > 64L * 1024 * 1024) {
+        if (!fits(width, height)) {
             throw new IllegalArgumentException("Bad pixmap size " + width + "x" + height);
         }
         this.width = width;

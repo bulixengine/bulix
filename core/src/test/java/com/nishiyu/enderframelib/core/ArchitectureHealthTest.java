@@ -426,6 +426,9 @@ class ArchitectureHealthTest {
         // M3e-1: 描画の素因数の診断の口（状態は OFF と ON の 2 つ。描画器ごと）
         out.add(main + "core/paint/software/RasterProbe.java");
         out.add(main + "core/paint/software/Ring.java");
+        // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
+        out.add(main + "core/net/DataUri.java");
+        out.add(main + "core/paint/resource/LocalFiles.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");

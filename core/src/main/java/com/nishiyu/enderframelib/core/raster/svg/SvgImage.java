@@ -4,12 +4,11 @@ import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.dom.parser.HtmlParser;
+import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Locale;
 
 /**
@@ -120,19 +119,8 @@ public final class SvgImage {
 
     static String decodeDataUri(String uri) {
         if (!isSvgDataUri(uri)) return null;
-        int comma = uri.indexOf(',');
-        if (comma < 0) return null;
-        String meta = uri.substring(0, comma).toLowerCase(Locale.ROOT);
-        String body = uri.substring(comma + 1);
-        try {
-            if (meta.contains(";base64")) {
-                byte[] bytes = Base64.getMimeDecoder().decode(body);
-                return bytes.length > MAX_BYTES ? null : new String(bytes, StandardCharsets.UTF_8);
-            }
-            return URLDecoder.decode(body.replace("+", "%2B"), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        byte[] bytes = DataUri.decode(uri, MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
     private static String stripProlog(String t) {

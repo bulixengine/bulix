@@ -1,0 +1,117 @@
+package com.nishiyu.enderframelib.core.paint.resource;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * 画像の {@code src} のローカルのファイルは、ホストが基準のディレクトリを渡したときだけ、その下に限って読む（M6g ⑥・決定 BO）。
+ * 以前の {@link ImageProvider#standard()} は外部の画像が無効でも {@code file:}・絶対パス・相対パスを無条件に読んだので、
+ * 文書を書いた人がプレイヤーや利用者のファイルを画像として読ませられた。
+ */
+class LocalImageFilesTest {
+
+    @TempDir
+    Path tmp;
+
+    static byte[] png(int argb) throws IOException {
+        BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) img.setRGB(x, y, argb);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    private Path root() throws IOException {
+        Path root = Files.createDirectories(tmp.resolve("root/sub"));
+        Files.write(root.resolve("a.png"), png(0xFFFF0000));
+        Files.write(tmp.resolve("outside.png"), png(0xFF00FF00));
+        return root.getParent();
+    }
+
+    @Test
+    void standardReadsNoLocalFiles() throws IOException {
+        Path root = root();
+        ImageProvider p = ImageProvider.standard();
+        Path file = root.resolve("sub/a.png");
+        assertNull(p.load(file.toString(), 2, 2), "絶対パス");
+        assertNull(p.load(file.toUri().toString(), 2, 2), "file:");
+        assertNull(p.load(tmp.relativize(file).toString(), 2, 2), "相対パス");
+        assertNull(ImageProvider.web().load(file.toString(), 2, 2), "HTTP を許しても読まない");
+    }
+
+    @Test
+    void baseDirectoryAllowsFilesBelowIt() throws IOException {
+        Path root = root();
+        ImageProvider p = ImageProvider.standard(root);
+        Path file = root.resolve("sub/a.png");
+        for (String src : new String[] {"sub/a.png", "sub/../sub/a.png", file.toString(), file.toUri().toString()}) {
+            ImageProvider.Image img = p.load(src, 2, 2);
+            assertNotNull(img, src);
+            assertEquals(0xFFFF0000, img.pixmap().get(0, 0), src);
+        }
+        ImageProvider.Web web = ImageProvider.web(root);
+        try {
+            assertNotNull(web.load("sub/a.png", 2, 2), "web(dir) も同じ規則");
+        } finally {
+            web.close();
+        }
+    }
+
+    @Test
+    void filesOutsideTheBaseDirectoryAreNotRead() throws IOException {
+        Path root = root();
+        ImageProvider p = ImageProvider.standard(root);
+        Path outside = tmp.resolve("outside.png");
+        assertNull(p.load("../outside.png", 2, 2), "..");
+        assertNull(p.load("sub/../../outside.png", 2, 2), "途中の ..");
+        assertNull(p.load(outside.toString(), 2, 2), "外の絶対パス");
+        assertNull(p.load(outside.toUri().toString(), 2, 2), "外の file:");
+        assertNotNull(ImageProvider.standard(tmp).load("outside.png", 2, 2), "基準を広げれば読める（ファイルは壊れていない）");
+    }
+
+    @Test
+    void symbolicLinkCannotLeaveTheBaseDirectory() throws IOException {
+        Path root = root();
+        Path link = root.resolve("link.png");
+        try {
+            Files.createSymbolicLink(link, tmp.resolve("outside.png"));
+        } catch (IOException | UnsupportedOperationException e) {
+            assumeTrue(false, "シンボリックリンクを作れない環境（Windows の権限なし）");
+        }
+        assertNull(ImageProvider.standard(root).load("link.png", 2, 2));
+    }
+
+    @Test
+    void oversizedLocalFileIsNotRead() throws IOException {
+        Path root = root();
+        byte[] big = new byte[HttpImageFetcher.MAX_BYTES + 1];
+        byte[] head = png(0xFFFF0000);
+        System.arraycopy(head, 0, big, 0, head.length);
+        Files.write(root.resolve("big.png"), big);
+        assertNull(ImageProvider.standard(root).load("big.png", 2, 2));
+    }
+
+    @Test
+    void baseMustBeADirectory() throws IOException {
+        Path root = root();
+        assertThrows(IllegalArgumentException.class, () -> ImageProvider.standard(root.resolve("sub/a.png")));
+        assertThrows(IllegalArgumentException.class, () -> ImageProvider.standard(tmp.resolve("missing")));
+    }
+
+    @Test
+    void unparseableNameUnderABaseIsRememberedAsMissing() throws IOException {
+        ImageProvider.Standard p = (ImageProvider.Standard) ImageProvider.standard(root());
+        String src = "item:minecraft:beacon\u0000";
+        assertNull(p.load(src, 16, 16));
+        assertTrue(p.remembers(src), "パスにできない名前も「無い」と覚える（B12）");
+    }
+}

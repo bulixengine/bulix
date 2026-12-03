@@ -1,14 +1,13 @@
 package com.nishiyu.enderframelib.core.text.font;
 
+import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -71,7 +70,7 @@ public final class FontSources implements FontFaceRules.FontReader {
     public byte[] read(String source) throws IOException {
         if (source == null || source.isBlank()) return null;
         String src = source.trim();
-        if (src.startsWith("data:")) return readData(src);
+        if (DataUri.is(src)) return DataUri.decode(src, MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
         if (src.startsWith("classpath:")) return readClasspath(src.substring(10));
         String resolved = resolve(src);
         if (resolved == null) return null;
@@ -86,7 +85,7 @@ public final class FontSources implements FontFaceRules.FontReader {
     public Path locate(String source) throws IOException {
         if (source == null || source.isBlank()) return null;
         String src = source.trim();
-        if (src.startsWith("data:") || src.startsWith("classpath:")) return null;
+        if (DataUri.is(src) || src.startsWith("classpath:")) return null;
         String resolved = resolve(src);
         if (resolved == null || resolved.startsWith("http://") || resolved.startsWith("https://")) return null;
         Path path = resolved.startsWith("file:") ? Path.of(URI.create(resolved)) : Path.of(resolved);
@@ -109,16 +108,6 @@ public final class FontSources implements FontFaceRules.FontReader {
         Path b = base.startsWith("file:") ? Path.of(URI.create(base)) : Path.of(base);
         Path dir = Files.isDirectory(b) ? b : b.toAbsolutePath().getParent();
         return dir == null ? src : dir.resolve(src).normalize().toString();
-    }
-
-    private static byte[] readData(String src) {
-        int comma = src.indexOf(',');
-        if (comma < 0) return null;
-        String head = src.substring(5, comma);
-        String body = src.substring(comma + 1);
-        byte[] bytes = head.endsWith(";base64") ? Base64.getMimeDecoder().decode(body)
-                : java.net.URLDecoder.decode(body.replace("+", "%2B"), StandardCharsets.ISO_8859_1).getBytes(StandardCharsets.ISO_8859_1);
-        return bytes.length > MAX_BYTES ? null : bytes;
     }
 
     private static byte[] readClasspath(String path) throws IOException {
