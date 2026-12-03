@@ -140,7 +140,8 @@ public final class SceneTraversal {
 
     // ---- 1 回の走査の間だけ使う ----
     private DynamicSceneState dynamic;
-    private WalkBox canvasSource;
+    /** 背景をキャンバスに譲る要素の層（シーンから引く。描く範囲で飛ばした子の箱からは引かない。M3e-7）。 */
+    private SceneLayer canvasSource;
     private Set<HtmlNode> followedScrollers = Set.of();
     private final List<Content> contents = new ArrayList<>();
     /** 錨の ID → 組むときに足す移動量（中身の節・つまみ・中身の中の sticky。最初の錨にだけ）。 */
@@ -207,10 +208,10 @@ public final class SceneTraversal {
         WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion, readUnbuilt);
         try {
             if ("root".equals(top.node.tag)) {
-                WalkBox source = WalkSupport.canvasBackgroundSource(top);
+                SceneLayer source = PaintSupport.canvasBackgroundSource(top.layer);
                 int canvasBg = DEFAULT_CANVAS_COLOR;
                 if (source != null) {
-                    canvasBg = source.style().typed().visual.backgroundColor;
+                    canvasBg = source.style.typed().visual.backgroundColor;
                     canvasSource = source;
                 }
                 if (canvasBg != 0x00000000) {
@@ -264,6 +265,7 @@ public final class SceneTraversal {
             return;
         }
         retainDepth++;
+        box.cullToViewport(); // 保持層は後のフレームが重ねる画素を全部持つ
         try {
             runKids(box, cc, mode);
             if (!out.endContent(c)) runKids(box, cc, mode); // 保持できなかった: 同じ中身をふつうに描き直す（入れ子は聞かない）
@@ -505,7 +507,7 @@ public final class SceneTraversal {
         boolean ownNode = WalkSupport.boxHasOwnNode(box);
         WalkBox origin = WalkSupport.effectiveParentNodeBox(box, parentId);
         DrawOps ops = box.layer.ops();
-        if (!ops.isEmpty() && box != canvasSource && !box.layer.verticalWrapper()) {
+        if (!ops.isEmpty() && box.layer != canvasSource && !box.layer.verticalWrapper()) {
             // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
             composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
         } else {
@@ -514,7 +516,7 @@ public final class SceneTraversal {
             fragIds.set(0);
             WalkBox op = box.originParent(), parent = box.paintParent();
             painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
-                    parent != null ? parent.layer.firstLine : null, null, null, origin != null, ownNode, box == canvasSource);
+                    parent != null ? parent.layer.firstLine : null, null, null, origin != null, ownNode, box.layer == canvasSource);
             composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
         }
         Content content = box.content;

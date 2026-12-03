@@ -40,10 +40,6 @@ public final class RectStream implements AutoCloseable {
     public long clipRejects;
     public long overflows;
 
-    // 差分インプレース上書き
-    private int prevFrameSlots, prevFrameCount, prevFrameClipCount;
-    private boolean prevFrameValid;
-
     private final float[] trs = new float[4];
     private GpuClip[] lastClips;
     private int lastA, lastB, lastC, lastD;
@@ -95,10 +91,6 @@ public final class RectStream implements AutoCloseable {
     public GpuTreeStore store() { return store; }
 
     public void begin() {
-        prevFrameSlots = slots;
-        prevFrameCount = count;
-        prevFrameClipCount = clipCount;
-        prevFrameValid = count > 0;
         slots = 0;
         count = 0;
         runStart = 0;

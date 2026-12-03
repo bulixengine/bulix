@@ -401,17 +401,4 @@ final class WalkSupport {
         out[3] = SCROLLBAR_BAR;
         return true;
     }
-
-    /** 背景をキャンバスに譲る要素の箱（{@link PaintSupport#canvasBackgroundSource} の層の箱）。 */
-    static WalkBox canvasBackgroundSource(WalkBox root) {
-        SceneLayer source = PaintSupport.canvasBackgroundSource(root.layer);
-        if (source == null) return null;
-        for (WalkBox html : root.paintChildren()) {
-            if (html.layer == source) return html;
-            if (html.node != null && "html".equals(html.node.tag)) {
-                for (WalkBox body : html.paintChildren()) if (body.layer == source) return body;
-            }
-        }
-        return null;
-    }
 }

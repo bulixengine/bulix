@@ -30,6 +30,9 @@ public final class WalkAnchor {
     /** グループの部品の数え（{@link SceneWalker} の G_*）。 */
     byte groupSeen;
     boolean resolving;
+    /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間の状態。 */
+    byte motion;
+    CssAnimator.AnimState cause;
 
     /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
     WalkAnchor() {
@@ -49,6 +52,8 @@ public final class WalkAnchor {
         seq = -1;
         groupSeen = 0;
         resolving = false;
+        motion = 0;
+        cause = null;
     }
 
     /** 走査の終わりに、前のシーンの値を持ち続けないよう参照を放す。 */
@@ -56,6 +61,7 @@ public final class WalkAnchor {
         parent = null;
         resolved = null;
         state = null;
+        cause = null;
         own.release();
     }
 

@@ -121,8 +121,6 @@ public class InteractionState implements StyledDocumentState {
 
     /** 子ノードの追加・削除など、DOMの木構造が変わるたびに進む版番号（K5b L4 で変更台帳へ置き換える）。 */
     public int domStructureVersion;
-    /** 前回箱の木（BoxTreeBuilder）を組んだときの {@link #domStructureVersion}。 */
-    public int lastBuiltStructureVersion;
     public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（K5b L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
     @Override public ChangeLedger changeLedger() { return ledger; }
 

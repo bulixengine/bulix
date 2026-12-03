@@ -488,8 +488,10 @@ final class GpuEffects {
         }
     }
 
-    private void drawFx(GpuTexture dst, boolean blend, GpuTexture src, GpuTexture aux, GpuTexture backdrop, int[] scissor) {
+    private void drawFx(GpuTexture dst, boolean blend, GpuTexture src, GpuTexture aux, GpuTexture backdrop, int[] wanted) {
         gpu.endPass();
+        int[] scissor = gpu.damage.limit(dst, wanted); // 描き直す範囲の鋏（M3e-7。主の描画先と層）
+        if (GpuDamagePass.isEmpty(scissor)) return; // 範囲の外: 何も描かない
         fxUniforms.clear();
         fxUniforms.putFloat(fxDevX0).putFloat(fxDevY0).putFloat(fxDevX1).putFloat(fxDevY1);
         fxUniforms.putFloat(fxViewW).putFloat(fxViewH);

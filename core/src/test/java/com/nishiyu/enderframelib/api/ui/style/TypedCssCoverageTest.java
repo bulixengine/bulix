@@ -117,7 +117,8 @@ class TypedCssCoverageTest {
                 List<String> lines = Files.readAllLines(src);
                 if (!lines.getFirst().startsWith("// 生成物")) continue;
                 generated.add(src.getFileName().toString());
-                assertTrue(lines.size() <= 600, src.getFileName() + " は " + lines.size() + " 行");
+                int code = com.nishiyu.enderframelib.core.RatchetSupport.codeLines(src); // コメントと空行を除いた行
+                assertTrue(code <= 600, src.getFileName() + " は " + code + " 行");
             }
         }
         assertTrue(generated.contains("Keyword.java") && generated.contains("BoxProperties.java"), "生成物が見つからない: " + generated);

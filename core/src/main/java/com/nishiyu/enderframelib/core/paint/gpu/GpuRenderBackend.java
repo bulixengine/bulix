@@ -56,6 +56,8 @@ public final class GpuRenderBackend implements RenderBackend {
     private final GpuEffects fx = new GpuEffects(this);
     /** 図形・字形・画像を GPU の命令にする画布（{@link SceneRasterizer} が図形を渡す先）。 */
     private final GpuCanvas canvas = new GpuCanvas(this);
+    /** 描き直す範囲の鋏（M3e-7。走査が範囲を決めた時点で主の描画先を開く）。 */
+    final GpuDamagePass damage = new GpuDamagePass(this);
 
     int width;
     int height;
@@ -95,9 +97,6 @@ public final class GpuRenderBackend implements RenderBackend {
     private GpuPass activePass;
     private boolean activeMainCleared;
 
-    /** 次に開く主パスのシザー（{@code null} = 全面）。 */
-    private int[] mainScissor;
-
     private long overlayFlushes, readbacks;
     private long scrollLayersSkipped, scrollLayersRecorded;
     private long seenOverflows;
@@ -129,6 +128,7 @@ public final class GpuRenderBackend implements RenderBackend {
         boolean unbounded;
         boolean cleared;
         String retainKey;
+        int[] scissor; // 層へのパスの鋏（GpuDamagePass#layer。null = 全面）
 
         void reset() {
             layer = null;
@@ -143,6 +143,7 @@ public final class GpuRenderBackend implements RenderBackend {
             bounds[2] = bounds[3] = -Float.MAX_VALUE;
             unbounded = cleared = false;
             retainKey = null;
+            scissor = null;
         }
     }
 
@@ -262,8 +263,9 @@ public final class GpuRenderBackend implements RenderBackend {
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return canvas.renderScene3DPixmap(world, fboW, fboH); }
     @Override public float devicePixelRatio() { return dpr; }
-    /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の描画器が求め、描くときは全面。M3b-4c-2a）。 */
+    /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の部品が求め、描くときは範囲だけ。M3e-7）。 */
     @Override public PreparedFrame prepare(RenderFrame f) {
+        if (lastPrepared != null && lastPrepared.needsRepaint()) paintedClear = -1L; // 描き直しの要る準備を描かなかった: 範囲が抜けるので次は全面
         PreparedFrame c = cpu.prepare(f);
         return lastPrepared = new PreparedFrame(f, null, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
     }
@@ -321,11 +323,13 @@ public final class GpuRenderBackend implements RenderBackend {
 
     // ------------------------------------------------------------------ フレーム実行
 
-    /** 準備したフレームを描く（GPU はいつも全面。最後に準備した値でなければ CPU の準備をやり直す。シーンは保持層にも使う）。 */
+    /** 準備したフレームを描く（前の画素が残り最後に準備した値なら範囲だけ。M3e-7。でなければ準備をやり直して全面。シーンは保持層にも使う）。 */
     @Override
     public void render(PreparedFrame p) {
         if (closed) throw new IllegalStateException("closed");
-        PreparedFrame c = p == lastPrepared && p.inner() != null ? p.inner() : cpu.prepare(p.frame());
+        boolean mine = p == lastPrepared && p.inner() != null;
+        PreparedFrame c = mine ? p.inner() : cpu.prepare(p.frame());
+        damage.beginFrame(mine && paintedClear == Integer.toUnsignedLong(clearPremul));
         lastPrepared = null;
         host.enter();
         try {
@@ -342,14 +346,11 @@ public final class GpuRenderBackend implements RenderBackend {
                 if (rects != null) rects.begin();
 
                 activeMainCleared = false;
-                mainScissor = null;
                 activeFrame = device.beginFrame();
                 boolean ended = false;
                 try {
-                    activePass = activeFrame.beginPass(mainTarget, LoadOp.CLEAR, clearPremul, null);
-                    activeMainCleared = true;
-                    // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）
-                    cpu.paintOver(c, canvas, true); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
+                    // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）。主の描画先は範囲が決まったら開く
+                    cpu.paintOver(c, canvas, true, damage); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
                     while (!layerStack.isEmpty()) endGroup();
                     flushAll();
                     endPass();
@@ -363,10 +364,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
                 if (rects != null && rects.overflows != seenOverflows) {
                     seenOverflows = rects.overflows;
-                    if (!retainOverflow) {
-                        retainOverflow = true;
-                        releaseRetained();
-                    }
+                    if (!retainOverflow) { retainOverflow = true; releaseRetained(); }
                 }
                 host.publishFrame();
                 paintedClear = Integer.toUnsignedLong(clearPremul);
@@ -382,6 +380,9 @@ public final class GpuRenderBackend implements RenderBackend {
         return layerStack.isEmpty() ? mainTarget : layerStack.get(layerStack.size() - 1).layer;
     }
 
+    /** 主の描画先を、鋏（{@link GpuDamagePass#main}）の中だけ塗りの色で消して開く（{@link GpuDamagePass#open}）。 */
+    void openMain() { endPass(); activeMainCleared = false; ensurePass(); }
+
     void endPass() {
         if (activePass != null) {
             activePass.end();
@@ -396,12 +397,12 @@ public final class GpuRenderBackend implements RenderBackend {
         if (layerStack.isEmpty()) {
             LoadOp op = activeMainCleared ? LoadOp.LOAD : LoadOp.CLEAR;
             activeMainCleared = true;
-            activePass = activeFrame.beginPass(target, op, clearPremul, op == LoadOp.CLEAR ? mainScissor : null);
+            activePass = activeFrame.beginPass(target, op, clearPremul, damage.main());
         } else {
             Entry top = layerStack.get(layerStack.size() - 1);
             LoadOp op = top.cleared ? LoadOp.LOAD : LoadOp.CLEAR;
             top.cleared = true;
-            activePass = activeFrame.beginPass(target, op, 0, null);
+            activePass = activeFrame.beginPass(target, op, 0, top.scissor);
         }
         return activePass;
     }
@@ -513,7 +514,7 @@ public final class GpuRenderBackend implements RenderBackend {
         if (e.cleared) return;
         e.cleared = true;
         endPass();
-        GpuPass p = activeFrame.beginPass(e.layer, LoadOp.CLEAR, 0, null);
+        GpuPass p = activeFrame.beginPass(e.layer, LoadOp.CLEAR, 0, e.scissor);
         p.end();
     }
 
@@ -529,13 +530,8 @@ public final class GpuRenderBackend implements RenderBackend {
 
     void touchAndEnsureCleared(float x0, float y0, float x1, float y1) {
         if (layerStack.isEmpty()) return;
-        Entry top = layerStack.get(layerStack.size() - 1);
-        ensureCleared(top);
-        float[] b = top.bounds;
-        if (x0 < b[0]) b[0] = x0;
-        if (y0 < b[1]) b[1] = y0;
-        if (x1 > b[2]) b[2] = x1;
-        if (y1 > b[3]) b[3] = y1;
+        ensureCleared(layerStack.get(layerStack.size() - 1));
+        touchBounds(x0, y0, x1, y1);
     }
 
     GpuTexture acquireLayer() {
@@ -574,6 +570,7 @@ public final class GpuRenderBackend implements RenderBackend {
         GpuTexture l = acquireLayer();
         if (l == null) return false;
         Entry e = obtainEntry();
+        e.scissor = damage.layer(filters, extras);
         e.layer = l;
         e.opacity = opacity;
         e.filters = filters == null ? List.of() : filters;
@@ -593,6 +590,7 @@ public final class GpuRenderBackend implements RenderBackend {
         GpuTexture l = acquireLayer();
         if (l == null) return false;
         Entry e = obtainEntry();
+        e.scissor = damage.current(); // マスクは中身の層と同じ画素を読む
         e.layer = l;
         e.opacity = 1f;
         e.isMask = true;
