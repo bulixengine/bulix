@@ -193,11 +193,12 @@ public final class CatalogApp {
                 map(n, i -> Card(i, cards.get(i), openModal))
         );
 
-        // 背景のクリックで閉じる。中身のクリックは先に（バブリングの内側で）印を立て、背景では閉じない
+        // 背景のクリックで閉じる。中身のクリックは先に（バブリングの内側で）印を立て、背景では閉じない。
+        // display で消さずに .open の有無で切り替え、opacity と transform のトランジションでイージングして出し入れする
+        // （閉じている間は透明で pointer-events: none なので、下のカードのクリックを妨げない）
         var insideClick = new boolean[]{false};
         mount(doc.getBody(),
-                div(className("modal-backdrop"),
-                        show(modalOpen),
+                div(className("modal-backdrop", when("open", modalOpen)),
                         onClick(e -> {
                             if (!insideClick[0]) closeModal.run();
                             insideClick[0] = false;

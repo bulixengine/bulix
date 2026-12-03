@@ -31,8 +31,10 @@
   .card.flash { box-shadow: 0 0 0 3px #f59e0b; }
   button { padding: 6px 12px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
   button:hover { background: #1d4ed8; }
-  .modal-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(17,24,39,.55); }
-  .modal { width: 480px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+  .modal-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(17,24,39,.55); opacity: 0; pointer-events: none; transition: opacity .22s ease-out; }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal { width: 480px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,.35); transform: translateY(24px) scale(.96); transition: transform .3s cubic-bezier(.2,.9,.2,1); }
+  .modal-backdrop.open .modal { transform: translateY(0) scale(1); }
   .modal .thumb { height: 140px; }
   .modal .body { padding: 18px 22px 20px; }
   .modal .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
