@@ -293,7 +293,7 @@ M0〜M5・M3c・M3d-1・M3e-2 までの到達点と、これから進む M3d の
 
 ### 1.14 MOD の面で動くページが重い（2026-12-03）
 
-MOD のディスプレイブロック（3×2 ブロック、ページ 1152×768、面の倍率 2 で 2304×1536 のテクスチャ）に `animation_test.html` を映すと、60fps 出る PC（内蔵 GPU Iris Xe）で 25〜33fps に落ちた。ゲーム内の段ごとの計測（`-PefQuickPlay=<ワールド> -PefProfile=3`。30 秒ごとに FPS と `StageProfiler` の表をログへ出す）と、一時的な診断で原因を切り分けた。
+MOD のディスプレイブロック（3×2 ブロック、ページ 1152×768、面の倍率 2 で 2304×1536 のテクスチャ）に `animation_test.html` を映すと、60fps 出る PC（内蔵 GPU Iris Xe）で 25〜33fps に落ちた。ゲーム内の段ごとの計測（`:mod:runProfileClient -PefQuickPlay=<ワールド> -PefProfile=3`。30 秒ごとに FPS と `StageProfiler` の表をログへ出す）と、一時的な診断で原因を切り分けた。
 
 - **計測**: 描き直し 1 回あたり GPU 約 12.7 ms・CPU（`surface.core-render`、壁時計）約 4.4〜6 ms。GPU は描く画素の数に比例した（面の倍率を固定して比べると 2 倍 約 12.7 ms・1 倍 約 3.9 ms・0.5 倍 約 1.2 ms）。
 - **原因**: CSS のアニメーション（変形・不透明度・色の補間）は、シーンの外の変化（`SceneWalker#changesOutsideScene`）として描き直しを要るにするだけで、`FrameDamage` の範囲には入らない（計測では範囲の面積 0%・全面の印 0 件なのに毎フレーム描き直し）。`GpuRenderBackend#render` は範囲によらず全面を描き（`SceneRasterizer#paintOver`: 「GPU が全面を描くので、塗りは範囲で絞らない」）、CPU も毎回シーン全体を走査する。小さな部品が動くだけで、面の全体を毎フレーム描き直している。
