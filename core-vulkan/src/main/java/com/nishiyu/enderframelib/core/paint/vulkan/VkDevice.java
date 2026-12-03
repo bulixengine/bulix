@@ -34,8 +34,6 @@ import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkBufferCreateInfo;
 import org.lwjgl.vulkan.VkBufferImageCopy;
 import org.lwjgl.vulkan.VkBufferViewCreateInfo;
-import org.lwjgl.vulkan.VkClearAttachment;
-import org.lwjgl.vulkan.VkClearRect;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
 import org.lwjgl.vulkan.VkCommandBufferBeginInfo;
@@ -51,7 +49,6 @@ import org.lwjgl.vulkan.VkMemoryAllocateInfo;
 import org.lwjgl.vulkan.VkMemoryRequirements;
 import org.lwjgl.vulkan.VkPhysicalDeviceLimits;
 import org.lwjgl.vulkan.VkQueryPoolCreateInfo;
-import org.lwjgl.vulkan.VkRect2D;
 import org.lwjgl.vulkan.VkRenderPassBeginInfo;
 import org.lwjgl.vulkan.VkSamplerCreateInfo;
 import org.lwjgl.vulkan.VkSubmitInfo;
@@ -978,9 +975,8 @@ public final class VkDevice implements GpuDevice {
             if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h || dt.samples != t.samples)) {
                 throw new IllegalArgumentException("深度ターゲットが一致しない");
             }
-            int[] sc = scissor == null ? new int[]{0, 0, t.w, t.h} : scissor;
-            checkRegion(t, sc[0], sc[1], sc[2], sc[3]);
-            boolean fullTargetClear = load == LoadOp.CLEAR && sc[0] == 0 && sc[1] == 0 && sc[2] == t.w && sc[3] == t.h;
+            VkScissor sc = new VkScissor(scissor, t.w, t.h);
+            boolean fullTargetClear = load == LoadOp.CLEAR && sc.coversAll(t.w, t.h);
 
             transitionLayout(cmd, t.image, VK10.VK_IMAGE_ASPECT_COLOR_BIT,
                     t.layout, VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -1025,34 +1021,16 @@ public final class VkDevice implements GpuDevice {
                 }
                 VK10.vkCmdBeginRenderPass(cmd, rpBi, VK10.VK_SUBPASS_CONTENTS_INLINE);
 
-                if (load == LoadOp.CLEAR && !fullTargetClear && sc[2] > 0 && sc[3] > 0) {
-                    int nClears = dt != null ? 2 : 1;
-                    VkClearAttachment.Buffer atts = VkClearAttachment.calloc(nClears, stack);
-                    atts.get(0).aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).colorAttachment(0);
-                    atts.get(0).clearValue().color().float32(0, cr).float32(1, cg).float32(2, cb).float32(3, ca);
-                    if (dt != null) {
-                        atts.get(1).aspectMask(VK10.VK_IMAGE_ASPECT_DEPTH_BIT);
-                        atts.get(1).clearValue().depthStencil().set(clearDepth, 0);
-                    }
-                    VkClearRect.Buffer cRect = VkClearRect.calloc(1, stack);
-                    cRect.get(0).rect().offset().set(sc[0], sc[1]);
-                    cRect.get(0).rect().extent().set(sc[2], sc[3]);
-                    cRect.get(0).baseArrayLayer(0).layerCount(1);
-                    VK10.vkCmdClearAttachments(cmd, atts, cRect);
-                }
+                if (load == LoadOp.CLEAR && !fullTargetClear) sc.clear(cmd, cr, cg, cb, ca, dt != null, clearDepth);
 
                 VkViewport.Buffer vp = VkViewport.calloc(1, stack);
                 vp.get(0).set(0f, 0f, t.w, t.h, 0f, 1f);
                 VK10.vkCmdSetViewport(cmd, 0, vp);
-
-                VkRect2D.Buffer scRect = VkRect2D.calloc(1, stack);
-                scRect.get(0).offset().set(sc[0], sc[1]);
-                scRect.get(0).extent().set(sc[2], sc[3]);
-                VK10.vkCmdSetScissor(cmd, 0, scRect);
+                sc.open(cmd);
             }
 
             passOpen = true;
-            return new PassImpl(this, t, dt);
+            return new PassImpl(this, t, dt, sc);
         }
 
         @Override
@@ -1261,11 +1239,14 @@ public final class VkDevice implements GpuDevice {
         PipelineImpl boundPipeline;
         boolean bound;
         boolean done;
+        /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
+        final VkScissor scissor;
 
-        PassImpl(FrameImpl frame, Texture colorTarget, Texture depthTarget) {
+        PassImpl(FrameImpl frame, Texture colorTarget, Texture depthTarget, VkScissor scissor) {
             this.frame = frame;
             this.colorTarget = colorTarget;
             this.depthTarget = depthTarget;
+            this.scissor = scissor;
         }
 
         @Override
@@ -1362,7 +1343,10 @@ public final class VkDevice implements GpuDevice {
             if (done) throw new IllegalStateException("終えたパス");
             if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
             if (vertexCount <= 0 || instanceCount <= 0) return;
-            VK10.vkCmdDraw(frame.cmd, vertexCount, instanceCount, 0, baseInstance);
+            for (int k = 0, n = scissor.repeats(); k < n; k++) {
+                scissor.apply(frame.cmd, k);
+                VK10.vkCmdDraw(frame.cmd, vertexCount, instanceCount, 0, baseInstance);
+            }
         }
 
         @Override
@@ -1370,7 +1354,10 @@ public final class VkDevice implements GpuDevice {
             if (done) throw new IllegalStateException("終えたパス");
             if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
             if (indexCount <= 0 || instanceCount <= 0) return;
-            VK10.vkCmdDrawIndexed(frame.cmd, indexCount, instanceCount, (int) (indexOffsetBytes >>> 2), baseVertex, baseInstance);
+            for (int k = 0, n = scissor.repeats(); k < n; k++) {
+                scissor.apply(frame.cmd, k);
+                VK10.vkCmdDrawIndexed(frame.cmd, indexCount, instanceCount, (int) (indexOffsetBytes >>> 2), baseVertex, baseInstance);
+            }
         }
 
         @Override

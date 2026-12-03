@@ -19,6 +19,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         record CreateTexture(int width, int height, TextureFormat format, boolean renderTarget) implements Command { }
         record CreatePipeline(String shaderId) implements Command { }
         record BeginFrame(int frame) implements Command { }
+        /** {@code scissor} は鋏の矩形の列（{@code {x, y, 幅, 高さ}} を 1 つ以上。全面なら描画先の大きさの 1 つ）。 */
         record BeginPass(int targetWidth, int targetHeight, LoadOp load, int clearArgb, int[] scissor) implements Command { }
         record Bind(String shaderId, int recordBuffers, int textures) implements Command { }
         record BindMesh() implements Command { }
@@ -213,13 +214,13 @@ public final class RecordingGpuDevice implements GpuDevice {
                 }
             }
             int[] sc = scissor == null ? new int[]{0, 0, t.w, t.h} : scissor.clone();
-            checkRegion(t, sc[0], sc[1], sc[2], sc[3]);
+            int rects = GpuFrame.scissorRects(sc, t.w, t.h);
             log.add(new Command.BeginPass(t.w, t.h, load, clearArgb, sc));
             if (load == LoadOp.CLEAR && t.pixels != null) {
                 int bpp = t.format.bytesPerPixel;
                 byte r = (byte) (clearArgb >> 16), g = (byte) (clearArgb >> 8), b = (byte) clearArgb, a = (byte) (clearArgb >>> 24);
-                for (int yy = sc[1]; yy < sc[1] + sc[3]; yy++) {
-                    for (int xx = sc[0]; xx < sc[0] + sc[2]; xx++) {
+                for (int k = 0; k < 4 * rects; k += 4) for (int yy = sc[k + 1]; yy < sc[k + 1] + sc[k + 3]; yy++) {
+                    for (int xx = sc[k]; xx < sc[k] + sc[k + 2]; xx++) {
                         int o = (yy * t.w + xx) * bpp;
                         if (bpp == 4) {
                             t.pixels[o] = r;

@@ -7,7 +7,17 @@ import java.nio.ByteBuffer;
  * 内容を読み書きする命令（{@link #upload}・{@link #copy}・{@link #readback}）は RGBA8 と R8 のテクスチャが対象。
  */
 public interface GpuFrame {
-    /** {@code scissor} は {@code {x, y, 幅, 高さ}}（無ければ null = 全面）。{@code clearArgb} は事前乗算の ARGB。 */
+    /**
+     * 鋏の矩形の数の上限（{@link #beginPass} の {@code scissor}）。装置はパスの描く命令を矩形ごとに繰り返すので、1 回の描く命令の費用を抑える
+     * （M3e-8。描き直す範囲を動く部品ごとの塊に分けるとき、塊をこの数までにまとめる）。値はスパイクで決めた（MOD の面の大きさで 4・8・16・32 を
+     * 比べ、動く部品の散るページは 16 から伸びが鈍り、層の多いページは 32 で繰り返しの費用が面積の減りを上回った。計画書 §3.5b の M3e-8）。
+     */
+    int MAX_SCISSOR_RECTS = 16;
+
+    /**
+     * {@code scissor} は {@code {x, y, 幅, 高さ}} を 1 つ以上並べた鋏（無ければ null = 全面）。複数の矩形は互いに重ならない（M3e-8）: 消すパスは
+     * 矩形ごとに消し、描く命令は矩形ごとに繰り返す（重なると同じ画素へ 2 度重ねてしまう）。{@code clearArgb} は事前乗算の ARGB。
+     */
     GpuPass beginPass(GpuTexture target, LoadOp load, int clearArgb, int[] scissor);
 
     /** 深度ターゲット付きのパス。{@code depthTarget} が null なら色のみ。 */
@@ -27,4 +37,28 @@ public interface GpuFrame {
 
     /** 提出する。フェンスを置いて次の面へ進む。 */
     void end();
+
+    /**
+     * 鋏 {@code scissor}（null でない）を描画先の大きさ {@code w}×{@code h} で確かめ、矩形の数を返す（装置の実装が {@link #beginPass} で使う）:
+     * 長さが 4 の倍数で 1〜{@link #MAX_SCISSOR_RECTS} 個、どれも描画先の中、互いに重ならない（大きさ 0 の矩形は何とも重ならない）。
+     */
+    static int scissorRects(int[] scissor, int w, int h) {
+        int n = scissor.length / 4;
+        if (scissor.length % 4 != 0 || n == 0 || n > MAX_SCISSOR_RECTS) {
+            throw new IllegalArgumentException("鋏は {x, y, 幅, 高さ} を 1〜" + MAX_SCISSOR_RECTS + " 個: 長さ " + scissor.length);
+        }
+        for (int i = 0; i < n; i++) {
+            int x = scissor[4 * i], y = scissor[4 * i + 1], rw = scissor[4 * i + 2], rh = scissor[4 * i + 3];
+            if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > w || y + rh > h) {
+                throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + w + "x" + h);
+            }
+            for (int j = 0; j < i; j++) {
+                int jx = scissor[4 * j], jy = scissor[4 * j + 1];
+                if (x < jx + scissor[4 * j + 2] && jx < x + rw && y < jy + scissor[4 * j + 3] && jy < y + rh) {
+                    throw new IllegalArgumentException("鋏の矩形 " + j + " と " + i + " が重なる");
+                }
+            }
+        }
+        return n;
+    }
 }

@@ -3,8 +3,8 @@
 # 行数はコメントと空行を除いたコードの行（RatchetSupport#codeLines。2026-12-03 から。以前は物理行）。
 # 600 行を超えるクラスは既定の猶予対象としてここへ載せ、増やさない。50 行を超えて減ったら下げ、600 行以下になったら外す（旧 FileSizeRatchetTest の規則）。
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
-core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java | 979
-core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java | 1252
+core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java | 965
+core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java | 1239
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 679
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 641
 core/src/main/java/com/nishiyu/enderframelib/core/css/CssSyntax.java | 756

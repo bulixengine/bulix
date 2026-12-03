@@ -183,14 +183,22 @@ public final class SceneWalker {
 
     /**
      * 描く範囲: 利用者の平行移動が無ければビューポート（見えるチャンクだけをたどる）、あれば全部（描く位置が組む位置と違う）。描画側が描き直す範囲
-     * {@code repaint}（CSS px。{@link Painter#repaintBounds}。無ければ null）を返したら、それと交わる所だけ（外の画素は前のフレームのまま。M3e-7）。
+     * {@code repaint}（CSS px の矩形の列。{@link Painter#repaintBounds}。無ければ null）を返したら、どれかと交わる所だけ（外の画素は前のフレームの
+     * まま。M3e-7。M3e-8 で矩形の列）。
      */
     private static float[] cullOf(RenderFrame f, SceneSource s, float[] repaint) {
         if (!f.offsets().isEmpty()) return null;
         DynamicSceneState d = s.dynamic();
         float w = Math.round(d.viewportW), h = Math.round(d.viewportH);
         if (repaint == null) return new float[]{0f, 0f, w, h};
-        return new float[]{Math.max(0f, repaint[0]), Math.max(0f, repaint[1]), Math.min(w, repaint[2]), Math.min(h, repaint[3])};
+        float[] out = new float[repaint.length];
+        for (int o = 0; o + 3 < repaint.length; o += 4) {
+            out[o] = Math.max(0f, repaint[o]);
+            out[o + 1] = Math.max(0f, repaint[o + 1]);
+            out[o + 2] = Math.min(w, repaint[o + 2]);
+            out[o + 3] = Math.min(h, repaint[o + 3]);
+        }
+        return out;
     }
 
     /** 走査で補間がカリングから外す範囲: 今動いている節から根までと、前にたどったシーンと別の実体なら補間が始まりうる層。 */

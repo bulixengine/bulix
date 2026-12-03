@@ -386,6 +386,8 @@ class ArchitectureHealthTest {
         // M3e-7（決定 BQ）: 動く項目の今の範囲を足す走査の受け手と、GPU の描画器の範囲の鋏
         out.add(main + "core/paint/MotionDamage.java");
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
+        // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
+        out.add(main + "core/paint/model/ScissorSet.java");
         // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
         out.add(main + "core/net/DataUri.java");
         out.add(main + "core/paint/resource/LocalFiles.java");

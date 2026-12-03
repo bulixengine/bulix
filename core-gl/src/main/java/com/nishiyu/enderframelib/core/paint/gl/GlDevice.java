@@ -314,6 +314,8 @@ public final class GlDevice implements GpuDevice {
         private Pipeline boundPipeline;
         private boolean done;
         private boolean bound;
+        /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
+        final GlScissor scissor = new GlScissor();
 
         PassImpl(Frame frame) {
             this.frame = frame;
@@ -452,7 +454,10 @@ public final class GlDevice implements GpuDevice {
             if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
             if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
             if (frame != null) GL30.glBindVertexArray(vao());
-            GL31.glDrawArraysInstanced(GL11.GL_TRIANGLE_STRIP, 0, vertexCount, instanceCount);
+            for (int k = 0, n = scissor.repeats(); k < n; k++) {
+                scissor.apply(k);
+                GL31.glDrawArraysInstanced(GL11.GL_TRIANGLE_STRIP, 0, vertexCount, instanceCount);
+            }
         }
 
         @Override
@@ -460,10 +465,13 @@ public final class GlDevice implements GpuDevice {
             if (done) throw new IllegalStateException("終えたパス");
             if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
             if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
-            if (baseVertex == 0) {
-                GL31.glDrawElementsInstanced(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, indexOffsetBytes, instanceCount);
-            } else {
-                GL32.glDrawElementsInstancedBaseVertex(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, indexOffsetBytes, instanceCount, baseVertex);
+            for (int k = 0, n = scissor.repeats(); k < n; k++) {
+                scissor.apply(k);
+                if (baseVertex == 0) {
+                    GL31.glDrawElementsInstanced(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, indexOffsetBytes, instanceCount);
+                } else {
+                    GL32.glDrawElementsInstancedBaseVertex(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, indexOffsetBytes, instanceCount, baseVertex);
+                }
             }
         }
 
@@ -858,7 +866,6 @@ public final class GlDevice implements GpuDevice {
         int prevActiveTexture;
         private final int[] prevUnitTex = new int[32];
         private final int[] prevUnitBufTex = new int[32];
-        private final int[] fullScissor = new int[4];
         private final PassImpl reusablePass = new PassImpl(this);
         private int touched2dMask;
         private int touchedBufMask;
@@ -973,32 +980,12 @@ public final class GlDevice implements GpuDevice {
             if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h)) {
                 throw new IllegalArgumentException("深度ターゲットが一致しない");
             }
-            int[] sc;
-            if (scissor == null) {
-                sc = fullScissor;
-                sc[0] = 0; sc[1] = 0; sc[2] = t.w; sc[3] = t.h;
-            } else {
-                sc = scissor;
-            }
-            checkRegion(t, sc[0], sc[1], sc[2], sc[3]);
+            GlScissor s = reusablePass.scissor;
+            s.set(scissor, t.w, t.h);
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, t.fbo(dt));
             GL11.glViewport(0, 0, t.w, t.h);
-            if (load == LoadOp.CLEAR) {
-                GL11.glEnable(GL11.GL_SCISSOR_TEST);
-                GL11.glScissor(sc[0], t.h - (sc[1] + sc[3]), sc[2], sc[3]);
-                GL11.glColorMask(true, true, true, true);
-                GL11.glClearColor(((clearArgb >> 16) & 0xFF) / 255f, ((clearArgb >> 8) & 0xFF) / 255f,
-                        (clearArgb & 0xFF) / 255f, ((clearArgb >>> 24) & 0xFF) / 255f);
-                if (dt != null) {
-                    GL11.glDepthMask(true);
-                    GL11.glClearDepth(clearDepth);
-                    GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-                } else {
-                    GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-                }
-            }
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            GL11.glScissor(sc[0], t.h - (sc[1] + sc[3]), sc[2], sc[3]);
+            if (load == LoadOp.CLEAR) s.clear(clearArgb, dt != null, clearDepth);
+            s.open();
             passOpen = true;
             reusablePass.reset();
             return reusablePass;
