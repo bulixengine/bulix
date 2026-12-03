@@ -280,7 +280,10 @@ flowchart TD
 - MOD のパッケージに循環が無い（M4-6a）。クライアントは `client`（セッション・入力・HUD の結び・書体）→ `client/renderer/surface` →
   `client/renderer`（面の描画・`Surfaces`）→ `client/gui`（画面・世界に貼った面へのマウスの入力 `WorldSurfaceInput`）→ `client/gui/desktop` →
   `client/boot`（`EnderFrameClientInit`）の一方向。`network` は `server` を知らず（サーバーの受け手は MOD の入口が登録に渡す）、
-  `server/state` → `server` の一方向。
+  `server/state` → `server` の一方向。サーバー側の部品とゲーム内のブロック・アイテムは `server` → `server/display`（制御棒のメニュー・
+  浮かぶ画面・サイトのセッション）→ `content`（ブロックとアイテムの型と登録）の一方向。`server` はブロックとアイテムを ID（`ContentIds`）で引き、
+  空アイテムのサイトの読み書きは `server/display/BlankDisplaySite`、コマンドでホログラムを消したことは `HologramRegistry#onCommandRemoval`
+  に登録した側（浮かぶ画面の保存）へ知らせる。
 - `api/` が実装パッケージを参照しない（`ApiBoundaryTest`）。
 - テストのパッケージが本体のパッケージに対応する（WPT の移植ハーネスを除く）。
 - README・CONTRIBUTING・docs の COVERAGE・ARCHITECTURE・BENCHMARK に、消した型の名前が残っていない。
