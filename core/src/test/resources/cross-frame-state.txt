@@ -60,7 +60,7 @@ core/paint/WalkMotion | NONE | changed prevRoot moving | 1 フレームの間だ
 core/paint/WalkBox#prev | NONE | 1 回の走査で対にする前の層（持ち越すのは SceneWalker#walkedRoot） | - | -
 core/paint/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
 core/paint/RetainPlan | NONE | - | 欄を持たない（関数だけ） | -
-core/paint/HostContentCollector#lastRoot,lastHost,lastCulled,last | UNGUARDED | 前に集めたホストの中身の一覧 | シーンの根・ホストの求め・カリングの有無が同じなら前の一覧を返す | M6g
+core/paint/HostContentCollector#lastRoot,lastHost,lastCulled,last | UNGUARDED | 前に集めたホストの中身の一覧 | シーンの根・ホストの求め・カリングの有無が同じなら前の一覧を返す | M3f-6
 core/paint/BoxDecorationPainter#lastInner | RESOURCE | 直前の内側の角 | 角の値（同じなら同じ実体を返す） | -
 core/paint/software/SceneRasterizer#frameDamage,glyphCache | NONE | 部品（中身は FrameDamage・GlyphCache の行） | - | -
 core/paint/software/DamageRegion | NONE | width height tilesX tilesY tiles x0 y0 x1 y1 | 1 フレームの描き直す範囲（フレームの始めに空にする） | -
@@ -84,16 +84,16 @@ core/paint/gl/GlContext#prevContext,prevCaps | NONE | 1 回の呼び出しの間
 core/paint/gl/GlContext#lastGpuMs | NONE | 計測 | - | -
 core/paint/vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
-core/scene3d/Transform3DSystem#lastGeometryVersion | UNGUARDED | 前に見た形の版 | 版が違えば形の範囲を求め直す | M6g
+core/scene3d/Transform3DSystem#lastGeometryVersion | UNGUARDED | 前に見た形の版 | 版が違えば形の範囲を求め直す | M3f-3
 #
 # ---- ホスト・UI（common） ----
 common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastFrame | CARRY | 前に描いたシーンの根・描画の版・時刻・フレームの写し | 版と根が同じで補間も続かなければ描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
-common/EngineSurface#seenImages | UNGUARDED | 読み終えた画像の数 | 数が変われば描き直す | M6g
-common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull,lastMotion | UNGUARDED | 前に作った当たり判定の文脈 | フレームの木の実体（動いている錨の曲線と時刻を含む）・inert・カリングが同じなら使う。動いている値の実体が同じなら、動く節の列とシーンの実体を鍵にした層の記憶（SceneHitTest.Context#moving）を引き継ぐ | M6g
-common/Scene3DWorlds#lastSnapshots | UNGUARDED | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | M6g
-common/UiStateStore#lastRawBoundLists | UNGUARDED | 前に結び付けたリストの値 | 値が等しければ作り直さない | M6g
-core/dom/ReactiveDomBinder#lastRenderedLists | UNGUARDED | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | M6g
+common/EngineSurface#seenImages | UNGUARDED | 読み終えた画像の数 | 数が変われば描き直す | M3f-3
+common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull,lastMotion | UNGUARDED | 前に作った当たり判定の文脈 | フレームの木の実体（動いている錨の曲線と時刻を含む）・inert・カリングが同じなら使う。動いている値の実体が同じなら、動く節の列とシーンの実体を鍵にした層の記憶（SceneHitTest.Context#moving）を引き継ぐ | M3d-7・M3f-6
+common/Scene3DWorlds#lastSnapshots | UNGUARDED | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | M3f-3
+common/UiStateStore#lastRawBoundLists | UNGUARDED | 前に結び付けたリストの値 | 値が等しければ作り直さない | M3f-3
+core/dom/ReactiveDomBinder#lastRenderedLists | UNGUARDED | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | M3f-3
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
 common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY,lastSubmitTime,lastSubmittedId,lastSubmittedText,localInputCache | NONE | 入力の途中経過（ダブルクリック・ドラッグ・送信の重複の判定）と入力欄の値 | - | -
