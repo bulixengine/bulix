@@ -13,10 +13,10 @@
 # ---- 変更の入口とスタイル ----
 core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更 | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
 core/dom/node/ChangeLedger | NONE | fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
-core/dom/StyleInvalidation#unscopedLog,dirtyCount | CARRY | まだスタイルへ反映していない無効化の記録 | 次のスタイルの再計算で消費して空にする | FrameOracleTest#invalidationLeakMutantsAreAllKilled, ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch
+core/dom/StyleInvalidation#dirtyCount | CARRY | まだスタイルへ反映していない無効化の記録 | 次のスタイルの再計算で消費して空にする | FrameOracleTest#invalidationLeakMutantsAreAllKilled, ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch
 core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
-core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,stateCache | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引 | スタイルシートの実体（作り直せば索引も作り直す）。stateCache は状態のビットの組 | FrameOracleTest#invalidationLeakMutantsAreAllKilled
-core/css/InvalidationSets | NONE | - | 欄は全部上の行 | -
+core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,stateCache,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。M6f ⑩） | スタイルシートの実体（作り直せば索引も作り直す）。stateCache は状態のビットの組 | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface
+core/css/InvalidationSets | NONE | subjectChain | 作る途中だけ使う（規則の主語を指す複合セレクタか） | -
 core/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
 core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
 core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -

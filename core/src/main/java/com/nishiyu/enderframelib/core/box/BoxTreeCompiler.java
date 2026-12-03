@@ -41,8 +41,10 @@ import java.util.Set;
  * <p>非局所の依存は次の規則 1 つに閉じる: 兄弟の位置を読むセレクタ（{@code + ~ :nth-* :empty}）を使う文書では、子の増減が
  * あった親の子のうち、変わった所から規則が届く子（{@link SiblingWindow}。M5-13）を解き直す。規則が子の子孫に及ぶ（{@code .a + .b .c}）
  * ならその子の部分木を、親の {@code :empty} が親の兄弟に及ぶ（{@code .e:empty + .x}）なら祖父母の子（とその部分木）も解き直す（M5-11。
- * 範囲は {@link InvalidationSets#childListReach}。台帳は子の並びの変わった親の 1 件だけ）。{@code :has()} を使う文書と、台帳があふれた／節を絞れない変更（{@code ENV}・
- * 全体の {@code STYLE}）の世代は、全体を作り直す。コンテナ問い合わせは、容器の寸法が変わった（{@link #restyleContainers}）・
+ * 範囲は {@link InvalidationSets#childListReach}。台帳は子の並びの変わった親の 1 件だけ）。{@code :has()} の持ち主と {@code capitalize} の語の続きは、
+ * 台帳の節から届く節（{@link NonLocalReach}）を解き直す（M6f ⑩）。カウンタ・主語でない {@code :has()} を使う文書と、台帳があふれた／節を絞れない
+ * 変更（{@code ENV}・全体の {@code STYLE}）の世代は、全ての節を解き直す（前回の箱を渡すので、値の変わらない箱・チャンクは前回の参照のまま。
+ * M6f ⑩。以前は前回の木を捨てて下流の {@code ==} の照合が全て外れた）。コンテナ問い合わせは、容器の寸法が変わった（{@link #restyleContainers}）・
  * 容器の {@code container-type} / {@code container-name} が変わったときに容器の部分木を解き直す（M2b-5）。</p>
  */
 public final class BoxTreeCompiler {
@@ -67,14 +69,15 @@ public final class BoxTreeCompiler {
     /** 部分木を全て解き直す容器（{@link #restyleContainers}）と、その中を辿っている深さ（0 より大きい間は子孫を全て解き直す）。 */
     private final Set<HtmlNode> restyleBelow = Collections.newSetFromMap(new IdentityHashMap<>());
     private int deep;
-    /** カウンタを使う文書のコンパイル中だけ非 null（文書順に積み上げる。カウンタを使う文書は常に全体を作り直す）。 */
+    /** カウンタを使う文書のコンパイル中だけ非 null（文書順に積み上げる。カウンタを使う文書は常に全ての節を解き直す）。 */
     private Counters counters;
     private final Counters counterState = new Counters();
     private com.nishiyu.enderframelib.core.css.CounterStyles counterStyles = com.nishiyu.enderframelib.core.css.CounterStyles.builtins();
-    /** {@link com.nishiyu.enderframelib.core.css.GeneratedContentStyles#usesCounters} を規則の版ごとに 1 回だけ求めた値（このビューの実例に閉じる）。 */
-    private StyleSheet countedSheet;
-    private int countedVersion = -1;
-    private boolean sheetUsesCounters, sheetUsesCapitalize;
+    /** 非局所の依存（{@code :has()}・{@code capitalize}・カウンタ）の規則の事実と、台帳の節から届く節（M6f ⑩）。 */
+    private final NonLocalReach nonLocal = new NonLocalReach();
+    private final java.util.function.Consumer<HtmlNode> markStyle = n -> markSelf(n, SELF_STYLE), markText = n -> markSelf(n, SELF_TEXT);
+    /** 全ての節を解き直している間（台帳の節を絞れない世代）。文字の節は文字列も読み直す。 */
+    private boolean wholePass;
 
     private final Stats stats = new Stats();
 
@@ -157,15 +160,16 @@ public final class BoxTreeCompiler {
      */
     public BoxNode compile(HtmlNode domRoot, ChangeLedger ledger) {
         stats.reset();
-        boolean full = readLedger(ledger) || root == null || root.node != domRoot;
+        BoxNode prevRoot = root != null && root.node == domRoot ? root : null;
+        boolean full = readLedger(ledger) || prevRoot == null;
         StyleSheet sheet = styles.sheet();
         boolean resolved = !full && styles != compiledWith;
-        // カウンタ・capitalize の語の続きは文書順の状態を積み直すので、解き直すなら全体を作り直す（restyleContainers と同じ）
-        if (resolved && sheet != null && (usesCounters(sheet) || sheetUsesCapitalize)) full = true;
+        // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
+        if (resolved && nonLocal.counters()) full = true;
         boolean rulesChanged = resolved && !styles.sameRules(compiledWith);
         compiledWith = styles;
         stats.full = full;
-        counters = full && usesCounters(sheet) ? counterState : null;
+        counters = full && nonLocal.counters() ? counterState : null;
         if (counters != null) counters.clear();
         if (sheet != null) counterStyles = com.nishiyu.enderframelib.core.css.CounterStyles.of(sheet.counterStyles);
         if (resolved && !full) {
@@ -176,10 +180,16 @@ public final class BoxTreeCompiler {
                 markViewportDependent(domRoot);
             }
         }
+        if (full && prevRoot != null) { // 前回の箱を渡して全ての節を解き直す（値の変わらない箱は前回の参照のまま）
+            wholePass = true;
+            deep = 1;
+        }
         try {
-            root = compileNode(domRoot, Style.DEFAULT, full ? null : root, full, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
+            root = compileNode(domRoot, Style.DEFAULT, prevRoot, full, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
             return root;
         } finally {
+            wholePass = false;
+            nonLocal.clear();
             deep = 0;
             self.clear();
             restyleBelow.clear();
@@ -221,13 +231,12 @@ public final class BoxTreeCompiler {
 
     /**
      * コンテナ問い合わせの 2 段目（M2b-5）: レイアウトの後で寸法が変わった容器 {@code containers} の子孫を全て解き直す（容器の寸法を読む
-     * {@code @container} と {@code cqw} などの単位）。カウンタ・capitalize を使う文書は文書順の状態を積み直すので全体を作り直す。
+     * {@code @container} と {@code cqw} などの単位）。カウンタを使う文書は文書順の値を積み直すので全ての節を解き直す。
      */
     public BoxNode restyleContainers(HtmlNode domRoot, java.util.Collection<HtmlNode> containers) {
         StyleSheet sheet = styles.sheet();
-        if (root == null || root.node != domRoot || (sheet != null && (usesCounters(sheet) || sheetUsesCapitalize))) {
-            return compile(domRoot, null);
-        }
+        nonLocal.read(sheet);
+        if (root == null || root.node != domRoot || nonLocal.counters()) return compile(domRoot, null);
         stats.reset();
         readSheet(sheet);
         counters = null;
@@ -252,12 +261,13 @@ public final class BoxTreeCompiler {
     private boolean readLedger(ChangeLedger ledger) {
         StyleSheet sheet = styles.sheet();
         readSheet(sheet);
+        nonLocal.read(sheet);
         if (ledger == null) return true;
         if (ledger.frozenOverflow()) return true;
         int n = ledger.frozenSize();
-        // カウンタ・capitalize の語の続きは文書順の非局所の状態。コンテナ問い合わせは容器の寸法が変わったときに駆動側が
-        // restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
-        if (n > 0 && sheet != null && (sheet.usesHasSelectors() || usesCounters(sheet) || sheetUsesCapitalize)) return true;
+        // カウンタは文書順の非局所の状態（:has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す。M6f ⑩）。コンテナ問い合わせは
+        // 容器の寸法が変わったときに駆動側が restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
+        if (n > 0 && nonLocal.wholeTree()) return true;
         for (int i = 0; i < n; i++) {
             HtmlNode node = ledger.frozenNode(i);
             if (node == null) {
@@ -273,10 +283,8 @@ public final class BoxTreeCompiler {
             if (bit == SELF_CHILDREN && (childListReach & InvalidationSets.REACH_PARENT_SIBLINGS) != 0 && node.parent() != null) {
                 self.merge(node.parent(), CHILD_EMPTINESS, (a, b) -> a | b); // 祖父母の子（node の兄弟）を解き直す
             }
-            self.merge(node, bit, (a, b) -> a | b);
-            for (HtmlNode cur = node; cur != null && touched.add(cur); cur = cur.parent()) {
-                if (cur.parent() != null) parentOfTouched.add(cur.parent());
-            }
+            markSelf(node, bit);
+            if (bit != SELF_ANCHOR) nonLocal.reach(node, bit == SELF_CHILDREN, bit == SELF_TEXT, markStyle, markText);
         }
         return false;
     }
@@ -336,7 +344,7 @@ public final class BoxTreeCompiler {
         BoxNode before = null, after = null, marker = null;
         Style firstLine = null, backdrop = null;
         if (kind == BoxKind.TEXT) {
-            text = TextContent.of(n, style, prev, (selfKinds & SELF_TEXT) != 0);
+            text = TextContent.of(n, style, prev, (selfKinds & SELF_TEXT) != 0 || wholePass);
         } else if (kind != BoxKind.NONE) {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.computed.inherited || style.inheritedPaint != prev.computed.inheritedPaint
@@ -458,17 +466,6 @@ public final class BoxTreeCompiler {
         BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles);
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;
-    }
-
-    private boolean usesCounters(StyleSheet sheet) {
-        if (sheet == null) return false;
-        if (sheet != countedSheet || sheet.rules.version() != countedVersion) {
-            countedSheet = sheet;
-            countedVersion = sheet.rules.version();
-            sheetUsesCounters = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.usesCounters(sheet);
-            sheetUsesCapitalize = com.nishiyu.enderframelib.core.css.GeneratedContentStyles.usesCapitalize(sheet);
-        }
-        return sheetUsesCounters;
     }
 
     /** 容器の種類・名前が変わったか（非継承なので子の解き直しとして届かない。子孫のコンテナ問い合わせの相手が変わる）。 */

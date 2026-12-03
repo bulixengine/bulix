@@ -1,0 +1,123 @@
+package com.nishiyu.enderframelib.core.box;
+
+import com.nishiyu.enderframelib.core.css.GeneratedContentStyles;
+import com.nishiyu.enderframelib.core.css.InvalidationSets;
+import com.nishiyu.enderframelib.core.css.StyleSheet;
+import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.dom.node.NodeType;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * 箱の木の非局所の依存が、台帳の 1 件から届く節（M6f ⑩・計画書 §1.13 決定 BK）。以前は {@code :has()}・{@code text-transform:
+ * capitalize}・CSS カウンタが 1 つでもあるシートで、台帳に 1 件あれば前回の箱の木を捨てて全体を作り直していた。
+ * <ul>
+ *   <li><b>{@code :has()}</b>: 持ち主が規則の主語なら（{@link InvalidationSets#hasReach}）、持ち主は {@code :has()} の中で変わった節の
+ *       祖先（{@code :has(+ X)}・{@code :has(~ X)} があれば、祖先と変わった節の先行する兄弟も。{@code +} の連なりなら前へその数だけ。
+ *       {@link InvalidationSets#hasSiblingReach}）にいる。子の並びが変わった節は、それ自身（{@code :has(> X)}。台帳に {@code STYLE} としても
+ *       載る）と、兄弟の結合子があればその子の全て（挿入・削除の位置は台帳に無い）も持ち主になり得る。持ち主の子孫へは継承の規則で届く（主語でない持ち主
+ *       〔{@code .a:has(.x) .b}〕と、引数の入れ子が持ち主の外を読む規則は範囲を絞れないので、呼び出し側が全体を解き直す）。</li>
+ *   <li><b>{@code capitalize}</b>: 語の続き（{@link TextContent#continuesWord}）は DOM の前の文字だけを読む。変わった中身の後ろで、語の
+ *       中で開く書式の要素の中をたどって届く文字の節を、文字のある兄弟に当たるまで挙げる（それより後ろはその兄弟の文字を読む）。
+ *       スタイルの変化は前の文字を変えないので届かない。</li>
+ * </ul>
+ * カウンタは文書順に値を積むので、呼び出し側が全体を解き直す（前回の箱の参照は保つ）。規則の事実は規則の版ごとに 1 回だけ求める。
+ */
+final class NonLocalReach {
+    private StyleSheet sheet;
+    private int version = -1;
+    private boolean counters, capitalize;
+    private int has, siblingReach;
+    /** 祖先をたどり終えた節（1 回の台帳の読みの間。同じ祖先の列を台帳の件数だけたどらない）。 */
+    private final Set<HtmlNode> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /** 規則の事実を読む（版が同じなら前回の値）。 */
+    void read(StyleSheet s) {
+        if (s == null) {
+            sheet = null;
+            counters = capitalize = false;
+            has = 0;
+            return;
+        }
+        if (s == sheet && s.rules.version() == version) return;
+        sheet = s;
+        version = s.rules.version();
+        counters = GeneratedContentStyles.usesCounters(s);
+        capitalize = GeneratedContentStyles.usesCapitalize(s);
+        has = s.usesHasSelectors() ? s.invalidationSets().hasReach() : 0;
+        siblingReach = has != 0 ? s.invalidationSets().hasSiblingReach() : 0;
+    }
+
+    boolean counters() { return counters; }
+
+    /** 台帳の 1 件が、箱の木の全体の解き直しを要する（カウンタ・主語でない {@code :has()} の持ち主）。 */
+    boolean wholeTree() {
+        return counters || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
+    }
+
+    void clear() { climbed.clear(); }
+
+    /**
+     * 台帳の節 {@code n} の変化が届く節を挙げる: {@code :has()} の持ち主になり得る要素を {@code restyle} へ、語の続きを読む文字の節を
+     * {@code text} へ。{@code childList} は {@code n} の子の並びが変わった、{@code textChanged} は {@code n}（文字の節）の文字が変わった。
+     */
+    void reach(HtmlNode n, boolean childList, boolean textChanged, Consumer<HtmlNode> restyle, Consumer<HtmlNode> text) {
+        if (has != 0) hasOwners(n, childList, (has & InvalidationSets.HAS_SIBLINGS) != 0, restyle);
+        if (capitalize && (childList || textChanged)) wordFollowers(n, childList, text);
+    }
+
+    private void hasOwners(HtmlNode n, boolean childList, boolean siblings, Consumer<HtmlNode> restyle) {
+        // 子の並びが変わった節自身（:has(> X) の持ち主）は、子の増減が台帳に STYLE としても載せる（HtmlDocument#childListChanged）
+        if (childList && siblings) for (HtmlNode c : n.children()) element(c, restyle);
+        if (siblings) preceding(n, restyle);
+        for (HtmlNode cur = n.parent(); cur != null && cur.nodeType == NodeType.ELEMENT && climbed.add(cur); cur = cur.parent()) {
+            restyle.accept(cur);
+            if (siblings) preceding(cur, restyle);
+        }
+    }
+
+    /** {@code n} の前の要素の兄弟を、近い方から {@link #siblingReach} 個まで。 */
+    private void preceding(HtmlNode n, Consumer<HtmlNode> restyle) {
+        if (n.parent() == null) return;
+        List<HtmlNode> sib = n.parent().children();
+        for (int i = sib.indexOf(n) - 1, left = siblingReach; i >= 0 && left > 0; i--) {
+            if (sib.get(i).nodeType != NodeType.ELEMENT) continue;
+            restyle.accept(sib.get(i));
+            left--;
+        }
+    }
+
+    private static void element(HtmlNode n, Consumer<HtmlNode> restyle) {
+        if (n.nodeType == NodeType.ELEMENT) restyle.accept(n);
+    }
+
+    private static void wordFollowers(HtmlNode n, boolean childList, Consumer<HtmlNode> text) {
+        if (childList) for (HtmlNode c : n.children()) leading(c, text); // 変わった位置は台帳に無いので、子の全てが後ろになり得る
+        for (HtmlNode cur = n; cur.parent() != null; cur = cur.parent()) {
+            List<HtmlNode> sib = cur.parent().children();
+            for (int i = sib.indexOf(cur) + 1; i < sib.size(); i++) {
+                HtmlNode s = sib.get(i);
+                leading(s, text);
+                if (TextContent.lastChar(s) >= 0) return; // この兄弟より後ろの文字は、この兄弟の最後の文字を読む
+            }
+        }
+    }
+
+    /** 節 {@code s} の中で、前の兄弟の文字を語の続きとして読む文字の節（語の中で開く書式の要素の中を、文字に当たるまで）。 */
+    private static void leading(HtmlNode s, Consumer<HtmlNode> text) {
+        if (s.nodeType == NodeType.TEXT) {
+            if (s.text() != null && !s.text().isBlank()) text.accept(s);
+            return;
+        }
+        if (s.nodeType != NodeType.ELEMENT || !ElementTraits.isWordInlineFormatting(s.tag)) return;
+        for (HtmlNode c : s.children()) {
+            leading(c, text);
+            if (TextContent.lastChar(c) >= 0) return;
+        }
+    }
+}

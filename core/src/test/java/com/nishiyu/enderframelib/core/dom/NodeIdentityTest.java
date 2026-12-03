@@ -327,20 +327,19 @@ class NodeIdentityTest {
         HtmlNode c = d.getElementById("c");
         InteractionState state = new InteractionState();
         StateFlags f = state.getOrCreate(p);
-        int all = StateFlags.DIRTY_STYLE | StateFlags.DIRTY_SUBTREE
-                | StateFlags.DIRTY_BELOW | StateFlags.DIRTY_UNSCOPED;
-        assertEquals(all, f.dirtyBits(), "作りたては安全側に 4 ビットすべて");
+        int all = StateFlags.DIRTY_STYLE | StateFlags.DIRTY_SUBTREE | StateFlags.DIRTY_BELOW;
+        assertEquals(all, f.dirtyBits(), "作りたては安全側に 3 ビットすべて");
         assertTrue(state.hasDirtyNodes());
 
         f.clearSubtreeDirty();
         assertEquals(all & ~StateFlags.DIRTY_SUBTREE, f.dirtyBits(), "他のビットは動かない");
-        assertTrue(f.isStyleDirty() && f.dirtyBelow() && f.unscoped() && !f.subtreeDirty());
+        assertTrue(f.isStyleDirty() && f.dirtyBelow() && !f.subtreeDirty());
         f.markSubtreeDirty();
         assertEquals(all, f.dirtyBits());
 
-        // style ビットを下ろす（subtree / unscoped も下りる）。below は別に下ろす
+        // style ビットを下ろす（subtree も下りる）。below は別に下ろす
         state.clearStyleDirty(p);
-        assertFalse(f.isStyleDirty() || f.subtreeDirty() || f.unscoped());
+        assertFalse(f.isStyleDirty() || f.subtreeDirty());
         assertTrue(f.dirtyBelow(), "below は clearStyleDirty では動かない");
         f.clearDirtyBelow();
         assertEquals(0, f.dirtyBits());
@@ -348,10 +347,10 @@ class NodeIdentityTest {
         state.clearStyleDirty(c);
         assertFalse(state.hasDirtyNodes(), "style ビットが全部下りたら汚れた節は無い");
 
-        // 子を汚すと、子は style/subtree/unscoped、親は below だけが立つ
+        // 子を汚すと、子は style/subtree、親は below だけが立つ
         state.markDirty(c);
         StateFlags pf = state.get(p);
-        assertTrue(state.get(c).isStyleDirty() && state.get(c).subtreeDirty() && state.get(c).unscoped());
+        assertTrue(state.get(c).isStyleDirty() && state.get(c).subtreeDirty());
         assertTrue(pf.dirtyBelow());
         assertFalse(pf.isStyleDirty());
         assertFalse(pf.subtreeDirty());

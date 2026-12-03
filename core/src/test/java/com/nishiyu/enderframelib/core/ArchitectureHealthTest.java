@@ -388,6 +388,8 @@ class ArchitectureHealthTest {
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
         out.add(main + "core/paint/model/ScissorSet.java");
+        // M6f ⑩（決定 BK）: :has() の持ち主・capitalize の語の続きが台帳の節から届く節
+        out.add(main + "core/box/NonLocalReach.java");
         // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
         out.add(main + "core/net/DataUri.java");
         out.add(main + "core/paint/resource/LocalFiles.java");

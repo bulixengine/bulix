@@ -25,7 +25,7 @@ import java.util.Locale;
  * <p>入力は節自身の文字列と、親の継承群を共有した文字の節のスタイル。要素の境目をまたぐ語の続き（{@code p<span>ass</span>} の
  * {@code capitalize} は {@code ass} の頭を大文字にしない）だけは前の節の文字に依る非局所の依存で、{@link #continuesWord} が DOM の
  * 前の兄弟（と語の中で開く書式の要素の外）を見る（旧 {@code IntrinsicSizing.endsWithWordChar} と同じ規則）。{@code capitalize} を使う
- * 文書は {@link BoxTreeCompiler} が台帳に変更があれば全体を作り直す（カウンタと同じ扱い）ので、増分の結果は全体と同じ。</p>
+ * 文書は、文字・子の並びの変化が届く文字の節（{@link NonLocalReach}）を {@link BoxTreeCompiler} が解き直すので、増分の結果は全体と同じ（M6f ⑩）。</p>
  */
 public final class TextContent {
     private TextContent() { }
@@ -102,7 +102,7 @@ public final class TextContent {
         return false;
     }
 
-    private static int lastChar(HtmlNode n) {
+    static int lastChar(HtmlNode n) {
         if (n.nodeType == NodeType.TEXT) return n.text() == null || n.text().isEmpty() ? -1 : n.text().charAt(n.text().length() - 1);
         for (int i = n.children().size() - 1; i >= 0; i--) {
             int c = lastChar(n.children().get(i));

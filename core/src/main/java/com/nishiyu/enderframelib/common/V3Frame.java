@@ -168,13 +168,11 @@ final class V3Frame {
     }
 
     /**
-     * 台帳を凍結する前の準備: DOM の変更を規則の範囲（兄弟・祖先・{@code :has()}）へ広げる無効化セットを引くシートを結び、{@code :has()} の
-     * 規則があれば汚れた節の祖先を台帳に足す。
+     * 台帳を凍結する前の準備: DOM の変更を規則の範囲（兄弟・祖先・{@code :has()}）へ広げる無効化セットを引くシートを結ぶ。{@code :has()} の
+     * 持ち主になり得る祖先は、箱の木が台帳の節から解き直す（{@code NonLocalReach}。M6f ⑩）。
      */
     void beforeFreeze(InteractionState state, StyleSheet sheet) {
         state.bindStyleSheet(sheet);
-        if (sheet != null && sheet.usesHasSelectors()) state.propagateDirtyToAncestors();
-        else state.discardUnscopedLog();
     }
 
     private static boolean onlyRestyleOrScroll(ChangeLedger ledger) {

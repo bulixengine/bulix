@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.css.InvalidationSets;
 import com.nishiyu.enderframelib.core.css.InvalidationSets.Relation;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import java.util.ArrayList;
+
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -32,12 +32,6 @@ final class StyleInvalidation {
             new java.util.concurrent.atomic.AtomicInteger();
 
     /**
-     * {@link StateFlags#unscoped} が立った節の記録（{@link #propagateDirtyToAncestors} が全走査せずに済むように）。
-     * 古い記録（その後に片付いた節）が残ってもよい。使う側が印を見直す。使い終わったら空にする。
-     */
-    final List<HtmlNode> unscopedLog = new ArrayList<>();
-
-    /**
      * 理由を絞らずに要素を汚す。子孫も祖先も再スタイルの対象になる。変化の種類が分かる呼び出しは
      * {@link #invalidateState} などで影響範囲を絞ること。
      */
@@ -46,10 +40,6 @@ final class StyleInvalidation {
         StateFlags flags = s.getOrCreate(node); s.ledger.append(node, com.nishiyu.enderframelib.core.dom.node.ChangeKind.STYLE);
         flags.markStyleDirty();
         flags.markSubtreeDirty();
-        if (!flags.unscoped()) {
-            flags.markUnscoped();
-            unscopedLog.add(node);
-        }
         markAncestorsDirtyBelow(node);
     }
 
@@ -205,36 +195,6 @@ final class StyleInvalidation {
     }
 
     /**
-     * 影響範囲を絞らずに汚した要素の祖先も汚す。{@code :has()} は子孫・後続の兄弟の状態で要素自身の見た目が変わるので、
-     * 子孫の状態が変わったら、{@code :has()} の持ち主になり得る祖先を再スタイルに含める必要がある。
-     */
-    void propagateDirtyToAncestors() {
-        if (unscopedLog.isEmpty()) return;
-        List<HtmlNode> dirty = new ArrayList<>();
-        for (HtmlNode node : unscopedLog) {
-            StateFlags flags = s.get(node);
-            // 影響範囲を絞って汚した要素の祖先は、無効化セットが既に汚している
-            if (flags != null && flags.isStyleDirty() && flags.unscoped()) {
-                dirty.add(node);
-                flags.clearUnscoped();
-            }
-        }
-        unscopedLog.clear();
-        for (HtmlNode node : dirty) {
-            for (HtmlNode cur = node.parent(); cur != null; cur = cur.parent()) {
-                StateFlags flags = s.get(cur);
-                if (flags != null) {
-                    flags.markStyleDirty(); s.ledger.append(cur, com.nishiyu.enderframelib.core.dom.node.ChangeKind.STYLE); // 新経路は台帳を読む
-                    flags.markDirtyBelow();
-                }
-            }
-        }
-    }
-
-    /** {@code :has()} を使わない文書では {@link #propagateDirtyToAncestors} が呼ばれないので、記録が溜まらないよう捨てる。 */
-    void discardUnscopedLog() { unscopedLog.clear(); }
-
-    /**
      * 問い合わせコンテナの寸法を記録する。以前と違う（NaN から測れた場合も含む）ならその要素を汚して true を返す。
      * 寸法が変わるとコンテナ問い合わせの結果とコンテナ単位の長さが変わるので、呼び出し側は再スタイルして測り直す。
      */
@@ -287,7 +247,6 @@ final class StyleInvalidation {
         if (flags == null) return;
         flags.clearStyleDirtyFlag();
         flags.clearSubtreeDirty();
-        flags.clearUnscoped();
     }
 
     /** 全ての節の再スタイルの印を片付ける（新経路: 変化は変更台帳に写してあるので印は使わない。M2c ④）。 */
@@ -297,7 +256,6 @@ final class StyleInvalidation {
             f.clearStyleDirtyFlag();
             f.clearSubtreeDirty();
             f.clearDirtyBelow();
-            f.clearUnscoped();
         });
         dirtyCount.set(0);
     }

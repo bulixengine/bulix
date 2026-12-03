@@ -96,6 +96,42 @@ public final class MutationFuzz {
     public static final String[] NESTED_STYLES = {"", "width:90px", "min-width:100px", "flex:1 1 auto", "flex-basis:50%", "padding:7px", "gap:9px",
             "grid-template-columns:1fr 2fr", "font-size:17px", "display:none", "max-width:80px", "margin-left:6px", "flex-direction:column"};
 
+    /** M6f ⑩: 主語の {@code :has()}（子孫・子・{@code +}・{@code ~}・状態。ホバーは最初から作った面に無いので塗りだけ）と {@code capitalize} の語の続き（箱の木は届く節だけを解き直す）。 */
+    public static final String NONLOCAL = """
+            <style>
+              body { margin: 0; font-size: 13px }
+              .card { padding: 4px; margin: 2px; border: 1px solid #888 }
+              .card:has(.on) { padding-left: 14px }
+              .card:has(> .v:hover) { background: #ffd }
+              .row:has(+ .row.on) { margin-bottom: 9px }
+              .card:has(~ .card.on) { margin-left: 6px }
+              .t { text-transform: capitalize }
+              .on { font-weight: bold }
+            </style>
+            <div id="l1">
+              <div class="card row" id="c1">alpha <span class="v" id="v1">beta</span>gamma</div>
+              <div class="card row" id="c2"><span id="s2">delta</span> epsilon</div>
+              <div class="card t" id="c3">ze<span id="s3">ta</span> eta<b id="b3">th</b>eta</div>
+              <div class="card row t" id="c4">io<i id="i4">ta</i> kappa</div>
+            </div>
+            <div id="l2" class="t"><p id="p1">lam<span id="s5">bda</span>mu</p><p id="p2">nu xi</p></div>
+            """;
+    public static final String[] NONLOCAL_CLASSES = {"card", "card on", "card row", "card row on", "on", "v", "t", "", "card t", "card row t"};
+    public static final String[] NONLOCAL_STYLES = {"", "padding:6px", "display:none", "font-size:16px", "text-transform:uppercase", "width:120px"};
+
+    /** M6f ⑩: カウンタと主語でない {@code :has()}（箱の木は全ての節を解き直し、値の変わらない箱は前回の参照のまま）。 */
+    public static final String COUNTED = """
+            <style>
+              body { margin: 0; font-size: 13px }
+              ol { counter-reset: k } li { counter-increment: k } li::before { content: counter(k) ". " }
+              .x:has(.on) .y { color: red; padding-left: 5px } .on { font-weight: bold }
+            </style>
+            <ol id="o1"><li id="a1">one</li><li id="a2" class="x">two <span class="y" id="y2">yy</span></li><li id="a3">three</li></ol>
+            <div class="x" id="d1"><span id="e1">e</span><div class="y" id="d2">dd</div></div>
+            """;
+    public static final String[] COUNTED_CLASSES = {"x", "y", "on", "x on", "", "y on"};
+    public static final String[] COUNTED_STYLES = {"", "display:none", "counter-increment:k 3", "padding:5px", "font-size:15px"};
+
     public static String scrollList() {
         StringBuilder sb = new StringBuilder("<style>body{margin:0;font-size:13px}#sc{width:300px;height:200px;overflow-y:auto}"
                 + ".row{height:24px;margin:2px;padding:2px 6px;background:#eef}.row:hover{background:#fdd}.hl{background:#cfc}.tall{height:60px}</style><div id=\"sc\">");
@@ -108,6 +144,8 @@ public final class MutationFuzz {
     public static final Map<String, Doc> DOCS = new LinkedHashMap<>();
     static {
         DOCS.put("layouts", new Doc("layouts", LAYOUTS, LAYOUT_CLASSES, LAYOUT_STYLES, 45));
+        DOCS.put("nonlocal", new Doc("nonlocal", NONLOCAL, NONLOCAL_CLASSES, NONLOCAL_STYLES, 45));
+        DOCS.put("counted", new Doc("counted", COUNTED, COUNTED_CLASSES, COUNTED_STYLES, 45));
         DOCS.put("cards", new Doc("cards", CARDS, CARD_CLASSES, CARD_STYLES, 45));
         DOCS.put("nested", new Doc("nested", NESTED, NESTED_CLASSES, NESTED_STYLES, 60));
     }

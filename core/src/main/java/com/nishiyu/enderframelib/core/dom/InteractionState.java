@@ -145,7 +145,6 @@ public class InteractionState implements StyledDocumentState {
                 StateFlags created = new StateFlags(); // 作りたては汚れている
                 created.owner = this;
                 invalidation.dirtyCount.incrementAndGet();
-                invalidation.unscopedLog.add(node); // 作りたては unscoped
                 loose.put(node, created);
                 return created;
             }
@@ -159,7 +158,6 @@ public class InteractionState implements StyledDocumentState {
             StateFlags created = new StateFlags(); // 作りたては汚れている
             created.owner = this;
             invalidation.dirtyCount.incrementAndGet();
-            invalidation.unscopedLog.add(node); // 作りたては unscoped
             t.slots.put(id, created);
             return created;
         }
@@ -343,12 +341,6 @@ public class InteractionState implements StyledDocumentState {
 
     public void markAllDirty() { invalidation.markAllDirty(); }
 
-    /** 影響範囲を絞らずに汚した要素の祖先も汚す（{@code :has()} の持ち主になり得る祖先）。 */
-    public void propagateDirtyToAncestors() { invalidation.propagateDirtyToAncestors(); }
-
-    /** {@code :has()} を使わない文書では {@link #propagateDirtyToAncestors} が呼ばれないので、記録が溜まらないよう捨てる。 */
-    public void discardUnscopedLog() { invalidation.unscopedLog.clear(); }
-
     /** 問い合わせコンテナの寸法を記録する。以前と違えばその要素を汚して true。 */
     public boolean setContainerSize(HtmlNode node, float width, float height) { return invalidation.setContainerSize(node, width, height); }
 
@@ -420,7 +412,6 @@ public class InteractionState implements StyledDocumentState {
         tabs.clear();
         lastTab = null;
         invalidation.dirtyCount.set(0);
-        invalidation.unscopedLog.clear();
         if (animator != null) animator.clear();
         chains.clear();
     }
