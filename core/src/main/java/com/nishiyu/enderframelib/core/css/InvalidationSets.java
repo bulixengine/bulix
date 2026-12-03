@@ -68,6 +68,20 @@ public final class InvalidationSets {
      */
     private int followReach, startBound, endBound;
     private boolean wholePrefix;
+    /**
+     * {@code :has()} の持ち主が、{@code :has()} の中で変わった要素から見てどこにあるか（{@code HAS_*} のビット。M6f ⑩）。持ち主が主語の
+     * 複合セレクタなら祖先（{@code :has(+ X)}・{@code :has(~ X)} なら祖先とその先行する兄弟）で、箱の木はそこだけを解き直す。
+     */
+    private int hasReach;
+    /**
+     * {@code :has()} の持ち主がいる所: 祖先・祖先とその先行する兄弟・絞れない（主語でない複合セレクタ・{@code of S} の中・{@code :has()} の中で
+     * 結合子を持つ {@code :is()} などが持ち主の外の要素を読む〔{@code .a:has(:is(.x .b))} の {@code .x} は持ち主の祖先でもよい〕）。
+     */
+    public static final int HAS_ANCESTORS = 1, HAS_SIBLINGS = 2, HAS_ELSEWHERE = 4;
+    /** {@link #HAS_SIBLINGS} の持ち主が、変わった要素（とその祖先）から前へ数えて何個目の兄弟までにいるか（{@code ~} を含めば {@link #UNBOUNDED}）。 */
+    private int hasSiblingReach;
+    /** 作る途中で、今の複合セレクタが規則の主語の要素を指すか（{@code :is()}・{@code :not()} の中の主語も同じ要素）。 */
+    private boolean subjectChain = true;
     /** 入力の値や検証の状態（{@code :valid}・{@code :placeholder-shown} など）が及ぶ範囲。 */
     private final Set<Relation> formState = EnumSet.noneOf(Relation.class);
     @SuppressWarnings("unchecked")
@@ -135,6 +149,12 @@ public final class InvalidationSets {
     public int startBound() { return startBound; }
     public int endBound() { return endBound; }
     public boolean wholePrefix() { return wholePrefix; }
+
+    /** {@code :has()} の持ち主の範囲（{@code HAS_*} のビット。{@code :has()} を使わなければ 0）。 */
+    public int hasReach() { return hasReach; }
+
+    /** {@link #HAS_SIBLINGS} の持ち主が前へ何個目の兄弟までにいるか（{@link #UNBOUNDED} は限り無し）。 */
+    public int hasSiblingReach() { return hasSiblingReach; }
 
     /** どの規則も、変化を見張る必要のない（class・属性・状態・構造のどれにも依存しない）シートか。 */
     public boolean isEmpty() {
@@ -240,22 +260,65 @@ public final class InvalidationSets {
         if (token.isLink) add(byAttribute, "href", scope);
         if (token.isRequired || token.isOptional) add(byAttribute, "required", scope);
 
-        for (Selector not : token.notSelectors) addSelector(not, scope, viaHas, offset);
-        for (List<Selector> group : token.anyOfSelectors) {
-            for (Selector s : group) addSelector(s, scope, viaHas, offset);
-        }
-        for (Selector.Nth nth : token.nths) {
-            // of S の主語は数える兄弟（どれかは決まらない）なので、段に限りが無い
-            for (Selector s : nth.of()) addSelector(s, structureScope(scope), viaHas, UNBOUNDED);
-        }
-        for (List<RelativeSelector> group : token.hasSelectors) {
-            for (RelativeSelector relative : group) {
-                // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
-                // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
-                Set<Relation> inner = isSubject ? ownerScope(relative.combinator()) : EnumSet.of(Relation.WHOLE_TREE);
-                addSelector(relative.selector(), inner, true, UNBOUNDED); // :has() を使う文書は箱の木が全体を作り直す
+        boolean outer = subjectChain, owner = outer && isSubject;
+        try {
+            subjectChain = owner; // :is()・:not() の中の主語は、この複合セレクタと同じ要素
+            for (Selector not : token.notSelectors) addSelector(not, scope, viaHas, offset);
+            for (List<Selector> group : token.anyOfSelectors) {
+                for (Selector s : group) addSelector(s, scope, viaHas, offset);
             }
+            subjectChain = false;
+            for (Selector.Nth nth : token.nths) {
+                // of S の主語は数える兄弟（どれかは決まらない）なので、段に限りが無い
+                for (Selector s : nth.of()) addSelector(s, structureScope(scope), viaHas, UNBOUNDED);
+            }
+            for (List<RelativeSelector> group : token.hasSelectors) {
+                for (RelativeSelector relative : group) {
+                    // :has() の中の :has() の持ち主は外の持ち主の子孫・兄弟の側にいるので、外の持ち主の範囲に収まる
+                    if (!viaHas) addHasOwner(relative, owner);
+                    // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
+                    // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
+                    Set<Relation> inner = isSubject ? ownerScope(relative.combinator()) : EnumSet.of(Relation.WHOLE_TREE);
+                    addSelector(relative.selector(), inner, true, UNBOUNDED); // 持ち主は箱の木が hasReach から解き直す
+                }
+            }
+        } finally {
+            subjectChain = outer;
         }
+    }
+
+    /**
+     * 主語の側の {@code :has()} の持ち主の範囲（M6f ⑩）: 持ち主が主語でない・引数の中の入れ子の {@code :is()}・{@code :not()}・{@code :where()}・
+     * {@code of S} が結合子を持つなら絞れない。先頭が {@code +}・{@code ~} なら兄弟で、{@code +} の連なりの数だけ前（{@code ~} があれば限り無し。
+     * {@code :has()} の中の {@code :has()} は仕様で無効なので、パーサが規則ごと捨てる）。
+     */
+    private void addHasOwner(RelativeSelector relative, boolean owner) {
+        if (!owner || nestsCombinators(relative.selector())) {
+            hasReach |= HAS_ELSEWHERE;
+            return;
+        }
+        hasReach |= HAS_ANCESTORS;
+        char lead = relative.combinator();
+        if (lead != '+' && lead != '~') return;
+        hasReach |= HAS_SIBLINGS;
+        int k = lead == '~' ? UNBOUNDED : 1;
+        for (char c : relative.selector().combinators()) {
+            if (c == '~') k = UNBOUNDED;
+            else if (c != '+') break; // 子孫・子へ移った先は、兄弟の子孫（持ち主から見て前の兄弟の数は増えない）
+            else if (k != UNBOUNDED) k++;
+        }
+        hasSiblingReach = Math.max(hasSiblingReach, k);
+    }
+
+    /** {@code :has()} の引数の中に、結合子を持つ入れ子の選択子（{@code :is()}・{@code :not()}・{@code :where()}・{@code of S}）があるか。 */
+    private static boolean nestsCombinators(Selector selector) {
+        for (SelectorToken t : selector.compounds()) {
+            List<Selector> lists = new java.util.ArrayList<>(t.notSelectors);
+            for (List<Selector> g : t.anyOfSelectors) lists.addAll(g);
+            for (Selector.Nth nth : t.nths) lists.addAll(nth.of());
+            for (Selector s : lists) if (!s.combinators().isEmpty() || nestsCombinators(s)) return true;
+        }
+        return false;
     }
 
     /**
@@ -282,7 +345,7 @@ public final class InvalidationSets {
 
     /**
      * 兄弟の中の位置で一致が変わる要素（子の並びの変わった親の子）から見た主語の範囲 {@code scope} を、親から見た範囲にする。自身・兄弟は
-     * 親の子の解き直しで足りる。祖先・先行する兄弟は {@code :has()} の持ち主で、{@code :has()} を使う文書は箱の木が全体を作り直す。
+     * 親の子の解き直しで足りる。祖先・先行する兄弟は {@code :has()} の持ち主で、箱の木が {@link #hasReach} から解き直す。
      */
     private static int reachFromChild(Set<Relation> scope) {
         int reach = 0;

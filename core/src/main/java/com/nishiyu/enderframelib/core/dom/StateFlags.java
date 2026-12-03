@@ -104,11 +104,9 @@ public final class StateFlags {
      * 再スタイルの走査はこれが無く自分も汚れていない部分木を丸ごと飛ばす（ブラウザの dirty-bit と同じ）。
      */
     public static final int DIRTY_BELOW = 4;
-    /** 影響範囲を絞らずに汚した（{@link InteractionState#markDirty}）。祖先も汚し直す必要がある。 */
-    public static final int DIRTY_UNSCOPED = 8;
 
     /** 汚れ印（{@code DIRTY_*} のビット）の唯一の記憶。作りたては安全側にすべて立つ。 */
-    private int dirty = DIRTY_STYLE | DIRTY_SUBTREE | DIRTY_BELOW | DIRTY_UNSCOPED;
+    private int dirty = DIRTY_STYLE | DIRTY_SUBTREE | DIRTY_BELOW;
 
     /** 汚れ印の生のビット（検査・テスト用）。 */
     public int dirtyBits() { return dirty; }
@@ -116,14 +114,11 @@ public final class StateFlags {
     public boolean isStyleDirty() { return (dirty & DIRTY_STYLE) != 0; }
     public boolean subtreeDirty() { return (dirty & DIRTY_SUBTREE) != 0; }
     public boolean dirtyBelow() { return (dirty & DIRTY_BELOW) != 0; }
-    public boolean unscoped() { return (dirty & DIRTY_UNSCOPED) != 0; }
 
     public void markSubtreeDirty() { dirty |= DIRTY_SUBTREE; }
     public void clearSubtreeDirty() { dirty &= ~DIRTY_SUBTREE; }
     public void markDirtyBelow() { dirty |= DIRTY_BELOW; }
     public void clearDirtyBelow() { dirty &= ~DIRTY_BELOW; }
-    void markUnscoped() { dirty |= DIRTY_UNSCOPED; }
-    public void clearUnscoped() { dirty &= ~DIRTY_UNSCOPED; }
 
     /** {@link #DIRTY_STYLE} を立てる。書き込みは必ずここを通す（個数の帳簿が合わなくなる）。 */
     public void markStyleDirty() {

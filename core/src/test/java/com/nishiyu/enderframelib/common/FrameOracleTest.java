@@ -148,6 +148,28 @@ class FrameOracleTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * M6f ⑩: {@code :has()}・{@code capitalize}（台帳の節から届く節だけを解き直す）と、カウンタ・主語でない {@code :has()}（全ての節を解き直し、
+     * 前回の箱を渡す）の文書で、class・スタイル・文字・挿入・削除・ホバー・幅の変化の後の箱の木が、最初から作った面と一致する。
+     */
+    @Test
+    void nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface() {
+        int seeds = Integer.getInteger("oracle.seeds", 40);
+        List<String> bad = new ArrayList<>();
+        for (String name : List.of("nonlocal", "counted")) {
+            MutationFuzz.Doc doc = MutationFuzz.DOCS.get(name);
+            for (long seed = 1; seed <= seeds && bad.size() < 5; seed++) {
+                final long sd = seed;
+                MutationScenario.STEP_HOOK = (step, view) -> {
+                    FrameOracle.Difference d = FrameOracle.firstDifference(view);
+                    if (d != null && bad.size() < 5) bad.add(name + "/" + sd + " 手 " + step + " (" + MutationScenario.lastLog() + ") " + d);
+                };
+                MutationScenario.run(doc.html(), doc.classes(), doc.styles(), seed, doc.steps(), false);
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
     // ---- 回帰: display 変更後のスクロール範囲（§6-182） ----
 
     /**

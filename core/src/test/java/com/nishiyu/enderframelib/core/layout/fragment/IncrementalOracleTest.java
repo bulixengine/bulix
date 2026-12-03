@@ -44,6 +44,17 @@ class IncrementalOracleTest {
     void pseudoElements() { run("pseudo"); }
 
     /**
+     * M6f ⑩: {@code :has()}（子孫・子・{@code +} の連なり・{@code ~}・入れ子）を使う文書で、持ち主を台帳の節から届く範囲だけ解き直しても、
+     * 文字・スタイル・挿入・削除の変異の後の全ての断片がゼロから作った結果と一致する。
+     */
+    @Test
+    void hasSelectors() { run("has"); }
+
+    /** M6f ⑩: {@code text-transform: capitalize} の語の続きを、文字・子の並びの変化が届く文字の節だけ作り直しても一致する。 */
+    @Test
+    void capitalizeWords() { run("capitalize"); }
+
+    /**
      * M2b-2: flex の拡張（折り返しと {@code align-content}・column の折り返し・{@code *-reverse}・{@code wrap-reverse}・ベースライン揃え・
      * 主軸と交差軸の auto 余白・{@code order}・{@code visibility: collapse}・abspos の静的位置の揃え）の変異。
      */
@@ -86,6 +97,8 @@ class IncrementalOracleTest {
             case "flex3" -> SpikeView.nestedFlex(3, 3);
             case "text" -> SpikeView.inlineText(24);
             case "pseudo" -> SpikeView.inlineText(16).replace("</style>", PSEUDO_CSS + "</style>");
+            case "has" -> SpikeView.inlineText(16).replace("</style>", HAS_CSS + "</style>");
+            case "capitalize" -> SpikeView.inlineText(16).replace("</style>", " p{text-transform:capitalize} .w{text-transform:none}</style>");
             case "grid" -> SpikeView.nestedFlex(4, 3, true).replace(".f{display:flex;flex-wrap:wrap;",
                     ".f{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:3px;");
             case "replaced" -> SpikeView.inlineText(16).replace("</body>", "<div id=rp><canvas id=rc width=50 height=20></canvas>"
@@ -110,7 +123,9 @@ class IncrementalOracleTest {
                     : kind.equals("containers") && rnd.nextInt(4) > 0 ? mutateContainers(v, rnd)
                     : kind.equals("pseudo") && rnd.nextInt(3) > 0 ? mutatePseudo(v, rnd)
                     : kind.equals("lists") && rnd.nextInt(3) > 0 ? mutateList(v, rnd, step)
-                    : (kind.equals("text") || kind.equals("pseudo")) && rnd.nextBoolean() ? mutateText(v, rnd, step) : mutate(v, rnd, step);
+                    : kind.equals("has") && rnd.nextInt(3) > 0 ? mutateHas(v, rnd, step)
+                    : (kind.equals("text") || kind.equals("pseudo") || kind.equals("capitalize")) && rnd.nextBoolean() ? mutateText(v, rnd, step)
+                    : mutate(v, rnd, step);
             LayoutFragment inc = v.frame();
             List<String> a = SpikeView.dump(inc), b = SpikeView.dump(v.scratch());
             if (!a.equals(b)) {
@@ -440,6 +455,33 @@ class IncrementalOracleTest {
             }
         }
         return "replaced " + e.tag;
+    }
+
+    private static final String HAS_CSS = " p:has(b.on){padding-left:11px} p:has(> span.on){margin-left:7px} span:has(+ b.on){font-size:19px}"
+            + " p:has(+ p.on + p){border-top:3px solid} b:has(~ span.on){letter-spacing:4px} p:has(span:has(.on)){padding-top:5px}"
+            + " p:has(i){width:240px}";
+    private static final String[] HAS_CLASSES = {"", "on", "on w", "w"};
+
+    /** {@code :has()} の中に効く変異（class の付け外し・{@code i} の挿入と削除）を 1 つ加える。 */
+    private static String mutateHas(SpikeView v, Random rnd, int step) {
+        List<HtmlNode> elems = new ArrayList<>();
+        collect(v.doc.root, elems);
+        HtmlElement target = (HtmlElement) elems.get(rnd.nextInt(elems.size()));
+        if (rnd.nextInt(3) == 0) {
+            for (HtmlNode c : target.children()) {
+                if (c instanceof HtmlElement e && "i".equals(e.tag)) {
+                    target.removeChild(e);
+                    return "remove i in " + target.tag;
+                }
+            }
+            HtmlElement i = new HtmlElement("i");
+            i.updateTextContent("it" + step);
+            target.insertBefore(i, target.children().isEmpty() || rnd.nextBoolean() ? null : target.children().get(0));
+            return "insert i in " + target.tag;
+        }
+        String c = HAS_CLASSES[rnd.nextInt(HAS_CLASSES.length)];
+        target.setAttribute("class", c);
+        return "class " + c + " " + target.tag + " " + target.getAttribute("id");
     }
 
     private static final String PSEUDO_CSS = " .pb::before{content:'[' attr(data-x) ']';color:#900}"

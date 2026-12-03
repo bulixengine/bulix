@@ -119,6 +119,33 @@ public class CascadeInfrastructureTest {
         assertEquals(Set.of(), sets.forClass("unrelated"));
     }
 
+    /**
+     * M6f ⑩: {@code :has()} の持ち主の範囲。主語（{@code :is()}・{@code :not()} の中の主語も同じ要素）なら祖先、先頭が {@code +}・{@code ~} なら
+     * 兄弟も（{@code +} の連なりの数だけ前。{@code ~} は限り無し）。主語でない・{@code of S} の中・引数の入れ子が結合子を持つなら絞れない。
+     */
+    @Test
+    public void testHasReachLocatesTheOwners() {
+        Object[][] cases = {
+                {".card:has(.flag) { color: red }", InvalidationSets.HAS_ANCESTORS, 0},
+                {"p:not(:has(> b)) { color: red }", InvalidationSets.HAS_ANCESTORS, 0},
+                {".x:is(.p .q:has(b)) { color: red }", InvalidationSets.HAS_ANCESTORS, 0},
+                {"h1:has(+ h2) { color: red }", InvalidationSets.HAS_ANCESTORS | InvalidationSets.HAS_SIBLINGS, 1},
+                {"h1:has(+ h2 + p .x) { color: red }", InvalidationSets.HAS_ANCESTORS | InvalidationSets.HAS_SIBLINGS, 2},
+                {"h1:has(~ h2) { color: red }", InvalidationSets.HAS_ANCESTORS | InvalidationSets.HAS_SIBLINGS, InvalidationSets.UNBOUNDED},
+                {"h1:has(+ h2:has(~ p)) { color: red }", 0, 0}, // :has() の中の :has() は仕様で無効（規則ごと捨てる）
+                {".a:has(.x) .b { color: red }", InvalidationSets.HAS_ELSEWHERE, 0},
+                {"li:nth-child(2 of :has(.x)) { color: red }", InvalidationSets.HAS_ELSEWHERE, 0},
+                {".a:has(:is(.x .b)) { color: red }", InvalidationSets.HAS_ELSEWHERE, 0},
+                {".a:has(:not(.x + .b)) { color: red }", InvalidationSets.HAS_ELSEWHERE, 0},
+                {".a .b { color: red }", 0, 0},
+        };
+        for (Object[] c : cases) {
+            InvalidationSets sets = InvalidationSets.build(CssParser.parse((String) c[0], VIEWPORT).rules);
+            assertEquals((int) c[1], sets.hasReach(), (String) c[0]);
+            assertEquals((int) c[2], sets.hasSiblingReach(), (String) c[0]);
+        }
+    }
+
     @Test
     public void testInvalidationSetsAreEmptyWhenNoRuleReadsMutableState() {
         StyleSheet sheet = CssParser.parse("div { color: red; } p { margin: 1px; }", VIEWPORT);
