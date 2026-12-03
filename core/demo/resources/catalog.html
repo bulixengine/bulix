@@ -19,6 +19,7 @@
   #list { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; }
   .card { width: 200px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: transform .15s, box-shadow .15s; }
   .card:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+  .card { cursor: pointer; }
   .card .thumb { height: 90px; }
   .card .body { padding: 10px 12px; }
   .card .name { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
@@ -30,6 +31,16 @@
   .card.flash { box-shadow: 0 0 0 3px #f59e0b; }
   button { padding: 6px 12px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
   button:hover { background: #1d4ed8; }
+  .modal-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(17,24,39,.55); }
+  .modal { width: 480px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+  .modal .thumb { height: 140px; }
+  .modal .body { padding: 18px 22px 20px; }
+  .modal .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .modal .name { font-size: 20px; font-weight: bold; margin: 0; }
+  .modal .cat { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f3f4f6; color: #374151; }
+  .modal .desc { font-size: 14px; color: #374151; line-height: 1.6; margin: 12px 0 16px; }
+  .modal .row { display: flex; align-items: center; justify-content: space-between; }
+  .modal .price { font-size: 20px; }
   .ticker { margin-top: 12px; font-size: 12px; color: #4b5563; font-family: monospace; }
 </style>
 </head>
@@ -46,10 +57,10 @@
     <h2>Filter</h2>
     <input type="text" id="q" placeholder="search name">
     <h2 style="margin-top:14px">Category</h2>
-    <label><input type="checkbox" checked> Tools</label>
-    <label><input type="checkbox" checked> Blocks</label>
-    <label><input type="checkbox" checked> Food</label>
-    <label><input type="checkbox"> Rare</label>
+    <label><input type="checkbox" id="cat-tools" checked> Tools</label>
+    <label><input type="checkbox" id="cat-blocks" checked> Blocks</label>
+    <label><input type="checkbox" id="cat-food" checked> Food</label>
+    <label><input type="checkbox" id="cat-rare"> Rare</label>
     <div class="ticker" id="ticker"></div>
   </aside>
   <div id="list"></div>

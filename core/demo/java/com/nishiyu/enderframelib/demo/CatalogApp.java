@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.demo;
 
 import com.nishiyu.enderframelib.api.dom.Document;
+import com.nishiyu.enderframelib.api.dom.Element;
 import com.nishiyu.enderframelib.api.ui.State;
 import com.nishiyu.enderframelib.api.ui.VNode;
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -12,7 +13,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.function.IntConsumer;
 
 import static com.nishiyu.enderframelib.api.ui.UI.*;
 
@@ -68,6 +71,7 @@ public final class CatalogApp {
     private record CardProps(
             String name,
             String kind,
+            String category,
             String hue,
             State<Integer> price,
             State<Integer> stock,
@@ -78,14 +82,37 @@ public final class CatalogApp {
     /**
      * 単一のカタログカードを構築するビルダー。
      */
-    private static VNode Card(int index, CardProps props) {
-        var desc = "Item " + index + ": a sturdy " + props.kind().toLowerCase()
+    /** 種類ごとのカテゴリー（サイドバーのチェックボックスに対応）。 */
+    private static final Map<String, String> CATEGORY = Map.of(
+            "Pickaxe", "Tools", "Lantern", "Tools", "Compass", "Tools", "Shield", "Tools",
+            "Obsidian", "Blocks", "Barrel", "Blocks",
+            "Bread", "Food",
+            "Elytra", "Rare");
+
+    /** 種類ごとの詳しい説明（モーダルに出す）。 */
+    private static final Map<String, String> DETAIL = Map.of(
+            "Pickaxe", "Forged from tempered iron with a hickory handle. Breaks stone and ore quickly and holds its edge through long mining sessions.",
+            "Lantern", "A wind-proof lantern that burns for hours on a single charge of oil. Hang it from a ceiling or set it on any solid block.",
+            "Compass", "Always points toward your spawn point. Brass casing, glass face, and a needle that never sticks, even deep underground.",
+            "Bread", "Freshly baked from three bundles of wheat. Restores a fair amount of hunger and stacks neatly in your pack.",
+            "Obsidian", "Formed where water meets lava. Nearly immune to explosions and the essential frame material for nether portals.",
+            "Shield", "Oak planks bound with an iron rim. Blocks incoming melee and arrow damage when raised; can be decorated with a banner.",
+            "Elytra", "Rare wings recovered from the end cities. Glide great distances from any height; pairs well with firework rockets.",
+            "Barrel", "A sturdy storage barrel with 27 slots. Unlike a chest, it opens even with a block directly on top of it.");
+
+    private static String shortDesc(int index, CardProps props) {
+        return "Item " + index + ": a sturdy " + props.kind().toLowerCase()
                 + " crafted for long expeditions, with enough text here to wrap across several lines.";
+    }
+
+    private static VNode Card(int index, CardProps props, IntConsumer onOpen) {
+        var desc = shortDesc(index, props);
         var isLow = props.stock().map(s -> s < 8);
 
         return div(
                 className("card", when("flash", props.flashed())),
                 show(props.visible()),
+                onClick(e -> onOpen.accept(index)),
                 div(className("thumb"), style("background", props.hue())),
                 div(className("body"),
                         div(className("name"), props.name()),
@@ -123,6 +150,7 @@ public final class CatalogApp {
             return new CardProps(
                     kind + " #" + (1000 + i),
                     kind,
+                    CATEGORY.get(kind),
                     hues[i % hues.length],
                     State.of(5 + rnd.nextInt(995)),
                     State.of(rnd.nextInt(50)),
@@ -131,8 +159,67 @@ public final class CatalogApp {
             );
         });
 
+        // 2b. 商品説明のモーダル。開いている間は選んだカードの値をモーダル用の状態へ写す
+        var modalOpen = State.of(false);
+        var selected = new int[]{-1};
+        var mName = State.of("");
+        var mCategory = State.of("");
+        var mHue = State.of("#e5e7eb");
+        var mDesc = State.of("");
+        var mPrice = State.of(0);
+        var mStock = State.of(0);
+        Runnable syncModal = () -> {
+            if (selected[0] < 0) return;
+            var c = cards.get(selected[0]);
+            mPrice.set(c.price().get());
+            mStock.set(c.stock().get());
+        };
+        IntConsumer openModal = i -> {
+            var c = cards.get(i);
+            selected[0] = i;
+            mName.set(c.name());
+            mCategory.set(c.category());
+            mHue.set(c.hue());
+            mDesc.set(DETAIL.get(c.kind()) + " " + shortDesc(i, c));
+            syncModal.run();
+            modalOpen.set(true);
+        };
+        Runnable closeModal = () -> {
+            selected[0] = -1;
+            modalOpen.set(false);
+        };
+
         render(byId(doc, "list"),
-                map(n, i -> Card(i, cards.get(i)))
+                map(n, i -> Card(i, cards.get(i), openModal))
+        );
+
+        // 背景のクリックで閉じる。中身のクリックは先に（バブリングの内側で）印を立て、背景では閉じない
+        var insideClick = new boolean[]{false};
+        mount(doc.getBody(),
+                div(className("modal-backdrop"),
+                        show(modalOpen),
+                        onClick(e -> {
+                            if (!insideClick[0]) closeModal.run();
+                            insideClick[0] = false;
+                        }),
+                        div(className("modal"),
+                                onClick(e -> insideClick[0] = true),
+                                div(className("thumb"), style("background", mHue)),
+                                div(className("body"),
+                                        div(className("head"),
+                                                h2(className("name"), mName),
+                                                span(className("cat"), mCategory)
+                                        ),
+                                        p(className("desc"), mDesc),
+                                        div(className("row"),
+                                                span(className("price"), mPrice.map(v -> "$" + v)),
+                                                span(className("badge", when("low", mStock.map(v -> v < 8))),
+                                                        mStock.map(v -> "stock " + v)),
+                                                button(onClick(e -> closeModal.run()), "Close")
+                                        )
+                                )
+                        )
+                )
         );
 
         // 3. タイマー更新ループ (毎秒クロック更新 + ランダム 10 枚の価格/在庫更新 + 6 枚フラッシュ)
@@ -149,6 +236,7 @@ public final class CatalogApp {
                 card.stock().set(rnd.nextInt(50));
                 updates.update(u -> u + 1);
             }
+            syncModal.run();
 
             for (int i = 0; i < flashed.length; i++) {
                 if (flashed[i] >= 0) cards.get(flashed[i]).flashed().set(false);
@@ -157,17 +245,33 @@ public final class CatalogApp {
             }
         }, 1000);
 
-        // 4. 検索窓: 入力のたびに名前で絞り込み
-        onInputValue(byId(doc, "q"), input -> {
-            String lower = input.trim().toLowerCase();
+        // 4. 絞り込み: 検索窓（名前）とカテゴリーのチェックボックスの両方を満たすカードだけを出す
+        var query = new String[]{""};
+        Map<String, Element> categoryBoxes = Map.of(
+                "Tools", byId(doc, "cat-tools"),
+                "Blocks", byId(doc, "cat-blocks"),
+                "Food", byId(doc, "cat-food"),
+                "Rare", byId(doc, "cat-rare"));
+        Runnable applyFilter = () -> {
+            String lower = query[0];
             int shown = 0;
             for (var card : cards) {
-                boolean hit = lower.isEmpty() || card.name().toLowerCase().contains(lower);
+                boolean nameHit = lower.isEmpty() || card.name().toLowerCase().contains(lower);
+                boolean catHit = categoryBoxes.get(card.category()).hasAttribute("checked");
+                boolean hit = nameHit && catHit;
                 card.visible().set(hit);
                 if (hit) shown++;
             }
             ticker.set(shown + " / " + n + " match");
             count.set(shown);
+        };
+        onInputValue(byId(doc, "q"), input -> {
+            query[0] = input.trim().toLowerCase();
+            applyFilter.run();
         });
+        for (var box : categoryBoxes.values()) {
+            onChange(box, e -> applyFilter.run());
+        }
+        applyFilter.run();
     }
 }
