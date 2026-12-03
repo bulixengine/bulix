@@ -85,7 +85,7 @@ class AnchorRecordsTest {
 
     private static List<WalkAnchor> walk(SceneTraversal t, com.nishiyu.enderframelib.core.paint.SceneSource s) {
         List<WalkAnchor> out = new ArrayList<>();
-        t.walk(s.scene(), s.dynamic(), null, new SceneTraversal.Visitor() {
+        t.walk(s.scene(), s.properties(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { out.add(a); }
             @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
         });

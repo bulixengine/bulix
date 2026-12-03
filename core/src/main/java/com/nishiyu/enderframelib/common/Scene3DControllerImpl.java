@@ -33,7 +33,7 @@ final class Scene3DControllerImpl implements Scene3DController {
     @Override
     public Optional<Hit3DResult> raycast(double localX, double localY) {
         com.nishiyu.enderframelib.core.paint.scene.SceneLocation loc =
-                com.nishiyu.enderframelib.core.paint.scene.SceneQuery.locateByNodeId(ui.scene(), ui.dynamicState(), (int) worldId);
+                com.nishiyu.enderframelib.core.paint.scene.SceneQuery.locateByNodeId(ui.scene(), ui.propertyTrees(), (int) worldId);
         if (loc == null) return Optional.empty();
         float iw = Math.max(0f, loc.w() - loc.bL() - loc.bR());
         float ih = Math.max(0f, loc.h() - loc.bT() - loc.bB());

@@ -28,7 +28,7 @@ final class SceneHitGeometry {
         if (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE) return null;
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         int bar = 4;
-        float curX = s.dyn.scrollX(l), curY = s.dyn.scrollY(l);
+        float curX = s.scroll.scrollX(l), curY = s.scroll.scrollY(l);
         if (l.scrollWidth > l.w + 2f && l.w > 12f) {
             float tx = lx + l.bL + 2f, ty = ly + l.h - l.bB - bar - 2f;
             float tw = l.w - l.bL - l.bR - 4f;
@@ -119,7 +119,7 @@ final class SceneHitGeometry {
             float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
             double ix = px - (lx + l.bL), iy = py - (ly + l.bT);
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
-            ImageChoice chosen = ImageSources.forImg(l.values().attrs(), (int) s.dyn.viewportW, (int) s.dyn.viewportH, 1.0f);
+            ImageChoice chosen = ImageSources.forImg(l.values().attrs(), (int) s.dyn.viewportW(), (int) s.dyn.viewportH(), 1.0f);
             String src = Style.or(st.rare.src, chosen != null ? chosen.url() : l.values().attr("src", ""));
             ImageFitMode fit = ImageFitMode.fromString(Style.or(st.rare.objectFit, "fill"));
             int threshold = parseAlphaThreshold(l.values().attr("data-hit-alpha"));
@@ -177,9 +177,9 @@ final class SceneHitGeometry {
         return false;
     }
 
-    static boolean isVisible(SceneLayer l, float lx, float ly, DynamicSceneState dyn) {
+    static boolean isVisible(SceneLayer l, float lx, float ly, PropertyTrees dyn) {
         if (l.displayNone() || (l.node != null && ElementTraits.isOption(l.node.tag))) return false;
-        return !l.contentVisibilityAuto() || dyn.nearViewport(lx, ly, l.w, l.h);
+        return !l.contentVisibilityAuto() || dyn.scroll.nearViewport(lx, ly, l.w, l.h);
     }
 
     static boolean isValueControl(SceneLayer l) {
@@ -248,9 +248,9 @@ final class SceneHitGeometry {
     static void collectScrollRoot(SceneLayer root, double px, double py, HitScratch s) {
         toLayerSpace(root, 0f, 0f, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
-        float cox = SceneQuery.nextOriginX(root, 0f, 0f, s.dyn);
-        float coy = SceneQuery.nextOriginY(root, 0f, 0f, s.dyn);
-        float pw = s.dyn.viewportW, ph = s.dyn.viewportH;
+        float cox = s.scroll.childOriginX(root, 0f, 0f);
+        float coy = s.scroll.childOriginY(root, 0f, 0f);
+        float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST, s);
         collectScrollChildren(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s);
         collectScrollZ(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s);
@@ -263,12 +263,12 @@ final class SceneHitGeometry {
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         if (!isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy)) {
-            float cox = SceneQuery.nextOriginX(l, lx, originX, s.dyn);
-            float coy = SceneQuery.nextOriginY(l, ly, originY, s.dyn);
-            float npx = l.isScrollContainer() ? lx + l.bL : portX;
-            float npy = l.isScrollContainer() ? ly + l.bT : portY;
-            float npw = l.isScrollContainer() ? Math.max(0f, l.w - l.bL - l.bR) : portW;
-            float nph = l.isScrollContainer() ? Math.max(0f, l.h - l.bT - l.bB) : portH;
+            float cox = s.scroll.childOriginX(l, lx, originX);
+            float coy = s.scroll.childOriginY(l, ly, originY);
+            float npx = ScrollTree.childPortX(l, lx, portX);
+            float npy = ScrollTree.childPortY(l, ly, portY);
+            float npw = ScrollTree.childPortW(l, portW);
+            float nph = ScrollTree.childPortH(l, portH);
             if (l.stackingKind == StackingKind.STACKING) {
                 collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s);
                 collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
@@ -340,8 +340,8 @@ final class SceneHitGeometry {
                     if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
                             || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
                 }
-                SceneQuery.resolveChildPos(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.dyn, s);
-                collectScrollLayer(child, s.resX, s.resY, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+                collectScrollLayer(child, s.res3[0], s.res3[1], cox, coy, portX, portY, portW, portH, cpx, cpy, s);
             }
         }
     }
@@ -356,18 +356,18 @@ final class SceneHitGeometry {
         }
         SceneChildren sc = layer.children;
         if (sc.size == 0) return null;
-        float cox = SceneQuery.nextOriginX(layer, lx, originX, s.dyn);
-        float coy = SceneQuery.nextOriginY(layer, ly, originY, s.dyn);
-        float npx = layer.isScrollContainer() ? lx + layer.bL : portX;
-        float npy = layer.isScrollContainer() ? ly + layer.bT : portY;
-        float npw = layer.isScrollContainer() ? Math.max(0f, layer.w - layer.bL - layer.bR) : portW;
-        float nph = layer.isScrollContainer() ? Math.max(0f, layer.h - layer.bT - layer.bB) : portH;
+        float cox = s.scroll.childOriginX(layer, lx, originX);
+        float coy = s.scroll.childOriginY(layer, ly, originY);
+        float npx = ScrollTree.childPortX(layer, lx, portX);
+        float npy = ScrollTree.childPortY(layer, ly, portY);
+        float npw = ScrollTree.childPortW(layer, portW);
+        float nph = ScrollTree.childPortH(layer, portH);
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float chx = sc.chunkX[k], chy = sc.chunkY[k];
             for (SceneLayer child : c.layers) {
-                SceneQuery.resolveChildPos(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.dyn, s);
-                SceneHit hit = findLocalCoords(child, s.resX, s.resY, cox, coy, npx, npy, npw, nph, cpx, cpy, target, s);
+                s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.res3);
+                SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, s);
                 if (hit != null) return hit;
             }
         }

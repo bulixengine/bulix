@@ -57,9 +57,9 @@ class FrameBoundaryTest {
 
             scrollTo(v, box, 90f);
             RenderFrame after = v.renderFrame(null, null, 16L);
-            assertEquals(30f, before.scene().dynamic().scroll.getScrollY(box), 0f, "前に取ったフレームの量は変わらない");
-            assertEquals(90f, after.scene().dynamic().scroll.getScrollY(box), 0f);
-            assertNotSame(before.scene().dynamic(), after.scene().dynamic());
+            assertEquals(30f, before.scene().properties().scroll.offsets().getScrollY(box), 0f, "前に取ったフレームの量は変わらない");
+            assertEquals(90f, after.scene().properties().scroll.offsets().getScrollY(box), 0f);
+            assertNotSame(before.scene().properties(), after.scene().properties());
 
             assertArrayEquals(expected, draw(before), "論理の側がスクロールした後でも、前のフレームは取ったときの絵で描ける");
             assertFalse(java.util.Arrays.equals(expected, draw(after)), "今のフレームはスクロールした絵");
@@ -80,7 +80,7 @@ class FrameBoundaryTest {
             state.setScroll(box, 0f, 30f);
             assertSame(first, state.offsets(), "同じ量を書き直しても同じ写し");
             RenderFrame a = v.renderFrame(null, null, 0L), b = v.renderFrame(null, null, 16L);
-            assertSame(a.scene().dynamic(), b.scene().dynamic(), "スクロールしないフレームは同じ動的な値を使い回す");
+            assertSame(a.scene().properties(), b.scene().properties(), "スクロールしないフレームは同じ動的な値を使い回す");
 
             scrollTo(v, box, 45f);
             ScrollOffsets second = state.offsets();

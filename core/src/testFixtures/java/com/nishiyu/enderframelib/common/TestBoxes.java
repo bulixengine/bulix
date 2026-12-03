@@ -8,10 +8,11 @@ import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.ScrollTree;
 import com.nishiyu.enderframelib.core.paint.scene.SceneRun;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * テスト用の補助（M3b-3）: {@link DisplayScene} と {@link DynamicSceneState} から箱の配置・寸法を辿る。
+ * テスト用の補助（M3b-3）: {@link DisplayScene} と {@link PropertyTrees} から箱の配置・寸法を辿る。
  */
 public final class TestBoxes {
     private TestBoxes() { }
@@ -33,11 +34,11 @@ public final class TestBoxes {
         public final boolean isAnonymous;
         private final Box parent;
         private final float x, y;
-        private final DynamicSceneState dynamic;
+        private final PropertyTrees dynamic;
         private final float stickyDy;
         private List<Box> kids;
 
-        private Box(SceneLayer layer, Box parent, float x, float y, DynamicSceneState dynamic, float stickyDy) {
+        private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy) {
             this.layer = layer;
             this.node = layer.node;
             this.isAnonymous = layer.anonymous();
@@ -48,31 +49,24 @@ public final class TestBoxes {
             this.stickyDy = stickyDy;
         }
 
+        /** 子を置く（式は描画・当たり判定・CSSOM の問いと同じ {@link ScrollTree#place}。M3d-3）。 */
         private Box createChild(SceneLayer c, float chunkOx, float chunkOy) {
+            ScrollTree tree = dynamic.scroll;
             Box o = layer.isOrigin() ? this : originParent();
-            float ox = o != null ? o.x : 0f, oy = o != null ? o.y : 0f;
-            if (o != null && o.isScrollContainer()) {
-                ox -= dynamic.scrollX(o.layer);
-                oy -= dynamic.scrollY(o.layer);
+            float ox = o != null ? tree.childOriginX(o.layer, o.x, 0f) : 0f;
+            float oy = o != null ? tree.childOriginY(o.layer, o.y, 0f) : 0f;
+            float portX = 0f, portY = 0f, portW = dynamic.viewportW(), portH = dynamic.viewportH();
+            Box port = this;
+            while (port != null && !port.isScrollContainer()) port = port.parent;
+            if (port != null) {
+                portX = ScrollTree.childPortX(port.layer, port.x, portX);
+                portY = ScrollTree.childPortY(port.layer, port.y, portY);
+                portW = ScrollTree.childPortW(port.layer, portW);
+                portH = ScrollTree.childPortH(port.layer, portH);
             }
-            float cx = ox + chunkOx + c.x;
-            float cy = oy + chunkOy + c.y;
-            if (c.follow == null && c.sticky == null) return new Box(c, this, cx, cy, dynamic, 0f);
-            float[] d = dynamic.anchorShift(c);
-            if (d != null) { cx += d[0]; cy += d[1]; }
-            float[] stick = null;
-            if (c.sticky != null) {
-                Box port = this;
-                while (port != null && !port.isScrollContainer()) port = port.parent;
-                float portX = port != null ? port.x + port.bL() : 0f;
-                float portY = port != null ? port.y + port.bT() : 0f;
-                float portW = port != null ? Math.max(0f, port.w() - port.bL() - port.bR()) : dynamic.viewportW;
-                float portH = port != null ? Math.max(0f, port.h() - port.bT() - port.bB()) : dynamic.viewportH;
-                stick = dynamic.stickyOffset(c, cx, cy, portX, portY, portW, portH,
-                        x + bL() + pL(), y + bT() + pT(), x + w() - bR() - pR(), y + h() - bB() - pB());
-            }
-            return stick == null ? new Box(c, this, cx, cy, dynamic, 0f)
-                    : new Box(c, this, cx + stick[0], cy + stick[1], dynamic, stick[1]);
+            float[] out = new float[3];
+            tree.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, out);
+            return new Box(c, this, out[0], out[1], dynamic, out[2]);
         }
 
         public HtmlNode node() { return node; }
@@ -152,29 +146,29 @@ public final class TestBoxes {
     }
 
     public static Box root(DisplayScene scene) {
-        return root(scene, (DynamicSceneState) null);
+        return root(scene, (PropertyTrees) null);
     }
 
-    public static Box root(DisplayScene scene, DynamicSceneState dynamic) {
+    public static Box root(DisplayScene scene, PropertyTrees dynamic) {
         return scene != null ? root(scene.root, dynamic) : null;
     }
 
-    public static Box root(SceneLayer rootLayer, DynamicSceneState dynamic) {
+    public static Box root(SceneLayer rootLayer, PropertyTrees dynamic) {
         if (rootLayer == null) return null;
-        DynamicSceneState dyn = dynamic != null ? dynamic : DynamicSceneState.of(null, rootLayer.w, rootLayer.h);
+        PropertyTrees dyn = dynamic != null ? dynamic : PropertyTrees.of(null, rootLayer.w, rootLayer.h);
         return new Box(rootLayer, null, 0f, 0f, dyn, 0f);
     }
 
     public static Box root(FrameRender.Frame frame) {
-        return frame != null ? root(frame.scene(), frame.dynamic()) : null;
+        return frame != null ? root(frame.scene(), frame.properties()) : null;
     }
 
     public static Box root(DisplayScene scene, ScrollState scroll, int w, int h) {
-        return scene != null ? root(scene, DynamicSceneState.of(scroll != null ? scroll.offsets() : null, w, h)) : null;
+        return scene != null ? root(scene, PropertyTrees.of(scroll != null ? scroll.offsets() : null, w, h)) : null;
     }
 
     public static Box root(EngineView ui) {
-        return ui != null ? root(ui.scene(), ui.dynamicState()) : null;
+        return ui != null ? root(ui.scene(), ui.propertyTrees()) : null;
     }
 
     public static Box layout(String html, int w, int h) {
@@ -185,7 +179,7 @@ public final class TestBoxes {
         UiDocumentCompiler parser = new UiDocumentCompiler();
         Document doc = parser.parseDocument(html, "", w, h);
         FrameRender.Frame f = FrameRender.document(doc, w, h, Map.of(), new ScrollState(), fonts, new InteractionState());
-        return root(f.scene(), f.dynamic());
+        return root(f.scene(), f.properties());
     }
 
     public static List<TestItem> render(String html, int w, int h) {

@@ -791,7 +791,7 @@ class ArchitectureHealthTest {
             for (String hit : checkTypeNames(repoRoot().resolve(root), LOGIC_SIDE_STATE_TYPES)) bad.add(root + "/" + hit);
         }
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.paint.RenderFrame.class, com.nishiyu.enderframelib.core.paint.SceneSource.class,
-                com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState.class)) {
+                com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.class, com.nishiyu.enderframelib.core.paint.scene.ScrollTree.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -1244,7 +1244,8 @@ class ArchitectureHealthTest {
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
             "AwtFontResolver", "StickyShift", "ScrollContentInfo",
             "StandaloneView", // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
-            "ShorthandPlan"); // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
+            "ShorthandPlan", // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
+            "DynamicSceneState"); // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {

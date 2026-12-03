@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@link SceneLayer} の静的な 2D 変形（アニメーション中の上書きは {@link DynamicSceneState} が持つ）。
+ * {@link SceneLayer} の静的な 2D 変形（アニメーション中の上書きは {@link PropertyTrees} が持つ）。
  * 変形と {@code data-pan-* / data-zoom} のどちらも無ければ {@code null} を返し、通常の節での確保を省く。
  */
 public record Transform2D(

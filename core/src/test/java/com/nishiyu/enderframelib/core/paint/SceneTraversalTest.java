@@ -98,7 +98,7 @@ class SceneTraversalTest {
         assertNotNull(s, "前提: シーンがある");
         SceneTraversal t = new SceneTraversal(ui.rootW(), ui.rootH(), s.keyframes());
         Rec r = new Rec(plan);
-        t.walk(s.scene(), s.dynamic(), null, r);
+        t.walk(s.scene(), s.properties(), null, r);
         r.contents = t.contents();
         return r;
     }

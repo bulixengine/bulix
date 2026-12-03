@@ -109,7 +109,7 @@ core/
 │             標準 JDK 21 のダイレクト ByteBuffer + VarHandle だけで作り、JVM フラグも追加依存も要らない
 ├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
 ├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
-├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・DynamicSceneState）、
+├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer・SceneChunk・PropertyTrees / ScrollTree）、
 │             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描く項目の読み口（model/PaintItem・
 │             命令の語を読む scene/OpItem）、描画モデル（model/: 鍵と部品の番号 PaintKeys・PaintParts、ClipShape・Transforms ほか）、
 │             箱の飾りとグラデーション（BoxDecorations・Gradients）
@@ -224,7 +224,7 @@ flowchart TD
     DOM["ライブ DOM (HtmlDocument)"] --> Ledger["変更台帳 (ChangeLedger。フレームの頭で凍結)"]
     Ledger --> BoxTree["箱の木 (BoxTreeCompiler → BoxNode。スタイルは StyleSource)"]
     BoxTree --> Layout["断片木 (FragmentLayout → LayoutFragment。記憶は LayoutCache)"]
-    Layout --> Scene["描画シーン (SceneEmitter → DisplayScene。親相対・DynamicSceneState)"]
+    Layout --> Scene["描画シーン (SceneEmitter → DisplayScene。親相対・property tree の PropertyTrees)"]
     Scene --> Walker["走査器 (SceneWalker。シーンを描く順にたどり、層の描画命令 DrawOps〔詰めた列〕に位置・クリップ・親の錨を足して描く。M3b-4.24b で一時アダプタを削除)"]
     Walker --> Drawer["バックエンド (CPU / GL / Vulkan / Minecraft)"]
 ```

@@ -41,7 +41,7 @@ $$
 各段の出力（`BoxNode`・`LayoutFragment`・`DisplayScene`）は**作った後に書き換えない不変の木**で、段は入力の引数だけを読む
 （レイアウトは DOM を読まず、描画は DOM もレイアウトの入力も読まない。`ArchitectureHealthTest` が検査する）。
 スクロール量・補間の値・`position: sticky` のずれのように毎フレーム動く値は木に入れず、走査のときに外から足す
-（`DynamicSceneState`）。
+（フレームの property tree `PropertyTrees`。今は scroll の木 `ScrollTree` で、層を置く式は `ScrollTree#place` の 1 つ）。
 
 ### 0.3 補題 1: 1 層メモ化の健全性
 
@@ -123,7 +123,7 @@ $\bar s$ は 1 要素のカスケードの費用。**文書の大きさ $N$ は�
                                            │ SceneEmitter (L4a)          │
                                            │        → DisplayScene       │
                                            └──────────────┬──────────────┘
-     ScrollState・補間の状態・時刻 ──▶ DynamicSceneState  │
+     ScrollState・補間の状態・時刻 ──▶ PropertyTrees      │
                                                           ▼
                                            ┌─────────────────────────────┐
                                            │ RenderBackend (L4b)         │

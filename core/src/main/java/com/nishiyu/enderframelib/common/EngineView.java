@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
@@ -91,7 +91,7 @@ public final class EngineView implements AutoCloseable {
     private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
     private final List<UiPubSub.VirtualListBinding> virtualListBindings = new CopyOnWriteArrayList<>();
 
-    private DynamicSceneState cachedDynState;
+    private PropertyTrees cachedDynState;
     private Object cachedDynRoot;
     private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
@@ -159,7 +159,7 @@ public final class EngineView implements AutoCloseable {
     public DisplayScene scene() { return v3.scene(); }
 
     /** 直近のフレームの動的状態（スクロール位置・ビューポート寸法。シーンが無ければ null）。 */
-    public DynamicSceneState dynamicState() {
+    public PropertyTrees propertyTrees() {
         DisplayScene s = v3.scene();
         if (s == null) return null;
         ScrollOffsets scroll = scrollState.offsets(); // 描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
@@ -168,7 +168,7 @@ public final class EngineView implements AutoCloseable {
             cachedDynScroll = scroll;
             cachedDynW = rootW;
             cachedDynH = rootH;
-            cachedDynState = DynamicSceneState.of(scroll, rootW, rootH);
+            cachedDynState = PropertyTrees.of(scroll, rootW, rootH);
         }
         return cachedDynState;
     }
@@ -179,9 +179,9 @@ public final class EngineView implements AutoCloseable {
         if (s == null) return null;
         SceneSource c = cachedSource;
         Scene3DSnapshots worlds3d = scene3d.snapshots(s); // 3D ワールドの不変の写し（M4-5b。変わったワールドだけ作り直す）
-        if (c == null || c.scene() != s || c.dynamic() != dynamicState() || c.userOffsetsVersion() != userPaintOffsets.version()
+        if (c == null || c.scene() != s || c.properties() != propertyTrees() || c.userOffsetsVersion() != userPaintOffsets.version()
                 || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0 || c.scene3d() != worlds3d) {
-            c = cachedSource = new SceneSource(s, dynamicState(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations,
+            c = cachedSource = new SceneSource(s, propertyTrees(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations,
                     worlds3d);
         }
         return c;
@@ -232,7 +232,7 @@ public final class EngineView implements AutoCloseable {
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
     public SceneHitTest.Context hitTestContext() {
-        return hits().context(dynamicState(), alphaMaskProvider, document);
+        return hits().context(propertyTrees(), alphaMaskProvider, document);
     }
 
     private UiHitSupport hits() {
@@ -261,12 +261,12 @@ public final class EngineView implements AutoCloseable {
 
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
     public SceneLocation locate(HtmlNode node) {
-        return SceneQuery.locate(v3.scene(), dynamicState(), node);
+        return SceneQuery.locate(v3.scene(), propertyTrees(), node);
     }
 
     /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */
     public SceneLocation locate(String id) {
-        return SceneQuery.locateById(v3.scene(), dynamicState(), id);
+        return SceneQuery.locateById(v3.scene(), propertyTrees(), id);
     }
 
     /**

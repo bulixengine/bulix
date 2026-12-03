@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.paint.LayerOps;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -176,7 +176,7 @@ class SceneReuseKeyTest {
     private static final class Run {
         final SpikeView v;
         final SceneEmitter emitter;
-        final DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
+        final PropertyTrees dyn = PropertyTrees.of(null, W, H);
         DisplayScene scene;
 
         Run(SpikeView v) {

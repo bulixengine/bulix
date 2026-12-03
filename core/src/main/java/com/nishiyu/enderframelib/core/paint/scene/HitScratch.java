@@ -10,8 +10,10 @@ import java.util.List;
  */
 final class HitScratch {
     final SceneHitTest.Context ctx;
-    final DynamicSceneState dyn;
-    float resX, resY;
+    final PropertyTrees dyn;
+    /** スクロールの木（層を置く式 {@link ScrollTree#place} の持ち主）と、その出力 {x, y, stickyDy}。 */
+    final ScrollTree scroll;
+    final float[] res3 = new float[3];
     double ptX, ptY;
     private float[] anim6;
     int[] visited;
@@ -33,7 +35,8 @@ final class HitScratch {
 
     HitScratch(SceneHitTest.Context ctx) {
         this.ctx = ctx;
-        this.dyn = ctx.dynamic;
+        this.dyn = ctx.properties;
+        this.scroll = dyn.scroll;
     }
 
     /** 問い合わせを終えた後に呼ぶ。scene を握り続けないよう参照を外す。 */

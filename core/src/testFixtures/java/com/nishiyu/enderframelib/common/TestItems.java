@@ -15,7 +15,7 @@ import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -58,23 +58,23 @@ public final class TestItems {
     }
 
     /** シーン {@code scene} を動的な値 {@code dyn}・キーフレーム {@code keyframes}（画素比 1）でたどった列。 */
-    public static List<TestItem> of(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
+    public static List<TestItem> of(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes) {
         return of(source(scene, dyn, keyframes));
     }
 
-    /** シーン {@code scene} でまとめたスクロールコンテナの中身（{@link #of(DisplayScene, DynamicSceneState, Map)} と同じたどり）。 */
-    public static List<ScrollContent> contents(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
+    /** シーン {@code scene} でまとめたスクロールコンテナの中身（{@link #of(DisplayScene, PropertyTrees, Map)} と同じたどり）。 */
+    public static List<ScrollContent> contents(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes) {
         return walk(source(scene, dyn, keyframes), null).contents();
     }
 
     /**
      * シーン {@code scene} を描くフレーム（列だけのフレームと違い、描画器がシーンをたどるので、まとめたスクロールコンテナの中身を今のスクロール量で描く）。
      */
-    public static RenderFrame frame(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes, long nowMs) {
+    public static RenderFrame frame(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes, long nowMs) {
         return new RenderFrame(null, PaintOffsets.EMPTY, source(scene, dyn, keyframes), null, nowMs);
     }
 
-    private static SceneSource source(DisplayScene scene, DynamicSceneState dyn, Map<String, Keyframes> keyframes) {
+    private static SceneSource source(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes) {
         return new SceneSource(scene, dyn, 0, keyframes, 1f, new com.nishiyu.enderframelib.core.paint.AnimationStates());
     }
 
@@ -116,8 +116,8 @@ public final class TestItems {
     public static List<TestItem> drawn(RenderFrame f) {
         List<TestItem> out = new ArrayList<>();
         if (f.scene() != null) {
-            DynamicSceneState d = f.scene().dynamic();
-            float[] cull = f.offsets().isEmpty() ? new float[]{0f, 0f, Math.round(d.viewportW), Math.round(d.viewportH)} : null;
+            PropertyTrees d = f.scene().properties();
+            float[] cull = f.offsets().isEmpty() ? new float[]{0f, 0f, Math.round(d.viewportW()), Math.round(d.viewportH())} : null;
             out.addAll(walk(f.scene(), cull).items());
         }
         out.addAll(of(f.overlays()));
@@ -158,7 +158,7 @@ public final class TestItems {
         t.readUnbuilt(cull == null); // 全部をたどるときは窓の外の組んでいないチャンクも項目にする（増分と最初から組んだシーンを窓に依らずに比べる。M3d-1）
         // 走査が渡す項目は語から読む読み口（M3b-4.29）なので、値の項目にして並べる。錨は 1 度だけ値にして、子の親の照合に同じ実体を使う
         java.util.Map<WalkAnchor, TestItem> anchors = new java.util.IdentityHashMap<>();
-        t.walk(s.scene(), s.dynamic(), cull, new SceneTraversal.Visitor() {
+        t.walk(s.scene(), s.properties(), cull, new SceneTraversal.Visitor() {
             @Override
             public void anchor(WalkAnchor a) {
                 items.add(valueOf(a));
@@ -223,7 +223,7 @@ public final class TestItems {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         if (f.scene() == null) return List.of();
         SceneTraversal t = traversal(f.scene()).readUnbuilt(true); // 全部をたどる（窓の外も。M3d-1）
-        t.walk(f.scene().scene(), f.scene().dynamic(), null, new SceneTraversal.Visitor() {
+        t.walk(f.scene().scene(), f.scene().properties(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { }
 
             @Override public void item(OpItem item, WalkAnchor parent, boolean mask) { }
@@ -232,8 +232,8 @@ public final class TestItems {
     }
 
     private static SceneTraversal traversal(SceneSource s) {
-        DynamicSceneState dyn = s.dynamic();
-        SceneTraversal t = new SceneTraversal(Math.round(dyn.viewportW), Math.round(dyn.viewportH), s.keyframes());
+        PropertyTrees dyn = s.properties();
+        SceneTraversal t = new SceneTraversal(Math.round(dyn.viewportW()), Math.round(dyn.viewportH()), s.keyframes());
         t.setDevicePixelRatio(s.devicePixelRatio());
         return t;
     }

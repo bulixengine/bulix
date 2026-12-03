@@ -284,7 +284,7 @@ public class SceneWalkerTest {
             Map<String, String> before = boxes(TestItems.of(v.ui()));
             v.scroll(0, -2);
             v.frame(1500L, backend, true);
-            float dy = v.ui().dynamicState().scroll.asMap().values().stream().findFirst().map(xy -> xy[1]).orElse(0f);
+            float dy = v.ui().propertyTrees().scroll.offsets().asMap().values().stream().findFirst().map(xy -> xy[1]).orElse(0f);
             assertTrue(dy > 0f, "前提: 中身がスクロールした");
             assertEquals(before, boxes(TestItems.of(v.ui())), "スクロールで列の項目の位置が変わった（スクロール量を焼き込んだ）");
             Recorder scrolled = new Recorder();

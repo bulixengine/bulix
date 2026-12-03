@@ -7,7 +7,7 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -153,7 +153,7 @@ public final class SceneWalker {
             outside.begin();
             if (scene) {
                 DisplayScene sc = source.scene();
-                traversalFor(source).walk(sc, source.dynamic(), cullOf(f, source, repaint), visit, motion);
+                traversalFor(source).walk(sc, source.properties(), cullOf(f, source, repaint), visit, motion);
                 walkedRoot = sc.root;
             }
             overlayComposer.composeOverlay(f.overlays(), visit);
@@ -188,8 +188,8 @@ public final class SceneWalker {
      */
     private static float[] cullOf(RenderFrame f, SceneSource s, float[] repaint) {
         if (!f.offsets().isEmpty()) return null;
-        DynamicSceneState d = s.dynamic();
-        float w = Math.round(d.viewportW), h = Math.round(d.viewportH);
+        PropertyTrees d = s.properties();
+        float w = Math.round(d.viewportW()), h = Math.round(d.viewportH());
         if (repaint == null) return new float[]{0f, 0f, w, h};
         float[] out = new float[repaint.length];
         for (int o = 0; o + 3 < repaint.length; o += 4) {
@@ -222,7 +222,7 @@ public final class SceneWalker {
         }
         motionDamage.begin(damage, anims, exclude);
         try {
-            traversalFor(source).walk(sc, source.dynamic(), NOWHERE, motionDamage, motion);
+            traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, motion);
         } finally {
             motionDamage.end();
             poses.end();
@@ -232,8 +232,8 @@ public final class SceneWalker {
 
     /** シーンをたどる道具（キーフレーム・画素比が変われば作り直し、ビューポートが変われば合わせる）。 */
     private SceneTraversal traversalFor(SceneSource s) {
-        DynamicSceneState dyn = s.dynamic();
-        int w = Math.round(dyn.viewportW), h = Math.round(dyn.viewportH);
+        PropertyTrees dyn = s.properties();
+        int w = Math.round(dyn.viewportW()), h = Math.round(dyn.viewportH());
         if (traversal == null || s.keyframes() != keyframes || Float.compare(s.devicePixelRatio(), dpr) != 0) {
             traversal = new SceneTraversal(w, h, s.keyframes());
             traversal.setDevicePixelRatio(s.devicePixelRatio());
@@ -290,7 +290,7 @@ public final class SceneWalker {
         WalkMotion motion = new WalkMotion(true, walkedRoot, MovingLayers.of(sc, live, live.length));
         visit.paint = false;
         try {
-            traversalFor(source).walk(sc, source.dynamic(), NOWHERE, visit, motion);
+            traversalFor(source).walk(sc, source.properties(), NOWHERE, visit, motion);
         } finally {
             visit.paint = true;
         }

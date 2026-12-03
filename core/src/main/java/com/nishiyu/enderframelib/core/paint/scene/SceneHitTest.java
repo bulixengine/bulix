@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 import static com.nishiyu.enderframelib.core.paint.scene.SceneHitGeometry.*;
 
 /**
- * 不変の {@link DisplayScene} と {@link DynamicSceneState} に対する直接の当たり判定（M3b-3。計画書 §3.4）。
+ * 不変の {@link DisplayScene} と {@link PropertyTrees} に対する直接の当たり判定（M3b-3。計画書 §3.4）。
  *
  * <p>CSS 2.2 付録 E の描画順の完全な逆順（手前から奥）で木を走査し、{@link SceneChildren#monotonicY} の二分探索による
  * {@code O(log(N/32))} チャンクカリングと {@link SceneChildren#unculledChunks} による動的境界（sticky・変形・
@@ -41,7 +41,7 @@ public final class SceneHitTest {
      * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。
      */
     public static final class Context {
-        public final DynamicSceneState dynamic;
+        public final PropertyTrees properties;
         public final TransformOverride transformOverride;
         public final AlphaHitTest alphaHitTest;
         public final Predicate<SceneLayer> accept;
@@ -50,9 +50,9 @@ public final class SceneHitTest {
         final int[] movingNodes;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
-        private Context(DynamicSceneState dynamic, TransformOverride transformOverride, AlphaHitTest alphaHitTest,
+        private Context(PropertyTrees properties, TransformOverride transformOverride, AlphaHitTest alphaHitTest,
                         Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
-            this.dynamic = dynamic;
+            this.properties = properties;
             this.transformOverride = transformOverride;
             this.alphaHitTest = alphaHitTest;
             this.accept = accept;
@@ -65,7 +65,7 @@ public final class SceneHitTest {
             return movingNodes.length == 0 ? MovingLayers.NONE : MovingLayers.of(scene, movingNodes, movingNodes.length);
         }
 
-        public DynamicSceneState dynamic() { return dynamic; }
+        public PropertyTrees properties() { return properties; }
         public TransformOverride transformOverride() { return transformOverride; }
         public AlphaHitTest alphaHitTest() { return alphaHitTest; }
         public Predicate<SceneLayer> accept() { return accept; }
@@ -83,20 +83,20 @@ public final class SceneHitTest {
             spare.set(s);
         }
 
-        public static Context of(DynamicSceneState dynamic) {
-            return new Context(dynamic, null, null, null, true, NO_NODES);
+        public static Context of(PropertyTrees properties) {
+            return new Context(properties, null, null, null, true, NO_NODES);
         }
 
         /** 動いている節の無い文脈（上書きの姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
-        public static Context of(DynamicSceneState dynamic, TransformOverride transformOverride,
+        public static Context of(PropertyTrees properties, TransformOverride transformOverride,
                                  AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(dynamic, transformOverride, alphaHitTest, accept, allowCull, NO_NODES);
+            return new Context(properties, transformOverride, alphaHitTest, accept, allowCull, NO_NODES);
         }
 
         /** 補間の姿勢で答える文脈（{@code movingNodes} はいま補間が動いている節の番号。M3b-4.26）。 */
-        public static Context of(DynamicSceneState dynamic, TransformOverride transformOverride,
+        public static Context of(PropertyTrees properties, TransformOverride transformOverride,
                                  AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
-            return new Context(dynamic, transformOverride, alphaHitTest, accept, allowCull, movingNodes);
+            return new Context(properties, transformOverride, alphaHitTest, accept, allowCull, movingNodes);
         }
     }
 
@@ -108,8 +108,8 @@ public final class SceneHitTest {
     /** {@code visitedChunksOut}（長さ 1 の配列、null 可）へ、チャンク走査の訪問回数を記録する。 */
     public static SceneHit hitTest(DisplayScene scene, Context ctx, double pixelX, double pixelY, int[] visitedChunksOut) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
-        DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
-        Context effective = ctx != null && ctx.dynamic == dyn ? ctx
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
+        Context effective = ctx != null && ctx.properties == dyn ? ctx
                 : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(visitedChunksOut);
@@ -124,9 +124,9 @@ public final class SceneHitTest {
     /** カリングを無効化した基準の線形走査（単体テストでカリングとの全点一致を検証する用）。 */
     public static SceneHit hitTestLinear(DisplayScene scene, Context ctx, double pixelX, double pixelY) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
-        DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.dynamic == dyn ? ctx : new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
                 : new Context(dyn, null, null, null, false, NO_NODES);
         HitScratch s = linear.acquire(null);
         try {
@@ -144,8 +144,8 @@ public final class SceneHitTest {
     /** 点の下にあるスクロール可能なコンテナを手前から順に返す（ホイール配送用）。 */
     public static List<SceneHit> scrollContainersAt(DisplayScene scene, Context ctx, double pixelX, double pixelY) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
-        DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
-        Context effective = ctx != null && ctx.dynamic == dyn ? ctx
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
+        Context effective = ctx != null && ctx.properties == dyn ? ctx
                 : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
@@ -161,14 +161,14 @@ public final class SceneHitTest {
     /** 画面座標 {@code (pixelX, pixelY)} を要素 {@code target} の局所座標に変換する。見つからなければ {@code null}。 */
     public static SceneHit localCoords(DisplayScene scene, Context ctx, HtmlNode target, double pixelX, double pixelY) {
         if (scene == null || target == null) return null;
-        DynamicSceneState dyn = SceneQuery.normalize(scene, ctx != null ? ctx.dynamic : null);
-        Context effective = ctx != null && ctx.dynamic == dyn ? ctx
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
+        Context effective = ctx != null && ctx.properties == dyn ? ctx
                 : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
             s.moving = effective.moving(scene);
-            return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW, dyn.viewportH, pixelX, pixelY, target, s);
+            return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), pixelX, pixelY, target, s);
         } finally {
             effective.release(s);
         }
@@ -181,9 +181,9 @@ public final class SceneHitTest {
     private static SceneHit hitRoot(SceneLayer root, double px, double py, HitScratch s) {
         toLayerSpace(root, 0f, 0f, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
-        float cox = SceneQuery.nextOriginX(root, 0f, 0f, s.dyn);
-        float coy = SceneQuery.nextOriginY(root, 0f, 0f, s.dyn);
-        float pw = s.dyn.viewportW, ph = s.dyn.viewportH;
+        float cox = s.scroll.childOriginX(root, 0f, 0f);
+        float coy = s.scroll.childOriginY(root, 0f, 0f);
+        float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         int kl = root.children.propagatedLayers;
         SceneHit h;
         if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
@@ -207,12 +207,12 @@ public final class SceneHitTest {
             if (l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;
             if (withinChildClip(l, lx, ly, cpx, cpy)) {
                 int kl = l.children.propagatedLayers;
-                float cox = SceneQuery.nextOriginX(l, lx, originX, s.dyn);
-                float coy = SceneQuery.nextOriginY(l, ly, originY, s.dyn);
-                float npx = l.isScrollContainer() ? lx + l.bL : portX;
-                float npy = l.isScrollContainer() ? ly + l.bT : portY;
-                float npw = l.isScrollContainer() ? Math.max(0f, l.w - l.bL - l.bR) : portW;
-                float nph = l.isScrollContainer() ? Math.max(0f, l.h - l.bT - l.bB) : portH;
+                float cox = s.scroll.childOriginX(l, lx, originX);
+                float coy = s.scroll.childOriginY(l, ly, originY);
+                float npx = ScrollTree.childPortX(l, lx, portX);
+                float npy = ScrollTree.childPortY(l, ly, portY);
+                float npw = ScrollTree.childPortW(l, portW);
+                float nph = ScrollTree.childPortH(l, portH);
                 if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
                 if ((kl & SceneLayer.LAYER_POSZ) != 0 && (h = hitZPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s)) != null) return h;
                 if ((kl & SceneLayer.LAYER_POS0) != 0 && (h = hitPos0Pass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
@@ -235,12 +235,12 @@ public final class SceneHitTest {
             if (l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;
             if (withinChildClip(l, lx, ly, cpx, cpy)) {
                 int kl = l.children.propagatedLayers;
-                float cox = SceneQuery.nextOriginX(l, lx, originX, s.dyn);
-                float coy = SceneQuery.nextOriginY(l, ly, originY, s.dyn);
-                float npx = l.isScrollContainer() ? lx + l.bL : portX;
-                float npy = l.isScrollContainer() ? ly + l.bT : portY;
-                float npw = l.isScrollContainer() ? Math.max(0f, l.w - l.bL - l.bR) : portW;
-                float nph = l.isScrollContainer() ? Math.max(0f, l.h - l.bT - l.bB) : portH;
+                float cox = s.scroll.childOriginX(l, lx, originX);
+                float coy = s.scroll.childOriginY(l, ly, originY);
+                float npx = ScrollTree.childPortX(l, lx, portX);
+                float npy = ScrollTree.childPortY(l, ly, portY);
+                float npw = ScrollTree.childPortW(l, portW);
+                float nph = ScrollTree.childPortH(l, portH);
                 if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
                 if ((kl & SceneLayer.LAYER_INLINE) != 0 && (h = hitInlinesPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
                 if ((kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s)) != null) return h;
@@ -281,8 +281,8 @@ public final class SceneHitTest {
             float chx = sc.chunkX[k], chy = sc.chunkY[k];
             for (SceneLayer child : chunk.layers) {
                 if ((child.propagatedLayers & mask) == 0) continue;
-                SceneQuery.resolveChildPos(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.dyn, s);
-                float lx = s.resX, ly = s.resY;
+                s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+                float lx = s.res3[0], ly = s.res3[1];
                 if (!isVisible(child, lx, ly, s.dyn)) continue;
                 boolean hoistOnly = mask == SceneLayer.LAYER_HOIST;
                 if (child.stackingKind == StackingKind.STACKING) {
@@ -296,24 +296,24 @@ public final class SceneHitTest {
                             && (child.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
                         toLayerSpace(child, lx, ly, cpx, cpy, s);
                         double lpx = s.ptX, lpy = s.ptY;
-                        float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                        float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                        float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                        float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                        float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                        float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                        float ncox = s.scroll.childOriginX(child, lx, cox);
+                        float ncoy = s.scroll.childOriginY(child, ly, coy);
+                        float npx = ScrollTree.childPortX(child, lx, portX);
+                        float npy = ScrollTree.childPortY(child, ly, portY);
+                        float npw = ScrollTree.childPortW(child, portW);
+                        float nph = ScrollTree.childPortH(child, portH);
                         collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, SceneLayer.LAYER_HOIST, s);
                     }
                 } else if (!isValueControl(child)) {
                     toLayerSpace(child, lx, ly, cpx, cpy, s);
                     double lpx = s.ptX, lpy = s.ptY;
                     if (!hoistOnly && !withinChildClip(child, lx, ly, lpx, lpy)) continue;
-                    float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                    float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                    float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                    float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                    float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                    float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                    float ncox = s.scroll.childOriginX(child, lx, cox);
+                    float ncoy = s.scroll.childOriginY(child, ly, coy);
+                    float npx = ScrollTree.childPortX(child, lx, portX);
+                    float npy = ScrollTree.childPortY(child, ly, portY);
+                    float npw = ScrollTree.childPortW(child, portW);
+                    float nph = ScrollTree.childPortH(child, portH);
                     collectZPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, mask, s);
                 }
             }
@@ -395,8 +395,8 @@ public final class SceneHitTest {
                 if (lxRel < child.boundsMinX || lxRel > child.boundsMaxX
                         || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
             }
-            SceneQuery.resolveChildPos(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.dyn, s);
-            float lx = s.resX, ly = s.resY;
+            s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
+            float lx = s.res3[0], ly = s.res3[1];
             if (!isVisible(child, lx, ly, s.dyn)) continue;
             SceneHit h = switch (passKind) {
                 case PASS_BLOCK -> hitBlockChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
@@ -429,12 +429,12 @@ public final class SceneHitTest {
             double lpx = s.ptX, lpy = s.ptY;
             if (!isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0
                     && withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                float ncox = s.scroll.childOriginX(child, lx, cox);
+                float ncoy = s.scroll.childOriginY(child, ly, coy);
+                float npx = ScrollTree.childPortX(child, lx, portX);
+                float npy = ScrollTree.childPortY(child, ly, portY);
+                float npw = ScrollTree.childPortW(child, portW);
+                float nph = ScrollTree.childPortH(child, portH);
                 SceneHit h = hitBlocksPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
                 if (h != null) return h;
             }
@@ -468,12 +468,12 @@ public final class SceneHitTest {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                float ncox = s.scroll.childOriginX(child, lx, cox);
+                float ncoy = s.scroll.childOriginY(child, ly, coy);
+                float npx = ScrollTree.childPortX(child, lx, portX);
+                float npy = ScrollTree.childPortY(child, ly, portY);
+                float npw = ScrollTree.childPortW(child, portW);
+                float nph = ScrollTree.childPortH(child, portH);
                 return hitFloatsPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
             }
         }
@@ -507,12 +507,12 @@ public final class SceneHitTest {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                float ncox = s.scroll.childOriginX(child, lx, cox);
+                float ncoy = s.scroll.childOriginY(child, ly, coy);
+                float npx = ScrollTree.childPortX(child, lx, portX);
+                float npy = ScrollTree.childPortY(child, ly, portY);
+                float npw = ScrollTree.childPortW(child, portW);
+                float nph = ScrollTree.childPortH(child, portH);
                 return hitInlinesPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
             }
         }
@@ -540,12 +540,12 @@ public final class SceneHitTest {
                 toLayerSpace(child, lx, ly, cpx, cpy, s);
                 double lpx = s.ptX, lpy = s.ptY;
                 if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                    float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                    float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                    float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                    float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                    float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                    float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                    float ncox = s.scroll.childOriginX(child, lx, cox);
+                    float ncoy = s.scroll.childOriginY(child, ly, coy);
+                    float npx = ScrollTree.childPortX(child, lx, portX);
+                    float npy = ScrollTree.childPortY(child, ly, portY);
+                    float npw = ScrollTree.childPortW(child, portW);
+                    float nph = ScrollTree.childPortH(child, portH);
                     SceneHit h = hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
                     if (h != null) return h;
                 }
@@ -556,12 +556,12 @@ public final class SceneHitTest {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                float ncox = s.scroll.childOriginX(child, lx, cox);
+                float ncoy = s.scroll.childOriginY(child, ly, coy);
+                float npx = ScrollTree.childPortX(child, lx, portX);
+                float npy = ScrollTree.childPortY(child, ly, portY);
+                float npw = ScrollTree.childPortW(child, portW);
+                float nph = ScrollTree.childPortH(child, portH);
                 return hitPos0Pass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
             }
         }
@@ -584,12 +584,12 @@ public final class SceneHitTest {
             SceneHit h;
             if (child.wantsScrollbars() && (h = hitScrollbars(child, lx, ly, lpx, lpy, s)) != null) return h;
             if ((child.children.propagatedLayers & SceneLayer.LAYER_AFTER) != 0 && withinChildClip(child, lx, ly, lpx, lpy)) {
-                float ncox = SceneQuery.nextOriginX(child, lx, cox, s.dyn);
-                float ncoy = SceneQuery.nextOriginY(child, ly, coy, s.dyn);
-                float npx = child.isScrollContainer() ? lx + child.bL : portX;
-                float npy = child.isScrollContainer() ? ly + child.bT : portY;
-                float npw = child.isScrollContainer() ? Math.max(0f, child.w - child.bL - child.bR) : portW;
-                float nph = child.isScrollContainer() ? Math.max(0f, child.h - child.bT - child.bB) : portH;
+                float ncox = s.scroll.childOriginX(child, lx, cox);
+                float ncoy = s.scroll.childOriginY(child, ly, coy);
+                float npx = ScrollTree.childPortX(child, lx, portX);
+                float npy = ScrollTree.childPortY(child, ly, portY);
+                float npw = ScrollTree.childPortW(child, portW);
+                float nph = ScrollTree.childPortH(child, portH);
                 return hitAfterPass(child, lx, ly, ncox, ncoy, npx, npy, npw, nph, lpx, lpy, s);
             }
         }

@@ -49,7 +49,7 @@ class SceneQueryTest {
                 "<div id='outer' style='padding:10px;border:2px solid #000;margin:5px;width:200px'>"
                         + "  <div id='inner' style='width:80px;height:30px'>hello</div>"
                         + "</div>");
-        DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
+        PropertyTrees dyn = PropertyTrees.of(null, W, H);
         HtmlElement inner = c.el("inner");
 
         SceneLocation byNode = SceneQuery.locate(c.scene, dyn, inner);
@@ -76,12 +76,12 @@ class SceneQueryTest {
                         + "  <div style='height:200px'></div>"
                         + "</div>");
         ScrollState scroll = new ScrollState();
-        SceneLocation before = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll.offsets(), W, H), "target");
+        SceneLocation before = SceneQuery.locateById(c.scene, PropertyTrees.of(scroll.offsets(), W, H), "target");
         assertNotNull(before);
         assertEquals(80f, before.y(), 0.1f);
 
         scroll.setScroll(c.el("sc"), 0f, 50f);
-        SceneLocation after = SceneQuery.locateById(c.scene, DynamicSceneState.of(scroll.offsets(), W, H), "target");
+        SceneLocation after = SceneQuery.locateById(c.scene, PropertyTrees.of(scroll.offsets(), W, H), "target");
         assertNotNull(after);
         assertEquals(30f, after.y(), 0.1f);
         assertSame(before.layer(), after.layer(), "DisplayScene の節はそのまま再利用される");
@@ -95,7 +95,7 @@ class SceneQueryTest {
                         + "  <div id='a' style='height:20px'>A</div>"
                         + "  <div id='b' style='height:20px'>B</div>"
                         + "</fieldset>");
-        DynamicSceneState dyn = DynamicSceneState.of(null, W, H);
+        PropertyTrees dyn = PropertyTrees.of(null, W, H);
         SceneLocation fs = SceneQuery.locateById(c.scene, dyn, "fs");
         assertNotNull(fs);
 

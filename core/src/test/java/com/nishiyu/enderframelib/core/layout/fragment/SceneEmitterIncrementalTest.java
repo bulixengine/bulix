@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneChunk;
 import com.nishiyu.enderframelib.core.paint.scene.SceneEmitter;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -281,7 +281,7 @@ class SceneEmitterIncrementalTest {
             };
             SpikeView v = new SpikeView(html, 640, 480);
             SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
-                DynamicSceneState dyn = DynamicSceneState.of(null, v.vw, v.vh);
+                PropertyTrees dyn = PropertyTrees.of(null, v.vw, v.vh);
             TestItems.of(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null), dyn, v.doc.sheet.keyframes);
             Random rnd = new Random(kind.hashCode() * 17L + 3);
             for (int step = 0; step < 60; step++) {
@@ -349,7 +349,7 @@ class SceneEmitterIncrementalTest {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
         SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
         ScrollState scroll = new ScrollState();
-        DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
+        PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
         DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
         assertEquals(1, TestItems.contents(first, dyn, v.doc.sheet.keyframes).size(), "中身を 1 つの節にまとめたスクロールコンテナ");
@@ -361,7 +361,7 @@ class SceneEmitterIncrementalTest {
         assertEquals(1, TestItems.contents(scene, dyn, v.doc.sheet.keyframes).size(), "使い回したスクロールコンテナの中身の節の記録");
     }
 
-    /** スクロールの位置は {@link DynamicSceneState} で渡すので、{@link DisplayScene} 自体は一切作り直さない。 */
+    /** スクロールの位置は {@link PropertyTrees} で渡すので、{@link DisplayScene} 自体は一切作り直さない。 */
     @Test
     void scrollReusesEntireDisplaySceneWithoutRebuilding() {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
@@ -370,7 +370,7 @@ class SceneEmitterIncrementalTest {
         DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
-            DynamicSceneState dyn = DynamicSceneState.of(scroll.offsets(), v.vw, v.vh);
+            PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
             List<TestItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
             DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
                     .emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
@@ -408,7 +408,7 @@ class SceneEmitterIncrementalTest {
 
     private static List<String> dump(SceneLayer root, int vw, int vh) {
         List<String> out = new ArrayList<>();
-        dump(TestBoxes.root(root, DynamicSceneState.of(null, vw, vh)), 0, out);
+        dump(TestBoxes.root(root, PropertyTrees.of(null, vw, vh)), 0, out);
         return out;
     }
 

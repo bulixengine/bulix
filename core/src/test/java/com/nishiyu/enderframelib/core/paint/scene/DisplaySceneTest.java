@@ -139,7 +139,7 @@ class DisplaySceneTest {
         // チャンクカリングで先頭チャンクを外した y=2000 でも stickyDescendants から sticky 要素を取り出せる
         ScrollState scroll = new ScrollState();
         scroll.setScroll(sc.node, 0f, 2000f);
-        SceneLocation stickyLoc = SceneQuery.locateById(scene, DynamicSceneState.of(scroll.offsets(), W, H), "st");
+        SceneLocation stickyLoc = SceneQuery.locateById(scene, PropertyTrees.of(scroll.offsets(), W, H), "st");
         assertNotNull(stickyLoc);
         assertEquals(0f, stickyLoc.y(), 0.01f, "スクロール量 2000 でもビューポート上端に張り付く");
     }
@@ -226,7 +226,7 @@ class DisplaySceneTest {
             sv.frame(1000, be, true);
             assertEquals(0xFF00AA00, be.pixmap().get(20, 15));
 
-            // 同じ DisplayScene に異なる DynamicSceneState を渡すだけでスクロール結果が変わる
+            // 同じ DisplayScene に異なる PropertyTrees を渡すだけでスクロール結果が変わる
             Document doc = sv.ui().document();
             LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
             StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
@@ -237,7 +237,7 @@ class DisplaySceneTest {
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
             SoftwareRenderBackend be1 = new SoftwareRenderBackend(W, H, 1f);
-            be1.render(com.nishiyu.enderframelib.common.TestItems.frame(scene, DynamicSceneState.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
+            be1.render(com.nishiyu.enderframelib.common.TestItems.frame(scene, PropertyTrees.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
             assertEquals(0xFF0000FF, be1.pixmap().get(20, 15), "30px スクロールで 2 行目 (#00f) が先頭に来る");
         }
     }

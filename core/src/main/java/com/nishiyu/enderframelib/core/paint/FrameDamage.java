@@ -37,7 +37,7 @@ public final class FrameDamage {
             reset();
             return null;
         }
-        SceneDamage.Rects rects = scene.next(source.scene(), source.dynamic());
+        SceneDamage.Rects rects = scene.next(source.scene(), source.properties());
         if (clearColor != prevClear) rects.setFull("clear-color");
         if (!partial) rects.setFull("partial-off");
         if (source.userOffsetsVersion() != prevUserOffsets) rects.setFull("user-offsets");

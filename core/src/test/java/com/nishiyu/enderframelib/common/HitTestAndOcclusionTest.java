@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
-import com.nishiyu.enderframelib.core.paint.scene.DynamicSceneState;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -28,7 +28,7 @@ public class HitTestAndOcclusionTest {
     private static final int VIEWPORT_W = 320;
     private static final int VIEWPORT_H = 200;
 
-    private record SceneCtx(DisplayScene scene, DynamicSceneState dyn) {}
+    private record SceneCtx(DisplayScene scene, PropertyTrees dyn) {}
 
     @Test
     public void testPointerEventsNoneOverlayPassesClicksThrough() {
@@ -191,6 +191,6 @@ public class HitTestAndOcclusionTest {
         Document doc = parser.parseDocument(
                 "<html><head><style>body { margin: 0; }</style></head><body>" + html + "</body></html>", "", VIEWPORT_W, VIEWPORT_H);
         DisplayScene scene = parser.layoutDocument(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK);
-        return new SceneCtx(scene, DynamicSceneState.of(null, VIEWPORT_W, VIEWPORT_H));
+        return new SceneCtx(scene, PropertyTrees.of(null, VIEWPORT_W, VIEWPORT_H));
     }
 }

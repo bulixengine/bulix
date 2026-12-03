@@ -44,7 +44,7 @@ class MotionCullingTest {
         RenderFrame f = v.ui().renderFrame(null, null, 0L);
         SceneTraversal t = new SceneTraversal(W, H, f.scene().keyframes());
         int[] n = {0};
-        t.walk(f.scene().scene(), f.scene().dynamic(), new float[]{0f, 0f, W, H}, new SceneTraversal.Visitor() {
+        t.walk(f.scene().scene(), f.scene().properties(), new float[]{0f, 0f, W, H}, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { n[0]++; }
             @Override public void item(com.nishiyu.enderframelib.core.paint.scene.OpItem item, WalkAnchor parent, boolean mask) { n[0]++; }
         }, motion);
