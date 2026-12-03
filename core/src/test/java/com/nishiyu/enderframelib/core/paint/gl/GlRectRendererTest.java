@@ -5,13 +5,13 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureDesc;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.kernel.gpu.GpuSceneSync;
-import com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees;
+import com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords;
 import com.nishiyu.enderframelib.core.kernel.gpu.SimdTileSoftwareRenderer;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
-import com.nishiyu.enderframelib.core.paint.gpu.GpuTreeStore;
+import com.nishiyu.enderframelib.core.paint.gpu.GpuRecordStore;
 import com.nishiyu.enderframelib.core.paint.gpu.RectRenderer;
 import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 
 /**
- * 新経路（{@link GpuTreeStore} → {@link RectRenderer}）で描いた画素を、CPU の {@link SimdTileSoftwareRenderer} と突き合わせる。
+ * 新経路（{@link GpuRecordStore} → {@link RectRenderer}）で描いた画素を、CPU の {@link SimdTileSoftwareRenderer} と突き合わせる。
  * 表示項目 → {@link GpuSceneSync} → GPU の端から端までを通す。GL を使えない環境ではスキップ。
  */
 class GlRectRendererTest {
@@ -57,7 +57,7 @@ class GlRectRendererTest {
 
     private static final class GpuEnv implements AutoCloseable {
         final GlDevice dev;
-        final GpuTreeStore st;
+        final GpuRecordStore st;
         final RectRenderer rr;
         final GpuTexture target;
         final GpuTexture dummy;
@@ -65,7 +65,7 @@ class GlRectRendererTest {
         GpuEnv(boolean persistent) {
             if (persistent) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
             this.dev = new GlDevice(persistent, 3);
-            this.st = new GpuTreeStore(dev, 256, 16, 256, 256);
+            this.st = new GpuRecordStore(dev, 256, 16, 256, 256);
             this.rr = new RectRenderer(dev);
             this.target = dev.createTexture(TextureDesc.rgba8(W, H, true));
             this.dummy = dev.createTexture(TextureDesc.rgba8(1, 1, false));
@@ -81,11 +81,11 @@ class GlRectRendererTest {
     }
 
     /** 新経路で描いて、プリマルチプライド ARGB の画素を読み戻す。 */
-    private static int[] drawGpu(GpuEnv e, int count, float frameMs) {
+    private static int[] drawGpu(GpuEnv e, int count) {
         e.st.flush();
         GpuFrame f = e.dev.beginFrame();
         GpuPass p = f.beginPass(e.target, LoadOp.CLEAR, 0, null);
-        e.rr.draw(p, e.st, e.dummy, e.dummy, 0, count, frameMs, W, H, true);
+        e.rr.draw(p, e.st, e.dummy, e.dummy, 0, count, W, H, true);
         p.end();
         ByteBuffer rgba = ByteBuffer.allocateDirect(W * H * 4);
         f.readback(e.target, new int[]{0, 0, W, H}, rgba);
@@ -130,7 +130,7 @@ class GlRectRendererTest {
     private void randomScene(boolean persistent) {
         requireGl();
         try (GpuEnv e = new GpuEnv(persistent)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
             Random r = new Random(42);
             List<TestItem> items = new ArrayList<>();
             List<int[]> rects = new ArrayList<>();
@@ -145,7 +145,7 @@ class GlRectRendererTest {
             }
             int n = sync.sync(items);
             assertEquals(70, n);
-            assertClose(cpu(rects), drawGpu(e, n, 0f), 2, (persistent ? "persistent" : "subdata") + " 角丸矩形 70 個");
+            assertClose(cpu(rects), drawGpu(e, n), 2, (persistent ? "persistent" : "subdata") + " 角丸矩形 70 個");
         }
     }
 
@@ -156,22 +156,22 @@ class GlRectRendererTest {
     void translateOpacityAndOrderGoThroughTheGpuTrees() {
         requireGl();
         try (GpuEnv e = new GpuEnv(true)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
             List<TestItem> items = new ArrayList<>(List.of(
                     item("a", 20, 20, 80, 60, 0xFFFF0000, 6, 1f, 0, 0, 1, 1, 0),
                     item("b", 50, 40, 80, 60, 0xFF0000FF, 0, 0.5f, 25, 10, 1, 1, 0)));
             int n = sync.sync(items);
             List<int[]> expect = List.of(new int[]{20, 20, 80, 60, 0xFFFF0000, 12, 1000}, new int[]{75, 50, 80, 60, 0xFF0000FF, 0, 500});
-            assertClose(cpu(expect), drawGpu(e, n, 0f), 2, "移動・不透明度");
+            assertClose(cpu(expect), drawGpu(e, n), 2, "移動・不透明度");
 
             // 並べ替え: 描画順だけが変わる（レコードは書き換えず order 表だけ）
             items = new ArrayList<>(List.of(items.get(1), items.get(0)));
             n = sync.sync(items);
-            assertClose(cpu(List.of(expect.get(1), expect.get(0))), drawGpu(e, n, 0f), 2, "描画順");
+            assertClose(cpu(List.of(expect.get(1), expect.get(0))), drawGpu(e, n), 2, "描画順");
 
             // 消えた項目は描かれない
             n = sync.sync(new ArrayList<>(List.of(items.get(1))));
-            assertClose(cpu(List.of(expect.get(0))), drawGpu(e, n, 0f), 2, "削除");
+            assertClose(cpu(List.of(expect.get(0))), drawGpu(e, n), 2, "削除");
         }
     }
 
@@ -179,14 +179,14 @@ class GlRectRendererTest {
     void samplerUnitsAreSetOnceAndRepeatedDrawsStayIdentical() {
         requireGl();
         try (GpuEnv e = new GpuEnv(true)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
             int n = sync.sync(new ArrayList<>(List.of(
                     item("a", 20, 20, 80, 60, 0xFFFF0000, 6, 1f, 0, 0, 1, 1, 0),
                     item("b", 50, 40, 80, 60, 0xFF0000FF, 0, 0.5f, 25, 10, 1, 1, 0))));
-            int[] first = drawGpu(e, n, 0f);
-            assertEquals(14, e.dev.samplerUniformSets(e.rr.pipeline()), "サンプラーは最初の描画で 14 個");
-            for (int i = 0; i < 5; i++) assertArrayEquals(first, drawGpu(e, n, 0f), "描画 " + i);
-            assertEquals(14, e.dev.samplerUniformSets(e.rr.pipeline()), "重ねて描いても設定し直さない");
+            int[] first = drawGpu(e, n);
+            assertEquals(10, e.dev.samplerUniformSets(e.rr.pipeline()), "サンプラーは最初の描画で 10 個（記録の見え方 8 と 2D 2）");
+            for (int i = 0; i < 5; i++) assertArrayEquals(first, drawGpu(e, n), "描画 " + i);
+            assertEquals(10, e.dev.samplerUniformSets(e.rr.pipeline()), "重ねて描いても設定し直さない");
             assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
         }
     }
@@ -195,56 +195,63 @@ class GlRectRendererTest {
     void scaleAndRotationPivotAroundTheCenter() {
         requireGl();
         try (GpuEnv e = new GpuEnv(true)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
             // 20x10 を (40,30) に置き 2 倍: 中心 (50,35) の 40x20 → x 30..70, y 25..45
             int n = sync.sync(new ArrayList<>(List.of(item("s", 40, 30, 20, 10, 0xFF00AA00, 0, 1f, 0, 0, 2, 2, 0))));
-            assertClose(cpu(List.of(new int[]{30, 25, 40, 20, 0xFF00AA00, 0, 1000})), drawGpu(e, n, 0f), 2, "拡大");
+            assertClose(cpu(List.of(new int[]{30, 25, 40, 20, 0xFF00AA00, 0, 1000})), drawGpu(e, n), 2, "拡大");
             // 40x10 を (30,30) に置き 90°: 中心 (50,35) の 10x40 → x 45..55, y 15..55
             n = sync.sync(new ArrayList<>(List.of(item("s", 30, 30, 40, 10, 0xFF00AA00, 0, 1f, 0, 0, 1, 1, (float) (Math.PI / 2)))));
-            assertClose(cpu(List.of(new int[]{45, 15, 10, 40, 0xFF00AA00, 0, 1000})), drawGpu(e, n, 0f), 2, "90 度回転");
+            assertClose(cpu(List.of(new int[]{45, 15, 10, 40, 0xFF00AA00, 0, 1000})), drawGpu(e, n), 2, "90 度回転");
         }
     }
 
+    /** 決定 BL: GPU は補間しない。フレームごとの姿勢・不透明度は CPU が解いて記録 1 つに書き、送るのは動いた図形の記録だけ。 */
     @Test
-    void animationRunsOnTheGpuWithoutAnyCpuWork() {
+    void movingPoseRewritesOnlyItsRecordsAndDrawsWhereTheCpuDoes() {
         requireGl();
-        try (GpuEnv e = new GpuEnv(true)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
-            PropertyTrees t = e.st.trees;
+        try (GpuEnv e = new GpuEnv(false)) {
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
+            GpuRecords t = e.st.records;
             TestItem it = item("anim", 10, 20, 40, 30, 0xFF3366CC, 0, 0.5f, 80, 0, 1, 1, 0);
-            int n = sync.sync(new ArrayList<>(List.of(it)));
+            TestItem still = item("still", 5, 60, 20, 10, 0xFF00AA00, 0, 1f, 0, 0, 1, 1, 0);
+            int n = sync.sync(new ArrayList<>(List.of(it, still)));
             int prim = sync.primitiveSlot(it.key());
             int tr = sync.transformSlot(prim), ef = sync.effectSlot(prim);
-            // 変換: 中心 (30,35) から目標 +80 へ 100 ms で線形。不透明度: 0 から 0.5 へ同じ時刻で
-            t.startTransformAnimation(tr, 30, 35, 1, 1, 0, 0f, 100f, PropertyTrees.EASE_LINEAR);
-            int timing = t.addTransform(PropertyTrees.NONE, 0, 0, 1, 1, 0);
-            t.startTransformAnimation(timing, 0, 0, 1, 1, 0, 0f, 100f, PropertyTrees.EASE_LINEAR);
-            t.startOpacityAnimation(ef, 0f, timing);
             e.st.flush();
-            for (int frame : new int[]{0, 25, 50, 100, 400}) {
-                float k = Math.min(1f, frame / 100f);
+            for (int frame : new int[]{0, 25, 50, 100}) {
+                float k = frame / 100f;
+                // 中心 (30, 35) から +80 へ線形、不透明度は 0 から 0.5 へ（CPU が解いた今のフレームの値）
+                t.setTransformMatrix(tr, 1, 0, 0, 1, 30 + 80 * k, 35);
+                t.setEffect(ef, 0.5f * k);
                 int x = 10 + Math.round(80 * k);
-                int[] gpu = drawGpu(e, n, frame);
-                // 位置が整数にならない時刻は、中心を挟む 2 通りのどちらかに丸まる範囲で比べる（25, 50 は整数）
-                assertClose(cpu(List.of(new int[]{x, 20, 40, 30, 0xFF3366CC, 0, Math.round(500 * k)})), gpu, 2, "frame " + frame);
+                int[] gpu = drawGpu(e, n);
+                assertClose(cpu(List.of(new int[]{x, 20, 40, 30, 0xFF3366CC, 0, Math.round(500 * k)},
+                        new int[]{5, 60, 20, 10, 0xFF00AA00, 0, 1000})), gpu, 2, "frame " + frame);
             }
-            int sent = e.st.flush();
-            assertEquals(0, sent, "フレームを進めても CPU は何も書き換えない");
+            long before = copied(t);
+            t.setTransformMatrix(tr, 1, 0, 0, 1, 31, 35);
+            e.st.flush();
+            assertEquals(GpuRecords.TRANSFORM_STRIDE, copied(t) - before, "動いた図形の変換の記録だけを送る");
         }
+    }
+
+    private static long copied(GpuRecords t) {
+        return t.transforms.ringCopiedBytes() + t.clips.ringCopiedBytes() + t.effects.ringCopiedBytes()
+                + t.primitives.ringCopiedBytes() + t.order.ringCopiedBytes();
     }
 
     @Test
     void sameSceneTwiceUploadsNothing() {
         requireGl();
         try (GpuEnv e = new GpuEnv(false)) {
-            GpuSceneSync sync = new GpuSceneSync(e.st.trees);
+            GpuSceneSync sync = new GpuSceneSync(e.st.records);
             List<TestItem> items = new ArrayList<>();
             for (int i = 0; i < 40; i++) items.add(item("q" + i, i * 4, i * 3, 30, 20, 0xFF000000 | i * 5000, 3, 1f, 0, 0, 1, 1, 0));
             int n = sync.sync(items);
-            int[] first = drawGpu(e, n, 0f);
+            int[] first = drawGpu(e, n);
             n = sync.sync(items);
             assertEquals(0, e.st.flush(), "同じ内容の再同期は GPU へ 0 バイト");
-            assertArrayEquals(first, drawGpu(e, n, 16f));
+            assertArrayEquals(first, drawGpu(e, n));
         }
     }
 

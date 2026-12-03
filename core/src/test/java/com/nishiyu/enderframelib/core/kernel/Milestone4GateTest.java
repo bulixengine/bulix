@@ -28,10 +28,10 @@ class Milestone4GateTest {
 
     @Test
     void recordStridesAreTheDesignedSizes() {
-        assertEquals(64, com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees.TRANSFORM_STRIDE);
-        assertEquals(64, com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees.CLIP_STRIDE);
-        assertEquals(32, com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees.EFFECT_STRIDE);
-        assertEquals(128, com.nishiyu.enderframelib.core.kernel.gpu.PropertyTrees.PRIMITIVE_STRIDE);
+        assertEquals(32, com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords.TRANSFORM_STRIDE); // 行列 6 f（決定 BL で補間の欄を消した）
+        assertEquals(64, com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords.CLIP_STRIDE);
+        assertEquals(16, com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords.EFFECT_STRIDE); // 不透明度 1 f
+        assertEquals(128, com.nishiyu.enderframelib.core.kernel.gpu.GpuRecords.PRIMITIVE_STRIDE);
     }
 
     @Test

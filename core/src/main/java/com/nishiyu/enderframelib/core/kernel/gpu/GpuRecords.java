@@ -1,16 +1,18 @@
 package com.nishiyu.enderframelib.core.kernel.gpu;
 
 /**
- * GPU が読む 4 つの Property Tree（Transform / Clip / Effect / Primitive）と、スクロール量・イージング曲線の小さな表。
- * 各ツリーは {@link PersistentVramBuffer}（固定長レコードの SSBO 領域）で、レコードの配置は下の定数で固定。
+ * GPU の描画器（{@code RectStream}）が図形ごとに書き、矩形のシェーダーが読む記録の表（変換・クリップ・効果・図形と描画順の 5 本）。
+ * 各表は {@link PersistentVramBuffer}（固定長レコードの SSBO 領域）で、レコードの配置は下の定数で固定。
+ *
+ * <p><b>平坦な転送</b>（計画書 §1.13 決定 BL。M3d-4）: 記録は図形ごとの今のフレームの姿勢・不透明度をそのまま持ち、親・補間・スクロールの表を持たない。
+ * 階層と今の姿勢は CPU の property tree（{@code core.paint.scene.PropertyTrees}）が解き、ここへは解いた結果だけが流れる。以前はこの型が
+ * {@code PropertyTrees} という名で、シェーダーが時刻から補間する変換・不透明度の動き・スクロール量の表・曲線の表を持っていたが、本番の書き手は無かった。</p>
  *
  * <pre>
- * Transform (64 B)  0 parent i | 4 scrollId i | 8 startMs f | 12 durationMs f | 16 easing i | 20 flags i
- *                   24 target TRS (tx ty sx sy rot : 5 f) | 44 start TRS (5 f)
+ * Transform (32 B)  0 a b c d e f (6 f)。局所 → デバイス画素の 2x3 行列 [a c e; b d f]
  * Clip      (64 B)  0 inv a b c d (4 f) | 16 inv e f (2 f) | 24 scale f | 32 rect x0 y0 x1 y1 (4 f) | 48 rx (4 half) | 56 ry (4 half)
  *                   inv = デバイス画素 → 持ち主の空間の逆行列。1 つのプリミティブが最大 {@link #MAX_CLIPS_PER_PRIMITIVE} 個を重ねて持つ
- * Effect    (32 B)  0 opacity f | 4 startOpacity f | 8 blend s | 10 filter s | 12 blurSigma f | 16 parent i
- *                   20 animTransform i (時刻の出所。-1 = 無し) | 24 atlasUv (4 u16)
+ * Effect    (16 B)  0 opacity f
  * Primitive (128 B) 0 opcode | 4 transformId | 8 clipId | 12 effectId | 16 x y w h (4 f)
  *                   32 rx (4 half) | 40 ry (4 half) | 48 inner x0 y0 x1 y1 (4 f) | 64 irx (4 half) | 72 iry (4 half)
  *                   80 widths t r b l (4 half) | 88 color0..3 ARGB (4 i) | 104 flags | 108 margin f（描く範囲の余白。形の外へ足す） | 112 atlasUv (4 u16)
@@ -27,190 +29,86 @@ package com.nishiyu.enderframelib.core.kernel.gpu;
  *                   5: float 0..3 = gradA、4..7 = gradB、8..11 = 色 0（RGBA）、12..15 = 色 1、16 = 繰り返しの原点、17 = 周期
  *                   opcode: 1 = 角丸矩形の塗り（color0）、2 = 角丸の枠線（color0..3 = 上右下左、inner = 内側の矩形、flags bit0 = 内側なし）
  * </pre>
- *
- * <p>設計書の {@code mat3x2} を持たず、ローカル変換は <b>分解した TRS</b>（平行移動・拡縮・回転）で持つ。
- * 開始値と目標値を行列で補間すると回転が崩れるため。シェーダーが現在時刻から補間して行列を組む
- * （{@link com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderSources#ANIMATION}）。親 ID は 0 起点の添字で、{@link #NONE} = -1 が根。</p>
  */
-public final class PropertyTrees {
+public final class GpuRecords {
+    /** 図形が変換・効果を持たない印。 */
     public static final int NONE = -1;
 
-    public static final int TRANSFORM_STRIDE = 64;
+    public static final int TRANSFORM_STRIDE = 32;
     public static final int CLIP_STRIDE = 64;
-    public static final int EFFECT_STRIDE = 32;
+    public static final int EFFECT_STRIDE = 16;
     public static final int PRIMITIVE_STRIDE = 128;
 
-    // Transform
-    static final int T_PARENT = 0, T_SCROLL = 4, T_START_MS = 8, T_DURATION = 12, T_EASING = 16, T_FLAGS = 20, T_TARGET = 24, T_START = 44;
     // Clip
     static final int C_INV = 0, C_INV_T = 16, C_SCALE = 24, C_RECT = 32, C_RX = 48, C_RY = 56;
     public static final int MAX_CLIPS_PER_PRIMITIVE = 4;
-    // Effect
-    static final int E_OPACITY = 0, E_START_OPACITY = 4, E_BLEND = 8, E_FILTER = 10, E_SIGMA = 12, E_PARENT = 16, E_ANIM = 20, E_UV = 24;
     // Primitive
     static final int P_OPCODE = 0, P_TRANSFORM = 4, P_CLIP = 8, P_EFFECT = 12, P_RECT = 16, P_RX = 32, P_RY = 40, P_INNER = 48,
             P_IRX = 64, P_IRY = 72, P_WIDTHS = 80, P_COLOR = 88, P_FLAGS = 104, P_MARGIN = 108, P_UV = 112, P_CLIPS = 120;
-    /** プリミティブの opcode。 */
     /** 枠線（opcode 2）のフラグ: 内側が無い／破線（続きスロットに破線のデータ）。 */
     public static final int FLAG_INNER_EMPTY = 1, FLAG_DASHED = 2;
+    /** プリミティブの opcode。 */
     public static final int OP_FILL = 1, OP_STROKE = 2, OP_OUTER_SHADOW = 3, OP_INSET_SHADOW = 4, OP_GRADIENT = 5,
             OP_GLYPH = 6, OP_IMAGE = 7, OP_CIRCLE_BORDER = 8, OP_GLYPH_TRANSFORMED = 9, OP_GLYPH_STROKE = 10;
-
-    /** イージングの種類（{@code easing} の下位 8 ビット）。上位 24 ビットはカスタム曲線の番号。 */
-    public static final int EASE_LINEAR = 0, EASE_EASE = 1, EASE_IN = 2, EASE_OUT = 3, EASE_IN_OUT = 4, EASE_CUBIC = 5;
-
-    public static final int MAX_CURVES = 256;
-    public static final int MAX_SCROLLS = 1024;
 
     public final PersistentVramBuffer transforms;
     public final PersistentVramBuffer clips;
     public final PersistentVramBuffer effects;
     public final PersistentVramBuffer primitives;
-
-    /** スクロール量（1 スロット = x, y の 8 B）と曲線表（1 スロット = x1 y1 x2 y2 の 16 B）。GPU からも読む表。 */
-    public final PersistentVramBuffer scrolls;
-    public final PersistentVramBuffer curveTable;
     /** 描画順: {@code order[i]} = i 番目に描くプリミティブのスロット（4 B / 要素）。 */
     public final PersistentVramBuffer order;
-    private int curveCount;
 
     /**
-     * RHI の {@link com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer} を使って 7 本の配列を作る。
-     * 引数には必要なバイト長が渡る（transforms, clips, effects, primitives, scrolls, curveTable, order の順）。
+     * RHI の {@link com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer} を使って 5 本の表を作る。
+     * 引数には必要なバイト長が渡る（transforms, clips, effects, primitives, order の順）。
      */
-    public PropertyTrees(int transformCap, int clipCap, int effectCap, int primitiveCap,
-                         java.util.function.LongFunction<com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer> buffers) {
+    public GpuRecords(int transformCap, int clipCap, int effectCap, int primitiveCap,
+                      java.util.function.LongFunction<com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuBuffer> buffers) {
         this.transforms = new PersistentVramBuffer(TRANSFORM_STRIDE, transformCap, buffers.apply((long) TRANSFORM_STRIDE * transformCap));
         this.clips = new PersistentVramBuffer(CLIP_STRIDE, clipCap, buffers.apply((long) CLIP_STRIDE * clipCap));
         this.effects = new PersistentVramBuffer(EFFECT_STRIDE, effectCap, buffers.apply((long) EFFECT_STRIDE * effectCap));
         this.primitives = new PersistentVramBuffer(PRIMITIVE_STRIDE, primitiveCap, buffers.apply((long) PRIMITIVE_STRIDE * primitiveCap));
-        this.scrolls = new PersistentVramBuffer(8, MAX_SCROLLS, buffers.apply(8L * MAX_SCROLLS));
-        this.curveTable = new PersistentVramBuffer(16, MAX_CURVES, buffers.apply(16L * MAX_CURVES));
         this.order = new PersistentVramBuffer(4, primitiveCap, buffers.apply(4L * primitiveCap));
         for (int i = 0; i < primitiveCap; i++) order.allocate();
-        for (int i = 0; i < MAX_SCROLLS; i++) scrolls.allocate();
-        for (int i = 0; i < MAX_CURVES; i++) curveTable.allocate();
     }
 
     /** 全バッファが同じ {@code device} を共有する（GL を使わない用途・テスト向け）。 */
-    public PropertyTrees(int transformCap, int clipCap, int effectCap, int primitiveCap, PersistentVramBuffer.Device device) {
+    public GpuRecords(int transformCap, int clipCap, int effectCap, int primitiveCap, PersistentVramBuffer.Device device) {
         this(transformCap, clipCap, effectCap, primitiveCap, () -> device);
     }
 
     /**
      * バッファごとに別の {@link PersistentVramBuffer.Device}（= GPU 側の別バッファ）を作る。{@code devices} は
-     * transforms, clips, effects, primitives, scrolls, curveTable, order の順に 1 回ずつ呼ばれる。
+     * transforms, clips, effects, primitives, order の順に 1 回ずつ呼ばれる。
      */
-    public PropertyTrees(int transformCap, int clipCap, int effectCap, int primitiveCap,
-                         java.util.function.Supplier<PersistentVramBuffer.Device> devices) {
+    public GpuRecords(int transformCap, int clipCap, int effectCap, int primitiveCap,
+                      java.util.function.Supplier<PersistentVramBuffer.Device> devices) {
         this.transforms = new PersistentVramBuffer(TRANSFORM_STRIDE, transformCap, devices.get());
         this.clips = new PersistentVramBuffer(CLIP_STRIDE, clipCap, devices.get());
         this.effects = new PersistentVramBuffer(EFFECT_STRIDE, effectCap, devices.get());
         this.primitives = new PersistentVramBuffer(PRIMITIVE_STRIDE, primitiveCap, devices.get());
-        this.scrolls = new PersistentVramBuffer(8, MAX_SCROLLS, devices.get());
-        this.curveTable = new PersistentVramBuffer(16, MAX_CURVES, devices.get());
         this.order = new PersistentVramBuffer(4, primitiveCap, devices.get());
         for (int i = 0; i < primitiveCap; i++) order.allocate();
-        for (int i = 0; i < MAX_SCROLLS; i++) scrolls.allocate(); // 番号 = スロット（固定の表）
-        for (int i = 0; i < MAX_CURVES; i++) curveTable.allocate();
     }
 
     // ---- Transform ----------------------------------------------------------------------------
 
-    /** 静止した変換を作る（アニメ無し: 持続 0 なら常に目標値）。 */
-    public int addTransform(int parent, float tx, float ty, float sx, float sy, float rot) {
+    /** 恒等の姿勢のスロットを作る（表が満ちていれば -1）。 */
+    public int addTransform() {
         int s = transforms.allocate();
-        if (s < 0) return -1;
-        transforms.putInt(s, T_PARENT, parent);
-        transforms.putInt(s, T_SCROLL, NONE);
-        setTransformTarget(s, tx, ty, sx, sy, rot);
+        if (s >= 0) setTransformMatrix(s, 1f, 0f, 0f, 1f, 0f, 0f);
         return s;
     }
 
-    public void setScroll(int slot, int scrollId) { transforms.putInt(slot, T_SCROLL, scrollId); }
-
-    /** {@link #T_FLAGS} の値: 目標欄が TRS ではなく 2x3 行列 {@code a b c d e f}（アニメ無し）。 */
-    public static final int XF_MATRIX = 1;
-
-    /**
-     * 静止した姿勢を 2x3 行列 {@code [a c e; b d f]} のまま書く。TRS へ分解し直さない（CPU の {@code atan2} / {@code cos} /
-     * {@code sin} も、シェーダーの {@code cos} / {@code sin} も要らない）。アニメの開始値の欄（{@code T_START}）を目標欄の
-     * 後半が使うので、この状態のスロットにアニメは掛けられない（{@link #startTransformAnimation} は拒否する）。
-     */
+    /** 姿勢を 2x3 行列 {@code [a c e; b d f]}（局所 → デバイス画素）で書く。シェーダーはこの行列をそのまま使う。 */
     public void setTransformMatrix(int slot, float a, float b, float c, float d, float e, float f) {
-        transforms.putInt(slot, T_FLAGS, XF_MATRIX);
-        transforms.putFloat(slot, T_TARGET, a);
-        transforms.putFloat(slot, T_TARGET + 4, b);
-        transforms.putFloat(slot, T_TARGET + 8, c);
-        transforms.putFloat(slot, T_TARGET + 12, d);
-        transforms.putFloat(slot, T_TARGET + 16, e);
-        transforms.putFloat(slot, T_TARGET + 20, f);
+        transforms.putFloat(slot, 0, a);
+        transforms.putFloat(slot, 4, b);
+        transforms.putFloat(slot, 8, c);
+        transforms.putFloat(slot, 12, d);
+        transforms.putFloat(slot, 16, e);
+        transforms.putFloat(slot, 20, f);
     }
-
-    /** 目標欄が行列（{@link #setTransformMatrix}）か。 */
-    public boolean isMatrixTransform(int slot) {
-        return transforms.getInt(slot, T_FLAGS) == XF_MATRIX;
-    }
-
-    public void setTransformTarget(int slot, float tx, float ty, float sx, float sy, float rot) {
-        transforms.putInt(slot, T_FLAGS, 0);
-        transforms.putFloat(slot, T_TARGET, tx);
-        transforms.putFloat(slot, T_TARGET + 4, ty);
-        transforms.putFloat(slot, T_TARGET + 8, sx);
-        transforms.putFloat(slot, T_TARGET + 12, sy);
-        transforms.putFloat(slot, T_TARGET + 16, rot);
-    }
-
-    /**
-     * アニメを 1 回だけ書く。以降は CPU が触らず、シェーダーが {@code frameMs} から補間する。
-     * 開始値は現在の目標値ではなく引数の値。
-     */
-    public void startTransformAnimation(int slot, float sTx, float sTy, float sSx, float sSy, float sRot,
-                                        float startMs, float durationMs, int easing) {
-        if (isMatrixTransform(slot)) {
-            throw new IllegalStateException("matrix-mode transform slot cannot be animated: " + slot);
-        }
-        transforms.putFloat(slot, T_START, sTx);
-        transforms.putFloat(slot, T_START + 4, sTy);
-        transforms.putFloat(slot, T_START + 8, sSx);
-        transforms.putFloat(slot, T_START + 12, sSy);
-        transforms.putFloat(slot, T_START + 16, sRot);
-        transforms.putFloat(slot, T_START_MS, startMs);
-        transforms.putFloat(slot, T_DURATION, durationMs);
-        transforms.putInt(slot, T_EASING, easing);
-    }
-
-    public float transformValue(int slot, int component) { return transforms.getFloat(slot, T_TARGET + 4 * component); }
-
-    // ---- Scroll / curves ----------------------------------------------------------------------
-
-    /** スクロール量を書く（CPU が毎フレームやる仕事はこれだけ）。 */
-    public void setScrollOffset(int scrollId, float x, float y) {
-        scrolls.putFloat(scrollId, 0, x);
-        scrolls.putFloat(scrollId, 4, y);
-    }
-
-    public float scrollX(int scrollId) { return scrolls.getFloat(scrollId, 0); }
-    public float scrollY(int scrollId) { return scrolls.getFloat(scrollId, 4); }
-
-    /** カスタム {@code cubic-bezier} を表へ登録（同じ曲線は同じ番号）。{@link #EASE_CUBIC} と組にした easing 値を返す。 */
-    public int registerCurve(float x1, float y1, float x2, float y2) {
-        for (int i = 0; i < curveCount; i++) {
-            if (curve(i, 0) == x1 && curve(i, 1) == y1 && curve(i, 2) == x2 && curve(i, 3) == y2) {
-                return EASE_CUBIC | (i << 8);
-            }
-        }
-        if (curveCount >= MAX_CURVES) throw new IllegalStateException("curve table full");
-        int i = curveCount++;
-        curveTable.putFloat(i, 0, x1);
-        curveTable.putFloat(i, 4, y1);
-        curveTable.putFloat(i, 8, x2);
-        curveTable.putFloat(i, 12, y2);
-        return EASE_CUBIC | (i << 8);
-    }
-
-    public int curveCount() { return curveCount; }
-    float curve(int index, int component) { return curveTable.getFloat(index, 4 * component); }
 
     // ---- Clip ---------------------------------------------------------------------------------
 
@@ -245,34 +143,15 @@ public final class PropertyTrees {
 
     // ---- Effect -------------------------------------------------------------------------------
 
-    public int addEffect(int parent, float opacity, int blendMode, int filterType, float blurSigma) {
+    /** 不透明度 {@code opacity} の効果のスロットを作る（表が満ちていれば -1）。 */
+    public int addEffect(float opacity) {
         int s = effects.allocate();
-        if (s < 0) return -1;
-        setEffect(s, parent, opacity, blendMode, filterType, blurSigma);
-        effects.putInt(s, E_ANIM, NONE);
+        if (s >= 0) setEffect(s, opacity);
         return s;
     }
 
-    public void setEffect(int s, int parent, float opacity, int blendMode, int filterType, float blurSigma) {
-        effects.putFloat(s, E_OPACITY, opacity);
-        effects.putFloat(s, E_START_OPACITY, opacity);
-        effects.putShort(s, E_BLEND, blendMode);
-        effects.putShort(s, E_FILTER, filterType);
-        effects.putFloat(s, E_SIGMA, blurSigma);
-        effects.putInt(s, E_PARENT, parent);
-    }
-
-    /** 不透明度のアニメ: 時刻と曲線は {@code timingTransform}（変換スロット）のものを使う。 */
-    public void startOpacityAnimation(int effectSlot, float startOpacity, int timingTransform) {
-        effects.putFloat(effectSlot, E_START_OPACITY, startOpacity);
-        effects.putInt(effectSlot, E_ANIM, timingTransform);
-    }
-
-    public void setEffectAtlas(int s, int u0, int v0, int u1, int v1) {
-        effects.putShort(s, E_UV, u0);
-        effects.putShort(s, E_UV + 2, v0);
-        effects.putShort(s, E_UV + 4, u1);
-        effects.putShort(s, E_UV + 6, v1);
+    public void setEffect(int s, float opacity) {
+        effects.putFloat(s, 0, opacity);
     }
 
     // ---- Primitive ----------------------------------------------------------------------------
@@ -299,18 +178,6 @@ public final class PropertyTrees {
         primitives.putFloat(s, P_RECT + 12, h);
         primitives.putInt(s, P_COLOR, fillArgb);
         primitives.putInt(s, P_COLOR + 4, borderArgb);
-    }
-
-    /** 4 隅とも円の角（rx = ry）。 */
-    public void setPrimitiveRadii(int s, float tl, float tr, float br, float bl) {
-        primitives.putHalf(s, P_RX, tl);
-        primitives.putHalf(s, P_RX + 2, tr);
-        primitives.putHalf(s, P_RX + 4, br);
-        primitives.putHalf(s, P_RX + 6, bl);
-        primitives.putHalf(s, P_RY, tl);
-        primitives.putHalf(s, P_RY + 2, tr);
-        primitives.putHalf(s, P_RY + 4, br);
-        primitives.putHalf(s, P_RY + 6, bl);
     }
 
     /** 楕円の角（左上・右上・右下・左下）。 */
@@ -429,8 +296,8 @@ public final class PropertyTrees {
         primitives.putShort(s, P_UV + 6, v1);
     }
 
-    /** 4 つのツリーの汚れた範囲をまとめて送る。送ったバイト数の合計。 */
+    /** 5 本の表の汚れた範囲をまとめて送る。送ったバイト数の合計。 */
     public int flush() {
-        return transforms.flush() + clips.flush() + effects.flush() + primitives.flush() + scrolls.flush() + curveTable.flush() + order.flush();
+        return transforms.flush() + clips.flush() + effects.flush() + primitives.flush() + order.flush();
     }
 }

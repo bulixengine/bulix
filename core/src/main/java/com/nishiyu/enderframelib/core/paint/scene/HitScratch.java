@@ -15,7 +15,9 @@ final class HitScratch {
     final ScrollTree scroll;
     final float[] res3 = new float[3];
     double ptX, ptY;
-    private float[] anim6;
+    /** 変形の木から読む今の姿勢（{@link TransformTree#POSE}）と逆写像の出力。 */
+    final float[] pose = new float[TransformTree.POSE];
+    final double[] pt2 = new double[2];
     int[] visited;
     /** 補間が動いている節から根までの層（カリングで飛ばさない。M3b-4.26。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
     MovingLayers moving = MovingLayers.NONE;
@@ -48,11 +50,6 @@ final class HitScratch {
         for (int i = 0; i < zHigh; i++) z[i].layer = null;
         zSize = 0;
         zHigh = 0;
-    }
-
-    float[] anim6() {
-        if (anim6 == null) anim6 = new float[6];
-        return anim6;
     }
 
     void pushZ(SceneLayer layer, float lx, float ly, float originX, float originY,

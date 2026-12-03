@@ -8,11 +8,10 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLocation;
-import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.paint.scene.SceneQuery;
 import com.nishiyu.enderframelib.core.paint.scene.SceneWindows;
-import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,9 +25,9 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
-    /** 層の姿勢の上書き（補間の途中など。無ければ層の静的な変形）。 */
+    /** 動いている層の今の姿勢の読み口（補間の途中など。無ければ層の静的な変形。当たり判定と同じ変形の木の値）。 */
     @Nullable
-    private final SceneHitTest.TransformOverride transforms;
+    private final TransformTree.Moving moving;
     /** {@code scroll-behavior: smooth} の箱へのスクロールを減速して進める先（無ければ即時）。 */
     @Nullable
     private final SmoothScrolls smooth;
@@ -45,12 +44,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
         this(scrollState, onScrollChanged, null, null);
     }
 
-    /** @param transforms 層の姿勢の上書き（当たり判定と同じもの。補間の途中の {@code transform} を境界の矩形に入れる） */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable SceneHitTest.TransformOverride transforms,
+    /** @param moving 動いている層の今の姿勢（当たり判定と同じ変形の木の値。補間の途中の {@code transform} を境界の矩形に入れる） */
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, @Nullable TransformTree.Moving moving,
                           @Nullable SmoothScrolls smooth) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
-        this.transforms = transforms;
+        this.moving = moving;
         this.smooth = smooth;
     }
 
@@ -77,7 +76,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     private SceneLocation locatedOf(HtmlNode node) {
         if (scene == null || node == null) return null;
-        PropertyTrees dyn = PropertyTrees.of(scrollState.offsets(), viewportW, viewportH); // 組むときの量の写し（M4-5a）
+        PropertyTrees dyn = properties(); // 組むときの量の写し（M4-5a）
         if (index == null) index = SceneQuery.indexElements(scene, dyn);
         SceneLocation at = index.get(node);
         if (at == null && SceneWindows.hasUnbuilt(scene) && !node.isPseudoNode()) {
@@ -86,6 +85,11 @@ public final class BoxLayoutQuery implements LayoutQuery {
             if (at != null) index.put(node, at);
         }
         return at;
+    }
+
+    /** 今のスクロール量とビューポートと動いている姿勢のフレームの木。 */
+    private PropertyTrees properties() {
+        return PropertyTrees.of(scrollState.offsets(), viewportW, viewportH, moving);
     }
 
     private static boolean positioned(SceneLocation box) {
@@ -122,7 +126,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (box == null || box.displayNone()) return null;
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
-            for (SceneLocation f : SceneQuery.locateAll(scene, PropertyTrees.of(scrollState.offsets(), viewportW, viewportH), node)) {
+            for (SceneLocation f : SceneQuery.locateAll(scene, properties(), node)) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
                 fx1 = Math.max(fx1, f.x() + f.w());
@@ -131,40 +135,21 @@ public final class BoxLayoutQuery implements LayoutQuery {
         }
         double[] xs = {fx0, fx1, fx1, fx0};
         double[] ys = {fy0, fy0, fy1, fy1};
-        float[] pose = new float[6];
+        float[] pose = new float[TransformTree.POSE];
+        TransformTree tree = properties().transform;
         boolean transformed = false;
         for (HtmlNode a = node; a != null; a = a.parent()) {
             SceneLocation at = a == node ? box : locatedOf(a);
             if (at == null) continue;
             SceneLayer layer = at.layer();
-            Transform2D tr = layer.transform;
-            if (transforms == null || !transforms.resolve(layer, pose)) {
-                if (tr == null) continue;
-                pose[0] = tr.tx(); pose[1] = tr.ty(); pose[2] = tr.sx(); pose[3] = tr.sy(); pose[4] = tr.rotate(); pose[5] = tr.skew();
-            }
-            mapForward(xs, ys, at.x(), at.y(), layer.w, layer.h, tr != null ? tr.originX() : 0.5f, tr != null ? tr.originY() : 0.5f, pose);
+            if (!tree.local(layer, pose)) continue; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。M3d-4）
+            TransformTree.forward(xs, ys, at.x(), at.y(), layer.w, layer.h, pose);
             transformed = true;
         }
         if (!transformed) return new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
         double x0 = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), x1 = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
         double y0 = Math.min(Math.min(ys[0], ys[1]), Math.min(ys[2], ys[3])), y1 = Math.max(Math.max(ys[0], ys[1]), Math.max(ys[2], ys[3]));
         return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
-    }
-
-    /**
-     * 点の列（{@code xs}・{@code ys}。ビューポートの座標）を、位置 {@code (lx, ly)}・大きさ {@code w×h} の箱の変形で前向きに写す
-     * （{@code getBoundingClientRect}。当たり判定の逆写像 {@code SceneHitGeometry#toLayerSpace} の逆: 拡大 → 傾斜 → 回転 → 平行移動）。
-     * 姿勢は {@code pose6 = {tx, ty, sx, sy, rotateDeg, skewDeg}}、原点 {@code (ox, oy)} は箱に対する割合。
-     */
-    private static void mapForward(double[] xs, double[] ys, float lx, float ly, float w, float h, float ox, float oy, float[] pose6) {
-        double cx = lx + w * ox, cy = ly + h * oy;
-        double rad = Math.toRadians(pose6[4]), cos = Math.cos(rad), sin = Math.sin(rad), tan = Math.tan(Math.toRadians(pose6[5]));
-        for (int i = 0; i < xs.length; i++) {
-            double dx = (xs[i] - cx) * pose6[2], dy = (ys[i] - cy) * pose6[3];
-            dx += tan * dy;
-            xs[i] = dx * cos - dy * sin + cx + pose6[0];
-            ys[i] = dx * sin + dy * cos + cy + pose6[1];
-        }
     }
 
     private static boolean clips(SceneLocation box) {

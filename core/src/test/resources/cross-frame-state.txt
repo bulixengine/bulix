@@ -88,7 +88,7 @@ core/scene3d/Transform3DSystem#lastGeometryVersion | UNGUARDED | 前に見た形
 common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastFrame | CARRY | 前に描いたシーンの根・描画の版・時刻・フレームの写し | 版と根が同じで補間も続かなければ描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
 common/EngineSurface#seenImages | UNGUARDED | 読み終えた画像の数 | 数が変われば描き直す | M6g
-common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull,lastHasOverride,lastMoving | UNGUARDED | 前に作った当たり判定の文脈 | 動的な値の実体・inert・カリング・上書きの有無・動く層の列が同じなら使う | M6g
+common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull,lastMoving | UNGUARDED | 前に作った当たり判定の文脈 | フレームの木の実体（動いている姿勢の読み口を含む）・inert・カリング・動く層の列が同じなら使う | M6g
 common/Scene3DWorlds#lastSnapshots | UNGUARDED | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | M6g
 common/UiStateStore#lastRawBoundLists | UNGUARDED | 前に結び付けたリストの値 | 値が等しければ作り直さない | M6g
 core/dom/ReactiveDomBinder#lastRenderedLists | UNGUARDED | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | M6g

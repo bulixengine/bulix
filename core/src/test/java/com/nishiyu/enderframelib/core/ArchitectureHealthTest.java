@@ -356,6 +356,9 @@ class ArchitectureHealthTest {
         }
         // M5-10: 継承し直しの手がかり（親の継承する値だけが変わった要素は継承する群だけを作り直す）
         out.add(main + "core/css/InheritanceRecipe.java");
+        // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
+        out.add(main + "core/kernel/gpu/GpuRecords.java");
+        out.add(main + "core/paint/gpu/GpuRecordStore.java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
@@ -791,7 +794,8 @@ class ArchitectureHealthTest {
             for (String hit : checkTypeNames(repoRoot().resolve(root), LOGIC_SIDE_STATE_TYPES)) bad.add(root + "/" + hit);
         }
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.paint.RenderFrame.class, com.nishiyu.enderframelib.core.paint.SceneSource.class,
-                com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.class, com.nishiyu.enderframelib.core.paint.scene.ScrollTree.class)) {
+                com.nishiyu.enderframelib.core.paint.scene.PropertyTrees.class, com.nishiyu.enderframelib.core.paint.scene.ScrollTree.class,
+                com.nishiyu.enderframelib.core.paint.scene.TransformTree.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -1245,7 +1249,9 @@ class ArchitectureHealthTest {
             "AwtFontResolver", "StickyShift", "ScrollContentInfo",
             "StandaloneView", // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
             "ShorthandPlan", // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
-            "DynamicSceneState"); // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）
+            "DynamicSceneState", // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）
+            "GpuTreeStore", // M3d-4: GPU は平坦な記録の表（GpuRecords・GpuRecordStore）。階層と補間は CPU の property tree が解く（決定 BL）
+            "TransformOverride"); // M3d-4: 当たり判定・CSSOM の今の姿勢は変形の木（TransformTree#local）の 1 つの口
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {
@@ -1259,7 +1265,7 @@ class ArchitectureHealthTest {
     }
 
     /** 照合の正解・GPU の単体テストの道具としてテスト側にだけ置く型。本番から参照しない（本番の書き手・評価は別にある）。 */
-    static final List<String> TEST_ONLY_TYPES = List.of("SimdTileSoftwareRenderer", "GpuSceneSync", "GpuAnimationReference");
+    static final List<String> TEST_ONLY_TYPES = List.of("SimdTileSoftwareRenderer", "GpuSceneSync");
 
     @Test
     void testOnlyReferencesStayOutOfMain() throws IOException {
@@ -1267,7 +1273,7 @@ class ArchitectureHealthTest {
         for (String root : ALL_MODULE_MAIN_ROOTS) {
             for (String hit : checkTypeNames(repoRoot().resolve(root), TEST_ONLY_TYPES)) bad.add(root + "/" + hit);
         }
-        assertEquals(List.of(), bad, "テスト専用の照合の正解・道具を本番が参照した（矩形の書き手は RectStream、アニメの評価は ShaderSources.ANIMATION）");
+        assertEquals(List.of(), bad, "テスト専用の照合の正解・道具を本番が参照した（矩形の書き手は RectStream）");
     }
 
     /**

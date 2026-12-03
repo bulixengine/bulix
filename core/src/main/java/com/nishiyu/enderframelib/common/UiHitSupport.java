@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.Transform2D;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 
 import java.util.Arrays;
 import java.util.function.Predicate;
@@ -25,11 +26,14 @@ final class UiHitSupport {
     private final AnimationStates animations;
     private final InteractionState interactionState;
     private final PaintOffsets userPaintOffsets;
-    private final SceneHitTest.TransformOverride transformOverride = this::resolveTransform;
+    private final TransformTree.Moving moving = this::resolveTransform;
 
-    /** 層の姿勢（補間の途中・利用者の平行移動を含む）。CSSOM の境界の矩形も同じ姿勢を読む（{@link BoxLayoutQuery}）。 */
-    SceneHitTest.TransformOverride transforms() {
-        return transformOverride;
+    /**
+     * 動いている層の今の姿勢（補間の途中・利用者の平行移動）。ビューのフレームの木（{@link EngineView#propertyTrees}）の変形の木の値で、
+     * 当たり判定と CSSOM の境界の矩形（{@link BoxLayoutQuery}）は木の 1 つの口（{@link TransformTree#local}）からこれを読む（M3d-4）。
+     */
+    TransformTree.Moving movingPoses() {
+        return moving;
     }
     private final Predicate<SceneLayer> inertAccept;
 
@@ -38,7 +42,6 @@ final class UiHitSupport {
     private PropertyTrees lastDyn;
     private boolean lastHasInert;
     private boolean lastAllowCull;
-    private boolean lastHasOverride;
     private int[] lastMoving;
     private static final int[] NO_NODES = new int[0];
     private SceneHitTest.Context cachedCtx;
@@ -67,20 +70,19 @@ final class UiHitSupport {
         // いま補間が動いている節（M3b-4.26。この節から根まではカリングで飛ばさない。補間の宣言だけでは外さない）
         int[] moving = hasOverride ? animations.liveNodes(interactionState.animationTimeMs()) : NO_NODES;
         if (cachedCtx != null && lastDyn == dyn && lastHasInert == hasInert
-                && lastAllowCull == allowCull && lastHasOverride == hasOverride && Arrays.equals(lastMoving, moving)) {
+                && lastAllowCull == allowCull && Arrays.equals(lastMoving, moving)) {
             return cachedCtx;
         }
         lastDyn = dyn;
         lastHasInert = hasInert;
         lastAllowCull = allowCull;
-        lastHasOverride = hasOverride;
         lastMoving = moving;
-        cachedCtx = SceneHitTest.Context.of(dyn, hasOverride ? transformOverride : null,
-                cachedAlpha, hasInert ? inertAccept : null, allowCull, moving);
+        cachedCtx = SceneHitTest.Context.of(dyn, cachedAlpha, hasInert ? inertAccept : null, allowCull, moving);
         return cachedCtx;
     }
 
     private boolean resolveTransform(SceneLayer layer, float[] out6) {
+        if (animations.isEmpty() && userPaintOffsets.isEmpty()) return false; // 動いている層が無いフレーム（静的な変形だけ）
         String key = layer.node != null ? layer.node.key() : null;
         if (key == null || key.isEmpty()) return false;
         CssAnimator.AnimState st = animations.peek(layer.node.paintHandle(), key); // 節の錨の状態（節ごとの表。M3b-4b-2）

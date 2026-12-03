@@ -20,15 +20,6 @@ public final class SceneHitTest {
     private static final int[] NO_NODES = new int[0];
     private SceneHitTest() { }
 
-    /**
-     * アニメーション・ユーザー平行移動など、{@link SceneLayer#transform} を上書きする外部姿勢の差し込み口。
-     * 上書きがあれば {@code out6 = {tx, ty, sx, sy, rotateDeg, skewDeg}} を書いて {@code true} を返す。
-     */
-    @FunctionalInterface
-    public interface TransformOverride {
-        boolean resolve(SceneLayer layer, float[] out6);
-    }
-
     /** {@code <img data-hit-alpha>} の画素不透明度を判定する差し込み口。 */
     @FunctionalInterface
     public interface AlphaHitTest {
@@ -42,7 +33,6 @@ public final class SceneHitTest {
      */
     public static final class Context {
         public final PropertyTrees properties;
-        public final TransformOverride transformOverride;
         public final AlphaHitTest alphaHitTest;
         public final Predicate<SceneLayer> accept;
         public final boolean allowCull;
@@ -50,10 +40,9 @@ public final class SceneHitTest {
         final int[] movingNodes;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
-        private Context(PropertyTrees properties, TransformOverride transformOverride, AlphaHitTest alphaHitTest,
+        private Context(PropertyTrees properties, AlphaHitTest alphaHitTest,
                         Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
             this.properties = properties;
-            this.transformOverride = transformOverride;
             this.alphaHitTest = alphaHitTest;
             this.accept = accept;
             this.allowCull = allowCull;
@@ -66,7 +55,6 @@ public final class SceneHitTest {
         }
 
         public PropertyTrees properties() { return properties; }
-        public TransformOverride transformOverride() { return transformOverride; }
         public AlphaHitTest alphaHitTest() { return alphaHitTest; }
         public Predicate<SceneLayer> accept() { return accept; }
         public boolean allowCull() { return allowCull; }
@@ -84,19 +72,18 @@ public final class SceneHitTest {
         }
 
         public static Context of(PropertyTrees properties) {
-            return new Context(properties, null, null, null, true, NO_NODES);
+            return new Context(properties, null, null, true, NO_NODES);
         }
 
-        /** 動いている節の無い文脈（上書きの姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
-        public static Context of(PropertyTrees properties, TransformOverride transformOverride,
-                                 AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, transformOverride, alphaHitTest, accept, allowCull, NO_NODES);
+        /** 動いている節の無い文脈（変形の木の動いている姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
+        public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
+            return new Context(properties, alphaHitTest, accept, allowCull, NO_NODES);
         }
 
         /** 補間の姿勢で答える文脈（{@code movingNodes} はいま補間が動いている節の番号。M3b-4.26）。 */
-        public static Context of(PropertyTrees properties, TransformOverride transformOverride,
-                                 AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes) {
-            return new Context(properties, transformOverride, alphaHitTest, accept, allowCull, movingNodes);
+        public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept,
+                                 boolean allowCull, int[] movingNodes) {
+            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes);
         }
     }
 
@@ -110,7 +97,7 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(visitedChunksOut);
         try {
@@ -126,8 +113,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
-                : new Context(dyn, null, null, null, false, NO_NODES);
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes))
+                : new Context(dyn, null, null, false, NO_NODES);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene.root, pixelX, pixelY, s);
@@ -146,7 +133,7 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
@@ -163,7 +150,7 @@ public final class SceneHitTest {
         if (scene == null || target == null) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.transformOverride, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
+                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes)
                 : Context.of(dyn);
         HitScratch s = effective.acquire(null);
         try {
