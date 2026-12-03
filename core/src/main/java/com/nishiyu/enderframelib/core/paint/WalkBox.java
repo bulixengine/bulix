@@ -32,7 +32,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private final WalkMotion motion;
     private final SceneLayer prev;
     /** 親から受けた子を描く範囲（組む座標。null ならカリングしない。{@link #kidCull}）。 */
-    private final float[] cullBase;
+    private float[] cullBase;
     /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
     private boolean readUnbuilt;
     /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
@@ -106,6 +106,20 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     void setUnscrolled(boolean on) {
         if (on == unscrolled) return;
         unscrolled = on;
+        kids = null;
+        allKids = null;
+        culledAny = false;
+    }
+
+    /**
+     * 子を描く範囲をビューポートへ戻す（保持層へ記録する中身は、後のフレームが重ねる画素を全部含む。描き直す範囲に絞った走査でも狭めない。M3e-7）。
+     * 範囲が変われば作った子を捨てる（範囲は作るときに子へ渡す）。範囲の無い箱（カリングしない）はそのまま。
+     */
+    void cullToViewport() {
+        if (cullBase == null) return;
+        float w = Math.round(dynamic.viewportW), h = Math.round(dynamic.viewportH);
+        if (cullBase[0] <= 0f && cullBase[1] <= 0f && cullBase[2] >= w && cullBase[3] >= h) return;
+        cullBase = new float[]{0f, 0f, w, h};
         kids = null;
         allKids = null;
         culledAny = false;

@@ -17,8 +17,19 @@ import java.util.stream.Stream;
  * {@code ./gradlew :core:test --tests "*RatchetTest" -Dratchet.update=true} で、各表を現在の実測値へ書き直す
  * （差分を目で確かめてからコミットする。上限を上げる書き直しは、理由をコミットの説明に書く）。</p>
  */
-final class RatchetSupport {
+public final class RatchetSupport {
     private RatchetSupport() {}
+
+    /**
+     * ソースのコードの行数: コメント（{@code //}・{@code /* *}{@code /}・Javadoc）を除いた後に空白でない文字の残る行の数（空行も数えない。
+     * 文字列とテキストブロックの中身はコードとして数える）。クラスの行数の上限（神クラスの抑制。{@code ArchitectureHealthTest}）はこの数で見る。
+     */
+    public static int codeLines(Path file) throws IOException {
+        String code = stripCommentsAndStrings(Files.readString(file, StandardCharsets.UTF_8), true);
+        int n = 0;
+        for (String line : code.split("\\R", -1)) if (!line.isBlank()) n++;
+        return n;
+    }
 
     /** 表を現在値で書き直すモード。 */
     static final boolean UPDATE = Boolean.getBoolean("ratchet.update");

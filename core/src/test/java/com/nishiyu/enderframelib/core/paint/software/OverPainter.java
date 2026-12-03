@@ -23,10 +23,16 @@ final class OverPainter implements AutoCloseable {
         raster.paint(raster.prepare(f));
     }
 
-    /** 画布 {@code sink} へ重ねて描く（GPU の描画器と同じ。描画先は塗り直さない）。 */
+    /** 画布 {@code sink} へ重ねて描く（GPU の描画器と同じ。描画先は塗り直さない。範囲で描かず毎回全面）。 */
     void paintOver(RenderFrame f, GpuSink sink) {
-        raster.paintOver(raster.prepare(f), sink, false);
+        raster.paintOver(raster.prepare(f), sink, false, FULL);
     }
+
+    /** 前の画素を残さない描画先（毎回全面で開く。開いても何もしない）。 */
+    private static final SceneRasterizer.OverTarget FULL = new SceneRasterizer.OverTarget() {
+        @Override public boolean keepsPixels() { return false; }
+        @Override public void open(int[] region) { }
+    };
 
     int[] dirtyBounds() { return raster.dirtyBounds(); }
 

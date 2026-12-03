@@ -238,8 +238,8 @@ class PartialRepaintPixelTest {
     }
 
     @Test
-    void transformTransitionFramesMatchAndReturnToPartialAfterwards() {
-        // 変形の遷移: 姿勢を動かす補間は全面を塗り直す（M3b-4b-4a。走査器は動く姿勢の子孫の範囲を求めない）。子（文字つき）・影・クリップ内の子も混ぜる
+    void transformTransitionFramesMatchWhileRepaintingOnlyTheMovingRange() {
+        // 変形の遷移: 動く項目（子孫を含む）の前と今の範囲だけを塗り直す（M3e-7。以前は全面）。子（文字つき）・影・クリップ内の子も混ぜる
         String html = "<style>body{margin:0;background:#123;font-size:13px}"
                 + "#a{position:absolute;left:30px;top:30px;width:120px;height:80px;background:#345;color:#fff;border-radius:10px;"
                 + "box-shadow:0 3px 8px #0008;transition:transform 300ms linear}"
@@ -252,13 +252,13 @@ class PartialRepaintPixelTest {
         Run expected = hoverRun(html, false, 25);
         Run actual = hoverRun(html, true, 25);
         assertSamePixels(expected, actual, "変形の遷移");
-        assertTrue(actual.full() >= 10, "変形の遷移中に全面描画へ戻っていない: full=" + actual.full());
-        assertTrue(actual.partial() > 0, "遷移が終わった後に差分描画へ戻っていない: partial=" + actual.partial());
+        assertTrue(actual.partial() >= 15, "変形の遷移を全面で描いた: partial=" + actual.partial() + " full=" + actual.full());
+        assertTrue(actual.untouched() > 0, "差分描画で塗り直さなかった画素が無い");
     }
 
     @Test
-    void opacityTransitionStillFallsBackToFullRepaintAndMatches() {
-        // 不透明度の遷移は層（グループ）を要するので、動いている間は全面描画のまま。絵は同じ
+    void opacityTransitionRepaintsOnlyTheFadingRangeAndMatches() {
+        // 不透明度の遷移は層（グループ）を要するが、層の中身は項目の範囲に収まるので、その範囲だけを塗り直す（M3e-7。以前は全面）。絵は同じ
         String html = "<style>body{margin:0;background:#123;font-size:13px}"
                 + "#a{position:absolute;left:30px;top:30px;width:120px;height:80px;background:#f80;transition:opacity 300ms linear}"
                 + "#a:hover{opacity:.3}"
@@ -267,8 +267,7 @@ class PartialRepaintPixelTest {
         Run expected = hoverRun(html, false, 25);
         Run actual = hoverRun(html, true, 25);
         assertSamePixels(expected, actual, "不透明度の遷移");
-        assertTrue(actual.full() >= 10, "不透明度の遷移中に全面描画へ戻っていない: full=" + actual.full());
-        assertTrue(actual.partial() > 0, "遷移が終わった後に差分描画へ戻っていない");
+        assertTrue(actual.partial() >= 15, "不透明度の遷移を全面で描いた: partial=" + actual.partial() + " full=" + actual.full());
     }
 
     @Test

@@ -1,0 +1,100 @@
+# 前のフレームから持ち越す状態の表（CrossFrameStateRatchetTest。計画書 §5 運用ルール 2・§4）
+# 増分のエンジンの危うさは、前のフレームの値を持ち越して作業を飛ばす・描き直す範囲を決める所の数と、そこがゼロから作った結果と比べられて
+# いるかで決まる。コードの行数の合計は見ない（2026-12-03 に「増分・キャッシュ専用の型の行数の合計」から置き換えた）。
+# 形式（| で区切る 5 欄）:
+#   型#欄[,欄…] | CARRY     | 何を持ち越すか | 何と照らして使うか・いつ捨てるか | 比べるテスト（クラス#メソッド を , で区切る。ゼロから作った結果と比べるもの。1 つ以上）
+#   型#欄[,欄…] | RESOURCE  | 何を記憶するか | 鍵（値は鍵だけで決まる）         | 確かめるテスト（無ければ -）
+#   型#欄[,欄…] | UNGUARDED | 何を持ち越すか | 何と照らして使うか               | 比べるテストを足す段（数は MAX_UNGUARDED より増やさない）
+#   型#欄[,欄…] | NONE      | 持ち越さない理由（入力の途中経過・診断・1 フレームの作業用） | - | -
+#   型          | NONE      | 残りの欄（空白で区切る。無ければ -） | 持ち越さない理由 | -
+# 型の行のある型（見張る型）は、欄が全部どれかの行に載らなければならない。名前が増分・キャッシュの形の型は見張る型にする。
+# 名前が持ち越しの形の欄（prev*・last*・seen*・*Cache・*Memo ほか）は、どの型でも行が要る。型は com/nishiyu/enderframelib/ からの相対。
+#
+# ---- 変更の入口とスタイル ----
+core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更 | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
+core/dom/node/ChangeLedger | NONE | fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
+core/dom/StyleInvalidation#unscopedLog,dirtyCount | CARRY | まだスタイルへ反映していない無効化の記録 | 次のスタイルの再計算で消費して空にする | FrameOracleTest#invalidationLeakMutantsAreAllKilled, ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch
+core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
+core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,stateCache | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引 | スタイルシートの実体（作り直せば索引も作り直す）。stateCache は状態のビットの組 | FrameOracleTest#invalidationLeakMutantsAreAllKilled
+core/css/InvalidationSets | NONE | - | 欄は全部上の行 | -
+core/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
+core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
+core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
+core/dom/node/NodeRare#inlineStyleCache | CARRY | style 属性を解析した結果 | 属性の版（attrVersion）が同じ間だけ使う | FrameOracleTest#healthyEngineMatchesTheFreshSurface, ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch
+core/dom/node/NodeRare#scrollContentKeyCache | RESOURCE | スクロールの中身の節の ID の文字列 | 元の ID の文字列（scrollContentKeyBase と ==） | -
+core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が持てと決めた状態（contain-intrinsic-size: auto の覚えた大きさ）で、作業を省くための記憶ではない | - | -
+core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -
+#
+# ---- 箱の木とレイアウト ----
+core/box/BoxTreeCompiler#root,compiledWith | CARRY | 前の箱の木と、それを組んだスタイルの源 | 凍らせた変更台帳の触れた節だけを組み直す。スタイルの源の規則が違えば全部 | FrameOracleTest#healthyEngineMatchesTheFreshSurface, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout
+core/layout/fragment/LayoutCache#minMax | CARRY | 箱ごとの内在サイズ | (BoxNode ==, MinMaxContext)（§2.3）。箱が作り直されれば鍵が変わり、外れた箱は弱参照で消える | IncrementalVsFullTest#layoutsDocumentMatchesFullRelayoutEveryStep, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MulticolOracleTest#randomMulticolDocumentsMatchAFreshLayoutUnderEdits
+core/layout/fragment/LayoutCache | NONE | stats perBox | 診断（数えるだけ） | -
+core/layout/fragment/InlineLineBuilder#lastChar | NONE | 1 回の行の組み立ての間だけ | - | -
+core/layout/fragment/InlineMeasure#lastChar | NONE | 1 回の測定の間だけ | - | -
+core/layout/fragment/LineAlign#last | NONE | text-align-last の値（名前が似ているだけ） | - | -
+core/text/model/TextMemo#slots | RESOURCE | 測った幅・位置 | 文字列の値と書式の値（§2.3 の L1。2 way の組） | TextMemoTest#concurrentMeasurementOfOneFaceAlwaysMatchesTheUncachedValue, TextMemoTest#keyIsTheTextValueAndTheSpecValue
+core/text/model/TextMemo | NONE | bucketMask | 作るときに決まる大きさ | -
+core/text/model/BitmapFontFace#advanceMemo,asciiCharCache | RESOURCE | 語・文字の素の送り幅 | 語と太さ（TextMemo）・ASCII の文字 | TextMemoTest#bitmapFaceMeasuresOnceAcrossSizesAndSeparatesBold
+core/text/font/OutlineFontFace#positionMemo,lastChain | RESOURCE | 送り位置・書式に合う書体の連鎖 | 文字列と書式（TextMemo）・書式の鍵 | -
+core/text/font/LoadedFace#outlineCache,colorBitmapCache,foregroundBitmapCache,strikeBitmapCache,colorCache | RESOURCE | 字形の輪郭・カラー字形・ビットマップ | 字形番号・大きさ・前景色・ストライク（書体の実例が持つ） | -
+core/text/font/LoadedFace#lastUseNanos | NONE | 使った時刻（使われない書体を手放す目安） | - | -
+#
+# ---- シーン ----
+core/paint/scene/SceneEmitter#prevScene,prevVw,prevVh | CARRY | 前のシーンと窓の大きさ | 窓の大きさが同じなら、鍵（§2.3）の同じ層とチャンクを前のシーンから使い回す | RealDocumentFramesTest#incrementalMatchesFullRebuildEveryFrame, BoundedModelCheckTest#memoizedPaintEqualsFreshPaintForEveryShortSequence
+core/paint/scene/PrevLayers | NONE | parent skip map chunk at ordered | 1 回の組み立ての間だけ（前のシーンは SceneEmitter#prevScene が持つ） | -
+core/paint/scene/DrawOpsBuilder#lastMeta,lastHints,lastMetaIdx | NONE | 1 つの層の組み立ての間だけ | - | -
+#
+# ---- 描き直す範囲（M3e-7） ----
+core/paint/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシーン・動的な値・スクロール量 | 今のシーンと対にして変わった層・チャンクの範囲を求める（同じ実体のチャンクは下りずに飛ばす）。描いたら今の値に替える | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+core/paint/SceneDamage | NONE | out scrolled onPath onPathSet chain cursor dynA dynB depth visitedPairs skippedChunks trackScratch | 1 回の比較の間だけの作業用と診断 | -
+core/paint/FrameDamage#prevClear,prevUserOffsets,prevExclude | CARRY | 前のフレームの塗りの色・利用者の平行移動の版・描かない節 | 違えば全面を描き直す | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, PartialRepaintOutsideSceneTest#userPaintOffsetChangesRepaintTheMovedElement
+core/paint/FrameDamage | NONE | scene hosts last partial | 部品（SceneDamage・HostContentCollector の行）・準備と描画の受け渡し（last は 1 度使えば捨てる）・切り替え | -
+core/paint/SceneWalker#lastNow,lastRoot,walkedRoot,prevOverlay | CARRY | 前に描いた時刻・シーンの根・重ね描き（シーンの外）の範囲 | 根が違えば動きを対にし直す。時刻と外の記録が違えば描き直す。前の重ね描きの範囲は消すために描き直す | RepaintSkipTest#animationsArePaintedUntilTheFirstFrameAfterTheyStop, RepaintSkipTest#overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved, MotionPartialRepaintTest#transitionStartMiddleAndEndRepaintBothPlaces, GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame
+core/paint/SceneWalker#motionDamage,overlayDamage | NONE | 部品（1 フレームの間だけ使う） | - | -
+core/paint/OutsideSceneRecord#prev | CARRY | 前のフレームで描いたシーンの外の項目と動く項目の範囲・原因 | 今のフレームの記録と比べ、違う所の前後を描き直す。原因が消えたら全面 | PartialRepaintOutsideSceneTest#movingTheCaretRepaintsItsOldAndNewPlace, PartialRepaintOutsideSceneTest#inspectorBoxMovingBetweenElementsErasesTheOldBox, MotionPartialRepaintTest#finiteAnimationRepaintsTheRestingPlaceAfterItEnds
+core/paint/OutsideSceneRecord | NONE | cur | 今のフレームの記録（描いた後に prev と入れ替える） | -
+core/paint/MotionDamage | NONE | poses scratch now damage anims exclude | 描く前の走査（begin〜end）の間だけ | -
+core/paint/WalkMotion | NONE | changed prevRoot moving | 1 フレームの間だけ（前の根は SceneWalker#walkedRoot が持つ） | -
+core/paint/WalkBox#prev | NONE | 1 回の走査で対にする前の層（持ち越すのは SceneWalker#walkedRoot） | - | -
+core/paint/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
+core/paint/RetainPlan | NONE | - | 欄を持たない（関数だけ） | -
+core/paint/HostContentCollector#lastRoot,lastHost,lastCulled,last | UNGUARDED | 前に集めたホストの中身の一覧 | シーンの根・ホストの求め・カリングの有無が同じなら前の一覧を返す | M6g
+core/paint/BoxDecorationPainter#lastInner | RESOURCE | 直前の内側の角 | 角の値（同じなら同じ実体を返す） | -
+core/paint/software/SceneRasterizer#frameDamage,glyphCache | NONE | 部品（中身は FrameDamage・GlyphCache の行） | - | -
+core/paint/software/DamageRegion | NONE | width height tilesX tilesY tiles x0 y0 x1 y1 | 1 フレームの描き直す範囲（フレームの始めに空にする） | -
+core/paint/software/DirtyRect | NONE | x0 y0 x1 y1 | 1 フレームの描き直す範囲 | -
+core/paint/software/ScrollRetain | NONE | route raster clips frame info scratchBounds4 | 1 フレームの間だけ（保持する層の姿勢は GpuRenderBackend の行） | -
+core/paint/software/GlyphCache#glyphs,sdfGlyphs | RESOURCE | 字形のビットマップ・SDF | 字形・大きさ・明暗（量子化した値） | GlyphCacheTest#cacheReturnsTheSameBitmapForTheSameKeyAndSeparatesLightAndSdf
+core/paint/software/GlyphCache | NONE | probe | 引く鍵の作業用 | -
+#
+# ---- GPU ----
+core/paint/gpu/GpuRenderBackend#paintedClear | CARRY | 前のフレームを描き終えたときの塗りの色（描き終えていなければ -1） | 同じ色で描き終えていれば前の画素を残して範囲だけ描く（GpuDamagePass）。違えば全面 | GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame, GpuRepaintSkipTest#skippedGpuFramesMatchAFreshGpuBackend
+core/paint/gpu/GpuRenderBackend#seenScrollPose,seenScrollToken | CARRY | 保持するスクロールの層ごとの前の姿勢と中身の印 | 姿勢と印が同じなら層の描き直しを飛ばす | RetainedScrollTest#retainedScrollMatchesRedrawingForASquareContainer, RetainedScrollTest#retainedScrollMatchesRedrawingForARoundedContainerWithinSmallTolerance
+core/paint/gpu/GpuRenderBackend#lastPrepared,seenOverflows | NONE | 準備と描画の受け渡し（render がこれでなければ準備し直す）・診断（溢れの数の変化を 1 度だけ知らせる） | - | -
+core/paint/gpu/GpuDamagePass | NONE | gpu keeps main | 1 フレームの間だけ（keeps は GpuRenderBackend#paintedClear から決める） | -
+core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearReturnsTextures
+core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
+core/paint/gpu/GpuCanvas#externalTexCache | RESOURCE | ホストのテクスチャを包む実体 | ホストのテクスチャの番号 | -
+core/paint/gpu/RectStream#lastClips,lastA,lastB,lastC,lastD | NONE | 1 フレームの間だけ（begin で空にする。続く同じ切り抜きを 1 度だけ引く） | - | -
+core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結果（呼び手が同じフレームで読む） | - | -
+core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
+core/paint/gl/GlContext#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
+core/paint/gl/GlContext#lastGpuMs | NONE | 計測 | - | -
+core/paint/vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
+core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
+core/scene3d/Transform3DSystem#lastGeometryVersion | UNGUARDED | 前に見た形の版 | 版が違えば形の範囲を求め直す | M6g
+#
+# ---- ホスト・UI（common） ----
+common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastFrame | CARRY | 前に描いたシーンの根・描画の版・時刻・フレームの写し | 版と根が同じで補間も続かなければ描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
+common/EngineSurface#seenImages | UNGUARDED | 読み終えた画像の数 | 数が変われば描き直す | M6g
+common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull,lastHasOverride,lastMoving | UNGUARDED | 前に作った当たり判定の文脈 | 動的な値の実体・inert・カリング・上書きの有無・動く層の列が同じなら使う | M6g
+common/Scene3DWorlds#lastSnapshots | UNGUARDED | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | M6g
+common/UiStateStore#lastRawBoundLists | UNGUARDED | 前に結び付けたリストの値 | 値が等しければ作り直さない | M6g
+core/dom/ReactiveDomBinder#lastRenderedLists | UNGUARDED | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | M6g
+common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
+common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
+common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY,lastSubmitTime,lastSubmittedId,lastSubmittedText,localInputCache | NONE | 入力の途中経過（ダブルクリック・ドラッグ・送信の重複の判定）と入力欄の値 | - | -
+common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
+common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
+common/UiPubSub#clientCache | NONE | アプリの状態（購読した値） | - | -

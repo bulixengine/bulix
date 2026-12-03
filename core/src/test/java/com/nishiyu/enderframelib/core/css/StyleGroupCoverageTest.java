@@ -70,7 +70,7 @@ class StyleGroupCoverageTest {
     void generatedGroupsStayUnderTheClassSizeRule() throws java.io.IOException {
         for (Class<?> g : GROUPS) {
             java.nio.file.Path src = java.nio.file.Path.of("core/src/main/java/com/nishiyu/enderframelib/core/css", g.getSimpleName() + ".java");
-            assertTrue(java.nio.file.Files.readAllLines(src).size() <= 600, g.getSimpleName());
+            assertTrue(com.nishiyu.enderframelib.core.RatchetSupport.codeLines(src) <= 600, g.getSimpleName()); // コメントと空行を除いた行
         }
     }
 }

@@ -39,9 +39,6 @@ public final class SceneWalker {
     /** 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号。 */
     public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose) {}
 
-    /** 項目の動きの種類（{@link CssAnimator.AnimState#motionKindAt} と同じ値）。 */
-    public static final byte ACT_IDLE = 0, ACT_PAINT_ONLY = 1, ACT_GEOMETRY = 2, ACT_OPACITY = 3;
-
     /** スクロール節（{@code _scrollc}）の id の接尾辞。 */
     public static final String SCROLL_CONTENT_SUFFIX = "_scrollc";
 
@@ -54,6 +51,8 @@ public final class SceneWalker {
     private final Visit visit = new Visit();
     /** シーンの外の重ね描きを項目にする組み立て（M3b-4.30b。シーンの無いフレームでも使う）。 */
     private final ItemComposer overlayComposer = new ItemComposer();
+    /** 動く項目の今の範囲を描く前に求める受け手（M3e-7。{@link #addMotionDamage}）。 */
+    private final MotionDamage motionDamage = new MotionDamage(poses);
 
     // ---- 1 フレームの間だけ使う ----
     private Painter painter;
@@ -123,6 +122,7 @@ public final class SceneWalker {
         }
         try {
             this.now = nowMs;
+            motionDamage.at(nowMs);
             this.painter = painter;
             this.exclude = f.excluded();
             if (scene) {
@@ -137,20 +137,23 @@ public final class SceneWalker {
                 touched = new int[64];
                 touchedN = 0;
             }
+            // 補間でカリングから外す範囲（描く前の走査と描く走査で同じ値を使う）
+            WalkMotion motion = scene ? motionOf(source.scene(), nowMs) : null;
+            float[] repaint = null;
             if (damage != null) {
                 if (!damage.full()) outside.addDamage(damage, nowMs, prevNow);
+                if (!damage.full() && scene) addMotionDamage(f, source, damage, motion);
                 addOverlayDamage(damage, f.overlays());
                 if (!painter.beginWalk(damage)) {
                     if (scene) walkMotionOnly(source); // 描く範囲が空でも、見えない節の補間は目標の変わったフレームに始める（M3b-4.27）
                     return;
                 }
+                repaint = painter.repaintBounds();
             }
             outside.begin();
             if (scene) {
                 DisplayScene sc = source.scene();
-                int[] live = anims.liveNodes(nowMs);
-                WalkMotion motion = new WalkMotion(sc.root != walkedRoot, walkedRoot, MovingLayers.of(sc, live, live.length));
-                traversalFor(source).walk(sc, source.dynamic(), cullOf(f, source), visit, motion);
+                traversalFor(source).walk(sc, source.dynamic(), cullOf(f, source, repaint), visit, motion);
                 walkedRoot = sc.root;
             }
             overlayComposer.composeOverlay(f.overlays(), visit);
@@ -178,11 +181,45 @@ public final class SceneWalker {
         }
     }
 
-    /** 描く範囲: 利用者の平行移動が無ければビューポート（見えるチャンクだけをたどる）、あれば全部（描く位置が組む位置と違う）。 */
-    private static float[] cullOf(RenderFrame f, SceneSource s) {
+    /**
+     * 描く範囲: 利用者の平行移動が無ければビューポート（見えるチャンクだけをたどる）、あれば全部（描く位置が組む位置と違う）。描画側が描き直す範囲
+     * {@code repaint}（CSS px。{@link Painter#repaintBounds}。無ければ null）を返したら、それと交わる所だけ（外の画素は前のフレームのまま。M3e-7）。
+     */
+    private static float[] cullOf(RenderFrame f, SceneSource s, float[] repaint) {
         if (!f.offsets().isEmpty()) return null;
         DynamicSceneState d = s.dynamic();
-        return new float[]{0f, 0f, Math.round(d.viewportW), Math.round(d.viewportH)};
+        float w = Math.round(d.viewportW), h = Math.round(d.viewportH);
+        if (repaint == null) return new float[]{0f, 0f, w, h};
+        return new float[]{Math.max(0f, repaint[0]), Math.max(0f, repaint[1]), Math.min(w, repaint[2]), Math.min(h, repaint[3])};
+    }
+
+    /** 走査で補間がカリングから外す範囲: 今動いている節から根までと、前にたどったシーンと別の実体なら補間が始まりうる層。 */
+    private WalkMotion motionOf(DisplayScene sc, long nowMs) {
+        int[] live = anims.liveNodes(nowMs);
+        return new WalkMotion(sc.root != walkedRoot, walkedRoot, MovingLayers.of(sc, live, live.length));
+    }
+
+    /**
+     * 動く項目（自分か祖先の錨の補間が今動いている）の今の姿勢の範囲を、描く前に {@code damage} へ足す（M3e-7。計画書 §1.14 決定 BQ）: 動いている節から
+     * 根までと、シーンが前にたどったシーンと別の実体のときに補間が始まりうる層だけを、描く範囲の外としてたどる（{@link MotionDamage}。費用は動いている
+     * 量に比例する）。前の範囲は前の走査の記録が足す。姿勢（錨の番号・利用者の平行移動）は描く走査のために作り直す。
+     */
+    private void addMotionDamage(RenderFrame f, SceneSource source, SceneDamage.Rects damage, WalkMotion motion) {
+        DisplayScene sc = source.scene();
+        boolean mayStart = sc.root != walkedRoot && sc.root.declaresMotion();
+        if (motion.moving == MovingLayers.NONE && !mayStart) return;
+        if (sc.hasBackdropFilter()) { // 背景のフィルターは動く項目の範囲の外の画素も読む
+            damage.setFull("animation-backdrop");
+            return;
+        }
+        motionDamage.begin(damage, anims, exclude);
+        try {
+            traversalFor(source).walk(sc, source.dynamic(), NOWHERE, motionDamage, motion);
+        } finally {
+            motionDamage.end();
+            poses.end();
+            poses.begin(poses.frame(), now, anims, f.offsets());
+        }
     }
 
     /** シーンをたどる道具（キーフレーム・画素比が変われば作り直し、ビューポートが変われば合わせる）。 */
@@ -298,7 +335,7 @@ public final class SceneWalker {
             PaintItem el = a.item;
             if (el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
             CssAnimator.AnimState st = poses.state(a);
-            if (paint && (st.durationMs > 0 || st.currentAnimDef != null)) outside.add(st, false, false, 0f, 0f, 0f, 0f);
+            if (paint && (st.durationMs > 0 || st.currentAnimDef != null)) outside.add(st, false, null, false, 0f, 0f, 0f, 0f);
         }
 
         @Override
@@ -309,7 +346,7 @@ public final class SceneWalker {
             if (!paint) return; // 目標を渡しただけ（描かず、描き直す範囲の記録にも入れない。{@link #walkMotionOnly}）
             AnimatedValues av = st.getInterpolatedValues(now);
             Resolved r = poses.item(el, parent, av);
-            record(el, st, r);
+            record(el, st, r, parent);
             if (r.opacity() <= 0.005f) return;
             List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups()) : r.groups();
             submit(el, r, av, parent, chain);
@@ -353,16 +390,18 @@ public final class SceneWalker {
     }
 
     /**
-     * 描く項目 {@code el}（姿勢 {@code r}）を、補間・外の事情で変わりうるなら記録する（次のフレームの描き直す範囲と描く前の判定。
-     * {@link OutsideSceneRecord}）。補間の状態は、補間が走った・キーフレームを持つものだけ。
+     * 描く項目 {@code el}（姿勢 {@code r}・親の錨 {@code parent}）を、補間・外の事情で変わりうるなら記録する（次のフレームの描き直す範囲と描く前の判定。
+     * {@link OutsideSceneRecord}）。補間の状態は、補間が走った・キーフレームを持つものだけ。動く項目（祖先の錨の補間で動くものを含む。
+     * {@link MotionDamage#cause}）は、次のフレームが前の位置を描き直すよう、動かした補間と範囲を記録する（M3e-7）。
      */
-    private void record(PaintItem el, CssAnimator.AnimState st, Resolved r) {
+    private void record(PaintItem el, CssAnimator.AnimState st, Resolved r, WalkAnchor parent) {
         boolean external = el.type().isExternallyDriven();
-        if (!external && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
+        CssAnimator.AnimState cause = motionDamage.cause(st, parent);
+        if (!external && cause == null && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
         boolean animated = st.durationMs > 0 || st.currentAnimDef != null;
-        if (!external && !animated) return;
+        if (!external && !animated && cause == null) return;
         float[] b = OutsideSceneRecord.bounds(el, r.pose(), poses.frame(), boundsScratch);
-        outside.add(animated ? st : null, external, true, b[0], b[1], b[2], b[3]);
+        outside.add(animated ? st : null, external, cause, true, b[0], b[1], b[2], b[3]);
     }
 
     // ---- グループ ----

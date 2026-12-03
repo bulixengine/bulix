@@ -90,8 +90,20 @@ public final class SceneRasterizer {
     private final FrameDamage frameDamage = new FrameDamage();
     /** このフレームの差分描画が有効（塗りを {@link #damage} に収める）。 */
     private boolean partialActive;
-    /** GPU の画布へ重ねている（{@link #paintOver}。描くと決めたら GPU が全面を描く）。 */
-    private boolean over;
+    /** GPU の画布へ重ねている（{@link #paintOver}）ときの描画先（範囲で描き直すかを決める。重ねていなければ null）。 */
+    private OverTarget over;
+
+    /**
+     * GPU の描画器の描画先（{@link #paintOver}。M3e-7）: 描き直す範囲が決まった時点で、範囲（か全面）で描画先を開く。範囲で描くときは範囲の外の
+     * 画素を前のフレームのまま残し、範囲の中を塗りの色で消してから描く。
+     */
+    public interface OverTarget {
+        /** 前に描き終えた画素を今のフレームでも残せるか（偽なら全面で描く）。 */
+        boolean keepsPixels();
+
+        /** 描き直す範囲 {@code region}（デバイス画素 {@code {x0, y0, x1, y1}}。null なら全面）で描画先を開く。フレームに 1 度だけ呼ぶ。 */
+        void open(int[] region);
+    }
 
     /** 診断用: 差分描画したフレーム・全面描画したフレームの累計と、差分描画で塗り直さなかった画素・クリップの外で省いた項目の累計。 */
     long partialFrames, fullFrames, untouchedPixels, culledItems;
@@ -139,18 +151,23 @@ public final class SceneRasterizer {
     }
 
     /**
-     * 準備したフレームを、描画先を塗り直さずに描く。図形・層はまず {@code gpu} へ渡し、受け取られなかった図形だけを CPU の画素へ描く。
+     * 準備したフレームを、描画先 {@code target} に重ねて描く。図形・層はまず {@code gpu} へ渡し、受け取られなかった図形だけを CPU の画素へ描く。
+     * 描き直す範囲が決まったら {@code target} を範囲（前の画素を残せないときと全面の範囲では全面）で開き（M3e-7。以前は GPU がいつも全面を描いた）、
+     * 走査も CPU の塗りも範囲に収める。範囲が空なら何も開かず描かない。描くものが無いフレームは全面で開く（塗りの色だけ）。
      * {@code snapScrollOffsets} ならスクロールの中身の移動量をデバイス画素の整数倍へ丸める（保持したスクロール層をずらして使う画布）。
      */
-    public void paintOver(PreparedFrame p, GpuSink gpu, boolean snapScrollOffsets) {
-        // 範囲は GPU の描画器が描くかを決めるのに使う（prepare）。描くときは GPU が全面を描くので、塗りは範囲で絞らない
+    public void paintOver(PreparedFrame p, GpuSink gpu, boolean snapScrollOffsets, OverTarget target) {
         PreparedFrame q = frameDamage.take(p, clearColor, hostFilter());
-        if (q.frame().isEmpty()) { frameDamage.reset(); return; }
-        over = true;
+        if (q.frame().isEmpty()) {
+            frameDamage.reset();
+            target.open(null);
+            return;
+        }
+        over = target;
         try {
-            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f, false);
+            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f, q.damage() == null);
         } finally {
-            over = false;
+            over = null;
         }
     }
 
@@ -180,7 +197,7 @@ public final class SceneRasterizer {
 
     /** 走査器が描き直す範囲を決めた（描く前）: 全面なら全面を、そうでなければ範囲のタイルを塗り直す。範囲が空なら何も描かない。 */
     private boolean beginWalk(SceneDamage.Rects rects) {
-        if (over) return true; // GPU の画布へ重ねる: 描くと決めたら GPU が全面を描く
+        if (over != null) return beginOver(rects);
         if (rects == null || rects.full()) {
             raster.clearAll(clearColor);
             partialActive = false;
@@ -188,10 +205,7 @@ public final class SceneRasterizer {
             return true;
         }
         damage.reset(raster.targetWidth(), raster.targetHeight());
-        for (int k = 0, n = rects.size(); k < n; k++) { // CSS px → デバイス画素（縁のアンチエイリアスに 1 画素）
-            damage.add((int) Math.floor(rects.x0(k) * dpr) - 1, (int) Math.floor(rects.y0(k) * dpr) - 1,
-                    (int) Math.ceil(rects.x1(k) * dpr) + 1, (int) Math.ceil(rects.y1(k) * dpr) + 1);
-        }
+        addDamage(rects);
         damage.seal();
         partialFrames++;
         untouchedPixels += (long) raster.targetWidth() * raster.targetHeight()
@@ -200,6 +214,42 @@ public final class SceneRasterizer {
         if (damage.isEmpty()) return false;
         raster.clearTiles(damage, clearColor);
         return true;
+    }
+
+    /**
+     * GPU の画布へ重ねるフレームの範囲（M3e-7）: 描画先が前の画素を残せて範囲が全面でなければ、範囲の外接矩形（デバイス画素。縁のアンチエイリアスに
+     * 1 画素。タイルへは広げない）で描画先を開き、CPU の塗りもそこへ収める。そうでなければ全面で開く。範囲が空なら開かずに描かない。
+     */
+    private boolean beginOver(SceneDamage.Rects rects) {
+        if (rects == null || rects.full() || !over.keepsPixels()) {
+            partialActive = false;
+            fullFrames++;
+            over.open(null);
+            return true;
+        }
+        damage.reset(raster.targetWidth(), raster.targetHeight());
+        addDamage(rects);
+        partialFrames++;
+        untouchedPixels += (long) raster.targetWidth() * raster.targetHeight()
+                - (damage.isEmpty() ? 0L : (long) (damage.x1() - damage.x0()) * (damage.y1() - damage.y0()));
+        if (damage.isEmpty()) return false;
+        partialActive = true;
+        over.open(new int[]{damage.x0(), damage.y0(), damage.x1(), damage.y1()});
+        return true;
+    }
+
+    /** CSS px の範囲を、デバイス画素へ写して描き直す範囲に足す（縁のアンチエイリアスに 1 画素）。 */
+    private void addDamage(SceneDamage.Rects rects) {
+        for (int k = 0, n = rects.size(); k < n; k++) {
+            damage.add((int) Math.floor(rects.x0(k) * dpr) - 1, (int) Math.floor(rects.y0(k) * dpr) - 1,
+                    (int) Math.ceil(rects.x1(k) * dpr) + 1, (int) Math.ceil(rects.y1(k) * dpr) + 1);
+        }
+    }
+
+    /** 描き直す範囲（CSS px。{@link Painter#repaintBounds}）: 差分描画のフレームなら塗りを収める外接矩形、そうでなければ null（全部）。 */
+    private float[] repaintBounds() {
+        if (!partialActive || damage.isEmpty()) return null;
+        return new float[]{damage.x0() / dpr, damage.y0() / dpr, damage.x1() / dpr, damage.y1() / dpr};
     }
 
     // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）
@@ -226,6 +276,7 @@ public final class SceneRasterizer {
 
     private final Painter painter = new Painter() {
         @Override public boolean beginWalk(SceneDamage.Rects damage) { return SceneRasterizer.this.beginWalk(damage); }
+        @Override public float[] repaintBounds() { return SceneRasterizer.this.repaintBounds(); }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }

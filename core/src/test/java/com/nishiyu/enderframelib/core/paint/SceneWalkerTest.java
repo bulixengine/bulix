@@ -139,7 +139,7 @@ public class SceneWalkerTest {
 
     /**
      * 補間で変わる項目の描き直す範囲と描く前の判定は、前の走査で描いた項目の記録から求め、描く前に列をたどらない（M3b-4.24a）。色だけの補間は項目の
-     * 範囲を、姿勢の補間は全面を足す。1 度も描いていない走査器は動く項目を知らない（最初のフレームはシーンの違いで全面を描く）。
+     * 範囲を、姿勢の補間は前と今の姿勢の範囲を足す（M3e-7。以前は全面）。1 度も描いていない走査器は動く項目を知らない（最初のフレームはシーンの違いで全面を描く）。
      */
     @Test
     public void outsideSceneChangesComeFromThePreviousWalk() {
@@ -167,8 +167,11 @@ public class SceneWalkerTest {
             v.frame(1100L, backend, true);
             SceneWalkAccess.damage(v, scene, walker, 1100L, new Recorder());
             SceneDamage.Rects moved = SceneWalkAccess.damage(v, scene, walker, 1150L, new Recorder());
-            assertTrue(moved.full(), "姿勢の補間で全面にならない");
-            assertEquals("animation-geometry", moved.fullReason());
+            assertTrue(!moved.full(), "姿勢の補間で全面になった: " + moved.fullReason());
+            assertTrue(moved.covers(25f, 20f), "動く項目の範囲が入っていない");
+            assertTrue(!moved.covers(215f, 70f), "動かない項目まで描き直す");
+            SceneDamage.Rects later = SceneWalkAccess.damage(v, scene, walker, 1600L, new Recorder()); // 前は x≈12〜42、今は x≈30〜60
+            assertTrue(later.covers(14f, 20f) && later.covers(55f, 20f), "前の位置か今の位置が入っていない");
         }
     }
 

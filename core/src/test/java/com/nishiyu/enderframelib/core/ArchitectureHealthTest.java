@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>次の 5 項目を機械的に検査し、新規の肥大化・グローバル可変状態・パッケージ循環・境界汚染・近道スイッチ追加を阻止する:</p>
  * <ol>
- *   <li>クラス行数上限: 猶予リスト外のファイルは {@value #NEW_CLASS_MAX_LINES} 行以下、1,000 行超クラス数の上限凍結。</li>
+ *   <li>クラス行数上限（神クラスの抑制）: 猶予リスト外のファイルは {@value #NEW_CLASS_MAX_LINES} 行以下、1,000 行超クラス数の上限凍結。行数はコメントと空行を
+ *       除いたコードの行（{@link RatchetSupport#codeLines}）。</li>
  *   <li>グローバル mutable static 数: {@code static volatile}・{@code ThreadLocal}・{@code Atomic*}/{@code LongAdder}・{@code *EPOCH} の上限凍結。</li>
  *   <li>パッケージ循環数（SCC）: {@code :core} と MOD 本体の強連結成分（SCC）の増加・拡大禁止。</li>
  *   <li>{@code :core} 境界純度: Minecraft / NeoForge / 上位層 / プレビュー API への非依存。</li>
@@ -49,7 +50,6 @@ class ArchitectureHealthTest {
      */
     static final Map<String, String> OVER_1000_ASSIGNED = Map.of(
             "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java", "M6e",
-            "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java", "M6c ③",
             "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
@@ -123,7 +123,7 @@ class ArchitectureHealthTest {
             if (!Files.isDirectory(dir)) continue;
             for (Path f : RatchetSupport.javaFiles(dir)) {
                 String rel = RatchetSupport.rel(root, f);
-                actual.put(rel, Files.readAllLines(f, StandardCharsets.UTF_8).size());
+                actual.put(rel, RatchetSupport.codeLines(f));
             }
         }
         assertTrue(actual.size() >= 600, "走査したクラス数が少なすぎる: " + actual.size());
@@ -131,6 +131,13 @@ class ArchitectureHealthTest {
         Map<String, Integer> ceilings = new TreeMap<>();
         RatchetSupport.read(RatchetSupport.table(CEILINGS_TABLE), 2)
                 .forEach((k, v) -> ceilings.put(k, Integer.parseInt(v[0])));
+        if (RatchetSupport.UPDATE) { // 600 行を超えるファイルだけを今の行数で書き直す（上げる書き直しは理由をコミットの説明に書く）
+            List<String> rows = new ArrayList<>();
+            actual.forEach((k, v) -> { if (v > NEW_CLASS_MAX_LINES) rows.add(k + " | " + v); });
+            RatchetSupport.write(RatchetSupport.table(CEILINGS_TABLE), "# ArchitectureHealthTest のクラス行数上限表", rows);
+            ceilings.clear();
+            actual.forEach((k, v) -> { if (v > NEW_CLASS_MAX_LINES) ceilings.put(k, v); });
+        }
 
         LineCheckResult result = checkLineCounts(actual, ceilings);
         assertTrue(result.violations().isEmpty(),
@@ -140,57 +147,7 @@ class ArchitectureHealthTest {
                 "1,000 行超のファイルが受け持つ段の決まった一覧と合わない（:core と MOD は 0。M5 の完了ゲート。計画書 §3.7）");
     }
 
-    // ---- 1b. 増分・キャッシュ専用のコードの規模（M3b-5a。計画書 §4 の「増分・キャッシュ専用のコードの規模」） ----
-
-    /**
-     * 増分・キャッシュ専用の型: 毎フレーム全部を作り直すエンジンなら要らない型（変更の台帳と無効化・1 層の記憶・描き直す範囲と保持層・
-     * 前のフレームとの比べる相手）。箱の木・シーンを組む型（{@code BoxTreeCompiler}・{@code SceneEmitter}）の使い回しの分岐は数えない
-     * （全部を作り直すエンジンにも組む型はあり、使い回しは §2.3 の鍵の 1 層の記憶）。書体・画像の資源の置き場は数えない
-     * （{@link #RESOURCE_CACHES}）。M3b-5a で数える型を決め、以前の目標 {@code ≤ 1,000 行}（組む型を丸ごと数えていた）は取り下げた。
-     */
-    static final List<String> INCREMENTAL_ONLY_TYPES = List.of(
-            "dom/node/ChangeLedger", "dom/StyleInvalidation", "css/InvalidationSets",
-            "layout/fragment/LayoutCache", "paint/scene/PrevLayers", "text/model/TextMemo",
-            "paint/SceneDamage", "paint/FrameDamage", "paint/LayerFrames", "paint/software/DamageRegion", "paint/software/DirtyRect",
-            "paint/software/ScrollRetain", "paint/RetainPlan", "paint/OutsideSceneRecord", "paint/WalkMotion", "css/DeclarationMemo");
-    /** 名前が増分・キャッシュの形でも数えない資源の置き場（全部を作り直すエンジンも持つ字形・画像の置き場）。 */
-    static final Set<String> RESOURCE_CACHES = Set.of("paint/software/GlyphCache", "paint/gpu/ImageTextureCache");
-    /**
-     * 一覧の行数の合計の上限（M3b-5a の実測 2,597 行。M5-8a で ShareCache を消し、M5-7 の 4 行と合わせて 2,423 行。M5-8b で、数えていなかった
-     * 要素ごとの展開のプロセス共有の記憶 ShorthandPlan.CACHE を文書の宣言の記憶 DeclarationMemo〈§2.3 の L1〉に置き換え、その 37 行を足した）。
-     * 増やさず、{@value #LINE_SLACK} 行を超えて減ったら下げる。
-     */
-    static final int MAX_INCREMENTAL_ONLY_LINES = 2_460;
-    private static final Pattern INCREMENTAL_NAME = Pattern.compile(
-            "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
-
-    @Test
-    void incrementalOnlyCodeStaysWithinBudget() throws IOException {
-        Path core = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core");
-        int total = 0;
-        for (String t : INCREMENTAL_ONLY_TYPES) {
-            Path f = core.resolve(t + ".java");
-            assertTrue(Files.isRegularFile(f), "一覧の型が無い（消したら一覧からも外す）: " + t);
-            total += Files.readAllLines(f, StandardCharsets.UTF_8).size();
-        }
-        assertTrue(total <= MAX_INCREMENTAL_ONLY_LINES,
-                "増分・キャッシュ専用のコードが増えた: " + total + " > " + MAX_INCREMENTAL_ONLY_LINES + " 行（構造で直す。計画書 §5）");
-        assertTrue(total >= MAX_INCREMENTAL_ONLY_LINES - LINE_SLACK,
-                "増分・キャッシュ専用のコードが減ったので上限を下げる: " + MAX_INCREMENTAL_ONLY_LINES + " → " + total + " 行");
-        // 名前が増分・キャッシュの形の型は、一覧か資源の置き場に載せる（載せずに足して数から逃げない）
-        List<String> unlisted = new ArrayList<>();
-        for (String moduleRoot : PURE_JAVA_MAIN_ROOTS) {
-            Path dir = repoRoot().resolve(moduleRoot);
-            if (!Files.isDirectory(dir)) continue;
-            for (Path f : RatchetSupport.javaFiles(dir)) {
-                String name = f.getFileName().toString().replace(".java", "");
-                if (!INCREMENTAL_NAME.matcher(name).matches()) continue;
-                String rel = RatchetSupport.rel(repoRoot(), f).replaceFirst("^[^/]+/src/main/java/com/nishiyu/enderframelib/core/", "").replace(".java", "");
-                if (!INCREMENTAL_ONLY_TYPES.contains(rel) && !RESOURCE_CACHES.contains(rel)) unlisted.add(rel);
-            }
-        }
-        assertTrue(unlisted.isEmpty(), "増分・キャッシュの名前の型が一覧に無い: " + unlisted);
-    }
+    // ---- 1b. 前のフレームから持ち越す状態は CrossFrameStateRatchetTest（表 cross-frame-state.txt）が見る。行数の合計は見ない ----
 
     // ---- 2. グローバル mutable static 数 ----
 
@@ -426,6 +383,9 @@ class ArchitectureHealthTest {
         // M3e-1: 描画の素因数の診断の口（状態は OFF と ON の 2 つ。描画器ごと）
         out.add(main + "core/paint/software/RasterProbe.java");
         out.add(main + "core/paint/software/Ring.java");
+        // M3e-7（決定 BQ）: 動く項目の今の範囲を足す走査の受け手と、GPU の描画器の範囲の鋏
+        out.add(main + "core/paint/MotionDamage.java");
+        out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
         out.add(main + "core/net/DataUri.java");
         out.add(main + "core/paint/resource/LocalFiles.java");

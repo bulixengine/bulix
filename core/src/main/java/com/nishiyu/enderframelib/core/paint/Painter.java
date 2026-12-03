@@ -15,6 +15,12 @@ public interface Painter {
      */
     default boolean beginWalk(SceneDamage.Rects damage) { return true; }
 
+    /**
+     * {@link #beginWalk} が真を返した後に、描画側が描き直す範囲（CSS px のビューポート座標 {@code {x0, y0, x1, y1}}。外の画素は前のフレームのまま
+     * 残す）。走査器はこれと交わるチャンクだけをたどる（M3e-7）。全部を描くなら null（既定）。
+     */
+    default float[] repaintBounds() { return null; }
+
     /** 開いている層を、項目の祖先のグループ {@code want}（外側から内側の順）に合わせる。 */
     /** {@code want} は呼び出しの間だけ有効（走査が次の項目で使い回す。持ち続けるなら写す）。 */
     void syncLayers(List<Group> want);
