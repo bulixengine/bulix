@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 /**
@@ -45,8 +46,12 @@ final class ItemComposer {
     private WalkBox textBox;
     private BoxAnimation textAnimator;
     private AnimationSpec textAnim;
+    /** {@link #textAnim} を持つ祖先の補間の鍵（開始時刻はその節の曲線が持つ）。 */
+    private int textAnimKey;
     private WalkBox self;
     private String selfKey;
+    /** 今の層の節の補間の鍵（{@link MotionFrame#keyOf}）。 */
+    private int selfMotion;
     private SceneTraversal.AnchorSlot anchorParent;
     /** 組んでいる箱の錨に載せる層の指定（無ければ null）。 */
     private LayerSpec selfSpec;
@@ -73,7 +78,7 @@ final class ItemComposer {
             WalkAnchor a = c.isAnchor() ? nextAnchor() : null;
             OpItem it = a != null ? a.own : item;
             c.load(it);
-            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null, null, selfKey);
+            place(it, c, 0f, 0f, 0, 0, it.metaClip(), null, null, selfKey, selfMotion);
             if (a != null) emitAnchor(a, c.flags());
             else emit(it);
         }
@@ -96,7 +101,7 @@ final class ItemComposer {
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.next()) {
                 c.load(item);
-                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null, null, null);
+                place(item, c, 0f, 0f, 0, 0, item.metaClip(), null, null, null, 0);
                 out.item(item, null, false);
             }
         } finally {
@@ -171,6 +176,7 @@ final class ItemComposer {
     private void setSelf(WalkBox box, LayerSpec spec) {
         self = box;
         selfKey = box != null && box.node != null ? box.node.key() : null;
+        selfMotion = box != null ? MotionFrame.keyOf(box.node) : 0;
         selfSpec = spec;
     }
 
@@ -320,10 +326,13 @@ final class ItemComposer {
         // 命令が自分で狭めたクリップは積み直さず、祖先のクリップと別に渡す（描画側のクリップの組み立てが積む。M3b-4.30f）
         boolean meta = it.hasMeta();
         place(it, op, bx, by, rx, ry, meta ? frameClip : null, meta ? it.metaClip() : null,
-                (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey);
+                (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey, selfMotion);
         if (!anchorOnly && (flags & DrawOps.INHERIT_TEXT_COLOR_ANIM) != 0 && textBox != null) {
-            if (textAnim == null) textAnim = ancestorTextColorAnimation(textBox, textAnimator);
-            if (textAnim != it.animDef()) it.overrideAnimation(textAnim);
+            if (textAnim == null) {
+                textAnimKey = 0;
+                textAnim = ancestorTextColorAnimation(textBox, textAnimator, k -> textAnimKey = k);
+            }
+            if (textAnim != it.animDef()) it.overrideAnimation(textAnim, textAnimKey);
         }
         return it;
     }
@@ -333,6 +342,11 @@ final class ItemComposer {
      * （CSS Animations 1 §3）。途中の要素が自分の色を持っていれば、そこから先には届かない。
      */
     static AnimationSpec ancestorTextColorAnimation(WalkBox text, BoxAnimation animator) {
+        return ancestorTextColorAnimation(text, animator, null);
+    }
+
+    /** {@code owner} へ、アニメーションを持つ祖先の補間の鍵を渡す版（開始時刻はその祖先の曲線が持つ）。 */
+    static AnimationSpec ancestorTextColorAnimation(WalkBox text, BoxAnimation animator, java.util.function.IntConsumer owner) {
         int inherited = text.style().typed().inheritedPaint.color;
         for (WalkBox a = text.paintParent(); a != null && a.style() != null; a = a.paintParent()) {
             com.nishiyu.enderframelib.core.css.Style as = a.style().typed();
@@ -340,7 +354,10 @@ final class ItemComposer {
             if (as.visual.animation != null || as.visual.animationName != null) {
                 AnimationSpec anim = animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0)
                         .withChannels(AnimationSpec.CH_COLOR);
-                if (!anim.isEmpty()) return anim;
+                if (!anim.isEmpty()) {
+                    if (owner != null) owner.accept(MotionFrame.keyOf(a.node));
+                    return anim;
+                }
             }
             WalkBox p = a.paintParent();
             if (p != null && p.style() != null && a.style().typed().inheritedPaint.color != p.style().typed().inheritedPaint.color) break;
@@ -354,7 +371,7 @@ final class ItemComposer {
      * ID（メタを持つ錨だけ。メタの無い項目は付帯情報を持たない）も書く。
      */
     private static void place(OpItem it, DrawOps.Cursor op, float bx, float by, int rx, int ry, ClipRect clip, ClipRect own,
-                              String parentId, String owner) {
+                              String parentId, String owner, int motionKey) {
         float x = op.x(), y = op.y();
         if (bx != 0f) x += bx;
         if (by != 0f) y += by;
@@ -364,6 +381,6 @@ final class ItemComposer {
         int top = Math.round(y);
         int width = Math.round(x + op.w()) - left;
         int height = Math.round(y + op.h()) - top;
-        it.place(left, top, width, height, clip, own, bx, by, rx, ry, it.hasMeta() ? parentId : null, owner);
+        it.place(left, top, width, height, clip, own, bx, by, rx, ry, it.hasMeta() ? parentId : null, owner, motionKey);
     }
 }

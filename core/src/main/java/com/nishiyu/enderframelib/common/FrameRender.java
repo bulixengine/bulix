@@ -4,7 +4,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
-import com.nishiyu.enderframelib.core.paint.AnchorMotion;
+import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
@@ -22,7 +22,12 @@ public final class FrameRender {
     private FrameRender() { }
 
     /** 1 回のフレームの結果: 不変の描画シーン・動的状態（スクロール等）と、描画器へ渡すシーンの添え物（表示項目の列は持たない。M3b-4c-2b-3b-2b-3）。 */
-    public record Frame(DisplayScene scene, PropertyTrees properties, com.nishiyu.enderframelib.core.paint.SceneSource source) {
+    public record Frame(DisplayScene scene, PropertyTrees properties, com.nishiyu.enderframelib.core.paint.SceneSource source,
+                        com.nishiyu.enderframelib.core.css.StyleMotionLog starts) {
+        public Frame(DisplayScene scene, PropertyTrees properties, com.nishiyu.enderframelib.core.paint.SceneSource source) {
+            this(scene, properties, source, null);
+        }
+
         /** {@link #renderFrameAt} の時刻 0 の形。 */
         public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrame() {
             return renderFrameAt(0L);
@@ -30,28 +35,33 @@ public final class FrameRender {
 
         /**
          * 描画器へ渡す時刻 {@code nowMs} のフレームの値（シーンつき。列は描画器が組む）。シーンが無ければ何も描かないフレーム。この 1 回の
-         * フレームで初めて見た錨の補間（キーフレーム）は時刻 {@code nowMs} に始める（論理の側の {@link AnchorMotion}。M3d-5）。同じ値を後の時刻で
+         * フレームのスタイルの解決が見つけた補間（キーフレーム）は時刻 {@code nowMs} に始める（論理の側の {@link StyleMotion}。M3d-6）。同じ値を後の時刻で
          * 描くホストは {@link com.nishiyu.enderframelib.core.paint.RenderFrame#at} で時刻を進める。
          */
         public com.nishiyu.enderframelib.core.paint.RenderFrame renderFrameAt(long nowMs) {
             if (source == null) return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, null, null, nowMs);
-            MotionFrame motion = new AnchorMotion().advance(scene, nowMs);
+            MotionFrame motion = MotionFrame.NONE;
+            if (starts != null && starts.size() > 0) { // このフレームのスタイルの解決が見つけた補間を、描く時刻に始める
+                StyleMotion m = new StyleMotion();
+                m.read(starts, source.keyframes(), Math.round(properties.viewportW()), Math.round(properties.viewportH()), nowMs);
+                motion = m.advance(scene.root, nowMs);
+            }
             com.nishiyu.enderframelib.core.paint.SceneSource s = source;
             if (!motion.isEmpty()) {
                 s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(motion, null, nowMs)), 0,
-                        source.keyframes(), source.devicePixelRatio(), source.animations());
+                        source.keyframes(), source.devicePixelRatio());
             }
             return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, s, null, nowMs);
         }
     }
 
     /** {@code frame} の結果（1 回だけの描画とテストの道具）。 */
-    private static Frame result(V3Frame frame, ScrollState scroll) {
+    private static Frame result(V3Frame frame, ScrollState scroll, com.nishiyu.enderframelib.core.css.StyleMotionLog starts) {
         DisplayScene scene = frame.scene();
         if (scene == null) return new Frame(null, null, null);
         PropertyTrees dyn = frame.propertyTrees(scroll);
         return new Frame(scene, dyn, new com.nishiyu.enderframelib.core.paint.SceneSource(scene, dyn, 0, frame.keyframes(),
-                frame.devicePixelRatio(), new com.nishiyu.enderframelib.core.paint.AnimationStates())); // 補間の状態もこの 1 回に閉じる
+                frame.devicePixelRatio()), starts); // 補間の始まりもこの 1 回に閉じる
     }
 
     /**
@@ -65,8 +75,9 @@ public final class FrameRender {
         st.bindStyleLookup(frame::styleOf); // 算出スタイル（CSSOM の getComputedStyle と同じ口）はこのフレームの箱の木から読む
         float dpr = doc.sheet != null ? doc.sheet.mediaEnvironment().resolution() : 1f;
         ScrollState effectiveScroll = scroll != null ? scroll : new ScrollState();
+        int mark = st.motionLog().size();
         frame.frame(doc, null, w, h, dpr, env, st, effectiveScroll, fonts);
-        return result(frame, effectiveScroll);
+        return result(frame, effectiveScroll, st.motionLog().cutFrom(mark)); // 借りた対話の状態の記録に、この 1 回の分を残さない
     }
 
     /** {@link #document} の、空の対話の状態・空のスクロールの状態の形。 */
@@ -82,6 +93,6 @@ public final class FrameRender {
         V3Frame frame = new V3Frame();
         ScrollState effectiveScroll = scroll != null ? scroll : new ScrollState();
         frame.subtree(root, sheet, w, h, effectiveScroll, fonts);
-        return result(frame, effectiveScroll);
+        return result(frame, effectiveScroll, null);
     }
 }

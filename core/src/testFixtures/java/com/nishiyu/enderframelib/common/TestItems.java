@@ -75,7 +75,7 @@ public final class TestItems {
     }
 
     private static SceneSource source(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes) {
-        return new SceneSource(scene, dyn, 0, keyframes, 1f, new com.nishiyu.enderframelib.core.paint.AnimationStates());
+        return new SceneSource(scene, dyn, 0, keyframes, 1f);
     }
 
     /**
@@ -134,7 +134,7 @@ public final class TestItems {
         for (DrawOps.Cursor c = new DrawOps.Cursor().reset(overlays); c.next(); ) {
             c.load(o);
             int left = Math.round(c.x()), top = Math.round(c.y());
-            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), null, 0f, 0f, 0, 0, null, null);
+            o.place(left, top, Math.round(c.x() + c.w()) - left, Math.round(c.y() + c.h()) - top, o.metaClip(), null, 0f, 0f, 0, 0, null, null, 0);
             out.add(TestItem.of(o));
         }
         return out;

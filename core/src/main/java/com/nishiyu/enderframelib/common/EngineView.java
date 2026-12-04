@@ -8,8 +8,7 @@ import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
-import com.nishiyu.enderframelib.core.paint.AnchorMotion;
-import com.nishiyu.enderframelib.core.paint.AnimationStates;
+import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
@@ -88,12 +87,11 @@ public final class EngineView implements AutoCloseable {
 
     private final InputSessionState inputState = new InputSessionState();
     /** このビューの項目（背景・枠線・文字）の色の補間の状態（節ごと。M3b-4b-2）。描画の側が書き、{@link #paintSource()} で渡す（M4-2a）。 */
-    private final AnimationStates cssAnimations = new AnimationStates();
     /**
-     * 節の錨の変形・不透明度の補間（論理の側。M3d-5）: シーンが変わったフレームで錨の目標を渡し、property tree の動いている値
-     * （{@link #propertyTrees()} の変形の木）として不変の曲線を渡す。描画・当たり判定・CSSOM はその曲線をそれぞれの時刻で引く。
+     * 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）のただ 1 つの表（M3d-6）: スタイルの解決の段が残した変化の記録を引き取り、
+     * 節ごとの不変の曲線を作る。描画・当たり判定・CSSOM は property tree の動いている値から曲線を引く。
      */
-    private final AnchorMotion anchorMotion = new AnchorMotion();
+    private final StyleMotion styleMotion = new StyleMotion();
     private final UiTimers timers;
     private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
     private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
@@ -140,7 +138,13 @@ public final class EngineView implements AutoCloseable {
     public List<UiPubSub.DataBinding> dataBindings() { return dataBindings; }
     public List<UiPubSub.VirtualListBinding> virtualListBindings() { return virtualListBindings; }
     public InputSessionState inputState() { return inputState; }
-    public AnimationStates cssAnimations() { return cssAnimations; }
+    /** 補間の表の曲線の数（診断・テスト用）。 */
+    public int motionCurveCount() { takeStyleChanges(nowMs()); return styleMotion.size(); }
+
+    /** スタイルの解決の段が残した変化の記録を、補間の表へ引き取る。 */
+    private void takeStyleChanges(long now) {
+        styleMotion.take(interactionState.motionLog(), v3.keyframes(), rootW, rootH, now);
+    }
     public InteractionState interactionState() { return interactionState; }
     public ScrollState scrollState() { return scrollState; }
     public SmoothScrolls smoothScrolls() { return smoothScrolls; }
@@ -162,7 +166,7 @@ public final class EngineView implements AutoCloseable {
     public long nowMs() { return host.nowMs(clock); }
 
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
-    public boolean hasActiveAnimation(long nowMs) { return cssAnimations.liveNodes(nowMs).length > 0 || anchorMotion.activeAt(nowMs); }
+    public boolean hasActiveAnimation(long nowMs) { takeStyleChanges(nowMs); return styleMotion.activeAt(nowMs); }
 
     // ------------------------------------------------------------------
     // シーンと描画の値
@@ -173,8 +177,8 @@ public final class EngineView implements AutoCloseable {
 
     /**
      * 直近のフレームの property tree（スクロール位置・ビューポート寸法と、ビューの時刻の動いている錨の曲線・利用者の平行移動。シーンが無ければ null）。
-     * シーンが前と別の実体なら、先に錨の目標を渡す（{@link AnchorMotion#advance}。目標が変わった錨はビューの時刻に補間を始める）。動いている錨が
-     * 無いフレームは、量が変わるまで同じ値を返す。
+     * 先に、スタイルの解決の段が残した変化の記録を補間の表へ引き取る（{@link StyleMotion#take}。スタイルが変わった節はビューの時刻に補間を
+     * 始める。M3d-6）。動いている節が無いフレームは、量が変わるまで同じ値を返す。
      */
     public PropertyTrees propertyTrees() {
         DisplayScene s = v3.scene();
@@ -189,7 +193,8 @@ public final class EngineView implements AutoCloseable {
             cachedDynState = null;
         }
         long now = nowMs();
-        MotionFrame motion = anchorMotion.advance(s, now);
+        takeStyleChanges(now);
+        MotionFrame motion = styleMotion.advance(s.root, now);
         PaintOffsets offsets = userPaintOffsets.snapshot();
         if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
             cachedMotion = motion;
@@ -208,7 +213,7 @@ public final class EngineView implements AutoCloseable {
         Scene3DSnapshots worlds3d = scene3d.snapshots(s); // 3D ワールドの不変の写し（M4-5b。変わったワールドだけ作り直す）
         if (c == null || c.scene() != s || c.properties() != propertyTrees() || c.userOffsetsVersion() != userPaintOffsets.version()
                 || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0 || c.scene3d() != worlds3d) {
-            c = cachedSource = new SceneSource(s, propertyTrees(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(), cssAnimations,
+            c = cachedSource = new SceneSource(s, propertyTrees(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(),
                     worlds3d);
         }
         return c;
@@ -584,8 +589,8 @@ public final class EngineView implements AutoCloseable {
         interactionState.clear();
         requests.clear();
         inputState.clear();
-        cssAnimations.clear();
-        anchorMotion.clear();
+        styleMotion.clear();
+        interactionState.motionLog().clear();
         cachedDynState = null;
         cachedScrollTrees = null;
         subscriptions.clear();

@@ -56,11 +56,7 @@ final class MutationScenario {
         private final SoftwareRenderBackend tiny = new SoftwareRenderBackend(1, 1, 1f);
 
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {
-            // 本物のバックエンドは描くたびに全項目の補間状態を更新する（ヒットテストはその値を読む）
-            long nowMs = frame.frame().nowMs();
-            if (frame.frame().scene() == null) return;
-            com.nishiyu.enderframelib.core.paint.AnimationStates states = frame.frame().scene().animations(); // ビューの表（M4-2a）
-            for (TestItem it : TestItems.drawn(frame.frame())) com.nishiyu.enderframelib.core.paint.CssAnimator.getValuesAt(states, it, nowMs);
+            // 補間は論理の側の表が進める（M3d-6）ので、描かない描画先は何もしない
         }
         @Override public com.nishiyu.enderframelib.core.raster.Pixmap pixmap() { return tiny.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }

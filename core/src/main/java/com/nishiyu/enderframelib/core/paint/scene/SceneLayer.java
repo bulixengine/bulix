@@ -106,6 +106,8 @@ public final class SceneLayer {
      * {@link #MOTION_FOREVER}）。補間を宣言した層の命令から、層を作るときに 1 度だけ求める。
      */
     public final int motionMs;
+    /** 節の錨（箱の変形・不透明度を持つ記録）の解決済みのキーフレーム（{@link #anchorAnimation}。層を作るときに 1 度だけ読む）。 */
+    private final AnimationSpec anchorAnim;
     /** {@link #motionMs} の、無限に続く補間。 */
     public static final int MOTION_FOREVER = Integer.MAX_VALUE;
 
@@ -193,6 +195,7 @@ public final class SceneLayer {
         this.boundsMaxY = b[3];
         int ownMotion = (resolvedFlags & FLAG_DECLARES_MOTION) != 0 ? ownMotionMs(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : 0;
         this.motionMs = Math.max(ownMotion, this.children.motionMs());
+        this.anchorAnim = ownMotion != 0 ? firstAnchorAnimation(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : null;
     }
 
     /**
@@ -274,6 +277,7 @@ public final class SceneLayer {
         this.boundsMaxX = src.boundsMaxX;
         this.boundsMaxY = src.boundsMaxY;
         this.motionMs = src.motionMs;
+        this.anchorAnim = src.anchorAnim;
     }
 
     /** 座標だけを替えた浅い複製を返す（同じ位置なら {@code this} を返す。部分木は共有）。 */
@@ -356,6 +360,23 @@ public final class SceneLayer {
     public boolean hasSelf() { return (flags & FLAG_HAS_SELF) != 0; }
     public boolean hasDynamicBounds() { return (flags & FLAG_DYNAMIC_BOUNDS) != 0; }
     public boolean declaresMotion() { return (flags & FLAG_DECLARES_MOTION) != 0; }
+
+    /**
+     * 節の錨（箱の変形・不透明度を持つ記録）の解決済みのキーフレーム（無ければ null）。動いている層の今の姿勢を解くとき（当たり判定・CSSOM）だけ
+     * 読む（M3d-6。キーフレームの値は箱の大きさで解いてあり、曲線は開始時刻だけを持つ）。
+     */
+    public AnimationSpec anchorAnimation() {
+        return anchorAnim;
+    }
+
+    private static AnimationSpec firstAnchorAnimation(DrawOps ops, DrawOps.Cursor c) {
+        if (ops == null || ops.isEmpty()) return null;
+        if (c == null) c = new DrawOps.Cursor();
+        for (c.reset(ops); c.nextEntry(); ) {
+            if (c.isAnchor()) return c.animDef(); // 節の錨は層の命令の最初の錨
+        }
+        return null;
+    }
     public boolean isCollapsedTable() { return (flags & FLAG_COLLAPSED_TABLE) != 0; }
 
     public DomValues values() {

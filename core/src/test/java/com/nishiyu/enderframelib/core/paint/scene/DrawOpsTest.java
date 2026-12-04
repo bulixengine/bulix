@@ -77,7 +77,7 @@ class DrawOpsTest {
     private static OpItem loaded(DrawOps.Cursor c, String owner) {
         OpItem item = new OpItem();
         c.load(item);
-        item.place(0, 0, 0, 0, item.metaClip(), null, 0f, 0f, 0, 0, null, owner);
+        item.place(0, 0, 0, 0, item.metaClip(), null, 0f, 0f, 0, 0, null, owner, 0);
         return item;
     }
 

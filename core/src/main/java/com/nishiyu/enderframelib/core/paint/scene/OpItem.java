@@ -40,6 +40,8 @@ public final class OpItem implements PaintItem {
     long key;
     /** 持ち主の節の鍵（組み立てが組んでいる箱の節から書く。無ければ null）。描画 ID はこれと鍵の部品の番号から組む（M3b-4.30e）。 */
     private String owner;
+    /** 補間の曲線を引く鍵（{@link MotionFrame#keyOf}。層の節。0 は無し）と、キーフレームだけを別の節の曲線で引くときの鍵（0 は自分）。 */
+    private int motionKey, animKey;
 
     // ---- メタと付帯情報（語から写す。無ければ hasMeta が偽で、欄は既定値） ----
     boolean hasMeta;
@@ -82,7 +84,7 @@ public final class OpItem implements PaintItem {
         type = o.type; fitMode = o.fitMode; flags = o.flags; text = o.text;
         color = o.color; bgColor = o.bgColor; radius = o.radius; transitionDuration = o.transitionDuration; events = o.events;
         opacity = o.opacity; tx = o.tx; ty = o.ty; sx = o.sx; sy = o.sy; rot = o.rot; anim = o.anim; key = o.key;
-        owner = o.owner;
+        owner = o.owner; motionKey = o.motionKey; animKey = o.animKey;
         hasMeta = o.hasMeta; mf = o.mf; metaClip = o.metaClip; radii = o.radii; circle = o.circle; rounded = o.rounded;
         fontHeight = o.fontHeight; baseline = o.baseline; lineHeight = o.lineHeight; originX = o.originX; originY = o.originY;
         itemCount = o.itemCount; parentId = o.parentId; parentKey = o.parentKey;
@@ -116,9 +118,11 @@ public final class OpItem implements PaintItem {
      * {@code owner}（無ければ null。描画 ID はこれと鍵から組む）。層の指定・アニメーションの上書きは消す。
      */
     public void place(int x, int y, int w, int h, ClipRect clip, ClipRect ownClip, float baseX, float baseY, int originX, int originY,
-                      String parentId, String owner) {
+                      String parentId, String owner, int motionKey) {
         this.x = x; this.y = y; this.w = w; this.h = h;
         this.owner = owner;
+        this.motionKey = motionKey;
+        this.animKey = 0;
         this.clip = clip;
         this.ownClip = ownClip;
         this.baseX = baseX;
@@ -129,8 +133,17 @@ public final class OpItem implements PaintItem {
         this.layerOverride = null;
     }
 
-    /** 祖先から継いだ文字色のアニメーションで上書きする。 */
-    public void overrideAnimation(AnimationSpec a) { this.anim = a; }
+    /** 祖先から継いだ文字色のアニメーションで上書きする（{@code key} は開始時刻を持つ祖先の曲線の鍵）。 */
+    public void overrideAnimation(AnimationSpec a, int key) { this.anim = a; this.animKey = key; }
+
+    /** 層の節そのものの錨か（ID が層の節の鍵。スクロールの中身・つまみの錨は同じ節でも別の ID）。 */
+    public boolean isNodeAnchor() { return owner != null && PaintParts.idIs(owner, key, owner); }
+
+    /** 補間の曲線を引く鍵（層の節。0 は無し）。 */
+    public int motionKey() { return motionKey; }
+
+    /** キーフレームだけを別の節（祖先）の曲線で引くときの鍵（0 は自分の節）。 */
+    public int animKey() { return animKey; }
 
     /** 錨の箱の層の指定で上書きする（効果・マスクを持つ箱の錨）。 */
     public void overrideLayer(LayerSpec spec) { this.layerOverride = spec; }

@@ -56,10 +56,6 @@ public record Corners(int topLeft, int topRight, int bottomRight, int bottomLeft
         return new int[]{topLeft, topRight, bottomRight, bottomLeft};
     }
 
-    public float[] toFloatArray() {
-        return new float[]{topLeft, topRight, bottomRight, bottomLeft};
-    }
-
     public static Corners fromArray(int[] arr) {
         if (arr == null || arr.length == 0) return ZERO;
         if (arr.length == 1) return all(arr[0]);

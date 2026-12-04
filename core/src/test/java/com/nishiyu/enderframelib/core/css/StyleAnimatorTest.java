@@ -191,8 +191,7 @@ public class StyleAnimatorTest {
 
     @Test
     public void paintOnlyTransitionNeedsNoLayout() {
-        // border-top-color の transition は描画項目側（CssAnimator）が担う（BACKEND_TRANSITION_COLORS）ので、再スタイルでは動かない。
-        // 再スタイルで動く、描画だけに効く色（outline-color）で確かめる
+        // 再スタイルで動く、描画だけに効く色（outline-color。枠線の色も M3d-6 からここで動く）で確かめる
         String css = ".box{width:100px;outline:2px solid #aa0000;transition:outline-color 1s linear} .box.hot{outline-color:#0000aa}";
         Live live = new Live(page(css), 10_000);
         live.setClass("box", "box hot", 10_000);

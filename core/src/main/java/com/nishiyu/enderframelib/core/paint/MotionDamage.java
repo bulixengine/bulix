@@ -31,7 +31,6 @@ final class MotionDamage implements SceneTraversal.Visitor {
 
     // ---- 描く前の走査（{@link #begin}〜{@link #end}）の間だけ使う ----
     private SceneDamage.Rects damage;
-    private AnimationStates anims;
     private Predicate<PaintItem> exclude;
 
     MotionDamage(WalkPoses poses) {
@@ -83,16 +82,14 @@ final class MotionDamage implements SceneTraversal.Visitor {
     }
 
     /** 描く前の走査を始める（{@code damage} へ足す。{@code exclude} は描かない節の部品）。 */
-    void begin(SceneDamage.Rects damage, AnimationStates anims, Predicate<PaintItem> exclude) {
+    void begin(SceneDamage.Rects damage, Predicate<PaintItem> exclude) {
         this.damage = damage;
-        this.anims = anims;
         this.exclude = exclude;
     }
 
     /** 描く前の走査を終える（前のシーンの値を持ち続けない）。 */
     void end() {
         damage = null;
-        anims = null;
         exclude = null;
     }
 
@@ -102,9 +99,10 @@ final class MotionDamage implements SceneTraversal.Visitor {
     @Override
     public void item(OpItem el, WalkAnchor parent, boolean mask) {
         if (damage.full() || (exclude != null && exclude.test(el))) return;
-        CssAnimator.AnimState st = CssAnimator.stateFor(anims, el, now);
-        if (cause(st.activeUntil(), parent) == NO_CAUSE) return;
-        Resolved r = poses.item(el, parent, st.getInterpolatedValues(now));
+        AnimatedValues av = poses.anim(el);
+        MotionCurve own = poses.itemCurve();
+        if (cause(own != null ? own.until() : NO_CAUSE, parent) == NO_CAUSE) return;
+        Resolved r = poses.item(el, parent, av);
         if (r.opacity() <= 0.005f) return; // 今は描かない（前に描いた範囲は前の走査の記録が足す）
         if (spreads(r.groups())) {
             damage.setFull("animation-filter");

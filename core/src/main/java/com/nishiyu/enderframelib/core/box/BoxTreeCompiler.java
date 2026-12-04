@@ -328,6 +328,11 @@ public final class BoxTreeCompiler {
         }
         if (prev != null) style = style.shareEqualGroups(prev.computed); // 2. 継承の打ち切り
         BoxKind kind = BoxKind.of(n, style);
+        // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
+        if (resolve && n.nodeType == NodeType.ELEMENT) {
+            styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
+                    prev != null && prev.kind != BoxKind.NONE ? prev.computed : null, kind != BoxKind.NONE ? style : null);
+        }
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
         if (kind != BoxKind.NONE && n.parent() != null && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.parent().tag)
@@ -464,6 +469,10 @@ public final class BoxTreeCompiler {
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles);
+        if (b != prev) { // 疑似要素の補間の始まり（M3d-6）
+            styles.changed(owner, which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
+                    : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE, prev != null ? prev.style : null, b != null ? b.style : null);
+        }
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;
     }

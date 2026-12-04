@@ -49,15 +49,14 @@ core/paint/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシ
 core/paint/SceneDamage | NONE | out scrolled onPath onPathSet chain cursor dynA dynB depth visitedPairs skippedChunks trackScratch | 1 回の比較の間だけの作業用と診断 | -
 core/paint/FrameDamage#prevClear,prevUserOffsets,prevExclude | CARRY | 前のフレームの塗りの色・利用者の平行移動の版・描かない節 | 違えば全面を描き直す | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, PartialRepaintOutsideSceneTest#userPaintOffsetChangesRepaintTheMovedElement
 core/paint/FrameDamage | NONE | scene hosts last partial | 部品（SceneDamage・HostContentCollector の行）・準備と描画の受け渡し（last は 1 度使えば捨てる）・切り替え | -
-core/paint/SceneWalker#lastNow,lastRoot,walkedRoot,prevOverlay | CARRY | 前に描いた時刻・シーンの根・重ね描き（シーンの外）の範囲 | 根が違えば動きを対にし直す。時刻と外の記録が違えば描き直す。前の重ね描きの範囲は消すために描き直す | RepaintSkipTest#animationsArePaintedUntilTheFirstFrameAfterTheyStop, RepaintSkipTest#overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved, MotionPartialRepaintTest#transitionStartMiddleAndEndRepaintBothPlaces, GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame
+core/paint/SceneWalker#lastNow,prevOverlay | CARRY | 前に描いた時刻・重ね描き（シーンの外）の範囲 | 時刻と外の記録が違えば描き直す。前の重ね描きの範囲は消すために描き直す | RepaintSkipTest#animationsArePaintedUntilTheFirstFrameAfterTheyStop, RepaintSkipTest#overlaysOutsideTheSceneArePaintedWhileShownAndWhenRemoved, MotionPartialRepaintTest#transitionStartMiddleAndEndRepaintBothPlaces, GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame
 core/paint/SceneWalker#motionDamage,overlayDamage | NONE | 部品（1 フレームの間だけ使う） | - | -
-core/paint/AnchorMotion#drivenRoot,frame,frameVersion,nextEnd,held | CARRY | 錨の目標を渡し終えたシーンの根・直近の動いている値とその表の版・いちばん早く止まる時刻・止まった値を持つ節（M3d-5） | 根が違えば前と違う実体の層の目標を渡し直す。表の版が違うか止まる時刻を過ぎたら動いている値を作り直す | AnchorMotionTest#motionFrameChangesOnlyWhenACurveStartsOrEnds, AnchorMotionTest#fillForwardsHoldsTheLastKeyframeForEveryReader, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
-core/paint/AnchorMotion#cursor,anchor,driveNow,touched,touchedN,curved,candidates,collect | NONE | 1 回のたどりと作り直しの作業用 | - | -
+core/paint/StyleMotion#entries,dirty,frame,nextEnd,sweptRoot | CARRY | 節ごとの今の曲線（M3d-6。始まりはスタイルの解決の段の記録）・直近の動いている値・いちばん早く止まる時刻・外れた節を片付け終えたシーンの根 | 曲線が始まる・替わる・止まるか、止まる時刻を過ぎたら動いている値を作り直す。根が違えば文書から外れた節の曲線を捨てる | StyleMotionTest#motionFrameChangesOnlyWhenACurveStartsOrEnds, StyleMotionTest#fillForwardsHoldsTheLastKeyframeForEveryReader, StyleMotionTest#noCurveStartsWithoutAStyleChangeOfAnInterpolatedProperty, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+core/paint/StyleMotion#keyScratch,curveScratch | NONE | 動いている値の作り直しの作業用 | - | -
 core/paint/OutsideSceneRecord#prev | CARRY | 前のフレームで描いたシーンの外の項目と動く項目の範囲・原因 | 今のフレームの記録と比べ、違う所の前後を描き直す。原因が消えたら全面 | PartialRepaintOutsideSceneTest#movingTheCaretRepaintsItsOldAndNewPlace, PartialRepaintOutsideSceneTest#inspectorBoxMovingBetweenElementsErasesTheOldBox, MotionPartialRepaintTest#finiteAnimationRepaintsTheRestingPlaceAfterItEnds
 core/paint/OutsideSceneRecord | NONE | cur | 今のフレームの記録（描いた後に prev と入れ替える） | -
-core/paint/MotionDamage | NONE | poses scratch now damage anims exclude | 描く前の走査（begin〜end）の間だけ | -
-core/paint/WalkMotion | NONE | changed prevRoot moving | 1 フレームの間だけ（前の根は SceneWalker#walkedRoot が持つ） | -
-core/paint/WalkBox#prev | NONE | 1 回の走査で対にする前の層（持ち越すのは SceneWalker#walkedRoot） | - | -
+core/paint/MotionDamage | NONE | poses scratch now damage exclude | 描く前の走査（begin〜end）の間だけ | -
+core/paint/WalkMotion | NONE | moving | 1 フレームの間だけ | -
 core/paint/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
 core/paint/RetainPlan | NONE | - | 欄を持たない（関数だけ） | -
 core/paint/HostContentCollector#lastRoot,lastHost,lastCulled,last | UNGUARDED | 前に集めたホストの中身の一覧 | シーンの根・ホストの求め・カリングの有無が同じなら前の一覧を返す | M3f-6

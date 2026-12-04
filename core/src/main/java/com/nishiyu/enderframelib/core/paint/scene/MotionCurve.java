@@ -5,17 +5,18 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
- * 1 つの補間の不変の曲線（M3d-5。計画書 §3.5a）: 遷移の始点・目標・時刻・長さ・イージングと、キーフレームの列と開始時刻。時刻を与えると値が決まる
- * 純粋な関数（{@link #sample}）で、目標が変わるたびに新しい曲線に替える（書き換えない）。
+ * 1 つの節の補間の不変の曲線（M3d-5・M3d-6。計画書 §3.5a）: 遷移の始点と目標（算出値）・時刻・長さ・イージングと、キーフレームの開始時刻。
+ * 時刻を与えると値が決まる純粋な関数で、スタイルが変わるたびに新しい曲線に替える（書き換えない）。
  *
- * <p>補間の状態（{@code CssAnimator.AnimState}）は今の曲線を 1 つ持ち、property tree の動いている値（{@link MotionFrame}）は論理の側が
- * 目標を渡した曲線をそのまま持つ。描画の側（走査器）・当たり判定・CSSOM は、それぞれの時刻で同じ曲線を引くので、描くフレームの時刻を
- * 論理の側が先に知らなくてよい（ホストが描くときに時刻を決める）。</p>
+ * <p><b>算出値で持つ</b>（M3d-6）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。平行移動の割合は箱の幅と
+ * 高さの 1 次式（{@link Values#tx}・{@link Values#ty} の 3 つの係数）で持ち、引くときに読み手が渡す箱の大きさで解く。</p>
+ *
+ * <p><b>引き方</b>: 遷移は「静的な値 +（今の値 − 目標）」で引く（{@link #sampleAnchor}・{@link #sampleItem}）。静的な値は読み手の錨・項目が持つ
+ * ので、終わった時刻には静的な値そのものになる。キーフレームの値は、読み手の錨・項目が持つ解決済みの {@link AnimationSpec}（箱の大きさで解いた
+ * 値）を、この曲線の開始時刻で引く。読み手（走査器・当たり判定・CSSOM）はそれぞれの時刻で同じ曲線を引く。</p>
  */
 public final class MotionCurve {
     /** 値の受け手（不透明度・変形の 6 つ・文字色・背景色）。 */
@@ -28,116 +29,111 @@ public final class MotionCurve {
     public static final int ALL_CHANNELS = AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_COLOR
             | AnimationSpec.CH_BG_COLOR;
 
-    /** 進行度順に並べ替えたキーフレーム列（{@link AnimationSpec} から作る。作った後は変えない）。 */
-    public static final class Keyframes {
-        final int durationMs;
-        final int delayMs;
-        final float iterationCount;
-        final AnimationSpec.Direction direction;
-        final AnimationSpec.FillMode fillMode;
-        final String easing;
-        final int animatedChannels;
-        final List<AnimationSpec.Keyframe> frames;
+    /**
+     * 補間するプロパティの算出値（不変）。平行移動は {@code c[0] + c[1]·幅 + c[2]·高さ}。
+     */
+    public static final class Values {
+        public final float opacity, sx, sy, rot, skew;
+        final float tx0, txW, txH, ty0, tyW, tyH;
+        public final int color, bgColor;
 
-        private Keyframes(AnimationSpec spec) {
-            this.durationMs = spec.durationMs();
-            this.delayMs = spec.delayMs();
-            this.iterationCount = spec.iterationCount();
-            this.direction = spec.direction();
-            this.fillMode = spec.fillMode();
-            this.easing = spec.easing();
-            this.animatedChannels = spec.animatedChannels();
-            List<AnimationSpec.Keyframe> f = new ArrayList<>(spec.frames());
-            f.sort(Comparator.comparingDouble(AnimationSpec.Keyframe::pct));
-            this.frames = List.copyOf(f);
+        public Values(float opacity, float[] tx, float[] ty, float sx, float sy, float rot, float skew, int color, int bgColor) {
+            this.opacity = opacity;
+            this.tx0 = tx[0]; this.txW = tx[1]; this.txH = tx[2];
+            this.ty0 = ty[0]; this.tyW = ty[1]; this.tyH = ty[2];
+            this.sx = sx;
+            this.sy = sy;
+            this.rot = rot;
+            this.skew = skew;
+            this.color = color;
+            this.bgColor = bgColor;
         }
 
-        boolean infinite() {
-            return Float.isInfinite(iterationCount);
+        public float tx(float w, float h) { return tx0 + txW * w + txH * h; }
+        public float ty(float w, float h) { return ty0 + tyW * w + tyH * h; }
+
+        /** 補間する値が全部同じか。 */
+        public boolean same(Values o) {
+            return Float.compare(opacity, o.opacity) == 0 && Float.compare(sx, o.sx) == 0 && Float.compare(sy, o.sy) == 0
+                    && Float.compare(rot, o.rot) == 0 && Float.compare(skew, o.skew) == 0
+                    && Float.compare(tx0, o.tx0) == 0 && Float.compare(txW, o.txW) == 0 && Float.compare(txH, o.txH) == 0
+                    && Float.compare(ty0, o.ty0) == 0 && Float.compare(tyW, o.tyW) == 0 && Float.compare(tyH, o.tyH) == 0
+                    && color == o.color && bgColor == o.bgColor;
         }
 
-        double totalActiveDurationMs() {
-            return infinite() ? Double.POSITIVE_INFINITY : (double) durationMs * iterationCount;
+        /** {@code a} から {@code b} へ {@code t}（0〜1）だけ進んだ値。{@code mask} に無いチャネルは {@code b}。 */
+        static Values mix(Values a, Values b, float t, int mask) {
+            if (a == b || t >= 1f) return b;
+            boolean op = (mask & AnimationSpec.CH_OPACITY) != 0, tr = (mask & AnimationSpec.CH_TRANSFORM) != 0;
+            return new Values(op ? lerp(a.opacity, b.opacity, t) : b.opacity,
+                    tr ? new float[]{lerp(a.tx0, b.tx0, t), lerp(a.txW, b.txW, t), lerp(a.txH, b.txH, t)} : new float[]{b.tx0, b.txW, b.txH},
+                    tr ? new float[]{lerp(a.ty0, b.ty0, t), lerp(a.tyW, b.tyW, t), lerp(a.tyH, b.tyH, t)} : new float[]{b.ty0, b.tyW, b.tyH},
+                    tr ? lerp(a.sx, b.sx, t) : b.sx, tr ? lerp(a.sy, b.sy, t) : b.sy, tr ? lerp(a.rot, b.rot, t) : b.rot,
+                    tr ? lerp(a.skew, b.skew, t) : b.skew,
+                    (mask & AnimationSpec.CH_COLOR) != 0 ? lerpColor(a.color, b.color, t) : b.color,
+                    (mask & AnimationSpec.CH_BG_COLOR) != 0 ? lerpColor(a.bgColor, b.bgColor, t) : b.bgColor);
         }
     }
 
-    /** 宣言 {@code spec} のキーフレーム列（空なら null）。 */
-    public static Keyframes keyframesOf(AnimationSpec spec) {
-        return spec == null || spec.isEmpty() ? null : new Keyframes(spec);
-    }
-
-    private final float startOp, startTx, startTy, startSx, startSy, startRot, startSkew;
-    private final float targetOp, targetTx, targetTy, targetSx, targetSy, targetRot, targetSkew;
-    private final int startColor, targetColor, startBg, targetBg;
+    private final Values start, target;
     private final long startTime;
     private final int durationMs, delayMs, mask;
     private final String easing;
-    private final Keyframes keyframes;
+    /** キーフレームの時間の指定（無ければ null）と、その出所（{@code @keyframes} の実体。別の実体になれば始め直す）と開始時刻。 */
+    private final AnimationTiming anim;
+    private final Object animSource;
     private final long animStartTime;
     /** この時刻より前は動いている（遅延の間を含む。{@link #activeAt}）。動かない曲線は {@link Long#MIN_VALUE}。 */
     private final long until;
 
-    private MotionCurve(float[] s, float[] t, int startColor, int targetColor, int startBg, int targetBg, long startTime, int durationMs,
-                        int delayMs, int mask, String easing, Keyframes keyframes, long animStartTime) {
-        this.startOp = s[0]; this.startTx = s[1]; this.startTy = s[2]; this.startSx = s[3]; this.startSy = s[4]; this.startRot = s[5];
-        this.startSkew = s[6];
-        this.targetOp = t[0]; this.targetTx = t[1]; this.targetTy = t[2]; this.targetSx = t[3]; this.targetSy = t[4]; this.targetRot = t[5];
-        this.targetSkew = t[6];
-        this.startColor = startColor;
-        this.targetColor = targetColor;
-        this.startBg = startBg;
-        this.targetBg = targetBg;
+    private MotionCurve(Values start, Values target, long startTime, int durationMs, int delayMs, int mask, String easing,
+                        AnimationTiming anim, Object animSource, long animStartTime) {
+        this.start = start;
+        this.target = target;
         this.startTime = startTime;
         this.durationMs = durationMs;
         this.delayMs = delayMs;
         this.mask = mask;
-        this.easing = easing;
-        this.keyframes = keyframes;
+        this.easing = easing != null ? easing : EasingFunction.DEFAULT_EASING;
+        this.anim = anim;
+        this.animSource = animSource;
         this.animStartTime = animStartTime;
         long end = Long.MIN_VALUE;
-        if (durationMs > 0) end = startTime + delayMs + durationMs;
-        if (keyframes != null) {
-            double animEnd = keyframes.infinite() ? Double.POSITIVE_INFINITY
-                    : (double) animStartTime + keyframes.delayMs + keyframes.totalActiveDurationMs();
+        if (durationMs > 0 && mask != 0 && start != target) end = startTime + delayMs + durationMs;
+        if (anim != null) {
+            double animEnd = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
+                    : (double) animStartTime + anim.delayMs() + (double) Math.max(1, anim.durationMs()) * anim.iterationCount();
             end = Math.max(end, animEnd >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(animEnd));
         }
         this.until = end;
     }
 
-    private static float[] targetsOf(PaintItem el) {
-        return new float[]{el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew()};
+    /**
+     * 目標 {@code target} へ、今の値 {@code current} から時刻 {@code now} に始める曲線。遷移の対象のチャネルは {@code mask}
+     * （{@link #transitionMask}）で、対象でないチャネルはすぐ目標。キーフレームは {@code anim}（無ければ null。出所 {@code animSource}・開始時刻
+     * {@code animStartTime}）。遷移する値もキーフレームも無ければ null（目標に止まる）。
+     */
+    public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, String easing,
+                                 AnimationTiming anim, Object animSource, long animStartTime) {
+        boolean runs = durationMs > 0 && mask != 0 && current != null && !runsNothing(current, target, mask);
+        if (!runs && anim == null) return null;
+        return new MotionCurve(runs ? current : target, target, now, runs ? durationMs : 0, runs ? delayMs : 0, runs ? mask : 0, easing,
+                anim, animSource, animStartTime);
     }
 
-    /**
-     * 項目 {@code el} の値に止まったまま、キーフレーム列 {@code keyframes}（時刻 {@code animStartTime} に始まる）だけが動く曲線（補間の状態を
-     * 作ったとき。遷移は無い）。キーフレームが無ければ null（動かない）。
-     */
-    public static MotionCurve still(PaintItem el, Keyframes keyframes, long animStartTime) {
-        if (keyframes == null) return null;
-        float[] t = targetsOf(el);
-        return new MotionCurve(t, t, el.color(), el.color(), el.bgColor(), el.bgColor(), animStartTime, 0, 0, ALL_CHANNELS,
-                EasingFunction.DEFAULT_EASING, keyframes, animStartTime);
+    private static boolean runsNothing(Values a, Values b, int mask) {
+        return Values.mix(a, b, 0f, mask).same(b);
     }
 
-    /**
-     * 目標が項目 {@code el} の値に変わった曲線: 遷移の対象のチャネル（{@code transition-property}）は今の値 {@code current}（{@link #sample} と同じ順の
-     * 7 つ）と {@code currentColor}・{@code currentBg} から時刻 {@code now} に始め、対象でないチャネルはすぐ目標にする。キーフレーム列は
-     * {@code keyframes}（時刻 {@code animStartTime} に始まる）。遷移もキーフレームも無ければ null（目標に止まる）。
-     */
-    public static MotionCurve retarget(PaintItem el, float[] current, int currentColor, int currentBg, Keyframes keyframes,
-                                       long animStartTime, long now) {
-        int mask = transitionMask(el.transitionProperty());
-        int duration = mask == 0 ? 0 : el.transitionDuration();
-        if (duration <= 0 && keyframes == null) return null;
-        float[] t = targetsOf(el);
-        float[] s = t.clone();
-        if ((mask & AnimationSpec.CH_OPACITY) != 0) s[0] = current[0];
-        if ((mask & AnimationSpec.CH_TRANSFORM) != 0) System.arraycopy(current, 1, s, 1, 6);
-        int sc = (mask & AnimationSpec.CH_COLOR) != 0 ? currentColor : el.color();
-        int sb = (mask & AnimationSpec.CH_BG_COLOR) != 0 ? currentBg : el.bgColor();
-        String easing = el.transitionEasing() != null ? el.transitionEasing() : EasingFunction.DEFAULT_EASING;
-        return new MotionCurve(s, t, sc, el.color(), sb, el.bgColor(), now, duration, el.transitionDelayMs(), mask, easing, keyframes,
-                animStartTime);
+    /** 目標の算出値。 */
+    public Values target() {
+        return target;
+    }
+
+    /** 時刻 {@code now} の遷移の算出値（キーフレームは含めない。途中で目標が変わったときの次の曲線の始点）。 */
+    public Values valuesAt(long now) {
+        float k = remaining(now);
+        return k <= 0f ? target : Values.mix(start, target, 1f - k, mask);
     }
 
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */
@@ -150,51 +146,94 @@ public final class MotionCurve {
         return until;
     }
 
-    /** キーフレーム列（無ければ null）。 */
-    public Keyframes keyframes() {
-        return keyframes;
+    /** キーフレームの時間の指定（無ければ null）。 */
+    public AnimationTiming animation() {
+        return anim;
     }
 
-    /** キーフレーム列の開始時刻。 */
+    /** キーフレームの出所（{@code @keyframes} の実体。無ければ null）。 */
+    public Object animationSource() {
+        return animSource;
+    }
+
+    /** キーフレームの開始時刻。 */
     public long animStartTime() {
         return animStartTime;
     }
 
     /** 終わった後も目標と違う値に止まるか（キーフレームの {@code animation-fill-mode: forwards / both}）。 */
     public boolean holdsAfterEnd() {
-        return keyframes != null && keyframes.animatedChannels != 0 && !keyframes.frames.isEmpty()
-                && (keyframes.fillMode == AnimationSpec.FillMode.FORWARDS || keyframes.fillMode == AnimationSpec.FillMode.BOTH);
+        return anim != null && (anim.fillMode() == AnimationSpec.FillMode.FORWARDS || anim.fillMode() == AnimationSpec.FillMode.BOTH);
     }
 
-    /** 時刻 {@code now} の値を {@code out} へ渡す。 */
-    public void sample(long now, Sink out) {
-        float op, tx, ty, sx, sy, rot, skew;
-        int col, bg;
-        if (durationMs <= 0 || mask == 0 || now >= startTime + delayMs + durationMs) {
-            op = targetOp; tx = targetTx; ty = targetTy; sx = targetSx; sy = targetSy; rot = targetRot; skew = targetSkew;
-            col = targetColor; bg = targetBg;
-        } else if (now < startTime + delayMs) {
-            op = startOp; tx = startTx; ty = startTy; sx = startSx; sy = startSy; rot = startRot; skew = startSkew;
-            col = startColor; bg = startBg;
-        } else {
-            float t = EasingFunction.apply((float) (now - (startTime + delayMs)) / durationMs, easing);
-            op = lerp(startOp, targetOp, t);
-            tx = lerp(startTx, targetTx, t);
-            ty = lerp(startTy, targetTy, t);
-            sx = lerp(startSx, targetSx, t);
-            sy = lerp(startSy, targetSy, t);
-            rot = lerp(startRot, targetRot, t);
-            skew = lerp(startSkew, targetSkew, t);
-            col = lerpColor(startColor, targetColor, t);
-            bg = lerpColor(startBg, targetBg, t);
+    /** 目標までの残り（1 = 始点、0 = 目標。遷移が無い・終わったら 0）。 */
+    private float remaining(long now) {
+        if (durationMs <= 0 || mask == 0 || now >= startTime + delayMs + durationMs) return 0f;
+        if (now < startTime + delayMs) return 1f;
+        return 1f - EasingFunction.apply((float) (now - (startTime + delayMs)) / durationMs, easing);
+    }
+
+    /**
+     * 節の錨 {@code el}（静的な不透明度・変形と、箱の大きさ・解決済みのキーフレームを持つ）の時刻 {@code now} の値を {@code out} へ渡す。
+     * 色は錨の静的な値のまま。
+     */
+    public void sampleAnchor(long now, PaintItem el, Sink out) {
+        sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor(),
+                el.width(), el.height(), el.animDef(), true, false, out);
+    }
+
+    /**
+     * 節の部品 {@code el}（背景・文字など）の時刻 {@code now} の値を {@code out} へ渡す。遷移は色だけ（不透明度と変形は節の錨が持つ）で、
+     * 部品が遷移を受ける（{@code transitionDuration() > 0}）ときだけ足す。{@code keyframesOnly} なら遷移を足さない（祖先の曲線で文字色の
+     * キーフレームだけを引く）。
+     */
+    public void sampleItem(long now, PaintItem el, boolean keyframesOnly, Sink out) {
+        sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor(),
+                el.width(), el.height(), el.animDef(), false, !keyframesOnly && el.transitionDuration() > 0, out);
+    }
+
+    /**
+     * 静的な値（{@code op}〜{@code bg}。{@code w}・{@code h} は箱の大きさ）に遷移の残りを足し、キーフレーム {@code spec}（無ければ null）を重ねて
+     * {@code out} へ渡す。{@code geometry} なら不透明度と変形の遷移を、{@code colors} なら色の遷移を足す。
+     */
+    public void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+                       AnimationSpec spec, boolean geometry, boolean colors, Sink out) {
+        sample(now, op, tx, ty, sx, sy, rot, skew, col, bg, w, h, spec, geometry, colors, out, null);
+    }
+
+    /** 静的な姿勢に遷移の残りとキーフレーム {@code spec} を重ねた今の姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書く。 */
+    public void pose(long now, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, AnimationSpec spec, float[] out6) {
+        sample(now, 1f, tx, ty, sx, sy, rot, skew, 0, 0, w, h, spec, true, false, null, out6);
+    }
+
+    private void sample(long now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
+                        AnimationSpec spec, boolean geometry, boolean colors, Sink out, float[] out6) {
+        float k = remaining(now);
+        if (k > 0f) {
+            if (geometry) {
+                if ((mask & AnimationSpec.CH_OPACITY) != 0) op += (start.opacity - target.opacity) * k;
+                if ((mask & AnimationSpec.CH_TRANSFORM) != 0) {
+                    tx += (start.tx(w, h) - target.tx(w, h)) * k;
+                    ty += (start.ty(w, h) - target.ty(w, h)) * k;
+                    sx += (start.sx - target.sx) * k;
+                    sy += (start.sy - target.sy) * k;
+                    rot += (start.rot - target.rot) * k;
+                    skew += (start.skew - target.skew) * k;
+                }
+            }
+            if (colors) {
+                if ((mask & AnimationSpec.CH_COLOR) != 0) col = offsetColor(col, start.color, target.color, k);
+                if ((mask & AnimationSpec.CH_BG_COLOR) != 0) bg = offsetColor(bg, start.bgColor, target.bgColor, k);
+            }
         }
-        Keyframes k = keyframes;
-        if (k != null && !k.frames.isEmpty() && k.animatedChannels != 0) {
-            float pct = AnimationTiming.progressPct(k.durationMs, k.delayMs, k.iterationCount, k.direction, k.fillMode, now - animStartTime);
+        if (anim != null && spec != null && spec.animatedChannels() != 0 && !spec.frames().isEmpty()) {
+            float pct = AnimationTiming.progressPct(spec.durationMs(), spec.delayMs(), spec.iterationCount(), spec.direction(), spec.fillMode(),
+                    now - animStartTime);
             if (!Float.isNaN(pct)) {
-                AnimationSpec.Keyframe f0 = k.frames.getFirst(), f1 = k.frames.getLast();
-                for (int i = 0; i < k.frames.size() - 1; i++) {
-                    AnimationSpec.Keyframe cur = k.frames.get(i), next = k.frames.get(i + 1);
+                List<AnimationSpec.Keyframe> frames = spec.frames(); // 進行度の順（AnimationSpec が並べる）
+                AnimationSpec.Keyframe f0 = frames.getFirst(), f1 = frames.getLast();
+                for (int i = 0; i < frames.size() - 1; i++) {
+                    AnimationSpec.Keyframe cur = frames.get(i), next = frames.get(i + 1);
                     if (pct >= cur.pct() && pct <= next.pct()) {
                         f0 = cur;
                         f1 = next;
@@ -202,10 +241,11 @@ public final class MotionCurve {
                     }
                 }
                 float span = f1.pct() - f0.pct();
-                float t = EasingFunction.apply(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f, k.easing);
+                float t = EasingFunction.apply(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f, spec.easing());
+                int ch = spec.animatedChannels();
                 // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない
-                if ((k.animatedChannels & AnimationSpec.CH_OPACITY) != 0) op = lerp(f0.op(), f1.op(), t);
-                if ((k.animatedChannels & AnimationSpec.CH_TRANSFORM) != 0) {
+                if ((ch & AnimationSpec.CH_OPACITY) != 0) op = lerp(f0.op(), f1.op(), t);
+                if ((ch & AnimationSpec.CH_TRANSFORM) != 0) {
                     tx = lerp(f0.tx(), f1.tx(), t);
                     ty = lerp(f0.ty(), f1.ty(), t);
                     sx = lerp(f0.sx(), f1.sx(), t);
@@ -213,11 +253,15 @@ public final class MotionCurve {
                     rot = lerp(f0.rot(), f1.rot(), t);
                     skew = lerp(f0.skew(), f1.skew(), t);
                 }
-                if ((k.animatedChannels & AnimationSpec.CH_COLOR) != 0) col = lerpColor(f0.color(), f1.color(), t);
-                if ((k.animatedChannels & AnimationSpec.CH_BG_COLOR) != 0) bg = lerpColor(f0.bgColor(), f1.bgColor(), t);
+                if ((ch & AnimationSpec.CH_COLOR) != 0) col = lerpColor(f0.color(), f1.color(), t);
+                if ((ch & AnimationSpec.CH_BG_COLOR) != 0) bg = lerpColor(f0.bgColor(), f1.bgColor(), t);
             }
         }
-        out.set(op, tx, ty, sx, sy, rot, skew, col, bg);
+        if (out6 != null) {
+            out6[0] = tx; out6[1] = ty; out6[2] = sx; out6[3] = sy; out6[4] = rot; out6[5] = skew;
+        } else {
+            out.set(op, tx, ty, sx, sy, rot, skew, col, bg);
+        }
     }
 
     /** {@code transition-property} の指定をチャネルのビットにする（null・空は全部。{@code none} は 0）。 */
@@ -248,24 +292,30 @@ public final class MotionCurve {
         return switch (len) {
             case 5 -> s.regionMatches(true, start, "color", 0, 5) ? AnimationSpec.CH_COLOR
                     : (s.regionMatches(true, start, "scale", 0, 5) ? AnimationSpec.CH_TRANSFORM : 0);
-            case 6 -> (s.regionMatches(true, start, "border", 0, 6)) ? AnimationSpec.CH_BG_COLOR
-                    : (s.regionMatches(true, start, "rotate", 0, 6) ? AnimationSpec.CH_TRANSFORM : 0);
+            case 6 -> s.regionMatches(true, start, "rotate", 0, 6) ? AnimationSpec.CH_TRANSFORM : 0;
             case 7 -> s.regionMatches(true, start, "opacity", 0, 7) ? AnimationSpec.CH_OPACITY : 0;
             case 9 -> (s.regionMatches(true, start, "transform", 0, 9) || s.regionMatches(true, start, "translate", 0, 9))
                     ? AnimationSpec.CH_TRANSFORM : 0;
             case 10 -> s.regionMatches(true, start, "background", 0, 10) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 12 -> s.regionMatches(true, start, "border-color", 0, 12) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 16 -> (s.regionMatches(true, start, "background-color", 0, 16)
-                    || s.regionMatches(true, start, "border-top-color", 0, 16)) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 17 -> s.regionMatches(true, start, "border-left-color", 0, 17) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 18 -> s.regionMatches(true, start, "border-right-color", 0, 18) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 19 -> s.regionMatches(true, start, "border-bottom-color", 0, 19) ? AnimationSpec.CH_BG_COLOR : 0;
+            case 16 -> s.regionMatches(true, start, "background-color", 0, 16) ? AnimationSpec.CH_BG_COLOR : 0;
             default -> 0;
         };
     }
 
     private static float lerp(float a, float b, float t) {
         return a + (b - a) * t;
+    }
+
+    /** 静的な色 {@code base} に、遷移の残り {@code k} の分（{@code start − target}）を成分ごとに足す。 */
+    private static int offsetColor(int base, int start, int target, float k) {
+        if (start == target) return base;
+        int out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int b = (base >>> shift) & 0xFF, s = (start >>> shift) & 0xFF, t = (target >>> shift) & 0xFF;
+            int v = Math.clamp(b + Math.round((s - t) * k), 0, 255);
+            out |= v << shift;
+        }
+        return out;
     }
 
     private static int lerpColor(int c1, int c2, float t) {
