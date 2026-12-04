@@ -45,6 +45,24 @@ class UiWatchTest {
         assertTrue(watch.check().isEmpty(), "比べる元を今の版にした後は違いなし");
     }
 
+    /**
+     * Java の配線つきの頁（台本の {@code wire}）: キーフレームの位置だけを変えて保存すると、規則は 0 ms から、算出値（補間の途中の transform）・
+     * 位置・画素は反射が始まった後の 450 ms の標本から違う。
+     */
+    @Test
+    void aWiredPageIsComparedOnSave(@TempDir Path tmp) throws Exception {
+        Path dir = Files.createDirectories(tmp.resolve("src"));
+        for (String f : new String[] {"eye.html", "eye.css", "eye.script"}) Files.copy(Path.of("core/demo/resources/uiwatch", f), dir.resolve(f));
+        UiWatch watch = new UiWatch(dir, "eye.html", "eye.script", tmp.resolve("report"), 0);
+        assertTrue(watch.check().isEmpty(), "起動直後は違いなし");
+
+        Path css = dir.resolve("eye.css");
+        Files.writeString(css, Files.readString(css).replace("15%  {", "40%  {"));
+        UiDiff d = watch.check();
+        assertEquals(java.util.List.of("RULES@0ms×31", "STYLE@450ms×19", "GEOMETRY@450ms×19", "PIXELS@450ms×19"), d.summary(), d::report);
+        assertEquals("200 ms click(120,270)", d.finding(UiDiff.Layer.GEOMETRY).orElseThrow().lastInput());
+    }
+
     /** 見張るのは HTML・CSS・台本・書体だけ（報告やエディタの一時ファイルでは比べ直さない）。 */
     @Test
     void watchesOnlyThePageInputs(@TempDir Path tmp) throws Exception {

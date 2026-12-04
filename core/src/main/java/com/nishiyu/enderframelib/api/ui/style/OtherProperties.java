@@ -9,7 +9,7 @@ import static com.nishiyu.enderframelib.api.ui.style.Keyword.*;
 /**
  * プロパティ関数の群（{@code PropertyRegistry} から生成）。{@link Css} が全群を継承するので {@code import static ...style.Css.*} で使う。
  *
- * <p>まだ型の無いもの（{@link Raw} を受ける）: contain, contain-intrinsic-inline-size, contain-intrinsic-block-size, contain-intrinsic-size, container-name, anchor-name, position-anchor, position-area, position-try-fallbacks, position-try, container, content, quotes, counter-reset, counter-increment, counter-set, src, scroll-behavior, transition-property, transition-timing-function, transition, animation-name, animation-timing-function, animation-iteration-count, animation-direction, animation-fill-mode, animation。</p>
+ * <p>まだ型の無いもの（{@link Raw} を受ける）: contain, contain-intrinsic-inline-size, contain-intrinsic-block-size, contain-intrinsic-size, container-name, anchor-name, position-anchor, position-area, position-try-fallbacks, position-try, container, content, quotes, counter-reset, counter-increment, counter-set, src, scroll-behavior, transition-property, transition-timing-function, transition, animation-name, animation-timing-function, animation-iteration-count, animation-direction, animation-fill-mode, animation-play-state, animation。</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public abstract class OtherProperties extends TextProperties {
@@ -96,6 +96,8 @@ public abstract class OtherProperties extends TextProperties {
     public static Declaration animationDirection(Raw v) { return d("animation-direction", v); }
     // animation-fill-mode
     public static Declaration animationFillMode(Raw v) { return d("animation-fill-mode", v); }
+    // animation-play-state
+    public static Declaration animationPlayState(Raw v) { return d("animation-play-state", v); }
     // animation（ショートハンド）
     public static Declaration animation(Raw v) { return d("animation", v); }
 }

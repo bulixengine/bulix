@@ -83,11 +83,15 @@ public final class MotionCurve {
     private final AnimationTiming anim;
     private final Object animSource;
     private final long animStartTime;
+    /** キーフレームを止めた時刻（{@code animation-play-state: paused}）。動いていれば {@link #RUNNING}。止めている間の経過は止めた時刻の経過のまま。 */
+    private final long animPausedAt;
+    /** {@link #animPausedAt} の、止めていない印。 */
+    public static final long RUNNING = Long.MIN_VALUE;
     /** この時刻より前は動いている（遅延の間を含む。{@link #activeAt}）。動かない曲線は {@link Long#MIN_VALUE}。 */
     private final long until;
 
     private MotionCurve(Values start, Values target, long startTime, int durationMs, int delayMs, int mask, String easing,
-                        AnimationTiming anim, Object animSource, long animStartTime) {
+                        AnimationTiming anim, Object animSource, long animStartTime, long animPausedAt) {
         this.start = start;
         this.target = target;
         this.startTime = startTime;
@@ -98,9 +102,10 @@ public final class MotionCurve {
         this.anim = anim;
         this.animSource = animSource;
         this.animStartTime = animStartTime;
+        this.animPausedAt = animPausedAt;
         long end = Long.MIN_VALUE;
         if (durationMs > 0 && mask != 0 && start != target) end = startTime + delayMs + durationMs;
-        if (anim != null) {
+        if (anim != null && animPausedAt == RUNNING) { // 止めているキーフレームは動かない（値は止めた時刻のまま。holdsAfterEnd）
             double animEnd = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
                     : (double) animStartTime + anim.delayMs() + (double) Math.max(1, anim.durationMs()) * anim.iterationCount();
             end = Math.max(end, animEnd >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(animEnd));
@@ -115,10 +120,16 @@ public final class MotionCurve {
      */
     public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, String easing,
                                  AnimationTiming anim, Object animSource, long animStartTime) {
+        return of(current, target, now, durationMs, delayMs, mask, easing, anim, animSource, animStartTime, RUNNING);
+    }
+
+    /** {@link #of} の、キーフレームを時刻 {@code animPausedAt} から止めている（{@link #RUNNING} なら動いている）版。 */
+    public static MotionCurve of(Values current, Values target, long now, int durationMs, int delayMs, int mask, String easing,
+                                 AnimationTiming anim, Object animSource, long animStartTime, long animPausedAt) {
         boolean runs = durationMs > 0 && mask != 0 && current != null && !runsNothing(current, target, mask);
         if (!runs && anim == null) return null;
         return new MotionCurve(runs ? current : target, target, now, runs ? durationMs : 0, runs ? delayMs : 0, runs ? mask : 0, easing,
-                anim, animSource, animStartTime);
+                anim, animSource, animStartTime, anim != null ? animPausedAt : RUNNING);
     }
 
     private static boolean runsNothing(Values a, Values b, int mask) {
@@ -134,6 +145,19 @@ public final class MotionCurve {
     public Values valuesAt(long now) {
         float k = remaining(now);
         return k <= 0f ? target : Values.mix(start, target, 1f - k, mask);
+    }
+
+    /**
+     * 時刻 {@code now} に補間の値が効いているチャネル（{@code AnimationSpec.CH_*} の和）: 遷移の途中（遅延の間を含む）の対象と、キーフレーム
+     * {@code spec}（節の錨の解決済みの値。無ければ null）が値を出している間の、宣言されたチャネル。CSSOM の算出値（{@code getComputedStyle}）が、
+     * 止まった値の代わりに補間の値を返すプロパティを決める。
+     */
+    public int channelsAt(long now, AnimationSpec spec) {
+        int ch = remaining(now) > 0f ? mask : 0;
+        if (anim != null && spec != null && spec.animatedChannels() != 0 && !spec.frames().isEmpty()
+                && !Float.isNaN(AnimationTiming.progressPct(spec.durationMs(), spec.delayMs(), spec.iterationCount(), spec.direction(),
+                spec.fillMode(), animElapsed(now)))) ch |= spec.animatedChannels();
+        return ch;
     }
 
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */
@@ -156,14 +180,28 @@ public final class MotionCurve {
         return animSource;
     }
 
-    /** キーフレームの開始時刻。 */
+    /** キーフレームの開始時刻（止めていた間の分だけ後ろへずらした時刻）。 */
     public long animStartTime() {
         return animStartTime;
     }
 
-    /** 終わった後も目標と違う値に止まるか（キーフレームの {@code animation-fill-mode: forwards / both}）。 */
+    /** キーフレームを止めた時刻（動いていれば {@link #RUNNING}）。 */
+    public long animPausedAt() {
+        return animPausedAt;
+    }
+
+    /** 時刻 {@code now} のキーフレームの経過（止めている間は止めた時刻の経過）。 */
+    private long animElapsed(long now) {
+        return (animPausedAt != RUNNING ? animPausedAt : now) - animStartTime;
+    }
+
+    /**
+     * 動いていなくても目標と違う値に止まるか（キーフレームの {@code animation-fill-mode: forwards / both} の終わった後と、
+     * {@code animation-play-state: paused} で止めている間）。
+     */
     public boolean holdsAfterEnd() {
-        return anim != null && (anim.fillMode() == AnimationSpec.FillMode.FORWARDS || anim.fillMode() == AnimationSpec.FillMode.BOTH);
+        return anim != null && (animPausedAt != RUNNING
+                || anim.fillMode() == AnimationSpec.FillMode.FORWARDS || anim.fillMode() == AnimationSpec.FillMode.BOTH);
     }
 
     /** 目標までの残り（1 = 始点、0 = 目標。遷移が無い・終わったら 0）。 */
@@ -228,7 +266,7 @@ public final class MotionCurve {
         }
         if (anim != null && spec != null && spec.animatedChannels() != 0 && !spec.frames().isEmpty()) {
             float pct = AnimationTiming.progressPct(spec.durationMs(), spec.delayMs(), spec.iterationCount(), spec.direction(), spec.fillMode(),
-                    now - animStartTime);
+                    animElapsed(now));
             if (!Float.isNaN(pct)) {
                 List<AnimationSpec.Keyframe> frames = spec.frames(); // 進行度の順（AnimationSpec が並べる）
                 AnimationSpec.Keyframe f0 = frames.getFirst(), f1 = frames.getLast();

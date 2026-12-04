@@ -62,6 +62,7 @@ public final class UiReport {
         }
         Map<UiDiff.Layer, UiDiff.Finding> first = new EnumMap<>(UiDiff.Layer.class);
         int[] counts = new int[UiDiff.Layer.values().length];
+        Map<UiDiff.Layer, List<Long>> times = new EnumMap<>(UiDiff.Layer.class);
         List<Row> rows = new ArrayList<>();
         boolean[][] marks = new boolean[sampling.count()][UiDiff.Layer.values().length];
         IOException[] failure = new IOException[1];
@@ -70,6 +71,7 @@ public final class UiReport {
             String[] prevKey = {""};
             UiReplay.drive(new WebViewSurface[] {a, b}, script, sampling, true, (t, snaps, last, surfaces) -> {
                 Map<UiDiff.Layer, List<String>> at = UiDiff.compare(snaps[0], snaps[1], t, first, counts, last);
+                UiDiff.mark(times, t, at);
                 boolean any = false;
                 for (var e : at.entrySet()) {
                     marks[index[0]][e.getKey().ordinal()] = !e.getValue().isEmpty();
@@ -100,7 +102,7 @@ public final class UiReport {
             });
         }
         if (failure[0] != null) throw failure[0];
-        UiDiff diff = UiDiff.result(sampling, first, counts);
+        UiDiff diff = UiDiff.result(sampling, first, counts, times);
         Files.writeString(dir.resolve("index.html"), html(diff, sampling, rows, marks, refreshSeconds), StandardCharsets.UTF_8);
         return diff;
     }

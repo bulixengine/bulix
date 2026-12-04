@@ -68,15 +68,33 @@ public final class StyleAnimator {
 
     private static final class Playing {
         final AnimationTiming timing;
+        /** 開始時刻（止めていた間の分だけ後ろへずらした時刻）。 */
         final long startMs;
+        /** 止めた時刻（{@code animation-play-state: paused}）。動いていれば {@link Long#MIN_VALUE}。 */
+        final long pausedAt;
         final Map<String, List<Stop>> stops;
         final Keyframes source;
 
-        Playing(AnimationTiming timing, long startMs, Map<String, List<Stop>> stops, Keyframes source) {
+        Playing(AnimationTiming timing, long startMs, long pausedAt, Map<String, List<Stop>> stops, Keyframes source) {
             this.timing = timing;
             this.startMs = startMs;
+            this.pausedAt = pausedAt;
             this.stops = stops;
             this.source = source;
+        }
+
+        boolean paused() {
+            return pausedAt != Long.MIN_VALUE;
+        }
+
+        /** 時刻 {@code now} の経過（止めている間は止めた時刻の経過）。 */
+        long elapsed(long now) {
+            return (paused() ? pausedAt : now) - startMs;
+        }
+
+        /** 時刻 {@code now} に値が時間とともに変わるか（止めている間は変わらない）。 */
+        boolean runningAt(long now) {
+            return !paused() && timing.activeAt(now - startMs);
         }
     }
 
@@ -166,12 +184,20 @@ public final class StyleAnimator {
         Keyframes source = keyframes.get(timing.name());
         Playing current = entry.animation;
         if (current != null && current.source == source && current.timing.name().equals(timing.name())) {
-            // 同じ名前のまま。長さなどの指定の変更は反映するが、開始時刻は変えない
-            entry.animation = new Playing(timing, current.startMs, current.stops, source);
+            // 同じ名前のまま。長さなどの指定の変更は反映するが、開始時刻は変えない。止めたら止めた時刻を覚え、動かしたら止めていた分だけ
+            // 開始を後ろへずらす（CSS Animations 1 §3.10）
+            long start = current.startMs;
+            long pausedAt = current.pausedAt;
+            if (timing.paused() && !current.paused()) pausedAt = now;
+            else if (!timing.paused() && current.paused()) {
+                start += now - current.pausedAt;
+                pausedAt = Long.MIN_VALUE;
+            }
+            entry.animation = new Playing(timing, start, pausedAt, current.stops, source);
             return;
         }
         Map<String, List<Stop>> stops = stopsOf(source);
-        entry.animation = stops.isEmpty() ? null : new Playing(timing, now, stops, source);
+        entry.animation = stops.isEmpty() ? null : new Playing(timing, now, timing.paused() ? now : Long.MIN_VALUE, stops, source);
     }
 
     private static Map<String, List<Stop>> stopsOf(Keyframes source) {
@@ -203,7 +229,7 @@ public final class StyleAnimator {
             Map<String, String> out = new LinkedHashMap<>();
             Playing playing = entry.animation;
             if (playing != null) {
-                float pct = playing.timing.progressPct(now - playing.startMs);
+                float pct = playing.timing.progressPct(playing.elapsed(now));
                 if (!Float.isNaN(pct)) {
                     for (Map.Entry<String, List<Stop>> stops : playing.stops.entrySet()) {
                         String value = valueAtPct(stops.getKey(), stops.getValue(), pct, playing.timing.easing(), entry.target);
@@ -266,8 +292,10 @@ public final class StyleAnimator {
             }
             Playing playing = entry.animation;
             if (playing != null) {
-                if (playing.timing.activeAt(now - playing.startMs)) {
+                if (playing.runningAt(now)) {
                     running = true;
+                } else if (playing.paused()) {
+                    // 止めている間は値が変わらない（止めた直後の再スタイルは observe の側が要求した）
                 } else if (!entry.settledReported) {
                     entry.settledReported = true;
                     finishedNow = true;
@@ -287,7 +315,7 @@ public final class StyleAnimator {
         for (Entry entry : entries.values()) {
             if (!entry.transitions.isEmpty()) return true;
             Playing playing = entry.animation;
-            if (playing != null && playing.timing.activeAt(now - playing.startMs)) return true;
+            if (playing != null && playing.runningAt(now)) return true;
         }
         return false;
     }

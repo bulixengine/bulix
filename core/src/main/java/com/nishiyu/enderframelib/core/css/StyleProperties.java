@@ -22,15 +22,15 @@ public final class StyleProperties {
         "mix-blend-mode", "isolation", "clip-path", "backdrop-filter", "mask-image", "mask-position", "mask-size", "mask-repeat", 
         "mask-origin", "mask-clip", "mask-mode", "mask-composite", "user-select", "scroll-behavior", "transition-property", "transition-duration", 
         "transition-delay", "transition-timing-function", "transition", "animation-name", "animation-duration", "animation-delay", "animation-timing-function", "animation-iteration-count", 
-        "animation-direction", "animation-fill-mode", "animation", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", "flex-basis", 
-        "order", "justify-content", "align-content", "justify-items", "align-items", "justify-self", "align-self", "row-gap", 
-        "column-gap", "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-columns", "grid-auto-rows", "grid-auto-flow", "grid-column-start", 
-        "grid-column-end", "grid-row-start", "grid-row-end", "grid-column", "grid-row", "grid-area", "table-layout", "column-count", 
-        "column-width", "column-fill", "column-span", "column-rule-style", "column-rule-width", "appearance", "contain", "content-visibility", 
-        "contain-intrinsic-width", "contain-intrinsic-height", "container-type", "container-name", "anchor-name", "position-anchor", "position-area", "position-try-fallbacks", 
-        "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", "src", "object-fit", "break-inside", 
-        "perspective", "empty-cells", "color", "accent-color", "text-decoration", "text-shadow", "-webkit-text-stroke-width", "-webkit-text-stroke-color", 
-        "cursor", "pointer-events"
+        "animation-direction", "animation-fill-mode", "animation-play-state", "animation", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", 
+        "flex-basis", "order", "justify-content", "align-content", "justify-items", "align-items", "justify-self", "align-self", 
+        "row-gap", "column-gap", "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-columns", "grid-auto-rows", "grid-auto-flow", 
+        "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end", "grid-column", "grid-row", "grid-area", "table-layout", 
+        "column-count", "column-width", "column-fill", "column-span", "column-rule-style", "column-rule-width", "appearance", "contain", 
+        "content-visibility", "contain-intrinsic-width", "contain-intrinsic-height", "container-type", "container-name", "anchor-name", "position-anchor", "position-area", 
+        "position-try-fallbacks", "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", "src", "object-fit", 
+        "break-inside", "perspective", "empty-cells", "color", "accent-color", "text-decoration", "text-shadow", "-webkit-text-stroke-width", 
+        "-webkit-text-stroke-color", "cursor", "pointer-events"
     };
 
     private static final byte[] GROUP_BITS = initGroupBits();
@@ -167,6 +167,7 @@ public final class StyleProperties {
         b[VisualStyle.ID_animationIterationCount] = 4;
         b[VisualStyle.ID_animationDirection] = 4;
         b[VisualStyle.ID_animationFillMode] = 4;
+        b[VisualStyle.ID_animationPlayState] = 4;
         b[VisualStyle.ID_animation] = 4;
         b[FlexGridStyle.ID_flexDirection] = 8;
         b[FlexGridStyle.ID_flexWrap] = 8;
@@ -367,6 +368,7 @@ public final class StyleProperties {
             case "animation-iteration-count" -> s.visual.animationIterationCount;
             case "animation-direction" -> s.visual.animationDirection;
             case "animation-fill-mode" -> s.visual.animationFillMode;
+            case "animation-play-state" -> s.visual.animationPlayState;
             case "animation" -> s.visual.animation;
             case "flex-direction" -> s.flexGrid.flexDirection != null ? s.flexGrid.flexDirection.cssName() : null;
             case "flex-wrap" -> s.flexGrid.flexWrap != null ? s.flexGrid.flexWrap.cssName() : null;

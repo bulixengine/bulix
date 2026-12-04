@@ -391,9 +391,10 @@ public final class PropertyRegistry {
         paint("animation-iteration-count", "1", false, ValueType.LIST, false);
         paint("animation-direction", "normal", false, ValueType.LIST, false);
         paint("animation-fill-mode", "none", false, ValueType.LIST, false);
+        paint("animation-play-state", "running", false, ValueType.LIST, false); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
         shorthand("animation", Invalidation.PAINT, null,
                 "animation-name", "animation-duration", "animation-delay", "animation-timing-function",
-                "animation-iteration-count", "animation-direction", "animation-fill-mode");
+                "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state");
     }
 
     private PropertyRegistry() {}

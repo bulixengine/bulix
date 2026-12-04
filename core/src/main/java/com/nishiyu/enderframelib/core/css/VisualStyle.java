@@ -67,6 +67,7 @@ public final class VisualStyle {
     static final int ID_animationIterationCount = ComputedStyle.idOf("animation-iteration-count");
     static final int ID_animationDirection = ComputedStyle.idOf("animation-direction");
     static final int ID_animationFillMode = ComputedStyle.idOf("animation-fill-mode");
+    static final int ID_animationPlayState = ComputedStyle.idOf("animation-play-state");
     static final int ID_animation = ComputedStyle.idOf("animation");
 
     /** 宣言が 1 つも無いときの共有インスタンス（初期値だけ）。ID_* の初期化より後に置く。 */
@@ -198,6 +199,8 @@ public final class VisualStyle {
     public final String animationDirection;
     /** {@code animation-fill-mode}。 */
     public final String animationFillMode;
+    /** {@code animation-play-state}。 */
+    public final String animationPlayState;
     /** {@code animation}。 */
     public final String animation;
     /** {@code border-*-color}(bit 0..3) と {@code outline-color}(bit 4) が {@code currentcolor}/{@code invert}/未宣言か。 */
@@ -271,6 +274,7 @@ public final class VisualStyle {
         this.animationIterationCount = StyleReader.text(cs, ID_animationIterationCount);
         this.animationDirection = StyleReader.text(cs, ID_animationDirection);
         this.animationFillMode = StyleReader.text(cs, ID_animationFillMode);
+        this.animationPlayState = StyleReader.text(cs, ID_animationPlayState);
         this.animation = StyleReader.text(cs, ID_animation);
         int cc = 0;
         if (StyleReader.isCurrentColor(cs, ID_borderTopColor, false)) cc |= 1;
@@ -357,6 +361,7 @@ public final class VisualStyle {
                 && java.util.Objects.equals(animationIterationCount, o.animationIterationCount)
                 && java.util.Objects.equals(animationDirection, o.animationDirection)
                 && java.util.Objects.equals(animationFillMode, o.animationFillMode)
+                && java.util.Objects.equals(animationPlayState, o.animationPlayState)
                 && java.util.Objects.equals(animation, o.animation)
                 && currentColorMask == o.currentColorMask
                 && hasBackgroundColor == o.hasBackgroundColor
@@ -365,7 +370,7 @@ public final class VisualStyle {
 
     @Override
     public int hashCode() {
-        int h = 63;
+        int h = 64;
         h = h * 31 + Float.floatToIntBits(zIndex);
         h = h * 31 + borderTopColor;
         h = h * 31 + borderRightColor;
@@ -428,6 +433,7 @@ public final class VisualStyle {
         h = h * 31 + java.util.Objects.hashCode(animationIterationCount);
         h = h * 31 + java.util.Objects.hashCode(animationDirection);
         h = h * 31 + java.util.Objects.hashCode(animationFillMode);
+        h = h * 31 + java.util.Objects.hashCode(animationPlayState);
         h = h * 31 + java.util.Objects.hashCode(animation);
         return h;
     }

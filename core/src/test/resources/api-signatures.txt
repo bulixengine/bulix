@@ -914,8 +914,10 @@ public final record api.testing.UiCase
     public static api.testing.UiCase api.testing.UiCase.of(java.lang.String)
 public final class api.testing.UiDiff
     public boolean api.testing.UiDiff.isEmpty()
+    public api.testing.Sampling api.testing.UiDiff.sampling()
     public java.lang.String api.testing.UiDiff.report()
     public java.lang.String api.testing.UiDiff.toString()
+    public java.util.List<java.lang.Long> api.testing.UiDiff.differingAtMs(api.testing.UiDiff$Layer)
     public java.util.List<java.lang.String> api.testing.UiDiff.summary()
     public java.util.Optional<api.testing.UiDiff$Finding> api.testing.UiDiff.finding(api.testing.UiDiff$Layer)
     public static api.testing.UiDiff api.testing.UiDiff.against(api.testing.UiBaseline,api.testing.UiCase,api.testing.InputScript)
@@ -945,6 +947,30 @@ public static final enum api.testing.UiDiff$Layer
 public final class api.testing.UiReport
     public static api.testing.UiDiff api.testing.UiReport.write(java.nio.file.Path,api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling) throws java.io.IOException
     public static api.testing.UiDiff api.testing.UiReport.write(java.nio.file.Path,api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling,int) throws java.io.IOException
+public final class api.testing.UiSweep
+    public boolean api.testing.UiSweep.isEmpty()
+    public java.lang.String api.testing.UiSweep.report()
+    public java.lang.String api.testing.UiSweep.toString()
+    public java.util.List<api.testing.UiSweep$Cell> api.testing.UiSweep.cells()
+    public java.util.List<api.testing.UiSweep$Range> api.testing.UiSweep.ranges(api.testing.UiDiff$Layer...)
+    public static api.testing.UiSweep api.testing.UiSweep.between(api.testing.UiCase,api.testing.UiCase,java.util.function.LongFunction<api.testing.InputScript>,long,long,long,api.testing.Sampling)
+    public void api.testing.UiSweep.assertNone()
+    public void api.testing.UiSweep.assertPixelsUnchanged()
+public static final record api.testing.UiSweep$Cell
+    public api.testing.UiDiff api.testing.UiSweep$Cell.diff()
+    public api.testing.UiSweep$Cell(long,api.testing.UiDiff)
+    public final boolean api.testing.UiSweep$Cell.equals(java.lang.Object)
+    public final int api.testing.UiSweep$Cell.hashCode()
+    public final java.lang.String api.testing.UiSweep$Cell.toString()
+    public long api.testing.UiSweep$Cell.inputAtMs()
+public static final record api.testing.UiSweep$Range
+    public api.testing.UiSweep$Range(long,long,int)
+    public final boolean api.testing.UiSweep$Range.equals(java.lang.Object)
+    public final int api.testing.UiSweep$Range.hashCode()
+    public final java.lang.String api.testing.UiSweep$Range.toString()
+    public int api.testing.UiSweep$Range.count()
+    public long api.testing.UiSweep$Range.fromMs()
+    public long api.testing.UiSweep$Range.toMs()
 public abstract interface api.ui.Prop
     public abstract void api.ui.Prop.apply(api.dom.Element)
 public final class api.ui.RecordState<R extends java.lang.Record>
@@ -1845,6 +1871,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationFillMode(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationIterationCount(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationName(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.animationPlayState(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationTimingFunction(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.appearance(api.ui.style.Keyword$Appearance)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.breakInside(api.ui.style.Keyword$BreakInside)

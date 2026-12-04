@@ -1,0 +1,13 @@
+/* UiWatchApp の見本（Java の配線つき）: 光のボタンを押すと、200 ms 後に瞳孔が縮んで戻る（配線は EyeWiring）。
+   中のキーフレームの位置（15%）を 40% に変えて保存すると、止まった画面は同じまま、縮む速さだけが変わる。 */
+body { margin: 0; font: 16px sans-serif; background: #fff; }
+#eye { position: absolute; left: 60px; top: 40px; width: 280px; height: 180px; border-radius: 50%; background: #f4f1ea; border: 2px solid #333; overflow: hidden; }
+#iris { position: absolute; left: 80px; top: 30px; width: 120px; height: 120px; border-radius: 50%; background: #4a7; }
+#pupil { position: absolute; left: 30px; top: 30px; width: 60px; height: 60px; border-radius: 50%; background: #111; }
+#pupil.react { animation: reflex 1000ms ease-out; }
+@keyframes reflex {
+  0%   { transform: scale(1); }
+  15%  { transform: scale(.5); }
+  100% { transform: scale(1); }
+}
+#light { position: absolute; left: 60px; top: 250px; width: 120px; height: 40px; }

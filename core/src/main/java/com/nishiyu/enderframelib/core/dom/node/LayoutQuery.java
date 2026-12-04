@@ -69,6 +69,18 @@ public interface LayoutQuery {
         return m == null ? null : new float[] {m.x(), m.y(), m.w(), m.h()};
     }
 
+    /**
+     * 補間の途中の値（描画の側で補間するプロパティ: 変形・不透明度・文字色・背景色）。{@code channels} は値が効いているチャネル
+     * （{@code AnimationSpec.CH_*} の和）で、変形は姿勢（平行移動 px・拡大・回転と傾斜の度）、色は ARGB。
+     */
+    record Moving(int channels, float opacity, float tx, float ty, float sx, float sy, float rotateDeg, float skewDeg, int color, int bgColor) { }
+
+    /** 節 {@code node} の今の補間の途中の値（{@code getComputedStyle} が算出値に重ねる）。動いていなければ null。 */
+    @Nullable
+    default Moving moving(HtmlNode node) {
+        return null;
+    }
+
     float scrollLeft(HtmlNode node);
 
     float scrollTop(HtmlNode node);

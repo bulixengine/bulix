@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.demo;
 
+import com.nishiyu.enderframelib.api.WebViewSurface;
 import com.nishiyu.enderframelib.api.testing.InputScript;
 import com.nishiyu.enderframelib.api.testing.Sampling;
 import com.nishiyu.enderframelib.api.testing.UiCase;
@@ -12,19 +13,22 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * 保存ごとの前後の比較の本体（監視は {@link UiWatchApp}。エンジンの外の開発用の道具で、コアは時刻とファイルを読まない）。
  * フォルダの HTML・CSS を「比べる元」として覚え（{@link #rebase}）、{@link #check} のたびに今のファイルと台本どおりに流して比べ、
- * {@link UiReport} の報告を書く。{@code <link rel="stylesheet" href>} はフォルダの CSS を埋め込んで比べる（元と今で別の中身にするため）。
+ * {@link UiReport} の報告を書く。振る舞いを Java で書く頁は、配線（開いた直後に 1 回呼ぶ。{@link UiCase#setup}）を台本の {@code wire} か
+ * コンストラクタで渡す（配線は起動時のクラスのまま。保存で比べ直すのは HTML・CSS・台本）。{@code <link rel="stylesheet" href>} はフォルダの CSS を埋め込んで比べる（元と今で別の中身にするため）。
  *
  * <p>台本（{@code *.script}。1 行 1 つ、{@code #} から後は注釈）:</p>
  * <pre>
  * sampling 50 2500          標本の間隔と終わり（ms）
  * size 800 600              面の大きさ（CSS px）
  * font TestFont font.ttf    書体を渡す（CSS の font-family の名前と、フォルダからのパス。OS をまたいで同じ画素にする）
+ * wire com.example.Wiring   Java の配線（{@code Consumer<WebViewSurface>} を実装し、引数の無い公開のコンストラクタを持つクラス。クラスパスから読む）
  * 200 move 140 100          時刻 ms・操作（move x y / click x y / wheel x y notches / key glfwKey / type 文字）
  * </pre>
  */
@@ -42,9 +46,18 @@ public final class UiWatch {
     private Map<String, String> baseline = Map.of();
 
     /** 台本の読み取り結果。 */
-    record Plan(InputScript script, Sampling sampling, int width, int height, String fontFamily, Path fontFile) {}
+    record Plan(InputScript script, Sampling sampling, int width, int height, String fontFamily, Path fontFile, String wiring) {}
+
+    /** コンストラクタで渡した配線（無ければ null。台本の {@code wire} より先）。 */
+    private final Consumer<WebViewSurface> wiring;
 
     public UiWatch(Path dir, String page, String scriptFile, Path out, int refreshSeconds) throws IOException {
+        this(dir, page, scriptFile, out, refreshSeconds, null);
+    }
+
+    /** @param wiring 両方の版に同じく掛ける Java の配線（無ければ null） */
+    public UiWatch(Path dir, String page, String scriptFile, Path out, int refreshSeconds, Consumer<WebViewSurface> wiring) throws IOException {
+        this.wiring = wiring;
         this.dir = dir;
         this.page = page;
         this.scriptFile = scriptFile;
@@ -80,7 +93,19 @@ public final class UiWatch {
         String html = texts.get(page);
         if (html == null) throw new IllegalStateException("頁が無い: " + dir.resolve(page));
         UiCase c = UiCase.of(inlineStyles(html, texts)).size(plan.width(), plan.height());
+        Consumer<WebViewSurface> wire = wiring != null ? wiring : plan.wiring() != null ? load(plan.wiring()) : null;
+        if (wire != null) c = c.setup(wire);
         return plan.fontFile() != null ? c.font(plan.fontFamily(), plan.fontFile()) : c;
+    }
+
+    /** 台本の {@code wire} のクラスを作る。 */
+    @SuppressWarnings("unchecked")
+    private static Consumer<WebViewSurface> load(String className) {
+        try {
+            return (Consumer<WebViewSurface>) Class.forName(className).getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            throw new IllegalStateException("配線のクラスを作れない: " + className, e);
+        }
     }
 
     /** {@code <link rel="stylesheet" href="x.css">} を、フォルダの {@code x.css} の中身の {@code <style>} に置き換える。 */
@@ -115,6 +140,7 @@ public final class UiWatch {
         int w = 800, h = 600;
         String family = null;
         Path font = null;
+        String wiring = null;
         List<String> lines = text.lines().toList();
         for (int n = 0; n < lines.size(); n++) {
             String line = lines.get(n).replaceAll("#.*", "").strip();
@@ -131,6 +157,7 @@ public final class UiWatch {
                         family = f[1];
                         font = dir.resolve(f[2]);
                     }
+                    case "wire" -> wiring = f[1];
                     default -> {
                         long t = Long.parseLong(f[0]);
                         script = switch (f[1]) {
@@ -147,6 +174,6 @@ public final class UiWatch {
                 throw new IllegalArgumentException("台本の " + (n + 1) + " 行目を読めない: " + lines.get(n), e);
             }
         }
-        return new Plan(script, sampling, w, h, family, font);
+        return new Plan(script, sampling, w, h, family, font, wiring);
     }
 }
