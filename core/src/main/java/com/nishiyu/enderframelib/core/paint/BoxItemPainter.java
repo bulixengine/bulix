@@ -2,9 +2,9 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TransformOrigin;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
@@ -20,12 +20,10 @@ import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
-import static com.nishiyu.enderframelib.core.paint.BoxAnimation.parseOriginProp;
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.parseTransitionSpec;
 import static com.nishiyu.enderframelib.core.paint.ControlPainter.isPlainRange;
 import static com.nishiyu.enderframelib.core.paint.ControlPainter.isPlainToggle;
@@ -244,9 +242,9 @@ final class BoxItemPainter {
         if (tr.length > 5 && tr[5] != 0f) anchorEvents.skew(tr[5]);
         applyTransitionEvents(anchorEvents, transSpec);
         if (st.visual.transformOrigin != null) {
-            List<String> parts = CssSyntax.words(st.visual.transformOrigin.toLowerCase(Locale.ROOT));
-            if (parts.size() > 0) ox = parseOriginProp(parts.get(0), box.w, st.inherited.fontSize, st.inherited.rootFontSizePx);
-            if (parts.size() > 1) oy = parseOriginProp(parts.get(1), box.h, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            float[] origin = TransformOrigin.fractions(st.visual.transformOrigin, box.w, box.h, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            ox = origin[0];
+            oy = origin[1];
         }
 
         // 算出済みの font-size をそのまま運ぶ。描画側は書体の em からの倍率に直す。

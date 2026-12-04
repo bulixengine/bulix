@@ -45,44 +45,6 @@ final class BoxAnimation {
             "ease", "linear", "ease-in", "ease-out", "ease-in-out"
     );
 
-    /**
-     * {@code transform-origin} の 1 語を、箱の寸法（{@code size}）に対する割合にする。キーワード・割合・長さ（{@code 0} / {@code px} / {@code em} /
-     * {@code rem}）を読む。以前は長さを読めず、{@code transform-origin: 0 0} が中心（50%）になっていた。
-     */
-    static float parseOriginProp(String p, float size, float fontPx, float rootFontPx) {
-        float length = Float.NaN;
-        if ("0".equals(p)) length = 0f;
-        else if (p.endsWith("rem")) length = originNumber(p, 3) * rootFontPx;
-        else if (p.endsWith("em")) length = originNumber(p, 2) * fontPx;
-        else if (p.endsWith("px")) length = originNumber(p, 2);
-        if (!Float.isNaN(length)) return size > 0 ? length / size : 0f;
-        return parseOriginProp(p);
-    }
-
-    private static float originNumber(String p, int unitLength) {
-        try {
-            return Float.parseFloat(p.substring(0, p.length() - unitLength));
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
-    }
-
-    static float parseOriginProp(String p) {
-        return switch (p) {
-            case "left", "top" -> 0.0f;
-            case "right", "bottom" -> 1.0f;
-            case "center" -> 0.5f;
-            default -> {
-                if (p.endsWith("%")) {
-                    try {
-                        yield Float.parseFloat(p.substring(0, p.length() - 1)) / 100f;
-                    } catch (NumberFormatException ignored) {}
-                }
-                yield 0.5f;
-            }
-        };
-    }
-
     /** {@code transform} の値を {@code {tx, ty, sx, sy, rot}} にする（既定値は無指定のチャネル用）。 */
     static float[] parseTransformProps(String t, float boxW, float boxH, float defTx, float defTy, float defSx, float defSy, float defRot) {
         if (t == null || t.isEmpty()) return new float[]{defTx, defTy, defSx, defSy, defRot, 0f};

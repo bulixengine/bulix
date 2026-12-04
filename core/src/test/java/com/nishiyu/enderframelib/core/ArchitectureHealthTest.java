@@ -357,6 +357,7 @@ class ArchitectureHealthTest {
         // M5-10: 継承し直しの手がかり（親の継承する値だけが変わった要素は継承する群だけを作り直す）
         out.add(main + "core/css/InheritanceRecipe.java");
         out.add(main + "core/css/StyleMotionLog.java"); // M3d-6
+        out.add(main + "core/css/TransformOrigin.java"); // P8: キーワードの軸（transform-origin: top）
         // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
         out.add(main + "core/kernel/gpu/GpuRecords.java");
         out.add(main + "core/paint/gpu/GpuRecordStore.java");
