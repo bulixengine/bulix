@@ -1,13 +1,11 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.DomValues;
-import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TransformOrigin;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
 
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -50,46 +48,12 @@ public record Transform2D(
             rotateDeg = trs[4];
             skewDeg = trs[5];
         }
-        float ox = 0.5f, oy = 0.5f;
-        if (v.transformOrigin != null) {
-            List<String> parts = CssSyntax.words(v.transformOrigin.toLowerCase(Locale.ROOT));
-            if (!parts.isEmpty()) ox = parseOriginProp(parts.get(0), w, st.inherited.fontSize, st.inherited.rootFontSizePx);
-            if (parts.size() > 1) oy = parseOriginProp(parts.get(1), h, st.inherited.fontSize, st.inherited.rootFontSizePx);
-        }
+        float[] origin = TransformOrigin.fractions(v.transformOrigin, w, h, st.inherited.fontSize, st.inherited.rootFontSizePx);
+        float ox = origin[0], oy = origin[1];
         if (tx == 0f && ty == 0f && sx == 1f && sy == 1f && rotateDeg == 0f && skewDeg == 0f && ox == 0.5f && oy == 0.5f) {
             return null;
         }
         return new Transform2D(tx, ty, sx, sy, rotateDeg, skewDeg, ox, oy);
-    }
-
-    private static float parseOriginProp(String p, float size, float fontPx, float rootFontPx) {
-        float length = Float.NaN;
-        if ("0".equals(p)) length = 0f;
-        else if (p.endsWith("rem")) length = originNumber(p, 3) * rootFontPx;
-        else if (p.endsWith("em")) length = originNumber(p, 2) * fontPx;
-        else if (p.endsWith("px")) length = originNumber(p, 2);
-        if (!Float.isNaN(length)) return size > 0 ? length / size : 0f;
-        return switch (p) {
-            case "left", "top" -> 0.0f;
-            case "right", "bottom" -> 1.0f;
-            case "center" -> 0.5f;
-            default -> {
-                if (p.endsWith("%")) {
-                    try {
-                        yield Float.parseFloat(p.substring(0, p.length() - 1)) / 100f;
-                    } catch (NumberFormatException ignored) { /* 既定の中心 */ }
-                }
-                yield 0.5f;
-            }
-        };
-    }
-
-    private static float originNumber(String p, int unitLength) {
-        try {
-            return Float.parseFloat(p.substring(0, p.length() - unitLength));
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
     }
 
     private static float parseFloatAttr(Map<String, String> map, String key, float fallback) {
