@@ -20,7 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Enter で今の版を比べる元にし、{@code q} で終わる。エンジンの外の開発用の道具で、アプリの実行には関わらない。
  * <pre>
  *   ./gradlew :core:runUiWatch -PuiWatch.args="core/demo/resources/uiwatch card.html card.script build/ui-watch"
+ *   .\gradlew.bat :core:runUiWatch "-PuiWatch.args=core/demo/resources/uiwatch card.html card.script build/ui-watch"   # PowerShell
  * </pre>
+ * PowerShell は引用の外の {@code -P名前.名前} を点で切るので、{@code -P} から全体を引用する。
  */
 public final class UiWatchApp {
     private UiWatchApp() {}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Easing and pause control</title>
+<style>
+  body { margin: 0; font: 15px sans-serif; background: #fff; color: #111; }
+  header { position: absolute; left: 0; top: 0; right: 0; height: 52px; padding: 14px 24px; box-sizing: border-box; background: #1f2937; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  .col { position: absolute; top: 76px; width: 300px; }
+  #colA { left: 40px; }
+  #colB { left: 400px; }
+  .col h2 { margin: 0 0 8px; font-size: 15px; }
+  .col code { display: block; font-size: 12px; color: #555; line-height: 17px; }
+  .eye { position: relative; width: 280px; height: 180px; margin-top: 10px; border-radius: 50%; background: #f4f1ea; border: 2px solid #333; overflow: hidden; }
+  .iris { position: absolute; left: 80px; top: 30px; width: 120px; height: 120px; border-radius: 50%; background: #4a7; }
+  .pupil { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; border-radius: 50%; background: #111; }
+  #pupilA.react { animation: reflex 3000ms ease-out; }
+  #pupilB.react { animation: reflex 3000ms ease-in; }
+  @keyframes reflex {
+    0%   { transform: scale(1); }
+    10%  { transform: scale(.3); }
+    100% { transform: scale(1); }
+  }
+  .lid { position: absolute; left: 0; top: 0; width: 280px; height: 180px; background: #c96; transform: scaleY(0); transform-origin: top; animation: blink 2s infinite; }
+  @keyframes blink {
+    0%, 94% { transform: scaleY(0); }
+    97%     { transform: scaleY(1); }
+    100%    { transform: scaleY(0); }
+  }
+  /* A: the pause rule covers the pupil and the lid. B: the pupil is left out, so only the lid stops. */
+  #eyeA.held .pupil, #eyeA.held .lid { animation-play-state: paused; }
+  #eyeB.held .lid { animation-play-state: paused; }
+  .state { margin-top: 10px; font: 13px monospace; white-space: pre; height: 40px; }
+  .state.paused { color: #b45309; }
+  #controls { position: absolute; left: 40px; top: 400px; }
+  #controls button { width: 140px; height: 40px; margin-right: 12px; font-size: 15px; }
+  #note { position: absolute; left: 40px; top: 456px; width: 680px; font-size: 13px; color: #444; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header><h1>Easing and pause control — both eyes share one clock</h1></header>
+<div class="col" id="colA">
+  <h2>A: ease-out, pupil and lid pause</h2>
+  <code>#pupilA.react { animation: reflex 3s ease-out }</code>
+  <code>#eyeA.held .pupil, #eyeA.held .lid { paused }</code>
+  <div class="eye" id="eyeA"><div class="iris"><div class="pupil" id="pupilA"></div></div><div class="lid"></div></div>
+  <div class="state" id="stateA"></div>
+</div>
+<div class="col" id="colB">
+  <h2>B: ease-in, only the lid pauses</h2>
+  <code>#pupilB.react { animation: reflex 3s ease-in }</code>
+  <code>#eyeB.held .lid { paused }</code>
+  <div class="eye" id="eyeB"><div class="iris"><div class="pupil" id="pupilB"></div></div><div class="lid"></div></div>
+  <div class="state" id="stateB"></div>
+</div>
+<div id="controls">
+  <button id="light">Light</button><button id="hold">Pause</button><button id="script">Run script</button>
+</div>
+<div id="note">Light: 200 ms later both pupils constrict to 0.3 of their size in 0.3 s and reopen over 2.7 s, on the same keyframes but
+different easing: A (ease-out) moves fast at the start of each step and settles slowly; B (ease-in) starts slowly and speeds up, so it lags behind A
+and then catches up. Pause stops A's pupil and lid, but only B's lid. Run script: Light at 0 ms, Pause at 1000 ms, Resume at 2500 ms.</div>
+</body>
+</html>
