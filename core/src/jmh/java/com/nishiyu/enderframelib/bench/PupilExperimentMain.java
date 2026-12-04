@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.api.dom.Document;
 import com.nishiyu.enderframelib.api.testing.InputScript;
 import com.nishiyu.enderframelib.api.testing.Sampling;
 import com.nishiyu.enderframelib.api.testing.UiDiff;
+import com.nishiyu.enderframelib.api.testing.UiSweep;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -30,6 +31,8 @@ import java.util.concurrent.Future;
  *   <li>{@code marks <dir>}: 中心の例（base と motion・31 標本）と評価の台本（4 つの版・51 標本）の報告を {@code <dir>/<版>} に書き、層ごと・標本ごとの差の有無を
  *       {@code MARKS <台本> <版> <層> 0101…} の行で、報告の文を {@code REPORT} の後に出す（図 4・図 5 のデータ）</li>
  *   <li>{@code resolve <刻み,…> <版,…>}: 中心の例の台本で base と各版を刻みごとに {@link UiDiff} で比べ、層ごとの最初の差の時刻と標本の数を出す</li>
+ *   <li>{@code hold <刻み,…>}: 止めるボタンの台本（{@link PupilScenario#holdScript}）で hold と holdbug、hold どうしを刻みごとに比べ、50 ms おきの
+ *       瞳孔の拡大率（{@code CURVE} 行）を出す。{@code det hold …} は hold の版の軌跡の分かれ方</li>
  * </ul>
  */
 public final class PupilExperimentMain {
@@ -42,7 +45,9 @@ public final class PupilExperimentMain {
             case "det" -> det(args[1], Integer.parseInt(args[2]), Integer.parseInt(args[3]), Integer.parseInt(args[4]),
                     Integer.parseInt(args[5]), Integer.parseInt(args[6]));
             case "resolve" -> resolve(args[1].split(","), args[2].split(","));
+            case "hold" -> hold(args[1].split(","));
             case "marks" -> marks(java.nio.file.Path.of(args[1]));
+            case "sweep" -> sweep(args[1], Long.parseLong(args[2]), Long.parseLong(args[3]), Long.parseLong(args[4]), Integer.parseInt(args[5]));
             default -> throw new IllegalArgumentException(args[0]);
         }
         System.exit(0);
@@ -62,6 +67,37 @@ public final class PupilExperimentMain {
             StringBuilder sb = new StringBuilder().append((long) i * stepMs);
             for (List<String> c : cols) sb.append(',').append(c.get(i));
             System.out.println(sb);
+        }
+    }
+
+    // ---- sweep ----
+
+    /**
+     * 入力の時刻の掃引（光を消す時刻を from〜to ms・step ms おき。標本は sampleStep ms おき・0〜2500 ms）: base と版、base どうし（空のはず）を流し、
+     * 違いが出た入力の時刻の範囲・かかった時間と、入力の時刻ごとの層の印（MAP 行。図の元）を出す。
+     */
+    private static void sweep(String variant, long from, long to, long step, int sampleStep) {
+        Sampling s = Sampling.every(sampleStep, 2500);
+        UiSweep.between(PupilScenario.uiCase("base"), PupilScenario.uiCase(variant), PupilScenario::toggleScript, from, from + 23 * step, step, s); // 温める
+        for (String v : List.of(variant, "base")) {
+            long t0 = System.nanoTime();
+            UiSweep sw = UiSweep.between(PupilScenario.uiCase("base"), PupilScenario.uiCase(v), PupilScenario::toggleScript, from, to, step, s);
+            double wall = (System.nanoTime() - t0) / 1e6;
+            StringBuilder ranges = new StringBuilder();
+            for (UiSweep.Range r : sw.ranges(UiDiff.Layer.PIXELS)) ranges.append(ranges.isEmpty() ? "" : ",").append('"').append(r.fromMs()).append('-').append(r.toMs()).append('"');
+            long differing = sw.cells().stream().filter(c -> !c.diff().isEmpty()).count();
+            System.out.printf(Locale.ROOT, "RESULT {\"sweep\":\"base-vs-%s\",\"inputTimes\":%d,\"samplesEach\":%d,\"differing\":%d,\"pixelRanges\":[%s],\"wallMs\":%.0f,\"threads\":%d}%n",
+                    v, sw.cells().size(), s.count(), differing, ranges, wall, Runtime.getRuntime().availableProcessors());
+            if (v.equals("base")) continue;
+            for (UiSweep.Cell c : sw.cells()) {
+                StringBuilder sb = new StringBuilder("MAP ").append(c.inputAtMs());
+                for (UiDiff.Layer layer : List.of(UiDiff.Layer.STYLE, UiDiff.Layer.GEOMETRY, UiDiff.Layer.PIXELS)) {
+                    List<Long> t = c.diff().differingAtMs(layer);
+                    sb.append(' ').append(layer).append(' ').append(t.isEmpty() ? "-" : t.get(0) + ".." + t.get(t.size() - 1) + "x" + t.size());
+                }
+                System.out.println(sb);
+            }
+            System.out.println("REPORT\n" + sw.report());
         }
     }
 
@@ -97,9 +133,14 @@ public final class PupilExperimentMain {
     // ---- det ----
 
     private static void det(String which, int stepMs, int endMs, int runs, int threads, int burners) throws Exception {
-        InputScript script = "central".equals(which) ? PupilScenario.centralScript() : PupilScenario.evalScript();
+        InputScript script = switch (which) {
+            case "central" -> PupilScenario.centralScript();
+            case "hold" -> PupilScenario.holdScript();
+            default -> PupilScenario.evalScript();
+        };
+        String variant = "hold".equals(which) ? "hold" : "base";
         Sampling s = sampling(stepMs, endMs);
-        trajectory("base", script, s, true); // 温める
+        trajectory(variant, script, s, true); // 温める
         List<Thread> burn = new ArrayList<>();
         for (int i = 0; i < burners; i++) {
             Thread t = new Thread(() -> { long x = 0; while (!Thread.currentThread().isInterrupted()) x += x * 31 + 7; });
@@ -110,7 +151,7 @@ public final class PupilExperimentMain {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         List<Future<Trajectory>> fs = new ArrayList<>();
         long t0 = System.nanoTime();
-        for (int i = 0; i < runs; i++) fs.add(pool.submit(() -> trajectory("base", script, s, true)));
+        for (int i = 0; i < runs; i++) fs.add(pool.submit(() -> trajectory(variant, script, s, true)));
         Map<String, Integer> groups = new LinkedHashMap<>();
         for (Future<Trajectory> f : fs) groups.merge(f.get().key(), 1, Integer::sum);
         double ms = (System.nanoTime() - t0) / 1e6;
@@ -163,6 +204,31 @@ public final class PupilExperimentMain {
         }
     }
 
+    // ---- hold ----
+
+    private static void hold(String[] steps) {
+        InputScript script = PupilScenario.holdScript();
+        for (String st : steps) {
+            int step = Integer.parseInt(st);
+            Sampling s = sampling(step, 2500);
+            for (String v : List.of("holdbug", "hold")) {
+                UiDiff d = UiDiff.between(PupilScenario.uiCase("hold"), PupilScenario.uiCase(v), script, s);
+                StringBuilder sb = new StringBuilder();
+                for (UiDiff.Layer layer : UiDiff.Layer.values()) {
+                    var f = d.finding(layer);
+                    sb.append(sb.isEmpty() ? "" : ",").append('"').append(layer.name()).append("\":")
+                            .append(f.map(x -> "{\"first\":" + x.firstAtMs() + ",\"samples\":" + x.samples() + "}").orElse("null"));
+                }
+                System.out.printf(Locale.ROOT, "RESULT {\"stepMs\":%d,\"compare\":\"hold-vs-%s\",\"samples\":%d,%s}%n", step, v, s.count(), sb);
+                if (step == 50 && v.equals("holdbug")) System.out.println("REPORT\n" + d.report());
+            }
+        }
+        List<String> a = trajectory("hold", script, sampling(50, 2500), false).pupil();
+        List<String> b = trajectory("holdbug", script, sampling(50, 2500), false).pupil();
+        System.out.println("CURVE t,hold,holdbug");
+        for (int i = 0; i < a.size(); i++) System.out.println("CURVE " + (i * 50) + "," + a.get(i) + "," + b.get(i));
+    }
+
     // ---- 1 回の再生 ----
 
     private static String rect(DOMRect r) {
@@ -178,7 +244,7 @@ public final class PupilExperimentMain {
         List<String> pupil = new ArrayList<>();
         long h = 0xcbf29ce484222325L;
         try (WebViewSurface s = EnderEngine.html(v.html()).size(800, 600).systemFonts(false).clearColor(0xFFFFFFFF).manualTime().build()) {
-            PupilScenario.wire(s, v.latencyMs());
+            PupilScenario.wire(s, v.latencyMs(), v.cancels());
             Document dom = s.dom();
             int next = 0;
             for (long t = 0; t <= sampling.endMs(); t += sampling.stepMs()) {

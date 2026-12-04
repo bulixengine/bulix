@@ -23,6 +23,7 @@ public final class AnimationParser {
             "ease", "linear", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end");
     private static final Set<String> DIRECTIONS = Set.of("normal", "reverse", "alternate", "alternate-reverse");
     private static final Set<String> FILL_MODES = Set.of("forwards", "backwards", "both");
+    private static final Set<String> PLAY_STATES = Set.of("running", "paused");
 
     /**
      * 算出スタイルの {@code animation} ショートハンドと各ロングハンドを読む。
@@ -40,6 +41,7 @@ public final class AnimationParser {
         String direction = "normal";
         String fill = "none";
         String easing = EasingFunction.DEFAULT_EASING;
+        boolean paused = false;
 
         if (shorthand != null && !"none".equalsIgnoreCase(shorthand.trim())) {
             int times = 0;
@@ -56,6 +58,8 @@ public final class AnimationParser {
                     direction = lower;
                 } else if (FILL_MODES.contains(lower)) {
                     fill = lower;
+                } else if (PLAY_STATES.contains(lower)) {
+                    paused = lower.equals("paused");
                 } else if (isEasing(lower)) {
                     easing = lower;
                 } else if (knownKeyframes.test(word)) {
@@ -98,8 +102,10 @@ public final class AnimationParser {
         if (fillProp != null && !fillProp.isBlank()) fill = fillProp.trim().toLowerCase(Locale.ROOT);
         String timing = r.animationTimingFunction;
         if (timing != null && !timing.isBlank()) easing = timing.trim();
+        String playProp = r.animationPlayState;
+        if (playProp != null && !playProp.isBlank()) paused = playProp.trim().equalsIgnoreCase("paused");
 
-        return AnimationTiming.of(name, duration, delay, iterations, direction, fill, easing);
+        return AnimationTiming.of(name, duration, delay, iterations, direction, fill, easing, paused);
     }
 
     /**

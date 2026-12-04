@@ -5,6 +5,8 @@ import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.CssNumbers;
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.LayoutQuery;
@@ -21,7 +23,11 @@ import java.util.Locale;
  *
  * <p>列挙（{@code length}・{@code item}）は対応する全部のロングハンドを名前の順に並べ、続けてカスタムプロパティ
  * （CSSOM §6.7.2: 算出スタイルの宣言は宣言の有無に依らない）。誰も指定していないロングハンドは初期値を返し、
- * {@code transition-*} は {@code transition} の一括指定と各ロングハンドを合わせた組から求める。</p>
+ * {@code transition-*}・{@code animation-*} は一括指定と各ロングハンドを合わせた組から求める。</p>
+ *
+ * <p>補間の途中（遷移・キーフレーム）の要素は、描画の側で補間するプロパティ（{@code transform}・{@code opacity}・{@code color}・
+ * {@code background-color}）もその時刻の値を返す（CSS Animations 1 §3・CSS Transitions 1 §2 の算出値。変形は {@code matrix(…)}）。値は
+ * 境界の矩形と同じ曲線・同じ時刻（{@link LayoutQuery#moving}）。</p>
  */
 final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
@@ -35,11 +41,17 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     private List<AnimationTiming.Transition> lazyTransitions;
     @Nullable
     private final LayoutQuery.BoxMetrics box;
+    @Nullable
+    private final LayoutQuery.Moving moving;
+    @Nullable
+    private AnimationTiming lazyAnimation;
+    private boolean animationRead;
 
-    ComputedStyleDeclaration(@Nullable ComputedStyle style, @Nullable LayoutQuery.BoxMetrics box) {
+    ComputedStyleDeclaration(@Nullable ComputedStyle style, @Nullable LayoutQuery.BoxMetrics box, @Nullable LayoutQuery.Moving moving) {
         this.computed = style;
         this.style = style != null ? style.typed() : null;
         this.box = box;
+        this.moving = style != null ? moving : null;
     }
 
     /** 列挙する名前: 対応する全部のロングハンド（名前の順）と、カスタムプロパティ（宣言の順）。 */
@@ -94,9 +106,17 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             if (used != null) return used;
         }
         if (style == null) return "";
+        if (moving != null) {
+            String m = movingValue(name);
+            if (m != null) return m;
+        }
         if (name.startsWith("transition-")) {
             String t = transitionLonghand(name);
             if (t != null) return t;
+        }
+        if (name.startsWith("animation-")) {
+            String a = animationLonghand(name);
+            if (a != null) return a;
         }
         String value = style.cssomProperty(name);
         if (value != null && !value.isEmpty()) return value;
@@ -131,6 +151,77 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             }
         }
         return sb.toString();
+    }
+
+    /** 補間の途中の値（効いているチャネルのプロパティだけ。ほかは null）。 */
+    @Nullable
+    private String movingValue(String name) {
+        int ch = moving.channels();
+        switch (name) {
+            case "opacity" -> {
+                return (ch & AnimationSpec.CH_OPACITY) != 0 ? CssNumbers.trimmed(Math.clamp(moving.opacity(), 0f, 1f), 6) : null;
+            }
+            case "color" -> {
+                return (ch & AnimationSpec.CH_COLOR) != 0 ? rgb(moving.color()) : null;
+            }
+            case "background-color" -> {
+                return (ch & AnimationSpec.CH_BG_COLOR) != 0 ? rgb(moving.bgColor()) : null;
+            }
+            case "transform" -> {
+                // 姿勢は transform と個別の変形（translate・rotate・scale）を合わせた値: 個別の変形があるときは分けられないので止まった値のまま
+                if ((ch & AnimationSpec.CH_TRANSFORM) == 0 || has(style.visual.translate) || has(style.visual.rotate) || has(style.visual.scale)) return null;
+                return matrix();
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    private static boolean has(@Nullable String v) {
+        return v != null && !v.isEmpty() && !"none".equalsIgnoreCase(v);
+    }
+
+    /** 姿勢（拡大 → 傾斜 → 回転 → 平行移動。{@code TransformTree#forward} と同じ順）の {@code matrix(a, b, c, d, e, f)}。 */
+    private String matrix() {
+        double rad = Math.toRadians(moving.rotateDeg()), cos = Math.cos(rad), sin = Math.sin(rad), tan = Math.tan(Math.toRadians(moving.skewDeg()));
+        double sx = moving.sx(), sy = moving.sy();
+        double[] m = {cos * sx, sin * sx, cos * tan * sy - sin * sy, sin * tan * sy + cos * sy, moving.tx(), moving.ty()};
+        StringBuilder sb = new StringBuilder("matrix(");
+        for (int i = 0; i < m.length; i++) sb.append(i == 0 ? "" : ", ").append(CssNumbers.trimmed(Math.abs(m[i]) < 5e-7 ? 0d : m[i], 6));
+        return sb.append(')').toString();
+    }
+
+    /** {@code animation-*} の算出値: 一括指定と各ロングハンドを合わせた 1 組（名前が無い・{@code none} なら null で初期値）。 */
+    @Nullable
+    private String animationLonghand(String name) {
+        if (computed == null) return null;
+        if (!animationRead) {
+            animationRead = true;
+            lazyAnimation = AnimationParser.parse(computed, word -> !isNumber(word)); // 名前は @keyframes の有無に依らない
+        }
+        AnimationTiming a = lazyAnimation;
+        if (a == null) return null;
+        return switch (name) {
+            case "animation-name" -> a.name();
+            case "animation-duration" -> seconds(a.durationMs());
+            case "animation-delay" -> seconds(a.delayMs());
+            case "animation-timing-function" -> a.easing();
+            case "animation-iteration-count" -> Float.isInfinite(a.iterationCount()) ? "infinite" : CssNumbers.trimmed(a.iterationCount(), 4);
+            case "animation-direction" -> a.direction().name().toLowerCase(Locale.ROOT).replace('_', '-');
+            case "animation-fill-mode" -> a.fillMode().name().toLowerCase(Locale.ROOT).replace('_', '-');
+            case "animation-play-state" -> a.paused() ? "paused" : "running";
+            default -> null;
+        };
+    }
+
+    private static boolean isNumber(String word) {
+        try {
+            Float.parseFloat(word);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** 色の算出値の表記（{@code rgb(r, g, b)}、半透明なら {@code rgba(…)}。StyleProperties の生成物と同じ書き方）。 */

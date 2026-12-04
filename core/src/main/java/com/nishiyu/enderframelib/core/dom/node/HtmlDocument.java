@@ -211,7 +211,8 @@ public class HtmlDocument extends HtmlNode implements Document {
     @Override
     public CSSStyleDeclaration getComputedStyle(Element element) {
         HtmlNode node = element instanceof HtmlNode n ? n : null;
-        return interactionState.computedStyle(node, node != null && layoutQuery != null ? layoutQuery.metrics(node) : null);
+        boolean laidOut = node != null && layoutQuery != null;
+        return interactionState.computedStyle(node, laidOut ? layoutQuery.metrics(node) : null, laidOut ? layoutQuery.moving(node) : null);
     }
 
     @Override

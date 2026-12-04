@@ -12,6 +12,10 @@ const PUPIL=process.env.PAGE==='pupil';
 const PAGE=fs.readFileSync(path.join(__dirname,PUPIL?'pupil.html':'page.html'),'utf8');
 const LOG=!PUPIL?[{t:200,type:'move',x:140,y:100},{t:700,type:'click',x:100,y:240},{t:1500,type:'move',x:500,y:560},{t:1600,type:'wheel',x:190,y:400,dy:200}]
   :process.env.SCRIPT==='central'?[{t:200,type:'click',x:120,y:270}]
+  // SCRIPT=hold: 200 ms に光を押し、500 ms に止めるボタンを押し、1000 ms にもう一度押す（版 hold・holdbug）
+  :process.env.SCRIPT==='hold'?[{t:200,type:'click',x:120,y:270},{t:500,type:'click',x:260,y:270},{t:1000,type:'click',x:260,y:270}]
+  // SCRIPT=toggle: 光を 700 ms に点け、OFF_AT ms に消す（入力の時刻の掃引。sweep.js）。FINE=1 で、標本の間の入力をその時刻まで時計を進めてから渡す
+  :process.env.SCRIPT==='toggle'?[{t:200,type:'move',x:200,y:130},{t:700,type:'click',x:120,y:270},{t:+process.env.OFF_AT,type:'click',x:120,y:270},{t:2000,type:'wheel',x:570,y:140,dy:200}].filter(e=>e.type!=='wheel'||process.env.NOWHEEL!=='1') // NOWHEEL=1: ホイールを除く（スクロールの揺れを分けて見る）
   :[{t:200,type:'move',x:200,y:130},{t:700,type:'click',x:120,y:270},{t:2000,type:'wheel',x:570,y:140,dy:200}];
 const STEP=+(process.env.STEP||50), END=+(process.env.END||2500), SHOTS=process.env.SHOTS!=='0';
 const FAKE=`(()=>{let now=0;const RD=Date,D0=1700000000000;const timers=[];let id=1,rafs=[],rid=1,nextFrame=16;
@@ -72,12 +76,15 @@ async function run(port){
   const samples=[];const wall0=Date.now();
   await s.send('Page.enable');await s.send('Runtime.enable');
   if(mode==='fakeclock'||mode==='seek')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE.replace('__SEEK__',String(mode==='seek'))});
-  const due=t=>LOG.filter(e=>e.t<=t&&e.t>t-STEP); // 入力はその時刻以後の最初の標本の直後に渡す（STEP が入力の時刻を割り切らないとき）
+  const FINE=process.env.FINE==='1';
+  const due=t=>LOG.filter(e=>e.t<=t&&e.t>t-STEP&&(!FINE||e.t===t)); // 入力はその時刻以後の最初の標本の直後に渡す（STEP が入力の時刻を割り切らないとき）
   if(mode==='realtime'||mode==='fakeclock'||mode==='seek'){
     const load=s.on('Page.loadEventFired');await s.send('Page.navigate',{url:s.url});await load;await sleep(300);
     const start=Date.now();
     for(let t=0;t<=END;t+=STEP){
       if(mode==='realtime'){const w=start+t-Date.now();if(w>0)await sleep(w);}
+      else if(FINE&&t>0){let cur=t-STEP;for(const e of LOG.filter(e=>e.t>t-STEP&&e.t<t).sort((a,b)=>a.t-b.t)){await s.send('Runtime.evaluate',{expression:`__clock.runFor(${e.t-cur})`});cur=e.t;await input(s,e);}
+        await s.send('Runtime.evaluate',{expression:`__clock.runFor(${t-cur})`});}
       else if(t>0||mode==='seek')await s.send('Runtime.evaluate',{expression:`__clock.runFor(${t>0?STEP:0})`});
       const p=await probe(s);shotT=t;const h=mode==='realtime'?null:await shot(s);samples.push({t,p,h,late:mode==='realtime'?Date.now()-start-t:undefined});
       for(const e of due(t))await input(s,e);

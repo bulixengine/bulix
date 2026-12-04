@@ -32,7 +32,7 @@ class UiDiffTest {
     }
 
     /**
-     * {@code @keyframes} の中だけを変えた版（瞳孔が縮む区間 150 → 400 ms）: 要素の計算済みスタイルは同じで、規則の層が時刻 0 から
+     * {@code @keyframes} の中だけを変えた版（瞳孔が縮む区間 150 → 400 ms）: 規則の層が時刻 0 から
      * 変わったキーフレームを名指しし、位置と画素は反射が始まった（押した 200 ms ＋ 遅れ 200 ms）後の標本で初めて違う。
      */
     @Test
@@ -41,7 +41,9 @@ class UiDiffTest {
         UiDiff.Finding rules = d.finding(UiDiff.Layer.RULES).orElseThrow();
         assertEquals(0, rules.firstAtMs());
         assertEquals(List.of("@keyframes reflex { 15% { transform: scale(.5) } → 40% { transform: scale(.5) } }"), rules.details());
-        assertFalse(d.finding(UiDiff.Layer.STYLE).isPresent(), "要素の計算済みスタイルには現れない: " + d.report());
+        UiDiff.Finding style = d.finding(UiDiff.Layer.STYLE).orElseThrow(); // 止まった値は同じで、補間の途中の transform だけが違う
+        assertEquals(450, style.firstAtMs());
+        assertTrue(style.details().stream().allMatch(l -> l.startsWith("#pupil transform: matrix(")), String.join("\n", style.details()));
         UiDiff.Finding geo = d.finding(UiDiff.Layer.GEOMETRY).orElseThrow();
         assertEquals(450, geo.firstAtMs());
         assertEquals("200 ms click(120,270)", geo.lastInput());

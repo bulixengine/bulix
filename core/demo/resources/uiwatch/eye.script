@@ -1,0 +1,5 @@
+# UiWatchApp の台本（Java の配線つきの頁）
+sampling 50 1500
+size 800 600
+wire com.nishiyu.enderframelib.demo.EyeWiring
+200 click 120 270     # 光のボタンを押す（200 ms 後に反射が始まる）

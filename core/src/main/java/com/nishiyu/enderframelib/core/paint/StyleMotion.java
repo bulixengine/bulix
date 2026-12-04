@@ -87,15 +87,23 @@ public final class StyleMotion {
         if (source == null) timing = null;
         boolean sameAnim = cur != null ? sameAnimation(cur, timing, source) : timing == null;
         if (sameAnim && before != null && sameChannels(before, after)) return; // 補間する値は変わっていない
-        long animStart = cur != null && timing != null && cur.animationSource() == source && cur.animation() != null
-                && cur.animation().name().equals(timing.name()) ? cur.animStartTime() : now;
+        boolean continues = cur != null && timing != null && cur.animationSource() == source && cur.animation() != null
+                && cur.animation().name().equals(timing.name());
+        long animStart = continues ? cur.animStartTime() : now;
+        // animation-play-state: 止めたら止めた時刻を覚え、動かしたら止めていた分だけ開始を後ろへずらす（CSS Animations 1 §3.10）
+        long pausedAt = continues ? cur.animPausedAt() : MotionCurve.RUNNING;
+        if (timing != null && timing.paused() && pausedAt == MotionCurve.RUNNING) pausedAt = now;
+        else if (timing != null && !timing.paused() && pausedAt != MotionCurve.RUNNING) {
+            animStart += now - pausedAt;
+            pausedAt = MotionCurve.RUNNING;
+        }
         MotionCurve.Values target = valuesOf(after, rootW, rootH);
         MotionCurve.Values current = cur != null ? cur.valuesAt(now) : before != null ? valuesOf(before, rootW, rootH) : null;
         BoxAnimation.TransitionSpec ts = v.transition != null || v.transitionDuration != null || v.transitionProperty != null
                 || v.transitionDelay != null || v.transitionTimingFunction != null
                 ? BoxAnimation.parseTransitionSpec(new ComputedStyle(after)) : BoxAnimation.NONE_TRANSITION;
         MotionCurve next = MotionCurve.of(current, target, now, ts.durationMs(), Math.max(0, ts.delayMs()),
-                MotionCurve.transitionMask(ts.property()), ts.easing(), timing, source, animStart);
+                MotionCurve.transitionMask(ts.property()), ts.easing(), timing, source, animStart, pausedAt);
         if (next == null) {
             if (e == null) return;
             entries.remove(key);

@@ -152,6 +152,32 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return new float[] {(float) x0, (float) y0, (float) (x1 - x0), (float) (y1 - y0)};
     }
 
+    /** 節の曲線（遷移・キーフレーム）を変形の木の時刻で引いた値（境界の矩形と同じ曲線・同じ時刻）。 */
+    @Nullable
+    @Override
+    public Moving moving(HtmlNode node) {
+        TransformTree tree = properties().transform;
+        if (tree.motion().isEmpty()) return null;
+        com.nishiyu.enderframelib.core.paint.scene.MotionCurve c =
+                tree.motion().curve(com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node));
+        if (c == null) return null;
+        SceneLocation box = locatedOf(node);
+        if (box == null || box.displayNone() || box.style() == null || box.layer().node != node) return null;
+        SceneLayer layer = box.layer();
+        com.nishiyu.enderframelib.core.css.model.AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
+        int channels = c.channelsAt(tree.timeMs(), spec);
+        if (channels == 0) return null;
+        com.nishiyu.enderframelib.core.css.Style st = box.style().typed();
+        var tr = layer.transform;
+        Moving[] out = new Moving[1];
+        c.sample(tree.timeMs(), com.nishiyu.enderframelib.core.css.Style.num(st.visual.opacity, 1f),
+                tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
+                tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, st.inheritedPaint.color, st.visual.backgroundColor,
+                layer.w, layer.h, spec, true, true,
+                (op, tx, ty, sx, sy, rot, skew, col, bg) -> out[0] = new Moving(channels, op, tx, ty, sx, sy, rot, skew, col, bg));
+        return out[0];
+    }
+
     private static boolean clips(SceneLocation box) {
         return box.style() != null && (box.style().overflowX().clips() || box.style().overflowY().clips());
     }

@@ -7,10 +7,17 @@ import java.util.List;
  * {@code animation} の時間まわりの指定（名前・長さ・遅延・回数・方向・fill・イージング）と、
  * 経過時間から {@code @keyframes} の進行度への変換。読み取りは {@code core.css.AnimationParser}。
  *
- * @param name 適用する {@code @keyframes} の名前
+ * @param name   適用する {@code @keyframes} の名前
+ * @param paused {@code animation-play-state: paused}（止めている間は経過が進まない。止めた時刻と再開の時刻は時計を持つ側が覚える）
  */
 public record AnimationTiming(String name, int durationMs, int delayMs, float iterationCount,
-                              AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, String easing) {
+                              AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, String easing, boolean paused) {
+
+    /** 動いている（{@code animation-play-state: running}）組。 */
+    public AnimationTiming(String name, int durationMs, int delayMs, float iterationCount,
+                           AnimationSpec.Direction direction, AnimationSpec.FillMode fillMode, String easing) {
+        this(name, durationMs, delayMs, iterationCount, direction, fillMode, easing, false);
+    }
 
     /** {@code transition} の 1 組。{@code property} は小文字のプロパティ名、{@code all}、{@code none}。 */
     public record Transition(String property, int durationMs, int delayMs, String easing) {
@@ -22,9 +29,9 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
 
     /** 方向と fill は CSS の語（{@code alternate}・{@code forwards} など）で渡す。読めなければ既定。 */
     public static AnimationTiming of(String name, int durationMs, int delayMs, float iterationCount,
-                                     String direction, String fillMode, String easing) {
+                                     String direction, String fillMode, String easing, boolean paused) {
         return new AnimationTiming(name, Math.max(1, durationMs), delayMs, iterationCount,
-                AnimationSpec.Direction.fromCss(direction), AnimationSpec.FillMode.fromCss(fillMode), easing);
+                AnimationSpec.Direction.fromCss(direction), AnimationSpec.FillMode.fromCss(fillMode), easing, paused);
     }
 
     /** {@code transition-property} に書かれたショートハンド {@code shorthand} が、ロングハンド {@code property} を含むか（再帰）。 */

@@ -144,6 +144,7 @@ final class StyleDiff {
             if (!java.util.Objects.equals(x.animationIterationCount, y.animationIterationCount)) v.changed("animation-iteration-count", true, false);
             if (!java.util.Objects.equals(x.animationDirection, y.animationDirection)) v.changed("animation-direction", true, false);
             if (!java.util.Objects.equals(x.animationFillMode, y.animationFillMode)) v.changed("animation-fill-mode", true, false);
+            if (!java.util.Objects.equals(x.animationPlayState, y.animationPlayState)) v.changed("animation-play-state", true, false);
             if (!java.util.Objects.equals(x.animation, y.animation)) v.changed("animation", true, false);
         }
         if (a.flexGrid != b.flexGrid) {
