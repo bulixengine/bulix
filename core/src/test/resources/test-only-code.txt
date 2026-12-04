@@ -12,6 +12,7 @@ common/DocumentLoader.java#clearSheetTemplates | BASELINE | テストが比較�
 common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+common/EngineView.java#motionCurveCount | PROBE | テストが観測する診断・数・中身
 common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 common/LocalEnvironment.java#clearCustomVariables | SETUP | テストが状態を作る・後始末する口
@@ -67,9 +68,7 @@ core/layout/LayoutTaskPool.java#parallelDispatchCount | PROBE | テストが観�
 core/layout/LayoutTaskPool.java#resetParallelDispatchCount | SETUP | テストが状態を作る・後始末する口
 core/layout/fragment/LayoutCache.java#trackPerBox | SETUP | テストが状態を作る・後始末する口
 core/layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測する診断・数・中身
-core/paint/AnimationStates.java#partsByNode | PROBE | テストが観測する診断・数・中身
 core/paint/BoxAnimation.java#parseTransformProps | BASELINE | テスト（MOD の窓の試験を含む）が変形の期待値を作る基準
-core/paint/CssAnimator.java#getValuesAt | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
 core/paint/SceneDamage.java#fullReason | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
@@ -80,7 +79,6 @@ core/paint/gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を�
 core/paint/gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
 core/paint/gl/LwjglGlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
-core/paint/model/PaintKeys.java#bgKeyOf | PROBE | テストが観測する診断・数・中身
 core/paint/model/PaintOffsets.java#setIfActive | SETUP | テストの道具（TestItems）が平行移動の表を作る
 core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身

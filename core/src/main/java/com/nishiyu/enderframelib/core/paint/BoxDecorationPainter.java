@@ -202,7 +202,7 @@ public final class BoxDecorationPainter {
                 RenderMeta ringMeta = new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, spec);
                 int ringPart = fragIds.getAndIncrement();
                 addElement(elements, ElementType.ROUNDED_BORDER, fx, fy, fw, fh,
-                        "", 0, 0x00000000, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta,
+                        "", 0, 0x00000000, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta,
                         PaintSupport.partKey(box, PaintParts.fragmentRing(ringPart)));
             } else {
                 drawLines(elements, id, "_b_", fx, fy, fw, fh, widths, styles, colors, 0,
@@ -280,7 +280,7 @@ public final class BoxDecorationPainter {
         int part = fragIds.getAndIncrement();
         long key = PaintSupport.partKey(box, PaintParts.firstLineBackground(part));
         addElement(elements, ElementType.RECT, rect[0] + bounds.px(), rect[1] + bounds.py(), rect[2], rect[3],
-                "", 0, bg, events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, meta, key);
+                "", 0, bg, events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, key);
     }
 
     /**
@@ -395,7 +395,7 @@ public final class BoxDecorationPainter {
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             long cbKey = PaintSupport.partKey(box, PaintKeys.PART_CIRCLE_BORDER);
-            addElement(elements, ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
+            addElement(elements, ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
                     new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, 1, false), cbKey);
         } else {
             // background-clip が border-box でなければ、色は箱の内側だけに塗る。_bg はヒットテストと
@@ -663,7 +663,7 @@ public final class BoxDecorationPainter {
                         meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
                 long ringKey = PaintSupport.partKey(box, PaintParts.legendRing(i));
                 addElement(elements, ElementType.ROUNDED_BORDER, bx, by, bw, bh, "", 0, 0x00000000,
-                        events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, ringKey);
+                        events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, ringKey);
             } else {
                 RenderMeta clipped = new RenderMeta(clip, meta.borderRadii(), null,
                         meta.fontHeight(), meta.originX(), meta.originY(), 1, false);
@@ -689,7 +689,7 @@ public final class BoxDecorationPainter {
         RenderMeta ringMeta = new RenderMeta(meta.clipRect(), meta.borderRadii(), null,
                 meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), 1, false, spec);
         addElement(elements, ElementType.ROUNDED_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", 0, 0x00000000,
-                events, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE, ringMeta, borderKey);
+                events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, borderKey);
     }
 
     void drawStraightBorders(OpList elements, String id, SceneLayer box, float rOff, ItemProps partsEvents, BorderSpec b, RenderMeta meta, int transDur) {
@@ -737,7 +737,7 @@ public final class BoxDecorationPainter {
                     lineKey = PaintSupport.partKey(box, "_o_".equals(prefix) ? PaintParts.outlineSide(i, k) : PaintParts.borderSide(i, k));
                 }
                 addElement(elements, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(),
-                        "", 0, BoxDecorations.shade(colors[i], seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, transDur,
+                        "", 0, BoxDecorations.shade(colors[i], seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0,
                         AnimationSpec.NONE, segMeta, lineKey);
             }
         }

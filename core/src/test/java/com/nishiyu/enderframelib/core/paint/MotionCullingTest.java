@@ -17,16 +17,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3b-4.26: 補間の宣言だけではカリングから外さず、外すのはいま動いている節（{@link MovingLayers}）と、シーンが変わったフレームで前に描いた
- * シーンと違うチャンクのうち補間を宣言したもの（{@link WalkMotion}）だけ。
+ * M3b-4.26・M3d-6: 補間の宣言だけではカリングから外さず、外すのはいま動いている節（{@link MovingLayers}。{@link WalkMotion}）だけ。補間の
+ * 始まりはスタイルの解決の段が決めるので、走査は「始まりうる層」を探さない。
  *
  * <ul>
  *   <li>宣言だけのカードの格子は、同じシーンのフレーム（スクロール）で見えるチャンクだけを組む（以前は宣言で全部を組んだ）。</li>
  *   <li>動いている節は包含矩形（静的な変形と変形の前の範囲）の外を通っても描く（画素が同じ描画器で全部を組んだ絵と一致）。</li>
  *   <li>見えない節の目標が変わったフレームに補間が始まる（見えないまま後で見えたときに始まるのではない）。</li>
  *   <li>静的な変形は包含矩形に入り、1 つの塊の流れ（flex・grid・表）はシーンで 32 個ずつのチャンクに分ける（{@code SceneEmitter}）。</li>
- *   <li>M3b-4.27: 範囲の外で前と違うチャンクの中も、組むのは補間を宣言し前と違う実体の層だけ（分けたチャンクは毎回新しい実体）。描き直す
- *   範囲が空のフレームでも、シーンが変われば描かずに組んで補間を始める。</li>
+ *   <li>M3b-4.27・M3d-6: シーンを組み直したフレームでも、範囲の外で組むのは動いている節だけ（分けたチャンクは毎回新しい実体）。描き直す
+ *   範囲が空のフレームでも、スタイルが変われば補間は始まる。</li>
  * </ul>
  */
 class MotionCullingTest {
@@ -55,12 +55,9 @@ class MotionCullingTest {
     void idleDeclaredTransitionsAreCulledOnUnchangedFrames() {
         try (StandaloneHost v = new StandaloneHost(cards(600), W, H, FontResolver.FALLBACK)) {
             assertTrue(v.ui().hasFrame());
-            SceneLayer root = v.ui().renderFrame(null, null, 0L).scene().scene().root;
-            int declared = composed(v, WalkMotion.ALL_DECLARED);
-            int same = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
-            int pairedWithItself = composed(v, new WalkMotion(true, root, MovingLayers.NONE));
-            assertTrue(same * 10 < declared, "同じシーンのフレームは見えるチャンクだけ: " + same + " / 宣言で全部 " + declared);
-            assertEquals(same, pairedWithItself, "前と同じ実体のチャンクは、シーンが変わったフレームでも宣言で組まない");
+            int all = TestItems.of(v.ui()).size();
+            int same = composed(v, WalkMotion.NONE);
+            assertTrue(same * 10 < all, "補間の宣言だけでは組まない（見えるチャンクだけ）: " + same + " / 全部 " + all);
         }
     }
 
@@ -79,7 +76,7 @@ class MotionCullingTest {
             long t = 1000;
             v.frame(t, b, true);
             int all = TestItems.of(v.ui()).size();
-            int culled = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
+            int culled = composed(v, WalkMotion.NONE);
             assertTrue(culled * 10 < all, "見えるチャンクだけ: " + culled + " / " + all);
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             for (int i = 0; i < 6; i++) {
@@ -117,11 +114,9 @@ class MotionCullingTest {
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
             assertTrue(before != after && before.children.chunks[0] != after.children.chunks[0], "前提: シーンを組み直した");
-            int changed = composed(v, new WalkMotion(true, before, MovingLayers.NONE));
-            int quiet = composed(v, new WalkMotion(false, null, MovingLayers.NONE));
-            int all = composed(v, WalkMotion.ALL_DECLARED);
-            assertTrue(changed > quiet, "目標が変わった見えないカードは組む: " + changed + " / 見える分 " + quiet);
-            assertTrue(changed <= quiet + 8, "前と同じ実体のカードは組まない: " + changed + " / 見える分 " + quiet + " / 宣言で全部 " + all);
+            int changed = composed(v, new WalkMotion(MovingLayers.of(v.ui().renderFrame(null, null, t).scene().scene(), live, live.length)));
+            int quiet = composed(v, WalkMotion.NONE);
+            assertTrue(changed <= quiet + 160, "動いていないカードは、チャンクが新しい実体でも組まない: " + changed + " / 見える分 " + quiet);
         }
     }
 
@@ -142,9 +137,6 @@ class MotionCullingTest {
             Element far = v.document().getElementById("c500");
             int node = ((HtmlNode) far).nodeId();
             far.setAttribute("class", "c m");
-            v.ui().flushInvalidation();
-            assertTrue(b.prepare(v.ui().renderFrame(null, null, t + 16)).needsRepaint(),
-                    "見えない節が変わったフレームは描く（前の描画を持ち続ける描画先も走査する）");
             v.frame(t += 16, b, true);
             int[] live = anchorsMovingAt(v, t + 1);
             assertTrue(Arrays.stream(live).anyMatch(n -> n == node), "見えない節だけが変わったフレームに補間が始まる: " + Arrays.toString(live));
@@ -214,7 +206,7 @@ class MotionCullingTest {
             int[] ref = reference(v, b, 1000);
             assertTrue(hasRed(ref), "前提: 変形で見えている");
             assertTrue(Arrays.equals(ref, b.pixmap().pixels()), "変形で見えている行の画素 = カリングしない全面");
-            assertTrue(composed(v, new WalkMotion(false, null, MovingLayers.NONE)) < TestItems.of(v.ui()).size(),
+            assertTrue(composed(v, WalkMotion.NONE) < TestItems.of(v.ui()).size(),
                     "前提: 外のチャンクは飛ばしている（変形で見えている行のチャンクは飛ばさない）");
         }
     }

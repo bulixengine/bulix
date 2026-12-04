@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
+import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -22,7 +23,8 @@ import java.util.Map;
  * 移動は走査が錨に書いたもの、利用者の移動は同じ ID の最初の錨へ 1 度だけ）。1 回の走査の間だけ使い、前のフレームの姿勢は使い回さない。
  *
  * <p>錨の今の値（変形・不透明度）は property tree の動いている値（{@link MotionFrame}。論理の側が目標を渡した不変の曲線。M3d-5）をこの走査の時刻で
- * 引き、曲線の無い錨は錨の静的な値を使う。錨の補間の表は読まない（項目の色の補間は描画の側の表 {@link AnimationStates}）。</p>
+ * 引き、曲線の無い錨は錨の静的な値を使う。部品（背景・文字）の色も同じ節の曲線から引く（M3d-6。描画の側は補間の表を持たない。値の入れ物は
+ * 走査の間だけ使い回す）。</p>
  */
 final class WalkPoses {
     float scrollSnapDpr;
@@ -30,18 +32,23 @@ final class WalkPoses {
     private final PoseMath poseMath = new PoseMath();
     private Matrix2D frame = Matrix2D.IDENTITY;
     private long now;
-    private AnimationStates anims;
+    /** 部品の値の入れ物（1 回の走査の間、部品ごとに別の実体。走査をまたいで使い回す）。 */
+    private AnimatedValues[] pool = new AnimatedValues[64];
+    private int poolN;
+    /** 直近の {@link #anim} の部品の曲線（無ければ null）。 */
+    private MotionCurve itemCurve;
     private MotionFrame motion = MotionFrame.NONE;
     private int seq;
     /** 利用者の平行移動の表の ID → 番号と移動量（1 回の走査の間だけ。姿勢を作るときに、同じ ID の最初の錨へ 1 度だけ足す）。 */
     private final Map<String, Integer> offsetOf = new HashMap<>();
     private float[] offDx = new float[8], offDy = new float[8];
 
-    void begin(Matrix2D frame, long now, AnimationStates anims, PaintOffsets offsets, MotionFrame motion) {
+    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion) {
         this.frame = frame;
         this.now = now;
-        this.anims = anims;
         this.motion = motion != null ? motion : MotionFrame.NONE;
+        this.poolN = 0;
+        this.itemCurve = null;
         this.seq = 0;
         offsetOf.clear();
         if (offsets == null || offsets.isEmpty()) return;
@@ -51,7 +58,7 @@ final class WalkPoses {
 
     void end() {
         offsetOf.clear();
-        anims = null;
+        itemCurve = null;
         motion = MotionFrame.NONE;
     }
 
@@ -86,7 +93,8 @@ final class WalkPoses {
     MotionCurve curve(WalkAnchor a) {
         if (!a.curveLooked) {
             a.curveLooked = true;
-            a.curve = motion.isEmpty() ? null : motion.curve(AnimationStates.nodeOf(a.item), a.item);
+            // 節の曲線を読むのは節の錨だけ（スクロールの中身・つまみの錨は同じ節でも変形と不透明度を持たない）
+            a.curve = motion.isEmpty() || !(a.item instanceof OpItem it) || !it.isNodeAnchor() ? null : motion.curve(it.motionKey());
         }
         return a.curve;
     }
@@ -96,7 +104,7 @@ final class WalkPoses {
         MotionCurve c = curve(a);
         AnimatedValues v = a.values;
         if (c != null) {
-            c.sample(now, v);
+            c.sampleAnchor(now, a.item, v);
         } else {
             PaintItem el = a.item;
             v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
@@ -104,9 +112,39 @@ final class WalkPoses {
         return v;
     }
 
-    /** 項目 {@code el} の今の補間値。 */
+    /**
+     * 部品 {@code el} の今の値（色は節の曲線から引く。曲線の無い節・補間を受けない部品は静的な値）と、描くときに読むスタイルの写し。入れ物は
+     * この走査の間だけ有効。
+     */
     AnimatedValues anim(PaintItem el) {
-        return CssAnimator.stateFor(anims, el, now).getInterpolatedValues(now);
+        if (poolN == pool.length) pool = java.util.Arrays.copyOf(pool, poolN * 2);
+        AnimatedValues v = pool[poolN];
+        if (v == null) v = pool[poolN] = new AnimatedValues();
+        poolN++;
+        MotionCurve c = null;
+        boolean keyframesOnly = false;
+        if (!motion.isEmpty() && el instanceof OpItem it) {
+            boolean animated = el.animDef() != null && !el.animDef().isEmpty();
+            if (animated && it.animKey() != 0) { // 祖先から継いだ文字色のキーフレーム: 開始時刻は祖先の曲線が持つ
+                c = motion.curve(it.animKey());
+                keyframesOnly = true;
+            } else if (animated || el.transitionDuration() > 0) {
+                c = motion.curve(it.motionKey());
+            }
+        }
+        itemCurve = c;
+        if (c != null) {
+            c.sampleItem(now, el, keyframesOnly, v);
+        } else {
+            v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
+        }
+        v.style(el);
+        return v;
+    }
+
+    /** 直近の {@link #anim} の部品の曲線（無ければ null）。 */
+    MotionCurve itemCurve() {
+        return itemCurve;
     }
 
     /** 錨 {@code a} の姿勢（無ければ null。このフレームで 1 度だけ作る）。 */

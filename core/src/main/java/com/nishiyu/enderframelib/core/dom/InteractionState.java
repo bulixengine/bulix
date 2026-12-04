@@ -372,6 +372,11 @@ public class InteractionState implements StyledDocumentState {
         return animator;
     }
 
+    private final com.nishiyu.enderframelib.core.css.StyleMotionLog motionLog = new com.nishiyu.enderframelib.core.css.StyleMotionLog();
+
+    /** スタイルの解決の段が見つけた、補間が始まりうるスタイルの変化の記録（M3d-6。論理の側がフレームのあとで引き取る）。 */
+    public com.nishiyu.enderframelib.core.css.StyleMotionLog motionLog() { return motionLog; }
+
     /** 再スタイルがアニメーションの値を決めるときの時刻（ms）。フレームの先頭で決めると、同じフレームの値が揃う。 */
     public void setAnimationTime(long ms) { this.animationTimeMs = ms; }
 

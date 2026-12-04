@@ -61,11 +61,6 @@ public final class PaintKeys {
         return keyOf(nodeHandle, PART_NODE);
     }
 
-    /** 節の背景矩形（{@code _bg}）の鍵。 */
-    public static long bgKeyOf(int nodeHandle) {
-        return keyOf(nodeHandle, PART_BG);
-    }
-
     /** 鍵の節の番号（{@link #keyOf(int, int)} で作った鍵だけ）。 */
     public static int nodeHandleOf(long key) {
         return (int) (key >>> 16);

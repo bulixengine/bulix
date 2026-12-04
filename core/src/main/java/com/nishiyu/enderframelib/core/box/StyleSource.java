@@ -111,6 +111,17 @@ public final class StyleSource {
     }
 
     /**
+     * 解き直した節 {@code node}（{@code pseudo} は {@link com.nishiyu.enderframelib.core.css.StyleMotionLog} の疑似要素の種類）のスタイルが
+     * {@code before}（初めて・箱を作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の始まりの
+     * 記録へ渡す（M3d-6）。全体を作り直すフレームは、作り直す前の値（{@link #history}）を旧い値にする。
+     */
+    public void changed(HtmlNode node, int pseudo, Style before, Style after) {
+        if (!(lookup instanceof InteractionState is)) return;
+        if (before == null && history != null && pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT) before = history.get(node);
+        is.motionLog().record(node, pseudo, before, after);
+    }
+
+    /**
      * 親の継承する値だけが変わった要素の算出スタイル（M5-10）。前回の算出スタイル {@code prev} の継承しない群を使い、継承する群だけを
      * 新しい親 {@code parent} から作り直す。宣言が変わった種類 {@code changed} に依る・ルート要素なら null（{@link #element} で全部を解く）。
      */

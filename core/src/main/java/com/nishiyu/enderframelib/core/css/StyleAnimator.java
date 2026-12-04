@@ -28,19 +28,13 @@ import java.util.WeakHashMap;
 public final class StyleAnimator {
 
     /**
-     * 描画項目の補間（{@code CssAnimator}）が担うプロパティ。ここで二重に動かさない。
-     * 描画時に補間するので再スタイルが要らず、フレームごとのコストが小さい。
+     * 描画の側が曲線（{@code MotionCurve}。論理の側の {@code StyleMotion} がスタイルの変化から作る）で補間するプロパティ。ここで二重に
+     * 動かさない。描くときに引くので再スタイルが要らず、フレームごとのコストが小さい。枠線・アウトラインの色はここで動かす（M3d-6。以前は
+     * 直線の枠線の色の遷移だけを描画の側が部品の色として補間した）。
      */
     public static final Set<String> CHANNEL_PROPERTIES = Set.of(
             CssProperty.OPACITY, CssProperty.TRANSFORM, "translate", "rotate", "scale",
             CssProperty.COLOR, CssProperty.BACKGROUND_COLOR);
-
-    /**
-     * 描画項目の補間（{@code CssAnimator}）が、{@code transition} のときに担うボーダーの色（ボーダーの部品の色のチャンネルとして
-     * 補間する）。ここでも動かすと二重にかかる。{@code @keyframes} は描画側が担わないので、こちらで動かす。
-     */
-    private static final Set<String> BACKEND_TRANSITION_COLORS = Set.of(
-            "border-top-color", "border-right-color", "border-bottom-color", "border-left-color");
 
     /** 要素ごとの状態。動いているものが無くなれば次の {@link #observe} で捨てる。 */
     /** 動くものが無かった観測で捨てずに取っておく空の状態（再スタイルのたびに作らない。B9）。{@code this} の同期の中でだけ触る。 */
@@ -133,7 +127,7 @@ public final class StyleAnimator {
         // 値が違うプロパティだけを見る（全プロパティの和集合を作らない）。宣言が無いプロパティは初期値と比べる
         List<AnimationTiming.Transition>[] specs = new List[1];
         ComputedStyle.diff(from, to, (property, paintOnly, inherited) -> {
-            if (!isGenericAnimatable(property) || BACKEND_TRANSITION_COLORS.contains(property)) return;
+            if (!isGenericAnimatable(property)) return;
             String before = valueOf(from, property);
             String after = valueOf(to, property);
             Transition running = entry.transitions.get(property);

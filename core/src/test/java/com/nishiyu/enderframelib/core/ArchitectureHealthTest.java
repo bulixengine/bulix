@@ -356,14 +356,15 @@ class ArchitectureHealthTest {
         }
         // M5-10: 継承し直しの手がかり（親の継承する値だけが変わった要素は継承する群だけを作り直す）
         out.add(main + "core/css/InheritanceRecipe.java");
+        out.add(main + "core/css/StyleMotionLog.java"); // M3d-6
         // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
         out.add(main + "core/kernel/gpu/GpuRecords.java");
         out.add(main + "core/paint/gpu/GpuRecordStore.java");
         for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
-                "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "AnimationStates", "SceneDamage", "SceneSource", "FrameDamage",
+                "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
                 "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
-                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames", "AnchorMotion")) {
+                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames", "StyleMotion")) {
             out.add(main + "core/paint/" + c + ".java");
         }
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
@@ -805,48 +806,34 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M4-5b・M3d-5: 項目（背景・枠線・文字）の色の補間の表 {@code AnimationStates} は描画の側の状態（走査器が項目の値の違いから補間を始めて進める）。
-     * ビューは置き場として持ち、文書を捨てるときに空にするだけ。描画の側の外（{@code core/paint} の外）が補間を進める口（{@code CssAnimator} の
-     * 操作・{@code retainNodes}）を呼ぶ形が戻ったら落ちる。錨の変形・不透明度は論理の側の {@code AnchorMotion}（{@code core/paint} の中にあり、
-     * ビューが呼ぶ）が進める（{@link #anchorMotionIsDrivenOnlyByTheLogicSide}）。
+     * M3d-6: 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）の表は論理の側の {@code StyleMotion} の 1 つだけで、始まりはスタイルの
+     * 解決の段の記録（{@code StyleMotionLog}。解き直した節の新旧の {@code Style} の群の {@code ==}）から決まる。描画の側（走査器とその部品）・
+     * 当たり判定・CSSOM は property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。
+     *
+     * <p>以前は、描くときに項目ごとの 10 欄を前の目標と比べて補間を始めた（{@code CssAnimator.AnimState#hasTargetChanged}・描画の側の表
+     * {@code AnimationStates}・{@code SceneSource#animations}）。論理の側は前後のシーンの層を位置で対にしてたどり（{@code AnchorMotion}・
+     * {@code WalkMotion#pair}）、走査器は見えない節の始まりのために描く範囲の外を組んだ（{@code SceneWalker#walkMotionOnly}）。それらの型と口が
+     * 戻ったら落ちる。走査器とその部品が {@code StyleMotion} を呼ぶ・記録を読む、ビューの側（{@code common/}・MOD）が補間の値を読む形も落とす。</p>
      */
     @Test
-    void interpolationIsWrittenOnlyByTheDrawSide() throws IOException {
-        Pattern drive = Pattern.compile("\\bretainNodes\\(|\\bCssAnimator\\.(?!AnimState\\b)\\w+\\s*\\(");
+    void motionStartsAtStyleResolutionAndThePaintSideHoldsNoTable() throws IOException {
         List<String> bad = new ArrayList<>();
+        Pattern gone = Pattern.compile("\\b(CssAnimator|AnimationStates|AnchorMotion|AnimState|hasTargetChanged|walkMotionOnly|retainNodes|mayStart"
+                + "|sceneMayStartMotion|cssAnimations)\\b");
         for (String root : ALL_MODULE_MAIN_ROOTS) {
-            for (String hit : checkCodeLines(repoRoot().resolve(root), drive)) {
-                if (!hit.replace('\\', '/').contains("core/paint/")) bad.add(root + "/" + hit);
-            }
+            for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
         }
-        assertEquals(List.of(), bad, "描画の側の外から補間を進めた（補間の表は描画の側だけが書く。計画書 §3.6 M4-5b）");
-    }
-
-    /**
-     * M3d-5: 錨（変形・不透明度を子孫へ渡す箱）の補間は論理の側の {@code AnchorMotion} だけが進め、描画の側（走査器とその部品）・当たり判定・CSSOM は
-     * property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。以前は走査器が描くときに錨の補間を始め、当たり判定は
-     * その表（描画の側が書く可変の状態）を読んでいた。走査器とその部品が {@code AnchorMotion} を呼ぶ・錨が補間の状態を持つ・ビューの側
-     * （{@code common/}・MOD）が補間の状態や値を読む形が戻ったら落ちる。
-     */
-    @Test
-    void anchorMotionIsDrivenOnlyByTheLogicSide() throws IOException, ReflectiveOperationException {
-        List<String> bad = new ArrayList<>();
         String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
-        for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "MotionDamage", "OutsideSceneRecord", "SceneTraversal",
-                "ItemComposer", "SceneSource", "RenderFrame")) {
-            for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), Pattern.compile("\\bAnchorMotion\\b"))) bad.add(hit);
+        Pattern logic = Pattern.compile("\\b(StyleMotion|StyleMotionLog)\\b");
+        for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "WalkBox", "MotionDamage", "OutsideSceneRecord",
+                "SceneTraversal", "ItemComposer", "SceneSource", "RenderFrame")) {
+            for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), logic)) bad.add(hit);
         }
-        for (java.lang.reflect.Field fld : Class.forName("com.nishiyu.enderframelib.core.paint.WalkAnchor").getDeclaredFields()) {
-            if (fld.getType() == com.nishiyu.enderframelib.core.paint.CssAnimator.AnimState.class) bad.add("WalkAnchor#" + fld.getName());
-        }
-        Pattern reads = Pattern.compile("\\b(CssAnimator|AnimatedValues)\\b|\\.peek\\(");
+        Pattern reads = Pattern.compile("\\bAnimatedValues\\b");
         for (String root : List.of("core/src/main/java/com/nishiyu/enderframelib/common", "mod/src/main/java")) {
-            for (String hit : checkCodeLines(repoRoot().resolve(root), reads)) {
-                if (hit.contains("peek(") && !hit.contains("nimation")) continue; // 補間の表でない peek
-                bad.add(root + "/" + hit);
-            }
+            for (String hit : checkCodeLines(repoRoot().resolve(root), reads)) bad.add(root + "/" + hit);
         }
-        assertEquals(List.of(), bad, "錨の補間を描画の側が進めた・ビューの側が補間の状態を読んだ（論理の側の AnchorMotion が進め、読み手は木の曲線を引く。計画書 §3.5a M3d-5）");
+        assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a M3d-6）");
     }
 
     /**
@@ -1020,7 +1007,7 @@ class ArchitectureHealthTest {
         String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
         List<String> bad = new ArrayList<>();
         Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
-        for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal", "CssAnimator", "AnimationStates",
+        for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal",
                 "OutsideSceneRecord", "SceneDamage", "HostContentCollector", "AlphaMask", "software/SceneRasterizer", "software/ItemRaster",
                 "software/TextRaster", "software/ItemClips", "software/ScrollRetain", "emit/ShapeGeometry", "emit/GpuAttempt", "gpu/GpuCanvas")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f + ".java"), metaObjects));
@@ -1048,7 +1035,6 @@ class ArchitectureHealthTest {
             if (hit.startsWith("ItemComposer.java:") && hit.contains("private final OpItem item = new OpItem()")) continue;
             if (hit.startsWith("WalkAnchor.java:") && hit.contains("this.own = new OpItem()")) continue;
             if (hit.startsWith("SceneWalker.java:") && hit.contains("private final OpItem held = new OpItem()")) continue; // 待たせる項目の置き場（4.30f）
-            if (hit.startsWith("AnchorMotion.java:") && hit.contains("private final OpItem anchor = new OpItem()")) continue; // 錨の記録を読む置き場（M3d-5。ビューに 1 つ）
             bad.add(hit);
         }
         for (String f : List.of("SceneDamage.java", "scene/SceneMedia.java")) {
@@ -1276,6 +1262,7 @@ class ArchitectureHealthTest {
             "ServerHologramManager", "ScalarSimd", "SimdBackend", "SimdBackends", "SimdLayoutKernel", "SimdHitTester", "LayoutResultCache",
             "CalcProgram", "StyleStructs", "ItemKeys", "RenderKeys", "EnderFrameStandalone", "AwtDisplayItemDrawer", "EnderPanel",
             "AwtFontResolver", "StickyShift", "ScrollContentInfo",
+            "CssAnimator", "AnimationStates", "AnchorMotion", // M3d-6: 補間の表は論理の側の StyleMotion の 1 つ
             "StandaloneView", // M4-4b: 窓のホストは StandaloneHost（入力の振り分けは InputRouter）
             "ShorthandPlan", // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
             "DynamicSceneState", // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）

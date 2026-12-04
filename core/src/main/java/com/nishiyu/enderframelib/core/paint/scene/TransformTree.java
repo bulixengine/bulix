@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
  * （{@link ScrollTree}）と同じくシーンの層の親子が表し、節の番号の表は持たない。節の局所の値（静的な姿勢と原点）は層の
  * {@link SceneLayer#transform} が 1 度だけ持つ。</p>
  *
- * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。論理の側の {@code AnchorMotion} が目標を渡したもの）と、利用者の平行移動の写し
+ * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。論理の側の {@code StyleMotion} がスタイルの変化から作ったもの）と、利用者の平行移動の写し
  * （{@link PaintOffsets}）と、当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。不透明度（effect）の値も同じ曲線が持ち、
  * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。</p>
  *
@@ -79,18 +79,18 @@ public final class TransformTree {
         if (this == STATIC || layer.node == null) return false;
         String key = layer.node.key();
         if (key == null || key.isEmpty()) return false;
-        MotionCurve c = motion.isEmpty() ? null : motion.curve(layer.node.paintHandle(), key); // 節の錨の曲線（部品の ID は節の鍵）
+        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer.node)); // 節の曲線
         float udx = offsets.dx(key), udy = offsets.dy(key);
         if (c == null && udx == 0f && udy == 0f) return false;
-        if (c != null) {
-            c.sample(timeMs, (op, tx, ty, sx, sy, rot, skew, col, bg) -> {
-                out6[0] = tx + udx; out6[1] = ty + udy;
-                out6[2] = sx; out6[3] = sy;
-                out6[4] = rot; out6[5] = skew;
-            });
+        Transform2D tr = layer.transform;
+        if (c != null) { // 静的な姿勢に遷移の残りを足し、節の錨のキーフレーム（箱の大きさで解いた値）を重ねる
+            c.pose(timeMs, tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
+                    tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, layer.w, layer.h,
+                    c.animation() != null ? layer.anchorAnimation() : null, out6);
+            out6[0] += udx;
+            out6[1] += udy;
             return true;
         }
-        Transform2D tr = layer.transform;
         out6[0] = (tr != null ? tr.tx() : 0f) + udx;
         out6[1] = (tr != null ? tr.ty() : 0f) + udy;
         out6[2] = tr != null ? tr.sx() : 1f;

@@ -175,7 +175,7 @@ public final class SceneTraversal {
      * minX・minY・maxX・maxY を 1 組以上。null なら全部）で、どの組にもかからないチャンクはたどらない。
      */
     public void walk(DisplayScene scene, PropertyTrees dynamicState, float[] cull, Visitor v) {
-        walk(scene, dynamicState, cull, v, WalkMotion.ALL_DECLARED);
+        walk(scene, dynamicState, cull, v, WalkMotion.NONE);
     }
 
     /**

@@ -78,7 +78,19 @@ public record AnimationSpec(
         if (direction == null) direction = Direction.NORMAL;
         if (fillMode == null) fillMode = FillMode.NONE;
         if (easing == null || easing.isBlank()) easing = "ease";
-        frames = frames != null ? List.copyOf(frames) : List.of();
+        if (frames == null || frames.isEmpty()) {
+            frames = List.of();
+        } else { // 進行度の順に並べて持つ（曲線が引くたびに並べ直さない。M3d-6）
+            boolean sorted = true;
+            for (int i = 1; i < frames.size() && sorted; i++) sorted = frames.get(i - 1).pct() <= frames.get(i).pct();
+            if (sorted) {
+                frames = List.copyOf(frames);
+            } else {
+                java.util.ArrayList<Keyframe> f = new java.util.ArrayList<>(frames);
+                f.sort(java.util.Comparator.comparingDouble(Keyframe::pct));
+                frames = List.copyOf(f);
+            }
+        }
     }
 
     /** 後方互換用の短縮コンストラクタ。 */
