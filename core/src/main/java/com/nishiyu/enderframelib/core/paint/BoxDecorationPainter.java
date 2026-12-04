@@ -467,46 +467,6 @@ public final class BoxDecorationPainter {
         drawImageLayers(elements, box, id, BoxDecorations.maskLayersView(box.style, devicePixelRatio), "_mask", -1, clip, radii, border, events, fontHVal, ox, oy);
     }
 
-    private static final Object SHADER_GRADIENT_CACHE_KEY = new Object();
-
-    private static final class ShaderGradientCache {
-        Gradients.Gradient g;
-        boolean vertical;
-        float lx, ly, tw, th, rootW, rootH, fontSize, rootFontSize;
-        List<ShaderGradient> result;
-    }
-
-    private static List<ShaderGradient> cachedShaderGradients(SceneLayer box, Gradients.Gradient g,
-                                                              BoxDecorations.Rect t, float offX, float offY,
-                                                              int rootW, int rootH) {
-        float fontSize = box.style.fontSizePx();
-        float rootFontSize = box.style.rootFontSizePx();
-        float lx = t.x() + offX, ly = t.y() + offY;
-        boolean vertical = g instanceof Gradients.LinearGradient lg && lg.cornerX() == 0
-                && Math.abs(Math.sin(Math.toRadians(lg.angle()))) < 1e-9;
-        ShaderGradientCache cache = box.style.paintMemoSelf(SHADER_GRADIENT_CACHE_KEY, s -> new ShaderGradientCache());
-        if (cache.result != null && cache.g == g
-                && Float.compare(cache.ly, ly) == 0 && Float.compare(cache.th, t.h()) == 0
-                && cache.rootW == rootW && cache.rootH == rootH
-                && cache.fontSize == fontSize && cache.rootFontSize == rootFontSize
-                && (vertical || (Float.compare(cache.lx, lx) == 0 && Float.compare(cache.tw, t.w()) == 0))) {
-            return cache.result;
-        }
-        List<ShaderGradient> res = Gradients.shaderGradients(g, t, offX, offY, rootW, rootH, fontSize, rootFontSize);
-        cache.g = g;
-        cache.vertical = vertical;
-        cache.lx = lx;
-        cache.ly = ly;
-        cache.tw = t.w();
-        cache.th = t.h();
-        cache.rootW = rootW;
-        cache.rootH = rootH;
-        cache.fontSize = fontSize;
-        cache.rootFontSize = rootFontSize;
-        cache.result = res;
-        return res;
-    }
-
     private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
         return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, 1, false, null);
     }
@@ -569,7 +529,8 @@ public final class BoxDecorationPainter {
                 }
                 // グラデーションはシェーダーが画素ごとに計算して描く（帯・格子の継ぎ目や段が出ない）。
                 // 停止点の多いものは区間ごとに同じ矩形へ重ねる（各区間は自分の範囲の外を捨てる）
-                List<ShaderGradient> shaderGradients = cachedShaderGradients(box, gradient, t, offX, offY, rootW, rootH);
+                List<ShaderGradient> shaderGradients = Gradients.shaderGradients(gradient, t, offX, offY, rootW, rootH,
+                        box.style.fontSizePx(), box.style.rootFontSizePx());
                 float gx0 = Math.max(t.x(), paint.x()), gy0 = Math.max(t.y(), paint.y());
                 float gx1 = Math.min(t.x() + t.w(), paint.x() + paint.w()), gy1 = Math.min(t.y() + t.h(), paint.y() + paint.h());
                 if (gx1 <= gx0 || gy1 <= gy0) continue;

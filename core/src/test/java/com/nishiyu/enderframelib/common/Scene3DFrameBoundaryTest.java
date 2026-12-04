@@ -77,4 +77,26 @@ class Scene3DFrameBoundaryTest {
             assertSame(frame.scene().scene3d(), v.ui().renderFrame(null, null, 16L).scene().scene3d(), "3D が変わらなければ同じ組");
         }
     }
+
+    @Test
+    void carriedSnapshotSetMatchesTheSetBuiltFromScratch() {
+        // M3f-3（計画書 §1.16 の外れ 7）: ワールドの写しの組（Scene3DWorlds#lastSnapshots）はどのワールドも変わらなければ前の組を返す。
+        // 持ち越した組が、今の各ワールドの写しから最初から組んだ組と同じであることを、片方だけ・両方・どちらも変えないフレームで確かめる
+        String html = "<html><body style='margin:0'><scene-3d id='a' style='display:block;width:100px;height:50px'></scene-3d>"
+                + "<scene-3d id='b' style='display:block;width:100px;height:50px'></scene-3d></body></html>";
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            Scene3DWorld a = v.scene3d().byElementId("a"), b = v.scene3d().byElementId("b");
+            int na = populate(a), nb = populate(b);
+            float[][] turns = {{1f, 0f}, {0f, 0f}, {0f, 1f}, {1f, 1f}, {0f, 0f}};
+            long t = 0;
+            for (float[] turn : turns) {
+                if (turn[0] != 0f) a.arena().setRotationEulerRadians(na, 0.3f, (float) (t * 0.01), 0f);
+                if (turn[1] != 0f) b.arena().setRotationEulerRadians(nb, 0.3f, (float) (t * 0.02), 0f);
+                var set = v.ui().renderFrame(null, null, t += 16).scene().scene3d();
+                assertEquals(2, set.size());
+                assertSame(a.snapshot(), set.get(a.worldId()), "今のワールド a の写し");
+                assertSame(b.snapshot(), set.get(b.worldId()), "今のワールド b の写し");
+            }
+        }
+    }
 }

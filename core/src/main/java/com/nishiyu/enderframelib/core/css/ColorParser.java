@@ -96,19 +96,52 @@ public class ColorParser {
         if (c == null) return INVALID;
         long fast = fastRgb(c);
         if (fast != NOT_FAST) return fast;
-        // 近道に乗らない書き方（名前・hsl() など）はトークナイザ経由で毎回確保が出るので、結果を小さな表に覚える（文字列は不変・結果は純関数）
-        int h = c.hashCode() & (SLOW_MEMO.length - 1);
-        SlowMemo m = SLOW_MEMO[h];
-        if (m != null && m.key.equals(c)) return m.value;
-        long v = parseSlow(c);
-        SLOW_MEMO[h] = new SlowMemo(c, v);
-        return v;
+        fast = fastNameOrHex(c);
+        if (fast != NOT_FAST) return fast;
+        return parseSlow(c);
     }
 
-    private record SlowMemo(String key, long value) {
+    /**
+     * 近道: 小文字の名前（{@code red}・{@code transparent}）と {@code #} の 16 進（前後に空白の無いもの）を、トークナイザを通さずに読む
+     * （M3f-3。以前はトークナイザを通る書き方の結果をプロセスで共有する 1 枠の表に覚えていた）。結果は {@link #parseSlow} と同じ。
+     */
+    private static long fastNameOrHex(String c) {
+        int n = c.length();
+        if (n == 0) return NOT_FAST;
+        char first = c.charAt(0);
+        if (first == '#') {
+            if (n != 4 && n != 5 && n != 7 && n != 9) return NOT_FAST;
+            long v = 0;
+            for (int i = 1; i < n; i++) {
+                int digit = Character.digit(c.charAt(i), 16);
+                if (digit < 0) return NOT_FAST;
+                v = v << 4 | digit;
+            }
+            int digits = n - 1;
+            int r, g, b, a = 0xFF;
+            if (digits <= 4) {
+                int shift = (digits - 1) * 4;
+                r = (int) (v >> shift & 0xF) * 0x11;
+                g = (int) (v >> (shift - 4) & 0xF) * 0x11;
+                b = (int) (v >> (shift - 8) & 0xF) * 0x11;
+                if (digits == 4) a = (int) (v & 0xF) * 0x11;
+            } else {
+                int shift = (digits - 2) * 4;
+                r = (int) (v >> shift & 0xFF);
+                g = (int) (v >> (shift - 8) & 0xFF);
+                b = (int) (v >> (shift - 16) & 0xFF);
+                if (digits == 8) a = (int) (v & 0xFF);
+            }
+            return argb(a, r, g, b);
+        }
+        for (int i = 0; i < n; i++) {
+            char ch = c.charAt(i);
+            if (ch < 'a' || ch > 'z') return NOT_FAST;
+        }
+        if (c.equals("transparent")) return 0x00000000L;
+        Integer rgb = NAMED_COLORS.get(c);
+        return rgb == null ? NOT_FAST : 0xFF000000L | rgb;
     }
-
-    private static final SlowMemo[] SLOW_MEMO = new SlowMemo[512];
 
     /**
      * 近道: 最もよく書かれる {@code rgb(r, g, b)} / {@code rgba(r, g, b, a)}（小文字・カンマ区切り・符号や指数のない 10 進の数 3〜4 個、

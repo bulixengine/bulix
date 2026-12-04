@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.EngineContext;
 import com.nishiyu.enderframelib.core.HostServices;
 import java.util.Collections;
@@ -13,15 +12,9 @@ import java.util.function.Supplier;
  * HTML/CSS のローカル変数（{@code @lang}・{@code @fps}・自前の {@code @key}）の提供元。
  * 値の集め方（Minecraft のプレイヤー情報など）は {@link #setBaseSource} で差し込む。
  * 何も差し込まなければ、言語 {@code en_us} とフレームレート 60 だけを返す（窓で単体動作するときの既定）。
- * 結果は 100ms だけキャッシュする。
+ * 写しは呼ぶたびに集める（M3f-3。以前はプロセスで共有する 1 枠に実時間 100ms だけ覚えていた。エンジンの中に呼び手は無い）。
  */
 public final class LocalEnvironment {
-
-    private static final long CACHE_MS = 100;
-    /** 写しの覚え。どの文脈（{@link HostServices}）の写しかを持ち、別の面の写しを返さない。 */
-    private record Snapshot(HostServices host, long time, Map<String, String> env) {}
-
-    private static volatile Snapshot cache = new Snapshot(null, 0, Collections.emptyMap());
 
     private LocalEnvironment() {}
 
@@ -30,7 +23,6 @@ public final class LocalEnvironment {
      */
     public static void useBaseSource(Supplier<Map<String, String>> source) {
         EngineContext.current().updateHost(h -> h.withLocalEnvBase(source));
-        invalidate();
     }
 
     /**
@@ -39,28 +31,16 @@ public final class LocalEnvironment {
     public static void registerCustomVariable(String key, Supplier<String> supplier) {
         if (key == null || supplier == null) return;
         EngineContext.current().updateHost(h -> h.withLocalEnvVariable(key, supplier));
-        invalidate();
     }
 
     /** このスレッドの文脈に登録した自前の変数をすべて外す（テスト用）。 */
     public static void clearCustomVariables() {
         EngineContext.current().updateHost(h -> h.withLocalEnvVariables(null));
-        invalidate();
-    }
-
-    /** キャッシュを捨てる。 */
-    public static void invalidate() {
-        cache = new Snapshot(null, 0, Collections.emptyMap());
     }
 
     /** 現在の変数の読み取り専用の写し（キーは {@code @} 付き）。 */
     public static Map<String, String> capture() {
-        long now = Clock.SYSTEM.millis();
         HostServices host = EngineContext.current().host();
-        Snapshot cached = cache;
-        if (cached.host() == host && now - cached.time() < CACHE_MS && !cached.env().isEmpty()) {
-            return cached.env();
-        }
         Map<String, String> env = new HashMap<>();
         Map<String, String> base = null;
         Supplier<Map<String, String>> source = host.localEnvBase();
@@ -84,8 +64,6 @@ public final class LocalEnvironment {
             } catch (Exception ignored) {
             }
         }
-        Map<String, String> unmodifiable = Collections.unmodifiableMap(env);
-        cache = new Snapshot(host, now, unmodifiable);
-        return unmodifiable;
+        return Collections.unmodifiableMap(env);
     }
 }

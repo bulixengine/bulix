@@ -137,22 +137,7 @@ public final class CssSyntax {
         }
 
         private void emit(Type type, String value, double number, String unit, boolean flag, int start) {
-            out.add(new Token(type, pooled(value), number, pooled(unit), flag, pooled(rawText(type, start)), start, pos));
-        }
-
-        // トークンの文字列（識別子・単位・ソースの断片）は、同じ綴りなら 1 つの String を共有する。解析結果の記憶（VALUE_CACHE）が
-        // 数千件のトークンの木を持つので、px・solid・数字などが記憶のたびに別の String になっていると保持量が嵩む。
-        // 直接配置の表（衝突したら新しい方に置き換える。競っても内容の同じ不変の文字列）。
-        private static final String[] POOL = new String[1 << 12];
-
-        private static String pooled(String v) {
-            if (v == null || v.length() > 24) return v;
-            int h = v.hashCode();
-            int slot = (h ^ (h >>> 12)) & (POOL.length - 1);
-            String hit = POOL[slot];
-            if (hit != null && hit.equals(v)) return hit;
-            POOL[slot] = v;
-            return v;
+            out.add(new Token(type, value, number, unit, flag, rawText(type, start), start, pos));
         }
 
         /**
@@ -578,6 +563,8 @@ public final class CssSyntax {
     /**
      * 短い値の字句解析の結果。算出スタイルの値（{@code 12px}・{@code rgba(...)}・{@code transform}）は、描画のたびに
      * 箱ごと同じ文字列が来るので、文字列で覚えて解析をやり直さない。返す木は読み取り専用（変更しようとすると例外）。
+     * 置き場はプロセス（M3f-3 で決めた）: 値は文字列だけで決まる不変の木で、文書を開き直すたび・同じ {@code style} 属性を書いた要素どうしで
+     * 共有する。保持は上限の件数で抑える（ビューを閉じても残るので、保持ヒープのゲートの値を満ち具合の分だけ動かす）。
      */
     private static final int VALUE_CACHE_LIMIT = 1024;
     private static final int VALUE_CACHE_MAX_LENGTH = 512;

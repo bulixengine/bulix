@@ -55,7 +55,8 @@ final class CompiledDeclarations {
             String key = e.getKey();
             String text = e.getValue() != null ? e.getValue() : "";
             int id = ComputedStyle.idOf(key);
-            names[i] = key;
+            // 登録済みの名前は登録表の文字列を共有する（宣言ごとに字句から作った文字列を持たない。M3f-3 でプロセスで共有する字句の表を消した）
+            names[i] = id >= 0 ? ComputedStyle.CssPropertyId.name(id) : key;
             ids[i] = id;
             values[i] = memo != null ? memo.value(id, text) : SpecifiedValue.of(id, text);
             wide[i] = values[i].wide;
@@ -130,8 +131,11 @@ final class CompiledDeclarations {
      */
     static void declare(Map<String, String> target, String name, String value) {
         if (!accepts(name, value)) return;
-        target.remove(name);
-        target.put(name, value);
+        // 登録済みの名前は登録表の文字列を共有する（規則・style 属性ごとに字句から作った文字列を持たない。M3f-3）
+        int id = ComputedStyle.idOf(name);
+        String key = id >= 0 ? ComputedStyle.CssPropertyId.name(id) : name;
+        target.remove(key);
+        target.put(key, value);
     }
 
     /** {@code var()} を置き換えた値が受け取れるか（算出のときに無効なら {@code unset}。CSS Variables 1 §3.1）。 */

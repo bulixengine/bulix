@@ -53,7 +53,7 @@ class ArchitectureHealthTest {
             "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 35;
+    static final int MAX_VOLATILE_STATIC = 34;
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 5;
     static final int MAX_EPOCH_STATIC = 0;
@@ -1377,6 +1377,27 @@ class ArchitectureHealthTest {
             bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/" + dir), VERSION_COUNTER));
         }
         assertEquals(List.of(), bad, "規則の集合・宣言・DOM の属性に版の数が戻った（派生は不変の値の一部で、読み手は == で比べる。計画書 §1.16 の 2・3・M3f-2）");
+    }
+
+    /**
+     * 不変の {@code Style} に掛ける記憶（{@code paintMemo}・{@code paintMemoSelf}）に、空の入れ物を置いて後から書き換える形
+     * （{@code s -> new Holder()}）。M3f-3 で角の半径・丸めた角・シェーダーのグラデーションの 3 つを消した（計画書 §1.16 の外れ 4）。
+     * 記憶に置くのはスタイルだけで決まる不変の値で、寸法に依る値は使う所で純な関数として解く。
+     */
+    private static final Pattern STYLE_MEMO_HOLDER = Pattern.compile("paintMemo(?:Self)?\\([^;]*->\\s*new\\s+\\w+\\s*\\(\\s*\\)\\s*\\)");
+
+    @Test
+    void styleMemosHoldNoMutableHolders() throws IOException {
+        List<String> bad = checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib"), STYLE_MEMO_HOLDER);
+        assertEquals(List.of(), bad, "不変の Style に書き換える入れ物の記憶が戻った（スタイルだけで決まる不変の値を置く。寸法に依る値は純な関数で解く。M3f-3）");
+    }
+
+    @Test
+    void styleMemoHolderDetectorWorks() throws IOException {
+        RatchetSupport.withTempSources(Map.of("Painter.java",
+                "class Painter {\n  /** paintMemoSelf(K, s -> new Box()) は注釈 */\n  Box a = style.paintMemoSelf(K, s -> new Box());\n"
+                        + "  List<X> b = style.paintMemoSelf(K, Painter::layers);\n  C c = style.paintMemo(K, k -> new C(1, 2));\n}"),
+                dir -> assertEquals(1, checkCodeLines(dir, STYLE_MEMO_HOLDER).size(), "空の入れ物を置く形だけを数える"));
     }
 
     @Test

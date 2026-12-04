@@ -28,10 +28,8 @@ public class UiStateStore {
     private final Supplier<EngineView> viewSupplier;
     private final Map<String, String> values = new ConcurrentHashMap<>();
     private final Map<String, List<Map<String, String>>> lists = new ConcurrentHashMap<>();
-    private final Map<String, List<Map<String, String>>> lastRawBoundLists = new ConcurrentHashMap<>();
 
     private final Map<String, Supplier<?>> boundSuppliers = new ConcurrentHashMap<>();
-    private final Map<String, Supplier<List<Map<String, String>>>> boundListSuppliers = new ConcurrentHashMap<>();
     private final Map<String, List<Consumer<String>>> watchers = new ConcurrentHashMap<>();
 
     private final Set<String> dirtyKeys = ConcurrentHashMap.newKeySet();
@@ -99,7 +97,6 @@ public class UiStateStore {
 
     public void clearBindings() {
         boundSuppliers.clear();
-        boundListSuppliers.clear();
         watchers.clear();
         binder.clear();
     }
@@ -160,7 +157,6 @@ public class UiStateStore {
         dirty = true;
         dirtyKeys.add(DEP_ALWAYS);
         binder.clear();
-        lastRawBoundLists.clear();
         syncToDom();
     }
 
@@ -175,25 +171,6 @@ public class UiStateStore {
                     dirtyKeys.add(entry.getKey());
                 }
             } catch (Exception e) { warnCallbackFailureOnce("bind supplier", entry.getKey(), e); }
-        }
-        for (Map.Entry<String, Supplier<List<Map<String, String>>>> entry : boundListSuppliers.entrySet()) {
-            try {
-                List<Map<String, String>> raw = entry.getValue().get();
-                List<Map<String, String>> prevRaw = lastRawBoundLists.get(entry.getKey());
-                if (raw != null && raw == prevRaw) continue;
-                if (raw == null && prevRaw == null) continue;
-                lastRawBoundLists.put(entry.getKey(), raw);
-
-                List<Map<String, String>> currentList = lists.get(entry.getKey());
-                if (currentList != null && raw != null && currentList.size() == raw.size() && currentList.equals(raw)) continue;
-
-                List<Map<String, String>> copy = copyListItems(raw);
-                List<Map<String, String>> prev = lists.put(entry.getKey(), copy);
-                if (!Objects.equals(prev, copy)) {
-                    dirty = true;
-                    dirtyKeys.add(entry.getKey());
-                }
-            } catch (Exception e) { warnCallbackFailureOnce("bindList supplier", entry.getKey(), e); }
         }
     }
 
