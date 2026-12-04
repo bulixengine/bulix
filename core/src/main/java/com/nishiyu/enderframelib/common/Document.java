@@ -24,15 +24,14 @@ public class Document implements WebDocument {
         if (root instanceof HtmlDocument hd) hd.authorSheet = sheet;
     }
 
-    /** {@link #sheet} を作ったときに取り込んだ、採用規則の版（{@link com.nishiyu.enderframelib.core.dom.node.AdoptedStyleRules#version()}）。 */
-    private int adoptedRulesSeen;
+    /** {@link #sheet} を作ったときに取り込んだ採用規則の CSS（{@link com.nishiyu.enderframelib.core.dom.node.AdoptedStyleRules#css()} の値。{@code ==} で比べる）。 */
+    private String adoptedCss = "";
 
     /** シートを作る元の CSS: 読み込んだ作者スタイル＋Java から採用した規則（{@link HtmlDocument#adoptStyleRules}）。 */
     String effectiveCss() {
         String base = authorCss != null ? authorCss : "";
         if (!(root instanceof HtmlDocument hd)) return base;
-        adoptedRulesSeen = hd.adoptedRules().version();
-        String adopted = hd.adoptedRules().css();
+        String adopted = adoptedCss = hd.adoptedRules().css();
         return adopted.isEmpty() ? base : base + "\n" + adopted;
     }
 
@@ -45,7 +44,7 @@ public class Document implements WebDocument {
 
     /** Java から規則が採用され、{@link #sheet} が古くなったら true。 */
     public boolean adoptedRulesChanged() {
-        return root instanceof HtmlDocument hd && hd.adoptedRules().version() != adoptedRulesSeen;
+        return root instanceof HtmlDocument hd && hd.adoptedRules().css() != adoptedCss;
     }
 
     @Override

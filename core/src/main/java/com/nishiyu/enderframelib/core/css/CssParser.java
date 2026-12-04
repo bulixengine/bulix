@@ -208,15 +208,17 @@ public final class CssParser {
             }
         }
 
-        /** パースの間だけ要る入力（読み込み先のシート・環境・オリジン）。 */
-        private record Context(StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin) {}
+        /** パースの間だけ要る入力（読み込み先のシート・環境・オリジン）と、読んだ規則の並び（読み終えたらシートへ 1 度に足す）。 */
+        private record Context(StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin, List<StyleRule> rules) {}
 
         public static void parseInto(String css, StyleSheet sheet, int rootW, CascadeOrigin origin) {
             parseInto(css, sheet, MediaEnvironment.of(rootW, 0), origin);
         }
 
         public static void parseInto(String css, StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin) {
-            parseStylesheet(css, new Context(sheet, env, origin), Scope.root(), 0);
+            Context ctx = new Context(sheet, env, origin, new ArrayList<>());
+            parseStylesheet(css, ctx, Scope.root(), 0);
+            sheet.append(ctx.rules()); // 規則の集合は読み終えたときに 1 度だけ作る（M3f-2）
         }
 
         private static void parseStylesheet(String css, Context ctx, Scope scope, int depth) {
@@ -730,19 +732,18 @@ public final class CssParser {
         private static void flush(List<Selector> selectors, Map<String, String> normal, Map<String, String> important,
                                   Context ctx, Scope scope) {
             for (Selector selector : selectors) {
-                if (!normal.isEmpty()) addRule(ctx.sheet(), selector, false, normal, scope);
-                if (!important.isEmpty()) addRule(ctx.sheet(), selector, true, important, scope);
+                if (!normal.isEmpty()) addRule(ctx.rules(), selector, false, normal, scope);
+                if (!important.isEmpty()) addRule(ctx.rules(), selector, true, important, scope);
             }
         }
 
-        private static void addRule(StyleSheet sheet, Selector selector, boolean important,
+        private static void addRule(List<StyleRule> rules, Selector selector, boolean important,
                                     Map<String, String> properties, Scope scope) {
-            StyleRule rule = new StyleRule(important ? selector.withImportant(true) : selector);
-            rule.properties.putAll(properties);
+            StyleRule rule = new StyleRule(important ? selector.withImportant(true) : selector, properties);
             rule.layer = scope.layer();
             rule.mediaQueries = scope.media();
             rule.containerQueries = scope.containers();
-            sheet.rules.add(rule);
+            rules.add(rule);
         }
 
         /** 最上位の {@code :root} 規則のカスタムプロパティは、シート全体の変数表に集める。 */

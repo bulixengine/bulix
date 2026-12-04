@@ -32,9 +32,6 @@ public interface DocumentState {
     /** {@code :popover-open}。 */
     boolean isPopoverOpen(HtmlNode node);
 
-    /** 木の構造が変わった。 */
-    void notifyDomStructureChanged();
-
     /** 節の再スタイルを理由を絞らずに台帳へ書く（節に印は付けない。M3f-1）。 */
     void invalidateNode(HtmlNode node);
 

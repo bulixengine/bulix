@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 節がまれにしか使わない欄（A16②: 節 1 つの大きさを抑えるため、使うときだけ {@link HtmlNode#rare()} が作る）: イベントリスナー・
- * 木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style の解析結果。M5-3b で上位の {@code NodeState} の入れ子の型から
+ * 木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style を解いた組（属性の字句と {@code ==} で比べる。M3f-2）。M5-3b で上位の {@code NodeState} の入れ子の型から
  * 出した。
  */
 final class NodeRare {
@@ -16,7 +16,8 @@ final class NodeRare {
     /** この節が木の根のときだけ持つ番号の空間（文書は最初の子が付いたとき、断片は鍵を問われたときに作る）。 */
     NodeIds rootIds;
     String scrollContentKeyBase, scrollContentKeyCache;
-    Object inlineStyleCache;
+    /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。M3f-2）。 */
+    Object inlineStyle;
 
     /** {@code n} が根のときの番号の空間（無ければ null）。 */
     static NodeIds rootIds(HtmlNode n) {

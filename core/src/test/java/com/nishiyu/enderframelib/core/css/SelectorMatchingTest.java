@@ -217,11 +217,11 @@ public class SelectorMatchingTest {
         StyleSheet sheet = CssParser.parse("p, div:unknown { color: red; } p, ::selection { color: blue; } "
                 + "h1 { color: green; }", 800, StyleSheet.CascadeOrigin.AUTHOR);
         // 1 つ目の規則は丸ごと捨てる（p にも掛けない）。::selection は正しいセレクタなので 2 つ目は残る
-        assertEquals(List.of("p", "::selection", "h1"), sheet.rules.stream().map(r -> r.selector).toList());
+        assertEquals(List.of("p", "::selection", "h1"), sheet.rules().stream().map(r -> r.selector).toList());
 
         StyleSheet supports = CssParser.parse("@supports selector(:made-up(a)) { .x { color: red; } } "
                 + "@supports selector(:is(a, b)) { .y { color: red; } }", 800, StyleSheet.CascadeOrigin.AUTHOR);
-        assertEquals(List.of(".y"), supports.rules.stream().map(r -> r.selector).toList());
+        assertEquals(List.of(".y"), supports.rules().stream().map(r -> r.selector).toList());
     }
 
     @Test
@@ -279,7 +279,7 @@ public class SelectorMatchingTest {
         assertEquals("link", ids(root, ":any-link"));
         assertEquals("", ids(root, ":visited"));
         assertEquals(2, CssParser.parse("a:link, a:visited { color: red; }", 800, StyleSheet.CascadeOrigin.AUTHOR)
-                .rules.size(), "a:link, a:visited の規則は捨てない");
+                .rules().size(), "a:link, a:visited の規則は捨てない");
         assertEquals("link", ids(root, "a:link, a:visited"));
     }
 
@@ -287,7 +287,9 @@ public class SelectorMatchingTest {
     public void testStateInsideIsAndNotDrivesRestyle() {
         StyleSheet sibling = CssParser.parse(":is(input:checked + label) span { color: red; }", 800,
                 StyleSheet.CascadeOrigin.AUTHOR);
-        assertTrue(StyleResolver.hasSiblingStateRules(sibling), ":is() の中の兄弟結合子も見る");
+        // :is() の中の兄弟結合子も見る（状態の変わった要素の後続の兄弟とその子孫へ届く。本番の再スタイルが読む無効化セットで確かめる）
+        assertTrue(sibling.invalidationSets().forState(com.nishiyu.enderframelib.core.css.model.ElementState.CHECKED)
+                .contains(InvalidationSets.Relation.FOLLOWING_SIBLINGS_SUBTREE), ":is() の中の兄弟結合子も見る");
 
         HtmlNode root = doc("<div id=\"c\" class=\"card\"></div><div id=\"o\"></div><input id=\"i\">");
         StyleSheet hover = CssParser.parse(".card:is(:hover) { color: red; }", 800, StyleSheet.CascadeOrigin.AUTHOR);

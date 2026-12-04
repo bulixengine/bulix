@@ -56,6 +56,10 @@ class BindingPatchTableTest {
         return m.toString();
     }
 
+    private static String cascadedWidth(HtmlNode n, com.nishiyu.enderframelib.core.css.StyleSheet sheet) {
+        return com.nishiyu.enderframelib.core.css.StyleResolver.resolveDeclarations(n, java.util.Map.of(), sheet, null).toMap().get("width");
+    }
+
     @Test
     void numericBindingsGoToTheTableAndNeverRewriteTheStyleAttribute() {
         HtmlDocument d = doc();
@@ -91,7 +95,7 @@ class BindingPatchTableTest {
     }
 
     @Test
-    void changedPatchedNodesAreReportedAndBumpTheAttributeVersion() {
+    void changedPatchedNodesAreReportedAndTheCascadeReadsTheNewValue() {
         HtmlDocument d = doc();
         var binder = new com.nishiyu.enderframelib.core.dom.ReactiveDomBinder();
         java.util.Map<String, String> values = new java.util.HashMap<>(java.util.Map.of("hp_pct", "30", "alpha", "1",
@@ -99,7 +103,9 @@ class BindingPatchTableTest {
         binder.sync(d, values, java.util.Map.of(), ALL);
         binder.drainChangedNodes();
         HtmlNode bar = d.getElementById("bar");
-        int version = bar.attrVersion();
+        // 文書のシートの宣言の記憶が style 属性の解いた組を覚えていても、直接書き込み値は重ねるたびに読む（M3f-2。属性の版で捨てさせない）
+        var sheet = com.nishiyu.enderframelib.core.css.CssParser.parse("", 800);
+        assertEquals("30%", cascadedWidth(bar, sheet));
 
         values.put("hp_pct", "31");
         assertTrue(binder.sync(d, values, java.util.Map.of(), java.util.Set.of("hp_pct")));
@@ -107,7 +113,8 @@ class BindingPatchTableTest {
         assertTrue(changed.contains(bar), "再スタイルの印を付ける対象に載る");
         assertTrue(changed.contains(d.getElementById("two")));
         assertFalse(changed.contains(d.getElementById("fade")), "無関係の節は載らない");
-        assertTrue(bar.attrVersion() > version, "属性に依存するメモを捨てさせる");
+        assertEquals("31%", cascadedWidth(bar, sheet), "新しい直接書き込み値がカスケードに届く");
+        assertEquals("31%", cascadedWidth(bar, null), "宣言の記憶の無いカスケードも同じ");
         assertFalse(binder.drainLayoutTreeChanged(), "見た目だけの更新は箱の木を作り直さない");
 
         assertFalse(binder.sync(d, values, java.util.Map.of(), java.util.Set.of("hp_pct")), "同じ値なら何も変えない");

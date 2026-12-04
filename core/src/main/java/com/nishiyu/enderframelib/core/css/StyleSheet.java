@@ -16,19 +16,8 @@ import java.util.Map;
  */
 public class StyleSheet {
 
-    /**
-     * カスケード順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）に並んだ規則。
-     * 変更のたびに増える版番号を持ち、規則の索引（{@link RuleIndex}）の作り直しの目印にする。
-     */
-    public static final class RuleList extends ArrayList<StyleRule> {
-        private static final long serialVersionUID = 1L;
-
-        public int version() {
-            return modCount;
-        }
-    }
-
-    public final RuleList rules = new RuleList();
+    /** カスケード順に並んだ規則の不変の集合（M3f-2）。規則が変わるときは集合ごと差し替える。 */
+    private RuleSet rules = RuleSet.EMPTY;
     /** 名前 → {@code @keyframes}。同じ名前は後のものが勝つ。 */
     public final Map<String, Keyframes> keyframes = new LinkedHashMap<>();
     /** 名前 → 作者の {@code @counter-style}。同じ名前は後のものが勝つ。 */
@@ -41,176 +30,52 @@ public class StyleSheet {
     public final LayerTree layers = new LayerTree();
 
     final DeclarationMemo declarationMemo = new DeclarationMemo(); // 宣言の解析の記憶（style 属性が引く。§2.3 の L1。M5-8b）
-    private RuleIndex index; private int indexedVersion = -1;
     private CssParser.MediaEnvironment mediaEnvironment = CssParser.MediaEnvironment.of(0, 0);
 
-    /** 規則を引くための索引。規則が変わっていれば作り直す。 */
-    public RuleIndex index() {
-        if (index == null || indexedVersion != rules.version()) {
-            index = RuleIndex.build(rules);
-            indexedVersion = rules.version();
-        }
-        return index;
+    /** カスケード順に並んだ規則の不変の集合。シートの規則が変わると別の集合になる（読み手は {@code ==} で比べる）。 */
+    public RuleSet rules() {
+        return rules;
     }
 
-    private StyleRule[] interactiveRules = new StyleRule[0];
-    private int interactiveRulesVersion = -1;
+    /** 規則を引くための索引（規則の集合の派生）。 */
+    public RuleIndex index() {
+        return rules.index();
+    }
 
     /**
-     * :hover / :active / :focus* を含む規則だけ。規則が変わったときに 1 回だけ数え直し、
-     * 要素ごとの照合（{@code StyleStateAutomaton}）はシートの全規則ではなくこの部分集合だけを見る。
+     * :hover / :active / :focus* を含む規則だけ。要素ごとの照合（{@code StyleStateAutomaton}）はシートの全規則ではなくこの部分集合だけを見る。
      */
     public StyleRule[] interactiveRules() {
-        int v = rules.version();
-        StyleRule[] cached = interactiveRules;
-        if (interactiveRulesVersion != v) {
-            int n = 0;
-            for (StyleRule r : rules) if ((r.stateMask & ElementState.INTERACTIVE_MASK) != 0) n++;
-            StyleRule[] out = new StyleRule[n];
-            int i = 0;
-            for (StyleRule r : rules) if ((r.stateMask & ElementState.INTERACTIVE_MASK) != 0) out[i++] = r;
-            interactiveRules = cached = out;
-            interactiveRulesVersion = v;
-        }
-        return cached;
+        return rules.interactiveRules();
     }
-
-    private boolean stateOnSubjectOnly;
-    private int stateOnSubjectVersion = -1;
-
-    /**
-     * 状態（:hover / :checked …）を読む規則がすべて、末尾（対象）の複合セレクタにだけ状態を持つか。
-     * 真なら、要素の算出スタイルは「その要素自身の状態」だけで決まり、祖先・兄弟の状態には依存しない
-     * （状態の組み合わせごとの算出スタイルを要素に覚えさせてよい）。規則が変わったら数え直す。
-     */
-    public boolean stateOnSubjectOnly() {
-        int v = rules.version();
-        if (stateOnSubjectVersion != v) {
-            boolean ok = true;
-            for (StyleRule r : rules) {
-                if (r.stateMask == 0) continue;
-                var compounds = r.parsedSelector().compounds();
-                ok = !r.parsedSelector().usesHas();
-                for (int i = 0; i < compounds.size() - 1 && ok; i++) ok = compounds.get(i).dependentStateMask() == 0;
-                if (!ok) break;
-            }
-            stateOnSubjectOnly = ok;
-            stateOnSubjectVersion = v;
-        }
-        return stateOnSubjectOnly;
-    }
-
-    private boolean containersDeclared;
-    private int containersDeclaredVersion = -1;
 
     /** {@code container-type} / {@code container-name} / {@code container} を宣言する規則があるか。あれば、レイアウト後にコンテナの寸法を測る。 */
     public boolean declaresContainers() {
-        int v = rules.version();
-        if (containersDeclaredVersion != v) {
-            boolean found = false;
-            for (int i = 0, n = rules.size(); i < n && !found; i++) {
-                for (String property : rules.get(i).properties.keySet()) {
-                    if (property.equals(CssProperty.CONTAINER_TYPE) || property.equals(CssProperty.CONTAINER_NAME)
-                            || property.equals("container")) {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            containersDeclared = found;
-            containersDeclaredVersion = v;
-        }
-        return containersDeclared;
+        return rules.declaresContainers();
     }
-
-    private boolean viewportValues;
-    private int viewportValuesVersion = -1;
 
     /** {@code :has()} を使う規則があるか。あれば、子孫・後続の兄弟の変化で祖先も再スタイルする。 */
     public boolean usesHasSelectors() {
-        int v = rules.version();
-        if (usesHasVersion != v) {
-            boolean found = false, pos = false;
-            for (StyleRule rule : rules) {
-                found |= rule.parsedSelector().usesHas();
-                pos |= rule.parsedSelector().readsSiblingPosition();
-            }
-            usesHas = found;
-            positional = pos;
-            usesHasVersion = v;
-        }
-        return usesHas;
+        return rules.usesHasSelectors();
     }
 
-    private boolean positional; // 兄弟の並び・位置〔+ ~ :nth-* :empty〕を読む規則があるか。あれば要素自身の鍵だけでは算出スタイルを使い回せない
-    public boolean usesPositionalSelectors() { usesHasSelectors(); return positional; }
-
-    private boolean siblingState;
-    private int siblingStateVersion = -1;
-
-    /** 状態つきの兄弟結合子の規則があるか（版番号でキャッシュ。再スタイルのたびに全規則を走査しない）。 */
-    public boolean hasSiblingStateRules(java.util.function.Predicate<StyleRule> test) {
-        int v = rules.version();
-        if (siblingStateVersion != v) {
-            boolean found = false;
-            for (StyleRule rule : rules) {
-                if (test.test(rule)) { found = true; break; }
-            }
-            siblingState = found;
-            siblingStateVersion = v;
-        }
-        return siblingState;
+    /** 兄弟の並び・位置〔+ ~ :nth-* :empty〕を読む規則があるか。あれば要素自身の鍵だけでは算出スタイルを使い回せない。 */
+    public boolean usesPositionalSelectors() {
+        return rules.usesPositionalSelectors();
     }
-
-    private boolean usesHas;
-    private int usesHasVersion = -1;
-
-    private boolean usesInherit;
-    private int usesInheritVersion = -1;
 
     /**
      * どれかの規則が {@code inherit} を宣言値に取るか。取るなら、親の非継承プロパティの変化が子の算出値に届き得るので、
      * 親が変われば子孫も算出し直す。取らなければ、継承しないプロパティだけの変化で子孫を巻き込まない。
      */
     public boolean usesInheritKeyword() {
-        if (usesInheritVersion != rules.version()) {
-            boolean found = false;
-            for (StyleRule rule : rules) {
-                for (String value : rule.properties.values()) {
-                    if (ValueComputer.CssWideKeyword.of(value) == ValueComputer.CssWideKeyword.INHERIT) {
-                        found = true;
-                        break;
-                    }
-                }
-                if (found) break;
-            }
-            usesInherit = found;
-            usesInheritVersion = rules.version();
-        }
-        return usesInherit;
+        return rules.usesInheritKeyword();
     }
-
-    private boolean usesCq;
-    private int usesCqVersion = -1;
 
     /** {@code @container} の中の規則があるか。あれば、コンテナの寸法が変わると再スタイルが要る。 */
     public boolean usesContainerQueries() {
-        int v = rules.version();
-        if (usesCqVersion != v) {
-            boolean found = false;
-            for (int i = 0, n = rules.size(); i < n; i++) {
-                if (!rules.get(i).containerQueries.isEmpty()) {
-                    found = true;
-                    break;
-                }
-            }
-            usesCq = found;
-            usesCqVersion = v;
-        }
-        return usesCq;
+        return rules.usesContainerQueries();
     }
-
-    private int warmedVersion = -1;
 
     /**
      * 独立した写し。規則は {@link StyleRule#copy()}、{@code @keyframes} / {@code @counter-style} / {@code @property} の値は不変なので
@@ -218,8 +83,9 @@ public class StyleSheet {
      */
     public StyleSheet copy() {
         StyleSheet c = new StyleSheet();
-        c.rules.ensureCapacity(rules.size());
-        for (int i = 0, n = rules.size(); i < n; i++) c.rules.add(rules.get(i).copy());
+        List<StyleRule> copied = new ArrayList<>(rules.size());
+        for (StyleRule rule : rules) copied.add(rule.copy());
+        c.rules = RuleSet.of(copied);
         c.keyframes.putAll(keyframes);
         c.counterStyles.putAll(counterStyles);
         c.variables.putAll(variables);
@@ -235,7 +101,7 @@ public class StyleSheet {
      * 規則の順は呼び出し側が {@link #sortCascade()} で整える。
      */
     public void merge(StyleSheet other) {
-        rules.addAll(other.rules);
+        append(other.rules.list());
         keyframes.putAll(other.keyframes);
         counterStyles.putAll(other.counterStyles);
         variables.putAll(other.variables);
@@ -244,19 +110,18 @@ public class StyleSheet {
         layers.merge(other.layers);
     }
 
-    private InvalidationSets invalidationSets;
-    private int invalidationVersion = -1;
+    /** 規則を後ろへ足した集合に差し替える（パーサーが 1 枚のシートを読み終えたとき・{@link #merge}）。 */
+    void append(List<StyleRule> more) {
+        if (more.isEmpty()) return;
+        List<StyleRule> all = new ArrayList<>(rules.size() + more.size());
+        all.addAll(rules.list());
+        all.addAll(more);
+        rules = RuleSet.of(all);
+    }
 
-    /**
-     * 規則から作った無効化セット。class・id・属性・状態の変化が、変化した要素から見てどの範囲の
-     * スタイルを変え得るかを引ける。規則が変わっていれば作り直す。
-     */
+    /** 規則から作った無効化セット（規則の集合の派生）。class・id・属性・状態の変化が、変化した要素から見てどの範囲のスタイルを変え得るかを引ける。 */
     public InvalidationSets invalidationSets() {
-        if (invalidationSets == null || invalidationVersion != rules.version()) {
-            invalidationSets = InvalidationSets.build(rules);
-            invalidationVersion = rules.version();
-        }
-        return invalidationSets;
+        return rules.invalidationSets();
     }
 
     /** 規則の {@code @media} の条件を評価している環境（ビューポートの大きさと好み）。 */
@@ -301,10 +166,12 @@ public class StyleSheet {
 
     /** レイヤーの順位を規則へ配り、カスケード順（安定ソート）に並べ直す。 */
     public void sortCascade() {
-        for (StyleRule rule : rules) {
+        List<StyleRule> sorted = new ArrayList<>(rules.list());
+        for (StyleRule rule : sorted) {
             rule.setLayerRank(layers.rankOf(rule.layer));
         }
-        rules.sort(StyleRule::compareSpecificity);
+        sorted.sort(StyleRule::compareSpecificity);
+        rules = RuleSet.of(sorted);
     }
 
     public record ContainerQuery(String name, String condition, boolean styleOnly) {
@@ -350,41 +217,16 @@ public class StyleSheet {
         /** 規則が掛かる疑似要素。要素自身に掛かる規則は null。 */
         public PseudoType pseudoElement;
 
-        /** 宣言順を保つため LinkedHashMap。書き換えると {@link #compiled()} の前処理は作り直される。 */
-        public final DeclMap properties = new DeclMap();
+        /** 宣言（宣言順。不変）。規則を作るときに決まり、書き換えない（M3f-2。以前は書き換えを数える版を持つ表だった）。 */
+        public final Map<String, String> properties;
 
         private volatile CompiledDeclarations compiled;
-        private volatile int compiledVersion = -1;
 
-        /** 宣言の前処理済みの表（{@link CompiledDeclarations}）。最初の参照で作り、宣言が書き換わるまで使い回す。 */
+        /** 宣言の前処理済みの表（{@link CompiledDeclarations}）。宣言は不変なので、最初の参照で 1 度だけ作る。 */
         CompiledDeclarations compiled() {
             CompiledDeclarations c = compiled;
-            int v = properties.version;
-            if (c == null || compiledVersion != v) {
-                c = CompiledDeclarations.of(properties);
-                compiled = c;
-                compiledVersion = v;
-            }
+            if (c == null) compiled = c = CompiledDeclarations.of(properties);
             return c;
-        }
-
-        /** 書き換えを数える宣言表（前処理の作り直しの目印）。 */
-        public static final class DeclMap extends LinkedHashMap<String, String> {
-            int version;
-
-            @Override public String put(String k, String v) { version++; return super.put(k, v); }
-            @Override public void putAll(Map<? extends String, ? extends String> m) { version++; super.putAll(m); }
-            @Override public String remove(Object k) { version++; return super.remove(k); }
-            @Override public boolean remove(Object k, Object v) { version++; return super.remove(k, v); }
-            @Override public void clear() { version++; super.clear(); }
-            @Override public String putIfAbsent(String k, String v) { version++; return super.putIfAbsent(k, v); }
-            @Override public String merge(String k, String v, java.util.function.BiFunction<? super String, ? super String, ? extends String> f) { version++; return super.merge(k, v, f); }
-            @Override public String compute(String k, java.util.function.BiFunction<? super String, ? super String, ? extends String> f) { version++; return super.compute(k, f); }
-            @Override public String computeIfAbsent(String k, java.util.function.Function<? super String, ? extends String> f) { version++; return super.computeIfAbsent(k, f); }
-            @Override public String computeIfPresent(String k, java.util.function.BiFunction<? super String, ? super String, ? extends String> f) { version++; return super.computeIfPresent(k, f); }
-            @Override public String replace(String k, String v) { version++; return super.replace(k, v); }
-            @Override public boolean replace(String k, String o, String n) { version++; return super.replace(k, o, n); }
-            @Override public void replaceAll(java.util.function.BiFunction<? super String, ? super String, ? extends String> f) { version++; super.replaceAll(f); }
         }
 
         /** 規則が属する {@code @layer} の名前の道筋。層の無い規則は空。 */
@@ -396,15 +238,27 @@ public class StyleSheet {
         /** 現在のメディア環境で {@link #mediaQueries} が全部真か。{@link StyleSheet#updateMediaEnvironment} が更新する。 */
         public boolean mediaActive = true;
 
+        /** 宣言の無い規則（作者のオリジン）。 */
         public StyleRule(String selector) {
-            this(SelectorParser.parse(selector, CascadeOrigin.AUTHOR, false));
+            this(SelectorParser.parse(selector, CascadeOrigin.AUTHOR, false), Map.of());
+        }
+
+        /** 作者のオリジンの規則と宣言（宣言順を保って写す）。 */
+        public StyleRule(String selector, Map<String, String> declarations) {
+            this(SelectorParser.parse(selector, CascadeOrigin.AUTHOR, false), declarations);
         }
 
         public StyleRule(String selector, CascadeOrigin origin, boolean important) {
-            this(SelectorParser.parse(selector, origin, important));
+            this(SelectorParser.parse(selector, origin, important), Map.of());
         }
 
-        public StyleRule(Selector parsed) {
+        public StyleRule(Selector parsed, Map<String, String> declarations) {
+            this(declarations.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)), parsed);
+        }
+
+        /** 宣言の表を写さずに持つ（{@link #copy()}。{@code declarations} は変えられない表）。 */
+        private StyleRule(Map<String, String> declarations, Selector parsed) {
+            this.properties = declarations;
             this.parsed = parsed;
             this.selector = parsed.text();
             this.specificity = parsed.specificity();
@@ -426,7 +280,7 @@ public class StyleSheet {
          * （メディアの有効・詳細度に入るレイヤー順位・宣言表）は写しに持つ。
          */
         public StyleRule copy() {
-            StyleRule c = new StyleRule(parsed);
+            StyleRule c = new StyleRule(properties, parsed);
             c.selector = selector;
             c.specificity = specificity;
             c.isHover = isHover;
@@ -436,10 +290,7 @@ public class StyleSheet {
             c.isBefore = isBefore;
             c.isAfter = isAfter;
             c.pseudoElement = pseudoElement;
-            c.properties.putAll(properties);
-            CompiledDeclarations shared = compiled();
-            c.compiled = shared;
-            c.compiledVersion = c.properties.version;
+            c.compiled = compiled();
             c.layer = layer;
             c.containerQueries = containerQueries;
             c.mediaQueries = mediaQueries;

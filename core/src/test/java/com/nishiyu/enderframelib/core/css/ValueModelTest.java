@@ -253,8 +253,8 @@ public class ValueModelTest {
 
         StyleSheet sheet = CssParser.parse("@supports (made-up: 1) { .x { color: red; } } "
                 + "@supports (color: red) { .y { color: red; } }", 800);
-        assertEquals(1, sheet.rules.size());
-        assertEquals(".y", sheet.rules.getFirst().selector);
+        assertEquals(1, sheet.rules().size());
+        assertEquals(".y", sheet.rules().get(0).selector);
     }
 
     @Test
@@ -268,10 +268,10 @@ public class ValueModelTest {
         StyleSheet sheet = CssParser.parse("@import url(\"a.css\"); @import 'wide.css' (min-width: 1000px); "
                 + ".own { color: blue; } @import 'late.css';", env, CascadeOrigin.AUTHOR);
         assertEquals(2, sheet.activeRuleCount());
-        assertTrue(sheet.rules.stream().anyMatch(r -> r.selector.equals(".from-a")));
+        assertTrue(sheet.rules().stream().anyMatch(r -> r.selector.equals(".from-a")));
         // メディアが合わない @import の規則はシートに残るが掛からない（ビューポートが変われば掛かる）
-        assertTrue(sheet.rules.stream().anyMatch(r -> r.selector.equals(".wide") && !r.mediaActive));
-        assertTrue(sheet.rules.stream().noneMatch(r -> r.selector.equals(".late")), "規則の後の @import は無効");
+        assertTrue(sheet.rules().stream().anyMatch(r -> r.selector.equals(".wide") && !r.mediaActive));
+        assertTrue(sheet.rules().stream().noneMatch(r -> r.selector.equals(".late")), "規則の後の @import は無効");
     }
 
     // ---- W10: 色
@@ -413,8 +413,8 @@ public class ValueModelTest {
 
     private static StyleSheet sheet(String uaCss, String authorCss) {
         StyleSheet sheet = CssParser.parse(uaCss, 800, CascadeOrigin.USER_AGENT);
-        sheet.rules.addAll(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR).rules);
-        sheet.rules.sort(StyleRule::compareSpecificity);
+        sheet.merge(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR));
+        sheet.sortCascade();
         return sheet;
     }
 

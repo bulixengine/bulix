@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.box;
 
-import com.nishiyu.enderframelib.core.css.GeneratedContentStyles;
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
+import com.nishiyu.enderframelib.core.css.RuleSet;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -26,31 +26,22 @@ import java.util.function.Consumer;
  *       中で開く書式の要素の中をたどって届く文字の節を、文字のある兄弟に当たるまで挙げる（それより後ろはその兄弟の文字を読む）。
  *       スタイルの変化は前の文字を変えないので届かない。</li>
  * </ul>
- * カウンタは文書順に値を積むので、呼び出し側が全体を解き直す（前回の箱の参照は保つ）。規則の事実は規則の版ごとに 1 回だけ求める。
+ * カウンタは文書順に値を積むので、呼び出し側が全体を解き直す（前回の箱の参照は保つ）。規則の事実は規則の集合（{@link RuleSet}）の
+ * 値の一部で、集合を作り直したときだけ変わる（M3f-2。以前は規則の版を覚えて比べていた）。
  */
 final class NonLocalReach {
-    private StyleSheet sheet;
-    private int version = -1;
     private boolean counters, capitalize;
     private int has, siblingReach;
     /** 祖先をたどり終えた節（1 回の台帳の読みの間。同じ祖先の列を台帳の件数だけたどらない）。 */
     private final Set<HtmlNode> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    /** 規則の事実を読む（版が同じなら前回の値）。 */
+    /** 規則の事実を読む（規則の集合の派生。集合が同じなら同じ値）。 */
     void read(StyleSheet s) {
-        if (s == null) {
-            sheet = null;
-            counters = capitalize = false;
-            has = 0;
-            return;
-        }
-        if (s == sheet && s.rules.version() == version) return;
-        sheet = s;
-        version = s.rules.version();
-        counters = GeneratedContentStyles.usesCounters(s);
-        capitalize = GeneratedContentStyles.usesCapitalize(s);
-        has = s.usesHasSelectors() ? s.invalidationSets().hasReach() : 0;
-        siblingReach = has != 0 ? s.invalidationSets().hasSiblingReach() : 0;
+        RuleSet rules = s != null ? s.rules() : RuleSet.EMPTY;
+        counters = rules.usesCounters();
+        capitalize = rules.usesCapitalize();
+        has = rules.usesHasSelectors() ? rules.invalidationSets().hasReach() : 0;
+        siblingReach = has != 0 ? rules.invalidationSets().hasSiblingReach() : 0;
     }
 
     boolean counters() { return counters; }

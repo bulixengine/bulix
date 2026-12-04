@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.ContainerBox;
 import com.nishiyu.enderframelib.core.css.model.ContainerType;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,16 +48,6 @@ public final class StateFlags {
     public boolean contentAutoActive;
     public float lastRememberedWidth = Float.NaN;
     public float lastRememberedHeight = Float.NaN;
-    /** この要素に対話状態（:hover 等）のルールが存在するか。 */
-    public boolean hasInteractiveRules;
-    /**
-     * {@link #hasInteractiveRules} を求めたときの入力（シート・規則の版・節の属性の版・親）。入力が同じなら、親の算出スタイルだけが
-     * 変わった再スタイル（継承の変化）で求め直さなくてよい。祖先・兄弟・構造の変化は、変更台帳の記録で別に伝わる。
-     */
-    public Object interactiveSheet;
-    public int interactiveVersion;
-    public int interactiveAttrVersion;
-    public HtmlNode interactiveParent;
 
     public boolean isHovered() { return (state & ElementState.HOVER) != 0; }
     public boolean isActive() { return (state & ElementState.ACTIVE) != 0; }
@@ -91,10 +80,6 @@ public final class StateFlags {
         return true;
     }
 
-    /** style 属性が {@code inherit} を含む。親の非継承プロパティの変化が子へ届く。 */
-    public boolean inheritsExplicitly;
-    /** {@link #inheritsExplicitly} を評価したときの {@code node.attrVersion()}。未評価は -1。 */
-    public int inheritsAttrVersion = -1;
     /** 問い合わせコンテナとして測った内容ボックスの寸法（px）。測っていなければ NaN。 */
     public float containerWidth = Float.NaN;
     public float containerHeight = Float.NaN;

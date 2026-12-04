@@ -178,7 +178,6 @@ public final class ReactiveDomBinder {
             kept.append(decl);
         }
         if (armed && vNode.inlineOverlay() != table) vNode.setInlineOverlay(table);
-        if (patchChanged[0]) vNode.touchInlineOverlay();
         return resolve(kept.toString(), scopeData, null);
     }
 

@@ -80,34 +80,8 @@ final class StyleInvalidation {
             relations.addAll(sets.forState(ElementState.CHECKED | ElementState.DISABLED
                     | ElementState.INDETERMINATE | ElementState.OPEN));
         }
-        if (lower.equals("style")) {
-            StateFlags flags = s.getOrCreate(node);
-            flags.inheritsExplicitly = containsInheritIgnoreCase(newValue);
-            flags.inheritsAttrVersion = node.attrVersion();
-        }
         invalidate(node, relations);
     }
-
-    /** ASCII 大文字小文字を無視して {@code "inherit"} を含むかを割り当て無しで判定する。 */
-    static boolean containsInheritIgnoreCase(String value) {
-        if (value == null || value.length() < 7) return false;
-        int limit = value.length() - 7;
-        for (int i = 0; i <= limit; i++) {
-            char c = value.charAt(i);
-            if ((c == 'i' || c == 'I')
-                    && asciiLower(value.charAt(i + 1)) == 'n'
-                    && asciiLower(value.charAt(i + 2)) == 'h'
-                    && asciiLower(value.charAt(i + 3)) == 'e'
-                    && asciiLower(value.charAt(i + 4)) == 'r'
-                    && asciiLower(value.charAt(i + 5)) == 'i'
-                    && asciiLower(value.charAt(i + 6)) == 't') {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static char asciiLower(char c) { return (c >= 'A' && c <= 'Z') ? (char) (c + 32) : c; }
 
     /**
      * 子の増減を台帳へ書く: 記録は親（{@code :empty}）の 1 件だけ（M5-11）。兄弟・位置の規則が及ぶ範囲（子・子の部分木・

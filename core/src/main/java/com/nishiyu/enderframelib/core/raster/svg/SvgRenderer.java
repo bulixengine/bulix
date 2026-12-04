@@ -161,9 +161,9 @@ public final class SvgRenderer {
 
     /** 静的に当てられる規則だけ（状態・疑似要素・コンテナクエリの規則と、メディアが外れた規則を除く）。 */
     private static List<StyleSheet.StyleRule> usableRules(StyleSheet sheet) {
-        if (sheet == null || sheet.rules.isEmpty()) return List.of();
+        if (sheet == null || sheet.rules().isEmpty()) return List.of();
         List<StyleSheet.StyleRule> out = new ArrayList<>();
-        for (StyleSheet.StyleRule r : sheet.rules) {
+        for (StyleSheet.StyleRule r : sheet.rules()) {
             if (!r.mediaActive || r.pseudoElement != null || r.isBefore || r.isAfter || r.stateMask != 0
                     || r.isHover || r.isActive || r.isFocus || !r.containerQueries.isEmpty()) continue;
             if (r.parsedSelector() == null) continue;

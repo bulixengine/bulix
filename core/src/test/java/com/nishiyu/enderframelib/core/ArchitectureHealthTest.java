@@ -358,6 +358,8 @@ class ArchitectureHealthTest {
         out.add(main + "core/css/InheritanceRecipe.java");
         out.add(main + "core/css/StyleMotionLog.java"); // M3d-6
         out.add(main + "core/css/TransformOrigin.java"); // P8: キーワードの軸（transform-origin: top）
+        out.add(main + "core/css/RuleSet.java"); // M3f-2: 規則の不変の集合と派生
+        out.add(main + "core/css/InlineDeclarations.java"); // M3f-2: style 属性を解いた宣言の組（字句で引く）
         // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
         out.add(main + "core/kernel/gpu/GpuRecords.java");
         out.add(main + "core/paint/gpu/GpuRecordStore.java");
@@ -1363,6 +1365,25 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>(checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/dom"), DOM_DIRTY_MARK));
         for (String root : ALL_MODULE_MAIN_ROOTS) bad.addAll(checkCodeLines(repoRoot().resolve(root), DIRTY_NODE_QUERY));
         assertEquals(List.of(), bad, "DOM の節に汚れの印が戻った（入口は変更台帳だけ。計画書 §1.16 の 1・M3f-1）");
+    }
+
+    /** 版の数（{@code version} を名に含む識別子）。規則の集合・宣言・DOM の属性は不変の値を {@code ==} で比べる（M3f-2）。 */
+    static final Pattern VERSION_COUNTER = Pattern.compile("(?i)version");
+
+    @Test
+    void ruleSetsAndDomCarryNoVersionCounters() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String dir : List.of("core/css", "core/dom", "core/box", "common/Document.java")) {
+            bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/" + dir), VERSION_COUNTER));
+        }
+        assertEquals(List.of(), bad, "規則の集合・宣言・DOM の属性に版の数が戻った（派生は不変の値の一部で、読み手は == で比べる。計画書 §1.16 の 2・3・M3f-2）");
+    }
+
+    @Test
+    void versionCounterDetectorWorks() throws IOException {
+        RatchetSupport.withTempSources(Map.of("Rules.java",
+                "class Rules {\n  /** version は注釈なので数えない */\n  private int indexedVersion = -1;\n  int attrVersion() { return 0; }\n}"),
+                dir -> assertEquals(2, checkCodeLines(dir, VERSION_COUNTER).size(), "注釈の外の版の数を数える"));
     }
 
     @Test

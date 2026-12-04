@@ -18,8 +18,9 @@ core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,follow
 core/css/InvalidationSets | NONE | subjectChain | 作る途中だけ使う（規則の主語を指す複合セレクタか） | -
 core/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
 core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
+core/css/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（M3f-2） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSetAndChangeOnlyWithIt
 core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
-core/dom/node/NodeRare#inlineStyleCache | CARRY | style 属性を解析した結果 | 属性の版（attrVersion）が同じ間だけ使う | FrameOracleTest#healthyEngineMatchesTheFreshSurface, ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch
+core/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（M3f-2） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue
 core/dom/node/NodeRare#scrollContentKeyCache | RESOURCE | スクロールの中身の節の ID の文字列 | 元の ID の文字列（scrollContentKeyBase と ==） | -
 core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が持てと決めた状態（contain-intrinsic-size: auto の覚えた大きさ）で、作業を省くための記憶ではない | - | -
 core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -

@@ -46,10 +46,10 @@ public class CssResourcesTest {
         assertFalse(css.isEmpty(), "ua.css が見つからない");
 
         StyleSheet sheet = CssParser.parse(css, 1920, CascadeOrigin.USER_AGENT);
-        assertTrue(sheet.rules.size() > 40, "UA ルール数: " + sheet.rules.size());
+        assertTrue(sheet.rules().size() > 40, "UA ルール数: " + sheet.rules().size());
 
         // UA シートのルールはすべて USER_AGENT オリジンでなければ作者スタイルを上書きしてしまう
-        for (var rule : sheet.rules) {
+        for (var rule : sheet.rules()) {
             assertEquals(CascadeOrigin.USER_AGENT, rule.specificity.origin(), rule.selector);
         }
     }
@@ -76,7 +76,7 @@ public class CssResourcesTest {
     @Test
     public void testDevKitPreviewStyleSheetHasNoUserAgentDeclarations() {
         List<String> typeSelectors = new ArrayList<>();
-        for (var rule : CssParser.parse(CssResources.load(CssResources.DEV_KIT), 1920, CascadeOrigin.AUTHOR).rules) {
+        for (var rule : CssParser.parse(CssResources.load(CssResources.DEV_KIT), 1920, CascadeOrigin.AUTHOR).rules()) {
             for (String simple : rule.selector.split("[\\s,>+~]+")) {
                 if (simple.isEmpty()) continue;
                 char head = simple.charAt(0);

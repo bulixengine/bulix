@@ -65,7 +65,7 @@ public class CssTokenizerTest {
         StyleSheet sheet = CssParser.parse(
                 "@keyframes fade { from { opacity: 0; } to { opacity: 1; } } .x { color: red; }", 1920);
 
-        assertEquals(1, sheet.rules.size(), "@keyframes 自体はルールにならない");
+        assertEquals(1, sheet.rules().size(), "@keyframes 自体はルールにならない");
         Keyframes fade = sheet.keyframes.get("fade");
         assertEquals(2, fade.blocks().size());
         assertEquals(0f, fade.blocks().get(0).percent());
@@ -79,7 +79,7 @@ public class CssTokenizerTest {
         StyleSheet sheet = CssParser.parse("#a { color: blue; } .c { color: red !important; }", 1920);
 
         // 詳細度では #a が強いが、!important を持つ .c が最後（＝最強）に並ぶ
-        StyleRule strongest = sheet.rules.get(sheet.rules.size() - 1);
+        StyleRule strongest = sheet.rules().get(sheet.rules().size() - 1);
         assertEquals(".c", strongest.selector);
         assertTrue(strongest.specificity.important());
         assertEquals("red", strongest.properties.get("color"), "!important の表記は値から除かれる");

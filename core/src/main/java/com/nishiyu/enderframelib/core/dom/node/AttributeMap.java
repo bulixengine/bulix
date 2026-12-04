@@ -137,8 +137,6 @@ public final class AttributeMap extends AbstractMap<String, String> {
     }
 
     private <R> R trackingId(String key, Supplier<R> mutation) {
-        owner.attrVersion++;
-        if (!"style".equals(key) && !"class".equals(key)) owner.treeTop().nonStyleAttrVer++;
         String before = rawGet("id");
         String classBefore = rawGet("class");
         R result = mutation.get();

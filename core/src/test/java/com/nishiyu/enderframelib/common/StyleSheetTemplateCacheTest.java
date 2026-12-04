@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.core.css.CssParser;
@@ -22,7 +23,7 @@ class StyleSheetTemplateCacheTest {
     /** シートの中身を、規則の順・詳細度・宣言・状態・メディア・レイヤーまで文字列にする。 */
     private static String dump(StyleSheet sheet) {
         StringBuilder sb = new StringBuilder();
-        for (StyleSheet.StyleRule r : sheet.rules) {
+        for (StyleSheet.StyleRule r : sheet.rules()) {
             sb.append(r.selector).append('|').append(r.specificity).append('|').append(r.properties)
                     .append('|').append(r.stateMask).append(r.isHover).append(r.isActive).append(r.isFocus)
                     .append(r.isBefore).append(r.isAfter).append('|').append(r.pseudoElement)
@@ -68,17 +69,26 @@ class StyleSheetTemplateCacheTest {
         StyleSheet a = DocumentLoader.buildStyleSheet(CSS, 800, 600);
         StyleSheet b = DocumentLoader.buildStyleSheet(CSS, 800, 600);
         StyleSheet c = DocumentLoader.buildStyleSheet(CSS, 800, 600);
-        assertNotSame(b.rules.get(0), c.rules.get(0));
+        assertNotSame(b.rules().get(0), c.rules().get(0));
+        assertNotSame(b.rules(), c.rules(), "写しは規則の集合を共有しない（規則ごとのメディアの有効・無効を写しに持つ）");
         String before = dump(c);
-        // b を書き換える: 規則の追加・削除、宣言の書き換え、メディア環境の変更、変数と層の追加
-        b.rules.remove(0);
-        b.rules.get(0).properties.put("margin", "99px");
+        // b を書き換える: 規則の追加と並べ直し、メディア環境の変更、変数と層の追加（規則の集合と宣言は不変で、書き換えは集合の差し替え。M3f-2）
+        b.merge(CssParser.parse(".added { color: red }", 800));
+        b.sortCascade();
         b.updateMediaEnvironment(CssParser.MediaEnvironment.of(100, 100));
         b.variables.put("--z", "1");
         b.layers.declare(List.of("extra"));
-        a.rules.clear();
+        a.merge(CssParser.parse("@media (max-width: 10px) { .tiny { color: red } }", 800));
         assertEquals(before, dump(c), "別の写しは変わらない");
         assertEquals(before, dump(DocumentLoader.buildStyleSheet(CSS, 800, 600)), "雛形も変わらない");
+    }
+
+    @Test
+    void ruleSetsAndDeclarationsCannotBeEditedInPlace() {
+        StyleSheet a = DocumentLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet.StyleRule first = a.rules().get(0);
+        assertThrows(UnsupportedOperationException.class, () -> a.rules().list().remove(0), "規則の並びは不変（M3f-2）");
+        assertThrows(UnsupportedOperationException.class, () -> first.properties.put("margin", "1px"), "宣言は不変（M3f-2）");
     }
 
     @Test
