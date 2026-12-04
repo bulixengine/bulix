@@ -401,74 +401,64 @@ public final class Gradients {
      */
     static ResolvedStops resolveStops(List<ColorStop> stops, float length, boolean angular, float rootW, float rootH,
                                       float fontSize, float rootFontSize) {
-        // 同じ停止点の一覧・同じ寸法なら結果は同じ（毎フレームの再配置で文字列の解析・箱詰めを繰り返さない）。停止点の一覧は不変
-        int h = (System.identityHashCode(stops) * 31 + Float.floatToIntBits(length)) & (STOPS_MEMO.length - 1);
-        StopsMemo m = STOPS_MEMO[h];
-        if (m != null && m.stops == stops && m.length == length && m.angular == angular && m.rootW == rootW && m.rootH == rootH
-                && m.fontSize == fontSize && m.rootFontSize == rootFontSize) return m.result;
-        ResolvedStops r = resolveStopsUncached(stops, length, angular, rootW, rootH, fontSize, rootFontSize);
-        STOPS_MEMO[h] = new StopsMemo(stops, length, angular, rootW, rootH, fontSize, rootFontSize, r);
-        return r;
+        return resolveStopsUncached(stops, length, angular, rootW, rootH, fontSize, rootFontSize);
     }
-
-    private record StopsMemo(List<ColorStop> stops, float length, boolean angular, float rootW, float rootH,
-                             float fontSize, float rootFontSize, ResolvedStops result) {
-    }
-
-    private static final StopsMemo[] STOPS_MEMO = new StopsMemo[256];
 
     static ResolvedStops resolveStopsUncached(List<ColorStop> stops, float length, boolean angular, float rootW, float rootH,
                                               float fontSize, float rootFontSize) {
-        List<Integer> colors = new ArrayList<>();
-        List<Float> raw = new ArrayList<>();
-        List<Float> hintAfter = new ArrayList<>();
+        // 停止点の位置は箱の寸法で決まるので呼ぶたびに解く（M3f-3。以前はプロセスで共有する 1 枠の記憶 STOPS_MEMO に覚えていた）。
+        // 箱詰めの一覧を使わず、停止点の数で決まる大きさの配列だけを確保する
+        int cap = 0;
+        for (ColorStop stop : stops) if (!stop.hint()) cap += stop.position2() != null ? 2 : 1;
+        int[] colorArray = new int[cap];
+        float[] positions = new float[cap];
+        boolean[] given = new boolean[cap];
+        float[] hintAfter = new float[cap];
+        java.util.Arrays.fill(hintAfter, Float.NaN);
+        int n = 0;
         for (ColorStop stop : stops) {
             if (stop.hint()) {
-                hintAfter.set(hintAfter.size() - 1, stopPosition(stop.position(), length, angular, rootW, rootH, fontSize, rootFontSize));
+                if (n > 0) hintAfter[n - 1] = stopPosition(stop.position(), length, angular, rootW, rootH, fontSize, rootFontSize);
                 continue;
             }
-            colors.add(stop.color());
-            raw.add(stop.position() == null ? null : stopPosition(stop.position(), length, angular, rootW, rootH, fontSize, rootFontSize));
-            hintAfter.add(Float.NaN);
+            colorArray[n] = stop.color();
+            if (stop.position() != null) {
+                positions[n] = stopPosition(stop.position(), length, angular, rootW, rootH, fontSize, rootFontSize);
+                given[n] = true;
+            }
+            n++;
             if (stop.position2() != null) {
-                colors.add(stop.color());
-                raw.add(stopPosition(stop.position2(), length, angular, rootW, rootH, fontSize, rootFontSize));
                 // 1 つの停止点から作った 2 つの間にヒントは入らない（ヒントは元の停止点の後ろ）
-                Float hint = hintAfter.get(hintAfter.size() - 1);
-                hintAfter.set(hintAfter.size() - 1, Float.NaN);
-                hintAfter.add(hint);
+                colorArray[n] = stop.color();
+                positions[n] = stopPosition(stop.position2(), length, angular, rootW, rootH, fontSize, rootFontSize);
+                given[n] = true;
+                n++;
             }
         }
-        int n = raw.size();
-        Float[] p = raw.toArray(new Float[0]);
-        if (p[0] == null) p[0] = 0f;
-        if (p[n - 1] == null) p[n - 1] = 1f;
-        float max = p[0];
+        if (!given[0]) { positions[0] = 0f; given[0] = true; }
+        if (!given[n - 1]) { positions[n - 1] = 1f; given[n - 1] = true; }
+        float max = positions[0];
         for (int i = 1; i < n; i++) {
-            if (p[i] != null) {
-                p[i] = Math.max(p[i], max);
-                max = p[i];
+            if (given[i]) {
+                positions[i] = Math.max(positions[i], max);
+                max = positions[i];
             }
         }
-        float[] positions = new float[n];
         int i = 0;
         while (i < n) {
-            if (p[i] != null) {
-                positions[i] = p[i];
+            if (given[i]) {
                 i++;
                 continue;
             }
             int j = i;
-            while (p[j] == null) j++;
-            float from = positions[i - 1], to = p[j];
+            while (!given[j]) j++;
+            float from = positions[i - 1], to = positions[j];
             for (int m = i; m < j; m++) positions[m] = from + (to - from) * (m - i + 1) / (j - i + 1);
             i = j;
         }
-        int[] colorArray = new int[n];
-        for (int k = 0; k < n; k++) colorArray[k] = colors.get(k);
         float[] hints = new float[Math.max(0, n - 1)];
         for (int k = 0; k < hints.length; k++) {
-            float h = hintAfter.get(k);
+            float h = hintAfter[k];
             hints[k] = Float.isNaN(h) ? Float.NaN : Math.clamp(h, positions[k], positions[k + 1]);
         }
         return new ResolvedStops(positions, colorArray, hints);

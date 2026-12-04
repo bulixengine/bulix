@@ -37,6 +37,25 @@ class ColorParserFastPathTest {
     }
 
     @Test
+    void namesAndHexMatchTheSlowParser() {
+        // M3f-3: 名前と 16 進の近道（以前はプロセスで共有する 1 枠の表に覚えていた書き方）
+        String[] cases = {
+                "red", "rebeccapurple", "transparent", "black", "white", "lightgoldenrodyellow", "Red", "RED", "redd", "re d", "currentcolor",
+                "inherit", "none", "#fff", "#FFF", "#abcd", "#ABCD", "#123456", "#a1b2c3", "#a1b2c3d4", "#A1B2C3D4", "#00000000", "#", "#f",
+                "#ff", "#fffff", "#fffffff", "#fffffffff", "#ggg", "#12345g", " #fff", "#fff ", "# fff", "#-12", "#+12",
+        };
+        for (String c : cases) same(c);
+        java.util.Random r = new java.util.Random(7);
+        String hexChars = "0123456789abcdefABCDEFgx";
+        for (int i = 0; i < 5000; i++) {
+            StringBuilder sb = new StringBuilder("#");
+            int n = r.nextInt(10);
+            for (int k = 0; k < n; k++) sb.append(hexChars.charAt(r.nextInt(hexChars.length())));
+            same(sb.toString());
+        }
+    }
+
+    @Test
     void randomizedStringsMatch() {
         Random r = new Random(42);
         String[] seps = {",", ", ", " ,", " , ", ",  "};

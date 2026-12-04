@@ -384,38 +384,53 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
                 || v.borderBottomRightRadius != null || v.borderBottomLeftRadius != null;
     }
 
-    private static final Object CORNER_CACHE_KEY = new Object();
+    private static final Object CORNER_RADII_KEY = new Object();
 
-    private static final class CornerCache {
-        float w, h, rootW, rootH;
-        float minSafeW, minSafeH;
-        float[] radii;
-        boolean fixedSize;
+    /**
+     * スタイルだけで決まる四隅の半径の形（M3f-3。{@link ComputedStyle#paintMemoSelf} に 1 度だけ置く不変の値）。半径が全部
+     * 絶対の長さ（{@code %}・ビューポートの単位を含まない）なら、縮めない半径 {@code unscaled} と、縮めずに収まる箱の大きさの下限
+     * {@code needW}・{@code needH} を持つ。以前はスタイルに書き換える 1 枠の記憶を掛け、前に解いた箱の寸法と後から照らしていた。
+     */
+    private record CornerShape(String[] values, float[] unscaled, float needW, float needH) {
+        static CornerShape of(ComputedStyle style) {
+            String[] values = cornerRadiusValues(style);
+            if (!isFixedRadiusValues(values)) return new CornerShape(values, null, 0f, 0f);
+            float[] r = cornerRadiiXY(values, Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
+            return new CornerShape(values, r, Math.max(r[0] + r[1], r[3] + r[2]), Math.max(r[4] + r[7], r[5] + r[6]));
+        }
     }
 
-    /** 読み取り専用の四隅の楕円半径（呼び出し側は配列を書き換えないこと）。 */
+    private static CornerShape cornerShape(ComputedStyle style) {
+        return style.paintMemoSelf(CORNER_RADII_KEY, CornerShape::of);
+    }
+
+    /**
+     * 半径が全部絶対の長さのとき、縮めない四隅の半径（スタイルごとに 1 つの実体。呼び出し側は書き換えないこと）。{@code %}・ビューポートの
+     * 単位を含むか、角丸が無ければ null。{@link #cornerRadiiXYShared} がこの実体を返したら、箱の寸法で縮めていない。
+     */
+    public static float[] unscaledCornerRadii(ComputedStyle style) {
+        return hasNonZeroCornerRadius(style) ? cornerShape(style).unscaled : null;
+    }
+
+    /**
+     * 読み取り専用の四隅の楕円半径（呼び出し側は配列を書き換えないこと）。スタイルと箱の寸法・ビューポートだけで決まる純な関数で、
+     * 縮めずに収まる絶対の長さの半径はスタイルごとの 1 つの実体（{@link #unscaledCornerRadii}）を返す。
+     */
     public static float[] cornerRadiiXYShared(ComputedStyle style, float w, float h, float rootW, float rootH) {
         if (!hasNonZeroCornerRadius(style)) return ZERO_RADII_XY;
-        CornerCache cache = style.paintMemoSelf(CORNER_CACHE_KEY, s -> new CornerCache());
-        float[] cached = cache.radii;
-        if (cached != null && ((cache.fixedSize && w >= cache.minSafeW && h >= cache.minSafeH)
-                || (cache.w == w && cache.h == h && cache.rootW == rootW && cache.rootH == rootH))) {
-            return cached;
-        }
-        String[] values = cornerRadiusValues(style);
-        float[] computed = cornerRadiiXY(values, w, h, rootW, rootH, style.fontSizePx(), style.rootFontSizePx());
-        float needW = Math.max(computed[0] + computed[1], computed[3] + computed[2]) + 0.01f;
-        float needH = Math.max(computed[4] + computed[7], computed[5] + computed[6]) + 0.01f;
-        boolean fixed = isFixedRadiusValues(values) && w > needW && h > needH;
-        cache.w = w;
-        cache.h = h;
-        cache.rootW = rootW;
-        cache.rootH = rootH;
-        cache.minSafeW = needW;
-        cache.minSafeH = needH;
-        cache.fixedSize = fixed;
-        cache.radii = computed;
-        return computed;
+        CornerShape shape = cornerShape(style);
+        float[] r = shape.unscaled;
+        if (r == null) return cornerRadiiXY(shape.values, w, h, rootW, rootH, style.fontSizePx(), style.rootFontSizePx());
+        if (w >= shape.needW && h >= shape.needH) return r;
+        // 絶対の長さは箱の寸法に依らないので、縮める倍率だけを掛ける（CSS Backgrounds 3 §5.5）
+        float f = 1f;
+        if (r[0] + r[1] > w) f = Math.min(f, w / (r[0] + r[1]));
+        if (r[3] + r[2] > w) f = Math.min(f, w / (r[3] + r[2]));
+        if (r[4] + r[7] > h) f = Math.min(f, h / (r[4] + r[7]));
+        if (r[5] + r[6] > h) f = Math.min(f, h / (r[5] + r[6]));
+        float[] out = new float[8];
+        for (int i = 0; i < 8; i++) out[i] = r[i] * f;
+        return out;
     }
 
     public static float[] cornerRadiiXY(ComputedStyle style, float w, float h, float rootW, float rootH) {

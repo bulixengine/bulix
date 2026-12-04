@@ -71,23 +71,19 @@ final class BoxItemPainter {
         decor.setViewport(rootW, rootH);
     }
 
-    private static final Object CORNERS_MEMO_KEY = new Object();
+    private static final Object UNSCALED_CORNERS_KEY = new Object();
 
-    private static final class CornersMemo {
-        float[] src;
-        Corners corners;
-    }
-
-    /** 読み取り専用の丸め済み {@link Corners}。半径の配列（{@code LengthResolver} が有効な間は同じ実体）が変わらない間は作り直さない。 */
+    /**
+     * 読み取り専用の丸め済み {@link Corners}。縮めない絶対の長さの半径（{@link LengthResolver#unscaledCornerRadii}）ならスタイルごとに
+     * 1 度だけ作った値（スタイルだけで決まる。M3f-3）、それ以外は箱の寸法で解いた半径から作る。
+     */
     private static Corners cornersShared(ComputedStyle style, float w, float h, float rootW, float rootH) {
         if (!LengthResolver.hasNonZeroCornerRadius(style)) return Corners.ZERO;
         float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, rootW, rootH);
-        CornersMemo memo = style.paintMemoSelf(CORNERS_MEMO_KEY, st -> new CornersMemo());
-        if (memo.src != r) {
-            memo.corners = Corners.ofFloatXY(r);
-            memo.src = r;
+        if (r == LengthResolver.unscaledCornerRadii(style)) {
+            return style.paintMemoSelf(UNSCALED_CORNERS_KEY, st -> Corners.ofFloatXY(LengthResolver.unscaledCornerRadii(st)));
         }
-        return memo.corners;
+        return Corners.ofFloatXY(r);
     }
 
     /** マスクの文字に描く子孫の文字の層と、その原点の節の左上（{@link #drawMask}。走査の側が描く順に集める）。 */

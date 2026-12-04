@@ -68,15 +68,14 @@ class LocalEnvironmentTest {
     }
 
     @Test
-    void snapshotIsCachedBrieflyAndReadOnly() {
+    void snapshotIsCollectedOnEachCallAndReadOnly() {
+        // M3f-3: プロセスで共有する 1 枠の写し（実時間 100ms）は消した。呼ぶたびに今の値を集める
         int[] calls = {0};
         LocalEnvironment.registerCustomVariable("n", () -> String.valueOf(++calls[0]));
         Map<String, String> first = LocalEnvironment.capture();
         Map<String, String> second = LocalEnvironment.capture();
-        assertSame(first, second);
-        assertEquals(1, calls[0]);
+        assertEquals("1", first.get("@n"));
+        assertEquals("2", second.get("@n"), "供給元の今の値");
         assertThrows(UnsupportedOperationException.class, () -> first.put("@x", "y"));
-        LocalEnvironment.invalidate();
-        assertNotSame(first, LocalEnvironment.capture());
     }
 }

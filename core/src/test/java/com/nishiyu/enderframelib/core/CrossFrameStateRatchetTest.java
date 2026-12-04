@@ -36,13 +36,17 @@ import org.junit.jupiter.api.Test;
  *       画像のテクスチャ・宣言の解析など。文書の状態を持たず、どのフレームでも同じ鍵には同じ値を返す）。</li>
  *   <li>{@code 型#欄[,欄…] | UNGUARDED | 何を | 鍵 | 受け持つ段}: 持ち越して作業を飛ばすが、比べるテストがまだ無い欄。数は増やさない
  *       （{@link #MAX_UNGUARDED}）。</li>
+ *   <li>{@code 型#欄[,欄…] | GENERATION | 何の外の資源の世代か | どこで読むか | -}: DOM の外で書き換わる資源（画像と canvas の画素・
+ *       API が書き換える 3D の形・書体の登録）の世代の数と、3D の世界のモデルの内側の汚れの印（M3f-3。計画書 §1.16 決定 CA）。読むのは
+ *       資源を写す・解く所だけで、DOM・スタイル・箱・レイアウト・シーンの派生を作り直す鍵には使わない。数は {@link #MAX_GENERATION}。</li>
  *   <li>{@code 型#欄[,欄…] | NONE | 持ち越さない理由 | - | -}: 名前は持ち越しに見えるが持ち越さない欄（入力の途中経過・診断・1 フレームの作業用）。</li>
  *   <li>{@code 型 | NONE | 残りの欄を空白で区切る（無ければ -） | 持ち越さない理由 | -}: この型の欄を全部分ける（見張る型にする）。</li>
  * </ul>
  *
  * <p>落ちる条件: ①型の行のある型（見張る型）の欄が、表のどの行にも無い・表にあるが型に無い ②名前が増分・キャッシュの形の型
  * （{@link #INCREMENTAL_TYPE_NAME}）に型の行が無い ③名前が持ち越しの形の欄（{@link #CARRY_FIELD_NAME}）が、どの行にも無い
- * ④CARRY の比べるテストが無い・見つからない ⑤UNGUARDED の数が {@link #MAX_UNGUARDED} と違う（減ったら下げる）。
+ * ④CARRY の比べるテストが無い・見つからない ⑤UNGUARDED の数が {@link #MAX_UNGUARDED}、GENERATION の数が {@link #MAX_GENERATION} と
+ * 違う（減ったら下げる）。
  * 欄はリフレクションで最上位の型が宣言するもの（static と合成の欄は除く）。行数の合計は見ない。</p>
  */
 class CrossFrameStateRatchetTest {
@@ -53,7 +57,12 @@ class CrossFrameStateRatchetTest {
     private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "mod/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */
-    static final int MAX_UNGUARDED = 7;
+    static final int MAX_UNGUARDED = 2;
+    /**
+     * 外の資源の世代の数（M3f-3。計画書 §1.16 決定 CA。DOM の外で書き換わる資源の変化の知らせで、資源を写す・解く所だけが読む。
+     * 増やさない。減ったら下げる）。
+     */
+    static final int MAX_GENERATION = 7;
     /** 名前が増分・キャッシュの形の型（見張る型にする）。 */
     static final Pattern INCREMENTAL_TYPE_NAME = Pattern.compile(
             "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
@@ -141,9 +150,12 @@ class CrossFrameStateRatchetTest {
                     Matcher m = TEST_REF.matcher(r.tests());
                     while (m.find()) if (!testExists(m.group(1), m.group(2))) bad.add(r.key() + ": 確かめるテストが見つからない: " + m.group());
                 }
+                case "GENERATION" -> {
+                    if (r.what().isBlank() || r.key2().isBlank() || r.key2().equals("-")) bad.add(r.key() + ": 何の資源の世代か・どこで読むかが無い");
+                }
                 case "UNGUARDED" -> { if (r.tests().isBlank() || r.tests().equals("-")) bad.add(r.key() + ": 比べるテストを足す段が無い"); }
                 case "NONE" -> { if (r.what().isBlank()) bad.add(r.key() + ": 持ち越さない理由が無い"); }
-                default -> bad.add(r.key() + ": 種類は CARRY・RESOURCE・UNGUARDED・NONE: " + r.kind());
+                default -> bad.add(r.key() + ": 種類は CARRY・RESOURCE・GENERATION・UNGUARDED・NONE: " + r.kind());
             }
         }
         // ① 見張る型の欄は全部どれかの行に載る・表の欄は型にある
@@ -184,6 +196,8 @@ class CrossFrameStateRatchetTest {
         long resources = rows.stream().filter(r -> r.kind().equals("RESOURCE")).count();
         System.out.println("CROSS_FRAME_STATE carry=" + carried + " resource=" + resources + " unguarded=" + unguarded + " watchedTypes=" + watched.size());
         assertEquals(MAX_UNGUARDED, unguarded, "比べるテストの無い持ち越しの数が上限と違う（増やさない。減ったら MAX_UNGUARDED を下げる）");
+        long generations = rows.stream().filter(r -> r.kind().equals("GENERATION")).count();
+        assertEquals(MAX_GENERATION, generations, "外の資源の世代の数が上限と違う（増やさない。減ったら MAX_GENERATION を下げる。決定 CA）");
     }
 
     /** テストの本体に {@code クラス.java} があり、{@code メソッド} を {@code @Test} 系の注釈つきで宣言し、{@code @Disabled} でないか。 */

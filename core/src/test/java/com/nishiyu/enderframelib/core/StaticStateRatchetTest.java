@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>{@code IMMUTABLE_TABLE}: 静的初期化（または 1 回だけの遅延初期化）で埋めた後は読むだけの表・定数</li>
  *   <li>{@code PURE_MEMO}: 鍵だけで決まる値（解析の結果など）のプロセス共有の記憶。読み手は取り出した値を変えない。上限の有無を理由に書く</li>
- *   <li>{@code RACY_CACHE}: 1 スロットの記憶。中身は不変の値で、競合しても取り違えない（最悪は作り直し）</li>
  *   <li>{@code PROCESS_RESOURCE}: プロセスに 1 つの資源（書体の目録・開いた書体・スレッドの池・動画の配信・外部のプログラム）とその鍵</li>
  *   <li>{@code HOST_CONFIG}: ホスト（MOD・アプリ）が起動のときに決める設定と差し込み口。エンジンの本体は読むだけ</li>
  *   <li>{@code CONTEXT_SEAM}: {@code EngineContext} が 1 回だけ結ぶ、このスレッドの文脈の値を引く口（値は文脈が持つ）</li>
@@ -39,11 +38,14 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code DIAGNOSTIC}: 計測だけに使う数え。エンジンの判断は読まない</li>
  *   <li>{@code PENDING}: 要対処（0 でなければならない）。ビューに閉じるべき状態はここに置かず、M4-2b のうちに直す</li>
  * </ul>
+ *
+ * <p>1 スロットの記憶をプロセスで共有する分類 {@code RACY_CACHE} は M3f-3 で 5 つとも消して分類ごと外した（ワーカーがビューごとに
+ * 並ぶと取り合う。計画書 §1.16 の外れ 5・決定 BV）。戻すと分類の名前が読めずに失敗する。</p>
  */
 class StaticStateRatchetTest {
 
     /** 表の行数の上限（M4-2b の実測。減ったら下げる。増やすなら、本当にプロセス共有の状態が要るかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 121;
+    static final int MAX_CLASSIFIED = 116;
 
     private static final Pattern STATIC_FIELD = Pattern.compile("^\\s*(?:(?:private|public|protected)\\s+)?static\\s+(.*)$");
     private static final Pattern TYPE_DECL = Pattern.compile("^(final\\s+|abstract\\s+|sealed\\s+)?(class|interface|enum|record)\\b.*");
@@ -54,7 +56,7 @@ class StaticStateRatchetTest {
             + "|Deque|ArrayDeque|Queue|StringBuilder|ByteBuffer|BitSet|ClassValue|Object|LongAdder)\\b");
     private static final Pattern IMMUTABLE_INIT = Pattern.compile("(List|Set|Map)\\.(of|copyOf|ofEntries)\\(|unmodifiable|Arrays\\.asList|new\\s+[\\w.<>]+\\[\\s*0\\s*\\]|new Object\\(\\)"
             + "|=\\s*\\{|new\\s+[\\w.<>]+(\\[\\s*\\])+\\s*\\{");
-    static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "RACY_CACHE", "PROCESS_RESOURCE", "HOST_CONFIG",
+    static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");
 
     private static Path mainRoot() {

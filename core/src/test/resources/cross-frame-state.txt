@@ -5,6 +5,8 @@
 #   型#欄[,欄…] | CARRY     | 何を持ち越すか | 何と照らして使うか・いつ捨てるか | 比べるテスト（クラス#メソッド を , で区切る。ゼロから作った結果と比べるもの。1 つ以上）
 #   型#欄[,欄…] | RESOURCE  | 何を記憶するか | 鍵（値は鍵だけで決まる）         | 確かめるテスト（無ければ -）
 #   型#欄[,欄…] | UNGUARDED | 何を持ち越すか | 何と照らして使うか               | 比べるテストを足す段（数は MAX_UNGUARDED より増やさない）
+#   型#欄[,欄…] | GENERATION | 何の外の資源の世代か | どこで読むか（資源を写す・解く所だけ。DOM・スタイル・箱・レイアウト・シーンの鍵にしない） | -
+#                （DOM の外で書き換わる資源〈画像と canvas の画素・API が書き換える 3D の形・書体の登録〉の変化の知らせ。決定 CA。数は MAX_GENERATION）
 #   型#欄[,欄…] | NONE      | 持ち越さない理由（入力の途中経過・診断・1 フレームの作業用） | - | -
 #   型          | NONE      | 残りの欄（空白で区切る。無ければ -） | 持ち越さない理由 | -
 # 型の行のある型（見張る型）は、欄が全部どれかの行に載らなければならない。名前が増分・キャッシュの形の型は見張る型にする。
@@ -83,19 +85,25 @@ core/paint/gl/GlContext#prevContext,prevCaps | NONE | 1 回の呼び出しの間
 core/paint/gl/GlContext#lastGpuMs | NONE | 計測 | - | -
 core/paint/vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
-core/scene3d/Transform3DSystem#lastGeometryVersion | UNGUARDED | 前に見た形の版 | 版が違えば形の範囲を求め直す | M3f-3
+core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -
 #
 # ---- ホスト・UI（common） ----
 common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastFrame | CARRY | 前に描いたシーンの根・描画の版・時刻・フレームの写し | 版と根が同じで補間も続かなければ描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
-common/EngineSurface#seenImages | UNGUARDED | 読み終えた画像の数 | 数が変われば描き直す | M3f-3
+common/EngineSurface#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | 面がフレームの前に読み、変わったらビューを描き直す（決定 CA） | -
 common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull | UNGUARDED | 前に作った当たり判定の文脈 | フレームの木の実体（動いている錨の曲線と時刻・カリングから外す層の列〈M3d-7。変形の木の値〉を含む）・inert・カリングが同じなら使う | M3f-6
-common/Scene3DWorlds#lastSnapshots | UNGUARDED | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | M3f-3
-common/UiStateStore#lastRawBoundLists | UNGUARDED | 前に結び付けたリストの値 | 値が等しければ作り直さない | M3f-3
-core/dom/ReactiveDomBinder#lastRenderedLists | UNGUARDED | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | M3f-3
+common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
+core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
 common/InputSessionState#lastClickNode,lastClickTime,lastCommittedValues,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY,lastSubmitTime,lastSubmittedId,lastSubmittedText,localInputCache | NONE | 入力の途中経過（ダブルクリック・ドラッグ・送信の重複の判定）と入力欄の値 | - | -
 common/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
 common/UiPubSub#clientCache | NONE | アプリの状態（購読した値） | - | -
+
+# ---- 外の資源の世代（M3f-3。決定 CA）----
+core/raster/Pixmap#version | GENERATION | 画像と canvas の画素の世代（書き換えるたびに進む） | GPU の画布の画像のテクスチャの表（GpuCanvas）と α のマスク（AlphaMask）が、写し直すかを決める所だけ | -
+core/scene3d/GeometryPool#version | GENERATION | 3D の形の表（API が足す・書き換えるメッシュ）の世代 | 変形の系（Transform3DSystem）と、写し（Scene3DSnapshot）を描く所がメッシュを写し直すかを決める所だけ | -
+core/scene3d/Scene3DSnapshot#geometryVersion | GENERATION | 写しを取ったときの 3D の形の表の世代（写しの値の一部） | 写しを描く所（CPU・GPU の 3D の描画器）がメッシュを写し直すかを決める所だけ | -
+core/scene3d/CameraSpec#dirty | GENERATION | 3D の世界のモデルの内側の汚れの印（利用者が書き換えるカメラ。行列を解き直すか） | モデルの内側だけ。エンジンへは不変の写し（Scene3DSnapshot）でだけ入る（決定 CA） | -
+core/text/font/SystemFonts#cachedWebVersion | GENERATION | Web フォントの登録の世代（WebFonts の登録のたびに進む） | 書体の解決（名前から書体を引く表を作り直すか）だけ | -

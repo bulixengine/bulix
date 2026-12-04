@@ -24,13 +24,8 @@ public final class ComputedStyle {
     private final Style style;
     private volatile Object derivedFacts;
     private volatile Object paint;
-    private volatile CachedFace cachedFace;
     private volatile Map<String, String> customProperties;
 
-    private record CachedFace(com.nishiyu.enderframelib.core.text.model.FontResolver resolver, long generation,
-                              com.nishiyu.enderframelib.core.text.model.FontFace face) {}
-
-    private static CachedFace LAST_FACE;
     private static final VarHandle PAINT;
     private static final int OBJ_MEMO_LIMIT = 8;
 
