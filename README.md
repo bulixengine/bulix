@@ -119,9 +119,10 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 - **Document-wide `font-size` change:** about the same as Chrome. Across 2,000 rows that each have a different design it takes `38.67 ms` (Chrome: `39.81 ms`). Restyling is not parallel on the current path, so the worker count does not help.
 - **Where `:core` is slower than Chrome** (the plan assigns each to a phase; see [the plan §1.10](docs/plan/ENGINE_REARCHITECTURE_PLAN.md)):
   - **Inherited style changes:** changing the inherited `color` on `body` of the same 2,000-row document takes `13.29 ms` (Chrome: `3.80 ms`). Most of the remaining time rebuilds scene layers that are off screen.
-  - **Resizing:** a width change of the showcase page takes `1.30 ms` per frame including drawing; Chrome's style + layout alone is `0.090 ms`.
   - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
-- **Retained heap:** about 19.7 MB / 6.8 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap and process memory has not been re-measured on the current path yet.
+- **Resizing** (measured 2026-12-04, median of 5 alternating runs, both engines including drawing): a width change of the showcase page takes `1.10 ms` per frame (Chrome: `1.38 ms`); a 2,000-row list `1.99 ms` (Chrome: `5.67 ms`); 2,000 rows that each have a different design `15.88 ms` (Chrome: `16.69 ms`).
+- **Retained heap:** about 19.7 MB / 6.8 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap has not been re-measured on the current path yet.
+- **Process memory** (measured 2026-12-04, private working set, median of 5 runs; one JVM process on JDK 25 defaults vs. all 13 headless Chrome processes): the showcase page takes `132 MB` (Chrome: `191 MB`); 2,000 rows that each have a different design `186 MB` (Chrome: `213 MB`). Most of the JVM figure is the runtime itself; the retained heap is 12–23 MB.
 
 ### Browser Fidelity Status
 
