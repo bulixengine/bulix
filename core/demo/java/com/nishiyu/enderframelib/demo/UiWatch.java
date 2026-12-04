@@ -21,14 +21,16 @@ import java.util.regex.Pattern;
  * 保存ごとの前後の比較の本体（監視は {@link UiWatchApp}。エンジンの外の開発用の道具で、コアは時刻とファイルを読まない）。
  * フォルダの HTML・CSS を「比べる元」として覚え（{@link #rebase}）、{@link #check} のたびに今のファイルと台本どおりに流して比べ、
  * {@link UiReport} の報告を書く。振る舞いを Java で書く頁は、配線（開いた直後に 1 回呼ぶ。{@link UiCase#setup}）を台本の {@code wire} か
- * コンストラクタで渡す（配線は起動時のクラスのまま。保存で比べ直すのは HTML・CSS・台本）。{@code <link rel="stylesheet" href>} はフォルダの CSS を埋め込んで比べる（元と今で別の中身にするため）。
+ * コンストラクタで渡す。台本の {@code wire} のクラスは、フォルダに {@code *.java} があればそれを版ごとにコンパイルして読み（ホットリロード。
+ * {@link WiringCompiler}）、比べる元は覚えた時点のソースの配線、今の版は保存した今のソースの配線で流す。フォルダに無ければクラスパスから読む
+ * （起動時のクラスのまま）。{@code <link rel="stylesheet" href>} はフォルダの CSS を埋め込んで比べる（元と今で別の中身にするため）。
  *
  * <p>台本（{@code *.script}。1 行 1 つ、{@code #} から後は注釈）:</p>
  * <pre>
  * sampling 50 2500          標本の間隔と終わり（ms）
  * size 800 600              面の大きさ（CSS px）
  * font TestFont font.ttf    書体を渡す（CSS の font-family の名前と、フォルダからのパス。OS をまたいで同じ画素にする）
- * wire com.example.Wiring   Java の配線（{@code Consumer<WebViewSurface>} を実装し、引数の無い公開のコンストラクタを持つクラス。クラスパスから読む）
+ * wire com.example.Wiring   Java の配線（{@code Consumer<WebViewSurface>} を実装し、引数の無い公開のコンストラクタを持つクラス。フォルダの *.java かクラスパスから読む）
  * 200 move 140 100          時刻 ms・操作（move x y / click x y / wheel x y notches / key glfwKey / type 文字）
  * </pre>
  */
@@ -42,8 +44,10 @@ public final class UiWatch {
     private final String scriptFile;
     private final Path out;
     private final int refreshSeconds;
-    /** 比べる元: フォルダの HTML・CSS の中身（名前 → 文字列）。 */
+    /** 比べる元: フォルダの HTML・CSS・Java の中身（名前 → 文字列）。 */
     private Map<String, String> baseline = Map.of();
+    /** コンパイルした配線のローダ（Java のソース → ローダ。比べる元と今の版の分だけ持ち、同じソースはコンパイルし直さない）。 */
+    private final Map<Map<String, String>, ClassLoader> loaders = new HashMap<>();
 
     /** 台本の読み取り結果。 */
     record Plan(InputScript script, Sampling sampling, int width, int height, String fontFamily, Path fontFile, String wiring) {}
@@ -75,7 +79,10 @@ public final class UiWatch {
     public UiDiff check() throws IOException {
         Plan plan = plan(Files.readString(dir.resolve(scriptFile), StandardCharsets.UTF_8), dir);
         Map<String, String> now = readTexts();
-        return UiReport.write(out, uiCase(baseline, plan), uiCase(now, plan), plan.script(), plan.sampling(), refreshSeconds);
+        UiCase before = uiCase(baseline, plan, "比べる元");
+        UiCase after = uiCase(now, plan, "今の版");
+        loaders.keySet().retainAll(List.of(javaSources(baseline), javaSources(now)));
+        return UiReport.write(out, before, after, plan.script(), plan.sampling(), refreshSeconds);
     }
 
     /** 報告の {@code index.html}。 */
@@ -83,29 +90,39 @@ public final class UiWatch {
         return out.resolve("index.html");
     }
 
-    /** そのファイルの変更で比べ直すか（HTML・CSS・台本・渡した書体）。 */
+    /** そのファイルの変更で比べ直すか（HTML・CSS・Java の配線・台本・渡した書体）。 */
     public boolean watches(String fileName) {
         String n = fileName.toLowerCase(java.util.Locale.ROOT);
-        return n.endsWith(".html") || n.endsWith(".css") || fileName.equals(scriptFile) || n.endsWith(".ttf") || n.endsWith(".otf");
+        return n.endsWith(".html") || n.endsWith(".css") || n.endsWith(".java") || fileName.equals(scriptFile) || n.endsWith(".ttf") || n.endsWith(".otf");
     }
 
-    private UiCase uiCase(Map<String, String> texts, Plan plan) {
+    private UiCase uiCase(Map<String, String> texts, Plan plan, String version) {
         String html = texts.get(page);
         if (html == null) throw new IllegalStateException("頁が無い: " + dir.resolve(page));
         UiCase c = UiCase.of(inlineStyles(html, texts)).size(plan.width(), plan.height());
-        Consumer<WebViewSurface> wire = wiring != null ? wiring : plan.wiring() != null ? load(plan.wiring()) : null;
+        Consumer<WebViewSurface> wire = wiring != null ? wiring : plan.wiring() != null ? load(texts, plan.wiring(), version) : null;
         if (wire != null) c = c.setup(wire);
         return plan.fontFile() != null ? c.font(plan.fontFamily(), plan.fontFile()) : c;
     }
 
-    /** 台本の {@code wire} のクラスを作る。 */
-    @SuppressWarnings("unchecked")
-    private static Consumer<WebViewSurface> load(String className) {
-        try {
-            return (Consumer<WebViewSurface>) Class.forName(className).getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            throw new IllegalStateException("配線のクラスを作れない: " + className, e);
+    /** 台本の {@code wire} のクラスを作る（フォルダに Java のソースがあれば、その版のソースをコンパイルしたクラス）。 */
+    private Consumer<WebViewSurface> load(Map<String, String> texts, String className, String version) {
+        Map<String, String> sources = javaSources(texts);
+        if (sources.isEmpty()) return WiringCompiler.instantiate(UiWatch.class.getClassLoader(), className);
+        ClassLoader loader = loaders.get(sources);
+        if (loader == null) {
+            loader = WiringCompiler.compile(sources, version);
+            loaders.put(sources, loader);
         }
+        return WiringCompiler.instantiate(loader, className);
+    }
+
+    private static Map<String, String> javaSources(Map<String, String> texts) {
+        Map<String, String> m = new HashMap<>();
+        texts.forEach((name, text) -> {
+            if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".java")) m.put(name, text);
+        });
+        return Map.copyOf(m);
     }
 
     /** {@code <link rel="stylesheet" href="x.css">} を、フォルダの {@code x.css} の中身の {@code <style>} に置き換える。 */
@@ -127,7 +144,9 @@ public final class UiWatch {
             for (Path p : files.toList()) {
                 String n = p.getFileName().toString();
                 String lower = n.toLowerCase(java.util.Locale.ROOT);
-                if (Files.isRegularFile(p) && (lower.endsWith(".html") || lower.endsWith(".css"))) m.put(n, Files.readString(p, StandardCharsets.UTF_8));
+                if (Files.isRegularFile(p) && (lower.endsWith(".html") || lower.endsWith(".css") || lower.endsWith(".java"))) {
+                    m.put(n, Files.readString(p, StandardCharsets.UTF_8));
+                }
             }
         }
         return Map.copyOf(m);
