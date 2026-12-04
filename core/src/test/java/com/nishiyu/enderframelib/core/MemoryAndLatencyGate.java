@@ -38,7 +38,9 @@ import java.util.zip.ZipFile;
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.update}: 現在の実測値で基準値ファイルを更新する。</li>
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.base=HEAD~1}: 指定コミットと作業ツリーの交互 A/B 比較を行う。</li>
  *   <li>{@code -Pgate.stages}: latency の行ごとに 1 フレームの段の内訳（箱の木・レイアウト・シーン・描画）も出す（M3b-5a の測り直し）。
- *       {@code -Pgate.backend=gl} は描画器を GL（見えない窓）にする。どちらも内訳を見るためのもので、判定には使わない。</li>
+ *       {@code -Pgate.backend=gl} は描画器を GL（見えない窓）にする。{@code -Pgate.categories} は 1 フレームの仕事の種類（走査・描き直す
+ *       範囲・ラスタ・GPU の記録・GPU の API・段）の標本の割合を出す（{@link PaintSampleCategories}。M3d-10）。どれも内訳を見るためのもので、
+ *       判定には使わない。</li>
  * </ul>
  */
 public final class MemoryAndLatencyGate {
@@ -436,14 +438,19 @@ public final class MemoryAndLatencyGate {
         view[0].frame(now[0], backend, true);
         ScenarioTarget t = ScenarioTarget.find(view[0], doc);
         double[] ms = new double[frames];
+        // -Pgate.categories: 1 フレームの仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録ほか）の標本の割合（M3d-10。判定には使わない）
+        PaintSampleCategories.Sampler sampler = Boolean.getBoolean("gate.categories") ? new PaintSampleCategories.Sampler(Thread.currentThread()) : null;
         for (int i = -warmup; i < frames; i++) {
             if (i == 0 && stages) GateStages.start();
+            if (sampler != null) sampler.sampling(i >= 0);
             long t0 = System.nanoTime();
             step(scenario, view, backend, t, now, i, html, forceFull);
             long t1 = System.nanoTime();
+            if (sampler != null) sampler.sampling(false);
             if (i >= 0) ms[i] = (t1 - t0) / 1e6;
         }
         if (stages) GateStages.stop();
+        PaintSampleCategories categories = sampler == null ? null : sampler.stop();
         view[0].close();
         backend.close();
         double sum = 0;
@@ -452,6 +459,7 @@ public final class MemoryAndLatencyGate {
         System.out.printf(Locale.ROOT, "LATENCY scenario=%s:%s mode=%s meanMs=%.4f p50Ms=%.4f p99Ms=%.4f refMs=%.4f%n",
                 doc, scenario, mode, sum / frames, ms[frames / 2], ms[Math.min(frames - 1, (int) Math.ceil(frames * 0.99) - 1)], refMs);
         if (stages) System.out.println(GateStages.line(doc + ":" + scenario, frames, sum / frames));
+        if (categories != null) System.out.print(categories.report(sum / frames));
     }
 
     // ---- 統計・判定ヘルパ（単体テストからも利用） ----
@@ -553,6 +561,7 @@ public final class MemoryAndLatencyGate {
         List<String> cmd = new ArrayList<>(List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
                 "-Denderframe.threads=1", "-Xmx1g"));
         if (Boolean.getBoolean("gate.stages")) cmd.add("-Dgate.stages=true");
+        if (Boolean.getBoolean("gate.categories")) cmd.add("-Dgate.categories=true");
         if (System.getProperty("gate.backend") != null) cmd.add("-Dgate.backend=" + System.getProperty("gate.backend"));
         cmd.addAll(List.of("-cp", cp, MemoryAndLatencyGate.class.getName(),
                 "child", "latency", doc, scenario, mode, String.valueOf(warmup), String.valueOf(frames)));
@@ -583,7 +592,9 @@ public final class MemoryAndLatencyGate {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) {
                 if (line.startsWith(prefix)) found = line;
-                else if (line.startsWith("STAGES ")) lastStagesLine = line;
+                else if (line.startsWith("STAGES ") || line.startsWith("CATEGORIES ") || line.startsWith("  CAT ")) {
+                    lastStagesLine = lastStagesLine.isEmpty() ? line.strip() : lastStagesLine + "\n  " + line.strip();
+                }
                 else if (tail.length() < 4000) tail.append(line).append('\n');
             }
         }

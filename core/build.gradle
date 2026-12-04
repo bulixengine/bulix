@@ -528,6 +528,7 @@ tasks.register('memoryAndLatencyGate', JavaExec) {
     workingDir = rootProject.projectDir
     if (project.hasProperty('gate.update')) systemProperty 'gate.update', 'true'
     if (project.hasProperty('gate.stages')) systemProperty 'gate.stages', 'true'
+    if (project.hasProperty('gate.categories')) systemProperty 'gate.categories', 'true'
     if (project.hasProperty('gate.backend')) systemProperty 'gate.backend', project.property('gate.backend').toString()
     if (project.hasProperty('gate.only')) systemProperty 'gate.only', project.property('gate.only').toString()
     if (project.hasProperty('gate.base')) systemProperty 'gate.base', project.property('gate.base').toString()

@@ -16,6 +16,8 @@
 #             font.log・chrome-trace.log を上書きするので、font・chrome と同じ出力ディレクトリで回さない。
 #             幅の変更（resizeexact）は Chrome も描画まで含む 1 フレームで比べる（trace.js が文書を iframe に入れて幅を変える。決定 BG の ②）。
 #             PAIR_ROWS=<行の並び>（A2_ROWS と同じ書式）で行を絞れる（例: 幅の変更だけを 5 回）
+#             補間だけが動く場面（M3d-10）は animation_test.html の idle（DOM を変えず、CSS のアニメーションだけが進む。Chrome は
+#             変形・不透明度を合成器で、色を main で進める）。
 #   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
 #             JAVA_BIN=<java>（既定は PATH の java。単体アプリの推奨の JDK 25 で測る）
 #
@@ -55,7 +57,7 @@ frames() { case "$1" in fontsize|child|inherited|open) echo 400;; *) echo 1500;;
 
 # A2 の行（Chrome 列のある行）: 文書:シナリオ,…:バックエンド
 A2_ROWS="varied-list-2000:inherited,child,fontsize,scroll,resizeexact:gl large-list:hover,style:gl large-list-2000:text,hover,scroll,child,fontsize,resizeexact:gl showcase:scroll,hover,text,style,open,resizeexact:gl showcase:hover:cpu"
-PAIR_ROWS="${PAIR_ROWS:-$A2_ROWS voidwave.html:open:gl}"
+PAIR_ROWS="${PAIR_ROWS:-$A2_ROWS voidwave.html:open:gl animation_test.html:idle:gl}"
 RSS_DOCS="${RSS_DOCS:-showcase large-list-2000 varied-list-2000 voidwave.html}"
 REAL_DOCS="surface_test.html voidwave.html animation_test.html media_test.html machine_ui.html"
 REAL_SCENS="hover scroll text open"
