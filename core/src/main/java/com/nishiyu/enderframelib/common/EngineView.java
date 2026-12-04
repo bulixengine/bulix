@@ -418,7 +418,7 @@ public final class EngineView implements AutoCloseable {
     private void startDocument(Document doc) {
         host.initializeBindings(doc.root);
         host.tickLocalVariables(doc.root);
-        interactionState.markAllDirty();
+        interactionState.invalidateAll();
         v3.reset();
         v3Frame(true);
     }
@@ -454,7 +454,7 @@ public final class EngineView implements AutoCloseable {
         Document doc = document;
         if (doc == null || doc.root == null) return;
         if (doc.sheet != null) doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
-        interactionState.markAllDirty();
+        interactionState.invalidateAll();
         requestRender();
     }
 
@@ -490,7 +490,7 @@ public final class EngineView implements AutoCloseable {
         smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
         if (document.adoptedRulesChanged()) { // Java から規則が採用された（HtmlDocument#adoptStyleRules）: シートを作り直して全体を解き直す
             document.rebuildSheet(rootW, rootH, devicePixelRatio);
-            interactionState.markAllDirty();
+            interactionState.invalidateAll();
             markInvalidation(InvalidationLevel.RELAYOUT);
         }
         // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
@@ -503,15 +503,15 @@ public final class EngineView implements AutoCloseable {
         InvalidationLevel level = requests.consume();
         // スクロールの窓が帯の半分より動いたら、要求が無くても（スクロール量を直に書いた・滑らかなスクロールが進んだ）新しく窓に入ったチャンクを組む（M3d-1）
         boolean windowMoved = v3.windowMoved(scrollState);
-        if (!windowMoved && requests.idle(resize, level, v3.hasScene(), interactionState.hasDirtyNodes())) {
+        if (!windowMoved && requests.idle(resize, level, v3.hasScene())) {
             idleFrames++;
             return;
         }
         // 入口は台帳 1 本。スクロール量だけの変化は中身の節を動かし、それ以外は増分で組み直す
-        boolean scrollOnly = requests.takeScrollOnly(level, interactionState.hasDirtyNodes());
+        boolean scrollOnly = requests.takeScrollOnly(level);
         if (level == InvalidationLevel.RELAYOUT) v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
         if (resize) recomputeLayout(requests.pendingW(), requests.pendingH());
-        else if (scrollOnly && requests.onlyScroll() && !v3.followsScroll() && !windowMoved) {
+        else if (scrollOnly && !v3.followsScroll() && !windowMoved) {
             // アンカーが追従せず、スクロールの窓が帯の中にあれば、シーンは同じ（M3d-1。窓が動いたら新しく入ったチャンクを組む）
             scrolled();
             scrollTranslatedFrames++;
@@ -535,7 +535,7 @@ public final class EngineView implements AutoCloseable {
         // @media はシートを読み直さず、新しいビューポートで条件だけ評価し直す（解き方の差し替えで全ての要素を解き直す）
         if (doc.sheet == null) {
             doc.rebuildSheet(newRootW, newRootH, devicePixelRatio);
-            interactionState.markAllDirty();
+            interactionState.invalidateAll();
         } else if (!sameSize) {
             doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(newRootW, newRootH));
         }
@@ -544,11 +544,11 @@ public final class EngineView implements AutoCloseable {
         lastLayoutCostNanos = lastLayoutFinishedNanos - startedAt;
     }
 
-    /** 新経路の 1 フレーム（{@code full} なら台帳を読まずに全体を作り直す）。汚れた節の印は台帳に写してあるので片付ける。 */
+    /** 新経路の 1 フレーム（{@code full} なら台帳を読まずに全体を作り直す）。 */
     private void v3Frame(boolean full) {
         if (document == null || document.root == null) return;
         interactionState.bindStyleSheet(document.sheet); // DOM の変更を規則の範囲（兄弟・祖先）へ広げる無効化セットを引くシート
-        // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの markAllDirty など）もこのフレームで消化する。
+        // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの invalidateAll など）もこのフレームで消化する。
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
         if (full) interactionState.changeLedger().freeze();
         // 3D の記述（属性・束縛）を世界へ写す: 全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ（M5-4 ⑤）
@@ -556,7 +556,6 @@ public final class EngineView implements AutoCloseable {
         else scene3d.syncChanges(document.root, interactionState.changeLedger());
         boolean changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
                 scrollState, host.fontResolver());
-        interactionState.clearAllStyleDirty();
         if (!changed) { // シーンが前回のまま: スクロールの変化は描画器が中身の節の移動で足す
             scrolled();
             return;

@@ -7,7 +7,7 @@
 api/ui/UI.java | 0 | 132 | 1 | 0
 core/raster/canvas/CanvasRenderingContext2D.java | 0 | 107 | 0 | 0
 core/css/Selector.java | 32 | 0 | 0 | 0
-core/dom/InteractionState.java | 8 | 0 | 0 | 0
+core/dom/InteractionState.java | 7 | 0 | 0 | 0
 common/InputSessionState.java | 16 | 0 | 0 | 0
 core/dom/StateFlags.java | 21 | 0 | 0 | 0
 common/EnderFrameBuiltInConfig.java | 0 | 0 | 0 | 11

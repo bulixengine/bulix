@@ -144,7 +144,7 @@ class EngineViewHostTest {
             assertNull(v.interactionState().hoveredNode(), "空の ID で外す");
 
             NodeBuild.putAttribute(v.findNode("a"), "inert", "");
-            v.interactionState().markAllDirty();
+            v.interactionState().invalidateAll();
             v.flushInvalidation();
             v.edits().hover("a");
             assertNull(v.interactionState().hoveredNode(), "inert の要素はホバーにならない");

@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.dom;
 import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -241,8 +242,9 @@ class NodeIdentityTest {
         state.setHovered(pseudo, true);
         assertTrue(state.get(pseudo).isHovered());
         assertEquals(live, a.liveCount(), "仮想の節の状態で番号を消費しない");
-        state.markAllDirty(); // 仮想の節も列挙に含まれる
-        assertTrue(state.get(pseudo).isStyleDirty());
+        state.invalidateAll(); // 節を絞れない 1 件なので、仮想の節にも及ぶ
+        state.changeLedger().freeze();
+        assertTrue(state.changeLedger().touches(pseudo));
     }
 
     @Test
@@ -312,52 +314,36 @@ class NodeIdentityTest {
         int both = ElementState.CHECKED | ElementState.DISABLED;
         assertEquals(both, state.stateBitsOf(b) & both);
 
-        // アリーナには対話状態を写さない（二重書き込みの撤去）。汚れの印は StateFlags だけが持つ
-        assertTrue(state.get(b).isStyleDirty(), "作りたては汚れ");
-        state.clearStyleDirty(b);
-        assertFalse(state.get(b).isStyleDirty());
-        state.markDirty(b);
-        assertTrue(state.get(b).isStyleDirty());
+        // アリーナには対話状態を写さない（二重書き込みの撤去）。再スタイルの記録は台帳だけが持つ（M3f-1）
+        state.invalidateNode(b);
+        assertTrue(state.changeLedger().pendingHas(b, ChangeKind.STYLE));
     }
 
+    /**
+     * 無効化は台帳に書くだけで、節（{@link StateFlags}）にも祖先にも印を付けない（M3f-1）。祖先へ届くかは凍結した台帳の
+     * {@code touches} が答え、「仕事があるか」は凍結の前の台帳が空かで答える。状態を作っただけでは仕事にならない。
+     */
     @Test
-    void dirtyMarksLiveInOneIntAndStayIndependent() {
+    void invalidationWritesOnlyTheLedgerAndMarksNoNodes() {
         HtmlDocument d = doc("<div id='p'><span id='c'></span></div>");
         HtmlNode p = d.getElementById("p");
         HtmlNode c = d.getElementById("c");
         InteractionState state = new InteractionState();
-        StateFlags f = state.getOrCreate(p);
-        int all = StateFlags.DIRTY_STYLE | StateFlags.DIRTY_SUBTREE | StateFlags.DIRTY_BELOW;
-        assertEquals(all, f.dirtyBits(), "作りたては安全側に 3 ビットすべて");
-        assertTrue(state.hasDirtyNodes());
+        state.getOrCreate(p);
+        assertFalse(state.changeLedger().hasPending(), "状態を作っただけでは仕事は無い");
 
-        f.clearSubtreeDirty();
-        assertEquals(all & ~StateFlags.DIRTY_SUBTREE, f.dirtyBits(), "他のビットは動かない");
-        assertTrue(f.isStyleDirty() && f.dirtyBelow() && !f.subtreeDirty());
-        f.markSubtreeDirty();
-        assertEquals(all, f.dirtyBits());
+        state.invalidateNode(c);
+        assertTrue(state.changeLedger().hasPending());
+        assertTrue(state.changeLedger().pendingHas(c, ChangeKind.STYLE));
+        assertNull(state.get(c), "汚した節にも状態を作らない");
+        assertFalse(state.changeLedger().pendingHas(p, ChangeKind.STYLE), "祖先は台帳に書かない");
 
-        // style ビットを下ろす（subtree も下りる）。below は別に下ろす
-        state.clearStyleDirty(p);
-        assertFalse(f.isStyleDirty() || f.subtreeDirty());
-        assertTrue(f.dirtyBelow(), "below は clearStyleDirty では動かない");
-        f.clearDirtyBelow();
-        assertEquals(0, f.dirtyBits());
-        state.getOrCreate(c); // 子の印も作りたて（汚れ）なので、先に作って下ろす
-        state.clearStyleDirty(c);
-        assertFalse(state.hasDirtyNodes(), "style ビットが全部下りたら汚れた節は無い");
-
-        // 子を汚すと、子は style/subtree、親は below だけが立つ
-        state.markDirty(c);
-        StateFlags pf = state.get(p);
-        assertTrue(state.get(c).isStyleDirty() && state.get(c).subtreeDirty());
-        assertTrue(pf.dirtyBelow());
-        assertFalse(pf.isStyleDirty());
-        assertFalse(pf.subtreeDirty());
-        assertTrue(state.hasDirtyNodes());
-        state.clearStyleDirty(c);
-        assertFalse(state.get(c).isStyleDirty());
-        assertTrue(state.hasDirtyNodes(), "祖先の印は markDirty が作りたて（汚れ）で作るので残る");
+        state.changeLedger().freeze();
+        assertFalse(state.changeLedger().hasPending(), "凍結したら次のフレームの仕事は無い");
+        assertTrue(state.changeLedger().touches(c));
+        assertTrue(state.changeLedger().touches(p), "祖先へは凍結した台帳から辿って届く");
+        state.changeLedger().freeze();
+        assertFalse(state.changeLedger().touches(p), "次の世代には持ち越さない");
     }
 
     @Test
@@ -423,17 +409,14 @@ class NodeIdentityTest {
     }
 
     @Test
-    void clearForgetsAllStatesAndDirtyAccountingFollowsNodes() {
+    void clearForgetsAllStates() {
         HtmlDocument d = doc(PAGE);
         InteractionState state = new InteractionState();
         for (HtmlNode n : all(d)) state.getOrCreate(n);
-        assertTrue(state.hasDirtyNodes());
-        for (HtmlNode n : all(d)) state.clearStyleDirty(n);
-        assertFalse(state.hasDirtyNodes());
-        state.markAllDirty();
-        assertTrue(state.hasDirtyNodes());
+        assertFalse(state.changeLedger().hasPending());
+        state.invalidateAll();
+        assertTrue(state.changeLedger().hasPending());
         state.clear();
         assertNull(state.get(d.getElementById("a")));
-        assertFalse(state.hasDirtyNodes());
     }
 }

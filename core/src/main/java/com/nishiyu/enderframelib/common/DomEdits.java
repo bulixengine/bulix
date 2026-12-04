@@ -45,7 +45,7 @@ public final class DomEdits {
         });
         // :target の規則が掛かる要素は、ターゲットが変わると見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）
         live.setTargetChangeListener((before, after) -> {
-            interaction.markAllDirty();
+            interaction.invalidateAll();
             view.requestRestyle();
         });
         live.setInlineActionSink(new HtmlDocument.InlineActionSink() {
@@ -104,7 +104,7 @@ public final class DomEdits {
         DomUtils.updateAttribute(target, attrName, attrValue, remove);
         if ("value".equalsIgnoreCase(attrName)) value(elementId, remove || attrValue == null ? "" : attrValue);
         syncAttribute(target, attrName, !remove);
-        interaction.markDirty(target);
+        interaction.invalidateNode(target);
         view.requestRender();
     }
 
@@ -114,7 +114,7 @@ public final class DomEdits {
         if (target == null) return;
         target.setInnerHTML(html);
         view.host().initializeBindings(target);
-        interaction.markDirty(target);
+        interaction.invalidateNode(target);
         view.requestRender();
     }
 
@@ -123,7 +123,7 @@ public final class DomEdits {
         HtmlNode target = view.findNode(elementId);
         if (target == null) return;
         target.setStyleProperty(prop, val);
-        interaction.markDirty(target);
+        interaction.invalidateNode(target);
         view.requestRestyle();
     }
 
@@ -138,7 +138,7 @@ public final class DomEdits {
         if ("range".equalsIgnoreCase(target.getAttributeOr("type", "")) && text.contains(":")) text = text.split(":")[0];
         if (Objects.equals(target.getAttribute("value"), text)) return;
         DomUtils.updateAttribute(target, "value", text, false);
-        interaction.markDirty(target);
+        interaction.invalidateNode(target);
         if (isPaintOnlyAttribute(target, "value")) view.requestRestyle();
         else view.requestRender();
     }

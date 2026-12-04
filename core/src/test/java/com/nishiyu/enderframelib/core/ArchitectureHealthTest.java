@@ -1347,6 +1347,34 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "SceneRasterizer に部品へ移した処理が戻った");
     }
 
+    /**
+     * M3f-1（計画書 §1.16 の 1・§2.1）: DOM の節とビューが節ごとに持つ状態（{@code StateFlags}）は汚れの印を持たない。変化の入口は変更台帳
+     * {@code ChangeLedger} 1 本で、「次のフレームに仕事があるか」も凍結の前の台帳が空か（{@code ChangeLedger#hasPending}）で答える。
+     * {@code core.dom} の下には {@code dirty} を名に含む識別子（印の欄・ビット・数・立てる口・片付ける口）を置かず、全てのモジュールから
+     * 印を数える・問う口を呼ばない。
+     */
+    static final Pattern DOM_DIRTY_MARK = Pattern.compile("(?i)dirty");
+    static final Pattern DIRTY_NODE_QUERY = Pattern.compile(
+            "\\b(hasDirtyNodes|mayHaveDirtyNodes|styleDirtyOnlyIn|clearAllStyleDirty|clearStyleDirty\\w*|isStyleDirty|markStyleDirty"
+                    + "|markSubtreeDirty|markDirtyBelow|subtreeDirty|dirtyBelow|dirtyBits|pruneRestyle)\\b");
+
+    @Test
+    void domNodesCarryNoDirtyMarks() throws IOException {
+        List<String> bad = new ArrayList<>(checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/dom"), DOM_DIRTY_MARK));
+        for (String root : ALL_MODULE_MAIN_ROOTS) bad.addAll(checkCodeLines(repoRoot().resolve(root), DIRTY_NODE_QUERY));
+        assertEquals(List.of(), bad, "DOM の節に汚れの印が戻った（入口は変更台帳だけ。計画書 §1.16 の 1・M3f-1）");
+    }
+
+    @Test
+    void domDirtyMarkDetectorWorks() throws IOException {
+        RatchetSupport.withTempSources(Map.of("Flags.java",
+                "class Flags {\n  /** dirty は注釈なので数えない */\n  private int dirty = 1;\n  boolean isStyleDirty() { return true; }\n}"),
+                dir -> {
+                    assertEquals(2, checkCodeLines(dir, DOM_DIRTY_MARK).size(), "注釈の外の dirty を数える");
+                    assertEquals(1, checkCodeLines(dir, DIRTY_NODE_QUERY).size(), "印を問う口を数える");
+                });
+    }
+
     @Test
     void legacyTypeDetectorWorks() throws IOException {
         RatchetSupport.withTempSources(Map.of("Old.java",

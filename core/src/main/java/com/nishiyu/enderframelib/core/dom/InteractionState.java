@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
 
 /**
  * ビュー単位の対話状態（疑似クラス状態）や算出スタイルキャッシュを管理するクラス。
@@ -22,7 +21,7 @@ import java.util.function.BiConsumer;
  * <p>ノードオブジェクト自身（{@link HtmlNode}）が唯一のキー。文字列 ID は、ネットワークと描画の境界で
  * ノードへ解決してから渡す（解決は {@link HtmlNode#getNodeById} の索引が担う）。
  * 状態の実体は各ビューの表に保持し（文書上の節は {@link NodeIds.NodeSlots}、仮想の節は
- * {@link VirtualNodeSlots}）、{@link HtmlNode} 自体は書き換えない。節ごとの状態は {@link StateFlags}、再スタイルの印と無効化は
+ * {@link VirtualNodeSlots}）、{@link HtmlNode} 自体は書き換えない。節ごとの状態は {@link StateFlags}、再スタイルの無効化（台帳へ書く）は
  * {@link StyleInvalidation}、節の鎖（hover・active・focus-within）と Top Layer・不活性は {@link InteractionChains} が持つ。擬似状態は {@link StateFlags#state} の 1 本の整数
  * （{@link ElementState} のビット）が唯一の記憶で、番号の表の列へ写し書きはしない
  * （写しは誰にも読まれず、書くだけの二重コストだった）。</p>
@@ -71,24 +70,9 @@ public class InteractionState implements StyledDocumentState {
     /** 番号を持たない節（仮想の節）の表。節が回収されれば項は消える。 */
     private volatile VirtualNodeSlots<StateFlags> loose;
 
-    void forEachFlags(BiConsumer<HtmlNode, StateFlags> visitor) {
-        VirtualNodeSlots<StateFlags> v;
-        List<Tab> tabCopy;
-        synchronized (this) {
-            v = loose;
-            tabCopy = new ArrayList<>(tabs);
-        }
-        if (v != null) v.forEach(visitor);
-        for (Tab tab : tabCopy) {
-            tab.slots.forEach((id, flags) -> {
-                if (tab.ids.owner(id) instanceof HtmlNode node) visitor.accept(node, flags);
-            });
-        }
-    }
-
     /**
-     * 無効化セットの出所。結ばれていれば、変化の影響が及ぶ要素だけを汚す。結ばれていない間（最初の描画の前）は、
-     * 変化した要素の子孫も祖先も汚す（従来の安全側の動き）。
+     * 無効化セットの出所。結ばれていれば、変化の影響が及ぶ要素だけを台帳へ書く。結ばれていない間（最初の描画の前）は、
+     * 変化した要素を理由を絞らずに書く（安全側の動き）。
      */
     StyleSheet sheet;
 
@@ -126,9 +110,6 @@ public class InteractionState implements StyledDocumentState {
 
     public void notifyDomStructureChanged() { domStructureVersion++; }
 
-    /** 再スタイルの走査が、汚れていない部分木を飛ばしてよいか（走査のたびに {@code RenderPipeline} が決める）。 */
-    public boolean pruneRestyle;
-
     public StateFlags getOrCreate(HtmlNode node) {
         if (node == null) return new StateFlags();
         if (node.hasNodeId()) {
@@ -142,9 +123,7 @@ public class InteractionState implements StyledDocumentState {
                 if (loose == null) loose = new VirtualNodeSlots<>();
                 StateFlags found = loose.get(node);
                 if (found != null) return found;
-                StateFlags created = new StateFlags(); // 作りたては汚れている
-                created.owner = this;
-                invalidation.dirtyCount.incrementAndGet();
+                StateFlags created = new StateFlags();
                 loose.put(node, created);
                 return created;
             }
@@ -155,9 +134,7 @@ public class InteractionState implements StyledDocumentState {
             Tab t = tabFor(a);
             StateFlags found = t.slots.get(id);
             if (found != null) return found;
-            StateFlags created = new StateFlags(); // 作りたては汚れている
-            created.owner = this;
-            invalidation.dirtyCount.incrementAndGet();
+            StateFlags created = new StateFlags();
             t.slots.put(id, created);
             return created;
         }
@@ -322,26 +299,27 @@ public class InteractionState implements StyledDocumentState {
     }
 
     // ==========================================
-    // 再スタイルの印と無効化（中身は StyleInvalidation）
+    // 再スタイルの無効化（中身は StyleInvalidation。節に印は付けず、変更台帳へ書く。M3f-1）
     // ==========================================
 
-    /** 理由を絞らずに要素を汚す。子孫も祖先も再スタイルの対象になる。 */
-    public void markDirty(HtmlNode node) { invalidation.markDirty(node); }
+    /** 理由を絞らずに要素の再スタイルを台帳へ書く。 */
+    @Override public void invalidateNode(HtmlNode node) { invalidation.invalidateNode(node); }
 
-    /** 対話状態（{@code :hover} など）のビットが変わった要素の影響範囲を汚す。 */
+    /** 対話状態（{@code :hover} など）のビットが変わった要素の影響範囲を台帳へ書く。 */
     public void invalidateState(HtmlNode node, int stateBits) { invalidation.invalidateState(node, stateBits); }
 
-    /** 属性の変化で汚す（要素自身と、規則がその属性・class・id を読んでいる範囲）。 */
+    /** 属性の変化を台帳へ書く（要素自身と、規則がその属性・class・id を読んでいる範囲）。 */
     public void invalidateAttribute(HtmlNode node, String name, String oldValue, String newValue) {
         invalidation.invalidateAttribute(node, name, oldValue, newValue);
     }
 
-    /** 子の増減で汚す（親だけに印を付ける。兄弟・位置の規則が及ぶ範囲は箱の木が解き直す。M5-11）。 */
+    /** 子の増減を台帳へ書く（親の 1 件だけ。兄弟・位置の規則が及ぶ範囲は箱の木が解き直す。M5-11）。 */
     public void invalidateChildList(HtmlNode parent) { invalidation.invalidateChildList(parent); }
 
-    public void markAllDirty() { invalidation.markAllDirty(); }
+    /** 全ての節の再スタイルを台帳へ書く（節を絞れない 1 件）。 */
+    public void invalidateAll() { invalidation.invalidateAll(); }
 
-    /** 問い合わせコンテナの寸法を記録する。以前と違えばその要素を汚して true。 */
+    /** 問い合わせコンテナの寸法を記録する。以前と違えば true（呼び手が解き直す）。 */
     public boolean setContainerSize(HtmlNode node, float width, float height) { return invalidation.setContainerSize(node, width, height); }
 
     @Override
@@ -391,24 +369,10 @@ public class InteractionState implements StyledDocumentState {
     public boolean advanceAnimations(long now) {
         if (animator == null) return false;
         animationTimeMs = now;
-        for (HtmlNode node : animator.advance(now)) invalidation.dirty(node, false);
+        for (HtmlNode node : animator.advance(now)) invalidation.record(node, false);
         return animator.isRunning(now);
     }
 
-
-    /** 再スタイルが必要な印を持つ節が、すべて {@code allowed}（同一性で比べる）に含まれるか。印が無ければ true。 */
-    public boolean styleDirtyOnlyIn(java.util.Collection<HtmlNode> allowed) { return invalidation.styleDirtyOnlyIn(allowed); }
-
-    /** 文字の節の再スタイルの印を片付ける。 */
-    public void clearStyleDirty(HtmlNode node) { invalidation.clearStyleDirty(node); }
-
-    /** 全ての節の再スタイルの印を片付ける（新経路: 変化は変更台帳に写してあるので印は使わない。M2c ④）。 */
-    public void clearAllStyleDirty() { invalidation.clearAllStyleDirty(); }
-
-    /** 汚れた節が残っているかもしれないか（O(1)。個数の帳簿は実数以上なので、false なら確実に無い）。 */
-    public boolean mayHaveDirtyNodes() { return invalidation.mayHaveDirtyNodes(); }
-
-    public boolean hasDirtyNodes() { return invalidation.hasDirtyNodes(); }
 
 
     public synchronized void clear() {
@@ -416,7 +380,6 @@ public class InteractionState implements StyledDocumentState {
         for (Tab tab : tabs) tab.ids.dropSlots(this);
         tabs.clear();
         lastTab = null;
-        invalidation.dirtyCount.set(0);
         if (animator != null) animator.clear();
         chains.clear();
     }

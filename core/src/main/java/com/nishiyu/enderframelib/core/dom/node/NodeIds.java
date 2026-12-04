@@ -287,20 +287,5 @@ public final class NodeIds {
             Arrays.fill(values, null);
             epoch = ids.epoch;
         }
-
-        /** 世代が合う値を順に渡す。 */
-        @SuppressWarnings("unchecked")
-        public synchronized void forEach(java.util.function.BiConsumer<Integer, T> visitor) {
-            if (epoch != ids.epoch) { clear(); return; }
-            Object[] a = values;
-            int n = Math.min(a.length, ids.highWater);
-            for (int i = 0; i < n; i++) {
-                Slot<T> s = (Slot<T>) a[i];
-                if (s == null) continue;
-                if (s.gen != ids.generation(i)) { a[i] = null; continue; }
-                if (!ids.isLive(i)) continue;
-                visitor.accept(i, s.value);
-            }
-        }
     }
 }
