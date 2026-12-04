@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.bench;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.EngineView;
+import com.nishiyu.enderframelib.core.PaintSampleCategories;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -27,6 +28,9 @@ import java.util.List;
  * child（子の挿入と削除）/ relayout（全体の再レイアウト要求）/ resize / open（文書を開く: 解析 + 初回フレーム）。
  * バックエンド: {@code null} は描画しない（パイプラインだけ）、{@code cpu} は CPU ラスタまで含める、
  * {@code gl} / {@code vk} はそれぞれの GPU バックエンド。
+ * 内訳の口（M3d-10。どれも判定には使わない）: {@code -Dprofile.size=1152x768@2}（ビューの大きさと倍率。MOD の面）・
+ * {@code -Dprofile.gpuTime=true}（GL・Vulkan のタイマークエリで GPU の段を記録する）・{@code -Dprofile.categories=true}
+ * （標本を仕事の種類に分ける {@link PaintSampleCategories}）。
  */
 public final class FineProfileMain {
     private FineProfileMain() { }
@@ -38,6 +42,15 @@ public final class FineProfileMain {
      */
     private static final String FONT = System.getProperty("profile.font");
     private static final FontResolver FONTS = FONT == null ? FontResolver.FALLBACK : com.nishiyu.enderframelib.core.text.font.SystemFonts.system();
+
+    /**
+     * {@code -Dprofile.size=<幅>x<高さ>[@<倍率>]}（例 {@code 1152x768@2}。MOD のディスプレイブロックの面）: ビューの CSS の大きさと描画器の倍率。
+     * 指定が無ければ {@link Workloads#VIEWPORT_W}×{@link Workloads#VIEWPORT_H}・倍率 1（M3d-10）。
+     */
+    private static final String SIZE = System.getProperty("profile.size", Workloads.VIEWPORT_W + "x" + Workloads.VIEWPORT_H);
+    private static final int VW = Integer.parseInt(SIZE.split("[x@]")[0]);
+    private static final int VH = Integer.parseInt(SIZE.split("[x@]")[1]);
+    private static final float DPR = SIZE.contains("@") ? Float.parseFloat(SIZE.substring(SIZE.indexOf('@') + 1)) : 1f;
 
     /** 描かないバックエンド（パイプラインのコストだけを見る）。 */
     private static final class NullBackend implements RenderBackend {
@@ -98,13 +111,22 @@ public final class FineProfileMain {
         if ((scenario.equals("hover") || scenario.equals("scrollhover")) && Workloads.isList(doc)) html = html.replace("</style>", " li:hover { background: #eef; }</style>");
 
         try (RenderBackend raw = switch (backendName) {
-            case "cpu" -> { var b = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f); yield FONT == null ? b : b.fonts(FONTS); }
-            case "gl" -> { var b = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield FONT == null ? b : b.fonts(FONTS); }
-            case "vk" -> { var b = new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield FONT == null ? b : b.fonts(FONTS); }
+            case "cpu" -> { var b = new SoftwareRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
+            case "gl" -> { var b = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
+            case "vk" -> { var b = new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             default -> new NullBackend();
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
             RenderBackend backend = new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw);
+            // -Dprofile.gpuTime=true: GL・Vulkan のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
+            if (Boolean.getBoolean("profile.gpuTime")) {
+                boolean on = switch (raw) {
+                    case com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend g -> g.enableGpuTiming();
+                    case com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend vk -> vk.enableGpuTiming();
+                    default -> false;
+                };
+                System.out.println("GPUTIME " + (on ? "on" : "unsupported"));
+            }
             StandaloneHost[] view = {newView(html)};
             long[] now = {1000};
             view[0].frame(now[0], backend, true);
@@ -116,14 +138,17 @@ public final class FineProfileMain {
             final java.util.concurrent.atomic.AtomicBoolean sampling = new java.util.concurrent.atomic.AtomicBoolean(false);
             final java.util.Map<String, int[]> topHits = new java.util.concurrent.ConcurrentHashMap<>(), inclHits = new java.util.concurrent.ConcurrentHashMap<>();
             final int[] sampleTotal = {0};
+            // -Dprofile.categories=true: 標本を仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録・GPU の API・段）に分けて数える（M3d-10）
+            final PaintSampleCategories categories = Boolean.getBoolean("profile.categories") ? new PaintSampleCategories() : null;
             Thread mainThread = Thread.currentThread();
             Thread sampler = null;
-            if (Boolean.getBoolean("profile.sample")) {
+            if (Boolean.getBoolean("profile.sample") || categories != null) {
                 sampler = new Thread(() -> {
                     while (!Thread.currentThread().isInterrupted()) {
                         if (sampling.get()) {
                             StackTraceElement[] st = mainThread.getStackTrace();
                             if (st.length > 0) {
+                                if (categories != null) categories.add(st);
                                 sampleTotal[0]++;
                                 topHits.computeIfAbsent(st[0].getClassName() + "." + st[0].getMethodName(), k -> new int[1])[0]++;
                                 java.util.Set<String> seen = new java.util.HashSet<>();
@@ -133,7 +158,7 @@ public final class FineProfileMain {
                                 }
                             }
                         }
-                        java.util.concurrent.locks.LockSupport.parkNanos(50_000);
+                        PaintSampleCategories.pause50us(); // parkNanos は Windows で約 15 ms 寝る
                     }
                 }, "sampler");
                 sampler.setDaemon(true);
@@ -175,6 +200,9 @@ public final class FineProfileMain {
             }
             if (sampler != null) {
                 sampler.interrupt();
+                try { sampler.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }
+            if (sampler != null && Boolean.getBoolean("profile.sample")) {
                 System.out.println("SAMPLES " + sampleTotal[0]);
                 topHits.entrySet().stream().sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(16).forEach(e -> System.out.println("  TOP " + e.getValue()[0] + " " + e.getKey()));
                 inclHits.entrySet().stream().filter(e -> e.getKey().contains("nishiyu")).sorted((a, b) -> b.getValue()[0] - a.getValue()[0]).limit(45).forEach(e -> System.out.println("  INC " + e.getValue()[0] + " " + e.getKey()));
@@ -243,6 +271,7 @@ public final class FineProfileMain {
             double accounted = stageTotal / frames;
             System.out.printf("ACCOUNTED stages=%.4f ms/frame frame=%.4f ms explained=%.1f%% unaccounted=%.4f ms%n",
                     accounted, meanMs, 100.0 * accounted / meanMs, meanMs - accounted);
+            if (categories != null) System.out.print(categories.report(meanMs));
         }
     }
 
@@ -253,7 +282,7 @@ public final class FineProfileMain {
     }
 
     private static StandaloneHost newView(String html) {
-        return new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, FONTS);
+        return new StandaloneHost(html, VW, VH, FONTS);
     }
 
     /** 1 フレームぶんの変化を起こして、1 フレーム進める。描いたら true。 */
