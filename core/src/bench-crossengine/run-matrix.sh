@@ -13,7 +13,11 @@
 #   pair    : A2 の行と voidwave の open を、行ごとに :core と Chrome を交互に（反復ごとに先手を入れ替えて）実書体で回す。
 #             公開する Chrome との比はこの段で取る。Chrome の 1 フレームは時間帯で最大 2 倍ほど揺れ（2026-12-02。どの段も一様に
 #             遅くなり、:core は揺れなかった）、:core を全部回してから Chrome を回す font + chrome では揺れがそのまま比に入る。
-#             font.log・chrome-trace.log を上書きするので、font・chrome と同じ出力ディレクトリで回さない
+#             font.log・chrome-trace.log を上書きするので、font・chrome と同じ出力ディレクトリで回さない。
+#             幅の変更（resizeexact）は Chrome も描画まで含む 1 フレームで比べる（trace.js が文書を iframe に入れて幅を変える。決定 BG の ②）。
+#             PAIR_ROWS=<行の並び>（A2_ROWS と同じ書式）で行を絞れる（例: 幅の変更だけを 5 回）
+#   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
+#             JAVA_BIN=<java>（既定は PATH の java。単体アプリの推奨の JDK 25 で測る）
 #
 # クラスパスは出力ディレクトリの snap/ へ複製してから使う（計測中に core/build が作り直されても影響を受けない）。
 set -u
@@ -50,7 +54,9 @@ fine() {
 frames() { case "$1" in fontsize|child|inherited|open) echo 400;; *) echo 1500;; esac; }
 
 # A2 の行（Chrome 列のある行）: 文書:シナリオ,…:バックエンド
-A2_ROWS="varied-list-2000:inherited,child,fontsize,scroll:gl large-list:hover,style:gl large-list-2000:text,hover,scroll,child,fontsize:gl showcase:scroll,hover,text,style,open,resizeexact:gl showcase:hover:cpu"
+A2_ROWS="varied-list-2000:inherited,child,fontsize,scroll,resizeexact:gl large-list:hover,style:gl large-list-2000:text,hover,scroll,child,fontsize,resizeexact:gl showcase:scroll,hover,text,style,open,resizeexact:gl showcase:hover:cpu"
+PAIR_ROWS="${PAIR_ROWS:-$A2_ROWS voidwave.html:open:gl}"
+RSS_DOCS="${RSS_DOCS:-showcase large-list-2000 varied-list-2000 voidwave.html}"
 REAL_DOCS="surface_test.html voidwave.html animation_test.html media_test.html machine_ui.html"
 REAL_SCENS="hover scroll text open"
 
@@ -86,7 +92,7 @@ for stage in $STAGES; do
             doc="${row%%:*}"; rest="${row#*:}"; scs="${rest%%:*}"; be="${rest#*:}"
             mode=gpu; [ "$be" = cpu ] && mode=soft
             for sc in ${scs//,/ }; do
-              case "$sc" in open|resizeexact) continue;; esac   # run.js が測る
+              case "$sc" in open) continue;; esac   # run.js が測る
               BENCH_FONT="$f" node "$HERE/trace.js" "$doc" "$sc" "$mode" 2>/dev/null >> "$OUT/chrome-trace.log"
             done
           done
@@ -107,11 +113,10 @@ for stage in $STAGES; do
       java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
       export VARIED_FILE="$OUT/varied-list-2000.html"
       for rep in $(seq 1 "$REPS"); do
-        for row in $A2_ROWS voidwave.html:open:gl; do
+        for row in $PAIR_ROWS; do
           doc="${row%%:*}"; rest="${row#*:}"; scs="${rest%%:*}"; be="${rest#*:}"
           mode=gpu; [ "$be" = cpu ] && mode=soft
           for sc in ${scs//,/ }; do
-            [ "$sc" = resizeexact ] && continue   # Chrome の幅変更は style + layout だけで範囲が違い、比を取らない
             for side in core chrome; do
               [ $((rep % 2)) = 0 ] && side=$([ "$side" = core ] && echo chrome || echo core)   # 偶数の反復は Chrome が先
               if [ "$side" = core ]; then
@@ -126,6 +131,9 @@ for stage in $STAGES; do
           done
         done
       done ;;
+    rss)
+      [ -f "$OUT/varied-list-2000.html" ] || java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
+      VARIED_FILE="$OUT/varied-list-2000.html" BENCH_FONT="$FONT" CORE_CP="$CP" REPS="$REPS" node "$HERE/rss.js" $RSS_DOCS > "$OUT/rss.log" 2>>"$OUT/rss-err.log" ;;
   esac
   echo "stage $stage done: $(date +%H:%M:%S)" >> "$OUT/progress.txt"
 done

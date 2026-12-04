@@ -38,9 +38,10 @@ All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開し�
 Where `:core` is behind:
 
 - **Inherited style changes are slower than Chrome.** Changing the inherited `color` on `body` of a 2,000-row document whose rows each have a different design takes `13.29 ms` (Chrome: `3.80 ms`). Descendants only rebuild their inherited styles, but the scene is rebuilt for every layer, including those off screen. A document-wide font-size change on the same document is on par (`38.67 ms` vs Chrome's `39.81 ms`). Restyling is not parallel on the current path, so `EnderEngine.workerThreads(n)` does not change these numbers.
-- **Resizing**: a width change of the showcase page takes `1.30 ms` per frame including drawing; Chrome's style + layout alone is `0.090 ms`.
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
-- **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap and process memory has not been re-measured on the current path.
+- **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
+
+Measured 2026-12-04 (median of 5 alternating runs): **resizing** the showcase page takes `1.10 ms` per frame including drawing (Chrome: `1.38 ms`), and a 2,000-row list `1.99 ms` (Chrome: `5.67 ms`). **Process memory** (private working set, one JVM process on JDK 25 defaults vs. all headless Chrome processes) is `132 MB` for the showcase page (Chrome: `191 MB`) and `186 MB` for the 2,000-row document with varied designs (Chrome: `213 MB`); most of the JVM figure is the runtime itself.
 
 ---
 

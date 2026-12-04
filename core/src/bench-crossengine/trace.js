@@ -38,9 +38,18 @@ function init(){
 }
 addEventListener('load',()=>setTimeout(init,300));
 </script>`;
+const RESIZE_PAGE=`<!doctype html><body style="margin:0;overflow:hidden"><iframe id="f" src="/doc" style="display:block;width:800px;height:600px;border:0"></iframe><script>
+let frames=0;window.__frames=0;
+const f=document.getElementById('f');
+f.addEventListener('load',()=>setTimeout(()=>{ (function loop(){ f.style.width=(frames&1)?'799px':'800px'; frames++; window.__frames=frames; requestAnimationFrame(loop); })(); },300));
+</script>`;
 const srv=http.createServer((req,res)=>{
   let html = doc.endsWith('.html') ? fs.readFileSync(fixture(doc),'utf8').replace(/:hover/g,'.fh') : doc.startsWith('varied-list') ? fs.readFileSync(process.env.VARIED_FILE,'utf8') : doc.startsWith('large-list') ? largeList(parseInt(doc.split('-')[2]||'500')) : fs.readFileSync(path.join(__dirname,'../../../mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html'),'utf8').replace(/:hover/g,'.fh');
-  html=withFont(html)+SCRIPT; res.setHeader('Content-Type','text/html'); res.end(html);
+  res.setHeader('Content-Type','text/html');
+  // 幅の変更（決定 BG の ②。:core の resizeexact と同じ 800 / 799px の往復）: ページの外からは rAF に合わせて窓の幅を変えられないので、
+  // 文書を同じ大きさの iframe に入れて iframe の幅を変える（iframe の幅が中の文書のビューポート。style・layout・paint・raster まで 1 フレームで回る）
+  if(scen==='resizeexact'){ if(req.url==='/doc'){ res.end(withFont(html)); return; } res.end(RESIZE_PAGE); return; }
+  html=withFont(html)+SCRIPT; res.end(html);
 }).listen(0,async()=>{
   const port=srv.address().port, dbg=9300+Math.floor(Math.random()*500);
   const prof=fs.mkdtempSync(path.join(os.tmpdir(),'prof-'));

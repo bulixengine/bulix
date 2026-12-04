@@ -88,6 +88,28 @@ if (re.size) {
   console.log();
 }
 
+// ---- rss.js（プロセスのメモリ。決定 BG の ④）----
+const rssFile = path.join(dir, 'rss.log');
+if (fs.existsSync(rssFile)) {
+  const rows = new Map();
+  for (const line of fs.readFileSync(rssFile, 'utf8').split('\n')) {
+    if (!line.startsWith('{')) continue;
+    const o = JSON.parse(line);
+    if (!rows.has(o.doc)) rows.set(o.doc, { core: [], chrome: [] });
+    rows.get(o.doc)[o.side].push(o);
+  }
+  const m = (a, k) => med(a.map(o => o[k]));
+  const n = [...rows.values()][0];
+  console.log('## プロセスのメモリ（rss.js。:core は JVM の 1 プロセス、Chrome は全プロセスの合計。' + (n ? n.core.length : 0) + ' 回の中央値 MB）\n');
+  console.log('| 文書 | :core 固有の WS（WS・コミット・ヒープ） | Chrome 固有の WS（WS・コミット・プロセス数） | 比（固有の WS） | 比（WS） |');
+  console.log('| :-- | :--: | :--: | :--: | :--: |');
+  for (const [doc, r] of rows) {
+    const cp = m(r.core, 'privateWsMB'), hp = m(r.chrome, 'privateWsMB'), cw = m(r.core, 'workingSetMB'), hw = m(r.chrome, 'workingSetMB');
+    console.log(`| ${doc} | ${f(cp)}（${f(cw)}・${f(m(r.core, 'privateBytesMB'))}・${f(m(r.core, 'heapUsedMB'))}） | ${f(hp)}（${f(hw)}・${f(m(r.chrome, 'privateBytesMB'))}・${m(r.chrome, 'procs')}） | ${(cp / hp).toFixed(2)}x | ${(cw / hw).toFixed(2)}x |`);
+  }
+  console.log();
+}
+
 // ---- run.js（幅変更・open）----
 const res = fs.readdirSync(dir).filter(n => /^res-chrome-.*\.json$/.test(n));
 if (res.length) {
