@@ -325,9 +325,9 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (listener != null) listener.onDomChanged(parent, null);
     }
 
-    /** {@link DocumentLink#nodeChanged} から呼ばれる。汚れの印を付け（算出スタイルを使い回させない）、持ち主に知らせる。 */
+    /** {@link DocumentLink#nodeChanged} から呼ばれる。再スタイルを台帳へ書き（算出スタイルを使い回させない）、持ち主に知らせる。 */
     void nodeChanged(HtmlNode node, @Nullable String attributeName) {
-        interactionState.markDirty(node);
+        interactionState.invalidateNode(node);
         // 文字の節 → TEXT。属性名の無い要素の変更（内容の差し替え）は、箱の木には子の増減として効く → CHILDREN
         interactionState.changeLedger().append(node, node.nodeType == NodeType.TEXT ? ChangeKind.TEXT
                 : attributeName == null ? ChangeKind.CHILDREN : ChangeKind.ATTR, attributeName);

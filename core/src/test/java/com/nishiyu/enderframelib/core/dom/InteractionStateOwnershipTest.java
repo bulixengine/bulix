@@ -214,14 +214,16 @@ class InteractionStateOwnershipTest {
             assertFalse(viewA.get(txt).isActive());
             assertTrue(viewB.get(txt).isActive());
             assertFalse(viewB.get(txt).isHovered());
-            for (HtmlNode cur = txt; cur != null; cur = cur.parent()) {
-                var f = viewA.get(cur);
-                if (f != null) f.clearStyleDirtyFlag();
-            }
         }
-        assertFalse(viewA.hasDirtyNodes());
-        viewA.markAllDirty();
-        for (HtmlNode txt : texts) assertTrue(viewA.get(txt).isStyleDirty());
+        // 再スタイルの記録はビューの台帳だけにあり、節の状態には印が残らない（M3f-1）
+        viewA.changeLedger().freeze();
+        viewB.changeLedger().freeze();
+        assertFalse(viewA.changeLedger().hasPending());
+        viewA.invalidateAll();
+        assertTrue(viewA.changeLedger().hasPending());
+        assertFalse(viewB.changeLedger().hasPending(), "別のビューの台帳には書かない");
+        viewA.changeLedger().freeze();
+        for (HtmlNode txt : texts) assertTrue(viewA.changeLedger().touches(txt), "全体の再スタイルは仮想の節にも及ぶ");
     }
 
     @Test

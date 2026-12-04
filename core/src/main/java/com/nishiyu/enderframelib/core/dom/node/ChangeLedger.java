@@ -103,6 +103,12 @@ public final class ChangeLedger {
         return set.contains(node);
     }
 
+    /**
+     * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（M3f-1。
+     * 以前は節の汚れの印を数えていた）。
+     */
+    public synchronized boolean hasPending() { return overflow || count > 0; }
+
     /** 凍結前の追記の数（観測・テスト用。あふれたときは {@link Integer#MAX_VALUE}）。 */
     public synchronized int pendingCount() { return overflow ? Integer.MAX_VALUE : count; }
 

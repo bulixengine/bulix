@@ -12,7 +12,9 @@ import java.util.Map;
 
 /**
  * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 明示された対話状態のビット・算出スタイルの記憶・
- * 再スタイルの汚れの印・問い合わせコンテナの寸法（M5-2 で {@code InteractionState} の入れ子から出した）。
+ * 問い合わせコンテナの寸法（M5-2 で {@code InteractionState} の入れ子から出した）。再スタイルの汚れの印は持たない: 変化の入口は
+ * 変更台帳（{@link com.nishiyu.enderframelib.core.dom.node.ChangeLedger}）1 本で、「仕事があるか」も台帳で答える（M3f-1。
+ * {@code ArchitectureHealthTest#domNodesCarryNoDirtyMarks}）。
  */
 public final class StateFlags {
     /**
@@ -51,7 +53,7 @@ public final class StateFlags {
     public boolean hasInteractiveRules;
     /**
      * {@link #hasInteractiveRules} を求めたときの入力（シート・規則の版・節の属性の版・親）。入力が同じなら、親の算出スタイルだけが
-     * 変わった再スタイル（継承の変化）で求め直さなくてよい。祖先・兄弟・構造の変化は、汚れの印（FORCE_SUBTREE / DIRTY_STYLE）で別に伝わる。
+     * 変わった再スタイル（継承の変化）で求め直さなくてよい。祖先・兄弟・構造の変化は、変更台帳の記録で別に伝わる。
      */
     public Object interactiveSheet;
     public int interactiveVersion;
@@ -89,52 +91,6 @@ public final class StateFlags {
         return true;
     }
 
-    /** 持ち主。汚れた節の個数（{@link StyleInvalidation#dirtyCount}）を O(1) で保つ。持ち主の無い使い捨てなら null。 */
-    InteractionState owner;
-
-    /** 自身の再スタイルが必要。 */
-    public static final int DIRTY_STYLE = 1;
-    /**
-     * この要素の子孫も、継承元が変わったかどうかによらず再スタイルが要るか
-     * （{@code .a:hover .b} のように、祖先の状態・class・属性を読む規則がある）。
-     */
-    public static final int DIRTY_SUBTREE = 2;
-    /**
-     * 子孫のどこかが再スタイルの対象（{@link #DIRTY_STYLE} / {@link #DIRTY_SUBTREE}）になっている。汚す側が祖先へ印を付け、
-     * 再スタイルの走査はこれが無く自分も汚れていない部分木を丸ごと飛ばす（ブラウザの dirty-bit と同じ）。
-     */
-    public static final int DIRTY_BELOW = 4;
-
-    /** 汚れ印（{@code DIRTY_*} のビット）の唯一の記憶。作りたては安全側にすべて立つ。 */
-    private int dirty = DIRTY_STYLE | DIRTY_SUBTREE | DIRTY_BELOW;
-
-    /** 汚れ印の生のビット（検査・テスト用）。 */
-    public int dirtyBits() { return dirty; }
-
-    public boolean isStyleDirty() { return (dirty & DIRTY_STYLE) != 0; }
-    public boolean subtreeDirty() { return (dirty & DIRTY_SUBTREE) != 0; }
-    public boolean dirtyBelow() { return (dirty & DIRTY_BELOW) != 0; }
-
-    public void markSubtreeDirty() { dirty |= DIRTY_SUBTREE; }
-    public void clearSubtreeDirty() { dirty &= ~DIRTY_SUBTREE; }
-    public void markDirtyBelow() { dirty |= DIRTY_BELOW; }
-    public void clearDirtyBelow() { dirty &= ~DIRTY_BELOW; }
-
-    /** {@link #DIRTY_STYLE} を立てる。書き込みは必ずここを通す（個数の帳簿が合わなくなる）。 */
-    public void markStyleDirty() {
-        if ((dirty & DIRTY_STYLE) == 0) {
-            dirty |= DIRTY_STYLE;
-            if (owner != null) owner.invalidation.dirtyCount.incrementAndGet();
-        }
-    }
-
-    /** {@link #DIRTY_STYLE} を下ろす。 */
-    public void clearStyleDirtyFlag() {
-        if ((dirty & DIRTY_STYLE) != 0) {
-            dirty &= ~DIRTY_STYLE;
-            if (owner != null) owner.invalidation.dirtyCount.updateAndGet(v -> v > 0 ? v - 1 : 0);
-        }
-    }
     /** style 属性が {@code inherit} を含む。親の非継承プロパティの変化が子へ届く。 */
     public boolean inheritsExplicitly;
     /** {@link #inheritsExplicitly} を評価したときの {@code node.attrVersion()}。未評価は -1。 */

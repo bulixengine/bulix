@@ -35,8 +35,8 @@ public interface DocumentState {
     /** 木の構造が変わった。 */
     void notifyDomStructureChanged();
 
-    /** ノードを汚れたとして印を付ける。 */
-    void markDirty(HtmlNode node);
+    /** 節の再スタイルを理由を絞らずに台帳へ書く（節に印は付けない。M3f-1）。 */
+    void invalidateNode(HtmlNode node);
 
     /** DOM の変更を追記する台帳（K5b。段が読む唯一の変更の入口）。 */
     ChangeLedger changeLedger();

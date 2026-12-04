@@ -215,9 +215,9 @@ public class UiStateStore {
         dirtyKeys.clear();
 
         boolean changed = binder.sync(root, values, lists, changedKeys);
-        // 書き換えた要素はキャッシュ済みの算出スタイルを捨てさせる（印が無いと古いスタイルが使い回される）
+        // 書き換えた要素はキャッシュ済みの算出スタイルを捨てさせる（台帳に書かないと古いスタイルが使い回される）
         for (HtmlNode node : binder.drainChangedNodes()) {
-            session.interactionState().markDirty(node);
+            session.interactionState().invalidateNode(node);
         }
         boolean layoutTreeChanged = binder.drainLayoutTreeChanged();
         if (changed) {

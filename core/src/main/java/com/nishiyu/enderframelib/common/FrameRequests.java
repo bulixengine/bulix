@@ -94,23 +94,23 @@ final class FrameRequests {
     }
 
     /**
-     * 静止フレームか。リサイズ・無効化・凍結した台帳の変化・位置の決め直し・汚れた節のどれも無く、シーンもある（初回の構築ではない）。
-     * このとき以降の処理はすべて何もしないので、省いても結果は変わらない。
+     * 静止フレームか。リサイズ・無効化・凍結した台帳の変化・位置の決め直しのどれも無く、シーンもある（初回の構築ではない）。
+     * このとき以降の処理はすべて何もしないので、省いても結果は変わらない。DOM の変化は台帳だけから読む（節の汚れの印は無い。M3f-1）。
      */
-    boolean idle(boolean resize, InvalidationLevel l, boolean hasScene, boolean dirtyNodes) { // 台帳は凍結した後で読む
+    boolean idle(boolean resize, InvalidationLevel l, boolean hasScene) { // 台帳は凍結した後で読む
         return !(resize || l != InvalidationLevel.NONE || !hasScene || repositionPending || nonScrollRepositionPending
-                || dirtyNodes || ledger.frozenOverflow() || ledger.frozenSize() > 0);
+                || ledger.frozenOverflow() || ledger.frozenSize() > 0);
     }
 
-    /** スクロール量だけの要求か（他の理由の位置の更新・汚れた節が無い）。予約した位置の決め直しは消化する。 */
-    boolean takeScrollOnly(InvalidationLevel l, boolean dirtyNodes) {
-        boolean scrollOnly = !nonScrollRepositionPending && l == InvalidationLevel.REPOSITION && !dirtyNodes;
+    /** スクロール量だけの要求か（他の理由の位置の更新が無く、凍結した台帳がスクロール量の変化だけ）。予約した位置の決め直しは消化する。 */
+    boolean takeScrollOnly(InvalidationLevel l) {
+        boolean scrollOnly = !nonScrollRepositionPending && l == InvalidationLevel.REPOSITION && onlyScroll();
         repositionPending = nonScrollRepositionPending = false;
         return scrollOnly;
     }
 
     /** 凍結した台帳がスクロール量の変化だけか（中身の節を動かして済ませられる候補）。 */
-    boolean onlyScroll() {
+    private boolean onlyScroll() {
         if (ledger.frozenOverflow()) return false;
         for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
             if (!ledger.frozenIs(i, ChangeKind.SCROLL)) return false;

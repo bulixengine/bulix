@@ -4,10 +4,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
-import java.util.function.BiConsumer;
 
 /**
  * アリーナ番号を持たない仮想の節（疑似要素・匿名ボックス等）の同一性弱参照表。
@@ -110,30 +107,6 @@ final class VirtualNodeSlots<T> {
         }
         buckets = next;
         size = kept;
-    }
-
-    void forEach(BiConsumer<HtmlNode, T> visitor) {
-        List<HtmlNode> keys;
-        List<T> vals;
-        synchronized (this) {
-            expunge();
-            if (size == 0) return;
-            keys = new ArrayList<>(size);
-            vals = new ArrayList<>(size);
-            for (Entry<T> head : buckets) {
-                for (Entry<T> cur = head; cur != null; cur = cur.next) {
-                    HtmlNode k = cur.get();
-                    T v = cur.value;
-                    if (k != null && v != null) {
-                        keys.add(k);
-                        vals.add(v);
-                    }
-                }
-            }
-        }
-        for (int i = 0, n = keys.size(); i < n; i++) {
-            visitor.accept(keys.get(i), vals.get(i));
-        }
     }
 
     synchronized void clear() {

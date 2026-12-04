@@ -220,7 +220,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー）。false なら描き直さなくてよい。 */
     public boolean needsFrame() {
         return redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
-                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().hasDirtyNodes()
+                || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending()
                 || !ui.timers().isEmpty() || ui.scene3d().changeSignature() != sceneSignature;
     }
 

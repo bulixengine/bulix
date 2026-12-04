@@ -32,11 +32,8 @@ core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診�
 core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/css/ComputedStyle.java#sameDeclarations | PROBE | テストが 2 つの作り方の算出スタイルが同じ宣言かを比べる
 core/css/StyleSheet.java#activeRuleCount | PROBE | テストが観測する診断・数・中身
-core/dom/StateFlags.java#dirtyBelow | PROBE | テストが観測する診断・数・中身
-core/dom/StateFlags.java#dirtyBits | PROBE | テストが観測する診断・数・中身
 core/dom/StateFlags.java#isFocused | PROBE | テストが観測する診断・数・中身
 core/dom/StateFlags.java#isHovered | PROBE | テストが観測する診断・数・中身
-core/dom/StateFlags.java#subtreeDirty | PROBE | テストが観測する診断・数・中身
 core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する診断・数・中身
 core/dom/node/HtmlDocument.java#defineCustomElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/dom/node/HtmlDocument.java#indexedNodeCount | PROBE | テストが観測する診断・数・中身

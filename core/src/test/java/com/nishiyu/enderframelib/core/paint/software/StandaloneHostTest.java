@@ -53,6 +53,35 @@ class StandaloneHostTest {
         }
     }
 
+    /**
+     * M3f-1: 「次のフレームに仕事があるか」は凍結の前の変更台帳で答える（節の汚れの印は無い）。DOM を変えたら描き直しが要り、描いたら
+     * 静止に戻る。規則の無い要素へのホバーは台帳に何も書かないので、描いた後に仕事が残らない。
+     */
+    @Test
+    void pendingWorkIsAnsweredByTheLedger() {
+        String html = "<html><head><style>#b{position:absolute;left:10px;top:10px;width:50px;height:50px;background:#ff0000}"
+                + "#b.on{background:#0000ff}</style></head><body style='margin:0'><div id='b'></div></body></html>";
+        StandaloneHost view = new StandaloneHost(html, 100, 100);
+        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(100, 100, 1f)) {
+            view.frame(1000, cpu, true);
+            assertFalse(view.needsFrame());
+            assertFalse(view.ui().interactionState().changeLedger().hasPending());
+
+            view.root().getNodeById("b").setAttribute("class", "on");
+            assertTrue(view.ui().interactionState().changeLedger().hasPending(), "DOM の変更は台帳に積まれる");
+            assertTrue(view.needsFrame());
+            assertTrue(view.frame(1016, cpu, false));
+            assertEquals(0x0000FF, rgb(cpu, 30, 30));
+            assertFalse(view.needsFrame(), "描いたら台帳は空で、静止に戻る");
+
+            view.mouseMove(30, 30); // #b に :hover の規則は無い
+            view.frame(1032, cpu, false);
+            assertFalse(view.ui().interactionState().changeLedger().hasPending());
+            assertFalse(view.needsFrame(), "規則の無いホバーは仕事を残さない");
+            assertFalse(view.frame(1048, cpu, false));
+        }
+    }
+
     @Test
     void transitionRunsOverTimeAndSettles() {
         String html = "<html><head><style>"
