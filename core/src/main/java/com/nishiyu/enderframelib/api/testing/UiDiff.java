@@ -12,8 +12,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * UI の変更の前後の比較。2 つの版（{@link UiCase}）を、同じ入力の台本（{@link InputScript}）と同じ時刻の列（{@link Sampling}）で
- * 同時に流し、標本ごとに 4 つの層 — DOM の形と文字・計算済みスタイル・位置と大きさ・画素 — を比べて、層ごとに「何標本で違ったか」と
+ * 同時に流し、標本ごとに 5 つの層 — DOM の形と文字・スタイルシートの規則・計算済みスタイル・位置と大きさ・画素 — を比べて、層ごとに「何標本で違ったか」と
  * 「最初に違った時刻とその中身」を返す。面は時刻を注入する面なので、同じ入力なら何度流しても同じ結果になる（揺れない）。
+ *
+ * <p>規則の層は、要素の計算済みスタイルに現れない変更（{@code @keyframes} の中のキーフレーム・まだ使われていない規則）を名指しする:
+ * 縮む区間だけを動かした版は {@code @keyframes reflex { 15% { … } → 40% { … } }} が時刻 0 から違い、位置と画素はアニメーションが
+ * 動く標本で初めて違う。</p>
  *
  * <p>層を分けるのは、画素の差の理由を読めるようにするため: 遷移の長さだけを変えた版は、計算済みスタイルの
  * {@code transition-duration} が時刻 0 から違い、画素は遷移が動く標本で初めて違う。見た目を変えないつもりのリファクタリングは
@@ -31,6 +35,7 @@ public final class UiDiff {
     /** 比べる層（上ほど原因に近い）。 */
     public enum Layer {
         DOM("DOM の形と文字"),
+        RULES("スタイルシートの規則"),
         STYLE("計算済みスタイル"),
         GEOMETRY("位置と大きさ"),
         PIXELS("画素");
@@ -120,6 +125,7 @@ public final class UiDiff {
         for (Layer layer : Layer.values()) {
             List<String> d = switch (layer) {
                 case DOM -> UiSnapshot.domDiff(a, b);
+                case RULES -> UiRules.diff(a.rules, b.rules);
                 case STYLE -> UiSnapshot.styleDiff(a, b);
                 case GEOMETRY -> UiSnapshot.geometryDiff(a, b);
                 case PIXELS -> UiSnapshot.pixelDiff(a, b);

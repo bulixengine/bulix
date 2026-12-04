@@ -35,6 +35,10 @@ class UiWatchTest {
         assertEquals(0, d.finding(UiDiff.Layer.STYLE).orElseThrow().firstAtMs());
         assertTrue(d.finding(UiDiff.Layer.STYLE).orElseThrow().details().contains("#card transition-duration: 0.3s, 0.3s → 0.8s, 0.8s"), d::report);
         assertEquals(250, d.finding(UiDiff.Layer.PIXELS).orElseThrow().firstAtMs());
+        // リンクした CSS も埋め込んで比べるので、規則の層が変えた宣言を名指しする
+        assertEquals(java.util.List.of("#card { transition: transform 300ms ease, background-color 300ms ease → transform 800ms linear, background-color 800ms linear }"),
+                d.finding(UiDiff.Layer.RULES).orElseThrow().details(), d::report);
+        assertEquals(java.util.List.of("RULES@0ms×41", "STYLE@0ms×41", "GEOMETRY@250ms×30", "PIXELS@250ms×30"), d.summary(), d::report);
         assertTrue(Files.readString(watch.report()).contains("id=\"t250\""), "報告に 250 ms の行");
 
         watch.rebase();
