@@ -27,7 +27,11 @@ import java.util.function.Consumer;
  */
 public final class StandaloneHost implements AutoCloseable {
 
-    /** 窓のためのビューのフック: フォントと、アニメーションの時刻（フレームの時刻）だけを差し込む。 */
+    /**
+     * 窓のためのビューのフック: フォントと、アニメーションの時刻（フレームの時刻）だけを差し込む。最初のフレームの前はフレームの時刻が無いので
+     * ビューの時計の時刻を答える（窓はフレームに同じ壁時計の時刻を渡す）。以前は 0 を答え、最初のフレームの前にスタイルを読むと〔配線が
+     * {@code getComputedStyle} を読むなど〕、読み込んだ時点からあるアニメーションが時刻 0 から始まっていた。
+     */
     private final class Hooks implements ViewHost {
         @Override
         public FontResolver fontResolver() {
@@ -36,7 +40,7 @@ public final class StandaloneHost implements AutoCloseable {
 
         @Override
         public long nowMs(Clock clock) {
-            return lastNow;
+            return framed ? lastNow : clock.millis();
         }
     }
 
@@ -56,6 +60,8 @@ public final class StandaloneHost implements AutoCloseable {
     private long compositorUntil;
     private int lastPaintVersion = -1;
     private long lastNow;
+    /** 1 度でもフレームを描いたか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
+    private boolean framed;
     /** 直近のフレームで見た 3D ワールドの変更回数の合計（変わっていれば描き直す）。 */
     private long sceneSignature;
     private String timings = "";
@@ -226,6 +232,7 @@ public final class StandaloneHost implements AutoCloseable {
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
         long prevNow = lastNow;
         lastNow = nowMs;
+        framed = true;
         ui.interactionState().setAnimationTime(nowMs);
         ui.timers().runAnimationFrames((double) nowMs);
         ui.timers().runDueTimers(); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
