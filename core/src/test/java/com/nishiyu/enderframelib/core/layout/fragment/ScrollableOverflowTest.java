@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.IdentityHashMap;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
@@ -63,5 +64,34 @@ class ScrollableOverflowTest {
         // 高さ auto・下の padding も border も無い箱: 最後の子の下の余白 40 は外へ突き抜けるので数えない（高さ 20 = 子の高さ）
         float[] r = of("<div id=s style='width:100px'><div style='height:20px;margin-bottom:40px'></div></div>", "s");
         assertArrayEquals(new float[]{100, 20, 100, 20}, r, EPS);
+    }
+
+    @Test
+    void bottomPaddingBorderOrDefiniteHeightKeepTheLastMarginInside() {
+        // 下の padding・下の border・確定した高さのどれかがあると、最後の子の下の余白は突き抜けず到達範囲に入る（M3d-9: 縁を
+        // BoxGeometry を作らずに読むようにしたので、突き抜けの判定の 3 つの条件を 1 つずつ確かめる）。padding と border の箱は高さ auto で
+        // 余白を含んで 20 + 40 + 縁 になり、高さ 30 の箱は中身の到達範囲 20 + 40 = 60 が箱からはみ出す
+        String child = "<div style='height:20px;margin-bottom:40px'></div>";
+        assertArrayEquals(new float[]{100, 64, 100, 64}, of("<div id=s style='width:100px;padding-bottom:4px'>" + child + "</div>", "s"), EPS);
+        assertArrayEquals(new float[]{100, 63, 100, 63}, of("<div id=s style='width:100px;border-bottom:3px solid red'>" + child + "</div>", "s"), EPS);
+        assertArrayEquals(new float[]{100, 60, 100, 30}, of("<div id=s style='width:100px;height:30px'>" + child + "</div>", "s"), EPS);
+    }
+
+    @Test
+    void percentMarginsOfChildrenResolveAgainstTheContainingBlockWidth() {
+        // 子の右と下の余白 10% は包含ブロックの幅 200 の 10% = 20。到達範囲は 左右の padding と border（3 + 2）の内側から測る:
+        // 横 2 + 3 + 300 + 20 + 3 + 2 = 330、縦 2 + 3 + 50 + 20 + 3 + 2 = 80（BFC の根なので余白は突き抜けない）
+        float[] r = of("<div id=s style='overflow:hidden;width:200px;height:40px;padding:3px;border:2px solid red'>"
+                + "<div style='width:300px;height:50px;margin-right:10%;margin-bottom:10%'></div></div>", "s");
+        assertArrayEquals(new float[]{330, 80, 305, 55}, r, EPS);
+    }
+
+    @Test
+    void inlineAtomsReachWithTheirRightMargin() {
+        // 行の中の inline-block（80 x 30、右の余白 25）: 到達範囲の右端は余白を含めた 105、子孫のはみ出しは border-box の右端 80
+        float[] r = of("<div id=s style='width:50px;height:10px;line-height:0'>"
+                + "<span style='display:inline-block;width:80px;height:30px;margin-right:25px'></span></div>", "s");
+        assertEquals(105, r[0], EPS);
+        assertEquals(80, r[2], EPS);
     }
 }

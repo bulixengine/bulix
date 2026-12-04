@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
@@ -113,7 +114,12 @@ public final class ScrollableOverflow {
         float w = f.width, h = f.height;
         if (f.box == null) return new float[]{w, h, w, h};
         Style st = f.box.style;
-        BoxGeometry g = new BoxGeometry(st, f.space.availableWidth, s);
+        // 縁は要る辺だけを読む（BoxGeometry を作らない。M3d-9: 作ると C2 がインライン化して脱出解析で消すかどうかが実行ごとに揺れ、
+        // 1 フレームの確保が 2 つの値を取った）
+        float cbw = f.space.availableWidth;
+        BoxGeomStyle eb = st.box;
+        float endR = edge(st, eb.paddingRight, cbw, s) + edge(st, eb.borderRightWidth, cbw, s);
+        float endB = edge(st, eb.paddingBottom, cbw, s) + edge(st, eb.borderBottomWidth, cbw, s);
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
         boolean any = false;
         if (f.lines != null) {
@@ -121,7 +127,7 @@ public final class ScrollableOverflow {
             any = true;
         }
         if (f.flow != null) {
-            boolean escapes = !BoxGeometry.establishesBfc(st) && g.pB == 0 && g.bB == 0 && Float.isNaN(g.specifiedHeight(st, Float.NaN, s));
+            boolean escapes = !BoxGeometry.establishesBfc(st) && endB == 0 && !BoxGeometry.definite(st, eb.height, Float.NaN);
             FlowChunk[] cs = f.flow.chunks;
             int lastK = -1, lastI = -1;
             if (escapes) {
@@ -180,9 +186,17 @@ public final class ScrollableOverflow {
         // 枠線を重ねる表（クリップしない）: ブラウザはセルの端まで測る（外周の枠線の半分と padding を足さず、箱の大きさで下駄を履かせない。
         // 旧 ScrollExtentCalc の isCollapsedTable と同じ。G9）
         if (visible && TableBorders.collapses(f.box)) return new float[]{a.extR, a.extB, a.descR, a.descB};
-        if (!any) return new float[]{Math.max(w, g.pL + g.bL + g.pR + g.bR), Math.max(h, g.pT + g.bT + g.pB + g.bB), w, h};
-        return new float[]{Math.max(Math.max(w, a.extR + g.pR + g.bR), a.descR), Math.max(Math.max(h, a.extB + g.pB + g.bB), a.descB),
-                a.descR, a.descB};
+        if (!any) {
+            float startL = edge(st, eb.paddingLeft, cbw, s) + edge(st, eb.borderLeftWidth, cbw, s);
+            float startT = edge(st, eb.paddingTop, cbw, s) + edge(st, eb.borderTopWidth, cbw, s);
+            return new float[]{Math.max(w, startL + endR), Math.max(h, startT + endB), w, h};
+        }
+        return new float[]{Math.max(Math.max(w, a.extR + endR), a.descR), Math.max(Math.max(h, a.extB + endB), a.descB), a.descR, a.descB};
+    }
+
+    /** padding・border の 1 辺の幅（{@link BoxGeometry} の構築と同じ式: 負は 0）。 */
+    private static float edge(Style st, long v, float cbw, LayoutSession s) {
+        return Math.max(0, BoxGeometry.len(st, v, cbw, s));
     }
 
     /** 中身の到達範囲（{@code ext*}）と子孫のはみ出し（{@code desc*}）の集計。 */
@@ -209,10 +223,11 @@ public final class ScrollableOverflow {
 
     /** 箱の子 {@code c}（border-box の左上が {@code (x, y)}）。{@code last} は余白が突き抜ける最後の流れの子（下の余白を含めない）。 */
     private static void child(LayoutFragment c, float x, float y, boolean last, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
-        BoxGeometry cg = new BoxGeometry(c.box.style, c.space.availableWidth, s);
-        a.ext(x + c.width + cg.mR, y + c.height + (last ? 0 : cg.mB));
-        a.desc(x + c.width, y + c.height);
         Style cs = c.box.style;
+        float cbw = c.space.availableWidth;
+        a.ext(x + c.width + BoxGeometry.len(cs, cs.box.marginRight, cbw, s),
+                y + c.height + (last ? 0 : BoxGeometry.len(cs, cs.box.marginBottom, cbw, s)));
+        a.desc(x + c.width, y + c.height);
         boolean clips = (cs.box.overflowX != null && cs.box.overflowX != Overflow.VISIBLE)
                 || (cs.box.overflowY != null && cs.box.overflowY != Overflow.VISIBLE);
         if (!clips) {
