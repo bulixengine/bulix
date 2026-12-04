@@ -27,12 +27,15 @@ import org.jetbrains.annotations.ApiStatus;
  * UiDiff.against(UiBaseline.read(file), uiCase, script).assertNone();
  * }</pre>
  *
- * <p>ファイルは行ごとにタブ区切り。計算済みスタイルは、最初の標本と新しい要素では親との差、続く標本では前の標本との差だけを書く。</p>
+ * <p>ファイルは行ごとにタブ区切り。計算済みスタイルは、最初の標本と新しい要素では親との差、続く標本では前の標本との差だけを書く。
+ * スタイルシートの規則は、最初の標本と、前の標本から変わった標本でだけ全部を書く（{@code rules} の行の後に規則ごとの {@code rule} の行）。</p>
  */
 @ApiStatus.Experimental
 public final class UiBaseline {
 
-    private static final String HEADER = "# EnderFrameLib UiBaseline 1";
+    private static final String HEADER = "# EnderFrameLib UiBaseline 2";
+    /** 規則の層を持たない前の形式（読めるが、規則の層は比べない）。 */
+    private static final String HEADER_V1 = "# EnderFrameLib UiBaseline 1";
 
     private final Sampling sampling;
     private final String script;
@@ -79,6 +82,14 @@ public final class UiBaseline {
             UiSnapshot cur = samples.get(i);
             line(sb, "sample", Long.toString((long) i * sampling.stepMs()), Integer.toString(cur.pixelWidth), Integer.toString(cur.pixelHeight),
                     Long.toHexString(cur.pixelHash));
+            if (cur.rules != null && (prev == null || !cur.rules.equals(prev.rules))) {
+                line(sb, "rules");
+                for (var e : cur.rules.entrySet()) {
+                    List<String> f = new ArrayList<>(List.of("rule", e.getKey()));
+                    f.addAll(e.getValue());
+                    line(sb, f.toArray(String[]::new));
+                }
+            }
             if (prev == null || !prev.labels.equals(cur.labels)) {
                 List<String> f = new ArrayList<>(List.of("order"));
                 f.addAll(cur.labels);
@@ -127,7 +138,8 @@ public final class UiBaseline {
     /** {@link #write} で書いたファイルを読む。形式が違えば {@link IOException}。 */
     public static UiBaseline read(Path file) throws IOException {
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        if (lines.isEmpty() || !HEADER.equals(lines.get(0))) throw new IOException("UiBaseline のファイルではない: " + file);
+        if (lines.isEmpty() || !(HEADER.equals(lines.get(0)) || HEADER_V1.equals(lines.get(0)))) throw new IOException("UiBaseline のファイルではない: " + file);
+        Map<String, List<String>> rules = null; // 前の形式のファイルは規則を持たない（null のまま比べない）
         Sampling sampling = null;
         String script = "";
         List<UiSnapshot> samples = new ArrayList<>();
@@ -141,8 +153,11 @@ public final class UiBaseline {
                     case "sample" -> {
                         UiSnapshot next = new UiSnapshot(null, Integer.parseInt(f[2]), Integer.parseInt(f[3]), Long.parseUnsignedLong(f[4], 16));
                         if (cur != null) carry(cur, next);
+                        next.rules = rules;
                         samples.add(cur = next);
                     }
+                    case "rules" -> cur.rules = rules = new LinkedHashMap<>();
+                    case "rule" -> rules.put(f[1], List.of(java.util.Arrays.copyOfRange(f, 2, f.length)));
                     case "order" -> {
                         cur.labels.clear();
                         for (int i = 1; i < f.length; i++) cur.labels.add(f[i]);

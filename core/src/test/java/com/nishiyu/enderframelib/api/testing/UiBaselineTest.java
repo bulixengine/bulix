@@ -21,7 +21,7 @@ class UiBaselineTest {
         return UiCase.of(ReplayScenario.variant(v)).setup(ReplayScenario::wire);
     }
 
-    /** 書いて読み戻した基準は、記録した写しと全標本の全部の値（要素の並びと親・スタイル・矩形・文字・画素のハッシュ）が同じ。 */
+    /** 書いて読み戻した基準は、記録した写しと全標本の全部の値（要素の並びと親・規則・スタイル・矩形・文字・画素のハッシュ）が同じ。 */
     @Test
     void writeThenReadKeepsEveryValueOfEverySample(@TempDir Path dir) throws Exception {
         UiBaseline recorded = UiBaseline.record(version("base"), SCRIPT, SAMPLING);
@@ -36,6 +36,7 @@ class UiBaselineTest {
             String at = "標本 " + i;
             assertEquals(a.labels, b.labels, at);
             assertEquals(a.parents, b.parents, at);
+            assertEquals(a.rules, b.rules, at);
             assertEquals(a.styles, b.styles, at);
             assertEquals(a.rects, b.rects, at);
             assertEquals(a.texts, b.texts, at);
@@ -78,6 +79,22 @@ class UiBaselineTest {
         UiDiff d = UiDiff.between(version("base"), version("refactor"), SCRIPT, Sampling.every(50, 300));
         d.assertUnchanged(UiDiff.Layer.PIXELS, UiDiff.Layer.DOM);
         assertThrows(AssertionError.class, () -> d.assertUnchanged(UiDiff.Layer.STYLE));
-        assertEquals(List.of("STYLE@0ms×7"), d.summary());
+        assertEquals(List.of("RULES@0ms×7", "STYLE@0ms×7"), d.summary());
+    }
+
+    /** 規則の層の無い前の形式（{@code UiBaseline 1}）も読める。規則は比べず、他の層は今までどおり比べる。 */
+    @Test
+    void aFileOfThePreviousFormatIsReadWithoutTheRulesLayer(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("card.baseline");
+        UiBaseline.record(version("base"), SCRIPT, SAMPLING).write(file);
+        List<String> lines = Files.readAllLines(file);
+        assertEquals("# EnderFrameLib UiBaseline 2", lines.get(0));
+        List<String> v1 = new java.util.ArrayList<>();
+        v1.add("# EnderFrameLib UiBaseline 1");
+        for (String l : lines.subList(1, lines.size())) if (!l.equals("rules") && !l.startsWith("rule\t")) v1.add(l);
+        Files.write(file, v1);
+        UiDiff d = UiDiff.against(UiBaseline.read(file), version("motion"), SCRIPT);
+        assertTrue(d.finding(UiDiff.Layer.RULES).isEmpty(), d::report);
+        assertEquals(0, d.finding(UiDiff.Layer.STYLE).orElseThrow().firstAtMs());
     }
 }

@@ -17,8 +17,8 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つの標本の写し（面に依らないデータ）: 要素の並び（DOM の形）と親・要素ごとの計算済みスタイル・境界の矩形・文字と、画素。
- * 公開 API の読み口（{@code getComputedStyle}・{@code getBoundingClientRect}・{@code pixels}）だけで採る。要素の名前は {@code #id}、
+ * 1 つの標本の写し（面に依らないデータ）: 要素の並び（DOM の形）と親・スタイルシートの規則・要素ごとの計算済みスタイル・境界の矩形・文字と、画素。
+ * 公開 API の読み口（{@code getComputedStyle}・{@code getBoundingClientRect}・{@code pixels}・{@code <style>} の文字）だけで採る。要素の名前は {@code #id}、
  * 無ければ親からの道（{@code tag:nth-of-type(k)}）。基準のファイル（{@link UiBaseline}）から読んだ写しは画素を持たず、ハッシュだけを持つ。
  */
 final class UiSnapshot {
@@ -31,6 +31,9 @@ final class UiSnapshot {
     final Map<String, DOMRect> rects = new HashMap<>();
     /** 子要素を持たない要素の文字（{@code textContent}。{@code style}・{@code script} は除く）。 */
     final Map<String, String> texts = new HashMap<>();
+    /** スタイルシートの規則（{@link UiRules#parse}。文書の {@code <style>} を文書の順につないだもの）。古い基準のファイルから読んだ写しは null。 */
+    @Nullable
+    Map<String, List<String>> rules;
     /** 画素（基準のファイルから読んだ写しは null）。 */
     @Nullable
     final int[] pixels;
@@ -50,7 +53,9 @@ final class UiSnapshot {
         int[] px = s.pixels();
         UiSnapshot snap = new UiSnapshot(keepPixels ? px.clone() : null, s.pixelWidth(), s.pixelHeight(), hash(px));
         Document dom = s.dom();
-        if (dom != null && dom.getDocumentElement() != null) snap.walk(dom, dom.getDocumentElement(), "", "");
+        StringBuilder css = new StringBuilder();
+        if (dom != null && dom.getDocumentElement() != null) snap.walk(dom, dom.getDocumentElement(), "", "", css);
+        snap.rules = UiRules.parse(css.toString());
         return snap;
     }
 
@@ -64,7 +69,7 @@ final class UiSnapshot {
         return h;
     }
 
-    private void walk(Document dom, Element el, String label, String parent) {
+    private void walk(Document dom, Element el, String label, String parent, StringBuilder css) {
         if (label.isEmpty()) label = name(el, "", 1, 1);
         labels.add(label);
         parents.put(label, parent);
@@ -76,14 +81,15 @@ final class UiSnapshot {
         }
         styles.put(label, style);
         rects.put(label, el.getBoundingClientRect());
-        String tag = tag(el); // style・script の中身は文字ではない（CSS の違いは計算済みスタイルの層が見る）
-        if (el.getChildElementCount() == 0 && !"style".equals(tag) && !"script".equals(tag)) texts.put(label, el.getTextContent());
+        String tag = tag(el); // style・script の中身は文字ではない（CSS の違いは規則と計算済みスタイルの層が見る）
+        if ("style".equals(tag)) css.append(el.getTextContent()).append('\n');
+        else if (el.getChildElementCount() == 0 && !"script".equals(tag)) texts.put(label, el.getTextContent());
         Map<String, Integer> sameTag = new HashMap<>();
         for (Element c = el.getFirstElementChild(); c != null; c = c.getNextElementSibling()) sameTag.merge(tag(c), 1, Integer::sum);
         Map<String, Integer> seen = new HashMap<>();
         for (Element c = el.getFirstElementChild(); c != null; c = c.getNextElementSibling()) {
             int k = seen.merge(tag(c), 1, Integer::sum);
-            walk(dom, c, name(c, label, k, sameTag.get(tag(c))), label);
+            walk(dom, c, name(c, label, k, sameTag.get(tag(c))), label, css);
         }
     }
 

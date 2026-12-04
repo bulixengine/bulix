@@ -940,6 +940,7 @@ public static final enum api.testing.UiDiff$Layer
     public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.DOM
     public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.GEOMETRY
     public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.PIXELS
+    public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.RULES
     public static final api.testing.UiDiff$Layer api.testing.UiDiff$Layer.STYLE
 public final class api.testing.UiReport
     public static api.testing.UiDiff api.testing.UiReport.write(java.nio.file.Path,api.testing.UiCase,api.testing.UiCase,api.testing.InputScript,api.testing.Sampling) throws java.io.IOException

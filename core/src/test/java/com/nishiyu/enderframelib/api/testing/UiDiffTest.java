@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.PupilScenario;
 import com.nishiyu.enderframelib.api.ReplayScenario;
 import com.nishiyu.enderframelib.api.WebViewSurface;
 import java.util.List;
@@ -28,6 +29,23 @@ class UiDiffTest {
 
     private static UiCase scenario(String transition) {
         return UiCase.of(ReplayScenario.page(transition, "1s")).setup(WIRE);
+    }
+
+    /**
+     * {@code @keyframes} の中だけを変えた版（瞳孔が縮む区間 150 → 400 ms）: 要素の計算済みスタイルは同じで、規則の層が時刻 0 から
+     * 変わったキーフレームを名指しし、位置と画素は反射が始まった（押した 200 ms ＋ 遅れ 200 ms）後の標本で初めて違う。
+     */
+    @Test
+    void aKeyframesChangeIsNamedByTheRulesLayer() {
+        UiDiff d = UiDiff.between(PupilScenario.uiCase("base"), PupilScenario.uiCase("motion"), PupilScenario.centralScript(), Sampling.every(50, 1500));
+        UiDiff.Finding rules = d.finding(UiDiff.Layer.RULES).orElseThrow();
+        assertEquals(0, rules.firstAtMs());
+        assertEquals(List.of("@keyframes reflex { 15% { transform: scale(.5) } → 40% { transform: scale(.5) } }"), rules.details());
+        assertFalse(d.finding(UiDiff.Layer.STYLE).isPresent(), "要素の計算済みスタイルには現れない: " + d.report());
+        UiDiff.Finding geo = d.finding(UiDiff.Layer.GEOMETRY).orElseThrow();
+        assertEquals(450, geo.firstAtMs());
+        assertEquals("200 ms click(120,270)", geo.lastInput());
+        assertTrue(d.report().contains("スタイルシートの規則: 31 標本で違う。最初は 0 ms"), d::report);
     }
 
     /** 同じ版どうしは、遷移・タイマー・スクロールが動いていても、どの層も違わない（揺れない）。 */

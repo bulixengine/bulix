@@ -17,7 +17,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 前後の比較を、時間の上で読める HTML の報告にする（{@code index.html} と、差が出た標本ごとの前・後・差の PNG）。
- * 上に 4 つの層 × 全標本の帯（どの時刻にどの層が違ったか）、下に差が変わった標本ごとの層の差と、画素が違う標本の 3 枚の画面を並べる
+ * 上に 5 つの層 × 全標本の帯（どの時刻にどの層が違ったか）、下に差が変わった標本ごとの層の差と、画素が違う標本の 3 枚の画面を並べる
  * （同じ差が続く間は 1 行。画素が同じ標本は画面を書かない）。
  * 差の画像は、後の画面を淡くした上に、違う画素を赤で塗る。比べ方は {@link UiDiff#between} と同じ。
  *
@@ -32,7 +32,16 @@ public final class UiReport {
 
     /** 1 つの標本で層ごとに出す差の行数の上限。 */
     private static final int LINES_PER_LAYER = 8;
-    private static final String[] LAYER_COLORS = {"#7b4fd6", "#1f77b4", "#e8a317", "#d62839"};
+    /** 層の色（帯と見出し）。 */
+    private static String color(UiDiff.Layer layer) {
+        return switch (layer) {
+            case DOM -> "#7b4fd6";
+            case RULES -> "#2a9d8f";
+            case STYLE -> "#1f77b4";
+            case GEOMETRY -> "#e8a317";
+            case PIXELS -> "#d62839";
+        };
+    }
 
     private record Row(long t, String lastInput, Map<UiDiff.Layer, List<String>> diffs, boolean images) {}
 
@@ -135,7 +144,7 @@ public final class UiReport {
         for (UiDiff.Layer layer : layers) {
             h.append("<tr><th>").append(esc(layer.title())).append("</th>");
             for (boolean[] m : marks) {
-                String c = m[layer.ordinal()] ? LAYER_COLORS[layer.ordinal()] : "#eee";
+                String c = m[layer.ordinal()] ? color(layer) : "#eee";
                 h.append("<td style=\"background:").append(c).append("\"></td>");
             }
             h.append("</tr>");
@@ -149,7 +158,7 @@ public final class UiReport {
                 List<String> d = r.diffs().getOrDefault(layer, List.of());
                 if (d.isEmpty()) continue;
                 any = true;
-                h.append("<div><span class=\"tag\" style=\"background:").append(LAYER_COLORS[layer.ordinal()]).append("\">")
+                h.append("<div><span class=\"tag\" style=\"background:").append(color(layer)).append("\">")
                         .append(esc(layer.title())).append("</span><ul>");
                 for (int i = 0; i < Math.min(d.size(), LINES_PER_LAYER); i++) h.append("<li>").append(esc(d.get(i))).append("</li>");
                 if (d.size() > LINES_PER_LAYER) h.append("<li>… ほか ").append(d.size() - LINES_PER_LAYER).append(" 件</li>");
