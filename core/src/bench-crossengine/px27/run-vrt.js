@@ -6,7 +6,7 @@ const [R = 20, D = 5, W = 6] = process.argv.slice(2, 5).map(Number);
 const MODES = (process.argv[5] || 'static,motion,clock').split(',');
 const VARIANTS = ['layout', 'motion', 'text', 'refactor'];
 const pw = (env, args) => {
-  const out = path.join(__dirname, `pw-${env.MODE}-${env.V}.json`);
+  const out = path.join(__dirname, `pw-${process.env.PAGE || 'page'}-${env.MODE}-${env.V}.json`);
   cp.spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['playwright', 'test', ...args], {
     cwd: __dirname, env: { ...process.env, ...env, PW_JSON: out }, stdio: 'ignore', shell: true });
   const r = JSON.parse(fs.readFileSync(out, 'utf8'));

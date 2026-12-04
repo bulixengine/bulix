@@ -6,3 +6,4 @@ chs/
 *.json
 !package.json
 !package-lock.json
+resolve-out/
