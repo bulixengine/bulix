@@ -71,6 +71,16 @@ public final class MotionFrame {
         return keys.length;
     }
 
+    /** {@code i} 番目（鍵の昇順）の鍵。 */
+    public int keyAt(int i) {
+        return keys[i];
+    }
+
+    /** {@code i} 番目（鍵の昇順）の曲線。 */
+    public MotionCurve curveAt(int i) {
+        return curves[i];
+    }
+
     /** 鍵 {@code key} の曲線（無ければ null）。 */
     public MotionCurve curve(int key) {
         if (key == 0 || keys.length == 0) return null;
@@ -82,34 +92,6 @@ public final class MotionFrame {
     public boolean activeAt(long now) {
         for (MotionCurve c : curves) if (c.activeAt(now)) return true;
         return false;
-    }
-
-    /**
-     * 時刻 {@code now} に動いている節の番号（昇順・重なり無し。疑似要素は持ち主）。カリングで飛ばさない節（{@link MovingLayers}）に使う。
-     * 無ければ空の配列。
-     */
-    public int[] movingNodes(long now) {
-        return handles(now, true);
-    }
-
-    /** 曲線を持つ節の番号（昇順・重なり無し。疑似要素は持ち主）。 */
-    public int[] nodes() {
-        return handles(0L, false);
-    }
-
-    private int[] handles(long now, boolean activeOnly) {
-        if (keys.length == 0) return NO_INTS;
-        int[] out = new int[keys.length];
-        int k = 0;
-        for (int i = 0; i < keys.length; i++) {
-            if (activeOnly && !curves[i].activeAt(now)) continue;
-            out[k++] = handleOf(keys[i]);
-        }
-        if (k == 0) return NO_INTS;
-        Arrays.sort(out, 0, k);
-        int u = 1;
-        for (int i = 1; i < k; i++) if (out[i] != out[u - 1]) out[u++] = out[i];
-        return u == out.length ? out : Arrays.copyOf(out, u);
     }
 
 }

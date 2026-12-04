@@ -75,24 +75,31 @@ public final class SceneNodeSearch {
      * {@code v} へ渡す（内から外へ。共有する祖先は {@code seen} で 1 度だけ。{@code seen} は呼び出し側が持つ印の表で、null なら印を付けない）。
      */
     static void forEachToRoot(SceneLayer root, int id, boolean scrollContainersOnly, Set<SceneLayer> seen, PathVisitor v) {
-        if (id <= 0 || !covers(id, root.nodeLo(), root.nodeHi())) return;
-        new Path(id, scrollContainersOnly, seen, v).down(root, null, 0);
+        new Path(scrollContainersOnly, seen, v).walk(root, id);
     }
 
-    /** 根から下りる道（層と、その層を含む親のチャンク）。 */
-    private static final class Path {
-        final int id;
-        final boolean scrollOnly;
-        final Set<SceneLayer> seen;
-        final PathVisitor v;
-        SceneLayer[] layers = new SceneLayer[32];
-        SceneChunk[] in = new SceneChunk[32];
+    /** 根から下りる道（層と、その層を含む親のチャンク）。多くの節を引く呼び手は 1 つを使い回す（{@link #walk}。作業領域で、値は持ち越さない）。 */
+    static final class Path {
+        private int id;
+        private final boolean scrollOnly;
+        private final Set<SceneLayer> seen;
+        private final PathVisitor v;
+        private SceneLayer[] layers = new SceneLayer[32];
+        private SceneChunk[] in = new SceneChunk[32];
 
-        Path(int id, boolean scrollOnly, Set<SceneLayer> seen, PathVisitor v) {
-            this.id = id;
+        Path(boolean scrollOnly, Set<SceneLayer> seen, PathVisitor v) {
             this.scrollOnly = scrollOnly;
             this.seen = seen;
             this.v = v;
+        }
+
+        /** 根 {@code root} の下の節 {@code id} の層から根までを渡す（{@link SceneNodeSearch#forEachToRoot} と同じ）。 */
+        void walk(SceneLayer root, int id) {
+            if (id <= 0 || !covers(id, root.nodeLo(), root.nodeHi())) return;
+            this.id = id;
+            down(root, null, 0);
+            Arrays.fill(layers, null); // 層を持ち続けない
+            Arrays.fill(in, null);
         }
 
         void down(SceneLayer l, SceneChunk chunk, int depth) {

@@ -205,7 +205,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばす。包含矩形が描く位置を表さない層
-     * （{@code SceneChunk#hasDynamicBounds}）のチャンクと、補間が動いているチャンク（{@link WalkMotion#moving}）は飛ばさない。
+     * （{@code SceneChunk#hasDynamicBounds}）のチャンクと、曲線を持つ節を含むチャンク（{@link WalkMotion#moving}）は飛ばさない。
      */
     List<WalkBox> paintChildren() {
         if (kids == null) {

@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
-import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
@@ -121,8 +120,8 @@ public final class SceneWalker {
             this.painter = painter;
             this.exclude = f.excluded();
             poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE);
-            // 補間でカリングから外す範囲（描く前の走査と描く走査で同じ値を使う）
-            WalkMotion motion = scene ? motionOf(source.scene(), nowMs) : null;
+            // 補間でカリングから外す範囲: 変形の木が持つ不変の値を、描く前の走査と描く走査で読む（M3d-7。走査器は求めない）
+            WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled(), nowMs) : null;
             float[] repaint = null;
             if (damage != null) {
                 if (!damage.full()) outside.addDamage(damage, nowMs, prevNow);
@@ -176,19 +175,14 @@ public final class SceneWalker {
         return out;
     }
 
-    /** 走査で補間がカリングから外す範囲: 今動いている節（property tree の動いている値）から根まで。 */
-    private WalkMotion motionOf(DisplayScene sc, long nowMs) {
-        int[] live = poses.motion().movingNodes(nowMs);
-        return live.length == 0 ? WalkMotion.NONE : new WalkMotion(MovingLayers.of(sc, live, live.length));
-    }
-
     /**
-     * 動く項目（自分か祖先の錨の補間が今動いている）の今の姿勢の範囲を、描く前に {@code damage} へ足す（M3e-7。計画書 §1.14 決定 BQ）: 動いている節から
-     * 根までだけを、描く範囲の外としてたどる（{@link MotionDamage}。費用は動いている量に比例する）。前の範囲は前の走査の記録が足す。姿勢（錨の番号・利用者の平行移動）は描く走査のために作り直す。
+     * 動く項目（自分か祖先の錨の補間が今動いている）の今の姿勢の範囲を、描く前に {@code damage} へ足す（M3e-7。計画書 §1.14 決定 BQ）: 曲線を持つ節から
+     * 根までだけを、描く範囲の外としてたどる（{@link MotionDamage}。費用は曲線の量に比例する）。シーンの曲線のどれも今動いていなければたどらない。
+     * 前の範囲は前の走査の記録が足す。姿勢（錨の番号・利用者の平行移動）は描く走査のために作り直す。
      */
     private void addMotionDamage(RenderFrame f, SceneSource source, SceneDamage.Rects damage, WalkMotion motion) {
         DisplayScene sc = source.scene();
-        if (motion.moving == MovingLayers.NONE) return;
+        if (!source.properties().transform.unculled().activeAt(now)) return;
         if (sc.hasBackdropFilter()) { // 背景のフィルターは動く項目の範囲の外の画素も読む
             damage.setFull("animation-backdrop");
             return;

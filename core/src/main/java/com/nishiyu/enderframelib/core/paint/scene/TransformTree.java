@@ -11,7 +11,8 @@ import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
  *
  * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。論理の側の {@code StyleMotion} がスタイルの変化から作ったもの）と、利用者の平行移動の写し
  * （{@link PaintOffsets}）と、当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。不透明度（effect）の値も同じ曲線が持ち、
- * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。</p>
+ * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。曲線と組み合わせるシーンから、カリングから外す層の列（{@link #unculled}。
+ * {@link MovingLayers}）を作るときに 1 度だけ作って並べる（M3d-7）。</p>
  *
  * <p><b>今の姿勢を解くのはここだけ</b>（{@link #local}）: 当たり判定（{@code SceneHitGeometry#toLayerSpace}）と CSSOM の境界の矩形
  * （{@code BoxLayoutQuery#boundingRect}）は、層の今の姿勢をこの口から読み、前向きの写像 {@link #forward} とその逆 {@link #inverse} で写す。
@@ -22,31 +23,51 @@ public final class TransformTree {
     public static final int POSE = 8;
 
     /** 動いている層の無い木。 */
-    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, PaintOffsets.EMPTY, 0L);
+    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, MovingLayers.NONE, PaintOffsets.EMPTY, 0L);
 
     private final MotionFrame motion;
+    private final MovingLayers unculled;
     private final PaintOffsets offsets;
     private final long timeMs;
 
-    private TransformTree(MotionFrame motion, PaintOffsets offsets, long timeMs) {
+    private TransformTree(MotionFrame motion, MovingLayers unculled, PaintOffsets offsets, long timeMs) {
         this.motion = motion;
+        this.unculled = unculled;
         this.offsets = offsets;
         this.timeMs = timeMs;
     }
 
     /**
-     * 動いている値 {@code motion}（null は無し）・利用者の平行移動の写し {@code offsets}（null は無し。不変の写しを渡す）・曲線を引く時刻
-     * {@code timeMs} の木。
+     * シーン {@code scene} と組み合わせる、動いている値 {@code motion}（null は無し）・利用者の平行移動の写し {@code offsets}（null は無し。不変の
+     * 写しを渡す）・曲線を引く時刻 {@code timeMs} の木。カリングから外す層の列（{@link #unculled}）はここで 1 度だけ作る（M3d-7）。
      */
-    public static TransformTree of(MotionFrame motion, PaintOffsets offsets, long timeMs) {
+    public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, long timeMs) {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
-        return m.isEmpty() && o.isEmpty() ? STATIC : new TransformTree(m, o, timeMs);
+        return m.isEmpty() && o.isEmpty() ? STATIC : new TransformTree(m, MovingLayers.of(scene, m), o, timeMs);
+    }
+
+    /**
+     * 同じシーン・同じ動いている値で、時刻 {@code timeMs} と利用者の平行移動の写し {@code offsets}（null は無し）だけを替えた木。カリングから外す
+     * 層の列は時刻に依らないので、この木の値を共有する（変わらない値は {@code ==} で共有する。計画書 §2.3 の L4a）。
+     */
+    public TransformTree at(long timeMs, PaintOffsets offsets) {
+        PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
+        if (motion.isEmpty() && o.isEmpty()) return STATIC;
+        return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(motion, unculled, o, timeMs);
     }
 
     /** 動いている錨の曲線（走査器は自分のフレームの時刻で引く）。 */
     public MotionFrame motion() {
         return motion;
+    }
+
+    /**
+     * カリングから外す層の列（曲線を持つ節から根まで。木を作ったシーンの層・チャンク）。走査器・当たり判定・描き直す範囲が同じ値を読む（M3d-7。
+     * 以前はそれぞれが求め、当たり判定はシーンの実体を鍵にした表の外の記憶を持った）。
+     */
+    public MovingLayers unculled() {
+        return unculled;
     }
 
     /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。 */

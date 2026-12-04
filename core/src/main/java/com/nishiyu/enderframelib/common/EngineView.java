@@ -101,6 +101,8 @@ public final class EngineView implements AutoCloseable {
     /** スクロール量とビューポートだけの木（錨の目標を渡す走査が読む）。 */
     private PropertyTrees cachedScrollTrees;
     private MotionFrame cachedMotion;
+    /** 直近の変形の木（{@link #cachedDynRoot} のシーンと {@link #cachedMotion} の曲線で作った。M3d-7）。 */
+    private TransformTree cachedTransform;
     private PaintOffsets cachedOffsets;
     private long cachedDynTime;
     private Object cachedDynRoot;
@@ -185,6 +187,7 @@ public final class EngineView implements AutoCloseable {
         if (s == null) return null;
         ScrollOffsets scroll = scrollState.offsets(); // 描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
         if (cachedScrollTrees == null || cachedDynRoot != s.root || cachedDynScroll != scroll || cachedDynW != rootW || cachedDynH != rootH) {
+            if (cachedDynRoot != s.root) cachedTransform = null; // 変形の木はシーンの層を指す（M3d-7）
             cachedDynRoot = s.root;
             cachedDynScroll = scroll;
             cachedDynW = rootW;
@@ -197,10 +200,13 @@ public final class EngineView implements AutoCloseable {
         MotionFrame motion = styleMotion.advance(s.root, now);
         PaintOffsets offsets = userPaintOffsets.snapshot();
         if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
+            // 変形の木（M3d-4・M3d-5）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（M3d-7）
+            cachedTransform = cachedTransform != null && motion == cachedMotion ? cachedTransform.at(now, offsets)
+                    : TransformTree.of(s, motion, offsets, now);
             cachedMotion = motion;
             cachedOffsets = offsets;
             cachedDynTime = now;
-            cachedDynState = cachedScrollTrees.withTransform(TransformTree.of(motion, offsets, now)); // 変形の木（M3d-4・M3d-5）
+            cachedDynState = cachedScrollTrees.withTransform(cachedTransform);
         }
         return cachedDynState;
     }
@@ -593,6 +599,7 @@ public final class EngineView implements AutoCloseable {
         interactionState.motionLog().clear();
         cachedDynState = null;
         cachedScrollTrees = null;
+        cachedTransform = null;
         subscriptions.clear();
         dataBindings.clear();
         virtualListBindings.clear();

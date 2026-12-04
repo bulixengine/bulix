@@ -1,51 +1,93 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
-import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.Set;
+import java.util.Map;
 
 /**
- * いま補間・アニメーションが動いている節の層と、そこから根までの層・それを含むチャンク（M3b-4.26。計画書 §1.4 決定 Y）。
- * 描くフレームのカリングと当たり判定の絞り込みは、包含矩形が描く位置を表さないこれらの層・チャンクを飛ばさない（宣言だけの補間では外さない）。
+ * カリングから外す層の列（M3b-4.26・M3d-7。計画書 §1.4 決定 Y・§3.5a）: property tree の動いている値（{@link MotionFrame}）に曲線を持つ節
+ * （動いている・遅延の間・{@code forwards} で止まった）の層と、そこから根までの層・それを含むチャンク。今の姿勢が静的な包含矩形の外にありうるので、
+ * 描くフレームのカリング・当たり判定の絞り込み・描き直す範囲の先のたどりはこれらを飛ばさない（宣言だけの補間では外さない）。
  *
- * <p>フレームごと（当たり判定は問いごと）に、動いている節の番号から根から番号を含む部分木へ下りて引く（{@link SceneNodeSearch}。M3b-4.27b）。
- * 費用は動いている節の数 × 道の長さに比例し、文書の大きさに比例しない（シーンは索引を持たない）。</p>
+ * <p>変形の木（{@link TransformTree}）を作るときに、組み合わせるシーンと曲線から 1 度だけ作る不変の値で、読み手（走査器・当たり判定・描き直す範囲）は
+ * 同じ値を読む（以前は走査器が毎フレーム、当たり判定がシーンの実体を鍵にした表の外の記憶で、それぞれ求めた）。時刻に依らない: 層・チャンクごとに
+ * 下にある曲線の終わる時刻の最大を持ち、「今動いているか」は読み手が自分の時刻で問う（{@link #movingBelow}・{@link #activeAt}）。
+ * 費用は曲線の数 × 道の長さに比例し、文書の大きさに比例しない（シーンは索引を持たないので、節の番号から根から番号を含む部分木へ下りて引く。
+ * {@link SceneNodeSearch}）。</p>
  */
 public final class MovingLayers {
-    public static final MovingLayers NONE = new MovingLayers(Set.of(), Set.of());
+    public static final MovingLayers NONE = new MovingLayers(Map.of(), Map.of(), Long.MIN_VALUE);
 
-    private final Set<SceneLayer> layers;
-    private final Set<SceneChunk> chunks;
+    /** 層 → 下（自分を含む）の曲線のうち、終わる時刻の最も遅いもの（時刻を箱に詰めず、曲線を指す）。 */
+    private final Map<SceneLayer, MotionCurve> layers;
+    /** チャンク → 中の層の下の曲線のうち、終わる時刻の最も遅いもの。 */
+    private final Map<SceneChunk, MotionCurve> chunks;
+    /** シーンにある節の曲線の終わる時刻の最大。 */
+    private final long until;
 
-    private MovingLayers(Set<SceneLayer> layers, Set<SceneChunk> chunks) {
+    private MovingLayers(Map<SceneLayer, MotionCurve> layers, Map<SceneChunk, MotionCurve> chunks, long until) {
         this.layers = layers;
         this.chunks = chunks;
+        this.until = until;
     }
 
-    /** シーン {@code scene} の、節 {@code nodes}（先頭の {@code n} 個）の層から根まで。節が無ければ {@link #NONE}。 */
-    public static MovingLayers of(DisplayScene scene, int[] nodes, int n) {
-        if (scene == null || nodes == null || n <= 0) return NONE;
-        Set<SceneLayer> ls = Collections.newSetFromMap(new IdentityHashMap<>());
-        Set<SceneChunk> cs = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int i = 0; i < n; i++) {
-            scene.forEachToRoot(nodes[i], false, ls, (l, in) -> {
-                if (in != null) cs.add(in);
-            });
+    /** シーン {@code scene} の、{@code motion} に曲線を持つ節の層から根まで。どの節もシーンに無ければ {@link #NONE}。 */
+    public static MovingLayers of(DisplayScene scene, MotionFrame motion) {
+        if (scene == null || motion == null || motion.isEmpty()) return NONE;
+        Builder b = new Builder();
+        // 共有する祖先にも終わる時刻の最も遅い曲線を書くので、印の表で道を打ち切らない（曲線の数 × 道の長さ）。道の作業領域は使い回す
+        SceneNodeSearch.Path path = new SceneNodeSearch.Path(false, null, b);
+        for (int i = 0, n = motion.size(); i < n; i++) {
+            b.curve = motion.curveAt(i);
+            b.found = false;
+            path.walk(scene.root, MotionFrame.handleOf(motion.keyAt(i)));
+            if (b.found) b.until = Math.max(b.until, b.curve.until());
         }
-        return ls.isEmpty() ? NONE : new MovingLayers(ls, cs);
+        return b.layers.isEmpty() ? NONE : new MovingLayers(b.layers, b.chunks, b.until);
+    }
+
+    /** 1 回の構築の作業領域（道の受け手。曲線ごとに作るラムダと、終わる時刻の箱を作らない）。 */
+    private static final class Builder implements SceneNodeSearch.PathVisitor {
+        final Map<SceneLayer, MotionCurve> layers = new IdentityHashMap<>();
+        final Map<SceneChunk, MotionCurve> chunks = new IdentityHashMap<>();
+        MotionCurve curve;
+        boolean found;
+        long until = Long.MIN_VALUE;
+
+        @Override
+        public void visit(SceneLayer l, SceneChunk in) {
+            found = true;
+            MotionCurve old = layers.get(l);
+            if (old == null || old.until() < curve.until()) layers.put(l, curve);
+            if (in != null) {
+                old = chunks.get(in);
+                if (old == null || old.until() < curve.until()) chunks.put(in, curve);
+            }
+        }
     }
 
     public boolean isEmpty() {
         return layers.isEmpty();
     }
 
-    /** 層 {@code l} が動いている節の層か、その祖先か。 */
+    /** 層 {@code l} が曲線を持つ節の層か、その祖先か（カリングで飛ばさない）。 */
     public boolean contains(SceneLayer l) {
-        return !layers.isEmpty() && layers.contains(l);
+        return !layers.isEmpty() && layers.containsKey(l);
     }
 
-    /** チャンク {@code c} が動いている節の層か、その祖先を含むか。 */
+    /** チャンク {@code c} が曲線を持つ節の層か、その祖先を含むか（カリングで飛ばさない）。 */
     public boolean contains(SceneChunk c) {
-        return !chunks.isEmpty() && chunks.contains(c);
+        return !chunks.isEmpty() && chunks.containsKey(c);
+    }
+
+    /** 層 {@code l} の下（自分を含む）で、時刻 {@code now} に動いている曲線があるか。 */
+    public boolean movingBelow(SceneLayer l, long now) {
+        if (layers.isEmpty()) return false;
+        MotionCurve c = layers.get(l);
+        return c != null && c.activeAt(now);
+    }
+
+    /** シーンにある節の曲線のどれかが、時刻 {@code now} に動いているか。 */
+    public boolean activeAt(long now) {
+        return now < until;
     }
 }

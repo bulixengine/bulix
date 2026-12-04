@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.MovingLayers;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
@@ -17,8 +18,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3b-4.26・M3d-6: 補間の宣言だけではカリングから外さず、外すのはいま動いている節（{@link MovingLayers}。{@link WalkMotion}）だけ。補間の
- * 始まりはスタイルの解決の段が決めるので、走査は「始まりうる層」を探さない。
+ * M3b-4.26・M3d-6・M3d-7: 補間の宣言だけではカリングから外さず、外すのは property tree に曲線を持つ節から根まで（{@link MovingLayers}。変形の木が
+ * 作るときに 1 度だけ作る値を {@link WalkMotion} が読む）だけ。補間の始まりはスタイルの解決の段が決めるので、走査は「始まりうる層」を探さない。
  *
  * <ul>
  *   <li>宣言だけのカードの格子は、同じシーンのフレーム（スクロール）で見えるチャンクだけを組む（以前は宣言で全部を組んだ）。</li>
@@ -114,7 +115,7 @@ class MotionCullingTest {
             assertTrue(Arrays.equals(reference(v, b, t), b.pixmap().pixels()), "画素 = カリングしない全面");
             SceneLayer after = v.ui().renderFrame(null, null, t).scene().scene().root;
             assertTrue(before != after && before.children.chunks[0] != after.children.chunks[0], "前提: シーンを組み直した");
-            int changed = composed(v, new WalkMotion(MovingLayers.of(v.ui().renderFrame(null, null, t).scene().scene(), live, live.length)));
+            int changed = composed(v, new WalkMotion(v.ui().renderFrame(null, null, t).scene().properties().transform.unculled(), t));
             int quiet = composed(v, WalkMotion.NONE);
             assertTrue(changed <= quiet + 160, "動いていないカードは、チャンクが新しい実体でも組まない: " + changed + " / 見える分 " + quiet);
         }
@@ -191,6 +192,34 @@ class MotionCullingTest {
     }
 
     /**
+     * M3d-7 で見つけた欠陥: キーフレームの {@code forwards} で終わった後も静的な位置の外（ビューポートの中）に止まる行。曲線は終わっても
+     * property tree に残るが、走査器はいま動いている節だけをカリングから外していたので、チャンクごと飛ばして描かなかった（当たり判定は曲線を持つ
+     * 節の全部を外していた）。外す層の列は曲線を持つ節から根までの 1 つの値で、走査器・当たり判定・描き直す範囲が同じ値を読む。
+     */
+    @Test
+    void forwardsFilledAnimationOutsideTheStaticBoundsIsDrawnAfterItEnds() {
+        StringBuilder sb = new StringBuilder("<style>body{margin:0}.r{height:20px}@keyframes up{to{transform:translateY(-1550px)}}"
+                + "#m{background:#f00;animation:up 100ms linear forwards}</style>");
+        for (int i = 0; i < 100; i++) sb.append(i == 80 ? "<div class=r id=m></div>" : "<div class=r></div>");
+        sb.append("<div><span id=z></span></div>");
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK);
+             SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            long t = 1000;
+            v.frame(t, b, true);
+            v.frame(t += 16, b, true);
+            v.frame(t += 1000, b, true); // 終わっている（forwards で止まる）
+            assertEquals(0, anchorsMovingAt(v, t).length, "前提: もう動いていない");
+            assertTrue(v.ui().propertyTrees().transform.motion().size() > 0, "前提: 止まった曲線は残る");
+            int[] ref = reference(v, b, t);
+            assertTrue(hasRed(ref), "前提: 止まった変形で見えている");
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
+                fresh.render(v.ui().renderFrame(null, null, t));
+                assertTrue(Arrays.equals(ref, fresh.pixmap().pixels()), "止まった変形の行の画素 = カリングしない全面");
+            }
+        }
+    }
+
+    /**
      * 静的な変形でビューポートへ持ってきた行（レイアウトの位置は外）: 包含矩形が変形の後の範囲を含まないと、チャンクごと飛ばして描かれない
      * （以前は変形を持つ層をカリングから外していた）。回転・拡縮・原点を含む。
      */
@@ -241,6 +270,8 @@ class MotionCullingTest {
 
     /** 時刻 {@code t} に動いている錨の節（錨の変形の補間は論理の側が始め、property tree の動いている値に入る。M3d-5）。 */
     private static int[] anchorsMovingAt(StandaloneHost v, long t) {
-        return v.ui().propertyTrees().transform.motion().movingNodes(t);
+        MotionFrame m = v.ui().propertyTrees().transform.motion();
+        return java.util.stream.IntStream.range(0, m.size()).filter(i -> m.curveAt(i).activeAt(t))
+                .map(i -> MotionFrame.handleOf(m.keyAt(i))).distinct().sorted().toArray();
     }
 }

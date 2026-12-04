@@ -300,16 +300,20 @@ class SceneHitTestTest {
                 W, H);
         SceneLayer box = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "box").layer();
         // 動いている姿勢は変形の木の値（論理の側が渡す錨の曲線。M3d-4・M3d-5）
-        PropertyTrees dyn = PropertyTrees.of(null, W, H, TransformTree.of(TestMotion.poses(Map.of(box, new float[]{150f, 20f, 1f, 1f, 0f, 0f})), null, 0L));
-        // 上書きは補間の姿勢: 動いている節として渡す（M3b-4.26。動いている節から根まではカリングで飛ばさない）
-        int[] moving = dyn.transform.motion().movingNodes(0L);
-        assertArrayEquals(new int[]{box.node.paintHandle()}, moving, "曲線が動いている節");
-        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, null, true, moving);
+        var motion = TestMotion.poses(Map.of(box, new float[]{150f, 20f, 1f, 1f, 0f, 0f}));
+        PropertyTrees dyn = PropertyTrees.of(null, W, H, TransformTree.of(c.scene, motion, null, 0L));
+        // 曲線を持つ節から根まではカリングで飛ばさない（M3b-4.26）。外す層の列は木を作るときにシーンから 1 度だけ作る不変の値（M3d-7）
+        assertTrue(dyn.transform.unculled().contains(box), "曲線を持つ節の層は外す層の列にある");
+        assertTrue(dyn.transform.unculled().contains(c.scene.root), "根まで");
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, null, true);
         assertNull(SceneHitTest.hitTest(c.scene, ctx, 35, 25), "静的位置 (10..60, 0..50) には当たらない");
         assertEquals("box", hitKey(SceneHitTest.hitTest(c.scene, ctx, 175, 45)), "上書き後の位置 (150..200, 20..70) に当たる");
-        // 動いている節を渡さなければ、包含矩形（静的な変形の範囲）の外の上書きの姿勢はカリングで飛ぶ（宣言でも変形でもカリングから外さない）
-        SceneHitTest.Context still = SceneHitTest.Context.of(dyn, null, null, true);
-        assertNull(SceneHitTest.hitTest(c.scene, still, 175, 45), "動いていない節の包含矩形の外は見ない");
+        // 外す層の列に無ければ、包含矩形（静的な変形の範囲）の外の上書きの姿勢はカリングで飛ぶ（宣言でも変形でもカリングから外さない）。
+        // シーン無しで作った木は層を指さない
+        PropertyTrees bare = PropertyTrees.of(null, W, H, TransformTree.of(null, motion, null, 0L));
+        assertTrue(bare.transform.unculled().isEmpty(), "前提: シーン無しの木は外す層を持たない");
+        SceneHitTest.Context still = SceneHitTest.Context.of(bare, null, null, true);
+        assertNull(SceneHitTest.hitTest(c.scene, still, 175, 45), "外す層の列に無い節の包含矩形の外は見ない");
     }
 
     @Test
@@ -338,7 +342,7 @@ class SceneHitTestTest {
                         + "  <div style='height:600px'></div>"
                         + "</div>", W, H);
         SceneLayer badge = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "badge").layer();
-        TransformTree moved = TransformTree.of(TestMotion.poses(Map.of(badge, new float[]{500f, 500f, 1f, 1f, 0f, 0f})), null, 0L);
+        TransformTree moved = TransformTree.of(c.scene, TestMotion.poses(Map.of(badge, new float[]{500f, 500f, 1f, 1f, 0f, 0f})), null, 0L);
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H, moved), null, null, true);
         List<SceneHit> containers = SceneHitTest.scrollContainersAt(c.scene, ctx, 60, 60);
         assertFalse(containers.isEmpty(), "Z パスの逆変換で共有座標が壊れず scroller が返る");
