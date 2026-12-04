@@ -46,21 +46,20 @@ class CompiledDeclarationsTest {
     }
 
     @Test
-    void ruleRecompilesWhenPropertiesChange() {
-        StyleSheet.StyleRule rule = new StyleSheet.StyleRule("div");
-        rule.properties.put("color", "red");
+    void ruleCompilesItsImmutableDeclarationsOnce() {
+        // 宣言は規則を作るときに決まり、書き換えない（M3f-2。以前は書き換えを版で数えて前処理を作り直した）
+        StyleSheet.StyleRule rule = new StyleSheet.StyleRule("div", Map.of("color", "red"));
         CompiledDeclarations first = rule.compiled();
-        assertSame(first, rule.compiled(), "変更が無ければ使い回す");
+        assertSame(first, rule.compiled(), "1 度だけ作る");
         assertFalse(first.mentionsRevert);
-        rule.properties.put("width", "revert");
-        CompiledDeclarations second = rule.compiled();
-        assertNotSame(first, second);
-        assertEquals(2, second.n);
-        assertTrue(second.mentionsRevert);
-        rule.properties.remove("width");
-        assertEquals(1, rule.compiled().n);
-        rule.properties.putAll(Map.of("height", "1px"));
-        assertEquals(2, rule.compiled().n);
+        assertThrows(UnsupportedOperationException.class, () -> rule.properties.put("width", "revert"));
+        java.util.Map<String, String> two = new java.util.LinkedHashMap<>();
+        two.put("color", "red");
+        two.put("width", "revert");
+        StyleSheet.StyleRule other = new StyleSheet.StyleRule("div", two);
+        assertEquals(2, other.compiled().n);
+        assertTrue(other.compiled().mentionsRevert);
+        assertSame(other.compiled(), other.copy().compiled(), "写しは前処理を共有する");
     }
 
     @Test

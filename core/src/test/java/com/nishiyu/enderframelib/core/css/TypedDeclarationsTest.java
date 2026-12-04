@@ -22,8 +22,8 @@ class TypedDeclarationsTest {
 
     private static StyleSheet sheet(String uaCss, String authorCss) {
         StyleSheet sheet = CssParser.parse(uaCss, 800, CascadeOrigin.USER_AGENT);
-        sheet.rules.addAll(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR).rules);
-        sheet.rules.sort(StyleRule::compareSpecificity);
+        sheet.merge(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR));
+        sheet.sortCascade();
         return sheet;
     }
 
@@ -47,7 +47,7 @@ class TypedDeclarationsTest {
         assertEquals("left", raw.get(CssProperty.FLOAT));
         assertEquals("1px", raw.get(CssProperty.MARGIN_LEFT));
         // 規則の宣言の表にも、捨てた値は入らない
-        StyleRule rule = sheet.rules.get(sheet.rules.size() - 1);
+        StyleRule rule = sheet.rules().get(sheet.rules().size() - 1);
         assertEquals("red", rule.properties.get(CssProperty.COLOR));
         assertEquals("left", rule.properties.get(CssProperty.FLOAT));
     }

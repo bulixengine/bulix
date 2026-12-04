@@ -147,9 +147,9 @@ public class CssParserGoldenTest {
 
         // 詳細度によるソート結果の固定
         // 期待される順序: div (低) -> .btn -> #submit (高)
-        assertEquals("div", sheet.rules.get(0).selector);
-        assertEquals(".btn", sheet.rules.get(1).selector);
-        assertEquals("#submit", sheet.rules.get(2).selector);
+        assertEquals("div", sheet.rules().get(0).selector);
+        assertEquals(".btn", sheet.rules().get(1).selector);
+        assertEquals("#submit", sheet.rules().get(2).selector);
     }
 
     @Test
@@ -183,7 +183,7 @@ public class CssParserGoldenTest {
         // 下限割れ・上限超えでは両方とも外れる（OR ではなく AND で評価される）。規則自体はシートに残る
         assertEquals(0, CssParser.parse(css, 400).activeRuleCount());
         assertEquals(0, CssParser.parse(css, 1200).activeRuleCount());
-        assertEquals(1, CssParser.parse(css, 400).rules.size());
+        assertEquals(1, CssParser.parse(css, 400).rules().size());
     }
 
     @Test

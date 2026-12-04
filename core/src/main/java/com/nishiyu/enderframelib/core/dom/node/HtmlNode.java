@@ -87,8 +87,6 @@ public class HtmlNode implements Node {
     long selfBloom;
     long subtreeBloom;
 
-    /** 属性の版（自分）と、木の根に置く非スタイル属性の版。 */
-    int attrVersion, nonStyleAttrVer;
     /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
     private InlineStyleOverlay inlineOverlay;
 
@@ -226,15 +224,17 @@ public class HtmlNode implements Node {
     /** 文書のパースが終わった。番号を行きがけ順に振り直し、静的領域として閉じる（サーバーとクライアントで鍵が揃う）。 */
     public void sealNodeIds() { NodeNumbering.seal(this); }
 
-    /** インライン {@code style} 属性の解析済みキャッシュ（{@link #attrVersion()} に紐づく）。無ければ null。 */
-    public Object inlineStyleCache() {
+    /**
+     * {@code style} 属性を解いた宣言の組（CSS の側が置く。解いた字句を持ち、属性の値の文字列と {@code ==} で比べて使う。M3f-2）。無ければ null。
+     */
+    public Object inlineStyle() {
         NodeRare r = rare;
-        return r != null ? r.inlineStyleCache : null;
+        return r != null ? r.inlineStyle : null;
     }
 
-    public void setInlineStyleCache(Object cache) {
-        if (cache == null && rare == null) return;
-        rare().inlineStyleCache = cache;
+    public void setInlineStyle(Object parsed) {
+        if (parsed == null && rare == null) return;
+        rare().inlineStyle = parsed;
     }
 
     /** まれな欄（無ければ作る）。 */
@@ -248,15 +248,6 @@ public class HtmlNode implements Node {
 
     /** 直接書き込み値の重ね先を結ぶ（null で外す）。 */
     public final void setInlineOverlay(InlineStyleOverlay overlay) { inlineOverlay = overlay; }
-
-    /** 直接書き込み値が変わった。属性は変わらないが、属性に依存する算出結果の使い回しは捨てさせる。 */
-    public void touchInlineOverlay() {
-        attrVersion++;
-        treeTop().nonStyleAttrVer++;
-    }
-
-    /** 属性を書き換えるたびに増える版番号（属性に依存する算出結果の使い回しの目印）。 */
-    public int attrVersion() { return attrVersion; }
 
     // ---- DOM の API（Node・ChildNode・EventTarget） ----
 

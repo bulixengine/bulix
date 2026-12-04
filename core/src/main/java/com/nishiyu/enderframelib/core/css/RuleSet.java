@@ -1,0 +1,132 @@
+package com.nishiyu.enderframelib.core.css;
+
+import com.nishiyu.enderframelib.core.css.StyleSheet.RuleIndex;
+import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
+import com.nishiyu.enderframelib.core.css.model.ElementState;
+
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+
+/**
+ * カスケード順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）に並んだ規則の不変の集合と、規則から決まる派生（M3f-2。計画書
+ * §1.16 の 2・§2.3）。シートの規則が変わるときは集合ごと作り直し（{@link StyleSheet#merge}・{@link StyleSheet#sortCascade} ほか）、
+ * 読み手は集合を {@code ==} で比べる。以前は可変の規則の列が版の数を持ち、派生の 8 つと箱の木の非局所の依存がそれぞれ版を比べて
+ * 作り直していた。
+ *
+ * <p>派生（規則の索引・無効化セット・{@code :hover} ほかの規則・規則の事実）は集合の値の一部で、最初に読んだときに 1 度だけ解く
+ * （シートを組む途中の集合〈UA シートへ作者シートを重ねる前など〉は読まれないので解かない）。鍵は集合の実体そのもので、ほかの照合を
+ * 持たない。派生は不変の値なので、どのスレッドが先に解いても同じ値になる。</p>
+ *
+ * <p>規則の {@code @media} の有効・無効（{@link StyleRule#mediaActive}）は集合の外の状態で、派生はそれを読まない（ビューポートが
+ * 変わっても集合を作り直さない。掛かる規則の比べは {@code StyleSource#sameRules} が値で行う）。</p>
+ */
+public final class RuleSet implements Iterable<StyleRule> {
+
+    /** 規則の無い集合。 */
+    public static final RuleSet EMPTY = new RuleSet(List.of());
+
+    private final List<StyleRule> rules;
+    private volatile Derived derived;
+
+    private RuleSet(List<StyleRule> rules) {
+        this.rules = rules;
+    }
+
+    /** 並びをそのまま写した集合（並べ替えない。呼び出し側がカスケード順に並べる）。 */
+    static RuleSet of(List<StyleRule> rules) {
+        return rules.isEmpty() ? EMPTY : new RuleSet(List.copyOf(rules));
+    }
+
+    public int size() { return rules.size(); }
+    public boolean isEmpty() { return rules.isEmpty(); }
+    public StyleRule get(int i) { return rules.get(i); }
+    /** 変えられない並び。 */
+    public List<StyleRule> list() { return rules; }
+    public Stream<StyleRule> stream() { return rules.stream(); }
+    @Override public Iterator<StyleRule> iterator() { return rules.iterator(); }
+
+    /** 規則を右端の複合セレクタで振り分けた索引。 */
+    public RuleIndex index() { return derived().index; }
+
+    /** 規則から作った無効化セット（class・id・属性・状態の変化が届く範囲）。 */
+    public InvalidationSets invalidationSets() { return derived().invalidation; }
+
+    /** :hover / :active / :focus* を含む規則だけ（要素ごとの照合は全規則でなくこの部分集合を見る）。 */
+    StyleRule[] interactiveRules() { return derived().interactive; }
+
+    /** {@code container-type} / {@code container-name} / {@code container} を宣言する規則があるか。 */
+    public boolean declaresContainers() { return (derived().facts & DECLARES_CONTAINERS) != 0; }
+
+    /** {@code :has()} を使う規則があるか。 */
+    public boolean usesHasSelectors() { return (derived().facts & USES_HAS) != 0; }
+
+    /** 兄弟の並び・位置（{@code + ~ :nth-* :empty}）を読む規則があるか。 */
+    public boolean usesPositionalSelectors() { return (derived().facts & POSITIONAL) != 0; }
+
+    /** どれかの規則が {@code inherit} を宣言値に取るか。 */
+    public boolean usesInheritKeyword() { return (derived().facts & USES_INHERIT) != 0; }
+
+    /** {@code @container} の中の規則があるか。 */
+    public boolean usesContainerQueries() { return (derived().facts & USES_CQ) != 0; }
+
+    /**
+     * CSS のカウンタを使うか（{@code counter-*} の宣言が list-item 以外の名前を持つ・値に {@code counter()} / {@code counters()}）。
+     * UA の暗黙の {@code list-item} だけなら使わない扱い。
+     */
+    public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
+
+    /** {@code text-transform: capitalize} を使うか（語の続きが前の節の文字に依る非局所の依存）。 */
+    public boolean usesCapitalize() { return (derived().facts & USES_CAPITALIZE) != 0; }
+
+    private static final int DECLARES_CONTAINERS = 1, USES_HAS = 1 << 1, POSITIONAL = 1 << 2, USES_INHERIT = 1 << 3,
+            USES_CQ = 1 << 4, USES_COUNTERS = 1 << 5, USES_CAPITALIZE = 1 << 6;
+
+    /** 規則から決まる派生の全部（不変）。 */
+    private record Derived(RuleIndex index, InvalidationSets invalidation, StyleRule[] interactive, int facts) {}
+
+    private Derived derived() {
+        Derived d = derived;
+        if (d == null) derived = d = derive(rules);
+        return d;
+    }
+
+    private static Derived derive(List<StyleRule> rules) {
+        int facts = 0, interactiveCount = 0;
+        for (StyleRule rule : rules) {
+            if ((rule.stateMask & ElementState.INTERACTIVE_MASK) != 0) interactiveCount++;
+            Selector selector = rule.parsedSelector();
+            if (selector.usesHas()) facts |= USES_HAS;
+            if (selector.readsSiblingPosition()) facts |= POSITIONAL;
+            if (!rule.containerQueries.isEmpty()) facts |= USES_CQ;
+            for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue());
+        }
+        StyleRule[] interactive = new StyleRule[interactiveCount];
+        int i = 0;
+        for (StyleRule rule : rules) if ((rule.stateMask & ElementState.INTERACTIVE_MASK) != 0) interactive[i++] = rule;
+        return new Derived(RuleIndex.build(rules), InvalidationSets.build(rules), interactive, facts);
+    }
+
+    private static int declarationFacts(String property, String value) {
+        int facts = 0;
+        if (property.equals(CssProperty.CONTAINER_TYPE) || property.equals(CssProperty.CONTAINER_NAME) || property.equals("container")) {
+            facts |= DECLARES_CONTAINERS;
+        }
+        if (value == null) return facts;
+        if (ValueComputer.CssWideKeyword.of(value) == ValueComputer.CssWideKeyword.INHERIT) facts |= USES_INHERIT;
+        if ((property.startsWith("counter-") && namesOtherThanListItem(value)) || value.contains("counter(") || value.contains("counters(")) {
+            facts |= USES_COUNTERS;
+        }
+        if (property.equals("text-transform") && value.toLowerCase(Locale.ROOT).contains("capitalize")) facts |= USES_CAPITALIZE;
+        return facts;
+    }
+
+    private static boolean namesOtherThanListItem(String value) {
+        for (String t : value.trim().split("\\s+")) {
+            if (t.isEmpty() || t.equalsIgnoreCase("none") || t.equalsIgnoreCase("list-item") || t.matches("[+-]?\\d+")) continue;
+            return true;
+        }
+        return false;
+    }
+}

@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.*;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Declaration;
 import com.nishiyu.enderframelib.core.css.Selector.RelativeSelector;
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
@@ -10,7 +9,6 @@ import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -175,16 +173,16 @@ public class StyleResolver {
 
         List<StyleRule> candidates = sheet != null && node != null && node.nodeType != NodeType.TEXT ? sheet.index().candidates(node) : List.of();
 
-        // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ解く（CompiledDeclarations を直接キャッシュする）
+        // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ引く（節が属性の字句の実体と一緒に持つ組。M3f-2）
         CompiledDeclarations inlineNormal = null;
         CompiledDeclarations inlineImportant = null;
         boolean trackRevert = false;
         if (pseudo == null && node != null && (node.hasAttribute("style") || node.inlineOverlay() != null)) {
             DeclarationMemo memo = sheet != null ? sheet.declarationMemo : null;
-            InlineStyleEntry cachedInline = resolveInlineStyleEntry(node, memo);
-            if (node.inlineOverlay() != null) {
-                Map<String, String> overlaid = cachedInline != null && cachedInline.normalRaw() != null
-                        ? new LinkedHashMap<>(cachedInline.normalRaw()) : new LinkedHashMap<>();
+            String styleText = node.getAttribute("style");
+            InlineDeclarations cachedInline = InlineDeclarations.of(node, styleText, memo);
+            if (node.inlineOverlay() != null) { // 数値バインディングの直接書き込み値を属性の通常の宣言へ重ねる（値は書き込みのたびに変わるので覚えない）
+                Map<String, String> overlaid = InlineDeclarations.normalDeclarations(styleText);
                 node.inlineOverlay().overlayInline(node, overlaid);
                 if (!overlaid.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaid, memo);
                 if (cachedInline != null) {
@@ -237,35 +235,6 @@ public class StyleResolver {
         return result;
     }
 
-    private record InlineStyleEntry(int attrVersion, CompiledDeclarations normal, CompiledDeclarations important,
-                                    Map<String, String> normalRaw, boolean normalRevert, boolean impRevert) {}
-
-    private static InlineStyleEntry resolveInlineStyleEntry(HtmlNode node, DeclarationMemo memo) {
-        int attrVer = node.attrVersion();
-        if (node.inlineStyleCache() instanceof InlineStyleEntry cached && cached.attrVersion() == attrVer) {
-            return cached;
-        }
-        String styleText = node.getAttribute("style");
-        if (styleText == null) {
-            node.setInlineStyleCache(null);
-            return null;
-        }
-        Map<String, String> normal = new LinkedHashMap<>();
-        Map<String, String> important = null;
-        for (Declaration decl : CssSyntax.parseDeclarationList(styleText)) {
-            if (decl.important() && important == null) important = new LinkedHashMap<>();
-            CompiledDeclarations.declare(decl.important() ? important : normal, decl.name(), decl.valueText());
-        }
-        CompiledDeclarations compiledNormal = normal.isEmpty() ? null : CompiledDeclarations.of(normal, memo);
-        CompiledDeclarations compiledImp = (important == null || important.isEmpty()) ? null : CompiledDeclarations.of(important, memo);
-        Map<String, String> rawNormal = (node.inlineOverlay() != null && !normal.isEmpty()) ? normal : null;
-        InlineStyleEntry entry = new InlineStyleEntry(attrVer, compiledNormal, compiledImp, rawNormal,
-                compiledNormal != null && compiledNormal.mentionsRevert,
-                compiledImp != null && compiledImp.mentionsRevert);
-        node.setInlineStyleCache(entry);
-        return entry;
-    }
-
     public static boolean isNativeRange(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, true); }
     public static boolean isNativeToggle(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, false); }
     static boolean isNativeRange(HtmlNode node, String appearance) { return isNativeControl(node, appearance, true); }
@@ -289,44 +258,6 @@ public class StyleResolver {
     public static boolean hasInteractiveRules(HtmlNode node, StyleSheet sheet) {
         // 対話規則だけの部分集合を見る（シートの全規則は走査しない）。詳細は StyleStateAutomaton
         return com.nishiyu.enderframelib.core.css.StyleStateAutomaton.interactiveMask(node, sheet) != 0;
-    }
-
-    /**
-     * 兄弟結合子（{@code +} / {@code ~}）の左側に状態擬似クラスを持つ規則があるか。
-     * あれば、状態の変わった要素の後続の兄弟（とその子孫）も再スタイルしなければならない
-     * （{@code input:checked + label}、{@code .tab:hover ~ .panel}）。
-     */
-    public static boolean hasSiblingStateRules(StyleSheet sheet) {
-        if (sheet == null) return false;
-        return sheet.hasSiblingStateRules(rule -> rule.stateMask != 0 && hasSiblingStateRule(rule.parsedSelector()));
-    }
-
-    /** {@code :is(input:checked + label) span} のように :is() / :not() の中の兄弟結合子も見る。 */
-    private static boolean hasSiblingStateRule(Selector selector) {
-        List<SelectorToken> compounds = selector.compounds();
-        List<Character> combinators = selector.combinators();
-        boolean stateOnLeft = false;
-        for (int i = 0; i < compounds.size(); i++) {
-            SelectorToken token = compounds.get(i);
-            for (Selector nested : token.notSelectors) {
-                if (hasSiblingStateRule(nested)) return true;
-            }
-            for (List<Selector> group : token.anyOfSelectors) {
-                for (Selector nested : group) {
-                    if (hasSiblingStateRule(nested)) return true;
-                }
-            }
-            for (List<RelativeSelector> group : token.hasSelectors) {
-                for (RelativeSelector relative : group) {
-                    if (hasSiblingStateRule(relative.selector())) return true;
-                }
-            }
-            if (i >= combinators.size()) break;
-            stateOnLeft |= token.dependentStateMask() != 0;
-            char c = combinators.get(i);
-            if (stateOnLeft && (c == '+' || c == '~')) return true;
-        }
-        return false;
     }
 
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet, Map<String, String> env) {

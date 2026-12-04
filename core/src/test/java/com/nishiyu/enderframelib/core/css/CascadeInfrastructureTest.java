@@ -111,7 +111,7 @@ public class CascadeInfrastructureTest {
                 .card:has(.flag) { color: red; }
                 .a + .b { color: red; }
                 """, VIEWPORT);
-        InvalidationSets sets = InvalidationSets.build(sheet.rules);
+        InvalidationSets sets = InvalidationSets.build(sheet.rules().list());
         assertTrue(sets.forClass("open").contains(Relation.DESCENDANTS));
         assertTrue(sets.forClass("flag").contains(Relation.ANCESTORS));
         assertTrue(sets.forClass("a").contains(Relation.FOLLOWING_SIBLINGS));
@@ -140,7 +140,7 @@ public class CascadeInfrastructureTest {
                 {".a .b { color: red }", 0, 0},
         };
         for (Object[] c : cases) {
-            InvalidationSets sets = InvalidationSets.build(CssParser.parse((String) c[0], VIEWPORT).rules);
+            InvalidationSets sets = InvalidationSets.build(CssParser.parse((String) c[0], VIEWPORT).rules().list());
             assertEquals((int) c[1], sets.hasReach(), (String) c[0]);
             assertEquals((int) c[2], sets.hasSiblingReach(), (String) c[0]);
         }
@@ -149,7 +149,7 @@ public class CascadeInfrastructureTest {
     @Test
     public void testInvalidationSetsAreEmptyWhenNoRuleReadsMutableState() {
         StyleSheet sheet = CssParser.parse("div { color: red; } p { margin: 1px; }", VIEWPORT);
-        assertTrue(InvalidationSets.build(sheet.rules).isEmpty());
+        assertTrue(InvalidationSets.build(sheet.rules().list()).isEmpty());
     }
 
     // ---- キーワードの型

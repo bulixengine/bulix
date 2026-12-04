@@ -65,7 +65,7 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
         StyleSheet sheet = CssParser.parse("@charset \"utf-8\";\n@charset \"utf-8\";\nfoo { color: blue; }\n@charset \"utf-8\";",
                 VIEWPORT);
         test("@charset isn't a valid rule and shouldn't show up in the OM", () -> {
-            assertEqualsWpt(1, sheet.rules.size(), "rule count");
+            assertEqualsWpt(1, sheet.rules().size(), "rule count");
         });
     }
 
@@ -254,11 +254,11 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
     // ---- helpers
 
     private static List<String> selectors(StyleSheet sheet) {
-        return sheet.rules.stream().map(rule -> rule.selector).collect(Collectors.toList());
+        return sheet.rules().stream().map(rule -> rule.selector).collect(Collectors.toList());
     }
 
     private static String customValue(String css) {
-        StyleRule rule = CssParser.parse(css, VIEWPORT).rules.getFirst();
+        StyleRule rule = CssParser.parse(css, VIEWPORT).rules().get(0);
         return rule.properties.get("--foo");
     }
 

@@ -50,38 +50,4 @@ public final class GeneratedContentStyles {
     public static boolean markerInside(Style st) {
         return st.inherited.listStylePosition == com.nishiyu.enderframelib.core.css.model.CssKeywords.ListStylePosition.INSIDE;
     }
-
-    /**
-     * 文書が CSS のカウンタを使うか（{@code counter-*} の宣言が list-item 以外の名前を持つ・値に {@code counter()} / {@code counters()}）。
-     * UA の暗黙の {@code list-item}（{@code menu, ol, ul { counter-reset: list-item }}）だけなら使わない扱い。
-     */
-    public static boolean usesCounters(StyleSheet sheet) {
-        for (StyleSheet.StyleRule rule : sheet.rules) {
-            for (var e : rule.properties.entrySet()) {
-                String key = e.getKey(), value = e.getValue();
-                if (value == null) continue;
-                if ((key.startsWith("counter-") && namesOtherThanListItem(value)) || value.contains("counter(") || value.contains("counters(")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** 文書の規則が {@code text-transform: capitalize} を使うか（語の続きが前の節の文字に依る非局所の依存）。 */
-    public static boolean usesCapitalize(StyleSheet sheet) {
-        for (StyleSheet.StyleRule rule : sheet.rules) {
-            String v = rule.properties.get("text-transform");
-            if (v != null && v.toLowerCase(java.util.Locale.ROOT).contains("capitalize")) return true;
-        }
-        return false;
-    }
-
-    private static boolean namesOtherThanListItem(String value) {
-        for (String t : value.trim().split("\\s+")) {
-            if (t.isEmpty() || t.equalsIgnoreCase("none") || t.equalsIgnoreCase("list-item") || t.matches("[+-]?\\d+")) continue;
-            return true;
-        }
-        return false;
-    }
 }

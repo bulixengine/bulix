@@ -114,6 +114,18 @@ class BoxTreeCompilerTest {
     }
 
     @Test
+    void inlineInheritFollowsParentsNonInheritedChangeWithoutSheetRules() {
+        // シートの規則は inherit を使わず、style 属性だけが使う。親の継承しない値（width）の変化が子の算出値へ届く（M3f-2）
+        SpikeView v = new SpikeView("<html><body><div id=a style='width:100px'><div id=b style='width:inherit;height:10px'></div></div>"
+                + "</body></html>", 800, 600);
+        v.frame();
+        ((HtmlElement) v.byId("a")).setAttribute("style", "width:200px");
+        LayoutFragment f = v.frame();
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(f));
+        assertEquals(200f, SpikeView.find(f, "b")[2]);
+    }
+
+    @Test
     void inheritedChangeRestylesSubtree() {
         SpikeView v = new SpikeView(SpikeView.largeList(100), 800, 600);
         v.frame();

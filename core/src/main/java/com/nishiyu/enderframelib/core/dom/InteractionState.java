@@ -93,22 +93,8 @@ public class InteractionState implements StyledDocumentState {
     /** フォーカス中の節。無ければ null。 */
     public HtmlNode focusedNode() { return chains.focusedNode; }
 
-    /** ルート以外の要素のビューポート依存が変わるたびに進む世代。{@code RenderPipeline} の「依存する要素は無い」の記憶の鍵。 */
-    public final java.util.concurrent.atomic.AtomicInteger viewportDependenceEpoch =
-            new java.util.concurrent.atomic.AtomicInteger();
-    /** 「ルート以外にビューポートへ依存する要素は無い」と確かめた木・世代・シートの版（無ければ null / -1）。 */
-    public Object viewportFreeRoot;
-    public int viewportFreeEpoch = -1;
-    public Object viewportFreeSheet;
-    public int viewportFreeVersion;
-    public boolean viewportFreeResult;
-
-    /** 子ノードの追加・削除など、DOMの木構造が変わるたびに進む版番号（K5b L4 で変更台帳へ置き換える）。 */
-    public int domStructureVersion;
     public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（K5b L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
     @Override public ChangeLedger changeLedger() { return ledger; }
-
-    public void notifyDomStructureChanged() { domStructureVersion++; }
 
     public StateFlags getOrCreate(HtmlNode node) {
         if (node == null) return new StateFlags();

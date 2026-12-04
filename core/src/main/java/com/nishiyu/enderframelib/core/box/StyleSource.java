@@ -44,7 +44,8 @@ public final class StyleSource {
         this.viewportH = viewportH;
         this.activeRules = new java.util.BitSet();
         if (sheet != null) {
-            for (int i = 0, n = sheet.rules.size(); i < n; i++) if (sheet.rules.get(i).mediaActive) activeRules.set(i);
+            var rules = sheet.rules();
+            for (int i = 0, n = rules.size(); i < n; i++) if (rules.get(i).mediaActive) activeRules.set(i);
         }
     }
 
