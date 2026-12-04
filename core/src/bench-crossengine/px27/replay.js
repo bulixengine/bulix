@@ -1,13 +1,18 @@
 // Chrome で「記録した入力を同じ時刻で再生し、時刻ごとの状態と画素が毎回同じか」を方式ごとに試す。
-//   node replay.js <realtime|fakeclock|virtual|beginframe> <base|fork|common> [runs=3] [chromePath] [extraArgs...]
+//   node replay.js <realtime|fakeclock|seek|virtual|beginframe> <base|fork|common> [runs=3] [chromePath] [extraArgs...]
+//   seek = fakeclock ＋ Web Animations API: 偽の時計の各フレームで document.getAnimations() を pause し、各アニメーションを最初に見えた偽の時刻からの経過に置く（2026-12-04）
 //   common = :core と共通の機能だけ（プログラムからのスムーズスクロールを除く）。commonfont = common ＋ 環境変数 PX_FONT の書体を Web フォントで全部の文字に使う。
 //   PNG_DIR を渡すと、1 回目の再生の各標本の画面を <PNG_DIR>/<t>.png に書く（OS をまたいだ画素の比較用）。beginframe は chrome-headless-shell と --deterministic-mode を渡す
 // 出力: 1 行の JSON（各回の標本と、回の間で食い違った標本の数）
 const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os'),crypto=require('crypto');
 const [,, mode='virtual', variant='base', runsArg='3', chromeArg, ...extra] = process.argv;
 const CHROME = chromeArg && chromeArg!=='-' ? chromeArg : 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const PAGE=fs.readFileSync(path.join(__dirname,'page.html'),'utf8');
-const LOG=[{t:200,type:'move',x:140,y:100},{t:700,type:'click',x:100,y:240},{t:1500,type:'move',x:500,y:560},{t:1600,type:'wheel',x:190,y:400,dy:200}];
+// 環境変数 PAGE=pupil で瞳孔の頁（pupil.html。版は第 2 引数をそのまま ?v= に渡す）。SCRIPT=central は中心の例の台本（200 ms に光を押すだけ）
+const PUPIL=process.env.PAGE==='pupil';
+const PAGE=fs.readFileSync(path.join(__dirname,PUPIL?'pupil.html':'page.html'),'utf8');
+const LOG=!PUPIL?[{t:200,type:'move',x:140,y:100},{t:700,type:'click',x:100,y:240},{t:1500,type:'move',x:500,y:560},{t:1600,type:'wheel',x:190,y:400,dy:200}]
+  :process.env.SCRIPT==='central'?[{t:200,type:'click',x:120,y:270}]
+  :[{t:200,type:'move',x:200,y:130},{t:700,type:'click',x:120,y:270},{t:2000,type:'wheel',x:570,y:140,dy:200}];
 const STEP=+(process.env.STEP||50), END=+(process.env.END||2500), SHOTS=process.env.SHOTS!=='0';
 const FAKE=`(()=>{let now=0;const RD=Date,D0=1700000000000;const timers=[];let id=1,rafs=[],rid=1,nextFrame=16;
 class FD extends RD{constructor(...a){if(a.length)super(...a);else super(D0+now);}static now(){return D0+now;}}
@@ -16,8 +21,9 @@ window.setTimeout=(f,ms=0,...a)=>{const i=id++;timers.push({i,at:now+Math.max(0,
 window.clearTimeout=i=>{const k=timers.findIndex(x=>x.i===i);if(k>=0)timers.splice(k,1);};
 window.requestAnimationFrame=f=>{const i=rid++;rafs.push({i,f});return i;};
 window.cancelAnimationFrame=i=>{rafs=rafs.filter(r=>r.i!==i);};
+const SEEK=__SEEK__;const seekAll=()=>{if(!SEEK)return;for(const a of document.getAnimations()){if(a.__t0===undefined){a.pause();a.__t0=now;}a.currentTime=now-a.__t0;}};
 window.__clock={runFor(ms){const end=now+ms;for(;;){const nt=timers.length?Math.min(...timers.map(x=>x.at)):Infinity;const n=Math.min(nt,nextFrame);if(n>end)break;now=n;
- if(n===nt){const k=timers.findIndex(x=>x.at===nt);timers.splice(k,1)[0].f();}else{nextFrame+=16;const rs=rafs;rafs=[];for(const r of rs)r.f(now);}}now=end;}};})();`;
+ if(n===nt){const k=timers.findIndex(x=>x.at===nt);timers.splice(k,1)[0].f();}else{nextFrame+=16;seekAll();const rs=rafs;rafs=[];for(const r of rs)r.f(now);}}now=end;seekAll();}};})();`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const sha=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,10);
 let runIndex=0, lastPng=null;
@@ -55,21 +61,25 @@ const probe=async s=>{const o=await s.send('Runtime.evaluate',{expression:'JSON.
 const shot=async(s,frame)=>{if(!SHOTS)return null;
   if(frame){const o=await s.send('HeadlessExperimental.beginFrame',{frameTimeTicks:frame.ticks,interval:frame.interval,screenshot:{format:'png'}},10000);
     if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;return o.result.screenshotData?sha(o.result.screenshotData):'nodamage';}
-  const o=await s.send('Page.captureScreenshot',{format:'png'},5000);return o.timeout?'TIMEOUT':o.error?'ERR:'+o.error.message:sha(o.result.data);};
+  const o=await s.send('Page.captureScreenshot',{format:'png'},5000);if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;
+  if(process.env.PNG_ALL){fs.mkdirSync(process.env.PNG_ALL,{recursive:true});fs.writeFileSync(path.join(process.env.PNG_ALL,`r${runIndex}-${shotT}.png`),Buffer.from(o.result.data,'base64'));}
+  return sha(o.result.data);};
+let shotT=0; // PNG_ALL: 各回の各標本の画面を r<回>-<t>.png に書く（realtime 以外の非 BeginFrame の方式）
 
 async function run(port){
-  const s=await session(`http://127.0.0.1:${port}/${variant==='fork'?'?fork':variant==='common'?'?common':variant==='commonfont'?'?common&font':''}`);
+  const s=await session(PUPIL?`http://127.0.0.1:${port}/?v=${encodeURIComponent(variant)}${process.env.PX_FONT?'&font':''}`
+    :`http://127.0.0.1:${port}/${variant==='fork'?'?fork':variant==='common'?'?common':variant==='commonfont'?'?common&font':''}`);
   const samples=[];const wall0=Date.now();
   await s.send('Page.enable');await s.send('Runtime.enable');
-  if(mode==='fakeclock')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE});
-  const due=t=>LOG.filter(e=>e.t===t);
-  if(mode==='realtime'||mode==='fakeclock'){
+  if(mode==='fakeclock'||mode==='seek')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE.replace('__SEEK__',String(mode==='seek'))});
+  const due=t=>LOG.filter(e=>e.t<=t&&e.t>t-STEP); // 入力はその時刻以後の最初の標本の直後に渡す（STEP が入力の時刻を割り切らないとき）
+  if(mode==='realtime'||mode==='fakeclock'||mode==='seek'){
     const load=s.on('Page.loadEventFired');await s.send('Page.navigate',{url:s.url});await load;await sleep(300);
     const start=Date.now();
     for(let t=0;t<=END;t+=STEP){
       if(mode==='realtime'){const w=start+t-Date.now();if(w>0)await sleep(w);}
-      else if(t>0)await s.send('Runtime.evaluate',{expression:`__clock.runFor(${STEP})`});
-      const p=await probe(s);const h=mode==='realtime'?null:await shot(s);samples.push({t,p,h,late:mode==='realtime'?Date.now()-start-t:undefined});
+      else if(t>0||mode==='seek')await s.send('Runtime.evaluate',{expression:`__clock.runFor(${t>0?STEP:0})`});
+      const p=await probe(s);shotT=t;const h=mode==='realtime'?null:await shot(s);samples.push({t,p,h,late:mode==='realtime'?Date.now()-start-t:undefined});
       for(const e of due(t))await input(s,e);
     }
   } else if(mode==='virtual'){
@@ -120,5 +130,6 @@ const srv=http.createServer((q,r)=>{
   const runKeys=runs.map(r=>sha(JSON.stringify(r.samples.map(x=>[x.t,{...x.p,perf:0},x.h]))));
   console.log(JSON.stringify({runKeys,scrollGroups:groups,perfExample:runs.map(r=>r.samples[5].p.perf),
   mode,variant,chrome:CHROME,extra,samples:runs[0].samples.length,mismatchedSamplesByField:diff,wallMs:runs.map(r=>r.wallMs),at:pick((process.env.AT||'250,400,900,1700').split(',').map(Number))}));
+  if(process.env.DUMP)fs.writeFileSync(process.env.DUMP,JSON.stringify(runs.map(r=>r.samples))); // 各回の全標本（食い違いの調べ用）
   srv.close();process.exit(0);
 });
