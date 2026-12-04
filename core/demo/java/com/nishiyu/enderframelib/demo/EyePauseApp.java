@@ -10,8 +10,9 @@ import java.util.Locale;
 
 /**
  * イージングと動きを止めるボタン（{@code animation-play-state}。WCAG 2.2.2）の実証の頁（論文 PX/27 の目）。2 つの目を同じキーフレームで並べ、
- * 同じボタンで動かす: A は {@code ease-out} で、止める規則が瞳孔と瞼の両方を含む。B は {@code ease-in} で、止める規則から瞳孔が抜けている。
- * Light で 200 ms 後に両方の瞳孔が 0.3 s で縮み、2.7 s かけて開き直す（同じ時刻に始まり同じ時刻に終わるが、途中の大きさがイージングで違う）。
+ * 同じボタンで動かす: A は {@code linear} で、止める規則が瞳孔と瞼の両方を含む。B は {@code ease-in} で、止める規則から瞳孔が抜けている。
+ * Light で 200 ms 後に両方の瞳孔が 0.3 s で縮み、2.7 s かけて開き直す（同じ時刻に始まり同じ時刻に終わるが、途中の大きさがイージングで違う。
+ * A を ease-out にすると終わりの 0.2 s ほどが 1 px も動かず、先に終わって見えたので、終わりまで目に見えて動く linear にした）。
  * Pause で両方の目に {@code held} を付け、もう一度押すと止めた所から続く。Run script は Light 0 ms・Pause 1000 ms・Resume 2500 ms を流す。
  * 各目の下に瞳孔の算出値（{@code animation-play-state} と {@code transform} の倍率）を 50 ms ごとに出す。
  * <pre>

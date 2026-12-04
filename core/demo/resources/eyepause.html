@@ -15,7 +15,7 @@
   .eye { position: relative; width: 280px; height: 180px; margin-top: 10px; border-radius: 50%; background: #f4f1ea; border: 2px solid #333; overflow: hidden; }
   .iris { position: absolute; left: 80px; top: 30px; width: 120px; height: 120px; border-radius: 50%; background: #4a7; }
   .pupil { position: absolute; left: 20px; top: 20px; width: 80px; height: 80px; border-radius: 50%; background: #111; }
-  #pupilA.react { animation: reflex 3000ms ease-out; }
+  #pupilA.react { animation: reflex 3000ms linear; }
   #pupilB.react { animation: reflex 3000ms ease-in; }
   @keyframes reflex {
     0%   { transform: scale(1); }
@@ -41,8 +41,8 @@
 <body>
 <header><h1>Easing and pause control — both eyes share one clock</h1></header>
 <div class="col" id="colA">
-  <h2>A: ease-out, pupil and lid pause</h2>
-  <code>#pupilA.react { animation: reflex 3s ease-out }</code>
+  <h2>A: linear, pupil and lid pause</h2>
+  <code>#pupilA.react { animation: reflex 3s linear }</code>
   <code>#eyeA.held .pupil, #eyeA.held .lid { paused }</code>
   <div class="eye" id="eyeA"><div class="iris"><div class="pupil" id="pupilA"></div></div><div class="lid"></div></div>
   <div class="state" id="stateA"></div>
@@ -58,7 +58,7 @@
   <button id="light">Light</button><button id="hold">Pause</button><button id="script">Run script</button>
 </div>
 <div id="note">Light: 200 ms later both pupils constrict to 0.3 of their size in 0.3 s and reopen over 2.7 s, on the same keyframes but
-different easing: A (ease-out) moves fast at the start of each step and settles slowly; B (ease-in) starts slowly and speeds up, so it lags behind A
-and then catches up. Pause stops A's pupil and lid, but only B's lid. Run script: Light at 0 ms, Pause at 1000 ms, Resume at 2500 ms.</div>
+different easing: A (linear) moves at a constant speed; B (ease-in) starts each step slowly and speeds up, so it lags behind A and catches up
+exactly when both finish. Pause stops A's pupil and lid, but only B's lid. Run script: Light at 0 ms, Pause at 1000 ms, Resume at 2500 ms.</div>
 </body>
 </html>
