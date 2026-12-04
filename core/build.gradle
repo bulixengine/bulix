@@ -294,6 +294,14 @@ tasks.register('runCatalog', JavaExec) {
     workingDir = rootProject.projectDir
 }
 
+tasks.register('runEyePause', JavaExec) {
+    group = 'application'
+    description = 'イージングと動きを止めるボタン（animation-play-state）の実証の頁（論文 PX/27 の目を 2 つ並べる）を窓または PNG に出す'
+    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.demo.EyePauseApp'
+    workingDir = rootProject.projectDir
+}
+
 tasks.register('runScene3d', JavaExec) {
     group = 'application'
     description = '3D デモ（GGX PBR の球の格子と glTF）を窓または PNG（ソフトウェア描画）に出す'
