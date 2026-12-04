@@ -77,9 +77,36 @@ class TransformTreeTest {
         assertEquals(1.2f, pose[2], 1e-6f, "静的な変形");
         assertFalse(still.transform.local(side, pose), "変形も動きも無い層");
         PropertyTrees moving = PropertyTrees.of(null, W, H,
-                TransformTree.of(TestMotion.poses(Map.of(inner, new float[]{5f, 6f, 2f, 3f, 0f, 0f})), null, 0L));
+                TransformTree.of(c.scene, TestMotion.poses(Map.of(inner, new float[]{5f, 6f, 2f, 3f, 0f, 0f})), null, 0L));
         assertTrue(moving.transform.local(inner, pose));
         assertArrayEquals(new float[]{5f, 6f, 2f, 3f, 0f, 0f, inner.transform.originX(), inner.transform.originY()}, pose, 1e-6f);
+    }
+
+    /**
+     * M3d-7: カリングから外す層の列（曲線を持つ節から根まで）は、木をシーンと曲線から作るときに 1 度だけ作る不変の値で、時刻と平行移動だけを替えた木は
+     * 同じ値を共有する。値は時刻に依らず（終わった曲線の節も外す）、今動いているかは読み手が自分の時刻で問う。
+     */
+    @Test
+    void unculledLayersAreBuiltOnceWithTheSceneAndSharedAcrossTimes() {
+        Compiled c = compile(DOC);
+        PropertyTrees still = PropertyTrees.of(null, W, H);
+        SceneLayer inner = SceneQuery.locateById(c.scene, still, "inner").layer();
+        SceneLayer outer = SceneQuery.locateById(c.scene, still, "outer").layer();
+        SceneLayer side = SceneQuery.locateById(c.scene, still, "side").layer();
+        assertSame(MovingLayers.NONE, TransformTree.STATIC.unculled(), "動いている層の無い木");
+        TransformTree t0 = TransformTree.of(c.scene, TestMotion.poses(Map.of(inner, new float[]{5f, 6f, 2f, 3f, 0f, 0f})), null, 0L);
+        MovingLayers u = t0.unculled();
+        assertTrue(u.contains(inner) && u.contains(outer) && u.contains(c.scene.root), "曲線を持つ節から根まで");
+        assertFalse(u.contains(side), "曲線の無い枝は外さない");
+        TransformTree t1 = t0.at(TestMotion.ACTIVE_MS + 500, null);
+        assertNotSame(t0, t1);
+        assertEquals(TestMotion.ACTIVE_MS + 500, t1.timeMs());
+        assertSame(u, t1.unculled(), "時刻だけを替えた木は外す層の列を共有する（求め直さない）");
+        assertSame(t0, t0.at(0L, null), "同じ時刻・平行移動なら同じ木");
+        assertTrue(u.movingBelow(outer, 10L) && u.activeAt(10L), "曲線が動いている時刻");
+        assertFalse(u.movingBelow(outer, TestMotion.ACTIVE_MS + 500) || u.activeAt(TestMotion.ACTIVE_MS + 500), "終わった時刻");
+        assertTrue(u.contains(inner), "終わっても曲線がある間はカリングから外す（forwards で止まる）");
+        assertTrue(TransformTree.of(null, t0.motion(), null, 0L).unculled().isEmpty(), "シーン無しの木は層を指さない");
     }
 
     /**
@@ -109,9 +136,10 @@ class TransformTreeTest {
                 poses.put(id, p);
                 byLayer.put(layers.get(id), p);
             }
-            tree[0] = TransformTree.of(TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（M3d-5）
+            tree[0] = TransformTree.of(c.scene, TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（M3d-5）
             PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, tree[0]);
-            SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, null, false); // 動いている姿勢が包含矩形の外へ出てもカリングしない
+            // カリングしたまま: 動いている姿勢が包含矩形の外へ出ても、曲線を持つ節から根までは木の外す層の列が飛ばさない（M3d-7）
+            SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, null, true);
             cssom.invalidateDynamic();
             for (String id : new String[]{"inner", "mid"}) {
                 float[] rect = cssom.boundingRect(c.el(id));

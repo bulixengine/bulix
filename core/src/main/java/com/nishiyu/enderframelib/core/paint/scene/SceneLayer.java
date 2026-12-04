@@ -59,9 +59,8 @@ public final class SceneLayer {
     /** 自身か子孫が {@code backdrop-filter} を持つ（M3b-4c-2b-3a。{@link DisplayScene#hasBackdropFilter} が根だけを見る）。 */
     public static final int FLAG_BACKDROP_BELOW = 1 << 22;
     /**
-     * 自身か子孫が補間（アニメーション・遷移）を宣言している（M3b-4.26）。宣言だけではカリングから外さない: 外すのは、いま動いている節
-     * （{@link MovingLayers}）と、シーンが変わったフレームで作り直したチャンクのうちこの印を持つもの（補間は描くときに目標の変化で始まるので、
-     * 見えない節も目標を受け取る）。
+     * 自身か子孫が補間（アニメーション・遷移）を宣言している（M3b-4.26）。宣言だけではカリングから外さない: 外すのは、property tree に曲線を
+     * 持つ節から根まで（{@link MovingLayers}。M3d-7）だけ（補間の始まりはスタイルの解決の段が決めるので、見えない節を組まない。M3d-6）。
      */
     public static final int FLAG_DECLARES_MOTION = 1 << 23;
 

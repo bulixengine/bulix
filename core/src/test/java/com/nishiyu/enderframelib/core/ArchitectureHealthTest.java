@@ -837,6 +837,28 @@ class ArchitectureHealthTest {
     }
 
     /**
+     * M3d-7: カリングから外す層の列（曲線を持つ節から根まで。{@code MovingLayers}）は、変形の木（{@code TransformTree}）をシーンと曲線から作るときに
+     * 1 度だけ作る不変の値で、走査器・当たり判定・描き直す範囲は {@code TransformTree#unculled} を読むだけ。以前は走査器が毎フレーム
+     * {@code MovingLayers#of} を求め、当たり判定はシーンの実体を鍵にした表の外の記憶（{@code SceneHitTest.MovingMemo}・{@code Context#moving}）と、
+     * それを引き継ぐ前の動いている値の覚え（{@code UiHitSupport#lastMotion}）を持った。列を作る口を呼ぶのが変形の木の外に戻る・記憶が戻ると落ちる。
+     */
+    @Test
+    void unculledLayersAreAValueOfTheTransformTree() throws IOException {
+        List<String> bad = new ArrayList<>();
+        Pattern gone = Pattern.compile("\\b(MovingMemo|lastMotion|movingNodes|movingMemo)\\b");
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
+        }
+        Pattern build = Pattern.compile("\\bMovingLayers\\.of\\s*\\(");
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            for (String hit : checkCodeLines(repoRoot().resolve(root), build)) {
+                if (!hit.replace('\\', '/').contains("core/paint/scene/TransformTree.java:")) bad.add(root + "/" + hit);
+            }
+        }
+        assertEquals(List.of(), bad, "カリングから外す層の列を変形の木の外で求めた・表の外の記憶に持った（計画書 §3.5a M3d-7）");
+    }
+
+    /**
      * M4-6b: MOD の描画のコード（{@code client/renderer}）は、セッションの論理（描画キューの消化・再スタイルとレイアウト・テンプレート変数の更新）
      * を走らせず、ビューの不変のフレームの値を読むだけ。論理は 1 フレームに 1 回、描画の前に {@code ClientWebManager#beginFrame}（と HUD の
      * {@code WebHudRenderer#onFrameStart}）が行う。以前は描画のコードがそれぞれ描く前にセッションの準備と描画キューの消化を呼んでいた。

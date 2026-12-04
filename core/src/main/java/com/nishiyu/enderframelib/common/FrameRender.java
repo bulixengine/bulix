@@ -48,7 +48,7 @@ public final class FrameRender {
             }
             com.nishiyu.enderframelib.core.paint.SceneSource s = source;
             if (!motion.isEmpty()) {
-                s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(motion, null, nowMs)), 0,
+                s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(scene, motion, null, nowMs)), 0,
                         source.keyframes(), source.devicePixelRatio());
             }
             return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, s, null, nowMs);

@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.paint.AlphaMask;
 import com.nishiyu.enderframelib.core.paint.AlphaMaskProvider;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
-import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
@@ -26,8 +25,6 @@ final class UiHitSupport {
     private PropertyTrees lastDyn;
     private boolean lastHasInert;
     private boolean lastAllowCull;
-    /** 直近の文脈を作った動いている値（同じなら動く節の列と、そこから求めた層の記憶を引き継ぐ）。 */
-    private MotionFrame lastMotion;
     private SceneHitTest.Context cachedCtx;
 
     UiHitSupport(InteractionState interactionState, PaintOffsets userPaintOffsets) {
@@ -57,15 +54,8 @@ final class UiHitSupport {
         lastDyn = dyn;
         lastHasInert = hasInert;
         lastAllowCull = allowCull;
-        // 曲線を持つ錨の節（動いている・終わった後も最後のキーフレームに止まる。M3b-4.26・M3d-5）: この節から根まではカリングで飛ばさない
-        // （今の姿勢が静的な包含矩形の外にありうる。以前は動いている節だけで、forwards で止まった箱は静的な位置の外で当たらなかった）
-        // スクロールで木が替わっても、動いている値が同じなら層の記憶ごと引き継ぐ（当たり判定のたびに根までの道をたどらない）
-        MotionFrame motion = dyn.transform.motion();
-        Predicate<SceneLayer> accept = hasInert ? inertAccept : null;
-        cachedCtx = cachedCtx != null && motion == lastMotion
-                ? cachedCtx.with(dyn, cachedAlpha, accept, allowCull)
-                : SceneHitTest.Context.of(dyn, cachedAlpha, accept, allowCull, motion.nodes());
-        lastMotion = motion;
+        // 曲線を持つ錨の節から根まで（カリングで飛ばさない層の列）は、木の変形の木が持つ不変の値を当たり判定が読む（M3d-7）
+        cachedCtx = SceneHitTest.Context.of(dyn, cachedAlpha, hasInert ? inertAccept : null, allowCull);
         return cachedCtx;
     }
 }

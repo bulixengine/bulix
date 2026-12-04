@@ -17,7 +17,6 @@ import static com.nishiyu.enderframelib.core.paint.scene.SceneHitGeometry.*;
  * アニメーション・アンカー追従・Top Layer）の回収を行う。旧 {@code HitTestIndex} を置き換える。</p>
  */
 public final class SceneHitTest {
-    private static final int[] NO_NODES = new int[0];
     private SceneHitTest() { }
 
     /** {@code <img data-hit-alpha>} の画素不透明度を判定する差し込み口。 */
@@ -29,52 +28,21 @@ public final class SceneHitTest {
 
     /**
      * 当たり判定の入力コンテキスト（スレッドローカルや静的状態を持たない）。ビューが持ち回す前提で、作業用の値
-     * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。
+     * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。カリングから外す層の列は、フレームの木の
+     * 変形の木が持つ不変の値（{@link TransformTree#unculled}。M3d-7）を読む（文脈は記憶を持たない）。
      */
-    /** 動いている節の列から求めた、直近のシーンの層（{@link Context#moving}。不変の組を 1 つの参照で差し替える）。 */
-    static final class MovingMemo {
-        record Entry(DisplayScene scene, MovingLayers layers) { }
-        volatile Entry last;
-    }
-
     public static final class Context {
         public final PropertyTrees properties;
         public final AlphaHitTest alphaHitTest;
         public final Predicate<SceneLayer> accept;
         public final boolean allowCull;
-        /** いま補間が動いている節の番号（M3b-4.26。ここから根まではカリングで飛ばさない。宣言だけでは外さない）。 */
-        final int[] movingNodes;
-        /** {@link #movingNodes} から求めた直近のシーンの層（同じ節の列の文脈どうしで共有する）。 */
-        private final MovingMemo movingMemo;
         private final AtomicReference<HitScratch> spare = new AtomicReference<>();
 
-        private Context(PropertyTrees properties, AlphaHitTest alphaHitTest,
-                        Predicate<SceneLayer> accept, boolean allowCull, int[] movingNodes, MovingMemo movingMemo) {
+        private Context(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
             this.properties = properties;
             this.alphaHitTest = alphaHitTest;
             this.accept = accept;
             this.allowCull = allowCull;
-            this.movingNodes = movingNodes != null ? movingNodes : NO_NODES;
-            this.movingMemo = movingMemo != null ? movingMemo : new MovingMemo();
-        }
-
-        /**
-         * シーン {@code scene} の、動いている節から根までの層。シーンの実体を鍵にした 1 層の記憶（計画書 §2.3）で、問いごと・スクロールで
-         * 作り直した文脈ごとには求め直さない（以前は当たり判定のたびに根までの道をたどっていた）。
-         */
-        MovingLayers moving(DisplayScene scene) {
-            if (movingNodes.length == 0) return MovingLayers.NONE;
-            MovingMemo.Entry e = movingMemo.last;
-            if (e == null || e.scene() != scene) {
-                e = new MovingMemo.Entry(scene, MovingLayers.of(scene, movingNodes, movingNodes.length));
-                movingMemo.last = e;
-            }
-            return e.layers();
-        }
-
-        /** 同じ動いている節の列（と、そこから求めた層の記憶）のまま、フレームの木と受け手を替えた文脈。 */
-        public Context with(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes, movingMemo);
         }
 
         public PropertyTrees properties() { return properties; }
@@ -95,19 +63,20 @@ public final class SceneHitTest {
         }
 
         public static Context of(PropertyTrees properties) {
-            return new Context(properties, null, null, true, NO_NODES, null);
+            return new Context(properties, null, null, true);
         }
 
-        /** 動いている節の無い文脈（変形の木の動いている姿勢は層の包含矩形〔静的な変形を含む〕の中にある前提でカリングする）。 */
+        /** 文脈。曲線を持つ節から根まで（{@code properties} の {@link TransformTree#unculled}）はカリングで飛ばさない。 */
         public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept, boolean allowCull) {
-            return new Context(properties, alphaHitTest, accept, allowCull, NO_NODES, null);
+            return new Context(properties, alphaHitTest, accept, allowCull);
         }
+    }
 
-        /** 補間の姿勢で答える文脈（{@code movingNodes} はいま補間が動いている節の番号。M3b-4.26）。 */
-        public static Context of(PropertyTrees properties, AlphaHitTest alphaHitTest, Predicate<SceneLayer> accept,
-                                 boolean allowCull, int[] movingNodes) {
-            return new Context(properties, alphaHitTest, accept, allowCull, movingNodes, null);
-        }
+    /** {@code ctx}（null 可）に、木が無ければシーンの根の大きさの静的な木を入れた文脈。 */
+    private static Context effective(DisplayScene scene, Context ctx) {
+        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
+        if (ctx == null) return Context.of(dyn);
+        return ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull);
     }
 
     /** 最前面の対話・遮蔽要素を探す。無ければ {@code null}。 */
@@ -118,13 +87,10 @@ public final class SceneHitTest {
     /** {@code visitedChunksOut}（長さ 1 の配列、null 可）へ、チャンク走査の訪問回数を記録する。 */
     public static SceneHit hitTest(DisplayScene scene, Context ctx, double pixelX, double pixelY, int[] visitedChunksOut) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
-        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
-        Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
-                : Context.of(dyn);
+        Context effective = effective(scene, ctx);
         HitScratch s = effective.acquire(visitedChunksOut);
         try {
-            s.moving = effective.moving(scene);
+            s.moving = effective.properties.transform.unculled();
             return hitRoot(scene.root, pixelX, pixelY, s);
         } finally {
             effective.release(s);
@@ -136,8 +102,8 @@ public final class SceneHitTest {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
         Context linear = ctx != null
-                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false, ctx.movingNodes, ctx.movingMemo))
-                : new Context(dyn, null, null, false, NO_NODES, null);
+                ? (!ctx.allowCull && ctx.properties == dyn ? ctx : new Context(dyn, ctx.alphaHitTest, ctx.accept, false))
+                : new Context(dyn, null, null, false);
         HitScratch s = linear.acquire(null);
         try {
             return hitRoot(scene.root, pixelX, pixelY, s);
@@ -154,13 +120,10 @@ public final class SceneHitTest {
     /** 点の下にあるスクロール可能なコンテナを手前から順に返す（ホイール配送用）。 */
     public static List<SceneHit> scrollContainersAt(DisplayScene scene, Context ctx, double pixelX, double pixelY) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
-        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
-        Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
-                : Context.of(dyn);
+        Context effective = effective(scene, ctx);
         HitScratch s = effective.acquire(null);
         try {
-            s.moving = effective.moving(scene);
+            s.moving = effective.properties.transform.unculled();
             collectScrollRoot(scene.root, pixelX, pixelY, s);
             return s.scrollResult();
         } finally {
@@ -171,13 +134,11 @@ public final class SceneHitTest {
     /** 画面座標 {@code (pixelX, pixelY)} を要素 {@code target} の局所座標に変換する。見つからなければ {@code null}。 */
     public static SceneHit localCoords(DisplayScene scene, Context ctx, HtmlNode target, double pixelX, double pixelY) {
         if (scene == null || target == null) return null;
-        PropertyTrees dyn = PropertyTrees.orStatic(scene, ctx != null ? ctx.properties : null);
-        Context effective = ctx != null && ctx.properties == dyn ? ctx
-                : ctx != null ? new Context(dyn, ctx.alphaHitTest, ctx.accept, ctx.allowCull, ctx.movingNodes, ctx.movingMemo)
-                : Context.of(dyn);
+        Context effective = effective(scene, ctx);
+        PropertyTrees dyn = effective.properties;
         HitScratch s = effective.acquire(null);
         try {
-            s.moving = effective.moving(scene);
+            s.moving = dyn.transform.unculled();
             return findLocalCoords(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), pixelX, pixelY, target, s);
         } finally {
             effective.release(s);
@@ -351,7 +312,7 @@ public final class SceneHitTest {
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
         boolean cull = s.ctx.allowCull && container.isOrigin();
         double relX = cpx - cox, relY = cpy - coy;
-        if (!cull || !sc.monotonicY || s.moving.contains(container)) { // 動いている節を含む並びは全部のチャンクを見る（M3b-4.26）
+        if (!cull || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
             for (int k = n - 1; k >= 0; k--) {
                 SceneChunk c = sc.chunks[k];
                 if (c.layers.length == 0 || (c.propagatedLayers & mask) == 0) continue;
