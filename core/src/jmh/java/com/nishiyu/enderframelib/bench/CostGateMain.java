@@ -115,7 +115,9 @@ public final class CostGateMain {
             sb.append("# CostGateMain の基準値。./gradlew :core:costGate -Pcostgate.update で書き換える（差分を目で確認してからコミット）。\n");
             sb.append("# 条件: 新しい JVM・ワーカー 1 本・FontResolver.FALLBACK・null バックエンド（cpu の行だけソフトウェア描画）・ウォームアップ 600 + 計測 ").append(FRAMES).append(" フレーム。\n");
             sb.append("# allocBytes は ±5%（+").append(ALLOC_SLACK_BYTES).append(" B の余裕）、ほかの項目は完全一致で比べる。\n");
-            sb.append("# ").append(ALLOC_TOL_KEY).append("=N の行は allocBytes を ±N% で比べる（OS・JDK の JIT の違いで確保量が揺れる小さな行。経路の回数は同じ）。更新しても保つ。\n");
+            sb.append("# ").append(ALLOC_TOL_KEY).append("=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して")
+                    .append("脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。")
+                    .append("計画書の M3d-9）。更新しても保つ。\n");
             for (var e : measured.entrySet()) {
                 sb.append(e.getKey()).append(" | ").append(format(e.getValue()));
                 Long tol = old.getOrDefault(e.getKey(), Map.of()).get(ALLOC_TOL_KEY);
