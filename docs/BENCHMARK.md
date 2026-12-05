@@ -223,7 +223,7 @@ guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms。Res
 **この節にある値だけ**にする（`DocConsistencyTest#readmePerformanceNumbersComeFromTheCurrentPathSection` が検査する。計画書 §1.8 決定 Z）。
 下の「2026-11-17」の節は M2c で削除した旧経路（`LayoutBox`）の記録で、公開しない。上の節までの JUnit の値は JIT のウォームアップが短く、ここの定常値より大きく出る。
 
-- **道具**: `FineProfileMain`（実フレームの経路を、ウォームアップの後に 400〜1,500 フレーム回す）を `core/src/bench-crossengine/run-matrix.sh` で回し、
+- **道具**: `FineProfileMain`（実フレームの経路を、ウォームアップの後に 400〜1,500 フレーム回す）を `run-matrix.sh`（検証だけの枝 `verify` の `core/src/bench-crossengine/`。依存 0 の方針で本筋から移した）で回し、
   `summarize-matrix.js` で表にした。**Chrome との比は `pair` の段**（行ごとに :core と Chrome を交互に、反復ごとに先手を入れ替えて 3 回）で取った。
   Chrome 側は `trace.js`（CDP のトレースから 1 フレームの CPU 時間 = main + raster + draw）と `run.js`（open・幅変更）。ワーカー数の表は `threads` の段。
   コールド起動は 2026-11-30 の値（`ColdStartMain`・`cold.js`・`:core:coldStartAb`。今回は測り直していない）。
@@ -343,7 +343,7 @@ README（直下と `core/`）はここから引く（測り直したら両方を
 > （計画書 §1.8 決定 Z）。下の「README に引用していた値（旧経路）」は 2026-11-30 まで README に載っていた値。
 
 - **道具**: `FineProfileMain`（実フレームの経路 `StandaloneHost.frame`（M4-4b より前は `StandaloneView.frame`）を、ウォームアップ 600 フレームの後に 400〜1,500 フレーム回す）。
-  Chrome 側は `core/src/bench-crossengine/trace.js`（CDP のトレースから 1 フレームの CPU 時間 = main + raster + draw）。
+  Chrome 側は検証だけの枝 `verify` の `core/src/bench-crossengine/trace.js`（CDP のトレースから 1 フレームの CPU 時間 = main + raster + draw）。
   手順は [core/src/bench-crossengine/README.md](../core/src/bench-crossengine/README.md)。
 - **条件**: 開発機 1 台（Windows・JDK 21・論理 24 スレッド・800×600・ウォーム JVM）。`:core` は 3 回の中央値、Chrome 157（headless・GPU）は 3 回の中央値。
   時間は実行ごとに ±10〜15% 揺れる。**比が 0.85x〜1.15x の行は「互角」と読む。**

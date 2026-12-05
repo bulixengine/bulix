@@ -58,7 +58,7 @@ jobs:
 
       - name: Summarize test failures
         if: failure()
-        run: python3 scripts/ci-summarize-tests.py
+        run: java scripts/CiSummarizeTests.java
 
       # 新しい JVM・ワーカー 1 本・内蔵書体・描画なしで、1 フレームの確保量と経路の回数（完全一致）を基準値と比べる（memo* カウンタ判定は M0 で撤去）。
       # 確保量の許容は手元が ±5%、ここは ±12%（2 コアの機械では JIT の進み方で実行ごとに ±8% ほど揺れた。近道を 1 つ切ると +100% 以上）。
