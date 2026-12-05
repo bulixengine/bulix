@@ -21,8 +21,8 @@ import java.nio.ByteBuffer;
  * 飛ばさない）。音声はその時刻より {@link #LEAD_MICROS} 先までだけを渡す。ホストは渡された音を続けて鳴らすので、時刻 0 に鳴らし始めた音は
  * 以後も時刻どおりに鳴り、先に渡す分はホストの音の列の深さになる（描画の拍の乱れ〈Minecraft の数十 ms の引っかかり〉で列を空にしない量）。
  * 読まれないまま {@link #LATE_AUDIO_MICROS} 遅れた音は捨てて合わせ直す。
- * 復号が追いつかずフレームが尽きたら、最後に見せたフレームの 1 フレームの間隔の後で時刻を止めて待つ（音声だけなら溜まった音の終わりの
- * {@link #STALL_MICROS} 後）。
+ * 復号が追いつかずフレームが尽きたら、最後に見せたフレームの 1 フレームの間隔の後で時刻を止めて待つ。音が尽きたときも、溜まった音の
+ * 終わりの {@link #STALL_MICROS} 後で止めて待つ（映像のある動画でも。ブラウザも音が尽きると待つ）。
  * 遅れたフレームは色を変換せずに捨てて追いつく。{@code loop} のときは終わりで同じ流れの頭へ戻り、時刻は長さの分だけ足して続ける。
  *
  * <p><b>再生の操作</b>（M6i ⑤）: 時刻は {@link PlaybackClock}。一時停止の間は時刻を止めて音を渡さない。位置の移動は復号のスレッドが
@@ -69,6 +69,14 @@ final class DemuxFeed implements VideoFeed {
     private FrameRing frames;
     private volatile AudioQueue audio;
     private boolean opened, failed, videoDone, audioDone, closed, loop, idle, seekPending;
+    /**
+     * 音の復号が遅れている: 分けたが渡していない音の包みがあるか、復号器へ渡した包みの終わりが復号した音の終わりより
+     * {@link #LATE_AUDIO_MICROS} を越えて先にある（GStreamer のように包みを全て受け取る復号器）。復号のスレッドが回りの終わりに書く。
+     * 音のトラックが先に終わった流れは、どちらも立たない（復号器が抱える数十 ms は越えない）。
+     */
+    private boolean audioBacklog;
+    /** 音の復号器へ渡した包みの終わり（流れの時刻。復号のスレッドだけが触る）。 */
+    private long audioSentEndMicros = Long.MIN_VALUE;
     private long lastShown = Long.MIN_VALUE, demand, idleAt = -1, seekTarget;
     private int seekEpoch;
     private final long[] shown = new long[1];
@@ -193,6 +201,7 @@ final class DemuxFeed implements VideoFeed {
         if (!progress && finishedPass()) progress = restartOrEnd();
         synchronized (lock) {
             if (closed) return CLOSED;
+            audioBacklog = audioPackets.count() > 0 || audioDecoderLags();
             if (!opened && (audioDecoder == null || audio != null || audioDone)) {
                 opened = true;
                 lock.notifyAll();
@@ -282,6 +291,7 @@ final class DemuxFeed implements VideoFeed {
         }
         if (audioPackets.count() > 0) {
             if (!audioDecoder.send(audioPackets.headData(), audioPackets.headSize(), audioPackets.headPts(), audioPackets.headDuration())) return false;
+            audioSentEndMicros = Math.max(audioSentEndMicros, audioPackets.headPts() + Math.max(0, audioPackets.headDuration()) + offsetMicros);
             audioPackets.pop();
             return true;
         }
@@ -363,6 +373,7 @@ final class DemuxFeed implements VideoFeed {
             eof = true; // シークできない流れ: そこで終わる
         }
         videoDrained = audioDrained = videoPending = false;
+        audioSentEndMicros = Long.MIN_VALUE;
         videoPackets.clear();
         audioPackets.clear();
         if (videoDecoder != null) videoDecoder.flush();
@@ -415,15 +426,28 @@ final class DemuxFeed implements VideoFeed {
         return playback.clampTo(holdLimit());
     }
 
-    /** 時刻を止める上限: 映像が尽きたら最後に見せたフレームの 1 間隔後（次のフレームだけが見せる範囲に入る）、音声だけなら溜まった音の終わりの少し後。 */
-    private long holdLimit() {
-        if (frames != null) {
-            if (!frames.isEmpty() || videoDone || lastShown == Long.MIN_VALUE) return Long.MAX_VALUE;
-            return lastShown + videoFrameMicros;
-        }
+    /**
+     * 時刻を止める上限（両方なら早い方）: 映像が尽きたら最後に見せたフレームの 1 間隔後（次のフレームだけが見せる範囲に入る）。音の復号が
+     * 遅れたら（復号していない音の包みが残っている間）、復号した音の終わりの少し後（映像のある動画でも。音の復号だけが遅れたときに時刻を
+     * 進めると、遅れて届いた音を捨てて途中が抜ける）。音のトラックが映像より先に終わったときは包みが残らないので止めない。
+     * 音声だけの流れは、包みが残っていなくても溜まった音が尽きたら止める。
+     */
+    /** 復号器へ渡した音が、復号して出た音より {@link #LATE_AUDIO_MICROS} を越えて先にあるか（復号のスレッド）。 */
+    private boolean audioDecoderLags() {
         AudioQueue q = audio;
-        if (q == null || audioDone || q.bufferedFrames() > 0 || q.endSample() == Long.MIN_VALUE) return Long.MAX_VALUE;
-        return q.endSample() * 1_000_000L / q.rate() + STALL_MICROS;
+        if (q == null || audioSentEndMicros == Long.MIN_VALUE || q.endSample() == Long.MIN_VALUE) return false;
+        return audioSentEndMicros - q.endSample() * 1_000_000L / q.rate() > LATE_AUDIO_MICROS;
+    }
+
+    private long holdLimit() {
+        long limit = Long.MAX_VALUE;
+        if (frames != null && frames.isEmpty() && !videoDone && lastShown != Long.MIN_VALUE) limit = lastShown + videoFrameMicros;
+        AudioQueue q = audio;
+        boolean audioBehind = frames != null ? audioBacklog : q != null && q.bufferedFrames() == 0;
+        if (q != null && !audioDone && audioBehind && q.endSample() != Long.MIN_VALUE) {
+            limit = Math.min(limit, q.endSample() * 1_000_000L / q.rate() + STALL_MICROS);
+        }
+        return limit;
     }
 
     /** 最初のフレーム（音声だけなら最初の音）が揃っていれば時刻を始める。 */

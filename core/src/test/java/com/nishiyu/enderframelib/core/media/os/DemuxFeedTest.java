@@ -87,6 +87,41 @@ class DemuxFeedTest {
     }
 
     @Test
+    void holdsTheClockWhileAudioDecodingLagsInsteadOfDroppingSound() throws Exception {
+        // 映像の復号は速く、音の復号だけが 0.4 秒で止まる。時刻を映像だけで進めると、遅れて届いた音は遅すぎるとして捨てられ、途中が
+        // 抜ける。音の復号が遅れたら時刻を止めて待つ（ブラウザも音が尽きると待つ）。包みを全て受け取る復号器（GStreamer）で復号器の
+        // 中で遅れる形は、偽の復号器では流れの終わりの出し切りを再現できないので、Linux の CI の DesktopVideoPlaybackTest が確かめる
+        AtomicLong audioUpTo = new AtomicLong(400_000);
+        Clock.Manual clock = new Clock.Manual();
+        DemuxFeed feed = DemuxFeed.open(Demuxers.open(MediaReader.of(bytes("vp9_opus.webm"))),
+                t -> new FakeDecoder(t, t.video() ? pts -> true : pts -> pts <= audioUpTo.get()), clock);
+        assertNotNull(feed);
+        String label = "音の復号の遅れ";
+        int rate = feed.audioSampleRate();
+        int[] argb = new int[160 * 90];
+        ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+        List<Integer> shown = new ArrayList<>();
+        long released = 0;
+        for (int step = 0; step < 120; step++) {
+            if (step == 40) audioUpTo.set(Long.MAX_VALUE); // 1.33 秒の後に音の復号が追いつく
+            feed.awaitIdle();
+            if (feed.readFrame(argb)) shown.add((argb[0] & 0xFF) / 8);
+            for (int n; (n = feed.readAudio(buf, buf.capacity())) > 0; ) {
+                for (int i = 0; i < n / 4; i++) {
+                    int v = buf.get(4 * i) & 0xFF | buf.get(4 * i + 1) << 8;
+                    assertEquals((released + i) % 30000, v, label + ": " + (released + i) + " 番目の標本（音を捨てずに続けて渡す）");
+                }
+                released += n / 4;
+            }
+            clock.advanceNanos(STEP);
+        }
+        assertTrue(released >= 2 * rate - rate / 50, label + ": 音の長さ " + released);
+        for (int i = 0; i < shown.size(); i++) assertEquals(i, shown.get(i), label + ": 飛ばさずに順に見せる: " + shown);
+        assertEquals(30, shown.size(), label + ": 全てのフレームを見せる: " + shown);
+        feed.close();
+    }
+
+    @Test
     void loopsBackToTheStartAndKeepsTheClockRunning() throws Exception {
         Clock.Manual clock = new Clock.Manual();
         List<FakeDecoder> decoders = new ArrayList<>();
