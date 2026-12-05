@@ -7,7 +7,7 @@ import java.nio.ByteBuffer;
  *
  * <p>塊の時刻ではなく前の塊の続きに置き、塊の時刻と 2 ms 以上ずれたときだけ塊の時刻を信じる（WebM の時刻は 1 ms 刻みで、21.3 ms の
  * Vorbis の塊を時刻どおりに置くと ±0.3 ms ずつ揺れて音が濁る。Media Foundation の MP3 は最初の塊が次の塊と 14 ms 重なる）。
- * 重なりは新しい塊の頭を捨て、1 秒までの隙間は無音で埋める。時刻 0 より前（符号器の遅れ）は捨てる。
+ * 重なりは新しい塊の頭を捨て、1 秒までの隙間は無音で埋める。時刻 0（位置の移動の後はその位置）より前（符号器の遅れ）は捨てる。
  * 書くのは復号のスレッド、読むのはホストのスレッドなので、全ての口を同期する。
  */
 final class AudioQueue {
@@ -16,6 +16,8 @@ final class AudioQueue {
     private int head, size;
     /** 輪の先頭の標本の番号と、次に書く標本の番号（まだ何も書いていなければ {@link Long#MIN_VALUE}）。 */
     private long headSample, nextSample = Long.MIN_VALUE;
+    /** これより前の標本は捨てる（時刻 0。位置の移動の後はその位置）。 */
+    private long floorSample;
 
     AudioQueue(int rate, int channels, double seconds) {
         this.rate = rate;
@@ -43,7 +45,7 @@ final class AudioQueue {
         if (nextSample != Long.MIN_VALUE && start > nextSample && start - nextSample <= rate) silence(start - nextSample); // 隙間
         else if (nextSample != Long.MIN_VALUE && start > nextSample) reset(); // 1 秒を越える飛び: 錨を打ち直す
         long first = start + skip;
-        if (first < 0) skip += (int) Math.min(frames - skip, -first); // 時刻 0 より前
+        if (first < floorSample) skip += (int) Math.min(frames - skip, floorSample - first); // 時刻 0（移動した位置）より前
         if (size == 0) headSample = start + skip;
         for (int f = skip; f < frames; f++) {
             if (size + frameBytes > ring.length) dropOldest(1);
@@ -111,6 +113,12 @@ final class AudioQueue {
     synchronized void reset() {
         head = size = 0;
         nextSample = Long.MIN_VALUE;
+    }
+
+    /** 位置の移動: 中身を捨て、{@code sample} より前の音を捨てて次の塊から錨を打ち直す。 */
+    synchronized void restartAt(long sample) {
+        reset();
+        floorSample = sample;
     }
 
     synchronized void clear() {

@@ -41,6 +41,12 @@ final class FrameRing {
         reserved = false;
     }
 
+    /** 見せていないフレームを全て捨てる（位置の移動。書き手が枠を受け取っていない間に呼ぶ）。 */
+    void clear() {
+        head = count = 0;
+        reserved = false;
+    }
+
     void cancel() {
         reserved = false;
     }

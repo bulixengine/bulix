@@ -96,6 +96,10 @@ public class InteractionState implements StyledDocumentState {
     public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（K5b L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
     @Override public ChangeLedger changeLedger() { return ledger; }
 
+    private final com.nishiyu.enderframelib.core.media.MediaControls media = new com.nishiyu.enderframelib.core.media.MediaControls();
+    /** 再生の操作の表（M6i ⑤）。ホストはビューの {@code media()} から読む。 */
+    @Override public com.nishiyu.enderframelib.core.media.MediaControls media() { return media; }
+
     public StateFlags getOrCreate(HtmlNode node) {
         if (node == null) return new StateFlags();
         if (node.hasNodeId()) {

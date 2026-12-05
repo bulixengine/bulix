@@ -144,6 +144,12 @@ public interface ImageProvider {
             return this;
         }
 
+        /** ページの側の再生の操作（{@code Element#play}・{@code #pause} ほか。ビューの表）を描く拍ごとに動画へ写す（M6i ⑤）。 */
+        public Web mediaControls(com.nishiyu.enderframelib.core.media.MediaControls controls) {
+            delegate.media = controls;
+            return this;
+        }
+
         /** 再生中の動画を閉じ、取得を止める。 */
         public void close() {
             delegate.closeVideos();
@@ -174,6 +180,7 @@ public interface ImageProvider {
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
+        volatile com.nishiyu.enderframelib.core.media.MediaControls media;
         private final Map<String, VideoPlayer> videos = new ConcurrentHashMap<>();
         private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
         static final java.util.concurrent.Executor VIDEO_IO = java.util.concurrent.Executors.newCachedThreadPool(r -> {
@@ -218,6 +225,8 @@ public interface ImageProvider {
             if (v.isUnsupported()) return unsupportedVideo.at(boxW, boxH);
             if (v.isFailed() || v.isClosed()) return null;
             v.applyAttributes(item.events() != null && item.events().containsKey("media-loop"));
+            com.nishiyu.enderframelib.core.media.MediaControls m = media;
+            if (m != null) m.sync(src, v); // 音は読み捨てるので、位置を動かしても捨てる音は無い
             Pixmap frame = v.update();
             return frame == null ? null : new Image(frame, v.width(), v.height());
         }

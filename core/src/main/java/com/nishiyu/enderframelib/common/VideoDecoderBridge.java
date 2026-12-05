@@ -43,6 +43,12 @@ public final class VideoDecoderBridge {
         @Override public int readAudio(ByteBuffer dst, int maxBytes) { return s.readAudio(dst, maxBytes); }
         @Override public void clearAudio() { s.clearAudio(); }
         @Override public void setLoop(boolean loop) { s.setLoop(loop); }
+        @Override public void setPaused(boolean paused) { s.setPaused(paused); }
+        @Override public void seek(long micros) { s.seek(micros); }
+        @Override public void setSpeed(double speed) { s.setSpeed(speed); }
+        @Override public long positionMicros() { return s.positionMicros(); }
+        @Override public long durationMicros() { return s.durationMicros(); }
+        @Override public boolean isEnded() { return s.isEnded(); }
         @Override public void close() { s.close(); }
     }
 }

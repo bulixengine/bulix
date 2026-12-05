@@ -81,6 +81,11 @@ final class Mp4Track {
         return found;
     }
 
+    /** 標本 {@code i} の表示の時刻（µs。ずらした後）。 */
+    long ptsMicros(int i) {
+        return info.toMicros(dts[i] + cts[i] - shift);
+    }
+
     /** {@code index} 以前で最後のキーフレームの番号（無ければ 0）。 */
     int syncAtOrBefore(int index) {
         for (int i = Math.min(index, count - 1); i >= 0; i--) if (sync[i]) return i;

@@ -274,6 +274,65 @@ public interface Element extends Node {
     void reset();
 
     // ==========================================
+    // HTMLMediaElement（{@code <video>}・{@code <audio>} の再生の操作。JavaScript の代わりの Java の口）
+    // ==========================================
+
+    /**
+     * Starts or resumes playback of this {@code <video>} or {@code <audio>} element (HTMLMediaElement {@code play()}).
+     * Playback that has ended starts again from the beginning. Elements sharing the same {@code src} share one playback.
+     * Does nothing for other elements or when the element has no {@code src}.
+     */
+    void play();
+
+    /**
+     * Pauses playback (HTMLMediaElement {@code pause()}). Video frames and audio stop where they are.
+     * Does nothing for other elements.
+     */
+    void pause();
+
+    /**
+     * Returns whether playback is paused (HTMLMediaElement {@code paused}). Media elements play automatically
+     * until paused; other elements return {@code true}.
+     */
+    boolean isPaused();
+
+    /**
+     * Returns the current playback position in seconds (HTMLMediaElement {@code currentTime}). Right after
+     * {@link #setCurrentTime} it returns the requested position. Other elements return {@code 0}.
+     */
+    double getCurrentTime();
+
+    /**
+     * Seeks to {@code seconds} from the start (HTMLMediaElement {@code currentTime} assignment). Video seeks to the
+     * preceding key frame and decodes forward, so the first frame shown is the one at the requested time.
+     * Negative values seek to the start. Does nothing for other elements.
+     */
+    void setCurrentTime(double seconds);
+
+    /**
+     * Returns the length of the media in seconds (HTMLMediaElement {@code duration}), or {@link Double#NaN} while
+     * it is unknown and for other elements.
+     */
+    double getDuration();
+
+    /**
+     * Returns the requested playback rate (HTMLMediaElement {@code playbackRate}); {@code 1} is normal speed.
+     */
+    double getPlaybackRate();
+
+    /**
+     * Sets the playback rate (HTMLMediaElement {@code playbackRate}). Playback uses rates between {@code 0.25} and
+     * {@code 4}, clamping values outside; audio keeps its pitch. Non-positive or non-finite values are ignored.
+     * Does nothing for other elements.
+     */
+    void setPlaybackRate(double rate);
+
+    /**
+     * Returns whether playback reached the end without {@code loop} (HTMLMediaElement {@code ended}).
+     */
+    boolean isEnded();
+
+    // ==========================================
     // CSSOM View（レイアウト結果の読み取り・スクロール）
     // ==========================================
 

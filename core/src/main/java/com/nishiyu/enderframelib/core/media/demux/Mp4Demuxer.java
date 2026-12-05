@@ -126,6 +126,8 @@ public final class Mp4Demuxer implements Demuxer {
             return;
         }
         int k = ref.syncAtOrBefore(ref.indexAtOrBefore(micros));
+        // B フレームのある流れは復号の時刻が表示の時刻より先に進む: 表示の時刻が目当てを越えるキーフレームは 1 つ前へ戻る
+        while (k > 0 && ref.ptsMicros(k) > micros) k = ref.syncAtOrBefore(k - 1);
         ref.next = k;
         long at = ref.info.toMicros(ref.dts[k] - ref.shift);
         for (Mp4Track t : header.tracks) if (t != ref) t.next = t.count == 0 ? 0 : t.indexAtOrBefore(at);

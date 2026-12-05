@@ -134,6 +134,151 @@ class DemuxFeedTest {
         feed.close();
     }
 
+    // ---- 再生の操作（M6i ⑤） ----
+
+    @Test
+    void pauseFreezesTheClockFramesAndAudio() throws Exception {
+        Clock.Manual clock = new Clock.Manual();
+        DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
+        int[] argb = new int[160 * 90];
+        ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+        int last = -1;
+        for (int step = 0; step < 15; step++) {
+            feed.awaitIdle();
+            if (feed.readFrame(argb)) last = (argb[0] & 0xFF) / 8;
+            while (feed.readAudio(buf, buf.capacity()) > 0) {
+                // 鳴らした分は読み捨てる
+            }
+            clock.advanceNanos(STEP);
+        }
+        feed.setPaused(true);
+        if (feed.readFrame(argb)) last = (argb[0] & 0xFF) / 8;
+        long at = feed.positionMicros();
+        for (int step = 0; step < 30; step++) {
+            clock.advanceNanos(STEP);
+            feed.awaitIdle();
+            assertFalse(feed.readFrame(argb), "止めている間はフレームが進まない");
+            assertEquals(0, feed.readAudio(buf, buf.capacity()), "止めている間は音を渡さない");
+            assertEquals(at, feed.positionMicros(), "止めている間は位置が進まない");
+        }
+        feed.setPaused(false);
+        int next = -1;
+        for (int step = 0; step < 4 && next < 0; step++) {
+            clock.advanceNanos(STEP);
+            feed.awaitIdle();
+            if (feed.readFrame(argb)) next = (argb[0] & 0xFF) / 8;
+        }
+        assertEquals(last + 1, next, "再開は止めたフレームの次から（止めた間の分を飛ばさない）");
+        feed.close();
+    }
+
+    @Test
+    void seekShowsTheTargetFrameAndAudioFromTheTarget() throws Exception {
+        for (String file : List.of("h264_aac.mp4", "vp9_opus.webm", "vp8_vorbis.webm")) {
+            Clock.Manual clock = new Clock.Manual();
+            DemuxFeed feed = open(file, clock, pts -> true);
+            int rate = feed.audioSampleRate();
+            int[] argb = new int[160 * 90];
+            ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+            for (int step = 0; step < 5; step++) {
+                feed.awaitIdle();
+                feed.readFrame(argb);
+                while (feed.readAudio(buf, buf.capacity()) > 0) {
+                    // 前の位置の音
+                }
+                clock.advanceNanos(STEP);
+            }
+            feed.seek(1_200_000);
+            assertEquals(1_200_000, feed.positionMicros(), file + ": 移動の直後の位置は目当ての位置");
+            feed.awaitIdle();
+assertTrue(feed.readFrame(argb), file + ": 移動が終われば目当てのフレームを見せる");
+            assertEquals(18, (argb[0] & 0xFF) / 8, file + ": 1.2 秒のフレーム");
+            int n = feed.readAudio(buf, buf.capacity());
+            assertTrue(n > 0, file + ": 目当ての位置からの音");
+            long first = Math.round(1.2 * rate);
+            assertEquals(Math.floorMod(first, 30000), buf.get(0) & 0xFF | buf.get(1) << 8, file + ": 最初の音は 1.2 秒の標本");
+            assertEquals(1_200_000, feed.positionMicros(), file);
+            clock.advanceNanos(STEP * 6); // 0.2 秒進める
+            feed.awaitIdle();
+            assertTrue(feed.readFrame(argb));
+            assertEquals(21, (argb[0] & 0xFF) / 8, file + ": 移動の後も時刻どおりに進む");
+            feed.close();
+        }
+    }
+
+    @Test
+    void seekWhilePausedShowsTheTargetFrameAndStaysThere() throws Exception {
+        Clock.Manual clock = new Clock.Manual();
+        DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
+        int[] argb = new int[160 * 90];
+        feed.awaitIdle();
+        feed.readFrame(argb);
+        feed.setPaused(true);
+        feed.seek(600_000);
+        feed.awaitIdle();
+        assertTrue(feed.readFrame(argb));
+        assertEquals(9, (argb[0] & 0xFF) / 8, "止めたまま動かしても、目当てのフレームを見せる");
+        clock.advanceNanos(1_000_000_000L);
+        feed.awaitIdle();
+        assertFalse(feed.readFrame(argb));
+        assertEquals(600_000, feed.positionMicros());
+        feed.close();
+    }
+
+    @Test
+    void speedScalesTheClockAndStretchesAudioToRealTime() throws Exception {
+        for (double speed : new double[]{2.0, 0.5}) {
+            Clock.Manual clock = new Clock.Manual();
+            DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
+            int rate = feed.audioSampleRate();
+            feed.setSpeed(speed);
+            int[] argb = new int[160 * 90];
+            ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+            long released = 0;
+            feed.awaitIdle();
+            feed.readFrame(argb);
+            clock.advanceNanos(STEP / 4);
+            int steps = 15; // 実時間 0.5 秒
+            for (int step = 0; step < steps; step++) {
+                feed.awaitIdle();
+                long t = (step * STEP + STEP / 4) / 1000;
+                if (feed.readFrame(argb)) {
+                    long media = (long) (t * speed);
+                    assertEquals(Math.min(29, (media + 33_333) * 15 / 1_000_000), (argb[0] & 0xFF) / 8, 1, speed + "x の " + t + " µs のフレーム");
+                }
+                for (int n; (n = feed.readAudio(buf, buf.capacity())) > 0; ) released += n / 4;
+                clock.advanceNanos(STEP);
+            }
+            long real = ((steps - 1) * STEP + STEP / 4) / 1000; // 最後に読んだ時刻
+            assertEquals((real + STEP / 1000) * speed, feed.positionMicros(), 40_000, speed + "x の位置（最後に 1 拍進めた後）");
+            double due = (real + DemuxFeed.LEAD_MICROS) / 1e6 * rate; // 渡す音は実時間で LEAD 先まで（伸ばした長さ）
+            assertEquals(due, released, rate * 0.06, speed + "x で渡した音の実時間の長さ");
+            feed.close();
+        }
+    }
+
+    @Test
+    void reportsDurationAndEnd() throws Exception {
+        Clock.Manual clock = new Clock.Manual();
+        DemuxFeed feed = open("vp9_opus.webm", clock, pts -> true);
+        assertEquals(2_008_000, feed.durationMicros());
+        int[] argb = new int[160 * 90];
+        ByteBuffer buf = ByteBuffer.allocateDirect(1 << 16);
+        assertFalse(feed.isEnded());
+        for (int step = 0; step < 90; step++) {
+            feed.awaitIdle();
+            feed.readFrame(argb);
+            while (feed.readAudio(buf, buf.capacity()) > 0) {
+                // 鳴らした分
+            }
+            clock.advanceNanos(STEP);
+        }
+        assertTrue(feed.isEnded(), "繰り返さずに終わった");
+        feed.seek(0);
+        assertFalse(feed.isEnded(), "頭へ戻すと終わりではない");
+        feed.close();
+    }
+
     private static DemuxFeed open(String file, Clock clock, java.util.function.LongPredicate gate) throws IOException {
         DemuxFeed feed = DemuxFeed.open(Demuxers.open(MediaReader.of(bytes(file))), t -> new FakeDecoder(t, t.video() ? gate : pts -> true), clock);
         assertNotNull(feed, file);

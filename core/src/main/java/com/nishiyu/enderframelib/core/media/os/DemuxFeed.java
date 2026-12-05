@@ -24,6 +24,10 @@ import java.nio.ByteBuffer;
  * 復号が追いつかずフレームが尽きたら、最後に見せたフレームの 1 フレームの間隔の後で時刻を止めて待つ（音声だけなら溜まった音の終わりの
  * {@link #STALL_MICROS} 後）。
  * 遅れたフレームは色を変換せずに捨てて追いつく。{@code loop} のときは終わりで同じ流れの頭へ戻り、時刻は長さの分だけ足して続ける。
+ *
+ * <p><b>再生の操作</b>（M6i ⑤）: 時刻は {@link PlaybackClock}。一時停止の間は時刻を止めて音を渡さない。位置の移動は復号のスレッドが
+ * 次の回りで分離器をシークし、先読みの列と復号器を流し直して、目当ての時刻より前のフレームを色を変換せずに捨てる（移動が終わるまで
+ * 見せる側はフレームも音も渡さない）。速さは時刻の進みに掛け、音は {@link TimeStretch} で実時間の長さにして渡す（1 倍では通さない）。
  */
 final class DemuxFeed implements VideoFeed {
     /** トラックの復号器を開く口（本番は {@link OsDecoders}。テストは偽の復号器）。 */
@@ -37,7 +41,6 @@ final class DemuxFeed implements VideoFeed {
     private static final long MAX_QUEUED_BYTES = 16L << 20, IDLE_WAIT_MS = 20;
 
     private final Object lock = new Object();
-    private final Clock clock;
     private final Demuxer demux;
     private final DecoderFactory factory;
     private final MediaTrack videoTrack, audioTrack;
@@ -54,21 +57,30 @@ final class DemuxFeed implements VideoFeed {
     private boolean yuvFullRange;
     private boolean eof, videoDrained, audioDrained, videoPending;
     private long offsetMicros, endMicros;
+    /** 位置の移動の後、これより前に終わるフレームは捨てる。 */
+    private long floorMicros = Long.MIN_VALUE;
     /** 映像の包みの長さ（復号のスレッドが書き、見せる側が読む）。 */
     private volatile long videoFrameMicros = 33_333;
+    /** 流れの長さ（分からなければ −1）と、繰り返しの 1 回りの長さ（まだ回っていなければ 0）。復号のスレッドが書く。 */
+    private volatile long duration = -1, passLength;
 
     // lock で守る
     private int width, height;
     private FrameRing frames;
     private volatile AudioQueue audio;
-    private boolean opened, failed, videoDone, audioDone, closed, loop, idle, started;
-    private long startNanos, lastShown = Long.MIN_VALUE, demand, idleAt = -1;
+    private boolean opened, failed, videoDone, audioDone, closed, loop, idle, seekPending;
+    private long lastShown = Long.MIN_VALUE, demand, idleAt = -1, seekTarget;
+    private int seekEpoch;
     private final long[] shown = new long[1];
+    private final PlaybackClock playback;
+
+    /** 音を渡す口（音を読む側だけが触る）。 */
+    private final AudioOut release = new AudioOut();
 
     private DemuxFeed(Demuxer demux, DecoderFactory factory, Clock clock) {
         this.demux = demux;
         this.factory = factory;
-        this.clock = clock;
+        this.playback = new PlaybackClock(clock);
         MediaTrack v = null, a = null;
         for (MediaTrack t : demux.tracks()) {
             if (t.codec() == MediaTrack.Codec.UNSUPPORTED) continue;
@@ -113,6 +125,8 @@ final class DemuxFeed implements VideoFeed {
         try {
             videoDecoder = openDecoder(videoTrack);
             audioDecoder = openDecoder(audioTrack);
+            long d = demux.durationMicros();
+            duration = d > 0 ? d : -1;
             synchronized (lock) {
                 if (videoDecoder != null) {
                     width = videoTrack.width();
@@ -174,6 +188,7 @@ final class DemuxFeed implements VideoFeed {
         synchronized (lock) {
             if (closed) return CLOSED;
         }
+        if (seekIfAsked()) return PROGRESS;
         boolean progress = stepVideo() | stepAudio() | stepDemux();
         if (!progress && finishedPass()) progress = restartOrEnd();
         synchronized (lock) {
@@ -217,8 +232,12 @@ final class DemuxFeed implements VideoFeed {
         long pts = videoOut.ptsMicros + offsetMicros;
         int[] slot;
         int w, h;
+        if (pts + videoFrameMicros <= floorMicros) {
+            videoPending = false; // 位置の移動の目当てより前: 変換せずに捨てる
+            return true;
+        }
         synchronized (lock) {
-            if (started && pts + 2 * videoFrameMicros < mediaMicros()) {
+            if (playback.started() && pts + 2 * videoFrameMicros < mediaMicros()) {
                 videoPending = false; // 遅れた: 変換せずに捨てる
                 return true;
             }
@@ -294,6 +313,7 @@ final class DemuxFeed implements VideoFeed {
         }
         if (!more) {
             eof = true;
+            if (duration <= 0 && endMicros > 0) duration = endMicros;
             return true;
         }
         MediaTrack t = packet.track() == (videoTrack == null ? -1 : videoTrack.id()) ? videoTrack
@@ -324,16 +344,53 @@ final class DemuxFeed implements VideoFeed {
             if (!loop) return false;
         }
         long length = demux.durationMicros();
-        offsetMicros += length > 0 ? length : endMicros;
-        demux.seek(0);
-        eof = videoDrained = audioDrained = false;
+        passLength = length > 0 ? length : endMicros;
+        offsetMicros += passLength;
+        rewind(0);
+        synchronized (lock) {
+            videoDone = videoDecoder == null;
+            audioDone = audioDecoder == null;
+        }
+        return true;
+    }
+
+    /** 分離器を {@code micros} へシークし、先読みの列と復号器を流し直す（復号のスレッド）。 */
+    private void rewind(long micros) throws IOException {
+        try {
+            demux.seek(micros);
+            eof = false;
+        } catch (IOException e) {
+            eof = true; // シークできない流れ: そこで終わる
+        }
+        videoDrained = audioDrained = videoPending = false;
         videoPackets.clear();
         audioPackets.clear();
         if (videoDecoder != null) videoDecoder.flush();
         if (audioDecoder != null) audioDecoder.flush();
+    }
+
+    /** 位置の移動を頼まれていれば行う（復号のスレッド。輪に書きかけの枠が無い回りの頭で呼ぶ）。行ったら true。 */
+    private boolean seekIfAsked() throws IOException {
+        long target;
         synchronized (lock) {
+            if (!seekPending) return false;
+            target = seekTarget;
+        }
+        rewind(target);
+        offsetMicros = 0;
+        floorMicros = target;
+        synchronized (lock) {
+            if (seekTarget != target) return true; // 動かしている間に次の移動を頼まれた: 次の回りでやり直す
+            seekPending = false;
+            seekEpoch++;
+            if (frames != null) frames.clear();
+            AudioQueue q = audio;
+            if (q != null) q.restartAt(Math.floorDiv(target * q.rate(), 1_000_000L));
             videoDone = videoDecoder == null;
             audioDone = audioDecoder == null;
+            lastShown = Long.MIN_VALUE;
+            playback.restartAt(target);
+            lock.notifyAll();
         }
         return true;
     }
@@ -352,16 +409,10 @@ final class DemuxFeed implements VideoFeed {
 
     // ---- 見せる側（lock の中） ----
 
-    /** 再生の時刻（µs）。始まる前は 0。映像が尽きて復号を待つ間は止める。 */
+    /** 再生の時刻（µs）。始まる前と位置の移動の後は錨の時刻。映像が尽きて復号を待つ間は止める。 */
     private long mediaMicros() {
-        if (!started) return 0;
-        long now = clock.nanos(), t = (now - startNanos) / 1000;
-        long hold = holdLimit();
-        if (t > hold) {
-            startNanos = now - hold * 1000;
-            t = hold;
-        }
-        return t;
+        if (!playback.started()) return playback.micros();
+        return playback.clampTo(holdLimit());
     }
 
     /** 時刻を止める上限: 映像が尽きたら最後に見せたフレームの 1 間隔後（次のフレームだけが見せる範囲に入る）、音声だけなら溜まった音の終わりの少し後。 */
@@ -377,12 +428,10 @@ final class DemuxFeed implements VideoFeed {
 
     /** 最初のフレーム（音声だけなら最初の音）が揃っていれば時刻を始める。 */
     private void startIfReady() {
-        if (started) return;
+        if (playback.started() || seekPending) return;
         AudioQueue q = audio;
         boolean ready = frames != null ? !frames.isEmpty() || videoDone : q != null && q.bufferedFrames() > 0 || audioDone;
-        if (!ready) return;
-        started = true;
-        startNanos = clock.nanos();
+        if (ready) playback.start();
     }
 
     @Override
@@ -402,7 +451,7 @@ final class DemuxFeed implements VideoFeed {
     @Override
     public boolean readFrame(int[] argb) {
         synchronized (lock) {
-            if (frames == null || closed) return false;
+            if (frames == null || closed || seekPending) return false;
             startIfReady();
             demand++; // 見せる拍ごとに復号のスレッドを起こす（遅れたフレームを捨てる判断も新しい時刻でさせる）
             lock.notifyAll();
@@ -434,22 +483,26 @@ final class DemuxFeed implements VideoFeed {
         AudioQueue q = audio;
         if (q == null) return 0;
         long now;
+        double speed;
+        int epoch;
         synchronized (lock) {
-            if (closed) return 0;
+            if (closed || seekPending) return 0;
             startIfReady();
-            if (!started) return 0;
-            now = mediaMicros();
             demand++;
             lock.notifyAll();
+            if (!playback.started() || playback.paused()) return 0;
+            now = mediaMicros();
+            speed = playback.speed();
+            epoch = seekEpoch;
         }
-        q.dropBefore(Math.floorDiv((now - LATE_AUDIO_MICROS) * q.rate(), 1_000_000L));
-        return q.read(dst, maxBytes, Math.floorDiv((now + LEAD_MICROS) * q.rate(), 1_000_000L));
+        return release.read(q, dst, maxBytes, now, speed, epoch);
     }
 
     @Override
     public void clearAudio() {
         AudioQueue q = audio;
         if (q != null) q.clear();
+        release.clear();
         synchronized (lock) {
             demand++;
             lock.notifyAll();
@@ -461,6 +514,59 @@ final class DemuxFeed implements VideoFeed {
         synchronized (lock) {
             this.loop = loop;
             lock.notifyAll();
+        }
+    }
+
+    @Override
+    public void setPaused(boolean paused) {
+        synchronized (lock) {
+            playback.setPaused(paused);
+            lock.notifyAll();
+        }
+    }
+
+    @Override
+    public void seek(long micros) {
+        synchronized (lock) {
+            long d = duration;
+            seekTarget = Math.max(0, d > 0 ? Math.min(micros, d) : micros);
+            seekPending = true;
+            playback.restartAt(seekTarget);
+            lastShown = Long.MIN_VALUE;
+            demand++;
+            lock.notifyAll();
+        }
+    }
+
+    @Override
+    public void setSpeed(double speed) {
+        synchronized (lock) {
+            playback.setSpeed(TimeStretch.clampSpeed(speed));
+        }
+    }
+
+    /** 今の再生の位置（流れの頭からの µs。繰り返しの回りの分を除く）。 */
+    @Override
+    public long positionMicros() {
+        synchronized (lock) {
+            long t = Math.max(0, mediaMicros()), pass = passLength, d = duration;
+            if (pass > 0) t = Math.floorMod(t, pass);
+            return d > 0 ? Math.min(t, d) : t;
+        }
+    }
+
+    @Override
+    public long durationMicros() {
+        return duration;
+    }
+
+    /** 繰り返さずに終わりまで見せ、音も渡し切った。 */
+    @Override
+    public boolean isEnded() {
+        synchronized (lock) {
+            AudioQueue q = audio;
+            return !loop && !seekPending && videoDone && audioDone && (frames == null || frames.isEmpty())
+                    && (q == null || q.bufferedFrames() == 0);
         }
     }
 

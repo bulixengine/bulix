@@ -188,6 +188,8 @@ public final class EngineSurface implements WebViewSurface {
             StandaloneHost view = new StandaloneHost(s.html(), s.width(), s.height(), fonts).images(images);
             if (s.i18n() != null) applyI18n(view);
             EngineSurface surface = new EngineSurface(view, f, gpuProvider, s.sink(), backend, s.width(), s.height(), s.devicePixelRatio(), images);
+            ImageProvider.Web web = images instanceof ImageProvider.Web x ? x : images instanceof OverrideImages o ? o.web() : null;
+            if (web != null) web.mediaControls(view.ui().interactionState().media()); // 要素の再生の操作（M6i ⑤）
             surface.translate = s.i18n() != null;
             if (s.manualTime()) {
                 surface.frameClock = new com.nishiyu.enderframelib.core.kernel.Clock.Manual(); // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
