@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class Win32WindowTest {
     @BeforeEach
     void windowsOnly() {
-        assumeTrue(Win32.available(), "64 ビットの Windows だけ");
+        assumeTrue(Win32Window.available(), "64 ビットの Windows だけ");
     }
 
     /** 届いた出来事を文字にして並べる（ポインタが窓の外に居ることによる「出た」は除く）。 */

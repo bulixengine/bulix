@@ -42,7 +42,7 @@ class Win32KeysTest {
 
     @Test
     void printableNamesComeFromTheKeyboardLayout() {
-        assumeTrue(Win32.available(), "Windows だけ");
+        assumeTrue(Win32Window.available(), "Windows だけ");
         var names = Win32Keys.printableNames();
         assertEquals("a", names.apply('A'), "英字は小文字");
         assertEquals("1", names.apply('1'));

@@ -23,7 +23,7 @@ class Win32HostTest {
 
     @BeforeEach
     void windowsOnly() {
-        assumeTrue(Win32.available(), "64 ビットの Windows だけ");
+        assumeTrue(Win32Window.available(), "64 ビットの Windows だけ");
     }
 
     @Test
