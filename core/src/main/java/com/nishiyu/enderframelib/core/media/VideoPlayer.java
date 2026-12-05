@@ -39,6 +39,7 @@ public final class VideoPlayer implements AutoCloseable {
     private volatile int height;
     private volatile boolean initialized;
     private volatile boolean failed;
+    private volatile boolean unsupported;
     private volatile boolean closed;
 
     /**
@@ -66,6 +67,9 @@ public final class VideoPlayer implements AutoCloseable {
         VideoFeed s;
         try {
             s = decoder.open(target(url));
+        } catch (UnsupportedVideoException e) {
+            unsupported = true; // 取得できたが、この環境では解けない形式
+            s = null;
         } catch (IOException | RuntimeException | LinkageError e) {
             s = null; // 取得・復号の失敗（ネイティブの復号器が読めないことを含む）は開けなかったのと同じ
         }
@@ -109,6 +113,11 @@ public final class VideoPlayer implements AutoCloseable {
 
     public boolean isFailed() {
         return failed;
+    }
+
+    /** 開けなかった理由が「この環境では解けない形式」（{@link UnsupportedVideoException}）。要素には「再生できない」の画を描く。 */
+    public boolean isUnsupported() {
+        return unsupported;
     }
 
     public boolean isClosed() {

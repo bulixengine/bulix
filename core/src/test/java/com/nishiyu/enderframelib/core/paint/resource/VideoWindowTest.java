@@ -141,6 +141,30 @@ class VideoWindowTest {
     }
 
     @Test
+    void formatTheEnvironmentCannotDecodeDrawsThePlaceholder() {
+        VideoSource unsupportedFormat = new VideoSource() {
+            @Override
+            public VideoFeed open(String src) throws java.io.IOException {
+                throw new com.nishiyu.enderframelib.core.media.UnsupportedVideoException("この OS に VP9 のデコーダが無い");
+            }
+
+            @Override
+            public boolean supported() {
+                return true;
+            }
+        };
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(unsupportedFormat, Runnable::run);
+        try {
+            ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.webm", Map.of()), 64, 32);
+            assertNotNull(img, "取得できたが解けない形式は、取得の失敗と分けて「再生できない」の画を描く（M6i ④）");
+            assertEquals(VideoPlaceholder.BACKGROUND, img.pixmap().get(0, 0));
+            assertFalse(web.hasAnimation(), "「再生できない」は動かない");
+        } finally {
+            web.close();
+        }
+    }
+
+    @Test
     void decoderThatCannotOpenDrawsNothing() {
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(CANNOT_OPEN, Runnable::run);
         try {

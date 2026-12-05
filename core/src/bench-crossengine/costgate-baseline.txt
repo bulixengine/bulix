@@ -32,7 +32,7 @@ surface_test.html scroll | allocBytes=10185 drawn=600 elements=123 items=463
 surface_test.html text | allocBytes=47179 drawn=600 elements=123 items=463
 animation_test.html hover | allocBytes=139300 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=63390 drawn=600 elements=229 items=919
-media_test.html text | allocBytes=61458 drawn=600 elements=332 items=1262 allocTol=25
+media_test.html text | allocBytes=59696 drawn=600 elements=331 items=1261 allocTol=25
 hud_test.html text | allocBytes=32876 drawn=600 elements=22 items=60
 item_block_test.html text | allocBytes=57422 drawn=600 elements=506 items=1968
 machine_ui.html scroll | allocBytes=1264 drawn=0 elements=22 items=64
@@ -41,7 +41,7 @@ guidebook text | allocBytes=24937 drawn=600 elements=119 items=523 allocTol=20
 voidwave.html open | allocBytes=9162454 drawn=600 elements=503 items=1707
 surface_test.html open | allocBytes=3239722 drawn=600 elements=123 items=463
 animation_test.html open | allocBytes=4891470 drawn=600 elements=229 items=914
-media_test.html open | allocBytes=5914910 drawn=600 elements=332 items=1257
+media_test.html open | allocBytes=5902483 drawn=600 elements=331 items=1256
 hud_test.html open | allocBytes=601598 drawn=600 elements=22 items=60 allocTol=8
 item_block_test.html open | allocBytes=7880932 drawn=600 elements=506 items=1963
 machine_ui.html open | allocBytes=655918 drawn=600 elements=22 items=64 allocTol=8
@@ -52,7 +52,7 @@ surface_test.html scroll cpu | allocBytes=110912 drawn=600 elements=123 items=46
 surface_test.html text cpu | allocBytes=173293 drawn=600 elements=123 items=463
 animation_test.html hover cpu | allocBytes=322219 drawn=600 elements=229 items=914
 animation_test.html text cpu | allocBytes=266629 drawn=600 elements=229 items=919
-media_test.html text cpu | allocBytes=157311 drawn=600 elements=332 items=1262
+media_test.html text cpu | allocBytes=158285 drawn=600 elements=331 items=1261
 hud_test.html text cpu | allocBytes=44526 drawn=600 elements=22 items=60
 item_block_test.html text cpu | allocBytes=161668 drawn=600 elements=506 items=1968
 machine_ui.html scroll cpu | allocBytes=1264 drawn=0 elements=22 items=64 allocTol=12

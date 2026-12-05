@@ -558,6 +558,26 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, ":core 系に JNA・ProcessBuilder・Runtime.exec・jdk.httpserver が戻った（動画の DLL・中継・yt-dlp は MOD の実装だけ。M6e）");
     }
 
+    /** MOD もエンジンのモジュールもネイティブのライブラリを同梱せず、MOD は HTTP のサーバーを持たない（動画は OS のデコーダ。M6i ④）。 */
+    @Test
+    void noModuleBundlesNativeLibrariesAndTheModRunsNoHttpServer() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String module : List.of("core", "core-gl", "core-vulkan", "core-glfw", "mod")) {
+            Path res = repoRoot().resolve(module + "/src/main/resources");
+            if (!Files.isDirectory(res)) continue;
+            try (var files = Files.walk(res)) {
+                files.filter(Files::isRegularFile).map(p -> res.relativize(p).toString().replace('\\', '/'))
+                        .filter(p -> p.matches("(?i).*\\.(dll|so|dylib|jnilib)(\\.\\d+)*$")).forEach(p -> bad.add(module + ": " + p));
+            }
+        }
+        for (Path f : RatchetSupport.javaFiles(repoRoot().resolve("mod/src/main/java"))) {
+            if (RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false).contains("com.sun.net.httpserver")) {
+                bad.add("mod: " + f.getFileName() + " が jdk.httpserver を使う");
+            }
+        }
+        assertEquals(List.of(), bad, "同梱のネイティブ・MOD の HTTP サーバーが戻った（動画は Java の分離器と OS のデコーダ。lunex_video.dll と中継は M6i ④ で消した）");
+    }
+
     @Test
     void nativeBridgeGuardCatchesEachForm() throws IOException {
         Path dir = Files.createTempDirectory("m6e-guard");

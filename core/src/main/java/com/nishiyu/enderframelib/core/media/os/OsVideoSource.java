@@ -1,15 +1,19 @@
 package com.nishiyu.enderframelib.core.media.os;
 
 import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.media.UnsupportedVideoException;
 import com.nishiyu.enderframelib.core.media.VideoFeed;
 import com.nishiyu.enderframelib.core.media.VideoSource;
 import com.nishiyu.enderframelib.core.media.demux.Demuxer;
 import com.nishiyu.enderframelib.core.media.demux.Demuxers;
 import com.nishiyu.enderframelib.core.media.demux.HttpByteSource;
+import com.nishiyu.enderframelib.core.media.demux.MediaFormatException;
 import com.nishiyu.enderframelib.core.media.demux.MediaReader;
+import com.nishiyu.enderframelib.core.media.demux.MediaTrack;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
  * Java の分離器と OS のデコーダで動画を流す復号の口（計画書 §3.8 M6i ③）。{@code src} を HTTP の範囲取得
@@ -23,6 +27,7 @@ public final class OsVideoSource implements VideoSource {
     private final NativeCall nativeCall;
     private final HttpByteSource.RangeStreamer http;
     private final Clock clock;
+    private final LongSupplier maxBytes;
 
     /**
      * @param nativeCall OS の関数を呼ぶ口
@@ -30,15 +35,31 @@ public final class OsVideoSource implements VideoSource {
      * @param clock      再生の時刻を進める時計（ビューの {@code Clock}）
      */
     public OsVideoSource(NativeCall nativeCall, HttpByteSource.RangeStreamer http, Clock clock) {
+        this(nativeCall, http, clock, () -> Long.MAX_VALUE);
+    }
+
+    /** @param maxBytes 1 本の動画で読む位置の上限（開くたびに読む。越えた先は終わりとして扱う） */
+    public OsVideoSource(NativeCall nativeCall, HttpByteSource.RangeStreamer http, Clock clock, LongSupplier maxBytes) {
         this.nativeCall = Objects.requireNonNull(nativeCall);
         this.http = Objects.requireNonNull(http);
         this.clock = Objects.requireNonNull(clock);
+        this.maxBytes = Objects.requireNonNull(maxBytes);
     }
 
+    /** 入れ物の形式が分からない・どのトラックもこの OS で解けなければ {@link UnsupportedVideoException}（取得の失敗と分ける）。 */
     @Override
     public VideoFeed open(String src) throws IOException {
-        Demuxer demux = Demuxers.open(new MediaReader(new HttpByteSource(src, http), CHUNK_BYTES, CHUNKS));
-        return DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
+        Demuxer demux;
+        try {
+            demux = Demuxers.open(new MediaReader(new HttpByteSource(src, http, maxBytes.getAsLong()), CHUNK_BYTES, CHUNKS));
+        } catch (MediaFormatException e) {
+            throw new UnsupportedVideoException("解けない入れ物: " + e.getMessage(), e);
+        }
+        StringBuilder codecs = new StringBuilder();
+        for (MediaTrack t : demux.tracks()) codecs.append(codecs.isEmpty() ? "" : "・").append(t.codec());
+        VideoFeed feed = DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
+        if (feed == null) throw new UnsupportedVideoException("この環境の OS のデコーダで解けない形式: " + codecs);
+        return feed;
     }
 
     @Override

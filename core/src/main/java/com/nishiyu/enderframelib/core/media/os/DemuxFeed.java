@@ -16,9 +16,13 @@ import java.nio.ByteBuffer;
  * {@link PacketQueue} へ先読みし、映像と音声の復号器（{@link TrackDecoder}。開く・使う・閉じるのはこのスレッド）へ渡して、
  * 映像は ARGB にして {@link FrameRing} へ、音声は {@link AudioQueue} へ入れる。
  *
- * <p><b>同期</b>: 再生の時刻は注入された {@link Clock} で進め、最初のフレームが揃って初めて読まれたときを 0 にする。映像はその時刻までの
- * 最後のフレームを見せ、音声はその時刻より {@link #LEAD_MICROS} 先までだけを渡す（ホストの音の列の深さがこの分になり、渡した音は
- * ほぼ時刻どおりに鳴る）。復号が追いつかずフレームが尽きたら、最後に見せたフレームの {@link #STALL_MICROS} 後で時刻を止めて待つ。
+ * <p><b>同期</b>: 再生の時刻は注入された {@link Clock} で進め、最初のフレームが揃って初めて読まれたときを 0 にする。映像はその時刻の
+ * フレームの間隔の半分先までで最後のフレームを見せる（読む拍がフレームの時刻の直前に来ても 1 拍待たせず、次の拍で 2 枚を外して 1 枚を
+ * 飛ばさない）。音声はその時刻より {@link #LEAD_MICROS} 先までだけを渡す。ホストは渡された音を続けて鳴らすので、時刻 0 に鳴らし始めた音は
+ * 以後も時刻どおりに鳴り、先に渡す分はホストの音の列の深さになる（描画の拍の乱れ〈Minecraft の数十 ms の引っかかり〉で列を空にしない量）。
+ * 読まれないまま {@link #LATE_AUDIO_MICROS} 遅れた音は捨てて合わせ直す。
+ * 復号が追いつかずフレームが尽きたら、最後に見せたフレームの 1 フレームの間隔の後で時刻を止めて待つ（音声だけなら溜まった音の終わりの
+ * {@link #STALL_MICROS} 後）。
  * 遅れたフレームは色を変換せずに捨てて追いつく。{@code loop} のときは終わりで同じ流れの頭へ戻り、時刻は長さの分だけ足して続ける。
  */
 final class DemuxFeed implements VideoFeed {
@@ -28,7 +32,7 @@ final class DemuxFeed implements VideoFeed {
         TrackDecoder open(MediaTrack track) throws IOException;
     }
 
-    static final long LEAD_MICROS = 60_000, STALL_MICROS = 100_000, LATE_AUDIO_MICROS = 200_000;
+    static final long LEAD_MICROS = 200_000, STALL_MICROS = 100_000, LATE_AUDIO_MICROS = 200_000;
     private static final int VIDEO_SLOTS = 4, PACKETS = 512, LOW_VIDEO = 8, LOW_AUDIO = 16;
     private static final long MAX_QUEUED_BYTES = 16L << 20, IDLE_WAIT_MS = 20;
 
@@ -49,7 +53,9 @@ final class DemuxFeed implements VideoFeed {
     private YuvToArgb.Matrix yuvMatrix;
     private boolean yuvFullRange;
     private boolean eof, videoDrained, audioDrained, videoPending;
-    private long offsetMicros, endMicros, videoFrameMicros = 33_333;
+    private long offsetMicros, endMicros;
+    /** 映像の包みの長さ（復号のスレッドが書き、見せる側が読む）。 */
+    private volatile long videoFrameMicros = 33_333;
 
     // lock で守る
     private int width, height;
@@ -358,11 +364,11 @@ final class DemuxFeed implements VideoFeed {
         return t;
     }
 
-    /** 時刻を止める上限: 映像が尽きたら最後に見せたフレームの少し後、音声だけなら溜まった音の終わりの少し後。 */
+    /** 時刻を止める上限: 映像が尽きたら最後に見せたフレームの 1 間隔後（次のフレームだけが見せる範囲に入る）、音声だけなら溜まった音の終わりの少し後。 */
     private long holdLimit() {
         if (frames != null) {
             if (!frames.isEmpty() || videoDone || lastShown == Long.MIN_VALUE) return Long.MAX_VALUE;
-            return lastShown + STALL_MICROS;
+            return lastShown + videoFrameMicros;
         }
         AudioQueue q = audio;
         if (q == null || audioDone || q.bufferedFrames() > 0 || q.endSample() == Long.MIN_VALUE) return Long.MAX_VALUE;
@@ -400,7 +406,7 @@ final class DemuxFeed implements VideoFeed {
             startIfReady();
             demand++; // 見せる拍ごとに復号のスレッドを起こす（遅れたフレームを捨てる判断も新しい時刻でさせる）
             lock.notifyAll();
-            if (!frames.present(mediaMicros(), argb, shown)) return false;
+            if (!frames.present(mediaMicros() + videoFrameMicros / 2, argb, shown)) return false;
             lastShown = shown[0];
             return true;
         }

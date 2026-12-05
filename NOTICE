@@ -20,18 +20,7 @@ META-INF/LICENSE-APACHE-2.0.txt (Apache-2.0), and META-INF/NOTICE.
 Third-party components
 --------------------------------------------------------------------------
 
-1. lunex_video (bundled binary)
-
-   File: mod/src/main/resources/assets/enderframelib/natives/lunex_video.dll
-   A native video decoding library, shipped inside the mod jar and
-   extracted at runtime by client/renderer/WebMediaManager.
-
-   This is a prebuilt binary and is NOT covered by the Apache-2.0 or MIT
-   grants above. It is redistributed as a separate work; its own license terms
-   apply to it. If you redistribute EnderFrameLib, carry this notice
-   with it.
-
-2. yt-dlp (downloaded on demand, not bundled)
+1. yt-dlp (downloaded on demand, not bundled)
 
    Project: https://github.com/yt-dlp/yt-dlp
    License: The Unlicense (public domain dedication)
@@ -49,14 +38,16 @@ Third-party components
    yt-dlp is released into the public domain under The Unlicense. See
    https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE for the text.
 
-3. Java Native Access (JNA)
+2. Java Native Access (JNA)
 
-   Coordinates: net.java.dev.jna:jna, net.java.dev.jna:jna-platform
+   Coordinates: net.java.dev.jna:jna
    License: dual-licensed under LGPL-2.1-or-later and Apache-2.0.
-   Used to call into lunex_video. Resolved as an ordinary Maven
-   dependency; not redistributed inside this repository.
+   Used by the :mod to call the operating system's media decoders (Media
+   Foundation on Windows, GStreamer on Linux). Minecraft ships JNA; it is
+   resolved as an ordinary Maven dependency and not redistributed inside
+   this repository. No native library is bundled with EnderFrameLib.
 
-4. NeoForge MDK template files
+3. NeoForge MDK template files
 
    File: TEMPLATE_LICENSE.txt
    License: MIT, Copyright (c) 2023 NeoForged project
@@ -64,7 +55,7 @@ Third-party components
    from (gradle wrapper, build scaffolding), not to EnderFrameLib's own
    source.
 
-5. Minecraft mapping names
+4. Minecraft mapping names
 
    Method and field names come from Mojang's official mappings via
    Parchment. Those names are covered by Mojang's own mapping license;

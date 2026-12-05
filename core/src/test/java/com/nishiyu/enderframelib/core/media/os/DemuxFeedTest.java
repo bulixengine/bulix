@@ -38,15 +38,16 @@ class DemuxFeedTest {
             List<Integer> shown = new ArrayList<>();
             long released = 0;
             feed.awaitIdle();
-            feed.readFrame(argb); // 時刻 0 を決める（フレームの境に乗らないよう、以後は半拍ずらして見る）
-            clock.advanceNanos(STEP / 2);
+            feed.readFrame(argb); // 時刻 0 を決める（フレームの境に乗らないよう、以後は 1/4 拍ずらして見る）
+            clock.advanceNanos(STEP / 4);
+            long slack = videoFrameMicros(file) / 2; // フレームの間隔の半分先までのフレームを見せる
             shown.add(0);
             for (int step = 0; step <= 75; step++) {
                 feed.awaitIdle();
-                long t = (step * STEP + STEP / 2) / 1000;
+                long t = (step * STEP + STEP / 4) / 1000;
                 if (feed.readFrame(argb)) {
                     shown.add((argb[0] & 0xFF) / 8);
-                    assertEquals(Math.min(29, t * 15 / 1_000_000), (argb[0] & 0xFF) / 8, file + " の " + t + " µs のフレーム");
+                    assertEquals(Math.min(29, (t + slack) * 15 / 1_000_000), (argb[0] & 0xFF) / 8, file + " の " + t + " µs のフレーム");
                     assertEquals(argb[0], argb[argb.length - 1]);
                 }
                 for (int n; (n = feed.readAudio(buf, buf.capacity())) > 0; ) {
@@ -57,7 +58,7 @@ class DemuxFeedTest {
                     released += n / 4;
                 }
                 long due = (t + DemuxFeed.LEAD_MICROS) * rate / 1_000_000;
-                if (t < 1_900_000) assertEquals(due, released, file + " の " + t + " µs までに渡す音");
+                if (t + DemuxFeed.LEAD_MICROS < 1_950_000) assertEquals(due, released, file + " の " + t + " µs までに渡す音");
                 clock.advanceNanos(STEP);
             }
             assertEquals(30, shown.size(), file + " は全てのフレームを 1 度ずつ見せる: " + shown);
@@ -112,7 +113,9 @@ class DemuxFeedTest {
         assertEquals(2, wraps, "5.5 秒で 2 度頭へ戻る: " + shown);
         assertTrue(shown.size() >= 80, "繰り返しても全てのフレームを見せる: " + shown.size());
         assertTrue(decoders.stream().allMatch(d -> d.flushes == 2), "戻るたびに復号器を空にする");
-        assertTrue(Math.abs(released - 5.5 * 48000) < 48000 * 0.1, "音も続く: " + released);
+        // 最後に読んだのは 164 拍目: その時刻の LEAD 先までが渡る
+        double due = (164.0 / 30 + DemuxFeed.LEAD_MICROS / 1e6) * 48000;
+        assertTrue(Math.abs(released - due) < 48000 * 0.02, "音も続く: " + released + "（期待 " + due + "）");
     }
 
     @Test
@@ -135,6 +138,15 @@ class DemuxFeedTest {
         DemuxFeed feed = DemuxFeed.open(Demuxers.open(MediaReader.of(bytes(file))), t -> new FakeDecoder(t, t.video() ? gate : pts -> true), clock);
         assertNotNull(feed, file);
         return feed;
+    }
+
+    /** 管が見せるときの余裕の元: 映像の包みの長さ（長さの無い包みなら既定の 33,333 µs）。 */
+    private static long videoFrameMicros(String file) throws IOException {
+        var demux = Demuxers.open(MediaReader.of(bytes(file)));
+        var video = demux.tracks().stream().filter(t -> t.video()).findFirst().orElseThrow();
+        var p = new com.nishiyu.enderframelib.core.media.demux.MediaPacket();
+        while (demux.next(p)) if (p.track() == video.id() && p.duration() > 0) return video.toMicros(p.duration());
+        return 33_333;
     }
 
     static byte[] bytes(String resource) throws IOException {

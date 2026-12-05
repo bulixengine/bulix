@@ -20,12 +20,19 @@ public final class HttpByteSource implements ByteSource {
 
     private final String url;
     private final RangeStreamer streamer;
+    private final long maxBytes;
     private long length = UNKNOWN;
     private boolean rangesIgnored;
 
     public HttpByteSource(String url, RangeStreamer streamer) {
+        this(url, streamer, Long.MAX_VALUE);
+    }
+
+    /** @param maxBytes 読む位置の上限（先頭からのバイト数。越えた先は終わりとして扱う。ホストの設定の上限） */
+    public HttpByteSource(String url, RangeStreamer streamer, long maxBytes) {
         this.url = url;
         this.streamer = streamer;
+        this.maxBytes = maxBytes;
     }
 
     @Override
@@ -41,21 +48,22 @@ public final class HttpByteSource implements ByteSource {
     @Override
     public int read(long pos, byte[] dst, int off, int len) throws IOException {
         if (pos < 0 || len <= 0) throw new IllegalArgumentException("pos " + pos + " len " + len);
-        if (length != UNKNOWN && pos >= length) return -1;
+        if (length != UNKNOWN && pos >= length || pos >= maxBytes) return -1;
+        int want = (int) Math.min(len, maxBytes - pos);
         int[] got = {-1};
-        streamer.streamRange(url, pos + len, "bytes=" + pos + "-" + (pos + len - 1), (head, body) -> {
+        streamer.streamRange(url, pos + want, "bytes=" + pos + "-" + (pos + want - 1), (head, body) -> {
             switch (head.status()) {
                 case 206 -> {
                     long[] range = parseContentRange(head.contentRange());
                     if (range == null || range[0] != pos) throw new IOException("Content-Range が要求と違う: " + head.contentRange());
                     if (range[2] >= 0) length = range[2];
-                    got[0] = readUpTo(body, dst, off, (int) Math.min(len, range[1] - range[0] + 1));
+                    got[0] = readUpTo(body, dst, off, (int) Math.min(want, range[1] - range[0] + 1));
                 }
                 case 200 -> {
                     rangesIgnored = true;
                     if (head.contentLength() >= 0) length = head.contentLength();
                     body.skipNBytes(Math.min(pos, length == UNKNOWN ? pos : length));
-                    got[0] = readUpTo(body, dst, off, len);
+                    got[0] = readUpTo(body, dst, off, want);
                 }
                 case 416 -> {
                     long[] range = parseContentRange(head.contentRange());

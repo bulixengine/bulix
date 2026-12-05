@@ -54,7 +54,16 @@ class OsVideoSourceTest {
         feed.close();
         assertTrue(frames >= 80, "5.5 秒で 3 回り目まで見せる: " + frames);
         long samples = audio.stream().mapToLong(a -> a.length).sum() / Math.max(1, feed.audioChannels());
-        assertTrue(Math.abs(samples - 5.5 * feed.audioSampleRate()) < feed.audioSampleRate() * 0.1, "音も続く: " + samples);
+        double due = (164.0 / 30 + DemuxFeed.LEAD_MICROS / 1e6) * feed.audioSampleRate(); // 最後に読んだ拍の LEAD 先まで
+        assertTrue(Math.abs(samples - due) < feed.audioSampleRate() * 0.05, "音も続く: " + samples + "（期待 " + due + "）");
+    }
+
+    @Test
+    void unknownContainersAreUnsupportedNotFailures() {
+        byte[] page = "<!DOCTYPE html><html><body>not a video</body></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var source = new OsVideoSource(new JnaTestCall(), server(page), new Clock.Manual());
+        org.junit.jupiter.api.Assertions.assertThrows(com.nishiyu.enderframelib.core.media.UnsupportedVideoException.class,
+                () -> source.open("https://example.test/page.html"), "動画でない応答は「この環境では再生できない」（取得の失敗と分ける）");
     }
 
     /** 1/30 秒ずつ時計を進め、見せたフレームの数を返す。渡された音を {@code audio} へ足す（1 つの続いた塊として）。 */
