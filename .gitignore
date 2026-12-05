@@ -44,4 +44,3 @@ hs_err_pid*.log
 /.gemini/
 /.claude/
 /CLAUDE.md
-/core/src/bench-crossengine/px27/

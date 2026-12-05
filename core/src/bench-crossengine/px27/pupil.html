@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0;font:16px sans-serif;background:#fff}
+#eye{position:absolute;left:60px;top:40px;width:280px;height:180px;border-radius:50%;background:#f4f1ea;border:2px solid #333;overflow:hidden}
+#iris{position:absolute;left:80px;top:30px;width:120px;height:120px;border-radius:50%;background:#4a7}
+#dil{position:absolute;left:30px;top:30px;width:60px;height:60px;transition:transform 400ms ease}
+#eye:hover #dil{transform:scale(1.2)}
+#pupil{width:60px;height:60px;border-radius:50%;background:#111}
+#pupil.react{animation:reflex 1000ms ease-out}
+@keyframes reflex{0%{transform:scale(1)}15%{transform:scale(.5)}100%{transform:scale(1)}}
+#lid{position:absolute;left:0;top:0;width:280px;height:180px;background:#c96;transform:scaleY(0);transform-origin:top;animation:blink 2s infinite}
+@keyframes blink{0%,94%{transform:scaleY(0)}97%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+#light{position:absolute;left:60px;top:250px;width:120px;height:40px}
+#log{position:absolute;left:420px;top:40px;width:300px;height:200px;overflow:auto;border:1px solid #888}
+#log div{height:40px;border-bottom:1px solid #ccc}
+</style>
+<script>
+// 瞳孔の頁（PX/27 の中心の例と評価の頁。:core 側の同じ頁は testFixtures の PupilScenario）。
+// ?v= で版を選ぶ: base・layout（目を 4px 下げる）・motion（縮む区間 150 → 400 ms）・text（ボタンの文字）・refactor（見た目を変えずに CSS を書き換える）・
+// latency+N（反射の遅れ 200 → 200+N ms）・constrict+N（縮む区間 150 → 150+N ms）・race（光を消しても待っている反射を取り消さない）・
+// hold（動きを止めるボタン〔WCAG 2.2.2〕: 押すと目に held が付き、瞳孔の反射と瞬きを animation-play-state: paused で止める。もう一度押すと続ける）・
+// holdbug（hold の、止める規則から瞳孔が抜けた版）。?font は環境変数 PX_FONT の書体を全部の文字に使う
+const Q=new URLSearchParams(location.search), VARIANT=Q.get('v')||'base';
+let LATENCY=200, CONSTRICT=150;
+{const m=VARIANT.match(/^(latency|constrict)\+(\d+)$/);if(m){if(m[1]==='latency')LATENCY+=+m[2];else CONSTRICT+=+m[2];}}
+if(VARIANT==='motion')CONSTRICT=400;
+if (location.search.includes('font')) document.write('<style>@font-face{font-family:TestFont;src:url(/font.ttf)}*{font-family:TestFont !important}</style>');
+if(CONSTRICT!==150)document.write('<style>@keyframes reflex{0%{transform:scale(1)}'+(CONSTRICT/10)+'%{transform:scale(.5)}100%{transform:scale(1)}}</style>');
+document.write({layout:'<style>#eye{top:44px}</style>',refactor:'<style>#light{left:0;margin-left:60px}</style>'}[VARIANT]||'');
+if(VARIANT==='hold'||VARIANT==='holdbug')document.write('<style>#hold{position:absolute;left:200px;top:250px;width:120px;height:40px}'
+  +(VARIANT==='hold'?'#eye.held #pupil,#eye.held #lid':'#eye.held #lid')+'{animation-play-state:paused}</style>');
+</script>
+</head><body>
+<div id="eye"><div id="iris"><div id="dil"><div id="pupil"></div></div></div><div id="lid"></div></div>
+<button id="light">Light</button>
+<script>if(VARIANT==='hold'||VARIANT==='holdbug')document.write('<button id="hold">Pause</button>');</script>
+<div id="log"></div>
+<script>
+const log=document.getElementById('log');for(let i=0;i<40;i++){const d=document.createElement('div');d.textContent='event '+i;log.appendChild(d);}
+if(VARIANT==='text')document.getElementById('light').textContent='Lamp';
+const D0=Date.now();
+const pupil=document.getElementById('pupil'), iris=document.getElementById('iris');
+// 光（押すたびに点く・消える）: 点けると反射の遅れのあとに瞳孔が縮んで戻り、目はボタンの方へ向く（rAF で毎フレーム 20% ずつ近づける）。
+// 消すと目は正面へ戻り、待っている反射は取り消され（race の版は取り消し忘れる）、途中の反射は止まる
+let gx=0,gy=0,tx=0,ty=0,on=false,timer=0;
+document.getElementById('light').addEventListener('click',()=>{on=!on;
+  if(on){tx=-30;ty=15;timer=setTimeout(()=>pupil.className='react',LATENCY);}
+  else{tx=0;ty=0;if(VARIANT!=='race')clearTimeout(timer);pupil.className='';}});
+{const hold=document.getElementById('hold'),eye=document.getElementById('eye');if(hold)hold.addEventListener('click',()=>eye.classList.toggle('held'));}
+(function loop(){gx+=(tx-gx)*0.2;gy+=(ty-gy)*0.2;iris.style.transform='translate('+gx.toFixed(2)+'px,'+gy.toFixed(2)+'px)';requestAnimationFrame(loop);})();
+window.__probe=()=>{const cs=e=>getComputedStyle(document.getElementById(e));return {
+  pupil:cs('pupil').transform, dil:cs('dil').transform, iris:iris.style.transform, lid:cs('lid').transform,
+  scroll:log.scrollTop, perf:+performance.now().toFixed(1), date:Date.now()-D0};};
+</script>
+</body></html>

@@ -1,0 +1,2 @@
+/* motion・clock の型: 回り続けるキーフレームも隠す（animations: 'allow' では位相が撮るたびに違う） */
+#bar, #spin { visibility: hidden; }
