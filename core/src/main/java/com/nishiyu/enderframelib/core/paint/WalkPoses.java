@@ -52,8 +52,7 @@ final class WalkPoses {
         this.seq = 0;
         offsetOf.clear();
         if (offsets == null || offsets.isEmpty()) return;
-        if (offsets.isImmutable()) collectOffsets(offsets);
-        else synchronized (offsets) { collectOffsets(offsets); }
+        collectOffsets(offsets); // 不変の表（M3f-6）
     }
 
     void end() {

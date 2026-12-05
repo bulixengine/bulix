@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.core.paint.StyleMotion;
 import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
-import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshots;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
@@ -57,8 +56,10 @@ public final class EngineView implements AutoCloseable {
 
     private final String sessionId;
     private final ViewHost host;
-    /** 利用者の描画上の平行移動（C6。MOD のデスクトップの要素の外形）。スクロールの中身の移動は走査器が動的な値から足す（M3b-4.24b）。 */
-    private final PaintOffsets userPaintOffsets = new PaintOffsets();
+    /** 利用者の描画上の平行移動（C6。MOD のデスクトップの要素の外形。不変の表で、変えるたびに差し替える。M3f-6）。 */
+    private volatile PaintOffsets userPaintOffsets = PaintOffsets.EMPTY;
+    /** 論理の側が最後に確定したフレーム（{@link #commitFrame}。M3f-6）。描画の側はどのスレッドからでもこれだけを読む。 */
+    private volatile RenderFrame committed;
     /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
     private volatile int paintVersion;
     Document document;
@@ -86,7 +87,6 @@ public final class EngineView implements AutoCloseable {
     private Clock clock = Clock.SYSTEM;
 
     private final InputSessionState inputState = new InputSessionState();
-    /** このビューの項目（背景・枠線・文字）の色の補間の状態（節ごと。M3b-4b-2）。描画の側が書き、{@link #paintSource()} で渡す（M4-2a）。 */
     /**
      * 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）のただ 1 つの表（M3d-6）: スタイルの解決の段が残した変化の記録を引き取り、
      * 節ごとの不変の曲線を作る。描画・当たり判定・CSSOM は property tree の動いている値から曲線を引く。
@@ -108,10 +108,7 @@ public final class EngineView implements AutoCloseable {
     private Object cachedDynRoot;
     private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
-    private SceneSource cachedSource;
-    private UiHitSupport hitSupport;
-    /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先。ホストが画像の読み方を差し込む。 */
-    private volatile AlphaMaskProvider alphaMaskProvider;
+    private final UiHitSupport hits = new UiHitSupport(interactionState);
     /** CSSOM View のレイアウト結果の読み口（文書が生きている間に作る）。 */
     private BoxLayoutQuery boxLayoutQuery;
 
@@ -198,7 +195,7 @@ public final class EngineView implements AutoCloseable {
         long now = nowMs();
         takeStyleChanges(now);
         MotionFrame motion = styleMotion.advance(s.root, now);
-        PaintOffsets offsets = userPaintOffsets.snapshot();
+        PaintOffsets offsets = userPaintOffsets;
         if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
             // 変形の木（M3d-4・M3d-5）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（M3d-7）
             cachedTransform = cachedTransform != null && motion == cachedMotion ? cachedTransform.at(now, offsets)
@@ -211,31 +208,30 @@ public final class EngineView implements AutoCloseable {
         return cachedDynState;
     }
 
-    /** 直近のシーンと今の動的な値・組み方の入力（M3b-4b-4a。描画器が列を組み、描き直す範囲と保持層を求める）。無ければ null。 */
-    public SceneSource paintSource() {
-        DisplayScene s = v3.scene();
-        if (s == null) return null;
-        SceneSource c = cachedSource;
-        Scene3DSnapshots worlds3d = scene3d.snapshots(s); // 3D ワールドの不変の写し（M4-5b。変わったワールドだけ作り直す）
-        if (c == null || c.scene() != s || c.properties() != propertyTrees() || c.userOffsetsVersion() != userPaintOffsets.version()
-                || c.keyframes() != v3.keyframes() || Float.compare(c.devicePixelRatio(), v3.devicePixelRatio()) != 0 || c.scene3d() != worlds3d) {
-            c = cachedSource = new SceneSource(s, propertyTrees(), userPaintOffsets.version(), v3.keyframes(), v3.devicePixelRatio(),
-                    worlds3d);
-        }
-        return c;
-    }
-
     /**
      * ビューのフレームの値（M3b-4c-2b-1）: 直近のシーンと動的な値・描画上の平行移動・ホストの重ね描き {@code overlays}（無ければ null）・
      * 描かない節 {@code exclude}（無ければ null）を、時刻 {@code nowMs} の 1 フレームにまとめる。
      *
-     * <p>論理と描画の境界（M4-5a）: これが描画の側へ渡す唯一の値で、中身は全て不変（シーン・スクロール量の写し・平行移動の写し・重ね描き）。
-     * 読むだけで、ホストの論理（描画キューの消化・テンプレート変数の更新）は走らせない。論理の側はこの前に済ませておく
-     * （{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
+     * <p>論理と描画の境界（M4-5a）: これが描画の側へ渡す唯一の値で、中身は全て不変（シーン・property tree・平行移動の表・3D の写し・重ね描き）。
+     * 組むたびに新しい値で、前のフレームと照らさない（M3f-6 で、前の組と 7 欄を比べて使い回す {@code paintSource} を消した）。論理の側の口で、
+     * 論理の側はこの前に済ませておく（{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
      */
     public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
-        return new RenderFrame(overlays, userPaintOffsets.snapshot(), paintSource(), exclude, nowMs);
+        DisplayScene s = v3.scene();
+        SceneSource source = s == null ? null
+                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
+        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs);
     }
+
+    /** フレームを組んで確定し、このビューの欄 1 つで公開する（M3f-6。§3.5c ①。描画の側は {@link #committedFrame} を読むだけ）。論理の側の口。 */
+    public RenderFrame commitFrame(DrawOps overlays, ExcludedNodes exclude, long nowMs) {
+        RenderFrame f = renderFrame(overlays, exclude, nowMs);
+        committed = f;
+        return f;
+    }
+
+    /** 最後に確定したフレーム（まだ無ければ null）。どのスレッドからでも読める（M3f-6）。 */
+    public RenderFrame committedFrame() { return committed; }
 
     /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。読むだけ（M4-5a）。 */
     public List<SceneVideo> videos() {
@@ -247,35 +243,37 @@ public final class EngineView implements AutoCloseable {
         return v3.scene() != null;
     }
 
-    /** 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の写し）。シーンの位置に変形とともに足す。 */
-    public PaintOffsets paintOffsets() { return userPaintOffsets.snapshot(); }
+    /** 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の表）。シーンの位置に変形とともに足す。 */
+    public PaintOffsets paintOffsets() { return userPaintOffsets; }
 
     /** 描く絵が変わり得た回数。ホストは前と同じなら描かなくてよい。 */
     public int paintVersion() { return paintVersion; }
 
     /** 要素を描画の上だけで平行移動する（レイアウトもシーンも変えない。移動量は {@link PaintOffsets} に記録する）。 */
     public void setPaintOffset(String elementId, float dx, float dy) {
-        if (userPaintOffsets.set(elementId, dx, dy)) paintVersion++;
+        PaintOffsets o = userPaintOffsets;
+        boolean moved = o.dx(elementId) != dx || o.dy(elementId) != dy; // 新しく (0, 0) で載せるだけなら絵は変わらない（カリングだけ切る）
+        userPaintOffsets = o.with(elementId, dx, dy);
+        if (moved) paintVersion++;
     }
 
     public void clearPaintOffset(String elementId) {
-        if (userPaintOffsets.clear(elementId)) paintVersion++;
+        PaintOffsets o = userPaintOffsets;
+        boolean moved = o.dx(elementId) != 0f || o.dy(elementId) != 0f;
+        userPaintOffsets = o.without(elementId);
+        if (moved) paintVersion++;
     }
 
     // ------------------------------------------------------------------
     // 問い合わせ
     // ------------------------------------------------------------------
 
-    public void alphaMaskProvider(AlphaMaskProvider provider) { this.alphaMaskProvider = provider; }
+    /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先。ホストが画像の読み方を差し込む。 */
+    public void alphaMaskProvider(AlphaMaskProvider provider) { hits.alphaMasks(provider); }
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
     public SceneHitTest.Context hitTestContext() {
-        return hits().context(propertyTrees(), alphaMaskProvider, document);
-    }
-
-    private UiHitSupport hits() {
-        if (hitSupport == null) hitSupport = new UiHitSupport(interactionState, userPaintOffsets);
-        return hitSupport;
+        return hits.context(propertyTrees(), userPaintOffsets.isEmpty(), document);
     }
 
     public SceneHit hitTest(double pixelX, double pixelY) {
@@ -584,12 +582,13 @@ public final class EngineView implements AutoCloseable {
     /** 文書と、文書に属する状態（シーン・対話状態・補間・タイマー・3D・バインディング・入力の途中経過）を全て捨て、ホストへ知らせる。 */
     @Override
     public void close() {
-        userPaintOffsets.clearAll();
+        userPaintOffsets = PaintOffsets.EMPTY;
+        committed = null;
+        hits.forget();
         paintVersion++;
         if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);
         document = null;
         v3.reset();
-        cachedSource = null;
         env.clear();
         interactionState.clear();
         requests.clear();

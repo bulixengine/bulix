@@ -17,7 +17,6 @@ common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ
 common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 common/LocalEnvironment.java#clearCustomVariables | SETUP | テストが状態を作る・後始末する口
 common/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
-common/StandaloneHost.java#frameSnapshot | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/UiDocumentCompiler.java#layoutDocument | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
@@ -77,7 +76,6 @@ core/paint/gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を�
 core/paint/gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
 core/paint/gl/LwjglGlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
-core/paint/model/PaintOffsets.java#setIfActive | SETUP | テストの道具（TestItems）が平行移動の表を作る
 core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
 core/paint/resource/ImageProvider.java#remembers | PROBE | テストが観測する診断・数・中身

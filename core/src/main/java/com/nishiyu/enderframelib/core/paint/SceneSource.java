@@ -12,16 +12,17 @@ import java.util.Map;
  * 描き直す範囲（{@link SceneDamage}）を求め、走査器（{@link SceneWalker}）が描くときにシーンをたどる（M3b-4.24b。保持層にできるスクロール
  * コンテナの中身は、たどりの入れ子で決まる）。
  *
- * @param scene              シーン
- * @param properties         このフレームの property tree（今はスクロールの木: スクロール量とビューポート）
- * @param userOffsetsVersion 利用者の描画上の平行移動（{@code EngineView#setPaintOffset}）の版。変わったフレームは全面を描き直す
- * @param keyframes          シーンを組んだ文書のキーフレーム（列を組むときにアニメーションを引く。同じ実体なら組み方は同じ）
- * @param devicePixelRatio   シーンを組んだ装置の画素比
- * @param scene3d            このフレームの 3D ワールドの不変の写し（M4-5b。描画器は {@code <scene-3d>} の項目をこれから描く。以前はホストが渡す
- *                           ライブのワールドの引き当てを読んでいた）
+ * <p>論理の側がフレームを確定するたびに作る値で（M3f-6）、前のフレームの組と照らして使い回さない。読み手は中の値を {@code ==} で比べる。
+ * 利用者の平行移動は {@link RenderFrame#offsets} の不変の表で渡す（M3f-6 で版の数の欄を消した）。</p>
+ *
+ * @param scene            シーン
+ * @param properties       このフレームの property tree（スクロールの木・変形の木）
+ * @param keyframes        シーンを組んだ文書のキーフレーム（列を組むときにアニメーションを引く。同じ実体なら組み方は同じ）
+ * @param devicePixelRatio シーンを組んだ装置の画素比
+ * @param scene3d          このフレームの 3D ワールドの不変の写し（M4-5b。描画器は {@code <scene-3d>} の項目をこれから描く）
  */
-public record SceneSource(DisplayScene scene, PropertyTrees properties, int userOffsetsVersion,
-                          Map<String, Keyframes> keyframes, float devicePixelRatio, Scene3DSnapshots scene3d) {
+public record SceneSource(DisplayScene scene, PropertyTrees properties, Map<String, Keyframes> keyframes, float devicePixelRatio,
+                          Scene3DSnapshots scene3d) {
     public SceneSource {
         java.util.Objects.requireNonNull(scene, "scene");
         java.util.Objects.requireNonNull(properties, "properties");
@@ -30,8 +31,7 @@ public record SceneSource(DisplayScene scene, PropertyTrees properties, int user
     }
 
     /** 3D ワールドの無いフレーム。 */
-    public SceneSource(DisplayScene scene, PropertyTrees properties, int userOffsetsVersion, Map<String, Keyframes> keyframes,
-                       float devicePixelRatio) {
-        this(scene, properties, userOffsetsVersion, keyframes, devicePixelRatio, Scene3DSnapshots.EMPTY);
+    public SceneSource(DisplayScene scene, PropertyTrees properties, Map<String, Keyframes> keyframes, float devicePixelRatio) {
+        this(scene, properties, keyframes, devicePixelRatio, Scene3DSnapshots.EMPTY);
     }
 }

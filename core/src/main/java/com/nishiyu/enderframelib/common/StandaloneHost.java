@@ -1,35 +1,40 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.EngineContext;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.paint.OverlayOps;
-import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
 import com.nishiyu.enderframelib.core.paint.software.AlphaMasks;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
  * Minecraft なしで HTML/CSS を「生きた画面」として動かす窓のホスト（M4-4b。以前の {@code StandaloneView}）。1 画面の核 {@link EngineView}
  * と入力の部品 {@link UiInput} を持ち、ここが持つのは表示領域の大きさ・クリップボードの接続・描画ループだけ。窓の入力
  * （{@link #mouseMove} / {@link #mouseButton} / {@link #scroll} / {@link #keyDown} / {@link #charTyped} ほか）は、窓の座標を CSS px
- * （文書の左上が原点）にして入力の振り分け {@link InputRouter}（{@link UiInput#router()}）へそのまま渡す。キーは GLFW のキーコード（{@link Keys}）。
+ * （文書の左上が原点）にして入力の振り分け {@link InputRouter}（{@link UiInput#router()}）へ渡す。キーは GLFW のキーコード（{@link Keys}）。
  *
- * <p>{@link #frame} を毎フレーム呼ぶと、{@code requestAnimationFrame} / タイマー → トランジション／アニメーション → 必要な分の再スタイル・
- * 再レイアウトの順に進めて {@link RenderBackend} に描く。時刻はビューの時計（既定は実時計。{@link #clock} で差し替える）。スレッドセーフではない。</p>
+ * <p><b>スレッド（M3f-6。計画書 §3.5c・決定 CE）</b>: 論理の側（DOM・タイマー・入力・再スタイル・レイアウト・シーン）は論理のスレッド
+ * {@link LogicLoop} で動き、描画の側（{@link #draw}）は論理の側が最後に確定したフレーム（{@link EngineView#committedFrame}）を参照で読んで描く
+ * だけ。{@link #frame} は「論理のスレッドに次のフレームを頼む（{@link #requestFrame}）」と「確定したフレームを描く」を続けて呼ぶ。
+ * 論理のスレッドを呼び手のスレッドで回す（既定。{@link LogicLoop#CALLER}）と、頼んだフレームは戻る前に組み終わるので、描くのは今のフレーム。
+ * ワーカー（{@link LogicLoop#worker}）を渡すと、描画のスレッドは論理の側を待たず、新しいフレームが確定するまで前のフレームを描き続ける
+ * （初めは地の色だけ）。入力の口はどのスレッドから呼んでもよく、入れた順に論理のスレッドで動く。答えを返す口は、論理のスレッドが戻るまでに
+ * 答えればその答えを、まだなら確定したフレームから答える（{@link LogicLoop#answer}）。{@link #ui()}・{@link #root()}・{@link #document()} ほか
+ * 論理の側の物は論理のスレッドで触る（ほかのスレッドからは {@link #post}）。</p>
  */
 public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 窓のためのビューのフック: フォントと、アニメーションの時刻（フレームの時刻）だけを差し込む。最初のフレームの前はフレームの時刻が無いので
-     * ビューの時計の時刻を答える（窓はフレームに同じ壁時計の時刻を渡す）。以前は 0 を答え、最初のフレームの前にスタイルを読むと〔配線が
-     * {@code getComputedStyle} を読むなど〕、読み込んだ時点からあるアニメーションが時刻 0 から始まっていた。
+     * ビューの時計の時刻を答える（窓はフレームに同じ壁時計の時刻を渡す）。
      */
     private final class Hooks implements ViewHost {
         @Override
@@ -43,28 +48,57 @@ public final class StandaloneHost implements AutoCloseable {
         }
     }
 
-    private int width;
-    private int height;
+    /**
+     * 論理の側が確定したフレームと一緒に公開する、ホストへの答え（M3f-6。論理のスレッドの外から聞かれた口が、描いているフレームから答える）。
+     *
+     * @param focusedId フォーカス中の要素の id（無ければ空）
+     * @param imeRect   フォーカス中のテキスト欄のキャレットの矩形（無ければ null。テキスト欄にフォーカスが無い）
+     */
+    private record Facts(String focusedId, float[] imeRect) {
+        static final Facts NONE = new Facts("", null);
+    }
+
+    private volatile int width;
+    private volatile int height;
     private final FontResolver fonts;
+    private final LogicLoop loop;
     private final EngineView ui;
     private final UiInput input;
     private final InputRouter router;
 
-    /** 前に描いたフレームのシーンの根（変わったら補間の続く時刻を求め直す）。 */
+    // ---- 論理の側（論理のスレッドだけが読み書きする） ----
+    /** 前に確定したフレームのシーンの根（変わったら補間の続く時刻を求め直す）。 */
     private Object lastSceneRoot;
-    private RenderFrame lastFrame;
-    private boolean drawn;
+    private boolean committedOnce;
     private boolean redraw = true;
     private boolean animating;
     private long compositorUntil;
     private int lastPaintVersion = -1;
     private long lastNow;
-    /** 1 度でもフレームを描いたか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
+    /** 1 度でもフレームを組んだか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
     private boolean framed;
-    /** 直近のフレームで見た 3D ワールドの変更回数の合計（変わっていれば描き直す）。 */
+    /** 直近に確定したフレームで見た 3D ワールドの変更回数の合計（変わっていれば確定し直す）。 */
     private long sceneSignature;
-    private String timings = "";
     private long lastFlushNs = -1;
+
+    // ---- 論理の側と描画の側の受け渡し ----
+    /** 頼まれた次のフレームの時刻と、強制か（{@link #requestFrame}。まとめて 1 回組む）。 */
+    private volatile long tickAt;
+    private volatile boolean tickForced;
+    private final AtomicBoolean tickQueued = new AtomicBoolean();
+    private final Runnable tickTask = this::tick;
+    private volatile Facts facts = Facts.NONE;
+    /** 論理の側に、まだ組むべき仕事があるか（仕事を片付けるたびに論理のスレッドが書く）。 */
+    private volatile boolean logicWants = true;
+    private volatile String timings = "";
+
+    // ---- 描画の側（描画のスレッドだけが読み書きする） ----
+    /** 前に描いたフレームの値（確定したフレームが同じ実体なら描かない）。 */
+    private RenderFrame lastDrawn;
+    /** 確定したフレームがまだ無いときに描く、地の色だけのフレーム。 */
+    private final RenderFrame blank = RenderFrame.empty(0L);
+    /** 外の事情（画像の取得・書体）で、同じフレームでも描き直す。 */
+    private final AtomicBoolean drawRedraw = new AtomicBoolean();
 
     /** HTML なしで空の文書（{@code <html><head/><body/>}）から始める。 */
     public StandaloneHost(int width, int height) {
@@ -76,29 +110,45 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     public StandaloneHost(String html, int width, int height, FontResolver fonts) {
+        this(html, width, height, fonts, new LogicLoop(LogicLoop.CALLER));
+    }
+
+    /** 論理のスレッド {@code loop} で動かす（窓は {@link LogicLoop#worker}。{@link #close} は自分で作ったワーカーを止める）。 */
+    public StandaloneHost(String html, int width, int height, FontResolver fonts, LogicLoop loop) {
         this.width = width;
         this.height = height;
         this.fonts = fonts;
+        this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
         this.ui.alphaMaskProvider(AlphaMasks.from(ImageProvider.standard()));
         this.input = new UiInput(ui);
         this.router = input.router();
-        long t0 = Clock.SYSTEM.nanos();
-        ui.loadLocalHtml(html, width, height);
-        timings = "load=" + (Clock.SYSTEM.nanos() - t0) / 1_000_000 + "ms";
+        loop.afterDrain(() -> logicWants = logicNeedsFrame());
+        loop.post(() -> {
+            long t0 = Clock.SYSTEM.nanos();
+            ui.loadLocalHtml(html, width, height);
+            timings = "load=" + (Clock.SYSTEM.nanos() - t0) / 1_000_000 + "ms";
+        });
+    }
+
+    /** 論理のスレッドで {@code task} を動かす（入れた順。ほかのスレッドから DOM・タイマー・ビューを触る口）。 */
+    public void post(Runnable task) {
+        loop.post(task);
     }
 
     /** 文書を別の HTML に差し替える（入力中の編集・一覧・スクロール先は捨てる）。 */
     public void load(String html) {
-        router.documentReplaced();
-        ui.loadLocalHtml(html, width, height);
-        lastPaintVersion = -1;
-        lastSceneRoot = null;
-        redraw = true;
-        drawn = false;
+        loop.post(() -> {
+            router.documentReplaced();
+            ui.loadLocalHtml(html, width, height);
+            lastPaintVersion = -1;
+            lastSceneRoot = null;
+            redraw = true;
+            committedOnce = false;
+        });
     }
 
-    /** 1 画面の核（DOM・タイマー・状態を直接触りたいとき）。 */
+    /** 1 画面の核（DOM・タイマー・状態を直接触りたいとき。論理のスレッドで触る）。 */
     public EngineView ui() {
         return ui;
     }
@@ -135,8 +185,10 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** フォーカス中の要素の id。無ければ空。 */
     public String focusedId() {
-        HtmlNode f = ui.interactionState().focusedNode();
-        return f != null ? f.key() : "";
+        return loop.answer(() -> {
+            HtmlNode f = ui.interactionState().focusedNode();
+            return f != null ? f.key() : "";
+        }, () -> facts.focusedId());
     }
 
     public int width() {
@@ -149,18 +201,12 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 直近の再レイアウトの内訳（調べる用）。 */
     public String lastTimings() {
-        if (lastFlushNs >= 0) {
-            timings = "flush=" + (lastFlushNs / 1_000_000) + "ms";
-            lastFlushNs = -1;
-        }
         return timings;
     }
 
-    /** 直近のフレームの、別のスレッドへ渡せる不変の写し（ビューのフレームの値。{@link RenderFrame#snapshot}）。 */
-    public RenderFrame frameSnapshot() {
-        RenderFrame f = lastFrame, now = ui.renderFrame(null, null, lastNow); // 平行移動・シーンは不変なので、写しは同じ実体を持つ
-        if (f != null && f.offsets() == now.offsets() && f.scene() == now.scene()) return f;
-        return lastFrame = now.snapshot();
+    /** 論理の側が最後に確定したフレーム（別のスレッドへ渡せる不変の値。まだ無ければ null）。 */
+    public RenderFrame committedFrame() {
+        return ui.committedFrame();
     }
 
     // ------------------------------------------------------------------
@@ -169,65 +215,105 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** クリップボードの実体（窓では GLFW のクリップボードにつなぐ）。既定はこのビューの中だけのメモリ。 */
     public void setClipboard(TextEditing.Clipboard clipboard) {
-        input.textEdit().clipboard(clipboard);
+        loop.post(() -> input.textEdit().clipboard(clipboard));
     }
 
     /** 描画側と同じ画像の読み方を、透過ヒットテスト（{@code <img data-hit-alpha>}）にも使う。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
-        ui.alphaMaskProvider(AlphaMasks.from(provider));
+        loop.post(() -> ui.alphaMaskProvider(AlphaMasks.from(provider)));
         return this;
     }
 
-    /** 書体の登録が変わった（{@code @font-face} の取得完了など）。文字の幅が変わりうるので測り直して再レイアウトする。描画スレッドから呼ぶ。 */
+    /** 書体の登録が変わった（{@code @font-face} の取得完了など）。文字の幅が変わりうるので測り直して再レイアウトする。 */
     public void fontsChanged() {
-        ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
-        redraw = true;
+        drawRedraw.set(true);
+        loop.post(() -> {
+            ui.markInvalidation(EngineView.InvalidationLevel.RELAYOUT);
+            redraw = true;
+        });
     }
 
     /** 外の事情（画像の取得完了など）で描き直したいとき。 */
     public void invalidate() {
-        redraw = true;
+        drawRedraw.set(true);
+        loop.post(() -> redraw = true);
     }
 
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。 */
     public void clock(Clock c) {
-        ui.clock(c); // テキスト欄の多重クリックの判定も、既定でビューの時計を読む（TextEditController）
+        loop.post(() -> ui.clock(c)); // テキスト欄の多重クリックの判定も、既定でビューの時計を読む（TextEditController）
     }
 
     /**
-     * 表示領域の大きさ（CSS px）が変わった。次の {@link #frame} で再レイアウトする（連続したリサイズは {@link EngineView} が間引く）。
-     * 描画先のバックエンドは呼び出し側が同じ大きさで作り直す。
+     * 表示領域の大きさ（CSS px）が変わった。次のフレームで再レイアウトする（連続したリサイズは {@link EngineView} が間引く）。
+     * 描画先のバックエンドは呼び出し側が同じ大きさで作り直す。組み直したフレームが確定するまでは、前のフレームを左上に合わせて描く。
      */
     public void resize(int newWidth, int newHeight) {
         if (newWidth <= 0 || newHeight <= 0 || (newWidth == width && newHeight == height)) return;
         width = newWidth;
         height = newHeight;
-        router.resized();
-        ui.requestResize(newWidth, newHeight);
+        loop.post(() -> {
+            router.resized();
+            ui.requestResize(newWidth, newHeight);
+        });
     }
 
     /** 点が対話要素の上にあるか（CSS px）。ゲームが、クリックを UI に渡すか自分で処理するかを決めるのに使う。 */
     public boolean isPointerOverUi(double x, double y) {
-        return ui.isPointerOverUi(x, y);
+        return loop.answer(() -> ui.isPointerOverUi(x, y), () -> {
+            RenderFrame f = ui.committedFrame();
+            return f != null && f.scene() != null && SceneHitTest.isPointerOverUi(f.scene().scene(), frameHitContext(f), x, y);
+        });
+    }
+
+    /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */
+    private static SceneHitTest.Context frameHitContext(RenderFrame f) {
+        return SceneHitTest.Context.of(f.scene().properties(), null, null, f.offsets().isEmpty());
     }
 
     // ------------------------------------------------------------------
     // 描画ループ
     // ------------------------------------------------------------------
 
-    /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー）。false なら描き直さなくてよい。 */
+    /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー・まだ描いていないフレーム）。false なら描き直さなくてよい。 */
     public boolean needsFrame() {
+        boolean draw = ui.committedFrame() != lastDrawn || drawRedraw.get();
+        return draw || loop.answer(this::logicNeedsFrame, () -> logicWants || loop.busy());
+    }
+
+    /** 論理の側に組むべき仕事があるか（論理のスレッドで読む）。 */
+    private boolean logicNeedsFrame() {
         return redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending()
                 || !ui.timers().isEmpty() || ui.scene3d().changeSignature() != sceneSignature;
     }
 
     /**
-     * 時刻 {@code nowMs} まで進めて {@code backend} に描く。
+     * 時刻 {@code nowMs} のフレームを論理のスレッドに頼み（{@link #requestFrame}）、確定したフレームを {@code backend} に描く（{@link #draw}）。
      *
-     * @return 描いたか（変化が無く {@code force} でもなければ描かない）
+     * @return 描いたか（新しく確定したフレームが無く {@code force} でもなければ描かない）
      */
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
+        requestFrame(nowMs, force);
+        return draw(backend, force);
+    }
+
+    /**
+     * 論理のスレッドに時刻 {@code nowMs} のフレームを頼む（ホストの描画の合図。Chrome の BeginFrame）。まだ組んでいない頼みがあれば時刻だけを
+     * 進めて 1 回にまとめる。{@code force} なら変化が無くてもフレームを確定し直す。
+     */
+    public void requestFrame(long nowMs, boolean force) {
+        tickAt = nowMs;
+        if (force) tickForced = true;
+        if (tickQueued.compareAndSet(false, true)) loop.post(tickTask);
+    }
+
+    /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
+    private void tick() {
+        tickQueued.set(false);
+        long nowMs = tickAt;
+        boolean force = tickForced;
+        tickForced = false;
         long prevNow = lastNow;
         lastNow = nowMs;
         framed = true;
@@ -238,109 +324,142 @@ public final class StandaloneHost implements AutoCloseable {
         ui.flushInvalidation();
         int paintVersion = ui.paintVersion(); // シーン・スクロール量・利用者の平行移動のどれかが変わったら進む
         boolean changed = paintVersion != lastPaintVersion;
-        Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
-        boolean running = ui.interactionState().animator().isRunning(nowMs);
-        if (changed) lastFlushNs = Clock.SYSTEM.nanos() - t0;
+        if (changed) {
+            lastFlushNs = Clock.SYSTEM.nanos() - t0;
+            timings = "flush=" + (lastFlushNs / 1_000_000) + "ms";
+        }
         long sceneSig = ui.scene3d().changeSignature();
         if (sceneSig != sceneSignature) { // 3D のノード・カメラ・ライトなどが変わった（DOM は変わらないので、ここで拾う）
             sceneSignature = sceneSig;
             redraw = true;
         }
         boolean wasAnimating = animating;
-        animating = running;
+        animating = ui.interactionState().animator().isRunning(nowMs);
         boolean wasRedraw = router.takeRedraw() | redraw;
         redraw = false;
-        if (!changed && !force && !wasRedraw && drawn && !wasAnimating && prevNow >= compositorUntil) {
-            return false; // 窓を抜けた最初の1枚は最終値のために描く
+        if (!changed && !force && !wasRedraw && committedOnce && !wasAnimating && prevNow >= compositorUntil) {
+            return; // 窓を抜けた最初の 1 枚は最終値のために確定する
         }
         lastPaintVersion = paintVersion;
         OverlayOps overlays = new OverlayOps(); // シーンの外の重ね描き（キャレット・選択・一覧・インスペクタ）。描画器はシーンの後ろに描く
         router.overlay(overlays, width, height);
-        PreparedFrame prepared = backend.prepare(ui.renderFrame(overlays.build(), null, nowMs));
-        backend.render(prepared);
-        if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間（opacity・transform・色は描画側が補間する）を描き続ける時刻を求め直す
+        ui.commitFrame(overlays.build(), null, nowMs);
+        HtmlNode focused = ui.interactionState().focusedNode();
+        String focusedId = focused != null ? focused.key() : "";
+        float[] ime = router.imeCursorRect();
+        Facts was = facts;
+        if (ime != null || was.imeRect() != null || !focusedId.equals(was.focusedId())) facts = new Facts(focusedId, ime);
+        Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
+        if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す
             lastSceneRoot = sceneRoot;
             compositorUntil = SceneAnimations.until(ui.scene(), nowMs);
         }
-        // 描画自身が世界を更新することがある（初回にビューポートの縦横比をカメラへ入れる）。それは描いた絵に含まれるので、
-        // 次のフレームで「3D が変わった」と数えて一度余計に描かないよう、ここで署名を取り直す
+        // 確定（3D の写し）がワールドを更新することがある（初回にビューポートの縦横比をカメラへ入れる）。それは確定したフレームに含まれるので、
+        // 次のフレームで「3D が変わった」と数えて一度余計に確定しないよう、ここで署名を取り直す
         sceneSignature = ui.scene3d().changeSignature();
-        drawn = true;
+        committedOnce = true;
+    }
+
+    /**
+     * 描画の側の 1 フレーム: 論理の側が最後に確定したフレームを {@code backend} に描く（論理の側の状態は読まない。M3f-6）。確定したフレームが
+     * 前に描いたものと同じ実体で、{@code force} でも外の事情の描き直しでもなければ描かない。まだ確定したフレームが無ければ地の色だけを描く。
+     *
+     * @return 描いたか
+     */
+    public boolean draw(RenderBackend backend, boolean force) {
+        RenderFrame f = ui.committedFrame();
+        if (f == null) f = blank;
+        boolean again = drawRedraw.getAndSet(false);
+        if (f == lastDrawn && !force && !again) return false;
+        backend.render(backend.prepare(f));
+        lastDrawn = f;
         return true;
     }
 
     // ------------------------------------------------------------------
-    // 窓の入力（CSS px にして入力の振り分けへ渡すだけ。規則は InputRouter）
+    // 窓の入力（CSS px にして入力の振り分けへ渡すだけ。規則は InputRouter。入れた順に論理のスレッドで動く）
     // ------------------------------------------------------------------
 
     /** ポインタの移動（{@link InputRouter#mouseMove}）。 */
     public void mouseMove(double x, double y) {
-        router.mouseMove(x, y);
+        loop.post(() -> router.mouseMove(x, y));
     }
 
     /** ポインタが窓の外へ出た。 */
     public void mouseLeave() {
-        router.mouseLeave();
+        loop.post(router::mouseLeave);
     }
 
     /** 左ボタンの押下と解放。 */
     public void mouseButton(boolean down) {
-        router.mouseButton(down, 0);
+        mouseButton(down, 0);
     }
 
     /** ボタン（GLFW の番号: 0=左・1=右・2=中）の押下と解放（{@link InputRouter#mouseButton}）。 */
     public void mouseButton(boolean down, int hostButton) {
-        router.mouseButton(down, hostButton);
+        loop.post(() -> router.mouseButton(down, hostButton));
     }
 
-    /** ホイール（上・左に回すと正。{@link InputRouter#scroll}）。使ったか。 */
+    /**
+     * ホイール（上・左に回すと正。{@link InputRouter#scroll}）。使ったか。論理のスレッドがまだ答えていなければ、確定したフレームでポインタの
+     * 下にスクロールする箱があるかで答える。
+     */
     public boolean scroll(double notchesX, double notchesY) {
-        return router.scroll(notchesX, notchesY);
+        return loop.answer(() -> router.scroll(notchesX, notchesY), () -> {
+            RenderFrame f = ui.committedFrame();
+            return f != null && f.scene() != null
+                    && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), router.pointerX(), router.pointerY()).isEmpty();
+        });
     }
 
     /** キーの押下（{@link InputRouter#keyDown}）。 */
     public void keyDown(int key, int mods) {
-        router.keyDown(key, mods);
+        loop.post(() -> router.keyDown(key, mods));
     }
 
     public void keyUp(int key, int mods) {
-        router.keyUp(key, mods);
+        loop.post(() -> router.keyUp(key, mods));
     }
 
-    /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか。 */
+    /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか（まだ答えが無ければ、確定したフレームでテキスト欄にフォーカスがあるか）。 */
     public boolean charTyped(int codePoint) {
-        return router.charTyped(codePoint);
+        return loop.answer(() -> router.charTyped(codePoint), () -> facts.imeRect() != null);
     }
 
     public void compositionStart() {
-        router.compositionStart();
+        loop.post(router::compositionStart);
     }
 
     public void compositionUpdate(String data, int cursor) {
-        router.compositionUpdate(data, cursor);
+        loop.post(() -> router.compositionUpdate(data, cursor));
     }
 
     public void compositionEnd(String data) {
-        router.compositionEnd(data);
+        loop.post(() -> router.compositionEnd(data));
     }
 
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
     public float[] imeCursorRect() {
-        return router.imeCursorRect();
+        return loop.answer(router::imeCursorRect, () -> {
+            float[] r = facts.imeRect();
+            return r != null ? r.clone() : null;
+        });
     }
 
-    /** {@code #id} へ、その要素を囲むスクロールする箱を減速して寄せる。 */
+    /** {@code #id} へ、その要素を囲むスクロールする箱を減速して寄せる。論理のスレッドがまだ答えていなければ、頼みを渡したかを返す。 */
     public boolean scrollToAnchor(String id) {
-        return router.scrollToAnchor(id);
+        return loop.answer(() -> router.scrollToAnchor(id), () -> id != null && !id.isEmpty());
     }
 
-    /** ナビゲーション（{@code href} が {@code #id} 以外）の受け皿。既定は何もしない。 */
+    /** ナビゲーション（{@code href} が {@code #id} 以外）の受け皿。既定は何もしない。論理のスレッドで呼ばれる。 */
     public void onNavigate(Consumer<String> handler) {
-        router.onNavigate(handler);
+        loop.post(() -> router.onNavigate(handler));
     }
 
+    /** 文書を閉じ、自分で作ったワーカーを止める（入れた仕事を片付けてから。最大 1 秒待つ）。 */
     @Override
     public void close() {
-        ui.close();
+        loop.post(ui::close);
+        loop.close(1000);
     }
 }

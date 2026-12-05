@@ -108,6 +108,23 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f, true, "de
 ```
 
 `view.needsFrame()` が false のあいだは描き直さなくてよいので、スリープして構いません。
+
+上の形では、論理の側（DOM の変更・タイマー・入力の振り分け・再スタイルとレイアウト）も `frame` を呼んだスレッドで動きます。重いページで描画のスレッドを止めたくないときは、論理の側をワーカーで動かします（`StandaloneViewer` の窓はこの形です）。
+
+```java
+StandaloneHost view = new StandaloneHost(html, 1280, 800, SystemFonts.system(), LogicLoop.worker("ui-logic"));
+view.post(() -> view.root().getNodeById("title").setTextContent("hello"));   // DOM はワーカーの上で触る
+while (!gl.shouldClose()) {
+    gl.pollEvents();
+    if (view.frame(System.currentTimeMillis(), gl, false)) gl.present();   // ワーカーを待たず、確定した最新のフレームを描く
+}
+view.close();   // ワーカーを止める
+```
+
+- 描画のスレッドは確定したフレーム（`view.committedFrame()`）を描くだけで、ワーカーを待ちません。新しいフレームが確定するまでは前のフレームを描き、最初は背景だけです。
+- 入力（`mouseMove`・`keyDown` ほか）と `resize`・`load` はワーカーへ渡されます。DOM・`signal`・タイマーを触るコードは `view.post(...)` でワーカーの上で動かしてください（タイマーとイベントのハンドラは初めからワーカーで動きます）。
+- 値を返す問い（`isPointerOverUi`・`scroll` の戻り値・`focusedId` など）は、ワーカーが空いていればその答え、仕事中なら確定したフレームから答えます。
+- ワーカーで投げられた例外はスレッドの既定の受け手（`Thread.setDefaultUncaughtExceptionHandler`）へ渡ります。
 `ImageProvider.web()` を `gl.images(...)` に渡すと `http(s)` の画像を背景で取得します（LAN・ループバックは拒否、20MB まで）。
 ローカルのファイルの画像（`file:`・絶対パス・相対パス）は既定では読みません。`ImageProvider.web(dir)`・`ImageProvider.standard(dir)`（公開 API では `EnderEngine.Builder#localImages(dir)`）で渡したディレクトリの下だけを読み、相対パスはそこからの相対です（`..` やシンボリックリンクで外へ出るものは読みません）。`StandaloneViewer` は開いた HTML のディレクトリを基準にします。
 取得が終わったら `view.invalidate()` で描き直してください（`StandaloneViewer` は `fetcher().completedCount()` の変化で行っています）。

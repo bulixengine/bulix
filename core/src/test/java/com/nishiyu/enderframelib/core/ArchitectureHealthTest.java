@@ -340,6 +340,7 @@ class ArchitectureHealthTest {
         }
         // M4-4b: 窓のホスト（大きさ・クリップボード・描画ループだけ）と、窓の入力の振り分け
         for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
+        out.add(main + "common/LogicLoop.java"); // M3f-6: 1 つのビューの論理のスレッド（ホストが渡す実行器で仕事を順に動かす）
         // M5-4 ⑤: 宣言的 3D の同期（台帳が名指しした親の下だけを探す）
         out.add(main + "common/Scene3DDomSync.java");
         // M4-5a: 描画の側へ渡すスクロール量の不変の写しと、両方の側が読む口
@@ -807,6 +808,33 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
+    }
+
+    /**
+     * M3f-6: 窓のホストの描画の側（{@code StandaloneHost#draw}）は、論理の側が確定したフレーム（{@code EngineView#committedFrame}）と自分の
+     * 描画の状態だけを読み、論理の側のコード（ビューのほかの口・入力の振り分け・タイマー・3D・論理の側の欄）を呼ばない。論理の側をワーカーで
+     * 動かすと、描画のスレッドで論理が動くのはここからだけなので、本体を読んで確かめる（計画書 §3.5c の完了ゲート）。
+     */
+    @Test
+    void standaloneHostDrawSideReadsOnlyTheCommittedFrame() throws IOException {
+        Path host = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common/StandaloneHost.java");
+        String code = RatchetSupport.stripCommentsAndStrings(Files.readString(host, StandardCharsets.UTF_8), false);
+        int at = code.indexOf("public boolean draw(");
+        assertTrue(at >= 0, "描画の側の口 draw が無い");
+        int open = code.indexOf('{', at), depth = 0, end = open;
+        for (int i = open; i < code.length(); i++) {
+            char ch = code.charAt(i);
+            if (ch == '{') depth++;
+            else if (ch == '}' && --depth == 0) { end = i; break; }
+        }
+        String body = code.substring(open, end + 1);
+        List<String> bad = new ArrayList<>();
+        Matcher m = Pattern.compile("\\bui\\.(\\w+)").matcher(body);
+        while (m.find()) if (!m.group(1).equals("committedFrame")) bad.add("ui." + m.group(1));
+        Matcher logic = Pattern.compile("\\b(router|input|loop|tick|facts|redraw|animating|compositorUntil|lastPaintVersion|lastSceneRoot|committedOnce"
+                + "|sceneSignature|lastNow|framed|timings|flushInvalidation|timers|scene3d)\\b").matcher(body);
+        while (logic.find()) bad.add(logic.group(1));
+        assertEquals(List.of(), bad, "窓のホストの描画の側が論理の側を読んだ・呼んだ（確定したフレームだけを読む。計画書 §3.5c M3f-6）");
     }
 
     /**

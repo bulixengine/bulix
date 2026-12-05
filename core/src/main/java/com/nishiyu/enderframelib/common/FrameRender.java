@@ -48,7 +48,7 @@ public final class FrameRender {
             }
             com.nishiyu.enderframelib.core.paint.SceneSource s = source;
             if (!motion.isEmpty()) {
-                s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(scene, motion, null, nowMs)), 0,
+                s = new com.nishiyu.enderframelib.core.paint.SceneSource(scene, properties.withTransform(TransformTree.of(scene, motion, null, nowMs)),
                         source.keyframes(), source.devicePixelRatio());
             }
             return new com.nishiyu.enderframelib.core.paint.RenderFrame(null, null, s, null, nowMs);
@@ -60,7 +60,7 @@ public final class FrameRender {
         DisplayScene scene = frame.scene();
         if (scene == null) return new Frame(null, null, null);
         PropertyTrees dyn = frame.propertyTrees(scroll);
-        return new Frame(scene, dyn, new com.nishiyu.enderframelib.core.paint.SceneSource(scene, dyn, 0, frame.keyframes(),
+        return new Frame(scene, dyn, new com.nishiyu.enderframelib.core.paint.SceneSource(scene, dyn, frame.keyframes(),
                 frame.devicePixelRatio()), starts); // 補間の始まりもこの 1 回に閉じる
     }
 

@@ -1,12 +1,13 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
+import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 
 import java.util.List;
 
 /**
  * 1 つの描画先で、前に描いたフレームから描き直す範囲のうちシーンから決まる分（M3b-4b-4b）。シーンの違い（{@link SceneDamage}）に、
- * 塗りの色・利用者の平行移動（{@link SceneSource#userOffsetsVersion}）・描かない節（{@link RenderFrame#exclude}）の変化と、描画器が差分描画を
+ * 塗りの色・利用者の平行移動（{@link RenderFrame#offsets} の不変の表の実体）・描かない節（{@link RenderFrame#exclude}）の変化と、描画器が差分描画を
  * 切ったこと（{@link #partialRepaint}）を全面として足す。
  * 補間・外の事情で変わる項目と重ね描きの分は走査器が足す（{@link SceneWalker}）。
  *
@@ -18,7 +19,8 @@ public final class FrameDamage {
     /** ホストが描く中身を集める（M3b-4.24b。準備で 1 フレームに 1 度。ホストが聞かなければ何もしない）。 */
     private final HostContentCollector hosts = new HostContentCollector();
     private int prevClear;
-    private int prevUserOffsets = -1;
+    /** 前のフレームの利用者の平行移動の表（不変の値。実体が違えば全面。M3f-6 で版の数を比べる形から改めた）。 */
+    private PaintOffsets prevUserOffsets;
     /** 前のフレームの描かない節（{@link RenderFrame#exclude}。違えば全面）。 */
     private ExcludedNodes prevExclude;
     private boolean partial = true;
@@ -40,10 +42,10 @@ public final class FrameDamage {
         SceneDamage.Rects rects = scene.next(source.scene(), source.properties());
         if (clearColor != prevClear) rects.setFull("clear-color");
         if (!partial) rects.setFull("partial-off");
-        if (source.userOffsetsVersion() != prevUserOffsets) rects.setFull("user-offsets");
+        if (frame.offsets() != prevUserOffsets) rects.setFull("user-offsets");
         if (!java.util.Objects.equals(frame.exclude(), prevExclude)) rects.setFull("exclude");
         prevClear = clearColor;
-        prevUserOffsets = source.userOffsetsVersion();
+        prevUserOffsets = frame.offsets();
         prevExclude = frame.exclude();
         return rects;
     }
@@ -78,6 +80,6 @@ public final class FrameDamage {
     public void reset() {
         scene.reset();
         hosts.reset();
-        prevUserOffsets = -1;
+        prevUserOffsets = null;
     }
 }

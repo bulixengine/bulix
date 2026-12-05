@@ -80,7 +80,7 @@ class ScrollIndexReuseTest {
             view.mouseMove(60, 100);
             Object rootBefore = view.ui().scene().root;
             List<TestItem> before = TestItems.of(view.ui());
-            PaintOffsets beforeOff = TestItems.offsets(view.ui()).snapshot();
+            PaintOffsets beforeOff = TestItems.offsets(view.ui());
             view.scroll(0, -2);
             view.frame(1016, backend, true);
             List<TestItem> after = TestItems.of(view.ui());
