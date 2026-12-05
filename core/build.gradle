@@ -70,6 +70,9 @@ dependencies {
         testRuntimeOnly "org.lwjgl:lwjgl-vulkan::${lwjglNatives}"
     }
 
+    // M6i ③: OS のデコーダの試験は JNA 版の口（テストだけ。配布の依存 0 は崩さない。MOD は Minecraft 同梱の JNA を使う）
+    testImplementation 'net.java.dev.jna:jna:5.14.0'
+
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

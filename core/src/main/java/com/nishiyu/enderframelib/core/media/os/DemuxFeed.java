@@ -1,0 +1,476 @@
+package com.nishiyu.enderframelib.core.media.os;
+
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.media.VideoFeed;
+import com.nishiyu.enderframelib.core.media.YuvToArgb;
+import com.nishiyu.enderframelib.core.media.demux.AvcAnnexB;
+import com.nishiyu.enderframelib.core.media.demux.Demuxer;
+import com.nishiyu.enderframelib.core.media.demux.MediaPacket;
+import com.nishiyu.enderframelib.core.media.demux.MediaTrack;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+
+/**
+ * Java の分離器と OS のデコーダで流す 1 本の動画（計画書 §3.8 M6i ③）。復号の 1 本のスレッドが包みを分けてトラックごとの列
+ * {@link PacketQueue} へ先読みし、映像と音声の復号器（{@link TrackDecoder}。開く・使う・閉じるのはこのスレッド）へ渡して、
+ * 映像は ARGB にして {@link FrameRing} へ、音声は {@link AudioQueue} へ入れる。
+ *
+ * <p><b>同期</b>: 再生の時刻は注入された {@link Clock} で進め、最初のフレームが揃って初めて読まれたときを 0 にする。映像はその時刻までの
+ * 最後のフレームを見せ、音声はその時刻より {@link #LEAD_MICROS} 先までだけを渡す（ホストの音の列の深さがこの分になり、渡した音は
+ * ほぼ時刻どおりに鳴る）。復号が追いつかずフレームが尽きたら、最後に見せたフレームの {@link #STALL_MICROS} 後で時刻を止めて待つ。
+ * 遅れたフレームは色を変換せずに捨てて追いつく。{@code loop} のときは終わりで同じ流れの頭へ戻り、時刻は長さの分だけ足して続ける。
+ */
+final class DemuxFeed implements VideoFeed {
+    /** トラックの復号器を開く口（本番は {@link OsDecoders}。テストは偽の復号器）。 */
+    @FunctionalInterface
+    interface DecoderFactory {
+        TrackDecoder open(MediaTrack track) throws IOException;
+    }
+
+    static final long LEAD_MICROS = 60_000, STALL_MICROS = 100_000, LATE_AUDIO_MICROS = 200_000;
+    private static final int VIDEO_SLOTS = 4, PACKETS = 512, LOW_VIDEO = 8, LOW_AUDIO = 16;
+    private static final long MAX_QUEUED_BYTES = 16L << 20, IDLE_WAIT_MS = 20;
+
+    private final Object lock = new Object();
+    private final Clock clock;
+    private final Demuxer demux;
+    private final DecoderFactory factory;
+    private final MediaTrack videoTrack, audioTrack;
+    private final Thread thread;
+
+    // 復号のスレッドだけが触る
+    private final PacketQueue videoPackets = new PacketQueue(PACKETS), audioPackets = new PacketQueue(PACKETS);
+    private final MediaPacket packet = new MediaPacket(), annexB = new MediaPacket();
+    private final TrackDecoder.Decoded videoOut = new TrackDecoder.Decoded(), audioOut = new TrackDecoder.Decoded();
+    private AvcAnnexB avc;
+    private TrackDecoder videoDecoder, audioDecoder;
+    private YuvToArgb yuv;
+    private YuvToArgb.Matrix yuvMatrix;
+    private boolean yuvFullRange;
+    private boolean eof, videoDrained, audioDrained, videoPending;
+    private long offsetMicros, endMicros, videoFrameMicros = 33_333;
+
+    // lock で守る
+    private int width, height;
+    private FrameRing frames;
+    private volatile AudioQueue audio;
+    private boolean opened, failed, videoDone, audioDone, closed, loop, idle, started;
+    private long startNanos, lastShown = Long.MIN_VALUE, demand, idleAt = -1;
+    private final long[] shown = new long[1];
+
+    private DemuxFeed(Demuxer demux, DecoderFactory factory, Clock clock) {
+        this.demux = demux;
+        this.factory = factory;
+        this.clock = clock;
+        MediaTrack v = null, a = null;
+        for (MediaTrack t : demux.tracks()) {
+            if (t.codec() == MediaTrack.Codec.UNSUPPORTED) continue;
+            if (t.video() && v == null && t.width() > 0 && t.height() > 0) v = t;
+            if (!t.video() && a == null && t.sampleRate() > 0) a = t;
+        }
+        videoTrack = v;
+        audioTrack = a;
+        thread = new Thread(this::run, "enderframe-video-decode");
+        thread.setDaemon(true);
+    }
+
+    /**
+     * 復号のスレッドを始め、復号器が開いて音の形が分かるまで待つ（呼ぶのは描画と論理のスレッドの外）。映像も音声も解けなければ null。
+     * 分離器はこの後このスレッドだけが使い、閉じる。
+     */
+    static DemuxFeed open(Demuxer demux, DecoderFactory factory, Clock clock) throws IOException {
+        DemuxFeed f = new DemuxFeed(demux, factory, clock);
+        if (f.videoTrack == null && f.audioTrack == null) {
+            demux.close();
+            return null;
+        }
+        f.thread.start();
+        synchronized (f.lock) {
+            while (!f.opened && !f.failed) {
+                try {
+                    f.lock.wait();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    f.close();
+                    throw new IOException("開くのを待つ間に割り込まれた", e);
+                }
+            }
+            if (f.failed) return null;
+        }
+        return f;
+    }
+
+    // ---- 復号のスレッド ----
+
+    private void run() {
+        try {
+            videoDecoder = openDecoder(videoTrack);
+            audioDecoder = openDecoder(audioTrack);
+            synchronized (lock) {
+                if (videoDecoder != null) {
+                    width = videoTrack.width();
+                    height = videoTrack.height();
+                    frames = new FrameRing(VIDEO_SLOTS, width * height);
+                } else videoDone = true;
+                if (audioDecoder == null) audioDone = true;
+                if (videoDecoder == null && audioDecoder == null) failed = true;
+                lock.notifyAll();
+            }
+            if (videoDecoder != null && videoTrack.codec() == MediaTrack.Codec.H264) avc = new AvcAnnexB(videoTrack.config());
+            for (int r; (r = step()) != CLOSED; ) {
+                if (r == PROGRESS) continue;
+                // 進まなかった: 見せる側か音を読む側が空きを作るまで待つ（非同期の復号器〈GStreamer〉の出力も、時間を区切って見に行く）
+                synchronized (lock) {
+                    if (closed) break;
+                    idle = true;
+                    idleAt = demand;
+                    lock.notifyAll();
+                    lock.wait(IDLE_WAIT_MS);
+                    idle = false;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // 復号できない流れ: ここまでで止める（見せたフレームは残る）
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            if (videoDecoder != null) videoDecoder.close();
+            if (audioDecoder != null) audioDecoder.close();
+            try {
+                demux.close();
+            } catch (IOException ignored) {
+                // 閉じるときの失敗は捨てる
+            }
+            synchronized (lock) {
+                videoDone = audioDone = true;
+                if (!opened) failed = true;
+                idle = true;
+                idleAt = Long.MAX_VALUE;
+                lock.notifyAll();
+            }
+        }
+    }
+
+    private TrackDecoder openDecoder(MediaTrack t) {
+        if (t == null) return null;
+        try {
+            return factory.open(t);
+        } catch (IOException | RuntimeException e) {
+            return null; // この形式を解けない: そのトラックは無いものとする
+        }
+    }
+
+    private static final int CLOSED = 0, PROGRESS = 1, IDLE = 2;
+
+    /** 1 回り進める。{@link #PROGRESS}・{@link #IDLE}（何も進まない。待つ）・{@link #CLOSED}。 */
+    private int step() throws IOException {
+        synchronized (lock) {
+            if (closed) return CLOSED;
+        }
+        boolean progress = stepVideo() | stepAudio() | stepDemux();
+        if (!progress && finishedPass()) progress = restartOrEnd();
+        synchronized (lock) {
+            if (closed) return CLOSED;
+            if (!opened && (audioDecoder == null || audio != null || audioDone)) {
+                opened = true;
+                lock.notifyAll();
+            }
+        }
+        return progress ? PROGRESS : IDLE;
+    }
+
+    private boolean stepVideo() throws IOException {
+        if (videoDecoder == null || videoDone()) return false;
+        if (videoPending) return placeFrame();
+        if (videoDecoder.receive(videoOut)) {
+            videoPending = true;
+            placeFrame();
+            return true;
+        }
+        if (videoPackets.count() > 0) {
+            if (!videoDecoder.send(videoPackets.headData(), videoPackets.headSize(), videoPackets.headPts(), videoPackets.headDuration())) return false;
+            videoPackets.pop();
+            return true;
+        }
+        if (eof && !videoDrained) {
+            videoDecoder.drain();
+            videoDrained = true;
+            return true;
+        }
+        if (videoDrained) {
+            synchronized (lock) {
+                videoDone = true;
+            }
+        }
+        return false;
+    }
+
+    /** 復号した絵を輪へ入れる（遅れていれば捨てる）。入れた・捨てたら true、輪が満ちていれば false（次の回りで入れ直す）。 */
+    private boolean placeFrame() {
+        long pts = videoOut.ptsMicros + offsetMicros;
+        int[] slot;
+        int w, h;
+        synchronized (lock) {
+            if (started && pts + 2 * videoFrameMicros < mediaMicros()) {
+                videoPending = false; // 遅れた: 変換せずに捨てる
+                return true;
+            }
+            slot = frames.reserve();
+            if (slot == null) return false;
+            w = width;
+            h = height;
+        }
+        try {
+            if (yuv == null || yuvMatrix != videoOut.matrix || yuvFullRange != videoOut.fullRange) {
+                yuv = new YuvToArgb(videoOut.matrix, videoOut.fullRange);
+                yuvMatrix = videoOut.matrix;
+                yuvFullRange = videoOut.fullRange;
+            }
+            yuv.convert(videoOut.data, videoOut.planes, Math.min(w, videoOut.width), Math.min(h, videoOut.height), slot, w, 0, Math.min(h, videoOut.height));
+        } catch (RuntimeException e) {
+            synchronized (lock) {
+                frames.cancel();
+            }
+            throw e;
+        }
+        synchronized (lock) {
+            frames.commit(pts);
+        }
+        videoPending = false;
+        return true;
+    }
+
+    private boolean stepAudio() throws IOException {
+        if (audioDecoder == null || audioDone()) return false;
+        AudioQueue q = audio;
+        if (q != null && q.full()) return false;
+        if (audioDecoder.receive(audioOut)) {
+            if (q == null) {
+                q = new AudioQueue(audioOut.sampleRate, Math.min(2, Math.max(1, audioOut.channels)), 2.0);
+                synchronized (lock) {
+                    audio = q;
+                }
+            }
+            q.append(audioOut.data, audioOut.size, audioOut.channels, audioOut.sampleRate, audioOut.ptsMicros + offsetMicros);
+            return true;
+        }
+        if (audioPackets.count() > 0) {
+            if (!audioDecoder.send(audioPackets.headData(), audioPackets.headSize(), audioPackets.headPts(), audioPackets.headDuration())) return false;
+            audioPackets.pop();
+            return true;
+        }
+        if (eof && !audioDrained) {
+            audioDecoder.drain();
+            audioDrained = true;
+            return true;
+        }
+        if (audioDrained) {
+            synchronized (lock) {
+                audioDone = true;
+            }
+        }
+        return false;
+    }
+
+    /** 先読みの足りないトラックがあれば 1 つ分ける。 */
+    private boolean stepDemux() throws IOException {
+        if (eof) return false;
+        boolean wantVideo = videoDecoder != null && !videoDone() && videoPackets.count() < LOW_VIDEO;
+        boolean wantAudio = audioDecoder != null && !audioDone() && audioPackets.count() < LOW_AUDIO;
+        if (!wantVideo && !wantAudio) return false;
+        if (videoPackets.full() || audioPackets.full() || videoPackets.bytes() + audioPackets.bytes() > MAX_QUEUED_BYTES) return false;
+        boolean more;
+        try {
+            more = demux.next(packet);
+        } catch (IOException e) {
+            more = false; // 取得の失敗・壊れた続き: そこで終わる
+        }
+        if (!more) {
+            eof = true;
+            return true;
+        }
+        MediaTrack t = packet.track() == (videoTrack == null ? -1 : videoTrack.id()) ? videoTrack
+                : packet.track() == (audioTrack == null ? -1 : audioTrack.id()) ? audioTrack : null;
+        if (t == null) return true;
+        long pts = t.toMicros(packet.pts()), dur = t.toMicros(packet.duration());
+        endMicros = Math.max(endMicros, pts + Math.max(0, dur));
+        if (t == videoTrack) {
+            if (videoDecoder == null) return true;
+            if (dur > 0) videoFrameMicros = dur;
+            if (avc != null) {
+                avc.convert(packet.data(), packet.size(), annexB);
+                videoPackets.push(annexB.data(), annexB.size(), pts, dur);
+            } else videoPackets.push(packet.data(), packet.size(), pts, dur);
+        } else if (audioDecoder != null) audioPackets.push(packet.data(), packet.size(), pts, dur);
+        return true;
+    }
+
+    private boolean finishedPass() {
+        synchronized (lock) {
+            return eof && videoDone && audioDone && !closed;
+        }
+    }
+
+    /** 流れの終わり: {@code loop} なら頭へ戻って true、そうでなければ false（待つ。後で {@code loop} が立てば戻る）。 */
+    private boolean restartOrEnd() throws IOException {
+        synchronized (lock) {
+            if (!loop) return false;
+        }
+        long length = demux.durationMicros();
+        offsetMicros += length > 0 ? length : endMicros;
+        demux.seek(0);
+        eof = videoDrained = audioDrained = false;
+        videoPackets.clear();
+        audioPackets.clear();
+        if (videoDecoder != null) videoDecoder.flush();
+        if (audioDecoder != null) audioDecoder.flush();
+        synchronized (lock) {
+            videoDone = videoDecoder == null;
+            audioDone = audioDecoder == null;
+        }
+        return true;
+    }
+
+    private boolean videoDone() {
+        synchronized (lock) {
+            return videoDone;
+        }
+    }
+
+    private boolean audioDone() {
+        synchronized (lock) {
+            return audioDone;
+        }
+    }
+
+    // ---- 見せる側（lock の中） ----
+
+    /** 再生の時刻（µs）。始まる前は 0。映像が尽きて復号を待つ間は止める。 */
+    private long mediaMicros() {
+        if (!started) return 0;
+        long now = clock.nanos(), t = (now - startNanos) / 1000;
+        long hold = holdLimit();
+        if (t > hold) {
+            startNanos = now - hold * 1000;
+            t = hold;
+        }
+        return t;
+    }
+
+    /** 時刻を止める上限: 映像が尽きたら最後に見せたフレームの少し後、音声だけなら溜まった音の終わりの少し後。 */
+    private long holdLimit() {
+        if (frames != null) {
+            if (!frames.isEmpty() || videoDone || lastShown == Long.MIN_VALUE) return Long.MAX_VALUE;
+            return lastShown + STALL_MICROS;
+        }
+        AudioQueue q = audio;
+        if (q == null || audioDone || q.bufferedFrames() > 0 || q.endSample() == Long.MIN_VALUE) return Long.MAX_VALUE;
+        return q.endSample() * 1_000_000L / q.rate() + STALL_MICROS;
+    }
+
+    /** 最初のフレーム（音声だけなら最初の音）が揃っていれば時刻を始める。 */
+    private void startIfReady() {
+        if (started) return;
+        AudioQueue q = audio;
+        boolean ready = frames != null ? !frames.isEmpty() || videoDone : q != null && q.bufferedFrames() > 0 || audioDone;
+        if (!ready) return;
+        started = true;
+        startNanos = clock.nanos();
+    }
+
+    @Override
+    public int width() {
+        synchronized (lock) {
+            return width;
+        }
+    }
+
+    @Override
+    public int height() {
+        synchronized (lock) {
+            return height;
+        }
+    }
+
+    @Override
+    public boolean readFrame(int[] argb) {
+        synchronized (lock) {
+            if (frames == null || closed) return false;
+            startIfReady();
+            demand++; // 見せる拍ごとに復号のスレッドを起こす（遅れたフレームを捨てる判断も新しい時刻でさせる）
+            lock.notifyAll();
+            if (!frames.present(mediaMicros(), argb, shown)) return false;
+            lastShown = shown[0];
+            return true;
+        }
+    }
+
+    @Override
+    public boolean hasAudio() {
+        return audio != null;
+    }
+
+    @Override
+    public int audioSampleRate() {
+        AudioQueue q = audio;
+        return q == null ? 0 : q.rate();
+    }
+
+    @Override
+    public int audioChannels() {
+        AudioQueue q = audio;
+        return q == null ? 0 : q.channels();
+    }
+
+    @Override
+    public int readAudio(ByteBuffer dst, int maxBytes) {
+        AudioQueue q = audio;
+        if (q == null) return 0;
+        long now;
+        synchronized (lock) {
+            if (closed) return 0;
+            startIfReady();
+            if (!started) return 0;
+            now = mediaMicros();
+            demand++;
+            lock.notifyAll();
+        }
+        q.dropBefore(Math.floorDiv((now - LATE_AUDIO_MICROS) * q.rate(), 1_000_000L));
+        return q.read(dst, maxBytes, Math.floorDiv((now + LEAD_MICROS) * q.rate(), 1_000_000L));
+    }
+
+    @Override
+    public void clearAudio() {
+        AudioQueue q = audio;
+        if (q != null) q.clear();
+        synchronized (lock) {
+            demand++;
+            lock.notifyAll();
+        }
+    }
+
+    @Override
+    public void setLoop(boolean loop) {
+        synchronized (lock) {
+            this.loop = loop;
+            lock.notifyAll();
+        }
+    }
+
+    /** 閉じる。復号のスレッドが復号器と分離器を閉じて終わる（呼び手は待たない）。 */
+    @Override
+    public void close() {
+        synchronized (lock) {
+            closed = true;
+            lock.notifyAll();
+        }
+    }
+
+    /** テスト: 復号のスレッドが、最後の読み出しの後で進めることが無くなるまで待つ。 */
+    void awaitIdle() throws InterruptedException {
+        synchronized (lock) {
+            while (!(idle && idleAt >= demand)) lock.wait();
+        }
+    }
+}

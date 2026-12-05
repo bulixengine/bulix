@@ -408,6 +408,7 @@ class ArchitectureHealthTest {
         }
         // M6i ②: 純 Java の分離器（MP4・WebM・MP3・範囲取得・AVCC → Annex B）と YUV → ARGB
         out.add(main + "core/media/demux");
+        out.add(main + "core/media/os"); // M6i ③: OS のデコーダと口 NativeCall・同期の管
         out.add(main + "core/media/YuvToArgb.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {

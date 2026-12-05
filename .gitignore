@@ -11,6 +11,7 @@
 # 公開物の検査用プロジェクト（scripts/consumer-check）の生成物
 /scripts/consumer-check/.gradle/
 /scripts/consumer-check/build/
+/core/src/bench-crossengine/px27/
 # 旧来の公開先（今は build/repo/）
 /repo/
 
