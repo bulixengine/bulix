@@ -209,7 +209,7 @@ Minecraft だけが描ける中身（`item:`・`entity:`・`player:` の画像�
 `HostTextures` で項目の中身として渡す。コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、
 後から重ねる形と違ってポップアップがアイテムを正しく隠す。共有コンテキストの同期は Minecraft 側のフェンスをコアが待つ（`waitForHost`）。
 画像・動画・キャンバス・流体・効果のアイコンの画素は `MinecraftMediaBridge`（`ImageProvider`）、書体は `WebFontManager.McFontResolver` が渡す。
-編集中の欄のキャレットは `SurfaceEditOverlay` が、スタンドアロンと同じ計算（`TextFieldOverlay`）で項目として足す。
+編集中の欄のキャレットは論理の側の `SessionEditOverlay` が確定のときに、スタンドアロンと同じ計算（`TextFieldOverlay`）で組み、確定したフレーム（`SessionFrame#caret`）に添える。
 `title` のツールチップ（`SurfaceTooltip`）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。
 
 ---

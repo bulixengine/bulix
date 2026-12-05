@@ -107,7 +107,7 @@ class FrameCullingTest {
             for (int i = 0; i < 200; i++) sb.append("<div style='height:20px'></div>"); // 背景なし（後の兄弟が影の上を塗らない）
             sb.append("<div><span id=z></span></div>");
             try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
-                assertTrue(v.ui().hasFrame()); // シーンを組んでから（スクロールの当たりはシーンで取る）
+                assertTrue(v.ui().renderFrame(null, null, 0L).scene() != null); // シーンを組んでから（スクロールの当たりはシーンで取る）
                 v.input().scrolling().wheel(20, 20, 0, -11); // 文書を 330px（1 段 30px）
                 v.ui().flushInvalidation();
                 assertEquals(330f, scrollY(v), 0.5f, "前提: 先頭のチャンクがビューポートの上の外");
@@ -138,7 +138,7 @@ class FrameCullingTest {
         }
         sb.append("</div><div><span id=z></span></div>");
         try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
-            assertTrue(v.ui().hasFrame());
+            assertTrue(v.ui().renderFrame(null, null, 0L).scene() != null);
             for (int step = 0; step < 6; step++) {
                 v.input().scrolling().wheel(20, 20, 0, -10); // 300px ずつ（1 つ目の見出しは貼り付いたまま、行は何チャンクも先）
                 v.ui().flushInvalidation();
