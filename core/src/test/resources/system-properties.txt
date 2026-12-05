@@ -4,5 +4,5 @@
 env:LOCALAPPDATA | PLATFORM | core/text/font/FontCatalog.java, core/text/font/FontScanner.java | 利用者の書体のフォルダと書体の目録の置き場所（Windows）
 env:WINDIR | PLATFORM | core/text/font/FontScanner.java | システムの書体のフォルダ（Windows）
 env:XDG_CACHE_HOME | PLATFORM | core/text/font/FontCatalog.java | 書体の目録の置き場所（Linux）
-os.name | PLATFORM | core/text/font/FontCatalog.java, core/text/font/FontScanner.java | OS ごとの分岐
+os.name | PLATFORM | core/media/os/OsDecoders.java, core/text/font/FontCatalog.java, core/text/font/FontScanner.java | OS ごとの分岐
 user.home | PLATFORM | core/text/font/FontCatalog.java, core/text/font/FontScanner.java | 利用者の書体のフォルダと書体の目録の置き場所（macOS・Linux）
