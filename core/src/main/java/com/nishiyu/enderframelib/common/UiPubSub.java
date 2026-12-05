@@ -81,8 +81,11 @@ public class UiPubSub {
         channelListeners.clear();
     }
 
-    /** 差分（または全量）を取り込み、変化があれば購読中の {@code views} の DOM を更新する。 */
-    public void onReceiveUpdate(String channel, boolean isFull, Map<String, Object> diffData, Iterable<EngineView> views) {
+    /**
+     * 差分（または全量）を取り込み、チャンネルの受け手を呼ぶ。値が変わったら {@code true}（ホストは購読中のビューごとに、そのビューの論理の
+     * スレッドで {@link #refresh} を呼ぶ。M3f-9b でビューの DOM を書く口を分けた）。
+     */
+    public boolean receive(String channel, boolean isFull, Map<String, Object> diffData) {
         Map<String, Object> current = clientCache.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
 
         boolean dataChanged = false;
@@ -112,13 +115,12 @@ public class UiPubSub {
             }
         }
 
-        if (!dataChanged) return;
+        return dataChanged;
+    }
 
-        for (EngineView view : views) {
-            if (view.subscriptions().contains(channel)) {
-                applyBindings(view, channel);
-            }
-        }
+    /** {@code view} が {@code channel} を購読していれば、取り込んだ値をその DOM へ写す（ビューの論理のスレッドで呼ぶ）。 */
+    public void refresh(EngineView view, String channel) {
+        if (view.subscriptions().contains(channel)) applyBindings(view, channel);
     }
 
     private void applyBindings(EngineView view, String triggeredChannel) {

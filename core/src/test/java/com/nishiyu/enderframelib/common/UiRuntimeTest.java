@@ -208,17 +208,21 @@ class UiRuntimeTest {
         bus.registerDataBinding(other, "n", "stats", "hp", "text");
         assertEquals(List.of("stats"), sent);
 
-        bus.onReceiveUpdate("stats", true, Map.of("hp", 20), List.of(sub, other));
+        assertTrue(bus.receive("stats", true, Map.of("hp", 20)));
+        bus.refresh(sub, "stats");
+        bus.refresh(other, "stats");
         assertEquals("20", sub.rootNode().getElementById("n").getTextContent());
         assertEquals("0", other.rootNode().getElementById("n").getTextContent(), "購読していないビューは触らない");
         assertEquals(20, bus.getChannelData("stats").get("hp"));
 
         // 差分更新・削除
-        bus.onReceiveUpdate("stats", false, Map.of("hp", 15), List.of(sub));
+        assertTrue(bus.receive("stats", false, Map.of("hp", 15)));
+        bus.refresh(sub, "stats");
         assertEquals("15", sub.rootNode().getElementById("n").getTextContent());
         Map<String, Object> removal = new java.util.HashMap<>();
         removal.put("hp", null);
-        bus.onReceiveUpdate("stats", false, removal, List.of(sub));
+        assertTrue(bus.receive("stats", false, removal));
+        bus.refresh(sub, "stats");
         assertFalse(bus.getChannelData("stats").containsKey("hp"));
     }
 
@@ -228,11 +232,11 @@ class UiRuntimeTest {
         AtomicInteger calls = new AtomicInteger();
         java.util.function.Consumer<Map<String, Object>> l = m -> calls.incrementAndGet();
         bus.addChannelListener("c", l);
-        bus.onReceiveUpdate("c", true, Map.of("k", 1), List.of());
-        bus.onReceiveUpdate("c", true, Map.of("k", 1), List.of());
+        assertTrue(bus.receive("c", true, Map.of("k", 1)));
+        assertFalse(bus.receive("c", true, Map.of("k", 1)), "同じ値は変化ではない");
         assertEquals(2, calls.get());
         bus.removeChannelListener("c", l);
-        bus.onReceiveUpdate("c", true, Map.of("k", 2), List.of());
+        bus.receive("c", true, Map.of("k", 2));
         assertEquals(2, calls.get());
         bus.clearAll();
         assertTrue(bus.getChannelData("c").isEmpty());
