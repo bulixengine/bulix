@@ -31,7 +31,12 @@ public enum PipelineStage {
     /** ゲーム内: 変化もアニメも無く、コアの描画を飛ばして前のテクスチャを貼っただけのフレーム（回数が意味を持つ）。 */
     SURFACE_CORE_SKIPPED("surface.core-skipped"),
     /** ゲーム内: 従来の経路（{@code PaintRequest.render}）で描いた面。 */
-    SURFACE_LEGACY("surface.legacy");
+    SURFACE_LEGACY("surface.legacy"),
+    /**
+     * ゲーム内: ホストの描画スレッドで UI に使った 1 フレームの時間（フレームの初めの論理の側への受け渡しと、面を描く時間の和。ホストが
+     * フレームごとに 1 回記録する。M3f-9b。論理の側を呼び手のスレッドで回すと、論理の側の時間もここに入る）。
+     */
+    HOST_UI_FRAME("host.ui-frame");
 
     private final String label;
 
