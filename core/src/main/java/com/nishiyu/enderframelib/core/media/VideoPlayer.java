@@ -63,6 +63,7 @@ public final class VideoPlayer implements AutoCloseable {
 
     /** 復号器へ渡す形: 末尾の {@code @…}（同じ動画を別々に流すための印）を外し、共有の URL を直接の取得の URL にする。 */
     static String target(String url) {
+        if (url.regionMatches(true, 0, "file:", 0, 5)) return url; // ローカルのファイル（ホストが線引きした実パス）はそのまま
         int at = url.lastIndexOf('@');
         return MediaUrls.convertToDirectLink(at == -1 ? url : url.substring(0, at));
     }

@@ -1,0 +1,86 @@
+// デスクトップのモジュール（計画書 §3.8 M6c ②・M6i。決定 BD・CF）: OS を FFM（java.lang.foreign）で直に呼ぶ部品を置く、唯一の Java 25 の
+// モジュール。今は動画と音の復号（Java の分離器と OS のデコーダ。Windows は Media Foundation・Linux は GStreamer）を FFM 版の
+// NativeCall で呼び、ServiceLoader で VideoDecoder を出す。LWJGL・JNA・同梱のネイティブを持たない。
+// FFM を使うのはこのモジュールだけで、起動引数 --enable-native-access もこのモジュールだけが求める（KernelBaselineTest が番をする）。
+// 名前は仮（M6a ③ で bulix-desktop・io.github.bulixengine.desktop に改める。決定 AY・CD）。
+plugins {
+    id 'java-library'
+}
+
+ext.publishDescription = 'Desktop host for EnderFrameLib core on Java 25: OS calls through FFM (video and audio with the OS decoders), no native libraries bundled.'
+
+group = engine_group_id
+version = engine_version
+
+base {
+    archivesName = engine_artifact_prefix + '-core-desktop'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    api project(':core')
+
+    // 試験は :core の補助（OS のデコーダの契約の試験・見本の読み方）を借りる。見本の動画は core/src/test/resources/media（dev だけ）
+    testImplementation testFixtures(project(':core'))
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    // 実行できる JAR として起動したときに FFM の制限された呼び出しを警告なしで許す（クラスパスで使う利用者は起動引数で許す）
+    manifest { attributes('Enable-Native-Access': 'ALL-UNNAMED') }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir // 見本は core/src/test/resources/media をリポジトリ直下からの相対パスで読む
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    maxHeapSize = '1g'
+    inputs.dir(rootProject.file('core/src/test/resources/media')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('mediaSamples')
+    testLogging { showStandardStreams = true }
+}
+
+// 単体ビューア（GLFW の窓）で動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
+// 窓は M6c ② の Win32 のホストができるまで :core-glfw（LWJGL）のものを使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
+def lwjglNatives = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
+    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
+    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
+}()
+configurations {
+    viewerRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
+    }
+}
+dependencies {
+    viewerRuntime project(':core-glfw')
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-freetype'].each { viewerRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
+    viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
+}
+tasks.register('runViewer', JavaExec) {
+    group = 'application'
+    description = 'HTML を GLFW の窓に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
+    classpath = sourceSets.main.runtimeClasspath + configurations.viewerRuntime
+    mainClass = 'com.nishiyu.enderframelib.common.StandaloneViewer'
+    workingDir = rootProject.projectDir
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
+}
+
+apply from: rootProject.file('gradle/publish-core-module.gradle')

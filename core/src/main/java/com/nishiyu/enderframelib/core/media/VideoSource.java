@@ -24,7 +24,7 @@ public interface VideoSource {
     };
 
     /**
-     * {@code src}（{@code http(s)://} だけ）を開く。ネットワークの I/O を含むので、描画と論理のスレッドの外で呼ぶ。開けなければ null。
+     * {@code src}（{@code http(s)://} と、ホストが線引きしたローカルのファイルの {@code file:} の URI だけ）を開く。ネットワークの I/O を含むので、描画と論理のスレッドの外で呼ぶ。開けなければ null。
      * 取得できたがこの環境で解けない形式なら {@link UnsupportedVideoException}（要素に「再生できない」の画を描く）。
      */
     @Nullable VideoFeed open(String src) throws IOException;

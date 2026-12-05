@@ -36,6 +36,14 @@ public final class MediaReader {
         return new MediaReader(ByteSource.of(data), Math.max(16, data.length), 1);
     }
 
+    /** 入力を閉じる（分離器の {@code close} が呼ぶ）。 */
+    public void close() throws IOException {
+        chunks.clear();
+        last = null;
+        lastIndex = -1;
+        source.close();
+    }
+
     /** 全体の長さ。分からなければ {@link ByteSource#UNKNOWN}（終わりまで読むと分かる）。 */
     public long length() {
         return length;

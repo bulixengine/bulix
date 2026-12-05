@@ -4,14 +4,18 @@ import com.nishiyu.enderframelib.core.kernel.Clock;
 import com.nishiyu.enderframelib.core.media.UnsupportedVideoException;
 import com.nishiyu.enderframelib.core.media.VideoFeed;
 import com.nishiyu.enderframelib.core.media.VideoSource;
+import com.nishiyu.enderframelib.core.media.demux.ByteSource;
 import com.nishiyu.enderframelib.core.media.demux.Demuxer;
 import com.nishiyu.enderframelib.core.media.demux.Demuxers;
+import com.nishiyu.enderframelib.core.media.demux.FileByteSource;
 import com.nishiyu.enderframelib.core.media.demux.HttpByteSource;
 import com.nishiyu.enderframelib.core.media.demux.MediaFormatException;
 import com.nishiyu.enderframelib.core.media.demux.MediaReader;
 import com.nishiyu.enderframelib.core.media.demux.MediaTrack;
 
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 
@@ -46,20 +50,34 @@ public final class OsVideoSource implements VideoSource {
         this.maxBytes = Objects.requireNonNull(maxBytes);
     }
 
-    /** 入れ物の形式が分からない・どのトラックもこの OS で解けなければ {@link UnsupportedVideoException}（取得の失敗と分ける）。 */
+    /**
+     * {@code src} は {@code http(s)://} か、ホストが読んでよいと決めたローカルのファイルの {@code file:} の URI（単体アプリ。
+     * {@code ImageProvider} は基準のディレクトリの下の実在のファイルだけを渡す）。入れ物の形式が分からない・どのトラックもこの OS で
+     * 解けなければ {@link UnsupportedVideoException}（取得の失敗と分ける）。
+     */
     @Override
     public VideoFeed open(String src) throws IOException {
         Demuxer demux;
+        ByteSource input = isFile(src) ? new FileByteSource(Path.of(URI.create(src)))
+                : new HttpByteSource(src, http, maxBytes.getAsLong());
         try {
-            demux = Demuxers.open(new MediaReader(new HttpByteSource(src, http, maxBytes.getAsLong()), CHUNK_BYTES, CHUNKS));
+            demux = Demuxers.open(new MediaReader(input, CHUNK_BYTES, CHUNKS));
         } catch (MediaFormatException e) {
+            input.close();
             throw new UnsupportedVideoException("解けない入れ物: " + e.getMessage(), e);
+        } catch (IOException | RuntimeException e) {
+            input.close();
+            throw e;
         }
         StringBuilder codecs = new StringBuilder();
         for (MediaTrack t : demux.tracks()) codecs.append(codecs.isEmpty() ? "" : "・").append(t.codec());
         VideoFeed feed = DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
         if (feed == null) throw new UnsupportedVideoException("この環境の OS のデコーダで解けない形式: " + codecs);
         return feed;
+    }
+
+    private static boolean isFile(String src) {
+        return src.regionMatches(true, 0, "file:", 0, 5);
     }
 
     @Override

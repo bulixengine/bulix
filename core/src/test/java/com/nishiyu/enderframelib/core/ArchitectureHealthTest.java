@@ -62,7 +62,7 @@ class ArchitectureHealthTest {
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-glfw/src/main/java", "mod/src/main/java");
+            "core-glfw/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-glfw/src/main/java");
@@ -411,6 +411,9 @@ class ArchitectureHealthTest {
         out.add(main + "core/media/os"); // M6i ③: OS のデコーダと口 NativeCall・同期の管
         out.add(main + "core/media/YuvToArgb.java");
         out.add(main + "core/media/MediaControls.java"); // M6i ⑤: 要素の再生の操作の表
+        // M6i（単体アプリの動画）: 音の出口の口と 1 本の再生の音の流し方・JDK の音の出口・FFM で OS を呼ぶデスクトップのモジュール
+        for (String c : List.of("core/media/AudioSink", "core/media/VideoAudio", "common/JavaSoundSink")) out.add(main + c + ".java");
+        out.add("core-desktop/src/main/java/com/nishiyu/enderframelib/desktop");
         out.add(main + "core/dom/node/MediaElementOps.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
@@ -564,7 +567,7 @@ class ArchitectureHealthTest {
     @Test
     void noModuleBundlesNativeLibrariesAndTheModRunsNoHttpServer() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String module : List.of("core", "core-gl", "core-vulkan", "core-glfw", "mod")) {
+        for (String module : List.of("core", "core-gl", "core-vulkan", "core-glfw", "core-desktop", "mod")) {
             Path res = repoRoot().resolve(module + "/src/main/resources");
             if (!Files.isDirectory(res)) continue;
             try (var files = Files.walk(res)) {

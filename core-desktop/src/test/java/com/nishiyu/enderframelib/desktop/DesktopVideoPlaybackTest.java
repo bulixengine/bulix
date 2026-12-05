@@ -1,0 +1,177 @@
+package com.nishiyu.enderframelib.desktop;
+
+import com.nishiyu.enderframelib.api.spi.VideoDecoder;
+import com.nishiyu.enderframelib.common.TestItem;
+import com.nishiyu.enderframelib.common.VideoDecoderBridge;
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.media.AudioSink;
+import com.nishiyu.enderframelib.core.media.MediaControls;
+import com.nishiyu.enderframelib.core.media.os.MediaSamples;
+import com.nishiyu.enderframelib.core.media.os.OsDecoderContract;
+import com.nishiyu.enderframelib.core.net.HttpPolicy;
+import com.nishiyu.enderframelib.core.net.SafeHttpClient;
+import com.nishiyu.enderframelib.core.paint.model.ElementType;
+import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * 単体アプリの動画の再生を通しで確かめる（計画書 §3.8 M6i。決定 CF）: クラスパスのデスクトップのモジュールが復号の口として見つかり、
+ * 開いた HTML のディレクトリの下のローカルの {@code <video>} が、Java の分離器 → FFM で呼ぶ OS のデコーダ → 窓の画像
+ * （{@link ImageProvider.Web}）→ 音の出口（{@link AudioSink}）と流れて、全てのフレームと時刻 0 からの音が届く。ページの一時停止と
+ * 位置の移動が音の出口の停止と捨てに写る。時計は手で進める（{@link Clock.Manual}）。
+ */
+class DesktopVideoPlaybackTest {
+    private static final long FRAME = 1_000_000_000L / 15; // 見本は 15 fps・30 枚・2 秒
+
+    /** 書かれた音を全て覚える出口。 */
+    static final class CapturingSink implements AudioSink {
+        final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+        int rate, channels, flushes, pauses, resumes;
+        boolean closed;
+
+        @Override
+        public boolean open(int sampleRate, int ch) {
+            rate = sampleRate;
+            channels = ch;
+            return true;
+        }
+
+        @Override public int available() { return 1 << 20; }
+
+        @Override
+        public int write(byte[] b, int off, int len) {
+            assertEquals(0, len % (2 * channels), "標本の組の倍数で渡す");
+            pcm.write(b, off, len);
+            return len;
+        }
+
+        @Override
+        public void pause(boolean paused) {
+            if (paused) pauses++;
+            else resumes++;
+        }
+
+        @Override public void flush() { flushes++; }
+        @Override public void close() { closed = true; }
+
+        short[] samples() {
+            byte[] b = pcm.toByteArray();
+            short[] s = new short[b.length / 2];
+            boolean little = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+            for (int i = 0; i < s.length; i++) {
+                int lo = b[2 * i] & 0xFF, hi = b[2 * i + 1];
+                s[i] = (short) (little ? lo | hi << 8 : (b[2 * i] << 8) | (b[2 * i + 1] & 0xFF));
+            }
+            return s;
+        }
+    }
+
+    @Test
+    void theDesktopModuleIsTheInstalledDecoderAndIsNotWrappedTwice() {
+        VideoDecoder installed = VideoDecoderBridge.installed();
+        assertInstanceOf(DesktopVideoDecoder.class, installed, "ServiceLoader でデスクトップのモジュールの口が見つかる");
+        assertSame(((DesktopVideoDecoder) installed).source(), VideoDecoderBridge.adapt(installed), "内側の口へ写しを挟まずに戻る");
+    }
+
+    @Test
+    void localVideoPlaysEveryFrameAndItsSoundInTheWindow(@TempDir Path dir) throws Exception {
+        Files.copy(MediaSamples.path("h264_aac.mp4"), dir.resolve("clip.mp4"));
+        Clock.Manual clock = new Clock.Manual();
+        DesktopVideoDecoder decoder = new DesktopVideoDecoder(new SafeHttpClient(HttpPolicy.publicOnly()), clock, DesktopVideoDecoder.DEFAULT_MAX_BYTES);
+        assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
+        CapturingSink sink = new CapturingSink();
+        ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(() -> sink);
+        try {
+            TestItem item = video("clip.mp4");
+            Set<Integer> distinct = new HashSet<>();
+            int frames = 0, version = -1;
+            for (int step = 0; step < 40 && frames < 30; step++) {
+                ImageProvider.Image img = awaitNewFrame(web, item, version);
+                if (step == 0) assumeTrue(img != null && web.hasAnimation(), "この環境に H.264 のデコーダが無い（「再生できない」の画）");
+                if (img != null && img.pixmap().version() != version) {
+                    version = img.pixmap().version();
+                    frames++;
+                    assertEquals(160, img.cssW());
+                    distinct.add(java.util.Arrays.hashCode(img.pixmap().pixels()));
+                }
+                clock.advanceNanos(FRAME);
+            }
+            assertEquals(30, frames, "全てのフレームを 1 度ずつ見せる");
+            assertTrue(distinct.size() > 20, "フレームごとに画が変わる: " + distinct.size());
+            assertTrue(sink.rate > 0 && sink.channels > 0, "音の形で出口を開く");
+            // 終わりの音: 復号のスレッドが渡し終えるまで、描く拍ごとに時計を少しずつ進める（管は復号が遅れると時計を止めるので、
+            // 1 度に大きく進めると、止めている間の分は再生の時刻に入らない）
+            long want = (long) (1.97 * sink.rate) * sink.channels * 2;
+            for (int i = 0; i < 2000 && sink.pcm.size() < want; i++) {
+                clock.advanceNanos(10_000_000L);
+                web.load(item, 160, 90);
+                LockSupport.parkNanos(1_000_000);
+            }
+            OsDecoderContract.checkSine("clip.mp4（単体の窓・音の出口）", List.of(sink.samples()), List.of(0L), sink.channels, sink.rate, 440);
+        } finally {
+            web.close();
+        }
+        assertTrue(sink.closed, "動画を閉じると音の出口も閉じる");
+    }
+
+    @Test
+    void pageControlsReachTheAudioSink(@TempDir Path dir) throws Exception {
+        Files.copy(MediaSamples.path("vp9_opus.webm"), dir.resolve("clip.webm"));
+        Clock.Manual clock = new Clock.Manual();
+        DesktopVideoDecoder decoder = new DesktopVideoDecoder(new SafeHttpClient(HttpPolicy.publicOnly()), clock, DesktopVideoDecoder.DEFAULT_MAX_BYTES);
+        assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
+        CapturingSink sink = new CapturingSink();
+        MediaControls controls = new MediaControls();
+        ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run)
+                .audio(() -> sink).mediaControls(controls);
+        try {
+            TestItem item = video("clip.webm");
+            ImageProvider.Image first = awaitNewFrame(web, item, -1);
+            assumeTrue(first != null, "この環境に VP9 のデコーダが無い");
+            controls.entry("clip.webm").setPaused(true);
+            web.load(item, 160, 90);
+            assertEquals(1, sink.pauses, "ページの一時停止で出口を止める");
+            int before = sink.pcm.size();
+            clock.advanceNanos(FRAME * 5);
+            web.load(item, 160, 90);
+            assertEquals(before, sink.pcm.size(), "止めている間は音を渡さない");
+            controls.entry("clip.webm").seek(1_000_000);
+            controls.entry("clip.webm").setPaused(false);
+            web.load(item, 160, 90);
+            assertEquals(1, sink.flushes, "位置の移動で渡した音を捨てる");
+            assertEquals(1, sink.resumes, "再生で出口を動かす");
+        } finally {
+            web.close();
+        }
+    }
+
+    /** 新しいフレーム（{@code version} と違う版）が届くまで描く拍を繰り返す。復号のスレッドを待つだけで、時計は進めない。 */
+    private static ImageProvider.Image awaitNewFrame(ImageProvider.Web web, TestItem item, int version) {
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        ImageProvider.Image img = null;
+        while (System.nanoTime() < deadline) {
+            img = web.load(item, 160, 90);
+            if (img != null && img.pixmap().version() != version) return img;
+            LockSupport.parkNanos(200_000);
+        }
+        return img;
+    }
+
+    private static TestItem video(String src) {
+        return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src).events(Map.of()).anim(null).fit(null).build();
+    }
+}
