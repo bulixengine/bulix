@@ -80,6 +80,8 @@ core/paint/gpu/GpuDamagePass | NONE | gpu keeps main | 1 フレームの間だ�
 core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearReturnsTextures
 core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
 core/paint/gpu/GpuCanvas#externalTexCache | RESOURCE | ホストのテクスチャを包む実体 | ホストのテクスチャの番号 | -
+core/media/demux/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。M6i ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
+core/media/demux/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
 core/paint/gpu/RectStream#lastClips,lastA,lastB,lastC,lastD | NONE | 1 フレームの間だけ（begin で空にする。続く同じ切り抜きを 1 度だけ引く） | - | -
 core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結果（呼び手が同じフレームで読む） | - | -
 core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
