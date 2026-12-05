@@ -8,7 +8,7 @@ import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 public final class Win32WindowHost implements WindowHost {
     @Override
     public boolean available() {
-        return Win32.available();
+        return Win32Window.available();
     }
 
     @Override

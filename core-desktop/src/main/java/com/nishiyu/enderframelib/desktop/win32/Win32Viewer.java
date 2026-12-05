@@ -42,7 +42,7 @@ public final class Win32Viewer {
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に論理のスレッドで 1 度呼ばれる。 */
     public static void show(String html, int w, int h, boolean resizable, FontSources fonts, ImageProvider.Web images,
                             Consumer<StandaloneHost> setup) {
-        if (!Win32.available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
+        if (!Win32Window.available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
         try (StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("enderframe-logic")).images(images);
              Win32Host host = new Win32Host(view, images, "EnderFrameLib", resizable, true, System::currentTimeMillis)) {
             ViewerPage.playVideos(images, view);

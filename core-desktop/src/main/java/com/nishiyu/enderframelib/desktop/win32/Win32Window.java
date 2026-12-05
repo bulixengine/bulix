@@ -63,9 +63,15 @@ public final class Win32Window implements AutoCloseable {
     private boolean closeRequested;
     private Throwable failure;
 
+    /** この OS で Win32 の窓を開けるか（64 ビットの Windows）。ネイティブを引かないので、どの OS でも呼べる。 */
+    public static boolean available() {
+        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows")
+                && "64".equals(System.getProperty("sun.arch.data.model", "64"));
+    }
+
     /** 窓の中が {@code width × height} 画素の窓を作る（{@code visible} なら見せる）。 */
     public Win32Window(String title, int width, int height, boolean resizable, boolean visible, Events events) {
-        if (!Win32.available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
+        if (!available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
         this.events = events;
         this.className = Win32.wide(arena, "EnderFrameWin32@" + Integer.toHexString(System.identityHashCode(this)));
         try {
