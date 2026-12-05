@@ -412,7 +412,7 @@ class ArchitectureHealthTest {
         for (String c : List.of("LayerShaderSources", "Scene3DShaderSources")) out.add(main + "core/kernel/gpu/shader/" + c + ".java");
         // M3f-9b: MOD のセッションが確定するフレームと、確定のときに組むキャレットの重ね描きと、HUD・追跡表示の論理の側（実行器の設定 ClientLogicThreads は
         // ホストの設定の static で、MOD の static の表 mod-static-state-classification.txt が見張る）
-        for (String c : List.of("SessionFrame", "SessionEditOverlay", "HudLogic", "gui/ScreenThreads")) out.add("mod/src/main/java/com/nishiyu/enderframelib/client/" + c + ".java");
+        for (String c : List.of("SessionFrame", "SessionEditOverlay", "HudLogic", "McGlyphAdvances", "gui/ScreenThreads")) out.add("mod/src/main/java/com/nishiyu/enderframelib/client/" + c + ".java");
         return List.copyOf(out);
     }
 
