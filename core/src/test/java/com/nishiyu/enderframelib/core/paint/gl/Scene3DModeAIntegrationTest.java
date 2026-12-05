@@ -153,7 +153,7 @@ class Scene3DModeAIntegrationTest {
             assertTrue(sw.frame(100L, true));
             assertNotNull(swPixels.get());
             assertSame(world, es.scene3dWorld(world.worldId()));
-            assertNotNull(es.view().ui().paintSource().scene3d().get(world.worldId()), "フレームの値がワールドの写しを持つ（M4-5b）");
+            assertNotNull(es.view().ui().renderFrame(null, null, 0L).scene().scene3d().get(world.worldId()), "フレームの値がワールドの写しを持つ（M4-5b）");
         }
 
         // GPU_OFFSCREEN 側で >4 段クリップによる readback Pixmap フォールバックでもクラッシュせず上下正しく描かれること

@@ -120,6 +120,46 @@ public class HostContentTest {
         }
     }
 
+    /**
+     * M3f-6: 前に集めた中身の 1 層メモ（鍵はフレームの property tree の実体と聞く相手）は、どのフレームでも新しい描画器がゼロから集めた中身と
+     * 一致する（スクロールコンテナの中のスクロール・文書の変更・利用者の平行移動の付け外し）。何も変わらないフレームは前の一覧をそのまま返す。
+     */
+    @Test
+    public void memoizedContentsMatchAFreshCollectorOnEveryFrame() {
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < 60; i++) rows.append("<div style='height:20px'><img src='item:minecraft:stone' style='width:16px;height:16px'></div>");
+        try (StandaloneHost v = view("<div id=box style='height:80px;overflow-y:auto'>" + rows + "</div>"
+                + "<img id=top src='item:minecraft:dirt' style='width:16px;height:16px'>");
+             SoftwareRenderBackend carried = backend()) {
+            long[] t = {1000L};
+            Runnable check = () -> {
+                v.frame(t[0] += 16, new SoftwareRenderBackend(W, H, 1f), true);
+                RenderFrame f = v.ui().renderFrame(null, null, t[0]);
+                List<HostContent> memo = carried.prepare(f).hostContents();
+                try (SoftwareRenderBackend fresh = backend()) {
+                    assertEquals(fresh.prepare(f).hostContents(), memo, "前の一覧を使い回した中身がゼロから集めた中身と同じ");
+                }
+            };
+            check.run();
+            RenderFrame still = v.ui().renderFrame(null, null, t[0]);
+            List<HostContent> first = carried.prepare(still).hostContents();
+            org.junit.jupiter.api.Assertions.assertSame(first, carried.prepare(v.ui().renderFrame(null, null, t[0])).hostContents(),
+                    "何も変わらなければ同じ一覧");
+            v.mouseMove(20, 40);
+            for (int i = 0; i < 3; i++) {
+                v.scroll(0, -2);
+                check.run();
+            }
+            v.ui().setPaintOffset("top", 30f, 0f);
+            check.run();
+            v.ui().clearPaintOffset("top");
+            check.run();
+            v.root().getNodeById("top").setAttribute("src", "item:minecraft:gold_block");
+            v.ui().requestRender();
+            check.run();
+        }
+    }
+
     @Test
     public void hostThatWantsNothingCollectsNothing() {
         try (StandaloneHost v = view("<img src='item:minecraft:stone' style='width:16px;height:16px'>")) {

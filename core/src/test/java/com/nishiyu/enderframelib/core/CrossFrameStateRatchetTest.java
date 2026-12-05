@@ -57,7 +57,7 @@ class CrossFrameStateRatchetTest {
     private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "mod/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */
-    static final int MAX_UNGUARDED = 2;
+    static final int MAX_UNGUARDED = 0;
     /**
      * 外の資源の世代の数（M3f-3。計画書 §1.16 決定 CA。DOM の外で書き換わる資源の変化の知らせで、資源を写す・解く所だけが読む。
      * 増やさない。減ったら下げる）。

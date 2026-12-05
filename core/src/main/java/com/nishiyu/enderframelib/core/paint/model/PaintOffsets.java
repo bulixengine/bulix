@@ -3,192 +3,90 @@ package com.nishiyu.enderframelib.core.paint.model;
 import java.util.Arrays;
 
 /**
- * 描画の上だけの平行移動（スクロールの中身のずれ・つまみの位置・sticky の補正・ウィンドウのドラッグ）を
- * {@link PaintItem} の外に持つ表（C6）。項目を完全に不変に保ったまま、毎フレーム変わる移動量だけをここに集める。
+ * 描画の上だけの平行移動（MOD のデスクトップのウィンドウのドラッグ）を {@link PaintItem} の外に持つ不変の表（C6。M3f-6 から不変の値）。
+ * 項目を完全に不変に保ったまま、変わる移動量だけをここに集める。
  *
- * <p>項目の整数鍵（{@link PaintItem#key()}）は DOM ノードハンドル＋部品番号で付けられる一方、呼び出し側は文字列の
- * 要素 ID（{@code EngineView.setPaintOffset(String, float, float)}）で指定するため、文字列 ID を鍵にし、キャッシュした
- * {@link PaintKeys#keyOf(String)} も並べて持つ。</p>
+ * <p>ビューは今の表を 1 つ参照で持ち、変えるたびに {@link #with}・{@link #without} が作る新しい表に差し替える（変わらなければ同じ実体を返す）。
+ * 読み手（フレームの値・変形の木・描き直す範囲）は実体の {@code ==} で変化を知り、版の数を持たない（以前は可変の表と値の版・鍵の集合の版を持ち、
+ * フレームごとに写しを作って描画器が版を比べていた。計画書 §1.16 の外れ 6）。</p>
+ *
+ * <p>呼び出し側は文字列の要素 ID で指定するので、文字列 ID を鍵にする。</p>
  */
 public final class PaintOffsets {
-    /** 空で不変の平行移動表（移動量が無い描画経路・互換オーバーロードの既定値）。 */
-    public static final PaintOffsets EMPTY = new PaintOffsets(true);
+    /** 空の表（移動量が無い描画経路の既定値）。 */
+    public static final PaintOffsets EMPTY = new PaintOffsets(new String[0], new float[0]);
 
-    private static final String[] EMPTY_IDS = new String[0];
-    private static final long[] EMPTY_KEYS = new long[0];
-    private static final float[] EMPTY_FLOATS = new float[0];
+    private final String[] ids;
+    /** 項目ごとに dx, dy の順。 */
+    private final float[] coords;
 
-    private final boolean immutable;
-    private String[] ids;
-    private long[] keys;
-    private float[] coords;
-    private PaintOffsets cachedSnapshot;
-    private String[] snapIds;
-    private long[] snapKeys;
-    private int snapKeysVersion = -1;
-    private volatile int size;
-    private volatile int version;
-    private volatile int keysVersion;
-
-    public PaintOffsets() {
-        this(false);
-    }
-
-    private PaintOffsets(boolean immutable) {
-        this.immutable = immutable;
-        this.ids = EMPTY_IDS;
-        this.keys = EMPTY_KEYS;
-        this.coords = EMPTY_FLOATS;
-    }
-
-    private PaintOffsets(String[] ids, long[] keys, float[] coords, int size, int version, int keysVersion) {
-        this.immutable = true;
+    private PaintOffsets(String[] ids, float[] coords) {
         this.ids = ids;
-        this.keys = keys;
         this.coords = coords;
-        this.version = version;
-        this.keysVersion = keysVersion;
-        this.size = size;
-    }
-
-    /** スナップショット等で凍結済みの不変表なら {@code true}。 */
-    public boolean isImmutable() {
-        return immutable;
     }
 
     /**
-     * 要素 {@code id} の描画上の平行移動を {@code (dx, dy)} に設定する。実効値が変化したときだけ版を進めて {@code true}。
-     * 新規追加で {@code (0, 0)} を入れた場合は鍵集合の版（{@link #keysVersion()}）だけを進め、値の版は進めない。
+     * 要素 {@code id} の平行移動を {@code (dx, dy)} にした表。値が同じなら {@code this}。まだ無い要素に {@code (0, 0)} を入れたときも登録する
+     * （登録された要素があるとカリングを切る。{@link #isEmpty}）。
      */
-    public synchronized boolean set(String id, float dx, float dy) {
-        return put(id, dx, dy, false);
+    public PaintOffsets with(String id, float dx, float dy) {
+        if (id == null || id.isEmpty()) return this;
+        int i = indexOf(id);
+        if (i >= 0) {
+            if (Float.compare(coords[i * 2], dx) == 0 && Float.compare(coords[i * 2 + 1], dy) == 0) return this;
+            float[] c = coords.clone();
+            c[i * 2] = dx;
+            c[i * 2 + 1] = dy;
+            return new PaintOffsets(ids, c);
+        }
+        int n = ids.length;
+        String[] ni = Arrays.copyOf(ids, n + 1);
+        float[] nc = Arrays.copyOf(coords, n * 2 + 2);
+        ni[n] = id;
+        nc[n * 2] = dx;
+        nc[n * 2 + 1] = dy;
+        return new PaintOffsets(ni, nc);
     }
 
-    /** 未登録で {@code (0, 0)} のときは登録せず、既存項目の更新または非ゼロ値だけを記録する。 */
-    public synchronized boolean setIfActive(String id, float dx, float dy) {
-        return put(id, dx, dy, true);
+    /** 要素 {@code id} の平行移動を外した表。無ければ {@code this}。 */
+    public PaintOffsets without(String id) {
+        int i = id == null ? -1 : indexOf(id);
+        if (i < 0) return this;
+        int n = ids.length;
+        if (n == 1) return EMPTY;
+        String[] ni = new String[n - 1];
+        float[] nc = new float[(n - 1) * 2];
+        System.arraycopy(ids, 0, ni, 0, i);
+        System.arraycopy(ids, i + 1, ni, i, n - 1 - i);
+        System.arraycopy(coords, 0, nc, 0, i * 2);
+        System.arraycopy(coords, i * 2 + 2, nc, i * 2, (n - 1 - i) * 2);
+        return new PaintOffsets(ni, nc);
     }
 
-    private boolean put(String id, float dx, float dy, boolean skipZeroNew) {
-        if (immutable) throw new UnsupportedOperationException("PaintOffsets is immutable");
-        if (id == null || id.isEmpty()) return false;
-        int n = size;
-        for (int i = 0; i < n; i++) {
-            if (ids[i] == id || ids[i].equals(id)) {
-                int ci = i * 2;
-                if (Float.compare(coords[ci], dx) == 0 && Float.compare(coords[ci + 1], dy) == 0) return false;
-                coords[ci] = dx;
-                coords[ci + 1] = dy;
-                version++;
-                cachedSnapshot = null;
-                return true;
-            }
+    private int indexOf(String id) {
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i] == id || ids[i].equals(id)) return i;
         }
-        if (skipZeroNew && dx == 0f && dy == 0f) return false;
-        return append(n, id, dx, dy);
-    }
-
-    private boolean append(int n, String id, float dx, float dy) {
-        if (n == ids.length) {
-            int nextCap = n == 0 ? 8 : n * 2;
-            ids = Arrays.copyOf(ids, nextCap);
-            keys = Arrays.copyOf(keys, nextCap);
-            coords = Arrays.copyOf(coords, nextCap * 2);
-        }
-        ids[n] = id;
-        keys[n] = PaintKeys.keyOf(id);
-        int ci = n * 2;
-        coords[ci] = dx;
-        coords[ci + 1] = dy;
-        size = n + 1;
-        keysVersion++;
-        cachedSnapshot = null;
-        if (dx != 0f || dy != 0f) {
-            version++;
-            return true;
-        }
-        return false;
-    }
-
-    /** 要素 {@code id} の平行移動を外す。非ゼロの移動量が外れたとき {@code true}。 */
-    public synchronized boolean clear(String id) {
-        if (immutable) throw new UnsupportedOperationException("PaintOffsets is immutable");
-        if (id == null || size == 0) return false;
-        int n = size;
-        for (int i = 0; i < n; i++) {
-            if (ids[i] == id || ids[i].equals(id)) {
-                int ci = i * 2;
-                boolean wasNonZero = coords[ci] != 0f || coords[ci + 1] != 0f;
-                int last = n - 1;
-                if (i != last) {
-                    int clast = last * 2;
-                    ids[i] = ids[last];
-                    keys[i] = keys[last];
-                    coords[ci] = coords[clast];
-                    coords[ci + 1] = coords[clast + 1];
-                }
-                ids[last] = null;
-                size = last;
-                keysVersion++;
-                cachedSnapshot = null;
-                if (wasNonZero) version++;
-                return wasNonZero;
-            }
-        }
-        return false;
-    }
-
-    /** 全ての平行移動を消す（ビューを閉じるとき）。 */
-    public synchronized void clearAll() {
-        if (immutable) throw new UnsupportedOperationException("PaintOffsets is immutable");
-        int n = size;
-        if (n == 0) return;
-        boolean anyNonZero = false;
-        for (int i = 0, m = n * 2; i < m; i++) {
-            if (coords[i] != 0f) {
-                anyNonZero = true;
-                break;
-            }
-        }
-        Arrays.fill(ids, 0, n, null);
-        size = 0;
-        keysVersion++;
-        cachedSnapshot = null;
-        if (anyNonZero) version++;
+        return -1;
     }
 
     public float dx(String id) {
-        int n = size;
-        if (n == 0 || id == null) return 0f;
-        if (immutable) return lookupCoord(n, id, 0);
-        synchronized (this) {
-            return lookupCoord(size, id, 0);
-        }
+        int i = ids.length == 0 || id == null ? -1 : indexOf(id);
+        return i < 0 ? 0f : coords[i * 2];
     }
 
     public float dy(String id) {
-        int n = size;
-        if (n == 0 || id == null) return 0f;
-        if (immutable) return lookupCoord(n, id, 1);
-        synchronized (this) {
-            return lookupCoord(size, id, 1);
-        }
-    }
-
-    private float lookupCoord(int n, String id, int axis) {
-        for (int i = 0; i < n; i++) {
-            if (ids[i] == id || ids[i].equals(id)) return coords[i * 2 + axis];
-        }
-        return 0f;
+        int i = ids.length == 0 || id == null ? -1 : indexOf(id);
+        return i < 0 ? 0f : coords[i * 2 + 1];
     }
 
     public float dx(PaintItem el) {
-        if (size == 0 || el == null || el.type() != ElementType.NODE) return 0f;
+        if (ids.length == 0 || el == null || el.type() != ElementType.NODE) return 0f;
         return dx(el.id());
     }
 
     public float dy(PaintItem el) {
-        if (size == 0 || el == null || el.type() != ElementType.NODE) return 0f;
+        if (ids.length == 0 || el == null || el.type() != ElementType.NODE) return 0f;
         return dy(el.id());
     }
 
@@ -204,37 +102,9 @@ public final class PaintOffsets {
         return d == 0f ? el.translateY() : el.translateY() + d;
     }
 
-    public boolean isEmpty() { return size == 0; }
-    public int size() { return size; }
-    public int version() { return version; }
-    public int keysVersion() { return keysVersion; }
-
-    public String idAt(int i) {
-        if (immutable) { int ignored = size; return ids[i]; }
-        synchronized (this) { return ids[i]; }
-    }
-
-    public float dxAt(int i) {
-        if (immutable) { int ignored = size; return coords[i * 2]; }
-        synchronized (this) { return coords[i * 2]; }
-    }
-
-    public float dyAt(int i) {
-        if (immutable) { int ignored = size; return coords[i * 2 + 1]; }
-        synchronized (this) { return coords[i * 2 + 1]; }
-    }
-
-    /** この時点の値を持つ不変の写し（フレームの記録・検証・フレーム境界越え用）。 */
-    public synchronized PaintOffsets snapshot() {
-        if (immutable) return this;
-        int n = size;
-        if (n == 0) return EMPTY;
-        if (cachedSnapshot != null) return cachedSnapshot;
-        if (snapKeysVersion != keysVersion || snapIds == null || snapIds.length != n) {
-            snapIds = Arrays.copyOf(ids, n);
-            snapKeys = Arrays.copyOf(keys, n);
-            snapKeysVersion = keysVersion;
-        }
-        return cachedSnapshot = new PaintOffsets(snapIds, snapKeys, Arrays.copyOf(coords, n * 2), n, version, keysVersion);
-    }
+    public boolean isEmpty() { return ids.length == 0; }
+    public int size() { return ids.length; }
+    public String idAt(int i) { return ids[i]; }
+    public float dxAt(int i) { return coords[i * 2]; }
+    public float dyAt(int i) { return coords[i * 2 + 1]; }
 }

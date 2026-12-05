@@ -50,4 +50,53 @@ class PaintOffsetHitTestCacheTest {
             view.close();
         }
     }
+
+    /**
+     * M3f-6: ビューの当たり判定の文脈の 1 層メモ（鍵はフレームの property tree の実体と inert の有無。{@code UiHitSupport}）は、どの手順でも
+     * その時の値からゼロから作った文脈と同じ答えを返す（利用者の平行移動の付け外し・スクロール・シーンを変えない inert の付け外し）。
+     */
+    @Test
+    void memoizedHitContextAnswersLikeAFreshContextOnEveryStep() {
+        StringBuilder rows = new StringBuilder();
+        for (int i = 0; i < 30; i++) rows.append("<div id='r").append(i).append("' style='height:20px' onclick='x()'>row ").append(i).append("</div>");
+        String html = "<style>body{margin:0}#box{position:absolute;left:0;top:0;width:150px;height:120px;overflow-y:auto}"
+                + "#b{position:absolute;left:170px;top:10px;width:50px;height:50px;background:#c33}</style>"
+                + "<div id='box'>" + rows + "</div><div id='b' onclick='x()'></div>";
+        StandaloneHost view = new StandaloneHost(html, 240, 200, FontResolver.FALLBACK);
+        try (var backend = new MutationScenario.NoDraw()) {
+            long[] now = {1000};
+            Runnable check = () -> {
+                view.frame(now[0] += 16, backend, true);
+                EngineView ui = view.ui();
+                var is = ui.interactionState();
+                boolean inert = is.hasActiveModal() || (ui.document().root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument d
+                        && d.hasInertAttributes());
+                var fresh = com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.Context.of(ui.propertyTrees(), null,
+                        inert ? l -> l.node == null || !is.isInert(l.node) : null, ui.paintOffsets().isEmpty());
+                for (int x = 5; x < 240; x += 15) {
+                    for (int y = 5; y < 200; y += 15) {
+                        var want = com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.hitTest(ui.scene(), fresh, x, y);
+                        var got = ui.hitTest(x, y);
+                        assertEquals(want == null ? null : want.baseId(), got == null ? null : got.baseId(), "当たり " + x + "," + y);
+                    }
+                }
+            };
+            check.run();
+            view.ui().setPaintOffset("b", -40, 30);
+            check.run();
+            view.mouseMove(50, 50);
+            view.scroll(0, -3);
+            check.run();
+            view.root().getNodeById("box").setAttribute("inert", "");
+            view.ui().requestRender();
+            check.run();
+            view.root().getNodeById("box").removeAttribute("inert");
+            view.ui().requestRender();
+            check.run();
+            view.ui().clearPaintOffset("b");
+            check.run();
+        } finally {
+            view.close();
+        }
+    }
 }

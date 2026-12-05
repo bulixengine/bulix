@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -111,15 +110,5 @@ public final class ScrollOffsets implements ScrollPositions {
         for (int j = 0; j < before.nodes.length; j++) {
             if (indexOf(before.nodes[j]) < 0) out.accept(before.nodes[j]);
         }
-    }
-
-    /** {@code before} から量が変わった節のうち、{@code handled} に含まれないものがあるか。 */
-    public boolean changedOutside(ScrollOffsets before, Set<HtmlNode> handled) {
-        if (before == this) return false;
-        boolean[] found = {false};
-        changedSince(before, node -> {
-            if (!handled.contains(node)) found[0] = true;
-        });
-        return found[0];
     }
 }

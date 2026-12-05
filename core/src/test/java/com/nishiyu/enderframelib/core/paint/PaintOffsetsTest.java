@@ -30,56 +30,62 @@ class PaintOffsetsTest {
     }
 
     @Test
-    void emptyTableIsImmutableAndAllMutationsWorkWithAccurateVersioning() {
-        assertThrows(UnsupportedOperationException.class, () -> PaintOffsets.EMPTY.set("a", 1f, 2f));
-        assertThrows(UnsupportedOperationException.class, () -> PaintOffsets.EMPTY.clear("a"));
-        assertThrows(UnsupportedOperationException.class, () -> PaintOffsets.EMPTY.clearAll());
+    void tableIsAnImmutableValueThatChangesIdentityOnlyWhenItsContentChanges() {
+        PaintOffsets e = PaintOffsets.EMPTY;
+        assertTrue(e.isEmpty());
+        assertSame(e, e.without("a"), "無い要素を外しても同じ実体");
 
-        PaintOffsets off = new PaintOffsets();
-        assertTrue(off.isEmpty());
-        assertEquals(0, off.version());
-        assertEquals(0, off.keysVersion());
+        // (0, 0) の新規登録も載せる（カリングを切る）。元の表は変わらない
+        PaintOffsets zero = e.with("zero", 0f, 0f);
+        assertNotSame(e, zero);
+        assertEquals(1, zero.size());
+        assertTrue(e.isEmpty(), "元の表は不変");
 
-        // (0, 0) の新規登録は keysVersion だけ進める
-        assertFalse(off.set("zero", 0f, 0f));
-        assertEquals(0, off.version());
-        assertEquals(1, off.keysVersion());
+        PaintOffsets win = zero.with("win", 12f, -4f);
+        assertEquals(12f, win.dx("win"));
+        assertEquals(-4f, win.dy("win"));
+        assertSame(win, win.with("win", 12f, -4f), "同じ値の再設定は同じ実体（読み手は == で変化を知る）");
 
-        assertTrue(off.set("win", 12f, -4f));
-        int v1 = off.version();
-        int kv1 = off.keysVersion();
-        assertEquals(1, v1);
-        assertEquals(2, kv1);
-
-        // 同じ値の再設定は何も変えない
-        assertFalse(off.set("win", 12f, -4f));
-        assertEquals(v1, off.version());
-        assertEquals(kv1, off.keysVersion());
-
-        // 値だけの更新は version だけ進める
-        assertTrue(off.set("win", 20f, -4f));
-        assertTrue(off.version() > v1);
-        assertEquals(kv1, off.keysVersion());
+        PaintOffsets moved = win.with("win", 20f, -4f);
+        assertNotSame(win, moved);
+        assertEquals(12f, win.dx("win"), "前の表は前の値のまま");
+        assertEquals(20f, moved.dx("win"));
 
         // ElementType.NODE だけに効く
         TestItem n = node("win", 0, 0, 50, 50);
         TestItem r = rect("win", 0, 0, 50, 50, 0xFF112233);
-        assertEquals(20f, off.translateX(n));
-        assertEquals(-4f, off.translateY(n));
-        assertEquals(0f, off.translateX(r));
-        assertEquals(0f, off.translateY(r));
+        assertEquals(20f, moved.translateX(n));
+        assertEquals(-4f, moved.translateY(n));
+        assertEquals(0f, moved.translateX(r));
+        assertEquals(0f, moved.translateY(r));
 
-        // snapshot は元の表の変更を受けない不変写し（変更が無ければ同じ実体を返し、再設定時だけ新しくする）
-        assertFalse(off.isImmutable());
-        assertTrue(PaintOffsets.EMPTY.isImmutable());
-        PaintOffsets snap = off.snapshot();
-        assertTrue(snap.isImmutable());
-        assertSame(snap, off.snapshot(), "変更が無ければ同じスナップショットを共有する");
-        assertSame(snap, snap.snapshot());
-        assertTrue(off.clear("win"));
-        assertEquals(20f, snap.dx("win"));
-        assertEquals(0f, off.dx("win"));
-        assertThrows(UnsupportedOperationException.class, () -> snap.set("x", 1f, 1f));
+        PaintOffsets cleared = moved.without("win");
+        assertEquals(0f, cleared.dx("win"));
+        assertEquals(20f, moved.dx("win"));
+        assertEquals(1, cleared.size());
+        assertSame(PaintOffsets.EMPTY, cleared.without("zero"), "最後の要素を外すと空の表");
+    }
+
+    @Test
+    void viewReplacesTheTableAndCountsOnlyVisibleMovesAsPaintChanges() {
+        StandaloneHost view = new StandaloneHost("<div id='b' style='width:10px;height:10px'></div>", 40, 40, FontResolver.FALLBACK);
+        try {
+            var ui = view.ui();
+            PaintOffsets before = ui.paintOffsets();
+            int v0 = ui.paintVersion();
+            ui.setPaintOffset("b", 0f, 0f);
+            assertNotSame(before, ui.paintOffsets(), "(0, 0) でも載せる（カリングを切る）");
+            assertEquals(v0, ui.paintVersion(), "絵は変わらない");
+            PaintOffsets held = ui.paintOffsets();
+            ui.setPaintOffset("b", 5f, 6f);
+            assertEquals(v0 + 1, ui.paintVersion());
+            assertEquals(0f, held.dx("b"), "前に読んだ表は後の変更を受けない");
+            ui.clearPaintOffset("b");
+            assertEquals(v0 + 2, ui.paintVersion());
+            assertTrue(ui.paintOffsets().isEmpty());
+        } finally {
+            view.close();
+        }
     }
 
     /** 中身の節 {@code content} の子を描くときの節の姿勢の縦の移動（{@code snapDpr} が 0 なら丸めない）。 */
@@ -135,30 +141,4 @@ class PaintOffsetsTest {
         }
     }
 
-    @Test
-    void setIfActiveSkipsDeadZeroEntriesAndUpdatesExistingBackToZero() {
-        PaintOffsets off = new PaintOffsets();
-        assertFalse(off.setIfActive("idle", 0f, 0f));
-        assertTrue(off.isEmpty());
-        assertEquals(0, off.version());
-        assertEquals(0, off.keysVersion());
-
-        assertTrue(off.setIfActive("box", 4f, -8f));
-        assertEquals(1, off.size());
-        assertEquals(1, off.version());
-        assertEquals(1, off.keysVersion());
-
-        PaintOffsets snap1 = off.snapshot();
-        assertEquals(4f, snap1.dx("box"));
-        assertTrue(off.setIfActive("box", 0f, 0f));
-        assertEquals(2, off.version());
-        assertEquals(1, off.keysVersion());
-        assertEquals(0f, off.dx("box"));
-        assertEquals(0f, off.dy("box"));
-        assertEquals(4f, snap1.dx("box"));
-
-        PaintOffsets snap2 = off.snapshot();
-        assertThrows(UnsupportedOperationException.class, () -> PaintOffsets.EMPTY.setIfActive("x", 1f, 0f));
-        assertThrows(UnsupportedOperationException.class, () -> snap2.setIfActive("x", 1f, 0f));
-    }
 }

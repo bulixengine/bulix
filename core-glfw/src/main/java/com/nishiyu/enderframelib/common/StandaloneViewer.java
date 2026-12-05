@@ -184,9 +184,11 @@ public final class StandaloneViewer {
     private static void run(String html, int w, int h, boolean resizable, FontSources fonts, ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
         try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(w, h, 1f, true, "EnderFrameLib", resizable)) {
-            StandaloneHost view = new StandaloneHost(html, w, h).images(images);
+            // 論理の側（DOM・入力・レイアウト・シーン）はワーカーで動かし、この窓のスレッドは確定したフレームを描くだけ（M3f-6。計画書 §3.5c）
+            StandaloneHost view = new StandaloneHost(html, w, h, com.nishiyu.enderframelib.core.text.font.SystemFonts.system(),
+                    LogicLoop.worker("enderframe-logic")).images(images);
             gl.images(images).clearColor(0xFFFFFFFF);
-            setup.accept(view);
+            view.post(() -> setup.accept(view));
             long window = gl.windowHandle();
             Keys.nameProvider(code -> GLFW.glfwGetKeyName(code, 0)); // 印字キーの表示名は GLFW（配列依存）に聞く
             view.setClipboard(new TextEditing.Clipboard() {
@@ -255,7 +257,7 @@ public final class StandaloneViewer {
                     view.invalidate();
                 }
                 if (fonts.consumeLoaded()) {
-                    FontFaceRules.reloadOutlineFonts();
+                    view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
                     view.fontsChanged();
                 }
                 if (view.frame(System.currentTimeMillis(), gl, first) || first) {
@@ -270,6 +272,7 @@ public final class StandaloneViewer {
                     }
                 }
             }
+            view.close(); // 文書を閉じ、論理のワーカーを止める
         } finally {
             images.close();
             fonts.close();

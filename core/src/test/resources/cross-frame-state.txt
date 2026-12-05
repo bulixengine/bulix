@@ -62,7 +62,7 @@ core/paint/MotionDamage | NONE | poses scratch now damage exclude | 描く前の
 core/paint/WalkMotion | NONE | layers now | 1 フレームの間だけ（変形の木が持つ不変の外す層の列と走査の時刻。M3d-7） | -
 core/paint/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
 core/paint/RetainPlan | NONE | - | 欄を持たない（関数だけ） | -
-core/paint/HostContentCollector#lastRoot,lastHost,lastCulled,last | UNGUARDED | 前に集めたホストの中身の一覧 | シーンの根・ホストの求め・カリングの有無が同じなら前の一覧を返す | M3f-6
+core/paint/HostContentCollector#lastProperties,lastHost,last | CARRY | 前に集めたホストの中身の一覧（§2.3 の L4c） | フレームの property tree の実体と聞く相手が == なら前の一覧を返す（根・スクロール量・平行移動・動いている値が変われば木が替わる。M3f-6） | HostContentTest#memoizedContentsMatchAFreshCollectorOnEveryFrame
 core/paint/BoxDecorationPainter#lastInner | RESOURCE | 直前の内側の角 | 角の値（同じなら同じ実体を返す） | -
 core/paint/software/SceneRasterizer#frameDamage,glyphCache | NONE | 部品（中身は FrameDamage・GlyphCache の行） | - | -
 core/paint/software/DamageRegion | NONE | width height tilesX tilesY tiles x0 y0 x1 y1 | 1 フレームの描き直す範囲（フレームの始めに空にする） | -
@@ -89,10 +89,11 @@ core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ）
 core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -
 #
 # ---- ホスト・UI（common） ----
-common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastFrame | CARRY | 前に描いたシーンの根・描画の版・時刻・フレームの写し | 版と根が同じで補間も続かなければ描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastDrawn | CARRY | 論理の側: 前に確定したシーンの根・描画の版・時刻。描画の側: 前に描いた確定したフレーム（M3f-6） | 論理の側は版と根が同じで補間も続かなければ確定しない。描画の側は確定したフレームが同じ実体なら描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
+common/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree の実体（==）と問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
+common/UiHitSupport | NONE | interactionState inertAccept alphaHit | 部品（対話状態への参照・inert の述語・ホストが差し込んだ画像の透過の判定） | -
 common/EngineSurface#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | 面がフレームの前に読み、変わったらビューを描き直す（決定 CA） | -
-common/UiHitSupport#lastProvider,lastDyn,lastHasInert,lastAllowCull | UNGUARDED | 前に作った当たり判定の文脈 | フレームの木の実体（動いている錨の曲線と時刻・カリングから外す層の列〈M3d-7。変形の木の値〉を含む）・inert・カリングが同じなら使う | M3f-6
 common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -

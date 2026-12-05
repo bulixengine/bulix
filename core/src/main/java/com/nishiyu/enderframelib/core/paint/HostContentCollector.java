@@ -3,40 +3,34 @@ package com.nishiyu.enderframelib.core.paint;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
-import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 描画器の準備（{@link FrameDamage#prepare}）で、ホストが自分の描画系で描く中身（{@link HostContent}）を集める（M3b-4.24b。以前は準備が
  * 表示項目の列 {@code FrameComposer} を組みながら集めていた。列は無くなり、走査器は描くときにシーンをたどる）。ホストが聞かない描画器
  * （{@link HostContent.Filter#NONE}）は何もしない。
  *
- * <p>描くフレームと同じ見えるチャンクをたどり（{@link SceneTraversal}）、ホストが欲しいと答えた項目だけを値で集める。前に集めた結果は、シーンの根が
- * 同じ実体で、カリングの有無・聞く相手が同じで、スクロール量が集めたときのまま（カリングしないときは中身を 1 つの節にまとめていないコンテナの分だけ）
- * なら使い回す（計画書 §2.3 の表の L4c。以前の列の使い回しと同じ鍵）。描画器が 1 つ持つ。スレッドセーフではない。</p>
+ * <p>描くフレームと同じ見えるチャンクをたどり（{@link SceneTraversal}）、ホストが欲しいと答えた項目だけを値で集める。前に集めた結果は、
+ * フレームの property tree（{@link SceneSource#properties}）が同じ実体で聞く相手も同じなら使い回す（計画書 §2.3 の表の L4c の 1 層メモ。鍵は
+ * 構造の入力の {@code ==}）。property tree はシーンの根・スクロール量・ビューポート・利用者の平行移動〔カリングの有無〕・動いている値のどれかが
+ * 変われば別の実体になる（M3f-6 で、根・カリング・スクロール量を集めたときの値と別々に照らす形を改めた。計画書 §1.16 の外れ 6）。描画器が 1 つ
+ * 持つ。スレッドセーフではない。</p>
  */
 public final class HostContentCollector {
     private SceneTraversal traversal;
     private Map<String, Keyframes> keyframes;
     private float dpr = Float.NaN;
     private int width = -1, height = -1;
-    private SceneLayer lastRoot;
+    /** 前に集めたときのフレームの property tree（1 層メモの鍵）と聞く相手、その結果。 */
+    private PropertyTrees lastProperties;
     private HostContent.Filter lastHost = HostContent.Filter.NONE;
-    private boolean lastCulled;
     private List<HostContent> last = List.of();
-    private ScrollOffsets scrollAtBuild = ScrollOffsets.EMPTY;
-    private final Set<HtmlNode> handled = Collections.newSetFromMap(new IdentityHashMap<>());
     private long builds;
 
     /** フレーム {@code f} のホストが描く中身（重ね描きの分を含み、描かない節の分を除く。聞く相手が無ければ空）。 */
@@ -67,17 +61,15 @@ public final class HostContentCollector {
             dpr = s.devicePixelRatio();
             width = w;
             height = h;
-            lastRoot = null;
+            lastProperties = null;
         } else if (w != width || h != height) {
             traversal.setViewport(w, h);
             width = w;
             height = h;
-            lastRoot = null;
+            lastProperties = null;
         }
-        ScrollOffsets scroll = dyn.scroll.offsets();
         boolean cull = f.offsets().isEmpty();
-        if (s.scene().root != lastRoot || cull != lastCulled || host != lastHost
-                || scroll.changedOutside(scrollAtBuild, cull ? Set.of() : handled)) {
+        if (dyn != lastProperties || host != lastHost) {
             List<HostContent> got = new ArrayList<>(4);
             traversal.walk(s.scene(), dyn, cull ? new float[]{0f, 0f, w, h} : null, new SceneTraversal.Visitor() {
                 @Override public void anchor(WalkAnchor a) { }
@@ -88,11 +80,7 @@ public final class HostContentCollector {
                 }
             });
             last = got.isEmpty() ? List.of() : got;
-            handled.clear();
-            for (SceneTraversal.Content c : traversal.contents()) handled.add(c.node());
-            scrollAtBuild = scroll;
-            lastRoot = s.scene().root;
-            lastCulled = cull;
+            lastProperties = dyn;
             lastHost = host;
             builds++;
         }
@@ -124,9 +112,7 @@ public final class HostContentCollector {
 
     /** 前に集めた結果を捨てる（次は必ず集める）。 */
     public void reset() {
-        lastRoot = null;
+        lastProperties = null;
         last = List.of();
-        scrollAtBuild = ScrollOffsets.EMPTY;
-        handled.clear();
     }
 }

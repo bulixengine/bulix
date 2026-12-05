@@ -111,17 +111,17 @@ public final class V3HeapBreakdownMain {
      */
     private static long releaseStages(StandaloneHost view, Map<String, Long> stages, long prev) throws Exception {
         EngineView ui = view.ui();
-        // 1. 表示リストとその索引（ビューと窓が持つ出力）。cachedSource は描画器へ渡すシーンの束（シーン・列・動的状態。M3b-4b-4a）、
-        //    cachedDynRoot は動的状態を作った根の層の覚え、cachedTransform はシーンの層を指す変形の木（M3d-7）
-        set(view, "lastFrame", null);
+        // 1. 表示リストとその索引（ビューと窓が持つ出力）。committed は確定したフレーム（シーン・動的状態。M3f-6）、lastDrawn は描画の側が
+        //    前に描いたフレーム、cachedDynRoot は動的状態を作った根の層の覚え、cachedTransform はシーンの層を指す変形の木（M3d-7）
+        set(view, "lastDrawn", null);
         set(view, "lastSceneRoot", null); // 補間の時刻を求め直すための前回の根の層（シーンを生かす）
-        for (String f : new String[]{"cachedDynState", "cachedDynRoot", "cachedTransform", "cachedSource"}) {
+        for (String f : new String[]{"cachedDynState", "cachedDynRoot", "cachedTransform", "committed"}) {
             set(ui, f, defaultFor(ui, f));
         }
-        Object hits = get(ui, "hitSupport"); // 当たり判定の文脈（M3b-3）が前回の動的状態を持つ
+        Object hits = get(ui, "hits"); // 当たり判定の文脈（M3b-3）が前回の動的状態を持つ
         if (hits != null) {
-            set(hits, "lastDyn", null);
-            set(hits, "cachedCtx", null);
+            set(hits, "keyTrees", null);
+            set(hits, "context", null);
         }
         prev = record(stages, "表示リストと索引（ビュー・窓が持つ分）", prev);
         Object query = get(ui, "boxLayoutQuery");

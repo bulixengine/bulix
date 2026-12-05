@@ -50,9 +50,6 @@ class RenderFrameTest {
         assertFalse(with.isEmpty());
         assertTrue(RenderFrame.empty(0L).isEmpty(), "シーンも重ね描きも無いフレームは空");
         assertSame(DrawOps.EMPTY, RenderFrame.empty(0L).overlays());
-        RenderFrame snap = with.snapshot();
-        assertSame(o, snap.overlays(), "重ね描きは不変の列なので写さない");
-        assertSame(snap, snap.snapshot(), "不変の写しはそのまま共有する");
         try (SoftwareRenderBackend b = new SoftwareRenderBackend(W, H)) {
             b.render(with);
             assertEquals(0xFFFF0000, b.pixmap().getStraight(11, 11), "シーンの無いフレームは重ね描きを描く");

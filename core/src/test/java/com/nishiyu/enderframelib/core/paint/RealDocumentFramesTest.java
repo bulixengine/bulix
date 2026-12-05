@@ -166,7 +166,7 @@ class RealDocumentFramesTest {
             int[] px = backend.pixmap().pixels().clone();
             List<TestItem> items = List.copyOf(TestItems.of(v.ui()));
             sink.accept(v, new Frame(doc + "/" + name, keepPixels ? px : new int[]{(int) pixelsHash(px)},
-                    items, TestItems.offsets(v.ui()).snapshot(), hits(v)));
+                    items, TestItems.offsets(v.ui()), hits(v)));
         }
     }
 

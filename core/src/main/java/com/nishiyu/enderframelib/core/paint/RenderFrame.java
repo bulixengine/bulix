@@ -12,7 +12,7 @@ import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
  *
  * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。詰めた命令の列 {@link OverlayOps}。シーンの後ろに描く。前のフレームと
  *                 今の範囲を描き直す）
- * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets}）
+ * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets} の不変の表）
  * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
  * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
  * @param nowMs    描く時刻（ミリ秒。補間の時刻）
@@ -54,13 +54,5 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
     /** 描くものが無いか（シーンも重ね描きも無い）。 */
     public boolean isEmpty() {
         return scene == null && overlays.isEmpty();
-    }
-
-    /**
-     * 別のスレッドへ渡せる写し（平行移動を不変の写しにする）。重ね描き・シーンと動的な値は不変の値なので共有する。
-     */
-    public RenderFrame snapshot() {
-        PaintOffsets off = offsets.snapshot();
-        return off == offsets ? this : new RenderFrame(overlays, off, scene, exclude, nowMs);
     }
 }

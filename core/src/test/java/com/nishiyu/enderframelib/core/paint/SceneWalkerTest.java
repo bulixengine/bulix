@@ -225,9 +225,8 @@ public class SceneWalkerTest {
                 .reduce((x, y) -> y).orElseThrow().parentKey(); // 最後の部品（箱の背景）の錨
         TestItem node = items.stream().filter(i -> i.type() == ElementType.NODE && i.key() == parentKey).findFirst().orElseThrow();
         Recorder base = run(new SceneWalker(), items, 0, 1f);
-        PaintOffsets off = new PaintOffsets();
-        off.set(node.id(), 7f, 3f);
-        Recorder moved = run(new SceneWalker(), items, off.snapshot(), 0, 1f);
+        PaintOffsets off = PaintOffsets.EMPTY.with(node.id(), 7f, 3f);
+        Recorder moved = run(new SceneWalker(), items, off, 0, 1f);
         boolean any = false;
         for (int i = 0; i < base.visits.size(); i++) {
             double dx = moved.visits.get(i).pose().e() - base.visits.get(i).pose().e();

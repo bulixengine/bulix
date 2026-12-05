@@ -75,7 +75,7 @@ public final class TestItems {
     }
 
     private static SceneSource source(DisplayScene scene, PropertyTrees dyn, Map<String, Keyframes> keyframes) {
-        return new SceneSource(scene, dyn, 0, keyframes, 1f);
+        return new SceneSource(scene, dyn, keyframes, 1f);
     }
 
     /**
@@ -197,19 +197,27 @@ public final class TestItems {
         List<SceneTraversal.Content> contents = liveContents(ui);
         ScrollState scroll = ui.scrollState();
         if (contents.isEmpty() || scroll == null) return base;
-        PaintOffsets out = new PaintOffsets();
-        for (int i = 0, n = base.size(); i < n; i++) out.set(base.idAt(i), base.dxAt(i), base.dyAt(i));
+        PaintOffsets out = base;
         for (SceneTraversal.Content info : contents) {
             float dx = scroll.getScrollX(info.node()); // 中身はスクロール 0 で組む
             float dy = scroll.getScrollY(info.node());
-            out.setIfActive(info.id(), -dx, -dy);
+            out = ifActive(out, info.id(), -dx, -dy);
             // つまみは組んだときと同じ整数の位置へ（小数のまま動かすと角の縁の画素が組み直しと違う）
-            if (info.thumbVId() != null) out.setIfActive(info.thumbVId(), 0f, Math.round(info.fy0() + info.ky() * dy));
-            if (info.thumbHId() != null) out.setIfActive(info.thumbHId(), Math.round(info.fx0() + info.kx() * dx), 0f);
+            if (info.thumbVId() != null) out = ifActive(out, info.thumbVId(), 0f, Math.round(info.fy0() + info.ky() * dy));
+            if (info.thumbHId() != null) out = ifActive(out, info.thumbHId(), Math.round(info.fx0() + info.kx() * dx), 0f);
             // 中身の中の sticky の箱: 中身と一緒に動いた分に、貼り付きのずれの増減を足す
-            for (int i = 0; i < info.stickyCount(); i++) out.setIfActive(info.stickyId(i), 0f, info.stickyExtraAt(i, dy));
+            for (int i = 0; i < info.stickyCount(); i++) out = ifActive(out, info.stickyId(i), 0f, info.stickyExtraAt(i, dy));
         }
-        return out.snapshot();
+        return out;
+    }
+
+    /** 載っている要素は値を替え、載っていない要素は (0, 0) でなければ載せる。 */
+    private static PaintOffsets ifActive(PaintOffsets o, String id, float dx, float dy) {
+        if (dx == 0f && dy == 0f && o.dx(id) == 0f && o.dy(id) == 0f) {
+            for (int i = 0; i < o.size(); i++) if (o.idAt(i).equals(id)) return o.with(id, dx, dy);
+            return o;
+        }
+        return o.with(id, dx, dy);
     }
 
     /** 描く項目の値（走査が渡す語の読み口はその場で写す。値はそのまま）。 */
