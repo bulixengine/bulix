@@ -406,6 +406,9 @@ class ArchitectureHealthTest {
                 "core/media/VideoPlayer", "core/paint/resource/VideoPlaceholder", "common/VideoDecoderBridge")) {
             out.add(main + c + ".java");
         }
+        // M6i ②: 純 Java の分離器（MP4・WebM・MP3・範囲取得・AVCC → Annex B）と YUV → ARGB
+        out.add(main + "core/media/demux");
+        out.add(main + "core/media/YuvToArgb.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
