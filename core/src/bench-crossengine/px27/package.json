@@ -1,8 +1,0 @@
-{
-  "name": "px27-vrt",
-  "private": true,
-  "description": "Playwright の見た目の回帰テスト（toHaveScreenshot）が、遷移・タイマー・スクロールを含む変更をどう扱うかを測る（:core の UiDiff との比較）",
-  "devDependencies": {
-    "@playwright/test": "1.55.0"
-  }
-}
