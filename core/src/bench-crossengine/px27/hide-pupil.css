@@ -1,2 +1,0 @@
-/* 瞳孔の頁の motion・clock・seek の型: 瞬き（無限のキーフレーム）を隠す（page.html の回るキーフレームと同じ扱い） */
-#lid { visibility: hidden; }
