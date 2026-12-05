@@ -65,7 +65,12 @@ public record HostServices(
                 com.nishiyu.enderframelib.core.raster.ImageDecoder.Source {
 
     /** 何も差し込んでいない既定（翻訳はキーのまま・ほかは無し）。 */
-    public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    /**
+     * 既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link com.nishiyu.enderframelib.core.paint.software.ImageSizes#STANDARD}）
+     * を値として持つ（M6g ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
+     */
+    public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null, null, null, null, null, null,
+            com.nishiyu.enderframelib.core.paint.software.ImageSizes.STANDARD, null, null, null, null, null, null, null, null, null, null, null);
 
     public HostServices withI18nResolver(Function<String, String> v) {
         return new HostServices(v, i18nFormatter, jsonListParser, intrinsicSizeResolver, resourceTextResolver, clientResourceFallback, datapackResourceFallback, svgSource, fontResolver, pixelSizeFallback, svgResourceReader, svgHttpSource, fontReader, parseLimits, glyphFontResolver, replacedElements, localEnvBase, localEnvVariables, syntaxExtras, tagMacros, imageDecoder);

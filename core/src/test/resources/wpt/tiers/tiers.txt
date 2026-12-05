@@ -1,0 +1,48 @@
+# WPT の段（M6g ①・機能拡張の P7b）。1 行 1 つの css/ の下のディレクトリと段。scripts/SelectWptTiers.java・scripts/ExtractWptParsing.java・WptTierRun が読む。
+# 段 1: UI の中核（CSS 2.1 の箱と整形は CSS2、flexbox と grid の整列は css-align、枠線は css-borders〈2026 年に css-backgrounds から分かれた〉）。段 2: 広く使われる拡張。
+# 入れない: 印刷（css-page・css-break の印刷）・regions・exclusions・grid-lanes（2026-11-18 決定。テストの名前に grid-lanes を含むものも除く）・speech・-webkit- の互換。
+# 「-」の行は、パスにその文字列を含むテストを段に入れない（段の中の印刷・ページの断片化と grid-lanes）。
+-	grid-lanes
+-	-print.
+-	/CSS2/pagination/
+-	/CSS2/page/
+1	CSS2
+1	css-box
+1	css-display
+1	css-flexbox
+1	css-grid
+1	css-align
+1	css-sizing
+1	css-position
+1	css-overflow
+1	css-backgrounds
+1	css-borders
+1	css-color
+1	css-values
+1	css-cascade
+1	selectors
+1	css-variables
+1	css-text
+1	css-fonts
+1	css-inline
+1	css-transforms
+1	css-writing-modes
+1	css-conditional
+1	css-images
+1	css-masking
+1	filter-effects
+1	compositing
+1	css-pseudo
+1	css-lists
+1	css-tables
+1	css-ui
+2	css-multicol
+2	css-ruby
+2	css-text-decor
+2	css-anchor-position
+2	css-scroll-snap
+2	css-logical
+2	css-contain
+2	css-nesting
+2	css-scrollbars
+2	css-shapes

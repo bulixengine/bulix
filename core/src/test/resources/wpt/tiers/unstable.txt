@@ -1,0 +1,6 @@
+# 結果が走らせるたびに変わる（同じ子の JVM で前に描いた文書・負荷で合否が変わる）テスト。WptTierRun は合格に数えず、合格の一覧にも入れない。
+# 原因はエンジンの非決定（文書をまたいで残る状態か実時間に依る経路）で、M6g ② で直して外す。1 本ずつで描くと毎回同じ結果になる（2026-12-05）。
+css/css-text/hyphens/hyphens-auto-001.html
+css/css-text/hyphens/hyphens-span-001.html
+css/css-text/hyphens/shy-styling-001.html
+css/css-text/i18n/css3-text-line-break-opclns-001.html
