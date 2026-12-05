@@ -238,11 +238,6 @@ public final class EngineView implements AutoCloseable {
         return SceneMedia.videos(v3.scene());
     }
 
-    /** 描くフレームがあるか（文書を組んだシーンがある。ホストの空の判定）。読むだけ（M4-5a）。 */
-    public boolean hasFrame() {
-        return v3.scene() != null;
-    }
-
     /** 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の表）。シーンの位置に変形とともに足す。 */
     public PaintOffsets paintOffsets() { return userPaintOffsets; }
 
@@ -254,14 +249,14 @@ public final class EngineView implements AutoCloseable {
         PaintOffsets o = userPaintOffsets;
         boolean moved = o.dx(elementId) != dx || o.dy(elementId) != dy; // 新しく (0, 0) で載せるだけなら絵は変わらない（カリングだけ切る）
         userPaintOffsets = o.with(elementId, dx, dy);
-        if (moved) paintVersion++;
+        if (moved) { paintVersion++; host.invalidated(); } // 確定したフレームだけを描くホストに次のフレームを頼む（M3f-9b）
     }
 
     public void clearPaintOffset(String elementId) {
         PaintOffsets o = userPaintOffsets;
         boolean moved = o.dx(elementId) != 0f || o.dy(elementId) != 0f;
         userPaintOffsets = o.without(elementId);
-        if (moved) paintVersion++;
+        if (moved) { paintVersion++; host.invalidated(); }
     }
 
     // ------------------------------------------------------------------

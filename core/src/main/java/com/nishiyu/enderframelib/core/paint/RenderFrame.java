@@ -38,6 +38,11 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
         return new RenderFrame(overlays, o, scene, exclude, nowMs);
     }
 
+    /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。M3f-9b）。 */
+    public RenderFrame withExclude(ExcludedNodes e) {
+        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs);
+    }
+
     /** 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。 */
     public RenderFrame at(long ms) {
         return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene, exclude, ms);

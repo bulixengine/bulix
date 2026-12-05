@@ -55,7 +55,7 @@ class MotionCullingTest {
     @Test
     void idleDeclaredTransitionsAreCulledOnUnchangedFrames() {
         try (StandaloneHost v = new StandaloneHost(cards(600), W, H, FontResolver.FALLBACK)) {
-            assertTrue(v.ui().hasFrame());
+            assertTrue(v.ui().renderFrame(null, null, 0L).scene() != null);
             int all = TestItems.of(v.ui()).size();
             int same = composed(v, WalkMotion.NONE);
             assertTrue(same * 10 < all, "補間の宣言だけでは組まない（見えるチャンクだけ）: " + same + " / 全部 " + all);

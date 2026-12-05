@@ -38,7 +38,7 @@ class UiViewTest {
             assertEquals(240, view.rootH());
             assertFalse(TestItems.of(view).isEmpty());
             assertNotNull(view.locate("a"));
-            assertTrue(view.hasFrame());
+            assertTrue(view.renderFrame(null, null, 0L).scene() != null);
             assertNotNull(view.findNode("a"));
         }
     }
@@ -126,7 +126,7 @@ class UiViewTest {
         assertNull(view.document());
         assertNull(view.scene());
         assertTrue(TestItems.of(view).isEmpty());
-        assertFalse(view.hasFrame(), "閉じたビューには描くフレームが無い");
+        assertFalse(view.renderFrame(null, null, 0L).scene() != null, "閉じたビューには描くフレームが無い");
         assertTrue(view.inputState().localInputCache.isEmpty());
     }
 }

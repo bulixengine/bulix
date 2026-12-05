@@ -80,7 +80,7 @@ class EngineViewHostTest {
 
             host.calls.clear();
             v.renderFrame(null, null, 0L);
-            v.hasFrame();
+            v.committedFrame();
             assertEquals(List.of(), host.calls, "フレームの値を読むだけではホストの論理を走らせない（M4-5a。準備はホストが先に済ませる）");
         }
         assertTrue(host.calls.contains("closed"), "閉じたらホストへ知らせる");
