@@ -139,7 +139,7 @@ public class SiblingCombinatorInvalidationTest {
 
     /**
      * M5-11（§1.4 の 15）: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除で、台帳は親の数件だけで兄弟の数に比例せず、あふれない
-     * （以前は後続の兄弟を全て台帳へ積み、上限 {@link ChangeLedger#MAX_ENTRIES} をあふれて全体の作り直しへ退いていた）。
+     * （以前は後続の兄弟を全て台帳へ積み、上限 {@link ChangeLedger#MIN_CAPACITY} をあふれて全体の作り直しへ退いていた）。
      */
     @Test
     void insertNearTheHeadOfTenThousandRowsKeepsTheLedgerSmall() {

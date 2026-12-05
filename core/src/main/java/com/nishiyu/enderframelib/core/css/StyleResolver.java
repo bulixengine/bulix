@@ -24,12 +24,15 @@ import java.util.Map;
  */
 public class StyleResolver {
 
-    public static StyleSet resolveStyleSet(HtmlNode node, Style inheritedStyle, StyleSheet sheet) { return new StyleSet(node, inheritedStyle, sheet, hasInteractiveRules(node, sheet)); }
-    public static StyleSet resolveStyleSet(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet) { return resolveStyleSet(node, Style.ofMap(inheritedStyle), sheet); }
-
     /** 指定状態参照先のもとで、継承・シート規則・インライン・!important をカスケード解決して返す。 */
     public static StyleTable resolveDeclarations(HtmlNode node, Style inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, inheritedStyle, sheet, stateLookup); }
     public static StyleTable resolveDeclarations(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, Style.ofMap(inheritedStyle), sheet, stateLookup); }
+
+    /** 要素 {@code node} に掛かる規則と style 属性の組（照合。{@link #cascade} の入力。M3f-4）。 */
+    public static MatchedRules matchElement(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup); }
+
+    /** 照合の結果 {@code matched} を親 {@code parent} のもとで重ねた、要素 {@code node} の宣言の表（カスケード。M3f-4）。 */
+    public static StyleTable cascadeElement(MatchedRules matched, HtmlNode node, Style parent, StyleSheet sheet) { return cascade(matched, node, null, parent, sheet); }
 
     /**
      * 要素に付く疑似要素。{@code BEFORE} / {@code AFTER} は箱を作り（{@link #GENERATED}）、
@@ -166,25 +169,30 @@ public class StyleResolver {
     private static StyleTable resolveDeclarations(HtmlNode node, PseudoType pseudo,
                                                            Style inheritedStyle, StyleSheet sheet,
                                                            StateLookup stateLookup) {
-        StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
-        Style parent = inheritedStyle != null ? inheritedStyle : Style.DEFAULT;
-        // 表は要素が宣言した値だけを持つ。継承する値は算出スタイルを組むときに親の型付きの群から写す（M5-8a）
-        StyleTable result = CascadeState.start(parent, sheet);
+        return cascade(match(node, pseudo, sheet, stateLookup), node, pseudo, inheritedStyle, sheet);
+    }
 
+    /**
+     * 照合: 要素（{@code pseudo} が null でなければその疑似要素）に掛かる規則を、候補の並び（カスケード順。弱い順）のまま集め、style 属性の
+     * 宣言の組を添える（M3f-4 でカスケードから分けた。結果は {@link #cascade} の入力の全部）。
+     */
+    static MatchedRules match(HtmlNode node, PseudoType pseudo, StyleSheet sheet, StateLookup stateLookup) {
+        StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
         List<StyleRule> candidates = sheet != null && node != null && node.nodeType != NodeType.TEXT ? sheet.index().candidates(node) : List.of();
 
         // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ引く（節が属性の字句の実体と一緒に持つ組。M3f-2）
         CompiledDeclarations inlineNormal = null;
         CompiledDeclarations inlineImportant = null;
-        boolean trackRevert = false;
+        boolean trackRevert = false, overlaid = false;
         if (pseudo == null && node != null && (node.hasAttribute("style") || node.inlineOverlay() != null)) {
             DeclarationMemo memo = sheet != null ? sheet.declarationMemo : null;
             String styleText = node.getAttribute("style");
             InlineDeclarations cachedInline = InlineDeclarations.of(node, styleText, memo);
             if (node.inlineOverlay() != null) { // 数値バインディングの直接書き込み値を属性の通常の宣言へ重ねる（値は書き込みのたびに変わるので覚えない）
-                Map<String, String> overlaid = InlineDeclarations.normalDeclarations(styleText);
-                node.inlineOverlay().overlayInline(node, overlaid);
-                if (!overlaid.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaid, memo);
+                overlaid = true;
+                Map<String, String> overlaidDecls = InlineDeclarations.normalDeclarations(styleText);
+                node.inlineOverlay().overlayInline(node, overlaidDecls);
+                if (!overlaidDecls.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaidDecls, memo);
                 if (cachedInline != null) {
                     inlineImportant = cachedInline.important();
                     trackRevert = cachedInline.impRevert();
@@ -197,39 +205,51 @@ public class StyleResolver {
             }
         }
 
-        // revert の巻き戻し先。UA オリジンの宣言だけでカスケードした結果（継承値を含む）と、それにユーザーオリジンを足した結果。
-        // revert / revert-layer を書いた宣言も、UA の枠線色を読む部品（input）も無ければ誰も読まないので、コピーを作らない
+        // revert の巻き戻し先は、revert / revert-layer を書いた掛かる宣言か、UA の枠線色を読む部品（input）があるときだけ写す
         boolean trackOrigins = pseudo == null && node != null && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag) || trackRevert;
-        for (int i = 0; !trackOrigins && i < candidates.size(); i++) {
-            trackOrigins = candidates.get(i).compiled().mentionsRevert;
+        StyleRule[] matched = null;
+        int count = 0;
+        if (sheet != null && node != null) {
+            for (int i = 0, n = candidates.size(); i < n; i++) {
+                StyleRule rule = candidates.get(i);
+                if (!targets(rule, pseudo) || !rule.matches(node, lookup) || !isConditionMet(rule, node, pseudo, lookup)) continue;
+                if (matched == null) matched = new StyleRule[n - i]; // 残りの候補の数が上限（写し直さない）
+                matched[count++] = rule;
+                trackOrigins |= rule.compiled().mentionsRevert;
+            }
         }
-        StyleTable uaValues = trackOrigins ? result.copy() : null;
-        StyleTable userValues = trackOrigins ? result.copy() : null;
+        return new MatchedRules(matched, count, inlineNormal, inlineImportant,
+                inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, trackOrigins, overlaid);
+    }
 
-        // 規則はカスケード順（弱い順）に並んでいる。通常の宣言 → style 属性の通常の宣言 →
-        // 作者の !important → style 属性の !important → ユーザー・UA の !important の順に重ねる。
+    /**
+     * カスケード: 照合の結果 {@code m} の規則を順に重ね、style 属性の宣言を挟む。通常の宣言 → style 属性の通常の宣言 → 作者の !important →
+     * style 属性の !important → ユーザー・UA の !important の順（規則はカスケード順に並び、通常の宣言の規則は全て !important の規則より前）。
+     */
+    static StyleTable cascade(MatchedRules m, HtmlNode node, PseudoType pseudo, Style inheritedStyle, StyleSheet sheet) {
+        Style parent = inheritedStyle != null ? inheritedStyle : Style.DEFAULT;
+        // 表は要素が宣言した値だけを持つ。継承する値は算出スタイルを組むときに親の型付きの群から写す（M5-8a）
+        StyleTable result = CascadeState.start(parent, sheet);
+        StyleTable uaValues = m.trackOrigins ? result.copy() : null;
+        StyleTable userValues = m.trackOrigins ? result.copy() : null;
         CascadeState state = new CascadeState(result, uaValues, userValues, parent);
         boolean inlineNormalDone = false;
         boolean inlineImportantDone = false;
-        if (sheet != null && node != null) {
-            for (StyleRule rule : candidates) {
-                boolean important = rule.specificity.important();
-                if (important && !inlineNormalDone) {
-                    state.applyInline(inlineNormal);
-                    inlineNormalDone = true;
-                }
-                if (important && !inlineImportantDone && rule.specificity.origin().tier() < CascadeOrigin.AUTHOR.tier()) {
-                    state.applyInline(inlineImportant);
-                    inlineImportantDone = true;
-                }
-                if (!targets(rule, pseudo) || !rule.matches(node, lookup) || !isConditionMet(rule, node, pseudo, lookup)) {
-                    continue;
-                }
-                state.apply(rule);
+        for (int i = 0; i < m.count; i++) {
+            StyleRule rule = m.rules[i];
+            boolean important = rule.specificity.important();
+            if (important && !inlineNormalDone) {
+                state.applyInline(m.inlineNormal);
+                inlineNormalDone = true;
             }
+            if (important && !inlineImportantDone && rule.specificity.origin().tier() < CascadeOrigin.AUTHOR.tier()) {
+                state.applyInline(m.inlineImportant);
+                inlineImportantDone = true;
+            }
+            state.apply(rule);
         }
-        if (!inlineNormalDone) state.applyInline(inlineNormal);
-        if (!inlineImportantDone) state.applyInline(inlineImportant);
+        if (!inlineNormalDone) state.applyInline(m.inlineNormal);
+        if (!inlineImportantDone) state.applyInline(m.inlineImportant);
 
         if (uaValues != null && pseudo == null && node != null) CascadeState.adjustForAppearance(node, result, uaValues);
         return result;

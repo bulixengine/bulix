@@ -12,12 +12,21 @@ import java.util.Set;
  * 辿った集合を、世代ごとに 1 回だけ作る〕。持ち越すフラグ〔{@code DIRTY_BELOW} のような祖先への伝播〕は持たない。
  *
  * <p>要素は（節, 種別, 詳細）。{@code detail} は {@link ChangeKind#ATTR} の属性名。節が null の要素〔{@link ChangeKind#ENV}・{@link ChangeKind#SCROLL}・
- * 絞れない {@link ChangeKind#STYLE}〕は全体に効く。追記は同期した O(1)。個々を持ちきれない〔{@link #MAX_ENTRIES}〕ときは
+ * 絞れない {@link ChangeKind#STYLE}〕は全体に効く。追記は同期した O(1)。個々を持ちきれない〔{@link #capacity}〕ときは
  * 個々を捨てて「あふれ」にする〔読み手は個々の変更に頼らず、全体を作り直す側へ退く〕。</p>
+ *
+ * <p>あふれの境目は文書の大きさとの比（M3f-4）: 全体を作り直す費用は文書の節の数に比例するので、件数の定数で切ると、大きな文書ほど境目を
+ * 越えた 1 件で 1 フレームが跳ねる（3.2 万行の一覧で 2,000 行の class の書き換えが 15.2 ms、2,100 行で 37.1 ms）。箱の木が全体を組むたびに
+ * 節の数を {@link #fitDocument} で渡し、境目を節の数の {@link #ENTRIES_PER_NODE} 倍（下限 {@link #MIN_CAPACITY}）にする。</p>
  */
 public final class ChangeLedger {
-    /** これを超えたら個々の記録をやめて「あふれ」にする。 */
-    public static final int MAX_ENTRIES = 4096;
+    /** あふれの境目の下限（小さな文書でも、これを超えるまでは個々の記録を持つ）。 */
+    public static final int MIN_CAPACITY = 4096;
+    /** 節 1 つあたりの記録の数の見込み（属性の書き換えは {@link ChangeKind#ATTR} と {@link ChangeKind#STYLE} の 2 件）。 */
+    public static final int ENTRIES_PER_NODE = 2;
+
+    /** これを超えたら個々の記録をやめて「あふれ」にする（{@link #fitDocument}）。 */
+    private int capacity = MIN_CAPACITY;
 
     private HtmlNode[] nodes = new HtmlNode[16];
     private byte[] kinds = new byte[16];
@@ -38,7 +47,7 @@ public final class ChangeLedger {
     public synchronized void append(HtmlNode node, ChangeKind kind, String detail) {
         if (overflow) return;
         if (count > 0 && nodes[count - 1] == node && kinds[count - 1] == kind.ordinal() && java.util.Objects.equals(details[count - 1], detail)) return;
-        if (count == MAX_ENTRIES) { overflow = true; Arrays.fill(nodes, 0, count, null); Arrays.fill(details, 0, count, null); count = 0; return; }
+        if (count >= capacity) { overflow = true; Arrays.fill(nodes, 0, count, null); Arrays.fill(details, 0, count, null); count = 0; return; }
         if (count == nodes.length) {
             nodes = Arrays.copyOf(nodes, count * 2);
             kinds = Arrays.copyOf(kinds, count * 2);
@@ -48,6 +57,15 @@ public final class ChangeLedger {
         kinds[count] = (byte) kind.ordinal();
         details[count++] = detail;
     }
+
+    /**
+     * 文書の節の数 {@code nodes} に合わせてあふれの境目を置く（箱の木が全体を組んだとき。境目は文書の大きさとの比で、全体を作り直す方が
+     * 安くなる件数の見込み）。
+     */
+    public synchronized void fitDocument(int nodes) { capacity = Math.max(MIN_CAPACITY, (int) Math.min(Integer.MAX_VALUE, (long) nodes * ENTRIES_PER_NODE)); }
+
+    /** あふれの境目（{@link #fitDocument}）。 */
+    public synchronized int capacity() { return capacity; }
 
     /** 節を絞れない変更〔全ての節の再スタイルなど〕。 */
     public void appendWhole() { append(null, ChangeKind.STYLE, null); }

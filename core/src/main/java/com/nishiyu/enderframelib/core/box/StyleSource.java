@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.box;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.css.SelectorMatcher;
+import com.nishiyu.enderframelib.core.css.MatchedRules;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleResolver;
 import com.nishiyu.enderframelib.core.css.StyleAnimator;
@@ -34,6 +35,37 @@ public final class StyleSource {
     private float rootLineHeight = Float.NaN;
     /** 全体を作り直すフレームだけ持つ、作り直す前の要素の算出スタイル（トランジションの始まりの入力。{@link #history}）。 */
     private Map<HtmlNode, Style> history;
+    /**
+     * 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。計画書 §2.3 の L2）: 鍵は
+     * {@link SharedStyleKey}（親の {@link Style} {@code ==}・照合の結果 {@link MatchedRules}・{@code hidden}・寸法の容器 {@code ==}）。
+     * 組み立ての外と、組み立ての中でまだ何も解いていない間は null（前のフレームへ持ち越さない。環境・ビューポート・ルートの文字の大きさは
+     * 組み立ての間は変わらない）。
+     */
+    private Map<SharedStyleKey, Style> sharing;
+    /** 箱の木の組み立ての中か（{@link #beginPass}・{@link #endPass}。{@link #sharing} は最初に解いた要素で作る）。 */
+    private boolean inPass;
+
+    /** 共有の鍵（{@link #sharing}）。 */
+    private record SharedStyleKey(Style parent, MatchedRules matched, boolean hidden, ContainerBox container) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof SharedStyleKey k && k.parent == parent && k.hidden == hidden && k.container == container && k.matched.equals(matched);
+        }
+
+        @Override
+        public int hashCode() {
+            return (System.identityHashCode(parent) * 31 + matched.hashCode()) * 31 + System.identityHashCode(container) + (hidden ? 1 : 0);
+        }
+    }
+
+    /** 箱の木の組み立てを始める。 */
+    public void beginPass() { inPass = true; }
+
+    /** 箱の木の組み立てを終える（{@link #sharing} を捨てる）。 */
+    public void endPass() {
+        inPass = false;
+        sharing = null;
+    }
 
     public StyleSource(StyleSheet sheet, StateLookup lookup, Map<String, String> env, int viewportW, int viewportH) {
         this.sheet = sheet;
@@ -78,29 +110,43 @@ public final class StyleSource {
         boolean isRoot = node.parent() != null && node.parent().parent() == null && "html".equalsIgnoreCase(node.tag);
         float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
         float rootLh = isRoot ? Float.NaN : rootLineHeight;
-        com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
-        if (node.hasAttribute("hidden")) raw.put(CssProperty.DISPLAY, "none");
+        MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);
+        boolean hidden = node.hasAttribute("hidden");
         ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
-        ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
-                rootFont, rootLh, viewportW, viewportH, container);
+        // 照合の結果が同じで親・hidden・容器が同じ要素は、算出スタイルが同じ（宣言は規則と組の不変の前処理）。ルート要素は rem の基準を決めるので解く
+        SharedStyleKey key = inPass && !isRoot && matched.shareable() ? new SharedStyleKey(p, matched, hidden, container) : null;
+        if (key != null && sharing == null) sharing = new java.util.HashMap<>();
+        Style shared = key != null ? sharing.get(key) : null;
+        ComputedStyle cs = null;
+        if (shared == null) {
+            com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
+            if (hidden) raw.put(CssProperty.DISPLAY, "none");
+            cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
+                    rootFont, rootLh, viewportW, viewportH, container);
+        }
         StyleAnimator anim = animator();
         if (anim != null && sheet != null && !node.isPseudoNode()) {
             long now = ((InteractionState) lookup).animationTimeMs();
-            anim.observe(node, before == null ? null : new ComputedStyle(before), cs, p, sheet.keyframes, now);
+            anim.observe(node, before == null ? null : new ComputedStyle(before), cs != null ? cs : new ComputedStyle(shared), p, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
-            if (!values.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す
-                com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.resolveStyleSet(node, p, sheet).resolve(scope);
-                if (node.hasAttribute("hidden")) animated.put(CssProperty.DISPLAY, "none");
+            if (!values.isEmpty()) { // 動いている: 目標値の宣言にアニメーションの値を重ねて解き直す（要素の値なので共有しない）
+                com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.cascadeElement(matched, node, p, sheet);
+                if (hidden) animated.put(CssProperty.DISPLAY, "none");
                 values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
                         rootFont, rootLh, viewportW, viewportH, container);
+                shared = null;
+                key = null;
             }
         }
+        if (shared != null) return shared; // 共有はルート要素でない
         if (isRoot) {
             rootFontSize = cs.fontSizePx();
             rootLineHeight = cs.lineHeightPx();
         }
-        return Style.of(cs, p);
+        Style out = Style.of(cs, p);
+        if (key != null) sharing.put(key, out);
+        return out;
     }
 
     /**
@@ -162,6 +208,11 @@ public final class StyleSource {
     public com.nishiyu.enderframelib.core.css.ComputedStyle markerDeclared(HtmlNode owner, Style ownerStyle) {
         return com.nishiyu.enderframelib.core.css.GeneratedContentStyles.markerDeclared(owner, sheet, scope, new ComputedStyle(ownerStyle),
                 env, rootFontSize, rootLineHeight, viewportW, viewportH);
+    }
+
+    /** このビューの変更台帳（状態の参照先がビューの状態でなければ null）。 */
+    com.nishiyu.enderframelib.core.dom.node.ChangeLedger ledger() {
+        return lookup instanceof InteractionState is ? is.changeLedger() : null;
     }
 
     private StyleAnimator animator() {

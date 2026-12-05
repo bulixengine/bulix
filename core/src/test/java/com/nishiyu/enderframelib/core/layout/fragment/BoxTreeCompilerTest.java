@@ -29,6 +29,23 @@ class BoxTreeCompilerTest {
     /** 根・html・body・div#scroller・ul#list の 5 段。 */
     private static final int LIST_ANCESTORS = 5;
 
+    /**
+     * M3f-4: 台帳のあふれの境目は文書の大きさとの比。6,000 行の一覧で 2,100 行の class を書き換える（台帳に 4,200 件で、以前の定数の
+     * 4,096 件を超える）フレームは、全体を作り直さずに触れた節だけを解き直し、ゼロから作った結果と一致する。
+     */
+    @Test
+    void manyClassChangesInALargeDocumentStayIncrementalAndMatchAFreshBuild() {
+        SpikeView v = new SpikeView(SpikeView.largeList(6000).replace("<style>", "<style>li.on { color: #a00; padding-left: 9px }"), 800, 600);
+        v.frame();
+        assertTrue(v.ledger().capacity() >= 2 * 12_000, "全体を組んだ後の境目は節の数に合う: " + v.ledger().capacity());
+        for (int round = 0; round < 2; round++) {
+            for (int i = 1; i <= 2100; i++) v.byId("item-" + i).setAttribute("class", round == 0 ? "on" : "");
+            LayoutFragment f = v.frame();
+            assertFalse(v.compiler.stats().full(), "あふれずに増分で組む " + v.compiler.stats());
+            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(f), "round " + round);
+        }
+    }
+
     @Test
     void quiescentFrameReturnsSameTreeAndFragment() {
         SpikeView v = new SpikeView(SpikeView.largeList(200), 800, 600);
