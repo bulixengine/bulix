@@ -114,9 +114,11 @@ class DesktopVideoPlaybackTest {
             assertTrue(distinct.size() > 20, "フレームごとに画が変わる: " + distinct.size());
             assertTrue(sink.rate > 0 && sink.channels > 0, "音の形で出口を開く");
             // 終わりの音: 復号のスレッドが渡し終えるまで、描く拍ごとに時計を少しずつ進める（管は復号が遅れると時計を止めるので、
-            // 1 度に大きく進めると、止めている間の分は再生の時刻に入らない）
+            // 1 度に大きく進めると、止めている間の分は再生の時刻に入らない）。復号の速さは機械と負荷で違うので、拍の数ではなく
+            // 実時間の期限で待つ（拍の数で打ち切ると、WSL の Linux で渡し終える前に打ち切っていた）
             long want = (long) (1.97 * sink.rate) * sink.channels * 2;
-            for (int i = 0; i < 2000 && sink.pcm.size() < want; i++) {
+            long deadline = System.nanoTime() + 30_000_000_000L;
+            while (sink.pcm.size() < want && System.nanoTime() < deadline) {
                 clock.advanceNanos(10_000_000L);
                 web.load(item, 160, 90);
                 LockSupport.parkNanos(1_000_000);
