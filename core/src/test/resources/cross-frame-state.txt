@@ -13,7 +13,7 @@
 # 名前が持ち越しの形の欄（prev*・last*・seen*・*Cache・*Memo ほか）は、どの型でも行が要る。型は com/nishiyu/enderframelib/ からの相対。
 #
 # ---- 変更の入口とスタイル ----
-core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更 | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
+core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。M3f-4） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
 core/dom/node/ChangeLedger | NONE | fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
 core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
 core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,stateCache,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。M6f ⑩） | スタイルシートの実体（作り直せば索引も作り直す）。stateCache は状態のビットの組 | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface
@@ -28,6 +28,7 @@ core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が�
 core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -
 #
 # ---- 箱の木とレイアウト ----
+core/box/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。組み立ての終わりに捨てる） | - | -
 core/box/BoxTreeCompiler#root,compiledWith | CARRY | 前の箱の木と、それを組んだスタイルの源 | 凍らせた変更台帳の触れた節だけを組み直す。スタイルの源の規則が違えば全部 | FrameOracleTest#healthyEngineMatchesTheFreshSurface, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout
 core/layout/fragment/LayoutCache#minMax | CARRY | 箱ごとの内在サイズ | (BoxNode ==, MinMaxContext)（§2.3）。箱が作り直されれば鍵が変わり、外れた箱は弱参照で消える | IncrementalVsFullTest#layoutsDocumentMatchesFullRelayoutEveryStep, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MulticolOracleTest#randomMulticolDocumentsMatchAFreshLayoutUnderEdits
 core/layout/fragment/LayoutCache | NONE | stats perBox | 診断（数えるだけ） | -

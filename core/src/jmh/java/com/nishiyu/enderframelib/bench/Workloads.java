@@ -20,6 +20,11 @@ public final class Workloads {
     public static final String LARGE_LIST = "large-list";
     /** 行ごとにデザイン（余白・色・枠・文字サイズ・文章の長さ・入れ子）が違う {@code varied-list-N}。共有できるスタイルがほぼ無い最悪側の比較用。 */
     public static final String VARIED_LIST = "varied-list";
+    /**
+     * 3 つの class が順に並ぶ {@code uniform-list-N}（長さは {@code em}）。照合の結果が同じ要素が多い良い側の比較用（M3f-4。同じ照合の結果の
+     * 要素は 1 回の組み立ての間、算出スタイルを共有する）。
+     */
+    public static final String UNIFORM_LIST = "uniform-list";
 
     private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
@@ -33,6 +38,7 @@ public final class Workloads {
                 case LARGE_LIST -> largeList(500);
                 default -> {
                     if (name.endsWith(".html")) yield read(name); // 同梱の実文書（voidwave.html など）をそのまま使う
+                    if (name.startsWith(UNIFORM_LIST + "-")) yield uniformList(Integer.parseInt(name.substring(UNIFORM_LIST.length() + 1)));
                     if (name.startsWith(VARIED_LIST + "-")) yield variedList(Integer.parseInt(name.substring(VARIED_LIST.length() + 1)));
                     if (isList(name)) yield largeList(name.equals(LARGE_LIST) ? 500 : Integer.parseInt(name.substring(LARGE_LIST.length() + 1)));
                     throw new IllegalArgumentException("未知の文書: " + name);
@@ -44,7 +50,8 @@ public final class Workloads {
     }
 
     /** {@code large-list} または {@code large-list-N}（N 行）か。 */
-    public static boolean isList(String name) { return name.equals(LARGE_LIST) || name.startsWith(LARGE_LIST + "-") || name.startsWith(VARIED_LIST + "-"); }
+    public static boolean isList(String name) { return name.equals(LARGE_LIST) || name.startsWith(LARGE_LIST + "-") || name.startsWith(VARIED_LIST + "-")
+            || name.startsWith(UNIFORM_LIST + "-"); }
 
     /** テスト用の文書（機械 UI の {@code machine_ui.html}）の置き場。{@link #FIXTURES} に無い名前はここから読む。 */
     private static final Path TEST_FIXTURES = Path.of("core/src/test/resources/benchmark");
@@ -76,6 +83,19 @@ public final class Workloads {
         }
         sb.append("</ul></div></body></html>");
         return sb.toString();
+    }
+
+    /** {@link #UNIFORM_LIST} の文書: 行は 3 つの class の繰り返しで、余白と行の高さを {@code em} で書く。 */
+    public static String uniformList(int count) {
+        StringBuilder sb = new StringBuilder(count * 90 + 512);
+        sb.append("<html><head><style>body { margin: 8px; } ul { list-style: none; padding: 0; } li { padding: .3em .5em; margin-bottom: .2em;"
+                + " border-bottom: 1px solid #ccc; line-height: 1.4em; } li.r1 { background: #eef; } li.r2 { color: #224; } b { margin-left: .5em; }"
+                + "</style></head><body><div id=\"scroller\" style=\"height: 400px; overflow-y: auto;\"><ul>");
+        for (int i = 1; i <= count; i++) {
+            sb.append("<li id=\"item-").append(i).append("\" class=\"r").append(i % 3).append("\">Row item #").append(i)
+                    .append(" with description text <b>b</b></li>");
+        }
+        return sb.append("</ul></div></body></html>").toString();
     }
 
     private static final String[] PALETTE = {"#fff", "#eef", "#fee", "#efe", "#ffe", "#eff", "#fef", "#dde", "#edd", "#ded", "#eed"};

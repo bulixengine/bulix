@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * M5-7（§1.9 決定 AD）: {@code DocumentFragment} の挿入は 1 組の変更である（DOM Standard §4.2.3 insert）。
  *
  * <p>以前は断片の子を 1 つずつ {@code insertBefore} し、子ごとに親の {@code STYLE} と {@code CHILDREN} を台帳へ交互に積んだ
- * （続く同じ記録だけを畳む台帳では畳めない）ので、1 万個の子で上限 {@link ChangeLedger#MAX_ENTRIES} をあふれ、全体の作り直しへ退いた。
+ * （続く同じ記録だけを畳む台帳では畳めない）ので、1 万個の子で上限 {@link ChangeLedger#MIN_CAPACITY} をあふれ、全体の作り直しへ退いた。
  * {@code MutationRecord} も子の数だけ作り、子ごとに断片の先頭を外して並びを詰め直していた。</p>
  */
 public class FragmentInsertTest {

@@ -110,12 +110,19 @@ public final class MemoryAndLatencyGate {
             {"large-list-8000", "fragment", "40", "80"},
             // 兄弟の規則がある 1 万行の一覧の先頭近く（250 行目）の 1 個の挿入・削除（M5-11）: 台帳は親の 1 件で、箱の木が親の子を解き直す
             {"sibling-list-10000", "child", "40", "80"},
+            // 台帳のあふれ（M3f-4）: 8,000 行の一覧で、偶数のフレームに先頭の N 行へ class を足し、奇数のフレームで外す。1 行の書き換えは台帳に
+            // 2 件（ATTR と STYLE）なので、2,000 行は 4,000 件で台帳に収まり（節ごとに解き直す）、2,100 行は 4,096 件を超えてあふれる（全ての節を
+            // 解き直し、箱・断片・シーンは == で使い回す）。2 行の比が境目の費用
+            {"class-list-8000", "class2000", "20", "40"},
+            {"class-list-8000", "class2100", "20", "40"},
+            {"class-list-32000", "class2000", "10", "20"},
+            {"class-list-32000", "class2100", "10", "20"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
     private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited", "animate");
     /** 旧版の子 JVM が知らない文書（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-"); }
+    private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-") || r[0].startsWith("class-list-"); }
 
     /** {@code fragment} の場面で 1 回に挿入する子の数。 */
     static final int FRAGMENT_CHILDREN = 1_000;
@@ -151,6 +158,7 @@ public final class MemoryAndLatencyGate {
             default -> {
                 if (doc.startsWith("large-list-")) yield largeList(Integer.parseInt(doc.substring("large-list-".length())));
                 if (doc.startsWith("sibling-list-")) yield siblingList(Integer.parseInt(doc.substring("sibling-list-".length())));
+                if (doc.startsWith("class-list-")) yield classList(Integer.parseInt(doc.substring("class-list-".length())));
                 if (doc.startsWith("varied-list-")) yield variedList(Integer.parseInt(doc.substring("varied-list-".length())));
                 if (doc.startsWith("page-list-")) yield pageList(Integer.parseInt(doc.substring("page-list-".length())));
                 if (doc.startsWith("card-grid-")) yield cardGrid(Integer.parseInt(doc.substring("card-grid-".length())));
@@ -181,6 +189,11 @@ public final class MemoryAndLatencyGate {
     static String siblingList(int count) {
         return largeList(count).replace("li { padding", "li + li { margin-top: 1px } li:first-child { border-top: 1px solid #ccc }"
                 + " li:last-child { border-bottom: 0 } li { padding");
+    }
+
+    /** {@link #largeList} に class で掛かる規則を足した文書（M3f-4 の台帳のあふれ。class の書き換えが台帳へ節ごとに届く）。 */
+    static String classList(int count) {
+        return largeList(count).replace("li { padding", "li.on { color: #a00; background: #fee } li { padding");
     }
 
     /** {@link #largeList} と同じ行を、内側のスクロールコンテナでなく文書（body）のスクロールに入れた文書。 */
@@ -379,6 +392,11 @@ public final class MemoryAndLatencyGate {
                     String style = ((i / 20) & 1) == 0 ? ANIMATE_ON : ANIMATE_OFF;
                     for (int k = 1; k <= 24; k++) ((HtmlElement) v.root().getNodeById("item-" + k)).setAttribute("style", style);
                 }
+            }
+            case "class2000", "class2100" -> {
+                int rows = Integer.parseInt(scenario.substring("class".length()));
+                String cls = (i & 1) == 0 ? "on" : "";
+                for (int k = 1; k <= rows; k++) ((HtmlElement) v.root().getNodeById("item-" + k)).setAttribute("class", cls);
             }
             case "resizeexact" -> v.ui().recomputeLayout(VIEWPORT_W - (i & 1), VIEWPORT_H);
             case "scroll" -> {

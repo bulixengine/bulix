@@ -360,6 +360,7 @@ class ArchitectureHealthTest {
         out.add(main + "core/css/TransformOrigin.java"); // P8: キーワードの軸（transform-origin: top）
         out.add(main + "core/css/RuleSet.java"); // M3f-2: 規則の不変の集合と派生
         out.add(main + "core/css/InlineDeclarations.java"); // M3f-2: style 属性を解いた宣言の組（字句で引く）
+        out.add(main + "core/css/MatchedRules.java"); // M3f-4: 照合の結果（カスケードの入力。同じ結果の要素は算出スタイルを共有する）
         // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
         out.add(main + "core/kernel/gpu/GpuRecords.java");
         out.add(main + "core/paint/gpu/GpuRecordStore.java");
@@ -1292,7 +1293,8 @@ class ArchitectureHealthTest {
             "ShorthandPlan", // M5-8b: ショートハンドは解析のときに展開する（Shorthands）。要素ごとの展開とその記憶は無い
             "DynamicSceneState", // M3d-3: フレームの値は property tree（PropertyTrees。層を置く式は ScrollTree#place の 1 か所）
             "GpuTreeStore", // M3d-4: GPU は平坦な記録の表（GpuRecords・GpuRecordStore）。階層と補間は CPU の property tree が解く（決定 BL）
-            "TransformOverride"); // M3d-4: 当たり判定・CSSOM の今の姿勢は変形の木（TransformTree#local）の 1 つの口
+            "TransformOverride", // M3d-4: 当たり判定・CSSOM の今の姿勢は変形の木（TransformTree#local）の 1 つの口
+            "StyleSet"); // M3f-4: 照合は MatchedRules、カスケードは StyleResolver#cascade（対話の規則の判定を解いて捨てる包みを消した）
 
     @Test
     void unwiredAndRemovedTypesStayGone() throws IOException {

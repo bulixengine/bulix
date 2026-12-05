@@ -184,10 +184,17 @@ public final class BoxTreeCompiler {
             wholePass = true;
             deep = 1;
         }
+        StyleSource pass = styles;
+        pass.beginPass(); // 照合の結果が同じ要素の算出スタイルを、この組み立ての間だけ共有する（M3f-4）
         try {
             root = compileNode(domRoot, Style.DEFAULT, prevRoot, full, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
+            if (full) { // 全体を組んだ: 台帳のあふれの境目を文書の節の数に合わせる（M3f-4。全ての節を解き直すので、解いた数が節の数）
+                ChangeLedger target = ledger != null ? ledger : pass.ledger();
+                if (target != null) target.fitDocument(stats.restyled + stats.reinherited);
+            }
             return root;
         } finally {
+            pass.endPass();
             wholePass = false;
             nonLocal.clear();
             deep = 0;
