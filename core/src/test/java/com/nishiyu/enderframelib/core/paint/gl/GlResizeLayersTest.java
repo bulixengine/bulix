@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -8,7 +10,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link LwjglGlRenderBackend#resize} の後に、グループ（opacity・clip）の層が新しい大きさで描かれるか。
+ * {@link GlRenderBackend#resize} の後に、グループ（opacity・clip）の層が新しい大きさで描かれるか。
  * 層の FBO は作成時の大きさのまま残ると、広げた分が白く抜ける（ウィンドウを広げたとき、カードが空白になった）。
  */
 class GlResizeLayersTest {
@@ -25,9 +27,9 @@ class GlResizeLayersTest {
 
     @Test
     void groupsCoverTheWholeSurfaceAfterGrowing() {
-        LwjglGlRenderBackend g;
+        GlRenderBackend g;
         try {
-            g = new LwjglGlRenderBackend(100, 80, 1f);
+            g = LwjglGl.backend(100, 80, 1f);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return;

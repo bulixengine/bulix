@@ -80,7 +80,7 @@ public final class ShowcaseApp {
             // GPU の経路で 1 枚描いて PNG にする（範囲の限定などの切り替えで、絵が変わらないことを見る）
             StandaloneHost v = new StandaloneHost(java.nio.file.Files.readString(html), 1280, 800);
             wire(v);
-            try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
+            try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(1280, 800, 1f)) {
                 v.frame(0, gl, true);
                 v.frame(Long.getLong("gpupng.now", 2500L), gl, true);
                 gl.writePng(Path.of(args[1]));
@@ -106,7 +106,7 @@ public final class ShowcaseApp {
         var tmx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         StandaloneHost view = new StandaloneHost(page, 1280, 800);
         // タイマー（clock など）を止めて、:hover だけの費用を見る
-        try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
+        try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) view.frame(i * 16L, gl, false);
             int n = Integer.getInteger("hover.frames", 2000), warm = 400;
             double[][] pts = {{140, 520}, {700, 640}, {1100, 620}, {200, 120}};
@@ -132,7 +132,7 @@ public final class ShowcaseApp {
         String src = java.nio.file.Files.readString(html).replace("</style>", System.getProperty("showcase.inject", "") + "</style>");
         StandaloneHost view = new StandaloneHost(src, 1280, 800);
         wire(view);
-        try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
+        try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(1280, 800, 1f)) {
             int n = Integer.getInteger("showcase.frames", 400), warm = n / 2;
             long[] ms = new long[n - warm];
             int drawn = 0, rebuilt = 0;
@@ -171,7 +171,7 @@ public final class ShowcaseApp {
         StandaloneHost view = new StandaloneHost(java.nio.file.Files.readString(html), 1280, 800);
         wire(view);
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
-        try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
+        try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(1280, 800, 1f)) {
             for (int i = 0; i < 60; i++) { view.frame(System.currentTimeMillis(), gl, false); Thread.sleep(8); }
             view.mouseMove(600, 400);
             int n = Integer.getInteger("scroll.frames", 300);
@@ -204,7 +204,7 @@ public final class ShowcaseApp {
         StandaloneHost view = new StandaloneHost(page, 1280, 800);
         wire(view);
         var mx = java.lang.management.ManagementFactory.getThreadMXBean();
-        try (var cpu = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(1280, 800, 1f)) {
+        try (var cpu = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(1280, 800, 1f)) {
             System.out.println("GL_RENDERER=" + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER) + " / " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
             view.frame(0, cpu, true);
             var frame0 = view.ui().renderFrame(null, null, 0L); // シーンのフレーム（列は描画器が準備で組む）

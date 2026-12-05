@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -17,7 +19,7 @@ class RealDocumentCoverageTest {
 
     @Test
     void bundledDocumentsAreFullyCoveredByTheGpu() throws Exception {
-        try (LwjglGlRenderBackend probe = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend probe = LwjglGl.backend(8, 8)) {
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
         }
@@ -29,7 +31,7 @@ class RealDocumentCoverageTest {
             if (!Files.exists(file)) file = Path.of("..").resolve(file); // :core のテストの作業ディレクトリが core/ のとき
             String html = Files.readString(file);
             try (StandaloneHost v = new StandaloneHost(html, 800, 600, FontResolver.FALLBACK);
-                 LwjglGlRenderBackend gl = new LwjglGlRenderBackend(800, 600, 1f)) {
+                 GlRenderBackend gl = LwjglGl.backend(800, 600, 1f)) {
                 GpuCoverage.reset();
                 GpuCoverage.enable(true);
                 try {

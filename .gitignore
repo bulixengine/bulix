@@ -4,7 +4,7 @@
 /core/build/
 /core-gl/build/
 /core-vulkan/build/
-/core-glfw/build/
+/core-lwjgl/build/
 /core-desktop/build/
 /mod/build/
 /out/

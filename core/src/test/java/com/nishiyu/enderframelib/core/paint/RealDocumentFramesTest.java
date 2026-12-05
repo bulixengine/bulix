@@ -572,12 +572,12 @@ class RealDocumentFramesTest {
         List<String> bad = new ArrayList<>();
         Map<String, Integer> worst = new LinkedHashMap<>();
         int apis = 0;
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
+        try (var probe = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
             apis++;
         } catch (Throwable t) {
             System.out.println("T2: OpenGL を使えないので GL は飛ばす: " + t);
         }
-        if (apis == 1) gpuVsSoftware("GL", () -> new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H), bad, worst);
+        if (apis == 1) gpuVsSoftware("GL", () -> com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(W, H), bad, worst);
         boolean vk = false;
         // CPU 上のソフトウェア実装（WSL の lavapipe）は外す: voidwave の backdrop-filter のぼかしのパイプラインを作るところでネイティブに
         // 落ち、テストの JVM ごと止まる。検証レイヤーを有効にすると実機でも同じ経路（drawFx の vkUpdateDescriptorSets）で検証レイヤーが

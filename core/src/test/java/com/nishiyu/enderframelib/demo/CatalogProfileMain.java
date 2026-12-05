@@ -77,7 +77,7 @@ public final class CatalogProfileMain {
         CatalogApp.wire(view);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
-        try (RenderBackend raw = gl ? new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
+        try (RenderBackend raw = gl ? com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
              RenderBackend backend = new ProfilingRenderBackend(raw)) {
             view.frame(clock.millis(), backend, true);
             if (!Boolean.getBoolean("catalog.nopointer")) view.mouseMove(700, 300); // カードの格子の上（ヘッダー・横の欄の外）

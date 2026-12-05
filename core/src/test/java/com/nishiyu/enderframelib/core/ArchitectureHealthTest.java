@@ -52,7 +52,7 @@ class ArchitectureHealthTest {
             "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 33; // M6e: 動画の DLL の読み込みの印を MOD へ移して 34 → 33
+    static final int MAX_VOLATILE_STATIC = 32; // M6e: 動画の DLL の読み込みの印を MOD へ移して 34 → 33。M6c ①: Keys.nameProvider をビューごとにして 33 → 32
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
@@ -62,10 +62,10 @@ class ArchitectureHealthTest {
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-glfw/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
+            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-glfw/src/main/java");
+            "core-lwjgl/src/main/java");
 
 
 
@@ -414,6 +414,11 @@ class ArchitectureHealthTest {
         // M6i（単体アプリの動画）: 音の出口の口と 1 本の再生の音の流し方・JDK の音の出口・FFM で OS を呼ぶデスクトップのモジュール
         for (String c : List.of("core/media/AudioSink", "core/media/VideoAudio", "common/JavaSoundSink")) out.add(main + c + ".java");
         out.add("core-desktop/src/main/java/com/nishiyu/enderframelib/desktop");
+        // M6c ③: GL の描画器を口 GlApi 越しに呼ぶ形にし、役割で分けた部品と、LWJGL のモジュールの口の実装・GLFW のコンテキスト
+        for (String c : List.of("Gl", "GlApi", "GlPlatform", "GlSurface", "GlTexture", "GlProgram", "GlHostState", "GlRenderBackend")) {
+            out.add("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/" + c + ".java");
+        }
+        out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/lwjgl");
         out.add(main + "core/dom/node/MediaElementOps.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
@@ -567,7 +572,7 @@ class ArchitectureHealthTest {
     @Test
     void noModuleBundlesNativeLibrariesAndTheModRunsNoHttpServer() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String module : List.of("core", "core-gl", "core-vulkan", "core-glfw", "core-desktop", "mod")) {
+        for (String module : List.of("core", "core-gl", "core-vulkan", "core-lwjgl", "core-desktop", "mod")) {
             Path res = repoRoot().resolve(module + "/src/main/resources");
             if (!Files.isDirectory(res)) continue;
             try (var files = Files.walk(res)) {
@@ -1106,7 +1111,7 @@ class ArchitectureHealthTest {
 
         Class<?> sink = Class.forName("com.nishiyu.enderframelib.core.paint.port.GpuSink");
         for (String backend : List.of("com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend",
-                "com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend", "com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend")) {
+                "com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend", "com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend")) {
             // 初期化はしない（GL・Vulkan の窓口は静的初期化で何も作らないが、読むだけにとどめる）
             if (sink.isAssignableFrom(Class.forName(backend, false, getClass().getClassLoader()))) bad.add(backend + " が GpuSink を実装している");
         }

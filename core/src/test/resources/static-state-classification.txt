@@ -66,7 +66,6 @@ common/EnderFrameBuiltInConfig.java#runtimeApplier | HOST_CONFIG | 設定を書�
 common/EnderFrameBuiltInConfig.java#scrollSensitivity | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 common/EnderFrameBuiltInConfig.java#uiZoomPercent | HOST_CONFIG | 組み込みの設定（設定ファイル・設定の画面がプロセスに 1 つ書く）。エンジンは読むだけ
 common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
-common/Keys.java#nameProvider | HOST_CONFIG | 印字キーの表示名を窓の層（GLFW）に聞く口。ホストが起動のときに書く
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/css/CssParser.java#fontFaceCallback | HOST_CONFIG | @font-face を見つけたときに書体を登録する口。MOD の初期化が 1 回だけ書く
 core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 宣言の値・style 属性の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（1,024 件・512 字まで）で空にする。ビューでなくプロセスに置く（M3f-3 で決めた: 文書を開き直すたび・同じ style 属性を書いた要素どうしで字句を共有する。保持は上限で抑え、ビューを閉じても残る）

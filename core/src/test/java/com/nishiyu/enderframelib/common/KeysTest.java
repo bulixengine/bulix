@@ -35,13 +35,29 @@ class KeysTest {
     }
 
     @Test
-    void printableKeyNameComesFromTheInstalledProvider() {
+    void printableKeyNameComesFromTheGivenNames() {
+        assertEquals("Unidentified", Keys.domKey(Keys.A, code -> null));
+        assertEquals("a", Keys.domKey(Keys.A, code -> code == Keys.A ? "a" : null));
+        assertEquals("Enter", Keys.domKey(Keys.ENTER, code -> "x"), "特殊キーは名前の表に聞かない");
+    }
+
+    /** 印字キーの名前は入力の部品（ビュー）ごとに持ち、ほかのビューへ漏れない（計画書 §3.8 M6c ①。旧 {@code Keys.nameProvider} の static）。 */
+    @Test
+    void printableKeyNamesBelongToOneView() {
+        StandaloneHost a = new StandaloneHost("<p>a</p>", 100, 40);
+        StandaloneHost b = new StandaloneHost("<p>b</p>", 100, 40);
         try {
-            assertEquals("Unidentified", UiInput.glfwKeyToDomKey(Keys.A)); // 既定の提供元は null を返す
-            Keys.nameProvider(code -> code == Keys.A ? "a" : null);
-            assertEquals("a", UiInput.glfwKeyToDomKey(Keys.A));
+            a.input().keyNames(code -> code == Keys.A ? "q" : null);
+            java.util.List<String> keysA = new java.util.ArrayList<>(), keysB = new java.util.ArrayList<>();
+            a.document().addEventListener("keydown", e -> keysA.add(((com.nishiyu.enderframelib.api.event.UIEvents.Keyboard) e).getKey()));
+            b.document().addEventListener("keydown", e -> keysB.add(((com.nishiyu.enderframelib.api.event.UIEvents.Keyboard) e).getKey()));
+            a.keyDown(Keys.A, 0);
+            b.keyDown(Keys.A, 0);
+            assertEquals(java.util.List.of("q"), keysA);
+            assertEquals(java.util.List.of("Unidentified"), keysB, "もう 1 つのビューは名前の表を持たない");
         } finally {
-            Keys.nameProvider(null);
+            a.close();
+            b.close();
         }
     }
 }

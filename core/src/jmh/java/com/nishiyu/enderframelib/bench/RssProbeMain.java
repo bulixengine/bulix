@@ -39,7 +39,7 @@ public final class RssProbeMain {
         String html = Workloads.html(doc);
         if (font != null) html = Workloads.withFont(html, font);
         try (RenderBackend backend = switch (backendName) {
-            case "gl" -> { var b = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield font == null ? b : b.fonts(fonts); }
+            case "gl" -> { var b = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield font == null ? b : b.fonts(fonts); }
             case "cpu" -> { var b = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f); yield font == null ? b : b.fonts(fonts); }
             default -> new NullBackend();
         }; StandaloneHost view = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, fonts)) {

@@ -97,15 +97,15 @@ class StickyScrollNodeTest {
     @Test
     void stickyInsideNodeScrollMatchesRebuildOnGl() {
         try {
-            new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8).close();
+            com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(8, 8).close();
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
         }
         Run rebuild, node;
-        try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H)) {
+        try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(W, H)) {
             rebuild = run(false, gl);
         }
-        try (var gl = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H)) {
+        try (var gl = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(W, H)) {
             node = run(true, gl);
         }
         assertTrue(node.translated() > rebuild.translated(), "GL でも節の移動で済ませた");

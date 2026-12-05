@@ -9,7 +9,7 @@ import java.nio.file.Path;
 /**
  * 1 つのフレームの値（{@link RenderFrame}）を画素にする描画バックエンドの共通口（M3b-4c-2a。計画書 §1.6 決定 V）。
  * Minecraft に依存しない実装として、CPU の {@code SoftwareRenderBackend} と
- * 純 LWJGL の {@code LwjglGlRenderBackend}（GPU）がある。呼び出し側は実装を差し替えるだけでよい。
+ * OpenGL の {@code GlRenderBackend}（GPU）がある。呼び出し側は実装を差し替えるだけでよい。
  *
  * <p>同じインスタンスで {@link #render} を繰り返すと、補間（{@code transition} / {@code @keyframes}）の状態を保ったまま
  * 次のフレームを描く。スレッドセーフではない（GPU 版は作ったスレッドからだけ呼ぶ）。

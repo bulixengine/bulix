@@ -28,7 +28,7 @@ class KernelBaselineTest {
 
     @Test
     void buildFilesDoNotForceFlagsOrNativeExtras() throws IOException {
-        for (String file : List.of("build.gradle", "core/build.gradle", "core-gl/build.gradle", "core-vulkan/build.gradle", "core-glfw/build.gradle")) {
+        for (String file : List.of("build.gradle", "core/build.gradle", "core-gl/build.gradle", "core-vulkan/build.gradle", "core-lwjgl/build.gradle")) {
             String text = Files.readString(Path.of(file));
             for (String forbidden : List.of("--enable-preview", "--add-modules", "--enable-native-access", "jdk.incubator", "harfbuzz")) {
                 assertFalse(text.contains(forbidden), file + " に " + forbidden);
@@ -38,7 +38,7 @@ class KernelBaselineTest {
 
     /**
      * FFM（{@code java.lang.foreign}）と起動引数 {@code --enable-native-access} を求めるのはデスクトップのモジュールだけ（決定 BD・CF。
-     * {@code :core}・{@code :core-gl}・{@code :core-vulkan}・{@code :core-glfw} と MOD は求めない）。
+     * {@code :core}・{@code :core-gl}・{@code :core-vulkan}・{@code :core-lwjgl} と MOD は求めない）。
      */
     @Test
     void onlyTheDesktopModuleAsksForNativeAccess() throws IOException {

@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.AfterAll;
@@ -14,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * GPU の層の効果（ぼかし・影・色の行列・背景のフィルター・マスク・クリップ・ブレンド）を、描いた範囲の中だけに限っても
- * （{@link LwjglGlRenderBackend#boundedLayers}）、画面全体に掛けたときと同じ画像になること。大きなぼかしを縮小して行うとき
- * （{@link LwjglGlRenderBackend#downsampledBlur}）は、ぼかした絵が滑らかなので、小さな差だけを許す。
+ * （{@link GlRenderBackend#boundedLayers}）、画面全体に掛けたときと同じ画像になること。大きなぼかしを縮小して行うとき
+ * （{@link GlRenderBackend#downsampledBlur}）は、ぼかした絵が滑らかなので、小さな差だけを許す。
  *
  * <p>入れ子の層・画面の端・変換・フィルターの連鎖・devicePixelRatio 2 を含む。GL を使えない環境ではスキップする。</p>
  */
@@ -24,13 +26,13 @@ class GpuLayerBoundsTest {
     private static final String BODY0 = "<html><body style='margin:0;background:#2a3b4c'>";
     private static final long T0 = 10_000L;
 
-    private static LwjglGlRenderBackend probe;
+    private static GlRenderBackend probe;
     private static String unavailable;
 
     @BeforeAll
     static void probe() {
         try {
-            probe = new LwjglGlRenderBackend(16, 16);
+            probe = LwjglGl.backend(16, 16);
         } catch (Throwable t) {
             unavailable = t.toString();
         }
@@ -42,7 +44,7 @@ class GpuLayerBoundsTest {
     }
 
     private static Pixmap render(String body, int w, int h, float dpr, boolean bounded, boolean downsampled) {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).boundedLayers(bounded).downsampledBlur(downsampled)) {
+        try (GlRenderBackend g = LwjglGl.backend(w, h, dpr).boundedLayers(bounded).downsampledBlur(downsampled)) {
             SoftwareRendering.renderHtml(BODY0 + body + "</body></html>", w, h, T0, g);
             Pixmap src = g.pixmap();
             Pixmap copy = new Pixmap(src.width(), src.height());

@@ -53,7 +53,7 @@ class CrossFrameStateRatchetTest {
     private static final String TABLE = "cross-frame-state.txt";
     private static final String PKG = "com.nishiyu.enderframelib.";
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
-            "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java", "core-glfw/src/main/java");
+            "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java");
     private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "mod/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */

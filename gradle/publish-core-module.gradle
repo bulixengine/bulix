@@ -1,4 +1,4 @@
-// :core-gl / :core-vulkan / :core-glfw の公開設定（A10）。:core と同じ POM・リポジトリ（build/repo/ と MAVEN_REPO_URL）。
+// :core-gl / :core-vulkan / :core-lwjgl の公開設定（A10）。:core と同じ POM・リポジトリ（build/repo/ と MAVEN_REPO_URL）。
 // 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（enderframelib-core-gl など）。
 apply plugin: 'maven-publish'
 

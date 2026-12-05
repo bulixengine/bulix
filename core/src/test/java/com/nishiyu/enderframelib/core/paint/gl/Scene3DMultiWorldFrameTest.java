@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -78,13 +80,13 @@ class Scene3DMultiWorldFrameTest {
 
     @Test
     void glDrawsEachWorldWithItsOwnInstances() {
-        check("GL", () -> new LwjglGlRenderBackend(300, 100, 1f), new int[]{1, 1, 1});
+        check("GL", () -> LwjglGl.backend(300, 100, 1f), new int[]{1, 1, 1});
     }
 
     @Test
     void glSurvivesGrowingTheInstanceBufferMidFrame() {
         // 初期容量は 256。a=1 の後ろへ b=300 を置くと途中で広げる。続く c も正しく描かれる
-        check("GL", () -> new LwjglGlRenderBackend(300, 100, 1f), new int[]{1, 300, 5});
+        check("GL", () -> LwjglGl.backend(300, 100, 1f), new int[]{1, 300, 5});
     }
 
     @Test

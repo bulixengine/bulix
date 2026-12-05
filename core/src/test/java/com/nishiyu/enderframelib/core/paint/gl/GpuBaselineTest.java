@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -72,7 +74,7 @@ class GpuBaselineTest {
     }
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -112,7 +114,7 @@ class GpuBaselineTest {
         GpuCoverage.reset();
         GpuCoverage.enable(true);
         double coverage;
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(W, H, 1f)) {
             SoftwareRendering.renderHtml(html, W, H, T0, g);
             gl = g.pixmap().copy();
             coverage = GpuCoverage.coverage();
@@ -161,11 +163,11 @@ class GpuBaselineTest {
         requireGl();
         String html = doc("large-list");
         Pixmap a, b;
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(W, H, 1f)) {
             SoftwareRendering.renderHtml(html, W, H, T0, g);
             a = g.pixmap().copy();
         }
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(W, H, 1f)) {
             SoftwareRendering.renderHtml(html, W, H, T0, g);
             b = g.pixmap().copy();
         }
@@ -197,7 +199,7 @@ class GpuBaselineTest {
                 SoftwareRenderBackend cpu = SoftwareRendering.renderHtml(html, w, h, 1f, T0);
                 GpuCoverage.reset();
                 GpuCoverage.enable(true);
-                try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, 1f)) {
+                try (GlRenderBackend g = LwjglGl.backend(w, h, 1f)) {
                     SoftwareRendering.renderHtml(html, w, h, T0, g);
                     Pixmap gl = g.pixmap().copy();
                     int vsCpu = maxDiff(gl, cpu.pixmap()), over = pixelsOver(gl, cpu.pixmap(), 8);
@@ -246,7 +248,7 @@ class GpuBaselineTest {
         boolean prev = GpuCoverage.enabled();
         GpuCoverage.reset();
         GpuCoverage.enable(true);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(420, 140, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(420, 140, 1f)) {
             SoftwareRendering.renderHtml(html, 420, 140, T0, g);
             assertTrue(GpuCoverage.accepted(GpuCoverage.Kind.OUTER_SHADOW) >= 3, "GPU が影を受け取る: " + GpuCoverage.declinedHistogram());
             assertEquals(0, GpuCoverage.declined(GpuCoverage.Kind.OUTER_SHADOW), "影を断らない");
@@ -270,7 +272,7 @@ class GpuBaselineTest {
         boolean prev = GpuCoverage.enabled();
         GpuCoverage.reset();
         GpuCoverage.enable(true);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(300, 100, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(300, 100, 1f)) {
             SoftwareRendering.renderHtml(html, 300, 100, T0, g);
             assertTrue(GpuCoverage.totalDeclined() >= 1, "せん断の図形は断られる: " + GpuCoverage.declinedHistogram());
             assertTrue(GpuCoverage.totalAccepted() >= 1, "平行な図形は受理される");

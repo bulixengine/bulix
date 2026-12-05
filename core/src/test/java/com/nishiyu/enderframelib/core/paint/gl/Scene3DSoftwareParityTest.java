@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.paint.software.SoftwareScene3DRasterizer;
@@ -41,7 +43,7 @@ class Scene3DSoftwareParityTest {
     void softwareAndGlAgreeOnTheSameScene() {
         int size = 160;
         Pixmap gl;
-        try (LwjglGlRenderBackend backend = new LwjglGlRenderBackend(size, size, 1f)) {
+        try (GlRenderBackend backend = LwjglGl.backend(size, size, 1f)) {
             gl = backend.renderScene3DPixmap(scene().snapshot(), size, size);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
@@ -80,7 +82,7 @@ class Scene3DSoftwareParityTest {
             Assumptions.abort("Vulkan unavailable: " + t);
             return;
         }
-        try (LwjglGlRenderBackend backend = new LwjglGlRenderBackend(size, size, 1f)) {
+        try (GlRenderBackend backend = LwjglGl.backend(size, size, 1f)) {
             gl = backend.renderScene3DPixmap(scene().snapshot(), size, size);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
@@ -132,7 +134,7 @@ class Scene3DSoftwareParityTest {
         assertTrue(gain > 2000, "ブルームが効いていない: " + gain);
 
         int farGl = -1, farVk = -1;
-        try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
+        try (GlRenderBackend b = LwjglGl.backend(size, size, 1f)) {
             Pixmap gl = b.renderScene3DPixmap(bloomScene().snapshot(), size, size);
             farGl = far(gl, sw, size);
         } catch (Throwable t) {
@@ -177,7 +179,7 @@ class Scene3DSoftwareParityTest {
         assertTrue(changed > 1500, "追加ライトが絵を変えている: " + changed);
 
         int farGl = -1, farVk = -1;
-        try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
+        try (GlRenderBackend b = LwjglGl.backend(size, size, 1f)) {
             farGl = far(b.renderScene3DPixmap(multiLightScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[light parity] GL unavailable: " + t);
@@ -241,7 +243,7 @@ class Scene3DSoftwareParityTest {
         assertTrue(bright > 300, "市松の明るい升が出ている: " + bright);
 
         int farGl = -1, farVk = -1;
-        try (LwjglGlRenderBackend b = new LwjglGlRenderBackend(size, size, 1f)) {
+        try (GlRenderBackend b = LwjglGl.backend(size, size, 1f)) {
             farGl = far(b.renderScene3DPixmap(texturedScene().snapshot(), size, size), sw, size);
         } catch (Throwable t) {
             System.out.println("[texture parity] GL unavailable: " + t);

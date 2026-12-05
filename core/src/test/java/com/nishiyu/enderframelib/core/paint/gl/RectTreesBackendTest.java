@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -36,7 +38,7 @@ class RectTreesBackendTest {
 
     /** 矩形の木に載せる図形の種類を {@code ops} に絞って描く（描画器ごとの設定。M4-2b）。 */
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats, int ops) {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, dpr).rectTrees(trees).rectOps(ops)) {
+        try (GlRenderBackend g = LwjglGl.backend(w, h, dpr).rectTrees(trees).rectOps(ops)) {
             SoftwareRendering.renderHtml(html, w, h, T0, g);
             if (stats != null) {
                 stats[0] = 0; // 旧経路は撤去済み。CPU 経路との比較なので GPU の旧描画は常に 0
@@ -50,7 +52,7 @@ class RectTreesBackendTest {
     }
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -240,7 +242,7 @@ class RectTreesBackendTest {
         String html = showcase();
         double[] ms = new double[2];
         for (int mode = 0; mode < 2; mode++) {
-            try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(900, 700).rectTrees(mode == 1)) {
+            try (GlRenderBackend g = LwjglGl.backend(900, 700).rectTrees(mode == 1)) {
                 for (int i = 0; i < 30; i++) SoftwareRendering.renderHtml(html, 900, 700, T0, g);
                 long t0 = System.nanoTime();
                 int n = 100;
@@ -256,7 +258,7 @@ class RectTreesBackendTest {
     @Test
     void steadyFramesUploadNothingToTheTrees() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(240, 180)) {
+        try (GlRenderBackend g = LwjglGl.backend(240, 180)) {
             SoftwareRendering.renderHtml(MIXED, 240, 180, T0, g);
             int[] first = g.pixmap().pixels().clone();
             long shapes = g.rectTreeShapes();
@@ -273,8 +275,8 @@ class RectTreesBackendTest {
     @Test
     void rectTreesSettingBelongsToTheBackend() {
         requireGl();
-        try (LwjglGlRenderBackend trees = new LwjglGlRenderBackend(240, 180);
-             LwjglGlRenderBackend cpuOnly = new LwjglGlRenderBackend(240, 180).rectTrees(false)) {
+        try (GlRenderBackend trees = LwjglGl.backend(240, 180);
+             GlRenderBackend cpuOnly = LwjglGl.backend(240, 180).rectTrees(false)) {
             for (int i = 0; i < 2; i++) {
                 SoftwareRendering.renderHtml(MIXED, 240, 180, T0, trees);
                 SoftwareRendering.renderHtml(MIXED, 240, 180, T0, cpuOnly);

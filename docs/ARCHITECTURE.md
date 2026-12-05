@@ -1,6 +1,6 @@
 # EnderFrameLib アーキテクチャ設計書
 
-EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java 21 で実装した**独立の UI レンダリングエンジン**（`:core`・`:core-gl`・`:core-vulkan`・`:core-glfw`）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
+EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java 21 で実装した**独立の UI レンダリングエンジン**（`:core`・`:core-gl`・`:core-vulkan`・`:core-lwjgl`）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
 
 本書は、構造整理（T0〜T7）と Headless State（H0〜H4）を経た**現在の**システムの全体像、パッケージ構成、
 責務分担、設計原則、および機械的に守っている管理指標を記述します。
@@ -16,8 +16,9 @@ EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）�
 
 > Gradle のモジュールは 5 つ。`:core`（`core/`）が Minecraft に依存しない `core`・`common`・`api/dom`・`api/event` などのパッケージを持ち、
 > `:mod`（NeoForge の MOD。`mod/`）が `:core` を取り込んで MOD の JAR に同梱する。ルートはプラグインを持たない素の Gradle。パッケージ名はモジュールをまたいでも同じ。
-> GPU の実装と窓は `:core` から分けた 3 つのモジュールにある: `:core-gl`（OpenGL 3.2。`core.paint.gl`）・`:core-vulkan`（Vulkan 1.1。
-> `core.paint.vulkan`）・`:core-glfw`（GLFW の窓と単体ビューア）。`:core` はこの 3 つにも OpenGL・GLFW・Vulkan にも依存せず、
+> GPU の実装と窓は `:core` から分けたモジュールにある: `:core-gl`（OpenGL 3.2 の描画器。`core.paint.gl`。GL は口 `GlApi` だけで呼び、
+> LWJGL にも FFM にも依らない）・`:core-vulkan`（Vulkan 1.1。`core.paint.vulkan`）・`:core-lwjgl`（`GlApi` の LWJGL 版・GLFW の
+> コンテキストと窓・単体ビューア。仮の名前）。`:core` はこの 3 つにも OpenGL・GLFW・Vulkan にも依存せず、
 > `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と `:core:runCoreOnlySmoke` が検査する）。
 > `ArchitectureTest` / `ApiBoundaryTest` は両モジュールのソースを 1 本の木として検査する。
 > `:core` を単体で使う方法は [core/README.md](../core/README.md) と [docs/standalone-viewer.md](standalone-viewer.md)。
@@ -201,7 +202,7 @@ MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホロ�
 （状態の DOM への写し・同期の確認・ホバー）を済ませる。描画のコード（`client/renderer`）はビューの不変のフレームの値を読むだけで、セッションの
 論理を走らせない（`ArchitectureHealthTest#modDrawCodeDoesNotRunSessionLogic`）。
 `SceneEmitter`（`:core`）が作った不変の `DisplayScene` を走査器 `SceneWalker` が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
-`LwjglGlRenderBackend`（コアの GPU 描画。スタンドアロンと同じコード）で面のテクスチャへ描き、1 枚の板として貼る。
+`GlRenderBackend`（コアの GPU 描画。スタンドアロンと同じコード。ホストの GL のコンテキストと共有する形は `LwjglGl.sharedWith`）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。
 
 Minecraft だけが描ける中身（`item:`・`entity:`・`player:` の画像、`<mc-scene>`、ビットマップ書体の文字）は、

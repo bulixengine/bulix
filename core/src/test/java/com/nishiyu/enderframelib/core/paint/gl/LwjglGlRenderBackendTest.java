@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
@@ -29,13 +31,13 @@ class LwjglGlRenderBackendTest {
     private static final String BODY0 = "<html><body style='margin:0'>";
     private static final long T0 = 10_000L;
 
-    private static LwjglGlRenderBackend gl;
+    private static GlRenderBackend gl;
     private static String unavailable;
 
     @BeforeAll
     static void probe() {
         try {
-            gl = new LwjglGlRenderBackend(16, 16);
+            gl = LwjglGl.backend(16, 16);
         } catch (Throwable t) {
             unavailable = t.toString();
         }
@@ -54,13 +56,13 @@ class LwjglGlRenderBackendTest {
         return BODY0 + body + "</body></html>";
     }
 
-    private static LwjglGlRenderBackend gpu(String body, int w, int h, float dpr) {
+    private static GlRenderBackend gpu(String body, int w, int h, float dpr) {
         return gpu(body, w, h, dpr, com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
     /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描いた GPU 版。 */
-    private static LwjglGlRenderBackend gpu(String body, int w, int h, float dpr, int depth) {
-        LwjglGlRenderBackend b = new LwjglGlRenderBackend(w, h, dpr).maxLayerDepth(depth);
+    private static GlRenderBackend gpu(String body, int w, int h, float dpr, int depth) {
+        GlRenderBackend b = LwjglGl.backend(w, h, dpr).maxLayerDepth(depth);
         SoftwareRendering.renderHtml(page(body), w, h, T0, b);
         return b;
     }
@@ -103,7 +105,7 @@ class LwjglGlRenderBackendTest {
      */
     private static void assertMatchesCpu(String body, int w, int h, float dpr, int tolerance, int ties) {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu(body, w, h, dpr)) {
+        try (GlRenderBackend g = gpu(body, w, h, dpr)) {
             SoftwareRenderBackend c = cpu(body, w, h, dpr);
             Diff d = diff(g.pixmap(), c.pixmap());
             assertTrue(d.max() <= tolerance || d.over() <= ties, "max channel diff " + d.max() + " (" + d.over() + " pixels > 2) for: " + body);
@@ -124,7 +126,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void solidBackgroundFillsExactlyTheBox() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='margin-left:10px;margin-top:10px;width:40px;height:30px;background:#ff0000'></div>", 80, 60, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='margin-left:10px;margin-top:10px;width:40px;height:30px;background:#ff0000'></div>", 80, 60, 1f)) {
             Pixmap p = g.pixmap();
             assertEquals(0xFFFF0000, p.getStraight(20, 20));
             assertEquals(0xFFFF0000, p.getStraight(10, 10), "top-left pixel of the box");
@@ -140,7 +142,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void imageIsNotUpsideDown() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='width:30px;height:10px;background:#00ff00'></div>", 40, 40, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='width:30px;height:10px;background:#00ff00'></div>", 40, 40, 1f)) {
             assertEquals(0xFF00FF00, g.pixmap().getStraight(5, 5), "box is at the top");
             assertEquals(0, g.pixmap().getStraight(5, 35), "bottom is empty");
         }
@@ -149,7 +151,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void clearColorFillsTheBackground() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(20, 20).clearColor(0xFF102030)) {
+        try (GlRenderBackend g = LwjglGl.backend(20, 20).clearColor(0xFF102030)) {
             SoftwareRendering.renderHtml(page("<div style='width:10px;height:10px;background:#ffffff'></div>"), 20, 20, T0, g);
             assertEquals(0xFFFFFFFF, g.pixmap().getStraight(2, 2));
             assertEquals(0xFF102030, g.pixmap().getStraight(15, 15));
@@ -159,7 +161,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void groupOpacityScalesParts() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='width:40px;height:40px;background:#ff0000;opacity:0.5'></div>", 60, 60, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='width:40px;height:40px;background:#ff0000;opacity:0.5'></div>", 60, 60, 1f)) {
             int c = g.pixmap().getStraight(20, 20);
             assertEquals(128, ch(c, 24), 2);
             assertEquals(255, ch(c, 16), 1);
@@ -172,7 +174,7 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;opacity:0.5'>"
                 + "<div style='width:30px;height:30px;background:#0000ff'></div></div>"
                 + "<div style='width:30px;height:20px;background:#00aa00'></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 80, 120, 1f)) {
+        try (GlRenderBackend g = gpu(body, 80, 120, 1f)) {
             Diff d = diff(g.pixmap(), cpu(body, 80, 120, 1f).pixmap());
             assertTrue(d.max() <= 2, "diff " + d);
             assertEquals(128, ch(g.pixmap().getStraight(30, 30), 24), 2);
@@ -186,7 +188,7 @@ class LwjglGlRenderBackendTest {
                 + "<div style='width:40px;height:40px;padding:10px;background:#0000ff;opacity:0.5;border-radius:10px'>"
                 + "<div style='width:20px;height:20px;background:#00ff00'></div></div></div>"
                 + "<div style='width:30px;height:20px;background:#aaaa00'></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 100, 140, 1f)) {
+        try (GlRenderBackend g = gpu(body, 100, 140, 1f)) {
             assertTrue(g.gpuShapeCount() >= 4, "shapes inside layers are drawn by the GPU: " + g.gpuShapeCount());
             Diff d = diff(g.pixmap(), cpu(body, 100, 140, 1f).pixmap());
             assertTrue(d.max() <= 3, "diff " + d);
@@ -204,7 +206,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;opacity:0.5'>"
                 + "<div style='width:30px;height:30px;background:#0000ff'></div></div>";
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(80, 80)) {
+        try (GlRenderBackend g = LwjglGl.backend(80, 80)) {
             com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 80, 80);
             SoftwareRenderBackend c = new SoftwareRenderBackend(80, 80);
             for (int i = 0; i < 3; i++) {
@@ -284,7 +286,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;filter:blur(2px);"
                 + "mask-image:linear-gradient(#000000,#000000)'><div style='width:30px;height:30px;background:#0000ff'></div></div>";
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(90, 90)) {
+        try (GlRenderBackend g = LwjglGl.backend(90, 90)) {
             com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 90, 90);
             SoftwareRenderBackend c = new SoftwareRenderBackend(90, 90);
             for (int i = 0; i < 3; i++) {
@@ -337,7 +339,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void clipPathStaysOnGpu() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='width:60px;height:60px;background:#ff0000;clip-path:circle(25px)'></div>", 80, 80, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='width:60px;height:60px;background:#ff0000;clip-path:circle(25px)'></div>", 80, 80, 1f)) {
             assertTrue(g.gpuShapeCount() > 0);
             assertEquals(0, ch(g.pixmap().get(1, 1), 24));
             assertEquals(0xFFFF0000, g.pixmap().get(30, 30));
@@ -367,7 +369,7 @@ class LwjglGlRenderBackendTest {
     void canWritePng() throws Exception {
         requireGl();
         java.nio.file.Path f = java.nio.file.Files.createTempFile("ef-gl", ".png");
-        try (LwjglGlRenderBackend g = gpu("<div style='width:10px;height:10px;background:#123456'></div>", 16, 16, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='width:10px;height:10px;background:#123456'></div>", 16, 16, 1f)) {
             g.writePng(f);
             java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(f.toFile());
             assertEquals(0xFF123456, img.getRGB(3, 3));
@@ -474,7 +476,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void dashedAndCircleBordersNoLongerUseCpuLayer() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='width:100px;height:50px;border:3px dashed #000'></div>"
+        try (GlRenderBackend g = gpu("<div style='width:100px;height:50px;border:3px dashed #000'></div>"
                 + "<div style='width:40px;height:40px;border:4px solid #f00;border-radius:50%'></div>", 140, 120, 1f)) {
             assertTrue(g.gpuShapeCount() >= 2, "gpu shapes: " + g.gpuShapeCount());
             assertTrue(g.pixmap().getStraight(1, 25) != 0 || g.pixmap().getStraight(2, 25) != 0);
@@ -494,7 +496,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void gradientAndShadowAreDrawnOnGpu() {
         requireGl();
-        try (LwjglGlRenderBackend g = gpu("<div style='margin:20px;width:40px;height:30px;background:linear-gradient(#ff0000,#0000ff);box-shadow:0 0 10px #000000'></div>", 90, 80, 1f)) {
+        try (GlRenderBackend g = gpu("<div style='margin:20px;width:40px;height:30px;background:linear-gradient(#ff0000,#0000ff);box-shadow:0 0 10px #000000'></div>", 90, 80, 1f)) {
             assertTrue(g.gpuShapeCount() >= 2, "gradient and shadow both on GPU, got " + g.gpuShapeCount());
         }
     }
@@ -506,7 +508,7 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='position:relative;width:200px;height:40px;background:#ffffff'>"
                 + "<span style='font-size:24px;color:#000000'>HHHH</span>"
                 + "<div style='position:absolute;left:0;top:0;width:200px;height:40px;background:#ff0000'></div></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 220, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 220, 60, 1f)) {
             SoftwareRenderBackend c = cpu(body, 220, 60, 1f);
             Diff d = diff(g.pixmap(), c.pixmap());
             assertTrue(d.max() <= 4, "diff " + d);
@@ -518,7 +520,7 @@ class LwjglGlRenderBackendTest {
     void textOverBackgroundMatchesCpu() {
         requireGl();
         String body = "<div style='width:200px;height:40px;background:#223344'><span style='font-size:24px;color:#ffffff'>Hello</span></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 220, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 220, 60, 1f)) {
             Pixmap p = g.pixmap();
             long ink = 0;
             for (int y = 0; y < 40; y++) for (int x = 0; x < 100; x++) if (ch(p.getStraight(x, y), 16) > 200) ink++;
@@ -533,7 +535,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = "<div style='width:40px;height:40px;background:#ff0000;animation:fade 1000ms linear infinite'></div>"
                 + "<style>@keyframes fade{from{opacity:1}to{opacity:0}}</style>";
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(60, 60)) {
+        try (GlRenderBackend g = LwjglGl.backend(60, 60)) {
             SoftwareRenderBackend c = new SoftwareRenderBackend(60, 60);
             com.nishiyu.enderframelib.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 60, 60);
             int prev = -1;
@@ -563,7 +565,7 @@ class LwjglGlRenderBackendTest {
     void textIsDrawnOnGpuAndMatchesCpu() {
         requireGl();
         String body = "<div style='width:220px;height:40px;background:#223344'><span style='font-size:24px;color:#ffffff'>Hello GPU</span></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 240, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 240, 60, 1f)) {
             assertTrue(g.gpuGlyphCount() >= 7, "glyphs on GPU: " + g.gpuGlyphCount());
             Diff d = diff(g.pixmap(), cpu(body, 240, 60, 1f).pixmap());
             assertTrue(d.max() <= 2, "diff " + d);
@@ -575,7 +577,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = "<div style='width:80px;height:30px;overflow:hidden;border-radius:12px;opacity:0.6;background:#ffffff'>"
                 + "<span style='font-size:22px;color:#cc0000;white-space:nowrap'>Clipped text overflow</span></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 120, 50, 1f)) {
+        try (GlRenderBackend g = gpu(body, 120, 50, 1f)) {
             assertTrue(g.gpuGlyphCount() > 0, "glyphs inside an opacity group still go to the GPU");
             Diff d = diff(g.pixmap(), cpu(body, 120, 50, 1f).pixmap());
             assertTrue(d.max() <= 4, "diff " + d);
@@ -586,7 +588,7 @@ class LwjglGlRenderBackendTest {
     void rotatedTextIsDrawnOnGpuAndMatchesCpu() {
         requireGl();
         String body = "<div style='margin:30px;width:80px;font:20px sans-serif;color:#000;transform:rotate(30deg)'>Rotate</div>";
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(140, 140)) {
+        try (GlRenderBackend g = LwjglGl.backend(140, 140)) {
             SoftwareRendering.renderHtml(page(body), 140, 140, T0, g);
             assertTrue(g.gpuGlyphCount() > 0, "rotated glyphs go to the GPU");
             Diff d = diff(g.pixmap(), cpu(body, 140, 140, 1f).pixmap());
@@ -603,7 +605,7 @@ class LwjglGlRenderBackendTest {
     void rotatedTextOnlyLeavesNoCpuLayer() {
         requireGl();
         String body = "<div style='margin:30px;font:20px sans-serif;color:#000;transform:rotate(30deg)'>AB</div>";
-        try (LwjglGlRenderBackend g = gpu(body, 100, 100, 1f)) {
+        try (GlRenderBackend g = gpu(body, 100, 100, 1f)) {
             assertTrue(g.gpuGlyphCount() >= 2);
             assertTrue(g.drawCallCount() >= 1);
         }
@@ -613,7 +615,7 @@ class LwjglGlRenderBackendTest {
     void highDpiTextMatchesCpu() {
         requireGl();
         String body = "<div style='font-size:14px;color:#112233'>Retina text 123</div>";
-        try (LwjglGlRenderBackend g = gpu(body, 120, 30, 2f)) {
+        try (GlRenderBackend g = gpu(body, 120, 30, 2f)) {
             assertTrue(g.gpuGlyphCount() > 0);
             Diff d = diff(g.pixmap(), cpu(body, 120, 30, 2f).pixmap());
             assertTrue(d.max() <= 2, "diff " + d);
@@ -627,7 +629,7 @@ class LwjglGlRenderBackendTest {
         for (int cp = 0x4E00; cp < 0x4E00 + 400; cp++) sb.append((char) cp);
         sb.append("</div>");
         String body = sb.toString();
-        try (LwjglGlRenderBackend g = gpu(body, 900, 200, 1f)) {
+        try (GlRenderBackend g = gpu(body, 900, 200, 1f)) {
             Diff d = diff(g.pixmap(), cpu(body, 900, 200, 1f).pixmap());
             assertTrue(d.max() <= 2, "diff " + d);
         }
@@ -637,7 +639,7 @@ class LwjglGlRenderBackendTest {
     void imageIsDrawnOnGpuAndMatchesCpu() throws Exception {
         requireGl();
         String body = "<img style='width:64px;height:48px' src='" + gradientPngUri(16, 12) + "'>";
-        try (LwjglGlRenderBackend g = gpu(body, 80, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 80, 60, 1f)) {
             assertEquals(1, g.gpuImageCount());
             Diff d = diff(g.pixmap(), cpu(body, 80, 60, 1f).pixmap());
             assertTrue(d.max() <= 3, "diff " + d);
@@ -648,7 +650,7 @@ class LwjglGlRenderBackendTest {
     void roundedRotatedImageMatchesCpu() throws Exception {
         requireGl();
         String body = "<img style='margin:20px;width:60px;height:40px;border-radius:14px;transform:rotate(15deg);opacity:0.8' src='" + gradientPngUri(12, 8) + "'>";
-        try (LwjglGlRenderBackend g = gpu(body, 100, 90, 1f)) {
+        try (GlRenderBackend g = gpu(body, 100, 90, 1f)) {
             assertEquals(1, g.gpuImageCount());
             Diff d = diff(g.pixmap(), cpu(body, 100, 90, 1f).pixmap());
             assertTrue(d.max() <= 6, "diff " + d);
@@ -659,7 +661,7 @@ class LwjglGlRenderBackendTest {
     void downscaledImageIsDrawnOnGpuAndMatchesCpu() throws Exception {
         requireGl();
         String body = "<img style='width:16px;height:16px' src='" + gradientPngUri(40, 40) + "'>";
-        try (LwjglGlRenderBackend g = gpu(body, 40, 40, 1f)) {
+        try (GlRenderBackend g = gpu(body, 40, 40, 1f)) {
             SoftwareRenderBackend c = cpu(body, 40, 40, 1f);
             assertTrue(c.pixmap().getStraight(8, 8) != 0, "CPU draws the image");
             assertTrue(g.gpuImageCount() > 0, "downscaled image goes to the GPU");
@@ -673,7 +675,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = "<div style='position:relative;width:100px;height:40px'><span style='font-size:30px;color:#000'>HHH</span>"
                 + "<img style='position:absolute;left:0;top:0;width:100px;height:40px' src='" + pngDataUriOpaque() + "'></div>";
-        try (LwjglGlRenderBackend g = gpu(body, 120, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 120, 60, 1f)) {
             assertEquals(0xFF00FF00, g.pixmap().getStraight(10, 10), "opaque image hides the text under it");
         }
     }
@@ -687,7 +689,7 @@ class LwjglGlRenderBackendTest {
                     .append(i * 6).append(",80,200);box-shadow:0 1px 2px rgba(0,0,0,.4)'></div>");
         }
         String body = sb.toString();
-        try (LwjglGlRenderBackend g = gpu(body, 40, 320, 1f)) {
+        try (GlRenderBackend g = gpu(body, 40, 320, 1f)) {
             assertTrue(g.gpuShapeCount() >= 40, "shapes " + g.gpuShapeCount());
             assertTrue(g.drawCallCount() * 10 <= g.gpuShapeCount(), "draws " + g.drawCallCount() + " shapes " + g.gpuShapeCount());
             Diff d = diff(g.pixmap(), cpu(body, 40, 320, 1f).pixmap());
@@ -710,7 +712,7 @@ class LwjglGlRenderBackendTest {
                     .append((i * 37) & 255).append(',').append((i * 91) & 255).append(',').append((i * 13) & 255).append(",.5)'></div>");
         }
         String body = sb.toString();
-        try (LwjglGlRenderBackend g = gpu(body, 90, 60, 1f)) {
+        try (GlRenderBackend g = gpu(body, 90, 60, 1f)) {
             assertTrue(g.drawCallCount() >= 1, "draws " + g.drawCallCount());
             Diff d = diff(g.pixmap(), cpu(body, 90, 60, 1f).pixmap());
             // 半透明を 700 枚重ねるので、層ごとの 8 bit の丸めが CPU と GPU で違うところに累積する（超えるのは一部の画素だけ）
@@ -759,7 +761,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = deepLayers(7, "<div style='width:40px;height:40px;background:#ff8800'></div>"
                 + "<div style='margin-top:-20px;width:40px;height:40px;background:#4090e0;mix-blend-mode:multiply'></div>");
-        try (LwjglGlRenderBackend g = gpu(body, 80, 80, 1f)) {
+        try (GlRenderBackend g = gpu(body, 80, 80, 1f)) {
             Pixmap p = g.pixmap();
             int overlap = p.getStraight(20, 30); // 橙と青の重なり: 乗算なら暗い色（青の素の色ではない）
             assertNotEquals(0xFF4090E0, overlap, "blend must read the GPU backdrop, not paint normal");
@@ -778,7 +780,7 @@ class LwjglGlRenderBackendTest {
                 + "<div style='margin-top:-10px;width:30px;height:30px;background:rgba(255,255,255,0.1);backdrop-filter:invert(1)'></div>"
                 + "<div style='margin-top:10px;width:30px;height:30px;background:#e0e040'></div>"
                 + "<div style='margin-top:-15px;width:30px;height:30px;background:#2040c0;mix-blend-mode:difference'></div>");
-        try (LwjglGlRenderBackend g = gpu(body, 80, 200, 1f)) {
+        try (GlRenderBackend g = gpu(body, 80, 200, 1f)) {
             Diff d = diff(g.pixmap(), cpu(body, 80, 200, 1f).pixmap());
             assertTrue(d.max() <= 4, "diff " + d);
         }
@@ -796,7 +798,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         for (int depth : new int[]{7, 12, 20}) {
             String body = deepLayers(depth, DEEP_MIX);
-            try (LwjglGlRenderBackend g = gpu(body, 80, 200, 1f)) {
+            try (GlRenderBackend g = gpu(body, 80, 200, 1f)) {
                 Diff d = diff(g.pixmap(), cpu(body, 80, 200, 1f).pixmap());
                 assertTrue(d.max() <= 4, "depth " + depth + " diff " + d);
                 assertEquals(0L, g.readbackCount(), "depth " + depth + " で読み戻しが起きた");
@@ -809,7 +811,7 @@ class LwjglGlRenderBackendTest {
     void cappedDepthFallsBackToReadbackAndStillMatchesCpu() {
         requireGl();
         String body = deepLayers(7, DEEP_MIX);
-        try (LwjglGlRenderBackend g = gpu(body, 80, 200, 1f, 8)) {
+        try (GlRenderBackend g = gpu(body, 80, 200, 1f, 8)) {
             Diff d = diff(g.pixmap(), cpu(body, 80, 200, 1f).pixmap());
             assertTrue(d.max() <= 4, "diff " + d);
             assertTrue(g.readbackCount() > 0, "読み戻しの経路を通っていない");
@@ -821,7 +823,7 @@ class LwjglGlRenderBackendTest {
         requireGl();
         String body = deepLayers(7, "<div style='width:60px;height:20px;background:#ff0000'></div>"
                 + "<div style='margin-top:-10px;width:50px;height:40px;background:rgba(255,255,255,0.1);backdrop-filter:invert(1)'></div>");
-        try (LwjglGlRenderBackend g = gpu(body, 80, 80, 1f)) {
+        try (GlRenderBackend g = gpu(body, 80, 80, 1f)) {
             Diff d = diff(g.pixmap(), cpu(body, 80, 80, 1f).pixmap());
             assertTrue(d.max() <= 4, "diff " + d);
         }
@@ -835,7 +837,7 @@ class LwjglGlRenderBackendTest {
         for (float dpr : new float[]{1f, 2f}) {
             for (String slice : new String[]{"4 fill / 1 / 0 stretch", "4 / 1"}) {
                 String body = com.nishiyu.enderframelib.core.paint.BorderImageTest.html(url, slice);
-                try (LwjglGlRenderBackend g = gpu(body, 60, 60, dpr)) {
+                try (GlRenderBackend g = gpu(body, 60, 60, dpr)) {
                     Diff d = diff(g.pixmap(), cpu(body, 60, 60, dpr).pixmap());
                     assertTrue(d.max() <= 4, "dpr " + dpr + " " + slice + " diff " + d);
                     assertTrue(g.gpuImageCount() >= 8, "GPU が画像を描いていない: " + g.gpuImageCount());
@@ -879,7 +881,7 @@ class LwjglGlRenderBackendTest {
     @Test
     void externalTextureIsBoundDirectlyWithUvRegionAndFlip() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(40, 40, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(40, 40, 1f)) {
             int tex = makeTexture4x4();
             try {
                 String base = "texture:" + tex + "@4x4";
@@ -915,7 +917,7 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:20px;height:20px;background:#f00'></div>"
                 + "<img src=\"texture:0@4x4\" style=\"display:block;width:20px;height:20px\">"
                 + "<img src=\"texture:5@4x4?uv=0,0,3,1\" style=\"display:block;width:20px;height:20px\">";
-        try (LwjglGlRenderBackend g = gpu(body, 40, 80, 1f)) {
+        try (GlRenderBackend g = gpu(body, 40, 80, 1f)) {
             assertEquals(0xFFFF0000, g.pixmap().getStraight(5, 5));
             assertEquals(0, g.pixmap().getStraight(5, 30) >>> 24);
             assertEquals(0, g.pixmap().getStraight(5, 50) >>> 24);
@@ -931,7 +933,7 @@ class LwjglGlRenderBackendTest {
             for (String css : new String[]{"color:#f00;-webkit-text-stroke:3px #00f", "color:transparent;-webkit-text-stroke:2px #080",
                     "color:#f00;-webkit-text-stroke:3px #00f;transform:rotate(10deg);transform-origin:0 0"}) {
                 String body = "<div style='padding:6px;font:bold 56px sans-serif;" + css + "'>HIl</div>";
-                try (LwjglGlRenderBackend g = gpu(body, 200, 100, dpr)) {
+                try (GlRenderBackend g = gpu(body, 200, 100, dpr)) {
                     Diff d = diff(g.pixmap(), cpu(body, 200, 100, dpr).pixmap());
                     assertTrue(d.max() <= 8 || d.over() <= 40, "dpr " + dpr + " " + css + " diff " + d);
                 }
@@ -946,7 +948,7 @@ class LwjglGlRenderBackendTest {
         Assumptions.assumeTrue(SystemFonts.system().resolve(null) instanceof OutlineFontFace, "no system fonts");
         String plainBody = "<div style='padding:6px;font:bold 40px sans-serif;color:#f00'>HIl</div>";
         String strokeBody = "<div style='padding:6px;font:bold 40px sans-serif;color:#f00;-webkit-text-stroke:2px #00f'>HIl</div>";
-        try (LwjglGlRenderBackend plain = gpu(plainBody, 160, 70, 1f); LwjglGlRenderBackend stroke = gpu(strokeBody, 160, 70, 1f)) {
+        try (GlRenderBackend plain = gpu(plainBody, 160, 70, 1f); GlRenderBackend stroke = gpu(strokeBody, 160, 70, 1f)) {
             assertTrue(plain.gpuGlyphCount() > 0);
             assertEquals(plain.gpuGlyphCount() * 2, stroke.gpuGlyphCount(), "縁取りの字形も GPU で描く");
             Diff d = diff(stroke.pixmap(), cpu(strokeBody, 160, 70, 1f).pixmap());
@@ -971,7 +973,7 @@ class LwjglGlRenderBackendTest {
                     .append("px;white-space:nowrap'>ABCDEFGHIJKLMNOPQRSTUVWX</div>");
         }
         int w = 1800, h = 2400;
-        try (LwjglGlRenderBackend g = gpu(sb.toString(), w, h, 1f)) {
+        try (GlRenderBackend g = gpu(sb.toString(), w, h, 1f)) {
             assertTrue(g.atlasSize() > 1024, "アトラスが広がっていない: " + g.atlasSize());
             SoftwareRenderBackend c = cpu(sb.toString(), w, h, 1f);
             Diff d = diff(g.pixmap(), c.pixmap());

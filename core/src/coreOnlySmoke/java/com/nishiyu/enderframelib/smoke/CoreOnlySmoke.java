@@ -27,7 +27,7 @@ public final class CoreOnlySmoke {
                 .target(EnderEngine.Target.GPU).gpu(GpuApi.VULKAN).build());
         expectFailure("GPU + AUTO", "core-gl", () -> EnderEngine.html("<p>x</p>").size(8, 8)
                 .target(EnderEngine.Target.GPU).build());
-        expectFailure("openWindow", "core-glfw", () -> EnderEngine.html("<p>x</p>").size(8, 8).openWindow());
+        expectFailure("openWindow", "core-lwjgl", () -> EnderEngine.html("<p>x</p>").size(8, 8).openWindow());
         System.out.println("CORE-ONLY-SMOKE ok");
     }
 

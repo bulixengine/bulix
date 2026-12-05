@@ -1,4 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.LoadOp;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureDesc;
 
@@ -10,7 +12,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuPass;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
-import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuRecordStore;
 import com.nishiyu.enderframelib.core.paint.gpu.RectRenderer;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
@@ -185,13 +187,13 @@ class VkDeviceAndRendererTest {
         assertNotEquals(0xFF182230, vkPixels[80 * size + 80], "回転キューブ中心は背景色ではない");
 
         // GL 版 Scene3DRenderer とピクセル突合（GL 利用可能時）
-        LwjglGlRenderBackend gl = null;
+        GlRenderBackend gl = null;
         try {
-            gl = new LwjglGlRenderBackend(size, size, 1f);
+            gl = LwjglGl.backend(size, size, 1f);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL 3.2 を使えないため GL<->Vulkan 突合をスキップ: " + t);
         }
-        try (LwjglGlRenderBackend glBackend = gl) {
+        try (GlRenderBackend glBackend = gl) {
             int[] glPixels = glBackend.renderScene3DPixmap(world.snapshot(), size, size).pixels();
             int maxDiff = 0;
             int diffOver4 = 0;

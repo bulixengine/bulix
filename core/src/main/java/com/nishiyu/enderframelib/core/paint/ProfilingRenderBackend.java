@@ -12,7 +12,7 @@ import java.util.List;
  * 描画結果には何も足さない（全部を委譲する）。{@link StageProfiler} が無効なら時計も読まない。
  *
  * <p>GPU 版では {@code render} は命令の発行までで、GPU の実行時間は含まない。
- * GPU 側は {@code LwjglGlRenderBackend#enableGpuTiming} が {@link PipelineStage#GPU} に別に記録する。
+ * GPU 側は {@code GlRenderBackend#enableGpuTiming} が {@link PipelineStage#GPU} に別に記録する。
  */
 public final class ProfilingRenderBackend implements RenderBackend {
 

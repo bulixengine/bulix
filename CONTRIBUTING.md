@@ -5,7 +5,7 @@
 - JDK 21（`java.toolchain` で固定。別バージョンが入っていても Gradle が取得する）
 - MOD（`:mod`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
 
-リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-vulkan`・`:core-glfw`）で、ルートは
+リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-vulkan`・`:core-lwjgl`）で、ルートは
 プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/`（`:mod`）にある（依存は `:mod` → `:core` 系の一方向）。
 `:core` 系だけのタスク（`:core:test` など）は `:mod` を設定しないので、NeoForge・Minecraft の準備は走らない
 （`gradle.properties` の configure-on-demand。CI の build が番をする）。

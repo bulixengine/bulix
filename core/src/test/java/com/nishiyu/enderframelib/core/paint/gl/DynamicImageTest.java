@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -27,9 +29,9 @@ class DynamicImageTest {
 
     @Test
     void rewrittenPixmapIsReuploadedOnTheGpuAndSeenByTheItemOverload() {
-        LwjglGlRenderBackend gl;
+        GlRenderBackend gl;
         try {
-            gl = new LwjglGlRenderBackend(8, 8);
+            gl = LwjglGl.backend(8, 8);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return;

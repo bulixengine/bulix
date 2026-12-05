@@ -58,7 +58,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing") // 実時間で合否を決める（共有ランナーの CI では外す）
     void measureScrollWithTheGlBackend() {
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
+        try (var probe = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
             // GL を使える環境だけ
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
@@ -67,7 +67,7 @@ class ScrollCostTest {
         double[] cpuMs = new double[2];
         for (boolean trees : new boolean[]{false, true}) {
             StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
-            try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(W, H).rectTrees(trees)) {
+            try (var backend = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(W, H).rectTrees(trees)) {
                 long now = 1000;
                 view.frame(now, backend, true);
                 view.mouseMove(100, 100);
@@ -97,7 +97,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayers() {
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
+        try (var probe = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
         }
@@ -111,7 +111,7 @@ class ScrollCostTest {
         for (int mode = 0; mode < 2; mode++) {
             boolean retain = mode == 1;
             StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-            try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520).retainScrollLayers(retain)) {
+            try (var backend = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(520, 520).retainScrollLayers(retain)) {
                 long now = 1000;
                 view.frame(now, backend, true);
                 view.mouseMove(200, 250);
@@ -147,7 +147,7 @@ class ScrollCostTest {
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayersWhenTheGpuKeepsUp() throws Exception {
-        try (var probe = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(8, 8)) {
+        try (var probe = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(8, 8)) {
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
         }
@@ -157,7 +157,7 @@ class ScrollCostTest {
                 + "#outer{position:absolute;left:100px;top:150px;width:300px;height:230px;overflow-y:auto;border:2px solid #333;border-radius:8px}</style>"
                 + "<div id=\"outer\">" + rows + "</div>";
         StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-        try (var backend = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(520, 520)) {
+        try (var backend = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(520, 520)) {
             long now = 1000;
             view.frame(now, backend, true);
             view.mouseMove(200, 250);

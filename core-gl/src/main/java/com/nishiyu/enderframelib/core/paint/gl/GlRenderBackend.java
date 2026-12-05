@@ -10,47 +10,29 @@ import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
-import java.util.List;
 
 /**
- * {@link RenderBackend} の LWJGL (GLFW + OpenGL 3.2 core) 向けファサード。
- * GL/GLFW コンテキストと {@link GlDevice} は {@link GlContext}、API 非依存の GPU 描画組み立ては {@link GpuRenderBackend}、
- * GPU が受け取らなかった図形の CPU の画素は {@link GpuRenderBackend} が自分で回す部品が描く（M3b-4.28）。このクラス自身は GL/GLFW の API を直接呼ばない。
+ * {@link RenderBackend} の OpenGL（3.2 core）向けファサード。コンテキストと窓は {@link GlPlatform}（LWJGL のモジュールの GLFW 版ほか）、
+ * その上の表示・同期・{@link GlDevice} は {@link GlSurface}、API 非依存の GPU 描画組み立ては {@link GpuRenderBackend}、
+ * GPU が受け取らなかった図形の CPU の画素は {@link GpuRenderBackend} が自分で回す部品が描く（M3b-4.28）。このクラス自身は GL を直接呼ばない。
+ * LWJGL にも FFM にも依らない（計画書 §3.8 M6c ③。作るのは各モジュールの工場）。
  */
-public final class LwjglGlRenderBackend implements RenderBackend {
-
-    private final GlContext context;
+public final class GlRenderBackend implements RenderBackend {
+    private final GlSurface context;
     private final GpuRenderBackend gpu;
 
-    public LwjglGlRenderBackend(int cssW, int cssH) {
-        this(cssW, cssH, 1f, false, "EnderFrame");
-    }
-
-    public LwjglGlRenderBackend(int cssW, int cssH, float devicePixelRatio) {
-        this(cssW, cssH, devicePixelRatio, false, "EnderFrame");
-    }
-
-    public LwjglGlRenderBackend(int cssW, int cssH, float devicePixelRatio, boolean visible, String title) {
-        this(cssW, cssH, devicePixelRatio, visible, title, 0L, false);
-    }
-
-    public LwjglGlRenderBackend(int cssW, int cssH, float devicePixelRatio, boolean visible, String title, boolean resizable) {
-        this(cssW, cssH, devicePixelRatio, visible, title, 0L, resizable);
-    }
-
-    public static LwjglGlRenderBackend sharedWith(long hostWindow, int cssW, int cssH, float devicePixelRatio) {
-        if (hostWindow == 0L) throw new IllegalArgumentException("hostWindow is null");
-        return new LwjglGlRenderBackend(cssW, cssH, devicePixelRatio, false, "EnderFrame", hostWindow, false);
-    }
-
-    private LwjglGlRenderBackend(int cssW, int cssH, float devicePixelRatio, boolean visible, String title, long shareWith, boolean resizable) {
-        if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        int widthPx = Math.max(1, Math.round(cssW * devicePixelRatio));
-        int heightPx = Math.max(1, Math.round(cssH * devicePixelRatio));
-        this.context = new GlContext(widthPx, heightPx, devicePixelRatio, visible, title, shareWith, resizable);
+    /**
+     * 作った直後（そのコンテキストが現在）の {@code platform} の上に描画器を作る。{@code platform} の描画先は
+     * {@code cssW × devicePixelRatio} × {@code cssH × devicePixelRatio} の画素で作ってあること。
+     */
+    public GlRenderBackend(GlPlatform platform, int cssW, int cssH, float devicePixelRatio) {
+        if (!(devicePixelRatio > 0f)) {
+            platform.close();
+            throw new IllegalArgumentException("devicePixelRatio must be > 0");
+        }
+        this.context = new GlSurface(platform);
         this.gpu = new GpuRenderBackend(context, cssW, cssH, devicePixelRatio);
     }
-
 
     public boolean enableGpuTiming() { return gpu.enableGpuTiming(); }
     public double lastGpuMillis() { return gpu.lastGpuMillis(); }
@@ -67,15 +49,15 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public void pollEvents() { gpu.pollEvents(); }
     public long windowHandle() { return gpu.windowHandle(); }
 
-    public LwjglGlRenderBackend fonts(FontResolver resolver) { gpu.fonts(resolver); return this; }
-    public LwjglGlRenderBackend images(ImageProvider provider) { gpu.resources().images(provider); return this; }
-    public LwjglGlRenderBackend hostTextures(HostTextures provider) { gpu.resources().hostTextures(provider); return this; }
-    public LwjglGlRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
+    public GlRenderBackend fonts(FontResolver resolver) { gpu.fonts(resolver); return this; }
+    public GlRenderBackend images(ImageProvider provider) { gpu.resources().images(provider); return this; }
+    public GlRenderBackend hostTextures(HostTextures provider) { gpu.resources().hostTextures(provider); return this; }
+    public GlRenderBackend clearColor(int argb) { gpu.clearColor(argb); return this; }
 
     public Scene3DRenderer scene3dRenderer() { return gpu.scene3dRenderer(); }
     /** {@link GpuRenderBackend#maxLayerDepth(int)}・{@link GpuRenderBackend#rectOps(int)}。最初のフレームの前に呼ぶ。 */
-    public LwjglGlRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
-    public LwjglGlRenderBackend rectOps(int mask) { gpu.rectOps(mask); return this; }
+    public GlRenderBackend maxLayerDepth(int depth) { gpu.maxLayerDepth(depth); return this; }
+    public GlRenderBackend rectOps(int mask) { gpu.rectOps(mask); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
@@ -88,13 +70,13 @@ public final class LwjglGlRenderBackend implements RenderBackend {
     public long drawCallCount() { return gpu.drawCallCount(); }
     public long cpuOverlayFlushCount() { return gpu.cpuOverlayFlushCount(); }
     public long readbackCount() { return gpu.readbackCount(); }
-    public LwjglGlRenderBackend retainScrollLayers(boolean on) { gpu.retainScrollLayers(on); return this; }
+    public GlRenderBackend retainScrollLayers(boolean on) { gpu.retainScrollLayers(on); return this; }
     /** {@link GpuRenderBackend#rectTrees}。最初のフレームの前に呼ぶ。 */
-    public LwjglGlRenderBackend rectTrees(boolean on) { gpu.rectTrees(on); return this; }
+    public GlRenderBackend rectTrees(boolean on) { gpu.rectTrees(on); return this; }
     /** {@link GpuRenderBackend#boundedLayers}。 */
-    public LwjglGlRenderBackend boundedLayers(boolean on) { gpu.boundedLayers(on); return this; }
+    public GlRenderBackend boundedLayers(boolean on) { gpu.boundedLayers(on); return this; }
     /** {@link GpuRenderBackend#downsampledBlur}。 */
-    public LwjglGlRenderBackend downsampledBlur(boolean on) { gpu.downsampledBlur(on); return this; }
+    public GlRenderBackend downsampledBlur(boolean on) { gpu.downsampledBlur(on); return this; }
     public long scrollLayersSkipped() { return gpu.scrollLayersSkipped(); }
     public long scrollLayersRecorded() { return gpu.scrollLayersRecorded(); }
     int atlasSize() { return gpu.atlasSize(); }

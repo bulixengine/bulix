@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -27,7 +29,7 @@ class GpuPartialRepaintTest {
     private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -82,7 +84,7 @@ class GpuPartialRepaintTest {
     }
 
     private static void check(String html, int w, int h, float dpr, int frames, long step) {
-        check(html, w, h, dpr, frames, step, LwjglGlRenderBackend::new);
+        check(html, w, h, dpr, frames, step, LwjglGl::backend);
     }
 
     private static void check(String html, int w, int h, float dpr, int frames, long step, Maker maker) {

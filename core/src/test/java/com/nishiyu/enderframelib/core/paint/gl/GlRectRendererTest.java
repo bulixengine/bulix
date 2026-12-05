@@ -1,4 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.gl;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGlApi;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.LoadOp;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureDesc;
 
@@ -33,13 +37,13 @@ import org.lwjgl.opengl.GL11;
  */
 class GlRectRendererTest {
     private static final int W = 200, H = 150;
-    private static LwjglGlRenderBackend host;
+    private static GlRenderBackend host;
     private static String unavailable;
 
     @BeforeAll
     static void setUp() {
         try {
-            host = new LwjglGlRenderBackend(8, 8);
+            host = LwjglGl.backend(8, 8);
             GLFW.glfwMakeContextCurrent(host.windowHandle());
             GL.createCapabilities();
         } catch (Throwable t) {
@@ -63,8 +67,8 @@ class GlRectRendererTest {
         final GpuTexture dummy;
 
         GpuEnv(boolean persistent) {
-            if (persistent) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-            this.dev = new GlDevice(persistent, 3);
+            if (persistent) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+            this.dev = new GlDevice(LwjglGlApi.current(), persistent, 3);
             this.st = new GpuRecordStore(dev, 256, 16, 256, 256);
             this.rr = new RectRenderer(dev);
             this.target = dev.createTexture(TextureDesc.rgba8(W, H, true));

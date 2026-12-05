@@ -54,7 +54,7 @@ dependencies {
 
     api "org.lwjgl:lwjgl:${lwjglVersion}"
     api "org.lwjgl:lwjgl-freetype:${lwjglVersion}"
-    // OpenGL・GLFW・Vulkan は持たない（G4）。GPU 実装は :core-gl / :core-vulkan、窓は :core-glfw が提供する
+    // OpenGL・GLFW・Vulkan は持たない（G4）。GPU 実装は :core-gl / :core-vulkan、窓は :core-lwjgl が提供する
 
     // ネイティブはテストと、単体で動かすときの実行時に必要（Minecraft 上では本体が持つ）
     testRuntimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
@@ -65,7 +65,7 @@ dependencies {
     // テストは GPU 実装を含めて検証する（:core の公開依存には含まれない）
     testImplementation project(':core-gl')
     testImplementation project(':core-vulkan')
-    testImplementation project(':core-glfw')
+    testImplementation project(':core-lwjgl')
     if (lwjglNatives.startsWith('natives-macos')) {
         testRuntimeOnly "org.lwjgl:lwjgl-vulkan::${lwjglNatives}"
     }
@@ -122,7 +122,7 @@ ext.repoFilesReadByTests = files(
         { rootDir.listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
         { new File(rootDir, 'core').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
         { new File(rootDir, 'mod').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
-        ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-glfw/src/main/java', 'core-desktop/src/main/java',
+        ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-lwjgl/src/main/java', 'core-desktop/src/main/java',
          'mod/src/main/java', 'mod/src/main/resources', 'core/demo/resources', 'core/src/bench-crossengine',
          'core/src/test/java', 'core/src/testFixtures/java', 'mod/src/test/java', '.github/workflows', 'scripts', 'core/baseline', 'docs', 'mod/docs']
                 .collect { new File(rootDir, it) }.findAll { it.exists() })
@@ -239,7 +239,7 @@ dependencies {
     // 窓・GPU 実装は別モジュール（G4）。単体ビューア・デモ・計測では全部を載せる
     viewerRuntime project(':core-gl')
     viewerRuntime project(':core-vulkan')
-    viewerRuntime project(':core-glfw')
+    viewerRuntime project(':core-lwjgl')
     viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
 
@@ -413,7 +413,7 @@ sourceSets {
 }
 
 // G4: :core の依存グラフに OpenGL・GLFW・Vulkan が無いことをビルドで検査する（利用者へ伝わる api / 実行時の両方）。
-// GPU が要る利用者は :core-gl / :core-vulkan / :core-glfw を足す。足さなければ SOFTWARE だけが動く。
+// GPU が要る利用者は :core-gl / :core-vulkan / :core-lwjgl を足す。足さなければ SOFTWARE だけが動く。
 def forbiddenGraphicsArtifacts = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan']
 tasks.register('verifyCoreDependencyGraph') {
     group = 'verification'
@@ -611,9 +611,9 @@ tasks.register('mutationFuzz', JavaExec) {
 
 // A10: GPU・窓モジュールも公開物として依存解決できることを確かめる。
 //   ./gradlew :core:verifyPublishedModules
-// 4 モジュール（:core・:core-gl・:core-vulkan・:core-glfw）を build/repo/ へ公開し、POM の依存（モジュール間・LWJGL の版）を検査したうえで、
+// エンジンのモジュール（:core・:core-gl・:core-vulkan・:core-lwjgl・:core-desktop）を build/repo/ へ公開し、POM の依存（モジュール間・LWJGL の版）を検査したうえで、
 // project 依存を持たない別プロジェクト（scripts/consumer-check）が公開物だけで README のクイックスタート 4 例を動かす。
-def publishTaskPaths = [':core', ':core-gl', ':core-vulkan', ':core-glfw', ':core-desktop'].collect { it + ':publishMavenJavaPublicationToLocalRepoRepository' }
+def publishTaskPaths = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl', ':core-desktop'].collect { it + ':publishMavenJavaPublicationToLocalRepoRepository' }
 def verifyPoms = tasks.register('verifyPublishedPoms') {
     dependsOn publishTaskPaths
     def repoDir = rootProject.file('build/repo')
@@ -622,13 +622,13 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
     doLast {
         def expectedDeps = [
                 'enderframelib-core'       : ['org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-freetype'],
-                'enderframelib-core-gl'    : ['com.nishiyu.enderframelib:enderframelib-core', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
+                'enderframelib-core-gl'    : ['com.nishiyu.enderframelib:enderframelib-core'],
                 'enderframelib-core-vulkan': ['com.nishiyu.enderframelib:enderframelib-core', 'org.lwjgl:lwjgl-vulkan'],
-                'enderframelib-core-glfw'  : ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl', 'org.lwjgl:lwjgl-glfw'],
+                'enderframelib-core-lwjgl' : ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
                 'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core'],
         ]
         // :core は GPU・窓のライブラリを依存に持たない（G4）。逆に GPU・窓の POM が持つ
-        def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'enderframelib-core-gl', 'enderframelib-core-vulkan', 'enderframelib-core-glfw']
+        def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'enderframelib-core-gl', 'enderframelib-core-vulkan', 'enderframelib-core-lwjgl']
         expectedDeps.each { artifact, deps ->
             def dir = new File(repoDir, "${groupPath}/${artifact}/${ver}")
             def pom = new File(dir, "${artifact}-${ver}.pom")
@@ -641,10 +641,10 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
             deps.each { d ->
                 if (!found.contains(d)) throw new GradleException("${artifact} の POM に依存 ${d} が無い（あるのは ${found}）")
             }
-            // デスクトップのモジュールは OS を FFM で呼ぶので、LWJGL・JNA を依存に持たない（決定 CF）
-            if (artifact == 'enderframelib-core-desktop') {
+            // GL の描画器は口 GlApi だけで呼び、デスクトップのモジュールは OS を FFM で呼ぶので、LWJGL・JNA を依存に持たない（決定 CF・M6c ③）
+            if (artifact == 'enderframelib-core-desktop' || artifact == 'enderframelib-core-gl') {
                 def bad = found.findAll { f -> f.startsWith('org.lwjgl') || f.startsWith('net.java.dev.jna') }
-                if (!bad.isEmpty()) throw new GradleException("デスクトップのモジュールの POM に LWJGL・JNA が混ざっている: ${bad}")
+                if (!bad.isEmpty()) throw new GradleException("${artifact} の POM に LWJGL・JNA が混ざっている: ${bad}")
             }
             if (artifact == 'enderframelib-core') {
                 def bad = found.findAll { f -> forbiddenInCore.any { f.endsWith(it) } }

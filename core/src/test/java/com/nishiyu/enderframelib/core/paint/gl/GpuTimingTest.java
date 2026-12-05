@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
@@ -15,9 +17,9 @@ class GpuTimingTest {
             + "<div style='width:200px;height:100px;background:#36c;border-radius:12px;box-shadow:0 4px 12px #000'></div>"
             + "</body></html>";
 
-    private static LwjglGlRenderBackend open() {
+    private static GlRenderBackend open() {
         try {
-            return new LwjglGlRenderBackend(256, 128, 1f);
+            return LwjglGl.backend(256, 128, 1f);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return null;
@@ -26,7 +28,7 @@ class GpuTimingTest {
 
     @Test
     void timingIsOffByDefaultAndTouchesNoQueries() {
-        try (LwjglGlRenderBackend gl = open()) {
+        try (GlRenderBackend gl = open()) {
             assertEquals(-1.0, gl.lastGpuMillis());
             StandaloneHost view = new StandaloneHost(HTML, 256, 128);
             for (int i = 0; i < 5; i++) view.frame(1000 + i * 16L, gl, true);
@@ -36,7 +38,7 @@ class GpuTimingTest {
 
     @Test
     void enabledTimingDeliversResultsWithoutChangingPixels() {
-        try (LwjglGlRenderBackend plain = open(); LwjglGlRenderBackend timed = open()) {
+        try (GlRenderBackend plain = open(); GlRenderBackend timed = open()) {
             Assumptions.assumeTrue(timed.enableGpuTiming(), "タイマークエリ非対応");
             assertTrue(timed.enableGpuTiming(), "2 回呼んでもよい");
             StageProfiler.enable(true);

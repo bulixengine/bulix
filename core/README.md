@@ -21,7 +21,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
-  - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, or Vulkan. GPU backends and the GLFW window (`:core-glfw`) are discovered through `ServiceLoader`.
+  - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, or Vulkan. GPU backends and the GLFW window (`:core-lwjgl`) are discovered through `ServiceLoader`.
 - **A subset of web standards** (this is not a browser; see [COVERAGE.md](../docs/COVERAGE.md) for supported elements and properties and known divergences):
   - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines and plain blocks into per-column box fragments (see the root README for its limits). Coverage is partial: on a 300-pair subset of WPT reftests, **187 pass (62%)**: flexbox 110/120, grid 29/80 (46 of the grid pairs are the out-of-scope `grid-lanes`), text 31/60, multicol 17/40 (tracked by `WptV3BaselineTest`). For parsing and computed values, 3,345 of 10,213 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; shorthands, colors, and keyword-only properties are validated at parse time, other properties not yet).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
@@ -47,7 +47,7 @@ Measured 2026-12-04 (median of 5 alternating runs): **resizing** the showcase pa
 
 ## 📦 Installation
 
-> **Not yet on Maven Central.** Until it is published, build from source. All four modules (`:core`, `:core-gl`, `:core-vulkan`, `:core-glfw`) have Maven publications.
+> **Not yet on Maven Central.** Until it is published, build from source. All engine modules (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`, `:core-desktop`) have Maven publications.
 
 ```
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all four modules to <repo root>/build/repo
@@ -72,9 +72,9 @@ dependencies {
     runtimeOnly("org.lwjgl:lwjgl-freetype::$lwjglNatives")
 
     // GPU rendering or a window: add the modules you use (artifacts of the same version)
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-gl:2.0.0")     + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window + StandaloneViewer
+    //                                                                            (brings core-gl) + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
     // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") + runtimeOnly lwjgl-vulkan natives on macOS
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-glfw:2.0.0")   window + StandaloneViewer (brings core-gl)
 }
 ```
 
@@ -138,14 +138,14 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 }
 ```
 
-### 4. Standalone Desktop Window (requires `:core-glfw`)
+### 4. Standalone Desktop Window (requires `:core-lwjgl`)
 
 ```java
 // Blocks until the window is closed. Input and the frame loop are built in.
 EnderEngine.html(html).size(1024, 768).openWindow();
 ```
 
-To load a file and attach Java callbacks, use `StandaloneViewer` from `:core-glfw`:
+To load a file and attach Java callbacks, use `StandaloneViewer` from `:core-lwjgl`:
 
 ```java
 import com.nishiyu.enderframelib.common.StandaloneViewer;

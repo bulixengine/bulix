@@ -76,7 +76,7 @@ core/paint/gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態�
 core/paint/gl/GlDevice.java#fenceWaits | PROBE | テストが観測する診断・数・中身
 core/paint/gl/GlDevice.java#flushBuffersForTest | SETUP | テストが状態を作る・後始末する口
 core/paint/gl/GlDevice.java#samplerUniformSets | PROBE | テストが観測する診断・数・中身
-core/paint/gl/LwjglGlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/paint/gl/GlRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/model/Corners.java#hasRadius | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
 core/paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身

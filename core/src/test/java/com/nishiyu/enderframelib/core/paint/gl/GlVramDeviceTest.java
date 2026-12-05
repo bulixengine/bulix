@@ -1,4 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.gl;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGlApi;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.kernel.gpu.shader.ViewFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,7 +33,7 @@ import org.lwjgl.opengl.GL30;
  * GL を使えない環境ではスキップ。
  */
 class GlVramDeviceTest {
-    private static LwjglGlRenderBackend host;
+    private static GlRenderBackend host;
     private static String unavailable;
     private static int vao, program, fbo, tex;
     private static final int SLOTS = 16;
@@ -37,7 +41,7 @@ class GlVramDeviceTest {
     @BeforeAll
     static void setUp() {
         try {
-            host = new LwjglGlRenderBackend(8, 8);
+            host = LwjglGl.backend(8, 8);
             GLFW.glfwMakeContextCurrent(host.windowHandle());
             GL.createCapabilities();
             vao = GL30.glGenVertexArrays();
@@ -133,8 +137,8 @@ class GlVramDeviceTest {
 
     private void runBothPaths(boolean persistentRequested) {
         requireGl();
-        if (persistentRequested) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-        GlDevice dev = new GlDevice(persistentRequested, 3);
+        if (persistentRequested) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), persistentRequested, 3);
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             assertEquals(persistentRequested, store.isPersistent());
             GpuRecords t = store.records;
@@ -165,7 +169,7 @@ class GlVramDeviceTest {
     @Test
     void buffersStartZeroedAndReadBackWhatWasWritten() {
         requireGl();
-        GlDevice dev = new GlDevice(false, 3);
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), false, 3);
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             ByteBuffer zero = ByteBuffer.allocateDirect((int) store.transforms.size()).order(ByteOrder.nativeOrder());
             dev.readBuffer(store.transforms, zero);
@@ -193,8 +197,8 @@ class GlVramDeviceTest {
     @Test
     void ringOfThreeSegmentsStaysCorrectWhileValuesChangeEveryFrame() {
         requireGl();
-        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-        GlDevice dev = new GlDevice(true, 3);
+        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3);
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             assertEquals(3, dev.segmentCount(store.transforms), "既定は 3 面");
             GpuRecords t = store.records;
@@ -215,8 +219,8 @@ class GlVramDeviceTest {
     @Test
     void everyRingSegmentConvergesToTheSameContentAfterACycle() {
         requireGl();
-        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-        GlDevice dev = new GlDevice(true, 3);
+        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3);
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             GpuRecords t = store.records;
             buildScene(t, new Random(9));
@@ -243,8 +247,8 @@ class GlVramDeviceTest {
     @Test
     void ringDoesNotStallWhenTheGpuIsStillBusyWithThePreviousFrame() {
         requireGl();
-        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-        GlDevice dev = new GlDevice(true, 3);
+        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3);
         try (GpuRecordStore ring = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             buildScene(ring.records, new Random(3));
             for (int frame = 0; frame < 12; frame++) {
@@ -264,8 +268,8 @@ class GlVramDeviceTest {
     @Test
     void allRecordBuffersShareOneFencePerFrame() {
         requireGl();
-        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(), "永続マップ非対応");
-        GlDevice dev = new GlDevice(true, 3);
+        Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
+        GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3);
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             buildScene(store.records, new Random(2));
             int frames = 12;
@@ -320,8 +324,8 @@ class GlVramDeviceTest {
     @Test
     void persistentMappingMatchesCapabilityAndFencesDoNotStall() {
         requireGl();
-        boolean supported = GlDevice.supportsPersistentMapping();
-        GlDevice dev = new GlDevice();
+        boolean supported = GlDevice.supportsPersistentMapping(LwjglGlApi.current());
+        GlDevice dev = new GlDevice(LwjglGlApi.current());
         try (GpuRecordStore store = new GpuRecordStore(dev, 64, 8, 8, 64)) {
             assertEquals(supported, store.isPersistent(), "対応していれば自動で永続マップ");
             for (int frame = 0; frame < 30; frame++) {
