@@ -1,9 +1,10 @@
-// OpenGL 3.2 Core の GPU バックエンド（:core の GpuBackendProvider 実装）。OpenGL・GLFW のコンパイル依存はここにだけ置く。
+// OpenGL 3.2 Core の GPU の描画器（GlDevice ほか）。GL は口 GlApi だけで呼び、LWJGL にも FFM にも依らない（計画書 §3.8 M6c ③）。
+// 口の実装とコンテキスト・窓は LWJGL のモジュール（:core-lwjgl）とデスクトップのモジュール（FFM。後の段）が持つ。
 plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'OpenGL 3.2 GPU backend for EnderFrameLib core (shares the host GL context, offscreen or window).'
+ext.publishDescription = 'OpenGL 3.2 GPU renderer for EnderFrameLib core, written against a GL function port (no native bindings).'
 
 group = engine_group_id
 version = engine_version
@@ -20,12 +21,8 @@ repositories {
     mavenCentral()
 }
 
-def lwjglVersion = '3.3.3'
-
 dependencies {
     api project(':core')
-    api "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
-    api "org.lwjgl:lwjgl-glfw:${lwjglVersion}" // コンテキスト用の不可視ウィンドウ
 }
 
 tasks.withType(JavaCompile).configureEach {

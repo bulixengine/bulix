@@ -15,7 +15,7 @@ import org.jetbrains.annotations.ApiStatus;
  * }
  * // カスタムホスト（描くたびに画素を受け取る）
  * EnderEngine.html(page).size(320, 200).sink((px, w, h) -> upload(px, w, h)).build();
- * // 窓（GLFW + OpenGL。core-glfw が要る。閉じるまで戻らない）
+ * // 窓（GLFW + OpenGL。core-lwjgl が要る。閉じるまで戻らない）
  * EnderEngine.html(page).size(1024, 768).openWindow();
  * }</pre>
  *
@@ -96,7 +96,7 @@ public final class EnderEngine {
         for (WindowHost h : ServiceLoader.load(WindowHost.class, WindowHost.class.getClassLoader())) {
             return h;
         }
-        throw new IllegalStateException("窓の実装（WindowHost）がクラスパスにありません。core-glfw を足してください");
+        throw new IllegalStateException("窓の実装（WindowHost）がクラスパスにありません。core-lwjgl を足してください");
     }
 
     public static final class Builder {

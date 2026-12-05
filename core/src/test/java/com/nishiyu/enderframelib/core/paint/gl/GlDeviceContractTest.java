@@ -1,4 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.gl;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGlApi;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferDesc;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferUsage;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.CullMode;
@@ -27,13 +31,13 @@ import org.lwjgl.opengl.GL30;
 
 /** {@link GlDevice}（OpenGL 実装）に、RecordingGpuDevice と同じ振る舞いの検査を通す。GL を使えない環境ではスキップ。 */
 class GlDeviceContractTest extends GpuDeviceContract {
-    private static LwjglGlRenderBackend host;
+    private static GlRenderBackend host;
     private static String unavailable;
 
     @BeforeAll
     static void setUp() {
         try {
-            host = new LwjglGlRenderBackend(8, 8);
+            host = LwjglGl.backend(8, 8);
             GLFW.glfwMakeContextCurrent(host.windowHandle());
             GL.createCapabilities();
         } catch (Throwable t) {
@@ -56,7 +60,7 @@ class GlDeviceContractTest extends GpuDeviceContract {
     @Override
     protected GpuDevice open() {
         Assumptions.assumeTrue(unavailable == null, "OpenGL を使えない: " + unavailable);
-        return new GlDevice();
+        return new GlDevice(LwjglGlApi.current());
     }
 
     @Test

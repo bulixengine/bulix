@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
-import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.net.HttpPolicy;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient;
@@ -192,9 +193,19 @@ public final class StandaloneViewer {
         return Files.readString(Path.of(source), StandardCharsets.UTF_8);
     }
 
+    /**
+     * 印字キーの表示名の不変の表（GLFW の {@code glfwGetKeyName}。キーボードの配列に依る）。GLFW はメインのスレッドでしか呼べないので、
+     * 窓のスレッドで 1 度だけ引いて表にし、論理のスレッドはその表を読む（計画書 §3.8 M6c ①。旧 {@code Keys.nameProvider} の static をやめた）。
+     */
+    static java.util.function.IntFunction<String> glfwKeyNames() {
+        String[] names = new String[GLFW.GLFW_KEY_LAST + 1];
+        for (int k = GLFW.GLFW_KEY_SPACE; k <= GLFW.GLFW_KEY_LAST; k++) names[k] = GLFW.glfwGetKeyName(k, 0);
+        return code -> code >= 0 && code < names.length ? names[code] : null;
+    }
+
     private static void run(String html, int w, int h, boolean resizable, FontSources fonts, ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
-        try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(w, h, 1f, true, "EnderFrameLib", resizable)) {
+        try (GlRenderBackend gl = LwjglGl.backend(w, h, 1f, true, "EnderFrameLib", resizable)) {
             // 論理の側（DOM・入力・レイアウト・シーン）はワーカーで動かし、この窓のスレッドは確定したフレームを描くだけ（M3f-6。計画書 §3.5c）
             StandaloneHost view = new StandaloneHost(html, w, h, com.nishiyu.enderframelib.core.text.font.SystemFonts.system(),
                     LogicLoop.worker("enderframe-logic")).images(images);
@@ -202,7 +213,7 @@ public final class StandaloneViewer {
             playVideos(images, view);
             view.post(() -> setup.accept(view));
             long window = gl.windowHandle();
-            Keys.nameProvider(code -> GLFW.glfwGetKeyName(code, 0)); // 印字キーの表示名は GLFW（配列依存）に聞く
+            view.input().keyNames(glfwKeyNames()); // 印字キーの表示名は GLFW（配列依存）に聞く。この窓のビューだけの表
             view.setClipboard(new TextEditing.Clipboard() {
                 @Override
                 public String get() {

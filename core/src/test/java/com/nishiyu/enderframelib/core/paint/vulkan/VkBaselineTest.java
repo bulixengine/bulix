@@ -1,9 +1,11 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
-import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.port.GpuCoverage;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -117,13 +119,13 @@ class VkBaselineTest {
         System.out.printf("G3 Vulkan %s: maxDiff(vk, cpu)=%d%n", scenario, vsCpu);
         assertTrue(vsCpu <= 8, scenario + ": Vulkan と SOFTWARE の最大差 " + vsCpu);
 
-        LwjglGlRenderBackend glBackend = null;
+        GlRenderBackend glBackend = null;
         try {
-            glBackend = new LwjglGlRenderBackend(W, H, 1f);
+            glBackend = LwjglGl.backend(W, H, 1f);
         } catch (Throwable ignored) {
         }
         if (glBackend != null) {
-            try (LwjglGlRenderBackend g = glBackend) {
+            try (GlRenderBackend g = glBackend) {
                 SoftwareRendering.renderHtml(html, W, H, T0, g);
                 Pixmap gl = g.pixmap().copy();
                 int vsGl = maxDiff(vk, gl);

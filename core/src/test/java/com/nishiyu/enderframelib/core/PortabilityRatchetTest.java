@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * 他の描画 API（Vulkan 等）への流用性を守る「ラチェット」。
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PortabilityRatchetTest {
 
     /**
-     * 現状の依存。OpenGL・GLFW・Vulkan は G4 で {@code :core-gl}・{@code :core-vulkan}・{@code :core-glfw} へ出したので、
+     * 現状の依存。OpenGL・GLFW・Vulkan は G4 で {@code :core-gl}・{@code :core-vulkan}・{@code :core-lwjgl} へ出したので、
      * {@code :core} に残るのは AWT の画像復号（L3 の {@code AwtImageDecoder}）だけ（G6 で純 Java の復号器へ）。
      */
     private static final Set<String> ALLOWED = Set.of(
@@ -41,7 +42,26 @@ class PortabilityRatchetTest {
                 if (api.matcher(Files.readString(p)).find()) found.add(root.relativize(p).toString().replace(java.io.File.separatorChar, '/'));
             }
         }
-        assertEquals(Set.of(), found, ":core は OpenGL・GLFW・Vulkan を import しない（GPU 実装は :core-gl / :core-vulkan、窓は :core-glfw）");
+        assertEquals(Set.of(), found, ":core は OpenGL・GLFW・Vulkan を import しない（GPU 実装は :core-gl / :core-vulkan、窓は :core-lwjgl）");
+    }
+
+    /**
+     * M6c ③: GL の描画器（{@code :core-gl}）は口 {@code GlApi} だけで GL を呼び、LWJGL・FFM・JNA のどれにも依らない（口の実装は
+     * LWJGL のモジュールとデスクトップのモジュール）。
+     */
+    @Test
+    void glRendererCallsGlOnlyThroughThePort() throws IOException {
+        Path root = Path.of("core-gl/src/main/java");
+        Pattern bindings = Pattern.compile("org[.]lwjgl[.]|java[.]lang[.]foreign|com[.]sun[.]jna");
+        Set<String> found = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
+                if (bindings.matcher(Files.readString(p)).find()) found.add(root.relativize(p).toString().replace(java.io.File.separatorChar, '/'));
+            }
+        }
+        assertEquals(Set.of(), found, ":core-gl は GL の口 GlApi だけを呼ぶ（LWJGL・FFM・JNA を import しない）");
+        assertFalse(Files.readString(Path.of("core-gl/build.gradle")).contains("org.lwjgl"), ":core-gl は LWJGL に依存しない");
+        assertFalse(Files.isDirectory(Path.of("core-glfw")), ":core-glfw は LWJGL のモジュールへ移して消した（M6d）");
     }
 
     @Test
@@ -81,11 +101,11 @@ class PortabilityRatchetTest {
     /**
      * {@code core.paint.gl} の外から、その型を import しているファイル（リポジトリ全体の main。{@code :core-gl} 自身
      * は除く）。{@code :core} は G4 の {@code ServiceLoader}（{@code GpuBackendProvider}）で見つけるので 1 つも持たない。残るのは、
-     * GL を直接使う窓 {@code StandaloneViewer}（{@code :core-glfw}。{@code :core-gl} に依存する）と、ホスト（Minecraft）の
+     * GL を直接使う窓 {@code StandaloneViewer}（{@code :core-lwjgl}。{@code :core-gl} に依存する）と、ホスト（Minecraft）の
      * {@code MinecraftHostSurface}（M3a で MOD の描画をこれ 1 本にした）。
      */
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
-            "core-glfw/src/main/java/com/nishiyu/enderframelib/common/StandaloneViewer.java",
+            "core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/StandaloneViewer.java",
             "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/MinecraftHostSurface.java");
 
     private static final Pattern MAIN_FUNCTION = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
@@ -121,7 +141,7 @@ class PortabilityRatchetTest {
     @Test
     void glPackageIsImportedFromOutsideOnlyByTheKnownEntryPoints() throws IOException {
         Set<String> found = new TreeSet<>();
-        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-glfw/src/main/java", "mod/src/main/java"}) {
+        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java", "mod/src/main/java"}) {
             Path root = Path.of(base);
             if (!Files.isDirectory(root)) continue;
             try (Stream<Path> files = Files.walk(root)) {

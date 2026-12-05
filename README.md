@@ -4,7 +4,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Mod License: MIT](https://img.shields.io/badge/Mod_License-MIT-green.svg)](mod/LICENSE)
 
-**EnderFrameLib** is an **in-process, pure-Java 21 HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-vulkan`, `:core-glfw`), accompanied by an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
+**EnderFrameLib** is an **in-process, pure-Java 21 HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`), accompanied by an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
 
 The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` subproject (`:mod`) adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
 
@@ -39,7 +39,7 @@ EnderFrameLib takes a third path: **a compact, deterministic HTML/CSS layout and
 
 At its heart, EnderFrameLib consists of two layers in one repository:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-vulkan` / `:core-glfw`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`EnderEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-vulkan` / `:core-lwjgl`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`EnderEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
 2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
@@ -66,9 +66,9 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 | Gradle Module | Artifact (`com.nishiyu.enderframelib`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
 | **`:core`** | `enderframelib-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 + LWJGL core/FreeType, JOML, FastUtil, Gson, SLF4J |
-| **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core `GpuBackendProvider` (instanced SDF renderer + shared host GL context support) | `:core`, `lwjgl-opengl`, `lwjgl-glfw` |
+| **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
 | **`:core-vulkan`** | `enderframelib-core-vulkan` | Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`) | `:core`, `lwjgl-vulkan` |
-| **`:core-glfw`** | `enderframelib-core-glfw` | Standalone GLFW `WindowHost` and `StandaloneViewer` desktop launcher | `:core`, `:core-gl`, `lwjgl-glfw` |
+| **`:core-lwjgl`** | `enderframelib-core-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider`, GLFW `WindowHost` and `StandaloneViewer` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`. Needs `--enable-native-access=ALL-UNNAMED` | `:core` only (no LWJGL, no JNA, no bundled natives) |
 | **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
 
@@ -143,7 +143,7 @@ For the full engine guide, AOT cache instructions, and verified runnable snippet
 > Artifacts are not yet on Maven Central; publish locally from source first.
 
 ```bash
-./gradlew publishMavenJavaPublicationToLocalRepoRepository   # publishes :core, :core-gl, :core-vulkan, :core-glfw to ./build/repo
+./gradlew publishMavenJavaPublicationToLocalRepoRepository   # publishes :core, :core-gl, :core-vulkan, :core-lwjgl to ./build/repo
 ./gradlew :core:verifyPublishedModules                       # verifies POMs & runs scripts/consumer-check against ./build/repo
 ```
 
@@ -163,9 +163,8 @@ dependencies {
     runtimeOnly("org.lwjgl:lwjgl-freetype::$lwjglNatives")
 
     // Optional GPU rendering / GLFW desktop window
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-gl:2.0.0")     // + lwjgl-opengl & lwjgl-glfw natives
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  // OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
     // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") // + lwjgl-vulkan natives on macOS
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-glfw:2.0.0")   // GLFW window + StandaloneViewer
 }
 ```
 
@@ -216,7 +215,7 @@ try (WebViewSurface gpuSurface = EnderEngine.html(html)
 }
 ```
 
-**3. Standalone desktop window (requires `:core-glfw`) or CLI viewer:**
+**3. Standalone desktop window (requires `:core-lwjgl`) or CLI viewer:**
 
 ```java
 // Blocks until closed; handles input, timers, and animations
@@ -368,9 +367,9 @@ The root is a plain Gradle build with no plugins. Engine-only tasks (`:core:*`, 
 ```text
 README.md, CONTRIBUTING.md, LICENSE, NOTICE    Entry points, conventions, licenses
 core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, <scene-3d>, CPU rasterizer, RHI, SPI
-core-gl/      (:core-gl) OpenGL 3.2+ Core GPU backend
+core-gl/      (:core-gl) OpenGL 3.2+ Core renderer over the GL port GlApi (no native bindings)
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend
-core-glfw/    (:core-glfw) GLFW WindowHost & StandaloneViewer
+core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider & StandaloneViewer
 core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (video/audio with the OS decoders)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
 mod/          (:mod) Optional NeoForge mod for Minecraft 1.21.1 — one host of the engine (see mod/README.md):
@@ -415,6 +414,6 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.md`, and this README.
 
-**License:** Core engine (`:core`, `:core-gl`, `:core-vulkan`, `:core-glfw`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
+**License:** Core engine (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
 
 Third-party components — on-demand `yt-dlp`, JNA, and NeoForge MDK template files — are attributed in [NOTICE](NOTICE).

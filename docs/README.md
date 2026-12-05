@@ -6,7 +6,7 @@
 
 | 文書 | 言語 | 内容 |
 |:---|:---:|:---|
-| [../core/README.md](../core/README.md) | EN | 単体エンジン（`:core` / `:core-gl` / `:core-vulkan` / `:core-glfw`）の導入・Gradle の設定・コンパイルできるコード例 |
+| [../core/README.md](../core/README.md) | EN | 単体エンジン（`:core` / `:core-gl` / `:core-vulkan` / `:core-lwjgl`）の導入・Gradle の設定・コンパイルできるコード例 |
 | [standalone-viewer.md](standalone-viewer.md) | JA | Minecraft なしで HTML を窓／PNG に出す |
 | [build-and-run-commands.md](build-and-run-commands.md) | JA | ビルド・テスト・ビューア・デモ・公開の Gradle コマンド集 |
 | [migration.md](migration.md) | EN | 移行メモ・破壊的変更 |
@@ -38,9 +38,9 @@
 ```text
 README.md  CONTRIBUTING.md  LICENSE  NOTICE   入口・規約・ライセンス
 core/         (:core)        エンジン本体（Minecraft・OpenGL・Vulkan に依存しない）
-core-gl/      (:core-gl)     OpenGL 3.2 バックエンド
+core-gl/      (:core-gl)     OpenGL 3.2 の描画器（GL の口 GlApi だけを呼ぶ。LWJGL・FFM に依らない）
 core-vulkan/  (:core-vulkan) Vulkan 1.1 バックエンド
-core-glfw/    (:core-glfw)   GLFW の窓と StandaloneViewer
+core-lwjgl/   (:core-lwjgl)  LWJGL 版の GL の口・GLFW のコンテキストと窓・StandaloneViewer（仮の名前）
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。動画と音の OS のデコーダ）
 mod/          (:mod)         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ）。文書は mod/docs/
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/

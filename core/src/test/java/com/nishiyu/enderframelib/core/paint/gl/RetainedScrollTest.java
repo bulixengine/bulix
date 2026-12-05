@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * スクロールコンテナの中身を GPU の層に保持し、スクロールでは層を重ねるだけにした描画（{@link LwjglGlRenderBackend#retainedScroll}）が、
+ * スクロールコンテナの中身を GPU の層に保持し、スクロールでは層を重ねるだけにした描画（{@link GlRenderBackend#retainedScroll}）が、
  * 毎回描き直した描画と同じ画素になること。整数画素のスクロールでは、層をずらすことと描き直すことは同じ結果になる。
  */
 class RetainedScrollTest {
@@ -31,7 +33,7 @@ class RetainedScrollTest {
     private record Run(List<int[]> frames, long skipped, long recorded) {}
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -41,7 +43,7 @@ class RetainedScrollTest {
     private static Run run(String html, boolean retained, long seed, int steps) {
         // 整数画素への丸めは両方で有効。違うのは層を保持するか（ドライバへの問い合わせ）だけ
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H).retainScrollLayers(retained)) {
+        try (GlRenderBackend g = LwjglGl.backend(W, H).retainScrollLayers(retained)) {
             Random rnd = new Random(seed);
             List<int[]> out = new ArrayList<>();
             long now = 1000;

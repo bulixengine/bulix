@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -22,7 +24,7 @@ class GlStaticFrameWritesTest {
             + "</body></html>";
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -32,7 +34,7 @@ class GlStaticFrameWritesTest {
     @Test
     void redrawingTheSameFrameWritesNothing() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(240, 180)) {
+        try (GlRenderBackend g = LwjglGl.backend(240, 180)) {
             SoftwareRendering.renderHtml(DOC, 240, 180, T0, g);
             long shapes1 = g.rectTreeShapes();
             assertTrue(shapes1 > 0, "新経路が使われる");

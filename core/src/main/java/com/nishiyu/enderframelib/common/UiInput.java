@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.IntFunction;
 
 /**
  * 1 セッション分の入力処理。ホスト（GUI 画面・ワールド内ブロック・アイテム・HUD）は
@@ -44,6 +45,11 @@ public class UiInput {
     private ClickSink activeClickSink = ClickSink.NONE;
     private SceneHit activeClickedHit = null;
     private int activeClickButton = 0;
+    /**
+     * 印字キーの表示名（{@code KeyboardEvent.key} の既定値用）。キーボードの配列に依るので窓の側が教える（GLFW なら
+     * {@code glfwGetKeyName} の表。計画書 §3.8 M6c ①: ビューごとに持ち、プロセスで 1 つの口にしない）。
+     */
+    private volatile IntFunction<String> keyNames = code -> null;
 
     public UiInput(EngineView session) {
         this.session = session;
@@ -60,6 +66,11 @@ public class UiInput {
     public ScrollInput scrolling() { return scrolling; }
     /** 窓の入力の振り分け（M4-4b。スタンドアロンのホストが使う。MOD の画面を寄せるのは M4-6）。 */
     public InputRouter router() { return router; }
+
+    /** 印字キーの表示名を引く口を替える（null で「名前なし」。窓の側が作る不変の表を渡す）。 */
+    public void keyNames(IntFunction<String> names) {
+        this.keyNames = names != null ? names : code -> null;
+    }
 
     // ------------------------------------------------------------------
     // ホストが差し込むフック（既定は何もしない）
@@ -363,7 +374,7 @@ public class UiInput {
     public UIEvents.Keyboard keyEvent(String type, HtmlNode target, int keyCode,
                                       boolean ctrl, boolean shift, boolean alt, boolean meta) {
         if (target == null) return null;
-        UIEvents.Keyboard event = CoreEvent.keyboard(type, glfwKeyToDomKey(keyCode), glfwKeyToDomCode(keyCode),
+        UIEvents.Keyboard event = CoreEvent.keyboard(type, Keys.domKey(keyCode, keyNames), Keys.domCode(keyCode),
                 0, ctrl, shift, alt, meta, false, false);
         target.dispatchEvent(event);
         return event;
@@ -749,40 +760,6 @@ public class UiInput {
     public String hoveredId() {
         HtmlNode hovered = session.interactionState().hoveredNode();
         return hovered != null ? hovered.key() : "";
-    }
-
-    // ------------------------------------------------------------------
-    // キー名
-    // ------------------------------------------------------------------
-
-    public static String glfwKeyToDomKey(int keyCode) {
-        return switch (keyCode) {
-            case Keys.ENTER, Keys.KP_ENTER -> "Enter";
-            case Keys.ESCAPE -> "Escape";
-            case Keys.BACKSPACE -> "Backspace";
-            case Keys.TAB -> "Tab";
-            case Keys.SPACE -> " ";
-            case Keys.UP -> "ArrowUp"; case Keys.DOWN -> "ArrowDown";
-            case Keys.LEFT -> "ArrowLeft"; case Keys.RIGHT -> "ArrowRight";
-            case Keys.PAGE_UP -> "PageUp"; case Keys.PAGE_DOWN -> "PageDown";
-            case Keys.HOME -> "Home"; case Keys.END -> "End";
-            case Keys.DELETE -> "Delete";
-            default -> { String name = Keys.nameOf(keyCode); yield (name != null && !name.isEmpty()) ? name : "Unidentified"; }
-        };
-    }
-
-    public static String glfwKeyToDomCode(int keyCode) {
-        return switch (keyCode) {
-            case Keys.ENTER -> "Enter"; case Keys.KP_ENTER -> "NumpadEnter";
-            case Keys.ESCAPE -> "Escape"; case Keys.BACKSPACE -> "Backspace";
-            case Keys.TAB -> "Tab"; case Keys.SPACE -> "Space";
-            case Keys.UP -> "ArrowUp"; case Keys.DOWN -> "ArrowDown";
-            case Keys.LEFT -> "ArrowLeft"; case Keys.RIGHT -> "ArrowRight";
-            case Keys.PAGE_UP -> "PageUp"; case Keys.PAGE_DOWN -> "PageDown";
-            case Keys.HOME -> "Home"; case Keys.END -> "End";
-            case Keys.DELETE -> "Delete";
-            default -> "Key" + keyCode;
-        };
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

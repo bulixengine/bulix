@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -15,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * GPU の描画器の描かないフレーム（M3b-4b-4b。MOD の面 {@code MinecraftHostSurface} が旧 {@code StaticFrameGate} の代わりに使う
- * {@link LwjglGlRenderBackend#needsRepaint}）: 描かないと答えたフレームも含めて、使い続けた描画器の画素が、そのフレームの入力を
+ * {@link GlRenderBackend#needsRepaint}）: 描かないと答えたフレームも含めて、使い続けた描画器の画素が、そのフレームの入力を
  * 新しい GPU の描画器で描いた画素と 1 画素も違わないこと。何も変わらないフレームは描かず、塗りの色の変化・{@code invalidate}
  * （書体の登録が変わったときのホストの知らせ）の後は描くこと。
  */
@@ -34,7 +36,7 @@ class GpuRepaintSkipTest {
             + "<p>row 1</p><p>row 2</p><p>row 3</p><p>row 4</p><p>row 5</p><p>row 6</p></div></body></html>";
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -72,7 +74,7 @@ class GpuRepaintSkipTest {
 
     /** ホストを真似た描画器: 描く前に GPU の描画器へ聞き、true のときだけ描く。毎回、持っている画素を新しい GPU の描画器の画素と比べる。 */
     static final class GpuSkipTwin implements RenderBackend {
-        final LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H);
+        final GlRenderBackend g = LwjglGl.backend(W, H);
         final StringBuilder report = new StringBuilder();
         private int clearArgb;
         int frames, skipped;
@@ -91,7 +93,7 @@ class GpuRepaintSkipTest {
             if (need) g.render(mine);
             else skipped++;
             int[] got = g.pixmap().pixels().clone();
-            try (LwjglGlRenderBackend fresh = new LwjglGlRenderBackend(W, H)) {
+            try (GlRenderBackend fresh = LwjglGl.backend(W, H)) {
                 fresh.clearColor(clearArgb);
                 fresh.render(f);
                 int[] want = fresh.pixmap().pixels();

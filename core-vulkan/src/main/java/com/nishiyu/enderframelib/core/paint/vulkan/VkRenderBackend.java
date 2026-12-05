@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * {@link RenderBackend} の Vulkan 1.1 向けファサード（G3）。
- * {@link VkSurfaceHost} と {@link GpuRenderBackend} を接続し、GL 版の {@code LwjglGlRenderBackend} と
+ * {@link VkSurfaceHost} と {@link GpuRenderBackend} を接続し、GL 版の {@code GlRenderBackend} と
  * 同等の API（フレーム描画・ピクセル読み戻し・Retained 統計・GPU タイミング・検証レイヤエラー集計）を提供する。
  */
 public final class VkRenderBackend implements RenderBackend {

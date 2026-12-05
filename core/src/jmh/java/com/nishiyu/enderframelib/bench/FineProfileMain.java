@@ -112,7 +112,7 @@ public final class FineProfileMain {
 
         try (RenderBackend raw = switch (backendName) {
             case "cpu" -> { var b = new SoftwareRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
-            case "gl" -> { var b = new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
+            case "gl" -> { var b = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             case "vk" -> { var b = new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             default -> new NullBackend();
         }) {
@@ -121,7 +121,7 @@ public final class FineProfileMain {
             // -Dprofile.gpuTime=true: GL・Vulkan のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
-                    case com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend g -> g.enableGpuTiming();
+                    case com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend g -> g.enableGpuTiming();
                     case com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend vk -> vk.enableGpuTiming();
                     default -> false;
                 };
@@ -169,7 +169,7 @@ public final class FineProfileMain {
             int rendered = 0;
 
             com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend gpuBackend = switch (raw) {
-                case com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend g0 -> g0.gpuBackend();
+                case com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend g0 -> g0.gpuBackend();
                 case com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend v0 -> v0.gpuBackend();
                 default -> null;
             };

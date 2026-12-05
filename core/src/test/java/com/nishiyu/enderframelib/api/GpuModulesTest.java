@@ -10,7 +10,7 @@ import java.util.ServiceLoader;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** G4: 実装モジュール（core-gl / core-vulkan / core-glfw）が ServiceLoader で見つかり、公開 API から使える。 */
+/** G4: 実装モジュール（core-gl / core-vulkan / core-lwjgl）が ServiceLoader で見つかり、公開 API から使える。 */
 class GpuModulesTest {
 
     private static final String PAGE =

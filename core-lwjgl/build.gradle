@@ -1,0 +1,39 @@
+// LWJGL のモジュール（計画書 §3.8 M6c ③・M6d。仮の名前。M6a ③ で改める）: GL の口 GlApi の LWJGL 版・GLFW の窓とコンテキスト・
+// 単体ビューア（StandaloneViewer）。org.lwjgl を import するエンジンのモジュールはここと :core-vulkan（M6c ⑤ まで）だけ。
+// MOD と Java 21 の埋め込みの利用者が使う。
+plugins {
+    id 'java-library'
+}
+
+ext.publishDescription = 'LWJGL (GLFW + OpenGL 3.2) context, window host and StandaloneViewer for EnderFrameLib core (brings core-gl).'
+
+group = engine_group_id
+version = engine_version
+
+base {
+    archivesName = engine_artifact_prefix + '-core-lwjgl'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+def lwjglVersion = '3.3.3'
+
+dependencies {
+    api project(':core')
+    api project(':core-gl')
+    api "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
+    api "org.lwjgl:lwjgl-glfw:${lwjglVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// 公開設定（A10）は archivesName の後で読む
+apply from: rootProject.file('gradle/publish-core-module.gradle')

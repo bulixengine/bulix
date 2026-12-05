@@ -109,8 +109,8 @@ class UiInputTest {
         assertEquals(0f, UiInput.rangeRatio(8, 129), 1e-6);
         assertEquals(1f, UiInput.rangeRatio(121, 129), 1e-6);
         assertEquals(0.5f, UiInput.rangeRatio(64.5, 129), 1e-6);
-        assertEquals("Enter", UiInput.glfwKeyToDomKey(GLFW.GLFW_KEY_ENTER));
-        assertEquals("ArrowLeft", UiInput.glfwKeyToDomCode(GLFW.GLFW_KEY_LEFT));
+        assertEquals("Enter", Keys.domKey(GLFW.GLFW_KEY_ENTER, code -> null));
+        assertEquals("ArrowLeft", Keys.domCode(GLFW.GLFW_KEY_LEFT));
         assertEquals("deleteWordBackward",
                 UiInput.editingInputType(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_MOD_CONTROL, false));
     }

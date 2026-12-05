@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import static com.nishiyu.enderframelib.core.paint.gl.Gl.*;
+
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuFrame;
-import org.lwjgl.opengl.GL11;
+
 
 /**
  * GL のパスの鋏（M3e-8。計画書 §3.5b）: 鋏は互いに重ならない矩形の列（{@link GpuFrame#beginPass}）で、消すパスは矩形ごとに消し、描く命令は矩形ごとに
@@ -9,8 +11,13 @@ import org.lwjgl.opengl.GL11;
  * パスごとに使い回し、描画スレッドだけが触る。
  */
 final class GlScissor {
+    private final GlApi gl;
     private final int[] rects = new int[4 * GpuFrame.MAX_SCISSOR_RECTS];
     private int count, targetH;
+
+    GlScissor(GlApi gl) {
+        this.gl = gl;
+    }
 
     /** 描画先 {@code w}×{@code h} へのパスの鋏 {@code scissor}（null = 全面）を確かめて持つ（{@link GpuFrame#scissorRects}）。 */
     void set(int[] scissor, int w, int h) {
@@ -29,17 +36,17 @@ final class GlScissor {
 
     /** 鋏の矩形ごとに色（{@code depth} なら深度も）を消す。{@code clearArgb} は事前乗算の ARGB。 */
     void clear(int clearArgb, boolean depth, float clearDepth) {
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glColorMask(true, true, true, true);
-        GL11.glClearColor(((clearArgb >> 16) & 0xFF) / 255f, ((clearArgb >> 8) & 0xFF) / 255f,
+        gl.glEnable(GL_SCISSOR_TEST);
+        gl.glColorMask(true, true, true, true);
+        gl.glClearColor(((clearArgb >> 16) & 0xFF) / 255f, ((clearArgb >> 8) & 0xFF) / 255f,
                 (clearArgb & 0xFF) / 255f, ((clearArgb >>> 24) & 0xFF) / 255f);
         if (depth) {
-            GL11.glDepthMask(true);
-            GL11.glClearDepth(clearDepth);
+            gl.glDepthMask(true);
+            gl.glClearDepth(clearDepth);
         }
         for (int k = 0; k < count; k++) {
             scissor(k);
-            GL11.glClear(depth ? GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT : GL11.GL_COLOR_BUFFER_BIT);
+            gl.glClear(depth ? GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT);
         }
     }
 
@@ -48,7 +55,7 @@ final class GlScissor {
 
     /** パスを開くときの鋏（最初の矩形）。 */
     void open() {
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        gl.glEnable(GL_SCISSOR_TEST);
         scissor(0);
     }
 
@@ -59,6 +66,6 @@ final class GlScissor {
 
     private void scissor(int k) {
         int o = 4 * k;
-        GL11.glScissor(rects[o], targetH - (rects[o + 1] + rects[o + 3]), rects[o + 2], rects[o + 3]);
+        gl.glScissor(rects[o], targetH - (rects[o + 1] + rects[o + 3]), rects[o + 2], rects[o + 3]);
     }
 }

@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGlApi;
+
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.GpuTexture;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
 import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
@@ -78,8 +80,8 @@ class GlScene3DRendererTest {
             }
         }
 
-        try (GlDevice persistentDev = new GlDevice(true, 3);
-             GlDevice subDataDev = new GlDevice(false, 1);
+        try (GlDevice persistentDev = new GlDevice(LwjglGlApi.current(), true, 3);
+             GlDevice subDataDev = new GlDevice(LwjglGlApi.current(), false, 1);
              Scene3DRenderer persistentRenderer = new Scene3DRenderer(persistentDev);
              Scene3DRenderer subDataRenderer = new Scene3DRenderer(subDataDev)) {
             GpuTexture tex1 = persistentRenderer.render(world.snapshot(), 256, 256);
@@ -138,7 +140,7 @@ class GlScene3DRendererTest {
         world.arena().setMesh(frontCenter, box.meshId());
         world.arena().setMaterial(frontCenter, greenBottom.materialId());
 
-        try (GlDevice dev = new GlDevice();
+        try (GlDevice dev = new GlDevice(LwjglGlApi.current());
              Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
             GpuTexture tex = renderer.render(world.snapshot(), 128, 128);
             assertEquals(1, renderer.fboReallocations());

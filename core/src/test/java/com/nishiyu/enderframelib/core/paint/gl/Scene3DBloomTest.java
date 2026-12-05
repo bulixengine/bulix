@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice;
@@ -108,7 +110,7 @@ class Scene3DBloomTest {
 
     // ------------------------------------------------------------------ GL での振る舞い
 
-    private static Pixmap gl(LwjglGlRenderBackend b, Scene3DWorld w, int size) {
+    private static Pixmap gl(GlRenderBackend b, Scene3DWorld w, int size) {
         return b.renderScene3DPixmap(w.snapshot(), size, size);
     }
 
@@ -126,9 +128,9 @@ class Scene3DBloomTest {
 
     @Test
     void glBloomOffIsUnchangedAfterTogglingAndResizing() {
-        LwjglGlRenderBackend b;
+        GlRenderBackend b;
         try {
-            b = new LwjglGlRenderBackend(160, 160, 1f);
+            b = LwjglGl.backend(160, 160, 1f);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
             return;
@@ -149,9 +151,9 @@ class Scene3DBloomTest {
 
     @Test
     void glBloomWorksWithMultisampling() {
-        LwjglGlRenderBackend b;
+        GlRenderBackend b;
         try {
-            b = new LwjglGlRenderBackend(160, 160, 1f);
+            b = LwjglGl.backend(160, 160, 1f);
         } catch (Throwable t) {
             Assumptions.abort("GL unavailable: " + t);
             return;

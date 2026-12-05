@@ -1,4 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 
@@ -14,15 +16,15 @@ class LazyCpuLayerTest {
 
     private static final String HEAD = "<html><body style='margin:0'>";
 
-    private static LwjglGlRenderBackend render(String body) {
+    private static GlRenderBackend render(String body) {
         return render(body, com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
     /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描く。 */
-    private static LwjglGlRenderBackend render(String body, int depth) {
-        LwjglGlRenderBackend b;
+    private static GlRenderBackend render(String body, int depth) {
+        GlRenderBackend b;
         try {
-            b = new LwjglGlRenderBackend(64, 64, 1f).maxLayerDepth(depth);
+            b = LwjglGl.backend(64, 64, 1f).maxLayerDepth(depth);
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
             return null;
@@ -33,7 +35,7 @@ class LazyCpuLayerTest {
 
     @Test
     void shapeOnlyPageNeverAllocatesCpuPixelsOrOverlayTexture() {
-        LwjglGlRenderBackend b = render("<div style='width:40px;height:30px;background:#336699;border-radius:6px;border:2px solid #fff'></div>");
+        GlRenderBackend b = render("<div style='width:40px;height:30px;background:#336699;border-radius:6px;border:2px solid #fff'></div>");
         try {
             assertFalse(b.cpuPixelsAllocated(), "矩形だけのページで CPU の画面サイズの画素を確保している");
             assertFalse(b.overlayTextureAllocated(), "矩形だけのページで重ね用テクスチャを確保している");
@@ -50,7 +52,7 @@ class LazyCpuLayerTest {
                 + "<div style='opacity:.7;width:40px;height:40px;background:#cc3300'>"
                 + "<div style='opacity:.6;width:30px;height:30px;background:#33cc00'>"
                 + "<div style='opacity:.5;width:20px;height:20px;background:#ffffff'></div></div></div></div>";
-        LwjglGlRenderBackend b = null;
+        GlRenderBackend b = null;
         try {
             b = render(body, 3);
             assertTrue(b.cpuPixelsAllocated(), "上限を絞ったのに CPU の層に落ちなかった");
@@ -85,7 +87,7 @@ class LazyCpuLayerTest {
         // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む
         // （フォント／画像は PaintResources を共有）。補間の状態はフレームのシーンが持つビューの表で、描画器はセッションの名前を持たない（M4-2a）
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
-                "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/LwjglGlRenderBackend.java"));
+                "core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlRenderBackend.java"));
         for (String banned : new String[]{"sessionId(", "hasActiveAnimation(", "cpu.fonts(", "cpu.images("}) {
             assertFalse(src.contains(banned), banned + " が戻っている");
         }

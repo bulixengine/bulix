@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.StandaloneHost;
@@ -42,7 +44,7 @@ class GpuFrameSequencePixelTest {
             + "<div class='skew' style='margin-top:6px'>skewed again</div><div class='card'>Card two</div></body></html>";
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -53,7 +55,7 @@ class GpuFrameSequencePixelTest {
     void persistentBackendMatchesAFreshBackendOnEveryFrame() {
         requireGl();
         int frames = 0;
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(W, H);
+        try (GlRenderBackend g = LwjglGl.backend(W, H);
              StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             double[][] moves = {{-1, -1}, {40, 30}, {40, 31}, {200, 80}, {60, 70}, {60, 70}, {300, 200}, {20, 330}, {-1, -1}, {100, 50},
@@ -65,7 +67,7 @@ class GpuFrameSequencePixelTest {
                 for (int i = 0; i < 2; i++) { // 変わったフレームと、何も変わらない続きのフレーム
                     v.frame(t += 40, g, true);
                     int[] got = g.pixmap().pixels().clone();
-                    try (LwjglGlRenderBackend fresh = new LwjglGlRenderBackend(W, H)) {
+                    try (GlRenderBackend fresh = LwjglGl.backend(W, H)) {
                         fresh.render(v.ui().renderFrame(null, null, t));
                         assertArrayEquals(fresh.pixmap().pixels(), got, "フレーム " + frames + " の画素が新しい描画器と違う");
                     }

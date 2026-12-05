@@ -23,17 +23,35 @@ public final class Keys {
 
     public static final int MOD_SHIFT = 1, MOD_CONTROL = 2, MOD_ALT = 4, MOD_SUPER = 8;
 
-    /**
-     * 印字キーの表示名を引く口（{@code KeyboardEvent.key} の既定値用）。キーボード配列に依るのでウィンドウ側が教える
-     * （GLFW なら {@code glfwGetKeyName}）。未設定なら null を返す実装として扱う。
-     */
-    private static volatile IntFunction<String> nameProvider = code -> null;
-
-    public static void nameProvider(IntFunction<String> provider) {
-        nameProvider = provider != null ? provider : code -> null;
+    /** キーコードの DOM の {@code key}。印字キーは {@code printableNames} に聞き、無ければ {@code Unidentified}。 */
+    public static String domKey(int keyCode, IntFunction<String> printableNames) {
+        return switch (keyCode) {
+            case ENTER, KP_ENTER -> "Enter";
+            case ESCAPE -> "Escape";
+            case BACKSPACE -> "Backspace";
+            case TAB -> "Tab";
+            case SPACE -> " ";
+            case UP -> "ArrowUp"; case DOWN -> "ArrowDown";
+            case LEFT -> "ArrowLeft"; case RIGHT -> "ArrowRight";
+            case PAGE_UP -> "PageUp"; case PAGE_DOWN -> "PageDown";
+            case HOME -> "Home"; case END -> "End";
+            case DELETE -> "Delete";
+            default -> { String name = printableNames.apply(keyCode); yield (name != null && !name.isEmpty()) ? name : "Unidentified"; }
+        };
     }
 
-    static String nameOf(int code) {
-        return nameProvider.apply(code);
+    /** キーコードの DOM の {@code code}（配列に依らない物理の位置の名前）。 */
+    public static String domCode(int keyCode) {
+        return switch (keyCode) {
+            case ENTER -> "Enter"; case KP_ENTER -> "NumpadEnter";
+            case ESCAPE -> "Escape"; case BACKSPACE -> "Backspace";
+            case TAB -> "Tab"; case SPACE -> "Space";
+            case UP -> "ArrowUp"; case DOWN -> "ArrowDown";
+            case LEFT -> "ArrowLeft"; case RIGHT -> "ArrowRight";
+            case PAGE_UP -> "PageUp"; case PAGE_DOWN -> "PageDown";
+            case HOME -> "Home"; case END -> "End";
+            case DELETE -> "Delete";
+            default -> "Key" + keyCode;
+        };
     }
 }

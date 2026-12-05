@@ -82,13 +82,13 @@ img.writePng(Path.of("out.png"));
 ### GPU（OpenGL）で描く
 
 ```java
-try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f)) {   // 見えないウィンドウ
+try (GlRenderBackend gl = LwjglGl.backend(1280, 800, 1f)) {   // 見えないウィンドウ（:core-lwjgl）
     SoftwareRendering.renderHtml(html, 1280, 800, System.currentTimeMillis(), gl);
     gl.writePng(Path.of("out.png"));
 }
 ```
 
-見えるウィンドウは `new LwjglGlRenderBackend(w, h, 1f, true, "title")` で作り、描いたあとに `gl.present()` で映します。
+見えるウィンドウは `LwjglGl.backend(w, h, 1f, true, "title")` で作り、描いたあとに `gl.present()` で映します。
 
 ### 動くページにする（ホバー・スクロール・クリック・キー・タイマー）
 
@@ -96,7 +96,7 @@ try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f)) {   // �
 
 ```java
 StandaloneHost view = new StandaloneHost(html, 1280, 800);
-try (LwjglGlRenderBackend gl = new LwjglGlRenderBackend(1280, 800, 1f, true, "demo")) {
+try (GlRenderBackend gl = LwjglGl.backend(1280, 800, 1f, true, "demo")) {
     // 入力: view.mouseMove(x, y) / view.mouseButton(down) / view.scroll(dx, dy)（補間の状態はビューが持つので、描画器の名前は渡さない）
     //       view.keyDown(key, mods) / view.keyUp(key, mods) / view.charTyped(codePoint)
     // タイマー: view.timers().setTimeout(...) / requestAnimationFrame(...)（frame のたびに実行）

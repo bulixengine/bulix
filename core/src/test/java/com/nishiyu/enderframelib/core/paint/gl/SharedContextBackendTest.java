@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import org.junit.jupiter.api.AfterAll;
@@ -19,18 +21,18 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ホスト（Minecraft など）のコンテキストと共有する {@link LwjglGlRenderBackend#sharedWith} の契約を確かめる。
+ * ホスト（Minecraft など）のコンテキストと共有する {@link GlRenderBackend#sharedWith} の契約を確かめる。
  * ホストは「GLFW を自分で初期化し、自分のコンテキストを現在にしている」アプリを模した別の GL バックエンドで代用する。
  */
 class SharedContextBackendTest {
 
-    private static LwjglGlRenderBackend host;
+    private static GlRenderBackend host;
     private static String unavailable;
 
     @BeforeAll
     static void probe() {
         try {
-            host = new LwjglGlRenderBackend(8, 8);
+            host = LwjglGl.backend(8, 8);
         } catch (Throwable t) {
             unavailable = t.toString();
         }
@@ -60,7 +62,7 @@ class SharedContextBackendTest {
     void rendersIntoATextureTheHostCanSampleAndRestoresHostState() {
         requireGl();
         GLCapabilities hostCaps = makeHostCurrent();
-        LwjglGlRenderBackend shared = LwjglGlRenderBackend.sharedWith(host.windowHandle(), 8, 16, 1f);
+        GlRenderBackend shared = LwjglGl.sharedWith(host.windowHandle(), 8, 16, 1f);
         try {
             assertEquals(host.windowHandle(), GLFW.glfwGetCurrentContext(), "生成後もホストのコンテキストが現在");
             assertSame(hostCaps, GL.getCapabilities(), "生成後もホストの GLCapabilities");
@@ -98,7 +100,7 @@ class SharedContextBackendTest {
         requireGl();
         makeHostCurrent();
         for (int i = 0; i < 3; i++) {
-            LwjglGlRenderBackend b = LwjglGlRenderBackend.sharedWith(host.windowHandle(), 8, 8, 1f);
+            GlRenderBackend b = LwjglGl.sharedWith(host.windowHandle(), 8, 8, 1f);
             SoftwareRendering.renderHtml(HTML, 8, 8, 10_000L, b);
             b.close();
         }
@@ -118,7 +120,7 @@ class SharedContextBackendTest {
                 GL12.GL_UNSIGNED_INT_8_8_8_8_REV, new int[]{1, 2, 3, 4});
         int hostFbo = GL30.glGenFramebuffers();
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, hostFbo);
-        LwjglGlRenderBackend b = LwjglGlRenderBackend.sharedWith(host.windowHandle(), 8, 8, 1f);
+        GlRenderBackend b = LwjglGl.sharedWith(host.windowHandle(), 8, 8, 1f);
         try {
             SoftwareRendering.renderHtml(HTML, 8, 8, 10_000L, b);
             // ホスト側のバインドは、共有バックエンドの影響を受けない（コンテキストごとに状態が別）
@@ -137,7 +139,7 @@ class SharedContextBackendTest {
     void waitForRenderIsSafeAndPixelsAreCompleteWithoutGlFinish() {
         requireGl();
         makeHostCurrent();
-        LwjglGlRenderBackend b = LwjglGlRenderBackend.sharedWith(host.windowHandle(), 8, 16, 1f);
+        GlRenderBackend b = LwjglGl.sharedWith(host.windowHandle(), 8, 16, 1f);
         try {
             b.waitForRender(); // 未描画でも無害
             for (int i = 0; i < 20; i++) { // 毎フレームのフェンス入れ替えでリークや不整合が出ない

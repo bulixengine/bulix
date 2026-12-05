@@ -87,8 +87,9 @@ core/media/os/MfCom#fCreateMemoryBuffer | NONE | Media Foundation の関数の�
 core/paint/gpu/RectStream#lastClips,lastA,lastB,lastC,lastD | NONE | 1 フレームの間だけ（begin で空にする。続く同じ切り抜きを 1 度だけ引く） | - | -
 core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結果（呼び手が同じフレームで読む） | - | -
 core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
-core/paint/gl/GlContext#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
-core/paint/gl/GlContext#lastGpuMs | NONE | 計測 | - | -
+core/paint/gl/lwjgl/GlfwGlPlatform#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
+core/paint/gl/GlSurface#lastGpuMs | NONE | 計測 | - | -
+core/paint/gl/GlHostState#prevFbo,prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
 core/paint/vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
 core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -

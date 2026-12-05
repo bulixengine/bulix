@@ -1,7 +1,7 @@
 EnderFrameLib
 Copyright 2025-2026 Nishiyu
 
-The EnderFrameLib core engine (:core, :core-gl, :core-vulkan, :core-glfw)
+The EnderFrameLib core engine (:core, :core-gl, :core-vulkan, :core-lwjgl)
 is licensed under the Apache License, Version 2.0.
 The optional Minecraft NeoForge integration (:mod, under mod/) is licensed
 under the MIT License.

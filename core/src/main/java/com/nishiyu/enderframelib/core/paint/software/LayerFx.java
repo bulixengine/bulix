@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 層（{@link Pixmap}）に {@code filter} と {@code mask} を掛ける CPU 版。GPU 版（{@code LwjglGlRenderBackend} の層の合成）と
+ * 層（{@link Pixmap}）に {@code filter} と {@code mask} を掛ける CPU 版。GPU 版（{@code GlRenderBackend} の層の合成）と
  * 同じ式・同じ段の分け方で、ぼかしは「標本の間隔 {@code max(1, σ/12)}・片側 {@code min(40, ceil(3σ/間隔))} 点」の
  * 正規分布の重み（間は線形補間、描画先の縁は端の画素を伸ばす）。
  *

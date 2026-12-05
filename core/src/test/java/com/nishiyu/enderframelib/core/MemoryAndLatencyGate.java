@@ -448,7 +448,7 @@ public final class MemoryAndLatencyGate {
         boolean stages = Boolean.getBoolean("gate.stages");
         // 描画まで含めた 1 フレーム（M3b-4c-2b-2a。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
         RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
-                ? new com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f)
+                ? com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(VIEWPORT_W, VIEWPORT_H, 1f)
                 : new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
         RenderBackend backend = stages ? new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw) : raw;
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};

@@ -66,7 +66,7 @@ class Scene3DModeAIntegrationTest {
             populateUprightAndRotatedScene(world);
 
             assertTrue(surface.frame(100L, true));
-            if (es.backend() instanceof LwjglGlRenderBackend gl) {
+            if (es.backend() instanceof GlRenderBackend gl) {
                 assertNotNull(gl.scene3dRenderer(), "GlScene3DRenderer must be initialized on GPU_OFFSCREEN");
                 assertEquals(3, gl.scene3dRenderer().lastInstanceCount());
                 assertTrue(gl.scene3dRenderer().lastDrawCalls() >= 1);

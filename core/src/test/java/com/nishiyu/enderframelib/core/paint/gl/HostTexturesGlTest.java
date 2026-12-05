@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import com.nishiyu.enderframelib.common.TestItems;
 import com.nishiyu.enderframelib.common.SoftwareRendering;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -36,13 +38,13 @@ class HostTexturesGlTest {
     private static final long T0 = 10_000L;
     private static final int TEX_ARGB = 0xFF20C040;
 
-    private static LwjglGlRenderBackend probe;
+    private static GlRenderBackend probe;
     private static String unavailable;
 
     @BeforeAll
     static void probe() {
         try {
-            probe = new LwjglGlRenderBackend(16, 16);
+            probe = LwjglGl.backend(16, 16);
         } catch (Throwable t) {
             unavailable = t.toString();
         }
@@ -108,7 +110,7 @@ class HostTexturesGlTest {
     @Test
     void hostTextureFillsAnImageWhoseSourceTheCoreCannotLoad() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(40, 40, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(40, 40, 1f)) {
             int tex = solidTexture(TEX_ARGB);
             try {
                 RecordingHost host = new RecordingHost(new TextureRef(tex, 4, 4), HostTexturesGlTest::isItemImage);
@@ -130,7 +132,7 @@ class HostTexturesGlTest {
     @Test
     void laterContentCoversTheHostTexture() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(40, 40, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(40, 40, 1f)) {
             int tex = solidTexture(TEX_ARGB);
             try {
                 g.hostTextures(new RecordingHost(new TextureRef(tex, 4, 4), HostTexturesGlTest::isItemImage));
@@ -155,7 +157,7 @@ class HostTexturesGlTest {
         List<TestItem> items = TestItems.displayList(html, 80, 40);
         TestItem text = items.stream().filter(it -> "HOST".equals(it.text())).findFirst().orElseThrow();
         int cx = Math.round(text.x() + text.width() / 2f), cy = Math.round(text.y() + text.height() / 2f);
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(80, 40, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(80, 40, 1f)) {
             int tex = solidTexture(TEX_ARGB);
             try {
                 RecordingHost host = new RecordingHost(new TextureRef(tex, 4, 4), it -> "HOST".equals(it.text()));
@@ -176,8 +178,8 @@ class HostTexturesGlTest {
         requireGl();
         String body = "<div style='font:20px sans-serif;color:#036;padding:4px'>Plain</div>"
                 + "<div style='width:20px;height:20px;background:#0a0;border-radius:4px'></div>";
-        try (LwjglGlRenderBackend plain = new LwjglGlRenderBackend(80, 60, 1f);
-             LwjglGlRenderBackend hosted = new LwjglGlRenderBackend(80, 60, 1f)) {
+        try (GlRenderBackend plain = LwjglGl.backend(80, 60, 1f);
+             GlRenderBackend hosted = LwjglGl.backend(80, 60, 1f)) {
             SoftwareRendering.renderHtml(page(body), 80, 60, T0, plain);
             RecordingHost host = new RecordingHost(null, it -> false);
             hosted.hostTextures(host);
@@ -198,7 +200,7 @@ class HostTexturesGlTest {
     @Test
     void waitingForAHostFenceKeepsRendering() {
         requireGl();
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(20, 20, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(20, 20, 1f)) {
             long fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
             GL11.glFlush();
             try {

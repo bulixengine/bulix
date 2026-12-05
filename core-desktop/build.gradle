@@ -54,7 +54,7 @@ tasks.named('test', Test) {
 }
 
 // 単体ビューア（GLFW の窓）で動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
-// 窓は M6c ② の Win32 のホストができるまで :core-glfw（LWJGL）のものを使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
+// 窓は M6c ② の Win32 のホストができるまで :core-lwjgl（LWJGL）のものを使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
 def lwjglNatives = {
     def os = System.getProperty('os.name').toLowerCase()
     def arch = System.getProperty('os.arch').toLowerCase()
@@ -70,7 +70,7 @@ configurations {
     }
 }
 dependencies {
-    viewerRuntime project(':core-glfw')
+    viewerRuntime project(':core-lwjgl')
     ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-freetype'].each { viewerRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
     viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }

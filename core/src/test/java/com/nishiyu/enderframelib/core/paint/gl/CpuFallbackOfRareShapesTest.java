@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.SoftwareRendering;
@@ -22,7 +24,7 @@ class CpuFallbackOfRareShapesTest {
     }
 
     private static void requireGl() {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(8, 8)) {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない: " + t);
@@ -39,7 +41,7 @@ class CpuFallbackOfRareShapesTest {
 
     /** GPU 版で描き、CPU 描画との最大差と、新経路が姿勢・角の理由で断った数（{@code [0]=姿勢, [2]=角}）を返す。 */
     private static int[] compare(String html, int w, int h, long[] rejects) {
-        try (LwjglGlRenderBackend g = new LwjglGlRenderBackend(w, h, 1f)) {
+        try (GlRenderBackend g = LwjglGl.backend(w, h, 1f)) {
             SoftwareRendering.renderHtml(html, w, h, T0, g);
             long[] r = g.rectTreeRejects();
             rejects[0] = r[0];
@@ -91,7 +93,7 @@ class CpuFallbackOfRareShapesTest {
                 "com.nishiyu.enderframelib.core.paint.gpu.BatchDevice"}) {
             assertThrows(ClassNotFoundException.class, () -> Class.forName(name), name + " は撤去した");
         }
-        Path src = Path.of("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/LwjglGlRenderBackend.java");
+        Path src = Path.of("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlRenderBackend.java");
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"GpuBatchPacker", "BatchDevice", "SHAPE_FRAG", "SHAPE_VERT", "shapeProgram", "dataTex", "extTex",

@@ -1,9 +1,11 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
-import com.nishiyu.enderframelib.core.paint.gl.LwjglGlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DSnapshot;
@@ -78,7 +80,7 @@ class Scene3DRedrawTest {
     void glRedrawsOnlyWhenTheSceneChanges() {
         Supplier<RenderBackend> f = () -> {
             try {
-                return new LwjglGlRenderBackend(100, 100, 1f);
+                return LwjglGl.backend(100, 100, 1f);
             } catch (Throwable t) {
                 Assumptions.abort("GL unavailable: " + t);
                 return null;

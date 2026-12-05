@@ -1,4 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.gl;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGlApi;
+
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferDesc;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.BufferUsage;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.CullMode;
@@ -34,13 +38,13 @@ import org.lwjgl.opengl.GL30;
 
 /** G1 段 2: {@link GlDevice} のパイプラインと描画（{@code tex} プログラム。画面と同じ位置の画素を範囲だけ重ねる）。 */
 class GlDeviceDrawTest {
-    private static LwjglGlRenderBackend host;
+    private static GlRenderBackend host;
     private static String unavailable;
 
     @BeforeAll
     static void setUp() {
         try {
-            host = new LwjglGlRenderBackend(8, 8);
+            host = LwjglGl.backend(8, 8);
             GLFW.glfwMakeContextCurrent(host.windowHandle());
             GL.createCapabilities();
         } catch (Throwable t) {
@@ -62,7 +66,7 @@ class GlDeviceDrawTest {
 
     private static GlDevice open() {
         Assumptions.assumeTrue(unavailable == null, "OpenGL を使えない: " + unavailable);
-        return new GlDevice();
+        return new GlDevice(LwjglGlApi.current());
     }
 
     private static ByteBuffer uniforms(float x0, float y0, float x1, float y1, float vw, float vh, float opacity, int flip) {

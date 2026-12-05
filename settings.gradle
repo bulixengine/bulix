@@ -12,12 +12,12 @@ rootProject.name = 'EnderFrameLib'
 
 // リポジトリの主役は Minecraft に依存しない HTML/CSS の UI エンジン（:core 系）。ルートは素の Gradle で、プラグインを持たない。
 // :core = エンジン本体（OpenGL・GLFW・Vulkan へのコンパイル依存を持たない）
-// :core-gl = OpenGL 3.2 バックエンド、:core-vulkan = Vulkan 1.1 バックエンド、:core-glfw = GLFW の窓と StandaloneViewer
+// :core-gl = OpenGL 3.2 の描画器（GL の口だけを呼ぶ）、:core-vulkan = Vulkan 1.1 バックエンド、:core-lwjgl = LWJGL 版の GL の口・GLFW の窓・StandaloneViewer（仮の名前）
 // :core-desktop = OS を FFM で直に呼ぶ Java 25 のデスクトップのモジュール（動画と音の OS のデコーダ。計画書 §3.8 M6i・M6c ②）
 include 'core'
 include 'core-gl'
 include 'core-vulkan'
-include 'core-glfw'
+include 'core-lwjgl'
 include 'core-desktop'
 
 // エンジンの利用者の 1 つである NeoForge の MOD（サンプル兼 Minecraft への組み込み）。依存は :mod → :core 系の一方向。
