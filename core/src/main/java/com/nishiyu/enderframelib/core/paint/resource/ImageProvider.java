@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.core.paint.PaintServices;
 import com.nishiyu.enderframelib.core.paint.RasterPainting;
-import com.nishiyu.enderframelib.core.media.NativeVideoApi;
+import com.nishiyu.enderframelib.core.media.VideoSource;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
 import com.nishiyu.enderframelib.core.net.DataUri;
 import com.nishiyu.enderframelib.core.net.MediaUrls;
@@ -128,9 +128,19 @@ public interface ImageProvider {
             return delegate.hasAnimation();
         }
 
-        /** 動画のデコーダを差し替える（テスト用。既定は同梱の DLL。使えなければ動画は描かない）。 */
-        public Web nativeVideo(java.util.function.Supplier<NativeVideoApi> api) {
-            delegate.nativeVideo = api;
+        /**
+         * 動画の復号の口（ホストの SPI を {@code common.VideoDecoderBridge} が写して渡す。既定は {@link VideoSource#NONE} で、{@code <video>} に「再生できない」と描く）。
+         * 開く・閉じる仕事はエンジンの動画の実行器で走らせる。
+         */
+        public Web videoSource(VideoSource decoder) {
+            return videoSource(decoder, Standard.VIDEO_IO);
+        }
+
+        /** {@link #videoSource(VideoSource)} の開く・閉じる仕事を {@code executor} で走らせる（テストは呼び手のスレッドを渡す）。 */
+        public Web videoSource(VideoSource decoder, java.util.concurrent.Executor executor) {
+            delegate.closeVideos();
+            delegate.videoSource = decoder == null ? VideoSource.NONE : decoder;
+            delegate.videoExecutor = executor;
             return this;
         }
 
@@ -162,11 +172,12 @@ public interface ImageProvider {
         private final Path localRoot;
         volatile java.util.function.LongSupplier clock = System::currentTimeMillis;
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
-        volatile java.util.function.Supplier<NativeVideoApi> nativeVideo =
-                () -> NativeVideoApi.shared(new java.io.File("enderframelib"));
+        volatile VideoSource videoSource = VideoSource.NONE;
+        volatile java.util.concurrent.Executor videoExecutor;
         private final Map<String, VideoPlayer> videos = new ConcurrentHashMap<>();
-        private static final java.util.concurrent.Executor VIDEO_INIT = java.util.concurrent.Executors.newCachedThreadPool(r -> {
-            Thread t = new Thread(r, "enderframe-video-init");
+        private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
+        static final java.util.concurrent.Executor VIDEO_IO = java.util.concurrent.Executors.newCachedThreadPool(r -> {
+            Thread t = new Thread(r, "enderframe-video-io");
             t.setDaemon(true);
             return t;
         });
@@ -179,7 +190,7 @@ public interface ImageProvider {
 
         boolean hasAnimation() {
             for (GifAnimation.Player p : gifs.values()) if (p != NOT_GIF && p.isAnimated()) return true;
-            for (VideoPlayer v : videos.values()) if (!v.isFailed() && !v.isClosed()) return true;
+            for (VideoPlayer v : videos.values()) if (!v.isFailed() && !v.isClosed()) return true; // 「再生できない」は動かない
             return false;
         }
 
@@ -188,15 +199,20 @@ public interface ImageProvider {
             videos.clear();
         }
 
-        /** 動画（{@code http(s)} のみ。ローカルのパスをデコーダへ渡さない）。映像だけを窓に出す。 */
-        private Image video(com.nishiyu.enderframelib.core.paint.model.PaintItem item) {
+        /**
+         * 動画（{@code http(s)} のみ。ローカルのパスを復号の口へ渡さない）。映像だけを窓に出し、音声は読み捨てる。
+         * 口が再生できない環境なら「再生できない」の画を描く（M6e）。
+         */
+        private Image video(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
             if (remote == null || !MediaUrls.isSupportedExternalVideoUrl(src)) return null;
+            VideoSource decoder = videoSource;
+            if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
             VideoPlayer v = videos.get(src);
             if (v == null) {
                 if (videos.size() >= 8) closeVideos();
-                v = new VideoPlayer(nativeVideo.get(), remote.client(), src, 512L * 1024 * 1024,
-                        () -> false, new java.io.File("enderframelib"), VIDEO_INIT);
+                java.util.concurrent.Executor ex = videoExecutor;
+                v = new VideoPlayer(decoder, src, true, ex == null ? VIDEO_IO : ex);
                 videos.put(src, v);
             }
             if (v.isFailed() || v.isClosed()) return null;
@@ -212,7 +228,7 @@ public interface ImageProvider {
         @Override
         public Image load(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
             if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.VIDEO && item.text() != null) {
-                GifAnimation.Player p = mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
+                GifAnimation.Player p = MediaUrls.mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
                 if (p != null) {
                     boolean loop = item.events() != null && item.events().containsKey("media-loop");
                     p.update(clock.getAsLong(), loop);
@@ -221,21 +237,10 @@ public interface ImageProvider {
                 }
             }
             if (item.type() == com.nishiyu.enderframelib.core.paint.model.ElementType.VIDEO && item.text() != null
-                    && !mayBeGif(item.text())) {
-                return video(item);
+                    && !MediaUrls.mayBeGif(item.text())) {
+                return video(item, boxW, boxH);
             }
             return ImageProvider.super.load(item, boxW, boxH);
-        }
-
-        /** 名前から GIF と見込めるか（動画を丸ごと取得して GIF か調べないため）。 */
-        static boolean mayBeGif(String src) {
-            if (src.startsWith("data:")) return src.regionMatches(true, 0, "data:image/gif", 0, 14);
-            int end = src.length();
-            int cut = src.indexOf('?');
-            if (cut >= 0) end = cut;
-            cut = src.indexOf('#');
-            if (cut >= 0 && cut < end) end = cut;
-            return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
         }
 
         private GifAnimation.Player gifPlayer(String src) {

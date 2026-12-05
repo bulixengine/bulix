@@ -15,6 +15,7 @@ public interface EnginePlatform {
                 EnderEngine.Target target, @Nullable PixelSink sink,
                 java.util.List<SurfaceFont> fonts, boolean systemFonts,
                 @Nullable ImageSource images, boolean webImages, @Nullable java.nio.file.Path localImages,
+                com.nishiyu.enderframelib.api.spi.VideoDecoder videoDecoder,
                 GpuApi gpuApi, @Nullable HostGpu hostGpu,
                 @Nullable java.util.function.Function<String, String> i18n,
                 @Nullable java.util.function.Function<String, String> resources,

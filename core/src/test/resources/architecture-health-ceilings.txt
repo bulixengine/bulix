@@ -21,5 +21,4 @@ core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 669
 core/src/main/java/com/nishiyu/enderframelib/core/text/font/LoadedFace.java | 770
 mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 738
-mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java | 1062
 mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 763
