@@ -102,7 +102,7 @@ fi
 
 echo
 echo "[ci-linux] ===== 失敗したテスト ====="
-python3 "$REPO/scripts/ci-summarize-tests.py" --plain "$WORK" || true
+java "$REPO/scripts/CiSummarizeTests.java" --plain "$WORK" || true
 if [ "$status" = 0 ]; then
   echo "[ci-linux] OK（CI と同じ手順で全て成功）"
 else

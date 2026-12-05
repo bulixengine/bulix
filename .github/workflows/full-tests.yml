@@ -36,7 +36,7 @@ jobs:
       # 失敗したテストを注釈（::error）とジョブのサマリーへ出す。ログの取得に権限が要らない形で原因が読める
       - name: Summarize test failures
         if: always()
-        run: python3 scripts/ci-summarize-tests.py
+        run: java scripts/CiSummarizeTests.java
 
       - name: Upload test report
         if: always()

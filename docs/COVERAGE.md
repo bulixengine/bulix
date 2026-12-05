@@ -12,7 +12,7 @@
 - §5 ブラウザとの差異の台帳（`WebFidelityTest` が読む。旧 `FIDELITY.md`）
 - §6 更新のしかた
 
-§1〜§4 は `scripts/gen-coverage.py` の生成物（下の印の間を書き換える。手で直さない）。§5・§6 は手で書く。
+§1〜§4 は `scripts/gen-coverage.py` の生成物（下の印の間を書き換える。手で直さない）。生成の道具は Python が要るので、依存 0 の方針で検証だけの枝 `verify` に置いた（2026-12-05。Java へ書き直すまで、作り直しは枝で行う）。§5・§6 は手で書く。
 
 <!-- coverage:begin -->
 

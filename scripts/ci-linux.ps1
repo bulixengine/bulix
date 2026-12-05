@@ -35,7 +35,7 @@ try {
 $wslTar = (& wsl -d $Distro -- wslpath -a ($tar.Replace('\', '/'))).Trim()
 
 # CRLF would break the bash script when the repo is checked out with autocrlf
-& wsl -d $Distro -- bash -c "sed -i 's/\r$//' '$wslRoot/scripts/ci-linux.sh' '$wslRoot/scripts/ci-summarize-tests.py' 2>/dev/null"
+& wsl -d $Distro -- bash -c "sed -i 's/\r$//' '$wslRoot/scripts/ci-linux.sh' 2>/dev/null"
 $fullFlag = if ($Full) { "1" } else { "0" }
 & wsl -d $Distro -- env "EFL_CI_ARCHIVE=$wslTar" "EFL_CI_FULL=$fullFlag" bash "$wslRoot/scripts/ci-linux.sh"
 exit $LASTEXITCODE
