@@ -119,6 +119,14 @@ public final class StageProfiler {
         STATS[stage.ordinal()].add(Math.max(0, nanos), -1);
     }
 
+    /** 段のこれまでの合計の時間（ナノ秒。ホストが 1 フレームの中の差を取る。集計を消すと 0 に戻る）。 */
+    public static long totalNanos(PipelineStage stage) {
+        Stats s = STATS[stage.ordinal()];
+        synchronized (s) {
+            return s.totalNs;
+        }
+    }
+
     /** 全段の集計を消す。 */
     public static void reset() {
         for (Stats s : STATS) s.clear();

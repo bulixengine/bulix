@@ -209,6 +209,7 @@ Minecraft だけが描ける中身（`item:`・`entity:`・`player:` の画像�
 `HostTextures` で項目の中身として渡す。コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、
 後から重ねる形と違ってポップアップがアイテムを正しく隠す。共有コンテキストの同期は Minecraft 側のフェンスをコアが待つ（`waitForHost`）。
 画像・動画・キャンバス・流体・効果のアイコンの画素は `MinecraftMediaBridge`（`ImageProvider`）、書体は `WebFontManager.McFontResolver` が渡す。
+セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は、セッションごとの直列の仕事の列 `LogicLoop` を共有のワーカー（`ClientLogicThreads`。`enderframe-logic-N` 2 本）で動かし、論理の側の 1 フレーム（`SessionContext#tick`）が確定した `SessionFrame` だけを Minecraft の描画スレッドが描く。サーバーから届く変更・入力・テンプレート変数は論理のスレッドへ仕事として入れ、すぐ答えが要る問い（クリックの当たり・キーを使ったか）は確定したフレームから答える。論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）は `ClientLogicThreads#toGame`・`#fromGame` で Minecraft のスレッドへ戻し、Minecraft の書体の測りは Minecraft のスレッドで写した送り幅の表（`McGlyphAdvances`）を足す（M3f-9b）。
 編集中の欄のキャレットは論理の側の `SessionEditOverlay` が確定のときに、スタンドアロンと同じ計算（`TextFieldOverlay`）で組み、確定したフレーム（`SessionFrame#caret`）に添える。
 `title` のツールチップ（`SurfaceTooltip`）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。
 
