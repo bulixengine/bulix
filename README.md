@@ -69,7 +69,7 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 | **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
 | **`:core-vulkan`** | `enderframelib-core-vulkan` | Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`) | `:core`, `lwjgl-vulkan` |
 | **`:core-lwjgl`** | `enderframelib-core-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider`, GLFW `WindowHost` and `StandaloneViewer` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
-| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`. Needs `--enable-native-access=ALL-UNNAMED` | `:core` only (no LWJGL, no JNA, no bundled natives) |
+| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and a Win32 window host (software presentation; the `WindowHost` for `openWindow()` on Windows). Needs `--enable-native-access=ALL-UNNAMED` | `:core` only (no LWJGL, no JNA, no bundled natives) |
 | **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
@@ -224,7 +224,8 @@ EnderEngine.html(html).size(1024, 768).openWindow();
 
 ```bash
 ./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
-# With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled)
+# With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled).
+# On Windows this opens a Win32 window through FFM and draws on the CPU — no GLFW, no OpenGL LWJGL
 ./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 
@@ -370,7 +371,7 @@ core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, 
 core-gl/      (:core-gl) OpenGL 3.2+ Core renderer over the GL port GlApi (no native bindings)
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend
 core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider & StandaloneViewer
-core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (video/audio with the OS decoders)
+core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (video/audio with the OS decoders, Win32 window)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
 mod/          (:mod) Optional NeoForge mod for Minecraft 1.21.1 — one host of the engine (see mod/README.md):
                 src/.../api/      Mod-facing API (EnderFrameAPI, EnderFrameClientAPI, UIState, EnderScreenBlockEntity)

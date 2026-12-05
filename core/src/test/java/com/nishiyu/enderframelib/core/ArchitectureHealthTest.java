@@ -412,7 +412,7 @@ class ArchitectureHealthTest {
         out.add(main + "core/media/YuvToArgb.java");
         out.add(main + "core/media/MediaControls.java"); // M6i ⑤: 要素の再生の操作の表
         // M6i（単体アプリの動画）: 音の出口の口と 1 本の再生の音の流し方・JDK の音の出口・FFM で OS を呼ぶデスクトップのモジュール
-        for (String c : List.of("core/media/AudioSink", "core/media/VideoAudio", "common/JavaSoundSink")) out.add(main + c + ".java");
+        for (String c : List.of("core/media/AudioSink", "core/media/VideoAudio", "common/JavaSoundSink", "common/ViewerPage")) out.add(main + c + ".java");
         out.add("core-desktop/src/main/java/com/nishiyu/enderframelib/desktop");
         // M6c ③: GL の描画器を口 GlApi 越しに呼ぶ形にし、役割で分けた部品と、LWJGL のモジュールの口の実装・GLFW のコンテキスト
         for (String c : List.of("Gl", "GlApi", "GlPlatform", "GlSurface", "GlTexture", "GlProgram", "GlHostState", "GlRenderBackend")) {

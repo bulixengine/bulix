@@ -94,9 +94,9 @@ public final class EnderEngine {
 
     private static WindowHost windowHost() {
         for (WindowHost h : ServiceLoader.load(WindowHost.class, WindowHost.class.getClassLoader())) {
-            return h;
+            if (h.available()) return h;
         }
-        throw new IllegalStateException("窓の実装（WindowHost）がクラスパスにありません。core-lwjgl を足してください");
+        throw new IllegalStateException("窓の実装（WindowHost）がクラスパスにありません。core-desktop（Windows）か core-lwjgl を足してください");
     }
 
     public static final class Builder {

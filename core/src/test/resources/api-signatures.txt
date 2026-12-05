@@ -213,6 +213,7 @@ public abstract interface api.WebViewSurface extends java.lang.AutoCloseable
     public default void api.WebViewSurface.mouseButton(boolean)
 public abstract interface api.WindowHost
     public abstract void api.WindowHost.show(java.lang.String,int,int)
+    public default boolean api.WindowHost.available()
 public abstract @interface api.config.ConfigEntry extends java.lang.annotation.Annotation
     public abstract boolean api.config.ConfigEntry.colorPicker()
     public abstract boolean api.config.ConfigEntry.requiresRestart()

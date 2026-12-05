@@ -34,6 +34,18 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
 }
+// LWJGL のネイティブの分類（試験と単体ビューアの実行時だけ。公開物には混ぜない）
+def lwjglNatives = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
+    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
+    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
+}()
+// 窓のホストの試験は :core で文字を描く（書体の FreeType は LWJGL。M6b まで）
+dependencies {
+    ['lwjgl', 'lwjgl-freetype'].each { testRuntimeOnly "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -53,15 +65,10 @@ tasks.named('test', Test) {
     testLogging { showStandardStreams = true }
 }
 
-// 単体ビューア（GLFW の窓）で動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
-// 窓は M6c ② の Win32 のホストができるまで :core-lwjgl（LWJGL）のものを使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
-def lwjglNatives = {
-    def os = System.getProperty('os.name').toLowerCase()
-    def arch = System.getProperty('os.arch').toLowerCase()
-    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
-    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
-    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
-}()
+// 単体ビューアで動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
+// Windows は Win32 の窓（FFM。M6c ②）に CPU で描き、GLFW・GL の LWJGL を使わない（書体の FreeType だけは :core が LWJGL で読む。M6b）。
+// 他の OS は :core-lwjgl（GLFW の窓）を使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
+def viewerOnWindows = System.getProperty('os.name').toLowerCase().contains('win')
 configurations {
     viewerRuntime {
         canBeConsumed = false
@@ -70,15 +77,17 @@ configurations {
     }
 }
 dependencies {
-    viewerRuntime project(':core-lwjgl')
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-freetype'].each { viewerRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
+    if (!viewerOnWindows) viewerRuntime project(':core-lwjgl')
+    (viewerOnWindows ? ['lwjgl', 'lwjgl-freetype'] : ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-freetype']).each {
+        viewerRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}"
+    }
     viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
 tasks.register('runViewer', JavaExec) {
     group = 'application'
-    description = 'HTML を GLFW の窓に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
+    description = 'HTML を窓（Windows は Win32〈FFM〉・他は GLFW）に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
     classpath = sourceSets.main.runtimeClasspath + configurations.viewerRuntime
-    mainClass = 'com.nishiyu.enderframelib.common.StandaloneViewer'
+    mainClass = viewerOnWindows ? 'com.nishiyu.enderframelib.desktop.win32.Win32Viewer' : 'com.nishiyu.enderframelib.common.StandaloneViewer'
     workingDir = rootProject.projectDir
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }
