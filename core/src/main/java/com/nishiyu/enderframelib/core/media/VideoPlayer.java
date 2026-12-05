@@ -13,8 +13,8 @@ import java.util.concurrent.RejectedExecutionException;
  * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code common.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 M6e）、フレームを {@link Pixmap} に書く。
  *
  * <p>開く（取得と復号の準備）のと閉じるのは {@code executor} で行い、描画スレッドは {@link #update()} を呼んで新しいフレームを取り込む。
- * 流れへの呼び出しは全て 1 つのロックで直列にする（{@link VideoFeed} の約束）。開く前に受けた {@code loop} は
- * 覚えておき、開いたときに流れへ渡す。
+ * 流れへの呼び出しは全て 1 つのロックで直列にする（{@link VideoFeed} の約束）。開く前に受けた {@code loop}・一時停止・速さ・
+ * 位置の移動は覚えておき、開いたときに流れへ渡す。
  *
  * <p>音声は鳴らすホスト（MOD）が {@link #readAudio} で読む。鳴らさないホスト（単体の窓）は {@code drainAudio} にして、
  * 復号器が音声の空きを待って止まらないよう {@link #update()} が読み捨てる。
@@ -34,6 +34,10 @@ public final class VideoPlayer implements AutoCloseable {
     private boolean hasAudio;
     private boolean attributesApplied;
     private boolean looping;
+    private boolean paused;
+    private double speed = 1;
+    /** 開く前に頼まれた位置の移動（無ければ −1）と、最後に受けた移動の番号（{@link MediaControls} の頼みを 1 度だけ行う）。 */
+    private long pendingSeek = -1, seekSerial;
 
     private volatile int width;
     private volatile int height;
@@ -93,6 +97,10 @@ public final class VideoPlayer implements AutoCloseable {
     /** 開いた流れを持ち、覚えていた {@code loop} を渡す。ロックの中で呼ぶ。 */
     private void adopt(VideoFeed s) {
         s.setLoop(looping);
+        if (paused) s.setPaused(true);
+        if (speed != 1) s.setSpeed(speed);
+        if (pendingSeek >= 0) s.seek(pendingSeek);
+        pendingSeek = -1;
         int w = s.width(), h = s.height();
         hasAudio = s.hasAudio();
         boolean video = w > 0 && h > 0 && w <= Pixmap.MAX_DIMENSION && h <= Pixmap.MAX_DIMENSION;
@@ -164,6 +172,76 @@ public final class VideoPlayer implements AutoCloseable {
             attributesApplied = true;
             looping = loop;
             if (stream != null) stream.setLoop(loop);
+        }
+    }
+
+    /** 一時停止（{@link VideoFeed#setPaused}）。止めている間、ホストは渡した音の再生も止める。 */
+    public void setPaused(boolean p) {
+        synchronized (lock) {
+            if (paused == p) return;
+            paused = p;
+            if (stream != null) stream.setPaused(p);
+        }
+    }
+
+    public boolean isPaused() {
+        synchronized (lock) {
+            return paused;
+        }
+    }
+
+    /** 位置の移動（流れの頭からの µs）。ホストは前に渡された音を捨てる。 */
+    public void seek(long micros) {
+        synchronized (lock) {
+            if (stream != null) stream.seek(Math.max(0, micros));
+            else pendingSeek = Math.max(0, micros);
+        }
+    }
+
+    /** 再生の速さ（1 が等速）。 */
+    public void setSpeed(double s) {
+        synchronized (lock) {
+            if (speed == s) return;
+            speed = s;
+            if (stream != null) stream.setSpeed(s);
+        }
+    }
+
+    /**
+     * ページの側の操作（{@link MediaControls.Entry}）を写す。描く拍ごとに呼ぶ。位置の移動は番号が変わったときだけ行う。
+     *
+     * @return 位置を動かしたら true（ホストは前に渡された音を捨てる）
+     */
+    public boolean control(boolean pause, double rate, long serial, long seekMicros) {
+        setPaused(pause);
+        setSpeed(rate);
+        synchronized (lock) {
+            if (serial == seekSerial) return false;
+            seekSerial = serial;
+        }
+        seek(seekMicros);
+        return true;
+    }
+
+    /** 今の再生の位置（µs）。分からなければ −1。開く前に移動を頼まれていればその位置。 */
+    public long positionMicros() {
+        synchronized (lock) {
+            if (stream == null) return pendingSeek;
+            return stream.positionMicros();
+        }
+    }
+
+    /** 流れの長さ（µs）。分からなければ −1。 */
+    public long durationMicros() {
+        synchronized (lock) {
+            return stream == null ? -1 : stream.durationMicros();
+        }
+    }
+
+    /** 繰り返さずに終わりまで再生した。 */
+    public boolean isEnded() {
+        synchronized (lock) {
+            return stream != null && stream.isEnded();
         }
     }
 

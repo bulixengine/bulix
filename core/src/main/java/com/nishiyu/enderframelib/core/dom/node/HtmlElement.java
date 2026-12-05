@@ -486,4 +486,24 @@ public class HtmlElement extends HtmlNode implements Element {
     public void reset() {
         FormController.resetForm(this);
     }
+
+    // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態はビューの MediaControls） ----
+
+    @Override public void play() { MediaElementOps.play(this); }
+
+    @Override public void pause() { MediaElementOps.pause(this); }
+
+    @Override public boolean isPaused() { return MediaElementOps.isPaused(this); }
+
+    @Override public double getCurrentTime() { return MediaElementOps.currentTime(this); }
+
+    @Override public void setCurrentTime(double seconds) { MediaElementOps.setCurrentTime(this, seconds); }
+
+    @Override public double getDuration() { return MediaElementOps.duration(this); }
+
+    @Override public double getPlaybackRate() { return MediaElementOps.playbackRate(this); }
+
+    @Override public void setPlaybackRate(double rate) { MediaElementOps.setPlaybackRate(this, rate); }
+
+    @Override public boolean isEnded() { return MediaElementOps.isEnded(this); }
 }

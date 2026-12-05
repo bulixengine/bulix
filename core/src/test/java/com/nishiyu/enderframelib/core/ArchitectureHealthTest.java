@@ -410,6 +410,8 @@ class ArchitectureHealthTest {
         out.add(main + "core/media/demux");
         out.add(main + "core/media/os"); // M6i ③: OS のデコーダと口 NativeCall・同期の管
         out.add(main + "core/media/YuvToArgb.java");
+        out.add(main + "core/media/MediaControls.java"); // M6i ⑤: 要素の再生の操作の表
+        out.add(main + "core/dom/node/MediaElementOps.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
