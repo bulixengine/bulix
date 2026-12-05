@@ -9,7 +9,7 @@ showcase style | allocBytes=42393 drawn=600 elements=164 items=634 allocTol=8
 showcase scroll | allocBytes=704 drawn=0 elements=164 items=634
 showcase inherited | allocBytes=249076 drawn=600 elements=164 items=634
 showcase resizeexact | allocBytes=874039 drawn=600 elements=164 items=634
-showcase open | allocBytes=3404464 drawn=600 elements=164 items=634
+showcase open | allocBytes=3236000 drawn=600 elements=164 items=634
 large-list hover | allocBytes=25200 drawn=600 elements=506 items=2512
 large-list text | allocBytes=27881 drawn=600 elements=506 items=2512 allocTol=12
 large-list style | allocBytes=21776 drawn=600 elements=506 items=2512 allocTol=8
