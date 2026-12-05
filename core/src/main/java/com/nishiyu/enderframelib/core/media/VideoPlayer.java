@@ -1,36 +1,36 @@
 package com.nishiyu.enderframelib.core.media;
 
 import com.nishiyu.enderframelib.core.net.MediaUrls;
-import com.nishiyu.enderframelib.core.net.SafeHttpClient;
-import com.nishiyu.enderframelib.core.net.VideoStreamServer;
-import com.nishiyu.enderframelib.core.net.YtDlpResolver;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
-import com.sun.jna.WString;
 
-import java.io.File;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.Executor;
-import java.util.function.BooleanSupplier;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
- * {@code <video>} の再生（映像）。Minecraft・OpenGL・OpenAL に依存せず、フレームを {@link Pixmap} に書く。
+ * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code common.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 M6e）、フレームを {@link Pixmap} に書く。
  *
- * <p>初期化（リレーの登録とデコーダの起動）は {@code executor} 上で行い、描画スレッドは {@link #update()} を呼んで
- * 新しいフレームを取り込む。外部 URL はデコーダへ直接渡さず、{@link VideoStreamServer} の検証済みループバック経由にする。
- * 音声は再生しない（デコーダの音声バッファは、止まらないよう読み捨てる）。
+ * <p>開く（取得と復号の準備）のと閉じるのは {@code executor} で行い、描画スレッドは {@link #update()} を呼んで新しいフレームを取り込む。
+ * 流れへの呼び出しは全て 1 つのロックで直列にする（{@link VideoFeed} の約束）。開く前に受けた {@code loop} は
+ * 覚えておき、開いたときに流れへ渡す。
+ *
+ * <p>音声は鳴らすホスト（MOD）が {@link #readAudio} で読む。鳴らさないホスト（単体の窓）は {@code drainAudio} にして、
+ * 復号器が音声の空きを待って止まらないよう {@link #update()} が読み捨てる。
  */
 public final class VideoPlayer implements AutoCloseable {
 
-    private final NativeVideoApi api;
-    private final String url;
-    private final Object lock = new Object();
-    private final ByteBuffer audioDrain = ByteBuffer.allocateDirect(16384).order(ByteOrder.nativeOrder());
+    private static final int DRAIN_BYTES = 16384;
 
-    private long handle;
-    private Runnable relay; // リレーを閉じる処理
-    private ByteBuffer pixels;
+    private final String url;
+    private final boolean drainAudio;
+    private final Executor executor;
+    private final Object lock = new Object();
+
+    private VideoFeed stream;
     private Pixmap frame;
+    private ByteBuffer drain;
     private boolean hasAudio;
     private boolean attributesApplied;
     private boolean looping;
@@ -42,90 +42,67 @@ public final class VideoPlayer implements AutoCloseable {
     private volatile boolean closed;
 
     /**
-     * @param ytDlpEnabled 呼ぶたびに読む YouTube（yt-dlp）の許可
-     * @param ytDlpDir     yt-dlp の置き場
-     * @param executor     初期化を走らせる先（ネットワーク I/O を含むので描画スレッドでは呼ばない）
+     * @param drainAudio 音声を鳴らさず {@link #update()} で読み捨てるか
+     * @param executor   開く・閉じる仕事を走らせる先（ネットワークの I/O を含むので描画スレッドでも論理のスレッドでもない所）
      */
-    public VideoPlayer(NativeVideoApi api, SafeHttpClient http, String url, long maxBytes,
-                       BooleanSupplier ytDlpEnabled, File ytDlpDir, Executor executor) {
-        this.api = api;
+    public VideoPlayer(VideoSource decoder, String url, boolean drainAudio, Executor executor) {
         this.url = url;
-        if (api == null) {
+        this.drainAudio = drainAudio;
+        this.executor = executor;
+        if (decoder == null || !decoder.supported()) {
             failed = true;
             return;
         }
-        executor.execute(() -> init(http, maxBytes, ytDlpEnabled, ytDlpDir));
+        executor.execute(() -> open(decoder));
     }
 
-    private void init(SafeHttpClient http, long maxBytes, BooleanSupplier ytDlpEnabled, File ytDlpDir) {
-        Runnable rel = null;
-        long h = 0L;
+    /** 復号器へ渡す形: 末尾の {@code @…}（同じ動画を別々に流すための印）を外し、共有の URL を直接の取得の URL にする。 */
+    static String target(String url) {
+        int at = url.lastIndexOf('@');
+        return MediaUrls.convertToDirectLink(at == -1 ? url : url.substring(0, at));
+    }
+
+    private void open(VideoSource decoder) {
+        VideoFeed s;
         try {
-            String target = url;
-            int at = target.lastIndexOf('@');
-            if (at != -1) target = target.substring(0, at);
-            target = MediaUrls.convertToDirectLink(target);
-            String stream = MediaUrls.isYouTubeUrl(target)
-                    ? YtDlpResolver.resolve(target, http::isUrlAllowed, ytDlpDir, http, ytDlpEnabled)
-                    : target;
-            if (stream == null || stream.isBlank()) {
-                failed = true;
-                return;
-            }
-            var handle0 = VideoStreamServer.register(http, stream, maxBytes);
-            rel = handle0::close;
-            synchronized (lock) {
-                if (closed) {
-                    rel.run();
+            s = decoder.open(target(url));
+        } catch (IOException | RuntimeException | LinkageError e) {
+            s = null; // 取得・復号の失敗（ネイティブの復号器が読めないことを含む）は開けなかったのと同じ
+        }
+        if (s == null) {
+            failed = true;
+            return;
+        }
+        synchronized (lock) {
+            if (!closed) {
+                try {
+                    adopt(s);
                     return;
-                }
-                relay = rel;
-            }
-            // initVideo はネットワーク I/O を含むので、ロックを持ったまま呼ばない
-            api.setVideoProxyPort(VideoStreamServer.port());
-            h = api.initVideo(new WString(handle0.loopbackUrl()));
-            synchronized (lock) {
-                if (closed || h == 0L) {
-                    if (h != 0L) api.closeVideo(h);
-                    relay = null;
-                    rel.run();
-                    if (!closed) failed = true;
-                    return;
-                }
-                handle = h;
-                api.setVideoLoop(h, looping ? 1 : 0);
-                int w = api.getVideoWidth(h), ht = api.getVideoHeight(h);
-                hasAudio = api.hasAudio(h) == 1;
-                if (w > 0 && ht > 0 && w <= Pixmap.MAX_DIMENSION && ht <= Pixmap.MAX_DIMENSION) {
-                    pixels = ByteBuffer.allocateDirect(w * ht * 4).order(ByteOrder.nativeOrder());
-                    frame = new Pixmap(w, ht);
-                    width = w;
-                    height = ht;
-                    initialized = true;
-                } else if (!hasAudio) {
+                } catch (RuntimeException e) {
                     failed = true;
                 }
             }
-        } catch (Throwable t) {
-            failed = true;
-            synchronized (lock) {
-                if (handle != 0L) {
-                    api.closeVideo(handle);
-                    handle = 0L;
-                } else if (h != 0L) {
-                    api.closeVideo(h);
-                }
-                if (relay != null) relay.run();
-                else if (rel != null) rel.run();
-                relay = null;
-            }
+        }
+        s.close(); // 開いている間に閉じられた・寸法を読めなかった
+    }
+
+    /** 開いた流れを持ち、覚えていた {@code loop} を渡す。ロックの中で呼ぶ。 */
+    private void adopt(VideoFeed s) {
+        s.setLoop(looping);
+        int w = s.width(), h = s.height();
+        hasAudio = s.hasAudio();
+        boolean video = w > 0 && h > 0 && w <= Pixmap.MAX_DIMENSION && h <= Pixmap.MAX_DIMENSION;
+        if (!video && !hasAudio) throw new IllegalStateException("映像も音声も無い動画: " + w + "x" + h);
+        stream = s;
+        if (video) {
+            frame = new Pixmap(w, h);
+            width = w;
+            height = h;
+            initialized = true;
         }
     }
 
-    public String url() {
-        return url;
-    }
-
+    /** 映像の寸法が分かり、フレームを描ける。 */
     public boolean isInitialized() {
         return initialized;
     }
@@ -138,6 +115,13 @@ public final class VideoPlayer implements AutoCloseable {
         return closed;
     }
 
+    /** 開いて、映像か音声を持つ（音声だけの動画を含む）。 */
+    public boolean isOpen() {
+        synchronized (lock) {
+            return stream != null;
+        }
+    }
+
     public int width() {
         return width;
     }
@@ -146,89 +130,85 @@ public final class VideoPlayer implements AutoCloseable {
         return height;
     }
 
-    /** HTML の {@code loop}。変わったときだけデコーダへ伝える。 */
+    public boolean hasAudio() {
+        synchronized (lock) {
+            return stream != null && hasAudio;
+        }
+    }
+
+    public int audioSampleRate() {
+        synchronized (lock) {
+            return stream != null && hasAudio ? stream.audioSampleRate() : 0;
+        }
+    }
+
+    public int audioChannels() {
+        synchronized (lock) {
+            return stream != null && hasAudio ? stream.audioChannels() : 0;
+        }
+    }
+
+    /** HTML の {@code loop}。変わったときだけ流れへ伝える（毎フレーム呼ばれる）。 */
     public void applyAttributes(boolean loop) {
         synchronized (lock) {
             if (attributesApplied && looping == loop) return;
             attributesApplied = true;
             looping = loop;
-            if (handle != 0L) api.setVideoLoop(handle, loop ? 1 : 0);
+            if (stream != null) stream.setLoop(loop);
         }
     }
 
-    public void setPaused(boolean paused) {
+    /** 音声を読む（{@link VideoFeed#readAudio} と同じ形）。開いていなければ 0。 */
+    public int readAudio(ByteBuffer dst, int maxBytes) {
         synchronized (lock) {
-            if (handle != 0L) api.setVideoPaused(handle, paused ? 1 : 0);
+            return stream != null && hasAudio ? stream.readAudio(dst, maxBytes) : 0;
         }
     }
 
-    public double currentTime() {
+    /** 溜まった音声を捨てる。 */
+    public void clearAudio() {
         synchronized (lock) {
-            return handle != 0L ? Math.max(0.0, api.getVideoPosition(handle)) : 0.0;
-        }
-    }
-
-    public double duration() {
-        synchronized (lock) {
-            return handle != 0L ? Math.max(0.0, api.getVideoDuration(handle)) : 0.0;
-        }
-    }
-
-    public void seekTo(double seconds) {
-        synchronized (lock) {
-            if (handle == 0L) return;
-            double d = api.getVideoDuration(handle);
-            double t = Math.max(0.0, seconds);
-            api.seekVideo(handle, d > 0.0 ? Math.min(t, d) : t);
+            if (stream != null && hasAudio) stream.clearAudio();
         }
     }
 
     /**
      * 新しいフレームが届いていれば取り込む。描画スレッドから毎フレーム呼ぶ。
      *
-     * @return 表示用の画素（使い回し。更新したときは {@code markChanged()} 済み）。まだ映像が無ければ null
+     * @return 表示用の画素（使い回し。書き換えたときは {@code markChanged()} 済み）。まだ映像が無ければ null
      */
     public Pixmap update() {
         synchronized (lock) {
-            if (closed || failed || handle == 0L) return null;
-            if (hasAudio) {
-                // 音声は鳴らさないが、デコーダが音声バッファの空きを待って止まらないよう読み捨てる
+            if (closed || stream == null) return null;
+            if (drainAudio && hasAudio) {
+                if (drain == null) drain = ByteBuffer.allocateDirect(DRAIN_BYTES).order(ByteOrder.nativeOrder());
+                // 音声は鳴らさないが、復号器が音声の空きを待って止まらないよう読み捨てる
                 while (true) {
-                    audioDrain.clear();
-                    if (api.fetchAudioData(handle, audioDrain, audioDrain.capacity()) <= 0) break;
+                    drain.clear();
+                    if (stream.readAudio(drain, DRAIN_BYTES) <= 0) break;
                 }
             }
             if (!initialized) return null;
-            pixels.clear();
-            if (api.copyNewVideoFrame(handle, pixels) == 1) {
-                int[] dst = frame.pixels();
-                for (int i = 0, n = width * height; i < n; i++) {
-                    int o = i * 4;
-                    // RGBA のバイト列 → 不透明の ARGB（動画は不透明）
-                    dst[i] = 0xFF000000 | ((pixels.get(o) & 0xFF) << 16) | ((pixels.get(o + 1) & 0xFF) << 8) | (pixels.get(o + 2) & 0xFF);
-                }
-                frame.markChanged();
-            }
+            if (stream.readFrame(frame.pixels())) frame.markChanged();
             return frame;
         }
     }
 
+    /** 閉じる。流れは {@code executor} で閉じる（復号器の後始末が描画スレッドを止めない）。何度呼んでもよい。 */
     @Override
     public void close() {
-        long h;
-        Runnable rel;
+        VideoFeed s;
         synchronized (lock) {
             if (closed) return;
             closed = true;
-            h = handle;
-            handle = 0L;
-            rel = relay;
-            relay = null;
+            s = stream;
+            stream = null;
         }
+        if (s == null) return;
         try {
-            if (h != 0L) api.closeVideo(h);
-        } finally {
-            if (rel != null) rel.run();
+            executor.execute(s::close);
+        } catch (RejectedExecutionException e) {
+            s.close(); // 実行器が止まっていれば、ここで閉じる
         }
     }
 }

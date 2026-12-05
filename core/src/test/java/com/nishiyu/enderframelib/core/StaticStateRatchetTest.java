@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 class StaticStateRatchetTest {
 
     /** 表の行数の上限（M4-2b の実測。減ったら下げる。増やすなら、本当にプロセス共有の状態が要るかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 116;
+    static final int MAX_CLASSIFIED = 106;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");

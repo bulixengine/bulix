@@ -11,7 +11,7 @@ import java.util.function.Function;
  * 画像としての SVG（{@code <img src="*.svg">}・{@code background-image: url(*.svg)}）の取得元。
  * {@code data:} は同期、リソース（{@code ns:path/icon.svg}）は 文脈（{@code HostServices.svgResourceReader}）の読み手から初回に同期で読んで覚え、
  * {@code http(s)} は 文脈（{@code HostServices.svgHttpSource}）の非同期な取得元に任せる（届くまでは null）。
- * Minecraft の ResourceManager や WebMediaManager への依存を持たないので、窓でもそのまま使える。
+ * Minecraft の ResourceManager や WebImages への依存を持たないので、窓でもそのまま使える。
  */
 public final class SvgSources {
 

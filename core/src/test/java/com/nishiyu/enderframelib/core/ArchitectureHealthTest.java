@@ -49,13 +49,12 @@ class ArchitectureHealthTest {
      * なったら落ちる（一覧から外す）。
      */
     static final Map<String, String> OVER_1000_ASSIGNED = Map.of(
-            "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/WebMediaManager.java", "M6e",
             "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 34;
+    static final int MAX_VOLATILE_STATIC = 33; // M6e: 動画の DLL の読み込みの印を MOD へ移して 34 → 33
     static final int MAX_THREAD_LOCAL_STATIC = 3;
-    static final int MAX_ATOMIC_STATIC = 5;
+    static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
     /** MOD のパッケージの循環の数（M4-6a で 0。以前は api・client・server の 3 組を凍結していた）。 */
     static final int MAX_MOD_SCC = 0;
@@ -176,7 +175,7 @@ class ArchitectureHealthTest {
         Path coreMain = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib");
         StaticCounts c = countGlobalMutableStatics(coreMain);
         System.out.println("STATICS " + c);
-        assertTrue(c.volatileFields() >= 20 && c.atomics() >= 5, "検出器が壊れている: " + c);
+        assertTrue(c.volatileFields() >= 20 && c.atomics() >= 2, "検出器が壊れている: " + c);
         assertTrue(c.volatileFields() <= MAX_VOLATILE_STATIC,
                 "static volatile が増加: " + c.volatileFields() + " > " + MAX_VOLATILE_STATIC);
         assertTrue(c.threadLocals() <= MAX_THREAD_LOCAL_STATIC,
@@ -402,6 +401,11 @@ class ArchitectureHealthTest {
         // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
         out.add(main + "core/net/DataUri.java");
         out.add(main + "core/paint/resource/LocalFiles.java");
+        // M6e: 動画の復号の口（公開 SPI・内側の口・写す橋）と、口の無い環境の画
+        for (String c : List.of("api/spi/VideoDecoder", "api/spi/VideoStream", "core/media/VideoSource", "core/media/VideoFeed",
+                "core/media/VideoPlayer", "core/paint/resource/VideoPlaceholder", "common/VideoDecoderBridge")) {
+            out.add(main + c + ".java");
+        }
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
             out.add(main + "core/text/" + c + ".java");
@@ -520,6 +524,52 @@ class ArchitectureHealthTest {
             if (m.find()) bad.add(base.relativize(f).toString().replace('\\', '/') + ": " + m.group(1));
         }
         return bad;
+    }
+
+    /**
+     * M6e・M6g ⑦: エンジンのモジュール（{@code :mod} を除く）は、ネイティブの橋（JNA）・外部のプログラムの起動・
+     * ローカルの HTTP サーバーを持たない。動画の DLL・ループバックの中継・yt-dlp は MOD の実装（{@code client.media}）だけにあり、
+     * エンジンは復号の口 {@code api.spi.VideoDecoder} だけを読む（計画書 §3.8 M6e）。注釈と文字列は数えない。
+     */
+    static final Pattern NATIVE_BRIDGE_OR_PROCESS = Pattern.compile(
+            "\\bcom\\s*\\.\\s*sun\\s*\\.\\s*(jna|net\\s*\\.\\s*httpserver)\\b|\\bProcessBuilder\\b|\\bRuntime\\s*\\.\\s*getRuntime\\s*\\(\\s*\\)\\s*\\.\\s*exec\\b");
+
+    static List<String> nativeBridgeOrProcessUses(Path base) throws IOException {
+        List<String> bad = new ArrayList<>();
+        if (!Files.isDirectory(base)) return bad;
+        for (Path f : RatchetSupport.javaFiles(base)) {
+            Matcher m = NATIVE_BRIDGE_OR_PROCESS.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+            if (m.find()) bad.add(base.relativize(f).toString().replace('\\', '/') + ": " + m.group());
+        }
+        return bad;
+    }
+
+    @Test
+    void engineModulesHaveNoNativeBridgeProcessesOrHttpServer() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            if (root.startsWith("mod/")) continue;
+            bad.addAll(nativeBridgeOrProcessUses(repoRoot().resolve(root)));
+        }
+        assertEquals(List.of(), bad, ":core 系に JNA・ProcessBuilder・Runtime.exec・jdk.httpserver が戻った（動画の DLL・中継・yt-dlp は MOD の実装だけ。M6e）");
+    }
+
+    @Test
+    void nativeBridgeGuardCatchesEachForm() throws IOException {
+        Path dir = Files.createTempDirectory("m6e-guard");
+        try {
+            Files.writeString(dir.resolve("A.java"), "import com.sun.jna.Native; class A {}");
+            Files.writeString(dir.resolve("B.java"), "class B { void f() throws Exception { new ProcessBuilder(\"x\").start(); } }");
+            Files.writeString(dir.resolve("C.java"), "class C { void f() throws Exception { Runtime.getRuntime().exec(\"x\"); } }");
+            Files.writeString(dir.resolve("D.java"), "import com.sun.net.httpserver.HttpServer; class D {}");
+            Files.writeString(dir.resolve("E.java"), "/** com.sun.jna は MOD だけ */ class E { String s = \"ProcessBuilder\"; }");
+            List<String> found = nativeBridgeOrProcessUses(dir);
+            assertEquals(4, found.size(), found.toString());
+            assertTrue(found.stream().noneMatch(f -> f.startsWith("E.java")), "注釈と文字列は数えない");
+        } finally {
+            for (Path f : RatchetSupport.javaFiles(dir)) Files.delete(f);
+            Files.delete(dir);
+        }
     }
 
     @Test

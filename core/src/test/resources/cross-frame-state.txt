@@ -46,6 +46,7 @@ core/text/font/LoadedFace#lastUseNanos | NONE | 使った時刻（使われな�
 core/paint/scene/SceneEmitter#prevScene,prevVw,prevVh | CARRY | 前のシーンと窓の大きさ | 窓の大きさが同じなら、鍵（§2.3）の同じ層とチャンクを前のシーンから使い回す | RealDocumentFramesTest#incrementalMatchesFullRebuildEveryFrame, BoundedModelCheckTest#memoizedPaintEqualsFreshPaintForEveryShortSequence
 core/paint/scene/PrevLayers | NONE | parent skip map chunk at ordered | 1 回の組み立ての間だけ（前のシーンは SceneEmitter#prevScene が持つ） | -
 core/paint/scene/DrawOpsBuilder#lastMeta,lastHints,lastMetaIdx | NONE | 1 つの層の組み立ての間だけ | - | -
+core/paint/resource/VideoPlaceholder#last | RESOURCE | 最後に描いた「再生できない」の画（M6e） | 描く大きさ（幅と高さ。画は大きさだけで決まる） | VideoWindowTest#placeholderDrawsTheBackgroundAtAnySize
 #
 # ---- 描き直す範囲（M3e-7） ----
 core/paint/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシーン・動的な値・スクロール量 | 今のシーンと対にして変わった層・チャンクの範囲を求める（同じ実体のチャンクは下りずに飛ばす）。描いたら今の値に替える | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame

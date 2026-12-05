@@ -27,11 +27,6 @@ core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で�
 core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの Stats は synchronized
 core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
-core/media/NativeVideoApi.java#instance | LOCKED | shared が synchronized
-core/media/NativeVideoApi.java#tried | LOCKED | shared が synchronized
-core/net/VideoStreamServer.java#server | LOCKED | ensureStarted が synchronized
-core/net/YtDlpProvisioner.java#lastFailureAt | LOCKED | synchronized (LOCK) の中でだけ読み書き
-core/net/YtDlpProvisioner.java#lastFailureTarget | LOCKED | synchronized (LOCK) の中でだけ読み書き
 core/paint/AlphaMask.java#CACHE | LOCKED | アクセスするメソッドが synchronized
 core/paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
@@ -93,11 +88,6 @@ core/layout/LayoutTaskPool.java#CALLER_IN_TASK | THREAD_SCOPE | 並列区間で�
 core/layout/LayoutTaskPool.java#PARALLEL_DISPATCHES | DIAGNOSTIC | 並列に配った回数（計測用）
 core/layout/LayoutTaskPool.java#pool | PROCESS_RESOURCE | レイアウトのワーカーのスレッドの池（プロセスに 1 つ。数は setWorkerThreads）
 core/layout/LayoutTaskPool.java#scopeCapture | CONTEXT_SEAM | EngineContext が 1 回だけ結ぶ、ワーカーへ呼び出し側の文脈を運ぶ口
-core/net/VideoStreamServer.java#HANDLES | PROCESS_RESOURCE | 動画をローカルで配る HTTP サーバーの配信中の一覧（サーバーはプロセスに 1 つ）
-core/net/VideoStreamServer.java#THREAD_COUNTER | PROCESS_RESOURCE | 配信のスレッドの名前の通し番号
-core/net/VideoStreamServer.java#port | PROCESS_RESOURCE | 配信のサーバーのポート（ensureStarted が synchronized で 1 回決める）
-core/net/YtDlpResolver.java#CACHE | PURE_MEMO | 動画の URL → 実体の URL（期限つき。外部のプログラムを呼ぶ費用を省く）
-core/net/YtDlpResolver.java#THREADS | PROCESS_RESOURCE | 外部のプログラムを待つスレッドの名前の通し番号
 core/paint/BoxAnimation.java#SHORTHAND_TRANSITION_CACHE | PURE_MEMO | transition の値 → 解析結果。上限 TRANSITION_CACHE_LIMIT を超えたら足さない
 core/paint/BoxDecorations.java#POSITION_CACHE | PURE_MEMO | background-position の値 → 解析結果。512 件を超えたら足さない
 core/paint/BoxDecorations.java#REPEAT_CACHE | PURE_MEMO | background-repeat の値 → 解析結果。256 件を超えたら足さない

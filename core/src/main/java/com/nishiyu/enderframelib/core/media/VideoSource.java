@@ -1,0 +1,31 @@
+package com.nishiyu.enderframelib.core.media;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+
+/**
+ * エンジンの内側の動画の復号の口（計画書 §3.8 M6e）。{@code core} は公開 SPI（{@code api.spi.VideoDecoder}）を知らないので、
+ * ホストの実装は {@code common.VideoDecoderBridge} がこの形へ写す（A9 と同じ層の向き）。
+ */
+public interface VideoSource {
+
+    /** 動画を再生できない環境（既定）。{@code <video>} には「再生できない」の画を描く。 */
+    VideoSource NONE = new VideoSource() {
+        @Override
+        public VideoFeed open(String src) {
+            return null;
+        }
+
+        @Override
+        public boolean supported() {
+            return false;
+        }
+    };
+
+    /** {@code src}（{@code http(s)://} だけ）を開く。ネットワークの I/O を含むので、描画と論理のスレッドの外で呼ぶ。開けなければ null。 */
+    @Nullable VideoFeed open(String src) throws IOException;
+
+    /** この環境で動画を再生できるか。 */
+    boolean supported();
+}

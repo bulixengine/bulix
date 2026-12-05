@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.net;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 /** 画像・動画の URL の判定と正規化（Minecraft に依存しないブラウザ共通の規則）。 */
 public final class MediaUrls {
@@ -25,17 +24,18 @@ public final class MediaUrls {
         }
     }
 
-    public static boolean isYouTubeUrl(String url) {
-        try {
-            URI uri = URI.create(url);
-            String host = uri.getHost();
-            if (host == null) return false;
-            host = host.toLowerCase(Locale.ROOT);
-            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
-            return host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("youtu.be");
-        } catch (Exception e) {
-            return false;
-        }
+    /**
+     * 名前から GIF と見込めるか（{@code <video>} の GIF は復号の口を通らず、エンジンが純 Java で動かす。動画を丸ごと取得して
+     * GIF か調べないため、{@code data:image/gif} か、問い合わせと断片を除いた道が {@code .gif} で終わるかで決める）。
+     */
+    public static boolean mayBeGif(String src) {
+        if (src.startsWith("data:")) return src.regionMatches(true, 0, "data:image/gif", 0, 14);
+        int end = src.length();
+        int cut = src.indexOf('?');
+        if (cut >= 0) end = cut;
+        cut = src.indexOf('#');
+        if (cut >= 0 && cut < end) end = cut;
+        return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
     }
 
     /** Google Drive の共有リンクを直接ダウンロードの URL にする。それ以外はそのまま。 */

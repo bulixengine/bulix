@@ -315,8 +315,11 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
 - **PubSub のチャンネルは ACL を通る。** `EnderFrameAPI.addSubscriptionCheck`
   で登録された検査はすべて通過しなければならない。
 - 外部プロセスの起動（`yt-dlp` の実行）と、公式 GitHub リリースからの自動配置
-  （`SHA2-256SUMS` による SHA-256 検証）は `YtDlpProvisioner` / `WebMediaManager` の 1 箇所だけ。
+  （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。
+- **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
+  `api.spi.VideoDecoder` で渡し、同梱の `lunex_video.dll`・ループバックの中継・yt-dlp は MOD の実装だけにある
+  （`ArchitectureHealthTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
 
 ---
 

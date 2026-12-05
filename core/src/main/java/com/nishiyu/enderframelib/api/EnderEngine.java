@@ -105,6 +105,7 @@ public final class EnderEngine {
         private ImageSource images;
         private boolean webImages;
         private java.nio.file.Path localImages;
+        private com.nishiyu.enderframelib.api.spi.VideoDecoder videoDecoder = com.nishiyu.enderframelib.api.spi.VideoDecoder.UNSUPPORTED;
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
         private java.util.function.Function<String, String> i18n;
@@ -228,6 +229,16 @@ public final class EnderEngine {
         }
 
         /**
+         * {@code <video>} の復号の口を渡す（{@link #webImages} のときに {@code http(s)://} の動画を開く）。既定は
+         * {@link com.nishiyu.enderframelib.api.spi.VideoDecoder#UNSUPPORTED} で、要素に「この環境では再生できない」と描く。
+         * GIF はこの口を通らず、エンジンが全ての環境で動かす。
+         */
+        public Builder videoDecoder(com.nishiyu.enderframelib.api.spi.VideoDecoder decoder) {
+            this.videoDecoder = Objects.requireNonNull(decoder, "decoder");
+            return this;
+        }
+
+        /**
          * 翻訳（{@code {{i18n:key}}} など）の解決を差し込む。既定はキーをそのまま返す。
          * 現状は同じ JVM の全ての面に効く（面ごとの文脈は A13 で分ける）。
          */
@@ -261,7 +272,7 @@ public final class EnderEngine {
         /** 面を作ってマウントする。 */
         public WebViewSurface build() {
             return platform().create(new EnginePlatform.Spec(html, width, height, dpr, clearColor, target, sink,
-                    java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, gpuApi, hostGpu, i18n, resources, manualTime));
+                    java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, videoDecoder, gpuApi, hostGpu, i18n, resources, manualTime));
         }
 
         /** GLFW の窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。 */

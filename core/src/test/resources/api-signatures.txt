@@ -25,6 +25,7 @@ public static final class api.EnderEngine$Builder
     public api.EnderEngine$Builder api.EnderEngine$Builder.size(int,int)
     public api.EnderEngine$Builder api.EnderEngine$Builder.systemFonts(boolean)
     public api.EnderEngine$Builder api.EnderEngine$Builder.target(api.EnderEngine$Target)
+    public api.EnderEngine$Builder api.EnderEngine$Builder.videoDecoder(api.spi.VideoDecoder)
     public api.EnderEngine$Builder api.EnderEngine$Builder.webImages(boolean)
     public api.WebViewSurface api.EnderEngine$Builder.build()
     public void api.EnderEngine$Builder.openWindow()
@@ -44,11 +45,12 @@ public static final record api.EnginePlatform$Spec
     public boolean api.EnginePlatform$Spec.systemFonts()
     public boolean api.EnginePlatform$Spec.webImages()
     public api.EnderEngine$Target api.EnginePlatform$Spec.target()
-    public api.EnginePlatform$Spec(java.lang.String,int,int,float,int,api.EnderEngine$Target,api.PixelSink,java.util.List<api.SurfaceFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean)
+    public api.EnginePlatform$Spec(java.lang.String,int,int,float,int,api.EnderEngine$Target,api.PixelSink,java.util.List<api.SurfaceFont>,boolean,api.ImageSource,boolean,java.nio.file.Path,api.spi.VideoDecoder,api.GpuApi,api.HostGpu,java.util.function.Function<java.lang.String, java.lang.String>,java.util.function.Function<java.lang.String, java.lang.String>,boolean)
     public api.GpuApi api.EnginePlatform$Spec.gpuApi()
     public api.HostGpu api.EnginePlatform$Spec.hostGpu()
     public api.ImageSource api.EnginePlatform$Spec.images()
     public api.PixelSink api.EnginePlatform$Spec.sink()
+    public api.spi.VideoDecoder api.EnginePlatform$Spec.videoDecoder()
     public final boolean api.EnginePlatform$Spec.equals(java.lang.Object)
     public final int api.EnginePlatform$Spec.hashCode()
     public final java.lang.String api.EnginePlatform$Spec.toString()
@@ -865,6 +867,21 @@ public final enum api.spi.ReplacedKind
 public abstract interface api.spi.TagTemplate
     public abstract java.lang.String api.spi.TagTemplate.expand(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
     public static java.lang.String api.spi.TagTemplate.escape(java.lang.String)
+public abstract interface api.spi.VideoDecoder
+    public abstract api.spi.VideoStream api.spi.VideoDecoder.open(java.lang.String) throws java.io.IOException
+    public default boolean api.spi.VideoDecoder.supported()
+    public static final api.spi.VideoDecoder api.spi.VideoDecoder.UNSUPPORTED
+public abstract interface api.spi.VideoStream extends java.lang.AutoCloseable
+    public abstract boolean api.spi.VideoStream.readFrame(int[])
+    public abstract int api.spi.VideoStream.height()
+    public abstract int api.spi.VideoStream.width()
+    public abstract void api.spi.VideoStream.close()
+    public default boolean api.spi.VideoStream.hasAudio()
+    public default int api.spi.VideoStream.audioChannels()
+    public default int api.spi.VideoStream.audioSampleRate()
+    public default int api.spi.VideoStream.readAudio(java.nio.ByteBuffer,int)
+    public default void api.spi.VideoStream.clearAudio()
+    public default void api.spi.VideoStream.setLoop(boolean)
 public final class api.testing.InputScript
     public api.testing.InputScript api.testing.InputScript.click(long,double,double)
     public api.testing.InputScript api.testing.InputScript.key(long,int,int)
