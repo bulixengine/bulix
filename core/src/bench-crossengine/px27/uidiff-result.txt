@@ -1,0 +1,40 @@
+RESULT {"variant":"base","runs":20,"anyLayer":0,"pixels":0,"distinctReports":1,"msMedian":1069,"summary":""}
+RESULT {"variant":"layout","runs":5,"anyLayer":5,"pixels":5,"distinctReports":1,"msMedian":1132,"summary":"STYLE@0ms×51 GEOMETRY@0ms×51 PIXELS@0ms×51"}
+REPORT layout
+UI の前後の比較（51 標本: 0〜2500 ms・50 ms おき）
+- DOM の形と文字: 違いなし
+- 計算済みスタイル: 51 標本で違う。最初は 0 ms:
+    #card top: 40px → 44px
+- 位置と大きさ: 51 標本で違う。最初は 0 ms:
+    #card (40, 40, 200×120) → (40, 44, 200×120)
+- 画素: 51 標本で違う。最初は 0 ms:
+    1,600 画素（x 40〜239・y 40〜163）
+RESULT {"variant":"motion","runs":5,"anyLayer":5,"pixels":5,"distinctReports":1,"msMedian":1010,"summary":"STYLE@0ms×51 GEOMETRY@250ms×26 PIXELS@250ms×26"}
+REPORT motion
+UI の前後の比較（51 標本: 0〜2500 ms・50 ms おき）
+- DOM の形と文字: 違いなし
+- 計算済みスタイル: 51 標本で違う。最初は 0 ms:
+    #card transition-duration: 0.3s, 0.3s → 0.8s, 0.8s
+    #card transition-timing-function: ease, ease → linear, linear
+- 位置と大きさ: 26 標本で違う。最初は 250 ms（直前の入力: 200 ms move(140,100)）:
+    #card (36.10, 36.59, 207.80×126.82) → (38.58, 38.76, 202.84×122.47)
+- 画素: 26 標本で違う。最初は 250 ms（直前の入力: 200 ms move(140,100)）:
+    25,752 画素（x 36〜243・y 36〜163）
+RESULT {"variant":"text","runs":5,"anyLayer":5,"pixels":5,"distinctReports":1,"msMedian":996,"summary":"DOM@0ms×51 PIXELS@0ms×51"}
+REPORT text
+UI の前後の比較（51 標本: 0〜2500 ms・50 ms おき）
+- DOM の形と文字: 51 標本で違う。最初は 0 ms:
+    #btn の文字: "Save" → "Store"
+- 計算済みスタイル: 違いなし
+- 位置と大きさ: 違いなし
+- 画素: 51 標本で違う。最初は 0 ms:
+    245 画素（x 74〜108・y 223〜232）
+RESULT {"variant":"refactor","runs":5,"anyLayer":5,"pixels":0,"distinctReports":1,"msMedian":1017,"summary":"STYLE@0ms×51"}
+REPORT refactor
+UI の前後の比較（51 標本: 0〜2500 ms・50 ms おき）
+- DOM の形と文字: 違いなし
+- 計算済みスタイル: 51 標本で違う。最初は 0 ms:
+    #btn left: 40px → 0px
+    #btn margin-left: 0px → 40px
+- 位置と大きさ: 違いなし
+- 画素: 違いなし
