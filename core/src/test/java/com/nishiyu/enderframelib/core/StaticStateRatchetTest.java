@@ -9,12 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -47,15 +43,6 @@ class StaticStateRatchetTest {
     /** 表の行数の上限（M4-2b の実測。減ったら下げる。増やすなら、本当にプロセス共有の状態が要るかを先に考える）。 */
     static final int MAX_CLASSIFIED = 116;
 
-    private static final Pattern STATIC_FIELD = Pattern.compile("^\\s*(?:(?:private|public|protected)\\s+)?static\\s+(.*)$");
-    private static final Pattern TYPE_DECL = Pattern.compile("^(final\\s+|abstract\\s+|sealed\\s+)?(class|interface|enum|record)\\b.*");
-    private static final Pattern SAFE_TYPE = Pattern.compile("\\b(volatile|ThreadLocal|ConcurrentHashMap|ConcurrentLinkedQueue|ConcurrentLinkedDeque|ConcurrentMap"
-            + "|AtomicInteger|AtomicLong|AtomicReference|AtomicBoolean|AtomicIntegerArray|AtomicLongArray|LongAdder|CopyOnWriteArrayList|CopyOnWriteArraySet)\\b");
-    private static final Pattern SAFE_INIT = Pattern.compile("synchronizedMap|synchronizedList|synchronizedSet|ConcurrentHashMap|ConcurrentLinkedQueue|ThreadLocal|CopyOnWrite");
-    private static final Pattern MUTABLE_TYPE = Pattern.compile("\\b(Map|HashMap|LinkedHashMap|TreeMap|WeakHashMap|IdentityHashMap|List|ArrayList|LinkedList|Set|HashSet|LinkedHashSet|TreeSet"
-            + "|Deque|ArrayDeque|Queue|StringBuilder|ByteBuffer|BitSet|ClassValue|Object|LongAdder)\\b");
-    private static final Pattern IMMUTABLE_INIT = Pattern.compile("(List|Set|Map)\\.(of|copyOf|ofEntries)\\(|unmodifiable|Arrays\\.asList|new\\s+[\\w.<>]+\\[\\s*0\\s*\\]|new Object\\(\\)"
-            + "|=\\s*\\{|new\\s+[\\w.<>]+(\\[\\s*\\])+\\s*\\{");
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");
 
@@ -65,74 +52,20 @@ class StaticStateRatchetTest {
         return root;
     }
 
-    /** 走査の結果: 分類が要る欄（鍵 → 行）と、そのうち型で安全な欄の数。 */
-    static final class Scan {
-        final Map<String, String> needsClass = new TreeMap<>();
-        int safeByType;
-    }
-
-    static Scan scan(Path root) throws IOException {
-        Scan out = new Scan();
-        List<Path> files;
-        try (Stream<Path> s = Files.walk(root)) {
-            files = s.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-        }
-        for (Path p : files) {
-            String rel = root.relativize(p).toString().replace('\\', '/');
-            List<String> lines = Files.readAllLines(p, StandardCharsets.UTF_8);
-            for (int i = 0; i < lines.size(); i++) {
-                String l = lines.get(i);
-                String t = l.trim();
-                if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")) continue;
-                Matcher m = STATIC_FIELD.matcher(l);
-                if (!m.matches()) continue;
-                String head = m.group(1);
-                int eq = head.indexOf('=');
-                String decl = (eq >= 0 ? head.substring(0, eq) : head);
-                int semi = decl.indexOf(';');
-                if (semi >= 0) decl = decl.substring(0, semi);
-                decl = decl.trim();
-                if (decl.isEmpty() || decl.startsWith("{") || decl.contains("(") || TYPE_DECL.matcher(decl).matches() || decl.startsWith("void ")) continue;
-                StringBuilder init = new StringBuilder(head);
-                for (int j = i; j < Math.min(lines.size() - 1, i + 6) && lines.get(j).indexOf(';') < 0; j++) init.append(' ').append(lines.get(j + 1).trim());
-                boolean fin = Pattern.compile("\\bfinal\\b").matcher(decl).find();
-                boolean array = Pattern.compile("\\w\\s*\\[\\]\\s+\\w").matcher(decl).find();
-                String[] words = decl.split("\\s+");
-                String name = words[words.length - 1];
-                String key = rel + "#" + name;
-                String shown = t.length() > 120 ? t.substring(0, 120) : t;
-                if (SAFE_TYPE.matcher(decl).find() || SAFE_INIT.matcher(init).find()) {
-                    out.safeByType++;
-                    out.needsClass.put(key, shown);
-                    continue;
-                }
-                if (fin) {
-                    if (!array && !MUTABLE_TYPE.matcher(decl).find()) continue;
-                    if (IMMUTABLE_INIT.matcher(init).find()) continue;
-                }
-                out.needsClass.put(key, shown);
-            }
-        }
-        return out;
+    static StaticFieldScan.Scan scan(Path root) throws IOException {
+        return StaticFieldScan.scan(root);
     }
 
     private static Map<String, String[]> readTable() throws IOException {
-        Map<String, String[]> table = new LinkedHashMap<>();
         try (InputStream in = StaticStateRatchetTest.class.getResourceAsStream("/static-state-classification.txt")) {
             assertTrue(in != null, "static-state-classification.txt がテストのリソースに無い");
-            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                if (line.isBlank() || line.startsWith("#")) continue;
-                String[] f = line.split("\\|", 3);
-                assertEquals(3, f.length, "「鍵 | 分類 | 理由」の 3 欄が要る: " + line);
-                table.put(f[0].trim(), new String[] {f[1].trim(), f[2].trim()});
-            }
+            return StaticFieldScan.readTable(in);
         }
-        return table;
     }
 
     @Test
     void everyMutableLookingStaticFieldIsClassified() throws IOException {
-        Scan scan = scan(mainRoot());
+        StaticFieldScan.Scan scan = scan(mainRoot());
         Map<String, String[]> table = readTable();
         List<String> unclassified = new ArrayList<>();
         for (var e : scan.needsClass.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());
@@ -185,7 +118,7 @@ class StaticStateRatchetTest {
                     "  static void m() {}",
                     "  static class Inner {}",
                     "}"), StandardCharsets.UTF_8);
-            Scan s = scan(dir);
+            StaticFieldScan.Scan s = scan(dir);
             assertEquals(List.of("T.java#C", "T.java#M", "T.java#TABLE", "T.java#TL", "T.java#counter", "T.java#flag"), new ArrayList<>(s.needsClass.keySet()));
             assertEquals(3, s.safeByType);
         } finally {
