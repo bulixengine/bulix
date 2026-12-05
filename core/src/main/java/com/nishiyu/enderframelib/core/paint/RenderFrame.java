@@ -43,6 +43,16 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
         return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs);
     }
 
+    /**
+     * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
+     * ホストが確定したフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。
+     */
+    public com.nishiyu.enderframelib.core.paint.scene.SceneHit hit(double x, double y) {
+        if (scene == null) return null;
+        return com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.hitTest(scene.scene(),
+                com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.Context.of(scene.properties()), x, y);
+    }
+
     /** 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。 */
     public RenderFrame at(long ms) {
         return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene, exclude, ms);

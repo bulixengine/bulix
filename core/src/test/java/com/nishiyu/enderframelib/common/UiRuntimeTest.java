@@ -156,6 +156,28 @@ class UiRuntimeTest {
 
     // ---------------------------------------------------------------- UiStateStore
 
+    /** M3f-9b: 値はどのスレッドからでも変えてよく、DOM へ写すのは渡した口（ビューの論理のスレッド）が回したときだけ。 */
+    @Test
+    void stateStoreWritesTheDomOnlyThroughTheLogicRunner() {
+        EngineView view = load("<div id='root'><p id='msg'>n={{n}}</p></div>");
+        java.util.ArrayDeque<Runnable> logic = new java.util.ArrayDeque<>();
+        UiStateStore store = new UiStateStore("rt", () -> view, logic::add);
+        AtomicInteger source = new AtomicInteger(3);
+        store.bind("n", source::get);
+        store.syncToDom();
+        assertEquals("3", store.get("n"), "サプライヤは呼び手のスレッドで読む");
+        assertEquals("n={{n}}", view.rootNode().getElementById("msg").getTextContent(), "DOM はまだ");
+        while (!logic.isEmpty()) logic.poll().run();
+        assertEquals("n=3", view.rootNode().getElementById("msg").getTextContent());
+
+        store.set("n", 4);
+        assertEquals("n=3", view.rootNode().getElementById("msg").getTextContent(), "値を変えても DOM は論理の口が回るまで");
+        while (!logic.isEmpty()) logic.poll().run();
+        assertEquals("n=4", view.rootNode().getElementById("msg").getTextContent());
+        store.applyToDom();
+        assertEquals("n=4", view.rootNode().getElementById("msg").getTextContent(), "変わっていなければ何もしない");
+    }
+
     @Test
     void stateStoreRewritesThePlaceholdersOfTheView() {
         EngineView view = load("<div id='root'><p id='msg'>Hello {{name}}, count is {{count}}</p></div>");

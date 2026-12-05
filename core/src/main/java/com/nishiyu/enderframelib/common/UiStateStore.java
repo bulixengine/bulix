@@ -33,15 +33,27 @@ public class UiStateStore {
     private final Map<String, List<Consumer<String>>> watchers = new ConcurrentHashMap<>();
 
     private final Set<String> dirtyKeys = ConcurrentHashMap.newKeySet();
-    private boolean dirty = false;
+    /** 値を変えたスレッドが立て、DOM へ写すビューの論理のスレッドが下ろす（M3f-9b）。 */
+    private volatile boolean dirty = false;
+    /** DOM へ写す仕事を、ビューの論理のスレッドで動かす口（既定は呼び手のスレッド）。 */
+    private final java.util.function.Consumer<Runnable> onLogic;
 
     private final ReactiveDomBinder binder = new ReactiveDomBinder();
     private final Set<String> loggedCallbackFailures = ConcurrentHashMap.newKeySet();
 
     /** @param viewSupplier このストアが書き換える文書を持つビューを引く口（ビューが無ければ null を返す）。 */
     public UiStateStore(String sessionId, Supplier<EngineView> viewSupplier) {
+        this(sessionId, viewSupplier, Runnable::run);
+    }
+
+    /**
+     * @param onLogic DOM へ写す仕事（{@link #applyToDom}）をビューの論理のスレッドで動かす口（M3f-9b。値はどのスレッドから変えてもよく、
+     *                サプライヤは {@link #syncToDom} を呼んだスレッドで読む）
+     */
+    public UiStateStore(String sessionId, Supplier<EngineView> viewSupplier, java.util.function.Consumer<Runnable> onLogic) {
         this.sessionId = sessionId;
         this.viewSupplier = viewSupplier;
+        this.onLogic = java.util.Objects.requireNonNull(onLogic, "onLogic");
         this.dirty = true;
         this.dirtyKeys.add(DEP_ALWAYS);
     }
@@ -73,7 +85,7 @@ public class UiStateStore {
                     }
                 }
             }
-            syncToDom();
+            scheduleApply();
         }
         return this;
     }
@@ -139,7 +151,7 @@ public class UiStateStore {
         if (!Objects.equals(prev, copy)) {
             dirty = true;
             dirtyKeys.add(key);
-            syncToDom();
+            scheduleApply();
         }
         return this;
     }
@@ -156,8 +168,7 @@ public class UiStateStore {
     public void forceSync() {
         dirty = true;
         dirtyKeys.add(DEP_ALWAYS);
-        binder.clear();
-        syncToDom();
+        scheduleApply(); // binder を空にするのも写す側（論理のスレッド）
     }
 
     private void pollBoundSuppliers() {
@@ -180,16 +191,30 @@ public class UiStateStore {
         dirtyKeys.add(DEP_ALWAYS);
     }
 
+    /** サプライヤを呼び手のスレッドで読み、変わった値があれば DOM へ写す仕事をビューの論理のスレッドへ渡す。 */
     public void syncToDom() {
         pollBoundSuppliers();
+        scheduleApply();
+    }
+
+    /** 変わった値があれば DOM へ写す仕事をビューの論理のスレッドへ渡す（サプライヤは読まない）。 */
+    private void scheduleApply() {
+        if (dirty) onLogic.accept(this::applyToDom);
+    }
+
+    /** 変わった値を DOM へ写す（ビューの論理のスレッド。サプライヤは読まない）。 */
+    public void applyToDom() {
         if (!dirty) return;
         EngineView session = viewSupplier.get();
         HtmlNode root = session != null ? session.rootNode() : null;
         if (root == null) return;
 
-        Set<String> changedKeys = Set.copyOf(dirtyKeys);
-        dirty = false;
-        dirtyKeys.clear();
+        dirty = false; // 下ろしてから取り出す（取り出す間に変えた値は次に写す）
+        Set<String> changedKeys = new java.util.HashSet<>();
+        for (java.util.Iterator<String> it = dirtyKeys.iterator(); it.hasNext(); ) {
+            changedKeys.add(it.next());
+            it.remove();
+        }
 
         boolean changed = binder.sync(root, values, lists, changedKeys);
         // 書き換えた要素はキャッシュ済みの算出スタイルを捨てさせる（台帳に書かないと古いスタイルが使い回される）

@@ -13,6 +13,7 @@ common/EngineSurface.java#getOrCreateScene3dWorld | HOST | 埋め込み側・道
 common/EngineSurface.java#scene3dWorld | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/EngineView.java#motionCurveCount | PROBE | テストが観測する診断・数・中身
+common/EngineView.java#paintOffsets | PROBE | テストが観測する利用者の平行移動の表（M3f-9b からホストは確定したフレームの offsets を読む）
 common/InputFocus.java#capturePointer | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 common/LocalEnvironment.java#clearCustomVariables | SETUP | テストが状態を作る・後始末する口
