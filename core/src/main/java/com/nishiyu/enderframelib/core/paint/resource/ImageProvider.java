@@ -6,6 +6,8 @@ import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
 import com.nishiyu.enderframelib.core.paint.PaintServices;
 import com.nishiyu.enderframelib.core.paint.RasterPainting;
+import com.nishiyu.enderframelib.core.media.AudioSink;
+import com.nishiyu.enderframelib.core.media.VideoAudio;
 import com.nishiyu.enderframelib.core.media.VideoSource;
 import com.nishiyu.enderframelib.core.media.VideoPlayer;
 import com.nishiyu.enderframelib.core.net.DataUri;
@@ -144,6 +146,16 @@ public interface ImageProvider {
             return this;
         }
 
+        /**
+         * 動画の音の出口（単体アプリ。M6i）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す。null なら読み捨てる（既定）。
+         * 再生中の動画は閉じる（次の描画で開き直す）。
+         */
+        public Web audio(java.util.function.Supplier<AudioSink> sinks) {
+            delegate.closeVideos();
+            delegate.audio = sinks;
+            return this;
+        }
+
         /** ページの側の再生の操作（{@code Element#play}・{@code #pause} ほか。ビューの表）を描く拍ごとに動画へ写す（M6i ⑤）。 */
         public Web mediaControls(com.nishiyu.enderframelib.core.media.MediaControls controls) {
             delegate.media = controls;
@@ -181,7 +193,9 @@ public interface ImageProvider {
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
         volatile com.nishiyu.enderframelib.core.media.MediaControls media;
+        volatile java.util.function.Supplier<AudioSink> audio;
         private final Map<String, VideoPlayer> videos = new ConcurrentHashMap<>();
+        private final Map<String, VideoAudio> sounds = new ConcurrentHashMap<>();
         private final VideoPlaceholder unsupportedVideo = new VideoPlaceholder();
         static final java.util.concurrent.Executor VIDEO_IO = java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "enderframe-video-io");
@@ -204,31 +218,50 @@ public interface ImageProvider {
         void closeVideos() {
             for (VideoPlayer v : videos.values()) v.close();
             videos.clear();
+            for (VideoAudio a : sounds.values()) a.close();
+            sounds.clear();
         }
 
         /**
-         * 動画（{@code http(s)} のみ。ローカルのパスを復号の口へ渡さない）。映像だけを窓に出し、音声は読み捨てる。
+         * 動画（{@link Web} だけ）。復号の口へ渡すのは {@code http(s)} と、ホストがローカルのディレクトリを渡したときのその下の実在のファイル
+         * （{@code file:} の URI。{@link LocalFiles} の線引き）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
          * 口が再生できない環境なら「再生できない」の画を描く（M6e）。
          */
         private Image video(com.nishiyu.enderframelib.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
-            if (remote == null || !MediaUrls.isSupportedExternalVideoUrl(src)) return null;
+            if (remote == null) return null;
+            boolean external = MediaUrls.isSupportedExternalVideoUrl(src);
+            if (!external && (localRoot == null || isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
+            java.util.function.Supplier<AudioSink> sinks = audio;
             VideoPlayer v = videos.get(src);
             if (v == null) {
                 if (videos.size() >= 8) closeVideos();
                 java.util.concurrent.Executor ex = videoExecutor;
-                v = new VideoPlayer(decoder, src, true, ex == null ? VIDEO_IO : ex);
+                String target = external ? src : localVideo(src);
+                // 読めないローカルのパスは開かない再生（失敗）として覚え、拍ごとにファイルを引き直さない
+                v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex);
                 videos.put(src, v);
             }
             if (v.isUnsupported()) return unsupportedVideo.at(boxW, boxH);
             if (v.isFailed() || v.isClosed()) return null;
             v.applyAttributes(item.events() != null && item.events().containsKey("media-loop"));
             com.nishiyu.enderframelib.core.media.MediaControls m = media;
-            if (m != null) m.sync(src, v); // 音は読み捨てるので、位置を動かしても捨てる音は無い
+            boolean moved = m != null && m.sync(src, v);
             Pixmap frame = v.update();
+            if (sinks != null) sounds.computeIfAbsent(src, k -> new VideoAudio(sinks)).pump(v, moved);
             return frame == null ? null : new Image(frame, v.width(), v.height());
+        }
+
+        /** ローカルの動画のパスを、基準のディレクトリの下の実在のファイルの {@code file:} の URI にする。読めなければ null。 */
+        private String localVideo(String src) {
+            try {
+                Path real = LocalFiles.resolveMedia(localRoot, src);
+                return real == null ? null : real.toUri().toString();
+            } catch (IOException | RuntimeException e) {
+                return null; // パスとして読めない名前
+            }
         }
 
         /**

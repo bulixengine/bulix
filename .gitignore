@@ -5,6 +5,7 @@
 /core-gl/build/
 /core-vulkan/build/
 /core-glfw/build/
+/core-desktop/build/
 /mod/build/
 /out/
 /bin/

@@ -57,7 +57,12 @@ GL / Vulkan を作れない環境では GPU 依存テストはスキップされ
 
 # リポジトリ同梱のサンプル
 ./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
+
+# <video> を再生する（Java 25 のデスクトップのモジュール。HTML のディレクトリの下のローカルの動画と http(s) の動画、音は javax.sound.sampled）
+./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
+
+`:core:runViewer` は動画の復号の口を持たないので、`<video>` には「この環境では再生できない」と描く。
 
 ## テストサイト（ライブラリだけで動くデモ）
 

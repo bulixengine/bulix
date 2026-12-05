@@ -6,10 +6,13 @@ import java.io.IOException;
 
 /**
  * 動画の復号の口。ホストが {@code EnderEngine.Builder#videoDecoder} で渡し、エンジンは {@code <video>} の {@code src} をここで開く
- * （計画書 §3.8 M6e・決定 AW）。渡す {@code src} は {@code http(s)://} だけで、ローカルのパスは渡さない。
+ * （計画書 §3.8 M6e・決定 AW）。渡す {@code src} は {@code http(s)://} と、ホストがローカルのディレクトリを許した面
+ * （{@code EnderEngine.Builder#localImages}・単体アプリが開いたファイルのディレクトリ）のその下の実在のファイルの {@code file:} の URI
+ * だけ（M6i。基準の外・シンボリックリンクで外へ出るパスは渡さない）。
  *
- * <p>既定は {@link #UNSUPPORTED}: どの動画も開かず、要素には「この環境では再生できない」と描く。GIF はこの口を通らず、
- * エンジンが純 Java で全ての環境で動かす。
+ * <p>実装は {@link java.util.ServiceLoader} で出してもよく、{@code videoDecoder} を渡さない面はクラスパスにある最初の実装を使う
+ * （デスクトップのモジュールが Java の分離器と OS のデコーダの口を出す）。無ければ {@link #UNSUPPORTED}: どの動画も開かず、要素には
+ * 「この環境では再生できない」と描く。GIF はこの口を通らず、エンジンが純 Java で全ての環境で動かす。
  */
 @FunctionalInterface
 public interface VideoDecoder {

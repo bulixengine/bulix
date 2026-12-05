@@ -350,7 +350,7 @@ public final class OggDemuxer implements Demuxer {
     }
 
     @Override
-    public void close() {
-        // 入力は開いた側（Demuxers）が閉じる
+    public void close() throws IOException {
+        r.close(); // 入力（ファイルの口ほか）は分離器と一緒に閉じる
     }
 }

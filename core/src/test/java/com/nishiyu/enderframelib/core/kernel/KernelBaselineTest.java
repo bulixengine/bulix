@@ -36,6 +36,18 @@ class KernelBaselineTest {
         }
     }
 
+    /**
+     * FFM（{@code java.lang.foreign}）と起動引数 {@code --enable-native-access} を求めるのはデスクトップのモジュールだけ（決定 BD・CF。
+     * {@code :core}・{@code :core-gl}・{@code :core-vulkan}・{@code :core-glfw} と MOD は求めない）。
+     */
+    @Test
+    void onlyTheDesktopModuleAsksForNativeAccess() throws IOException {
+        String desktop = Files.readString(Path.of("core-desktop/build.gradle"));
+        assertTrue(desktop.contains("--enable-native-access"), "デスクトップのモジュールは試験と単体ビューアで FFM を許す");
+        assertTrue(desktop.contains("languageVersion = JavaLanguageVersion.of(25)"), "FFM を使うモジュールは Java 25");
+        assertFalse(Files.readString(Path.of("mod/build.gradle")).contains("--enable-native-access"), "MOD は FFM を求めない（JNA 版の口）");
+    }
+
     @Test
     void kernelClassesAreNotPreviewClassFiles() throws IOException {
         for (Class<?> c : List.of(com.nishiyu.enderframelib.core.kernel.memory.OffHeapColumns.class,

@@ -41,6 +41,7 @@ core/         (:core)        エンジン本体（Minecraft・OpenGL・Vulkan �
 core-gl/      (:core-gl)     OpenGL 3.2 バックエンド
 core-vulkan/  (:core-vulkan) Vulkan 1.1 バックエンド
 core-glfw/    (:core-glfw)   GLFW の窓と StandaloneViewer
+core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。動画と音の OS のデコーダ）
 mod/          (:mod)         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ）。文書は mod/docs/
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
 scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenStyleGroups.java ほか）

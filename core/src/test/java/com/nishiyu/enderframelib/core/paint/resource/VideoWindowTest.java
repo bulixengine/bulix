@@ -188,6 +188,102 @@ class VideoWindowTest {
         }
     }
 
+    /** 単体アプリ（M6i）: 開いた HTML のディレクトリの下の実在のファイルだけを、実パスの {@code file:} の URI で口へ渡す。 */
+    @Test
+    void localVideosBelowTheBaseDirectoryReachTheDecoderAsFileUris(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path root = java.nio.file.Files.createDirectories(dir.resolve("root"));
+        java.nio.file.Files.write(root.resolve("clip.mp4"), new byte[]{1});
+        java.nio.file.Files.write(dir.resolve("outside.mp4"), new byte[]{1});
+        FakeDecoder decoder = new FakeDecoder();
+        ImageProvider.Web web = ImageProvider.web(root).videoSource(decoder, Runnable::run);
+        try {
+            assertNotNull(web.load(video("clip.mp4", Map.of()), 2, 2), "相対パスは基準のディレクトリから引いて再生する");
+            assertEquals(List.of(root.toRealPath().resolve("clip.mp4").toUri().toString()), decoder.opened);
+            assertNull(web.load(video("../outside.mp4", Map.of()), 2, 2));
+            assertNull(web.load(video(dir.resolve("outside.mp4").toString(), Map.of()), 2, 2));
+            assertNull(web.load(video("missing.mp4", Map.of()), 2, 2));
+            assertNull(web.load(video("data:video/mp4;base64,AAAA", Map.of()), 2, 2));
+            assertEquals(1, decoder.opened.size(), "基準の外・無いファイル・data: は口へ渡さない");
+        } finally {
+            web.close();
+        }
+    }
+
+    /** 書かれた音と呼ばれた操作を覚える出口。 */
+    static final class RecordingSink implements com.nishiyu.enderframelib.core.media.AudioSink {
+        final List<String> calls = new ArrayList<>();
+        final boolean opens;
+        int bytes;
+
+        RecordingSink(boolean opens) {
+            this.opens = opens;
+        }
+
+        @Override
+        public boolean open(int sampleRate, int channels) {
+            calls.add("open " + sampleRate + "x" + channels);
+            return opens;
+        }
+
+        @Override public int available() { return 1 << 16; }
+
+        @Override
+        public int write(byte[] pcm, int off, int len) {
+            bytes += len;
+            return len;
+        }
+
+        @Override public void pause(boolean paused) { calls.add(paused ? "pause" : "resume"); }
+        @Override public void flush() { calls.add("flush"); }
+        @Override public void close() { calls.add("close"); }
+    }
+
+    /** 音の出口（M6i）があれば読み捨てずに流し、ページの一時停止を出口の停止に、位置の移動を出口の捨てに写す。 */
+    @Test
+    void audioSinkPlaysTheSoundAndFollowsThePageControls() {
+        FakeDecoder decoder = new FakeDecoder();
+        RecordingSink sink = new RecordingSink(true);
+        com.nishiyu.enderframelib.core.media.MediaControls controls = new com.nishiyu.enderframelib.core.media.MediaControls();
+        String src = "http://127.0.0.1:9/clip.mp4";
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink).mediaControls(controls);
+        try {
+            TestItem item = video(src, Map.of());
+            web.load(item, 2, 2);
+            assertEquals(List.of("open 48000x2"), sink.calls, "音の形で出口を開く");
+            assertEquals(300, sink.bytes, "音を出口へ流す");
+            assertEquals(0, decoder.stream.audioChunks.get());
+
+            controls.entry(src).setPaused(true);
+            decoder.stream.audioChunks.set(2);
+            web.load(item, 2, 2);
+            assertEquals(List.of("open 48000x2", "pause"), sink.calls);
+            assertEquals(2, decoder.stream.audioChunks.get(), "止めている間は音を読まない");
+
+            controls.entry(src).seek(500_000);
+            controls.entry(src).setPaused(false);
+            web.load(item, 2, 2);
+            assertEquals(List.of("open 48000x2", "pause", "flush", "resume"), sink.calls, "位置の移動で渡した音を捨て、再生で動かす");
+            assertEquals(500, sink.bytes);
+        } finally {
+            web.close();
+        }
+        assertEquals("close", sink.calls.get(sink.calls.size() - 1), "動画を閉じると出口も閉じる");
+    }
+
+    @Test
+    void sinkThatCannotOpenFallsBackToDraining() {
+        FakeDecoder decoder = new FakeDecoder();
+        RecordingSink sink = new RecordingSink(false);
+        ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(() -> sink);
+        try {
+            assertNotNull(web.load(video("http://127.0.0.1:9/clip.mp4", Map.of()), 2, 2));
+            assertEquals(List.of("open 48000x2", "close"), sink.calls, "開けない出口は閉じる");
+            assertEquals(0, decoder.stream.audioChunks.get(), "鳴らせなければ読み捨てる（復号が音の空きを待って止まらない）");
+        } finally {
+            web.close();
+        }
+    }
+
     @Test
     void gifNamedVideosNeverReachTheDecoder() {
         FakeDecoder decoder = new FakeDecoder();

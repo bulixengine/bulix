@@ -61,7 +61,7 @@ EnderFrameLib is designed specifically for **in-process, frame-budgeted UIs** (1
 
 ## Modular Architecture
 
-The engine and its backends are cleanly split into five Gradle modules. `:core` does not depend on OpenGL, GLFW, Vulkan, or Minecraft; backends and window hosts are discovered dynamically via `ServiceLoader`.
+The engine and its backends are cleanly split into six Gradle modules. `:core` does not depend on OpenGL, GLFW, Vulkan, or Minecraft; backends and window hosts are discovered dynamically via `ServiceLoader`.
 
 | Gradle Module | Artifact (`com.nishiyu.enderframelib`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
@@ -69,6 +69,7 @@ The engine and its backends are cleanly split into five Gradle modules. `:core` 
 | **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core `GpuBackendProvider` (instanced SDF renderer + shared host GL context support) | `:core`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-vulkan`** | `enderframelib-core-vulkan` | Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`) | `:core`, `lwjgl-vulkan` |
 | **`:core-glfw`** | `enderframelib-core-glfw` | Standalone GLFW `WindowHost` and `StandaloneViewer` desktop launcher | `:core`, `:core-gl`, `lwjgl-glfw` |
+| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`. Needs `--enable-native-access=ALL-UNNAMED` | `:core` only (no LWJGL, no JNA, no bundled natives) |
 | **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
@@ -224,6 +225,8 @@ EnderEngine.html(html).size(1024, 768).openWindow();
 
 ```bash
 ./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
+# With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled)
+./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 
 **4. Pure-Java reactive UI DSL (`api.ui.UI`):**
@@ -368,6 +371,7 @@ core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, 
 core-gl/      (:core-gl) OpenGL 3.2+ Core GPU backend
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend
 core-glfw/    (:core-glfw) GLFW WindowHost & StandaloneViewer
+core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (video/audio with the OS decoders)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
 mod/          (:mod) Optional NeoForge mod for Minecraft 1.21.1 — one host of the engine (see mod/README.md):
                 src/.../api/      Mod-facing API (EnderFrameAPI, EnderFrameClientAPI, UIState, EnderScreenBlockEntity)

@@ -85,6 +85,13 @@ public final class EnderEngine {
         throw new IllegalStateException("エンジン本体（EnginePlatform の実装）がクラスパスにありません");
     }
 
+    private static com.nishiyu.enderframelib.api.spi.VideoDecoder installedVideoDecoder() {
+        var loader = ServiceLoader.load(com.nishiyu.enderframelib.api.spi.VideoDecoder.class,
+                com.nishiyu.enderframelib.api.spi.VideoDecoder.class.getClassLoader());
+        for (com.nishiyu.enderframelib.api.spi.VideoDecoder d : loader) return d;
+        return com.nishiyu.enderframelib.api.spi.VideoDecoder.UNSUPPORTED;
+    }
+
     private static WindowHost windowHost() {
         for (WindowHost h : ServiceLoader.load(WindowHost.class, WindowHost.class.getClassLoader())) {
             return h;
@@ -105,7 +112,7 @@ public final class EnderEngine {
         private ImageSource images;
         private boolean webImages;
         private java.nio.file.Path localImages;
-        private com.nishiyu.enderframelib.api.spi.VideoDecoder videoDecoder = com.nishiyu.enderframelib.api.spi.VideoDecoder.UNSUPPORTED;
+        private com.nishiyu.enderframelib.api.spi.VideoDecoder videoDecoder; // null は「クラスパスにある口か、無ければ再生できない」
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
         private java.util.function.Function<String, String> i18n;
@@ -229,9 +236,10 @@ public final class EnderEngine {
         }
 
         /**
-         * {@code <video>} の復号の口を渡す（{@link #webImages} のときに {@code http(s)://} の動画を開く）。既定は
-         * {@link com.nishiyu.enderframelib.api.spi.VideoDecoder#UNSUPPORTED} で、要素に「この環境では再生できない」と描く。
-         * GIF はこの口を通らず、エンジンが全ての環境で動かす。
+         * {@code <video>} の復号の口を渡す（{@link #webImages} のときに {@code http(s)://} の動画と、{@link #localImages} の下の
+         * ローカルの動画を開く）。既定はクラスパスにある口（{@link java.util.ServiceLoader}。デスクトップのモジュールが Java の分離器と
+         * OS のデコーダの口を出す）で、無ければ {@link com.nishiyu.enderframelib.api.spi.VideoDecoder#UNSUPPORTED}（要素に
+         * 「この環境では再生できない」と描く）。GIF はこの口を通らず、エンジンが全ての環境で動かす。
          */
         public Builder videoDecoder(com.nishiyu.enderframelib.api.spi.VideoDecoder decoder) {
             this.videoDecoder = Objects.requireNonNull(decoder, "decoder");
@@ -272,7 +280,8 @@ public final class EnderEngine {
         /** 面を作ってマウントする。 */
         public WebViewSurface build() {
             return platform().create(new EnginePlatform.Spec(html, width, height, dpr, clearColor, target, sink,
-                    java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages, videoDecoder, gpuApi, hostGpu, i18n, resources, manualTime));
+                    java.util.List.copyOf(fonts), systemFonts, images, webImages, localImages,
+                    videoDecoder != null ? videoDecoder : installedVideoDecoder(), gpuApi, hostGpu, i18n, resources, manualTime));
         }
 
         /** GLFW の窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。 */

@@ -30,12 +30,19 @@ final class LocalFiles {
      * 基準の外・通常ファイルでない・大きすぎるときは null。パスとして読めない名前は {@link RuntimeException}（呼び出し側が「無い」と覚える）。
      */
     static Path resolve(Path root, String src) throws IOException {
+        Path real = resolveMedia(root, src);
+        return real != null && Files.size(real) <= HttpImageFetcher.MAX_BYTES ? real : null;
+    }
+
+    /**
+     * {@link #resolve} と同じ線引きで、大きさの上限を置かない（動画。分離器が塊で読むので丸ごと読まない）。
+     */
+    static Path resolveMedia(Path root, String src) throws IOException {
         if (root == null) return null;
         Path p = src.regionMatches(true, 0, "file:", 0, 5) ? Path.of(URI.create(src)) : Path.of(src);
         p = p.isAbsolute() ? p : root.resolve(p);
         if (!Files.isRegularFile(p)) return null;
         Path real = p.toRealPath(); // .. とシンボリックリンクを解いた実パスで、基準の下かを見る
-        if (!real.startsWith(root)) return null;
-        return Files.size(real) <= HttpImageFetcher.MAX_BYTES ? real : null;
+        return real.startsWith(root) ? real : null;
     }
 }

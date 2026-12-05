@@ -155,6 +155,17 @@ public final class StandaloneViewer {
     }
 
     /**
+     * {@code <video>} を再生する: クラスパスにある復号の口（デスクトップのモジュールの Java の分離器と OS のデコーダ。無ければ
+     * 「再生できない」と描く）で開き、音は JDK の {@code javax.sound.sampled}（{@link JavaSoundSink}）で鳴らし、ページの
+     * {@code Element#play}・{@code #pause} ほかの操作をビューの表から写す（M6i）。
+     */
+    static void playVideos(ImageProvider.Web images, StandaloneHost view) {
+        images.videoSource(VideoDecoderBridge.adapt(VideoDecoderBridge.installed()))
+                .audio(JavaSoundSink::new)
+                .mediaControls(view.ui().interactionState().media());
+    }
+
+    /**
      * 画像の読み方。開いたのがローカルの HTML なら、そのディレクトリの下のファイルの画像を読む（相対パスはそこからの相対）。
      * それ以外はローカルのファイルを読まない（M6g ⑥・決定 BO）。
      */
@@ -188,6 +199,7 @@ public final class StandaloneViewer {
             StandaloneHost view = new StandaloneHost(html, w, h, com.nishiyu.enderframelib.core.text.font.SystemFonts.system(),
                     LogicLoop.worker("enderframe-logic")).images(images);
             gl.images(images).clearColor(0xFFFFFFFF);
+            playVideos(images, view);
             view.post(() -> setup.accept(view));
             long window = gl.windowHandle();
             Keys.nameProvider(code -> GLFW.glfwGetKeyName(code, 0)); // 印字キーの表示名は GLFW（配列依存）に聞く
