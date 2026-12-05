@@ -99,6 +99,7 @@ eb1c9da | Scene3DRedrawTest#changeCountOnlyGrowsOnVisibleChanges, Scene3DRedrawT
 M5 | Scene3DDomSyncOracleTest#ledgerDrivenSyncMatchesAFreshDocument | 宣言的 3D で、シーンの最後の <light-3d> を消すと、主ライトと環境光が消えた記述の値（0）のまま残り、最初から作った文書（既定のライト）より暗くなった（追加ライトだけを消していた）。M5-4 ⑤ の突き合わせで見つけた。記述の集合が変わったら LightDesc#resetToDefaults から組み直す。既定へ戻さない変異で落ちる
 M5 | Scene3DDomSyncOracleTest#aRemovedScenesWorldIsDropped, Scene3DDomSyncOracleTest#ledgerDrivenSyncMatchesAFreshDocument | 文書から外した <scene-3d> の世界を Scene3DWorlds が持ち続け、外したシーンの節の番号を後で別のシーンが使うと前のシーンのノード・ライトの載った世界を引き継いだ。外れたシーンの世界は捨てる（世界はシーンの要素のもの）。捨てない変異で落ちる
 # --- 入力・その他 ---
+M6g | EngineContextHostSeamsTest#creatingAViewDoesNotRewriteTheContextsImageSizes | StandaloneHost と SoftwareRendering の作成が文脈（このスレッドでは global）の画像の画素数の解決 pixelSizeFallback を既定の ImageSizes.STANDARD へ書き戻したので、同じ JVM でホストが入れた解決（WPT の木から画像を読む :core:wptTiers）が消え、border-image の 20 本ほどの reftest の結果が、前に layout のテストでビューを作ったかどうかで変わった。既定を HostServices.DEFAULTS の値に置き、ビューの作成からの書き込みを消した。書き戻す変異で落ちる
 dcbad05 | WebControlInteractionTest#testClickingNonFocusableElementDoesNotFocusAndBlursPrevious | フォーカスできない要素のクリックで常にフォーカスが出た
 98454c4 | ServerOwnershipAndForwardingTest#resyncCarriesScrollFocusAndHoverByElementId | 再同期でスクロール・フォーカス・ホバーが失われた
 78839af | GpuModulesTest#autoFallsThroughToAnotherApiWhenGlIsUnavailable | GL が使えない環境で AUTO が別の API へ進まなかった

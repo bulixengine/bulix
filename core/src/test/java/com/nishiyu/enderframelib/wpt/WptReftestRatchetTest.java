@@ -47,8 +47,8 @@ class WptReftestRatchetTest {
     private static final Pattern MAXDIFF = Pattern.compile("maxDifference=(\\d+)(?:-(\\d+))?");
     private static final Pattern TOTALPX = Pattern.compile("totalPixels=(\\d+)(?:-(\\d+))?");
 
-    /** 結果: 合格 / 不一致 / 空白 / 例外 / 時間切れ（レイアウトが終わらない）。 */
-    enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG }
+    /** 結果: 合格 / 不一致 / 空白 / 例外 / 時間切れ（レイアウトが終わらない）/ 判定しない（JS が要る。{@link WptLayoutCheck}）。 */
+    enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG, UNJUDGED }
 
     /** 文書を読む。{@code .xht} / {@code .xhtml} はブラウザと同じく XHTML として扱う（{@link com.nishiyu.enderframelib.core.dom.parser.HtmlParser#xhtmlToHtml}）。 */
     static String read(String rel) throws IOException {
@@ -58,25 +58,90 @@ class WptReftestRatchetTest {
 
     /** 文書を描く（箱の木 → 断片木 → 描画用の木 → 表示リスト → ソフトウェア描画。テストも参照も同じ経路）。 */
     static Pixmap render(String html) {
-        com.nishiyu.enderframelib.core.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(com.nishiyu.enderframelib.core.paint.software.ImageSizes.STANDARD));
+        return render(html, FONTS, null);
+    }
+
+    /**
+     * {@link #render(String)} の書体と画像を渡す形（WPT の木から資源を読む {@link WptTierRun}）。画像の画素数の解決など文脈の値は
+     * 呼び手が入れる。{@code images} が null なら背景の画像などを描かない。
+     */
+    static Pixmap render(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images) {
         com.nishiyu.enderframelib.common.Document doc = new com.nishiyu.enderframelib.common.UiDocumentCompiler().parseDocument(html, "", W, H);
         com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
-        SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
+        SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts); // 字の形も同じ書体から引く
+        if (images != null) b.images(images);
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
-                FONTS, state).renderFrameAt(T0));
+                fonts, state).renderFrameAt(T0));
         return b.pixmap();
     }
 
-    /** {@code <meta name=fuzzy content="maxDifference=0-2;totalPixels=0-20">} の上限（無ければ {0, 0}）。 */
-    static int[] fuzzy(String html) {
+    /**
+     * {@code <meta name=fuzzy>} の許容の範囲（wptrunner と同じ）: 色の成分ごとの差の最大 {@code [minDiff, maxDiff]} と、差のある画素の数
+     * {@code [minTotal, maxTotal]}。
+     */
+    record Fuzzy(int minDiff, int maxDiff, int minTotal, int maxTotal) {
+        static final Fuzzy NONE = new Fuzzy(0, 0, 0, 0);
+    }
+
+    /**
+     * {@code <meta name=fuzzy content="maxDifference=0-2;totalPixels=0-20">}（短い形 {@code "0-2;0-20"}・1 つの値 {@code "2"} も）の範囲。
+     * 参照の URL を前に置いたもの（{@code "ref.html:0-2;0-20"}）は、{@code refName} がその URL で終わるときだけ使う。無ければ {@link Fuzzy#NONE}。
+     */
+    static Fuzzy fuzzy(String html, String refName) {
         Matcher m = FUZZY.matcher(html);
-        if (!m.find()) return new int[]{0, 0};
-        String c = m.group(1);
+        Fuzzy any = null, keyed = null;
+        while (m.find()) {
+            String c = m.group(1).trim();
+            String key = null;
+            int colon = c.indexOf(':');
+            if (colon > 0 && !c.substring(0, colon).contains("=") && !c.substring(0, colon).matches("[\\d\\s-]+")) {
+                key = c.substring(0, colon).trim();
+                c = c.substring(colon + 1);
+            }
+            Fuzzy f = parseFuzzy(c);
+            if (f == null) continue;
+            if (key == null) any = f;
+            else if (refName != null && refName.endsWith(key.startsWith("/") ? key : key.replaceFirst("^\\./", ""))) keyed = f;
+        }
+        return keyed != null ? keyed : any != null ? any : Fuzzy.NONE;
+    }
+
+    static Fuzzy fuzzy(String html) {
+        return fuzzy(html, null);
+    }
+
+    private static Fuzzy parseFuzzy(String c) {
         Matcher a = MAXDIFF.matcher(c), b = TOTALPX.matcher(c);
-        int maxDiff = a.find() ? Integer.parseInt(a.group(2) != null ? a.group(2) : a.group(1)) : 0;
-        int total = b.find() ? Integer.parseInt(b.group(2) != null ? b.group(2) : b.group(1)) : 0;
-        return new int[]{maxDiff, total};
+        int[] d, t;
+        if (a.find() || b.find()) {
+            a.reset();
+            b.reset();
+            d = a.find() ? range(a.group(1), a.group(2)) : new int[]{0, 0};
+            t = b.find() ? range(b.group(1), b.group(2)) : new int[]{0, 0};
+        } else {
+            String[] parts = c.split(";");
+            if (parts.length != 2) return null;
+            try {
+                d = range(parts[0].trim());
+                t = range(parts[1].trim());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return new Fuzzy(d[0], d[1], t[0], t[1]);
+    }
+
+    /** 1 つの値はちょうどその値（WPT の docs/writing-tests/reftests.md。範囲は両端を含む）。 */
+    private static int[] range(String lo, String hi) {
+        int a = Integer.parseInt(lo.trim());
+        return hi == null ? new int[]{a, a} : new int[]{a, Integer.parseInt(hi.trim())};
+    }
+
+    /** 短い形の 1 つの範囲（{@code "0-2"} か {@code "2"}）。 */
+    private static int[] range(String s) {
+        int dash = s.indexOf('-');
+        return dash < 0 ? range(s, null) : range(s.substring(0, dash).trim(), s.substring(dash + 1).trim());
     }
 
     /** premultiplied ARGB を白い地（ブラウザのキャンバスの既定）へ合成した不透明色。 */
@@ -87,12 +152,13 @@ class WptReftestRatchetTest {
     }
 
     /**
-     * 両者を白い地に合成して比べる（WPT はキャンバスが白い状態で画面を撮る）。「何も描けていない」の判定は合成前に取る:
-     * テストが何も描いていなければ {@link Verdict#BLANK}（白地に白を描いた組は描いたものとして数える）。
+     * 両者を白い地に合成して比べる（WPT はキャンバスが白い状態で画面を撮る）。合否は wptrunner と同じ: 差の無い画素だけなら
+     * 許容の下限が 0 のとき合格、そうでなければ色の成分の差の最大と差のある画素の数がどちらも範囲の内。「何も描けていない」の判定は
+     * 合成前に取る: テストが何も描いていなければ {@link Verdict#BLANK}（白地に白を描いた組は描いたものとして数える）。
      */
-    static Verdict compare(Pixmap test, Pixmap ref, int maxDiff, int totalPixels) {
+    static Verdict compare(Pixmap test, Pixmap ref, Fuzzy f) {
         boolean anyInk = false;
-        int differing = 0;
+        int differing = 0, maxDiff = 0;
         for (int y = 0; y < H; y++) {
             for (int x = 0; x < W; x++) {
                 int a0 = test.get(x, y), r0 = ref.get(x, y);
@@ -101,12 +167,27 @@ class WptReftestRatchetTest {
                 if (a == r) continue;
                 int d = 0;
                 for (int sh = 0; sh < 32; sh += 8) d = Math.max(d, Math.abs(((a >>> sh) & 0xFF) - ((r >>> sh) & 0xFF)));
-                if (d > maxDiff) return Verdict.MISMATCH;
+                maxDiff = Math.max(maxDiff, d);
                 differing++;
-                if (differing > totalPixels) return Verdict.MISMATCH;
             }
         }
-        return anyInk ? Verdict.PASS : Verdict.BLANK;
+        if (!anyInk) return Verdict.BLANK;
+        boolean pass = (differing == 0 && f.minTotal() == 0) || (maxDiff == 0 && f.minDiff() == 0)
+                || (f.minDiff() <= maxDiff && maxDiff <= f.maxDiff() && f.minTotal() <= differing && differing <= f.maxTotal());
+        return pass ? Verdict.PASS : Verdict.MISMATCH;
+    }
+
+    /** {@code rel=mismatch}: 1 画素でも違えば合格（何も描けていなければ {@link Verdict#BLANK}）。 */
+    static Verdict compareMismatch(Pixmap test, Pixmap ref) {
+        boolean anyInk = false, differs = false;
+        for (int y = 0; y < H && !(anyInk && differs); y++) {
+            for (int x = 0; x < W; x++) {
+                int a0 = test.get(x, y);
+                if (a0 != 0) anyInk = true;
+                if (overWhite(a0) != overWhite(ref.get(x, y))) differs = true;
+            }
+        }
+        return !anyInk ? Verdict.BLANK : differs ? Verdict.PASS : Verdict.MISMATCH;
     }
 
     /** 1 組の上限（これを超えたら HANG）。Java は走っているスレッドを止められないので、HANG の組は通常の実行では走らせない。 */
@@ -129,8 +210,7 @@ class WptReftestRatchetTest {
     static Verdict run(String test, String ref) {
         try {
             String t = read(test);
-            int[] f = fuzzy(t);
-            return compare(render(t), render(read(ref)), f[0], f[1]);
+            return compare(render(t), render(read(ref)), fuzzy(t, ref));
         } catch (Throwable e) {
             return Verdict.ERROR;
         }
@@ -179,9 +259,8 @@ class WptReftestRatchetTest {
             String row;
             try {
                 String t = read(id);
-                int[] f = fuzzy(t);
                 Pixmap a = render(t), r = render(read(e.getValue()));
-                Verdict v = compare(a, r, f[0], f[1]);
+                Verdict v = compare(a, r, fuzzy(t, e.getValue()));
                 if (v == Verdict.PASS) continue;
                 int diff = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
                 for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (overWhite(a.get(x, y)) != overWhite(r.get(x, y))) {
@@ -261,39 +340,51 @@ class WptReftestRatchetTest {
 
     @Test
     void identicalInkPasses() {
-        assertEquals(Verdict.PASS, compare(solid(0xFF00FF00), solid(0xFF00FF00), 0, 0));
+        assertEquals(Verdict.PASS, compare(solid(0xFF00FF00), solid(0xFF00FF00), Fuzzy.NONE));
     }
 
     @Test
     void differenceFailsUnlessFuzzyAllowsIt() {
-        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FE00), 0, 0));
-        assertEquals(Verdict.PASS, compare(solid(0xFF00FF00), solid(0xFF00FE00), 1, 100));
-        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FE00), 1, 99), "差のある画素数が上限を超える");
+        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FE00), Fuzzy.NONE));
+        assertEquals(Verdict.PASS, compare(solid(0xFF00FF00), solid(0xFF00FE00), new Fuzzy(0, 1, 0, 100)));
+        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FE00), new Fuzzy(0, 1, 0, 99)), "差のある画素数が上限を超える");
+        // 範囲は下限も見る（wptrunner）: 差が下限に届かなければ不合格。ただし差が全く無く下限が 0 なら合格
+        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FE00), new Fuzzy(2, 5, 0, 100)), "差の最大が下限より小さい");
+        assertEquals(Verdict.PASS, compare(solid(0xFF00FF00), solid(0xFF00FF00), new Fuzzy(0, 5, 10, 100)), "差が無く色の下限が 0");
+        assertEquals(Verdict.MISMATCH, compare(solid(0xFF00FF00), solid(0xFF00FF00), new Fuzzy(1, 5, 10, 100)), "差が無いが両方の下限が 0 でない");
     }
 
     @Test
     void blankAgainstBlankIsNotAPass() {
-        assertEquals(Verdict.BLANK, compare(new Pixmap(W, H), new Pixmap(W, H), 0, 0));
+        assertEquals(Verdict.BLANK, compare(new Pixmap(W, H), new Pixmap(W, H), Fuzzy.NONE));
+        assertEquals(Verdict.BLANK, compareMismatch(new Pixmap(W, H), solid(0xFF00FF00)));
     }
 
     @Test
     void whiteInkMatchesTheWhiteCanvas() {
         // ブラウザのキャンバスは白い。白地に白を描いたテストは何も描かない参照と一致する（描いているので空白扱いにはしない）
-        assertEquals(Verdict.PASS, compare(solid(0xFFFFFFFF), new Pixmap(W, H), 0, 0));
-        assertEquals(Verdict.BLANK, compare(new Pixmap(W, H), solid(0xFFFFFFFF), 0, 0));
+        assertEquals(Verdict.PASS, compare(solid(0xFFFFFFFF), new Pixmap(W, H), Fuzzy.NONE));
+        assertEquals(Verdict.BLANK, compare(new Pixmap(W, H), solid(0xFFFFFFFF), Fuzzy.NONE));
     }
 
     @Test
     void fuzzyMetaIsParsed() {
-        assertArrayEquals(new int[]{2, 20}, fuzzy("<meta name=fuzzy content=\"maxDifference=0-2;totalPixels=0-20\">"));
-        assertArrayEquals(new int[]{0, 0}, fuzzy("<html></html>"));
+        assertEquals(new Fuzzy(0, 2, 0, 20), fuzzy("<meta name=fuzzy content=\"maxDifference=0-2;totalPixels=0-20\">"));
+        assertEquals(Fuzzy.NONE, fuzzy("<html></html>"));
+        assertEquals(new Fuzzy(15, 15, 300, 300), fuzzy("<meta name=fuzzy content=\"15;300\">"), "1 つの値はちょうどその値");
+        assertEquals(new Fuzzy(10, 15, 200, 300), fuzzy("<meta name=\"fuzzy\" content=\"10-15;200-300\">"));
+        assertEquals(new Fuzzy(0, 3, 0, 9), fuzzy("<meta name=fuzzy content=\"maxDifference=0-3;totalPixels=0-9\">"
+                + "<meta name=fuzzy content=\"b-ref.html:0-1;0-5\">", "css/x/a-ref.html"), "参照の名前つきは、その参照のときだけ");
+        assertEquals(new Fuzzy(0, 1, 0, 5), fuzzy("<meta name=fuzzy content=\"maxDifference=0-3;totalPixels=0-9\">"
+                + "<meta name=fuzzy content=\"b-ref.html:0-1;0-5\">", "css/x/b-ref.html"));
     }
 
     @Test
     void theEngineDistinguishesDifferentRenderings() {
         String a = "<html><body style='margin:0'><div style='width:50px;height:50px;background:green'></div></body></html>";
         String b = "<html><body style='margin:0'><div style='width:60px;height:50px;background:green'></div></body></html>";
-        assertEquals(Verdict.PASS, compare(render(a), render(a), 0, 0));
-        assertEquals(Verdict.MISMATCH, compare(render(a), render(b), 0, 0));
+        assertEquals(Verdict.PASS, compare(render(a), render(a), Fuzzy.NONE));
+        assertEquals(Verdict.MISMATCH, compare(render(a), render(b), Fuzzy.NONE));
+        assertEquals(Verdict.PASS, compareMismatch(render(a), render(b)));
     }
 }

@@ -10,7 +10,6 @@ import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
 import com.nishiyu.enderframelib.core.paint.software.AlphaMasks;
-import com.nishiyu.enderframelib.core.paint.software.ImageSizes;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 
@@ -80,7 +79,6 @@ public final class StandaloneHost implements AutoCloseable {
         this.width = width;
         this.height = height;
         this.fonts = fonts;
-        EngineContext.current().updateHost(h -> h.withPixelSizeFallback(ImageSizes.STANDARD));
         this.ui = new EngineView("standalone", new Hooks());
         this.ui.alphaMaskProvider(AlphaMasks.from(ImageProvider.standard()));
         this.input = new UiInput(ui);

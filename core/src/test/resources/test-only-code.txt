@@ -25,6 +25,7 @@ common/UiInput.java#editingInputType | PROBE | テストが観測する診断・
 core/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withImageDecoder | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+core/HostServices.java#withPixelSizeFallback | HOST | 埋め込み側・道具が画像の画素数の解決を差し替える口（既定は DEFAULTS が持つ。M6g ①で本番のビューの作成からの書き戻しを消した）
 core/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withTagMacro | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口

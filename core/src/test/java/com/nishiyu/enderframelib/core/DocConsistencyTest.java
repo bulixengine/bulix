@@ -298,8 +298,9 @@ class DocConsistencyTest {
      */
     @Test
     void readmeWptCountsMatchTheRatchetList() throws IOException {
-        List<String> passing = entries(REFTESTS.resolve("reftest-passing-v3.txt"));
         List<String> pairs = entries(REFTESTS.resolve("manifest.tsv"));
+        // 一覧は WPT の段の合格（WptTierRun）も持つ。300 組の数は組に載ったものだけを数える（M6g ①）
+        List<String> passing = entries(REFTESTS.resolve("reftest-passing-v3.txt")).stream().filter(new java.util.HashSet<>(pairs)::contains).toList();
         for (Path readme : PUBLIC_READMES) {
             String text = Files.readString(readme, StandardCharsets.UTF_8);
             String name = ROOT.relativize(readme).toString();
@@ -319,6 +320,20 @@ class DocConsistencyTest {
             }
             assertEquals(4, specs, name + " の WPT の行に flexbox・grid・text・multicol の内訳が無い");
         }
+    }
+
+    private static final Pattern TIER_COUNT = Pattern.compile("WPT tier 1 .*?\\*\\*([\\d,]+) of ([\\d,]+) tests pass \\((\\d+)%\\)\\*\\*");
+
+    /** README に書いた WPT の段 1 の合格数が、生成物の要約（{@code wpt/tiers/summary.tsv}。{@code WptTierRun}）の段 1 の計と一致する（M6g ①）。 */
+    @Test
+    void readmeTierCountsMatchTheTierSummary() throws IOException {
+        String[] total = Files.readAllLines(ROOT.resolve("core/src/test/resources/wpt/tiers/summary.tsv"), StandardCharsets.UTF_8).stream()
+                .filter(l -> l.startsWith("1\t(計)\t")).findFirst().orElseThrow().split("\t");
+        Matcher m = TIER_COUNT.matcher(Files.readString(ROOT.resolve("README.md"), StandardCharsets.UTF_8));
+        assertTrue(m.find(), "README.md に WPT の段 1 の合格数（「WPT tier 1 … **N of M tests pass (P%)**」）が無い");
+        assertEquals(Integer.parseInt(total[2]), Integer.parseInt(m.group(1).replace(",", "")), "README.md: 段 1 の合格数");
+        assertEquals(Integer.parseInt(total[3]), Integer.parseInt(m.group(2).replace(",", "")), "README.md: 段 1 の分母");
+        assertEquals(Math.round(100f * Integer.parseInt(total[2]) / Integer.parseInt(total[3])), Integer.parseInt(m.group(3)), "README.md: 段 1 の合格率");
     }
 
     private static final Path PARSING = ROOT.resolve("core/src/test/resources/wpt/parsing");

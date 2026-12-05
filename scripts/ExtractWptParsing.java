@@ -17,7 +17,7 @@ import java.util.stream.Stream;
  * <p>実行（リポジトリ直下から）:</p>
  * <pre>
  *   git init &lt;wpt&gt; &amp;&amp; git -C &lt;wpt&gt; remote add origin https://github.com/web-platform-tests/wpt.git
- *   git -C &lt;wpt&gt; fetch --depth 1 --filter=blob:none origin a6f29b0bedaf3f1edba7b6739127fe8e713bfcb3   # manifest.json の pinnedRevision
+ *   git -C &lt;wpt&gt; fetch --depth 1 --filter=blob:none origin 76f161bdd16e4272010661f29d3e6bb97113e304   # tiers/denominator.tsv と同じ版（M6g ①）
  *   git -C &lt;wpt&gt; sparse-checkout set --no-cone '/css/*&#47;parsing/' &amp;&amp; git -C &lt;wpt&gt; checkout FETCH_HEAD
  *   java scripts/ExtractWptParsing.java &lt;wpt&gt; core/src/test/resources/wpt/parsing
  * </pre>
@@ -28,22 +28,16 @@ import java.util.stream.Stream;
  *   {@code valid}（期待値は直列化の候補）・{@code invalid}・{@code computed}（期待値は算出値の候補。無ければ値そのもの）</li>
  *   <li>{@code fixtures.tsv}: {@code computed} を持つファイルの、スクリプトを除いた文書（{@code ファイル \t HTML}）</li>
  * </ul>
- * 文字列のタブ・改行・逆斜線は {@code \t}・{@code \n}・{@code \\} に書く。段は機能拡張の計画書の P7b の段 1・段 2 で、
- * どちらにも無い仕様（印刷・アニメーションほか）と grid-lanes（2026-11-18 決定）・サーバの置換を要る {@code .sub.html} は採らない。
+ * 文字列のタブ・改行・逆斜線は {@code \t}・{@code \n}・{@code \\} に書く。段は {@code core/src/test/resources/wpt/tiers/tiers.txt}
+ * （M6g ①）で、どちらにも無い仕様（印刷・アニメーションほか）と表の「-」の行（grid-lanes ほか）・サーバの置換を要る {@code .sub.html} は採らない。
  * 引数に変数・式・オプションの object がある呼び出しは採らない（数は標準出力に出す）。
  * WPT のライセンスは BSD 3-Clause（https://github.com/web-platform-tests/wpt/blob/master/LICENSE.md）。
  */
 public final class ExtractWptParsing {
     private ExtractWptParsing() {}
 
-    /** 段 1: UI の中核（P7b）。CSS 2.1 の箱は css-box、flexbox と grid の整列は css-align に入っている。 */
-    static final List<String> TIER1 = List.of("css-box", "css-display", "css-flexbox", "css-grid", "css-align", "css-sizing",
-            "css-position", "css-overflow", "css-backgrounds", "css-color", "css-values", "css-cascade", "selectors",
-            "css-variables", "css-text", "css-fonts", "css-inline", "css-transforms", "css-writing-modes", "css-conditional",
-            "css-images", "css-masking", "filter-effects", "compositing", "css-pseudo", "css-lists", "css-tables", "css-ui");
-    /** 段 2（P7b）。 */
-    static final List<String> TIER2 = List.of("css-multicol", "css-ruby", "css-text-decor", "css-anchor-position",
-            "css-scroll-snap", "css-logical", "css-contain", "css-nesting", "css-scrollbars", "css-shapes");
+    /** 段の表（M6g ①。{@code SelectWptTiers}・{@code WptTierRun} と同じ 1 つ）。 */
+    static final Path TIERS = Path.of("core/src/test/resources/wpt/tiers/tiers.txt");
 
     private static final Pattern SCRIPT = Pattern.compile("(?is)<script\\b[^>]*>(.*?)</script\\s*>");
     private static final Map<String, int[]> ARITY = Map.of(
@@ -58,8 +52,16 @@ public final class ExtractWptParsing {
         List<String> cases = new ArrayList<>();
         List<String> fixtures = new ArrayList<>();
         Map<String, int[]> tally = new TreeMap<>(); // 仕様 → {採った, 採らなかった}
-        for (String spec : concat(TIER1, TIER2)) {
-            String tier = TIER1.contains(spec) ? "1" : "2";
+        Map<String, String> tiers = new java.util.LinkedHashMap<>();
+        List<String> excluded = new ArrayList<>();
+        for (String line : Files.readAllLines(TIERS, StandardCharsets.UTF_8)) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            String[] p = line.split("\t");
+            if (p[0].equals("-")) excluded.add(p[1]);
+            else tiers.put(p[1], p[0]);
+        }
+        for (var te : tiers.entrySet()) {
+            String spec = te.getKey(), tier = te.getValue();
             Path dir = wpt.resolve("css").resolve(spec).resolve("parsing");
             if (!Files.isDirectory(dir)) continue;
             List<Path> files;
@@ -68,7 +70,7 @@ public final class ExtractWptParsing {
             }
             for (Path f : files) {
                 String rel = wpt.relativize(f).toString().replace('\\', '/');
-                if (rel.contains(".sub.") || rel.contains("grid-lanes")) continue;
+                if (rel.contains(".sub.") || excluded.stream().anyMatch(("/" + rel)::contains)) continue;
                 String html = Files.readString(f, StandardCharsets.UTF_8);
                 int[] t = tally.computeIfAbsent(spec, k -> new int[2]);
                 boolean computed = false;
@@ -90,7 +92,7 @@ public final class ExtractWptParsing {
                 if (computed) fixtures.add(escape(rel) + "\t" + escape(SCRIPT.matcher(html).replaceAll("").strip()));
             }
         }
-        String head = "# 生成物（scripts/ExtractWptParsing.java。手で直さない）。WPT a6f29b0bedaf3f1edba7b6739127fe8e713bfcb3";
+        String head = "# 生成物（scripts/ExtractWptParsing.java。手で直さない）。WPT " + Files.readString(wpt.resolve(".git/HEAD")).strip();
         Files.write(out.resolve("cases.tsv"), concat(List.of(head, "# 段\tファイル\t種類\tプロパティ\t値\t期待値..."), cases),
                 StandardCharsets.UTF_8);
         Files.write(out.resolve("fixtures.tsv"), concat(List.of(head, "# ファイル\tスクリプトを除いた文書"), fixtures),

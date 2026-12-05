@@ -51,6 +51,26 @@ class EngineContextHostSeamsTest {
         assertNull(SvgSources.get("https://e.test/x.svg"));
     }
 
+    /**
+     * M6g ①: ビューを作っても、文脈（このスレッドでは global）の画像の画素数の解決を書き換えない。以前は {@code StandaloneHost} と
+     * {@code SoftwareRendering} の作成が {@code pixelSizeFallback} を既定へ書き戻し、同じ JVM の別のホストの解決（WPT の木を読む
+     * 計測の道具）が消えて、後から描いた {@code border-image} の結果が作った順で変わった。既定は文脈の既定の値に置く。
+     */
+    @Test
+    void creatingAViewDoesNotRewriteTheContextsImageSizes() throws Exception {
+        EngineContext ctx = new EngineContext();
+        com.nishiyu.enderframelib.core.layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
+        ctx.updateHost(h -> h.withPixelSizeFallback(mine));
+        EngineContext.callWith(ctx, () -> {
+            new com.nishiyu.enderframelib.common.StandaloneHost("<p>x</p>", 100, 50).close();
+            com.nishiyu.enderframelib.common.SoftwareRendering.frame("<p>x</p>", 100, 50,
+                    com.nishiyu.enderframelib.core.text.model.FontResolver.FALLBACK);
+            return null;
+        });
+        assertSame(mine, ctx.host().pixelSizeFallback(), "ビューの作成がホストの解決を書き換えた");
+        assertNotNull(new EngineContext().host().pixelSizeFallback(), "既定の値を持つ（ビューを作って入れるのではない）");
+    }
+
     @Test
     void fontReaderIsPerContext() {
         List<String> a = new ArrayList<>(), b = new ArrayList<>();

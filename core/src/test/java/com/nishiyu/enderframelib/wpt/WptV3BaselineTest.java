@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link WptReftestRatchetTest#render}（箱の木 → 断片木 → 描画用の木 → 表示リスト）で描いて比べる。
  *
  * <p>合格の一覧は {@code reftest-passing-v3.txt} にラチェットで固定する（落ちたら回帰、増えたら {@code -Dwpt.v3.update=true} で締める）。
+ * 一覧は WPT の段の分母（{@link WptTierRun}。M6g ①）と共有する 1 つで、ここでは 300 組（{@code manifest.tsv}）にある行だけを判定・更新する。
  * 判定するのは一覧を作った OS（Windows）だけ（reftest は文字の幅に左右され、他の OS では通る・通らないが入れ替わる）。</p>
  */
 class WptV3BaselineTest {
@@ -33,8 +34,7 @@ class WptV3BaselineTest {
     static WptReftestRatchetTest.Verdict run(String test, String ref) {
         try {
             String t = WptReftestRatchetTest.read(test);
-            int[] f = WptReftestRatchetTest.fuzzy(t);
-            return WptReftestRatchetTest.compare(render(t), render(WptReftestRatchetTest.read(ref)), f[0], f[1]);
+            return WptReftestRatchetTest.compare(render(t), render(WptReftestRatchetTest.read(ref)), WptReftestRatchetTest.fuzzy(t, ref));
         } catch (Throwable e) {
             return WptReftestRatchetTest.Verdict.ERROR;
         }
@@ -79,15 +79,21 @@ class WptV3BaselineTest {
         System.out.println("WPT-V3 " + passing.size() + "/" + pairs.size() + " " + tally
                 + " bySpec(合格/全体)=" + bySpec.entrySet().stream().map(x -> x.getKey() + " " + x.getValue()[0] + "/" + x.getValue()[1]).toList());
 
+        TreeSet<String> all = WptReftestRatchetTest.readList(PASSING_V3);
         if (Boolean.getBoolean("wpt.v3.update")) {
+            // 一覧は WPT の段の分母（WptTierRun）と共有する: この 300 組の行だけを書き直し、ほかの行は残す
+            TreeSet<String> next = new TreeSet<>(all);
+            next.removeAll(pairs.keySet());
+            next.addAll(passing);
             List<String> out = new ArrayList<>();
-            out.add("# 合格している reftest（BoxTreeCompiler → FragmentLayout → SceneEmitter → SceneWalker。WptV3BaselineTest が固定）");
-            out.addAll(passing);
+            out.add(Files.readAllLines(PASSING_V3, StandardCharsets.UTF_8).get(0));
+            out.addAll(next);
             Files.write(PASSING_V3, out, StandardCharsets.UTF_8);
-            System.out.println("WPT-V3 一覧を更新: " + passing.size());
+            System.out.println("WPT-V3 一覧を更新: " + passing.size() + " / 全体 " + next.size());
             return;
         }
-        TreeSet<String> locked = WptReftestRatchetTest.readList(PASSING_V3);
+        TreeSet<String> locked = new TreeSet<>(all);
+        locked.retainAll(pairs.keySet());
         assertTrue(locked.size() >= 1, "一覧が空（-Dwpt.v3.update=true で作る）");
         boolean enforce = Boolean.getBoolean("wpt.reftest.strict") || System.getProperty("os.name", "").toLowerCase().contains("win");
         TreeSet<String> regressed = new TreeSet<>(locked);

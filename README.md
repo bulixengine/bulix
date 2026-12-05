@@ -128,7 +128,8 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 
 Layout and rendering differences against real browsers are tracked mechanically by `WebFidelityTest` and `WptReftestRatchetTest` (see [COVERAGE.md](docs/COVERAGE.md)):
 - On the tracked 300-pair WPT reftest subset, **187 pass (62%)**: Flexbox 110/120, Grid 29/80 (46 of the 80 grid pairs are `grid-lanes`, which is out of scope), Text 31/60, Multicol 17/40 (`WptV3BaselineTest`).
-- CSS parsing and computed values: 3,009 of 9,084 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time for shorthands, colors, and keyword-only properties (356 of 2,563 invalid-value cases are dropped as required); values of other properties are not validated yet, and syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
+- Across WPT tier 1 (the CSS specs the engine targets, counting only tests that both Chrome and Firefox pass at the same WPT revision), **8,981 of 21,018 tests pass (43%)**, measured from the WPT tree with `:core:wptTiers`. Tests that need JavaScript are counted as failures: script tests are not run, and `check-layout-th.js` tests are judged without JavaScript only when the script just calls `checkLayout`.
+- CSS parsing and computed values: 3,345 of 10,213 cases extracted from WPT's `css/*/parsing/` tests pass when run directly against the Java engine without JavaScript (`WptParsingRatchetTest`). Declarations are validated at parse time for shorthands, colors, and keyword-only properties (454 of 3,040 invalid-value cases are dropped as required); values of other properties are not validated yet, and syntax the engine does not support (for example `alpha()`, system colors, `text-transform: full-width`) is rejected.
 
 ---
 
