@@ -91,7 +91,7 @@ public class MediaTestSiteTest {
     @DisplayName("video の loop / muted 属性は HTML から読まれ、属性の無い動画には付かない")
     void videoAttributesAreReadFromHtml() throws Exception {
         List<TestItem> cdn = videos(render()).stream()
-                .filter(i -> i.text() != null && i.text().endsWith("ForBiggerBlazes.mp4")).toList();
+                .filter(i -> i.text() != null && i.text().endsWith("h264_aac.mp4")).toList();
         assertTrue(cdn.stream().anyMatch(i -> i.events().containsKey("media-loop")
                 && i.events().containsKey("media-muted")), "loop muted の動画がある");
         assertTrue(cdn.stream().anyMatch(i -> !i.events().containsKey("media-loop")

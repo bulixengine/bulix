@@ -215,6 +215,7 @@ public interface ImageProvider {
                 v = new VideoPlayer(decoder, src, true, ex == null ? VIDEO_IO : ex);
                 videos.put(src, v);
             }
+            if (v.isUnsupported()) return unsupportedVideo.at(boxW, boxH);
             if (v.isFailed() || v.isClosed()) return null;
             v.applyAttributes(item.events() != null && item.events().containsKey("media-loop"));
             Pixmap frame = v.update();

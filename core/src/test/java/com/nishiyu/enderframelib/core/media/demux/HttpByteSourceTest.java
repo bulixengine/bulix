@@ -68,6 +68,18 @@ class HttpByteSourceTest {
     }
 
     @Test
+    void readsStopAtTheHostCap() throws IOException {
+        byte[] data = new byte[100];
+        List<String> log = new ArrayList<>();
+        HttpByteSource src = new HttpByteSource("u", server(data, true, log), 70);
+        byte[] buf = new byte[64];
+        assertEquals(6, src.read(64, buf, 0, 64), "上限の手前までだけ読む");
+        assertEquals(List.of("bytes=64-69"), log, "上限の先を要求しない");
+        assertEquals(-1, src.read(70, buf, 0, 64), "上限の先は終わり");
+        assertEquals(1, log.size());
+    }
+
+    @Test
     void wrongContentRangeIsAnError() {
         HttpByteSource src = new HttpByteSource("u", (url, max, range, consumer) ->
                 consumer.accept(new StreamHead(206, 10, "bytes 10-19/100", null, null), new ByteArrayInputStream(new byte[10])));
