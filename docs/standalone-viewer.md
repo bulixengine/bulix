@@ -26,6 +26,19 @@
 
 オフライン環境では `--offline` を付けます。
 
+### Windows: LWJGL の窓を使わない単体ビューア（Java 25）
+
+`:core-desktop` の単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
+
+```bash
+./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800"
+```
+
+- 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す
+- マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
+- `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowHost#available` で使える実装を選ぶ）
+- まだ無いもの: 高 DPI（Per-Monitor DPI v2）・IME・CSS の `cursor`・GPU の描画（M6c ③ の FFM 版の GL の後）。計画書 §3.8 M6c ②
+
 ### 窓でできること
 
 | 操作 | 動作 |

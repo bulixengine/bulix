@@ -59,6 +59,7 @@ GL / Vulkan を作れない環境では GPU 依存テストはスキップされ
 ./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
 
 # <video> を再生する（Java 25 のデスクトップのモジュール。HTML のディレクトリの下のローカルの動画と http(s) の動画、音は javax.sound.sampled）
+# Windows は Win32 の窓（FFM）に CPU で描く（GLFW・GL の LWJGL を使わない）。他の OS は GLFW の窓
 ./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 

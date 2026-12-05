@@ -2,23 +2,13 @@ package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
-import com.nishiyu.enderframelib.core.css.CssParser;
-import com.nishiyu.enderframelib.core.net.HttpPolicy;
-import com.nishiyu.enderframelib.core.net.SafeHttpClient;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.text.font.FontFaceRules;
 import com.nishiyu.enderframelib.core.text.font.FontSources;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import org.lwjgl.glfw.GLFW;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 
 /**
  * Minecraft なしで HTML/CSS を GLFW のウィンドウ（純 LWJGL の OpenGL）に表示する単体ビューア。
@@ -106,9 +96,9 @@ public final class StandaloneViewer {
             }
         }
 
-        String html = load(source);
-        FontSources fonts = installFonts(source);
-        ImageProvider.Web images = imagesFor(source);
+        String html = ViewerPage.load(source);
+        FontSources fonts = ViewerPage.installFonts(source);
+        ImageProvider.Web images = ViewerPage.imagesFor(source);
         if (png != null) {
             StandaloneHost view = new StandaloneHost(html, w, h);
             setup.accept(view);
@@ -141,56 +131,7 @@ public final class StandaloneViewer {
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
     public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
-        run(html, w, h, resizable, installFonts(""), ImageProvider.web(), setup);
-    }
-
-    /**
-     * {@code @font-face} を窓でも効かせる: CSS の解析から登録へつなぎ、書体の出所（ファイル・HTTP・data:）を引く。
-     * 文書を作る前に呼ぶ。
-     */
-    static FontSources installFonts(String source) {
-        FontSources fonts = new FontSources(new SafeHttpClient(HttpPolicy.publicOnly())).setBase(source);
-        com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontReader(fonts));
-        CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
-        return fonts;
-    }
-
-    /**
-     * {@code <video>} を再生する: クラスパスにある復号の口（デスクトップのモジュールの Java の分離器と OS のデコーダ。無ければ
-     * 「再生できない」と描く）で開き、音は JDK の {@code javax.sound.sampled}（{@link JavaSoundSink}）で鳴らし、ページの
-     * {@code Element#play}・{@code #pause} ほかの操作をビューの表から写す（M6i）。
-     */
-    static void playVideos(ImageProvider.Web images, StandaloneHost view) {
-        images.videoSource(VideoDecoderBridge.adapt(VideoDecoderBridge.installed()))
-                .audio(JavaSoundSink::new)
-                .mediaControls(view.ui().interactionState().media());
-    }
-
-    /**
-     * 画像の読み方。開いたのがローカルの HTML なら、そのディレクトリの下のファイルの画像を読む（相対パスはそこからの相対）。
-     * それ以外はローカルのファイルを読まない（M6g ⑥・決定 BO）。
-     */
-    static ImageProvider.Web imagesFor(String source) {
-        if (source.isEmpty() || "about:blank".equalsIgnoreCase(source) || source.startsWith("http://") || source.startsWith("https://")) {
-            return ImageProvider.web();
-        }
-        Path dir = Path.of(source).toAbsolutePath().getParent();
-        return dir == null ? ImageProvider.web() : ImageProvider.web(dir);
-    }
-
-    static String load(String source) throws Exception {
-        if ("about:blank".equalsIgnoreCase(source) || source.isEmpty()) {
-            return "";
-        }
-        if (source.startsWith("http://") || source.startsWith("https://")) {
-            HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
-                    .connectTimeout(Duration.ofSeconds(10)).build();
-            HttpResponse<String> res = client.send(HttpRequest.newBuilder(URI.create(source))
-                            .timeout(Duration.ofSeconds(20)).header("User-Agent", "EnderFrameLib").GET().build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return res.body();
-        }
-        return Files.readString(Path.of(source), StandardCharsets.UTF_8);
+        run(html, w, h, resizable, ViewerPage.installFonts(""), ImageProvider.web(), setup);
     }
 
     /**
@@ -210,7 +151,7 @@ public final class StandaloneViewer {
             StandaloneHost view = new StandaloneHost(html, w, h, com.nishiyu.enderframelib.core.text.font.SystemFonts.system(),
                     LogicLoop.worker("enderframe-logic")).images(images);
             gl.images(images).clearColor(0xFFFFFFFF);
-            playVideos(images, view);
+            ViewerPage.playVideos(images, view);
             view.post(() -> setup.accept(view));
             long window = gl.windowHandle();
             view.input().keyNames(glfwKeyNames()); // 印字キーの表示名は GLFW（配列依存）に聞く。この窓のビューだけの表

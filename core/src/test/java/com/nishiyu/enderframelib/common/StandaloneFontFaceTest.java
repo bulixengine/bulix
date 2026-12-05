@@ -40,7 +40,7 @@ class StandaloneFontFaceTest {
                 + "p{font-family:'Win Font';font-size:20px}</style></head><body><p>Hello</p></body></html>";
         Files.writeString(page, html);
 
-        FontSources fonts = StandaloneViewer.installFonts(page.toString());
+        FontSources fonts = ViewerPage.installFonts(page.toString());
         try {
             assertFalse(WebFonts.has("win font"));
             StandaloneHost view = new StandaloneHost(html, 400, 200);
