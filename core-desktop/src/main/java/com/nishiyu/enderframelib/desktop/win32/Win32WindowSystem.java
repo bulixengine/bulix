@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * Win32 の窓の系（FFM。計画書 §3.8 M6c ①②。{@code META-INF/services} に登録。64 ビットの Windows だけで使える）: 窓を開き、このスレッドの
- * メッセージを配る。描画は CPU（GPU は M6c ③ の FFM 版の {@code GlApi} の後）。Windows ではこの系が GLFW より先に選ばれる。
+ * メッセージを配る。描画は既定で GPU（窓の DC に作る WGL のコンテキストと FFM 版の {@code GlApi}。M6c ③）で、作れなければ CPU
+ * （{@link WindowSpec.Render}）。Windows ではこの系が GLFW より先に選ばれる。
  *
  * <p>窓を開いたスレッドだけが触る（Win32 のメッセージの列はスレッドごと）。</p>
  */
@@ -20,6 +21,22 @@ public final class Win32WindowSystem implements WindowSystem {
     private Arena arena;
     private MemorySegment msg;
     private final List<Win32Window> windows = new ArrayList<>();
+    private final Win32Window.GpuTargets gpu;
+
+    /** GPU の描画先を WGL で作る窓の系（{@code ServiceLoader} が使う）。 */
+    public Win32WindowSystem() {
+        this(Win32GlTarget::open);
+    }
+
+    /** GPU の描画先の作り方を差し替える（試験: 作れない環境での CPU への戻り）。 */
+    Win32WindowSystem(Win32Window.GpuTargets gpu) {
+        this.gpu = gpu;
+    }
+
+    /** GPU の描画先の作り方。 */
+    Win32Window.GpuTargets gpuTargets() {
+        return gpu;
+    }
 
     @Override
     public String name() {

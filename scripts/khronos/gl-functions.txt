@@ -1,0 +1,101 @@
+# GL の描画器（:core-gl の GlApi）が呼ぶ OpenGL の関数（計画書 §3.8 M6c ③）。scripts/GenGlBindings.java がこの一覧と gl.xml から
+# FFM の呼び出しの部品（:core-desktop の desktop.gl.GlFunctions）を作る。関数を足すときはここへ足して生成し直す（生成物は手で直さない）。
+# 能力の問い合わせ
+glGetString
+glGetStringi
+# 状態
+glEnable
+glDisable
+glIsEnabled
+glGetIntegerv
+glGetIntegeri_v
+glGetFloatv
+glGetBooleanv
+glPixelStorei
+glViewport
+glScissor
+glClearColor
+glClearDepth
+glClear
+glColorMask
+glDepthMask
+glDepthFunc
+glCullFace
+glFrontFace
+glBlendFuncSeparate
+glFlush
+glFinish
+# テクスチャ
+glActiveTexture
+glGenTextures
+glDeleteTextures
+glBindTexture
+glTexParameteri
+glTexImage2D
+glTexSubImage2D
+glTexBuffer
+glReadPixels
+# レンダーバッファ・フレームバッファ
+glGenRenderbuffers
+glDeleteRenderbuffers
+glBindRenderbuffer
+glRenderbufferStorage
+glRenderbufferStorageMultisample
+glGenFramebuffers
+glDeleteFramebuffers
+glBindFramebuffer
+glFramebufferTexture2D
+glFramebufferRenderbuffer
+glCheckFramebufferStatus
+glBlitFramebuffer
+# バッファ
+glGenBuffers
+glDeleteBuffers
+glBindBuffer
+glBindBufferBase
+glBufferData
+glBufferSubData
+glGetBufferSubData
+glBufferStorage
+glMapBufferRange
+glUnmapBuffer
+# 頂点の配列
+glGenVertexArrays
+glDeleteVertexArrays
+glBindVertexArray
+glEnableVertexAttribArray
+glVertexAttribPointer
+# シェーダー
+glCreateShader
+glShaderSource
+glCompileShader
+glGetShaderiv
+glGetShaderInfoLog
+glDeleteShader
+glCreateProgram
+glAttachShader
+glBindAttribLocation
+glLinkProgram
+glGetProgramiv
+glGetProgramInfoLog
+glDeleteProgram
+glUseProgram
+glGetUniformLocation
+glUniform1i
+glGetUniformBlockIndex
+glUniformBlockBinding
+# 描く
+glDrawArraysInstanced
+glDrawElementsInstanced
+glDrawElementsInstancedBaseVertex
+# 同期・時間の問い合わせ
+glFenceSync
+glClientWaitSync
+glWaitSync
+glDeleteSync
+glGenQueries
+glDeleteQueries
+glBeginQuery
+glEndQuery
+glGetQueryObjectiv
+glGetQueryObjecti64v

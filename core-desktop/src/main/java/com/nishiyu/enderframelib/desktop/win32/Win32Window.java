@@ -19,15 +19,25 @@ import java.lang.invoke.MethodType;
 import java.util.function.IntFunction;
 
 /**
- * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ①②）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
- * 窓の口の {@link WindowEvents} へ写し（座標は窓の中の画素、キーは {@link Win32Keys}）、描画先（CPU の描画器）の画素を
- * {@code SetDIBitsToDevice} で窓へ出す。{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す
- * （窓の移動・大きさの変更の間も {@link WindowEvents#resized}・{@link WindowEvents#refresh} の中で描ける）。等倍（Per-Monitor DPI は M6c ② の残り）。
+ * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ①②③）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
+ * 窓の口の {@link WindowEvents} へ写す（座標は窓の中の画素、キーは {@link Win32Keys}）。描画先は {@link WindowSpec#render()} で選ぶ:
+ * GPU は窓の DC に作る WGL のコンテキストの GL の描画器（{@link Win32GlTarget}）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
+ * 窓へ出す（{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す。GPU は {@code WM_PAINT} で描き直しを求める）。
+ * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。窓の移動・大きさの変更の間も {@link WindowEvents#resized}・
+ * {@link WindowEvents#refresh} の中で描ける。等倍（Per-Monitor DPI は M6c ② の残り）。
  *
  * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。メッセージは {@link Win32WindowSystem} が配る。upcall の
  * 中の例外は JVM を落とすので、受けて {@link Win32WindowSystem#pollEvents()} が投げ直す。</p>
  */
 public final class Win32Window implements PlatformWindow {
+
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Win32Window.class);
+
+    /** GPU の描画先の作り方（窓・求め・窓の中の画素の大きさ。作れなければ投げる）。 */
+    @FunctionalInterface
+    interface GpuTargets {
+        PresentTarget open(Win32Window window, WindowSpec spec, int width, int height);
+    }
 
     /** 窓の手続きの形（upcall の的。この窓の {@link #windowProc} に結ぶ）。 */
     @FunctionalInterface
@@ -99,7 +109,7 @@ public final class Win32Window implements PlatformWindow {
             if (hwnd == 0L) throw new IllegalStateException("窓を作れない");
             int[] size = new int[2];
             clientSize(size);
-            this.target = PresentTarget.software(Math.max(1, size[0]), Math.max(1, size[1]), 1f, spec, this::present);
+            this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
             this.clipboard = new Win32Clipboard(hwnd);
             if (visible) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
@@ -110,6 +120,18 @@ public final class Win32Window implements PlatformWindow {
         }
         this.keyNames = Win32Keys.printableNames();
         rethrowFailure();
+    }
+
+    /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU）。 */
+    private PresentTarget openTarget(WindowSpec spec, int width, int height) {
+        if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(width, height, 1f, spec, this::present);
+        try {
+            return system.gpuTargets().open(this, spec, width, height);
+        } catch (RuntimeException | LinkageError e) {
+            if (spec.render() == WindowSpec.Render.GPU) throw e;
+            LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
+            return PresentTarget.software(width, height, 1f, spec, this::present);
+        }
     }
 
     /** 窓の番号（{@code HWND}）。 */
@@ -223,12 +245,14 @@ public final class Win32Window implements PlatformWindow {
                     return 1; // 背景は画素で塗るので消さない（ちらつかない）
                 }
                 case Win32.WM_PAINT -> {
+                    boolean gpu = target != null && target.kind() == PresentTarget.Kind.GPU;
                     long dc = (long) Win32.BeginPaint.invokeExact(hWnd, paint.address());
                     try {
-                        blit(dc);
+                        if (!gpu) blit(dc);
                     } finally {
                         int r = (int) Win32.EndPaint.invokeExact(hWnd, paint.address());
                     }
+                    if (gpu) events.refresh(); // GL の面は描画器が描き直す
                     return 0;
                 }
                 case Win32.WM_PRINTCLIENT -> {

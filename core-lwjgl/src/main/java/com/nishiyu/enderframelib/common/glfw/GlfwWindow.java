@@ -29,6 +29,9 @@ final class GlfwWindow implements PlatformWindow {
     private boolean closed;
 
     GlfwWindow(GlfwWindowSystem system, WindowSpec spec, WindowEvents events) {
+        if (spec.render() == WindowSpec.Render.SOFTWARE) {
+            throw new UnsupportedOperationException("GLFW の窓は GPU（OpenGL）でだけ描く（CPU で描くのは Win32 の窓）");
+        }
         this.system = system;
         this.gl = LwjglGl.backend(spec.width(), spec.height(), 1f, spec.visible(), spec.title(), spec.resizable());
         this.handle = gl.windowHandle();

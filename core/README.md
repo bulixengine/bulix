@@ -145,7 +145,7 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 EnderEngine.html(html).size(1024, 768).openWindow();
 ```
 
-The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one):
+The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one, `--render auto|software|gpu` to choose how it draws):
 
 ```java
 import com.nishiyu.enderframelib.common.StandaloneViewer;

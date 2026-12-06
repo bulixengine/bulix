@@ -106,6 +106,10 @@ class PortabilityRatchetTest {
      */
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
             "core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/glfw/GlfwWindow.java",
+            // M6c ③: FFM 版の GL の口（生成した呼び出しの部品の上）と、Win32 の窓の DC に作る WGL のコンテキストと GPU の描画先
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/gl/FfmGlApi.java",
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/win32/WglPlatform.java",
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/win32/Win32GlTarget.java",
             "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/MinecraftHostSurface.java");
 
     private static final Pattern MAIN_FUNCTION = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
@@ -141,7 +145,8 @@ class PortabilityRatchetTest {
     @Test
     void glPackageIsImportedFromOutsideOnlyByTheKnownEntryPoints() throws IOException {
         Set<String> found = new TreeSet<>();
-        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java", "mod/src/main/java"}) {
+        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java", "core-desktop/src/main/java",
+                "mod/src/main/java"}) {
             Path root = Path.of(base);
             if (!Files.isDirectory(root)) continue;
             try (Stream<Path> files = Files.walk(root)) {

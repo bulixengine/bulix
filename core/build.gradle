@@ -625,7 +625,7 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
                 'enderframelib-core-gl'    : ['com.nishiyu.enderframelib:enderframelib-core'],
                 'enderframelib-core-vulkan': ['com.nishiyu.enderframelib:enderframelib-core', 'org.lwjgl:lwjgl-vulkan'],
                 'enderframelib-core-lwjgl' : ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
-                'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core'],
+                'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl'],
         ]
         // :core は GPU・窓のライブラリを依存に持たない（G4）。逆に GPU・窓の POM が持つ
         def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'enderframelib-core-gl', 'enderframelib-core-vulkan', 'enderframelib-core-lwjgl']
