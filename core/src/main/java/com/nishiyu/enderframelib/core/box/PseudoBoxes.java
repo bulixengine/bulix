@@ -29,10 +29,11 @@ final class PseudoBoxes {
 
     /**
      * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} はカウンタを使う文書でだけ非 null
-     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。
+     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code viewportMoved} はビューポートの大きさが前回から
+     * 変わったか（ビューポートの単位を使う疑似要素は前回の箱・レイアウトの入力の箱を使い回さない。{@code BoxTreeCompiler} と同じ）。
      */
     static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters,
-                         CounterStyles counterStyles) {
+                         CounterStyles counterStyles, boolean viewportMoved) {
         Style st = styles.pseudo(owner, ownerStyle, which == BoxNode.Pseudo.AFTER);
         if (st == null) return null;
         if (counters != null) counters.apply(owner, st, false);
@@ -47,13 +48,15 @@ final class PseudoBoxes {
         if (prevText != null) ts = ts.shareEqualGroups(prevText.style);
         String text = TextContent.of(raw, ts);
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) text = prevText.text;
-        if (prev != null && prev.style == st && prev.kind == kind && prevText != null && prevText.style == ts && prevText.text == text) {
+        boolean freshLayout = viewportMoved && st.facts.usesViewportUnits;
+        if (!freshLayout && prev != null && prev.style == st && prev.kind == kind && prevText != null && prevText.style == ts
+                && prevText.text == text) {
             return prev;
         }
         BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, null, null, MarkerBoxes.NO_ORDINAL,
                 prevText != null ? prevText.layout : null);
         return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{tb}), which, null, null, null, null, MarkerBoxes.NO_ORDINAL,
-                prev != null ? prev.layout : null);
+                prev != null && !freshLayout ? prev.layout : null);
     }
 
     /**
