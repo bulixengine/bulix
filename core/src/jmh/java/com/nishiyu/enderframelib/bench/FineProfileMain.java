@@ -22,14 +22,14 @@ import java.util.List;
  *
  * <pre>
  * ./gradlew :core:profile -Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain \
- *     -Pprofile.args="&lt;scenario&gt; &lt;doc&gt; &lt;frames&gt; &lt;null|cpu|gl|vk&gt;" [-Pprofile.jfr=out.jfr]
+ *     -Pprofile.args="&lt;scenario&gt; &lt;doc&gt; &lt;frames&gt; &lt;null|cpu|gl&gt;" [-Pprofile.jfr=out.jfr]
  * </pre>
  * シナリオ: idle / hover / scroll / text / style（1 要素の style 属性）/ inherited（body の継承プロパティ）/ inheriteduniq（同。毎フレーム新しい値）/
  * child（子の挿入と削除）/ relayout（全体の再レイアウト要求）/ resize / open（文書を開く: 解析 + 初回フレーム）。
  * バックエンド: {@code null} は描画しない（パイプラインだけ）、{@code cpu} は CPU ラスタまで含める、
- * {@code gl} / {@code vk} はそれぞれの GPU バックエンド。
+ * {@code gl} は GL の GPU バックエンド（Vulkan は Java 25 の {@code :core-vulkan} にあり、この Java 21 の計測からは外した。M6c ⑤）。
  * 内訳の口（M3d-10。どれも判定には使わない）: {@code -Dprofile.size=1152x768@2}（ビューの大きさと倍率。MOD の面）・
- * {@code -Dprofile.gpuTime=true}（GL・Vulkan のタイマークエリで GPU の段を記録する）・{@code -Dprofile.categories=true}
+ * {@code -Dprofile.gpuTime=true}（GL のタイマークエリで GPU の段を記録する）・{@code -Dprofile.categories=true}
  * （標本を仕事の種類に分ける {@link PaintSampleCategories}）。
  */
 public final class FineProfileMain {
@@ -113,16 +113,14 @@ public final class FineProfileMain {
         try (RenderBackend raw = switch (backendName) {
             case "cpu" -> { var b = new SoftwareRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             case "gl" -> { var b = com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl.backend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
-            case "vk" -> { var b = new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             default -> new NullBackend();
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
             RenderBackend backend = new com.nishiyu.enderframelib.core.paint.ProfilingRenderBackend(raw);
-            // -Dprofile.gpuTime=true: GL・Vulkan のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
+            // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
                     case com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend g -> g.enableGpuTiming();
-                    case com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend vk -> vk.enableGpuTiming();
                     default -> false;
                 };
                 System.out.println("GPUTIME " + (on ? "on" : "unsupported"));
@@ -170,7 +168,6 @@ public final class FineProfileMain {
 
             com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend gpuBackend = switch (raw) {
                 case com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend g0 -> g0.gpuBackend();
-                case com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend v0 -> v0.gpuBackend();
                 default -> null;
             };
             long flushes0 = 0, draws0 = 0;

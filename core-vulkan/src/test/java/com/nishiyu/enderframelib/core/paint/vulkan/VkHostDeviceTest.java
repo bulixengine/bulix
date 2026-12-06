@@ -11,7 +11,6 @@ import com.nishiyu.enderframelib.api.WebViewSurface;
 import java.util.Arrays;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
-import org.lwjgl.vulkan.VK10;
 
 /**
  * A14: ホストが持つ Vulkan デバイスの上に描く。ホスト役は {@link VkContext}（エンジンの外で作った instance・device・queue）。
@@ -94,7 +93,7 @@ class VkHostDeviceTest {
                     s.frame(round, true);
                     assertNotEquals(0L, s.texture().orElseThrow().handle());
                 }
-                assertEquals(VK10.VK_SUCCESS, VK10.vkDeviceWaitIdle(host.device), "round " + round + ": ホストのデバイスが壊れている");
+                assertEquals(VkConst.VK_SUCCESS, host.vk.vkDeviceWaitIdle(host.device), "round " + round + ": ホストのデバイスが壊れている");
             }
             assertEquals(0, host.validationErrorCount(), "検証レイヤ: " + host.validationMessages());
         } finally {
@@ -139,7 +138,7 @@ class VkHostDeviceTest {
             assertEquals(host.deviceHandle(), c.deviceHandle());
             assertEquals(host.queueFamily(), c.queueFamily());
             c.close();
-            assertEquals(VK10.VK_SUCCESS, VK10.vkDeviceWaitIdle(host.device), "借りたコンテキストの close はホストのデバイスを壊さない");
+            assertEquals(VkConst.VK_SUCCESS, host.vk.vkDeviceWaitIdle(host.device), "借りたコンテキストの close はホストのデバイスを壊さない");
         } finally {
             host.close();
         }

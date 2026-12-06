@@ -1,9 +1,12 @@
-// Vulkan 1.1 の GPU バックエンド（:core の GpuBackendProvider 実装）。Vulkan のコンパイル依存はここにだけ置く。
+// Vulkan 1.1 の GPU バックエンド（:core の GpuBackendProvider 実装）。計画書 §3.8 M6c ⑤（決定 CF）: Vulkan のローダ（vulkan-1・
+// libvulkan.so.1）を FFM（java.lang.foreign）で呼ぶ Java 25 のモジュール。呼び出しの部品（VkFunctions・VkStructs・VkConst）は
+// scripts/GenVkBindings.java が Khronos の vk.xml から作る生成物（手で直さない）。LWJGL・JNA・同梱のネイティブを持たない。
+// MOD（Java 21）は Vulkan を使わない（LWJGL 版の Vulkan は残さない。運用ルール 7）。
 plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'Vulkan 1.1 GPU backend for EnderFrameLib core (headless, swapchain, or host-owned VkDevice).'
+ext.publishDescription = 'Vulkan 1.1 GPU backend for EnderFrameLib core on Java 25 (FFM, no native libraries bundled; headless, swapchain, or host-owned VkDevice).'
 
 group = engine_group_id
 version = engine_version
@@ -13,23 +16,56 @@ base {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 repositories {
     mavenCentral()
 }
 
-def lwjglVersion = '3.3.3'
+// LWJGL のネイティブの分類（試験で GL の画素と比べるときだけ。公開物には混ぜない）
+def lwjglNatives = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
+    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
+    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
+}()
 
 dependencies {
     api project(':core')
-    api "org.lwjgl:lwjgl:${lwjglVersion}" // :core は LWJGL を持たない（M6b）ので、ここで持つ
-    api "org.lwjgl:lwjgl-vulkan:${lwjglVersion}"
+
+    // 試験は :core の補助（GPU の契約・描画の見本・ゴールデン）を借り、GL の描画器（:core-lwjgl の LWJGL 版の GlApi）と画素を比べる
+    // （公開物の依存には入らない）
+    testImplementation testFixtures(project(':core'))
+    testImplementation project(':core-gl')
+    testImplementation project(':core-lwjgl')
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { testRuntimeOnly "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    // 実行できる JAR として起動したときに FFM の制限された呼び出しを警告なしで許す（クラスパスで使う利用者は起動引数で許す）
+    manifest { attributes('Enable-Native-Access': 'ALL-UNNAMED') }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir // 見本・ゴールデンは core/src/test/resources をリポジトリ直下からの相対パスで読む
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    maxHeapSize = '2g'
+    // 生成物の比べ（VkBindingsTest）は scripts/ の生成の道具と vk.xml を読む
+    inputs.dir(rootProject.file('scripts/khronos')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('khronosRegistry')
+    inputs.file(rootProject.file('scripts/GenVkBindings.java')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('vkGenerator')
+    inputs.dir(rootProject.file('core/src/test/resources')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('coreTestResources')
+    testLogging { showStandardStreams = true }
 }
 
 // 公開設定（A10）は archivesName の後で読む

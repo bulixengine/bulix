@@ -27,9 +27,9 @@ public class ConsumerCheck {
         }
         check(got[0] == 80 && got[1] == 40, "2: sink が呼ばれていない");
 
-        // 3. GPU（実装が両方見つかること。GPU が無い環境では描画だけ省く）
+        // 3. GPU（GL の実装が見つかること。GPU が無い環境では描画だけ省く。Vulkan は Java 25 の利用者が足す）
         var ids = GpuBackends.providers().stream().map(p -> p.id()).toList();
-        check(ids.equals(java.util.List.of("gl", "vulkan")), "3: GPU 実装の発見 " + ids);
+        check(ids.equals(java.util.List.of("gl")), "3: GPU 実装の発見 " + ids);
         try (WebViewSurface s = EnderEngine.html(HTML).size(64, 48).target(EnderEngine.Target.GPU).gpu(GpuApi.AUTO).build()) {
             s.frame(0, true);
             check(s.texture().isPresent(), "3: texture が無い");

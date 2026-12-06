@@ -11,7 +11,11 @@ import java.util.ServiceLoader;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** G4: 実装モジュール（core-gl / core-vulkan / core-lwjgl）が ServiceLoader で見つかり、公開 API から使える。 */
+/**
+ * G4: 実装モジュール（core-gl / core-lwjgl）が ServiceLoader で見つかり、公開 API から使える。Vulkan（core-vulkan）は Java 25 の
+ * モジュールなので、:core（Java 21）の試験のクラスパスには載らない（発見と公開 API の Vulkan の画像・GL が無いときの AUTO は
+ * {@code :core-vulkan} の {@code VkBackendProviderTest}。M6c ⑤）。
+ */
 class GpuModulesTest {
 
     private static final String PAGE =
@@ -20,8 +24,8 @@ class GpuModulesTest {
     @Test
     void providersAreDiscoveredInPriorityOrder() {
         List<GpuBackendProvider> found = GpuBackends.providers();
-        assertEquals(List.of("gl", "vulkan"), found.stream().map(GpuBackendProvider::id).toList());
-        assertEquals(List.of(GpuApiKind.GL, GpuApiKind.VULKAN), found.stream().map(GpuBackendProvider::api).toList());
+        assertEquals(List.of("gl"), found.stream().map(GpuBackendProvider::id).toList());
+        assertEquals(List.of(GpuApiKind.GL), found.stream().map(GpuBackendProvider::api).toList());
     }
 
     @Test
@@ -80,28 +84,6 @@ class GpuModulesTest {
                 assertEquals(TextureKind.OPENGL_TEXTURE, s.texture().orElseThrow().kind(),
                         "AUTO は GL を先に試す。GPU_OFFSCREEN は gpu() を無視して GL");
             }
-        }
-    }
-
-    @Test
-    void autoFallsThroughToAnotherApiWhenGlIsUnavailable() {
-        Assumptions.assumeFalse(glUsable(), "GL が使える環境では上のテストが見る");
-        WebViewSurface s = buildOrSkip(EnderEngine.html(PAGE).size(64, 48).target(EnderEngine.Target.GPU));
-        try (s) {
-            s.frame(0, true);
-            assertEquals(TextureKind.VULKAN_IMAGE, s.texture().orElseThrow().kind(), "GL が無ければ AUTO は Vulkan");
-        }
-    }
-
-    @Test
-    void gpuTargetWithVulkanGivesAVulkanImage() {
-        WebViewSurface s = buildOrSkip(EnderEngine.html(PAGE).size(64, 48).target(EnderEngine.Target.GPU).gpu(GpuApi.VULKAN));
-        try (s) {
-            s.frame(0, true);
-            TextureHandle t = s.texture().orElseThrow();
-            assertEquals(TextureKind.VULKAN_IMAGE, t.kind());
-            assertTrue(t.handle() != 0);
-            assertEquals(64, t.width());
         }
     }
 

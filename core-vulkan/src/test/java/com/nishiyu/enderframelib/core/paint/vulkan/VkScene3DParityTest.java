@@ -1,0 +1,106 @@
+package com.nishiyu.enderframelib.core.paint.vulkan;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+import com.nishiyu.enderframelib.core.paint.gpu.Scene3DSamples;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareScene3DRasterizer;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * X3-2 の 3D の画素一致を Vulkan で（GL は {@code :core} の {@code Scene3DSoftwareParityTest}・{@code Scene3DBloomTest}・
+ * {@code Scene3DMultiWorldFrameTest}。シーンは共通の {@link Scene3DSamples}。計画書 §3.8 M6c ⑤ で {@code :core} から移した）。
+ */
+class VkScene3DParityTest {
+    private static final int SIZE = 160;
+
+    /** Vulkan で描いた画素。飛ばすのは描画器を作れないときだけ（描く途中の失敗は試験の失敗）。 */
+    private static Pixmap vk(Supplier<Scene3DWorld> scene, int size) {
+        VkRenderBackend b;
+        try {
+            b = new VkRenderBackend(size, size, 1f);
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan unavailable: " + t);
+            return null;
+        }
+        try (b) {
+            return b.renderScene3DPixmap(scene.get().snapshot(), size, size).copy();
+        }
+    }
+
+    @Test
+    void vulkanAgreesWithSoftwareAndGl() {
+        Pixmap vk = vk(Scene3DSamples::parity, SIZE);
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.parity().snapshot(), SIZE, SIZE);
+        int farSw = Scene3DSamples.far(vk, sw, SIZE, 2);
+        int farGl = -1;
+        GlRenderBackend gl = null;
+        try {
+            gl = LwjglGl.backend(SIZE, SIZE, 1f);
+        } catch (Throwable t) {
+            System.out.println("[scene3d parity] GL unavailable: " + t);
+        }
+        if (gl != null) {
+            try (GlRenderBackend g = gl) {
+                farGl = Scene3DSamples.far(vk, g.renderScene3DPixmap(Scene3DSamples.parity().snapshot(), SIZE, SIZE), SIZE, 2);
+            }
+        }
+        System.out.printf("[scene3d parity] vulkan vs gl >2: %d, vulkan vs software >2: %d of %d%n", farGl, farSw, SIZE * SIZE);
+        assertTrue(farSw < SIZE * SIZE * 0.005, "Vulkan とソフトウェア: " + farSw);
+        if (farGl >= 0) assertTrue(farGl < SIZE * SIZE * 0.005, "Vulkan と GL: " + farGl);
+    }
+
+    @Test
+    void bloomAgreesWithSoftware() {
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.bloomParity().snapshot(), SIZE, SIZE);
+        int far = Scene3DSamples.far(vk(Scene3DSamples::bloomParity, SIZE), sw, SIZE, 4);
+        System.out.printf("[bloom parity] vulkan pixels differing by >4: %d of %d%n", far, SIZE * SIZE);
+        assertTrue(far < SIZE * SIZE * 0.01, "Vulkan とソフトウェア: " + far);
+    }
+
+    @Test
+    void extraLightsAgreeWithSoftware() {
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.multiLight().snapshot(), SIZE, SIZE);
+        int far = Scene3DSamples.far(vk(Scene3DSamples::multiLight, SIZE), sw, SIZE, 4);
+        System.out.printf("[light parity] vulkan pixels differing by >4: %d of %d%n", far, SIZE * SIZE);
+        assertTrue(far < SIZE * SIZE * 0.01, "Vulkan とソフトウェア: " + far);
+    }
+
+    @Test
+    void texturedMaterialsAgreeWithSoftware() {
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.textured().snapshot(), SIZE, SIZE);
+        int far = Scene3DSamples.far(vk(Scene3DSamples::textured, SIZE), sw, SIZE, 4);
+        System.out.printf("[texture parity] vulkan pixels differing by >4: %d of %d%n", far, SIZE * SIZE);
+        assertTrue(far < SIZE * SIZE * 0.01, "Vulkan とソフトウェア: " + far);
+    }
+
+    @Test
+    void bloomWorksWithMultisamplingAndMatchesTheSoftwareBrightness() {
+        Pixmap msaa = vk(() -> Scene3DSamples.glowingSphere(true).msaaSamples(4), 96);
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.glowingSphere(true).snapshot(), 96, 96);
+        assertTrue(Scene3DSamples.far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom (Vulkan): " + Scene3DSamples.far(msaa, sw, 96, 24));
+    }
+
+    @Test
+    void drawsEachWorldWithItsOwnInstances() {
+        // 初期容量は 256。a=1 の後ろへ b=300 を置くと途中で広げる。続く c も正しく描かれる
+        for (int[] counts : new int[][]{{1, 1, 1}, {1, 300, 5}}) {
+            int[] sw = Scene3DSamples.renderMultiWorld(() -> new SoftwareRenderBackend(300, 100, 1f), counts);
+            try (VkRenderBackend probe = new VkRenderBackend(8, 8, 1f)) {
+                // 作れれば良い
+            } catch (Throwable t) {
+                Assumptions.abort("Vulkan unavailable: " + t);
+            }
+            int[] gpu = Scene3DSamples.renderMultiWorld(() -> new VkRenderBackend(300, 100, 1f), counts);
+            int far = Scene3DSamples.farFrom(gpu, sw);
+            assertTrue(far < sw.length * 0.005, "Vulkan がソフトウェアと食い違う画素: " + far + " / " + sw.length
+                    + "（counts=" + java.util.Arrays.toString(counts) + "）");
+        }
+    }
+}

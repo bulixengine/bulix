@@ -66,6 +66,8 @@ public final class VkRenderBackend implements RenderBackend {
     public int textureWidth() { return gpu.textureWidth(); }
     public int textureHeight() { return gpu.textureHeight(); }
     public void resize(int cssW, int cssH) { gpu.resize(cssW, cssH, gpu.devicePixelRatio()); }
+    /** 大きさと倍率を変える（窓の画面の DPI が変わったとき。スワップチェーンは次の提示で窓の面の大きさへ作り直す）。 */
+    public void resize(int cssW, int cssH, float devicePixelRatio) { gpu.resize(cssW, cssH, devicePixelRatio); }
     public void finish() { gpu.finish(); }
     public void waitForRender() { gpu.waitForRender(); }
     public void present() { gpu.present(); }

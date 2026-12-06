@@ -57,11 +57,11 @@ class SceneDamageTest {
 
     @TestFactory
     Stream<DynamicTest> damageCoversEveryChangedPixelOfTheRealDocuments() {
-        return RealDocumentFramesTest.DOCS.stream().map(doc -> DynamicTest.dynamicTest(doc, () -> coversRealDocument(doc)));
+        return RealDocumentScript.DOCS.stream().map(doc -> DynamicTest.dynamicTest(doc, () -> coversRealDocument(doc)));
     }
 
     private static void coversRealDocument(String doc) throws Exception {
-        int w = RealDocumentFramesTest.W, h = RealDocumentFramesTest.H;
+        int w = RealDocumentScript.W, h = RealDocumentScript.H;
         try (Timed backend = new Timed(w, h)) {
             SceneDamage damage = new SceneDamage();
             SceneWalker walker = new SceneWalker();
@@ -70,7 +70,7 @@ class SceneDamageTest {
             double[] area = {0};
             StringBuilder report = new StringBuilder();
             java.util.Map<String, Integer> reasons = new java.util.TreeMap<>();
-            RealDocumentFramesTest.scriptWithView(doc, backend, false, true, (v, f) -> {
+            RealDocumentScript.scriptWithView(doc, backend, false, true, (v, f) -> {
                 SceneDamage.Rects r = SceneWalkAccess.damage(v, damage, walker, backend.now, NOOP);
                 int[] px = f.pixels();
                 if (prev[0] != null) {

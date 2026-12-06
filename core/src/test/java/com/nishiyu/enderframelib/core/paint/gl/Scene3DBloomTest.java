@@ -8,11 +8,10 @@ import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.RecordingGpuDevice.Command;
 import com.nishiyu.enderframelib.core.kernel.gpu.rhi.TextureFormat;
 import com.nishiyu.enderframelib.core.paint.gpu.Scene3DRenderer;
+import com.nishiyu.enderframelib.core.paint.gpu.Scene3DSamples;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareScene3DRasterizer;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.scene3d.Bloom3D;
-import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
-import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
 import java.util.Arrays;
 import java.util.List;
@@ -21,20 +20,6 @@ import org.junit.jupiter.api.Test;
 
 /** X3-2: Bloom の RHI 上の命令列（GL なしで検証）と、GL での ON/OFF・リサイズ・MSAA の扱い。 */
 class Scene3DBloomTest {
-
-    private static Scene3DWorld scene(boolean bloom) {
-        Scene3DWorld w = new Scene3DWorld(7);
-        w.clearColorArgb(0xFF182230);
-        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
-        MeshHandle sphere = w.geometry().createSphere(0.8f, 24, 32);
-        MaterialDesc glow = w.materials().register(0xFF202020, 0f, 0.6f, 0xFFB040, 3f, null, false, false);
-        int n = w.arena().allocateNode();
-        w.arena().setMesh(n, sphere.meshId());
-        w.arena().setMaterial(n, glow.materialId());
-        if (bloom) w.bloom(true, 0.8f, 1f, 10f);
-        return w;
-    }
 
     // ------------------------------------------------------------------ RHI の命令列（GL 不要）
 
@@ -50,7 +35,7 @@ class Scene3DBloomTest {
     void bloomPassCountFollowsTheDualKawasePlan() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
-            Scene3DWorld w = scene(true);
+            Scene3DWorld w = Scene3DSamples.glowingSphere(true);
             int size = 96;
             int p = Bloom3D.plan(w.bloomSigma(), size, size).levels();
             assertTrue(p >= 2, "この σ では複数段: " + p);
@@ -76,7 +61,7 @@ class Scene3DBloomTest {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
             int before = dev.commandCount();
-            r.render(scene(false).snapshot(), 96, 96);
+            r.render(Scene3DSamples.glowingSphere(false).snapshot(), 96, 96);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
             assertEquals(1, count(log, Command.BeginPass.class));
             assertEquals(1, binds(log, "scene3d"));
@@ -89,7 +74,7 @@ class Scene3DBloomTest {
     void togglingBloomRebuildsTheTargetsAndSteadyFramesAllocateNothing() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
-            Scene3DWorld w = scene(true);
+            Scene3DWorld w = Scene3DSamples.glowingSphere(true);
             r.render(w.snapshot(), 96, 96);
             int textures = (int) count(dev.commands(), Command.CreateTexture.class);
             r.render(w.snapshot(), 96, 96);
@@ -114,18 +99,6 @@ class Scene3DBloomTest {
         return b.renderScene3DPixmap(w.snapshot(), size, size);
     }
 
-    private static int far(Pixmap a, Pixmap b, int size, int tol) {
-        int far = 0;
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                int p = a.get(x, y), q = b.get(x, y), d = 0;
-                for (int sh = 0; sh <= 24; sh += 8) d = Math.max(d, Math.abs(((p >>> sh) & 0xFF) - ((q >>> sh) & 0xFF)));
-                if (d > tol) far++;
-            }
-        }
-        return far;
-    }
-
     @Test
     void glBloomOffIsUnchangedAfterTogglingAndResizing() {
         GlRenderBackend b;
@@ -136,13 +109,13 @@ class Scene3DBloomTest {
             return;
         }
         try (b) {
-            Scene3DWorld w = scene(false);
+            Scene3DWorld w = Scene3DSamples.glowingSphere(false);
             Pixmap plain = gl(b, w, 96).copy();
             w.bloom(true, 0.8f, 1f, 10f);
             Pixmap lit = gl(b, w, 96).copy();
-            assertTrue(far(plain, lit, 96, 4) > 50, "ブルームで絵が変わる");
+            assertTrue(Scene3DSamples.far(plain, lit, 96, 4) > 50, "ブルームで絵が変わる");
             Pixmap litBig = gl(b, w, 128).copy(); // リサイズしても Bloom が働く
-            assertTrue(far(SoftwareScene3DRasterizer.render(w.snapshot(), 128, 128), litBig, 128, 6) < 128 * 128 * 0.01);
+            assertTrue(Scene3DSamples.far(SoftwareScene3DRasterizer.render(w.snapshot(), 128, 128), litBig, 128, 6) < 128 * 128 * 0.01);
             w.bloom(false);
             Pixmap back = gl(b, w, 96).copy();
             assertArrayEquals(plain.pixels(), back.pixels(), "ブルームを切れば、元の 8 bit の絵に完全に戻る");
@@ -159,30 +132,14 @@ class Scene3DBloomTest {
             return;
         }
         try (b) {
-            Scene3DWorld w = scene(true).msaaSamples(4);
+            Scene3DWorld w = Scene3DSamples.glowingSphere(true).msaaSamples(4);
             Pixmap msaa = gl(b, w, 96).copy();
-            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true).snapshot(), 96, 96);
+            Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.glowingSphere(true).snapshot(), 96, 96);
             // 縁だけが違う（多重標本の平滑化）。全体の明るさ・ブルームは一致する
-            assertTrue(far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom: " + far(msaa, sw, 96, 24));
+            assertTrue(Scene3DSamples.far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom: " + Scene3DSamples.far(msaa, sw, 96, 24));
             double mean = Arrays.stream(msaa.pixels()).mapToDouble(px -> (px >> 8) & 0xFF).average().orElse(0);
             double meanSw = Arrays.stream(sw.pixels()).mapToDouble(px -> (px >> 8) & 0xFF).average().orElse(0);
             assertEquals(meanSw, mean, 3.0, "平均の明るさ");
-        }
-    }
-
-    @Test
-    void vulkanBloomWorksWithMultisamplingAndMatchesTheSoftwareBrightness() {
-        com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend b;
-        try {
-            b = new com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend(160, 160, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("Vulkan unavailable: " + t);
-            return;
-        }
-        try (b) {
-            Pixmap msaa = b.renderScene3DPixmap(scene(true).msaaSamples(4).snapshot(), 96, 96).copy();
-            Pixmap sw = SoftwareScene3DRasterizer.render(scene(true).snapshot(), 96, 96);
-            assertTrue(far(msaa, sw, 96, 24) < 96 * 96 * 0.02, "MSAA + Bloom (Vulkan): " + far(msaa, sw, 96, 24));
         }
     }
 }

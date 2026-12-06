@@ -31,8 +31,8 @@ class DrawIdsFromKeysTest {
     @Test
     void realDocumentLayersCarryKeysButNoIdStrings() throws Exception {
         int layers = 0, entries = 0;
-        for (String name : RealDocumentFramesTest.DOCS) {
-            try (StandaloneHost v = new StandaloneHost(RealDocumentFramesTest.html(name), RealDocumentFramesTest.W, RealDocumentFramesTest.H,
+        for (String name : RealDocumentScript.DOCS) {
+            try (StandaloneHost v = new StandaloneHost(RealDocumentScript.html(name), RealDocumentScript.W, RealDocumentScript.H,
                     FontResolver.FALLBACK)) {
                 var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
                 DrawOps.Cursor c = new DrawOps.Cursor();

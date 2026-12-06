@@ -1,6 +1,6 @@
 # スタンドアロン実行（Minecraft なしで HTML を表示する）
 
-`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で窓の系を、`--render auto|software|gpu` で描き方を選べます。
+`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で窓の系を、`--render auto|software|gpu|vulkan` で描き方を選べます（`vulkan` は Win32 の窓で FFM の Vulkan に描きます。作れなければ開きません。GLFW の窓は `vulkan` を断ります）。
 ライブラリとして組み込む方法は [core/README.md](../core/README.md)、Gradle コマンドの一覧は [build-and-run-commands.md](build-and-run-commands.md) を参照してください。
 
 ## 必要なもの
@@ -34,6 +34,8 @@
 ./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800"
 # CPU で描く（--render gpu は GPU で描けなければ開かない）
 ./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800 --render software"
+# Vulkan で描く（Vulkan のローダを FFM で呼ぶ。LWJGL を使わない）
+./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800 --render vulkan"
 ```
 
 - 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）

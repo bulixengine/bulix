@@ -23,7 +23,8 @@ import java.util.function.IntFunction;
 /**
  * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ①②③）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
  * 窓の口の {@link WindowEvents} へ写す（座標は窓の中の画素、キーは {@link Win32Keys}）。描画先は {@link WindowSpec#render()} で選ぶ:
- * GPU は窓の DC に作る WGL のコンテキストの GL の描画器（{@link Win32GlTarget}）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
+ * GPU は窓の DC に作る WGL のコンテキストの GL の描画器（{@link Win32GlTarget}）、VULKAN は窓の {@code VkSurfaceKHR} の
+ * スワップチェーンへ出す Vulkan の描画器（{@link Win32VkTarget}。M6c ⑤）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
  * 窓へ出す（{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す。GPU は {@code WM_PAINT} で描き直しを求める）。
  * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。OS がメッセージの回しを握る間（題の棒の押下・窓の移動・
  * 大きさの変更・窓のメニュー）は窓にタイマーを立て、その拍で窓の系の全ての窓へ {@link WindowEvents#pulse} を送る（主ループが止まっても
@@ -154,6 +155,7 @@ public final class Win32Window implements PlatformWindow {
     /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU）。 */
     private PresentTarget openTarget(WindowSpec spec, int cssW, int cssH, float scale) {
         if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(cssW, cssH, scale, spec, this::present);
+        if (spec.render() == WindowSpec.Render.VULKAN) return Win32VkTarget.open(this, spec, cssW, cssH, scale); // 作れなければ開かない
         try {
             return system.gpuTargets().open(this, spec, cssW, cssH, scale);
         } catch (RuntimeException | LinkageError e) {
@@ -161,6 +163,11 @@ public final class Win32Window implements PlatformWindow {
             LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
             return PresentTarget.software(cssW, cssH, scale, spec, this::present);
         }
+    }
+
+    /** 窓を作ったモジュールの番号（{@code HINSTANCE}。Vulkan の窓の面を作るときに渡す）。 */
+    long moduleHandle() {
+        return instance;
     }
 
     /** 窓の番号（{@code HWND}）。 */

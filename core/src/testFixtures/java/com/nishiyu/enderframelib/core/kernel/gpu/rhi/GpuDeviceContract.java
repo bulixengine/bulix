@@ -39,6 +39,33 @@ public abstract class GpuDeviceContract {
         f.end();
     }
 
+    /**
+     * 大きさが揃っていない（64 の倍数でない）バッファも、{@link GpuBuffer#map()} は求めた大きさの全体を書ける（M6c ⑤: FFM 版の Vulkan の
+     * 写しを {@code alignedSlice} で揃えたとき末尾まで切り詰められ、頂点バッファが足りなくなった）。
+     */
+    @Test
+    void buffersOfAnySizeMapTheirWholeSize() {
+        GpuDevice d = open();
+        try {
+            for (BufferUsage usage : BufferUsage.values()) {
+                for (long size : new long[]{1, 4, 63, 65, 100, 27_792}) {
+                    GpuBuffer b = d.createBuffer(new BufferDesc(size, usage));
+                    try {
+                        ByteBuffer m = b.map();
+                        assertEquals(size, b.size(), usage + " " + size);
+                        assertTrue(m.capacity() >= size, usage + " " + size + " の写しが " + m.capacity() + " バイトしかない");
+                        m.put((int) size - 1, (byte) 7); // 最後のバイトまで書ける
+                        b.markDirty(0, size);
+                    } finally {
+                        b.close();
+                    }
+                }
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void clearFillsTheWholeTarget() {
         GpuDevice d = open();

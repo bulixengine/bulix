@@ -17,7 +17,7 @@ EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）�
 > Gradle のモジュールは 5 つ。`:core`（`core/`）が Minecraft に依存しない `core`・`common`・`api/dom`・`api/event` などのパッケージを持ち、
 > `:mod`（NeoForge の MOD。`mod/`）が `:core` を取り込んで MOD の JAR に同梱する。ルートはプラグインを持たない素の Gradle。パッケージ名はモジュールをまたいでも同じ。
 > GPU の実装と窓は `:core` から分けたモジュールにある: `:core-gl`（OpenGL 3.2 の描画器。`core.paint.gl`。GL は口 `GlApi` だけで呼び、
-> LWJGL にも FFM にも依らない）・`:core-vulkan`（Vulkan 1.1。`core.paint.vulkan`）・`:core-lwjgl`（`GlApi` の LWJGL 版・GLFW の
+> LWJGL にも FFM にも依らない）・`:core-vulkan`（Vulkan 1.1。`core.paint.vulkan`。Java 25 で Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の `vk.xml` から生成する。M6c ⑤）・`:core-lwjgl`（`GlApi` の LWJGL 版・GLFW の
 > コンテキストと窓・単体ビューア。仮の名前）。`:core` はこの 3 つにも OpenGL・GLFW・Vulkan にも依存せず、
 > `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と `:core:runCoreOnlySmoke` が検査する）。
 > `ArchitectureTest` / `ApiBoundaryTest` は両モジュールのソースを 1 本の木として検査する。

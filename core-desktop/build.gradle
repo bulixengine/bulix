@@ -1,15 +1,15 @@
 // デスクトップのモジュール（計画書 §3.8 M6c ②・M6i。決定 BD・CF）: OS を FFM（java.lang.foreign）で直に呼ぶ部品を置く、唯一の Java 25 の
 // モジュール。動画と音の復号（Java の分離器と OS のデコーダ。Windows は Media Foundation・Linux は GStreamer）を FFM 版の
 // NativeCall で呼び、ServiceLoader で VideoDecoder を出す。Win32 の窓（WindowSystem）と、その DC に作る WGL のコンテキストで GL の
-// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（M6c ③。呼び出しの部品は scripts/GenGlBindings.java の生成物）。
-// LWJGL・JNA・同梱のネイティブを持たない。
-// FFM を使うのはこのモジュールだけで、起動引数 --enable-native-access もこのモジュールだけが求める（KernelBaselineTest が番をする）。
+// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（M6c ③。呼び出しの部品は scripts/GenGlBindings.java の生成物）。窓の VkSurfaceKHR に
+// :core-vulkan（FFM の Vulkan）で描くこともできる（M6c ⑤。--render vulkan）。LWJGL・JNA・同梱のネイティブを持たない。
+// FFM を使うのはこのモジュールと :core-vulkan だけで、起動引数 --enable-native-access もその 2 つだけが求める（KernelBaselineTest が番をする）。
 // 名前は仮（M6a ③ で bulix-desktop・io.github.bulixengine.desktop に改める。決定 AY・CD）。
 plugins {
     id 'java-library'
 }
 
-ext.publishDescription = 'Desktop host for EnderFrameLib core on Java 25: OS calls through FFM (Win32 windows with OpenGL through WGL, video and audio with the OS decoders), no native libraries bundled.'
+ext.publishDescription = 'Desktop host for EnderFrameLib core on Java 25: OS calls through FFM (Win32 windows with OpenGL through WGL or Vulkan, video and audio with the OS decoders), no native libraries bundled.'
 
 group = engine_group_id
 version = engine_version
@@ -29,6 +29,8 @@ repositories {
 dependencies {
     api project(':core')
     api project(':core-gl')
+    // Win32 の窓に Vulkan で描く（M6c ⑤。:core-vulkan も Java 25 の FFM のモジュール）
+    api project(':core-vulkan')
 
     // 試験は :core の補助（OS のデコーダの契約の試験・見本の読み方）を借りる。見本の動画は core/src/test/resources/media（dev だけ）
     testImplementation testFixtures(project(':core'))

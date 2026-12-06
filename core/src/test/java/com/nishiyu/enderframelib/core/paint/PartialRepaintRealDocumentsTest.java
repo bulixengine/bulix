@@ -20,12 +20,12 @@ class PartialRepaintRealDocumentsTest {
 
     @Test
     void partialRepaintMatchesAFreshFullRepaintOnEveryFrame() throws Exception {
-        for (String doc : RealDocumentFramesTest.DOCS) check(doc);
+        for (String doc : RealDocumentScript.DOCS) check(doc);
     }
 
     private static void check(String doc) throws Exception {
-        try (Twin twin = new Twin(RealDocumentFramesTest.W, RealDocumentFramesTest.H)) {
-            RealDocumentFramesTest.scriptWithView(doc, twin, false, false, (v, f) -> { });
+        try (Twin twin = new Twin(RealDocumentScript.W, RealDocumentScript.H)) {
+            RealDocumentScript.scriptWithView(doc, twin, false, false, (v, f) -> { });
             long partial = twin.partialBackend.partialFrames();
             System.out.printf("[partial-repaint] %s frames=%d partial=%d%n", doc, twin.frames, partial);
             if (!twin.report.isEmpty()) fail(doc + ":" + twin.report);

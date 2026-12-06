@@ -12,7 +12,7 @@ import java.nio.file.Path;
 /**
  * Minecraft なしで HTML/CSS を窓に表示する単体ビューア。窓はクラスパスにある窓の系（{@link WindowSystem}）で開く: Windows は
  * {@code core-desktop} の Win32 の窓（FFM。GL は WGL で描き、作れなければ CPU）、他の OS は {@code core-lwjgl} の GLFW の窓（OpenGL）。
- * {@code --window win32|glfw} で窓の系を、{@code --render auto|software|gpu} で描き方を選べる。
+ * {@code --window win32|glfw} で窓の系を、{@code --render auto|software|gpu|vulkan} で描き方を選べる（vulkan は Win32 の窓と :core-vulkan。M6c ⑤）。
  *
  * <pre>
  * java -cp enderframelib-core.jar:enderframelib-core-lwjgl.jar:lwjgl-*.jar com.nishiyu.enderframelib.common.StandaloneViewer page.html [幅 高さ]
@@ -65,7 +65,7 @@ public final class StandaloneViewer {
      */
     public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         if (args.length < 1) {
-            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw] [--render auto|software|gpu] [--frameless]");
+            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw] [--render auto|software|gpu|vulkan] [--frameless]");
             System.exit(2);
         }
         String source = args[0];
