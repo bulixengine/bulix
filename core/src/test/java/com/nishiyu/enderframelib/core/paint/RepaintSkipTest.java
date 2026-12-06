@@ -32,9 +32,9 @@ class RepaintSkipTest {
     @Test
     void skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame() throws Exception {
         int skippedTotal = 0;
-        for (String doc : RealDocumentFramesTest.DOCS) {
-            try (SkipTwin twin = new SkipTwin(RealDocumentFramesTest.W, RealDocumentFramesTest.H)) {
-                RealDocumentFramesTest.scriptWithView(doc, twin, false, false, (v, f) -> { });
+        for (String doc : RealDocumentScript.DOCS) {
+            try (SkipTwin twin = new SkipTwin(RealDocumentScript.W, RealDocumentScript.H)) {
+                RealDocumentScript.scriptWithView(doc, twin, false, false, (v, f) -> { });
                 System.out.printf("[repaint-skip] %s frames=%d skipped=%d%n", doc, twin.frames, twin.skipped);
                 if (!twin.report.isEmpty()) fail(doc + ":" + twin.report);
                 assertTrue(twin.frames >= 8, doc + ": 比べたフレームが少ない（" + twin.frames + "）");

@@ -48,8 +48,7 @@ class ArchitectureHealthTest {
      * 決まったものだけで、全モジュールの {@code 0} は M6h で固定する。計画書 §3.7）。一覧の外が 1,000 行を超えるか、一覧の型が 1,000 行以下に
      * なったら落ちる（一覧から外す）。
      */
-    static final Map<String, String> OVER_1000_ASSIGNED = Map.of(
-            "core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan/VkDevice.java", "M6c ③");
+    static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // M6c ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
     static final int MAX_VOLATILE_STATIC = 32; // M6e: 動画の DLL の読み込みの印を MOD へ移して 34 → 33。M6c ①: Keys.nameProvider をビューごとにして 33 → 32
@@ -66,6 +65,8 @@ class ArchitectureHealthTest {
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-lwjgl/src/main/java");
+    /** FFM（{@code java.lang.foreign}）で OS・ドライバを呼ぶ Java 25 のモジュールのうち、上の走査に入るもの（M6c ⑤: Vulkan のローダ）。 */
+    private static final Set<String> FFM_MAIN_ROOTS = Set.of("core-vulkan/src/main/java");
 
 
 
@@ -235,6 +236,7 @@ class ArchitectureHealthTest {
                 String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
                 String rel = RatchetSupport.rel(root, f);
                 for (String ref : forbiddenRefs) {
+                    if (ref.equals("java.lang.foreign.") && FFM_MAIN_ROOTS.contains(moduleRoot)) continue;
                     if (code.contains(ref)) violations.add(rel + " -> " + ref);
                 }
             }
@@ -258,20 +260,24 @@ class ArchitectureHealthTest {
 
     /**
      * M6b: 書体は純 Java（{@code core.text.font.sfnt}）で読み、塗るので、{@code :core} の本体は LWJGL（FreeType を含む）を
-     * 参照しない（決定 CC・CF の依存 0）。LWJGL は {@code :core-lwjgl}・{@code :core-vulkan} だけが持つ。
+     * 参照しない（決定 CC・CF の依存 0）。M6c ⑤: Vulkan はローダを FFM で呼ぶので、{@code :core-vulkan} の本体も LWJGL を参照しない。
+     * LWJGL は {@code :core-lwjgl} だけが持つ。
      */
     @Test
-    void coreMainHasNoLwjgl() throws IOException {
+    void coreAndVulkanMainHaveNoLwjgl() throws IOException {
         Path root = repoRoot();
         List<String> violations = new ArrayList<>();
-        for (Path f : RatchetSupport.javaFiles(root.resolve("core/src/main/java"))) {
-            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
-            if (code.contains("org.lwjgl")) violations.add(RatchetSupport.rel(root, f));
+        for (String module : List.of("core", "core-vulkan")) {
+            for (Path f : RatchetSupport.javaFiles(root.resolve(module + "/src/main/java"))) {
+                String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+                if (code.contains("org.lwjgl")) violations.add(RatchetSupport.rel(root, f));
+            }
+            String build = Files.readString(root.resolve(module + "/build.gradle"), StandardCharsets.UTF_8);
+            assertTrue(!build.contains("api \"org.lwjgl") && !build.contains("implementation \"org.lwjgl") && !build.contains("lwjgl-freetype")
+                            && !build.contains("\"org.lwjgl:lwjgl-vulkan"),
+                    module + " の公開の依存に LWJGL・FreeType を戻さない");
         }
-        assertEquals(List.of(), violations, ":core の本体が LWJGL を参照している");
-        String build = Files.readString(root.resolve("core/build.gradle"), StandardCharsets.UTF_8);
-        assertTrue(!build.contains("api \"org.lwjgl") && !build.contains("implementation \"org.lwjgl") && !build.contains("lwjgl-freetype"),
-                ":core の公開の依存に LWJGL・FreeType を戻さない");
+        assertEquals(List.of(), violations, ":core・:core-vulkan の本体が LWJGL を参照している");
     }
 
     // ---- 5. プロセス共有の切り替えの表が戻らない（M0 で凍結、M3b-4.31 で型ごと削除） ----
@@ -437,6 +443,8 @@ class ArchitectureHealthTest {
             out.add("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/" + c + ".java");
         }
         out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/lwjgl");
+        // M6c ⑤: Vulkan を FFM で呼ぶ形にし、役割で分けた部品（生成物の VkFunctions・VkStructs・VkConst を含む）
+        out.add("core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan");
         // M6c ①: 窓の口（窓の系・窓・描画先・出来事）とビューを窓に出す部品、単体ビューア、GLFW の窓の系
         for (String c : List.of("WindowSystem", "PlatformWindow", "PresentTarget", "SoftwarePresent", "WindowEvents", "WindowSpec", "WindowedView",
                 "WindowApp", "StandaloneViewer", "CursorShape", "WindowControls", "WindowState")) {
@@ -1138,10 +1146,12 @@ class ArchitectureHealthTest {
 
         Class<?> sink = Class.forName("com.nishiyu.enderframelib.core.paint.port.GpuSink");
         for (String backend : List.of("com.nishiyu.enderframelib.core.paint.gpu.GpuRenderBackend",
-                "com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend", "com.nishiyu.enderframelib.core.paint.vulkan.VkRenderBackend")) {
-            // 初期化はしない（GL・Vulkan の窓口は静的初期化で何も作らないが、読むだけにとどめる）
+                "com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend")) {
+            // 初期化はしない（GL の窓口は静的初期化で何も作らないが、読むだけにとどめる）
             if (sink.isAssignableFrom(Class.forName(backend, false, getClass().getClassLoader()))) bad.add(backend + " が GpuSink を実装している");
         }
+        // Vulkan の窓口は Java 25 のモジュールで、この試験（Java 21）からは読めないので、ソースで GpuSink を一切知らないことを見る（M6c ⑤）
+        bad.addAll(checkCodeLines(repoRoot().resolve("core-vulkan/src/main/java"), Pattern.compile("\\bGpuSink\\b")));
         Class<?> cpu = Class.forName("com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend");
         for (java.lang.reflect.Method m : cpu.getDeclaredMethods()) {
             if (m.getName().equals("renderOnto") || Arrays.stream(m.getParameterTypes()).anyMatch(sink::isAssignableFrom)) {

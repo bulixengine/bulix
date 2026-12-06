@@ -67,9 +67,9 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 | :--- | :--- | :--- | :--- |
 | **`:core`** | `enderframelib-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), JOML, FastUtil, Gson, SLF4J |
 | **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
-| **`:core-vulkan`** | `enderframelib-core-vulkan` | Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`) | `:core`, `lwjgl-vulkan` |
+| **`:core-vulkan`** | `enderframelib-core-vulkan` | **Java 25** Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`). Calls the Vulkan loader through FFM with bindings generated from Khronos `vk.xml` — no LWJGL. Needs `--enable-native-access=ALL-UNNAMED`; not used by the mod or Java 21 consumers | `:core` only |
 | **`:core-lwjgl`** | `enderframelib-core-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
-| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl` (no LWJGL, no JNA, no bundled natives) |
+| **`:core-desktop`** | `enderframelib-core-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
 | **`:mod`** (`mod/`) | `enderframelib` (mod JAR) | **Optional Minecraft 1.21.1 (NeoForge) host:** GUI screens, HUDs, in-world block/hologram/item surfaces, `UIState` sync, `/enderframe` commands, `<mc-*>` tags, DevKit export | `:core*`, NeoForge 21.1.248+, JNA |
 
 Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring `api.*` never leaks internal implementation types).
@@ -162,7 +162,7 @@ dependencies {
 
     // Optional GPU rendering / GLFW desktop window
     // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  // OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") // + lwjgl-vulkan natives on macOS
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") // Java 25, Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
 

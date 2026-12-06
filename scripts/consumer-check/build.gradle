@@ -11,6 +11,8 @@ def natives = os.contains('win') ? (arch.contains('aarch64') ? 'natives-windows-
         : (arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux')
 def version = providers.gradleProperty('efl.version').get()
 
+// Java 21 の利用者（MOD と同じ版）。Vulkan（enderframelib-core-vulkan）は Java 25 のモジュールなので載せない（M6c ⑤。POM は
+// :core:verifyPublishedPoms が見る）
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 
 repositories {
@@ -21,12 +23,10 @@ repositories {
 dependencies {
     implementation "com.nishiyu.enderframelib:enderframelib-core:${version}"
     implementation "com.nishiyu.enderframelib:enderframelib-core-gl:${version}"
-    implementation "com.nishiyu.enderframelib:enderframelib-core-vulkan:${version}"
     implementation "com.nishiyu.enderframelib:enderframelib-core-lwjgl:${version}"
     runtimeOnly "org.lwjgl:lwjgl::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-glfw::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-opengl::${natives}"
-    if (natives.startsWith('natives-macos')) runtimeOnly "org.lwjgl:lwjgl-vulkan::${natives}"
     runtimeOnly 'org.slf4j:slf4j-simple:2.0.9'
 }
 

@@ -1,5 +1,5 @@
 // LWJGL のモジュール（計画書 §3.8 M6c ③・M6d。仮の名前。M6a ③ で改める）: GL の口 GlApi の LWJGL 版・GLFW の窓とコンテキスト・
-// 窓の口の GLFW の実装（GlfwWindowSystem。M6c ①）。org.lwjgl を import するエンジンのモジュールはここと :core-vulkan（M6c ⑤ まで）だけ。
+// 窓の口の GLFW の実装（GlfwWindowSystem。M6c ①）。org.lwjgl を import するエンジンのモジュールはここだけ（:core-vulkan は M6c ⑤ で FFM へ）。
 // MOD と Java 21 の埋め込みの利用者が使う。
 plugins {
     id 'java-library'

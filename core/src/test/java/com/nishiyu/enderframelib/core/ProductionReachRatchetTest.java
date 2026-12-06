@@ -39,7 +39,8 @@ class ProductionReachRatchetTest {
             "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
     /** テスト・計測・見本の置き場（ここからだけ呼ばれるなら表に載せる）。 */
     static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java",
-            "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java", "mod/src/test/java");
+            "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java", "mod/src/test/java",
+            "core-vulkan/src/test/java", "core-desktop/src/test/java"); // Java 25 のモジュールの試験は自分のモジュールに置く（M6c ⑤）
     static final String TABLE = "test-only-code.txt";
     /**
      * 種類: テストが観測する診断・数 / テストが比較の基準を作る切り替え / テストが状態を作る口 / 埋め込み側・道具が呼ぶ口 /

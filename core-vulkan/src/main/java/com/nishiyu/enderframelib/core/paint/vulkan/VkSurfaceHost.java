@@ -11,7 +11,7 @@ import java.util.function.BooleanSupplier;
  * {@code VkSurfaceKHR} が渡された場合は {@link #present} でウィンドウへ転送する。
  */
 public final class VkSurfaceHost implements GpuSurfaceHost {
-    /** 任意のウィンドウシステム連携（GLFW 依存をホスト側へ持ち込まないためのコールバック）。 */
+    /** 任意の窓の系との連携（窓の系への依存を持ち込まないためのコールバック）。 */
     public record WindowCallbacks(
             BooleanSupplier shouldClose,
             Runnable pollEvents,
@@ -37,7 +37,14 @@ public final class VkSurfaceHost implements GpuSurfaceHost {
     public VkSurfaceHost(VkContext ctx, boolean ownsContext, long surface, int widthPx, int heightPx,
                          WindowCallbacks callbacks) {
         this.device = new VkDevice(ctx, ownsContext);
-        this.swapchain = surface != 0L ? new VkSwapchain(device, surface, widthPx, heightPx) : null;
+        VkSwapchain sc = null;
+        try {
+            if (surface != 0L) sc = new VkSwapchain(device, surface, widthPx, heightPx);
+        } catch (RuntimeException | Error e) {
+            device.close(); // 作りかけのデバイスを消す（持つならコンテキストも）
+            throw e;
+        }
+        this.swapchain = sc;
         this.callbacks = callbacks != null ? callbacks : WindowCallbacks.NONE;
     }
 

@@ -55,18 +55,15 @@ dependencies {
     // LWJGL を持たない（M6b: 書体は純 Java の sfnt の読み取りと塗り。決定 CF の依存 0）。OpenGL・GLFW・Vulkan も持たない（G4）。
     // GPU 実装は :core-gl / :core-vulkan、窓は :core-lwjgl・:core-desktop が提供する
 
-    // テストは GPU 実装（:core-lwjgl・:core-vulkan）も検証するので、そのネイティブを置く（:core の公開物には入らない）
+    // テストは GL の描画器（:core-lwjgl）も検証するので、そのネイティブを置く（:core の公開物には入らない）。Vulkan（:core-vulkan）は
+    // Java 25 のモジュールなので、その試験は :core-vulkan 自身が持つ（計画書 §3.8 M6c ⑤）
     testRuntimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
     testRuntimeOnly "org.lwjgl:lwjgl-glfw::${lwjglNatives}"
     testRuntimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
 
     // テストは GPU 実装を含めて検証する（:core の公開依存には含まれない）
     testImplementation project(':core-gl')
-    testImplementation project(':core-vulkan')
     testImplementation project(':core-lwjgl')
-    if (lwjglNatives.startsWith('natives-macos')) {
-        testRuntimeOnly "org.lwjgl:lwjgl-vulkan::${lwjglNatives}"
-    }
 
     // M6i ③: OS のデコーダの試験は JNA 版の口（テストだけ。配布の依存 0 は崩さない。MOD は Minecraft 同梱の JNA を使う）
     testImplementation 'net.java.dev.jna:jna:5.14.0'
@@ -234,7 +231,6 @@ dependencies {
     viewerRuntime "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
     // 窓・GPU 実装は別モジュール（G4）。単体ビューア・デモ・計測では全部を載せる
     viewerRuntime project(':core-gl')
-    viewerRuntime project(':core-vulkan')
     viewerRuntime project(':core-lwjgl')
     viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
@@ -591,9 +587,10 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
         def expectedDeps = [
                 'enderframelib-core'       : [],
                 'enderframelib-core-gl'    : ['com.nishiyu.enderframelib:enderframelib-core'],
-                'enderframelib-core-vulkan': ['com.nishiyu.enderframelib:enderframelib-core', 'org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-vulkan'],
+                'enderframelib-core-vulkan': ['com.nishiyu.enderframelib:enderframelib-core'],
                 'enderframelib-core-lwjgl' : ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl', 'org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
-                'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl'],
+                'enderframelib-core-desktop': ['com.nishiyu.enderframelib:enderframelib-core', 'com.nishiyu.enderframelib:enderframelib-core-gl',
+                                               'com.nishiyu.enderframelib:enderframelib-core-vulkan'],
         ]
         // :core は GPU・窓のライブラリを依存に持たない（G4）。逆に GPU・窓の POM が持つ
         def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'enderframelib-core-gl', 'enderframelib-core-vulkan', 'enderframelib-core-lwjgl']
@@ -611,7 +608,9 @@ def verifyPoms = tasks.register('verifyPublishedPoms') {
             }
             // GL の描画器は口 GlApi だけで呼び、デスクトップのモジュールは OS を FFM で呼ぶので、LWJGL・JNA を依存に持たない（決定 CF・M6c ③）
             // :core も書体を純 Java で読むので LWJGL を持たない（M6b）
-            if (artifact == 'enderframelib-core-desktop' || artifact == 'enderframelib-core-gl' || artifact == 'enderframelib-core') {
+            // Vulkan も FFM でローダを呼ぶので LWJGL を持たない（M6c ⑤）
+            if (artifact == 'enderframelib-core-desktop' || artifact == 'enderframelib-core-gl' || artifact == 'enderframelib-core'
+                    || artifact == 'enderframelib-core-vulkan') {
                 def bad = found.findAll { f -> f.startsWith('org.lwjgl') || f.startsWith('net.java.dev.jna') }
                 if (!bad.isEmpty()) throw new GradleException("${artifact} の POM に LWJGL・JNA が混ざっている: ${bad}")
             }

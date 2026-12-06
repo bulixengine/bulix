@@ -16,8 +16,10 @@ public record WindowSpec(String title, int width, int height, boolean resizable,
         AUTO,
         /** CPU で描いて画素を窓へ写す（GPU で描けない窓の系は開かない）。 */
         SOFTWARE,
-        /** GPU で描く（描画先を作れなければ開かない）。 */
-        GPU
+        /** GPU（OpenGL 3.2）で描く（描画先を作れなければ開かない）。 */
+        GPU,
+        /** Vulkan 1.1 で描く（Win32 の窓と {@code :core-vulkan}。描画先を作れなければ開かない。計画書 §3.8 M6c ⑤）。 */
+        VULKAN
     }
 
     public WindowSpec {

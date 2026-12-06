@@ -1,0 +1,173 @@
+package com.nishiyu.enderframelib.core.paint.gpu;
+
+import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.paint.RenderBackend;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.scene3d.MaterialDesc;
+import com.nishiyu.enderframelib.core.scene3d.MeshHandle;
+import com.nishiyu.enderframelib.core.scene3d.Scene3DWorld;
+import com.nishiyu.enderframelib.core.scene3d.Texture3D;
+import java.util.function.Supplier;
+
+/**
+ * 3D の画素一致の試験が描くシーン（GL の試験は {@code :core}、Vulkan の試験は {@code :core-vulkan}〔Java 25〕にあり、同じシーンを
+ * ソフトウェアと比べる。計画書 §3.8 M6c ⑤）。
+ */
+public final class Scene3DSamples {
+    private Scene3DSamples() { }
+
+    /** 回転した立方体と、非一様に伸ばして回した金属球（X3-2 の基本のシーン）。 */
+    public static Scene3DWorld parity() {
+        Scene3DWorld w = new Scene3DWorld(1);
+        w.clearColorArgb(0xFF182230);
+        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        MeshHandle cube = w.geometry().createBox(1.5f, 1.5f, 1.5f);
+        MaterialDesc amber = w.materials().register(0xFFF5A623, 0.1f, 0.45f, 0, 0f, null, false, false);
+        int c = w.arena().allocateNode();
+        w.arena().setRotationEulerRadians(c, 0.35f, 0.65f, 0.15f);
+        w.arena().setMesh(c, cube.meshId());
+        w.arena().setMaterial(c, amber.materialId());
+        MeshHandle sphere = w.geometry().createSphere(0.5f, 16, 24);
+        MaterialDesc steel = w.materials().register(0xFF8899AA, 0.9f, 0.3f, 0, 0f, null, false, false);
+        int s = w.arena().allocateNode();
+        w.arena().setPosition(s, 1.2f, -0.9f, 0.6f);
+        // 非一様スケール + 回転: 法線は逆行列の転置で変換しないと陰影がずれる（InstancedBatcher の法線行列の回帰）
+        w.arena().setScale(s, 1.6f, 0.7f, 1f);
+        w.arena().setRotationEulerRadians(s, 0.4f, 0f, 0.5f);
+        w.arena().setMesh(s, sphere.meshId());
+        w.arena().setMaterial(s, steel.materialId());
+        return w;
+    }
+
+    /** {@link #parity} に発光する球を足して Bloom を有効にしたシーン。 */
+    public static Scene3DWorld bloomParity() {
+        Scene3DWorld w = parity();
+        MeshHandle lamp = w.geometry().createSphere(0.35f, 24, 32);
+        MaterialDesc glow = w.materials().register(0xFF202020, 0f, 0.6f, 0xFFB040, 3f, null, false, false);
+        int n = w.arena().allocateNode();
+        w.arena().setPosition(n, -1.2f, 0.8f, 0.8f);
+        w.arena().setMesh(n, lamp.meshId());
+        w.arena().setMaterial(n, glow.materialId());
+        w.bloom(true, 0.8f, 1.0f, 10f);
+        return w;
+    }
+
+    /** {@link #parity} に追加ライト（ポイント 2 灯 + スポット 1 灯）を足したシーン。 */
+    public static Scene3DWorld multiLight() {
+        Scene3DWorld w = parity();
+        w.light().setColor(1f, 0.98f, 0.95f, 0.4f);
+        w.light().addPoint(-2f, 1.5f, 2f, 1f, 0.3f, 0.2f, 6f, 7f);
+        w.light().addPoint(2.2f, -1.2f, 2.5f, 0.2f, 0.5f, 1f, 5f, 6f);
+        w.light().addSpot(0f, 3f, 3f, 0f, -0.8f, -0.6f, 1f, 1f, 0.8f, 14f, 9f, 12f, 28f);
+        return w;
+    }
+
+    /** ベースカラー画像（8×8 の市松に色の傾斜）つきの立方体と、繰り返しの球、画像なしの金属球、ポイントライト。 */
+    public static Scene3DWorld textured() {
+        Scene3DWorld w = new Scene3DWorld(1);
+        w.clearColorArgb(0xFF182230);
+        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        int[] px = new int[8 * 8];
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                boolean on = ((x ^ y) & 1) == 0;
+                int r = on ? 230 : 40, g = 30 + x * 28, b = 30 + y * 28;
+                px[y * 8 + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+        }
+        Texture3D checker = new Texture3D(8, 8, px);
+        MeshHandle cube = w.geometry().createBox(1.6f, 1.6f, 1.6f);
+        MaterialDesc a = w.materials().register(0xFFFFFFFF, 0.1f, 0.5f, 0, 0f, null, false, false, checker, false);
+        int c = w.arena().allocateNode();
+        w.arena().setRotationEulerRadians(c, 0.35f, 0.65f, 0.15f);
+        w.arena().setMesh(c, cube.meshId());
+        w.arena().setMaterial(c, a.materialId());
+        MeshHandle sphere = w.geometry().createSphere(0.6f, 16, 24);
+        MaterialDesc b = w.materials().register(0xFFFFE0C0, 0f, 0.6f, 0, 0f, null, false, false, checker, true);
+        int s = w.arena().allocateNode();
+        w.arena().setPosition(s, 1.4f, -0.9f, 0.6f);
+        w.arena().setMesh(s, sphere.meshId());
+        w.arena().setMaterial(s, b.materialId());
+        MaterialDesc plain = w.materials().register(0xFF8899AA, 0.8f, 0.3f, 0, 0f, null, false, false);
+        int p = w.arena().allocateNode();
+        w.arena().setPosition(p, -1.5f, -0.9f, 0.5f);
+        w.arena().setMesh(p, sphere.meshId());
+        w.arena().setMaterial(p, plain.materialId());
+        w.light().addPoint(-2f, 2f, 2.5f, 1f, 0.8f, 0.6f, 5f, 8f);
+        return w;
+    }
+
+    /** 発光する 1 つの球（{@code bloom} なら Bloom を有効にする）。 */
+    public static Scene3DWorld glowingSphere(boolean bloom) {
+        Scene3DWorld w = new Scene3DWorld(7);
+        w.clearColorArgb(0xFF182230);
+        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        MeshHandle sphere = w.geometry().createSphere(0.8f, 24, 32);
+        MaterialDesc glow = w.materials().register(0xFF202020, 0f, 0.6f, 0xFFB040, 3f, null, false, false);
+        int n = w.arena().allocateNode();
+        w.arena().setMesh(n, sphere.meshId());
+        w.arena().setMaterial(n, glow.materialId());
+        if (bloom) w.bloom(true, 0.8f, 1f, 10f);
+        return w;
+    }
+
+    /** 2 つの画素の各チャンネルの差の最大。 */
+    public static int maxDiff(int a, int b) {
+        int d = 0;
+        for (int sh = 0; sh <= 24; sh += 8) d = Math.max(d, Math.abs(((a >>> sh) & 0xFF) - ((b >>> sh) & 0xFF)));
+        return d;
+    }
+
+    /** 左上 {@code size}×{@code size} で、チャンネルの差が {@code tol} を超える画素の数。 */
+    public static int far(Pixmap a, Pixmap b, int size, int tol) {
+        int far = 0;
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) if (maxDiff(a.get(x, y), b.get(x, y)) > tol) far++;
+        return far;
+    }
+
+    // ---- 1 フレームに 3 つのワールド（Scene3DMultiWorldFrameTest） ----
+
+    /** 横に並べた 3 つの {@code <scene-3d>}（各 100×100）。 */
+    public static final String MULTI_WORLD_HTML = "<body style=\"margin:0;display:flex\">"
+            + "<scene-3d id=\"a\" style=\"width:100px;height:100px\"></scene-3d>"
+            + "<scene-3d id=\"b\" style=\"width:100px;height:100px\"></scene-3d>"
+            + "<scene-3d id=\"c\" style=\"width:100px;height:100px\"></scene-3d></body>";
+
+    private static void fill(Scene3DWorld w, int color, int spheres) {
+        w.clearColorArgb(0xFF101820);
+        w.camera().lookAt(0, 0, 9, 0, 0, 0, 0, 1, 0);
+        w.camera().setPerspective(0.8f, 1f, 0.1f, 40f);
+        MeshHandle m = w.geometry().createSphere(0.5f, 12, 16);
+        MaterialDesc mat = w.materials().register(color, 0.2f, 0.4f, 0, 0f, null, false, false);
+        for (int i = 0; i < spheres; i++) {
+            int n = w.arena().allocateNode();
+            // 球を 20 × n の格子に散らす（数が多くても画面に収まる）
+            w.arena().setPosition(n, (i % 20 - 9.5f) * 0.42f, ((i / 20) % 20 - 9.5f) * 0.42f, 0);
+            w.arena().setScale(n, 0.35f, 0.35f, 0.35f);
+            w.arena().setMesh(n, m.meshId());
+            w.arena().setMaterial(n, mat.materialId());
+        }
+    }
+
+    /** {@link #MULTI_WORLD_HTML} の 3 つのワールドへ {@code counts} 個ずつ球を置き、1 フレームを 300×100 に描いた画素。 */
+    public static int[] renderMultiWorld(Supplier<RenderBackend> make, int[] counts) {
+        StandaloneHost v = new StandaloneHost(MULTI_WORLD_HTML, 300, 100);
+        fill(v.scene3d().byElementId("a"), 0xFFFF2020, counts[0]);
+        fill(v.scene3d().byElementId("b"), 0xFF2020FF, counts[1]);
+        fill(v.scene3d().byElementId("c"), 0xFF20FF20, counts[2]);
+        try (RenderBackend be = make.get()) {
+            v.frame(1000, be, true);
+            return be.pixmap().pixels().clone();
+        }
+    }
+
+    /** チャンネルの差が 8 を超える画素の数。 */
+    public static int farFrom(int[] a, int[] b) {
+        int far = 0;
+        for (int i = 0; i < a.length; i++) if (maxDiff(a[i], b[i]) > 8) far++;
+        return far;
+    }
+}

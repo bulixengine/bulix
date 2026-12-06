@@ -72,7 +72,8 @@ dependencies {
     // GPU rendering or a window: add the modules you use (artifacts of the same version)
     // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window system
     //                                                                            (brings core-gl) + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") + runtimeOnly lwjgl-vulkan natives on macOS
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") Java 25: Vulkan through FFM and the system Vulkan loader
+    //                                                                            (no LWJGL; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
 

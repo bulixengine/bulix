@@ -1,0 +1,113 @@
+package com.nishiyu.enderframelib.core.paint.vulkan;
+
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkConst.*;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putInt;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putLong;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putPtr;
+
+import com.nishiyu.enderframelib.core.paint.vulkan.VkStructs.*;
+import java.lang.foreign.MemorySegment;
+
+/**
+ * コマンドバッファへ書く共通の命令（計画書 §3.8 M6c ⑤ で {@link VkDevice} から分けた）: 記録の始め・画像の配置の移り（バリア）・
+ * 提出。構造体は {@link VkStack} に置く。
+ */
+final class VkCommands {
+    private final VkFunctions vk;
+    private final VkStack stack;
+    private final long device;
+    private final long queue;
+
+    VkCommands(VkContext ctx, VkStack stack) {
+        this.vk = ctx.vk;
+        this.stack = stack;
+        this.device = ctx.device;
+        this.queue = ctx.graphicsQueue;
+    }
+
+    /** 1 度だけ提出する記録を始める。 */
+    void begin(long cmd) {
+        try (VkStack s = stack.push()) {
+            MemorySegment bi = s.calloc(VkCommandBufferBeginInfo.SIZEOF);
+            putInt(bi, VkCommandBufferBeginInfo.sType, VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO);
+            putInt(bi, VkCommandBufferBeginInfo.flags, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+            VkContext.vkCheck(vk.vkBeginCommandBuffer(cmd, bi.address()), "vkBeginCommandBuffer");
+        }
+    }
+
+    /** 画像 {@code image} の配置を {@code oldLayout} から {@code newLayout} へ移すバリア（同じなら何もしない）。 */
+    void barrier(long cmd, long image, int aspectMask, int oldLayout, int newLayout,
+                 int srcStage, int dstStage, int srcAccess, int dstAccess) {
+        if (oldLayout == newLayout) return;
+        try (VkStack s = stack.push()) {
+            MemorySegment b = s.calloc(VkImageMemoryBarrier.SIZEOF);
+            putInt(b, VkImageMemoryBarrier.sType, VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
+            putInt(b, VkImageMemoryBarrier.srcAccessMask, srcAccess);
+            putInt(b, VkImageMemoryBarrier.dstAccessMask, dstAccess);
+            putInt(b, VkImageMemoryBarrier.oldLayout, oldLayout);
+            putInt(b, VkImageMemoryBarrier.newLayout, newLayout);
+            putInt(b, VkImageMemoryBarrier.srcQueueFamilyIndex, VK_QUEUE_FAMILY_IGNORED);
+            putInt(b, VkImageMemoryBarrier.dstQueueFamilyIndex, VK_QUEUE_FAMILY_IGNORED);
+            putLong(b, VkImageMemoryBarrier.image, image);
+            subresourceRange(b, VkImageMemoryBarrier.subresourceRange, aspectMask);
+            vk.vkCmdPipelineBarrier(cmd, srcStage, dstStage, 0, 0, 0L, 0, 0L, 1, b.address());
+        }
+    }
+
+    /** 記録を閉じて {@code queue} へ出す（{@code waitSem}・{@code signalSem} は 0 なら使わない）。{@code fence} は出す前に戻す。 */
+    void endAndSubmit(long cmd, long fence, long waitSem, int waitStage, long signalSem) {
+        VkContext.vkCheck(vk.vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
+        try (VkStack s = stack.push()) {
+            MemorySegment si = s.calloc(VkSubmitInfo.SIZEOF);
+            putInt(si, VkSubmitInfo.sType, VK_STRUCTURE_TYPE_SUBMIT_INFO);
+            if (waitSem != 0L) {
+                putInt(si, VkSubmitInfo.waitSemaphoreCount, 1);
+                putPtr(si, VkSubmitInfo.pWaitSemaphores, s.longs(waitSem));
+                putPtr(si, VkSubmitInfo.pWaitDstStageMask, s.ints(waitStage));
+            }
+            putInt(si, VkSubmitInfo.commandBufferCount, 1);
+            putPtr(si, VkSubmitInfo.pCommandBuffers, s.longs(cmd));
+            if (signalSem != 0L) {
+                putInt(si, VkSubmitInfo.signalSemaphoreCount, 1);
+                putPtr(si, VkSubmitInfo.pSignalSemaphores, s.longs(signalSem));
+            }
+            MemorySegment pFence = s.longs(fence);
+            vk.vkResetFences(device, 1, pFence.address());
+            VkContext.vkCheck(vk.vkQueueSubmit(queue, 1, si.address(), fence), "vkQueueSubmit");
+        }
+    }
+
+    /** {@code fence} が合図するまで待つ。 */
+    void waitFence(long fence, long timeoutNs, String op) {
+        try (VkStack s = stack.push()) {
+            VkContext.vkCheck(vk.vkWaitForFences(device, 1, s.longs(fence).address(), VK_TRUE, timeoutNs), op);
+        }
+    }
+
+    /** {@code VkImageSubresourceRange}（mip 0・層 0 の 1 つずつ）を {@code at} に書く。 */
+    static void subresourceRange(MemorySegment s, long at, int aspectMask) {
+        putInt(s, at + VkImageSubresourceRange.aspectMask, aspectMask);
+        putInt(s, at + VkImageSubresourceRange.levelCount, 1);
+        putInt(s, at + VkImageSubresourceRange.layerCount, 1);
+    }
+
+    /** {@code VkImageSubresourceLayers}（色・mip 0・層 0 の 1 つ）を {@code at} に書く。 */
+    static void colorLayers(MemorySegment s, long at) {
+        putInt(s, at + VkImageSubresourceLayers.aspectMask, VK_IMAGE_ASPECT_COLOR_BIT);
+        putInt(s, at + VkImageSubresourceLayers.layerCount, 1);
+    }
+
+    /** 3 つの整数（{@code VkOffset3D}・{@code VkExtent3D}）を {@code at} に書く。 */
+    static void xyz(MemorySegment s, long at, int x, int y, int z) {
+        putInt(s, at, x);
+        putInt(s, at + 4, y);
+        putInt(s, at + 8, z);
+    }
+
+    static int depthAspectMask(int vkFormat) {
+        boolean hasStencil = vkFormat == VK_FORMAT_D24_UNORM_S8_UINT
+                || vkFormat == VK_FORMAT_D32_SFLOAT_S8_UINT
+                || vkFormat == VK_FORMAT_D16_UNORM_S8_UINT;
+        return hasStencil ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_DEPTH_BIT;
+    }
+}

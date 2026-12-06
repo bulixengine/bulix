@@ -1,3 +1,3 @@
-# RealDocumentFramesTest.gpuMatchesSoftwareEveryFrame（T2）の既知の差: 「API 文書<TAB>許す 1 チャンネルの最大差<TAB>原因」。
+# RealDocumentFramesTest.glMatchesSoftwareEveryFrame・VkRealDocumentFramesTest.vulkanMatchesSoftwareEveryFrame（T2）の既知の差: 「API 文書<TAB>許す 1 チャンネルの最大差<TAB>原因」。
 # 載っていない組み合わせは 8（GpuBaselineTest と同じ）。原因を直したら行を消す。
 # 2026-11-19 T2b で 6 行すべてを直して空にした（fx・tex のサンプラーの binding・保持したスクロールの層の上下・ボックスぼかしの端・動く節の下の差分パッチ）。

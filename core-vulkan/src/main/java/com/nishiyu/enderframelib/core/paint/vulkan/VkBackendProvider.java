@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.paint.gpu.GpuApiKind;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuBackendProvider;
 import com.nishiyu.enderframelib.core.paint.gpu.HostDevice;
 
-/** Vulkan 1.1 の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。 */
+/** Vulkan 1.1 の {@link GpuBackendProvider}（{@code META-INF/services} に登録。Vulkan は FFM で呼ぶ。計画書 §3.8 M6c ⑤）。 */
 public final class VkBackendProvider implements GpuBackendProvider {
     @Override public String id() { return "vulkan"; }
     @Override public GpuApiKind api() { return GpuApiKind.VULKAN; }
@@ -13,12 +13,7 @@ public final class VkBackendProvider implements GpuBackendProvider {
 
     @Override
     public boolean available() {
-        try {
-            Class.forName("org.lwjgl.vulkan.VK", false, VkBackendProvider.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
+        return VkContext.loaderAvailable(); // Vulkan のローダ（OS・ドライバが入れる）を FFM で開けるか
     }
 
     @Override

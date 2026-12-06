@@ -97,7 +97,6 @@ core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テス�
 core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/vulkan/VkContext.java#createForSurface | HOST | 窓の面へ描く Vulkan の作り方（窓のホストが呼ぶ。今は試験だけ）
 core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
 core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身

@@ -1,8 +1,24 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
-import java.lang.reflect.Field;
-import java.nio.IntBuffer;
-import java.nio.LongBuffer;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkConst.*;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.getInt;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.getLong;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putInt;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putLong;
+import static com.nishiyu.enderframelib.core.paint.vulkan.VkStack.putPtr;
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
+
+import com.nishiyu.enderframelib.core.paint.vulkan.VkStructs.*;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -10,125 +26,95 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.Configuration;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.EXTDebugUtils;
-import org.lwjgl.vulkan.KHRSurface;
-import org.lwjgl.vulkan.KHRSwapchain;
-import org.lwjgl.vulkan.VK;
-import org.lwjgl.vulkan.VK10;
-import org.lwjgl.vulkan.VK11;
-import org.lwjgl.vulkan.VkApplicationInfo;
-import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackDataEXT;
-import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackEXT;
-import org.lwjgl.vulkan.VkDebugUtilsMessengerCreateInfoEXT;
-import org.lwjgl.vulkan.VkDeviceCreateInfo;
-import org.lwjgl.vulkan.VkDeviceQueueCreateInfo;
-import org.lwjgl.vulkan.VkExtensionProperties;
-import org.lwjgl.vulkan.VkFormatProperties;
-import org.lwjgl.vulkan.VkInstance;
-import org.lwjgl.vulkan.VkInstanceCreateInfo;
-import org.lwjgl.vulkan.VkLayerProperties;
-import org.lwjgl.vulkan.VkPhysicalDevice;
-import org.lwjgl.vulkan.VkPhysicalDeviceLimits;
-import org.lwjgl.vulkan.VkPhysicalDeviceMemoryProperties;
-import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
-import org.lwjgl.vulkan.VkQueue;
-import org.lwjgl.vulkan.VkQueueFamilyProperties;
 
 /**
- * Vulkan 1.1 インスタンス・物理/論理デバイス・グラフィックスキューの管理（G3）。
+ * Vulkan 1.1 インスタンス・物理/論理デバイス・グラフィックスキューの管理（G3。計画書 §3.8 M6c ⑤ で LWJGL から FFM へ移した）。
  *
- * <p>必須拡張なしでヘッドレス（窓・GLFW 不要）に初期化でき、検証レイヤ（{@code VK_LAYER_KHRONOS_validation}）が
- * 利用可能かつ有効化された場合は {@code VK_EXT_debug_utils} でエラー／警告件数を捕捉する。</p>
+ * <p>必須拡張なしでヘッドレス（窓なし）に初期化でき、検証レイヤ（{@code VK_LAYER_KHRONOS_validation}）が利用可能かつ有効化された場合は
+ * {@code VK_EXT_debug_utils} でエラー／警告件数を捕捉する。関数は {@link VkLoader} がローダから引いた {@link VkFunctions} で呼ぶ。
+ * 窓へ出すときは面の拡張（{@link #win32SurfaceExtensions()}）付きで作り、{@link #createWin32Surface} で窓の面を作る。</p>
  */
 public final class VkContext implements AutoCloseable {
-    static {
-        if (Configuration.STACK_SIZE.get() == null) {
-            Configuration.STACK_SIZE.set(512);
-        }
-    }
-
     private static final String VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation";
-    private static final String PORTABILITY_ENUMERATION_EXT = "VK_KHR_portability_enumeration";
-    private static final int VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR = 0x00000001;
+    private static final String PORTABILITY_SUBSET = "VK_KHR_portability_subset";
+    /** {@code VK_MAKE_API_VERSION(0, 1, 1, 0)}。 */
+    static final int VK_API_VERSION_1_1 = (1 << 22) | (1 << 12);
+    private static final int ENGINE_VERSION_1_0_0 = 1 << 22;
 
-    final VkInstance instance;
-    final VkPhysicalDevice physicalDevice;
-    final org.lwjgl.vulkan.VkDevice device;
-    final VkQueue graphicsQueue;
+    final VkLoader loader;
+    final VkFunctions vk;
+    final long instance;
+    final long physicalDevice;
+    final long device;
+    final long graphicsQueue;
     final int graphicsQueueFamily;
-    final VkPhysicalDeviceMemoryProperties memoryProperties;
-    final VkPhysicalDeviceProperties deviceProperties;
     final boolean swapchainEnabled;
     final boolean validationActive;
     final int depthFormat;
 
+    // 選んだ物理デバイスの性質と限界（作るときに 1 度だけ読む）
+    final int apiVersion;
+    final int deviceType;
+    final int maxImageDimension2D;
+    final int maxTexelBufferElements;
+    final long minUniformBufferOffsetAlignment;
+    final int framebufferColorSampleCounts;
+    final int framebufferDepthSampleCounts;
+    final boolean timestampComputeAndGraphics;
+    final float timestampPeriod;
+    private final int[] memoryTypeFlags;
+
     private final long debugMessenger;
-    private final VkDebugUtilsMessengerCallbackEXT debugCallback;
+    private final Arena upcalls;
     private final AtomicInteger validationErrorCount = new AtomicInteger();
     private final List<String> validationMessages = new CopyOnWriteArrayList<>();
+    private final List<Long> surfaces = new ArrayList<>();
     private boolean closed;
     /** false: ホストから借りたハンドル（{@link #adopt}）。{@link #close} は破棄しない。 */
     private final boolean ownsHandles;
 
     /** ホストが作った Vulkan のハンドルを借りる（A14）。インスタンス・デバイスはホストのもので、{@link #close} は破棄しない。 */
     private VkContext(long instanceHandle, long physicalDeviceHandle, long deviceHandle, int queueFamily, long queueHandle) {
-        VK.getFunctionProvider();
         this.ownsHandles = false;
-        VkPhysicalDeviceMemoryProperties memProps = null;
-        VkPhysicalDeviceProperties devProps = null;
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            // LWJGL のラッパーは「有効な拡張」の一覧から関数表を作る。ホストの一覧は分からないので、1.1 の中核関数だけを使う前提にする
-            VkApplicationInfo appInfo = VkApplicationInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO)
-                    .apiVersion(VK11.VK_API_VERSION_1_1);
-            VkInstanceCreateInfo ici = VkInstanceCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
-                    .pApplicationInfo(appInfo);
-            VkInstance inst = withLargeStack(() -> new VkInstance(instanceHandle, ici));
-            VkPhysicalDevice phys = new VkPhysicalDevice(physicalDeviceHandle, inst);
-            VkDeviceCreateInfo dci = VkDeviceCreateInfo.calloc(stack).sType(VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO);
-            org.lwjgl.vulkan.VkDevice dev = withLargeStack(() -> new org.lwjgl.vulkan.VkDevice(deviceHandle, phys, dci));
-
-            devProps = VkPhysicalDeviceProperties.calloc();
-            VK10.vkGetPhysicalDeviceProperties(phys, devProps);
-            if (devProps.apiVersion() < VK11.VK_API_VERSION_1_1) {
-                throw new IllegalArgumentException("ホストの Vulkan デバイスは 1.1 以上が必要（apiVersion=0x"
-                        + Integer.toHexString(devProps.apiVersion()) + "）");
+        this.loader = new VkLoader();
+        try (Arena tmp = Arena.ofConfined()) {
+            this.vk = loader.functions(instanceHandle, deviceHandle);
+            this.instance = instanceHandle;
+            this.physicalDevice = physicalDeviceHandle;
+            this.device = deviceHandle;
+            MemorySegment props = tmp.allocate(VkPhysicalDeviceProperties.SIZEOF, 8);
+            vk.vkGetPhysicalDeviceProperties(physicalDevice, props.address());
+            this.apiVersion = getInt(props, VkPhysicalDeviceProperties.apiVersion);
+            if (Integer.compareUnsigned(apiVersion, VK_API_VERSION_1_1) < 0) {
+                throw new IllegalArgumentException("ホストの Vulkan デバイスは 1.1 以上が必要（apiVersion=0x" + Integer.toHexString(apiVersion) + "）");
             }
-            memProps = VkPhysicalDeviceMemoryProperties.calloc();
-            VK10.vkGetPhysicalDeviceMemoryProperties(phys, memProps);
-
-            IntBuffer n = stack.mallocInt(1);
-            VK10.vkGetPhysicalDeviceQueueFamilyProperties(phys, n, null);
-            if (queueFamily >= n.get(0)) {
-                throw new IllegalArgumentException("queueFamily=" + queueFamily + " は存在しない（" + n.get(0) + " 個）");
+            int[] flags = queueFamilyFlags(tmp, physicalDevice);
+            if (queueFamily < 0 || queueFamily >= flags.length) {
+                throw new IllegalArgumentException("queueFamily=" + queueFamily + " は存在しない（" + flags.length + " 個）");
             }
-            VkQueueFamilyProperties.Buffer qfs = VkQueueFamilyProperties.calloc(n.get(0), stack);
-            VK10.vkGetPhysicalDeviceQueueFamilyProperties(phys, n, qfs);
-            if ((qfs.get(queueFamily).queueFlags() & VK10.VK_QUEUE_GRAPHICS_BIT) == 0) {
+            if ((flags[queueFamily] & VK_QUEUE_GRAPHICS_BIT) == 0) {
                 throw new IllegalArgumentException("queueFamily=" + queueFamily + " はグラフィックス非対応");
             }
-
-            this.instance = inst;
-            this.physicalDevice = phys;
-            this.device = dev;
-            this.graphicsQueue = new VkQueue(queueHandle, dev);
+            this.graphicsQueue = queueHandle;
             this.graphicsQueueFamily = queueFamily;
-            this.memoryProperties = memProps;
-            this.deviceProperties = devProps;
             this.swapchainEnabled = false;
             this.validationActive = false;
-            this.depthFormat = pickDepthFormat(stack, phys);
-            this.debugMessenger = VK10.VK_NULL_HANDLE;
-            this.debugCallback = null;
-        } catch (Throwable t) {
-            if (memProps != null) memProps.free();
-            if (devProps != null) devProps.free();
-            throw t;
+            this.debugMessenger = 0L;
+            this.upcalls = null;
+            this.deviceType = getInt(props, VkPhysicalDeviceProperties.deviceType);
+            long lim = VkPhysicalDeviceProperties.limits;
+            this.maxImageDimension2D = getInt(props, lim + VkPhysicalDeviceLimits.maxImageDimension2D);
+            this.maxTexelBufferElements = getInt(props, lim + VkPhysicalDeviceLimits.maxTexelBufferElements);
+            this.minUniformBufferOffsetAlignment = getLong(props, lim + VkPhysicalDeviceLimits.minUniformBufferOffsetAlignment);
+            this.framebufferColorSampleCounts = getInt(props, lim + VkPhysicalDeviceLimits.framebufferColorSampleCounts);
+            this.framebufferDepthSampleCounts = getInt(props, lim + VkPhysicalDeviceLimits.framebufferDepthSampleCounts);
+            this.timestampComputeAndGraphics = getInt(props, lim + VkPhysicalDeviceLimits.timestampComputeAndGraphics) != 0;
+            this.timestampPeriod = props.get(JAVA_FLOAT, lim + VkPhysicalDeviceLimits.timestampPeriod);
+            this.memoryTypeFlags = memoryTypeFlags(tmp);
+            this.depthFormat = pickDepthFormat(tmp);
+        } catch (RuntimeException | Error e) {
+            loader.close();
+            throw e;
         }
     }
 
@@ -143,178 +129,139 @@ public final class VkContext implements AutoCloseable {
     }
 
     /** ホストへ渡す・テストが比べるためのネイティブハンドル。 */
-    public long instanceHandle() { return instance.address(); }
-    public long physicalDeviceHandle() { return physicalDevice.address(); }
-    public long deviceHandle() { return device.address(); }
-    public long queueHandle() { return graphicsQueue.address(); }
+    public long instanceHandle() { return instance; }
+    public long physicalDeviceHandle() { return physicalDevice; }
+    public long deviceHandle() { return device; }
+    public long queueHandle() { return graphicsQueue; }
     public int queueFamily() { return graphicsQueueFamily; }
 
     private VkContext(boolean requestValidation, Collection<String> instanceExtensions, boolean enableSwapchain) {
-        VK.getFunctionProvider(); // ライブラリロードを明示確認
-        boolean hasValidationLayer = false;
-        boolean hasDebugUtils = false;
-        boolean hasPortabilityEnum = false;
         this.ownsHandles = true;
-        VkInstance inst = null;
-        long messenger = VK10.VK_NULL_HANDLE;
-        VkDebugUtilsMessengerCallbackEXT callback = null;
-        org.lwjgl.vulkan.VkDevice logDev = null;
-        VkPhysicalDeviceMemoryProperties memProps = null;
-        VkPhysicalDeviceProperties devProps = null;
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            Set<String> availLayers = availableLayers(stack);
-            Set<String> availExts = availableInstanceExtensions(stack);
+        this.loader = new VkLoader();
+        VkFunctions global = loader.functions(0L, 0L);
+        long inst = 0L;
+        long messenger = 0L;
+        long logDev = 0L;
+        VkFunctions fns = null;
+        Arena upcallArena = null;
+        try (Arena tmp = Arena.ofConfined()) {
+            Set<String> availLayers = names(tmp, global, true, 0L);
+            Set<String> availExts = names(tmp, global, false, 0L);
 
             List<String> enabledLayers = new ArrayList<>();
-            if (requestValidation && availLayers.contains(VALIDATION_LAYER)) {
-                enabledLayers.add(VALIDATION_LAYER);
-                hasValidationLayer = true;
-            }
+            boolean hasValidationLayer = requestValidation && availLayers.contains(VALIDATION_LAYER);
+            if (hasValidationLayer) enabledLayers.add(VALIDATION_LAYER);
             List<String> enabledExts = new ArrayList<>();
             if (instanceExtensions != null) {
-                for (String ext : instanceExtensions) {
-                    if (!enabledExts.contains(ext)) enabledExts.add(ext);
-                }
+                for (String ext : instanceExtensions) if (!enabledExts.contains(ext)) enabledExts.add(ext);
             }
-            if (hasValidationLayer && availExts.contains(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) {
-                if (!enabledExts.contains(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) {
-                    enabledExts.add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-                }
-                hasDebugUtils = true;
-            }
-            if (availExts.contains(PORTABILITY_ENUMERATION_EXT)) {
-                if (!enabledExts.contains(PORTABILITY_ENUMERATION_EXT)) enabledExts.add(PORTABILITY_ENUMERATION_EXT);
-                hasPortabilityEnum = true;
+            boolean hasDebugUtils = hasValidationLayer && availExts.contains(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            if (hasDebugUtils && !enabledExts.contains(VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) enabledExts.add(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            boolean hasPortabilityEnum = availExts.contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+            if (hasPortabilityEnum && !enabledExts.contains(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
+                enabledExts.add(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
             }
 
-            VkApplicationInfo appInfo = VkApplicationInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO)
-                    .pApplicationName(stack.UTF8("EnderFrameLib"))
-                    .applicationVersion(VK10.VK_MAKE_VERSION(1, 0, 0))
-                    .pEngineName(stack.UTF8("EnderFrame"))
-                    .engineVersion(VK10.VK_MAKE_VERSION(1, 0, 0))
-                    .apiVersion(VK11.VK_API_VERSION_1_1);
+            MemorySegment app = tmp.allocate(VkApplicationInfo.SIZEOF, 8);
+            putInt(app, VkApplicationInfo.sType, VK_STRUCTURE_TYPE_APPLICATION_INFO);
+            putPtr(app, VkApplicationInfo.pApplicationName, tmp.allocateFrom("EnderFrameLib"));
+            putInt(app, VkApplicationInfo.applicationVersion, ENGINE_VERSION_1_0_0);
+            putPtr(app, VkApplicationInfo.pEngineName, tmp.allocateFrom("EnderFrame"));
+            putInt(app, VkApplicationInfo.engineVersion, ENGINE_VERSION_1_0_0);
+            putInt(app, VkApplicationInfo.apiVersion, VK_API_VERSION_1_1);
 
-            PointerBuffer ppLayers = toPointerBuffer(stack, enabledLayers);
-            PointerBuffer ppExts = toPointerBuffer(stack, enabledExts);
+            MemorySegment ci = tmp.allocate(VkInstanceCreateInfo.SIZEOF, 8);
+            putInt(ci, VkInstanceCreateInfo.sType, VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO);
+            putPtr(ci, VkInstanceCreateInfo.pApplicationInfo, app);
+            putInt(ci, VkInstanceCreateInfo.enabledLayerCount, enabledLayers.size());
+            putLong(ci, VkInstanceCreateInfo.ppEnabledLayerNames, stringArray(tmp, enabledLayers));
+            putInt(ci, VkInstanceCreateInfo.enabledExtensionCount, enabledExts.size());
+            putLong(ci, VkInstanceCreateInfo.ppEnabledExtensionNames, stringArray(tmp, enabledExts));
+            if (hasPortabilityEnum) putInt(ci, VkInstanceCreateInfo.flags, VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR);
 
-            VkInstanceCreateInfo ci = VkInstanceCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
-                    .pApplicationInfo(appInfo)
-                    .ppEnabledLayerNames(ppLayers)
-                    .ppEnabledExtensionNames(ppExts);
-            if (hasPortabilityEnum) {
-                ci.flags(VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR);
-            }
-
+            MemorySegment dbgCi = null;
             if (hasDebugUtils) {
-                callback = VkDebugUtilsMessengerCallbackEXT.create((severity, types, pData, pUserData) -> {
-                    if ((types & (EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
-                            | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)) == 0) {
-                        return VK10.VK_FALSE;
-                    }
-                    VkDebugUtilsMessengerCallbackDataEXT data = VkDebugUtilsMessengerCallbackDataEXT.create(pData);
-                    String msg = data.pMessageString();
-                    if ((severity & (EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-                            | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)) != 0) {
-                        validationErrorCount.incrementAndGet();
-                        if (validationMessages.size() < 64) {
-                            validationMessages.add(msg);
-                        }
-                    }
-                    return VK10.VK_FALSE;
-                });
-                VkDebugUtilsMessengerCreateInfoEXT dbgCi = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack)
-                        .sType(EXTDebugUtils.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT)
-                        .messageSeverity(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-                                | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
-                        .messageType(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
-                                | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-                        .pfnUserCallback(callback);
-                ci.pNext(dbgCi.address());
+                upcallArena = Arena.ofShared();
+                MemorySegment callback = Linker.nativeLinker().upcallStub(
+                        debugCallbackHandle(),
+                        FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS), upcallArena);
+                dbgCi = tmp.allocate(VkDebugUtilsMessengerCreateInfoEXT.SIZEOF, 8);
+                putInt(dbgCi, VkDebugUtilsMessengerCreateInfoEXT.sType, VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT);
+                putInt(dbgCi, VkDebugUtilsMessengerCreateInfoEXT.messageSeverity,
+                        VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT);
+                putInt(dbgCi, VkDebugUtilsMessengerCreateInfoEXT.messageType,
+                        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT);
+                putPtr(dbgCi, VkDebugUtilsMessengerCreateInfoEXT.pfnUserCallback, callback);
+                putPtr(ci, VkInstanceCreateInfo.pNext, dbgCi); // 作る・壊すときの検証も拾う
             }
 
-            PointerBuffer pInst = stack.mallocPointer(1);
-            vkCheck(VK10.vkCreateInstance(ci, null, pInst), "vkCreateInstance");
-            final long instHandle = pInst.get(0);
-            // LWJGL VkInstance.<init> はスレッドの MemoryStack 上へ全拡張列を積むため、64KB 既定スタック溢れを防ぐ
-            inst = withLargeStack(() -> new VkInstance(instHandle, ci));
-
+            MemorySegment p = tmp.allocate(JAVA_LONG);
+            vkCheck(global.vkCreateInstance(ci.address(), 0L, p.address()), "vkCreateInstance");
+            inst = p.get(JAVA_LONG, 0);
+            fns = loader.functions(inst, 0L);
             if (hasDebugUtils) {
-                VkDebugUtilsMessengerCreateInfoEXT dbgCi = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack)
-                        .sType(EXTDebugUtils.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT)
-                        .messageSeverity(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-                                | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
-                        .messageType(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
-                                | EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-                        .pfnUserCallback(callback);
-                LongBuffer pMessenger = stack.mallocLong(1);
-                vkCheck(EXTDebugUtils.vkCreateDebugUtilsMessengerEXT(inst, dbgCi, null, pMessenger),
-                        "vkCreateDebugUtilsMessengerEXT");
-                messenger = pMessenger.get(0);
+                vkCheck(fns.vkCreateDebugUtilsMessengerEXT(inst, dbgCi.address(), 0L, p.address()), "vkCreateDebugUtilsMessengerEXT");
+                messenger = p.get(JAVA_LONG, 0);
             }
 
-            PhysicalPick pick = pickPhysicalDevice(stack, inst, enableSwapchain);
-            this.physicalDevice = pick.device;
-            this.graphicsQueueFamily = pick.graphicsFamily;
+            long[] pick = pickPhysicalDevice(tmp, fns, inst, enableSwapchain);
+            long phys = pick[0];
+            int family = (int) pick[1];
 
-            devProps = VkPhysicalDeviceProperties.calloc();
-            VK10.vkGetPhysicalDeviceProperties(physicalDevice, devProps);
-            memProps = VkPhysicalDeviceMemoryProperties.calloc();
-            VK10.vkGetPhysicalDeviceMemoryProperties(physicalDevice, memProps);
-
-            VkDeviceQueueCreateInfo.Buffer queueCi = VkDeviceQueueCreateInfo.calloc(1, stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
-                    .queueFamilyIndex(graphicsQueueFamily)
-                    .pQueuePriorities(stack.floats(1.0f));
-
+            MemorySegment qci = tmp.allocate(VkDeviceQueueCreateInfo.SIZEOF, 8);
+            putInt(qci, VkDeviceQueueCreateInfo.sType, VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO);
+            putInt(qci, VkDeviceQueueCreateInfo.queueFamilyIndex, family);
+            putInt(qci, VkDeviceQueueCreateInfo.queueCount, 1);
+            putPtr(qci, VkDeviceQueueCreateInfo.pQueuePriorities, tmp.allocateFrom(JAVA_FLOAT, 1.0f));
             List<String> devExts = new ArrayList<>();
-            if (enableSwapchain) {
-                devExts.add(KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-            }
-            if (deviceHasExtension(stack, physicalDevice, "VK_KHR_portability_subset")) {
-                devExts.add("VK_KHR_portability_subset");
-            }
+            if (enableSwapchain) devExts.add(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+            if (names(tmp, fns, false, phys).contains(PORTABILITY_SUBSET)) devExts.add(PORTABILITY_SUBSET);
+            MemorySegment dci = tmp.allocate(VkDeviceCreateInfo.SIZEOF, 8);
+            putInt(dci, VkDeviceCreateInfo.sType, VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO);
+            putInt(dci, VkDeviceCreateInfo.queueCreateInfoCount, 1);
+            putPtr(dci, VkDeviceCreateInfo.pQueueCreateInfos, qci);
+            putInt(dci, VkDeviceCreateInfo.enabledExtensionCount, devExts.size());
+            putLong(dci, VkDeviceCreateInfo.ppEnabledExtensionNames, stringArray(tmp, devExts));
+            vkCheck(fns.vkCreateDevice(phys, dci.address(), 0L, p.address()), "vkCreateDevice");
+            logDev = p.get(JAVA_LONG, 0);
+            VkFunctions devFns = loader.functions(inst, logDev);
+            devFns.vkGetDeviceQueue(logDev, family, 0, p.address());
 
-            VkDeviceCreateInfo devCi = VkDeviceCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
-                    .pQueueCreateInfos(queueCi)
-                    .ppEnabledExtensionNames(toPointerBuffer(stack, devExts));
-
-            PointerBuffer pDevice = stack.mallocPointer(1);
-            vkCheck(VK10.vkCreateDevice(physicalDevice, devCi, null, pDevice), "vkCreateDevice");
-            final long devHandle = pDevice.get(0);
-            final VkPhysicalDevice physDev = physicalDevice;
-            logDev = withLargeStack(() -> new org.lwjgl.vulkan.VkDevice(devHandle, physDev, devCi));
-
-            PointerBuffer pQueue = stack.mallocPointer(1);
-            VK10.vkGetDeviceQueue(logDev, graphicsQueueFamily, 0, pQueue);
-            this.graphicsQueue = new VkQueue(pQueue.get(0), logDev);
-
+            this.vk = devFns;
             this.instance = inst;
+            this.physicalDevice = phys;
             this.device = logDev;
-            this.memoryProperties = memProps;
-            this.deviceProperties = devProps;
+            this.graphicsQueue = p.get(JAVA_LONG, 0);
+            this.graphicsQueueFamily = family;
             this.debugMessenger = messenger;
-            this.debugCallback = callback;
+            this.upcalls = upcallArena;
             this.swapchainEnabled = enableSwapchain;
             this.validationActive = hasValidationLayer;
-            this.depthFormat = pickDepthFormat(stack, physicalDevice);
-        } catch (Throwable t) {
-            if (logDev != null) VK10.vkDestroyDevice(logDev, null);
-            if (memProps != null) memProps.free();
-            if (devProps != null) devProps.free();
-            if (inst != null && messenger != VK10.VK_NULL_HANDLE) {
-                EXTDebugUtils.vkDestroyDebugUtilsMessengerEXT(inst, messenger, null);
-            }
-            if (callback != null) callback.free();
-            if (inst != null) VK10.vkDestroyInstance(inst, null);
+            MemorySegment props = tmp.allocate(VkPhysicalDeviceProperties.SIZEOF, 8);
+            vk.vkGetPhysicalDeviceProperties(phys, props.address());
+            this.apiVersion = getInt(props, VkPhysicalDeviceProperties.apiVersion);
+            this.deviceType = getInt(props, VkPhysicalDeviceProperties.deviceType);
+            long lim = VkPhysicalDeviceProperties.limits;
+            this.maxImageDimension2D = getInt(props, lim + VkPhysicalDeviceLimits.maxImageDimension2D);
+            this.maxTexelBufferElements = getInt(props, lim + VkPhysicalDeviceLimits.maxTexelBufferElements);
+            this.minUniformBufferOffsetAlignment = getLong(props, lim + VkPhysicalDeviceLimits.minUniformBufferOffsetAlignment);
+            this.framebufferColorSampleCounts = getInt(props, lim + VkPhysicalDeviceLimits.framebufferColorSampleCounts);
+            this.framebufferDepthSampleCounts = getInt(props, lim + VkPhysicalDeviceLimits.framebufferDepthSampleCounts);
+            this.timestampComputeAndGraphics = getInt(props, lim + VkPhysicalDeviceLimits.timestampComputeAndGraphics) != 0;
+            this.timestampPeriod = props.get(JAVA_FLOAT, lim + VkPhysicalDeviceLimits.timestampPeriod);
+            this.memoryTypeFlags = memoryTypeFlags(tmp);
+            this.depthFormat = pickDepthFormat(tmp);
+        } catch (RuntimeException | Error t) {
+            if (fns != null && logDev != 0L) fns.vkDestroyDevice(logDev, 0L);
+            if (fns != null && messenger != 0L) fns.vkDestroyDebugUtilsMessengerEXT(inst, messenger, 0L);
+            if (fns != null && inst != 0L) fns.vkDestroyInstance(inst, 0L);
+            if (upcallArena != null) upcallArena.close();
+            loader.close();
             throw t;
         }
     }
 
-    /** 窓・GLFW 不要のヘッドレス Vulkan 1.1 コンテキストを作る。 */
+    /** 窓・面なしのヘッドレス Vulkan 1.1 コンテキストを作る。 */
     public static VkContext createHeadless(boolean validation) {
         return new VkContext(validation, List.of(), false);
     }
@@ -322,6 +269,35 @@ public final class VkContext implements AutoCloseable {
     /** スワップチェーン拡張（{@code VK_KHR_swapchain}）と指定インスタンス拡張付きで作る。 */
     public static VkContext createForSurface(boolean validation, Collection<String> instanceExtensions) {
         return new VkContext(validation, instanceExtensions, true);
+    }
+
+    /** Win32 の窓の面を作るのに要るインスタンスの拡張（{@code VK_KHR_surface}・{@code VK_KHR_win32_surface}）。 */
+    public static List<String> win32SurfaceExtensions() {
+        return List.of(VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
+    }
+
+    /** Vulkan のローダを開けるか（Vulkan の初期化はしない）。 */
+    public static boolean loaderAvailable() {
+        return VkLoader.available();
+    }
+
+    /**
+     * Win32 の窓 {@code hwnd}（モジュール {@code hinstance}）の {@code VkSurfaceKHR} を作る（{@link #win32SurfaceExtensions()} 付きで作った
+     * コンテキストだけ）。面はこのコンテキストが持ち、{@link #close} で壊す。
+     */
+    public long createWin32Surface(long hinstance, long hwnd) {
+        if (!vk.has("vkCreateWin32SurfaceKHR")) throw new IllegalStateException("VK_KHR_win32_surface を有効にしていない");
+        try (Arena tmp = Arena.ofConfined()) {
+            MemorySegment ci = tmp.allocate(VkWin32SurfaceCreateInfoKHR.SIZEOF, 8);
+            putInt(ci, VkWin32SurfaceCreateInfoKHR.sType, VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR);
+            putLong(ci, VkWin32SurfaceCreateInfoKHR.hinstance, hinstance);
+            putLong(ci, VkWin32SurfaceCreateInfoKHR.hwnd, hwnd);
+            MemorySegment p = tmp.allocate(JAVA_LONG);
+            vkCheck(vk.vkCreateWin32SurfaceKHR(instance, ci.address(), 0L, p.address()), "vkCreateWin32SurfaceKHR");
+            long surface = p.get(JAVA_LONG, 0);
+            surfaces.add(surface);
+            return surface;
+        }
     }
 
     public int validationErrorCount() {
@@ -333,11 +309,7 @@ public final class VkContext implements AutoCloseable {
      * 試験の側が、ソフトウェア実装を GPU の比較から外すのに使う（WSL の lavapipe は backdrop-filter のぼかしのパイプラインを作るところで落ちる。T2b）。
      */
     public boolean isCpuDevice() {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            VkPhysicalDeviceProperties props = VkPhysicalDeviceProperties.calloc(stack);
-            VK10.vkGetPhysicalDeviceProperties(physicalDevice, props);
-            return props.deviceType() == VK10.VK_PHYSICAL_DEVICE_TYPE_CPU;
-        }
+        return deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
     }
 
     public List<String> validationMessages() {
@@ -345,30 +317,21 @@ public final class VkContext implements AutoCloseable {
     }
 
     public boolean supportsPresent(long surface) {
-        if (!swapchainEnabled || surface == VK10.VK_NULL_HANDLE) return false;
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            IntBuffer supported = stack.mallocInt(1);
-            int err = KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, graphicsQueueFamily, surface, supported);
-            return err == VK10.VK_SUCCESS && supported.get(0) == VK10.VK_TRUE;
+        if (!swapchainEnabled || surface == 0L) return false;
+        try (Arena tmp = Arena.ofConfined()) {
+            MemorySegment supported = tmp.allocate(JAVA_INT);
+            int err = vk.vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, graphicsQueueFamily, surface, supported.address());
+            return err == VK_SUCCESS && supported.get(JAVA_INT, 0) == VK_TRUE;
         }
-    }
-
-    VkPhysicalDeviceLimits limits() {
-        return deviceProperties.limits();
     }
 
     int findMemoryType(int typeFilter, int requiredProps, int preferredProps) {
         int fallback = -1;
-        int count = memoryProperties.memoryTypeCount();
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < memoryTypeFlags.length; i++) {
             if ((typeFilter & (1 << i)) == 0) continue;
-            int flags = memoryProperties.memoryTypes(i).propertyFlags();
-            if ((flags & (requiredProps | preferredProps)) == (requiredProps | preferredProps)) {
-                return i;
-            }
-            if (fallback < 0 && (flags & requiredProps) == requiredProps) {
-                fallback = i;
-            }
+            int flags = memoryTypeFlags[i];
+            if ((flags & (requiredProps | preferredProps)) == (requiredProps | preferredProps)) return i;
+            if (fallback < 0 && (flags & requiredProps) == requiredProps) fallback = i;
         }
         if (fallback < 0) {
             throw new IllegalStateException("適合する Vulkan メモリ型が無い: props=0x" + Integer.toHexString(requiredProps));
@@ -376,32 +339,64 @@ public final class VkContext implements AutoCloseable {
         return fallback;
     }
 
-    private record PhysicalPick(VkPhysicalDevice device, int graphicsFamily) {}
+    /** 検証レイヤの知らせ（upcall。ドライバのスレッドから呼ばれることがある。例外を外へ出さない）。 */
+    @SuppressWarnings("unused")
+    /** 検証レイヤーの知らせの受け口の形（upcall の的。このコンテキストの {@link #onDebugMessage} に結ぶ）。 */
+    @FunctionalInterface
+    private interface DebugMessages {
+        int call(int severity, int types, MemorySegment callbackData, MemorySegment userData);
+    }
 
-    private static PhysicalPick pickPhysicalDevice(MemoryStack stack, VkInstance inst, boolean requireSwapchain) {
-        IntBuffer countBuf = stack.mallocInt(1);
-        vkCheck(VK10.vkEnumeratePhysicalDevices(inst, countBuf, null), "vkEnumeratePhysicalDevices");
-        int count = countBuf.get(0);
-        if (count == 0) throw new IllegalStateException("Vulkan 1.1 対応 GPU が見つからない");
-        PointerBuffer pDevices = stack.mallocPointer(count);
-        vkCheck(VK10.vkEnumeratePhysicalDevices(inst, countBuf, pDevices), "vkEnumeratePhysicalDevices");
+    private java.lang.invoke.MethodHandle debugCallbackHandle() {
+        DebugMessages messages = this::onDebugMessage;
+        try {
+            return MethodHandles.lookup().findVirtual(DebugMessages.class, "call",
+                    MethodType.methodType(int.class, int.class, int.class, MemorySegment.class, MemorySegment.class)).bindTo(messages);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
-        VkPhysicalDevice best = null;
+    private int onDebugMessage(int severity, int types, MemorySegment pData, MemorySegment userData) {
+        try {
+            if ((types & (VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)) == 0) return VK_FALSE;
+            if ((severity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)) == 0) return VK_FALSE;
+            MemorySegment data = pData.reinterpret(VkDebugUtilsMessengerCallbackDataEXT.SIZEOF);
+            long msg = data.get(JAVA_LONG, VkDebugUtilsMessengerCallbackDataEXT.pMessage);
+            String text = msg == 0L ? "" : MemorySegment.ofAddress(msg).reinterpret(Integer.MAX_VALUE).getString(0, StandardCharsets.UTF_8);
+            validationErrorCount.incrementAndGet();
+            if (validationMessages.size() < 64) validationMessages.add(text);
+        } catch (Throwable ignored) {
+            // upcall の外へ投げるとプロセスが落ちる
+        }
+        return VK_FALSE;
+    }
+
+    private static long[] pickPhysicalDevice(Arena tmp, VkFunctions fns, long inst, boolean requireSwapchain) {
+        MemorySegment count = tmp.allocate(JAVA_INT);
+        vkCheck(fns.vkEnumeratePhysicalDevices(inst, count.address(), 0L), "vkEnumeratePhysicalDevices");
+        int n = count.get(JAVA_INT, 0);
+        if (n == 0) throw new IllegalStateException("Vulkan 1.1 対応 GPU が見つからない");
+        MemorySegment devices = tmp.allocate(JAVA_LONG, n);
+        vkCheck(fns.vkEnumeratePhysicalDevices(inst, count.address(), devices.address()), "vkEnumeratePhysicalDevices");
+        MemorySegment props = tmp.allocate(VkPhysicalDeviceProperties.SIZEOF, 8);
+        long best = 0L;
         int bestFamily = -1;
         int bestScore = -1;
-        VkPhysicalDeviceProperties props = VkPhysicalDeviceProperties.calloc(stack);
-        for (int i = 0; i < count; i++) {
-            VkPhysicalDevice pd = new VkPhysicalDevice(pDevices.get(i), inst);
-            VK10.vkGetPhysicalDeviceProperties(pd, props);
-            if (props.apiVersion() < VK11.VK_API_VERSION_1_1) continue;
-            if (requireSwapchain && !deviceHasExtension(stack, pd, KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME)) continue;
-            int fam = findGraphicsQueueFamily(stack, pd);
+        for (int i = 0; i < count.get(JAVA_INT, 0); i++) {
+            long pd = devices.getAtIndex(JAVA_LONG, i);
+            fns.vkGetPhysicalDeviceProperties(pd, props.address());
+            if (Integer.compareUnsigned(getInt(props, VkPhysicalDeviceProperties.apiVersion), VK_API_VERSION_1_1) < 0) continue;
+            if (requireSwapchain && !names(tmp, fns, false, pd).contains(VK_KHR_SWAPCHAIN_EXTENSION_NAME)) continue;
+            int fam = -1;
+            int[] flags = queueFamilyFlags(tmp, fns, pd);
+            for (int f = 0; f < flags.length && fam < 0; f++) if ((flags[f] & VK_QUEUE_GRAPHICS_BIT) != 0) fam = f;
             if (fam < 0) continue;
-            int score = switch (props.deviceType()) {
-                case VK10.VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU -> 400;
-                case VK10.VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU -> 300;
-                case VK10.VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU -> 200;
-                case VK10.VK_PHYSICAL_DEVICE_TYPE_CPU -> 100;
+            int score = switch (getInt(props, VkPhysicalDeviceProperties.deviceType)) {
+                case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU -> 400;
+                case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU -> 300;
+                case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU -> 200;
+                case VK_PHYSICAL_DEVICE_TYPE_CPU -> 100;
                 default -> 50;
             };
             if (score > bestScore) {
@@ -410,117 +405,76 @@ public final class VkContext implements AutoCloseable {
                 bestFamily = fam;
             }
         }
-        if (best == null) throw new IllegalStateException("Vulkan 1.1 グラフィックスキューを持つ GPU が無い");
-        return new PhysicalPick(best, bestFamily);
+        if (bestFamily < 0) throw new IllegalStateException("Vulkan 1.1 グラフィックスキューを持つ GPU が無い");
+        return new long[]{best, bestFamily};
     }
 
-    private static int findGraphicsQueueFamily(MemoryStack stack, VkPhysicalDevice pd) {
-        IntBuffer countBuf = stack.mallocInt(1);
-        VK10.vkGetPhysicalDeviceQueueFamilyProperties(pd, countBuf, null);
-        int count = countBuf.get(0);
-        VkQueueFamilyProperties.Buffer qfs = VkQueueFamilyProperties.calloc(count, stack);
-        VK10.vkGetPhysicalDeviceQueueFamilyProperties(pd, countBuf, qfs);
-        for (int i = 0; i < count; i++) {
-            if ((qfs.get(i).queueFlags() & VK10.VK_QUEUE_GRAPHICS_BIT) != 0) return i;
+    private int[] queueFamilyFlags(Arena tmp, long pd) {
+        return queueFamilyFlags(tmp, vk, pd);
+    }
+
+    private static int[] queueFamilyFlags(Arena tmp, VkFunctions fns, long pd) {
+        MemorySegment count = tmp.allocate(JAVA_INT);
+        fns.vkGetPhysicalDeviceQueueFamilyProperties(pd, count.address(), 0L);
+        int n = count.get(JAVA_INT, 0);
+        MemorySegment qfs = tmp.allocate(VkQueueFamilyProperties.SIZEOF * Math.max(1, n), 8);
+        fns.vkGetPhysicalDeviceQueueFamilyProperties(pd, count.address(), qfs.address());
+        int[] out = new int[count.get(JAVA_INT, 0)];
+        for (int i = 0; i < out.length; i++) out[i] = getInt(qfs, i * VkQueueFamilyProperties.SIZEOF + VkQueueFamilyProperties.queueFlags);
+        return out;
+    }
+
+    private int[] memoryTypeFlags(Arena tmp) {
+        MemorySegment mp = tmp.allocate(VkPhysicalDeviceMemoryProperties.SIZEOF, 8);
+        vk.vkGetPhysicalDeviceMemoryProperties(physicalDevice, mp.address());
+        int[] out = new int[getInt(mp, VkPhysicalDeviceMemoryProperties.memoryTypeCount)];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = getInt(mp, VkPhysicalDeviceMemoryProperties.memoryTypes + i * VkMemoryType.SIZEOF + VkMemoryType.propertyFlags);
         }
-        return -1;
+        return out;
     }
 
-    private static int pickDepthFormat(MemoryStack stack, VkPhysicalDevice pd) {
-        int[] candidates = {
-                VK10.VK_FORMAT_D24_UNORM_S8_UINT,
-                VK10.VK_FORMAT_X8_D24_UNORM_PACK32,
-                VK10.VK_FORMAT_D32_SFLOAT
-        };
-        VkFormatProperties fp = VkFormatProperties.calloc(stack);
-        for (int fmt : candidates) {
-            VK10.vkGetPhysicalDeviceFormatProperties(pd, fmt, fp);
-            if ((fp.optimalTilingFeatures() & VK10.VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0) {
-                return fmt;
-            }
+    private int pickDepthFormat(Arena tmp) {
+        MemorySegment fp = tmp.allocate(VkFormatProperties.SIZEOF, 8);
+        for (int fmt : new int[]{VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_X8_D24_UNORM_PACK32, VK_FORMAT_D32_SFLOAT}) {
+            vk.vkGetPhysicalDeviceFormatProperties(physicalDevice, fmt, fp.address());
+            if ((getInt(fp, VkFormatProperties.optimalTilingFeatures) & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0) return fmt;
         }
         throw new IllegalStateException("対応する深度テクスチャ形式が無い");
     }
 
-    private static Set<String> availableLayers(MemoryStack stack) {
-        IntBuffer countBuf = stack.mallocInt(1);
-        vkCheck(VK10.vkEnumerateInstanceLayerProperties(countBuf, null), "vkEnumerateInstanceLayerProperties");
-        int n = countBuf.get(0);
-        Set<String> set = new HashSet<>(n * 2);
-        if (n > 0) {
-            try (VkLayerProperties.Buffer buf = VkLayerProperties.calloc(n)) {
-                vkCheck(VK10.vkEnumerateInstanceLayerProperties(countBuf, buf), "vkEnumerateInstanceLayerProperties");
-                for (int i = 0; i < n; i++) set.add(buf.get(i).layerNameString());
-            }
-        }
-        return set;
+    /** 層（{@code layers}）か拡張の名前の集合（{@code pd} が 0 ならインスタンスの拡張、そうでなければデバイスの拡張）。 */
+    private static Set<String> names(Arena tmp, VkFunctions fns, boolean layers, long pd) {
+        MemorySegment count = tmp.allocate(JAVA_INT);
+        long stride = layers ? VkLayerProperties.SIZEOF : VkExtensionProperties.SIZEOF;
+        String op = layers ? "vkEnumerateInstanceLayerProperties" : pd == 0L ? "vkEnumerateInstanceExtensionProperties" : "vkEnumerateDeviceExtensionProperties";
+        vkCheck(enumerate(fns, layers, pd, count, 0L), op);
+        int n = count.get(JAVA_INT, 0);
+        Set<String> out = new HashSet<>(n * 2);
+        if (n == 0) return out;
+        MemorySegment buf = tmp.allocate(stride * n, 8);
+        int err = enumerate(fns, layers, pd, count, buf.address());
+        if (err != VK_SUCCESS && err != VK_INCOMPLETE) vkCheck(err, op);
+        long nameOffset = layers ? VkLayerProperties.layerName : VkExtensionProperties.extensionName;
+        for (int i = 0; i < count.get(JAVA_INT, 0); i++) out.add(VkStack.getString(buf, i * stride + nameOffset, 256));
+        return out;
     }
 
-    private static Set<String> availableInstanceExtensions(MemoryStack stack) {
-        IntBuffer countBuf = stack.mallocInt(1);
-        vkCheck(VK10.vkEnumerateInstanceExtensionProperties((String) null, countBuf, null),
-                "vkEnumerateInstanceExtensionProperties");
-        int n = countBuf.get(0);
-        Set<String> set = new HashSet<>(n * 2);
-        if (n > 0) {
-            try (VkExtensionProperties.Buffer buf = VkExtensionProperties.calloc(n)) {
-                vkCheck(VK10.vkEnumerateInstanceExtensionProperties((String) null, countBuf, buf),
-                        "vkEnumerateInstanceExtensionProperties");
-                for (int i = 0; i < n; i++) set.add(buf.get(i).extensionNameString());
-            }
-        }
-        return set;
+    private static int enumerate(VkFunctions fns, boolean layers, long pd, MemorySegment count, long out) {
+        if (layers) return fns.vkEnumerateInstanceLayerProperties(count.address(), out);
+        if (pd == 0L) return fns.vkEnumerateInstanceExtensionProperties(0L, count.address(), out);
+        return fns.vkEnumerateDeviceExtensionProperties(pd, 0L, count.address(), out);
     }
 
-    private static boolean deviceHasExtension(MemoryStack stack, VkPhysicalDevice pd, String ext) {
-        IntBuffer countBuf = stack.mallocInt(1);
-        vkCheck(VK10.vkEnumerateDeviceExtensionProperties(pd, (String) null, countBuf, null),
-                "vkEnumerateDeviceExtensionProperties");
-        int n = countBuf.get(0);
-        if (n <= 0) return false;
-        try (VkExtensionProperties.Buffer buf = VkExtensionProperties.calloc(n)) {
-            vkCheck(VK10.vkEnumerateDeviceExtensionProperties(pd, (String) null, countBuf, buf),
-                    "vkEnumerateDeviceExtensionProperties");
-            for (int i = 0; i < n; i++) {
-                if (ext.equals(buf.get(i).extensionNameString())) return true;
-            }
-        }
-        return false;
-    }
-
-    private static PointerBuffer toPointerBuffer(MemoryStack stack, List<String> strings) {
-        if (strings.isEmpty()) return null;
-        PointerBuffer pb = stack.mallocPointer(strings.size());
-        for (int i = 0; i < strings.size(); i++) {
-            pb.put(i, stack.UTF8(strings.get(i)));
-        }
-        return pb;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T withLargeStack(Supplier<T> action) {
-        if (MemoryStack.stackGet().getSize() >= 512 * 1024) {
-            return action.get();
-        }
-        try {
-            Field tlsField = MemoryStack.class.getDeclaredField("TLS");
-            tlsField.setAccessible(true);
-            ThreadLocal<MemoryStack> tls = (ThreadLocal<MemoryStack>) tlsField.get(null);
-            MemoryStack prev = tls.get();
-            MemoryStack large = MemoryStack.create(512 * 1024);
-            tls.set(large);
-            try {
-                return action.get();
-            } finally {
-                tls.set(prev);
-            }
-        } catch (ReflectiveOperationException e) {
-            return action.get();
-        }
+    private static long stringArray(Arena tmp, List<String> strings) {
+        if (strings.isEmpty()) return 0L;
+        MemorySegment arr = tmp.allocate(JAVA_LONG, strings.size());
+        for (int i = 0; i < strings.size(); i++) arr.setAtIndex(JAVA_LONG, i, tmp.allocateFrom(strings.get(i)).address());
+        return arr.address();
     }
 
     static void vkCheck(int err, String op) {
-        if (err != VK10.VK_SUCCESS) {
+        if (err != VK_SUCCESS) {
             throw new IllegalStateException("Vulkan エラー (" + op + "): VkResult=" + err);
         }
     }
@@ -529,17 +483,15 @@ public final class VkContext implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
-        memoryProperties.free();
-        deviceProperties.free();
-        if (!ownsHandles) return; // ホストのデバイス・インスタンスは壊さない（待ちも呼び出し側の VkDevice.close が済ませている）
-        VK10.vkDeviceWaitIdle(device);
-        VK10.vkDestroyDevice(device, null);
-        if (debugMessenger != VK10.VK_NULL_HANDLE) {
-            EXTDebugUtils.vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, null);
+        if (ownsHandles) { // ホストのデバイス・インスタンスは壊さない（待ちも呼び出し側の VkDevice.close が済ませている）
+            vk.vkDeviceWaitIdle(device);
+            vk.vkDestroyDevice(device, 0L);
+            for (long s : surfaces) vk.vkDestroySurfaceKHR(instance, s, 0L);
+            if (debugMessenger != 0L) vk.vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, 0L);
+            vk.vkDestroyInstance(instance, 0L);
+            if (upcalls != null) upcalls.close();
         }
-        if (debugCallback != null) {
-            debugCallback.free();
-        }
-        VK10.vkDestroyInstance(instance, null);
+        surfaces.clear();
+        loader.close();
     }
 }
