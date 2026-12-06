@@ -54,6 +54,12 @@ public final class BoxTreeCompiler {
     private StyleSource styles;
     /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら次のコンパイルで全ての要素を解き直す）。 */
     private StyleSource compiledWith;
+    /**
+     * この組み立てでビューポートの大きさが前回から変わったか。大きさは整形の記憶の鍵（箱の {@code ==} と {@code ConstraintSpace}）に無いので、
+     * ビューポートの単位を使う箱は、算出値（{@code 50vw} の文字）が前回と等しくても前回の箱・レイアウトの入力の箱を使い回さない
+     * （使い回すと、幅の決まった親の中で前の大きさの幅が残る。夜間の差分ファズ cards の種 21793001）。
+     */
+    private boolean viewportMoved;
     private BoxNode root;
     /** ビューが持つ、流れの外の要素の覚えたスクロール量（G8。{@link #remembered}）。箱を作るときに写す。 */
     private Map<HtmlNode, RememberedScroll> remembered = Map.of();
@@ -167,6 +173,7 @@ public final class BoxTreeCompiler {
         // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
         if (resolved && nonLocal.counters()) full = true;
         boolean rulesChanged = resolved && !styles.sameRules(compiledWith);
+        viewportMoved = compiledWith != null && (compiledWith.viewportW() != styles.viewportW() || compiledWith.viewportH() != styles.viewportH());
         compiledWith = styles;
         stats.full = full;
         counters = full && nonLocal.counters() ? counterState : null;
@@ -196,6 +203,7 @@ public final class BoxTreeCompiler {
         } finally {
             pass.endPass();
             wholePass = false;
+            viewportMoved = false;
             nonLocal.clear();
             deep = 0;
             self.clear();
@@ -218,7 +226,7 @@ public final class BoxTreeCompiler {
         while (!stack.isEmpty()) {
             BoxNode b = stack.pop();
             if (b.kind != BoxKind.TEXT && b.node != null && b.computed != null
-                    && (b.computed.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node))) {
+                    && (b.computed.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node) || pseudoUsesViewport(b))) {
                 markSelf(b.node.isPseudoNode() && b.node.parent() != null ? b.node.parent() : b.node, SELF_STYLE);
             }
             BoxChildren kids = b.children;
@@ -228,6 +236,17 @@ public final class BoxTreeCompiler {
             }
         }
     }
+
+    /** 疑似要素の箱（{@link BoxNode#flow} にあり {@code children} には無い）がビューポートの単位を使うか。持ち主を解き直すと作り直される。 */
+    private static boolean pseudoUsesViewport(BoxNode b) {
+        for (BoxNode.Pseudo which : PSEUDOS) {
+            BoxNode p = b.pseudoChild(which);
+            if (p != null && p.style.facts.usesViewportUnits) return true;
+        }
+        return false;
+    }
+
+    private static final BoxNode.Pseudo[] PSEUDOS = {BoxNode.Pseudo.BEFORE, BoxNode.Pseudo.AFTER, BoxNode.Pseudo.MARKER};
 
     private void markSelf(HtmlNode node, int bit) {
         self.merge(node, bit, (a, b) -> a | b);
@@ -438,7 +457,8 @@ public final class BoxTreeCompiler {
             wrapperStyle = pw != null ? pw.style : OrthogonalStyles.wrapper(style, OrthogonalBoxes.verticalFlow(orth),
                     !OrthogonalBoxes.returnsToHorizontal(orth), OrthogonalBoxes.wrapperDisplay(kind, orth));
         }
-        if (prev != null && style == prev.computed && layoutStyle == prev.style && orth == prev.orthogonal && flow == prev.context
+        boolean freshLayout = viewportMoved && style.facts.usesViewportUnits;
+        if (prev != null && !freshLayout && style == prev.computed && layoutStyle == prev.style && orth == prev.orthogonal && flow == prev.context
                 && (orth == 0 || wrapperStyle == OrthogonalBoxes.wrapperOf(prev).style)
                 && kind == prev.kind && text == prev.text && children == prev.children
                 && replaced == prev.replaced && popover == prev.popover && TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE) == prev.span
@@ -448,7 +468,7 @@ public final class BoxTreeCompiler {
         stats.rebuiltBoxes++;
         return new BoxNode(n, layoutStyle, kind, text, children, BoxNode.Pseudo.NONE, before, after, replaced, marker, MarkerBoxes.NO_ORDINAL,
                 prev != null ? prev.flow : null, style, flow, orth, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values,
-                prev != null ? prev.layout : null);
+                prev != null && !freshLayout ? prev.layout : null);
     }
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */
@@ -475,7 +495,7 @@ public final class BoxTreeCompiler {
 
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
-        BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles);
+        BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved);
         if (b != prev) { // 疑似要素の補間の始まり（M3d-6）
             styles.changed(owner, which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
                     : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE, prev != null ? prev.style : null, b != null ? b.style : null);
