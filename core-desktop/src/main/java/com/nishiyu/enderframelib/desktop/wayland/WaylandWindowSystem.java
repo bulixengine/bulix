@@ -109,6 +109,10 @@ public final class WaylandWindowSystem implements WindowSystem {
         return seat;
     }
 
+    Clock clock() {
+        return clock;
+    }
+
     TextEditing.Clipboard clipboard() {
         return clipboard;
     }
