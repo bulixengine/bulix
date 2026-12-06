@@ -65,7 +65,7 @@ public final class VkRenderBackend implements RenderBackend {
     public long colorTexture() { return gpu.colorTexture(); }
     public int textureWidth() { return gpu.textureWidth(); }
     public int textureHeight() { return gpu.textureHeight(); }
-    public void resize(int cssW, int cssH) { gpu.resize(cssW, cssH); }
+    public void resize(int cssW, int cssH) { gpu.resize(cssW, cssH, gpu.devicePixelRatio()); }
     public void finish() { gpu.finish(); }
     public void waitForRender() { gpu.waitForRender(); }
     public void present() { gpu.present(); }

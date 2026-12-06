@@ -39,7 +39,9 @@ public final class GlRenderBackend implements RenderBackend {
     public int colorTexture() { return (int) gpu.colorTexture(); }
     public int textureWidth() { return gpu.textureWidth(); }
     public int textureHeight() { return gpu.textureHeight(); }
-    public void resize(int cssW, int cssH) { gpu.resize(cssW, cssH); }
+    public void resize(int cssW, int cssH) { gpu.resize(cssW, cssH, gpu.devicePixelRatio()); }
+    /** {@link GpuRenderBackend#resize(int, int, float)}（倍率も変える）。 */
+    public void resize(int cssW, int cssH, float devicePixelRatio) { gpu.resize(cssW, cssH, devicePixelRatio); }
     public void finish() { gpu.finish(); }
     public void waitForRender() { gpu.waitForRender(); }
     /** ホストの GL コンテキストが置いた {@code GLsync} を、以後のこのバックエンドの描画に待たせる（ホストのテクスチャを読む前）。 */

@@ -99,7 +99,8 @@ common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastDrawn | CARRY |
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
 common/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree の実体（==）と問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
 common/UiHitSupport | NONE | interactionState inertAccept alphaHit | 部品（対話状態への参照・inert の述語・ホストが差し込んだ画像の透過の判定） | -
-common/EngineSurface#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | 面がフレームの前に読み、変わったらビューを描き直す（決定 CA） | -
+common/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
+common/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
 common/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -

@@ -61,7 +61,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     int width;
     int height;
-    private final float dpr;
+    private float dpr;
     private final PaintResources resources = new PaintResources();
     /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（ビット 0〜11）。描画器ごとの設定（M4-2。以前はプロセス共有の {@code static volatile}）。 */
     private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
@@ -292,13 +292,17 @@ public final class GpuRenderBackend implements RenderBackend {
     public boolean cpuPixelsAllocated() { return cpu.isRootAllocated(); }
     public boolean overlayTextureAllocated() { return overlayTex != null; }
 
-    public void resize(int cssW, int cssH) {
-        if (closed || cssW <= 0 || cssH <= 0) return;
-        int nextW = Math.max(1, Math.round(cssW * dpr));
-        int nextH = Math.max(1, Math.round(cssH * dpr));
-        if (nextW == width && nextH == height) return;
+    /**
+     * 描画先を {@code cssW × cssH} CSS px・倍率 {@code devicePixelRatio} にする（倍率は窓が別の DPI の画面へ移ったときに変わる。計画書 §3.8
+     * M6c ①）。正でない大きさ・倍率は無視する。
+     */
+    public void resize(int cssW, int cssH, float devicePixelRatio) {
+        if (closed || cssW <= 0 || cssH <= 0 || !(devicePixelRatio > 0f)) return;
+        int nextW = Math.max(1, Math.round(cssW * devicePixelRatio)), nextH = Math.max(1, Math.round(cssH * devicePixelRatio));
+        if (nextW == width && nextH == height && devicePixelRatio == dpr) return;
         host.enter();
         try {
+            this.dpr = devicePixelRatio;
             this.width = nextW;
             this.height = nextH;
             this.cpu = newRasterizer(cssW, cssH);

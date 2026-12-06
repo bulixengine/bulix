@@ -1,0 +1,165 @@
+package com.nishiyu.enderframelib.common.glfw;
+
+import com.nishiyu.enderframelib.common.TextEditing;
+import com.nishiyu.enderframelib.common.PlatformWindow;
+import com.nishiyu.enderframelib.common.PresentTarget;
+import com.nishiyu.enderframelib.common.WindowEvents;
+import com.nishiyu.enderframelib.common.WindowSpec;
+import com.nishiyu.enderframelib.core.paint.RenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+import org.lwjgl.glfw.Callbacks;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.function.IntFunction;
+
+/**
+ * GLFW の窓 1 つ（計画書 §3.8 M6c ①・M6d）: GL の描画器の窓（{@link LwjglGl}）を開き、GLFW のコールバックを窓の口の
+ * {@link WindowEvents} へ写す（座標は窓の描画先の画素。GLFW の画面の座標を画素の面の大きさで割り戻す）。倍率は GLFW の
+ * content scale（macOS の Retina は画素の面が倍率で拡がり、Windows・Linux は窓を倍率で拡げて開く）。描画先は GPU（GL）。
+ */
+final class GlfwWindow implements PlatformWindow {
+    private final GlfwWindowSystem system;
+    private final GlRenderBackend gl;
+    private final long handle;
+    private final IntFunction<String> keyNames;
+    private final Target target = new Target();
+    private final float[] sx = new float[1], sy = new float[1];
+    private final int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
+    private boolean closed;
+
+    GlfwWindow(GlfwWindowSystem system, WindowSpec spec, WindowEvents events) {
+        this.system = system;
+        this.gl = LwjglGl.backend(spec.width(), spec.height(), 1f, spec.visible(), spec.title(), spec.resizable());
+        this.handle = gl.windowHandle();
+        gl.clearColor(spec.clearColor());
+        if (spec.images() != null) gl.images(spec.images());
+        this.keyNames = printableKeyNames();
+
+        GLFW.glfwSetFramebufferSizeCallback(handle, (win, w, h) -> {
+            if (w > 0 && h > 0) events.resized(w, h);
+        });
+        GLFW.glfwSetWindowContentScaleCallback(handle, (win, x, y) -> events.scaleChanged(x));
+        // Windows は窓の移動・大きさの変更の間、メッセージの回しを OS が握り glfwPollEvents から戻らない。受け手がこの中で描く
+        GLFW.glfwSetWindowPosCallback(handle, (win, x, y) -> events.refresh());
+        GLFW.glfwSetWindowRefreshCallback(handle, win -> events.refresh());
+        GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> {
+            GLFW.glfwGetWindowSize(win, ww, wh);
+            GLFW.glfwGetFramebufferSize(win, fw, fh);
+            events.mouseMoved(x * fw[0] / Math.max(1, ww[0]), y * fh[0] / Math.max(1, wh[0]));
+        });
+        GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
+            if (!entered) events.mouseLeft();
+        });
+        GLFW.glfwSetMouseButtonCallback(handle, (win, button, action, mods) -> {
+            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) events.mouseButton(button, action == GLFW.GLFW_PRESS);
+        });
+        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> events.wheel(dx, dy));
+        // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
+        GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
+        GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
+    }
+
+    /**
+     * 印字キーの表示名の不変の表（GLFW の {@code glfwGetKeyName}。キーボードの配列に依る）。GLFW はメインのスレッドでしか呼べないので、
+     * 窓のスレッドで 1 度だけ引いて表にし、論理のスレッドはその表を読む（旧 {@code Keys.nameProvider} の static をやめた）。
+     */
+    private static IntFunction<String> printableKeyNames() {
+        String[] names = new String[GLFW.GLFW_KEY_LAST + 1];
+        // GLFW が名前を持つのは印字キーだけ（他のキーを問うと GLFW_INVALID_VALUE を出す）: 空白〜`・WORLD_1/2・テンキー
+        int[][] printable = {{GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_GRAVE_ACCENT}, {GLFW.GLFW_KEY_WORLD_1, GLFW.GLFW_KEY_WORLD_2},
+                {GLFW.GLFW_KEY_KP_0, GLFW.GLFW_KEY_KP_EQUAL}};
+        for (int[] range : printable) {
+            for (int k = range[0]; k <= range[1]; k++) {
+                if (GLFW.glfwGetKeyScancode(k) > 0) names[k] = GLFW.glfwGetKeyName(k, 0);
+            }
+        }
+        return code -> code >= 0 && code < names.length ? names[code] : null;
+    }
+
+    @Override
+    public int pixelWidth() {
+        GLFW.glfwGetFramebufferSize(handle, fw, fh);
+        return fw[0];
+    }
+
+    @Override
+    public int pixelHeight() {
+        GLFW.glfwGetFramebufferSize(handle, fw, fh);
+        return fh[0];
+    }
+
+    @Override
+    public float contentScale() {
+        GLFW.glfwGetWindowContentScale(handle, sx, sy);
+        return sx[0] > 0f ? sx[0] : 1f;
+    }
+
+    @Override
+    public boolean closeRequested() {
+        return GLFW.glfwWindowShouldClose(handle);
+    }
+
+    @Override
+    public PresentTarget target() {
+        return target;
+    }
+
+    @Override
+    public IntFunction<String> keyNames() {
+        return keyNames;
+    }
+
+    @Override
+    public TextEditing.Clipboard clipboard() {
+        return new TextEditing.Clipboard() {
+            @Override
+            public String get() {
+                String text = GLFW.glfwGetClipboardString(handle);
+                return text != null ? text : "";
+            }
+
+            @Override
+            public void set(String text) {
+                GLFW.glfwSetClipboardString(handle, text);
+            }
+        };
+    }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        closed = true;
+        system.closed();
+        Callbacks.glfwFreeCallbacks(handle);
+        gl.close(); // GL の物・コンテキスト・窓を消す（最後の窓なら GLFW を終える）
+    }
+
+    /** 窓の GL の面へ直に描く描画先。 */
+    private final class Target implements PresentTarget {
+        @Override
+        public Kind kind() {
+            return Kind.GPU;
+        }
+
+        @Override
+        public RenderBackend backend() {
+            return gl;
+        }
+
+        @Override
+        public void resize(int cssW, int cssH, float scale) {
+            gl.resize(cssW, cssH, scale);
+        }
+
+        @Override
+        public void present() {
+            gl.present();
+        }
+
+        @Override
+        public void close() {
+            GlfwWindow.this.close();
+        }
+    }
+}

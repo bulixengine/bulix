@@ -3,6 +3,12 @@ package com.nishiyu.enderframelib.desktop.win32;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import com.nishiyu.enderframelib.common.TextEditing;
+import com.nishiyu.enderframelib.common.PlatformWindow;
+import com.nishiyu.enderframelib.common.PresentTarget;
+import com.nishiyu.enderframelib.common.WindowEvents;
+import com.nishiyu.enderframelib.common.WindowSpec;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -10,33 +16,18 @@ import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.function.IntFunction;
 
 /**
- * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ②）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・閉じる求めを
- * {@link Events} へ写し（座標は窓の中の画素、キーは {@link Win32Keys}）、画素を {@code SetDIBitsToDevice} で窓へ出す。
- * {@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す（窓の移動・大きさの変更の間も {@link Events#resized} の中で描ける）。
+ * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ①②）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
+ * 窓の口の {@link WindowEvents} へ写し（座標は窓の中の画素、キーは {@link Win32Keys}）、描画先（CPU の描画器）の画素を
+ * {@code SetDIBitsToDevice} で窓へ出す。{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す
+ * （窓の移動・大きさの変更の間も {@link WindowEvents#resized}・{@link WindowEvents#refresh} の中で描ける）。等倍（Per-Monitor DPI は M6c ② の残り）。
  *
- * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。upcall の中の例外は JVM を落とすので、受けて
- * {@link #pollEvents()} が投げ直す。</p>
+ * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。メッセージは {@link Win32WindowSystem} が配る。upcall の
+ * 中の例外は JVM を落とすので、受けて {@link Win32WindowSystem#pollEvents()} が投げ直す。</p>
  */
-public final class Win32Window implements AutoCloseable {
-    /** 窓の出来事（窓のスレッドで呼ぶ）。 */
-    public interface Events {
-        default void mouseMoved(int x, int y) {}
-        default void mouseLeft() {}
-        /** {@code button} は GLFW の番号（0 左・1 右・2 中）。 */
-        default void mouseButton(int button, boolean down) {}
-        /** ホイール（上・左へ回すと正。1 ノッチが 1。GLFW と同じ向き）。 */
-        default void wheel(double dx, double dy) {}
-        /** キーの押下（押しっぱなしの繰り返しを含む）と解放。{@code key} は {@link com.nishiyu.enderframelib.common.Keys} の値。 */
-        default void key(int key, int mods, boolean down) {}
-        /** 文字（Unicode のコードポイント。制御文字は送らない）。 */
-        default void character(int codePoint) {}
-        /** 窓の中の大きさが変わった（最小化の 0 は送らない）。 */
-        default void resized(int width, int height) {}
-        /** 閉じるよう求められた（窓は {@link #close()} まで残る）。 */
-        default void closeRequested() {}
-    }
+public final class Win32Window implements PlatformWindow {
 
     /** 窓の手続きの形（upcall の的。この窓の {@link #windowProc} に結ぶ）。 */
     @FunctionalInterface
@@ -45,10 +36,10 @@ public final class Win32Window implements AutoCloseable {
     }
 
     private final Arena arena = Arena.ofConfined();
-    private final Events events;
+    private final WindowEvents events;
+    private final Win32WindowSystem system;
     private final MemorySegment className;
     private final long instance;
-    private final MemorySegment msg = arena.allocate(Win32.MSG_SIZE, 8);
     private final MemorySegment paint = arena.allocate(Win32.PAINTSTRUCT_SIZE, 8);
     private final MemorySegment rect = arena.allocate(Win32.RECT_SIZE, 8);
     private final MemorySegment bitmapInfo = arena.allocate(Win32.BITMAPINFO_SIZE, 8);
@@ -62,6 +53,9 @@ public final class Win32Window implements AutoCloseable {
     private char highSurrogate;
     private boolean closeRequested;
     private Throwable failure;
+    private PresentTarget target;
+    private Win32Clipboard clipboard;
+    private final IntFunction<String> keyNames;
 
     /** この OS で Win32 の窓を開けるか（64 ビットの Windows）。ネイティブを引かないので、どの OS でも呼べる。 */
     public static boolean available() {
@@ -69,10 +63,14 @@ public final class Win32Window implements AutoCloseable {
                 && "64".equals(System.getProperty("sun.arch.data.model", "64"));
     }
 
-    /** 窓の中が {@code width × height} 画素の窓を作る（{@code visible} なら見せる）。 */
-    public Win32Window(String title, int width, int height, boolean resizable, boolean visible, Events events) {
+    /** 窓の中が {@code spec} の大きさ（等倍の画素）の窓を作る（{@code spec.visible()} なら見せる）。{@link Win32WindowSystem#open} が呼ぶ。 */
+    Win32Window(Win32WindowSystem system, WindowSpec spec, WindowEvents events) {
         if (!available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
+        this.system = system;
         this.events = events;
+        String title = spec.title();
+        int width = spec.width(), height = spec.height();
+        boolean resizable = spec.resizable(), visible = spec.visible();
         this.className = Win32.wide(arena, "EnderFrameWin32@" + Integer.toHexString(System.identityHashCode(this)));
         try {
             this.instance = (long) Win32.GetModuleHandleW.invokeExact(0L);
@@ -99,6 +97,10 @@ public final class Win32Window implements AutoCloseable {
             hwnd = (long) Win32.CreateWindowExW.invokeExact(0, className.address(), Win32.wide(arena, title == null ? "EnderFrame" : title).address(),
                     style, Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, ok != 0 ? outerW : width, ok != 0 ? outerH : height, 0L, 0L, instance, 0L);
             if (hwnd == 0L) throw new IllegalStateException("窓を作れない");
+            int[] size = new int[2];
+            clientSize(size);
+            this.target = PresentTarget.software(Math.max(1, size[0]), Math.max(1, size[1]), 1f, spec, this::present);
+            this.clipboard = new Win32Clipboard(hwnd);
             if (visible) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
             }
@@ -106,6 +108,7 @@ public final class Win32Window implements AutoCloseable {
             close();
             throw Win32.rethrow(t);
         }
+        this.keyNames = Win32Keys.printableNames();
         rethrowFailure();
     }
 
@@ -125,31 +128,43 @@ public final class Win32Window implements AutoCloseable {
         out[1] = rect.get(JAVA_INT, 12) - rect.get(JAVA_INT, 4);
     }
 
-    /** 閉じるよう求められたか。 */
-    public boolean shouldClose() {
+    @Override
+    public int pixelWidth() {
+        int[] size = new int[2];
+        clientSize(size);
+        return size[0];
+    }
+
+    @Override
+    public int pixelHeight() {
+        int[] size = new int[2];
+        clientSize(size);
+        return size[1];
+    }
+
+    @Override
+    public float contentScale() {
+        return 1f; // DPI を知らない窓（OS が拡げる）。Per-Monitor DPI v2 は M6c ② の残り
+    }
+
+    @Override
+    public boolean closeRequested() {
         return closeRequested;
     }
 
-    /** 溜まったメッセージを全て配る（出来事はこの中で {@link Events} に届く）。 */
-    public void pollEvents() {
-        try {
-            while ((int) Win32.PeekMessageW.invokeExact(msg.address(), 0L, 0, 0, Win32.PM_REMOVE) != 0) {
-                int t = (int) Win32.TranslateMessage.invokeExact(msg.address());
-                long r = (long) Win32.DispatchMessageW.invokeExact(msg.address());
-            }
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        }
-        rethrowFailure();
+    @Override
+    public PresentTarget target() {
+        return target;
     }
 
-    /** メッセージが来るか {@code timeoutMs} が過ぎるまで待つ（描くものが無い間に CPU を使わない）。 */
-    public void waitEvents(int timeoutMs) {
-        try {
-            int r = (int) Win32.MsgWaitForMultipleObjects.invokeExact(0, 0L, 0, Math.max(0, timeoutMs), Win32.QS_ALLINPUT);
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        }
+    @Override
+    public IntFunction<String> keyNames() {
+        return keyNames;
+    }
+
+    @Override
+    public TextEditing.Clipboard clipboard() {
+        return clipboard;
     }
 
     /** 窓へメッセージを積む（試験と、他の部品から窓のスレッドを起こすため）。 */
@@ -198,7 +213,10 @@ public final class Win32Window implements AutoCloseable {
             switch (message) {
                 case Win32.WM_CLOSE -> {
                     closeRequested = true;
-                    events.closeRequested();
+                    return 0;
+                }
+                case Win32.WM_MOVE -> {
+                    events.refresh(); // 窓の移動の間は OS がメッセージの回しを握るので、この中で描く
                     return 0;
                 }
                 case Win32.WM_ERASEBKGND -> {
@@ -303,7 +321,8 @@ public final class Win32Window implements AutoCloseable {
         events.character(cp);
     }
 
-    private void rethrowFailure() {
+    /** upcall の中で受けた例外を 1 度だけ投げ直す。 */
+    void rethrowFailure() {
         Throwable t = failure;
         if (t == null) return;
         failure = null;
@@ -312,7 +331,10 @@ public final class Win32Window implements AutoCloseable {
 
     @Override
     public void close() {
+        if (!arena.scope().isAlive()) return;
+        system.closed(this);
         try {
+            if (target != null) target.close();
             if (hwnd != 0L) {
                 long h = hwnd;
                 hwnd = 0L;

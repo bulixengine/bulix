@@ -67,6 +67,11 @@ public final class EngineSurface implements WebViewSurface {
         }
 
         @Override
+        public void openWindow(String html, int width, int height) {
+            StandaloneViewer.show(html, width, height, view -> {});
+        }
+
+        @Override
         public void workerThreads(int threads) {
             com.nishiyu.enderframelib.core.layout.LayoutTaskPool.setWorkerThreads(threads);
         }
@@ -84,7 +89,6 @@ public final class EngineSurface implements WebViewSurface {
     private final PixelSink sink;
     private final float dpr;
     private final ImageProvider images;
-    private int seenImages = -1;
     private final UiStateStore store;
     private final SurfaceState state;
     private final List<SurfaceLifecycleListener> listeners = new CopyOnWriteArrayList<>();
@@ -311,16 +315,6 @@ public final class EngineSurface implements WebViewSurface {
     @Override
     public boolean frame(long nowMs, boolean force) {
         if (frameClock != null && nowMs > frameClock.millis()) frameClock.advanceMillis(nowMs - frameClock.millis()); // 時計は戻さない
-        // 取得中の画像が取れた・アニメーションが動いている間は描き直す（StandaloneViewer と同じ合図）
-        ImageProvider.Web web = images instanceof ImageProvider.Web x ? x
-                : images instanceof OverrideImages o ? o.web() : null;
-        if (web != null) {
-            int done = web.fetcher().completedCount();
-            if (done != seenImages || web.hasAnimation()) {
-                seenImages = done;
-                view.invalidate();
-            }
-        }
         boolean drew = view.frame(nowMs, backend, force);
         if (drew && sink != null) {
             var pm = backend.pixmap();

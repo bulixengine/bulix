@@ -92,13 +92,6 @@ public final class EnderEngine {
         return com.nishiyu.enderframelib.api.spi.VideoDecoder.UNSUPPORTED;
     }
 
-    private static WindowHost windowHost() {
-        for (WindowHost h : ServiceLoader.load(WindowHost.class, WindowHost.class.getClassLoader())) {
-            if (h.available()) return h;
-        }
-        throw new IllegalStateException("窓の実装（WindowHost）がクラスパスにありません。core-desktop（Windows）か core-lwjgl を足してください");
-    }
-
     public static final class Builder {
         private final String html;
         private int width = 800;
@@ -284,9 +277,12 @@ public final class EnderEngine {
                     videoDecoder != null ? videoDecoder : installedVideoDecoder(), gpuApi, hostGpu, i18n, resources, manualTime));
         }
 
-        /** GLFW の窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。 */
+        /**
+         * 窓に表示する。窓を閉じるまで戻らない（入力・描画ループは内蔵）。窓はクラスパスにある窓の実装で開く（Windows は
+         * {@code core-desktop} の Win32 の窓、他の OS は {@code core-lwjgl} の GLFW の窓）。
+         */
         public void openWindow() {
-            windowHost().show(html, width, height);
+            platform().openWindow(html, width, height);
         }
     }
 }

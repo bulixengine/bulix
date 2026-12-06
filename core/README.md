@@ -72,7 +72,7 @@ dependencies {
     runtimeOnly("org.lwjgl:lwjgl-freetype::$lwjglNatives")
 
     // GPU rendering or a window: add the modules you use (artifacts of the same version)
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window + StandaloneViewer
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window system
     //                                                                            (brings core-gl) + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
     // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") + runtimeOnly lwjgl-vulkan natives on macOS
 }
@@ -138,14 +138,14 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 }
 ```
 
-### 4. Standalone Desktop Window (requires `:core-lwjgl`)
+### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
 ```java
 // Blocks until the window is closed. Input and the frame loop are built in.
 EnderEngine.html(html).size(1024, 768).openWindow();
 ```
 
-To load a file and attach Java callbacks, use `StandaloneViewer` from `:core-lwjgl`:
+The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one):
 
 ```java
 import com.nishiyu.enderframelib.common.StandaloneViewer;

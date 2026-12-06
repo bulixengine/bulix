@@ -33,6 +33,11 @@ public interface EnginePlatform {
         throw new UnsupportedOperationException("createAbortController");
     }
 
+    /** {@link EnderEngine.Builder#openWindow} の実体（窓を閉じるまで戻らない）。 */
+    default void openWindow(String html, int width, int height) {
+        throw new UnsupportedOperationException("openWindow");
+    }
+
     /** {@link EnderEngine#workerThreads} の実体。 */
     default void workerThreads(int threads) {}
 }

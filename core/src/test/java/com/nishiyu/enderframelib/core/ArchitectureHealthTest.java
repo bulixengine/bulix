@@ -419,6 +419,10 @@ class ArchitectureHealthTest {
             out.add("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/" + c + ".java");
         }
         out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/lwjgl");
+        // M6c ①: 窓の口（窓の系・窓・描画先・出来事）とビューを窓に出す部品、単体ビューア、GLFW の窓の系
+        for (String c : List.of("WindowSystem", "PlatformWindow", "PresentTarget", "SoftwarePresent", "WindowEvents", "WindowSpec", "WindowedView",
+                "WindowApp", "StandaloneViewer")) out.add(main + "common/" + c + ".java");
+        out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/glfw");
         out.add(main + "core/dom/node/MediaElementOps.java");
         out.add(main + "core/text/model");
         for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {

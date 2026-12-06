@@ -95,6 +95,9 @@ public final class StandaloneHost implements AutoCloseable {
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
     /** 前に描いたフレームの値（確定したフレームが同じ実体なら描かない）。 */
     private RenderFrame lastDrawn;
+    /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
+    private volatile ImageProvider.Web webImages;
+    private int seenImages = -1;
     /** 確定したフレームがまだ無いときに描く、地の色だけのフレーム。 */
     private final RenderFrame blank = RenderFrame.empty(0L);
     /** 外の事情（画像の取得・書体）で、同じフレームでも描き直す。 */
@@ -220,6 +223,8 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 描画側と同じ画像の読み方を、透過ヒットテスト（{@code <img data-hit-alpha>}）にも使う。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
+        webImages = provider instanceof ImageProvider.Web w ? w
+                : provider instanceof com.nishiyu.enderframelib.core.paint.software.OverrideImages o ? o.web() : null;
         loop.post(() -> ui.alphaMaskProvider(AlphaMasks.from(provider)));
         return this;
     }
@@ -294,8 +299,20 @@ public final class StandaloneHost implements AutoCloseable {
      * @return 描いたか（新しく確定したフレームが無く {@code force} でもなければ描かない）
      */
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
+        noticeFetchedImages();
         requestFrame(nowMs, force);
         return draw(backend, force);
+    }
+
+    /** 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code WebViewSurface} が同じ合図で動く）。 */
+    private void noticeFetchedImages() {
+        ImageProvider.Web web = webImages;
+        if (web == null) return;
+        int done = web.fetcher().completedCount();
+        if (done != seenImages || web.hasAnimation()) {
+            seenImages = done;
+            invalidate();
+        }
     }
 
     /**

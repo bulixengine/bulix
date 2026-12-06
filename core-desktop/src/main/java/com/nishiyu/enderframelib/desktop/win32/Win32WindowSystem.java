@@ -1,0 +1,92 @@
+package com.nishiyu.enderframelib.desktop.win32;
+
+import com.nishiyu.enderframelib.common.PlatformWindow;
+import com.nishiyu.enderframelib.common.WindowEvents;
+import com.nishiyu.enderframelib.common.WindowSpec;
+import com.nishiyu.enderframelib.common.WindowSystem;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Win32 の窓の系（FFM。計画書 §3.8 M6c ①②。{@code META-INF/services} に登録。64 ビットの Windows だけで使える）: 窓を開き、このスレッドの
+ * メッセージを配る。描画は CPU（GPU は M6c ③ の FFM 版の {@code GlApi} の後）。Windows ではこの系が GLFW より先に選ばれる。
+ *
+ * <p>窓を開いたスレッドだけが触る（Win32 のメッセージの列はスレッドごと）。</p>
+ */
+public final class Win32WindowSystem implements WindowSystem {
+    private Arena arena;
+    private MemorySegment msg;
+    private final List<Win32Window> windows = new ArrayList<>();
+
+    @Override
+    public String name() {
+        return "win32";
+    }
+
+    @Override
+    public boolean available() {
+        return Win32Window.available();
+    }
+
+    @Override
+    public int priority() {
+        return 10;
+    }
+
+    @Override
+    public Win32Window open(WindowSpec spec, WindowEvents events) {
+        Win32Window w = new Win32Window(this, spec, events);
+        windows.add(w);
+        return w;
+    }
+
+    /** 窓が閉じた（{@link Win32Window#close()} が呼ぶ）。 */
+    void closed(Win32Window w) {
+        windows.remove(w);
+    }
+
+    @Override
+    public void pollEvents() {
+        if (msg == null) {
+            arena = Arena.ofConfined();
+            msg = arena.allocate(Win32.MSG_SIZE, 8);
+        }
+        try {
+            while ((int) Win32.PeekMessageW.invokeExact(msg.address(), 0L, 0, 0, Win32.PM_REMOVE) != 0) {
+                int t = (int) Win32.TranslateMessage.invokeExact(msg.address());
+                long r = (long) Win32.DispatchMessageW.invokeExact(msg.address());
+            }
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+        for (Win32Window w : List.copyOf(windows)) w.rethrowFailure();
+    }
+
+    @Override
+    public void waitEvents(long timeoutMs) {
+        try {
+            int r = (int) Win32.MsgWaitForMultipleObjects.invokeExact(0, 0L, 0, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)),
+                    Win32.QS_ALLINPUT);
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
+    /** 開いている窓（試験と診断用）。 */
+    List<? extends PlatformWindow> windows() {
+        return List.copyOf(windows);
+    }
+
+    @Override
+    public void close() {
+        for (Win32Window w : List.copyOf(windows)) w.close();
+        if (arena != null) {
+            arena.close();
+            arena = null;
+            msg = null;
+        }
+    }
+}
