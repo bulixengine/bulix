@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Win32 の窓（FFM。M6c ①②）を確かめる: 窓へ積んだメッセージが窓の口の出来事に写ること（座標・ボタン・ホイールの向き・キー・
- * サロゲートの組・大きさ・移動の描き直し）と閉じる求めの印、出した画素が窓に出ること（窓の描き直しの経路で写す）、描画先が CPU であること、
- * クリップボードの往復、窓の系が配る・投げ直すこと。見えない窓で行う。
+ * サロゲートの組・大きさ）と閉じる求めの印、出した画素が窓に出ること（窓の描き直しの経路で写す）、描画先が CPU であること、
+ * クリップボードの往復、窓の系が配る・投げ直すこと、OS がループを握る間（窓の移動・メニュー）も拍が全ての窓へ届くこと。見えない窓で行う。
  */
 class Win32WindowTest {
     private Win32WindowSystem system;
@@ -47,6 +47,7 @@ class Win32WindowTest {
         @Override public void character(int cp) { log.add("char " + Integer.toHexString(cp)); }
         @Override public void resized(int w, int h) { log.add("size " + w + "x" + h); }
         @Override public void refresh() { log.add("refresh"); }
+        @Override public void pulse() { log.add("pulse"); }
     }
 
     @Test
@@ -73,13 +74,13 @@ class Win32WindowTest {
             w.post(Win32.WM_CHAR, 0x08, 1); // 制御文字は送らない
             w.post(Win32.WM_SIZE, 0, Win32Capture.point(320, 240));
             w.post(Win32.WM_SIZE, 0, 0); // 最小化の 0 は送らない
-            w.post(Win32.WM_MOVE, 0, 0);
+            w.post(Win32.WM_MOVE, 0, 0); // 移動だけでは描かない（握る間の動きは拍が進める）
             assertFalse(w.closeRequested());
             w.post(Win32.WM_CLOSE, 0, 0);
             system.pollEvents();
             assertEquals(List.of("move 30,40", "move -5,7", "down 0", "up 0", "down 1", "up 1",
                     "wheel 0.0,1.0", "wheel 0.0,-2.0", "wheel -1.0,0.0", "key 263", "keyup 263",
-                    "char 78", "char 1f600", "size 320x240", "refresh"), r.log);
+                    "char 78", "char 1f600", "size 320x240"), r.log);
             assertTrue(w.closeRequested(), "閉じる求めは窓を壊さず印だけ付ける");
             assertNotEquals(0, w.handle());
         }
@@ -162,5 +163,66 @@ class Win32WindowTest {
         wa.close(); // 二度閉じてよい
         system.close();
         assertTrue(system.windows().isEmpty(), "系を閉じると残りの窓も閉じる");
+    }
+
+    /** 拍が {@code n} 回届くまで配る（OS のタイマーを待つ。届かなければ落とす）。 */
+    private void pollUntilPulses(Recorder r, int n) {
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (r.log.stream().filter("pulse"::equals).count() < n) {
+            assertTrue(System.nanoTime() < deadline, "拍が届かない: " + r.log);
+            system.waitEvents(50);
+            system.pollEvents();
+        }
+    }
+
+    @Test
+    void pulsesReachEveryWindowOnlyWhileTheOsHoldsTheLoop() {
+        Recorder a = new Recorder(), b = new Recorder();
+        try (Win32Window wa = open(50, 50, true, a); Win32Window wb = open(60, 60, true, b)) {
+            system.pollEvents();
+            a.log.clear();
+            b.log.clear();
+            wa.post(Win32.WM_ENTERSIZEMOVE, 0, 0);
+            pollUntilPulses(a, 2);
+            pollUntilPulses(b, 2); // 動かしている窓の他の窓の動きも止めない
+            wa.post(Win32.WM_EXITSIZEMOVE, 0, 0);
+            system.pollEvents();
+            a.log.clear();
+            b.log.clear();
+            for (int i = 0; i < 3; i++) {
+                system.waitEvents(30);
+                system.pollEvents();
+            }
+            assertEquals(List.of(), a.log, "ループを出たら拍を止める（主ループが回る）");
+            assertEquals(List.of(), b.log);
+        }
+    }
+
+    @Test
+    void pulsesKeepComingInsideTheOsModalLoop() {
+        // 窓のメニューのループ（Alt を離したときの SC_KEYMENU）を本当に回す。DefWindowProc が返るまで主ループは回らない
+        int[] pulses = new int[1];
+        Win32Window[] self = new Win32Window[1];
+        WindowEvents events = new WindowEvents() {
+            @Override public void pulse() {
+                if (++pulses[0] == 3) self[0].post(Win32.WM_KEYDOWN, Win32.VK_ESCAPE, 1); // ループを抜ける
+            }
+        };
+        // 見えない窓はループに入らないので、この試験だけ小さな窓を見せる
+        try (Win32Window w = system.open(WindowSpec.of("test", 80, 40).visible(true).render(WindowSpec.Render.SOFTWARE), events)) {
+            self[0] = w;
+            system.pollEvents();
+            long start = System.nanoTime();
+            w.post(Win32.WM_SYSCOMMAND, Win32.SC_KEYMENU, 0);
+            system.pollEvents();
+            assertTrue(pulses[0] >= 3, "OS が握るループの中でも拍が届く: " + pulses[0]);
+            assertTrue(System.nanoTime() - start < 5_000_000_000L);
+            int after = pulses[0];
+            for (int i = 0; i < 3; i++) {
+                system.waitEvents(30);
+                system.pollEvents();
+            }
+            assertEquals(after, pulses[0], "ループを出たら拍を止める");
+        }
     }
 }

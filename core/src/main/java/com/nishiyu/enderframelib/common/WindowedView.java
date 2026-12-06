@@ -8,12 +8,13 @@ import com.nishiyu.enderframelib.core.text.font.FontSources;
 /**
  * 1 つのビューを 1 つの窓に出す（計画書 §3.8 M6c ①）: 窓の出来事を CSS px にしてビューの入力へ渡し（{@link StandaloneHost} の口。
  * 規則は {@code InputRouter}）、確定したフレームを窓の描画先に描いて出す。窓の大きさと倍率の変化では描画先とビューを追わせ、
- * その場で 1 フレーム描く（窓の大きさの変更の間は OS がメッセージの回しを握る）。窓の種類（Win32・GLFW・試験の偽物）に依らない。
+ * その場で 1 フレーム描く（窓の大きさの変更の間は OS がメッセージの回しを握る。握る間の拍 {@link #pulse()} でもフレームを進める）。
+ * 窓の種類（Win32・GLFW・試験の偽物）に依らない。
  *
  * <p>窓を開いたスレッドだけが触る。ビュー・窓・画像の読み方・書体の出所を受け取って持ち、{@link #close()} で全て閉じる。</p>
  */
 public final class WindowedView implements WindowEvents, AutoCloseable {
-    /** 窓の移動の間の描き直しを間引く間隔（ms）。 */
+    /** OS の描き直しの求め（{@link #refresh()}）を間引く間隔（ms）。 */
     private static final long REFRESH_INTERVAL_MS = 8;
 
     private final StandaloneHost view;
@@ -169,6 +170,11 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         if (lastRefresh != Long.MIN_VALUE && now - lastRefresh < REFRESH_INTERVAL_MS) return;
         lastRefresh = now;
         frame(now, true);
+    }
+
+    @Override
+    public void pulse() {
+        if (window != null) tick(clock.millis()); // OS がループを握る間も主ループと同じく、動いている物だけを進めて描く
     }
 
     @Override

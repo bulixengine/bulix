@@ -23,8 +23,9 @@ import java.util.function.IntFunction;
  * 窓の口の {@link WindowEvents} へ写す（座標は窓の中の画素、キーは {@link Win32Keys}）。描画先は {@link WindowSpec#render()} で選ぶ:
  * GPU は窓の DC に作る WGL のコンテキストの GL の描画器（{@link Win32GlTarget}）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
  * 窓へ出す（{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す。GPU は {@code WM_PAINT} で描き直しを求める）。
- * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。窓の移動・大きさの変更の間も {@link WindowEvents#resized}・
- * {@link WindowEvents#refresh} の中で描ける。等倍（Per-Monitor DPI は M6c ② の残り）。
+ * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。OS がメッセージの回しを握る間（題の棒の押下・窓の移動・
+ * 大きさの変更・窓のメニュー）は窓にタイマーを立て、その拍で窓の系の全ての窓へ {@link WindowEvents#pulse} を送る（主ループが止まっても
+ * 動きを続ける）。大きさの変更は {@link WindowEvents#resized} の中でも描ける。等倍（Per-Monitor DPI は M6c ② の残り）。
  *
  * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。メッセージは {@link Win32WindowSystem} が配る。upcall の
  * 中の例外は JVM を落とすので、受けて {@link Win32WindowSystem#pollEvents()} が投げ直す。</p>
@@ -66,6 +67,11 @@ public final class Win32Window implements PlatformWindow {
     private PresentTarget target;
     private Win32Clipboard clipboard;
     private final IntFunction<String> keyNames;
+    /** OS がメッセージの回しを握っている入れ子の深さ（0 でなければ拍のタイマーが立っている）。 */
+    private int modalDepth;
+
+    /** OS がループを握る間の拍のタイマーの番号。 */
+    static final long PULSE_TIMER = 0x45465055L;
 
     /** この OS で Win32 の窓を開けるか（64 ビットの Windows）。ネイティブを引かないので、どの OS でも呼べる。 */
     public static boolean available() {
@@ -237,8 +243,20 @@ public final class Win32Window implements PlatformWindow {
                     closeRequested = true;
                     return 0;
                 }
-                case Win32.WM_MOVE -> {
-                    events.refresh(); // 窓の移動の間は OS がメッセージの回しを握るので、この中で描く
+                case Win32.WM_NCLBUTTONDOWN, Win32.WM_SYSCOMMAND -> {
+                    // 題の棒の押下・窓の移動・大きさの変更・窓のメニューは DefWindowProc がこの中でメッセージを回す（押したまま止めている間も）
+                    enterModal(hWnd);
+                    try {
+                        return (long) Win32.DefWindowProcW.invokeExact(hWnd, message, wParam, lParam);
+                    } finally {
+                        exitModal(hWnd);
+                    }
+                }
+                case Win32.WM_ENTERSIZEMOVE, Win32.WM_ENTERMENULOOP -> enterModal(hWnd); // 上の外から入るループ（試験が積む求めほか）
+                case Win32.WM_EXITSIZEMOVE, Win32.WM_EXITMENULOOP -> exitModal(hWnd);
+                case Win32.WM_TIMER -> {
+                    if (wParam != PULSE_TIMER) break;
+                    system.pulse();
                     return 0;
                 }
                 case Win32.WM_ERASEBKGND -> {
@@ -316,6 +334,29 @@ public final class Win32Window implements PlatformWindow {
         } catch (Throwable t) {
             if (failure == null) failure = t;
             return 0;
+        }
+    }
+
+    /** OS がメッセージの回しを握るループに入った（入れ子は数える）。最初の 1 つで拍のタイマーを立てる。 */
+    private void enterModal(long hWnd) throws Throwable {
+        if (modalDepth++ == 0) {
+            long id = (long) Win32.SetTimer.invokeExact(hWnd, PULSE_TIMER, Win32.USER_TIMER_MINIMUM, 0L);
+        }
+    }
+
+    /** OS が握るループを出た。最後の 1 つで拍のタイマーを止める。 */
+    private void exitModal(long hWnd) throws Throwable {
+        if (modalDepth > 0 && --modalDepth == 0) {
+            int ok = (int) Win32.KillTimer.invokeExact(hWnd, PULSE_TIMER);
+        }
+    }
+
+    /** OS がループを握る間の拍をこの窓の受け手へ送る（{@link Win32WindowSystem#pulse()}。受け手の例外は受けて後で投げ直す）。 */
+    void pulse() {
+        try {
+            events.pulse();
+        } catch (Throwable t) {
+            if (failure == null) failure = t;
         }
     }
 
