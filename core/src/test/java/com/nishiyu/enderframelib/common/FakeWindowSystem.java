@@ -76,6 +76,9 @@ final class FakeWindowSystem implements WindowSystem {
         /** 窓へ渡された IME のキャレットの矩形（画素。null は IME を切った）と、その回数。 */
         float[] caret;
         int caretCalls;
+        /** 頁から窓への求め（M6c ②）と、それを行ったスレッド。 */
+        final List<Command> performed = new ArrayList<>();
+        final List<Thread> performedOn = new ArrayList<>();
 
         FakeWindow(WindowSpec spec, WindowEvents events, float scale, IntFunction<String> names) {
             this.events = events;
@@ -121,8 +124,22 @@ final class FakeWindowSystem implements WindowSystem {
         }
 
         /** OS の当たり判定の問い（窓の系が同期で聞く）。 */
+        WindowEvents.Region regionAt(double x, double y) {
+            return events.regionAt(x, y);
+        }
+
         boolean dragAt(double x, double y) {
-            return events.dragRegionAt(x, y);
+            return regionAt(x, y) == WindowEvents.Region.CAPTION;
+        }
+
+        /** OS が窓の表示の状態を変えた（利用者が OS のボタンで最小化した・最大化した）。 */
+        void osDisplayState(WindowState.DisplayState s) {
+            post(e -> e.displayStateChanged(s));
+        }
+
+        /** OS が窓を前面にした・外した。 */
+        void osFocus(boolean on) {
+            post(e -> e.focusChanged(on));
         }
 
         void click(double x, double y) {
@@ -192,6 +209,19 @@ final class FakeWindowSystem implements WindowSystem {
         public void textInputRect(float[] r) {
             caret = r;
             caretCalls++;
+        }
+
+        /** 求めを覚え、OS の窓と同じく結果を出来事で返す（閉じるは閉じる求め）。 */
+        @Override
+        public void perform(Command c) {
+            performed.add(c);
+            performedOn.add(Thread.currentThread());
+            switch (c) {
+                case CLOSE -> requestClose();
+                case MINIMIZE -> osDisplayState(WindowState.DisplayState.MINIMIZED);
+                case MAXIMIZE -> osDisplayState(WindowState.DisplayState.MAXIMIZED);
+                case RESTORE -> osDisplayState(WindowState.DisplayState.NORMAL);
+            }
         }
 
         @Override

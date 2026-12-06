@@ -68,6 +68,8 @@ public final class StandaloneHost implements AutoCloseable {
     private final EngineView ui;
     private final UiInput input;
     private final InputRouter router;
+    /** 頁から窓を操作する口（M6c ②。窓の側は {@link WindowedView} が繋ぐ）。 */
+    private final WindowControls windowControls = new WindowControls(this::post);
 
     // ---- 論理の側（論理のスレッドだけが読み書きする） ----
     /** 前に確定したフレームのシーンの根（変わったら補間の続く時刻を求め直す）。 */
@@ -284,18 +286,25 @@ public final class StandaloneHost implements AutoCloseable {
         return CursorShape.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
     }
 
+    /** 頁から窓を操作する口（閉じる・最小化・最大化・元に戻すの求めと窓の状態。M6c ②）。 */
+    public WindowControls windowControls() {
+        return windowControls;
+    }
+
     /**
-     * 点（CSS px）が窓のドラッグ領域か（CSS の {@code app-region: drag}。M6c ②）: 点の下で {@code app-region} を持つ最も手前の箱が
-     * {@code drag} なら真（その中の {@code no-drag} の箱は偽）。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、
-     * 確定したフレームから答える。
+     * 点（CSS px）が窓の何か（M6c ②）: 点の下で {@code app-region} を持つか Java から最大化のボタンと示した（{@link WindowControls#setMaximizeButton}）
+     * 最も手前の箱が、そのボタンなら最大化のボタン、{@code drag} なら題の棒（その中の {@code no-drag} の箱は頁の中）。値を持たない箱は通り抜ける
+     * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
-    public boolean dragRegionAt(double x, double y) {
+    public WindowEvents.Region regionAt(double x, double y) {
         RenderFrame f = ui.committedFrame();
-        if (f == null || f.scene() == null) return false;
-        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(), null, StandaloneHost::declaresAppRegion,
-                f.offsets().isEmpty()); // 値を持たない箱は通り抜けて奥を見る
+        if (f == null || f.scene() == null) return WindowEvents.Region.CLIENT;
+        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(), null,
+                l -> windowControls.isMaximizeButton(l.node) || declaresAppRegion(l), f.offsets().isEmpty());
         SceneHit hit = SceneHitTest.hitTest(f.scene().scene(), regions, x, y);
-        return hit != null && appRegion(hit.layer()) == CssKeywords.AppRegion.DRAG;
+        if (hit == null) return WindowEvents.Region.CLIENT;
+        if (windowControls.isMaximizeButton(hit.layer().node)) return WindowEvents.Region.MAXIMIZE_BUTTON;
+        return appRegion(hit.layer()) == CssKeywords.AppRegion.DRAG ? WindowEvents.Region.CAPTION : WindowEvents.Region.CLIENT;
     }
 
     private static boolean declaresAppRegion(SceneLayer l) {

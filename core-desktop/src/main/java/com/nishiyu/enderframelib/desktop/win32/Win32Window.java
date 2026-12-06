@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.common.PlatformWindow;
 import com.nishiyu.enderframelib.common.PresentTarget;
 import com.nishiyu.enderframelib.common.WindowEvents;
 import com.nishiyu.enderframelib.common.WindowSpec;
+import com.nishiyu.enderframelib.common.WindowState;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -30,9 +31,14 @@ import java.util.function.IntFunction;
  *
  * <p>M6c ②: 窓は Per-Monitor DPI v2 で作り（窓を作るスレッドの設定。プロセスの設定は変えない）、倍率は窓のある画面の DPI ÷ 96。
  * 別の DPI の画面へ移ると OS の勧める大きさへ合わせて {@link WindowEvents#scaleChanged} を送る（{@code WM_GETDPISCALEDSIZE} で窓の中の
- * CSS px が変わらない大きさを答える）。{@code WM_NCHITTEST} は窓の口の {@link WindowEvents#dragRegionAt}（頁の {@code app-region}）で題の棒
- * として答え、枠なし（{@link WindowSpec#decorated()} が偽）は窓の全面を中にして（{@code WM_NCCALCSIZE}）縁で大きさを変えさせる。枠と DPI は
+ * CSS px が変わらない大きさを答える）。{@code WM_NCHITTEST} は窓の口の {@link WindowEvents#regionAt}（頁の {@code app-region} と Java から
+ * 示した最大化のボタン）で題の棒と {@code HTMAXBUTTON} として答え、枠なし（{@link WindowSpec#decorated()} が偽）は窓の全面を中にして（{@code WM_NCCALCSIZE}）縁で大きさを変えさせる。枠と DPI は
  * {@link Win32Frame}、ポインタの形は {@link Win32Cursors}、IME は {@link Win32Ime}。</p>
+ *
+ * <p>頁の求め（{@link #perform}）は {@code WM_SYSCOMMAND} を窓へ積み、OS のボタンと同じ道で行う（閉じるは {@code WM_CLOSE} の閉じる求めに
+ * なる）。表示の状態は {@code WM_SIZE} の種類、前面かは {@code WM_ACTIVATE} で知らせる。{@code HTMAXBUTTON} の上のポインタは OS が窓の外の
+ * 出来事（{@code WM_NC*}）で送るので、頁の移動・押下へ写し（押下でポインタを捕まえ、離すのは窓の中の出来事で届く）、OS の既定の
+ * ボタンの処理には渡さない（最大化するのは頁の処理だけ）。</p>
  *
  * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。メッセージは {@link Win32WindowSystem} が配る。upcall の
  * 中の例外は JVM を落とすので、受けて {@link Win32WindowSystem#pollEvents()} が投げ直す。</p>
@@ -67,6 +73,12 @@ public final class Win32Window implements PlatformWindow {
     private int lastW, lastH;
     private long hwnd;
     private boolean tracking;
+    /** ポインタが最大化のボタン（{@code HTMAXBUTTON}）の上にあり、頁へ写しているか。 */
+    private boolean overMaxButton;
+    private WindowState.DisplayState displayState = WindowState.DisplayState.NORMAL;
+    /** 窓が前面か（{@code WM_ACTIVATE}。変わったときだけ知らせる）。 */
+    private boolean active;
+    private final int[] ncPoint = new int[2];
     private int buttonsDown;
     private char highSurrogate;
     private boolean closeRequested;
@@ -232,6 +244,19 @@ public final class Win32Window implements PlatformWindow {
         return clipboard;
     }
 
+    /** 頁の求めを {@code WM_SYSCOMMAND} で積む（OS のボタンと同じ道。大きさを変えられない窓は最大化しない）。 */
+    @Override
+    public void perform(Command command) {
+        if (hwnd == 0L || (command == Command.MAXIMIZE && !frame.resizable())) return;
+        int sc = switch (command) {
+            case CLOSE -> Win32.SC_CLOSE;
+            case MINIMIZE -> Win32.SC_MINIMIZE;
+            case MAXIMIZE -> Win32.SC_MAXIMIZE;
+            case RESTORE -> Win32.SC_RESTORE;
+        };
+        post(Win32.WM_SYSCOMMAND, sc, 0);
+    }
+
     /** 窓へメッセージを積む（試験と、他の部品から窓のスレッドを起こすため）。 */
     public void post(int message, long wParam, long lParam) {
         try {
@@ -280,14 +305,29 @@ public final class Win32Window implements PlatformWindow {
                     closeRequested = true;
                     return 0;
                 }
-                case Win32.WM_NCLBUTTONDOWN, Win32.WM_SYSCOMMAND -> {
-                    // 題の棒の押下・窓の移動・大きさの変更・窓のメニューは DefWindowProc がこの中でメッセージを回す（押したまま止めている間も）
-                    enterModal(hWnd);
-                    try {
-                        return (long) Win32.DefWindowProcW.invokeExact(hWnd, message, wParam, lParam);
-                    } finally {
-                        exitModal(hWnd);
+                case Win32.WM_NCMOUSEMOVE -> {
+                    if (wParam == Win32.HTMAXBUTTON) maxButtonPointer(hWnd, lParam);
+                    else leaveMaxButton();
+                    break; // OS にも渡す（スナップの配置）
+                }
+                case Win32.WM_NCMOUSELEAVE -> leaveMaxButton();
+                case Win32.WM_NCLBUTTONDOWN, Win32.WM_NCLBUTTONDBLCLK, Win32.WM_NCLBUTTONUP -> {
+                    if (wParam != Win32.HTMAXBUTTON) {
+                        if (message == Win32.WM_NCLBUTTONDOWN) return modal(hWnd, message, wParam, lParam);
+                        break;
                     }
+                    boolean down = message != Win32.WM_NCLBUTTONUP;
+                    maxButtonPointer(hWnd, lParam);
+                    capture(hWnd, down); // 捕まえている間の移動と離すのは窓の中の出来事で届く
+                    events.mouseButton(0, down);
+                    return 0; // OS の既定のボタンの処理（自分で最大化する）に渡さない
+                }
+                case Win32.WM_SYSCOMMAND -> {
+                    return modal(hWnd, message, wParam, lParam);
+                }
+                case Win32.WM_ACTIVATE -> { // 既定の処理（フォーカスを置く）にも渡す。同じ活性が続けて届くことがあるので変化だけ知らせる
+                    boolean on = (wParam & 0xFFFF) != 0;
+                    if (on != active) events.focusChanged(active = on);
                 }
                 case Win32.WM_ENTERSIZEMOVE, Win32.WM_ENTERMENULOOP -> enterModal(hWnd); // 上の外から入るループ（試験が積む求めほか）
                 case Win32.WM_EXITSIZEMOVE, Win32.WM_EXITMENULOOP -> exitModal(hWnd);
@@ -306,7 +346,8 @@ public final class Win32Window implements PlatformWindow {
                     return frame.hitTest(hWnd, message, wParam, lParam, size);
                 }
                 case Win32.WM_SETCURSOR -> {
-                    if ((lParam & 0xFFFF) != Win32.HTCLIENT) break; // 縁と題の棒は OS の形
+                    long at = lParam & 0xFFFF;
+                    if (at != Win32.HTCLIENT && at != Win32.HTMAXBUTTON) break; // 縁と題の棒は OS の形
                     cursors.apply();
                     return 1;
                 }
@@ -353,6 +394,13 @@ public final class Win32Window implements PlatformWindow {
                     return 0;
                 }
                 case Win32.WM_SIZE -> {
+                    WindowState.DisplayState state = switch ((int) wParam) {
+                        case Win32.SIZE_MINIMIZED -> WindowState.DisplayState.MINIMIZED;
+                        case Win32.SIZE_MAXIMIZED -> WindowState.DisplayState.MAXIMIZED;
+                        case Win32.SIZE_RESTORED -> WindowState.DisplayState.NORMAL;
+                        default -> displayState; // 他の窓の最大化の知らせ
+                    };
+                    if (state != displayState) events.displayStateChanged(displayState = state);
                     int w = (int) (lParam & 0xFFFF), h = (int) ((lParam >>> 16) & 0xFFFF);
                     if (w > 0 && h > 0) events.resized(w, h);
                     return 0;
@@ -410,6 +458,37 @@ public final class Win32Window implements PlatformWindow {
             if (failure == null) failure = t;
             return 0;
         }
+    }
+
+    /** 題の棒の押下・窓の移動・大きさの変更・窓のメニューは DefWindowProc がこの中でメッセージを回す（押したまま止めている間も）。 */
+    private long modal(long hWnd, int message, long wParam, long lParam) throws Throwable {
+        enterModal(hWnd);
+        try {
+            return (long) Win32.DefWindowProcW.invokeExact(hWnd, message, wParam, lParam);
+        } finally {
+            exitModal(hWnd);
+        }
+    }
+
+    /**
+     * 最大化のボタンの上のポインタ（画面の点）を頁の移動にする。窓の外の離れる知らせは毎回頼み直す（ポインタを捕まえている間に OS が
+     * 頼みを捨てても、次の移動で戻る）。
+     */
+    private void maxButtonPointer(long hWnd, long lParam) throws Throwable {
+        track.set(JAVA_INT, 0, Win32.TRACKMOUSEEVENT_SIZE);
+        track.set(JAVA_INT, 4, Win32.TME_LEAVE | Win32.TME_NONCLIENT);
+        track.set(JAVA_LONG, 8, hWnd);
+        int ok = (int) Win32.TrackMouseEvent.invokeExact(track.address());
+        overMaxButton = true;
+        frame.screenToClient(hWnd, lParam, ncPoint);
+        events.mouseMoved(ncPoint[0], ncPoint[1]);
+    }
+
+    /** ポインタが最大化のボタンから外へ出た（窓の中へ戻ったなら、続く窓の中の移動で頁へ戻る）。 */
+    private void leaveMaxButton() {
+        if (!overMaxButton) return;
+        overMaxButton = false;
+        events.mouseLeft();
     }
 
     /** OS がメッセージの回しを握るループに入った（入れ子は数える）。最初の 1 つで拍のタイマーを立てる。 */

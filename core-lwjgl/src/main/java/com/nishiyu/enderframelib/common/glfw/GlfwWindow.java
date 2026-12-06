@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.common.PlatformWindow;
 import com.nishiyu.enderframelib.common.PresentTarget;
 import com.nishiyu.enderframelib.common.WindowEvents;
 import com.nishiyu.enderframelib.common.WindowSpec;
+import com.nishiyu.enderframelib.common.WindowState;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.gl.GlRenderBackend;
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
@@ -17,7 +18,9 @@ import java.util.function.IntFunction;
 /**
  * GLFW の窓 1 つ（計画書 §3.8 M6c ①・M6d）: GL の描画器の窓（{@link LwjglGl}）を開き、GLFW のコールバックを窓の口の
  * {@link WindowEvents} へ写す（座標は窓の描画先の画素。GLFW の画面の座標を画素の面の大きさで割り戻す）。倍率は GLFW の
- * content scale（macOS の Retina は画素の面が倍率で拡がり、Windows・Linux は窓を倍率で拡げて開く）。描画先は GPU（GL）。
+ * content scale（macOS の Retina は画素の面が倍率で拡がり、Windows・Linux は窓を倍率で拡げて開く）。描画先は GPU（GL）。頁の求め
+ * （{@link #perform}）は GLFW の窓の関数で行い、最大化・最小化・前面かは GLFW のコールバックで知らせる（最大化のボタンを OS へ示す口は
+ * GLFW に無いので、スナップの配置は出ない）。
  */
 final class GlfwWindow implements PlatformWindow {
     private final GlfwWindowSystem system;
@@ -30,6 +33,7 @@ final class GlfwWindow implements PlatformWindow {
     /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
     private final long[] cursors = new long[CursorShape.values().length];
     private boolean closed;
+    private final boolean resizable;
 
     GlfwWindow(GlfwWindowSystem system, WindowSpec spec, WindowEvents events) {
         if (spec.render() == WindowSpec.Render.SOFTWARE) {
@@ -64,6 +68,28 @@ final class GlfwWindow implements PlatformWindow {
         // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
         GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
         GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
+        GLFW.glfwSetWindowMaximizeCallback(handle, (win, maximized) -> events.displayStateChanged(
+                maximized ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
+        GLFW.glfwSetWindowIconifyCallback(handle, (win, iconified) -> events.displayStateChanged(iconified
+                ? WindowState.DisplayState.MINIMIZED
+                : GLFW.glfwGetWindowAttrib(win, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE
+                        ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
+        GLFW.glfwSetWindowFocusCallback(handle, (win, focused) -> events.focusChanged(focused));
+        this.resizable = spec.resizable();
+    }
+
+    /** 頁の求めを GLFW の窓の関数で行う（閉じるは閉じる求めの印。大きさを変えられない窓は最大化しない）。 */
+    @Override
+    public void perform(Command command) {
+        if (closed) return;
+        switch (command) {
+            case CLOSE -> GLFW.glfwSetWindowShouldClose(handle, true);
+            case MINIMIZE -> GLFW.glfwIconifyWindow(handle);
+            case MAXIMIZE -> {
+                if (resizable) GLFW.glfwMaximizeWindow(handle);
+            }
+            case RESTORE -> GLFW.glfwRestoreWindow(handle);
+        }
     }
 
     /**

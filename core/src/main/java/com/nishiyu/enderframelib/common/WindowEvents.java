@@ -42,11 +42,28 @@ public interface WindowEvents {
     default void refresh() {}
 
     /**
-     * 窓の中の点（画素）が、掴んで窓を動かす所（CSS の {@code app-region: drag}）か（M6c ②）。窓の系が OS の当たり判定の中で同期で聞く
-     * （受け手は描いている確定したフレームから答え、論理の側を待たない）。
+     * 窓の中の点（画素）が OS にとって何か（M6c ②）: 掴んで窓を動かす所（CSS の {@code app-region: drag}）・最大化のボタン（Java から
+     * {@link WindowControls#setMaximizeButton} で示した要素。Windows 11 はその上でスナップの配置を出す）・頁の中。窓の系が OS の当たり判定の
+     * 中で同期で聞く（受け手は描いている確定したフレームから答え、論理の側を待たない）。
      */
-    default boolean dragRegionAt(double x, double y) {
-        return false;
+    default Region regionAt(double x, double y) {
+        return Region.CLIENT;
+    }
+
+    /** 窓の表示の状態が変わった（最小化・最大化・元に戻した。M6c ②）。 */
+    default void displayStateChanged(WindowState.DisplayState state) {}
+
+    /** 窓が前面で入力を受けるようになった・外れた（M6c ②）。 */
+    default void focusChanged(boolean focused) {}
+
+    /** 窓の中の点の役（{@link #regionAt}）。 */
+    enum Region {
+        /** 頁の中（頁が入力を受ける）。 */
+        CLIENT,
+        /** 題の棒（掴んで窓を動かす。ダブルクリックで最大化）。 */
+        CAPTION,
+        /** 最大化のボタン（押す・離すは頁の入力として届く）。 */
+        MAXIMIZE_BUTTON
     }
 
     /**

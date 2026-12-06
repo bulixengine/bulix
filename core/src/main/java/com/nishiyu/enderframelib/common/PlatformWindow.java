@@ -38,6 +38,16 @@ public interface PlatformWindow extends AutoCloseable {
      */
     default void textInputRect(float[] caret) {}
 
+    /**
+     * 頁の求め（{@link WindowControls}）を窓に行わせる（M6c ②。窓を開いたスレッドで呼ぶ）。閉じるは OS の閉じる求めと同じ道を通し
+     * （{@link #closeRequested()} が真になる）、最小化・最大化・元に戻すの結果は {@link WindowEvents#displayStateChanged} で届く。
+     * 大きさを変えられない窓は最大化しない。窓の系にできないことは何もしない。
+     */
+    default void perform(Command command) {}
+
+    /** 頁から窓への求め。 */
+    enum Command { CLOSE, MINIMIZE, MAXIMIZE, RESTORE }
+
     /** 窓と描画先を消す。 */
     @Override
     void close();

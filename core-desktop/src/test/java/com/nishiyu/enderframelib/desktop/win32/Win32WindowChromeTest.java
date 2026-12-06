@@ -6,7 +6,9 @@ import com.nishiyu.enderframelib.common.CursorShape;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.WindowApp;
 import com.nishiyu.enderframelib.common.WindowEvents;
+import com.nishiyu.enderframelib.common.PlatformWindow;
 import com.nishiyu.enderframelib.common.WindowSpec;
+import com.nishiyu.enderframelib.common.WindowState;
 import com.nishiyu.enderframelib.common.WindowedView;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 import org.junit.jupiter.api.AfterEach;
@@ -71,6 +73,12 @@ class Win32WindowChromeTest {
         @Override public void compositionStart() { log.add("start"); }
         @Override public void compositionUpdate(String text, int cursor) { log.add("update " + text + " " + cursor); }
         @Override public void compositionEnd(String committed) { log.add("end " + committed); }
+        @Override public void displayStateChanged(WindowState.DisplayState s) { log.add("state " + s); }
+        @Override public void focusChanged(boolean focused) { log.add("focus " + focused); }
+        @Override public void mouseMoved(double x, double y) { log.add("move " + (int) x + "," + (int) y); }
+        @Override public void mouseLeft() { log.add("left"); }
+        @Override public void mouseButton(int button, boolean down) { log.add((down ? "down " : "up ") + button); }
+        @Override public void resized(int w, int h) {}
     }
 
     @Test
@@ -104,7 +112,7 @@ class Win32WindowChromeTest {
     @Test
     void framelessWindowsAreAllClientAndResizeFromTheirEdges() {
         WindowEvents dragLeftHalf = new WindowEvents() {
-            @Override public boolean dragRegionAt(double x, double y) { return y < 30; }
+            @Override public Region regionAt(double x, double y) { return y < 30 ? Region.CAPTION : Region.CLIENT; }
         };
         try (Win32Window w = open(WindowSpec.of("frameless", 200, 120).decorated(false), dragLeftHalf)) {
             int[] r = windowRect(w);
@@ -127,7 +135,7 @@ class Win32WindowChromeTest {
     @Test
     void decoratedWindowsKeepTheOsFrameAndAddThePageDragRegions() {
         WindowEvents dragLeft = new WindowEvents() {
-            @Override public boolean dragRegionAt(double x, double y) { return x < 50; }
+            @Override public Region regionAt(double x, double y) { return x < 50 ? Region.CAPTION : Region.CLIENT; }
         };
         try (Win32Window w = open(WindowSpec.of("framed", 200, 120), dragLeft)) {
             assertEquals(Win32.HTCAPTION, hit(w, 10, 10), "頁の app-region: drag は題の棒");
@@ -256,6 +264,140 @@ class Win32WindowChromeTest {
             w.post(Win32.WM_MOUSEMOVE, 0, Win32Capture.point(Math.round(140 * s), Math.round(15 * s)));
             app.system().pollEvents();
             assertEquals(systemCursor(32649L), cursorAfterSetCursor(w), "ボタンの cursor: pointer が窓の形になる");
+        }
+    }
+
+    private static boolean zoomed(Win32Window w) throws Throwable {
+        return (int) Win32.IsZoomed.invokeExact(w.handle()) != 0;
+    }
+
+    private static boolean iconic(Win32Window w) throws Throwable {
+        return (int) Win32.IsIconic.invokeExact(w.handle()) != 0;
+    }
+
+    @Test
+    void pageRequestsGoThroughSysCommandAndReportTheDisplayState() throws Throwable {
+        Recorder r = new Recorder();
+        try (Win32Window w = open(WindowSpec.of("commands", 200, 120).decorated(false), r)) {
+            system.pollEvents();
+            r.log.clear();
+            w.perform(PlatformWindow.Command.MAXIMIZE);
+            assertFalse(zoomed(w), "求めは窓へ積むだけ（メッセージを回すと行う）");
+            system.pollEvents();
+            assertTrue(zoomed(w), "WM_SYSCOMMAND の SC_MAXIMIZE で最大化する");
+            w.perform(PlatformWindow.Command.RESTORE);
+            system.pollEvents();
+            assertFalse(zoomed(w), "SC_RESTORE で元に戻す");
+            w.perform(PlatformWindow.Command.MINIMIZE);
+            system.pollEvents();
+            assertTrue(iconic(w), "SC_MINIMIZE で最小化する");
+            w.perform(PlatformWindow.Command.RESTORE);
+            system.pollEvents();
+            assertFalse(iconic(w));
+            List<String> states = r.log.stream().filter(e -> e.startsWith("state")).toList();
+            assertEquals(List.of("state MAXIMIZED", "state NORMAL", "state MINIMIZED", "state NORMAL"), states,
+                    "表示の状態の変化を WM_SIZE の種類から知らせる");
+            assertFalse(w.closeRequested());
+            w.perform(PlatformWindow.Command.CLOSE);
+            system.pollEvents();
+            assertTrue(w.closeRequested(), "閉じるは OS の閉じる求め（WM_CLOSE）と同じ道");
+        }
+        try (Win32Window w = open(WindowSpec.of("fixed", 200, 120).resizable(false), r)) {
+            w.perform(PlatformWindow.Command.MAXIMIZE);
+            system.pollEvents();
+            assertFalse(zoomed(w), "大きさを変えられない窓は最大化しない");
+        }
+    }
+
+    @Test
+    void activationIsReportedAsFocus() {
+        Recorder r = new Recorder();
+        try (Win32Window w = open(WindowSpec.of("focus", 100, 60), r)) {
+            system.pollEvents();
+            r.log.clear();
+            w.send(Win32.WM_ACTIVATE, 1, 0); // WA_ACTIVE
+            w.send(Win32.WM_ACTIVATE, 2, 0); // WA_CLICKACTIVE（OS は同じ活性を続けて送ることがある）
+            w.send(Win32.WM_ACTIVATE, 0, 0); // WA_INACTIVE
+            assertEquals(List.of("focus true", "focus false"), r.log.stream().filter(e -> e.startsWith("focus")).toList(),
+                    "前面かの変化だけを知らせる");
+        }
+    }
+
+    @Test
+    void theMaximizeButtonIsAnsweredAsHtMaxButtonAndItsClicksReachThePage() throws Throwable {
+        Recorder r = new Recorder() {
+            @Override public Region regionAt(double x, double y) {
+                return y >= 30 ? Region.CLIENT : x >= 100 && x < 140 ? Region.MAXIMIZE_BUTTON : Region.CAPTION;
+            }
+        };
+        try (Win32Window w = open(WindowSpec.of("snap", 200, 120).decorated(false), r)) {
+            assertEquals(Win32.HTMAXBUTTON, hit(w, 120, 15), "示した最大化のボタンは HTMAXBUTTON（Windows 11 のスナップの配置）");
+            assertEquals(Win32.HTCAPTION, hit(w, 60, 15));
+            assertEquals(Win32.HTCLIENT, hit(w, 120, 60));
+            system.pollEvents();
+            r.log.clear();
+
+            long at = screenPoint(w, 120, 15);
+            w.send(Win32.WM_NCMOUSEMOVE, Win32.HTMAXBUTTON, at);
+            assertEquals(0L, w.send(Win32.WM_NCLBUTTONDOWN, Win32.HTMAXBUTTON, at), "押下は OS の既定のボタンの処理に渡さない");
+            assertFalse(zoomed(w), "最大化するのは頁の処理だけ（OS が自分で最大化しない）");
+            w.send(Win32.WM_LBUTTONUP, 0, Win32Capture.point(120, 15)); // 捕まえている間の離すは窓の中の出来事で届く
+            w.send(Win32.WM_NCMOUSEMOVE, Win32.HTCAPTION, screenPoint(w, 60, 15));
+            assertEquals(List.of("move 120,15", "move 120,15", "down 0", "up 0", "left"), r.log,
+                    "ボタンの上の移動・押下・離すを頁へ写し、題の棒へ出たら離れる");
+            assertEquals(1L, w.send(Win32.WM_SETCURSOR, w.handle(), Win32.HTMAXBUTTON | ((long) Win32.WM_MOUSEMOVE << 16)),
+                    "ボタンの上の形は頁の cursor");
+        }
+        try (Win32Window w = open(WindowSpec.of("fixed", 200, 120).decorated(false).resizable(false), r)) {
+            assertEquals(Win32.HTCLIENT, hit(w, 120, 15), "大きさを変えられない窓に最大化のボタンは無い（頁のボタン）");
+        }
+    }
+
+    /** 窓の中の点（画素）の画面の座標を {@code lParam} の形に詰める。 */
+    private static long screenPoint(Win32Window w, int x, int y) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment p = a.allocate(8, 4);
+            p.set(JAVA_INT, 0, x);
+            p.set(JAVA_INT, 4, y);
+            int ok = (int) Win32.ClientToScreen.invokeExact(w.handle(), p.address());
+            return Win32Capture.point(p.get(JAVA_INT, 0), p.get(JAVA_INT, 4));
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
+    private static final String SNAP_PAGE = "<html><body style='margin:0;background:#fff'>"
+            + "<header style='position:absolute;left:0;top:0;width:160px;height:30px;app-region:drag;background:#333'>"
+            + "<button id='max' style='position:absolute;left:120px;top:0;width:40px;height:30px;app-region:no-drag'>[]</button>"
+            + "</header></body></html>";
+
+    @Test
+    void thePageMaximizeButtonMaximizesTheRealWindowThroughTheJavaPort() throws Throwable {
+        try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
+            WindowSpec spec = WindowSpec.of("snap-page", 160, 100).visible(false).decorated(false).render(WindowSpec.Render.SOFTWARE);
+            StandaloneHost view = new StandaloneHost(SNAP_PAGE, 160, 100);
+            WindowedView win = app.open(spec, view, null);
+            List<WindowState> heard = new ArrayList<>();
+            view.windowControls().addStateListener(heard::add);
+            var max = view.document().getElementById("max");
+            view.windowControls().setMaximizeButton(max);
+            max.addEventListener("click", e -> {
+                if (view.windowControls().state().displayState() == WindowState.DisplayState.MAXIMIZED) view.windowControls().restore();
+                else view.windowControls().maximize();
+            });
+            app.step();
+            Win32Window w = (Win32Window) win.window();
+            float s = w.contentScale();
+            int bx = Math.round(140 * s), by = Math.round(15 * s);
+            assertEquals(Win32.HTMAXBUTTON, hit(w, bx, by), "Java から示したボタンを OS へ HTMAXBUTTON と答える");
+
+            w.post(Win32.WM_NCMOUSEMOVE, Win32.HTMAXBUTTON, screenPoint(w, bx, by));
+            w.post(Win32.WM_NCLBUTTONDOWN, Win32.HTMAXBUTTON, screenPoint(w, bx, by));
+            w.post(Win32.WM_LBUTTONUP, 0, Win32Capture.point(bx, by));
+            for (int i = 0; i < 4; i++) app.step(); // 入力 → 頁の処理の求め → 窓のスレッドが SC_MAXIMIZE → 状態の知らせ
+            assertTrue(zoomed(w), "頁のボタンの処理が Java の口で窓を最大化する");
+            assertEquals(WindowState.DisplayState.MAXIMIZED, view.windowControls().state().displayState());
+            assertTrue(heard.stream().anyMatch(st -> st.displayState() == WindowState.DisplayState.MAXIMIZED), "受け手に状態が届く");
         }
     }
 }
