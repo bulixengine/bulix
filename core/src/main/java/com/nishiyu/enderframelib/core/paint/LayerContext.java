@@ -12,6 +12,12 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
  */
 public interface LayerContext {
     /**
+     * 持ち主が、項目の属する保つ層（M3g。{@link Painter#retained}）の外にある印（{@link #owner} が返す）。描画側はその持ち主のクリップの部品を
+     * 層の中では掛けず、層を重ねるときに掛ける。
+     */
+    Resolved OUTSIDE = new Resolved(com.nishiyu.enderframelib.core.raster.Matrix2D.IDENTITY, 1f, 1f, java.util.List.of(), null);
+
+    /**
      * 文脈の祖先の箱（自分を含む）のうち、ID が {@code id} の箱の姿勢（無ければ null）。クリップの持ち主は項目の祖先の箱なので、
      * 持ち主の ID から姿勢を引く。同じフレームの中では、同じ箱は同じ実体を返す（{@link Resolved} の同一性で、作ったクリップの前提を確かめられる）。
      */

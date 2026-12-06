@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
@@ -33,6 +34,10 @@ import java.util.Map;
  * {@link MotionFrame}。M3d-5・M3d-6〉を自分の時刻で引くだけ）。フレームをまたいで持つのは、前のフレームの時刻・前のフレームの重ね描きの
  * 範囲と動く項目の記録（どれも比べる相手）と、組み立ての道具（キーフレーム・画素比で作り直す）だけ。
  * 錨・姿勢は毎フレーム作り直す。スレッドセーフではない。</p>
+ *
+ * <p><b>保つ層</b>（M3g-2。計画書 §1.20 決定 CJ）: 描画側が層を保つなら（{@link Painter#retain}）、変形の木の層割りの層の中身を層の画素の
+ * 座標で渡し（{@link WalkPoses}）、錨に来たら {@link Painter#retained}、項目の属する層が変わったら {@link Painter#target} で知らせる。描き直す範囲は
+ * 根の段と保つ層ごとに分ける（{@link LayerDamage}）。保つ層の補間は範囲にしない。層割りの同じ位置の層が前の走査と別の実体なら、その層は全面。</p>
  */
 public final class SceneWalker {
     /** 項目の姿勢（親から引き継いだ変形）と、祖先の不透明度の積。{@code anim} は姿勢を作った項目の補間値（共有した項目の値は {@link LayerContext.Item#anim}）。 */
@@ -76,8 +81,15 @@ public final class SceneWalker {
     private int[] openMark = new int[4];
     private int openN;
 
+    /** 保つ層ごとの描き直す範囲（走査ごとに空にする）・この走査で錨を知らせた層・描画側の今の描く先の層（根の段は -1）。 */
+    private final LayerDamage layerDamage = new LayerDamage();
+    private boolean[] announced = new boolean[0];
+    private int curTarget = -1;
+
     // ---- フレームをまたぐもの（覚えではなく、比べる相手・印と道具） ----
     private long lastNow = -1L;
+    /** 前の走査の層割り（層の部分木がシーンの違いで変わったかを比べる相手。層を保たない走査では null）。 */
+    private Layerization prevLayers;
     private long generation;
     private final SceneDamage.Rects prevOverlay = new SceneDamage.Rects();
     private final OutsideSceneRecord outside = new OutsideSceneRecord();
@@ -119,17 +131,26 @@ public final class SceneWalker {
             motionDamage.at(nowMs);
             this.painter = painter;
             this.exclude = f.excluded();
-            poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE);
+            Layerization layers = scene ? painter.retain(source.properties().transform, nowMs) : Layerization.NONE;
+            layerDamage.reset(layers, prevLayers);
+            prevLayers = layers.isEmpty() ? null : layers;
+            if (announced.length < layers.size()) announced = new boolean[layers.size()];
+            else Arrays.fill(announced, false);
+            curTarget = -1;
+            poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers);
             // 補間でカリングから外す範囲: 変形の木が持つ不変の値を、描く前の走査と描く走査で読む（M3d-7。走査器は求めない）
             WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled(), nowMs) : null;
             float[] repaint = null;
+            if (damage == null || damage.everything()) layerDamage.setAllFull(damage == null ? "full" : damage.fullReason());
             if (damage != null) {
-                if (!damage.full()) outside.addDamage(damage, nowMs, prevNow);
-                if (!damage.full() && scene) addMotionDamage(f, source, damage, motion);
+                // 根が全面でも、保つ層の範囲は補間と外の事情から振り分ける（保つ層が無ければ根の全面で足りる）
+                boolean collect = !damage.full() || !layers.isEmpty();
+                if (collect) outside.addDamage(damage, layerDamage, nowMs, prevNow);
+                if (collect && scene) addMotionDamage(f, source, damage, motion);
                 addOverlayDamage(damage, f.overlays());
-                if (!painter.beginWalk(damage)) return;
-                repaint = painter.repaintBounds();
             }
+            if (!painter.beginWalk(damage, layerDamage)) return;
+            repaint = painter.repaintBounds();
             outside.begin();
             if (scene) {
                 DisplayScene sc = source.scene();
@@ -150,6 +171,7 @@ public final class SceneWalker {
             pendingParent = null;
             pendingChain = null;
             openN = 0;
+            layerDamage.release();
             this.painter = null;
             this.exclude = null;
         }
@@ -187,14 +209,15 @@ public final class SceneWalker {
             damage.setFull("animation-backdrop");
             return;
         }
-        motionDamage.begin(damage, exclude);
+        motionDamage.begin(damage, layerDamage, exclude);
         try {
             traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, motion);
         } finally {
             motionDamage.end();
             MotionFrame m = poses.motion();
+            Layerization layers = poses.layers();
             poses.end();
-            poses.begin(poses.frame(), now, f.offsets(), m);
+            poses.begin(poses.frame(), now, f.offsets(), m, layers);
         }
     }
 
@@ -273,7 +296,9 @@ public final class SceneWalker {
         public void anchor(WalkAnchor a) {
             // 錨の補間は論理の側が作った曲線（property tree の動いている値。M3d-5・M3d-6）を読むだけ。動いている錨は次のフレームの判定に記録する
             MotionCurve c = poses.curve(a);
-            if (c != null) outside.add(c.until(), false, OutsideSceneRecord.NONE, false, 0f, 0f, 0f, 0f);
+            if (c != null) outside.add(c.until(), false, OutsideSceneRecord.NONE, -1, false, 0f, 0f, 0f, 0f);
+            int i = poses.retainedIndex(a);
+            if (i >= 0 && !announced[i]) announce(i, a);
         }
 
         @Override
@@ -330,8 +355,9 @@ public final class SceneWalker {
         if (!external && !moved && el.transitionDuration() <= 0 && (el.animDef() == null || el.animDef().isEmpty())) return;
         boolean animated = own != null;
         if (!external && !animated && !moved) return;
-        float[] b = OutsideSceneRecord.bounds(el, r.pose(), poses.frame(), boundsScratch);
-        outside.add(animated ? until : OutsideSceneRecord.NONE, external, moved ? cause : OutsideSceneRecord.NONE, true,
+        int s = poses.surfaceOf(parent); // 保つ層の中の項目は層の画素の座標で記録する（M3g-2）
+        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, boundsScratch);
+        outside.add(animated ? until : OutsideSceneRecord.NONE, external, moved ? cause : OutsideSceneRecord.NONE, s, true,
                 b[0], b[1], b[2], b[3]);
     }
 
@@ -409,7 +435,27 @@ public final class SceneWalker {
         return false;
     }
 
+    /**
+     * 保つ層 {@code i} の錨 {@code a} を描画側へ知らせる（描く順。走査ごとに 1 度）: 待たせた項目とグループを先に描き切ってから、錨の根の座標の
+     * 姿勢と層の画素の座標の姿勢を渡す。以後の根の段の項目は描画側が次の段へ描く。
+     */
+    private void announce(int i, WalkAnchor a) {
+        announced[i] = true;
+        flush();
+        painter.syncLayers(List.of());
+        Resolved device = poses.anchor(a);
+        if (device == null || a.inner == null) return;
+        painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH);
+        curTarget = -1;
+    }
+
     private void drawChained(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
+        int s = poses.surfaceOf(parent);
+        if (s != curTarget) { // 項目の属する保つ層が変わった（M3g-2）
+            painter.syncLayers(List.of());
+            painter.target(s);
+            curTarget = s;
+        }
         if (chain.isEmpty()) {
             painter.syncLayers(List.of());
             painter.drawItem(el, itemAt(el, r, av, parent), 1f);

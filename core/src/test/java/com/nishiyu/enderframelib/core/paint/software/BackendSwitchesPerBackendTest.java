@@ -21,8 +21,10 @@ class BackendSwitchesPerBackendTest {
                 + "body{margin:0;font:12px sans-serif;background:#fafafa}"
                 + ".win{width:200px;height:80px;overflow:hidden;border-radius:10px;background:#123;color:#fff;animation:bob 1.1s linear infinite}"
                 + ".win div{height:14px;margin:2px;background:#6a9}"
-                + ".row{height:20px;margin:2px;padding:1px 4px;background:#eef;border:1px solid #99a;box-shadow:0 1px 4px #000}</style>"
-                + "<div class=win><div>a</div><div>b</div><div>c</div><div>d</div></div>" + rows;
+                + ".row{height:20px;margin:2px;padding:1px 4px;background:#eef;border:1px solid #99a;box-shadow:0 1px 4px #000}"
+                + ".still{width:200px;height:60px;overflow:hidden;border-radius:10px;background:#321;color:#fff}.still div{height:14px;margin:2px;background:#a96}</style>"
+                + "<div class=win><div>a</div><div>b</div><div>c</div><div>d</div></div>" // 動く窓は保つ層（層の中はクリップを分け合わない）
+                + "<div class=still><div>e</div><div>f</div><div>g</div></div>" + rows;
     }
 
     @Test

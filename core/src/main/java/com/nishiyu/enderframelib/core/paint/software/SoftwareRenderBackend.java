@@ -56,6 +56,11 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public SoftwareRenderBackend images(ImageProvider provider) { raster.resources.images(provider); return this; }
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く。比較の基準・切り分け用で、絵は同じでなければならない）。 */
     public SoftwareRenderBackend partialRepaint(boolean on) { raster.partialRepaint(on); return this; }
+    /**
+     * 層を保つ合成を切り替える（M3g-3。既定は入）。切ると層割りを使わずに毎フレーム描く。比較の基準用: 補間の値・走査器の範囲・GPU との画素の
+     * 一致を、層の画素を写す合成（双一次・段の重ね）と切り分けて見る。
+     */
+    public SoftwareRenderBackend retainLayers(boolean on) { raster.retained.enabled = on; return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }
@@ -74,6 +79,9 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public long partialFrames() { return raster.partialFrames; }
 
     long fullFrames() { return raster.fullFrames; }
+
+    /** 保つ層の部品（試験の読み口）。 */
+    RetainedLayers retainer() { return raster.retained; }
 
     long untouchedPixels() { return raster.untouchedPixels; }
 

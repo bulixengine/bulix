@@ -2,6 +2,9 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
+import com.nishiyu.enderframelib.core.paint.scene.Layerization;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.util.List;
 
 /**
@@ -10,10 +13,28 @@ import java.util.List;
  */
 public interface Painter {
     /**
-     * 走査器が描き直す範囲 {@code damage} を決めた（描き直す範囲を渡したフレームだけ。項目を描く前）。false を返すと項目を描かない
-     * （範囲が空）。既定は true。
+     * 走査器が描き直す範囲を決めた（シーンのあるフレーム。項目を描く前）。{@code damage} は根の段の範囲（null なら全面）、{@code layers} は保つ層
+     * ごとの範囲（{@link #retain} が層を保たなければ層は無い）。false を返すと項目を描かない（範囲が空）。既定は true。
      */
-    default boolean beginWalk(SceneDamage.Rects damage) { return true; }
+    default boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return true; }
+
+    /**
+     * 層を保つ描画側が、変形の木 {@code transforms} の時刻 {@code nowMs} の層割り（{@link TransformTree#layers}）のうち保つ層を返す（M3g。
+     * 計画書 §1.20 決定 CI〜CL）。描画器は画素のバイトの上限まで {@link Layerization#first} で絞る（値で決める。決定 CK ④）。走査器は返した
+     * 層割りの層の中身を層の画素の座標で渡し、錨を {@link #retained} で、項目の属する層を {@link #target} で知らせる。既定は層を保たない
+     * （{@link Layerization#NONE}。層割りを作らず、層の中身も根の座標で渡す）。シーンのあるフレームの走査の始めに 1 度だけ聞く。
+     */
+    default Layerization retain(TransformTree transforms, long nowMs) { return Layerization.NONE; }
+
+    /**
+     * 保つ層 {@code layer}（層割りの位置）の錨に来た（描く順。根の段はここで区切る。前に開いていたグループは閉じてある）。{@code anchor} は錨の項目、
+     * {@code device} はその文脈（姿勢・不透明度は根の座標。クリップの持ち主は根の座標）、{@code local} は層の中の項目の基準（錨の局所の座標 →
+     * 層の画素）、{@code w × h} は層の画素の大きさ。呼び出しの間だけ有効。
+     */
+    default void retained(int layer, PaintItem anchor, LayerContext.Item device, Matrix2D local, int w, int h) {}
+
+    /** 次に描く項目の属する保つ層（根の段は -1）。変わるときだけ呼ぶ（走査の始めは根の段）。 */
+    default void target(int layer) {}
 
     /**
      * {@link #beginWalk} が真を返した後に、描画側が描き直す範囲（CSS px のビューポート座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。外の画素は

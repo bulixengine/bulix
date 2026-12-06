@@ -6,6 +6,7 @@ import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -20,6 +21,9 @@ import java.util.function.Predicate;
  * （{@link OutsideSceneRecord#addDamage}）。画素を外へ広げる効果（フィルター）の層の中で動く項目と、{@code backdrop-filter} のあるシーンも
  * 全面にする（効果の届く範囲を項目の範囲から求めない）。</p>
  *
+ * <p><b>保つ層</b>（M3g-2）: 保つ層の錨の補間は子孫を動かす理由にしない（層の画素を重ね直すだけ。描画側が重ねる範囲を決める）。保つ層の中で
+ * 動く項目の範囲は、層の画素の座標で層の範囲（{@link LayerDamage}）へ足す。</p>
+ *
  * <p>記憶は持たない（時刻と受け手は 1 回の走査の間だけ使う。動いているかの答えは錨に書き、錨は走査ごとに作り直す）。スレッドセーフではない。</p>
  */
 final class MotionDamage implements SceneTraversal.Visitor {
@@ -31,6 +35,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
 
     // ---- 描く前の走査（{@link #begin}〜{@link #end}）の間だけ使う ----
     private SceneDamage.Rects damage;
+    private LayerDamage layers;
     private Predicate<PaintItem> exclude;
 
     MotionDamage(WalkPoses poses) {
@@ -57,6 +62,10 @@ final class MotionDamage implements SceneTraversal.Visitor {
         if (a == null) return false;
         if (a.motion != 0) return a.motion == MOVING;
         if (depth > 1024) return false; // 親子が輪になっている（姿勢と同じく止める）
+        if (poses.retainedIndex(a) >= 0) { // 保つ層の錨の補間は層を重ね直すだけ（祖先は層割りが動かないものに限る）
+            a.motion = STILL;
+            return false;
+        }
         MotionCurve c = poses.curve(a); // property tree の動いている値（論理の側が目標を渡した錨だけ）
         if (c != null && c.activeAt(now)) {
             a.causeUntil = c.until();
@@ -81,15 +90,17 @@ final class MotionDamage implements SceneTraversal.Visitor {
         return false;
     }
 
-    /** 描く前の走査を始める（{@code damage} へ足す。{@code exclude} は描かない節の部品）。 */
-    void begin(SceneDamage.Rects damage, Predicate<PaintItem> exclude) {
+    /** 描く前の走査を始める（根の段は {@code damage}、保つ層の中は {@code layers} へ足す。{@code exclude} は描かない節の部品）。 */
+    void begin(SceneDamage.Rects damage, LayerDamage layers, Predicate<PaintItem> exclude) {
         this.damage = damage;
+        this.layers = layers;
         this.exclude = exclude;
     }
 
     /** 描く前の走査を終える（前のシーンの値を持ち続けない）。 */
     void end() {
         damage = null;
+        layers = null;
         exclude = null;
     }
 
@@ -98,17 +109,20 @@ final class MotionDamage implements SceneTraversal.Visitor {
 
     @Override
     public void item(OpItem el, WalkAnchor parent, boolean mask) {
-        if (damage.full() || (exclude != null && exclude.test(el))) return;
+        if (exclude != null && exclude.test(el)) return;
+        int s = poses.surfaceOf(parent);
+        SceneDamage.Rects to = s < 0 ? damage : layers.of(s);
+        if (to.full()) return;
         AnimatedValues av = poses.anim(el);
         MotionCurve own = poses.itemCurve();
         if (cause(own != null ? own.until() : NO_CAUSE, parent) == NO_CAUSE) return;
         Resolved r = poses.item(el, parent, av);
         if (r.opacity() <= 0.005f) return; // 今は描かない（前に描いた範囲は前の走査の記録が足す）
         if (spreads(r.groups())) {
-            damage.setFull("animation-filter");
+            to.setFull("animation-filter");
             return;
         }
-        float[] b = OutsideSceneRecord.bounds(el, r.pose(), poses.frame(), scratch);
-        damage.add(b[0], b[1], b[2], b[3]);
+        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, scratch);
+        to.add(b[0], b[1], b[2], b[3]);
     }
 }

@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 層割り（M3g-1。計画書 §1.20 決定 CI〜CL・§3.5d）: 保つ層は {@code transform}・{@code opacity} を動かしている補間の節だけで、値で決まる
- * （描画器は「使い回せるか」を調べない）。補間が終われば層を出る・グループの効果の内側と {@code backdrop-filter} は保たない・数に上限・
- * 動いている組が同じなら同じ実体・シーンを作り直しても形は値で等しい。
+ * （描画器は「使い回せるか」を調べない）。補間が終われば層を出る・グループの効果の内側・入れ子の内側・自分の切り抜きは保たない・
+ * {@code backdrop-filter} のあるシーンは保たない・数に上限・動いている組が同じなら同じ実体・シーンを作り直しても形は値で等しい。
  */
 class LayerizationTest {
     private static final int W = 480, H = 420;
@@ -43,7 +43,11 @@ class LayerizationTest {
             + "<div id=blur style='position:absolute;top:120px;filter:blur(4px)'><div id=inBlur class=b style='animation:spin 4s linear infinite'></div></div>"
             + "<div id=outer class=b style='top:180px;width:100px;height:100px;opacity:.8;filter:blur(2px);animation:spin 4s linear infinite'>"
             + "<div id=inner class=b style='animation:grow 2s infinite'></div></div>"
-            + "<div id=glass class=b style='top:300px;backdrop-filter:blur(4px);animation:spin 4s linear infinite'></div>";
+            + "<div id=clipped class=b style='top:300px;clip-path:circle(10px);animation:spin 4s linear infinite'></div>"
+            // 混ぜる子孫を囲う重ねの文脈（isolate）の中と、スクロールコンテナを含む部分木
+            + "<div id=iso style='position:absolute;top:360px;z-index:1;background:#eee'><div id=inIso class=b style='animation:spin 4s linear infinite'></div>"
+            + "<i style='mix-blend-mode:multiply'>m</i></div>"
+            + "<div id=scroller class=b style='top:420px;animation:spin 4s linear infinite'><div style='height:30px;overflow:auto'><p style='height:90px'>s</p></div></div>";
 
     private static Layerization layersAt(StandaloneHost v, Clock.Manual clock, long ms) {
         clock.advanceMillis(ms - clock.millis());
@@ -68,19 +72,20 @@ class LayerizationTest {
         return v;
     }
 
-    /** 変形・不透明度を動かす節だけを保ち、色だけの補間・グループの効果の内側・backdrop-filter は保たない。自分の効果は層が包む。 */
+    /**
+     * 変形・不透明度を動かす節だけを保ち、色だけの補間・グループの効果の内側（混ぜる子孫を囲う文脈を含む）・入れ子の内側・自分の切り抜き・
+     * スクロールコンテナを含む部分木は保たない。自分の効果は層が包む。
+     */
     @Test
     void keepsOnlyTransformAndOpacityMoversOutsideGroupEffects() {
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         try (StandaloneHost v = host(DOC, clock)) {
             Layerization l = layersAt(v, clock, 1_100L);
             List<String> kept = ids(v, l);
-            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer", "inner")), "保つ層: " + kept);
-            for (String no : List.of("hue", "still", "inDim", "inBlur", "glass", "dim", "blur")) {
+            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer")), "保つ層: " + kept);
+            for (String no : List.of("hue", "still", "inDim", "inBlur", "inner", "clipped", "dim", "blur", "inIso", "scroller")) {
                 assertTrue(!kept.contains(no), no + " は保たない: " + kept);
             }
-            assertEquals(indexOf(v, l, "outer"), l.parent(indexOf(v, l, "inner")), "入れ子の保つ層の親");
-            assertEquals(-1, l.parent(indexOf(v, l, "spin")), "根の段に重ねる");
             assertEquals(1.35f, l.scale(indexOf(v, l, "grow")), 1e-6f, "拡大の補間は最大の倍率で画素にする");
             assertEquals(1f, l.scale(indexOf(v, l, "spin")), 1e-6f);
             for (int i = 1; i < l.size(); i++) assertTrue(l.key(i - 1) < l.key(i), "鍵の昇順");
@@ -119,6 +124,15 @@ class LayerizationTest {
         }
     }
 
+    /** 背景を読む層（{@code backdrop-filter}）のあるシーンは保たない（背景を読む層を合成で扱うのは後の段）。 */
+    @Test
+    void scenesWithBackdropFiltersKeepNoLayers() {
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(DOC + "<div class=b style='top:360px;backdrop-filter:blur(4px)'></div>", clock)) {
+            assertTrue(layersAt(v, clock, 1_100L).isEmpty());
+        }
+    }
+
     /** 保つ層は {@link Layerization#MAX_LAYERS} まで（浅い層・鍵の小さい層から）。越えた層は保たない。 */
     @Test
     void capsTheNumberOfKeptLayersDeterministically() {
@@ -138,6 +152,13 @@ class LayerizationTest {
             }
             handles.sort(Integer::compare);
             for (int i = 0; i < l.size(); i++) assertEquals(handles.get(i), l.key(i), "鍵の小さい層から採る #" + i);
+            // 描画器のバイトの上限で絞る: 採る順の初めの n 層（同じ n なら形は値で等しい・層の数以上ならこの実体・0 なら保たない）
+            Layerization few = l.first(5);
+            assertEquals(5, few.size());
+            for (int i = 0; i < 5; i++) assertEquals(handles.get(i), few.key(i), "採る順の初めから残す #" + i);
+            assertEquals(few.shape(), l.first(5).shape());
+            assertSame(l, l.first(Layerization.MAX_LAYERS));
+            assertTrue(l.first(0).isEmpty());
         }
     }
 }

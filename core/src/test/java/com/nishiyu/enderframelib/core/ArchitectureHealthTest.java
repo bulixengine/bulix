@@ -417,6 +417,9 @@ class ArchitectureHealthTest {
         out.add(main + "core/paint/software/Ring.java");
         // M3e-7（決定 BQ）: 動く項目の今の範囲を足す走査の受け手と、GPU の描画器の範囲の鋏
         out.add(main + "core/paint/MotionDamage.java");
+        // M3g-3: CPU の描画器の保つ層（層ごとの範囲・保つ層と段の画素・合成の画素の処理）
+        out.add(main + "core/paint/LayerDamage.java");
+        for (String c : List.of("RetainedLayers", "LayerComposite")) out.add(main + "core/paint/software/" + c + ".java");
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
         out.add(main + "core/paint/model/ScissorSet.java");

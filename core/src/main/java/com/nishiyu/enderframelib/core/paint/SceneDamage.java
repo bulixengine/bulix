@@ -40,13 +40,20 @@ public final class SceneDamage {
     public static final class Rects {
         private float[] r = new float[32];
         private int n;
-        private boolean full;
+        private boolean full, everything;
         private String why;
 
-        public void clear() { n = 0; full = false; why = null; }
-        /** 全面にする（{@code why} は診断用の理由）。 */
+        public void clear() { n = 0; full = false; everything = false; why = null; }
+        /** 全面にする（{@code why} は診断用の理由）。保つ層の中身は層ごとの範囲で決める（M3g）。 */
         public void setFull(String why) { if (!full) this.why = why; full = true; n = 0; }
+        /**
+         * 全面にし、保つ層の中身も全部描き直す（フレームの単位の理由: 差分描画を切った・利用者の平行移動・除く節・準備していない。M3g-3）。
+         * シーンの違いの途中で全面にした理由（ビューポート・文書のスクロールほか）は根の段だけで、層の中身の違いは層の実体の違いが表す。
+         */
+        public void setEverything(String why) { setFull(why); everything = true; }
         public boolean full() { return full; }
+        /** {@link #setEverything} で全面にしたか。 */
+        public boolean everything() { return everything; }
         /** 全面にした理由（診断用。全面でなければ null）。 */
         public String fullReason() { return why; }
         public int size() { return n; }

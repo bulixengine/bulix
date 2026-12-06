@@ -3,6 +3,9 @@ package com.nishiyu.enderframelib.core.paint.software;
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 import com.nishiyu.enderframelib.core.paint.FrameDamage;
 import com.nishiyu.enderframelib.core.paint.LayerContext;
+import com.nishiyu.enderframelib.core.paint.LayerDamage;
+import com.nishiyu.enderframelib.core.paint.scene.Layerization;
+import com.nishiyu.enderframelib.core.paint.scene.TransformTree;
 import com.nishiyu.enderframelib.core.paint.Painter;
 import com.nishiyu.enderframelib.core.paint.PreparedFrame;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
@@ -63,8 +66,11 @@ public final class SceneRasterizer {
     private final TextRaster textRaster = new TextRaster(this);
     private final ItemRaster itemRaster = new ItemRaster(this);
 
-    /** 画素の置き場（根・描画先・層のスタック・汚れ範囲・層の合成）。根は CPU が実際に塗るまで確保しない。 */
-    final CpuRaster raster;
+    /** 画素の置き場（根・描画先・層のスタック・汚れ範囲・層の合成）。根は CPU が実際に塗るまで確保しない。保つ層の段・層へ描く間はそれを指す（M3g-3）。 */
+    CpuRaster raster;
+    /** 画面の画素（{@link #raster} の初めの値。保つ層のあるフレームは段と層を重ねる先。{@link RetainedLayers}）。 */
+    final CpuRaster screen;
+    final RetainedLayers retained;
     final GpuRoute route = new GpuRoute();
     final float dpr;
     private final Matrix2D frame;
@@ -85,12 +91,12 @@ public final class SceneRasterizer {
     /** {@link #paintRange} の作業用（描画は 1 スレッドで、使い終えてから次を呼ぶ）。 */
     final double[] boundsScratch = new double[4];
 
-    /** このフレームで塗り直す範囲（タイル境界まで広げた外接矩形）。 */
-    final DamageRegion damage = new DamageRegion();
+    /** このフレームで塗り直す範囲（タイル境界まで広げた外接矩形。保つ層のあるフレームは描く先の段・層の範囲）。 */
+    DamageRegion damage = new DamageRegion();
     /** 描き直す範囲のうちシーンから決まる分（前のフレームのシーン・スクロール量・塗りの色・利用者の平行移動を比べる相手として持つ）。 */
     private final FrameDamage frameDamage = new FrameDamage();
     /** このフレームの差分描画が有効（塗りを {@link #damage} に収める）。 */
-    private boolean partialActive;
+    boolean partialActive;
     /** GPU の画布へ重ねるフレームの描き直す範囲の塊（{@link #beginOver}。M3e-8。走査もこれと交わる所だけ）。 */
     private final ScissorSet overRegion = new ScissorSet();
     /** GPU の画布へ重ねている（{@link #paintOver}）ときの描画先（範囲で描き直すかを決める。重ねていなければ null）。 */
@@ -121,12 +127,13 @@ public final class SceneRasterizer {
         this.walker = new SceneWalker();
         this.dpr = dpr;
         this.frame = Matrix2D.scale(dpr, dpr);
-        this.raster = new CpuRaster(Math.max(1, Math.round(cssW * dpr)), Math.max(1, Math.round(cssH * dpr)));
+        this.screen = this.raster = new CpuRaster(Math.max(1, Math.round(cssW * dpr)), Math.max(1, Math.round(cssH * dpr)));
         this.cullOffscreen = switches.cullOffscreen();
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
         this.queue = new TileQueue(pool::release, switches.tiled(), raster.probe);
         this.retain = new ScrollRetain(route, raster, clips, frame);
+        this.retained = new RetainedLayers(this);
     }
 
     /** フレームの最初に塗る色（事前乗算の ARGB。{@link #paint} だけが塗る）。 */
@@ -152,8 +159,7 @@ public final class SceneRasterizer {
             frameDamage.reset();
             return;
         }
-        SceneDamage.Rects rects = q.damage();
-        run(q, rects, null, 0f, rects == null);
+        run(q, q.damage(), null, 0f);
     }
 
     /**
@@ -171,13 +177,13 @@ public final class SceneRasterizer {
         }
         over = target;
         try {
-            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f, q.damage() == null);
+            run(q, q.damage(), gpu, snapScrollOffsets ? dpr : 0f);
         } finally {
             over = null;
         }
     }
 
-    private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu, float snapDpr, boolean clearFirst) {
+    private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu, float snapDpr) {
         scene3d = q.frame().scene() != null ? q.frame().scene().scene3d() : Scene3DSnapshots.EMPTY;
         route.begin(gpu);
         walker.setScrollSnapDpr(snapDpr);
@@ -187,13 +193,18 @@ public final class SceneRasterizer {
         clips.beginFrame();
         boolean done = false;
         try {
-            if (clearFirst) beginWalk(null);
             // 走査（アニメーション補間・親子の変形・グループの鎖）は走査器が受け持ち、ここは図形にして塗るだけ
             walker.run(q, frame, painter, rects);
             queue.flush(); // 開いたままの層の中身も、層を捨てる前に書き切る
+            if (!retained.finish(clearColor)) { // 保つ層の並びが前のフレームと違う（段の区切りが変わった）: 全面で描き直す
+                walker.run(q, frame, painter, null);
+                queue.flush();
+                retained.finish(clearColor);
+            }
             done = true;
         } finally {
             queue.discard(); // 例外のときは捨てる（描画先は不定。次は全面）
+            retained.end(done);
             if (!done) frameDamage.reset();
             raster.endFrame();
             route.end();
@@ -202,8 +213,9 @@ public final class SceneRasterizer {
     }
 
     /** 走査器が描き直す範囲を決めた（描く前）: 全面なら全面を、そうでなければ範囲のタイルを塗り直す。範囲が空なら何も描かない。 */
-    private boolean beginWalk(SceneDamage.Rects rects) {
+    private boolean beginWalk(SceneDamage.Rects rects, LayerDamage layers) {
         if (over != null) return beginOver(rects);
+        if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（M3g-3）
         if (rects == null || rects.full()) {
             raster.clearAll(clearColor);
             partialActive = false;
@@ -278,10 +290,10 @@ public final class SceneRasterizer {
     // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）
 
     /** 根の画素（初めて読むときに確保する）。 */
-    public Pixmap pixmap() { return raster.root(); }
+    public Pixmap pixmap() { return screen.root(); }
 
     /** 根の画素を確保済みか（図形が全部 GPU の画布に受け取られている間は false）。 */
-    public boolean isRootAllocated() { return raster.isRootAllocated(); }
+    public boolean isRootAllocated() { return screen.isRootAllocated(); }
 
     /** CPU が描いた範囲 {@code {x0, y0, x1, y1}}（x1・y1 は含まない）。何も描いていなければ {@code null}。 */
     public int[] dirtyBounds() {
@@ -298,8 +310,11 @@ public final class SceneRasterizer {
     // ------------------------------------------------------------------ 走査器から受けるもの
 
     private final Painter painter = new Painter() {
-        @Override public boolean beginWalk(SceneDamage.Rects damage) { return SceneRasterizer.this.beginWalk(damage); }
-        @Override public float[] repaintBounds() { return SceneRasterizer.this.repaintBounds(); }
+        @Override public boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return SceneRasterizer.this.beginWalk(damage, layers); }
+        @Override public float[] repaintBounds() { return retained.active() ? retained.repaintBounds() : SceneRasterizer.this.repaintBounds(); }
+        @Override public Layerization retain(TransformTree t, long now) { return over == null ? retained.afford(t.layers().at(now)) : Layerization.NONE; } // GPU は後の段
+        @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h) { retained.layer(i, a, d, local, w, h); }
+        @Override public void target(int layer) { retained.target(layer); }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
@@ -572,23 +587,6 @@ public final class SceneRasterizer {
                       Clip clip, float opacity) {
         if (GpuAttempt.gradient(route.current(), res.pose(), x0, y0, x1, y1, rx, ry, g, gdx, gdy, clip, opacity)) return;
         itemRaster.recordGradient(g, gdx, gdy, x0, y0, x1, y1, rx, ry, res, clip, opacity);
-    }
-
-    /** 事前乗算の画素の双一次補間（範囲の外は端の画素）。 */
-    static int bilinear(Pixmap pm, float u, float v) {
-        int w = pm.width(), h = pm.height();
-        int x0 = (int) Math.floor(u), y0 = (int) Math.floor(v);
-        float fx = u - x0, fy = v - y0;
-        int xa = Math.clamp(x0, 0, w - 1), xb = Math.clamp(x0 + 1, 0, w - 1);
-        int ya = Math.clamp(y0, 0, h - 1), yb = Math.clamp(y0 + 1, 0, h - 1);
-        int c00 = pm.get(xa, ya), c10 = pm.get(xb, ya), c01 = pm.get(xa, yb), c11 = pm.get(xb, yb);
-        int out = 0;
-        for (int shift = 24; shift >= 0; shift -= 8) {
-            float top = ((c00 >>> shift) & 0xFF) * (1 - fx) + ((c10 >>> shift) & 0xFF) * fx;
-            float bot = ((c01 >>> shift) & 0xFF) * (1 - fx) + ((c11 >>> shift) & 0xFF) * fx;
-            out |= Math.clamp(Math.round(top * (1 - fy) + bot * fy), 0, 255) << shift;
-        }
-        return out;
     }
 
     // ------------------------------------------------------------------ 操作部品の作業表と定数

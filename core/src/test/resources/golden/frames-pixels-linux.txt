@@ -1,14 +1,14 @@
 # fonts 506dbc3d-42
 showcase/open	37a77e62
-showcase/hover0	37a77e62
-showcase/hover1	1db7ded8
-showcase/hover2	3ed9e372
-showcase/hover3	d8f6fe25
-showcase/leave	f981f498
-showcase/scroll0	1e28a450
-showcase/scroll1	7b37aa19
-showcase/scroll2	ff5e26a6
-showcase/scrollBack	98949e1d
+showcase/hover0	15d06ad6
+showcase/hover1	6622091f
+showcase/hover2	b57288e3
+showcase/hover3	62473073
+showcase/leave	3ffaf25e
+showcase/scroll0	4421b07a
+showcase/scroll1	c05b4a95
+showcase/scroll2	40e69563
+showcase/scrollBack	7e9bbec7
 showcase/resize760	7e253906
 showcase/resize700	75d420b4
 showcase/resize800	37a77e62
