@@ -21,7 +21,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
-  - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, or Vulkan. GPU backends and the GLFW window (`:core-lwjgl`) are discovered through `ServiceLoader`.
+  - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, Vulkan, or LWJGL, and no native library (fonts are read and rasterized by a pure-Java sfnt reader). GPU backends and window systems (`:core-desktop`'s Win32 window, `:core-lwjgl`'s GLFW window) are discovered through `ServiceLoader`.
 - **A subset of web standards** (this is not a browser; see [COVERAGE.md](../docs/COVERAGE.md) for supported elements and properties and known divergences):
   - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines and plain blocks into per-column box fragments (see the root README for its limits). Coverage is partial: on a 300-pair subset of WPT reftests, **187 pass (62%)**: flexbox 110/120, grid 29/80 (46 of the grid pairs are the out-of-scope `grid-lanes`), text 31/60, multicol 17/40 (tracked by `WptV3BaselineTest`). For parsing and computed values, 3,345 of 10,213 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; shorthands, colors, and keyword-only properties are validated at parse time, other properties not yet).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
@@ -37,7 +37,7 @@ All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開し�
 
 Where `:core` is behind:
 
-- **Inherited style changes are slower than Chrome.** Changing the inherited `color` on `body` of a 2,000-row document whose rows each have a different design takes `13.29 ms` (Chrome: `3.80 ms`). Descendants only rebuild their inherited styles, but the scene is rebuilt for every layer, including those off screen. A document-wide font-size change on the same document is on par (`38.67 ms` vs Chrome's `39.81 ms`). Restyling is not parallel on the current path, so `EnderEngine.workerThreads(n)` does not change these numbers.
+- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design is on par with Chrome (`38.67 ms` vs `39.81 ms`), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document is faster than Chrome since Phase M3d: `1.93 ms` (Chrome: `4.73 ms`, measured 2026-12-03, median of 5 alternating runs).
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
 - **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 
@@ -47,10 +47,10 @@ Measured 2026-12-04 (median of 5 alternating runs): **resizing** the showcase pa
 
 ## 📦 Installation
 
-> **Not yet on Maven Central.** Until it is published, build from source. All engine modules (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`, `:core-desktop`) have Maven publications.
+> **Not yet on Maven Central.** Until it is published, build from source. All engine modules (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) have Maven publications. Before the first public release the engine will be renamed to **Bulix** (`io.github.bulixengine`, artifacts `bulix-core` and so on, entry type `BulixEngine`), so the coordinates and package names below will change.
 
 ```
-./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all four modules to <repo root>/build/repo
+./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all five modules to <repo root>/build/repo
 ./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs, and runs the Quick Start from a separate project that sees only build/repo/
 ```
 
@@ -70,6 +70,8 @@ dependencies {
     implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0")
 
     // GPU rendering or a window: add the modules you use (artifacts of the same version)
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-desktop:2.0.0") Java 25: Win32 window + OpenGL through WGL (FFM, no LWJGL),
+    //                                                                            <video>/<audio> with the OS decoders; run with --enable-native-access=ALL-UNNAMED
     // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  OpenGL through LWJGL + GLFW window system
     //                                                                            (brings core-gl) + runtimeOnly lwjgl-opengl and lwjgl-glfw natives
     // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") Java 25: Vulkan through FFM and the system Vulkan loader
@@ -144,7 +146,7 @@ try (WebViewSurface surface = EnderEngine.html(html).size(800, 600)
 EnderEngine.html(html).size(1024, 768).openWindow();
 ```
 
-The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one, `--render auto|software|gpu` to choose how it draws):
+The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. To load a file and attach Java callbacks, use `StandaloneViewer` (add `--window win32|glfw` to pick one, `--render auto|software|gpu|vulkan` to choose how it draws; `vulkan` needs the Win32 window and `:core-vulkan`):
 
 ```java
 import com.nishiyu.enderframelib.common.StandaloneViewer;

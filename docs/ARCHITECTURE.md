@@ -1,9 +1,10 @@
 # EnderFrameLib アーキテクチャ設計書
 
-EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java 21 で実装した**独立の UI レンダリングエンジン**（`:core`・`:core-gl`・`:core-vulkan`・`:core-lwjgl`）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
+EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java で実装した**独立の UI レンダリングエンジン**（`:core` 系の 5 つのモジュール）と、その上に載る**任意の Minecraft 1.21.1（NeoForge）統合 Mod** で構成されています。
 
-本書は、構造整理（T0〜T7）と Headless State（H0〜H4）を経た**現在の**システムの全体像、パッケージ構成、
-責務分担、設計原則、および機械的に守っている管理指標を記述します。
+本書は、Engine v3 の再設計（計画書の Phase M0〜M6。2026-12-06 の時点で配布の段 M6 の途中）を経た**現在の**システムの全体像、
+モジュールとパッケージの構成、責務分担、設計原則、および機械的に守っている管理指標を記述します。型と経路の細かな今の形は
+計画書の §2.4 が正で、本書はモジュールとパッケージの粒度にとどめます。
 
 - これから何をどの順でやるか: [計画書 ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md)
 - 性能の基準値と実測: [BENCHMARK.md](BENCHMARK.md)
@@ -14,14 +15,21 @@ EnderFrameLib は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）�
 
 ## 1. 層と依存の向き
 
-> Gradle のモジュールは 5 つ。`:core`（`core/`）が Minecraft に依存しない `core`・`common`・`api/dom`・`api/event` などのパッケージを持ち、
-> `:mod`（NeoForge の MOD。`mod/`）が `:core` を取り込んで MOD の JAR に同梱する。ルートはプラグインを持たない素の Gradle。パッケージ名はモジュールをまたいでも同じ。
-> GPU の実装と窓は `:core` から分けたモジュールにある: `:core-gl`（OpenGL 3.2 の描画器。`core.paint.gl`。GL は口 `GlApi` だけで呼び、
-> LWJGL にも FFM にも依らない）・`:core-vulkan`（Vulkan 1.1。`core.paint.vulkan`。Java 25 で Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の `vk.xml` から生成する。M6c ⑤）・`:core-lwjgl`（`GlApi` の LWJGL 版・GLFW の
-> コンテキストと窓・単体ビューア。仮の名前）。`:core` はこの 3 つにも OpenGL・GLFW・Vulkan にも依存せず、
-> `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と `:core:runCoreOnlySmoke` が検査する）。
-> `ArchitectureTest` / `ApiBoundaryTest` は両モジュールのソースを 1 本の木として検査する。
-> `:core` を単体で使う方法は [core/README.md](../core/README.md) と [docs/standalone-viewer.md](standalone-viewer.md)。
+Gradle のモジュールは 6 つ。ルートはプラグインを持たない素の Gradle で、パッケージ名はモジュールをまたいでも同じ。依存は `:mod` → `:core` 系の一方向。
+
+| モジュール | Java | 中身 |
+| :--- | :---: | :--- |
+| `:core`（`core/`） | 21 | エンジン本体。Minecraft に依存しない `core`・`common`・`api` のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈`core.text.font.sfnt`〉・動画の分離器・ホストの層〈`EngineView`・`StandaloneHost`・窓の口 `WindowSystem`〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない |
+| `:core-gl` | 21 | OpenGL 3.2 の描画器（`core.paint.gl`）。GL は口 `GlApi` だけで呼び、LWJGL にも FFM にも依らない |
+| `:core-lwjgl` | 21 | `GlApi` の LWJGL 版・GLFW のコンテキストと窓の系・単体ビューア（仮の名前）。MOD と Java 21 の利用者が使う。LWJGL はこのモジュールにだけある |
+| `:core-vulkan` | 25 | Vulkan 1.1 の描画器（`core.paint.vulkan`）。Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の `vk.xml` から生成する。MOD は使わない |
+| `:core-desktop` | 25 | OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と `gl.xml` から生成した FFM 版の `GlApi`、`--render vulkan` で Vulkan）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない |
+| `:mod`（`mod/`） | 21 | NeoForge 1.21.1 の MOD。`:core`・`:core-gl`・`:core-lwjgl` を取り込んで MOD の JAR に同梱する。OS のデコーダは JNA で呼ぶ |
+
+`:core` は他のモジュールを `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と
+`:core:runCoreOnlySmoke` が検査する）。`ArchitectureTest` / `ApiBoundaryTest` は `:core` と `:mod` のソースを 1 本の木として検査する。
+`:core` を単体で使う方法は [core/README.md](../core/README.md) と [docs/standalone-viewer.md](standalone-viewer.md)。下の図と表は
+`:core` と `:mod` のパッケージの層。
 
 ```
  client/   server/            （Minecraft / NeoForge に依存する実行系）
@@ -76,7 +84,7 @@ flowchart LR
 ```
 
 - サーバーは HTML を字句解析せず、DOM をヒープに置かない。状態の差分だけを tick ごとに閲覧者へ送る
-  （実測は [BENCHMARK.md](BENCHMARK.md) §7）。
+  （実測は [BENCHMARK.md](BENCHMARK.md) の「サーバー状態とパケット帯域」）。
 - テンプレートはクライアントのリソース（`assets/<namespace>/enderframe_ui/<path>.html`）から読む。
   テンプレート文書の既定の所有権はクライアント。
 - アクションは閲覧者であることを `UIStateManager.handleAction` が確かめ、`ServerPayloadHandler` のレート制限を通る。
@@ -161,8 +169,8 @@ core/
 
 ### テキスト
 - **測定の出所は 1 つ。** 送り幅は書体（`FontFace`。記憶は書体が持つ `TextMemo`）、行は `InlineFlow` が組む。描画側は測り直さない。
-- `font-family` は既定でシステムの書体（`SystemFonts`、CSS Fonts 4 §5.2 の照合）に解決し、`@font-face` の TTF / OTF も
-  `WebFonts` を通して同じ `OutlineFontFace` の経路で測り描きする。`minecraft:*` などの名前と、TTF / OTF 以外の `@font-face`
+- `font-family` は既定でシステムの書体（`SystemFonts`、CSS Fonts 4 §5.2 の照合）に解決し、`@font-face` の TTF / OTF / WOFF 1.0 も
+  `WebFonts` を通して同じ `OutlineFontFace` の経路で測り描きする。`minecraft:*` などの名前と、読めない形式（WOFF2 ほか）の `@font-face`
   だけが Minecraft のビットマップ書体（`BitmapFontFace`）で描かれる。
 - OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（`core.text.font.sfnt`）で開く走査（`FontScanner`）の結果を
   利用者のキャッシュのフォルダの目録（`FontCatalog`。Windows は `%LOCALAPPDATA%\EnderFrame`、macOS は `~/Library/Caches/EnderFrame`、
@@ -275,7 +283,11 @@ flowchart TD
 | **DOM直書き** | `node/`・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 `NodeBuild.putAttribute` / `deleteAttribute`。M5-3b で節のメソッドから役割の型へ出した）。節の欄そのものは `core.dom.node` の外から見えない（M5-4 ①） | 0 |
 | **R6** | シーン・表示リスト生成の一群（`SceneEmitter`・`BoxItemPainter` ほか）の `Pattern.compile` の数（型付き値と `CssSyntax` を使う） | 0 |
 
-指標の外にも、次を同じテストで検査している。
+エンジン（`:core` 系）の構造の番人の本体は `ArchitectureHealthTest`（`core/src/test`）で、クラスの行数（新規 ≤ 600 行・1,000 行超を作らない）・
+可変の static・パッケージの循環・`:core` の純度（LWJGL・JNA・外部プロセスを持たない）・描画が DOM を読まないこと・消した型と経路が戻らないこと
+（`legacy*StaysGone` ほか）を見る（計画書 §2.4・§5）。上の M1〜M8 は MOD の時代から持ち越した指標。
+
+`ArchitectureTest` は指標の外にも、次を検査している。
 
 - `core/` が Minecraft・NeoForge・上位パッケージを参照しない（import でも完全修飾名でも）。
 - `client/` が `server/` を参照しない（両側で使う型は `network/` か `common/` に置く）。

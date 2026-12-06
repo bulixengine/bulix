@@ -1,16 +1,16 @@
 # スタンドアロン実行（Minecraft なしで HTML を表示する）
 
 `:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で窓の系を、`--render auto|software|gpu|vulkan` で描き方を選べます（`vulkan` は Win32 の窓で FFM の Vulkan に描きます。作れなければ開きません。GLFW の窓は `vulkan` を断ります）。
-ライブラリとして組み込む方法は [core/README.md](../core/README.md)、Gradle コマンドの一覧は [build-and-run-commands.md](build-and-run-commands.md) を参照してください。
+ライブラリとして組み込む方法は [core/README.md](../core/README.md)、ビルドとテストのコマンドは [CONTRIBUTING.md](../CONTRIBUTING.md) を参照してください。
 
 ## 必要なもの
 
-- JDK 21
-- 窓で表示するとき: OpenGL 3.2 core が使える環境（ふつうのデスクトップ）。PNG 出力だけなら GPU も窓も要りません
+- JDK 21（`:core`・GLFW の窓の `:core:runViewer`）。Windows の純 Java の窓・動画と音の再生（`:core-desktop`）と Vulkan（`:core-vulkan`）は JDK 25（Gradle が取得します）
+- 窓で表示するとき: OpenGL 3.2 core が使える環境（ふつうのデスクトップ）。Win32 の窓は使えなければ CPU で描きます。PNG 出力だけなら GPU も窓も要りません
 
 ## 1. Gradle で動かす（いちばん簡単）
 
-リポジトリ直下で実行します。LWJGL のネイティブは `:core:runViewer` が自動で足します。
+リポジトリ直下で実行します。`:core:runViewer` は `:core-lwjgl` の GLFW の窓で開き、LWJGL のネイティブを自動で足します。動画の復号の口を持たないので、`<video>` には「この環境では再生できない」と描きます（再生は下の `:core-desktop:runViewer`）。
 
 ```bash
 # 窓で表示（幅 高さ は省略可。既定 1024×768）
@@ -72,6 +72,26 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 - 窓が無いとき（`--png`・MOD の面）は何もしません。GLFW の窓（`:core-lwjgl`）では最大化のボタンを OS へ示せないので、スナップの配置は出ません。
 - 見本: `./gradlew :core-desktop:runWindowChrome`（`core/demo/java/.../WindowChromeApp.java` と `core/demo/resources/window-chrome.html`）
 
+### デモ（`core/demo`）
+
+`core/demo/java` の `FooApp`（`main` を持ち `StandaloneViewer` で窓を開くクラス）ごとに、`:core-desktop` が実行タスク `runFoo` を自動で作ります（IntelliJ の実行の設定 `.run/demo - *.run.xml` も Gradle の同期で作り直します）。窓は上の単体ビューアと同じ選び方です。
+
+```bash
+# 表は多彩な HTML / CSS アニメーション、裏は Java が DOM を操作する見本（時計・カウンタ・進捗バー・ログ・表の書き換え・フォームのイベント・1,593 セルのグリッドの波）
+./gradlew :core-desktop:runShowcase
+# 窓なしで PNG（先頭に 幅 高さ を付けると縦長に全体を撮れる）
+./gradlew :core-desktop:runShowcase --args="1280 7600 --png showcase.png --after 3000"
+
+# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core/demo/resources/video/sample.mp4 に置いてから開く
+# （このディレクトリは .gitignore が除く。頁のディレクトリの下のファイルしか読まない）
+./gradlew :core-desktop:runVideo
+./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）
+```
+
+ほかに `runCatalog`（長いスクロールと多数のカードの測定向けの頁）・`runScene3D`（`<scene-3d>` の見本）・`runNoHtmlSite`（HTML も CSS の文字列も書かず、Java の DOM ビルダーと型付きスタイルで組む頁）・`runEyePause`（`animation-play-state` で動きを止めるボタンの見本）・`runWindowChrome`（上の自前の枠）があります。保存ごとの前後の比較（監視モード）は `./gradlew :core:runUiWatch` です。
+
+`VideoApp` は `<video>` を Java の分離器と OS のデコーダで再生し、ボタンとキーで再生 / 一時停止・停止・スキップ（先頭・±5 秒・±10 秒・終わりの 3 秒前）・倍速（0.25〜4 倍）を確かめる頁です。進み具合の帯のクリックでその位置へ移ります。キー: `Space` 再生 / 一時停止、`S` 停止、`←` `→` ±5 秒、`J` `L` ±10 秒、`0` 先頭、`↓` `↑` 倍速を 1 段下げる / 上げる。
+
 ### 窓でできること
 
 | 操作 | 動作 |
@@ -92,8 +112,8 @@ StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--fram
 
 ### まだできないこと
 
-- 長い値でのキャレット追従スクロール、IME の変換中表示
-- WOFF / WOFF2 の `@font-face`（TTF / OTF は使える）、窓での音声
+- 長い値でのキャレット追従スクロール。IME は Win32 の窓（IMM32）だけで、GLFW の窓では変換中の表示が出ない
+- WOFF2 の `@font-face`（TTF / OTF / WOFF 1.0 は使える）。GLFW の窓（`:core:runViewer`）での動画と音声（`:core-desktop` の窓で再生する）
 - `http` 先の外部 CSS の読み込み、`<a href>` による別ページへの遷移（`#id` だけ動く）
 - 取得した画像の固有サイズのレイアウト反映（画像には `width` / `height` を書く）
 - Minecraft 専用の要素（`<mc-item>` `<mc-entity>` `<mc-scene>` と `item:` `entity:` `player:` の画像）。これらは Mod 側でだけ描かれます
@@ -190,7 +210,7 @@ msedge --headless --disable-gpu --hide-scrollbars --window-size=1280,800 --virtu
 
 | 症状 | 原因と対処 |
 |:---|:---|
-| 窓が出ずに `GLFW` の例外 | OpenGL 3.2 core が使えない環境（リモートデスクトップ・VM など）。`--png` で CPU 描画を使う |
+| 窓が出ずに `GLFW` の例外 | OpenGL 3.2 core が使えない環境（リモートデスクトップ・VM など）。Windows は `:core-desktop:runViewer`（使えなければ CPU で描く）、ほかは `--png` で CPU 描画を使う |
 | 文字が出ない | OS のフォントが見つからない。`font-family` に OS にあるフォントを指定する |
 | 画像が出ない | `http(s)` は取得に少し時間がかかる。LAN の URL は拒否される。ローカルのファイルは基準のディレクトリ（開いた HTML のディレクトリ・`localImages`）の下だけ読む。`data:` は復号した後 20MB まで。`width` / `height` を指定する |
-| スクロールが重い | 項目が密なページの先頭付近で 1 フレーム 50〜70ms 程度（約 15〜20fps）。画面外の項目は省いているが、画面内の項目が多いほど重い |
+| スクロールが重い | 画面内の項目の数に比例する（画面外は組まない・描かない）。項目が非常に密なページで CPU の描画器が遅いときは GPU で描く（`--render gpu`）。今の実測は [BENCHMARK.md](BENCHMARK.md) |

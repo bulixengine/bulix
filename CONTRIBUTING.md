@@ -2,24 +2,46 @@
 
 ## 開発環境
 
-- JDK 21（`java.toolchain` で固定。別バージョンが入っていても Gradle が取得する）
+- JDK 21 と JDK 25（モジュールごとに `java.toolchain` で固定。`:core`・`:core-gl`・`:core-lwjgl`・`:mod` は 21、FFM を使う
+  `:core-vulkan`・`:core-desktop` は 25。入っていなければ Gradle が取得する）
 - MOD（`:mod`）だけ: Minecraft 1.21.1 / NeoForge 21.1.248 / ModDevGradle 2.0.148
 
-リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-vulkan`・`:core-lwjgl`）で、ルートは
+リポジトリの主役は Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwjgl`・`:core-vulkan`・`:core-desktop`。
+各モジュールの中身は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §1）で、ルートは
 プラグインを持たない素の Gradle。NeoForge の MOD は利用者の 1 つとして `mod/`（`:mod`）にある（依存は `:mod` → `:core` 系の一方向）。
 `:core` 系だけのタスク（`:core:test` など）は `:mod` を設定しないので、NeoForge・Minecraft の準備は走らない
 （`gradle.properties` の configure-on-demand。CI の build が番をする）。
 
+リポジトリ直下で実行する（Windows では `./gradlew` を `gradlew.bat` に読み替えてよい。オフラインでは `--offline` を付ける）。
+単体ビューアとデモの実行は [docs/standalone-viewer.md](docs/standalone-viewer.md)。
+
 ```bash
-./gradlew build test          # CI と同じ経路（全プロジェクト。性能ベンチはスモーク動作のみ・実時間閾値では落とさない）
-./gradlew :core:quickTest    # 開発中の確認（約 2 分）。slow・timing を外した :core のテストを並列で
-./gradlew :core:test         # Minecraft 非依存の :core の全件（約 3 分。slow を含み、timing は後から直列）
-./gradlew :mod:test          # MOD のテスト（Minecraft を起動しないヘッドレスのテスト）
-./gradlew :mod:benchmark     # MOD の単独 JVM での厳密な性能・メモリ回帰テスト（-Dbenchmark.enforce=true）
-./gradlew :mod:runClient
-./gradlew :mod:runServer
+# テスト
+./gradlew build test               # CI の full-tests と同じ経路（全プロジェクト。性能ベンチはスモーク動作のみ・実時間閾値では落とさない）
+./gradlew :core:quickTest          # 開発中の確認（約 2 分）。slow・timing を外した :core のテストを並列で
+./gradlew :core:test               # Minecraft 非依存の :core の全件（約 3 分。slow を含み、timing は後から直列）
+./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
+./gradlew :core:test --tests '*ArchitectureHealthTest'         # 構造の番人（行数・可変の static・循環・純度・消した型が戻らないこと）
+./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
+./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
+./gradlew :mod:test                # MOD のテスト（Minecraft を起動しないヘッドレスのテスト）
 ./gradlew :mod:runGameTestServer   # サーバー側ライフサイクルのゲームテスト
+
+# Minecraft（NeoForge）
+./gradlew :mod:runClient           # 開発クライアント（IDE では「mod - Client」）
+./gradlew :mod:runProfileClient -PefQuickPlay=<ワールド名> -PefProfile=3   # 計測用。30 秒ごとに FPS と段ごとの表をログへ出す
+                                   # （-PefProfile=N は N 回目の表でゲームを閉じる、-PefJvm=k=v,k=v は描画のスイッチ）
+./gradlew :mod:runServer
+
+# ビルド・配布
+./gradlew :core:jar                # core 単体の jar（core/build/libs）
+./gradlew publishMavenJavaPublicationToLocalRepoRepository   # エンジンのモジュールを ./build/repo へ
+./gradlew :core:verifyPublishedModules   # 公開物の POM と、build/repo だけを見る独立の利用者のプロジェクトの検査
+./gradlew :mod:build               # エンジンのクラスを同梱した MOD の JAR（mod/build/libs）
 ```
+
+テスト結果の XML は `core/build/test-results/`・`mod/build/test-results/`、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
+GL / Vulkan を作れない環境では GPU に依るテストは飛ばされる。
 
 `mod/run/`・`.idea/`・`build/`（公開物の出力先 `build/repo/` を含む）・`mod/src/generated/` は追跡しない。
 生成物やワールドデータをコミットに混ぜないこと。
@@ -35,7 +57,7 @@
 | 内部実装のコメント・Javadoc | **日本語**（既存コードに合わせる） |
 | `README.md`・`NOTICE`・公開されるドキュメント | **英語** |
 | `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.md`・`BENCHMARK.md`・`COVERAGE.md`・計画書） | **日本語** |
-| コミットメッセージ | 件名は英語（Conventional Commits）、本文は日本語でよい |
+| コミットメッセージ | 日本語（件名は `type(scope): 要約 (計画書の ID)`。下の「コミットとプルリクエスト」） |
 
 `api/` を英語にしているのは、このライブラリに対してコンパイルする他 Mod の
 作者が最初に読む場所だから。内部実装は日本語のままで構わないが、
@@ -95,7 +117,7 @@ opacity をグループで合成しない・変形した子孫を
 Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は固定値（light / 動きの抑制なし）、
 `::first-line` などの疑似要素は照合しない、未対応の擬似クラス（`:user-valid` など）はセレクタごと無効、
 `ch` / `ex` / `cap` / `ic` の近似と楕円の角は小さい方の半径の円弧、transform は translate / scale / rotate だけを
-固定の順で、動画は Windows 専用。
+固定の順で、動画は Windows と Linux だけ（OS のデコーダ。macOS は「再生できない」の画）。
 忠実度コーパスで測れる差は COVERAGE.md の §5「既知の差異」がフェーズ別に持つ。
 
 ---
@@ -169,7 +191,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 一覧は作った OS（Windows）でだけ判定する。他の OS では差分を出力するだけ（`-Dwpt.reftest.strict=true` で強制） |
 | GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
 
-- **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 は自動取得）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。
+- **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 はスクリプトが、JDK 25 は Gradle が取得する）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。
 - **push 前フック**: `powershell -File scripts/install-hooks.ps1`（clone ごとに 1 回）。以降 `git push` で `./gradlew build -x test` が走る。`EFL_PREPUSH_LINUX=1 git push` で Linux の全件も回す。急ぐときは `git push --no-verify`。
 - **CI が赤くなったら**: ジョブの「Summarize test failures」のサマリーと注釈に、失敗したテスト名とメッセージが出る（ログを開かなくても読める。注釈は API の `check-runs/<id>/annotations` でも取れる）。
 
@@ -318,16 +340,28 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   （`SHA2-256SUMS` による SHA-256 検証）は MOD の `client.media` の `YtDlpProvisioner` / `YtDlpResolver` の 1 箇所だけ。
   自己更新（`-U`）はしない。増やす場合は `NOTICE` の第三者表記も更新する。
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
-  `api.spi.VideoDecoder` で渡し、同梱の `lunex_video.dll`・ループバックの中継・yt-dlp は MOD の実装だけにある
+  `api.spi.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
+  （同梱の DLL とループバックの中継は M6i で消した）
   （`ArchitectureHealthTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
+
+---
+
+## 枝（計画書 §1.17 決定 CC）
+
+| 枝 | 役割 |
+| :--- | :--- |
+| `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.md` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
+| `main` | **配布用の枝。** テストと道具を外し、エンジンと MOD の源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。M6a の alpha から、`dev` の全件緑のコミットを許す一覧で写して JDK だけのスクリプトで生成する（生成したコミットに元のコミットを記す）。直接コミットしない。それまでは `33a84756` で止める |
+
+配布物（Maven Central と MOD の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。
 
 ---
 
 ## コミットとプルリクエスト
 
-- 件名は Conventional Commits（`fix:` / `feat:` / `refactor:` / `docs:` /
-  `chore:`）。リファクタリング計画の項目に対応するものは
-  `refactor(r5): …` / `feat(h1): …` のようにフェーズ番号を入れる。
+- 件名は `type(scope): 日本語の要約 (ID)`（例: `feat(font): FreeType を純 Java の sfnt の読み手と塗りに置き換え、:core から LWJGL を外す (M6b)`）。
+  `type` は `feat` / `fix` / `refactor` / `perf` / `test` / `build` / `docs` / `chore`、ID は計画書の Phase（`M6c` など）。本文は `- …` の箇条書き。
 - 1 コミット 1 関心事。整形だけの変更を実装の変更と混ぜない。
+- 不具合を直したコミットは、同じコミットで `core/src/test/resources/regression-catalog.txt` に 1 行足す（先に `FrameOracle` か既知欠陥の変異で再現する）。
 - `./gradlew build test` が通らないものは出さない。CI も同じコマンドを走らせる。
 - ライセンスは、エンジン本体（`:core` 系）が `Apache-2.0`、Minecraft MOD（`:mod`）が `MIT`。貢献はそれぞれのライセンスで配布されることに同意したものとして扱う。
