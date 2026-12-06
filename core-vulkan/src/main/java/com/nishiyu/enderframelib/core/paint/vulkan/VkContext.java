@@ -276,6 +276,11 @@ public final class VkContext implements AutoCloseable {
         return List.of(VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
     }
 
+    /** Wayland の面を作るのに要るインスタンスの拡張（{@code VK_KHR_surface}・{@code VK_KHR_wayland_surface}。計画書 §3.8 M6j ③）。 */
+    public static List<String> waylandSurfaceExtensions() {
+        return List.of(VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
+    }
+
     /** Vulkan のローダを開けるか（Vulkan の初期化はしない）。 */
     public static boolean loaderAvailable() {
         return VkLoader.available();
@@ -294,10 +299,31 @@ public final class VkContext implements AutoCloseable {
             putLong(ci, VkWin32SurfaceCreateInfoKHR.hwnd, hwnd);
             MemorySegment p = tmp.allocate(JAVA_LONG);
             vkCheck(vk.vkCreateWin32SurfaceKHR(instance, ci.address(), 0L, p.address()), "vkCreateWin32SurfaceKHR");
-            long surface = p.get(JAVA_LONG, 0);
-            surfaces.add(surface);
-            return surface;
+            return own(p.get(JAVA_LONG, 0));
         }
+    }
+
+    /**
+     * Wayland の面 {@code wl_surface}（接続 {@code wl_display}）の {@code VkSurfaceKHR} を作る（{@link #waylandSurfaceExtensions()} 付きで
+     * 作ったコンテキストだけ。計画書 §3.8 M6j ③）。面の大きさはクライアントが決める（スワップチェーンの大きさが窓の面の大きさになる）。
+     * 面はこのコンテキストが持ち、{@link #close} で壊す。
+     */
+    public long createWaylandSurface(long display, long surface) {
+        if (!vk.has("vkCreateWaylandSurfaceKHR")) throw new IllegalStateException("VK_KHR_wayland_surface を有効にしていない");
+        try (Arena tmp = Arena.ofConfined()) {
+            MemorySegment ci = tmp.allocate(VkWaylandSurfaceCreateInfoKHR.SIZEOF, 8);
+            putInt(ci, VkWaylandSurfaceCreateInfoKHR.sType, VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR);
+            putLong(ci, VkWaylandSurfaceCreateInfoKHR.display, display);
+            putLong(ci, VkWaylandSurfaceCreateInfoKHR.surface, surface);
+            MemorySegment p = tmp.allocate(JAVA_LONG);
+            vkCheck(vk.vkCreateWaylandSurfaceKHR(instance, ci.address(), 0L, p.address()), "vkCreateWaylandSurfaceKHR");
+            return own(p.get(JAVA_LONG, 0));
+        }
+    }
+
+    private long own(long surface) {
+        surfaces.add(surface);
+        return surface;
     }
 
     public int validationErrorCount() {

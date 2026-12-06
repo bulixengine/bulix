@@ -325,8 +325,8 @@ public final class VkDevice implements GpuDevice {
     }
 
     /** 現在開いているフレーム外から同期的にスワップチェーンへ転送する補助（{@link VkSwapchain} 用）。 */
-    void blitTextureToSwapchain(VkTexture srcTex, long swapchainImage, int srcW, int srcH,
-                                int dstW, int dstH, long waitSem, long signalSem, long fence) {
+    void blitTextureToSwapchain(VkTexture srcTex, long swapchainImage, int srcW, int srcH, int dstTop,
+                                int dstW, int dstH, VkSwapchain.Band band, long capture, long waitSem, long signalSem, long fence) {
         int seg = currentSeg; // 呼び出し時点でフレームが閉じているため、作業用コマンドを実行できる
         if (fenceSubmitted[seg]) {
             commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
@@ -347,14 +347,27 @@ public final class VkDevice implements GpuDevice {
             VkCommands.colorLayers(blit, VkImageBlit.srcSubresource);
             VkCommands.xyz(blit, VkImageBlit.srcOffsets + VkOffset3D.SIZEOF, srcW, srcH, 1);
             VkCommands.colorLayers(blit, VkImageBlit.dstSubresource);
+            VkCommands.xyz(blit, VkImageBlit.dstOffsets, 0, dstTop, 0);
             VkCommands.xyz(blit, VkImageBlit.dstOffsets + VkOffset3D.SIZEOF, dstW, dstH, 1);
             vk.vkCmdBlitImage(cmd, srcTex.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                     swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, blit.address(), VK_FILTER_NEAREST);
+            if (band != null) { // 上の帯（窓の自前の枠の題の棒）は画素をそのまま写す
+                MemorySegment region = VkFrame.bufferImageCopy(s, 0L, 0, 0, Math.min(band.width(), dstW), Math.min(band.height(), dstTop));
+                putInt(region, VkBufferImageCopy.bufferRowLength, band.width());
+                vk.vkCmdCopyBufferToImage(cmd, band.buffer(), swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, region.address());
+            }
+            if (capture != 0L) { // 試験: 出す画像をそのまま読む
+                commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+                vk.vkCmdCopyImageToBuffer(cmd, swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, capture, 1,
+                        VkFrame.bufferImageCopy(s, 0L, 0, 0, dstW, dstH).address());
+            }
         }
         commands.barrier(cmd, srcTex.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT);
         srcTex.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+        commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT,
+                capture != 0L ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, 0);
         commands.endAndSubmit(cmd, fence, waitSem, VK_PIPELINE_STAGE_TRANSFER_BIT, signalSem);
     }

@@ -67,6 +67,8 @@ final class WaylandTitleBar implements AutoCloseable {
     /** 最後に描いた画素（事前乗算 ARGB。{@code pixelWidth × pixelHeight}。次に描くまで変わらない）。 */
     private int[] pixels;
     private int pixelWidth, pixelHeight;
+    /** 描いた回（GPU の描画先が題の棒の画素を送り直すかを決める）。 */
+    private long drawn;
 
     WaylandTitleBar(String title, int width, int scale, Clock clock, Actions actions) {
         this.clock = clock;
@@ -79,6 +81,7 @@ final class WaylandTitleBar implements AutoCloseable {
                     pixels = argb;
                     pixelWidth = w;
                     pixelHeight = h;
+                    drawn++;
                 });
         var doc = host.document();
         doc.getElementById("title").setTextContent(title);
@@ -136,6 +139,11 @@ final class WaylandTitleBar implements AutoCloseable {
 
     int[] pixels() {
         return pixels;
+    }
+
+    /** 描いた回（描くたびに増える）。 */
+    long drawn() {
+        return drawn;
     }
 
     int pixelWidth() {

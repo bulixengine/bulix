@@ -19,8 +19,9 @@ import java.util.Locale;
  * （{@link WaylandSeat}）を持ち、出来事を配る。待つのは接続のファイル記述子の {@code poll} で、押しっぱなしの繰り返しの時刻が来れば
  * 早めに起きる。
  *
- * <p>今の段（M6j ①）では窓を CPU で描き（{@code wl_shm}）、自前の枠・GL と Vulkan の描画先・分数の倍率・IME・クリップボードの共有は
- * 後の段。それまで Linux の既定は GLFW の窓のままで（{@link #priority()} が低い）、{@code --window wayland} で選ぶ。</p>
+ * <p>描画先は CPU（{@code wl_shm}）・GL（EGL。{@link EglPlatform}）・Vulkan（{@code VK_KHR_wayland_surface}）。分数の倍率・IME・
+ * クリップボードの共有は後の段（M6j ④）。それまで Linux の既定は GLFW の窓のままで（{@link #priority()} が低い）、{@code --window wayland}
+ * で選ぶ。</p>
  *
  * <p>窓を開いたスレッドだけが触る（出来事はそのスレッドの {@link #pollEvents()}・{@link #waitEvents} の中で届く）。</p>
  */
@@ -31,6 +32,8 @@ public final class WaylandWindowSystem implements WindowSystem {
     private WaylandGlobals globals;
     private WaylandSeat seat;
     private final List<WaylandWindow> windows = new ArrayList<>();
+    /** 接続の EGL の画面（GL の窓を最初に開いたときに作り、窓の系と一緒に閉じる。作れなければ GL の窓を開かない）。 */
+    private Egl egl;
     /** 窓の間で共有するクリップボード（OS のクリップボードとの受け渡しは後の段の {@code wl_data_device}）。 */
     private final TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
 
@@ -113,6 +116,12 @@ public final class WaylandWindowSystem implements WindowSystem {
         return clock;
     }
 
+    /** 接続の EGL の画面（無ければ開く。使えなければ投げる）。 */
+    Egl egl() {
+        if (egl == null) egl = Egl.open(connection.display());
+        return egl;
+    }
+
     TextEditing.Clipboard clipboard() {
         return clipboard;
     }
@@ -156,6 +165,8 @@ public final class WaylandWindowSystem implements WindowSystem {
     public void close() {
         for (WaylandWindow w : List.copyOf(windows)) w.close();
         try {
+            if (egl != null) egl.close(); // 窓のコンテキストと面は消えている
+            egl = null;
             if (seat != null) seat.close();
         } finally {
             seat = null;

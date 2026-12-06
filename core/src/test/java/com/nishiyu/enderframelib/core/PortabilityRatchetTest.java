@@ -110,6 +110,9 @@ class PortabilityRatchetTest {
             "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/gl/FfmGlApi.java",
             "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/win32/WglPlatform.java",
             "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/win32/Win32GlTarget.java",
+            // M6j ③: Wayland の窓の面に EGL で作る GL のコンテキストと GPU の描画先
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/EglPlatform.java",
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/WaylandGpuTarget.java",
             "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/MinecraftHostSurface.java");
 
     private static final Pattern MAIN_FUNCTION = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");

@@ -2,7 +2,7 @@
 // scripts/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
-/** Vulkan の描画器が使う定数 183 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
+/** Vulkan の描画器が使う定数 185 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
 final class VkConst {
     private VkConst() {}
 
@@ -104,6 +104,7 @@ final class VkConst {
     static final String VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME = "VK_KHR_portability_enumeration";
     static final String VK_KHR_SURFACE_EXTENSION_NAME = "VK_KHR_surface";
     static final String VK_KHR_SWAPCHAIN_EXTENSION_NAME = "VK_KHR_swapchain";
+    static final String VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME = "VK_KHR_wayland_surface";
     static final String VK_KHR_WIN32_SURFACE_EXTENSION_NAME = "VK_KHR_win32_surface";
     static final int VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT = 0x1;
     static final int VK_MEMORY_PROPERTY_HOST_COHERENT_BIT = 0x4;
@@ -180,6 +181,7 @@ final class VkConst {
     static final int VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO = 16;
     static final int VK_STRUCTURE_TYPE_SUBMIT_INFO = 4;
     static final int VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR = 1000001000;
+    static final int VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR = 1000006000;
     static final int VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR = 1000009000;
     static final int VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET = 35;
     static final int VK_SUBOPTIMAL_KHR = 1000001003;
