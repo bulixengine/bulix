@@ -22,6 +22,9 @@ common/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼�
 common/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/UiDocumentCompiler.java#layoutDocument | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 common/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
+common/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（M6c ②。見本 WindowChromeApp が使う。公開 API の形は M6f で決める）
+common/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（M6c ②。公開 API の形は M6f で決める）
+common/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（M6c ②。HTML と CSS に印を足さない。公開 API の形は M6f で決める）
 core/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withImageDecoder | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/HostServices.java#withParseLimits | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

@@ -439,7 +439,9 @@ class ArchitectureHealthTest {
         out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/lwjgl");
         // M6c ①: 窓の口（窓の系・窓・描画先・出来事）とビューを窓に出す部品、単体ビューア、GLFW の窓の系
         for (String c : List.of("WindowSystem", "PlatformWindow", "PresentTarget", "SoftwarePresent", "WindowEvents", "WindowSpec", "WindowedView",
-                "WindowApp", "StandaloneViewer", "CursorShape")) out.add(main + "common/" + c + ".java"); // CursorShape: M6c ② のポインタの形
+                "WindowApp", "StandaloneViewer", "CursorShape", "WindowControls", "WindowState")) {
+            out.add(main + "common/" + c + ".java"); // CursorShape: M6c ② のポインタの形。WindowControls・WindowState: M6c ② の頁から窓を操作する口
+        }
         out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/glfw");
         out.add(main + "core/dom/node/MediaElementOps.java");
         out.add(main + "core/text/model");

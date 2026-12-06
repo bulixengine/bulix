@@ -28,7 +28,7 @@
 
 ### Windows: LWJGL の窓を使わない単体ビューア（Java 25）
 
-`:core-desktop` を載せた単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は `scripts/GenGlBindings.java` が Khronos の `gl.xml` から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
+`:core-desktop` を載せた単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は `scripts/GenGlBindings.java` が Khronos の `gl.xml` から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体も純 Java の読み手と塗りです）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
 
 ```bash
 ./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800"
@@ -40,7 +40,35 @@
 - マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
 - `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
 - 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
-- まだ無いもの: 高 DPI（Per-Monitor DPI v2）・IME・CSS の `cursor`・`app-region`（ドラッグ領域）・ポップアップ。計画書 §3.8 M6c ②
+- 窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の `cursor`・`app-region: drag | no-drag`（頁が描く題の棒）が使える
+- `--frameless` で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」
+- まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②
+
+### 自前の枠（窓の操作を Java から注入する）
+
+枠なしの窓では、頁が題の棒（`app-region: drag`）とボタンを描きます。HTML と CSS は Web の標準のままにし、ボタンが窓を操作する処理と、窓の状態でボタンの絵を変える処理は Java から窓の操作の口 `WindowControls`（`view.windowControls()`）で足します。
+
+```java
+StandaloneViewer.launch(new String[] {"page.html", "640", "420", "true", "--frameless"}, view -> {
+    WindowControls window = view.windowControls();
+    Document doc = view.document();
+    Element max = doc.getElementById("maximize");
+    doc.getElementById("minimize").addEventListener("click", e -> window.minimize());
+    max.addEventListener("click", e -> {
+        if (window.state().displayState() == WindowState.DisplayState.MAXIMIZED) window.restore();
+        else window.maximize();
+    });
+    doc.getElementById("close").addEventListener("click", e -> window.close());
+    window.setMaximizeButton(max);   // Windows 11 はこのボタンの上でスナップの配置を出す
+    window.addStateListener(s -> doc.getDocumentElement().getClassList()
+            .toggle("maximized", s.displayState() == WindowState.DisplayState.MAXIMIZED));
+});
+```
+
+- `close()`・`minimize()`・`maximize()`・`restore()` の名前は Web の `window.close()` と Additional Windowing Controls にそろえています。ボタンの処理（論理のスレッド）から呼んでよく、窓のスレッドが次の回りで行います。閉じるは OS の閉じるボタンと同じ道を通ります。大きさを変えられない窓は最大化しません。
+- 状態の受け手は、表示の状態（通常・最小化・最大化）か窓が前面かが変わるたびに論理のスレッドで呼ばれます（OS のボタンや題の棒のダブルクリックで変わったときも）。
+- 窓が無いとき（`--png`・MOD の面）は何もしません。GLFW の窓（`:core-lwjgl`）では最大化のボタンを OS へ示せないので、スナップの配置は出ません。
+- 見本: `./gradlew :core-desktop:runWindowChrome`（`core/demo/java/.../WindowChromeApp.java` と `core/demo/resources/window-chrome.html`）
 
 ### 窓でできること
 

@@ -60,6 +60,7 @@ final class Win32 {
     static final MethodHandle ScreenToClient = fn(USER32, "ScreenToClient", i(JAVA_LONG, JAVA_LONG));
     static final MethodHandle ClientToScreen = fn(USER32, "ClientToScreen", i(JAVA_LONG, JAVA_LONG));
     static final MethodHandle IsZoomed = fn(USER32, "IsZoomed", i(JAVA_LONG));
+    static final MethodHandle IsIconic = fn(USER32, "IsIconic", i(JAVA_LONG));
     static final MethodHandle SendMessageW = fn(USER32, "SendMessageW", j(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
 
     // ---- user32: DPI（Windows 10 1703 以降。JDK 25 の動く Windows には全てある）
@@ -124,12 +125,18 @@ final class Win32 {
             WM_RBUTTONUP = 0x0205, WM_MBUTTONDOWN = 0x0207, WM_MBUTTONUP = 0x0208, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E;
     static final int WM_MOUSELEAVE = 0x02A3, WM_PRINTCLIENT = 0x0318;
     static final int WM_NCLBUTTONDOWN = 0x00A1, WM_SYSCOMMAND = 0x0112, WM_TIMER = 0x0113;
+    static final int WM_ACTIVATE = 0x0006, WM_NCMOUSEMOVE = 0x00A0, WM_NCLBUTTONUP = 0x00A2, WM_NCLBUTTONDBLCLK = 0x00A3,
+            WM_NCMOUSELEAVE = 0x02A2;
+    /** {@code WM_SIZE} の {@code wParam}。 */
+    static final int SIZE_RESTORED = 0, SIZE_MINIMIZED = 1, SIZE_MAXIMIZED = 2;
+    /** {@code WM_SYSCOMMAND} の {@code wParam}。 */
+    static final int SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_CLOSE = 0xF060, SC_RESTORE = 0xF120;
     static final int WM_ENTERMENULOOP = 0x0211, WM_EXITMENULOOP = 0x0212, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
     static final int SC_KEYMENU = 0xF100;
     static final int WM_SETCURSOR = 0x0020, WM_NCCALCSIZE = 0x0083, WM_NCHITTEST = 0x0084, WM_DPICHANGED = 0x02E0, WM_GETDPISCALEDSIZE = 0x02E4;
     static final int WM_IME_STARTCOMPOSITION = 0x010D, WM_IME_ENDCOMPOSITION = 0x010E, WM_IME_COMPOSITION = 0x010F, WM_IME_SETCONTEXT = 0x0281;
     /** {@code WM_NCHITTEST} の答え。 */
-    static final int HTCLIENT = 1, HTCAPTION = 2, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14,
+    static final int HTCLIENT = 1, HTCAPTION = 2, HTMAXBUTTON = 9, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14,
             HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
     /** {@code DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2}。 */
     static final long DPI_PER_MONITOR_AWARE_V2 = -4L;
@@ -154,7 +161,7 @@ final class Win32 {
     static final int PM_REMOVE = 1;
     static final int CS_HREDRAW = 2, CS_VREDRAW = 1, CS_OWNDC = 0x20;
     static final long IDC_ARROW = 32512;
-    static final int TME_LEAVE = 2;
+    static final int TME_LEAVE = 2, TME_NONCLIENT = 0x10;
     static final int QS_ALLINPUT = 0x04FF;
     static final int CF_UNICODETEXT = 13;
     static final int GMEM_MOVEABLE = 2;

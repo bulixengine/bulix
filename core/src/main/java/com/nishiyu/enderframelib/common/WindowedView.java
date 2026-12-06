@@ -10,7 +10,9 @@ import com.nishiyu.enderframelib.core.text.font.FontSources;
  * 規則は {@code InputRouter}）、確定したフレームを窓の描画先に描いて出す。窓の大きさと倍率の変化では描画先とビューを追わせ、
  * その場で 1 フレーム描く（窓の大きさの変更の間は OS がメッセージの回しを握る。握る間の拍 {@link #pulse()} でもフレームを進める）。
  * ポインタの形（CSS の {@code cursor}）と IME の候補の位置（フォーカス中の欄のキャレット）は、描いたフレームとポインタの移動のたびに確定した
- * フレームから求めて窓へ渡し、窓の系が OS の当たり判定の中で聞くドラッグ領域（{@code app-region}）も確定したフレームから答える（M6c ②）。
+ * フレームから求めて窓へ渡し、窓の系が OS の当たり判定の中で聞くドラッグ領域（{@code app-region}）と最大化のボタンも確定したフレームから答える（M6c ②）。
+ * 頁の Java が {@link WindowControls} に出した求め（閉じる・最小化・最大化・元に戻す）は {@link #tick} で窓に行わせ、窓の状態の知らせは
+ * {@link WindowControls} へ渡す（受け手は論理のスレッドで呼ばれる）。
  * 窓の種類（Win32・GLFW・試験の偽物）に依らない。
  *
  * <p>窓を開いたスレッドだけが触る。ビュー・窓・画像の読み方・書体の出所を受け取って持ち、{@link #close()} で全て閉じる。</p>
@@ -33,6 +35,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     /** 窓へ最後に渡したポインタの形と IME のキャレットの矩形（画素。同じなら渡さない）。 */
     private CursorShape shownCursor;
     private float[] shownCaret;
+    /** 窓の系が最後に知らせた状態（{@link WindowControls} へ渡す）。 */
+    private WindowState state = WindowState.INITIAL;
 
     /**
      * {@code system} に窓 {@code spec} を開き、{@code view}（大きさは {@code spec} の CSS px で作ってあること）を出す。{@code fonts}
@@ -59,6 +63,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.clock(clock);
         view.input().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
+        view.windowControls().attach(true);
         sync(w.pixelWidth(), w.pixelHeight(), w.contentScale()); // OS が画面に合わせて縮めた窓・倍率の掛かった窓はその大きさで描く
     }
 
@@ -110,6 +115,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
      * 最初のフレームは描けるまで必ず描く。
      */
     public boolean tick(long nowMs) {
+        view.windowControls().drain(window::perform); // 頁の求めは窓のスレッドで行う（論理のスレッドは窓の系を呼ばない）
         if (fonts != null && fonts.consumeLoaded()) {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
             view.fontsChanged();
@@ -206,8 +212,20 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     @Override
-    public boolean dragRegionAt(double x, double y) {
-        return window != null && view.dragRegionAt(x / scale, y / scale);
+    public Region regionAt(double x, double y) {
+        return window != null ? view.regionAt(x / scale, y / scale) : Region.CLIENT;
+    }
+
+    @Override
+    public void displayStateChanged(WindowState.DisplayState s) {
+        state = state.withDisplayState(s);
+        view.windowControls().update(state); // 開く途中の知らせも受ける（最大化して開く窓）
+    }
+
+    @Override
+    public void focusChanged(boolean focused) {
+        state = state.withFocused(focused);
+        view.windowControls().update(state);
     }
 
     @Override
@@ -245,6 +263,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     private void closeResources() {
+        view.windowControls().attach(false);
         try {
             view.close(); // 文書を閉じ、論理のワーカーを止める
         } finally {

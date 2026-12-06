@@ -9,7 +9,8 @@ import java.lang.foreign.MemorySegment;
 
 /**
  * Win32 の窓 1 つの枠（計画書 §3.8 M6c ②）: DPI（Per-Monitor DPI v2）と窓の外の大きさ、枠なしの窓（{@code WM_NCCALCSIZE} で全面を中に
- * する）、OS の当たり判定（{@code WM_NCHITTEST}。頁の {@code app-region: drag} を題の棒にし、枠なしは縁で大きさを変えさせる）を持つ。
+ * する）、OS の当たり判定（{@code WM_NCHITTEST}。頁の {@code app-region: drag} を題の棒に、Java から示した最大化のボタンを {@code HTMAXBUTTON}
+ * にし、枠なしは縁で大きさを変えさせる）を持つ。
  * 別の DPI の画面へ移ると、{@code WM_GETDPISCALEDSIZE} で窓の中の CSS px が変わらない大きさを答え、{@code WM_DPICHANGED} で OS の勧める
  * 矩形へ動かす。窓のスレッドだけが触る。
  */
@@ -92,18 +93,18 @@ final class Win32Frame {
     }
 
     /**
-     * {@code WM_NCHITTEST}: OS の枠と題の棒は OS の答えのまま、窓の中は頁の {@code app-region: drag} を題の棒として答える。枠なしの
-     * 大きさを変えられる窓は、最大化していなければ縁で大きさを変えさせる。{@code client} は窓の中の大きさ（画素）。
+     * {@code WM_NCHITTEST}: OS の枠と題の棒は OS の答えのまま、窓の中は頁の {@code app-region: drag} を題の棒、最大化のボタン
+     * （{@link WindowEvents.Region#MAXIMIZE_BUTTON}。大きさを変えられる窓だけ）を {@code HTMAXBUTTON}（Windows 11 のスナップの配置）として
+     * 答える。枠なしの大きさを変えられる窓は、最大化していなければ縁で大きさを変えさせる。{@code client} は窓の中の大きさ（画素）。
      */
     long hitTest(long hwnd, int message, long wParam, long lParam, int[] client) throws Throwable {
         if (decorated) {
             long def = (long) Win32.DefWindowProcW.invokeExact(hwnd, message, wParam, lParam);
             if (def != Win32.HTCLIENT) return def;
         }
-        point.set(JAVA_INT, 0, (short) (lParam & 0xFFFF));
-        point.set(JAVA_INT, 4, (short) ((lParam >>> 16) & 0xFFFF));
-        int ok = (int) Win32.ScreenToClient.invokeExact(hwnd, point.address());
-        int x = point.get(JAVA_INT, 0), y = point.get(JAVA_INT, 4);
+        int[] p = new int[2];
+        screenToClient(hwnd, lParam, p);
+        int x = p[0], y = p[1];
         if (!decorated && resizable && (int) Win32.IsZoomed.invokeExact(hwnd) == 0) {
             int b = resizeBorder();
             boolean left = x < b, right = x >= client[0] - b, top = y < b, bottom = y >= client[1] - b;
@@ -112,7 +113,25 @@ final class Win32Frame {
             if (left) return Win32.HTLEFT;
             if (right) return Win32.HTRIGHT;
         }
-        return events.dragRegionAt(x, y) ? Win32.HTCAPTION : Win32.HTCLIENT;
+        return switch (events.regionAt(x, y)) {
+            case CAPTION -> Win32.HTCAPTION;
+            case MAXIMIZE_BUTTON -> resizable ? Win32.HTMAXBUTTON : Win32.HTCLIENT;
+            case CLIENT -> Win32.HTCLIENT;
+        };
+    }
+
+    /** 画面の点（{@code lParam} の詰めた x・y）を窓の中の画素にして {@code out} へ書く。 */
+    void screenToClient(long hwnd, long lParam, int[] out) throws Throwable {
+        point.set(JAVA_INT, 0, (short) (lParam & 0xFFFF));
+        point.set(JAVA_INT, 4, (short) ((lParam >>> 16) & 0xFFFF));
+        int ok = (int) Win32.ScreenToClient.invokeExact(hwnd, point.address());
+        out[0] = point.get(JAVA_INT, 0);
+        out[1] = point.get(JAVA_INT, 4);
+    }
+
+    /** 大きさを変えられる窓か（できない窓は最大化しない）。 */
+    boolean resizable() {
+        return resizable;
     }
 
     /**

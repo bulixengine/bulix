@@ -1,30 +1,51 @@
 <!DOCTYPE html>
-<!-- 窓の作りの見本（計画書 §3.8 M6c ②）: 頁が描く題の棒（app-region）・CSS の cursor・IME の入力。
-     ./gradlew :core-desktop:runViewer --args="core/demo/resources/window-chrome.html 640 420 --resizable --frameless" -->
+<!-- 窓の作りの見本（計画書 §3.8 M6c ②）: 頁が描く題の棒（app-region）と閉じる・最小化・最大化のボタン・設定のモーダル・CSS の cursor・IME の入力。
+     HTML と CSS は Web の標準のまま。ボタンが窓を操作する処理と、窓の状態で class を付け替えるのは Java（core/demo の WindowChromeApp）が注入する。
+     ./gradlew :core-desktop:runWindowChrome -->
 <html>
 <head>
 <meta charset="utf-8">
+<title>窓の作りの見本</title>
 <style>
   html, body { margin: 0; height: 100%; font-family: sans-serif; background: #f4f5f7; color: #222; }
   header {
-    app-region: drag; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px;
+    app-region: drag; height: 36px; display: flex; align-items: center; padding: 0 0 0 12px;
     background: #2b3a55; color: #fff; user-select: none;
   }
+  html.inactive header { background: #6b7487; color: #dde; }
   header .title { flex: 1; font-size: 14px; }
   header button {
-    app-region: no-drag; width: 46px; height: 36px; border: 0; background: transparent; color: #fff; font-size: 16px; cursor: default;
+    app-region: no-drag; width: 46px; height: 36px; border: 0; padding: 0; background: transparent; color: inherit;
+    font-size: 15px; cursor: default;
   }
   header button:hover { background: #3d5078; }
+  header button:active { background: #4a6190; }
+  header #close:hover { background: #c42b1c; }
+  header #close:active { background: #a52314; }
+  /* 最大化のボタンの絵: 最大化している間は「元に戻す」の絵 */
+  #maximize .restore { display: none; }
+  html.maximized #maximize .maximize { display: none; }
+  html.maximized #maximize .restore { display: inline; }
   main { padding: 16px; display: grid; grid-template-columns: repeat(4, 120px); gap: 10px; }
   .c { height: 44px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #ccd; font-size: 12px; }
   label { display: block; margin: 0 16px; font-size: 13px; }
-  input { margin: 6px 16px; width: 360px; height: 26px; font-size: 15px; }
+  input[type=text] { margin: 6px 16px; width: 360px; height: 26px; font-size: 15px; }
+  #state { margin: 8px 16px; font-size: 12px; color: #556; }
+  dialog { border: 1px solid #99a; border-radius: 6px; padding: 16px 20px; min-width: 260px; font-size: 13px; }
+  dialog::backdrop { background: rgba(20, 28, 44, 0.45); }
+  dialog h2 { margin: 0 0 10px; font-size: 15px; }
+  dialog .row { margin: 6px 0; }
+  dialog label { margin: 0; }
+  dialog .actions { margin-top: 14px; text-align: right; }
 </style>
 </head>
 <body>
 <header>
   <span class="title">題の棒は頁が描いています（掴んで動かす・ダブルクリックで最大化）</span>
-  <button title="閉じるボタンの代わり（no-drag なので押せる）">×</button>
+  <button id="settings" title="設定">⚙</button>
+  <button id="minimize" title="最小化">─</button>
+  <button id="maximize" title="最大化"><span class="maximize">□</span><span class="restore">❐</span></button>
+  <button id="close" title="閉じる">✕</button>
 </header>
 <main>
   <div class="c" style="cursor:pointer">pointer</div>
@@ -38,5 +59,12 @@
 </main>
 <label for="f">日本語の IME で打てます（候補の窓はキャレットの下に出ます）</label>
 <input id="f" type="text" placeholder="ここに入力">
+<p id="state">窓の状態: -</p>
+<dialog id="settings-dialog">
+  <h2>設定</h2>
+  <div class="row"><label><input type="checkbox" checked> 題の棒にフォーカスの色を付ける</label></div>
+  <div class="row"><label><input type="checkbox"> 起動時に最大化する</label></div>
+  <div class="actions"><button id="settings-close">閉じる</button></div>
+</dialog>
 </body>
 </html>
