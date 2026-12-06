@@ -16,6 +16,10 @@ import java.lang.foreign.MemorySegment;
  * {@code VK_KHR_swapchain} を用いたオンスクリーン提示（G3）。窓の系へ直接依存しないよう {@code VkSurfaceKHR} ハンドルを受け取り
  * （Win32 の窓は {@link VkContext#createWin32Surface}）、スワップチェーン画像のフォーマットと現在サイズに応じて
  * オフスクリーン描画結果テクスチャを {@code vkCmdBlitImage} で転送・提示する。
+ *
+ * <p>面の大きさをクライアントが決める窓の系（Wayland。{@code currentExtent} が決まっていない）では、出す絵の大きさが変われば
+ * スワップチェーンをその大きさで作り直す。中身の上に帯（{@link #topBand}。Wayland の自前の枠の題の棒。計画書 §3.8 M6j ③）を置けば、
+ * 画像の大きさは中身＋帯で、帯の画素はそのまま上へ写し、中身はその下へ置く。</p>
  */
 public final class VkSwapchain implements AutoCloseable {
     private static final long FENCE_TIMEOUT_NS = 5_000_000_000L;
@@ -37,6 +41,21 @@ public final class VkSwapchain implements AutoCloseable {
     private int imageFormat;
     private int colorSpace;
     private boolean closed;
+    /** 面の大きさをクライアントが決めるか（{@code currentExtent} が {@code 0xFFFFFFFF}。Wayland）。 */
+    private boolean clientSized;
+    /** 中身の上の帯（無ければ null）。 */
+    private Band band;
+    /** 試験: 次に出す画像を読むか・読む先・読んだ画素（ARGB・行は上から）。 */
+    private boolean capture;
+    private VkMappedBuffer captureBuffer;
+    private int[] captured;
+
+    /** 上の帯の画素（スワップチェーンの画像と同じ並びの 4 バイトの画素・{@code width × height}・行は上から）を持つバッファ。 */
+    record Band(VkMappedBuffer pixels, int width, int height) {
+        long buffer() {
+            return pixels.buffer;
+        }
+    }
 
     public VkSwapchain(VkDevice device, long surface, int width, int height) {
         if (device == null) throw new IllegalArgumentException("device is null");
@@ -71,8 +90,9 @@ public final class VkSwapchain implements AutoCloseable {
      */
     public void present(GpuTexture colorTarget, int srcW, int srcH) {
         if (closed || !(colorTarget instanceof VkTexture srcTex)) return;
-        if (extentW <= 0 || extentH <= 0) {
-            recreate(srcW, srcH);
+        int top = band != null ? band.height() : 0, wantW = srcW, wantH = srcH + top;
+        if (extentW <= 0 || extentH <= 0 || (clientSized && (extentW != wantW || extentH != wantH))) {
+            recreate(wantW, wantH);
             if (extentW <= 0 || extentH <= 0) return;
         }
         int idx;
@@ -81,7 +101,7 @@ public final class VkSwapchain implements AutoCloseable {
             MemorySegment imageIndex = s.calloc(4);
             int acq = vk.vkAcquireNextImageKHR(ctx.device, swapchain, FENCE_TIMEOUT_NS, imageAvailableSem, 0L, imageIndex.address());
             if (acq == VK_ERROR_OUT_OF_DATE_KHR) {
-                recreate(srcW, srcH);
+                recreate(wantW, wantH);
                 if (extentW <= 0 || extentH <= 0) return;
                 acq = vk.vkAcquireNextImageKHR(ctx.device, swapchain, FENCE_TIMEOUT_NS, imageAvailableSem, 0L, imageIndex.address());
             }
@@ -89,7 +109,13 @@ public final class VkSwapchain implements AutoCloseable {
             idx = imageIndex.get(JAVA_INT, 0);
         }
         long signalSem = renderFinishedSems[idx];
-        device.blitTextureToSwapchain(srcTex, images[idx], srcW, srcH, extentW, extentH, imageAvailableSem, signalSem, presentFence);
+        int captureBytes = extentW * extentH * 4;
+        if (capture && (captureBuffer == null || captureBuffer.capacity < captureBytes)) {
+            if (captureBuffer != null) captureBuffer.destroy(ctx);
+            captureBuffer = VkMappedBuffer.create(ctx, stack, captureBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0);
+        }
+        device.blitTextureToSwapchain(srcTex, images[idx], srcW, srcH, Math.min(top, extentH), extentW, extentH, band,
+                capture ? captureBuffer.buffer : 0L, imageAvailableSem, signalSem, presentFence);
         try (VkStack s = stack.push()) {
             MemorySegment pi = s.calloc(VkPresentInfoKHR.SIZEOF);
             putInt(pi, VkPresentInfoKHR.sType, VK_STRUCTURE_TYPE_PRESENT_INFO_KHR);
@@ -102,11 +128,72 @@ public final class VkSwapchain implements AutoCloseable {
         }
         // blit 用コマンドプールが VkDevice 側リングと共有されるため、presentFence 完了を待機して再利用を安全化
         device.commands().waitFence(presentFence, FENCE_TIMEOUT_NS, "vkWaitForFences(present)");
+        if (capture) {
+            captured = readCapture(extentW, extentH);
+            capture = false;
+        }
         if (pres == VK_ERROR_OUT_OF_DATE_KHR || pres == VK_SUBOPTIMAL_KHR) {
-            recreate(srcW, srcH);
+            recreate(wantW, wantH);
         } else if (pres != VK_SUCCESS) {
             VkContext.vkCheck(pres, "vkQueuePresentKHR");
         }
+    }
+
+    /**
+     * 中身の上に置く帯を渡す（{@code argb} は事前乗算 ARGB・{@code width × height} 画素・行は上から。null で帯を外す）。次の
+     * {@link #present} から画像の上 {@code height} 行に写す（窓の面の大きさは中身＋帯）。帯が変わるたびに呼ぶ。画像の並びが BGRA か
+     * RGBA の 8 ビットの UNORM でなければ投げる。
+     */
+    public void topBand(int[] argb, int width, int height) {
+        if (closed) return;
+        if (argb == null || width <= 0 || height <= 0) {
+            dropBand();
+            return;
+        }
+        boolean bgra = imageFormat == VK_FORMAT_B8G8R8A8_UNORM; // 中身の写しと同じく変換しない並び（UNORM）だけ
+        if (!bgra && imageFormat != VK_FORMAT_R8G8B8A8_UNORM) {
+            throw new IllegalStateException("帯を写せない画像の並び: " + imageFormat);
+        }
+        int bytes = width * height * 4;
+        if (band == null || band.pixels().capacity < bytes) {
+            dropBand();
+            band = new Band(VkMappedBuffer.create(ctx, stack, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0), width, height);
+        } else if (band.width() != width || band.height() != height) {
+            band = new Band(band.pixels(), width, height);
+        }
+        java.nio.ByteBuffer map = band.pixels().map; // 小さな端の並びの int の ARGB は B・G・R・A のバイト
+        for (int i = 0, n = width * height; i < n; i++) {
+            int p = argb[i];
+            map.putInt(i * 4, bgra ? p : (p & 0xFF00FF00) | ((p >>> 16) & 0xFF) | ((p & 0xFF) << 16));
+        }
+    }
+
+    /** 試験と診断用: 次に出す画像（中身と帯を写した後）を読む。読んだ画素は {@link #captured()}。 */
+    public void captureNextPresent() {
+        capture = true;
+        captured = null;
+    }
+
+    /** 試験と診断用: {@link #captureNextPresent()} の後に出した画像の画素（ARGB・{@link #width()} × {@link #height()}・行は上から）。 */
+    public int[] captured() {
+        return captured;
+    }
+
+    private int[] readCapture(int w, int h) {
+        boolean bgra = imageFormat == VK_FORMAT_B8G8R8A8_UNORM;
+        int[] out = new int[w * h];
+        for (int i = 0; i < out.length; i++) {
+            int p = captureBuffer.map.getInt(i * 4);
+            out[i] = bgra ? p : (p & 0xFF00FF00) | ((p >>> 16) & 0xFF) | ((p & 0xFF) << 16);
+        }
+        return out;
+    }
+
+    private void dropBand() {
+        if (band == null) return;
+        vk.vkDeviceWaitIdle(ctx.device); // 前の提示の写しが読み終えてから
+        band.pixels().destroy(ctx);
+        band = null;
     }
 
     /** 指定サイズに合わせてスワップチェーンを再構築する。 */
@@ -122,7 +209,8 @@ public final class VkSwapchain implements AutoCloseable {
             long cur = VkSurfaceCapabilitiesKHR.currentExtent;
             int w;
             int h;
-            if (getInt(caps, cur + VkExtent2D.width) != 0xFFFFFFFF) {
+            clientSized = getInt(caps, cur + VkExtent2D.width) == 0xFFFFFFFF;
+            if (!clientSized) {
                 w = getInt(caps, cur + VkExtent2D.width);
                 h = getInt(caps, cur + VkExtent2D.height);
             } else {
@@ -147,8 +235,10 @@ public final class VkSwapchain implements AutoCloseable {
             int minImages = getInt(caps, VkSurfaceCapabilitiesKHR.minImageCount) + 1;
             int maxImages = getInt(caps, VkSurfaceCapabilitiesKHR.maxImageCount);
             if (maxImages > 0 && minImages > maxImages) minImages = maxImages;
-            int usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-            if ((getInt(caps, VkSurfaceCapabilitiesKHR.supportedUsageFlags) & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0) {
+            int supported = getInt(caps, VkSurfaceCapabilitiesKHR.supportedUsageFlags);
+            int usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+                    | (supported & VK_IMAGE_USAGE_TRANSFER_SRC_BIT); // 読めれば読めるように（試験の写し）
+            if ((supported & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0) {
                 usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
             }
 
@@ -258,6 +348,9 @@ public final class VkSwapchain implements AutoCloseable {
         closed = true;
         vk.vkDeviceWaitIdle(ctx.device);
         destroyRenderFinishedSems();
+        dropBand();
+        if (captureBuffer != null) captureBuffer.destroy(ctx);
+        captureBuffer = null;
         if (imageAvailableSem != 0L) vk.vkDestroySemaphore(ctx.device, imageAvailableSem, 0L);
         imageAvailableSem = 0L;
         if (presentFence != 0L) vk.vkDestroyFence(ctx.device, presentFence, 0L);

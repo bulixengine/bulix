@@ -112,7 +112,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     /**
      * 1 フレーム進める: 取れた書体があれば測り直しを頼み、ビューのフレームを描いて窓へ出す（取れた画像はビューが見る）。描いたか。
-     * 最初のフレームは描けるまで必ず描く。
+     * 最初のフレームは描けるまで必ず描く。窓が次の拍を待っている間（{@link PlatformWindow#frameReady()} が偽）は描かない。
      */
     public boolean tick(long nowMs) {
         view.windowControls().drain(window::perform); // 頁の求めは窓のスレッドで行う（論理のスレッドは窓の系を呼ばない）
@@ -120,7 +120,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
             view.fontsChanged();
         }
-        if (frame(nowMs, !drawn)) return true;
+        if ((!drawn || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない
         updateCursor(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り・形だけの :hover）も窓へ出す
         updateTextInput();
         return false;

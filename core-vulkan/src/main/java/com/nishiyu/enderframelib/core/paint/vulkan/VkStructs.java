@@ -3,7 +3,7 @@
 package com.nishiyu.enderframelib.core.paint.vulkan;
 
 /**
- * Vulkan の描画器が使う構造体・共用体 85 個の大きさ（{@code SIZEOF}）・揃え（{@code ALIGNOF}）と欄の位置（バイト。欄の名前は
+ * Vulkan の描画器が使う構造体・共用体 86 個の大きさ（{@code SIZEOF}）・揃え（{@code ALIGNOF}）と欄の位置（バイト。欄の名前は
  * {@code vk.xml} のまま）。64 ビットの環境の C の並べ方。番地へは {@link VkStack} の呼び出し・{@code MemorySegment#set} で書く。
  */
 final class VkStructs {
@@ -574,6 +574,12 @@ final class VkStructs {
         static final long SIZEOF = 24, ALIGNOF = 4,
                 x = 0, y = 4, width = 8, height = 12, minDepth = 16,
                 maxDepth = 20;
+    }
+
+    /** {@code struct VkWaylandSurfaceCreateInfoKHR}: VkStructureType sType; const void* pNext; VkWaylandSurfaceCreateFlagsKHR flags; struct wl_display* display; struct wl_surface* surface。 */
+    static final class VkWaylandSurfaceCreateInfoKHR {
+        static final long SIZEOF = 40, ALIGNOF = 8,
+                sType = 0, pNext = 8, flags = 16, display = 24, surface = 32;
     }
 
     /** {@code struct VkWin32SurfaceCreateInfoKHR}: VkStructureType sType; const void* pNext; VkWin32SurfaceCreateFlagsKHR flags; HINSTANCE hinstance; HWND hwnd。 */

@@ -212,7 +212,7 @@ final class VkFrame implements GpuFrame {
         dev.restartSegment(seg, cmd);
     }
 
-    private static MemorySegment bufferImageCopy(VkStack s, long bufferOffset, int x, int y, int w, int h) {
+    static MemorySegment bufferImageCopy(VkStack s, long bufferOffset, int x, int y, int w, int h) {
         MemorySegment r = s.calloc(VkBufferImageCopy.SIZEOF);
         putLong(r, VkBufferImageCopy.bufferOffset, bufferOffset);
         VkCommands.colorLayers(r, VkBufferImageCopy.imageSubresource);

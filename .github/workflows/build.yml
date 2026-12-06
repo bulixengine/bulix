@@ -57,10 +57,12 @@ jobs:
         run: ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
 
       # M6j: Wayland のホストの試験（core-desktop の desktop.wayland）を、ヘッドレスの Weston に繋いで回す（画面の無い CI でも
-      # xdg_toplevel の窓・wl_shm の画素・最大化の configure までコンポジタと通す。入力の機器は無いので入力は出来事を組み立てて渡す）
+      # xdg_toplevel の窓・wl_shm の画素・最大化の configure までコンポジタと通す。入力の機器は無いので入力は出来事を組み立てて渡す）。
+      # 窓 × 描画 {SOFTWARE, GL, VULKAN} の直交の試験（M6j ③）は GPU の無い機械でも Mesa の llvmpipe（EGL）と lavapipe（Vulkan）が
+      # wl_shm で絵を渡すので、その 2 つを入れる
       - name: Wayland host tests (headless Weston)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq weston
+          sudo apt-get update -qq && sudo apt-get install -y -qq weston libegl1 libegl-mesa0 libgl1-mesa-dri libwayland-egl1 libvulkan1 mesa-vulkan-drivers
           bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' -Ptest.excludeTags=timing --stacktrace
 
       - name: Summarize test failures

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 /**
- * Vulkan の描画器が使う関数 97 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の
+ * Vulkan の描画器が使う関数 98 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の
  * {@code vk.xml} のまま（32 ビットの整数・列挙・印は {@code int}、64 ビットの整数・ハンドル・ポインタは {@code long}）。
  * 1 つのインスタンスとデバイスの関数の番地を持つ。番地は {@link #LEVELS} の段（0 = ローダ、1 = インスタンス、2 = デバイス）ごとに
  * 引く。構造体と配列は呼ぶ側が番地にして渡す（{@link VkStructs}・{@link VkStack}）。
@@ -36,23 +36,23 @@ final class VkFunctions {
             "vkCreateDevice", "vkCreateFence", "vkCreateFramebuffer", "vkCreateGraphicsPipelines",
             "vkCreateImage", "vkCreateImageView", "vkCreateInstance", "vkCreatePipelineLayout",
             "vkCreateQueryPool", "vkCreateRenderPass", "vkCreateSampler", "vkCreateSemaphore",
-            "vkCreateShaderModule", "vkCreateSwapchainKHR", "vkCreateWin32SurfaceKHR", "vkDestroyBuffer",
-            "vkDestroyBufferView", "vkDestroyCommandPool", "vkDestroyDebugUtilsMessengerEXT", "vkDestroyDescriptorPool",
-            "vkDestroyDescriptorSetLayout", "vkDestroyDevice", "vkDestroyFence", "vkDestroyFramebuffer",
-            "vkDestroyImage", "vkDestroyImageView", "vkDestroyInstance", "vkDestroyPipeline",
-            "vkDestroyPipelineLayout", "vkDestroyQueryPool", "vkDestroyRenderPass", "vkDestroySampler",
-            "vkDestroySemaphore", "vkDestroyShaderModule", "vkDestroySurfaceKHR", "vkDestroySwapchainKHR",
-            "vkDeviceWaitIdle", "vkEndCommandBuffer", "vkEnumerateDeviceExtensionProperties", "vkEnumerateInstanceExtensionProperties",
-            "vkEnumerateInstanceLayerProperties", "vkEnumeratePhysicalDevices", "vkFreeMemory", "vkGetBufferMemoryRequirements",
-            "vkGetDeviceQueue", "vkGetImageMemoryRequirements", "vkGetPhysicalDeviceFormatProperties", "vkGetPhysicalDeviceMemoryProperties",
-            "vkGetPhysicalDeviceProperties", "vkGetPhysicalDeviceQueueFamilyProperties", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR", "vkGetPhysicalDeviceSurfaceFormatsKHR",
-            "vkGetPhysicalDeviceSurfacePresentModesKHR", "vkGetPhysicalDeviceSurfaceSupportKHR", "vkGetQueryPoolResults", "vkGetSwapchainImagesKHR",
-            "vkMapMemory", "vkQueuePresentKHR", "vkQueueSubmit", "vkResetCommandPool",
-            "vkResetDescriptorPool", "vkResetFences", "vkUnmapMemory", "vkUpdateDescriptorSets",
-            "vkWaitForFences");
+            "vkCreateShaderModule", "vkCreateSwapchainKHR", "vkCreateWaylandSurfaceKHR", "vkCreateWin32SurfaceKHR",
+            "vkDestroyBuffer", "vkDestroyBufferView", "vkDestroyCommandPool", "vkDestroyDebugUtilsMessengerEXT",
+            "vkDestroyDescriptorPool", "vkDestroyDescriptorSetLayout", "vkDestroyDevice", "vkDestroyFence",
+            "vkDestroyFramebuffer", "vkDestroyImage", "vkDestroyImageView", "vkDestroyInstance",
+            "vkDestroyPipeline", "vkDestroyPipelineLayout", "vkDestroyQueryPool", "vkDestroyRenderPass",
+            "vkDestroySampler", "vkDestroySemaphore", "vkDestroyShaderModule", "vkDestroySurfaceKHR",
+            "vkDestroySwapchainKHR", "vkDeviceWaitIdle", "vkEndCommandBuffer", "vkEnumerateDeviceExtensionProperties",
+            "vkEnumerateInstanceExtensionProperties", "vkEnumerateInstanceLayerProperties", "vkEnumeratePhysicalDevices", "vkFreeMemory",
+            "vkGetBufferMemoryRequirements", "vkGetDeviceQueue", "vkGetImageMemoryRequirements", "vkGetPhysicalDeviceFormatProperties",
+            "vkGetPhysicalDeviceMemoryProperties", "vkGetPhysicalDeviceProperties", "vkGetPhysicalDeviceQueueFamilyProperties", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR",
+            "vkGetPhysicalDeviceSurfaceFormatsKHR", "vkGetPhysicalDeviceSurfacePresentModesKHR", "vkGetPhysicalDeviceSurfaceSupportKHR", "vkGetQueryPoolResults",
+            "vkGetSwapchainImagesKHR", "vkMapMemory", "vkQueuePresentKHR", "vkQueueSubmit",
+            "vkResetCommandPool", "vkResetDescriptorPool", "vkResetFences", "vkUnmapMemory",
+            "vkUpdateDescriptorSets", "vkWaitForFences");
 
     /** 関数ごとの番地の引き方（0 = ローダ、1 = インスタンス、2 = デバイス。{@link #NAMES} の順）。 */
-    static final String LEVELS = "2222222222222222222222222222212212222202222222122212222222122222221222100122221111111122222222222";
+    static final String LEVELS = "22222222222222222222222222222122122222022222221122212222222122222221222100122221111111122222222222";
 
     private static final MethodHandle MH_vkAcquireNextImageKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkAllocateCommandBuffers = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG));
@@ -100,6 +100,7 @@ final class VkFunctions {
     private static final MethodHandle MH_vkCreateSemaphore = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkCreateShaderModule = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkCreateSwapchainKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
+    private static final MethodHandle MH_vkCreateWaylandSurfaceKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkCreateWin32SurfaceKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkDestroyBuffer = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkDestroyBufferView = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_LONG, JAVA_LONG, JAVA_LONG));
@@ -152,7 +153,7 @@ final class VkFunctions {
     private static final MethodHandle MH_vkUpdateDescriptorSets = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG));
     private static final MethodHandle MH_vkWaitForFences = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG));
 
-    private final MemorySegment[] fn = new MemorySegment[97];
+    private final MemorySegment[] fn = new MemorySegment[98];
 
     /** 関数の番地を {@code resolve}（名前と段 → 番地。無ければ {@code null} か番地 0）で引く。 */
     VkFunctions(BiFunction<String, Integer, MemorySegment> resolve) {
@@ -411,258 +412,263 @@ final class VkFunctions {
         try { return (int) MH_vkCreateSwapchainKHR.invokeExact(need(45), device, pCreateInfo, pAllocator, pSwapchain); } catch (Throwable t) { throw rethrow(t); }
     }
 
+    /** {@code VkResult vkCreateWaylandSurfaceKHR(VkInstance instance, const VkWaylandSurfaceCreateInfoKHR* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkSurfaceKHR* pSurface)}。 */
+    int vkCreateWaylandSurfaceKHR(long instance, long pCreateInfo, long pAllocator, long pSurface) {
+        try { return (int) MH_vkCreateWaylandSurfaceKHR.invokeExact(need(46), instance, pCreateInfo, pAllocator, pSurface); } catch (Throwable t) { throw rethrow(t); }
+    }
+
     /** {@code VkResult vkCreateWin32SurfaceKHR(VkInstance instance, const VkWin32SurfaceCreateInfoKHR* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkSurfaceKHR* pSurface)}。 */
     int vkCreateWin32SurfaceKHR(long instance, long pCreateInfo, long pAllocator, long pSurface) {
-        try { return (int) MH_vkCreateWin32SurfaceKHR.invokeExact(need(46), instance, pCreateInfo, pAllocator, pSurface); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkCreateWin32SurfaceKHR.invokeExact(need(47), instance, pCreateInfo, pAllocator, pSurface); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyBuffer(VkDevice device, VkBuffer buffer, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyBuffer(long device, long buffer, long pAllocator) {
-        try { MH_vkDestroyBuffer.invokeExact(need(47), device, buffer, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyBuffer.invokeExact(need(48), device, buffer, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyBufferView(VkDevice device, VkBufferView bufferView, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyBufferView(long device, long bufferView, long pAllocator) {
-        try { MH_vkDestroyBufferView.invokeExact(need(48), device, bufferView, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyBufferView.invokeExact(need(49), device, bufferView, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyCommandPool(VkDevice device, VkCommandPool commandPool, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyCommandPool(long device, long commandPool, long pAllocator) {
-        try { MH_vkDestroyCommandPool.invokeExact(need(49), device, commandPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyCommandPool.invokeExact(need(50), device, commandPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyDebugUtilsMessengerEXT(VkInstance instance, VkDebugUtilsMessengerEXT messenger, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyDebugUtilsMessengerEXT(long instance, long messenger, long pAllocator) {
-        try { MH_vkDestroyDebugUtilsMessengerEXT.invokeExact(need(50), instance, messenger, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyDebugUtilsMessengerEXT.invokeExact(need(51), instance, messenger, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyDescriptorPool(VkDevice device, VkDescriptorPool descriptorPool, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyDescriptorPool(long device, long descriptorPool, long pAllocator) {
-        try { MH_vkDestroyDescriptorPool.invokeExact(need(51), device, descriptorPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyDescriptorPool.invokeExact(need(52), device, descriptorPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyDescriptorSetLayout(VkDevice device, VkDescriptorSetLayout descriptorSetLayout, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyDescriptorSetLayout(long device, long descriptorSetLayout, long pAllocator) {
-        try { MH_vkDestroyDescriptorSetLayout.invokeExact(need(52), device, descriptorSetLayout, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyDescriptorSetLayout.invokeExact(need(53), device, descriptorSetLayout, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyDevice(VkDevice device, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyDevice(long device, long pAllocator) {
-        try { MH_vkDestroyDevice.invokeExact(need(53), device, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyDevice.invokeExact(need(54), device, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyFence(VkDevice device, VkFence fence, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyFence(long device, long fence, long pAllocator) {
-        try { MH_vkDestroyFence.invokeExact(need(54), device, fence, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyFence.invokeExact(need(55), device, fence, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyFramebuffer(VkDevice device, VkFramebuffer framebuffer, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyFramebuffer(long device, long framebuffer, long pAllocator) {
-        try { MH_vkDestroyFramebuffer.invokeExact(need(55), device, framebuffer, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyFramebuffer.invokeExact(need(56), device, framebuffer, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyImage(VkDevice device, VkImage image, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyImage(long device, long image, long pAllocator) {
-        try { MH_vkDestroyImage.invokeExact(need(56), device, image, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyImage.invokeExact(need(57), device, image, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyImageView(VkDevice device, VkImageView imageView, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyImageView(long device, long imageView, long pAllocator) {
-        try { MH_vkDestroyImageView.invokeExact(need(57), device, imageView, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyImageView.invokeExact(need(58), device, imageView, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyInstance(VkInstance instance, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyInstance(long instance, long pAllocator) {
-        try { MH_vkDestroyInstance.invokeExact(need(58), instance, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyInstance.invokeExact(need(59), instance, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyPipeline(VkDevice device, VkPipeline pipeline, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyPipeline(long device, long pipeline, long pAllocator) {
-        try { MH_vkDestroyPipeline.invokeExact(need(59), device, pipeline, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyPipeline.invokeExact(need(60), device, pipeline, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyPipelineLayout(VkDevice device, VkPipelineLayout pipelineLayout, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyPipelineLayout(long device, long pipelineLayout, long pAllocator) {
-        try { MH_vkDestroyPipelineLayout.invokeExact(need(60), device, pipelineLayout, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyPipelineLayout.invokeExact(need(61), device, pipelineLayout, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyQueryPool(VkDevice device, VkQueryPool queryPool, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyQueryPool(long device, long queryPool, long pAllocator) {
-        try { MH_vkDestroyQueryPool.invokeExact(need(61), device, queryPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyQueryPool.invokeExact(need(62), device, queryPool, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyRenderPass(VkDevice device, VkRenderPass renderPass, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyRenderPass(long device, long renderPass, long pAllocator) {
-        try { MH_vkDestroyRenderPass.invokeExact(need(62), device, renderPass, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyRenderPass.invokeExact(need(63), device, renderPass, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroySampler(VkDevice device, VkSampler sampler, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroySampler(long device, long sampler, long pAllocator) {
-        try { MH_vkDestroySampler.invokeExact(need(63), device, sampler, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroySampler.invokeExact(need(64), device, sampler, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroySemaphore(VkDevice device, VkSemaphore semaphore, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroySemaphore(long device, long semaphore, long pAllocator) {
-        try { MH_vkDestroySemaphore.invokeExact(need(64), device, semaphore, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroySemaphore.invokeExact(need(65), device, semaphore, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroyShaderModule(VkDevice device, VkShaderModule shaderModule, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroyShaderModule(long device, long shaderModule, long pAllocator) {
-        try { MH_vkDestroyShaderModule.invokeExact(need(65), device, shaderModule, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroyShaderModule.invokeExact(need(66), device, shaderModule, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroySurfaceKHR(VkInstance instance, VkSurfaceKHR surface, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroySurfaceKHR(long instance, long surface, long pAllocator) {
-        try { MH_vkDestroySurfaceKHR.invokeExact(need(66), instance, surface, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroySurfaceKHR.invokeExact(need(67), instance, surface, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkDestroySwapchainKHR(VkDevice device, VkSwapchainKHR swapchain, const VkAllocationCallbacks* pAllocator)}。 */
     void vkDestroySwapchainKHR(long device, long swapchain, long pAllocator) {
-        try { MH_vkDestroySwapchainKHR.invokeExact(need(67), device, swapchain, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkDestroySwapchainKHR.invokeExact(need(68), device, swapchain, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkDeviceWaitIdle(VkDevice device)}。 */
     int vkDeviceWaitIdle(long device) {
-        try { return (int) MH_vkDeviceWaitIdle.invokeExact(need(68), device); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkDeviceWaitIdle.invokeExact(need(69), device); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkEndCommandBuffer(VkCommandBuffer commandBuffer)}。 */
     int vkEndCommandBuffer(long commandBuffer) {
-        try { return (int) MH_vkEndCommandBuffer.invokeExact(need(69), commandBuffer); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkEndCommandBuffer.invokeExact(need(70), commandBuffer); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkEnumerateDeviceExtensionProperties(VkPhysicalDevice physicalDevice, const char* pLayerName, uint32_t* pPropertyCount, VkExtensionProperties* pProperties)}。 */
     int vkEnumerateDeviceExtensionProperties(long physicalDevice, long pLayerName, long pPropertyCount, long pProperties) {
-        try { return (int) MH_vkEnumerateDeviceExtensionProperties.invokeExact(need(70), physicalDevice, pLayerName, pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkEnumerateDeviceExtensionProperties.invokeExact(need(71), physicalDevice, pLayerName, pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkEnumerateInstanceExtensionProperties(const char* pLayerName, uint32_t* pPropertyCount, VkExtensionProperties* pProperties)}。 */
     int vkEnumerateInstanceExtensionProperties(long pLayerName, long pPropertyCount, long pProperties) {
-        try { return (int) MH_vkEnumerateInstanceExtensionProperties.invokeExact(need(71), pLayerName, pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkEnumerateInstanceExtensionProperties.invokeExact(need(72), pLayerName, pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkEnumerateInstanceLayerProperties(uint32_t* pPropertyCount, VkLayerProperties* pProperties)}。 */
     int vkEnumerateInstanceLayerProperties(long pPropertyCount, long pProperties) {
-        try { return (int) MH_vkEnumerateInstanceLayerProperties.invokeExact(need(72), pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkEnumerateInstanceLayerProperties.invokeExact(need(73), pPropertyCount, pProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkEnumeratePhysicalDevices(VkInstance instance, uint32_t* pPhysicalDeviceCount, VkPhysicalDevice* pPhysicalDevices)}。 */
     int vkEnumeratePhysicalDevices(long instance, long pPhysicalDeviceCount, long pPhysicalDevices) {
-        try { return (int) MH_vkEnumeratePhysicalDevices.invokeExact(need(73), instance, pPhysicalDeviceCount, pPhysicalDevices); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkEnumeratePhysicalDevices.invokeExact(need(74), instance, pPhysicalDeviceCount, pPhysicalDevices); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkFreeMemory(VkDevice device, VkDeviceMemory memory, const VkAllocationCallbacks* pAllocator)}。 */
     void vkFreeMemory(long device, long memory, long pAllocator) {
-        try { MH_vkFreeMemory.invokeExact(need(74), device, memory, pAllocator); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkFreeMemory.invokeExact(need(75), device, memory, pAllocator); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetBufferMemoryRequirements(VkDevice device, VkBuffer buffer, VkMemoryRequirements* pMemoryRequirements)}。 */
     void vkGetBufferMemoryRequirements(long device, long buffer, long pMemoryRequirements) {
-        try { MH_vkGetBufferMemoryRequirements.invokeExact(need(75), device, buffer, pMemoryRequirements); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetBufferMemoryRequirements.invokeExact(need(76), device, buffer, pMemoryRequirements); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetDeviceQueue(VkDevice device, uint32_t queueFamilyIndex, uint32_t queueIndex, VkQueue* pQueue)}。 */
     void vkGetDeviceQueue(long device, int queueFamilyIndex, int queueIndex, long pQueue) {
-        try { MH_vkGetDeviceQueue.invokeExact(need(76), device, queueFamilyIndex, queueIndex, pQueue); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetDeviceQueue.invokeExact(need(77), device, queueFamilyIndex, queueIndex, pQueue); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetImageMemoryRequirements(VkDevice device, VkImage image, VkMemoryRequirements* pMemoryRequirements)}。 */
     void vkGetImageMemoryRequirements(long device, long image, long pMemoryRequirements) {
-        try { MH_vkGetImageMemoryRequirements.invokeExact(need(77), device, image, pMemoryRequirements); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetImageMemoryRequirements.invokeExact(need(78), device, image, pMemoryRequirements); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetPhysicalDeviceFormatProperties(VkPhysicalDevice physicalDevice, VkFormat format, VkFormatProperties* pFormatProperties)}。 */
     void vkGetPhysicalDeviceFormatProperties(long physicalDevice, int format, long pFormatProperties) {
-        try { MH_vkGetPhysicalDeviceFormatProperties.invokeExact(need(78), physicalDevice, format, pFormatProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetPhysicalDeviceFormatProperties.invokeExact(need(79), physicalDevice, format, pFormatProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetPhysicalDeviceMemoryProperties(VkPhysicalDevice physicalDevice, VkPhysicalDeviceMemoryProperties* pMemoryProperties)}。 */
     void vkGetPhysicalDeviceMemoryProperties(long physicalDevice, long pMemoryProperties) {
-        try { MH_vkGetPhysicalDeviceMemoryProperties.invokeExact(need(79), physicalDevice, pMemoryProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetPhysicalDeviceMemoryProperties.invokeExact(need(80), physicalDevice, pMemoryProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetPhysicalDeviceProperties(VkPhysicalDevice physicalDevice, VkPhysicalDeviceProperties* pProperties)}。 */
     void vkGetPhysicalDeviceProperties(long physicalDevice, long pProperties) {
-        try { MH_vkGetPhysicalDeviceProperties.invokeExact(need(80), physicalDevice, pProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetPhysicalDeviceProperties.invokeExact(need(81), physicalDevice, pProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkGetPhysicalDeviceQueueFamilyProperties(VkPhysicalDevice physicalDevice, uint32_t* pQueueFamilyPropertyCount, VkQueueFamilyProperties* pQueueFamilyProperties)}。 */
     void vkGetPhysicalDeviceQueueFamilyProperties(long physicalDevice, long pQueueFamilyPropertyCount, long pQueueFamilyProperties) {
-        try { MH_vkGetPhysicalDeviceQueueFamilyProperties.invokeExact(need(81), physicalDevice, pQueueFamilyPropertyCount, pQueueFamilyProperties); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkGetPhysicalDeviceQueueFamilyProperties.invokeExact(need(82), physicalDevice, pQueueFamilyPropertyCount, pQueueFamilyProperties); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetPhysicalDeviceSurfaceCapabilitiesKHR(VkPhysicalDevice physicalDevice, VkSurfaceKHR surface, VkSurfaceCapabilitiesKHR* pSurfaceCapabilities)}。 */
     int vkGetPhysicalDeviceSurfaceCapabilitiesKHR(long physicalDevice, long surface, long pSurfaceCapabilities) {
-        try { return (int) MH_vkGetPhysicalDeviceSurfaceCapabilitiesKHR.invokeExact(need(82), physicalDevice, surface, pSurfaceCapabilities); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetPhysicalDeviceSurfaceCapabilitiesKHR.invokeExact(need(83), physicalDevice, surface, pSurfaceCapabilities); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetPhysicalDeviceSurfaceFormatsKHR(VkPhysicalDevice physicalDevice, VkSurfaceKHR surface, uint32_t* pSurfaceFormatCount, VkSurfaceFormatKHR* pSurfaceFormats)}。 */
     int vkGetPhysicalDeviceSurfaceFormatsKHR(long physicalDevice, long surface, long pSurfaceFormatCount, long pSurfaceFormats) {
-        try { return (int) MH_vkGetPhysicalDeviceSurfaceFormatsKHR.invokeExact(need(83), physicalDevice, surface, pSurfaceFormatCount, pSurfaceFormats); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetPhysicalDeviceSurfaceFormatsKHR.invokeExact(need(84), physicalDevice, surface, pSurfaceFormatCount, pSurfaceFormats); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetPhysicalDeviceSurfacePresentModesKHR(VkPhysicalDevice physicalDevice, VkSurfaceKHR surface, uint32_t* pPresentModeCount, VkPresentModeKHR* pPresentModes)}。 */
     int vkGetPhysicalDeviceSurfacePresentModesKHR(long physicalDevice, long surface, long pPresentModeCount, long pPresentModes) {
-        try { return (int) MH_vkGetPhysicalDeviceSurfacePresentModesKHR.invokeExact(need(84), physicalDevice, surface, pPresentModeCount, pPresentModes); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetPhysicalDeviceSurfacePresentModesKHR.invokeExact(need(85), physicalDevice, surface, pPresentModeCount, pPresentModes); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetPhysicalDeviceSurfaceSupportKHR(VkPhysicalDevice physicalDevice, uint32_t queueFamilyIndex, VkSurfaceKHR surface, VkBool32* pSupported)}。 */
     int vkGetPhysicalDeviceSurfaceSupportKHR(long physicalDevice, int queueFamilyIndex, long surface, long pSupported) {
-        try { return (int) MH_vkGetPhysicalDeviceSurfaceSupportKHR.invokeExact(need(85), physicalDevice, queueFamilyIndex, surface, pSupported); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetPhysicalDeviceSurfaceSupportKHR.invokeExact(need(86), physicalDevice, queueFamilyIndex, surface, pSupported); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetQueryPoolResults(VkDevice device, VkQueryPool queryPool, uint32_t firstQuery, uint32_t queryCount, size_t dataSize, void* pData, VkDeviceSize stride, VkQueryResultFlags flags)}。 */
     int vkGetQueryPoolResults(long device, long queryPool, int firstQuery, int queryCount, long dataSize, long pData, long stride, int flags) {
-        try { return (int) MH_vkGetQueryPoolResults.invokeExact(need(86), device, queryPool, firstQuery, queryCount, dataSize, pData, stride, flags); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetQueryPoolResults.invokeExact(need(87), device, queryPool, firstQuery, queryCount, dataSize, pData, stride, flags); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkGetSwapchainImagesKHR(VkDevice device, VkSwapchainKHR swapchain, uint32_t* pSwapchainImageCount, VkImage* pSwapchainImages)}。 */
     int vkGetSwapchainImagesKHR(long device, long swapchain, long pSwapchainImageCount, long pSwapchainImages) {
-        try { return (int) MH_vkGetSwapchainImagesKHR.invokeExact(need(87), device, swapchain, pSwapchainImageCount, pSwapchainImages); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkGetSwapchainImagesKHR.invokeExact(need(88), device, swapchain, pSwapchainImageCount, pSwapchainImages); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkMapMemory(VkDevice device, VkDeviceMemory memory, VkDeviceSize offset, VkDeviceSize size, VkMemoryMapFlags flags, void** ppData)}。 */
     int vkMapMemory(long device, long memory, long offset, long size, int flags, long ppData) {
-        try { return (int) MH_vkMapMemory.invokeExact(need(88), device, memory, offset, size, flags, ppData); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkMapMemory.invokeExact(need(89), device, memory, offset, size, flags, ppData); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkQueuePresentKHR(VkQueue queue, const VkPresentInfoKHR* pPresentInfo)}。 */
     int vkQueuePresentKHR(long queue, long pPresentInfo) {
-        try { return (int) MH_vkQueuePresentKHR.invokeExact(need(89), queue, pPresentInfo); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkQueuePresentKHR.invokeExact(need(90), queue, pPresentInfo); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkQueueSubmit(VkQueue queue, uint32_t submitCount, const VkSubmitInfo* pSubmits, VkFence fence)}。 */
     int vkQueueSubmit(long queue, int submitCount, long pSubmits, long fence) {
-        try { return (int) MH_vkQueueSubmit.invokeExact(need(90), queue, submitCount, pSubmits, fence); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkQueueSubmit.invokeExact(need(91), queue, submitCount, pSubmits, fence); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkResetCommandPool(VkDevice device, VkCommandPool commandPool, VkCommandPoolResetFlags flags)}。 */
     int vkResetCommandPool(long device, long commandPool, int flags) {
-        try { return (int) MH_vkResetCommandPool.invokeExact(need(91), device, commandPool, flags); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkResetCommandPool.invokeExact(need(92), device, commandPool, flags); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkResetDescriptorPool(VkDevice device, VkDescriptorPool descriptorPool, VkDescriptorPoolResetFlags flags)}。 */
     int vkResetDescriptorPool(long device, long descriptorPool, int flags) {
-        try { return (int) MH_vkResetDescriptorPool.invokeExact(need(92), device, descriptorPool, flags); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkResetDescriptorPool.invokeExact(need(93), device, descriptorPool, flags); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkResetFences(VkDevice device, uint32_t fenceCount, const VkFence* pFences)}。 */
     int vkResetFences(long device, int fenceCount, long pFences) {
-        try { return (int) MH_vkResetFences.invokeExact(need(93), device, fenceCount, pFences); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkResetFences.invokeExact(need(94), device, fenceCount, pFences); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkUnmapMemory(VkDevice device, VkDeviceMemory memory)}。 */
     void vkUnmapMemory(long device, long memory) {
-        try { MH_vkUnmapMemory.invokeExact(need(94), device, memory); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkUnmapMemory.invokeExact(need(95), device, memory); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkUpdateDescriptorSets(VkDevice device, uint32_t descriptorWriteCount, const VkWriteDescriptorSet* pDescriptorWrites, uint32_t descriptorCopyCount, const VkCopyDescriptorSet* pDescriptorCopies)}。 */
     void vkUpdateDescriptorSets(long device, int descriptorWriteCount, long pDescriptorWrites, int descriptorCopyCount, long pDescriptorCopies) {
-        try { MH_vkUpdateDescriptorSets.invokeExact(need(95), device, descriptorWriteCount, pDescriptorWrites, descriptorCopyCount, pDescriptorCopies); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkUpdateDescriptorSets.invokeExact(need(96), device, descriptorWriteCount, pDescriptorWrites, descriptorCopyCount, pDescriptorCopies); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkWaitForFences(VkDevice device, uint32_t fenceCount, const VkFence* pFences, VkBool32 waitAll, uint64_t timeout)}。 */
     int vkWaitForFences(long device, int fenceCount, long pFences, int waitAll, long timeout) {
-        try { return (int) MH_vkWaitForFences.invokeExact(need(96), device, fenceCount, pFences, waitAll, timeout); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkWaitForFences.invokeExact(need(97), device, fenceCount, pFences, waitAll, timeout); } catch (Throwable t) { throw rethrow(t); }
     }
 }

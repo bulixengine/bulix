@@ -45,6 +45,15 @@ public interface PlatformWindow extends AutoCloseable {
      */
     default void perform(Command command) {}
 
+    /**
+     * 次のフレームを描いてよいか（描く拍。M6j ③）: 前に出した絵がまだ画面に出ていなければ偽（Wayland の {@code wl_surface.frame} の
+     * 知らせを待つ。隠れた窓には知らせが来ないので描かない）。偽の間、主ループは動いている物のフレームを描かずに待つ（大きさの変更と
+     * 描き直しの求めは待たずに描く）。拍を表へ出す呼び出しが合わせる窓の系（垂直同期の {@code SwapBuffers}・CPU の写し）は常に真。
+     */
+    default boolean frameReady() {
+        return true;
+    }
+
     /** 頁から窓への求め。 */
     enum Command { CLOSE, MINIMIZE, MAXIMIZE, RESTORE }
 

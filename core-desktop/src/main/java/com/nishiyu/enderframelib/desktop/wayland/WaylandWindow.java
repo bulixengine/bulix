@@ -21,7 +21,9 @@ import java.util.function.IntFunction;
  * （{@code xdg_toplevel.configure} → {@code xdg_surface.configure} を受けて {@code ack_configure}）・閉じる求め・表示の状態（最大化・
  * 前面か）を窓の口の {@link WindowEvents} へ写す。大きさは面の座標（論理 px。CSS px と同じ）で、画素はそれに整数の倍率
  * （入っている画面の {@code wl_output.scale} の最大か、版 6 の {@code preferred_buffer_scale}）を掛けたもの（{@code set_buffer_scale}）。
- * 描画先は CPU の描画器の画素を {@code wl_shm} で渡す（{@link WaylandShm}）。
+ * 描画先は CPU（{@link WaylandShmTarget}。{@code wl_shm}）・GL（EGL）・Vulkan（{@link WaylandGpuTarget}。M6j ③）で、AUTO は GL を作れなければ
+ * CPU。どれも表へ出す commit に倍率と {@code wl_surface.frame} の求めを載せ（{@link #beforeCommit()}）、その知らせが来るまで次のフレームを
+ * 描かない（{@link #frameReady()}。隠れた窓は描かない）。
  *
  * <p>枠: コンポジタが {@code zxdg_decoration_manager_v1} を持てば、枠つきの窓はコンポジタの枠を、枠なし（{@link WindowSpec#decorated()}
  * が偽）は枠を描かないよう求める。持たないか描けと答えたコンポジタ（GNOME・Weston・WSLg）では、枠つきの窓に自前の枠
@@ -35,6 +37,7 @@ import java.util.function.IntFunction;
  * {@code configure} の状態で届く）。窓の系のスレッドだけが触る。</p>
  */
 final class WaylandWindow implements PlatformWindow {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(WaylandWindow.class);
     private static final String APP_ID = "enderframelib"; // M6a で改める
 
     private final WaylandWindowSystem system;
@@ -44,8 +47,6 @@ final class WaylandWindow implements PlatformWindow {
     private final WindowEvents events;
     private final long surface, xdgSurface, toplevel;
     private long decoration;
-    /** 画素を渡すバッファ（地の色が不透明なら XRGB。枠を付けても透ける所は無い）。 */
-    private WaylandShm shm;
     private PresentTarget target;
     private final List<Long> enteredOutputs = new ArrayList<>();
     private int preferredScale;
@@ -56,15 +57,13 @@ final class WaylandWindow implements PlatformWindow {
     private boolean pendingMaximized, pendingActivated;
     private boolean configured, opened, closed, closeRequested, maximized, activated, serverDecorated;
     private CursorShape pageCursor = CursorShape.DEFAULT, shownCursor;
-    private int[] hiddenPixels;
+    /** 前に出した絵がまだ画面に出ていない（{@code wl_surface.frame} の知らせを待つ）間の求め（無ければ 0）。 */
+    private long frameCallback;
     /** 自前の枠（コンポジタが枠を描かない枠つきの窓だけ。無ければ null）。 */
     private WaylandFrame frame;
     /** コンポジタが使えると答えた操作（{@code wm_capabilities}。来なければ全て）。 */
     private boolean canMinimize = true, canMaximize = true, canMenu = true;
     private boolean presented;
-    /** 最後に描いた中身の画素（描画先の画素の配列。次に描くまで変わらない）。枠だけ変わったときに合成し直す。 */
-    private int[] lastContent;
-    private int lastContentW, lastContentH;
     /** ポインタの居る所（面の外なら null）と面の座標。ボタンを押している間は押した所へ送り続ける（{@code heldPart}）。 */
     private WaylandFrame.Part pointerPart, heldPart;
     private int held;
@@ -84,9 +83,6 @@ final class WaylandWindow implements PlatformWindow {
         this.floatingW = width;
         this.floatingH = height;
         this.scale = globals.maxScale();
-        if (spec.render() == WindowSpec.Render.GPU || spec.render() == WindowSpec.Render.VULKAN) {
-            throw new UnsupportedOperationException("Wayland の窓は今は CPU で描く（GL と Vulkan の描画先は M6j の後の段）: " + spec.render());
-        }
         long s = 0L, xs = 0L, tl = 0L;
         try {
             s = connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
@@ -133,13 +129,26 @@ final class WaylandWindow implements PlatformWindow {
                         });
                 updateFrame();
             }
-            this.shm = new WaylandShm(connection, globals.shm, (spec.clearColor() >>> 24) == 0xFF);
-            this.target = PresentTarget.software(width, height, scale, spec, this::present);
+            this.target = openTarget();
         } catch (RuntimeException e) {
             close();
             throw e;
         }
         opened = true;
+    }
+
+    /** 描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GL を作れなければ CPU。GL・Vulkan と名指しなら作れなければ開かない）。 */
+    private PresentTarget openTarget() {
+        WindowSpec.Render render = spec.render();
+        if (render == WindowSpec.Render.SOFTWARE) return new WaylandShmTarget(this, connection, globals.shm, spec, width, height, scale);
+        if (render == WindowSpec.Render.VULKAN) return WaylandGpuTarget.vulkan(this, connection.display(), spec, width, height, scale);
+        try {
+            return WaylandGpuTarget.gl(this, system.egl(), spec, width, height, scale);
+        } catch (RuntimeException | LinkageError e) {
+            if (render == WindowSpec.Render.GPU) throw e;
+            LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
+            return new WaylandShmTarget(this, connection, globals.shm, spec, width, height, scale);
+        }
     }
 
     // ------------------------------------------------------------------ 出来事
@@ -238,9 +247,11 @@ final class WaylandWindow implements PlatformWindow {
         return frame != null && frame.layout(width, height, scale, maximized, activated, canMinimize, canMaximize);
     }
 
-    /** 中身を描き替えずに、最後の中身の画素と今の枠を合成し直して出す（窓の面に一度画素を渡した後だけ）。 */
+    /** 中身を描き替えずに、最後の中身と今の枠を出し直す（窓の面に一度絵を渡した後だけ。GPU は残っている中身を写し直す）。 */
     private void represent() {
-        if (presented && !closed && lastContent != null) present(lastContent, lastContentW, lastContentH);
+        if (!presented || closed || target == null) return;
+        if (target instanceof WaylandShmTarget shm) shm.represent();
+        else target.present();
     }
 
     /** 入っている画面か求められた倍率が変わったら、画素を作り直させる。 */
@@ -444,36 +455,47 @@ final class WaylandWindow implements PlatformWindow {
 
     // ------------------------------------------------------------------ 描く
 
-    /** 事前乗算の ARGB の画素（{@code width × height}。行は上から）を窓へ出す。 */
-    private void present(int[] argb, int w, int h) {
-        if (closed) return;
-        if (!spec.visible()) {
-            hiddenPixels = argb.clone();
-            return;
-        }
-        lastContent = argb;
-        lastContentW = w;
-        lastContentH = h;
-        if (frame != null) { // 縁と題の棒と中身を窓の面 1 枚に
-            argb = frame.compose(argb, w, h);
-            w = frame.bufferWidth();
-            h = frame.bufferHeight();
-        }
-        long buffer = shm.write(argb, w, h);
+    /** 窓の面に絵を渡すか（見えない窓は渡さない: 渡すと窓が出る）。 */
+    boolean shown() {
+        return spec.visible() && !closed;
+    }
+
+    /** 窓の面の画素の大きさ（中身＋自前の枠の題の棒）。 */
+    int bufferPixelWidth() {
+        return width * scale;
+    }
+
+    int bufferPixelHeight() {
+        return (height + titleHeight()) * scale;
+    }
+
+    /**
+     * 描画先が窓の面へ絵を渡す commit の直前に呼ぶ: 倍率（{@code set_buffer_scale}）と、その絵が画面に出たら知らせる求め
+     * （{@code wl_surface.frame}。知らせが来るまで次のフレームを描かない: {@link #frameReady()}）を同じ commit に載せる。
+     */
+    void beforeCommit() {
         if (appliedScale != scale && connection.version(surface) >= 3) {
             connection.req(surface, WlProtocol.WL_SURFACE_SET_BUFFER_SCALE).i(scale).send();
             appliedScale = scale;
         }
-        connection.req(surface, WlProtocol.WL_SURFACE_ATTACH).o(buffer).i(0).i(0).send();
-        if (connection.version(surface) >= 4) connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE_BUFFER).i(0).i(0).i(w).i(h).send();
-        else connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE).i(0).i(0).i(Integer.MAX_VALUE).i(Integer.MAX_VALUE).send();
-        connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send();
+        if (frameCallback == 0L) {
+            frameCallback = connection.req(surface, WlProtocol.WL_SURFACE_FRAME).n().create(WlProtocol.WL_CALLBACK, 1, (p, op, e) -> {
+                connection.destroyProxy(p);
+                if (frameCallback == p) frameCallback = 0L;
+            });
+        }
         presented = true;
     }
 
-    /** 最後に窓へ出した画素（試験と診断用。見えない窓は出すはずだった画素）。 */
+    /** 前に出した絵が画面に出たか（コンポジタの {@code wl_surface.frame} の知らせ。隠れた窓には来ないので、その間は描かない）。 */
+    @Override
+    public boolean frameReady() {
+        return frameCallback == 0L;
+    }
+
+    /** 最後に窓へ出した画素（試験と診断用。見えない窓は出すはずだった画素。CPU の描画先だけ）。 */
     int[] lastPixels() {
-        return spec.visible() ? (shm == null ? null : shm.lastPixels()) : hiddenPixels;
+        return target instanceof WaylandShmTarget shm ? shm.lastPixels() : null;
     }
 
     /** コンポジタへ渡したバッファの倍率（{@code set_buffer_scale}。試験と診断用）。 */
@@ -481,9 +503,9 @@ final class WaylandWindow implements PlatformWindow {
         return appliedScale;
     }
 
-    /** 最後に窓へ出した画素の幅（試験と診断用）。 */
+    /** 最後に窓へ出した画素の幅（試験と診断用。CPU の描画先だけ）。 */
     int lastWidth() {
-        return shm == null ? 0 : shm.lastWidth();
+        return target instanceof WaylandShmTarget shm ? shm.lastWidth() : 0;
     }
 
     // ------------------------------------------------------------------ 窓の口
@@ -553,7 +575,8 @@ final class WaylandWindow implements PlatformWindow {
             target = null;
             if (frame != null) frame.close();
             frame = null;
-            if (shm != null) shm.close();
+            if (frameCallback != 0L) connection.destroyProxy(frameCallback);
+            frameCallback = 0L;
             if (decoration != 0L) connection.req(decoration, WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_DESTROY).destroy();
             if (toplevel != 0L) connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_DESTROY).destroy();
             if (xdgSurface != 0L) connection.req(xdgSurface, WlProtocol.XDG_SURFACE_DESTROY).destroy();

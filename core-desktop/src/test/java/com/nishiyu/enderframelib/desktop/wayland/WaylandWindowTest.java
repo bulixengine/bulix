@@ -216,14 +216,6 @@ class WaylandWindowTest {
         system.connection().checkError();
     }
 
-    @Test
-    void gpuTargetsAreRefusedUntilTheirStage() {
-        assertThrows(UnsupportedOperationException.class, () -> system.open(spec().render(WindowSpec.Render.GPU), new Recorder()));
-        assertThrows(UnsupportedOperationException.class, () -> system.open(spec().render(WindowSpec.Render.VULKAN), new Recorder()));
-        assertTrue(system.windows().isEmpty());
-        system.connection().roundtrip();
-        system.connection().checkError();
-    }
 
     /** 受け手がするように、窓の今の大きさで描画先を作り直して出す。 */
     private static void draw(WaylandWindow w) {
