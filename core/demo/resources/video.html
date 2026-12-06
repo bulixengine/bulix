@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>動画の再生の操作</title>
+<style>
+  body { margin: 0; font: 14px sans-serif; background: #111827; color: #e5e7eb; }
+  header { height: 48px; padding: 0 24px; display: flex; align-items: center; background: #1f2937; border-bottom: 1px solid #374151; }
+  header h1 { margin: 0; font-size: 17px; font-weight: bold; }
+  header .src { margin-left: auto; font: 12px monospace; color: #9ca3af; }
+  main { padding: 16px 24px; display: flex; gap: 20px; }
+  .stage { width: 800px; }
+  video { display: block; width: 800px; height: 450px; background: #000; object-fit: contain; border-radius: 6px; }
+  #notice { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #7f1d1d; color: #fecaca; font-size: 13px; }
+  #notice.on { display: block; }
+  #bar { position: relative; height: 14px; margin-top: 12px; border-radius: 7px; background: #374151; overflow: hidden; cursor: pointer; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #3b82f6; }
+  #status { margin-top: 8px; display: flex; gap: 16px; font: 14px monospace; }
+  #state { color: #fbbf24; }
+  #state.playing { color: #34d399; }
+  #state.ended { color: #f87171; }
+  .row { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+  .row .label { width: 64px; color: #9ca3af; font-size: 13px; }
+  button { min-width: 72px; height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border: 1px solid #4b5563; border-radius: 6px; background: #374151; color: #f9fafb; font-size: 14px; cursor: pointer; }
+  button:hover { background: #4b5563; }
+  button:active { background: #1f2937; }
+  button.primary { min-width: 120px; background: #2563eb; border-color: #3b82f6; }
+  button.primary:hover { background: #1d4ed8; }
+  button.on { background: #2563eb; border-color: #93c5fd; }
+  aside { flex: 1; min-width: 0; }
+  aside h2 { margin: 0 0 8px; font-size: 14px; color: #9ca3af; }
+  #log { height: 300px; padding: 8px 10px; border-radius: 6px; background: #0b1220; border: 1px solid #374151; font: 12px monospace; line-height: 18px; white-space: pre; overflow: hidden; }
+  .keys { margin-top: 12px; font-size: 12px; line-height: 20px; color: #9ca3af; }
+  .keys code { padding: 1px 5px; border-radius: 3px; background: #374151; color: #e5e7eb; font: 12px monospace; }
+</style>
+</head>
+<body>
+<header><h1>動画の再生の操作（停止・スキップ・倍速）</h1><span class="src" id="srcName"></span></header>
+<main>
+  <div class="stage">
+    <video id="video" src="video/sample.mp4"></video>
+    <div id="notice"></div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="status"><span id="time">--:--.- / --:--.-</span><span id="state">読み込み中</span><span id="rate">1×</span></div>
+    <div class="row">
+      <span class="label">再生</span>
+      <button id="toggle" class="primary">一時停止</button>
+      <button id="stop">停止</button>
+    </div>
+    <div class="row">
+      <span class="label">スキップ</span>
+      <button id="head">先頭</button>
+      <button data-skip="-10">−10 秒</button>
+      <button data-skip="-5">−5 秒</button>
+      <button data-skip="5">+5 秒</button>
+      <button data-skip="10">+10 秒</button>
+      <button id="nearEnd">終わりの 3 秒前</button>
+    </div>
+    <div class="row">
+      <span class="label">倍速</span>
+      <button data-rate="0.25">0.25×</button>
+      <button data-rate="0.5">0.5×</button>
+      <button data-rate="1">1×</button>
+      <button data-rate="1.5">1.5×</button>
+      <button data-rate="2">2×</button>
+      <button data-rate="4">4×</button>
+    </div>
+  </div>
+  <aside>
+    <h2>操作の記録</h2>
+    <div id="log"></div>
+    <div class="keys">
+      <code>Space</code> 再生 / 一時停止　<code>S</code> 停止<br>
+      <code>←</code> <code>→</code> ±5 秒　<code>J</code> <code>L</code> ±10 秒　<code>0</code> 先頭<br>
+      <code>↓</code> <code>↑</code> 倍速を 1 段下げる / 上げる<br>
+      進み具合の帯をクリックするとその位置へ移る
+    </div>
+  </aside>
+</main>
+</body>
+</html>

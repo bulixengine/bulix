@@ -46,3 +46,5 @@ hs_err_pid*.log
 /.gemini/
 /.claude/
 /CLAUDE.md
+# 動画のデモ（:core-desktop:runVideo）の素材は利用者が置く
+/core/demo/resources/video/

@@ -123,6 +123,7 @@ dependencies {
         runEyePause  : ['com.nishiyu.enderframelib.demo.EyePauseApp', 'イージングと動きを止めるボタン（animation-play-state）の実証の頁（論文 PX/27 の目を 2 つ並べる）を窓または PNG に出す', []],
         runScene3d   : ['com.nishiyu.enderframelib.demo.Scene3DApp', '3D デモ（GGX PBR の球の格子と glTF）を窓または PNG（ソフトウェア描画）に出す', []],
         runNoHtmlSite: ['com.nishiyu.enderframelib.demo.NoHtmlSiteApp', 'HTML ファイルも HTML 文字列も使わず React DSL だけで 1 から構築するデモサイトを窓または PNG に出す', []],
+        runVideo     : ['com.nishiyu.enderframelib.demo.VideoApp', '動画の再生の操作（停止・スキップ・倍速）を確かめる頁を窓に出す（動画は core/demo/resources/video/sample.mp4 に置く。-Dvideo.src で替える）', ['video.src']],
 ].each { taskName, spec ->
     tasks.register(taskName, JavaExec) {
         group = 'application'
