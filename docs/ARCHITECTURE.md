@@ -23,7 +23,7 @@ Gradle のモジュールは 6 つ。ルートはプラグインを持たない�
 | `:core-gl` | 21 | OpenGL 3.2 の描画器（`core.paint.gl`）。GL は口 `GlApi` だけで呼び、LWJGL にも FFM にも依らない |
 | `:core-lwjgl` | 21 | `GlApi` の LWJGL 版・GLFW のコンテキストと窓の系・単体ビューア（仮の名前）。MOD と Java 21 の利用者が使う。LWJGL はこのモジュールにだけある |
 | `:core-vulkan` | 25 | Vulkan 1.1 の描画器（`core.paint.vulkan`）。Vulkan のローダを FFM で呼び、呼び出しの部品は Khronos の `vk.xml` から生成する。MOD は使わない |
-| `:core-desktop` | 25 | OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と `gl.xml` から生成した FFM 版の `GlApi`、`--render vulkan` で Vulkan）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない |
+| `:core-desktop` | 25 | OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と `gl.xml` から生成した FFM 版の `GlApi`、`--render vulkan` で Vulkan）・Wayland の窓の系（作っている途中。`wl_shm` に CPU で描く。M6j）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない |
 | `:mod`（`mod/`） | 21 | NeoForge 1.21.1 の MOD。`:core`・`:core-gl`・`:core-lwjgl` を取り込んで MOD の JAR に同梱する。OS のデコーダは JNA で呼ぶ |
 
 `:core` は他のモジュールを `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と
