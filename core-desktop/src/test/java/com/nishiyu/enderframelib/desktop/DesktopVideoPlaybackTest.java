@@ -143,7 +143,7 @@ class DesktopVideoPlaybackTest {
         try {
             TestItem item = video("clip.webm");
             ImageProvider.Image first = awaitNewFrame(web, item, -1);
-            assumeTrue(first != null, "この環境に VP9 のデコーダが無い");
+            assumeTrue(first != null && web.hasAnimation(), "この環境に VP9 のデコーダが無い（「再生できない」の画）");
             controls.entry("clip.webm").setPaused(true);
             web.load(item, 160, 90);
             assertEquals(1, sink.pauses, "ページの一時停止で出口を止める");
