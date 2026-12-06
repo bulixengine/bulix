@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.api.dom.Node;
 import com.nishiyu.enderframelib.api.event.UIEvents;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.StandaloneViewer;
+import com.nishiyu.enderframelib.common.VideoDecoderBridge;
 import com.nishiyu.enderframelib.core.kernel.Clock;
 
 import java.nio.file.Files;
@@ -29,6 +30,8 @@ import java.util.Locale;
  * ./gradlew :core-desktop:runVideo                                  窓で表示
  * ./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm     別の動画
  * </pre>
+ * 復号の口（Java の分離器と OS のデコーダ）は {@code :core-desktop} にあるので、{@code :core} の demo のクラスパスだけで
+ * {@code main} を直に起動する（IDE の実行ボタンなど）と動画は開かない。その場合は頁にそう出す。
  */
 public final class VideoApp {
     private VideoApp() {}
@@ -51,8 +54,12 @@ public final class VideoApp {
         if (!src.equals(video.getAttribute("src"))) video.setAttribute("src", src);
         doc.getElementById("srcName").setTextContent(src);
         Path file = Path.of(PAGE).getParent().resolve(src);
-        if (!Files.isRegularFile(file)) {
-            Element notice = doc.getElementById("notice");
+        Element notice = doc.getElementById("notice");
+        if (!VideoDecoderBridge.installed().supported()) {
+            // 復号の口はデスクトップのモジュール（:core-desktop）が出す。:core の demo だけのクラスパス（IDE の main の実行など）には無い
+            notice.setTextContent("動画の復号の口がクラスパスにありません（./gradlew :core-desktop:runVideo で起動する）");
+            notice.getClassList().add("on");
+        } else if (!Files.isRegularFile(file)) {
             notice.setTextContent("動画が見つかりません: " + file + "（mp4・webm・ogg・mp3 を置いてから開き直す）");
             notice.getClassList().add("on");
         }
