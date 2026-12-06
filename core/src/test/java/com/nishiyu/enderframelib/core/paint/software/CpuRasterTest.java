@@ -160,12 +160,12 @@ class CpuRasterTest {
     }
 
     @Test
-    void blendPixelHasTheExpectedIdentities() {
+    void pixelBlendHasTheExpectedIdentities() {
         int dst = premul(0xFF336699);
-        assertEquals(dst, CpuRaster.blendPixel(BlendMode.MULTIPLY, 0, dst), "src が透明なら dst のまま");
+        assertEquals(dst, PixelBlend.blend(BlendMode.MULTIPLY, 0, dst), "src が透明なら dst のまま");
         int white = 0xFFFFFFFF;
-        assertEquals(dst, CpuRaster.blendPixel(BlendMode.MULTIPLY, white, dst), "不透明な白との乗算は dst のまま");
-        assertEquals(0xFFFFFFFF, CpuRaster.blendPixel(BlendMode.SCREEN, white, dst));
+        assertEquals(dst, PixelBlend.blend(BlendMode.MULTIPLY, white, dst), "不透明な白との乗算は dst のまま");
+        assertEquals(0xFFFFFFFF, PixelBlend.blend(BlendMode.SCREEN, white, dst));
     }
 
     private static int premul(int argb) {

@@ -13,6 +13,7 @@
 # 2026-12-02: M5-8b・M5-10・M5-4 ④ の改善を守るため、fontsize・inherited の上限の比を、3 つのセッションの実測の比（6.23〜6.63・2.68〜2.89）の最大の 1.5 倍（9.9・4.3）へ締めた（手で置く。9.9 は M5-8 の目標）。
 # sibling-list-10000:child（M5-11 で追加）: 兄弟の規則〈+・:first-child・:last-child〉がある 1 万行の 250 行目へ挿入と削除。上限は実測の 2 倍＋3 ms（HEAD〈f1663df2〉との交互 A/B の中央値 680.8 → 23.3 ms）。M5-13 で規則が届く子だけを解き直し、実測の 2 倍＋3 ms へ締めた（HEAD〈d171e5bd〉との交互 A/B の中央値 34.4 → 2.53 ms）。
 # class-list-8000・32000:class2000・class2100（M3f-4 で追加）: 一覧の先頭の N 行の class を書き換えて戻す。1 行は台帳に 2 件なので、2,100 行は以前の定数の境目 4,096 件を超える。台帳のあふれの境目を文書の節の数との比にした後の実測（2,000 行と 2,100 行がほぼ同じ。比にする前は 3.2 万行で 15.2 → 37.1 ms の崖）。上限は実測の 2 倍＋3 ms で、3.2 万行の 2,100 行の上限（5.65）は崖のときの比（6.61）を落とす。
+# heap-pixels（M3g-4 で追加）: 動くページを CPU の描画器で層を保って 120 フレーム描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。上限は手で置く（-Pgate.update は保つ）: animation_test は M3g-3 の 30.4 MB（段ごとに画面の大きさの画素）を落とす 18.0、デモの showcase から backdrop-filter を外した版は M3g-3 の 69.9 MB を落とす 68.0（画素は上限 64 MB の中で、保つ層を 3 → 8 に増やした）。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 3.696 | 4.100
@@ -20,6 +21,8 @@ heap:varied-list-2000:open | 12.264 | 13.500
 heap:large-list-2000:child | 3.717 | 4.100
 heap:varied-list-2000:hover | 12.271 | 13.500
 heap:showcase:text | 1.620 | 4.140
+heap-pixels:animation_test.html:animate | 13.513 | 18.000
+heap-pixels:demo-showcase-nobackdrop:animate | 62.944 | 68.000
 heap-stages:varied-list-2000:open | 9.693 | 10.700
 heap-stages:large-list-2000:open | 3.718 | 4.100
 ab-inc-vs-full:showcase:hover | 0.4545 | 0.7000

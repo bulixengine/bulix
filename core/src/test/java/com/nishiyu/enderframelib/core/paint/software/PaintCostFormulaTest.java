@@ -134,11 +134,11 @@ class PaintCostFormulaTest {
         return out;
     }
 
-    /** filter: blur(σ)（σ は 12 未満の整数）＋背景: 層を作り、ぼかしは描いた範囲を 3σ+1 広げて親へ重ねる。 */
+    /** filter: blur(σ)（σ は 12 未満の整数）＋背景: 層を作り、ぼかしは描いた範囲を 3σ 広げて親へ重ねる（M3g-4 ②。以前は余白の 1 を足した）。 */
     static Map<Unit, Long> blur(int w, int h, int sigma) {
         Map<Unit, Long> out = fill(w, h, 0);
         out.put(Unit.FILTER, (long) (w + 2) * (h + 2));
-        out.put(Unit.LAYER, (long) (w + 4 + 6 * sigma) * (h + 4 + 6 * sigma));
+        out.put(Unit.LAYER, (long) (w + 2 + 6 * sigma) * (h + 2 + 6 * sigma));
         return out;
     }
 

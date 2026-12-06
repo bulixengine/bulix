@@ -94,13 +94,21 @@ public final class LayoutTaskPool {
      * 直列に実行する。件数のしきい値は設けない（呼び出し側が「並列にする価値がある」と判断済みの仕事用。ソフトウェア描画のタイル）。
      */
     public static void forEachIndex(int count, IntConsumer task) {
+        forEachIndex(count, Integer.MAX_VALUE, task);
+    }
+
+    /**
+     * {@link #forEachIndex(int, IntConsumer)} と同じだが、呼び出し側のスレッドを含めて {@code maxThreads} 本までで分け合う（起こすワーカーを
+     * {@code maxThreads − 1} 本に絞る。帯域で頭打ちになる画素の塗りが、使わないワーカーを起こして待ちを空回りさせない。M3g-4 ④）。
+     */
+    public static void forEachIndex(int count, int maxThreads, IntConsumer task) {
         if (count <= 0) return;
         ForkJoinPool p = pool();
-        if (count == 1 || p.getParallelism() <= 1 || inWorker()) {
+        if (count == 1 || p.getParallelism() <= 1 || maxThreads <= 1 || inWorker()) {
             for (int i = 0; i < count; i++) task.accept(i);
             return;
         }
-        runShared(p, count, task);
+        runShared(p, count, Math.min(p.getParallelism(), maxThreads - 1), task);
     }
 
     /** 呼び出したスレッドの文脈（面）を捕まえて、ワーカーでその文脈の中で仕事を実行する包みを返す口。global なら null（包まない）。 */
@@ -176,12 +184,12 @@ public final class LayoutTaskPool {
      * で、呼び出し側（ホストの描画スレッド）は区間の間ずっと待つだけだった（B11: ワーカー 4 本の varied-2000 `fontsize` で
      * main の標本の 7 割が待ち）。結果は誰がどの番号を実行しても同じ（番号ごとに独立な仕事だけを渡すこと）。
      */
-    private static void runShared(ForkJoinPool p, int chunks, IntConsumer chunkBody) {
+    private static void runShared(ForkJoinPool p, int chunks, int maxHelpers, IntConsumer chunkBody) {
         PARALLEL_DISPATCHES.incrementAndGet();
         // 呼び出したスレッドの面の文脈をここで捕まえてワーカーへ引き継ぐ（A13。ワーカーが global を見て面の置換要素・書体・解析の上限を
         // 取り違えない）
         SharedRun run = new SharedRun(chunks, scopeCapture.capture(), chunkBody, Thread.currentThread());
-        int helpers = Math.min(p.getParallelism(), chunks - 1);
+        int helpers = Math.min(maxHelpers, chunks - 1);
         for (int i = 0; i < helpers; i++) p.execute(run);
         boolean[] flag = CALLER_IN_TASK.get();
         flag[0] = true;

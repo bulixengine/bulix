@@ -25,7 +25,7 @@ public class LayerFxBlurTest {
         Pixmap pm = new Pixmap(400, 300);
         for (int y = 140; y < 160; y++) for (int x = 190; x < 210; x++) pm.pixels()[y * 400 + x] = 0xFFFFFFFF;
         long before = alphaSum(pm, new int[]{0, 0, 400, 300});
-        int[] region = LayerFx.filter(pm, new int[]{190, 140, 210, 160}, List.of(FilterOp.blur(20f)), IDENTITY);
+        int[] region = LayerFx.filter(pm, new int[]{190, 140, 210, 160}, List.of(FilterOp.blur(20f)), IDENTITY, new FilterScratch());
         long after = alphaSum(pm, region);
         assertEquals(before, after, before * 0.02, "質量が保たれる");
         int c = pm.pixels()[150 * 400 + 200] >>> 24;
@@ -41,7 +41,7 @@ public class LayerFxBlurTest {
         Pixmap pm = new Pixmap(1280, 800);
         java.util.Arrays.fill(pm.pixels(), 0xFF3366FF);
         long t0 = System.nanoTime();
-        LayerFx.filter(pm, new int[]{0, 0, 1280, 800}, List.of(FilterOp.blur(90f)), IDENTITY);
+        LayerFx.filter(pm, new int[]{0, 0, 1280, 800}, List.of(FilterOp.blur(90f)), IDENTITY, new FilterScratch());
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertTrue(ms < 2000, "画面全体の blur(90px) が " + ms + "ms");
     }

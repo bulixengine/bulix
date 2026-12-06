@@ -33,6 +33,10 @@ final class PixmapPool {
         idle.addFirst(p);
     }
 
+    int width() { return width; }
+
+    int height() { return height; }
+
     /** 空き（返却済み）の枚数。 */
     int idleCount() { return idle.size(); }
 

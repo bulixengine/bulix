@@ -11,6 +11,9 @@ abstract class Op {
     /** 書く範囲（描画先の画素。x1・y1 は含まない）。 */
     int x0, y0, x1, y1;
 
+    /** 記録を終えた命令の、画素を書く前の下ごしらえ（{@link TileQueue} が実行の前に呼び出しスレッドで 1 度呼ぶ。既定は何もしない）。 */
+    void seal() {}
+
     /** 範囲 {@code [ax0,ax1) × [ay0,ay1)}（この命令の範囲に収まる）の画素を書く。 */
     abstract void run(int ax0, int ay0, int ax1, int ay1, Scratch s);
 }

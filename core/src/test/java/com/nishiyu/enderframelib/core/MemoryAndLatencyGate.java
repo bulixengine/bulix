@@ -67,6 +67,18 @@ public final class MemoryAndLatencyGate {
     };
 
     /**
+     * M3g-4 のゲート（計画書 §3.5d）: 動くページを CPU の描画器で層を保って描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。
+     * 900×600 ではなくゲートの画面（800×600）。{@code demo-showcase-nobackdrop} はデモの showcase から {@code backdrop-filter} を外した版（あると
+     * 層を保たない）。
+     */
+    static final String[][] HEAP_PIXEL_RUNS = {
+            {"animation_test.html", "animate"},
+            {"demo-showcase-nobackdrop", "animate"},
+    };
+    /** {@link #HEAP_PIXEL_RUNS} の描くフレームの数（16 ms ずつ時刻を進める）。 */
+    private static final int PIXEL_FRAMES = 120;
+
+    /**
      * M5-4 のゲート（計画書 §3.7・§4.1）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（{@code V3HeapBreakdownMain} と同じ段の外し方）。
      * 上限は手で置く（M5-4 ②③ を見送った後の実測の 1.1 倍。{@code -Pgate.update} は基準の表の上限を保つ）。
      */
@@ -157,6 +169,9 @@ public final class MemoryAndLatencyGate {
         return switch (doc) {
             case "showcase" -> readFixture("showcase.html");
             case "voidwave.html" -> readFixture("voidwave.html");
+            case "animation_test.html" -> readFixture("animation_test.html");
+            case "demo-showcase-nobackdrop" -> Files.readString(Path.of("core/demo/resources/showcase.html"), StandardCharsets.UTF_8).replace("\r\n", "\n")
+                    .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
             case "glyph-text" -> glyphText();
             default -> {
                 if (doc.startsWith("large-list-")) yield largeList(Integer.parseInt(doc.substring("large-list-".length())));
@@ -459,6 +474,31 @@ public final class MemoryAndLatencyGate {
         System.out.printf(Locale.ROOT, "HEAP scenario=%s:%s mb=%.3f%n", doc, scenario, mb);
     }
 
+    /** {@link #HEAP_PIXEL_RUNS} の子: CPU の描画器（層を保つ）で時刻を進めて描いた後の、文書・ビュー・描画器の保持ヒープ。 */
+    private static void runChildHeapPixels(String doc) throws IOException {
+        holdClasspathJars();
+        try (StandaloneHost warm = new StandaloneHost(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
+            warm.frame(1000, new NullBackend(), true);
+        }
+        long before = usedBytesAfterGc();
+        String html = loadHtml(doc);
+        var backend = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
+        StandaloneHost view = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK);
+        var clock = new com.nishiyu.enderframelib.core.kernel.Clock.Manual(5_000_000_000L);
+        view.clock(clock);
+        long now = 5000;
+        for (int i = 0; i < PIXEL_FRAMES; i++) {
+            clock.advanceMillis(16);
+            view.frame(now += 16, backend, true);
+        }
+        long after = usedBytesAfterGc();
+        double mb = Math.max(0.0, (after - before) / 1048576.0);
+        if (view.root() == null) throw new IllegalStateException("root null");
+        view.close();
+        backend.close();
+        System.out.printf(Locale.ROOT, "HEAPPIXELS scenario=%s:animate mb=%.3f%n", doc, mb);
+    }
+
     private static void runChildLatency(String doc, String scenario, String mode, int warmup, int frames) throws IOException {
         // 基準の仕事は場面の前に、まだ何も持たない JVM で測る（場面の後だと、重い文書の残したヒープの形が基準を 1〜2 割ずらした。決定 T）。
         // エンジンの型も JDK の共有の呼び出し口も使わないので、場面の側の JIT の型の記録を汚さない
@@ -584,6 +624,17 @@ public final class MemoryAndLatencyGate {
         throw new IllegalStateException("HEAP 出力不正: " + line);
     }
 
+    private static double spawnHeapPixels(String cp, String doc) throws IOException, InterruptedException {
+        List<String> cmd = List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                "-Denderframe.threads=1", "-Xmx1g", "-cp", cp, MemoryAndLatencyGate.class.getName(),
+                "child", "heappixels", doc);
+        String line = runChildAndFind(cmd, "HEAPPIXELS ");
+        for (String tok : line.split("\\s+")) {
+            if (tok.startsWith("mb=")) return Double.parseDouble(tok.substring(3));
+        }
+        throw new IllegalStateException("HEAPPIXELS 出力不正: " + line);
+    }
+
     private static double spawnHeapStages(String cp, String doc, String scenario) throws IOException, InterruptedException {
         List<String> cmd = List.of(javaBin(), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
                 "-Denderframe.threads=1", "-Xmx1g", "-cp", cp, MemoryAndLatencyGate.class.getName(),
@@ -648,6 +699,7 @@ public final class MemoryAndLatencyGate {
         com.nishiyu.enderframelib.core.MeasureEntry.applyWorkerThreads(); // -Denderframe.threads（エンジンの本体は読まない。M3b-4.31）
         if (args.length > 0 && args[0].equals("child")) {
             if (args[1].equals("heap")) runChildHeap(args[2], args[3]);
+            else if (args[1].equals("heappixels")) runChildHeapPixels(args[2]);
             else if (args[1].equals("heapstages")) {
                 holdClasspathJars();
                 double mb = com.nishiyu.enderframelib.common.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
@@ -670,6 +722,15 @@ public final class MemoryAndLatencyGate {
             if (!only.isEmpty() && !key.contains(only)) continue;
             double mb = spawnHeap(cp, r[0], r[1]);
             heapMeasured.put(key, mb);
+            System.out.printf(Locale.ROOT, "GATE %-34s %.3f MB%n", key, mb);
+        }
+
+        Map<String, Double> pixelsMeasured = new LinkedHashMap<>();
+        for (String[] r : HEAP_PIXEL_RUNS) { // 保つ層の画素（M3g-4）。上限は手で置く（-Pgate.update は上限を保つ）
+            String key = "heap-pixels:" + r[0] + ":" + r[1];
+            if (!only.isEmpty() && !key.contains(only)) continue;
+            double mb = spawnHeapPixels(cp, r[0]);
+            pixelsMeasured.put(key, mb);
             System.out.printf(Locale.ROOT, "GATE %-34s %.3f MB%n", key, mb);
         }
 
@@ -741,6 +802,11 @@ public final class MemoryAndLatencyGate {
                 sb.append(String.format(Locale.ROOT, "%s | %.3f | %.3f%n", e.getKey(), e.getValue(), ceil));
             }
             Map<String, BaselineEntry> old = readBaseline(BASELINE);
+            for (var e : pixelsMeasured.entrySet()) { // 上限は手で置いた値を保つ（無い行だけ実測の 1.25 倍 + 2 MB）
+                BaselineEntry prev = old.get(e.getKey());
+                double ceil = prev != null ? prev.maxAllowed() : e.getValue() * (1.0 + DEFAULT_HEAP_SLACK_PCT) + DEFAULT_HEAP_SLACK_MB;
+                sb.append(String.format(Locale.ROOT, "%s | %.3f | %.3f%n", e.getKey(), e.getValue(), ceil));
+            }
             for (var e : stagesMeasured.entrySet()) { // 上限は手で置いた値を保つ（無い行だけ実測の 1.1 倍）
                 BaselineEntry prev = old.get(e.getKey());
                 double ceil = prev != null ? prev.maxAllowed() : Math.ceil(e.getValue() * 11.0) / 10.0;
@@ -763,6 +829,7 @@ public final class MemoryAndLatencyGate {
         Map<String, BaselineEntry> baseline = readBaseline(BASELINE);
         List<String> failures = new ArrayList<>(checkHeap(heapMeasured, baseline));
         failures.addAll(checkHeap(stagesMeasured, baseline));
+        failures.addAll(checkHeap(pixelsMeasured, baseline));
         for (var e : abCur.entrySet()) {
             BaselineEntry b = baseline.get(e.getKey());
             double limit = b != null ? b.maxAllowed() : abMaxRatio.get(e.getKey());

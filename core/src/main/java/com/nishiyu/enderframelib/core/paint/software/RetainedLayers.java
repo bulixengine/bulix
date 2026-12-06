@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -32,8 +31,9 @@ import java.util.Objects;
  */
 final class RetainedLayers {
     /**
-     * 保つ層と段の画素のバイトの上限（決定 CK ④。M3g-3 の計測で決めた初めの値）: 段は画面と同じ大きさ（保つ層ごとに 1 枚。初めて描くときに
-     * 確保するが、上限は描く前に値で決めるので全部を数える）、層は包含矩形 × 倍率 × 画素の比（フィルターがあればかけた写しの分も）。
+     * 保つ層と段の画素のバイトの上限（決定 CK ④。M3g-3 の計測で決めた初めの値。M3g-4 で実際に持つ形で数える）: 段へ描く作業用の画素 1 枚と、
+     * 段ごとに画面の大きさ（段の画素は描いた範囲の大きさだが、描く前に値で決めるので画面で抑える）、層ごとに包含矩形 × 倍率 × 画素の比（画素は
+     * 画面に見える窓だけだが、窓は姿勢で変わるので包含矩形で抑える。フィルターは同じ画素にかけるので写しは無い）。
      */
     static final long MAX_BYTES = 64L << 20;
 
@@ -44,9 +44,10 @@ final class RetainedLayers {
         int w, h;
         final DamageRegion damage = new DamageRegion();
         boolean partial, dirty;
-        /** 層自身のフィルターをかけた画素（フィルターが無ければ null）。 */
-        Pixmap filtered;
-        /** 大きさが変わって外した 1 つ前の画素（補間が始まり直して大きさが 2 つの値を行き来するとき、確保し直さずに戻す）。 */
+        /**
+         * 倍率が変わって外した 1 つ前の画素（補間が始まり直して倍率が 2 つの値を行き来するとき、確保し直さずに戻す）。持っている画素の
+         * バイトが {@link #MAX_BYTES} に収まる間だけ持つ。
+         */
         CpuRaster previous;
         boolean present, prevPresent;
         Matrix2D toScreen, prevToScreen;
@@ -62,7 +63,8 @@ final class RetainedLayers {
     /** 描画器の画面の範囲（保つ層の無いフレームの描き直す範囲。走査の後に戻す）。 */
     private final DamageRegion screenDamage;
     private final DamageRegion rootDamage = new DamageRegion();
-    private final ArrayList<CpuRaster> segments = new ArrayList<>();
+    /** 段の画素（描いた範囲の大きさ。段へは作業用の画素 1 枚に描く。M3g-4）。 */
+    private final RetainedSegments segments;
     private final ScissorSet region = new ScissorSet();
     private Surface[] layers = new Surface[0];
     private Layerization.Shape shape;
@@ -80,12 +82,15 @@ final class RetainedLayers {
     private final float[] repaint = new float[4];
     /** 層を保つか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#retainLayers}）。 */
     boolean enabled = true;
+    /** 保つ層を画面に見える窓だけ画素にするか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#layerWindows}）。 */
+    boolean windows = true;
 
     RetainedLayers(SceneRasterizer r) {
         this.r = r;
         this.w = r.screen.width();
         this.h = r.screen.height();
         this.screenDamage = r.damage;
+        this.segments = new RetainedSegments(w, h, r.screen.pool(), r.screen.filterScratch()); // 作業用の画素は画面と分け合う
     }
 
     /**
@@ -94,7 +99,7 @@ final class RetainedLayers {
      */
     Layerization afford(Layerization wanted) {
         if (wanted.isEmpty() || !enabled) return Layerization.NONE;
-        long screen = 4L * w * h, used = screen; // 初めの段
+        long screen = 4L * w * h, used = 2 * screen; // 作業用の画素と初めの段
         float dpr = r.dpr;
         int n = 0;
         for (; n < wanted.size(); n++) {
@@ -103,8 +108,7 @@ final class RetainedLayers {
             float k = wanted.scale(i) * dpr;
             long lw = Math.min(WALK_MAX_PX, (long) Math.ceil((l.boundsMaxX - l.boundsMinX) * k) + 4);
             long lh = Math.min(WALK_MAX_PX, (long) Math.ceil((l.boundsMaxY - l.boundsMinY) * k) + 4);
-            boolean filters = l.effects != null && !l.effects.filters().isEmpty();
-            long cost = screen + 4L * lw * lh * (filters ? 2 : 1);
+            long cost = screen + 4L * lw * lh;
             if (used + cost > MAX_BYTES) break;
             used += cost;
         }
@@ -113,6 +117,9 @@ final class RetainedLayers {
 
     /** 層の画素の 1 辺の上限（走査器の {@code WalkPoses.MAX_PX} と同じ）。 */
     private static final int WALK_MAX_PX = 8192;
+
+    /** 保つ層の窓を決める合成の先（画面）の大きさ（{@code Painter#compositeSize}。窓を絞らない切り替えなら null）。 */
+    int[] compositeSize() { return windows ? new int[]{w, h} : null; }
 
     /** このフレームが層を保っているか（{@link #begin} から {@link #end} まで）。 */
     boolean active() { return active; }
@@ -153,15 +160,7 @@ final class RetainedLayers {
             }
             rootDamage.seal();
         }
-        for (CpuRaster s : segments) {
-            if (!s.isRootAllocated()) continue;
-            if (full) {
-                Arrays.fill(s.root().pixels(), 0);
-                s.dirty().reset(); // 描いた範囲（重ねるときに段を読む範囲）も空から数え直す
-            } else if (!rootDamage.isEmpty()) {
-                s.clearTiles(rootDamage, 0);
-            }
-        }
+        segments.begin(full, rootDamage); // 全面なら段の範囲を描いた範囲から数え直す。差分なら範囲のタイルを消す
         int[] t = prevOrder;
         prevOrder = order;
         order = t;
@@ -172,6 +171,22 @@ final class RetainedLayers {
         useRoot();
         return true;
     }
+
+    /**
+     * 持っている画素のバイト（段と作業用の画素・層の画素と戻す画素。作業用のプールは画面と分け合うので数えない。M3g-4 ④。計測と上限）。
+     */
+    long heldBytes() {
+        long n = segments.bytes();
+        for (Surface l : layers) {
+            if (l == null) continue;
+            if (l.raster != null && l.raster.isRootAllocated()) n += 4L * l.w * l.h;
+            if (l.previous != null && l.previous.isRootAllocated()) n += 4L * l.previous.width() * l.previous.height();
+        }
+        return n;
+    }
+
+    /** 段の画素（試験）。 */
+    RetainedSegments segments() { return segments; }
 
     /** 走査がたどる範囲（{@code Painter#repaintBounds}）: 全面なら null、根の段の範囲が空ならどこでもない所（動く層の中身だけをたどる）。 */
     float[] repaintBounds() {
@@ -205,20 +220,24 @@ final class RetainedLayers {
         boolean rebuild = l.raster == null || l.w != lw || l.h != lh || !local.equals(l.local);
         if (rebuild) {
             CpuRaster back = l.previous != null && l.previous.width() == lw && l.previous.height() == lh ? l.previous : null;
-            if (l.raster != null && (l.w != lw || l.h != lh)) l.previous = l.raster;
+            // 倍率が変わって大きさが変わったときだけ前の画素を戻す候補に残す（窓が動いて大きさが変わったなら、前の大きさへ戻ることは少ない）
+            boolean rescaled = l.local != null && (l.local.a() != local.a() || l.local.d() != local.d());
+            if (l.raster != null && (l.w != lw || l.h != lh)) l.previous = rescaled ? l.raster : null;
             else if (back != null) l.previous = null;
-            l.raster = back != null ? back : l.raster != null && l.w == lw && l.h == lh ? l.raster : new CpuRaster(lw, lh);
+            l.raster = back != null ? back : l.raster != null && l.w == lw && l.h == lh ? l.raster : new CpuRaster(lw, lh, r.screen.filterScratch());
             l.w = lw;
             l.h = lh;
             l.local = local;
-            l.filtered = null;
+            if (l.previous != null && heldBytes() > MAX_BYTES) l.previous = null; // 戻す画素は上限に収まる間だけ
         }
         SceneDamage.Rects d = damage.of(i);
+        // 層自身のフィルターは画素にその場でかけて持つ（かける前の画素を持たない）ので、中身が少しでも変われば全部を描き直す
+        boolean filters = anchor.layer() != null && !anchor.layer().filters().isEmpty();
         if (keepLayers && !rebuild) { // 並びが変わった描き直し: 層の中身は 1 度目の走査で描いた（何も描かない）
             l.damage.reset(lw, lh);
             l.damage.seal();
             l.partial = true;
-        } else if (layersFull || rebuild || d.full()) {
+        } else if (layersFull || rebuild || d.full() || (filters && d.size() > 0)) {
             if (l.raster.isRootAllocated()) Arrays.fill(l.raster.root().pixels(), 0);
             l.partial = false;
             l.dirty = true;
@@ -266,10 +285,12 @@ final class RetainedLayers {
             reordered = true;
             return false;
         }
+        segments.close();
         for (Surface l : layers) {
-            if (l == null || !l.present || !l.dirty) continue;
-            boolean filters = l.spec != null && !l.spec.filters().isEmpty();
-            l.filtered = filters && l.raster.isRootAllocated() ? filtered(l) : null;
+            if (l == null || !l.present || !l.dirty || l.spec == null || l.spec.filters().isEmpty() || !l.raster.isRootAllocated()) continue;
+            // 層自身のフィルターを局所の座標で 1 度だけ、層の画素へその場でかける（倍率は局所の姿勢から。描き直したのは層の全部）
+            LayerFx.filter(l.raster.root(), new int[]{0, 0, l.w, l.h}, l.spec.filters(), new double[]{l.local.a(), l.local.b(), l.local.c(), l.local.d()},
+                    l.raster.filterScratch());
         }
         region.reset(w, h);
         if (full) {
@@ -300,14 +321,15 @@ final class RetainedLayers {
             l.prevBounds = l.bounds;
             l.dirty = false;
         }
-        while (segments.size() > seg + 1) segments.remove(segments.size() - 1); // 使わなくなった段の画素を放す
+        segments.finish(seg + 1); // 使わなくなった段の画素を放す
         return true;
     }
 
     /** フレームの終わり（例外でも）: 描く先を画面へ戻す。描き終えていなければ画素は不定なので次は全面。 */
     void end(boolean done) {
         if (!active) return;
-        for (CpuRaster s : segments) s.endFrame();
+        segments.work.endFrame();
+        if (!done) segments.abandon();
         for (Surface l : layers) if (l != null && l.raster != null) l.raster.endFrame();
         use(r.screen, screenDamage, false, false);
         active = false;
@@ -327,28 +349,16 @@ final class RetainedLayers {
             int x0 = region.x0(k), y0 = region.y0(k), x1 = region.x1(k), y1 = region.y1(k);
             for (int y = y0; y < y1; y++) Arrays.fill(px, y * w + x0, y * w + x1, clearColor);
             for (int e = 0; e <= orderN; e++) {
-                int[] sb = e < segments.size() && segments.get(e).isRootAllocated() ? segments.get(e).dirtyBounds() : null; // 段が描いた範囲だけ
-                if (sb != null) {
-                    LayerComposite.segment(segments.get(e).root(), screen, Math.max(x0, sb[0]), Math.max(y0, sb[1]), Math.min(x1, sb[2]), Math.min(y1, sb[3]));
-                }
+                segments.composite(e, screen, x0, y0, x1, y1); // 段が描いた範囲だけ
                 if (e == orderN) break;
                 Surface l = layers[order[e]];
                 if (l == null || !l.present || !l.raster.isRootAllocated()) continue;
                 int[] b = l.bounds;
                 int cx0 = Math.max(x0, b[0]), cy0 = Math.max(y0, b[1]), cx1 = Math.min(x1, b[2]), cy1 = Math.min(y1, b[3]);
-                LayerComposite.layer(l.filtered != null ? l.filtered : l.raster.root(), l.toScreen, l.opacity,
+                LayerComposite.layer(l.raster.root(), l.toScreen, l.opacity,
                         l.spec != null ? l.spec.blend() : null, l.clip, screen, cx0, cy0, cx1, cy1);
             }
         }
-    }
-
-    /** 層の画素に層自身のフィルターを局所の座標でかけた写し（倍率は局所の姿勢から）。 */
-    private static Pixmap filtered(Surface l) {
-        Pixmap src = l.raster.root();
-        Pixmap out = l.filtered != null && l.filtered.width() == l.w && l.filtered.height() == l.h ? l.filtered : new Pixmap(l.w, l.h);
-        System.arraycopy(src.pixels(), 0, out.pixels(), 0, src.pixels().length);
-        LayerFx.filter(out, new int[]{0, 0, l.w, l.h}, l.spec.filters(), new double[]{l.local.a(), l.local.b(), l.local.c(), l.local.d()});
-        return out;
     }
 
     /** 層の画素 {@code lw × lh} を {@code toScreen} で写した画面の範囲（クリップと画面で切る。縁に 1 画素。{@code out} に入れて返す。空なら null）。 */
@@ -374,8 +384,7 @@ final class RetainedLayers {
 
     /** 描く先を今の根の段にする（段の画素は初めて描くときに確保する）。 */
     private void useRoot() {
-        while (segments.size() <= seg) segments.add(new CpuRaster(w, h));
-        use(segments.get(seg), rootDamage, !full, false);
+        use(segments.open(seg), rootDamage, !full, false);
     }
 
     private void use(CpuRaster target, DamageRegion clamp, boolean partial, boolean local) {
@@ -402,7 +411,7 @@ final class RetainedLayers {
 
     /** 画素を全て捨てる（層を保たなくなった・描き終えなかった）。次に保つフレームは全面。 */
     private void drop() {
-        segments.clear();
+        segments.drop();
         layers = new Surface[0];
         shape = null;
         orderN = 0;

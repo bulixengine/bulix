@@ -420,6 +420,10 @@ class ArchitectureHealthTest {
         // M3g-3: CPU の描画器の保つ層（層ごとの範囲・保つ層と段の画素・合成の画素の処理）
         out.add(main + "core/paint/LayerDamage.java");
         for (String c : List.of("RetainedLayers", "LayerComposite")) out.add(main + "core/paint/software/" + c + ".java");
+        // M3g の保持ヒープの第一段（再編の前の旧 M3g-4）: 段の画素を描いた範囲の大きさで持つ部品（作業用の画素 1 枚に描いて移す）
+        out.add(main + "core/paint/software/RetainedSegments.java");
+        // M3g-4（決定 CO）: 確保しない整数の混合・作業用の画素を使い回すぼかし（大きな σ は縮めた格子）・多段の勾配を束ねた表
+        for (String c : List.of("PixelBlend", "Blur", "FilterScratch", "GradientRamp")) out.add(main + "core/paint/software/" + c + ".java");
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
         out.add(main + "core/paint/model/ScissorSet.java");

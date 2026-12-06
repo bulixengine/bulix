@@ -7,36 +7,21 @@ import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
+import com.nishiyu.enderframelib.core.paint.software.FilterScratch.Plane;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 層（{@link Pixmap}）に {@code filter} と {@code mask} を掛ける CPU 版。GPU 版（{@code GlRenderBackend} の層の合成）と
- * 同じ式・同じ段の分け方で、ぼかしは「標本の間隔 {@code max(1, σ/12)}・片側 {@code min(40, ceil(3σ/間隔))} 点」の
- * 正規分布の重み（間は線形補間、描画先の縁は端の画素を伸ばす）。
+ * 層（{@link Pixmap}）に {@code filter} と {@code mask} を掛ける CPU 版。フィルターは事前乗算の ARGB の整数のまま、層の画素にその場で順にかける
+ * （色の行列と不透明度は画素ごと、ぼかしは {@link Blur}、影はぼかした形を {@link FilterScratch} の作業用の面に持って重ねる）。作業用の面は
+ * 描画器が 1 つ持って使い回し、かけるたびに確保しない（M3g-4 ②。以前は浮動小数点の作業面を段ごとに作った）。
  *
- * <p>画素は事前乗算の ARGB。色の行列は、アルファで割った（ストレートな）色に掛ける。
+ * <p>画素は事前乗算の ARGB。色の行列は、アルファで割った（ストレートな）色に掛ける。層の画素は、フィルターをかける範囲の外が透明であること
+ * （描いた範囲 {@code region} の外を読まない）。</p>
  */
 final class LayerFx {
     private LayerFx() {}
-
-    /** 領域 {@code {x0, y0, x1, y1}}（x1・y1 は含まない）に、浮動小数点の事前乗算 RGBA（a, r, g, b の順）を持つ作業面。 */
-    private static final class Buf {
-        final int x0, y0, x1, y1;
-        final float[] d;
-
-        Buf(int x0, int y0, int x1, int y1) {
-            this.x0 = x0;
-            this.y0 = y0;
-            this.x1 = x1;
-            this.y1 = y1;
-            this.d = new float[Math.max(0, (x1 - x0) * (y1 - y0)) * 4];
-        }
-
-        int w() {
-            return x1 - x0;
-        }
-    }
 
     private enum Kind { COLOR, BLUR, DROP }
 
@@ -90,269 +75,118 @@ final class LayerFx {
      * {@code region} の範囲に描いた層 {@code pm} へ {@code ops} を順に掛け、結果を層に書き戻す。
      * ぼかしや影で広がった領域を返す（描画先の外へは出ない）。{@code map} は錨の姿勢の線形部 {@code {a, b, c, d}}。
      */
-    static int[] filter(Pixmap pm, int[] region, List<FilterOp> ops, double[] map) {
+    static int[] filter(Pixmap pm, int[] region, List<FilterOp> ops, double[] map, FilterScratch fs) {
         int w = pm.width(), h = pm.height();
-        Buf cur = new Buf(Math.max(0, region[0]), Math.max(0, region[1]), Math.min(w, region[2]), Math.min(h, region[3]));
-        int[] px = pm.pixels();
-        final Buf in0 = cur;
-        Rows.forEach(in0.y0, in0.y1, (long) in0.w() * (in0.y1 - in0.y0), (ya, yb) -> {
-            for (int y = ya; y < yb; y++) {
-                for (int x = in0.x0; x < in0.x1; x++) unpack(px[y * w + x], in0.d, ((y - in0.y0) * in0.w() + (x - in0.x0)) * 4);
-            }
-        });
+        Plane cur = fs.target.on(pm.pixels(), w, 0, 0, w, h)
+                .rect(Math.max(0, region[0]), Math.max(0, region[1]), Math.min(w, region[2]), Math.min(h, region[3]));
         for (Stage st : stages(ops)) {
+            if (cur.isEmpty()) break;
             switch (st.kind) {
                 case COLOR -> color(cur, st);
-                case BLUR -> cur = blur(cur, st.sigma, map, w, h);
-                case DROP -> cur = drop(cur, st, map, w, h);
+                case BLUR -> {
+                    float sx = st.sigma * (float) Math.hypot(map[0], map[1]), sy = st.sigma * (float) Math.hypot(map[2], map[3]);
+                    if (sx >= 0.05f || sy >= 0.05f) Blur.blur(cur, sx, sy, fs, cur);
+                }
+                case DROP -> drop(cur, st, map, fs);
             }
         }
-        // 領域が広がったぶんも含めて書き戻す
-        final Buf outB = cur;
-        Rows.forEach(outB.y0, outB.y1, (long) outB.w() * (outB.y1 - outB.y0), (ya, yb) -> {
-            for (int y = ya; y < yb; y++) {
-                for (int x = outB.x0; x < outB.x1; x++) px[y * w + x] = pack(outB.d, ((y - outB.y0) * outB.w() + (x - outB.x0)) * 4);
-            }
-        });
         return new int[]{cur.x0, cur.y0, cur.x1, cur.y1};
-    }
-
-    private static void unpack(int c, float[] d, int i) {
-        d[i] = (c >>> 24) / 255f;
-        d[i + 1] = ((c >> 16) & 0xFF) / 255f;
-        d[i + 2] = ((c >> 8) & 0xFF) / 255f;
-        d[i + 3] = (c & 0xFF) / 255f;
-    }
-
-    private static int pack(float[] d, int i) {
-        int a = clamp255(d[i]);
-        return (a << 24) | (Math.min(a, clamp255(d[i + 1])) << 16) | (Math.min(a, clamp255(d[i + 2])) << 8) | Math.min(a, clamp255(d[i + 3]));
     }
 
     private static int clamp255(float v) {
         return v <= 0f ? 0 : v >= 1f ? 255 : Math.round(v * 255f);
     }
 
-    private static void color(Buf b, Stage st) {
-        float[] m = st.matrix;
-        for (int i = 0; i < b.d.length; i += 4) {
-            float a = b.d[i];
-            if (a <= 0f) continue;
-            if (m != null) {
-                float r = b.d[i + 1] / a, g = b.d[i + 2] / a, bl = b.d[i + 3] / a;
-                float nr = clamp01(m[0] * r + m[1] * g + m[2] * bl + m[3]);
-                float ng = clamp01(m[4] * r + m[5] * g + m[6] * bl + m[7]);
-                float nb = clamp01(m[8] * r + m[9] * g + m[10] * bl + m[11]);
-                b.d[i + 1] = nr * a;
-                b.d[i + 2] = ng * a;
-                b.d[i + 3] = nb * a;
+    /** 色の行列と不透明度を、面の矩形の画素にその場でかける。 */
+    private static void color(Plane p, Stage st) {
+        final float[] m = st.matrix;
+        final float k = st.opacity;
+        final int[] px = p.px;
+        Rows.forEach(p.y0, p.y1, (long) p.w() * p.h(), (ya, yb) -> {
+            for (int y = ya; y < yb; y++) {
+                int rb = p.row(y);
+                for (int x = p.x0; x < p.x1; x++) {
+                    int c = px[rb + x];
+                    int ia = c >>> 24;
+                    if (ia == 0) continue;
+                    float a = ia / 255f;
+                    float r = ((c >> 16) & 0xFF) / 255f, g = ((c >> 8) & 0xFF) / 255f, b = (c & 0xFF) / 255f;
+                    if (m != null) {
+                        float sr = r / a, sg = g / a, sb = b / a;
+                        r = clamp01(m[0] * sr + m[1] * sg + m[2] * sb + m[3]) * a;
+                        g = clamp01(m[4] * sr + m[5] * sg + m[6] * sb + m[7]) * a;
+                        b = clamp01(m[8] * sr + m[9] * sg + m[10] * sb + m[11]) * a;
+                    }
+                    int oa = clamp255(a * k);
+                    px[rb + x] = (oa << 24) | (Math.min(oa, clamp255(r * k)) << 16) | (Math.min(oa, clamp255(g * k)) << 8) | Math.min(oa, clamp255(b * k));
+                }
             }
-            if (st.opacity != 1f) {
-                b.d[i] *= st.opacity;
-                b.d[i + 1] *= st.opacity;
-                b.d[i + 2] *= st.opacity;
-                b.d[i + 3] *= st.opacity;
-            }
-        }
+        });
     }
 
     private static float clamp01(float v) {
         return v < 0f ? 0f : Math.min(v, 1f);
     }
 
-    /** 画素 {@code (x, y)} のチャンネル {@code c}。描画先の外は端の画素、作業面の外は 0。 */
-    private static float at(Buf b, int x, int y, int c, int w, int h) {
-        x = Math.max(0, Math.min(w - 1, x));
-        y = Math.max(0, Math.min(h - 1, y));
-        if (x < b.x0 || x >= b.x1 || y < b.y0 || y >= b.y1) return 0f;
-        return b.d[((y - b.y0) * b.w() + (x - b.x0)) * 4 + c];
-    }
-
-    private static Buf blur(Buf in, float sigma, double[] m, int w, int h) {
-        float sx = sigma * (float) Math.hypot(m[0], m[1]);
-        float sy = sigma * (float) Math.hypot(m[2], m[3]);
-        if (sx < 0.05f && sy < 0.05f) return in;
-        Buf mid = pass(in, sx, true, w, h);
-        return pass(mid, sy, false, w, h);
-    }
-
-    /** この σ（画素）以上は、ガウスの重みを直に畳む代わりに 3 回のボックスぼかしで近似する（Filter Effects §ぼかし が認める近似）。 */
-    private static final float BOX_SIGMA = 12f;
-
-    private static Buf pass(Buf in, float sigma, boolean horizontal, int w, int h) {
-        if (sigma < 0.05f) return in;
-        if (sigma >= BOX_SIGMA) return boxPass(in, sigma, horizontal, w, h);
-        float step = Math.max(1f, sigma / 12f);
-        int taps = (int) Math.min(40, Math.ceil(3f * sigma / step));
-        int reach = (int) Math.ceil(taps * step) + 1;
-        Buf out = horizontal
-                ? new Buf(Math.max(0, in.x0 - reach), in.y0, Math.min(w, in.x1 + reach), in.y1)
-                : new Buf(in.x0, Math.max(0, in.y0 - reach), in.x1, Math.min(h, in.y1 + reach));
-        float[] wt = new float[taps + 1];
-        float wsum = 1f;
-        wt[0] = 1f;
-        for (int i = 1; i <= taps; i++) {
-            float d = i * step;
-            wt[i] = (float) Math.exp(-0.5 * d * d / (sigma * sigma));
-            wsum += 2f * wt[i];
-        }
-        for (int y = out.y0; y < out.y1; y++) {
-            for (int x = out.x0; x < out.x1; x++) {
-                int o = ((y - out.y0) * out.w() + (x - out.x0)) * 4;
-                for (int c = 0; c < 4; c++) {
-                    float sum = at(in, x, y, c, w, h);
-                    for (int i = 1; i <= taps; i++) {
-                        float d = i * step;
-                        sum += wt[i] * (line(in, x, y, d, horizontal, c, w, h) + line(in, x, y, -d, horizontal, c, w, h));
-                    }
-                    out.d[o + c] = sum / wsum;
-                }
-            }
-        }
-        return out;
-    }
-
     /**
-     * σ のガウスぼかしを、幅 d のボックスぼかし 3 回（d = floor(σ·3√(2π)/4 + ½)。偶数なら幅 d を 2 回ずらして 1 回は d+1）で近似する。
-     * 1 画素あたりの手数が σ に依らない（走る和）。描画先の外は端の画素、作業面の外は透明として扱う（{@link #at} と同じ）。
+     * 影を落とす。層 {@code p} のアルファをぼかした形（作業用の面）を、箱の座標のずれ（画素に直したもの）だけずらして色を付け、元の層の下に
+     * 敷く（層の画素へその場で。面の矩形は広がった範囲にする）。
      */
-    private static Buf boxPass(Buf in, float sigma, boolean horizontal, int w, int h) {
-        int d = (int) Math.floor(sigma * 3.0 * Math.sqrt(2 * Math.PI) / 4.0 + 0.5);
-        if (d < 2) return in;
-        // 各回の (左へ, 右へ) の広がり。奇数は対称、偶数は片側へずらした 2 回と、反対側へずらした d+1 の 1 回
-        int[][] spans = d % 2 == 1
-                ? new int[][]{{d / 2, d / 2}, {d / 2, d / 2}, {d / 2, d / 2}}
-                : new int[][]{{d / 2, d / 2 - 1}, {d / 2 - 1, d / 2}, {d / 2, d / 2}};
-        int[] widths = d % 2 == 1 ? new int[]{d, d, d} : new int[]{d, d, d + 1};
-        Buf cur = in;
-        for (int k = 0; k < 3; k++) cur = box(cur, spans[k][0], spans[k][1], widths[k], horizontal, w, h);
-        return cur;
-    }
-
-    private static Buf box(Buf in, int left, int right, int width, boolean horizontal, int w, int h) {
-        // 出力 A の値は、入力の [A - right, A + left] の和 / width。非ゼロになるのは [in 始点 - left, in 終点 + right)
-        Buf out = horizontal
-                ? new Buf(Math.max(0, in.x0 - left), in.y0, Math.min(w, in.x1 + right), in.y1)
-                : new Buf(in.x0, Math.max(0, in.y0 - left), in.x1, Math.min(h, in.y1 + right));
-        float inv = 1f / width;
-        int inW = in.w(), outW = out.w();
-        int lines = horizontal ? out.y1 - out.y0 : out.x1 - out.x0;
-        int len = horizontal ? out.x1 - out.x0 : out.y1 - out.y0;
-        int inLen = horizontal ? in.x1 - in.x0 : in.y1 - in.y0;
-        int inOrigin = horizontal ? in.x0 : in.y0, outOrigin = horizontal ? out.x0 : out.y0;
-        int screen = horizontal ? w : h; // 描画先の外の位置は端の画素（ガウスの at() と GPU の clamp-to-edge と同じ。T2b）
-        if (!horizontal) {
-            boxColumns(in, out, left, right, inv, lines, len, inLen, inOrigin, outOrigin, screen);
-            return out;
-        }
-        Rows.forEach(0, lines, (long) lines * len, (lnA, lnB) -> { // 行ごとに独立
-        for (int ln = lnA; ln < lnB; ln++) {
-            float sa = 0, sr = 0, sg = 0, sb = 0;
-            // 出力 -1 の窓 [outOrigin-1-right, outOrigin-1+left] の和を先に作る
-            for (int a = outOrigin - 1 - right; a <= outOrigin - 1 + left; a++) {
-                int k = edge(a, screen) - inOrigin;
-                if (k < 0 || k >= inLen) continue;
-                int i = horizontal ? (ln * inW + k) * 4 : (k * inW + ln) * 4;
-                sa += in.d[i]; sr += in.d[i + 1]; sg += in.d[i + 2]; sb += in.d[i + 3];
-            }
-            for (int p = 0; p < len; p++) {
-                int addIn = edge(outOrigin + p + left, screen) - inOrigin;      // 窓の右端へ入る画素
-                int subIn = edge(outOrigin + p - 1 - right, screen) - inOrigin; // 窓の左端から出る画素
-                if (addIn >= 0 && addIn < inLen) {
-                    int i = horizontal ? (ln * inW + addIn) * 4 : (addIn * inW + ln) * 4;
-                    sa += in.d[i]; sr += in.d[i + 1]; sg += in.d[i + 2]; sb += in.d[i + 3];
-                }
-                if (subIn >= 0 && subIn < inLen) {
-                    int i = horizontal ? (ln * inW + subIn) * 4 : (subIn * inW + ln) * 4;
-                    sa -= in.d[i]; sr -= in.d[i + 1]; sg -= in.d[i + 2]; sb -= in.d[i + 3];
-                }
-                int o = horizontal ? (ln * outW + p) * 4 : (p * outW + ln) * 4;
-                out.d[o] = sa * inv; out.d[o + 1] = sr * inv; out.d[o + 2] = sg * inv; out.d[o + 3] = sb * inv;
-            }
-        }
-        });
-        return out;
-    }
-
-    /**
-     * 縦方向のボックスぼかし。列ごとの走る和を全列ぶん同時に持ち、行を 1 本ずつ連続して読み書きする
-     * （列を 1 本ずつ走るとストライドが大きくキャッシュを外す）。各列の加減算の順は列ごとに走る場合と同じで、結果は同一。
-     */
-    private static void boxColumns(Buf in, Buf out, int left, int right, float inv, int cols, int len, int inLen,
-                                   int inOrigin, int outOrigin, int screen) {
-        int inW = in.w(), outW = out.w();
-        // 列の範囲ごとに独立（別々の列しか読み書きしない）
-        Rows.forEach(0, cols, (long) cols * len, (c0, c1) -> {
-            int n = (c1 - c0) * 4, off = c0 * 4;
-            float[] sum = new float[n];
-            for (int a = outOrigin - 1 - right; a <= outOrigin - 1 + left; a++) {
-                int k = edge(a, screen) - inOrigin;
-                if (k < 0 || k >= inLen) continue;
-                int base = k * inW * 4 + off;
-                for (int j = 0; j < n; j++) sum[j] += in.d[base + j];
-            }
-            for (int p = 0; p < len; p++) {
-                int addIn = edge(outOrigin + p + left, screen) - inOrigin;
-                int subIn = edge(outOrigin + p - 1 - right, screen) - inOrigin;
-                if (addIn >= 0 && addIn < inLen) {
-                    int base = addIn * inW * 4 + off;
-                    for (int j = 0; j < n; j++) sum[j] += in.d[base + j];
-                }
-                if (subIn >= 0 && subIn < inLen) {
-                    int base = subIn * inW * 4 + off;
-                    for (int j = 0; j < n; j++) sum[j] -= in.d[base + j];
-                }
-                int ob = p * outW * 4 + off;
-                for (int j = 0; j < n; j++) out.d[ob + j] = sum[j] * inv;
-            }
-        });
-    }
-
-    /** 描画先の外の位置を端へ寄せる（{@link #at} と同じ）。走る和は寄せた位置の値を足し引きするので、窓の和はそのまま正しい。 */
-    private static int edge(int a, int screen) {
-        return a < 0 ? 0 : a >= screen ? screen - 1 : a;
-    }
-
-    /** 軸に沿って {@code d} 画素ずれた位置の線形補間。 */
-    private static float line(Buf b, int x, int y, float d, boolean horizontal, int c, int w, int h) {
-        int lo = (int) Math.floor(d);
-        float f = d - lo;
-        if (horizontal) {
-            return f == 0f ? at(b, x + lo, y, c, w, h) : at(b, x + lo, y, c, w, h) * (1 - f) + at(b, x + lo + 1, y, c, w, h) * f;
-        }
-        return f == 0f ? at(b, x, y + lo, c, w, h) : at(b, x, y + lo, c, w, h) * (1 - f) + at(b, x, y + lo + 1, c, w, h) * f;
-    }
-
-    /** 影を落とす。ぼかした層のアルファを、箱の座標のずれ（画素に直したもの）だけずらして色を付け、元の層の下に敷く。 */
-    private static Buf drop(Buf in, Stage st, double[] m, int w, int h) {
-        Buf blurred = blur(in, st.sigma, m, w, h);
+    private static void drop(Plane p, Stage st, double[] m, FilterScratch fs) {
+        Plane blurred = Blur.blur(p, st.sigma * (float) Math.hypot(m[0], m[1]), st.sigma * (float) Math.hypot(m[2], m[3]), fs, null);
         float ox = (float) (m[0] * st.dx + m[2] * st.dy);
         float oy = (float) (m[1] * st.dx + m[3] * st.dy);
         int ex = (int) Math.ceil(Math.abs(ox)) + 1, ey = (int) Math.ceil(Math.abs(oy)) + 1;
-        int bx0 = Math.min(in.x0, blurred.x0), by0 = Math.min(in.y0, blurred.y0);
-        int bx1 = Math.max(in.x1, blurred.x1), by1 = Math.max(in.y1, blurred.y1);
-        Buf out = new Buf(Math.max(0, bx0 - ex), Math.max(0, by0 - ey), Math.min(w, bx1 + ex), Math.min(h, by1 + ey));
+        int w = p.gw, h = p.gh;
+        int x0 = Math.max(0, Math.min(p.x0, blurred.x0) - ex), y0 = Math.max(0, Math.min(p.y0, blurred.y0) - ey);
+        int x1 = Math.min(w, Math.max(p.x1, blurred.x1) + ex), y1 = Math.min(h, Math.max(p.y1, blurred.y1) + ey);
         float ca = ((st.color >>> 24) & 0xFF) / 255f, cr = ((st.color >>> 16) & 0xFF) / 255f;
         float cg = ((st.color >>> 8) & 0xFF) / 255f, cb = (st.color & 0xFF) / 255f;
-        for (int y = out.y0; y < out.y1; y++) {
-            for (int x = out.x0; x < out.x1; x++) {
-                int o = ((y - out.y0) * out.w() + (x - out.x0)) * 4;
-                float base = at(in, x, y, 0, w, h);
-                // 影のアルファ（ずらした位置を線形補間）
-                float sx = x - ox, sy = y - oy;
-                int ix = (int) Math.floor(sx), iy = (int) Math.floor(sy);
-                float fx = sx - ix, fy = sy - iy;
-                float a00 = at(blurred, ix, iy, 0, w, h), a10 = at(blurred, ix + 1, iy, 0, w, h);
-                float a01 = at(blurred, ix, iy + 1, 0, w, h), a11 = at(blurred, ix + 1, iy + 1, 0, w, h);
-                float sa = ((a00 * (1 - fx) + a10 * fx) * (1 - fy) + (a01 * (1 - fx) + a11 * fx) * fy) * ca;
-                float k = 1f - base;
-                out.d[o] = base + sa * k;
-                out.d[o + 1] = at(in, x, y, 1, w, h) + cr * sa * k;
-                out.d[o + 2] = at(in, x, y, 2, w, h) + cg * sa * k;
-                out.d[o + 3] = at(in, x, y, 3, w, h) + cb * sa * k;
+        final int px0 = p.x0, py0 = p.y0, px1 = p.x1, py1 = p.y1;
+        final int[] px = p.px, bp = blurred.px;
+        Rows.forEach(y0, y1, (long) (x1 - x0) * (y1 - y0), (ya, yb) -> {
+            for (int y = ya; y < yb; y++) {
+                int rb = p.row(y);
+                boolean inRow = y >= py0 && y < py1;
+                float sy = y - oy;
+                int iy = (int) Math.floor(sy);
+                float fy = sy - iy;
+                int ra = rowOf(blurred, iy, h), rbb = rowOf(blurred, iy + 1, h);
+                for (int x = x0; x < x1; x++) {
+                    int base = inRow && x >= px0 && x < px1 ? px[rb + x] : 0;
+                    // 影のアルファ（ずらした位置を線形補間。描画先の外は端の画素、形の外は透明）
+                    float sx = x - ox;
+                    int ix = (int) Math.floor(sx);
+                    float fx = sx - ix;
+                    float a00 = alphaAt(blurred, bp, ra, ix, w), a10 = alphaAt(blurred, bp, ra, ix + 1, w);
+                    float a01 = alphaAt(blurred, bp, rbb, ix, w), a11 = alphaAt(blurred, bp, rbb, ix + 1, w);
+                    float sa = ((a00 * (1 - fx) + a10 * fx) * (1 - fy) + (a01 * (1 - fx) + a11 * fx) * fy) / 255f * ca;
+                    if (sa <= 0f) {
+                        px[rb + x] = base;
+                        continue;
+                    }
+                    float ba = (base >>> 24) / 255f, k = (1f - ba) * sa;
+                    int oa = clamp255(ba + k);
+                    px[rb + x] = (oa << 24) | (Math.min(oa, clamp255(((base >> 16) & 0xFF) / 255f + cr * k)) << 16)
+                            | (Math.min(oa, clamp255(((base >> 8) & 0xFF) / 255f + cg * k)) << 8)
+                            | Math.min(oa, clamp255((base & 0xFF) / 255f + cb * k));
+                }
             }
-        }
-        return out;
+        });
+        p.rect(x0, y0, x1, y1);
+    }
+
+    /** 面 {@code b} の行 {@code y}（描画先の外は端の行）の x = 0 の位置。面の矩形の外なら -1。 */
+    private static int rowOf(Plane b, int y, int h) {
+        int q = y < 0 ? 0 : y >= h ? h - 1 : y;
+        return q >= b.y0 && q < b.y1 ? b.row(q) : -1;
+    }
+
+    /** 面 {@code b} の行 {@code row}（{@link #rowOf}）の列 {@code x}（描画先の外は端の列）のアルファ。面の矩形の外は 0。 */
+    private static float alphaAt(Plane b, int[] bp, int row, int x, int w) {
+        if (row < 0) return 0f;
+        int q = x < 0 ? 0 : x >= w ? w - 1 : x;
+        return q >= b.x0 && q < b.x1 ? bp[row + q] >>> 24 : 0f;
     }
 
     /**
@@ -424,7 +258,7 @@ final class LayerFx {
      * {@code scratch} は全部 0 の作業用の画素（使ったあと 0 に戻す）。貼った範囲（デバイス画素）を返す。何もしなければ null。
      */
     static int[] backdrop(Pixmap parent, Pixmap scratch, List<FilterOp> ops, double[] map, Matrix2D pose,
-                          ClipShape shape, ClipShape clip, float opacity) {
+                          ClipShape shape, ClipShape clip, float opacity, FilterScratch fs) {
         Matrix2D inv = pose.invert();
         if (inv == null || opacity <= 0f) return null;
         int w = parent.width(), h = parent.height();
@@ -446,7 +280,7 @@ final class LayerFx {
         int[] in = {Math.max(0, area[0] - m), Math.max(0, area[1] - m), Math.min(w, area[2] + m), Math.min(h, area[3] + m)};
         int[] pp = parent.pixels(), sp = scratch.pixels();
         for (int y = in[1]; y < in[3]; y++) System.arraycopy(pp, y * w + in[0], sp, y * w + in[0], in[2] - in[0]);
-        int[] out = filter(scratch, in, ops, map);
+        int[] out = filter(scratch, in, ops, map, fs);
         float scale = shapeScale(pose);
         for (int y = area[1]; y < area[3]; y++) {
             for (int x = area[0]; x < area[2]; x++) {

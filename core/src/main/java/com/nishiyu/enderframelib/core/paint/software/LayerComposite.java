@@ -15,15 +15,19 @@ final class LayerComposite {
     private LayerComposite() {
     }
 
-    /** 段の画素 {@code src}（{@code dst} と同じ大きさ）の矩形 {@code [x0, x1) × [y0, y1)} を {@code dst} へ src-over で重ねる。 */
-    static void segment(Pixmap src, Pixmap dst, int x0, int y0, int x1, int y1) {
+    /**
+     * 段の画素 {@code src}（画面の座標の {@code (sx, sy)} に置いた画素）の、画面の矩形 {@code [x0, x1) × [y0, y1)}（{@code src} の中）を
+     * {@code dst}（画面）へ src-over で重ねる。
+     */
+    static void segment(Pixmap src, int sx, int sy, Pixmap dst, int x0, int y0, int x1, int y1) {
         if (x1 <= x0 || y1 <= y0) return;
         int[] s = src.pixels(), d = dst.pixels();
-        int w = dst.width();
+        int w = dst.width(), sw = src.width();
         Rows.forEach(y0, y1, (long) (x1 - x0) * (y1 - y0), (ya, yb) -> {
             for (int y = ya; y < yb; y++) {
-                for (int o = y * w + x0, end = y * w + x1; o < end; o++) {
-                    int c = s[o];
+                int so = (y - sy) * sw - sx;
+                for (int o = y * w + x0, x = x0; x < x1; o++, x++) {
+                    int c = s[so + x];
                     if (c == 0) continue;
                     d[o] = (c >>> 24) == 0xFF ? c : SoftShapes.over(c, d[o]);
                 }
@@ -68,7 +72,7 @@ final class LayerComposite {
                     if (k <= 0f) continue;
                     if (k < 1f) c = SoftShapes.scalePremul(c, k);
                     int o = y * dw + x;
-                    d[o] = normal ? SoftShapes.over(c, d[o]) : CpuRaster.blendPixel(blend, c, d[o]);
+                    d[o] = normal ? SoftShapes.over(c, d[o]) : PixelBlend.blend(blend, c, d[o]);
                 }
             }
         });

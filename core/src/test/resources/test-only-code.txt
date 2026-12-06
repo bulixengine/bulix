@@ -97,6 +97,7 @@ core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが
 core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（層を保たずに描く: 補間の値・走査器の範囲・GPU との画素の一致を合成と切り分ける）
+core/paint/software/SoftwareRenderBackend.java#layerWindows | BASELINE | テストが比較の基準を作る（保つ層を窓に絞らず包含矩形の全部を画素にする: 窓の縁のフィルターを切り分ける。M3g-4）
 core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
 core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
 core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）

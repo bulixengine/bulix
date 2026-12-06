@@ -137,7 +137,9 @@ public final class SceneWalker {
             if (announced.length < layers.size()) announced = new boolean[layers.size()];
             else Arrays.fill(announced, false);
             curTarget = -1;
-            poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers);
+            int[] view = layers.isEmpty() ? null : painter.compositeSize(); // 保つ層の窓を決める合成の先（M3g-4 ②）
+            poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers,
+                    view != null ? view[0] : 0, view != null ? view[1] : 0);
             // 補間でカリングから外す範囲: 変形の木が持つ不変の値を、描く前の走査と描く走査で読む（M3d-7。走査器は求めない）
             WalkMotion motion = scene ? new WalkMotion(source.properties().transform.unculled(), nowMs) : null;
             float[] repaint = null;
@@ -217,7 +219,7 @@ public final class SceneWalker {
             MotionFrame m = poses.motion();
             Layerization layers = poses.layers();
             poses.end();
-            poses.begin(poses.frame(), now, f.offsets(), m, layers);
+            poses.begin(poses.frame(), now, f.offsets(), m, layers, poses.viewW(), poses.viewH());
         }
     }
 

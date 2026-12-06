@@ -61,6 +61,9 @@ public final class SoftwareRenderBackend implements RenderBackend {
      * 一致を、層の画素を写す合成（双一次・段の重ね）と切り分けて見る。
      */
     public SoftwareRenderBackend retainLayers(boolean on) { raster.retained.enabled = on; return this; }
+
+    /** 比較の基準を作る切り替え（M3g-4 ②）: 偽なら保つ層を画面に見える窓に絞らず、包含矩形の全部を画素にする。絵は同じでなければならない。 */
+    SoftwareRenderBackend layerWindows(boolean on) { raster.retained.windows = on; return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }

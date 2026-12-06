@@ -18,7 +18,6 @@ import com.nishiyu.enderframelib.core.paint.model.TextureRef;
 import com.nishiyu.enderframelib.core.paint.BorderPath;
 import com.nishiyu.enderframelib.core.paint.BoxDecorationPainter;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
-import com.nishiyu.enderframelib.core.paint.ShaderGradientEmulator;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
@@ -149,12 +148,17 @@ final class ItemRaster {
         final int rx0 = r[0], rx1 = r[2], ry0 = r[1];
         // 軸平行の姿勢では局所の x は列だけ、y は行だけで決まる（逆変換を画素ごとにしない）。被覆率 1 の内側の列の範囲 [spLo, spHi) と、
         // 内側の行（行ごとに判定）を作り、その中は被覆率・クリップの計算を省く。範囲の外と姿勢が斜めのときは従来の画素ごとの経路。
+        if (backend.queue.last() instanceof PixelOps.GradientOp prev && prev.px == px
+                && prev.accepts(g, gdx, gdy, r, inv, x0, y0, x1, y1, rx, ry, clip, opacity)) {
+            prev.add(g); // 同じ形の区間が続いた（多段の勾配）: 1 つの命令の表に束ねる（M3g-4 ③）
+            return;
+        }
         PixelOps.GradientOp op = backend.pool.acquireGradient();
         op.hasCol = false;
         op.spLo = op.spHi = 0;
         op.px = px; op.w = w;
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.g = g; op.gdx = gdx; op.gdy = gdy;
+        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.segCount = 0; op.add(g); op.gdx = gdx; op.gdy = gdy;
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
         op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
@@ -174,14 +178,7 @@ final class ItemRaster {
                 if (lx >= ix0 && lx <= ix1 && (!clipped || (dx >= clip.ix0() && dx <= clip.ix1()))) { lo = Math.min(lo, x); hi = Math.max(hi, x + 1); n++; }
             }
             if (n == 0 || hi - lo != n) { lo = hi = 0; } // 空、または連続でない（想定外）: 範囲の近道を使わない
-            op.lxs = lxs; op.lys = lys;
-            // 色が列の中で一定の線形グラデーションは、色を列ごとに 1 回だけ求める
-            ShaderGradientEmulator.Prepared sh0 = hi > lo ? ShaderGradientEmulator.prepare(g, gdx, gdy) : null;
-            if (sh0 != null && sh0.constantAlongColumns()) {
-                if (op.colFinal == null || op.colFinal.length < hi - lo) op.colFinal = new int[hi - lo];
-                op.hasCol = true;
-                for (int x = lo; x < hi; x++) op.colFinal[x - lo] = PixelOps.spanColor(sh0.colorOrZero(lxs[x - rx0], lys[0]), opacity);
-            }
+            op.lxs = lxs; op.lys = lys; // 列の中で色が一定の線形の勾配の列ごとの色は、束ね終えてから求める（GradientOp#seal）
         }
         op.spLo = lo; op.spHi = hi;
         backend.queue.submit(op, true); // 行は互いに独立（書き込む画素も別）。タイルごとに並列で塗る
