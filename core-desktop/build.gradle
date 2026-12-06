@@ -87,7 +87,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を窓（Windows は Win32〈FFM〉・他は GLFW）に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
     classpath = sourceSets.main.runtimeClasspath + configurations.viewerRuntime
-    mainClass = viewerOnWindows ? 'com.nishiyu.enderframelib.desktop.win32.Win32Viewer' : 'com.nishiyu.enderframelib.common.StandaloneViewer'
+    mainClass = 'com.nishiyu.enderframelib.common.StandaloneViewer' // 窓の系は WindowSystem の順で選ぶ（Windows は Win32）
     workingDir = rootProject.projectDir
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }

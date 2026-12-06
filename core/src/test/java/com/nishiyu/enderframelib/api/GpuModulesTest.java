@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.api;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.nishiyu.enderframelib.common.WindowSystem;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuApiKind;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuBackendProvider;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuBackends;
@@ -24,8 +25,9 @@ class GpuModulesTest {
     }
 
     @Test
-    void windowHostIsProvidedByCoreGlfw() {
-        assertTrue(ServiceLoader.load(WindowHost.class, WindowHost.class.getClassLoader()).findFirst().isPresent());
+    void glfwWindowSystemIsProvidedByCoreLwjgl() {
+        assertTrue(ServiceLoader.load(WindowSystem.class, WindowSystem.class.getClassLoader()).stream()
+                .anyMatch(p -> p.get().name().equals("glfw")), "core-lwjgl が GLFW の窓の系を出す");
     }
 
     @Test

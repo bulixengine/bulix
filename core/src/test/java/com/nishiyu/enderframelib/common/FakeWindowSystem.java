@@ -1,0 +1,161 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.core.kernel.Clock;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntFunction;
+
+/**
+ * 試験の窓の系（計画書 §3.8 M6c ①）: OS の窓の代わりに、積んだ出来事を {@link #pollEvents()} で配り、{@link #waitEvents} は待たずに
+ * 時計 {@link Clock.Manual} を進める。描画先は CPU（{@link PresentTarget#software}）で、出した画素を窓ごとに覚える。窓は画面の倍率
+ * {@link #screenScale} を掛けた画素で開く（OS が窓を倍率で拡げて開くのと同じ）。
+ */
+final class FakeWindowSystem implements WindowSystem {
+    final Clock.Manual clock;
+    final List<FakeWindow> opened = new ArrayList<>();
+    final List<Long> waits = new ArrayList<>();
+    private final ArrayDeque<Runnable> queue = new ArrayDeque<>();
+    float screenScale = 1f;
+    IntFunction<String> keyNames = code -> null;
+    /** 眠るたびに呼ぶ（試験が利用者の操作を差し込む）。 */
+    Runnable onWait = () -> {};
+
+    FakeWindowSystem(Clock.Manual clock) {
+        this.clock = clock;
+    }
+
+    @Override
+    public String name() {
+        return "fake";
+    }
+
+    @Override
+    public boolean available() {
+        return true;
+    }
+
+    @Override
+    public FakeWindow open(WindowSpec spec, WindowEvents events) {
+        FakeWindow w = new FakeWindow(spec, events, screenScale, keyNames);
+        opened.add(w);
+        events.resized(w.pixelW, w.pixelH); // Win32 と同じく、窓を作る途中にも大きさの出来事が届く
+        return w;
+    }
+
+    @Override
+    public void pollEvents() {
+        Runnable r;
+        while ((r = queue.poll()) != null) r.run();
+    }
+
+    @Override
+    public void waitEvents(long timeoutMs) {
+        waits.add(timeoutMs);
+        clock.advanceMillis(timeoutMs);
+        onWait.run();
+    }
+
+    /** 試験の窓 1 つ。OS の操作を真似る口は出来事を積み、{@link #pollEvents()} で届く。 */
+    final class FakeWindow implements PlatformWindow {
+        final WindowEvents events;
+        final IntFunction<String> names;
+        final TextEditing.Clipboard clipboard = TextEditing.Clipboard.inMemory();
+        final PresentTarget target;
+        int pixelW, pixelH;
+        float scale;
+        boolean closeRequested, closed;
+        int presents;
+        int[] lastPixels;
+        int lastW, lastH;
+
+        FakeWindow(WindowSpec spec, WindowEvents events, float scale, IntFunction<String> names) {
+            this.events = events;
+            this.names = names;
+            this.scale = scale;
+            this.pixelW = Math.round(spec.width() * scale);
+            this.pixelH = Math.round(spec.height() * scale);
+            // 実の窓（GLFW）と同じく、描画先は倍率を知る前の等倍で作る。倍率は受け手が開いた後に合わせる
+            this.target = PresentTarget.software(spec.width(), spec.height(), 1f, spec, (argb, w, h) -> {
+                presents++;
+                lastPixels = argb.clone();
+                lastW = w;
+                lastH = h;
+            });
+        }
+
+        private void post(Consumer<WindowEvents> e) {
+            queue.add(() -> e.accept(events));
+        }
+
+        /** 窓の画素 {@code (x, y)} の色（0xRRGGBB）。 */
+        int pixel(int x, int y) {
+            return lastPixels[y * lastW + x] & 0xFFFFFF;
+        }
+
+        void move(double x, double y) {
+            post(e -> e.mouseMoved(x, y));
+        }
+
+        void click(double x, double y) {
+            move(x, y);
+            post(e -> e.mouseButton(0, true));
+            post(e -> e.mouseButton(0, false));
+        }
+
+        void type(String text) {
+            text.codePoints().forEach(cp -> post(e -> e.character(cp)));
+        }
+
+        void key(int key, boolean down) {
+            post(e -> e.key(key, 0, down));
+        }
+
+        /** 利用者が窓の大きさを変えた。 */
+        void resizeTo(int w, int h) {
+            queue.add(() -> {
+                pixelW = w;
+                pixelH = h;
+                events.resized(w, h);
+            });
+        }
+
+        /** 窓を倍率 {@code s} の画面へ移した（OS は窓を倍率に合わせて拡げ、倍率と大きさの出来事を続けて送る）。 */
+        void moveToScreen(float s) {
+            queue.add(() -> {
+                int w = Math.round(pixelW / scale * s), h = Math.round(pixelH / scale * s);
+                scale = s;
+                pixelW = w;
+                pixelH = h;
+                events.scaleChanged(s);
+                events.resized(w, h);
+            });
+        }
+
+        /** OS が描き直しを求めた（窓の移動の間）。 */
+        void osRefresh() {
+            post(WindowEvents::refresh);
+        }
+
+        void requestClose() {
+            queue.add(() -> closeRequested = true);
+        }
+
+        @Override public int pixelWidth() { return pixelW; }
+        @Override public int pixelHeight() { return pixelH; }
+        @Override public float contentScale() { return scale; }
+        @Override public boolean closeRequested() { return closeRequested; }
+        @Override public PresentTarget target() { return target; }
+        @Override public IntFunction<String> keyNames() { return names; }
+        @Override public TextEditing.Clipboard clipboard() { return clipboard; }
+
+        @Override
+        public void close() {
+            if (closed) return;
+            closed = true;
+            target.close();
+        }
+    }
+}

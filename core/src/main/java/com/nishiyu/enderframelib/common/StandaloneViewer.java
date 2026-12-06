@@ -1,0 +1,163 @@
+package com.nishiyu.enderframelib.common;
+
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.text.font.FontFaceRules;
+import com.nishiyu.enderframelib.core.text.font.FontSources;
+import com.nishiyu.enderframelib.core.text.font.SystemFonts;
+
+import java.nio.file.Path;
+
+/**
+ * Minecraft なしで HTML/CSS を窓に表示する単体ビューア。窓はクラスパスにある窓の系（{@link WindowSystem}）で開く: Windows は
+ * {@code core-desktop} の Win32 の窓（FFM。CPU で描く）、他の OS は {@code core-lwjgl} の GLFW の窓（OpenGL）。{@code --window win32|glfw} で選べる。
+ *
+ * <pre>
+ * java -cp enderframelib-core.jar:enderframelib-core-lwjgl.jar:lwjgl-*.jar com.nishiyu.enderframelib.common.StandaloneViewer page.html [幅 高さ]
+ * java ... StandaloneViewer https://example.com/ 1024 768
+ * java ... StandaloneViewer page.html 800 600 --png out.png [--after 5000]  (ウィンドウなしで CPU 描画して PNG に保存。--after はその ms 後の見た目)
+ * java ... StandaloneViewer page.html 800 600 --window glfw                 (窓の系を選ぶ)
+ * </pre>
+ *
+ * ホバー・押下・クリック・ホイールスクロール・キー入力（Tab・フォーム）・タイマー・{@code transition} / {@code @keyframes} が動く。
+ * 変化が無いあいだは描き直さない（CPU / GPU を使わない）。
+ */
+public final class StandaloneViewer {
+    private StandaloneViewer() {}
+
+    public static void main(String[] args) throws Exception {
+        launch(args, view -> {});
+    }
+
+    /**
+     * HTML ファイル／URL を使わず、空の文書（{@code about:blank}）から単体ビューアを起動する。
+     * 先頭が {@code width height [resizable]} でなければ既定値（1280×800・リサイズ可）を補う。
+     */
+    public static void launchEmpty(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
+        java.util.List<String> a = new java.util.ArrayList<>();
+        a.add("about:blank");
+        boolean sized = args.length >= 2 && args[0].matches("[0-9]+") && args[1].matches("[0-9]+");
+        boolean hasResizable = sized
+                ? (args.length >= 3 && ("true".equalsIgnoreCase(args[2]) || "false".equalsIgnoreCase(args[2])))
+                : (args.length >= 1 && ("true".equalsIgnoreCase(args[0]) || "false".equalsIgnoreCase(args[0])));
+        boolean resizable = !hasResizable || Boolean.parseBoolean(sized ? args[2] : args[0]);
+        int pos = 0;
+        if (sized) {
+            a.add(args[0]);
+            a.add(args[1]);
+            pos = 2;
+        } else {
+            a.add("1280");
+            a.add("800");
+        }
+        a.add(String.valueOf(resizable));
+        if (hasResizable) pos++;
+        for (int i = pos; i < args.length; i++) a.add(args[i]);
+        launch(a.toArray(new String[0]), setup);
+    }
+
+    /**
+     * {@link #main} と同じ。文書を読み込んだ直後に {@code setup} を 1 度呼ぶので、Java から DOM・タイマー・イベントを仕込める
+     * （窓でも {@code --png} でも呼ばれる）。
+     */
+    public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
+        if (args.length < 1) {
+            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw]");
+            System.exit(2);
+        }
+        String source = args[0];
+        int w = 1024, h = 768;
+        String png = null;
+        String windowSystem = null;
+        int pos = 1;
+        if (args.length >= 3 && args[1].matches("\\d+") && args[2].matches("\\d+")) {
+            w = Integer.parseInt(args[1]);
+            h = Integer.parseInt(args[2]);
+            pos = 3;
+        }
+        boolean resizable = false;
+        if (pos == 3 && args.length > 3 && (args[3].equalsIgnoreCase("true") || args[3].equalsIgnoreCase("false"))) {
+            resizable = Boolean.parseBoolean(args[3]);
+            pos = 4;
+        }
+        long after = 0;
+        for (int i = pos; i < args.length; i++) {
+            if ("--png".equals(args[i]) && i + 1 < args.length) {
+                png = args[++i];
+            } else if ("--window".equals(args[i]) && i + 1 < args.length) {
+                windowSystem = args[++i];
+            } else if ("--after".equals(args[i]) && i + 1 < args.length) {
+                after = Long.parseLong(args[++i]);
+            } else if ("--resizable".equals(args[i])) {
+                if (i + 1 < args.length && (args[i + 1].equalsIgnoreCase("true") || args[i + 1].equalsIgnoreCase("false"))) {
+                    resizable = Boolean.parseBoolean(args[++i]);
+                } else {
+                    resizable = true;
+                }
+            } else if ("true".equalsIgnoreCase(args[i]) || "false".equalsIgnoreCase(args[i])) {
+                resizable = Boolean.parseBoolean(args[i]);
+            }
+        }
+
+        String html = ViewerPage.load(source);
+        FontSources fonts = ViewerPage.installFonts(source);
+        ImageProvider.Web images = ViewerPage.imagesFor(source);
+        if (png != null) {
+            StandaloneHost view = new StandaloneHost(html, w, h);
+            setup.accept(view);
+            try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
+                cpu.images(images); // <scene-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
+                long t0 = Clock.SYSTEM.millis();
+                view.frame(t0, cpu, true);
+                // http の @font-face は取れてから描き直す（最大 5 秒待つ）
+                long wait = Clock.SYSTEM.millis() + 5000;
+                while (fonts.pending() > 0 && Clock.SYSTEM.millis() < wait) Thread.sleep(20);
+                if (fonts.consumeLoaded()) {
+                    FontFaceRules.reloadOutlineFonts();
+                    view.fontsChanged();
+                    view.frame(t0, cpu, true);
+                }
+                // アニメーション（フェードインなど）が終わった後の見た目。ブラウザの --virtual-time-budget と同じ
+                if (after > 0) view.frame(t0 + after, cpu, true);
+                cpu.writePng(Path.of(png));
+            }
+            System.out.println("wrote " + png);
+            return;
+        }
+        run(html, w, h, resizable, windowSystem, fonts, images, setup);
+    }
+
+    /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
+    public static void show(String html, int w, int h, java.util.function.Consumer<StandaloneHost> setup) {
+        show(html, w, h, false, setup);
+    }
+
+    /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
+    public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
+        run(html, w, h, resizable, null, ViewerPage.installFonts(""), ImageProvider.web(), setup);
+    }
+
+    /**
+     * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
+     * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（M3f-6。計画書 §3.5c）。
+     */
+    private static void run(String html, int w, int h, boolean resizable, String windowSystem, FontSources fonts, ImageProvider.Web images,
+                            java.util.function.Consumer<StandaloneHost> setup) {
+        WindowSystem system;
+        try {
+            system = WindowSystem.load(windowSystem);
+        } catch (RuntimeException e) {
+            images.close();
+            fonts.close();
+            throw e;
+        }
+        try (WindowApp app = new WindowApp(system, Clock.SYSTEM)) {
+            StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("enderframe-logic")).images(images);
+            app.open(WindowSpec.of("EnderFrameLib", w, h).resizable(resizable).images(images), view, fonts);
+            ViewerPage.playVideos(images, view);
+            view.post(() -> setup.accept(view));
+            app.run();
+        }
+    }
+}

@@ -1,7 +1,7 @@
 import com.nishiyu.enderframelib.api.EnderEngine;
 import com.nishiyu.enderframelib.api.GpuApi;
 import com.nishiyu.enderframelib.api.WebViewSurface;
-import com.nishiyu.enderframelib.api.WindowHost;
+import com.nishiyu.enderframelib.common.WindowSystem;
 import com.nishiyu.enderframelib.core.paint.gpu.GpuBackends;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +39,7 @@ public class ConsumerCheck {
         }
 
         // 4. 窓（開かない。提供者と StandaloneViewer が公開物から読めること）
-        check(ServiceLoader.load(WindowHost.class).findFirst().isPresent(), "4: WindowHost の提供者が無い");
+        check(ServiceLoader.load(WindowSystem.class).findFirst().isPresent(), "4: 窓の系（WindowSystem）の提供者が無い");
         Class.forName("com.nishiyu.enderframelib.common.StandaloneViewer");
 
         System.out.println("CONSUMER-CHECK OK");

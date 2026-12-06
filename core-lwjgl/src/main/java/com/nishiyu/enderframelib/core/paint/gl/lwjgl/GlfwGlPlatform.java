@@ -41,6 +41,8 @@ final class GlfwGlPlatform implements GlPlatform {
             GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
             GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_FORWARD_COMPAT, GLFW.GLFW_TRUE);
             GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, resizable ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+            // 見せる窓は画面の倍率で拡げて開く（Windows・Linux。macOS は画素の面が倍率で拡がる）。倍率は窓の口が読む（M6c ①）
+            if (visible && !hostManaged) GLFW.glfwWindowHint(GLFW.GLFW_SCALE_TO_MONITOR, GLFW.GLFW_TRUE);
             int winW = Math.max(1, Math.round(widthPx / dpr));
             int winH = Math.max(1, Math.round(heightPx / dpr));
             window = GLFW.glfwCreateWindow(winW, winH, title == null ? "EnderFrame" : title, MemoryUtil.NULL, shareWith);

@@ -1,6 +1,6 @@
 # スタンドアロン実行（Minecraft なしで HTML を表示する）
 
-`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、GLFW の窓（OpenGL）か PNG に出せます。
+`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で選べます。
 ライブラリとして組み込む方法は [core/README.md](../core/README.md)、Gradle コマンドの一覧は [build-and-run-commands.md](build-and-run-commands.md) を参照してください。
 
 ## 必要なもの
@@ -28,15 +28,16 @@
 
 ### Windows: LWJGL の窓を使わない単体ビューア（Java 25）
 
-`:core-desktop` の単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
+`:core-desktop` を載せた単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
 
 ```bash
 ./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800"
 ```
 
-- 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す
+- 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）
 - マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
-- `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowHost#available` で使える実装を選ぶ）
+- `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
+- 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
 - まだ無いもの: 高 DPI（Per-Monitor DPI v2）・IME・CSS の `cursor`・GPU の描画（M6c ③ の FFM 版の GL の後）。計画書 §3.8 M6c ②
 
 ### 窓でできること
@@ -60,7 +61,6 @@
 ### まだできないこと
 
 - 長い値でのキャレット追従スクロール、IME の変換中表示
-- GL 窓のリサイズへの追従（固定サイズを拡縮して表示。`StandaloneHost.resize` はあるが、バックエンドの作り直しは呼び出し側）
 - WOFF / WOFF2 の `@font-face`（TTF / OTF は使える）、窓での音声
 - `http` 先の外部 CSS の読み込み、`<a href>` による別ページへの遷移（`#id` だけ動く）
 - 取得した画像の固有サイズのレイアウト反映（画像には `width` / `height` を書く）
@@ -72,12 +72,12 @@
 ./gradlew :core:jar        # core/build/libs/enderframelib-core-<version>.jar
 ```
 
-jar には LWJGL のネイティブが含まれません。利用側が追加してください
-（`lwjgl` / `lwjgl-glfw` / `lwjgl-opengl` / `lwjgl-freetype` の `3.3.3`、OS に合う `natives-*`）。
+jar には窓の系も LWJGL のネイティブも含まれません。利用側が窓の系のモジュール（`:core-desktop` か `:core-lwjgl`）と、
+LWJGL のネイティブを追加してください（`lwjgl` / `lwjgl-glfw` / `lwjgl-opengl` / `lwjgl-freetype` の `3.3.3`、OS に合う `natives-*`）。
 そのほかの依存は `slf4j-api`・`fastutil`・`annotations` です。
 
 ```bash
-java -cp "enderframelib-core.jar:lwjgl-*.jar:..." \
+java -cp "enderframelib-core.jar:enderframelib-core-lwjgl.jar:enderframelib-core-gl.jar:lwjgl-*.jar:..." \
      com.nishiyu.enderframelib.common.StandaloneViewer page.html 1280 800
 ```
 

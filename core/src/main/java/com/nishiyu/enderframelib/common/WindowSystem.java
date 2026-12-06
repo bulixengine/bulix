@@ -1,0 +1,65 @@
+package com.nishiyu.enderframelib.common;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.ServiceLoader;
+
+/**
+ * 窓の系（計画書 §3.8 M6c ①）: OS の窓を開き（{@link #open}。複数可）、出来事を回す。実装は {@link ServiceLoader} で見つける
+ * （{@code core-desktop} の Win32〈FFM〉と {@code core-lwjgl} の GLFW）。1 つのスレッド（窓を開いたスレッド）だけが触る。
+ * 窓と出来事の配り方だけを持ち、ページ・ビュー・フレームの進め方は {@link WindowedView}・{@link WindowApp} が持つ。
+ */
+public interface WindowSystem extends AutoCloseable {
+    /** 名前（{@code win32}・{@code glfw}。起動引数 {@code --window} で選ぶ）。 */
+    String name();
+
+    /** この OS・この JVM で窓を開けるか（使えない実装は飛ばす。ネイティブを引かずに答える）。 */
+    boolean available();
+
+    /** 同じ OS で使える実装が複数あるときの順（大きい方を選ぶ。OS の素の窓は LWJGL の窓より上）。 */
+    default int priority() {
+        return 0;
+    }
+
+    /** 窓を開く（出来事は {@code events} へ。開く途中にも届くことがある）。 */
+    PlatformWindow open(WindowSpec spec, WindowEvents events);
+
+    /** 溜まった出来事を全て配る（出来事はこの中で各窓の {@link WindowEvents} に届く）。 */
+    void pollEvents();
+
+    /** 出来事が来るか {@code timeoutMs} が過ぎるまで待つ（描くものが無い間に CPU を使わない）。 */
+    void waitEvents(long timeoutMs);
+
+    /** 系の後始末（開いた窓は先に閉じてあること）。 */
+    @Override
+    default void close() {}
+
+    /** クラスパスの実装から選ぶ（{@link #choose}）。 */
+    static WindowSystem load(String preferred) {
+        List<WindowSystem> all = new ArrayList<>();
+        for (WindowSystem s : ServiceLoader.load(WindowSystem.class, WindowSystem.class.getClassLoader())) all.add(s);
+        return choose(all, preferred);
+    }
+
+    /**
+     * {@code preferred}（名前。{@code null} なら問わない）が使えればそれを、でなければ使える実装のうち {@link #priority()} の大きいものを選ぶ。
+     * 名前を求めて使えなければ、それを言って投げる。
+     */
+    static WindowSystem choose(Iterable<WindowSystem> systems, String preferred) {
+        WindowSystem best = null;
+        List<String> names = new ArrayList<>();
+        for (WindowSystem s : systems) {
+            names.add(s.name());
+            if (!s.available()) continue;
+            if (preferred != null) {
+                if (s.name().equalsIgnoreCase(preferred)) return s;
+            } else if (best == null || s.priority() > best.priority()) {
+                best = s;
+            }
+        }
+        if (preferred != null) throw new IllegalStateException("窓の実装 " + preferred + " はこの環境で使えない（ある実装: " + names + "）");
+        if (best == null) throw new IllegalStateException("使える窓の実装（WindowSystem）が無い（ある実装: " + names
+                + "）。core-desktop（Windows）か core-lwjgl を足してください");
+        return best;
+    }
+}
