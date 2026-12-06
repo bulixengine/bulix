@@ -72,7 +72,6 @@ core/layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測する�
 core/media/os/DemuxFeed.java#awaitIdle | PROBE | テストが復号のスレッドの一回りの終わりを待つ（手で進める時計で同期を決定的に見る。M6i ③）
 core/paint/BoxAnimation.java#parseTransformProps | BASELINE | テスト（MOD の窓の試験を含む）が変形の期待値を作る基準
 core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
-core/paint/SceneDamage.java#fullReason | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
 core/paint/gl/GlDevice.java#bindBufferViewForTest | SETUP | テストが状態を作る・後始末する口
@@ -97,6 +96,8 @@ core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テス�
 core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（層を保たずに描く: 補間の値・走査器の範囲・GPU との画素の一致を合成と切り分ける）
+core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
 core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
 core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身

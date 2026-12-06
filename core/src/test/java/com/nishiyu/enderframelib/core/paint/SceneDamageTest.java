@@ -98,7 +98,8 @@ class SceneDamageTest {
         final SoftwareRenderBackend real;
         long now;
 
-        Timed(int w, int h) { real = new SoftwareRenderBackend(w, h).partialRepaint(false); }
+        // 走査器の範囲を、層を保たずに描いた画素で確かめる（層の出入りで段へ移る項目の丸めの差は、描画器が全面で描き直す。RetainedLayersTest）
+        Timed(int w, int h) { real = new SoftwareRenderBackend(w, h).partialRepaint(false).retainLayers(false); }
 
         // 毎回全面で描く（時刻だけを覚える）
         @Override public void render(com.nishiyu.enderframelib.core.paint.PreparedFrame frame) {

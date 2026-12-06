@@ -41,9 +41,9 @@ public final class FrameDamage {
         }
         SceneDamage.Rects rects = scene.next(source.scene(), source.properties());
         if (clearColor != prevClear) rects.setFull("clear-color");
-        if (!partial) rects.setFull("partial-off");
-        if (frame.offsets() != prevUserOffsets) rects.setFull("user-offsets");
-        if (!java.util.Objects.equals(frame.exclude(), prevExclude)) rects.setFull("exclude");
+        if (!partial) rects.setEverything("partial-off");
+        if (frame.offsets() != prevUserOffsets) rects.setEverything("user-offsets");
+        if (!java.util.Objects.equals(frame.exclude(), prevExclude)) rects.setEverything("exclude");
         prevClear = clearColor;
         prevUserOffsets = frame.offsets();
         prevExclude = frame.exclude();
@@ -72,7 +72,7 @@ public final class FrameDamage {
         RenderFrame f = p.frame();
         List<HostContent> c = hosts.collect(f, host);
         SceneDamage.Rects r = f.isEmpty() ? null : next(f, clearColor);
-        if (r != null) r.setFull("not-prepared");
+        if (r != null) r.setEverything("not-prepared");
         return new PreparedFrame(f, c, r, true, null);
     }
 

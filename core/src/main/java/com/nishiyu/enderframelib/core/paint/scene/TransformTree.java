@@ -23,19 +23,28 @@ public final class TransformTree {
     public static final int POSE = 8;
 
     /** 動いている層の無い木。 */
-    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, MovingLayers.NONE, Layerization.NONE, PaintOffsets.EMPTY, 0L);
+    public static final TransformTree STATIC = new TransformTree(null, MotionFrame.NONE, MovingLayers.NONE, null, PaintOffsets.EMPTY, 0L);
 
     private final MotionFrame motion;
     private final MovingLayers unculled;
-    /** 層割り（保つ層。M3g-1）。曲線と組み合わせるシーンから作り、時刻が進んでも動いている曲線の組が同じなら同じ実体。 */
-    private final Layerization layers;
+    /** 曲線と組み合わせるシーン（層割りを作る。{@link #of} で作った木だけが持つ）。 */
+    private final DisplayScene scene;
+    /** {@link #of} で作った木（自分か、{@link #at} の元）。層割りはそこで 1 度だけ作る。 */
+    private final TransformTree origin;
+    /**
+     * 層割り（保つ層。M3g-1）: 層を保つ描画器が初めて聞いたときに作る（保たない描画器のフレームは作らない）。値は不変で欄は全て final なので、
+     * 2 つのスレッドが同時に作っても同じ形の値が入るだけ（{@code String#hash} と同じ無害な競合）。
+     */
+    private Layerization layers;
     private final PaintOffsets offsets;
     private final long timeMs;
 
-    private TransformTree(MotionFrame motion, MovingLayers unculled, Layerization layers, PaintOffsets offsets, long timeMs) {
+    private TransformTree(DisplayScene scene, MotionFrame motion, MovingLayers unculled, TransformTree origin, PaintOffsets offsets, long timeMs) {
+        this.scene = scene;
         this.motion = motion;
         this.unculled = unculled;
-        this.layers = layers;
+        this.origin = origin != null ? origin : this;
+        this.layers = scene == null && origin == null ? Layerization.NONE : null;
         this.offsets = offsets;
         this.timeMs = timeMs;
     }
@@ -48,7 +57,7 @@ public final class TransformTree {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
         return m.isEmpty() && o.isEmpty() ? STATIC
-                : new TransformTree(m, MovingLayers.of(scene, m), Layerization.of(scene, m, timeMs), o, timeMs);
+                : new TransformTree(scene, m, MovingLayers.of(scene, m), null, o, timeMs);
     }
 
     /**
@@ -58,7 +67,7 @@ public final class TransformTree {
     public TransformTree at(long timeMs, PaintOffsets offsets) {
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
         if (motion.isEmpty() && o.isEmpty()) return STATIC;
-        return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(motion, unculled, layers.at(timeMs), o, timeMs);
+        return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(null, motion, unculled, origin, o, timeMs);
     }
 
     /** 動いている錨の曲線（走査器は自分のフレームの時刻で引く）。 */
@@ -74,9 +83,17 @@ public final class TransformTree {
         return unculled;
     }
 
-    /** 層割り（保つ層。M3g-1。計画書 §3.5d）。描画器は形 {@link Layerization#shape} を画素の置き場の鍵にする。 */
+    /**
+     * 層割り（保つ層。M3g-1。計画書 §3.5d）。描画器は形 {@link Layerization#shape} を画素の置き場の鍵にする。{@link #of} の木が初めて聞かれたときに
+     * 1 度だけ作り、{@link #at} の木はそれを自分の時刻で引く（動いている曲線の組が同じなら同じ実体）。
+     */
     public Layerization layers() {
-        return layers;
+        Layerization l = layers;
+        if (l == null) {
+            l = origin == this ? Layerization.of(scene, motion, timeMs) : origin.layers().at(timeMs);
+            layers = l;
+        }
+        return l;
     }
 
     /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。 */

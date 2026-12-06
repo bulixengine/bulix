@@ -16,12 +16,16 @@ import java.util.List;
  *
  * <p><b>合成の理由</b>（Chrome の層の昇格と同じ）: 節の補間（{@link MotionFrame} の曲線）が {@code transform} か {@code opacity} を動かしていて、
  * その時刻に動いていること。補間が終われば層を出て、一から描く（Chrome の降格と同じ。止まった絵は保った画素を写した絵ではなく正確な絵）。
- * 次の層は保たない（値で決める。描画器は「使い回せるか」を調べない）: 節の層が 1 つでない・自分が {@code backdrop-filter} を持つ・自分から
- * 親の保つ層（無ければ根）までの間の層がグループの効果（不透明度・フィルター・混合・マスク・{@code backdrop-filter}・{@code clip-path}）を持つ
- * （保つ層の画素は親の段の上へ重ねるので、間の効果が層を包めない）・保つ層が {@link #MAX_LAYERS} を越える（浅い層・鍵の小さい層から採る）。</p>
+ * 次の層は保たない（値で決める。描画器は「使い回せるか」を調べない）: 節の層が 1 つでない・自分が {@code backdrop-filter}・{@code clip-path}・
+ * マスクを持つ・根から自分までの祖先がグループの効果（不透明度・フィルター・混合・マスク・{@code backdrop-filter}・{@code clip-path}・混ぜる子孫を
+ * 囲う文脈）を持つか補間で動く（保つ層の画素は根の段の上へ重ねるので、祖先の効果と動きが層を包めない）・祖先が保つ層（入れ子は保たない。中の動く
+ * 層は外の保つ層の局所で描き直す）・子孫が最上位の層へ出るか包含矩形が描く位置を表さない（sticky・アンカー追従）・自分か子孫がスクロールコンテナ
+ * （量の変化は根の座標の範囲にしか入らない）・包含矩形が {@link #MAX_SIDE} を越える・保つ層が {@link #MAX_LAYERS} を越える（浅い層・鍵の小さい層から
+ * 採る）。描画器は画素のバイトの上限で採る順の初めの層だけに絞る（{@link #first}）。シーンに {@code backdrop-filter} があるか、根の重ねの文脈で混ぜる
+ * 要素（{@code mix-blend-mode}）に保たない要素があれば、どの層も保たない（段の中では下の層と前の段の絵と混ざらない。背景を読む層は後の段。§3.5d）。</p>
  *
  * <p><b>値と鍵</b>: シーンと曲線と時刻から決まる純な関数の値で、変形の木（{@link TransformTree}）を作るときに 1 度だけ作る。時刻が進んでも
- * 動いている曲線の組が変わらなければ同じ実体を返す（{@link #at}）。描画器の画素の置き場の鍵は形（{@link #shape}。保つ層の節の鍵・親・倍率の
+ * 動いている曲線の組が変わらなければ同じ実体を返す（{@link #at}）。描画器の画素の置き場の鍵は形（{@link #shape}。保つ層の節の鍵・倍率の
  * 値等価）と写す倍率だけ。シーンが作り直されても形が同じなら画素を使い続け、中身の描き直しは描き直す範囲で決める（別の照合を持たない）。</p>
  *
  * <p><b>倍率</b>（{@link #scale}）: 補間の最大の拡大率（変形を動かさなければ静的な変形の拡大率）。描画器はこれに祖先の倍率と画素の比を掛けて
@@ -30,28 +34,30 @@ import java.util.List;
 public final class Layerization {
     /** 保つ層の数の上限（越えた層は保たず、親の段に描く）。画素のバイトの上限は描画器が持つ（M3g-3）。 */
     public static final int MAX_LAYERS = 32;
+    /** 保つ層の包含矩形の 1 辺の上限（CSS px。越えた層は保たない。画素のバイトの上限は描画器が持つ）。 */
+    public static final float MAX_SIDE = 4096f;
+    /** 保つ層の部分木でスクロールコンテナを探してたどる層の上限（越えたら保たない。層割りを作るときの費用の上限）。 */
+    static final int SCROLL_WALK = 1024;
 
     /** 保つ層の無い層割り。 */
-    public static final Layerization NONE = new Layerization(null, null, Long.MIN_VALUE, new int[0], new SceneLayer[0], new int[0], new float[0],
-            new MotionCurve[0]);
+    public static final Layerization NONE = new Layerization(null, null, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
+            new int[0], new MotionCurve[0]);
 
-    /**
-     * 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）・親の保つ層の位置（-1 は根）・倍率。値で比べる（シーンの実体を含まない）。
-     */
-    public record Shape(int[] keys, int[] parents, float[] scales) {
+    /** 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）と倍率。値で比べる（シーンの実体を含まない）。 */
+    public record Shape(int[] keys, float[] scales) {
         @Override
         public boolean equals(Object o) {
-            return o instanceof Shape s && Arrays.equals(keys, s.keys) && Arrays.equals(parents, s.parents) && Arrays.equals(scales, s.scales);
+            return o instanceof Shape s && Arrays.equals(keys, s.keys) && Arrays.equals(scales, s.scales);
         }
 
         @Override
         public int hashCode() {
-            return 31 * (31 * Arrays.hashCode(keys) + Arrays.hashCode(parents)) + Arrays.hashCode(scales);
+            return 31 * Arrays.hashCode(keys) + Arrays.hashCode(scales);
         }
 
         @Override
         public String toString() {
-            return "Shape" + Arrays.toString(keys) + Arrays.toString(parents) + Arrays.toString(scales);
+            return "Shape" + Arrays.toString(keys) + Arrays.toString(scales);
         }
     }
 
@@ -61,30 +67,31 @@ public final class Layerization {
     private final long timeMs;
     private final int[] keys;
     private final SceneLayer[] layers;
-    private final int[] parents;
     private final float[] scales;
+    /** 位置を採る順（浅い層・鍵の小さい層から。{@link #first}）。 */
+    private final int[] priority;
     /** 合成の理由を持ちうる曲線の全部（今は動いていないものも。{@link #at} が動いている組の変化を見る）。 */
     private final MotionCurve[] candidates;
     private final Shape shape;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
-    private Layerization(DisplayScene scene, MotionFrame motion, long timeMs, int[] keys, SceneLayer[] layers, int[] parents, float[] scales,
-                         MotionCurve[] candidates) {
+    private Layerization(DisplayScene scene, MotionFrame motion, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
+                         int[] priority, MotionCurve[] candidates) {
         this.scene = scene;
         this.motion = motion;
         this.timeMs = timeMs;
         this.keys = keys;
         this.layers = layers;
-        this.parents = parents;
         this.scales = scales;
+        this.priority = priority;
         this.candidates = candidates;
-        this.shape = new Shape(keys, parents, scales);
+        this.shape = new Shape(keys, scales);
         for (int i = 0; i < layers.length; i++) index.put(layers[i], i);
     }
 
     /** シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。 */
     public static Layerization of(DisplayScene scene, MotionFrame motion, long timeMs) {
-        if (scene == null || motion == null || motion.isEmpty()) return NONE;
+        if (scene == null || motion == null || motion.isEmpty() || scene.hasBackdropFilter()) return NONE;
         List<Candidate> all = candidates(scene, motion);
         if (all.isEmpty()) return NONE;
         return build(scene, motion, timeMs, all);
@@ -141,11 +148,13 @@ public final class Layerization {
         IdentityHashMap<SceneLayer, SceneLayer[]> paths = new IdentityHashMap<>();
         List<Candidate> active = new ArrayList<>();
         for (Candidate c : all) {
-            if (!c.curve.activeAt(now) || hasBackdrop(c.layer)) continue;
+            if (!c.curve.activeAt(now) || !retainable(c.layer)) continue;
             List<SceneLayer> up = new ArrayList<>();
             SceneNodeSearch.forEachToRoot(scene.root, c.layer.nodeId, false, null, (l, in) -> up.add(l));
-            int at = up.indexOf(c.layer), end = at; // 同じ番号の層が他にもあれば道が続くので、根で切る
-            if (at < 0) continue;
+            int at = 0, end; // 同じ番号の層が他にもあれば道が続くので、根で切る（層は実体で探す。値の比較は欄の列を辿る）
+            while (at < up.size() && up.get(at) != c.layer) at++;
+            if (at == up.size()) continue;
+            end = at;
             while (end < up.size() && up.get(end) != scene.root) end++;
             if (end == up.size()) continue;
             SceneLayer[] path = new SceneLayer[end - at + 1];
@@ -158,47 +167,73 @@ public final class Layerization {
             return d != 0 ? d : Integer.compare(a.key, b.key);
         });
         IdentityHashMap<SceneLayer, Candidate> kept = new IdentityHashMap<>();
+        List<Candidate> taken = new ArrayList<>(); // 採った順（浅い層・鍵の小さい層から）
         IdentityHashMap<SceneLayer, Candidate> movers = new IdentityHashMap<>();
         for (Candidate c : all) movers.put(c.layer, c);
         for (Candidate c : active) {
             if (kept.size() >= MAX_LAYERS) break;
             SceneLayer[] path = paths.get(c.layer);
             boolean clean = true;
-            for (int k = path.length - 2; k >= 0; k--) { // 親の保つ層（無ければ根）までの間
+            for (int k = path.length - 2; k >= 0; k--) { // 根までの祖先（保つ層の入れ子は保たない）
                 SceneLayer a = path[k];
-                if (kept.containsKey(a)) break;
-                if (groupEffects(a) || movers.containsKey(a)) { // 保たない動く祖先（不透明度を動かしうる）も層を包めない
+                // 動く祖先（不透明度を動かしうる）も層を包めない。根の混ぜる子孫は下で見る（根は画面そのもの）
+                if (kept.containsKey(a) || groupEffects(a, k > 0) || movers.containsKey(a)) {
                     clean = false;
                     break;
                 }
             }
-            if (clean) kept.put(c.layer, c);
+            if (clean) {
+                kept.put(c.layer, c);
+                taken.add(c);
+            }
         }
-        if (kept.isEmpty()) return new Layerization(scene, motion, now, new int[0], new SceneLayer[0], new int[0], new float[0], cand);
-        List<Candidate> order = new ArrayList<>(kept.values());
+        // 根の重ねの文脈で混ぜる要素（mix-blend-mode）は、全部が保つ層なら重ねるときに下の絵の全部と混ぜる。保たない要素が段の中で混ぜると、
+        // 前の段と層の絵が下に無いので見た目が変わる。その場合は保たない（値で決める）
+        if (!kept.isEmpty() && !rootBlendsAreKept(scene.root.children, kept)) kept.clear();
+        if (kept.isEmpty()) return new Layerization(scene, motion, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand);
+        List<Candidate> order = new ArrayList<>(taken);
         order.sort((a, b) -> Integer.compare(a.key, b.key));
         int n = order.size();
-        int[] keys = new int[n], parents = new int[n];
+        int[] keys = new int[n];
         SceneLayer[] layers = new SceneLayer[n];
         float[] scales = new float[n];
-        IdentityHashMap<SceneLayer, Integer> pos = new IdentityHashMap<>();
-        for (int i = 0; i < n; i++) pos.put(order.get(i).layer, i);
         for (int i = 0; i < n; i++) {
             Candidate c = order.get(i);
             keys[i] = c.key;
             layers[i] = c.layer;
             scales[i] = scaleOf(c);
-            parents[i] = -1;
-            SceneLayer[] path = paths.get(c.layer);
-            for (int k = path.length - 2; k >= 0; k--) {
-                Integer p = pos.get(path[k]);
-                if (p != null) {
-                    parents[i] = p;
-                    break;
-                }
-            }
         }
-        return new Layerization(scene, motion, now, keys, layers, parents, scales, cand);
+        int[] priority = new int[n];
+        for (int k = 0; k < n; k++) priority[k] = order.indexOf(taken.get(k));
+        return new Layerization(scene, motion, now, keys, layers, scales, priority, cand);
+    }
+
+    /**
+     * 採る順の初めの {@code n} 層だけを保つ層割り（描画器の画素のバイトの上限。決定 CK ④）。越えた層は保たず、親の段に描く。{@code n} が
+     * 層の数以上ならこの実体。値だけで決まる（同じ層割りと {@code n} なら形は値で等しい）。
+     */
+    public Layerization first(int n) {
+        if (n >= keys.length) return this;
+        if (n <= 0) return NONE;
+        boolean[] keep = new boolean[keys.length];
+        for (int k = 0; k < n; k++) keep[priority[k]] = true;
+        int[] k2 = new int[n], p2 = new int[n], remap = new int[keys.length];
+        SceneLayer[] l2 = new SceneLayer[n];
+        float[] s2 = new float[n];
+        for (int i = 0, j = 0; i < keys.length; i++) {
+            if (!keep[i]) continue;
+            remap[i] = j;
+            k2[j] = keys[i];
+            l2[j] = layers[i];
+            s2[j++] = scales[i];
+        }
+        for (int k = 0; k < n; k++) p2[k] = remap[priority[k]];
+        return new Layerization(scene, motion, timeMs, k2, l2, s2, p2, candidates);
+    }
+
+    /** 採る順で {@code rank} 番目の保つ層の位置（{@link #first} が残す順）。 */
+    public int byPriority(int rank) {
+        return priority[rank];
     }
 
     /** 層を画素にする拡大率: 変形を動かす曲線なら補間の最大、動かさなければ静的な変形の拡大率（無ければ 1）。 */
@@ -210,24 +245,78 @@ public final class Layerization {
         return s > 0f ? s : 1f;
     }
 
-    private static boolean hasBackdrop(SceneLayer l) {
-        return l.effects != null && l.effects.hasBackdrop();
+    /**
+     * 層そのものを保てるか: 自分が背景を読まない・切り抜き（{@code clip-path}・マスク）を持たない・子孫が最上位の層へ出ない（描く順が部分木で
+     * 続く）・包含矩形が描く位置を表す（sticky・アンカー追従が無い）・包含矩形が {@link #MAX_SIDE} に収まる。
+     */
+    private static boolean retainable(SceneLayer l) {
+        LayerEffects e = l.effects;
+        if (l.clip != null || (e != null && (e.hasBackdrop() || e.masked()))) return false;
+        if (l.style != null) {
+            VisualStyle v = l.style.typed().visual;
+            if (!SceneLayerProps.isNone(v.backdropFilter) || !SceneLayerProps.isNone(v.clipPath) || SceneLayerProps.styleHasMask(l.style)) {
+                return false;
+            }
+        }
+        if ((l.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || l.children.hasDynamicBounds || l.sticky != null || l.follow != null) {
+            return false;
+        }
+        // スクロール量はシーンの外の動的な値で、変わった範囲は根の座標にしか入らない（層の中身を描き直せない）
+        if (l.isScrollContainer() || scrollsBelow(l.children, new int[]{SCROLL_WALK})) return false;
+        return l.boundsMaxX - l.boundsMinX <= MAX_SIDE && l.boundsMaxY - l.boundsMinY <= MAX_SIDE;
     }
 
     /**
-     * 層がグループの効果（保つ層を包めないもの）を持つか。自分で塗らない層は {@link SceneLayer#effects} を持たないので、算出スタイルから読む
+     * 層がグループの効果（保つ層を包めないもの）を持つか。混ぜる子孫を囲う文脈（{@code isolate}）も含む（根は除く: {@code isolates} が偽。根の
+     * 混ぜる子孫は {@link #rootBlendsAreKept}）。自分で塗らない層は {@link SceneLayer#effects} を持たないので、算出スタイルから読む
      * （{@link SceneLayerProps} がスタッキングを決めるのと同じ値）。
      */
-    private static boolean groupEffects(SceneLayer l) {
+    private static boolean groupEffects(SceneLayer l, boolean isolates) {
         if (l.clip != null) return true;
         LayerEffects e = l.effects;
         if (e != null && (e.opacity() < 1f || e.animatesOpacity() || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
-                || e.masked() || e.hasBackdrop())) return true;
+                || e.masked() || e.hasBackdrop() || (isolates && e.isolate()))) return true;
         if (l.style == null) return false;
         VisualStyle v = l.style.typed().visual;
         return Style.num(v.opacity, 1f) < 1f || !SceneLayerProps.isNone(v.filter) || !SceneLayerProps.isNone(v.clipPath)
                 || !SceneLayerProps.isNone(v.backdropFilter) || BlendMode.fromCss(v.mixBlendMode) != BlendMode.NORMAL
                 || SceneLayerProps.styleHasMask(l.style);
+    }
+
+    /**
+     * 根の重ねの文脈で混ぜる要素が全部、保つ層か（混ぜる印 {@code propagatesBlend} を持つ並びだけを下りる。費用は混ぜる要素までの道の長さ）。
+     * 混ぜる要素は自分が重ねの文脈なので、その下へは下りない。
+     */
+    private static boolean rootBlendsAreKept(SceneChildren c, IdentityHashMap<SceneLayer, Candidate> kept) {
+        if (!c.propagatesBlend) return true;
+        for (SceneChunk k : c.chunks) {
+            if (!k.propagatesBlend) continue;
+            for (SceneLayer x : k.layers) {
+                if (!x.propagatesBlend()) continue;
+                if (blendOf(x) != BlendMode.NORMAL) {
+                    if (!kept.containsKey(x)) return false;
+                } else if (!rootBlendsAreKept(x.children, kept)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static BlendMode blendOf(SceneLayer l) {
+        if (l.effects != null) return l.effects.blendMode();
+        return l.style != null ? BlendMode.fromCss(l.style.typed().visual.mixBlendMode) : BlendMode.NORMAL;
+    }
+
+    /** 並び {@code c} の子孫にスクロールコンテナか組んでいない並び（スクロールの窓）があるか。{@code budget} の層を越えてたどったら、あるとみなす。 */
+    private static boolean scrollsBelow(SceneChildren c, int[] budget) {
+        if (c.unbuiltBelow) return true;
+        for (SceneChunk k : c.chunks) {
+            for (SceneLayer x : k.layers) {
+                if (--budget[0] < 0 || x.isScrollContainer() || scrollsBelow(x.children, budget)) return true;
+            }
+        }
+        return false;
     }
 
     /** 形（画素の置き場の鍵）。 */
@@ -254,14 +343,15 @@ public final class Layerization {
         return layers[i];
     }
 
-    /** {@code i} 番目の保つ層の親の保つ層の位置（根の段に重ねるなら -1）。 */
-    public int parent(int i) {
-        return parents[i];
-    }
-
     /** {@code i} 番目の保つ層を画素にする拡大率（祖先の倍率と画素の比は描画器が掛ける）。 */
     public float scale(int i) {
         return scales[i];
+    }
+
+    /** 節の鍵 {@code key}（{@link MotionFrame#keyOf}）の層が保つ層なら位置、そうでなければ -1（鍵の昇順の二分探索）。 */
+    public int indexOfKey(int key) {
+        int i = Arrays.binarySearch(keys, key);
+        return i >= 0 ? i : -1;
     }
 
     /** 層 {@code l}（作ったシーンの層）が保つ層なら位置、そうでなければ -1。 */

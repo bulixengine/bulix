@@ -7,9 +7,11 @@ import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.ArrayList;
@@ -25,8 +27,18 @@ import java.util.Map;
  * <p>錨の今の値（変形・不透明度）は property tree の動いている値（{@link MotionFrame}。論理の側が目標を渡した不変の曲線。M3d-5）をこの走査の時刻で
  * 引き、曲線の無い錨は錨の静的な値を使う。部品（背景・文字）の色も同じ節の曲線から引く（M3d-6。描画の側は補間の表を持たない。値の入れ物は
  * 走査の間だけ使い回す）。</p>
+ *
+ * <p><b>保つ層</b>（M3g-2。計画書 §1.20 決定 CJ）: 層割り（{@link Layerization}）の層の錨では、子孫が基準にする姿勢を層の画素の座標
+ * （錨の局所の座標を層の倍率で写し、部分木の包含矩形を原点に寄せたもの。{@link #base}）にし、祖先の不透明度とグループの鎖を断つ。錨自身の姿勢は
+ * 合成の先（根）の座標のまま（描画側が層の画素を重ねる姿勢）。項目のクリップの持ち主は、層の錨を越えて探さない（{@link LayerContext#OUTSIDE}。祖先の切り抜きは
+ * 描画側が重ねるときに掛ける）。</p>
  */
 final class WalkPoses {
+    /** 保つ層の画素の縁の余白（画素。双一次で写すときに縁の外を透明として読む）。 */
+    static final int PAD = 2;
+    /** 保つ層の画素の 1 辺の上限（越えるなら倍率を下げる）。 */
+    static final double MAX_PX = 8192;
+
     float scrollSnapDpr;
     long built;
     private final PoseMath poseMath = new PoseMath();
@@ -38,15 +50,17 @@ final class WalkPoses {
     /** 直近の {@link #anim} の部品の曲線（無ければ null）。 */
     private MotionCurve itemCurve;
     private MotionFrame motion = MotionFrame.NONE;
+    private Layerization layers = Layerization.NONE;
     private int seq;
     /** 利用者の平行移動の表の ID → 番号と移動量（1 回の走査の間だけ。姿勢を作るときに、同じ ID の最初の錨へ 1 度だけ足す）。 */
     private final Map<String, Integer> offsetOf = new HashMap<>();
     private float[] offDx = new float[8], offDy = new float[8];
 
-    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion) {
+    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion, Layerization layers) {
         this.frame = frame;
         this.now = now;
         this.motion = motion != null ? motion : MotionFrame.NONE;
+        this.layers = layers != null ? layers : Layerization.NONE;
         this.poolN = 0;
         this.itemCurve = null;
         this.seq = 0;
@@ -59,10 +73,44 @@ final class WalkPoses {
         offsetOf.clear();
         itemCurve = null;
         motion = MotionFrame.NONE;
+        layers = Layerization.NONE;
     }
 
     /** 走査の動いている値（{@link #begin} で渡したもの）。 */
     MotionFrame motion() { return motion; }
+
+    /** 走査の層割り（{@link #begin} で渡したもの。層を保たない走査では空）。 */
+    Layerization layers() { return layers; }
+
+    /** 錨 {@code a} が保つ層の錨なら層割りの位置、そうでなければ -1（節の錨だけ。錨ごとに 1 度だけ引く）。 */
+    int retainedIndex(WalkAnchor a) {
+        if (a == null || layers.isEmpty()) return -1;
+        if (a.retained == WalkAnchor.UNKNOWN) {
+            a.retained = a.item instanceof OpItem it && it.isNodeAnchor() ? layers.indexOfKey(it.motionKey()) : -1;
+        }
+        return a.retained;
+    }
+
+    /** 錨 {@code a}（無ければ根）の子孫が属する保つ層（根の段は -1）: 自分か一番近い祖先の保つ層の錨。錨ごとに 1 度だけ求めて錨に書く。 */
+    int surfaceOf(WalkAnchor a) {
+        if (a == null || layers.isEmpty()) return -1;
+        WalkAnchor x = a;
+        int s = -1;
+        for (int guard = 0; x != null && guard < 1024; guard++, x = x.parent) {
+            if (x.surface != WalkAnchor.UNKNOWN) {
+                s = x.surface;
+                break;
+            }
+            int i = retainedIndex(x);
+            if (i >= 0) {
+                s = i;
+                break;
+            }
+        }
+        for (WalkAnchor y = a; y != x && y != null; y = y.parent) y.surface = s;
+        if (x != null) x.surface = s;
+        return s;
+    }
 
     /** この走査で番号を振った錨の数。 */
     int seqCount() { return seq; }
@@ -152,8 +200,9 @@ final class WalkPoses {
         Resolved r = a.resolved;
         if (r != null || a.resolving) return r;
         a.resolving = true; // 親子が輪になっていても止まる
+        Resolved parent;
         try {
-            Resolved parent = anchor(a.parent);
+            parent = base(a.parent);
             AnimatedValues av = values(a);
             boolean node = a.item.type() == ElementType.NODE;
             r = parent != null && !node && isIdentityGeometry(av) ? parent : build(a.item, a, parent, av);
@@ -161,21 +210,57 @@ final class WalkPoses {
             a.resolving = false;
         }
         a.resolved = r;
+        int li = retainedIndex(a);
+        if (li >= 0) a.inner = local(a, li, r, parent);
         return r;
+    }
+
+    /** 錨 {@code a}（無ければ null）の子孫が基準にする姿勢: 保つ層の錨なら層の画素の座標の姿勢、そうでなければ錨の姿勢。 */
+    Resolved base(WalkAnchor a) {
+        if (a == null) return null;
+        Resolved r = anchor(a);
+        return a.inner != null ? a.inner : r;
+    }
+
+    /**
+     * 保つ層 {@code li} の錨 {@code a}（姿勢 {@code device}・親の基準 {@code parent}）の、子孫が基準にする姿勢: 錨の局所の座標（項目の座標）を、
+     * 層の倍率 × 親の基準の倍率で写し、部分木の包含矩形の左上を {@link #PAD} の位置へ寄せる（整数の画素に揃える）。不透明度とグループは断つ。
+     * 層の画素の大きさを錨に書く。
+     */
+    private Resolved local(WalkAnchor a, int li, Resolved device, Resolved parent) {
+        PaintItem el = a.item;
+        SceneLayer l = layers.layer(li);
+        boolean rel = el.relativeOrigin();
+        double ox = rel ? 0.0 : el.x(), oy = rel ? 0.0 : el.y();
+        double x0 = ox + l.boundsMinX, y0 = oy + l.boundsMinY, x1 = ox + l.boundsMaxX, y1 = oy + l.boundsMaxY;
+        Matrix2D b = parent != null ? parent.pose() : frame;
+        double k = layers.scale(li) * b.meanScale();
+        double side = Math.max(x1 - x0, y1 - y0);
+        if (side * k > MAX_PX) k = MAX_PX / side;
+        if (!(k > 0.0) || !Double.isFinite(k)) k = 1.0;
+        double fx = Math.floor(x0 * k), fy = Math.floor(y0 * k);
+        a.innerW = (int) Math.ceil(x1 * k - fx) + 2 * PAD;
+        a.innerH = (int) Math.ceil(y1 * k - fy) + 2 * PAD;
+        Matrix2D p0 = new Matrix2D(k, 0.0, 0.0, k, PAD - fx, PAD - fy);
+        return new Resolved(p0, 1f, 1f, List.of(), device.anim());
     }
 
     /** 錨 {@code parent}（無ければ null）の下の項目 {@code el}（補間値 {@code av}）の姿勢。姿勢の変わらない項目は親の錨のものを共有する。 */
     Resolved item(PaintItem el, WalkAnchor parent, AnimatedValues av) {
-        Resolved p = anchor(parent);
+        Resolved p = base(parent);
         return p != null && el.type() != ElementType.NODE && isIdentityGeometry(av) ? p : build(el, null, p, av);
     }
 
-    /** 錨 {@code from} 自身か祖先のうち、ID が {@code id} の錨の姿勢（無ければ null。クリップの持ち主は項目の祖先の箱）。 */
+    /**
+     * 錨 {@code from} 自身か祖先のうち、ID が {@code id} の錨の子孫の基準の姿勢（無ければ null。クリップの持ち主は項目の祖先の箱）。保つ層の錨を
+     * 越えて探さない（越えた先の持ち主は {@link LayerContext#OUTSIDE}。祖先の切り抜きは層を重ねるときに掛ける）。
+     */
     Resolved ancestor(WalkAnchor from, String id) {
         if (id == null) return null;
         WalkAnchor a = from;
         for (int guard = 0; a != null && guard < 1024; guard++, a = a.parent) {
-            if (a.item.idIs(id)) return anchor(a);
+            if (a.item.idIs(id)) return base(a);
+            if (retainedIndex(a) >= 0) return LayerContext.OUTSIDE;
         }
         return null;
     }

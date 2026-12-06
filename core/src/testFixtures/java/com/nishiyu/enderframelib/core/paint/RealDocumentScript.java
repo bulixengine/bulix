@@ -328,7 +328,8 @@ public final class RealDocumentScript {
     public static void gpuVsSoftware(String api, BackendFactory factory, List<String> bad, Map<String, Integer> worst) throws Exception {
         for (String doc : DOCS) {
             List<Frame> cpu = new ArrayList<>(), gpu = new ArrayList<>();
-            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
+            // 描き方（ラスタ）の一致を見る: GPU はまだ層を保たない（M3g-8）ので、CPU も層を保たずに描く（保つ層の見た目は RetainedLayersTest）
+            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).retainLayers(false)) {
                 script(doc, sw, false, true, cpu::add);
             }
             try (var g = factory.open()) {

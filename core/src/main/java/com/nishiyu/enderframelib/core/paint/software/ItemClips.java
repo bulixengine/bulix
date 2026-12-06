@@ -27,7 +27,7 @@ import java.util.List;
  * 分け合いの鍵は自分のクリップの同一実体（命令の値なのでフレームをまたいで同じ）で、祖先のクリップの同一実体と基準・原点が同じときだけ使う。</p>
  */
 final class ItemClips {
-    private final CpuRaster raster;
+    private CpuRaster raster;
     private final Matrix2D frame;
     private final boolean share;
 
@@ -35,6 +35,11 @@ final class ItemClips {
     private LayerContext context;
     /** 保持する層へ記録している間の、コンテナ（スクロール節の持ち主）の鍵。クリップの部品のうち、これが持ち主のものは外す。 */
     private String recordOwner;
+    /**
+     * 保つ層（M3g）の画素へ描いている間: 持ち主が層の外（{@link LayerContext#OUTSIDE}）の部品と持ち主の無い部品を外す（祖先の切り抜きは層を
+     * 重ねるときに掛ける）。持ち主の姿勢が層の局所なので、同じフレームの分け合いは使わない。
+     */
+    private boolean local;
 
     /** クリップを持たない項目のクリップ（描画先の大きさごとに 1 つ。部品が無いので持ち主の前提も無い）。 */
     private Clip noClip;
@@ -87,7 +92,13 @@ final class ItemClips {
 
     void context(LayerContext ctx) { this.context = ctx; }
 
+    /** 描く先（保つ層の段・層の画素。M3g-3）。クリップの外接と、クリップを持たない項目のクリップはこの大きさ。 */
+    void target(CpuRaster raster) { this.raster = raster; }
+
     void recordOwner(String owner) { this.recordOwner = owner; }
+
+    /** 保つ層の画素へ描いている間か（クラスの {@link #local} の欄）。 */
+    void local(boolean on) { this.local = on; }
 
     /** 保持する層へ記録しているか。 */
     boolean recording() { return recordOwner != null; }
@@ -118,7 +129,7 @@ final class ItemClips {
      */
     private Clip buildOwn(ClipRect frame, ClipRect own, float bx, float by, int rx, int ry, int tw, int th) {
         boolean recording = recordOwner != null;
-        boolean sharing = share && !recording;
+        boolean sharing = share && !recording && !local;
         if (sharing) {
             OwnClip oc = ownClips.get(own);
             if (oc != null && oc.frame() == frame && oc.bx() == bx && oc.by() == by && oc.rx() == rx && oc.ry() == ry) {
@@ -159,7 +170,7 @@ final class ItemClips {
 
     private Clip build(ClipRect cr, AnimatedValues anim, int tw, int th) {
         boolean recording = recordOwner != null; // 保持する層へ記録中は、コンテナの切り取りを外すので分け合わない
-        boolean sharing = share && !recording && cr != null;
+        boolean sharing = share && !recording && !local && cr != null;
         if (sharing) {
             SharedClip sc = frameClips.get(cr);
             if (sc != null && sc.w() == tw && sc.h() == th && ownersUnchanged(sc.owner(), sc.ownerRes())) {
@@ -288,7 +299,7 @@ final class ItemClips {
      * {@code (矩形 + 基準 (bx, by)) − 原点 (rx, ry)} に直す（祖先の連鎖の部品は 0 を渡し、直さない）。
      */
     private void addChainPart(List<ClipPart> parts, ClipChainPart p, float bx, float by, int rx, int ry) {
-        if (!share || recordOwner != null) {
+        if (!share || recordOwner != null || local) {
             addShiftedPart(parts, p, bx, by, rx, ry);
             return;
         }
@@ -354,8 +365,14 @@ final class ItemClips {
         Resolved owner = null;
         if (ownerId != null) {
             owner = context != null ? context.owner(ownerId) : null;
+            if (owner == LayerContext.OUTSIDE) { // 保つ層の外の持ち主: 層を重ねるときに掛ける
+                noteOwner(ownerId, owner);
+                return;
+            }
             if (owner != null) pose = owner.pose();
             else sawUnresolvedOwner = true;
+        } else if (local) {
+            return; // 持ち主の無い部品は根の座標（層の外）
         }
         noteOwner(owner != null ? ownerId : null, owner);
         Matrix2D inv = pose.invert();

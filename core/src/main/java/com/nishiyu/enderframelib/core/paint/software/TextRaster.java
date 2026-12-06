@@ -365,7 +365,7 @@ final class TextRaster {
         backend.paint(pose, x0 - m, y0 - m, x0 + w + m, y0 + h + m, clip, opacity, (lx, ly) -> {
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-            return SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
+            return LayerComposite.bilinear(pm, u - 0.5f, v - 0.5f);
         }, Ring.PURE);
     }
 

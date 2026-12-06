@@ -38,6 +38,16 @@ public final class WalkAnchor {
     /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
     long causeUntil = Long.MIN_VALUE;
+    /** 保つ層（M3g）: 錨が保つ層の錨なら層割りの位置、違えば -1（まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#retainedIndex}）。 */
+    int retained = UNKNOWN;
+    /** 錨の子孫が属する保つ層（根の段は -1。まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#surfaceOf}）。 */
+    int surface = UNKNOWN;
+    /** 保つ層の錨なら、子孫が基準にする層の画素の座標の姿勢と、層の画素の大きさ（{@link WalkPoses#anchor}。それ以外は null）。 */
+    SceneWalker.Resolved inner;
+    int innerW, innerH;
+
+    /** まだ求めていない印。 */
+    static final int UNKNOWN = -2;
 
     /** 組み立てが使い回す錨（{@link #reuse} してから読み口へ錨の記録を写す）。 */
     WalkAnchor() {
@@ -60,6 +70,9 @@ public final class WalkAnchor {
         resolving = false;
         motion = 0;
         causeUntil = Long.MIN_VALUE;
+        retained = UNKNOWN;
+        surface = UNKNOWN;
+        inner = null;
     }
 
     /** 走査の終わりに、前のシーンの値を持ち続けないよう参照を放す。 */
@@ -69,6 +82,7 @@ public final class WalkAnchor {
         curve = null;
         curveLooked = false;
         causeUntil = Long.MIN_VALUE;
+        inner = null;
         own.release();
     }
 

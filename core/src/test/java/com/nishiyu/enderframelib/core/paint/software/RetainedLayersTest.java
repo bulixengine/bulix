@@ -1,0 +1,307 @@
+package com.nishiyu.enderframelib.core.paint.software;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * CPU の描画器の保つ層（M3g-3。計画書 §1.20 決定 CI〜CK）: 変形・不透明度の補間で動く層を画素で保ち、動いたフレームは重ね直すだけにしても、
+ * 毎フレームの画素が同じフレームを新しい描画器で一から描いた画素と一致する（祖先の切り抜き・自分のぼかしと混合・回転と拡大・層の中の色の補間・
+ * 層の重なりの順の入れ替え・補間の終わり）。保つ層だけが動くフレームは層と段の中身を 1 つも描かない。
+ */
+class RetainedLayersTest {
+    private static final int W = 400, H = 300; // MotionPartialRepaintTest.Twin と同じ大きさ
+
+    /**
+     * showcase の舞台と同じ形: 切り抜く舞台の中に、ぼかして混ぜる玉・回る板・明滅する板・角の丸い舞台の縁で切られる回る板。外に止まった文字。
+     * （ぼかす層を祖先の縁で切るページは、層を保たない描き方が中身を切ってからぼかすので比べる相手にならない。保つ層は Chrome と同じく
+     * ぼかしてから切る。）
+     */
+    static final String STAGE = "<style>body{margin:0;background:#102;font:16px sans-serif}"
+            + "@keyframes spin{to{transform:rotate(360deg)}}"
+            + "@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(120px,40px) scale(1.35)}}"
+            + "@keyframes fade{from{opacity:.2}to{opacity:1}}"
+            + "#stage{position:absolute;left:10px;top:10px;width:380px;height:200px;overflow:hidden;border-radius:36px;background:#214}"
+            + ".a{position:absolute;left:40px;top:20px;width:120px;height:120px;border-radius:50%;"
+            + "background:radial-gradient(circle,#f39,rgba(255,51,153,0) 70%);filter:blur(8px);mix-blend-mode:screen;"
+            + "animation:drift 900ms ease-in-out infinite alternate}"
+            + ".s{position:absolute;left:220px;top:60px;width:70px;height:70px;background:linear-gradient(135deg,#fd7,#f71);"
+            + "border-radius:12px;opacity:.8;color:#123;animation:spin 1.3s linear infinite}"
+            + ".f{position:absolute;left:300px;top:150px;width:50px;height:30px;background:#3c9;animation:fade 700ms infinite alternate}"
+            + ".c{position:absolute;left:330px;top:140px;width:80px;height:80px;background:#9cf;animation:spin 2s linear infinite}"
+            + ".t{position:absolute;left:20px;top:230px;color:#fff}</style>"
+            + "<div id=stage><div class=a></div><div class=s>spin</div><div class=f></div><div class=c></div></div><div class=t>static text over the page</div>";
+
+    @Test
+    void retainedFramesMatchAFreshRendererPixelForPixel() {
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(STAGE, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 40; i++) v.frame(t += 16, twin, true);
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+            assertTrue(twin.partial.partialFrames() >= 36, "範囲で重ねていない: " + twin.partial.partialFrames());
+        }
+    }
+
+    /**
+     * 見た目は層を保たずに描いた絵と同じ（Chrome の合成と同じ形）: 層を保たない同じページ（見た目を変えない {@code backdrop-filter} を足すと
+     * 層割りが空になる）と比べる。補間の始まり（姿勢が単位）は切り抜き・ぼかし・混合・不透明度まで画素で一致し、回転と拡大の途中は双一次で写した
+     * 縁の差だけ（大きく違う画素がわずか）。
+     */
+    @Test
+    void retainedLayersLookLikeDirectDrawing() {
+        String direct = STAGE.replace("</style>", ".bd{position:absolute;left:0;top:290px;width:4px;height:4px;backdrop-filter:opacity(1)}</style>")
+                + "<div class=bd></div>";
+        for (long t : new long[]{1000, 1000 + 390}) {
+            int[] kept = drawAt(STAGE, t), plain = drawAt(direct, t);
+            int far = 0, maxd = 0;
+            for (int i = 0; i < kept.length; i++) {
+                if (i % W < 8 && i / W >= 288) continue; // 足した要素の周り
+                int d = maxChannelDiff(kept[i], plain[i]);
+                maxd = Math.max(maxd, d);
+                if (d > 40) far++;
+            }
+            if (t == 1000) assertTrue(maxd <= 2, "姿勢が単位のフレームで層を保たない絵と違う（最大 " + maxd + "）");
+            else assertTrue(far < kept.length / 100, "回転・拡大の途中で大きく違う画素が多い: " + far + "（最大 " + maxd + "）");
+        }
+    }
+
+    private static int[] drawAt(String html, long t) {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            v.clock(new com.nishiyu.enderframelib.core.kernel.Clock.Manual(t * 1_000_000L));
+            v.frame(t, be, true);
+            return be.pixmap().pixels().clone();
+        }
+    }
+
+    private static int maxChannelDiff(int a, int b) {
+        int m = 0;
+        for (int s = 0; s < 32; s += 8) m = Math.max(m, Math.abs(((a >>> s) & 0xFF) - ((b >>> s) & 0xFF)));
+        return m;
+    }
+
+    /** 保つ層だけが動くフレームは、層と段の中身を描かない（画素の命令が 0。重ね直すだけ）。 */
+    @Test
+    void framesWhereOnlyRetainedLayersMoveDrawNothing() {
+        List<Integer> ops = new ArrayList<>();
+        int[] count = {0};
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+             StandaloneHost v = new StandaloneHost(STAGE, W, H, FontResolver.FALLBACK)) {
+            be.probe().attach(new RasterProbe.Sink() {
+                @Override public void op(Op op) { count[0]++; }
+                @Override public void layer(RasterProbe.Layer kind, int[] region) { }
+            });
+            long t = 1000;
+            for (int i = 0; i < 12; i++) {
+                count[0] = 0;
+                v.frame(t += 16, be, true);
+                ops.add(count[0]);
+            }
+        }
+        assertTrue(ops.get(0) > 0, "最初のフレームは描く: " + ops);
+        for (int i = 2; i < ops.size(); i++) assertEquals(0, ops.get(i), "保つ層だけが動くフレームで描いた: " + ops);
+    }
+
+    /** 保つ層の中で色が動く子（層の局所で描き直す）と、層の外で色が動く項目。 */
+    @Test
+    void colourAnimationsInsideAndOutsideRetainedLayers() {
+        String html = STAGE.replace("</style>", "@keyframes tint{from{background-color:#c33}to{background-color:#33c}}"
+                + ".in{width:20px;height:20px;margin:8px;animation:tint 500ms infinite alternate}"
+                + ".out{position:absolute;left:330px;top:240px;width:40px;height:30px;animation:tint 400ms infinite alternate}</style>")
+                .replace("<div class=s>spin</div>", "<div class=s>spin<div class=in></div></div><div class=out></div>");
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 30; i++) v.frame(t += 16, twin, true);
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+    }
+
+    /**
+     * 画素のバイトの上限（決定 CK ④）: 大きな画面に動く層が多いページは、採る順の初めの層だけを保ち（段と層のバイトが上限に収まる）、
+     * 越えた層は親の段に描く。絞った層割りでも描いた絵は新しい描画器で一から描いた絵と一致する。
+     */
+    @Test
+    void theByteBudgetKeepsOnlyTheFirstLayers() {
+        StringBuilder sb = new StringBuilder("<style>body{margin:0;background:#fff}@keyframes spin{to{transform:rotate(360deg)}}"
+                + ".b{position:absolute;width:60px;height:60px;background:#36c;animation:spin 2s linear infinite}</style>");
+        for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 64).append("px;top:").append(i / 6 * 64).append("px'></div>");
+        int bw = 1600, bh = 1200; // 画面 1 枚 7.3 MB
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f);
+             StandaloneHost v = new StandaloneHost(sb.toString(), bw, bh, FontResolver.FALLBACK)) {
+            v.frame(1000, be, true);
+            var wanted = v.ui().propertyTrees().transform.layers();
+            var kept = be.retainer().afford(wanted);
+            assertEquals(30, wanted.size());
+            long screen = 4L * bw * bh;
+            assertTrue(kept.size() > 0 && kept.size() < wanted.size(), "上限で絞っていない: " + kept.size());
+            assertTrue(screen * (kept.size() + 1) <= RetainedLayers.MAX_BYTES, "段のバイトが上限を越える: " + kept.size());
+            for (int i = 0; i < kept.size(); i++) assertEquals(wanted.key(wanted.byPriority(i)), kept.key(i), "採る順の初めから残す #" + i);
+        }
+        String small = sb.toString();
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(small, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 10; i++) v.frame(t += 16, twin, true);
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+    }
+
+    /**
+     * 根の段が毎フレーム全面（塗りの色の変化・ぼかしたグループの中の動く項目。showcase のオーロラと同じ形）でも、保つ層の中身は層の範囲で
+     * 描き直す: 層の中で色が動く子を描き直し続け、止まった中身は描かない（層を足しても 1 フレームに描く命令は色の動く子の分しか増えない）。
+     */
+    @Test
+    void layerRangesAreCollectedWhileTheRootIsFull() {
+        String root = "<style>html{background:#123}body{margin:0}@keyframes spin{to{transform:rotate(360deg)}}"
+                + "@keyframes tint{from{background-color:#c33}to{background-color:#33c}}"
+                + "#g{position:absolute;left:10px;top:10px;width:150px;height:120px;filter:blur(6px)}"
+                + "#g i{display:block;width:60px;height:60px;margin:20px;background:#f93;animation:spin 900ms linear infinite}"
+                + "#k{position:fixed;left:200px;top:60px;width:150px;height:120px;background:#eee;animation:spin 2s linear infinite}"
+                + "#k u{display:block;width:30px;height:8px;margin:2px 2px 2px 110px;background:#579}" // 色の動く子と別のタイルの列
+                + "#k b{display:block;width:40px;height:20px;margin:4px;animation:tint 300ms infinite alternate}</style><div id=g><i></i></div>";
+        String still = "<u></u>".repeat(10);
+        String withLayer = root + "<div id=k><b></b>" + still + "</div>";
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 20; i++) {
+                twin.partial.clearColor(i % 2 == 0 ? 0xFF000000 : 0xFF000001); // 塗りの色の変化: 根は走査の前から全面（頁の背景が覆うので見えない）
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+        int with = opsPerFrame(withLayer), without = opsPerFrame(root + "<div id=k><b></b></div>");
+        assertTrue(with <= without + 2, "根が全面のフレームで保つ層の止まった中身を描いた: 層あり " + with + " / 止まった中身なし " + without);
+    }
+
+    /** 落ち着いた後の 1 フレームに描く画素の命令の数（中央値。根は毎フレーム全面）。 */
+    private static int opsPerFrame(String html) {
+        return opsPerFrame(html, (v, i) -> { });
+    }
+
+    /** 同じ。各フレームの前に {@code before}（ビューとフレームの番号）を呼ぶ。 */
+    private static int opsPerFrame(String html, java.util.function.BiConsumer<StandaloneHost, Integer> before) {
+        int[] count = {0};
+        List<Integer> ops = new ArrayList<>();
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            be.probe().attach(new RasterProbe.Sink() {
+                @Override public void op(Op op) { count[0]++; }
+                @Override public void layer(RasterProbe.Layer kind, int[] region) { }
+            });
+            long t = 1000;
+            for (int i = 0; i < 9; i++) {
+                before.accept(v, i);
+                count[0] = 0;
+                v.frame(t += 16, be, true);
+                if (i >= 2) ops.add(count[0]);
+            }
+        }
+        ops.sort(Integer::compare);
+        return ops.get(ops.size() / 2);
+    }
+
+    /** 保つ層の中のスクロールコンテナがスクロールする（量はシーンの外の動的な値）: 層の中身を描き直す。 */
+    @Test
+    void scrollingInsideARetainedLayerRepaintsTheLayer() {
+        String html = "<style>body{margin:0;background:#fff;font:13px sans-serif}@keyframes bob{from{transform:translateY(0)}to{transform:translateY(20px)}}"
+                + "#m{position:absolute;left:40px;top:30px;width:160px;height:120px;background:#eef;animation:bob 800ms linear infinite alternate}"
+                + "#sc{margin:10px;height:90px;overflow:auto}#sc div{height:24px;margin:2px;background:#c63;color:#fff}</style>"
+                + "<div id=m><div id=sc><div>one</div><div>two</div><div>three</div><div>four</div><div>five</div><div>six</div></div></div>";
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 4; i++) v.frame(t += 16, twin, true);
+            for (int i = 1; i <= 6; i++) {
+                v.ui().scrollState().setScroll(v.root().getNodeById("sc"), 0f, i * 12f);
+                v.ui().requestScrollReposition();
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+    }
+
+    /**
+     * 保つ層の後に描く、層と重なる {@code mix-blend-mode} の要素（根の重ねの文脈）: 段に分けても、層と前の段の絵の上で混ぜる（層を保たない絵と
+     * 同じ）。整数の平行移動の時刻で比べる（保った画素を写さずに読む）。
+     */
+    @Test
+    void blendModesAfterARetainedLayerBlendWithWhatIsBelow() {
+        String html = "<style>body{margin:0;background:#246}@keyframes slide{from{transform:translateX(0)}to{transform:translateX(100px)}}"
+                + "#m{position:absolute;left:40px;top:40px;width:120px;height:80px;background:#fc3;animation:slide 1s linear infinite}"
+                + "#b{position:absolute;left:60px;top:60px;width:200px;height:100px;background:#3cf;mix-blend-mode:difference}</style>"
+                + "<div id=m></div><div id=b></div>";
+        int[] kept = drawAt(html, 1000, 1100, true), plain = drawAt(html, 1000, 1100, false);
+        int maxd = 0;
+        for (int i = 0; i < kept.length; i++) maxd = Math.max(maxd, maxChannelDiff(kept[i], plain[i]));
+        assertTrue(maxd <= 2, "混ぜる要素が層を保たない絵と違う（最大 " + maxd + "）");
+    }
+
+    /** {@code times} の順に描いた最後の画素（{@code retain} で層を保つか切り替える）。 */
+    private static int[] drawAt(String html, long t0, long t1, boolean retain) {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).retainLayers(retain);
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            var clock = new com.nishiyu.enderframelib.core.kernel.Clock.Manual(t0 * 1_000_000L);
+            v.clock(clock);
+            v.frame(t0, be, true);
+            clock.advanceMillis(t1 - t0);
+            v.frame(t1, be, true);
+            return be.pixmap().pixels().clone();
+        }
+    }
+
+    /** 保つ層の重なりの順が入れ替わる（段の区切りが変わる）フレームと、補間が終わって層を出るフレーム。 */
+    @Test
+    void reorderingAndLeavingLayersStayCorrect() {
+        String html = STAGE.replace("</style>", "@keyframes hop{from{transform:translateX(0)}to{transform:translateX(90px)}}"
+                + ".h{position:absolute;left:150px;top:100px;width:60px;height:60px;background:#39f;animation:hop 200ms linear 1}</style>")
+                .replace("<div class=f></div>", "<div class=f></div><div class=h id=h></div>");
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 6; i++) v.frame(t += 16, twin, true);
+            v.root().getNodeById("h").setAttribute("style", "z-index:-1"); // 舞台の中の重なりの順が変わる
+            for (int i = 0; i < 20; i++) v.frame(t += 16, twin, true); // 200ms の補間が終わって層を出る
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+    }
+
+    /**
+     * ホバーが 2 つのボタンを毎フレーム行き来する（costGate の hover と同じ形）: 変形の遷移が始まり直すたびに倍率の上限と描く順が変わる（戻る
+     * 遷移のボタンは流れの中、ホバーしたボタンは重ねの文脈で描く）。並びが変わったフレームは段だけを全面で描き直し、層は 1 度目の走査で描いた
+     * 中身（回る板の中で色が動く子）を使う（止まった中身は描き直さない）。
+     */
+    @Test
+    void hoverTogglingTransitionsReorderLayersEveryFrame() {
+        String root = "<style>html{background:#123}body{margin:0;font:14px sans-serif}@keyframes spin{to{transform:rotate(360deg)}}"
+                + "@keyframes tint{from{background-color:#c33}to{background-color:#33c}}"
+                + ".b{display:block;margin:8px;width:120px;padding:6px;background:#345;color:#fff;transition:transform .25s ease,background-color .25s}"
+                + ".b:hover{transform:scale(1.04) translateY(-2px);background-color:#46e}"
+                + "#k{position:absolute;left:200px;top:60px;width:150px;height:120px;background:#eee;animation:spin 2s linear infinite}"
+                + "#k u{display:block;width:30px;height:8px;margin:2px 2px 2px 110px;background:#579}"
+                + "#k i{display:block;width:40px;height:20px;margin:4px;animation:tint 300ms infinite alternate}</style>"
+                + "<div id=b1 class=b>one</div><div id=b2 class=b>two</div>";
+        String withLayer = root + "<div id=k><i></i>" + "<u></u>".repeat(10) + "</div>";
+        java.util.function.BiConsumer<StandaloneHost, Integer> hover = (v, i) ->
+                v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2").key());
+        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+             StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 30; i++) {
+                hover.accept(v, i);
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+        int with = opsPerFrame(withLayer, hover), without = opsPerFrame(root + "<div id=k><i></i></div>", hover);
+        assertTrue(with <= without + 2, "並びの変わったフレームで保つ層の止まった中身を描いた: 層あり " + with + " / 止まった中身なし " + without);
+    }
+}

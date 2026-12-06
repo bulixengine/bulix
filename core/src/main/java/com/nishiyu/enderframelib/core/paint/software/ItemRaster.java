@@ -104,7 +104,7 @@ final class ItemRaster {
             if (cov <= 0f) return 0;
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
             if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-            int sample = SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f);
+            int sample = LayerComposite.bilinear(pm, u - 0.5f, v - 0.5f);
             return cov >= 1f ? sample : SoftShapes.scalePremul(sample, cov);
         }, Ring.PURE);
     }
@@ -369,7 +369,7 @@ final class ItemRaster {
                     if (box <= 0f) return 0;
                     float u = (lx - px0) * sx, v = (ly - py0) * sy;
                     if (u < -0.5f || v < -0.5f || u > pm.width() + 0.5f || v > pm.height() + 0.5f) return 0;
-                    int c = taps == 1 ? SceneRasterizer.bilinear(pm, u - 0.5f, v - 0.5f) : boxSample(pm, u, v, taps, sx / scale, sy / scale);
+                    int c = taps == 1 ? LayerComposite.bilinear(pm, u - 0.5f, v - 0.5f) : boxSample(pm, u, v, taps, sx / scale, sy / scale);
                     return c == 0 ? 0 : SoftShapes.scalePremul(c, box);
                 });
     }
@@ -379,7 +379,7 @@ final class ItemRaster {
         for (int j = 0; j < taps; j++) {
             for (int i = 0; i < taps; i++) {
                 float su = u + ((i + 0.5f) / taps - 0.5f) * stepX, sv = v + ((j + 0.5f) / taps - 0.5f) * stepY;
-                int c = SceneRasterizer.bilinear(pm, su - 0.5f, sv - 0.5f);
+                int c = LayerComposite.bilinear(pm, su - 0.5f, sv - 0.5f);
                 a += c >>> 24;
                 r += (c >> 16) & 0xFF;
                 g += (c >> 8) & 0xFF;
