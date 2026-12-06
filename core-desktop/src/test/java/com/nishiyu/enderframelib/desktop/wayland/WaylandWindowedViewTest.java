@@ -39,7 +39,8 @@ class WaylandWindowedViewTest {
     }
 
     private static WindowSpec spec() {
-        return WindowSpec.of("test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE);
+        // 枠なし: 窓の面がそのまま中身（自前の枠は WaylandFrameTest）
+        return WindowSpec.of("test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE).decorated(false);
     }
 
     @Test

@@ -47,14 +47,15 @@
 
 ### Linux: Wayland の窓（作っている途中。計画書 §3.8 M6j）
 
-`:core-desktop` は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（`libwayland-client`・`libxkbcommon`・`libwayland-cursor` を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は `scripts/GenWaylandProtocols.java` が `scripts/wayland` の XML から生成）。今は CPU で描いた画素を `wl_shm` で渡し（`--render software`。`gpu`・`vulkan` は後の段）、自前の枠をまだ描かないので、Linux の既定は GLFW の窓のままです。名前で選びます:
+`:core-desktop` は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（`libwayland-client`・`libxkbcommon`・`libwayland-cursor` を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は `scripts/GenWaylandProtocols.java` が `scripts/wayland` の XML から生成）。今は CPU で描いた画素を `wl_shm` で渡すだけ（`--render software`。`gpu`・`vulkan` は後の段）なので、Linux の既定は GLFW の窓のままです。名前で選びます:
 
 ```bash
 ./gradlew :core-desktop:runViewer --args="page.html 1280 800 --window wayland --render software"
 ```
 
 - 使えるもの: マウス（左・右・中）・ホイール（ノッチは `axis_value120`・`axis_discrete`）・キーと文字（配列はコンポジタが渡す XKB の配列。押しっぱなしの繰り返しは `repeat_info` の速さで窓の系が送る）・CSS の `cursor`（`wp_cursor_shape_v1` があればその形、無ければ XCursor のテーマ）・整数の倍率（画面の `wl_output.scale`・`preferred_buffer_scale`）・最大化と元に戻す（頁の `WindowControls` から）
-- まだ無いもの（後の段）: 自前の枠（GNOME・Weston・WSLg は枠を描かない。`zxdg_decoration_manager_v1` のあるコンポジタはコンポジタの枠）・GL（EGL）と Vulkan の描画先・分数の倍率・IME（`text-input-v3`）・OS のクリップボード（今は窓の間だけ）・ポップアップ
+- 枠: コンポジタが枠を描かない（GNOME・Weston・WSLg）枠つきの窓には自前の枠を付ける。題の棒（最小化・最大化と元に戻す・閉じるのボタン。前面でなければ淡い色）はエンジン自身が描き、題の棒と頁の `app-region: drag` を押すと窓を動かす（二度押しで最大化、右で窓のメニュー）。大きさは窓の内側の縁（6 px）から変える。`zxdg_decoration_manager_v1` のあるコンポジタ（KDE ほか）はコンポジタの枠。`--frameless` の窓は枠を付けず、大きさを変えられれば中身の縁から変える
+- まだ無いもの（後の段）: GL（EGL）と Vulkan の描画先・分数の倍率・IME（`text-input-v3`）・OS のクリップボード（今は窓の間だけ）・ポップアップ
 - 試験はヘッドレスの Weston に繋いで回す（`scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*'`。Weston が無ければ sudo なしで Ubuntu の `.deb` を `~/.cache/efl-weston` へ展開する）
 - まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②
 

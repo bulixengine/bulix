@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.WindowEvents;
 import com.nishiyu.enderframelib.common.WindowSpec;
 import com.nishiyu.enderframelib.common.WindowState;
+import com.nishiyu.enderframelib.desktop.wayland.WaylandGrabs.Grab;
 
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -23,7 +24,10 @@ import java.util.function.IntFunction;
  * 描画先は CPU の描画器の画素を {@code wl_shm} で渡す（{@link WaylandShm}）。
  *
  * <p>枠: コンポジタが {@code zxdg_decoration_manager_v1} を持てば、枠つきの窓はコンポジタの枠を、枠なし（{@link WindowSpec#decorated()}
- * が偽）は枠を描かないよう求める。持たないコンポジタ（GNOME・Weston）では枠を描かない（自前の枠は M6j の後の段）。見えない窓
+ * が偽）は枠を描かないよう求める。持たないか描けと答えたコンポジタ（GNOME・Weston・WSLg）では、枠つきの窓に自前の枠
+ * （{@link WaylandFrame}。M6j ②）を付ける: 窓の面は題の棒と中身を合成した 1 枚で、コンポジタの大きさ（{@code configure}）は題の棒を
+ * 含み、中身はその分低い。題の棒・頁の {@code app-region: drag} を押すと窓を動かし（{@code xdg_toplevel.move}。二度押しで最大化・右で
+ * 窓のメニュー）、窓の内側の縁（枠なしの窓も）は大きさを変える（{@code resize}）。その押下は頁へ渡さない。見えない窓
  * （{@link WindowSpec#visible()} が偽）はバッファを渡さない（窓を出さない）。</p>
  *
  * <p>頁の求め（{@link #perform}）: 閉じるは閉じる求めの印、最小化は {@code set_minimized}（Wayland は最小化の状態を知らせないので
@@ -40,7 +44,8 @@ final class WaylandWindow implements PlatformWindow {
     private final WindowEvents events;
     private final long surface, xdgSurface, toplevel;
     private long decoration;
-    private final WaylandShm shm;
+    /** 画素を渡すバッファ（地の色が不透明なら XRGB。枠を付けても透ける所は無い）。 */
+    private WaylandShm shm;
     private PresentTarget target;
     private final List<Long> enteredOutputs = new ArrayList<>();
     private int preferredScale;
@@ -50,8 +55,23 @@ final class WaylandWindow implements PlatformWindow {
     private int pendingW, pendingH;
     private boolean pendingMaximized, pendingActivated;
     private boolean configured, opened, closed, closeRequested, maximized, activated, serverDecorated;
-    private CursorShape cursorShape = CursorShape.DEFAULT;
+    private CursorShape pageCursor = CursorShape.DEFAULT, shownCursor;
     private int[] hiddenPixels;
+    /** 自前の枠（コンポジタが枠を描かない枠つきの窓だけ。無ければ null）。 */
+    private WaylandFrame frame;
+    /** コンポジタが使えると答えた操作（{@code wm_capabilities}。来なければ全て）。 */
+    private boolean canMinimize = true, canMaximize = true, canMenu = true;
+    private boolean presented;
+    /** 最後に描いた中身の画素（描画先の画素の配列。次に描くまで変わらない）。枠だけ変わったときに合成し直す。 */
+    private int[] lastContent;
+    private int lastContentW, lastContentH;
+    /** ポインタの居る所（面の外なら null）と面の座標。ボタンを押している間は押した所へ送り続ける（{@code heldPart}）。 */
+    private WaylandFrame.Part pointerPart, heldPart;
+    private int held;
+    private double pointerX, pointerY;
+    /** 窓が受け取って頁へ渡さなかった押下（ボタンの番号のビット。対の解放も渡さない）。 */
+    private int swallowed;
+    private final WaylandGrabs grabs;
 
     WaylandWindow(WaylandWindowSystem system, WindowSpec spec, WindowEvents events) {
         this.system = system;
@@ -67,7 +87,6 @@ final class WaylandWindow implements PlatformWindow {
         if (spec.render() == WindowSpec.Render.GPU || spec.render() == WindowSpec.Render.VULKAN) {
             throw new UnsupportedOperationException("Wayland の窓は今は CPU で描く（GL と Vulkan の描画先は M6j の後の段）: " + spec.render());
         }
-        this.shm = new WaylandShm(connection, globals.shm, (spec.clearColor() >>> 24) == 0xFF);
         long s = 0L, xs = 0L, tl = 0L;
         try {
             s = connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
@@ -79,19 +98,15 @@ final class WaylandWindow implements PlatformWindow {
         } catch (RuntimeException e) {
             if (xs != 0L) connection.req(xs, WlProtocol.XDG_SURFACE_DESTROY).destroy();
             if (s != 0L) connection.req(s, WlProtocol.WL_SURFACE_DESTROY).destroy();
-            shm.close();
             throw e;
         }
         this.surface = s;
         this.xdgSurface = xs;
         this.toplevel = tl;
+        this.grabs = new WaylandGrabs(connection, globals, tl, system.clock());
         try {
             connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_TITLE).s(spec.title()).send();
             connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_APP_ID).s(APP_ID).send();
-            if (!spec.resizable()) {
-                connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MIN_SIZE).i(width).i(height).send();
-                connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MAX_SIZE).i(width).i(height).send();
-            }
             if (globals.decorationManager != 0L) {
                 decoration = connection.req(globals.decorationManager, WlProtocol.ZXDG_DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION).n()
                         .o(toplevel).create(WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1, 1, (p, op, e) -> {
@@ -105,6 +120,20 @@ final class WaylandWindow implements PlatformWindow {
             connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send(); // バッファの無い最初の commit で configure を求める
             for (int i = 0; i < 5 && !configured; i++) connection.roundtrip();
             if (!configured) throw new IllegalStateException("コンポジタが窓の大きさ（xdg_surface.configure）を送らない");
+            if (!spec.resizable()) { // 窓の大きさは題の棒を含む（最初のバッファの commit で効く）
+                connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MIN_SIZE).i(width).i(height + titleHeight()).send();
+                connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MAX_SIZE).i(width).i(height + titleHeight()).send();
+            }
+            if (clientDecorated() && spec.visible()) {
+                frame = new WaylandFrame(spec.title(), spec.resizable(), width, scale, system.clock(),
+                        new WaylandTitleBar.Actions() {
+                            @Override public void minimize() { perform(Command.MINIMIZE); }
+                            @Override public void toggleMaximize() { WaylandWindow.this.toggleMaximize(); }
+                            @Override public void close() { perform(Command.CLOSE); }
+                        });
+                updateFrame();
+            }
+            this.shm = new WaylandShm(connection, globals.shm, (spec.clearColor() >>> 24) == 0xFF);
             this.target = PresentTarget.software(width, height, scale, spec, this::present);
         } catch (RuntimeException e) {
             close();
@@ -148,6 +177,19 @@ final class WaylandWindow implements PlatformWindow {
                 }
             }
             case WlProtocol.XDG_TOPLEVEL_EV_CLOSE -> closeRequested = true;
+            case WlProtocol.XDG_TOPLEVEL_EV_WM_CAPABILITIES -> { // 版 5: コンポジタが行える操作（次の configure で枠に出す）
+                canMinimize = canMaximize = canMenu = false;
+                MemorySegment caps = e.a(0);
+                for (long at = 0; at + 4 <= caps.byteSize(); at += 4) {
+                    switch (caps.get(JAVA_INT, at)) {
+                        case WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE -> canMinimize = true;
+                        case WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE -> canMaximize = true;
+                        case WlProtocol.XDG_TOPLEVEL_WM_CAPABILITIES_WINDOW_MENU -> canMenu = true;
+                        default -> {
+                        }
+                    }
+                }
+            }
             default -> {
             }
         }
@@ -158,11 +200,13 @@ final class WaylandWindow implements PlatformWindow {
         if (opcode != WlProtocol.XDG_SURFACE_EV_CONFIGURE) return;
         connection.req(xdgSurface, WlProtocol.XDG_SURFACE_ACK_CONFIGURE).u(e.i(0)).send();
         configured = true;
-        int w = pendingW, h = pendingH;
-        if (w <= 0 || h <= 0) { // クライアントが決める: 最大化していなければ最大化の前の大きさ
+        int w = pendingW, h = pendingH - titleHeight(); // コンポジタの大きさは題の棒を含む
+        if (pendingW <= 0 || pendingH <= 0) { // クライアントが決める: 最大化していなければ最大化の前の大きさ
             w = pendingMaximized ? width : floatingW;
             h = pendingMaximized ? height : floatingH;
         }
+        w = Math.max(1, w);
+        h = Math.max(1, h);
         boolean resized = w != width || h != height;
         width = w;
         height = h;
@@ -175,7 +219,28 @@ final class WaylandWindow implements PlatformWindow {
             events.displayStateChanged(maximized ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL);
         }
         if (pendingActivated != activated) events.focusChanged(activated = pendingActivated);
-        if (resized && opened) events.resized(pixelWidth(), pixelHeight());
+        boolean frameChanged = updateFrame();
+        if (resized && opened) events.resized(pixelWidth(), pixelHeight()); // 中身を描き直して枠と合成して出す
+        else if (frameChanged) represent();
+    }
+
+    /** コンポジタが枠を描かず、自前の枠を付ける窓か（{@code xdg-decoration} の答えは最初の configure より先に来る）。 */
+    private boolean clientDecorated() {
+        return spec.decorated() && !serverDecorated;
+    }
+
+    private int titleHeight() {
+        return clientDecorated() ? WaylandTitleBar.HEIGHT : 0;
+    }
+
+    /** 枠を今の大きさ・倍率・状態に合わせる（窓の大きさは面の四角のまま: 題の棒を含む）。見た目が変わったか。 */
+    private boolean updateFrame() {
+        return frame != null && frame.layout(width, height, scale, maximized, activated, canMinimize, canMaximize);
+    }
+
+    /** 中身を描き替えずに、最後の中身の画素と今の枠を合成し直して出す（窓の面に一度画素を渡した後だけ）。 */
+    private void represent() {
+        if (presented && !closed && lastContent != null) present(lastContent, lastContentW, lastContentH);
     }
 
     /** 入っている画面か求められた倍率が変わったら、画素を作り直させる。 */
@@ -184,8 +249,10 @@ final class WaylandWindow implements PlatformWindow {
         if (s == scale) return;
         scale = s;
         if (!opened) return;
-        events.scaleChanged(scale);
-        system.seat().cursorChanged(this);
+        updateFrame();
+        events.scaleChanged(scale); // 中身を描き直して窓の面を commit する（枠もそこで出る）
+        shownCursor = null;
+        refreshCursor();
     }
 
     private int enteredScale() {
@@ -203,9 +270,141 @@ final class WaylandWindow implements PlatformWindow {
         rescale();
     }
 
-    /** ポインタが面の座標 {@code (sx, sy)} へ動いた（画素にして渡す）。 */
-    void pointerMoved(double sx, double sy) {
-        events.mouseMoved(sx * scale, sy * scale);
+    // ------------------------------------------------------------------ ポインタ（席が渡す。座標は窓の面の論理 px）
+
+    void pointerEntered(double sx, double sy) {
+        shownCursor = null; // 入ったら形を渡し直す
+        held = 0;
+        pointerMotion(sx, sy);
+    }
+
+    void pointerMotion(double sx, double sy) {
+        pointerX = sx;
+        pointerY = sy;
+        WaylandFrame.Part part = held != 0 ? heldPart : partAt(sx, sy);
+        if (part != pointerPart) leave(pointerPart);
+        pointerPart = part;
+        if (part == WaylandFrame.Part.CONTENT) {
+            events.mouseMoved(sx * scale, (sy - contentY()) * scale);
+        } else if (part == WaylandFrame.Part.TITLE) {
+            frame.title().mouseMoved(sx, sy);
+            redrawFrame();
+        }
+        refreshCursor();
+    }
+
+    void pointerLeft() {
+        leave(pointerPart);
+        pointerPart = null;
+        held = swallowed = 0;
+    }
+
+    private void leave(WaylandFrame.Part part) {
+        if (part == WaylandFrame.Part.CONTENT) {
+            events.mouseLeft();
+        } else if (part == WaylandFrame.Part.TITLE) {
+            frame.title().mouseLeft();
+            redrawFrame();
+        }
+    }
+
+    void wheel(double dx, double dy) {
+        if (pointerPart == WaylandFrame.Part.CONTENT) events.wheel(dx, dy);
+    }
+
+    /**
+     * ボタン {@code button}（0 左・1 右・2 中）の押下と解放（{@code serial} は押下の番号。窓の移動・大きさの変更・メニューの求めに要る）:
+     * 縁は大きさを変え、題の棒と頁の {@code app-region: drag} は窓を動かす（二度押しで最大化・右で窓のメニュー）。それ以外は頁か題の棒の
+     * 文書へ渡す。窓が受け取った押下の対の解放は渡さない。
+     */
+    Grab pointerButton(int button, boolean down, int serial) {
+        int bit = 1 << button;
+        if (down) swallowed &= ~bit; // 前の押下の解放はコンポジタが握って届かなかった
+        else if ((swallowed & bit) != 0) {
+            swallowed &= ~bit;
+            return Grab.of(Grab.Kind.NONE);
+        }
+        WaylandFrame.Part part = pointerPart;
+        if (part == null) return Grab.of(Grab.Kind.NONE);
+        double x = pointerX, y = pointerY;
+        if (down && part == WaylandFrame.Part.EDGE) {
+            return button == 0 ? swallow(bit, resize(serial, frame.edgesAt(x, y))) : Grab.of(Grab.Kind.NONE);
+        }
+        if (down && part == WaylandFrame.Part.CONTENT) {
+            double cx = x, cy = y - contentY();
+            int edges = contentEdges(cx, cy);
+            if (edges != 0 && button == 0) return swallow(bit, resize(serial, edges));
+            if (button <= 1 && events.regionAt(cx * scale, cy * scale) == WindowEvents.Region.CAPTION) {
+                return swallow(bit, button == 0 ? captionPress(serial, x, y) : menu(serial, x, y));
+            }
+        }
+        if (down && part == WaylandFrame.Part.TITLE && button <= 1 && frame.title().caption(x, y)) {
+            return swallow(bit, button == 0 ? captionPress(serial, x, y) : menu(serial, x, y));
+        }
+        if (down) {
+            if (held == 0) heldPart = part;
+            held |= bit;
+        } else {
+            held &= ~bit;
+        }
+        if (part == WaylandFrame.Part.CONTENT) {
+            events.mouseButton(button, down);
+            return Grab.of(Grab.Kind.PAGE);
+        }
+        if (part != WaylandFrame.Part.TITLE) return Grab.of(Grab.Kind.NONE);
+        frame.title().mouseButton(button, down);
+        redrawFrame(); // 題の棒の文書がここで押下を処理し、ボタンの click で窓を操作する
+        return Grab.of(Grab.Kind.TITLE);
+    }
+
+    private WaylandFrame.Part partAt(double sx, double sy) {
+        return frame == null ? WaylandFrame.Part.CONTENT : frame.partAt(sx, sy);
+    }
+
+    /** 中身の上の端（窓の面の座標。枠が無ければ 0）。 */
+    private int contentY() {
+        return frame == null ? 0 : frame.top();
+    }
+
+    private Grab swallow(int bit, Grab grab) {
+        swallowed |= bit;
+        return grab;
+    }
+
+    /** 題の棒の左の押下（続けて押すと最大化と元に戻す。最大化できない窓はしない）。 */
+    private Grab captionPress(int serial, double x, double y) {
+        return grabs.caption(serial, x, y, spec.resizable() && canMaximize ? this::toggleMaximize : null);
+    }
+
+    private void toggleMaximize() {
+        perform(maximized ? Command.RESTORE : Command.MAXIMIZE);
+    }
+
+    private Grab resize(int serial, int edges) {
+        return grabs.resize(serial, edges);
+    }
+
+    private Grab menu(int serial, double x, double y) {
+        return grabs.menu(serial, x, y, canMenu);
+    }
+
+    /** 枠なしの大きさを変えられる窓の中身の縁の点（中身の座標）の辺（他は 0）。 */
+    private int contentEdges(double x, double y) {
+        if (spec.decorated() || serverDecorated || !spec.resizable() || maximized) return 0;
+        return WaylandFrame.edges(x, y, width, height, WaylandFrame.EDGE, WaylandFrame.CORNER);
+    }
+
+    /** 題の棒の文書に変わった物があれば描いて、中身と合成し直して出す。 */
+    private void redrawFrame() {
+        if (frame != null && frame.title().draw(false)) represent();
+    }
+
+    /** 形が変わっていれば席に出し直させる。 */
+    private void refreshCursor() {
+        CursorShape s = cursorShape();
+        if (s == shownCursor) return;
+        shownCursor = s;
+        system.seat().cursorChanged(this);
     }
 
     WindowEvents events() {
@@ -220,8 +419,22 @@ final class WaylandWindow implements PlatformWindow {
         return scale;
     }
 
+    /** ポインタの下の形: 縁と中身の縁は大きさを変える形、題の棒は矢印、頁は頁の形。 */
     CursorShape cursorShape() {
-        return cursorShape;
+        if (pointerPart == WaylandFrame.Part.EDGE) return WaylandFrame.cursor(frame.edgesAt(pointerX, pointerY));
+        if (pointerPart != WaylandFrame.Part.CONTENT) return CursorShape.DEFAULT;
+        int e = contentEdges(pointerX, pointerY - contentY());
+        return e != 0 ? WaylandFrame.cursor(e) : pageCursor;
+    }
+
+    /** 窓の {@code xdg_toplevel}（試験がコンポジタの出来事を組み立てて渡す）。 */
+    long toplevel() {
+        return toplevel;
+    }
+
+    /** 自前の枠（試験と診断用。無ければ null）。 */
+    WaylandFrame frame() {
+        return frame;
     }
 
     /** コンポジタが枠を描いているか（{@code zxdg_toplevel_decoration_v1} の答え）。 */
@@ -238,6 +451,14 @@ final class WaylandWindow implements PlatformWindow {
             hiddenPixels = argb.clone();
             return;
         }
+        lastContent = argb;
+        lastContentW = w;
+        lastContentH = h;
+        if (frame != null) { // 縁と題の棒と中身を窓の面 1 枚に
+            argb = frame.compose(argb, w, h);
+            w = frame.bufferWidth();
+            h = frame.bufferHeight();
+        }
         long buffer = shm.write(argb, w, h);
         if (appliedScale != scale && connection.version(surface) >= 3) {
             connection.req(surface, WlProtocol.WL_SURFACE_SET_BUFFER_SCALE).i(scale).send();
@@ -245,13 +466,14 @@ final class WaylandWindow implements PlatformWindow {
         }
         connection.req(surface, WlProtocol.WL_SURFACE_ATTACH).o(buffer).i(0).i(0).send();
         if (connection.version(surface) >= 4) connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE_BUFFER).i(0).i(0).i(w).i(h).send();
-        else connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE).i(0).i(0).i(width).i(height).send();
+        else connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE).i(0).i(0).i(Integer.MAX_VALUE).i(Integer.MAX_VALUE).send();
         connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send();
+        presented = true;
     }
 
     /** 最後に窓へ出した画素（試験と診断用。見えない窓は出すはずだった画素）。 */
     int[] lastPixels() {
-        return spec.visible() ? shm.lastPixels() : hiddenPixels;
+        return spec.visible() ? (shm == null ? null : shm.lastPixels()) : hiddenPixels;
     }
 
     /** コンポジタへ渡したバッファの倍率（{@code set_buffer_scale}。試験と診断用）。 */
@@ -261,7 +483,7 @@ final class WaylandWindow implements PlatformWindow {
 
     /** 最後に窓へ出した画素の幅（試験と診断用）。 */
     int lastWidth() {
-        return shm.lastWidth();
+        return shm == null ? 0 : shm.lastWidth();
     }
 
     // ------------------------------------------------------------------ 窓の口
@@ -303,8 +525,8 @@ final class WaylandWindow implements PlatformWindow {
 
     @Override
     public void cursor(CursorShape shape) {
-        cursorShape = shape;
-        system.seat().cursorChanged(this);
+        pageCursor = shape;
+        refreshCursor();
     }
 
     @Override
@@ -329,7 +551,9 @@ final class WaylandWindow implements PlatformWindow {
             if (target != null) target.close();
         } finally {
             target = null;
-            shm.close();
+            if (frame != null) frame.close();
+            frame = null;
+            if (shm != null) shm.close();
             if (decoration != 0L) connection.req(decoration, WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_DESTROY).destroy();
             if (toplevel != 0L) connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_DESTROY).destroy();
             if (xdgSurface != 0L) connection.req(xdgSurface, WlProtocol.XDG_SURFACE_DESTROY).destroy();

@@ -59,7 +59,8 @@ class WaylandWindowTest {
     }
 
     private static WindowSpec spec() {
-        return WindowSpec.of("wayland-test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE);
+        // 枠なし: 窓の面がそのまま中身（自前の枠は WaylandFrameTest）
+        return WindowSpec.of("wayland-test", 160, 100).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE).decorated(false);
     }
 
     /** {@code union wl_argument} の配列（整数・番地はそのまま、固定小数は {@link #fx}）。 */
