@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.desktop.win32;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import com.nishiyu.enderframelib.common.CursorShape;
 import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.PlatformWindow;
 import com.nishiyu.enderframelib.common.PresentTarget;
@@ -25,7 +26,13 @@ import java.util.function.IntFunction;
  * 窓へ出す（{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す。GPU は {@code WM_PAINT} で描き直しを求める）。
  * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。OS がメッセージの回しを握る間（題の棒の押下・窓の移動・
  * 大きさの変更・窓のメニュー）は窓にタイマーを立て、その拍で窓の系の全ての窓へ {@link WindowEvents#pulse} を送る（主ループが止まっても
- * 動きを続ける）。大きさの変更は {@link WindowEvents#resized} の中でも描ける。等倍（Per-Monitor DPI は M6c ② の残り）。
+ * 動きを続ける）。大きさの変更は {@link WindowEvents#resized} の中でも描ける。
+ *
+ * <p>M6c ②: 窓は Per-Monitor DPI v2 で作り（窓を作るスレッドの設定。プロセスの設定は変えない）、倍率は窓のある画面の DPI ÷ 96。
+ * 別の DPI の画面へ移ると OS の勧める大きさへ合わせて {@link WindowEvents#scaleChanged} を送る（{@code WM_GETDPISCALEDSIZE} で窓の中の
+ * CSS px が変わらない大きさを答える）。{@code WM_NCHITTEST} は窓の口の {@link WindowEvents#dragRegionAt}（頁の {@code app-region}）で題の棒
+ * として答え、枠なし（{@link WindowSpec#decorated()} が偽）は窓の全面を中にして（{@code WM_NCCALCSIZE}）縁で大きさを変えさせる。枠と DPI は
+ * {@link Win32Frame}、ポインタの形は {@link Win32Cursors}、IME は {@link Win32Ime}。</p>
  *
  * <p>作ったスレッドだけが触る（窓・メッセージ・upcall の面はそのスレッドのもの）。メッセージは {@link Win32WindowSystem} が配る。upcall の
  * 中の例外は JVM を落とすので、受けて {@link Win32WindowSystem#pollEvents()} が投げ直す。</p>
@@ -37,7 +44,7 @@ public final class Win32Window implements PlatformWindow {
     /** GPU の描画先の作り方（窓・求め・窓の中の画素の大きさ。作れなければ投げる）。 */
     @FunctionalInterface
     interface GpuTargets {
-        PresentTarget open(Win32Window window, WindowSpec spec, int width, int height);
+        PresentTarget open(Win32Window window, WindowSpec spec, int cssW, int cssH, float scale);
     }
 
     /** 窓の手続きの形（upcall の的。この窓の {@link #windowProc} に結ぶ）。 */
@@ -67,6 +74,9 @@ public final class Win32Window implements PlatformWindow {
     private PresentTarget target;
     private Win32Clipboard clipboard;
     private final IntFunction<String> keyNames;
+    private final Win32Cursors cursors = new Win32Cursors();
+    private final Win32Ime ime;
+    private final Win32Frame frame;
     /** OS がメッセージの回しを握っている入れ子の深さ（0 でなければ拍のタイマーが立っている）。 */
     private int modalDepth;
 
@@ -79,14 +89,19 @@ public final class Win32Window implements PlatformWindow {
                 && "64".equals(System.getProperty("sun.arch.data.model", "64"));
     }
 
-    /** 窓の中が {@code spec} の大きさ（等倍の画素）の窓を作る（{@code spec.visible()} なら見せる）。{@link Win32WindowSystem#open} が呼ぶ。 */
+    /**
+     * 窓の中が {@code spec} の CSS px に画面の倍率を掛けた画素の窓を作る（{@code spec.visible()} なら見せる）。{@link Win32WindowSystem#open}
+     * が呼ぶ。
+     */
     Win32Window(Win32WindowSystem system, WindowSpec spec, WindowEvents events) {
         if (!available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
         this.system = system;
         this.events = events;
+        this.frame = new Win32Frame(spec.decorated(), spec.resizable(), events, arena);
+        this.ime = new Win32Ime(events, arena);
         String title = spec.title();
         int width = spec.width(), height = spec.height();
-        boolean resizable = spec.resizable(), visible = spec.visible();
+        boolean visible = spec.visible();
         this.className = Win32.wide(arena, "EnderFrameWin32@" + Integer.toHexString(System.identityHashCode(this)));
         try {
             this.instance = (long) Win32.GetModuleHandleW.invokeExact(0L);
@@ -103,19 +118,15 @@ public final class Win32Window implements PlatformWindow {
             wc.set(JAVA_LONG, 40, (long) Win32.LoadCursorW.invokeExact(0L, Win32.IDC_ARROW));
             wc.set(JAVA_LONG, 64, className.address());
             if ((short) Win32.RegisterClassExW.invokeExact(wc.address()) == 0) throw new IllegalStateException("窓の種類を登録できない");
-            int style = resizable ? Win32.WS_OVERLAPPEDWINDOW : Win32.WS_FIXED;
-            rect.set(JAVA_INT, 0, 0);
-            rect.set(JAVA_INT, 4, 0);
-            rect.set(JAVA_INT, 8, Math.max(1, width));
-            rect.set(JAVA_INT, 12, Math.max(1, height));
-            int ok = (int) Win32.AdjustWindowRectEx.invokeExact(rect.address(), style, 0, 0);
-            int outerW = rect.get(JAVA_INT, 8) - rect.get(JAVA_INT, 0), outerH = rect.get(JAVA_INT, 12) - rect.get(JAVA_INT, 4);
+            Win32Frame.awareThread();
             hwnd = (long) Win32.CreateWindowExW.invokeExact(0, className.address(), Win32.wide(arena, title == null ? "EnderFrame" : title).address(),
-                    style, Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, ok != 0 ? outerW : width, ok != 0 ? outerH : height, 0L, 0L, instance, 0L);
+                    frame.style(), Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, Math.max(1, width), Math.max(1, height), 0L, 0L, instance, 0L);
             if (hwnd == 0L) throw new IllegalStateException("窓を作れない");
+            frame.fit(hwnd, width, height);
             int[] size = new int[2];
             clientSize(size);
-            this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
+            float s = contentScale();
+            this.target = openTarget(spec, Math.max(1, Math.round(size[0] / s)), Math.max(1, Math.round(size[1] / s)), s);
             this.clipboard = new Win32Clipboard(hwnd);
             if (visible) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
@@ -129,14 +140,14 @@ public final class Win32Window implements PlatformWindow {
     }
 
     /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU）。 */
-    private PresentTarget openTarget(WindowSpec spec, int width, int height) {
-        if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(width, height, 1f, spec, this::present);
+    private PresentTarget openTarget(WindowSpec spec, int cssW, int cssH, float scale) {
+        if (spec.render() == WindowSpec.Render.SOFTWARE) return PresentTarget.software(cssW, cssH, scale, spec, this::present);
         try {
-            return system.gpuTargets().open(this, spec, width, height);
+            return system.gpuTargets().open(this, spec, cssW, cssH, scale);
         } catch (RuntimeException | LinkageError e) {
             if (spec.render() == WindowSpec.Render.GPU) throw e;
             LOGGER.warn("GPU（OpenGL 3.2）で描けないので CPU で描く: {}", e.toString());
-            return PresentTarget.software(width, height, 1f, spec, this::present);
+            return PresentTarget.software(cssW, cssH, scale, spec, this::present);
         }
     }
 
@@ -172,8 +183,34 @@ public final class Win32Window implements PlatformWindow {
 
     @Override
     public float contentScale() {
-        return 1f; // DPI を知らない窓（OS が拡げる）。Per-Monitor DPI v2 は M6c ② の残り
+        return frame.scale();
     }
+
+    @Override
+    public void cursor(CursorShape shape) {
+        cursors.set(shape, tracking);
+    }
+
+    @Override
+    public void textInputRect(float[] caret) {
+        ime.area(hwnd, caret);
+    }
+
+    /** この窓の IME（試験が文字列の読み方を差し替える）。 */
+    Win32Ime ime() {
+        return ime;
+    }
+
+    /** 窓へメッセージを送って答えを待つ（試験: {@code WM_NCHITTEST} ほか）。 */
+    long send(int message, long wParam, long lParam) {
+        try {
+            return (long) Win32.SendMessageW.invokeExact(hwnd, message, wParam, lParam);
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
+    }
+
+
 
     @Override
     public boolean closeRequested() {
@@ -257,6 +294,44 @@ public final class Win32Window implements PlatformWindow {
                 case Win32.WM_TIMER -> {
                     if (wParam != PULSE_TIMER) break;
                     system.pulse();
+                    return 0;
+                }
+                case Win32.WM_NCCALCSIZE -> {
+                    long r = frame.calcSize(hWnd, wParam, lParam);
+                    if (r >= 0) return r;
+                }
+                case Win32.WM_NCHITTEST -> {
+                    int[] size = new int[2];
+                    clientSize(size);
+                    return frame.hitTest(hWnd, message, wParam, lParam, size);
+                }
+                case Win32.WM_SETCURSOR -> {
+                    if ((lParam & 0xFFFF) != Win32.HTCLIENT) break; // 縁と題の棒は OS の形
+                    cursors.apply();
+                    return 1;
+                }
+                case Win32.WM_GETDPISCALEDSIZE -> {
+                    int[] size = new int[2];
+                    clientSize(size);
+                    return frame.scaledSize((int) wParam, lParam, size);
+                }
+                case Win32.WM_DPICHANGED -> {
+                    frame.dpiChanged(hWnd, wParam, lParam);
+                    return 0;
+                }
+                case Win32.WM_IME_SETCONTEXT -> {
+                    return ime.setContext(hWnd, wParam, lParam);
+                }
+                case Win32.WM_IME_STARTCOMPOSITION -> {
+                    ime.start();
+                    return 0;
+                }
+                case Win32.WM_IME_COMPOSITION -> {
+                    ime.composition(hWnd, lParam);
+                    return 0;
+                }
+                case Win32.WM_IME_ENDCOMPOSITION -> {
+                    ime.end();
                     return 0;
                 }
                 case Win32.WM_ERASEBKGND -> {

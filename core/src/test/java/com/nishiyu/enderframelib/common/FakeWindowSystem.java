@@ -70,6 +70,12 @@ final class FakeWindowSystem implements WindowSystem {
         int presents;
         int[] lastPixels;
         int lastW, lastH;
+        /** 窓へ渡されたポインタの形と、その回数（M6c ②）。 */
+        CursorShape cursor;
+        int cursorCalls;
+        /** 窓へ渡された IME のキャレットの矩形（画素。null は IME を切った）と、その回数。 */
+        float[] caret;
+        int caretCalls;
 
         FakeWindow(WindowSpec spec, WindowEvents events, float scale, IntFunction<String> names) {
             this.events = events;
@@ -97,6 +103,26 @@ final class FakeWindowSystem implements WindowSystem {
 
         void move(double x, double y) {
             post(e -> e.mouseMoved(x, y));
+        }
+
+        void leave() {
+            post(WindowEvents::mouseLeft);
+        }
+
+        /** IME の未確定の文字列（入力の始まりも送る）。 */
+        void compose(String text, int cursor) {
+            post(WindowEvents::compositionStart);
+            post(e -> e.compositionUpdate(text, cursor));
+        }
+
+        /** IME の確定（取り消しは空）。 */
+        void commit(String text) {
+            post(e -> e.compositionEnd(text));
+        }
+
+        /** OS の当たり判定の問い（窓の系が同期で聞く）。 */
+        boolean dragAt(double x, double y) {
+            return events.dragRegionAt(x, y);
         }
 
         void click(double x, double y) {
@@ -155,6 +181,18 @@ final class FakeWindowSystem implements WindowSystem {
         @Override public PresentTarget target() { return target; }
         @Override public IntFunction<String> keyNames() { return names; }
         @Override public TextEditing.Clipboard clipboard() { return clipboard; }
+
+        @Override
+        public void cursor(CursorShape shape) {
+            cursor = shape;
+            cursorCalls++;
+        }
+
+        @Override
+        public void textInputRect(float[] r) {
+            caret = r;
+            caretCalls++;
+        }
 
         @Override
         public void close() {

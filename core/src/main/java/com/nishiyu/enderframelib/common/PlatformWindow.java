@@ -29,6 +29,15 @@ public interface PlatformWindow extends AutoCloseable {
     /** この窓のクリップボード。 */
     TextEditing.Clipboard clipboard();
 
+    /** ポインタが窓の中にある間の形（M6c ②。窓の系が出せない形は近いものか矢印にする）。 */
+    default void cursor(CursorShape shape) {}
+
+    /**
+     * 文字を打てる欄にフォーカスがある間、そのキャレットの矩形 {x, y, w, h}（窓の中の画素。IME の候補の窓をその下に出す）。null なら
+     * 打てる欄が無いので IME を切る（M6c ②）。
+     */
+    default void textInputRect(float[] caret) {}
+
     /** 窓と描画先を消す。 */
     @Override
     void close();

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- 窓の作りの見本（計画書 §3.8 M6c ②）: 頁が描く題の棒（app-region）・CSS の cursor・IME の入力。
+     ./gradlew :core-desktop:runViewer --args="core/demo/resources/window-chrome.html 640 420 --resizable --frameless" -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; font-family: sans-serif; background: #f4f5f7; color: #222; }
+  header {
+    app-region: drag; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px;
+    background: #2b3a55; color: #fff; user-select: none;
+  }
+  header .title { flex: 1; font-size: 14px; }
+  header button {
+    app-region: no-drag; width: 46px; height: 36px; border: 0; background: transparent; color: #fff; font-size: 16px; cursor: default;
+  }
+  header button:hover { background: #3d5078; }
+  main { padding: 16px; display: grid; grid-template-columns: repeat(4, 120px); gap: 10px; }
+  .c { height: 44px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #ccd; font-size: 12px; }
+  label { display: block; margin: 0 16px; font-size: 13px; }
+  input { margin: 6px 16px; width: 360px; height: 26px; font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">題の棒は頁が描いています（掴んで動かす・ダブルクリックで最大化）</span>
+  <button title="閉じるボタンの代わり（no-drag なので押せる）">×</button>
+</header>
+<main>
+  <div class="c" style="cursor:pointer">pointer</div>
+  <div class="c" style="cursor:text">text</div>
+  <div class="c" style="cursor:crosshair">crosshair</div>
+  <div class="c" style="cursor:move">move</div>
+  <div class="c" style="cursor:not-allowed">not-allowed</div>
+  <div class="c" style="cursor:ew-resize">ew-resize</div>
+  <div class="c" style="cursor:wait">wait</div>
+  <div class="c" style="cursor:help">help</div>
+</main>
+<label for="f">日本語の IME で打てます（候補の窓はキャレットの下に出ます）</label>
+<input id="f" type="text" placeholder="ここに入力">
+</body>
+</html>

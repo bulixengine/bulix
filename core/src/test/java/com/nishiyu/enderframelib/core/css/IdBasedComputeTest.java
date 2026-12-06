@@ -198,6 +198,24 @@ class IdBasedComputeTest {
     }
 
     /**
+     * 展開器を持つショートハンドは全て展開の順に載っている（載っていないショートハンドは展開されず、宣言ごと黙って捨てられる。
+     * {@code -webkit-appearance: none} が効かなかった。M6c ② で {@code -webkit-app-region} を足して見つけた）。
+     */
+    @Test
+    void everyExpandingShorthandIsInTheExpansionOrder() {
+        List<String> missing = new ArrayList<>();
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            if (p.isShorthand() && p.expander() != null && !PropertyRegistry.expansionOrder().contains(p.name())) missing.add(p.name());
+        }
+        assertEquals(List.of(), missing, "PropertyRegistry.EXPANSION_ORDER へ足す");
+        for (String[] alias : new String[][] {{"-webkit-appearance", "appearance", "none"}, {"-webkit-app-region", "app-region", "drag"}}) {
+            StyleTable table = new StyleTable();
+            table.put(alias[0], alias[2]);
+            assertEquals(alias[2], table.toMap().get(alias[1]), alias[0] + " は " + alias[1] + " の別名");
+        }
+    }
+
+    /**
      * 1 つのショートハンドの宣言を解析のときに展開した結果（M5-8b）が、名前で引く展開の基準と同じ（解ける値だけ。解けない値は
      * 宣言ごと捨てる）。展開したショートハンドそのものは表に残さない。
      */

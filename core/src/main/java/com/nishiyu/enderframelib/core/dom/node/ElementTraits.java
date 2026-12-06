@@ -108,10 +108,14 @@ public final class ElementTraits {
 
     /** キャレットを持つテキスト入力（textarea、または文字を打てる type の input）。 */
     public static boolean isTextControl(HtmlNode node) {
-        if (node == null) return false;
-        if ("textarea".equalsIgnoreCase(node.tag)) return true;
-        if (!"input".equalsIgnoreCase(node.tag)) return false;
-        return switch (node.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT)) {
+        return node != null && isTextControl(node.tag, node.attrs.getOrDefault("type", "text"));
+    }
+
+    /** タグ {@code tag}・{@code type} 属性 {@code type}（null は既定の text）の要素がキャレットを持つテキスト入力か（属性を写しから読む呼び手向け）。 */
+    public static boolean isTextControl(String tag, String type) {
+        if ("textarea".equalsIgnoreCase(tag)) return true;
+        if (!"input".equalsIgnoreCase(tag)) return false;
+        return switch ((type == null ? "text" : type).trim().toLowerCase(Locale.ROOT)) {
             case "text", "search", "url", "email", "password", "tel", "number", "" -> true;
             default -> false;
         };

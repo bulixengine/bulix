@@ -243,6 +243,15 @@ public final class Keyword {
         @Override public String css() { return css; }
     }
 
+    public enum AppRegion implements CssValue {
+        NONE("none"), DRAG("drag"), NO_DRAG("no-drag");
+        private final String css;
+
+        AppRegion(String css) { this.css = css; }
+
+        @Override public String css() { return css; }
+    }
+
     public enum Display implements CssValue {
         NONE("none"), BLOCK("block"), INLINE("inline"), INLINE_BLOCK("inline-block"), FLEX("flex"),
         INLINE_FLEX("inline-flex"), GRID("grid"), INLINE_GRID("inline-grid"), FLOW_ROOT("flow-root"),

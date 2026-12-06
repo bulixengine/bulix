@@ -81,13 +81,14 @@ public final class PropertyRegistry {
             "place-content", "place-items", "place-self", "container", "position-try",
             "contain-intrinsic-size", "contain-intrinsic-inline-size", "contain-intrinsic-block-size",
             "font", "list-style", "outline", "columns", "column-rule",
+            "-webkit-appearance", // 別名（展開の順に無いショートハンドは宣言ごと捨てられる。IdBasedComputeTest が見る）
             "-webkit-background-clip", // background ショートハンドの background-clip: border-box より先に（先に入ったものが勝つ）
             "background",
             "border", "border-color", "border-width", "border-style",
             "border-top", "border-right", "border-bottom", "border-left", "border-radius",
             "-webkit-border-image", "border-image", "-webkit-text-stroke",
             "mask", "-webkit-mask", "-webkit-mask-image", "-webkit-mask-position", "-webkit-mask-size", "-webkit-mask-repeat",
-            "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-clip-path", "-webkit-backdrop-filter"
+            "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-clip-path", "-webkit-backdrop-filter", "-webkit-app-region"
     );
 
     private static final String[] SIDES = {"top", "right", "bottom", "left"};
@@ -375,6 +376,8 @@ public final class PropertyRegistry {
         paint("cursor", "auto", true, ValueType.OTHER, false);
         keyword("pointer-events", CssKeywords.PointerEvents.class, CssKeywords.PointerEvents.AUTO, true, Invalidation.PAINT);
         paint("user-select", "auto", false, ValueType.KEYWORD, false);
+        keyword("app-region", CssKeywords.AppRegion.class, CssKeywords.AppRegion.NONE, false, Invalidation.PAINT); // 窓のドラッグ領域（M6c ②）
+        shorthand("-webkit-app-region", Invalidation.PAINT, v -> Map.of("app-region", v), "app-region");
         paint("scroll-behavior", "auto", false, ValueType.KEYWORD, false); // CSSOM View §13: プログラムからのスクロールを減速して進めるか（SmoothScrolls）
 
         // ---- トランジション・アニメーション（読み手がショートハンドとロングハンドを両方読む）

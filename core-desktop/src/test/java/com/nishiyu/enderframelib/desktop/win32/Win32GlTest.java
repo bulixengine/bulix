@@ -172,7 +172,7 @@ class Win32GlTest {
 
     @Test
     void autoFallsBackToTheCpuWhenTheGpuTargetCannotBeMade() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h) -> {
+        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
             throw new IllegalStateException("GL の無い環境");
         });
         try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
@@ -185,7 +185,7 @@ class Win32GlTest {
 
     @Test
     void gpuRequestDoesNotOpenWithoutTheGpuTarget() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h) -> {
+        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
             throw new IllegalStateException("GL の無い環境");
         });
         try {
@@ -200,7 +200,7 @@ class Win32GlTest {
 
     @Test
     void softwareRequestNeverMakesAGlContext() {
-        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h) -> {
+        Win32WindowSystem system = new Win32WindowSystem((window, spec, w, h, s) -> {
             throw new AssertionError("CPU を求めたのに GPU の描画先を作ろうとした");
         });
         try (Win32Window w = system.open(spec(40, 40).render(WindowSpec.Render.SOFTWARE), new WindowEvents() {})) {

@@ -49,16 +49,19 @@ class Win32WindowedViewTest {
             WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
             assertTrue(app.step(), "最初のフレームを描く");
             Win32Window w = (Win32Window) win.window();
-            int[] px = Win32Capture.client(w, 160, 100);
-            assertEquals(0xFF0000, px[10 * 160 + 10], "赤い箱が窓に出る");
-            assertEquals(0xFFFFFF, px[10 * 160 + 100], "地は白");
+            float s = w.contentScale(); // 窓は CSS px に画面の倍率を掛けた画素（画面の DPI に依らない試験）
+            int pw = w.pixelWidth();
+            int[] px = Win32Capture.client(w, pw, w.pixelHeight());
+            assertEquals(0xFF0000, px[Math.round(10 * s) * pw + Math.round(10 * s)], "赤い箱が窓に出る");
+            assertEquals(0xFFFFFF, px[Math.round(10 * s) * pw + Math.round(100 * s)], "地は白");
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
             view.document().addEventListener("keydown", e -> keys.add(((com.nishiyu.enderframelib.api.event.UIEvents.Keyboard) e).getKey()));
-            w.post(Win32.WM_MOUSEMOVE, 0, Win32Capture.point(10, 60));
-            w.post(Win32.WM_LBUTTONDOWN, 1, Win32Capture.point(10, 60));
-            w.post(Win32.WM_LBUTTONUP, 0, Win32Capture.point(10, 60));
+            long at = Win32Capture.point(Math.round(10 * s), Math.round(60 * s));
+            w.post(Win32.WM_MOUSEMOVE, 0, at);
+            w.post(Win32.WM_LBUTTONDOWN, 1, at);
+            w.post(Win32.WM_LBUTTONUP, 0, at);
             w.post(Win32.WM_CHAR, 'h', 1);
             w.post(Win32.WM_CHAR, 0x3042, 1); // あ
             w.post(Win32.WM_KEYDOWN, 0x25, 1); // ←
@@ -82,10 +85,11 @@ class Win32WindowedViewTest {
             Win32Window w = (Win32Window) win.window();
             w.post(Win32.WM_SIZE, 0, Win32Capture.point(300, 200));
             app.system().pollEvents();
-            assertEquals(300, w.target().backend().pixmap().width(), "描画先を窓の大きさで作り直す");
-            assertEquals(200, w.target().backend().pixmap().height());
-            assertEquals(300, win.view().width(), "ビューも窓の大きさを追う");
-            assertEquals(200, win.view().height());
+            float scale = w.contentScale(); // 窓の画素の大きさ ÷ 倍率が CSS px（画面の DPI に依らない試験）
+            assertEquals(300, w.target().backend().pixmap().width(), 1, "描画先を窓の大きさで作り直す");
+            assertEquals(200, w.target().backend().pixmap().height(), 1);
+            assertEquals(Math.round(300 / scale), win.view().width(), "ビューも窓の大きさを追う");
+            assertEquals(Math.round(200 / scale), win.view().height());
         }
     }
 }

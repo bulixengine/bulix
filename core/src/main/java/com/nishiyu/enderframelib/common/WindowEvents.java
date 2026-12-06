@@ -23,6 +23,15 @@ public interface WindowEvents {
     /** 文字（Unicode のコードポイント。制御文字は送らない）。 */
     default void character(int codePoint) {}
 
+    /** IME の未確定の入力が始まった（M6c ②）。 */
+    default void compositionStart() {}
+
+    /** IME の未確定の文字列が変わった（{@code cursor} は文字列の中のキャレットの位置。UTF-16 の単位）。 */
+    default void compositionUpdate(String text, int cursor) {}
+
+    /** IME の入力が終わった（{@code committed} は確定した文字列。取り消しは空）。 */
+    default void compositionEnd(String committed) {}
+
     /** 窓の中の画素の大きさが変わった（最小化の 0 は送らない）。 */
     default void resized(int width, int height) {}
 
@@ -31,6 +40,14 @@ public interface WindowEvents {
 
     /** OS が描き直しを求めた（窓の移動・大きさの変更の間は OS がメッセージの回しを握るので、受け手はこの中で 1 フレーム描いてよい）。 */
     default void refresh() {}
+
+    /**
+     * 窓の中の点（画素）が、掴んで窓を動かす所（CSS の {@code app-region: drag}）か（M6c ②）。窓の系が OS の当たり判定の中で同期で聞く
+     * （受け手は描いている確定したフレームから答え、論理の側を待たない）。
+     */
+    default boolean dragRegionAt(double x, double y) {
+        return false;
+    }
 
     /**
      * OS がメッセージの回しを握っている間（題の棒を押している・窓を動かしている・大きさを変えている・窓のメニューを開いている間）の

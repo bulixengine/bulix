@@ -403,10 +403,6 @@ public final class GenStyleGroups {
             s.append("                !com.nishiyu.enderframelib.core.kernel.style.KeywordMatch.is(this.fontKerning, \"none\"));\n");
         }
         s.append("    }\n\n");
-        if (cls.equals("BoxGeomStyle")) {
-            s.append("    /** {@code left/right} (bit 0)・{@code top/bottom} (bit 1) だけが違うならそのビット和、それ以外の差は -1。 */\n");
-            s.append("    static int positionOnlyAxes(BoxGeomStyle a, BoxGeomStyle b) { return 0; }\n");
-        }
         s.append("    /** 宣言入力から、この群の値を取り出す。 */\n");
         s.append("    public static ").append(cls).append(" of(StyleReader.Source cs) {\n        return new ").append(cls).append(inheritable ? "(cs, null);\n    }\n\n" : "(cs);\n    }\n\n");
         if (inheritable) {
@@ -481,66 +477,7 @@ public final class GenStyleGroups {
         s.append("            java.util.Map<String, String> ey = b.custom != null ? b.custom.asMap() : java.util.Map.of();\n");
         s.append("            ex.forEach((k, val) -> { if (!java.util.Objects.equals(val, ey.get(k))) v.changed(k, false, k.startsWith(\"--\")); });\n");
         s.append("            ey.forEach((k, val) -> { if (!ex.containsKey(k)) v.changed(k, false, k.startsWith(\"--\")); });\n");
-        s.append("        }\n    }\n\n");
-        s.append("    static boolean hasLayoutDiff(Style a, Style b) {\n");
-        s.append("        if (a == b) return false;\n");
-        for (var e : groups.entrySet()) {
-            String cls = e.getKey();
-            String field = switch (cls) {
-                case "InheritedStyle" -> "inherited";
-                case "BoxGeomStyle" -> "box";
-                case "VisualStyle" -> "visual";
-                case "FlexGridStyle" -> "flexGrid";
-                case "TableStyle" -> "table";
-                case "InheritedPaintStyle" -> "inheritedPaint";
-                default -> "rare";
-            };
-            List<Field> layoutFields = e.getValue().stream().filter(f -> !PropertyRegistry.isPaintOnly(f.prop)).toList();
-            if (layoutFields.isEmpty()) continue;
-            s.append("        if (a.").append(field).append(" != b.").append(field).append(") {\n");
-            s.append("            ").append(cls).append(" x = a.").append(field).append(", y = b.").append(field).append(";\n");
-            for (Field f : layoutFields) {
-                s.append("            if (").append(diffCond("x", "y", f)).append(") return true;\n");
-            }
-            s.append("        }\n");
-        }
-        s.append("        return !java.util.Objects.equals(a.custom, b.custom);\n    }\n\n");
-        s.append("    static int positionOnlyAxes(Style a, Style b) {\n");
-        s.append("        if (a == b) return 0;\n");
-        for (var e : groups.entrySet()) {
-            String cls = e.getKey();
-            String field = switch (cls) {
-                case "InheritedStyle" -> "inherited";
-                case "BoxGeomStyle" -> "box";
-                case "VisualStyle" -> "visual";
-                case "FlexGridStyle" -> "flexGrid";
-                case "TableStyle" -> "table";
-                case "InheritedPaintStyle" -> "inheritedPaint";
-                default -> "rare";
-            };
-            List<Field> nonPosLayout = e.getValue().stream()
-                    .filter(f -> !PropertyRegistry.isPaintOnly(f.prop)
-                            && !f.name.equals("left") && !f.name.equals("right")
-                            && !f.name.equals("top") && !f.name.equals("bottom"))
-                    .toList();
-            if (nonPosLayout.isEmpty()) continue;
-            s.append("        if (a.").append(field).append(" != b.").append(field).append(") {\n");
-            s.append("            ").append(cls).append(" x = a.").append(field).append(", y = b.").append(field).append(";\n");
-            for (Field f : nonPosLayout) {
-                s.append("            if (").append(diffCond("x", "y", f)).append(") return -1;\n");
-            }
-            s.append("        }\n");
-        }
-        s.append("        if (!java.util.Objects.equals(a.custom, b.custom)) return -1;\n");
-        s.append("        int axes = 0;\n");
-        s.append("        if (a.box != b.box) {\n");
-        s.append("            BoxGeomStyle x = a.box, y = b.box;\n");
-        s.append("            if (").append(diffCond("x", "y", new Field("left", "left", Kind.LENGTH, null)))
-         .append(" || ").append(diffCond("x", "y", new Field("right", "right", Kind.LENGTH, null))).append(") axes |= 1;\n");
-        s.append("            if (").append(diffCond("x", "y", new Field("top", "top", Kind.LENGTH, null)))
-         .append(" || ").append(diffCond("x", "y", new Field("bottom", "bottom", Kind.LENGTH, null))).append(") axes |= 2;\n");
-        s.append("        }\n");
-        s.append("        return axes;\n    }\n}\n");
+        s.append("        }\n    }\n}\n");
         return s.toString();
     }
 

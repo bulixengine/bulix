@@ -1423,6 +1423,13 @@ public static final enum api.ui.style.Keyword$Alignment implements api.ui.style.
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.SPACE_EVENLY
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.START
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.STRETCH
+public static final enum api.ui.style.Keyword$AppRegion implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$AppRegion.css()
+    public static api.ui.style.Keyword$AppRegion api.ui.style.Keyword$AppRegion.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$AppRegion[] api.ui.style.Keyword$AppRegion.values()
+    public static final api.ui.style.Keyword$AppRegion api.ui.style.Keyword$AppRegion.DRAG
+    public static final api.ui.style.Keyword$AppRegion api.ui.style.Keyword$AppRegion.NONE
+    public static final api.ui.style.Keyword$AppRegion api.ui.style.Keyword$AppRegion.NO_DRAG
 public static final enum api.ui.style.Keyword$Appearance implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$Appearance.css()
     public static api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.valueOf(java.lang.String)
@@ -1904,6 +1911,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationName(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationPlayState(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationTimingFunction(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.appRegion(api.ui.style.Keyword$AppRegion)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.appearance(api.ui.style.Keyword$Appearance)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.breakInside(api.ui.style.Keyword$BreakInside)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.contain(api.ui.style.Raw)

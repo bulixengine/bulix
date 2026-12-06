@@ -6,8 +6,11 @@ import com.nishiyu.enderframelib.core.paint.OverlayOps;
 import com.nishiyu.enderframelib.core.paint.RenderBackend;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.paint.scene.SceneAnimations;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
 import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.software.AlphaMasks;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -271,6 +274,39 @@ public final class StandaloneHost implements AutoCloseable {
         });
     }
 
+    /**
+     * 点（CSS px）の下のポインタの形（{@link CursorShape#at}。M6c ②。当たり判定は UA の {@code :focus-visible} で全ての要素を当てる）。窓のスレッドが毎回の移動で聞くので、論理のスレッドを待たず、
+     * 描いている確定したフレームから答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
+     */
+    public CursorShape cursorAt(double x, double y) {
+        RenderFrame f = ui.committedFrame();
+        if (f == null || f.scene() == null) return CursorShape.DEFAULT;
+        return CursorShape.at(SceneHitTest.hitTest(f.scene().scene(), frameHitContext(f), x, y));
+    }
+
+    /**
+     * 点（CSS px）が窓のドラッグ領域か（CSS の {@code app-region: drag}。M6c ②）: 点の下で {@code app-region} を持つ最も手前の箱が
+     * {@code drag} なら真（その中の {@code no-drag} の箱は偽）。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、
+     * 確定したフレームから答える。
+     */
+    public boolean dragRegionAt(double x, double y) {
+        RenderFrame f = ui.committedFrame();
+        if (f == null || f.scene() == null) return false;
+        SceneHitTest.Context regions = SceneHitTest.Context.of(f.scene().properties(), null, StandaloneHost::declaresAppRegion,
+                f.offsets().isEmpty()); // 値を持たない箱は通り抜けて奥を見る
+        SceneHit hit = SceneHitTest.hitTest(f.scene().scene(), regions, x, y);
+        return hit != null && appRegion(hit.layer()) == CssKeywords.AppRegion.DRAG;
+    }
+
+    private static boolean declaresAppRegion(SceneLayer l) {
+        return appRegion(l) != CssKeywords.AppRegion.NONE;
+    }
+
+    private static CssKeywords.AppRegion appRegion(SceneLayer l) {
+        CssKeywords.AppRegion r = l.style != null ? l.style.typed().visual.appRegion : null;
+        return r != null ? r : CssKeywords.AppRegion.NONE;
+    }
+
     /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */
     private static SceneHitTest.Context frameHitContext(RenderFrame f) {
         return SceneHitTest.Context.of(f.scene().properties(), null, null, f.offsets().isEmpty());
@@ -354,6 +390,7 @@ public final class StandaloneHost implements AutoCloseable {
         animating = ui.interactionState().animator().isRunning(nowMs);
         boolean wasRedraw = router.takeRedraw() | redraw;
         redraw = false;
+        publishFacts(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り）も、フレームを確定しないまま答えに出す
         if (!changed && !force && !wasRedraw && committedOnce && !wasAnimating && prevNow >= compositorUntil) {
             return; // 窓を抜けた最初の 1 枚は最終値のために確定する
         }
@@ -361,11 +398,6 @@ public final class StandaloneHost implements AutoCloseable {
         OverlayOps overlays = new OverlayOps(); // シーンの外の重ね描き（キャレット・選択・一覧・インスペクタ）。描画器はシーンの後ろに描く
         router.overlay(overlays, width, height);
         ui.commitFrame(overlays.build(), null, nowMs);
-        HtmlNode focused = ui.interactionState().focusedNode();
-        String focusedId = focused != null ? focused.key() : "";
-        float[] ime = router.imeCursorRect();
-        Facts was = facts;
-        if (ime != null || was.imeRect() != null || !focusedId.equals(was.focusedId())) facts = new Facts(focusedId, ime);
         Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
         if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す
             lastSceneRoot = sceneRoot;
@@ -375,6 +407,15 @@ public final class StandaloneHost implements AutoCloseable {
         // 次のフレームで「3D が変わった」と数えて一度余計に確定しないよう、ここで署名を取り直す
         sceneSignature = ui.scene3d().changeSignature();
         committedOnce = true;
+    }
+
+    /** フォーカスと IME のキャレットを、論理のスレッドの外から聞かれる答えに出す（変わったときだけ作り直す）。 */
+    private void publishFacts() {
+        HtmlNode focused = ui.interactionState().focusedNode();
+        String focusedId = focused != null ? focused.key() : "";
+        float[] ime = router.imeCursorRect();
+        Facts was = facts;
+        if (ime != null || was.imeRect() != null || !focusedId.equals(was.focusedId())) facts = new Facts(focusedId, ime);
     }
 
     /**

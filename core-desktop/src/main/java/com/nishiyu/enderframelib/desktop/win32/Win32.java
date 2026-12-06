@@ -26,6 +26,7 @@ final class Win32 {
     private static final SymbolLookup USER32 = SymbolLookup.libraryLookup("user32", Arena.global());
     private static final SymbolLookup GDI32 = SymbolLookup.libraryLookup("gdi32", Arena.global());
     private static final SymbolLookup KERNEL32 = SymbolLookup.libraryLookup("kernel32", Arena.global());
+    private static final SymbolLookup IMM32 = SymbolLookup.libraryLookup("imm32", Arena.global());
 
     static MethodHandle fn(SymbolLookup lib, String name, FunctionDescriptor d) {
         return LINKER.downcallHandle(lib.find(name).orElseThrow(() -> new UnsatisfiedLinkError(name)), d);
@@ -52,6 +53,28 @@ final class Win32 {
     static final MethodHandle AdjustWindowRectEx = fn(USER32, "AdjustWindowRectEx", i(JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT));
     static final MethodHandle GetClientRect = fn(USER32, "GetClientRect", i(JAVA_LONG, JAVA_LONG));
     static final MethodHandle LoadCursorW = fn(USER32, "LoadCursorW", j(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle SetCursor = fn(USER32, "SetCursor", j(JAVA_LONG));
+    static final MethodHandle GetCursor = fn(USER32, "GetCursor", j());
+    static final MethodHandle SetWindowPos = fn(USER32, "SetWindowPos", i(JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+    static final MethodHandle GetWindowRect = fn(USER32, "GetWindowRect", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle ScreenToClient = fn(USER32, "ScreenToClient", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle ClientToScreen = fn(USER32, "ClientToScreen", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle IsZoomed = fn(USER32, "IsZoomed", i(JAVA_LONG));
+    static final MethodHandle SendMessageW = fn(USER32, "SendMessageW", j(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
+
+    // ---- user32: DPI（Windows 10 1703 以降。JDK 25 の動く Windows には全てある）
+    static final MethodHandle SetThreadDpiAwarenessContext = fn(USER32, "SetThreadDpiAwarenessContext", j(JAVA_LONG));
+    static final MethodHandle GetDpiForWindow = fn(USER32, "GetDpiForWindow", i(JAVA_LONG));
+    static final MethodHandle AdjustWindowRectExForDpi = fn(USER32, "AdjustWindowRectExForDpi", i(JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+    static final MethodHandle GetSystemMetricsForDpi = fn(USER32, "GetSystemMetricsForDpi", i(JAVA_INT, JAVA_INT));
+
+    // ---- imm32: IME
+    static final MethodHandle ImmGetContext = fn(IMM32, "ImmGetContext", j(JAVA_LONG));
+    static final MethodHandle ImmReleaseContext = fn(IMM32, "ImmReleaseContext", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle ImmGetCompositionStringW = fn(IMM32, "ImmGetCompositionStringW", i(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_INT));
+    static final MethodHandle ImmSetCompositionWindow = fn(IMM32, "ImmSetCompositionWindow", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle ImmSetCandidateWindow = fn(IMM32, "ImmSetCandidateWindow", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle ImmAssociateContextEx = fn(IMM32, "ImmAssociateContextEx", i(JAVA_LONG, JAVA_LONG, JAVA_INT));
 
     // ---- user32: メッセージ
     static final MethodHandle PeekMessageW = fn(USER32, "PeekMessageW", i(JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT));
@@ -103,6 +126,20 @@ final class Win32 {
     static final int WM_NCLBUTTONDOWN = 0x00A1, WM_SYSCOMMAND = 0x0112, WM_TIMER = 0x0113;
     static final int WM_ENTERMENULOOP = 0x0211, WM_EXITMENULOOP = 0x0212, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
     static final int SC_KEYMENU = 0xF100;
+    static final int WM_SETCURSOR = 0x0020, WM_NCCALCSIZE = 0x0083, WM_NCHITTEST = 0x0084, WM_DPICHANGED = 0x02E0, WM_GETDPISCALEDSIZE = 0x02E4;
+    static final int WM_IME_STARTCOMPOSITION = 0x010D, WM_IME_ENDCOMPOSITION = 0x010E, WM_IME_COMPOSITION = 0x010F, WM_IME_SETCONTEXT = 0x0281;
+    /** {@code WM_NCHITTEST} の答え。 */
+    static final int HTCLIENT = 1, HTCAPTION = 2, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14,
+            HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+    /** {@code DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2}。 */
+    static final long DPI_PER_MONITOR_AWARE_V2 = -4L;
+    static final int USER_DEFAULT_DPI = 96;
+    static final int SM_CXSIZEFRAME = 32, SM_CYSIZEFRAME = 33, SM_CXPADDEDBORDER = 92;
+    static final int SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
+    static final int GCS_COMPSTR = 0x8, GCS_CURSORPOS = 0x80, GCS_RESULTSTR = 0x800;
+    static final long ISC_SHOWUICOMPOSITIONWINDOW = 0x80000000L;
+    static final int IACE_DEFAULT = 0x10;
+    static final int CFS_POINT = 0x2, CFS_FORCE_POSITION = 0x20, CFS_EXCLUDE = 0x80;
     static final int VK_ESCAPE = 0x1B;
     /** {@code SetTimer} の最短の間隔（ms。{@code USER_TIMER_MINIMUM}）。 */
     static final int USER_TIMER_MINIMUM = 10;
@@ -110,6 +147,8 @@ final class Win32 {
 
     // ---- 窓の形
     static final int WS_OVERLAPPEDWINDOW = 0x00CF0000, WS_FIXED = 0x00CA0000; // 枠のドラッグと最大化の無い窓（題・閉じる・最小化）
+    /** 枠なしの窓は題と枠の形のまま {@code WS_POPUP} を足し、{@code WM_NCCALCSIZE} で全面を中にする（スナップ・最小化の動き・影は OS のまま）。 */
+    static final int WS_POPUP = 0x80000000;
     static final int CW_USEDEFAULT = 0x80000000;
     static final int SW_HIDE = 0, SW_SHOW = 5;
     static final int PM_REMOVE = 1;
@@ -135,6 +174,10 @@ final class Win32 {
     static final int BITMAPINFO_SIZE = 44;
     /** {@code TRACKMOUSEEVENT}: cbSize 0・dwFlags 4・hwndTrack 8・dwHoverTime 16。 */
     static final int TRACKMOUSEEVENT_SIZE = 24;
+    /** {@code COMPOSITIONFORM}: dwStyle 0・ptCurrentPos 4・rcArea 12。 */
+    static final int COMPOSITIONFORM_SIZE = 28;
+    /** {@code CANDIDATEFORM}: dwIndex 0・dwStyle 4・ptCurrentPos 8・rcArea 16。 */
+    static final int CANDIDATEFORM_SIZE = 32;
 
     /** 0 で終わる UTF-16 の文字列を {@code arena} に置く。 */
     static MemorySegment wide(Arena arena, String s) {
