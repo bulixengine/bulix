@@ -118,3 +118,4 @@ core/scene3d/Scene3DUploadPlan.java#batchCount | PROBE | テストが観測す�
 core/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
 core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
+desktop/wayland/Xkb.java#fromLayout | SETUP | テストがキーボードの配列を名前から作る口（ヘッドレスの Weston には席が無く、コンポジタが配列を渡さない。M6j ①）

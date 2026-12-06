@@ -1,1 +1,2 @@
 com.nishiyu.enderframelib.desktop.win32.Win32WindowSystem
+com.nishiyu.enderframelib.desktop.wayland.WaylandWindowSystem

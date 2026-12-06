@@ -1,6 +1,6 @@
 # スタンドアロン実行（Minecraft なしで HTML を表示する）
 
-`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で窓の系を、`--render auto|software|gpu|vulkan` で描き方を選べます（`vulkan` は Win32 の窓で FFM の Vulkan に描きます。作れなければ開きません。GLFW の窓は `vulkan` を断ります）。
+`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。Linux の Wayland の窓（`:core-desktop`。FFM）は作っている途中で、`--window wayland` で選ぶ（下の「Linux: Wayland の窓」）。`--window win32|wayland|glfw` で窓の系を、`--render auto|software|gpu|vulkan` で描き方を選べます（`vulkan` は Win32 の窓で FFM の Vulkan に描きます。作れなければ開きません。GLFW の窓は `vulkan` を断ります）。
 ライブラリとして組み込む方法は [core/README.md](../core/README.md)、ビルドとテストのコマンドは [CONTRIBUTING.md](../CONTRIBUTING.md) を参照してください。
 
 ## 必要なもの
@@ -44,6 +44,18 @@
 - 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
 - 窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の `cursor`・`app-region: drag | no-drag`（頁が描く題の棒）が使える
 - `--frameless` で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」
+
+### Linux: Wayland の窓（作っている途中。計画書 §3.8 M6j）
+
+`:core-desktop` は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（`libwayland-client`・`libxkbcommon`・`libwayland-cursor` を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は `scripts/GenWaylandProtocols.java` が `scripts/wayland` の XML から生成）。今は CPU で描いた画素を `wl_shm` で渡し（`--render software`。`gpu`・`vulkan` は後の段）、自前の枠をまだ描かないので、Linux の既定は GLFW の窓のままです。名前で選びます:
+
+```bash
+./gradlew :core-desktop:runViewer --args="page.html 1280 800 --window wayland --render software"
+```
+
+- 使えるもの: マウス（左・右・中）・ホイール（ノッチは `axis_value120`・`axis_discrete`）・キーと文字（配列はコンポジタが渡す XKB の配列。押しっぱなしの繰り返しは `repeat_info` の速さで窓の系が送る）・CSS の `cursor`（`wp_cursor_shape_v1` があればその形、無ければ XCursor のテーマ）・整数の倍率（画面の `wl_output.scale`・`preferred_buffer_scale`）・最大化と元に戻す（頁の `WindowControls` から）
+- まだ無いもの（後の段）: 自前の枠（GNOME・Weston・WSLg は枠を描かない。`zxdg_decoration_manager_v1` のあるコンポジタはコンポジタの枠）・GL（EGL）と Vulkan の描画先・分数の倍率・IME（`text-input-v3`）・OS のクリップボード（今は窓の間だけ）・ポップアップ
+- 試験はヘッドレスの Weston に繋いで回す（`scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*'`。Weston が無ければ sudo なしで Ubuntu の `.deb` を `~/.cache/efl-weston` へ展開する）
 - まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②
 
 ### 自前の枠（窓の操作を Java から注入する）

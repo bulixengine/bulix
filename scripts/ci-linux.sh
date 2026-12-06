@@ -77,6 +77,13 @@ echo "[ci-linux] ./gradlew build test --stacktrace  （DISPLAY なし = GPU な�
 env -u DISPLAY -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR ./gradlew build test --stacktrace --console=plain --continue 2>&1 | tee "$WORK/../last.log"
 status=${PIPESTATUS[0]}
 
+# build.yml の "Wayland host tests"。上の実行は表示環境を外したので Wayland の試験は飛ぶ。ヘッドレスの Weston（無ければ
+# sudo なしで .deb を ~/.cache/efl-weston へ展開する）に繋いで、Wayland のホストの試験だけを回し直す（M6j）
+echo "[ci-linux] bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' --rerun"
+env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'com.nishiyu.enderframelib.desktop.wayland.*' --rerun --stacktrace --console=plain 2>&1 | tee -a "$WORK/../last.log"
+wayland=${PIPESTATUS[0]}
+[ "$status" = 0 ] && status=$wayland
+
 if [ "${EFL_CI_FULL:-0}" = 1 ]; then
   # build.yml の "Cost gate"。確保量と経路の回数の回帰ゲート（時間は見ない）。テストの成否に関わらず回して、結果は合否に足す
   echo "[ci-linux] ./gradlew :core:costGate --stacktrace"

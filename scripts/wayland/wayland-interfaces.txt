@@ -1,0 +1,13 @@
+# Wayland のホスト（計画書 §3.8 M6j。:core-desktop の desktop.wayland）が使うプロトコルの interface。scripts/GenWaylandProtocols.java が
+# この一覧と同じフォルダの XML から呼び出しの表（desktop.wayland.WlProtocol）を作る。足すときはここへ足して生成し直す（生成物は手で直さない）。
+# 形: <XML のファイル>: <interface> ...
+# XML の出所（全て MIT の許諾。各 XML の copyright の要素のまま）:
+#   wayland.xml                      libwayland 1.22.0（Ubuntu 24.04 の libwayland-dev 1.22.0-2.1build1）
+#   それ以外                          wayland-protocols 1.45（Ubuntu 24.04 の wayland-protocols 1.45-1~ubuntu0.24.04.2）
+wayland.xml: wl_display wl_registry wl_callback wl_compositor wl_shm_pool wl_shm wl_buffer wl_data_offer wl_data_source wl_data_device wl_data_device_manager wl_surface wl_seat wl_pointer wl_keyboard wl_output wl_region wl_subcompositor wl_subsurface
+xdg-shell.xml: xdg_wm_base xdg_positioner xdg_surface xdg_toplevel xdg_popup
+xdg-decoration-unstable-v1.xml: zxdg_decoration_manager_v1 zxdg_toplevel_decoration_v1
+viewporter.xml: wp_viewporter wp_viewport
+fractional-scale-v1.xml: wp_fractional_scale_manager_v1 wp_fractional_scale_v1
+cursor-shape-v1.xml: wp_cursor_shape_manager_v1 wp_cursor_shape_device_v1
+text-input-unstable-v3.xml: zwp_text_input_manager_v3 zwp_text_input_v3
