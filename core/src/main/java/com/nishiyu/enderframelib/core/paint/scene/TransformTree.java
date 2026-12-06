@@ -23,16 +23,19 @@ public final class TransformTree {
     public static final int POSE = 8;
 
     /** 動いている層の無い木。 */
-    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, MovingLayers.NONE, PaintOffsets.EMPTY, 0L);
+    public static final TransformTree STATIC = new TransformTree(MotionFrame.NONE, MovingLayers.NONE, Layerization.NONE, PaintOffsets.EMPTY, 0L);
 
     private final MotionFrame motion;
     private final MovingLayers unculled;
+    /** 層割り（保つ層。M3g-1）。曲線と組み合わせるシーンから作り、時刻が進んでも動いている曲線の組が同じなら同じ実体。 */
+    private final Layerization layers;
     private final PaintOffsets offsets;
     private final long timeMs;
 
-    private TransformTree(MotionFrame motion, MovingLayers unculled, PaintOffsets offsets, long timeMs) {
+    private TransformTree(MotionFrame motion, MovingLayers unculled, Layerization layers, PaintOffsets offsets, long timeMs) {
         this.motion = motion;
         this.unculled = unculled;
+        this.layers = layers;
         this.offsets = offsets;
         this.timeMs = timeMs;
     }
@@ -44,7 +47,8 @@ public final class TransformTree {
     public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, long timeMs) {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
-        return m.isEmpty() && o.isEmpty() ? STATIC : new TransformTree(m, MovingLayers.of(scene, m), o, timeMs);
+        return m.isEmpty() && o.isEmpty() ? STATIC
+                : new TransformTree(m, MovingLayers.of(scene, m), Layerization.of(scene, m, timeMs), o, timeMs);
     }
 
     /**
@@ -54,7 +58,7 @@ public final class TransformTree {
     public TransformTree at(long timeMs, PaintOffsets offsets) {
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
         if (motion.isEmpty() && o.isEmpty()) return STATIC;
-        return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(motion, unculled, o, timeMs);
+        return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(motion, unculled, layers.at(timeMs), o, timeMs);
     }
 
     /** 動いている錨の曲線（走査器は自分のフレームの時刻で引く）。 */
@@ -68,6 +72,11 @@ public final class TransformTree {
      */
     public MovingLayers unculled() {
         return unculled;
+    }
+
+    /** 層割り（保つ層。M3g-1。計画書 §3.5d）。描画器は形 {@link Layerization#shape} を画素の置き場の鍵にする。 */
+    public Layerization layers() {
+        return layers;
     }
 
     /** 当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。 */

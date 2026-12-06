@@ -160,6 +160,33 @@ public final class MotionCurve {
         return ch;
     }
 
+    /**
+     * 曲線が動かしうるチャネル（{@code AnimationSpec.CH_*} の和。時刻に依らない）: 遷移の対象と、キーフレーム {@code spec}（節の錨の解決済みの
+     * 値。無ければ null）が宣言したチャネル。層割り（{@link Layerization}。M3g-1）が合成の理由を決める。
+     */
+    public int channels(AnimationSpec spec) {
+        int ch = durationMs > 0 ? mask : 0;
+        if (anim != null && spec != null && !spec.isEmpty()) ch |= spec.animatedChannels();
+        return ch;
+    }
+
+    /**
+     * 曲線が変形に取らせうる拡大率の絶対値の最大（遷移の始点と目標・キーフレーム {@code spec} の値。変形を動かさなければ 0）。層を画素にする倍率は
+     * 補間の最大の拡大で決める（Chrome と同じ。拡大した途中で画素が粗くならない。M3g-1）。
+     */
+    public float maxScale(AnimationSpec spec) {
+        float m = 0f;
+        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0) {
+            m = Math.max(Math.max(Math.abs(start.sx), Math.abs(start.sy)), Math.max(Math.abs(target.sx), Math.abs(target.sy)));
+        }
+        if (anim != null && spec != null && !spec.isEmpty()) {
+            for (AnimationSpec.Keyframe k : spec.frames()) {
+                if ((k.definedChannels() & AnimationSpec.CH_TRANSFORM) != 0) m = Math.max(m, Math.max(Math.abs(k.sx()), Math.abs(k.sy())));
+            }
+        }
+        return m;
+    }
+
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */
     public boolean activeAt(long now) {
         return now < until;

@@ -1,0 +1,143 @@
+package com.nishiyu.enderframelib.core.paint.scene;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.kernel.Clock;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 層割り（M3g-1。計画書 §1.20 決定 CI〜CL・§3.5d）: 保つ層は {@code transform}・{@code opacity} を動かしている補間の節だけで、値で決まる
+ * （描画器は「使い回せるか」を調べない）。補間が終われば層を出る・グループの効果の内側と {@code backdrop-filter} は保たない・数に上限・
+ * 動いている組が同じなら同じ実体・シーンを作り直しても形は値で等しい。
+ */
+class LayerizationTest {
+    private static final int W = 480, H = 420;
+
+    private static final String KEYFRAMES = "<style>body{margin:0}"
+            + "@keyframes spin{to{transform:rotate(360deg)}}"
+            + "@keyframes grow{from{transform:scale(.6)}to{transform:scale(1.35)}}"
+            + "@keyframes fade{from{opacity:.2}to{opacity:1}}"
+            + "@keyframes hue{from{color:#f00}to{color:#00f}}"
+            + "@keyframes once{from{transform:translateX(0)}to{transform:translateX(40px)}}"
+            + ".b{position:absolute;width:40px;height:40px;background:#c00}</style>";
+
+    private static final String DOC = KEYFRAMES
+            + "<div id=spin class=b style='left:0;animation:spin 4s linear infinite'></div>"
+            + "<div id=grow class=b style='left:50px;animation:grow 2s infinite alternate'></div>"
+            + "<div id=fade class=b style='left:100px;animation:fade 2s infinite alternate'></div>"
+            + "<div id=hue class=b style='left:150px;animation:hue 2s infinite'>x</div>"
+            + "<div id=once class=b style='left:200px;animation:once 500ms'></div>"
+            + "<div id=held class=b style='left:300px;animation:once 500ms forwards'></div>"
+            + "<div id=still class=b style='left:250px'>still</div>"
+            + "<div id=dim style='position:absolute;top:60px;opacity:.5'><div id=inDim class=b style='animation:spin 4s linear infinite'></div></div>"
+            + "<div id=blur style='position:absolute;top:120px;filter:blur(4px)'><div id=inBlur class=b style='animation:spin 4s linear infinite'></div></div>"
+            + "<div id=outer class=b style='top:180px;width:100px;height:100px;opacity:.8;filter:blur(2px);animation:spin 4s linear infinite'>"
+            + "<div id=inner class=b style='animation:grow 2s infinite'></div></div>"
+            + "<div id=glass class=b style='top:300px;backdrop-filter:blur(4px);animation:spin 4s linear infinite'></div>";
+
+    private static Layerization layersAt(StandaloneHost v, Clock.Manual clock, long ms) {
+        clock.advanceMillis(ms - clock.millis());
+        v.frame(ms, new SoftwareRenderBackend(W, H), true);
+        return v.ui().propertyTrees().transform.layers();
+    }
+
+    private static List<String> ids(StandaloneHost v, Layerization l) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) out.add(l.layer(i).node.getAttribute("id"));
+        return out;
+    }
+
+    private static int indexOf(StandaloneHost v, Layerization l, String id) {
+        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node.getAttribute("id"))) return i;
+        return -1;
+    }
+
+    private static StandaloneHost host(String html, Clock.Manual clock) {
+        StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
+        v.clock(clock);
+        return v;
+    }
+
+    /** 変形・不透明度を動かす節だけを保ち、色だけの補間・グループの効果の内側・backdrop-filter は保たない。自分の効果は層が包む。 */
+    @Test
+    void keepsOnlyTransformAndOpacityMoversOutsideGroupEffects() {
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(DOC, clock)) {
+            Layerization l = layersAt(v, clock, 1_100L);
+            List<String> kept = ids(v, l);
+            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer", "inner")), "保つ層: " + kept);
+            for (String no : List.of("hue", "still", "inDim", "inBlur", "glass", "dim", "blur")) {
+                assertTrue(!kept.contains(no), no + " は保たない: " + kept);
+            }
+            assertEquals(indexOf(v, l, "outer"), l.parent(indexOf(v, l, "inner")), "入れ子の保つ層の親");
+            assertEquals(-1, l.parent(indexOf(v, l, "spin")), "根の段に重ねる");
+            assertEquals(1.35f, l.scale(indexOf(v, l, "grow")), 1e-6f, "拡大の補間は最大の倍率で画素にする");
+            assertEquals(1f, l.scale(indexOf(v, l, "spin")), 1e-6f);
+            for (int i = 1; i < l.size(); i++) assertTrue(l.key(i - 1) < l.key(i), "鍵の昇順");
+            assertEquals(l.layer(indexOf(v, l, "spin")), l.layer(l.indexOf(l.layer(indexOf(v, l, "spin")))));
+        }
+    }
+
+    /** 補間が終われば層を出る（Chrome の降格と同じ）。動いている組が変わらない間は同じ実体。 */
+    @Test
+    void finishedAnimationsLeaveAndUnchangedSetsKeepTheSameValue() {
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(DOC, clock)) {
+            Layerization early = layersAt(v, clock, 1_100L);
+            assertTrue(ids(v, early).containsAll(List.of("once", "held")));
+            assertSame(early, early.at(1_200L), "動いている組が同じなら同じ実体");
+            Layerization late = layersAt(v, clock, 2_000L);
+            assertTrue(!ids(v, late).contains("once"), "終わった補間は層を出る: " + ids(v, late));
+            assertTrue(!ids(v, late).contains("held"), "forwards で止まった層も出る（曲線は残るが動いていない）: " + ids(v, late));
+            assertTrue(v.ui().propertyTrees().transform.motion().size() > late.size(), "止まった曲線は動いている値に残る");
+            assertNotEquals(early.shape(), late.shape());
+            assertSame(late, late.at(5_000L), "無限の補間だけが残れば以後も同じ");
+        }
+    }
+
+    /** シーンを作り直しても、保つ層の組が同じなら形（画素の置き場の鍵）は値で等しい。 */
+    @Test
+    void rebuildingTheSceneKeepsTheShapeWhenTheSameLayersMove() {
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(DOC, clock)) {
+            Layerization before = layersAt(v, clock, 1_100L);
+            DisplayScene scene = v.ui().scene();
+            v.document().getElementById("still").setTextContent("changed");
+            Layerization after = layersAt(v, clock, 1_150L);
+            assertNotSame(scene, v.ui().scene(), "シーンを作り直した");
+            assertEquals(before.shape(), after.shape(), "形は値で等しい");
+        }
+    }
+
+    /** 保つ層は {@link Layerization#MAX_LAYERS} まで（浅い層・鍵の小さい層から）。越えた層は保たない。 */
+    @Test
+    void capsTheNumberOfKeptLayersDeterministically() {
+        StringBuilder sb = new StringBuilder(KEYFRAMES);
+        int n = Layerization.MAX_LAYERS + 8;
+        for (int i = 0; i < n; i++) {
+            sb.append("<div id=m").append(i).append(" class=b style='left:").append(i * 10).append("px;animation:spin 4s linear infinite'></div>");
+        }
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(sb.toString(), clock)) {
+            Layerization l = layersAt(v, clock, 1_100L);
+            assertEquals(Layerization.MAX_LAYERS, l.size());
+            List<Integer> handles = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                HtmlNode node = v.ui().document().root.getElementById("m" + i);
+                handles.add(MotionFrame.keyOf(node));
+            }
+            handles.sort(Integer::compare);
+            for (int i = 0; i < l.size(); i++) assertEquals(handles.get(i), l.key(i), "鍵の小さい層から採る #" + i);
+        }
+    }
+}
