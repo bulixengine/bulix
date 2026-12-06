@@ -219,8 +219,9 @@ class RectTreesBackendTest {
                 w = Math.max(w, dm);
             }
             System.out.println("RECT-TREES op" + bit + " only: worst " + w + ", pixels>2 " + n);
-            // 残りは CPU が描く。GPU と CPU の層を重ねるたびの 8 bit の丸めで、影のぼかしなどで少数の画素が 3〜4 になりうる（全種類のときの上限と同じ）
-            assertTrue(w <= 4 && n <= 200, "図形の種類 " + bit + " だけを GPU にした差: worst " + w + ", pixels>2 " + n);
+            // 残りは CPU が描く。GPU と CPU の層を重ねるたびの 8 bit の丸めで、影のぼかしなどで少数の画素が 3〜4 になりうる（全種類のときの上限と同じ）。
+            // M3g-4 で CPU のぼかし（σ ≥ 12 は縮めた格子）と勾配の表が倍精度の基準から最大 3 ずれてよくなり、勾配だけを GPU にしたとき 151 → 219 画素
+            assertTrue(w <= 4 && n <= 300, "図形の種類 " + bit + " だけを GPU にした差: worst " + w + ", pixels>2 " + n);
         }
         int worst = 0, wi = -1, bad = 0;
         for (int i = 0; i < a.length; i++) {

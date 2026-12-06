@@ -45,6 +45,8 @@ public final class WalkAnchor {
     /** 保つ層の錨なら、子孫が基準にする層の画素の座標の姿勢と、層の画素の大きさ（{@link WalkPoses#anchor}。それ以外は null）。 */
     SceneWalker.Resolved inner;
     int innerW, innerH;
+    /** 保つ層の窓（層の画素の {@code {x0, y0, x1, y1}}。{@link WalkPoses#window}。入れ物は走査をまたいで使い回す）。 */
+    int[] window;
 
     /** まだ求めていない印。 */
     static final int UNKNOWN = -2;

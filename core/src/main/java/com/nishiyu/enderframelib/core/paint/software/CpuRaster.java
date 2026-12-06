@@ -42,6 +42,7 @@ final class CpuRaster {
 
     private final int w, h;
     private final PixmapPool pool;
+    private final FilterScratch fx;
     private final DirtyRect dirty = new DirtyRect();
     private final ArrayList<Layer> layers = new ArrayList<>();
     /** 診断の口（命令は {@link TileQueue}、層の処理はここから渡す）。 */
@@ -52,9 +53,34 @@ final class CpuRaster {
     private Pixmap target;
 
     CpuRaster(int w, int h) {
+        this(w, h, new PixmapPool(w, h), new FilterScratch());
+    }
+
+    /** フィルターの作業用の画素 {@code fx} を別の描画先と分け合う描画先（保つ層の画素。M3g-4 ②）。 */
+    CpuRaster(int w, int h, FilterScratch fx) {
+        this(w, h, new PixmapPool(w, h), fx);
+    }
+
+    /**
+     * 作業用の画素のプール {@code pool}（{@code w × h}）とフィルターの作業用の画素 {@code fx} を別の描画先と分け合う描画先（保つ層の段の
+     * 作業用の画素）。
+     */
+    CpuRaster(int w, int h, PixmapPool pool, FilterScratch fx) {
+        if (pool.width() != w || pool.height() != h) throw new IllegalArgumentException("プールの大きさが違う");
         this.w = w;
         this.h = h;
-        this.pool = new PixmapPool(w, h);
+        this.pool = pool;
+        this.fx = fx;
+    }
+
+    /** フィルターの作業用の画素（画面と保つ層の描画先で分け合う）。 */
+    FilterScratch filterScratch() {
+        return fx;
+    }
+
+    /** 作業用の画素のプール（グループの層・マスク・背景の複写）。 */
+    PixmapPool pool() {
+        return pool;
     }
 
     int width() {
@@ -246,7 +272,7 @@ final class CpuRaster {
         }
         if (any && spec != null && !spec.filters().isEmpty()) {
             for (int k = 0; k < spec.filters().size(); k++) probe.layer(RasterProbe.Layer.FILTER, region);
-            region = LayerFx.filter(l.pixmap, region, spec.filters(), l.group.map());
+            region = LayerFx.filter(l.pixmap, region, spec.filters(), l.group.map(), fx);
         }
         if (any && spec != null && spec.clip() != null) {
             probe.layer(RasterProbe.Layer.CLIP, region);
@@ -255,7 +281,7 @@ final class CpuRaster {
         if (spec != null && spec.hasBackdrop()) {
             Pixmap scratch = pool.take();
             int[] area = LayerFx.backdrop(parent, scratch, spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
-                    spec.clip(), l.group.opacity());
+                    spec.clip(), l.group.opacity(), fx);
             pool.give(scratch);
             if (area != null) grow(viaGpu ? gpuArea : null, area);
             probe.layer(RasterProbe.Layer.BACKDROP, area);
@@ -284,7 +310,7 @@ final class CpuRaster {
                         if (c == 0) continue;
                         if (groupOpacity < 1f) c = SoftShapes.scalePremul(c, groupOpacity);
                         dst[y * width + x] = blend == BlendMode.NORMAL ? SoftShapes.over(c, dst[y * width + x])
-                                : blendPixel(blend, c, dst[y * width + x]);
+                                : PixelBlend.blend(blend, c, dst[y * width + x]);
                         src[y * width + x] = 0;
                     }
                 }
@@ -305,22 +331,5 @@ final class CpuRaster {
             return;
         }
         dirty.add(r[0], r[1], r[2], r[3]);
-    }
-
-    /** {@code mix-blend-mode} の合成。{@code src}・{@code dst} は事前乗算の ARGB で、結果も事前乗算。 */
-    static int blendPixel(BlendMode mode, int src, int dst) {
-        float as = (src >>> 24) / 255f, ab = (dst >>> 24) / 255f;
-        if (as <= 0f) return dst;
-        float[] cs = unpremul(src, as), cb = ab > 0f ? unpremul(dst, ab) : new float[3];
-        float[] o = BlendMode.composite(mode, cb, ab, cs, as);
-        int a = Math.round(Math.min(1f, o[3]) * 255f);
-        int r = Math.round(Math.min(1f, Math.max(0f, o[0])) * 255f);
-        int g = Math.round(Math.min(1f, Math.max(0f, o[1])) * 255f);
-        int b = Math.round(Math.min(1f, Math.max(0f, o[2])) * 255f);
-        return (a << 24) | (Math.min(r, a) << 16) | (Math.min(g, a) << 8) | Math.min(b, a);
-    }
-
-    private static float[] unpremul(int pm, float a) {
-        return new float[]{((pm >> 16) & 0xFF) / 255f / a, ((pm >> 8) & 0xFF) / 255f / a, (pm & 0xFF) / 255f / a};
     }
 }

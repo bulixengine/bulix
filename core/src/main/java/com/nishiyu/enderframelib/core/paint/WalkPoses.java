@@ -38,6 +38,13 @@ final class WalkPoses {
     static final int PAD = 2;
     /** 保つ層の画素の 1 辺の上限（越えるなら倍率を下げる）。 */
     static final double MAX_PX = 8192;
+    /**
+     * 保つ層の窓（M3g-4 ②）の格子（層の画素）: 窓の縁をこの倍数へ外へ広げてそろえるので、層が動いても窓は格子をまたぐまで同じ値で、画素を
+     * 描き直さない（Chrome の interest rect と同じ働き）。
+     */
+    static final int WINDOW_GRID = 256;
+    /** 窓を画面に見える範囲から広げる余白（層の画素。フィルターの届く距離は別に足す）。 */
+    static final int WINDOW_MARGIN = 64;
 
     float scrollSnapDpr;
     long built;
@@ -51,13 +58,17 @@ final class WalkPoses {
     private MotionCurve itemCurve;
     private MotionFrame motion = MotionFrame.NONE;
     private Layerization layers = Layerization.NONE;
+    /** 合成の先（画面）のデバイス画素の範囲 {@code [0, viewW) × [0, viewH)}（保つ層の窓を決める。0 以下なら窓を絞らない）。 */
+    private double viewW, viewH;
     private int seq;
     /** 利用者の平行移動の表の ID → 番号と移動量（1 回の走査の間だけ。姿勢を作るときに、同じ ID の最初の錨へ 1 度だけ足す）。 */
     private final Map<String, Integer> offsetOf = new HashMap<>();
     private float[] offDx = new float[8], offDy = new float[8];
 
-    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion, Layerization layers) {
+    void begin(Matrix2D frame, long now, PaintOffsets offsets, MotionFrame motion, Layerization layers, double viewW, double viewH) {
         this.frame = frame;
+        this.viewW = viewW;
+        this.viewH = viewH;
         this.now = now;
         this.motion = motion != null ? motion : MotionFrame.NONE;
         this.layers = layers != null ? layers : Layerization.NONE;
@@ -78,6 +89,11 @@ final class WalkPoses {
 
     /** 走査の動いている値（{@link #begin} で渡したもの）。 */
     MotionFrame motion() { return motion; }
+
+    /** 合成の先のデバイス画素の幅と高さ（{@link #begin} で渡したもの）。 */
+    double viewW() { return viewW; }
+
+    double viewH() { return viewH; }
 
     /** 走査の層割り（{@link #begin} で渡したもの。層を保たない走査では空）。 */
     Layerization layers() { return layers; }
@@ -224,8 +240,8 @@ final class WalkPoses {
 
     /**
      * 保つ層 {@code li} の錨 {@code a}（姿勢 {@code device}・親の基準 {@code parent}）の、子孫が基準にする姿勢: 錨の局所の座標（項目の座標）を、
-     * 層の倍率 × 親の基準の倍率で写し、部分木の包含矩形の左上を {@link #PAD} の位置へ寄せる（整数の画素に揃える）。不透明度とグループは断つ。
-     * 層の画素の大きさを錨に書く。
+     * 層の倍率 × 親の基準の倍率で写し、部分木の包含矩形の左上を {@link #PAD} の位置へ寄せた（整数の画素に揃えた）層の画素の座標から、窓
+     * （{@link #window}）の左上を引いたもの。不透明度とグループは断つ。窓の大きさを錨に書く。
      */
     private Resolved local(WalkAnchor a, int li, Resolved device, Resolved parent) {
         PaintItem el = a.item;
@@ -239,10 +255,54 @@ final class WalkPoses {
         if (side * k > MAX_PX) k = MAX_PX / side;
         if (!(k > 0.0) || !Double.isFinite(k)) k = 1.0;
         double fx = Math.floor(x0 * k), fy = Math.floor(y0 * k);
-        a.innerW = (int) Math.ceil(x1 * k - fx) + 2 * PAD;
-        a.innerH = (int) Math.ceil(y1 * k - fy) + 2 * PAD;
+        int fullW = (int) Math.ceil(x1 * k - fx) + 2 * PAD, fullH = (int) Math.ceil(y1 * k - fy) + 2 * PAD;
         Matrix2D p0 = new Matrix2D(k, 0.0, 0.0, k, PAD - fx, PAD - fy);
-        return new Resolved(p0, 1f, 1f, List.of(), device.anim());
+        double reach = l.effects != null ? l.effects.filterReach() * k : 0.0;
+        int[] win = window(p0, device.pose(), fullW, fullH, reach, a.window);
+        a.window = win;
+        a.innerW = win[2] - win[0];
+        a.innerH = win[3] - win[1];
+        Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, PAD - fx - win[0], PAD - fy - win[1]);
+        return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    /**
+     * 保つ層の窓（M3g-4 ②。層の画素 {@code [0, fullW) × [0, fullH)} のうち画素にする範囲 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に
+     * 書いて返す）: 合成の先（画面）を層の画素へ逆に写した外接矩形を、余白 {@link #WINDOW_MARGIN} とフィルターの届く距離 {@code reach} だけ広げ、
+     * 格子 {@link #WINDOW_GRID} の倍数へ外へそろえて包含矩形で切ったもの。今の姿勢 {@code device}（局所 → 画面）と画面の大きさだけで決まる値で、
+     * 前のフレームの窓を読まない（格子が揃えるので、層が少し動いても同じ窓）。逆に写せない姿勢・画面の大きさが無いときは包含矩形の全部。
+     * 画面に全く掛からない層は 1 画素の窓（中身を描かない）。
+     */
+    int[] window(Matrix2D p0, Matrix2D device, int fullW, int fullH, double reach, int[] out) {
+        int[] w = out != null ? out : new int[4];
+        Matrix2D inv = device.invert();
+        if (viewW <= 0 || viewH <= 0 || inv == null || !inv.isFinite()) {
+            w[0] = 0;
+            w[1] = 0;
+            w[2] = fullW;
+            w[3] = fullH;
+            return w;
+        }
+        Matrix2D toLayer = p0.multiply(inv); // 画面 → 層の画素
+        double ax = toLayer.applyX(0, 0), ay = toLayer.applyY(0, 0), bx = toLayer.applyX(viewW, 0), by = toLayer.applyY(viewW, 0);
+        double cx = toLayer.applyX(viewW, viewH), cy = toLayer.applyY(viewW, viewH), dx = toLayer.applyX(0, viewH), dy = toLayer.applyY(0, viewH);
+        double m = WINDOW_MARGIN + Math.ceil(reach);
+        double vx0 = Math.min(Math.min(ax, bx), Math.min(cx, dx)) - m, vy0 = Math.min(Math.min(ay, by), Math.min(cy, dy)) - m;
+        double vx1 = Math.max(Math.max(ax, bx), Math.max(cx, dx)) + m, vy1 = Math.max(Math.max(ay, by), Math.max(cy, dy)) + m;
+        int g = WINDOW_GRID;
+        int wx0 = (int) Math.max(0, Math.min(fullW, Math.floor(vx0 / g) * g)), wy0 = (int) Math.max(0, Math.min(fullH, Math.floor(vy0 / g) * g));
+        int wx1 = (int) Math.max(0, Math.min(fullW, Math.ceil(vx1 / g) * g)), wy1 = (int) Math.max(0, Math.min(fullH, Math.ceil(vy1 / g) * g));
+        if (wx1 <= wx0 || wy1 <= wy0) { // 画面に掛からない
+            wx0 = Math.min(wx0, fullW - 1);
+            wy0 = Math.min(wy0, fullH - 1);
+            wx1 = wx0 + 1;
+            wy1 = wy0 + 1;
+        }
+        w[0] = wx0;
+        w[1] = wy0;
+        w[2] = wx1;
+        w[3] = wy1;
+        return w;
     }
 
     /** 錨 {@code parent}（無ければ null）の下の項目 {@code el}（補間値 {@code av}）の姿勢。姿勢の変わらない項目は親の錨のものを共有する。 */

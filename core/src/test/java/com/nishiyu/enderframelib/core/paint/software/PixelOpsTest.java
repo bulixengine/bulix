@@ -49,10 +49,10 @@ class PixelOpsTest {
 
     @Test
     void spanColorMatchesThePerPixelPath() {
-        assertEquals(0, PixelOps.spanColor(0x00ffffff, 1f), "透明は塗らない");
-        int straight = 0x80ff8040;
-        assertEquals(SoftShapes.scalePremul(Pixmap_premul(straight), 1f), PixelOps.spanColor(straight, 1f));
-        assertEquals(SoftShapes.scalePremul(SoftShapes.scalePremul(Pixmap_premul(straight), 1f), 0.5f), PixelOps.spanColor(straight, 0.5f));
+        assertEquals(0, PixelOps.spanColor(0, 1f), "透明は塗らない");
+        int premul = Pixmap_premul(0x80ff8040); // 勾配の表は事前乗算の色を返す（M3g-4 ③）
+        assertEquals(premul, PixelOps.spanColor(premul, 1f));
+        assertEquals(SoftShapes.scalePremul(premul, 0.5f), PixelOps.spanColor(premul, 0.5f));
     }
 
     private static int Pixmap_premul(int argb) {

@@ -41,6 +41,10 @@ class MemoryAndLatencyGateTest {
             assertTrue(entries.containsKey(key), "ヒープ基準値が不足: " + key);
             assertTrue(entries.get(key).maxAllowed() > 0.0, "上限が正でない: " + key);
         }
+        for (String[] r : MemoryAndLatencyGate.HEAP_PIXEL_RUNS) {
+            String key = "heap-pixels:" + r[0] + ":" + r[1];
+            assertTrue(entries.containsKey(key), "保つ層の画素のヒープ基準値が不足: " + key);
+        }
         for (String[] r : MemoryAndLatencyGate.HEAP_STAGE_RUNS) {
             String key = "heap-stages:" + r[0] + ":" + r[1];
             assertTrue(entries.containsKey(key), "段の合計のヒープ基準値が不足: " + key);

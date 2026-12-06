@@ -266,7 +266,7 @@ public final class SoftwareScene3DRasterizer {
                 drawBin(blend, blendBins[t], px, hdr, depth, x0, y0, x1, y1, shader, true);
             };
             // ワーカー数はホストの設定（LayoutTaskPool#setWorkerThreads）に従う
-            if (tiles >= PARALLEL_TILES) com.nishiyu.enderframelib.core.layout.LayoutTaskPool.forEachIndex(tiles, tile);
+            if (tiles >= PARALLEL_TILES) Rows.forEachIndex(tiles, tile);
             else for (int t = 0; t < tiles; t++) tile.accept(t);
         }
 

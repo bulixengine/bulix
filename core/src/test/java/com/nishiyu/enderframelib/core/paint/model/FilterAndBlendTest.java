@@ -106,23 +106,23 @@ public class FilterAndBlendTest {
 
     @Test
     public void separableBlendModesMatchTheirDefinitions() {
-        assertArrayEquals(new float[]{0.4f, 0.2f, 0.05f}, BlendMode.blend(BlendMode.MULTIPLY, CB, CS), 0.0001f);
-        assertArrayEquals(new float[]{0.9f, 0.7f, 0.4f}, BlendMode.blend(BlendMode.SCREEN, CB, CS), 0.0001f);
-        assertArrayEquals(new float[]{0.5f, 0.4f, 0.2f}, BlendMode.blend(BlendMode.DARKEN, CB, CS), 0.0001f);
-        assertArrayEquals(new float[]{0.8f, 0.5f, 0.25f}, BlendMode.blend(BlendMode.LIGHTEN, CB, CS), 0.0001f);
-        assertArrayEquals(new float[]{0.3f, 0.1f, 0.05f}, BlendMode.blend(BlendMode.DIFFERENCE, CB, CS), 0.0001f);
-        assertArrayEquals(new float[]{0.5f, 0.5f, 0.35f}, BlendMode.blend(BlendMode.EXCLUSION, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.4f, 0.2f, 0.05f}, BlendFormula.blend(BlendMode.MULTIPLY, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.9f, 0.7f, 0.4f}, BlendFormula.blend(BlendMode.SCREEN, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.5f, 0.4f, 0.2f}, BlendFormula.blend(BlendMode.DARKEN, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.8f, 0.5f, 0.25f}, BlendFormula.blend(BlendMode.LIGHTEN, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.3f, 0.1f, 0.05f}, BlendFormula.blend(BlendMode.DIFFERENCE, CB, CS), 0.0001f);
+        assertArrayEquals(new float[]{0.5f, 0.5f, 0.35f}, BlendFormula.blend(BlendMode.EXCLUSION, CB, CS), 0.0001f);
         // overlay は背景が基準の hard-light、背景 0.8 / 前景 0.5: screen(0.5, 2*0.8-1=0.6)... = hardLight(cs, cb)
-        assertEquals(hardLight(0.5f, 0.8f), BlendMode.blend(BlendMode.OVERLAY, CB, CS)[0], 0.0001f);
-        assertEquals(hardLight(0.8f, 0.5f), BlendMode.blend(BlendMode.HARD_LIGHT, CB, CS)[0], 0.0001f);
+        assertEquals(hardLight(0.5f, 0.8f), BlendFormula.blend(BlendMode.OVERLAY, CB, CS)[0], 0.0001f);
+        assertEquals(hardLight(0.8f, 0.5f), BlendFormula.blend(BlendMode.HARD_LIGHT, CB, CS)[0], 0.0001f);
         // color-dodge: cb / (1 - cs)
-        assertEquals(0.8f / 0.5f > 1 ? 1f : 0.8f / 0.5f, BlendMode.blend(BlendMode.COLOR_DODGE, CB, CS)[0], 0.0001f);
-        assertEquals(0.4f / 0.5f, BlendMode.blend(BlendMode.COLOR_DODGE, CB, CS)[1], 0.0001f);
+        assertEquals(0.8f / 0.5f > 1 ? 1f : 0.8f / 0.5f, BlendFormula.blend(BlendMode.COLOR_DODGE, CB, CS)[0], 0.0001f);
+        assertEquals(0.4f / 0.5f, BlendFormula.blend(BlendMode.COLOR_DODGE, CB, CS)[1], 0.0001f);
         // color-burn: 1 - (1 - cb) / cs
-        assertEquals(1f - 0.2f / 0.5f, BlendMode.blend(BlendMode.COLOR_BURN, CB, CS)[0], 0.0001f);
+        assertEquals(1f - 0.2f / 0.5f, BlendFormula.blend(BlendMode.COLOR_BURN, CB, CS)[0], 0.0001f);
         // soft-light: cs <= 0.5 側
-        assertEquals(0.8f - (1f - 1f) * 0.8f * 0.2f, BlendMode.blend(BlendMode.SOFT_LIGHT, CB, CS)[0], 0.0001f);
-        assertEquals(0.2f - (1f - 0.5f) * 0.2f * 0.8f, BlendMode.blend(BlendMode.SOFT_LIGHT, CB, CS)[2], 0.0001f);
+        assertEquals(0.8f - (1f - 1f) * 0.8f * 0.2f, BlendFormula.blend(BlendMode.SOFT_LIGHT, CB, CS)[0], 0.0001f);
+        assertEquals(0.2f - (1f - 0.5f) * 0.2f * 0.8f, BlendFormula.blend(BlendMode.SOFT_LIGHT, CB, CS)[2], 0.0001f);
     }
 
     private static float hardLight(float cb, float cs) {
@@ -134,18 +134,18 @@ public class FilterAndBlendTest {
         float[] backdrop = {0.2f, 0.5f, 0.8f};
         float[] source = {0.9f, 0.1f, 0.1f};
         // luminosity: 背景の色相・彩度で、前景の輝度
-        float[] lumi = BlendMode.blend(BlendMode.LUMINOSITY, backdrop, source);
-        assertEquals(BlendMode.lum(source), BlendMode.lum(lumi), 0.001f);
+        float[] lumi = BlendFormula.blend(BlendMode.LUMINOSITY, backdrop, source);
+        assertEquals(BlendFormula.lum(source), BlendFormula.lum(lumi), 0.001f);
         // color: 前景の色相・彩度で、背景の輝度
-        float[] color = BlendMode.blend(BlendMode.COLOR, backdrop, source);
-        assertEquals(BlendMode.lum(backdrop), BlendMode.lum(color), 0.001f);
+        float[] color = BlendFormula.blend(BlendMode.COLOR, backdrop, source);
+        assertEquals(BlendFormula.lum(backdrop), BlendFormula.lum(color), 0.001f);
         // hue: 彩度と輝度は背景のまま
-        float[] hue = BlendMode.blend(BlendMode.HUE, backdrop, source);
-        assertEquals(BlendMode.sat(backdrop), BlendMode.sat(hue), 0.01f);
-        assertEquals(BlendMode.lum(backdrop), BlendMode.lum(hue), 0.001f);
+        float[] hue = BlendFormula.blend(BlendMode.HUE, backdrop, source);
+        assertEquals(BlendFormula.sat(backdrop), BlendFormula.sat(hue), 0.01f);
+        assertEquals(BlendFormula.lum(backdrop), BlendFormula.lum(hue), 0.001f);
         // saturation: 輝度は背景のまま
-        float[] saturation = BlendMode.blend(BlendMode.SATURATION, backdrop, source);
-        assertEquals(BlendMode.lum(backdrop), BlendMode.lum(saturation), 0.001f);
+        float[] saturation = BlendFormula.blend(BlendMode.SATURATION, backdrop, source);
+        assertEquals(BlendFormula.lum(backdrop), BlendFormula.lum(saturation), 0.001f);
         for (float[] c : List.of(lumi, color, hue, saturation)) {
             for (float v : c) assertTrue(v >= -0.0001f && v <= 1.0001f, "範囲外: " + v);
         }
@@ -154,20 +154,20 @@ public class FilterAndBlendTest {
     @Test
     public void compositeFollowsTheAlphaFormula() {
         // 不透明な背景に不透明な前景（multiply）: そのまま B
-        float[] opaque = BlendMode.composite(BlendMode.MULTIPLY, CB, 1f, CS, 1f);
+        float[] opaque = BlendFormula.composite(BlendMode.MULTIPLY, CB, 1f, CS, 1f);
         assertArrayEquals(new float[]{0.4f, 0.2f, 0.05f, 1f}, opaque, 0.0001f);
         // 前景が透明なら背景のまま
-        float[] clear = BlendMode.composite(BlendMode.MULTIPLY, CB, 1f, CS, 0f);
+        float[] clear = BlendFormula.composite(BlendMode.MULTIPLY, CB, 1f, CS, 0f);
         assertArrayEquals(new float[]{0.8f, 0.4f, 0.2f, 1f}, clear, 0.0001f);
         // 背景が透明なら混合せず前景（プリマルチプライド）
-        float[] onClear = BlendMode.composite(BlendMode.MULTIPLY, CB, 0f, CS, 0.5f);
+        float[] onClear = BlendFormula.composite(BlendMode.MULTIPLY, CB, 0f, CS, 0.5f);
         assertArrayEquals(new float[]{0.25f, 0.25f, 0.125f, 0.5f}, onClear, 0.0001f);
         // 半透明の前景: 背景と B の間
-        float[] half = BlendMode.composite(BlendMode.MULTIPLY, CB, 1f, CS, 0.5f);
+        float[] half = BlendFormula.composite(BlendMode.MULTIPLY, CB, 1f, CS, 0.5f);
         assertEquals(0.5f * 0.4f + 0.5f * 0.8f, half[0], 0.0001f);
         assertEquals(1f, half[3], 0.0001f);
         // normal は通常のアルファ合成
-        float[] normal = BlendMode.composite(BlendMode.NORMAL, CB, 1f, CS, 0.25f);
+        float[] normal = BlendFormula.composite(BlendMode.NORMAL, CB, 1f, CS, 0.25f);
         assertEquals(0.25f * 0.5f + 0.75f * 0.8f, normal[0], 0.0001f);
     }
 
