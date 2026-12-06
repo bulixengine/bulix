@@ -25,10 +25,10 @@ import java.util.List;
  * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル）。
  *
  * <pre>
- * ./gradlew :core:runScene3d                                          可変ウィンドウで表示（最大化・マウスリサイズ可）
- * ./gradlew :core:runScene3d --args="false"                           固定ウィンドウで表示
- * ./gradlew :core:runScene3d --args="1280 800 true"                   幅・高さ・可変ウィンドウを指定
- * ./gradlew :core:runScene3d --args="--png scene3d.png --after 1500"  窓なしで PNG
+ * ./gradlew :core-desktop:runScene3d                                          可変ウィンドウで表示（最大化・マウスリサイズ可）
+ * ./gradlew :core-desktop:runScene3d --args="false"                           固定ウィンドウで表示
+ * ./gradlew :core-desktop:runScene3d --args="1280 800 true"                   幅・高さ・可変ウィンドウを指定
+ * ./gradlew :core-desktop:runScene3d --args="--png scene3d.png --after 1500"  窓なしで PNG
  * </pre>
  */
 public final class Scene3DApp {

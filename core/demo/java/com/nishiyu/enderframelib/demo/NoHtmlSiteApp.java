@@ -29,8 +29,8 @@ import static com.nishiyu.enderframelib.demo.NoHtmlSiteStyles.*;
  * 切り替えは body のクラス 1 つ、アクセント色は {@code ACCENT} トークン 1 つを変えるだけで全体に及ぶ。</p>
  *
  * <pre>
- * ./gradlew :core:runNoHtmlSite                                 窓で表示（リサイズ可）
- * ./gradlew :core:runNoHtmlSite --args="--png no-html.png --after 1200"  窓なしで PNG 出力
+ * ./gradlew :core-desktop:runNoHtmlSite                                 窓で表示（リサイズ可）
+ * ./gradlew :core-desktop:runNoHtmlSite --args="--png no-html.png --after 1200"  窓なしで PNG 出力
  * </pre>
  */
 public final class NoHtmlSiteApp {

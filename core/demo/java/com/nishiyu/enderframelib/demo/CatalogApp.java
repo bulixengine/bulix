@@ -27,10 +27,10 @@ import static com.nishiyu.enderframelib.api.ui.UI.*;
  * で記述されています。</p>
  *
  * <pre>
- * ./gradlew :core:runCatalog                         窓で表示（-Dcatalog.items=N で件数、既定 3000）
- * ./gradlew :core:runCatalog --args="true"           可変ウィンドウで表示（最大化・マウスリサイズ可）
- * ./gradlew :core:runCatalog --args="1280 800 true"  幅・高さ・可変ウィンドウを指定
- * ./gradlew :core:runCatalog --args="--png out.png"  窓なしで PNG
+ * ./gradlew :core-desktop:runCatalog                         窓で表示（-Dcatalog.items=N で件数、既定 3000）
+ * ./gradlew :core-desktop:runCatalog --args="true"           可変ウィンドウで表示（最大化・マウスリサイズ可）
+ * ./gradlew :core-desktop:runCatalog --args="1280 800 true"  幅・高さ・可変ウィンドウを指定
+ * ./gradlew :core-desktop:runCatalog --args="--png out.png"  窓なしで PNG
  * </pre>
  */
 public final class CatalogApp {

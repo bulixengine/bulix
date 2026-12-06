@@ -98,4 +98,44 @@ tasks.register('runViewer', JavaExec) {
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }
 
+// デモ（:core の core/demo。公開物には入れない）を純 Java の窓で開く: Windows は Win32 の窓（FFM）に WGL と FFM 版の GlApi で描く
+// （窓の系は WindowSystem の順で選ぶ。--render software で CPU）。他の OS は :core-lwjgl の GLFW の窓。ShowcaseApp の GL の計測の
+// モード（--bench ほか）は MOD と同じ LWJGL 版の GL を測るので、:core の viewerRuntime（LWJGL）もクラスパスに載せる。
+//   ./gradlew :core-desktop:runShowcase                                   窓で表示
+//   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
+configurations {
+    demoRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
+    }
+}
+dependencies {
+    demoRuntime project(path: ':core', configuration: 'demoElements')
+    demoRuntime project(':core-lwjgl')
+    ['lwjgl', 'lwjgl-freetype', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
+    demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
+}
+[
+        runShowcase  : ['com.nishiyu.enderframelib.demo.ShowcaseApp', 'ライブラリだけで動くテストサイト（Java が DOM を操作）を窓または PNG に出す',
+                        ['showcase.nogrid', 'showcase.inject', 'showcase.notimers', 'showcase.off', 'showcase.verbose', 'showcase.gridms', 'hover.nomove', 'hover.frames']],
+        runCatalog   : ['com.nishiyu.enderframelib.demo.CatalogApp', 'カタログベンチサイト（多数カード・React スタイル DSL）を窓または PNG に出す', ['catalog.items']],
+        runEyePause  : ['com.nishiyu.enderframelib.demo.EyePauseApp', 'イージングと動きを止めるボタン（animation-play-state）の実証の頁（論文 PX/27 の目を 2 つ並べる）を窓または PNG に出す', []],
+        runScene3d   : ['com.nishiyu.enderframelib.demo.Scene3DApp', '3D デモ（GGX PBR の球の格子と glTF）を窓または PNG（ソフトウェア描画）に出す', []],
+        runNoHtmlSite: ['com.nishiyu.enderframelib.demo.NoHtmlSiteApp', 'HTML ファイルも HTML 文字列も使わず React DSL だけで 1 から構築するデモサイトを窓または PNG に出す', []],
+].each { taskName, spec ->
+    tasks.register(taskName, JavaExec) {
+        group = 'application'
+        description = spec[1]
+        classpath = sourceSets.main.runtimeClasspath + configurations.demoRuntime
+        mainClass = spec[0]
+        workingDir = rootProject.projectDir
+        jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
+        spec[2].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+        if (taskName == 'runShowcase' && System.getProperty('showcase.jfr') != null) {
+            jvmArgs "-XX:StartFlightRecording=filename=${System.getProperty('showcase.jfr')},settings=profile"
+        }
+    }
+}
+
 apply from: rootProject.file('gradle/publish-core-module.gradle')

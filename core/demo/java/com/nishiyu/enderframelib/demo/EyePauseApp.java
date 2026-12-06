@@ -16,8 +16,8 @@ import java.util.Locale;
  * Pause で両方の目に {@code held} を付け、もう一度押すと止めた所から続く。Run script は Light 0 ms・Pause 1000 ms・Resume 2500 ms を流す。
  * 各目の下に瞳孔の算出値（{@code animation-play-state} と {@code transform} の倍率）を 50 ms ごとに出す。
  * <pre>
- * ./gradlew :core:runEyePause                          窓で表示
- * ./gradlew :core:runEyePause --args="--png out.png --after 1500"   窓なしで PNG
+ * ./gradlew :core-desktop:runEyePause                          窓で表示
+ * ./gradlew :core-desktop:runEyePause --args="--png out.png --after 1500"   窓なしで PNG
  * </pre>
  */
 public final class EyePauseApp {

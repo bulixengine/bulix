@@ -97,7 +97,6 @@ tasks.withType(JavaExec).configureEach {
     jvmArgs '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
 }
 
-
 // テストはリポジトリ直下を作業ディレクトリにして、core/src/test/resources（フォント・ゴールデン・WPT 等）と
 // MOD の同梱の文書（mod/src/main/resources/data/enderframelib/enderframe_ui）を相対パスで読む
 
@@ -252,9 +251,11 @@ tasks.register('runViewer', JavaExec) {
     workingDir = rootProject.projectDir
 }
 
-// デモ（公開物には入れない）: ライブラリだけで動くテストサイト。Java が DOM を操作する。
-//   ./gradlew :core:runShowcase                                   窓で表示
-//   ./gradlew :core:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
+// デモ（公開物には入れない）: ライブラリだけで動くテストサイト。Java が DOM を操作する。ソースは core/demo に置き、窓で開く
+// 実行タスク（runShowcase・runCatalog・runEyePause・runScene3d・runNoHtmlSite）は :core-desktop にある（Java 25。Windows は
+// Win32 の窓と WGL〈FFM〉で描く。FFM の起動引数を求めるのはデスクトップのモジュールだけ。決定 BD）。
+//   ./gradlew :core-desktop:runShowcase                                   窓で表示
+//   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
 // A9: 外部の利用者が api だけで拡張を書けることを示すサンプル（独自タグ 1 つ＋翻訳）。
 // ソースは com.nishiyu.enderframelib.api.* と JDK だけを参照する（ApiSampleTest が検査）。:core の公開物には含めない
 sourceSets {
@@ -278,39 +279,19 @@ dependencies {
     // デモのうち、テストで守るもの（Three.js 風の Scene3D API。`:core` 本体には含めない。S5）
     testImplementation sourceSets.demo.output
 }
-tasks.register('runShowcase', JavaExec) {
-    group = 'application'
-    description = 'ライブラリだけで動くテストサイト（Java が DOM を操作）を窓または PNG に出す'
-    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.ShowcaseApp'
-    if (System.getProperty('showcase.jfr') != null) jvmArgs "-XX:StartFlightRecording=filename=${System.getProperty('showcase.jfr')},settings=profile"
-    ['showcase.nogrid', 'showcase.inject', 'showcase.notimers', 'showcase.off', 'showcase.verbose', 'showcase.gridms', 'hover.nomove', 'hover.frames'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
-    workingDir = rootProject.projectDir
+// デモのクラスを :core-desktop の窓のデモの実行タスクへ渡す（別のプロジェクトの設定を直に解かない。公開物には入れない）
+def demoJar = tasks.register('demoJar', Jar) {
+    archiveClassifier = 'demo'
+    from sourceSets.demo.output
 }
-
-tasks.register('runCatalog', JavaExec) {
-    group = 'application'
-    description = 'カタログベンチサイト（多数カード・React スタイル DSL）を窓または PNG に出す'
-    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.CatalogApp'
-    ['catalog.items'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
-    workingDir = rootProject.projectDir
+configurations {
+    demoElements {
+        canBeConsumed = true
+        canBeResolved = false
+    }
 }
-
-tasks.register('runEyePause', JavaExec) {
-    group = 'application'
-    description = 'イージングと動きを止めるボタン（animation-play-state）の実証の頁（論文 PX/27 の目を 2 つ並べる）を窓または PNG に出す'
-    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.EyePauseApp'
-    workingDir = rootProject.projectDir
-}
-
-tasks.register('runScene3d', JavaExec) {
-    group = 'application'
-    description = '3D デモ（GGX PBR の球の格子と glTF）を窓または PNG（ソフトウェア描画）に出す'
-    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.Scene3DApp'
-    workingDir = rootProject.projectDir
+artifacts {
+    demoElements(demoJar)
 }
 
 tasks.register('runUiWatch', JavaExec) {
@@ -321,14 +302,6 @@ tasks.register('runUiWatch', JavaExec) {
     workingDir = rootProject.projectDir
     standardInput = System.in
     args((project.findProperty('uiWatch.args') ?: 'core/demo/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
-}
-
-tasks.register('runNoHtmlSite', JavaExec) {
-    group = 'application'
-    description = 'HTML ファイルも HTML 文字列も使わず React DSL だけで 1 から構築するデモサイトを窓または PNG に出す'
-    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
-    mainClass = 'com.nishiyu.enderframelib.demo.NoHtmlSiteApp'
-    workingDir = rootProject.projectDir
 }
 
 // ---- 計測（docs/BENCHMARK.md）----
