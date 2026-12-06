@@ -164,6 +164,7 @@ public final class BoxGeomStyle {
         this.textOverflow = StyleReader.keyword(cs, ID_textOverflow, com.nishiyu.enderframelib.core.css.model.CssKeywords.TextOverflow.class);
         this.exprs = ex.build();
     }
+
     /** 宣言入力から、この群の値を取り出す。 */
     public static BoxGeomStyle of(StyleReader.Source cs) {
         return new BoxGeomStyle(cs);

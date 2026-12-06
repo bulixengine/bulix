@@ -65,7 +65,7 @@ public final class StandaloneViewer {
      */
     public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         if (args.length < 1) {
-            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw] [--render auto|software|gpu]");
+            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw] [--render auto|software|gpu] [--frameless]");
             System.exit(2);
         }
         String source = args[0];
@@ -85,6 +85,7 @@ public final class StandaloneViewer {
             pos = 4;
         }
         long after = 0;
+        boolean decorated = true;
         for (int i = pos; i < args.length; i++) {
             if ("--png".equals(args[i]) && i + 1 < args.length) {
                 png = args[++i];
@@ -92,6 +93,8 @@ public final class StandaloneViewer {
                 windowSystem = args[++i];
             } else if ("--render".equals(args[i]) && i + 1 < args.length) {
                 render = WindowSpec.Render.valueOf(args[++i].toUpperCase(java.util.Locale.ROOT));
+            } else if ("--frameless".equals(args[i])) {
+                decorated = false; // OS の枠と題の棒なし（頁が app-region: drag で題の棒を描く。M6c ②）
             } else if ("--after".equals(args[i]) && i + 1 < args.length) {
                 after = Long.parseLong(args[++i]);
             } else if ("--resizable".equals(args[i])) {
@@ -130,7 +133,7 @@ public final class StandaloneViewer {
             System.out.println("wrote " + png);
             return;
         }
-        run(html, w, h, resizable, windowSystem, render, fonts, images, setup);
+        run(html, w, h, resizable, decorated, windowSystem, render, fonts, images, setup);
     }
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
@@ -140,14 +143,15 @@ public final class StandaloneViewer {
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
     public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
-        run(html, w, h, resizable, null, WindowSpec.Render.AUTO, ViewerPage.installFonts(""), ImageProvider.web(), setup);
+        run(html, w, h, resizable, true, null, WindowSpec.Render.AUTO, ViewerPage.installFonts(""), ImageProvider.web(), setup);
     }
 
     /**
      * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に描き方 {@code render} で開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
      * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（M3f-6。計画書 §3.5c）。
      */
-    private static void run(String html, int w, int h, boolean resizable, String windowSystem, WindowSpec.Render render, FontSources fonts,
+    private static void run(String html, int w, int h, boolean resizable, boolean decorated, String windowSystem, WindowSpec.Render render,
+                            FontSources fonts,
                             ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
         WindowSystem system;
@@ -160,7 +164,8 @@ public final class StandaloneViewer {
         }
         try (WindowApp app = new WindowApp(system, Clock.SYSTEM)) {
             StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("enderframe-logic")).images(images);
-            app.open(WindowSpec.of("EnderFrameLib", w, h).resizable(resizable).images(images).render(render), view, fonts);
+            app.open(WindowSpec.of("EnderFrameLib", w, h).resizable(resizable).decorated(decorated).images(images).render(render),
+                    view, fonts);
             ViewerPage.playVideos(images, view);
             view.post(() -> setup.accept(view));
             app.run();

@@ -18,10 +18,10 @@ final class Win32GlTarget implements PresentTarget {
         this.gl = gl;
     }
 
-    /** {@code window}（中は {@code cssW × cssH} の等倍の画素）に GL の描画先を作る。作れなければ投げる（作りかけの物は消す）。 */
-    static PresentTarget open(Win32Window window, WindowSpec spec, int cssW, int cssH) {
+    /** {@code window}（中は {@code cssW × cssH} CSS px・倍率 {@code scale}）に GL の描画先を作る。作れなければ投げる（作りかけの物は消す）。 */
+    static PresentTarget open(Win32Window window, WindowSpec spec, int cssW, int cssH, float scale) {
         WglPlatform platform = new WglPlatform(window);
-        GlRenderBackend gl = new GlRenderBackend(platform, cssW, cssH, 1f);
+        GlRenderBackend gl = new GlRenderBackend(platform, cssW, cssH, scale);
         gl.clearColor(spec.clearColor());
         if (spec.images() != null) gl.images(spec.images());
         return new Win32GlTarget(platform, gl);

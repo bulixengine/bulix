@@ -20,17 +20,17 @@ public final class StyleProperties {
         "background-clip", "background-origin", "background-attachment", "box-shadow", "border-image-source", "border-image-slice", "border-image-width", "border-image-outset", 
         "border-image-repeat", "opacity", "transform", "transform-origin", "rotate", "translate", "scale", "filter", 
         "mix-blend-mode", "isolation", "clip-path", "backdrop-filter", "mask-image", "mask-position", "mask-size", "mask-repeat", 
-        "mask-origin", "mask-clip", "mask-mode", "mask-composite", "user-select", "scroll-behavior", "transition-property", "transition-duration", 
-        "transition-delay", "transition-timing-function", "transition", "animation-name", "animation-duration", "animation-delay", "animation-timing-function", "animation-iteration-count", 
-        "animation-direction", "animation-fill-mode", "animation-play-state", "animation", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", 
-        "flex-basis", "order", "justify-content", "align-content", "justify-items", "align-items", "justify-self", "align-self", 
-        "row-gap", "column-gap", "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-columns", "grid-auto-rows", "grid-auto-flow", 
-        "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end", "grid-column", "grid-row", "grid-area", "table-layout", 
-        "column-count", "column-width", "column-fill", "column-span", "column-rule-style", "column-rule-width", "appearance", "contain", 
-        "content-visibility", "contain-intrinsic-width", "contain-intrinsic-height", "container-type", "container-name", "anchor-name", "position-anchor", "position-area", 
-        "position-try-fallbacks", "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", "src", "object-fit", 
-        "break-inside", "perspective", "empty-cells", "color", "accent-color", "text-decoration", "text-shadow", "-webkit-text-stroke-width", 
-        "-webkit-text-stroke-color", "cursor", "pointer-events"
+        "mask-origin", "mask-clip", "mask-mode", "mask-composite", "user-select", "app-region", "scroll-behavior", "transition-property", 
+        "transition-duration", "transition-delay", "transition-timing-function", "transition", "animation-name", "animation-duration", "animation-delay", "animation-timing-function", 
+        "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state", "animation", "flex-direction", "flex-wrap", "flex-grow", 
+        "flex-shrink", "flex-basis", "order", "justify-content", "align-content", "justify-items", "align-items", "justify-self", 
+        "align-self", "row-gap", "column-gap", "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-columns", "grid-auto-rows", 
+        "grid-auto-flow", "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end", "grid-column", "grid-row", "grid-area", 
+        "table-layout", "column-count", "column-width", "column-fill", "column-span", "column-rule-style", "column-rule-width", "appearance", 
+        "contain", "content-visibility", "contain-intrinsic-width", "contain-intrinsic-height", "container-type", "container-name", "anchor-name", "position-anchor", 
+        "position-area", "position-try-fallbacks", "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", "src", 
+        "object-fit", "break-inside", "perspective", "empty-cells", "color", "accent-color", "text-decoration", "text-shadow", 
+        "-webkit-text-stroke-width", "-webkit-text-stroke-color", "cursor", "pointer-events"
     };
 
     private static final byte[] GROUP_BITS = initGroupBits();
@@ -154,6 +154,7 @@ public final class StyleProperties {
         b[VisualStyle.ID_maskMode] = 4;
         b[VisualStyle.ID_maskComposite] = 4;
         b[VisualStyle.ID_userSelect] = 4;
+        b[VisualStyle.ID_appRegion] = 4;
         b[VisualStyle.ID_scrollBehavior] = 4;
         b[VisualStyle.ID_transitionProperty] = 4;
         b[VisualStyle.ID_transitionDuration] = 4;
@@ -355,6 +356,7 @@ public final class StyleProperties {
             case "mask-mode" -> s.visual.maskMode;
             case "mask-composite" -> s.visual.maskComposite;
             case "user-select" -> s.visual.userSelect;
+            case "app-region" -> s.visual.appRegion != null ? s.visual.appRegion.cssName() : null;
             case "scroll-behavior" -> s.visual.scrollBehavior;
             case "transition-property" -> s.visual.transitionProperty;
             case "transition-duration" -> s.visual.transitionDuration;

@@ -146,6 +146,12 @@ public final class CssKeywords {
 
     public enum PointerEvents implements Keyword { AUTO, NONE }
 
+    /**
+     * {@code app-region}（CSS の作業草案。Chrome の {@code -webkit-app-region}）。{@code drag} の箱は窓のホストが題の棒として扱い
+     * （掴んで窓を動かす）、その中の {@code no-drag} の箱は普通の入力を受ける。継承しない（決めるのは点の下で最も手前の、値を持つ箱）。
+     */
+    public enum AppRegion implements Keyword { NONE, DRAG, NO_DRAG }
+
     public enum Isolation implements Keyword { AUTO, ISOLATE }
 
     public enum ScrollbarWidth implements Keyword { AUTO, THIN, NONE }

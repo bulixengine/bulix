@@ -54,6 +54,7 @@ public final class VisualStyle {
     static final int ID_maskMode = ComputedStyle.idOf("mask-mode");
     static final int ID_maskComposite = ComputedStyle.idOf("mask-composite");
     static final int ID_userSelect = ComputedStyle.idOf("user-select");
+    static final int ID_appRegion = ComputedStyle.idOf("app-region");
     static final int ID_scrollBehavior = ComputedStyle.idOf("scroll-behavior");
     static final int ID_transitionProperty = ComputedStyle.idOf("transition-property");
     static final int ID_transitionDuration = ComputedStyle.idOf("transition-duration");
@@ -173,6 +174,8 @@ public final class VisualStyle {
     public final String maskComposite;
     /** {@code user-select}。 */
     public final String userSelect;
+    /** {@code app-region}。 */
+    public final com.nishiyu.enderframelib.core.css.model.CssKeywords.AppRegion appRegion;
     /** {@code scroll-behavior}。 */
     public final String scrollBehavior;
     /** {@code transition-property}。 */
@@ -261,6 +264,7 @@ public final class VisualStyle {
         this.maskMode = StyleReader.text(cs, ID_maskMode);
         this.maskComposite = StyleReader.text(cs, ID_maskComposite);
         this.userSelect = StyleReader.text(cs, ID_userSelect);
+        this.appRegion = StyleReader.keyword(cs, ID_appRegion, com.nishiyu.enderframelib.core.css.model.CssKeywords.AppRegion.class);
         this.scrollBehavior = StyleReader.text(cs, ID_scrollBehavior);
         this.transitionProperty = StyleReader.text(cs, ID_transitionProperty);
         this.transitionDuration = StyleReader.text(cs, ID_transitionDuration);
@@ -348,6 +352,7 @@ public final class VisualStyle {
                 && java.util.Objects.equals(maskMode, o.maskMode)
                 && java.util.Objects.equals(maskComposite, o.maskComposite)
                 && java.util.Objects.equals(userSelect, o.userSelect)
+                && appRegion == o.appRegion
                 && java.util.Objects.equals(scrollBehavior, o.scrollBehavior)
                 && java.util.Objects.equals(transitionProperty, o.transitionProperty)
                 && java.util.Objects.equals(transitionDuration, o.transitionDuration)
@@ -370,7 +375,7 @@ public final class VisualStyle {
 
     @Override
     public int hashCode() {
-        int h = 64;
+        int h = 65;
         h = h * 31 + Float.floatToIntBits(zIndex);
         h = h * 31 + borderTopColor;
         h = h * 31 + borderRightColor;
@@ -420,6 +425,7 @@ public final class VisualStyle {
         h = h * 31 + java.util.Objects.hashCode(maskMode);
         h = h * 31 + java.util.Objects.hashCode(maskComposite);
         h = h * 31 + java.util.Objects.hashCode(userSelect);
+        h = h * 31 + System.identityHashCode(appRegion);
         h = h * 31 + java.util.Objects.hashCode(scrollBehavior);
         h = h * 31 + java.util.Objects.hashCode(transitionProperty);
         h = h * 31 + java.util.Objects.hashCode(transitionDuration);

@@ -9,6 +9,8 @@ import com.nishiyu.enderframelib.core.text.font.FontSources;
  * 1 つのビューを 1 つの窓に出す（計画書 §3.8 M6c ①）: 窓の出来事を CSS px にしてビューの入力へ渡し（{@link StandaloneHost} の口。
  * 規則は {@code InputRouter}）、確定したフレームを窓の描画先に描いて出す。窓の大きさと倍率の変化では描画先とビューを追わせ、
  * その場で 1 フレーム描く（窓の大きさの変更の間は OS がメッセージの回しを握る。握る間の拍 {@link #pulse()} でもフレームを進める）。
+ * ポインタの形（CSS の {@code cursor}）と IME の候補の位置（フォーカス中の欄のキャレット）は、描いたフレームとポインタの移動のたびに確定した
+ * フレームから求めて窓へ渡し、窓の系が OS の当たり判定の中で聞くドラッグ領域（{@code app-region}）も確定したフレームから答える（M6c ②）。
  * 窓の種類（Win32・GLFW・試験の偽物）に依らない。
  *
  * <p>窓を開いたスレッドだけが触る。ビュー・窓・画像の読み方・書体の出所を受け取って持ち、{@link #close()} で全て閉じる。</p>
@@ -26,6 +28,11 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private float scale;
     private boolean drawn;
     private long lastRefresh = Long.MIN_VALUE;
+    /** 窓の中のポインタの位置（画素。窓の外なら NaN）。 */
+    private double pointerX = Double.NaN, pointerY = Double.NaN;
+    /** 窓へ最後に渡したポインタの形と IME のキャレットの矩形（画素。同じなら渡さない）。 */
+    private CursorShape shownCursor;
+    private float[] shownCaret;
 
     /**
      * {@code system} に窓 {@code spec} を開き、{@code view}（大きさは {@code spec} の CSS px で作ってあること）を出す。{@code fonts}
@@ -107,7 +114,10 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
             view.post(FontFaceRules::reloadOutlineFonts); // 書体の登録はレイアウトが読むので論理のスレッドで替える
             view.fontsChanged();
         }
-        return frame(nowMs, !drawn);
+        if (frame(nowMs, !drawn)) return true;
+        updateCursor(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り・形だけの :hover）も窓へ出す
+        updateTextInput();
+        return false;
     }
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */
@@ -116,19 +126,46 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         if (!view.frame(nowMs, target.backend(), force)) return false;
         target.present();
         drawn = true;
+        updateCursor();
+        updateTextInput();
         return true;
+    }
+
+    /** 確定したフレームでポインタの下の形を求め、変わっていれば窓へ渡す（ポインタが窓の外なら何もしない）。 */
+    private void updateCursor() {
+        if (Double.isNaN(pointerX)) return;
+        CursorShape c = view.cursorAt(pointerX / scale, pointerY / scale);
+        if (c == shownCursor) return;
+        shownCursor = c;
+        window.cursor(c);
+    }
+
+    /** フォーカス中の欄のキャレットを窓の画素にして、変わっていれば窓へ渡す（欄が無ければ null で IME を切る）。 */
+    private void updateTextInput() {
+        float[] css = view.imeCursorRect();
+        float[] px = css == null ? null : new float[] {css[0] * scale, css[1] * scale, css[2] * scale, css[3] * scale};
+        if (java.util.Arrays.equals(px, shownCaret)) return;
+        shownCaret = px;
+        window.textInputRect(px == null ? null : px.clone());
     }
 
     // ------------------------------------------------------------------ 窓の出来事（開く途中に届いたものは捨てる）
 
     @Override
     public void mouseMoved(double x, double y) {
-        if (window != null) view.mouseMove(x / scale, y / scale);
+        if (window == null) return;
+        pointerX = x;
+        pointerY = y;
+        view.mouseMove(x / scale, y / scale);
+        updateCursor();
     }
 
     @Override
     public void mouseLeft() {
-        if (window != null) view.mouseLeave();
+        if (window == null) return;
+        pointerX = pointerY = Double.NaN;
+        shownCursor = null; // 戻ってきたら形を渡し直す（外では OS の形）
+        view.mouseLeave();
     }
 
     @Override
@@ -154,8 +191,29 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     @Override
+    public void compositionStart() {
+        if (window != null) view.compositionStart();
+    }
+
+    @Override
+    public void compositionUpdate(String text, int cursor) {
+        if (window != null) view.compositionUpdate(text, cursor);
+    }
+
+    @Override
+    public void compositionEnd(String committed) {
+        if (window != null) view.compositionEnd(committed);
+    }
+
+    @Override
+    public boolean dragRegionAt(double x, double y) {
+        return window != null && view.dragRegionAt(x / scale, y / scale);
+    }
+
+    @Override
     public void resized(int width, int height) {
-        if (window != null && sync(width, height, scale)) frame(clock.millis(), true);
+        // 倍率は窓に聞く（別の DPI の画面へ移るとき、窓の系は倍率の知らせより先に新しい大きさを送ることがある）
+        if (window != null && sync(width, height, window.contentScale())) frame(clock.millis(), true);
     }
 
     @Override

@@ -87,13 +87,14 @@ class Win32WindowTest {
     }
 
     @Test
-    void clientSizeIsTheRequestedSize() {
+    void clientSizeIsTheRequestedCssSizeTimesTheScreenScale() {
         try (Win32Window w = open(321, 123, false, new WindowEvents() {})) {
-            assertEquals(321, w.pixelWidth(), "枠を除いた窓の中が求めた大きさ");
-            assertEquals(123, w.pixelHeight());
-            assertEquals(1f, w.contentScale(), "DPI を知らない窓は等倍（Per-Monitor DPI は M6c ② の残り）");
-            assertEquals(PresentTarget.Kind.SOFTWARE, w.target().kind(), "描画先は CPU（GPU は M6c ③ の FFM 版の後）");
-            assertEquals(321, w.target().backend().pixmap().width(), "描画先は窓の中の大きさで作る");
+            float scale = w.contentScale();
+            assertEquals(Win32WindowChromeTest.dpiOf(w) / 96f, scale, "倍率は窓のある画面の DPI ÷ 96（Per-Monitor DPI v2）");
+            assertEquals(Math.round(321 * scale), w.pixelWidth(), "枠を除いた窓の中が求めた CSS px に倍率を掛けた大きさ");
+            assertEquals(Math.round(123 * scale), w.pixelHeight());
+            assertEquals(PresentTarget.Kind.SOFTWARE, w.target().kind(), "求めた描画先は CPU");
+            assertEquals(w.pixelWidth(), w.target().backend().pixmap().width(), 1, "描画先は窓の中の大きさで作る");
         }
     }
 

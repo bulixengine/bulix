@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common.glfw;
 
+import com.nishiyu.enderframelib.common.CursorShape;
 import com.nishiyu.enderframelib.common.TextEditing;
 import com.nishiyu.enderframelib.common.PlatformWindow;
 import com.nishiyu.enderframelib.common.PresentTarget;
@@ -26,6 +27,8 @@ final class GlfwWindow implements PlatformWindow {
     private final Target target = new Target();
     private final float[] sx = new float[1], sy = new float[1];
     private final int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
+    /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
+    private final long[] cursors = new long[CursorShape.values().length];
     private boolean closed;
 
     GlfwWindow(GlfwWindowSystem system, WindowSpec spec, WindowEvents events) {
@@ -129,11 +132,45 @@ final class GlfwWindow implements PlatformWindow {
         };
     }
 
+    /**
+     * ポインタの形（M6c ②）: GLFW の標準の形へ写す（無い形は矢印。{@code none} は隠す）。GLFW は IME と窓の当たり判定を受けられない
+     * ので、{@code app-region} と IME の候補の位置はこの窓では効かない（既知の制限）。
+     */
+    @Override
+    public void cursor(CursorShape shape) {
+        if (closed) return;
+        if (shape == CursorShape.NONE) {
+            GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
+            return;
+        }
+        GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        int i = shape.ordinal();
+        int standard = standardCursor(shape);
+        if (cursors[i] == 0L && standard != GLFW.GLFW_ARROW_CURSOR) cursors[i] = GLFW.glfwCreateStandardCursor(standard);
+        GLFW.glfwSetCursor(handle, cursors[i]); // 0 は窓の既定（矢印）
+    }
+
+    private static int standardCursor(CursorShape shape) {
+        return switch (shape) {
+            case POINTER, GRAB, GRABBING -> GLFW.GLFW_POINTING_HAND_CURSOR;
+            case TEXT, VERTICAL_TEXT -> GLFW.GLFW_IBEAM_CURSOR;
+            case CROSSHAIR, CELL -> GLFW.GLFW_CROSSHAIR_CURSOR;
+            case EW_RESIZE, COL_RESIZE -> GLFW.GLFW_RESIZE_EW_CURSOR;
+            case NS_RESIZE, ROW_RESIZE -> GLFW.GLFW_RESIZE_NS_CURSOR;
+            case NWSE_RESIZE -> GLFW.GLFW_RESIZE_NWSE_CURSOR;
+            case NESW_RESIZE -> GLFW.GLFW_RESIZE_NESW_CURSOR;
+            case MOVE, ALL_SCROLL -> GLFW.GLFW_RESIZE_ALL_CURSOR;
+            case NOT_ALLOWED, NO_DROP -> GLFW.GLFW_NOT_ALLOWED_CURSOR;
+            default -> GLFW.GLFW_ARROW_CURSOR;
+        };
+    }
+
     @Override
     public void close() {
         if (closed) return;
         closed = true;
         system.closed();
+        for (long c : cursors) if (c != 0L) GLFW.glfwDestroyCursor(c);
         Callbacks.glfwFreeCallbacks(handle);
         gl.close(); // GL の物・コンテキスト・窓を消す（最後の窓なら GLFW を終える）
     }

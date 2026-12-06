@@ -70,6 +70,8 @@ public abstract class OtherProperties extends TextProperties {
     public static Declaration pointerEvents(PointerEvents v) { return d("pointer-events", v); }
     // user-select
     public static Declaration userSelect(UserSelect v) { return d("user-select", v); }
+    // app-region
+    public static Declaration appRegion(AppRegion v) { return d("app-region", v); }
     // scroll-behavior
     public static Declaration scrollBehavior(Raw v) { return d("scroll-behavior", v); }
     // transition-property
