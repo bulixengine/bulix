@@ -1,21 +1,5 @@
 package com.nishiyu.enderframelib.core.text.font;
 
-import org.lwjgl.CLongBuffer;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.freetype.FT_Bitmap;
-import org.lwjgl.util.freetype.FT_Face;
-import org.lwjgl.util.freetype.FT_GlyphSlot;
-import org.lwjgl.util.freetype.FT_MM_Var;
-import org.lwjgl.util.freetype.FT_Matrix;
-import org.lwjgl.util.freetype.FreeType;
-import org.lwjgl.util.freetype.TT_HoriHeader;
-import org.lwjgl.util.freetype.TT_OS2;
-import java.nio.ByteBuffer;
-import java.nio.file.Path;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
  * ラスタライズした 1 字の被覆率（0〜255、1 バイト 1 ピクセル、行優先）。
  *

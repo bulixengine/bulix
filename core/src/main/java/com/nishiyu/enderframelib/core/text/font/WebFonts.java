@@ -1,12 +1,5 @@
 package com.nishiyu.enderframelib.core.text.font;
 
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.util.freetype.FT_Face;
-import org.lwjgl.util.freetype.FreeType;
-
-import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +26,7 @@ public final class WebFonts {
     private WebFonts() {}
 
     /**
-     * 書体ファイルを登録する。FreeType が読めないファイルは登録せず false。
+     * 書体ファイルを登録する。書体として読めないファイルは登録せず false。
      *
      * @param family {@code @font-face} の {@code font-family}（大文字小文字を区別しない）
      * @param weight {@code font-weight} 記述子（範囲指定は呼び出し側が下限に直す）
@@ -55,16 +48,12 @@ public final class WebFonts {
 
     /**
      * 書体ファイルをパスのまま登録する（{@link #register(String, byte[], int, boolean)} のメモリ写しを作らない版）。
-     * FreeType がファイルを OS のメモリマップで読むので、ヒープにも malloc にもバイト列の写しが残らない。
+     * 書体は OS のメモリマップで読むので、ヒープにバイト列の写しが残らない。
      * 開けない・拡大縮小できない書体は登録せず false。
      */
     public static boolean registerFile(String family, Path file, int weight, boolean italic) {
         if (family == null || family.isBlank() || file == null) return false;
-        FT_Face probe = LoadedFace.openFace(file.toAbsolutePath(), 0);
-        if (probe == null) return false;
-        boolean usable = LoadedFace.isUsableFace(probe);
-        LoadedFace.closeFace(probe);
-        if (!usable) return false;
+        if (!isUsableFile(file)) return false;
         String name = family.trim().toLowerCase(Locale.ROOT);
         SystemFonts.Face face = new SystemFonts.Face(file.toAbsolutePath(), 0, Set.of(name), family.trim() + " (web)",
                 Math.clamp(weight, 1, 1000), italic, 5);
@@ -83,29 +72,12 @@ public final class WebFonts {
     /** ファイルが拡大縮小またはカラービットマップの書体として開けるか（登録はしない）。 */
     public static boolean isUsableFile(Path file) {
         if (file == null) return false;
-        FT_Face probe = LoadedFace.openFace(file.toAbsolutePath(), 0);
-        if (probe == null) return false;
-        boolean usable = LoadedFace.isUsableFace(probe);
-        LoadedFace.closeFace(probe);
-        return usable;
+        return LoadedFace.openFont(new SystemFonts.Face(file.toAbsolutePath(), 0, Set.of(), "probe", 400, false, 5)) != null;
     }
 
     /** データが書体として開けるか。 */
     private static boolean probe(byte[] data) {
-        synchronized (LoadedFace.LOCK) {
-            ByteBuffer buf = MemoryUtil.memAlloc(data.length);
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                buf.put(0, data);
-                PointerBuffer out = stack.mallocPointer(1);
-                if (FreeType.FT_New_Memory_Face(LoadedFace.library(), buf, 0, out) != 0) return false;
-                FT_Face face = FT_Face.create(out.get(0));
-                boolean usable = LoadedFace.isUsableFace(face);
-                FreeType.FT_Done_Face(face);
-                return usable;
-            } finally {
-                MemoryUtil.memFree(buf);
-            }
-        }
+        return LoadedFace.openFont(new SystemFonts.Face(null, 0, Set.of(), "probe", 400, false, 5, new SystemFonts.MemoryFont(data))) != null;
     }
 
     /** 登録した面。無ければ空。 */

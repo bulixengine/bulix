@@ -13,7 +13,8 @@ class Milestone4GateTest {
     private static final Path MAIN = Path.of("core/src/main/java/com/nishiyu/enderframelib");
 
     /**
-     * :core は書体のために LWJGL（FreeType）を使うが、GPU のカーネルは LWJGL を知らず Device 越しにだけ触る。
+     * GPU のカーネルは LWJGL を知らず Device 越しにだけ触る（:core の本体全体が LWJGL を持たないことは
+     * {@code ArchitectureHealthTest#coreMainHasNoLwjgl}。M6b）。
      * Minecraft・プレビュー API の禁止は {@code ArchitectureHealthTest#coreModuleBoundaryPurity} が全体で見る。
      */
     @Test

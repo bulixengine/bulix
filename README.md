@@ -65,7 +65,7 @@ The engine and its backends are cleanly split into six Gradle modules. `:core` d
 
 | Gradle Module | Artifact (`com.nishiyu.enderframelib`) | Responsibility | Dependencies |
 | :--- | :--- | :--- | :--- |
-| **`:core`** | `enderframelib-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 + LWJGL core/FreeType, JOML, FastUtil, Gson, SLF4J |
+| **`:core`** | `enderframelib-core` | HTML5 tree builder, CSS cascade/animations, Flexbox/Grid/Block/Table/Multicol/Vertical layout, text shaping, `<scene-3d>` core, 64×64 tile-parallel CPU rasterizer, RHI, public API & SPI | Pure Java 21 (own sfnt font reader/rasterizer, no LWJGL), JOML, FastUtil, Gson, SLF4J |
 | **`:core-gl`** | `enderframelib-core-gl` | OpenGL 3.2+ Core renderer (instanced SDF renderer, `GlDevice`), written against the GL function port `GlApi` — no LWJGL, no FFM | `:core` only |
 | **`:core-vulkan`** | `enderframelib-core-vulkan` | Vulkan 1.1 `GpuBackendProvider` (headless, swapchain, or borrowed host `VkDevice`) | `:core`, `lwjgl-vulkan` |
 | **`:core-lwjgl`** | `enderframelib-core-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
@@ -158,9 +158,7 @@ val lwjglNatives = "natives-windows" // or natives-linux, natives-macos, natives
 
 dependencies {
     // CPU software rendering only (headless / PNG / custom PixelSink)
-    implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0")
-    runtimeOnly("org.lwjgl:lwjgl::$lwjglNatives")
-    runtimeOnly("org.lwjgl:lwjgl-freetype::$lwjglNatives")
+    implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0") // no native library (pure-Java font reader)
 
     // Optional GPU rendering / GLFW desktop window
     // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  // OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives

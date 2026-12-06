@@ -209,7 +209,7 @@ public class ColrV1EmojiTest {
     }
 
     /** 単純な四角形の輪郭（gid=1）を COLR v1 PaintSolid(0xFFFF) で塗る最小 SFNT を作る。 */
-    private static byte[] buildColrV1ForegroundFont(int cp) throws IOException {
+    static byte[] buildColrV1ForegroundFont(int cp) throws IOException {
         Map<String, byte[]> t = new TreeMap<>();
         ByteArrayOutputStream head = new ByteArrayOutputStream();
         DataOutputStream hd = new DataOutputStream(head);

@@ -30,7 +30,7 @@ public final class FontFaceRules {
 
         /**
          * 出所が OS のファイルとして直接開けるなら、そのパス。あれば {@link FontFaceRules} はバイト列を読まず、
-         * FreeType にファイルをそのまま渡す（OS のメモリマップ。ヒープにも malloc にも写しを作らない）。
+         * 書体の読み手にファイルをそのまま渡す（OS のメモリマップ。ヒープに写しを作らない）。
          * 既定は null（バイト列の経路）。
          */
         default java.nio.file.Path locate(String source) throws Exception {

@@ -14,7 +14,7 @@ final class ColrV1Renderers {
     }
 
     /** 実装があれば描く（{@link ColrV1Renderer#render}）。実装が無いときは null。 */
-    static ColrV1Renderer.Result render(ColrV1Renderer.Face owner, org.lwjgl.util.freetype.FT_Face face, int glyphIndex, float pixelSize, int foregroundArgb) {
-        return RENDERER == null ? null : RENDERER.render(owner, face, glyphIndex, pixelSize, foregroundArgb);
+    static ColrV1Renderer.Result render(ColrV1Renderer.Face owner, int glyphIndex, float pixelSize, int foregroundArgb) {
+        return RENDERER == null ? null : RENDERER.render(owner, glyphIndex, pixelSize, foregroundArgb);
     }
 }

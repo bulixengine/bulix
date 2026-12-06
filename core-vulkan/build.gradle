@@ -24,6 +24,7 @@ def lwjglVersion = '3.3.3'
 
 dependencies {
     api project(':core')
+    api "org.lwjgl:lwjgl:${lwjglVersion}" // :core は LWJGL を持たない（M6b）ので、ここで持つ
     api "org.lwjgl:lwjgl-vulkan:${lwjglVersion}"
 }
 

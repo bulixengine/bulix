@@ -1,15 +1,12 @@
 package com.nishiyu.enderframelib.core.text.font;
 
 import com.nishiyu.enderframelib.core.text.font.SystemFonts.Face;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.freetype.FT_Face;
-import org.lwjgl.util.freetype.FT_MM_Var;
-import org.lwjgl.util.freetype.FT_SfntName;
-import org.lwjgl.util.freetype.FT_Var_Axis;
-import org.lwjgl.util.freetype.FT_Var_Named_Style;
-import org.lwjgl.util.freetype.FreeType;
-import org.lwjgl.util.freetype.TT_OS2;
+import com.nishiyu.enderframelib.core.text.font.sfnt.FaceMetrics;
+import com.nishiyu.enderframelib.core.text.font.sfnt.FontData;
+import com.nishiyu.enderframelib.core.text.font.sfnt.FontVariations;
+import com.nishiyu.enderframelib.core.text.font.sfnt.MalformedFontException;
+import com.nishiyu.enderframelib.core.text.font.sfnt.SfntFont;
+import com.nishiyu.enderframelib.core.text.font.sfnt.Woff;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -29,7 +26,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * OS の書体フォルダを走査し、書体ファイルを 1 つずつ FreeType で開いて {@link Face} の一覧を作る
+ * OS の書体フォルダを走査し、書体ファイルを 1 つずつ純 Java の sfnt の読み手で開いて {@link Face} の一覧を作る
  * （Windows の 500 ファイル程度で 250〜400 ms）。結果は {@link FontCatalog} がディスクへ書き、次の起動では
  * フォルダが変わっていなければ走査を飛ばす。
  *
@@ -45,7 +42,7 @@ public final class FontScanner {
      * 走査の規則の版。面の読み方（ファミリ名・太さ・可変フォントの扱い）を変えたら上げる。
      * 目録はこの版が一致するときだけ使う。
      */
-    static final int RULES_VERSION = 1;
+    static final int RULES_VERSION = 2;
 
     private FontScanner() { }
 
@@ -164,49 +161,38 @@ public final class FontScanner {
 
     // ---- 1 ファイルの読み取り
 
-    private static final int NAME_FAMILY = 1;
-    private static final int NAME_TYPOGRAPHIC_FAMILY = 16;
-    private static final long TAG_WGHT = tag("wght");
-    private static final long TAG_ITAL = tag("ital");
-
     private static void readFile(Path path, List<Face> out) {
-        FT_Face first = LoadedFace.openFace(path, 0);
-        if (first == null) return;
-        long count;
-        synchronized (LoadedFace.LOCK) {
-            count = first.num_faces();
+        FontData data;
+        int count;
+        try {
+            data = FontData.map(path);
+            if (Woff.isWoff(data)) data = FontData.wrap(Woff.decode(data));
+            count = SfntFont.faceCount(data);
+        } catch (IOException | MalformedFontException e) {
+            return; // 読めないファイルは無いものとして扱う
         }
-        LoadedFace.closeFace(first);
         for (int i = 0; i < count; i++) {
-            FT_Face face = LoadedFace.openFace(path, i);
-            if (face == null) continue;
             try {
-                synchronized (LoadedFace.LOCK) {
-                    readFace(path, i, face, out);
-                }
-            } finally {
-                LoadedFace.closeFace(face);
+                SfntFont font = SfntFont.open(data, i);
+                if (font != null) readFace(path, i, font, out);
+            } catch (MalformedFontException e) {
+                // 壊れた面は飛ばす
             }
         }
     }
 
-    private static void readFace(Path path, int index, FT_Face face, List<Face> out) {
-        if (!LoadedFace.isUsableFace(face)) return;
-        Set<String> names = familyNames(face);
+    private static void readFace(Path path, int index, SfntFont font, List<Face> out) {
+        if (!font.usable()) return;
+        String family = font.familyName();
+        Set<String> names = font.names().familyNames(family);
         if (names.isEmpty()) return;
-
-        TT_OS2 os2 = TT_OS2.createSafe(FreeType.FT_Get_Sfnt_Table(face, FreeType.FT_SFNT_OS2));
-        int weight = os2 != null ? Short.toUnsignedInt(os2.usWeightClass()) : 400;
+        FaceMetrics m = font.metrics;
+        int weight = m.hasOs2 ? m.weightClass : 400;
         if (weight < 1 || weight > 1000) weight = 400;
-        int widthClass = os2 != null ? Short.toUnsignedInt(os2.usWidthClass()) : 5;
-        boolean italic = (face.style_flags() & FreeType.FT_STYLE_FLAG_ITALIC) != 0
-                || (os2 != null && (os2.fsSelection() & (1 | 1 << 9)) != 0);
-        String display = face.family_nameString() + " " + face.style_nameString();
-
-        if ((face.face_flags() & FreeType.FT_FACE_FLAG_MULTIPLE_MASTERS) != 0
-                && addNamedInstances(path, index, face, names, widthClass, italic, out)) {
-            return;
-        }
+        int widthClass = m.hasOs2 ? m.widthClass : 5;
+        boolean italic = m.italic();
+        String display = family + " " + font.styleName();
+        if (addNamedInstances(path, index, font, names, family, widthClass, italic, out)) return;
         out.add(new Face(path, index, names, display, weight, italic, widthClass));
     }
 
@@ -214,71 +200,25 @@ public final class FontScanner {
      * 可変フォントは名前付きインスタンス（Thin〜Black）を別々の面として載せる。
      * Chrome（Windows）も可変フォントをこの単位で照合する（600 を指定しても SemiBold が無ければ Bold になる）。
      */
-    private static boolean addNamedInstances(Path path, int index, FT_Face face, Set<String> names,
+    private static boolean addNamedInstances(Path path, int index, SfntFont font, Set<String> names, String family,
                                              int widthClass, boolean italic, List<Face> out) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer pmm = stack.mallocPointer(1);
-            if (FreeType.FT_Get_MM_Var(face, pmm) != 0) return false;
-            FT_MM_Var mm = FT_MM_Var.create(pmm.get(0));
-            try {
-                int axes = mm.num_axis();
-                int styles = mm.num_namedstyles();
-                if (styles <= 0) return false;
-                int wghtAxis = -1, italAxis = -1;
-                FT_Var_Axis.Buffer axis = mm.axis();
-                for (int a = 0; a < axes; a++) {
-                    if (axis.get(a).tag() == TAG_WGHT) wghtAxis = a;
-                    if (axis.get(a).tag() == TAG_ITAL) italAxis = a;
-                }
-                FT_Var_Named_Style.Buffer named = mm.namedstyle();
-                for (int s = 0; s < styles; s++) {
-                    var coords = named.get(s).coords(axes);
-                    int weight = wghtAxis >= 0 ? Math.round(coords.get(wghtAxis) / 65536f) : 400;
-                    boolean instItalic = italic || (italAxis >= 0 && coords.get(italAxis) >= 65536);
-                    out.add(new Face(path, ((long) (s + 1) << 16) | index, names,
-                            face.family_nameString() + " #" + (s + 1), weight, instItalic, widthClass));
-                }
-                return true;
-            } finally {
-                FreeType.FT_Done_MM_Var(LoadedFace.library(), mm);
-            }
+        List<FontVariations.Axis> axes = FontVariations.axes(font.face());
+        List<FontVariations.Instance> instances = FontVariations.instances(font.face());
+        if (axes.isEmpty() || instances.isEmpty()) return false;
+        int wghtAxis = -1, italAxis = -1;
+        for (int a = 0; a < axes.size(); a++) {
+            if (axes.get(a).tag() == TAG_WGHT) wghtAxis = a;
+            if (axes.get(a).tag() == TAG_ITAL) italAxis = a;
         }
+        for (int s = 0; s < instances.size(); s++) {
+            float[] coords = instances.get(s).coords();
+            int weight = wghtAxis >= 0 && wghtAxis < coords.length ? Math.round(coords[wghtAxis]) : 400;
+            boolean instItalic = italic || (italAxis >= 0 && italAxis < coords.length && coords[italAxis] >= 1f);
+            out.add(new Face(path, ((long) (s + 1) << 16) | index, names, family + " #" + (s + 1), weight, instItalic, widthClass));
+        }
+        return true;
     }
 
-    private static Set<String> familyNames(FT_Face face) {
-        Set<String> names = new LinkedHashSet<>();
-        String ftFamily = face.family_nameString();
-        if (ftFamily != null && !ftFamily.isBlank()) names.add(ftFamily.trim().toLowerCase(Locale.ROOT));
-        int count = FreeType.FT_Get_Sfnt_Name_Count(face);
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            FT_SfntName name = FT_SfntName.malloc(stack);
-            for (int i = 0; i < count; i++) {
-                if (FreeType.FT_Get_Sfnt_Name(face, i, name) != 0) continue;
-                int id = Short.toUnsignedInt(name.name_id());
-                if (id != NAME_FAMILY && id != NAME_TYPOGRAPHIC_FAMILY) continue;
-                String decoded = decode(name);
-                if (decoded != null && !decoded.isBlank()) names.add(decoded.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-        return names;
-    }
-
-    private static String decode(FT_SfntName name) {
-        int platform = Short.toUnsignedInt(name.platform_id());
-        int encoding = Short.toUnsignedInt(name.encoding_id());
-        ByteBuffer raw = name.string();
-        byte[] bytes = new byte[name.string_len()];
-        raw.get(0, bytes);
-        if (platform == 0 || (platform == 3 && (encoding == 1 || encoding == 10))) {
-            return new String(bytes, StandardCharsets.UTF_16BE);
-        }
-        if (platform == 1 && encoding == 0) {
-            return new String(bytes, StandardCharsets.ISO_8859_1);
-        }
-        return null;
-    }
-
-    private static long tag(String s) {
-        return ((long) s.charAt(0) << 24) | ((long) s.charAt(1) << 16) | ((long) s.charAt(2) << 8) | s.charAt(3);
-    }
+    private static final int TAG_WGHT = FontData.tag("wght");
+    private static final int TAG_ITAL = FontData.tag("ital");
 }

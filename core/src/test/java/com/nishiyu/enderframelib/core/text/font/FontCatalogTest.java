@@ -37,7 +37,7 @@ class FontCatalogTest {
     @TempDir
     Path tmp;
 
-    /** 走査の代わり: 根のフォルダの今の状態から決まった面を返し、呼ばれた回数を数える（FreeType を使わない）。 */
+    /** 走査の代わり: 根のフォルダの今の状態から決まった面を返し、呼ばれた回数を数える（書体を開かない）。 */
     private static final class FakeScanner implements Function<List<Path>, FontScanner.Result> {
         final AtomicInteger calls = new AtomicInteger();
 
@@ -280,9 +280,7 @@ class FontCatalogTest {
         }
         // 同じファイルは同じ番号で開ける（目録のパスと面の番号がそのまま使える）
         Face first = cached.faces().get(0);
-        var opened = LoadedFace.openFace(first.path(), first.faceIndex());
-        assertNotNull(opened);
-        LoadedFace.closeFace(opened);
+        assertNotNull(LoadedFace.openFont(first));
     }
 
     @Test
