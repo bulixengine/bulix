@@ -24,7 +24,6 @@ dependencies {
     implementation "com.nishiyu.enderframelib:enderframelib-core-vulkan:${version}"
     implementation "com.nishiyu.enderframelib:enderframelib-core-lwjgl:${version}"
     runtimeOnly "org.lwjgl:lwjgl::${natives}"
-    runtimeOnly "org.lwjgl:lwjgl-freetype::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-glfw::${natives}"
     runtimeOnly "org.lwjgl:lwjgl-opengl::${natives}"
     if (natives.startsWith('natives-macos')) runtimeOnly "org.lwjgl:lwjgl-vulkan::${natives}"

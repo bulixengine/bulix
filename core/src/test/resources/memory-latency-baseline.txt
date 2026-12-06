@@ -43,5 +43,6 @@ latency:class-list-8000:class2000 | 1.6633 | 3.8611 | ms=9.3339 ref=5.6118
 latency:class-list-8000:class2100 | 1.7291 | 3.9886 | ms=9.7795 ref=5.6558
 latency:class-list-32000:class2000 | 2.5998 | 5.7336 | ms=14.6056 ref=5.6180
 latency:class-list-32000:class2100 | 2.5536 | 5.6482 | ms=14.1597 ref=5.5450
+latency:glyph-text:glyphsize | 0.8720 | 2.3108 | ms=4.6585 ref=5.2927
 # heap-stages（M5-4 のゲート。2026-12-03）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（V3HeapBreakdownMain と同じ段の外し方）。M5-4 ②③ を見送った後の実測（9.69 / 3.64〜3.72 MB）の 1.1 倍を手で置く（-Pgate.update は上限を保つ）。
 # M5 の完了ゲート（M5-3b。2026-12-03）: varied-list-2000・large-list-2000 の全体の保持ヒープの上限を 28.0 / 9.0 MB（M3b-5b）から、M5-4 ②③ を見送った後の実測（12.26〜12.27 / 3.70〜3.72 MB）の 1.1 倍の 13.5 / 4.1 MB へ締めた（手で置く）。

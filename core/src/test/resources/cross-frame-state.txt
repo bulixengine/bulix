@@ -39,7 +39,8 @@ core/text/model/TextMemo#slots | RESOURCE | 測った幅・位置 | 文字列の
 core/text/model/TextMemo | NONE | bucketMask | 作るときに決まる大きさ | -
 core/text/model/BitmapFontFace#advanceMemo,asciiCharCache | RESOURCE | 語・文字の素の送り幅 | 語と太さ（TextMemo）・ASCII の文字 | TextMemoTest#bitmapFaceMeasuresOnceAcrossSizesAndSeparatesBold
 core/text/font/OutlineFontFace#positionMemo,lastChain | RESOURCE | 送り位置・書式に合う書体の連鎖 | 文字列と書式（TextMemo）・書式の鍵 | -
-core/text/font/LoadedFace#outlineCache,colorBitmapCache,foregroundBitmapCache,strikeBitmapCache,colorCache | RESOURCE | 字形の輪郭・カラー字形・ビットマップ | 字形番号・大きさ・前景色・ストライク（書体の実例が持つ） | -
+core/text/font/LoadedFace#outlineCache | RESOURCE | 字形の輪郭 | 字形番号（書体の実例が持つ） | -
+core/text/font/ColorGlyphs#colorBitmapCache,foregroundBitmapCache,strikeBitmapCache,colorCache | RESOURCE | カラー字形・ビットマップ | 字形番号・大きさ・前景色・ストライク（書体の実例が持つ） | -
 core/text/font/LoadedFace#lastUseNanos | NONE | 使った時刻（使われない書体を手放す目安） | - | -
 #
 # ---- シーン ----

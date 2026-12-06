@@ -9,7 +9,7 @@ public final class CoreOnlySmoke {
     private CoreOnlySmoke() {}
 
     public static void main(String[] args) throws Exception {
-        for (String leaked : new String[]{"org.lwjgl.opengl.GL", "org.lwjgl.glfw.GLFW", "org.lwjgl.vulkan.VK"}) {
+        for (String leaked : new String[]{"org.lwjgl.Version", "org.lwjgl.opengl.GL", "org.lwjgl.glfw.GLFW", "org.lwjgl.vulkan.VK"}) {
             try {
                 Class.forName(leaked, false, CoreOnlySmoke.class.getClassLoader());
                 throw new AssertionError(leaked + " が :core のクラスパスにある");

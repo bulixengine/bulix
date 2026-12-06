@@ -148,7 +148,7 @@ public class BitmapEmojiTest {
 
     // ------------------------------------------------------------------ 最小 SFNT ビルダー
 
-    private static byte[] buildCbdtFont(int ppem, byte[] png) throws IOException {
+    static byte[] buildCbdtFont(int ppem, byte[] png) throws IOException {
         Map<String, byte[]> t = new TreeMap<>();
         t.put("head", headTable(1024, (short) 0));
         t.put("hhea", hheaTable(800, -200, 2));
@@ -332,7 +332,7 @@ public class BitmapEmojiTest {
         return assembleSfnt(t);
     }
 
-    private static byte[] buildSbixFont(int ppem, byte[] png) throws IOException {
+    static byte[] buildSbixFont(int ppem, byte[] png) throws IOException {
         Map<String, byte[]> t = new TreeMap<>();
         t.put("head", headTable(1024, (short) 0));
         t.put("hhea", hheaTable(800, -200, 2));
@@ -560,7 +560,7 @@ public class BitmapEmojiTest {
         return sum;
     }
 
-    private static byte[] solidPng(int w, int h, int r, int g, int b, int a) throws IOException {
+    static byte[] solidPng(int w, int h, int r, int g, int b, int a) throws IOException {
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
         for (int y = 0; y < h; y++) {
             raw.write(0); // filter none

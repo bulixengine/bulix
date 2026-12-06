@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core.text.font;
 
 import com.nishiyu.enderframelib.core.raster.Path2D;
-import org.lwjgl.util.freetype.FT_Face;
+import com.nishiyu.enderframelib.core.text.font.sfnt.ColrPaint;
 
 /**
  * COLR v1（グラデーション・変形・合成を持つカラー字形）のペイントを、色付きのビットマップにする実装の口。
@@ -21,13 +21,19 @@ public interface ColrV1Renderer {
         /** 設計単位（1 em の単位数）。 */
         int unitsPerEm();
 
-        /** 設計単位の字形の輪郭。 */
+        /** 設計単位の字形の輪郭（y が上向き）。 */
         Path2D glyphOutline(int glyphIndex);
+
+        /** 字形の COLR v1 の描き方の根。無ければ null。 */
+        ColrPaint colrPaint(int glyphIndex);
+
+        /** パレット 0 の色（非乗算の ARGB）。範囲の外は不透明の黒。 */
+        int paletteColor(int index);
     }
 
     /**
      * {@code glyphIndex} の COLR v1 ペイントを {@code pixelSize}（em の画素数）で描く。v1 のペイントを持たない・描けないときは
-     * null。{@link LoadedFace} の面ロックの中から呼ばれる。
+     * null。
      */
-    Result render(Face owner, FT_Face face, int glyphIndex, float pixelSize, int foregroundArgb);
+    Result render(Face owner, int glyphIndex, float pixelSize, int foregroundArgb);
 }

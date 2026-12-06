@@ -32,7 +32,7 @@ public final class SystemFonts implements FontResolver {
     /**
      * 書体の 1 面（ファイル内の書体番号、可変フォントなら名前付きインスタンス）。
      *
-     * @param faceIndex   FreeType に渡す番号。可変フォントの名前付きインスタンスは {@code (n << 16) | 書体番号}
+     * @param faceIndex   書体の中の面の番号。可変フォントの名前付きインスタンスは {@code (n << 16) | 書体番号}
      * @param familyNames 照合に使うファミリ名（小文字）。名前テーブルの family（nameID 1）と
      *                    typographic family（nameID 16）を全言語分持つ（{@code メイリオ} でも {@code Meiryo} でも引ける）
      * @param weight      太さ（OS/2 usWeightClass、可変フォントのインスタンスは wght 軸の値）

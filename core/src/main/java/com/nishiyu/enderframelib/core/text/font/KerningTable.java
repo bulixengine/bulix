@@ -63,7 +63,18 @@ public final class KerningTable {
      * @param normalizedCoords 可変フォントのインスタンスの正規化座標（-1〜1、軸の順）。可変でなければ null
      */
     public static KerningTable parse(byte[] gposBytes, byte[] kernBytes, byte[] gdefBytes, float[] normalizedCoords) {
-        ByteBuffer gpos = gposBytes != null ? ByteBuffer.wrap(gposBytes).order(ByteOrder.BIG_ENDIAN) : null;
+        return parse(wrap(gposBytes), wrap(kernBytes), wrap(gdefBytes), normalizedCoords);
+    }
+
+    private static ByteBuffer wrap(byte[] b) {
+        return b != null ? ByteBuffer.wrap(b) : null;
+    }
+
+    /**
+     * 表を読むだけの {@link ByteBuffer}（位置 0 から表の終わりまで。書体の写しの slice のままでよい）から作る。写しは作らない。
+     */
+    public static KerningTable parse(ByteBuffer gposTable, ByteBuffer kernTable, ByteBuffer gdefTable, float[] normalizedCoords) {
+        ByteBuffer gpos = gposTable != null ? gposTable.slice().order(ByteOrder.BIG_ENDIAN) : null;
         List<List<Integer>> subtables = List.of();
         if (gpos != null) {
             try {
@@ -73,9 +84,9 @@ public final class KerningTable {
             }
         }
         ByteBuffer kern = null;
-        if (subtables.isEmpty() && kernBytes != null) kern = ByteBuffer.wrap(kernBytes).order(ByteOrder.BIG_ENDIAN);
+        if (subtables.isEmpty() && kernTable != null) kern = kernTable.slice().order(ByteOrder.BIG_ENDIAN);
         if (subtables.isEmpty() && kern == null) return NONE;
-        ByteBuffer gdef = gdefBytes != null ? ByteBuffer.wrap(gdefBytes).order(ByteOrder.BIG_ENDIAN) : null;
+        ByteBuffer gdef = gdefTable != null ? gdefTable.slice().order(ByteOrder.BIG_ENDIAN) : null;
         return new KerningTable(subtables.isEmpty() ? null : gpos, subtables, kern, gdef, normalizedCoords);
     }
 

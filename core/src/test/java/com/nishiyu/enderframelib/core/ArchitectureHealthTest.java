@@ -256,6 +256,24 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), violations, ":core 境界純度違反（Minecraft・上位層非依存）");
     }
 
+    /**
+     * M6b: 書体は純 Java（{@code core.text.font.sfnt}）で読み、塗るので、{@code :core} の本体は LWJGL（FreeType を含む）を
+     * 参照しない（決定 CC・CF の依存 0）。LWJGL は {@code :core-lwjgl}・{@code :core-vulkan} だけが持つ。
+     */
+    @Test
+    void coreMainHasNoLwjgl() throws IOException {
+        Path root = repoRoot();
+        List<String> violations = new ArrayList<>();
+        for (Path f : RatchetSupport.javaFiles(root.resolve("core/src/main/java"))) {
+            String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
+            if (code.contains("org.lwjgl")) violations.add(RatchetSupport.rel(root, f));
+        }
+        assertEquals(List.of(), violations, ":core の本体が LWJGL を参照している");
+        String build = Files.readString(root.resolve("core/build.gradle"), StandardCharsets.UTF_8);
+        assertTrue(!build.contains("api \"org.lwjgl") && !build.contains("implementation \"org.lwjgl") && !build.contains("lwjgl-freetype"),
+                ":core の公開の依存に LWJGL・FreeType を戻さない");
+    }
+
     // ---- 5. プロセス共有の切り替えの表が戻らない（M0 で凍結、M3b-4.31 で型ごと削除） ----
 
     /**
@@ -435,6 +453,9 @@ class ArchitectureHealthTest {
         // M3f-9b: MOD のセッションが確定するフレームと、確定のときに組むキャレットの重ね描きと、HUD・追跡表示の論理の側（実行器の設定 ClientLogicThreads は
         // ホストの設定の static で、MOD の static の表 mod-static-state-classification.txt が見張る）
         for (String c : List.of("SessionFrame", "SessionEditOverlay", "HudLogic", "McGlyphAdvances", "gui/ScreenThreads")) out.add("mod/src/main/java/com/nishiyu/enderframelib/client/" + c + ".java");
+        // M6b: 純 Java の書体（sfnt の読み手・輪郭・塗り・縦の軽い合わせ）と、カラー字形の記憶
+        out.add(main + "core/text/font/sfnt");
+        out.add(main + "core/text/font/ColorGlyphs.java");
         return List.copyOf(out);
     }
 

@@ -117,10 +117,12 @@ public final class MemoryAndLatencyGate {
             {"class-list-8000", "class2100", "20", "40"},
             {"class-list-32000", "class2000", "10", "20"},
             {"class-list-32000", "class2100", "10", "20"},
+            // 文字の準備（M6b）: 毎フレーム見える字を全て新しい大きさで塗る（純 Java の sfnt の読み・輪郭・縦の合わせ・塗り）
+            {"glyph-text", "glyphsize", "40", "60"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited", "animate");
+    private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited", "animate", "glyphsize");
     /** 旧版の子 JVM が知らない文書（{@code -Pgate.base} の交互 A/B から外す）。 */
     private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-") || r[0].startsWith("class-list-"); }
 
@@ -155,6 +157,7 @@ public final class MemoryAndLatencyGate {
         return switch (doc) {
             case "showcase" -> readFixture("showcase.html");
             case "voidwave.html" -> readFixture("voidwave.html");
+            case "glyph-text" -> glyphText();
             default -> {
                 if (doc.startsWith("large-list-")) yield largeList(Integer.parseInt(doc.substring("large-list-".length())));
                 if (doc.startsWith("sibling-list-")) yield siblingList(Integer.parseInt(doc.substring("sibling-list-".length())));
@@ -165,6 +168,21 @@ public final class MemoryAndLatencyGate {
                 throw new IllegalArgumentException("未知の文書: " + doc);
             }
         };
+    }
+
+    /**
+     * 文字の準備（M6b）の文書: Latin と日本語の段落を、sans-serif・serif・太字・斜体・大きさ違い（em）で並べる。
+     * 場面 {@code glyphsize} が body の font-size を毎フレーム 1/16 px ずつ替えるので、見える字は全て新しい大きさで塗り直す。
+     */
+    static String glyphText() {
+        String latin = "The quick brown fox jumps over the lazy dog. Sphinx of black quartz, judge my vow 0123456789.";
+        String jp = "日本語の文章を表示するときの初回の字の準備。漢字・ひらがな・カタカナ・記号「」、。を並べる。";
+        StringBuilder sb = new StringBuilder("<body style=\"margin:8px;font-family:sans-serif\">");
+        String[] styles = {"", "font-weight:bold", "font-family:serif", "font-style:italic", "font-size:1.3em", "font-size:0.85em"};
+        for (int i = 0; i < 12; i++) {
+            sb.append("<p style=\"margin:4px 0;").append(styles[i % styles.length]).append("\">").append(i % 2 == 0 ? latin : jp).append("</p>");
+        }
+        return sb.append("</body>").toString();
     }
 
     private static String readFixture(String name) throws IOException {
@@ -359,6 +377,9 @@ public final class MemoryAndLatencyGate {
             case "hover" -> v.ui().edits().hover(t.hoverIds[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
+            // M6b: 毎フレーム新しい大きさ（字の記憶の鍵は 1/16 px）。見える字を全て塗り直す 1 フレーム（文字の準備の上限）
+            case "glyphsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style",
+                    String.format(Locale.ROOT, "margin:8px;font-family:sans-serif;font-size:%.4fpx", 12 + (i + 40) * 0.0625));
             case "inherited" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
             case "child" -> {
                 if ((i & 1) == 0) {
