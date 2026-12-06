@@ -1,14 +1,14 @@
 # EnderFrameLib
 
-[![Java 21+](https://img.shields.io/badge/Java-21%2B-blue.svg)](https://openjdk.org/projects/jdk/21/)
+[![Java 21+ (desktop & Vulkan modules: 25)](https://img.shields.io/badge/Java-21%2B_%28desktop%2FVulkan%3A_25%29-blue.svg)](https://openjdk.org/projects/jdk/21/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Mod License: MIT](https://img.shields.io/badge/Mod_License-MIT-green.svg)](mod/LICENSE)
 
-**EnderFrameLib** is an **in-process, pure-Java 21 HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`), accompanied by an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
+**EnderFrameLib** is an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21), accompanied by an **optional Minecraft 1.21.1 (NeoForge) integration mod** built on top of the engine.
 
 The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` subproject (`:mod`) adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
 
-> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is `com.nishiyu.enderframelib.api.*`; everything outside `api/` is `@ApiStatus.Internal` and subject to change.
+> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is `com.nishiyu.enderframelib.api.*`; everything outside `api/` is `@ApiStatus.Internal` and subject to change. Before the first public release (alpha → beta → RC → v2.0.0 GA on Maven Central) the engine will be renamed to **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, public entry type `BulixEngine`); the Minecraft mod keeps its own name.
 
 ---
 
@@ -39,7 +39,7 @@ EnderFrameLib takes a third path: **a compact, deterministic HTML/CSS layout and
 
 At its heart, EnderFrameLib consists of two layers in one repository:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-vulkan` / `:core-lwjgl`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`EnderEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`EnderEngine`, `WebViewSurface`, `Document`, `UI` DSL, and `api.spi` host extensions) with no game-specific assumptions.
 2. **The Minecraft Integration (`mod/`, Gradle project `:mod`)** — A NeoForge 1.21.1 mod built on top of `:core` that showcases what a host application can build with the engine: player screens, HUD overlays, interactive in-world multiblock panels, floating holograms, held-item displays, datapack UIs, and tick-synchronized server/client state.
 
 ---
@@ -48,7 +48,7 @@ At its heart, EnderFrameLib consists of two layers in one repository:
 
 EnderFrameLib is designed specifically for **in-process, frame-budgeted UIs** (144 Hz overlays, game HUDs, interactive inspectors, diagnostic panels, automated PNG rendering) rather than arbitrary web browsing:
 
-- **Zero external browser runtime & zero JVM flags.** Runs on standard JDK 21 (`ByteBuffer` + `VarHandle`) with no preview APIs, no `java.lang.foreign`, no `--add-opens`, and no Chromium subprocesses.
+- **Zero external browser runtime & zero JVM flags in the core.** `:core` runs on standard JDK 21 (`ByteBuffer` + `VarHandle`) with no preview APIs, no `java.lang.foreign`, no `--add-opens`, no native library (fonts are read by a pure-Java sfnt reader), and no Chromium subprocesses. Only the optional Java 25 modules that talk to the OS (`:core-desktop`, `:core-vulkan`) use FFM and need `--enable-native-access`.
 - **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`api.ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
 - **Frame-budget engineering.**
   - **Idle-frame skipping:** When nothing changes, frames cost nothing (no restyle, no relayout, no draw).
@@ -109,7 +109,7 @@ When installed in Minecraft 1.21.1 (NeoForge), the `:mod` subproject wires Ender
 | In-process HTML/CSS UI rendering for Java apps, tools, and games | General-purpose web browsing or untrusted web navigation |
 | WHATWG DOM & UI Events driven from Java | Embedded JavaScript engines (V8 / SpiderMonkey) |
 | Reactive Java UI DSL & host SPI (`api.spi`) | Multi-process sandboxing / cross-process IPC |
-| Headless CPU + OpenGL / Vulkan GPU backends with pixel parity | Bundled general media/WebRTC stacks (video in mod is optional/platform-specific) |
+| Headless CPU + OpenGL / Vulkan GPU backends with pixel parity | Bundled codecs and WebRTC stacks (`<video>` uses the OS decoders on Windows and Linux) |
 
 ### Performance Highlights & Honest Caveats
 
@@ -118,8 +118,8 @@ Numbers below come from the current-path section of [BENCHMARK.md](docs/BENCHMAR
 - **Idle frames:** Skipped completely (no restyle, layout, or draw).
 - **Incremental updates (OpenGL, real frame including drawing):** `:hover` toggle on the showcase page takes `0.753 ms` (Chrome: `1.14 ms`); text update `0.665 ms` (Chrome: `0.978 ms`); one scroll step on a 2,000-row list `0.214 ms` (Chrome: `0.455 ms`); inserting/removing a row in a 2,000-row list `0.586 ms` (Chrome: `1.37 ms`); opening the showcase page in a warm JVM `3.63 ms` (Chrome: `5.10 ms`).
 - **Document-wide `font-size` change:** about the same as Chrome. Across 2,000 rows that each have a different design it takes `38.67 ms` (Chrome: `39.81 ms`). Restyling is not parallel on the current path, so the worker count does not help.
-- **Where `:core` is slower than Chrome** (the plan assigns each to a phase; see [the plan §1.10](docs/plan/ENGINE_REARCHITECTURE_PLAN.md)):
-  - **Inherited style changes:** changing the inherited `color` on `body` of the same 2,000-row document takes `13.29 ms` (Chrome: `3.80 ms`). Most of the remaining time rebuilds scene layers that are off screen.
+- **Inherited style changes** (measured 2026-12-03, median of 5 alternating runs): changing the inherited `color` on `body` of the same 2,000-row document takes `1.93 ms` (Chrome: `4.73 ms`); before Phase M3d it took `13.29 ms` because off-screen scene layers were rebuilt.
+- **Where `:core` is slower than Chrome** (see [the plan §1.10](docs/plan/ENGINE_REARCHITECTURE_PLAN.md)):
   - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
 - **Resizing** (measured 2026-12-04, median of 5 alternating runs, both engines including drawing): a width change of the showcase page takes `1.10 ms` per frame (Chrome: `1.38 ms`); a 2,000-row list `1.99 ms` (Chrome: `5.67 ms`); 2,000 rows that each have a different design `15.88 ms` (Chrome: `16.69 ms`).
 - **Retained heap:** about 19.7 MB / 6.8 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap has not been re-measured on the current path yet.
@@ -143,7 +143,7 @@ For the full engine guide, AOT cache instructions, and verified runnable snippet
 > Artifacts are not yet on Maven Central; publish locally from source first.
 
 ```bash
-./gradlew publishMavenJavaPublicationToLocalRepoRepository   # publishes :core, :core-gl, :core-vulkan, :core-lwjgl to ./build/repo
+./gradlew publishMavenJavaPublicationToLocalRepoRepository   # publishes :core, :core-gl, :core-lwjgl, :core-vulkan, :core-desktop to ./build/repo
 ./gradlew :core:verifyPublishedModules                       # verifies POMs & runs scripts/consumer-check against ./build/repo
 ```
 
@@ -160,9 +160,10 @@ dependencies {
     // CPU software rendering only (headless / PNG / custom PixelSink)
     implementation("com.nishiyu.enderframelib:enderframelib-core:2.0.0") // no native library (pure-Java font reader)
 
-    // Optional GPU rendering / GLFW desktop window
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")  // OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
-    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0") // Java 25, Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
+    // Optional GPU rendering / desktop windows / media
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-desktop:2.0.0") // Java 25: Win32 window + OpenGL through WGL, <video>/<audio> with the OS decoders (no LWJGL; run with --enable-native-access=ALL-UNNAMED)
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-lwjgl:2.0.0")   // Java 21: OpenGL via LWJGL (brings core-gl) + GLFW window + StandaloneViewer; + lwjgl-opengl & lwjgl-glfw natives
+    // implementation("com.nishiyu.enderframelib:enderframelib-core-vulkan:2.0.0")  // Java 25: Vulkan through FFM (system Vulkan loader; run with --enable-native-access=ALL-UNNAMED)
 }
 ```
 
@@ -213,7 +214,7 @@ try (WebViewSurface gpuSurface = EnderEngine.html(html)
 }
 ```
 
-**3. Standalone desktop window (requires `:core-lwjgl`) or CLI viewer:**
+**3. Standalone desktop window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere) or CLI viewer:**
 
 ```java
 // Blocks until closed; handles input, timers, and animations
@@ -221,10 +222,11 @@ EnderEngine.html(html).size(1024, 768).openWindow();
 ```
 
 ```bash
+# GLFW window (:core-lwjgl, Java 21)
 ./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
 # With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled).
 # On Windows this opens a Win32 window through FFM and draws with OpenGL through WGL (FFM) — no GLFW, no OpenGL LWJGL.
-# Add --render software to draw on the CPU; --render auto (default) falls back to the CPU when OpenGL 3.2 is unavailable
+# Add --render software to draw on the CPU or --render vulkan for Vulkan; --render auto (default) falls back to the CPU when OpenGL 3.2 is unavailable
 ./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 
@@ -344,7 +346,7 @@ Known gaps are documented here so you do not have to discover them by debugging;
 - **Glyph-relative units & elliptical corners.** `ch`/`ex` measure from the element's font (falling back to `0.5em` without a font); `ic` is `1em` and `cap` is a fixed fraction of font size. Elliptical `border-radius` is drawn as true elliptical arcs on SDF backgrounds, borders, shadows, and clips, while images and non-SDF elements approximate with the smaller radius.
 - **Transforms in full.** 2D matrix plus `skew*` shear are composed; 3D rotations (`rotateX`/`rotateY`/`rotate3d`) project onto the 2D plane without `perspective()` or `translateZ()` depth.
 - **Clipping under rotation or scaling.** Ancestor clips are chained into local space. When an item is rotated or scaled relative to a clipping ancestor, the SDF shader applies one rounded clip exactly and further axis-aligned clips via hardware scissor (skipped if the ancestor is rotated); non-SDF items (text, images) use scissor clipping without rounded corners. In-world surfaces only apply translation-only clips.
-- **Video.** The engine reads video only through the `VideoDecoder` SPI (`EnderEngine.Builder#videoDecoder`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). The Minecraft mod host plays MP4 / WebM / Ogg / MP3 with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux) called through JNA; no native library is bundled. macOS and formats the OS cannot decode draw the placeholder. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
+- **Video.** The engine reads video only through the `VideoDecoder` SPI (`EnderEngine.Builder#videoDecoder`); without one, `<video>` draws a "not supported" placeholder (GIF is pure Java on every OS). MP4 / WebM / Ogg / MP3 play with the engine's pure-Java demuxers and the operating system's decoders (Media Foundation on Windows, GStreamer on Linux): standalone apps get them from `:core-desktop` (Java 25, FFM; sound through `javax.sound.sampled`), the Minecraft mod calls them through JNA. No native library is bundled. macOS and formats the OS cannot decode draw the placeholder; there is no hardware decoding yet. YouTube URLs require explicit opt-in (`allowExternalMedia` + `allowYtDlp`); when enabled, the official `yt-dlp` release is downloaded from GitHub, verified via `SHA2-256SUMS`, and invoked without self-updating (see [NOTICE](NOTICE)).
 
 ---
 
@@ -356,7 +358,8 @@ Known gaps are documented here so you do not have to discover them by debugging;
 ./gradlew :core:test                                        # full Minecraft-free :core suite
 ./gradlew :core:costGate                                    # allocation & fast-path regression gate
 ./gradlew :core:verifyPublishedModules                      # publish engine modules to ./build/repo & verify standalone consumer
-./gradlew :core:runViewer --args="page.html 1280 800"       # launch standalone GLFW viewer
+./gradlew :core:runViewer --args="page.html 1280 800"       # standalone viewer in a GLFW window (Java 21)
+./gradlew :core-desktop:runViewer --args="page.html 1280 800"   # Win32 window without LWJGL, with <video> (Java 25)
 ./gradlew :mod:test                                         # headless tests of the Minecraft mod
 ./gradlew :mod:runClient                                    # launch Minecraft 1.21.1 client with the mod
 ./gradlew :mod:runGameTestServer                            # run server-side lifecycle GameTests
@@ -366,11 +369,11 @@ The root is a plain Gradle build with no plugins. Engine-only tasks (`:core:*`, 
 
 ```text
 README.md, CONTRIBUTING.md, LICENSE, NOTICE    Entry points, conventions, licenses
-core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, <scene-3d>, CPU rasterizer, RHI, SPI
+core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, <scene-3d>, fonts, CPU rasterizer, RHI, host layer, SPI
 core-gl/      (:core-gl) OpenGL 3.2+ Core renderer over the GL port GlApi (no native bindings)
-core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend
-core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider & StandaloneViewer
-core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (video/audio with the OS decoders, Win32 window, WGL OpenGL)
+core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider & StandaloneViewer (Java 21; used by the mod)
+core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend (Java 25, FFM)
+core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (Win32 window, WGL OpenGL, video/audio with the OS decoders)
 docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
 mod/          (:mod) Optional NeoForge mod for Minecraft 1.21.1 — one host of the engine (see mod/README.md):
                 src/.../api/      Mod-facing API (EnderFrameAPI, EnderFrameClientAPI, UIState, EnderScreenBlockEntity)
@@ -391,8 +394,7 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 - **Using the engine (`:core`, no Minecraft):**
   - [core/README.md](core/README.md) — Installation, Gradle setup, AOT cache, and compilable Java quick starts (English).
-  - [docs/standalone-viewer.md](docs/standalone-viewer.md) — Running HTML in a GLFW window or headless PNG without Minecraft (Japanese).
-  - [docs/build-and-run-commands.md](docs/build-and-run-commands.md) — Gradle command reference for builds, tests, demos, viewers, and publishing (Japanese).
+  - [docs/standalone-viewer.md](docs/standalone-viewer.md) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
   - [docs/migration.md](docs/migration.md) — Migration notes and breaking changes (English).
 - **Using the Minecraft mod (`:mod`):**
   - [mod/README.md](mod/README.md) — The `:mod` subproject: layout, Gradle tasks, and the index of mod documents.
@@ -402,7 +404,7 @@ Build outputs stay under each project's `build/`; the published engine modules g
   - [mod/docs/commands-and-devkit.md](mod/docs/commands-and-devkit.md) & [mod/docs/COMMAND_GUIDE.md](mod/docs/COMMAND_GUIDE.md) — `/enderframe` commands and DevKit browser preview.
 - **Developing the engine:**
   - [docs/README.md](docs/README.md) — Index of all engine documents and reading order (Japanese).
-  - [CONTRIBUTING.md](CONTRIBUTING.md) — Language, comment, limitation, and testing conventions (Japanese).
+  - [CONTRIBUTING.md](CONTRIBUTING.md) — Development setup and the Gradle command reference, language, comment, limitation, and testing conventions, branches, and commit format (Japanese).
   - [docs/plan/ENGINE_REARCHITECTURE_PLAN.md](docs/plan/ENGINE_REARCHITECTURE_PLAN.md) — The current plan: status, priorities, KPIs, and operating rules (Japanese).
   - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Module layout, layer dependency rules, and architectural ratchets (Japanese).
   - [docs/BENCHMARK.md](docs/BENCHMARK.md) — Benchmark methodology and measured numbers (Japanese).
@@ -414,6 +416,6 @@ Build outputs stay under each project's `build/`; the published engine modules g
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and how known limitations are recorded across code, `docs/COVERAGE.md`, and this README.
 
-**License:** Core engine (`:core`, `:core-gl`, `:core-vulkan`, `:core-lwjgl`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
+**License:** Core engine (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`) is licensed under `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); the optional Minecraft mod (`:mod`) is licensed under `MIT` (see [mod/LICENSE](mod/LICENSE)).
 
 Third-party components — on-demand `yt-dlp`, JNA, and NeoForge MDK template files — are attributed in [NOTICE](NOTICE).
