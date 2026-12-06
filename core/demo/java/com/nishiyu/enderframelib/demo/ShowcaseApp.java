@@ -28,8 +28,8 @@ import static com.nishiyu.enderframelib.api.ui.UI.*;
  * で記述されています。</p>
  *
  * <pre>
- * ./gradlew :core:runShowcase                         窓で表示
- * ./gradlew :core:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
+ * ./gradlew :core-desktop:runShowcase                         窓で表示
+ * ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
  * </pre>
  *
  * Java 側の仕込み（{@link #wire}）: 時計・カウンタ・進捗バー・ログの追加と削除・表の書き換え・

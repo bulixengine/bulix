@@ -72,10 +72,10 @@ Java 側は時計・カウンタ・進捗バー・ログの追加と削除・表
 
 ```bash
 # 窓で表示（ホイールでスクロール。全面が白・黒・赤に変わる区画あり）
-./gradlew :core:runShowcase
+./gradlew :core-desktop:runShowcase
 
 # 窓なしで PNG（先頭に 幅 高さ を付けると縦長に全体を撮れる）
-./gradlew :core:runShowcase --args="1280 7600 --png showcase.png --after 3000"
+./gradlew :core-desktop:runShowcase --args="1280 7600 --png showcase.png --after 3000"
 ```
 
 窓での操作の全体は [standalone-viewer.md](standalone-viewer.md) を参照。主な操作:
