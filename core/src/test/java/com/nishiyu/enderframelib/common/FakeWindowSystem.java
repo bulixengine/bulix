@@ -139,6 +139,11 @@ final class FakeWindowSystem implements WindowSystem {
             post(WindowEvents::refresh);
         }
 
+        /** OS がメッセージの回しを握っている間の拍（窓を動かしている・題の棒を押している間）。 */
+        void osPulse() {
+            post(WindowEvents::pulse);
+        }
+
         void requestClose() {
             queue.add(() -> closeRequested = true);
         }

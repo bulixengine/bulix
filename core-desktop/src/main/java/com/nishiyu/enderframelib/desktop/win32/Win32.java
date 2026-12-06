@@ -59,6 +59,8 @@ final class Win32 {
     static final MethodHandle DispatchMessageW = fn(USER32, "DispatchMessageW", j(JAVA_LONG));
     static final MethodHandle PostMessageW = fn(USER32, "PostMessageW", i(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
     static final MethodHandle MsgWaitForMultipleObjects = fn(USER32, "MsgWaitForMultipleObjects", i(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT));
+    static final MethodHandle SetTimer = fn(USER32, "SetTimer", j(JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_LONG));
+    static final MethodHandle KillTimer = fn(USER32, "KillTimer", i(JAVA_LONG, JAVA_LONG));
 
     // ---- user32: 入力
     static final MethodHandle TrackMouseEvent = fn(USER32, "TrackMouseEvent", i(JAVA_LONG));
@@ -98,6 +100,12 @@ final class Win32 {
     static final int WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202, WM_RBUTTONDOWN = 0x0204,
             WM_RBUTTONUP = 0x0205, WM_MBUTTONDOWN = 0x0207, WM_MBUTTONUP = 0x0208, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E;
     static final int WM_MOUSELEAVE = 0x02A3, WM_PRINTCLIENT = 0x0318;
+    static final int WM_NCLBUTTONDOWN = 0x00A1, WM_SYSCOMMAND = 0x0112, WM_TIMER = 0x0113;
+    static final int WM_ENTERMENULOOP = 0x0211, WM_EXITMENULOOP = 0x0212, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
+    static final int SC_KEYMENU = 0xF100;
+    static final int VK_ESCAPE = 0x1B;
+    /** {@code SetTimer} の最短の間隔（ms。{@code USER_TIMER_MINIMUM}）。 */
+    static final int USER_TIMER_MINIMUM = 10;
     static final int PRF_CLIENT = 0x4;
 
     // ---- 窓の形

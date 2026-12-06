@@ -82,6 +82,14 @@ public final class Win32WindowSystem implements WindowSystem {
         for (Win32Window w : List.copyOf(windows)) w.rethrowFailure();
     }
 
+    /**
+     * OS がメッセージの回しを握っている間の拍（どれかの窓のタイマーが {@code WM_TIMER} で呼ぶ）: 全ての窓へ送る（1 つの窓を動かしている間も、
+     * 他の窓の動きも止めない）。
+     */
+    void pulse() {
+        for (Win32Window w : List.copyOf(windows)) w.pulse();
+    }
+
     @Override
     public void waitEvents(long timeoutMs) {
         try {

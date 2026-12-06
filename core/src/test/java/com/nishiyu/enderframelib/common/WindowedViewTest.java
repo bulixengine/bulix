@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 窓の口と、ビューを窓に出す部品（計画書 §3.8 M6c ①）を、OS の窓なしで確かめる: 試験の窓の系 {@link FakeWindowSystem} と
- * {@link Clock.Manual} で、入力・大きさ・倍率（DPI）の変化・OS の描き直しの求め・複数の窓・眠り方を決定的に回す。論理は呼び出し元の
+ * {@link Clock.Manual} で、入力・大きさ・倍率（DPI）の変化・OS の描き直しの求め・OS がループを握る間の拍・複数の窓・眠り方を決定的に回す。論理は呼び出し元の
  * スレッドで動かす（{@link StandaloneHost} の既定）。
  */
 class WindowedViewTest {
@@ -126,6 +126,27 @@ class WindowedViewTest {
             w.osRefresh();
             system.pollEvents();
             assertEquals(before + 2, w.presents, "間隔が過ぎれば次の求めで描く");
+        }
+    }
+
+    @Test
+    void osPulseAdvancesFramesLikeTheMainLoopWhileTheOsHoldsIt() {
+        try (WindowApp app = app()) {
+            WindowedView win = app.open(spec(160, 100), new StandaloneHost(PAGE, 160, 100), null);
+            FakeWindowSystem.FakeWindow w = system.opened.get(0);
+            assertTrue(app.step());
+            for (int i = 0; i < 3; i++) app.step(); // 読み込みの後の後始末のフレームが落ち着くまで
+            int before = w.presents;
+            w.osPulse();
+            system.pollEvents();
+            assertEquals(before, w.presents, "変化が無ければ拍でも描かない（主ループの 1 回りと同じ）");
+            win.view().root().getNodeById("red").setAttribute("style",
+                    "position:absolute;left:0;top:0;width:40px;height:40px;background:#00f");
+            clock.advanceMillis(16);
+            w.osPulse();
+            system.pollEvents(); // 主ループは回らず、拍だけが届く
+            assertEquals(before + 1, w.presents, "変化があれば拍の中で描いて出す");
+            assertEquals(0x0000FF, w.pixel(10, 10));
         }
     }
 
