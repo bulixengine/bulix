@@ -33,7 +33,8 @@ class Win32WindowTest {
     }
 
     private Win32Window open(int w, int h, boolean resizable, WindowEvents events) {
-        return system.open(WindowSpec.of("test", w, h).resizable(resizable).visible(false), events);
+        // 窓のメッセージの写しを見る試験なので CPU の描画先（GL のコンテキストを作らない。GPU の描画先は Win32GlTest）
+        return system.open(WindowSpec.of("test", w, h).resizable(resizable).visible(false).render(WindowSpec.Render.SOFTWARE), events);
     }
 
     /** 届いた出来事を文字にして並べる（ポインタが窓の外に居ることによる「出た」は除く）。 */

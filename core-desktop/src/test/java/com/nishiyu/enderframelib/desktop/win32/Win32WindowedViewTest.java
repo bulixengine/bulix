@@ -33,7 +33,8 @@ class Win32WindowedViewTest {
     }
 
     private static WindowSpec spec() {
-        return WindowSpec.of("test", 160, 100).visible(false).images(ImageProvider.web());
+        // 窓の描き直しの経路（WM_PRINTCLIENT）で写すので CPU の描画先。GPU の描画先は Win32GlTest
+        return WindowSpec.of("test", 160, 100).visible(false).images(ImageProvider.web()).render(WindowSpec.Render.SOFTWARE);
     }
 
     @Test

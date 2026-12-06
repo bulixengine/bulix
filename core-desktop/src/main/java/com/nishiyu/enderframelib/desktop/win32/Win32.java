@@ -27,12 +27,12 @@ final class Win32 {
     private static final SymbolLookup GDI32 = SymbolLookup.libraryLookup("gdi32", Arena.global());
     private static final SymbolLookup KERNEL32 = SymbolLookup.libraryLookup("kernel32", Arena.global());
 
-    private static MethodHandle fn(SymbolLookup lib, String name, FunctionDescriptor d) {
+    static MethodHandle fn(SymbolLookup lib, String name, FunctionDescriptor d) {
         return LINKER.downcallHandle(lib.find(name).orElseThrow(() -> new UnsatisfiedLinkError(name)), d);
     }
 
-    private static FunctionDescriptor j(MemoryLayout... args) { return FunctionDescriptor.of(JAVA_LONG, args); }
-    private static FunctionDescriptor i(MemoryLayout... args) { return FunctionDescriptor.of(JAVA_INT, args); }
+    static FunctionDescriptor j(MemoryLayout... args) { return FunctionDescriptor.of(JAVA_LONG, args); }
+    static FunctionDescriptor i(MemoryLayout... args) { return FunctionDescriptor.of(JAVA_INT, args); }
 
     // ---- kernel32
     static final MethodHandle GetModuleHandleW = fn(KERNEL32, "GetModuleHandleW", j(JAVA_LONG));
@@ -86,6 +86,11 @@ final class Win32 {
     static final MethodHandle SelectObject = fn(GDI32, "SelectObject", j(JAVA_LONG, JAVA_LONG));
     static final MethodHandle DeleteObject = fn(GDI32, "DeleteObject", i(JAVA_LONG));
     static final MethodHandle DeleteDC = fn(GDI32, "DeleteDC", i(JAVA_LONG));
+
+    // ---- gdi32: GL の画素の形と表示（opengl32 を読み込んでから呼ぶ。Wgl）
+    static final MethodHandle ChoosePixelFormat = fn(GDI32, "ChoosePixelFormat", i(JAVA_LONG, JAVA_LONG));
+    static final MethodHandle SetPixelFormat = fn(GDI32, "SetPixelFormat", i(JAVA_LONG, JAVA_INT, JAVA_LONG));
+    static final MethodHandle SwapBuffers = fn(GDI32, "SwapBuffers", i(JAVA_LONG));
 
     // ---- 窓のメッセージ
     static final int WM_DESTROY = 0x0002, WM_MOVE = 0x0003, WM_SIZE = 0x0005, WM_PAINT = 0x000F, WM_CLOSE = 0x0010, WM_ERASEBKGND = 0x0014;

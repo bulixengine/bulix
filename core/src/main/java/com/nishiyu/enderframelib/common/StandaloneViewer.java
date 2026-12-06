@@ -11,13 +11,15 @@ import java.nio.file.Path;
 
 /**
  * Minecraft なしで HTML/CSS を窓に表示する単体ビューア。窓はクラスパスにある窓の系（{@link WindowSystem}）で開く: Windows は
- * {@code core-desktop} の Win32 の窓（FFM。CPU で描く）、他の OS は {@code core-lwjgl} の GLFW の窓（OpenGL）。{@code --window win32|glfw} で選べる。
+ * {@code core-desktop} の Win32 の窓（FFM。GL は WGL で描き、作れなければ CPU）、他の OS は {@code core-lwjgl} の GLFW の窓（OpenGL）。
+ * {@code --window win32|glfw} で窓の系を、{@code --render auto|software|gpu} で描き方を選べる。
  *
  * <pre>
  * java -cp enderframelib-core.jar:enderframelib-core-lwjgl.jar:lwjgl-*.jar com.nishiyu.enderframelib.common.StandaloneViewer page.html [幅 高さ]
  * java ... StandaloneViewer https://example.com/ 1024 768
  * java ... StandaloneViewer page.html 800 600 --png out.png [--after 5000]  (ウィンドウなしで CPU 描画して PNG に保存。--after はその ms 後の見た目)
  * java ... StandaloneViewer page.html 800 600 --window glfw                 (窓の系を選ぶ)
+ * java ... StandaloneViewer page.html 800 600 --render software             (CPU で描く。gpu は GPU で描けなければ開かない)
  * </pre>
  *
  * ホバー・押下・クリック・ホイールスクロール・キー入力（Tab・フォーム）・タイマー・{@code transition} / {@code @keyframes} が動く。
@@ -63,13 +65,14 @@ public final class StandaloneViewer {
      */
     public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         if (args.length < 1) {
-            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw]");
+            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|glfw] [--render auto|software|gpu]");
             System.exit(2);
         }
         String source = args[0];
         int w = 1024, h = 768;
         String png = null;
         String windowSystem = null;
+        WindowSpec.Render render = WindowSpec.Render.AUTO;
         int pos = 1;
         if (args.length >= 3 && args[1].matches("\\d+") && args[2].matches("\\d+")) {
             w = Integer.parseInt(args[1]);
@@ -87,6 +90,8 @@ public final class StandaloneViewer {
                 png = args[++i];
             } else if ("--window".equals(args[i]) && i + 1 < args.length) {
                 windowSystem = args[++i];
+            } else if ("--render".equals(args[i]) && i + 1 < args.length) {
+                render = WindowSpec.Render.valueOf(args[++i].toUpperCase(java.util.Locale.ROOT));
             } else if ("--after".equals(args[i]) && i + 1 < args.length) {
                 after = Long.parseLong(args[++i]);
             } else if ("--resizable".equals(args[i])) {
@@ -125,7 +130,7 @@ public final class StandaloneViewer {
             System.out.println("wrote " + png);
             return;
         }
-        run(html, w, h, resizable, windowSystem, fonts, images, setup);
+        run(html, w, h, resizable, windowSystem, render, fonts, images, setup);
     }
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code setup} は文書を読み込んだ直後に 1 度呼ばれる。 */
@@ -135,14 +140,15 @@ public final class StandaloneViewer {
 
     /** HTML 文字列を窓に表示する（閉じるまで戻らない）。{@code resizable} で可変ウィンドウ（最大化・枠ドラッグリサイズ）を制御する。 */
     public static void show(String html, int w, int h, boolean resizable, java.util.function.Consumer<StandaloneHost> setup) {
-        run(html, w, h, resizable, null, ViewerPage.installFonts(""), ImageProvider.web(), setup);
+        run(html, w, h, resizable, null, WindowSpec.Render.AUTO, ViewerPage.installFonts(""), ImageProvider.web(), setup);
     }
 
     /**
-     * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
+     * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に描き方 {@code render} で開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
      * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（M3f-6。計画書 §3.5c）。
      */
-    private static void run(String html, int w, int h, boolean resizable, String windowSystem, FontSources fonts, ImageProvider.Web images,
+    private static void run(String html, int w, int h, boolean resizable, String windowSystem, WindowSpec.Render render, FontSources fonts,
+                            ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
         WindowSystem system;
         try {
@@ -154,7 +160,7 @@ public final class StandaloneViewer {
         }
         try (WindowApp app = new WindowApp(system, Clock.SYSTEM)) {
             StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("enderframe-logic")).images(images);
-            app.open(WindowSpec.of("EnderFrameLib", w, h).resizable(resizable).images(images), view, fonts);
+            app.open(WindowSpec.of("EnderFrameLib", w, h).resizable(resizable).images(images).render(render), view, fonts);
             ViewerPage.playVideos(images, view);
             view.post(() -> setup.accept(view));
             app.run();

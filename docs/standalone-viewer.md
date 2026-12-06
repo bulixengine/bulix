@@ -1,6 +1,6 @@
 # スタンドアロン実行（Minecraft なしで HTML を表示する）
 
-`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で選べます。
+`:core` モジュールは Minecraft / NeoForge に依存しません。HTML/CSS を、窓か PNG に出せます。窓はクラスパスにある窓の系（`WindowSystem`）で開きます: Windows は `:core-desktop` の Win32 の窓（FFM。OpenGL を WGL で直に使い、使えなければ CPU で描く）、それ以外の OS は `:core-lwjgl` の GLFW の窓（OpenGL）。`--window win32|glfw` で窓の系を、`--render auto|software|gpu` で描き方を選べます。
 ライブラリとして組み込む方法は [core/README.md](../core/README.md)、Gradle コマンドの一覧は [build-and-run-commands.md](build-and-run-commands.md) を参照してください。
 
 ## 必要なもの
@@ -28,17 +28,19 @@
 
 ### Windows: LWJGL の窓を使わない単体ビューア（Java 25）
 
-`:core-desktop` を載せた単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
+`:core-desktop` を載せた単体ビューアは、Windows では Win32 の窓を FFM（`java.lang.foreign`）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は `scripts/GenGlBindings.java` が Khronos の `gl.xml` から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体の FreeType だけは M6b まで LWJGL）。`<video>` は Java の分離器と OS のデコーダ（Media Foundation）で、音は `javax.sound.sampled` で再生します。Windows 以外は GLFW の窓（`:core-lwjgl`）で開きます。
 
 ```bash
 ./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800"
+# CPU で描く（--render gpu は GPU で描けなければ開かない）
+./gradlew :core-desktop:runViewer --args="C:/path/to/page.html 1280 800 --render software"
 ```
 
 - 窓の中の画素 = CSS px（等倍）。大きさの変更・移動の間も描き直す（GLFW の窓は画面の倍率〈content scale〉で描く）
 - マウス（左・右・中）・ホイール（縦・横）・キー・文字（サロゲートの組を含む）・クリップボード（テキスト）が使える。印字キーの DOM の `key` は今のキーボードの配列から引く
 - `EnderEngine.html(...).openWindow()` も、クラスパスに `:core-desktop` があれば Windows ではこの窓で開く（`WindowSystem#available` と `#priority` で選ぶ。名前で選ぶときは `StandaloneViewer` の `--window`）
 - 窓の種類に依らない部分（入力を CSS px にしてビューへ渡す・大きさと倍率の変化に描画先とビューを追わせる・複数の窓を回す・描くものが無い間は眠る）は `:core` の `WindowedView`・`WindowApp` が持つ。新しい窓の系は `WindowSystem`・`PlatformWindow`・`PresentTarget` を実装して `META-INF/services` に登録する
-- まだ無いもの: 高 DPI（Per-Monitor DPI v2）・IME・CSS の `cursor`・GPU の描画（M6c ③ の FFM 版の GL の後）。計画書 §3.8 M6c ②
+- まだ無いもの: 高 DPI（Per-Monitor DPI v2）・IME・CSS の `cursor`・`app-region`（ドラッグ領域）・ポップアップ。計画書 §3.8 M6c ②
 
 ### 窓でできること
 
