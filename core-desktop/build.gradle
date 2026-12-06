@@ -101,6 +101,8 @@ tasks.register('runViewer', JavaExec) {
 // デモ（:core の core/demo。公開物には入れない）を純 Java の窓で開く: Windows は Win32 の窓（FFM）に WGL と FFM 版の GlApi で描く
 // （窓の系は WindowSystem の順で選ぶ。--render software で CPU）。他の OS は :core-lwjgl の GLFW の窓。ShowcaseApp の GL の計測の
 // モード（--bench ほか）は MOD と同じ LWJGL 版の GL を測るので、:core の viewerRuntime（LWJGL）もクラスパスに載せる。
+// デモは core/demo/java から自動で拾う（名前が *App で main を持ち、StandaloneViewer で窓を開くクラス。FooApp は run + Foo）。
+// デモを足しても、この表と IDE の実行の設定を書き足さない。
 //   ./gradlew :core-desktop:runShowcase                                   窓で表示
 //   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
 configurations {
@@ -116,27 +118,98 @@ dependencies {
     ['lwjgl', 'lwjgl-freetype', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
     demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
-[
-        runShowcase  : ['com.nishiyu.enderframelib.demo.ShowcaseApp', 'ライブラリだけで動くテストサイト（Java が DOM を操作）を窓または PNG に出す',
-                        ['showcase.nogrid', 'showcase.inject', 'showcase.notimers', 'showcase.off', 'showcase.verbose', 'showcase.gridms', 'hover.nomove', 'hover.frames']],
-        runCatalog   : ['com.nishiyu.enderframelib.demo.CatalogApp', 'カタログベンチサイト（多数カード・React スタイル DSL）を窓または PNG に出す', ['catalog.items']],
-        runEyePause  : ['com.nishiyu.enderframelib.demo.EyePauseApp', 'イージングと動きを止めるボタン（animation-play-state）の実証の頁（論文 PX/27 の目を 2 つ並べる）を窓または PNG に出す', []],
-        runScene3d   : ['com.nishiyu.enderframelib.demo.Scene3DApp', '3D デモ（GGX PBR の球の格子と glTF）を窓または PNG（ソフトウェア描画）に出す', []],
-        runNoHtmlSite: ['com.nishiyu.enderframelib.demo.NoHtmlSiteApp', 'HTML ファイルも HTML 文字列も使わず React DSL だけで 1 から構築するデモサイトを窓または PNG に出す', []],
-        runVideo     : ['com.nishiyu.enderframelib.demo.VideoApp', '動画の再生の操作（停止・スキップ・倍速）を確かめる頁を窓に出す（動画は core/demo/resources/video/sample.mp4 に置く。-Dvideo.src で替える）', ['video.src']],
-].each { taskName, spec ->
-    tasks.register(taskName, JavaExec) {
+def demoSourceDir = rootProject.file('core/demo/java')
+def demoSources = fileTree(demoSourceDir) { include '**/*App.java' }.files.sort { it.name }
+def demoApps = demoSources.findAll { f ->
+    def text = f.getText('UTF-8')
+    text.contains('static void main') && text.contains('StandaloneViewer')
+}.collect { f ->
+    def text = f.getText('UTF-8')
+    def className = demoSourceDir.toPath().relativize(f.toPath()).toString().replace(File.separatorChar, (char) '.') - ~/\.java$/
+    def simpleName = f.name - ~/\.java$/
+    // 説明はクラスの Javadoc の最初の文（括弧の中の「。」では切らない）
+    def doc = (text =~ /(?s)\/\*\*\s*\n(.*?)\*\//)
+    def description = simpleName
+    if (doc.find()) {
+        def body = doc.group(1).replaceAll(/(?m)^\s*\*\s?/, '').replaceAll(/\s*\n\s*/, '').replaceAll(/\{@(?:code|link|linkplain) ([^}]+)}/, '$1')
+        int depth = 0
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i)
+            if (c == (char) '（' || c == (char) '(') depth++
+            else if ((c == (char) '）' || c == (char) ')') && depth > 0) depth--
+            else if (c == (char) '。' && depth == 0) { description = body.substring(0, i + 1); break }
+        }
+    }
+    [task: 'run' + (simpleName - ~/App$/), className: className, simpleName: simpleName, description: description]
+}
+// デモが読む -D の設定（System.getProperty・Boolean.getBoolean ほかの鍵の頭の語。showcase.*・video.* ほか）を Gradle の -D から渡す
+def demoPropertyPrefixes = demoSources.collectMany { f ->
+    (f.parentFile.listFiles().findAll { it.name.endsWith('.java') } as List).collectMany { src ->
+        (src.getText('UTF-8') =~ /(?:getProperty|getBoolean|getInteger|getLong)\("([A-Za-z0-9_]+)\./).collect { it[1] }
+    }
+}.toSet() - ['java', 'jdk', 'sun', 'user', 'os', 'file', 'line', 'path']
+demoApps.each { app ->
+    tasks.register(app.task, JavaExec) {
         group = 'application'
-        description = spec[1]
+        description = app.description
         classpath = sourceSets.main.runtimeClasspath + configurations.demoRuntime
-        mainClass = spec[0]
+        mainClass = app.className
         workingDir = rootProject.projectDir
         jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
-        spec[2].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
-        if (taskName == 'runShowcase' && System.getProperty('showcase.jfr') != null) {
+        System.properties.each { k, v ->
+            if (demoPropertyPrefixes.contains(k.toString().takeWhile { it != '.' }) && k.toString().contains('.')) systemProperty k.toString(), v
+        }
+        if (app.task == 'runShowcase' && System.getProperty('showcase.jfr') != null) {
             jvmArgs "-XX:StartFlightRecording=filename=${System.getProperty('showcase.jfr')},settings=profile"
         }
     }
 }
+
+// IntelliJ の実行の設定（.run/demo - *.run.xml。上のタスクを Gradle で呼ぶ）を、デモの一覧から作り直す。IntelliJ の Gradle の
+// 同期（idea.sync.active）のたびに自動で行い、消えたデモの設定は消す。生成物なので Git に載せない（.gitignore）。
+//   ./gradlew :core-desktop:demoRunConfigs      手で作り直す
+def writeDemoRunConfigs = {
+    def dir = rootProject.file('.run')
+    dir.mkdirs()
+    def wanted = [] as Set
+    demoApps.each { app ->
+        def name = "demo - ${app.simpleName}"
+        wanted << "${name}.run.xml".toString()
+        def xml = """<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="${name}" type="GradleRunConfiguration" factoryName="Gradle" folderName="Demo (core-desktop)">
+    <ExternalSystemSettings>
+      <option name="executionName" />
+      <option name="externalProjectPath" value="\$PROJECT_DIR\$" />
+      <option name="externalSystemIdString" value="GRADLE" />
+      <option name="scriptParameters" value="" />
+      <option name="taskDescriptions">
+        <list />
+      </option>
+      <option name="taskNames">
+        <list>
+          <option value=":core-desktop:${app.task}" />
+        </list>
+      </option>
+      <option name="vmOptions" />
+    </ExternalSystemSettings>
+    <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
+    <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
+    <DebugAllEnabled>false</DebugAllEnabled>
+    <RunAsTest>false</RunAsTest>
+    <method v="2" />
+  </configuration>
+</component>
+"""
+        def f = new File(dir, "${name}.run.xml")
+        if (!f.exists() || f.getText('UTF-8') != xml) f.write(xml, 'UTF-8')
+    }
+    dir.listFiles().findAll { it.name.startsWith('demo - ') && it.name.endsWith('.run.xml') && !wanted.contains(it.name) }*.delete()
+}
+tasks.register('demoRunConfigs') {
+    group = 'ide'
+    description = 'core/demo のデモごとに IntelliJ の実行の設定（.run/demo - *.run.xml）を作り直す（Gradle の同期でも自動で行う）'
+    doLast { writeDemoRunConfigs() }
+}
+if (System.getProperty('idea.sync.active') == 'true') writeDemoRunConfigs()
 
 apply from: rootProject.file('gradle/publish-core-module.gradle')

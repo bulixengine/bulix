@@ -48,3 +48,6 @@ hs_err_pid*.log
 /CLAUDE.md
 # 動画のデモ（:core-desktop:runVideo）の素材は利用者が置く
 /core/demo/resources/video/
+
+# IntelliJ のデモの実行の設定（:core-desktop が Gradle の同期で core/demo から作る）
+/.run/demo - *.run.xml
