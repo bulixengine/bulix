@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.nishiyu.enderframelib.core.kernel.Clock;
-import com.nishiyu.enderframelib.core.media.VideoFeed;
 import com.nishiyu.enderframelib.core.media.demux.HttpByteSource;
 import com.nishiyu.enderframelib.core.net.SafeHttpClient.StreamHead;
 import java.io.ByteArrayInputStream;
@@ -118,11 +117,15 @@ public abstract class OsVideoSourceContract {
         return frames;
     }
 
+    /** この OS でどのトラックも解けなければ {@code null}（{@link OsVideoSource#open} は「再生できない」を例外で知らせる）。 */
     private DemuxFeed open(String file, Clock clock) throws Exception {
         byte[] data = MediaSamples.bytes(file);
-        VideoFeed f = new OsVideoSource(nativeCall(), server(data), clock).open("https://example.test/" + file);
-        if (f == null) System.out.println("OS-DECODER なし: " + file);
-        return (DemuxFeed) f;
+        try {
+            return (DemuxFeed) new OsVideoSource(nativeCall(), server(data), clock).open("https://example.test/" + file);
+        } catch (com.nishiyu.enderframelib.core.media.UnsupportedVideoException e) {
+            System.out.println("OS-DECODER なし: " + file + " " + e.getMessage());
+            return null;
+        }
     }
 
     /** 範囲に従う（206）偽のサーバー。 */
