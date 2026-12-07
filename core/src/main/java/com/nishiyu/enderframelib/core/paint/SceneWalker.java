@@ -126,6 +126,7 @@ public final class SceneWalker {
         boolean scene = source != null && source.scene() != null;
         if (f.isEmpty()) {
             outside.clear();
+            backdrops.clear();
             return;
         }
         try {
@@ -152,10 +153,12 @@ public final class SceneWalker {
                 if (collect) outside.addDamage(damage, layerDamage, nowMs, prevNow);
                 if (collect && scene) addMotionDamage(f, source, damage, motion);
                 addOverlayDamage(damage, f.overlays());
+                backdrops.expand(damage, painter.movingBounds(), painter.damageTile()); // 背景を読む範囲に掛かる要素は読む範囲ごと描き直す（M3g-9）
             }
             if (!painter.beginWalk(damage, layerDamage)) return;
             repaint = painter.repaintBounds();
             outside.begin();
+            backdrops.begin(repaint == null);
             if (scene) {
                 DisplayScene sc = source.scene();
                 traversalFor(source).walk(sc, source.properties(), cullOf(f, source, repaint), visit, motion);
@@ -165,6 +168,7 @@ public final class SceneWalker {
             leaveNested();
             painter.syncLayers(List.of());
             outside.commit();
+            backdrops.commit();
         } finally {
             poses.end();
             Arrays.fill(groupSeen, 0, Math.min(groupSeen.length, poses.seqCount()), G_NONE);
@@ -211,10 +215,6 @@ public final class SceneWalker {
     private void addMotionDamage(RenderFrame f, SceneSource source, SceneDamage.Rects damage, WalkMotion motion) {
         DisplayScene sc = source.scene();
         if (!source.properties().transform.unculled().activeAt(now)) return;
-        if (sc.hasBackdropFilter()) { // 背景のフィルターは動く項目の範囲の外の画素も読む
-            damage.setFull("animation-backdrop");
-            return;
-        }
         motionDamage.begin(damage, layerDamage, exclude);
         try {
             traversalFor(source).walk(sc, source.properties(), NOWHERE, motionDamage, motion);
@@ -278,6 +278,8 @@ public final class SceneWalker {
 
     private final float[] boundsScratch = new float[4];
     private final OverlayDamage overlayDamage = new OverlayDamage();
+    /** 描いた {@code backdrop-filter} の読む範囲（M3g-9。{@link BackdropRecord}）。 */
+    private final BackdropRecord backdrops = new BackdropRecord();
 
     /** 重ね描きの項目の範囲を、今の範囲として覚えて描き直す範囲に足す受け手。 */
     private final class OverlayDamage implements SceneTraversal.Visitor {
@@ -318,6 +320,7 @@ public final class SceneWalker {
             MotionCurve own = poses.itemCurve();
             Resolved r = poses.item(el, parent, av);
             record(el, own, r, parent);
+            if (!r.groups().isEmpty() && poses.surfaceOf(parent) < 0) backdrops.note(r.groups(), poses.frame());
             if (r.opacity() <= 0.005f) return;
             List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups()) : r.groups();
             submit(el, r, av, parent, chain);

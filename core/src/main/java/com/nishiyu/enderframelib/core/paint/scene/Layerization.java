@@ -17,12 +17,13 @@ import java.util.List;
  *
  * <p><b>合成の理由</b>（Chrome の層の昇格と同じ）: 節の補間（{@link MotionFrame} の曲線）が {@code transform} か {@code opacity} を動かしていて、
  * その時刻に動いていること。補間が終われば層を出て、一から描く（Chrome の降格と同じ。止まった絵は保った画素を写した絵ではなく正確な絵）。
- * 次の層は保たない（値で決める。描画器は「使い回せるか」を調べない）: 節の層が 1 つでない・自分が {@code backdrop-filter}・{@code clip-path}・
+ * 次の層は保たない（値で決める。描画器は「使い回せるか」を調べない）: 節の層が 1 つでない・自分か子孫が {@code backdrop-filter}・自分が {@code clip-path}・
  * マスクを持つ・根から自分までの祖先が補間で動く（祖先の動きが層を包めない）・祖先が保つ層（入れ子は保たない。中の動く
  * 層は外の保つ層の局所で描き直す）・子孫が最上位の層へ出るか包含矩形が描く位置を表さない（sticky・アンカー追従）・自分か子孫がスクロールコンテナ
  * （量の変化は根の座標の範囲にしか入らない）・包含矩形が {@link #MAX_SIDE} を越える・保つ層が {@link #MAX_LAYERS} を越える（浅い層・鍵の小さい層から
- * 採る）。描画器は画素のバイトの上限で採る順の初めの層だけに絞る（{@link #first}）。シーンに {@code backdrop-filter} があるか、根の重ねの文脈で混ぜる
- * 要素（{@code mix-blend-mode}）に保たない要素があれば、どの層も保たない（段の中では下の層と前の段の絵と混ざらない。背景を読む層は後の段。§3.5d）。</p>
+ * 採る）。描画器は画素のバイトの上限で採る順の初めの層だけに絞る（{@link #first}）。根の重ねの文脈で混ぜる要素（{@code mix-blend-mode}）に保たない
+ * 要素があれば、どの層も保たない（段の中では下の層と前の段の絵と混ざらない）。{@code backdrop-filter} のあるシーンも保つ（M3g-9。以前は保たな
+ * かった。根へ直に重ねる背景のフィルターは、描画器が下の段と層を重ねた絵を読む。{@link #readsBackdrop}）。</p>
  *
  * <p><b>グループの効果の内側の層</b>（M3g-8。{@link #nested}）: 祖先がグループの効果（不透明度・フィルター・混合・マスク・{@code clip-path}・
  * 混ぜる子孫を囲う文脈）を持つ層も保つ。描画器は層の画素を段の区切りにせず、祖先のグループの層へ描く順の所で写す（Chrome の render surface:
@@ -103,7 +104,7 @@ public final class Layerization {
 
     /** シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。 */
     public static Layerization of(DisplayScene scene, MotionFrame motion, long timeMs) {
-        if (scene == null || motion == null || motion.isEmpty() || scene.hasBackdropFilter()) return NONE;
+        if (scene == null || motion == null || motion.isEmpty()) return NONE;
         List<Candidate> all = candidates(scene, motion);
         if (all.isEmpty()) return NONE;
         return build(scene, motion, timeMs, all);
@@ -330,12 +331,13 @@ public final class Layerization {
     }
 
     /**
-     * 層そのものを保てるか: 自分が背景を読まない・切り抜き（{@code clip-path}・マスク）を持たない・子孫が最上位の層へ出ない（描く順が部分木で
+     * 層そのものを保てるか: 自分も子孫も背景を読まない・切り抜き（{@code clip-path}・マスク）を持たない・子孫が最上位の層へ出ない（描く順が部分木で
      * 続く）・包含矩形が描く位置を表す（sticky・アンカー追従が無い）・包含矩形が {@link #MAX_SIDE} に収まる。
      */
     private static boolean retainable(SceneLayer l) {
         LayerEffects e = l.effects;
-        if (l.clip != null || (e != null && (e.hasBackdrop() || e.masked()))) return false;
+        // 自分か子孫が背景を読む層は保たない（層の画素の中では、層の外の下の絵を読めない。M3g-9）
+        if (l.clip != null || l.backdropBelow() || (e != null && (e.hasBackdrop() || e.masked()))) return false;
         if (l.style != null) {
             VisualStyle v = l.style.typed().visual;
             if (!SceneLayerProps.isNone(v.backdropFilter) || !SceneLayerProps.isNone(v.clipPath) || SceneLayerProps.styleHasMask(l.style)) {
@@ -434,6 +436,14 @@ public final class Layerization {
      */
     public boolean nested(int i) {
         return nested[i];
+    }
+
+    /**
+     * シーンに {@code backdrop-filter} があるか（M3g-9）: 描画器は根へ直に重ねる背景のフィルターの背景を、下の段と層を重ねた絵から作る。背景が
+     * 不透明でない所を読んだ描画器は、このようなシーンで層を保つのをやめる（段へ貼った背景の絵が、下の段と層の上へ重ねても同じ絵にならない）。
+     */
+    public boolean readsBackdrop() {
+        return scene != null && scene.hasBackdropFilter();
     }
 
     /** {@code i} 番目の保つ層を画素にする拡大率（祖先の倍率と画素の比は描画器が掛ける）。 */

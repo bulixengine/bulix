@@ -253,15 +253,11 @@ final class LayerFx {
     }
 
     /**
-     * {@code backdrop-filter}: 親の絵 {@code parent} のうち {@code shape}（箱の角丸）の中を {@code ops} で加工して貼る。
-     * 貼る強さは 形の覆い率 × {@code clip} の覆い率 × {@code opacity}。加工した絵と元の絵を、この強さで混ぜる（{@code 元 * (1-k) + 加工 * k}）。
-     * {@code scratch} は全部 0 の作業用の画素（使ったあと 0 に戻す）。貼った範囲（デバイス画素）を返す。何もしなければ null。
+     * {@code backdrop-filter} の貼る範囲と読む範囲（{@code w × h} の画素の上のデバイス画素）: {@code {貼る x0, y0, x1, y1, 読む x0, y0, x1, y1}}。
+     * 貼る範囲は {@code shape}（箱の角丸）と {@code clip} の外接矩形、読む範囲はそれを加工が届く幅だけ広げたもの。何もしなければ null。
      */
-    static int[] backdrop(Pixmap parent, Pixmap scratch, List<FilterOp> ops, double[] map, Matrix2D pose,
-                          ClipShape shape, ClipShape clip, float opacity, FilterScratch fs) {
-        Matrix2D inv = pose.invert();
-        if (inv == null || opacity <= 0f) return null;
-        int w = parent.width(), h = parent.height();
+    static int[] backdropArea(int w, int h, List<FilterOp> ops, double[] map, Matrix2D pose, ClipShape shape, ClipShape clip, float opacity) {
+        if (pose.invert() == null || opacity <= 0f) return null;
         int[] area = deviceBounds(shape.bounds(), pose, w, h, 1);
         if (clip != null) {
             int[] c = deviceBounds(clip.bounds(), pose, w, h, 1);
@@ -277,9 +273,29 @@ final class LayerFx {
             }
         }
         int m = (int) Math.ceil(reach) + 2;
-        int[] in = {Math.max(0, area[0] - m), Math.max(0, area[1] - m), Math.min(w, area[2] + m), Math.min(h, area[3] + m)};
-        int[] pp = parent.pixels(), sp = scratch.pixels();
-        for (int y = in[1]; y < in[3]; y++) System.arraycopy(pp, y * w + in[0], sp, y * w + in[0], in[2] - in[0]);
+        return new int[]{area[0], area[1], area[2], area[3], Math.max(0, area[0] - m), Math.max(0, area[1] - m), Math.min(w, area[2] + m),
+                Math.min(h, area[3] + m)};
+    }
+
+    /**
+     * {@code backdrop-filter}: 背景の絵 {@code source} のうち {@code shape}（箱の角丸）の中を {@code ops} で加工し、{@code parent} へ貼る
+     * （{@code areas} は {@link #backdropArea}）。貼る強さは 形の覆い率 × {@code clip} の覆い率 × {@code opacity}。加工した絵と背景の絵を、
+     * この強さで混ぜる（{@code 背景 * (1-k) + 加工 * k}）。背景は親の絵そのもの（{@code composed} が偽。親の読む範囲を {@code scratch} へ写す）か、
+     * 保つ層の描画器が段と層を重ねて {@code scratch} の読む範囲へ描いた下の絵（{@code composed}。M3g-9: 貼る範囲は先に親へ写して混ぜる元にする。
+     * 背景は不透明なので、親の段に下の絵を写しても重ねた絵は同じ）。{@code scratch} は読む範囲の外が 0 の作業用の画素（加工した範囲は使ったあと
+     * 0 に戻す）。貼った範囲（デバイス画素）を返す。
+     */
+    static int[] backdrop(Pixmap parent, Pixmap scratch, boolean composed, int[] areas, List<FilterOp> ops, double[] map, Matrix2D pose,
+                          ClipShape shape, ClipShape clip, float opacity, FilterScratch fs) {
+        Matrix2D inv = pose.invert();
+        int w = parent.width();
+        int[] area = {areas[0], areas[1], areas[2], areas[3]}, in = {areas[4], areas[5], areas[6], areas[7]};
+        int[] sp = scratch.pixels(), pp = parent.pixels(), bp = pp;
+        if (composed) {
+            for (int y = area[1]; y < area[3]; y++) System.arraycopy(sp, y * w + area[0], pp, y * w + area[0], area[2] - area[0]);
+        } else {
+            for (int y = in[1]; y < in[3]; y++) System.arraycopy(pp, y * w + in[0], sp, y * w + in[0], in[2] - in[0]);
+        }
         int[] out = filter(scratch, in, ops, map, fs);
         float scale = shapeScale(pose);
         for (int y = area[1]; y < area[3]; y++) {
@@ -292,7 +308,7 @@ final class LayerFx {
                 int i = y * w + x;
                 boolean inside = x >= out[0] && x < out[2] && y >= out[1] && y < out[3];
                 int f = inside ? sp[i] : 0;
-                pp[i] = mix(pp[i], f, k);
+                pp[i] = mix(bp[i], f, k);
             }
         }
         for (int y = out[1]; y < out[3]; y++) java.util.Arrays.fill(sp, y * w + out[0], y * w + out[2], 0);

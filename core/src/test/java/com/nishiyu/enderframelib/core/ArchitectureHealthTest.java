@@ -392,7 +392,7 @@ class ArchitectureHealthTest {
                 "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "SceneDamage", "SceneSource", "FrameDamage",
                 "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
                 "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
-                "LayerContext", "Painter", "OutsideSceneRecord", "WalkMotion", "LayerFrames", "StyleMotion")) {
+                "LayerContext", "Painter", "OutsideSceneRecord", "BackdropRecord", "WalkMotion", "LayerFrames", "StyleMotion")) {
             out.add(main + "core/paint/" + c + ".java");
         }
         for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
@@ -993,7 +993,7 @@ class ArchitectureHealthTest {
         }
         String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
         Pattern logic = Pattern.compile("\\b(StyleMotion|StyleMotionLog)\\b");
-        for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "WalkBox", "MotionDamage", "OutsideSceneRecord",
+        for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "WalkBox", "MotionDamage", "OutsideSceneRecord", "BackdropRecord",
                 "SceneTraversal", "ItemComposer", "SceneSource", "RenderFrame")) {
             for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), logic)) bad.add(hit);
         }
