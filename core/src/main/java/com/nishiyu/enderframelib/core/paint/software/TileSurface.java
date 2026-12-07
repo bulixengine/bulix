@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
-import com.nishiyu.enderframelib.core.raster.Pixmap;
 
 import java.util.Arrays;
 
@@ -14,7 +13,7 @@ import java.util.Arrays;
  * <p>以前は段を描いた範囲の大きさの 1 枚の画素（{@code RetainedSegments} の器）、保つ層を窓の大きさの 1 枚の画素で持ち、900×600 で 1 枚が
  * 0.5〜10 MB の Humongous の確保になり、透明な余白と単色の背景も 1 画素 4 B で持った。</p>
  *
- * <p>描画は 1 スレッド（{@link #composite} の中の行の並列だけが読む）。スレッドセーフではない。</p>
+ * <p>描画は 1 スレッド（重ねる {@link TileCompositor} の並列は読むだけ）。スレッドセーフではない。</p>
  */
 final class TileSurface {
     static final int SIZE = 64, SHIFT = 6, AREA = SIZE * SIZE;
@@ -212,42 +211,5 @@ final class TileSurface {
     /** 面の全部を {@code dst}（{@code width × height} 以上。行の幅 {@code dw}）へ写す（試験と比較）。 */
     void copyTo(int[] dst, int dw) {
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) dst[y * dw + x] = get(x, y);
-    }
-
-    /**
-     * 面（画面と同じ座標の段）の矩形 {@code [x0, x1) × [y0, y1)} を {@code dst}（画面）へ src-over で重ねる。透明なタイルは飛ばし、不透明な単色の
-     * タイルは塗りつぶす。行ごとに並列（{@link Rows}）。
-     */
-    void composite(Pixmap dst, int x0, int y0, int x1, int y1) {
-        x0 = Math.max(0, x0);
-        y0 = Math.max(0, y0);
-        x1 = Math.min(Math.min(width, dst.width()), x1);
-        y1 = Math.min(Math.min(height, dst.height()), y1);
-        if (x1 <= x0 || y1 <= y0 || (filled == 0 && solidTiles() == 0)) return;
-        int[] d = dst.pixels();
-        int dw = dst.width();
-        final int fx0 = x0, fx1 = x1;
-        Rows.forEach(y0, y1, (long) (x1 - x0) * (y1 - y0), (ya, yb) -> {
-            for (int y = ya; y < yb; y++) {
-                int row = (y >> SHIFT) * cols, ly = (y & (SIZE - 1)) << SHIFT, base = y * dw;
-                for (int tx = fx0 >> SHIFT, txe = (fx1 - 1) >> SHIFT; tx <= txe; tx++) {
-                    int t = row + tx;
-                    int sx = Math.max(fx0, tx << SHIFT), ex = Math.min(fx1, (tx + 1) << SHIFT);
-                    int[] a = px[t];
-                    if (a == null) {
-                        int c = solid[t];
-                        if (c == 0) continue;
-                        if ((c >>> 24) == 0xFF) Arrays.fill(d, base + sx, base + ex, c);
-                        else for (int o = base + sx, e = base + ex; o < e; o++) d[o] = SoftShapes.over(c, d[o]);
-                        continue;
-                    }
-                    for (int x = sx, o = base + sx, so = ly | (sx & (SIZE - 1)); x < ex; x++, o++, so++) {
-                        int c = a[so];
-                        if (c == 0) continue;
-                        d[o] = (c >>> 24) == 0xFF ? c : SoftShapes.over(c, d[o]);
-                    }
-                }
-            }
-        });
     }
 }

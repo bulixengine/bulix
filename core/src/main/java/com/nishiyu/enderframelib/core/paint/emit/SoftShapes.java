@@ -96,21 +96,25 @@ public final class SoftShapes {
         return ((a ^ b) & 1) != 0 ? hypot(1f / wa, 1f / wb) : 1f / wa + 1f / wb;
     }
 
-    /** {@code src} を {@code dst} に重ねる（どちらも事前乗算の ARGB。source-over）。 */
+    /**
+     * {@code src} を {@code dst} に重ねる（どちらも事前乗算の ARGB。source-over）。各色を {@code src + round(dst × (255 − αs) / 255)} にして
+     * 255 で頭打ちにする。2 色ずつ 16 ビットの区画に入れて 1 度に掛ける SWAR（M3g-6。計画書 §1.20 決定 CO ④）: 255 で割る丸めは
+     * {@code t = v + 128} の {@code (t + (t >> 8)) >> 8} で、色ごとに計算した {@code ((v + 128) × 257) >> 16} とビットで一致する。
+     */
     public static int over(int src, int dst) {
         int sa = src >>> 24;
         if (sa == 255) return src;
         if (sa == 0) return dst;
         int inv = 255 - sa;
-        int a = sa + div255((dst >>> 24) * inv);
-        int r = ((src >> 16) & 0xFF) + div255(((dst >> 16) & 0xFF) * inv);
-        int g = ((src >> 8) & 0xFF) + div255(((dst >> 8) & 0xFF) * inv);
-        int b = (src & 0xFF) + div255((dst & 0xFF) * inv);
-        return (Math.min(a, 255) << 24) | (Math.min(r, 255) << 16) | (Math.min(g, 255) << 8) | Math.min(b, 255);
-    }
-
-    private static int div255(int v) {
-        return ((v + 128) * 257) >> 16;
+        int rb = (dst & 0x00FF00FF) * inv + 0x00800080;
+        int ag = ((dst >>> 8) & 0x00FF00FF) * inv + 0x00800080;
+        rb = (((rb + ((rb >>> 8) & 0x00FF00FF)) >>> 8) & 0x00FF00FF) + (src & 0x00FF00FF);
+        ag = (((ag + ((ag >>> 8) & 0x00FF00FF)) >>> 8) & 0x00FF00FF) + ((src >>> 8) & 0x00FF00FF);
+        int o = rb & 0x01000100; // 255 を越えた区画（事前乗算として正しい色なら起きない）
+        rb = (rb | (o - (o >>> 8))) & 0x00FF00FF;
+        o = ag & 0x01000100;
+        ag = (ag | (o - (o >>> 8))) & 0x00FF00FF;
+        return (ag << 8) | rb;
     }
 
     /** 配列の最大値（空・全て負なら 0）。 */

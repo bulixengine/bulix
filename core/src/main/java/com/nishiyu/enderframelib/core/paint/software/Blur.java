@@ -341,14 +341,27 @@ final class Blur {
         });
     }
 
-    /** 事前乗算の 4 色の双一次（重みは 1/256）。 */
+    /**
+     * 事前乗算の 4 色の双一次（重みは 1/256。{@code wx, wy} は 0〜256）。色ごとに {@code top = c00 × (256 − wx) + c10 × wx}（下も同じ）、
+     * {@code (top × (256 − wy) + bot × wy + 0x8000) >> 16}。SWAR（M3g-6。計画書 §1.20 決定 CO ④）: 1 段目は 4 色を {@code long} の 16 ビットの
+     * 区画（≤ 255 × 256）で 1 度に、2 段目は 2 色ずつ 32 ビットの区画（< 2^25）で掛ける。色ごとに計算した値とビットで一致する。
+     */
     static int bilinear(int c00, int c10, int c01, int c11, int wx, int wy) {
-        int ix = 256 - wx, iy = 256 - wy, out = 0;
-        for (int s = 24; s >= 0; s -= 8) {
-            int top = ((c00 >>> s) & 0xFF) * ix + ((c10 >>> s) & 0xFF) * wx;
-            int bot = ((c01 >>> s) & 0xFF) * ix + ((c11 >>> s) & 0xFF) * wx;
-            out |= ((top * iy + bot * wy + 0x8000) >>> 16) << s;
-        }
-        return out;
+        int ix = 256 - wx, iy = 256 - wy;
+        long top = spread(c00) * ix + spread(c10) * wx, bot = spread(c01) * ix + spread(c11) * wx;
+        long br = (top & LANES32) * iy + (bot & LANES32) * wy + ROUND32;
+        long ga = ((top >>> 16) & LANES32) * iy + ((bot >>> 16) & LANES32) * wy + ROUND32;
+        int lo = (int) ((br >>> 16) & 0xFF) | (int) ((br >>> 32) & 0xFF0000);
+        int hi = (int) ((ga >>> 16) & 0xFF) | (int) ((ga >>> 32) & 0xFF0000);
+        return (hi << 8) | lo;
+    }
+
+    private static final long LANES32 = 0x0000FFFF0000FFFFL, ROUND32 = 0x0000800000008000L;
+
+    /** ARGB を {@code long} の 16 ビットの区画へ（B は 0、G は 16、R は 32、A は 48 ビット目から）。 */
+    private static long spread(int c) {
+        long x = c & 0xFFFFFFFFL;
+        x = (x | (x << 16)) & 0x0000FFFF0000FFFFL;
+        return (x | (x << 8)) & 0x00FF00FF00FF00FFL;
     }
 }

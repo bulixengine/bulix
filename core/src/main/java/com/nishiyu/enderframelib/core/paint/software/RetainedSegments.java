@@ -1,14 +1,13 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
-import com.nishiyu.enderframelib.core.raster.Pixmap;
-
 import java.util.Arrays;
 
 /**
  * 保つ層の段の画素（M3g-5 ①②。計画書 §1.20 決定 CI〜CM・§3.5d）: 段（保つ層の間の描画順の区間。画面の座標）ごとに、疎なタイルの面
- * {@link TileSurface} を持つ。段へは画面の画素（{@link #work}）の描き直すタイルへ描き、段を出るときに描いたタイルを面へ詰めて透明へ戻す
- * （{@link #close}）。画面の描き直すタイルは走査の後に段と層を重ね直す範囲の中なので、走査の間は作業用の画素に使える（フレームの頭で透明にする。
- * 以前は画面と同じ大きさの作業用の画素をもう 1 枚持った）。
+ * {@link TileSurface} を持つ。段へは画面（描画器の根の画素）の描き直すタイルへ直に描き、段を出るときに描いたタイルを面へ詰めて透明へ戻す
+ * （{@link #close}）。画面の描き直すタイルは走査の後に段と層を重ね直す範囲の中なので、走査の間は描く先に使える（フレームの頭で透明にする。
+ * 段のための作業用の画素は持たない。M3g-5 までは画面への参照を作業用の画素 {@code work} として持ち、その前は画面と同じ大きさの画素をもう 1 枚
+ * 持った）。重ねるのは {@link TileCompositor}（段の面を {@link #surface} で渡す）。
  *
  * <p><b>タイルで併合する</b>（Layer Squashing。決定 CM ②）: 段 {@code e} のタイルは、その下の保つ層の動く範囲（{@link #envelope}。補間の全部の
  * 時刻の画面の範囲を覆う値）がどれもタイルに掛からなければ、掛かる層の直上の段（無ければ最初の段）のタイルへ src-over で重ねて持つ。重ねる順は
@@ -24,8 +23,8 @@ import java.util.Arrays;
  */
 final class RetainedSegments {
     private final int w, h;
-    /** 段へ描く画素（画面。走査の間、描き直すタイルは段の間で透明で、描いた範囲は空）。 */
-    final CpuRaster work;
+    /** 段へ描く先（画面。走査の間、描き直すタイルは段の間で透明で、描いた範囲は空）。 */
+    private final CpuRaster screen;
     private final TileSurface.Pool pool;
     private TileSurface[] segs = new TileSurface[4];
     private int count;
@@ -42,7 +41,7 @@ final class RetainedSegments {
     RetainedSegments(CpuRaster screen, TileSurface.Pool tiles) {
         this.w = screen.width();
         this.h = screen.height();
-        this.work = screen;
+        this.screen = screen;
         this.pool = tiles;
     }
 
@@ -54,11 +53,11 @@ final class RetainedSegments {
         this.full = full;
         this.damage = damage;
         // 前の走査が並びの変化で段を閉じずに終わった（同じフレームを全面で描き直す）: 描いた分を捨てる
-        if (open >= 0) work.clearDirty();
+        if (open >= 0) screen.clearDirty();
         open = -1;
-        work.dirty().reset();
-        if (full) work.clearAll(0);
-        else if (!damage.isEmpty()) work.clearTiles(damage, 0);
+        screen.dirty().reset();
+        if (full) screen.clearAll(0);
+        else if (!damage.isEmpty()) screen.clearTiles(damage, 0);
         for (int e = 0; e < count; e++) {
             if (full) segs[e].clearAll();
             else segs[e].clearTiles(damage);
@@ -71,9 +70,9 @@ final class RetainedSegments {
         envelopes[m] = env;
     }
 
-    /** 段 {@code e} へ描き始める（前に描いていた段があれば閉じる）。描く先は {@link #work}。 */
+    /** 段 {@code e} へ描き始める（前に描いていた段があれば閉じる）。描く先は画面。 */
     CpuRaster open(int e) {
-        if (open == e) return work;
+        if (open == e) return screen;
         close();
         while (count <= e) {
             if (count == segs.length) segs = Arrays.copyOf(segs, count * 2);
@@ -81,19 +80,19 @@ final class RetainedSegments {
             count++;
         }
         open = e;
-        return work;
+        return screen;
     }
 
     /** 描いている段を閉じる: 作業用の画素に描いたタイルを段の面へ詰め（動く範囲の掛からないタイルは下の段へ重ね）、作業用の画素を透明へ戻す。 */
     void close() {
         int e = open;
         open = -1;
-        if (e < 0 || !work.isRootAllocated()) return;
-        int[] d = work.dirtyBounds();
+        if (e < 0 || !screen.isRootAllocated()) return;
+        int[] d = screen.dirtyBounds();
         if (d == null) return;
         int x0 = Math.max(0, d[0]), y0 = Math.max(0, d[1]), x1 = Math.min(w, d[2]), y1 = Math.min(h, d[3]);
         if (x1 > x0 && y1 > y0) {
-            int[] src = work.root().pixels();
+            int[] src = screen.root().pixels();
             for (int ty = y0 >> TileSurface.SHIFT, tye = (y1 - 1) >> TileSurface.SHIFT; ty <= tye; ty++) {
                 for (int tx = x0 >> TileSurface.SHIFT, txe = (x1 - 1) >> TileSurface.SHIFT; tx <= txe; tx++) {
                     if (!full && !damage.isTileDirty(tx, ty)) continue; // 範囲の外は描いていない（前のまま）
@@ -103,7 +102,7 @@ final class RetainedSegments {
                 }
             }
         }
-        work.clearDirty();
+        screen.clearDirty();
     }
 
     /** 段 {@code e} のタイル {@code (tx, ty)} を持つ段: 下の保つ層の動く範囲がタイルに掛からない間、下の段へ下りる。 */
@@ -149,7 +148,7 @@ final class RetainedSegments {
     /** 描き終えなかったフレームの後（段と画面は次のフレームが全面で描き直す）。 */
     void abandon() {
         open = -1;
-        work.dirty().reset();
+        screen.dirty().reset();
     }
 
     /** 全て放す（層を保たなくなった）。 */
@@ -158,11 +157,6 @@ final class RetainedSegments {
         Arrays.fill(segs, null);
         Arrays.fill(envelopes, null);
         open = -1;
-    }
-
-    /** 段 {@code e} の画素を、画面の画素 {@code dst} の矩形 {@code [x0, x1) × [y0, y1)} へ src-over で重ねる（段が無ければ何もしない）。 */
-    void composite(int e, Pixmap dst, int x0, int y0, int x1, int y1) {
-        if (e < count) segs[e].composite(dst, x0, y0, x1, y1);
     }
 
     /** 持っている画素のバイト（段のタイル。描く先は画面、空きのタイルは保つ層と分け合うので数えない）。 */
@@ -175,6 +169,6 @@ final class RetainedSegments {
     /** 段の数（試験と計測）。 */
     int count() { return count; }
 
-    /** 段 {@code e} のタイルの面（試験と計測）。 */
-    TileSurface surface(int e) { return segs[e]; }
+    /** 段 {@code e} のタイルの面（無ければ null。合成と試験）。 */
+    TileSurface surface(int e) { return e < count ? segs[e] : null; }
 }

@@ -108,6 +108,7 @@ core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観�
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）
 core/paint/software/TileSurface.java#isClear | PROBE | テストが観測する診断・数・中身（透明なタイルが何も持たない。M3g-5）
+core/paint/software/TileSurface.java#solidTiles | PROBE | テストが観測する診断・数・中身（色の 1 語だけを持つタイルの数。M3g-5。M3g-6 で段を重ねる合成が使わなくなった）
 core/paint/vulkan/VkContext.java#isCpuDevice | PROBE | テストが観測する診断・数・中身
 core/paint/vulkan/VkRenderBackend.java#gpuBackend | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/paint/vulkan/VkSwapchain.java#imageCount | PROBE | テストが観測する診断・数・中身
