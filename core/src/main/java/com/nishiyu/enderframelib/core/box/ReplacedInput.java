@@ -37,8 +37,11 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
         return srcset != null && !srcset.isBlank();
     }
 
-    /** 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。 */
-    static ReplacedInput of(HtmlNode n, float viewportW, float viewportH) {
+    /**
+     * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code imageSizes} は画像の固有の画素数
+     * {@code [w, h]} を答える口（ビューの画像の読み方とホストの解決。M3f-8。null なら引かない）で、{@code img} の大きさに候補の密度で割って使う。
+     */
+    static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, java.util.function.Function<String, int[]> imageSizes) {
         if (n.nodeType != NodeType.ELEMENT) return null;
         String tag = n.tag;
         if (ElementTraits.isButton(tag) || !(ReplacedElements.isReplacedTag(tag) || ElementTraits.isEmbeddedMedia(tag))) return null;
@@ -64,12 +67,18 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
         } else if (ElementTraits.isImage(tag)) {
             ImageChoice sel = ImageSources.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
+            double density = sel != null ? sel.density() : 1;
             if (com.nishiyu.enderframelib.core.raster.svg.SvgImage.isSvgDataUri(src)) {
                 var svg = com.nishiyu.enderframelib.core.raster.svg.SvgImage.cachedFromDataUri(src);
                 if (svg != null) {
-                    double density = sel != null ? sel.density() : 1;
                     w = (float) Math.max(1, Math.round(Math.round(svg.width()) / density));
                     h = (float) Math.max(1, Math.round(Math.round(svg.height()) / density));
+                }
+            } else if (imageSizes != null && !src.isBlank()) { // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
+                int[] px = imageSizes.apply(src);
+                if (px != null && px[0] > 0 && px[1] > 0) {
+                    w = (float) Math.max(1, Math.round(px[0] / density));
+                    h = (float) Math.max(1, Math.round(px[1] / density));
                 }
             }
             pending = Float.isNaN(w) && (src.startsWith("http://") || src.startsWith("https://")

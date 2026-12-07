@@ -15,6 +15,7 @@ import com.nishiyu.enderframelib.core.net.MediaUrls;
 import com.nishiyu.enderframelib.core.raster.GifAnimation;
 import com.nishiyu.enderframelib.core.raster.DecodedBitmap;
 import com.nishiyu.enderframelib.core.raster.ImageDecoder;
+import com.nishiyu.enderframelib.core.raster.ImageHeader;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
 import com.nishiyu.enderframelib.core.raster.svg.SvgImage;
@@ -68,6 +69,14 @@ public interface ImageProvider {
     }
 
     /**
+     * 画像 {@code src} の固有の画素数 {@code [w, h]}（画素を復号せずに分かるときだけ。ラスタの画像は頭から読む）。分からない・読み込み中・
+     * SVG（寸法は SVG の文書から読む）なら null。レイアウトが {@code <img>} の固有の大きさに使う（M3f-8・決定 BZ）。既定は答えない。
+     */
+    default int[] intrinsicSize(String src) {
+        return null;
+    }
+
+    /**
      * 既定の解決。次を引く: {@code raster:}（{@link RasterImageStore}）・{@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
      * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。M6g ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
@@ -111,7 +120,12 @@ public interface ImageProvider {
 
         /** {@code localDirectory} が null ならローカルのファイルは読まない。 */
         public Web(boolean allowPrivate, Path localDirectory) {
-            fetcher = new HttpImageFetcher(allowPrivate);
+            this(new HttpImageFetcher(allowPrivate), localDirectory);
+        }
+
+        /** 取得（と取得のスレッドでの復号）を {@code fetcher} に任せる（テストは呼び手のスレッドで走らせる取得を渡して決定的にする）。 */
+        public Web(HttpImageFetcher fetcher, Path localDirectory) {
+            this.fetcher = fetcher;
             delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory));
         }
 
@@ -176,6 +190,11 @@ public interface ImageProvider {
         @Override
         public Image load(String src, int boxW, int boxH) {
             return delegate.load(src, boxW, boxH);
+        }
+
+        @Override
+        public int[] intrinsicSize(String src) {
+            return delegate.intrinsicSize(src);
         }
     }
 
@@ -290,9 +309,16 @@ public interface ImageProvider {
             GifAnimation.Player p = gifs.get(src);
             if (p == null) {
                 try {
-                    byte[] bytes = readBytes(src);
-                    if (bytes == null) return null; // 取得中。取れた次のフレームで引き直す
-                    GifAnimation anim = GifAnimation.decode(bytes);
+                    GifAnimation anim;
+                    if (isHttp(src)) { // 取得のスレッドが復号を済ませた（M3f-8）。取得中は覚えず、取れた次のフレームで引き直す
+                        HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
+                        if (f == null) return null;
+                        anim = f.gif();
+                    } else {
+                        byte[] bytes = readBytes(src);
+                        if (bytes == null) return null;
+                        anim = GifAnimation.decode(bytes);
+                    }
                     p = anim == null ? NOT_GIF : new GifAnimation.Player(anim);
                 } catch (IOException | RuntimeException e) {
                     p = NOT_GIF;
@@ -313,10 +339,12 @@ public interface ImageProvider {
             try {
                 if (RasterImageStore.isRasterSrc(src)) return fromRaster(src);
                 if (SvgImage.looksLikeSvg(src)) return fromSvg(src, boxW, boxH);
+                if (isHttp(src)) { // 取得のスレッドが復号まで済ませた画素だけを使う（描画のスレッドで復号しない。M3f-8）
+                    HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
+                    return f != null ? f.image() : null;
+                }
                 Image cached = decoded.get(src);
                 if (cached == null) {
-                    // 取得中は「無い」と覚えない（取れた次のフレームで引き直す）
-                    if (isHttp(src) && (remote == null || remote.get(src) == HttpImageFetcher.PENDING)) return null;
                     try {
                         cached = decodeBitmap(src);
                     } catch (RuntimeException e) {
@@ -330,6 +358,45 @@ public interface ImageProvider {
                 return cached == MISSING ? null : cached;
             } catch (RuntimeException | IOException e) {
                 return null;
+            }
+        }
+
+        /**
+         * 固有の画素数（M3f-8）: {@code raster:} は登録の CSS px、{@code http(s)} は取得のスレッドが復号した寸法（取得を始める。済むまで
+         * null）、{@code data:}・クラスパス・基準の下のファイルは頭だけを読む（画素は復号しない）。
+         */
+        @Override
+        public int[] intrinsicSize(String src) {
+            if (src == null || src.isBlank() || SvgImage.looksLikeSvg(src)) return null;
+            try {
+                if (RasterImageStore.isRasterSrc(src)) {
+                    Image r = fromRaster(src);
+                    return r == null ? null : new int[]{Math.round(r.cssW()), Math.round(r.cssH())};
+                }
+                if (isHttp(src)) {
+                    HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
+                    return f != null ? f.size() : null;
+                }
+                return ImageHeader.size(readHead(src));
+            } catch (IOException | RuntimeException e) {
+                return null; // パスとして読めない名前・読めないファイル
+            }
+        }
+
+        /** {@code src} の頭（{@link ImageHeader#HEAD_BYTES} まで。{@code data:} は全体）。読めなければ null。 */
+        private byte[] readHead(String src) throws IOException {
+            if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES);
+            if (src.startsWith("classpath:") || src.startsWith("/")) {
+                String path = src.startsWith("classpath:") ? src.substring(10) : src;
+                try (InputStream in = ImageProvider.class.getResourceAsStream(path.startsWith("/") ? path : "/" + path)) {
+                    if (in != null) return in.readNBytes(ImageHeader.HEAD_BYTES);
+                }
+                if (src.startsWith("classpath:")) return null;
+            }
+            Path path = LocalFiles.resolve(localRoot, src);
+            if (path == null) return null;
+            try (InputStream in = Files.newInputStream(path)) {
+                return in.readNBytes(ImageHeader.HEAD_BYTES);
             }
         }
 
@@ -368,10 +435,9 @@ public interface ImageProvider {
 
         private byte[] readBytes(String src) throws IOException {
             if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
-            if (isHttp(src)) {
-                if (remote == null) return null;
-                byte[] got = remote.get(src);
-                return got == HttpImageFetcher.PENDING ? null : got;
+            if (isHttp(src)) { // 復号しなかった本文（SVG）だけ。ラスタの画像は取得のスレッドが復号した画素を使う
+                HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
+                return f != null ? f.bytes() : null;
             }
             if (src.startsWith("classpath:") || src.startsWith("/")) {
                 String path = src.startsWith("classpath:") ? src.substring(10) : src;

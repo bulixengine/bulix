@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -13,6 +14,7 @@ import com.nishiyu.enderframelib.core.paint.ExcludedNodes;
 import com.nishiyu.enderframelib.core.paint.RenderFrame;
 import com.nishiyu.enderframelib.core.paint.SceneSource;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
+import com.nishiyu.enderframelib.core.paint.resource.ImageProvider;
 import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
 import com.nishiyu.enderframelib.core.paint.scene.MotionFrame;
@@ -124,6 +126,8 @@ public final class EngineView implements AutoCloseable {
     private ScrollOffsets cachedDynScroll;
     private int cachedDynW = -1, cachedDynH = -1;
     private final UiHitSupport hits = new UiHitSupport(interactionState);
+    /** レイアウトが画像の固有の大きさを引く読み方（M3f-8。{@link #imageProvider}）。 */
+    private ImageProvider images = ImageProvider.standard();
     /** CSSOM View のレイアウト結果の読み口（文書が生きている間に作る）。 */
     private BoxLayoutQuery boxLayoutQuery;
 
@@ -139,6 +143,7 @@ public final class EngineView implements AutoCloseable {
         this.timers = new UiTimers(sessionId, () -> clock.millis()); // タイマーもビューの時計で読む（差し替えに追従する）
         interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interactionState.bindClock(() -> clock.millis()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
+        v3.imageSizes(this::imageSize);
     }
 
     // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
@@ -280,6 +285,41 @@ public final class EngineView implements AutoCloseable {
 
     /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先。ホストが画像の読み方を差し込む。 */
     public void alphaMaskProvider(AlphaMaskProvider provider) { hits.alphaMasks(provider); }
+
+    /**
+     * レイアウトが {@code <img>} の固有の大きさを引く画像の読み方（M3f-8。既定は {@link ImageProvider#standard()}: {@code data:} とクラスパスの
+     * 頭を読む）。ホストが描画と同じ読み方（取得つきの {@link ImageProvider.Web}・基準のディレクトリ）を渡す。差し替えたら画像の要素を組み直す。
+     */
+    public void imageProvider(ImageProvider provider) {
+        images = provider != null ? provider : ImageProvider.standard();
+        imagesArrived();
+    }
+
+    /**
+     * 画像の取得と復号が済んだ（M3f-8・決定 BZ）: 画像の要素を台帳の {@link ChangeKind#REPLACED} で知らせ、箱の木がその要素の固有の大きさを
+     * 引き直す（スタイルは解き直さない）。取得の済んだ回ごとに 1 度呼ぶ（文書の要素を 1 度たどる。フレームごとには呼ばない）。
+     */
+    public void imagesArrived() {
+        HtmlNode root = rootNode();
+        if (root == null) return;
+        ChangeLedger ledger = interactionState.changeLedger();
+        java.util.ArrayDeque<HtmlNode> stack = new java.util.ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            HtmlNode n = stack.pop();
+            if (n.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.ELEMENT
+                    && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isImage(n.tag)) {
+                ledger.append(n, ChangeKind.REPLACED);
+            }
+            for (HtmlNode c : n.children()) stack.push(c);
+        }
+    }
+
+    /** 画像の固有の画素数: ホストの解決（{@code PaintServices#intrinsicSize}。MOD の画像の登録簿）が先、無ければこのビューの画像の読み方。 */
+    private int[] imageSize(String src) {
+        int[] s = com.nishiyu.enderframelib.core.paint.PaintServices.intrinsicSize(src);
+        return s != null ? s : images.intrinsicSize(src);
+    }
 
     /** 直近のフレームの不変描画シーンと動的状態から {@link SceneHitTest.Context} を組み立てる。 */
     public SceneHitTest.Context hitTestContext() {

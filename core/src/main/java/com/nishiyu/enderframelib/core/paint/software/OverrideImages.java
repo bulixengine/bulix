@@ -52,6 +52,14 @@ public final class OverrideImages implements ImageProvider {
         return base.load(item, boxW, boxH);
     }
 
+    /** 差し替え側の画像はその CSS px の大きさ、それ以外は基底の答え（M3f-8）。 */
+    @Override
+    public int[] intrinsicSize(String src) {
+        Raw r = src == null || src.isEmpty() ? null : override.apply(src);
+        if (r != null) return new int[]{Math.round(r.cssWidth()), Math.round(r.cssHeight())};
+        return base.intrinsicSize(src);
+    }
+
     /** 基底が HTTP 取得つきなら、その取得の進み具合を見るために返す。 */
     public ImageProvider.Web web() {
         return base instanceof ImageProvider.Web w ? w : null;

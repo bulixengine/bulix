@@ -67,6 +67,8 @@ public final class BoxTreeCompiler {
     private Map<HtmlNode, RememberedScroll> remembered = Map.of();
     /** ビューが持つ、走っている補間の重ねの文脈（M3g-7。{@link #stackingMotion}）。箱を作るときに写す。 */
     private StackingMotion stackingMotion = StackingMotion.NONE;
+    /** ビューが持つ、画像の固有の画素数の口（M3f-8。{@link #imageSizes}）。置換要素の写しを作るときに引く。 */
+    private java.util.function.Function<String, int[]> imageSizes;
 
     // ---- 1 回のコンパイルの間だけ使う（凍結した台帳から作る） ----
     private final Map<HtmlNode, Integer> self = new IdentityHashMap<>();
@@ -175,6 +177,14 @@ public final class BoxTreeCompiler {
     /** 箱に写している走っている補間の重ねの文脈。 */
     public StackingMotion stackingMotion() {
         return stackingMotion;
+    }
+
+    /**
+     * 画像の固有の画素数 {@code [w, h]} を答える口を結ぶ（M3f-8。null なら引かない）。答えが変わった画像の要素（取得と復号が済んだ）は、
+     * ビューが台帳の {@link ChangeKind#REPLACED} で知らせる（知らせない限り前回の箱の値のまま）。
+     */
+    public void imageSizes(java.util.function.Function<String, int[]> sizes) {
+        this.imageSizes = sizes;
     }
 
     /**
@@ -320,7 +330,8 @@ public final class BoxTreeCompiler {
             int bit = ledger.frozenIs(i, ChangeKind.CHILDREN) ? SELF_CHILDREN
                     : ledger.frozenIs(i, ChangeKind.TEXT) ? SELF_TEXT
                     : ledger.frozenIs(i, ChangeKind.SCROLL) ? 0
-                    : ledger.frozenIs(i, ChangeKind.ANCHOR) || ledger.frozenIs(i, ChangeKind.MOTION) ? SELF_BOX : SELF_STYLE;
+                    : ledger.frozenIs(i, ChangeKind.ANCHOR) || ledger.frozenIs(i, ChangeKind.MOTION)
+                    || ledger.frozenIs(i, ChangeKind.REPLACED) ? SELF_BOX : SELF_STYLE;
             if (bit == 0) continue;
             if (ledger.frozenIs(i, ChangeKind.STYLE_SUBTREE)) restyleBelow.add(node); // 子孫を全て解き直す（容器の 2 段目と同じ仕組み）
             if (bit == SELF_CHILDREN && (childListReach & InvalidationSets.REACH_PARENT_SIBLINGS) != 0 && node.parent() != null) {
@@ -452,7 +463,7 @@ public final class BoxTreeCompiler {
         }
         // 置換要素の大きさの入力（属性・選択肢の文字）の写し。値が前回と同じなら前回の参照（属性だけの変化も箱の変化として下流へ届く）
         ReplacedInput replaced = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.replaced : ReplacedInput.of(n, styles.viewportW(), styles.viewportH());
+                : domSame ? prev.replaced : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), imageSizes);
         if (replaced != null && prev != null && replaced.equals(prev.replaced)) replaced = prev.replaced;
         // 覚えたスクロール量（G8。全て 0 なら載せない。値が前回と同じなら前回の参照）
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);

@@ -54,6 +54,8 @@ final class V3Frame {
      * 入れ替えで捨てる。
      */
     private final Map<HtmlNode, RememberedScroll> remembered = new java.util.IdentityHashMap<>();
+    /** ビューの画像の固有の画素数の口（M3f-8。箱の木が置換要素の写しを作るときに引く。全体の作り直しをまたいで結び直す）。 */
+    private java.util.function.Function<String, int[]> imageSizes;
     /**
      * 箱の木に写している走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）。替えるときは、前の値と違う節を同じ世代の台帳の
      * {@link ChangeKind#MOTION} で箱の木へ届ける（{@link #stackingMotion}・{@link #frame} の 2 回目の組み立て）。全体の作り直しをまたいで持ち、
@@ -108,6 +110,7 @@ final class V3Frame {
             pipeline = new FragmentPipeline(fresh, session);
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
+            pipeline.compiler().imageSizes(imageSizes);
             Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = doc.sheet != null ? doc.sheet.keyframes : Map.of();
             keyframes = kf;
             emitter = new SceneEmitter(session);
@@ -197,6 +200,7 @@ final class V3Frame {
         fonts = fontResolver;
         LayoutSession session = new LayoutSession(fontResolver);
         pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h), session);
+        pipeline.compiler().imageSizes(imageSizes);
         remembered.clear();
         Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = sheet != null ? sheet.keyframes : Map.of();
         keyframes = kf;
@@ -205,6 +209,12 @@ final class V3Frame {
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf));
         LayoutFragment frag = pipeline.frameSubtree(root, w, h);
         this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
+    }
+
+    /** 画像の固有の画素数を答える口を結ぶ（M3f-8。答えが変わった要素は、ビューが台帳の {@link ChangeKind#REPLACED} で知らせる）。 */
+    void imageSizes(java.util.function.Function<String, int[]> sizes) {
+        imageSizes = sizes;
+        if (pipeline != null) pipeline.compiler().imageSizes(sizes);
     }
 
     /**

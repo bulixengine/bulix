@@ -102,7 +102,6 @@ core/paint/gpu/GpuCanvas#externalTexCache | RESOURCE | ホストのテクスチ�
 core/media/demux/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。M6i ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
 core/media/demux/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
 core/media/os/DemuxFeed#lastShown | NONE | 最後に見せたフレームの時刻（動画の時間軸の再生の位置。復号が遅れたとき時計を止める上限に使い、描画の作業を飛ばす・使い回す判断に使わない。M6i ③） | - | -
-core/media/os/MfCom#fCreateMemoryBuffer | NONE | Media Foundation の関数の位置（開いたときに引く定数。フレームを跨ぐ状態ではない。M6i ③） | - | -
 core/paint/gpu/RectStream#lastClips,lastA,lastB,lastC,lastD | NONE | 1 フレームの間だけ（begin で空にする。続く同じ切り抜きを 1 度だけ引く） | - | -
 core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結果（呼び手が同じフレームで読む） | - | -
 core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
@@ -114,7 +113,7 @@ core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ）
 core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -
 #
 # ---- ホスト・UI（common） ----
-common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastDrawn | CARRY | 論理の側: 前に確定したシーンの根・描画の版・時刻。描画の側: 前に描いた確定したフレーム（M3f-6） | 論理の側は版と根が同じで補間も続かなければ確定しない。描画の側は確定したフレームが同じ実体なら描かない | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+common/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow,lastDrawn,lastDrawnAt,drawnSceneRoot,drawnUntil | CARRY | 論理の側: 前に確定したシーンの根・描画の版・時刻。描画の側: 前に描いた確定したフレームと描いた時刻・そのシーンの根と補間を描き続ける終わりの時刻（M3f-6・M3f-7） | 論理の側は版と根が同じで補間も続かなければ確定しない。描画の側は確定したフレームが同じ実体で補間も止まっていれば描かない（補間が動いていれば確定したフレームを今の時刻で描く） | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
 common/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
 common/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree の実体（==）と問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
 common/UiHitSupport | NONE | interactionState inertAccept alphaHit | 部品（対話状態への参照・inert の述語・ホストが差し込んだ画像の透過の判定） | -

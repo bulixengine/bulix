@@ -70,10 +70,10 @@ class CrossFrameStateRatchetTest {
     static final int MAX_GENERATION = 7;
     /** 名前が増分・キャッシュの形の型（見張る型にする）。 */
     static final Pattern INCREMENTAL_TYPE_NAME = Pattern.compile(
-            "[A-Za-z]*(Cache|Memo|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
+            "[A-Za-z]*(Cache|Memo(?!ry)|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");
     /** 名前が持ち越しの形の欄（どの型でも表に載せる）。 */
     static final Pattern CARRY_FIELD_NAME = Pattern.compile(
-            "(prev|last|seen|painted|walked|retained)[A-Z0-9_].*|prev|last|.*(Cache|Memo|Damage|Retain|Ledger).*");
+            "(prev|last|seen|painted|walked|retained)[A-Z0-9_].*|prev|last|.*(Cache|Memo(?!ry)|Damage|Retain|Ledger).*");
     private static final Pattern TEST_REF = Pattern.compile("([A-Z]\\w*)#(\\w+)");
 
     record Row(String key, String type, List<String> fields, String kind, String what, String key2, String tests) {}

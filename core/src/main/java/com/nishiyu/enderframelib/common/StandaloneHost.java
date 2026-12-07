@@ -98,8 +98,12 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile String timings = "";
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
-    /** 前に描いたフレームの値（確定したフレームが同じ実体なら描かない）。 */
+    /** 前に描いたフレームの値（確定したフレームが同じ実体で、その補間も止まっていれば描かない）と、それを描いた時刻。 */
     private RenderFrame lastDrawn;
+    private long lastDrawnAt;
+    /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
+    private Object drawnSceneRoot;
+    private long drawnUntil;
     /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
     private volatile ImageProvider.Web webImages;
     private int seenImages = -1;
@@ -230,7 +234,10 @@ public final class StandaloneHost implements AutoCloseable {
     public StandaloneHost images(ImageProvider provider) {
         webImages = provider instanceof ImageProvider.Web w ? w
                 : provider instanceof com.nishiyu.enderframelib.core.paint.software.OverrideImages o ? o.web() : null;
-        loop.post(() -> ui.alphaMaskProvider(AlphaMasks.from(provider)));
+        loop.post(() -> {
+            ui.alphaMaskProvider(AlphaMasks.from(provider));
+            ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
+        });
         return this;
     }
 
@@ -327,7 +334,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー・まだ描いていないフレーム）。false なら描き直さなくてよい。 */
     public boolean needsFrame() {
-        boolean draw = ui.committedFrame() != lastDrawn || drawRedraw.get();
+        boolean draw = ui.committedFrame() != lastDrawn || drawRedraw.get() || (lastDrawn != null && movingAt(lastDrawn, lastDrawnAt));
         return draw || loop.answer(this::logicNeedsFrame, () -> logicWants || loop.busy());
     }
 
@@ -346,18 +353,23 @@ public final class StandaloneHost implements AutoCloseable {
     public boolean frame(long nowMs, RenderBackend backend, boolean force) {
         noticeFetchedImages();
         requestFrame(nowMs, force);
-        return draw(backend, force);
+        return draw(backend, nowMs, force);
     }
 
-    /** 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code WebViewSurface} が同じ合図で動く）。 */
+    /**
+     * 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code WebViewSurface} が同じ合図で動く）。
+     * 取れた画像は取得のスレッドで復号まで済んでいて（M3f-8）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
+     */
     private void noticeFetchedImages() {
         ImageProvider.Web web = webImages;
         if (web == null) return;
         int done = web.fetcher().completedCount();
-        if (done != seenImages || web.hasAnimation()) {
+        boolean arrived = done != seenImages;
+        if (arrived || web.hasAnimation()) {
             seenImages = done;
             invalidate();
         }
+        if (arrived) loop.post(ui::imagesArrived);
     }
 
     /**
@@ -428,19 +440,41 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 描画の側の 1 フレーム: 論理の側が最後に確定したフレームを {@code backend} に描く（論理の側の状態は読まない。M3f-6）。確定したフレームが
-     * 前に描いたものと同じ実体で、{@code force} でも外の事情の描き直しでもなければ描かない。まだ確定したフレームが無ければ地の色だけを描く。
+     * 描画の側の 1 フレーム: 論理の側が最後に確定したフレームを時刻 {@code nowMs} で {@code backend} に描く（論理の側の状態は読まない。M3f-6）。
+     * 確定したフレームの補間（property tree の曲線 {@code MotionFrame}・シーンの {@code @keyframes}）は描画の側が自分の時刻で引くので、論理の
+     * スレッドが重い再レイアウトで次のフレームをまだ確定していなくても、補間は描くたびに進む（M3f-7。Chrome の合成スレッドの補間。MOD の
+     * {@code SurfaceRenderer} と同じ {@link RenderFrame#at}）。確定したフレームが前に描いたものと同じ実体で、その補間も止まっていて、
+     * {@code force} でも外の事情の描き直しでもなければ描かない。まだ確定したフレームが無ければ地の色だけを描く。
      *
+     * @param nowMs 描く時刻（ミリ秒。確定したフレームの時刻より前なら確定したフレームの時刻で描く）
      * @return 描いたか
      */
-    public boolean draw(RenderBackend backend, boolean force) {
+    public boolean draw(RenderBackend backend, long nowMs, boolean force) {
         RenderFrame f = ui.committedFrame();
         if (f == null) f = blank;
         boolean again = drawRedraw.getAndSet(false);
-        if (f == lastDrawn && !force && !again) return false;
-        backend.render(backend.prepare(f));
+        long at = Math.max(nowMs, f.nowMs());
+        if (f != lastDrawn) noteScene(f);
+        boolean moving = f == lastDrawn && at != lastDrawnAt && (movingAt(f, lastDrawnAt) || movingAt(f, at));
+        if (f == lastDrawn && !force && !again && !moving) return false;
+        backend.render(backend.prepare(f.at(at)));
         lastDrawn = f;
+        lastDrawnAt = at;
         return true;
+    }
+
+    /** 確定したフレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@link #tick} と同じ規則）。 */
+    private void noteScene(RenderFrame f) {
+        Object root = f.scene() != null ? f.scene().scene().root : null;
+        if (root == drawnSceneRoot) return;
+        drawnSceneRoot = root;
+        drawnUntil = f.scene() != null ? SceneAnimations.until(f.scene().scene(), f.nowMs()) : f.nowMs();
+    }
+
+    /** 確定したフレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */
+    private boolean movingAt(RenderFrame f, long t) {
+        if (f.scene() == null) return false;
+        return t < drawnUntil || f.scene().properties().transform.motion().activeAt(t);
     }
 
     // ------------------------------------------------------------------
