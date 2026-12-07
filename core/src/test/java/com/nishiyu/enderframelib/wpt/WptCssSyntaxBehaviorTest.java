@@ -207,12 +207,12 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
             description = "CSS whitespace is exactly U+0009, U+000A, U+000C, U+000D and U+0020")
     public void testCssWhitespaceIsTheFiveAsciiCharacters() {
         HtmlNode root = HtmlParser.parse("<div class=\"a\"><b id=\"inner\"></b></div><div id=\"foo\"></div>");
-        List<HtmlNode> withSpace = SelectorEngine.querySelectorAll(root, ".a b");
+        List<HtmlNode> withSpace = SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(".a b"));
         assertEqualsWpt(1, withSpace.size(), "control");
         for (int codePoint : new int[]{0x9, 0xa, 0xc, 0xd, 0x20}) {
             test("U+" + Integer.toHexString(codePoint) + " is CSS whitespace", () -> {
                 String selector = ".a" + new String(Character.toChars(codePoint)) + "b";
-                assertEqualsWpt(withSpace, SelectorEngine.querySelectorAll(root, selector), selector);
+                assertEqualsWpt(withSpace, SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(selector)), selector);
             });
         }
         int[] notWhitespace = {0xb, 0x85, 0xa0, 0x1680, 0x2000, 0x2003, 0x200a, 0x2029, 0x202f, 0x205f, 0x3000,
@@ -220,7 +220,9 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
         for (int codePoint : notWhitespace) {
             test("U+" + Integer.toHexString(codePoint) + " is *not* CSS whitespace", () -> {
                 String selector = ".a" + new String(Character.toChars(codePoint)) + "b";
-                assertNotEqualsWpt(withSpace, SelectorEngine.querySelectorAll(root, selector), selector);
+                // 識別子に入らない字は無効なセレクタ（DOM の口は SyntaxError を投げる）
+                var parsed = SelectorEngine.getOrParse(selector);
+                assertNotEqualsWpt(withSpace, parsed == null ? List.of() : SelectorEngine.querySelectorAll(root, parsed), selector);
             });
         }
     }

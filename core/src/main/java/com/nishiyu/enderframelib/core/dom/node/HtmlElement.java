@@ -314,14 +314,12 @@ public class HtmlElement extends HtmlNode implements Element {
 
     @Override
     public boolean matches(String selectors) {
-        if (selectors == null || selectors.trim().isEmpty()) return false;
         return NodeServices.get().matches(this, selectors);
     }
 
     @Nullable
     @Override
     public Element closest(String selectors) {
-        if (selectors == null || selectors.trim().isEmpty()) return null;
         for (HtmlNode cur = this; cur != null; cur = cur.parent) {
             if (cur instanceof Element el && el.matches(selectors)) {
                 return el;

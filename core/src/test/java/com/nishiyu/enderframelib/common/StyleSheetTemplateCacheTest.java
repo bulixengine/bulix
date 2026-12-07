@@ -25,7 +25,7 @@ class StyleSheetTemplateCacheTest {
         StringBuilder sb = new StringBuilder();
         for (StyleSheet.StyleRule r : sheet.rules()) {
             sb.append(r.selector).append('|').append(r.specificity).append('|').append(r.properties)
-                    .append('|').append(r.stateMask).append(r.isHover).append(r.isActive).append(r.isFocus)
+                    .append('|').append(r.stateMask)
                     .append(r.isBefore).append(r.isAfter).append('|').append(r.pseudoElement)
                     .append('|').append(r.layer).append('|').append(r.mediaQueries).append(r.mediaActive)
                     .append('|').append(r.containerQueries).append('|').append(r.parsedSelector().text())

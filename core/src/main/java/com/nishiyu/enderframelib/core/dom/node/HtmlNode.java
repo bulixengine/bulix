@@ -372,14 +372,12 @@ public class HtmlNode implements Node {
     public HtmlNode getNodeById(String targetId) { return TreeOps.lookupById(this, targetId, false); }
 
     public HtmlElement querySelector(String selector) {
-        if (selector == null || selector.trim().isEmpty()) return null;
         HtmlNode found = NodeServices.get().querySelector(this, selector);
         return found instanceof HtmlElement he ? he : null;
     }
 
     public NodeList querySelectorAll(String selector) {
-        boolean blank = selector == null || selector.trim().isEmpty();
-        return new HtmlCollections.StaticNodeList(blank ? Collections.emptyList() : NodeServices.get().querySelectorAll(this, selector));
+        return new HtmlCollections.StaticNodeList(NodeServices.get().querySelectorAll(this, selector));
     }
 
     public void setInnerHTML(String html) {

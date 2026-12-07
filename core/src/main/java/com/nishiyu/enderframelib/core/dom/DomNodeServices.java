@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.Selector;
@@ -18,20 +19,29 @@ import java.util.Locale;
 public final class DomNodeServices implements NodeServices {
     @Override
     public HtmlNode querySelector(HtmlNode root, String selectors) {
-        return SelectorEngine.querySelector(root, selectors);
+        return SelectorEngine.querySelector(root, parse(selectors));
     }
 
     @Override
     public List<HtmlNode> querySelectorAll(HtmlNode root, String selectors) {
-        return SelectorEngine.querySelectorAll(root, selectors);
+        return SelectorEngine.querySelectorAll(root, parse(selectors));
     }
 
     @Override
     public boolean matches(HtmlElement element, String selectors) {
-        for (Selector s : SelectorEngine.getOrParse(selectors)) {
-            if (SelectorMatcher.matches(s, element)) return true;
+        for (Selector s : parse(selectors)) {
+            if (s.pseudoElement() == null && SelectorMatcher.matches(s, element)) return true;
         }
         return false;
+    }
+
+    /** DOM §4.2.6: 解析できないセレクタは {@code SyntaxError}（M7-4a。以前は黙って何にも当てなかった）。 */
+    private static List<Selector> parse(String selectors) {
+        List<Selector> list = SelectorEngine.getOrParse(selectors);
+        if (list == null) {
+            throw new DOMException("'" + selectors + "' is not a valid selector.", "SyntaxError", DOMException.SYNTAX_ERR);
+        }
+        return list;
     }
 
     @Override

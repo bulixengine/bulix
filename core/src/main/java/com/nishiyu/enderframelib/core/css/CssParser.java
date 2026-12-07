@@ -165,51 +165,51 @@ public final class CssParser {
          * @param media      外側の {@code @media} の条件（外側から順）
          * @param containers 外側の {@code @container} の条件（外側から順）
          * @param parents    入れ子の親の規則のセレクタ（{@code &} の指す先）。最上位は null
-         * @param scopeRoot  外側の {@code @scope (<根>)} の根のセレクタ（{@code :scope} の指す先）。無ければ null
+         * @param rootSelectors 外側の {@code @scope (<根>)} の根（{@code :where(<根>)} の 1 本。{@code :scope} の指す先）。無ければ null
          * @param scopeLimit {@code @scope (...) to (<下限>)} の下限（根の直下の規則の主語から外す対象）。無ければ null
          * @param starting   {@code @starting-style} の中か（M7-3b）
          */
         private record Scope(List<String> layer, List<String> media, List<ContainerQuery> containers,
-                             List<Selector> parents, String scopeRoot, List<Selector> rootSelectors,
+                             List<Selector> parents, List<Selector> rootSelectors,
                              List<Selector> scopeLimit, boolean starting) {
 
             static Scope root() {
-                return new Scope(List.of(), List.of(), List.of(), null, null, null, null, false);
+                return new Scope(List.of(), List.of(), List.of(), null, null, null, false);
             }
 
             Scope inLayer(List<String> path) {
-                return new Scope(path, media, containers, parents, scopeRoot, rootSelectors, scopeLimit, starting);
+                return new Scope(path, media, containers, parents, rootSelectors, scopeLimit, starting);
             }
 
             Scope withMedia(String condition) {
                 List<String> next = new ArrayList<>(media);
                 next.add(condition);
-                return new Scope(layer, List.copyOf(next), containers, parents, scopeRoot, rootSelectors, scopeLimit, starting);
+                return new Scope(layer, List.copyOf(next), containers, parents, rootSelectors, scopeLimit, starting);
             }
 
             Scope withContainer(ContainerQuery query) {
                 List<ContainerQuery> next = new ArrayList<>(containers);
                 next.add(query);
-                return new Scope(layer, media, List.copyOf(next), parents, scopeRoot, rootSelectors, scopeLimit, starting);
+                return new Scope(layer, media, List.copyOf(next), parents, rootSelectors, scopeLimit, starting);
             }
 
             /** 入れ子の規則の中。{@code &} は親の規則になるので、根からの下限はこの規則の親がすでに持っている。 */
             Scope nestedIn(List<Selector> selectors) {
-                return new Scope(layer, media, containers, selectors, scopeRoot, rootSelectors,
+                return new Scope(layer, media, containers, selectors, rootSelectors,
                         selectors == rootSelectors ? scopeLimit : null, starting);
             }
 
-            /** {@code @scope} の直下（{@code &} が根そのもの）か。 */
-            boolean atScopeRoot() {
-                return rootSelectors != null && parents == rootSelectors;
+            Scope inScope(List<Selector> rootSelectors, List<Selector> limit) {
+                return new Scope(layer, media, containers, rootSelectors, rootSelectors, limit, starting);
             }
 
-            Scope inScope(String root, List<Selector> rootSelectors, List<Selector> limit) {
-                return new Scope(layer, media, containers, rootSelectors, root, rootSelectors, limit, starting);
+            /** セレクタの解析に渡す文脈（{@code &}・{@code :scope}・下限）。最上位は null。 */
+            SelectorParser.Nesting nesting() {
+                return parents == null ? null : new SelectorParser.Nesting(parents, rootSelectors, scopeLimit);
             }
 
             Scope inStartingStyle() {
-                return new Scope(layer, media, containers, parents, scopeRoot, rootSelectors, scopeLimit, true);
+                return new Scope(layer, media, containers, parents, rootSelectors, scopeLimit, true);
             }
         }
 
@@ -439,12 +439,10 @@ public final class CssParser {
                 limitText = tail.substring(1, end).trim();
             }
             if (rootText.isEmpty()) return;
-            Selector rootSelector = SelectorParser.parse(":where(" + rootText + ")", ctx.origin(), false);
-            if (!rootSelector.isValid()) return;
-            // 根の指す要素が 1 つでも書けないセレクタなら規則ごと捨てる（寛容な :where() は無効な枝を黙って捨てるので確かめる）
-            for (String item : CssRuleParser.splitList(rootText)) {
-                if (!SelectorParser.parse(item, ctx.origin(), false).isValid()) return;
-            }
+            // 根の指す要素が 1 つでも書けないセレクタなら規則ごと捨てる（寛容でないリスト）。根は詳細度 0（:where(<根>)）
+            List<Selector> roots = SelectorParser.parseList(rootText);
+            if (roots == null) return;
+            Selector rootSelector = SelectorParser.where(roots);
             List<Selector> limit = null;
             if (limitText != null) {
                 if (limitText.isEmpty()) return;
@@ -452,13 +450,13 @@ public final class CssParser {
                 for (String item : CssRuleParser.splitList(limitText)) {
                     // 根から見て下限の要素（その子孫も）。根と下限の間にある要素は、根のスコープに入らない
                     for (String shape : new String[]{item, item + " *"}) {
-                        Selector s = SelectorParser.parse(":where(" + rootText + ") " + shape, ctx.origin(), false);
+                        Selector s = SelectorParser.parse(rootSelector.text() + " " + shape, ctx.origin(), false);
                         if (!s.isValid()) return;
                         limit.add(s);
                     }
                 }
             }
-            parseConditionalBody(rule.block(), ctx, scope.inScope(rootText, List.of(rootSelector), limit), depth + 1);
+            parseConditionalBody(rule.block(), ctx, scope.inScope(List.of(rootSelector), limit), depth + 1);
         }
 
         private static List<String> splitList(String text) {
@@ -482,19 +480,6 @@ public final class CssParser {
             }
             return -1;
         }
-
-        /**
-         * {@code :scope}（{@code @scope} の中）を根のセレクタへ置き換える。{@code :scope} の詳細度は擬似クラス 1 つ（CSS Cascade 6 §2.5.2）
-         * なので、詳細度 0 の根に、常に当たって詳細度 (0,1,0) の {@link #SCOPE_SPECIFICITY} を足す（{@code :where()} の中なら 0 のまま）。
-         */
-        private static String replaceScopeKeyword(String selector, String rootText) {
-            return SCOPE_KEYWORD.matcher(selector).replaceAll(java.util.regex.Matcher.quoteReplacement(":where(" + rootText + ")" + SCOPE_SPECIFICITY));
-        }
-
-        /** {@code :is()} は引数の最も高い詳細度を持つ: {@code *} で常に当たり、当たらない {@code :not(*):root} で (0,1,0)。 */
-        private static final String SCOPE_SPECIFICITY = ":is(*, :not(*):root)";
-
-        private static final java.util.regex.Pattern SCOPE_KEYWORD = java.util.regex.Pattern.compile(":scope(?![\\w-])");
 
         private static void handleLayerBlock(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             if (!rule.hasBlock()) return;
@@ -688,25 +673,13 @@ public final class CssParser {
         private static void handleStyleRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             if (depth > MAX_AT_RULE_DEPTH || !rule.hasBlock()) return;
 
-            List<String> selectorTexts = new ArrayList<>();
-            for (List<ComponentValue> part : CssSyntax.split(rule.prelude(), Type.COMMA)) {
-                selectorTexts.add(CssSyntax.serialize(part));
-            }
             // セレクタリストに無効なセレクタが 1 つでもあれば規則全体を捨てる（Selectors 4 §3.1）。
-            // 何が壊れていたか: 以前は未知の擬似クラスを読み飛ばしたので、規則が全要素に掛かっていた
+            // 何が壊れていたか: 以前は未知の擬似クラスを読み飛ばしたので、規則が全要素に掛かっていた。M7-4a までは前置きを文字列に戻してから
+            // 読み直し、@scope の :scope を正規表現で置き換えていた（コメントが空白になり a/**/.b を子孫結合子と読んだ）
             List<Selector> selectors = new ArrayList<>();
-            for (String text : selectorTexts) {
-                boolean scoped = false;
-                if (scope.scopeRoot() != null && SCOPE_KEYWORD.matcher(text).find()) {
-                    // @scope の直下では :scope は & と同じ（根そのもの）。さらに入れ子の中では根のセレクタを直接書く
-                    text = scope.atScopeRoot() ? SCOPE_KEYWORD.matcher(text).replaceAll(java.util.regex.Matcher.quoteReplacement("&" + SCOPE_SPECIFICITY))
-                            : replaceScopeKeyword(text, scope.scopeRoot());
-                    scoped = !scope.atScopeRoot();
-                }
-                Selector parsed = scope.parents() == null
-                        ? SelectorParser.parse(text, ctx.origin(), false)
-                        : scoped ? SelectorParser.parse(text, ctx.origin(), false, scope.parents())
-                        : SelectorParser.parseNested(text, ctx.origin(), false, scope.parents(), scope.scopeLimit());
+            SelectorParser.Nesting nesting = scope.nesting();
+            for (List<ComponentValue> part : CssSyntax.split(rule.prelude(), Type.COMMA)) {
+                Selector parsed = SelectorParser.parseRule(part, ctx.origin(), false, nesting);
                 if (!parsed.isValid()) return;
                 selectors.add(parsed);
             }

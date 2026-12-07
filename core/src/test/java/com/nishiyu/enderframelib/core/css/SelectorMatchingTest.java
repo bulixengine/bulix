@@ -34,8 +34,14 @@ public class SelectorMatchingTest {
     }
 
     /** マッチしたノードの id を "," 連結で返す */
+    /** 無効なセレクタは空（DOM の口は SyntaxError を投げる）。 */
+    private static List<HtmlNode> qsa(HtmlNode root, String selector) {
+        List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.getOrParse(selector);
+        return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list);
+    }
+
     private static String ids(HtmlNode root, String selector) {
-        List<HtmlNode> found = SelectorEngine.querySelectorAll(root, selector);
+        List<HtmlNode> found = qsa(root, selector);
         return found.stream().map(HtmlNode::getId).filter(id -> !id.isEmpty())
                 .collect(Collectors.joining(","));
     }
@@ -43,7 +49,7 @@ public class SelectorMatchingTest {
     @Test
     public void testRootMatchesOnlyTheDocumentElement() {
         HtmlNode root = HtmlParser.parseDocument("<div id=\"a\"></div>");
-        List<HtmlNode> found = SelectorEngine.querySelectorAll(root, ":root");
+        List<HtmlNode> found = qsa(root, ":root");
         // 以前はパーサの合成ノード（html_root）にも一致し、:root の宣言が 2 つの箱に掛かっていた
         assertEquals(1, found.size());
         assertEquals("html", found.getFirst().tag);
@@ -145,20 +151,20 @@ public class SelectorMatchingTest {
         StyleRule active = new StyleRule("button:active");
         StyleRule focus = new StyleRule("button:focus");
 
-        org.junit.jupiter.api.Assertions.assertTrue(hover.isHover);
-        org.junit.jupiter.api.Assertions.assertTrue(active.isActive);
-        org.junit.jupiter.api.Assertions.assertTrue(focus.isFocus);
+        org.junit.jupiter.api.Assertions.assertTrue((hover.stateMask & ElementState.HOVER) != 0);
+        org.junit.jupiter.api.Assertions.assertTrue((active.stateMask & ElementState.ACTIVE) != 0);
+        org.junit.jupiter.api.Assertions.assertTrue((focus.stateMask & ElementState.FOCUS) != 0);
 
         // 素の button には（状態に関係なく）セレクタ本体として一致する
         HtmlNode root = doc("<button id=\"btn\"></button>");
-        assertNotNull(SelectorEngine.querySelector(root, "button"));
+        assertNotNull(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("button")));
     }
 
     @Test
     public void testPseudoElementsAreSplitOffTheSelector() {
         StyleRule before = new StyleRule(".tip::before");
         org.junit.jupiter.api.Assertions.assertTrue(before.isBefore);
-        assertEquals(".tip", before.selector);
+        assertEquals(".tip::before", before.selector, "selectorText は擬似要素も書く（M7-4a）");
     }
 
     // ---- W10: An+B・構造擬似クラス・無効なセレクタ
@@ -293,11 +299,11 @@ public class SelectorMatchingTest {
 
         HtmlNode root = doc("<div id=\"c\" class=\"card\"></div><div id=\"o\"></div><input id=\"i\">");
         StyleSheet hover = CssParser.parse(".card:is(:hover) { color: red; }", 800, StyleSheet.CascadeOrigin.AUTHOR);
-        assertTrue(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, "#c"), hover));
-        assertFalse(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, "#o"), hover));
+        assertTrue(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#c")), hover));
+        assertFalse(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#o")), hover));
 
         // :enabled は実行時の DISABLED に従う
-        HtmlNode input = SelectorEngine.querySelector(root, "#i");
+        HtmlNode input = SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#i"));
         Selector enabled = SelectorParser.parse("input:enabled");
         assertTrue(enabled.matches(input, n -> ElementState.NONE));
         assertFalse(enabled.matches(input, n -> ElementState.of(ElementState.DISABLED)));
@@ -316,8 +322,8 @@ public class SelectorMatchingTest {
     @Test
     public void testNoMatchReturnsNull() {
         HtmlNode root = doc("<div id=\"a\"></div>");
-        assertNull(SelectorEngine.querySelector(root, ".nope"));
-        assertEquals(0, SelectorEngine.querySelectorAll(root, ".nope").size());
+        assertNull(SelectorEngine.querySelector(root, SelectorEngine.getOrParse(".nope")));
+        assertEquals(0, SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(".nope")).size());
     }
 
     private static void assertSpecificity(int id, int clazz, int type, String selector) {

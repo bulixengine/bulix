@@ -310,8 +310,14 @@ public class ModernValuesAndSelectorsTest {
 
     // ---- helpers
 
+    /** 無効なセレクタは空（DOM の口は SyntaxError を投げる）。 */
+    private static List<HtmlNode> qsa(HtmlNode root, String selector) {
+        List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.getOrParse(selector);
+        return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list);
+    }
+
     private static String ids(HtmlNode root, String selector) {
-        return SelectorEngine.querySelectorAll(root, selector).stream()
+        return qsa(root, selector).stream()
                 .map(HtmlNode::getId).filter(id -> !id.isEmpty())
                 .collect(Collectors.joining(","));
     }

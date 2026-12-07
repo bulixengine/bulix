@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
-import com.nishiyu.enderframelib.core.css.Selector.DocumentPseudoClass;
+import com.nishiyu.enderframelib.core.css.Selector.Condition;
 import com.nishiyu.enderframelib.core.css.Selector.RelativeSelector;
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
@@ -192,12 +192,12 @@ public final class InvalidationSets {
      */
     private void addSelector(Selector selector, Set<Relation> relation, boolean viaHas, int offset) {
         List<SelectorToken> compounds = selector.compounds();
-        List<Character> combinators = selector.combinators();
+        String combinators = selector.combinators();
         Set<Relation> current = relation;
         for (int i = compounds.size() - 1; i >= 0; i--) {
             addCompound(compounds.get(i), current, i == compounds.size() - 1, viaHas, offset);
             if (i > 0) {
-                char c = combinators.get(i - 1);
+                char c = combinators.charAt(i - 1);
                 // 隣接・一般兄弟結合子の右の要素は、兄弟の挿入・削除で一致が変わる（その要素から見た主語の範囲へ及ぶ）
                 if (c == '+' || c == '~') childListReach |= reachFromChild(current);
                 // 兄弟の並びの中の段: + は 1 つ前、~ は前の全て。子孫・子の結合子で祖先の並びへ移る
@@ -251,14 +251,13 @@ public final class InvalidationSets {
         }
         if (!token.nths.isEmpty()) childListReach |= reachFromChild(scope);
         for (Selector.Nth nth : token.nths) addPositionBound(nth, offset);
-        if (token.isEmpty) childListReach |= reachFromParent(scope);
-        for (DocumentPseudoClass pseudo : token.documentPseudoClasses) {
-            addDocumentPseudoClass(pseudo, scope);
-        }
+        if (token.has(Condition.EMPTY)) childListReach |= reachFromParent(scope);
+        if ((token.conditions & Condition.FORM_STATE) != 0) formState.addAll(scope);
+        if ((token.conditions & Condition.DOCUMENT_STATE) != 0) add(byAttribute, "id", scope);
         if (!token.langRanges.isEmpty()) add(byAttribute, "lang", subtreeOf(scope));
         if (!token.directions.isEmpty()) add(byAttribute, "dir", subtreeOf(scope));
-        if (token.isLink) add(byAttribute, "href", scope);
-        if (token.isRequired || token.isOptional) add(byAttribute, "required", scope);
+        if (token.has(Condition.LINK)) add(byAttribute, "href", scope);
+        if (token.has(Condition.REQUIRED) || token.has(Condition.OPTIONAL)) add(byAttribute, "required", scope);
 
         boolean outer = subjectChain, owner = outer && isSubject;
         try {
@@ -302,7 +301,7 @@ public final class InvalidationSets {
         if (lead != '+' && lead != '~') return;
         hasReach |= HAS_SIBLINGS;
         int k = lead == '~' ? UNBOUNDED : 1;
-        for (char c : relative.selector().combinators()) {
+        for (char c : relative.selector().combinators().toCharArray()) {
             if (c == '~') k = UNBOUNDED;
             else if (c != '+') break; // 子孫・子へ移った先は、兄弟の子孫（持ち主から見て前の兄弟の数は増えない）
             else if (k != UNBOUNDED) k++;
@@ -384,13 +383,6 @@ public final class InvalidationSets {
         return (combinator == '+' || combinator == '~')
                 ? EnumSet.of(Relation.PRECEDING_SIBLINGS, Relation.ANCESTORS)
                 : EnumSet.of(Relation.ANCESTORS);
-    }
-
-    private void addDocumentPseudoClass(DocumentPseudoClass pseudo, Set<Relation> scope) {
-        switch (pseudo) {
-            case TARGET, DEFINED -> add(byAttribute, "id", scope);
-            default -> formState.addAll(scope);
-        }
     }
 
     private static void add(Map<String, Set<Relation>> map, String key, Set<Relation> scope) {

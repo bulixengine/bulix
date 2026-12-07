@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.css;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.css.model.*;
 import com.nishiyu.enderframelib.core.css.Selector.AttrMatcher;
-import com.nishiyu.enderframelib.core.css.Selector.DocumentPseudoClass;
+import com.nishiyu.enderframelib.core.css.Selector.Condition;
 import com.nishiyu.enderframelib.core.css.Selector.Nth;
 import com.nishiyu.enderframelib.core.css.Selector.RelativeSelector;
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
@@ -121,11 +121,10 @@ public final class SelectorMatcher {
     private static boolean matchesChain(Selector selector, int index, HtmlNode node,
                                         BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
         List<SelectorToken> compounds = selector.compounds();
-        List<Character> combinators = selector.combinators();
         if (node == null || !compoundTest.test(compounds.get(index), node)) return false;
         if (index == 0) return anchor == null || anchor.accepts(node);
 
-        char combinator = combinators.get(index - 1);
+        char combinator = selector.combinators().charAt(index - 1);
         switch (combinator) {
             case '>': {
                 return matchesChain(selector, index - 1, node.parent(), compoundTest, anchor);
@@ -202,10 +201,11 @@ public final class SelectorMatcher {
     private static boolean matchesCompoundWithoutInteractiveState(SelectorToken token, HtmlNode node,
                                                                   StateLookup lookup, boolean evaluateHas) {
         if (node == null) return false;
-        if (token.invalid || token.unrenderedPseudoElement || token.isVisited) return false;
+        int conditions = token.conditions;
+        if ((conditions & Condition.NEVER_MATCHES) != 0) return false;
         // :root は文書要素（ルートの子の html）だけ。W7 までは文書に html が無いことがあったので、
         // パーサの合成ノードにも一致させていた（html を書いた文書では :root の宣言が 2 つの箱に掛かっていた）
-        if (token.isRoot && !isDocumentElement(node)) return false;
+        if ((conditions & Condition.ROOT.bit) != 0 && !isDocumentElement(node)) return false;
         if (bloomRejects(token, node)) return false;
         if (token.id != null && !token.id.equals(node.getId())) return false;
         if (!token.tag.equals("*") && !token.tag.equals(node.tag)) return false;
@@ -219,18 +219,21 @@ public final class SelectorMatcher {
             }
         }
 
-        if (token.isEmpty && hasContent(node)) return false;
-        if (token.isLink && !isLink(node)) return false;
-        if (token.isEnabled && !isFormControl(node)) return false;
-        if ((token.isRequired || token.isOptional) && !isRequirable(node)) return false;
-        if (token.isRequired && !node.hasAttribute("required")) return false;
-        if (token.isOptional && node.hasAttribute("required")) return false;
+        if ((conditions & Condition.EMPTY.bit) != 0 && hasContent(node)) return false;
+        if ((conditions & Condition.LINK.bit) != 0 && !isLink(node)) return false;
+        if ((conditions & Condition.ENABLED.bit) != 0 && !isFormControl(node)) return false;
+        if ((conditions & (Condition.REQUIRED.bit | Condition.OPTIONAL.bit)) != 0) {
+            if (!isRequirable(node)) return false;
+            boolean required = node.hasAttribute("required");
+            if ((conditions & Condition.REQUIRED.bit) != 0 && !required) return false;
+            if ((conditions & Condition.OPTIONAL.bit) != 0 && required) return false;
+        }
         for (int i = 0, n = token.attrMatchers.size(); i < n; i++) {
             AttrMatcher m = token.attrMatchers.get(i);
             if (!m.matches(node.getAttribute(m.name()))) return false;
         }
-        for (int i = 0, n = token.documentPseudoClasses.size(); i < n; i++) {
-            if (!matchesDocumentPseudoClass(token.documentPseudoClasses.get(i), node)) return false;
+        if ((conditions & (Condition.FORM_STATE | Condition.DOCUMENT_STATE)) != 0 && !matchesDocumentConditions(conditions, node)) {
+            return false;
         }
         for (int i = 0, n = token.langRanges.size(); i < n; i++) {
             if (!matchesLanguage(token.langRanges.get(i), languageOf(node))) return false;
@@ -294,18 +297,28 @@ public final class SelectorMatcher {
 
     // ---- 文書や入力の状態で決まる疑似クラス
 
-    private static boolean matchesDocumentPseudoClass(DocumentPseudoClass pseudo, HtmlNode node) {
-        return switch (pseudo) {
-            case PLACEHOLDER_SHOWN -> isPlaceholderShown(node);
-            case READ_WRITE -> isReadWrite(node);
-            case READ_ONLY -> !isReadWrite(node);
-            case VALID -> validity(node) == Boolean.TRUE;
-            case INVALID -> validity(node) == Boolean.FALSE;
-            case IN_RANGE -> rangeState(node) == Boolean.TRUE;
-            case OUT_OF_RANGE -> rangeState(node) == Boolean.FALSE;
-            case DEFINED -> !(documentOf(node) instanceof HtmlDocument doc) || doc.isElementDefined(node.tag);
-            case TARGET -> documentOf(node) instanceof HtmlDocument doc && doc.getTargetElement() == node;
-        };
+    /** 文書や入力の状態で決まる条件（{@link Condition#FORM_STATE}・{@link Condition#DOCUMENT_STATE}）が全て成り立つか。 */
+    private static boolean matchesDocumentConditions(int c, HtmlNode node) {
+        if ((c & Condition.PLACEHOLDER_SHOWN.bit) != 0 && !isPlaceholderShown(node)) return false;
+        if ((c & (Condition.READ_WRITE.bit | Condition.READ_ONLY.bit)) != 0) {
+            boolean readWrite = isReadWrite(node);
+            if ((c & Condition.READ_WRITE.bit) != 0 && !readWrite) return false;
+            if ((c & Condition.READ_ONLY.bit) != 0 && readWrite) return false;
+        }
+        if ((c & (Condition.VALID.bit | Condition.INVALID_VALUE.bit)) != 0) {
+            Boolean valid = validity(node);
+            if ((c & Condition.VALID.bit) != 0 && valid != Boolean.TRUE) return false;
+            if ((c & Condition.INVALID_VALUE.bit) != 0 && valid != Boolean.FALSE) return false;
+        }
+        if ((c & (Condition.IN_RANGE.bit | Condition.OUT_OF_RANGE.bit)) != 0) {
+            Boolean in = rangeState(node);
+            if ((c & Condition.IN_RANGE.bit) != 0 && in != Boolean.TRUE) return false;
+            if ((c & Condition.OUT_OF_RANGE.bit) != 0 && in != Boolean.FALSE) return false;
+        }
+        if ((c & Condition.DEFINED.bit) != 0 && documentOf(node) instanceof HtmlDocument doc && !doc.isElementDefined(node.tag)) {
+            return false;
+        }
+        return (c & Condition.TARGET.bit) == 0 || (documentOf(node) instanceof HtmlDocument doc && doc.getTargetElement() == node);
     }
 
     private static HtmlNode documentOf(HtmlNode node) {
@@ -608,30 +621,22 @@ public final class SelectorMatcher {
         private SelectorEngine() {}
 
         /**
-         * セレクタリスト（{@code "a:link, a:visited"}）をパースする。無効なセレクタが 1 つでもあれば、
-         * ブラウザが SyntaxError を投げる代わりに空のリスト（何にも一致しない）を返す。
+         * セレクタリスト（{@code "a:link, a:visited"}）をパースする。無効なセレクタが 1 つでもあれば、または空なら null
+         * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。M7-4a）。
          *
-         * 何が壊れていたか: 以前はカンマを読み飛ばして 1 本のセレクタとして照合していた。
+         * 何が壊れていたか: 以前はカンマを読み飛ばして 1 本のセレクタとして照合していた。その後も無効なリストを空のリストにして黙って
+         * 何にも当てなかったので、書き損じに気づけなかった。
          */
         public static List<Selector> getOrParse(String selector) {
-            String clean = selector == null ? "" : selector.trim();
-            List<Selector> cached = SELECTOR_CACHE.get(clean);
-            if (cached != null) return cached;
-
-            List<Selector> parsed = new ArrayList<>();
-            for (String part : CssParser.CssTokenizer.splitSelectorList(clean)) {
-                Selector s = SelectorParser.parse(part);
-                if (!s.isValid()) {
-                    parsed.clear();
-                    break;
-                }
-                parsed.add(s);
+            String key = selector == null ? "" : selector;
+            List<Selector> cached = SELECTOR_CACHE.get(key);
+            if (cached == null) {
+                List<Selector> parsed = SelectorParser.parseList(key);
+                // 正しいリストは空にならないので、空のリストを「無効」の印にする
+                cached = parsed == null ? List.of() : List.copyOf(parsed);
+                if (SELECTOR_CACHE.size() < MAX_CACHED_SELECTORS) SELECTOR_CACHE.put(key, cached);
             }
-            parsed = List.copyOf(parsed);
-            if (SELECTOR_CACHE.size() < MAX_CACHED_SELECTORS) {
-                SELECTOR_CACHE.put(clean, parsed);
-            }
-            return parsed;
+            return cached.isEmpty() ? null : cached;
         }
 
         /** 疑似要素（{@code ::before} など）は要素ではないので、{@code querySelector} には当たらない。 */
@@ -642,9 +647,9 @@ public final class SelectorMatcher {
             return false;
         }
 
-        public static HtmlNode querySelector(HtmlNode root, String selector) {
-            List<Selector> selectors = getOrParse(selector);
-            return selectors.isEmpty() ? null : querySelectorInternal(root, selectors);
+        /** {@code selectors} は {@link #getOrParse} の結果（無効なリストは呼び手が先に断る）。 */
+        public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors) {
+            return querySelectorInternal(root, selectors);
         }
 
         private static HtmlNode querySelectorInternal(HtmlNode node, List<Selector> selectors) {
@@ -656,10 +661,9 @@ public final class SelectorMatcher {
             return null;
         }
 
-        public static List<HtmlNode> querySelectorAll(HtmlNode root, String selector) {
+        public static List<HtmlNode> querySelectorAll(HtmlNode root, List<Selector> selectors) {
             List<HtmlNode> results = new ArrayList<>();
-            List<Selector> selectors = getOrParse(selector);
-            if (!selectors.isEmpty()) querySelectorAllInternal(root, selectors, results);
+            querySelectorAllInternal(root, selectors, results);
             return results;
         }
 

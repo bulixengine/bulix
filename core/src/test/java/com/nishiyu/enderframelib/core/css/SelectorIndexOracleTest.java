@@ -44,12 +44,18 @@ class SelectorIndexOracleTest {
         for (int i = 0; i < n.children().size(); i++) paths(n.children().get(i), path + "/" + i, nodes, out);
     }
 
+    /** 無効なセレクタは空（DOM の口は SyntaxError を投げる）。 */
+    private static List<HtmlNode> qsa(HtmlNode root, String selector) {
+        List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.getOrParse(selector);
+        return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list);
+    }
+
     private static List<String> matchedPaths(HtmlNode root, String selector) {
         List<HtmlNode> nodes = new ArrayList<>();
         List<String> ps = new ArrayList<>();
         paths(root, "", nodes, ps);
         List<String> hits = new ArrayList<>();
-        for (HtmlNode m : SelectorEngine.querySelectorAll(root, selector)) hits.add(ps.get(nodes.indexOf(m)));
+        for (HtmlNode m : qsa(root, selector)) hits.add(ps.get(nodes.indexOf(m)));
         return hits;
     }
 
@@ -129,8 +135,8 @@ class SelectorIndexOracleTest {
         HtmlElement a = new HtmlElement("em"), b = new HtmlElement("em");
         NodeBuild.putAttribute(a, "class", "zzz-m5-bulk");
         NodeBuild.appendChildren(p, List.of(a, b));
-        assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(.zzz-m5-bulk)"));
-        assertEquals(List.of(p), SelectorEngine.querySelectorAll(doc, "div:has(> em.zzz-m5-bulk + em)"));
+        assertEquals(List.of(p), qsa(doc, "div:has(.zzz-m5-bulk)"));
+        assertEquals(List.of(p), qsa(doc, "div:has(> em.zzz-m5-bulk + em)"));
     }
 
     @Test
@@ -143,22 +149,22 @@ class SelectorIndexOracleTest {
         HtmlNode frag = HtmlParser.parseFragment("<li>a</li><li class=\"on\">b</li>", "ul");
         assertFalse(frag.children().get(0).hasNodeId());
         assertEquals(1, frag.children().get(1).indexInParent(), "番号の無い木でも位置は引ける");
-        assertEquals(1, SelectorEngine.querySelectorAll(frag, "li + li.on").size());
+        assertEquals(1, qsa(frag, "li + li.on").size());
     }
 
     @Test
     void bloomRejectsAbsentNamesWithoutTouchingTheNode() {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument(PAGE);
-        SelectorToken unknown = new SelectorToken("div.never-seen-m1-class");
+        SelectorToken unknown = SelectorParser.parse("div.never-seen-m1-class").subject();
         assertEquals(SelectorIndex.nameBits("div") | SelectorIndex.nameBits("never-seen-m1-class"), unknown.requiredBloom(),
                 "DOM に現れていない名前もハッシュで要るビットが決まる（M5-6）");
-        assertTrue(SelectorEngine.querySelectorAll(doc, "div.never-seen-m1-class").isEmpty());
+        assertTrue(qsa(doc, "div.never-seen-m1-class").isEmpty());
 
-        SelectorToken known = new SelectorToken("div.card");
+        SelectorToken known = SelectorParser.parse("div.card").subject();
         long need = known.requiredBloom();
         assertNotEquals(0L, need);
         HtmlNode a = doc.getElementById("a");
         assertTrue(SelectorIndex.mayContain(SelectorIndex.selfBloom(a), need));
-        assertEquals(0L, new SelectorToken("*").requiredBloom());
+        assertEquals(0L, SelectorParser.parse("*").subject().requiredBloom());
     }
 }

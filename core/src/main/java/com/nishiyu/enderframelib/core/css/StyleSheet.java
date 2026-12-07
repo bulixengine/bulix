@@ -206,13 +206,11 @@ public class StyleSheet {
 
         private Selector parsed;
 
-        /** 疑似要素を取り除いたセレクタ本体のテキスト。 */
+        /** セレクタの正準の直列化（CSSOM の {@code selectorText}。擬似要素も含む）。 */
         public String selector;
         public Specificity specificity;
 
-        public boolean isHover;
-        public boolean isActive;
-        public boolean isFocus;
+        /** 照合が依存する {@link ElementState} のビット（{@code :hover} などを含む規則は 0 でない）。 */
         public int stateMask;
         public boolean isBefore;
         public boolean isAfter;
@@ -280,9 +278,6 @@ public class StyleSheet {
             this.parsed = parsed;
             this.selector = parsed.text();
             this.specificity = parsed.specificity();
-            this.isHover = parsed.isHover();
-            this.isActive = parsed.isActive();
-            this.isFocus = parsed.isFocus();
             this.stateMask = parsed.stateMask();
             this.isBefore = parsed.isBefore();
             this.isAfter = parsed.isAfter();
@@ -301,9 +296,6 @@ public class StyleSheet {
             StyleRule c = new StyleRule(properties, parsed);
             c.selector = selector;
             c.specificity = specificity;
-            c.isHover = isHover;
-            c.isActive = isActive;
-            c.isFocus = isFocus;
             c.stateMask = stateMask;
             c.isBefore = isBefore;
             c.isAfter = isAfter;

@@ -2943,6 +2943,51 @@
 1	css/css-overflow/parsing/scroll-axis-lock-valid.html	valid	scroll-axis-lock	revert
 1	css/css-overflow/parsing/scroll-axis-lock-valid.html	valid	scroll-axis-lock	auto
 1	css/css-overflow/parsing/scroll-axis-lock-valid.html	valid	scroll-axis-lock	none
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button)
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button(
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button()
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button('up')
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button(up, down)
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button(north)
+1	css/css-overflow/parsing/scroll-buttons-invalid.html	selector-invalid	selector	::scroll-button(5051)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(up)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(down)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(left)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(right)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-start)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-start)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-end)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-end)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(*)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button( up)	::scroll-button(up)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(up )	::scroll-button(up)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button( *)	::scroll-button(*)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(* )	::scroll-button(*)
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(up):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(down):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(left):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(right):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-start):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-start):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-end):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-end):focus
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(up):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(down):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(left):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(right):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-start):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-start):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-end):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-end):disabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(up):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(down):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(left):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(right):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-start):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-start):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(inline-end):enabled
+1	css/css-overflow/parsing/scroll-buttons-valid.html	selector-valid	selector	::scroll-button(block-end):enabled
 1	css/css-overflow/parsing/scroll-markers-computed.html	computed	scroll-marker-group	initial	none
 1	css/css-overflow/parsing/scroll-markers-computed.html	computed	scroll-marker-group	inherit	none
 1	css/css-overflow/parsing/scroll-markers-computed.html	computed	scroll-marker-group	unset	none
@@ -4336,6 +4381,284 @@
 1	css/css-cascade/parsing/all-valid.html	valid	all	initial
 1	css/css-cascade/parsing/all-valid.html	valid	all	inherit
 1	css/css-cascade/parsing/all-valid.html	valid	all	unset
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-internal-animating-full-screen-transition
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-internal-fullscreen-document
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-internal-html-document
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-internal-media-document
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-khtml-drag
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-webkit-animating-full-screen-transition
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-webkit-full-page-media
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-webkit-full-screen-ancestor
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-webkit-full-screen-controls-hidden
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	:-webkit-full-screen-document
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	::-apple-attachment-controls-container
+1	css/selectors/parsing/invalid-pseudos.html	selector-invalid	selector	::-internal-loading-auto-fill-button
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att=val]	[att="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att~=val]	[att~="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att|=val]	[att|="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	h1[title]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	span[class='example']	span[class="example"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	a[hreflang=fr]	a[hreflang="fr"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	a[hreflang|='en']	a[hreflang|="en"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att^=val]	[att^="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att$=val]	[att$="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[att*=val]	[att*="val"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	object[type^="image/"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	a[href$=".html"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	p[title*="hello"]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[*|att]
+1	css/selectors/parsing/parse-attribute.html	selector-valid	selector	[|att]	[att]
+1	css/selectors/parsing/parse-child.html	selector-valid	selector	body > p
+1	css/selectors/parsing/parse-child.html	selector-valid	selector	div ol>li p	div ol > li p
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo--*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo---*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo-bar-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	*.foo-*	*.foo-*	.foo-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	h1.foo-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	p.foo-*.bar-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo-*:hover
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	:not(.foo-*)
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	:is(.foo-*)
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo-* .bar
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-valid	selector	.foo- *
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-invalid	selector	.foo*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-invalid	selector	.foo-**
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-invalid	selector	.-*
+1	css/selectors/parsing/parse-class-prefix.tentative.html	selector-invalid	selector	.*
+1	css/selectors/parsing/parse-class.html	selector-valid	selector	*.pastoral	*.pastoral	.pastoral
+1	css/selectors/parsing/parse-class.html	selector-valid	selector	.pastoral	*.pastoral	.pastoral
+1	css/selectors/parsing/parse-class.html	selector-valid	selector	h1.pastoral
+1	css/selectors/parsing/parse-class.html	selector-valid	selector	p.pastoral.marine
+1	css/selectors/parsing/parse-descendant.html	selector-valid	selector	h1 em
+1	css/selectors/parsing/parse-descendant.html	selector-valid	selector	div * p
+1	css/selectors/parsing/parse-descendant.html	selector-valid	selector	div p *[href]	div p *[href]	div p [href]
+1	css/selectors/parsing/parse-focus-visible.html	selector-valid	selector	:focus-visible
+1	css/selectors/parsing/parse-focus-visible.html	selector-valid	selector	a:focus-visible
+1	css/selectors/parsing/parse-focus-visible.html	selector-valid	selector	:focus:not(:focus-visible)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(.foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(> .foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(+ .foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(~ .foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(~ .bar > .foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(~ .bar .foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	.a:has(.foo-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	.foo-*:has(.a)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(.foo-*) .a
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(> .foo-*) > .a
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:not(:has(.foo-*))
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(.foo-*, .bar-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-valid	selector	:has(.foo-*):has(.bar-*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-invalid	selector	:has(.foo*)
+1	css/selectors/parsing/parse-has-class-prefix.tentative.html	selector-invalid	selector	:has(.foo-*, .bar*)
+1	css/selectors/parsing/parse-has-disallow-nesting-has-inside-has.html	selector-invalid	selector	.a:has(.b:has(.c))
+1	css/selectors/parsing/parse-has-forgiving-selector.html	selector-forgiving	selector	:has(:is(:has(*)))
+1	css/selectors/parsing/parse-has-forgiving-selector.html	selector-forgiving	selector	:has(:where(:has(*)))
+1	css/selectors/parsing/parse-has-forgiving-selector.html	selector-forgiving	selector	:has(:is(.a, 123))
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(bar)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted([attr="foo"])
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(*)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(.class)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(#id)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(:not(foo))
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(:not(:nth-last-of-type(2)):not([slot="foo"]))
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(:first-child)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(:hover)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo):first-child
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo):hover
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo):focus
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo):lang(en)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo):dir(ltr)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(foo) + :has-slotted(bar)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:not(:has-slotted(foo))
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(div + div)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted(div:has(> span))
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-valid	selector	:has-slotted
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-invalid	selector	::has-slotted(foo)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-invalid	selector	:has-slotted()
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-invalid	selector	:has-slotted(0)
+1	css/selectors/parsing/parse-has-slotted.tentative.html	selector-invalid	selector	:has-slotted(div > span)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has(a)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has(#a)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has(.a)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has([a])
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has([a="b"])
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has([a|="b"])
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has(:hover)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	*:has(.a)	*:has(.a)	:has(.a)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(.b)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(> .b)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(~ .b)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(+ .b)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(.b) .c
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a .b:has(.c)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a .b:has(.c .d)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a .b:has(.c .d) .e
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(.b:is(.c .d))
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:is(.b:has(.c) .d)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:not(:has(.b))
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(:not(.b))
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	.a:has(.b):has(.c)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	*|*:has(*)	:has(*)
+1	css/selectors/parsing/parse-has.html	selector-valid	selector	:has(*|*)	:has(*)
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	:has
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	.a:has
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	.a:has b
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	:has()
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	:has(123)
+1	css/selectors/parsing/parse-has.html	selector-invalid	selector	:has(.a, 123)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(2)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(99999)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(0)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(0, 1, 2)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	:heading(-1)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	h1:heading
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	h1:heading(1)
+1	css/selectors/parsing/parse-heading.html	selector-valid	selector	h1:heading(2)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading()
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(1.0)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(1.4)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(n)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(odd)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(even)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2n)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2n+1)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2n+2)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(-n+3)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2n, 3n)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2, 3n)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2 of .foo)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(2n of .foo)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(calc(1))
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(max(1, 2))
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(min(1, 2)
+1	css/selectors/parsing/parse-heading.html	selector-invalid	selector	:heading(var(--level))
+1	css/selectors/parsing/parse-id.html	selector-valid	selector	h1#chapter1
+1	css/selectors/parsing/parse-id.html	selector-valid	selector	#chapter1
+1	css/selectors/parsing/parse-id.html	selector-valid	selector	*#z98y	*#z98y	#z98y
+1	css/selectors/parsing/parse-is-where.html	selector-invalid	selector	:is(# C4єанйтж╕/┘ГЁжЮХєа▓┐ЁЭБМєаСеЁЭЖА%=[ямм0)
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	:is(ul,ol,.list) > [hidden]	:is(ul, ol, .list) > [hidden]
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	:is(:hover,:focus)	:is(:hover, :focus)
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	a:is(:not(:hover))
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	:is(#a)
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	.a.b ~ :is(.c.d ~ .e.f)
+1	css/selectors/parsing/parse-is.html	selector-valid	selector	.a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	button:not([disabled])
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	*:not(foo)	*:not(foo)	:not(foo)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:link):not(:visited)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	*|*:not(*)	:not(*)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:hover)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(*|*)	:not(*)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	foo:not(bar)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:not(foo))
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(.a .b)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(.a + .b)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(.a .b ~ c)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(span.a, div.b)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(.a .b ~ c, .d .e)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:host)
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:host(.a))
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:host(:not(.a))
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not(:host(:not(.a)))
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not([disabled][selected])	:not([disabled][selected])
+1	css/selectors/parsing/parse-not.html	selector-valid	selector	:not([disabled],[selected])	:not([disabled], [selected])
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not()
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not(:not())
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not(::before)
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not(:unknownpseudo)
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not(.a, :unknownpseudo)
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:not(:unknownpseudo, .a)
+1	css/selectors/parsing/parse-not.html	selector-invalid	selector	:host(:not(.a .b))
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(--foo)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(bar)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(--)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(--0)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo bar)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(-foo bar)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):focus
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):hover
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):focus-within
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::before
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::after
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::placeholder
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::first-line
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::first-letter
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo)::file-selector-button
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):is(:focus)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	:lang(en)::part(foo)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	:dir(ltr)::part(foo)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):lang(en)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):dir(ltr)
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):disabled
+1	css/selectors/parsing/parse-part.html	selector-valid	selector	::part(foo):checked
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	:part()
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	:part(0)
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	:part('foo')
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	:part([foo])
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	::part(foo) + ::part(bar)
+1	css/selectors/parsing/parse-part.html	selector-forgiving	selector	::part(foo):is(ul)
+1	css/selectors/parsing/parse-part.html	selector-forgiving	selector	::part(foo):is(nav ul)
+1	css/selectors/parsing/parse-part.html	selector-forgiving	selector	::part(foo):where(ul)
+1	css/selectors/parsing/parse-part.html	selector-forgiving	selector	::part(foo):where(nav ul)
+1	css/selectors/parsing/parse-part.html	selector-invalid	selector	::part(foo):has(li)
+1	css/selectors/parsing/parse-sibling.html	selector-valid	selector	math + p
+1	css/selectors/parsing/parse-sibling.html	selector-valid	selector	h1.opener + h2
+1	css/selectors/parsing/parse-sibling.html	selector-valid	selector	h1 ~ pre
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(bar)
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted([attr="foo"])
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(*)
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(.class)
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(:not(foo))
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(:not(:nth-last-of-type(2)):not([slot="foo"]))
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(:first-child)
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(:hover)
+1	css/selectors/parsing/parse-slotted.html	selector-valid	selector	::slotted(:has(:first-child:last-child))
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted()
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(0)
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	:slotted(foo)
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo):first-child
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo):hover
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo):focus
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo):lang(en)
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo):dir(ltr)
+1	css/selectors/parsing/parse-slotted.html	selector-invalid	selector	::slotted(foo) + ::slotted(bar)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	:state(--foo)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	:state(bar)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	:state(--)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	:state(--0)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	:host(:state(--foo))
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	my-input[type="foo"]:state(checked)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	my-input[type="foo"]:state(--0)::before
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	my-input[type="foo"]:state(--0)::part(inner)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	my-input[type="foo"]:state(--0)::part(inner):state(bar)
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	::part(inner):state(bar)::before
+1	css/selectors/parsing/parse-state.html	selector-valid	selector	::part(inner):state(bar)::after
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state()
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(0)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(0rem)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(url())
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(foo(1))
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	:state(:host)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	my-input::after:state(foo)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	::part(inner):state(bar)::before:state(foo)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	::part(inner):state(bar)::after:state(foo)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	my-input::first-letter:state(foo)
+1	css/selectors/parsing/parse-state.html	selector-invalid	selector	::slotted(foo):state(foo)
+1	css/selectors/parsing/parse-universal.html	selector-valid	selector	*
+1	css/selectors/parsing/parse-universal.html	selector-valid	selector	div :first-child	div *:first-child	div :first-child
+1	css/selectors/parsing/parse-universal.html	selector-valid	selector	div *:first-child	div *:first-child	div :first-child
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	:where(ul,ol,.list) > [hidden]	:where(ul, ol, .list) > [hidden]
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	:where(:hover,:focus)	:where(:hover, :focus)
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	a:where(:not(:hover))
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	:where(#a)
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	.a.b ~ :where(.c.d ~ .e.f)
+1	css/selectors/parsing/parse-where.html	selector-valid	selector	.a.b ~ .c.d:where(span.e + .f, .g.h > .i.j .k)
 1	css/css-text/parsing/hanging-punctuation-invalid.html	invalid	hanging-punctuation	none first
 1	css/css-text/parsing/hanging-punctuation-invalid.html	invalid	hanging-punctuation	last none
 1	css/css-text/parsing/hanging-punctuation-invalid.html	invalid	hanging-punctuation	first first
@@ -7969,6 +8292,47 @@
 1	css/compositing/parsing/mix-blend-mode-valid.html	valid	mix-blend-mode	saturation
 1	css/compositing/parsing/mix-blend-mode-valid.html	valid	mix-blend-mode	color
 1	css/compositing/parsing/mix-blend-mode-valid.html	valid	mix-blend-mode	luminosity
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	*::before	::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	foo.bar[baz]::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::before *
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	*::after	::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	foo.bar[baz]::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::after *
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	*::marker	::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	foo.bar[baz]::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::marker *
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	*::placeholder	::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	foo.bar[baz]::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::placeholder *
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::file-selector-button
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::file-selector-button:hover
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::file-selector-button:focus
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::file-selector-button:active
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::file-selector-button:is(:hover)
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::file-selector-button::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::file-selector-button#id
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::file-selector-button#class
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::file-selector-button:host
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::before::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::after::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::marker::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::placeholder::before
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::before::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::after::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::marker::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::placeholder::after
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::before::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-valid	selector	::after::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::marker::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::placeholder::marker
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::before::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::after::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::marker::placeholder
+1	css/css-pseudo/parsing/tree-abiding-pseudo-elements.html	selector-invalid	selector	::placeholder::placeholder
 1	css/css-lists/parsing/content-invalid.html	invalid	content	counter(foo, none)
 1	css/css-lists/parsing/content-invalid.html	invalid	content	counters(foo, "", none)
 1	css/css-lists/parsing/content-invalid.html	invalid	content	counter(foo, unset)
@@ -8546,6 +8910,16 @@
 2	css/css-multicol/parsing/column-fill-valid.html	valid	column-fill	auto
 2	css/css-multicol/parsing/column-fill-valid.html	valid	column-fill	balance
 2	css/css-multicol/parsing/column-fill-valid.html	valid	column-fill	balance-all
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::column:hover
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::column::before
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::column::first-letter
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::column::first-line
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::first-letter::column
+2	css/css-multicol/parsing/column-pseudo-invalid.html	selector-invalid	selector	::column::slotted(*)
+2	css/css-multicol/parsing/column-pseudo-valid.html	selector-valid	selector	::column
+2	css/css-multicol/parsing/column-pseudo-valid.html	selector-valid	selector	::column::scroll-marker
+2	css/css-multicol/parsing/column-pseudo-valid.html	selector-valid	selector	::before::column
+2	css/css-multicol/parsing/column-pseudo-valid.html	selector-valid	selector	::before::column::scroll-marker
 2	css/css-multicol/parsing/column-rule-color-computed.html	computed	column-rule-color	currentcolor	rgb(0, 255, 0)
 2	css/css-multicol/parsing/column-rule-color-computed.html	computed	column-rule-color	red	rgb(255, 0, 0)
 2	css/css-multicol/parsing/column-rule-color-invalid.html	invalid	column-rule-color	auto
