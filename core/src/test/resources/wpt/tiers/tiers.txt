@@ -46,3 +46,4 @@
 2	css-nesting
 2	css-scrollbars
 2	css-shapes
+2	css-will-change

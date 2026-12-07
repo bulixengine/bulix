@@ -195,6 +195,7 @@ final class StyleDiff {
             if (x.contentVisibility != y.contentVisibility) v.changed("content-visibility", false, false);
             if (!java.util.Objects.equals(x.containIntrinsicWidth, y.containIntrinsicWidth)) v.changed("contain-intrinsic-width", false, false);
             if (!java.util.Objects.equals(x.containIntrinsicHeight, y.containIntrinsicHeight)) v.changed("contain-intrinsic-height", false, false);
+            if (!java.util.Objects.equals(x.willChange, y.willChange)) v.changed("will-change", false, false);
             if (x.containerType != y.containerType) v.changed("container-type", false, false);
             if (!java.util.Objects.equals(x.containerName, y.containerName)) v.changed("container-name", false, false);
             if (!java.util.Objects.equals(x.anchorName, y.anchorName)) v.changed("anchor-name", false, false);

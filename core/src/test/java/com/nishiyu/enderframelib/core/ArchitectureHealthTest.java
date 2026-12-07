@@ -432,6 +432,7 @@ class ArchitectureHealthTest {
         // M3g-10: 保つ層の簿記と置き場の口（CPU の疎なタイル・GPU のテクスチャ）と、GPU の描画器から分けたスクロールの保持層
         out.add(main + "core/paint/port/LayerStore.java");
         out.add(main + "core/paint/software/CpuLayerStore.java");
+        out.add(main + "core/css/WillChange.java"); // M3g-11
         for (String c : List.of("GpuRetainedLayers", "GpuScrollLayers")) out.add(main + "core/paint/gpu/" + c + ".java");
         // M3g-7: 走っている変形・不透明度の補間の重ねの文脈（論理の側の補間の表が作り、台帳 MOTION で箱の木へ届ける不変の集合）
         out.add(main + "core/box/StackingMotion.java");

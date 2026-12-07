@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.WillChange;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Position;
@@ -78,9 +79,13 @@ final class SceneLayerProps {
                 || !isNone(v.backdropFilter) || masked || v.isolation == CssKeywords.Isolation.ISOLATE
                 || blend != BlendMode.NORMAL;
 
+        // will-change（M3g-11）: 挙げたプロパティが重ねの文脈を作りうるなら作る（z-index は位置指定の箱か flex・grid の項目でだけ）
+        int willChange = st.facts.willChange;
+        boolean stackingByHint = (willChange & WillChange.STACKING) != 0
+                || ((willChange & WillChange.Z_INDEX) != 0 && (positioned || (parentInFlexOrGrid && !absolute)));
         boolean createsStacking = (positioned && !zAuto) || fixed || pos == Position.STICKY
                 || (!zAuto && parentInFlexOrGrid && !absolute)
-                || opacity < 1f || motionStacking || stackingByStyle;
+                || opacity < 1f || motionStacking || stackingByStyle || stackingByHint;
 
         StackingKind kind = isRoot ? StackingKind.ROOT
                 : createsStacking ? StackingKind.STACKING
@@ -137,6 +142,9 @@ final class SceneLayerProps {
             flags |= SceneLayer.FLAG_DYNAMIC_BOUNDS;
         }
         if (hasAnimationOrTransition(v) || children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;
+        // will-change: transform・opacity の系（M3g-11）: 補間が無くても層割りの候補。重ねの文脈の層だけ（文字・匿名の層は持たない）
+        if ((st.facts.willChange & WillChange.COMPOSITE) != 0 && !isText && kind == StackingKind.STACKING) flags |= SceneLayer.FLAG_OWN_LAYER_HINT;
+        if ((flags & SceneLayer.FLAG_OWN_LAYER_HINT) != 0 || children.hintsLayer) flags |= SceneLayer.FLAG_HINTS_LAYER;
 
         ClipShape clip = null;
         LayerEffects effects = null;

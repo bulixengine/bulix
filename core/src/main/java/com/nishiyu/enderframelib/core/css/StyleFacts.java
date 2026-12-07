@@ -73,6 +73,10 @@ public final class StyleFacts {
      * {@link Style#sameLayout} が照合する。
      */
     public final boolean containsFixed;
+    /** {@code position} が static でも {@code absolute} の子孫の包含ブロックになる（{@code will-change: position}。M3g-11）。 */
+    public final boolean containsAbsolute;
+    /** {@code will-change} の名前が求める効果（{@link WillChange#bits}。M3g-11）。 */
+    public final int willChange;
     /**
      * 箱自身の横方向の寸法が、親の幅・ビューポートの幅に依らない: {@code width} が % でない確定した長さ、{@code min/max-width}・
      * 余白・パディング・オフセットに % がなく、横の余白も {@code auto} でない。
@@ -152,7 +156,10 @@ public final class StyleFacts {
         floating = b.floatValue != CssKeywords.FloatSide.NONE;
         displayNone = "none".equals(b.display);
         this.usesViewportUnits = usesViewportUnits;
-        containsFixed = isSet(s.visual.transform) || isSet(s.visual.filter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0;
+        willChange = WillChange.bits(r.willChange);
+        containsFixed = isSet(s.visual.transform) || isSet(s.visual.filter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0
+                || (willChange & WillChange.CONTAINS_FIXED) != 0;
+        containsAbsolute = (willChange & WillChange.CONTAINS_ABSOLUTE) != 0;
         declaresMotion = declaresMotion(s.visual);
 
         long w = b.width, h = b.height;

@@ -84,7 +84,7 @@ final class ValueComputer {
     /** 長さとして解かない（文字列・名前・URL を持つ）プロパティ。 */
     private static final Set<String> OPAQUE_PROPERTIES = Set.of(
             CssProperty.FONT_FAMILY, CssProperty.CONTENT, CssProperty.SRC,
-            CssProperty.ANIMATION_NAME, CssProperty.TRANSITION_PROPERTY,
+            CssProperty.ANIMATION_NAME, CssProperty.TRANSITION_PROPERTY, CssProperty.WILL_CHANGE,
             "grid-template-areas", "list-style-image", "background-image", "font");
 
     private ValueComputer() {}

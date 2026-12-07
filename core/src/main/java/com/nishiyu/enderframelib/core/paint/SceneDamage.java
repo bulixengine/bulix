@@ -407,7 +407,7 @@ public final class SceneDamage {
      * 作り直した層の自分の描画が変わりうるか。描画命令（層の局所の座標・中身）で比べる。命令を持たない（毎フレーム作る）層は、
      * 描画が読む入力（スタイル・属性の写し・文字の断片）で比べる。キャンバスへ譲った背景（html / body）は {@link #compute} が先に比べる。
      */
-    private boolean ownDiffers(SceneLayer la, SceneLayer lb) {
+    private static boolean ownDiffers(SceneLayer la, SceneLayer lb) {
         if (!la.ops().sameAs(lb.ops())) return true;
         if (la.ops().isEmpty() && la.hasSelf()) {
             return la.style.typed() != lb.style.typed() || la.values() != lb.values(); // 断片は上の命令の列と一緒に比べた

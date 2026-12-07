@@ -27,10 +27,10 @@ public final class StyleProperties {
         "align-self", "row-gap", "column-gap", "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-columns", "grid-auto-rows", 
         "grid-auto-flow", "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end", "grid-column", "grid-row", "grid-area", 
         "table-layout", "column-count", "column-width", "column-fill", "column-span", "column-rule-style", "column-rule-width", "appearance", 
-        "contain", "content-visibility", "contain-intrinsic-width", "contain-intrinsic-height", "container-type", "container-name", "anchor-name", "position-anchor", 
-        "position-area", "position-try-fallbacks", "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", "src", 
-        "object-fit", "break-inside", "perspective", "empty-cells", "color", "accent-color", "text-decoration", "text-shadow", 
-        "-webkit-text-stroke-width", "-webkit-text-stroke-color", "cursor", "pointer-events"
+        "contain", "content-visibility", "contain-intrinsic-width", "contain-intrinsic-height", "will-change", "container-type", "container-name", "anchor-name", 
+        "position-anchor", "position-area", "position-try-fallbacks", "position-try-order", "content", "counter-reset", "counter-increment", "counter-set", 
+        "src", "object-fit", "break-inside", "perspective", "empty-cells", "color", "accent-color", "text-decoration", 
+        "text-shadow", "-webkit-text-stroke-width", "-webkit-text-stroke-color", "cursor", "pointer-events"
     };
 
     private static final byte[] GROUP_BITS = initGroupBits();
@@ -209,6 +209,7 @@ public final class StyleProperties {
         b[RareStyle.ID_contentVisibility] = 32;
         b[RareStyle.ID_containIntrinsicWidth] = 32;
         b[RareStyle.ID_containIntrinsicHeight] = 32;
+        b[RareStyle.ID_willChange] = 32;
         b[RareStyle.ID_containerType] = 32;
         b[RareStyle.ID_containerName] = 32;
         b[RareStyle.ID_anchorName] = 32;
@@ -411,6 +412,7 @@ public final class StyleProperties {
             case "content-visibility" -> s.rare.contentVisibility != null ? s.rare.contentVisibility.cssName() : null;
             case "contain-intrinsic-width" -> s.rare.containIntrinsicWidth;
             case "contain-intrinsic-height" -> s.rare.containIntrinsicHeight;
+            case "will-change" -> s.rare.willChange;
             case "container-type" -> s.rare.containerType != null ? s.rare.containerType.cssName() : null;
             case "container-name" -> s.rare.containerName;
             case "anchor-name" -> s.rare.anchorName;

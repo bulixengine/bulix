@@ -180,6 +180,7 @@ public final class CssPropertyIndex {
     public static final int BACKDROP_FILTER = ComputedStyle.idOf(CssProperty.BACKDROP_FILTER);
     public static final int CLIP_PATH = ComputedStyle.idOf(CssProperty.CLIP_PATH);
     public static final int ISOLATION = ComputedStyle.idOf(CssProperty.ISOLATION);
+    public static final int WILL_CHANGE = ComputedStyle.idOf(CssProperty.WILL_CHANGE);
     public static final int MIX_BLEND_MODE = ComputedStyle.idOf(CssProperty.MIX_BLEND_MODE);
     public static final int ROTATE = ComputedStyle.idOf(CssProperty.ROTATE);
     public static final int TRANSLATE = ComputedStyle.idOf(CssProperty.TRANSLATE);

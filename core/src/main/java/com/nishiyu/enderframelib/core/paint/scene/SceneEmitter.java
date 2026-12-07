@@ -310,7 +310,7 @@ public final class SceneEmitter {
                                 buildBlock(child, cx + x1, cy + y1, kidsIdx, childFlexGrid, childBlocksFloat, false,
                                         Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY),
                                 cx + x1, cy + y1);
-                    } else {
+                    } else if (child.lines != null) { // 流れの外の子と空白だけの匿名の塊は行を持たない（M3g-11 で見つけた）
                         for (LineFragment l : child.lines) {
                             for (LineFragment.Piece p : l.pieces()) {
                                 SceneInlineBuilder.collectAncestors(b, lb, p.text(), d, anon, cbw, session);

@@ -34,14 +34,20 @@ class GpuRetainedLayersRecordingTest {
     private record Frame(int passes, int layerPasses, long shapes, long composites) { }
 
     private static List<Frame> frames(String html, boolean retain, int n) {
+        return frames(html, retain, n, (v, i) -> { });
+    }
+
+    /** 同じ。各フレームの前に {@code before}（ビューとフレームの番号）を呼ぶ。 */
+    private static List<Frame> frames(String html, boolean retain, int n, java.util.function.BiConsumer<StandaloneHost, Integer> before) {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         List<Frame> out = new ArrayList<>();
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, W, H, 1f).retainLayers(retain);
              StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000L;
             for (int i = 0; i < n; i++) {
+                before.accept(view, i);
                 rec.clearLog();
-                long before = backend.retainedComposites(), shapes = backend.rectTreeShapes();
+                long composed = backend.retainedComposites(), shapes = backend.rectTreeShapes();
                 view.frame(t += 16, backend, true);
                 int passes = 0, layerPasses = 0;
                 for (Command c : rec.commands()) {
@@ -49,7 +55,7 @@ class GpuRetainedLayersRecordingTest {
                     passes++;
                     if (b.targetWidth() != W || b.targetHeight() != H) layerPasses++;
                 }
-                out.add(new Frame(passes, layerPasses, backend.rectTreeShapes() - shapes, backend.retainedComposites() - before));
+                out.add(new Frame(passes, layerPasses, backend.rectTreeShapes() - shapes, backend.retainedComposites() - composed));
             }
             assertTrue(!retain || backend.retainedLayerBytes() <= GpuRetainedLayers.MAX_BYTES, "テクスチャが上限を越える: " + backend.retainedLayerBytes());
         }
@@ -67,6 +73,26 @@ class GpuRetainedLayersRecordingTest {
         for (Frame f : kept.subList(2, kept.size())) composites += f.composites(); // 初めのフレームは傾きが 0 で受け取れる
         assertEquals(0, composites, "受け取れない層を重ねた: " + kept);
         for (int i = 3; i < kept.size(); i++) assertEquals(flat.get(i).shapes(), kept.get(i).shapes(), "フレーム " + i + " で層を保たない描画器と違う数を積んだ（保とうとし続けた）: " + kept.get(i));
+    }
+
+    /**
+     * {@code will-change: transform} の重い箱を利用者の Java の口がスタイルで動かす（補間は無い。M3g-11）: 層の中身を描かず、テクスチャを写す 1 つと
+     * 範囲に掛かる根の項目だけを積む。
+     */
+    @Test
+    void javaStyleMovesOfAWillChangeLayerOnlyComposite() {
+        String html = SPIN.replace("animation:spin 3s linear infinite", "will-change:transform;transform:translate(1px,0)");
+        java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
+            if (i > 0) v.ui().edits().style("card", "transform", "translate(" + (i * 5) + "px," + (i * 2) + "px)");
+        };
+        List<Frame> kept = frames(html, true, 10, move), flat = frames(html, false, 10, move);
+        for (int i = 3; i < kept.size(); i++) {
+            Frame k = kept.get(i), f = flat.get(i);
+            assertEquals(1, k.composites(), "フレーム " + i + " で層を写していない: " + k);
+            assertEquals(0, k.layerPasses(), "フレーム " + i + " で層の中身を描き直した: " + k);
+            assertTrue(f.shapes() > 200, "比べる基準（層を保たない）が層の中身を積んでいない: " + f);
+            assertTrue(k.shapes() * 10 < f.shapes(), "フレーム " + i + " で層の中身を積んだ: " + k + " / 保たない " + f);
+        }
     }
 
     @Test

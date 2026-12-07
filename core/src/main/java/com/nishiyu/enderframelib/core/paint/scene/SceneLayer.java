@@ -63,6 +63,10 @@ public final class SceneLayer {
      * 持つ節から根まで（{@link MovingLayers}。M3d-7）だけ（補間の始まりはスタイルの解決の段が決めるので、見えない節を組まない。M3d-6）。
      */
     public static final int FLAG_DECLARES_MOTION = 1 << 23;
+    /** 自身か子孫が {@code will-change} で層にする印（{@code transform}・{@code opacity} の系）を持つ（M3g-11。{@link Layerization} が下りる足切り）。 */
+    public static final int FLAG_HINTS_LAYER = 1 << 24;
+    /** 自身が {@code will-change} で層にする印を持つ（M3g-11。補間が無くても層割りの候補）。 */
+    public static final int FLAG_OWN_LAYER_HINT = 1 << 25;
 
     // ---- 計画書 §3.4 データモデル ----
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
@@ -150,9 +154,11 @@ public final class SceneLayer {
         this.zIndex = zIndex;
         boolean anchored = follow != null || this.children.anchoredBelow;
         boolean dynamic = follow != null || sticky != null || this.children.hasDynamicBounds;
-        int resolvedFlags = (anchored ? (flags | FLAG_ANCHORED_BELOW) : flags)
+        int given = flags & ~FLAG_HINTS_LAYER; // 子孫の印は今の子から決め直す（子を替えて作り直した層が古い印を持たない）
+        int resolvedFlags = (anchored ? (given | FLAG_ANCHORED_BELOW) : given)
                 | (dynamic ? FLAG_DYNAMIC_BOUNDS : 0)
                 | (this.children.declaresMotion ? FLAG_DECLARES_MOTION : 0)
+                | ((given & FLAG_OWN_LAYER_HINT) != 0 || this.children.hintsLayer ? FLAG_HINTS_LAYER : 0)
                 | (box != null && TableBorders.collapses(box) ? FLAG_COLLAPSED_TABLE : 0)
                 | ((effects != null && effects.hasBackdrop()) || this.children.backdropBelow ? FLAG_BACKDROP_BELOW : 0);
         this.flags = resolvedFlags;
@@ -165,8 +171,33 @@ public final class SceneLayer {
         // 包含矩形は塗る範囲（M3b-4c-2b-2c。描くフレームのカリングと当たり判定の足切り）: 枠・断片と命令の塗る範囲（影・字形の余白）・子孫。
         // 原点でない層の子は原点の節からの位置に並ぶので、自分の位置を引いて自分からの座標にする（断片と同じ）
         float[] b = opsFrom != null ? opsFrom.inkBounds() : new float[4];
+        contentInto(b, opsFrom != null ? opsFrom.inkCursor() : null);
+        // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（M3b-4.26。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
+        if (transform != null) unionTransformed(b, transform, w, h);
+        this.boundsMinX = b[0];
+        this.boundsMinY = b[1];
+        this.boundsMaxX = b[2];
+        this.boundsMaxY = b[3];
+        int ownMotion = (resolvedFlags & FLAG_DECLARES_MOTION) != 0 ? ownMotionMs(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : 0;
+        this.motionMs = Math.max(ownMotion, this.children.motionMs());
+        this.anchorAnim = ownMotion != 0 ? firstAnchorAnimation(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : null;
+    }
+
+    /**
+     * 自分の変形の前の包含矩形 {@code {minX, minY, maxX, maxY}}（自分からの座標。M3g-11）: 枠・断片と命令の塗る範囲・子孫・フィルターの届く幅。
+     * {@link #boundsMinX} ほかはこれに静的な変形で写した範囲を足したもの（カリング用）。保つ層の画素の大きさはこちら（変形は重ねるときに掛けるので、
+     * 変形だけが変わっても画素の大きさが変わらない）。変形が無ければ包含矩形と同じ。
+     */
+    public float[] contentBounds() {
+        if (transform == null) return new float[]{boundsMinX, boundsMinY, boundsMaxX, boundsMaxY};
+        float[] b = new float[4];
+        contentInto(b, null);
+        return b;
+    }
+
+    private void contentInto(float[] b, DrawOps.Cursor cursor) {
         b[0] = 0f; b[1] = 0f; b[2] = Math.max(0f, w); b[3] = Math.max(0f, h);
-        this.ops.inkInto(opsFrom != null ? opsFrom.inkCursor() : null, b, runsFromSelf() ? 0f : -x, runsFromSelf() ? 0f : -y);
+        this.ops.inkInto(cursor, b, runsFromSelf() ? 0f : -x, runsFromSelf() ? 0f : -y);
         // 両方向を切る箱は子孫を枠で切る（絶対・固定配置の箱は包含ブロックの層の子に置かれるので、切られない子孫はこの層の下に無い）
         boolean clippedOwn = (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagatedLayers & LAYER_HOIST) == 0;
         if (!clippedOwn && this.children.chunks.length > 0) {
@@ -186,15 +217,6 @@ public final class SceneLayer {
         b[1] -= reach;
         b[2] += reach;
         b[3] += reach;
-        // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（M3b-4.26。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
-        if (transform != null) unionTransformed(b, transform, w, h);
-        this.boundsMinX = b[0];
-        this.boundsMinY = b[1];
-        this.boundsMaxX = b[2];
-        this.boundsMaxY = b[3];
-        int ownMotion = (resolvedFlags & FLAG_DECLARES_MOTION) != 0 ? ownMotionMs(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : 0;
-        this.motionMs = Math.max(ownMotion, this.children.motionMs());
-        this.anchorAnim = ownMotion != 0 ? firstAnchorAnimation(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : null;
     }
 
     /**
@@ -359,6 +381,12 @@ public final class SceneLayer {
     public boolean hasSelf() { return (flags & FLAG_HAS_SELF) != 0; }
     public boolean hasDynamicBounds() { return (flags & FLAG_DYNAMIC_BOUNDS) != 0; }
     public boolean declaresMotion() { return (flags & FLAG_DECLARES_MOTION) != 0; }
+
+    /** 自身か子孫が {@code will-change} で層にする印を持つ（{@link #FLAG_HINTS_LAYER}）。 */
+    public boolean hintsLayer() { return (flags & FLAG_HINTS_LAYER) != 0; }
+
+    /** 自身が {@code will-change} で層にする印を持つ（{@link #FLAG_OWN_LAYER_HINT}）。 */
+    public boolean ownLayerHint() { return (flags & FLAG_OWN_LAYER_HINT) != 0; }
 
     /**
      * 節の錨（箱の変形・不透明度を持つ記録）の解決済みのキーフレーム（無ければ null）。動いている層の今の姿勢を解くとき（当たり判定・CSSOM）だけ

@@ -1942,6 +1942,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transitionProperty(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transitionTimingFunction(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.userSelect(api.ui.style.Keyword$UserSelect)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.willChange(api.ui.style.Raw)
 public final record api.ui.style.Raw implements api.ui.style.CssValue
     public api.ui.style.Raw(java.lang.String)
     public final boolean api.ui.style.Raw.equals(java.lang.Object)

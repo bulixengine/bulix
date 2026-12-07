@@ -274,6 +274,47 @@ public final class DrawOps {
         return true;
     }
 
+    /**
+     * 箱の錨（{@link #ANCHOR}）の姿勢（不透明度・平行移動・拡大・回転）の値を除いて {@link #sameAs} か（M3g-11。保つ層の中身の画素が同じかを
+     * {@code LayerDamage} が見る。層の姿勢は重ねるときに掛けるので中身に入らない）。語の並びが同じ（姿勢の欄の有無も同じ）列だけを比べ、姿勢が
+     * 単位から変わって欄が増えた列は違うと答える（メタの表が語の位置を持つので。初めて動いたときに 1 度描き直すだけ）。費用は自分の命令の語の数。
+     */
+    public boolean samePaintIgnoringPose(DrawOps o) {
+        if (sameAs(o)) return true;
+        if (o == null || o.count != count || o.entries != entries || o.runs != runs || o.metaStart != metaStart
+                || o.ownerHandle != ownerHandle || o.data.length != data.length || refs.length != o.refs.length) {
+            return false;
+        }
+        for (int i = 0; i < refs.length; i++) if (!Objects.equals(refs[i], o.refs[i])) return false;
+        int p = runs * RUN_WORDS, from = 0;
+        for (int e = 0; e < entries; e++) {
+            int h = data[p], m = data[p + 1];
+            if (h != o.data[p] || m != o.data[p + 1]) return false;
+            boolean anchor = (h & 0xFF) == NODE_ORDINAL && ((h >>> 8) & ANCHOR) != 0;
+            p += 2 + ((m & HAS_RUN) != 0 ? 1 : 4); // 断片の番号 1 語か座標の 4 語（Cursor#nextEntry と同じ並び）
+            for (int bit = 0; bit <= 15; bit++) { // HAS_KEY から HAS_LINE までの欄（ビットの順に並ぶ）
+                int words = fieldWords(m, bit);
+                if (anchor && words > 0 && (POSE & (1 << bit)) != 0) { // 姿勢の語は飛ばす
+                    if (!Arrays.equals(data, from, p, o.data, from, p)) return false;
+                    from = p + words;
+                }
+                p += words;
+            }
+        }
+        return Arrays.equals(data, from, data.length, o.data, from, data.length);
+    }
+
+    /** 欄のビット {@code bit}（{@link #HAS_KEY} から {@link #HAS_LINE}）が記録の中で持つ語の数。 */
+    private static int fieldWords(int mask, int bit) {
+        int has = 1 << bit;
+        if ((mask & has) == 0) return 0;
+        if (has == HAS_KEY) return (mask & KEY_SHORT) != 0 ? 1 : 2;
+        return has == HAS_LINE ? 2 : 1;
+    }
+
+    /** 箱の錨の姿勢の欄のビット。 */
+    private static final int POSE = HAS_OPACITY | HAS_TX | HAS_TY | HAS_SX | HAS_SY | HAS_ROT;
+
     /** 命令を 1 つずつ読む使い回しの読み手。{@link #reset} してから {@link #next} が真の間、今の命令の欄を返す。 */
     public static final class Cursor {
         private int[] d;

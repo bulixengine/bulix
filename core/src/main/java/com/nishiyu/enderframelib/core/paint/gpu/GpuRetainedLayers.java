@@ -77,8 +77,9 @@ final class GpuRetainedLayers implements LayerStore {
             double k = wanted.scale(i) * dpr;
             k /= Layerization.blurDivisor(l, k);
             long side = (long) Math.ceil(diag * k / dpr) + 2L * (256 + 64); // 窓（走査器の WalkPoses.WINDOW_GRID・WINDOW_MARGIN）
-            long lw = Math.min(Math.min(8192, (long) Math.ceil((l.boundsMaxX - l.boundsMinX) * k) + 4), side);
-            long lh = Math.min(Math.min(8192, (long) Math.ceil((l.boundsMaxY - l.boundsMinY) * k) + 4), side);
+            float[] bb = wanted.bounds(i);
+            long lw = Math.min(Math.min(8192, (long) Math.ceil((bb[2] - bb[0]) * k) + 4), side);
+            long lh = Math.min(Math.min(8192, (long) Math.ceil((bb[3] - bb[1]) * k) + 4), side);
             long cost = 4L * lw * lh;
             if (used + cost > MAX_BYTES) break;
             used += cost;

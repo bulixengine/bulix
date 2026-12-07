@@ -88,6 +88,8 @@ public final class Layerization {
     /** 全ての層を描く順の所で写すか（{@link #pasted}。{@link #nested} は全て真）。 */
     private boolean pastesAll;
     private final Shape shape;
+    /** 保つ層ごとの自分の変形の前の包含矩形（{@link SceneLayer#contentBounds}。{@link #bounds}）。 */
+    private final float[][] bounds;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
     private Layerization(DisplayScene scene, MotionFrame motion, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
@@ -103,15 +105,21 @@ public final class Layerization {
         this.worth = worth;
         this.nested = nested;
         this.shape = new Shape(keys, scales);
-        for (int i = 0; i < layers.length; i++) index.put(layers[i], i);
+        this.bounds = new float[layers.length][];
+        for (int i = 0; i < layers.length; i++) {
+            index.put(layers[i], i);
+            bounds[i] = layers[i].contentBounds();
+        }
     }
 
     /** シーン {@code scene} と動いている値 {@code motion} の、時刻 {@code timeMs} の層割り。保つ層が無ければ {@link #NONE}。 */
     public static Layerization of(DisplayScene scene, MotionFrame motion, long timeMs) {
-        if (scene == null || motion == null || motion.isEmpty()) return NONE;
-        List<Candidate> all = candidates(scene, motion);
+        if (scene == null || scene.root == null) return NONE;
+        MotionFrame m = motion != null ? motion : MotionFrame.NONE;
+        if (m.isEmpty() && !scene.root.children.hintsLayer) return NONE;
+        List<Candidate> all = candidates(scene, m);
         if (all.isEmpty()) return NONE;
-        return build(scene, motion, timeMs, all);
+        return build(scene, m, timeMs, all);
     }
 
     /**
@@ -120,7 +128,7 @@ public final class Layerization {
     public Layerization at(long now) {
         if (scene == null || now == timeMs) return this;
         boolean same = true;
-        for (MotionCurve c : candidates) {
+        for (MotionCurve c : candidates) { // 印だけの候補（曲線が無い）はいつも動いている扱いで、組は変わらない
             if (c.activeAt(now) != c.activeAt(timeMs)) {
                 same = false;
                 break;
@@ -131,9 +139,13 @@ public final class Layerization {
         return all.isEmpty() ? NONE : build(scene, motion, now, all);
     }
 
-    /** 合成の理由を持ちうる節（{@code transform}・{@code opacity} を動かす曲線を持ち、層が 1 つ）。時刻に依らない。 */
+    /**
+     * 合成の理由を持ちうる節（{@code transform}・{@code opacity} を動かす曲線を持つか、{@code will-change} でそれらを挙げ〔M3g-11〕、層が 1 つ）。
+     * 時刻に依らない。
+     */
     private static List<Candidate> candidates(DisplayScene scene, MotionFrame motion) {
         List<Candidate> out = new ArrayList<>();
+        if (scene.root.children.hintsLayer) hinted(scene.root.children, motion, out);
         List<SceneLayer> found = new ArrayList<>();
         for (int i = 0, n = motion.size(); i < n; i++) {
             int key = motion.keyAt(i);
@@ -155,17 +167,53 @@ public final class Layerization {
         return out;
     }
 
-    private record Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec) {}
+    /**
+     * {@code will-change} で層にする印を持つ層（M3g-11。Chrome と同じく補間が無くても合成の理由）。印の伝わる並び（{@link SceneChildren#hintsLayer}）
+     * だけを下りる（費用は印を持つ層までの道）。節の層が 1 つでない（断片に分かれた）節と、補間の曲線を持つ節（曲線の候補が持つ）は除く。
+     */
+    private static void hinted(SceneChildren children, MotionFrame motion, List<Candidate> out) {
+        java.util.HashMap<Integer, SceneLayer> once = new java.util.HashMap<>();
+        java.util.HashSet<Integer> split = new java.util.HashSet<>();
+        java.util.ArrayDeque<SceneChildren> todo = new java.util.ArrayDeque<>();
+        todo.add(children);
+        while (!todo.isEmpty()) {
+            for (SceneChunk c : todo.poll().chunks) {
+                if (!c.hintsLayer) continue;
+                for (SceneLayer l : c.layers) {
+                    if (!l.hintsLayer()) continue;
+                    if (l.ownLayerHint() && l.node != null) {
+                        int key = MotionFrame.keyOf(l.node);
+                        if (once.putIfAbsent(key, l) != null) split.add(key);
+                    }
+                    if (l.children.hintsLayer) todo.add(l.children);
+                }
+            }
+        }
+        for (var e : once.entrySet()) {
+            int key = e.getKey();
+            if (split.contains(key) || (!motion.isEmpty() && motion.curve(key) != null)) continue;
+            out.add(new Candidate(key, e.getValue(), null, null));
+        }
+    }
+
+    /** 候補。{@code curve} が null なら {@code will-change} の印だけの候補（M3g-11。いつも動いている扱い・静的な変形の倍率）。 */
+    private record Candidate(int key, SceneLayer layer, MotionCurve curve, AnimationSpec spec) {
+        boolean activeAt(long now) {
+            return curve == null || curve.activeAt(now);
+        }
+    }
 
     /** 動いている候補から、浅い層・鍵の小さい層の順に保つ層を決める。 */
     private static Layerization build(DisplayScene scene, MotionFrame motion, long now, List<Candidate> all) {
-        MotionCurve[] cand = new MotionCurve[all.size()];
-        for (int i = 0; i < cand.length; i++) cand[i] = all.get(i).curve;
+        int curves = 0;
+        for (Candidate c : all) if (c.curve != null) curves++;
+        MotionCurve[] cand = new MotionCurve[curves];
+        for (int i = 0, j = 0; i < all.size(); i++) if (all.get(i).curve != null) cand[j++] = all.get(i).curve;
         // 候補ごとの根からの道（根 → 層）。道の受け手は内から外へ渡すので逆にして持つ
         IdentityHashMap<SceneLayer, SceneLayer[]> paths = new IdentityHashMap<>();
         List<Candidate> active = new ArrayList<>();
         for (Candidate c : all) {
-            if (!c.curve.activeAt(now) || !retainable(c.layer)) continue;
+            if (!c.activeAt(now) || !retainable(c.layer)) continue;
             List<SceneLayer> up = new ArrayList<>();
             SceneNodeSearch.forEachToRoot(scene.root, c.layer.nodeId, false, null, (l, in) -> up.add(l));
             int at = 0, end; // 同じ番号の層が他にもあれば道が続くので、根で切る（層は実体で探す。値の比較は欄の列を辿る）
@@ -355,7 +403,7 @@ public final class Layerization {
     private static float scaleOf(Candidate c) {
         Transform2D t = c.layer.transform;
         float still = t != null ? Math.max(Math.abs(t.sx()), Math.abs(t.sy())) : 1f;
-        boolean moves = (c.curve.channels(c.spec) & AnimationSpec.CH_TRANSFORM) != 0;
+        boolean moves = c.curve != null && (c.curve.channels(c.spec) & AnimationSpec.CH_TRANSFORM) != 0;
         float s = moves ? c.curve.maxScale(c.spec) : still;
         return s > 0f ? s : 1f;
     }
@@ -455,6 +503,14 @@ public final class Layerization {
     }
 
     /** {@code i} 番目の保つ層（作ったシーンの層）。 */
+    /**
+     * {@code i} 番目の保つ層の画素にする範囲 {@code {minX, minY, maxX, maxY}}（層からの CSS px。自分の変形の前。M3g-11）。変形は重ねるときに
+     * 掛けるので、変形だけを変えたスタイルの変化（{@code will-change} の層）でも画素の大きさが変わらない。読み手は書き換えない。
+     */
+    public float[] bounds(int i) {
+        return bounds[i];
+    }
+
     public SceneLayer layer(int i) {
         return layers[i];
     }

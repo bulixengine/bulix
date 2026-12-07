@@ -16,6 +16,7 @@ public final class RareStyle {
     static final int ID_contentVisibility = ComputedStyle.idOf("content-visibility");
     static final int ID_containIntrinsicWidth = ComputedStyle.idOf("contain-intrinsic-width");
     static final int ID_containIntrinsicHeight = ComputedStyle.idOf("contain-intrinsic-height");
+    static final int ID_willChange = ComputedStyle.idOf("will-change");
     static final int ID_containerType = ComputedStyle.idOf("container-type");
     static final int ID_containerName = ComputedStyle.idOf("container-name");
     static final int ID_anchorName = ComputedStyle.idOf("anchor-name");
@@ -59,6 +60,8 @@ public final class RareStyle {
     public final String containIntrinsicWidth;
     /** {@code contain-intrinsic-height}。 */
     public final String containIntrinsicHeight;
+    /** {@code will-change}。 */
+    public final String willChange;
     /** {@code container-type}。 */
     public final com.nishiyu.enderframelib.core.css.model.CssKeywords.ContainerType containerType;
     /** {@code container-name}。 */
@@ -103,6 +106,7 @@ public final class RareStyle {
         this.contentVisibility = StyleReader.keyword(cs, ID_contentVisibility, com.nishiyu.enderframelib.core.css.model.CssKeywords.ContentVisibility.class);
         this.containIntrinsicWidth = StyleReader.text(cs, ID_containIntrinsicWidth);
         this.containIntrinsicHeight = StyleReader.text(cs, ID_containIntrinsicHeight);
+        this.willChange = StyleReader.text(cs, ID_willChange);
         this.containerType = StyleReader.keyword(cs, ID_containerType, com.nishiyu.enderframelib.core.css.model.CssKeywords.ContainerType.class);
         this.containerName = StyleReader.text(cs, ID_containerName);
         this.anchorName = StyleReader.text(cs, ID_anchorName);
@@ -142,6 +146,7 @@ public final class RareStyle {
                 && contentVisibility == o.contentVisibility
                 && java.util.Objects.equals(containIntrinsicWidth, o.containIntrinsicWidth)
                 && java.util.Objects.equals(containIntrinsicHeight, o.containIntrinsicHeight)
+                && java.util.Objects.equals(willChange, o.willChange)
                 && containerType == o.containerType
                 && java.util.Objects.equals(containerName, o.containerName)
                 && java.util.Objects.equals(anchorName, o.anchorName)
@@ -161,7 +166,7 @@ public final class RareStyle {
 
     @Override
     public int hashCode() {
-        int h = 26;
+        int h = 27;
         h = h * 31 + Float.floatToIntBits(columnCount);
         h = h * 31 + Long.hashCode(columnWidth);
         h = h * 31 + java.util.Objects.hashCode(columnFill);
@@ -173,6 +178,7 @@ public final class RareStyle {
         h = h * 31 + System.identityHashCode(contentVisibility);
         h = h * 31 + java.util.Objects.hashCode(containIntrinsicWidth);
         h = h * 31 + java.util.Objects.hashCode(containIntrinsicHeight);
+        h = h * 31 + java.util.Objects.hashCode(willChange);
         h = h * 31 + System.identityHashCode(containerType);
         h = h * 31 + java.util.Objects.hashCode(containerName);
         h = h * 31 + java.util.Objects.hashCode(anchorName);
