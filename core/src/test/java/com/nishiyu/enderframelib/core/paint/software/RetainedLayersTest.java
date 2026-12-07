@@ -275,12 +275,12 @@ class RetainedLayersTest {
     }
 
     /**
-     * ホバーが 2 つのボタンを毎フレーム行き来する（costGate の hover と同じ形）: 変形の遷移が始まり直すたびに倍率の上限と描く順が変わる（戻る
-     * 遷移のボタンは流れの中、ホバーしたボタンは重ねの文脈で描く）。並びが変わったフレームは段だけを全面で描き直し、層は 1 度目の走査で描いた
-     * 中身（回る板の中で色が動く子）を使う（止まった中身は描き直さない）。
+     * ホバーが 2 つのボタンを毎フレーム行き来する（costGate の hover と同じ形）: 変形の遷移が始まり直しても、走っている補間の重ねの文脈
+     * （M3g-7）で 2 つのボタンは往きも戻りも重ねの文脈のまま描く順が変わらず、段を全面で描き直さない（以前は戻る遷移のボタンを流れの中で描き、
+     * 保つ層の並びが毎フレーム変わって段を全面で描き直した）。絵は毎フレーム新しい描画器で一から描いた絵と一致し、止まった中身は描き直さない。
      */
     @Test
-    void hoverTogglingTransitionsReorderLayersEveryFrame() {
+    void hoverTogglingTransitionsKeepTheLayerOrder() {
         String root = "<style>html{background:#123}body{margin:0;font:14px sans-serif}@keyframes spin{to{transform:rotate(360deg)}}"
                 + "@keyframes tint{from{background-color:#c33}to{background-color:#33c}}"
                 + ".b{display:block;margin:8px;width:120px;padding:6px;background:#345;color:#fff;transition:transform .25s ease,background-color .25s}"
@@ -295,13 +295,16 @@ class RetainedLayersTest {
         try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
+            long full = 0;
             for (int i = 0; i < 30; i++) {
+                if (i == 6) full = twin.partial.fullFrames();
                 hover.accept(v, i);
                 v.frame(t += 16, twin, true);
             }
             if (!twin.report.isEmpty()) fail(twin.report.toString());
+            assertEquals(0, twin.partial.fullFrames() - full, "ホバーの往復で段を全面で描き直した");
         }
         int with = opsPerFrame(withLayer, hover), without = opsPerFrame(root + "<div id=k><i></i></div>", hover);
-        assertTrue(with <= without + 2, "並びの変わったフレームで保つ層の止まった中身を描いた: 層あり " + with + " / 止まった中身なし " + without);
+        assertTrue(with <= without + 2, "ホバーの往復で保つ層の止まった中身を描いた: 層あり " + with + " / 止まった中身なし " + without);
     }
 }

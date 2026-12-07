@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.box.RememberedScroll;
+import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
@@ -53,6 +54,12 @@ final class V3Frame {
      * 入れ替えで捨てる。
      */
     private final Map<HtmlNode, RememberedScroll> remembered = new java.util.IdentityHashMap<>();
+    /**
+     * 箱の木に写している走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）。替えるときは、前の値と違う節を同じ世代の台帳の
+     * {@link ChangeKind#MOTION} で箱の木へ届ける（{@link #stackingMotion}・{@link #frame} の 2 回目の組み立て）。全体の作り直しをまたいで持ち、
+     * 文書の入れ替えで捨てる。
+     */
+    private StackingMotion stacking = StackingMotion.NONE;
     /** 次の全体の作り直しに渡す、作り直す前の要素の算出スタイル（{@link #rebuildKeepingHistory}。そのフレームだけ持つ）。 */
     private Map<HtmlNode, com.nishiyu.enderframelib.core.css.Style> history;
 
@@ -65,6 +72,18 @@ final class V3Frame {
      */
     boolean frame(Document doc, ChangeLedger ledger, int w, int h, float devicePixelRatio, Map<String, String> envNow,
                             InteractionState state, ScrollState scrollState, FontResolver fontResolver) {
+        return frame(doc, ledger, w, h, devicePixelRatio, envNow, state, scrollState, fontResolver, null);
+    }
+
+    /**
+     * {@link #frame} の、スタイルの解決の後・シーンを組む前に走っている補間の重ねの文脈を引く版（M3g-7）。{@code motion} はこのフレームの
+     * スタイルの解決が始めた補間を引き取ってから、フレームの時刻の重ねの文脈を答える（null か、null を答えれば前の値のまま）。前の値と違えば、違う節だけを
+     * 箱の木で作り直してから（スタイルは解き直さない）シーンを組む。補間が終わった節は、ビューがフレームの初めに台帳で届ける
+     * （{@link #stackingMotion}）。
+     */
+    boolean frame(Document doc, ChangeLedger ledger, int w, int h, float devicePixelRatio, Map<String, String> envNow,
+                  InteractionState state, ScrollState scrollState, FontResolver fontResolver,
+                  java.util.function.Supplier<StackingMotion> motion) {
         boolean rebuild = pipeline == null || doc.sheet != sheet || !Objects.equals(envNow == null ? Map.of() : envNow, env)
                 || fontResolver != fonts || scrollState != scroll || Float.compare(devicePixelRatio, dpr) != 0;
         boolean resized = !rebuild && (w != width || h != height);
@@ -88,15 +107,25 @@ final class V3Frame {
             history = null;
             pipeline = new FragmentPipeline(fresh, session);
             pipeline.compiler().remembered(remembered);
+            pipeline.compiler().stackingMotion(stacking);
             Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = doc.sheet != null ? doc.sheet.keyframes : Map.of();
             keyframes = kf;
-            emitter = new SceneEmitter(session, kf);
+            emitter = new SceneEmitter(session);
             com.nishiyu.enderframelib.core.paint.LayerOps layerOps = new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf);
             layerOps.setDevicePixelRatio(devicePixelRatio);
             emitter.opsSource(layerOps);
             ledger = null;
         }
         LayoutFragment frag = pipeline.frame(doc.root, ledger, w, h);
+        StackingMotion next = motion != null ? motion.get() : null;
+        if (next != null && !next.equals(stacking)) { // このフレームのスタイルの変化が補間を始めた・止めた節（M3g-7）: 箱だけを作り直す
+            ChangeLedger recalc = new ChangeLedger();
+            stacking.forEachDifference(next, n -> recalc.append(n, ChangeKind.MOTION));
+            stacking = next;
+            pipeline.compiler().stackingMotion(next);
+            recalc.freeze();
+            frag = pipeline.frame(doc.root, recalc, w, h);
+        }
         if (fresh != null) fresh.history(null);
         SceneLayer prevRoot = scene != null ? scene.root : null;
         long t0 = StageProfiler.begin(PipelineStage.PAINT_TREE);
@@ -104,6 +133,17 @@ final class V3Frame {
         StageProfiler.end(PipelineStage.PAINT_TREE, t0);
         settleAnchors(doc, w, h);
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
+    }
+
+    /**
+     * 走っている補間の重ねの文脈を {@code next} にする（M3g-7。フレームの初め、台帳 {@code ledger} を凍結する前に呼ぶ）。前の値と違う節
+     * （時刻が進んで補間が終わった・止まった節）を {@link ChangeKind#MOTION} で台帳へ足すので、その世代の組み立てが箱を作り直す。
+     */
+    void stackingMotion(StackingMotion next, ChangeLedger ledger) {
+        if (next == null || next.equals(stacking)) return;
+        stacking.forEachDifference(next, n -> ledger.append(n, ChangeKind.MOTION));
+        stacking = next;
+        if (pipeline != null) pipeline.compiler().stackingMotion(next);
     }
 
     /**
@@ -161,7 +201,7 @@ final class V3Frame {
         Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = sheet != null ? sheet.keyframes : Map.of();
         keyframes = kf;
         dpr = 1f; // 部分木の組み立ては装置の画素比を指定しない（一時アダプタの既定）
-        emitter = new SceneEmitter(session, kf);
+        emitter = new SceneEmitter(session);
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(w, h, kf));
         LayoutFragment frag = pipeline.frameSubtree(root, w, h);
         this.scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
@@ -276,15 +316,18 @@ final class V3Frame {
         Map<HtmlNode, com.nishiyu.enderframelib.core.css.Style> before = pipeline != null && pipeline.boxRoot() != null
                 ? com.nishiyu.enderframelib.core.box.BoxTreeCompiler.elementStyles(pipeline.boxRoot()) : null;
         Map<HtmlNode, RememberedScroll> keepScroll = new java.util.IdentityHashMap<>(remembered);
+        StackingMotion keepStacking = stacking;
         reset();
         history = before;
         remembered.putAll(keepScroll);
+        stacking = keepStacking;
     }
 
     /** 文書を入れ替えた（前回の木を捨てて次のフレームで全体を作る）。 */
     void reset() {
         history = null;
         remembered.clear();
+        stacking = StackingMotion.NONE;
         pipeline = null;
         scene = null;
     }

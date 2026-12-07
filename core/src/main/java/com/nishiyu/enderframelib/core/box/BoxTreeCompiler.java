@@ -48,8 +48,10 @@ import java.util.Set;
  * 容器の {@code container-type} / {@code container-name} が変わったときに容器の部分木を解き直す（M2b-5）。</p>
  */
 public final class BoxTreeCompiler {
-    /** {@code CHILD_EMPTINESS}: 子の子の並びが変わり、子の {@code :empty} を読む規則が後続の兄弟に及ぶ（M5-11）。 */
-    private static final int SELF_STYLE = 1, SELF_CHILDREN = 2, SELF_TEXT = 4, SELF_ANCHOR = 8, CHILD_EMPTINESS = 16;
+    /**
+     * {@code SELF_BOX}: スタイルは解き直さず箱だけを作り直す（アンカーの再計算点 {@link ChangeKind#ANCHOR}・走っている補間の重ねの文脈の出入り
+     * {@link ChangeKind#MOTION}）。{@code CHILD_EMPTINESS}: 子の子の並びが変わり、子の {@code :empty} を読む規則が後続の兄弟に及ぶ（M5-11）。 */
+    private static final int SELF_STYLE = 1, SELF_CHILDREN = 2, SELF_TEXT = 4, SELF_BOX = 8, CHILD_EMPTINESS = 16;
 
     private StyleSource styles;
     /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら次のコンパイルで全ての要素を解き直す）。 */
@@ -63,6 +65,8 @@ public final class BoxTreeCompiler {
     private BoxNode root;
     /** ビューが持つ、流れの外の要素の覚えたスクロール量（G8。{@link #remembered}）。箱を作るときに写す。 */
     private Map<HtmlNode, RememberedScroll> remembered = Map.of();
+    /** ビューが持つ、走っている補間の重ねの文脈（M3g-7。{@link #stackingMotion}）。箱を作るときに写す。 */
+    private StackingMotion stackingMotion = StackingMotion.NONE;
 
     // ---- 1 回のコンパイルの間だけ使う（凍結した台帳から作る） ----
     private final Map<HtmlNode, Integer> self = new IdentityHashMap<>();
@@ -158,6 +162,19 @@ public final class BoxTreeCompiler {
      */
     public void remembered(Map<HtmlNode, RememberedScroll> table) {
         this.remembered = table != null ? table : Map.of();
+    }
+
+    /**
+     * 走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）を替える。前の値と違う節は、ビューが同じ世代の台帳の
+     * {@link ChangeKind#MOTION} で知らせる（知らせない節は前回の箱の値のまま）。
+     */
+    public void stackingMotion(StackingMotion motion) {
+        this.stackingMotion = motion != null ? motion : StackingMotion.NONE;
+    }
+
+    /** 箱に写している走っている補間の重ねの文脈。 */
+    public StackingMotion stackingMotion() {
+        return stackingMotion;
     }
 
     /**
@@ -303,14 +320,14 @@ public final class BoxTreeCompiler {
             int bit = ledger.frozenIs(i, ChangeKind.CHILDREN) ? SELF_CHILDREN
                     : ledger.frozenIs(i, ChangeKind.TEXT) ? SELF_TEXT
                     : ledger.frozenIs(i, ChangeKind.SCROLL) ? 0
-                    : ledger.frozenIs(i, ChangeKind.ANCHOR) ? SELF_ANCHOR : SELF_STYLE;
+                    : ledger.frozenIs(i, ChangeKind.ANCHOR) || ledger.frozenIs(i, ChangeKind.MOTION) ? SELF_BOX : SELF_STYLE;
             if (bit == 0) continue;
             if (ledger.frozenIs(i, ChangeKind.STYLE_SUBTREE)) restyleBelow.add(node); // 子孫を全て解き直す（容器の 2 段目と同じ仕組み）
             if (bit == SELF_CHILDREN && (childListReach & InvalidationSets.REACH_PARENT_SIBLINGS) != 0 && node.parent() != null) {
                 self.merge(node.parent(), CHILD_EMPTINESS, (a, b) -> a | b); // 祖父母の子（node の兄弟）を解き直す
             }
             markSelf(node, bit);
-            if (bit != SELF_ANCHOR) nonLocal.reach(node, bit == SELF_CHILDREN, bit == SELF_TEXT, markStyle, markText);
+            if (bit != SELF_BOX) nonLocal.reach(node, bit == SELF_CHILDREN, bit == SELF_TEXT, markStyle, markText);
         }
         return false;
     }
@@ -398,7 +415,7 @@ public final class BoxTreeCompiler {
                 // 疑似要素: 持ち主を解き直したとき（とカウンタを使う文書）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。M2b-5）
-                boolean redoPseudo = resolve || counters != null || !usable || deepen || deep > 0;
+                boolean redoPseudo = resolve || counters != null || !usable || deepen || deep > 0 || (selfKinds & SELF_BOX) != 0;
                 if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker : null) : prev.marker;
                 if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
                 int childContext = OrthogonalBoxes.childContext(OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow)), flow, style);
@@ -441,6 +458,9 @@ public final class BoxTreeCompiler {
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);
         if (anchorScroll != null && anchorScroll.zero()) anchorScroll = null;
         if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll)) anchorScroll = prev.anchorScroll;
+        // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
+        boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
+                && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);
         // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
         DomValues values = kind == BoxKind.NONE ? DomValues.NONE
                 : DomValues.of(n, styles.sheet(), matched, prev != null ? prev.values : null);
@@ -464,11 +484,11 @@ public final class BoxTreeCompiler {
                 && replaced == prev.replaced && popover == prev.popover && TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE) == prev.span
                 && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
                 && marker == prev.marker && firstLine == prev.firstLine && backdrop == prev.backdrop
-                && anchorScroll == prev.anchorScroll && values == prev.values) return prev;
+                && anchorScroll == prev.anchorScroll && values == prev.values && motionStacking == prev.motionStacking) return prev;
         stats.rebuiltBoxes++;
         return new BoxNode(n, layoutStyle, kind, text, children, BoxNode.Pseudo.NONE, before, after, replaced, marker, MarkerBoxes.NO_ORDINAL,
                 prev != null ? prev.flow : null, style, flow, orth, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values,
-                prev != null && !freshLayout ? prev.layout : null);
+                motionStacking, prev != null && !freshLayout ? prev.layout : null);
     }
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */
@@ -496,10 +516,10 @@ public final class BoxTreeCompiler {
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved);
-        if (b != prev) { // 疑似要素の補間の始まり（M3d-6）
-            styles.changed(owner, which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
-                    : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE, prev != null ? prev.style : null, b != null ? b.style : null);
-        }
+        int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
+                : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
+        if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null); // 疑似要素の補間の始まり（M3d-6）
+        if (b != null) b = b.withMotionStacking(stackingMotion.has(owner, kind)); // 走っている補間の重ねの文脈（M3g-7）
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;
     }

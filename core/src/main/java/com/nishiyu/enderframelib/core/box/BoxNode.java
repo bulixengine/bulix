@@ -96,6 +96,11 @@ public final class BoxNode {
      */
     public final DomValues values;
     /**
+     * 走っている {@code transform}・{@code opacity} の補間があるか（{@link StackingMotion}。M3g-7）。値が none でも重ねの文脈を作る。ビューが
+     * 台帳（{@code ChangeKind.MOTION}）で届ける。描画だけが読む（レイアウトの入力の照合に入れない）。
+     */
+    public final boolean motionStacking;
+    /**
      * レイアウトの入力の箱（M2c。クラスの説明の「2 つの木」）。自分（{@code this}）か、描画だけが違う前回の箱か、子孫に描画だけが
      * 違う箱がある最新の箱のために作った、子を全て {@link #layout} に替えた箱。{@code layout.layout == layout} が常に成り立つ。
      */
@@ -118,26 +123,27 @@ public final class BoxNode {
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             ReplacedInput replaced, BoxNode marker, int ordinal, BoxNode prevLayout, DomValues values) {
         this(node, style, kind, text, children, pseudo, before, after, replaced, marker, ordinal, null, style, 0, 0, null, null, null, null,
-                null, values, prevLayout);
+                null, values, false, prevLayout);
     }
 
     /** {@code prevFlow} は同じ節の前回の {@link #flow}（匿名の表の箱を前回の参照のまま使うための候補。無ければ null）。 */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             ReplacedInput replaced, BoxNode marker, int ordinal, BoxChildren prevFlow) {
         this(node, style, kind, text, children, pseudo, before, after, replaced, marker, ordinal, prevFlow, style, 0, 0, null, null, null, null,
-                null, DomValues.NONE, null);
+                null, DomValues.NONE, false, null);
     }
 
     /**
      * 縦書きの文脈の箱（M2b-5）。{@code computed} は軸を入れ替える前の算出スタイル、{@code context} は文脈の符号、
      * {@code orthogonal} は直交フローの根の符号で、根なら {@code wrapperStyle} の箱で流れの中身を包む（{@link OrthogonalBoxes#wrap}）。
      * {@code anchorScroll} は覚えたスクロール量（G8。無ければ null）、{@code values} は描画が読む DOM の値の写し（M3b-1）、
-     * {@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
+     * {@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。M3g-7）、{@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             ReplacedInput replaced, BoxNode marker, int ordinal, BoxChildren prevFlow, Style computed, int context, int orthogonal,
             Style wrapperStyle, PopoverLink popover, Style firstLine, Style backdrop, RememberedScroll anchorScroll, DomValues values,
-            BoxNode prevLayout) {
+            boolean motionStacking, BoxNode prevLayout) {
+        this.motionStacking = motionStacking;
         this.popover = popover;
         this.values = values != null ? values : DomValues.NONE;
         this.anchorScroll = anchorScroll;
@@ -174,7 +180,7 @@ public final class BoxNode {
         if (prevL != null && prevL.sameLayoutInput(this, kidsL, bL, aL, mL, wrapperStyle)) return prevL;
         if (kidsL == children && bL == before && aL == after && mL == marker) return this;
         return new BoxNode(node, style, kind, text, kidsL, pseudo, bL, aL, replaced, mL, ordinal, prevL != null ? prevL.flow : null,
-                computed, context, orthogonal, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values, null);
+                computed, context, orthogonal, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values, motionStacking, null);
     }
 
     /** この（前回のレイアウトの入力の）箱が、新しい箱 {@code b}（子のレイアウトの入力は {@code kidsL} ほか）とレイアウトに効く入力で同じか。 */
@@ -246,7 +252,19 @@ public final class BoxNode {
         BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
         return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), replaced, m,
                 ordinal, flow, computed, context, orthogonal, w != null ? w.style : null, popover, firstLine, backdrop, anchorScroll, values,
-                layout);
+                motionStacking, layout);
+    }
+
+    /**
+     * 走っている補間の重ねの文脈（{@link #motionStacking}）だけを替えた箱（M3g-7。疑似要素の箱は {@code PseudoBoxes} が作った後で写す）。
+     * 同じ値なら自分。レイアウトの入力の箱は前のまま（描画だけが読む）。
+     */
+    BoxNode withMotionStacking(boolean on) {
+        if (on == motionStacking) return this;
+        BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
+        return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), replaced, marker,
+                ordinal, flow, computed, context, orthogonal, w != null ? w.style : null, popover, firstLine, backdrop, anchorScroll, values,
+                on, layout);
     }
 
     /** 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。 */

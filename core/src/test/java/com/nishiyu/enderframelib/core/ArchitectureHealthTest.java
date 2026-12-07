@@ -429,6 +429,8 @@ class ArchitectureHealthTest {
         out.add(main + "core/paint/scene/LayerCost.java");
         // M3g-6（決定 CO ④）: 段と層を画面の 64×64 のタイルごとに L1 の作業用の画素の上で重ねる合成（バリアは 1 フレームに 1 つ）
         out.add(main + "core/paint/software/TileCompositor.java");
+        // M3g-7: 走っている変形・不透明度の補間の重ねの文脈（論理の側の補間の表が作り、台帳 MOTION で箱の木へ届ける不変の集合）
+        out.add(main + "core/box/StackingMotion.java");
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
         out.add(main + "core/paint/model/ScissorSet.java");

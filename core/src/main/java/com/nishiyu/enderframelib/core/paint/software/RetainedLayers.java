@@ -25,7 +25,8 @@ import java.util.Objects;
  * 全部を描き直す。倍率だけが違えばその層だけを描き直す（局所の姿勢が違う）。層ごとの画素は、層の画素の大きさと局所の姿勢が同じ間だけ使う
  * （違えばその層を描き直す）。層の中身が変わったか（シーンの違い・補間・外の事情）は走査器が振り分けた範囲で決め、別の照合を持たない。重ねる
  * 範囲は、根の段の範囲と、姿勢・不透明度・クリップ・中身の変わった層の前と今の範囲。前のフレームの層の並び・動く範囲・姿勢・範囲は比べる相手
- * として持つ（並びか動く範囲が変われば全部を描き直す。段のタイルの併合〈{@link RetainedSegments}〉は動く範囲で決まる）。</p>
+ * として持つ（並びか動く範囲の掛かるタイルが変われば全部を描き直す。段のタイルの併合〈{@link RetainedSegments}〉は動く範囲の掛かるタイルで
+ * 決まるので、動く範囲はタイルの格子へ外へ広げて持つ。M3g-7: 遷移が始まり直すたびに画素の単位で数画素ずれる動く範囲で全面にしない）。</p>
  *
  * <p><b>画素</b>（M3g-5）: 層の中身を描くフレームだけ層の大きさの作業用の画素を借り（{@link LayerScratch}）、走査の後に層自身のフィルターを
  * かけてからタイルへ詰めて返す。ぼかした層は走査器が縮めた倍率で画素にする（{@code WalkPoses}。LOD）。</p>
@@ -314,11 +315,11 @@ final class RetainedLayers {
             escapes++;
         }
         boolean all = envelope == null || l.escaped;
-        int o = 4 * orderN;
-        envs[o] = all ? 0 : Math.max(0, envelope[0]);
-        envs[o + 1] = all ? 0 : Math.max(0, envelope[1]);
-        envs[o + 2] = all ? w : Math.min(w, envelope[2]);
-        envs[o + 3] = all ? h : Math.min(h, envelope[3]);
+        int o = 4 * orderN; // タイルの格子へ外へ広げる（使う所は全てタイルの単位。比べる値も同じ単位にする）
+        envs[o] = all ? 0 : Math.max(0, envelope[0]) >> TileSurface.SHIFT << TileSurface.SHIFT;
+        envs[o + 1] = all ? 0 : Math.max(0, envelope[1]) >> TileSurface.SHIFT << TileSurface.SHIFT;
+        envs[o + 2] = all ? w : Math.min(w, (Math.max(0, envelope[2]) + TileSurface.SIZE - 1) >> TileSurface.SHIFT << TileSurface.SHIFT);
+        envs[o + 3] = all ? h : Math.min(h, (Math.max(0, envelope[3]) + TileSurface.SIZE - 1) >> TileSurface.SHIFT << TileSurface.SHIFT);
         segments.envelope(orderN, Arrays.copyOfRange(envs, o, o + 4));
         order[orderN++] = i;
         seg++;

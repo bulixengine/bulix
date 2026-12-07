@@ -36,7 +36,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void hoverRebuildsOnlyTheSpine() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
         v.state.setHoveredNode(v.byId("item-50"));
@@ -53,7 +53,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void hoverKeepsTheOpsOfUntouchedLayers() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.opsSource(new com.nishiyu.enderframelib.core.paint.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         SceneLayer untouched = find(s0.root, v.byId("item-40"));
@@ -68,7 +68,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void insertingAtTheTopReusesTheShiftedItemsAndChunks() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int total = count(s0.root);
         SceneLayer item200 = find(s0.root, v.byId("item-200"));
@@ -95,7 +95,7 @@ class SceneEmitterIncrementalTest {
                 default -> SpikeView.nestedFlex(4, 3, true);
             };
             SpikeView v = new SpikeView(html, 640, 480);
-            SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+            SceneEmitter emitter = new SceneEmitter(v.layout.session());
             emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             Random rnd = new Random(kind.hashCode() * 31L + 7);
             for (int step = 0; step < 60; step++) {
@@ -131,7 +131,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void longFlowMutationsKeepTheReusedChunkOverflow() {
         SpikeView v = new SpikeView(SpikeView.largeList(300).replace("height: 400px; overflow-y: auto;", "height: 400px; overflow: auto;"), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         Random rnd = new Random(20261128L);
         HtmlNode list = v.byId("list");
@@ -190,7 +190,7 @@ class SceneEmitterIncrementalTest {
                 + " .card{width:70px;padding:2px;border:1px solid #888} .card:hover{color:#c00}</style></head><body><div id=g>");
         for (int i = 1; i <= 140; i++) sb.append("<div class=card id=item-").append(i).append(">card ").append(i).append("</div>");
         SpikeView v = new SpikeView(sb.append("</div></body></html>").toString(), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         HtmlNode grid = v.byId("g");
         Random rnd = new Random(202611291L);
@@ -253,7 +253,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void backdropFilterDeepInAReusedFlowReachesTheRoot() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(!s0.hasBackdropFilter());
         HtmlElement row = (HtmlElement) v.byId("item-200");
@@ -280,7 +280,7 @@ class SceneEmitterIncrementalTest {
                 default -> SpikeView.nestedFlex(4, 3, true);
             };
             SpikeView v = new SpikeView(html, 640, 480);
-            SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+            SceneEmitter emitter = new SceneEmitter(v.layout.session());
                 PropertyTrees dyn = PropertyTrees.of(null, v.vw, v.vh);
             TestItems.of(emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null), dyn, v.doc.sheet.keyframes);
             Random rnd = new Random(kind.hashCode() * 17L + 3);
@@ -305,7 +305,7 @@ class SceneEmitterIncrementalTest {
                 }
                 DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
                 List<TestItem> inc = TestItems.of(scene, dyn, v.doc.sheet.keyframes);
-                DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
+                DisplayScene freshScene = new SceneEmitter(v.layout.session())
                         .emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
                 List<TestItem> fresh = TestItems.of(freshScene, dyn, v.doc.sheet.keyframes);
                 for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
@@ -322,7 +322,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void hoverRebuildsOnlyTheHoveredBranch() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(200)), 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
         v.state.setHoveredNode(v.byId("item-50"));
@@ -347,7 +347,7 @@ class SceneEmitterIncrementalTest {
     @Test
     void controlsTablesAndScrollContainersAreReused() {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         ScrollState scroll = new ScrollState();
         PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
         DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
@@ -356,7 +356,7 @@ class SceneEmitterIncrementalTest {
         v.state.setHoveredNode(v.byId("li20"));
         DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertTrue(emitter.builtLayers() < 10, "作り直した節 " + emitter.builtLayers() + " / " + all);
-        DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
+        DisplayScene freshScene = new SceneEmitter(v.layout.session()).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), TestItems.of(scene, dyn, v.doc.sheet.keyframes));
         assertEquals(1, TestItems.contents(scene, dyn, v.doc.sheet.keyframes).size(), "使い回したスクロールコンテナの中身の節の記録");
     }
@@ -365,14 +365,14 @@ class SceneEmitterIncrementalTest {
     @Test
     void scrollReusesEntireDisplaySceneWithoutRebuilding() {
         SpikeView v = new SpikeView(CONTROLS_DOC, 640, 480);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         ScrollState scroll = new ScrollState();
         DisplayScene initial = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         for (float y : new float[]{20f, 45f, 45f, 0f}) {
             scroll.setScroll(v.byId("sc"), 0f, y);
             PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
             List<TestItem> inc = TestItems.of(initial, dyn, v.doc.sheet.keyframes);
-            DisplayScene freshScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes)
+            DisplayScene freshScene = new SceneEmitter(v.layout.session())
                     .emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
             assertEquals(TestItems.of(freshScene, dyn, v.doc.sheet.keyframes), inc, "scrollY=" + y);
             assertEquals(TestItems.contents(freshScene, dyn, v.doc.sheet.keyframes), TestItems.contents(initial, dyn, v.doc.sheet.keyframes),
@@ -385,12 +385,12 @@ class SceneEmitterIncrementalTest {
 
     private static void assertSameDump(SpikeView v, DisplayScene inc) {
         List<String> a = dump(inc.root, v.vw, v.vh);
-        DisplayScene sameScene = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
+        DisplayScene sameScene = new SceneEmitter(v.layout.session()).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         List<String> same = dump(sameScene.root, v.vw, v.vh);
         FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh),
                 new LayoutSession(FontResolver.FALLBACK));
         LayoutFragment f = fresh.frame(v.doc.root, null, v.vw, v.vh);
-        DisplayScene scratchScene = new SceneEmitter(fresh.layout().session(), v.doc.sheet.keyframes)
+        DisplayScene scratchScene = new SceneEmitter(fresh.layout().session())
                 .emit(f, fresh.boxRoot(), v.vw, v.vh, null);
         List<String> scratch = dump(scratchScene.root, v.vw, v.vh);
         firstDiff("同じ断片から作り直したシーン", same, a);

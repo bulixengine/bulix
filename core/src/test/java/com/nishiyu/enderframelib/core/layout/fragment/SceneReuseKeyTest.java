@@ -181,14 +181,14 @@ class SceneReuseKeyTest {
 
         Run(SpikeView v) {
             this.v = v;
-            this.emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+            this.emitter = new SceneEmitter(v.layout.session());
             emitter.opsSource(new LayerOps(W, H, v.doc.sheet.keyframes));
             this.scene = emitter.emit(v.frame(), v.boxRoot, W, H, null);
         }
 
         void check(String what) {
             scene = emitter.emit(v.frame(), v.boxRoot, W, H, null);
-            SceneEmitter freshEmitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+            SceneEmitter freshEmitter = new SceneEmitter(v.layout.session());
             freshEmitter.opsSource(new LayerOps(W, H, v.doc.sheet.keyframes));
             DisplayScene fresh = freshEmitter.emit(v.layout.root(), v.boxRoot, W, H, null);
             List<String> want = new ArrayList<>(), got = new ArrayList<>();

@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -209,8 +208,8 @@ final class SceneInlineBuilder {
     }
 
     static SceneLayer freezeInline(Draft d, boolean parentInFlexOrGrid, boolean parentBlocksFloat,
-                                   int vw, int vh, Map<String, Keyframes> keyframes, SceneEmitter emitter) {
-        SceneChildren kids = freezeChildren(d.children, d.display, vw, vh, keyframes, emitter);
+                                   int vw, int vh, SceneEmitter emitter) {
+        SceneChildren kids = freezeChildren(d.children, d.display, vw, vh, emitter);
         Display.Inner inner = d.display != null ? d.display.inner() : null;
         boolean flexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
@@ -219,7 +218,7 @@ final class SceneInlineBuilder {
                 d.box, d.node, d.style, d.display, d.w, d.h,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
                 d.anonymous, d.verticalWrapper, d.interactive,
-                parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh, keyframes);
+                parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh);
         int nid = (d.box != null && d.box.generated()) || d.node == null || d.node.isPseudoNode() ? 0 : d.node.nodeId();
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);
         emitter.countBuilt();
@@ -231,7 +230,7 @@ final class SceneInlineBuilder {
     }
 
     static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, int vw, int vh,
-                                        Map<String, Keyframes> keyframes, SceneEmitter emitter) {
+                                        SceneEmitter emitter) {
         if (children.isEmpty()) return SceneChildren.EMPTY;
         Display.Inner inner = parentDisplay != null ? parentDisplay.inner() : null;
         boolean flexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
@@ -242,7 +241,7 @@ final class SceneInlineBuilder {
         for (int i = 0; i < n; i++) {
             Child c = children.get(i);
             arr[i] = c.item instanceof SceneLayer sl ? sl
-                    : freezeInline((Draft) c.item, flexGrid, blocksFloat, vw, vh, keyframes, emitter);
+                    : freezeInline((Draft) c.item, flexGrid, blocksFloat, vw, vh, emitter);
         }
         return chunkSingleArray(arr);
     }

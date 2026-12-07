@@ -89,6 +89,10 @@ public final class MotionCurve {
     public static final long RUNNING = Long.MIN_VALUE;
     /** この時刻より前は動いている（遅延の間を含む。{@link #activeAt}）。動かない曲線は {@link Long#MIN_VALUE}。 */
     private final long until;
+    /** 遷移・キーフレームのそれぞれが走っている（遅延の間を含む）終わりの時刻（無ければ {@link Long#MIN_VALUE}。{@link #stacksAt}）。 */
+    private final long transitionEnd, animEnd;
+    /** 遷移が実際に値を動かすチャネル（始点と目標が違う。{@code AnimationSpec.CH_*} の和。{@link #stacksAt}）。 */
+    private final int moving;
 
     private MotionCurve(Values start, Values target, long startTime, int durationMs, int delayMs, int mask, String easing,
                         AnimationTiming anim, Object animSource, long animStartTime, long animPausedAt) {
@@ -103,14 +107,17 @@ public final class MotionCurve {
         this.animSource = animSource;
         this.animStartTime = animStartTime;
         this.animPausedAt = animPausedAt;
-        long end = Long.MIN_VALUE;
-        if (durationMs > 0 && mask != 0 && start != target) end = startTime + delayMs + durationMs;
+        long tEnd = Long.MIN_VALUE, aEnd = Long.MIN_VALUE;
+        if (durationMs > 0 && mask != 0 && start != target) tEnd = startTime + delayMs + durationMs;
         if (anim != null && animPausedAt == RUNNING) { // 止めているキーフレームは動かない（値は止めた時刻のまま。holdsAfterEnd）
-            double animEnd = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
+            double e = Float.isInfinite(anim.iterationCount()) ? Double.POSITIVE_INFINITY
                     : (double) animStartTime + anim.delayMs() + (double) Math.max(1, anim.durationMs()) * anim.iterationCount();
-            end = Math.max(end, animEnd >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(animEnd));
+            aEnd = e >= (double) Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(e);
         }
-        this.until = end;
+        this.transitionEnd = tEnd;
+        this.animEnd = aEnd;
+        this.until = Math.max(tEnd, aEnd);
+        this.moving = tEnd == Long.MIN_VALUE ? 0 : movingChannels(start, target, mask);
     }
 
     /**
@@ -246,6 +253,38 @@ public final class MotionCurve {
     private static void widen(float[] out, int c, float x) {
         out[2 * c] = Math.min(out[2 * c], x);
         out[2 * c + 1] = Math.max(out[2 * c + 1], x);
+    }
+
+    /**
+     * 時刻 {@code now} に {@code transform}・{@code opacity} を動かす補間が current か in effect か（M3g-7。走っている補間の重ねの文脈）:
+     * 遷移が値を動かす変形・不透明度を遅延の間を含めて走らせているか、変形・不透明度を宣言したキーフレーム（{@code keyframesStack}。
+     * {@code @keyframes} の宣言から呼び手が決める）が走っている（遅延の間を含む）か、終わった・止めた値に止まっている（{@link #holdsAfterEnd}）。
+     * 色だけの遷移、{@code transition: all} で値の変わらない変形は数えない。
+     */
+    public boolean stacksAt(long now, boolean keyframesStack) {
+        if ((moving & (AnimationSpec.CH_TRANSFORM | AnimationSpec.CH_OPACITY)) != 0 && now < transitionEnd) return true;
+        return anim != null && keyframesStack && (now < animEnd || holdsAfterEnd());
+    }
+
+    /** {@link #stacksAt} の答えが {@code now} の後に変わりうる最初の時刻（無ければ {@link Long#MAX_VALUE}）。 */
+    public long stackingChangeAfter(long now) {
+        long t = Long.MAX_VALUE;
+        if (transitionEnd > now) t = transitionEnd;
+        if (animEnd > now && animEnd < t) t = animEnd;
+        return t;
+    }
+
+    /** 遷移 {@code mask} のうち、始点 {@code a} と目標 {@code b} で値が違うチャネル。 */
+    private static int movingChannels(Values a, Values b, int mask) {
+        int ch = 0;
+        if ((mask & AnimationSpec.CH_OPACITY) != 0 && Float.compare(a.opacity, b.opacity) != 0) ch |= AnimationSpec.CH_OPACITY;
+        if ((mask & AnimationSpec.CH_TRANSFORM) != 0 && !(Float.compare(a.sx, b.sx) == 0 && Float.compare(a.sy, b.sy) == 0
+                && Float.compare(a.rot, b.rot) == 0 && Float.compare(a.skew, b.skew) == 0 && Float.compare(a.tx0, b.tx0) == 0
+                && Float.compare(a.txW, b.txW) == 0 && Float.compare(a.txH, b.txH) == 0 && Float.compare(a.ty0, b.ty0) == 0
+                && Float.compare(a.tyW, b.tyW) == 0 && Float.compare(a.tyH, b.tyH) == 0)) ch |= AnimationSpec.CH_TRANSFORM;
+        if ((mask & AnimationSpec.CH_COLOR) != 0 && a.color != b.color) ch |= AnimationSpec.CH_COLOR;
+        if ((mask & AnimationSpec.CH_BG_COLOR) != 0 && a.bgColor != b.bgColor) ch |= AnimationSpec.CH_BG_COLOR;
+        return ch;
     }
 
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */

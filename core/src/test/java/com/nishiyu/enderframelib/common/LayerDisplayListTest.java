@@ -165,16 +165,22 @@ public class LayerDisplayListTest {
         assertTrue(layerOf(r, "inner").isolate());
     }
 
+    /**
+     * 不透明度を動かすキーフレームが走っている箱は、静的な値が 1 でも重ねの文脈（M3g-7。走っている補間の重ねの文脈）: 後ろの兄弟の流れの中の
+     * 箱より後に描く。合成効果（{@link LayerSpec}）は持たない（動く不透明度のグループは描画器が補間の値から作る）。
+     */
     @Test
-    public void animatedOpacityMakesALayerEvenWhenTheStaticValueIsOne() {
+    public void animatedOpacityMakesAStackingContextEvenWhenTheStaticValueIsOne() {
         Rendered r = render("""
                 <style>
                   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
                   #a { animation: fade 1s infinite; height: 10px; background: red; }
+                  #b { height: 10px; margin-top: -5px; background: blue; }
                 </style>
-                <div id="a"></div>
+                <div id="a"></div><div id="b"></div>
                 """);
-        assertNotNull(layerOf(r, "a"), "opacity を動かす animation の箱がレイヤーになっていない");
+        assertTrue(indexOf(r, "a") > indexOf(r, "b"), "opacity を動かす animation の箱が重ねの文脈で描かれていない");
+        assertNull(layerOf(r, "a"), "静的な値が既定の箱に合成効果が付いた");
     }
 
     @Test

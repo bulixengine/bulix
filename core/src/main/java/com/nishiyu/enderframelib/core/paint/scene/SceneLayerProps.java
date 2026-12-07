@@ -4,17 +4,12 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.box.DomValues;
-import com.nishiyu.enderframelib.core.css.AnimationParser;
-import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
-import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -25,10 +20,8 @@ import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * {@link SceneLayer} 1 つのスタイル派生値（重なりの種類・フラグ・クリップ・変形・合成効果・伝播層ビット）を
@@ -55,7 +48,7 @@ final class SceneLayerProps {
                             float mT, float mR, float mB, float mL,
                             boolean anonymous, boolean verticalWrapper, boolean interactive,
                             boolean parentInFlexOrGrid, boolean parentBlocksFloat, SceneChildren children,
-                            boolean isRoot, int vw, int vh, Map<String, Keyframes> keyframes) {
+                            boolean isRoot, int vw, int vh) {
         Style st = style.typed();
         VisualStyle v = st.visual;
         String tag = node != null ? node.tag : "";
@@ -77,7 +70,8 @@ final class SceneLayerProps {
                 || (parentInFlexOrGrid && !absolute));
 
         float opacity = Style.num(v.opacity, 1f);
-        boolean animOpacity = animatesOpacity(style, keyframes);
+        // 走っている変形・不透明度の補間（M3g-7。値が none でも重ねの文脈。Chrome の HasCurrentTransformAnimation）
+        boolean motionStacking = lb != null && lb.motionStacking;
         boolean masked = styleHasMask(style);
         BlendMode blend = BlendMode.fromCss(v.mixBlendMode);
         boolean stackingByStyle = !isNone(v.transform) || !isNone(v.filter) || !isNone(v.clipPath)
@@ -86,7 +80,7 @@ final class SceneLayerProps {
 
         boolean createsStacking = (positioned && !zAuto) || fixed || pos == Position.STICKY
                 || (!zAuto && parentInFlexOrGrid && !absolute)
-                || opacity < 1f || animOpacity || stackingByStyle;
+                || opacity < 1f || motionStacking || stackingByStyle;
 
         StackingKind kind = isRoot ? StackingKind.ROOT
                 : createsStacking ? StackingKind.STACKING
@@ -164,9 +158,9 @@ final class SceneLayerProps {
                 System.arraycopy(r, 0, d, 4, 8);
                 backdropShape = new ClipShape(ClipShape.Kind.INSET, d, false);
             }
-            if (opacity < 1f || animOpacity || !filters.isEmpty() || blend != BlendMode.NORMAL || isolate
+            if (opacity < 1f || !filters.isEmpty() || blend != BlendMode.NORMAL || isolate
                     || clip != null || masked || !backdropFilters.isEmpty()) {
-                effects = new LayerEffects(opacity, animOpacity, filters, blend, isolate, masked, luminance, backdropFilters, backdropShape);
+                effects = new LayerEffects(opacity, filters, blend, isolate, masked, luminance, backdropFilters, backdropShape);
             }
         }
 
@@ -197,26 +191,6 @@ final class SceneLayerProps {
                 yield ownLayer | (kids & SceneLayer.LAYER_HOIST);
             }
         };
-    }
-
-    static boolean animatesOpacity(ComputedStyle style, Map<String, Keyframes> keyframes) {
-        VisualStyle v = style.typed().visual;
-        if (v.animation == null && v.animationName == null) return false;
-        if (keyframes == null || keyframes.isEmpty()) return false;
-        AnimationTiming timing = AnimationParser.parse(style, keyframes::containsKey);
-        if (timing == null) return false;
-        Keyframes kf = keyframes.get(timing.name());
-        if (kf == null) return false;
-        for (KeyframeBlock block : kf.blocks()) {
-            String op = block.declarations().get(CssProperty.OPACITY);
-            if (op != null) {
-                try {
-                    Float.parseFloat(op.trim());
-                    return true;
-                } catch (NumberFormatException ignored) { /* 読めない値は無視 */ }
-            }
-        }
-        return false;
     }
 
     static boolean styleHasMask(ComputedStyle style) {

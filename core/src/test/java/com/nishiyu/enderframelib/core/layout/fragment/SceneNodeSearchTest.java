@@ -74,7 +74,7 @@ class SceneNodeSearchTest {
         String[] docs = {mixed(), cardGrid(150), SpikeView.inlineText(10), SpikeView.nestedFlex(3, 3, true)};
         for (int d = 0; d < docs.length; d++) {
             SpikeView v = new SpikeView(docs[d], 480, 360);
-            SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+            SceneEmitter emitter = new SceneEmitter(v.layout.session());
             emitter.opsSource(new LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
             Random rnd = new Random(20261129L + d);
             String op = "first";
@@ -242,7 +242,7 @@ class SceneNodeSearchTest {
     @Test
     void theDocumentsExerciseTheInterestingCases() {
         SpikeView v = new SpikeView(mixed(), 480, 360);
-        SceneEmitter emitter = new SceneEmitter(v.layout.session(), v.doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(v.layout.session());
         emitter.opsSource(new LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
         DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         Full full = new Full(scene.root);
@@ -253,7 +253,7 @@ class SceneNodeSearchTest {
         assertTrue(scroller, "根でないスクロールコンテナがある");
         assertEquals(Long.MAX_VALUE, SceneAnimations.until(scene, 1000L), "無限の補間");
         SpikeView g = new SpikeView(cardGrid(150), 480, 360);
-        SceneEmitter ge = new SceneEmitter(g.layout.session(), g.doc.sheet.keyframes);
+        SceneEmitter ge = new SceneEmitter(g.layout.session());
         ge.opsSource(new LayerOps(g.vw, g.vh, g.doc.sheet.keyframes));
         DisplayScene gs = ge.emit(g.frame(), g.boxRoot, g.vw, g.vh, null);
         SceneLayer grid = gs.layerByNodeId(g.byId("g").nodeId());

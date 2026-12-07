@@ -92,6 +92,21 @@ public final class EngineView implements AutoCloseable {
      * 節ごとの不変の曲線を作る。描画・当たり判定・CSSOM は property tree の動いている値から曲線を引く。
      */
     private final StyleMotion styleMotion = new StyleMotion();
+    /** {@link #flushInvalidation} の中か（{@link #stackingSource}）。 */
+    private boolean framing;
+    /**
+     * スタイルの解決の後・シーンを組む前に、そのフレームが始めた補間を引き取り、ビューの時刻の走っている補間の重ねの文脈を答える口（M3g-7。
+     * {@link V3Frame#frame}。フレームごとに作らない）。フレームの外（文書を読み込んだときの組み立て）は引き取らない: 補間は次のフレームの
+     * 時刻に始まり（以前と同じく、フレームの外の時計で始めない）、そのフレームの初めに違いを台帳で届ける（{@link #flushInvalidation}）。
+     * 走っている曲線が 1 本も無いとき（読み込んだばかり）だけ、記録から始まる補間の集合を先に答える（{@link FrameRender#document} と同じ。
+     * 始まった時刻の集合は時刻に依らないので、次のフレームが同じ集合を引き、走る要素の箱を作り直さない）。他は null（今の集合のまま）。
+     */
+    private final java.util.function.Supplier<com.nishiyu.enderframelib.core.box.StackingMotion> stackingSource = () -> {
+        if (!framing) return styleMotion.size() == 0 ? StyleMotion.startingStacking(interactionState.motionLog(), v3.keyframes(), rootW, rootH) : null;
+        long now = nowMs();
+        takeStyleChanges(now);
+        return styleMotion.stackingAt(now);
+    };
     private final UiTimers timers;
     private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
     private final List<UiPubSub.DataBinding> dataBindings = new CopyOnWriteArrayList<>();
@@ -490,8 +505,19 @@ public final class EngineView implements AutoCloseable {
         if (interactionState.advanceAnimations(nowMs())) requestRestyle();
         ChangeLedger ledger = interactionState.changeLedger();
         v3.beforeFreeze(interactionState, document.sheet);
-        ledger.freeze(); // 変更台帳を凍結（時間で動くスタイルの印も、この世代に入るよう進めたあとで）。変化は全て台帳から読む
+        // 時刻が進んで止まった・終わった補間の節は重ねの文脈を出る（M3g-7）: 変わった節を台帳へ足し、この世代の組み立てが箱を作り直す
+        framing = true;
+        try {
+            v3.stackingMotion(stackingSource.get(), ledger);
+            ledger.freeze(); // 変更台帳を凍結（時間で動くスタイルの印も、この世代に入るよう進めたあとで）。変化は全て台帳から読む
+            flushFrozen();
+        } finally {
+            framing = false;
+        }
+    }
 
+    /** {@link #flushInvalidation} の、台帳を凍結した後。 */
+    private void flushFrozen() {
         boolean resize = requests.resizeDue(rootW, rootH, v3.hasScene(), clock.nanos() - lastLayoutFinishedNanos, lastLayoutCostNanos);
         InvalidationLevel level = requests.consume();
         // スクロールの窓が帯の半分より動いたら、要求が無くても（スクロール量を直に書いた・滑らかなスクロールが進んだ）新しく窓に入ったチャンクを組む（M3d-1）
@@ -548,7 +574,7 @@ public final class EngineView implements AutoCloseable {
         if (full) scene3d.syncAll(document.root);
         else scene3d.syncChanges(document.root, interactionState.changeLedger());
         boolean changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
-                scrollState, host.fontResolver());
+                scrollState, host.fontResolver(), stackingSource);
         if (!changed) { // シーンが前回のまま: スクロールの変化は描画器が中身の節の移動で足す
             scrolled();
             return;

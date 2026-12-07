@@ -53,7 +53,7 @@ class DisplaySceneTest {
                         return node != null && scrolledId.equals(node.getId()) ? scrollY : 0f;
                     }
                 };
-        return new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, w, h, scroll);
+        return new SceneEmitter(session).emit(frag, boxRoot, w, h, scroll);
     }
 
     @Test
@@ -65,7 +65,7 @@ class DisplaySceneTest {
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
-        DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H, null);
+        DisplayScene scene = new SceneEmitter(session).emit(frag, boxRoot, W, H, null);
 
         HtmlNode a = doc.root.getElementById("a");
         HtmlNode b = doc.root.getElementById("b");
@@ -185,7 +185,7 @@ class DisplaySceneTest {
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);
-        SceneEmitter emitter = new SceneEmitter(session, doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(session);
 
         var box0 = compiler.compile(doc.root, null);
         LayoutFragment frag0 = layout.layout(box0.layout, W, H);
@@ -232,7 +232,7 @@ class DisplaySceneTest {
             StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
             var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
             LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
-            DisplayScene scene = new SceneEmitter(session, doc.sheet.keyframes).emit(frag, boxRoot, W, H, null);
+            DisplayScene scene = new SceneEmitter(session).emit(frag, boxRoot, W, H, null);
 
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
@@ -251,7 +251,7 @@ class DisplaySceneTest {
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);
-        SceneEmitter emitter = new SceneEmitter(session, doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(session);
 
         var box0 = compiler.compile(doc.root, null);
         DisplayScene s0 = emitter.emit(layout.layout(box0.layout, W, H), box0, W, H, null);
