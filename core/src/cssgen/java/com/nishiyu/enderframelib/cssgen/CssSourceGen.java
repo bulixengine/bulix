@@ -1,0 +1,80 @@
+package com.nishiyu.enderframelib.cssgen;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * {@link PropertySpecs} から CSS プロパティの知識の生成物を書く（M7-1。計画書 §1.3 決定 CQ）。{@code :core:generateCssSources} が
+ * {@code compileJava} の前に走らせ、出力は {@code core/build/generated/sources/css/java/main}（本体のソースの集合に足す）。
+ *
+ * <p>引数: 出力の根、エンジンのキーワードの列挙のソースのディレクトリ（{@code core/src/main/java/.../core/css/model}）。</p>
+ *
+ * <p>宣言の食い違い（展開の順に無い展開器つきのショートハンド・知らない初期値のキーワードなど）はここで止める。生成物は 1 ファイル
+ * 1,000 行までで、超えるなら群を分ける（計画書 §5 の 1,000 行超クラス 0）。</p>
+ */
+public final class CssSourceGen {
+    private CssSourceGen() {}
+
+    static final int MAX_LINES = 1000;
+
+    public static void main(String[] args) throws IOException {
+        Path out = Path.of(args[0]);
+        EnumSources enums = new EnumSources(Path.of(args[1]));
+        List<PropertySpec> specs = PropertySpecs.all();
+        check(specs, enums);
+
+        Map<String, String> core = new LinkedHashMap<>();
+        RegistryGen.generate(specs, core);
+        StyleGroupGen.generate(specs, core);
+        Map<String, String> api = new LinkedHashMap<>();
+        TypedApiGen.generate(specs, enums, api);
+
+        write(out, StyleGroupGen.PKG, core);
+        write(out, TypedApiGen.PKG, api);
+        System.out.println("CSS プロパティ " + specs.size() + " 件から " + (core.size() + api.size()) + " ファイルを生成した");
+    }
+
+    /** 宣言どうしの整合（生成したソースのコンパイルでは分からないもの）。 */
+    static void check(List<PropertySpec> specs, EnumSources enums) {
+        List<String> bad = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        for (PropertySpec p : specs) names.add(p.name);
+        Set<String> ordered = new HashSet<>(PropertySpecs.EXPANSION_ORDER);
+        if (ordered.size() != PropertySpecs.EXPANSION_ORDER.size()) bad.add("展開の順に重複がある");
+        for (PropertySpec p : specs) {
+            if (p.isShorthand() && p.expander != null && !ordered.contains(p.name)) {
+                bad.add(p.name + ": 展開器を持つのに展開の順に無い（宣言ごと捨てられる）");
+            }
+            if (p.engineEnum != null && p.initial != null && !enums.cssValues(p.engineEnum).contains(p.initial)) {
+                bad.add(p.name + ": 初期値 " + p.initial + " が " + p.engineEnum + " に無い");
+            }
+            if (p.engineEnum != null && p.apiEnum != null) bad.add(p.name + ": エンジンの列挙と公開の列挙を両方持つ");
+            if (p.engineEnum != null && p.animatable) bad.add(p.name + ": キーワードだけのプロパティは補間しない");
+        }
+        for (String n : PropertySpecs.EXPANSION_ORDER) {
+            if (!names.contains(n)) bad.add("展開の順の " + n + " が宣言に無い");
+        }
+        if (!bad.isEmpty()) throw new IllegalStateException("CSS プロパティの宣言の誤り:\n  " + String.join("\n  ", bad));
+    }
+
+    private static void write(Path root, String pkg, Map<String, String> files) throws IOException {
+        Path dir = root.resolve(pkg.replace('.', '/'));
+        Files.createDirectories(dir);
+        for (var e : files.entrySet()) {
+            String src = e.getValue();
+            long lines = src.lines().count();
+            if (lines > MAX_LINES) {
+                throw new IllegalStateException(e.getKey() + ".java が " + lines + " 行（生成物も " + MAX_LINES + " 行まで。群を分ける）");
+            }
+            Files.writeString(dir.resolve(e.getKey() + ".java"), src, StandardCharsets.UTF_8);
+        }
+    }
+}

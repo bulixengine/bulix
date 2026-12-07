@@ -110,7 +110,7 @@ core/
 ├── css/      CSS Syntax 3 のトークンとコンポーネント値（CssSyntax）、規則の積み上げ（CssParser / AtRuleProcessor）、
 │             セレクタ（SelectorParser / SelectorMatcher / InvalidationSets）、カスケード（StyleResolver）、
 │             値（ValueComputer / LengthResolver / ColorParser / CustomPropertyRegistration）、
-│             プロパティの知識（PropertyRegistry / ShorthandExpanders）
+│             プロパティの知識（PropertyRegistry / ShorthandExpanders。宣言は core/src/cssgen の PropertySpecs から生成）
 ├── dom/      ライブ DOM（node/）、パーサ（parser/: HtmlParser・MarkdownParser）、
 │             Bindings、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）
 ├── event/    DOM のイベントディスパッチ（EventDispatcher / CoreEvent / StandardDefaultActions）
@@ -254,7 +254,7 @@ flowchart TD
 
 - **測定の出所は 1 つ。** テキストの幅は書体、ベースライン・折り返しはレイアウト（`InlineFlow`）が決め、描画はそれをそのまま描く。
 - **幾何は float、丸めは描画の 1 箇所。**
-- **プロパティの知識は 1 箇所**（`PropertyRegistry`）。
+- **プロパティの知識は 1 箇所**（宣言の表 `core/src/cssgen` の `PropertySpecs`。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、`PropertyRegistry` が引く口になる。M7-1）。
 - **DOM と箱は別物**（レイアウトの入力はボックスツリー）。
 - **描画順は木で決める**（CSS 2.2 付録 E のスタッキングコンテキスト）。描画とヒットテスト（`SceneHitTest`。`DisplayScene` を描画順の逆にたどる）は同じ順序を使う。
 - **差は台帳に書く。** COVERAGE.md の §5・コードの `LIMITATION`・README の "Not supported" の 3 点セット。

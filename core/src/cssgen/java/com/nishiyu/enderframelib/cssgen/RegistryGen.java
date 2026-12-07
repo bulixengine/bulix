@@ -1,0 +1,120 @@
+package com.nishiyu.enderframelib.cssgen;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 登録表の中身 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex} を生成する（M7-1）。
+ * 添字は登録の順の通し番号で、{@code ComputedStyle.CssPropertyId} が {@code PropertyRegistry.all()} の順に振る番号と同じ
+ * （{@code IdInitOrderTest} が別 JVM で確かめる）。定数はコンパイル時の定数なので、{@code switch} の枝にも使える。
+ */
+final class RegistryGen {
+    private RegistryGen() {}
+
+    private static final String PKG = "com.nishiyu.enderframelib.core.css";
+
+    /** プロパティ名 → 定数名（先頭の {@code -} を除き、大文字にして {@code -} を {@code _} にする）。 */
+    static String constant(String property) {
+        String p = property.startsWith("-") ? property.substring(1) : property;
+        return p.toUpperCase(Locale.ROOT).replace('-', '_');
+    }
+
+    static void generate(List<PropertySpec> specs, Map<String, String> out) {
+        out.put("PropertyTable", table(specs));
+        out.put("CssProperty", names(specs));
+        out.put("CssPropertyIndex", indices(specs));
+    }
+
+    private static String header() {
+        return "// 生成物（core/src/cssgen の PropertySpecs から :core:generateCssSources が作る）。手で直さない。\npackage " + PKG + ";\n\n";
+    }
+
+    private static String literal(String s) {
+        if (s == null) return "null";
+        StringBuilder b = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            if (c == '"' || c == '\\') b.append('\\');
+            b.append(c);
+        }
+        return b.append('"').toString();
+    }
+
+    private static String table(List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Invalidation;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Property;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.ValueType;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.model.*;\n\n");
+        s.append("import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\n\n");
+        s.append("/** 登録表の中身（{@link PropertyRegistry} が初期化で 1 回だけ読む）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
+        s.append("final class PropertyTable {\n    private PropertyTable() {}\n\n");
+        s.append("    /** 展開の順（入れ子のショートハンドが先）。値は {@code putIfAbsent} で入るので、先に展開したものが勝つ。 */\n");
+        s.append("    static final List<String> EXPANSION_ORDER = List.of(");
+        appendStrings(s, PropertySpecs.EXPANSION_ORDER, "            ");
+        s.append(");\n\n");
+        s.append("    /** 登録の順（添字の順）のすべてのプロパティ。 */\n");
+        s.append("    static List<Property> properties() {\n");
+        s.append("        List<Property> p = new ArrayList<>(").append(specs.size()).append(");\n");
+        String section = null;
+        for (PropertySpec sp : specs) {
+            if (!sp.section.equals(section)) {
+                section = sp.section;
+                s.append("        // ---- ").append(section).append('\n');
+            }
+            s.append("        p.add(new Property(").append(literal(sp.name)).append(", ").append(literal(sp.initial)).append(", ")
+             .append(sp.inherited).append(", ValueType.").append(sp.type).append(", ").append(sp.animatable)
+             .append(", Invalidation.").append(sp.invalidation).append(",\n                ")
+             .append(sp.longhands.isEmpty() ? "List.of()" : "List.of(" + String.join(", ", sp.longhands.stream().map(RegistryGen::literal).toList()) + ")")
+             .append(", ").append(sp.expander == null ? "null" : sp.expander)
+             .append(", ").append(sp.engineEnum == null ? "null" : sp.engineEnum + ".class")
+             .append(", ").append(sp.opaque)
+             .append(", ").append(sp.validator == null ? "null" : sp.validator)
+             .append(", ").append(sp.normalizer == null ? "null" : sp.normalizer)
+             .append("));\n");
+        }
+        s.append("        return p;\n    }\n}\n");
+        return s.toString();
+    }
+
+    private static void appendStrings(StringBuilder s, List<String> values, String indent) {
+        int col = 120;
+        for (int i = 0; i < values.size(); i++) {
+            String v = literal(values.get(i)) + (i + 1 < values.size() ? "," : "");
+            if (col + v.length() + 1 > 120) {
+                s.append('\n').append(indent);
+                col = indent.length();
+            } else {
+                s.append(' ');
+                col++;
+            }
+            s.append(v);
+            col += v.length();
+        }
+    }
+
+    private static String names(List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("/**\n * CSS プロパティ名の定数（登録したすべてのプロパティ）。算出スタイルへの名前での読み取りはこの定数を経由する\n");
+        s.append(" * （綴り間違いが黙って無視される no-op にならない）。\n */\n");
+        s.append("public final class CssProperty {\n    private CssProperty() {}\n\n");
+        for (PropertySpec p : specs) {
+            s.append("    public static final String ").append(constant(p.name)).append(" = ").append(literal(p.name)).append(";\n");
+        }
+        return s.append("}\n").toString();
+    }
+
+    private static String indices(List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("/**\n * 各プロパティ名定数（{@code CssProperty.WIDTH} など）に対応する、{@link ComputedStyle} の固定の添字（登録の順の通し番号）。\n");
+        s.append(" * 算出スタイルの読み取りは、名前の文字列のハッシュ引きをせずに添字で配列を直接引くため、この定数を渡す\n");
+        s.append(" * （{@code style.get(CssPropertyIndex.WIDTH)}）。名前を実行時に決める読み取りだけが文字列の版を使う。\n */\n");
+        s.append("public final class CssPropertyIndex {\n    private CssPropertyIndex() {}\n\n");
+        int id = 0;
+        for (PropertySpec p : specs) {
+            s.append("    public static final int ").append(constant(p.name)).append(" = ").append(id++).append(";\n");
+        }
+        s.append("\n    /** 登録したプロパティの数。 */\n    public static final int COUNT = ").append(id).append(";\n");
+        return s.append("}\n").toString();
+    }
+}

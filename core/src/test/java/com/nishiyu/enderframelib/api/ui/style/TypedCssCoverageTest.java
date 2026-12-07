@@ -20,8 +20,8 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 型付きスタイルの生成物（{@code Keyword}・{@code CssProperties}。{@code scripts/GenTypedCss.java}）が {@code PropertyRegistry} と揃っていること。
- * 登録表にプロパティや列挙子を足して生成器を再実行し忘れると、ここで落ちる。
+ * 型付きスタイルの生成物（{@code Keyword}・{@code *Properties}。宣言の表 {@code PropertySpecs} からビルドが作る。M7-1）が {@code PropertyRegistry} と揃っていること。
+ * 生成器が関数や列挙子を落とすと、ここで落ちる（エンジンの列挙の定数はソースから読むので、読み誤りもここで分かる）。
  */
 class TypedCssCoverageTest {
 
@@ -51,7 +51,7 @@ class TypedCssCoverageTest {
                             && m.getReturnType() == Declaration.class);
             if (!found) missing.add(p.name());
         }
-        assertTrue(missing.isEmpty(), "関数の無いプロパティ（scripts/GenTypedCss.java を再実行）: " + missing);
+        assertTrue(missing.isEmpty(), "関数の無いプロパティ（生成器 core/src/cssgen の TypedApiGen）: " + missing);
     }
 
     @Test
@@ -65,7 +65,7 @@ class TypedCssCoverageTest {
             }
             List<String> actual = new ArrayList<>();
             for (Object c : api.getEnumConstants()) actual.add(((CssValue) c).css());
-            assertEquals(expected, actual, p.name() + " の列挙（scripts/GenTypedCss.java を再実行）");
+            assertEquals(expected, actual, p.name() + " の列挙（生成器 core/src/cssgen の TypedApiGen）");
             Method m = Css.class.getMethod(method(p.name()), api);
             assertEquals(Declaration.class, m.getReturnType(), p.name());
         }
@@ -108,17 +108,15 @@ class TypedCssCoverageTest {
         assertTrue(rejected.isEmpty(), "エンジンが受け付けない（算出値が違う）キーワード:\n  " + String.join("\n  ", rejected));
     }
 
+    /** 生成物（宣言の表からビルドが作る。M7-1）の行数は ArchitectureHealthTest#classLineCountsAreBounded が 1,000 行まで見る。 */
     @Test
-    void generatedSourcesStayUnderTheClassSizeRule() throws java.io.IOException {
-        Path dir = Path.of("core/src/main/java/com/nishiyu/enderframelib/api/ui/style");
+    void cssInheritsEveryGeneratedPropertyGroup() throws java.io.IOException {
+        Path dir = Path.of("core/build/generated/sources/css/java/main/com/nishiyu/enderframelib/api/ui/style");
         List<String> generated = new ArrayList<>();
         try (var files = Files.list(dir)) {
             for (Path src : files.toList()) {
                 List<String> lines = Files.readAllLines(src);
-                if (!lines.getFirst().startsWith("// 生成物")) continue;
-                generated.add(src.getFileName().toString());
-                int code = com.nishiyu.enderframelib.core.RatchetSupport.codeLines(src); // コメントと空行を除いた行
-                assertTrue(code <= 600, src.getFileName() + " は " + code + " 行");
+                if (lines.getFirst().startsWith("// 生成物")) generated.add(src.getFileName().toString());
             }
         }
         assertTrue(generated.contains("Keyword.java") && generated.contains("BoxProperties.java"), "生成物が見つからない: " + generated);

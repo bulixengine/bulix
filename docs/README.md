@@ -43,7 +43,7 @@ core-vulkan/  (:core-vulkan) Vulkan 1.1 の描画器（Java 25。Vulkan のロ�
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。Win32 の窓と WGL・動画と音の OS のデコーダ）
 mod/          (:mod)         NeoForge 1.21.1 の MOD（エンジンの利用者の 1 つ）。文書は mod/docs/
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
-scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenStyleGroups.java ほか）
+scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）
 gradle/                      wrapper と、モジュール間で共有する適用スクリプト
 build/repo/                  公開物の出力先（./gradlew :core:verifyPublishedModules ほか。追跡しない）
 ```

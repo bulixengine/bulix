@@ -1,0 +1,173 @@
+package com.nishiyu.enderframelib.cssgen;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * CSS プロパティ 1 つの宣言（M7-1。計画書 §1.3 決定 CQ）。{@link PropertySpecs} が並べ、{@link CssSourceGen} がここから
+ * 登録表・名前と添字の定数・型付きスタイル群・公開の型付き API を生成する。値はエンジンの型を参照しない（このソースの集合はエンジンより
+ * 先にコンパイルする）ので、エンジンの型・式は Java のソースの断片（文字列）で持ち、生成したソースのコンパイルが確かめる。
+ */
+final class PropertySpec {
+
+    /** 値の型（エンジンの {@code PropertyRegistry.ValueType} と同じ名前）。 */
+    enum ValueType { LENGTH, LENGTH_PERCENTAGE, NUMBER, INTEGER, COLOR, KEYWORD, TIME, STRING, LIST, OTHER }
+
+    /** 値が変わったときの無効化（{@code PropertyRegistry.Invalidation}）。 */
+    enum Invalidation { LAYOUT, PAINT }
+
+    /** 算出値を持つ型付きスタイル群（{@code Style} の欄 1 つ）。 */
+    enum Group {
+        INHERITED("InheritedStyle", "inherited"), BOX_GEOM("BoxGeomStyle", "box"), VISUAL("VisualStyle", "visual"),
+        FLEX_GRID("FlexGridStyle", "flexGrid"), TABLE("TableStyle", "table"), RARE("RareStyle", "rare"),
+        INHERITED_PAINT("InheritedPaintStyle", "inheritedPaint");
+
+        final String cls;
+        final String styleField;
+
+        Group(String cls, String styleField) {
+            this.cls = cls;
+            this.styleField = styleField;
+        }
+
+        boolean inheritable() {
+            return this == INHERITED || this == INHERITED_PAINT;
+        }
+    }
+
+    /** 公開の型付き API（{@code api.ui.style}）の関数の群（{@code Css} が継承する鎖の順）。 */
+    enum Api {
+        BOX("BoxProperties"), BORDER("BorderProperties"), VISUAL("VisualProperties"), FLEX_GRID("FlexGridProperties"),
+        TEXT("TextProperties"), OTHER("OtherProperties");
+
+        final String cls;
+
+        Api(String cls) {
+            this.cls = cls;
+        }
+    }
+
+    /** 群の中での持ち方。{@link #AUTO} は値の型から決める（長さ・数・色・キーワード・文字列）。 */
+    enum Storage { AUTO, TEXT, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
+
+    /** 公開 API の関数 1 つ（引数の並びと、{@code Declaration} へ渡す値の式）。 */
+    record ApiFn(String params, String valueExpr, boolean sides) {}
+
+    final String name;
+    String initial;
+    boolean inherited;
+    ValueType type;
+    boolean animatable;
+    Invalidation invalidation;
+    final List<String> longhands = new ArrayList<>();
+    /** ショートハンドの展開器（{@code Function<String, Map<String, String>>} の式）。null の展開しないショートハンドは文字列で持つ。 */
+    String expander;
+    /** キーワードだけを取るプロパティのエンジンの列挙（{@code core.css.model} からの名前。例 {@code CssKeywords.Clear}）。 */
+    String engineEnum;
+    /** 公開 API の列挙名と値（エンジンの列挙を持たないキーワードのプロパティ）。 */
+    String apiEnum;
+    List<String> apiKeywords;
+    /** 明示の公開 API の関数。空なら型から決める。 */
+    final List<ApiFn> apiFns = new ArrayList<>();
+    Group layoutGroup;
+    Api api;
+    Storage storage = Storage.AUTO;
+    /** 算出で長さとして解かない（文字列・名前・URL を持つ）。 */
+    boolean opaque;
+    /** 描画だけのプロパティだが、レイアウトが読む（レイアウトに効く群に置く）。 */
+    boolean readByLayout;
+    /** 解析のときの受理（{@code Predicate<String>} の式）と、受理した字句の正規化（{@code UnaryOperator<String>} の式）。 */
+    String validator;
+    String normalizer;
+    /** 定義した節（生成物の注釈に出す）。 */
+    final String section;
+
+    PropertySpec(String name, String section) {
+        this.name = name;
+        this.section = section;
+    }
+
+    boolean isShorthand() {
+        return !longhands.isEmpty();
+    }
+
+    /** 型付きの群に値を持つか（展開されて消えるショートハンドは持たない。展開器の無いショートハンドは文字列で持つ）。 */
+    boolean hasGroupField() {
+        return !isShorthand() || expander == null;
+    }
+
+    boolean paintOnly() {
+        return invalidation == Invalidation.PAINT;
+    }
+
+    /**
+     * 算出値を持つ群。描画だけの値は描画の群へ（継承するものは {@code InheritedPaintStyle}）、継承する値は {@code InheritedStyle}、
+     * 残りは節で決めたレイアウトの群。描画だけの変化はレイアウトの群の参照を変えないので、前回のレイアウトの入力の木をそのまま使える。
+     */
+    Group group() {
+        if (paintOnly() && !readByLayout) return inherited ? Group.INHERITED_PAINT : Group.VISUAL;
+        if (inherited) return Group.INHERITED;
+        if (layoutGroup == null) throw new IllegalStateException(name + ": レイアウトの群が決まっていない");
+        return layoutGroup;
+    }
+
+    // ---- 宣言の修飾（PropertySpecs の連鎖で使う）
+
+    PropertySpec inherited() {
+        inherited = true;
+        return this;
+    }
+
+    PropertySpec animatable() {
+        animatable = true;
+        return this;
+    }
+
+    PropertySpec group(Group g) {
+        layoutGroup = g;
+        return this;
+    }
+
+    PropertySpec api(Api a) {
+        api = a;
+        return this;
+    }
+
+    PropertySpec apiFn(String params, String valueExpr) {
+        apiFns.add(new ApiFn(params, valueExpr, false));
+        return this;
+    }
+
+    /** 1〜4 個の辺の値を取る関数（{@code CssValues.sides}）。 */
+    PropertySpec apiSides(String type) {
+        apiFns.add(new ApiFn(type, null, true));
+        return this;
+    }
+
+    PropertySpec apiKeywords(String enumName, String... values) {
+        apiEnum = enumName;
+        apiKeywords = List.of(values);
+        return this;
+    }
+
+    PropertySpec stored(Storage s) {
+        storage = s;
+        return this;
+    }
+
+    PropertySpec opaque() {
+        opaque = true;
+        return this;
+    }
+
+    PropertySpec readByLayout() {
+        readByLayout = true;
+        return this;
+    }
+
+    PropertySpec validator(String predicate, String normalize) {
+        validator = predicate;
+        normalizer = normalize;
+        return this;
+    }
+}

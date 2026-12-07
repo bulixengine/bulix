@@ -9,8 +9,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * M1: {@code PropertyRegistry} の全プロパティが、型付き 6 群のどれか 1 つだけに所属すること
- * （足し忘れ・二重所属は、{@code scripts/GenStyleGroups.java} の再実行忘れとしてここで落ちる）。
+ * M1: {@code PropertyRegistry} の全プロパティが、型付き 7 群のどれか 1 つだけに所属すること（群は宣言の表から生成する。M7-1。
+ * 生成器が群の決め方を誤れば、足し忘れ・二重所属としてここで落ちる）。生成物の行数は {@code ArchitectureHealthTest} が見る。
  */
 class StyleGroupCoverageTest {
 
@@ -63,14 +63,6 @@ class StyleGroupCoverageTest {
                 assertFalse(PropertyRegistry.isInherited(ComputedStyle.CssPropertyId.name(id)),
                         ComputedStyle.CssPropertyId.name(id) + " は継承するのに " + g.getSimpleName() + " にある");
             }
-        }
-    }
-
-    @Test
-    void generatedGroupsStayUnderTheClassSizeRule() throws java.io.IOException {
-        for (Class<?> g : GROUPS) {
-            java.nio.file.Path src = java.nio.file.Path.of("core/src/main/java/com/nishiyu/enderframelib/core/css", g.getSimpleName() + ".java");
-            assertTrue(com.nishiyu.enderframelib.core.RatchetSupport.codeLines(src) <= 600, g.getSimpleName()); // コメントと空行を除いた行
         }
     }
 }
