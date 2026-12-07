@@ -37,6 +37,8 @@ final class LayerComposite {
         boolean normal;
         Clip clip;
         boolean clipped;
+        /** クリップの被覆率が 1 の画素の範囲 {@code [cx0, cx1) × [cy0, cy1)}（画素の中心がクリップの内側の矩形に入る。被覆率を求めない。M3g-8）。 */
+        int cx0, cy0, cx1, cy1;
         /** 重ねる画面の範囲 {@code [x0, x1) × [y0, y1)}。 */
         int x0, y0, x1, y1;
 
@@ -63,6 +65,12 @@ final class LayerComposite {
             normal = blend == null || blend == BlendMode.NORMAL;
             this.clip = clip;
             clipped = clip != null && !clip.parts().isEmpty();
+            // 画素 x の被覆率は中心 x + 0.5 が内側の矩形 [ix0, ix1] に入れば 1（Clip#coverage の初めの判定と同じ）
+            boolean inside = clipped && clip.ix0() <= clip.ix1() && clip.iy0() <= clip.iy1();
+            cx0 = inside ? (int) Math.max(Integer.MIN_VALUE + 1, Math.ceil(clip.ix0() - 0.5)) : 0;
+            cx1 = inside ? (int) Math.min(Integer.MAX_VALUE - 1, Math.floor(clip.ix1() - 0.5)) + 1 : 0;
+            cy0 = inside ? (int) Math.max(Integer.MIN_VALUE + 1, Math.ceil(clip.iy0() - 0.5)) : 0;
+            cy1 = inside ? (int) Math.min(Integer.MAX_VALUE - 1, Math.floor(clip.iy1() - 0.5)) + 1 : 0;
             x0 = bounds[0];
             y0 = bounds[1];
             x1 = bounds[2];
@@ -263,9 +271,9 @@ final class LayerComposite {
         return Math.min(n, Math.floorDiv(s - lo, -ds) + 1);
     }
 
-    /** 1 画素を不透明度とクリップの被覆率を掛けて作業用のタイルへ重ねる。 */
+    /** 1 画素を不透明度とクリップの被覆率を掛けて作業用のタイルへ重ねる（被覆率が 1 の範囲はクリップの無い層と同じ式）。 */
     private static void put(Plane p, int[] s, int o, int c, int x, int y) {
-        if (p.clipped) {
+        if (p.clipped && (x < p.cx0 || x >= p.cx1 || y < p.cy0 || y >= p.cy1)) {
             float k = p.opacity * p.clip.coverage(x + 0.5, y + 0.5);
             if (k <= 0f) return;
             if (k < 1f) c = SoftShapes.scalePremul(c, k);

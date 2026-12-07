@@ -45,7 +45,7 @@ class CpuRasterTest {
         assertNull(r.dirtyBounds(), "層の中は層のぶんだけを追う");
         r.dirty().add(10, 10, 12, 12);
         CpuRaster.Layer l = r.popLayer();
-        r.closeCpuLayer(l, null, r.hasCpuLayer());
+        r.closeCpuLayer(l, null, r.hasCpuLayer(), null);
         assertSame(r.root(), r.target());
         assertArrayEquals(new int[]{1, 2, 12, 12}, r.dirtyBounds(), "親の範囲に層の範囲が足される");
     }
@@ -71,7 +71,7 @@ class CpuRasterTest {
             }
             r.dirty().add(x0, y0, x1, y1);
             CpuRaster.Layer l = r.popLayer();
-            r.closeCpuLayer(l, null, false);
+            r.closeCpuLayer(l, null, false, null);
 
             int[] got = r.root().pixels();
             for (int i = 0; i < got.length; i++) {
@@ -93,7 +93,7 @@ class CpuRasterTest {
         java.util.Arrays.fill(r.root().pixels(), 0x80402010);
         r.pushCpuLayer(group("g", 0.5f, null));
         CpuRaster.Layer l = r.popLayer();
-        r.closeCpuLayer(l, null, false);
+        r.closeCpuLayer(l, null, false, null);
         for (int v : r.root().pixels()) assertEquals(0x80402010, v);
         assertNull(r.dirtyBounds());
     }
@@ -107,7 +107,7 @@ class CpuRasterTest {
         r.target().pixels()[3] = 0xFF000000;
         r.dirty().add(3, 0, 4, 1);
         CpuRaster.Layer m = r.popLayer();
-        r.closeCpuLayer(m, null, true);
+        r.closeCpuLayer(m, null, true, null);
         CpuRaster.Layer owner = r.top();
         assertNotNull(owner.maskPixmap, "描かれたマスクは中身の層に預ける");
         assertArrayEquals(new int[]{3, 0, 4, 1}, owner.maskRegion);
@@ -118,7 +118,7 @@ class CpuRasterTest {
         r2.pushCpuLayer(group("owner", 1f, null));
         r2.pushCpuLayer(group("m", 1f, "owner"));
         CpuRaster.Layer m2 = r2.popLayer();
-        r2.closeCpuLayer(m2, null, true);
+        r2.closeCpuLayer(m2, null, true, null);
         assertNull(r2.top().maskPixmap);
     }
 

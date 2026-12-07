@@ -193,13 +193,13 @@ class RetainedPixelsTest {
     }
 
     /**
-     * 持っている画素のバイト（決定 CK ④）: 層割りが採った層を描いても、段・作業用・層の画素の合計は上限に収まる（段を画面の大きさで、層を包含矩形で
-     * 数えて採るので、実際はそれより小さい）。
+     * 持っている画素のバイト（決定 CK ④）: 層割りが採った層を描いても、段・作業用・層の画素の合計は上限に収まる（段を層の画面の大きさで、層を窓で
+     * 切った包含矩形で、上から見積もって採るので、実際はそれより小さい）。
      */
     @Test
     void heldPixelsStayWithinTheBudget() {
         StringBuilder sb = new StringBuilder("<style>body{margin:0;background:#fff}@keyframes spin{to{transform:rotate(360deg)}}"
-                + ".b{position:absolute;width:300px;height:300px;background:#36c;filter:blur(4px);animation:spin 2s linear infinite}</style>");
+                + ".b{position:absolute;width:900px;height:800px;background:#36c;filter:blur(4px);animation:spin 2s linear infinite}</style>");
         for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 250).append("px;top:").append(i / 6 * 220).append("px'></div>");
         int bw = 1600, bh = 1200;
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false);

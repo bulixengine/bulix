@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 層割り（M3g-1。計画書 §1.20 決定 CI〜CL・§3.5d）: 保つ層は {@code transform}・{@code opacity} を動かしている補間の節だけで、値で決まる
- * （描画器は「使い回せるか」を調べない）。補間が終われば層を出る・グループの効果の内側・入れ子の内側・自分の切り抜きは保たない・
+ * （描画器は「使い回せるか」を調べない）。補間が終われば層を出る・入れ子の内側・自分の切り抜きは保たない・グループの効果の内側は
+ * グループの層へ写す層として保つ（M3g-8）・
  * {@code backdrop-filter} のあるシーンは保たない・数に上限・動いている組が同じなら同じ実体・シーンを作り直しても形は値で等しい。
  */
 class LayerizationTest {
@@ -73,18 +74,23 @@ class LayerizationTest {
     }
 
     /**
-     * 変形・不透明度を動かす節だけを保ち、色だけの補間・グループの効果の内側（混ぜる子孫を囲う文脈を含む）・入れ子の内側・自分の切り抜き・
-     * スクロールコンテナを含む部分木は保たない。自分の効果は層が包む。
+     * 変形・不透明度を動かす節だけを保ち、色だけの補間・入れ子の内側・自分の切り抜き・スクロールコンテナを含む部分木は保たない。自分の効果は層が
+     * 包む。グループの効果（不透明度・フィルター・混ぜる子孫を囲う文脈）の内側の層は、グループの層へ写す層として保つ（M3g-8。
+     * {@link Layerization#nested}。以前は保たなかった）。
      */
     @Test
-    void keepsOnlyTransformAndOpacityMoversOutsideGroupEffects() {
+    void keepsTransformAndOpacityMoversAndMarksThoseInsideGroupEffects() {
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         try (StandaloneHost v = host(DOC, clock)) {
             Layerization l = layersAt(v, clock, 1_100L);
             List<String> kept = ids(v, l);
-            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer")), "保つ層: " + kept);
-            for (String no : List.of("hue", "still", "inDim", "inBlur", "inner", "clipped", "dim", "blur", "inIso", "scroller")) {
+            assertTrue(kept.containsAll(List.of("spin", "grow", "fade", "once", "outer", "inDim", "inBlur", "inIso")), "保つ層: " + kept);
+            for (String no : List.of("hue", "still", "inner", "clipped", "dim", "blur", "scroller")) {
                 assertTrue(!kept.contains(no), no + " は保たない: " + kept);
+            }
+            for (String id : kept) {
+                boolean inside = List.of("inDim", "inBlur", "inIso").contains(id);
+                assertEquals(inside, l.nested(indexOf(v, l, id)), id + " がグループの効果の内側か");
             }
             assertEquals(1.35f, l.scale(indexOf(v, l, "grow")), 1e-6f, "拡大の補間は最大の倍率で画素にする");
             assertEquals(1f, l.scale(indexOf(v, l, "spin")), 1e-6f);

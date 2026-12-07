@@ -250,8 +250,10 @@ final class CpuRaster {
      * @param rootSink 根の GPU 描画先（なければ null）。GPU の層が足りず CPU の層に落ちたとき、背景（混合・
      *                 backdrop-filter が読む絵）は GPU 側にあるので、これを読み戻して CPU で混ぜ、結果を書き戻す
      * @param cpuLayer 外した後にも CPU の層が残っているか（{@link #hasCpuLayer}）
+     * @param clamp    親へ重ねる範囲 {@code {x0, y0, x1, y1}}（差分描画の描き直す範囲。null なら層の描いた範囲の全部。M3g-8: フィルターの層は
+     *                 範囲の外の中身も描いてぼかすので、範囲の外へは重ねない）
      */
-    void closeCpuLayer(Layer l, GpuSink rootSink, boolean cpuLayer) {
+    void closeCpuLayer(Layer l, GpuSink rootSink, boolean cpuLayer, int[] clamp) {
         Layer owner = l.isMask() ? layers.get(layers.size() - 1) : null;
         Pixmap parent = root();
         for (int i = layers.size() - 1; i >= 0; i--) {
@@ -318,6 +320,11 @@ final class CpuRaster {
         }
         int[] src = l.pixmap.pixels(), dst = parent.pixels();
         BlendMode blend = spec != null ? spec.blend() : BlendMode.NORMAL;
+        int[] drawn = region;
+        if (any && clamp != null) {
+            region = new int[]{Math.max(region[0], clamp[0]), Math.max(region[1], clamp[1]), Math.min(region[2], clamp[2]), Math.min(region[3], clamp[3])};
+            if (region[2] <= region[0] || region[3] <= region[1]) any = false;
+        }
         if (any) {
             probe.layer(RasterProbe.Layer.COMPOSITE, region);
             final float groupOpacity = l.group.opacity();
@@ -337,8 +344,18 @@ final class CpuRaster {
             });
             grow(viaGpu ? gpuArea : null, region);
         }
+        if (drawn != region) { // 範囲の外の描いた画素も消して返す（作業用の画素は透明で借りる）
+            for (int y = Math.max(0, drawn[1]), ye = Math.min(h, drawn[3]); y < ye; y++) {
+                java.util.Arrays.fill(src, y * w + Math.max(0, drawn[0]), y * w + Math.min(w, drawn[2]), 0);
+            }
+        }
         if (viaGpu && gpuArea[2] > gpuArea[0] && gpuArea[3] > gpuArea[1]) rootSink.overwriteTarget(parent, gpuArea);
         pool.give(l.pixmap);
+    }
+
+    /** 今の描く先（一番内側の CPU の層か根）へ、描き命令を通さずに画素を書いた範囲を、汚れ範囲に足す（保つ層を写した所。M3g-8）。 */
+    void touched(int x0, int y0, int x1, int y1) {
+        dirty.add(x0, y0, x1, y1);
     }
 
     /** {@code into} （null なら CPU の汚れ範囲）を {@code r} の分だけ広げる。 */
