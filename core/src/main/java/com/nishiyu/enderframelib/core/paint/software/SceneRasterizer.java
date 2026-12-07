@@ -314,7 +314,7 @@ public final class SceneRasterizer {
         @Override public float[] repaintBounds() { return retained.active() ? retained.repaintBounds() : SceneRasterizer.this.repaintBounds(); }
         @Override public Layerization retain(TransformTree t, long now) { return over == null ? retained.afford(t.layers().at(now)) : Layerization.NONE; } // GPU は後の段
         @Override public int[] compositeSize() { return retained.compositeSize(); }
-        @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h) { retained.layer(i, a, d, local, w, h); }
+        @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }

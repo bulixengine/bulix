@@ -5,62 +5,70 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import java.util.Arrays;
 
 /**
- * 保つ層の段の画素（M3g-4 ①③。計画書 §1.20 決定 CI〜CK・§3.5d）: 段（保つ層の間の描画順の区間。画面の座標）ごとに、描いた範囲の大きさの
- * 画素だけを持つ。段へは画面の大きさの作業用の画素（{@link #work}。1 枚を全ての段で使い、作業用のプールは画面と分け合う）に描き、段を出るときに
- * 描いた範囲を段の画素へ移して作業用の画素を透明へ戻す（{@link #close}）。
+ * 保つ層の段の画素（M3g-5 ①②。計画書 §1.20 決定 CI〜CM・§3.5d）: 段（保つ層の間の描画順の区間。画面の座標）ごとに、疎なタイルの面
+ * {@link TileSurface} を持つ。段へは画面の画素（{@link #work}）の描き直すタイルへ描き、段を出るときに描いたタイルを面へ詰めて透明へ戻す
+ * （{@link #close}）。画面の描き直すタイルは走査の後に段と層を重ね直す範囲の中なので、走査の間は作業用の画素に使える（フレームの頭で透明にする。
+ * 以前は画面と同じ大きさの作業用の画素をもう 1 枚持った）。
  *
- * <p>段の画素の範囲は描いた範囲の和で、全面を描くフレームで描いた範囲に縮める。差分のフレームは、描き直す範囲のタイルを段の画素から消し
- * （{@link #begin}）、作業用の画素の不透明でない画素だけを移す（描き直す範囲の外の作業用の画素は透明なので、範囲の外の段の画素は前のまま）。
- * 画素の器は範囲より大きくてよい（面積は範囲の {@link #SLACK} 倍まで。範囲は器の左上から置く）。全面のフレームの頭で全ての段の器を
- * 空きの列へ戻し、段は描いた範囲に合う器を空きの列から選ぶ（層割りが変わると段の番号がずれるので、番号ごとには使い回せない）。差分の
- * フレームで範囲が広がった段の前の器も空きの列へ戻す。空きの列はフレームの終わりに画面 1 枚分のバイトまで減らして持ち越す（ホバーの往復で
- * 全面のフレームが続いても器を作り直さない）。</p>
- * 以前は段ごとに画面の大きさの画素と作業用のプールを持った（900×600 の animation_test で段 16 枚 33 MB。描いた範囲は 5.0 MB）。</p>
+ * <p><b>タイルで併合する</b>（Layer Squashing。決定 CM ②）: 段 {@code e} のタイルは、その下の保つ層の動く範囲（{@link #envelope}。補間の全部の
+ * 時刻の画面の範囲を覆う値）がどれもタイルに掛からなければ、掛かる層の直上の段（無ければ最初の段）のタイルへ src-over で重ねて持つ。重ねる順は
+ * 描く順のままで、間の層はそのタイルに画素を置かないので、重ねた絵は分けて持った絵と同じ（丸めの差を除く）。止まった中身はほとんど 1 つの段に
+ * 集まり、同じタイルを段ごとに持たない。動く範囲が前のフレームと違えば、保つ層の描画器が全面で描き直す。</p>
+ *
+ * <p>差分のフレームは、描き直す範囲のタイルを全ての段から消し（{@link #begin}）、作業用の画素の同じタイルだけを詰める（範囲はタイルの境界まで
+ * 広げた外接矩形なので、範囲の中のタイルは全部を描き直している）。全面のフレームは全てのタイルを消して描いたタイルを詰める。</p>
+ *
+ * <p>以前は段ごとに描いた範囲の大きさの 1 枚の画素（器）を持ち、空きの器を使い回した（900×600 の animation_test で段 25 枚 7.4 MB）。</p>
  *
  * <p>描画は 1 スレッドで、スレッドセーフではない。</p>
  */
 final class RetainedSegments {
     private final int w, h;
-    /** 段へ描く作業用の画素（画面の大きさ。段の間は全面が透明で、描いた範囲は空）。 */
+    /** 段へ描く画素（画面。走査の間、描き直すタイルは段の間で透明で、描いた範囲は空）。 */
     final CpuRaster work;
-    /** 器の面積の上限（範囲の面積の倍数）。 */
-    static final int SLACK = 2;
-    /** 段ごとの画素の器（無ければ null）と、その画面の座標の範囲 {@code [x0, x1) × [y0, y1)}（器の左上から置く。空なら null）。 */
-    private Pixmap[] px = new Pixmap[4];
-    private int[][] at = new int[4][];
-    /** 空きの器（段に付いていない画素。{@link #freeCount} 個）。 */
-    private Pixmap[] free = new Pixmap[8];
-    private int freeCount;
+    private final TileSurface.Pool pool;
+    private TileSurface[] segs = new TileSurface[4];
     private int count;
+    /** 描く順の位置 {@code m} の保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。null ならどこにも掛からない）。 */
+    private int[][] envelopes = new int[4][];
     /** 作業用の画素に描いている段（無ければ -1）。 */
     private int open = -1;
-    /** このフレームは全面を描く（段の範囲を描いた範囲から数え直す）。 */
+    /** このフレームは全面を描く。差分なら描き直す範囲（{@link #begin} で受け取る）。 */
     private boolean full;
+    private DamageRegion damage;
+    /** 併合を止める（比較の基準。{@code SoftwareRenderBackend#squash}）。 */
+    boolean squash = true;
 
-    RetainedSegments(int w, int h, PixmapPool pool, FilterScratch fx) {
-        this.w = w;
-        this.h = h;
-        this.work = new CpuRaster(w, h, pool, fx);
+    RetainedSegments(CpuRaster screen, TileSurface.Pool tiles) {
+        this.w = screen.width();
+        this.h = screen.height();
+        this.work = screen;
+        this.pool = tiles;
     }
 
     /**
-     * フレームの頭（走査の前）: 全面なら全ての段の範囲を空にし（画素は次に描いた範囲が同じ大きさなら使い回す）、差分なら描き直す範囲
-     * {@code damage}（画面の座標のタイル）を段の画素から消す。
+     * フレームの頭（走査の前）: 全面なら全ての段のタイルを消して画面を透明にし、差分なら描き直す範囲 {@code damage}（画面の座標のタイル）を全ての
+     * 段と画面から消す。
      */
     void begin(boolean full, DamageRegion damage) {
         this.full = full;
-        // 前の走査が並びの変化で段を閉じずに終わった（同じフレームを全面で描き直す）: 作業用の画素に描いた分を捨てる
-        if (open >= 0 && work.isRootAllocated()) work.clearDirty();
+        this.damage = damage;
+        // 前の走査が並びの変化で段を閉じずに終わった（同じフレームを全面で描き直す）: 描いた分を捨てる
+        if (open >= 0) work.clearDirty();
         open = -1;
+        work.dirty().reset();
+        if (full) work.clearAll(0);
+        else if (!damage.isEmpty()) work.clearTiles(damage, 0);
         for (int e = 0; e < count; e++) {
-            int[] b = at[e];
-            if (px[e] == null || b == null) continue;
-            if (full) {
-                release(e);
-            } else if (!damage.isEmpty() && damage.intersects(b[0], b[1], b[2], b[3])) {
-                clearTiles(px[e], b, damage);
-            }
+            if (full) segs[e].clearAll();
+            else segs[e].clearTiles(damage);
         }
+    }
+
+    /** 描く順の位置 {@code m} の保つ層の動く範囲（画面の画素。null ならどこにも掛からない）。段を閉じる前に知らせる。 */
+    void envelope(int m, int[] env) {
+        if (m >= envelopes.length) envelopes = Arrays.copyOf(envelopes, Math.max(m + 1, envelopes.length * 2));
+        envelopes[m] = env;
     }
 
     /** 段 {@code e} へ描き始める（前に描いていた段があれば閉じる）。描く先は {@link #work}。 */
@@ -68,18 +76,15 @@ final class RetainedSegments {
         if (open == e) return work;
         close();
         while (count <= e) {
-            if (count == px.length) {
-                px = Arrays.copyOf(px, count * 2);
-                at = Arrays.copyOf(at, count * 2);
-            }
-            px[count] = null;
-            at[count++] = null;
+            if (count == segs.length) segs = Arrays.copyOf(segs, count * 2);
+            if (segs[count] == null) segs[count] = new TileSurface(w, h, pool);
+            count++;
         }
         open = e;
         return work;
     }
 
-    /** 描いている段を閉じる: 作業用の画素に描いた範囲を段の画素へ移し（範囲が広がれば画素を作り直す）、作業用の画素を透明へ戻す。 */
+    /** 描いている段を閉じる: 作業用の画素に描いたタイルを段の面へ詰め（動く範囲の掛からないタイルは下の段へ重ね）、作業用の画素を透明へ戻す。 */
     void close() {
         int e = open;
         open = -1;
@@ -88,155 +93,88 @@ final class RetainedSegments {
         if (d == null) return;
         int x0 = Math.max(0, d[0]), y0 = Math.max(0, d[1]), x1 = Math.min(w, d[2]), y1 = Math.min(h, d[3]);
         if (x1 > x0 && y1 > y0) {
-            int[] b = at[e];
-            boolean empty = px[e] == null || b == null;
-            int nx0 = empty ? x0 : Math.min(x0, b[0]), ny0 = empty ? y0 : Math.min(y0, b[1]);
-            int nx1 = empty ? x1 : Math.max(x1, b[2]), ny1 = empty ? y1 : Math.max(y1, b[3]);
-            if (empty || nx0 < b[0] || ny0 < b[1] || nx1 > b[2] || ny1 > b[3]) grow(e, nx0, ny0, nx1, ny1, empty);
-            moveIn(px[e], at[e], work.root(), x0, y0, x1, y1);
+            int[] src = work.root().pixels();
+            for (int ty = y0 >> TileSurface.SHIFT, tye = (y1 - 1) >> TileSurface.SHIFT; ty <= tye; ty++) {
+                for (int tx = x0 >> TileSurface.SHIFT, txe = (x1 - 1) >> TileSurface.SHIFT; tx <= txe; tx++) {
+                    if (!full && !damage.isTileDirty(tx, ty)) continue; // 範囲の外は描いていない（前のまま）
+                    int j = squash ? lowest(e, tx, ty) : e;
+                    if (j == e) segs[e].put(tx, ty, src, w);
+                    else segs[j].over(tx, ty, src, w);
+                }
+            }
         }
         work.clearDirty();
     }
 
+    /** 段 {@code e} のタイル {@code (tx, ty)} を持つ段: 下の保つ層の動く範囲がタイルに掛からない間、下の段へ下りる。 */
+    private int lowest(int e, int tx, int ty) {
+        int ax0 = tx << TileSurface.SHIFT, ay0 = ty << TileSurface.SHIFT, ax1 = ax0 + TileSurface.SIZE, ay1 = ay0 + TileSurface.SIZE;
+        int j = e;
+        while (j > 0) {
+            int[] b = envelopes[j - 1];
+            if (b != null && b[2] > ax0 && b[0] < ax1 && b[3] > ay0 && b[1] < ay1) break;
+            j--;
+        }
+        return j;
+    }
+
     /**
-     * 描き終えたフレームの終わり: 段の数を {@code n} に縮め（使わなくなった段の画素を放す）、全面のフレームで何も描かなかった段の画素も放す。
+     * 重ねた後: 層の動く範囲 {@code moving} が掛からないタイルを全ての段から放す（画面がそのタイルの絵を持つ。描き直すまで重ね直さない）。
+     * {@code damage} が null なら全てのタイル、そうでなければこのフレームに描き直したタイルだけを見る（他は前のフレームで放してある）。
      */
+    void dropStill(DamageRegion moving, DamageRegion damage) {
+        if (damage != null && damage.isEmpty()) return;
+        int cols = (w + TileSurface.SIZE - 1) >> TileSurface.SHIFT, rows = (h + TileSurface.SIZE - 1) >> TileSurface.SHIFT;
+        int tx0 = damage != null ? damage.x0() >> TileSurface.SHIFT : 0, ty0 = damage != null ? damage.y0() >> TileSurface.SHIFT : 0;
+        int tx1 = damage != null ? (damage.x1() - 1) >> TileSurface.SHIFT : cols - 1, ty1 = damage != null ? (damage.y1() - 1) >> TileSurface.SHIFT : rows - 1;
+        for (int ty = ty0; ty <= ty1; ty++) {
+            for (int tx = tx0; tx <= tx1; tx++) {
+                if (moving.isTileDirty(tx, ty) || (damage != null && !damage.isTileDirty(tx, ty))) continue;
+                for (int e = 0; e < count; e++) segs[e].clearTile(tx, ty);
+            }
+        }
+    }
+
+    /** 描き終えたフレームの終わり: 段の数を {@code n} に縮める（使わなくなった段のタイルを空きへ返す）。 */
     void finish(int n) {
         close();
         trim(n);
-        for (int e = 0; e < count; e++) if (at[e] == null) release(e);
-        // 空きの器は画面 1 枚分のバイトまで持ち越す（大きいものから放す）
-        long cap = 4L * w * h, sum = 0;
-        for (int i = 0; i < freeCount; i++) sum += area(free[i]);
-        while (sum * 4 > cap && freeCount > 0) {
-            int big = 0;
-            for (int i = 1; i < freeCount; i++) if (area(free[i]) > area(free[big])) big = i;
-            sum -= area(free[big]);
-            free[big] = free[--freeCount];
-            free[freeCount] = null;
-        }
     }
 
     private void trim(int n) {
-        for (int e = n; e < count; e++) release(e);
+        for (int e = n; e < count; e++) segs[e].clearAll();
         count = Math.min(count, n);
     }
 
-    /** 段 {@code e} の器を空きの列へ戻し、範囲を空にする。 */
-    private void release(int e) {
-        if (px[e] != null) {
-            if (freeCount == free.length) free = Arrays.copyOf(free, freeCount * 2);
-            free[freeCount++] = px[e];
-        }
-        px[e] = null;
-        at[e] = null;
-    }
-
-    /** 空きの列から {@code nw × nh} を置ける最も小さな器（面積が {@link #SLACK} 倍まで）を取り出して透明にする。無ければ新しく作る。 */
-    private Pixmap take(int nw, int nh) {
-        long need = (long) nw * nh;
-        int best = -1;
-        for (int i = 0; i < freeCount; i++) {
-            Pixmap f = free[i];
-            if (f.width() < nw || f.height() < nh || area(f) > SLACK * need) continue;
-            if (best < 0 || area(f) < area(free[best])) best = i;
-        }
-        if (best < 0) return new Pixmap(nw, nh);
-        Pixmap f = free[best];
-        free[best] = free[--freeCount];
-        free[freeCount] = null;
-        Arrays.fill(f.pixels(), 0);
-        return f;
-    }
-
-    private static long area(Pixmap p) { return (long) p.width() * p.height(); }
-
-    /** 描き終えなかったフレームの後: 作業用の画素を全面で透明へ戻す（段の画素は次のフレームが全面で描き直す）。 */
+    /** 描き終えなかったフレームの後（段と画面は次のフレームが全面で描き直す）。 */
     void abandon() {
         open = -1;
-        if (work.isRootAllocated()) Arrays.fill(work.root().pixels(), 0);
         work.dirty().reset();
     }
 
     /** 全て放す（層を保たなくなった）。 */
     void drop() {
         trim(0);
-        Arrays.fill(free, 0, freeCount, null);
-        freeCount = 0;
+        Arrays.fill(segs, null);
+        Arrays.fill(envelopes, null);
         open = -1;
     }
 
-    /** 段 {@code e} の画素を、画面の画素 {@code dst} の矩形 {@code [x0, x1) × [y0, y1)} へ src-over で重ねる（段が無いか描いていなければ何もしない）。 */
+    /** 段 {@code e} の画素を、画面の画素 {@code dst} の矩形 {@code [x0, x1) × [y0, y1)} へ src-over で重ねる（段が無ければ何もしない）。 */
     void composite(int e, Pixmap dst, int x0, int y0, int x1, int y1) {
-        if (e >= count || px[e] == null || at[e] == null) return;
-        int[] b = at[e];
-        LayerComposite.segment(px[e], b[0], b[1], dst, Math.max(x0, b[0]), Math.max(y0, b[1]), Math.min(x1, b[2]), Math.min(y1, b[3]));
+        if (e < count) segs[e].composite(dst, x0, y0, x1, y1);
     }
 
-    /** 持っている画素のバイト（段の画素・空きの器・作業用の画素。作業用のプールは画面と分け合うので数えない）。 */
+    /** 持っている画素のバイト（段のタイル。描く先は画面、空きのタイルは保つ層と分け合うので数えない）。 */
     long bytes() {
-        long n = work.isRootAllocated() ? 4L * w * h : 0L;
-        for (int e = 0; e < count; e++) if (px[e] != null) n += 4L * area(px[e]);
-        for (int i = 0; i < freeCount; i++) n += 4L * area(free[i]);
+        long n = 0L;
+        for (int e = 0; e < count; e++) n += segs[e].bytes();
         return n;
     }
 
     /** 段の数（試験と計測）。 */
     int count() { return count; }
 
-    /** 段 {@code e} の画素の画面の範囲（無ければ null。試験と計測）。 */
-    int[] bounds(int e) { return e < count && px[e] != null && at[e] != null ? at[e].clone() : null; }
-
-    // ---- 画素 ----
-
-    /** 段 {@code e} の画素を範囲 {@code [x0, x1) × [y0, y1)} にする。前の範囲の画素は（{@code empty} でなければ）新しい器の同じ位置へ写す。 */
-    private void grow(int e, int x0, int y0, int x1, int y1, boolean empty) {
-        int nw = x1 - x0, nh = y1 - y0;
-        Pixmap old = px[e];
-        int[] ob = at[e];
-        if (empty) release(e);
-        Pixmap next = take(nw, nh);
-        if (!empty) {
-            int[] s = old.pixels(), d = next.pixels();
-            int ow = old.width(), dw = next.width(), bw = ob[2] - ob[0];
-            for (int y = ob[1]; y < ob[3]; y++) {
-                System.arraycopy(s, (y - ob[1]) * ow, d, (y - y0) * dw + (ob[0] - x0), bw);
-            }
-            release(e);
-        }
-        px[e] = next;
-        at[e] = new int[]{x0, y0, x1, y1};
-    }
-
-    /** 作業用の画素 {@code src}（画面の大きさ）の矩形のうち透明でない画素を、段の画素 {@code dst}（範囲 {@code b}）の同じ位置へ写す。 */
-    private void moveIn(Pixmap dst, int[] b, Pixmap src, int x0, int y0, int x1, int y1) {
-        int[] s = src.pixels(), d = dst.pixels();
-        int dw = dst.width(), bx = b[0], by = b[1];
-        Rows.forEach(y0, y1, (long) (x1 - x0) * (y1 - y0), (ya, yb) -> {
-            for (int y = ya; y < yb; y++) {
-                int so = y * w, dov = (y - by) * dw - bx;
-                for (int x = x0; x < x1; x++) {
-                    int c = s[so + x];
-                    if (c != 0) d[dov + x] = c;
-                }
-            }
-        });
-    }
-
-    /** 段の画素 {@code pm}（範囲 {@code b}）のうち、描き直す範囲 {@code damage} のタイルと重なる所を透明にする。 */
-    private static void clearTiles(Pixmap pm, int[] b, DamageRegion damage) {
-        int[] p = pm.pixels();
-        int pw = pm.width();
-        int t = DamageRegion.TILE;
-        int tx0 = Math.max(0, b[0] / t), ty0 = Math.max(0, b[1] / t);
-        int tx1 = Math.min(damage.tilesX() - 1, (b[2] - 1) / t), ty1 = Math.min(damage.tilesY() - 1, (b[3] - 1) / t);
-        for (int ty = ty0; ty <= ty1; ty++) {
-            for (int tx = tx0; tx <= tx1; tx++) {
-                if (!damage.isTileDirty(tx, ty)) continue;
-                int ax0 = Math.max(b[0], tx * t), ay0 = Math.max(b[1], ty * t);
-                int ax1 = Math.min(b[2], (tx + 1) * t), ay1 = Math.min(b[3], (ty + 1) * t);
-                for (int y = ay0; y < ay1; y++) Arrays.fill(p, (y - b[1]) * pw + (ax0 - b[0]), (y - b[1]) * pw + (ax1 - b[0]), 0);
-            }
-        }
-    }
+    /** 段 {@code e} のタイルの面（試験と計測）。 */
+    TileSurface surface(int e) { return segs[e]; }
 }

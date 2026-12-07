@@ -36,34 +36,53 @@ class RetainedPixelsTest {
             + "<div class=s id=s3 style='left:30px;top:250px'></div>";
 
     @Test
-    void segmentsHoldOnlyTheirDrawnRange() {
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+    void segmentsHoldOnlyTheirDrawnTilesAndSquashUnderStillLayers() {
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(SPARSE, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 8; i++) v.frame(t += 16, twin, true);
             RetainedSegments segs = twin.partial.retainer().segments();
             assertTrue(segs.count() >= 4, "保つ層の間の段: " + segs.count());
-            long screen = 4L * W * H, held = 0;
-            for (int e = 0; e < segs.count(); e++) {
-                int[] b = segs.bounds(e);
-                if (b == null) continue;
-                held += 4L * (b[2] - b[0]) * (b[3] - b[1]);
-                if (e > 0) assertTrue((b[2] - b[0]) * (b[3] - b[1]) < W * H / 8, "段 " + e + " が描いた範囲より広い: " + java.util.Arrays.toString(b));
+            // 止まった箱はどれも、下の回る層の動く範囲から離れている: 全部が最初の段のタイルへ併合され、後の段はタイルを持たない
+            for (int e = 1; e < segs.count(); e++) {
+                TileSurface s = segs.surface(e);
+                assertEquals(0, s.filledTiles() + s.solidTiles(), "段 " + e + " が併合されていない");
             }
-            assertTrue(segs.bytes() <= screen + held, "段の画素が描いた範囲と作業用の画素 1 枚を越える: " + segs.bytes());
-            assertTrue(segs.bytes() < 2 * screen, "段ごとに画面の大きさの画素を持った: " + segs.bytes());
-            // 段の範囲が広がる（止まった箱が離れた所へ動く）・全面のフレーム（層割りの形が変わった）で描いた範囲へ縮める
-            v.root().getNodeById("s1").setAttribute("style", "left:20px;top:190px"); // 描き直す範囲は同じ行だけ（もう 1 つの箱は外）
+            TileSurface first = segs.surface(0);
+            assertTrue(first.filledTiles() > 0 && first.filledTiles() <= 12, "最初の段のタイルが描いた所より多い: " + first.filledTiles());
+            long screen = 4L * W * H;
+            assertTrue(segs.bytes() <= screen + 12L * 4 * TileSurface.AREA, "段の画素が描いたタイルと作業用の画素 1 枚を越える: " + segs.bytes());
+            // 止まった箱が別の所へ動く・動く層が増える（形が変わったフレームは全面）: 差分の絵は一から描いた絵と一致し続ける
+            v.root().getNodeById("s1").setAttribute("style", "left:20px;top:190px");
             for (int i = 0; i < 4; i++) v.frame(t += 16, twin, true);
-            int[] grown = segs.bounds(1); // 最初の保つ層の後の段（s1 と止まった箱）
-            assertNotNull(grown);
-            assertTrue(grown[0] <= 20 && grown[2] >= 354 && grown[1] <= 52, "段の範囲が前と今の和に広がらない: " + java.util.Arrays.toString(grown));
-            v.root().getNodeById("s3").setAttribute("class", "s m"); // 動く層が増える: 層割りの形が変わったフレームは全面
+            v.root().getNodeById("s3").setAttribute("class", "s m");
             for (int i = 0; i < 3; i++) v.frame(t += 16, twin, true);
-            int[] shrunk = segs.bounds(1);
-            assertNotNull(shrunk);
-            assertTrue(shrunk[0] <= 20 && shrunk[2] <= 316 && shrunk[1] <= 52, "全面のフレームで描いた範囲へ縮まない: " + java.util.Arrays.toString(shrunk));
             if (!twin.report.isEmpty()) fail(twin.report.toString());
+            assertEquals(0, twin.partial.retainer().escapes, "層が動く範囲の見積もりの外へ出た");
+        }
+        // 併合しない絵との差は丸めだけ
+        for (long dt : new long[]{0, 130}) {
+            int[] squashed = drawAt(SPARSE, 1000, 1000 + dt, true, true), apart = drawSquash(SPARSE, 1000, 1000 + dt, false);
+            assertTrue(maxDiff(squashed, apart) <= 1, "併合した段の絵が分けて持った絵と違う（最大 " + maxDiff(squashed, apart) + "）");
+        }
+    }
+
+    /**
+     * 回る層の上に重なる止まった札（描く順で後）: 札のタイルは下の層の動く範囲に掛かるので最初の段へ併合せず、層の上に描く（併合すると層の下に
+     * 隠れる）。札から離れたタイルだけが併合される。
+     */
+    @Test
+    void stillPartsAboveAMovingLayerStayAboveIt() {
+        String html = "<style>html,body{margin:0;background:#fff}@keyframes spin{to{transform:rotate(360deg)}}"
+                + ".m{position:absolute;left:100px;top:90px;width:90px;height:90px;background:#36c;animation:spin 1s linear infinite}"
+                + ".tag{position:absolute;width:50px;height:20px;background:#d22}</style>"
+                + "<div class=m></div><div class=tag style='left:120px;top:125px'></div><div class=tag style='left:320px;top:240px'></div>";
+        for (long dt : new long[]{0, 90, 230}) {
+            int[] squashed = drawSquash(html, 1000, 1000 + dt, true), apart = drawSquash(html, 1000, 1000 + dt, false);
+            int[] plain = drawAt(html, 1000, 1000 + dt, false, true);
+            assertTrue(maxDiff(squashed, apart) <= 1, "併合で札が層の下へ回った（" + dt + " ms 後。最大 " + maxDiff(squashed, apart) + "）");
+            assertTrue(maxDiff(squashed, plain) <= 2, "層を保たない絵と違う（" + dt + " ms 後。最大 " + maxDiff(squashed, plain) + "）");
+            assertEquals(0xFFDD2222, squashed[135 * W + 145], "札が見えない");
         }
     }
 
@@ -76,13 +95,13 @@ class RetainedPixelsTest {
 
     @Test
     void longLayersAreDrawnThroughAWindowThatFollowsThem() {
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(MARQUEE, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             long most = 0;
             for (int i = 0; i < 40; i++) { // 1 フレームに 19 px 動く: 窓は格子を何度もまたぐ
                 v.frame(t += 16, twin, true);
-                most = Math.max(most, twin.partial.retainer().heldBytes() - twin.partial.retainer().segments().bytes());
+                most = Math.max(most, layerBytes(twin.partial.retainer()));
             }
             if (!twin.report.isEmpty()) fail(twin.report.toString());
             long full = 4L * 3004 * 64;
@@ -114,13 +133,13 @@ class RetainedPixelsTest {
             int[] win = drawAt(html, 1000, 1000 + dt, true, true), whole = drawAt(html, 1000, 1000 + dt, true, false);
             assertTrue(maxDiff(win, whole) <= 2, "窓の縁のぼかしが包含矩形の全部を画素にした絵と違う（" + dt + " ms 後。最大 " + maxDiff(win, whole) + "）");
         }
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 20; i++) v.frame(t += 16, twin, true);
             if (!twin.report.isEmpty()) fail(twin.report.toString());
             long full = 4L * (2400 + 2 * 245 + 4) * (1600 + 2 * 245 + 4);
-            long layer = twin.partial.retainer().heldBytes() - twin.partial.retainer().segments().bytes();
+            long layer = layerBytes(twin.partial.retainer());
             assertTrue(layer > 0 && layer < full / 2, "画面の外の部分まで画素にした: " + layer + " / 包含矩形 " + full);
         }
     }
@@ -136,7 +155,7 @@ class RetainedPixelsTest {
                 + "<div id=a style='left:10px;top:10px;background:#d22'></div><div id=m1 style='left:60px;top:100px;background:#2a2'></div>"
                 + "<div id=b style='left:110px;top:10px;background:#22d'></div><div id=m2 style='left:160px;top:50px;background:#aa2'></div>"
                 + "<div id=c style='left:210px;top:10px;background:#2aa;border-radius:50%'></div>";
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 8; i++) {
@@ -162,7 +181,7 @@ class RetainedPixelsTest {
                 + "#k{position:absolute;left:200px;top:60px;width:150px;height:120px;background:#eee;animation:spin 2s linear infinite}"
                 + "#z{position:absolute;left:20px;top:20px;width:300px;height:200px;animation:tint 200ms infinite alternate}</style>"
                 + "<div id=b1 class=b>one</div><div id=b2 class=b>two</div><div id=k></div><div id=z></div>";
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 24; i++) {
@@ -183,7 +202,7 @@ class RetainedPixelsTest {
                 + ".b{position:absolute;width:300px;height:300px;background:#36c;filter:blur(4px);animation:spin 2s linear infinite}</style>");
         for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 250).append("px;top:").append(i / 6 * 220).append("px'></div>");
         int bw = 1600, bh = 1200;
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false);
              StandaloneHost v = new StandaloneHost(sb.toString(), bw, bh, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 4; i++) v.frame(t += 16, be, true);
@@ -194,9 +213,9 @@ class RetainedPixelsTest {
         }
     }
 
-    /** {@code t0} で描いてから {@code t1} で描いた画素（{@code retain} で層を保つか、{@code windows} で層を窓に絞るかを切り替える）。 */
-    private static int[] drawAt(String html, long t0, long t1, boolean retain, boolean windows) {
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).retainLayers(retain).layerWindows(windows);
+    /** {@code t0} で描いてから {@code t1} で描いた画素（段のタイルを併合するかを {@code squash} で切り替える）。 */
+    private static int[] drawSquash(String html, long t0, long t1, boolean squash) {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false).squashSegments(squash);
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             Clock.Manual clock = new Clock.Manual(t0 * 1_000_000L);
             v.clock(clock);
@@ -207,6 +226,28 @@ class RetainedPixelsTest {
             }
             return be.pixmap().pixels().clone();
         }
+    }
+
+    /** {@code t0} で描いてから {@code t1} で描いた画素（{@code retain} で層を保つか、{@code windows} で層を窓に絞るかを切り替える）。 */
+    private static int[] drawAt(String html, long t0, long t1, boolean retain, boolean windows) {
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false).retainLayers(retain).layerWindows(windows);
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            Clock.Manual clock = new Clock.Manual(t0 * 1_000_000L);
+            v.clock(clock);
+            v.frame(t0, be, true);
+            if (t1 != t0) {
+                clock.advanceMillis(t1 - t0);
+                v.frame(t1, be, true);
+            }
+            return be.pixmap().pixels().clone();
+        }
+    }
+
+    /** 保つ層のタイルのバイトの和。 */
+    static long layerBytes(RetainedLayers rl) {
+        long n = 0;
+        for (int i = 0; i < 64; i++) if (rl.layerTiles(i) != null) n += rl.layerTiles(i).bytes();
+        return n;
     }
 
     private static int maxDiff(int[] a, int[] b) {

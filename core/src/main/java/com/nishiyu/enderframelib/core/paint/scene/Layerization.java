@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
+import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,7 +42,7 @@ public final class Layerization {
 
     /** 保つ層の無い層割り。 */
     public static final Layerization NONE = new Layerization(null, null, Long.MIN_VALUE, new int[0], new SceneLayer[0], new float[0],
-            new int[0], new MotionCurve[0]);
+            new int[0], new MotionCurve[0], new boolean[0]);
 
     /** 形（画素の置き場の鍵）: 保つ層の節の鍵（鍵の昇順）と倍率。値で比べる（シーンの実体を含まない）。 */
     public record Shape(int[] keys, float[] scales) {
@@ -72,11 +73,15 @@ public final class Layerization {
     private final int[] priority;
     /** 合成の理由を持ちうる曲線の全部（今は動いていないものも。{@link #at} が動いている組の変化を見る）。 */
     private final MotionCurve[] candidates;
+    /** 保つ値打ちのある層か（{@link LayerCost#worth}。{@link #promoted}）。 */
+    private final boolean[] worth;
+    /** 値打ちのある層だけの層割り（{@link #promoted}。作るときに 1 度だけ決める）。 */
+    private Layerization promoted;
     private final Shape shape;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
     private Layerization(DisplayScene scene, MotionFrame motion, long timeMs, int[] keys, SceneLayer[] layers, float[] scales,
-                         int[] priority, MotionCurve[] candidates) {
+                         int[] priority, MotionCurve[] candidates, boolean[] worth) {
         this.scene = scene;
         this.motion = motion;
         this.timeMs = timeMs;
@@ -85,6 +90,7 @@ public final class Layerization {
         this.scales = scales;
         this.priority = priority;
         this.candidates = candidates;
+        this.worth = worth;
         this.shape = new Shape(keys, scales);
         for (int i = 0; i < layers.length; i++) index.put(layers[i], i);
     }
@@ -190,7 +196,7 @@ public final class Layerization {
         // 根の重ねの文脈で混ぜる要素（mix-blend-mode）は、全部が保つ層なら重ねるときに下の絵の全部と混ぜる。保たない要素が段の中で混ぜると、
         // 前の段と層の絵が下に無いので見た目が変わる。その場合は保たない（値で決める）
         if (!kept.isEmpty() && !rootBlendsAreKept(scene.root.children, kept)) kept.clear();
-        if (kept.isEmpty()) return new Layerization(scene, motion, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand);
+        if (kept.isEmpty()) return new Layerization(scene, motion, now, new int[0], new SceneLayer[0], new float[0], new int[0], cand, new boolean[0]);
         List<Candidate> order = new ArrayList<>(taken);
         order.sort((a, b) -> Integer.compare(a.key, b.key));
         int n = order.size();
@@ -205,7 +211,32 @@ public final class Layerization {
         }
         int[] priority = new int[n];
         for (int k = 0; k < n; k++) priority[k] = order.indexOf(taken.get(k));
-        return new Layerization(scene, motion, now, keys, layers, scales, priority, cand);
+        boolean[] worth = new boolean[n];
+        boolean heavy = true;
+        java.util.Set<SceneLayer> moving = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Candidate c : all) moving.add(c.layer);
+        LayerCost.Meter meter = new LayerCost.Meter();
+        float under = LayerCost.density(meter, scene, moving);
+        for (int i = 0; i < n; i++) {
+            worth[i] = LayerCost.worth(LayerCost.raster(meter, layers[i], scales[i], under), LayerCost.composite(layers[i], scales[i]));
+            heavy &= worth[i];
+        }
+        Layerization out = new Layerization(scene, motion, now, keys, layers, scales, priority, cand, worth);
+        out.promoted = heavy ? out : out.subset(worth);
+        return out;
+    }
+
+    /**
+     * 保つ値打ちのある層だけの層割り（M3g-5 ④。決定 CN）: 層を保たずに描く費用が重ねる費用の {@link LayerCost#PROMOTE} 倍を越える層だけ
+     * （{@link LayerCost}）。安価な層は保たず、親の段に描く（動いたフレームは段の範囲を描き直す）。値だけで決まる（作るときに 1 度だけ決める）。
+     */
+    public Layerization promoted() {
+        return promoted != null ? promoted : this;
+    }
+
+    /** {@code i} 番目の保つ層が保つ値打ちのある層か（{@link #promoted}）。 */
+    public boolean worth(int i) {
+        return worth[i];
     }
 
     /**
@@ -217,23 +248,61 @@ public final class Layerization {
         if (n <= 0) return NONE;
         boolean[] keep = new boolean[keys.length];
         for (int k = 0; k < n; k++) keep[priority[k]] = true;
+        return subset(keep);
+    }
+
+    /** {@code keep} が真の層だけの層割り（採る順は保つ）。 */
+    private Layerization subset(boolean[] keep) {
+        int n = 0;
+        for (boolean b : keep) if (b) n++;
+        if (n == 0) return NONE;
         int[] k2 = new int[n], p2 = new int[n], remap = new int[keys.length];
         SceneLayer[] l2 = new SceneLayer[n];
         float[] s2 = new float[n];
+        boolean[] w2 = new boolean[n];
         for (int i = 0, j = 0; i < keys.length; i++) {
             if (!keep[i]) continue;
             remap[i] = j;
             k2[j] = keys[i];
             l2[j] = layers[i];
+            w2[j] = worth[i];
             s2[j++] = scales[i];
         }
-        for (int k = 0; k < n; k++) p2[k] = remap[priority[k]];
-        return new Layerization(scene, motion, timeMs, k2, l2, s2, p2, candidates);
+        for (int k = 0, j = 0; k < priority.length; k++) if (keep[priority[k]]) p2[j++] = remap[priority[k]];
+        Layerization out = new Layerization(scene, motion, timeMs, k2, l2, s2, p2, candidates, w2);
+        boolean all = true;
+        for (boolean b : w2) all &= b;
+        out.promoted = all ? out : out.subset(w2);
+        return out;
     }
 
     /** 採る順で {@code rank} 番目の保つ層の位置（{@link #first} が残す順）。 */
     public int byPriority(int rank) {
         return priority[rank];
+    }
+
+    /** ぼかしの層を縮めて持ち始める、画素の座標の標準偏差（M3g-5 ③。決定 CM）。 */
+    public static final double LOD_SIGMA = 12.0;
+    /** 縮めた後も保つ画素の座標の標準偏差の下限と、縮める比の上限。 */
+    public static final double LOD_MIN_SIGMA = 6.0;
+    public static final int LOD_MAX = 8;
+
+    /**
+     * ぼかした層を縮めて持つ比（M3g-5 ③。決定 CM。1・2・4・8）: 層自身のフィルターの最後がぼかしで、倍率 {@code k}（画素 / CSS px）での標準偏差
+     * が {@link #LOD_SIGMA} 以上なら、縮めた後の標準偏差が {@link #LOD_MIN_SIGMA} を下回らない最大の 2 の冪（{@link #LOD_MAX} まで）。ぼかしの後の
+     * 絵は細かい形を持たないので、縮めた画素を双一次で戻しても見た目が変わらない（ぼかし自身も σ ≥ 12 は縮めた格子で解く。{@code Blur}）。
+     * 最後がぼかしでなければ（ぼかしの後に {@code contrast} などで縁を立てる）縮めない。値だけで決まる。
+     */
+    public static int blurDivisor(SceneLayer l, double k) {
+        LayerEffects e = l.effects;
+        if (e == null || e.filters().isEmpty()) return 1;
+        FilterOp last = e.filters().getLast();
+        if (last.kind() != FilterOp.Kind.BLUR) return 1;
+        double sigma = last.amount() * k;
+        if (!(sigma >= LOD_SIGMA)) return 1;
+        int n = 1;
+        while (n < LOD_MAX && sigma / (2 * n) >= LOD_MIN_SIGMA) n *= 2;
+        return n;
     }
 
     /** 層を画素にする拡大率: 変形を動かす曲線なら補間の最大、動かさなければ静的な変形の拡大率（無ければ 1）。 */

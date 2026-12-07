@@ -424,6 +424,9 @@ class ArchitectureHealthTest {
         out.add(main + "core/paint/software/RetainedSegments.java");
         // M3g-4（決定 CO）: 確保しない整数の混合・作業用の画素を使い回すぼかし（大きな σ は縮めた格子）・多段の勾配を束ねた表
         for (String c : List.of("PixelBlend", "Blur", "FilterScratch", "GradientRamp")) out.add(main + "core/paint/software/" + c + ".java");
+        // M3g-5（決定 CM・CN）: 保つ画素の疎なタイルの面・層を描く作業用の画素の貸し出し・費用で決める層の昇格
+        for (String c : List.of("TileSurface", "LayerScratch")) out.add(main + "core/paint/software/" + c + ".java");
+        out.add(main + "core/paint/scene/LayerCost.java");
         out.add(main + "core/paint/gpu/GpuDamagePass.java");
         // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
         out.add(main + "core/paint/model/ScissorSet.java");

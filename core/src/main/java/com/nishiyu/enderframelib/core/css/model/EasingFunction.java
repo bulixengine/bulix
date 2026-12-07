@@ -58,6 +58,64 @@ public final class EasingFunction {
         };
     }
 
+    /** 行き過ぎない緩急の出力の範囲（{@link #outputRange} が返す共有の値。書き換えない）。 */
+    private static final float[] UNIT = {0f, 1f};
+
+    /**
+     * 緩急の出力が {@code t} ∈ [0, 1] で取りうる範囲 {@code {lo ≤ 0, hi ≥ 1}}（{@code cubic-bezier} の y が 0〜1 を出る行き過ぎ。M3g-5）。
+     * 制御点の y が 0〜1 にあれば曲線は凸包の中にあるので {@code {0, 1}}（共有の配列。書き換えない）。出る曲線は y(u) の導関数の根で
+     * 極値を求め、1% の余裕を足す。毎フレーム呼んでよい（行き過ぎない緩急は確保しない）。
+     */
+    public static float[] outputRange(String easingSpec) {
+        if (easingSpec == null || !containsIgnoreCase(easingSpec, "cubic-bezier(")) return UNIT; // キーワードと既定は 0〜1 を出ない
+        Matcher m = CUBIC_BEZIER_PATTERN.matcher(easingSpec);
+        if (!m.find()) return UNIT; // apply は ease にする
+        float x1, y1, x2, y2;
+        try {
+            x1 = Float.parseFloat(m.group(1));
+            y1 = Float.parseFloat(m.group(2));
+            x2 = Float.parseFloat(m.group(3));
+            y2 = Float.parseFloat(m.group(4));
+        } catch (NumberFormatException e) {
+            return UNIT;
+        }
+        if (y1 >= 0f && y1 <= 1f && y2 >= 0f && y2 <= 1f) return UNIT;
+        float lo = 0f, hi = 1f;
+        if (x1 < 0f || x1 > 1f || x2 < 0f || x2 > 1f) {
+            // x が単調でない（仕様の外）: apply と同じ解き方で引く
+            for (int i = 1; i < 64; i++) {
+                float y = cubicBezier(i / 64f, x1, y1, x2, y2);
+                if (Float.isFinite(y)) {
+                    lo = Math.min(lo, y);
+                    hi = Math.max(hi, y);
+                }
+            }
+        } else {
+            // y(u) = ((ay·u + by)·u + cy)·u の極値: y'(u) = 3ay·u² + 2by·u + cy = 0 の (0, 1) の根
+            float cy = 3f * y1, by = 3f * (y2 - y1) - cy, ay = 1f - cy - by;
+            double a = 3.0 * ay, b = 2.0 * by, c = cy;
+            double r1 = Double.NaN, r2 = Double.NaN;
+            if (Math.abs(a) < 1e-9) {
+                if (Math.abs(b) > 1e-12) r1 = -c / b;
+            } else {
+                double disc = b * b - 4 * a * c;
+                if (disc >= 0) {
+                    double sq = Math.sqrt(disc);
+                    r1 = (-b - sq) / (2 * a);
+                    r2 = (-b + sq) / (2 * a);
+                }
+            }
+            for (double r : new double[]{r1, r2}) {
+                if (!(r > 0 && r < 1)) continue;
+                float y = sampleCurve(ay, by, cy, (float) r);
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+            }
+        }
+        float pad = 0.01f * (hi - lo);
+        return new float[]{lo < 0f ? lo - pad : 0f, hi > 1f ? hi + pad : 1f};
+    }
+
     /**
      * 宣言文字列からイージング指定（{@code cubic-bezier(...)} またはキーワード）を抽出する。
      * 見つからなければ {@link #DEFAULT_EASING} を返す。

@@ -64,6 +64,15 @@ public final class SoftwareRenderBackend implements RenderBackend {
 
     /** 比較の基準を作る切り替え（M3g-4 ②）: 偽なら保つ層を画面に見える窓に絞らず、包含矩形の全部を画素にする。絵は同じでなければならない。 */
     SoftwareRenderBackend layerWindows(boolean on) { raster.retained.windows = on; return this; }
+
+    /**
+     * 比較の基準を作る切り替え（M3g-5 ④）: 偽なら費用に依らず層割りの全ての層を保つ（安価な層も保つ。保つ層の仕組みを小さな単色の箱で確かめる
+     * 試験が使う）。
+     */
+    SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost = on; return this; }
+
+    /** 比較の基準を作る切り替え（M3g-5 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
+    SoftwareRenderBackend squashSegments(boolean on) { raster.retained.squash(on); return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }

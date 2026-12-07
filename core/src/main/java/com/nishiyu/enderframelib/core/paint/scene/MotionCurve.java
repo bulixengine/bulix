@@ -187,6 +187,67 @@ public final class MotionCurve {
         return m;
     }
 
+    /**
+     * 変形の値が補間の全部の時刻に取りうる範囲（M3g-5 ②。保つ層の動く範囲を見積もる。時刻に依らない値）: 静的な値（{@code tx}〜{@code skew}。
+     * {@code w}・{@code h} は箱の大きさ）と、遷移の始点と目標・キーフレーム {@code spec} の値を、緩急の行き過ぎ（{@code cubic-bezier} の y が 0〜1 を
+     * 出る分）まで含めて覆う。{@code out} へ {@code {txLo, txHi, tyLo, tyHi, sxLo, sxHi, syLo, syHi, rotLo, rotHi, skewLo, skewHi}} を書く。
+     */
+    public void reach(AnimationSpec spec, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, float[] out) {
+        still(tx, ty, sx, sy, rot, skew, out);
+        if (durationMs > 0 && (mask & AnimationSpec.CH_TRANSFORM) != 0) {
+            float[] e = EasingFunction.outputRange(easing); // 値は 静的 + (始点 − 目標) × (1 − 緩急)
+            float a = 1f - e[0], b = 1f - e[1];
+            spread(out, 0, tx, start.tx(w, h) - target.tx(w, h), a, b);
+            spread(out, 1, ty, start.ty(w, h) - target.ty(w, h), a, b);
+            spread(out, 2, sx, start.sx - target.sx, a, b);
+            spread(out, 3, sy, start.sy - target.sy, a, b);
+            spread(out, 4, rot, start.rot - target.rot, a, b);
+            spread(out, 5, skew, start.skew - target.skew, a, b);
+        }
+        if (anim != null && spec != null && (spec.animatedChannels() & AnimationSpec.CH_TRANSFORM) != 0 && !spec.frames().isEmpty()) {
+            float[] e = EasingFunction.outputRange(spec.easing());
+            float over = Math.max(-e[0], e[1] - 1f);
+            for (int c = 0; c < 6; c++) {
+                float mn = Float.POSITIVE_INFINITY, mx = Float.NEGATIVE_INFINITY;
+                for (AnimationSpec.Keyframe k : spec.frames()) {
+                    float x = switch (c) {
+                        case 0 -> k.tx();
+                        case 1 -> k.ty();
+                        case 2 -> k.sx();
+                        case 3 -> k.sy();
+                        case 4 -> k.rot();
+                        default -> k.skew();
+                    };
+                    mn = Math.min(mn, x);
+                    mx = Math.max(mx, x);
+                }
+                float pad = (mx - mn) * over; // 2 つの値の間を [lo, hi] の緩急で進んだ値は、両端からこれだけ外へ出うる
+                widen(out, c, mn - pad);
+                widen(out, c, mx + pad);
+            }
+        }
+    }
+
+    /** 動かない変形の範囲（{@link #reach} の形。どの値も幅 0）。 */
+    public static void still(float tx, float ty, float sx, float sy, float rot, float skew, float[] out) {
+        out[0] = out[1] = tx;
+        out[2] = out[3] = ty;
+        out[4] = out[5] = sx;
+        out[6] = out[7] = sy;
+        out[8] = out[9] = rot;
+        out[10] = out[11] = skew;
+    }
+
+    private static void spread(float[] out, int c, float v, float d, float a, float b) {
+        widen(out, c, v + d * a);
+        widen(out, c, v + d * b);
+    }
+
+    private static void widen(float[] out, int c, float x) {
+        out[2 * c] = Math.min(out[2 * c], x);
+        out[2 * c + 1] = Math.max(out[2 * c + 1], x);
+    }
+
     /** このフレームの前の値（時刻 {@code now}）で動いているか（遅延の間を含む）。 */
     public boolean activeAt(long now) {
         return now < until;

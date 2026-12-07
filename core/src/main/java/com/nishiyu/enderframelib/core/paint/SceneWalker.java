@@ -447,7 +447,7 @@ public final class SceneWalker {
         painter.syncLayers(List.of());
         Resolved device = poses.anchor(a);
         if (device == null || a.inner == null) return;
-        painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH);
+        painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
         curTarget = -1;
     }
 
