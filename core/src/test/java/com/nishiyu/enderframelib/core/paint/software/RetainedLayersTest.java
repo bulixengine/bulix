@@ -125,13 +125,13 @@ class RetainedLayersTest {
     }
 
     /**
-     * 画素のバイトの上限（決定 CK ④）: 大きな画面に動く層が多いページは、採る順の初めの層だけを保ち（段と層のバイトが上限に収まる）、
-     * 越えた層は親の段に描く。絞った層割りでも描いた絵は新しい描画器で一から描いた絵と一致する。
+     * 画素のバイトの上限（決定 CK ④）: 大きな画面に大きな動く層が多いページは、採る順の初めの層だけを保ち（段と層のバイトの見積もりが上限に
+     * 収まる）、越えた層は親の段に描く。絞った層割りでも描いた絵は新しい描画器で一から描いた絵と一致する。
      */
     @Test
     void theByteBudgetKeepsOnlyTheFirstLayers() {
         StringBuilder sb = new StringBuilder("<style>body{margin:0;background:#fff}@keyframes spin{to{transform:rotate(360deg)}}"
-                + ".b{position:absolute;width:60px;height:60px;background:#36c;animation:spin 2s linear infinite}</style>");
+                + ".b{position:absolute;width:900px;height:700px;background:rgba(51,102,204,.2);animation:spin 2s linear infinite}</style>");
         for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 64).append("px;top:").append(i / 6 * 64).append("px'></div>");
         int bw = 1600, bh = 1200; // 画面 1 枚 7.3 MB
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false);
@@ -142,8 +142,10 @@ class RetainedLayersTest {
             assertEquals(30, wanted.size());
             long screen = 4L * bw * bh;
             assertTrue(kept.size() > 0 && kept.size() < wanted.size(), "上限で絞っていない: " + kept.size());
-            assertTrue(screen * (kept.size() + 1) <= RetainedLayers.MAX_BYTES, "段のバイトが上限を越える: " + kept.size());
             for (int i = 0; i < kept.size(); i++) assertEquals(wanted.key(wanted.byPriority(i)), kept.key(i), "採る順の初めから残す #" + i);
+            v.frame(1016, be, true);
+            long held = be.retainer().heldBytes();
+            assertTrue(held > 0 && held + screen <= RetainedLayers.MAX_BYTES, "持っている画素が上限を越える: " + held);
         }
         String small = sb.toString();
         try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();

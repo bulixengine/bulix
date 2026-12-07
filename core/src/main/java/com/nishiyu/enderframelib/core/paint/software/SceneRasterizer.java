@@ -316,6 +316,7 @@ public final class SceneRasterizer {
         @Override public int[] compositeSize() { return retained.compositeSize(); }
         @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
+        @Override public void paste(int layer) { retained.paste(layer); }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
@@ -361,7 +362,28 @@ public final class SceneRasterizer {
         }
         boolean cpuLayer = raster.hasCpuLayer();
         route.leaveCpuLayer(cpuLayer);
-        raster.closeCpuLayer(l, route.root(), cpuLayer);
+        // フィルターの層の中は描き直す範囲をフィルターの届く幅だけ広げて描いたので、親へ重ねるのは親の描く範囲の中だけ（M3g-8）
+        int e = partialActive ? filterReach() : 0;
+        int[] clamp = partialActive ? new int[]{damage.x0() - e, damage.y0() - e, damage.x1() + e, damage.y1() + e} : null;
+        raster.closeCpuLayer(l, route.root(), cpuLayer, clamp);
+    }
+
+    /**
+     * 開いている CPU の層のフィルターが画素を外へ広げる幅の和（デバイス画素。M3g-8）: 差分描画のフレームは、フィルターの層の中の塗りを描き直す
+     * 範囲をこの幅だけ広げた所まで描く（範囲の縁の画素も、範囲の外の中身を読んでぼかす。その外の中身は範囲の中へ届かない）。層を親へ重ねる
+     * ときは親の描く範囲で切る。
+     */
+    int filterReach() {
+        double r = 0.0;
+        for (int i = 0, n = raster.depth(); i < n; i++) {
+            CpuRaster.Layer l = raster.layerAt(i);
+            var spec = l.group.spec();
+            if (l.pixmap == null || spec == null || spec.filters().isEmpty()) continue;
+            double[] m = l.group.map();
+            double k = m != null ? Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) : 1.0;
+            r += com.nishiyu.enderframelib.core.paint.scene.LayerEffects.reachOf(spec.filters()) * k;
+        }
+        return r > 0.0 ? (int) Math.ceil(r) + 1 : 0;
     }
 
     // ------------------------------------------------------------------ 項目
@@ -547,11 +569,12 @@ public final class SceneRasterizer {
         int x0 = Math.max(clip.x0(), (int) Math.floor(b[0])), y0 = Math.max(clip.y0(), (int) Math.floor(b[1]));
         int x1 = Math.min(clip.x1(), (int) Math.ceil(b[2])), y1 = Math.min(clip.y1(), (int) Math.ceil(b[3]));
         if (x1 <= x0 || y1 <= y0) return null;
-        if (partialActive) {
-            x0 = Math.max(x0, damage.x0());
-            y0 = Math.max(y0, damage.y0());
-            x1 = Math.min(x1, damage.x1());
-            y1 = Math.min(y1, damage.y1());
+        if (partialActive) { // フィルターの層の中はフィルターの届く幅だけ広げる（M3g-8）
+            int e = filterReach();
+            x0 = Math.max(x0, damage.x0() - e);
+            y0 = Math.max(y0, damage.y0() - e);
+            x1 = Math.min(x1, damage.x1() + e);
+            y1 = Math.min(y1, damage.y1() + e);
             if (x1 <= x0 || y1 <= y0) return null;
         }
         raster.dirty().add(x0, y0, x1, y1);

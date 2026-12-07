@@ -1,14 +1,11 @@
 package com.nishiyu.enderframelib.core.paint;
 
-import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
-import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.scene.MotionCurve;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -81,15 +78,6 @@ final class MotionDamage implements SceneTraversal.Visitor {
         return false;
     }
 
-    /** グループの鎖に、画素を層の外へ広げる効果（フィルター）を持つものがあるか。 */
-    static boolean spreads(List<Group> groups) {
-        for (int i = 0, n = groups.size(); i < n; i++) {
-            LayerSpec s = groups.get(i).spec();
-            if (s != null && !s.filters().isEmpty()) return true;
-        }
-        return false;
-    }
-
     /** 描く前の走査を始める（根の段は {@code damage}、保つ層の中は {@code layers} へ足す。{@code exclude} は描かない節の部品）。 */
     void begin(SceneDamage.Rects damage, LayerDamage layers, Predicate<PaintItem> exclude) {
         this.damage = damage;
@@ -104,8 +92,18 @@ final class MotionDamage implements SceneTraversal.Visitor {
         exclude = null;
     }
 
+    /**
+     * 錨の姿勢と状態は項目が聞いたときに作る。グループの効果の内側の保つ層の錨（{@link com.nishiyu.enderframelib.core.paint.scene.Layerization#nested}）
+     * だけは、層の今の画面の範囲を根の段へ足す（M3g-8: 層の画素を写すグループの層を、層の動いた・描き直した所で描き直す。前の範囲は前の走査の
+     * 記録が足す）。
+     */
     @Override
-    public void anchor(WalkAnchor a) { } // 錨の姿勢と状態は項目が聞いたときに作る
+    public void anchor(WalkAnchor a) {
+        int i = poses.retainedIndex(a);
+        if (i < 0 || damage.full() || !poses.layers().nested(i)) return;
+        float[] b = poses.nestedBounds(a, i, scratch);
+        damage.add(b[0], b[1], b[2], b[3]);
+    }
 
     @Override
     public void item(OpItem el, WalkAnchor parent, boolean mask) {
@@ -118,11 +116,8 @@ final class MotionDamage implements SceneTraversal.Visitor {
         if (cause(own != null ? own.until() : NO_CAUSE, parent) == NO_CAUSE) return;
         Resolved r = poses.item(el, parent, av);
         if (r.opacity() <= 0.005f) return; // 今は描かない（前に描いた範囲は前の走査の記録が足す）
-        if (spreads(r.groups())) {
-            to.setFull("animation-filter");
-            return;
-        }
-        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, scratch);
+        // フィルターのあるグループの中なら、ぼかし・影が届く所まで広げる（M3g-8。以前は根を全面にした）
+        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, r.groups(), scratch);
         to.add(b[0], b[1], b[2], b[3]);
     }
 }

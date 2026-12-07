@@ -35,6 +35,11 @@ public record LayerEffects(
      * （{@link SceneLayer#boundsMinX} ほか。描くフレームのカリング）が同じ規則で広げる。
      */
     public float filterReach() {
+        return reachOf(filters);
+    }
+
+    /** フィルターの列 {@code filters} が画素を外へ広げる幅（フィルターの座標の単位。{@link #filterReach} と同じ規則）。 */
+    public static float reachOf(List<FilterOp> filters) {
         float outset = 0f;
         for (FilterOp f : filters) {
             if (f.kind() == FilterOp.Kind.BLUR) outset += 3f * f.amount() + DrawOps.INK_PAD;

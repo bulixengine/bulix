@@ -133,6 +133,20 @@ final class WalkPoses {
 
     Matrix2D frame() { return frame; }
 
+    /**
+     * グループの効果の内側の保つ層 {@code li}（{@link Layerization#nested}）の錨 {@code a} の、今の姿勢で写した層の包含矩形の画面の範囲（CSS px）を
+     * 祖先のフィルターの届く幅だけ広げて {@code out} に入れて返す（M3g-8: 層を写すグループの層は、層の前と今の範囲を描き直す）。
+     */
+    float[] nestedBounds(WalkAnchor a, int li, float[] out) {
+        Resolved dev = anchor(a);
+        PaintItem el = a.item;
+        SceneLayer l = layers.layer(li);
+        boolean rel = el.relativeOrigin();
+        double ox = rel ? 0.0 : el.x(), oy = rel ? 0.0 : el.y();
+        OutsideSceneRecord.rect(ox + l.boundsMinX - 1, oy + l.boundsMinY - 1, ox + l.boundsMaxX + 1, oy + l.boundsMaxY + 1, dev.pose(), frame, out);
+        return OutsideSceneRecord.spread(out, frame, dev.groups());
+    }
+
     private void collectOffsets(PaintOffsets eff) {
         int n = eff.size();
         if (offDx.length < n) {

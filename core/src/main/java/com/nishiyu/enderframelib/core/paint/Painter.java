@@ -44,6 +44,12 @@ public interface Painter {
     default void target(int layer) {}
 
     /**
+     * グループの効果の内側の保つ層 {@code layer}（{@code Layerization#nested}。M3g-8）の中身を描き終えた（描く先は根の段に戻り、祖先のグループは
+     * 開いている）: 層の画素を今の描く先（一番内側のグループの層）へ、描く順のこの位置で写す。祖先の効果はグループを閉じるときにかかる。
+     */
+    default void paste(int layer) {}
+
+    /**
      * {@link #beginWalk} が真を返した後に、描画側が描き直す範囲（CSS px のビューポート座標の矩形 {@code {x0, y0, x1, y1}} を 1 つ以上。外の画素は
      * 前のフレームのまま残す）。走査器はどれかと交わるチャンクだけをたどる（M3e-7。M3e-8 で矩形の列）。全部を描くなら null（既定）。
      */

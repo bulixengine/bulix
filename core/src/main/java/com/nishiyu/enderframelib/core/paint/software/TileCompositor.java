@@ -148,6 +148,40 @@ final class TileCompositor {
         for (int y = 0; y < bh; y++) System.arraycopy(s, y << SHIFT, d, (y0 + y) * dw + x0, bw);
     }
 
+    private final LayerComposite.Plane pastePlane = new LayerComposite.Plane();
+
+    /**
+     * 保つ層 1 枚を、画面と同じ大きさの画素 {@code dst}（グループの層）の {@code [x0, x1) × [y0, y1)} に掛かる画面のタイルへ、描く順のこの位置で
+     * 重ねる（M3g-8。グループの効果の内側の層）。タイルごとに作業用のタイルへ写し、段と層の合成と同じ式（{@link LayerComposite#layer}）で重ねて
+     * 戻す（層の読む点は層の範囲から決まり、タイルや範囲に依らない）。戻すのはタイルのうち範囲の中だけ（範囲の外の画素は変えない）。
+     */
+    void paste(TileSurface src, Matrix2D toDst, float opacity, BlendMode blend, Clip clip, int[] bounds, Pixmap dst, int x0, int y0, int x1, int y1) {
+        LayerComposite.Plane p = pastePlane;
+        if (!p.set(src, toDst, opacity, blend, clip, bounds)) return;
+        try {
+            ensureScratch(1);
+            int[] s = scratch[0], d = dst.pixels();
+            int dw = dst.width(), dh = dst.height();
+            x0 = Math.max(0, x0);
+            y0 = Math.max(0, y0);
+            x1 = Math.min(dw, x1);
+            y1 = Math.min(dh, y1);
+            for (int ty = y0 >> SHIFT, tye = (y1 - 1) >> SHIFT; y1 > y0 && ty <= tye; ty++) {
+                for (int tx = x0 >> SHIFT, txe = (x1 - 1) >> SHIFT; x1 > x0 && tx <= txe; tx++) {
+                    int px0 = tx << SHIFT, py0 = ty << SHIFT, bw = Math.min(SIZE, dw - px0), bh = Math.min(SIZE, dh - py0);
+                    for (int y = 0; y < bh; y++) System.arraycopy(d, (py0 + y) * dw + px0, s, y << SHIFT, bw);
+                    LayerComposite.layer(p, s, px0, py0, bw, bh, lanes[0]);
+                    int ax0 = Math.max(px0, x0), ax1 = Math.min(px0 + bw, x1), ay0 = Math.max(py0, y0), ay1 = Math.min(py0 + bh, y1);
+                    for (int y = ay0; y < ay1; y++) System.arraycopy(s, ((y - py0) << SHIFT) + ax0 - px0, d, y * dw + ax0, ax1 - ax0);
+                    composited += (long) (ax1 - ax0) * (ay1 - ay0);
+                }
+            }
+        } finally {
+            p.src = null;
+            p.clip = null;
+        }
+    }
+
     /** 持っている作業用の画素のバイト（並列の数 × 16 KB。計測）。 */
     long bytes() { return 4L * TileSurface.AREA * scratch.length; }
 }

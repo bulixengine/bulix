@@ -1,9 +1,13 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
+import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * 走査器（{@link SceneWalker}）が前の走査で描いた、シーンの違いに現れない理由で絵が変わりうる項目の記録（M3b-4.24a。計画書 §3.4）:
@@ -149,7 +153,11 @@ final class OutsideSceneRecord {
      */
     static float[] bounds(PaintItem el, Matrix2D pose, Matrix2D frame, float[] out) {
         float pad = SceneDamage.padOf(el);
-        double x0 = el.x() - pad, y0 = el.y() - pad, x1 = el.x() + el.width() + pad, y1 = el.y() + el.height() + pad;
+        return rect(el.x() - pad, el.y() - pad, el.x() + el.width() + pad, el.y() + el.height() + pad, pose, frame, out);
+    }
+
+    /** 局所の矩形 {@code [x0, x1] × [y0, y1]} を姿勢 {@code pose} で写し、フレームの変換 {@code frame} を戻した外接矩形（{@link #bounds} と同じ規則）。 */
+    static float[] rect(double x0, double y0, double x1, double y1, Matrix2D pose, Matrix2D frame, float[] out) {
         double minX = Double.POSITIVE_INFINITY, minY = minX, maxX = Double.NEGATIVE_INFINITY, maxY = maxX;
         for (int c = 0; c < 4; c++) {
             double px = (c & 1) == 0 ? x0 : x1, py = (c & 2) == 0 ? y0 : y1;
@@ -161,6 +169,37 @@ final class OutsideSceneRecord {
         out[1] = (float) ((minY - frame.f()) / sy);
         out[2] = (float) ((maxX - frame.e()) / sx);
         out[3] = (float) ((maxY - frame.f()) / sy);
+        return out;
+    }
+
+    /**
+     * {@link #bounds} を、項目の属するグループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（M3g-8: フィルターのあるグループの中で
+     * 動く項目は、根の全面でなく、ぼかし・影が届く所までを描き直す。以前は全面にしていた）。幅はグループの姿勢の拡大率で写し、フレームの変換
+     * {@code frame} を戻す。入れ子のフィルターの幅は足し合わせる（保守的な範囲）。
+     */
+    static float[] bounds(PaintItem el, Matrix2D pose, Matrix2D frame, List<Group> groups, float[] out) {
+        return spread(bounds(el, pose, frame, out), frame, groups);
+    }
+
+    /** 外接矩形 {@code out} を、グループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（{@link #bounds} の後半。M3g-8）。 */
+    static float[] spread(float[] out, Matrix2D frame, List<Group> groups) {
+        double reach = 0.0;
+        for (int i = 0, n = groups.size(); i < n; i++) {
+            Group g = groups.get(i);
+            LayerSpec s = g.spec();
+            if (s == null || s.filters().isEmpty()) continue;
+            double[] m = g.map();
+            double k = m != null ? Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) : 1.0;
+            reach += LayerEffects.reachOf(s.filters()) * k;
+        }
+        if (reach > 0.0) {
+            double unit = Math.max(Math.abs(frame.a()), Math.abs(frame.d()));
+            float r = (float) (reach / (unit > 0.0 ? unit : 1.0)) + 1f;
+            out[0] -= r;
+            out[1] -= r;
+            out[2] += r;
+            out[3] += r;
+        }
         return out;
     }
 }

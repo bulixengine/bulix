@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * M3e-7（計画書 §1.14 決定 BQ）: 変形・不透明度・色の補間が動くページを、全面ではなく動く項目の前後の範囲だけで描き直す（以前は変形・不透明度の
  * 補間が 1 つでもあると毎フレーム全面だった）。毎フレーム、範囲で描いた画素を、同じ時刻に新しい描画器で全面に描いた画素と全画素で比べ、
  * 範囲で描いたフレームが実際に面の一部だけを描いたことも確かめる。補間の始まり・終わり（終わった後の位置）・祖先の錨の補間で動く子孫・
- * 動く項目を含むフィルターの層（全面に戻す）も同じ比較で見る。
+ * 動く項目を含むフィルターの層（ぼかしの届く幅だけ広げる。M3g-8）も同じ比較で見る。
  */
 class MotionPartialRepaintTest {
     private static final int W = 400, H = 300;
@@ -98,7 +98,7 @@ class MotionPartialRepaintTest {
         assertTrue(twin.partial.partialFrames() >= 26, "入れ子の補間が全面で描かれている: " + twin.partial.partialFrames());
     }
 
-    /** フィルター（ぼかし）の層の中で動く項目: 効果の届く範囲を項目から求めないので全面に戻す（画素は同じ）。 */
+    /** フィルター（ぼかし）の層の中で動く項目: 項目の範囲をぼかしの届く幅だけ広げて描き直し、全面に戻さない（M3g-8。画素は同じ）。 */
     @Test
     void movingInsideABlurredLayerStaysCorrect() {
         String html = "<style>body{margin:0;background:#fff}@keyframes a{from{transform:translateX(0)}to{transform:translateX(60px)}}"
@@ -108,6 +108,7 @@ class MotionPartialRepaintTest {
                 + "<div id=f><div id=m></div></div><div id=o></div>";
         Twin twin = run(html, 1000, 16, 20);
         check(twin, 20);
+        assertTrue(twin.partial.partialFrames() >= 18, "ぼかしの層の中の補間が全面で描かれている: " + twin.partial.partialFrames());
     }
 
     /**

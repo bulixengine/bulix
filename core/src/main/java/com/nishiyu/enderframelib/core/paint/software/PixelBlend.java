@@ -27,6 +27,9 @@ final class PixelBlend {
             case PLUS_LIGHTER -> {
                 return plusLighter(src, dst);
             }
+            case SCREEN -> {
+                return screen(src, dst);
+            }
             default -> {
             }
         }
@@ -55,6 +58,20 @@ final class PixelBlend {
                 b = finish(sb * (255 - ab) + db * (255 - as) + product(mode, sb, as, db, ab), a);
             }
         }
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * {@code screen}: 一般の式 {@code sr(255 − αb) + dr(255 − αs) + (sr·αb + dr·αs − sr·dr)} を約めた {@code 255(sr + dr) − sr·dr}（同じ値。
+     * 分岐を引かない。保つ層の重ねで画面の多くを覆う層が使う。M3g-8）。
+     */
+    private static int screen(int src, int dst) {
+        int ab = dst >>> 24;
+        if (ab == 0) return src;
+        int a = (src >>> 24) + ab - div255((src >>> 24) * ab);
+        int sr = (src >> 16) & 0xFF, sg = (src >> 8) & 0xFF, sb = src & 0xFF;
+        int dr = (dst >> 16) & 0xFF, dg = (dst >> 8) & 0xFF, db = dst & 0xFF;
+        int r = finish(255 * (sr + dr) - sr * dr, a), g = finish(255 * (sg + dg) - sg * dg, a), b = finish(255 * (sb + db) - sb * db, a);
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 

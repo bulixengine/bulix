@@ -85,6 +85,8 @@ public final class SceneWalker {
     private final LayerDamage layerDamage = new LayerDamage();
     private boolean[] announced = new boolean[0];
     private int curTarget = -1;
+    /** 錨を知らせて層の画素をまだ写していないグループの効果の内側の保つ層（無ければ -1。{@link #leaveNested}。M3g-8）。 */
+    private int nestedOpen = -1;
 
     // ---- フレームをまたぐもの（覚えではなく、比べる相手・印と道具） ----
     private long lastNow = -1L;
@@ -160,6 +162,7 @@ public final class SceneWalker {
             }
             overlayComposer.composeOverlay(f.overlays(), visit);
             flush();
+            leaveNested();
             painter.syncLayers(List.of());
             outside.commit();
         } finally {
@@ -172,6 +175,7 @@ public final class SceneWalker {
             pendingAnim = null;
             pendingParent = null;
             pendingChain = null;
+            nestedOpen = -1;
             openN = 0;
             layerDamage.release();
             this.painter = null;
@@ -300,6 +304,10 @@ public final class SceneWalker {
             MotionCurve c = poses.curve(a);
             if (c != null) outside.add(c.until(), false, OutsideSceneRecord.NONE, -1, false, 0f, 0f, 0f, 0f);
             int i = poses.retainedIndex(a);
+            if (i >= 0 && poses.layers().nested(i) && c != null) { // グループの層は次のフレームも層の前の範囲を描き直す（M3g-8）
+                float[] b = poses.nestedBounds(a, i, boundsScratch);
+                outside.add(OutsideSceneRecord.NONE, false, c.until(), -1, true, b[0], b[1], b[2], b[3]);
+            }
             if (i >= 0 && !announced[i]) announce(i, a);
         }
 
@@ -322,6 +330,7 @@ public final class SceneWalker {
             RetainPlan d = painter.planRetained(contentAt(c));
             if (d == null || d == RetainPlan.NONE) return RetainPlan.NONE;
             flush();
+            leaveNested();
             painter.syncLayers(List.of());
             if (d == RetainPlan.SKIP) { // 保持済みの層を重ねる: 中身はたどらない
                 painter.drawRetained(contentAt(c));
@@ -336,6 +345,7 @@ public final class SceneWalker {
         @Override
         public boolean endContent(SceneTraversal.Content c) {
             flush();
+            leaveNested();
             painter.syncLayers(List.of());
             int mark = openMark[--openN];
             if (painter.endRetained(contentAt(c))) return true;
@@ -358,7 +368,7 @@ public final class SceneWalker {
         boolean animated = own != null;
         if (!external && !animated && !moved) return;
         int s = poses.surfaceOf(parent); // 保つ層の中の項目は層の画素の座標で記録する（M3g-2）
-        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, boundsScratch);
+        float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, r.groups(), boundsScratch);
         outside.add(animated ? until : OutsideSceneRecord.NONE, external, moved ? cause : OutsideSceneRecord.NONE, s, true,
                 b[0], b[1], b[2], b[3]);
     }
@@ -439,22 +449,52 @@ public final class SceneWalker {
 
     /**
      * 保つ層 {@code i} の錨 {@code a} を描画側へ知らせる（描く順。走査ごとに 1 度）: 待たせた項目とグループを先に描き切ってから、錨の根の座標の
-     * 姿勢と層の画素の座標の姿勢を渡す。以後の根の段の項目は描画側が次の段へ描く。
+     * 姿勢と層の画素の座標の姿勢を渡す。以後の根の段の項目は描画側が次の段へ描く。グループの効果の内側の層（{@link Layerization#nested}。M3g-8）は
+     * 段を区切らない: 祖先のグループ（部品の数を数えるものも層にする）を開いたままにし、層の中身を描き終えた所で層の画素をグループの層へ写す
+     * （{@link #leaveNested}）。
      */
     private void announce(int i, WalkAnchor a) {
         announced[i] = true;
-        flush();
-        painter.syncLayers(List.of());
         Resolved device = poses.anchor(a);
+        boolean nested = poses.layers().nested(i);
+        List<Group> outer = nested && device != null ? outerGroups(device.groups(), poses.seqOf(a)) : List.of();
+        for (int gi = 0, gn = outer.size(); gi < gn; gi++) if (counted(outer.get(gi))) setSeen(outer.get(gi), G_MANY); // 層の画素を受けるので層にする
+        flush();
+        leaveNested();
+        painter.syncLayers(outer);
         if (device == null || a.inner == null) return;
         painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
         curTarget = -1;
+        nestedOpen = nested ? i : -1;
+    }
+
+    /** 錨の姿勢の鎖 {@code groups} のうち、錨（番号 {@code seq}）自身のグループを除いた祖先のもの（自身の効果は層を重ねるときにかける）。 */
+    private static List<Group> outerGroups(List<Group> groups, int seq) {
+        int n = groups.size();
+        return n > 0 && groups.get(n - 1).anchor() == seq ? groups.subList(0, n - 1) : groups;
+    }
+
+    /**
+     * 開いているグループの効果の内側の保つ層（{@link #nestedOpen}）の中身を描き終えた: 層の中のグループを閉じ、描く先を根の段へ戻し（祖先の
+     * グループは開いたまま）、層の画素をグループの層へ写させる（M3g-8）。
+     */
+    private void leaveNested() {
+        int i = nestedOpen;
+        if (i < 0) return;
+        nestedOpen = -1;
+        if (curTarget == i) {
+            painter.syncLayers(List.of());
+            painter.target(-1);
+            curTarget = -1;
+        }
+        painter.paste(i);
     }
 
     private void drawChained(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
         int s = poses.surfaceOf(parent);
+        if (nestedOpen >= 0 && s != nestedOpen) leaveNested();
         if (s != curTarget) { // 項目の属する保つ層が変わった（M3g-2）
-            painter.syncLayers(List.of());
+            if (s != nestedOpen) painter.syncLayers(List.of()); // グループの内側の層へ入るときは祖先のグループを開いたままにする
             painter.target(s);
             curTarget = s;
         }
