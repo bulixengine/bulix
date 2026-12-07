@@ -31,7 +31,8 @@ import java.util.Objects;
  * かけてからタイルへ詰めて返す。ぼかした層は走査器が縮めた倍率で画素にする（{@code WalkPoses}。LOD）。</p>
  *
  * <p>見た目は Chrome の合成と同じ: 層の画素を双一次で写し、層自身のフィルターは局所の座標で 1 度だけかけて持ち、不透明度・混合・祖先の切り抜きは
- * 重ねるときに掛ける（{@link LayerComposite}）。スレッドセーフではない。</p>
+ * 重ねるときに掛ける（{@link LayerComposite}）。重ねは画面の 64×64 のタイルごとに L1 に収まる作業用の画素の上で段と層を全部重ねてから画面へ
+ * 写し、並列のバリアは 1 フレームに 1 つ（{@link TileCompositor}。M3g-6）。スレッドセーフではない。</p>
  */
 final class RetainedLayers {
     /**
@@ -67,6 +68,12 @@ final class RetainedLayers {
     private final DamageRegion rootDamage = new DamageRegion();
     /** このフレームの層の動く範囲が掛かるタイル（{@link #composite}。印だけを使い、外接矩形は使わない）。 */
     private final DamageRegion envTiles = new DamageRegion();
+    /** このフレームに重ねる範囲が掛かるタイル（{@link #composite}。印だけを使う）。 */
+    private final DamageRegion regionTiles = new DamageRegion();
+    /** 段と層をタイルごとに重ねる器（M3g-6。並列の数ごとの 16 KB の作業用の画素を持つ）。 */
+    private final TileCompositor compositor;
+    /** このフレームに重ねたタイルの画素の数（診断）。 */
+    private long composedPixels;
     /** 段と層のタイルの空き（全ての面で分け合う）。 */
     private final TileSurface.Pool tilePool;
     private final LayerScratch scratch = new LayerScratch();
@@ -105,6 +112,7 @@ final class RetainedLayers {
         this.screenDamage = r.damage;
         this.tilePool = TileSurface.Pool.forScreen(w, h);
         this.segments = new RetainedSegments(r.screen, tilePool); // 段は画面の描き直すタイルへ描いてから詰める
+        this.compositor = new TileCompositor(w, h);
     }
 
     /**
@@ -193,11 +201,11 @@ final class RetainedLayers {
     }
 
     /**
-     * 持っている画素のバイト（段のタイル・層のタイル・持ち越す作業用の画素・空きのタイル。段は画面へ描き、作業用のプールは画面と分け合うので
-     * 数えない。計測と上限）。
+     * 持っている画素のバイト（段のタイル・層のタイル・持ち越す作業用の画素・空きのタイル・合成の並列の数ごとの 16 KB のタイル。段は画面へ描き、
+     * 作業用のプールは画面と分け合うので数えない。計測と上限）。
      */
     long heldBytes() {
-        long n = segments.bytes() + scratch.bytes() + tilePool.bytes();
+        long n = segments.bytes() + scratch.bytes() + tilePool.bytes() + compositor.bytes();
         for (Surface l : layers) if (l != null && l.tiles != null) n += l.tiles.bytes();
         return n;
     }
@@ -351,10 +359,10 @@ final class RetainedLayers {
             }
         }
         composite(clearColor);
-        if (full) r.fullFrames++; // 診断の数え（重ねた範囲の外の画素は前のフレームのまま）
+        if (full) r.fullFrames++; // 診断の数え（重ねたタイルの外の画素は前のフレームのまま）
         else {
             r.partialFrames++;
-            r.untouchedPixels += (long) w * h - region.area();
+            r.untouchedPixels += Math.max(0L, (long) w * h - composedPixels);
         }
         for (Surface l : layers) {
             if (l == null) continue;
@@ -436,61 +444,45 @@ final class RetainedLayers {
     // ---- 合成 ----
 
     /**
-     * 重ねる範囲の塊ごとに、塗りの色で消してから段と層を描く順に重ねる。差分のフレームは、どの層の動く範囲にも掛からず描き直してもいないタイル
-     * （画面の絵が前のフレームから変わらない。塊は外接矩形へ合わさるので範囲に入りうる）を飛ばす。重ねた後、動く範囲に掛からないタイルを段から
-     * 放す（画面がそのタイルの絵を持ち、描き直すまで重ね直さない。Chrome の根の層の画素を画面が兼ねる形）。
+     * 段と層を描く順に合成の器 {@link TileCompositor} へ登録し、重ねる範囲が掛かる画面のタイルを 1 度に重ねる（M3g-6。バリア 1 つ）。差分の
+     * フレームは、どの層の動く範囲にも掛からず描き直してもいないタイル（画面の絵が前のフレームから変わらない。塊は外接矩形へ合わさるので範囲に
+     * 入りうる）を飛ばす。重ねた後、動く範囲に掛からないタイルを段から放す（画面がそのタイルの絵を持ち、描き直すまで重ね直さない。Chrome の根の
+     * 層の画素を画面が兼ねる形）。
      */
     private void composite(int clearColor) {
         envTiles.reset(w, h);
         for (int m = 0; m < orderN; m++) envTiles.add(envs[4 * m], envs[4 * m + 1], envs[4 * m + 2], envs[4 * m + 3]);
-        for (int k = 0, n = region.size(); k < n; k++) {
-            int x0 = region.x0(k), y0 = region.y0(k), x1 = region.x1(k), y1 = region.y1(k);
-            int tx0 = x0 >> TileSurface.SHIFT, ty0 = y0 >> TileSurface.SHIFT, tx1 = (x1 - 1) >> TileSurface.SHIFT, ty1 = (y1 - 1) >> TileSurface.SHIFT;
-            if (full || !holdsAny(tx0, ty0, tx1, ty1)) {
-                compositeRect(clearColor, x0, y0, x1, y1);
-                continue;
-            }
-            for (int ty = ty0; ty <= ty1; ty++) {
-                int ry0 = Math.max(y0, ty << TileSurface.SHIFT), ry1 = Math.min(y1, (ty + 1) << TileSurface.SHIFT);
-                for (int tx = tx0; tx <= tx1; ) {
-                    if (held(tx, ty)) {
-                        tx++;
-                        continue;
+        compositor.begin();
+        for (int e = 0; e <= orderN; e++) {
+            TileSurface sg = segments.surface(e);
+            if (sg != null) compositor.segment(sg);
+            if (e == orderN) break;
+            Surface l = layers[order[e]];
+            if (l == null || !l.present || l.tiles == null) continue;
+            compositor.layer(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, l.bounds);
+        }
+        if (full) {
+            compositor.allTiles();
+        } else {
+            regionTiles.reset(w, h);
+            for (int k = 0, n = region.size(); k < n; k++) regionTiles.add(region.x0(k), region.y0(k), region.x1(k), region.y1(k));
+            if (!regionTiles.isEmpty()) {
+                for (int ty = regionTiles.y0() >> TileSurface.SHIFT, tye = (regionTiles.y1() - 1) >> TileSurface.SHIFT; ty <= tye; ty++) {
+                    for (int tx = regionTiles.x0() >> TileSurface.SHIFT, txe = (regionTiles.x1() - 1) >> TileSurface.SHIFT; tx <= txe; tx++) {
+                        if (regionTiles.isTileDirty(tx, ty) && !held(tx, ty)) compositor.tile(tx, ty);
                     }
-                    int s = tx;
-                    while (tx <= tx1 && !held(tx, ty)) tx++;
-                    compositeRect(clearColor, Math.max(x0, s << TileSurface.SHIFT), ry0, Math.min(x1, tx << TileSurface.SHIFT), ry1);
                 }
             }
         }
+        long before = compositor.composited;
+        compositor.run(r.screen.root(), clearColor);
+        composedPixels = compositor.composited - before;
         segments.dropStill(envTiles, full ? null : rootDamage);
     }
 
     /** 差分のフレームで、タイル {@code (tx, ty)} の画面の絵が前のフレームのままか（どの層の動く範囲にも掛からず、描き直していない）。 */
     private boolean held(int tx, int ty) {
         return !envTiles.isTileDirty(tx, ty) && !rootDamage.isTileDirty(tx, ty);
-    }
-
-    private boolean holdsAny(int tx0, int ty0, int tx1, int ty1) {
-        for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) if (held(tx, ty)) return true;
-        return false;
-    }
-
-    /** 画面の矩形 {@code [x0, x1) × [y0, y1)} を塗りの色で消し、段と層を描く順に重ねる。 */
-    private void compositeRect(int clearColor, int x0, int y0, int x1, int y1) {
-        if (x1 <= x0 || y1 <= y0) return;
-        Pixmap screen = r.screen.root();
-        int[] px = screen.pixels();
-        for (int y = y0; y < y1; y++) Arrays.fill(px, y * w + x0, y * w + x1, clearColor);
-        for (int e = 0; e <= orderN; e++) {
-            segments.composite(e, screen, x0, y0, x1, y1); // 段が描いたタイルだけ
-            if (e == orderN) break;
-            Surface l = layers[order[e]];
-            if (l == null || !l.present || l.tiles == null) continue;
-            int[] b = l.bounds;
-            int cx0 = Math.max(x0, b[0]), cy0 = Math.max(y0, b[1]), cx1 = Math.min(x1, b[2]), cy1 = Math.min(y1, b[3]);
-            LayerComposite.layer(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, screen, cx0, cy0, cx1, cy1);
-        }
     }
 
     /** 層の画素 {@code lw × lh} を {@code toScreen} で写した画面の範囲（クリップと画面で切る。縁に 1 画素。{@code out} に入れて返す。空なら null）。 */
