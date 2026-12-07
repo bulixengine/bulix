@@ -183,18 +183,29 @@ class MotionPartialRepaintTest {
         assertTrue(twin.frames >= minFrames, "比べたフレームが少ない: " + twin.frames);
     }
 
-    /** 範囲で描く描画器と、同じフレームを新しい描画器で全面に描いた画素を比べる受け手。 */
+    /**
+     * 範囲で描く描画器と、同じフレームを新しい描画器で全面に描いた画素を比べる受け手。{@link #everyLayer} は費用に依らず層割りの全ての層を保つ
+     * （保つ層の仕組みを安価な小さな箱で確かめる試験。{@code SoftwareRenderBackend#promoteByCost}）。
+     */
     static final class Twin implements RenderBackend {
         final SoftwareRenderBackend partial = new SoftwareRenderBackend(W, H, 1f);
         final ImageProvider images;
+        final boolean everyLayer;
         final StringBuilder report = new StringBuilder();
         int frames;
 
-        Twin() { this(null); }
+        Twin() { this(null, false); }
 
-        Twin(ImageProvider images) {
+        Twin(ImageProvider images) { this(images, false); }
+
+        /** 費用に依らず全ての層を保つ受け手（{@code everyLayer}）。 */
+        static Twin everyLayer() { return new Twin(null, true); }
+
+        private Twin(ImageProvider images, boolean everyLayer) {
             this.images = images;
+            this.everyLayer = everyLayer;
             if (images != null) partial.images(images);
+            if (everyLayer) partial.promoteByCost(false);
         }
 
         @Override
@@ -205,7 +216,7 @@ class MotionPartialRepaintTest {
             RenderFrame f = p.frame();
             partial.render(p);
             int[] got = partial.pixmap().pixels();
-            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f)) {
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(W, H, 1f).promoteByCost(!everyLayer)) {
                 if (images != null) fresh.images(images);
                 fresh.render(fresh.prepare(f)); // 新しい描画器の最初のフレームは全面（同じ時刻なので補間の状態は進まない）
                 int[] want = fresh.pixmap().pixels();

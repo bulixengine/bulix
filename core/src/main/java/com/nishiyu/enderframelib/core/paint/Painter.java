@@ -35,9 +35,10 @@ public interface Painter {
     /**
      * 保つ層 {@code layer}（層割りの位置）の錨に来た（描く順。根の段はここで区切る。前に開いていたグループは閉じてある）。{@code anchor} は錨の項目、
      * {@code device} はその文脈（姿勢・不透明度は根の座標。クリップの持ち主は根の座標）、{@code local} は層の中の項目の基準（錨の局所の座標 →
-     * 層の画素）、{@code w × h} は層の画素の大きさ。呼び出しの間だけ有効。
+     * 層の画素）、{@code w × h} は層の画素の大きさ、{@code envelope} は補間の全部の時刻に層が重なりうる画面の範囲（デバイス画素の
+     * {@code {x0, y0, x1, y1}}。見積もれなければ null。M3g-5 ②）。呼び出しの間だけ有効。
      */
-    default void retained(int layer, PaintItem anchor, LayerContext.Item device, Matrix2D local, int w, int h) {}
+    default void retained(int layer, PaintItem anchor, LayerContext.Item device, Matrix2D local, int w, int h, int[] envelope) {}
 
     /** 次に描く項目の属する保つ層（根の段は -1）。変わるときだけ呼ぶ（走査の始めは根の段）。 */
     default void target(int layer) {}

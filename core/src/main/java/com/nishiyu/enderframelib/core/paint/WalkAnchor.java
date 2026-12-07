@@ -47,6 +47,8 @@ public final class WalkAnchor {
     int innerW, innerH;
     /** 保つ層の窓（層の画素の {@code {x0, y0, x1, y1}}。{@link WalkPoses#window}。入れ物は走査をまたいで使い回す）。 */
     int[] window;
+    /** 保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。見積もれなければ null。{@code WalkPoses#envelope}。入れ物は走査をまたいで使い回す）。 */
+    int[] envelope;
 
     /** まだ求めていない印。 */
     static final int UNKNOWN = -2;

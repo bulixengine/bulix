@@ -251,9 +251,11 @@ final class WalkPoses {
         double x0 = ox + l.boundsMinX, y0 = oy + l.boundsMinY, x1 = ox + l.boundsMaxX, y1 = oy + l.boundsMaxY;
         Matrix2D b = parent != null ? parent.pose() : frame;
         double k = layers.scale(li) * b.meanScale();
+        k /= Layerization.blurDivisor(l, k); // ぼかした層は縮めて持つ（M3g-5 ③）
         double side = Math.max(x1 - x0, y1 - y0);
         if (side * k > MAX_PX) k = MAX_PX / side;
         if (!(k > 0.0) || !Double.isFinite(k)) k = 1.0;
+        a.envelope = envelope(a, b, x0 - (PAD + 2) / k, y0 - (PAD + 2) / k, x1 + (PAD + 2) / k, y1 + (PAD + 2) / k, a.envelope);
         double fx = Math.floor(x0 * k), fy = Math.floor(y0 * k);
         int fullW = (int) Math.ceil(x1 * k - fx) + 2 * PAD, fullH = (int) Math.ceil(y1 * k - fy) + 2 * PAD;
         Matrix2D p0 = new Matrix2D(k, 0.0, 0.0, k, PAD - fx, PAD - fy);
@@ -264,6 +266,64 @@ final class WalkPoses {
         a.innerH = win[3] - win[1];
         Matrix2D pose = new Matrix2D(k, 0.0, 0.0, k, PAD - fx - win[0], PAD - fy - win[1]);
         return new Resolved(pose, 1f, 1f, List.of(), device.anim());
+    }
+
+    private final float[] reach = new float[12];
+
+    /**
+     * 保つ層の動く範囲（M3g-5 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:
+     * 錨 {@code a} の局所の座標の矩形 {@code [x0, x1) × [y0, y1)}（層の画素の全部）が、補間の全部の時刻の変形（{@link MotionCurve#reach}。曲線が
+     * 無ければ静的な変形）で写る範囲を、親の基準の姿勢 {@code base}（動かない。層割りは動く祖先の下の層を保たない）で画面へ写した外接矩形。
+     * 回転か傾きがあれば変形の原点の周りの円（半径は最大の拡大率 ×〈1 + 傾きの正接〉× 原点から角までの距離）、無ければ拡大の範囲で写した矩形に、
+     * 平行移動の範囲を足す。時刻に依らない値で、段のタイルの併合（{@code RetainedSegments}）が使う。
+     */
+    private int[] envelope(WalkAnchor a, Matrix2D base, double x0, double y0, double x1, double y1, int[] out) {
+        PaintItem el = a.item;
+        boolean rel = el.relativeOrigin();
+        float w = el.width(), h = el.height();
+        float[] r = reach;
+        MotionCurve curve = curve(a);
+        if (curve != null) {
+            curve.reach(el.animDef(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), w, h, r);
+        } else {
+            MotionCurve.still(el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), r);
+        }
+        for (float f : r) if (!Float.isFinite(f)) return null;
+        if (Math.max(Math.abs(r[10]), Math.abs(r[11])) >= 80f) return null; // 傾きが大きすぎる
+        double px = rel ? el.x() : 0.0, py = rel ? el.y() : 0.0;
+        double lx = (rel ? 0.0 : el.x()) + w * el.originX(), ly = (rel ? 0.0 : el.y()) + h * el.originY();
+        double qx0, qy0, qx1, qy1; // 平行移動の前の、原点の周りの範囲（局所の座標）
+        boolean turns = r[8] != 0f || r[9] != 0f || r[10] != 0f || r[11] != 0f;
+        if (turns) {
+            double tan = Math.max(Math.abs(Math.tan(Math.toRadians(r[10]))), Math.abs(Math.tan(Math.toRadians(r[11]))));
+            double s = Math.max(Math.max(Math.abs(r[4]), Math.abs(r[5])), Math.max(Math.abs(r[6]), Math.abs(r[7]))) * (1.0 + tan);
+            double dx = Math.max(Math.abs(x0 - lx), Math.abs(x1 - lx)), dy = Math.max(Math.abs(y0 - ly), Math.abs(y1 - ly));
+            double rad = s * Math.hypot(dx, dy);
+            qx0 = lx - rad;
+            qx1 = lx + rad;
+            qy0 = ly - rad;
+            qy1 = ly + rad;
+        } else {
+            qx0 = lx + Math.min(Math.min(r[4] * (x0 - lx), r[4] * (x1 - lx)), Math.min(r[5] * (x0 - lx), r[5] * (x1 - lx)));
+            qx1 = lx + Math.max(Math.max(r[4] * (x0 - lx), r[4] * (x1 - lx)), Math.max(r[5] * (x0 - lx), r[5] * (x1 - lx)));
+            qy0 = ly + Math.min(Math.min(r[6] * (y0 - ly), r[6] * (y1 - ly)), Math.min(r[7] * (y0 - ly), r[7] * (y1 - ly)));
+            qy1 = ly + Math.max(Math.max(r[6] * (y0 - ly), r[6] * (y1 - ly)), Math.max(r[7] * (y0 - ly), r[7] * (y1 - ly)));
+        }
+        qx0 += px + r[0];
+        qx1 += px + r[1];
+        qy0 += py + r[2];
+        qy1 += py + r[3];
+        double ax = base.applyX(qx0, qy0), ay = base.applyY(qx0, qy0), bx = base.applyX(qx1, qy0), by = base.applyY(qx1, qy0);
+        double cx = base.applyX(qx1, qy1), cy = base.applyY(qx1, qy1), dx = base.applyX(qx0, qy1), dy = base.applyY(qx0, qy1);
+        double ex0 = Math.min(Math.min(ax, bx), Math.min(cx, dx)), ey0 = Math.min(Math.min(ay, by), Math.min(cy, dy));
+        double ex1 = Math.max(Math.max(ax, bx), Math.max(cx, dx)), ey1 = Math.max(Math.max(ay, by), Math.max(cy, dy));
+        if (!(Math.abs(ex0) < 1e8 && Math.abs(ey0) < 1e8 && Math.abs(ex1) < 1e8 && Math.abs(ey1) < 1e8)) return null;
+        int[] e = out != null ? out : new int[4];
+        e[0] = (int) Math.floor(ex0) - 2;
+        e[1] = (int) Math.floor(ey0) - 2;
+        e[2] = (int) Math.ceil(ex1) + 2;
+        e[3] = (int) Math.ceil(ey1) + 2;
+        return e;
     }
 
     /**

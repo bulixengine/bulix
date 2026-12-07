@@ -40,7 +40,7 @@ class RetainedLayersTest {
 
     @Test
     void retainedFramesMatchAFreshRendererPixelForPixel() {
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(STAGE, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 40; i++) v.frame(t += 16, twin, true);
@@ -73,7 +73,7 @@ class RetainedLayersTest {
     }
 
     private static int[] drawAt(String html, long t) {
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             v.clock(new com.nishiyu.enderframelib.core.kernel.Clock.Manual(t * 1_000_000L));
             v.frame(t, be, true);
@@ -92,7 +92,7 @@ class RetainedLayersTest {
     void framesWhereOnlyRetainedLayersMoveDrawNothing() {
         List<Integer> ops = new ArrayList<>();
         int[] count = {0};
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
              StandaloneHost v = new StandaloneHost(STAGE, W, H, FontResolver.FALLBACK)) {
             be.probe().attach(new RasterProbe.Sink() {
                 @Override public void op(Op op) { count[0]++; }
@@ -116,7 +116,7 @@ class RetainedLayersTest {
                 + ".in{width:20px;height:20px;margin:8px;animation:tint 500ms infinite alternate}"
                 + ".out{position:absolute;left:330px;top:240px;width:40px;height:30px;animation:tint 400ms infinite alternate}</style>")
                 .replace("<div class=s>spin</div>", "<div class=s>spin<div class=in></div></div><div class=out></div>");
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 30; i++) v.frame(t += 16, twin, true);
@@ -134,7 +134,7 @@ class RetainedLayersTest {
                 + ".b{position:absolute;width:60px;height:60px;background:#36c;animation:spin 2s linear infinite}</style>");
         for (int i = 0; i < 30; i++) sb.append("<div class=b style='left:").append(i % 6 * 64).append("px;top:").append(i / 6 * 64).append("px'></div>");
         int bw = 1600, bh = 1200; // 画面 1 枚 7.3 MB
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(bw, bh, 1f).promoteByCost(false);
              StandaloneHost v = new StandaloneHost(sb.toString(), bw, bh, FontResolver.FALLBACK)) {
             v.frame(1000, be, true);
             var wanted = v.ui().propertyTrees().transform.layers();
@@ -146,7 +146,7 @@ class RetainedLayersTest {
             for (int i = 0; i < kept.size(); i++) assertEquals(wanted.key(wanted.byPriority(i)), kept.key(i), "採る順の初めから残す #" + i);
         }
         String small = sb.toString();
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(small, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 10; i++) v.frame(t += 16, twin, true);
@@ -169,7 +169,7 @@ class RetainedLayersTest {
                 + "#k b{display:block;width:40px;height:20px;margin:4px;animation:tint 300ms infinite alternate}</style><div id=g><i></i></div>";
         String still = "<u></u>".repeat(10);
         String withLayer = root + "<div id=k><b></b>" + still + "</div>";
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 20; i++) {
@@ -191,7 +191,7 @@ class RetainedLayersTest {
     private static int opsPerFrame(String html, java.util.function.BiConsumer<StandaloneHost, Integer> before) {
         int[] count = {0};
         List<Integer> ops = new ArrayList<>();
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             be.probe().attach(new RasterProbe.Sink() {
                 @Override public void op(Op op) { count[0]++; }
@@ -216,7 +216,7 @@ class RetainedLayersTest {
                 + "#m{position:absolute;left:40px;top:30px;width:160px;height:120px;background:#eef;animation:bob 800ms linear infinite alternate}"
                 + "#sc{margin:10px;height:90px;overflow:auto}#sc div{height:24px;margin:2px;background:#c63;color:#fff}</style>"
                 + "<div id=m><div id=sc><div>one</div><div>two</div><div>three</div><div>four</div><div>five</div><div>six</div></div></div>";
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 4; i++) v.frame(t += 16, twin, true);
@@ -247,7 +247,7 @@ class RetainedLayersTest {
 
     /** {@code times} の順に描いた最後の画素（{@code retain} で層を保つか切り替える）。 */
     private static int[] drawAt(String html, long t0, long t1, boolean retain) {
-        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).retainLayers(retain);
+        try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false).retainLayers(retain);
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             var clock = new com.nishiyu.enderframelib.core.kernel.Clock.Manual(t0 * 1_000_000L);
             v.clock(clock);
@@ -264,7 +264,7 @@ class RetainedLayersTest {
         String html = STAGE.replace("</style>", "@keyframes hop{from{transform:translateX(0)}to{transform:translateX(90px)}}"
                 + ".h{position:absolute;left:150px;top:100px;width:60px;height:60px;background:#39f;animation:hop 200ms linear 1}</style>")
                 .replace("<div class=f></div>", "<div class=f></div><div class=h id=h></div>");
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 6; i++) v.frame(t += 16, twin, true);
@@ -292,7 +292,7 @@ class RetainedLayersTest {
         String withLayer = root + "<div id=k><i></i>" + "<u></u>".repeat(10) + "</div>";
         java.util.function.BiConsumer<StandaloneHost, Integer> hover = (v, i) ->
                 v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2").key());
-        try (MotionPartialRepaintTest.Twin twin = new MotionPartialRepaintTest.Twin();
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 30; i++) {

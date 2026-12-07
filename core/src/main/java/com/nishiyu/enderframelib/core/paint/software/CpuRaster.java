@@ -104,6 +104,26 @@ final class CpuRaster {
         return root != null;
     }
 
+    /**
+     * 根の描画先を借りた画素 {@code pm}（{@code w × h}。透明）にする（保つ層の描画先。M3g-5: 層の画素はタイルの面に持ち、描く間だけ作業用の
+     * 画素を借りる）。層が開いていないときに呼ぶ。
+     */
+    void adopt(Pixmap pm) {
+        if (pm.width() != w || pm.height() != h) throw new IllegalArgumentException("大きさが違う");
+        root = pm;
+        target = pm;
+        dirty.reset();
+    }
+
+    /** 根の描画先を外して返す（無ければ null）。描いた範囲も空にする。返した画素は借りた側が透明へ戻す。 */
+    Pixmap release() {
+        Pixmap pm = root;
+        root = null;
+        target = null;
+        dirty.reset();
+        return pm;
+    }
+
     /** いまの描画先。根を指していて未確保なら、ここで確保する（画素を書く直前に呼ぶ）。 */
     Pixmap target() {
         Pixmap t = target;
