@@ -164,7 +164,7 @@ public final class SvgRenderer {
         if (sheet == null || sheet.rules().isEmpty()) return List.of();
         List<StyleSheet.StyleRule> out = new ArrayList<>();
         for (StyleSheet.StyleRule r : sheet.rules()) {
-            if (!r.mediaActive || r.pseudoElement != null || r.isBefore || r.isAfter || r.stateMask != 0
+            if (!r.mediaActive || r.isStartingStyle() || r.pseudoElement != null || r.isBefore || r.isAfter || r.stateMask != 0
                     || r.isHover || r.isActive || r.isFocus || !r.containerQueries.isEmpty()) continue;
             if (r.parsedSelector() == null) continue;
             boolean relevant = false;

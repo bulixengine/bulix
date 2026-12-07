@@ -91,7 +91,7 @@ public final class LogicalProperties {
         static final int TARGETS = count(TARGET);
 
         private static int[][] build() {
-            Mapping[] mappings = PropertyTable.logicalMappings();
+            Mapping[] mappings = PropertyRelations.logicalMappings();
             int[][] out = new int[10][mappings.length];
             for (int mode = 0; mode < out.length; mode++) {
                 for (int k = 0; k < mappings.length; k++) {

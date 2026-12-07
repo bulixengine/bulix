@@ -22,6 +22,7 @@ final class RegistryGen {
 
     static void generate(List<PropertySpec> specs, Map<String, String> out) {
         out.put("PropertyTable", table(specs));
+        out.put("PropertyRelations", relations(specs));
         out.put("CssProperty", names(specs));
         out.put("CssPropertyIndex", indices(specs));
     }
@@ -74,7 +75,19 @@ final class RegistryGen {
              .append(sp.syntax == null ? ", null" : ",\n                ValueGrammar.of(" + literal(sp.syntax) + ")")
              .append("));\n");
         }
-        s.append("        return p;\n    }\n\n");
+        s.append("        return p;\n    }\n}\n");
+        return s.toString();
+    }
+
+    /**
+     * プロパティどうしの関係の表 {@code PropertyRelations}（M7-3b で {@code PropertyTable} から分けた。生成物も 1 ファイル 1,000 行まで）:
+     * 論理プロパティの物理への写像と、描画の側が補間するチャネル。
+     */
+    private static String relations(List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("import com.nishiyu.enderframelib.core.css.model.AnimationSpec;\n\n");
+        s.append("/** プロパティどうしの関係（論理プロパティの写像・描画のチャネル）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
+        s.append("final class PropertyRelations {\n    private PropertyRelations() {}\n\n");
         s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。M7-3a）。 */\n");
         s.append("    static LogicalProperties.Mapping[] logicalMappings() {\n");
         s.append("        LogicalProperties.Mapping[] m = new LogicalProperties.Mapping[CssPropertyIndex.COUNT - CssPropertyIndex.LOGICAL_FIRST];\n");
@@ -83,8 +96,34 @@ final class RegistryGen {
             s.append("        m[CssPropertyIndex.").append(constant(sp.name)).append(" - CssPropertyIndex.LOGICAL_FIRST] = ")
              .append(sp.logical).append(";\n");
         }
-        s.append("        return m;\n    }\n}\n");
+        s.append("        return m;\n    }\n\n");
+        // 描画の側が補間するチャネルの表（M7-3b）。ショートハンドはロングハンドのチャネルの和（background は背景色）
+        Map<String, PropertySpec> byName = new java.util.HashMap<>();
+        for (PropertySpec sp : specs) byName.put(sp.name, sp);
+        List<String> names = new java.util.ArrayList<>(), bits = new java.util.ArrayList<>();
+        for (PropertySpec sp : specs) {
+            java.util.Set<String> ch = new java.util.TreeSet<>();
+            channels(sp, byName, ch);
+            if (ch.isEmpty()) continue;
+            names.add(sp.name);
+            bits.add(String.join(" | ", ch.stream().map(c -> "AnimationSpec." + c).toList()));
+        }
+        s.append("    /** 描画の側（{@code MotionCurve}）が補間するチャネルを持つプロパティの名前（宣言の表の {@code .channel}。ショートハンドを含む）。 */\n");
+        s.append("    static final String[] CHANNEL_NAMES = {");
+        appendStrings(s, names, "            ");
+        s.append("};\n\n");
+        s.append("    /** {@link #CHANNEL_NAMES} の同じ位置のチャネル（{@code AnimationSpec.CH_*} のビット）。 */\n");
+        s.append("    static final int[] CHANNEL_BITS = {").append(String.join(", ", bits)).append("};\n}\n");
         return s.toString();
+    }
+
+    /** {@code sp} とその（入れ子の）ロングハンドのチャネルの定数名を {@code out} へ集める。 */
+    private static void channels(PropertySpec sp, Map<String, PropertySpec> byName, java.util.Set<String> out) {
+        if (sp.channel != null) out.add(sp.channel);
+        for (String l : sp.longhands) {
+            PropertySpec sub = byName.get(l);
+            if (sub != null && sub != sp) channels(sub, byName, out);
+        }
     }
 
     private static void appendStrings(StringBuilder s, List<String> values, String indent) {

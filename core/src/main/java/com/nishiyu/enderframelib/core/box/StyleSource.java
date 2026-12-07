@@ -44,6 +44,12 @@ public final class StyleSource {
     private Map<SharedStyleKey, Style> sharing;
     /** 箱の木の組み立ての中か（{@link #beginPass}・{@link #endPass}。{@link #sharing} は最初に解いた要素で作る）。 */
     private boolean inPass;
+    /**
+     * 直近の {@link #element} が解いた、前のスタイルの無い要素の {@code @starting-style} の始まりのスタイル（M7-3b）。同じ要素の
+     * {@link #changed} が補間の始まりの旧い値に使って捨てる（解いた直後に同じ節で呼ばれる 1 枠。他の節が来たら捨てる）。
+     */
+    private HtmlNode startingNode;
+    private Style startingStyle;
 
     /** 共有の鍵（{@link #sharing}）。 */
     private record SharedStyleKey(Style parent, MatchedRules matched, boolean hidden, ContainerBox container) {
@@ -124,6 +130,18 @@ public final class StyleSource {
             cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
                     rootFont, rootLh, viewportW, viewportH, container);
         }
+        // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
+        // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
+        startingNode = null;
+        startingStyle = null;
+        if (sheet != null && sheet.usesStartingStyle() && !hidden && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
+            Style start = starting(node, matched, p, rootFont, rootLh, container);
+            if (start != null) {
+                startingNode = node;
+                startingStyle = start;
+                before = start;
+            }
+        }
         StyleAnimator anim = animator();
         if (anim != null && sheet != null && !node.isPseudoNode()) {
             long now = ((InteractionState) lookup).animationTimeMs();
@@ -150,6 +168,19 @@ public final class StyleSource {
     }
 
     /**
+     * {@code @starting-style} の規則を加えた照合で解いた要素のスタイル（遷移の始まり）。当たる {@code @starting-style} の規則が無ければ null。
+     * 照合の結果 {@code matched}（普段の規則）と同じなら当たっていない。
+     */
+    private Style starting(HtmlNode node, MatchedRules matched, Style parent, float rootFont, float rootLh, ContainerBox container) {
+        MatchedRules withStarting = StyleResolver.matchStartingStyle(node, sheet, scope);
+        if (withStarting.equals(matched)) return null;
+        com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
+        ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, parent, parent.inherited.fontSize,
+                rootFont, rootLh, viewportW, viewportH, container);
+        return cs.facts().displayNone ? null : Style.of(cs, parent);
+    }
+
+    /**
      * 前回の箱の木を捨てて全体を作り直すフレームで、作り直す前の要素の算出スタイルを渡す（null で外す）。前回の箱が無いと
      * トランジションの始まり（{@link StyleAnimator#observe} の前の値）が見えず、遷移の途中のフレームが終点へ飛ぶため。
      */
@@ -165,6 +196,12 @@ public final class StyleSource {
     public void changed(HtmlNode node, int pseudo, Style before, Style after) {
         if (!(lookup instanceof InteractionState is)) return;
         if (before == null && history != null && pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT) before = history.get(node);
+        if (pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT && node == startingNode) {
+            // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
+            if (after != null && (before == null || before.facts.displayNone)) before = startingStyle;
+            startingNode = null;
+            startingStyle = null;
+        }
         is.motionLog().record(node, pseudo, before, after);
     }
 

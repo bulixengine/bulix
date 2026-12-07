@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `a81d537e`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `3e3f8543`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -27,9 +27,9 @@
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 266 | 17 | 210 | **54.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 899 | 736 | 0 | 163 | **81.9%** | — | — | — | — | — | — |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 905 | 737 | 0 | 168 | **81.4%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
-| CSS の @ 規則 | MDN の標準 | 17 | 11 | 0 | 6 | **64.7%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
+| CSS の @ 規則 | MDN の標準 | 17 | 12 | 0 | 5 | **70.6%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
 | CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 58 | 0 | 4 | **93.5%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
 | HTML 要素 | WHATWG HTML の要素の一覧 | 115 | 100 | 6 | 9 | **87.0%** | 75 | 2 | 8 | 24 | 6 | 73.9% |
@@ -287,7 +287,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（231 件）
+### 3.1 登録済みのロングハンド（232 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
@@ -331,7 +331,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `object-fit` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | 置換要素の中身の置き方 |
 | `object-position` | — | S2（D7） | FILL_SHADED（画像の標本化） | 素 | PAINT | ✅ | — |
 
-#### 字（21 件、うち効くもの 20 件）
+#### 字（22 件、うち効くもの 20 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -343,6 +343,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `white-space` `word-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
 | `text-indent` `text-align` `text-align-last` `text-justify` | — | A1 T2（L2） | px の矩形 | 積 | LAYOUT | ✅ | — |
 | `text-overflow` | 描 | S1 S2 A1 T2（L2 D6） | px の矩形・GLYPH | 積 | LAYOUT | ✅ | 行の末尾の省略記号 |
+| `unicode-bidi` | — | T3 | px の矩形 | 素 | LAYOUT | ✖ | 算出値だけ（M7-3b。`all` は書き換えない）。読み手の並べ替えは行レベルの Bidi（M8） |
 
 #### 寸（27 件、うち効くもの 27 件）
 
@@ -515,7 +516,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-block-color` | `border-block-start-color`, `border-block-end-color` | ✅ |
 | `border-block` | `border-block-start`, `border-block-end` | ✅ |
 
-### 3.3 未登録の標準プロパティ（220 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（219 件、仕様の群ごと）
 
 `PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
@@ -577,8 +578,6 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Display | `reading-flow` `reading-order` | ✖ | 外 | I2 | 素 | — |
 | CSS Images | `image-orientation` | ✖ | 描 | S2 B1（D7 L8） | 積 | — |
 | CSS Images | `image-rendering` | ✖ | 描 | S2（D7） | 素 | — |
-| CSS Writing Modes | `text-combine-upright` | ✖ | 字 | A1 T1 T2（T1 L2） | 積 | 縦中横 |
-| CSS Writing Modes | `unicode-bidi` | ✖ | 横 | T3 | 素 | — |
 | MathML | `math-depth` `math-style` | ✖ | 並 | N2 | 新部品 | — |
 | CSS Cascading and Inheritance | `all` | ✅ | 糖 | C4 | 合成 | 全プロパティへの CSS 全域キーワード |
 | CSS Flexible Box Layout | `flex-line-count` | ✖ | 並 | A1 A2（L3） | 積 | — |
@@ -587,10 +586,11 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Scrollbars Styling | `scrollbar-color` | ✖ | 描 | S1 S2（D1） | 積 | — |
 | CSS Transitions | `transition-behavior` | ✖ | 時 | M1 | 素 | — |
 | CSS Viewport | `zoom` | ✖ | 横 | B1 T1 V1 E1（V3 B1 T1） | 積 | — |
+| CSS Writing Modes | `text-combine-upright` | ✖ | 字 | A1 T1 T2（T1 L2） | 積 | 縦中横 |
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（899 件中 736 件）
+### 3.4 キーワード値（905 件中 737 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -688,6 +688,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `word-break` | 3/5 | 文字列（推定） | `auto-phrase` `break-word` |
 | `overflow-wrap` | 3/3 | 列挙型 | — |
 | `direction` | 2/2 | 文字列（推定） | — |
+| `unicode-bidi` | 1/6 | 文字列（推定） | `bidi-override` `embed` `isolate` `isolate-override` `plaintext` |
 | `vertical-align` | 8/8 | 文字列（推定） | — |
 | `text-overflow` | 2/2 | 列挙型 | — |
 | `accent-color` | 1/1 | 文字列（推定） | — |
@@ -918,8 +919,8 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `@namespace` | ✖ | C1 | 素 | — |
 | `@page` | ✖ | L9 | 新部品 | — |
 | `@property` | ✅ | V4 | 素 | 型付きのカスタムプロパティ |
-| `@scope` | ✅ | C1 C4（C4 C1） | 積 | — |
-| `@starting-style` | ✖ | C1 M1 E1（M1 C2） | 積 | 出現したときの遷移の始点 |
+| `@scope` | ✅ | C1 C4（C4 C1） | 積 | `:scope` の詳細度・根からの近さ（M7-3b） |
+| `@starting-style` | ✅ | C1 M1 E1（M1 C2） | 積 | 出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。M7-3b） |
 | `@supports` | ✅ | C3 | 素 | 宣言は解析と同じ判定（値の文法・数式の型。M7-2a） |
 | `@view-transition` | ✖ | S2 S3 M1（M1 Y1 D7） | 積 | — |
 | `@position-try` | ✅ | L6 | 素 | MDN の標準に無い（Anchor Positioning） |
@@ -1080,7 +1081,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | 原子 | `meter` `progress` | ✅ | S1 S2 B1（D1 D4 L8） | 余り | 余り: 描画（`BoxItemPainter`）・内在の寸法（`ReplacedFlow.isGauge`） |
 | 原子 | `svg` | ✅ | S2 B1（D7 L8） | 積 | 中は別の描画器（`SvgRenderer`） |
 | 原子 | `textarea` | ✅ | S1 S2 S3 B1 E1 I3（D1 D3 D6 Y6 I3 L8） | 余り | 余り: 同上と、中身の文字を値として読む（`DomValues`） |
-| 未分類 | `bdi` `bdo` | 部分 | A1 T2 T3 G1（G1 L2 T3） | 合成 | `unicode-bidi` が無いので隔離・上書きが効かない |
+| 未分類 | `bdi` `bdo` | 部分 | A1 T2 T3 G1（G1 L2 T3） | 合成 | `unicode-bidi` の算出値は UA どおりだが、隔離・上書きの並べ替えは行レベルの Bidi（M8）まで効かない |
 | 未分類 | `embed` `object` | ✖ | N5 | 新部品 | 外部の中身を埋め込まない |
 | 未分類 | `map` | ✖ | S1 S3 G1（I1） | 積 | イメージマップ（`area` は隠すだけ） |
 | 未分類 | `math` | ✖ | N2 | 新部品 | MathML の書式文脈が無い |

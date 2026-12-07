@@ -285,9 +285,12 @@ final class PropertySpecs {
         layout("word-break", "normal", KEYWORD).inherited().apiKeywords("WordBreak", "normal", "break-all", "keep-all", "break-word").syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
         layout("direction", "ltr", KEYWORD).inherited().apiKeywords("Direction", "ltr", "rtl").syntax("ltr | rtl");
+        // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。M7-3b）。並べ替えは行レベルの Bidi（M8）
+        layout("unicode-bidi", "normal", KEYWORD).group(Group.RARE)
+                .syntax("normal | embed | isolate | bidi-override | isolate-override | plaintext");
         layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");
         keyword("text-overflow", "CssKeywords.TextOverflow", "CLIP");
-        paint("color", "black", COLOR).inherited().animatable().syntax("<color>");
+        paint("color", "black", COLOR).inherited().animatable().channel("CH_COLOR").syntax("<color>");
         // フォームコントロールの強調色（CSS UI 4 §6.1）。auto は UA の既定の色
         paint("accent-color", "auto", OTHER).inherited().api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
         // フォームコントロールの見た目（CSS UI 4 §7.1）。none 以外なら UA の部品の見た目で描く。-webkit- 付きは別名
@@ -352,7 +355,7 @@ final class PropertySpecs {
         paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).syntax("<position>");
 
         section("描画", Api.VISUAL, Group.VISUAL);
-        paint("background-color", "transparent", COLOR).animatable().syntax("<color>");
+        paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");
         paint("background-image", "none", LIST).opaque().syntax("[ <image> | none ]#");
         paint("background-position", "0% 0%", LIST).animatable().syntax("<bg-position>#");
         paint("background-size", "auto", LIST).animatable().syntax("<bg-size>#");
@@ -378,13 +381,13 @@ final class PropertySpecs {
                     .syntax("<'border-image-source'> || <'border-image-slice'> [ / <'border-image-width'>"
                             + " | / <'border-image-width'>? / <'border-image-outset'> ]? || <'border-image-repeat'>");
         }
-        paint("opacity", "1", NUMBER).animatable().syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
-        paint("transform", "none", LIST).animatable().syntax("none | <transform-function>+");
+        paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
+        paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").syntax("none | <transform-function>+");
         paint("transform-origin", "50% 50%", LIST).animatable().syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
         // 個別変形プロパティ・書字方向・段区切り
-        layout("rotate", "none", OTHER).syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
-        layout("translate", "none", OTHER).syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
-        layout("scale", "none", OTHER).syntax("none | [ <number> | <percentage> ]{1,3}");
+        layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
+        layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
+        layout("scale", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | [ <number> | <percentage> ]{1,3}");
         layout("writing-mode", "horizontal-tb", KEYWORD).inherited().api(Api.TEXT)
                 .apiKeywords("WritingMode", "horizontal-tb", "vertical-rl", "vertical-lr").syntax("horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr | lr | lr-tb | rl | rl-tb | tb | tb-rl");
         layout("text-orientation", "mixed", KEYWORD).inherited().api(Api.TEXT)

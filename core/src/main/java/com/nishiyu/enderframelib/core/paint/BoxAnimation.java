@@ -10,6 +10,7 @@ import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.CssProperty;
+import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
@@ -132,34 +133,38 @@ final class BoxAnimation {
         for (KeyframeBlock block : keyframes.get(name).blocks()) {
             float pct = block.percent();
             Map<String, String> decls = block.declarations();
+            // 描画の側のチャネルは宣言の表（.channel）から引く（M7-3b。以前は名前をここで個別に比べ、opacity の割合を読めなかった）
+            int declared = 0;
+            for (String property : decls.keySet()) declared |= PropertyRegistry.motionChannel(property);
             int definedChannels = 0;
 
             float[] tr = new float[]{0f, 0f, 1f, 1f, 0f, 0f};
-            if (decls.containsKey(CssProperty.TRANSFORM) || decls.containsKey("translate") || decls.containsKey("rotate") || decls.containsKey("scale")) {
+            if ((declared & AnimationSpec.CH_TRANSFORM) != 0) {
                 tr = parseKeyframeTransform(decls, baseW, baseH);
                 definedChannels |= AnimationSpec.CH_TRANSFORM;
             }
 
             float op = 1f;
-            if (decls.containsKey(CssProperty.OPACITY)) {
-                try {
-                    op = Float.parseFloat(decls.get(CssProperty.OPACITY).trim());
+            if ((declared & AnimationSpec.CH_OPACITY) != 0) {
+                float parsed = opacityOf(decls.get(CssProperty.OPACITY));
+                if (!Float.isNaN(parsed)) {
+                    op = parsed;
                     definedChannels |= AnimationSpec.CH_OPACITY;
-                } catch (NumberFormatException ignored) {}
-            }
-
-            int col = baseColor;
-            if (decls.containsKey(CssProperty.COLOR)) {
-                // transparent（0x00000000）もキーフレームの色として有効
-                if (ColorParser.isColor(decls.get(CssProperty.COLOR))) {
-                    col = ColorParser.parseColor(decls.get(CssProperty.COLOR));
-                    definedChannels |= AnimationSpec.CH_COLOR;
                 }
             }
 
+            int col = baseColor;
+            // transparent（0x00000000）もキーフレームの色として有効
+            String colorDecl = (declared & AnimationSpec.CH_COLOR) != 0 ? PropertyRegistry.longhandValue(decls, CssProperty.COLOR) : null;
+            if (colorDecl != null && ColorParser.isColor(colorDecl)) {
+                col = ColorParser.parseColor(colorDecl);
+                definedChannels |= AnimationSpec.CH_COLOR;
+            }
+
             int bgCol = baseBgColor;
-            String bgDecl = decls.getOrDefault(CssProperty.BACKGROUND_COLOR, decls.get(CssProperty.BACKGROUND));
-            if (bgDecl != null) {
+            // background のショートハンドは展開した background-color（画像だけなら初期値の transparent）
+            String bgDecl = (declared & AnimationSpec.CH_BG_COLOR) != 0 ? PropertyRegistry.longhandValue(decls, CssProperty.BACKGROUND_COLOR) : null;
+            if (bgDecl != null && ColorParser.isColor(bgDecl)) {
                 bgCol = ColorParser.parseColor(bgDecl);
                 definedChannels |= AnimationSpec.CH_BG_COLOR;
             }
@@ -194,6 +199,19 @@ final class BoxAnimation {
         }
         return new AnimationSpec(timing.durationMs(), timing.delayMs(), timing.iterationCount(), timing.direction(),
                 timing.fillMode(), timing.easing(), animatedChannels, frames);
+    }
+
+    /** キーフレームの {@code opacity}（数か割合。0〜1 に収める）。読めなければ NaN。 */
+    static float opacityOf(String value) {
+        if (value == null) return Float.NaN;
+        String t = value.trim();
+        boolean percent = t.endsWith("%");
+        try {
+            float v = Float.parseFloat(percent ? t.substring(0, t.length() - 1).trim() : t);
+            return Math.clamp(percent ? v / 100f : v, 0f, 1f);
+        } catch (NumberFormatException e) {
+            return Float.NaN;
+        }
     }
 
     /**

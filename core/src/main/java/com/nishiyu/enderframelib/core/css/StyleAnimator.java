@@ -16,7 +16,8 @@ import java.util.WeakHashMap;
 
 /**
  * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）。{@link PropertyRegistry} で {@code animatable} と
- * 宣言されたプロパティのうち、描画項目の 4 チャネル（{@link #CHANNEL_PROPERTIES}）が担わないものすべてが対象。
+ * 宣言されたプロパティのうち、描画の側のチャネル（{@link PropertyRegistry#motionChannel}。宣言の表の {@code .channel}）を持たないものすべてが
+ * 対象（描画の側が {@code MotionCurve} で補間するものをここで二重に動かさない。描くときに引くので再スタイルが要らない）。
  *
  * <p>動く値は「アニメーションの起源」としてカスケードの結果に重ねる。再スタイルが {@link #sample} の値を生の宣言に足して
  * 算出し直すので、レイアウトに効くプロパティ（{@code width}・{@code margin}・{@code font-size} など）が動けば
@@ -26,15 +27,6 @@ import java.util.WeakHashMap;
  * <p>時刻は呼び出し側が渡す。実時間に依らないので、テストはフレームごとの値を決定的に比べられる。</p>
  */
 public final class StyleAnimator {
-
-    /**
-     * 描画の側が曲線（{@code MotionCurve}。論理の側の {@code StyleMotion} がスタイルの変化から作る）で補間するプロパティ。ここで二重に
-     * 動かさない。描くときに引くので再スタイルが要らず、フレームごとのコストが小さい。枠線・アウトラインの色はここで動かす（M3d-6。以前は
-     * 直線の枠線の色の遷移だけを描画の側が部品の色として補間した）。
-     */
-    public static final Set<String> CHANNEL_PROPERTIES = Set.of(
-            CssProperty.OPACITY, CssProperty.TRANSFORM, "translate", "rotate", "scale",
-            CssProperty.COLOR, CssProperty.BACKGROUND_COLOR);
 
     /** 要素ごとの状態。動いているものが無くなれば次の {@link #observe} で捨てる。 */
     /** 動くものが無かった観測で捨てずに取っておく空の状態（再スタイルのたびに作らない。B9）。{@code this} の同期の中でだけ触る。 */
@@ -347,9 +339,8 @@ public final class StyleAnimator {
     }
 
     private static boolean isGenericAnimatable(String property) {
-        if (CHANNEL_PROPERTIES.contains(property)) return false;
         PropertyRegistry.Property declared = PropertyRegistry.get(property);
-        return declared != null && declared.animatable() && !declared.isShorthand();
+        return declared != null && declared.animatable() && !declared.isShorthand() && PropertyRegistry.motionChannel(property) == 0;
     }
 
     /** 算出スタイルの値。宣言が無ければ初期値。 */

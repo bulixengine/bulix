@@ -259,9 +259,8 @@ public final class StyleTable {
 
     /** {@code --*} と {@code direction} のほかの宣言を全部消す（{@code all}）。 */
     void clearForAll() {
-        int direction = CssPropertyIndex.DIRECTION;
         for (int id = 0; id < values.length; id++) {
-            if (id != direction && values[id] != null) remove(id);
+            if (values[id] != null && PropertyRegistry.resetByAll(id)) remove(id);
         }
         dropLogical();
         if (extras == null) return;

@@ -71,6 +71,11 @@ public class StyleSheet {
         return rules.usesInheritKeyword();
     }
 
+    /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（M7-3b）。 */
+    public boolean usesStartingStyle() {
+        return rules.usesStartingStyle();
+    }
+
     /** {@code @container} の中の規則があるか。あれば、コンテナの寸法が変わると再スタイルが要る。 */
     public boolean usesContainerQueries() {
         return rules.usesContainerQueries();
@@ -226,6 +231,22 @@ public class StyleSheet {
             return c;
         }
 
+        /**
+         * {@code @scope} の中の規則なら、根のセレクタ（いちばん内側の {@code @scope} の。{@code :where(<根>)}）。カスケードは詳細度の後・
+         * 出現順の前に、主語から最も近い根までの世代の数（近い方が勝つ）で比べる（CSS Cascade 6 §6.6。M7-3b）。スコープの外の規則は null。
+         */
+        Selector scopeRoot;
+        /**
+         * {@code @starting-style} の中の規則か（CSS Transitions 2 §3.2。M7-3b）。普段の照合は外し、前のスタイルの無い要素（初めて箱を作る・
+         * {@code display: none} から現れた）の遷移の始まりのスタイルを解くときだけ掛ける（{@code StyleSource}）。
+         */
+        boolean startingStyle;
+
+        /** {@code @starting-style} の中の規則か（{@link #startingStyle}）。 */
+        public boolean isStartingStyle() {
+            return startingStyle;
+        }
+
         /** 規則が属する {@code @layer} の名前の道筋。層の無い規則は空。 */
         public List<String> layer = List.of();
         /** 外側から順に並んだ {@code @container} の条件。全部が満たされたときだけ規則が掛かる。 */
@@ -292,6 +313,8 @@ public class StyleSheet {
             c.containerQueries = containerQueries;
             c.mediaQueries = mediaQueries;
             c.mediaActive = mediaActive;
+            c.scopeRoot = scopeRoot;
+            c.startingStyle = startingStyle;
             return c;
         }
 

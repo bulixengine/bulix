@@ -164,6 +164,9 @@ core/
   （`StyleTable` の小さな別配列。物理の宣言との前後を覚える）に重ね、算出の前（`StyleFinalizer`）に要素の確定した
   `writing-mode`・`direction` で物理へ写す（`LogicalProperties`）。算出値は持たず、`getComputedStyle` は要素の向きで物理の名前へ
   読み替える。
+- `@scope` の規則は根のセレクタを持ち、カスケードは詳細度の後・出現順の前に主語から根までの近さで比べる（`ScopeProximity` が照合の後に
+  当たった規則だけを並べ直す）。`@starting-style` の規則は普段の照合から外し、前のスタイルの無い要素の遷移の始まりを解くときだけ掛ける
+  （`StyleSource`）。描画の側が補間するチャネル（不透明度・変形・文字色・背景色）は宣言の表の `.channel` の 1 つの表で決まる（M7-3b）。
 - 規則は右端の複合セレクタの id / class / tag で振り分けて照合する（`StyleSheet`）。
 - `SelectorMatcher` は子の並びと節の足切りの欄（`SelectorIndex`）を使う: 前の兄弟（`+` / `~`）は子の並びの位置
   （`indexInParent()`）から O(1) で戻り、複合セレクタの tag/id/class は節の `selfBloom` との AND 1 回で棄却、`:has()` は

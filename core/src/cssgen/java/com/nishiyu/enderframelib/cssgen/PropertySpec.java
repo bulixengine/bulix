@@ -94,6 +94,12 @@ final class PropertySpec {
     String logical;
     /** 論理プロパティの添字の範囲（登録の末尾にまとめる。カスケードの作業表は別の小さな配列に持つ）に置くか。 */
     boolean logicalRange;
+    /**
+     * 描画の側（{@code MotionCurve}）が補間するチャネル（{@code AnimationSpec} の {@code CH_*} の定数名）。null は論理の側
+     * （{@code StyleAnimator}）が補間する。遷移の対象（{@code transition-property}）・キーフレームの読み分け・二重に動かさない線引きが
+     * この 1 つの表を引く（M7-3b）。
+     */
+    String channel;
     /** 定義した節（生成物の注釈に出す）。 */
     final String section;
 
@@ -135,6 +141,11 @@ final class PropertySpec {
 
     PropertySpec animatable() {
         animatable = true;
+        return this;
+    }
+
+    PropertySpec channel(String constant) {
+        channel = constant;
         return this;
     }
 

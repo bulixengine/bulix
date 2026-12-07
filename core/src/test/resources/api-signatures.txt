@@ -2097,6 +2097,7 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.textTransform(api.ui.style.Keyword$TextTransform)
     public static api.ui.style.Declaration api.ui.style.TextProperties.textWrap(api.ui.style.Keyword$TextWrap)
     public static api.ui.style.Declaration api.ui.style.TextProperties.textWrapStyle(api.ui.style.Keyword$TextWrapStyle)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.unicodeBidi(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.TextProperties.verticalAlign(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.verticalAlign(api.ui.style.Value<api.ui.style.Length>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.whiteSpace(api.ui.style.Keyword$WhiteSpace)
