@@ -62,10 +62,10 @@ class ArchitectureHealthTest {
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
+            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java");
+            "core-lwjgl/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
     /** FFM（{@code java.lang.foreign}）で OS・ドライバを呼ぶ Java 25 のモジュールのうち、上の走査に入るもの（M6c ⑤: Vulkan のローダ）。 */
     private static final Set<String> FFM_MAIN_ROOTS = Set.of("core-vulkan/src/main/java");
 
@@ -638,7 +638,7 @@ class ArchitectureHealthTest {
 
     /**
      * 1 つの子しか継がない抽象の上位クラスを許す型と理由。生成物の {@code Css} の群は静的メソッドだけの鎖で、インスタンスを作らず
-     * （{@code import static ...style.Css.*} の入口を 1 つにするため。scripts/GenTypedCss.java）、欄も {@code self()} の下向きのキャストも無い。
+     * （{@code import static ...style.Css.*} の入口を 1 つにするため。宣言の表から生成する。M7-1）、欄も {@code self()} の下向きのキャストも無い。
      */
     static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(
             "BoxProperties", "生成物の静的メソッドの群（Css の鎖）", "BorderProperties", "生成物の静的メソッドの群（Css の鎖）",

@@ -31,6 +31,12 @@ public final class RatchetSupport {
         return n;
     }
 
+    /**
+     * ビルドが宣言の表から生成する本体のソース（M7-1。{@code :core:generateCssSources}）。リポジトリには置かないが、本体の一部として
+     * 本体のソースと同じ番人に掛ける（テストは {@code compileJava} の後に走るので、生成済み）。
+     */
+    static final String GENERATED_CSS_ROOT = "core/build/generated/sources/css/java/main";
+
     /** 表を現在値で書き直すモード。 */
     static final boolean UPDATE = Boolean.getBoolean("ratchet.update");
 

@@ -42,16 +42,23 @@ class ApiSignatureTest {
             + "# 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。\n"
             + "# 形式: 型の行（総称の宣言・上位の型）の下に、字下げしてメンバーの行（Java の toGenericString。名前の com.nishiyu.enderframelib. は省く）。型もメンバーも名前順。";
 
-    /** {@code api} パッケージ以下のソースから、最上位の型の完全名を集める。 */
+    /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き API の {@code *Properties}・{@code Keyword}）。 */
+    static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
+
+    /** {@code api} パッケージ以下のソース（手書きと生成物）から、最上位の型の完全名を集める。 */
     static List<String> topLevelTypeNames() throws IOException {
-        Path dir = SOURCE_ROOT.resolve(API_PACKAGE.replace('.', '/'));
-        try (Stream<Path> files = Files.walk(dir)) {
-            return files.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("package-info.java"))
-                    .map(p -> SOURCE_ROOT.relativize(p).toString().replace('\\', '/').replace('/', '.'))
-                    .map(n -> n.substring(0, n.length() - ".java".length()))
-                    .sorted()
-                    .toList();
+        List<String> out = new java.util.ArrayList<>();
+        for (Path root : List.of(SOURCE_ROOT, GENERATED_ROOT)) {
+            Path dir = root.resolve(API_PACKAGE.replace('.', '/'));
+            if (!Files.isDirectory(dir)) throw new IOException("ソースが無い: " + dir);
+            try (Stream<Path> files = Files.walk(dir)) {
+                files.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("package-info.java"))
+                        .map(p -> root.relativize(p).toString().replace('\\', '/').replace('/', '.'))
+                        .map(n -> n.substring(0, n.length() - ".java".length()))
+                        .forEach(out::add);
+            }
         }
+        return out.stream().sorted().toList();
     }
 
     private static boolean exposed(int modifiers) {

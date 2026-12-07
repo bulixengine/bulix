@@ -284,6 +284,8 @@ public final class ComputedStyle {
         static {
             var all = PropertyRegistry.all();
             int n = all.size();
+            // 添字の定数（CssPropertyIndex）は宣言の表の登録の順の通し番号として生成する（M7-1）。ここで振る番号と同じ順・同じ数
+            if (n != CssPropertyIndex.COUNT) throw new IllegalStateException("登録表と添字の定数の数が違う: " + n + " != " + CssPropertyIndex.COUNT);
             String[] names = new String[n];
             int cap = Integer.highestOneBit(Math.max(8, n * 4 - 1)) << 1;
             String[] keys = new String[cap];

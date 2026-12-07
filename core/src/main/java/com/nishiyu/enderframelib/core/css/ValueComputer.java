@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 指定値から算出値を作る段。
@@ -81,21 +80,14 @@ final class ValueComputer {
     /** {@code smaller} / {@code larger} の比率。 */
     private static final float RELATIVE_SIZE_RATIO = 1.2f;
 
-    /** 長さとして解かない（文字列・名前・URL を持つ）プロパティ。 */
-    private static final Set<String> OPAQUE_PROPERTIES = Set.of(
-            CssProperty.FONT_FAMILY, CssProperty.CONTENT, CssProperty.SRC,
-            CssProperty.ANIMATION_NAME, CssProperty.TRANSITION_PROPERTY, CssProperty.WILL_CHANGE,
-            "grid-template-areas", "list-style-image", "background-image", "font");
-
     private ValueComputer() {}
 
-    /** 添字ごとの、長さとして解かない（文字列・名前・URL を持つ）プロパティか。 */
+    /** 添字ごとの、長さとして解かない（文字列・名前・URL を持つ）プロパティか（宣言の表の {@code opaque}。M7-1）。 */
     private static final boolean[] OPAQUE_BY_ID = new boolean[ComputedStyle.CssPropertyId.count()];
 
     static {
-        for (String name : OPAQUE_PROPERTIES) {
-            int id = ComputedStyle.idOf(name);
-            if (id >= 0) OPAQUE_BY_ID[id] = true;
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            if (p.opaque()) OPAQUE_BY_ID[ComputedStyle.idOf(p.name())] = true;
         }
     }
 
@@ -142,7 +134,7 @@ final class ValueComputer {
                 if (value == null) continue;
                 boolean lineHeightPercent = CssProperty.LINE_HEIGHT.equals(key) && value.trim().endsWith("%");
                 boolean replaceColor = !CssProperty.COLOR.equals(key) && UnitText.mentionsCurrentColor(value);
-                boolean absolutize = !OPAQUE_PROPERTIES.contains(key) && UnitText.hasAbsolutizableUnit(value);
+                boolean absolutize = UnitText.hasAbsolutizableUnit(value); // 添字の無い名前は登録表に無いので、長さとして解かない印も無い
                 if (!lineHeightPercent && !replaceColor && !absolutize) continue;
                 if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
                 style.putExtra(key, finishValue(value, lineHeightPercent, replaceColor, !absolutize, ownFontSize, metrics, ownColor, ctx));

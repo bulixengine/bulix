@@ -70,6 +70,10 @@ class StaticStateRatchetTest {
     @Test
     void everyMutableLookingStaticFieldIsClassified() throws IOException {
         StaticFieldScan.Scan scan = scan(mainRoot());
+        // 宣言の表から生成した本体のソース（M7-1）も同じ鍵（パッケージからの相対パス）で数える
+        Path generated = Path.of(RatchetSupport.GENERATED_CSS_ROOT, "com/nishiyu/enderframelib");
+        assertTrue(Files.isDirectory(generated), "生成物が無い（:core:generateCssSources）: " + generated);
+        scan.needsClass.putAll(scan(generated).needsClass);
         Map<String, String[]> table = readTable();
         List<String> unclassified = new ArrayList<>();
         for (var e : scan.needsClass.entrySet()) if (!table.containsKey(e.getKey())) unclassified.add(e.getKey() + "    // " + e.getValue());

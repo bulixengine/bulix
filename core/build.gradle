@@ -336,6 +336,34 @@ tasks.register('profile', JavaExec) {
     if (project.hasProperty('profile.args')) args(project.property('profile.args').toString().split(' ').findAll { !it.isEmpty() })
 }
 
+// M7-1（計画書 §1.3 決定 CQ）: CSS プロパティの知識は宣言の表（src/cssgen の PropertySpecs）だけに書き、登録表の中身・名前と添字の
+// 定数・型付きスタイル群・公開の型付き API（api.ui.style の Keyword と *Properties）はコンパイルの前にここで生成する。手で走らせる
+// スクリプトは無く、生成物はリポジトリに置かない（build/generated/sources/css。宣言の誤りは生成とそのコンパイルで落ちる）
+sourceSets {
+    cssgen {
+        java.srcDir 'src/cssgen/java'
+    }
+}
+def cssModelDir = file('src/main/java/com/nishiyu/enderframelib/core/css/model')
+def cssGenOutDir = layout.buildDirectory.dir('generated/sources/css/java/main')
+def generateCssSources = tasks.register('generateCssSources', JavaExec) {
+    group = 'build'
+    description = 'CSS プロパティの宣言の表（src/cssgen）から、登録表・定数・スタイル群・公開の型付き API のソースを生成する'
+    classpath = sourceSets.cssgen.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.cssgen.CssSourceGen'
+    inputs.dir(cssModelDir).withPropertyName('keywordEnums') // エンジンのキーワードの列挙の定数を公開 API の列挙へ写す
+    outputs.dir(cssGenOutDir).withPropertyName('generatedSources')
+    outputs.cacheIf { true }
+    def outDir = cssGenOutDir.get().asFile
+    def modelDir = cssModelDir
+    doFirst { outDir.deleteDir() } // 宣言から消したプロパティの生成物を残さない
+    args = [outDir.absolutePath, modelDir.absolutePath]
+}
+sourceSets.main.java.srcDir(generateCssSources)
+dependencies {
+    testImplementation sourceSets.cssgen.output // 生成器そのものの試験（CssSourceGenTest）
+}
+
 // デモ・計測用のソースが腐らないよう、check でコンパイルだけは通す（実行はしない）
 tasks.named('check') { dependsOn 'compileDemoJava', 'compileJmhJava' }
 

@@ -34,10 +34,10 @@ import org.junit.jupiter.api.Test;
 class ProductionReachRatchetTest {
     /** 数える本番のコード（:core 系のモジュール）。 */
     static final List<String> TARGET_ROOTS = List.of("core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java", "core-desktop/src/main/java");
+            "core-lwjgl/src/main/java", "core-desktop/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
     /** 呼ぶ側に数える本番のコード（:core 系と、利用者の MOD）。 */
     static final List<String> CALLER_ROOTS = List.of("core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java");
+            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
     /** テスト・計測・見本の置き場（ここからだけ呼ばれるなら表に載せる）。 */
     static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java",
             "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java", "mod/src/test/java",
