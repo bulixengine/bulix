@@ -84,6 +84,8 @@ public final class SceneWalker {
     /** 保つ層ごとの描き直す範囲（走査ごとに空にする）・この走査で錨を知らせた層・描画側の今の描く先の層（根の段は -1）。 */
     private final LayerDamage layerDamage = new LayerDamage();
     private boolean[] announced = new boolean[0];
+    /** 中身を描かない保つ層（描画側が前のフレームの画素を使う。{@link Painter#retained}。M3g-10）。 */
+    private boolean[] still = new boolean[0];
     private int curTarget = -1;
     /** 錨を知らせて層の画素をまだ写していないグループの効果の内側の保つ層（無ければ -1。{@link #leaveNested}。M3g-8）。 */
     private int nestedOpen = -1;
@@ -139,6 +141,8 @@ public final class SceneWalker {
             prevLayers = layers.isEmpty() ? null : layers;
             if (announced.length < layers.size()) announced = new boolean[layers.size()];
             else Arrays.fill(announced, false);
+            if (still.length < layers.size()) still = new boolean[layers.size()];
+            else Arrays.fill(still, false);
             curTarget = -1;
             int[] view = layers.isEmpty() ? null : painter.compositeSize(); // 保つ層の窓を決める合成の先（M3g-4 ②）
             poses.begin(frame, nowMs, f.offsets(), scene ? source.properties().transform.motion() : MotionFrame.NONE, layers,
@@ -322,6 +326,8 @@ public final class SceneWalker {
             record(el, own, r, parent);
             if (!r.groups().isEmpty() && poses.surfaceOf(parent) < 0) backdrops.note(r.groups(), poses.frame());
             if (r.opacity() <= 0.005f) return;
+            int s = poses.surfaceOf(parent);
+            if (s >= 0 && s < still.length && still[s]) return; // 中身を描かない保つ層（記録は前の範囲のために残す。M3g-10）
             List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups()) : r.groups();
             submit(el, r, av, parent, chain);
         }
@@ -466,7 +472,7 @@ public final class SceneWalker {
         leaveNested();
         painter.syncLayers(outer);
         if (device == null || a.inner == null) return;
-        painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
+        still[i] = !painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
         curTarget = -1;
         nestedOpen = nested ? i : -1;
     }

@@ -5,10 +5,11 @@ import com.nishiyu.enderframelib.core.paint.LayerDamage;
 import com.nishiyu.enderframelib.core.paint.SceneDamage;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.emit.Clip;
-import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
+import com.nishiyu.enderframelib.core.paint.port.GpuClip;
+import com.nishiyu.enderframelib.core.paint.port.LayerStore;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
@@ -17,38 +18,25 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * CPU の描画器の保つ層（M3g-3・M3g-5。計画書 §1.20 決定 CI〜CN・§2.3 の L4b）: 層割り（{@link Layerization}）の層ごとの画素（層の局所の座標）と、
- * 層の間の描画順の区間（段。画面と同じ座標）の画素を疎なタイルの面 {@link TileSurface} に持ち、毎フレームは振り分けた範囲（{@link LayerDamage}・
- * 根の段の範囲）だけを描き直して、走査の後に段と層を描く順に画面へ重ねる。保つ層の変形・不透明度が変わっただけのフレームは、層の前と今の範囲を
- * 重ね直すだけで、層と段の中身を描かない。
+ * 保つ層の簿記（M3g-3〜M3g-9 の CPU の描画器から、M3g-10 で描画器に依らない形にした。計画書 §1.20 決定 CI〜CP・§2.3 の L4b）: 層割り
+ * （{@link Layerization}）の層ごとの画素（層の局所の座標）と、層の間の描画順の区間（段。画面と同じ座標）の画素を置き場（{@link LayerStore}。CPU は
+ * 疎なタイルの {@link CpuLayerStore}、GPU はテクスチャ）に持たせ、毎フレームは振り分けた範囲（{@link LayerDamage}・根の段の範囲）だけを描き直して、
+ * 走査の後に段と層を描く順に重ねさせる。保つ層の変形・不透明度が変わっただけのフレームは、層の前と今の範囲を重ね直すだけで、層と段の中身を描かない。
  *
- * <p><b>鍵</b>: 画素の置き場は層割りの形（{@link Layerization#shape}）の鍵の列だけ。層が出入りすれば（鍵の列が違う）同じ鍵の置き場を移して
- * 全部を描き直す。倍率だけが違えばその層だけを描き直す（局所の姿勢が違う）。層ごとの画素は、層の画素の大きさと局所の姿勢が同じ間だけ使う
- * （違えばその層を描き直す）。層の中身が変わったか（シーンの違い・補間・外の事情）は走査器が振り分けた範囲で決め、別の照合を持たない。重ねる
- * 範囲は、根の段の範囲と、姿勢・不透明度・クリップ・中身の変わった層の前と今の範囲。前のフレームの層の並び・動く範囲・姿勢・範囲は比べる相手
- * として持つ（並びか動く範囲の掛かるタイルが変われば全部を描き直す。段のタイルの併合〈{@link RetainedSegments}〉は動く範囲の掛かるタイルで
- * 決まるので、動く範囲はタイルの格子へ外へ広げて持つ。M3g-7: 遷移が始まり直すたびに画素の単位で数画素ずれる動く範囲で全面にしない）。</p>
+ * <p><b>鍵</b>: 置き場は層割りの形（{@link Layerization#shape}）の鍵の列だけ。層が出入りすれば（鍵の列が違う）同じ鍵の置き場を移して全部を描き直す。
+ * 倍率だけが違えばその層だけを描き直す（局所の姿勢が違う）。層ごとの画素は、層の画素の大きさと局所の姿勢が同じ間だけ使う。層の中身が変わったかは
+ * 走査器が振り分けた範囲で決め、別の照合を持たない。重ねる範囲は、根の段の範囲と、姿勢・不透明度・クリップ・中身の変わった層の前と今の範囲。前の
+ * フレームの層の並び・動く範囲・姿勢・範囲は比べる相手として持つ（並びか動く範囲の掛かるタイルが変われば全部を描き直す。動く範囲はタイルの格子へ
+ * 外へ広げて持つ。M3g-7）。</p>
  *
- * <p><b>画素</b>（M3g-5）: 層の中身を描くフレームだけ層の大きさの作業用の画素を借り（{@link LayerScratch}）、走査の後に層自身のフィルターを
- * かけてからタイルへ詰めて返す。ぼかした層は走査器が縮めた倍率で画素にする（{@code WalkPoses}。LOD）。</p>
- *
- * <p>見た目は Chrome の合成と同じ: 層の画素を双一次で写し、層自身のフィルターは局所の座標で 1 度だけかけて持ち、不透明度・混合・祖先の切り抜きは
- * 重ねるときに掛ける（{@link LayerComposite}）。重ねは画面の 64×64 のタイルごとに L1 に収まる作業用の画素の上で段と層を全部重ねてから画面へ
- * 写し、並列のバリアは 1 フレームに 1 つ（{@link TileCompositor}。M3g-6）。スレッドセーフではない。</p>
+ * <p><b>描く先</b>: 段の項目は画面と同じ座標の描画器の画面の画素（GPU では CPU が塗る項目の画素）へ、層の項目は層の大きさの描く先 {@link Surface#draw}
+ * へ描く。置き場は描く先の切り替えを {@link LayerStore#openSegment}・{@link LayerStore#openLayer} で知る。見た目は Chrome の合成と同じ: 層の画素を
+ * 双一次で写し、層自身のフィルターは局所の座標で 1 度だけかけて持ち、不透明度・混合・祖先の切り抜きは重ねるときに掛ける。スレッドセーフではない。</p>
  */
 final class RetainedLayers {
-    /**
-     * 保つ層と段の画素のバイトの上限（決定 CK ④。M3g-8 で見積もりを今の持ち方に合わせ、64 → 128 MB）: 描く前に値で決める上からの見積もりで、
-     * 初めの段は画面、層の上の段は層の画面の大きさ（画面で抑える）、層は窓で切った包含矩形 × 倍率 × 画素の比（ぼかしの縮めた倍率を含む）、
-     * 層を描く作業用の画素は層の間で使い回す 1 枚。タイルは透明なら持たないので、実際に持つのは見積もりより小さい（`backdrop-filter` 抜きの
-     * showcase の 26 層で見積もり 87 MB・実際 11.7 MB。900×600）。
-     */
-    static final long MAX_BYTES = 128L << 20;
-
-    /** 保つ層 1 つの画素と、今と前のフレームの重ね方。 */
-    private static final class Surface {
-        TileSurface tiles;
-        /** 中身を描く先（{@link #tiles} と同じ大きさ。根の画素は描くフレームだけ借りる）。 */
+    /** 保つ層 1 つの描く先と、今と前のフレームの重ね方。 */
+    static final class Surface {
+        /** 中身を描く先（層の画素の大きさ。CPU の画素は描くフレームだけ借りる）。 */
         CpuRaster draw;
         Matrix2D local;
         int w, h;
@@ -67,110 +55,65 @@ final class RetainedLayers {
         boolean nested;
     }
 
-    private final SceneRasterizer r;
-    private final int w, h;
+    private static final GpuClip[] NO_CLIPS = {};
+
+    final SceneRasterizer r;
+    final LayerStore store;
+    final int w, h;
     /** 描画器の画面の範囲（保つ層の無いフレームの描き直す範囲。走査の後に戻す）。 */
     private final DamageRegion screenDamage;
-    private final DamageRegion rootDamage = new DamageRegion();
-    /** このフレームの層の動く範囲が掛かるタイル（{@link #composite}。印だけを使い、外接矩形は使わない）。 */
-    private final DamageRegion envTiles = new DamageRegion();
-    /** このフレームに重ねる範囲が掛かるタイル（{@link #composite}。印だけを使う）。 */
-    private final DamageRegion regionTiles = new DamageRegion();
-    /** 段と層をタイルごとに重ねる器（M3g-6。並列の数ごとの 16 KB の作業用の画素を持つ）。 */
-    private final TileCompositor compositor;
-    /** このフレームに重ねたタイルの画素の数（診断）。 */
-    private long composedPixels;
-    /** 段と層のタイルの空き（全ての面で分け合う）。 */
-    private final TileSurface.Pool tilePool;
-    private final LayerScratch scratch = new LayerScratch();
-    /** 段の画素（疎なタイル。段へは画面の描き直すタイルに描いて詰める）。 */
-    private final RetainedSegments segments;
+    final DamageRegion rootDamage = new DamageRegion();
+    private final ScissorSet scissors = new ScissorSet();
     private final ScissorSet region = new ScissorSet();
-    private Surface[] layers = new Surface[0];
+    final LayerScratch scratch = new LayerScratch();
+    Surface[] layers = new Surface[0];
     private Layerization.Shape shape;
-    private int[] order = new int[8], prevOrder = new int[8];
+    int[] order = new int[8];
+    private int[] prevOrder = new int[8];
     /** 描く順の位置ごとの層の動く範囲（4 語ずつ）と前のフレームのもの。 */
-    private int[] envs = new int[32], prevEnvs = new int[32];
-    private int orderN, prevOrderN, seg;
+    int[] envs = new int[32];
+    private int[] prevEnvs = new int[32];
+    int orderN, seg;
+    private int prevOrderN;
     /** このフレームは層を保つ・根の段を全部描き直す・層の画素も全部描き直す・形が変わった後か描き終えなかった後で前の画素が無い。 */
-    private boolean active, full, layersFull, fresh = true;
-    /**
-     * 走査の後に層の並びか動く範囲が前のフレームと違った（{@link #finish} が偽）。同じフレームの描き直しは段だけを全面にし、層は 1 度目の走査で
-     * 描いた中身のまま使う（層の中身は並びに依らない）。描き直しの {@link #begin} が読んで下ろす。
-     */
+    boolean active, full;
+    private boolean layersFull, fresh = true;
+    /** 走査の後に層の並びか動く範囲が前と違った。同じフレームの描き直しは段だけを全面にし、層は 1 度目の走査の中身のまま使う。 */
     private boolean reordered, keepLayers;
     private LayerDamage damage;
     private final double[] scratch4 = new double[4];
     private final float[] repaint = new float[4];
-    /** 層を保つか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#retainLayers}）。 */
+    /** 層を保つか（既定は真。比較の基準を作る切り替え）。 */
     boolean enabled = true;
-    /** 保つ層を画面に見える窓だけ画素にするか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#layerWindows}）。 */
+    /** 保つ層を画面に見える窓だけ画素にするか（既定は真）。 */
     boolean windows = true;
-    /** 保つ値打ちのある層だけを保つか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#promoteByCost}）。 */
+    /** 保つ値打ちのある層だけを保つか（既定は真）。 */
     boolean byCost = true;
     /** 重ねる範囲が動く範囲を越えた数（診断と試験。0 であるべき）。 */
     long escapes;
-    /**
-     * 根へ直に重ねる {@code backdrop-filter} の背景を作る口（M3g-9。{@link #below}）。走査の間だけ画面の描画先に付ける。読む範囲が根の段の描き直す
-     * 範囲に収まらなかった（{@link #missed}）か、背景が不透明でなかった（{@link #translucentRead}）フレームは描き直す。
-     */
-    private final CpuRaster.BackdropSource backdrops = this::below;
-    private boolean missed;
-    /**
-     * 背景のフィルターが不透明でない背景を読んだ（M3g-9）: 段へ貼った背景の絵を下の段と層の上へ重ねると同じ絵にならないので、以後
-     * {@code backdrop-filter} のあるシーンでは層を保たない。
-     */
-    private boolean translucentRead;
-    /** 背景の読む範囲と描いた範囲（{@link #below} の作業用）。 */
-    private final int[] belowIn = new int[4], belowOut = new int[4];
     /** 前のフレームの層の動く範囲（CSS px。{@link #movingBounds}）。 */
     private float[] moving = new float[0];
 
-    RetainedLayers(SceneRasterizer r) {
+    /** 画面の描画器 {@code r} の簿記。置き場は {@code store}（null なら CPU の疎なタイル {@link CpuLayerStore}）。 */
+    RetainedLayers(SceneRasterizer r, LayerStore store) {
         this.r = r;
         this.w = r.screen.width();
         this.h = r.screen.height();
         this.screenDamage = r.damage;
-        this.tilePool = TileSurface.Pool.forScreen(w, h);
-        this.segments = new RetainedSegments(r.screen, tilePool); // 段は画面の描き直すタイルへ描いてから詰める
-        this.compositor = new TileCompositor(w, h);
+        this.store = store != null ? store : new CpuLayerStore(this);
     }
 
-    /**
-     * 層割り {@code wanted} のうち保つ層（走査の始め）: 保つ値打ちのある層（{@link Layerization#promoted}）を、採る順に、層の上の段と層の画素の
-     * バイトの見積もり（{@link #MAX_BYTES}）を足して上限に収まる所まで（{@link Layerization#first}）。値だけで決まる（同じ層割り・画面・画素の比なら同じ形）。
-     */
+    /** CPU の置き場（CPU の描画器の切り替えと試験）。 */
+    CpuLayerStore cpu() { return (CpuLayerStore) store; }
+
+    /** 層割り {@code wanted} のうち保つ層（走査の始め）: 保つ値打ちのある層を、採る順に、置き場のバイトの上限に収まる所まで（値で決まる）。 */
     Layerization afford(Layerization wanted) {
-        if (wanted.isEmpty() || !enabled || (translucentRead && wanted.readsBackdrop())) return Layerization.NONE;
+        if (wanted.isEmpty() || !enabled || !store.accepts(wanted)) return Layerization.NONE;
+        if (store.pastes()) wanted = wanted.pasted(); // 段を持たない置き場: 全ての層を描く順の所で写す（M3g-10）
         if (byCost) wanted = wanted.promoted(); // 保つ値打ちのある重い層だけ（M3g-5 ④）
         if (wanted.isEmpty()) return Layerization.NONE;
-        long screen = 4L * w * h, used = screen, work = 0L; // 初めの段と、層を描く作業用の画素（層の間で 1 枚を使い回す）
-        float dpr = r.dpr;
-        double diag = Math.hypot(w, h);
-        int n = 0;
-        for (; n < wanted.size(); n++) {
-            int i = wanted.byPriority(n);
-            var l = wanted.layer(i);
-            double bw = l.boundsMaxX - l.boundsMinX, bh = l.boundsMaxY - l.boundsMinY;
-            double kd = wanted.scale(i) * dpr, k = kd / Layerization.blurDivisor(l, kd);
-            // 層の画素は窓（画面を層の画素へ逆に写した外接矩形 + 余白・格子）で切る
-            long side = (long) Math.ceil(diag * k / dpr) + 2L * (WINDOW_MARGIN + WINDOW_GRID);
-            long lw = Math.min(Math.min(WALK_MAX_PX, (long) Math.ceil(bw * k) + 4), side);
-            long lh = Math.min(Math.min(WALK_MAX_PX, (long) Math.ceil(bh * k) + 4), side);
-            // 層の上の段は、層の動く範囲に掛かるタイルだけを持つ（ほかは下の段へ併合する。M3g-5）: 画面で抑えた層の画面の大きさ
-            long seg = Math.min(screen, 4L * (long) Math.ceil(bw * kd + 2 * TileSurface.SIZE) * (long) Math.ceil(bh * kd + 2 * TileSurface.SIZE));
-            long px = 4L * lw * lh, cost = seg + px + Math.max(0L, px - work);
-            if (used + cost > MAX_BYTES) break;
-            used += cost;
-            work = Math.max(work, px);
-        }
-        return wanted.first(n);
+        return wanted.first(store.affordable(wanted));
     }
-
-    /** 層の画素の 1 辺の上限（走査器の {@code WalkPoses.MAX_PX} と同じ）。 */
-    private static final int WALK_MAX_PX = 8192;
-    /** 層の窓の格子と余白（層の画素。走査器の {@code WalkPoses.WINDOW_GRID}・{@code WINDOW_MARGIN} と同じ）。 */
-    private static final int WINDOW_GRID = 256, WINDOW_MARGIN = 64;
 
     /** 保つ層の窓を決める合成の先（画面）の大きさ（{@code Painter#compositeSize}。窓を絞らない切り替えなら null）。 */
     int[] compositeSize() { return windows ? new int[]{w, h} : null; }
@@ -180,7 +123,7 @@ final class RetainedLayers {
 
     /**
      * 走査器が範囲を決めた（{@code rects} は根の段の範囲。null なら全面）。層割りが空なら保たない（前に保っていたら画素を捨て、根の段の範囲を
-     * 全面にする）で偽を返す。そうでなければ根の段の範囲を段の画素から消し、描く先を最初の段にして真を返す。
+     * 全面にする）で偽を返す。そうでなければ根の段の範囲を置き場へ知らせ、描く先を最初の段にして真を返す。
      */
     boolean begin(SceneDamage.Rects rects, LayerDamage ld) {
         Layerization lz = ld.layers();
@@ -192,31 +135,31 @@ final class RetainedLayers {
             return false;
         }
         if (shape == null || !Arrays.equals(lz.shape().keys(), shape.keys())) {
-            // 層が出入りした: 段と、同じ鍵の層の画素の置き場は使い回し、全部を描き直す（補間の始まりと終わりのたびに確保しない）
-            remap(lz.shape());
+            remap(lz.shape()); // 層が出入りした: 同じ鍵の置き場は使い回し、全部を描き直す
             fresh = true;
         } // 倍率だけが違えば、その層だけが局所の姿勢の違いで作り直す（走査器の範囲も全面。LayerDamage）
         shape = lz.shape();
         if (layers.length != lz.size()) layers = Arrays.copyOf(layers, lz.size());
         active = true;
-        full = fresh || reordered || rects == null || rects.full();
+        full = fresh || reordered || rects == null || rects.full() || !store.keepsPixels();
         layersFull = fresh; // 根が全面でも、層の中身は走査器が振り分けた範囲で決める（層の全面は LayerDamage が持つ）
         keepLayers = reordered && !fresh;
         fresh = false;
         reordered = false;
         damage = ld;
         rootDamage.reset(w, h);
+        scissors.reset(w, h);
         if (!full) {
             float dpr = r.dpr;
             for (int k = 0, n = rects.size(); k < n; k++) {
-                rootDamage.add((int) Math.floor(rects.x0(k) * dpr) - 1, (int) Math.floor(rects.y0(k) * dpr) - 1,
-                        (int) Math.ceil(rects.x1(k) * dpr) + 1, (int) Math.ceil(rects.y1(k) * dpr) + 1);
+                int x0 = (int) Math.floor(rects.x0(k) * dpr) - 1, y0 = (int) Math.floor(rects.y0(k) * dpr) - 1;
+                int x1 = (int) Math.ceil(rects.x1(k) * dpr) + 1, y1 = (int) Math.ceil(rects.y1(k) * dpr) + 1;
+                rootDamage.add(x0, y0, x1, y1);
+                scissors.add(x0, y0, x1, y1);
             }
             rootDamage.seal();
         }
-        segments.begin(full, rootDamage); // 全面なら段のタイルを全部消す。差分なら範囲のタイルを消す
-        missed = false;
-        r.screen.backdropSource = backdrops;
+        store.begin(full, full ? null : scissors.toScissor());
         int[] t = prevOrder;
         prevOrder = order;
         order = t;
@@ -231,18 +174,10 @@ final class RetainedLayers {
         return true;
     }
 
-    /**
-     * 持っている画素のバイト（段のタイル・層のタイル・持ち越す作業用の画素・空きのタイル・合成の並列の数ごとの 16 KB のタイル。段は画面へ描き、
-     * 作業用のプールは画面と分け合うので数えない。計測と上限）。
-     */
+    /** 持っている画素のバイト（置き場と、持ち越す作業用の画素。計測と上限）。 */
     long heldBytes() {
-        long n = segments.bytes() + scratch.bytes() + tilePool.bytes() + compositor.bytes();
-        for (Surface l : layers) if (l != null && l.tiles != null) n += l.tiles.bytes();
-        return n;
+        return store.heldBytes() + scratch.bytes();
     }
-
-    /** 段のタイルを下の段へ併合するか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#squashSegments}）。 */
-    void squash(boolean on) { segments.squash = on; }
 
     /** フレームをまたいで持ち越す作業用の画素のバイト（試験。毎フレーム描き直す層が無ければ 0）。 */
     long scratchBytes() { return scratch.bytes(); }
@@ -250,16 +185,20 @@ final class RetainedLayers {
     /** 描く順の位置 {@code m} の保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。試験）。 */
     int[] envelopeAt(int m) { return m < orderN ? Arrays.copyOfRange(envs, 4 * m, 4 * m + 4) : null; }
 
-    /** 段の画素（試験）。 */
-    RetainedSegments segments() { return segments; }
-
-    /** 保つ層 {@code i} のタイルの面（無ければ null。試験）。 */
-    TileSurface layerTiles(int i) { return i < layers.length && layers[i] != null ? layers[i].tiles : null; }
-
     /** 走査がたどる範囲（{@code Painter#repaintBounds}）: 全面なら null、根の段の範囲が空ならどこでもない所（動く層の中身だけをたどる）。 */
     float[] repaintBounds() {
         if (full) return null;
         float dpr = r.dpr;
+        if (store.pastes() && !scissors.isEmpty()) { // 主の描画先の鋏と同じ塊ごと（層を保たない GPU の描画と同じ。外接矩形の間の項目を走査しない）
+            float[] out = new float[4 * scissors.size()];
+            for (int k = 0, o = 0; k < scissors.size(); k++) {
+                out[o++] = scissors.x0(k) / dpr;
+                out[o++] = scissors.y0(k) / dpr;
+                out[o++] = scissors.x1(k) / dpr;
+                out[o++] = scissors.y1(k) / dpr;
+            }
+            return out;
+        }
         boolean none = rootDamage.isEmpty();
         repaint[0] = none ? -1e9f : rootDamage.x0() / dpr;
         repaint[1] = none ? -1e9f : rootDamage.y0() / dpr;
@@ -272,54 +211,65 @@ final class RetainedLayers {
     void target(int layer) {
         if (!active) return;
         r.queue.flush();
-        if (layer < 0 || layer >= layers.length || layers[layer] == null) useRoot();
-        else use(layers[layer].draw, layers[layer].damage, layers[layer].partial, true);
+        if (layer < 0 || layer >= layers.length || layers[layer] == null) {
+            useRoot();
+            return;
+        }
+        Surface l = layers[layer];
+        store.openLayer(layer);
+        use(l.draw, l.damage, l.partial, true);
     }
 
     /**
-     * 保つ層 {@code i} の錨（描く順）: 層のタイルを用意して振り分けた範囲を消し（大きさか局所の姿勢が変われば作り直して全面）、描くなら作業用の
-     * 画素を借り、重ね方（根の座標への姿勢・不透明度・混合・祖先の切り抜き）と動く範囲 {@code envelope}（画面の画素。null なら画面の全部）を
-     * 決め、根の段を次へ進める。
+     * 保つ層 {@code i} の錨（描く順）: 置き場を用意して振り分けた範囲を知らせ（大きさか局所の姿勢が変われば作り直して全面）、重ね方（根の座標への
+     * 姿勢・不透明度・混合・祖先の切り抜き）と動く範囲 {@code envelope}（画面の画素。null なら画面の全部）を決め、根の段を次へ進める。答えは
+     * 層の中身を描くか（描き直す範囲が空なら偽。走査器は層の項目を描かない）。
      */
-    void layer(int i, PaintItem anchor, LayerContext.Item ctx, Matrix2D local, int lw, int lh, int[] envelope) {
-        if (!active || i >= layers.length) return;
+    boolean layer(int i, PaintItem anchor, LayerContext.Item ctx, Matrix2D local, int lw, int lh, int[] envelope) {
+        if (!active || i >= layers.length) return true;
         r.queue.flush();
         Surface l = layers[i];
         if (l == null) l = layers[i] = new Surface();
-        boolean rebuild = l.tiles == null || l.w != lw || l.h != lh || !local.equals(l.local);
+        boolean made = store.prepare(i, lw, lh);
+        boolean rebuild = made || l.draw == null || l.w != lw || l.h != lh || !local.equals(l.local);
         if (rebuild) {
-            if (l.tiles != null) l.tiles.clearAll();
-            if (l.tiles == null || l.w != lw || l.h != lh) {
-                l.tiles = new TileSurface(lw, lh, tilePool);
-                l.draw = new CpuRaster(lw, lh, r.screen.filterScratch());
-            }
+            if (l.draw == null || l.w != lw || l.h != lh) l.draw = new CpuRaster(lw, lh, r.screen.filterScratch());
             l.w = lw;
             l.h = lh;
             l.local = local;
         }
         SceneDamage.Rects d = damage.of(i);
-        // 層自身のフィルターは画素にかけてから詰める（かける前の画素を持たない）ので、中身が少しでも変われば全部を描き直す
-        boolean filters = anchor.layer() != null && !anchor.layer().filters().isEmpty();
+        // 層自身のフィルターは画素にかけてから持つ（かける前の画素を持たない）ので、中身が少しでも変われば全部を描き直す
+        LayerSpec spec = anchor.layer();
+        boolean filters = spec != null && !spec.filters().isEmpty(), draws = true;
         if (keepLayers && !rebuild) { // 並びが変わった描き直し: 層の中身は 1 度目の走査で描いた（何も描かない）
             l.damage.reset(lw, lh);
             l.damage.seal();
             l.partial = true;
+            draws = false;
+            store.redraw(i, LayerStore.NOTHING, spec, local);
         } else if (layersFull || rebuild || d.full() || (filters && d.size() > 0)) {
-            l.tiles.clearAll();
             l.partial = false;
             l.dirty = true;
             borrow(l);
+            store.redraw(i, null, spec, local);
         } else {
             l.damage.reset(lw, lh);
+            scissors.reset(lw, lh);
             for (int k = 0, n = d.size(); k < n; k++) {
-                l.damage.add((int) Math.floor(d.x0(k)) - 1, (int) Math.floor(d.y0(k)) - 1, (int) Math.ceil(d.x1(k)) + 1, (int) Math.ceil(d.y1(k)) + 1);
+                int x0 = (int) Math.floor(d.x0(k)) - 1, y0 = (int) Math.floor(d.y0(k)) - 1, x1 = (int) Math.ceil(d.x1(k)) + 1, y1 = (int) Math.ceil(d.y1(k)) + 1;
+                l.damage.add(x0, y0, x1, y1);
+                scissors.add(x0, y0, x1, y1);
             }
             l.damage.seal();
             l.partial = true;
             if (!l.damage.isEmpty()) {
-                l.tiles.clearTiles(l.damage);
                 l.dirty = true;
                 borrow(l);
+                store.redraw(i, scissors.toScissor(), spec, local);
+            } else {
+                draws = false;
+                store.redraw(i, LayerStore.NOTHING, spec, local);
             }
         }
         Resolved dev = ctx.resolved();
@@ -327,8 +277,8 @@ final class RetainedLayers {
         l.toScreen = inv != null ? dev.pose().multiply(inv) : null;
         l.nested = damage.layers().nested(i);
         // グループの内側の層は自分の不透明度だけを掛けて写す（祖先の不透明度はグループの層が掛ける）
-        l.opacity = l.nested ? (dev.anim() != null ? dev.anim().opacity() : 1f) : dev.opacity();
-        l.spec = anchor.layer();
+        l.opacity = damage.layers().inGroup(i) ? (dev.anim() != null ? dev.anim().opacity() : 1f) : dev.opacity();
+        l.spec = spec;
         useRoot(); // 祖先の切り抜きは根の座標（画面の大きさ）で組む
         r.clips.context(ctx);
         try {
@@ -339,10 +289,10 @@ final class RetainedLayers {
         int[] into = l.spare == l.prevBounds ? l.spare2 : l.spare; // 前のフレームの範囲（比べる相手）は書き換えない
         l.bounds = l.toScreen != null ? screenBounds(l.toScreen, lw, lh, l.clip, into) : null;
         l.present = l.bounds != null;
-        if (l.nested) { // 段を区切らない（描く先は根の段のまま。祖先のグループの層は開いている）
-            useRoot();
-            return;
-        }
+        // GPU の切り抜きの列は GPU の置き場にだけ作る（CPU の置き場は簿記の Surface#clip を読む）
+        GpuClip[] gc = store.drawsCpuPixels() ? null : l.clip == null ? NO_CLIPS : l.clip.gpuClips();
+        store.place(i, l.toScreen, l.opacity, spec, gc, l.bounds, l.nested);
+        if (l.nested) return draws; // 段を区切らない（描く先は根の段のまま。祖先のグループの層は開いている）
         if (orderN == order.length) order = Arrays.copyOf(order, orderN * 2);
         if (4 * orderN + 4 > envs.length) envs = Arrays.copyOf(envs, envs.length * 2);
         if (l.present && envelope != null && !l.escaped && (l.bounds[0] < envelope[0] || l.bounds[1] < envelope[1]
@@ -351,29 +301,28 @@ final class RetainedLayers {
             escapes++;
         }
         boolean all = envelope == null || l.escaped;
-        int o = 4 * orderN; // タイルの格子へ外へ広げる（使う所は全てタイルの単位。比べる値も同じ単位にする）
+        int o = 4 * orderN; // タイルの格子へ外へ広げる（使う所はタイルの単位。比べる値も同じ単位にする）
         envs[o] = all ? 0 : Math.max(0, envelope[0]) >> TileSurface.SHIFT << TileSurface.SHIFT;
         envs[o + 1] = all ? 0 : Math.max(0, envelope[1]) >> TileSurface.SHIFT << TileSurface.SHIFT;
         envs[o + 2] = all ? w : Math.min(w, (Math.max(0, envelope[2]) + TileSurface.SIZE - 1) >> TileSurface.SHIFT << TileSurface.SHIFT);
         envs[o + 3] = all ? h : Math.min(h, (Math.max(0, envelope[3]) + TileSurface.SIZE - 1) >> TileSurface.SHIFT << TileSurface.SHIFT);
-        segments.envelope(orderN, Arrays.copyOfRange(envs, o, o + 4));
+        store.envelope(orderN, Arrays.copyOfRange(envs, o, o + 4));
         order[orderN++] = i;
         seg++;
         useRoot();
+        return draws;
     }
 
     /**
-     * グループの効果の内側の層 {@code i} の中身を描き終えた（M3g-8。Chrome の render surface）: 描いた画素を詰め、今の描く先（根の段の一番内側の
-     * グループの層）へ層の画素を写す。写すのは根の段の描き直す範囲（フィルターのグループの中はフィルターの届く幅だけ広げた範囲）の中だけ（範囲の
-     * 外の画面は前のフレームの絵のまま。全面のフレームは層の範囲の全部）。祖先の効果は、グループを閉じるときに写した画素の束にかかる。
+     * グループの効果の内側の層 {@code i} の中身を描き終えた（M3g-8。Chrome の render surface）: 今の描く先（根の段の一番内側のグループの層）へ層の
+     * 画素を写させる。写すのは根の段の描き直す範囲（フィルターのグループの中はフィルターの届く幅だけ広げた範囲）の中だけ（範囲の外の画面は前の
+     * フレームの絵のまま。全面のフレームは層の範囲の全部）。祖先の効果は、グループを閉じるときに写した画素の束にかかる。
      */
     void paste(int i) {
         if (!active || i < 0 || i >= layers.length || layers[i] == null || !layers[i].nested) return;
         Surface l = layers[i];
         r.queue.flush();
-        pack(l);
-        if (!l.present || l.tiles == null) return;
-        CpuRaster dst = r.raster;
+        if (!l.present) return;
         int[] b = l.bounds;
         int x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3];
         if (r.partialActive) {
@@ -386,38 +335,35 @@ final class RetainedLayers {
             y1 = Math.min(y1, d.y1() + e);
         }
         if (x1 <= x0 || y1 <= y0) return;
-        compositor.paste(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, b, dst.target(), x0, y0, x1, y1);
-        dst.touched(x0, y0, x1, y1);
+        store.paste(i, x0, y0, x1, y1);
     }
 
-    /** 層 {@code l} の中身を描く作業用の画素を借りる（このフレームでまだ借りていなければ）。 */
+    /** 層 {@code l} の中身を描く作業用の画素を借りる（置き場が初めから描くなら、このフレームでまだ借りていなければ）。 */
     private void borrow(Surface l) {
-        if (!l.draw.isRootAllocated()) l.draw.adopt(scratch.take(l.w, l.h));
+        if (store.drawsCpuPixels() && !l.draw.isRootAllocated()) l.draw.adopt(scratch.take(l.w, l.h));
     }
 
     /**
-     * 走査の後: 描いた層の画素にフィルターをかけてタイルへ詰める。層の並びか動く範囲が前のフレームと違えば（段の区切りかタイルの併合が
-     * 変わった）偽を返す（描画器は全面で描き直す。層は描き直さない）。そうでなければ重ねる範囲を段と層の描く順に画面へ重ねる。
+     * 走査の後: 描いた層を置き場に仕上げさせ、層の並びか動く範囲が前のフレームと違えば（段の区切りかタイルの併合が変わった）偽を返す（描画器は
+     * 全面で描き直す。層は描き直さない）。そうでなければ重ねる範囲を段と層の描く順に重ねさせる。
      */
-    boolean finish(int clearColor) {
+    boolean finish() {
         if (!active) return true;
         r.queue.flush();
-        packLayers();
-        if (missed && translucentRead) { // 不透明でない背景を読んだ: 層を保たずに描き直す（afford が保たない）
+        int packed = store.pack();
+        if (packed == LayerStore.GIVE_UP) { // 層を保たずに描き直す（置き場が以後この形を保たない）
             end(false);
             drop();
             return false;
         }
-        if (missed || !full && (orderN != prevOrderN || !Arrays.equals(order, 0, orderN, prevOrder, 0, prevOrderN)
+        if (packed == LayerStore.REDRAW || !full && (orderN != prevOrderN || !Arrays.equals(order, 0, orderN, prevOrder, 0, prevOrderN)
                 || !Arrays.equals(envs, 0, 4 * orderN, prevEnvs, 0, 4 * orderN))) {
             reordered = true;
             return false;
         }
-        segments.close();
-        region.reset(w, h);
-        if (full) {
-            region.add(0, 0, w, h);
-        } else {
+        int[] scissor = null;
+        if (!full) {
+            region.reset(w, h);
             if (!rootDamage.isEmpty()) region.add(rootDamage.x0(), rootDamage.y0(), rootDamage.x1(), rootDamage.y1());
             for (Surface l : layers) {
                 if (l == null || l.nested) continue; // グループの内側の層の範囲は、走査器が根の段の範囲に入れた
@@ -427,12 +373,13 @@ final class RetainedLayers {
                 if (l.prevPresent) region.add(l.prevBounds[0], l.prevBounds[1], l.prevBounds[2], l.prevBounds[3]);
                 if (l.present) region.add(l.bounds[0], l.bounds[1], l.bounds[2], l.bounds[3]);
             }
+            scissor = region.toScissor();
         }
-        composite(clearColor);
-        if (full) r.fullFrames++; // 診断の数え（重ねたタイルの外の画素は前のフレームのまま）
+        long composed = store.composite(scissor, order, orderN);
+        if (full) r.fullFrames++; // 診断の数え（重ねた範囲の外の画素は前のフレームのまま）
         else {
             r.partialFrames++;
-            r.untouchedPixels += Math.max(0L, (long) w * h - composedPixels);
+            r.untouchedPixels += Math.max(0L, (long) w * h - composed);
         }
         for (Surface l : layers) {
             if (l == null) continue;
@@ -443,45 +390,11 @@ final class RetainedLayers {
             l.prevBounds = l.bounds;
             l.dirty = false;
         }
-        segments.finish(seg + 1); // 使わなくなった段のタイルを空きへ返す
         return true;
     }
 
-    /**
-     * この走査で描いた層: 層自身のフィルターを局所の座標で 1 度だけかけ（倍率は局所の姿勢から。描き直したのは層の全部）、全面ならタイルを全部、
-     * 差分なら振り分けた範囲のタイルを詰め、作業用の画素を透明へ戻して返す。
-     */
-    private void packLayers() {
-        for (Surface l : layers) if (l != null) pack(l);
-    }
-
-    /** 層 {@code l} を、この走査で描いていれば詰めて作業用の画素を返す（{@link #packLayers}）。 */
-    private void pack(Surface l) {
-        if (l.draw == null || !l.draw.isRootAllocated()) return;
-        l.draw.endFrame(); // 開いたままのグループの層を返す
-        boolean filtered = l.dirty && l.spec != null && !l.spec.filters().isEmpty();
-        Pixmap pm = l.draw.root();
-        int[] drawn = l.draw.dirtyBounds();
-        if (filtered) {
-            LayerFx.filter(pm, new int[]{0, 0, l.w, l.h}, l.spec.filters(), new double[]{l.local.a(), l.local.b(), l.local.c(), l.local.d()},
-                    l.draw.filterScratch());
-            drawn = new int[]{0, 0, l.w, l.h};
-        }
-        if (l.dirty && drawn != null) {
-            int[] src = pm.pixels();
-            int x0 = Math.max(0, drawn[0]), y0 = Math.max(0, drawn[1]), x1 = Math.min(l.w, drawn[2]), y1 = Math.min(l.h, drawn[3]);
-            for (int ty = y0 >> TileSurface.SHIFT, tye = (y1 - 1) >> TileSurface.SHIFT; y1 > y0 && ty <= tye; ty++) {
-                for (int tx = x0 >> TileSurface.SHIFT, txe = (x1 - 1) >> TileSurface.SHIFT; x1 > x0 && tx <= txe; tx++) {
-                    if (l.partial && !l.damage.isTileDirty(tx, ty)) continue; // 範囲の外は前のまま
-                    l.tiles.put(tx, ty, src, l.w);
-                }
-            }
-        }
-        giveBack(l, filtered || drawn == null ? null : drawn);
-    }
-
     /** 層 {@code l} の作業用の画素を透明へ戻して返す（{@code drawn} は描いた範囲。null なら全部を消す）。 */
-    private void giveBack(Surface l, int[] drawn) {
+    void giveBack(Surface l, int[] drawn) {
         Pixmap pm = l.draw.release();
         if (pm == null) return;
         int[] px = pm.pixels();
@@ -498,114 +411,21 @@ final class RetainedLayers {
     /** フレームの終わり（例外でも）: 描く先を画面へ戻す。描き終えていなければ画素は不定なので次は全面。 */
     void end(boolean done) {
         if (!active) return;
-        if (!done) segments.abandon();
+        store.end(done);
         for (Surface l : layers) {
             if (l == null || l.draw == null) continue;
             l.draw.endFrame();
-            if (l.draw.isRootAllocated()) giveBack(l, null); // 描き終えなかった層の作業用の画素
+            if (!l.draw.isRootAllocated()) continue;
+            if (store.drawsCpuPixels()) giveBack(l, null); // 描き終えなかった層の作業用の画素
+            else l.draw.release(); // GPU の描画器が CPU で塗った項目の画素（重ねて消した。持ち越さない）
         }
         scratch.endFrame();
-        tilePool.trim();
         use(r.screen, screenDamage, false, false);
-        r.screen.backdropSource = null;
         active = false;
         damage = null;
         if (!done) fresh = true;
         reordered = false;
         keepLayers = false;
-    }
-
-    // ---- 合成 ----
-
-    /**
-     * 段と層を描く順に合成の器 {@link TileCompositor} へ登録し、重ねる範囲が掛かる画面のタイルを 1 度に重ねる（M3g-6。バリア 1 つ）。差分の
-     * フレームは、どの層の動く範囲にも掛からず描き直してもいないタイル（画面の絵が前のフレームから変わらない。塊は外接矩形へ合わさるので範囲に
-     * 入りうる）を飛ばす。重ねた後、動く範囲に掛からないタイルを段から放す（画面がそのタイルの絵を持ち、描き直すまで重ね直さない。Chrome の根の
-     * 層の画素を画面が兼ねる形）。
-     */
-    private void composite(int clearColor) {
-        envTiles.reset(w, h);
-        for (int m = 0; m < orderN; m++) envTiles.add(envs[4 * m], envs[4 * m + 1], envs[4 * m + 2], envs[4 * m + 3]);
-        compositor.begin();
-        for (int e = 0; e <= orderN; e++) {
-            TileSurface sg = segments.surface(e);
-            if (sg != null) compositor.segment(sg);
-            if (e == orderN) break;
-            Surface l = layers[order[e]];
-            if (l == null || !l.present || l.tiles == null) continue;
-            compositor.layer(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, l.bounds);
-        }
-        if (full) {
-            compositor.allTiles();
-        } else {
-            regionTiles.reset(w, h);
-            for (int k = 0, n = region.size(); k < n; k++) regionTiles.add(region.x0(k), region.y0(k), region.x1(k), region.y1(k));
-            if (!regionTiles.isEmpty()) {
-                for (int ty = regionTiles.y0() >> TileSurface.SHIFT, tye = (regionTiles.y1() - 1) >> TileSurface.SHIFT; ty <= tye; ty++) {
-                    for (int tx = regionTiles.x0() >> TileSurface.SHIFT, txe = (regionTiles.x1() - 1) >> TileSurface.SHIFT; tx <= txe; tx++) {
-                        if (regionTiles.isTileDirty(tx, ty) && !held(tx, ty)) compositor.tile(tx, ty);
-                    }
-                }
-            }
-        }
-        long before = compositor.composited;
-        compositor.run(r.screen.root(), clearColor);
-        composedPixels = compositor.composited - before;
-        segments.dropStill(envTiles, full ? null : rootDamage);
-    }
-
-    /**
-     * 根へ直に重ねる {@code backdrop-filter} の背景（{@link CpuRaster.BackdropSource}。M3g-9）: 描く順で前の段と層（この走査で描いた層は詰める）を
-     * 塗りの色の上に重ね、画面にある今の段の中身を上に重ねた絵を、読む範囲 {@code in} の掛かるタイルだけ {@code into} へ描く。Chrome が背景の
-     * フィルターの下の絵を合成の途中の絵から読むのと同じ。読む範囲が根の段の描き直す範囲のタイルに収まらなければ（前の段と今の段のタイルが前の
-     * フレームの絵のまま）、背景に不透明でない画素があれば（段へ貼った絵を下の上へ重ねても同じ絵にならない）、このフレームを描き直させる。
-     */
-    private int[] below(Pixmap into, int[] areas) {
-        int[] in = belowIn;
-        System.arraycopy(areas, 4, in, 0, 4);
-        r.queue.flush();
-        for (int m = 0; m < orderN; m++) if (layers[order[m]] != null) pack(layers[order[m]]);
-        int tx0 = Math.max(0, in[0]) >> TileSurface.SHIFT, ty0 = Math.max(0, in[1]) >> TileSurface.SHIFT;
-        int tx1 = (Math.min(w, in[2]) - 1) >> TileSurface.SHIFT, ty1 = (Math.min(h, in[3]) - 1) >> TileSurface.SHIFT;
-        int[] out = belowOut;
-        out[0] = tx0 << TileSurface.SHIFT;
-        out[1] = ty0 << TileSurface.SHIFT;
-        out[2] = Math.min(w, (tx1 + 1) << TileSurface.SHIFT);
-        out[3] = Math.min(h, (ty1 + 1) << TileSurface.SHIFT);
-        if (tx1 < tx0 || ty1 < ty0) return out;
-        if (!full && !covered(tx0, ty0, tx1, ty1)) {
-            missed = true; // 前の段と今の段の、範囲の外のタイルは前のフレームの絵（このフレームの中身ではない）
-        }
-        compositor.begin();
-        for (int e = 0; e < seg; e++) {
-            TileSurface sg = segments.surface(e);
-            if (sg != null) compositor.segment(sg);
-            Surface l = e < orderN ? layers[order[e]] : null;
-            if (l != null && l.present && l.tiles != null) compositor.layer(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, l.bounds);
-        }
-        for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) compositor.tile(tx, ty);
-        compositor.run(into, r.clearColor());
-        int[] bp = into.pixels(), sp = r.screen.root().pixels();
-        boolean opaque = true;
-        for (int y = Math.max(0, in[1]), ye = Math.min(h, in[3]); y < ye; y++) {
-            for (int x = Math.max(0, in[0]), xe = Math.min(w, in[2]), i = y * w + x; x < xe; x++, i++) {
-                int c = sp[i];
-                int b = c == 0 ? bp[i] : SoftShapes.over(c, bp[i]);
-                bp[i] = b;
-                if ((b >>> 24) != 0xFF) opaque = false;
-            }
-        }
-        if (!opaque) {
-            translucentRead = true;
-            missed = true;
-        }
-        return out;
-    }
-
-    /** タイル {@code [tx0, tx1] × [ty0, ty1]} が全て根の段の描き直す範囲に入っているか。 */
-    private boolean covered(int tx0, int ty0, int tx1, int ty1) {
-        for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) if (!rootDamage.isTileDirty(tx, ty)) return false;
-        return true;
     }
 
     /**
@@ -618,11 +438,6 @@ final class RetainedLayers {
         float dpr = r.dpr;
         for (int k = 0; k < 4 * orderN; k++) moving[k] = envs[k] / dpr;
         return moving;
-    }
-
-    /** 差分のフレームで、タイル {@code (tx, ty)} の画面の絵が前のフレームのままか（どの層の動く範囲にも掛からず、描き直していない）。 */
-    private boolean held(int tx, int ty) {
-        return !envTiles.isTileDirty(tx, ty) && !rootDamage.isTileDirty(tx, ty);
     }
 
     /** 層の画素 {@code lw × lh} を {@code toScreen} で写した画面の範囲（クリップと画面で切る。縁に 1 画素。{@code out} に入れて返す。空なら null）。 */
@@ -648,7 +463,8 @@ final class RetainedLayers {
 
     /** 描く先を今の根の段にする。 */
     private void useRoot() {
-        use(segments.open(seg), rootDamage, !full, false);
+        store.openSegment(seg);
+        use(r.screen, rootDamage, !full, false);
     }
 
     private void use(CpuRaster target, DamageRegion clamp, boolean partial, boolean local) {
@@ -661,14 +477,18 @@ final class RetainedLayers {
 
     /** 形 {@code next} の位置へ、同じ鍵の層の置き場を移す（中身は描き直す。前のフレームの並びは比べない。越えた印は下ろす）。 */
     private void remap(Layerization.Shape next) {
-        Surface[] out = new Surface[next.keys().length];
+        int[] from = new int[next.keys().length];
+        Surface[] out = new Surface[from.length];
+        Arrays.fill(from, -1);
         if (shape != null) {
             for (int i = 0; i < layers.length; i++) {
                 int j = Arrays.binarySearch(next.keys(), shape.keys()[i]);
-                if (j >= 0) out[j] = layers[i];
-                else if (layers[i] != null && layers[i].tiles != null) layers[i].tiles.clearAll();
+                if (j < 0) continue;
+                out[j] = layers[i];
+                from[j] = i;
             }
         }
+        store.remap(from);
         for (Surface l : out) if (l != null) l.escaped = false;
         layers = out;
         orderN = 0;
@@ -677,11 +497,9 @@ final class RetainedLayers {
 
     /** 画素を全て捨てる（層を保たなくなった・描き終えなかった）。次に保つフレームは全面。 */
     private void drop() {
-        segments.drop();
-        for (Surface l : layers) if (l != null && l.tiles != null) l.tiles.clearAll();
+        store.drop();
         layers = new Surface[0];
         scratch.drop();
-        tilePool.trim();
         shape = null;
         orderN = 0;
         prevOrderN = 0;

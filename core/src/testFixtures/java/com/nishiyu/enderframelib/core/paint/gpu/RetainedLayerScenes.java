@@ -1,0 +1,61 @@
+package com.nishiyu.enderframelib.core.paint.gpu;
+
+/**
+ * GPU の描画器の保つ層（M3g-10）の場面: 保つ値打ちのある重い中身（影と勾配の付いた字の行の多い箱）が、変形・不透明度・ぼかし（層自身の
+ * フィルター）・混合（{@code mix-blend-mode}）で動き、グループの効果（ぼかし・不透明度）の内側でも動く。GL の {@code GpuRetainedLayersTest} と
+ * Vulkan の {@code VkRetainedLayersTest} が同じ場面を使う。
+ */
+public final class RetainedLayerScenes {
+    public static final int W = 400, H = 300;
+    /** 保つ値打ちのある重い中身（影と勾配の付いた行の多い箱）。 */
+    static final String ROWS = "<p>retained layer row of text</p>".repeat(8);
+    static final String HEAVY = "p{margin:2px 0;border-radius:6px;background:linear-gradient(90deg,#fde,#def);box-shadow:0 1px 3px #0004;color:#123}";
+
+    /** 変形・不透明度・ぼかし・混合の層（CPU の {@code RetainedLayersTest} の舞台と同じ形）。 */
+    public static final String STAGE = "<style>body{margin:0;background:#102;font:16px sans-serif}"
+            + "@keyframes spin{to{transform:rotate(360deg)}}"
+            + "@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(120px,40px) scale(1.35)}}"
+            + "@keyframes fade{from{opacity:.2}to{opacity:1}}"
+            + "#stage{position:absolute;left:10px;top:10px;width:380px;height:200px;overflow:hidden;border-radius:36px;background:#214}"
+            + ".a{position:absolute;left:40px;top:20px;width:120px;height:120px;border-radius:50%;"
+            + "background:radial-gradient(circle,#f39,rgba(255,51,153,0) 70%);filter:blur(8px);mix-blend-mode:screen;"
+            + "animation:drift 900ms ease-in-out infinite alternate}"
+            + ".s{position:absolute;left:220px;top:60px;width:70px;height:70px;background:linear-gradient(135deg,#fd7,#f71);"
+            + "border-radius:12px;opacity:.8;color:#123;animation:spin 1.3s linear infinite}"
+            + ".f{position:absolute;left:300px;top:150px;width:50px;height:30px;background:#3c9;animation:fade 700ms infinite alternate}"
+            + ".c{position:absolute;left:330px;top:140px;width:80px;height:80px;background:#9cf;animation:spin 2s linear infinite}"
+            + ".t{position:absolute;left:20px;top:230px;color:#fff}</style>"
+            + "<div id=stage><div class=a></div><div class=s>spin</div><div class=f></div><div class=c></div></div><div class=t>static text over the page</div>";
+
+    /** 重い箱が回り・拡大し・薄れ、掛け合わせの混合で重なる場面。 */
+    public static final String SPIN_BLEND = "<style>body{margin:0;background:#eef;font:11px sans-serif}" + HEAVY
+            + "@keyframes spin{from{transform:rotate(0deg) scale(1);opacity:.45}to{transform:rotate(200deg) scale(1.2);opacity:1}}"
+            + "@keyframes hop{from{transform:translate(0,0)}to{transform:translate(110px,50px)}}"
+            + "#a{position:absolute;left:30px;top:30px;width:170px;padding:6px;background:#fff;border-radius:12px;animation:spin 1.1s linear infinite alternate}"
+            + "#b{position:absolute;left:150px;top:90px;width:170px;padding:6px;background:#fc6;mix-blend-mode:multiply;animation:hop .9s ease-in-out infinite alternate}"
+            + ".bar{position:absolute;left:0;top:250px;width:400px;height:30px;background:#36c}</style>"
+            + "<div id=a>" + ROWS + "</div><div id=b>" + ROWS + "</div><div class=bar></div>";
+
+    /** グループの効果（ぼかし・不透明度）の内側で動く重い層（グループの層へ写す。M3g-8 の形）。 */
+    public static final String NESTED = "<style>body{margin:0;background:#102;font:11px sans-serif}" + HEAVY
+            + "@keyframes hop{from{transform:translate(0,0)}to{transform:translate(90px,30px)}}"
+            + "#g{position:absolute;left:10px;top:10px;width:380px;height:130px;filter:blur(3px)}"
+            + "#o{position:absolute;left:10px;top:150px;width:380px;height:140px;opacity:.6;background:#246}"
+            + ".m{position:absolute;left:20px;top:10px;width:150px;padding:4px;background:#fff;animation:hop 1s linear infinite alternate}</style>"
+            + "<div id=g><div class=m>" + ROWS + "</div></div><div id=o><div class=m>" + ROWS + "</div></div>";
+
+    /** 背景の無い重い層が動き、中の行が半透明の色を補間する（層の中身を描き直す範囲を消してから描かないと色が積もる）。 */
+    public static final String TINT = "<style>body{margin:0;background:#eef;font:11px sans-serif}"
+            + "p{margin:2px 0;border-radius:6px;background:linear-gradient(90deg,rgba(255,0,128,.25),rgba(0,128,255,.25));box-shadow:0 1px 3px #0004;color:#123}"
+            + "@keyframes hop{from{transform:translate(0,0)}to{transform:translate(120px,40px)}}"
+            + "@keyframes tint{from{background:rgba(255,0,0,.1)}to{background:rgba(0,0,255,.35)}}"
+            + "#l{position:absolute;left:20px;top:20px;width:200px;animation:hop 1s linear infinite alternate}"
+            + "#l p.t{animation:tint .5s linear infinite alternate}</style>"
+            + "<div id=l>" + ROWS + "<p class=t>tinted row</p>" + ROWS + "</div>";
+
+    /** 重ねる形を受け取れない（斜めの変形の）層割り。 */
+    public static final String SKEWED = SPIN_BLEND.replace("rotate(200deg) scale(1.2)", "skewX(30deg)");
+
+    private RetainedLayerScenes() {
+    }
+}

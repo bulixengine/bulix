@@ -327,10 +327,14 @@ public final class RealDocumentScript {
 
     public static void gpuVsSoftware(String api, BackendFactory factory, List<String> bad, Map<String, Integer> worst) throws Exception {
         for (String doc : DOCS) {
-            List<Frame> cpu = new ArrayList<>(), gpu = new ArrayList<>();
-            // 描き方（ラスタ）の一致を見る: GPU はまだ層を保たない（M3g-8）ので、CPU も層を保たずに描く（保つ層の見た目は RetainedLayersTest）
-            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).retainLayers(false)) {
+            List<Frame> cpu = new ArrayList<>(), flat = new ArrayList<>(), gpu = new ArrayList<>();
+            // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（M3g-10。同じ簿記で同じ層を保つ）。ただし GPU は背景のフィルターを
+            // 読む層割りを保たない（CPU は保つ）ので、層を保たない CPU の絵とも比べ、近い方を差とする（保つ層の絵は層の倍率で写すぶん違いうる）
+            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
                 script(doc, sw, false, true, cpu::add);
+            }
+            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).retainLayers(false)) {
+                script(doc, sw, false, true, flat::add);
             }
             try (var g = factory.open()) {
                 script(doc, g, false, true, gpu::add);
@@ -339,7 +343,7 @@ public final class RealDocumentScript {
             int docWorst = 0;
             int allowed = GPU_KNOWN.getOrDefault(api + " " + doc, GPU_TOLERANCE);
             for (int f = 0; f < cpu.size(); f++) {
-                int d = maxDiff(cpu.get(f).pixels(), gpu.get(f).pixels());
+                int d = Math.min(maxDiff(cpu.get(f).pixels(), gpu.get(f).pixels()), maxDiff(flat.get(f).pixels(), gpu.get(f).pixels()));
                 docWorst = Math.max(docWorst, d);
                 if (d > allowed) { bad.add(api + " " + gpu.get(f).name() + ": SOFTWARE との最大差 " + d + "（許容 " + allowed + "）" + diffBox(cpu.get(f).pixels(), gpu.get(f).pixels())); break; }
             }

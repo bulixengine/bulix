@@ -1,0 +1,93 @@
+package com.nishiyu.enderframelib.core.paint.port;
+
+import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
+import com.nishiyu.enderframelib.core.paint.scene.Layerization;
+import com.nishiyu.enderframelib.core.raster.Matrix2D;
+
+/**
+ * 保つ層の画素の置き場（M3g-10。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りのうち保つ層の選び方・形が変わったときの置き場の移し替え・根の段と層ごとの
+ * 描き直す範囲・描く順の並びと動く範囲・前と今の重ね方・重ね直す範囲は、描画器に依らず 1 つの簿記（{@code paint.software.RetainedLayers}）が決める。
+ * 描画器ごとに違うのは、段と層の画素をどこに持ち、どこへ描き、どう重ねるかだけで、この口がそれを受け持つ（CPU は疎なタイル、GPU はテクスチャ）。
+ *
+ * <p>呼ばれる順（1 フレーム）: {@link #accepts}・{@link #affordable}（走査の始めに保つ層を決める）→ {@link #begin} → 描く順に {@link #openSegment}・
+ * 錨ごとに {@link #prepare}・{@link #redraw}・{@link #place}・{@link #envelope}・項目の属する層が変わるたびに {@link #openLayer} /
+ * {@link #openSegment}・グループの内側の層は {@link #paste} → {@link #pack} → {@link #composite} → {@link #end}。座標は、段と重ねる範囲が描画先
+ * （画面）のデバイス画素、層の範囲が層の画素。鋏は {@code {x, y, 幅, 高さ}} を並べた矩形の列（{@code ScissorSet}。null は全部、長さ 0 は空）。</p>
+ */
+public interface LayerStore {
+    /** 描く範囲が空の鋏（{@link #redraw}）。 */
+    int[] NOTHING = new int[0];
+
+    /** {@link #pack} の答え: 重ねてよい・同じフレームを全面で描き直す・層を保たずに描き直す（以後この形では保たない）。 */
+    int PACKED = 0, REDRAW = 1, GIVE_UP = 2;
+
+    /** 層割り {@code wanted} を保てるか（値で決める。保てなければ層割りを空にする）。 */
+    boolean accepts(Layerization wanted);
+
+    /** {@code wanted} の採る順（{@link Layerization#byPriority}）の初めの何層までを、画素のバイトの上限に収められるか（値で決める）。 */
+    int affordable(Layerization wanted);
+
+    /** 前に重ねた画素が描画先に残っているか（偽なら段を全面で描き直し、全面を重ねる）。 */
+    boolean keepsPixels();
+
+    /** 層の中の CPU の画素を、描き直すフレームの初めから借りて描くか（偽なら CPU が塗る項目があるときだけ画素を作る）。 */
+    boolean drawsCpuPixels();
+
+    /**
+     * 全ての層を描く順の所で今の描く先へ写すか（M3g-10。{@link Layerization#pasted}）。真なら段を区切らず、層の動いた範囲は根の段の描き直す範囲に
+     * なる（描く先が前のフレームの絵を持つ）。偽なら祖先にグループの効果のある層だけを写し、ほかは段の間に重ねる。
+     */
+    boolean pastes();
+
+    /** 層割りの形が変わった: 新しい位置 {@code j} へ前の位置 {@code from[j]}（-1 は無い）の置き場を移し、移さない置き場は捨てる。 */
+    void remap(int[] from);
+
+    /** 走査の始め: {@code full} なら段を全部描き直す。そうでなければ根の段の描き直す範囲 {@code rootScissor}（空なら描かない）の中だけ。 */
+    void begin(boolean full, int[] rootScissor);
+
+    /** 保つ層 {@code i} の置き場を {@code w × h} 画素で用意する。前の中身を使えない（作った・大きさが違う）なら true。 */
+    boolean prepare(int i, int w, int h);
+
+    /**
+     * 保つ層 {@code i} のこのフレームの描き直す範囲（層の画素の鋏。null は全部〈置き場を透明にして全部を描く〉、{@link #NOTHING} は描かない）。
+     * 全部を描き直す層は、{@link #pack} で自分のフィルター（{@code spec}。局所の姿勢 {@code local} の倍率で）をかける。
+     */
+    void redraw(int i, int[] scissor, LayerSpec spec, Matrix2D local);
+
+    /**
+     * 保つ層 {@code i} の重ね方（層の画素 → 画面の姿勢 {@code toScreen}・不透明度・混合 {@code spec}・祖先の切り抜き {@code clips}〈画面の座標の
+     * GPU の切り抜きの列。null は多すぎて渡せない〉・画面の範囲 {@code bounds}〈無ければ null〉・グループの効果の内側か）。重ねられない（描画器が
+     * 受け取れない形）なら false（{@link #pack} が {@link #GIVE_UP} を返す）。
+     */
+    boolean place(int i, Matrix2D toScreen, float opacity, LayerSpec spec, GpuClip[] clips, int[] bounds, boolean nested);
+
+    /** 描く順の位置 {@code m} の保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。段を区切る前に知らせる）。 */
+    void envelope(int m, int[] env);
+
+    /** 描く先を段 {@code seg} にする（開いている層を閉じる。同じ段なら何もしない）。 */
+    void openSegment(int seg);
+
+    /** 描く先を保つ層 {@code i} にする（開いている層・段を閉じる。グループの効果の内側の層は段と祖先のグループを開いたまま）。 */
+    void openLayer(int i);
+
+    /** グループの効果の内側の層 {@code i} を、今の描く先へ画面の範囲 {@code [x0, x1) × [y0, y1)} だけ写す（描く順のこの位置で）。 */
+    void paste(int i, int x0, int y0, int x1, int y1);
+
+    /** 走査の後: 開いている描く先を閉じ、描いた層を仕上げる（フィルター）。答えは {@link #PACKED}・{@link #REDRAW}・{@link #GIVE_UP}。 */
+    int pack();
+
+    /**
+     * 段と層を描く順に描画先へ重ねる（{@code region} は重ねる範囲の鋏。null は全面）。{@code order} の初めの {@code orderN} 個が段を区切る層の
+     * 位置で、段は {@code orderN + 1} 個。重ねた画素の数（診断）を返す。
+     */
+    long composite(int[] region, int[] order, int orderN);
+
+    /** フレームの終わり（例外でも）。{@code done} が偽なら画素は不定（次は全面）。 */
+    void end(boolean done);
+
+    /** 画素を全て捨てる（層を保たなくなった）。 */
+    void drop();
+
+    /** 持っている画素のバイト（計測と試験）。 */
+    long heldBytes();
+}

@@ -72,7 +72,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost = on; return this; }
 
     /** 比較の基準を作る切り替え（M3g-5 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
-    SoftwareRenderBackend squashSegments(boolean on) { raster.retained.squash(on); return this; }
+    SoftwareRenderBackend squashSegments(boolean on) { raster.retained.cpu().squash(on); return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }

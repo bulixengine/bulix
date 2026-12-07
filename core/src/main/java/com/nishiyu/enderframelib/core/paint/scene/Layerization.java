@@ -83,6 +83,10 @@ public final class Layerization {
     private final boolean[] nested;
     /** 値打ちのある層だけの層割り（{@link #promoted}。作るときに 1 度だけ決める）。 */
     private Layerization promoted;
+    /** 全ての層を描く順の所で写す層割り（{@link #pasted}。初めて聞かれたときに 1 度だけ作る）。 */
+    private Layerization pasted;
+    /** 全ての層を描く順の所で写すか（{@link #pasted}。{@link #nested} は全て真）。 */
+    private boolean pastesAll;
     private final Shape shape;
     private final IdentityHashMap<SceneLayer, Integer> index = new IdentityHashMap<>();
 
@@ -286,10 +290,36 @@ public final class Layerization {
         }
         for (int k = 0, j = 0; k < priority.length; k++) if (keep[priority[k]]) p2[j++] = remap[priority[k]];
         Layerization out = new Layerization(scene, motion, timeMs, k2, l2, s2, p2, candidates, w2, n2);
+        out.pastesAll = pastesAll;
         boolean all = true;
         for (boolean b : w2) all &= b;
         out.promoted = all ? out : out.subset(w2);
         return out;
+    }
+
+    /**
+     * 全ての層をグループの効果の内側の層（{@link #nested}）として扱う層割り（M3g-10。GPU の描画器）: 描画器は段を持たず、層の画素を描く順の所で
+     * 描く先（主の描画先かグループの層）へ写す。層自身の変形・不透明度の変化は根の段の描き直す範囲になる（主の描画先が前の絵を持ち、その範囲を
+     * 描く順に描き直す）。そこで保つ値打ち（{@link #promoted}）は下の描き直しを数えず、中身を描く費用が写す費用の {@link LayerCost#PROMOTE} 倍を
+     * 越える層だけ。形（{@link #shape}）は同じ。値だけで決まる。
+     */
+    public Layerization pasted() {
+        Layerization p = pasted;
+        if (p != null) return p;
+        if (pastesAll || keys.length == 0) return pasted = this;
+        // 値打ちは下の描き直しを数えない（層が動けば下は根の段の範囲として描き直すので、保っても保たなくても同じ）: 中身を描く費用と写す費用だけ
+        boolean[] w2 = new boolean[keys.length];
+        boolean heavy = true;
+        LayerCost.Meter meter = new LayerCost.Meter();
+        for (int i = 0; i < keys.length; i++) {
+            w2[i] = LayerCost.worth(LayerCost.raster(meter, layers[i], scales[i], 0f), LayerCost.composite(layers[i], scales[i]));
+            heavy &= w2[i];
+        }
+        p = new Layerization(scene, motion, timeMs, keys, layers, scales, priority, candidates, w2, nested);
+        p.pastesAll = true;
+        p.pasted = p;
+        p.promoted = heavy ? p : p.subset(w2);
+        return pasted = p;
     }
 
     /** 採る順で {@code rank} 番目の保つ層の位置（{@link #first} が残す順）。 */
@@ -435,6 +465,11 @@ public final class Layerization {
      * ときに層の画素の束にかかる）。持たなければ根の段の上へ重ねる。
      */
     public boolean nested(int i) {
+        return pastesAll || nested[i];
+    }
+
+    /** 層 {@code i} の祖先がグループの効果を持つか（{@link #nested} と違い {@link #pasted} でも変わらない。祖先の不透明度をグループの層が掛ける）。 */
+    public boolean inGroup(int i) {
         return nested[i];
     }
 

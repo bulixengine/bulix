@@ -38,7 +38,9 @@ class RectTreesBackendTest {
 
     /** 矩形の木に載せる図形の種類を {@code ops} に絞って描く（描画器ごとの設定。M4-2b）。 */
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats, int ops) {
-        try (GlRenderBackend g = LwjglGl.backend(w, h, dpr).rectTrees(trees).rectOps(ops)) {
+        // 比べるのは図形の種類ごとの GPU と CPU の描き方。層を保つと、ぼかしの層を縮めて持つ（決定 CM）分だけ CPU の経路（層を保たない）と
+        // ずれるので保たない（保つ層の画素は GpuRetainedLayersTest・RealDocumentFramesTest が見る）
+        try (GlRenderBackend g = LwjglGl.backend(w, h, dpr).rectTrees(trees).rectOps(ops).retainLayers(false)) {
             SoftwareRendering.renderHtml(html, w, h, T0, g);
             if (stats != null) {
                 stats[0] = 0; // 旧経路は撤去済み。CPU 経路との比較なので GPU の旧描画は常に 0

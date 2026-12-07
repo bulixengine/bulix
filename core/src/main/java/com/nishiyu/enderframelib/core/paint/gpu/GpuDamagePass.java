@@ -60,7 +60,7 @@ final class GpuDamagePass implements SceneRasterizer.OverTarget {
         int[] parent = current();
         boolean spreads = (filters != null && !filters.isEmpty()) || (extras != null && extras.backdrop() != null && !extras.backdrop().isEmpty());
         if (parent == null || spreads) return null;
-        return ScissorSet.grow(parent, LAYER_MARGIN, gpu.width, gpu.height);
+        return ScissorSet.grow(parent, LAYER_MARGIN, gpu.viewW, gpu.viewH);
     }
 
     /** 鋏 {@code s} が空か（このパスでは何も描かない。null は全面で空ではない）。 */

@@ -26,7 +26,7 @@ final class GpuEffects {
     }
 
     private int[] glRectToPassScissor(int[] r) {
-        return new int[]{r[0], gpu.height - r[3], r[2] - r[0], r[3] - r[1]};
+        return new int[]{r[0], gpu.viewH - r[3], r[2] - r[0], r[3] - r[1]};
     }
 
     private static int[] toPassScissor(int[] r) {
@@ -38,11 +38,11 @@ final class GpuEffects {
         return x1 > x0 && y1 > y0 ? new int[]{x0, y0, x1, y1} : null;
     }
 
-    private int[] clampInts(int[] r) { return clampTo(r, gpu.width, gpu.height); }
+    private int[] clampInts(int[] r) { return clampTo(r, gpu.viewW, gpu.viewH); }
 
     private int[] clampToScreen(float[] r) {
         int x0 = Math.max(0, (int) Math.floor(r[0])), y0 = Math.max(0, (int) Math.floor(r[1]));
-        int x1 = Math.min(gpu.width, (int) Math.ceil(r[2])), y1 = Math.min(gpu.height, (int) Math.ceil(r[3]));
+        int x1 = Math.min(gpu.viewW, (int) Math.ceil(r[2])), y1 = Math.min(gpu.viewH, (int) Math.ceil(r[3]));
         return x1 > x0 && y1 > y0 ? new int[]{x0, y0, x1, y1} : null;
     }
 
@@ -185,7 +185,7 @@ final class GpuEffects {
             setMatrix(finalMatrix);
             drawFx(gpu.currentTarget(), false, cur, e.mask, backdrop, scissor);
             if (region != null) gpu.touchAndEnsureCleared(region[0], region[1], region[2], region[3]);
-            else gpu.touchAndEnsureCleared(0, 0, gpu.width, gpu.height);
+            else gpu.touchAndEnsureCleared(0, 0, gpu.viewW, gpu.viewH);
             gpu.layerPool.addFirst(e.layer);
             if (e.mask != null) gpu.layerPool.addFirst(e.mask);
             for (GpuTexture t : temps) gpu.layerPool.addFirst(t);
@@ -199,7 +199,7 @@ final class GpuEffects {
         drawFx(gpu.currentTarget(), true, cur, e.mask, null, scissor);
         if (region != null) gpu.touchAndEnsureCleared(region[0], region[1], region[2], region[3]);
         else if (e.unbounded) touchUnbounded();
-        else gpu.touchAndEnsureCleared(0, 0, gpu.width, gpu.height);
+        else gpu.touchAndEnsureCleared(0, 0, gpu.viewW, gpu.viewH);
 
         gpu.layerPool.addFirst(e.layer);
         if (e.mask != null) gpu.layerPool.addFirst(e.mask);
@@ -261,7 +261,7 @@ final class GpuEffects {
         if (bd == null) return null;
         if (!gpu.layerStack.isEmpty()) gpu.ensureCleared(gpu.layerStack.get(gpu.layerStack.size() - 1));
         gpu.endPass();
-        int[] copyRect = region == null ? new int[]{0, 0, gpu.width, gpu.height}
+        int[] copyRect = region == null ? new int[]{0, 0, gpu.viewW, gpu.viewH}
                 : new int[]{region[0], region[1], region[2] - region[0], region[3] - region[1]};
         gpu.activeFrame.copy(gpu.currentTarget(), bd, copyRect);
         return bd;
@@ -293,8 +293,8 @@ final class GpuEffects {
                 float ox = (float) (m[0] * st.dx + m[2] * st.dy);
                 float oy = (float) (m[1] * st.dx + m[3] * st.dy);
                 resetFx(3);
-                fxShadowOffX = ox / gpu.width;
-                fxShadowOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / gpu.height : oy / gpu.height;
+                fxShadowOffX = ox / gpu.viewW;
+                fxShadowOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / gpu.viewH : oy / gpu.viewH;
                 fxShadowR = ((st.color >>> 16) & 0xFF) / 255f;
                 fxShadowG = ((st.color >>> 8) & 0xFF) / 255f;
                 fxShadowB = (st.color & 0xFF) / 255f;
@@ -303,8 +303,8 @@ final class GpuEffects {
                 if (region != null) {
                     int sx0 = Math.max(0, Math.min(region[0] + Math.round(ox), inRegion[0]));
                     int sy0 = Math.max(0, Math.min(region[1] + Math.round(oy), inRegion[1]));
-                    int sx1 = Math.min(gpu.width, Math.max(region[2] + Math.round(ox), inRegion[2]));
-                    int sy1 = Math.min(gpu.height, Math.max(region[3] + Math.round(oy), inRegion[3]));
+                    int sx1 = Math.min(gpu.viewW, Math.max(region[2] + Math.round(ox), inRegion[2]));
+                    int sy1 = Math.min(gpu.viewH, Math.max(region[3] + Math.round(oy), inRegion[3]));
                     region[0] = sx0; region[1] = sy0; region[2] = sx1; region[3] = sy1;
                     sc = toPassScissor(region);
                 }
@@ -366,7 +366,7 @@ final class GpuEffects {
     }
 
     private GpuTexture blurDownsampled(float sx, float sy, int k, GpuTexture in, List<GpuTexture> temps, int[] region, boolean expand) {
-        int sw = (gpu.width + k - 1) / k, sh = (gpu.height + k - 1) / k;
+        int sw = (gpu.viewW + k - 1) / k, sh = (gpu.viewH + k - 1) / k;
         float[] sg = {sx / k, sy / k};
         int[] reach = new int[2];
         float[] step = new float[2];
@@ -379,7 +379,7 @@ final class GpuEffects {
         }
         boolean flipY = gpu.device.caps().bottomUpFramebuffer();
         int[] g = flipY
-                ? new int[]{region[0], gpu.height - region[3], region[2], gpu.height - region[1]}
+                ? new int[]{region[0], gpu.viewH - region[3], region[2], gpu.viewH - region[1]}
                 : new int[]{region[0], region[1], region[2], region[3]};
         int[] content = {g[0] / k, g[1] / k, (g[2] + k - 1) / k, (g[3] + k - 1) / k};
         int ex = expand ? reach[0] : 1, ey = expand ? reach[1] : 1;
@@ -398,14 +398,14 @@ final class GpuEffects {
         temps.add(a); temps.add(b); temps.add(c); temps.add(out);
 
         // API 固有のテクスチャ原点側の [0..sw, 0..sh] 領域へ縮小して描く
-        float dsY0 = flipY ? gpu.height - sh : 0;
-        float dsY1 = flipY ? gpu.height : sh;
+        float dsY0 = flipY ? gpu.viewH - sh : 0;
+        float dsY1 = flipY ? gpu.viewH : sh;
         resetFx(7);
         fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
-        fxViewW = gpu.width; fxViewH = gpu.height;
+        fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxK = k;
-        fxUvScaleX = (float) sw / gpu.width; fxUvScaleY = (float) sh / gpu.height;
-        fxUvMaxX = (sw - 0.5f) / gpu.width; fxUvMaxY = (sh - 0.5f) / gpu.height;
+        fxUvScaleX = (float) sw / gpu.viewW; fxUvScaleY = (float) sh / gpu.viewH;
+        fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
         drawFx(a, false, in, null, null, flipY ? glRectToPassScissor(dsr) : toPassScissor(dsr));
 
         GpuTexture cur = a;
@@ -414,9 +414,9 @@ final class GpuEffects {
             GpuTexture dst = axis == 0 ? b : c;
             resetFx(2);
             fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
-            fxViewW = gpu.width; fxViewH = gpu.height;
+            fxViewW = gpu.viewW; fxViewH = gpu.viewH;
             fxUvScaleX = 1f; fxUvScaleY = 1f;
-            fxUvMaxX = (sw - 0.5f) / gpu.width; fxUvMaxY = (sh - 0.5f) / gpu.height;
+            fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
             fxDirX = axis == 0 ? 1f : 0f;
             fxDirY = axis == 0 ? 0f : 1f;
             fxSigma = sg[axis];
@@ -428,29 +428,29 @@ final class GpuEffects {
         }
 
         int[] up = clampTo(new int[]{(r2[0] > 0 ? r2[0] + 1 : 0) * k, (r2[1] > 0 ? r2[1] + 1 : 0) * k,
-                (r2[2] < sw ? r2[2] - 1 : sw) * k, (r2[3] < sh ? r2[3] - 1 : sh) * k}, gpu.width, gpu.height);
+                (r2[2] < sw ? r2[2] - 1 : sw) * k, (r2[3] < sh ? r2[3] - 1 : sh) * k}, gpu.viewW, gpu.viewH);
         if (up == null) return in;
         resetFx(8);
-        fxUvScaleX = (float) sw / gpu.width; fxUvScaleY = (float) sh / gpu.height;
-        fxUvMaxX = (sw - 0.5f) / gpu.width; fxUvMaxY = (sh - 0.5f) / gpu.height;
+        fxUvScaleX = (float) sw / gpu.viewW; fxUvScaleY = (float) sh / gpu.viewH;
+        fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
         drawFx(out, false, cur, null, null, flipY ? glRectToPassScissor(up) : toPassScissor(up));
         if (expand) {
             region[0] = up[0];
-            region[1] = flipY ? gpu.height - up[3] : up[1];
+            region[1] = flipY ? gpu.viewH - up[3] : up[1];
             region[2] = up[2];
-            region[3] = flipY ? gpu.height - up[1] : up[3];
+            region[3] = flipY ? gpu.viewH - up[1] : up[3];
         }
         return out;
     }
 
     private void resetFx(int mode) {
-        fxDevX0 = 0; fxDevY0 = 0; fxDevX1 = gpu.width; fxDevY1 = gpu.height;
-        fxViewW = gpu.width; fxViewH = gpu.height;
+        fxDevX0 = 0; fxDevY0 = 0; fxDevX1 = gpu.viewW; fxDevY1 = gpu.viewH;
+        fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxMode = mode;
         fxOpacity = 1f;
         fxHasMatrix = 0;
         fxDirX = 0f; fxDirY = 0f; fxSigma = 0f; fxTaps = 0; fxStep = 0f;
-        fxTexelX = 1f / gpu.width; fxTexelY = 1f / gpu.height;
+        fxTexelX = 1f / gpu.viewW; fxTexelY = 1f / gpu.viewH;
         fxUvScaleX = 1f; fxUvScaleY = 1f; fxUvMaxX = 1f; fxUvMaxY = 1f;
         fxK = 1;
         fxShadowOffX = 0f; fxShadowOffY = 0f;

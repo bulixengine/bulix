@@ -145,7 +145,7 @@ class RetainedLayersTest {
             for (int i = 0; i < kept.size(); i++) assertEquals(wanted.key(wanted.byPriority(i)), kept.key(i), "採る順の初めから残す #" + i);
             v.frame(1016, be, true);
             long held = be.retainer().heldBytes();
-            assertTrue(held > 0 && held + screen <= RetainedLayers.MAX_BYTES, "持っている画素が上限を越える: " + held);
+            assertTrue(held > 0 && held + screen <= CpuLayerStore.MAX_BYTES, "持っている画素が上限を越える: " + held);
         }
         String small = sb.toString();
         try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
