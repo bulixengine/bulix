@@ -130,12 +130,23 @@ class LayerizationTest {
         }
     }
 
-    /** 背景を読む層（{@code backdrop-filter}）のあるシーンは保たない（背景を読む層を合成で扱うのは後の段）。 */
+    /**
+     * 背景を読む層（{@code backdrop-filter}）のあるシーンも保つ（M3g-9。以前はどの層も保たなかった）。自分か子孫が背景を読む動く節は保たない
+     * （層の画素の中では層の外の下の絵を読めない）。
+     */
     @Test
-    void scenesWithBackdropFiltersKeepNoLayers() {
+    void scenesWithBackdropFiltersKeepLayersOutsideTheReaders() {
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
-        try (StandaloneHost v = host(DOC + "<div class=b style='top:360px;backdrop-filter:blur(4px)'></div>", clock)) {
-            assertTrue(layersAt(v, clock, 1_100L).isEmpty());
+        String readers = "<div class=b style='top:360px;backdrop-filter:blur(4px)'></div>"
+                + "<div id=glassy class=b style='top:380px;backdrop-filter:blur(4px);animation:spin 4s linear infinite'></div>"
+                + "<div id=holds class=b style='top:400px;animation:spin 4s linear infinite'><i style='display:block;width:9px;height:9px;"
+                + "backdrop-filter:blur(2px)'></i></div>";
+        try (StandaloneHost v = host(DOC + readers, clock)) {
+            Layerization l = layersAt(v, clock, 1_100L);
+            List<String> kept = ids(v, l);
+            assertTrue(l.readsBackdrop());
+            assertTrue(kept.containsAll(List.of("spin", "grow", "fade")), "保つ層: " + kept);
+            assertTrue(!kept.contains("glassy") && !kept.contains("holds"), "背景を読む節を保った: " + kept);
         }
     }
 

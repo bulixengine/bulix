@@ -139,6 +139,9 @@ public final class SceneRasterizer {
     /** フレームの最初に塗る色（事前乗算の ARGB。{@link #paint} だけが塗る）。 */
     public void clearColor(int premul) { this.clearColor = premul; }
 
+    /** 塗りの色（事前乗算。保つ層の描画器が背景のフィルターの背景を重ねる下地。M3g-9）。 */
+    int clearColor() { return clearColor; }
+
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く）。 */
     public void partialRepaint(boolean on) { frameDamage.partialRepaint(on); }
 
@@ -317,6 +320,8 @@ public final class SceneRasterizer {
         @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
         @Override public void paste(int layer) { retained.paste(layer); }
+        @Override public float[] movingBounds() { return over == null ? retained.movingBounds() : null; }
+        @Override public float damageTile() { return over == null ? TileSurface.SIZE / dpr : 0f; }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }

@@ -51,6 +51,20 @@ final class CpuRaster {
     private Pixmap root;
     /** いま描いている先（グループの層の中なら、その層）。根を指すときは {@link #root}（未確保なら null）。 */
     private Pixmap target;
+    /**
+     * 根へ直に重ねる {@code backdrop-filter} が読む背景（M3g-9。null なら根の画素そのもの）: 保つ層の描画器は段ごとに根の画素へ描くので、
+     * 根の画素には今の段の中身しか無い。背景は下の段と層を重ねた絵から作る（{@link RetainedLayers}）。
+     */
+    BackdropSource backdropSource;
+
+    /** 根へ直に重ねる {@code backdrop-filter} の背景を作る口（M3g-9）。 */
+    interface BackdropSource {
+        /**
+         * 読む範囲（{@code areas} の 5〜8 語。{@link LayerFx#backdropArea}。デバイス画素）の背景の絵を、全部 0 の画素 {@code into}（根と同じ
+         * 大きさ）へ描き、描いた範囲（読む範囲を含む。画面の中）を返す。根の画素の今の中身（描く順でこの要素より前のもの）も含める。
+         */
+        int[] compose(Pixmap into, int[] areas);
+    }
 
     CpuRaster(int w, int h) {
         this(w, h, new PixmapPool(w, h), new FilterScratch());
@@ -251,17 +265,13 @@ final class CpuRaster {
      *                 backdrop-filter が読む絵）は GPU 側にあるので、これを読み戻して CPU で混ぜ、結果を書き戻す
      * @param cpuLayer 外した後にも CPU の層が残っているか（{@link #hasCpuLayer}）
      * @param clamp    親へ重ねる範囲 {@code {x0, y0, x1, y1}}（差分描画の描き直す範囲。null なら層の描いた範囲の全部。M3g-8: フィルターの層は
-     *                 範囲の外の中身も描いてぼかすので、範囲の外へは重ねない）
+     *                 範囲の外の中身も描いてぼかすので、範囲の外へは重ねない。M3g-9: {@code backdrop-filter} も範囲の中だけ貼る）
      */
     void closeCpuLayer(Layer l, GpuSink rootSink, boolean cpuLayer, int[] clamp) {
         Layer owner = l.isMask() ? layers.get(layers.size() - 1) : null;
-        Pixmap parent = root();
-        for (int i = layers.size() - 1; i >= 0; i--) {
-            if (layers.get(i).pixmap != null) {
-                parent = layers.get(i).pixmap;
-                break;
-            }
-        }
+        Pixmap parent = null;
+        for (int i = layers.size() - 1; i >= 0 && parent == null; i--) parent = layers.get(i).pixmap;
+        if (parent == null) parent = root(); // 開いた層の画素が無いときだけ根
         int[] region = dirty.toArray();
         boolean any = !dirty.isEmpty();
         dirty.set(l.parentDirty);
@@ -301,12 +311,36 @@ final class CpuRaster {
             LayerFx.clip(l.pixmap, region, spec.clip(), l.group.pose());
         }
         if (spec != null && spec.hasBackdrop()) {
-            Pixmap scratch = pool.take();
-            int[] area = LayerFx.backdrop(parent, scratch, spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
-                    spec.clip(), l.group.opacity(), fx);
-            pool.give(scratch);
-            if (area != null) grow(viaGpu ? gpuArea : null, area);
-            probe.layer(RasterProbe.Layer.BACKDROP, area);
+            int[] areas = LayerFx.backdropArea(parent.width(), parent.height(), spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
+                    spec.clip(), l.group.opacity());
+            boolean outside = false;
+            if (areas != null && clamp != null) { // 差分のフレームは描き直す範囲の中だけ貼る（範囲の外の親の画素は前のフレームの絵。M3g-9）
+                areas[0] = Math.max(areas[0], clamp[0]);
+                areas[1] = Math.max(areas[1], clamp[1]);
+                areas[2] = Math.min(areas[2], clamp[2]);
+                areas[3] = Math.min(areas[3], clamp[3]);
+                outside = areas[2] <= areas[0] || areas[3] <= areas[1];
+            }
+            if (outside) {
+                // 描き直す範囲に掛からない: 貼らない（走査器は、読む範囲が描き直す範囲に掛かれば読む範囲ごと範囲に入れる。BackdropRecord）
+            } else if (areas != null) {
+                Pixmap scratch = pool.take();
+                int[] drawnBelow = null;
+                if (backdropSource != null && parent == root && !viaGpu) { // 根へ直に重ねる: 下の段と層を重ねた背景を読む（M3g-9）
+                    drawnBelow = backdropSource.compose(scratch, areas);
+                }
+                int[] area = LayerFx.backdrop(parent, scratch, drawnBelow != null, areas, spec.backdrop(), l.group.map(),
+                        l.group.pose(), spec.backdropShape(), spec.clip(), l.group.opacity(), fx);
+                if (drawnBelow != null) {
+                    int[] sp = scratch.pixels();
+                    for (int y = drawnBelow[1]; y < drawnBelow[3]; y++) java.util.Arrays.fill(sp, y * w + drawnBelow[0], y * w + drawnBelow[2], 0);
+                }
+                pool.give(scratch);
+                grow(viaGpu ? gpuArea : null, area);
+                probe.layer(RasterProbe.Layer.BACKDROP, area);
+            } else {
+                probe.layer(RasterProbe.Layer.BACKDROP, null);
+            }
         }
         if (any && l.maskPixmap != null) {
             probe.layer(RasterProbe.Layer.MASK, region);

@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.paint.LayerDamage;
 import com.nishiyu.enderframelib.core.paint.SceneDamage;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.emit.Clip;
+import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ScissorSet;
@@ -109,6 +110,21 @@ final class RetainedLayers {
     boolean byCost = true;
     /** 重ねる範囲が動く範囲を越えた数（診断と試験。0 であるべき）。 */
     long escapes;
+    /**
+     * 根へ直に重ねる {@code backdrop-filter} の背景を作る口（M3g-9。{@link #below}）。走査の間だけ画面の描画先に付ける。読む範囲が根の段の描き直す
+     * 範囲に収まらなかった（{@link #missed}）か、背景が不透明でなかった（{@link #translucentRead}）フレームは描き直す。
+     */
+    private final CpuRaster.BackdropSource backdrops = this::below;
+    private boolean missed;
+    /**
+     * 背景のフィルターが不透明でない背景を読んだ（M3g-9）: 段へ貼った背景の絵を下の段と層の上へ重ねると同じ絵にならないので、以後
+     * {@code backdrop-filter} のあるシーンでは層を保たない。
+     */
+    private boolean translucentRead;
+    /** 背景の読む範囲と描いた範囲（{@link #below} の作業用）。 */
+    private final int[] belowIn = new int[4], belowOut = new int[4];
+    /** 前のフレームの層の動く範囲（CSS px。{@link #movingBounds}）。 */
+    private float[] moving = new float[0];
 
     RetainedLayers(SceneRasterizer r) {
         this.r = r;
@@ -125,7 +141,7 @@ final class RetainedLayers {
      * バイトの見積もり（{@link #MAX_BYTES}）を足して上限に収まる所まで（{@link Layerization#first}）。値だけで決まる（同じ層割り・画面・画素の比なら同じ形）。
      */
     Layerization afford(Layerization wanted) {
-        if (wanted.isEmpty() || !enabled) return Layerization.NONE;
+        if (wanted.isEmpty() || !enabled || (translucentRead && wanted.readsBackdrop())) return Layerization.NONE;
         if (byCost) wanted = wanted.promoted(); // 保つ値打ちのある重い層だけ（M3g-5 ④）
         if (wanted.isEmpty()) return Layerization.NONE;
         long screen = 4L * w * h, used = screen, work = 0L; // 初めの段と、層を描く作業用の画素（層の間で 1 枚を使い回す）
@@ -199,6 +215,8 @@ final class RetainedLayers {
             rootDamage.seal();
         }
         segments.begin(full, rootDamage); // 全面なら段のタイルを全部消す。差分なら範囲のタイルを消す
+        missed = false;
+        r.screen.backdropSource = backdrops;
         int[] t = prevOrder;
         prevOrder = order;
         order = t;
@@ -385,7 +403,12 @@ final class RetainedLayers {
         if (!active) return true;
         r.queue.flush();
         packLayers();
-        if (!full && (orderN != prevOrderN || !Arrays.equals(order, 0, orderN, prevOrder, 0, prevOrderN)
+        if (missed && translucentRead) { // 不透明でない背景を読んだ: 層を保たずに描き直す（afford が保たない）
+            end(false);
+            drop();
+            return false;
+        }
+        if (missed || !full && (orderN != prevOrderN || !Arrays.equals(order, 0, orderN, prevOrder, 0, prevOrderN)
                 || !Arrays.equals(envs, 0, 4 * orderN, prevEnvs, 0, 4 * orderN))) {
             reordered = true;
             return false;
@@ -484,6 +507,7 @@ final class RetainedLayers {
         scratch.endFrame();
         tilePool.trim();
         use(r.screen, screenDamage, false, false);
+        r.screen.backdropSource = null;
         active = false;
         damage = null;
         if (!done) fresh = true;
@@ -528,6 +552,72 @@ final class RetainedLayers {
         compositor.run(r.screen.root(), clearColor);
         composedPixels = compositor.composited - before;
         segments.dropStill(envTiles, full ? null : rootDamage);
+    }
+
+    /**
+     * 根へ直に重ねる {@code backdrop-filter} の背景（{@link CpuRaster.BackdropSource}。M3g-9）: 描く順で前の段と層（この走査で描いた層は詰める）を
+     * 塗りの色の上に重ね、画面にある今の段の中身を上に重ねた絵を、読む範囲 {@code in} の掛かるタイルだけ {@code into} へ描く。Chrome が背景の
+     * フィルターの下の絵を合成の途中の絵から読むのと同じ。読む範囲が根の段の描き直す範囲のタイルに収まらなければ（前の段と今の段のタイルが前の
+     * フレームの絵のまま）、背景に不透明でない画素があれば（段へ貼った絵を下の上へ重ねても同じ絵にならない）、このフレームを描き直させる。
+     */
+    private int[] below(Pixmap into, int[] areas) {
+        int[] in = belowIn;
+        System.arraycopy(areas, 4, in, 0, 4);
+        r.queue.flush();
+        for (int m = 0; m < orderN; m++) if (layers[order[m]] != null) pack(layers[order[m]]);
+        int tx0 = Math.max(0, in[0]) >> TileSurface.SHIFT, ty0 = Math.max(0, in[1]) >> TileSurface.SHIFT;
+        int tx1 = (Math.min(w, in[2]) - 1) >> TileSurface.SHIFT, ty1 = (Math.min(h, in[3]) - 1) >> TileSurface.SHIFT;
+        int[] out = belowOut;
+        out[0] = tx0 << TileSurface.SHIFT;
+        out[1] = ty0 << TileSurface.SHIFT;
+        out[2] = Math.min(w, (tx1 + 1) << TileSurface.SHIFT);
+        out[3] = Math.min(h, (ty1 + 1) << TileSurface.SHIFT);
+        if (tx1 < tx0 || ty1 < ty0) return out;
+        if (!full && !covered(tx0, ty0, tx1, ty1)) {
+            missed = true; // 前の段と今の段の、範囲の外のタイルは前のフレームの絵（このフレームの中身ではない）
+        }
+        compositor.begin();
+        for (int e = 0; e < seg; e++) {
+            TileSurface sg = segments.surface(e);
+            if (sg != null) compositor.segment(sg);
+            Surface l = e < orderN ? layers[order[e]] : null;
+            if (l != null && l.present && l.tiles != null) compositor.layer(l.tiles, l.toScreen, l.opacity, l.spec != null ? l.spec.blend() : null, l.clip, l.bounds);
+        }
+        for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) compositor.tile(tx, ty);
+        compositor.run(into, r.clearColor());
+        int[] bp = into.pixels(), sp = r.screen.root().pixels();
+        boolean opaque = true;
+        for (int y = Math.max(0, in[1]), ye = Math.min(h, in[3]); y < ye; y++) {
+            for (int x = Math.max(0, in[0]), xe = Math.min(w, in[2]), i = y * w + x; x < xe; x++, i++) {
+                int c = sp[i];
+                int b = c == 0 ? bp[i] : SoftShapes.over(c, bp[i]);
+                bp[i] = b;
+                if ((b >>> 24) != 0xFF) opaque = false;
+            }
+        }
+        if (!opaque) {
+            translucentRead = true;
+            missed = true;
+        }
+        return out;
+    }
+
+    /** タイル {@code [tx0, tx1] × [ty0, ty1]} が全て根の段の描き直す範囲に入っているか。 */
+    private boolean covered(int tx0, int ty0, int tx1, int ty1) {
+        for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) if (!rootDamage.isTileDirty(tx, ty)) return false;
+        return true;
+    }
+
+    /**
+     * 前のフレームの、段を区切る保つ層の動く範囲（CSS px の矩形を 4 語ずつ。無ければ null。M3g-9）: 走査器は、背景のフィルターの読む範囲が
+     * これに掛かれば、その要素を描き直す範囲に入れる（下の層が動けば背景が変わる）。
+     */
+    float[] movingBounds() {
+        if (!enabled || shape == null || orderN == 0) return null;
+        if (moving.length != 4 * orderN) moving = new float[4 * orderN];
+        float dpr = r.dpr;
+        for (int k = 0; k < 4 * orderN; k++) moving[k] = envs[k] / dpr;
+        return moving;
     }
 
     /** 差分のフレームで、タイル {@code (tx, ty)} の画面の絵が前のフレームのままか（どの層の動く範囲にも掛からず、描き直していない）。 */

@@ -444,8 +444,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
             case INSET -> {
                 float cx = (data[0] + data[2]) / 2f, cy = (data[1] + data[3]) / 2f;
                 float hx = Math.max(0.001f, (data[2] - data[0]) / 2f), hy = Math.max(0.001f, (data[3] - data[1]) / 2f);
-                yield sdEllipseBox(x - cx, y - cy, hx, hy,
-                        new float[]{data[4], data[5], data[6], data[7]}, new float[]{data[8], data[9], data[10], data[11]});
+                yield sdEllipseBox(x - cx, y - cy, hx, hy, data); // 角の半径は data[4..7]（横）・data[8..11]（縦）。画素ごとに確保しない（M3g-9）
             }
             case CIRCLE -> (float) Math.hypot(x - data[0], y - data[1]) - data[2];
             case ELLIPSE -> sdEllipse(x - data[0], y - data[1], Math.max(data[2], 0.001f), Math.max(data[3], 0.001f));
@@ -486,9 +485,9 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     }
 
     /** 楕円の角を持つ角丸矩形までの距離（シェーダーの {@code sdEllipseBox}）。{@code rx / ry} は左上・右上・右下・左下。 */
-    static float sdEllipseBox(float px, float py, float bx, float by, float[] rx, float[] ry) {
+    static float sdEllipseBox(float px, float py, float bx, float by, float[] radii) {
         int corner = px > 0 ? (py > 0 ? 2 : 1) : (py > 0 ? 3 : 0);
-        float rrx = Math.min(rx[corner], bx), rry = Math.min(ry[corner], by);
+        float rrx = Math.min(radii[4 + corner], bx), rry = Math.min(radii[8 + corner], by);
         float ax = Math.abs(px) - bx, ay = Math.abs(py) - by;
         if (rrx <= 0f || rry <= 0f) {
             return (float) Math.hypot(Math.max(ax, 0f), Math.max(ay, 0f)) + Math.min(Math.max(ax, ay), 0f);

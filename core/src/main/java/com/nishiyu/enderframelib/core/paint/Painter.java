@@ -55,6 +55,18 @@ public interface Painter {
      */
     default float[] repaintBounds() { return null; }
 
+    /**
+     * 前のフレームに保った層が動く範囲（CSS px の矩形を 4 語ずつ。無ければ null。M3g-9）: 走査器は、{@code backdrop-filter} の読む範囲がこれに
+     * 掛かれば、その要素を描き直す範囲に入れる（保つ層の動きは根の描き直す範囲に入らないが、背景を変える）。
+     */
+    default float[] movingBounds() { return null; }
+
+    /**
+     * 描き直す範囲を塗り直す単位（CSS px。M3g-9）: 正なら、描画器は範囲の矩形の外接矩形をこの大きさの格子（原点から）へ外へ広げた所を塗り直す
+     * （CPU の描画器の 64×64 のタイル）。0 なら範囲の矩形だけ。走査器は、背景のフィルターの読む範囲が塗り直す所に掛かるかをこれで決める。
+     */
+    default float damageTile() { return 0f; }
+
     /** 開いている層を、項目の祖先のグループ {@code want}（外側から内側の順）に合わせる。 */
     /** {@code want} は呼び出しの間だけ有効（走査が次の項目で使い回す。持ち続けるなら写す）。 */
     void syncLayers(List<Group> want);
