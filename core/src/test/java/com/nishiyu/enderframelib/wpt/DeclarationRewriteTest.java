@@ -219,7 +219,7 @@ class DeclarationRewriteTest {
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         com.nishiyu.enderframelib.core.layout.model.ScrollState scroll = new com.nishiyu.enderframelib.core.layout.model.ScrollState();
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
-        com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend b = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(w, h, 1f);
+        com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend b = new com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
                 .renderFrameAt(WptReftestRatchetTest.T0));
         return b.pixmap();

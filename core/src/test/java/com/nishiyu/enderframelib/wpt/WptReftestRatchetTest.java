@@ -66,10 +66,24 @@ class WptReftestRatchetTest {
      * 呼び手が入れる。{@code images} が null なら背景の画像などを描かない。
      */
     static Pixmap render(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images) {
+        Pixmap onWhite = draw(html, fonts, images, 0xFFFFFFFF);
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (onWhite.get(x, y) != 0xFFFFFFFF) return onWhite;
+        Pixmap bare = draw(html, fonts, images, 0);
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (bare.get(x, y) != 0) return onWhite;
+        return bare;
+    }
+
+    /**
+     * 地の色 {@code base}（事前乗算の前の ARGB）に描く。{@link #render} はブラウザと同じく白い地に描く: 透明な地に描いて後から白に重ねると、
+     * 半透明の塗りが 2 つ重なる画素（字の縁と下線）で 8 ビットの丸めの順が変わり、作者が白い背景を置いた文書と置かない文書が 1 違う
+     * （WPT の {@code selectors/not-links}。M3g の完了ゲートで直した）。白い地しか無い絵だけ透明な地で描き直し、何も描いていなければ
+     * 透明な絵を返す（{@link #compare} は透明な絵を「何も描けていない」と見る。白い地に白を描いた文書は描いたものとして数える）。
+     */
+    private static Pixmap draw(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images, int base) {
         com.nishiyu.enderframelib.common.Document doc = new com.nishiyu.enderframelib.common.UiDocumentCompiler().parseDocument(html, "", W, H);
         com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
-        SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts); // 字の形も同じ書体から引く
+        SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
         b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
                 fonts, state).renderFrameAt(T0));
@@ -365,6 +379,23 @@ class WptReftestRatchetTest {
         // ブラウザのキャンバスは白い。白地に白を描いたテストは何も描かない参照と一致する（描いているので空白扱いにはしない）
         assertEquals(Verdict.PASS, compare(solid(0xFFFFFFFF), new Pixmap(W, H), Fuzzy.NONE));
         assertEquals(Verdict.BLANK, compare(new Pixmap(W, H), solid(0xFFFFFFFF), Fuzzy.NONE));
+    }
+
+    /**
+     * 文書はブラウザと同じく白い地に描く: 半透明の塗りが 2 つ重なる画素（字の縁と下線。WPT の {@code selectors/not-links}）は、透明な地に描いて
+     * 後から白に重ねると 8 ビットの丸めの順が変わり、作者が白い背景を置いた文書と 1 違った（M3g の完了ゲートで直した）。何も描かない文書は
+     * 今までどおり透明な絵（{@link Verdict#BLANK}）で、白い地に白を描いた文書は描いたものとして数える。
+     */
+    @Test
+    void documentsAreDrawnOnTheWhiteCanvas() {
+        String boxes = "<div style='position:absolute;left:0;top:0;width:40px;height:40px;background:rgba(0,0,238,0.5)'></div>"
+                + "<div style='position:absolute;left:20px;top:20px;width:40px;height:40px;background:rgba(0,0,238,0.6)'></div>";
+        String onWhite = "<html><body style='margin:0'><div style='background:white;height:80px'>" + boxes + "</div></body></html>";
+        String bare = "<html><body style='margin:0'><div style='height:80px'>" + boxes + "</div></body></html>";
+        assertEquals(Verdict.PASS, compare(render(onWhite), render(bare), Fuzzy.NONE), "作者の白い背景の有無で重なりの色が変わる");
+        assertEquals(Verdict.BLANK, compare(render("<html><body></body></html>"), render(bare), Fuzzy.NONE), "何も描かない文書");
+        assertEquals(Verdict.PASS, compare(render("<html><body style='background:white'></body></html>"), render("<html><body></body></html>"),
+                Fuzzy.NONE), "白い地に白を描いた文書は描いたものとして数える");
     }
 
     @Test

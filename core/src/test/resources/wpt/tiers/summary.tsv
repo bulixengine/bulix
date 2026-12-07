@@ -1,11 +1,11 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	合格	分母	種類ごとの 合格/分母（reftest・crashtest は走らせた結果、parsing は parsing-passing.txt から、layout は JS なしで判定できるものだけ、script は走らせない）
-1	(計)	8994	21018	crashtest 290/589	layout 195/902	parsing 121/628	reftest 8388/16777	script 0/2122
+1	(計)	8909	21018	crashtest 290/589	layout 195/902	parsing 121/628	reftest 8303/16777	script 0/2122
 2	(計)	725	2747	crashtest 158/319	layout 7/71	parsing 11/160	reftest 549/1622	script 0/575
 1	CSS2	3171	6133	crashtest 15/34	layout 6/16	reftest 3150/6033	script 0/50
-1	compositing	37	67	crashtest 3/6	parsing 5/8	reftest 29/50	script 0/3
+1	compositing	36	67	crashtest 3/6	parsing 5/8	reftest 28/50	script 0/3
 1	css-align	35	198	layout 4/57	parsing 6/29	reftest 25/49	script 0/63
 1	css-backgrounds	131	490	crashtest 6/10	parsing 5/22	reftest 120/438	script 0/20
-1	css-borders	98	274	crashtest 5/7	parsing 4/52	reftest 89/174	script 0/41
+1	css-borders	99	274	crashtest 5/7	parsing 4/52	reftest 90/174	script 0/41
 1	css-box	16	37	crashtest 0/1	parsing 16/25	reftest 0/2	script 0/9
 1	css-cascade	27	138	crashtest 4/7	parsing 0/5	reftest 23/41	script 0/85
 1	css-color	220	342	crashtest 2/3	parsing 3/27	reftest 215/293	script 0/19
@@ -25,11 +25,11 @@
 1	css-tables	117	297	crashtest 22/42	layout 8/28	parsing 11/14	reftest 76/144	script 0/69
 1	css-text	497	1476	crashtest 30/46	layout 0/4	parsing 13/65	reftest 454/1130	script 0/231
 1	css-transforms	356	915	crashtest 20/28	parsing 1/28	reftest 335/786	script 0/73
-1	css-ui	841	1003	crashtest 3/6	parsing 7/24	reftest 831/924	script 0/49
+1	css-ui	743	1003	crashtest 3/6	parsing 7/24	reftest 733/924	script 0/49
 1	css-values	96	337	crashtest 15/22	layout 0/3	reftest 81/150	script 0/162
 1	css-variables	119	233	crashtest 2/4	layout 0/1	reftest 117/178	script 0/50
 1	css-writing-modes	198	1210	crashtest 5/13	parsing 6/15	reftest 187/1115	script 0/67
-1	filter-effects	161	372	crashtest 7/23	parsing 0/18	reftest 154/313	script 0/18
+1	filter-effects	174	372	crashtest 7/23	parsing 0/18	reftest 167/313	script 0/18
 1	selectors	156	770	crashtest 13/20	parsing 0/15	reftest 143/318	script 0/417
 2	css-anchor-position	53	441	crashtest 20/42	layout 0/54	parsing 0/8	reftest 33/190	script 0/147
 2	css-contain	192	571	crashtest 15/68	layout 0/2	parsing 0/5	reftest 177/420	script 0/76
