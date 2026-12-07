@@ -8,7 +8,6 @@ core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 679
 core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 641
 core/src/main/java/com/nishiyu/enderframelib/core/css/CssSyntax.java | 756
 core/src/main/java/com/nishiyu/enderframelib/core/css/LengthResolver.java | 693
-core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorParser.java | 619
 core/src/main/java/com/nishiyu/enderframelib/core/css/ShorthandExpanders.java | 657
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 698
 core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorationPainter.java | 624

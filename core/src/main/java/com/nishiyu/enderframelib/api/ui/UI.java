@@ -741,7 +741,8 @@ public final class UI {
             if (el != null) return el;
         }
         if (root instanceof Element el) {
-            return el.querySelector("#" + id);
+            // 文書に入っていない部分木。#id は記号を含む id で SyntaxError になるので、属性の値を CSS の文字列にして書く
+            return el.querySelector("[id=\"" + id.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\a ").replace("\r", "\\d ") + "\"]");
         }
         return null;
     }

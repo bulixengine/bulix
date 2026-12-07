@@ -8,44 +8,24 @@ import com.nishiyu.enderframelib.core.css.StyleSheet.Specificity;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * パース済みのセレクタ 1 本（カンマで区切られた 1 要素）。
+ * パース済みのセレクタ 1 本（カンマで区切られた 1 要素）。不変。
  *
- * compounds と combinators は対になっていて、combinators.get(i) は
- * compounds.get(i) と compounds.get(i + 1) の間の結合子（' ' / '>' / '+' / '~'）を表す。
+ * <p>{@code compounds} と {@code combinators} は対になっていて、{@code combinators.charAt(i)} は {@code compounds.get(i)} と
+ * {@code compounds.get(i + 1)} の間の結合子（{@code ' '} / {@code '>'} / {@code '+'} / {@code '~'}）を表す。{@code text} は CSSOM の
+ * {@code selectorText} に当たる正準の直列化（{@link SelectorParser} が解析しながら書く）。</p>
  */
 public record Selector(
         String text,
         List<SelectorToken> compounds,
-        List<Character> combinators,
+        String combinators,
         PseudoType pseudoElement,
-        boolean isHover,
-        boolean isActive,
-        boolean isFocus,
         int stateMask,
         Specificity specificity
 ) {
-
-    public Selector(
-            String text,
-            List<SelectorToken> compounds,
-            List<Character> combinators,
-            PseudoType pseudoElement,
-            boolean isHover,
-            boolean isActive,
-            boolean isFocus,
-            Specificity specificity
-    ) {
-        this(text, compounds, combinators, pseudoElement, isHover, isActive, isFocus,
-                (isHover ? ElementState.HOVER : 0)
-                        | (isActive ? ElementState.ACTIVE : 0)
-                        | (isFocus ? ElementState.FOCUS : 0),
-                specificity);
-    }
 
     public boolean isBefore() {
         return pseudoElement == PseudoType.BEFORE;
@@ -73,9 +53,9 @@ public record Selector(
 
     /** 兄弟の並び・位置〔{@code +}・{@code ~}・{@code :nth-*}・{@code :empty}〕を（{@code :is()} / {@code :not()} / {@code :has()} の中も含めて）読むか。 */
     public boolean readsSiblingPosition() {
-        for (char c : combinators) if (c == '+' || c == '~') return true;
+        if (combinators.indexOf('+') >= 0 || combinators.indexOf('~') >= 0) return true;
         for (SelectorToken token : compounds) {
-            if (token.isEmpty || !token.nths.isEmpty()) return true;
+            if (token.has(Condition.EMPTY) || !token.nths.isEmpty()) return true;
             for (Selector nested : token.notSelectors) if (nested.readsSiblingPosition()) return true;
             for (List<Selector> group : token.anyOfSelectors) for (Selector nested : group) if (nested.readsSiblingPosition()) return true;
             for (List<RelativeSelector> group : token.hasSelectors) for (RelativeSelector rel : group) {
@@ -100,14 +80,12 @@ public record Selector(
 
     /** 重要度だけを差し替えた同等のセレクタを返す（通常宣言と !important 宣言で同じセレクタを共有する）。 */
     public Selector withImportant(boolean important) {
-        return new Selector(text, compounds, combinators, pseudoElement, isHover, isActive, isFocus,
-                stateMask, specificity.withImportant(important));
+        return new Selector(text, compounds, combinators, pseudoElement, stateMask, specificity.withImportant(important));
     }
 
     /** オリジンだけを差し替えた同等のセレクタを返す（UA → 作者の昇格などに使う）。 */
     public Selector withOrigin(CascadeOrigin origin) {
-        return new Selector(text, compounds, combinators, pseudoElement, isHover, isActive, isFocus,
-                stateMask, specificity.withOrigin(origin));
+        return new Selector(text, compounds, combinators, pseudoElement, stateMask, specificity.withOrigin(origin));
     }
 
     /**
@@ -116,7 +94,18 @@ public record Selector(
      */
     public boolean isValid() {
         for (SelectorToken t : compounds) {
-            if (t.invalid) return false;
+            if (t.has(Condition.INVALID)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * {@code @supports selector(…)}（{@code CSS.supports}）が真か: 正しく、寛容なリスト（{@code :is()}・{@code :where()}）で捨てた引数も無い
+     * （Conditional 4 §6.2。寛容に捨てたものは「解析できた」に数えない）。
+     */
+    public boolean isSupported() {
+        for (SelectorToken t : compounds) {
+            if (t.has(Condition.INVALID) || t.has(Condition.FORGAVE)) return false;
         }
         return true;
     }
@@ -140,7 +129,7 @@ public record Selector(
 
         public boolean matchesIndex(int index) {
             if (a == 0) return index == b;
-            int diff = index - b;
+            long diff = (long) index - b;
             return diff % a == 0 && diff / a >= 0;
         }
     }
@@ -183,142 +172,143 @@ public record Selector(
      */
     public record RelativeSelector(char combinator, Selector selector) {}
 
-    /** 文書や入力の状態を読んで照合する疑似クラス（構造・属性・状態ビットでは決まらないもの）。 */
-    public enum DocumentPseudoClass {
-        PLACEHOLDER_SHOWN, READ_ONLY, READ_WRITE, VALID, INVALID, IN_RANGE, OUT_OF_RANGE, DEFINED, TARGET
+    /**
+     * 複合セレクタの、引数を持たない条件（M7-4a）。複合セレクタは {@link SelectorToken#conditions} のビット集合で持つ。
+     *
+     * <p>何が壊れていたか: 以前は {@code isLink}・{@code isEmpty}・{@code isRoot} ほか 18 個の可変の boolean と、文書の状態の擬似クラスの一覧を
+     * 別々に持っていた（照合と無効化セットが同じ意味を 2 通りの欄から読み、増やすたびに 3 箇所を足していた）。</p>
+     */
+    public enum Condition {
+        /** 構文が無効（未知の擬似クラス・解釈できない An+B・余計な字句など）。何にも一致せず、規則ごと捨てる。 */
+        INVALID,
+        /** 寛容なリスト（{@code :is()}・{@code :where()}）が無効な引数を捨てた（照合には響かない。{@link Selector#isSupported}）。 */
+        FORGAVE,
+        /**
+         * 構文は正しいが何にも一致しない: 描かない擬似要素（{@code ::placeholder}）・履歴を持たない {@code :visited}・シャドウ木が無いので
+         * {@code :host}・{@code ::part()}・{@code ::slotted()}・名前の無い {@code |E}・カスタム要素の状態 {@code :state()}。
+         */
+        NEVER,
+        /** {@code :root}（と最上位の {@code :scope}・{@code &}）。 */
+        ROOT,
+        EMPTY,
+        /** {@code :link}・{@code :any-link}（href を持つ a / area）。 */
+        LINK,
+        /** {@code :enabled} の、フォームの部品であること（{@code DISABLED} が無いことは状態の欄）。 */
+        ENABLED,
+        REQUIRED,
+        OPTIONAL,
+        PLACEHOLDER_SHOWN,
+        READ_ONLY,
+        READ_WRITE,
+        VALID,
+        INVALID_VALUE,
+        IN_RANGE,
+        OUT_OF_RANGE,
+        DEFINED,
+        TARGET;
+
+        public final int bit = 1 << ordinal();
+
+        /** 照合を待たずに不一致になる条件。 */
+        public static final int NEVER_MATCHES = INVALID.bit | NEVER.bit;
+        /** 入力の値や検証の状態で決まる条件（{@code value} などの属性の変化が及ぶ）。 */
+        public static final int FORM_STATE = PLACEHOLDER_SHOWN.bit | READ_ONLY.bit | READ_WRITE.bit | VALID.bit
+                | INVALID_VALUE.bit | IN_RANGE.bit | OUT_OF_RANGE.bit;
+        /** 文書の状態で決まる条件（{@code id} の変化が及ぶ）。 */
+        public static final int DOCUMENT_STATE = DEFINED.bit | TARGET.bit;
     }
 
     /**
-     * 複合セレクタ（結合子で区切られた 1 単位、例: {@code div#main.active[data-x]:first-child}）のデータ。
-     *
-     * 以前はこのクラスのコンストラクタが正規表現と {@code contains} + {@code replace} による
-     * 破壊的な文字列手術でパースしていた。現在は {@link SelectorParser} が実トークナイズして
-     * このオブジェクトを組み立てるだけで、ここはデータと照合の入口に限定されている。
+     * 複合セレクタ（結合子で区切られた 1 単位、例: {@code div#main.active[data-x]:first-child}）。不変で、{@link SelectorParser} が
+     * 解析の終わりに 1 回だけ組む。名前の Bloom・class のハッシュ・依存する状態のビットは組むときに求める（照合のたびの遅延の覚え書きを持たない）。
      */
-    public static class SelectorToken {
+    public static final class SelectorToken {
 
-        public String rawSelector = "";
-        public String tag = "*";
-        public String id = null;
-        public List<String> classes = new ArrayList<>();
-        public List<AttrMatcher> attrMatchers = new ArrayList<>();
-
+        /** 型セレクタ（小文字）。{@code *} は任意。 */
+        public final String tag;
+        public final String id;
+        public final List<String> classes;
+        public final List<AttrMatcher> attrMatchers;
         /** {@code :not()} の引数（セレクタリスト）。どれか 1 つに一致すれば不一致。 */
-        public List<Selector> notSelectors = new ArrayList<>();
+        public final List<Selector> notSelectors;
         /** {@code :is()} / {@code :where()} 1 つにつき 1 リスト。各リストのどれか 1 つに一致しなければならない。 */
-        public List<List<Selector>> anyOfSelectors = new ArrayList<>();
-        public List<Nth> nths = new ArrayList<>();
+        public final List<List<Selector>> anyOfSelectors;
+        public final List<Nth> nths;
         /** {@code :has()} 1 つにつき 1 リスト。各リストのどれか 1 つに一致する子孫・兄弟が要る。 */
-        public List<List<RelativeSelector>> hasSelectors = new ArrayList<>();
-        /** 文書や入力の状態で決まる疑似クラス。すべてに当てはまらなければならない。 */
-        public List<DocumentPseudoClass> documentPseudoClasses = new ArrayList<>();
+        public final List<List<RelativeSelector>> hasSelectors;
         /** {@code :lang()} 1 つにつき言語範囲のリスト（小文字）。どれか 1 つに合えばよい。 */
-        public List<List<String>> langRanges = new ArrayList<>();
+        public final List<List<String>> langRanges;
         /** {@code :dir()} の向き（{@code ltr} / {@code rtl}）。 */
-        public List<String> directions = new ArrayList<>();
-
-        /**
-         * 構文が無効（未知の擬似クラス・解釈できない An+B・余計な文字など）。何にも一致しない。
-         *
-         * 何が壊れていたか: 以前は未知の擬似クラスや {@code :nth-child(3n)} を「条件なし」として読み飛ばしたので、
-         * セレクタが全要素に一致していた。
-         */
-        public boolean invalid = false;
-        /** 描かない擬似要素（{@code ::placeholder} など）。構文は正しいが要素には一致しない。 */
-        public boolean unrenderedPseudoElement = false;
-
+        public final List<String> directions;
         /** この複合セレクタが要求する {@link ElementState} ビット集合。 */
-        public int stateFlags = 0;
+        public final int stateFlags;
         /** 立っていてはならない {@link ElementState} ビット集合（{@code :enabled} の DISABLED）。 */
-        public int absentStateFlags = 0;
+        public final int absentStateFlags;
+        /** 引数を持たない条件（{@link Condition} のビット集合）。 */
+        public final int conditions;
 
-        public boolean parsedHover = false;
-        public boolean parsedActive = false;
-        public boolean parsedFocus = false;
-        public boolean parsedFocusVisible = false;
-        public boolean parsedFocusWithin = false;
-        public boolean isChecked = false;
-        public boolean isDisabled = false;
-        public boolean isIndeterminate = false;
-        public boolean isOpen = false;
-        public boolean isEnabled = false;
-        public boolean isRequired = false;
-        public boolean isOptional = false;
-        /** :link / :any-link（href を持つ a / area） */
-        public boolean isLink = false;
-        /** :visited（履歴を持たないので何にも一致しない） */
-        public boolean isVisited = false;
-        public boolean isEmpty = false;
-        /** :root（文書のルート要素） */
-        public boolean isRoot = false;
+        private final long requiredBloom;
+        private final int[] classHashes;
+        private final int dependentStateMask;
 
-        public SelectorToken() {}
+        SelectorToken(String tag, String id, List<String> classes, List<AttrMatcher> attrMatchers,
+                      List<Selector> notSelectors, List<List<Selector>> anyOfSelectors, List<Nth> nths,
+                      List<List<RelativeSelector>> hasSelectors, List<List<String>> langRanges, List<String> directions,
+                      int stateFlags, int absentStateFlags, int conditions) {
+            this.tag = tag;
+            this.id = id;
+            this.classes = List.copyOf(classes);
+            this.attrMatchers = List.copyOf(attrMatchers);
+            this.notSelectors = List.copyOf(notSelectors);
+            this.anyOfSelectors = List.copyOf(anyOfSelectors);
+            this.nths = List.copyOf(nths);
+            this.hasSelectors = List.copyOf(hasSelectors);
+            this.langRanges = List.copyOf(langRanges);
+            this.directions = List.copyOf(directions);
+            this.stateFlags = stateFlags;
+            this.absentStateFlags = absentStateFlags;
+            this.conditions = conditions;
 
-        private long cachedBloom;
-        private boolean bloomCached;
+            long bits = 0L;
+            if (!"*".equals(tag)) bits |= SelectorIndex.nameBits(tag);
+            bits |= SelectorIndex.nameBits(id);
+            int[] hashes = new int[this.classes.size()];
+            for (int i = 0; i < hashes.length; i++) {
+                bits |= SelectorIndex.nameBits(this.classes.get(i));
+                hashes[i] = this.classes.get(i).hashCode();
+            }
+            this.requiredBloom = bits;
+            this.classHashes = hashes;
+
+            int mask = stateFlags | absentStateFlags;
+            for (Selector s : this.notSelectors) mask |= s.stateMask();
+            for (List<Selector> group : this.anyOfSelectors) for (Selector s : group) mask |= s.stateMask();
+            for (List<RelativeSelector> group : this.hasSelectors) for (RelativeSelector r : group) mask |= r.selector().stateMask();
+            for (Nth nth : this.nths) for (Selector s : nth.of()) mask |= s.stateMask();
+            this.dependentStateMask = mask;
+        }
+
+        /** 条件 {@code c} を持つか。 */
+        public boolean has(Condition c) {
+            return (conditions & c.bit) != 0;
+        }
 
         /**
          * タグ・id・class の名前が要求する 64-bit Bloom（{@link SelectorIndex#nameBits}）。節の {@code selfBloom} が
          * これを含まなければ、この複合セレクタは確実に一致しない（ビット AND 1 回で棄却）。要求が無ければ 0。
-         * 名前のハッシュだけで決まるので、名前がまだ DOM に現れていなくても求めて覚えてよい（M5-6。以前は辞書に未登録の名前で覚えられなかった）。
          */
         public long requiredBloom() {
-            if (bloomCached) return cachedBloom;
-            long bits = 0L;
-            if (!"*".equals(tag)) bits |= SelectorIndex.nameBits(tag);
-            bits |= SelectorIndex.nameBits(id);
-            for (int i = 0, n = classes.size(); i < n; i++) bits |= SelectorIndex.nameBits(classes.get(i));
-            cachedBloom = bits;
-            bloomCached = true;
-            return bits;
+            return requiredBloom;
         }
-
-        private int[] cachedClassHashes;
 
         /** {@link #classes} のハッシュ（{@link String#hashCode}。節の class のハッシュと整数で比べ、一致したら文字列で確かめる）。 */
         public int[] classHashes() {
-            int[] cached = cachedClassHashes;
-            if (cached != null) return cached;
-            int n = classes.size();
-            int[] out = new int[n];
-            for (int i = 0; i < n; i++) out[i] = classes.get(i).hashCode();
-            return cachedClassHashes = out;
+            return classHashes;
         }
 
-        /** この複合セレクタ（{@code :not()} / {@code :is()} の中も含む）の照合が依存する状態ビット集合。 */
+        /** この複合セレクタ（{@code :not()} / {@code :is()} / {@code :has()} / {@code of S} の中も含む）の照合が依存する状態ビット集合。 */
         public int dependentStateMask() {
-            // 規則ごと・要素ごとの照合で呼ばれる。毎回リストを走査（イテレータを確保）しないよう、構成が同じなら前回の結果を返す
-            int fp = ((((stateFlags * 31 + absentStateFlags) * 31 + notSelectors.size()) * 31 + anyOfSelectors.size()) * 31
-                    + hasSelectors.size()) * 31 + nths.size();
-            if (maskCacheValid && maskCacheFp == fp) return maskCache;
-            int computed = computeDependentStateMask();
-            maskCache = computed;
-            maskCacheFp = fp;
-            maskCacheValid = true;
-            return computed;
-        }
-
-        private int maskCache, maskCacheFp;
-        private boolean maskCacheValid;
-
-        private int computeDependentStateMask() {
-            int mask = stateFlags | absentStateFlags;
-            for (Selector s : notSelectors) mask |= s.stateMask();
-            for (List<Selector> group : anyOfSelectors) {
-                for (Selector s : group) mask |= s.stateMask();
-            }
-            for (List<RelativeSelector> group : hasSelectors) {
-                for (RelativeSelector r : group) mask |= r.selector().stateMask();
-            }
-            for (Nth nth : nths) {
-                for (Selector s : nth.of()) mask |= s.stateMask();
-            }
-            return mask;
-        }
-
-        /** 後方互換用。セレクタ文字列から複合セレクタ 1 つをパースする。 */
-        public SelectorToken(String sel) {
-            SelectorParser.parseCompoundInto(sel, this);
+            return dependentStateMask;
         }
 
         public boolean matches(HtmlNode node) {

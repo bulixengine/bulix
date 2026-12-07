@@ -12,7 +12,8 @@ import java.util.stream.Stream;
 
 /**
  * 機能拡張の P7c: WPT の {@code css/<仕様>/parsing/*.html} から、引数がどれも文字列の字面の
- * {@code test_valid_value}・{@code test_invalid_value}・{@code test_computed_value} の呼び出しを表に抜き出す（JS なし）。
+ * {@code test_valid_value}・{@code test_invalid_value}・{@code test_computed_value} の呼び出しと、セレクタの
+ * {@code test_valid_selector}・{@code test_invalid_selector}・{@code test_valid_forgiving_selector}（M7-4a）の呼び出しを表に抜き出す（JS なし）。
  *
  * <p>実行（リポジトリ直下から）:</p>
  * <pre>
@@ -25,7 +26,9 @@ import java.util.stream.Stream;
  * <p>生成物（手で直さない。{@code WptParsingRatchetTest} が読む）:</p>
  * <ul>
  *   <li>{@code cases.tsv}: 1 行 1 件。{@code 段 \t ファイル \t 種類 \t プロパティ \t 値 [\t 期待値 ...]}。種類は
- *   {@code valid}（期待値は直列化の候補）・{@code invalid}・{@code computed}（期待値は算出値の候補。無ければ値そのもの）</li>
+ *   {@code valid}（期待値は直列化の候補）・{@code invalid}・{@code computed}（期待値は算出値の候補。無ければ値そのもの）・
+ *   {@code selector-valid}・{@code selector-forgiving}（期待値は {@code selectorText} の候補。無ければセレクタそのもの）・
+ *   {@code selector-invalid}。セレクタの行のプロパティの欄は {@code selector}</li>
  *   <li>{@code fixtures.tsv}: {@code computed} を持つファイルの、スクリプトを除いた文書（{@code ファイル \t HTML}）</li>
  * </ul>
  * 文字列のタブ・改行・逆斜線は {@code \t}・{@code \n}・{@code \\} に書く。段は {@code core/src/test/resources/wpt/tiers/tiers.txt}
@@ -43,7 +46,10 @@ public final class ExtractWptParsing {
     private static final Map<String, int[]> ARITY = Map.of(
             "test_valid_value", new int[]{2, 3},
             "test_invalid_value", new int[]{2, 2},
-            "test_computed_value", new int[]{2, 4});
+            "test_computed_value", new int[]{2, 4},
+            "test_valid_selector", new int[]{1, 2},
+            "test_invalid_selector", new int[]{1, 1},
+            "test_valid_forgiving_selector", new int[]{1, 2});
 
     public static void main(String[] args) throws IOException {
         Path wpt = Path.of(args[0]);
@@ -81,9 +87,21 @@ public final class ExtractWptParsing {
                             t[1]++;
                             continue;
                         }
-                        String kind = c.name.substring("test_".length(), c.name.length() - "_value".length());
-                        List<String> row = new ArrayList<>(List.of(tier, rel, kind, c.args.get(0).get(0), c.args.get(1).get(0)));
-                        if (c.args.size() >= 3) row.addAll(c.args.get(2));
+                        List<String> row;
+                        String kind;
+                        if (c.name.endsWith("_selector")) {
+                            kind = switch (c.name) {
+                                case "test_invalid_selector" -> "selector-invalid";
+                                case "test_valid_forgiving_selector" -> "selector-forgiving";
+                                default -> "selector-valid";
+                            };
+                            row = new ArrayList<>(List.of(tier, rel, kind, "selector", c.args.get(0).get(0)));
+                            if (c.args.size() >= 2) row.addAll(c.args.get(1));
+                        } else {
+                            kind = c.name.substring("test_".length(), c.name.length() - "_value".length());
+                            row = new ArrayList<>(List.of(tier, rel, kind, c.args.get(0).get(0), c.args.get(1).get(0)));
+                            if (c.args.size() >= 3) row.addAll(c.args.get(2));
+                        }
                         cases.add(String.join("\t", row.stream().map(ExtractWptParsing::escape).toList()));
                         t[0]++;
                         computed |= kind.equals("computed");
@@ -149,7 +167,7 @@ public final class ExtractWptParsing {
                 if (args != null && (args.size() < arity[0] || args.size() > arity[1])) args = null;
                 // 段の名前の後ろの引数（computed の 4 つ目は見出しの足し）は判定に使わない
                 if (args != null && id.equals("test_computed_value") && args.size() == 4) args = args.subList(0, 3);
-                if (args != null && (args.get(0).size() != 1 || args.get(1).size() != 1)) args = null;
+                if (args != null && (args.get(0).size() != 1 || (!id.endsWith("_selector") && args.get(1).size() != 1))) args = null;
                 out.add(new Call(id, args));
                 continue;
             }

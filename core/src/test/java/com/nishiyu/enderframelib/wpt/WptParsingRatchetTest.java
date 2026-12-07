@@ -2,8 +2,11 @@ package com.nishiyu.enderframelib.wpt;
 
 import com.nishiyu.enderframelib.api.EnderEngine;
 import com.nishiyu.enderframelib.api.WebViewSurface;
+import com.nishiyu.enderframelib.api.dom.DOMException;
 import com.nishiyu.enderframelib.api.dom.Element;
+import com.nishiyu.enderframelib.core.css.CssParser;
 import com.nishiyu.enderframelib.core.css.PropertyRegistry;
+import com.nishiyu.enderframelib.core.css.StyleSheet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -34,6 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>{@code computed}: 算出値の文字列が期待値（どれか）に一致し、書いた値と違うなら算出値を書き直しても同じ算出値になる</li>
  *   <li>{@code valid}: 受理される（別の値 S の後に書くと S に勝つ）・直列化の候補が書いた値と同じ算出値になる</li>
  *   <li>{@code invalid}: 捨てられる（S の後に書いても S のまま。CSS の宣言は解析のときに捨てるので前の宣言が残る）</li>
+ *   <li>{@code selector-valid}・{@code selector-forgiving}（M7-4a）: {@code querySelector} が投げず、規則 1 つになり、その {@code selectorText}
+ *   が期待値（どれか）に一致し、読み戻しても同じ文字列になる。{@code @supports selector(…)} は {@code selector-valid} だけ真（寛容なリストで
+ *   捨てた引数があれば偽）。{@code selectorText} を読む公開の CSSOM が無いので、シートの規則の直列化（{@code StyleRule#selector}）を読む</li>
+ *   <li>{@code selector-invalid}: {@code querySelector} が {@code SyntaxError} を投げ、規則が捨てられる</li>
  * </ul>
  * S は同じプロパティの表の中の値から、算出値が違うものを選ぶ。選べないとき（どの値も同じ算出値・プロパティが無い）は
  * {@code UNJUDGED} で、合格に数えない。ショートハンドの受理・棄却はロングハンドの算出値の並びで見る。
@@ -133,6 +140,16 @@ class WptParsingRatchetTest {
             return sb.toString();
         }
 
+        /** DOM の {@code querySelector} が {@code SyntaxError} を投げるか（投げなければ false）。 */
+        boolean selectorThrows(String selector) {
+            try {
+                surface.dom().querySelector(selector);
+                return false;
+            } catch (DOMException e) {
+                return "SyntaxError".equals(e.getName());
+            }
+        }
+
         boolean empty(String property, String signature) {
             PropertyRegistry.Property p = PropertyRegistry.get(property);
             if (p == null || !p.isShorthand()) return signature.isEmpty();
@@ -153,7 +170,7 @@ class WptParsingRatchetTest {
     static Map<String, Set<String>> sentinels(List<Case> cases) {
         Map<String, Set<String>> out = new HashMap<>();
         for (Case c : cases) {
-            if (c.kind.equals("invalid")) continue;
+            if (c.kind.equals("invalid") || c.kind.startsWith("selector")) continue;
             Set<String> s = out.computeIfAbsent(c.property, k -> new LinkedHashSet<>());
             s.add(c.value);
             s.addAll(c.expected);
@@ -167,6 +184,7 @@ class WptParsingRatchetTest {
                 case "computed" -> computed(c, probe);
                 case "valid" -> valid(c, probe, candidates);
                 case "invalid" -> invalid(c, probe, candidates);
+                case "selector-valid", "selector-forgiving", "selector-invalid" -> selector(c, probe);
                 default -> Verdict.ERROR;
             };
         } catch (RuntimeException e) {
@@ -203,6 +221,24 @@ class WptParsingRatchetTest {
         String kept = probe.signature(c.property, decl(c.property, s));
         return kept.equals(probe.signature(c.property, decl(c.property, s) + "; " + decl(c.property, c.value)))
                 ? Verdict.PASS : Verdict.FAIL;
+    }
+
+    private static Verdict selector(Case c, Probe probe) {
+        boolean threw = probe.selectorThrows(c.value);
+        List<StyleSheet.StyleRule> rules = rules(c.value + "{color:red}");
+        if (c.kind.equals("selector-invalid")) return threw && rules.isEmpty() ? Verdict.PASS : Verdict.FAIL;
+        if (threw || rules.size() != 1) return Verdict.FAIL;
+        String read = rules.getFirst().selector;
+        List<String> want = c.expected.isEmpty() ? List.of(c.value) : c.expected;
+        if (!want.contains(read)) return Verdict.FAIL;
+        List<StyleSheet.StyleRule> again = rules(read + "{color:red}");
+        if (again.size() != 1 || !again.getFirst().selector.equals(read)) return Verdict.FAIL;
+        boolean supported = rules("@supports selector(" + c.value + ") { a { color: red } }").size() == 1;
+        return supported == c.kind.equals("selector-valid") ? Verdict.PASS : Verdict.FAIL;
+    }
+
+    private static List<StyleSheet.StyleRule> rules(String css) {
+        return CssParser.parse(css, 800, StyleSheet.CascadeOrigin.AUTHOR).rules().list();
     }
 
     /** 算出値が {@code other} と違い、空でない候補の値。 */
@@ -310,7 +346,7 @@ class WptParsingRatchetTest {
             assertTrue(c.file.startsWith("css/") && c.file.contains("/parsing/") && !c.file.contains("grid-lanes"), c.id);
             assertTrue(!c.property.isEmpty(), c.id);
         }
-        assertEquals(Set.of("computed", "invalid", "valid"), kinds);
+        assertEquals(Set.of("computed", "invalid", "valid", "selector-valid", "selector-invalid", "selector-forgiving"), kinds);
         Map<String, String> fixtures = fixtures();
         for (String html : fixtures.values()) assertTrue(!html.toLowerCase().contains("<script"), "文書にスクリプトが残っている");
     }
@@ -336,6 +372,14 @@ class WptParsingRatchetTest {
             Case lone = new Case("x#6", "1", "css/css-color/parsing/x.html", "invalid", "color", "red red", List.of());
             assertEquals(Verdict.UNJUDGED, judge(lone, probe, Set.of()));
             assertEquals(Verdict.UNJUDGED, judge(ok, probe, Set.of("lime")));
+            // セレクタ: 正準の直列化・読み戻し・@supports・SyntaxError を見る
+            String f = "css/selectors/parsing/x.html";
+            assertEquals(Verdict.PASS, judge(new Case("s#0", "1", f, "selector-valid", "selector", "div>p", List.of("div > p")), probe, Set.of()));
+            assertEquals(Verdict.FAIL, judge(new Case("s#1", "1", f, "selector-valid", "selector", "div>p", List.of()), probe, Set.of()));
+            assertEquals(Verdict.PASS, judge(new Case("s#2", "1", f, "selector-invalid", "selector", "div:made-up", List.of()), probe, Set.of()));
+            assertEquals(Verdict.FAIL, judge(new Case("s#3", "1", f, "selector-invalid", "selector", "div", List.of()), probe, Set.of()));
+            assertEquals(Verdict.PASS, judge(new Case("s#4", "1", f, "selector-forgiving", "selector", ":is(:made-up)", List.of()), probe, Set.of()));
+            assertEquals(Verdict.FAIL, judge(new Case("s#5", "1", f, "selector-valid", "selector", ":is(:made-up)", List.of()), probe, Set.of()));
         }
     }
 }

@@ -177,3 +177,19 @@
 > browser, and lines of text advance by their exact line height, so tall blocks
 > of text grow slightly. With `box-sizing: border-box`, padding and border wider
 > than `width` now widen the box instead of being squeezed into it.
+
+> **Breaking change — selector parsing and DOM queries.** Selectors are parsed
+> from CSS tokens, as in a browser. `querySelector`, `querySelectorAll`,
+> `matches` and `closest` now throw a `DOMException` named `SyntaxError` for an
+> invalid selector (an empty string, an unknown pseudo-class, a dangling
+> combinator, `ns|tag` with an undeclared prefix) instead of returning nothing;
+> escape ids and class names you build into selector strings, or use
+> `getElementById`. Comments end a token rather than acting as whitespace
+> (`a/**/.b` is `a.b`), `:nth-child()` follows the `An+B` token rules (`+ 2n`
+> is invalid), a pseudo-element may only end the selector and be followed only
+> by user-action pseudo-classes such as `:hover`, `:has()` cannot contain
+> `:has()`, and `:not()` / `:has()` reject the whole list when one argument is
+> invalid (`:is()` / `:where()` still drop it). Shadow-DOM selectors (`:host`,
+> `::part()`, `::slotted()`, `:state()`) parse but never match. Rules keep their
+> selector text in the CSSOM form (`div>p` becomes `div > p`, `:before`
+> becomes `::before`).

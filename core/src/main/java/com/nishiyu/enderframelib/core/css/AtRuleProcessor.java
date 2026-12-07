@@ -428,7 +428,7 @@ public final class AtRuleProcessor {
         String lower = f.toLowerCase(Locale.ROOT);
         if (lower.startsWith("selector(") && f.endsWith(")")) {
             try {
-                return SelectorParser.parse(f.substring(9, f.length() - 1).trim(), CascadeOrigin.AUTHOR, false).isValid();
+                return SelectorParser.parse(f.substring(9, f.length() - 1).trim(), CascadeOrigin.AUTHOR, false).isSupported();
             } catch (RuntimeException e) {
                 return false;
             }

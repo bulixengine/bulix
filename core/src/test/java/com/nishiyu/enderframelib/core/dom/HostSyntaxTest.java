@@ -83,7 +83,7 @@ class HostSyntaxTest {
         var root = com.nishiyu.enderframelib.core.dom.parser.HtmlParser.parse(
                 "<div><p id=\"t\" " + attrName + "=\"" + expr + "\">x</p></div>");
         new ReactiveDomBinder().sync(root, values, Map.of(), Set.of(TemplateDeps.ALWAYS));
-        var p = com.nishiyu.enderframelib.core.css.SelectorMatcher.SelectorEngine.querySelectorAll(root, "#t").get(0);
+        var p = com.nishiyu.enderframelib.core.css.SelectorMatcher.SelectorEngine.querySelectorAll(root, com.nishiyu.enderframelib.core.css.SelectorMatcher.SelectorEngine.getOrParse("#t")).get(0);
         return p.hasAttribute("hidden");
     }
 

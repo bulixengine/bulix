@@ -86,20 +86,6 @@ public final class CssSyntax {
         return sb == null ? source : sb.toString();
     }
 
-    /** CSS の空白: U+0009・U+000A・U+000C・U+000D・U+0020 の 5 文字だけ（Unicode の空白や U+000B は含まない）。 */
-    public static boolean isCssWhitespace(char c) {
-        return isWhitespace(c);
-    }
-
-    /** 前後の CSS 空白を取る。{@link String#trim()} は U+000B などの制御文字も落とすので使わない。 */
-    public static String trimCssWhitespace(String text) {
-        int start = 0;
-        int end = text.length();
-        while (start < end && isWhitespace(text.charAt(start))) start++;
-        while (end > start && isWhitespace(text.charAt(end - 1))) end--;
-        return text.substring(start, end);
-    }
-
     /** {@code at} から識別子が始まるか（仕様 §4.3.9 の 3 コードポイントの判定）。 */
     public static boolean startsIdentifier(String text, int at) {
         return new Tokenizer(text).startsIdentifier(at);

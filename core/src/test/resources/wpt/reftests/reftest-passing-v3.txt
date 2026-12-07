@@ -2461,6 +2461,7 @@ css/CSS2/selectors/attribute-token-selector-002.xht
 css/CSS2/selectors/attribute-value-selector-001.xht
 css/CSS2/selectors/attribute-value-selector-002.xht
 css/CSS2/selectors/attribute-value-selector-003.xht
+css/CSS2/selectors/attribute-value-selector-004.xht
 css/CSS2/selectors/attribute-value-selector-005.html
 css/CSS2/selectors/attribute-value-selector-006.xht
 css/CSS2/selectors/attribute-value-selector-008.xht
@@ -2599,6 +2600,7 @@ css/CSS2/syntax/blocks-001.xht
 css/CSS2/syntax/blocks-002.xht
 css/CSS2/syntax/blocks-003.xht
 css/CSS2/syntax/blocks-004.xht
+css/CSS2/syntax/blocks-005.xht
 css/CSS2/syntax/blocks-006.xht
 css/CSS2/syntax/blocks-and-strings-001.xht
 css/CSS2/syntax/case-sensitive-000.xht
@@ -2685,6 +2687,8 @@ css/CSS2/syntax/ident-013.xht
 css/CSS2/syntax/ident-014.xht
 css/CSS2/syntax/ident-015.xht
 css/CSS2/syntax/ident-016.xht
+css/CSS2/syntax/ident-017.xht
+css/CSS2/syntax/ident-018.xht
 css/CSS2/syntax/ident-019.xht
 css/CSS2/syntax/ignored-rules-001.xht
 css/CSS2/syntax/ignored-rules-002.xht
@@ -2723,6 +2727,7 @@ css/CSS2/syntax/sgml-comments-002.xht
 css/CSS2/syntax/signed-numbers-001.xht
 css/CSS2/syntax/signed-numbers-002.xht
 css/CSS2/syntax/square-brackets-001.xht
+css/CSS2/syntax/strings-000.xht
 css/CSS2/syntax/unterminated-string-001.xht
 css/CSS2/syntax/uri-001.xht
 css/CSS2/syntax/uri-002.xht
@@ -3876,6 +3881,8 @@ css/css-conditional/at-supports-content-003.html
 css/css-conditional/at-supports-selector-001.html
 css/css-conditional/at-supports-selector-002.html
 css/css-conditional/at-supports-selector-004.html
+css/css-conditional/at-supports-selector-details-content.html
+css/css-conditional/at-supports-selector-detecting-invalid-in-logical-combinations.html
 css/css-conditional/at-supports-selector-file-selector-button.html
 css/css-conditional/at-supports-selector-placeholder.html
 css/css-conditional/container-queries/chrome-legacy-skip-recalc.html
@@ -9535,6 +9542,7 @@ css/selectors/nth-child-of-not.html
 css/selectors/nth-child-of-nth-child.html
 css/selectors/nth-child-of-pseudo.html
 css/selectors/nth-child-of-tagname.html
+css/selectors/nth-child-of-universal-selector.html
 css/selectors/nth-child-specificity-1.html
 css/selectors/nth-child-specificity-2.html
 css/selectors/nth-child-specificity-3.html
@@ -9569,6 +9577,7 @@ css/selectors/old-tests/css3-modsel-156b.xml
 css/selectors/old-tests/css3-modsel-156c.xml
 css/selectors/old-tests/css3-modsel-157.xml
 css/selectors/old-tests/css3-modsel-158.xml
+css/selectors/old-tests/css3-modsel-15b.xml
 css/selectors/old-tests/css3-modsel-160.xml
 css/selectors/old-tests/css3-modsel-167.xml
 css/selectors/old-tests/css3-modsel-167a.xml
@@ -9583,6 +9592,7 @@ css/selectors/old-tests/css3-modsel-170c.xml
 css/selectors/old-tests/css3-modsel-170d.xml
 css/selectors/old-tests/css3-modsel-172a.xml
 css/selectors/old-tests/css3-modsel-172b.xml
+css/selectors/old-tests/css3-modsel-173b.xml
 css/selectors/old-tests/css3-modsel-175a.xml
 css/selectors/old-tests/css3-modsel-175b.xml
 css/selectors/old-tests/css3-modsel-175c.xml
@@ -9624,6 +9634,7 @@ css/selectors/selectors-4/lang-014.html
 css/selectors/selectors-4/lang-016.html
 css/selectors/selectors-4/lang-019.html
 css/selectors/selectors-attr-many.html
+css/selectors/selectors-attr-white-space-001.html
 css/selectors/sharing-in-svg-use.html
 css/selectors/spurious-brace-crash.html
 css/selectors/text-emphasis-visited-inheritance.html
