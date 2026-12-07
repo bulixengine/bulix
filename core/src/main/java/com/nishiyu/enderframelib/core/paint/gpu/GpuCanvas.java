@@ -70,7 +70,7 @@ final class GpuCanvas implements GpuSink {
         if (rects == null || rects.pending() == 0) return;
         GpuPass pass = gpu.ensurePass();
         GpuTexture img = rectRunImg != null ? rectRunImg : gpu.dummyTex;
-        rects.drain(pass, atlasTex, img, gpu.width, gpu.height);
+        rects.drain(pass, atlasTex, img, gpu.viewW, gpu.viewH);
         rectRunImg = null;
     }
 

@@ -1,0 +1,97 @@
+package com.nishiyu.enderframelib.core.paint.gl;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
+import com.nishiyu.enderframelib.core.paint.gpu.PartialRepaintCheck;
+import static com.nishiyu.enderframelib.core.paint.gpu.RetainedLayerScenes.*;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M3g-10 の番人（計画書 §3.5d。GL）: GPU の描画器が層割りの層をテクスチャで保って描いた画素が、①同じフレームを新しい描画器で全面に描いた画素と
+ * 毎フレーム全画素で一致し（範囲で描き直した段・層と、重ね直した範囲の外に残した前のフレームの画素が正しい）、② CPU の描画器が同じ層を保って
+ * 描いた画素と GPU の許容（{@code GpuBaselineTest} と同じ 1 チャンネル 8）で一致すること。場面は、変形・不透明度・ぼかし（層自身のフィルター）・
+ * 混合（{@code mix-blend-mode}）の層と、グループの効果（ぼかし・不透明度）の内側で動く層。どの場面でも GPU が実際に層を保って重ねたことも見る。
+ * 命令の形（保つ層だけが動くフレームは中身を描かない）は {@code GpuRetainedLayersRecordingTest}、Vulkan は {@code VkRetainedLayersTest}。場面は {@link com.nishiyu.enderframelib.core.paint.gpu.RetainedLayerScenes}。
+ */
+class GpuRetainedLayersTest {
+    private static void requireGl() {
+        try (GlRenderBackend g = LwjglGl.backend(8, 8)) {
+            // 作れれば良い
+        } catch (Throwable t) {
+            Assumptions.abort("OpenGL を使えない: " + t);
+        }
+    }
+
+    @Test
+    void transformOpacityFilterAndBlendLayersMatchAFullRepaint() {
+        requireGl();
+        check(STAGE, 1.5f, 24, 37);
+        check(SPIN_BLEND, 1f, 24, 41);
+        check(TINT, 1f, 24, 31);
+    }
+
+    /** 重ねる形を受け取れない（斜めの変形の）層割りは層を保たずに描き、絵は全面に描いた絵と一致する。 */
+    @Test
+    void anUnacceptableLayerFallsBackWithTheSamePixels() {
+        requireGl();
+        PartialRepaintCheck.check(SKEWED, W, H, 1f, 16, 41, LwjglGl::backend);
+    }
+
+    @Test
+    void layersInsideGroupEffectsMatchAFullRepaint() {
+        requireGl();
+        check(NESTED, 1f, 24, 43);
+    }
+
+    @Test
+    void retainedLayersMatchTheCpuRetainedLayers() {
+        requireGl();
+        for (String html : new String[]{STAGE, SPIN_BLEND, NESTED, TINT}) {
+            try (GlRenderBackend gl = LwjglGl.backend(W, H);
+                 SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f);
+                 StandaloneHost a = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
+                 StandaloneHost b = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+                long t = 10_000L;
+                for (int i = 0; i < 20; i++) {
+                    t += 29;
+                    a.frame(t, gl, true);
+                    b.frame(t, sw, true);
+                    int d = maxDiff(sw.pixmap(), gl.pixmap());
+                    if (d > 8) fail("フレーム " + i + " で GPU と CPU の保つ層の絵が違う（最大差 " + d + "）: " + html.substring(0, 60));
+                }
+            }
+        }
+    }
+
+    /** {@code frames} フレームを範囲で描いた画素が全面に描いた画素と一致し、GPU が層を保って重ねたこと。 */
+    private static void check(String html, float dpr, int frames, long step) {
+        PartialRepaintCheck.check(html, W, H, dpr, frames, step, LwjglGl::backend);
+        try (GlRenderBackend gl = LwjglGl.backend(W, H, dpr);
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 10_000L;
+            for (int i = 0; i < frames; i++) v.frame(t += step, gl, true);
+            long composites = gl.gpuBackend().retainedComposites();
+            assertTrue(composites >= frames - 2, "GPU が層を保って重ねていない: " + composites + " / " + frames);
+            assertTrue(gl.gpuBackend().retainedLayerBytes() > 0, "保つ層のテクスチャが無い");
+        }
+    }
+
+    private static int maxDiff(Pixmap a, Pixmap b) {
+        int max = 0;
+        for (int y = 0; y < a.height(); y++) {
+            for (int x = 0; x < a.width(); x++) {
+                int p = a.get(x, y), q = b.get(x, y);
+                if (p == q) continue;
+                for (int sh = 0; sh < 32; sh += 8) max = Math.max(max, Math.abs(((p >>> sh) & 0xFF) - ((q >>> sh) & 0xFF)));
+            }
+        }
+        return max;
+    }
+}

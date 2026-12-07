@@ -96,14 +96,14 @@ core/paint/software/SceneRasterizer.java#withCullOffscreen | BASELINE | テス�
 core/paint/software/SceneRasterizer.java#withFastSolid | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withShareClips | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/paint/software/SceneRasterizer.java#withTiled | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/paint/software/SoftwareRenderBackend.java#retainLayers | BASELINE | テストが比較の基準を作る（層を保たずに描く: 補間の値・走査器の範囲・GPU との画素の一致を合成と切り分ける）
 core/paint/software/SoftwareRenderBackend.java#layerWindows | BASELINE | テストが比較の基準を作る（保つ層を窓に絞らず包含矩形の全部を画素にする: 窓の縁のフィルターを切り分ける。M3g-4）
 core/paint/software/SoftwareRenderBackend.java#promoteByCost | BASELINE | テストが比較の基準を作る（費用に依らず全ての層を保つ: 保つ層の仕組みを安価な小さな箱で確かめる。M3g-5）
 core/paint/software/SoftwareRenderBackend.java#squashSegments | BASELINE | テストが比較の基準を作る（段のタイルを下の段へ併合しない: 併合の丸めと順を切り分ける。M3g-5）
 core/paint/software/SoftwareRenderBackend.java#retainer | PROBE | テストが観測する診断・数・中身（保つ層の部品の上限の判定）
 core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測する診断・数・中身（保つ層の動く範囲が画面の全部へ逃げていないか。M3g-5）
-core/paint/software/RetainedLayers.java#heldBytes | PROBE | テストが観測する診断・数・中身（保つ画素のバイト。上限の判定は層割りの見積もりで行う。M3g-5）
-core/paint/software/RetainedLayers.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5）
+core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
+core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
+core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
 core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観測する診断・数・中身（持ち越す作業用の画素が Humongous にならない。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）

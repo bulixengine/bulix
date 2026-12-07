@@ -399,7 +399,7 @@ public final class VkDevice implements GpuDevice {
     /** GPU が使い終えた後に壊す（今すぐ壊せるなら壊す）。 */
     void retireOrDestroy(Runnable destroy) {
         if (completedSeq >= submitSeq && !inFrame) destroy.run();
-        else retiredTasks.add(new RetiredTask(submitSeq, destroy));
+        else retiredTasks.add(new RetiredTask(inFrame ? submitSeq + 1 : submitSeq, destroy)); // 記録中のフレームも使うので、その提出の完了まで待つ
     }
 
     private void drainRetired() {

@@ -73,6 +73,8 @@ public final class GlRenderBackend implements RenderBackend {
     public long cpuOverlayFlushCount() { return gpu.cpuOverlayFlushCount(); }
     public long readbackCount() { return gpu.readbackCount(); }
     public GlRenderBackend retainScrollLayers(boolean on) { gpu.retainScrollLayers(on); return this; }
+    /** {@link GpuRenderBackend#retainLayers}（M3g-10。比較の基準）。 */
+    public GlRenderBackend retainLayers(boolean on) { gpu.retainLayers(on); return this; }
     /** {@link GpuRenderBackend#rectTrees}。最初のフレームの前に呼ぶ。 */
     public GlRenderBackend rectTrees(boolean on) { gpu.rectTrees(on); return this; }
     /** {@link GpuRenderBackend#boundedLayers}。 */

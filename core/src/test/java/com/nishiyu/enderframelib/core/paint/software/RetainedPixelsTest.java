@@ -41,7 +41,7 @@ class RetainedPixelsTest {
              StandaloneHost v = new StandaloneHost(SPARSE, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 8; i++) v.frame(t += 16, twin, true);
-            RetainedSegments segs = twin.partial.retainer().segments();
+            RetainedSegments segs = twin.partial.retainer().cpu().segments();
             assertTrue(segs.count() >= 4, "保つ層の間の段: " + segs.count());
             // 止まった箱はどれも、下の回る層の動く範囲から離れている: 全部が最初の段のタイルへ併合され、後の段はタイルを持たない
             for (int e = 1; e < segs.count(); e++) {
@@ -209,7 +209,7 @@ class RetainedPixelsTest {
             var kept = be.retainer().afford(v.ui().propertyTrees().transform.layers());
             assertTrue(kept.size() > 0 && kept.size() < 30, "上限で絞っていない: " + kept.size());
             long held = be.retainer().heldBytes();
-            assertTrue(held > 0 && held <= RetainedLayers.MAX_BYTES, "持っている画素が上限を越える: " + held);
+            assertTrue(held > 0 && held <= CpuLayerStore.MAX_BYTES, "持っている画素が上限を越える: " + held);
         }
     }
 
@@ -246,7 +246,7 @@ class RetainedPixelsTest {
     /** 保つ層のタイルのバイトの和。 */
     static long layerBytes(RetainedLayers rl) {
         long n = 0;
-        for (int i = 0; i < 64; i++) if (rl.layerTiles(i) != null) n += rl.layerTiles(i).bytes();
+        for (int i = 0; i < 64; i++) if (rl.cpu().layerTiles(i) != null) n += rl.cpu().layerTiles(i).bytes();
         return n;
     }
 

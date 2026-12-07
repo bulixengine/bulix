@@ -29,6 +29,7 @@ import com.nishiyu.enderframelib.core.paint.model.HostContent;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
+import com.nishiyu.enderframelib.core.paint.port.LayerStore;
 import com.nishiyu.enderframelib.core.paint.resource.HostTextures;
 import com.nishiyu.enderframelib.core.paint.resource.PaintResources;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
@@ -122,6 +123,14 @@ public final class SceneRasterizer {
 
     /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はフレームのシーンが持つビューの表（M4-2a）。 */
     public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches) {
+        this(cssW, cssH, dpr, resources, switches, null);
+    }
+
+    /**
+     * 同上。保つ層の画素の置き場を {@code layers}（M3g-10。GPU の描画器はテクスチャ。null なら CPU の疎なタイル）にする。層割り・範囲・並び・重ね直す
+     * 範囲の簿記は置き場に依らず同じ（{@link RetainedLayers}）。
+     */
+    public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers) {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
         this.walker = new SceneWalker();
@@ -133,7 +142,7 @@ public final class SceneRasterizer {
         this.clips = new ItemClips(raster, frame, switches.shareClips());
         this.queue = new TileQueue(pool::release, switches.tiled(), raster.probe);
         this.retain = new ScrollRetain(route, raster, clips, frame);
-        this.retained = new RetainedLayers(this);
+        this.retained = new RetainedLayers(this, layers);
     }
 
     /** フレームの最初に塗る色（事前乗算の ARGB。{@link #paint} だけが塗る）。 */
@@ -199,10 +208,10 @@ public final class SceneRasterizer {
             // 走査（アニメーション補間・親子の変形・グループの鎖）は走査器が受け持ち、ここは図形にして塗るだけ
             walker.run(q, frame, painter, rects);
             queue.flush(); // 開いたままの層の中身も、層を捨てる前に書き切る
-            if (!retained.finish(clearColor)) { // 保つ層の並びが前のフレームと違う（段の区切りが変わった）: 全面で描き直す
+            // 保つ層の並びが前のフレームと違う（段の区切りが変わった）か、置き場が層を保てなかった: 全面で描き直す（保てなければ層を保たずに）
+            for (int k = 0; !retained.finish() && k < 2; k++) {
                 walker.run(q, frame, painter, null);
                 queue.flush();
-                retained.finish(clearColor);
             }
             done = true;
         } finally {
@@ -217,8 +226,8 @@ public final class SceneRasterizer {
 
     /** 走査器が描き直す範囲を決めた（描く前）: 全面なら全面を、そうでなければ範囲のタイルを塗り直す。範囲が空なら何も描かない。 */
     private boolean beginWalk(SceneDamage.Rects rects, LayerDamage layers) {
+        if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（M3g-3。GPU は M3g-10）
         if (over != null) return beginOver(rects);
-        if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（M3g-3）
         if (rects == null || rects.full()) {
             raster.clearAll(clearColor);
             partialActive = false;
@@ -295,6 +304,12 @@ public final class SceneRasterizer {
     /** 根の画素（初めて読むときに確保する）。 */
     public Pixmap pixmap() { return screen.root(); }
 
+    /**
+     * 今の描く先の画素（{@link #dirtyBounds} の範囲を GPU の描画器が読んで重ねる）: ふつうは画面の根の画素、保つ層の中身を描く間は層の大きさの
+     * 画素（M3g-10。GPU の描く先の大きさと同じ）。
+     */
+    public Pixmap overlayPixmap() { return raster.root(); }
+
     /** 根の画素を確保済みか（図形が全部 GPU の画布に受け取られている間は false）。 */
     public boolean isRootAllocated() { return screen.isRootAllocated(); }
 
@@ -315,12 +330,12 @@ public final class SceneRasterizer {
     private final Painter painter = new Painter() {
         @Override public boolean beginWalk(SceneDamage.Rects damage, LayerDamage layers) { return SceneRasterizer.this.beginWalk(damage, layers); }
         @Override public float[] repaintBounds() { return retained.active() ? retained.repaintBounds() : SceneRasterizer.this.repaintBounds(); }
-        @Override public Layerization retain(TransformTree t, long now) { return over == null ? retained.afford(t.layers().at(now)) : Layerization.NONE; } // GPU は後の段
+        @Override public Layerization retain(TransformTree t, long now) { return retained.afford(t.layers().at(now)); }
         @Override public int[] compositeSize() { return retained.compositeSize(); }
-        @Override public void retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { retained.layer(i, a, d, local, w, h, env); }
+        @Override public boolean retained(int i, PaintItem a, LayerContext.Item d, Matrix2D local, int w, int h, int[] env) { return retained.layer(i, a, d, local, w, h, env); }
         @Override public void target(int layer) { retained.target(layer); }
         @Override public void paste(int layer) { retained.paste(layer); }
-        @Override public float[] movingBounds() { return over == null ? retained.movingBounds() : null; }
+        @Override public float[] movingBounds() { return retained.movingBounds(); }
         @Override public float damageTile() { return over == null ? TileSurface.SIZE / dpr : 0f; }
         @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
@@ -428,6 +443,7 @@ public final class SceneRasterizer {
     }
 
     private void drawItem(PaintItem el, LayerContext.Item item, float flat) {
+        if (partialActive && damage.isEmpty()) return; // 描き直す範囲の無い段・層（保つ層だけが動くフレーム。M3g-10）
         clips.context(item); // 項目を描く間、クリップの持ち主（項目自身・祖先の箱）はこの文脈から引く（TextRaster の箱の切り取りも）
         try {
             drawItemIn(el, item, flat);
