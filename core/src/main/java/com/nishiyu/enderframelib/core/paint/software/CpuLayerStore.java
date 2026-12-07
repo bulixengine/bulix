@@ -75,7 +75,8 @@ final class CpuLayerStore implements LayerStore {
         for (; n < wanted.size(); n++) {
             int i = wanted.byPriority(n);
             var l = wanted.layer(i);
-            double bw = l.boundsMaxX - l.boundsMinX, bh = l.boundsMaxY - l.boundsMinY;
+            float[] bb = wanted.bounds(i);
+            double bw = bb[2] - bb[0], bh = bb[3] - bb[1];
             double kd = wanted.scale(i) * dpr, k = kd / Layerization.blurDivisor(l, kd);
             // 層の画素は窓（画面を層の画素へ逆に写した外接矩形 + 余白・格子）で切る
             long side = (long) Math.ceil(diag * k / dpr) + 2L * (WINDOW_MARGIN + WINDOW_GRID);

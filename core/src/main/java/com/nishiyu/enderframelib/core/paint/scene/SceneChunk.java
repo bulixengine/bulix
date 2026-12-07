@@ -35,6 +35,8 @@ public final class SceneChunk {
     public final boolean hasDynamicBounds;
     /** 自身または子孫が補間（アニメーション・遷移）を宣言しているか（{@link SceneLayer#declaresMotion}）。 */
     public final boolean declaresMotion;
+    /** 自身または子孫が {@code will-change} で層にする印を持つか（{@link SceneLayer#hintsLayer}。M3g-11）。 */
+    public final boolean hintsLayer;
     /** 層か子孫が {@code backdrop-filter} を持つか（M3b-4c-2b-3a。シーンを全部たどらずに答える）。 */
     public final boolean backdropBelow;
     /**
@@ -62,7 +64,7 @@ public final class SceneChunk {
 
     private SceneChunk(FlowChunk source, SceneLayer[] layers, float minX, float minY, float maxX, float maxY,
                        int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
-                       SceneLayer[] stickyDescendants, boolean hasDynamicBounds, boolean declaresMotion, boolean backdropBelow,
+                       SceneLayer[] stickyDescendants, boolean hasDynamicBounds, boolean declaresMotion, boolean hintsLayer, boolean backdropBelow,
                        float[] overflow, int nodeLo, int nodeHi, int motionMs, boolean unbuiltBelow,
                        FlowChunk input, BoxNode[] latest, UnbuiltSource from, boolean flexGrid, boolean blocksFloat) {
         this.source = source;
@@ -77,6 +79,7 @@ public final class SceneChunk {
         this.stickyDescendants = stickyDescendants;
         this.hasDynamicBounds = hasDynamicBounds;
         this.declaresMotion = declaresMotion;
+        this.hintsLayer = hintsLayer;
         this.backdropBelow = backdropBelow;
         this.overflow = overflow;
         this.nodeLo = nodeLo;
@@ -105,7 +108,7 @@ public final class SceneChunk {
         float minY = input.top, maxY = input.bottom;
         if (minX > maxX || minY > maxY) { minX = minY = maxX = maxY = 0f; }
         return new SceneChunk(source, SceneLayer.NO_LAYERS, minX, minY, maxX, maxY, 0, false, false, SceneLayer.NO_LAYERS,
-                false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, true,
+                false, false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, true,
                 input, latest, from, flexGrid, blocksFloat);
     }
 
@@ -130,13 +133,13 @@ public final class SceneChunk {
     public static SceneChunk of(FlowChunk source, SceneLayer[] layers, float[] overflow) {
         float[] ov = source != null ? overflow : null;
         if (layers == null || layers.length == 0) {
-            return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, false, false, false, ov,
+            return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, false, false, false, false, ov,
                     Integer.MAX_VALUE, 0, 0, false, null, null, null, false, false);
         }
         float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
         int prop = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0;
-        boolean anch = false, blend = false, dyn = false, motion = false, backdrop = false, unbuilt = false;
+        boolean anch = false, blend = false, dyn = false, motion = false, hints = false, backdrop = false, unbuilt = false;
         SceneLayer[] singleStickies = null;
         List<SceneLayer> multiStickies = null;
         for (SceneLayer l : layers) {
@@ -149,6 +152,7 @@ public final class SceneChunk {
             blend |= l.propagatesBlend();
             dyn |= l.hasDynamicBounds();
             motion |= l.declaresMotion();
+            hints |= l.hintsLayer();
             backdrop |= l.backdropBelow();
             unbuilt |= l.children.unbuiltBelow;
             if (l.nodeLo() < lo) lo = l.nodeLo();
@@ -170,7 +174,7 @@ public final class SceneChunk {
         if (minX > maxX) { minX = minY = maxX = maxY = 0f; }
         SceneLayer[] stickies = multiStickies != null ? multiStickies.toArray(SceneLayer.NO_LAYERS)
                 : singleStickies != null ? singleStickies : SceneLayer.NO_LAYERS;
-        return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, dyn, motion, backdrop, ov,
+        return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, dyn, motion, hints, backdrop, ov,
                 lo, hi, motionMs, unbuilt, null, null, null, false, false);
     }
 

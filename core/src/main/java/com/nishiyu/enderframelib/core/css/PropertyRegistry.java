@@ -287,6 +287,10 @@ public final class PropertyRegistry {
                 ShorthandExpanders::containIntrinsicSize,
                 "contain-intrinsic-width", "contain-intrinsic-height");
 
+        // ---- will-change（CSS Will Change 1。M3g-11）: 名前を挙げたプロパティが初期値でない値を取るときの重ねの文脈・流れの外の子孫の包含
+        // ブロックを作り、描画器が層にしてよい印。包含ブロックはレイアウトが読む
+        layout("will-change", "auto", false, ValueType.LIST, false);
+
         // ---- コンテナクエリ（container-type は寸法の算出に効く: size containment がある）
         keyword("container-type", CssKeywords.ContainerType.class, CssKeywords.ContainerType.NORMAL, false, Invalidation.LAYOUT);
         layout("container-name", "none", false, ValueType.LIST, false);

@@ -150,6 +150,37 @@ class LayerizationTest {
         }
     }
 
+    /**
+     * {@code will-change}（M3g-11）: {@code transform}・{@code opacity} の系を挙げた節は、補間が無くても保つ層（Chrome と同じ合成の理由）。ほかの
+     * 名前（{@code height}・{@code scroll-position}）だけの節・印の無い節は保たない。保つ層の中の印は入れ子なので保たない。補間と印の両方を持つ節は
+     * 1 つの層。曲線の無いフレームの層割りは、シーンに印があればシーンを持つ変形の木が持つ（印が無ければ {@link TransformTree#STATIC} のまま）。
+     */
+    @Test
+    void willChangeHintsKeepLayersWithoutAnimations() {
+        String html = KEYFRAMES
+                + "<div id=t class=b style='will-change:transform'></div>"
+                + "<div id=o class=b style='left:50px;will-change:opacity'></div>"
+                + "<div id=r class=b style='left:100px;will-change:scroll-position, Rotate'></div>"
+                + "<div id=h class=b style='left:150px;will-change:height'></div>"
+                + "<div id=s class=b style='left:200px;will-change:scroll-position'></div>"
+                + "<div id=plain class=b style='left:250px'></div>"
+                + "<div id=outer class=b style='top:60px;width:90px;height:90px;will-change:transform'>"
+                + "<div id=inner class=b style='will-change:opacity'></div></div>"
+                + "<div id=both class=b style='top:60px;left:120px;will-change:transform;animation:spin 4s linear infinite'></div>";
+        Clock.Manual clock = new Clock.Manual(1_000_000_000L);
+        try (StandaloneHost v = host(html, clock)) {
+            Layerization l = layersAt(v, clock, 1_100L);
+            List<String> kept = ids(v, l);
+            assertEquals(java.util.Set.of("t", "o", "r", "outer", "both"), new java.util.HashSet<>(kept), "保つ層: " + kept);
+            assertEquals(kept.size(), new java.util.HashSet<>(kept).size(), "1 つの節は 1 つの層");
+            assertTrue(v.ui().propertyTrees().transform != TransformTree.STATIC, "印のあるシーンは層割りを持つ変形の木");
+        }
+        try (StandaloneHost v = host(KEYFRAMES + "<div class=b style='will-change:height'></div>", clock)) {
+            assertTrue(layersAt(v, clock, 1_200L).isEmpty());
+            assertSame(TransformTree.STATIC, v.ui().propertyTrees().transform, "印も補間も無いシーンは静的な木のまま");
+        }
+    }
+
     /** 保つ層は {@link Layerization#MAX_LAYERS} まで（浅い層・鍵の小さい層から）。越えた層は保たない。 */
     @Test
     void capsTheNumberOfKeptLayersDeterministically() {

@@ -52,12 +52,19 @@ public final class TransformTree {
     /**
      * シーン {@code scene} と組み合わせる、動いている値 {@code motion}（null は無し）・利用者の平行移動の写し {@code offsets}（null は無し。不変の
      * 写しを渡す）・曲線を引く時刻 {@code timeMs} の木。カリングから外す層の列（{@link #unculled}）はここで 1 度だけ作る（M3d-7）。
+     * 曲線も平行移動も無ければ {@link #STATIC} だが、シーンに {@code will-change} で層にする印があれば（M3g-11）層割りを作るためにシーンを持つ木
+     * （曲線の無いフレームの層割りの置き場。シーンが替わるまで同じ木）。
      */
     public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, long timeMs) {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
-        return m.isEmpty() && o.isEmpty() ? STATIC
+        return m.isEmpty() && o.isEmpty() && !hinted(scene) ? STATIC
                 : new TransformTree(scene, m, MovingLayers.of(scene, m), null, o, timeMs);
+    }
+
+    /** シーンが {@code will-change} で層にする印を持つか（M3g-11。根の子の並びの印を読むだけ）。 */
+    private static boolean hinted(DisplayScene scene) {
+        return scene != null && scene.root != null && scene.root.children.hintsLayer;
     }
 
     /**
@@ -66,7 +73,7 @@ public final class TransformTree {
      */
     public TransformTree at(long timeMs, PaintOffsets offsets) {
         PaintOffsets o = offsets != null ? offsets : PaintOffsets.EMPTY;
-        if (motion.isEmpty() && o.isEmpty()) return STATIC;
+        if (motion.isEmpty() && o.isEmpty() && !hinted(origin.scene)) return STATIC;
         return timeMs == this.timeMs && o == this.offsets ? this : new TransformTree(null, motion, unculled, origin, o, timeMs);
     }
 

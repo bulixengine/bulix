@@ -120,6 +120,7 @@ final class CompiledDeclarations {
         int id = ComputedStyle.idOf(name);
         if (id < 0) return true;
         if (Shorthands.expands(id)) return Shorthands.accepts(id, value);
+        if (id == CssPropertyIndex.WILL_CHANGE) return WillChange.accepts(value);
         PropertyRegistry.Property p = PropertyRegistry.get(name);
         if (!CascadeState.isValidColorValue(p, name, value)) return false;
         return p.keywords() == null || acceptsKeyword(p, value);
@@ -134,6 +135,7 @@ final class CompiledDeclarations {
         // 登録済みの名前は登録表の文字列を共有する（規則・style 属性ごとに字句から作った文字列を持たない。M3f-3）
         int id = ComputedStyle.idOf(name);
         String key = id >= 0 ? ComputedStyle.CssPropertyId.name(id) : name;
+        if (id == CssPropertyIndex.WILL_CHANGE && CssWideKeyword.of(value) == null && !value.contains("var(")) value = WillChange.normalize(value);
         target.remove(key);
         target.put(key, value);
     }

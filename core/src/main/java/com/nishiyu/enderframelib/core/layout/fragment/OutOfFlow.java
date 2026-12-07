@@ -60,11 +60,11 @@ final class OutOfFlow {
 
     /**
      * 流れの外の子孫の包含ブロックになるか（{@code position} が static でない、または {@code transform}・{@code filter}・layout / paint
-     * containment。文書の根は呼び出し側が足す）。
+     * containment・それらか {@code position} を挙げた {@code will-change}。文書の根は呼び出し側が足す）。
      */
     static boolean containsOutOfFlow(Style st) {
         Position p = st.box.position;
-        return p != null && p != Position.STATIC || st.facts.containsFixed;
+        return p != null && p != Position.STATIC || st.facts.containsFixed || st.facts.containsAbsolute;
     }
 
     /** 流れの外の子孫の振り分け: この箱が置く分（{@code here}）と、上へ渡す分（{@code up}。無ければ null）。 */

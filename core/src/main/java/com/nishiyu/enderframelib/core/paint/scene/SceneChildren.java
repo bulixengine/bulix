@@ -12,7 +12,7 @@ import java.util.List;
 public final class SceneChildren {
     private static final float[] NO_POS = new float[0];
     private static final int[] NO_INTS = new int[0];
-    public static final SceneChildren EMPTY = new SceneChildren(SceneChunk.NO_CHUNKS, NO_POS, NO_POS, true, 0, 0, false, false, false, false, NO_INTS,
+    public static final SceneChildren EMPTY = new SceneChildren(SceneChunk.NO_CHUNKS, NO_POS, NO_POS, true, 0, 0, false, false, false, false, false, NO_INTS,
             null, false, false, null);
 
     public final SceneChunk[] chunks;
@@ -28,6 +28,8 @@ public final class SceneChildren {
     public final boolean hasDynamicBounds;
     /** 子孫が補間（アニメーション・遷移）を宣言しているか（{@link SceneChunk#declaresMotion}）。 */
     public final boolean declaresMotion;
+    /** 子孫が {@code will-change} で層にする印を持つか（{@link SceneChunk#hintsLayer}。M3g-11。層割りが下りる並びの足切り）。 */
+    public final boolean hintsLayer;
     /** 動的境界を持つ（範囲カリングをバイパスすべき）チャンク添字の昇順配列。 */
     public final int[] unculledChunks;
     /**
@@ -47,7 +49,7 @@ public final class SceneChildren {
 
     private SceneChildren(SceneChunk[] chunks, float[] chunkX, float[] chunkY, boolean monotonicY, int size,
                           int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
-                          boolean hasDynamicBounds, boolean declaresMotion, int[] unculledChunks, BoxNode legend, boolean backdropBelow,
+                          boolean hasDynamicBounds, boolean declaresMotion, boolean hintsLayer, int[] unculledChunks, BoxNode legend, boolean backdropBelow,
                           boolean unbuiltBelow, SceneWindow window) {
         this.chunks = chunks;
         this.chunkX = chunkX;
@@ -59,6 +61,7 @@ public final class SceneChildren {
         this.propagatesBlend = propagatesBlend;
         this.hasDynamicBounds = hasDynamicBounds;
         this.declaresMotion = declaresMotion;
+        this.hintsLayer = hintsLayer;
         this.unculledChunks = unculledChunks;
         this.legend = legend;
         this.backdropBelow = backdropBelow;
@@ -70,14 +73,14 @@ public final class SceneChildren {
     SceneChildren withLegend(BoxNode box) {
         if (box == legend) return this;
         return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend,
-                hasDynamicBounds, declaresMotion, unculledChunks, box, backdropBelow, unbuiltBelow, window);
+                hasDynamicBounds, declaresMotion, hintsLayer, unculledChunks, box, backdropBelow, unbuiltBelow, window);
     }
 
     /** 子を組んだ窓を {@code w} にしたもの（組んでいないチャンクが下に無ければ自分）。 */
     SceneChildren withWindow(SceneWindow w) {
         if (!unbuiltBelow || w == window) return this;
         return new SceneChildren(chunks, chunkX, chunkY, monotonicY, size, propagatedLayers, anchoredBelow, propagatesBlend,
-                hasDynamicBounds, declaresMotion, unculledChunks, legend, backdropBelow, true, w);
+                hasDynamicBounds, declaresMotion, hintsLayer, unculledChunks, legend, backdropBelow, true, w);
     }
 
     /** 子の層 {@code c} が描画される {@code <legend>} か。 */
@@ -88,7 +91,7 @@ public final class SceneChildren {
     public static SceneChildren of(SceneChunk[] chunks, float[] chunkX, float[] chunkY) {
         if (chunks == null || chunks.length == 0) return EMPTY;
         int total = 0, prop = 0, dynCount = 0;
-        boolean anch = false, blend = false, mono = true, backdrop = false, motion = false, unbuilt = false;
+        boolean anch = false, blend = false, mono = true, backdrop = false, motion = false, hints = false, unbuilt = false;
         float prevMinY = Float.NEGATIVE_INFINITY, prevMaxY = Float.NEGATIVE_INFINITY;
         for (int k = 0; k < chunks.length; k++) {
             SceneChunk c = chunks[k];
@@ -98,6 +101,7 @@ public final class SceneChildren {
             blend |= c.propagatesBlend;
             backdrop |= c.backdropBelow;
             motion |= c.declaresMotion;
+            hints |= c.hintsLayer;
             unbuilt |= c.unbuiltBelow;
             if (c.hasDynamicBounds) dynCount++;
             // 組んでいないチャンクも断片の範囲を包含矩形に持つので、二分探索の並びに入れる（描く側は層が無いので飛ばす）
@@ -118,7 +122,7 @@ public final class SceneChildren {
                 if (chunks[k].hasDynamicBounds) unculled[idx++] = k;
             }
         }
-        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, dynCount > 0, motion, unculled, null, backdrop,
+        return new SceneChildren(chunks, chunkX, chunkY, mono, total, prop, anch, blend, dynCount > 0, motion, hints, unculled, null, backdrop,
                 unbuilt, null);
     }
 

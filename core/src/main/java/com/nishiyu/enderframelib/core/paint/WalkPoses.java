@@ -262,7 +262,8 @@ final class WalkPoses {
         SceneLayer l = layers.layer(li);
         boolean rel = el.relativeOrigin();
         double ox = rel ? 0.0 : el.x(), oy = rel ? 0.0 : el.y();
-        double x0 = ox + l.boundsMinX, y0 = oy + l.boundsMinY, x1 = ox + l.boundsMaxX, y1 = oy + l.boundsMaxY;
+        float[] cb = layers.bounds(li); // 自分の変形の前の範囲（変形は重ねるときに掛ける。M3g-11）
+        double x0 = ox + cb[0], y0 = oy + cb[1], x1 = ox + cb[2], y1 = oy + cb[3];
         Matrix2D b = parent != null ? parent.pose() : frame;
         double k = layers.scale(li) * b.meanScale();
         k /= Layerization.blurDivisor(l, k); // ぼかした層は縮めて持つ（M3g-5 ③）

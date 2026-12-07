@@ -211,6 +211,39 @@ class RetainedLayersTest {
         return ops.get(ops.size() / 2);
     }
 
+    /**
+     * {@code will-change} の層（M3g-11）を利用者の Java の口がスタイルで動かす（変形と不透明度。補間は無い）: シーンの層は作り直されるが、子の
+     * チャンクを使い回し自分の命令が姿勢だけ違うので、層の中身を描き直さず重ね直すだけ（描くのは前と今の範囲に掛かる根の段の項目）。画素の大きさも
+     * 変形に依らない（自分の変形の前の範囲）。絵は毎フレーム新しい描画器で一から描いた絵と一致する。印の無い同じページは毎フレーム中身を描く。
+     */
+    @Test
+    void javaStyleMovesOfWillChangeLayersOnlyComposite() {
+        String page = "<style>body{margin:0;background:#eef;font:12px sans-serif}"
+                + "#k{position:absolute;left:40px;top:30px;width:180px;height:200px;background:#fff;border-radius:12px;"
+                + "transform:translate(1px,1px);opacity:.95;%s}"
+                + "#k p{margin:2px;background:linear-gradient(90deg,#fde,#def);border-radius:5px}"
+                + ".s{position:absolute;left:260px;top:30px;width:120px;height:200px;background:#cde}</style>"
+                + "<div id=k>" + "<p>retained text line here</p>".repeat(10) + "</div><div class=s>still text</div>";
+        java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
+            if (i == 0) return;
+            v.ui().edits().style("k", "transform", "translate(" + (i * 7) + "px," + (i * 3) + "px) rotate(" + i + "deg)");
+            v.ui().edits().style("k", "opacity", String.valueOf(0.9f - i * 0.05f));
+        };
+        String hinted = page.formatted("will-change:transform, opacity");
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
+             StandaloneHost v = new StandaloneHost(hinted, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 10; i++) {
+                move.accept(v, i);
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+        int with = opsPerFrame(hinted, move), without = opsPerFrame(page.formatted("color:#000"), move);
+        assertTrue(without > 150, "比べる基準（印なし）が中身を描いていない: " + without);
+        assertTrue(with * 5 < without, "スタイルで動かした will-change の層の中身を描いた: 印あり " + with + " / 印なし " + without);
+    }
+
     /** 保つ層の中のスクロールコンテナがスクロールする（量はシーンの外の動的な値）: 層の中身を描き直す。 */
     @Test
     void scrollingInsideARetainedLayerRepaintsTheLayer() {

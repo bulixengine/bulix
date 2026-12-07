@@ -1,6 +1,10 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.Layerization;
+import com.nishiyu.enderframelib.core.paint.scene.SceneChildren;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
 /**
  * 保つ層ごとの描き直す範囲（M3g-2。計画書 §1.20 決定 CJ ③）: 走査器が、補間・外の事情で変わる項目の範囲を、項目の属する保つ層の画素の座標
@@ -31,10 +35,40 @@ public final class LayerDamage {
         for (int i = 0; i < n; i++) {
             rects[i].clear();
             if (!same) rects[i].setFull("layers-changed");
-            else if (prev.layer(i) != now.layer(i)) rects[i].setFull("layer-changed");
+            else if (!sameContent(prev.layer(i), now.layer(i))) rects[i].setFull("layer-changed");
             else if (prev.scale(i) != now.scale(i)) rects[i].setFull("layer-scaled");
         }
     }
+
+    /**
+     * 作り直した層 {@code b} の中身の画素が前の層 {@code a} と同じか（M3g-11）: 子のチャンクが同じ実体（{@code ==}。部分木ごと使い回した）で同じ
+     * 位置、自分の描画命令が箱の錨の姿勢（変形・不透明度。重ねるときに掛ける）を除いて同じ（{@link DrawOps#samePaintIgnoringPose}）、大きさと層の
+     * 効果（不透明度を除く）が同じ。変形・位置・不透明度だけを変えたスタイルの変化（利用者の Java の口が {@code will-change} の層を動かす）は
+     * 中身を描き直さず重ね直すだけ。比べるのは構造の入力の {@code ==} と自分の命令の語だけ（部分木を下りない）。
+     */
+    static boolean sameContent(SceneLayer a, SceneLayer b) {
+        if (a == b) return true;
+        if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.clip != null || b.clip != null || a.style == null || b.style == null) return false;
+        if (!sameChunks(a.children, b.children) || !sameEffects(a.effects, b.effects)) return false;
+        if (a.ops().isEmpty() && a.hasSelf()) return false; // 命令を持たない（毎フレーム作る）層は比べない
+        return a.ops().samePaintIgnoringPose(b.ops()) && a.values() == b.values();
+    }
+
+    private static boolean sameChunks(SceneChildren a, SceneChildren b) {
+        if (a == b) return true;
+        if (a.chunks.length != b.chunks.length || a.legend != b.legend || a.window != b.window) return false;
+        for (int k = 0; k < a.chunks.length; k++) if (a.chunks[k] != b.chunks[k]) return false;
+        return java.util.Arrays.equals(a.chunkX, b.chunkX) && java.util.Arrays.equals(a.chunkY, b.chunkY);
+    }
+
+    private static boolean sameEffects(LayerEffects a, LayerEffects b) {
+        if (a == b) return true;
+        LayerEffects x = a != null ? a : PLAIN, y = b != null ? b : PLAIN;
+        return x.filters().equals(y.filters()) && x.blendMode() == y.blendMode() && x.isolate() == y.isolate() && x.masked() == y.masked()
+                && x.luminanceMask() == y.luminanceMask() && x.backdropFilters().equals(y.backdropFilters()) && x.backdropShape() == y.backdropShape();
+    }
+
+    private static final LayerEffects PLAIN = new LayerEffects(1f, null, null, false, false, false, null, null);
 
     /** 全ての保つ層を全面にする（根の段の範囲が無い・フレームの単位の全面。{@link SceneDamage.Rects#everything}）。 */
     void setAllFull(String why) {

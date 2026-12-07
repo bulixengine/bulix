@@ -183,6 +183,7 @@ public final class CssProperty {
     public static final String BACKDROP_FILTER = "backdrop-filter";
     public static final String CLIP_PATH = "clip-path";
     public static final String ISOLATION = "isolation";
+    public static final String WILL_CHANGE = "will-change";
     public static final String MIX_BLEND_MODE = "mix-blend-mode";
     public static final String ROTATE = "rotate";
     public static final String TRANSLATE = "translate";

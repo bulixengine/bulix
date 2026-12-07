@@ -10213,3 +10213,53 @@
 2	css/css-shapes/parsing/shape-outside-valid-position.html	valid	shape-outside	circle(at top center)	circle(at center top)
 2	css/css-shapes/parsing/shape-outside-valid-position.html	valid	shape-outside	circle(at top 0% right calc(10% * sign(1em - 1px)))	circle(at right calc(10% * sign(1em - 1px)) top 0%)
 2	css/css-shapes/parsing/shape-outside-valid-position.html	valid	shape-outside	circle(at top 0% right calc(10% * sibling-index()))	circle(at right calc(10% * sibling-index()) top 0%)
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	auto
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	scroll-position
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	contents
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	background-color
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	TRANSFORM
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	Not-A-Property
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	scroll-position, contents
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	contents, scroll-position
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	scroll-position, transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, scroll-position
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	contents, transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, contents
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, background-color
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	TRANSFORM, transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, TRANSFORM
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	TRANSFORM, TRANSFORM
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	Not-A-Property, transform
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, Not-A-Property
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	Not-A-Property, Not-A-Property
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	transform, --var
+2	css/css-will-change/parsing/will-change-computed.html	computed	will-change	--var, transform
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	auto transform
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	auto, transform
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	contents auto
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	contents, auto
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	will-change
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	none
+2	css/css-will-change/parsing/will-change-invalid.html	invalid	will-change	all
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	auto
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	scroll-position
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	contents
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	background-color
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	TRANSFORM
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	Not-A-Property
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	scroll-position, contents
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	scroll-position, transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	contents, transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform, background-color
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform, transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	TRANSFORM, transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform, TRANSFORM
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	TRANSFORM, TRANSFORM
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	Not-A-Property, transform
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform, Not-A-Property
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	Not-A-Property, Not-A-Property
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	transform, --var
+2	css/css-will-change/parsing/will-change-valid.html	valid	will-change	--var, transform

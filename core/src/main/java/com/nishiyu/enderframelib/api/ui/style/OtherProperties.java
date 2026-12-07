@@ -9,7 +9,7 @@ import static com.nishiyu.enderframelib.api.ui.style.Keyword.*;
 /**
  * プロパティ関数の群（{@code PropertyRegistry} から生成）。{@link Css} が全群を継承するので {@code import static ...style.Css.*} で使う。
  *
- * <p>まだ型の無いもの（{@link Raw} を受ける）: contain, contain-intrinsic-inline-size, contain-intrinsic-block-size, contain-intrinsic-size, container-name, anchor-name, position-anchor, position-area, position-try-fallbacks, position-try, container, content, quotes, counter-reset, counter-increment, counter-set, src, scroll-behavior, transition-property, transition-timing-function, transition, animation-name, animation-timing-function, animation-iteration-count, animation-direction, animation-fill-mode, animation-play-state, animation。</p>
+ * <p>まだ型の無いもの（{@link Raw} を受ける）: contain, contain-intrinsic-inline-size, contain-intrinsic-block-size, contain-intrinsic-size, will-change, container-name, anchor-name, position-anchor, position-area, position-try-fallbacks, position-try, container, content, quotes, counter-reset, counter-increment, counter-set, src, scroll-behavior, transition-property, transition-timing-function, transition, animation-name, animation-timing-function, animation-iteration-count, animation-direction, animation-fill-mode, animation-play-state, animation。</p>
  */
 @ApiStatus.AvailableSince("1.0")
 public abstract class OtherProperties extends TextProperties {
@@ -32,6 +32,8 @@ public abstract class OtherProperties extends TextProperties {
     public static Declaration containIntrinsicBlockSize(Raw v) { return d("contain-intrinsic-block-size", v); }
     // contain-intrinsic-size（ショートハンド）
     public static Declaration containIntrinsicSize(Raw v) { return d("contain-intrinsic-size", v); }
+    // will-change
+    public static Declaration willChange(Raw v) { return d("will-change", v); }
     // container-type
     public static Declaration containerType(ContainerType v) { return d("container-type", v); }
     // container-name
