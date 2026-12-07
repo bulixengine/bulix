@@ -6,6 +6,7 @@ package com.nishiyu.enderframelib.core.dom.node;
  * {@code .list:hover .item} など。子孫の継承値が変わらなくても子孫自身に掛かる規則が変わる）。
  * {@link #ANCHOR} はアンカーの再計算点で、流れの外の要素の覚えたスクロール量が変わった（計画書 §3.2 の G8。スタイルは解き直さず、
  * 箱だけを作り直す）。{@link #MOTION} は走っている {@code transform}・{@code opacity} の補間の重ねの文脈の出入り（M3g-7。補間が
- * 始まった・終わった節。スタイルは解き直さず、箱だけを作り直す。{@code StackingMotion}）。
+ * 始まった・終わった節。スタイルは解き直さず、箱だけを作り直す。{@code StackingMotion}）。{@link #REPLACED} は置換要素の外の入力
+ * （画像の取得と復号が済んで固有の大きさが分かった。M3f-8・決定 BZ）が変わった節で、スタイルは解き直さず箱だけを作り直す。
  */
-public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, ENV, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION }
+public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, ENV, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION, REPLACED }

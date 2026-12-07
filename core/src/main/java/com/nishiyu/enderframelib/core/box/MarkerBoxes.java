@@ -139,7 +139,7 @@ final class MarkerBoxes {
         BoxNode prevImg = prev != null && prev.children.size() == 2 && prev.children.get(0).replaced != null ? prev.children.get(0) : null;
         BoxNode prevGap = prevImg != null ? prev.children.get(1) : null;
         HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node : imageNode(owner, url);
-        ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH());
+        ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), null); // 画像のマーカーは既定の大きさ（固有の大きさは引かない）
         if (prevImg != null && prevImg.node == img && Objects.equals(r, prevImg.replaced)) r = prevImg.replaced;
         Style ts = styles.text(st);
         if (prevGap != null) ts = ts.shareEqualGroups(prevGap.style);

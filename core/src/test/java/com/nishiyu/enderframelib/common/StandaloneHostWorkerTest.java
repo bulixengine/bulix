@@ -55,8 +55,8 @@ class StandaloneHostWorkerTest {
             v.post(() -> v.timers().requestAnimationFrame(t -> raf.set(Thread.currentThread())));
             settle(v);
             assertNull(v.committedFrame(), "まだフレームを頼んでいない");
-            assertTrue(v.draw(b, false), "確定したフレームが無ければ地の色だけを描く");
-            assertFalse(v.draw(b, false), "同じ地の色を 2 度描かない");
+            assertTrue(v.draw(b, 1000, false), "確定したフレームが無ければ地の色だけを描く");
+            assertFalse(v.draw(b, 1000, false), "同じ地の色を 2 度描かない");
 
             v.requestFrame(1000, true);
             settle(v);
@@ -64,7 +64,7 @@ class StandaloneHostWorkerTest {
             assertNotNull(first);
             assertNotNull(raf.get(), "requestAnimationFrame はフレームの中で動いた");
             assertNotSame(Thread.currentThread(), raf.get(), "論理の側（rAF）はワーカーで動き、描画のスレッドでは動かない");
-            assertTrue(v.draw(b, false));
+            assertTrue(v.draw(b, 1000, false));
             assertEquals(0xFFFF0000, b.pixmap().getStraight(10, 10), "赤い箱");
 
             // ワーカーを塞いでいる間も描画のスレッドは待たず、前のフレームを描き、答えは確定したフレームから返す
@@ -94,11 +94,78 @@ class StandaloneHostWorkerTest {
             gate.countDown();
             settle(v);
             assertNotSame(first, v.committedFrame(), "ワーカーが次のフレームを確定した");
-            assertTrue(v.draw(b, false));
+            assertTrue(v.draw(b, 1000, false));
             assertEquals(0xFF0000FF, b.pixmap().getStraight(10, 10), "確定した新しいフレームを描く");
-            assertFalse(v.draw(b, false), "確定したフレームが同じなら描かない");
+            assertFalse(v.draw(b, 1000, false), "確定したフレームが同じなら描かない");
         } finally {
             v.close();
+        }
+    }
+
+    /** 補間の見本: 箱の {@code transform} の遷移（property tree の曲線）と、帯の {@code opacity} の {@code @keyframes}（シーンの補間）。 */
+    private static final String MOTION_HTML = "<style>body{margin:0}"
+            + "#box{width:30px;height:30px;background:#f00;transition:transform 1000ms linear}#box.go{transform:translateX(80px)}"
+            + "#band{position:absolute;left:0;top:60px;width:120px;height:20px;background:#00f;animation:fade 1000ms linear 1 both}"
+            + "@keyframes fade{from{opacity:1}to{opacity:0}}</style><div id='box'></div><div id='band'></div>";
+
+    private static void go(StandaloneHost v) {
+        v.post(() -> {
+            v.root().getNodeById("box").setAttribute("class", "go");
+            v.ui().requestRender();
+        });
+    }
+
+    /**
+     * M3f-7: 論理のワーカーが重い仕事で塞がっていて次のフレームを確定しない間も、描画のスレッドは確定したフレームの補間（遷移の曲線・
+     * {@code @keyframes}）を自分の時刻で引いて描き進め、その絵は同じ時刻を呼び手のスレッドで組み直したホストと画素まで同じ。補間が終われば
+     * 同じフレームを描き直さず、ワーカーが落ち着いた後も呼び手のホストと同じ。
+     */
+    @Test
+    void drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost() throws Exception {
+        StandaloneHost caller = new StandaloneHost(MOTION_HTML, W, H, FontResolver.FALLBACK);
+        StandaloneHost worker = new StandaloneHost(MOTION_HTML, W, H, FontResolver.FALLBACK, LogicLoop.worker("worker-test-3"));
+        try (SoftwareRenderBackend a = new SoftwareRenderBackend(W, H, 1f); SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {
+            for (StandaloneHost v : new StandaloneHost[]{caller, worker}) v.clock(new Clock.Manual());
+            caller.frame(1000, a, true);
+            worker.frame(1000, b, true);
+            settle(worker);
+            go(caller);
+            go(worker);
+            caller.frame(1016, a, true);
+            worker.requestFrame(1016, true);
+            settle(worker);
+            assertTrue(worker.draw(b, 1016, false));
+            assertArrayEquals(a.pixmap().pixels(), b.pixmap().pixels(), "遷移の始まり");
+            RenderFrame committed = worker.committedFrame();
+
+            CountDownLatch gate = new CountDownLatch(1);
+            worker.post(() -> {
+                try {
+                    assertTrue(gate.await(20, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            int[] before = b.pixmap().pixels().clone();
+            for (long t = 1216; t <= 2216; t += 200) {
+                caller.frame(t, a, true);
+                assertTrue(worker.frame(t, b, false), "確定したフレームは同じでも、補間が動いている間は描く: " + t);
+                assertSame(committed, worker.committedFrame(), "ワーカーは塞がれていて次のフレームを確定していない");
+                assertArrayEquals(a.pixmap().pixels(), b.pixmap().pixels(), "描画のスレッドの補間が呼び手のホストと同じ: " + t);
+            }
+            assertFalse(java.util.Arrays.equals(before, b.pixmap().pixels()), "補間が進んだ");
+            assertFalse(worker.draw(b, 2416, false), "補間が終わった後は同じフレームを描き直さない");
+
+            gate.countDown();
+            settle(worker);
+            caller.frame(2432, a, true);
+            worker.frame(2432, b, false);
+            settle(worker);
+            worker.draw(b, 2432, true);
+            assertArrayEquals(a.pixmap().pixels(), b.pixmap().pixels(), "ワーカーが落ち着いた後も同じ");
+        } finally {
+            caller.close();
+            worker.close();
         }
     }
 
@@ -121,7 +188,7 @@ class StandaloneHostWorkerTest {
                 caller.frame(t, a, true);
                 worker.requestFrame(t, true);
                 settle(worker);
-                worker.draw(b, true);
+                worker.draw(b, t, true);
                 assertArrayEquals(a.pixmap().pixels(), b.pixmap().pixels(), "ワーカーが落ち着いた後の絵は呼び手のスレッドと同じ: step " + step);
             }
             assertEquals(caller.focusedId(), worker.focusedId());
