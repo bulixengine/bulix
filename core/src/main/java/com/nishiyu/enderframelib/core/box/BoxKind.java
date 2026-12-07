@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.model.CssDisplay;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
@@ -54,29 +55,38 @@ public enum BoxKind {
         if (node.nodeType == NodeType.TEXT) return TEXT;
         if (node.nodeType == NodeType.ROOT || node.nodeType == NodeType.DOCUMENT_FRAGMENT) return BLOCK;
         if (node.nodeType != NodeType.ELEMENT) return NONE;
-        String d = style.box.display;
-        BoxKind k = d == null ? INLINE : switch (d.trim().toLowerCase(java.util.Locale.ROOT)) { // display の初期値は inline
-            case "none" -> NONE;
-            case "flex" -> FLEX;
-            case "inline-flex" -> INLINE_FLEX;
-            case "inline-block" -> INLINE_BLOCK;
-            case "grid" -> GRID;
-            case "inline-grid" -> INLINE_GRID;
-            case "inline" -> INLINE;
-            case "contents" -> CONTENTS;
-            case "table" -> TABLE;
-            case "inline-table" -> INLINE_TABLE;
-            case "table-row-group", "table-header-group", "table-footer-group" -> TABLE_ROW_GROUP;
-            case "table-row" -> TABLE_ROW;
-            case "table-cell" -> TABLE_CELL;
-            case "table-caption" -> TABLE_CAPTION;
-            case "table-column", "table-column-group" -> TABLE_COLUMN;
-            default -> BLOCK;
-        };
+        CssDisplay d = style.box.display;
+        BoxKind k = d == null ? INLINE : of(d); // display の初期値は inline
         // 置換要素と部品（img・input・button ほか）はインライン水準なら原子（行の中に 1 つの塊として置く）
         if (k == INLINE && (com.nishiyu.enderframelib.core.replaced.ReplacedElements.isReplacedTag(node.tag)
                 || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isEmbeddedMedia(node.tag))) k = INLINE_BLOCK;
         return k == NONE ? NONE : blockified(k, style);
+    }
+
+    /**
+     * 算出値の {@code display} の箱の種類（M7-2b。以前は字句の 1 語だけを見て、{@code block flex} などの複数語の値を
+     * ブロックにしていた）。ruby・math・grid-lanes・{@code -webkit-box} の内側は持たないのでブロック（インライン水準ならインライン）、
+     * {@code inline list-item} はブロックのリスト項目として扱う。
+     */
+    static BoxKind of(CssDisplay d) {
+        boolean inline = d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.INLINE;
+        return switch (d.outer()) {
+            case NONE -> NONE;
+            case CONTENTS -> CONTENTS;
+            default -> switch (d.inner()) {
+                case FLEX -> inline ? INLINE_FLEX : FLEX;
+                case GRID -> inline ? INLINE_GRID : GRID;
+                case TABLE -> inline ? INLINE_TABLE : TABLE;
+                case FLOW_ROOT -> inline && !d.listItem() ? INLINE_BLOCK : BLOCK;
+                case FLOW, RUBY, MATH -> inline && !d.listItem() ? INLINE : BLOCK;
+                case TABLE_ROW_GROUP, TABLE_HEADER_GROUP, TABLE_FOOTER_GROUP -> TABLE_ROW_GROUP;
+                case TABLE_ROW -> TABLE_ROW;
+                case TABLE_CELL -> TABLE_CELL;
+                case TABLE_CAPTION -> TABLE_CAPTION;
+                case TABLE_COLUMN, TABLE_COLUMN_GROUP -> TABLE_COLUMN;
+                default -> BLOCK;
+            };
+        };
     }
 
     /**

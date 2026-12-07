@@ -138,6 +138,8 @@ final class ColorSpaces {
                 return multiply(LIN_SRGB_TO_XYZ, v);
             case DISPLAY_P3:
                 return multiply(LIN_P3_TO_XYZ, new double[]{srgbToLinear(v[0]), srgbToLinear(v[1]), srgbToLinear(v[2])});
+            case DISPLAY_P3_LINEAR:
+                return multiply(LIN_P3_TO_XYZ, v);
             case A98_RGB:
                 return multiply(LIN_A98_TO_XYZ, new double[]{a98ToLinear(v[0]), a98ToLinear(v[1]), a98ToLinear(v[2])});
             case PROPHOTO_RGB:
@@ -183,6 +185,8 @@ final class ColorSpaces {
                 double[] l = multiply(XYZ_TO_LIN_P3, xyz);
                 return new double[]{linearToSrgb(l[0]), linearToSrgb(l[1]), linearToSrgb(l[2])};
             }
+            case DISPLAY_P3_LINEAR:
+                return multiply(XYZ_TO_LIN_P3, xyz);
             case A98_RGB: {
                 double[] l = multiply(XYZ_TO_LIN_A98, xyz);
                 return new double[]{linearToA98(l[0]), linearToA98(l[1]), linearToA98(l[2])};

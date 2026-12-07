@@ -83,6 +83,15 @@ class StyleTypedParityTest {
                             assertEquals(expected, (int) actual, where);
                         } else if (f.getType() == String.class) {
                             assertEquals(declared, actual, where); // 文字列のまま持つ値は宣言が無ければ null
+                        } else if (!f.getType().isEnum()) {
+                            // 型付きの値（CssDisplay など。M7-2b）は宣言の字句を parse したもの。宣言が無ければ null
+                            Object expected;
+                            try {
+                                expected = declared == null ? null : f.getType().getMethod("parse", String.class).invoke(null, declared);
+                            } catch (ReflectiveOperationException e) {
+                                throw new AssertionError(where, e);
+                            }
+                            assertEquals(expected, actual, where);
                         } else {
                             @SuppressWarnings({"unchecked", "rawtypes"})
                             Class enumCls = (Class) f.getType();

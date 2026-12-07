@@ -32,8 +32,7 @@ final class MarkerBoxes {
 
     /** {@code display} が {@code list-item} を含むか（マーカーを持つ箱）。 */
     static boolean listItem(Style st) {
-        String d = st.box.display;
-        return d != null && d.contains("list-item");
+        return st.box.display != null && st.box.display.listItem();
     }
 
     /** マーカーを流れの中（{@code list-style-position: inside}）に置くか。 */

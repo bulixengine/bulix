@@ -56,7 +56,7 @@ class ValueGrammarTest {
         ok("<custom-ident except span>", "foo");
         ng("<custom-ident except span>", "span", "SPAN", "inherit", "default", "revert-rule", "1a");
         ok("<color>", "red", "#0f0", "rgb(0 0 0 / 50%)", "currentcolor", "transparent", "rgb(from currentcolor r g b)");
-        ng("<color>", "notacolor", "#12345", "rgb(1,2)");
+        ng("<color>", "notacolor", "#12345", "rgb(1,2)", "\\20 red", "red\\20");
         ok("<line-names>", "[]", "[a b]");
         ng("<line-names>", "[span]", "[auto]", "[1]");
     }
@@ -98,7 +98,7 @@ class ValueGrammarTest {
             {"background-image", "linear-gradient(red 1deg, blue)"}, {"flex", "1 10px 2"}, {"align-items", "space-between"},
             {"font-family", "serif sans-serif"}, {"font-variant", "small-caps all-small-caps"}, {"box-shadow", "1px 2px -3px red"},
             {"outline-color", "invert"}, {"z-index", "1.5"}, {"opacity", "red"}, {"display", "block block"},
-            {"color", "notacolor"},
+            {"color", "notacolor"}, {"color", "\\0020yellow"}, {"background", "\\0020red"},
         };
         for (String[] d : dropped) assertFalse(CompiledDeclarations.accepts(d[0], d[1]), d[0] + ": " + d[1]);
     }

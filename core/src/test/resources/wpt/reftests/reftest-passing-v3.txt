@@ -1118,6 +1118,7 @@ css/CSS2/lists/counter-reset-not-generated-001.xht
 css/CSS2/lists/counter-reset-visibility-001.xht
 css/CSS2/lists/increment-counter-001.xht
 css/CSS2/lists/list-style-019.xht
+css/CSS2/lists/list-style-020.xht
 css/CSS2/lists/list-style-021.xht
 css/CSS2/lists/list-style-applies-to-001.xht
 css/CSS2/lists/list-style-applies-to-002.xht
@@ -2627,6 +2628,7 @@ css/CSS2/syntax/core-syntax-007.xht
 css/CSS2/syntax/core-syntax-008.xht
 css/CSS2/syntax/core-syntax-009.xht
 css/CSS2/syntax/counters-001.xht
+css/CSS2/syntax/counters-002.xht
 css/CSS2/syntax/declaration-001.xht
 css/CSS2/syntax/declaration-002.xht
 css/CSS2/syntax/declaration-003.xht
@@ -3631,6 +3633,12 @@ css/css-color/display-p3-003.html
 css/css-color/display-p3-004.html
 css/css-color/display-p3-005.html
 css/css-color/display-p3-006.html
+css/css-color/display-p3-linear-001.html
+css/css-color/display-p3-linear-002.html
+css/css-color/display-p3-linear-003.html
+css/css-color/display-p3-linear-004.html
+css/css-color/display-p3-linear-005.html
+css/css-color/display-p3-linear-006.html
 css/css-color/filters-under-will-change-opacity.html
 css/css-color/hex-001.html
 css/css-color/hex-002.html
@@ -4171,7 +4179,6 @@ css/css-display/display-contents-text-only-001.html
 css/css-display/display-contents-tr-001.html
 css/css-display/display-flow-root-001.html
 css/css-display/display-flow-root-002.html
-css/css-display/display-flow-root-dynamic.html
 css/css-display/display-none-inline-img.html
 css/css-display/display-on-svg-text-content-element.html
 css/css-display/run-in/counter-increment-applies-to-011.xht
@@ -5581,10 +5588,6 @@ css/css-grid/grid-items/percentage-size-subitems-001.html
 css/css-grid/grid-items/percentage-size-subitems-002.html
 css/css-grid/grid-items/replaced-element-002.html
 css/css-grid/grid-items/table-with-infinite-max-intrinsic-width.html
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/alignment/column-subgrid-alignment-in-subgridded-axis-001.html
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002e.html
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-auto-fill-005.html
-css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-auto-fill-004.html
 css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-018.html
 css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-004.html
 css/css-grid/grid-model/column-property-should-not-apply-on-grid-container-001.html
@@ -5773,6 +5776,7 @@ css/css-images/gradient-content-box.html
 css/css-images/gradient-move-stops.html
 css/css-images/gradient-nan-crash.html
 css/css-images/gradient/color-scheme-dependent-color-stops.html
+css/css-images/gradient/display-p3-linear-gradient.html
 css/css-images/gradient/gradient-analogous-missing-components-001.html
 css/css-images/gradient/gradient-analogous-missing-components-003.html
 css/css-images/gradient/gradient-eval-001.html
@@ -6021,6 +6025,7 @@ css/css-lists/content-property/marker-text-matches-circle.html
 css/css-lists/content-property/marker-text-matches-disc.html
 css/css-lists/content-property/marker-text-matches-square.html
 css/css-lists/counter-increment-inside-display-contents.html
+css/css-lists/counter-invalid.htm
 css/css-lists/counter-list-item-3.html
 css/css-lists/counter-reset-increment-set-display-none.html
 css/css-lists/counter-reset-inside-display-contents.html

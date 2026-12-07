@@ -119,7 +119,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             if (a != null) return a;
         }
         String value = style.cssomProperty(name);
-        if (value != null && !value.isEmpty()) return value;
+        if (value != null && !value.isEmpty()) return com.nishiyu.enderframelib.core.css.CalcSimplifier.computed(name, value);
         PropertyRegistry.Property p = name.startsWith("--") ? null : PropertyRegistry.get(name);
         if (p == null || p.isShorthand() || p.initial() == null) return value != null ? value : "";
         // 誰も指定していないロングハンドは初期値（継承するものは祖先の値が型つきの群で共有されて届く）。色は算出値の表記にそろえる
@@ -228,7 +228,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     private static String rgb(int argb) {
         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
         if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
-        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + com.nishiyu.enderframelib.core.css.CssNumbers.trimmed4(a / 255.0) + ")";
+        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + com.nishiyu.enderframelib.core.css.CssNumbers.alpha8(a) + ")";
     }
 
     /** ミリ秒を CSS の秒の表記へ（300 → {@code 0.3s}）。 */

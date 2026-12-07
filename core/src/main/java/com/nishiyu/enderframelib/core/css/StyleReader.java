@@ -59,6 +59,25 @@ final class StyleReader {
         return ColorParser.parseColor(t);
     }
 
+    /**
+     * 色 {@code id} の算出値を {@code rgb()} で書けないとき（{@link CssColor}）、群の表 {@code spaces}（大きさ {@code size}、
+     * まだ無ければ null）の {@code at} に置いて返す。宣言が無ければ {@code inherited}（継承する群の親の値、ほかは null）。どの色も
+     * 以前の書き方なら表を作らない（M7-2b）。
+     */
+    static CssColor[] colorSpace(CssColor[] spaces, int size, int at, Source cs, int id, CssColor inherited) {
+        CssColor c = isDeclared(cs, id) ? CssColor.of(cs.get(id)) : inherited;
+        if (c == null) return spaces;
+        CssColor[] out = spaces != null ? spaces : new CssColor[size];
+        out[at] = c;
+        return out;
+    }
+
+    /** 型付きの値（{@code parse} で字句を 1 回だけ解く）。宣言が無い・解けないなら null。 */
+    static <T> T typed(Source cs, int id, java.util.function.Function<String, T> parse) {
+        String t = cs != null ? cs.get(id) : null;
+        return t != null ? parse.apply(t) : null;
+    }
+
     /** 文字列のまま持つ値。宣言が無ければ null（旧 {@code ComputedStyle#get} と同じ。呼び出し側が既定値を決める）。 */
     static String text(Source cs, int id) {
         return cs != null ? cs.get(id) : null;

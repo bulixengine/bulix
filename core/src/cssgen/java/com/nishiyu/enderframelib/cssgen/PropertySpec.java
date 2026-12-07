@@ -48,7 +48,8 @@ final class PropertySpec {
     }
 
     /** 群の中での持ち方。{@link #AUTO} は値の型から決める（長さ・数・色・キーワード・文字列）。 */
-    enum Storage { AUTO, TEXT, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
+    /** 算出値の持ち方。{@code VALUE} は {@link #valueType} の不変の値（字句を 1 回だけ解く。M7-2b）。 */
+    enum Storage { AUTO, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
     /** 公開 API の関数 1 つ（引数の並びと、{@code Declaration} へ渡す値の式）。 */
     record ApiFn(String params, String valueExpr, boolean sides) {}
@@ -72,6 +73,8 @@ final class PropertySpec {
     Group layoutGroup;
     Api api;
     Storage storage = Storage.AUTO;
+    /** {@link Storage#VALUE} の型（{@code core.css.model} の単純名。{@code static parse(String)}・{@code cssText()} を持つ）。 */
+    String valueType;
     /** 算出で長さとして解かない（文字列・名前・URL を持つ）。 */
     boolean opaque;
     /** 描画だけのプロパティだが、レイアウトが読む（レイアウトに効く群に置く）。 */
@@ -152,6 +155,13 @@ final class PropertySpec {
     PropertySpec apiKeywords(String enumName, String... values) {
         apiEnum = enumName;
         apiKeywords = List.of(values);
+        return this;
+    }
+
+    /** 算出値を型 {@code type}（{@code core.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。 */
+    PropertySpec typed(String type) {
+        storage = Storage.VALUE;
+        valueType = type;
         return this;
     }
 

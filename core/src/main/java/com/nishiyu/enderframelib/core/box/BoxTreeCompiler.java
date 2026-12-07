@@ -541,8 +541,7 @@ public final class BoxTreeCompiler {
     }
 
     private static boolean listItem(Style st) {
-        String d = st.box.display;
-        return d != null && d.contains("list-item");
+        return st.box.display != null && st.box.display.listItem();
     }
 
     /** 子の並び。前回の並びのチャンクのうち、DOM の並びが同じで触れられていないものは参照のまま使う。 */
