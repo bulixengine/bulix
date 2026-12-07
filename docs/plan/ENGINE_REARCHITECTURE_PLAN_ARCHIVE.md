@@ -23,6 +23,7 @@
 | 進行中の Phase（M3d・M3e・M6f ⑩）の済んだ段の記録と、本編 §4 の 2 つの行の過去の記録（2026-12-04 に移した） | 本ファイルの「付録 7.4」 | 本編 §3.5a・§3.5b・§3.8・§4 |
 | 2026-11-26 の軌道修正の前の計画書の全文（M1 の段の記録・M2a の設計とスパイクの実測・M2b-0〜M2b-5 と M2c ①〜④-3 前半の作業記録・P1 の計測の詳細。コードの注釈の「計画書 §3.3 C」「§3.4.x」はここ） | [`archive/07_plan_m0_to_m2c_before_course_correction.md`](archive/07_plan_m0_to_m2c_before_course_correction.md) | 計画書の旧 §1〜§6 |
 | 旧経路の性能の記録（2026-10〜11-17 の JUnit の基準値・R0〜R9 と Phase 4〜5 の前後・近道の前後・2026-11-17 の Chrome との比。2026-12-06 に `docs/BENCHMARK.md` から移した） | [`archive/08_benchmark_old_path.md`](archive/08_benchmark_old_path.md) | 旧 `BENCHMARK.md` の §1〜§5・§6 の後半・2026-11-17 の節 |
+| 2026-12-07 の抜本再編成（M3g 完了後・拡張性刷新）より前の計画書の全文（決定 A〜CP、M3e・M3f・M3g・M6b〜M6j の作業記録、§4.1 の旧内訳） | [`archive/09_plan_v3_through_m3g.md`](archive/09_plan_v3_through_m3g.md) | 2026-12-07 時点の本編 §0〜§6 |
 
 ---
 
@@ -603,6 +604,7 @@
 | **M3g-10（2026-12-07）: GPU は主の描画先が前の絵を持つので、CPU の形（段を画面の大きさの画素に保つ）を写すと保たない方より遅く重くなる。保つのは層の画素だけにし、値打ちは下の描き直しを数えずに決める。** ①簿記（範囲・並び・重ね方）は描画器に依らず、画素の置き場だけを口（`LayerStore`）で分けると CPU と GPU で共有できた ②段を画面の大きさのテクスチャに持つ形は `animation_test` で 163 MB・GPU の時間 0.34 → 0.55 ms。層のテクスチャを描く順に写す形（M3g-8 のグループの内側の層と同じ）で 1.5 MB・重い動く層の実時間 −67% ③走査の範囲を外接矩形 1 つで切ると、鋏の塊ごとに切る保たない描き方より遅い（surface_test 0.385 / 0.188 ms） ④CPU で測った値打ちの式の「下の描き直し」は、層が動けば下を描き直す GPU では数えない。数えると安い層を保って遅くなる ⑤遮蔽の間引きは実ページで覆うフレームが 0 / 400 で採らない | 計画書 §3.5d M3g-10・コミットの本文 | `RetainedLayers`・`LayerStore`・`GpuRetainedLayers`・`Layerization#pasted` |
 | **M3g-11（2026-12-07）: 層を毎回作り直す変化（Java の API の変形）で層の画素を使うには、層の同一性でなく中身の値で「同じ層」を決め、層の大きさを自分の変形から切り離す。** ①`will-change` は仕様と Chrome とも重ねの文脈・包含ブロックを作るので、層の理由だけに使うと描く順が Chrome と違う ②作り直した層は実体が違うので、写し方・チャンクの列の `==`・効果・錨の姿勢を除いた命令・値で中身を比べる。位置を比べ忘れると実文書の幅の変更で部分の描き直しが全面と違った（実文書の差分の番人が見つけた）③層の範囲が自分の変形の和を含むと、変形のたびに画素の大きさが変わって作り直す ④WPT の段の全体の点検は段ごとに回し、前の段で落ちた本を次の段に持ち越さない（M3g-10 までに 4 本が落ちていた） | 計画書 §3.5d M3g-11・`WillChangeTest`・`RetainedLayersTest#javaStyleMovesOfWillChangeLayersOnlyComposite` | `WillChange`・`LayerDamage#sameContent`・`SceneLayer#contentBounds` |
 | **M3g の完了ゲート（2026-12-07）: WPT の回帰は一覧を取った版から二分探索で原因のコミットまで辿り、直す前に「本当の回帰か、偽の合格が見えただけか」を分ける。** ①表を引く近道は、ある位置の色がその位置を塗る区間だけで決まる形にする（範囲全体の格子は、同じ色を違う停止点で書いた勾配の丸めをずらす） ②WPT の道具はブラウザと同じ白い地に描く。透明な地に描いて後から白に重ねると、半透明の塗りの重なりの丸めの順が変わり、背景のフィルターの欠落と混合の欠落を隠す ③参照の側の欠陥（捨てられた宣言）を直すと偽の合格が見える。script が要るテストは script を走らせない道具では成り立たない ④作者が書いたかは値の一致でなく出どころで決める（script は UA と同じ値を作者の値として書く） | 計画書 §3.5d「完了ゲートの WPT の回帰」・`GradientRampTest`・`WptReftestRatchetTest#documentsAreDrawnOnTheWhiteCanvas`・`SelectAppearanceTest` | `GradientRamp`・`CascadeState#adjustSelect` |
+| **M3f-8・M7-0（2026-12-07）: 画像の寸法はヘッダだけで決め、画素の復号とは分ける。手書きの「見張る一覧」は足し忘れたものを見張らない。** ①`<img>` の固有寸法はヘッダ（PNG の IHDR・GIF の画面・BMP・JPEG の SOFn）だけで決まるので、data:・ローカルは画素を復号せずに寸法を出し、リモートは届いたら台帳に箱だけ組み直す種別 `REPLACED` を積む（文書の根が要素でないので、根から子を辿り損ねると台帳が空のまま何も起きない）。②画素の復号を非同期にするのはリモートだけ。data:・ローカルまで非同期にすると最初のフレームが決まらず、参照の画像・ゴールデンが揺れる ③番人の一覧は「見張る側」でなく「例外の側」を手で持つ（新しいクラスは自動で見張られ、古い例外は落ちる）。正規表現の `(?i)` は綴りの一部（conversion・Memory）に当たるので語頭に限る | 本 Phase の作業 | `AsyncImageDecodeTest`・`ImageHeaderTest`・`ArchitectureHealthTest#newPathDoesNotReadProcessSwitches`・`#removedTypesStayGone` |
 
 ### 5.B 原文
 
