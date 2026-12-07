@@ -228,10 +228,9 @@ final class CascadeState {
         target.clearForAll();
         StyleTable source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
                 : keyword == CssWideKeyword.REVERT ? revertSource : null;
-        int direction = CssPropertyIndex.DIRECTION;
         if (source != null) {
             for (int id = 0; id < source.values.length; id++) {
-                if (id != direction && source.values[id] != null) target.put(id, source.values[id]);
+                if (source.values[id] != null && PropertyRegistry.resetByAll(id)) target.put(id, source.values[id]);
             }
             if (source.logical != null) {
                 for (int k = 0; k < source.logical.length; k++) {

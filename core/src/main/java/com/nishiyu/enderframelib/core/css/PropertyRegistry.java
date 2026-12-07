@@ -107,6 +107,41 @@ public final class PropertyRegistry {
         return Collections.unmodifiableCollection(PROPERTIES.values());
     }
 
+    /**
+     * 描画の側（{@code MotionCurve}）が補間するチャネル（{@code AnimationSpec.CH_*} のビット。ショートハンドはロングハンドの和）。論理の側
+     * （{@link StyleAnimator}）が補間するプロパティ・未登録の名前は 0。遷移の対象（{@code transition-property}）・{@code @keyframes} の読み分け・
+     * 二重に動かさない線引きがこの 1 つの表（宣言の表の {@code .channel}）を引く（M7-3b。以前は 3 箇所に別々の名前の一覧があった）。
+     */
+    public static int motionChannel(String name) {
+        return name == null ? 0 : motionChannel(name, 0, name.length());
+    }
+
+    /** {@link #motionChannel(String)} の、{@code s} の {@code start} から {@code len} 文字の名前（大文字小文字を区別しない。切り出さない）。 */
+    public static int motionChannel(String s, int start, int len) {
+        String[] names = PropertyRelations.CHANNEL_NAMES;
+        for (int i = 0; i < names.length; i++) {
+            String n = names[i];
+            if (n.length() == len && n.regionMatches(true, 0, s, start, len)) return PropertyRelations.CHANNEL_BITS[i];
+        }
+        return 0;
+    }
+
+    /**
+     * 宣言の組 {@code decls}（{@code @keyframes} の 1 段など）のロングハンド {@code longhand} の値。直に書いていなければ、それを直に含む
+     * ショートハンドを展開した値（{@code background: red} の {@code background-color}）。どちらも無ければ null（M7-3b）。
+     */
+    public static String longhandValue(Map<String, String> decls, String longhand) {
+        String direct = decls.get(longhand);
+        if (direct != null) return direct;
+        for (Map.Entry<String, String> e : decls.entrySet()) {
+            Property p = PROPERTIES.get(e.getKey());
+            if (p == null || !p.isShorthand() || p.expander() == null || !p.longhands().contains(longhand)) continue;
+            String v = p.expander().apply(e.getValue()).get(longhand);
+            if (v != null) return v;
+        }
+        return null;
+    }
+
     /** 継承するプロパティか。未登録のものは継承しない。 */
     public static boolean isInherited(String name) {
         Property p = PROPERTIES.get(name);
@@ -172,9 +207,17 @@ public final class PropertyRegistry {
     public static List<String> allLonghands() {
         List<String> out = new ArrayList<>();
         for (Property p : PROPERTIES.values()) {
-            if (!p.isShorthand() && !"direction".equals(p.name())) out.add(p.name());
+            if (!p.isShorthand() && resetByAll(ComputedStyle.idOf(p.name()))) out.add(p.name());
         }
         return out;
+    }
+
+    /**
+     * {@code all} が書き換えるプロパティか（CSS Cascade 5 §3.2: {@code direction}・{@code unicode-bidi} とカスタムプロパティは除く。
+     * M7-3b。以前は {@code unicode-bidi} を登録しておらず、{@code direction} だけを 3 箇所で個別に除いていた）。
+     */
+    static boolean resetByAll(int id) {
+        return id != CssPropertyIndex.DIRECTION && id != CssPropertyIndex.UNICODE_BIDI;
     }
 
     /** 展開の順（入れ子のショートハンドが先）。{@link Shorthands} が添字の表を組むのに使う。 */

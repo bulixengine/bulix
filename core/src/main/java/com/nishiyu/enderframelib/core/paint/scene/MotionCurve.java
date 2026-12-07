@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
+import com.nishiyu.enderframelib.core.css.PropertyRegistry;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.EasingFunction;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
@@ -447,24 +448,10 @@ public final class MotionCurve {
             int tokLen = i - start;
             if (tokLen == 4 && propSpec.regionMatches(true, start, "none", 0, 4)) return 0;
             if (tokLen == 3 && propSpec.regionMatches(true, start, "all", 0, 3)) return ALL_CHANNELS;
-            mask |= channelOf(propSpec, start, tokLen);
+            mask |= PropertyRegistry.motionChannel(propSpec, start, tokLen); // 宣言の表の .channel（M7-3b）
             while (i < len && (propSpec.charAt(i) == ',' || Character.isWhitespace(propSpec.charAt(i)))) i++;
         }
         return mask;
-    }
-
-    private static int channelOf(String s, int start, int len) {
-        return switch (len) {
-            case 5 -> s.regionMatches(true, start, "color", 0, 5) ? AnimationSpec.CH_COLOR
-                    : (s.regionMatches(true, start, "scale", 0, 5) ? AnimationSpec.CH_TRANSFORM : 0);
-            case 6 -> s.regionMatches(true, start, "rotate", 0, 6) ? AnimationSpec.CH_TRANSFORM : 0;
-            case 7 -> s.regionMatches(true, start, "opacity", 0, 7) ? AnimationSpec.CH_OPACITY : 0;
-            case 9 -> (s.regionMatches(true, start, "transform", 0, 9) || s.regionMatches(true, start, "translate", 0, 9))
-                    ? AnimationSpec.CH_TRANSFORM : 0;
-            case 10 -> s.regionMatches(true, start, "background", 0, 10) ? AnimationSpec.CH_BG_COLOR : 0;
-            case 16 -> s.regionMatches(true, start, "background-color", 0, 16) ? AnimationSpec.CH_BG_COLOR : 0;
-            default -> 0;
-        };
     }
 
     private static float lerp(float a, float b, float t) {

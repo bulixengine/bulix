@@ -4,7 +4,8 @@ import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.CssProperty;
+import com.nishiyu.enderframelib.core.css.PropertyRegistry;
+import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleMotionLog;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
@@ -150,8 +151,7 @@ public final class StyleMotion {
         if (!(source instanceof Keyframes kf)) return false;
         for (KeyframeBlock block : kf.blocks()) {
             for (String p : block.declarations().keySet()) {
-                if (CssProperty.OPACITY.equals(p) || CssProperty.TRANSFORM.equals(p) || CssProperty.TRANSLATE.equals(p)
-                        || "rotate".equals(p) || "scale".equals(p)) return true;
+                if ((PropertyRegistry.motionChannel(p) & (AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM)) != 0) return true;
             }
         }
         return false;

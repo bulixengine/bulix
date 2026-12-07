@@ -77,11 +77,14 @@ public final class RuleSet implements Iterable<StyleRule> {
      */
     public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
 
+    /** {@code @starting-style} の中の規則があるか（前のスタイルの無い要素の遷移の始まりを解き直す。M7-3b）。 */
+    public boolean usesStartingStyle() { return (derived().facts & USES_STARTING) != 0; }
+
     /** {@code text-transform: capitalize} を使うか（語の続きが前の節の文字に依る非局所の依存）。 */
     public boolean usesCapitalize() { return (derived().facts & USES_CAPITALIZE) != 0; }
 
     private static final int DECLARES_CONTAINERS = 1, USES_HAS = 1 << 1, POSITIONAL = 1 << 2, USES_INHERIT = 1 << 3,
-            USES_CQ = 1 << 4, USES_COUNTERS = 1 << 5, USES_CAPITALIZE = 1 << 6;
+            USES_CQ = 1 << 4, USES_COUNTERS = 1 << 5, USES_CAPITALIZE = 1 << 6, USES_STARTING = 1 << 7;
 
     /** 規則から決まる派生の全部（不変）。 */
     private record Derived(RuleIndex index, InvalidationSets invalidation, StyleRule[] interactive, int facts) {}
@@ -100,6 +103,7 @@ public final class RuleSet implements Iterable<StyleRule> {
             if (selector.usesHas()) facts |= USES_HAS;
             if (selector.readsSiblingPosition()) facts |= POSITIONAL;
             if (!rule.containerQueries.isEmpty()) facts |= USES_CQ;
+            if (rule.startingStyle) facts |= USES_STARTING;
             for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue());
         }
         StyleRule[] interactive = new StyleRule[interactiveCount];

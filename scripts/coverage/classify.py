@@ -313,6 +313,7 @@ _p('pointer-events', '外', '', 'I1')
 _p('app-region', '外', '', 'I1', '窓のホストへ渡す掴んで動かす領域')
 _p('will-change', '親', '', 'Y2 Y7', '保つ層の手がかり（重ねの文脈を作る値は作る）')
 _p('user-select', '外', '', 'I3')
+_p('unicode-bidi', '字', '', 'T3', '算出値だけ（M7-3b。`all` は書き換えない）。読み手の並べ替えは行レベルの Bidi（M8）')
 # 論理プロパティ（M7-3a）: 登録したロングハンド。算出値を持たず、算出の前に writing-mode・direction で物理のプロパティへ写す
 _p('inline-size min-inline-size max-inline-size block-size min-block-size max-block-size '
    'contain-intrinsic-inline-size contain-intrinsic-block-size', '糖', '寸', 'B1', '書字方向で幅・高さへ写す（`LogicalProperties`）')
@@ -328,7 +329,7 @@ _p('border-start-start-radius border-start-end-radius border-end-start-radius bo
 
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
 UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite',
-          'background-attachment'}
+          'background-attachment', 'unicode-bidi'}
 # 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
 G3 = set()
 # 余り: 効く先が名前で特別扱いする部品の描画だけ
@@ -379,7 +380,7 @@ UNREG_OVERRIDE = {
     'border-shape': ('描', 'D4 D3', ''), 'word-wrap': ('糖', '', '`overflow-wrap` の旧名'),
     'initial-letter': ('並', 'N6', '頭文字'), 'transform-style': ('親', 'N3', ''), 'backface-visibility': ('親', 'N3', ''),
     'transform-box': ('親', 'Y1 B1', ''), 'perspective-origin': ('親', 'Y1', '補間の表にだけ名前がある'),
-    'color-scheme': ('横', 'D1 V2', 'UA の既定の色を切り替える'), 'unicode-bidi': ('横', 'T3', ''),
+    'color-scheme': ('横', 'D1 V2', 'UA の既定の色を切り替える'),
     'text-combine-upright': ('字', 'T1 L2', '縦中横'), 'line-clamp': ('字', 'L2 B1', ''), 'scrollbar-gutter': ('寸', 'B1 Y6', ''),
     'overflow-block': ('糖', '', '`overflow-x`/`-y` の論理版'), 'overflow-inline': ('糖', '', '`overflow-x`/`-y` の論理版'),
     'scroll-marker-group': ('生', 'G2 I2', ''), 'scroll-target-group': ('生', 'C2', ''), 'scroll-axis-lock': ('外', 'Y6', ''),
@@ -473,11 +474,11 @@ SELECTOR_PARTIAL = {':visited': '履歴を持たないので常に未訪問', ':
 AT_RULES = {
     '@media': ('C3', '素', None, ''), '@container': ('C3 B1', '積', None, '子孫のスタイルが祖先の寸法に依る'),
     '@supports': ('C3', '素', None, '宣言は解析と同じ判定（値の文法・数式の型。M7-2a）'), '@layer': ('C4', '素', None, ''),
-    '@scope': ('C4 C1', '積', None, ''), '@property': ('V4', '素', None, '型付きのカスタムプロパティ'),
+    '@scope': ('C4 C1', '積', None, '`:scope` の詳細度・根からの近さ（M7-3b）'), '@property': ('V4', '素', None, '型付きのカスタムプロパティ'),
     '@font-face': ('T1', '素', None, ''), '@keyframes': ('M1', '素', None, ''), '@counter-style': ('G3', '素', None, ''),
     '@import': ('C4', '合成', None, '読み込み先をホストが渡すときだけ'), '@charset': ('', '合成', '✅', 'UTF-8 だけを読むので宣言は捨てる'),
     '@namespace': ('C1', '素', None, ''), '@page': ('L9', '新部品', None, ''),
-    '@starting-style': ('M1 C2', '積', None, '出現したときの遷移の始点'), '@font-feature-values': ('T1', '素', None, ''),
+    '@starting-style': ('M1 C2', '積', None, '出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。M7-3b）'), '@font-feature-values': ('T1', '素', None, ''),
     '@font-palette-values': ('T1 D6', '積', None, ''), '@view-transition': ('M1 Y1 D7', '積', None, ''),
 }
 AT_RULES_EXTRA = {'@position-try': ('L6', '素', '✅', 'MDN の標準に無い（Anchor Positioning）')}
@@ -571,7 +572,7 @@ _e('textarea', '原子', '✅', 'D1 D3 D6 Y6 I3 L8', '余り: 同上と、中身
 _e('button', '原子', '✅', 'D1 D3 D6 L8', '余り: 置換要素の一覧・描画の種類 `BUTTON`。ブラウザでは中身を普通に組む箱')
 _e('progress meter', '原子', '✅', 'D1 D4 L8', '余り: 描画（`BoxItemPainter`）・内在の寸法（`ReplacedFlow.isGauge`）')
 _e('iframe', '原子', '部分', 'N5 L8', '既定の寸法（300×150）の箱だけで、中の文書を組まない')
-_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '`unicode-bidi` が無いので隔離・上書きが効かない')
+_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '`unicode-bidi` の算出値は UA どおりだが、隔離・上書きの並べ替えは行レベルの Bidi（M8）まで効かない')
 _e('picture', '未分類', '部分', 'D7 L8', '中の `img` は描くが `source` から候補を選ばない。既定がブロックの推測')
 _e('noscript', '未分類', '部分', 'G1', '中身を出すのは正しいが、既定がブロックの推測')
 _e('embed object', '未分類', '✖', 'N5', '外部の中身を埋め込まない')

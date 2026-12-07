@@ -167,35 +167,36 @@ public final class CssParser {
          * @param parents    入れ子の親の規則のセレクタ（{@code &} の指す先）。最上位は null
          * @param scopeRoot  外側の {@code @scope (<根>)} の根のセレクタ（{@code :scope} の指す先）。無ければ null
          * @param scopeLimit {@code @scope (...) to (<下限>)} の下限（根の直下の規則の主語から外す対象）。無ければ null
+         * @param starting   {@code @starting-style} の中か（M7-3b）
          */
         private record Scope(List<String> layer, List<String> media, List<ContainerQuery> containers,
                              List<Selector> parents, String scopeRoot, List<Selector> rootSelectors,
-                             List<Selector> scopeLimit) {
+                             List<Selector> scopeLimit, boolean starting) {
 
             static Scope root() {
-                return new Scope(List.of(), List.of(), List.of(), null, null, null, null);
+                return new Scope(List.of(), List.of(), List.of(), null, null, null, null, false);
             }
 
             Scope inLayer(List<String> path) {
-                return new Scope(path, media, containers, parents, scopeRoot, rootSelectors, scopeLimit);
+                return new Scope(path, media, containers, parents, scopeRoot, rootSelectors, scopeLimit, starting);
             }
 
             Scope withMedia(String condition) {
                 List<String> next = new ArrayList<>(media);
                 next.add(condition);
-                return new Scope(layer, List.copyOf(next), containers, parents, scopeRoot, rootSelectors, scopeLimit);
+                return new Scope(layer, List.copyOf(next), containers, parents, scopeRoot, rootSelectors, scopeLimit, starting);
             }
 
             Scope withContainer(ContainerQuery query) {
                 List<ContainerQuery> next = new ArrayList<>(containers);
                 next.add(query);
-                return new Scope(layer, media, List.copyOf(next), parents, scopeRoot, rootSelectors, scopeLimit);
+                return new Scope(layer, media, List.copyOf(next), parents, scopeRoot, rootSelectors, scopeLimit, starting);
             }
 
             /** 入れ子の規則の中。{@code &} は親の規則になるので、根からの下限はこの規則の親がすでに持っている。 */
             Scope nestedIn(List<Selector> selectors) {
                 return new Scope(layer, media, containers, selectors, scopeRoot, rootSelectors,
-                        selectors == rootSelectors ? scopeLimit : null);
+                        selectors == rootSelectors ? scopeLimit : null, starting);
             }
 
             /** {@code @scope} の直下（{@code &} が根そのもの）か。 */
@@ -204,7 +205,11 @@ public final class CssParser {
             }
 
             Scope inScope(String root, List<Selector> rootSelectors, List<Selector> limit) {
-                return new Scope(layer, media, containers, rootSelectors, root, rootSelectors, limit);
+                return new Scope(layer, media, containers, rootSelectors, root, rootSelectors, limit, starting);
+            }
+
+            Scope inStartingStyle() {
+                return new Scope(layer, media, containers, parents, scopeRoot, rootSelectors, scopeLimit, true);
             }
         }
 
@@ -388,6 +393,12 @@ public final class CssParser {
                     }
                 }
                 case "scope" -> handleScope(rule, ctx, scope, depth);
+                case "starting-style" -> {
+                    // 中の規則は前のスタイルの無い要素の遷移の始まりにだけ掛かる（CSS Transitions 2 §3.2。M7-3b）
+                    if (rule.hasBlock()) {
+                        parseConditionalBody(rule.block(), ctx, scope.inStartingStyle(), depth + 1);
+                    }
+                }
                 case "keyframes", "-webkit-keyframes" -> collectKeyframes(rule, ctx.sheet());
                 case "property" -> registerProperty(rule, ctx.sheet());
                 case "counter-style" -> collectCounterStyle(rule, ctx.sheet());
@@ -405,9 +416,10 @@ public final class CssParser {
 
         /**
          * {@code @scope (<根>) [to (<下限>)] { ... }}。中のセレクタは根の子孫だけに当たり（詳細度は 0）、
-         * 下限の要素とその子孫は主語から外れる。{@code :scope} は根を指し、規則の外に書いた宣言は根に当たる。
-         * LIMITATION: 根を省く形（{@code <style>} の親が根）・近さ（scoping proximity）によるカスケード順・
-         * {@code :scope} の詳細度（常に 0 として扱う）は未対応。
+         * 下限の要素とその子孫は主語から外れる。{@code :scope} は根を指し（詳細度は擬似クラス 1 つ）、{@code &} は根を指す
+         * {@code :where(:scope)}（詳細度 0）、規則の外に書いた宣言は根に当たる。規則は根のセレクタを持ち、カスケードは詳細度の後・
+         * 出現順の前に根からの近さで比べる（{@link StyleResolver}。CSS Cascade 6 §2.5・§6.6。M7-3b）。
+         * LIMITATION: 根を省く形（{@code <style>} の親が根）は未対応。近さは主語から最も近い根で数え、下限が間に挟まる根も数える。
          */
         private static void handleScope(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             if (!rule.hasBlock()) return;
@@ -471,10 +483,16 @@ public final class CssParser {
             return -1;
         }
 
-        /** {@code :scope}（{@code @scope} の中）を根のセレクタ（詳細度 0）へ置き換える。 */
+        /**
+         * {@code :scope}（{@code @scope} の中）を根のセレクタへ置き換える。{@code :scope} の詳細度は擬似クラス 1 つ（CSS Cascade 6 §2.5.2）
+         * なので、詳細度 0 の根に、常に当たって詳細度 (0,1,0) の {@link #SCOPE_SPECIFICITY} を足す（{@code :where()} の中なら 0 のまま）。
+         */
         private static String replaceScopeKeyword(String selector, String rootText) {
-            return SCOPE_KEYWORD.matcher(selector).replaceAll(java.util.regex.Matcher.quoteReplacement(":where(" + rootText + ")"));
+            return SCOPE_KEYWORD.matcher(selector).replaceAll(java.util.regex.Matcher.quoteReplacement(":where(" + rootText + ")" + SCOPE_SPECIFICITY));
         }
+
+        /** {@code :is()} は引数の最も高い詳細度を持つ: {@code *} で常に当たり、当たらない {@code :not(*):root} で (0,1,0)。 */
+        private static final String SCOPE_SPECIFICITY = ":is(*, :not(*):root)";
 
         private static final java.util.regex.Pattern SCOPE_KEYWORD = java.util.regex.Pattern.compile(":scope(?![\\w-])");
 
@@ -681,7 +699,7 @@ public final class CssParser {
                 boolean scoped = false;
                 if (scope.scopeRoot() != null && SCOPE_KEYWORD.matcher(text).find()) {
                     // @scope の直下では :scope は & と同じ（根そのもの）。さらに入れ子の中では根のセレクタを直接書く
-                    text = scope.atScopeRoot() ? SCOPE_KEYWORD.matcher(text).replaceAll("&")
+                    text = scope.atScopeRoot() ? SCOPE_KEYWORD.matcher(text).replaceAll(java.util.regex.Matcher.quoteReplacement("&" + SCOPE_SPECIFICITY))
                             : replaceScopeKeyword(text, scope.scopeRoot());
                     scoped = !scope.atScopeRoot();
                 }
@@ -737,6 +755,8 @@ public final class CssParser {
             rule.layer = scope.layer();
             rule.mediaQueries = scope.media();
             rule.containerQueries = scope.containers();
+            rule.scopeRoot = scope.rootSelectors() != null ? scope.rootSelectors().getFirst() : null;
+            rule.startingStyle = scope.starting();
             rules.add(rule);
         }
     }

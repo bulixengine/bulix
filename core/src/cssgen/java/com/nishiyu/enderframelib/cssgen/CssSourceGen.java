@@ -70,6 +70,9 @@ public final class CssSourceGen {
             if (p.engineEnum != null && p.apiEnum != null) bad.add(p.name + ": エンジンの列挙と公開の列挙を両方持つ");
             if (p.engineEnum != null && p.animatable) bad.add(p.name + ": キーワードだけのプロパティは補間しない");
             if (p.syntax == null) bad.add(p.name + ": 値の文法（.syntax）が無い（解析のときに値を確かめられない）");
+            if (p.channel != null && (!p.animatable || p.isShorthand() || p.logicalRange)) {
+                bad.add(p.name + ": 描画のチャネルは補間する物理のロングハンドだけが持つ");
+            }
         }
         boolean inLogical = false;
         for (PropertySpec p : specs) {

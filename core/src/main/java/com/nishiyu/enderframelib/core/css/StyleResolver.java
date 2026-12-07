@@ -29,7 +29,13 @@ public class StyleResolver {
     public static StyleTable resolveDeclarations(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, Style.ofMap(inheritedStyle), sheet, stateLookup); }
 
     /** 要素 {@code node} に掛かる規則と style 属性の組（照合。{@link #cascade} の入力。M3f-4）。 */
-    public static MatchedRules matchElement(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup); }
+    public static MatchedRules matchElement(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup, false); }
+
+    /**
+     * {@link #matchElement} に {@code @starting-style} の規則を加えた照合（前のスタイルの無い要素の遷移の始まり。CSS Transitions 2 §3.2。
+     * M7-3b）。
+     */
+    public static MatchedRules matchStartingStyle(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup, true); }
 
     /** 照合の結果 {@code matched} を親 {@code parent} のもとで重ねた、要素 {@code node} の宣言の表（カスケード。M3f-4）。 */
     public static StyleTable cascadeElement(MatchedRules matched, HtmlNode node, Style parent, StyleSheet sheet) { return cascade(matched, node, null, parent, sheet); }
@@ -169,14 +175,14 @@ public class StyleResolver {
     private static StyleTable resolveDeclarations(HtmlNode node, PseudoType pseudo,
                                                            Style inheritedStyle, StyleSheet sheet,
                                                            StateLookup stateLookup) {
-        return cascade(match(node, pseudo, sheet, stateLookup), node, pseudo, inheritedStyle, sheet);
+        return cascade(match(node, pseudo, sheet, stateLookup, false), node, pseudo, inheritedStyle, sheet);
     }
 
     /**
      * 照合: 要素（{@code pseudo} が null でなければその疑似要素）に掛かる規則を、候補の並び（カスケード順。弱い順）のまま集め、style 属性の
      * 宣言の組を添える（M3f-4 でカスケードから分けた。結果は {@link #cascade} の入力の全部）。
      */
-    static MatchedRules match(HtmlNode node, PseudoType pseudo, StyleSheet sheet, StateLookup stateLookup) {
+    static MatchedRules match(HtmlNode node, PseudoType pseudo, StyleSheet sheet, StateLookup stateLookup, boolean starting) {
         StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
         List<StyleRule> candidates = sheet != null && node != null && node.nodeType != NodeType.TEXT ? sheet.index().candidates(node) : List.of();
 
@@ -210,15 +216,20 @@ public class StyleResolver {
                 && (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag) || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isSelect(node.tag)) || trackRevert;
         StyleRule[] matched = null;
         int count = 0;
+        boolean scoped = false;
         if (sheet != null && node != null) {
             for (int i = 0, n = candidates.size(); i < n; i++) {
                 StyleRule rule = candidates.get(i);
+                if (rule.startingStyle && !starting) continue;
                 if (!targets(rule, pseudo) || !rule.matches(node, lookup) || !isConditionMet(rule, node, pseudo, lookup)) continue;
                 if (matched == null) matched = new StyleRule[n - i]; // 残りの候補の数が上限（写し直さない）
                 matched[count++] = rule;
                 trackOrigins |= rule.compiled().mentionsRevert;
+                scoped |= rule.scopeRoot != null;
             }
         }
+        // @scope の規則は、詳細度が同じなら根からの近さで並べ直す（要素ごとに決まる。M7-3b）
+        if (scoped) ScopeProximity.order(matched, count, node, lookup);
         return new MatchedRules(matched, count, inlineNormal, inlineImportant,
                 inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, trackOrigins, overlaid);
     }
