@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test;
  * <p>不変の定数（{@code static final} の基本型・文字列・{@code List.of} など・空配列・配列リテラルの定数表）のほかは、型で安全な欄
  * （{@code volatile}・{@code ThreadLocal}・{@code Concurrent*}・{@code Atomic*}・{@code LongAdder}・{@code CopyOnWrite*}・{@code synchronized*}）も含めて
  * 全件を {@code static-state-classification.txt} に「誰のための状態か」の分類と理由つきで載せる。載っていない欄が増えたら失敗、載っているのに
- * 無くなった欄があっても失敗（表を現状に保つ）。表の行数は {@link #MAX_CLASSIFIED} を超えず、減ったら下げる（減らす向きだけ）。</p>
+ * 無くなった欄があっても失敗（表を現状に保つ）。不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数は {@link #MAX_MUTABLE_CLASSIFIED} を
+ * 超えない（M7-0・決定 CY: 不変の表は可変の状態でないので数えない。上限以下なら通し、減っても上限を下げることは求めない）。</p>
  *
  * <p>分類（M6 の「グローバルな可変の static 0」はこの表で判定する）:</p>
  * <ul>
@@ -40,8 +41,11 @@ import org.junit.jupiter.api.Test;
  */
 class StaticStateRatchetTest {
 
-    /** 表の行数の上限（M4-2b の実測。減ったら下げる。増やすなら、本当にプロセス共有の状態が要るかを先に考える）。 */
-    static final int MAX_CLASSIFIED = 105;
+    /**
+     * 不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数の上限（M7-0 の実測 63。以前は不変の表を含む全 105 行を厳密に一致させていた）。
+     * 増やすなら、本当にプロセス共有の状態が要るか（ビュー〔EngineView〕・描画器・文脈〔EngineContext〕の欄にできないか）を先に考える。
+     */
+    static final int MAX_MUTABLE_CLASSIFIED = 63;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");
@@ -91,11 +95,10 @@ class StaticStateRatchetTest {
     }
 
     @Test
-    void classifiedStaticFieldsOnlyShrink() throws IOException {
-        int n = readTable().size();
-        assertTrue(n <= MAX_CLASSIFIED, "可変になりうる static 欄が増えた: " + n + " > " + MAX_CLASSIFIED
+    void mutableClassifiedStaticFieldsStayBounded() throws IOException {
+        long n = readTable().values().stream().filter(v -> !v[0].equals("IMMUTABLE_TABLE")).count();
+        assertTrue(n <= MAX_MUTABLE_CLASSIFIED, "可変になりうる static 欄（不変の表を除く）が増えた: " + n + " > " + MAX_MUTABLE_CLASSIFIED
                 + "（プロセス共有の状態を足す前に、ビュー〔EngineView〕や描画器・文脈〔EngineContext〕の欄にできないかを考える）");
-        assertEquals(MAX_CLASSIFIED, n, "減ったので上限を下げる: " + MAX_CLASSIFIED + " → " + n);
     }
 
     /** 検査器自身の検証: 取りこぼしと取りすぎを防ぐ。 */

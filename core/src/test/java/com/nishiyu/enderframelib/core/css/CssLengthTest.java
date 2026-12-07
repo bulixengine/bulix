@@ -60,7 +60,7 @@ class CssLengthTest {
 
     @Test
     void stylesHoldNoCompiledLengthTablesAndKernelStyleStaysPure() throws Exception {
-        // 数式の評価器は LengthResolver だけ（消した CalcProgram の番人は ArchitectureHealthTest#unwiredAndRemovedTypesStayGone）
+        // 数式の評価器は LengthResolver だけ（消した CalcProgram の番人は ArchitectureHealthTest#removedTypesStayGone）
         java.nio.file.Path main = java.nio.file.Path.of("core/src/main/java/com/nishiyu/enderframelib/core");
         assertFalse(java.nio.file.Files.readString(main.resolve("css/StyleFacts.java")).contains("CompiledLength[]"));
         assertFalse(java.nio.file.Files.readString(main.resolve("css/ComputedStyle.java")).contains("CompiledLength[]"));

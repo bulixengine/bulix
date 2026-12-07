@@ -53,6 +53,20 @@ public final class RatchetSupport {
         }
     }
 
+    /**
+     * 生成物（先頭の注釈に「生成物」と「手で直さない」を書いたファイル。{@code scripts/Gen*.java} が作る）か。M7-0（決定 CY）: 生成物は
+     * 600 行の上限から外す（1,000 行超は数える）。
+     */
+    static boolean isGenerated(Path file) throws IOException {
+        String head;
+        try (java.io.Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            char[] buf = new char[2000];
+            int n = r.read(buf);
+            head = n <= 0 ? "" : new String(buf, 0, n);
+        }
+        return head.contains("生成物") && head.contains("手で直さない");
+    }
+
     static String rel(Path root, Path p) {
         return root.relativize(p).toString().replace('\\', '/');
     }
