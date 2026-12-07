@@ -15,6 +15,7 @@ core/css/model/CssKeywords.java#BY_CSS_NAME | IMMUTABLE_TABLE | 静的初期化�
 core/css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/css/LogicalProperties.java#TARGET | IMMUTABLE_TABLE | 論理プロパティから写りうる物理のプロパティの通し番号（M7-3a）。初期化で作った後は読むだけ
 core/replaced/ReplacedElements.java#SPI | IMMUTABLE_TABLE | SPI が宣言した置換要素。静的初期化で作った後は読むだけ（ホストの登録は文脈の HostServices）
 core/css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/PropertyRegistry.java#SUBPROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ

@@ -46,7 +46,7 @@ final class PropertySpecs {
             "grid-row-gap", "grid-column-gap", "gap", "grid-gap", "grid", "grid-template",
             "flex", "flex-flow", "overflow", "inset",
             "place-content", "place-items", "place-self", "container", "position-try",
-            "contain-intrinsic-size", "contain-intrinsic-inline-size", "contain-intrinsic-block-size",
+            "contain-intrinsic-size",
             "font", "list-style", "outline", "columns", "column-rule",
             "-webkit-appearance",
             "-webkit-background-clip", // background ショートハンドの background-clip: border-box より先に（先に入ったものが勝つ）
@@ -55,12 +55,24 @@ final class PropertySpecs {
             "border-top", "border-right", "border-bottom", "border-left", "border-radius",
             "-webkit-border-image", "border-image", "-webkit-text-stroke",
             "mask", "-webkit-mask", "-webkit-mask-image", "-webkit-mask-position", "-webkit-mask-size", "-webkit-mask-repeat",
-            "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-clip-path", "-webkit-backdrop-filter", "-webkit-app-region"
+            "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-clip-path", "-webkit-backdrop-filter", "-webkit-app-region",
+            // 論理のショートハンドは論理のロングハンドへ分ける（物理へ写すのは算出の前。M7-3a）。border-inline は辺のショートハンドへ
+            "margin-inline", "margin-block", "padding-inline", "padding-block", "inset-inline", "inset-block",
+            "border-inline", "border-block",
+            "border-inline-start", "border-inline-end", "border-block-start", "border-block-end",
+            "border-inline-width", "border-inline-style", "border-inline-color",
+            "border-block-width", "border-block-style", "border-block-color"
     );
+
+    /** 論理の軸（{@code LogicalProperties} の定数の名前）。 */
+    private static final List<String> AXES = List.of("inline", "block");
+    private static final List<String> ENDS = List.of("start", "end");
 
     /** 宣言を組む間だけの表（呼ぶたびに新しく組む）。 */
     private final Map<String, PropertySpec> table = new LinkedHashMap<>();
     private String section = "";
+    /** 論理プロパティの添字の範囲を宣言している（{@link #defineLogical} から後）。 */
+    private boolean logicalRange;
     private Api api;
     private Group layoutGroup;
 
@@ -298,10 +310,6 @@ final class PropertySpecs {
         keyword("content-visibility", "CssKeywords.ContentVisibility", "VISIBLE");
         layout("contain-intrinsic-width", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v").syntax("auto? [ none | <length [0,∞]> ]");
         layout("contain-intrinsic-height", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v").syntax("auto? [ none | <length [0,∞]> ]");
-        shorthand("contain-intrinsic-inline-size", "v -> Map.of(\"contain-intrinsic-width\", v.trim())", "contain-intrinsic-width")
-                .syntax("<'contain-intrinsic-width'>");
-        shorthand("contain-intrinsic-block-size", "v -> Map.of(\"contain-intrinsic-height\", v.trim())", "contain-intrinsic-height")
-                .syntax("<'contain-intrinsic-height'>");
         shorthand("contain-intrinsic-size", "ShorthandExpanders::containIntrinsicSize",
                 "contain-intrinsic-width", "contain-intrinsic-height").syntax("[ auto? [ none | <length [0,∞]> ] ]{1,2}");
 
@@ -442,6 +450,107 @@ final class PropertySpecs {
                 .syntax("[ [ auto | <time [0,∞]> ] || <easing-function> || <time> || [ infinite | <number [0,∞]> ]"
                         + " || [ normal | reverse | alternate | alternate-reverse ] || [ none | forwards | backwards | both ]"
                         + " || [ running | paused ] || [ none | <custom-ident> | <string> ] ]#");
+
+        defineLogical();
+    }
+
+    /**
+     * 論理プロパティ（CSS Logical 1。M7-3a・決定 CS）。物理の対（{@code like}）と同じ値の型・文法・補間・無効化を持ち、算出値は持たない。
+     * カスケードは宣言の順のまま論理の宣言として重ね、算出の前に要素の {@code writing-mode}・{@code direction} で物理へ写す
+     * （{@code LogicalProperties}）。添字は登録の末尾にまとめる（作業表は論理の宣言を別の小さな配列に持つ）。
+     */
+    private void defineLogical() {
+        section("論理プロパティ（CSS Logical 1。算出値を持たず、writing-mode・direction で物理へ写す）", Api.BOX, Group.BOX_GEOM);
+        logicalRange = true;
+        for (String axis : AXES) {
+            String ax = "LogicalProperties." + axis.toUpperCase(java.util.Locale.ROOT);
+            logical(axis + "-size", "width", "LogicalProperties.size(\"%s\", " + ax + ")");
+            logical("min-" + axis + "-size", "min-width", "LogicalProperties.size(\"min-%s\", " + ax + ")");
+            logical("max-" + axis + "-size", "max-width", "LogicalProperties.size(\"max-%s\", " + ax + ")");
+            logical("contain-intrinsic-" + axis + "-size", "contain-intrinsic-width",
+                    "LogicalProperties.size(\"contain-intrinsic-%s\", " + ax + ")");
+        }
+        for (String box : List.of("margin", "padding", "inset")) {
+            String like = box.equals("inset") ? "top" : box + "-top";
+            String template = box.equals("inset") ? "%s" : box + "-%s";
+            for (String axis : AXES) {
+                for (String end : ENDS) logical(box + "-" + axis + "-" + end, like, side(template, axis, end));
+            }
+        }
+        api = Api.BORDER;
+        for (String axis : AXES) {
+            for (String end : ENDS) {
+                for (String part : List.of("width", "style", "color")) {
+                    logical("border-" + axis + "-" + end + "-" + part, "border-top-" + part, side("border-%s-" + part, axis, end));
+                }
+            }
+        }
+        for (String block : ENDS) {
+            for (String inline : ENDS) {
+                logical("border-" + block + "-" + inline + "-radius", "border-top-left-radius",
+                        "LogicalProperties.corner(" + block.equals("end") + ", " + inline.equals("end") + ")");
+            }
+        }
+
+        // ショートハンド: 論理のロングハンドへ分ける
+        api = Api.BOX;
+        for (String box : List.of("margin", "padding", "inset")) {
+            for (String axis : AXES) {
+                String p = box + "-" + axis;
+                shorthand(p, pair(p + "-start", p + "-end"), p + "-start", p + "-end")
+                        .syntax("<'" + p + "-start'>{1,2}")
+                        .apiFn("Value<Length> both", "both").apiFn("Value<Length> start, Value<Length> end", "CssValues.join(start, end)");
+            }
+        }
+        api = Api.BORDER;
+        for (String axis : AXES) {
+            for (String end : ENDS) {
+                String p = "border-" + axis + "-" + end;
+                shorthand(p, "LogicalProperties.borderSide(\"" + p + "\")", p + "-width", p + "-style", p + "-color")
+                        .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
+            }
+            for (String part : List.of("width", "style", "color")) {
+                String p = "border-" + axis + "-" + part;
+                String type = part.equals("width") ? "Value<Length>" : part.equals("style") ? "BorderStyle" : "Value<Color>";
+                PropertySpec s = part.equals("color") ? paintShorthand(p, pair("border-" + axis + "-start-" + part, "border-" + axis + "-end-" + part),
+                        "border-" + axis + "-start-" + part, "border-" + axis + "-end-" + part)
+                        : shorthand(p, pair("border-" + axis + "-start-" + part, "border-" + axis + "-end-" + part),
+                        "border-" + axis + "-start-" + part, "border-" + axis + "-end-" + part);
+                s.syntax("<'border-top-" + part + "'>{1,2}").apiFn(type + " both", "both")
+                        .apiFn(type + " start, " + type + " end", "CssValues.join(start, end)");
+            }
+            String p = "border-" + axis;
+            shorthand(p, "LogicalProperties.both(\"" + p + "-start\", \"" + p + "-end\")", p + "-start", p + "-end")
+                    .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
+        }
+    }
+
+    private static String side(String template, String axis, String end) {
+        return "LogicalProperties.side(\"" + template + "\", LogicalProperties." + (axis + "_" + end).toUpperCase(java.util.Locale.ROOT) + ")";
+    }
+
+    private static String pair(String start, String end) {
+        return "LogicalProperties.pair(\"" + start + "\", \"" + end + "\")";
+    }
+
+    /**
+     * 論理のロングハンド: 物理の {@code like} と同じ値の型・文法・補間・無効化・キーワード・公開 API の関数を持ち、写像 {@code mapping}
+     * （{@code LogicalProperties.Mapping} の式）で物理へ写す。
+     */
+    private void logical(String name, String like, String mapping) {
+        PropertySpec phys = table.get(like);
+        if (phys == null || phys.isShorthand() || phys.logical != null) throw new IllegalStateException(name + ": 物理の対 " + like + " が無い");
+        PropertySpec s = add(name, phys.initial, phys.type, phys.invalidation);
+        s.animatable = phys.animatable;
+        s.engineEnum = phys.engineEnum;
+        s.apiEnum = phys.apiEnum;
+        s.apiKeywords = phys.apiKeywords;
+        s.apiFns.addAll(phys.apiFns);
+        s.storage = phys.storage;
+        s.valueType = phys.valueType;
+        s.opaque = phys.opaque;
+        s.syntax = phys.syntax;
+        s.logical = mapping;
     }
 
     // ---- 宣言の動詞
@@ -459,6 +568,7 @@ final class PropertySpecs {
         s.invalidation = inv;
         s.api = api;
         s.layoutGroup = layoutGroup;
+        s.logicalRange = logicalRange;
         if (table.put(name, s) != null) throw new IllegalStateException("プロパティの二重登録: " + name);
         return s;
     }

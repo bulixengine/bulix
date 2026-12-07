@@ -35,6 +35,7 @@ class StyleGroupCoverageTest {
             if (p.isShorthand() && p.expander() != null) continue; // 展開されて算出スタイルには残らない
             int id = ComputedStyle.idOf(p.name());
             assertNotEquals(-1, id, p.name());
+            if (LogicalProperties.isLogical(id)) continue; // 論理プロパティは算出の前に物理へ写る（M7-3a）
             expected.add(id);
         }
         Set<Integer> seen = new HashSet<>();
@@ -48,6 +49,24 @@ class StyleGroupCoverageTest {
         assertTrue(missing.isEmpty(), "どの群にも属さない: " + missing.stream().map(ComputedStyle.CssPropertyId::name).toList());
         seen.removeAll(expected);
         assertTrue(seen.isEmpty(), "レジストリに無い: " + seen);
+    }
+
+    /** 論理プロパティ（M7-3a）は算出値を持たない: どの群にも欄が無く、登録の末尾（{@code LOGICAL_FIRST} 以降）にまとまる。 */
+    @Test
+    void logicalPropertiesHoldNoComputedValue() throws ReflectiveOperationException {
+        Set<Integer> grouped = new HashSet<>();
+        for (Class<?> g : GROUPS) grouped.addAll(idsOf(g));
+        int logical = 0;
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            int id = ComputedStyle.idOf(p.name());
+            boolean isLogical = p.name().matches(".*-(inline|block)(-start|-end)?(-.*)?|(min-|max-)?(inline|block)-size|border-(start|end)-(start|end)-radius");
+            assertEquals(isLogical, LogicalProperties.isLogical(id), p.name());
+            if (isLogical) {
+                logical++;
+                assertFalse(grouped.contains(id), p.name());
+            }
+        }
+        assertEquals(54, logical, "CSS Logical 1 の論理プロパティ（ロングハンド 36・ショートハンド 18）");
     }
 
     @Test

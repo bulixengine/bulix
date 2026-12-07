@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `6871db0d`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `a81d537e`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -26,8 +26,8 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 256 | 17 | 220 | **51.9%** | 96 | 182 | 204 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 811 | 648 | 0 | 163 | **79.9%** | — | — | — | — | — | — |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 266 | 17 | 210 | **54.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 899 | 736 | 0 | 163 | **81.9%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 11 | 0 | 6 | **64.7%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
@@ -287,9 +287,25 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（195 件）
+### 3.1 登録済みのロングハンド（231 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
+
+#### 糖（36 件、うち効くもの 36 件）
+
+| プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
+|---|---|---|---|---|---|---|---|
+| `inline-size` `min-inline-size` `max-inline-size` `block-size` `min-block-size` `max-block-size` `contain-intrinsic-inline-size` `contain-intrinsic-block-size` | 寸 | B1 | px の矩形 | 素 | LAYOUT | ✅ | 書字方向で幅・高さへ写す（`LogicalProperties`） |
+| `margin-inline-start` `margin-inline-end` `margin-block-start` `margin-block-end` `padding-inline-start` `padding-inline-end` `padding-block-start` `padding-block-end` `inset-inline-start` `inset-inline-end` `inset-block-start` `inset-block-end` | 寸 | B1 | px の矩形 | 素 | LAYOUT | ✅ | 書字方向で辺へ写す（`LogicalProperties`） |
+| `border-inline-start-width` `border-inline-start-style` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-inline-start-color` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-inline-end-width` `border-inline-end-style` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-inline-end-color` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-block-start-width` `border-block-start-style` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-block-start-color` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-block-end-width` `border-block-end-style` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | LAYOUT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-block-end-color` | 描 | S1 S2 B1（B1 D3） | px の矩形・FILL（辺ごと） | 積 | PAINT | ✅ | 書字方向で辺の枠線へ写す（`LogicalProperties`） |
+| `border-start-start-radius` `border-start-end-radius` `border-end-start-radius` `border-end-end-radius` | 描 | S1（D4） | FILL_SHADED（角） | 素 | PAINT | ✅ | 書字方向で角へ写す（`LogicalProperties`） |
 
 #### 描（37 件、うち効くもの 34 件）
 
@@ -425,7 +441,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `contain` | — | S1 B1 L6 G1（B1 L6 Y4 Y7） | px の矩形・CLIP・順序だけ | 積 | LAYOUT | ✅ | 相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る） |
 | `content-visibility` | — | S1 G1（G1 Y4） | px の矩形・CLIP | 積 | LAYOUT | ✅ | 中身を測らない・描かない |
 
-### 3.2 ショートハンド・別名（53 件。段はすべて合成、種類はすべて糖）
+### 3.2 ショートハンド・別名（69 件。段はすべて合成、種類はすべて糖）
 
 | ショートハンド・別名 | 展開先 | 状態 |
 |---|---|---|
@@ -460,8 +476,6 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `font` | `font-style`, `font-variant`, `font-weight`, `font-size`, `line-height`, `font-family` | 一部 ✖ |
 | `-webkit-appearance` | `appearance` | ✅ |
 | `-webkit-text-stroke` | `-webkit-text-stroke-width`, `-webkit-text-stroke-color` | ✅ |
-| `contain-intrinsic-inline-size` | `contain-intrinsic-width` | ✅ |
-| `contain-intrinsic-block-size` | `contain-intrinsic-height` | ✅ |
 | `contain-intrinsic-size` | `contain-intrinsic-width`, `contain-intrinsic-height` | ✅ |
 | `position-try` | `position-try-order`, `position-try-fallbacks` | ✅ |
 | `container` | `container-name`, `container-type` | ✅ |
@@ -482,15 +496,31 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `-webkit-app-region` | `app-region` | ✅ |
 | `transition` | `transition-property`, `transition-duration`, `transition-delay`, `transition-timing-function` | ✅ |
 | `animation` | `animation-name`, `animation-duration`, `animation-delay`, `animation-timing-function`, `animation-iteration-count`, `animation-direction`, `animation-fill-mode`, `animation-play-state` | ✅ |
+| `margin-inline` | `margin-inline-start`, `margin-inline-end` | ✅ |
+| `margin-block` | `margin-block-start`, `margin-block-end` | ✅ |
+| `padding-inline` | `padding-inline-start`, `padding-inline-end` | ✅ |
+| `padding-block` | `padding-block-start`, `padding-block-end` | ✅ |
+| `inset-inline` | `inset-inline-start`, `inset-inline-end` | ✅ |
+| `inset-block` | `inset-block-start`, `inset-block-end` | ✅ |
+| `border-inline-start` | `border-inline-start-width`, `border-inline-start-style`, `border-inline-start-color` | ✅ |
+| `border-inline-end` | `border-inline-end-width`, `border-inline-end-style`, `border-inline-end-color` | ✅ |
+| `border-inline-width` | `border-inline-start-width`, `border-inline-end-width` | ✅ |
+| `border-inline-style` | `border-inline-start-style`, `border-inline-end-style` | ✅ |
+| `border-inline-color` | `border-inline-start-color`, `border-inline-end-color` | ✅ |
+| `border-inline` | `border-inline-start`, `border-inline-end` | ✅ |
+| `border-block-start` | `border-block-start-width`, `border-block-start-style`, `border-block-start-color` | ✅ |
+| `border-block-end` | `border-block-end-width`, `border-block-end-style`, `border-block-end-color` | ✅ |
+| `border-block-width` | `border-block-start-width`, `border-block-end-width` | ✅ |
+| `border-block-style` | `border-block-start-style`, `border-block-end-style` | ✅ |
+| `border-block-color` | `border-block-start-color`, `border-block-end-color` | ✅ |
+| `border-block` | `border-block-start`, `border-block-end` | ✅ |
 
-### 3.3 未登録の標準プロパティ（272 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（220 件、仕様の群ごと）
 
-`PropertyRegistry` に無いもの。論理プロパティは登録せずにカスケードの中で物理プロパティへ写す（`LogicalProperties`）ので、写すものは ✅。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
+`PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
 | 仕様の群 | プロパティ | 状態 | 種類 | 部品 | 段 | 備考 |
 |---|---|---|---|---|---|---|
-| CSS Logical Properties and Values | `block-size` `border-block-color` `border-block-end-color` `border-block-end-style` `border-block-end-width` `border-block-start-color` `border-block-start-style` `border-block-start-width` `border-block-style` `border-block-width` `border-inline-color` `border-inline-end-color` `border-inline-end-style` `border-inline-end-width` `border-inline-start-color` `border-inline-start-style` `border-inline-start-width` `border-inline-style` `border-inline-width` `inline-size` `inset-block` `inset-block-end` `inset-block-start` `inset-inline` `inset-inline-end` `inset-inline-start` `margin-block` `margin-block-end` `margin-block-start` `margin-inline` `margin-inline-end` `margin-inline-start` `max-block-size` `max-inline-size` `min-block-size` `min-inline-size` `padding-block` `padding-block-end` `padding-block-start` `padding-inline` `padding-inline-end` `padding-inline-start` | ✅ | 糖 | — | 合成 | 書字方向で物理プロパティへ写す |
-| CSS Logical Properties and Values | `border-block` `border-block-end` `border-block-start` `border-end-end-radius` `border-end-start-radius` `border-inline` `border-inline-end` `border-inline-start` `border-start-end-radius` `border-start-start-radius` | ✖ | 糖 | — | 合成 | 書字方向で物理プロパティへ写す |
 | Scalable Vector Graphics | `color-interpolation` `cx` `cy` `d` `marker` `marker-end` `marker-mid` `marker-start` `paint-order` `path-length` `r` `rx` `ry` `shape-rendering` `text-rendering` `vector-effect` `x` `y` | ✖ | 描 | S2（D7） | 素 | SVG の描画器の中だけで効く（§3.1 の注） |
 | Scalable Vector Graphics | `fill` `fill-opacity` `fill-rule` `stop-color` `stop-opacity` `stroke` `stroke-dasharray` `stroke-dashoffset` `stroke-linecap` `stroke-linejoin` `stroke-miterlimit` `stroke-opacity` `stroke-width` `text-anchor` | 部分 | 描 | S2（D7） | 素 | SVG の描画器の中だけで効く（§3.1 の注） |
 | CSS Scroll Snap | `scroll-margin` `scroll-margin-block` `scroll-margin-block-end` `scroll-margin-block-start` `scroll-margin-bottom` `scroll-margin-inline` `scroll-margin-inline-end` `scroll-margin-inline-start` `scroll-margin-left` `scroll-margin-right` `scroll-margin-top` `scroll-padding` `scroll-padding-block` `scroll-padding-block-end` `scroll-padding-block-start` `scroll-padding-bottom` `scroll-padding-inline` `scroll-padding-inline-end` `scroll-padding-inline-start` `scroll-padding-left` `scroll-padding-right` `scroll-padding-top` `scroll-snap-align` `scroll-snap-stop` `scroll-snap-type` | ✖ | 飛 | S1 S3 M1 E1（Y6 M1） | 積 | スクロールの止まる位置（子孫が祖先のスクロールに効く） |
@@ -560,7 +590,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（811 件中 648 件）
+### 3.4 キーワード値（899 件中 736 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -730,6 +760,30 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `animation-direction` | 4/4 | 文字列（推定） | — |
 | `animation-fill-mode` | 4/4 | 文字列（推定） | — |
 | `animation-play-state` | 2/2 | 文字列（推定） | — |
+| `inline-size` | 4/4 | 文字列（推定） | — |
+| `min-inline-size` | 4/4 | 文字列（推定） | — |
+| `max-inline-size` | 4/4 | 文字列（推定） | — |
+| `contain-intrinsic-inline-size` | 2/2 | 文字列（推定） | — |
+| `block-size` | 4/4 | 文字列（推定） | — |
+| `min-block-size` | 4/4 | 文字列（推定） | — |
+| `max-block-size` | 4/4 | 文字列（推定） | — |
+| `contain-intrinsic-block-size` | 2/2 | 文字列（推定） | — |
+| `margin-inline-start` | 1/1 | 文字列（推定） | — |
+| `margin-inline-end` | 1/1 | 文字列（推定） | — |
+| `margin-block-start` | 1/1 | 文字列（推定） | — |
+| `margin-block-end` | 1/1 | 文字列（推定） | — |
+| `inset-inline-start` | 1/1 | 文字列（推定） | — |
+| `inset-inline-end` | 1/1 | 文字列（推定） | — |
+| `inset-block-start` | 1/1 | 文字列（推定） | — |
+| `inset-block-end` | 1/1 | 文字列（推定） | — |
+| `border-inline-start-width` | 3/3 | 文字列（推定） | — |
+| `border-inline-start-style` | 10/10 | 列挙型 | — |
+| `border-inline-end-width` | 3/3 | 文字列（推定） | — |
+| `border-inline-end-style` | 10/10 | 列挙型 | — |
+| `border-block-start-width` | 3/3 | 文字列（推定） | — |
+| `border-block-start-style` | 10/10 | 列挙型 | — |
+| `border-block-end-width` | 3/3 | 文字列（推定） | — |
+| `border-block-end-style` | 10/10 | 列挙型 | — |
 
 ### 3.5 セレクタ
 

@@ -194,11 +194,8 @@ final class CascadeState {
                 target.writeAll(expansion);
                 continue;
             }
+            // 論理プロパティも宣言の順のまま重ねる（物理へ写すのは writing-mode・direction が決まった算出の前。M7-3a）
             SpecifiedValue value = keyword == CssWideKeyword.REVERT ? UNSET : decls.values[i];
-            if (keyword != CssWideKeyword.REVERT && LogicalProperties.apply(target, key, value.text, parent)) {
-                target.inheritDeps |= InheritanceRecipe.OTHER; // 写す先は writing-mode・direction（継承する値）で決まる
-                continue;
-            }
             if (id >= 0) target.put(id, value);
             else target.putExtra(key, value.text);
         }
@@ -236,6 +233,11 @@ final class CascadeState {
             for (int id = 0; id < source.values.length; id++) {
                 if (id != direction && source.values[id] != null) target.put(id, source.values[id]);
             }
+            if (source.logical != null) {
+                for (int k = 0; k < source.logical.length; k++) {
+                    if (source.logical[k] != null) target.put(CssPropertyIndex.LOGICAL_FIRST + k, source.logical[k]);
+                }
+            }
             if (source.extras != null) {
                 source.extras.forEach((k, v) -> {
                     if (!k.startsWith("--")) target.putExtra(k, v);
@@ -244,6 +246,7 @@ final class CascadeState {
             return;
         }
         for (String longhand : PropertyRegistry.allLonghands()) {
+            if (LogicalProperties.isLogical(ComputedStyle.idOf(longhand))) continue; // 物理の対が書き換わる
             boolean fromParent = keyword == CssWideKeyword.INHERIT
                     || (keyword != CssWideKeyword.INITIAL && PropertyRegistry.isInherited(longhand));
             String value = fromParent && parent != null ? parent.cssProperty(longhand) : null;

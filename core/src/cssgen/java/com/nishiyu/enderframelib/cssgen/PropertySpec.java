@@ -87,6 +87,13 @@ final class PropertySpec {
      * 宣言していない（型とキーワードの一般の規則だけで受ける）。ショートハンドの文法は、展開器が分けたロングハンドの値もそれぞれの文法で見る。
      */
     String syntax;
+    /**
+     * 論理プロパティ（CSS Logical 1。M7-3a）の物理への写像（{@code LogicalProperties.Mapping} の式）。null は物理のプロパティか、論理の
+     * ショートハンド。論理のプロパティは算出値を持たず（群の欄が無い）、算出の前に {@code writing-mode}・{@code direction} で物理へ写す。
+     */
+    String logical;
+    /** 論理プロパティの添字の範囲（登録の末尾にまとめる。カスケードの作業表は別の小さな配列に持つ）に置くか。 */
+    boolean logicalRange;
     /** 定義した節（生成物の注釈に出す）。 */
     final String section;
 
@@ -101,7 +108,7 @@ final class PropertySpec {
 
     /** 型付きの群に値を持つか（展開されて消えるショートハンドは持たない。展開器の無いショートハンドは文字列で持つ）。 */
     boolean hasGroupField() {
-        return !isShorthand() || expander == null;
+        return !logicalRange && (!isShorthand() || expander == null);
     }
 
     boolean paintOnly() {

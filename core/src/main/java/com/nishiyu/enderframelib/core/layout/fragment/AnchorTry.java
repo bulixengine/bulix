@@ -126,7 +126,7 @@ final class AnchorTry {
         float fs = st.inherited.fontSize, rfs = st.inherited.rootFontSizePx;
         for (Map.Entry<String, String> e : rule.declarations().entrySet()) {
             String val = e.getValue();
-            switch (e.getKey()) {
+            switch (com.nishiyu.enderframelib.core.css.LogicalProperties.physicalName(e.getKey(), st)) { // 論理の名前は要素の向きで写す
                 case "left" -> { spec.left = val; spec.insetsOverridden = true; }
                 case "right" -> { spec.right = val; spec.insetsOverridden = true; }
                 case "top" -> { spec.top = val; spec.insetsOverridden = true; }

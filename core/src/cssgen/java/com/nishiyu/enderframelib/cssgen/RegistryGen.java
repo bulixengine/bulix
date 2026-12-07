@@ -74,7 +74,16 @@ final class RegistryGen {
              .append(sp.syntax == null ? ", null" : ",\n                ValueGrammar.of(" + literal(sp.syntax) + ")")
              .append("));\n");
         }
-        s.append("        return p;\n    }\n}\n");
+        s.append("        return p;\n    }\n\n");
+        s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。M7-3a）。 */\n");
+        s.append("    static LogicalProperties.Mapping[] logicalMappings() {\n");
+        s.append("        LogicalProperties.Mapping[] m = new LogicalProperties.Mapping[CssPropertyIndex.COUNT - CssPropertyIndex.LOGICAL_FIRST];\n");
+        for (PropertySpec sp : specs) {
+            if (sp.logical == null) continue;
+            s.append("        m[CssPropertyIndex.").append(constant(sp.name)).append(" - CssPropertyIndex.LOGICAL_FIRST] = ")
+             .append(sp.logical).append(";\n");
+        }
+        s.append("        return m;\n    }\n}\n");
         return s.toString();
     }
 
@@ -116,6 +125,15 @@ final class RegistryGen {
             s.append("    public static final int ").append(constant(p.name)).append(" = ").append(id++).append(";\n");
         }
         s.append("\n    /** 登録したプロパティの数。 */\n    public static final int COUNT = ").append(id).append(";\n");
+        int first = id;
+        for (int i = 0; i < specs.size(); i++) {
+            if (specs.get(i).logicalRange) {
+                first = i;
+                break;
+            }
+        }
+        s.append("    /** 論理プロパティ（CSS Logical 1）の最初の添字。ここから {@link #COUNT} の手前までが論理のプロパティ（M7-3a）。 */\n");
+        s.append("    public static final int LOGICAL_FIRST = ").append(first).append(";\n");
         return s.append("}\n").toString();
     }
 }

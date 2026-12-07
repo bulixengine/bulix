@@ -71,6 +71,14 @@ public final class CssSourceGen {
             if (p.engineEnum != null && p.animatable) bad.add(p.name + ": キーワードだけのプロパティは補間しない");
             if (p.syntax == null) bad.add(p.name + ": 値の文法（.syntax）が無い（解析のときに値を確かめられない）");
         }
+        boolean inLogical = false;
+        for (PropertySpec p : specs) {
+            if (inLogical && !p.logicalRange) bad.add(p.name + ": 論理プロパティの添字の範囲（登録の末尾）の後に物理のプロパティがある");
+            inLogical |= p.logicalRange;
+            if (p.logicalRange && !p.isShorthand() && p.logical == null) bad.add(p.name + ": 論理のロングハンドに物理への写像が無い");
+            if (p.logical != null && !p.logicalRange) bad.add(p.name + ": 写像を持つのに論理の範囲の外");
+            if (p.logicalRange && p.isShorthand() && p.expander == null) bad.add(p.name + ": 論理のショートハンドに展開器が無い");
+        }
         for (String n : PropertySpecs.EXPANSION_ORDER) {
             if (!names.contains(n)) bad.add("展開の順の " + n + " が宣言に無い");
         }
