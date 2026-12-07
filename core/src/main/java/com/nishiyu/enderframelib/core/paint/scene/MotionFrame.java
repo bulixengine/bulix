@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
+import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
 import java.util.Arrays;
@@ -16,9 +17,8 @@ import java.util.Arrays;
  * <p><b>鍵</b>（{@link #keyOf}）: 要素は節の番号、疑似要素は持ち主の番号に印（{@link #BEFORE}・{@link #AFTER}）を足した数。</p>
  */
 public final class MotionFrame {
-    /** 疑似要素の鍵の印（持ち主の節の番号に足す）。 */
-    public static final int BEFORE = 1 << 30, AFTER = 1 << 29;
-    private static final int HANDLE_MASK = AFTER - 1;
+    /** 疑似要素の鍵の印（持ち主の節の番号に足す。走っている補間の重ねの文脈 {@link StackingMotion} と同じ鍵）。 */
+    public static final int BEFORE = StackingMotion.BEFORE, AFTER = StackingMotion.AFTER;
     private static final int[] NO_INTS = new int[0];
 
     /** 動いている節の無い値。 */
@@ -39,8 +39,7 @@ public final class MotionFrame {
 
     /** 要素 {@code handle}（節の番号）の疑似要素の鍵（{@code pseudo} は {@code StyleMotionLog} の種類: 0 要素・1 before・2 after）。 */
     public static int keyOf(int handle, int pseudo) {
-        if (handle <= 0 || handle > HANDLE_MASK) return 0;
-        return pseudo == 1 ? handle | BEFORE : pseudo == 2 ? handle | AFTER : handle;
+        return StackingMotion.keyOf(handle, pseudo);
     }
 
     /**
@@ -58,7 +57,7 @@ public final class MotionFrame {
 
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */
     public static int handleOf(int key) {
-        return key & HANDLE_MASK;
+        return StackingMotion.handleOf(key);
     }
 
     /** 曲線が 1 つも無いか。 */

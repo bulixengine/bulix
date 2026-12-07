@@ -1,11 +1,14 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.box.StackingMotion;
 import com.nishiyu.enderframelib.core.css.AnimationParser;
 import com.nishiyu.enderframelib.core.css.AnimationTiming;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.CssProperty;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleMotionLog;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
+import com.nishiyu.enderframelib.core.css.model.KeyframeBlock;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
@@ -28,10 +31,16 @@ import java.util.Objects;
  *
  * <p>結果は property tree の動いている値（{@link MotionFrame}）として渡し、走査器（錨と部品）・当たり判定・CSSOM がそれぞれの時刻で引く。
  * 描画の側は補間の表を持たない。1 つのビューに 1 つ。スレッドセーフではない（論理の側の 1 本のスレッドから呼ぶ）。</p>
+ *
+ * <p><b>走っている補間の重ねの文脈</b>（M3g-7）: {@code transform}・{@code opacity} を動かす補間が current か in effect の節の集合
+ * （{@link #stackingAt}。{@link StackingMotion}）も答える。ビューはシーンを組む前にこれを引き、変わった節を台帳で箱の木へ届ける。</p>
  */
 public final class StyleMotion {
-    /** 1 つの節（か疑似要素）の今の曲線。節は文書から外れたかを見るために持つ。 */
-    private record Entry(HtmlNode node, MotionCurve curve) { }
+    /**
+     * 1 つの節（か疑似要素）の今の曲線。節は文書から外れたかを見るために持つ。{@code keyframesStack} はキーフレームが変形か不透明度を宣言して
+     * いるか（{@link MotionCurve#stacksAt}）。
+     */
+    private record Entry(HtmlNode node, MotionCurve curve, boolean keyframesStack) { }
 
     private static final float PROBE = 100f;
 
@@ -40,10 +49,17 @@ public final class StyleMotion {
     private MotionFrame frame = MotionFrame.NONE;
     /** 今の値の曲線のうち、いちばん早く止まる時刻（過ぎたら作り直す）。 */
     private long nextEnd = Long.MAX_VALUE;
+    /** 走っている補間の重ねの文脈が変わりうる次の時刻（{@link #stackingAt}）。 */
+    private long nextStackingChange = Long.MIN_VALUE;
     /** 外れた節を片付け終えたシーンの根（シーンが別の実体になったら見直す）。 */
     private Object sweptRoot;
     private int[] keyScratch = new int[8];
     private MotionCurve[] curveScratch = new MotionCurve[8];
+    /** 直近の走っている補間の重ねの文脈と、それを求めた後に曲線が替わったか・答えが変わりうる次の時刻（{@link #stackingAt}）。 */
+    private StackingMotion stacking = StackingMotion.NONE;
+    private boolean stackingDirty;
+    private long stackingNext = Long.MIN_VALUE;
+    private HtmlNode[] nodeScratch = new HtmlNode[8];
 
     /**
      * 記録 {@code log} のスタイルの変化を引き取り、曲線を始める・替える・止める（引き取った後は記録を空にする）。{@code keyframes} は文書の
@@ -61,13 +77,29 @@ public final class StyleMotion {
      * 描く時刻に補間を始める）。
      */
     public void read(StyleMotionLog log, Map<String, Keyframes> keyframes, int rootW, int rootH, long timeMs) {
+        read(log, 0, keyframes, rootW, rootH, timeMs);
+    }
+
+    /** {@link #read} の、記録の位置 {@code from} から後ろだけを読む版（借りた対話の状態の記録のうち、1 回だけのフレームの分）。 */
+    public void read(StyleMotionLog log, int from, Map<String, Keyframes> keyframes, int rootW, int rootH, long timeMs) {
         Map<String, Keyframes> kf = keyframes != null ? keyframes : Map.of();
-        for (int i = 0, n = log.size(); i < n; i++) {
+        for (int i = from, n = log.size(); i < n; i++) {
             HtmlNode node = log.nodeAt(i);
             int key = MotionFrame.keyOf(node.paintHandle(), log.pseudoAt(i));
             if (key == 0) continue;
             apply(key, node, log.beforeAt(i), log.afterAt(i), timeMs, kf, rootW, rootH);
         }
+    }
+
+    /**
+     * 記録 {@code log} の補間を同じ時刻に始めたときの、走っている補間の重ねの文脈（記録は読むだけ。M3g-7）。補間がまだ 1 本も無い表が、
+     * 補間を始める前の組み立てで箱に写す集合（始まった時刻の集合は時刻に依らない）。記録が空なら空。
+     */
+    public static StackingMotion startingStacking(StyleMotionLog log, Map<String, Keyframes> keyframes, int rootW, int rootH) {
+        if (log.size() == 0) return StackingMotion.NONE;
+        StyleMotion m = new StyleMotion();
+        m.read(log, keyframes, rootW, rootH, 0L);
+        return m.stackingAt(0L);
     }
 
     private void apply(int key, HtmlNode node, Style before, Style after, long now, Map<String, Keyframes> keyframes, int rootW, int rootH) {
@@ -76,7 +108,7 @@ public final class StyleMotion {
         if (after == null) { // 箱を作らなくなった: 次に現れたら初めてとして始める
             if (e != null) {
                 entries.remove(key);
-                dirty = true;
+                dirty = stackingDirty = true;
             }
             return;
         }
@@ -108,9 +140,50 @@ public final class StyleMotion {
             if (e == null) return;
             entries.remove(key);
         } else {
-            entries.put(key, new Entry(node, next));
+            entries.put(key, new Entry(node, next, next.animation() != null && declaresStacking(next.animationSource())));
         }
-        dirty = true;
+        dirty = stackingDirty = true;
+    }
+
+    /** キーフレーム {@code source}（{@code @keyframes} の実体）が変形か不透明度を宣言しているか（走っている間は重ねの文脈。M3g-7）。 */
+    private static boolean declaresStacking(Object source) {
+        if (!(source instanceof Keyframes kf)) return false;
+        for (KeyframeBlock block : kf.blocks()) {
+            for (String p : block.declarations().keySet()) {
+                if (CssProperty.OPACITY.equals(p) || CssProperty.TRANSFORM.equals(p) || CssProperty.TRANSLATE.equals(p)
+                        || "rotate".equals(p) || "scale".equals(p)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 時刻 {@code now} の走っている補間の重ねの文脈（M3g-7。{@link StackingMotion}）: {@code transform}・{@code opacity} を動かす補間が current
+     * か in effect の節（{@link MotionCurve#stacksAt}）。曲線が替わらず答えの変わりうる時刻の前なら前の値をそのまま返し、作り直しても同じ集合なら
+     * 前の実体を返す（費用は曲線の数に比例し、変わったときだけ）。
+     */
+    public StackingMotion stackingAt(long now) {
+        if (!stackingDirty && now >= stackingNext && now < nextStackingChange) return stacking;
+        int n = 0;
+        long next = Long.MAX_VALUE;
+        if (keyScratch.length < entries.size()) keyScratch = new int[Math.max(entries.size(), keyScratch.length * 2)];
+        if (nodeScratch.length < keyScratch.length) nodeScratch = new HtmlNode[keyScratch.length];
+        for (var it = Int2ObjectMaps.fastIterator(entries); it.hasNext(); ) {
+            var en = it.next();
+            Entry e = en.getValue();
+            long c = e.curve.stackingChangeAfter(now);
+            if (c < next) next = c;
+            if (e.node.paintHandle() != 0 && e.curve.stacksAt(now, e.keyframesStack)) keyScratch[n++] = en.getIntKey();
+        }
+        // 鍵の昇順に並べ、節を鍵から引き直す（並べ替えで組がずれないように）
+        Arrays.sort(keyScratch, 0, n);
+        for (int i = 0; i < n; i++) nodeScratch[i] = entries.get(keyScratch[i]).node;
+        stacking = StackingMotion.of(keyScratch, nodeScratch, n, stacking);
+        Arrays.fill(nodeScratch, 0, n, null);
+        stackingDirty = false;
+        stackingNext = now;
+        nextStackingChange = next;
+        return stacking;
     }
 
     private static boolean sameAnimation(MotionCurve cur, AnimationTiming timing, Object source) {
@@ -189,6 +262,9 @@ public final class StyleMotion {
         entries.clear();
         frame = MotionFrame.NONE;
         dirty = false;
+        stacking = StackingMotion.NONE;
+        stackingDirty = false;
+        stackingNext = nextStackingChange = Long.MIN_VALUE;
         nextEnd = Long.MAX_VALUE;
         sweptRoot = null;
     }
@@ -203,6 +279,7 @@ public final class StyleMotion {
             boolean active = c.activeAt(now);
             if (en.getValue().node.paintHandle() == 0 || (!active && c.animation() == null)) {
                 it.remove();
+                stackingDirty = true;
                 continue;
             }
             if (active || c.holdsAfterEnd()) keyScratch[n++] = en.getIntKey();

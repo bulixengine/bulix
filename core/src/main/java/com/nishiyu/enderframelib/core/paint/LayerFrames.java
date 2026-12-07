@@ -45,7 +45,7 @@ final class LayerFrames {
     static boolean sameEffects(LayerEffects x, LayerEffects y) {
         if (x == y) return true;
         if (x == null || y == null) return false;
-        return x.opacity() == y.opacity() && x.animatesOpacity() == y.animatesOpacity() && x.blendMode() == y.blendMode()
+        return x.opacity() == y.opacity() && x.blendMode() == y.blendMode()
                 && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask()
                 && sameFilters(x.filters(), y.filters()) && sameFilters(x.backdropFilters(), y.backdropFilters())
                 && sameClip(x.backdropShape(), y.backdropShape());

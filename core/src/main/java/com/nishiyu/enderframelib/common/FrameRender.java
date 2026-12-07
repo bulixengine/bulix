@@ -76,7 +76,12 @@ public final class FrameRender {
         float dpr = doc.sheet != null ? doc.sheet.mediaEnvironment().resolution() : 1f;
         ScrollState effectiveScroll = scroll != null ? scroll : new ScrollState();
         int mark = st.motionLog().size();
-        frame.frame(doc, null, w, h, dpr, env, st, effectiveScroll, fonts);
+        // この 1 回の補間は描く時刻に始まり、その時刻に走っている（M3g-7。始まった時刻で答えるので、どの時刻で描いても同じ集合）
+        frame.frame(doc, null, w, h, dpr, env, st, effectiveScroll, fonts, () -> {
+            StyleMotion m = new StyleMotion();
+            m.read(st.motionLog(), mark, frame.keyframes(), w, h, 0L);
+            return m.stackingAt(0L);
+        });
         return result(frame, effectiveScroll, st.motionLog().cutFrom(mark)); // 借りた対話の状態の記録に、この 1 回の分を残さない
     }
 

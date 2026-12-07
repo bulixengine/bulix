@@ -343,7 +343,7 @@ public final class Layerization {
     private static boolean groupEffects(SceneLayer l, boolean isolates) {
         if (l.clip != null) return true;
         LayerEffects e = l.effects;
-        if (e != null && (e.opacity() < 1f || e.animatesOpacity() || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
+        if (e != null && (e.opacity() < 1f || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
                 || e.masked() || e.hasBackdrop() || (isolates && e.isolate()))) return true;
         if (l.style == null) return false;
         VisualStyle v = l.style.typed().visual;

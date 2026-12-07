@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
@@ -57,7 +56,6 @@ public final class SceneEmitter {
 
     private final LayoutSession session;
     private OpsSource opsSource;
-    private final Map<String, Keyframes> keyframes;
     private DisplayScene prevScene;
     private int prevVw = -1, prevVh = -1;
     /** 組んでいないチャンクを読み手が組む文脈（命令の口とビューポートが同じなら前の値）。 */
@@ -72,9 +70,8 @@ public final class SceneEmitter {
     private boolean windows = true, refresh;
     private int builtLayers, reusedLayers, reusedChunks;
 
-    public SceneEmitter(LayoutSession session, Map<String, Keyframes> keyframes) {
+    public SceneEmitter(LayoutSession session) {
         this.session = session;
-        this.keyframes = keyframes != null ? keyframes : Map.of();
     }
 
     public DisplayScene scene() {
@@ -171,7 +168,7 @@ public final class SceneEmitter {
 
     private UnbuiltSource unbuiltSource() {
         if (unbuiltSource == null || !unbuiltSource.same(opsSource, vw, vh)) {
-            unbuiltSource = new UnbuiltSource(session, keyframes, opsSource, vw, vh);
+            unbuiltSource = new UnbuiltSource(session, opsSource, vw, vh);
         }
         return unbuiltSource;
     }
@@ -258,7 +255,7 @@ public final class SceneEmitter {
             SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, f.width, f.height,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                     anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
-                    SceneChildren.EMPTY, isRoot, vw, vh, keyframes);
+                    SceneChildren.EMPTY, isRoot, vw, vh);
             builtLayers++;
             int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
             return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),
@@ -342,7 +339,7 @@ public final class SceneEmitter {
             }
             firstLine = d.firstLine;
             firstLineBgRect = d.firstLineBgRect;
-            sceneChildren = SceneInlineBuilder.freezeChildren(d.children, display, vw, vh, keyframes, this).withLegend(legend);
+            sceneChildren = SceneInlineBuilder.freezeChildren(d.children, display, vw, vh, this).withLegend(legend);
         }
 
         if (Float.isNaN(scrollWidth)) {
@@ -354,7 +351,7 @@ public final class SceneEmitter {
         SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, f.width, f.height,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                 anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
-                sceneChildren, isRoot, vw, vh, keyframes);
+                sceneChildren, isRoot, vw, vh);
         builtLayers++;
         int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
         return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),

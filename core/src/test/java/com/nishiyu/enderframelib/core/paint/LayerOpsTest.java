@@ -44,7 +44,7 @@ class LayerOpsTest {
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H), session);
         LayoutFragment f = p.frame(doc.root, null, W, H);
-        SceneEmitter emitter = new SceneEmitter(session, doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(session);
         if (withOps) emitter.opsSource(new LayerOps(W, H, doc.sheet.keyframes));
         return new Built(doc, emitter.emit(f, p.boxRoot(), W, H, null));
     }

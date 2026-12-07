@@ -12,7 +12,6 @@ import java.util.List;
  */
 public record LayerEffects(
         float opacity,
-        boolean animatesOpacity,
         List<FilterOp> filters,
         BlendMode blendMode,
         boolean isolate,
