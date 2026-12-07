@@ -55,7 +55,7 @@ final class StyleReader {
         SpecifiedValue v = cs != null ? cs.value(id) : null;
         if (v != null && v.hasColor) return v.color;
         String t = raw(cs, id);
-        if (t == null || "currentcolor".equalsIgnoreCase(t) || "invert".equalsIgnoreCase(t)) return 0;
+        if (t == null || "currentcolor".equalsIgnoreCase(t) || "auto".equalsIgnoreCase(t)) return 0;
         return ColorParser.parseColor(t);
     }
 
@@ -81,17 +81,21 @@ final class StyleReader {
         return t.regionMatches(true, 0, "safe", 0, 4) && t.length() > 4 && Character.isWhitespace(t.charAt(4));
     }
 
-    /** 色が未宣言・{@code currentcolor}・（{@code allowInvert} 時は {@code invert}）か。 */
-    static boolean isCurrentColor(Source cs, int id, boolean allowInvert) {
+    /**
+     * 色が未宣言・{@code currentcolor}・（{@code allowAuto} 時は {@code auto}）か。{@code outline-color: auto} は UA の焦点の輪の色で、
+     * 焦点の輪の外見を持たないので文字の色で描く（CSS UI 4 §5.3。廃止された {@code invert} は M7-2a で文法が捨てる）。
+     */
+    static boolean isCurrentColor(Source cs, int id, boolean allowAuto) {
         String raw = cs != null ? cs.get(id) : null;
         if (raw == null) return true;
         String t = raw.trim();
-        return t.isEmpty() || "currentcolor".equalsIgnoreCase(t) || (allowInvert && "invert".equalsIgnoreCase(t));
+        return t.isEmpty() || "currentcolor".equalsIgnoreCase(t) || (allowAuto && "auto".equalsIgnoreCase(t));
     }
 
-    static boolean isInvertKeyword(Source cs, int id) {
+    /** 宣言の値がキーワード {@code keyword} そのものか（大文字小文字・前後の空白は無視）。 */
+    static boolean isKeyword(Source cs, int id, String keyword) {
         String raw = cs != null ? cs.get(id) : null;
-        return raw != null && "invert".equalsIgnoreCase(raw.trim());
+        return raw != null && keyword.equalsIgnoreCase(raw.trim());
     }
 
     static boolean isDeclared(Source cs, int id) {

@@ -31,11 +31,20 @@ public final class CssKeywords {
             Object[] constants = type.getEnumConstants();
             String[] names = new String[constants.length];
             for (int i = 0; i < names.length; i++) {
-                names[i] = ((Enum<?>) constants[i]).name().toLowerCase(Locale.ROOT).replace('_', '-');
+                names[i] = cssText(((Enum<?>) constants[i]).name());
             }
             return names;
         }
     };
+
+    /**
+     * 定数名の CSS の書き方: 小文字にして {@code _} を {@code -} にする。{@code FIRST_BASELINE}・{@code LAST_BASELINE} は 2 語の値
+     * {@code first baseline}・{@code last baseline}（CSS Box Alignment 3 §9.3。生成器 {@code EnumSources} も同じ規則）。
+     */
+    public static String cssText(String constant) {
+        String css = constant.toLowerCase(Locale.ROOT).replace('_', '-');
+        return css.equals("first-baseline") || css.equals("last-baseline") ? css.replace('-', ' ') : css;
+    }
 
     /** 型ごとの「CSS の書き方（小文字・{@code -} 区切り）→ 定数」の表。型ごとに 1 回だけ作る（読み取り専用）。 */
     private static final ClassValue<java.util.Map<String, Enum<?>>> BY_CSS_NAME = new ClassValue<>() {
@@ -44,7 +53,7 @@ public final class CssKeywords {
             java.util.Map<String, Enum<?>> m = new java.util.HashMap<>();
             for (Object c : type.getEnumConstants()) {
                 Enum<?> e = (Enum<?>) c;
-                m.put(e.name().toLowerCase(Locale.ROOT).replace('_', '-'), e);
+                m.put(cssText(e.name()), e);
             }
             return java.util.Collections.unmodifiableMap(m);
         }
@@ -88,6 +97,8 @@ public final class CssKeywords {
         // 揃えの safe / unsafe は位置の扱いの違いで、レイアウトは区別しない（safe center は center）
         if (text.startsWith("safe ")) text = text.substring(5).trim();
         else if (text.startsWith("unsafe ")) text = text.substring(7).trim();
+        // flow-start / flow-end は流れの向きの始めと終わり（揃えの軸では start / end と同じ。CSS Box Alignment 3 §4.2）
+        if (text.equals("flow-start") || text.equals("flow-end")) text = text.substring(5);
         String name = SEPARATORS.matcher(text.toUpperCase(Locale.ROOT)).replaceAll("_");
         for (E constant : type.getEnumConstants()) {
             if (constant.name().equals(name)) return constant;

@@ -79,6 +79,11 @@ final class PropertySpec {
     /** 解析のときの受理（{@code Predicate<String>} の式）と、受理した字句の正規化（{@code UnaryOperator<String>} の式）。 */
     String validator;
     String normalizer;
+    /**
+     * 値の文法（CSS の値定義の記法。CSS Values 4 §2。M7-2a）。解析のときに値がこれに合わなければ宣言を捨てる。null は文法を
+     * 宣言していない（型とキーワードの一般の規則だけで受ける）。ショートハンドの文法は、展開器が分けたロングハンドの値もそれぞれの文法で見る。
+     */
+    String syntax;
     /** 定義した節（生成物の注釈に出す）。 */
     final String section;
 
@@ -162,6 +167,12 @@ final class PropertySpec {
 
     PropertySpec readByLayout() {
         readByLayout = true;
+        return this;
+    }
+
+    /** 値の文法（{@link #syntax}）。 */
+    PropertySpec syntax(String grammar) {
+        syntax = grammar;
         return this;
     }
 

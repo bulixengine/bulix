@@ -57,7 +57,7 @@ final class StyleFinalizer {
     }
 
     /**
-     * カスタムプロパティの参照を解く。参照先は要素自身（親から共有した分を含む）→ {@code :root} の変数表 →
+     * カスタムプロパティの参照を解く。参照先は要素自身（親から継承した分を含む。{@code :root} の変数もカスケードと継承で届く）→
      * 埋め込み側の環境変数（{@code --name} を {@code name} で引く）の順。
      * 算出時に無効になった宣言は {@code unset} に、無効なカスタムプロパティは削除する。
      *
@@ -71,10 +71,9 @@ final class StyleFinalizer {
                 name -> sheet == null ? null : sheet.registeredProperties.get(name);
         VarResolver vars = new VarResolver(name -> {
             String v = raw.custom(name);
-            if (v == null && sheet != null) v = sheet.variables.get(name);
             if (v == null && env != null) v = env.get(name.substring(2));
-            // 空のカスタムプロパティは未定義と同じに扱う（フォールバックが効く。従来の挙動）
-            return v == null || v.isBlank() ? null : v;
+            // 空のカスタムプロパティ（--x:;）は空の値で、未定義ではない（フォールバックは効かない。CSS Variables 1 §2）
+            return v == null ? null : v.isBlank() ? "" : v;
         }, (name, resolved) -> {
             CustomPropertyRegistration registration = registrations.apply(name);
             if (registration == null) return resolved;
@@ -83,6 +82,10 @@ final class StyleFinalizer {
             // 算出時に無効: 継承するなら親の算出値、そうでなければ初期値
             String fallback = registration.inherits() && parent != null ? parent.cssProperty(name) : null;
             return fallback != null ? fallback : registration.initialValue();
+        }, name -> {
+            // env(): 埋め込み側の環境変数 → UA の既定（M7-2a）
+            String v = env != null ? env.get(name) : null;
+            return v != null ? v : VarResolver.uaEnvironment(name);
         });
         // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する）
         SpecifiedValue[] values = style.values;
@@ -99,11 +102,11 @@ final class StyleFinalizer {
             String value = style.extras.get(key);
             if (key.startsWith("--")) {
                 // 参照も登録も無い普通のカスタムプロパティ（継承で大量に届く）は、解いた値が宣言そのもの
-                if (value != null && !value.isBlank() && !value.contains("var(") && registrations.apply(key) == null) continue;
+                if (value != null && !Substitutions.resolvable(value) && registrations.apply(key) == null) continue;
                 String resolved = vars.resolveCustomProperty(key);
                 if (resolved == null) style.removeExtra(key);
                 else style.putExtra(key, resolved);
-            } else if (value != null && value.contains("var(")) {
+            } else if (value != null && Substitutions.resolvable(value)) {
                 String resolved = vars.substitute(value);
                 style.putExtra(key, resolved != null ? resolved : "unset");
             }

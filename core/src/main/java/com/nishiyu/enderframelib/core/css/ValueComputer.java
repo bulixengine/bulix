@@ -403,13 +403,12 @@ final class ValueComputer {
         float result;
         if (values.getFirst() instanceof CssSyntax.Function f) {
             LengthResolver.Quantity q = LengthResolver.evaluateMath(CssSyntax.serialize(f), metrics);
-            result = q == null || (q.dimension() != LengthResolver.Dimension.LENGTH
-                    && q.dimension() != LengthResolver.Dimension.NUMBER) ? Float.NaN : (float) q.value();
+            result = q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? Float.NaN : (float) q.value();
         } else {
             Token t = CssSyntax.tokenOf(values.getFirst());
             result = t == null ? Float.NaN : switch (t.type()) {
-                // 単位の無い数値は px とみなす（エンジンの従来の扱い）
-                case NUMBER -> (float) t.number();
+                // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。M7-2a で px 扱いを廃止）
+                case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
                 case PERCENTAGE -> parent * (float) t.number() / 100f;
                 case DIMENSION -> LengthResolver.toPixels((float) t.number(), t.unit(), metrics);
                 default -> Float.NaN;

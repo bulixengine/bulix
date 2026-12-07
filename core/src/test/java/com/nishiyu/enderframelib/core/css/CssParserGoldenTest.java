@@ -185,10 +185,4 @@ public class CssParserGoldenTest {
         assertEquals(0, CssParser.parse(css, 1200).activeRuleCount());
         assertEquals(1, CssParser.parse(css, 400).rules().size());
     }
-
-    @Test
-    public void testRootVariablesAreCollected() {
-        StyleSheet sheet = CssParser.parse(":root { --accent: #ff0000; } .x { color: var(--accent); }", 1920);
-        assertEquals("#ff0000", sheet.variables.get("--accent"));
-    }
 }

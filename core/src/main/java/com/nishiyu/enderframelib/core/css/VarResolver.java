@@ -5,8 +5,10 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * カスタムプロパティの参照（{@code var()}）を解く（M5-8a で {@code StyleResolver} の入れ子から最上位へ出した）。参照先は呼び出し側が
- * 渡す引き当て（要素自身の表 → {@code :root} の変数表 → 埋め込み側の環境変数）で、循環・未定義・長すぎる置換は算出時に無効（null）。
+ * カスタムプロパティの参照（{@code var()}）と環境変数（{@code env()}。CSS Environment Variables 1）を解く（M5-8a で
+ * {@code StyleResolver} の入れ子から最上位へ出した。{@code env()} は M7-2a）。{@code var()} の参照先は呼び出し側が渡す引き当て
+ * （要素自身の表〈{@code :root} の変数は継承で届く〉→ 埋め込み側の環境変数）、{@code env()} は埋め込み側の環境変数 → UA の既定
+ * （{@link #uaEnvironment}）で、循環・未定義・長すぎる置換は算出時に無効（null）。関数名は大文字小文字を区別しない。
  */
 final class VarResolver {
 
@@ -16,17 +18,36 @@ final class VarResolver {
     private final Function<String, String> lookup;
     /** 解いた値を、登録済みのプロパティの型で算出値にする（登録が無ければそのまま返す）。 */
     private final java.util.function.BiFunction<String, String, String> finisher;
+    /** 環境変数の名前（{@code safe-area-inset-top} など）→ 値。未定義なら null。 */
+    private final Function<String, String> environment;
 
     /**
      * @param lookup カスタムプロパティ名（{@code --x}）→ 置換前の値。未定義なら null
      */
     VarResolver(Function<String, String> lookup) {
-        this(lookup, (name, resolved) -> resolved);
+        this(lookup, (name, resolved) -> resolved, VarResolver::uaEnvironment);
     }
 
-    VarResolver(Function<String, String> lookup, java.util.function.BiFunction<String, String, String> finisher) {
+    VarResolver(Function<String, String> lookup, java.util.function.BiFunction<String, String, String> finisher,
+                Function<String, String> environment) {
         this.lookup = lookup;
         this.finisher = finisher;
+        this.environment = environment;
+    }
+
+    /**
+     * UA が定める環境変数（CSS Environment Variables 1 §3）。窓に切り欠きも画面上の鍵盤も無いので、安全域と鍵盤の寸法は 0。
+     * ほかの名前は未定義（null）で、{@code env()} のフォールバックが効く。
+     */
+    static String uaEnvironment(String name) {
+        return switch (name) {
+            case "safe-area-inset-top", "safe-area-inset-right", "safe-area-inset-bottom", "safe-area-inset-left",
+                 "safe-area-max-inset-top", "safe-area-max-inset-right", "safe-area-max-inset-bottom", "safe-area-max-inset-left",
+                 "keyboard-inset-top", "keyboard-inset-right", "keyboard-inset-bottom", "keyboard-inset-left",
+                 "keyboard-inset-width", "keyboard-inset-height" -> "0px";
+            case "preferred-text-scale" -> "1";
+            default -> null;
+        };
     }
 
     /** {@code var()} を含まない値に置き換える。算出時に無効なら null。 */
@@ -41,29 +62,41 @@ final class VarResolver {
 
     private String substitute(String value, Set<String> resolving) {
         if (value == null) return null;
-        if (!value.contains("var(")) return value;
+        if (!Substitutions.resolvable(value)) return value;
 
         StringBuilder out = new StringBuilder();
         int i = 0;
         int len = value.length();
         while (i < len) {
-            int start = indexOfVar(value, i);
+            int var = Substitutions.indexOf(value, "var", i);
+            int env = Substitutions.indexOf(value, "env", i);
+            int start = var < 0 ? env : env < 0 ? var : Math.min(var, env);
             if (start < 0) {
                 out.append(value, i, len);
                 break;
             }
+            boolean isEnv = start == env;
             out.append(value, i, start);
-            int open = start + 3; // "var" の後ろの '('
+            int open = start + 3; // "var" / "env" の後ろの '('
             int close = matchingParen(value, open);
             if (close < 0) return null; // 閉じていない var( は構文として無効
 
             String args = value.substring(open + 1, close);
             int comma = topLevelComma(args);
             String name = (comma >= 0 ? args.substring(0, comma) : args).trim();
+            // フォールバックは空でもよい（var(--x,) は空の値。CSS Variables 1 §3）
             String fallback = comma >= 0 ? args.substring(comma + 1).trim() : null;
-            if (!name.startsWith("--")) return null;
-
-            String resolved = resolveVariable(name, resolving);
+            String resolved;
+            if (isEnv) {
+                // env(<custom-ident> <integer>*, <fallback>?)。添字つきの変数（viewport-segment-*）は持たない
+                if (name.isEmpty() || name.startsWith("--") || name.indexOf(' ') >= 0 || !CssSyntax.startsIdentifier(name, 0)) {
+                    return null;
+                }
+                resolved = environment.apply(name);
+            } else {
+                if (!name.startsWith("--")) return null;
+                resolved = resolveVariable(name, resolving);
+            }
             if (resolved == null && fallback != null) resolved = substitute(fallback, resolving);
             if (resolved == null) return null;
 
@@ -83,17 +116,6 @@ final class VarResolver {
         } finally {
             resolving.remove(name);
         }
-    }
-
-    /** 識別子の途中（{@code --my-var(} など）ではない {@code var(} の位置。 */
-    private static int indexOfVar(String s, int from) {
-        int idx = s.indexOf("var(", from);
-        while (idx > 0) {
-            char prev = s.charAt(idx - 1);
-            if (!Character.isLetterOrDigit(prev) && prev != '-' && prev != '_') break;
-            idx = s.indexOf("var(", idx + 1);
-        }
-        return idx;
     }
 
     private static int matchingParen(String s, int open) {

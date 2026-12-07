@@ -32,7 +32,7 @@ class StyleSheetTemplateCacheTest {
                     .append('|').append(sheet.layers.rankOf(r.layer)).append('\n');
         }
         sb.append("kf=").append(sheet.keyframes.keySet()).append(" cs=").append(sheet.counterStyles.keySet())
-                .append(" vars=").append(sheet.variables).append(" reg=").append(sheet.registeredProperties.keySet())
+                .append(" reg=").append(sheet.registeredProperties.keySet())
                 .append(" env=").append(sheet.mediaEnvironment()).append(" layersEmpty=").append(sheet.layers.isEmpty());
         return sb.toString();
     }
@@ -72,11 +72,10 @@ class StyleSheetTemplateCacheTest {
         assertNotSame(b.rules().get(0), c.rules().get(0));
         assertNotSame(b.rules(), c.rules(), "写しは規則の集合を共有しない（規則ごとのメディアの有効・無効を写しに持つ）");
         String before = dump(c);
-        // b を書き換える: 規則の追加と並べ直し、メディア環境の変更、変数と層の追加（規則の集合と宣言は不変で、書き換えは集合の差し替え。M3f-2）
+        // b を書き換える: 規則の追加と並べ直し、メディア環境の変更、層の追加（規則の集合と宣言は不変で、書き換えは集合の差し替え。M3f-2）
         b.merge(CssParser.parse(".added { color: red }", 800));
         b.sortCascade();
         b.updateMediaEnvironment(CssParser.MediaEnvironment.of(100, 100));
-        b.variables.put("--z", "1");
         b.layers.declare(List.of("extra"));
         a.merge(CssParser.parse("@media (max-width: 10px) { .tiny { color: red } }", 800));
         assertEquals(before, dump(c), "別の写しは変わらない");

@@ -234,7 +234,11 @@ class StyleFactsTest {
             assertEquals(d.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), d.cssName());
         }
         for (CssKeywords.Alignment a : CssKeywords.Alignment.values()) {
-            assertEquals(a.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), a.cssName());
+            String hyphenated = a.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+            // first baseline・last baseline だけは 2 語の値（CSS Box Alignment 3 §9.3。M7-2a）
+            assertEquals(a == CssKeywords.Alignment.FIRST_BASELINE || a == CssKeywords.Alignment.LAST_BASELINE
+                    ? hyphenated.replace('-', ' ') : hyphenated, a.cssName());
+            assertEquals(a, CssKeywords.parse(CssKeywords.Alignment.class, a.cssName()), "書き方から読み戻せる");
         }
     }
 

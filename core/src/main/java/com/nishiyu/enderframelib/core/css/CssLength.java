@@ -68,7 +68,7 @@ public final class CssLength {
         int unitLen = e - p;
         int unit;
         if (unitLen == 0) {
-            unit = PackedCssValue.U_PX;
+            unit = PackedCssValue.U_PX; // 単位の無い数は 0 だけが長さ（M7-2a）。0 以外は下で読み直して長さにしない
         } else if (unitLen == 1 && raw.charAt(p) == '%') {
             unit = PackedCssValue.U_PERCENT;
         } else if (unitLen == 2) {
@@ -85,6 +85,7 @@ public final class CssLength {
         }
         try {
             float val = Float.parseFloat(raw.substring(s, p));
+            if (unitLen == 0 && val != 0f) return PackedCssValue.keyword(KW_OTHER);
             return Float.isFinite(val) ? PackedCssValue.length(val, unit) : -1L;
         } catch (NumberFormatException ex) {
             return -1L;

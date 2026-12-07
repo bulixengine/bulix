@@ -168,7 +168,7 @@ final class StyleGroupGen {
                             case "border-right-color" -> (s.visual.currentColorMask & 2) != 0 ? null : rgbCol(s.visual.borderRightColor);
                             case "border-bottom-color" -> (s.visual.currentColorMask & 4) != 0 ? null : rgbCol(s.visual.borderBottomColor);
                             case "border-left-color" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor);
-                            case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "invert" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor));
+                            case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "auto" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor));
                             case "column-rule-color" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor);
                             // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
                             // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
@@ -248,7 +248,7 @@ final class StyleGroupGen {
             case "border-right-color": return colorMaskText(g, 2, f.name);
             case "border-bottom-color": return colorMaskText(g, 4, f.name);
             case "border-left-color": return colorMaskText(g, 8, f.name);
-            case "outline-color": return "(" + g + ".currentColorMask & 32) != 0 ? \"invert\" : ((" + g
+            case "outline-color": return "(" + g + ".currentColorMask & 32) != 0 ? \"auto\" : ((" + g
                     + ".currentColorMask & 16) != 0 ? null : StyleProperties.col(" + g + ".outlineColor))";
             case "column-rule-color": return g + ".columnRuleColorCurrent ? null : StyleProperties.col(" + g + ".columnRuleColor)";
             default: break;
@@ -396,7 +396,7 @@ final class StyleGroupGen {
             s.append("    public final boolean usesViewport;\n");
         }
         if (visual) {
-            s.append("    /** {@code border-*-color}(bit 0..3) と {@code outline-color}(bit 4) が {@code currentcolor}/{@code invert}/未宣言か。 */\n");
+            s.append("    /** {@code border-*-color}(bit 0..3) と {@code outline-color}(bit 4) が {@code currentcolor}/{@code auto}/未宣言か（bit 5 は {@code outline-color: auto}）。 */\n");
             s.append("    public final byte currentColorMask;\n");
             s.append("    /** {@code background-color} が明示宣言されたか（canvas 背景判定用）。 */\n");
             s.append("    public final boolean hasBackgroundColor;\n");
@@ -452,7 +452,7 @@ final class StyleGroupGen {
                             if (StyleReader.isCurrentColor(cs, ID_borderBottomColor, false)) cc |= 4;
                             if (StyleReader.isCurrentColor(cs, ID_borderLeftColor, false)) cc |= 8;
                             if (StyleReader.isCurrentColor(cs, ID_outlineColor, true)) cc |= 16;
-                            if (StyleReader.isInvertKeyword(cs, ID_outlineColor)) cc |= 32;
+                            if (StyleReader.isKeyword(cs, ID_outlineColor, "auto")) cc |= 32;
                             this.currentColorMask = (byte) cc;
                             this.hasBackgroundColor = StyleReader.isDeclared(cs, ID_backgroundColor);
                             this.columnRuleColorCurrent = StyleReader.isCurrentColor(cs, ID_columnRuleColor, false);

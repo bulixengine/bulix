@@ -215,16 +215,6 @@ final class ShorthandExpanders {
         return out;
     }
 
-    /** {@code place-*: <align> <justify>}。値が 1 つなら両方に同じ値。 */
-    static Map<String, String> pair(String first, String second, String value) {
-        List<String> parts = splitTopLevelTokens(value);
-        Map<String, String> out = new LinkedHashMap<>();
-        if (parts.isEmpty() || parts.size() > 2) return out;
-        out.put(first, parts.get(0));
-        out.put(second, parts.size() == 2 ? parts.get(1) : parts.get(0));
-        return out;
-    }
-
     /** {@code border} は 4 辺のショートハンドに同じ値を配る（辺のショートハンドがさらに分ける）。 */
     static Map<String, String> border(String value) {
         Map<String, String> out = new LinkedHashMap<>();
@@ -487,7 +477,8 @@ final class ShorthandExpanders {
             sizes.add(size.isEmpty() ? "auto" : String.join(" ", size));
             repeats.add(repeat.isEmpty() ? "repeat" : String.join(" ", repeat));
             attachments.add(attachment != null ? attachment : "scroll");
-            origins.add(boxes.isEmpty() ? "padding-box" : boxes.get(0));
+            // text・border-area は clip だけの値で、origin は初期値のまま（CSS Backgrounds 4 §2.12）
+            origins.add(boxes.isEmpty() || boxes.get(0).equals("text") || boxes.get(0).equals("border-area") ? "padding-box" : boxes.get(0));
             clips.add(boxes.isEmpty() ? "border-box" : boxes.get(boxes.size() - 1));
             if (layerColor != null) color = layerColor;
         }

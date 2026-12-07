@@ -111,18 +111,21 @@ final class CompiledDeclarations {
     }
 
     /**
-     * 宣言 {@code name: value} を受け取るか（解析のときの棄却）。CSS 全域キーワードと {@code var()} を含む値は置き換えるまで
-     * 分からないので受け取る。解けないショートハンド・色の型のプロパティの色でない値・キーワードだけを取るプロパティの知らない語を捨てる。
+     * 宣言 {@code name: value} を受け取るか（解析のときの棄却）。CSS 全域キーワードと置き換える関数（{@code var()}・{@code env()}・
+     * {@code attr()}）を含む値は置き換えるまで分からないので受け取る。宣言の表の文法（{@link ValueGrammar}。M7-2a）に合わない値・
+     * 解けないショートハンド・色の型のプロパティの色でない値・キーワードだけを取るプロパティの知らない語を捨てる。
      */
     static boolean accepts(String name, String value) {
         if (value == null) return false;
-        if (CssWideKeyword.of(value) != null || value.contains("var(")) return true;
+        if (CssWideKeyword.of(value) != null || Substitutions.pending(value)) return true;
         int id = ComputedStyle.idOf(name);
         if (id < 0) return true;
         if (Shorthands.expands(id)) return Shorthands.accepts(id, value);
         PropertyRegistry.Property p = PropertyRegistry.get(name);
+        if (p.grammar() != null && !p.grammar().matches(value)) return false;
         if (p.validator() != null) return p.validator().test(value); // 宣言の表が受理の関数を持つプロパティ（will-change など）
-        if (!CascadeState.isValidColorValue(p, name, value)) return false;
+        // 文法を持つ色のプロパティは文法が色を確かめる（auto などの語を持てる）
+        if (p.grammar() == null && !CascadeState.isValidColorValue(p, name, value)) return false;
         return p.keywords() == null || acceptsKeyword(p, value);
     }
 
@@ -135,12 +138,17 @@ final class CompiledDeclarations {
         // 登録済みの名前は登録表の文字列を共有する（規則・style 属性ごとに字句から作った文字列を持たない。M3f-3）
         int id = ComputedStyle.idOf(name);
         String key = id >= 0 ? ComputedStyle.CssPropertyId.name(id) : name;
-        if (id >= 0 && CssWideKeyword.of(value) == null && !value.contains("var(")) {
+        if (id >= 0 && CssWideKeyword.of(value) == null && !Substitutions.pending(value)) {
             PropertyRegistry.Property p = PropertyRegistry.get(key);
             if (p.normalizer() != null) value = p.normalizer().apply(value);
         }
         target.remove(key);
         target.put(key, value);
+    }
+
+    /** ショートハンドを展開したロングハンド {@code id}（未登録は -1）の値が受け取れるか。 */
+    static boolean acceptsLonghand(int id, String value) {
+        return id < 0 || accepts(ComputedStyle.CssPropertyId.name(id), value);
     }
 
     /** {@code var()} を置き換えた値が受け取れるか（算出のときに無効なら {@code unset}。CSS Variables 1 §3.1）。 */

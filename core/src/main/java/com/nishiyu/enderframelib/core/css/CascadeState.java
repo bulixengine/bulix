@@ -210,8 +210,6 @@ final class CascadeState {
     /** 色の型のプロパティなら、値が色として解けるか。色の型でなければ常に真。 */
     static boolean isValidColorValue(PropertyRegistry.Property p, String key, String value) {
         if (p == null || p.type() != PropertyRegistry.ValueType.COLOR || CssWideKeyword.of(value) != null) return true;
-        // outline-color だけは invert を取る（CSS UI 4 §3.4）
-        if ("outline-color".equals(key) && "invert".equalsIgnoreCase(value.trim())) return true;
         return ColorParser.isColor(value);
     }
 

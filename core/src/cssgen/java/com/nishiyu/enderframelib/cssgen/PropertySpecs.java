@@ -31,6 +31,10 @@ final class PropertySpecs {
     private static final String[] SIDES = {"top", "right", "bottom", "left"};
     private static final String BORDER_TRIO = "Value<Length> width, BorderStyle style, Value<Color> color";
     private static final String BORDER_TRIO_VALUE = "CssValues.join(width, style, color)";
+    /** 箱の寸法の文法（CSS Box Sizing 3・4。CSS Anchor Positioning 1 の anchor-size() を含む）。 */
+    private static final String SIZE = "auto | <length-percentage [0,∞]> | <size-keyword> | <anchor-size-fn>";
+    /** 枠線のショートハンドの文法（CSS Backgrounds 3 §3.6）。 */
+    private static final String BORDER_LINE = "<line-width> || <line-style> || <color>";
 
     /**
      * 展開の順。値は {@code putIfAbsent} で入るので、先に展開したものが勝つ。{@code border} → {@code border-color} / {@code -width} /
@@ -72,61 +76,66 @@ final class PropertySpecs {
         layout("display", "inline", KEYWORD).apiKeywords("Display", "none", "block", "inline", "inline-block", "flex",
                 "inline-flex", "grid", "inline-grid", "flow-root", "contents", "list-item", "table", "inline-table", "table-row",
                 "table-cell", "table-row-group", "table-header-group", "table-footer-group", "table-column", "table-column-group",
-                "table-caption");
+                "table-caption").syntax("[ <display-outside> || <display-inside> ] | <display-listitem> | <display-internal> | contents | none | inline-block | inline-table | inline-flex | inline-grid | inline-grid-lanes | -webkit-box | -webkit-inline-box");
         keyword("position", "Position", "STATIC");
-        for (String side : SIDES) layout(side, "auto", LENGTH_PERCENTAGE).animatable();
-        shorthand("inset", "ShorthandExpanders::inset", "top", "right", "bottom", "left").apiSides("Value<Length>");
+        for (String side : SIDES) layout(side, "auto", LENGTH_PERCENTAGE).animatable().syntax("auto | <length-percentage> | <anchor-fn> | <anchor-size-fn>");
+        shorthand("inset", "ShorthandExpanders::inset", "top", "right", "bottom", "left").apiSides("Value<Length>").syntax("<'top'>{1,4}");
         keyword("float", "CssKeywords.FloatSide", "NONE");
         keyword("clear", "CssKeywords.Clear", "NONE");
-        paint("z-index", "auto", INTEGER).animatable();
+        paint("z-index", "auto", INTEGER).animatable().syntax("auto | <integer>");
         // visibility: collapse は表の行・列と flex の項目を畳むので、描画だけの値でもレイアウトの群に置く
         paintKeyword("visibility", "Visibility", "VISIBLE").inherited().readByLayout().api(Api.VISUAL);
 
         section("箱の寸法", Api.BOX, Group.BOX_GEOM);
-        for (String p : List.of("width", "height")) layout(p, "auto", LENGTH_PERCENTAGE).animatable();
-        for (String p : List.of("min-width", "min-height")) layout(p, "auto", LENGTH_PERCENTAGE).animatable();
-        for (String p : List.of("max-width", "max-height")) layout(p, "none", LENGTH_PERCENTAGE).animatable();
+        for (String p : List.of("width", "height")) layout(p, "auto", LENGTH_PERCENTAGE).animatable().syntax(SIZE);
+        for (String p : List.of("min-width", "min-height")) layout(p, "auto", LENGTH_PERCENTAGE).animatable().syntax(SIZE);
+        for (String p : List.of("max-width", "max-height")) layout(p, "none", LENGTH_PERCENTAGE).animatable().syntax("none | <length-percentage [0,∞]> | <size-keyword> | <anchor-size-fn>");
         keyword("box-sizing", "CssKeywords.BoxSizing", "CONTENT_BOX");
-        layout("aspect-ratio", "auto", OTHER).animatable().apiFn("double width, double height", "CssValues.ratio(width, height)");
+        layout("aspect-ratio", "auto", OTHER).animatable().apiFn("double width, double height", "CssValues.ratio(width, height)").syntax("auto || <ratio>");
         for (String box : List.of("margin", "padding")) {
-            for (String side : SIDES) layout(box + "-" + side, "0", LENGTH_PERCENTAGE).animatable();
+            for (String side : SIDES) {
+                layout(box + "-" + side, "0", LENGTH_PERCENTAGE).animatable()
+                        .syntax(box.equals("margin") ? "auto | <length-percentage> | <anchor-size-fn>" : "<length-percentage [0,∞]>");
+            }
         }
         shorthand("margin", "v -> ShorthandExpanders.box(\"margin\", v)",
-                "margin-top", "margin-right", "margin-bottom", "margin-left").apiSides("Value<Length>");
+                "margin-top", "margin-right", "margin-bottom", "margin-left").apiSides("Value<Length>").syntax("<'margin-top'>{1,4}");
         shorthand("padding", "v -> ShorthandExpanders.box(\"padding\", v)",
-                "padding-top", "padding-right", "padding-bottom", "padding-left").apiSides("Value<Length>");
+                "padding-top", "padding-right", "padding-bottom", "padding-left").apiSides("Value<Length>").syntax("<'padding-top'>{1,4}");
 
         section("ボーダー", Api.BORDER, Group.BOX_GEOM);
         for (String side : SIDES) {
-            layout("border-" + side + "-width", "medium", LENGTH).animatable();
+            layout("border-" + side + "-width", "medium", LENGTH).animatable().syntax("<line-width>");
             // border-style が none なら幅は 0 になるので、スタイルの変化も寸法に効く
             keyword("border-" + side + "-style", "BorderStyle", "NONE");
-            paint("border-" + side + "-color", "currentcolor", COLOR).animatable();
+            paint("border-" + side + "-color", "currentcolor", COLOR).animatable().syntax("<color>");
             shorthand("border-" + side, "ShorthandExpanders.borderSide(\"" + side + "\")",
                     "border-" + side + "-width", "border-" + side + "-style", "border-" + side + "-color")
-                    .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
+                    .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         }
         shorthand("border-width", "v -> ShorthandExpanders.boxSuffixed(\"border\", \"width\", v)",
-                "border-top-width", "border-right-width", "border-bottom-width", "border-left-width").apiSides("Value<Length>");
+                "border-top-width", "border-right-width", "border-bottom-width", "border-left-width").apiSides("Value<Length>").syntax("<line-width>{1,4}");
         shorthand("border-style", "v -> ShorthandExpanders.boxSuffixed(\"border\", \"style\", v)",
-                "border-top-style", "border-right-style", "border-bottom-style", "border-left-style").apiSides("BorderStyle");
+                "border-top-style", "border-right-style", "border-bottom-style", "border-left-style").apiSides("BorderStyle").syntax("<line-style>{1,4}");
         paintShorthand("border-color", "v -> ShorthandExpanders.boxSuffixed(\"border\", \"color\", v)",
-                "border-top-color", "border-right-color", "border-bottom-color", "border-left-color").apiSides("Value<Color>");
+                "border-top-color", "border-right-color", "border-bottom-color", "border-left-color").apiSides("Value<Color>").syntax("<color>{1,4}");
         // border はロングハンドではなく辺ごとのショートハンドへ展開する（辺のショートハンドがさらに展開する）
         shorthand("border", "ShorthandExpanders::border",
                 "border-top", "border-right", "border-bottom", "border-left", "border-width", "border-style", "border-color")
-                .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
+                .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         for (String corner : List.of("top-left", "top-right", "bottom-right", "bottom-left")) {
             // 縦横 2 値を取れる（長さ 1 個では持てない）
-            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().stored(Storage.TEXT);
+            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().stored(Storage.TEXT).syntax("<length-percentage [0,∞]>{1,2}");
         }
         paintShorthand("border-radius", "ShorthandExpanders::borderRadius", "border-top-left-radius", "border-top-right-radius",
-                "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>");
-        paint("outline-color", "currentcolor", COLOR).animatable();
-        paintKeyword("outline-style", "BorderStyle", "NONE");
-        paint("outline-width", "medium", LENGTH).animatable();
-        paint("outline-offset", "0", LENGTH).animatable();
+                "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>").syntax("<border-radius-value>");
+        paint("outline-color", "currentcolor", COLOR).animatable().syntax("auto | <color>");
+        paintKeyword("outline-style", "BorderStyle", "NONE")
+                .syntax("auto | none | dotted | dashed | solid | double | groove | ridge | inset | outset");
+        paint("outline-width", "medium", LENGTH).animatable().syntax("<line-width>");
+        paint("outline-offset", "0", LENGTH).animatable().syntax("<length> | inset");
         paintShorthand("outline", "ShorthandExpanders::outline", "outline-width", "outline-style", "outline-color")
+                .syntax("<'outline-color'> || <'outline-style'> || <'outline-width'>")
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
 
         section("overflow", Api.BOX, Group.BOX_GEOM);
@@ -137,34 +146,35 @@ final class PropertySpecs {
         keyword("scrollbar-width", "CssKeywords.ScrollbarWidth", "AUTO");
 
         section("flex", Api.FLEX_GRID, Group.FLEX_GRID);
-        keyword("flex-direction", "CssKeywords.FlexDirection", "ROW");
-        keyword("flex-wrap", "CssKeywords.FlexWrap", "NOWRAP");
+        keyword("flex-direction", "CssKeywords.FlexDirection", "ROW").syntax("row | row-reverse | column | column-reverse");
+        keyword("flex-wrap", "CssKeywords.FlexWrap", "NOWRAP").syntax("nowrap | wrap | wrap-reverse | balance"); // balance は Flexbox 2 の草案
         shorthand("flex-flow", "ShorthandExpanders::flexFlow", "flex-direction", "flex-wrap")
+                .syntax("<'flex-direction'> || <'flex-wrap'>")
                 .apiFn("FlexDirection direction, FlexWrap wrap", "CssValues.join(direction, wrap)");
-        layout("flex-grow", "0", NUMBER).animatable();
-        layout("flex-shrink", "1", NUMBER).animatable();
-        layout("flex-basis", "auto", LENGTH_PERCENTAGE).animatable();
+        layout("flex-grow", "0", NUMBER).animatable().syntax("<number [0,∞]>");
+        layout("flex-shrink", "1", NUMBER).animatable().syntax("<number [0,∞]>");
+        layout("flex-basis", "auto", LENGTH_PERCENTAGE).animatable().syntax("auto | content | <length-percentage [0,∞]> | <size-keyword> | stretch( <length-percentage [0,∞]> )");
         shorthand("flex", "ShorthandExpanders::flex", "flex-grow", "flex-shrink", "flex-basis")
                 .apiFn("double grow", "CssValues.num(grow)")
                 .apiFn("double grow, double shrink, Value<Length> basis",
                         "CssValues.join(CssValues.num(grow), CssValues.num(shrink), basis)")
-                .apiFn("None v", "v");
-        layout("order", "0", INTEGER).animatable();
+                .apiFn("None v", "v").syntax("none | [ <'flex-grow'> <'flex-shrink'>? || <'flex-basis'> ]");
+        layout("order", "0", INTEGER).animatable().syntax("<integer>");
 
         section("揃え（box alignment）", Api.FLEX_GRID, Group.FLEX_GRID);
-        keyword("justify-content", "CssKeywords.Alignment", "NORMAL");
-        keyword("align-content", "CssKeywords.Alignment", "NORMAL");
-        keyword("justify-items", "CssKeywords.Alignment", "LEGACY");
-        keyword("align-items", "CssKeywords.Alignment", "NORMAL");
-        keyword("justify-self", "CssKeywords.Alignment", "AUTO");
-        keyword("align-self", "CssKeywords.Alignment", "AUTO");
+        keyword("justify-content", "CssKeywords.Alignment", "NORMAL").syntax("normal | <content-distribution> | <overflow-position>? [ <content-position> | left | right ]");
+        keyword("align-content", "CssKeywords.Alignment", "NORMAL").syntax("normal | <baseline-position> | <content-distribution> | <overflow-position>? <content-position>");
+        keyword("justify-items", "CssKeywords.Alignment", "LEGACY").syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | legacy | legacy && [ left | right | center ] | anchor-center");
+        keyword("align-items", "CssKeywords.Alignment", "NORMAL").syntax("stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
+        keyword("justify-self", "CssKeywords.Alignment", "AUTO").syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> | left | right ] | anchor-center");
+        keyword("align-self", "CssKeywords.Alignment", "AUTO").syntax("auto | stretch | <baseline-position> | <overflow-position>? [ normal | <self-position> ] | anchor-center");
         for (String place : List.of("content", "items", "self")) {
-            shorthand("place-" + place, "v -> ShorthandExpanders.pair(\"align-" + place + "\", \"justify-" + place + "\", v)",
+            shorthand("place-" + place, "v -> AlignShorthands.pair(\"align-" + place + "\", \"justify-" + place + "\", v)",
                     "align-" + place, "justify-" + place)
                     .apiFn("Alignment both", "both").apiFn("Alignment align, Alignment justify", "CssValues.join(align, justify)");
         }
-        layout("row-gap", "normal", LENGTH_PERCENTAGE).animatable();
-        layout("column-gap", "normal", LENGTH_PERCENTAGE).animatable();
+        layout("row-gap", "normal", LENGTH_PERCENTAGE).animatable().syntax("normal | <length-percentage [0,∞]>");
+        layout("column-gap", "normal", LENGTH_PERCENTAGE).animatable().syntax("normal | <length-percentage [0,∞]>");
         shorthand("gap", "ShorthandExpanders::gap", "row-gap", "column-gap").apiFn("Value<Length> both", "both")
                 .apiFn("Value<Length> row, Value<Length> column", "CssValues.join(row, column)");
         // 旧名の別名。gap が無いときだけ効く（展開順で gap が先に入る）
@@ -174,14 +184,14 @@ final class PropertySpecs {
         shorthand("grid-column-gap", "v -> Map.of(\"column-gap\", v.trim())", "column-gap").apiFn("Value<Length> v", "v");
 
         section("段組（multicol）", Api.FLEX_GRID, Group.RARE);
-        layout("column-count", "auto", INTEGER).animatable();
-        layout("column-width", "auto", LENGTH).animatable();
-        shorthand("columns", "ShorthandExpanders::columns", "column-width", "column-count");
-        layout("column-fill", "balance", KEYWORD).apiKeywords("ColumnFill", "auto", "balance");
-        layout("column-span", "none", KEYWORD).apiKeywords("ColumnSpan", "none", "all");
-        paint("column-rule-color", "currentcolor", COLOR).animatable();
-        keyword("column-rule-style", "BorderStyle", "NONE");
-        layout("column-rule-width", "medium", LENGTH).animatable();
+        layout("column-count", "auto", INTEGER).animatable().syntax("auto | <integer [1,∞]>");
+        layout("column-width", "auto", LENGTH).animatable().syntax("auto | <length [0,∞]>");
+        shorthand("columns", "ShorthandExpanders::columns", "column-width", "column-count").syntax("<'column-width'> || <'column-count'>");
+        layout("column-fill", "balance", KEYWORD).apiKeywords("ColumnFill", "auto", "balance").syntax("auto | balance | balance-all");
+        layout("column-span", "none", KEYWORD).apiKeywords("ColumnSpan", "none", "all").syntax("none | <integer [1,∞]> | all | auto");
+        paint("column-rule-color", "currentcolor", COLOR).animatable().syntax("<color>");
+        keyword("column-rule-style", "BorderStyle", "NONE").syntax("<line-style>");
+        layout("column-rule-width", "medium", LENGTH).animatable().syntax("<line-width>");
         shorthand("column-rule", "ShorthandExpanders::columnRule", "column-rule-width", "column-rule-style", "column-rule-color")
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
 
@@ -189,91 +199,94 @@ final class PropertySpecs {
         // grid-column / grid-row / grid-area は展開せず、グリッドのレイアウトがロングハンド → ショートハンドの順に直接読む
         for (String p : List.of("grid-template-columns", "grid-template-rows", "grid-template-areas")) {
             PropertySpec s = layout(p, "none", LIST).animatable();
-            if (p.equals("grid-template-areas")) s.opaque();
+            if (p.equals("grid-template-areas")) s.opaque().syntax("none | <string>+");
+            else s.syntax("none | <track-list> | <auto-track-list> | subgrid <line-name-list>? | masonry");
         }
-        layout("grid-auto-columns", "auto", LIST).animatable();
-        layout("grid-auto-rows", "auto", LIST).animatable();
-        layout("grid-auto-flow", "row", KEYWORD).apiKeywords("GridAutoFlow", "row", "column", "dense", "row dense", "column dense");
+        layout("grid-auto-columns", "auto", LIST).animatable().syntax("<track-size>+");
+        layout("grid-auto-rows", "auto", LIST).animatable().syntax("<track-size>+");
+        layout("grid-auto-flow", "row", KEYWORD).apiKeywords("GridAutoFlow", "row", "column", "dense", "row dense", "column dense").syntax("[ row | column ] || dense");
         shorthand("grid-template", "ShorthandExpanders::gridTemplate",
                 "grid-template-rows", "grid-template-columns", "grid-template-areas");
         shorthand("grid", "ShorthandExpanders::grid", "grid-template-rows", "grid-template-columns", "grid-template-areas",
                 "grid-auto-rows", "grid-auto-columns", "grid-auto-flow");
         for (String p : List.of("grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end",
                 "grid-column", "grid-row", "grid-area")) {
-            layout(p, "auto", OTHER);
+            layout(p, "auto", OTHER).syntax(p.equals("grid-area") ? "<grid-line> [ / <grid-line> ]{0,3}"
+                    : p.endsWith("-start") || p.endsWith("-end") ? "<grid-line>" : "<grid-line> [ / <grid-line> ]?");
         }
 
         section("表・リスト", Api.BOX, Group.TABLE);
         keyword("table-layout", "CssKeywords.TableLayout", "AUTO");
         keyword("border-collapse", "CssKeywords.BorderCollapse", "SEPARATE").inherited().api(Api.BORDER);
-        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).stored(Storage.TEXT);
+        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).stored(Storage.TEXT).syntax("<length [0,∞]>{1,2}");
         keyword("caption-side", "CssKeywords.CaptionSide", "TOP").inherited();
-        paint("empty-cells", "show", KEYWORD).inherited().apiKeywords("EmptyCells", "show", "hide");
+        paint("empty-cells", "show", KEYWORD).inherited().apiKeywords("EmptyCells", "show", "hide").syntax("show | hide");
         layout("list-style-type", "disc", OTHER).inherited().api(Api.TEXT).apiKeywords("ListStyleType", "none", "disc", "circle",
                 "square", "decimal", "decimal-leading-zero", "lower-roman", "upper-roman", "lower-alpha", "upper-alpha",
-                "lower-latin", "upper-latin", "lower-greek");
+                "lower-latin", "upper-latin", "lower-greek").syntax("none | <string> | symbols( [ cyclic | numeric | alphabetic | symbolic | fixed ]? [ <string> | <image> ]+ ) | <custom-ident>");
         keyword("list-style-position", "CssKeywords.ListStylePosition", "OUTSIDE").inherited().api(Api.TEXT);
-        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).opaque();
+        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).opaque().syntax("none | <image>");
         shorthand("list-style", "ShorthandExpanders::listStyle", "list-style-type", "list-style-position", "list-style-image")
                 .api(Api.TEXT);
 
         section("テキストとフォント", Api.TEXT, Group.BOX_GEOM);
         layout("font-family", null, LIST).inherited().opaque()
                 .apiKeywords("FontFamily", "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui")
-                .apiFn("FontFamily v", "v").apiFn("Raw v", "v");
-        layout("font-size", "medium", LENGTH_PERCENTAGE).inherited().animatable().stored(Storage.FONT_SIZE);
+                .apiFn("FontFamily v", "v").apiFn("Raw v", "v").syntax("[ <generic-family> | <string> | <family-ident>+ ]#");
+        layout("font-size", "medium", LENGTH_PERCENTAGE).inherited().animatable().stored(Storage.FONT_SIZE).syntax("xx-small | x-small | small | medium | large | x-large | xx-large | xxx-large | larger | smaller | math | <length-percentage [0,∞]>");
         layout("font-weight", "normal", OTHER).inherited().animatable().stored(Storage.FONT_WEIGHT)
                 .apiKeywords("FontWeight", "normal", "bold", "bolder", "lighter")
-                .apiFn("FontWeight v", "v").apiFn("int v", "CssValues.weight(v)");
+                .apiFn("FontWeight v", "v").apiFn("int v", "CssValues.weight(v)").syntax("normal | bold | bolder | lighter | <number [1,1000]>");
         keyword("font-style", "CssKeywords.FontStyle", "NORMAL").inherited();
-        layout("font-variant", "normal", KEYWORD).inherited().apiKeywords("FontVariant", "normal", "small-caps");
-        layout("font-kerning", "auto", KEYWORD).inherited().apiKeywords("FontKerning", "auto", "normal", "none");
+        layout("font-variant", "normal", KEYWORD).inherited().apiKeywords("FontVariant", "normal", "small-caps")
+                .syntax("normal | none | <font-variant-value>");
+        layout("font-kerning", "auto", KEYWORD).inherited().apiKeywords("FontKerning", "auto", "normal", "none").syntax("auto | normal | none");
         layout("line-height", "normal", OTHER).inherited().animatable().stored(Storage.LINE_HEIGHT)
-                .apiFn("double v", "CssValues.num(v)").apiFn("Value<Length> v", "v");
+                .apiFn("double v", "CssValues.num(v)").apiFn("Value<Length> v", "v").syntax("normal | <number [0,∞]> | <length-percentage [0,∞]>");
         shorthand("font", "ShorthandExpanders::font",
                 "font-style", "font-variant", "font-weight", "font-size", "line-height", "font-family").opaque();
-        layout("letter-spacing", "normal", LENGTH).inherited().animatable();
-        layout("word-spacing", "normal", LENGTH).inherited().animatable();
-        layout("text-indent", "0", LENGTH_PERCENTAGE).inherited().animatable();
+        layout("letter-spacing", "normal", LENGTH).inherited().animatable().syntax("normal | <length-percentage>");
+        layout("word-spacing", "normal", LENGTH).inherited().animatable().syntax("normal | <length-percentage>");
+        layout("text-indent", "0", LENGTH_PERCENTAGE).inherited().animatable().syntax("<length-percentage> && hanging? && each-line?");
         keyword("text-align", "TextAlign", "START").inherited();
         // 最終行の揃えと両端揃えの機会（CSS Text 3 §7.2・§7.4）
         layout("text-align-last", "auto", KEYWORD).inherited()
-                .apiKeywords("TextAlignLast", "auto", "start", "end", "left", "right", "center", "justify");
-        layout("text-justify", "auto", KEYWORD).inherited().apiKeywords("TextJustify", "auto", "none", "inter-word", "inter-character");
+                .apiKeywords("TextAlignLast", "auto", "start", "end", "left", "right", "center", "justify").syntax("auto | start | end | left | right | center | justify | match-parent");
+        layout("text-justify", "auto", KEYWORD).inherited().apiKeywords("TextJustify", "auto", "none", "inter-word", "inter-character").syntax("[ auto | none | inter-word | inter-character | ruby ] || no-compress | distribute");
         // tab の幅（空白の幅の倍数か長さ。CSS Text 3 §4.2）
-        layout("tab-size", "8", OTHER).inherited().apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v");
+        layout("tab-size", "8", OTHER).inherited().apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
         // 行の長さを揃える折り返し（CSS Text 4 §6.1）。text-wrap はショートハンドだが、balance かどうかだけを読む
-        layout("text-wrap", "wrap", OTHER).inherited().apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable");
-        layout("text-wrap-style", "auto", KEYWORD).inherited().apiKeywords("TextWrapStyle", "auto", "balance", "pretty", "stable");
+        layout("text-wrap", "wrap", OTHER).inherited().apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable").syntax("[ wrap | nowrap ] || [ auto | balance | stable | pretty | avoid-orphans ]");
+        layout("text-wrap-style", "auto", KEYWORD).inherited().apiKeywords("TextWrapStyle", "auto", "balance", "pretty", "stable").syntax("auto | balance | stable | pretty | avoid-orphans");
         keyword("text-transform", "CssKeywords.TextTransform", "NONE").inherited();
         layout("white-space", "normal", KEYWORD).inherited()
-                .apiKeywords("WhiteSpace", "normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces");
-        layout("word-break", "normal", KEYWORD).inherited().apiKeywords("WordBreak", "normal", "break-all", "keep-all", "break-word");
+                .apiKeywords("WhiteSpace", "normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces").syntax("normal | pre | pre-wrap | pre-line | [ collapse | preserve | preserve-breaks | preserve-spaces | break-spaces ] || [ wrap | nowrap ] || [ discard-before || discard-after || discard-inner ]");
+        layout("word-break", "normal", KEYWORD).inherited().apiKeywords("WordBreak", "normal", "break-all", "keep-all", "break-word").syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
-        layout("direction", "ltr", KEYWORD).inherited().apiKeywords("Direction", "ltr", "rtl");
-        layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable();
+        layout("direction", "ltr", KEYWORD).inherited().apiKeywords("Direction", "ltr", "rtl").syntax("ltr | rtl");
+        layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");
         keyword("text-overflow", "CssKeywords.TextOverflow", "CLIP");
-        paint("color", "black", COLOR).inherited().animatable();
+        paint("color", "black", COLOR).inherited().animatable().syntax("<color>");
         // フォームコントロールの強調色（CSS UI 4 §6.1）。auto は UA の既定の色
-        paint("accent-color", "auto", OTHER).inherited().api(Api.VISUAL).apiFn("Value<Color> v", "v");
+        paint("accent-color", "auto", OTHER).inherited().api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
         // フォームコントロールの見た目（CSS UI 4 §7.1）。none 以外なら UA の部品の見た目で描く。-webkit- 付きは別名
         layout("appearance", "none", KEYWORD).api(Api.OTHER).group(Group.RARE).apiKeywords("Appearance", "none", "auto");
         shorthand("-webkit-appearance", "v -> Map.of(\"appearance\", v)", "appearance");
         // CSS では text-decoration は継承しないが、装飾は子孫のテキストに伝播して描かれる。
         // 伝播の仕組みが無いので、ここでは継承で代用している（描画が子のテキストノードで読む）。
-        paint("text-decoration", "none", OTHER).inherited();
-        paint("text-shadow", "none", LIST).inherited().animatable();
+        paint("text-decoration", "none", OTHER).inherited().syntax("[ none | [ underline || overline || line-through || blink ] | spelling-error | grammar-error ] || [ solid | double | dotted | dashed | wavy ] || <color> || [ auto | from-font | <length-percentage> ]");
+        paint("text-shadow", "none", LIST).inherited().animatable().syntax("none | <text-shadow>#");
         // 文字の縁取り（輪郭の上に中心を置いた帯）。描画側が SDF（符号付き距離場）の字形から描く
-        paint("-webkit-text-stroke-width", "0", OTHER).inherited();
-        paint("-webkit-text-stroke-color", "currentcolor", OTHER).inherited();
+        paint("-webkit-text-stroke-width", "0", OTHER).inherited().syntax("<line-width>");
+        paint("-webkit-text-stroke-color", "currentcolor", OTHER).inherited().syntax("<color>");
         paintShorthand("-webkit-text-stroke", "ShorthandExpanders::textStroke",
                 "-webkit-text-stroke-width", "-webkit-text-stroke-color");
 
         section("containment（箱の中身が外へ及ぶ範囲を限る。再レイアウト境界になる）", Api.OTHER, Group.RARE);
-        layout("contain", "none", LIST);
+        layout("contain", "none", LIST).syntax("none | strict | content | [ [ size | inline-size ] || layout || style || paint ]");
         keyword("content-visibility", "CssKeywords.ContentVisibility", "VISIBLE");
-        layout("contain-intrinsic-width", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v");
-        layout("contain-intrinsic-height", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v");
+        layout("contain-intrinsic-width", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v").syntax("auto? [ none | <length [0,∞]> ]");
+        layout("contain-intrinsic-height", "none", OTHER).animatable().api(Api.BOX).apiFn("Value<Length> v", "v").syntax("auto? [ none | <length [0,∞]> ]");
         shorthand("contain-intrinsic-inline-size", "v -> Map.of(\"contain-intrinsic-width\", v.trim())", "contain-intrinsic-width");
         shorthand("contain-intrinsic-block-size", "v -> Map.of(\"contain-intrinsic-height\", v.trim())", "contain-intrinsic-height");
         shorthand("contain-intrinsic-size", "ShorthandExpanders::containIntrinsicSize",
@@ -286,10 +299,10 @@ final class PropertySpecs {
         section("コンテナクエリ・Anchor Positioning", Api.OTHER, Group.RARE);
         // container-type は寸法の算出に効く（size containment がある）
         keyword("container-type", "CssKeywords.ContainerType", "NORMAL");
-        layout("container-name", "none", LIST);
+        layout("container-name", "none", LIST).syntax("none | <custom-ident except none and or not>+");
         // anchor-name はアンカーの名前の一覧、position-anchor は使うアンカーの名前。再レイアウトを要する
-        layout("anchor-name", "none", LIST);
-        layout("position-anchor", "auto", STRING);
+        layout("anchor-name", "none", LIST).syntax("none | <dashed-ident>#");
+        layout("position-anchor", "auto", STRING).syntax("auto | <dashed-ident>");
         layout("position-area", "none", STRING);
         layout("position-try-fallbacks", "none", LIST);
         layout("position-try-order", "normal", KEYWORD)
@@ -300,67 +313,70 @@ final class PropertySpecs {
         section("生成内容・置換要素", Api.OTHER, Group.RARE);
         layout("content", "normal", STRING).opaque();
         // 引用符の組（open-quote / close-quote が入れ子の深さで選ぶ。auto は既定の “ ” ‘ ’。CSS Generated Content 3 §2.1）
-        layout("quotes", "auto", OTHER).inherited();
-        for (String p : List.of("counter-reset", "counter-increment", "counter-set")) layout(p, "none", LIST);
+        layout("quotes", "auto", OTHER).inherited().syntax("auto | none | match-parent | [ <string> <string> ]+");
+        for (String p : List.of("counter-reset", "counter-increment", "counter-set")) {
+            layout(p, "none", LIST).syntax(p.equals("counter-reset")
+                    ? "none | [ [ <custom-ident except none> | reversed( <custom-ident except none> ) ] <integer>? ]+" : "none | <counter-list>");
+        }
         layout("src", null, STRING).opaque();
         layout("object-fit", "fill", KEYWORD).api(Api.VISUAL)
-                .apiKeywords("ObjectFit", "fill", "contain", "cover", "none", "scale-down");
-        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL);
+                .apiKeywords("ObjectFit", "fill", "contain", "cover", "none", "scale-down").syntax("fill | none | [ contain | cover ] || scale-down");
+        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).syntax("<position>");
 
         section("描画", Api.VISUAL, Group.VISUAL);
-        paint("background-color", "transparent", COLOR).animatable();
-        paint("background-image", "none", LIST).opaque();
-        paint("background-position", "0% 0%", LIST).animatable();
-        paint("background-size", "auto", LIST).animatable();
-        paint("background-repeat", "repeat", LIST);
-        paint("background-clip", "border-box", LIST);
-        paint("background-origin", "padding-box", LIST);
-        paint("background-attachment", "scroll", LIST);
+        paint("background-color", "transparent", COLOR).animatable().syntax("<color>");
+        paint("background-image", "none", LIST).opaque().syntax("[ <image> | none ]#");
+        paint("background-position", "0% 0%", LIST).animatable().syntax("<bg-position>#");
+        paint("background-size", "auto", LIST).animatable().syntax("<bg-size>#");
+        paint("background-repeat", "repeat", LIST).syntax("<repeat-style>#");
+        paint("background-clip", "border-box", LIST).syntax("[ <visual-box> | border-area || text ]#");
+        paint("background-origin", "padding-box", LIST).syntax("<visual-box>#");
+        paint("background-attachment", "scroll", LIST).syntax("[ scroll | fixed | local ]#");
         paintShorthand("background", "ShorthandExpanders::background",
                 "background-color", "background-image", "background-position", "background-size",
                 "background-repeat", "background-clip", "background-origin", "background-attachment")
                 .apiFn("Value<Color> v", "v").apiFn("State<? extends Value<Color>> v", "v").apiFn("Raw v", "v");
-        paint("box-shadow", "none", LIST).animatable();
+        paint("box-shadow", "none", LIST).animatable().syntax("none | <shadow>#");
         // 9 分割の枠画像（9-slice）。見た目は描画の前に 9 枚の画像の項目にする
-        paint("border-image-source", "none", OTHER).api(Api.BORDER);
-        paint("border-image-slice", "100%", LIST).api(Api.BORDER);
-        paint("border-image-width", "1", LIST).api(Api.BORDER);
-        paint("border-image-outset", "0", LIST).api(Api.BORDER);
-        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER);
+        paint("border-image-source", "none", OTHER).api(Api.BORDER).syntax("none | <image>");
+        paint("border-image-slice", "100%", LIST).api(Api.BORDER).syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
+        paint("border-image-width", "1", LIST).api(Api.BORDER).syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
+        paint("border-image-outset", "0", LIST).api(Api.BORDER).syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
+        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).syntax("[ stretch | repeat | round | space ]{1,2}");
         for (String n : List.of("border-image", "-webkit-border-image")) {
             paintShorthand(n, "ShorthandExpanders::borderImage", "border-image-source", "border-image-slice",
                     "border-image-width", "border-image-outset", "border-image-repeat").api(Api.BORDER);
         }
-        paint("opacity", "1", NUMBER).animatable();
-        paint("transform", "none", LIST).animatable();
-        paint("transform-origin", "50% 50%", LIST).animatable();
+        paint("opacity", "1", NUMBER).animatable().syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
+        paint("transform", "none", LIST).animatable().syntax("none | <transform-function>+");
+        paint("transform-origin", "50% 50%", LIST).animatable().syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
         // 個別変形プロパティ・書字方向・段区切り
-        layout("rotate", "none", OTHER);
-        layout("translate", "none", OTHER);
-        layout("scale", "none", OTHER);
+        layout("rotate", "none", OTHER).syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
+        layout("translate", "none", OTHER).syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
+        layout("scale", "none", OTHER).syntax("none | [ <number> | <percentage> ]{1,3}");
         layout("writing-mode", "horizontal-tb", KEYWORD).inherited().api(Api.TEXT)
-                .apiKeywords("WritingMode", "horizontal-tb", "vertical-rl", "vertical-lr");
+                .apiKeywords("WritingMode", "horizontal-tb", "vertical-rl", "vertical-lr").syntax("horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr | lr | lr-tb | rl | rl-tb | tb | tb-rl");
         layout("text-orientation", "mixed", KEYWORD).inherited().api(Api.TEXT)
-                .apiKeywords("TextOrientation", "mixed", "upright", "sideways");
+                .apiKeywords("TextOrientation", "mixed", "upright", "sideways").syntax("mixed | upright | sideways | sideways-right");
         layout("break-inside", "auto", KEYWORD).api(Api.OTHER).group(Group.RARE)
-                .apiKeywords("BreakInside", "auto", "avoid", "avoid-page", "avoid-column");
-        layout("perspective", "none", OTHER).group(Group.RARE);
-        paint("filter", "none", LIST).animatable();
+                .apiKeywords("BreakInside", "auto", "avoid", "avoid-page", "avoid-column").syntax("auto | avoid | avoid-page | avoid-column | avoid-region");
+        layout("perspective", "none", OTHER).group(Group.RARE).syntax("none | <length [0,∞]>");
+        paint("filter", "none", LIST).animatable().syntax("none | <filter-value-list>");
         paint("mix-blend-mode", "normal", KEYWORD).apiKeywords("MixBlendMode", "normal", "multiply", "screen", "overlay",
                 "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
-                "saturation", "color", "luminosity", "plus-lighter");
+                "saturation", "color", "luminosity", "plus-lighter").syntax("normal | multiply | screen | overlay | darken | lighten | color-dodge | color-burn | hard-light | soft-light | difference | exclusion | hue | saturation | color | luminosity | plus-darker | plus-lighter");
         paintKeyword("isolation", "CssKeywords.Isolation", "AUTO");
         // クリップ・マスク・背景のフィルター。どれも重ねの文脈を作り、層に描いて合成する
-        paint("clip-path", "none", OTHER).animatable();
-        paint("backdrop-filter", "none", LIST).animatable();
-        paint("mask-image", "none", LIST);
-        paint("mask-position", "0% 0%", LIST);
-        paint("mask-size", "auto", LIST);
-        paint("mask-repeat", "repeat", LIST);
-        paint("mask-origin", "border-box", LIST);
-        paint("mask-clip", "border-box", LIST);
-        paint("mask-mode", "match-source", LIST);
-        paint("mask-composite", "add", LIST);
+        paint("clip-path", "none", OTHER).animatable().syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
+        paint("backdrop-filter", "none", LIST).animatable().syntax("none | <filter-value-list>");
+        paint("mask-image", "none", LIST).syntax("[ <image> | none ]#");
+        paint("mask-position", "0% 0%", LIST).syntax("<position>#");
+        paint("mask-size", "auto", LIST).syntax("<bg-size>#");
+        paint("mask-repeat", "repeat", LIST).syntax("<repeat-style>#");
+        paint("mask-origin", "border-box", LIST).syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
+        paint("mask-clip", "border-box", LIST).syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
+        paint("mask-mode", "match-source", LIST).syntax("[ alpha | luminance | match-source ]#");
+        paint("mask-composite", "add", LIST).syntax("[ add | subtract | intersect | exclude ]#");
         String[] maskLonghands = {"mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip"};
         paintShorthand("mask", "ShorthandExpanders::mask", maskLonghands);
         // -webkit- 付きは別名（広く使われている）
@@ -372,29 +388,29 @@ final class PropertySpecs {
         paint("cursor", "auto", OTHER).inherited().api(Api.OTHER).apiKeywords("Cursor", "auto", "default", "none", "pointer",
                 "text", "move", "wait", "progress", "help", "crosshair", "not-allowed", "grab", "grabbing", "col-resize",
                 "row-resize", "ew-resize", "ns-resize", "nwse-resize", "nesw-resize", "context-menu", "cell", "copy", "alias",
-                "no-drop", "zoom-in", "zoom-out", "vertical-text", "all-scroll");
+                "no-drop", "zoom-in", "zoom-out", "vertical-text", "all-scroll").syntax("[ [ <url> | image-set( <any>+ ) | -webkit-image-set( <any>+ ) | light-dark( <any>+ ) ] [ <number> <number> ]? , ]* [ auto | default | none | context-menu | help | pointer | progress | wait | cell | crosshair | text | vertical-text | alias | copy | move | no-drop | not-allowed | grab | grabbing | e-resize | n-resize | ne-resize | nw-resize | s-resize | se-resize | sw-resize | w-resize | ew-resize | ns-resize | nesw-resize | nwse-resize | col-resize | row-resize | all-scroll | zoom-in | zoom-out ]");
         paintKeyword("pointer-events", "CssKeywords.PointerEvents", "AUTO").inherited().api(Api.OTHER);
-        paint("user-select", "auto", KEYWORD).api(Api.OTHER).apiKeywords("UserSelect", "auto", "none", "text", "all", "contain");
+        paint("user-select", "auto", KEYWORD).api(Api.OTHER).apiKeywords("UserSelect", "auto", "none", "text", "all", "contain").syntax("auto | text | none | contain | all");
         paintKeyword("app-region", "CssKeywords.AppRegion", "NONE").api(Api.OTHER); // 窓のドラッグ領域（M6c ②）
         paintAlias("-webkit-app-region", "app-region");
         // CSSOM View §13: プログラムからのスクロールを減速して進めるか
-        paint("scroll-behavior", "auto", KEYWORD).api(Api.OTHER);
+        paint("scroll-behavior", "auto", KEYWORD).api(Api.OTHER).syntax("auto | smooth");
 
         section("トランジション・アニメーション（読み手がショートハンドとロングハンドを両方読む）", Api.OTHER, Group.VISUAL);
-        paint("transition-property", "all", LIST).opaque();
-        paint("transition-duration", "0s", TIME);
-        paint("transition-delay", "0s", TIME);
-        paint("transition-timing-function", "ease", LIST);
+        paint("transition-property", "all", LIST).opaque().syntax("none | [ all | <custom-ident except none> ]#");
+        paint("transition-duration", "0s", TIME).syntax("<time [0,∞]>#");
+        paint("transition-delay", "0s", TIME).syntax("<time>#");
+        paint("transition-timing-function", "ease", LIST).syntax("<easing-function>#");
         paintShorthand("transition", null,
                 "transition-property", "transition-duration", "transition-delay", "transition-timing-function");
-        paint("animation-name", "none", LIST).opaque();
-        paint("animation-duration", "0s", TIME);
-        paint("animation-delay", "0s", TIME);
-        paint("animation-timing-function", "ease", LIST);
-        paint("animation-iteration-count", "1", LIST);
-        paint("animation-direction", "normal", LIST);
-        paint("animation-fill-mode", "none", LIST);
-        paint("animation-play-state", "running", LIST); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
+        paint("animation-name", "none", LIST).opaque().syntax("[ none | <custom-ident except none> | <string> ]#");
+        paint("animation-duration", "0s", TIME).syntax("[ auto | <time [0,∞]> ]#");
+        paint("animation-delay", "0s", TIME).syntax("<time>#");
+        paint("animation-timing-function", "ease", LIST).syntax("<easing-function>#");
+        paint("animation-iteration-count", "1", LIST).syntax("[ infinite | <number [0,∞]> ]#");
+        paint("animation-direction", "normal", LIST).syntax("[ normal | reverse | alternate | alternate-reverse ]#");
+        paint("animation-fill-mode", "none", LIST).syntax("[ none | forwards | backwards | both ]#");
+        paint("animation-play-state", "running", LIST).syntax("[ running | paused ]#"); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
         paintShorthand("animation", null, "animation-name", "animation-duration", "animation-delay", "animation-timing-function",
                 "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state");
     }

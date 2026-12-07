@@ -71,6 +71,7 @@ final class RegistryGen {
              .append(", ").append(sp.opaque)
              .append(", ").append(sp.validator == null ? "null" : sp.validator)
              .append(", ").append(sp.normalizer == null ? "null" : sp.normalizer)
+             .append(sp.syntax == null ? ", null" : ",\n                ValueGrammar.of(" + literal(sp.syntax) + ")")
              .append("));\n");
         }
         s.append("        return p;\n    }\n}\n");

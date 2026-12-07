@@ -51,12 +51,13 @@ public final class PropertyRegistry {
      * @param opaque    算出で長さとして解かない（文字列・名前・URL を持つ）か
      * @param validator 解析のときに値を受け取るか（null なら型とキーワードの一般の規則だけ）
      * @param normalizer 受け取った字句を表に入れる前に整える関数（null なら字句のまま）
+     * @param grammar   値の文法（CSS の値定義の記法。M7-2a）。null は文法を宣言していない
      */
     public record Property(String name, String initial, boolean inherited, ValueType type,
                            boolean animatable, Invalidation invalidation,
                            List<String> longhands, Function<String, Map<String, String>> expander,
                            Class<? extends Enum<?>> keywords, boolean opaque,
-                           Predicate<String> validator, UnaryOperator<String> normalizer) {
+                           Predicate<String> validator, UnaryOperator<String> normalizer, ValueGrammar grammar) {
         public boolean isShorthand() {
             return !longhands.isEmpty();
         }
@@ -69,6 +70,20 @@ public final class PropertyRegistry {
         for (Property p : PropertyTable.properties()) {
             if (PROPERTIES.put(p.name(), p) != null) throw new IllegalStateException("プロパティの二重登録: " + p.name());
         }
+        // 文法が参照する型・生成規則・プロパティがどれも分かること（宣言の表の書き誤りを初期化で止める）
+        for (Property p : PROPERTIES.values()) {
+            if (p.grammar() != null) checkReferences(p.name(), p.grammar());
+        }
+        ValueTypes.checkProductions();
+    }
+
+    /** 文法 {@code g}（{@code owner} の）が参照する名前がどれも分かるか。分からなければ例外。 */
+    static void checkReferences(String owner, ValueGrammar g) {
+        g.references(t -> {
+            boolean ok = t.property() ? PROPERTIES.containsKey(t.name()) && PROPERTIES.get(t.name()).grammar() != null
+                    : ValueTypes.known(t.name());
+            if (!ok) throw new IllegalStateException(owner + " の文法が知らない名前を参照している: " + t.name());
+        });
     }
 
     private PropertyRegistry() {}
@@ -76,6 +91,16 @@ public final class PropertyRegistry {
     /** 登録済みのプロパティ。未登録なら null。 */
     public static Property get(String name) {
         return PROPERTIES.get(name);
+    }
+
+    /**
+     * 宣言 {@code name: value} を受け取るか（解析のときの棄却と同じ判定。CSSOM の {@code setProperty}・{@code style} 属性の
+     * 宣言の組が使う。M7-2a）。{@code --*} は何でも受け取る。知らない名前は受け取らない。{@code name} は小文字で渡す。
+     */
+    public static boolean acceptsDeclaration(String name, String value) {
+        if (name == null || value == null) return false;
+        if (name.startsWith("--")) return true;
+        return PROPERTIES.containsKey(name) && CompiledDeclarations.accepts(name, value);
     }
 
     public static Collection<Property> all() {

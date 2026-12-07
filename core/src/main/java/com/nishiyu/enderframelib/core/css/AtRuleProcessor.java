@@ -420,8 +420,8 @@ public final class AtRuleProcessor {
     // ---- @supports の特性
 
     /**
-     * {@code (property: value)} は登録済みのプロパティ（とカスタムプロパティ）なら真、
-     * ショートハンドは値を展開できるときだけ真。{@code selector(...)} はセレクタが解析できれば真。
+     * {@code (property: value)} は登録済みのプロパティ（とカスタムプロパティ）で、値を宣言として受け取るときだけ真
+     * （{@link CompiledDeclarations#accepts}）。{@code selector(...)} はセレクタが解析できれば真。
      */
     private static boolean evaluateSupportsFeature(String feature) {
         String f = feature.trim();
@@ -439,12 +439,20 @@ public final class AtRuleProcessor {
         String value = f.substring(colon + 1).trim();
         if (value.isEmpty()) return false;
         if (property.startsWith("--")) return true;
-        PropertyRegistry.Property p = PropertyRegistry.get(property);
-        if (p == null) return false;
-        if (p.expander() != null && CssWideKeyword.of(value) == null && !value.contains("var(")) {
-            return !p.expander().apply(value).isEmpty();
-        }
-        return true;
+        if (PropertyRegistry.get(property) == null) return false;
+        // 条件の宣言は !important を付けて書いてよい（宣言として読む。CSS Conditional 3 §6.1。WPT at-supports-007）
+        value = withoutImportant(value);
+        if (value.isEmpty()) return false;
+        // 宣言を解析のときに受け取るのと同じ判定（文法・ショートハンドの展開・色・キーワード。M7-2a。CSS Conditional 3 §6.1）
+        return CompiledDeclarations.accepts(property, value);
+    }
+
+    /** 末尾の {@code !important}（{@code !} と語の間の空白を許す）を除いた値。 */
+    private static String withoutImportant(String value) {
+        String v = value.strip();
+        if (!v.regionMatches(true, Math.max(0, v.length() - 9), "important", 0, 9)) return v;
+        String head = v.substring(0, v.length() - 9).stripTrailing();
+        return head.endsWith("!") ? head.substring(0, head.length() - 1).strip() : v;
     }
 
     private static int matchingParen(String s, int open) {

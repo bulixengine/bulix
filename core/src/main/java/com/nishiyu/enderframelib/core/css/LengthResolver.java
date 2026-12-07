@@ -112,10 +112,13 @@ public class LengthResolver {
         return Float.isNaN(px) ? 0 : px;
     }
 
-    /** 数値・寸法・割合のトークンを px にする。長さにならないトークンは NaN。 */
+    /**
+     * 数値・寸法・割合のトークンを px にする。長さにならないトークンは NaN。単位の無い数は 0 だけが長さ
+     * （CSS Values 4 §6.1。以前は単位の無い数を px とみなしていた。M7-2a で廃止）。
+     */
     private static float tokenToPixels(Token t, Metrics m) {
         return switch (t.type()) {
-            case NUMBER -> (float) t.number();
+            case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
             case PERCENTAGE -> m.percentBase() * (float) t.number() / 100f;
             case DIMENSION -> toPixels((float) t.number(), t.unit(), m);
             default -> Float.NaN;
@@ -204,7 +207,7 @@ public class LengthResolver {
 
     /** 長さの単位。 */
     public enum Unit {
-        /** px、絶対長さ（pt / in など。分解の時点で px に直す）、または単位なしの数値 */
+        /** px、絶対長さ（pt / in など。分解の時点で px に直す）、または単位の無い 0 */
         PIXELS,
         /** % （親の対応する寸法が基準） */
         PERCENT,
@@ -266,7 +269,7 @@ public class LengthResolver {
         String raw = val.trim();
         float n = (float) t.number();
         return switch (t.type()) {
-            case NUMBER -> new CompiledLength(Unit.PIXELS, n, raw);
+            case NUMBER -> n == 0 ? new CompiledLength(Unit.PIXELS, 0f, raw) : CompiledLength.ZERO; // 単位の無い数は 0 だけ（M7-2a）
             case PERCENTAGE -> new CompiledLength(Unit.PERCENT, n, raw);
             case DIMENSION -> compileDimension(n, t.unit().toLowerCase(Locale.ROOT), raw);
             default -> CompiledLength.ZERO;
@@ -506,9 +509,9 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
      */
     public record Quantity(double value, Dimension dimension) {
 
-        /** 長さの文脈で使う px。数は px 扱い（従来の挙動）で、他の次元は長さにならない。 */
+        /** 長さの文脈で使う px。数（{@code calc(10)}）は長さにならない（CSS Values 4 §10.9。M7-2a で px 扱いを廃止）。 */
         double toLengthPixels() {
-            return dimension == Dimension.LENGTH || dimension == Dimension.NUMBER ? value : Double.NaN;
+            return dimension == Dimension.LENGTH ? value : Double.NaN;
         }
     }
 

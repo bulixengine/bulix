@@ -61,7 +61,7 @@ final class SpecifiedValue {
     private SpecifiedValue(int id, String text, boolean computed) {
         this.text = text;
         this.wide = computed ? null : CssWideKeyword.of(text);
-        this.hasVar = !computed && text.contains("var(");
+        this.hasVar = !computed && Substitutions.resolvable(text);
         this.viewport = ViewportUnits.inValue(text);
         this.absolutize = !computed && wide == null && UnitText.hasAbsolutizableUnit(text);
         this.currentColor = wide == null && UnitText.mentionsCurrentColor(text);
@@ -84,7 +84,7 @@ final class SpecifiedValue {
             kw = CssKeywords.parse((Class) KEYWORD_TYPE[id], text);
         } else if (typed && kind == K_COLOR && !currentColor) {
             String t = text.trim();
-            if (!"invert".equalsIgnoreCase(t)) {
+            if (!"auto".equalsIgnoreCase(t)) { // outline-color: auto は currentcolor と同じに描く
                 argb = ColorParser.parseColor(t);
                 hasCol = true;
             }
