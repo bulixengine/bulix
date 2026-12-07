@@ -3,11 +3,17 @@ package com.nishiyu.enderframelib.core.dom.node;
 import com.nishiyu.enderframelib.api.dom.CSSStyleDeclaration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Concrete implementation of {@link CSSStyleDeclaration} backed by an {@link HtmlElement}'s style attribute.
+ * 要素の {@code style} 属性を写した {@link CSSStyleDeclaration}（CSSOM §6.6.1）。
+ *
+ * <p>属性の字句は CSS の宣言の並びとして読む（{@link NodeServices#parseStyleDeclarations}。文字列・{@code url()} の中の
+ * {@code ;} で切らない）。プロパティの名前は {@code --*} 以外を ASCII の小文字にし、カスタムプロパティは書いたとおりの名前で持つ。
+ * 知らない名前・文法に合わない値の宣言は持たず、{@code setProperty} も受け取らない（M7-2a。以前は {@code ;} で字句を切り、
+ * {@code --Foo} を小文字にし、どんな値も受け取っていた）。</p>
  */
 public final class HtmlCSSStyleDeclaration implements CSSStyleDeclaration {
 
@@ -25,21 +31,13 @@ public final class HtmlCSSStyleDeclaration implements CSSStyleDeclaration {
     public void syncFromAttribute(@Nullable String styleText) {
         if (isSyncing) return;
         properties.clear();
-        if (styleText == null || styleText.trim().isEmpty()) return;
-
-        for (String decl : styleText.split(";")) {
-            int colon = decl.indexOf(':');
-            if (colon <= 0) continue;
-            String prop = decl.substring(0, colon).trim().toLowerCase();
-            String val = decl.substring(colon + 1).trim();
-            if (prop.isEmpty()) continue;
-
-            String priority = "";
-            if (val.toLowerCase().endsWith("!important")) {
-                priority = "important";
-                val = val.substring(0, val.length() - 10).trim();
-            }
-            properties.put(prop, new PropertyEntry(val, priority));
+        if (styleText == null || styleText.isBlank()) return;
+        for (NodeServices.StyleDeclaration d : NodeServices.get().parseStyleDeclarations(styleText)) {
+            PropertyEntry previous = properties.get(d.name());
+            // 同じ組の中では !important の宣言が後の通常の宣言に勝つ（CSS Cascade 5 §6.4）
+            if (previous != null && !previous.priority().isEmpty() && !d.important()) continue;
+            properties.remove(d.name()); // 後に書いた宣言の位置へ動かす
+            properties.put(d.name(), new PropertyEntry(d.value(), d.important() ? "important" : ""));
         }
     }
 
@@ -52,17 +50,22 @@ public final class HtmlCSSStyleDeclaration implements CSSStyleDeclaration {
             } else {
                 StringBuilder sb = new StringBuilder();
                 for (Map.Entry<String, PropertyEntry> entry : properties.entrySet()) {
+                    if (!sb.isEmpty()) sb.append(' ');
                     sb.append(entry.getKey()).append(": ").append(entry.getValue().value());
-                    if ("important".equalsIgnoreCase(entry.getValue().priority())) {
-                        sb.append(" !important");
-                    }
-                    sb.append("; ");
+                    if (!entry.getValue().priority().isEmpty()) sb.append(" !important");
+                    sb.append(';');
                 }
-                element.setAttribute("style", sb.toString().trim());
+                element.setAttribute("style", sb.toString());
             }
         } finally {
             isSyncing = false;
         }
+    }
+
+    /** CSSOM のプロパティ名: {@code --*} は書いたまま、それ以外は ASCII の小文字。 */
+    private static String normalizeName(String property) {
+        String name = property.trim();
+        return name.startsWith("--") ? name : name.toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -92,35 +95,38 @@ public final class HtmlCSSStyleDeclaration implements CSSStyleDeclaration {
     @Override
     public String getPropertyValue(String property) {
         if (property == null) return "";
-        PropertyEntry entry = properties.get(property.trim().toLowerCase());
+        PropertyEntry entry = properties.get(normalizeName(property));
         return entry != null ? entry.value() : "";
     }
 
     @Override
     public String getPropertyPriority(String property) {
         if (property == null) return "";
-        PropertyEntry entry = properties.get(property.trim().toLowerCase());
+        PropertyEntry entry = properties.get(normalizeName(property));
         return entry != null ? entry.priority() : "";
     }
 
+    /** CSSOM §6.6.1 {@code setProperty}: 空の値は削除。知らない名前・文法に合わない値・{@code important} 以外の優先度は何もしない。 */
     @Override
     public void setProperty(String property, @Nullable String value, @Nullable String priority) {
-        if (property == null || property.trim().isEmpty()) return;
-        String name = property.trim().toLowerCase();
-        if (value == null || value.trim().isEmpty()) {
+        if (property == null || property.isBlank()) return;
+        String name = normalizeName(property);
+        if (value == null || value.isBlank()) {
             removeProperty(name);
             return;
         }
-        String pri = priority != null && "important".equalsIgnoreCase(priority.trim()) ? "important" : "";
-        properties.put(name, new PropertyEntry(value.trim(), pri));
+        String pri = priority == null ? "" : priority.trim().toLowerCase(Locale.ROOT);
+        if (!pri.isEmpty() && !pri.equals("important")) return;
+        String v = value.trim();
+        if (!NodeServices.get().acceptsDeclaration(name, v)) return;
+        properties.put(name, new PropertyEntry(v, pri));
         syncToAttribute();
     }
 
     @Override
     public String removeProperty(String property) {
         if (property == null) return "";
-        String name = property.trim().toLowerCase();
-        PropertyEntry removed = properties.remove(name);
+        PropertyEntry removed = properties.remove(normalizeName(property));
         if (removed != null) {
             syncToAttribute();
             return removed.value();

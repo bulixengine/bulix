@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `3b615cbc`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `61542014`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -26,12 +26,12 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 252 | 17 | 224 | **51.1%** | 96 | 183 | 203 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 806 | 639 | 0 | 167 | **79.3%** | — | — | — | — | — | — |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 256 | 17 | 220 | **51.9%** | 96 | 182 | 204 | 2 | 9 | 97.8% |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 811 | 641 | 0 | 170 | **79.0%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 11 | 0 | 6 | **64.7%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
-| CSS の関数 | MDN の標準 | 95 | 82 | 1 | 12 | **86.3%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
-| CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 56 | 0 | 6 | **90.3%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
+| CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
+| CSS の単位 | MDN の標準（30）＋ CSS Values 4・Contain 3 の単位 | 62 | 58 | 0 | 4 | **93.5%** | 62 | 0 | 0 | 0 | 0 | 100.0% |
 | HTML 要素 | WHATWG HTML の要素の一覧 | 115 | 100 | 6 | 9 | **87.0%** | 75 | 2 | 8 | 24 | 6 | 73.9% |
 | HTML 属性 | WHATWG HTML の属性の一覧（イベント属性を除く） | 146 | 49 | 0 | 97 | **33.6%** | 5 | 15 | 33 | 18 | 7 | 67.9% |
 | HTML のイベント属性 | WHATWG HTML（`on*`） | 89 | 0 | 89 | 0 | **0.0%** | 89 | 0 | 0 | 0 | 0 | 100.0% |
@@ -76,7 +76,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | 影（ぼかし） | `box-shadow: 0 0 s` | 塗り 1（＋背景） | 範囲 (w+2⌈1.5s⌉)(h+2⌈1.5s⌉)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、残りは全て評価 | `shadow` |
 | 影（広がりだけ） | `box-shadow: 0 0 0 sp` | 塗り 1（＋背景） | 外形 W = w+2sp・H = h+2sp として全体 (W+2)(H+2)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、FILL_ROW = 2(sp−2)(W + h)（上下と左右の帯）、残りは評価 | `spread` |
 | 単体の不透明度 | `opacity`（子の無い箱） | 0（塗りの命令の不透明度に畳む） | 層を作らない。背景の式のまま | `checks` |
-| ぼかしのフィルタ | `filter: blur(σ)`（σ < 12） | 層 1・フィルタ 1 | FILTER = (w+2)(h+2)（入る範囲）、LAYER = (w+2+6σ)(h+2+6σ)（3σ 広がって重なる） | `blur` |
+| ぼかしのフィルタ | `filter: blur(σ)`（σ < 12） | 層 1・フィルタ 1 | FILTER = (w+2)(h+2)（入る範囲）、LAYER = (w+4+6σ)(h+4+6σ)（3σ+1 広がって重なる） | `blur` |
 | 切り抜き | `clip-path` | 層 1 | LAYER = CLIP = (w+2)(h+2) | `layered` |
 | 混合 | `mix-blend-mode` | 層 1 | LAYER = (w+2)(h+2) | `layered` |
 | マスク | `mask-image` | 層 2（中身とマスク） | LAYER = MASK = (w+2)(h+2)、マスクの画像の分（グラデーションなら GRADIENT = (w+2)(h+2)） | `layered` |
@@ -90,7 +90,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 - **回転も内側は行ごとに埋める**（M3e-1 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。今は近道の領域を画面へ写した四角形と行の交点で区間を求め、評価は縁の帯だけ（式は `rotated`）。
 - **斜めの姿勢は外接矩形の隅を触らない**（M3e-2）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。前は外接矩形の全画素でシェーダーを呼び、30° の箱では範囲の約半分（隅）が 0 を返す評価だった。199×116 の箱を 39° 回した塗りの評価は 28,050 → 1,396 画素（周 × 約 2.2px）。拡大した画像は貼った範囲の外へ半テクセルにじむので、斜めの姿勢でだけ余白に端の色の帯が出ていた（不具合。範囲が切るので直った）。
 - **広がりだけの影は箱の内側を描かない**（M3e-1 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を重ね塗りしていた。背景が透明・半透明の箱では影が箱の内側に見えていた（仕様は枠線ボックスの外だけ）。今はぼかした影と同じく箱を穴として飛ばす。
-- **ぼかしは面積 × σ**: `filter: blur(σ)` の層は 3σ 広がり、計算は 2 回の通過で 1 画素あたり 2⌈3σ⌉+1 個の整数の重み（σ ≥ 12 の軸は格子を 1/2〜1/8 に縮めて箱ぼかし 3 回。手数は σ に依らず、面積が縮めた分だけ減る。M3g-4）。`box-shadow` のぼかしは層を作らず、1.5s 広げた範囲を 1 回評価するだけで軽い。
+- **ぼかしは面積 × σ**: `filter: blur(σ)` の層は 3σ+1 広がり、計算は 2 回の通過で 1 画素あたり 2⌈3σ⌉+1 個の重み（σ ≥ 12 は箱ぼかし 3 回で σ に依らない）。`box-shadow` のぼかしは層を作らず、1.5s 広げた範囲を 1 回評価するだけで軽い。
 - **層の効果は描いた範囲をもう一度触る**: `clip-path`・`mix-blend-mode`・`mask-image` は中身を層に描き、効果で 1 回、親へ重ねるので 1 回、同じ範囲の画素を触る。
 - **角丸の費用は半径だけで決まる**: 四隅の d(r) 画素が評価に回るだけで、箱の大きさに依らない（r=15 で 136 画素）。
 - **細い枠線は全画素が評価**: 幅 2px 以下の辺は内側が無いので、4 命令の全画素で距離を測る（費用は周の長さ × (b+2)）。
@@ -287,7 +287,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（192 件）
+### 3.1 登録済みのロングハンド（195 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
@@ -371,22 +371,23 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `appearance` | — | G1 | px の矩形 | 余り | LAYOUT | ✅ | 部品の特例の入り切り |
 | `src` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | ホスト登録の置換要素の中身（標準外） |
 
-#### 時（12 件、うち効くもの 12 件）
+#### 時（13 件、うち効くもの 13 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
-| `transition-property` `transition-duration` `transition-delay` `transition-timing-function` `animation-name` `animation-duration` `animation-delay` `animation-timing-function` `animation-iteration-count` `animation-direction` `animation-fill-mode` | — | M1 | 画素なし（値を決めるだけ） | 素 | PAINT | ✅ | — |
+| `transition-property` `transition-duration` `transition-delay` `transition-timing-function` `animation-name` `animation-duration` `animation-delay` `animation-timing-function` `animation-iteration-count` `animation-direction` `animation-fill-mode` `animation-play-state` | — | M1 | 画素なし（値を決めるだけ） | 素 | PAINT | ✅ | — |
 | `scroll-behavior` | 外 | S1 S3 M1 E1（Y6 M1） | 範囲のずらし | 積 | PAINT | ✅ | — |
 
-#### 外（3 件、うち効くもの 1 件）
+#### 外（4 件、うち効くもの 4 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
-| `cursor` | — | S1 S3 G1（I1） | 画素なし（値を決めるだけ） | 積 | PAINT | ✖ | ホストへ渡すポインタの形 |
+| `cursor` | — | S1 S3 G1（I1） | 画素なし（値を決めるだけ） | 積 | PAINT | ✅ | ホストへ渡すポインタの形 |
 | `pointer-events` | — | S1 S3 G1（I1） | 画素なし（値を決めるだけ） | 積 | PAINT | ✅ | — |
-| `user-select` | — | I3 | 画素なし（値を決めるだけ） | 素 | PAINT | ✖ | — |
+| `app-region` | — | S1 S3 G1（I1） | 画素なし（値を決めるだけ） | 積 | PAINT | ✅ | 窓のホストへ渡す掴んで動かす領域 |
+| `user-select` | — | I3 | 画素なし（値を決めるだけ） | 素 | PAINT | ✅ | — |
 
-#### 親（23 件、うち効くもの 22 件）
+#### 親（24 件、うち効くもの 23 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -402,6 +403,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `mask-composite` | — | S1 S2（Y5 D2） | LAYER・MASK・GRADIENT・FILL | 積 | PAINT | ✖ | — |
 | `transform` `transform-origin` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | PAINT | ✅ | absolute・fixed の包含ブロックにもなる |
 | `rotate` `translate` `scale` `perspective` | 飛 | S3 L6（Y1 L6） | FILL_SHADED（回転）・px の矩形 | 積 | LAYOUT | ✅ | absolute・fixed の包含ブロックにもなる |
+| `will-change` | — | S5 S6 G1（Y2 Y7） | LAYER（子があるとき）・順序だけ | 積 | LAYOUT | ✅ | 保つ層の手がかり（重ねの文脈を作る値は作る） |
 
 #### 飛（14 件、うち効くもの 14 件）
 
@@ -423,7 +425,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `contain` | — | S1 B1 L6 G1（B1 L6 Y4 Y7） | px の矩形・CLIP・順序だけ | 積 | LAYOUT | ✅ | 相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る） |
 | `content-visibility` | — | S1 G1（G1 Y4） | px の矩形・CLIP | 積 | LAYOUT | ✅ | 中身を測らない・描かない |
 
-### 3.2 ショートハンド・別名（52 件。段はすべて合成、種類はすべて糖）
+### 3.2 ショートハンド・別名（53 件。段はすべて合成、種類はすべて糖）
 
 | ショートハンド・別名 | 展開先 | 状態 |
 |---|---|---|
@@ -477,10 +479,11 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `-webkit-mask-repeat` | `mask-repeat` | ✅ |
 | `-webkit-mask-origin` | `mask-origin` | ✅ |
 | `-webkit-mask-clip` | `mask-clip` | ✅ |
+| `-webkit-app-region` | `app-region` | ✅ |
 | `transition` | `transition-property`, `transition-duration`, `transition-delay`, `transition-timing-function` | ✅ |
-| `animation` | `animation-name`, `animation-duration`, `animation-delay`, `animation-timing-function`, `animation-iteration-count`, `animation-direction`, `animation-fill-mode` | ✅ |
+| `animation` | `animation-name`, `animation-duration`, `animation-delay`, `animation-timing-function`, `animation-iteration-count`, `animation-direction`, `animation-fill-mode`, `animation-play-state` | ✅ |
 
-### 3.3 未登録の標準プロパティ（274 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（272 件、仕様の群ごと）
 
 `PropertyRegistry` に無いもの。論理プロパティは登録せずにカスケードの中で物理プロパティへ写す（`LogicalProperties`）ので、写すものは ✅。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
@@ -495,7 +498,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Backgrounds and Borders | `border-shape` | ✖ | 描 | S1 S2（D4 D3） | 積 | — |
 | CSS Backgrounds and Borders | `corner-block-end-shape` `corner-block-start-shape` `corner-bottom-left-shape` `corner-bottom-right-shape` `corner-bottom-shape` `corner-end-end-shape` `corner-end-start-shape` `corner-inline-end-shape` `corner-inline-start-shape` `corner-left-shape` `corner-right-shape` `corner-shape` `corner-start-end-shape` `corner-start-start-shape` `corner-top-left-shape` `corner-top-right-shape` `corner-top-shape` | ✖ | 描 | S1（D4） | 素 | 角の形 |
 | CSS Fonts | `font-feature-settings` `font-language-override` `font-optical-sizing` `font-palette` `font-size-adjust` `font-synthesis` `font-synthesis-small-caps` `font-synthesis-style` `font-synthesis-weight` `font-variant-alternates` `font-variant-caps` `font-variant-east-asian` `font-variant-emoji` `font-variant-ligatures` `font-variant-numeric` `font-variant-position` `font-variation-settings` | ✖ | 字 | T1 | 素 | — |
-| CSS Animations | `animation-composition` `animation-play-state` `animation-trigger` `timeline-trigger` `timeline-trigger-activation-range` `timeline-trigger-activation-range-end` `timeline-trigger-activation-range-start` `timeline-trigger-active-range` `timeline-trigger-active-range-end` `timeline-trigger-active-range-start` `timeline-trigger-name` `timeline-trigger-source` `trigger-scope` | ✖ | 時 | M1 | 素 | — |
+| CSS Animations | `animation-composition` `animation-trigger` `timeline-trigger` `timeline-trigger-activation-range` `timeline-trigger-activation-range-end` `timeline-trigger-activation-range-start` `timeline-trigger-active-range` `timeline-trigger-active-range-end` `timeline-trigger-active-range-start` `timeline-trigger-name` `timeline-trigger-source` `trigger-scope` | ✖ | 時 | M1 | 素 | — |
 | CSS Text Decoration | `text-decoration-color` `text-decoration-inset` `text-decoration-line` `text-decoration-skip-ink` `text-decoration-style` `text-decoration-thickness` | ✖ | 描 | S1 S2（D3 D6） | 積 | — |
 | CSS Text Decoration | `text-emphasis` `text-emphasis-position` | ✖ | 描 | S1 S2 A1 T2（D6 L2） | 積 | — |
 | CSS Text Decoration | `text-emphasis-color` `text-emphasis-style` | ✖ | 描 | S1 S2（D6） | 積 | — |
@@ -554,11 +557,10 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Scrollbars Styling | `scrollbar-color` | ✖ | 描 | S1 S2（D1） | 積 | — |
 | CSS Transitions | `transition-behavior` | ✖ | 時 | M1 | 素 | — |
 | CSS Viewport | `zoom` | ✖ | 横 | B1 T1 V1 E1（V3 B1 T1） | 積 | — |
-| CSS Will Change | `will-change` | ✖ | 親 | G1（Y7） | 素 | 層を先に作る合図 |
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（806 件中 639 件）
+### 3.4 キーワード値（811 件中 641 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
@@ -633,7 +635,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `table-layout` | 2/2 | 列挙型 | — |
 | `border-collapse` | 2/2 | 列挙型 | — |
 | `caption-side` | 2/2 | 列挙型 | — |
-| `empty-cells` | 2/2 | 文字列（推定） | — |
+| `empty-cells` | 1/2 | 文字列（推定） | `show` |
 | `list-style-type` | 1/1 | 文字列（推定） | — |
 | `list-style-position` | 2/2 | 列挙型 | — |
 | `list-style-image` | 1/1 | 文字列（推定） | — |
@@ -659,13 +661,14 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `vertical-align` | 8/8 | 文字列（推定） | — |
 | `text-overflow` | 2/2 | 列挙型 | — |
 | `accent-color` | 1/1 | 文字列（推定） | — |
-| `appearance` | 7/13 | 文字列（推定） | `listbox` `menulist` `menulist-button` `progress-bar` `searchfield` `textfield` |
+| `appearance` | 8/13 | 文字列（推定） | `listbox` `menulist` `progress-bar` `searchfield` `textfield` |
 | `text-decoration` | 10/14 | 文字列（推定） | `blink` `from-font` `overline` `wavy` |
 | `text-shadow` | 1/1 | 文字列（推定） | — |
 | `contain` | 8/8 | 文字列（推定） | — |
 | `content-visibility` | 3/3 | 列挙型 | — |
 | `contain-intrinsic-width` | 2/2 | 文字列（推定） | — |
 | `contain-intrinsic-height` | 2/2 | 文字列（推定） | — |
+| `will-change` | 2/3 | 文字列（推定） | `scroll-position` |
 | `container-type` | 3/4 | 列挙型 | `scroll-state` |
 | `container-name` | 1/1 | 文字列（推定） | — |
 | `anchor-name` | 1/1 | 文字列（推定） | — |
@@ -684,7 +687,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `background-position` | 5/5 | 文字列（推定） | — |
 | `background-size` | 3/3 | 文字列（推定） | — |
 | `background-repeat` | 6/6 | 文字列（推定） | — |
-| `background-clip` | 4/5 | 文字列（推定） | `border-area` |
+| `background-clip` | 5/5 | 文字列（推定） | — |
 | `background-origin` | 3/3 | 文字列（推定） | — |
 | `background-attachment` | 3/3 | 文字列（推定） | — |
 | `box-shadow` | 2/2 | 文字列（推定） | — |
@@ -697,7 +700,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `rotate` | 4/4 | 文字列（推定） | — |
 | `translate` | 1/1 | 文字列（推定） | — |
 | `scale` | 1/1 | 文字列（推定） | — |
-| `writing-mode` | 5/5 | 文字列（推定） | — |
+| `writing-mode` | 4/5 | 文字列（推定） | `horizontal-tb` |
 | `text-orientation` | 3/3 | 文字列（推定） | — |
 | `break-inside` | 2/5 | 文字列（推定） | `avoid-column` `avoid-page` `avoid-region` |
 | `perspective` | 1/1 | 文字列（推定） | — |
@@ -712,8 +715,8 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `mask-repeat` | 6/6 | 文字列（推定） | — |
 | `mask-origin` | 6/6 | 文字列（推定） | — |
 | `mask-clip` | 6/7 | 文字列（推定） | `no-clip` |
-| `mask-mode` | 3/3 | 文字列（推定） | — |
-| `mask-composite` | 2/4 | 文字列（推定） | `intersect` `subtract` |
+| `mask-mode` | 2/3 | 文字列（推定） | `match-source` |
+| `mask-composite` | 1/4 | 文字列（推定） | `add` `intersect` `subtract` |
 | `cursor` | 6/36 | 文字列（推定） | `alias` `all-scroll` `cell` `col-resize` `context-menu` `copy` `crosshair` `e-resize` `ew-resize` `grab` `grabbing` `help` `move` `n-resize` ほか 16 件 |
 | `pointer-events` | 2/7 | 列挙型 | `all` `fill` `painted` `stroke` `visible` |
 | `user-select` | 4/4 | 文字列（推定） | — |
@@ -726,6 +729,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `animation-iteration-count` | 1/1 | 文字列（推定） | — |
 | `animation-direction` | 4/4 | 文字列（推定） | — |
 | `animation-fill-mode` | 4/4 | 文字列（推定） | — |
+| `animation-play-state` | 2/2 | 文字列（推定） | — |
 
 ### 3.5 セレクタ
 
@@ -862,7 +866,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `@property` | ✅ | V4 | 素 | 型付きのカスタムプロパティ |
 | `@scope` | ✅ | C1 C4（C4 C1） | 積 | — |
 | `@starting-style` | ✖ | C1 M1 E1（M1 C2） | 積 | 出現したときの遷移の始点 |
-| `@supports` | ✅ | C3 | 素 | 値の検査はしない（登録済みのプロパティなら真） |
+| `@supports` | ✅ | C3 | 素 | 宣言は解析と同じ判定（値の文法・数式の型。M7-2a） |
 | `@view-transition` | ✖ | S2 S3 M1（M1 Y1 D7） | 積 | — |
 | `@position-try` | ✅ | L6 | 素 | MDN の標準に無い（Anchor Positioning） |
 
@@ -895,7 +899,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `cubic-bezier()` | ✅ | M1 | 素 | — |
 | `drop-shadow()` | ✅ | S4 S5 S6（Y3） | 積 | — |
 | `ellipse()` | ✅ | S1（D4 Y4） | 素 | — |
-| `env()` | 部分 | V4 | 合成 | 構文として受けるが値を差し込まない |
+| `env()` | ✅ | V4 | 合成 | UA の既定（`safe-area-inset-*` などは 0）と埋め込み側の値 |
 | `exp()` | ✅ | V1 | 素 | — |
 | `fit-content()` | ✅ | B1 A1 A3（L4 B1） | 積 | — |
 | `grayscale()` | ✅ | S4 S5 S6（Y3） | 積 | — |
@@ -979,7 +983,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | 角度 | `deg` `grad` `rad` `turn` | ✅ | V1 E1（V3） |
 | 解像度 | `dpcm` `dpi` `dppx` `x` | ✅ | S2 C3（C3 D7） |
 | grid の余りの配分 | `fr` | ✅ | A1 A3（L4） |
-| 周波数（音声） | `hz` `khz` | ✖ | V1 E1（V3） |
+| 周波数（音声） | `hz` `khz` | ✅ | V1 E1（V3） |
 | 時間 | `ms` `s` | ✅ | M1 |
 | 表示領域が基準 | `vh` `vmax` `vmin` `vw` `vi` `vb` `svw` `svh` `svi` `svb` `svmin` `svmax` `lvw` `lvh` `lvi` `lvb` `lvmin` `lvmax` `dvw` `dvh` `dvi` `dvb` `dvmin` `dvmax` | ✅ | V1 E1（V3） |
 | コンテナが基準 | `cqw` `cqh` `cqi` `cqb` `cqmin` `cqmax` | ✅ | C3 V1 E1（V3 C3） |

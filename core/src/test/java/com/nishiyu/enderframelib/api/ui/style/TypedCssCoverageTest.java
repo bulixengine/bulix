@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -61,7 +60,7 @@ class TypedCssCoverageTest {
             Class<?> api = Class.forName(Keyword.class.getName() + "$" + p.keywords().getSimpleName());
             List<String> expected = new ArrayList<>();
             for (Object c : p.keywords().getEnumConstants()) {
-                expected.add(((Enum<?>) c).name().toLowerCase(Locale.ROOT).replace('_', '-'));
+                expected.add(com.nishiyu.enderframelib.core.css.model.CssKeywords.cssText(((Enum<?>) c).name()));
             }
             List<String> actual = new ArrayList<>();
             for (Object c : api.getEnumConstants()) actual.add(((CssValue) c).css());
@@ -94,6 +93,12 @@ class TypedCssCoverageTest {
                     if (d.property().equals("font-family")) continue; // 総称名は UA が実フォントへ解決する
                     PropertyRegistry.Property prop = PropertyRegistry.get(d.property());
                     if (prop != null && prop.isShorthand()) continue; // ショートハンドは算出スタイルに残らない（ロングハンド側で確かめる）
+                    // 複数のプロパティが共有する列挙（揃えの Alignment）は、プロパティごとの文法の外の値も持つ（align-items: space-between。
+                    // 宣言の表の文法が解析のときに捨てる。M7-2a）。列挙をプロパティごとに分けるのは公開 API の刷新（M6f）
+                    if (shared(byProperty, e.getValue()) && prop != null && prop.grammar() != null
+                            && !prop.grammar().matches(d.currentCss())) {
+                        continue;
+                    }
                     Element el = surface.dom().createElement("div");
                     body.appendChild(el);
                     el.getStyle().setProperty(d.property(), d.currentCss());
@@ -106,6 +111,10 @@ class TypedCssCoverageTest {
             }
         }
         assertTrue(rejected.isEmpty(), "エンジンが受け付けない（算出値が違う）キーワード:\n  " + String.join("\n  ", rejected));
+    }
+
+    private static boolean shared(Map<String, Class<?>> byProperty, Class<?> type) {
+        return byProperty.values().stream().filter(t -> t == type).count() > 1;
     }
 
     /** 生成物（宣言の表からビルドが作る。M7-1）の行数は ArchitectureHealthTest#classLineCountsAreBounded が 1,000 行まで見る。 */

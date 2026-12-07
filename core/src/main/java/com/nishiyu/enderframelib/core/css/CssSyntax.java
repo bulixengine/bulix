@@ -889,7 +889,7 @@ public final class CssSyntax {
         return j < body.size() && isToken(body.get(j), Type.COLON);
     }
 
-    /** {@code name : value [!important]}。名前と {@code :} が無い、値が空のときは null（宣言ごと捨てる）。 */
+    /** {@code name : value [!important]}。名前と {@code :} が無い、カスタムプロパティでないのに値が空のときは null（宣言ごと捨てる）。 */
     public static Declaration parseDeclaration(List<ComponentValue> tokens) {
         List<ComponentValue> trimmed = trim(tokens);
         if (trimmed.isEmpty() || !(trimmed.getFirst() instanceof Preserved first)
@@ -906,8 +906,9 @@ public final class CssSyntax {
         boolean custom = name.startsWith("--");
         if (!custom) name = name.toLowerCase(Locale.ROOT);
         List<ComponentValue> trimmedValue = trim(value);
-        // 空の値は、カスタムプロパティでは有効（空のトークン列）だが、このエンジンでは未定義と同じに扱うので捨てる
-        if (trimmedValue.isEmpty()) return null;
+        // 空の値は、カスタムプロパティでは有効な空のトークン列（未定義ではなく、var() のフォールバックを使わない。
+        // CSS Syntax 3 §5.4.6・CSS Variables 1 §2。M7-2a まで捨てていた）
+        if (trimmedValue.isEmpty() && !custom) return null;
         return new Declaration(name, new ArrayList<>(trimmedValue), important);
     }
 

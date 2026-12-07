@@ -698,7 +698,6 @@ public final class CssParser {
                 selectors.add(parsed);
             }
 
-            collectRootVariables(selectors, selectorTexts, rule.block(), scope, ctx.sheet());
             parseStyleBlock(CssSyntax.parseBlockContents(rule.block()), selectors, ctx, scope, depth);
         }
 
@@ -744,24 +743,6 @@ public final class CssParser {
             rule.mediaQueries = scope.media();
             rule.containerQueries = scope.containers();
             rules.add(rule);
-        }
-
-        /** 最上位の {@code :root} 規則のカスタムプロパティは、シート全体の変数表に集める。 */
-        private static void collectRootVariables(List<Selector> selectors, List<String> texts,
-                                                 List<ComponentValue> block, Scope scope, StyleSheet sheet) {
-            if (scope.parents() != null) return;
-            boolean isRootRule = false;
-            for (String s : texts) {
-                if (s.contains(":root")) {
-                    isRootRule = true;
-                    break;
-                }
-            }
-            if (!isRootRule) return;
-            for (Item item : CssSyntax.parseBlockContents(block)) {
-                Declaration d = item.declaration();
-                if (d != null && d.name().startsWith("--")) sheet.variables.put(d.name(), d.valueText());
-            }
         }
     }
 

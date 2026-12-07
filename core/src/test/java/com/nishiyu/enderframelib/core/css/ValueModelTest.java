@@ -327,8 +327,9 @@ public class ValueModelTest {
         ComputedStyle viaVar = computeChild(parent, "--c: 12px; color: var(--c); background-color: var(--c)");
         assertEquals(0xFF0000FF, viaVar.typed().inheritedPaint.hasColor ? viaVar.typed().inheritedPaint.color : 0);
         assertEquals("transparent", viaVar.get(CssProperty.BACKGROUND_COLOR));
-        // outline-color だけは invert を取る
-        assertEquals("invert", computeChild(parent, "outline-color: invert").get("outline-color"));
+        // outline-color は auto を取り、CSS UI 4 で廃止された invert は捨てる（M7-2a。WPT outline-color-invalid）
+        assertEquals("auto", computeChild(parent, "outline-color: auto").get("outline-color"));
+        assertNull(computeChild(parent, "outline-color: invert").get("outline-color"));
     }
 
     @Test

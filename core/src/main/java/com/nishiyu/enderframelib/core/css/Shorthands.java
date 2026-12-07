@@ -60,9 +60,8 @@ final class Shorthands {
 
     /** {@link #expand(int, String)} の、ロングハンドの値を文書の記憶 {@code memo}（null なら作るだけ）から引く版。 */
     static Expansion expand(int id, String value, DeclarationMemo memo) {
-        Map<String, String> scratch = new LinkedHashMap<>();
-        scratch.put(ComputedStyle.CssPropertyId.name(id), value);
-        if (!expandInto(scratch, POSITION[id], true)) return NONE;
+        Map<String, String> scratch = validated(id, value);
+        if (scratch == null) return NONE;
         List<String> names = new ArrayList<>(scratch.size());
         for (String name : scratch.keySet()) {
             if (!expands(ComputedStyle.idOf(name))) names.add(name);
@@ -83,9 +82,33 @@ final class Shorthands {
 
     /** 値が解けるショートハンドの宣言か（解析のときの棄却。全域キーワードと {@code var()} は置き換えるまで分からないので真）。 */
     static boolean accepts(int id, String value) {
-        if (value == null || CssWideKeyword.of(value) != null || value.contains("var(")) return true;
+        if (value == null || CssWideKeyword.of(value) != null || Substitutions.pending(value)) return true;
+        // 文法を宣言したショートハンドは、文法と自身の展開器（flex の単位の無い 0 の読み方など、文法だけでは決まらない規則）の 1 段だけで
+        // 決める。検証のために入れ子を展開しない（border 1 件で約 13 KB の確保だった）
         PropertyRegistry.Property p = PropertyRegistry.get(ComputedStyle.CssPropertyId.name(id));
-        return !p.expander().apply(value.trim()).isEmpty();
+        if (p.grammar() != null) return p.grammar().matches(value) && (p.expander() == null || !p.expander().apply(value.trim()).isEmpty());
+        return validated(id, value) != null; // 確かめるだけで、ロングハンドの値は組まない
+    }
+
+    /**
+     * ショートハンドの宣言を確かめて、入れ子をたどって展開した表（名前 → 字句）を返す。解けなければ null。文法を宣言したショートハンドは
+     * その文法で、文法の無いショートハンドは展開したロングハンドの値をロングハンドの文法で確かめる（M7-2a。文法の代わり）。
+     */
+    private static Map<String, String> validated(int id, String value) {
+        String name = ComputedStyle.CssPropertyId.name(id);
+        PropertyRegistry.Property shorthand = PropertyRegistry.get(name);
+        boolean wide = CssWideKeyword.of(value) != null;
+        if (shorthand.grammar() != null && !wide && !shorthand.grammar().matches(value)) return null;
+        Map<String, String> scratch = new LinkedHashMap<>();
+        scratch.put(name, value);
+        if (!expandInto(scratch, POSITION[id], true)) return null;
+        if (shorthand.grammar() == null && !wide) {
+            for (Map.Entry<String, String> e : scratch.entrySet()) {
+                int sub = ComputedStyle.idOf(e.getKey());
+                if (!expands(sub) && !CompiledDeclarations.acceptsLonghand(sub, e.getValue())) return null;
+            }
+        }
+        return scratch;
     }
 
     /**

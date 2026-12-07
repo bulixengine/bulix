@@ -107,3 +107,4 @@ core/text/font/SystemFonts.java#system | PROCESS_RESOURCE | システムの書�
 core/text/font/SystemFonts.java#warmUp | PROCESS_RESOURCE | 書体の目録を先に読むスレッド（プロセスに 1 つ）
 core/text/font/WebFonts.java#BY_FAMILY | PROCESS_RESOURCE | @font-face で読み込んだ書体の目録（書体はプロセスで共有する資源）
 core/text/font/WebFonts.java#version | PROCESS_RESOURCE | 書体の目録の版（登録が変わると増え、文字の測り直しを知らせる）
+core/css/ValueTypes.java#PRODUCTIONS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）

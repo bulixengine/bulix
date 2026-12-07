@@ -306,14 +306,16 @@ _p('direction', '横', '字', 'T3 L2 L3 L4', '行の向き・揃え・`left`/`ri
 _p('contain', '横', '', 'B1 L6 Y4 Y7', '相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る）')
 _p('content-visibility', '横', '', 'G1 Y4', '中身を測らない・描かない')
 _p('transition-property transition-duration transition-delay transition-timing-function', '時', '', 'M1')
-_p('animation-name animation-duration animation-delay animation-timing-function animation-iteration-count animation-direction animation-fill-mode', '時', '', 'M1')
+_p('animation-name animation-duration animation-delay animation-timing-function animation-iteration-count animation-direction animation-fill-mode animation-play-state', '時', '', 'M1')
 _p('scroll-behavior', '時', '外', 'Y6 M1')
 _p('cursor', '外', '', 'I1', 'ホストへ渡すポインタの形')
 _p('pointer-events', '外', '', 'I1')
+_p('app-region', '外', '', 'I1', '窓のホストへ渡す掴んで動かす領域')
+_p('will-change', '親', '', 'Y2 Y7', '保つ層の手がかり（重ねの文脈を作る値は作る）')
 _p('user-select', '外', '', 'I3')
 
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
-UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite', 'user-select', 'cursor',
+UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite',
           'background-attachment'}
 # 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
 G3 = set()
@@ -471,7 +473,7 @@ SELECTOR_PARTIAL = {':visited': '履歴を持たないので常に未訪問', ':
 
 AT_RULES = {
     '@media': ('C3', '素', None, ''), '@container': ('C3 B1', '積', None, '子孫のスタイルが祖先の寸法に依る'),
-    '@supports': ('C3', '素', None, '値の検査はしない（登録済みのプロパティなら真）'), '@layer': ('C4', '素', None, ''),
+    '@supports': ('C3', '素', None, '宣言は解析と同じ判定（値の文法・数式の型。M7-2a）'), '@layer': ('C4', '素', None, ''),
     '@scope': ('C4 C1', '積', None, ''), '@property': ('V4', '素', None, '型付きのカスタムプロパティ'),
     '@font-face': ('T1', '素', None, ''), '@keyframes': ('M1', '素', None, ''), '@counter-style': ('G3', '素', None, ''),
     '@import': ('C4', '合成', None, '読み込み先をホストが渡すときだけ'), '@charset': ('', '合成', '✅', 'UTF-8 だけを読むので宣言は捨てる'),
@@ -508,10 +510,10 @@ FUNC_STATUS = {  # 検出（名前の参照）では足りないもの
     'translateX()': '✅', 'translateY()': '✅', 'translateZ()': '✖', 'scaleX()': '✅', 'scaleY()': '✅', 'scaleZ()': '✖',
     'rotateX()': '✅', 'rotateY()': '✅', 'rotateZ()': '✅', 'perspective()': '✖', 'skewX()': '✅', 'skewY()': '✅',
     'repeating-linear-gradient()': '✅', 'repeating-radial-gradient()': '✅', 'repeating-conic-gradient()': '✅',
-    'rect()': '✖', 'image()': '✖', 'paint()': '✖', 'env()': '部分', 'alpha()': '✖', 'cross-fade()': '✖', 'xywh()': '✖',
+    'rect()': '✖', 'image()': '✖', 'paint()': '✖', 'alpha()': '✖', 'cross-fade()': '✖', 'xywh()': '✖',
     'ray()': '✖', 'param()': '✖', 'palette-mix()': '✖', 'opacity()': '✅', 'inset()': '✅', 'layer()': '✅',
 }
-FUNC_NOTE = {'env()': '構文として受けるが値を差し込まない', 'attr()': '`content` の中だけ', 'layer()': '`@import` の中',
+FUNC_NOTE = {'env()': 'UA の既定（`safe-area-inset-*` などは 0）と埋め込み側の値', 'attr()': '`content` の中だけ', 'layer()': '`@import` の中',
              'rotateX()': '平面へ射影する（3D の並べ替えは N3）', 'rotateY()': '平面へ射影する（3D の並べ替えは N3）'}
 
 # ---- 単位: MDN の 30 件に、MDN に無い CSS Values 4 / Contain 3 の単位を足す

@@ -224,7 +224,7 @@ public final class StyleTable {
             remove(id);
             return;
         }
-        if (Shorthands.expands(id) && !value.contains("var(")) {
+        if (Shorthands.expands(id) && !Substitutions.resolvable(value)) {
             Shorthands.Expansion e = Shorthands.expand(id, value);
             if (e.isEmpty()) return;
             clearSubproperties(name);
