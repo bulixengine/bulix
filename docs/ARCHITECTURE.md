@@ -160,6 +160,10 @@ core/
 - 値は `CssSyntax` のコンポーネント値として読み、正規表現で再パースしない。
 - カスケードは CSS Cascade 5 の順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）。`@layer`・CSS ネスト・`@container`・
   `@property`・`:has()` を含む。対応範囲の一覧は README の "Supported CSS"。
+- 論理プロパティ（CSS Logical 1）は登録表の末尾の本物のプロパティ（M7-3a）。カスケードは論理の宣言を宣言の順のまま作業表
+  （`StyleTable` の小さな別配列。物理の宣言との前後を覚える）に重ね、算出の前（`StyleFinalizer`）に要素の確定した
+  `writing-mode`・`direction` で物理へ写す（`LogicalProperties`）。算出値は持たず、`getComputedStyle` は要素の向きで物理の名前へ
+  読み替える。
 - 規則は右端の複合セレクタの id / class / tag で振り分けて照合する（`StyleSheet`）。
 - `SelectorMatcher` は子の並びと節の足切りの欄（`SelectorIndex`）を使う: 前の兄弟（`+` / `~`）は子の並びの位置
   （`indexInParent()`）から O(1) で戻り、複合セレクタの tag/id/class は節の `selfBloom` との AND 1 回で棄却、`:has()` は

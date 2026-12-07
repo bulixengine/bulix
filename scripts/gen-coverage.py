@@ -186,9 +186,7 @@ def css_properties(probed, unread_ok):
         else:
             group = (P[n].get('groups') or ['?'])[0]
             kind, primes, note = C.UNREG_OVERRIDE.get(n, C.UNREG_GROUP.get(group, ('?', '', '')))
-            if group == 'CSS Logical Properties and Values':
-                st = '✅' if C.logical_supported(n) else '✖'
-            elif n == 'all':
+            if n == 'all':
                 st = '✅'
             elif n in SVG_PRESENTATION:
                 st = '部分'
@@ -204,8 +202,8 @@ def css_properties(probed, unread_ok):
     for n in sorted(unreg, key=lambda n: ((P[n].get('groups') or ['?'])[0], n)):
         groups.setdefault((P[n].get('groups') or ['?'])[0], []).append(n)
     lines.append(f'### 3.3 未登録の標準プロパティ（{len(unreg)} 件、仕様の群ごと）\n')
-    lines.append('`PropertyRegistry` に無いもの。論理プロパティは登録せずにカスケードの中で物理プロパティへ写す（`LogicalProperties`）ので、'
-                 '写すものは ✅。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。\n')
+    lines.append('`PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは'
+                 '写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。\n')
     rows = []
     for g, names in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         sub = collections.OrderedDict()

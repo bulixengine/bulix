@@ -39,8 +39,10 @@ final class StyleFinalizer {
         for (int id = 0; id < declared.length; id++) {
             if (declared[id] != null) deps |= InheritanceRecipe.depsOf(id, declared[id]);
         }
+        if (style.logical != null) deps |= InheritanceRecipe.OTHER; // 写す先は writing-mode・direction（継承する値）で決まる
         substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
         Shorthands.expandPending(style);
+        LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
                 container.width(), container.height(), rootLineHeight));
@@ -87,14 +89,14 @@ final class StyleFinalizer {
             String v = env != null ? env.get(name) : null;
             return v != null ? v : VarResolver.uaEnvironment(name);
         });
-        // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する）
-        SpecifiedValue[] values = style.values;
-        for (int id = 0; id < values.length; id++) {
-            SpecifiedValue value = values[id];
+        // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する。論理の宣言は物理の後ろの添字）
+        int count = style.values.length + (style.logical != null ? style.logical.length : 0);
+        for (int id = 0; id < count; id++) {
+            SpecifiedValue value = style.value(id);
             if (value == null || !value.hasVar) continue;
             String resolved = vars.substitute(value.text);
             if (resolved != null && !CompiledDeclarations.acceptsSubstituted(id, resolved)) resolved = null;
-            style.put(id, SpecifiedValue.of(id, resolved != null ? resolved : "unset"));
+            style.replace(id, SpecifiedValue.of(id, resolved != null ? resolved : "unset"), style.orderOf(id)); // 書いた順は保つ
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
         if (style.extras == null || style.extrasFromParent) return;

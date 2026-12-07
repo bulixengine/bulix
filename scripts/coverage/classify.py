@@ -313,6 +313,18 @@ _p('pointer-events', '外', '', 'I1')
 _p('app-region', '外', '', 'I1', '窓のホストへ渡す掴んで動かす領域')
 _p('will-change', '親', '', 'Y2 Y7', '保つ層の手がかり（重ねの文脈を作る値は作る）')
 _p('user-select', '外', '', 'I3')
+# 論理プロパティ（M7-3a）: 登録したロングハンド。算出値を持たず、算出の前に writing-mode・direction で物理のプロパティへ写す
+_p('inline-size min-inline-size max-inline-size block-size min-block-size max-block-size '
+   'contain-intrinsic-inline-size contain-intrinsic-block-size', '糖', '寸', 'B1', '書字方向で幅・高さへ写す（`LogicalProperties`）')
+_p('margin-inline-start margin-inline-end margin-block-start margin-block-end '
+   'padding-inline-start padding-inline-end padding-block-start padding-block-end '
+   'inset-inline-start inset-inline-end inset-block-start inset-block-end', '糖', '寸', 'B1', '書字方向で辺へ写す（`LogicalProperties`）')
+_p('border-inline-start-width border-inline-start-style border-inline-start-color '
+   'border-inline-end-width border-inline-end-style border-inline-end-color '
+   'border-block-start-width border-block-start-style border-block-start-color '
+   'border-block-end-width border-block-end-style border-block-end-color', '糖', '描', 'B1 D3', '書字方向で辺の枠線へ写す（`LogicalProperties`）')
+_p('border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius', '糖', '描', 'D4',
+   '書字方向で角へ写す（`LogicalProperties`）')
 
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
 UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite',
@@ -388,19 +400,6 @@ UNREG_OVERRIDE = {
     'text-emphasis-style': ('描', 'D6', ''), 'text-underline-position': ('描', 'D3', ''), 'text-underline-offset': ('描', 'D3', ''),
 }
 # 部品の上書きで「合成」に当たる未登録の名前は、展開先が効けば足すだけで効く
-
-# 論理プロパティのうち LogicalProperties が写すもの（border-inline / border-block の側を持たないショートハンドと論理の角丸は写さない）
-def logical_supported(name):
-    if name.endswith('inline-size') or name.endswith('block-size'):
-        return name.split('-')[0] in ('inline', 'block', 'min', 'max')
-    for prefix in ('margin', 'padding', 'inset'):
-        for axis in ('inline', 'block'):
-            if name in (f'{prefix}-{axis}', f'{prefix}-{axis}-start', f'{prefix}-{axis}-end'):
-                return True
-    if name.startswith('border-inline') or name.startswith('border-block'):
-        return name.endswith(('-width', '-style', '-color'))
-    return False
-
 
 # ---- セレクタ: MDN の名前 → (見本, 部品, 段, 備考)。段: 合成 / 素 / 積 / 余り / 新部品
 

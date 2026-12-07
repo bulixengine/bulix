@@ -101,6 +101,12 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     public String getPropertyValue(String property) {
         if (property == null) return "";
         String name = property.startsWith("--") ? property : property.toLowerCase(Locale.ROOT);
+        if (style != null && !name.startsWith("--")) {
+            // 論理プロパティは要素の向きで写した物理のプロパティの値（CSS Logical 1 §4。M7-3a）。ショートハンドはロングハンドから組む
+            name = com.nishiyu.enderframelib.core.css.LogicalProperties.physicalName(name, style);
+            String shorthand = com.nishiyu.enderframelib.core.css.ComputedShorthands.value(name, this::getPropertyValue);
+            if (shorthand != null) return shorthand;
+        }
         if (box != null) {
             String used = usedValue(name);
             if (used != null) return used;

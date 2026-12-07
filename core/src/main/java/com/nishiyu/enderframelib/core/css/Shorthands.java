@@ -146,6 +146,15 @@ final class Shorthands {
         return true;
     }
 
+    /** 保留したショートハンドのうち {@code longhand} を含む最後に書いたものの順（{@link #expandPending}）。 */
+    private static int orderOf(String longhand, int[] orders) {
+        int at = 0;
+        for (int i = 0; i < orders.length; i++) {
+            if (orders[i] > at && PropertyRegistry.subproperties(ComputedStyle.CssPropertyId.name(ORDER_IDS[i])).contains(longhand)) at = orders[i];
+        }
+        return at;
+    }
+
     /**
      * 要素の表に残った、{@code var()} を置き換えた後のショートハンドを展開する（後に書いたロングハンドは表に先に入っているので残る）。
      * 展開したショートハンドは表から外す。
@@ -154,11 +163,18 @@ final class Shorthands {
         if (!t.pendingShorthand) return;
         t.pendingShorthand = false;
         Map<String, String> scratch = null;
-        for (int id : ORDER_IDS) {
+        // 論理の宣言があれば、展開したロングハンドはショートハンドを書いた順のまま（論理と物理の後勝ちを保つ。M7-3a）
+        int[] orders = null;
+        for (int i = 0; i < ORDER_IDS.length; i++) {
+            int id = ORDER_IDS[i];
             SpecifiedValue v = t.value(id);
             if (v == null) continue;
             if (scratch == null) scratch = new LinkedHashMap<>();
             scratch.put(ComputedStyle.CssPropertyId.name(id), v.text);
+            if (t.logical != null) {
+                if (orders == null) orders = new int[ORDER_IDS.length];
+                orders[i] = t.orderOf(id);
+            }
             t.remove(id);
         }
         if (scratch == null) return;
@@ -167,7 +183,10 @@ final class Shorthands {
             int id = ComputedStyle.idOf(e.getKey());
             if (expands(id)) continue;
             if (id >= 0) {
-                if (t.value(id) == null) t.put(id, SpecifiedValue.of(id, e.getValue()));
+                if (t.value(id) != null) continue;
+                SpecifiedValue v = SpecifiedValue.of(id, e.getValue());
+                if (orders != null) t.replace(id, v, orderOf(e.getKey(), orders));
+                else t.put(id, v);
             } else if (t.custom(e.getKey()) == null) {
                 t.putExtra(e.getKey(), e.getValue());
             }

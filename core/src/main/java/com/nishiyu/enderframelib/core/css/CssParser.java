@@ -633,34 +633,29 @@ public final class CssParser {
             switch (prop) {
                 case "inset" -> out.putAll(ShorthandExpanders.inset(val));
                 case "margin" -> out.putAll(ShorthandExpanders.box("margin", val));
-                case "inset-block" -> putTwoSided(val, "top", "bottom", out);
-                case "inset-inline" -> putTwoSided(val, "left", "right", out);
-                case "margin-block" -> putTwoSided(val, "margin-top", "margin-bottom", out);
-                case "margin-inline" -> putTwoSided(val, "margin-left", "margin-right", out);
-                case "inset-block-start" -> out.put("top", val);
-                case "inset-block-end" -> out.put("bottom", val);
-                case "inset-inline-start" -> out.put("left", val);
-                case "inset-inline-end" -> out.put("right", val);
-                case "margin-block-start" -> out.put("margin-top", val);
-                case "margin-block-end" -> out.put("margin-bottom", val);
-                case "margin-inline-start" -> out.put("margin-left", val);
-                case "margin-inline-end" -> out.put("margin-right", val);
-                case "inline-size" -> out.put("width", val);
-                case "block-size" -> out.put("height", val);
-                case "min-inline-size" -> out.put("min-width", val);
-                case "max-inline-size" -> out.put("max-width", val);
-                case "min-block-size" -> out.put("min-height", val);
-                case "max-block-size" -> out.put("max-height", val);
                 case "place-self" -> putTwoSided(val, "align-self", "justify-self", out);
                 case "top", "right", "bottom", "left",
                      "margin-top", "margin-right", "margin-bottom", "margin-left",
                      "width", "height", "min-width", "max-width", "min-height", "max-height",
                      "align-self", "justify-self",
                      "position-anchor", "position-area" -> out.put(prop, val);
-                default -> {
-                    // CSS Anchor Positioning §6.1: それ以外のプロパティは無視する
-                }
+                default -> putLogicalPositionTryDecl(prop, val, out);
             }
+        }
+
+        /**
+         * 論理の inset・margin・寸法（CSS Logical 1）は名前のまま持ち、当てるときに要素の向きで物理へ写す（{@code AnchorTry}。M7-3a）。
+         * 論理のショートハンドは論理のロングハンドへ分ける。それ以外のプロパティは無視する（CSS Anchor Positioning §6.1）。
+         */
+        private static void putLogicalPositionTryDecl(String prop, String val, Map<String, String> out) {
+            if (!LogicalProperties.isLogical(ComputedStyle.idOf(prop)) || prop.startsWith("contain-intrinsic")
+                    || !(prop.startsWith("inset-") || prop.startsWith("margin-") || prop.endsWith("-size"))) return;
+            PropertyRegistry.Property p = PropertyRegistry.get(prop);
+            if (!p.isShorthand()) {
+                out.put(prop, val);
+                return;
+            }
+            out.putAll(p.expander().apply(val));
         }
 
         private static void putTwoSided(String val, String firstProp, String secondProp, Map<String, String> out) {

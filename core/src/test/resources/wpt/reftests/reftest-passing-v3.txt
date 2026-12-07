@@ -4610,6 +4610,11 @@ css/css-flexbox/flexbox-writing-mode-007.html
 css/css-flexbox/flexbox-writing-mode-008.html
 css/css-flexbox/flexbox-writing-mode-009.html
 css/css-flexbox/flexbox-writing-mode-010.html
+css/css-flexbox/flexbox-writing-mode-011.html
+css/css-flexbox/flexbox-writing-mode-012.html
+css/css-flexbox/flexbox-writing-mode-013.html
+css/css-flexbox/flexbox-writing-mode-014.html
+css/css-flexbox/flexbox-writing-mode-015.html
 css/css-flexbox/flexbox-writing-mode-016.html
 css/css-flexbox/flexbox-writing-mode-slr-rtl.html
 css/css-flexbox/flexbox-writing-mode-slr.html
@@ -6530,6 +6535,7 @@ css/css-overflow/no-scrollable-overflow-vertical-rl-2.html
 css/css-overflow/no-scrollable-overflow-vertical-rl.html
 css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-001.html
 css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-002.html
+css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-003.html
 css/css-overflow/overflow-body-propagation-001.html
 css/css-overflow/overflow-body-propagation-004.html
 css/css-overflow/overflow-body-propagation-005.html
@@ -6988,6 +6994,7 @@ css/css-sizing/div-fit-content-block-size.tentative.html
 css/css-sizing/div-fit-content-orthogonal-auto-margin-left.tentative.html
 css/css-sizing/div-fit-content-orthogonal-auto-margin-right.tentative.html
 css/css-sizing/div-fit-content-orthogonal-auto-margin.tentative.html
+css/css-sizing/div-fit-content-orthogonal-block-size.tentative.html
 css/css-sizing/div-max-content-auto-margin-bottom.tentative.html
 css/css-sizing/div-max-content-auto-margin-top.tentative.html
 css/css-sizing/div-max-content-auto-margin.tentative.html
@@ -7155,6 +7162,8 @@ css/css-tables/table-colspan-percent-auto.html
 css/css-tables/table-has-box-sizing-border-box-001.html
 css/css-tables/table-has-box-sizing-border-box-002.html
 css/css-tables/table-height-distribution-with-border-spacing.html
+css/css-tables/table-intrinsic-size-003.html
+css/css-tables/table-intrinsic-size-004.html
 css/css-tables/table-min-max-width-intrinsic-contribution-border-padding.html
 css/css-tables/table-row-group-color-inheritance-001.html
 css/css-tables/table-row-group-nested-anonymous-001.html
@@ -9209,6 +9218,7 @@ css/css-writing-modes/line-box-height-vlr-013.xht
 css/css-writing-modes/line-box-height-vrl-010.xht
 css/css-writing-modes/line-box-height-vrl-012.xht
 css/css-writing-modes/link-writing-mode-dependency-crash.html
+css/css-writing-modes/logical-physical-mapping-001.html
 css/css-writing-modes/margin-collapse-vlr-003.xht
 css/css-writing-modes/margin-collapse-vlr-009.xht
 css/css-writing-modes/margin-collapse-vlr-011.xht
