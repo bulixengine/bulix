@@ -22,6 +22,15 @@ final class CascadeState {
 
     /** 現在のレイヤー（と重要度・オリジン）の始まりの時点の結果。{@code revert-layer} の巻き戻し先。 */
     private StyleTable layerBase;
+    /**
+     * 作者の宣言（style 属性を含む）が書いた背景と枠線（角丸・枠の画像を含む）のロングハンドの名前（出どころを見るときだけ。後の
+     * {@code revert}・{@code revert-layer}・{@code all} の巻き戻しで消す）。CSS UI 4 の appearance を止めるプロパティ（select の部品の見た目。
+     * {@link #adjustSelect}）。
+     */
+    private java.util.Set<String> authorDecorations;
+
+    /** 作者の宣言が背景か枠線を書いたか（{@link #authorDecorations} が空でない）。 */
+    boolean authorDecoration() { return authorDecorations != null && !authorDecorations.isEmpty(); }
     private CascadeOrigin currentOrigin;
     private int currentLayer;
     private boolean currentImportant;
@@ -60,7 +69,38 @@ final class CascadeState {
                 applyDeclarations(result, rule.compiled(), uaValues, layerBase, parent);
                 if (uaValues != null) applyDeclarations(userValues, rule.compiled(), uaValues, userValues, parent);
             }
-            default -> applyDeclarations(result, rule.compiled(), userValues, layerBase, parent);
+            default -> {
+                applyDeclarations(result, rule.compiled(), userValues, layerBase, parent);
+                noteAuthor(rule.compiled());
+            }
+        }
+    }
+
+    /** 作者の宣言 {@code decls} が書いた背景と枠線のロングハンドを {@link #authorDecorations} に入れ、巻き戻した名前を消す（出どころを見るときだけ）。 */
+    private void noteAuthor(CompiledDeclarations decls) {
+        if (uaValues == null) return;
+        for (int i = 0; i < decls.n; i++) {
+            if (decls.invalid[i]) continue;
+            CssWideKeyword k = decls.wide[i];
+            boolean back = k == CssWideKeyword.REVERT || k == CssWideKeyword.REVERT_LAYER;
+            if (decls.isAll[i]) {
+                if (k != null && authorDecorations != null) authorDecorations.clear(); // all は背景と枠線を全部書き換える（巻き戻しなら作者の値は消える）
+                if (k != null && !back) noteDecoration("background-color", false); // initial・inherit・unset も作者が書いた値
+                continue;
+            }
+            String[] subs = decls.subNames[i];
+            if (subs != null && subs.length != 0) for (String sub : subs) noteDecoration(sub, back);
+            else noteDecoration(decls.names[i], back);
+        }
+    }
+
+    private void noteDecoration(String name, boolean reverted) {
+        if (!name.startsWith("background") && !name.startsWith("border")) return;
+        if (reverted) {
+            if (authorDecorations != null) authorDecorations.remove(name);
+        } else {
+            if (authorDecorations == null) authorDecorations = new java.util.HashSet<>();
+            authorDecorations.add(name);
         }
     }
 
@@ -73,6 +113,7 @@ final class CascadeState {
             currentLayer = StyleSheet.LayerTree.UNLAYERED;
         }
         applyDeclarations(result, declarations, userValues, layerBase, parent);
+        noteAuthor(declarations);
     }
 
     /**
@@ -215,6 +256,36 @@ final class CascadeState {
 
     private static final String[] SIDES = {"top", "right", "bottom", "left"};
     private static final String[] CORNERS = {"top-left", "top-right", "bottom-right", "bottom-left"};
+    /** OS の部品で描く select の角の半径（Chrome〈Windows〉の部品の丸み）。 */
+    private static final String NATIVE_SELECT_RADIUS = "2px";
+
+    /**
+     * select の部品の見た目（CSS UI 4 §7.2・§7.4）: {@code appearance} が部品の見た目（{@code auto} と、{@code button}・{@code menulist}
+     * ほかの互換の値）で、作者が背景か枠線（角丸を含む）を書いていなければ、OS の部品と同じく角を丸める（{@link #NATIVE_SELECT_RADIUS}）。
+     * UA のスタイルシートの select は Chromium の html.css と同じく角を丸めない。{@code none}・{@code base-select}・一覧でない select の
+     * {@code menulist-button}（CSS の箱に下向きのボタン）と、作者が背景か枠線を書いた select（値が UA と同じでも。出どころで決める）は
+     * CSS の箱のまま描く。
+     *
+     * <p>何が壊れていたか: 以前は UA のスタイルシートが select の角を常に丸め、{@code menulist-button} と作者が枠線・背景を書いた select が
+     * Chrome と違って丸かった（WPT の {@code css-ui/appearance-menulist-button-002}。参照の {@code -webkit-appearance} が捨てられていた間は
+     * 偽って合格していた）。</p>
+     */
+    private static void adjustSelect(HtmlNode node, StyleTable result, boolean authorDecoration) {
+        if (authorDecoration) return;
+        String a = result.get(CssProperty.APPEARANCE);
+        String v = a == null ? "auto" : a.trim().toLowerCase(java.util.Locale.ROOT);
+        if (v.equals("none") || v.equals("base-select")) return;
+        if (v.equals("menulist-button") && dropDown(node)) return;
+        for (String corner : CORNERS) result.put("border-" + corner + "-radius", NATIVE_SELECT_RADIUS);
+    }
+
+    /** 一覧でない select（{@code multiple} が無く、表示の行数 {@code size} が 1 以下か不正。HTML §4.10.7）。 */
+    private static boolean dropDown(HtmlNode node) {
+        if (node.hasAttribute("multiple")) return false;
+        String size = node.getAttributeOr("size", "").trim();
+        if (size.isEmpty() || size.length() > 9 || !size.chars().allMatch(c -> c >= '0' && c <= '9')) return true;
+        return Integer.parseInt(size) <= 1;
+    }
 
     /**
      * UA の部品で描くチェックボックス・ラジオボタン（{@code appearance} が none 以外）の算出値の調整。
@@ -225,7 +296,11 @@ final class CascadeState {
      * 何が壊れていたか: 以前は作者の border / background / padding がそのまま部品の見た目と大きさに効き、
      * Chrome と違って見えた。
      */
-    static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues) {
+    static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues, boolean authorDecoration) {
+        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isSelect(node.tag)) {
+            adjustSelect(node, result, authorDecoration);
+            return;
+        }
         boolean toggle = StyleResolver.isNativeToggle(node, result.get(CssProperty.APPEARANCE));
         if (!toggle && !StyleResolver.isNativeRange(node, result.get(CssProperty.APPEARANCE))) return;
         // UA の宣言は解析のときにロングハンドへ展開してあるので、辺ごとの色をそのまま読む

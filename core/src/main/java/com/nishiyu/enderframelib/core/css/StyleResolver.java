@@ -206,7 +206,8 @@ public class StyleResolver {
         }
 
         // revert の巻き戻し先は、revert / revert-layer を書いた掛かる宣言か、UA の枠線色を読む部品（input）があるときだけ写す
-        boolean trackOrigins = pseudo == null && node != null && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag) || trackRevert;
+        boolean trackOrigins = pseudo == null && node != null
+                && (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag) || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isSelect(node.tag)) || trackRevert;
         StyleRule[] matched = null;
         int count = 0;
         if (sheet != null && node != null) {
@@ -251,7 +252,7 @@ public class StyleResolver {
         if (!inlineNormalDone) state.applyInline(m.inlineNormal);
         if (!inlineImportantDone) state.applyInline(m.inlineImportant);
 
-        if (uaValues != null && pseudo == null && node != null) CascadeState.adjustForAppearance(node, result, uaValues);
+        if (uaValues != null && pseudo == null && node != null) CascadeState.adjustForAppearance(node, result, uaValues, state.authorDecoration());
         return result;
     }
 

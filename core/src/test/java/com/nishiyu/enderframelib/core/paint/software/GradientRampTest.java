@@ -7,6 +7,8 @@ import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.software.PaintTally.Unit;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import com.nishiyu.enderframelib.common.StandaloneHost;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;
@@ -100,6 +102,41 @@ class GradientRampTest {
             assertTrue(worst <= 3, css + " の最大の差 " + worst);
             assertTrue(mean < 0.5, css + " の平均の差 " + mean);
             assertTrue(seam <= n / 2000, css + " の切り替わりの線で違う画素 " + seam + " / " + n);
+        }
+    }
+
+    /**
+     * 同じ色の並びを違う停止点の書き方で書いた勾配は同じ画素（WPT の {@code css-images/gradient-move-stops}）。表が区間の連なり全体の範囲を升に分けて
+     * 補っていた間は、最後の区間の有無で升の境目がずれ、同じ区間の同じ位置の色が丸めで 1 違った（M3g-4 で入れ、M3g の完了ゲートで直した）。
+     */
+    @Test
+    void theSameColorsWrittenWithDifferentStopsPaintTheSamePixels() {
+        String[][] pairs = {
+                {"linear-gradient(to right, yellow, blue 70%, green 0)", "linear-gradient(to right, yellow 0%, blue 70%, green 70%, green 100%)"},
+                {"linear-gradient(to right, red, blue 40%)", "linear-gradient(to right, red 0%, blue 40%, blue 100%)"},
+                {"linear-gradient(to bottom, #0c0 10%, #c0c 55%)", "linear-gradient(to bottom, #0c0 0%, #0c0 10%, #c0c 55%, #c0c 80%, #c0c)"},
+                {"linear-gradient(30deg, rgba(255,0,0,0.5), #00f 30%)", "linear-gradient(30deg, rgba(255,0,0,0.5) 0%, #00f 30%, #00f 90%)"}};
+        for (String[] p : pairs) {
+            int[] a = pixels(p[0]), b = pixels(p[1]);
+            int differ = 0, worst = 0;
+            for (int i = 0; i < a.length; i++) {
+                if (a[i] == b[i]) continue;
+                differ++;
+                worst = Math.max(worst, channelDiff(a[i], b[i]));
+            }
+            assertEquals(0, differ, p[0] + " と " + p[1] + " の画素が " + differ + " 個違う（最大 " + worst + "）");
+        }
+    }
+
+    private static int[] pixels(String gradient) {
+        int w = 400, h = 120;
+        String html = "<style>body{margin:0}div{width:400px;height:120px;background-image:" + gradient + "}</style><div></div>";
+        try (SoftwareRenderBackend sw = new SoftwareRenderBackend(w, h, 1f);
+             StandaloneHost host = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
+            host.frame(1000, sw, true);
+            int[] out = new int[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) out[y * w + x] = sw.pixmap().get(x, y);
+            return out;
         }
     }
 
