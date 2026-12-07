@@ -29,6 +29,7 @@ public final class CssSourceGen {
         Path out = Path.of(args[0]);
         EnumSources enums = new EnumSources(Path.of(args[1]));
         List<PropertySpec> specs = PropertySpecs.all();
+        deriveKeywordGrammars(specs, enums);
         check(specs, enums);
 
         Map<String, String> core = new LinkedHashMap<>();
@@ -40,6 +41,16 @@ public final class CssSourceGen {
         write(out, StyleGroupGen.PKG, core);
         write(out, TypedApiGen.PKG, api);
         System.out.println("CSS プロパティ " + specs.size() + " 件から " + (core.size() + api.size()) + " ファイルを生成した");
+    }
+
+    /**
+     * エンジンの列挙だけを値に取るプロパティで文法を書いていないものは、列挙の値の選択（{@code a | b | c}）を文法にする（M7-2b）。
+     * 文法がエンジンの読める値と食い違わない（ショートハンドの文法が {@code <'prop'>} で参照しても読めない値を通さない）。
+     */
+    static void deriveKeywordGrammars(List<PropertySpec> specs, EnumSources enums) {
+        for (PropertySpec p : specs) {
+            if (p.syntax == null && p.engineEnum != null) p.syntax = String.join(" | ", enums.cssValues(p.engineEnum));
+        }
     }
 
     /** 宣言どうしの整合（生成したソースのコンパイルでは分からないもの）。 */
@@ -58,6 +69,7 @@ public final class CssSourceGen {
             }
             if (p.engineEnum != null && p.apiEnum != null) bad.add(p.name + ": エンジンの列挙と公開の列挙を両方持つ");
             if (p.engineEnum != null && p.animatable) bad.add(p.name + ": キーワードだけのプロパティは補間しない");
+            if (p.syntax == null) bad.add(p.name + ": 値の文法（.syntax）が無い（解析のときに値を確かめられない）");
         }
         for (String n : PropertySpecs.EXPANSION_ORDER) {
             if (!names.contains(n)) bad.add("展開の順の " + n + " が宣言に無い");

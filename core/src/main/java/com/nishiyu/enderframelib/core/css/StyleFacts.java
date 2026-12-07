@@ -154,7 +154,7 @@ public final class StyleFacts {
                 || r.containerType.containsInlineSize();
         containsBlockSize = (bits & ComputedStyle.CONTAIN_SIZE) != 0 || r.containerType.containsBlockSize();
         floating = b.floatValue != CssKeywords.FloatSide.NONE;
-        displayNone = "none".equals(b.display);
+        displayNone = b.display != null && b.display.isNone();
         this.usesViewportUnits = usesViewportUnits;
         willChange = WillChange.bits(r.willChange);
         containsFixed = isSet(s.visual.transform) || isSet(s.visual.filter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0

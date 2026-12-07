@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** 色空間。極座標の空間（hsl / hwb / lch / oklch）は成分 0〜2 のどれかが色相（度）。 */
 enum ColorSpace {
-    SRGB("srgb"), SRGB_LINEAR("srgb-linear"), DISPLAY_P3("display-p3"), A98_RGB("a98-rgb"),
+    SRGB("srgb"), SRGB_LINEAR("srgb-linear"), DISPLAY_P3("display-p3"), DISPLAY_P3_LINEAR("display-p3-linear"), A98_RGB("a98-rgb"),
     PROPHOTO_RGB("prophoto-rgb"), REC2020("rec2020"), XYZ_D50("xyz-d50"), XYZ_D65("xyz-d65"),
     LAB("lab"), LCH("lch"), OKLAB("oklab"), OKLCH("oklch"), HSL("hsl"), HWB("hwb");
 

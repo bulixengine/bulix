@@ -59,10 +59,10 @@ final class TableStructure {
                 case TABLE_COLUMN -> columnEls.add(child);
                 case TABLE_ROW -> body.add(child);
                 case TABLE_ROW_GROUP -> {
-                    String d = child.style.box.display == null ? "" : child.style.box.display.trim().toLowerCase(java.util.Locale.ROOT);
+                    var d = child.style.box.display == null ? null : child.style.box.display.inner();
                     // 最初の thead / tfoot だけが先頭・末尾に動く。2 つ目以降は tbody と同じ位置
-                    List<BoxNode> target = d.equals("table-header-group") && header.isEmpty() ? header
-                            : d.equals("table-footer-group") && footer.isEmpty() ? footer : body;
+                    List<BoxNode> target = d == com.nishiyu.enderframelib.core.css.model.DisplayInside.TABLE_HEADER_GROUP && header.isEmpty() ? header
+                            : d == com.nishiyu.enderframelib.core.css.model.DisplayInside.TABLE_FOOTER_GROUP && footer.isEmpty() ? footer : body;
                     target.add(child);
                     t.groups.add(child);
                 }

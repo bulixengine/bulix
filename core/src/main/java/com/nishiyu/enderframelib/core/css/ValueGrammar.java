@@ -159,6 +159,40 @@ public final class ValueGrammar {
         };
     }
 
+    /**
+     * 文法の中の長さと割合の型（{@code <length>}・{@code <length-percentage>}・{@code <percentage>}。生成規則とプロパティの参照を
+     * たどる）が 1 つ以上あり、どれも下限が 0 以上か。算出値の数式の負の結果を 0 に丸めてよいプロパティ（{@link CalcSimplifier}）。
+     */
+    static boolean lengthsNonNegative(Node root) {
+        int[] found = {0};
+        return nonNegative(root, new java.util.HashSet<>(), found) && found[0] > 0;
+    }
+
+    private static boolean nonNegative(Node n, Set<String> seen, int[] found) {
+        return switch (n) {
+            case TypeRef t when t.property() -> {
+                if (!seen.add("'" + t.name())) yield true;
+                PropertyRegistry.Property p = PropertyRegistry.get(t.name());
+                yield p == null || p.grammar() == null || nonNegative(p.grammar().root, seen, found);
+            }
+            case TypeRef t when ValueTypes.production(t.name()) != null ->
+                    !seen.add(t.name()) || nonNegative(ValueTypes.production(t.name()), seen, found);
+            case TypeRef t -> {
+                boolean lengthLike = t.name().equals("length") || t.name().equals("length-percentage") || t.name().equals("percentage");
+                if (lengthLike) found[0]++;
+                yield !lengthLike || t.min() >= 0;
+            }
+            case Func f -> nonNegative(f.body(), seen, found);
+            case Seq s -> s.items().stream().allMatch(i -> nonNegative(i, seen, found));
+            case AnyOrder a -> a.items().stream().allMatch(i -> nonNegative(i, seen, found));
+            case OneOf o -> o.items().stream().allMatch(i -> nonNegative(i, seen, found));
+            case Repeat r -> nonNegative(r.item(), seen, found);
+            case NonEmpty e -> nonNegative(e.item(), seen, found);
+            case Keyword k -> true;
+            case Literal l -> true;
+        };
+    }
+
     /** {@code node} が並び全体に合うか。 */
     static boolean matchAll(Node node, ComponentValue[] in) {
         return match(node, in, 0, p -> p == in.length);

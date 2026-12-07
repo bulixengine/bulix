@@ -100,12 +100,16 @@ public class BoxTreeTest {
 
     @Test
     public void testDisplayParsesTwoKeywordSyntax() {
-        assertEquals(Display.parse("inline-block"), Display.parse("inline flow-root"));
-        assertEquals(Display.parse("flex"), Display.parse("block flex"));
-        assertTrue(Display.parse("list-item").listItem());
-        assertTrue(Display.parse("inline list-item").isInlineLevel());
-        assertNull(Display.parse("list-item flex"), "list-item は flow / flow-root とだけ組める");
-        assertNull(Display.parse("bogus"));
+        assertEquals(display("inline-block"), display("inline flow-root"));
+        assertEquals(display("flex"), display("block flex"));
+        assertTrue(display("list-item").listItem());
+        assertTrue(display("inline list-item").isInlineLevel());
+        assertNull(com.nishiyu.enderframelib.core.css.model.CssDisplay.parse("list-item flex"), "list-item は flow / flow-root とだけ組める");
+        assertNull(com.nishiyu.enderframelib.core.css.model.CssDisplay.parse("bogus"));
+    }
+
+    private static Display display(String css) {
+        return Display.from(com.nishiyu.enderframelib.core.css.model.CssDisplay.parse(css));
     }
 
     @Test

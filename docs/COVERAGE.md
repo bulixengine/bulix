@@ -18,7 +18,7 @@
 
 ## 1. まとめ
 
-数えた時点: 2026-12-02（分母の取得日）、エンジンは `61542014`。`python scripts/gen-coverage.py` で作り直す（§6）。
+数えた時点: 2026-12-02（分母の取得日）、エンジンは `6871db0d`。`python scripts/gen-coverage.py` で作り直す（§6）。
 
 - **拡充率** = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。
 - **段**は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。**割り切れる率** = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。
@@ -27,7 +27,7 @@
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 256 | 17 | 220 | **51.9%** | 96 | 182 | 204 | 2 | 9 | 97.8% |
-| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 811 | 641 | 0 | 170 | **79.0%** | — | — | — | — | — | — |
+| CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 811 | 648 | 0 | 163 | **79.9%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 11 | 0 | 6 | **64.7%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
 | CSS の関数 | MDN の標準 | 95 | 83 | 0 | 12 | **87.4%** | 11 | 62 | 22 | 0 | 0 | 100.0% |
@@ -560,13 +560,13 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | Compositing and Blending | `background-blend-mode` | ✖ | 描 | S1 S2 S5 S6（D2 Y2） | 積 | — |
 | Pointer Events | `touch-action` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 
-### 3.4 キーワード値（811 件中 641 件）
+### 3.4 キーワード値（811 件中 648 件）
 
 登録済みのロングハンドについて、MDN の構文（`syntax` と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。`auto`・`none` のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（`inherit`・`initial`・`unset`・`revert`・`revert-layer`）は全プロパティで効くので数えない。
 
 | プロパティ | 対応 | 判定 | 無いもの |
 |---|---|---|---|
-| `display` | 22/29 | 文字列（推定） | `inline-list-item` `ruby` `ruby-base` `ruby-base-container` `ruby-text` `ruby-text-container` `run-in` |
+| `display` | 28/29 | 文字列（推定） | `inline-list-item` |
 | `position` | 5/5 | 列挙型 | — |
 | `top` | 1/1 | 文字列（推定） | — |
 | `right` | 1/1 | 文字列（推定） | — |
@@ -642,7 +642,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `font-size` | 11/11 | 文字列（推定） | — |
 | `font-weight` | 4/4 | 文字列（推定） | — |
 | `font-style` | 3/3 | 列挙型 | — |
-| `font-variant` | 3/34 | 文字列（推定） | `all-petite-caps` `all-small-caps` `common-ligatures` `contextual` `diagonal-fractions` `discretionary-ligatures` `full-width` `historical-forms` `historical-ligatures` `jis04` `jis78` `jis83` `jis90` `lining-nums` ほか 17 件 |
+| `font-variant` | 4/34 | 文字列（推定） | `all-petite-caps` `all-small-caps` `common-ligatures` `contextual` `diagonal-fractions` `discretionary-ligatures` `full-width` `historical-forms` `historical-ligatures` `jis04` `jis78` `jis83` `jis90` `lining-nums` ほか 16 件 |
 | `font-kerning` | 3/3 | 文字列（推定） | — |
 | `line-height` | 1/1 | 文字列（推定） | — |
 | `letter-spacing` | 1/1 | 文字列（推定） | — |

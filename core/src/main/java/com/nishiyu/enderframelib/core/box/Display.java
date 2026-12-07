@@ -1,11 +1,11 @@
 package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.model.CssDisplay;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
-import java.util.Locale;
 
 /**
  * {@code display} の値を outer（周りに対してどう振る舞うか）と inner（子をどう整形するか）に分けたもの（CSS Display 3）。
@@ -29,60 +29,37 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
     /** 箱の display。テキストは常にインライン、宣言が無い・解釈できない値はタグから推測する。 */
     public static Display of(HtmlNode node, ComputedStyle style) {
         if (node.nodeType == NodeType.TEXT) return INLINE;
-        Display parsed = parse(style.typed().box.display);
+        Display parsed = from(style.typed().box.display);
         if (parsed != null) return parsed;
         return com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDefaultInline(node.tag)
                 || com.nishiyu.enderframelib.core.replaced.ReplacedElements.isHost(node.tag) ? INLINE : BLOCK;
     }
 
-    /** 1 キーワードの旧構文と、{@code block flow-root} / {@code inline flex} などの複数キーワード構文を読む（解釈できなければ null）。 */
-    public static Display parse(String value) {
-        if (value == null) return null;
-        String v = value.trim().toLowerCase(Locale.ROOT);
-        Display single = switch (v) {
-            case "none" -> HIDDEN;
-            case "contents" -> CONTENTS;
-            case "block" -> BLOCK;
-            case "inline" -> INLINE;
-            case "flow-root" -> new Display(Outer.BLOCK, Inner.FLOW_ROOT, false);
-            case "inline-block" -> new Display(Outer.INLINE, Inner.FLOW_ROOT, false);
-            case "flex" -> new Display(Outer.BLOCK, Inner.FLEX, false);
-            case "inline-flex" -> new Display(Outer.INLINE, Inner.FLEX, false);
-            case "grid" -> new Display(Outer.BLOCK, Inner.GRID, false);
-            case "inline-grid" -> new Display(Outer.INLINE, Inner.GRID, false);
-            case "table" -> new Display(Outer.BLOCK, Inner.TABLE, false);
-            case "inline-table" -> new Display(Outer.INLINE, Inner.TABLE, false);
-            case "list-item" -> new Display(Outer.BLOCK, Inner.FLOW, true);
-            case "table-row-group", "table-header-group", "table-footer-group" -> new Display(Outer.BLOCK, Inner.TABLE_ROW_GROUP, false);
-            case "table-row" -> new Display(Outer.BLOCK, Inner.TABLE_ROW, false);
-            case "table-cell" -> new Display(Outer.BLOCK, Inner.TABLE_CELL, false);
-            case "table-caption" -> new Display(Outer.BLOCK, Inner.TABLE_CAPTION, false);
-            case "table-column", "table-column-group" -> new Display(Outer.BLOCK, Inner.TABLE_COLUMN, false);
+    /**
+     * 算出値の {@code display}（{@link CssDisplay}。字句は算出のときに 1 回だけ読む。M7-2b）の箱の表示型。このエンジンが
+     * 内側を持たない ruby・math・grid-lanes・{@code -webkit-box} と {@code run-in} は null（タグから推測する）。
+     */
+    public static Display from(CssDisplay d) {
+        if (d == null) return null;
+        if (d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.NONE) return HIDDEN;
+        if (d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.CONTENTS) return CONTENTS;
+        if (d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.RUN_IN) return null;
+        Inner inner = switch (d.inner()) {
+            case FLOW -> Inner.FLOW;
+            case FLOW_ROOT -> Inner.FLOW_ROOT;
+            case FLEX -> Inner.FLEX;
+            case GRID -> Inner.GRID;
+            case TABLE -> Inner.TABLE;
+            case TABLE_ROW_GROUP, TABLE_HEADER_GROUP, TABLE_FOOTER_GROUP -> Inner.TABLE_ROW_GROUP;
+            case TABLE_ROW -> Inner.TABLE_ROW;
+            case TABLE_CELL -> Inner.TABLE_CELL;
+            case TABLE_CAPTION -> Inner.TABLE_CAPTION;
+            case TABLE_COLUMN, TABLE_COLUMN_GROUP -> Inner.TABLE_COLUMN;
             default -> null;
         };
-        if (single != null) return single;
-
-        Outer outer = null;
-        Inner inner = null;
-        boolean listItem = false;
-        for (String token : v.split("\\s+")) {
-            switch (token) {
-                case "block" -> outer = Outer.BLOCK;
-                case "inline" -> outer = Outer.INLINE;
-                case "flow" -> inner = Inner.FLOW;
-                case "flow-root" -> inner = Inner.FLOW_ROOT;
-                case "flex" -> inner = Inner.FLEX;
-                case "grid" -> inner = Inner.GRID;
-                case "table" -> inner = Inner.TABLE;
-                case "list-item" -> listItem = true;
-                default -> {
-                    return null;
-                }
-            }
-        }
-        // list-item は flow / flow-root とだけ組める（CSS Display 3）
-        if (listItem && inner != null && inner != Inner.FLOW && inner != Inner.FLOW_ROOT) return null;
-        return new Display(outer != null ? outer : Outer.BLOCK, inner != null ? inner : Inner.FLOW, listItem);
+        if (inner == null) return null;
+        Outer outer = d.inner().internal() || d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.BLOCK ? Outer.BLOCK : Outer.INLINE;
+        return new Display(outer, inner, d.listItem());
     }
 
     /**

@@ -86,7 +86,11 @@ class CssSourceGenTest {
     @Test
     void theRealSpecTableIsConsistent() {
         List<PropertySpec> specs = PropertySpecs.all();
-        assertDoesNotThrow(() -> CssSourceGen.check(specs, new EnumSources(MODEL)));
+        EnumSources enums = new EnumSources(MODEL);
+        CssSourceGen.deriveKeywordGrammars(specs, enums);
+        assertDoesNotThrow(() -> CssSourceGen.check(specs, enums));
+        PropertySpec clear = specs.stream().filter(p -> p.name.equals("clear")).findFirst().orElseThrow();
+        assertEquals("none | left | right | both | inline-start | inline-end", clear.syntax, "列挙だけのプロパティの文法は列挙の値の選択");
         assertNotSame(specs, PropertySpecs.all(), "呼ぶたびに新しい表（プロセスに状態を持たない）");
         assertEquals(specs.size(), PropertySpecs.all().size());
     }
@@ -103,6 +107,7 @@ class CssSourceGenTest {
         unordered.add(alias);
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> CssSourceGen.check(unordered, enums));
         assertTrue(e.getMessage().contains("x-alias: 展開器を持つのに展開の順に無い"), e.getMessage());
+        assertTrue(e.getMessage().contains("x-alias: 値の文法（.syntax）が無い"), e.getMessage());
 
         List<PropertySpec> badInitial = PropertySpecs.all();
         PropertySpec kw = lengthProperty("x-keyword");

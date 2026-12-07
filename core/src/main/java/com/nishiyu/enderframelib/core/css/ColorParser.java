@@ -66,7 +66,7 @@ public class ColorParser {
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
         if (a == 0xFF) return CssNumbers.hexRgb(r, g, b);
-        return "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.trimmed4(a / 255.0) + ")";
+        return "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.alpha8(a) + ")";
     }
 
     /**

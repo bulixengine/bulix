@@ -7,6 +7,16 @@ package com.nishiyu.enderframelib.core.css;
 public final class CssNumbers {
     private CssNumbers() {}
 
+    /**
+     * 8 ビットの不透明度 {@code a}（0〜255）の CSS の書き方（CSS Color 4 §15.2）: 小数 2 桁で同じ 8 ビットの値に戻るなら 2 桁、戻らなければ
+     * 3 桁（{@code 128} は {@code 0.5}、{@code 64} は {@code 0.25}）。以前は {@code a / 255} を 4 桁で書き、{@code 0.5098} を返していた。
+     */
+    public static String alpha8(int a) {
+        double two = Math.round(a / 2.55) / 100.0;
+        if (Math.round(two * 255) == a) return trimmed(two, 2);
+        return trimmed(Math.round(a / 0.255) / 1000.0, 3);
+    }
+
     /** {@code String.format(Locale.ROOT, "%.4f", v)} 相当（HALF_UP）で小数 4 桁にして末尾の 0 と「.」を落とす。 */
     public static String trimmed4(double v) {
         return trimmed(v, 4);

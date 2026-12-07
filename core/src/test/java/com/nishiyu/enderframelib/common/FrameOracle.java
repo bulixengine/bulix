@@ -90,7 +90,7 @@ public final class FrameOracle {
 
     private static void walk(Box b, boolean scrollExtents, List<String> out) {
         // display:none の部分木は描かれず、位置・大きさは観測できない（今の面は隠す前の古い値を持ち、最初から作った面は置かない）。種類だけ比べて降りない
-        if (b.style() != null && "none".equals(b.style().typed().box.display)) {
+        if (b.style() != null && b.style().typed().box.display != null && b.style().typed().box.display.isNone()) {
             out.add((b.node == null ? "(anon)" : b.node.tag) + " display:none");
             return;
         }

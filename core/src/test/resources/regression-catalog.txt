@@ -112,6 +112,8 @@ M7-2a | CssValueStrictnessTest#substitutionFunctionsAreCaseInsensitiveAndEmptyCu
 M7-2a | CssValueStrictnessTest#rootVariablesFollowTheCascade | :root を含む規則のカスタムプロパティをメディア条件・当たり外れ・順を見ずにシート全体の表へ集め、当たらない html.dark:root や偽の @media の中の変数が var() に届いた
 M7-2a | CssValueStrictnessTest#unitlessNonZeroNumbersAreNotLengths, ValueGrammarTest#declarationsOutsideThePropertyGrammarAreDropped | 長さ・数・リストの値を解析のときに確かめず（@supports も素通り）、単位の無い 0 以外の数を px とみなした（margin-left: 10 が 10px・calc(4) が 4px）
 M7-2a | CssValueStrictnessTest#elementStyleParsesDeclarationsLikeCss | element.style が style 属性の字句を ; で切り（url("a;b") が割れた）、--Foo を小文字にし、文法に合わない値も setProperty で受け取った
+M7-2b | ValueGrammarTest#typesCheckRangesUnitsAndKeywords, ValueGrammarTest#declarationsOutsideThePropertyGrammarAreDropped | 文法の <color> が識別子の字句を前後の空白を除いて色の名前と照合し、エスケープした空白を含む color: \0020yellow を受け取った（CSS2 escapes-014）
+M7-2b | CssDisplayTest#computedStyleWritesTheShortestFormAndLayoutReadsBothKeywords | 箱の種類を display の字句の 1 語で決め、display: block flex など複数語の値をブロックとして並べ（子が縦に積まれた）、算出値も短い書き方（flex）にしなかった
 
 M6b | GlyphRasterTest#overlapFlaggedGlyphsDoNotDarkenSharedEdges | 純 Java の塗り（面積の累積・非零）は、輪郭どうしが重なる可変書体の字（Cascadia Code。OVERLAP_SIMPLE・OVERLAP_COMPOUND の印）で、同じ画素の同じ所にある 2 つの縁を二重に数えて縁が濃くなった（FreeType との画素の比べで最大差 147 段）。印の付いた字形は縦横 4 倍の格子で塗って平均する。格子で塗らない変異で落ちる
 M6b | MalformedFontFuzzTest#mutatedFontsNeitherThrowNorAllocateUnboundedly, SfntFontTest#unitsPerEmOutsideTheSpecifiedRangeIsRejected | 壊れた書体のファズで、head の unitsPerEm が 3 のような書体を開き、16 px の字が 2,600×3,700 画素になって 1 字ごとに 40 MiB を確保した。単位が 16〜16384（OpenType の仕様・FreeType と同じ）の外の書体は開かない

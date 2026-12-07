@@ -43,7 +43,7 @@ public class CompoundInterpolatorTest {
         // 影の無い側からは、相手と同じ色で不透明度 0 の影から伸びる
         assertEquals("0px 0px 10px 0px rgba(255, 0, 0, 0.4)", at("box-shadow", "none", "0 0 20px rgba(255,0,0,.8)", 0.5));
         // 数が違うときは、短いほうを埋める
-        assertEquals("0 0 15px 0px red, 0px 0px 10px 0px rgba(0, 0, 255, 0.502)",
+        assertEquals("0 0 15px 0px red, 0px 0px 10px 0px rgba(0, 0, 255, 0.5)",
                 at("box-shadow", "0 0 10px red, 0 0 20px blue", "0 0 20px red", 0.5));
         assertEquals("3px 3px 1px 0px #f0f", at("text-shadow", "0 0 0 #f0f", "6px 6px 2px #f0f", 0.5));
         assertNull(at("box-shadow", "0 0 4px red", "inset 0 0 4px red", 0.5)); // inset が違う

@@ -232,7 +232,7 @@ class IncrementalVsFullTest {
             TestBoxes.Box[] innerTable = {null};
             java.util.function.Consumer<TestBoxes.Box>[] walk = new java.util.function.Consumer[1];
             walk[0] = b -> {
-                if (b.isAnonymous && b.style() != null && "table".equals(b.style().typed().box.display)) innerTable[0] = b;
+                if (b.isAnonymous && b.style() != null && com.nishiyu.enderframelib.core.css.model.CssDisplay.parse("table").equals(b.style().typed().box.display)) innerTable[0] = b;
                 for (var c : b.paintChildren()) walk[0].accept(c);
             };
             walk[0].accept(TestBoxes.root(v.ui()));

@@ -102,20 +102,10 @@ public final class BoxGeometry {
         return borderBox(st) ? Math.max(h, vdec()) : h + vdec();
     }
 
-    /** {@code aspect-ratio} の幅 / 高さ（{@code auto} だけ・解けなければ NaN。{@code auto 1/1} の auto は置換要素の内在の比の指定で、ここでは無視）。 */
+    /** {@code aspect-ratio} の幅 / 高さ（{@code auto} だけ・退化した比なら NaN。{@code auto 1/1} の auto は置換要素の内在の比の指定で、ここでは無視）。 */
     static float aspectRatio(Style st) {
-        String v = st.box.aspectRatio;
-        if (v == null) return Float.NaN;
-        String t = v.trim().toLowerCase(java.util.Locale.ROOT).replace("auto", "").trim();
-        if (t.isEmpty()) return Float.NaN;
-        try {
-            int slash = t.indexOf('/');
-            if (slash < 0) return Float.parseFloat(t);
-            float rw = Float.parseFloat(t.substring(0, slash).trim()), rh = Float.parseFloat(t.substring(slash + 1).trim());
-            return rh > 0 ? rw / rh : Float.NaN;
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
+        var r = st.box.aspectRatio;
+        return r != null ? r.value() : Float.NaN;
     }
 
     /** {@code width} が auto（内在サイズの語でもない）か。 */
@@ -222,10 +212,12 @@ public final class BoxGeometry {
         Overflow ox = st.box.overflowX, oy = st.box.overflowY;
         if ((ox != null && ox != Overflow.VISIBLE) || (oy != null && oy != Overflow.VISIBLE)) return true;
         if (Multicol.is(st)) return true; // 段組の容器（CSS Multicol 1 §2）
-        if (st.box.display == null) return false;
+        var d = st.box.display;
+        if (d == null || d.listItem()) return false;
         // flow-root と、ブロックの流れ以外の表示型（grid・表など。M2b-3/4 までブロックとして並べる）は独立した整形コンテキスト
-        return switch (st.box.display.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "flow-root", "grid", "inline-grid", "table", "inline-table", "table-cell", "table-caption" -> true;
+        return switch (d.inner()) {
+            case FLOW_ROOT -> d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.BLOCK;
+            case GRID, TABLE, TABLE_CELL, TABLE_CAPTION -> true;
             default -> false;
         };
     }

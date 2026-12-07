@@ -82,7 +82,16 @@ class CssNumbersTest {
     }
 
     @Test
-    void colorFormatMatchesLegacy() {
+    void colorFormatWritesTheShortestAlphaThatRoundTrips() {
+        // CSS Color 4 §15.2: 小数 2 桁で同じ 8 ビットに戻るなら 2 桁、戻らなければ 3 桁（M7-2b。以前は a / 255 を 4 桁で 0.5098）
+        assertEquals("rgba(1, 2, 3, 0.5)", ColorParser.format(0x80010203));
+        assertEquals("rgba(1, 2, 3, 0.25)", ColorParser.format(0x40010203));
+        assertEquals("rgba(1, 2, 3, 0.51)", ColorParser.format(0x82010203));
+        for (int a = 1; a < 255; a++) {
+            String s = CssNumbers.alpha8(a);
+            assertEquals(a, (int) Math.round(Double.parseDouble(s) * 255), "alpha8(" + a + ") = " + s + " は同じ 8 ビットに戻る");
+            assertTrue(s.length() <= 5, s);
+        }
         Random r = new Random(5);
         for (int i = 0; i < 100_000; i++) {
             int argb = r.nextInt();
@@ -91,9 +100,7 @@ class CssNumbersTest {
             String expected;
             if (a == 255) expected = String.format(Locale.ROOT, "#%02x%02x%02x", rr, g, b);
             else {
-                String n = String.format(Locale.ROOT, "%.4f", a / 255.0).replaceAll("0+$", "");
-                if (n.endsWith(".")) n = n.substring(0, n.length() - 1);
-                expected = "rgba(" + rr + ", " + g + ", " + b + ", " + n + ")";
+                expected = "rgba(" + rr + ", " + g + ", " + b + ", " + CssNumbers.alpha8(a) + ")";
             }
             assertEquals(expected, ColorParser.format(argb), Integer.toHexString(argb));
         }

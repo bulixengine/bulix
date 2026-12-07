@@ -19,7 +19,7 @@ final class StyleGroupGen {
     static final String PKG = "com.nishiyu.enderframelib.core.css";
     private static final String MODEL = "com.nishiyu.enderframelib.core.css.model.";
 
-    private enum Kind { LENGTH, NUMBER, COLOR, ENUM, TEXT, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
+    private enum Kind { LENGTH, NUMBER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
     private record Field(String prop, String name, Kind kind, String enumType, String index, boolean paintOnly, boolean inherited) {}
 
@@ -51,6 +51,7 @@ final class StyleGroupGen {
             case FONT_WEIGHT -> Kind.FONT_WEIGHT;
             case LINE_HEIGHT -> Kind.LINE_HEIGHT;
             case TEXT -> Kind.TEXT;
+            case VALUE -> Kind.VALUE;
             case AUTO -> p.engineEnum != null ? Kind.ENUM : switch (p.type) {
                 case LENGTH, LENGTH_PERCENTAGE -> Kind.LENGTH;
                 case NUMBER, INTEGER -> Kind.NUMBER;
@@ -58,7 +59,7 @@ final class StyleGroupGen {
                 default -> Kind.TEXT;
             };
         };
-        String et = p.engineEnum != null ? MODEL + p.engineEnum : null;
+        String et = p.engineEnum != null ? MODEL + p.engineEnum : p.valueType != null ? MODEL + p.valueType : null;
         return new Field(p.name, k == Kind.LINE_HEIGHT ? "lineHeightValue" : camel(p.name), k, et, RegistryGen.constant(p.name),
                 p.paintOnly(), p.inherited);
     }
@@ -162,24 +163,26 @@ final class StyleGroupGen {
                     public static String getCssom(Style s, String name) {
                         if (s == null || name == null) return null;
                         return switch (name) {
-                            case "color" -> s.inheritedPaint.hasColor ? rgbCol(s.inheritedPaint.color) : null;
-                            case "background-color" -> s.visual.hasBackgroundColor ? rgbCol(s.visual.backgroundColor) : null;
-                            case "border-top-color" -> (s.visual.currentColorMask & 1) != 0 ? null : rgbCol(s.visual.borderTopColor);
-                            case "border-right-color" -> (s.visual.currentColorMask & 2) != 0 ? null : rgbCol(s.visual.borderRightColor);
-                            case "border-bottom-color" -> (s.visual.currentColorMask & 4) != 0 ? null : rgbCol(s.visual.borderBottomColor);
-                            case "border-left-color" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor);
-                            case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "auto" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor));
-                            case "column-rule-color" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor);
+                            case "color" -> s.inheritedPaint.hasColor ? rgbCol(s.inheritedPaint.color, s.inheritedPaint.colorSpaces, InheritedPaintStyle.CS_color) : null;
+                            case "background-color" -> s.visual.hasBackgroundColor ? rgbCol(s.visual.backgroundColor, s.visual.colorSpaces, VisualStyle.CS_backgroundColor) : null;
+                            case "border-top-color" -> (s.visual.currentColorMask & 1) != 0 ? null : rgbCol(s.visual.borderTopColor, s.visual.colorSpaces, VisualStyle.CS_borderTopColor);
+                            case "border-right-color" -> (s.visual.currentColorMask & 2) != 0 ? null : rgbCol(s.visual.borderRightColor, s.visual.colorSpaces, VisualStyle.CS_borderRightColor);
+                            case "border-bottom-color" -> (s.visual.currentColorMask & 4) != 0 ? null : rgbCol(s.visual.borderBottomColor, s.visual.colorSpaces, VisualStyle.CS_borderBottomColor);
+                            case "border-left-color" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor, s.visual.colorSpaces, VisualStyle.CS_borderLeftColor);
+                            case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "auto" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor, s.visual.colorSpaces, VisualStyle.CS_outlineColor));
+                            case "column-rule-color" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor, s.visual.colorSpaces, VisualStyle.CS_columnRuleColor);
                             // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
                             // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
                             default -> name.startsWith("--") || PropertyRegistry.get(name) != null ? get(s, name) : null;
                         };
                     }
 
-                    private static String rgbCol(int argb) {
+                    private static String rgbCol(int argb, CssColor[] spaces, int at) {
+                        CssColor space = spaces != null ? spaces[at] : null;
+                        if (space != null) return space.cssText();
                         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
                         if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
-                        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.trimmed4(a / 255.0) + ")";
+                        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.alpha8(a) + ")";
                     }
                 }
                 """);
@@ -261,6 +264,7 @@ final class StyleGroupGen {
                     ? "(" + g + "." + f.name + "Safe ? \"safe \" : \"\") + " + g + "." + f.name + ".cssName()"
                     : g + "." + f.name + " != null ? " + g + "." + f.name + ".cssName() : null";
             case TEXT -> g + "." + f.name;
+            case VALUE -> g + "." + f.name + " != null ? " + g + "." + f.name + ".cssText() : null";
             case FONT_SIZE -> "StyleProperties.px(" + g + ".fontSize)";
             case FONT_WEIGHT -> g + ".fontWeight == 700 ? \"bold\" : " + g + ".fontWeight == 400 ? \"normal\" : Integer.toString("
                     + g + ".fontWeight)";
@@ -284,6 +288,7 @@ final class StyleGroupGen {
             case COLOR, FONT_WEIGHT -> "int";
             case ENUM -> f.enumType;
             case TEXT -> "String";
+            case VALUE -> f.enumType;
         };
     }
 
@@ -295,6 +300,7 @@ final class StyleGroupGen {
             case COLOR -> "StyleReader.color(cs, " + id + ")";
             case ENUM -> "StyleReader.keyword(cs, " + id + ", " + f.enumType + ".class)";
             case TEXT -> "StyleReader.text(cs, " + id + ")";
+            case VALUE -> "StyleReader.typed(cs, " + id + ", " + f.enumType + "::parse)";
             case FONT_SIZE -> "cs != null ? cs.fontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE";
             case FONT_WEIGHT -> "StyleReader.fontWeight(cs, " + id + ")";
             case LINE_HEIGHT -> "StyleReader.lineHeightValue(cs, " + id + ")";
@@ -304,7 +310,7 @@ final class StyleGroupGen {
     private static String eq(Field f) {
         return switch (f.kind) {
             case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ") == Float.floatToIntBits(o." + f.name + ")";
-            case TEXT -> "java.util.Objects.equals(" + f.name + ", o." + f.name + ")";
+            case TEXT, VALUE -> "java.util.Objects.equals(" + f.name + ", o." + f.name + ")";
             default -> f.name + " == o." + f.name;
         };
     }
@@ -315,7 +321,7 @@ final class StyleGroupGen {
             case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ")";
             case COLOR, FONT_WEIGHT -> f.name;
             case ENUM -> "System.identityHashCode(" + f.name + ")";
-            case TEXT -> "java.util.Objects.hashCode(" + f.name + ")";
+            case TEXT, VALUE -> "java.util.Objects.hashCode(" + f.name + ")";
         };
     }
 
@@ -343,7 +349,7 @@ final class StyleGroupGen {
             case ENUM -> safeAlignment(f)
                     ? a + "." + f.name + " != " + b + "." + f.name + " || " + a + "." + f.name + "Safe != " + b + "." + f.name + "Safe"
                     : a + "." + f.name + " != " + b + "." + f.name;
-            case TEXT -> "!java.util.Objects.equals(" + a + "." + f.name + ", " + b + "." + f.name + ")";
+            case TEXT, VALUE -> "!java.util.Objects.equals(" + a + "." + f.name + ", " + b + "." + f.name + ")";
             case COLOR -> a + "." + f.name + " != " + b + "." + f.name;
         };
     }
@@ -367,6 +373,11 @@ final class StyleGroupGen {
         s.append("\n * 値は構築時に 1 回だけ解いた型付きのフィールドで、文字列を読み直さない。{@link #equals} は全フィールドの値等価。\n */\n");
         s.append("public final class ").append(cls).append(" {\n");
         for (Field f : fields) s.append("    static final int ID_").append(f.name).append(" = CssPropertyIndex.").append(f.index).append(";\n");
+        List<Field> colors = colorFields(fields);
+        for (int i = 0; i < colors.size(); i++) {
+            s.append("    /** {@link #colorSpaces} の中の {@code ").append(colors.get(i).prop).append("} の位置。 */\n");
+            s.append("    static final int CS_").append(colors.get(i).name).append(" = ").append(i).append(";\n");
+        }
         s.append("\n    /** 宣言が 1 つも無いときの共有インスタンス（初期値だけ）。 */\n");
         s.append("    public static final ").append(cls).append(" DEFAULT = new ").append(cls).append(inheritable ? "(null, null);\n\n" : "(null);\n\n");
         if (hasLength) s.append("    /** {@code calc()} 等の式の表。式を持たない値は共有の空表。 */\n    public final CssExprs exprs;\n");
@@ -380,6 +391,11 @@ final class StyleGroupGen {
             }
             s.append("    /** {@code ").append(f.prop).append("}。 */\n");
             s.append("    public final ").append(type(f)).append(' ').append(f.name).append(";\n");
+        }
+        if (!colors.isEmpty()) {
+            s.append("    /**\n     * 色の算出値のうち {@code rgb()} で書けないもの（{@code color()}・{@code lab()} など。{@code CS_*} の位置。M7-2b）。どれも\n");
+            s.append("     * 以前の書き方の sRGB なら null（ほとんどの群）。描画は ARGB のフィールドだけを読む。\n     */\n");
+            s.append("    final CssColor[] colorSpaces;\n");
         }
         if (inherited) {
             s.append("    /** 文書のルートのフォントサイズ（px）。{@code rem} の基準で、ルートから子孫へ受け継がれる。 */\n");
@@ -437,6 +453,15 @@ final class StyleGroupGen {
                 s.append("        this.").append(f.name).append("Safe = StyleReader.isSafeKeyword(cs, ID_").append(f.name).append(");\n");
             }
             s.append("        this.").append(f.name).append(" = ").append(inheritable ? inheritRead(f) : read(f)).append(";\n");
+        }
+        List<Field> colors = colorFields(fields);
+        if (!colors.isEmpty()) {
+            s.append("        CssColor[] sp = null;\n");
+            for (Field c : colors) {
+                s.append("        sp = StyleReader.colorSpace(sp, ").append(colors.size()).append(", CS_").append(c.name).append(", cs, ID_").append(c.name)
+                 .append(inheritable ? ", p == null || p.colorSpaces == null ? null : p.colorSpaces[CS_" + c.name + "]);\n" : ", null);\n");
+            }
+            s.append("        this.colorSpaces = sp;\n");
         }
         if (group == Group.INHERITED) {
             s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
@@ -507,6 +532,7 @@ final class StyleGroupGen {
             if (f.kind == Kind.LINE_HEIGHT) terms.add("lineHeightKind == o.lineHeightKind");
             if (safeAlignment(f)) terms.add(f.name + "Safe == o." + f.name + "Safe");
         }
+        if (!colorFields(fields).isEmpty()) terms.add("java.util.Arrays.equals(colorSpaces, o.colorSpaces)");
         if (group == Group.INHERITED) terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
         if (group == Group.INHERITED_PAINT) terms.add("hasColor == o.hasColor");
         if (group == Group.VISUAL) {
@@ -517,6 +543,12 @@ final class StyleGroupGen {
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
         s.append("    @Override\n    public int hashCode() {\n        int h = ").append(fields.size()).append(";\n");
         for (Field f : fields) s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
+        if (!colorFields(fields).isEmpty()) s.append("        h = h * 31 + java.util.Arrays.hashCode(colorSpaces);\n");
         s.append("        return h;\n    }\n}\n");
+    }
+
+    /** 群の中の色のフィールド（{@code colorSpaces} の位置の順）。 */
+    private static List<Field> colorFields(List<Field> fields) {
+        return fields.stream().filter(f -> f.kind == Kind.COLOR).toList();
     }
 }

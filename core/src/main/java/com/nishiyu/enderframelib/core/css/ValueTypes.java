@@ -35,6 +35,12 @@ final class ValueTypes {
                     + " | left | center | right | top | bottom | <length-percentage>"},
             {"bg-size", "[ <length-percentage [0,∞]> | auto ]{1,2} | cover | contain"},
             {"repeat-style", "repeat-x | repeat-y | [ repeat | space | round | no-repeat ]{1,2}"},
+            {"bg-layer", "[ <image> | none ] || <bg-position> [ / <bg-size> ]? || <repeat-style> || [ scroll | fixed | local ]"
+                    + " || <visual-box> || [ <visual-box> | border-area | text ]"},
+            {"final-bg-layer", "[ <image> | none ] || <bg-position> [ / <bg-size> ]? || <repeat-style> || [ scroll | fixed | local ]"
+                    + " || <visual-box> || [ <visual-box> | border-area | text ] || <color>"},
+            // CSS Masking 1 §7.1（展開器が読む形だけ: 箱は 2 つの <visual-box>。mask-mode・mask-composite は展開しない）
+            {"mask-layer", "[ <image> | none ] || <position> [ / <bg-size> ]? || <repeat-style> || <visual-box> || <visual-box>"},
             {"visual-box", "content-box | padding-box | border-box"},
             {"box", "<visual-box> | margin-box"},
             {"geometry-box", "<box> | fill-box | stroke-box | view-box"},
@@ -127,6 +133,7 @@ final class ValueTypes {
                     + " <line-names>? ) ]"},
             {"auto-track-list", "<fixed-track>* <line-names>? repeat( [ auto-fill | auto-fit ] , [ <line-names>? <track-size> ]+"
                     + " <line-names>? ) <fixed-track>* <line-names>?"},
+            {"explicit-track-list", "[ <line-names>? <track-size> ]+ <line-names>?"},
             {"grid-line", "auto | <custom-ident except span auto> | [ [ <integer [-∞,-1]> | <integer [1,∞]> ] && <custom-ident except span auto>? ]"
                     + " | [ span && [ <integer [1,∞]> || <custom-ident except span auto> ] ]"},
             // CSS Fonts 4 §3.1・§6.11
@@ -143,6 +150,25 @@ final class ValueTypes {
                     + " || [ diagonal-fractions | stacked-fractions ] || ordinal || slashed-zero"
                     + " || [ jis78 | jis83 | jis90 | jis04 | simplified | traditional ] || [ full-width | proportional-width ]"
                     + " || ruby || [ sub | super ] || [ text | emoji | unicode ]"},
+            {"font-width-css3", "normal | ultra-condensed | extra-condensed | condensed | semi-condensed | semi-expanded"
+                    + " | expanded | extra-expanded | ultra-expanded"},
+            // CSS Generated Content 3 §2・CSS Lists 3 §4
+            {"content-list", "[ <string> | <image> | <counter> | open-quote | close-quote | no-open-quote | no-close-quote"
+                    + " | contents | leader( <any>+ ) | target-counter( <any>+ ) | target-counters( <any>+ ) | target-text( <any>+ ) ]+"},
+            {"counter", "counter( <custom-ident> [ , <counter-style> ]? ) | counters( <custom-ident> , <string> [ , <counter-style> ]? )"},
+            {"counter-style", "<custom-ident except none> | symbols( <any>+ )"},
+            // CSS Anchor Positioning 1 §3.1・§5.1
+            {"position-area", "[ left | center | right | span-left | span-right | x-start | x-end | span-x-start | span-x-end"
+                    + " | self-x-start | self-x-end | span-self-x-start | span-self-x-end | span-all ]"
+                    + " || [ top | center | bottom | span-top | span-bottom | y-start | y-end | span-y-start | span-y-end"
+                    + " | self-y-start | self-y-end | span-self-y-start | span-self-y-end | span-all ]"
+                    + " | [ block-start | center | block-end | span-block-start | span-block-end | span-all ]"
+                    + " || [ inline-start | center | inline-end | span-inline-start | span-inline-end | span-all ]"
+                    + " | [ self-block-start | center | self-block-end | span-self-block-start | span-self-block-end | span-all ]"
+                    + " || [ self-inline-start | center | self-inline-end | span-self-inline-start | span-self-inline-end | span-all ]"
+                    + " | [ start | center | end | span-start | span-end | span-all ]{1,2}"
+                    + " | [ self-start | center | self-end | span-self-start | span-self-end | span-all ]{1,2}"},
+            {"try-tactic", "flip-block || flip-inline || flip-start || flip-x || flip-y"},
             {"counter-list", "[ <custom-ident except none> <integer>? ]+"},
             {"easing-function", "linear | ease | ease-in | ease-out | ease-in-out | step-start | step-end"
                     + " | cubic-bezier( <number [0,1]> , <number> , <number [0,1]> , <number> )"
@@ -242,6 +268,9 @@ final class ValueTypes {
     private static boolean isColor(ComponentValue v, Token tok) {
         if (tok != null && !(tok.is(Type.IDENT) || tok.is(Type.HASH))) return false;
         if (v instanceof CssSyntax.Block) return false;
+        // 識別子の値は字句の中身そのもの（ red の先頭の空白は名前の一部で、色の名前ではない。ColorParser は前後の空白を除く）
+        if (tok != null && tok.is(Type.IDENT) && (Character.isWhitespace(tok.value().charAt(0))
+                || Character.isWhitespace(tok.value().charAt(tok.value().length() - 1)))) return false;
         if (tok != null) return tok.is(Type.HASH) ? ColorParser.isColor("#" + tok.value()) : ColorParser.isColor(tok.value());
         String css = CssSyntax.serialize(v);
         if (ColorParser.isColor(css)) return true;
