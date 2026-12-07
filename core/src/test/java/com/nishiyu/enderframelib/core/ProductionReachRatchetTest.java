@@ -21,8 +21,9 @@ import org.junit.jupiter.api.Test;
  * {@code :core} 系の本番のメソッドのうち本番（{@code :core} 系と MOD）から呼ばれないものを数え、
  * <ul>
  *   <li>どこからも呼ばれない（テストからも）メソッドは無い（消す）</li>
- *   <li>テストからだけ呼ばれるメソッドは、種類と理由を表 {@value #TABLE} に載せたものだけ（載せずに足さない。表の行は今も
- *       テストからだけ呼ばれるものだけ）</li>
+ *   <li>テストからだけ呼ばれるメソッドは、種類と理由を表 {@value #TABLE} に載せたものだけ（載せずに足さない）。本番から呼ばれる
+ *       ようになった・消えたメソッドの古い行は失敗にせず知らせるだけ（M7-0・決定 CY: 本番の側を直すたびに表の掃除を強いない。
+ *       {@code -Dratchet.update=true} で表を今の姿へ書き直すと消える）</li>
  * </ul>
  * を守る。公開 API（{@code api.*}）は外の利用者が呼ぶので数えない。
  *
@@ -107,14 +108,18 @@ class ProductionReachRatchetTest {
             listed = RatchetSupport.read(table, 3);
         }
         List<String> bad = new ArrayList<>();
+        List<String> stale = new ArrayList<>();
         for (String k : dead) bad.add("どこからも呼ばれない（消す）: " + k);
         for (String k : testOnly.keySet()) {
             if (!listed.containsKey(k)) bad.add("本番から呼ばれず表に無い（消すか、テストの口なら種類と理由を書いて " + TABLE + " に載せる）: " + k);
         }
         listed.forEach((k, v) -> {
-            if (!testOnly.containsKey(k)) bad.add("表の行が古い（本番から呼ばれるようになったか、消えた。表から外す）: " + k);
+            if (!testOnly.containsKey(k)) stale.add(k);
             else if (!KINDS.contains(v[0]) || v[1].isBlank()) bad.add("種類か理由が無い（" + KINDS + "）: " + k + " | " + v[0]);
         });
+        if (!stale.isEmpty()) {
+            System.out.println("[ProductionReach] 表の行が古い（本番から呼ばれるようになったか消えた。-Dratchet.update=true で外れる）: " + stale);
+        }
         assertTrue(bad.isEmpty(), "本番から呼ばれないコード（計画書 §1.12 決定 BJ ⑥）:\n  " + String.join("\n  ", bad));
     }
 

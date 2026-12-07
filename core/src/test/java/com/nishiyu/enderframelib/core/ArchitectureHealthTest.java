@@ -24,19 +24,20 @@ import org.junit.jupiter.api.Test;
  * <p>次の 5 項目を機械的に検査し、新規の肥大化・グローバル可変状態・パッケージ循環・境界汚染・近道スイッチ追加を阻止する:</p>
  * <ol>
  *   <li>クラス行数上限（神クラスの抑制）: 猶予リスト外のファイルは {@value #NEW_CLASS_MAX_LINES} 行以下、1,000 行超クラス数の上限凍結。行数はコメントと空行を
- *       除いたコードの行（{@link RatchetSupport#codeLines}）。</li>
- *   <li>グローバル mutable static 数: {@code static volatile}・{@code ThreadLocal}・{@code Atomic*}/{@code LongAdder}・{@code *EPOCH} の上限凍結。</li>
+ *       除いたコードの行（{@link RatchetSupport#codeLines}）。生成物（{@link RatchetSupport#isGenerated}）は 600 行の上限から外す（M7-0）。</li>
+ *   <li>グローバル mutable static 数: {@code static volatile}・{@code ThreadLocal}・{@code Atomic*}/{@code LongAdder}・{@code *EPOCH} の上限（以下なら通す。
+ *       不変の表 {@code IMMUTABLE_TABLE} に分類した欄は数えない。M7-0）。</li>
  *   <li>パッケージ循環数（SCC）: {@code :core} と MOD 本体の強連結成分（SCC）の増加・拡大禁止。</li>
  *   <li>{@code :core} 境界純度: Minecraft / NeoForge / 上位層 / プレビュー API への非依存。</li>
  *   <li>プロセス共有の切り替えの表 {@code Shortcut}・{@code EngineFlags} が戻らない（M0 で凍結し、M3b-4.31 で型ごと消した。切り替えは読む所の設定）。</li>
  *   <li>新経路のレイアウト（{@code core/layout/fragment}）は描画だけの群（{@code Style.inheritedPaint}・{@code Style.visual}）を読まない
  *       （M2c。描画だけの変化はレイアウトの入力の木を変えないので、読むと古い値を読む。計画書 §3.4.2-3）。</li>
- *   <li>新経路（{@link #NEW_PATH_SOURCES}）は {@code Shortcut}・{@code EngineFlags}・文脈の切り替え・{@code static volatile}・
- *       {@code ThreadLocal} を読まない（計画書 §5-4。状態は 1 ビューに閉じ、旧経路の切り分けの切り替えは旧経路と一緒に消える）。</li>
- *   <li>旧レイアウト経路の型（{@link #LEGACY_PATH_TYPES}）が全モジュールの本体・テストに戻らない（M2c-3 の完了ゲート）。</li>
+ *   <li>全モジュールの本体は、プロセスに 1 つの状態を持つと決めたファイル（{@link #PROCESS_SWITCH_HOLDERS}）のほか {@code Shortcut}・
+ *       {@code EngineFlags}・文脈の切り替え・{@code static volatile}・{@code ThreadLocal} を読まない（計画書 §5-4。状態は 1 ビューに閉じる。
+ *       M7-0 で新経路の手書きの一覧をやめ、新しいクラスは足さなくても見張る）。</li>
  *   <li>描画（{@code core/paint}）は DOM の節の属性・文字・状態の規則の照合を読まない（M3b-1・決定 F。描画が読む値は箱の木が
  *       {@code BoxNode.values} に写す）。</li>
- *   <li>DOM の木の形を写した番号の表（{@link #LEGACY_DOM_ARENA_TYPES}）が戻らない（M5-1）。</li>
+ *   <li>消した型（{@link #REMOVED_TYPES}。段ごとの一覧を 1 つの表にした。M7-0）が全モジュールの本体・テストに戻らない。</li>
  *   <li>旧 {@code TextShaper} の整形・折り返し・区切りの記憶の型（{@link #M5_5_DELETED_TEXT_TYPES}）が戻らない（M5-5）。</li>
  * </ol>
  */
@@ -51,7 +52,7 @@ class ArchitectureHealthTest {
     static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // M6c ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
-    static final int MAX_VOLATILE_STATIC = 32; // M6e: 動画の DLL の読み込みの印を MOD へ移して 34 → 33。M6c ①: Keys.nameProvider をビューごとにして 33 → 32
+    static final int MAX_VOLATILE_STATIC = 31; // M6e: 34 → 33。M6c ①: 33 → 32。M7-0: 不変の表（IMMUTABLE_TABLE）を数えなくして 32 → 31
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
@@ -118,15 +119,18 @@ class ArchitectureHealthTest {
     void classLineCountsAreBounded() throws IOException {
         Path root = repoRoot();
         Map<String, Integer> actual = new TreeMap<>();
+        Map<String, Integer> generated = new TreeMap<>();
         for (String moduleRoot : ALL_MODULE_MAIN_ROOTS) {
             Path dir = root.resolve(moduleRoot);
             if (!Files.isDirectory(dir)) continue;
             for (Path f : RatchetSupport.javaFiles(dir)) {
                 String rel = RatchetSupport.rel(root, f);
-                actual.put(rel, RatchetSupport.codeLines(f));
+                if (RatchetSupport.isGenerated(f)) generated.put(rel, RatchetSupport.codeLines(f)); // 600 行の上限から外す（M7-0）
+                else actual.put(rel, RatchetSupport.codeLines(f));
             }
         }
         assertTrue(actual.size() >= 600, "走査したクラス数が少なすぎる: " + actual.size());
+        assertTrue(generated.size() >= 10, "生成物の見分けが壊れている: " + generated.keySet());
 
         Map<String, Integer> ceilings = new TreeMap<>();
         RatchetSupport.read(RatchetSupport.table(CEILINGS_TABLE), 2)
@@ -143,7 +147,9 @@ class ArchitectureHealthTest {
         assertTrue(result.violations().isEmpty(),
                 "クラス行数上限違反（新規・刷新クラスは " + NEW_CLASS_MAX_LINES + " 行以下、既存は単調減少）:\n  "
                         + String.join("\n  ", result.violations()));
-        assertEquals(new TreeSet<>(OVER_1000_ASSIGNED.keySet()), result.over1000(),
+        Set<String> over1000 = new TreeSet<>(result.over1000());
+        generated.forEach((k, v) -> { if (v > 1000) over1000.add(k); }); // 生成物も 1,000 行は超えない（分けて生成する）
+        assertEquals(new TreeSet<>(OVER_1000_ASSIGNED.keySet()), over1000,
                 "1,000 行超のファイルが受け持つ段の決まった一覧と合わない（:core と MOD は 0。M5 の完了ゲート。計画書 §3.7）");
     }
 
@@ -154,14 +160,21 @@ class ArchitectureHealthTest {
     record StaticCounts(int volatileFields, int threadLocals, int atomics, int epochs) {}
 
     static StaticCounts countGlobalMutableStatics(Path dir) throws IOException {
+        return countGlobalMutableStatics(dir, Set.of());
+    }
+
+    /** {@code immutable}（鍵は {@code dir} からの相対パス#欄）に載る欄は数えない（M7-0: 一度だけ埋めて読むだけの不変の表は可変の状態でない）。 */
+    static StaticCounts countGlobalMutableStatics(Path dir, Set<String> immutable) throws IOException {
         int vol = 0, tl = 0, atom = 0, epoch = 0;
         for (Path f : RatchetSupport.javaFiles(dir)) {
+            String rel = RatchetSupport.rel(dir, f);
             String stripped = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
             for (String line : stripped.split("\\R")) {
                 Matcher m = STATIC_FIELD_DECL.matcher(line);
                 if (!m.find()) continue;
                 String decl = m.group(1);
                 String name = m.group(2);
+                if (immutable.contains(rel + "#" + name)) continue;
                 if (VOLATILE_MOD.matcher(decl).find()) vol++;
                 if (THREAD_LOCAL_TYPE.matcher(decl).find()) tl++;
                 if (ATOMIC_TYPE.matcher(decl).find()) atom++;
@@ -174,7 +187,12 @@ class ArchitectureHealthTest {
     @Test
     void globalMutableStaticsAreBounded() throws IOException {
         Path coreMain = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib");
-        StaticCounts c = countGlobalMutableStatics(coreMain);
+        Set<String> immutable = new TreeSet<>();
+        try (java.io.InputStream in = ArchitectureHealthTest.class.getResourceAsStream("/static-state-classification.txt")) {
+            assertTrue(in != null, "static-state-classification.txt がテストのリソースに無い");
+            StaticFieldScan.readTable(in).forEach((k, v) -> { if (v[0].equals("IMMUTABLE_TABLE")) immutable.add(k); });
+        }
+        StaticCounts c = countGlobalMutableStatics(coreMain, immutable);
         System.out.println("STATICS " + c);
         assertTrue(c.volatileFields() >= 20 && c.atomics() >= 2, "検出器が壊れている: " + c);
         assertTrue(c.volatileFields() <= MAX_VOLATILE_STATIC,
@@ -185,9 +203,7 @@ class ArchitectureHealthTest {
                 "static Atomic/LongAdder が増加: " + c.atomics() + " > " + MAX_ATOMIC_STATIC);
         assertTrue(c.epochs() <= MAX_EPOCH_STATIC,
                 "共有 EPOCH カウンタが増加: " + c.epochs() + " > " + MAX_EPOCH_STATIC);
-        // 減らす向きだけ（M4-2b。計画書 §1.9 決定 AG）: 減ったら上限を下げる。1 つずつの理由は StaticStateRatchetTest の表
-        assertEquals(new StaticCounts(MAX_VOLATILE_STATIC, MAX_THREAD_LOCAL_STATIC, MAX_ATOMIC_STATIC, MAX_EPOCH_STATIC), c,
-                "可変の static が減ったので上限を下げる");
+        // 上限以下なら通す（M7-0・決定 CY。以前は減ったら上限を下げる厳密な一致）。1 つずつの理由は StaticStateRatchetTest の表
     }
 
     // ---- 3. パッケージ循環数（SCC） ----
@@ -294,8 +310,7 @@ class ArchitectureHealthTest {
     @Test
     void processSwitchTablesStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) {
             for (String hit : checkTypeNames(repoRoot().resolve(root), M3B431_DELETED_TYPES)) bad.add(root + "/" + hit);
         }
@@ -343,150 +358,49 @@ class ArchitectureHealthTest {
     // ---- 7. 新経路はプロセス共有の切り替え・可変状態を読まない（M2c） ----
 
     /**
-     * 新経路のソース（新経路のパッケージと、旧経路と同じパッケージに置いた新経路のクラス。新しく足したクラスはその段のうちにここへ足す）。
-     * 描画命令・走査器・描き直す範囲（M3b-4a〜4b）、問い合わせの文脈（M3b-3）、DOM の分割（M5-1〜M5-3a）のクラスは M3b-4c-0 の点検で
-     * 入れた。{@code ParserText} は互換の切り替えを読んでいたので外していたが、M3b-4.31 で切り替えを消して入れた。箱 1 つの描画の道具（{@code BoxItemPainter} ほか）は、層の値だけを読むようにした M3b-4c-1a で入れた。
+     * プロセスに 1 つの状態・切り替えを持つと決めたファイル（全モジュールの本体からのリポジトリ相対パス）。ここに無いファイルは
+     * {@link #newPathDoesNotReadProcessSwitches} が見張る（M7-0・決定 CY: 以前は新経路のソースを手で足す一覧 {@code NEW_PATH_SOURCES} で、
+     * 足し忘れたクラスは見張られなかった。今は新しいクラスを足さなくても見張る）。どれも {@code StaticStateRatchetTest}・
+     * {@code ModStaticStateRatchetTest} の表に分類と理由がある（文脈の口・書体の目録・計測・MOD のゲームのクライアントとサーバーの登録簿ほか）。
+     * 切り替えを読まなくなったファイルは一覧から外す（{@link #newPathDoesNotReadProcessSwitches} が古い行を落とす）。
      */
-    static final List<String> NEW_PATH_SOURCES = newPathSources();
-
-    private static List<String> newPathSources() {
-        String main = "core/src/main/java/com/nishiyu/enderframelib/";
-        List<String> out = new ArrayList<>(List.of(
-                main + "core/box", main + "core/layout/fragment", main + "core/paint/scene", main + "common/V3Frame.java",
-                main + "common/UiHitSupport.java", main + "common/TextEditController.java",
-                main + "common/SelectController.java", main + "common/InputFocus.java",
-                main + "api/testing", // P8f-8a: 前後の比較（公開 API の読み口だけで組む）
-                main + "common/SmoothScrolls.java")); // P8f-8b: 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）
-        // M4-4a: 1 画面の核とホストのフック、核から分けた役割の部品（3D・DOM を書く口・フレームの予約・入力の途中経過・スクロールの入力）
-        for (String c : List.of("EngineView", "ViewHost", "Scene3DWorlds", "DomEdits", "FrameRequests", "InputSessionState", "ScrollInput")) {
-            out.add(main + "common/" + c + ".java");
-        }
-        // M4-4b: 窓のホスト（大きさ・クリップボード・描画ループだけ）と、窓の入力の振り分け
-        for (String c : List.of("StandaloneHost", "InputRouter")) out.add(main + "common/" + c + ".java");
-        out.add(main + "common/LogicLoop.java"); // M3f-6: 1 つのビューの論理のスレッド（ホストが渡す実行器で仕事を順に動かす）
-        // M5-4 ⑤: 宣言的 3D の同期（台帳が名指しした親の下だけを探す）
-        out.add(main + "common/Scene3DDomSync.java");
-        // M4-5a: 描画の側へ渡すスクロール量の不変の写しと、両方の側が読む口
-        for (String c : List.of("ScrollOffsets", "ScrollPositions")) out.add(main + "core/layout/model/" + c + ".java");
-        // M4-5b: 3D のワールドの不変の写しとフレームの組
-        for (String c : List.of("Scene3DSnapshot", "Scene3DSnapshots")) out.add(main + "core/scene3d/" + c + ".java");
-        // M5-8a: カスケードを役割で分けた部品（継承は型付きの群で渡し、文字列の経路と ThreadLocal<ShareCache> を消した）
-        for (String c : List.of("StyleResolver", "CascadeState", "LogicalProperties", "StyleFinalizer", "VarResolver", "ViewportUnits")) {
-            out.add(main + "core/css/" + c + ".java");
-        }
-        // M5-8b: 宣言を解析のときに型付きにした値・解析のときのショートハンドの展開・算出値の字句の置き換え（要素ごとの展開 ShorthandPlan を消した）
-        for (String c : List.of("SpecifiedValue", "Shorthands", "UnitText", "StyleTable", "CompiledDeclarations", "DeclarationMemo")) {
-            out.add(main + "core/css/" + c + ".java");
-        }
-        // M5-10: 継承し直しの手がかり（親の継承する値だけが変わった要素は継承する群だけを作り直す）
-        out.add(main + "core/css/InheritanceRecipe.java");
-        out.add(main + "core/css/StyleMotionLog.java"); // M3d-6
-        out.add(main + "core/css/TransformOrigin.java"); // P8: キーワードの軸（transform-origin: top）
-        out.add(main + "core/css/RuleSet.java"); // M3f-2: 規則の不変の集合と派生
-        out.add(main + "core/css/InlineDeclarations.java"); // M3f-2: style 属性を解いた宣言の組（字句で引く）
-        out.add(main + "core/css/MatchedRules.java"); // M3f-4: 照合の結果（カスケードの入力。同じ結果の要素は算出スタイルを共有する）
-        // M3d-4: GPU の平坦な記録の表（以前の kernel.gpu.PropertyTrees と GpuTreeStore。決定 BL）
-        out.add(main + "core/kernel/gpu/GpuRecords.java");
-        out.add(main + "core/paint/gpu/GpuRecordStore.java");
-        for (String c : List.of("SceneTraversal", "WalkBox", "WalkSupport", "WalkAnchor", "WalkPoses", "ItemComposer", "OverlayOps",
-                "HostContentCollector", "LayerOps", "OpList", "SceneWalker", "SceneDamage", "SceneSource", "FrameDamage",
-                "BoxItemPainter", "BoxDecorationPainter", "BoxDecorations", "ControlPainter", "TextRunPainter", "PaintSupport", "ItemProps",
-                "PaintBounds", "BoxAnimation", "RenderFrame", "PreparedFrame", "ExcludedNodes",
-                "LayerContext", "Painter", "OutsideSceneRecord", "BackdropRecord", "WalkMotion", "LayerFrames", "StyleMotion")) {
-            out.add(main + "core/paint/" + c + ".java");
-        }
-        for (String c : List.of("DeclarativeBindings", "InteractionChains", "ReactiveDomBinder", "StateFlags", "StyleInvalidation", "TemplateDeps",
-                "node/CssomView", "node/DocumentLink", "node/NodeBuild", "node/NodeRare", "node/HtmlCSSStyleDeclaration", "node/HtmlDOMTokenList", "node/NodeAttributes", "node/NodeEvents",
-                "node/NodeIds", "node/NodeNumbering", "node/NodeText", "node/SelectorIndex", "node/TopLayerOps", "node/TreeOps",
-                "parser/ActiveFormatting", "parser/BodyMode", "parser/ParserText", "parser/TableModes", "parser/TagSets", "parser/TreeBuilder")) {
-            out.add(main + "core/dom/" + c + ".java");
-        }
-        // M5-5: 文字の測定の記憶（書体が持つ TextMemo）と、旧 TextShaper から移した空白の処理。書体の登録（core/text/font の
-        // SystemFonts・WebFonts・FontFaceRules）はプロセスの書体の一覧なので入れない
-        // M3b-4.28: GPU と CPU の描画器が共に回す走査と図形への分解（切り替えは作るときに受け取り、プロセス共有の切り替えを読まない）と GPU の画布
-        // M3b-4.29: 描画側が読む項目の口（PaintItem）と、描画器の種類ごとの塗り（項目ごとの覚えと切り替えを消した）
-        out.add(main + "core/paint/model/PaintItem.java");
-        // M3b-4.30c: 鍵と部品の番号（値の項目から移した）・描く項目の書体の指定（DisplayItemFonts を改名）・ホストの中身の値
-        for (String c : List.of("model/PaintKeys", "model/PaintParts", "ItemFonts", "model/HostContent")) out.add(main + "core/paint/" + c + ".java");
-        for (String c : List.of("software/SceneRasterizer", "software/ItemClips", "software/ScrollRetain", "gpu/GpuCanvas", "software/TextRaster",
-                "software/ItemRaster")) {
-            out.add(main + "core/paint/" + c + ".java");
-        }
-        // M3e-1: 描画の素因数の診断の口（状態は OFF と ON の 2 つ。描画器ごと）
-        out.add(main + "core/paint/software/RasterProbe.java");
-        out.add(main + "core/paint/software/Ring.java");
-        // M3e-7（決定 BQ）: 動く項目の今の範囲を足す走査の受け手と、GPU の描画器の範囲の鋏
-        out.add(main + "core/paint/MotionDamage.java");
-        // M3g-3: CPU の描画器の保つ層（層ごとの範囲・保つ層と段の画素・合成の画素の処理）
-        out.add(main + "core/paint/LayerDamage.java");
-        for (String c : List.of("RetainedLayers", "LayerComposite")) out.add(main + "core/paint/software/" + c + ".java");
-        // M3g の保持ヒープの第一段（再編の前の旧 M3g-4）: 段の画素を描いた範囲の大きさで持つ部品（作業用の画素 1 枚に描いて移す）
-        out.add(main + "core/paint/software/RetainedSegments.java");
-        // M3g-4（決定 CO）: 確保しない整数の混合・作業用の画素を使い回すぼかし（大きな σ は縮めた格子）・多段の勾配を束ねた表
-        for (String c : List.of("PixelBlend", "Blur", "FilterScratch", "GradientRamp")) out.add(main + "core/paint/software/" + c + ".java");
-        // M3g-5（決定 CM・CN）: 保つ画素の疎なタイルの面・層を描く作業用の画素の貸し出し・費用で決める層の昇格
-        for (String c : List.of("TileSurface", "LayerScratch")) out.add(main + "core/paint/software/" + c + ".java");
-        out.add(main + "core/paint/scene/LayerCost.java");
-        // M3g-6（決定 CO ④）: 段と層を画面の 64×64 のタイルごとに L1 の作業用の画素の上で重ねる合成（バリアは 1 フレームに 1 つ）
-        out.add(main + "core/paint/software/TileCompositor.java");
-        // M3g-10: 保つ層の簿記と置き場の口（CPU の疎なタイル・GPU のテクスチャ）と、GPU の描画器から分けたスクロールの保持層
-        out.add(main + "core/paint/port/LayerStore.java");
-        out.add(main + "core/paint/software/CpuLayerStore.java");
-        out.add(main + "core/css/WillChange.java"); // M3g-11
-        for (String c : List.of("GpuRetainedLayers", "GpuScrollLayers")) out.add(main + "core/paint/gpu/" + c + ".java");
-        // M3g-7: 走っている変形・不透明度の補間の重ねの文脈（論理の側の補間の表が作り、台帳 MOTION で箱の木へ届ける不変の集合）
-        out.add(main + "core/box/StackingMotion.java");
-        out.add(main + "core/paint/gpu/GpuDamagePass.java");
-        // M3e-8: 描き直す範囲を互いに重ならない鋏の塊にまとめる部品
-        out.add(main + "core/paint/model/ScissorSet.java");
-        // M6f ⑩（決定 BK）: :has() の持ち主・capitalize の語の続きが台帳の節から届く節
-        out.add(main + "core/box/NonLocalReach.java");
-        // M6g ⑤⑥（決定 BO）: data: の URI の唯一の復号の口（復号の前に長さで断る）と、画像のローカルのファイルの線引き
-        out.add(main + "core/net/DataUri.java");
-        out.add(main + "core/paint/resource/LocalFiles.java");
-        // M6e: 動画の復号の口（公開 SPI・内側の口・写す橋）と、口の無い環境の画
-        for (String c : List.of("api/spi/VideoDecoder", "api/spi/VideoStream", "core/media/VideoSource", "core/media/VideoFeed",
-                "core/media/VideoPlayer", "core/paint/resource/VideoPlaceholder", "common/VideoDecoderBridge")) {
-            out.add(main + c + ".java");
-        }
-        // M6i ②: 純 Java の分離器（MP4・WebM・MP3・範囲取得・AVCC → Annex B）と YUV → ARGB
-        out.add(main + "core/media/demux");
-        out.add(main + "core/media/os"); // M6i ③: OS のデコーダと口 NativeCall・同期の管
-        out.add(main + "core/media/YuvToArgb.java");
-        out.add(main + "core/media/MediaControls.java"); // M6i ⑤: 要素の再生の操作の表
-        // M6i（単体アプリの動画）: 音の出口の口と 1 本の再生の音の流し方・JDK の音の出口・FFM で OS を呼ぶデスクトップのモジュール
-        for (String c : List.of("core/media/AudioSink", "core/media/VideoAudio", "common/JavaSoundSink", "common/ViewerPage")) out.add(main + c + ".java");
-        out.add("core-desktop/src/main/java/com/nishiyu/enderframelib/desktop");
-        // M6c ③: GL の描画器を口 GlApi 越しに呼ぶ形にし、役割で分けた部品と、LWJGL のモジュールの口の実装・GLFW のコンテキスト
-        for (String c : List.of("Gl", "GlApi", "GlPlatform", "GlSurface", "GlTexture", "GlProgram", "GlHostState", "GlRenderBackend")) {
-            out.add("core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/" + c + ".java");
-        }
-        out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/lwjgl");
-        // M6c ⑤: Vulkan を FFM で呼ぶ形にし、役割で分けた部品（生成物の VkFunctions・VkStructs・VkConst を含む）
-        out.add("core-vulkan/src/main/java/com/nishiyu/enderframelib/core/paint/vulkan");
-        // M6c ①: 窓の口（窓の系・窓・描画先・出来事）とビューを窓に出す部品、単体ビューア、GLFW の窓の系
-        for (String c : List.of("WindowSystem", "PlatformWindow", "PresentTarget", "SoftwarePresent", "WindowEvents", "WindowSpec", "WindowedView",
-                "WindowApp", "StandaloneViewer", "CursorShape", "WindowControls", "WindowState")) {
-            out.add(main + "common/" + c + ".java"); // CursorShape: M6c ② のポインタの形。WindowControls・WindowState: M6c ② の頁から窓を操作する口
-        }
-        out.add("core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/glfw");
-        out.add(main + "core/dom/node/MediaElementOps.java");
-        out.add(main + "core/text/model");
-        for (String c : List.of("WhiteSpaceProcessing", "BidiText", "LineBreaker", "font/OutlineFontFace")) {
-            out.add(main + "core/text/" + c + ".java");
-        }
-        // M5-9: 1,000 行超のクラスを役割で分けた部品（色の解釈・Canvas・シェーダーの源）
-        for (String c : List.of("ColorFunctions", "ColorSpaces", "ColorValue", "ColorSpace")) out.add(main + "core/css/" + c + ".java");
-        for (String c : List.of("CanvasText", "CanvasCompositor", "CanvasImages", "CanvasState")) out.add(main + "core/raster/canvas/" + c + ".java");
-        for (String c : List.of("LayerShaderSources", "Scene3DShaderSources")) out.add(main + "core/kernel/gpu/shader/" + c + ".java");
-        // M3f-9b: MOD のセッションが確定するフレームと、確定のときに組むキャレットの重ね描きと、HUD・追跡表示の論理の側（実行器の設定 ClientLogicThreads は
-        // ホストの設定の static で、MOD の static の表 mod-static-state-classification.txt が見張る）
-        for (String c : List.of("SessionFrame", "SessionEditOverlay", "HudLogic", "McGlyphAdvances", "gui/ScreenThreads")) out.add("mod/src/main/java/com/nishiyu/enderframelib/client/" + c + ".java");
-        // M6b: 純 Java の書体（sfnt の読み手・輪郭・塗り・縦の軽い合わせ）と、カラー字形の記憶
-        out.add(main + "core/text/font/sfnt");
-        out.add(main + "core/text/font/ColorGlyphs.java");
-        return List.copyOf(out);
-    }
+    static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
+            "core/src/main/java/com/nishiyu/enderframelib/api/config/EnderConfigManager.java",
+            "core/src/main/java/com/nishiyu/enderframelib/common/EnderFrameBuiltInConfig.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/EngineContext.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/css/CssParser.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/css/GlyphUnits.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/diag/StageProfiler.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/BindingHooks.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/DomUtils.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/HostSyntax.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/node/VoidElements.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/CharacterReferences.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/dom/parser/HtmlParser.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/layout/LayoutTaskPool.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint/PaintServices.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint/port/GpuCoverage.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareScene3DRasterizer.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/raster/ImageDecoder.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgSources.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/replaced/ReplacedElements.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/FontFaceRules.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/SystemFonts.java",
+            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/WebFonts.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/api/EnderFrameAPI.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/api/EnderFrameClientAPI.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/ClientLogicThreads.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/ClientScreenInteractionManager.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/WebFontManager.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/gui/WorldSurfaceInput.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/media/MediaSettings.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/client/media/WebVideos.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/network/OpenUiS2CPacket.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/network/StateDeltaS2CPacket.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/server/ServerTargetSyncHandler.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/server/WebSessionManager.java",
+            "mod/src/main/java/com/nishiyu/enderframelib/server/display/FloatingScreens.java");
 
     /**
      * 近道・切り分けの切り替え（{@code Shortcut}・{@code EngineFlags}・文脈の {@code ContextFlags} とその読み口 {@code ctx.flags()}・{@code EngineContext.current().flags()}）・
@@ -498,12 +412,21 @@ class ArchitectureHealthTest {
     @Test
     void newPathDoesNotReadProcessSwitches() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String s : NEW_PATH_SOURCES) {
-            Path p = repoRoot().resolve(s);
-            assertTrue(Files.exists(p), "新経路のソースが無い: " + s);
-            bad.addAll(checkCodeLines(p, PROCESS_SWITCH_READ));
+        Set<String> holders = new TreeSet<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            Path dir = repoRoot().resolve(root);
+            if (!Files.isDirectory(dir)) continue;
+            for (Path f : RatchetSupport.javaFiles(dir)) {
+                List<String> hits = checkCodeLines(f, PROCESS_SWITCH_READ);
+                if (hits.isEmpty()) continue;
+                String rel = RatchetSupport.rel(repoRoot(), f);
+                if (PROCESS_SWITCH_HOLDERS.contains(rel)) holders.add(rel);
+                else for (String h : hits) bad.add(rel + " " + h);
+            }
         }
-        assertEquals(List.of(), bad, "新経路がプロセス共有の切り替え・可変状態を読んでいる（計画書 §5-4。状態は 1 ビューに閉じる）");
+        for (String h : PROCESS_SWITCH_HOLDERS) if (!holders.contains(h)) bad.add("一覧の行が古い（もう切り替えを読まない・無い。一覧から外す）: " + h);
+        assertEquals(List.of(), bad, "プロセス共有の切り替え・可変状態を読んでいる（計画書 §5-4。状態は 1 ビューに閉じる。プロセスに 1 つの状態なら"
+                + " static の表に分類して PROCESS_SWITCH_HOLDERS へ）");
     }
 
     // ---- 7b. 描画は DOM を読まない（M3b-1・決定 F。計画書 §3.4） ----
@@ -660,15 +583,6 @@ class ArchitectureHealthTest {
         }
     }
 
-    @Test
-    void legacyLayoutPathTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkLegacyTypes(repoRoot().resolve(root)));
-        assertEquals(List.of(), bad, "旧レイアウト経路の型が戻った（M2c-3 で消した。計画書 §3.2）");
-    }
-
     // ---- 9. MOD の旧レンダラが戻らない（M3a の完了ゲート。計画書 §3.3） ----
 
     /** M3a で消した MOD の旧レンダラの型と、旧レンダラへ切り替える設定。識別子として現れたら失敗（注釈と文字列は数えない）。 */
@@ -676,15 +590,6 @@ class ArchitectureHealthTest {
             "DisplayItemDrawer", "LayerCompositor", "WebSdfShader", "TextElementRenderer", "OutlineTextRenderer",
             "BackgroundRenderer", "ControlElementRenderer", "MediaElementRenderer", "RoundedRectRasterizer", "RasterTextures",
             "CoreGpuSurface", "McMediaImages", "useCoreBackend", "useSdfShader");
-
-    @Test
-    void legacyModRendererStaysGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        for (String root : List.of("mod/src/main/java", "mod/src/test/java", "core/src/main/java")) {
-            bad.addAll(checkTypeNames(repoRoot().resolve(root), LEGACY_MOD_RENDERER_TYPES));
-        }
-        assertEquals(List.of(), bad, "MOD の旧レンダラが戻った（M3a で消した。面はコアの描画だけが描く。計画書 §3.3）");
-    }
 
     /** M3b-2 で消した描画用の木と平坦な層別断片の型。識別子として現れたら失敗（注釈と文字列は数えない）。 */
     static final List<String> M3B2_DELETED_TYPES = List.of(
@@ -703,15 +608,6 @@ class ArchitectureHealthTest {
     static final List<String> M3B424B_DELETED_TYPES = List.of(
             "SceneDisplayListAdapter", "SceneAdapterBox", "SceneAdapterSupport", "OpComposer", "ItemSink", "FrameComposer", "FrameStructure");
 
-    @Test
-    void legacyPaintTreeTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B2_DELETED_TYPES));
-        assertEquals(List.of(), bad, "M3b-2 で消した描画用の木・TreePainter・FragSeq が戻った（計画書 §3.4）");
-    }
-
     // ---- 10. DOM の木の形を写した番号の表が戻らない（M5-1。計画書 §3.7） ----
 
     /**
@@ -719,15 +615,6 @@ class ArchitectureHealthTest {
      * 番号は {@code NodeIds}（番号と世代だけ）、木の形の正本は子の並び、セレクタの足切りは {@code SelectorIndex}。
      */
     static final List<String> LEGACY_DOM_ARENA_TYPES = List.of("DocumentArena");
-
-    @Test
-    void domArenaCopyStaysGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), LEGACY_DOM_ARENA_TYPES));
-        assertEquals(List.of(), bad, "DOM の木を写した番号の表が戻った（M5-1 で消した。計画書 §3.7）");
-    }
 
     /**
      * 節の欄（属性の表・子の並び・親・文字・文書・印・重ね先）は {@code core.dom.node} の中だけが触り、外は読む口と構築の口を通す
@@ -887,8 +774,7 @@ class ArchitectureHealthTest {
     @Test
     void hostsHoldTheViewInsteadOfExtendingIt() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("UiView")));
         for (String root : PURE_JAVA_MAIN_ROOTS) {
             for (String hit : checkCodeLines(repoRoot().resolve(root), MOD_ONLY_VIEW_STATE)) bad.add(root + "/" + hit);
@@ -1078,33 +964,6 @@ class ArchitectureHealthTest {
     static final List<String> M5_5_DELETED_TEXT_TYPES = List.of(
             "TextShaper", "ParagraphSegments", "ShapedInterval", "WrappedParagraph", "NaturalSegments", "SegmentBase", "TextStyle");
 
-    @Test
-    void legacyTextShaperMemoStaysGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M5_5_DELETED_TEXT_TYPES));
-        assertEquals(List.of(), bad, "M5-5 で消した TextShaper の記憶の型が戻った（計画書 §3.7）");
-    }
-
-    @Test
-    void legacyQueryTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B3_DELETED_TYPES));
-        assertEquals(List.of(), bad, "M3b-3 で消した HitTestIndex / PaintBox / PaintRun / SceneBox / UIHitResult が戻った（計画書 §3.4）");
-    }
-
-    @Test
-    void legacyPaintDriverTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B4B4A_DELETED_TYPES));
-        assertEquals(List.of(), bad, "M3b-4b-4a で消した PaintSceneDriver / RetainRanges / RangeBounds / DamagePlanner / ReplayKeys が戻った（計画書 §3.4）");
-    }
-
     /**
      * M3b-4.18・4.24b: 走査器は項目の親・保持層の範囲を、シーンのたどり（{@code SceneTraversal}）が渡す錨と入れ子から読む（以前は列の階層
      * {@code FrameStructure}）。列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code PaintKeys.keyOf}）を戻さない。
@@ -1112,8 +971,7 @@ class ArchitectureHealthTest {
     @Test
     void walkerReadsTheTraversalNotKeyIndexes() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScrollContentRanges")));
         Path walker = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/SceneWalker.java");
         Path poses = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/WalkPoses.java");
@@ -1135,8 +993,7 @@ class ArchitectureHealthTest {
     @Test
     void sceneHoldsNoPerSceneNodeIndexes() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScenePaths")));
         Path scene = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint/scene");
         bad.addAll(checkCodeLines(scene.resolve("DisplayScene.java"), Pattern.compile("HashMap|\\bMap<|private\\s+(volatile\\s+)?(List|ScenePaths)")));
@@ -1159,8 +1016,7 @@ class ArchitectureHealthTest {
     @Test
     void gpuAndCpuBackendsDoNotCallEachOther() throws Exception {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B428_DELETED_TYPES));
 
         Class<?> sink = Class.forName("com.nishiyu.enderframelib.core.paint.port.GpuSink");
@@ -1302,8 +1158,7 @@ class ArchitectureHealthTest {
     @Test
     void framesHoldOnlySceneAndPackedOverlays() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         Pattern listFrames = Pattern.compile("\\bRenderFrame\\.of\\(|\\.drawList\\(\\)|\\bListFrames\\b|hasActiveAnimation\\([^)\"]*,");
         for (String root : roots) {
             Path r = repoRoot().resolve(root);
@@ -1325,8 +1180,7 @@ class ArchitectureHealthTest {
     @Test
     void valueItemsStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B430C_DELETED_TYPES));
         for (String root : List.of("core/src/testFixtures/java", "mod/src/main/java", "mod/src/test/java")) {
             for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("RenderMeta", "RenderHints"))) bad.add(root + "/" + hit);
@@ -1347,8 +1201,7 @@ class ArchitectureHealthTest {
     @Test
     void renderHintsStaysGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("RenderHints")));
         String paint = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
         bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\b(withHints|hintsReuse|reuseCandidate)\\(|\\.hints\\(\\)\\.")));
@@ -1379,15 +1232,6 @@ class ArchitectureHealthTest {
     /** M3b-4b-4b で消した、項目の同一性で静止フレーム・変化を見る型と、列全体を絶対座標へ直す本番の型。 */
     static final List<String> M3B4B4B_DELETED_TYPES = List.of("StaticFrameGate", "ItemDiff", "AbsoluteItems");
 
-    @Test
-    void legacyStaticFrameTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B4B4B_DELETED_TYPES));
-        assertEquals(List.of(), bad, "M3b-4b-4b で消した StaticFrameGate / ItemDiff / AbsoluteItems が戻った（静止の判定は描画器の needsRepaint。計画書 §3.4）");
-    }
-
     /**
      * M3b-4.24b: 走査器がシーンを直接たどるので、一時アダプタ（{@code SceneDisplayListAdapter}・親つきの箱 {@code SceneAdapterBox}・組み立て
      * {@code OpComposer}・受け口 {@code ItemSink}）・描画器の準備が組む列 {@code FrameComposer}・列の階層 {@code FrameStructure} を戻さない。
@@ -1400,8 +1244,7 @@ class ArchitectureHealthTest {
     @Test
     void legacySceneAdapterTypesStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        List<String> roots = allSourceRoots();
         for (String root : roots) {
             bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B424B_DELETED_TYPES));
             for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("WalkBox"))) {
@@ -1467,15 +1310,38 @@ class ArchitectureHealthTest {
             "TransformOverride", // M3d-4: 当たり判定・CSSOM の今の姿勢は変形の木（TransformTree#local）の 1 つの口
             "StyleSet"); // M3f-4: 照合は MatchedRules、カスケードは StyleResolver#cascade（対話の規則の判定を解いて捨てる包みを消した）
 
-    @Test
-    void unwiredAndRemovedTypesStayGone() throws IOException {
-        List<String> bad = new ArrayList<>();
+    /**
+     * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
+     * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
+     * 戻すなら本流へ接続してから表を外す（計画書 §5 運用ルール 7）。
+     */
+    static final Map<String, List<String>> REMOVED_TYPES = Map.of(
+            "旧レイアウト経路（M2c-3）", LEGACY_PATH_TYPES,
+            "MOD の旧レンダラ（M3a。面はコアの描画だけが描く）", LEGACY_MOD_RENDERER_TYPES,
+            "描画用の木・TreePainter・FragSeq（M3b-2）", M3B2_DELETED_TYPES,
+            "旧問い合わせ型（M3b-3）", M3B3_DELETED_TYPES,
+            "描画の駆動・差分の型（M3b-4b-4a。走査器と SceneDamage）", M3B4B4A_DELETED_TYPES,
+            "静止フレーム・変化を見る型（M3b-4b-4b。静止の判定は描画器の needsRepaint）", M3B4B4B_DELETED_TYPES,
+            "DOM の木を写した番号の表（M5-1）", LEGACY_DOM_ARENA_TYPES,
+            "TextShaper の記憶の型（M5-5）", M5_5_DELETED_TEXT_TYPES,
+            "使い手の無い部品・消した型（2026-11-30 の棚卸しほか）", UNWIRED_OR_REMOVED_TYPES);
+
+    /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
+    static List<String> allSourceRoots() {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
-        for (String root : roots) {
-            for (String hit : checkTypeNames(repoRoot().resolve(root), UNWIRED_OR_REMOVED_TYPES)) bad.add(root + "/" + hit);
+        return roots;
+    }
+
+    @Test
+    void removedTypesStayGone() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String root : allSourceRoots()) {
+            for (var e : new TreeMap<>(REMOVED_TYPES).entrySet()) {
+                for (String hit : checkTypeNames(repoRoot().resolve(root), e.getValue())) bad.add(e.getKey() + ": " + root + "/" + hit);
+            }
         }
-        assertEquals(List.of(), bad, "使い手の無い部品か消した型が戻った（戻すなら本流へ接続してから一覧を外す。計画書 §5 運用ルール 7）");
+        assertEquals(List.of(), bad, "消した型が戻った（戻すなら本流へ接続してから REMOVED_TYPES を外す。計画書 §5 運用ルール 7）");
     }
 
     /** 照合の正解・GPU の単体テストの道具としてテスト側にだけ置く型。本番から参照しない（本番の書き手・評価は別にある）。 */
@@ -1528,7 +1394,7 @@ class ArchitectureHealthTest {
      * {@code core.dom} の下には {@code dirty} を名に含む識別子（印の欄・ビット・数・立てる口・片付ける口）を置かず、全てのモジュールから
      * 印を数える・問う口を呼ばない。
      */
-    static final Pattern DOM_DIRTY_MARK = Pattern.compile("(?i)dirty");
+    static final Pattern DOM_DIRTY_MARK = Pattern.compile("(?<![a-z])dirty|Dirty|DIRTY"); // 小文字の綴りは語の頭だけ（M7-0。小文字に続けば別の語）
     static final Pattern DIRTY_NODE_QUERY = Pattern.compile(
             "\\b(hasDirtyNodes|mayHaveDirtyNodes|styleDirtyOnlyIn|clearAllStyleDirty|clearStyleDirty\\w*|isStyleDirty|markStyleDirty"
                     + "|markSubtreeDirty|markDirtyBelow|subtreeDirty|dirtyBelow|dirtyBits|pruneRestyle)\\b");
@@ -1541,7 +1407,7 @@ class ArchitectureHealthTest {
     }
 
     /** 版の数（{@code version} を名に含む識別子）。規則の集合・宣言・DOM の属性は不変の値を {@code ==} で比べる（M3f-2）。 */
-    static final Pattern VERSION_COUNTER = Pattern.compile("(?i)version");
+    static final Pattern VERSION_COUNTER = Pattern.compile("(?<![a-z])version|Version|VERSION"); // 小文字の綴りは語の頭だけ（M7-0。conversion は版の数でない）
 
     @Test
     void ruleSetsAndDomCarryNoVersionCounters() throws IOException {
@@ -1576,8 +1442,9 @@ class ArchitectureHealthTest {
     @Test
     void versionCounterDetectorWorks() throws IOException {
         RatchetSupport.withTempSources(Map.of("Rules.java",
-                "class Rules {\n  /** version は注釈なので数えない */\n  private int indexedVersion = -1;\n  int attrVersion() { return 0; }\n}"),
-                dir -> assertEquals(2, checkCodeLines(dir, VERSION_COUNTER).size(), "注釈の外の版の数を数える"));
+                "class Rules {\n  /** version は注釈なので数えない */\n  private int indexedVersion = -1;\n  int attrVersion() { return 0; }\n"
+                        + "  float conversion = 1;\n  int inversionCount;\n}"),
+                dir -> assertEquals(2, checkCodeLines(dir, VERSION_COUNTER).size(), "注釈の外の版の数を数える（conversion・inversion は数えない）"));
     }
 
     @Test
