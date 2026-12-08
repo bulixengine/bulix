@@ -55,9 +55,14 @@ final class GridSubgrid {
     /** 親がサブグリッドの項目へ渡す、共有する軸（共有しない軸は null）。 */
     record Tracks(Axis cols, Axis rows) implements ConstraintSpace.Extra { }
 
-    /** 箱 {@code b} がグリッドの項目なら、軸 {@code columns} を親と共有するサブグリッドか。 */
+    /**
+    /**
+     * 箱 {@code b} がグリッドの項目なら、軸 {@code columns} を親と共有するサブグリッドか。書字方向の根（{@link BoxNode#orthogonal}）は
+     * 親と軸を共有せず、独立したグリッドとして組む（M8-2。LIMITATION(制約): 直交するサブグリッドの行と列の入れ替えは扱わない）。
+     */
     static boolean subgridded(BoxNode b, boolean columns) {
         if (b.kind != BoxKind.GRID && b.kind != BoxKind.INLINE_GRID) return false;
+        if (b.orthogonal != 0) return false;
         return GridTracks.isSubgrid(columns ? b.style.flexGrid.gridTemplateColumns : b.style.flexGrid.gridTemplateRows);
     }
 

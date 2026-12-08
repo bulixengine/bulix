@@ -63,13 +63,13 @@ final class TableFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, s);
-        Work w = new Work(node, cbw, s);
+        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
+        Work w = new Work(node, space.edgeBase(), s);
         TableStructure t = w.t;
         int n = t.columnCount;
         float spacingW = w.spacingW(), hdec = w.hdec();
         cellContributions(w, s);
-        float[] min = new float[n], max = new float[n], percent = TableColumns.percents(t, n);
+        float[] min = new float[n], max = new float[n], percent = TableColumns.percents(t, n, s);
         boolean[] specified = new boolean[n];
         TableColumns.contributions(t, w.hs, min, max, specified, s);
         float minContentW = TableColumns.sum(min) + spacingW + hdec;
@@ -110,7 +110,7 @@ final class TableFlow implements FormattingEngine {
         float pct = space.percentHeightBase;
         for (TableStructure.Cell c : t.cells) {
             float cw = cellWidth(colX, c, w.hs, n);
-            ConstraintSpace sp = s.space(cw, cw, Float.NaN, BoxGeometry.usesPercentHeight(c.box) ? pct : Float.NaN,
+            ConstraintSpace sp = s.space(cw, cw, Float.NaN, BoxGeometry.usesPercentHeight(c.box, s) ? pct : Float.NaN,
                     ConstraintSpace.FORMATTING_ROOT).withBorders(c.borders);
             c.slots = pr.slots(c.box);
             c.natural = cache.layout(c.box, sp, c.slots, s);
@@ -163,6 +163,9 @@ final class TableFlow implements FormattingEngine {
         int rows = t.rows.size();
         float insetL = w.edges.bL + w.edges.pL, insetT = w.edges.bT + w.edges.pT;
         float rowW = Math.max(0, contentW - 2 * w.hs);
+        // direction: rtl の表は列を行の右から並べる（M8-2。CSS 2.2 §17.5。列の番号は文書の順のまま、置く位置だけを鏡に写す）
+        boolean rtl = node.style.facts.rtl;
+        int n = colX.length - 1;
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         // 行ごとのセル（縦揃えのずれを内容の原点に表した断片）
         List<List<TableStructure.Cell>> byRow = new ArrayList<>(rows);
@@ -184,7 +187,9 @@ final class TableFlow implements FormattingEngine {
                 float off = LayoutUnit.snap(alignOffset(c, ch, w, heights, r));
                 frags[i] = stretched(c.natural, ch, off);
                 float[] rel = OutOfFlow.relativeOffset(c.box.style, contentW, Float.NaN, s);
-                xs[i] = colX[c.col] - w.hs + (rel != null ? rel[0] : 0);
+                float cx = colX[c.col] - w.hs;
+                if (rtl) cx = rowW - cx - cellWidth(colX, c, w.hs, n);
+                xs[i] = cx + (rel != null ? rel[0] : 0);
                 ys[i] = rel != null ? rel[1] : 0;
                 LayoutFragment[] used = cellSlots(c, frags[i]);
                 if (used != null) {
@@ -276,7 +281,7 @@ final class TableFlow implements FormattingEngine {
         for (FlowChunk c : table.flow.chunks) {
             for (LayoutFragment f : c.frags) {
                 if (f.box == null || f.box.kind != com.nishiyu.enderframelib.core.box.BoxKind.TABLE_CAPTION) continue;
-                BoxGeometry g = new BoxGeometry(f.box.style, f.space.availableWidth, s); // キャプションは表の内容の幅で整形した
+                BoxGeometry g = new BoxGeometry(f.box.style, f.space.edgeBase(), s); // キャプションは表の内容の幅で整形した
                 sum += f.height + g.mT + g.mB;
             }
         }
@@ -336,7 +341,7 @@ final class TableFlow implements FormattingEngine {
         float[] heights = new float[rows], above = new float[rows], below = new float[rows];
         for (int r = 0; r < rows; r++) {
             Style rs = t.rows.get(r).style;
-            if (!t.collapsedRows[r] && BoxGeometry.definite(rs, rs.box.height, pct)) heights[r] = BoxGeometry.len(rs, rs.box.height, pct, s);
+            if (!t.collapsedRows[r] && BoxGeometry.definite(rs, LogicalBox.height(rs, s.writingMode()), pct)) heights[r] = BoxGeometry.len(rs, LogicalBox.height(rs, s.writingMode()), pct, s);
         }
         for (TableStructure.Cell c : t.cells) {
             if (c.rowSpan != 1 || t.collapsedRows[c.row]) continue;
@@ -405,7 +410,7 @@ final class TableFlow implements FormattingEngine {
     private static float cellBaseline(TableStructure.Cell c, LayoutFragment f, LayoutSession s) {
         float b = InlineFlow.baselineOf(f, true);
         if (!Float.isNaN(b)) return b;
-        BoxGeometry g = new BoxGeometry(c.box.style, f.space.availableWidth, f.space, s);
+        BoxGeometry g = new BoxGeometry(c.box.style, f.space.edgeBase(), f.space, s);
         return f.height - g.pB - g.bB;
     }
 
@@ -427,8 +432,8 @@ final class TableFlow implements FormattingEngine {
     private static LayoutFragment stretched(LayoutFragment f, float h, float off) {
         if (h == f.height && off == 0) return f;
         ConstraintSpace sp = f.space;
-        ConstraintSpace fixed = new ConstraintSpace(sp.availableWidth, sp.fixedWidth, h, sp.percentHeightBase, sp.flags, Floats.Space.EMPTY,
-                sp.extra);
+        ConstraintSpace fixed = new ConstraintSpace(sp.availableWidth, sp.fixedWidth, h, sp.percentHeightBase, sp.flags, sp.writingMode,
+                sp.edgeBasis, Floats.Space.EMPTY, sp.extra);
         OutOfFlow.Pending[] pending = f.pending;
         if (pending != null && off != 0) {
             pending = new OutOfFlow.Pending[f.pending.length];
@@ -470,7 +475,7 @@ final class TableFlow implements FormattingEngine {
         Work w = new Work(node, Float.NaN, s);
         int n = w.t.columnCount;
         cellContributions(w, s);
-        float[] min = new float[n], max = new float[n], percent = TableColumns.percents(w.t, n);
+        float[] min = new float[n], max = new float[n], percent = TableColumns.percents(w.t, n, s);
         TableColumns.contributions(w.t, w.hs, min, max, new boolean[n], s);
         float extra = w.spacingW() + w.hdec();
         float lo = TableColumns.sum(min) + extra;

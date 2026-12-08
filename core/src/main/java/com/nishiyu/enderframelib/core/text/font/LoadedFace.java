@@ -329,6 +329,30 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         return advanceOther.computeIfAbsent(codePoint, this::computeAdvanceEm);
     }
 
+    /**
+     * 縦の送り幅（em。M8-2。縦書きで正立させる字）。{@code vmtx} があればその値、無ければ ascent + descent（Blink と同じ代わりの値。
+     * 字形が無ければ .notdef の縦の送り幅）。
+     */
+    public float verticalAdvanceEm(int codePoint) {
+        SfntFont f = font();
+        if (f.metrics.unitsPerEm > 0 && f.hasVerticalMetrics()) {
+            int v = f.verticalAdvance(glyphId(codePoint));
+            if (v > 0) return v / (float) unitsPerEm;
+        }
+        return ascentEm + descentEm;
+    }
+
+    /**
+     * 縦の原点（em。M8-2）: 正立させた字の縦の送りの上端からベースラインまで（{@code VORG}、無ければ {@code vmtx} の上の余白と字形の上端）。
+     * どちらも無ければ NaN（呼ぶ側は字の箱を送りの中央に寄せる）。
+     */
+    public float verticalOriginEm(int codePoint) {
+        SfntFont f = font();
+        if (f.metrics.unitsPerEm <= 0) return Float.NaN;
+        int o = f.verticalOriginY(glyphId(codePoint));
+        return o == Integer.MIN_VALUE ? Float.NaN : o / (float) unitsPerEm;
+    }
+
     private float computeAdvanceEm(int codePoint) {
         SfntFont f = font();
         int gi = glyphId(codePoint);

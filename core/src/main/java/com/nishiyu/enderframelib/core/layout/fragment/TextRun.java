@@ -2,6 +2,8 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TextOrientation;
+import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
@@ -58,7 +60,7 @@ final class TextRun {
      * {@code wordSpacing} は語の区切りの文字（空白・改行しない空白）ごとに足す幅（CSS Text 3 §8.1。旧経路は持たない）。
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
-                  float ascent, float descent, float wordSpacing, String measured) {
+                  float ascent, float descent, float wordSpacing, String measured, TextOrientation upright) {
         static Metrics of(BoxNode box, LayoutSession s) {
             return of(box, box.style, s);
         }
@@ -72,8 +74,11 @@ final class TextRun {
             float wsp = wordSpacing(st, s);
             // ::first-line の text-transform は測る文字だけに掛ける（長さは同じなので折り返しの機会と片の位置は節の中身のまま）
             String measured = st == box.style ? box.text : FirstLine.transform(box.text, box.style, st);
+            // 縦書きの行で字を正立させ得るなら、正立させる字は縦の送りで測る（M8-2。描画も同じ規則で字を並べる）
+            TextOrientation up = WritingModes.usesUpright(s.writingMode(), st)
+                    ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
             return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra, wsp,
-                    measured);
+                    measured, up);
         }
 
         private static float wordSpacing(Style st, LayoutSession s) {
@@ -89,7 +94,7 @@ final class TextRun {
          */
         float advance(int start, int end) {
             String t = measured;
-            float w = face.advance(start == 0 && end == t.length() ? t : t.substring(start, end), fs);
+            float w = upright != null ? mixed(t, start, end) : face.advance(start == 0 && end == t.length() ? t : t.substring(start, end), fs);
             if (wordSpacing != 0) { // 区間の中の語の区切りの文字（保った空白・1 語にまとめた区間の空白）
                 for (int i = start; i < end; i++) {
                     char c = t.charAt(i);
@@ -97,6 +102,24 @@ final class TextRun {
                 }
             }
             return end == t.length() ? w - fs.letterSpacingPx() : w;
+        }
+
+        /** 縦書きの行の {@code [start, end)} の送り: 正立させる字は 1 字ずつ縦の送り、寝かせる字の並びは横の送り（M8-2）。 */
+        private float mixed(String t, int start, int end) {
+            float w = 0;
+            int run = start;
+            for (int i = start; i < end; ) {
+                int cp = t.codePointAt(i);
+                int next = i + Character.charCount(cp);
+                if (WritingModes.isUpright(upright, cp)) {
+                    if (run < i) w += face.advance(t.substring(run, i), fs);
+                    w += face.verticalAdvance(t.substring(i, next), fs);
+                    run = next;
+                }
+                i = next;
+            }
+            if (run < end) w += face.advance(t.substring(run, end), fs);
+            return w;
         }
     }
 

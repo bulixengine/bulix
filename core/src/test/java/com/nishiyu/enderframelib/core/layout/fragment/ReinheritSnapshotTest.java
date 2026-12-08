@@ -61,7 +61,7 @@ class ReinheritSnapshotTest {
         assertSame(z.node, p.node, path);
         assertEquals(z.kind, p.kind, path);
         assertEquals(z.text, p.text, path + ": 文字の中身");
-        assertEquals(z.computed, p.computed, path + ": 算出スタイル");
+        assertEquals(z.style, p.style, path + ": 算出スタイル");
         assertEquals(z.values, p.values, path + ": 描画が読む DOM の値");
         assertEquals(z.popover(), p.popover(), path + ": ポップオーバーの写し");
         assertEquals(z.replaced(), p.replaced(), path + ": 置換要素の入力");
@@ -93,18 +93,18 @@ class ReinheritSnapshotTest {
         recolor(v);
         v.frame();
         BoxNode li1 = find(v.boxRoot, v.byId("a")), text1 = li1.flow.get(0);
-        assertNotSame(li0.computed, li1.computed, "色が変わった");
-        assertSame(li0.computed.inherited, li1.computed.inherited, "書体の群（font-size を宣言した要素）は作り直さない");
-        assertSame(li0.computed.facts, li1.computed.facts, "導出値は共有する");
-        assertNotSame(text0.computed, text1.computed);
-        assertSame(text0.computed.facts, text1.computed.facts, "文字の節の導出値も共有する");
+        assertNotSame(li0.style, li1.style, "色が変わった");
+        assertSame(li0.style.inherited, li1.style.inherited, "書体の群（font-size を宣言した要素）は作り直さない");
+        assertSame(li0.style.facts, li1.style.facts, "導出値は共有する");
+        assertNotSame(text0.style, text1.style);
+        assertSame(text0.style.facts, text1.style.facts, "文字の節の導出値も共有する");
         assertSame(text0.text, text1.text, "文字の中身は前回のまま");
         // 書体が変われば作り直す
         ((HtmlElement) v.byId("top")).setAttribute("style", "color:#123;font-size:20px");
         v.frame();
         BoxNode li2 = find(v.boxRoot, v.byId("a"));
-        assertNotSame(li1.computed.inherited, li2.computed.inherited, "親の書体が変われば書体の群を作り直す");
-        assertEquals(18f, li2.computed.inherited.fontSize, 1e-3f, "90% of 20px");
+        assertNotSame(li1.style.inherited, li2.style.inherited, "親の書体が変われば書体の群を作り直す");
+        assertEquals(18f, li2.style.inherited.fontSize, 1e-3f, "90% of 20px");
     }
 
     private static BoxNode find(BoxNode b, HtmlNode n) {

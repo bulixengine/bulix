@@ -84,7 +84,7 @@ public final class DrawOpsBuilder {
             int flRef = fl != null ? ref(fl) : -1;
             int tRef = t != null ? ref(t) : -1;
             DrawOps.writeRun(data, i * DrawOps.RUN_WORDS, src.runX(i), src.runY(i), src.runW(i), src.runH(i), src.runBaseline(i),
-                    src.runStartEdge(i), src.runEndEdge(i), flRef, tRef);
+                    src.runStartEdge(i), src.runEndEdge(i), src.runWritingMode(i), flRef, tRef);
         }
         len = n * DrawOps.RUN_WORDS;
         runs = n;

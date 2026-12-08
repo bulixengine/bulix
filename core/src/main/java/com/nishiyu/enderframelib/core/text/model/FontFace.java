@@ -13,6 +13,24 @@ public interface FontFace {
     /** テキストの送り幅（px）。字送りを含む。 */
     float advance(String text, FontStyle style);
 
+    /**
+     * 縦書きで正立させる字を縦に並べた送り（px。M8-2。字送りを含む）。既定は字ごとに ascent + descent（縦の計量を持たない書体の
+     * 代わりの値。Blink と同じ）。
+     */
+    default float verticalAdvance(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return 0;
+        int n = text.codePointCount(0, text.length());
+        return n * (ascent(style) + descent(style) + style.letterSpacingPx());
+    }
+
+    /**
+     * 正立させた 1 字の縦の原点（px。M8-2）: 縦の送りの上端からベースラインまでの距離（書体の {@code VORG}・{@code vmtx}）。書体が縦の
+     * 計量を持たなければ NaN（呼ぶ側は字の箱を送りの中央に寄せる）。
+     */
+    default float verticalOrigin(String text, FontStyle style) {
+        return Float.NaN;
+    }
+
     /** ベースラインから上の高さ（px）。 */
     float ascent(FontStyle style);
 

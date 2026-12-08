@@ -241,18 +241,6 @@ public final class ComputedStyle {
                 : declaredMarker.paintMemoSelf(DerivedStyles.KEY_MARKER_DECLARED, DerivedStyles::markerFromDeclared);
     }
 
-    public ComputedStyle derivedOrthogonalWrapper(int transformKind, String displayValue, boolean copyBoxSizes) {
-        int dk = switch (displayValue) {
-            case "inline-block" -> 1;
-            case "flex" -> 2;
-            case "grid" -> 3;
-            case "table" -> 4;
-            default -> 0;
-        };
-        return paintMemo(DerivedStyles.ORTHO_KEYS[transformKind][dk][copyBoxSizes ? 1 : 0],
-                k -> DerivedStyles.orthogonalWrapper(this, transformKind, displayValue, copyBoxSizes));
-    }
-
     private record FirstLineChildKey(ComputedStyle owner, ComputedStyle firstLine) {}
 
     public ComputedStyle derivedFirstLineChild(ComputedStyle ownerStyle, ComputedStyle firstLineStyle) {
@@ -260,12 +248,6 @@ public final class ComputedStyle {
         if (this == ownerStyle) return firstLineStyle;
         return paintMemo(new FirstLineChildKey(ownerStyle, firstLineStyle),
                 k -> DerivedStyles.firstLineChild(this, ownerStyle, firstLineStyle));
-    }
-
-    public ComputedStyle derivedVerticalAxisStyle(int flow) {
-        int norm = flow == WritingModes.SIDEWAYS_RL ? WritingModes.VERTICAL_RL : flow;
-        if (norm < 1 || norm >= DerivedStyles.VERTICAL_AXIS_KEYS.length || DerivedStyles.VERTICAL_AXIS_KEYS[norm] == null) return this;
-        return paintMemo(DerivedStyles.VERTICAL_AXIS_KEYS[norm], k -> DerivedStyles.verticalAxisStyle(this, norm));
     }
 
     public ComputedStyle withSizingOverrides(String w, String h, String minW, String maxW, String minH, String maxH) {

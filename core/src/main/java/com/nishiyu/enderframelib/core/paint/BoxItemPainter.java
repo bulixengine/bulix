@@ -96,7 +96,7 @@ final class BoxItemPainter {
     void drawMask(OpList elements, SceneLayer box, float x, float y, boolean ownNode, List<MaskText> texts) {
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
-        decor.bounds.place(box, x, y, 0f, 0f, null);
+        decor.bounds.place(box, x, y, 0f, 0f);
         try {
             Corners radii = cornersShared(box.style, box.w, box.h, rootW, rootH);
             int[] rawRadii;
@@ -174,14 +174,13 @@ final class BoxItemPainter {
      * @param y                同じく上
      * @param originX          層の原点の節（文字・インラインの断片の座標の基準）の左上。無ければ 0
      * @param originY          同じく上
-     * @param parentFirstLine  親の {@code ::first-line}（縦書きの包み箱だけが読む。無ければ null）
      * @param hasOriginNode    項目の座標の原点にする祖先の節があるか（親相対のとき。無ければ絶対座標）
      * @param ownNode          箱の項目が自分の節を原点にする（親相対で、自分の節を持つ）か
      * @param canvasBackground 背景をキャンバスに譲った要素（html か body）か（自分の箱には背景色を描かない）
      */
-    void drawBox(OpList elements, SceneLayer box, float x, float y, float originX, float originY, ComputedStyle parentFirstLine,
+    void drawBox(OpList elements, SceneLayer box, float x, float y, float originX, float originY,
                  ClipRect clipRect, String parentId, boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
-        decor.bounds.place(box, x, y, originX, originY, parentFirstLine);
+        decor.bounds.place(box, x, y, originX, originY);
         try {
             drawPlacedBox(elements, box, clipRect, parentId, hasOriginNode, ownNode, canvasBackground);
         } finally {

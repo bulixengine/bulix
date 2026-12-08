@@ -112,7 +112,7 @@ final class BoxSizing {
         Style st = node.style;
         float fixed = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
                 : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
-        float r = ratio && node.kind != BoxKind.TEXT ? BoxGeometry.aspectRatio(st) : Float.NaN;
+        float r = ratio && node.kind != BoxKind.TEXT ? BoxGeometry.aspectRatio(st, s) : Float.NaN;
         return new Block(fixed, Float.isNaN(fixed) && r > 0 ? g.heightFromWidth(st, r, w) : Float.NaN);
     }
 
@@ -149,7 +149,8 @@ final class BoxSizing {
 
     /** 左右の確定した余白の和（内在サイズへ足す。% と auto は 0）。 */
     static float inlineMargins(Style st, LayoutSession s) {
-        return fixedMargin(st, st.box.marginLeft, s) + fixedMargin(st, st.box.marginRight, s);
+        int wm = s.writingMode();
+        return fixedMargin(st, LogicalBox.margin(st, LogicalBox.LEFT, wm), s) + fixedMargin(st, LogicalBox.margin(st, LogicalBox.RIGHT, wm), s);
     }
 
     /** 内在サイズへ足す余白（% と auto は 0）。 */

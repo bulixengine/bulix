@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.css.TextOrientation;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.common.TestItem;
@@ -14,7 +15,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 縦書き（{@code writing-mode: vertical-rl | sideways-rl | sideways-lr}・{@code text-orientation}）。 */
+/**
+ * 縦書き（{@code writing-mode: vertical-rl | vertical-lr | sideways-rl | sideways-lr}・{@code text-orientation}）。M8-2 から縦書きは論理の座標で
+ * 組み、出口で物理の座標へ写す（回転して包む箱は無い）。期待値は全て物理の座標・画素。
+ */
 public class VerticalWritingTest {
 
     private static final int W = 600, H = 400;
@@ -71,8 +75,10 @@ public class VerticalWritingTest {
         assertEquals(WritingModes.SIDEWAYS_RL, WritingModes.flowOf("sideways-rl"));
         assertEquals(WritingModes.SIDEWAYS_LR, WritingModes.flowOf("sideways-lr"));
         assertEquals(WritingModes.HORIZONTAL, WritingModes.flowOf("nonsense"));
-        assertTrue(WritingModes.isCounterClockwise(WritingModes.SIDEWAYS_LR));
-        assertFalse(WritingModes.isCounterClockwise(WritingModes.VERTICAL_RL));
+        assertTrue(WritingModes.lineLeftAtBottom(WritingModes.SIDEWAYS_LR));
+        assertFalse(WritingModes.lineLeftAtBottom(WritingModes.VERTICAL_RL));
+        assertTrue(WritingModes.blockFromRight(WritingModes.SIDEWAYS_RL));
+        assertEquals(WritingModes.VERTICAL_RL, WritingModes.coordinates(WritingModes.SIDEWAYS_RL), "sideways-rl は vertical-rl と同じ写し方");
     }
 
     @Test
@@ -84,8 +90,8 @@ public class VerticalWritingTest {
         assertTrue(WritingModes.isUprightByDefault(0x1F600), "絵文字");
         assertFalse(WritingModes.isUprightByDefault('a'));
         assertFalse(WritingModes.isUprightByDefault('1'));
-        assertTrue(WritingModes.isUpright(WritingModes.Orientation.UPRIGHT, 'a'));
-        assertFalse(WritingModes.isUpright(WritingModes.Orientation.SIDEWAYS, '日'));
+        assertTrue(WritingModes.isUpright(TextOrientation.UPRIGHT, 'a'));
+        assertFalse(WritingModes.isUpright(TextOrientation.SIDEWAYS, '日'));
     }
 
     // ------------------------------------------------------------------ レイアウト
@@ -117,38 +123,43 @@ public class VerticalWritingTest {
     }
 
     @Test
-    public void wrapperIsPlacedInsideRootContentBox() {
+    public void linesArePlacedInsideRootContentBox() {
+        // 回転して包む箱は無い（M8-2）: 行の文字は根の内容ボックスの中に、最初の行は右端（block-start）に置く
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:200px;padding:5px'>aaaa aaaa aaaa</div>");
-        TestBoxes.Box v = find(c.layout(), "v");
-        TestBoxes.Box wrapper = v.paintChildren().get(0);
-        assertTrue(wrapper.isVerticalWrapper());
-        // 回転後の見た目は根の内容ボックスに収まる: 箱は右へ h だけずらして置く（90° 回転は左へ h 張り出す）
-        assertEquals(v.x() + 5 + wrapper.h(), wrapper.x(), 0.01f);
-        assertEquals(v.y() + 5, wrapper.y(), 0.01f);
-        assertEquals(200, wrapper.w(), 0.01f, "論理のインライン寸法 = 根の内容の高さ");
-        assertEquals(wrapper.h() + 10, v.w(), 0.01f, "根の幅 = 論理のブロック寸法 + padding");
+        TestBoxes.Box root = c.layout();
+        TestBoxes.Box v = find(root, "v");
+        assertTrue(isVerticalRoot(v));
+        assertEquals(210, v.h(), 0.01f, "物理の高さ = 行の長さ + padding");
+        List<TestItem> t = texts(c.render(root));
+        assertFalse(t.isEmpty());
+        for (TestItem it : t) {
+            float cx = it.x() + it.width() / 2f, cy = it.y() + it.height() / 2f;
+            assertTrue(cx >= v.x() + 5 && cx <= v.x() + v.w() - 5, "文字の中心は内容ボックスの横の内側: " + cx);
+            assertTrue(cy >= v.y() + 5 && cy <= v.y() + 205, "文字の中心は内容ボックスの縦の内側: " + cy);
+        }
+        assertEquals(v.w(), 10 + 20, 0.01f, "根の幅 = 1 行（20px）+ padding");
     }
 
     @Test
     public void explicitWidthPutsLinesAtTheRightEdge() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:100px;width:300px'>abc</div>");
-        TestBoxes.Box v = find(c.layout(), "v");
-        TestBoxes.Box wrapper = v.paintChildren().get(0);
+        TestBoxes.Box root = c.layout();
+        TestBoxes.Box v = find(root, "v");
         assertEquals(300, v.w(), 0.01f);
-        assertEquals(v.x() + 300, wrapper.x(), 0.01f, "最初の行は右端（block-start）");
+        TestItem t = texts(c.render(root)).get(0);
+        assertEquals(v.x() + 300 - 10, t.x() + t.width() / 2f, 0.51f, "最初の行（20px）は右端（block-start）の列の中央");
+        assertEquals(90f, t.rotate(), 0.001f, "寝かせた字は 90° 回す");
     }
 
     @Test
     public void sidewaysLrRotatesTheOtherWay() {
-        Ctx c = new Ctx("<div id=v style='writing-mode:sideways-lr;height:100px;padding:3px'>abc def ghi jkl mno</div>");
+        Ctx c = new Ctx("<div id=v style='writing-mode:sideways-lr;height:100px;padding:3px'>abc</div>");
         TestBoxes.Box root = c.layout();
         TestBoxes.Box v = find(root, "v");
-        TestBoxes.Box wrapper = v.paintChildren().get(0);
-        assertEquals(v.x() + 3, wrapper.x(), 0.01f, "行は左端から積む");
-        assertEquals(v.y() + 3 + wrapper.w(), wrapper.y(), 0.01f, "-90° 回転は上へ w だけ張り出す");
-        TestItem n = item(c.render(root), wrapper.node.key());
-        assertNotNull(n);
-        assertEquals(-90f, n.rotate(), 0.001f);
+        TestItem t = texts(c.render(root)).get(0);
+        assertEquals(-90f, t.rotate(), 0.001f);
+        assertEquals(v.x() + 3 + 10, t.x() + t.width() / 2f, 0.51f, "行は左端から積む");
+        assertEquals(v.y() + 3 + 100, t.y() + t.height() / 2f + t.width() / 2f, 0.51f, "文字列は下端（行の左）から上へ");
     }
 
     @Test
@@ -157,7 +168,6 @@ public class VerticalWritingTest {
         TestBoxes.Box root = c.layout();
         TestBoxes.Box h = find(root, "h");
         assertFalse(isVerticalRoot(h));
-        assertFalse(h.paintChildren().stream().anyMatch(b -> b.isVerticalWrapper()));
         assertTrue(texts(c.render(root)).stream().allMatch(t -> t.rotate() == 0f));
     }
 
@@ -172,12 +182,14 @@ public class VerticalWritingTest {
     }
 
     @Test
-    public void nestedVerticalDoesNotRotateTwice() {
+    public void nestedVerticalHasOneRootAndNoRotatedBoxes() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:100px'><p id=p>abc def</p><p id=q>ghi</p></div>");
         TestBoxes.Box root = c.layout();
-        assertFalse(isVerticalRoot(find(root, "p")), "子は祖先の縦書きの内側（回転は根の 1 回だけ）");
-        long wrappers = c.render(root).stream().filter(i -> i.id().endsWith("_vw")).count();
-        assertEquals(1, wrappers);
+        assertTrue(isVerticalRoot(find(root, "v")));
+        assertFalse(isVerticalRoot(find(root, "p")), "子は祖先の縦書きの流れのまま（根は書字方向が変わる箱だけ）");
+        List<TestItem> items = c.render(root);
+        assertTrue(items.stream().noneMatch(i -> i.id().endsWith("_vw") || i.id().endsWith("_hw")), "包む箱の節は無い");
+        assertTrue(items.stream().filter(i -> i.type() != ElementType.TEXT).allMatch(i -> i.rotate() == 0f), "箱は回さない");
     }
 
     @Test
@@ -185,28 +197,20 @@ public class VerticalWritingTest {
         // 段落は論理の「下」へ積む＝物理の「左」へ並ぶ（右から左）
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:100px'><p id=a>aaa</p><p id=b>bbb</p></div>");
         TestBoxes.Box root = c.layout();
-        TestBoxes.Box a = find(root, "a"), b = find(root, "b");
-        assertEquals(20, b.y() - a.y(), 0.01f, "論理の座標では下へ積む（描画時に回転して左へ並ぶ）");
-        assertEquals(40, find(root, "v").w(), 0.01f);
+        TestBoxes.Box a = find(root, "a"), b = find(root, "b"), v = find(root, "v");
+        assertEquals(20, a.x() - b.x(), 0.01f, "2 つ目の段落は 1 つ目の左");
+        assertEquals(a.y(), b.y(), 0.01f);
+        assertEquals(v.x() + 20, a.x(), 0.01f, "1 つ目の段落は右端");
+        assertEquals(20, a.w(), 0.01f, "段落の物理の幅 = 行の太さ");
+        assertEquals(100, a.h(), 0.01f, "段落の物理の高さ = 行の長さ");
+        assertEquals(40, v.w(), 0.01f);
     }
 
     // ------------------------------------------------------------------ 表示項目
 
     @Test
-    public void wrapperItemCarriesTheRotation() {
-        Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:100px;width:50px'>abc def ghi</div>");
-        TestBoxes.Box root = c.layout();
-        TestBoxes.Box wrapper = find(root, "v").paintChildren().get(0);
-        TestItem n = item(c.render(root), wrapper.node.key());
-        assertNotNull(n, "回転を持つ錨");
-        assertEquals(90f, n.rotate(), 0.001f);
-        assertEquals(0f, n.originX(), 0.001f, "原点は左上");
-        assertEquals(0f, n.originY(), 0.001f);
-    }
-
-    @Test
     public void mixedOrientationSplitsUprightCharacters() {
-        // 日本語は 1 字ずつ -90°（回転を打ち消して正立）、ラテンは寝かせたまま 1 つの塊
+        // 日本語は 1 字ずつ正立（回さない）、ラテンは 90° 寝かせた 1 つの塊。上から下へ隙間なく並ぶ
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:300px'>日本語abc</div>");
         List<TestItem> t = texts(c.render());
         assertEquals(4, t.size(), "日・本・語 + abc: " + t.stream().map(TestItem::text).toList());
@@ -214,12 +218,14 @@ public class VerticalWritingTest {
         assertEquals("本", t.get(1).text());
         assertEquals("語", t.get(2).text());
         assertEquals("abc", t.get(3).text());
-        for (int i = 0; i < 3; i++) assertEquals(-90f, t.get(i).rotate(), 0.001f);
-        assertEquals(0f, t.get(3).rotate(), 0.001f);
-        // 論理の横方向に隙間なく並ぶ（後の字は前の字の右端から）
-        for (int i = 1; i < 4; i++) {
-            assertEquals(t.get(i - 1).x() + t.get(i - 1).width(), t.get(i).x(), 1.01f, "run " + i);
+        for (int i = 0; i < 3; i++) assertEquals(0f, t.get(i).rotate(), 0.001f);
+        assertEquals(90f, t.get(3).rotate(), 0.001f);
+        for (int i = 1; i < 3; i++) {
+            assertEquals(t.get(i - 1).y() + t.get(i - 1).height(), t.get(i).y(), 1.01f, "正立の字 " + i + " は前の字の下");
         }
+        TestItem abc = t.get(3);
+        float abcTop = abc.y() + abc.height() / 2f - abc.width() / 2f; // 90° 回した矩形の物理の上端
+        assertEquals(t.get(2).y() + t.get(2).height(), abcTop, 1.01f, "寝かせた塊は最後の正立の字の下から");
     }
 
     @Test
@@ -227,14 +233,14 @@ public class VerticalWritingTest {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;text-orientation:upright;height:300px'>ab日</div>");
         List<TestItem> t = texts(c.render());
         assertEquals(3, t.size());
-        assertTrue(t.stream().allMatch(i -> i.rotate() == -90f));
+        assertTrue(t.stream().allMatch(i -> i.rotate() == 0f), "全て正立（回さない）");
     }
 
     @Test
     public void sidewaysOrientationKeepsEverythingRotated() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;text-orientation:sideways;height:300px'>日本語abc</div>");
         List<TestItem> t = texts(c.render());
-        assertTrue(t.stream().allMatch(i -> i.rotate() == 0f), "全て寝かせたまま（打ち消しの回転なし）");
+        assertTrue(t.stream().allMatch(i -> i.rotate() == 90f), "全て 90° 寝かせる");
         assertEquals("日本語abc", joined(t));
     }
 
@@ -242,7 +248,7 @@ public class VerticalWritingTest {
     public void sidewaysWritingModeDoesNotStandCharactersUp() {
         Ctx c = new Ctx("<div id=v style='writing-mode:sideways-rl;height:300px'>日本語abc</div>");
         List<TestItem> t = texts(c.render());
-        assertTrue(t.stream().allMatch(i -> i.rotate() == 0f));
+        assertTrue(t.stream().allMatch(i -> i.rotate() == 90f));
         assertEquals("日本語abc", joined(t));
     }
 
@@ -250,7 +256,7 @@ public class VerticalWritingTest {
     public void latinOnlyTextIsOneRunInMixed() {
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:300px'>hello world</div>");
         List<TestItem> t = texts(c.render());
-        assertTrue(t.stream().allMatch(i -> i.rotate() == 0f));
+        assertTrue(t.stream().allMatch(i -> i.rotate() == 90f));
         assertEquals("hello world", joined(t), "ラテンだけなら字ごとに割らない（単語ごとの断片のまま）");
     }
 
@@ -475,7 +481,6 @@ public class VerticalWritingTest {
         assertNotNull(mid, "2 行目は 1 行目の右");
         Ctx c = new Ctx(html);
         TestBoxes.Box v = find(c.layout(), "v");
-        assertEquals(v.x(), v.paintChildren().get(0).x(), 0.01f, "転置は左上に置く（張り出さない）");
         assertEquals(60, v.w(), 0.01f);
     }
 
@@ -712,20 +717,15 @@ public class VerticalWritingTest {
         assertEquals(40, bY[3] - bY[1] + 1, 1, "overflow-y:clip は物理縦はみ出しを 40px で切る");
     }
 
-    /** 直交フローの根（中身を回転して包む生成箱を子に持つ箱）か。 */
-    private static boolean orthogonalRoot(TestBoxes.Box b) {
-        return b != null && b.paintChildren().stream().anyMatch(TestBoxes.Box::isVerticalWrapper);
-    }
-
-    /** 縦書きの根（自分が縦書きで、中身を回転して包む）か。 */
+    /** 縦書きの根（自分が縦書きで、書字方向の根）か。 */
     private static boolean isVerticalRoot(TestBoxes.Box b) {
         String wm = b == null ? null : b.style().get("writing-mode");
-        return orthogonalRoot(b) && wm != null && !wm.startsWith("horizontal");
+        return b != null && b.isWritingRoot() && wm != null && !wm.startsWith("horizontal");
     }
 
     /** 縦書きの中の横書き（直交戻し）の根か。 */
     private static boolean isHorizontalReturnRoot(TestBoxes.Box b) {
         String wm = b == null ? null : b.style().get("writing-mode");
-        return orthogonalRoot(b) && (wm == null || wm.startsWith("horizontal"));
+        return b != null && b.isWritingRoot() && (wm == null || wm.startsWith("horizontal"));
     }
 }

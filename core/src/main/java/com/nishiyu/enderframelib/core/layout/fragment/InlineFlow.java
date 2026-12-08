@@ -161,12 +161,21 @@ public final class InlineFlow {
             FlowChunk c = cs[k];
             for (int i = first ? 0 : c.frags.length - 1; first ? i < c.frags.length : i >= 0; i += first ? 1 : -1) {
                 LayoutFragment ch = c.frags[i];
-                if (ch.collapseThrough || renderedLegend(f, ch)) continue;
+                if (ch.collapseThrough || renderedLegend(f, ch) || orthogonalRoot(ch)) continue;
                 float b = baselineOf(ch, first);
                 if (!Float.isNaN(b)) return f.insetTop + f.flow.y(k, i) + b;
             }
         }
         return Float.NaN;
+    }
+
+    /**
+     * 親の流れと直交する書字方向の根（外の断片）。ブロックコンテナのベースラインを探すときは飛ばす（CSS Align 3 §9.1: 直交する箱は
+     * 第一・最後のベースラインの組を持たない。M8-2）。
+     */
+    private static boolean orthogonalRoot(LayoutFragment ch) {
+        return OrthogonalFlow.isOuter(ch)
+                && com.nishiyu.enderframelib.core.css.WritingModes.orthogonal(ch.space.writingMode, OrthogonalFlow.ownFlow(ch.box));
     }
 
     /** fieldset の legend は枠線の上に描く見出しで、fieldset のベースラインにならない（HTML §15.3.13）。 */

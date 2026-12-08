@@ -120,25 +120,45 @@ final class SpikeView {
         return id != null ? "#" + id : "";
     }
 
-    /** {@code id} の要素の断片の絶対位置 {x, y, w, h}（無ければ null）。 */
+    /**
+     * {@code id} の要素の断片の物理の絶対位置 {x, y, w, h}（無ければ null）。断片は自分の書字方向の論理の軸で持つので、描画の出口と同じ
+     * 写し（{@link WritingModeConverter}）で物理へ写して積む（M8-2）。
+     */
     static float[] find(LayoutFragment root, String id) {
         float[][] hit = {null};
         find(root, 0, 0, id, hit);
         return hit[0];
     }
 
+    /** 断片 {@code f}（書字方向の根の外の断片なら中の断片）の物理の左上が {@code (x, y)}。 */
     private static void find(LayoutFragment f, float x, float y, String id, float[][] hit) {
         if (hit[0] != null) return;
+        f = WritingModeConverter.content(f);
+        int wm = f.space.writingMode;
         if (f.box != null && id.equals(f.box.node.getAttribute("id"))) {
-            hit[0] = new float[]{x, y, f.width, f.height};
+            hit[0] = new float[]{x, y, WritingModeConverter.width(wm, f.width, f.height), WritingModeConverter.height(wm, f.width, f.height)};
             return;
         }
-        float cx = x + f.insetLeft, cy = y + f.insetTop;
+        LayoutFragment g = f;
+        float cx = f.insetLeft, cy = f.insetTop;
         if (f.lines != null) {
-            for (LineFragment l : f.lines) for (PlacedFragment a : l.atoms()) find(a.frag(), cx + l.x() + a.x(), cy + l.y() + a.y(), id, hit);
+            for (LineFragment l : f.lines) {
+                for (PlacedFragment a : l.atoms()) {
+                    float[] r = WritingModeConverter.rect(wm, cx + l.x() + a.x(), cy + l.y() + a.y(), a.frag().width, a.frag().height, g.width, g.height);
+                    find(a.frag(), x + r[0], y + r[1], id, hit);
+                }
+            }
         }
-        if (f.flow != null) f.flow.forEach((c, x1, y1) -> find(c, cx + x1, cy + y1, id, hit));
-        if (f.oof != null) for (PlacedFragment p : f.oof) find(p.frag(), x + p.x(), y + p.y(), id, hit);
+        if (f.flow != null) f.flow.forEach((c, x1, y1) -> {
+            float[] r = WritingModeConverter.rect(wm, cx + x1, cy + y1, c.width, c.height, g.width, g.height);
+            find(c, x + r[0], y + r[1], id, hit);
+        });
+        if (f.oof != null) {
+            for (PlacedFragment p : f.oof) {
+                float[] r = WritingModeConverter.rect(wm, p.x(), p.y(), p.frag().width, p.frag().height, g.width, g.height);
+                find(p.frag(), x + r[0], y + r[1], id, hit);
+            }
+        }
     }
 
     /** {@code id} のインライン要素の行ごとの箱の絶対位置 {x, y, w, h, 開始端, 終了端}（行の順）。 */

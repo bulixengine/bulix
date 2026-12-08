@@ -193,7 +193,7 @@ class ReinheritOracleTest {
             bad.add(path + ": 節が違う");
             return;
         }
-        if (!inc.computed.equals(fresh.computed)) {
+        if (!inc.style.equals(fresh.style)) {
             bad.add(path + " " + describe(inc.node) + ": 算出スタイルが違う " + diff(inc, fresh));
         }
         for (BoxNode.Pseudo which : List.of(BoxNode.Pseudo.BEFORE, BoxNode.Pseudo.AFTER)) {
@@ -211,8 +211,8 @@ class ReinheritOracleTest {
 
     private static String diff(BoxNode a, BoxNode b) {
         List<String> out = new ArrayList<>();
-        a.computed.toCssMap().forEach((k, v) -> {
-            if (!v.equals(b.computed.cssProperty(k))) out.add(k + "=" + v + " / " + b.computed.cssProperty(k));
+        a.style.toCssMap().forEach((k, v) -> {
+            if (!v.equals(b.style.cssProperty(k))) out.add(k + "=" + v + " / " + b.style.cssProperty(k));
         });
         return out.toString();
     }
@@ -230,11 +230,11 @@ class ReinheritOracleTest {
         v.frame();
         v.state.setAnimationTime(5000); // 終わった後
         v.frame();
-        assertEquals("20px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("width"));
+        assertEquals("20px", boxOf(v.boxRoot, v.byId("c")).style.cssProperty("width"));
         ((HtmlElement) v.byId("p")).setAttribute("style", "font-size: 20px");
         v.frame();
-        assertEquals("40px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("width"));
-        assertEquals("60px", boxOf(v.boxRoot, v.byId("c")).computed.cssProperty("margin-left"));
+        assertEquals("40px", boxOf(v.boxRoot, v.byId("c")).style.cssProperty("width"));
+        assertEquals("60px", boxOf(v.boxRoot, v.byId("c")).style.cssProperty("margin-left"));
         List<String> bad = new ArrayList<>();
         compare(v.boxRoot, scratchBoxes(v), "", bad);
         assertEquals(List.of(), bad);
@@ -255,7 +255,7 @@ class ReinheritOracleTest {
         List<String> bad = new ArrayList<>();
         compare(v.boxRoot, scratchBoxes(v), "", bad);
         assertEquals(List.of(), bad);
-        assertEquals("40px", boxOf(v.boxRoot, v.byId("u")).computed.cssProperty("width"));
+        assertEquals("40px", boxOf(v.boxRoot, v.byId("u")).style.cssProperty("width"));
     }
 
     private static BoxNode boxOf(BoxNode b, HtmlNode n) {

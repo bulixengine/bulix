@@ -23,27 +23,30 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 public final class BoxNode {
     /**
      * 疑似要素の種類（M2b-1）。疑似要素の箱とその中の文字の節は持ち主の要素の節を {@link #node} に持つ。{@link #ANONYMOUS} は表の匿名の箱
-     * （M2b-4。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。{@link #ORTHOGONAL} は
-     * 直交フローの根の流れの中身を包む箱（M2b-5。{@link OrthogonalBoxes}）で、根の節を {@link #node} に持つ。
+     * （M2b-4。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。
      */
-    public enum Pseudo { NONE, BEFORE, AFTER, MARKER, ANONYMOUS, ORTHOGONAL }
+    public enum Pseudo { NONE, BEFORE, AFTER, MARKER, ANONYMOUS }
 
     /** 元の DOM の節（文書の根も含む）。疑似要素の箱では持ち主の要素。 */
     public final HtmlNode node;
     /**
-     * レイアウトが読むスタイル（M1 の不変 {@link Style}）。文字の節は親の継承群を共有した {@link Style#forTextChild}。縦書きの文脈
-     * （{@link #context}）の箱では物理のプロパティを論理の軸へ入れ替えたもの（{@code OrthogonalStyles#axisSwapped}）。
+     * カスケードの算出スタイル（M1 の不変 {@link Style}。物理のプロパティのまま。M8-2 で軸を入れ替えた写しを廃した）。文字の節は親の
+     * 継承群を共有した {@link Style#forTextChild}。レイアウトは組んでいる流れの書字方向の論理の軸で読む（{@code LogicalBox}）。
      */
     public final Style style;
     /**
-     * カスケードの算出スタイル（軸を入れ替える前。子の継承元・アニメーションの前回の値・前回との照合に使う）。縦書きの文脈の外では
-     * {@link #style} と同じ参照。
+     * この箱をコンパイルした文脈の符号: 下位 4 ビットは箱を置く流れ（親の内容）の書字方向（{@code WritingModes} の定数）、
+     * {@link BoxTreeCompiler#ITEM} は flex・grid の項目の印。
      */
-    public final Style computed;
-    /** この箱をコンパイルした縦書きの文脈の符号（{@link OrthogonalBoxes#childContext}。横書きの文脈なら 0。M2b-5）。 */
     final short context;
-    /** 直交フローの根の種類の符号（{@link OrthogonalBoxes}。根でなければ 0。M2b-5）。 */
+    /**
+     * 書字方向の根の符号（M8-2）: 根でなければ 0、根なら {@link #WRITING_ROOT} と自分の書字方向（{@code WritingModes} の定数）。根は座標の
+     * 写し方が親の内容と違うブロックコンテナ・flex・grid・表の箱で（置換要素は根にならない）、自分の書字方向で組まれる
+     * （{@code OrthogonalFlow}）。
+     */
     public final byte orthogonal;
+    /** {@link #orthogonal} の根の印。 */
+    public static final int WRITING_ROOT = 0x10;
     public final BoxKind kind;
     /**
      * DOM の上の役割（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}。M8-1）。箱を作るときに 1 回だけ DOM から
@@ -51,7 +54,7 @@ public final class BoxNode {
      */
     public final BoxRole role;
     /**
-     * 自分かその部分木（{@link #flow}）に直交フローの根（{@link #orthogonal}）があるか（M8-1）。内在サイズの文脈（{@code MinMaxContext}）の
+     * 自分かその部分木（{@link #flow}）に書字方向の根（{@link #orthogonal}）があるか（M8-1）。内在サイズの文脈（{@code MinMaxContext}）の
      * 使えるブロック寸法は直交フローの根の行の長さにだけ効くので、無い部分木では文脈を捨てて内在サイズの記憶を共有する（鍵の粗粒化）。
      */
     private final boolean orthogonalFlows;
@@ -107,30 +110,28 @@ public final class BoxNode {
     /** {@code values} は描画が読む DOM の値の写し（{@link #values}。DOM に無い使い捨ての節の箱で、その節の属性を描画へ渡すとき）。 */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             BoxExtras extras, BoxNode prevLayout, DomValues values) {
-        this(node, style, kind, text, children, pseudo, before, after, extras, null, style, 0, 0, null, values, false, prevLayout);
+        this(node, style, kind, text, children, pseudo, before, after, extras, null, 0, 0, values, false, prevLayout);
     }
 
-    /** 子を包む匿名の箱（表の匿名の箱・直交フローの包む箱）。{@code prevFlow} は同じ箱の前回の {@link #flow}（無ければ null）。 */
+    /** 子を包む匿名の箱（表の匿名の箱）。{@code prevFlow} は同じ箱の前回の {@link #flow}（無ければ null）。 */
     BoxNode(HtmlNode node, Style style, BoxKind kind, BoxChildren children, Pseudo pseudo, BoxExtras extras, BoxChildren prevFlow) {
-        this(node, style, kind, null, children, pseudo, null, null, extras, prevFlow, style, 0, 0, null, DomValues.NONE, false, null);
+        this(node, style, kind, null, children, pseudo, null, null, extras, prevFlow, 0, 0, DomValues.NONE, false, null);
     }
 
     /**
      * 箱の全ての入力。{@code prevFlow} は同じ節の前回の {@link #flow}（匿名の表の箱を前回の参照のまま使うための候補。無ければ null）。
-     * 縦書きの文脈の箱（M2b-5）では {@code computed} は軸を入れ替える前の算出スタイル、{@code context} は文脈の符号、{@code orthogonal} は
-     * 直交フローの根の符号で、根なら {@code wrapperStyle} の箱で流れの中身を包む（{@link OrthogonalBoxes#wrap}）。{@code values} は描画が
+     * {@code context} は文脈の符号（{@link #context}）、{@code orthogonal} は書字方向の根の符号（{@link #orthogonal}）。{@code values} は描画が
      * 読む DOM の値の写し（M3b-1）、{@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。M3g-7）、
      * {@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            BoxExtras extras, BoxChildren prevFlow, Style computed, int context, int orthogonal, Style wrapperStyle, DomValues values,
+            BoxExtras extras, BoxChildren prevFlow, int context, int orthogonal, DomValues values,
             boolean motionStacking, BoxNode prevLayout) {
         this.motionStacking = motionStacking;
         this.values = values != null ? values : DomValues.NONE;
         this.extras = extras;
         this.node = node;
         this.style = style;
-        this.computed = computed;
         this.context = (short) context;
         this.orthogonal = (byte) orthogonal;
         this.kind = kind;
@@ -140,11 +141,10 @@ public final class BoxNode {
         BoxNode marker = extras.marker();
         BoxNode lead = marker != null && MarkerBoxes.inside(style) ? marker : null;
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
-        this.flow = wrapperStyle != null ? OrthogonalBoxes.wrap(node, wrapperStyle, raw, prevFlow, extras.firstLine())
-                : TableBoxes.fixup(node, style, kind, raw, prevFlow);
+        this.flow = TableBoxes.fixup(node, style, kind, raw, prevFlow);
         this.role = BoxRole.of(node, pseudo, kind);
         this.orthogonalFlows = orthogonal != 0 || flow.hasOrthogonalFlow();
-        this.layout = layoutOf(prevLayout, before, after, wrapperStyle);
+        this.layout = layoutOf(prevLayout, before, after);
     }
 
     /**
@@ -152,18 +152,18 @@ public final class BoxNode {
      * ほか）が前回の {@code prevL} と同じなら {@code prevL}、子が全て自分自身をレイアウトの入力とするなら自分、どちらでもなければ子を
      * レイアウトの入力の箱に替えて作る。
      */
-    private BoxNode layoutOf(BoxNode prevL, BoxNode before, BoxNode after, Style wrapperStyle) {
+    private BoxNode layoutOf(BoxNode prevL, BoxNode before, BoxNode after) {
         BoxChildren kidsL = children.layoutView(prevL != null ? prevL.children : null);
         BoxNode bL = before != null ? before.layout : null, aL = after != null ? after.layout : null;
         BoxNode marker = extras.marker(), mL = marker != null ? marker.layout : null;
-        if (prevL != null && prevL.sameLayoutInput(this, kidsL, bL, aL, mL, wrapperStyle)) return prevL;
+        if (prevL != null && prevL.sameLayoutInput(this, kidsL, bL, aL, mL)) return prevL;
         if (kidsL == children && bL == before && aL == after && mL == marker) return this;
         return new BoxNode(node, style, kind, text, kidsL, pseudo, bL, aL, extras.withMarker(mL), prevL != null ? prevL.flow : null,
-                computed, context, orthogonal, wrapperStyle, values, motionStacking, null);
+                context, orthogonal, values, motionStacking, null);
     }
 
     /** この（前回のレイアウトの入力の）箱が、新しい箱 {@code b}（子のレイアウトの入力は {@code kidsL} ほか）とレイアウトに効く入力で同じか。 */
-    private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL, Style wrapperStyle) {
+    private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL) {
         BoxExtras e = extras, be = b.extras;
         Style fl = e.firstLine(), bfl = be.firstLine();
         if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
@@ -172,21 +172,14 @@ public final class BoxNode {
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
                 || pseudoChild(Pseudo.BEFORE) != bL || pseudoChild(Pseudo.AFTER) != aL
                 || (fl == null ? bfl != null : bfl == null || !fl.sameLayout(bfl))
-                || !style.sameLayout(b.style) || !computed.sameLayout(b.computed)) return false;
-        if (orthogonal == 0) return true;
-        BoxNode w = OrthogonalBoxes.wrapperOf(this);
-        return w != null && wrapperStyle != null && w.style.sameLayout(wrapperStyle);
+                || !style.sameLayout(b.style)) return false;
+        return true;
     }
 
     /** {@link #flow} に足した疑似要素の箱（{@code ::before} / {@code ::after}。{@code ::marker} は {@link #marker}。無ければ null）。 */
     public BoxNode pseudoChild(Pseudo which) {
         if (which == Pseudo.MARKER) return extras.marker();
         if (flow == children) return null;
-        if (orthogonal != 0) { // 直交フローの根: 包む箱の中の並び（位置指定の疑似要素は根の直下）
-            BoxNode w = OrthogonalBoxes.wrapperOf(this);
-            BoxNode in = w != null && w.flow != w.children ? pseudoIn(w.flow, which) : w != null ? pseudoIn(w.children, which) : null;
-            return in != null ? in : pseudoIn(flow, which);
-        }
         return pseudoIn(flow, which);
     }
 
@@ -203,12 +196,12 @@ public final class BoxNode {
         return wraps(b) ? pseudoIn(b.children, which) : b.pseudo == which ? b : null;
     }
 
-    /** 子を包む匿名の箱（表の匿名の箱・直交フローの包む箱）か。 */
+    /** 子を包む匿名の箱（表の匿名の箱）か。 */
     private static boolean wraps(BoxNode b) {
-        return b.pseudo == Pseudo.ANONYMOUS || b.pseudo == Pseudo.ORTHOGONAL;
+        return b.pseudo == Pseudo.ANONYMOUS;
     }
 
-    /** DOM に節を持たない箱（疑似要素・表の匿名の箱・直交フローの包む箱）か（{@link #pseudo} が {@link Pseudo#NONE} でない）。 */
+    /** DOM に節を持たない箱（疑似要素・表の匿名の箱）か（{@link #pseudo} が {@link Pseudo#NONE} でない）。 */
     public boolean generated() {
         return pseudo != Pseudo.NONE;
     }
@@ -216,11 +209,6 @@ public final class BoxNode {
     /** 表の匿名の箱か（{@link Pseudo#ANONYMOUS}）。 */
     public boolean anonymousTableBox() {
         return pseudo == Pseudo.ANONYMOUS;
-    }
-
-    /** 直交フローの根の中身を包む箱か（{@link Pseudo#ORTHOGONAL}）。 */
-    public boolean orthogonalWrapper() {
-        return pseudo == Pseudo.ORTHOGONAL;
     }
 
     /** 流れに入らない（{@code list-style-position: outside} の）マーカーの箱（無ければ null）。 */
@@ -231,16 +219,14 @@ public final class BoxNode {
 
     /** マーカーだけを差し替えた箱（{@link MarkerBoxes#renumber} が番号を直すとき）。 */
     BoxNode withMarker(BoxNode m) {
-        BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
         return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER),
-                extras.withMarker(m), flow, computed, context, orthogonal, w != null ? w.style : null, values, motionStacking, layout);
+                extras.withMarker(m), flow, context, orthogonal, values, motionStacking, layout);
     }
 
     /** 子の並びだけを差し替えた箱（{@code display: contents} の中の項目の番号を親が直すとき。{@link MarkerBoxes#renumber}）。 */
     BoxNode withChildren(BoxChildren kids) {
-        BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
         return new BoxNode(node, style, kind, text, kids, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras, flow,
-                computed, context, orthogonal, w != null ? w.style : null, values, motionStacking, layout);
+                context, orthogonal, values, motionStacking, layout);
     }
 
     /**
@@ -249,9 +235,8 @@ public final class BoxNode {
      */
     BoxNode withMotionStacking(boolean on) {
         if (on == motionStacking) return this;
-        BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
         return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras,
-                flow, computed, context, orthogonal, w != null ? w.style : null, values, on, layout);
+                flow, context, orthogonal, values, on, layout);
     }
 
     /** 自分かその部分木に直交フローの根があるか（{@link #orthogonalFlows}。O(1)）。 */

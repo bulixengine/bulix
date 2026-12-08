@@ -30,11 +30,6 @@ public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int
         return ordinal == MarkerBoxes.NO_ORDINAL ? NONE : new BoxExtras(null, null, ordinal, 0, null, null, null, null);
     }
 
-    /** {@code ::first-line} のスタイルだけを持つ値（直交フローの包む箱。{@link OrthogonalBoxes}）。 */
-    static BoxExtras firstLine(Style firstLine) {
-        return firstLine == null ? NONE : new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, firstLine, null, null);
-    }
-
     /** 置換要素の入力だけを持つ値（画像のマーカーの使い捨ての {@code img}。{@link MarkerBoxes}）。 */
     static BoxExtras replaced(ReplacedInput replaced) {
         return replaced == null ? NONE : new BoxExtras(replaced, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null);

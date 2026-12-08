@@ -507,16 +507,16 @@ public final class SceneTraversal {
         boolean ownNode = WalkSupport.boxHasOwnNode(box);
         WalkBox origin = WalkSupport.effectiveParentNodeBox(box, parentId);
         DrawOps ops = box.layer.ops();
-        if (!ops.isEmpty() && box.layer != canvasSource && !box.layer.verticalWrapper()) {
+        if (!ops.isEmpty() && box.layer != canvasSource) {
             // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
             composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
         } else {
-            // 祖先に依る箱（背景をキャンバスに譲った html / body・親の ::first-line を読む縦書きの包み箱）は毎フレーム作る
+            // 祖先に依る箱（背景をキャンバスに譲った html / body）は毎フレーム作る
             scratch.beginLocal(box.x(), box.y());
             fragIds.set(0);
             WalkBox op = box.originParent(), parent = box.paintParent();
             painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
-                    parent != null ? parent.layer.firstLine : null, null, null, origin != null, ownNode, box.layer == canvasSource);
+                    null, null, origin != null, ownNode, box.layer == canvasSource);
             composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
         }
         Content content = box.content;

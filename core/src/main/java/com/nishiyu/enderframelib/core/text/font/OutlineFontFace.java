@@ -80,6 +80,31 @@ public final class OutlineFontFace implements FontFace {
         return px;
     }
 
+    /** 縦書きで正立させる字の縦の送り（px。字ごとの書体の {@code vmtx}、無ければ ascent + descent。M8-2）。 */
+    @Override
+    public float verticalAdvance(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return 0;
+        StyleChain chain = chainFor(style);
+        float em = 0;
+        int count = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (isZeroWidth(cp)) continue;
+            count++;
+            em += chain.pick(cp).face().verticalAdvanceEm(cp);
+        }
+        return em * style.fontSizePx() + style.letterSpacingPx() * count;
+    }
+
+    /** 正立させた先頭の字の縦の原点（px。字の書体の {@code VORG}・{@code vmtx}。無ければ NaN。M8-2）。 */
+    @Override
+    public float verticalOrigin(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return Float.NaN;
+        int cp = text.codePointAt(0);
+        return chainFor(style).pick(cp).face().verticalOriginEm(cp) * style.fontSizePx();
+    }
+
     /**
      * 字ごとの送り位置（px）。{@code out[i]} は i 番目の char の字の原点の x（代用対の後半は前半と同じ値）、
      * {@code out[text.length()]} は全体の幅。{@link #advance(String, FontStyle)} と同じ値になる

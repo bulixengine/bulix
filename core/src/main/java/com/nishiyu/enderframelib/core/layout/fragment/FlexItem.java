@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment;
 
 /**
@@ -40,14 +39,14 @@ final class FlexItem {
         this.g = g;
         this.slots = slots;
         Style st = box.style;
-        StyleFacts f = st.facts;
         Alignment a = st.flexGrid.alignSelf;
         if (a == null || a == Alignment.AUTO) a = container.flexGrid.alignItems;
         this.align = normalize(a);
-        this.autoMS = row ? f.autoMarginL : f.autoMarginT;
-        this.autoME = row ? f.autoMarginR : f.autoMarginB;
-        this.autoCS = row ? f.autoMarginT : f.autoMarginL;
-        this.autoCE = row ? f.autoMarginB : f.autoMarginR;
+        // auto の余白は組んでいる書字方向の論理の辺で読む（M8-2。g は項目の論理の幾何）
+        this.autoMS = row ? g.autoML : g.autoMT;
+        this.autoME = row ? g.autoMR : g.autoMB;
+        this.autoCS = row ? g.autoMT : g.autoML;
+        this.autoCE = row ? g.autoMB : g.autoMR;
         this.mMS = autoMS ? 0 : row ? g.mL : g.mT;
         this.mME = autoME ? 0 : row ? g.mR : g.mB;
         this.mCS = autoCS ? 0 : row ? g.mT : g.mL;

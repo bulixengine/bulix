@@ -101,15 +101,17 @@ final class Floats {
             return new float[]{l, r};
         }
 
-        /** {@code clear} の後に箱の上端が来られる位置（その側の float の下端の最大。無ければ -∞）。 */
-        float clearance(Clear c) {
+        /**
+         * {@code clear} の後に箱の上端が来られる位置（その側の float の下端の最大。無ければ -∞）。{@code inline-start}・{@code inline-end} は
+         * 包含ブロックの向き {@code rtl} で行の左・右へ写す（M8-2。CSS Logical 1 §2.3）。
+         */
+        float clearance(Clear c, boolean rtl) {
+            if (c == null || c == Clear.NONE) return Float.NEGATIVE_INFINITY;
+            boolean both = c == Clear.BOTH;
+            boolean wantLeft = c == Clear.LEFT || (c == Clear.INLINE_START && !rtl) || (c == Clear.INLINE_END && rtl);
             float y = Float.NEGATIVE_INFINITY;
             for (float[] f : rects) {
-                boolean left = f[0] == 0;
-                if (c == Clear.BOTH || (c == Clear.LEFT || c == Clear.INLINE_START) == left
-                        && (c == Clear.LEFT || c == Clear.RIGHT || c == Clear.INLINE_START || c == Clear.INLINE_END)) {
-                    y = Math.max(y, f[4]);
-                }
+                if (both || (f[0] == 0) == wantLeft) y = Math.max(y, f[4]);
             }
             return y;
         }
@@ -138,26 +140,30 @@ final class Floats {
         return false;
     }
 
-    static boolean right(Style st) {
+    /**
+     * 行の右（line-right）へ寄る float か。{@code inline-start}・{@code inline-end} は包含ブロックの向き {@code rtl} で写す（M8-2。rtl の
+     * {@code inline-start} は右）。縦書きの流れでは行の左右は物理の上下（{@code left} は行の左。CSS Writing Modes 4 §6.4）。
+     */
+    static boolean right(Style st, boolean rtl) {
         FloatSide f = st.box.floatValue;
-        return f == FloatSide.RIGHT || f == FloatSide.INLINE_END;
+        return f == FloatSide.RIGHT || (f == FloatSide.INLINE_END && !rtl) || (f == FloatSide.INLINE_START && rtl);
     }
 
     /** 置いた結果（{@code x}, {@code y} は内容ボックス基準の border-box の左上）と、足した後の除外領域。 */
     record Placed(LayoutFragment frag, float x, float y, Space space) { }
 
     /** float を 1 つ整形して、流れの位置 {@code flowY} 以降で入る所に置く。 */
-    static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, LayoutFragment prior, LayoutSession s) {
+    static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, LayoutSession s) {
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, cw, s);
-        float pct = BoxGeometry.usesPercentHeight(box) ? pctBase : Float.NaN;
+        float pct = BoxGeometry.usesPercentHeight(box, s) ? pctBase : Float.NaN;
         float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pct), s); // 縮小して合わせる
         LayoutFragment f = s.cache().layout(box, s.space(cw, w, Float.NaN, pct, ConstraintSpace.FORMATTING_ROOT), prior, s);
         float outerW = g.mL + f.width + g.mR, outerH = g.mT + f.height + g.mB;
-        boolean right = right(st);
+        boolean right = right(st, rtl);
         float y = Math.max(flowY, space.lastTop());
         Clear c = st.box.clear;
-        if (c != null && c != Clear.NONE) y = Math.max(y, space.clearance(c));
+        if (c != null && c != Clear.NONE) y = Math.max(y, space.clearance(c, rtl));
         float[] av = space.available(y, y + Math.max(outerH, 0.01f), cw);
         for (int guard = 0; guard < 64 && av[1] - av[0] < outerW - 0.01f && !space.isEmpty(); guard++) {
             float next = space.nextBottom(y); // 入らない: 次に float が終わる所まで下げる

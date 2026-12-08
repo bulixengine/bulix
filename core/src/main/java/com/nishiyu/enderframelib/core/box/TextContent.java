@@ -44,8 +44,8 @@ public final class TextContent {
         CssKeywords.TextTransform tt = style.inherited.textTransform;
         boolean capitalize = tt == CssKeywords.TextTransform.CAPITALIZE;
         String before = prev != null && prev.kind == BoxKind.TEXT ? prev.text : null;
-        if (before != null && !textChanged && !capitalize && style.facts.whiteSpace == prev.computed.facts.whiteSpace
-                && tt == prev.computed.inherited.textTransform) {
+        if (before != null && !textChanged && !capitalize && style.facts.whiteSpace == prev.style.facts.whiteSpace
+                && tt == prev.style.inherited.textTransform) {
             return before;
         }
         String text = of(n.text(), style, capitalize && continuesWord(n));

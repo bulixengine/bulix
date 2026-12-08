@@ -113,8 +113,9 @@ final class OutOfFlow {
     /** {@code position: relative} のずれ {dx, dy}（ずれなしなら null）。{@code cbw}, {@code cbh} は % の基準。 */
     static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
         if (st.box.position != Position.RELATIVE) return null;
-        float l = inset(st, st.box.left, cbw, s), r = inset(st, st.box.right, cbw, s);
-        float t = inset(st, st.box.top, cbh, s), b = inset(st, st.box.bottom, cbh, s);
+        int wm = s.writingMode();
+        float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbw, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbw, s);
+        float t = inset(st, LogicalBox.inset(st, LogicalBox.TOP, wm), cbh, s), b = inset(st, LogicalBox.inset(st, LogicalBox.BOTTOM, wm), cbh, s);
         float dx = !Float.isNaN(l) ? l : !Float.isNaN(r) ? -r : 0;
         float dy = !Float.isNaN(t) ? t : !Float.isNaN(b) ? -b : 0;
         return dx == 0 && dy == 0 ? null : new float[]{dx, dy};
@@ -145,11 +146,12 @@ final class OutOfFlow {
                 continue;
             }
             BoxGeometry g = new BoxGeometry(st, cbW, s);
-            float l = inset(st, st.box.left, cbW, s), r = inset(st, st.box.right, cbW, s);
-            float t = inset(st, st.box.top, cbH, s), b = inset(st, st.box.bottom, cbH, s);
+            int wm = s.writingMode();
+            float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbW, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbW, s);
+            float t = inset(st, LogicalBox.inset(st, LogicalBox.TOP, wm), cbH, s), b = inset(st, LogicalBox.inset(st, LogicalBox.BOTTOM, wm), cbH, s);
             float fixedH = g.specifiedHeight(st, cbH, s);
             // 高さが auto なら上下のオフセットの間いっぱい。内在サイズの語（fit-content など）は内容の高さ（上下の auto の余白で中央へ寄せる）
-            boolean heightFromInsets = Float.isNaN(fixedH) && !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(st.box.height);
+            boolean heightFromInsets = Float.isNaN(fixedH) && !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(LogicalBox.height(st, wm));
             if (heightFromInsets) fixedH = Math.max(0, cbH - t - b - g.mT - g.mB);
             if (!Float.isNaN(fixedH)) fixedH = LayoutUnit.snap(g.clampHeight(st, fixedH, cbH, s));
             // 内在サイズの文脈: 包含ブロックの高さと、決まった高さ（縦書きの根はそれを行の長さにする。整形に渡す制約と同じ）
@@ -167,7 +169,7 @@ final class OutOfFlow {
                 ml = autoMargin(cbW - l - r - f.width, g.mL, g.mR, g.autoML, g.autoMR, true);
             }
             if (!Float.isNaN(t) && !Float.isNaN(b) && !heightFromInsets) {
-                mt = autoMargin(cbH - t - b - f.height, g.mT, g.mB, CssLength.isAuto(st.box.marginTop), CssLength.isAuto(st.box.marginBottom), false);
+                mt = autoMargin(cbH - t - b - f.height, g.mT, g.mB, g.autoMT, g.autoMB, false);
             }
             float x = !Float.isNaN(l) ? cbX + l + ml : !Float.isNaN(r) ? cbX + cbW - r - f.width - g.mR
                     : p.x() + g.mL + p.dx(f.width + g.mL + g.mR);

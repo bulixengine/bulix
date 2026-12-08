@@ -3,11 +3,10 @@ package com.nishiyu.enderframelib.core.css;
 /**
  * 書字方向（{@code writing-mode}）と字形の向き（{@code text-orientation}）の読み取り（CSS Writing Modes 4）。
  *
- * <p>縦書きは「論理（横書き）の軸で組んだ内容を回して置く」方式で実現する（{@code BoxTreeBuilder} が縦書きの根の内容を包む箱を作り、
- * {@code VerticalWritingEngine} が置く）。{@code vertical-rl} と {@code sideways-rl} は 90° 回転（行は右から左へ積む）、
- * {@code sideways-lr} は -90° 回転（行は左から右へ・文字は下から上）。
- * {@code vertical-lr}（行が左から右・文字は上から下）は転置（{@code matrix(0,1,1,0,0,0)}）で置く。箱・枠線・背景は転置のままで
- * 物理の向きに合い、文字だけが鏡映になるので、文字項目に上下反転（と正立の字は -90°）を足して打ち消す。
+ * <p>縦書きは論理の座標で組む（M8-2）。レイアウトは箱の書字方向の論理の軸（x は行の左〔line-left〕から、y はブロックの始め
+ * 〔block-start〕から）で組み、描画への出口（{@code WritingModeConverter}）が物理の座標へ写す。座標の写し方は 4 種類（{@link #coordinates}）:
+ * 横書き、{@code vertical-rl} と {@code sideways-rl}（行は右から左へ積み、行の左は上）、{@code vertical-lr}（行は左から右へ積み、行の左は上）、
+ * {@code sideways-lr}（行は左から右へ積み、行の左は下）。座標の写し方が親と違う箱が書字方向の根になる。</p>
  */
 public final class WritingModes {
     private WritingModes() {}
@@ -40,37 +39,61 @@ public final class WritingModes {
         return flowOf(style) != HORIZONTAL;
     }
 
-    /** 内容を転置（回転＋鏡映）して置くか。{@code vertical-lr}: 行が左から右へ積まれ、文字は上から下へ読む。 */
-    public static boolean isTransposed(int flow) {
-        return flow == VERTICAL_LR;
+    /** 書字方向 {@code flow}（上の定数）が縦書き（インラインの軸が縦）か。 */
+    public static boolean isVertical(int flow) {
+        return flow != HORIZONTAL;
     }
 
-    /** 内容を回す向きが反時計回り（-90°）か。 */
-    public static boolean isCounterClockwise(int flow) {
+    /**
+     * 座標の写し方（論理の座標から物理の座標へ）の種類。{@code sideways-rl} は {@code vertical-rl} と同じ（字形の向きだけが違う）。
+     * 写し方が親の内容と違う箱は書字方向の根になる（独立した整形コンテキスト。CSS Writing Modes 4 §3.1）。
+     */
+    public static int coordinates(int flow) {
+        return flow == SIDEWAYS_RL ? VERTICAL_RL : flow;
+    }
+
+    /** 2 つの書字方向のインラインの軸が直交するか（横書きと縦書き）。 */
+    public static boolean orthogonal(int a, int b) {
+        return isVertical(a) != isVertical(b);
+    }
+
+    /** ブロックの始めが物理の右か（{@code vertical-rl}・{@code sideways-rl}。行は右から左へ積む）。 */
+    public static boolean blockFromRight(int flow) {
+        return flow == VERTICAL_RL || flow == SIDEWAYS_RL;
+    }
+
+    /** 行の左（line-left）が物理の下か（{@code sideways-lr}。字は下から上へ読む）。 */
+    public static boolean lineLeftAtBottom(int flow) {
         return flow == SIDEWAYS_LR;
     }
 
-    /** 字形の向きの種別。 */
-    public enum Orientation { MIXED, UPRIGHT, SIDEWAYS }
+    public static TextOrientation orientationOf(ComputedStyle style) {
+        return orientationOf(style == null ? null : style.typed().inherited.textOrientation);
+    }
 
-    public static Orientation orientationOf(ComputedStyle style) {
-        String v = style == null ? null : style.typed().inherited.textOrientation;
-        if (v == null) return Orientation.MIXED;
+    /** {@code text-orientation} の値から字形の向き。 */
+    public static TextOrientation orientationOf(String v) {
+        if (v == null) return TextOrientation.MIXED;
         return switch (v.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "upright" -> Orientation.UPRIGHT;
-            case "sideways", "sideways-right" -> Orientation.SIDEWAYS;
-            default -> Orientation.MIXED;
+            case "upright" -> TextOrientation.UPRIGHT;
+            case "sideways", "sideways-right" -> TextOrientation.SIDEWAYS;
+            default -> TextOrientation.MIXED;
         };
     }
 
     /**
-     * この箱の文字を、字ごとに正立させる（回転を打ち消す）ことがあるか。{@code sideways-*} の書字方向と
-     * {@code text-orientation: sideways} は全て寝かせるので無い。
+     * 書字方向 {@code flow} の行に置いたこのスタイルの文字を、字ごとに正立させることがあるか。{@code sideways-*} の書字方向と
+     * {@code text-orientation: sideways} は全て寝かせるので無い。横書きの行では無い。
      */
-    public static boolean usesUpright(ComputedStyle style) {
-        int flow = flowOf(style);
+    public static boolean usesUpright(int flow, ComputedStyle style) {
         if (flow != VERTICAL_RL && flow != VERTICAL_LR) return false;
-        return orientationOf(style) != Orientation.SIDEWAYS;
+        return orientationOf(style) != TextOrientation.SIDEWAYS;
+    }
+
+    /** {@link #usesUpright(int, ComputedStyle)} の型付きスタイル版（レイアウトが測るとき）。 */
+    public static boolean usesUpright(int flow, Style style) {
+        if (flow != VERTICAL_RL && flow != VERTICAL_LR) return false;
+        return orientationOf(style.inherited.textOrientation) != TextOrientation.SIDEWAYS;
     }
 
     /** {@code mixed} で正立させる文字（全角・かな・漢字・ハングル・絵文字など）か。 */
@@ -86,7 +109,7 @@ public final class WritingModes {
     }
 
     /** 文字 {@code cp} をこのスタイルで正立させるか。 */
-    public static boolean isUpright(Orientation o, int cp) {
+    public static boolean isUpright(TextOrientation o, int cp) {
         return switch (o) {
             case UPRIGHT -> true;
             case SIDEWAYS -> false;

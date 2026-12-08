@@ -116,7 +116,8 @@ public final class TestBoxes {
         public float scrollHeight() { return layer.scrollHeight; }
         public float lineHeightPx() { return layer.lineHeight; }
         public boolean isAbsolute() { return layer.isAbsolute(); }
-        public boolean isVerticalWrapper() { return layer.verticalWrapper(); }
+        /** 書字方向の根（座標の写し方が親の内容と違い、自分の書字方向で組んだ箱。M8-2）か。 */
+        public boolean isWritingRoot() { return layer.box != null && layer.box.orthogonal != 0; }
         public boolean displayNone() { return layer.display != null && layer.display.isNone(); }
         public int displayTraits() {
             Display d = layer.display;

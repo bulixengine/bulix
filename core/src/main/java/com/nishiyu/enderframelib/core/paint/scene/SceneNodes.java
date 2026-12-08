@@ -24,17 +24,9 @@ import java.util.Map;
 final class SceneNodes {
     private SceneNodes() { }
 
-    /** 箱 {@code b} の層が持つ節（生成した箱は持ち主の下の仮想の節。直交フローの包み箱・表の匿名の箱・疑似要素・文字）。 */
+    /** 箱 {@code b} の層が持つ節（生成した箱は持ち主の下の仮想の節。表の匿名の箱・疑似要素・文字）。 */
     static HtmlNode nodeOf(BoxNode b) {
         if (!b.generated()) return b.node;
-        if (b.orthogonalWrapper()) {
-            HtmlNode n = new HtmlNode("div");
-            NodeBuild.markPseudo(n);
-            NodeBuild.linkParent(n, b.node);
-            n.setId(b.node.key() + (b.style.inherited.writingMode != null
-                    && WritingModes.flowOf(b.style.inherited.writingMode) == WritingModes.HORIZONTAL ? "_hw" : "_vw"));
-            return n;
-        }
         if (b.anonymousTableBox()) {
             HtmlNode n = new HtmlNode("div");
             NodeBuild.linkParent(n, b.node);

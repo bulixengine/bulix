@@ -36,7 +36,6 @@ public final class SceneLayer {
 
     // 素性ビットフラグ（flags）
     public static final int FLAG_ANONYMOUS = 1;
-    public static final int FLAG_VERTICAL_WRAPPER = 1 << 1;
     public static final int FLAG_TEXT = 1 << 3;
     public static final int FLAG_INTERACTIVE = 1 << 4;
     public static final int FLAG_SCROLL_CONTAINER = 1 << 5;
@@ -355,7 +354,6 @@ public final class SceneLayer {
 
     /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。M3c）。 */
     public boolean columnSlice() { return frag != null && frag.space != null && frag.columnSlice(); }
-    public boolean verticalWrapper() { return (flags & FLAG_VERTICAL_WRAPPER) != 0; }
     public boolean isText() { return (flags & FLAG_TEXT) != 0; }
 
     /**

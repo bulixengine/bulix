@@ -34,8 +34,14 @@ public final class FragmentLayout {
     LayoutFragment layout(BoxNode boxRoot, int viewportW, int viewportH, boolean fixedRootWidth) {
         session.viewport(viewportW, viewportH);
         session.cache().beginFrame();
-        ConstraintSpace space = session.space(viewportW, fixedRootWidth ? viewportW : Float.NaN, Float.NaN, viewportH, ConstraintSpace.FORMATTING_ROOT);
-        root = session.cache().layout(boxRoot.layout, space, root, session);
+        int prevWm = session.enterWritingMode(0); // 初期包含ブロックは横書き（根の要素の書字方向が違えば根が書字方向の根になる）
+        try {
+            ConstraintSpace space = session.space(viewportW, fixedRootWidth ? viewportW : Float.NaN, Float.NaN, viewportH,
+                    ConstraintSpace.FORMATTING_ROOT);
+            root = session.cache().layout(boxRoot.layout, space, root, session);
+        } finally {
+            session.enterWritingMode(prevWm);
+        }
         return root;
     }
 }

@@ -39,10 +39,10 @@ class LayoutInputTreeTest {
 
         BoxNode latest = find(v.boxRoot, v.byId("item-7")), input = find(v.boxRoot.layout, v.byId("item-7"));
         assertNotNull(latest);
-        assertEquals(0xFF123456, latest.computed.inheritedPaint.color, "最新の木は新しい色");
-        assertTrue(latest.computed.declaresBackgroundColor());
+        assertEquals(0xFF123456, latest.style.inheritedPaint.color, "最新の木は新しい色");
+        assertTrue(latest.style.declaresBackgroundColor());
         assertSame(input, latest.layout, "最新の箱のレイアウトの入力は前回の箱");
-        assertTrue(input.computed.inheritedPaint.color != 0xFF123456, "レイアウトの入力の箱の描画だけの群は古いまま（レイアウトは読まない）");
+        assertTrue(input.style.inheritedPaint.color != 0xFF123456, "レイアウトの入力の箱の描画だけの群は古いまま（レイアウトは読まない）");
         assertAligned(v);
 
         // 続けて別の項目の寸法を変える: 整形するが、色だけ変えた項目のレイアウトの入力の箱は前回のまま
@@ -66,7 +66,7 @@ class LayoutInputTreeTest {
             assertSame(l0, v.boxRoot.layout, id);
             assertSame(f0, f1, id);
             assertEquals(0, v.cacheStats().layoutComputes(), id + " " + v.cacheStats());
-            assertEquals(0xFFCC0000, find(v.boxRoot, v.byId(id)).computed.inheritedPaint.color, id);
+            assertEquals(0xFFCC0000, find(v.boxRoot, v.byId(id)).style.inheritedPaint.color, id);
         }
         assertAligned(v);
     }
@@ -84,7 +84,7 @@ class LayoutInputTreeTest {
         List<BoxNode> texts = new ArrayList<>();
         collectText(v.boxRoot, texts);
         assertTrue(texts.size() > 10);
-        for (BoxNode t : texts) assertEquals(0xFF00FF00, t.computed.inheritedPaint.color, t.toString());
+        for (BoxNode t : texts) assertEquals(0xFF00FF00, t.style.inheritedPaint.color, t.toString());
         assertAligned(v);
     }
 
@@ -106,7 +106,7 @@ class LayoutInputTreeTest {
         ((HtmlElement) v.byId("l2")).setAttribute("style", "color:red");
         v.frame();
         assertSame(l1, v.boxRoot.layout);
-        assertEquals(0xFFFF0000, find(v.boxRoot, v.byId("l2")).marker().computed.inheritedPaint.color);
+        assertEquals(0xFFFF0000, find(v.boxRoot, v.byId("l2")).marker().style.inheritedPaint.color);
         assertAligned(v);
     }
 
@@ -160,13 +160,13 @@ class LayoutInputTreeTest {
         assertEquals(z.kind, l.kind, path);
         assertEquals(z.pseudo, p.pseudo, path);
         assertEquals(z.text, p.text, path);
-        assertEquals(z.computed, p.computed, path + ": 最新の木の算出スタイルはゼロから作った木と同じ");
-        assertTrue(l.computed.sameLayout(p.computed), path + ": レイアウトに効く群は同じ");
+        assertEquals(z.style, p.style, path + ": 最新の木の算出スタイルはゼロから作った木と同じ");
+        assertTrue(l.style.sameLayout(p.style), path + ": レイアウトに効く群は同じ");
         assertEquals(z.flow.size(), p.flow.size(), path);
         assertEquals(p.flow.size(), l.flow.size(), path);
         for (int i = 0; i < p.flow.size(); i++) {
             BoxNode pc = p.flow.get(i), lc = l.flow.get(i);
-            if (pc.pseudo != BoxNode.Pseudo.ANONYMOUS && pc.pseudo != BoxNode.Pseudo.ORTHOGONAL) {
+            if (pc.pseudo != BoxNode.Pseudo.ANONYMOUS) {
                 assertSame(pc.layout, lc, path + "/" + i + ": 最新の箱のレイアウトの入力はレイアウトの入力の木の同じ位置の箱");
             }
             aligned(pc, lc, z.flow.get(i), path + "/" + i);

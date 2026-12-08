@@ -118,10 +118,10 @@ final class FlexLines {
             it.base = ratioBase(it);
         } else {
             mm = cache.minMax(it.box, ctx, s); // 内容基準の基準の大きさ（仮のレイアウトをしない）
-            it.base = intrinsicBasis(fb, cst, mm, avail);
+            it.base = intrinsicBasis(fb, cst, mm, avail, s.writingMode());
         }
-        it.maxMain = BoxGeometry.definite(cst, cst.box.maxWidth, cw) ? ig.clampWidth(cst, Float.MAX_VALUE, cw, s) : Float.MAX_VALUE;
-        if (BoxGeometry.definite(cst, cst.box.minWidth, cw)) {
+        it.maxMain = BoxGeometry.definite(cst, LogicalBox.maxWidth(cst, s.writingMode()), cw) ? ig.clampWidth(cst, Float.MAX_VALUE, cw, s) : Float.MAX_VALUE;
+        if (BoxGeometry.definite(cst, LogicalBox.minWidth(cst, s.writingMode()), cw)) {
             it.minMain = ig.clampWidth(cst, 0, cw, s);
         } else if (overflowVisible(cst)) { // 自動の最小サイズ: min-content（指定の幅・最大の幅があればそれ以下。§4.5）
             if (mm == null) mm = cache.minMax(it.box, ctx, s);
@@ -139,7 +139,7 @@ final class FlexLines {
     private float ratioBase(FlexItem it) {
         Style cst = it.box.style;
         BoxGeometry ig = it.g;
-        if (!(BoxGeometry.aspectRatio(cst) > 0) || !BoxGeometry.autoWidth(cst)) return Float.NaN;
+        if (!(BoxGeometry.aspectRatio(cst, s) > 0) || !BoxGeometry.autoWidth(cst, s)) return Float.NaN;
         float h = ig.specifiedHeight(cst, ch, s);
         if (Float.isNaN(h)) {
             if (wrap || Float.isNaN(ch) || it.align != Alignment.STRETCH || it.autoCS || it.autoCE) return Float.NaN;
@@ -149,11 +149,11 @@ final class FlexLines {
     }
 
     /** 内容基準の基準の大きさ: {@code min-content} / {@code fit-content} の語ならその内在サイズ、他は max-content。 */
-    private static float intrinsicBasis(long fb, Style cst, MinMaxSizes mm, float avail) {
+    private static float intrinsicBasis(long fb, Style cst, MinMaxSizes mm, float avail, int wm) {
         if (CssLength.isKeyword(fb, CssLength.KW_MIN_CONTENT)) return mm.min;
         if (CssLength.isKeyword(fb, CssLength.KW_FIT_CONTENT)) return BoxSizing.shrinkToFit(mm, avail);
         if (!CssLength.isDeclared(fb) || CssLength.isAuto(fb)) { // auto で幅も内在サイズの語
-            long w = cst.box.width;
+            long w = LogicalBox.width(cst, wm);
             if (CssLength.isKeyword(w, CssLength.KW_MIN_CONTENT)) return mm.min;
         }
         return mm.max;
@@ -181,8 +181,8 @@ final class FlexLines {
             // 高さを見るのは flex-basis: auto だけ（content・基準の無い % は内容から。CSS Flexbox §9.2 3.E）
             it.base = CssLength.isAutoOrUndeclared(fb) && !Float.isNaN(specH) ? specH : content;
         }
-        it.maxMain = BoxGeometry.definite(cst, cst.box.maxHeight, ch) ? ig.clampHeight(cst, Float.MAX_VALUE, ch, s) : Float.MAX_VALUE;
-        if (BoxGeometry.definite(cst, cst.box.minHeight, ch)) {
+        it.maxMain = BoxGeometry.definite(cst, LogicalBox.maxHeight(cst, s.writingMode()), ch) ? ig.clampHeight(cst, Float.MAX_VALUE, ch, s) : Float.MAX_VALUE;
+        if (BoxGeometry.definite(cst, LogicalBox.minHeight(cst, s.writingMode()), ch)) {
             it.minMain = ig.clampHeight(cst, 0, ch, s);
         } else if (overflowVisible(cst)) {
             float m = Float.isNaN(specH) ? content : Math.min(content, specH);
@@ -347,11 +347,11 @@ final class FlexLines {
             if (it.align != Alignment.STRETCH || it.autoCross()) continue;
             Style cst = it.box.style;
             if (row) {
-                if (BoxGeometry.definite(cst, cst.box.height, ch)) continue;
+                if (BoxGeometry.definite(cst, LogicalBox.height(cst, s.writingMode()), ch)) continue;
                 float t = LayoutUnit.snap(it.g.clampHeight(cst, Math.max(0, cross - it.mCS - it.mCE), ch, s));
                 if (t != it.frag.height) it.frag = cache.layout(it.box, itemSpace(it, it.target, t, 0), it.slots, s);
             } else {
-                if (BoxGeometry.definite(cst, cst.box.width, cw) || !CssLength.isAutoOrUndeclared(cst.box.width)) continue;
+                if (BoxGeometry.definite(cst, LogicalBox.width(cst, s.writingMode()), cw) || !CssLength.isAutoOrUndeclared(LogicalBox.width(cst, s.writingMode()))) continue;
                 float t = LayoutUnit.snap(it.g.clampWidth(cst, Math.max(0, cross - it.mCS - it.mCE), cw, s));
                 if (t != it.crossW) {
                     it.crossW = t;
@@ -465,12 +465,22 @@ final class FlexLines {
 
     /** 項目に渡す % の高さの基準（% の高さを使う項目だけ容器の確定した内容の高さ。キーの粗粒化）。 */
     private float itemPct(FlexItem it) {
-        return BoxGeometry.usesPercentHeight(it.box) ? ch : Float.NaN;
+        return BoxGeometry.usesPercentHeight(it.box, s) ? ch : Float.NaN;
     }
 
     /** 項目の内容の内在サイズの文脈（レイアウトが項目に渡す % の高さの基準と同じ使えるブロック寸法。M8-1）。 */
     private MinMaxContext itemContext(FlexItem it) {
-        return MinMaxContext.of(itemPct(it));
+        return MinMaxContext.of(itemPct(it), stretchedCross(it));
+    }
+
+    /**
+     * 1 行の row の容器の確定した高さへ伸ばす項目の、伸ばした高さ（border-box。当たらなければ NaN）: 基準の大きさを決める前から確定した
+     * 交差軸の大きさとして扱う（CSS Flexbox §9.8 1。直交する項目の行の長さはこれで決まる。M8-2）。
+     */
+    private float stretchedCross(FlexItem it) {
+        if (!row || wrap || Float.isNaN(ch) || it.align != Alignment.STRETCH || it.autoCS || it.autoCE) return Float.NaN;
+        if (!Float.isNaN(it.g.specifiedHeight(it.box.style, ch, s))) return Float.NaN;
+        return it.g.clampHeight(it.box.style, Math.max(0, ch - it.mCS - it.mCE), ch, s);
     }
 
     static float clamp(float v, float lo, float hi) {

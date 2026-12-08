@@ -139,7 +139,7 @@ class StyleSharingTest {
 
     private static void walk(BoxNode b, Map<HtmlNode, Style> out) {
         if (b == null) return;
-        if (b.node != null && b.node.nodeType == NodeType.ELEMENT && !b.node.isPseudoNode() && b.pseudo == BoxNode.Pseudo.NONE) out.putIfAbsent(b.node, b.computed);
+        if (b.node != null && b.node.nodeType == NodeType.ELEMENT && !b.node.isPseudoNode() && b.pseudo == BoxNode.Pseudo.NONE) out.putIfAbsent(b.node, b.style);
         if (b.children != null) for (int i = 0; i < b.children.size(); i++) walk(b.children.get(i), out);
     }
 

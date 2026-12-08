@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.Display;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
@@ -14,6 +15,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.fragment.LineFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
+import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
 import com.nishiyu.enderframelib.core.layout.fragment.ScrollableOverflow;
 import com.nishiyu.enderframelib.core.layout.fragment.TableBorders;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
@@ -183,6 +185,8 @@ public final class SceneEmitter {
      */
     SceneLayer buildBlock(LayoutFragment f, float x, float y, PrevLayers prev,
                           boolean parentInFlexOrGrid, boolean parentBlocksFloat, boolean isRoot, float wTop, float wBot) {
+        // 書字方向の根の外の断片（親の軸）は同じ物理の箱の中の断片（根の軸）の層にする（M8-2）
+        f = WritingModeConverter.content(f);
         BoxNode b = f.box;
         BoxNode lb = latestBoxes.of(b);
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
@@ -195,7 +199,11 @@ public final class SceneEmitter {
         ComputedStyle style = new ComputedStyle(lb.style);
         Display display = Display.of(node, style).blockified(style);
         boolean anonymous = b.anonymousTableBox();
-        boolean verticalWrapper = b.orthogonalWrapper();
+        // 出力の境界（M8-2）: 断片は自分の書字方向の論理の軸（幅はインラインの寸法）。層は物理の大きさと縁で作り、子・行の位置を写す
+        int wm = f.space.writingMode;
+        boolean vertical = WritingModes.isVertical(wm);
+        float pw = WritingModeConverter.width(wm, f.width, f.height), ph = WritingModeConverter.height(wm, f.width, f.height);
+        SceneInlineBuilder.Frame frame = SceneInlineBuilder.Frame.of(wm, f.width, f.height);
         boolean interactive = node != null && !node.isPseudoNode() && lb.values.interactive();
         boolean isText = b.kind == BoxKind.TEXT;
 
@@ -211,8 +219,9 @@ public final class SceneEmitter {
             scrollHeight = old.scrollHeight;
             lineHeight = old.lineHeight;
         } else {
-            BoxGeometry g = new BoxGeometry(b.style, f.space.availableWidth, session);
-            mT = g.mT; mR = g.mR; mB = g.mB; mL = f.marginLeft;
+            BoxGeometry g = BoxGeometry.physical(b.style, f.space.edgeBase(), session);
+            // 左の余白は整形が決めた値（auto の余白を配った後）。縦書きの断片の marginLeft は行の左（物理の上）の余白なので物理の値
+            mT = g.mT; mR = g.mR; mB = g.mB; mL = vertical ? g.mL : f.marginLeft;
             pT = g.pT; pR = g.pR; pB = g.pB; pL = g.pL;
             bT = g.bT; bR = g.bR; bB = g.bB; bL = g.bL;
             TableBorders.Edges e = f.space.usedBorders();
@@ -220,9 +229,9 @@ public final class SceneEmitter {
                 e = TableBorders.ofTable(b, session);
                 pT = pR = pB = pL = 0f;
             }
-            if (e != null) {
-                bT = e.top(); bR = e.right(); bB = e.bottom(); bL = e.left();
-                collapsedBorders = new float[]{e.top(), e.right(), e.bottom(), e.left()};
+            if (e != null) { // 重ねた枠線は表の論理の辺
+                collapsedBorders = WritingModeConverter.physicalEdges(wm, e.top(), e.right(), e.bottom(), e.left());
+                bT = collapsedBorders[0]; bR = collapsedBorders[1]; bB = collapsedBorders[2]; bL = collapsedBorders[3];
             }
             if (b.kind == BoxKind.TABLE_ROW || b.kind == BoxKind.TABLE_ROW_GROUP) {
                 mT = mR = mB = mL = pT = pR = pB = pL = bT = bR = bB = bL = 0f;
@@ -232,7 +241,8 @@ public final class SceneEmitter {
         }
 
         boolean sameDisplay = before != null && java.util.Objects.equals(before.display, display);
-        boolean pureFlow = !isText && f.lines == null && SceneNodes.isPureFlow(b, f);
+        // 縦書きの流れはチャンクの座標（論理）を写さずに子ごとに物理の位置へ置く
+        boolean pureFlow = !isText && !vertical && f.lines == null && SceneNodes.isPureFlow(b, f);
         // 行・流れでない並びの断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
         if (!pureFlow) latestBoxes.expandSubtree(b);
         PrevLayers kidsIdx = sameDisplay && !pureFlow ? PrevLayers.of(before, null, false) : null;
@@ -244,21 +254,21 @@ public final class SceneEmitter {
         if (isText) {
             if (Float.isNaN(scrollWidth)) {
                 float[] ov = ScrollableOverflow.of(f, overflow, session);
-                scrollWidth = ov[0];
-                scrollHeight = ov[1];
+                scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
+                scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
             }
             SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
             Map<BoxNode, SceneInlineBuilder.Draft> boxes = new IdentityHashMap<>();
             boxes.put(b, d);
-            SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
+            SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     this, session, childFlexGrid, childBlocksFloat);
-            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, f.width, f.height,
+            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, pw, ph,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
-                    anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
+                    anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot, vw, vh);
             builtLayers++;
             int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
-            return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),
+            return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
@@ -267,7 +277,7 @@ public final class SceneEmitter {
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
         boolean scroller = windows && pureFlow && SceneWindows.scrolls(lb.style, b);
-        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style, lb, verticalWrapper);
+        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style, lb);
         float cTop = Float.NEGATIVE_INFINITY, cBot = Float.POSITIVE_INFINITY;
         if (scroller) {
             float portH = Math.max(0f, f.height - bT - bB), band = SceneWindows.band(portH);
@@ -288,28 +298,30 @@ public final class SceneEmitter {
             chunkOverflow = flow.overflow();
         } else {
             SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
-            d.w = f.width; d.h = f.height;
+            d.w = pw; d.h = ph;
             d.bT = bT; d.bR = bR; d.bB = bB; d.bL = bL;
             d.pT = pT; d.pR = pR; d.pB = pB; d.pL = pL;
             float cx = f.insetLeft, cy = f.insetTop;
+            // 内容のインラインの寸法（% の基準。縦書きでは物理の上下の縁を引く）
+            float cbw = vertical ? f.width - bT - pT - pB - bB : f.width - bL - pL - pR - bR;
             Map<BoxNode, SceneInlineBuilder.Draft> textBoxes = new IdentityHashMap<>();
             if (f.lines != null) {
-                SceneInlineBuilder.inlineChildren(b, lb, d, textBoxes, f.width - bL - pL - pR - bR, session);
-                SceneInlineBuilder.lines(d, f.lines, cx, cy, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
+                SceneInlineBuilder.inlineChildren(b, lb, d, textBoxes, cbw, session);
+                SceneInlineBuilder.lines(d, f.lines, cx, cy, frame, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
                         this, session, childFlexGrid, childBlocksFloat);
             }
             if (f.flow != null) {
                 Map<BoxNode, SceneInlineBuilder.Draft> anon = new IdentityHashMap<>();
-                float cbw = f.width - bL - pL - pR - bR;
                 java.util.Set<BoxNode> direct = b.flow.hasBlockInInline() ? SceneInlineBuilder.directChildren(b) : null;
                 f.flow.forEach((child, x1, y1) -> {
                     if (child.box != null) {
                         SceneInlineBuilder.Draft parent = direct != null && !direct.contains(child.box)
                                 ? SceneInlineBuilder.ancestors(b, lb, child.box, d, anon, cbw, false, session) : null;
+                        float[] r = frame.rect(cx + x1, cy + y1, child.width, child.height);
                         (parent != null ? parent : d).add(
-                                buildBlock(child, cx + x1, cy + y1, kidsIdx, childFlexGrid, childBlocksFloat, false,
+                                buildBlock(child, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat, false,
                                         Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY),
-                                cx + x1, cy + y1);
+                                r[0], r[1]);
                     } else if (child.lines != null) { // 流れの外の子と空白だけの匿名の塊は行を持たない（M3g-11 で見つけた）
                         for (LineFragment l : child.lines) {
                             for (LineFragment.Piece p : l.pieces()) {
@@ -319,7 +331,7 @@ public final class SceneEmitter {
                                 SceneInlineBuilder.collectAncestors(b, lb, sp.box(), d, anon, cbw, session);
                             }
                         }
-                        SceneInlineBuilder.lines(d, child.lines, cx + x1, cy + y1, anon, kidsIdx, null,
+                        SceneInlineBuilder.lines(d, child.lines, cx + x1, cy + y1, frame, anon, kidsIdx, null,
                                 this, session, childFlexGrid, childBlocksFloat);
                     }
                 });
@@ -332,9 +344,10 @@ public final class SceneEmitter {
             BoxNode legend = null;
             if (f.oof != null) {
                 for (PlacedFragment p : f.oof) {
-                    SceneLayer placed = buildOof(b, p, kidsIdx, childFlexGrid, childBlocksFloat);
+                    float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
+                    SceneLayer placed = buildOof(p, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat);
                     if (SceneNodes.renderedLegend(b, p)) legend = placed.box;
-                    d.children.add(SceneNodes.documentOrderIndex(d.children, placed.node), new SceneInlineBuilder.Child(placed, p.x(), p.y()));
+                    d.children.add(SceneNodes.documentOrderIndex(d.children, placed.node), new SceneInlineBuilder.Child(placed, r[0], r[1]));
                 }
             }
             firstLine = d.firstLine;
@@ -344,17 +357,17 @@ public final class SceneEmitter {
 
         if (Float.isNaN(scrollWidth)) {
             float[] ov = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
-            scrollWidth = ov[0];
-            scrollHeight = ov[1];
+            scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
+            scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
         }
         if (sceneChildren.unbuiltBelow) sceneChildren = sceneChildren.withWindow(new SceneWindow(cTop, cBot, own, scroller));
-        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, f.width, f.height,
+        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, pw, ph,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
-                anonymous, verticalWrapper, interactive, parentInFlexOrGrid, parentBlocksFloat,
+                anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot, vw, vh);
         builtLayers++;
         int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
-        return new SceneLayer(nid, x, y, f.width, f.height, p.transform(), p.clip(),
+        return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
@@ -451,7 +464,7 @@ public final class SceneEmitter {
         if (f.oof != null) {
             latestBoxes.expandSubtree(f.box); // 流れの外の断片は部分木のどこの箱でも指し得る（窓の外の行の子孫も）
             for (PlacedFragment p : f.oof) {
-                SceneLayer placed = buildOof(f.box, p, kidsIdx, childFlexGrid, childBlocksFloat);
+                SceneLayer placed = buildOof(p, p.x(), p.y(), kidsIdx, childFlexGrid, childBlocksFloat);
                 if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
                 insertOof(entries, placed);
             }
@@ -490,11 +503,12 @@ public final class SceneEmitter {
                 childFlexGrid, childBlocksFloat);
     }
 
-    private SceneLayer buildOof(BoxNode owner, PlacedFragment p, PrevLayers kidsIdx,
+    /** 流れの外の断片 {@code p} の層（{@code (x, y)} は親の border-box の左上からの物理の位置）。 */
+    private SceneLayer buildOof(PlacedFragment p, float x, float y, PrevLayers kidsIdx,
                                 boolean childFlexGrid, boolean childBlocksFloat) {
         BoxNode cb = p.frag().box;
         boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null) || p.follow() != null;
-        SceneLayer placed = buildBlock(p.frag(), p.x(), p.y(), tries ? null : kidsIdx, childFlexGrid, childBlocksFloat, false,
+        SceneLayer placed = buildBlock(p.frag(), x, y, tries ? null : kidsIdx, childFlexGrid, childBlocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
         float[] m = p.margins();
         AnchorScroll follow = p.follow();

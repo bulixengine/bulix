@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.InlineFlow;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.fragment.LineFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
+import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 
 import java.util.ArrayList;
@@ -29,12 +30,28 @@ final class SceneInlineBuilder {
 
     record Child(Object item, float x, float y) { }
 
+    /**
+     * 行を置いた箱の論理の座標の枠（M8-2）: 書字方向 {@code wm} と箱の論理の大きさ {@code (inline, block)}。行の片・インラインの箱・原子の
+     * 論理の矩形を、箱の border-box の左上からの物理の矩形へ写す（{@link WritingModeConverter}）。横書きは {@link #HORIZONTAL}（写さない）。
+     */
+    record Frame(int wm, float inline, float block) {
+        static final Frame HORIZONTAL = new Frame(0, 0, 0);
+
+        static Frame of(int wm, float inline, float block) {
+            return wm == 0 ? HORIZONTAL : new Frame(wm, inline, block);
+        }
+
+        float[] rect(float x, float y, float w, float h) {
+            return wm == 0 ? new float[]{x, y, w, h} : WritingModeConverter.rect(wm, x, y, w, h, inline, block);
+        }
+    }
+
     static final class Draft {
         BoxNode box;
         HtmlNode node;
         ComputedStyle style;
         Display display;
-        boolean anonymous, verticalWrapper, text, placed, interactive;
+        boolean anonymous, text, placed, interactive;
         float x, y, w, h, mT, mR, mB, mL, pT, pR, pB, pL, bT, bR, bB, bL;
         float[] collapsedBorders;
         float scrollWidth, scrollHeight, lineHeight;
@@ -117,7 +134,7 @@ final class SceneInlineBuilder {
         d.interactive = !d.text && d.node != null && !d.node.isPseudoNode() && lc.values.interactive();
         d.lineHeight = InlineFlow.lineHeight(c.style, session.face(c.style));
         if (!d.text) {
-            BoxGeometry g = new BoxGeometry(c.style, cbw, session);
+            BoxGeometry g = BoxGeometry.physical(c.style, cbw, session); // 描く縁は物理の辺
             d.mT = g.mT; d.mR = g.mR; d.mB = g.mB; d.mL = g.mL;
             d.pT = g.pT; d.pR = g.pR; d.pB = g.pB; d.pL = g.pL;
             d.bT = g.bT; d.bR = g.bR; d.bB = g.bB; d.bL = g.bL;
@@ -163,7 +180,10 @@ final class SceneInlineBuilder {
         return new float[]{x0, y0, x1, y1};
     }
 
-    static void lines(Draft block, LineFragment[] lines, float ox, float oy, Map<BoxNode, Draft> boxes,
+    /**
+     * 行 {@code lines}（原点は箱の論理の座標の {@code (ox, oy)}）を描く断片にする。断片・原子の位置は {@code fr} で物理へ写す（M8-2）。
+     */
+    static void lines(Draft block, LineFragment[] lines, float ox, float oy, Frame fr, Map<BoxNode, Draft> boxes,
                       PrevLayers prev, BoxNode firstLineOwner, SceneEmitter emitter, LayoutSession session,
                       boolean inFlexOrGrid, boolean blocksFloat) {
         if (lines == null) return;
@@ -171,7 +191,7 @@ final class SceneInlineBuilder {
             block.firstLine = new ComputedStyle(firstLineOwner.firstLine());
             LineFragment l0 = lines[0];
             if (l0.width() > 0 && l0.height() > 0) {
-                block.firstLineBgRect = new float[]{ox + l0.x(), oy + l0.y(), l0.width(), l0.height()};
+                block.firstLineBgRect = fr.rect(ox + l0.x(), oy + l0.y(), l0.width(), l0.height());
             }
         }
         for (int li = 0; li < lines.length; li++) {
@@ -179,15 +199,15 @@ final class SceneInlineBuilder {
             boolean first = li == 0 && firstLineOwner != null;
             float lineBase = l.baseline();
             for (PlacedFragment a : l.atoms()) {
-                float ax = ox + l.x() + a.x(), ay = oy + l.y() + a.y();
-                block.add(emitter.buildBlock(a.frag(), ax, ay, prev, inFlexOrGrid, blocksFloat, false,
-                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), ax, ay);
+                float[] r = fr.rect(ox + l.x() + a.x(), oy + l.y() + a.y(), a.frag().width, a.frag().height);
+                block.add(emitter.buildBlock(a.frag(), r[0], r[1], prev, inFlexOrGrid, blocksFloat, false,
+                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), r[0], r[1]);
             }
             for (LineFragment.Span sp : l.spans()) {
                 Draft eb = boxes.get(sp.box());
                 if (eb != null) {
-                    eb.runs.add(new SceneRun(ox + l.x() + sp.x(), oy + l.y() + sp.y(), sp.width(), sp.height(),
-                            null, sp.baseline(), sp.startEdge(), sp.endEdge()));
+                    float[] r = fr.rect(ox + l.x() + sp.x(), oy + l.y() + sp.y(), sp.width(), sp.height());
+                    eb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], null, sp.baseline(), sp.startEdge(), sp.endEdge(), null, fr.wm()));
                 }
             }
             for (LineFragment.Piece p : l.pieces()) {
@@ -202,7 +222,8 @@ final class SceneInlineBuilder {
                         ? FirstLine.transform(p.text().text, p.text().style, st).substring(p.start(), p.end()) : p.string();
                 // 文字の命令は行の片（同じ文字の節が行の中で続く範囲）ごとに 1 つ。位置と幅はレイアウトが測った片の値で、語に分けて
                 // 測り直さない（M5-4a。以前は語ごとに送り幅を測り直し、語ごとに命令を作っていた）
-                tb.runs.add(new SceneRun(ox + l.x() + p.x(), fy, p.width(), runH, text, runBase, true, true, fl));
+                float[] r = fr.rect(ox + l.x() + p.x(), fy, p.width(), runH);
+                tb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], text, runBase, true, true, fl, fr.wm()));
             }
         }
     }
@@ -217,7 +238,7 @@ final class SceneInlineBuilder {
         SceneLayerProps.Computed p = SceneLayerProps.compute(
                 d.box, d.node, d.style, d.display, d.w, d.h,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
-                d.anonymous, d.verticalWrapper, d.interactive,
+                d.anonymous, d.interactive,
                 parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh);
         int nid = (d.box != null && d.box.generated()) || d.node == null || d.node.isPseudoNode() ? 0 : d.node.nodeId();
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);

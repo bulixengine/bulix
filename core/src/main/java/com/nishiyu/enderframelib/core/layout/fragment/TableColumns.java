@@ -19,13 +19,14 @@ final class TableColumns {
 
     /** px で確定する {@code width}（auto・%・内容のキーワードは NaN）。列要素の幅・セルの幅の指定の有無に使う。 */
     static float fixedWidth(Style st, LayoutSession s) {
-        if (!CssLength.isDefinite(st.box.width, st.box.exprs)) return Float.NaN;
-        return st.px(st.box.width, st.box.exprs, 0, s.viewportW(), s.viewportH());
+        long w = LogicalBox.width(st, s.writingMode());
+        if (!CssLength.isDefinite(w, st.box.exprs)) return Float.NaN;
+        return st.px(w, st.box.exprs, 0, s.viewportW(), s.viewportH());
     }
 
     /** {@code width: N%}（N は 0 以上）。% 以外・負・auto は -1。 */
-    static float percentWidth(Style st) {
-        long w = st.box.width;
+    static float percentWidth(Style st, LayoutSession s) {
+        long w = LogicalBox.width(st, s.writingMode());
         if (!CssLength.isPercent(w)) return -1f;
         float p = CssLength.percentValue(w);
         return p >= 0 && Float.isFinite(p) ? p : -1f;
@@ -72,12 +73,12 @@ final class TableColumns {
     }
 
     /** 列ごとの {@code width: N%}（無い列は -1）。割合の合計が 100 を超えれば 100 に縮める。 */
-    static float[] percents(TableStructure t, int n) {
+    static float[] percents(TableStructure t, int n, LayoutSession s) {
         float[] percent = new float[n];
         java.util.Arrays.fill(percent, -1f);
         boolean any = false;
         for (int c = 0; c < t.columns.size() && c < n; c++) {
-            float p = percentWidth(t.columns.get(c).style);
+            float p = percentWidth(t.columns.get(c).style, s);
             if (p >= 0) {
                 percent[c] = p;
                 any = true;
@@ -85,7 +86,7 @@ final class TableColumns {
         }
         for (TableStructure.Cell c : t.cells) {
             if (c.colSpan != 1) continue;
-            float p = percentWidth(c.box.style);
+            float p = percentWidth(c.box.style, s);
             if (p >= 0) {
                 percent[c.col] = Math.max(percent[c.col], p);
                 any = true;
@@ -195,7 +196,7 @@ final class TableColumns {
         boolean[] known = new boolean[n];
         for (int c = 0; c < t.columns.size() && c < n; c++) {
             Style cs = t.columns.get(c).style;
-            float p = percentWidth(cs);
+            float p = percentWidth(cs, s);
             float w = fixedWidth(cs, s); // 列は padding・枠線を持たない
             if (!Float.isNaN(w)) {
                 widths[c] = w;
@@ -207,7 +208,7 @@ final class TableColumns {
         }
         for (TableStructure.Cell cell : t.cells) {
             if (cell.row != 0) continue;
-            float p = percentWidth(cell.box.style);
+            float p = percentWidth(cell.box.style, s);
             if (p >= 0 && cell.colSpan == 1) {
                 if (!known[cell.col]) {
                     widths[cell.col] = target * p / 100f;
