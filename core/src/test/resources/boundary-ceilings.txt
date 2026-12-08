@@ -1,22 +1,7 @@
 # BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す
-# physical: レイアウトの物理のスタイルの読み（M8-5 で 0）・overflow: box.overflowX/Y の直読み（M8-5 で 0）
-# prior-node: 擬似要素を照らさない前の断片の照合（M8-5 で 0）・css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M9-3 で 0）
+# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）
+# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M9-3 で 0）
 # retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）
-physical/core/layout/fragment/AnchorPlacement.java | 8
-physical/core/layout/fragment/TableBorders.java | 8
-overflow/core/layout/fragment/BoxGeometry.java | 2
-overflow/core/layout/fragment/FlexLines.java | 2
-overflow/core/layout/fragment/InlineLineBuilder.java | 4
-overflow/core/layout/fragment/LogicalBox.java | 4
-overflow/core/layout/fragment/Multicol.java | 2
-overflow/core/layout/fragment/ScrollableOverflow.java | 8
-prior-node/core/layout/fragment/BlockFlow.java | 1
-prior-node/core/layout/fragment/FieldsetLegend.java | 1
-prior-node/core/layout/fragment/FlexFlow.java | 2
-prior-node/core/layout/fragment/GridFlow.java | 1
-prior-node/core/layout/fragment/LayoutCache.java | 2
-prior-node/core/layout/fragment/Multicol.java | 1
-prior-node/core/layout/fragment/OutOfFlow.java | 1
 css-parse/core/layout/fragment/AnchorLogical.java | 6
 css-parse/core/layout/fragment/AnchorPlacement.java | 14
 css-parse/core/layout/fragment/AnchorTry.java | 23

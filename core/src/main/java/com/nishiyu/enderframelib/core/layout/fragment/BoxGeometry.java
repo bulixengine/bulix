@@ -255,8 +255,7 @@ public final class BoxGeometry {
 
     /** 独立した整形コンテキストを作るスタイルか（{@code overflow} が visible 以外・{@code flow-root}・grid・表）。 */
     static boolean establishesBfc(Style st) {
-        Overflow ox = st.box.overflowX, oy = st.box.overflowY;
-        if ((ox != null && ox != Overflow.VISIBLE) || (oy != null && oy != Overflow.VISIBLE)) return true;
+        if (!st.facts.overflowVisible()) return true;
         if (Multicol.is(st)) return true; // 段組の容器（CSS Multicol 1 §2）
         var d = st.box.display;
         if (d == null || d.listItem()) return false;

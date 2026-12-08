@@ -68,7 +68,7 @@ final class FloatAvoid {
             float avail = Math.max(0, av[1] - av[0]);
             if (autoW && Math.abs(avail - used) > 0.01f) {
                 used = avail;
-                f = s.cache().layout(child, s.space(avail, sp.fixedWidth, sp.fixedHeight, sp.percentHeightBase, sp.flags), f, s);
+                f = s.cache().layout(child, sp.withAvailableWidth(avail), f, s);
                 continue;
             }
             if (cg.mL + f.width + cg.mR <= avail + 0.01f) {

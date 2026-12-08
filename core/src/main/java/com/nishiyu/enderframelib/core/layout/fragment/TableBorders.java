@@ -28,12 +28,12 @@ public final class TableBorders {
     }
 
     /** 枠線を重ねる表 {@code table} の使う枠線（描画の一時アダプタが読む。表の格子から求め直す）。 */
-    public static Edges ofTable(BoxNode table, LayoutSession s) {
-        return collapse(table, TableStructure.of(table), s);
+    public static Edges ofTable(BoxNode table, int wm, LayoutSession s) {
+        return collapse(table, TableStructure.of(table), wm, s);
     }
 
     /** 格子の各セルに使う枠線を置き（{@link TableStructure.Cell#borders}）、表の使う枠線を返す。 */
-    static Edges collapse(BoxNode table, TableStructure t, LayoutSession s) {
+    static Edges collapse(BoxNode table, TableStructure t, int wm, LayoutSession s) {
         int rows = t.rows.size(), cols = t.columnCount;
         TableStructure.Cell[][] at = new TableStructure.Cell[rows][cols];
         for (TableStructure.Cell c : t.cells) {
@@ -41,7 +41,7 @@ public final class TableBorders {
                 for (int k = c.col; k < c.col + c.colSpan && k < cols; k++) at[r][k] = c;
         }
         Style ts = table.style;
-        float tableTop = width(ts, 0, s), tableRight = width(ts, 1, s), tableBottom = width(ts, 2, s), tableLeft = width(ts, 3, s);
+        float tableTop = width(ts, 0, wm, s), tableRight = width(ts, 1, wm, s), tableBottom = width(ts, 2, wm, s), tableLeft = width(ts, 3, wm, s);
         float outerTop = tableTop, outerRight = tableRight, outerBottom = tableBottom, outerLeft = tableLeft;
         for (TableStructure.Cell c : t.cells) {
             Style cs = c.box.style;
@@ -49,10 +49,10 @@ public final class TableBorders {
             TableStructure.Cell below = c.row + c.rowSpan < rows ? at[c.row + c.rowSpan][c.col] : null;
             TableStructure.Cell before = c.col > 0 ? at[c.row][c.col - 1] : null;
             TableStructure.Cell after = c.col + c.colSpan < cols ? at[c.row][c.col + c.colSpan] : null;
-            float top = joint(cs, 0, above != null ? above.box.style : ts, 2, above != null ? width(above.box.style, 2, s) : tableTop, s);
-            float bottom = joint(cs, 2, below != null ? below.box.style : ts, 0, below != null ? width(below.box.style, 0, s) : tableBottom, s);
-            float left = joint(cs, 3, before != null ? before.box.style : ts, 1, before != null ? width(before.box.style, 1, s) : tableLeft, s);
-            float right = joint(cs, 1, after != null ? after.box.style : ts, 3, after != null ? width(after.box.style, 3, s) : tableRight, s);
+            float top = joint(cs, 0, above != null ? above.box.style : ts, 2, above != null ? width(above.box.style, 2, wm, s) : tableTop, wm, s);
+            float bottom = joint(cs, 2, below != null ? below.box.style : ts, 0, below != null ? width(below.box.style, 0, wm, s) : tableBottom, wm, s);
+            float left = joint(cs, 3, before != null ? before.box.style : ts, 1, before != null ? width(before.box.style, 1, wm, s) : tableLeft, wm, s);
+            float right = joint(cs, 1, after != null ? after.box.style : ts, 3, after != null ? width(after.box.style, 3, wm, s) : tableRight, wm, s);
             if (above == null) outerTop = Math.max(outerTop, top);
             if (below == null) outerBottom = Math.max(outerBottom, bottom);
             if (before == null) outerLeft = Math.max(outerLeft, left);
@@ -67,22 +67,16 @@ public final class TableBorders {
     }
 
     /** 隣り合う 2 本の枠線の幅。どちらかが {@code hidden} なら 0、そうでなければ太い方（CSS 2.2 §17.6.2.1）。 */
-    private static float joint(Style a, int sideA, Style b, int sideB, float widthB, LayoutSession s) {
-        if (style(a, sideA) == BorderStyle.HIDDEN || style(b, sideB) == BorderStyle.HIDDEN) return 0;
-        return Math.max(width(a, sideA, s), widthB);
+    private static float joint(Style a, int sideA, Style b, int sideB, float widthB, int wm, LayoutSession s) {
+        if (LogicalBox.borderStyle(a, sideA, wm) == BorderStyle.HIDDEN || LogicalBox.borderStyle(b, sideB, wm) == BorderStyle.HIDDEN) return 0;
+        return Math.max(width(a, sideA, wm, s), widthB);
     }
 
-    private static BorderStyle style(Style st, int side) {
-        var b = st.box;
-        return side == 0 ? b.borderTopStyle : side == 1 ? b.borderRightStyle : side == 2 ? b.borderBottomStyle : b.borderLeftStyle;
-    }
-
-    /** 枠線の幅（{@code border-style} が none / hidden なら 0。上 0・右 1・下 2・左 3）。 */
-    private static float width(Style st, int side, LayoutSession s) {
-        BorderStyle bs = style(st, side);
+    /** 表の書字方向 {@code wm} の論理の辺の枠線の幅（{@code border-style} が none / hidden なら 0。上 0・右 1・下 2・左 3 は論理の辺）。 */
+    private static float width(Style st, int side, int wm, LayoutSession s) {
+        BorderStyle bs = LogicalBox.borderStyle(st, side, wm);
         if (bs == null || bs == BorderStyle.NONE || bs == BorderStyle.HIDDEN) return 0;
-        var b = st.box;
-        long w = side == 0 ? b.borderTopWidth : side == 1 ? b.borderRightWidth : side == 2 ? b.borderBottomWidth : b.borderLeftWidth;
+        long w = LogicalBox.borderWidth(st, side, wm);
         return Math.max(0, BoxGeometry.len(st, w, 0, s));
     }
 }

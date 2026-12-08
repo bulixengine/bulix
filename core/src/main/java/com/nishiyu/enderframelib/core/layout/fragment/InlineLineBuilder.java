@@ -483,8 +483,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        boolean overflowVisible = (cs.box.overflowX == null || cs.box.overflowX == Overflow.VISIBLE)
-                && (cs.box.overflowY == null || cs.box.overflowY == Overflow.VISIBLE);
+        boolean overflowVisible = cs.facts.overflowVisible();
         // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（overflow が visible でない inline-block を含む）は余白の
         // 箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（直交する原子も。CSS Inline 3 §4.1.3）
         boolean central = InlineFlow.centralBaseline(currentParent(), s.writingMode());

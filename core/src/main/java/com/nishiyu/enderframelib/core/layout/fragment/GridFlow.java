@@ -239,7 +239,7 @@ final class GridFlow implements FormattingEngine {
     }
 
     private static int indexOf(FlowChunk pc, BoxNode k) {
-        for (int i = 0; i < pc.frags.length; i++) if (pc.frags[i].box != null && pc.frags[i].box.node == k.node) return i;
+        for (int i = 0; i < pc.frags.length; i++) if (pc.frags[i].box != null && pc.frags[i].box.node == k.node && pc.frags[i].box.pseudo == k.pseudo) return i;
         return -1;
     }
 

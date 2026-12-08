@@ -53,7 +53,7 @@ final class FieldsetLegend {
 
     private static LayoutFragment priorOf(LayoutFragment prior, BoxNode legend) {
         if (prior == null || prior.oof == null) return null;
-        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == legend.node) return p.frag();
+        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == legend.node && p.frag().box.pseudo == legend.pseudo) return p.frag();
         return null;
     }
 }

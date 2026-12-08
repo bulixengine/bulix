@@ -226,7 +226,7 @@ public final class SceneEmitter {
             bT = g.bT; bR = g.bR; bB = g.bB; bL = g.bL;
             TableBorders.Edges e = f.space.usedBorders();
             if (TableBorders.collapses(b)) {
-                e = TableBorders.ofTable(b, session);
+                e = TableBorders.ofTable(b, wm, session);
                 pT = pR = pB = pL = 0f;
             }
             if (e != null) { // 重ねた枠線は表の論理の辺

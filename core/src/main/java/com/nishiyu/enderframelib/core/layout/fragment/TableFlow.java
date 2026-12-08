@@ -45,7 +45,7 @@ final class TableFlow implements FormattingEngine {
             Style st = node.style;
             t = TableStructure.of(node);
             collapse = st.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
-            TableBorders.Edges e = collapse ? TableBorders.collapse(node, t, s) : null;
+            TableBorders.Edges e = collapse ? TableBorders.collapse(node, t, s.writingMode(), s) : null;
             float[] spacing = collapse ? new float[2] : borderSpacing(st, s);
             hs = spacing[0];
             vs = spacing[1];

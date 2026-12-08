@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WritingModes;
+import com.nishiyu.enderframelib.core.css.model.BorderStyle;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 
 /**
@@ -45,9 +46,15 @@ final class LogicalBox {
 
     static long maxHeight(Style st, int wm) { return WritingModes.isVertical(wm) ? st.box.maxWidth : st.box.maxHeight; }
 
-    static Overflow overflowX(Style st, int wm) { return WritingModes.isVertical(wm) ? st.box.overflowY : st.box.overflowX; }
+    /** 論理の幅（インラインの寸法）が auto か。 */
+    static boolean widthAuto(Style st, int wm) { return WritingModes.isVertical(wm) ? st.facts.heightAuto : st.facts.widthAuto; }
 
-    static Overflow overflowY(Style st, int wm) { return WritingModes.isVertical(wm) ? st.box.overflowX : st.box.overflowY; }
+    /** 論理の高さ（ブロックの寸法）が auto か。 */
+    static boolean heightAuto(Style st, int wm) { return WritingModes.isVertical(wm) ? st.facts.widthAuto : st.facts.heightAuto; }
+
+    static Overflow overflowX(Style st, int wm) { return WritingModes.isVertical(wm) ? st.facts.overflowY : st.facts.overflowX; }
+
+    static Overflow overflowY(Style st, int wm) { return WritingModes.isVertical(wm) ? st.facts.overflowX : st.facts.overflowY; }
 
     /** {@code aspect-ratio} のインライン / ブロックの比（無ければ NaN）。縦書きでは物理の比の逆数。 */
     static float aspectRatio(Style st, int wm) {
@@ -87,6 +94,17 @@ final class LogicalBox {
             case RIGHT -> b.borderRightWidth;
             case BOTTOM -> b.borderBottomWidth;
             default -> b.borderLeftWidth;
+        };
+    }
+
+    /** 論理の辺 {@code side} の枠線の種類（{@code border-*-style}）。 */
+    static BorderStyle borderStyle(Style st, int side, int wm) {
+        BoxGeomStyle b = st.box;
+        return switch (physicalSide(wm, side)) {
+            case TOP -> b.borderTopStyle;
+            case RIGHT -> b.borderRightStyle;
+            case BOTTOM -> b.borderBottomStyle;
+            default -> b.borderLeftStyle;
         };
     }
 

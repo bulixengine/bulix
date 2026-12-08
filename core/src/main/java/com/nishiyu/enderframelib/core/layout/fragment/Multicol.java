@@ -118,8 +118,7 @@ final class Multicol {
         Style st = b.style;
         if (BoxGeometry.len(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0
                 || BoxGeometry.len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0) return false;
-        Overflow ox = st.box.overflowX, oy = st.box.overflowY;
-        if ((ox != null && ox != Overflow.VISIBLE) || (oy != null && oy != Overflow.VISIBLE)) return false;
+        if (!st.facts.overflowVisible()) return false;
         return st.rare == null || st.rare.breakInside == null || st.rare.breakInside == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.BreakInside.AUTO;
     }
 
@@ -206,7 +205,7 @@ final class Multicol {
     private static LayoutFragment priorOf(LayoutFragment prior, BoxNode child) {
         if (prior == null || prior.flow == null) return null;
         for (FlowChunk fc : prior.flow.chunks) {
-            for (LayoutFragment f : fc.frags) if (f.box != null && f.box.node == child.node) return f;
+            for (LayoutFragment f : fc.frags) if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) return f;
         }
         return null;
     }
