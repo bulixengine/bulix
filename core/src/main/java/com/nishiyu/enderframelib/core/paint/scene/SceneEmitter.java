@@ -507,7 +507,7 @@ public final class SceneEmitter {
     private SceneLayer buildOof(PlacedFragment p, float x, float y, PrevLayers kidsIdx,
                                 boolean childFlexGrid, boolean childBlocksFloat) {
         BoxNode cb = p.frag().box;
-        boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null) || p.follow() != null;
+        boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null && !cb.style.rare.positionTryFallbacks.isNone()) || p.follow() != null;
         SceneLayer placed = buildBlock(p.frag(), x, y, tries ? null : kidsIdx, childFlexGrid, childBlocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
         float[] m = p.margins();

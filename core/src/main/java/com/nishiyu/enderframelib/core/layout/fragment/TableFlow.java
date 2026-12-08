@@ -263,7 +263,7 @@ final class TableFlow implements FormattingEngine {
             OutOfFlow.Split sp = OutOfFlow.split(pend, node.style); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
                 oof = OutOfFlow.layout(sp.here(), w.edges.bL, w.edges.bT, Math.max(0, W - w.edges.bL - w.edges.bR), Math.max(0, h - w.edges.bT - w.edges.bB), prior,
-                        Anchors.of(single(fc), null, insetL, insetT), s);
+                        Anchors.of(single(fc), null, insetL, insetT, node.style.facts.rtl), s);
             }
             up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
         }
@@ -427,13 +427,12 @@ final class TableFlow implements FormattingEngine {
 
     /**
      * 行の高さ {@code h} に伸ばし、中身を {@code off} だけ下げたセルの断片（中身・行・子の断片は同じ参照。中身の原点 {@code insetTop}
-     * だけが変わる）。制約には伸ばした高さを載せ、中身の高さで整形した元の断片とキャッシュの上で取り違えない。
+     * だけが変わる）。制約は整形したときのまま手を加えた印（{@link ConstraintSpace#ADJUSTED}）を付け、中身の高さで整形した元の断片と
+     * キャッシュの上で取り違えない（M8-5 ②。以前は伸ばした高さを {@code fixedHeight} に載せて鍵を分けていた）。
      */
     private static LayoutFragment stretched(LayoutFragment f, float h, float off) {
         if (h == f.height && off == 0) return f;
-        ConstraintSpace sp = f.space;
-        ConstraintSpace fixed = new ConstraintSpace(sp.availableWidth, sp.fixedWidth, h, sp.percentHeightBase, sp.flags, sp.writingMode,
-                sp.edgeBasis, Floats.Space.EMPTY, sp.extra);
+        ConstraintSpace fixed = f.space.asAdjusted();
         OutOfFlow.Pending[] pending = f.pending;
         if (pending != null && off != 0) {
             pending = new OutOfFlow.Pending[f.pending.length];
