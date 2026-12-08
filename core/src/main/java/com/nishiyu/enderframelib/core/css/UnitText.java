@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
@@ -181,12 +183,37 @@ final class UnitText {
 
     /** 単位（小文字）を算出で px などへ置き換えるか（{@link #replaceUnit} が null を返さない単位。基準の大きさに依らない）。 */
     private static boolean unitIsReplaced(String unit) {
-        return switch (unit) {
-            case "px", "vw", "vh", "vmin", "vmax", "vi", "vb", "svw", "svh", "svmin", "svmax", "svi", "svb",
-                 "lvw", "lvh", "lvmin", "lvmax", "lvi", "lvb", "dvw", "dvh", "dvmin", "dvmax", "dvi", "dvb" -> false;
-            case "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax", "em", "rem", "lh", "rlh", "cap", "ic", "ch", "ex" -> true;
-            default -> !Float.isNaN(LengthResolver.absoluteToPixels(1f, unit));
-        };
+        return CssUnits.replacedAtComputedTime(CssUnits.of(unit));
+    }
+
+    /** 値に書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb} と小・大・動的の形）の寸法があるか。 */
+    static boolean hasWritingAxisUnit(String value) {
+        return mayEndAUnitWithIOrB(value) && anyUnit(CssSyntax.parseComponentValues(value),
+                u -> u.axis == CssUnits.Axis.INLINE || u.axis == CssUnits.Axis.BLOCK);
+    }
+
+    /** 値に割合か、ビューポート・コンテナを基準にする単位の寸法があるか（箱の大きさで変わり得る値）。 */
+    static boolean hasPercentOrViewportUnit(String value) {
+        return value.indexOf('%') >= 0 || mayContainDimension(value) && anyUnit(CssSyntax.parseComponentValues(value),
+                u -> u.basis == CssUnits.Basis.VIEWPORT || u.basis == CssUnits.Basis.CONTAINER);
+    }
+
+    private static boolean anyUnit(List<ComponentValue> values, java.util.function.Predicate<CssUnits.Unit> test) {
+        for (ComponentValue v : values) {
+            switch (v) {
+                case CssSyntax.Preserved p -> {
+                    CssUnits.Unit u = p.token().type() == Type.DIMENSION ? CssUnits.of(p.token().unit()) : null;
+                    if (u != null && test.test(u)) return true;
+                }
+                case CssSyntax.Function f -> {
+                    if (anyUnit(f.args(), test)) return true;
+                }
+                case CssSyntax.Block b -> {
+                    if (anyUnit(b.body(), test)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** 値の中に {@code currentcolor} の語があるか（識別子の一部でもよい。置き換えは字句で確かめる）。 */
@@ -198,6 +225,26 @@ final class UnitText {
      * 値に寸法のトークン（数値の直後に識別子が続く形）があり得るか。偽なら確実に無い（{@code 12px} の {@code 2p} のように、
      * 数字の直後に英字・{@code _}・{@code -}・{@code \}・非 ASCII が来る所が無い）。真は「あるかもしれない」。
      */
+    /**
+     * 数の直後の語が i か b で終わるか（{@code vi}・{@code cqb} などの候補。字句を組まずに文字だけで見る。宣言の値ごとに呼ばれるので
+     * 写しを作らない）。
+     */
+    private static boolean mayEndAUnitWithIOrB(String value) {
+        int n = value.length();
+        for (int i = 0; i < n - 1; i++) {
+            char c = value.charAt(i);
+            if (c < '0' || c > '9') continue;
+            int j = i + 1;
+            while (j < n && Character.isLetter(value.charAt(j))) j++;
+            if (j > i + 1) {
+                char last = value.charAt(j - 1);
+                if (last == 'i' || last == 'b' || last == 'I' || last == 'B') return true;
+            }
+            i = j - 1;
+        }
+        return false;
+    }
+
     static boolean mayContainDimension(String value) {
         for (int i = 0, n = value.length() - 1; i < n; i++) {
             char c = value.charAt(i);
@@ -217,41 +264,33 @@ final class UnitText {
         return unit;
     }
 
-    /** 換算して置き換える文字列。換算しない単位（px・ビューポート単位・時間・角度など）は null。 */
+    /**
+     * 換算して置き換える文字列。換算しない単位（px・ビューポート単位・時間・角度など）は null。行とブロックの軸の単位は書字方向で幅・高さの
+     * 単位へ写す（{@code vi}・{@code vb} は要素の、{@code cqi}・{@code cqb} はコンテナの書字方向。M8-4 ①。以前は横書きに決め打ち）。
+     */
     private static String replaceUnit(Token token, String unit, Metrics metrics) {
+        CssUnits.Unit u = CssUnits.of(unit);
+        if (!CssUnits.replacedAtComputedTime(u)) return null;
         float n = (float) token.number();
-        switch (unit) {
-            case "px", "vw", "vh", "vmin", "vmax", "vi", "vb", "svw", "svh", "svmin", "svmax", "svi", "svb",
-                 "lvw", "lvh", "lvmin", "lvmax", "lvi", "lvb", "dvw", "dvh", "dvmin", "dvmax", "dvi", "dvb":
-                return null;
-            case "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax":
-                if (!containerKnows(unit, metrics)) {
-                    // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
-                    String viewportUnit = switch (unit) {
-                        case "cqw", "cqi" -> "vw";
-                        case "cqh", "cqb" -> "vh";
-                        case "cqmin" -> "vmin";
-                        default -> "vmax";
-                    };
-                    return numberText(token.number()) + viewportUnit;
-                }
-                return px(n * LengthResolver.lengthUnitInPixels(unit, metrics));
-            case "em", "rem", "lh", "rlh", "cap", "ic", "ch", "ex":
-                return px(n * LengthResolver.lengthUnitInPixels(unit, metrics));
-            default: {
-                float absolute = LengthResolver.absoluteToPixels(1f, unit);
-                return Float.isNaN(absolute) ? null : px(n * absolute);
+        return switch (u.basis) {
+            case VIEWPORT -> numberText(token.number()) + CssUnits.viewportUnit(CssUnits.physical(u.axis, metrics.vertical())).text;
+            case CONTAINER -> {
+                CssUnits.Axis axis = CssUnits.physical(u.axis, metrics.containerVertical());
+                // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
+                yield containerKnows(axis, metrics) ? px(n * LengthResolver.lengthUnitInPixels(u, metrics))
+                        : numberText(token.number()) + CssUnits.viewportUnit(axis).text;
             }
-        }
+            default -> px(n * LengthResolver.lengthUnitInPixels(u, metrics));
+        };
     }
 
-    /** そのコンテナ単位が使う軸（幅・高さ）の寸法を、問い合わせコンテナが答えられるか。 */
-    private static boolean containerKnows(String unit, Metrics metrics) {
+    /** その軸（幅・高さ・小さい方・大きい方）の寸法を、問い合わせコンテナが答えられるか。 */
+    private static boolean containerKnows(CssUnits.Axis axis, Metrics metrics) {
         boolean width = !Float.isNaN(metrics.containerW());
         boolean height = !Float.isNaN(metrics.containerH());
-        return switch (unit) {
-            case "cqw", "cqi" -> width;
-            case "cqh", "cqb" -> height;
+        return switch (axis) {
+            case WIDTH -> width;
+            case HEIGHT -> height;
             default -> width && height;
         };
     }

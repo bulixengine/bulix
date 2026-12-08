@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 値の文法（CSS Values 4 §2 の値定義の記法。{@link ValueGrammar}）と数式の型（§10.9。{@link MathTypes}）、それを使う
+ * 値の文法（CSS Values 4 §2 の値定義の記法。{@link ValueGrammar}）と数式の型（§10.9。{@link CssMath}）、それを使う
  * 解析のときの棄却（{@link CompiledDeclarations#accepts}）と {@code @supports}（M7-2a）。
  */
 class ValueGrammarTest {

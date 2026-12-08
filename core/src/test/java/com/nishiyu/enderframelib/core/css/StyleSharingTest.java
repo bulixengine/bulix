@@ -123,7 +123,7 @@ class StyleSharingTest {
             assertTrue(ps.visual.isCurrentColor(at), "宣言の無い辺と outline は初期値の currentcolor");
         }
         assertTrue(ps.declaresBackgroundColor());
-        assertTrue(ps.flexGrid.justifyContentSafe);
+        assertEquals(com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE, ps.flexGrid.justifyContentOverflow);
         assertFalse(ps.visual.isCurrentColor(VisualStyle.CS_columnRuleColor));
 
         Style text = Style.forTextChild(ps);

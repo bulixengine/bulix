@@ -516,7 +516,8 @@ public final class CssParser {
         /**
          * {@code @keyframes} を型付きのブロック列にする。キーフレームのセレクタは {@code from} / {@code to} /
          * 0〜100 の割合（カンマで複数）。読めないセレクタのブロックは捨てる。{@code !important} の宣言と
-         * {@code animation-*} は無効（CSS Animations 1 §4.2）。
+         * {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（M8-4 ③。以前は確かめずに持ち、補間で
+         * 壊れた値を描いた）。
          */
         private static void collectKeyframes(CssSyntax.Rule rule, StyleSheet sheet) {
             if (!rule.hasBlock()) return;
@@ -535,6 +536,7 @@ public final class CssParser {
                 for (Item item : CssSyntax.parseBlockContents(step.block())) {
                     Declaration d = item.declaration();
                     if (d == null || d.important() || d.name().startsWith("animation")) continue;
+                    if (!CompiledDeclarations.accepts(d.name().toLowerCase(Locale.ROOT), d.valueText().trim())) continue;
                     declarations.remove(d.name());
                     declarations.put(d.name(), d.valueText());
                 }
@@ -632,40 +634,41 @@ public final class CssParser {
             sheet.positionTryRules.put(name, new PositionTryRule(name, declarations));
         }
 
-        private static void putPositionTryDecl(String prop, String val, Map<String, String> out) {
-            switch (prop) {
-                case "inset" -> out.putAll(ShorthandExpanders.inset(val));
-                case "margin" -> out.putAll(ShorthandExpanders.box("margin", val));
-                case "place-self" -> putTwoSided(val, "align-self", "justify-self", out);
-                case "top", "right", "bottom", "left",
-                     "margin-top", "margin-right", "margin-bottom", "margin-left",
-                     "width", "height", "min-width", "max-width", "min-height", "max-height",
-                     "align-self", "justify-self",
-                     "position-anchor", "position-area" -> out.put(prop, val);
-                default -> putLogicalPositionTryDecl(prop, val, out);
-            }
-        }
-
         /**
-         * 論理の inset・margin・寸法（CSS Logical 1）は名前のまま持ち、当てるときに要素の向きで物理へ写す（{@code AnchorTry}。M7-3a）。
-         * 論理のショートハンドは論理のロングハンドへ分ける。それ以外のプロパティは無視する（CSS Anchor Positioning §6.1）。
+         * {@code @position-try} の宣言 1 つ。使えるのは位置を試すプロパティ（{@link #positionTryProperty}）だけで、文法に合わない値は捨て、
+         * ショートハンドは宣言の表の展開器でロングハンドへ分ける（M8-4 ③。以前は物理の名前を 1 つずつ書き並べ、{@code inset}・{@code margin}・
+         * {@code place-self} を専用の写しで分け、値は確かめなかった）。論理の inset・margin・寸法は名前のまま持ち、当てるときに要素の向きで
+         * 物理へ写す（{@code AnchorTry}。M7-3a）。
          */
-        private static void putLogicalPositionTryDecl(String prop, String val, Map<String, String> out) {
-            if (!LogicalProperties.isLogical(ComputedStyle.idOf(prop)) || prop.startsWith("contain-intrinsic")
-                    || !(prop.startsWith("inset-") || prop.startsWith("margin-") || prop.endsWith("-size"))) return;
+        private static void putPositionTryDecl(String prop, String val, Map<String, String> out) {
+            if (!positionTryProperty(prop) || !CompiledDeclarations.accepts(prop, val)) return;
             PropertyRegistry.Property p = PropertyRegistry.get(prop);
+            if (p == null) return;
             if (!p.isShorthand()) {
                 out.put(prop, val);
                 return;
             }
-            out.putAll(p.expander().apply(val));
+            if (p.expander() == null) return;
+            for (Map.Entry<String, String> e : p.expander().apply(val).entrySet()) {
+                if (positionTryProperty(e.getKey())) out.put(e.getKey(), e.getValue());
+            }
         }
 
-        private static void putTwoSided(String val, String firstProp, String secondProp, Map<String, String> out) {
-            List<String> parts = ShorthandExpanders.splitTopLevelTokens(val);
-            if (parts.isEmpty() || parts.size() > 2) return;
-            out.put(firstProp, parts.get(0));
-            out.put(secondProp, parts.size() == 2 ? parts.get(1) : parts.get(0));
+        /**
+         * {@code @position-try} で使えるプロパティか（CSS Anchor Positioning 1 §5.1 の群: inset・margin・寸法・自分の揃え・
+         * {@code position-anchor}・{@code position-area}。物理と論理、ロングハンドとショートハンド）。
+         */
+        static boolean positionTryProperty(String prop) {
+            if (prop.equals("position-anchor") || prop.equals("position-area")) return true;
+            if (prop.equals("align-self") || prop.equals("justify-self") || prop.equals("place-self")) return true;
+            if (prop.equals("inset") || prop.startsWith("inset-") || prop.equals("margin") || prop.startsWith("margin-")) {
+                return ComputedStyle.idOf(prop) >= 0 && !prop.equals("margin-trim");
+            }
+            return switch (prop) {
+                case "top", "right", "bottom", "left", "width", "height", "min-width", "max-width", "min-height", "max-height",
+                     "inline-size", "block-size", "min-inline-size", "max-inline-size", "min-block-size", "max-block-size" -> true;
+                default -> false;
+            };
         }
 
         // ---- スタイル規則

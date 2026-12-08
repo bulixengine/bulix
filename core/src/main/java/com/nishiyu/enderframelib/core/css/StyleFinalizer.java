@@ -45,7 +45,7 @@ final class StyleFinalizer {
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
-                container.width(), container.height(), rootLineHeight));
+                container.width(), container.height(), rootLineHeight, container.vertical()));
         return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport, InheritanceRecipe.of(style, deps, viewport));
     }
 

@@ -136,7 +136,6 @@ css/css-contain/content-visibility/content-visibility-097.html
 css/css-contain/content-visibility/content-visibility-auto-nested.html
 css/css-contain/content-visibility/content-visibility-canvas.html
 css/css-contain/content-visibility/content-visibility-intrinsic-size-001.html
-css/css-contain/content-visibility/content-visibility-resize-observer-no-error.html
 css/css-contain/content-visibility/content-visibility-video.html
 css/css-contain/content-visibility/content-visibility-with-popover-top-layer-003.html
 css/css-contain/content-visibility/content-visibility-with-popover-top-layer-004.html
@@ -487,14 +486,12 @@ css/css-text/word-break/word-break-break-all-005.html
 css/css-text/word-break/word-break-keep-all-010.html
 css/css-text/word-break/word-break-normal-ar-000.html
 css/css-text/wrap-inside/wrap-inside-avoid-removed-dynamic.html
-css/css-transforms/animation/rotate-explicit-and-implicit-keyframes.html
 css/css-transforms/animation/rotate-transform-equivalent.html
 css/css-transforms/animation/scale-explicit-and-implicit-keyframes.html
 css/css-transforms/animation/singular-scale-nested.html
 css/css-transforms/animation/translate-explicit-and-implicit-keyframes.html
 css/css-transforms/change-scale-wide-range.html
 css/css-transforms/individual-transform/stacking-context-001.html
-css/css-transforms/perspective-containing-block-dynamic-1a.html
 css/css-transforms/transform-box/cssbox-border-box.html
 css/css-transforms/transform-box/cssbox-initial.html
 css/css-transforms/transform-box/cssbox-stroke-box.html

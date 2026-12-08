@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
@@ -144,12 +146,11 @@ public final class CustomPropertyRegistration {
                 return false;
             }
             if (t.type() == Type.DIMENSION) {
-                switch (t.unit().toLowerCase(Locale.ROOT)) {
-                    case "em", "rem", "ex", "ch", "cap", "ic", "lh", "rlh", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax" -> {
-                        return false;
-                    }
-                    default -> {
-                    }
+                CssUnits.Unit u = CssUnits.of(t.unit());
+                // 字・根の字・コンテナの単位は他の値に左右される（ビューポートの単位は左右されない。CSS Properties and Values 1 §2.5）
+                if (u != null && u.category == CssUnits.Category.LENGTH
+                        && u.basis != CssUnits.Basis.ABSOLUTE && u.basis != CssUnits.Basis.VIEWPORT) {
+                    return false;
                 }
             }
             if (t.type() == Type.IDENT && t.value().equalsIgnoreCase("currentcolor")) return false;
@@ -289,12 +290,9 @@ public final class CustomPropertyRegistration {
             case LENGTH_PERCENTAGE -> t.type() == Type.PERCENTAGE
                     || (t.type() == Type.DIMENSION && isLengthUnit(t.unit())) || (t.type() == Type.NUMBER && t.number() == 0);
             case COLOR -> ColorParser.isColor(CssSyntax.serialize(only));
-            case ANGLE -> t.type() == Type.DIMENSION && LengthResolver.angleDegrees(t.number(), t.unit()) != null;
-            case TIME -> t.type() == Type.DIMENSION && (t.unit().equalsIgnoreCase("s") || t.unit().equalsIgnoreCase("ms"));
-            case RESOLUTION -> t.type() == Type.DIMENSION && switch (t.unit().toLowerCase(Locale.ROOT)) {
-                case "dpi", "dpcm", "dppx", "x" -> true;
-                default -> false;
-            };
+            case ANGLE -> t.type() == Type.DIMENSION && CssUnits.categoryOf(t.unit()) == CssUnits.Category.ANGLE;
+            case TIME -> t.type() == Type.DIMENSION && CssUnits.categoryOf(t.unit()) == CssUnits.Category.TIME;
+            case RESOLUTION -> t.type() == Type.DIMENSION && CssUnits.categoryOf(t.unit()) == CssUnits.Category.RESOLUTION;
             case URL -> t.type() == Type.URL;
             case IMAGE -> t.type() == Type.URL;
             case STRING -> t.type() == Type.STRING;
@@ -336,7 +334,7 @@ public final class CustomPropertyRegistration {
     }
 
     private static boolean isLengthUnit(String unit) {
-        return !Float.isNaN(LengthResolver.lengthUnitInPixels(unit.toLowerCase(Locale.ROOT), Metrics.of(0, 0, 0, 16, 16)));
+        return CssUnits.isLength(unit);
     }
 
     private static boolean isReservedIdent(String ident) {
@@ -404,7 +402,7 @@ public final class CustomPropertyRegistration {
     /** 値 1 つを量にする（数式は評価し、数・寸法・割合のトークンは直に読む）。読めなければ null。 */
     private static Quantity quantityOf(ComponentValue v, Metrics metrics) {
         if (v instanceof CssSyntax.Function f) {
-            return LengthResolver.evaluateMath(CssSyntax.serialize(f), metrics.withPercentBase(Float.NaN));
+            return CssMath.evaluate(f, metrics.withPercentBase(Float.NaN)); // 木に 1 回だけ読む（以前は文字列に戻して読み直した）
         }
         Token t = CssSyntax.tokenOf(v);
         if (t == null) return null;
@@ -414,16 +412,15 @@ public final class CustomPropertyRegistration {
             case PERCENTAGE:
                 return new Quantity(t.number(), Dimension.PERCENT);
             case DIMENSION: {
-                Double degrees = LengthResolver.angleDegrees(t.number(), t.unit());
-                if (degrees != null) return new Quantity(degrees, Dimension.ANGLE);
-                String unit = t.unit().toLowerCase(Locale.ROOT);
-                if (unit.equals("s")) return new Quantity(t.number(), Dimension.TIME);
-                if (unit.equals("ms")) return new Quantity(t.number() / 1000.0, Dimension.TIME);
-                if (unit.equals("dppx") || unit.equals("x")) return new Quantity(t.number(), Dimension.RESOLUTION);
-                if (unit.equals("dpi")) return new Quantity(t.number() / 96.0, Dimension.RESOLUTION);
-                if (unit.equals("dpcm")) return new Quantity(t.number() * 2.54 / 96.0, Dimension.RESOLUTION);
-                float px = LengthResolver.toPixels((float) t.number(), unit, metrics);
-                return Float.isNaN(px) ? null : new Quantity(px, Dimension.LENGTH);
+                CssUnits.Unit u = CssUnits.of(t.unit());
+                if (u == null) return null;
+                return switch (u.category) {
+                    case ANGLE -> new Quantity(u.toCanonical(t.number()), Dimension.ANGLE);
+                    case TIME -> new Quantity(u.toCanonical(t.number()), Dimension.TIME);
+                    case RESOLUTION -> new Quantity(u.toCanonical(t.number()), Dimension.RESOLUTION);
+                    case LENGTH -> new Quantity(t.number() * LengthResolver.lengthUnitInPixels(u, metrics), Dimension.LENGTH);
+                    default -> null;
+                };
             }
             default:
                 return null;

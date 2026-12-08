@@ -9,7 +9,7 @@ const [mode, P = '1', L = '5', variant = 'base'] = process.argv.slice(2);
 const OUT = process.env.OUT || path.join(__dirname, 'resolve-out');
 fs.mkdirSync(OUT, { recursive: true });
 const CHS = path.join(__dirname, 'chs/chrome-headless-shell/win64-158.0.8127.89/chrome-headless-shell-win64/chrome-headless-shell.exe');
-const extra = mode === 'beginframe' ? [CHS, '--deterministic-mode'] : [];
+const extra = mode.startsWith('beginframe') ? [CHS, '--deterministic-mode'] : [];
 const TIMEOUT_MS = +(process.env.BATCH_TIMEOUT_MS || 600000);
 
 function batch(i) {

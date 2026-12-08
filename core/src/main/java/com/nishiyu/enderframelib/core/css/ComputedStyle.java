@@ -22,7 +22,6 @@ public final class ComputedStyle {
     public static final int CONTAIN_SIZE = 1, CONTAIN_INLINE_SIZE = 2, CONTAIN_LAYOUT = 4, CONTAIN_PAINT = 8, CONTAIN_STYLE = 16;
 
     private final Style style;
-    private volatile Object derivedFacts;
     private volatile Object paint;
     private volatile Map<String, String> customProperties;
 
@@ -69,7 +68,7 @@ public final class ComputedStyle {
         float own = parentFontSize;
         String fontSize = properties != null ? properties.get(CssProperty.FONT_SIZE) : null;
         if (fontSize != null) {
-            own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, 0, 0));
+            own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, 0, 0), false);
         }
         return new ComputedStyle(properties, own, rootFontSize);
     }
@@ -157,9 +156,6 @@ public final class ComputedStyle {
     }
 
     public Map<String, String> asMap() { return Collections.unmodifiableMap(style.toCssMap()); }
-
-    public Object derivedFacts() { return derivedFacts; }
-    public void derivedFacts(Object facts) { this.derivedFacts = facts; }
 
     public <T> T paintMemo(Object key, Function<Object, T> compute) { return paintMemoInternal(key, compute, null); }
     public <T> T paintMemoSelf(Object key, Function<ComputedStyle, T> compute) { return paintMemoInternal(key, null, compute); }

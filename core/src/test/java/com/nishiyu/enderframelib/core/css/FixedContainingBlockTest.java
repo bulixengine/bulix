@@ -12,15 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M8-4 ④: 固定位置の包含ブロックを作る値は {@link StyleFacts#containsFixed} の 1 か所で決める。再現: 個別の変形（{@code translate}・
- * {@code rotate}・{@code scale}）・{@code perspective}・{@code backdrop-filter}・{@code container-type} の箱の中の {@code position: fixed} を
- * 窓に置いていた（CSS Transforms 2 §6・Filter Effects 2 §3・Containment 3 §2）。
+ * {@code rotate}・{@code scale}）・{@code perspective}・{@code backdrop-filter} の箱の中の {@code position: fixed} を窓に置いていた（CSS Transforms 2 §6・Filter Effects 2 §3・Containment 3 §2）。
  */
 class FixedContainingBlockTest {
 
     @Test
     void everyValueThatEstablishesAFixedContainingBlockIsAFact() {
         String[][] yes = {{"transform", "translateX(1px)"}, {"translate", "10px"}, {"rotate", "10deg"}, {"scale", "2"}, {"perspective", "100px"},
-                {"filter", "blur(1px)"}, {"backdrop-filter", "blur(2px)"}, {"contain", "paint"}, {"container-type", "inline-size"},
+                {"filter", "blur(1px)"}, {"backdrop-filter", "blur(2px)"}, {"contain", "paint"},
                 {"will-change", "transform"}};
         for (String[] kv : yes) {
             assertTrue(ComputedStyle.of(Map.of(kv[0], kv[1]), 16f, 16f).facts().containsFixed, kv[0] + ": " + kv[1]);
@@ -28,6 +27,8 @@ class FixedContainingBlockTest {
         for (String p : new String[]{"transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter"}) {
             assertFalse(ComputedStyle.of(Map.of(p, "none"), 16f, 16f).facts().containsFixed, p + ": none");
         }
+        // container-type は layout containment を伴わない（CSS Contain 3 §4.1。WPT no-layout-containment-fixedpos）
+        assertFalse(ComputedStyle.of(Map.of("container-type", "inline-size"), 16f, 16f).facts().containsFixed);
     }
 
     @Test

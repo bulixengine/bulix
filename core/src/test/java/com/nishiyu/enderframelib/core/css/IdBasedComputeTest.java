@@ -36,7 +36,7 @@ class IdBasedComputeTest {
         String fontSize = style.get(CssProperty.FONT_SIZE);
         float own = ctx.parentFontSize();
         if (fontSize != null) {
-            own = ValueComputer.resolveFontSize(fontSize, ctx);
+            own = ValueComputer.resolveFontSize(fontSize, ctx, false);
             style.put(CssProperty.FONT_SIZE, ValueComputer.px(own));
         }
         if ("currentcolor".equalsIgnoreCase(trimmed(style.get(CssProperty.COLOR)))) refInheritedOrInitial(style, CssProperty.COLOR, ctx);
@@ -46,7 +46,7 @@ class IdBasedComputeTest {
 
         String declared = trimmed(style.get(CssProperty.LINE_HEIGHT));
         if (declared == null) declared = trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT));
-        float lineHeight = ValueComputer.lineHeightPx(declared, own, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH());
+        float lineHeight = ValueComputer.lineHeightPx(declared, own, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH(), own * LengthResolver.NORMAL_LINE_HEIGHT_EM);
         Metrics metrics = new Metrics(0, ctx.viewportW(), ctx.viewportH(), own, ctx.rootFontSize(), lineHeight,
                 ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(), GlyphUnits.of(StyleTable.fromMap(style), ctx.parent(), own));
         for (String key : new ArrayList<>(style.keySet())) {

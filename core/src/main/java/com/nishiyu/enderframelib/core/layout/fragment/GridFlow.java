@@ -103,9 +103,9 @@ final class GridFlow implements FormattingEngine {
             rowSizes = sizeRows(grid, fg, innerH, s);
         }
         grid.rowSizes = rowSizes;
-        float[] colOff = subCols ? subColOff : GridTracks.offsets(colSizes, grid.colGap, cw, fg.justifyContent, fg.justifyContentSafe);
+        float[] colOff = subCols ? subColOff : GridTracks.offsets(colSizes, grid.colGap, cw, fg.justifyContent, fg.justifyContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE);
         float[] rowOff = subRows ? GridSubgrid.offsets(rowSizes, grid.rowGap, g.mT + g.bT + g.pT)
-                : GridTracks.offsets(rowSizes, grid.rowGap, innerH, fg.alignContent, fg.alignContentSafe);
+                : GridTracks.offsets(rowSizes, grid.rowGap, innerH, fg.alignContent, fg.alignContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE);
         boolean rtl = st.facts.rtl;
         for (GridItem it : grid.items) align(it, st, colSizes, rowSizes, colOff, rowOff, grid, cw, innerH, rtl, s);
 

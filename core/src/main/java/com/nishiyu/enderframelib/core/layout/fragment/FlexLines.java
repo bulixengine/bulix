@@ -325,7 +325,7 @@ final class FlexLines {
                 for (int i = 0; i < n; i++) lineCross[i] += free / n;
                 free = 0;
             }
-            if (free < -0.01f && fg.alignContentSafe) ac = Alignment.START;
+            if (free < -0.01f && fg.alignContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE) ac = Alignment.START;
             // wrap-reverse は交差軸の始点が下（右）。start / end は書字方向の向きなので、下の裏返しと打ち消すよう入れ替える
             if (wrapReverse) ac = ac == Alignment.START ? Alignment.END : ac == Alignment.END ? Alignment.START : ac;
             float[] d = distribute(ac, free, n, crossGap);
@@ -378,7 +378,7 @@ final class FlexLines {
         if (autos == 0) {
             FlexGridStyle fg = st.flexGrid;
             Alignment jc = fg.justifyContent == null ? Alignment.NORMAL : fg.justifyContent;
-            if (free < -0.01f && fg.justifyContentSafe) jc = Alignment.START;
+            if (free < -0.01f && fg.justifyContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE) jc = Alignment.START;
             float[] d = distribute(flexRelative(jc), free, n, mainGap);
             start = d[0];
             between = d[1];

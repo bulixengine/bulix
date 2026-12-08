@@ -116,7 +116,9 @@ public final class StateFlags {
             }
         }
         ContainerBox box = new ContainerBox(containerWidth, containerHeight, type, names,
-                st.custom != null ? st.custom.asMap() : Map.of());
+                st.custom != null ? st.custom.asMap() : Map.of(),
+                com.nishiyu.enderframelib.core.css.WritingModes.isVertical(
+                        com.nishiyu.enderframelib.core.css.WritingModes.flowOf(st.inherited.writingMode)));
         containerStyle = style;
         containerBoxW = containerWidth;
         containerBoxH = containerHeight;

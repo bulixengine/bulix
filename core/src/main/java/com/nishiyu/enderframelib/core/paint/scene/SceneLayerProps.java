@@ -10,7 +10,7 @@ import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WillChange;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
-import com.nishiyu.enderframelib.core.css.model.CssKeywords;
+import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -75,17 +75,9 @@ final class SceneLayerProps {
         boolean motionStacking = lb != null && lb.motionStacking;
         boolean masked = styleHasMask(style);
         BlendMode blend = BlendMode.of(v.mixBlendMode);
-        boolean stackingByStyle = !isNone(v.transform) || !isNone(v.filter) || !isNone(v.clipPath)
-                || !isNone(v.backdropFilter) || masked || v.isolation == CssKeywords.Isolation.ISOLATE
-                || blend != BlendMode.NORMAL;
-
-        // will-change（M3g-11）: 挙げたプロパティが重ねの文脈を作りうるなら作る（z-index は位置指定の箱か flex・grid の項目でだけ）
-        int willChange = st.facts.willChange;
-        boolean stackingByHint = (willChange & WillChange.STACKING) != 0
-                || ((willChange & WillChange.Z_INDEX) != 0 && (positioned || (parentInFlexOrGrid && !absolute)));
-        boolean createsStacking = (positioned && !zAuto) || fixed || pos == Position.STICKY
-                || (!zAuto && parentInFlexOrGrid && !absolute)
-                || opacity < 1f || motionStacking || stackingByStyle || stackingByHint;
+        // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。M8-4 ④）。描画だけが知るのは、走っている補間と、文字の形で切る
+        // background-clip: text（中身を 1 つの面に描いてから切る）
+        boolean createsStacking = st.facts.createsStackingContext(parentInFlexOrGrid) || motionStacking || masked;
 
         StackingKind kind = isRoot ? StackingKind.ROOT
                 : createsStacking ? StackingKind.STACKING
@@ -99,10 +91,10 @@ final class SceneLayerProps {
         boolean scrollContainer = st.facts.scrollContainer;
         DomValues values = lb != null ? lb.values : DomValues.NONE;
         boolean panZoom = !values.attrs().isEmpty() && "true".equalsIgnoreCase(values.attrs().get("data-pan-zoom"));
-        String[] ov = overflowPair(style);
-        boolean clipsX = panZoom || !"visible".equals(ov[0]);
-        boolean clipsY = panZoom || !"visible".equals(ov[1]);
-        boolean overflowScrollbars = "scroll".equals(ov[0]) || "auto".equals(ov[0]) || "scroll".equals(ov[1]) || "auto".equals(ov[1]);
+        Overflow ox = st.facts.overflowX, oy = st.facts.overflowY; // 軸の組の読み替えは StyleFacts（M8-4 ④）
+        boolean clipsX = panZoom || ox != Overflow.VISIBLE;
+        boolean clipsY = panZoom || oy != Overflow.VISIBLE;
+        boolean overflowScrollbars = ox == Overflow.SCROLL || ox == Overflow.AUTO || oy == Overflow.SCROLL || oy == Overflow.AUTO;
         boolean invisible = st.inherited.visibility != Visibility.VISIBLE;
         boolean wantsScrollbars = !isRootTag && w > 0f && h > 0f && overflowScrollbars && !invisible;
 
@@ -222,18 +214,6 @@ final class SceneLayerProps {
         if (maskMode == null || maskMode.isBlank()) return false;
         List<String> list = CssSyntax.parseCommaList(maskMode);
         return !list.isEmpty() && "luminance".equalsIgnoreCase(list.getFirst().trim());
-    }
-
-    static String[] overflowPair(ComputedStyle style) {
-        String x = style.overflowX().cssName();
-        String y = style.overflowY().cssName();
-        boolean xPlain = "visible".equals(x) || "clip".equals(x);
-        boolean yPlain = "visible".equals(y) || "clip".equals(y);
-        if (xPlain != yPlain) {
-            if (xPlain) x = "visible".equals(x) ? "auto" : "hidden";
-            else y = "visible".equals(y) ? "auto" : "hidden";
-        }
-        return new String[]{x, y};
     }
 
     static boolean isNone(String value) {

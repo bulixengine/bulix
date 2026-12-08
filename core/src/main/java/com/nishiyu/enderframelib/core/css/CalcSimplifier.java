@@ -1,14 +1,13 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 import com.nishiyu.enderframelib.core.css.LengthResolver.Quantity;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -112,156 +111,86 @@ public final class CalcSimplifier {
     }
 
     // ==========================================
-    // 読み取り（コンポーネント値 → 木。1 回だけ）
+    // 読み取り（数式の木 {@link CssMath} → 簡約の木。M8-4 ① で自前の字句の読み手をやめた）
     // ==========================================
 
     private static Calc function(CssSyntax.Function f) {
-        String name = f.name().toLowerCase(Locale.ROOT);
-        List<List<ComponentValue>> args = CssSyntax.split(f.args(), Type.COMMA);
-        switch (name) {
-            case "calc", "-webkit-calc", "-moz-calc" -> {
-                if (args.size() != 1) throw Unsupported.INSTANCE;
-                return sum(args.getFirst());
-            }
-            case "min", "max" -> {
-                List<Calc> items = new ArrayList<>(args.size());
-                for (List<ComponentValue> a : args) items.add(sum(a));
-                if (items.isEmpty()) throw Unsupported.INSTANCE;
-                return new Compare(name, items);
-            }
-            case "clamp" -> {
-                if (args.size() != 3) throw Unsupported.INSTANCE;
-                List<Calc> items = new ArrayList<>(3);
-                for (int i = 0; i < 3; i++) items.add(i != 1 && isNone(args.get(i)) ? null : sum(args.get(i)));
-                return new Compare(name, items);
-            }
-            default -> {
-                // 丸め・剰余・三角関数・累乗など: 引数の値が決まれば数で評価する（割合は割合のまま。基準に依る式は簡約しない）
-                if (!absoluteOnly(f.args())) throw Unsupported.INSTANCE;
-                Quantity q = LengthResolver.evaluateMath(f, Map.of());
-                if (q == null) throw Unsupported.INSTANCE;
-                return switch (q.dimension()) {
-                    case NUMBER -> new Num(q.value(), "");
-                    case PERCENT -> new Num(q.value(), "%");
-                    case LENGTH -> new Num(q.value(), "px");
-                    case ANGLE -> new Num(q.value(), "deg");
-                    case TIME -> new Num(q.value(), "s");
-                    case RESOLUTION -> new Num(q.value(), "dppx");
-                };
-            }
-        }
+        CssMath.Node n = CssMath.parse(f);
+        if (n == null) throw Unsupported.INSTANCE;
+        return of(n);
     }
 
-    /** 引数の単位が絶対の長さ・角度・時間・解像度だけか（相対の単位を仮の基準で数にしない）。 */
-    private static boolean absoluteOnly(List<ComponentValue> values) {
-        for (ComponentValue v : values) {
-            if (v instanceof CssSyntax.Function f) {
-                if (!absoluteOnly(f.args())) return false;
-            } else if (v instanceof CssSyntax.Block b) {
-                if (!absoluteOnly(b.body())) return false;
-            } else if (CssSyntax.tokenOf(v) instanceof Token t && t.is(Type.DIMENSION)) {
-                try {
-                    dimension(1, t.unit().toLowerCase(Locale.ROOT));
-                } catch (Unsupported e) {
-                    return false;
+    private static Calc of(CssMath.Node node) {
+        return switch (node) {
+            case CssMath.Num n -> new Num(n.value(), "");
+            case CssMath.Pct p -> new Num(p.value(), "%");
+            case CssMath.Dim d -> dimension(d);
+            case CssMath.Ident i -> throw Unsupported.INSTANCE;
+            case CssMath.Opaque o -> throw Unsupported.INSTANCE;
+            case CssMath.Negate n -> new Negate(of(n.item()));
+            case CssMath.Invert i -> new Invert(of(i.item()));
+            case CssMath.Sum s -> new Sum(map(s.items()));
+            case CssMath.Product p -> new Product(map(p.items()));
+            case CssMath.Call c -> switch (c.fn()) {
+                case MIN, MAX, CLAMP -> new Compare(c.fn().cssName(), map(c.args()));
+                default -> {
+                    // 丸め・剰余・三角関数・累乗など: 引数の値が決まれば数で評価する（割合は割合のまま。基準に依る式は簡約しない）
+                    if (!absoluteOnly(c)) throw Unsupported.INSTANCE;
+                    Quantity q = CssMath.evaluate(c, PERCENT_AS_IS, Map.of());
+                    if (q == null) throw Unsupported.INSTANCE;
+                    yield switch (q.dimension()) {
+                        case NUMBER -> new Num(q.value(), "");
+                        case PERCENT -> new Num(q.value(), "%");
+                        case LENGTH -> new Num(q.value(), "px");
+                        case ANGLE -> new Num(q.value(), "deg");
+                        case TIME -> new Num(q.value(), "s");
+                        case RESOLUTION -> new Num(q.value(), "dppx");
+                    };
                 }
-            }
-        }
-        return true;
-    }
-
-    private static boolean isNone(List<ComponentValue> arg) {
-        List<ComponentValue> t = CssSyntax.trim(arg);
-        return t.size() == 1 && CssSyntax.tokenOf(t.getFirst()) instanceof Token tok && tok.isIdent("none");
-    }
-
-    /** {@code <calc-sum>}。{@code +} と {@code -} は前後に空白のある区切り。 */
-    private static Calc sum(List<ComponentValue> values) {
-        List<ComponentValue> v = CssSyntax.trim(values);
-        if (v.isEmpty()) throw Unsupported.INSTANCE;
-        int[] cursor = {0};
-        List<Calc> items = new ArrayList<>();
-        items.add(product(v, cursor));
-        while (true) {
-            skipWhitespace(v, cursor);
-            if (cursor[0] >= v.size()) break;
-            Token op = CssSyntax.tokenOf(v.get(cursor[0]));
-            if (op == null || !(op.isDelim('+') || op.isDelim('-')) || !CssSyntax.isWhitespace(v.get(cursor[0] - 1))
-                    || cursor[0] + 1 >= v.size() || !CssSyntax.isWhitespace(v.get(cursor[0] + 1))) {
-                throw Unsupported.INSTANCE;
-            }
-            cursor[0]++;
-            Calc right = product(v, cursor);
-            items.add(op.isDelim('-') ? new Negate(right) : right);
-        }
-        return items.size() == 1 ? items.getFirst() : new Sum(items);
-    }
-
-    private static Calc product(List<ComponentValue> v, int[] cursor) {
-        skipWhitespace(v, cursor);
-        List<Calc> items = new ArrayList<>();
-        items.add(term(v, cursor));
-        while (true) {
-            int save = cursor[0];
-            skipWhitespace(v, cursor);
-            Token op = cursor[0] < v.size() ? CssSyntax.tokenOf(v.get(cursor[0])) : null;
-            if (op == null || !(op.isDelim('*') || op.isDelim('/'))) {
-                cursor[0] = save;
-                break;
-            }
-            cursor[0]++;
-            skipWhitespace(v, cursor);
-            Calc right = term(v, cursor);
-            items.add(op.isDelim('/') ? new Invert(right) : right);
-        }
-        return items.size() == 1 ? items.getFirst() : new Product(items);
-    }
-
-    private static Calc term(List<ComponentValue> v, int[] cursor) {
-        if (cursor[0] >= v.size()) throw Unsupported.INSTANCE;
-        ComponentValue c = v.get(cursor[0]++);
-        if (c instanceof CssSyntax.Block b && b.open() == Type.LEFT_PAREN) return sum(b.body());
-        if (c instanceof CssSyntax.Function f && LengthResolver.isMathFunction(f.name())) return function(f);
-        Token t = CssSyntax.tokenOf(c);
-        if (t == null) throw Unsupported.INSTANCE;
-        return switch (t.type()) {
-            case NUMBER -> new Num(t.number(), "");
-            case PERCENTAGE -> new Num(t.number(), "%");
-            case DIMENSION -> dimension(t.number(), t.unit().toLowerCase(Locale.ROOT));
-            case IDENT -> switch (t.value().toLowerCase(Locale.ROOT)) {
-                case "pi" -> new Num(Math.PI, "");
-                case "e" -> new Num(Math.E, "");
-                case "infinity" -> new Num(Double.POSITIVE_INFINITY, "");
-                case "-infinity" -> new Num(Double.NEGATIVE_INFINITY, "");
-                case "nan" -> new Num(Double.NaN, "");
-                default -> throw Unsupported.INSTANCE;
             };
-            default -> throw Unsupported.INSTANCE;
         };
     }
 
-    /** 単位つきの数を正準の単位へ。相対の単位（算出値の字句に残らないはず）は簡約しない。 */
-    private static Num dimension(double n, String unit) {
-        return switch (unit) {
-            case "deg" -> new Num(n, "deg");
-            case "grad" -> new Num(n * 0.9, "deg");
-            case "rad" -> new Num(Math.toDegrees(n), "deg");
-            case "turn" -> new Num(n * 360.0, "deg");
-            case "s" -> new Num(n, "s");
-            case "ms" -> new Num(n / 1000.0, "s");
-            case "dppx", "x" -> new Num(n, "dppx");
-            case "dpi" -> new Num(n / 96.0, "dppx");
-            case "dpcm" -> new Num(n * 2.54 / 96.0, "dppx");
-            default -> {
-                float perUnit = LengthResolver.absoluteToPixels(1f, unit);
-                if (Float.isNaN(perUnit)) throw Unsupported.INSTANCE;
-                yield new Num(n * perUnit, "px");
-            }
+    /** 割合を割合のまま評価する文脈（基準 NaN）。 */
+    private static final LengthResolver.Metrics PERCENT_AS_IS =
+            new LengthResolver.Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
+
+    /** {@code clamp()} の {@code none}（null）はそのまま。 */
+    private static List<Calc> map(List<CssMath.Node> items) {
+        List<Calc> out = new ArrayList<>(items.size());
+        for (CssMath.Node n : items) out.add(n == null ? null : of(n));
+        return out;
+    }
+
+    /** 木の単位が絶対の長さ・角度・時間・解像度だけか（相対の単位を仮の基準で数にしない）。 */
+    private static boolean absoluteOnly(CssMath.Node node) {
+        return switch (node) {
+            case CssMath.Dim d -> canonicalUnit(d.unit()) != null;
+            case CssMath.Negate n -> absoluteOnly(n.item());
+            case CssMath.Invert i -> absoluteOnly(i.item());
+            case CssMath.Sum s -> s.items().stream().allMatch(CalcSimplifier::absoluteOnly);
+            case CssMath.Product p -> p.items().stream().allMatch(CalcSimplifier::absoluteOnly);
+            case CssMath.Call c -> c.args().stream().allMatch(a -> a == null || absoluteOnly(a));
+            default -> true;
         };
     }
 
-    private static void skipWhitespace(List<ComponentValue> v, int[] cursor) {
-        while (cursor[0] < v.size() && CssSyntax.isWhitespace(v.get(cursor[0]))) cursor[0]++;
+    /** 単位つきの数を正準の単位へ。相対の単位（算出値の字句に残らないはず）・周波数・{@code fr} は簡約しない。 */
+    private static Num dimension(CssMath.Dim d) {
+        String unit = canonicalUnit(d.unit());
+        if (unit == null) throw Unsupported.INSTANCE;
+        return new Num(d.unit().toCanonical(d.value()), unit);
+    }
+
+    private static String canonicalUnit(CssUnits.Unit u) {
+        if (!u.isAbsolute()) return null;
+        return switch (u.category) {
+            case LENGTH -> "px";
+            case ANGLE -> "deg";
+            case TIME -> "s";
+            case RESOLUTION -> "dppx";
+            default -> null;
+        };
     }
 
     // ==========================================

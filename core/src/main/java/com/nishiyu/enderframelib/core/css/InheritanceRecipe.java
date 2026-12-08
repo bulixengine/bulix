@@ -78,9 +78,11 @@ final class InheritanceRecipe {
         if (w == CssWideKeyword.INITIAL) d |= initialDeps(id); // 初期値が親に依る（border-*-color の currentcolor ほか。M5-12）
         if (v.hasVar) d |= OTHER;
         if (v.absolutize) d |= FONT;
+        if (v.writingAxis) d |= OTHER; // vi・vb・cqi・cqb は継承した書字方向で軸が決まる（M8-4 ①）
         if (v.currentColor) d |= COLOR;
         if (id == CssPropertyIndex.FONT_SIZE && w == null && !absoluteFontSize(v)) d |= FONT;
         if (id == CssPropertyIndex.LINE_HEIGHT && v.text.trim().endsWith("%")) d |= FONT;
+        if (id == CssPropertyIndex.FONT_WEIGHT && ValueComputer.isRelativeWeight(v.text)) d |= OTHER; // 親の太さに依る（M8-4 ③）
         if (id == CssPropertyIndex.TEXT_ALIGN && containsWord(v.text, "match-parent")) d |= OTHER;
         return d;
     }
