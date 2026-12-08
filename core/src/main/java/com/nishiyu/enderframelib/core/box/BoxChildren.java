@@ -27,7 +27,7 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
     /** {@code i} 番目のチャンク。 */
     public abstract BoxChunk chunk(int i);
 
-    /** どれかのチャンクがインライン水準の子を含むか（O(チャンク数)）。 */
+    /** どれかのチャンクが番号に依るマーカーの項目を含むか（{@link BoxChunk#hasOrdinalMarkers()}。O(チャンク数)）。 */
     public boolean hasOrdinalMarkers() {
         for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasOrdinalMarkers()) return true;
         return false;

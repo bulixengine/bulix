@@ -353,7 +353,10 @@ DOM・対話状態の変更を**追記するだけ**の列（節・種別・詳�
 
 `BoxNode` は可変の状態を持たない記述で、`equals` を定義しない（同一性がそのまま鍵になる）。主な欄は、DOM の節・レイアウトが読む
 `Style`・カスケードの算出スタイル・種類（`BoxKind`）・文字・DOM の子と 1 対 1 の並び `children`・疑似要素と表の匿名の箱を足した並び
-`flow`・置換要素の入力の写し・描画が読む DOM の値の写し `values`（`DomValues`）・レイアウトの入力の箱 `layout`。
+`flow`・描画が読む DOM の値の写し `values`（`DomValues`）・レイアウトの入力の箱 `layout`。一部の箱だけが持つ入力（置換要素の入力の写し・
+`::marker` の箱と番号・表の `span`・ポップオーバーの属性・`::first-line`・`::backdrop`・覚えたスクロール量）は不変の値 `BoxExtras` 1 つに
+まとめ、どれも持たない大半の箱は共有の `BoxExtras.NONE` を指す（M7-4c）。前回と欄が全て同じ参照なら前回の値を使うので、箱の使い回しの
+判定は `extras == prev.extras` の 1 つで済む。
 
 `BoxChunk` は構築時に中身の事実（インライン水準の子があるか・ブロック水準の子があるか・float・`display: contents`・表の内部の箱・
 全ての子が自分自身をレイアウトの入力とするか）を 1 回だけ求めて持つ。親はこれを $O(\text{チャンクの数})$ の OR で読み、
@@ -884,7 +887,9 @@ class `title` を持つ要素」になる（`.card:hover *` なら子孫の全�
 `color` は描画だけの継承群に入るので、`div.card` で `color` が変わっても**レイアウトに効く継承群 A の参照は `body` から 2 つ目の `p` まで変わらない**。
 後で `color` だけを変えたとき、レイアウトの入力が変わらないことが参照の同一性だけで分かる（§3.4.4）。
 
-`display` と節の種類から箱の種類（`BoxKind`）が決まる。文字の節の中身は、ここで `white-space` に従って空白を畳み、`text-transform` を掛けておく
+`display` と節の種類から箱の種類（`BoxKind`）が決まる。float・位置指定の箱と、箱の親（`display: contents` の祖先を飛ばした親）が
+flex・grid のコンテナである項目は外側の表示型がブロックになる（blockification。項目の印は文脈の符号 `context` に入るので、親の表示型が
+変わった子は前回の箱を使い回さない）。文字の節の中身は、ここで `white-space` に従って空白を畳み、`text-transform` を掛けておく
 （`TextContent`）。レイアウトと描画は DOM の文字列を読み直さない。
 
 ```text

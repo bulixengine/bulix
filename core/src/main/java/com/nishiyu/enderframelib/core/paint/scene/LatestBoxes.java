@@ -51,7 +51,7 @@ final class LatestBoxes {
             for (int c = 0; c < lc; c++) diverged.add(lf.chunk(c));
             for (int i = 0, n = Math.min(lf.size(), pf.size()); i < n; i++) pair(lf.get(i), pf.get(i));
         }
-        if (l.marker != null && p.marker != null) pair(l.marker, p.marker);
+        if (l.marker() != null && p.marker() != null) pair(l.marker(), p.marker());
     }
 
     /** {@code l}（レイアウトの側）の最新の箱。分岐していなければ {@code l}。親のチャンクをたどってあること。 */
@@ -104,7 +104,7 @@ final class LatestBoxes {
             expand(ch);
             for (int i = 0, m = ch.size(); i < m; i++) expandSubtree(ch.get(i));
         }
-        if (l.marker != null) expandSubtree(l.marker);
+        if (l.marker() != null) expandSubtree(l.marker());
     }
 
     void clear() {

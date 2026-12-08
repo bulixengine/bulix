@@ -1,0 +1,63 @@
+package com.nishiyu.enderframelib.core.box;
+
+import com.nishiyu.enderframelib.core.css.Style;
+
+/**
+ * 箱の希少な入力（M7-4c）。置換要素・リスト項目・表のセルと列・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量の
+ * ように、一部の箱だけが持つ欄を 1 つの不変の値に集めたもの。どれも持たない箱（大半の箱）は共有の {@link #NONE} を指すので、箱ごとの欄は
+ * この参照 1 つで済む。
+ *
+ * <p>比べるときは参照（{@code ==}）で比べる。{@link BoxTreeCompiler} は欄が全て前回と同じ参照なら前回の値をそのまま使う（{@link #of}）ので、
+ * 箱の使い回しの判定は {@code extras == prev.extras} の 1 つで済む。{@code equals} は記録の既定（欄ごとの {@code equals}）のままで、
+ * 照合には使わない。</p>
+ *
+ * @param replaced     置換要素・部品なら大きさを決める入力の写し（{@link ReplacedInput}。それ以外は null）
+ * @param marker       リスト項目の {@code ::marker} の箱（{@link MarkerBoxes}。無ければ null）
+ * @param ordinal      マーカーの箱なら組んだ番号（番号に依らなければ {@link MarkerBoxes#NO_ORDINAL}）
+ * @param span         表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（{@link TableBoxes#spanOf}。それ以外は 0）
+ * @param popover      ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（{@link PopoverLink}。それ以外は null）
+ * @param firstLine    ブロックコンテナの {@code ::first-line} のスタイル（無ければ null）
+ * @param backdrop     Top Layer に入れる要素の {@code ::backdrop} のスタイル（描画だけが読む。無ければ null）
+ * @param anchorScroll 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。無ければ null）
+ */
+public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine,
+                        Style backdrop, RememberedScroll anchorScroll) {
+    /** どの希少な入力も持たない箱（全ての箱が共有する）。 */
+    public static final BoxExtras NONE = new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null);
+
+    /** マーカーの箱の番号だけを持つ値（{@link MarkerBoxes}）。番号に依らないなら {@link #NONE}。 */
+    static BoxExtras ordinal(int ordinal) {
+        return ordinal == MarkerBoxes.NO_ORDINAL ? NONE : new BoxExtras(null, null, ordinal, 0, null, null, null, null);
+    }
+
+    /** {@code ::first-line} のスタイルだけを持つ値（直交フローの包む箱。{@link OrthogonalBoxes}）。 */
+    static BoxExtras firstLine(Style firstLine) {
+        return firstLine == null ? NONE : new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, firstLine, null, null);
+    }
+
+    /** 置換要素の入力だけを持つ値（画像のマーカーの使い捨ての {@code img}。{@link MarkerBoxes}）。 */
+    static BoxExtras replaced(ReplacedInput replaced) {
+        return replaced == null ? NONE : new BoxExtras(replaced, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null);
+    }
+
+    /**
+     * 欄から値を作る。全ての欄が {@code prev} と同じ参照（数は同じ値）なら {@code prev}、どれも持たないなら {@link #NONE}（確保しない）。
+     */
+    static BoxExtras of(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine, Style backdrop,
+                        RememberedScroll anchorScroll, BoxExtras prev) {
+        if (prev != null && prev.replaced == replaced && prev.marker == marker && prev.ordinal == ordinal && prev.span == span
+                && prev.popover == popover && prev.firstLine == firstLine && prev.backdrop == backdrop && prev.anchorScroll == anchorScroll) {
+            return prev;
+        }
+        if (replaced == null && marker == null && ordinal == MarkerBoxes.NO_ORDINAL && span == 0 && popover == null && firstLine == null
+                && backdrop == null && anchorScroll == null) {
+            return NONE;
+        }
+        return new BoxExtras(replaced, marker, ordinal, span, popover, firstLine, backdrop, anchorScroll);
+    }
+
+    /** マーカーの箱だけを替えた値（同じなら自分。レイアウトの入力の箱・番号の数え直しが使う）。 */
+    BoxExtras withMarker(BoxNode m) {
+        return m == marker ? this : of(replaced, m, ordinal, span, popover, firstLine, backdrop, anchorScroll, null);
+    }
+}

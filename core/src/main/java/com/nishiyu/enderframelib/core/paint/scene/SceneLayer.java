@@ -411,7 +411,7 @@ public final class SceneLayer {
     }
 
     public Style backdrop() {
-        return box != null ? box.backdrop : null;
+        return box != null ? box.backdrop() : null;
     }
 
     /** {@code empty-cells: hide} により背景・枠線・当たり判定を隠す空の表セルか。 */

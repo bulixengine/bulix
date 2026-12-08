@@ -295,7 +295,7 @@ public final class SceneEmitter {
             Map<BoxNode, SceneInlineBuilder.Draft> textBoxes = new IdentityHashMap<>();
             if (f.lines != null) {
                 SceneInlineBuilder.inlineChildren(b, lb, d, textBoxes, f.width - bL - pL - pR - bR, session);
-                SceneInlineBuilder.lines(d, f.lines, cx, cy, textBoxes, kidsIdx, lb.firstLine != null ? lb : null,
+                SceneInlineBuilder.lines(d, f.lines, cx, cy, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
                         this, session, childFlexGrid, childBlocksFloat);
             }
             if (f.flow != null) {

@@ -104,7 +104,7 @@ final class AnchorPlacement {
         boolean fx = chain.length > 0 && (sp.area != null || AnchorTry.isAnchorFn(sp.left) || AnchorTry.isAnchorFn(sp.right));
         boolean fy = chain.length > 0 && (sp.area != null || AnchorTry.isAnchorFn(sp.top) || AnchorTry.isAnchorFn(sp.bottom));
         float[] used = {0, 0};
-        RememberedScroll mem = c.box.anchorScroll;
+        RememberedScroll mem = c.box.anchorScroll();
         if (mem != null) for (BoxNode b : chain) mem.addTo(b.node, used);
         com.nishiyu.enderframelib.core.dom.node.HtmlNode[] all = new com.nishiyu.enderframelib.core.dom.node.HtmlNode[c.seen.size()];
         int i = 0;
@@ -375,7 +375,7 @@ final class AnchorPlacement {
         float[] r = h.rect();
         if (h.scrollers().length == 0) return r;
         java.util.Collections.addAll(c.seen, h.scrollers());
-        RememberedScroll mem = c.box.anchorScroll;
+        RememberedScroll mem = c.box.anchorScroll();
         if (mem == null) return r;
         float[] off = {0, 0}; // 覚えたスクロール量だけずらす（仕様 §3.3。G8）
         for (BoxNode b : h.scrollers()) mem.addTo(b.node, off);
@@ -387,7 +387,7 @@ final class AnchorPlacement {
         if (c.anchors == null) return null;
         if (name == null) name = positionAnchor;
         if (name != null && !name.isBlank() && !"auto".equalsIgnoreCase(name.trim())) return c.anchors.named(name.trim());
-        String id = c.box.popover != null ? c.box.popover.id() : null;
+        String id = c.box.popover() != null ? c.box.popover().id() : null;
         return id == null ? null : c.anchors.invoker(id);
     }
 

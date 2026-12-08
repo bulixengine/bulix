@@ -91,7 +91,7 @@ final class BlockFlow implements FormattingEngine {
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         float insetL = g.bL + g.pL, insetT = g.bT + g.pT + spill;
         if (legend == null && (text || (kids.hasInline() && !kids.hasBlock() && !kids.hasBlockInInline()))) {
-            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine, flowW, prior, inherited, 0,
+            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior, inherited, 0,
                     childPct, s);
             lines = r.lines().length > 0 ? r.lines() : null;
             a = new Assembled(r.height());
@@ -170,7 +170,7 @@ final class BlockFlow implements FormattingEngine {
         LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
                 Float.NaN, floatsOut, rules);
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて左外に置く（OutsideMarker）
-        PlacedFragment marker = text || node.marker == null ? null : OutsideMarker.place(node, out, cw, prior, s);
+        PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, out, cw, prior, s);
         if (marker == null) return out;
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
                 OutsideMarker.prepend(marker, oof), Float.NaN, floatsOut, rules);

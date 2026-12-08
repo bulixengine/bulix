@@ -106,7 +106,7 @@ class LayoutInputTreeTest {
         ((HtmlElement) v.byId("l2")).setAttribute("style", "color:red");
         v.frame();
         assertSame(l1, v.boxRoot.layout);
-        assertEquals(0xFFFF0000, find(v.boxRoot, v.byId("l2")).marker.computed.inheritedPaint.color);
+        assertEquals(0xFFFF0000, find(v.boxRoot, v.byId("l2")).marker().computed.inheritedPaint.color);
         assertAligned(v);
     }
 
@@ -171,7 +171,7 @@ class LayoutInputTreeTest {
             }
             aligned(pc, lc, z.flow.get(i), path + "/" + i);
         }
-        if (z.outsideMarker() != null) aligned(p.marker, l.marker, z.marker, path + "/marker");
+        if (z.outsideMarker() != null) aligned(p.marker(), l.marker(), z.marker(), path + "/marker");
     }
 
     private static HtmlNode byTag(HtmlNode n, String tag) {

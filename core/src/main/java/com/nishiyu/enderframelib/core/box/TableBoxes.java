@@ -65,12 +65,12 @@ public final class TableBoxes {
 
     /** セルの {@code colspan}（{@link BoxNode#span}）。 */
     public static int colSpan(BoxNode cell) {
-        return Math.max(1, cell.span & 0xFFFF);
+        return Math.max(1, cell.span() & 0xFFFF);
     }
 
     /** セルの {@code rowspan}（0 は行グループの最後まで）。 */
     public static int rowSpan(BoxNode cell) {
-        return cell.span == 0 ? 1 : cell.span >>> 16;
+        return cell.span() == 0 ? 1 : cell.span() >>> 16;
     }
 
     private static int attr(HtmlNode node, String name, boolean zero, int max) {
@@ -179,8 +179,8 @@ public final class TableBoxes {
                 if (sameKind == null) sameKind = p;
             }
             if (sameKind != null) st = st.shareEqualGroups(sameKind.style);
-            return new BoxNode(owner, st, kind, null, BoxChildren.of(run), BoxNode.Pseudo.ANONYMOUS, null, null, null, null,
-                    MarkerBoxes.NO_ORDINAL, sameKind != null ? sameKind.flow : null);
+            return new BoxNode(owner, st, kind, BoxChildren.of(run), BoxNode.Pseudo.ANONYMOUS, BoxExtras.NONE,
+                    sameKind != null ? sameKind.flow : null);
         }
 
         private static String display(BoxKind kind) {
