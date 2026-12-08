@@ -36,6 +36,7 @@ core/css/ColorParser.java#namedColorCount | PROBE | テストが観測する診�
 core/css/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/css/ComputedStyle.java#sameDeclarations | PROBE | テストが 2 つの作り方の算出スタイルが同じ宣言かを比べる
 core/css/StyleSheet.java#activeRuleCount | PROBE | テストが観測する診断・数・中身
+core/css/ValueTypes.java#checkProductions | PROBE | 表の検査: 生成規則が参照する名前が分かるか（M7-5 で登録表の静的初期化から ValueGrammarTest へ移した）
 core/dom/StateFlags.java#isFocused | PROBE | テストが観測する診断・数・中身
 core/dom/StateFlags.java#isHovered | PROBE | テストが観測する診断・数・中身
 core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する診断・数・中身

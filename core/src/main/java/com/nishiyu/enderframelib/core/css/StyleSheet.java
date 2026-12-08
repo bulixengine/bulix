@@ -222,7 +222,7 @@ public class StyleSheet {
 
         private volatile CompiledDeclarations compiled;
 
-        /** 宣言の前処理済みの表（{@link CompiledDeclarations}）。宣言は不変なので、最初の参照で 1 度だけ作る。 */
+        /** 宣言の前処理済みの表（{@link CompiledDeclarations}）。解析した規則は読むときに作ってある。ホストが作った規則は最初の参照で 1 度だけ作る。 */
         CompiledDeclarations compiled() {
             CompiledDeclarations c = compiled;
             if (c == null) compiled = c = CompiledDeclarations.of(properties);
@@ -270,6 +270,12 @@ public class StyleSheet {
 
         public StyleRule(Selector parsed, Map<String, String> declarations) {
             this(declarations.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)), parsed);
+        }
+
+        /** 解析した規則: 確かめて前処理した宣言（{@code declarations} は変えられない表、{@code compiled} はその前処理）を写さずに持つ。 */
+        StyleRule(Selector parsed, Map<String, String> declarations, CompiledDeclarations compiled) {
+            this(declarations, parsed);
+            this.compiled = compiled;
         }
 
         /** 宣言の表を写さずに持つ（{@link #copy()}。{@code declarations} は変えられない表）。 */

@@ -70,14 +70,11 @@ public final class PropertyRegistry {
         for (Property p : PropertyTable.properties()) {
             if (PROPERTIES.put(p.name(), p) != null) throw new IllegalStateException("プロパティの二重登録: " + p.name());
         }
-        // 文法が参照する型・生成規則・プロパティがどれも分かること（宣言の表の書き誤りを初期化で止める）
-        for (Property p : PROPERTIES.values()) {
-            if (p.grammar() != null) checkReferences(p.name(), p.grammar());
-        }
-        ValueTypes.checkProductions();
+        // 文法は最初の照合で読む（ValueGrammar#lazy）。全ての文法が読めて参照が分かることは、起動のたびではなく
+        // ValueGrammarTest#everyDeclaredGrammarParsesAndResolvesItsReferences が確かめる（M7-5。以前は初期化で 301 件を読んで確かめた）
     }
 
-    /** 文法 {@code g}（{@code owner} の）が参照する名前がどれも分かるか。分からなければ例外。 */
+    /** 文法 {@code g}（{@code owner} の）が参照する名前がどれも分かるか。分からなければ例外（表の検査。{@code ValueGrammarTest}）。 */
     static void checkReferences(String owner, ValueGrammar g) {
         g.references(t -> {
             boolean ok = t.property() ? PROPERTIES.containsKey(t.name()) && PROPERTIES.get(t.name()).grammar() != null

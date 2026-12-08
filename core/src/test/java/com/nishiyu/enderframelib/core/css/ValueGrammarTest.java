@@ -116,8 +116,22 @@ class ValueGrammarTest {
     }
 
     @Test
-    void everyDeclaredGrammarResolvesItsReferences() {
-        // 登録表の静的初期化が参照（<'prop'>・型の名前）を確かめる。ここでは全ての文法が組めて、初期値を受け取ることを見る
+    void everyDeclaredGrammarParsesAndResolvesItsReferences() {
+        // 登録表の文法は最初の照合で読む（ValueGrammar#lazy。M7-5）ので、書き誤りと知らない参照（<'prop'>・型の名前）はここで止める。
+        // 以前は登録表の静的初期化が起動のたびに 301 件を読んで確かめていた
+        int checked = 0;
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            if (p.grammar() == null) continue;
+            assertNotNull(p.grammar().root(), p.name());
+            PropertyRegistry.checkReferences(p.name(), p.grammar());
+            checked++;
+        }
+        assertEquals(PropertyRegistry.all().size(), checked, "全てのプロパティが文法を持つ");
+        ValueTypes.checkProductions();
+        assertThrows(IllegalStateException.class,
+                () -> PropertyRegistry.checkReferences("x", ValueGrammar.of("<no-such-type> | <'no-such-property'>")));
+        assertThrows(IllegalArgumentException.class, () -> ValueGrammar.lazy("a | [ b").matches("a"), "書き誤りは最初の照合で止まる");
+        // 全ての文法が組めて、初期値を受け取る
         for (PropertyRegistry.Property p : PropertyRegistry.all()) {
             if (p.grammar() == null || p.initial() == null || p.isShorthand()) continue;
             assertTrue(CompiledDeclarations.accepts(p.name(), p.initial()), p.name() + " の初期値 " + p.initial() + " が文法に合う");
