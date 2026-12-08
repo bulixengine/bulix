@@ -108,6 +108,11 @@ final class StyleGroupGen {
             }
         }
         s.append("\n    };\n\n");
+        // 群のビットの名前（M8-4 ④。以前は Style・InheritanceRecipe が 1・64 などの数を 12 箇所に直書きしていた）
+        for (Group g : Group.values()) {
+            s.append("    /** 群 {@link ").append(g.cls).append("} のビット。 */\n    public static final int GROUP_").append(g.name()).append(" = ")
+             .append(1 << g.ordinal()).append(";\n");
+        }
         s.append("    private static final byte[] GROUP_BITS = initGroupBits();\n");
         s.append("    /** 添字の値を持つ群のビット（").append(bitsDoc()).append("）。添字の無い値は 0。 */\n");
         s.append("    static int groupBit(int id) { return id >= 0 && id < GROUP_BITS.length ? GROUP_BITS[id] : 0; }\n");
@@ -123,7 +128,7 @@ final class StyleGroupGen {
         s.append("        int id = ComputedStyle.idOf(name);\n");
         s.append("        return switch (groupBit(id)) {\n");
         for (Group g : groups.keySet()) {
-            s.append("            case ").append(1 << g.ordinal()).append(" -> s.").append(g.styleField).append(".cssText(id);\n");
+            s.append("            case GROUP_").append(g.name()).append(" -> s.").append(g.styleField).append(".cssText(id);\n");
         }
         s.append("            default -> s.custom != null ? s.custom.get(name) : null;\n        };\n    }\n\n");
         s.append("    /** 色の値 {@code id} の CSSOM の形（色でない添字は null。M7-6）。 */\n");
@@ -346,7 +351,7 @@ final class StyleGroupGen {
             case LENGTH -> "Long.hashCode(" + f.name + ")";
             case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ")";
             case COLOR, FONT_WEIGHT -> f.name;
-            case ENUM -> "System.identityHashCode(" + f.name + ")";
+            case ENUM -> "(" + f.name + " == null ? 0 : " + f.name + ".ordinal() + 1)";
             case TEXT, VALUE -> "java.util.Objects.hashCode(" + f.name + ")";
         };
     }
@@ -493,7 +498,7 @@ final class StyleGroupGen {
                             this.fontStyleSpec = new com.nishiyu.enderframelib.core.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,
                                     this.fontStyle != com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.NORMAL,
                                     CssLength.resolve(this.letterSpacing, this.exprs, 0, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
-                                    !com.nishiyu.enderframelib.core.kernel.style.KeywordMatch.is(this.fontKerning, "none"));
+                                    this.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.NONE);
                     """);
         }
         s.append("    }\n\n");
@@ -537,7 +542,14 @@ final class StyleGroupGen {
         if (group == Group.INHERITED) terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
         s.append("    @Override\n    public int hashCode() {\n        int h = ").append(fields.size()).append(";\n");
-        for (Field f : fields) s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
+        // equals() と同じ欄を全て混ぜる（M8-4 ④。以前は exprs・lineHeightKind・*Safe・rootFontSizePx の 4 欄を落としていた）
+        if (hasLength) s.append("        h = h * 31 + exprs.hashCode();\n");
+        for (Field f : fields) {
+            s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
+            if (f.kind == Kind.LINE_HEIGHT) s.append("        h = h * 31 + lineHeightKind;\n");
+            if (safeAlignment(f)) s.append("        h = h * 31 + (").append(f.name).append("Safe ? 1 : 0);\n");
+        }
+        if (group == Group.INHERITED) s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
         if (!colorFields(fields).isEmpty()) {
             s.append("        h = h * 31 + java.util.Arrays.hashCode(colorSpaces);\n");
             s.append("        h = (h * 31 + declaredColors) * 31 + currentColors * 7 + keywordColors;\n");

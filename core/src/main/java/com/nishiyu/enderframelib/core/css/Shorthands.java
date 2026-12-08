@@ -35,6 +35,16 @@ final class Shorthands {
 
     private Shorthands() {}
 
+    /** 展開するショートハンドの数。 */
+    static int count() {
+        return ORDER_IDS.length;
+    }
+
+    /** 展開するショートハンド {@code id} の、展開の順の位置。 */
+    static int position(int id) {
+        return POSITION[id];
+    }
+
     /** 展開するショートハンド（{@link PropertyRegistry#expansionOrder} にある）か。 */
     static boolean expands(int id) {
         return id >= 0 && POSITION[id] >= 0;
@@ -86,13 +96,39 @@ final class Shorthands {
         // 文法を宣言したショートハンドは、文法と自身の展開器（flex の単位の無い 0 の読み方など、文法だけでは決まらない規則）の 1 段だけで
         // 決める。検証のために入れ子を展開しない（border 1 件で約 13 KB の確保だった）
         PropertyRegistry.Property p = PropertyRegistry.get(ComputedStyle.CssPropertyId.name(id));
-        if (p.grammar() != null) return p.grammar().matches(value) && (p.expander() == null || !p.expander().apply(value.trim()).isEmpty());
+        if (p.grammar() != null) return p.grammar().matches(value) && (p.expander() == null || partsAccepted(p.expander().apply(value.trim())));
         return validated(id, value) != null; // 確かめるだけで、ロングハンドの値は組まない
     }
 
     /**
+     * 展開器が分けた直下の値 {@code parts} が、どれもそのプロパティ（ロングハンドは文法と受理の関数、入れ子のショートハンドは文法）の値か
+     * （M8-4 ②: 展開した後の確かめ。展開器が文法と食い違って、語を別のロングハンドへ入れた値を通さない）。空なら偽。
+     */
+    static boolean partsAccepted(Map<String, String> parts) {
+        if (parts.isEmpty()) return false;
+        String lastName = null, lastValue = null;
+        for (Map.Entry<String, String> e : parts.entrySet()) {
+            String v = e.getValue();
+            if (v == null) continue;
+            int sub = ComputedStyle.idOf(e.getKey());
+            if (expands(sub)) {
+                PropertyRegistry.Property inner = PropertyRegistry.get(e.getKey());
+                // border は 4 辺へ同じ値を配る: 同じ文法の同じ値は 1 度だけ照合する
+                if (v.equals(lastValue) && inner.grammar() != null && inner.grammar().toString().equals(PropertyRegistry.get(lastName).grammar().toString())) continue;
+                if (CssWideKeyword.of(v) == null && inner.grammar() != null && !inner.grammar().matches(v)) return false;
+                lastName = e.getKey();
+                lastValue = v;
+            } else if (!CompiledDeclarations.acceptsLonghand(sub, v)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * ショートハンドの宣言を確かめて、入れ子をたどって展開した表（名前 → 字句）を返す。解けなければ null。文法を宣言したショートハンドは
-     * その文法で、文法の無いショートハンドは展開したロングハンドの値をロングハンドの文法で確かめる（M7-2a。文法の代わり）。
+     * その文法で確かめ、展開した直下の値もロングハンドの文法で確かめる（M8-4 ②）。文法の無いショートハンドは展開したロングハンドの値を
+     * 全てロングハンドの文法で確かめる（M7-2a。文法の代わり）。
      */
     private static Map<String, String> validated(int id, String value) {
         String name = ComputedStyle.CssPropertyId.name(id);
@@ -102,7 +138,7 @@ final class Shorthands {
         Map<String, String> scratch = new LinkedHashMap<>();
         scratch.put(name, value);
         if (!expandInto(scratch, POSITION[id], true)) return null;
-        if (shorthand.grammar() == null && !wide) {
+        if (!wide) {
             for (Map.Entry<String, String> e : scratch.entrySet()) {
                 int sub = ComputedStyle.idOf(e.getKey());
                 if (!expands(sub) && !CompiledDeclarations.acceptsLonghand(sub, e.getValue())) return null;
@@ -127,7 +163,9 @@ final class Shorthands {
                 for (String l : longhands) scratch.putIfAbsent(l, keyword);
                 continue;
             }
-            Map<String, String> parts = p.expander().apply(value.trim());
+            // 置き換えた後の値（保留の展開）も、文法と展開した直下の値で確かめる（M8-4 ②。以前は展開器だけで、文法に合わない値を通した）
+            Map<String, String> parts = !strict && p.grammar() != null && !p.grammar().matches(value) ? Map.of() : p.expander().apply(value.trim());
+            if (!strict && !parts.isEmpty() && !partsAccepted(parts)) parts = Map.of();
             if (parts.isEmpty()) {
                 if (strict && i == from) return false;
                 for (String l : longhands) scratch.putIfAbsent(l, "unset");
@@ -146,50 +184,66 @@ final class Shorthands {
         return true;
     }
 
-    /** 保留したショートハンドのうち {@code longhand} を含む最後に書いたものの順（{@link #expandPending}）。 */
-    private static int orderOf(String longhand, int[] orders) {
-        int at = 0;
-        for (int i = 0; i < orders.length; i++) {
-            if (orders[i] > at && PropertyRegistry.subproperties(ComputedStyle.CssPropertyId.name(ORDER_IDS[i])).contains(longhand)) at = orders[i];
+    /**
+     * 要素の表に残った、{@code var()} を置き換えた後のショートハンドを展開する。後に書いたショートハンドから順に展開し、まだ値の無い
+     * ロングハンドだけを書く（後に書いたロングハンドは表に先に入っているので残る。重なるショートハンドは後に書いた方が勝つ。M8-4 ②。
+     * 以前は展開の表の固定の順で、先に書いた {@code border-top} が後に書いた {@code border-width} に勝った）。展開したショートハンドは
+     * 表から外す。
+     */
+    static void expandPending(StyleTable t, DeclarationMemo memo) {
+        if (!t.pendingShorthand) return;
+        t.pendingShorthand = false;
+        int[] seq = t.pendingOrder;
+        if (seq == null) return;
+        // 書いた順の新しい方から（順の値は表ごとに異なる。並べ替えの入れ物は作らず、前より小さい最大を探す）
+        for (int last = Integer.MAX_VALUE; ; ) {
+            int pos = -1;
+            for (int i = 0; i < ORDER_IDS.length; i++) {
+                if (seq[i] > 0 && seq[i] < last && (pos < 0 || seq[i] > seq[pos]) && t.value(ORDER_IDS[i]) != null) pos = i;
+            }
+            if (pos < 0) break;
+            last = seq[pos];
+            int id = ORDER_IDS[pos];
+            SpecifiedValue v = t.value(id);
+            int order = t.logical != null ? t.orderOf(id) : 0;
+            t.remove(id);
+            // 置き換えた後の字句ごとの展開は文書の記憶から引く（文法の照合と展開した値の確かめを要素ごとに繰り返さない）
+            Expansion e = memo != null ? memo.substitutedExpansion(id, v.text) : expandSubstituted(id, v.text, null);
+            for (int k = 0; k < e.ids().length; k++) {
+                int sub = e.ids()[k];
+                if (sub >= 0) {
+                    if (t.value(sub) != null) continue;
+                    if (t.logical != null) t.replace(sub, e.values()[k], order);
+                    else t.put(sub, e.values()[k]);
+                } else if (t.custom(e.names()[k]) == null) {
+                    t.putExtra(e.names()[k], e.values()[k].text);
+                }
+            }
         }
-        return at;
+        t.pendingOrder = null;
     }
 
     /**
-     * 要素の表に残った、{@code var()} を置き換えた後のショートハンドを展開する（後に書いたロングハンドは表に先に入っているので残る）。
-     * 展開したショートハンドは表から外す。
+     * {@code var()} を置き換えた後のショートハンド {@code id} の値 {@code text} の展開（{@link #expandPending}）。解けない値は
+     * ロングハンドを全て {@code unset} にする（宣言の棄却ではなく、算出の時に無効な値）。ショートハンドの段は含まない。
      */
-    static void expandPending(StyleTable t) {
-        if (!t.pendingShorthand) return;
-        t.pendingShorthand = false;
-        Map<String, String> scratch = null;
-        // 論理の宣言があれば、展開したロングハンドはショートハンドを書いた順のまま（論理と物理の後勝ちを保つ。M7-3a）
-        int[] orders = null;
-        for (int i = 0; i < ORDER_IDS.length; i++) {
-            int id = ORDER_IDS[i];
-            SpecifiedValue v = t.value(id);
-            if (v == null) continue;
-            if (scratch == null) scratch = new LinkedHashMap<>();
-            scratch.put(ComputedStyle.CssPropertyId.name(id), v.text);
-            if (t.logical != null) {
-                if (orders == null) orders = new int[ORDER_IDS.length];
-                orders[i] = t.orderOf(id);
-            }
-            t.remove(id);
+    static Expansion expandSubstituted(int id, String text, DeclarationMemo memo) {
+        Map<String, String> scratch = new LinkedHashMap<>();
+        scratch.put(ComputedStyle.CssPropertyId.name(id), text);
+        expandInto(scratch, POSITION[id], false);
+        int n = 0;
+        for (String name : scratch.keySet()) if (!expands(ComputedStyle.idOf(name))) n++;
+        int[] ids = new int[n];
+        String[] names = new String[n];
+        SpecifiedValue[] values = new SpecifiedValue[n];
+        int k = 0;
+        for (Map.Entry<String, String> en : scratch.entrySet()) {
+            int sub = ComputedStyle.idOf(en.getKey());
+            if (expands(sub)) continue;
+            ids[k] = sub;
+            names[k] = en.getKey();
+            values[k++] = memo != null ? memo.value(sub, en.getValue()) : SpecifiedValue.of(sub, en.getValue());
         }
-        if (scratch == null) return;
-        expandInto(scratch, 0, false);
-        for (Map.Entry<String, String> e : scratch.entrySet()) {
-            int id = ComputedStyle.idOf(e.getKey());
-            if (expands(id)) continue;
-            if (id >= 0) {
-                if (t.value(id) != null) continue;
-                SpecifiedValue v = SpecifiedValue.of(id, e.getValue());
-                if (orders != null) t.replace(id, v, orderOf(e.getKey(), orders));
-                else t.put(id, v);
-            } else if (t.custom(e.getKey()) == null) {
-                t.putExtra(e.getKey(), e.getValue());
-            }
-        }
+        return new Expansion(ids, names, values);
     }
 }

@@ -420,8 +420,7 @@ public final class SceneLayer {
     /** 同じく、層自身の断片を {@code ownRuns} から読む（層の命令を作っている間。{@code OpList#runsOf}）。 */
     public boolean isEmptyCellHidden(DrawOps ownRuns) {
         if (display == null || display.inner() != Display.Inner.TABLE_CELL || collapsedBorders != null) return false;
-        String ec = style != null ? style.typed().inheritedPaint.emptyCells : null;
-        if (ec == null || !"hide".equalsIgnoreCase(ec.trim())) return false;
+        if (style == null || style.typed().inheritedPaint.emptyCells != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.EmptyCells.HIDE) return false;
         return hasNoCellContent(this, ownRuns);
     }
 

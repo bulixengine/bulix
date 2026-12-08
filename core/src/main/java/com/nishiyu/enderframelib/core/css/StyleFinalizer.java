@@ -41,7 +41,7 @@ final class StyleFinalizer {
         }
         if (style.logical != null) deps |= InheritanceRecipe.OTHER; // 写す先は writing-mode・direction（継承する値）で決まる
         substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
-        Shorthands.expandPending(style);
+        Shorthands.expandPending(style, sheet != null ? sheet.declarationMemo : null);
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,

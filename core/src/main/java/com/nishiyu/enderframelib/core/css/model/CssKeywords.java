@@ -38,11 +38,12 @@ public final class CssKeywords {
     };
 
     /**
-     * 定数名の CSS の書き方: 小文字にして {@code _} を {@code -} にする。{@code FIRST_BASELINE}・{@code LAST_BASELINE} は 2 語の値
-     * {@code first baseline}・{@code last baseline}（CSS Box Alignment 3 §9.3。生成器 {@code EnumSources} も同じ規則）。
+     * 定数名の CSS の書き方: 小文字にして {@code __} を空白、{@code _} を {@code -} にする（{@code COLUMN__DENSE} は {@code column dense}）。
+     * {@code FIRST_BASELINE}・{@code LAST_BASELINE} も 2 語の値 {@code first baseline}・{@code last baseline}（CSS Box Alignment 3 §9.3。
+     * 生成器 {@code EnumSources} も同じ規則）。
      */
     public static String cssText(String constant) {
-        String css = constant.toLowerCase(Locale.ROOT).replace('_', '-');
+        String css = constant.toLowerCase(Locale.ROOT).replace("__", " ").replace('_', '-');
         return css.equals("first-baseline") || css.equals("last-baseline") ? css.replace('-', ' ') : css;
     }
 
@@ -90,8 +91,6 @@ public final class CssKeywords {
         return prev != '-';
     }
 
-    private static final java.util.regex.Pattern SEPARATORS = java.util.regex.Pattern.compile("[-\\s]+");
-
     private static <E extends Enum<E> & Keyword> E parseNormalized(Class<E> type, String value) {
         String text = value.trim().toLowerCase(Locale.ROOT);
         // 揃えの safe / unsafe は位置の扱いの違いで、レイアウトは区別しない（safe center は center）
@@ -99,11 +98,15 @@ public final class CssKeywords {
         else if (text.startsWith("unsafe ")) text = text.substring(7).trim();
         // flow-start / flow-end は流れの向きの始めと終わり（揃えの軸では start / end と同じ。CSS Box Alignment 3 §4.2）
         if (text.equals("flow-start") || text.equals("flow-end")) text = text.substring(5);
-        String name = SEPARATORS.matcher(text.toUpperCase(Locale.ROOT)).replaceAll("_");
-        for (E constant : type.getEnumConstants()) {
-            if (constant.name().equals(name)) return constant;
+        text = PropertyKeywords.canonical(type, String.join(" ", text.split("\\s+")));
+        java.util.Map<String, Enum<?>> names = BY_CSS_NAME.get(type);
+        Enum<?> hit = names.get(text);
+        int space = text.indexOf(' ');
+        if (hit == null && space > 0 && text.indexOf(' ', space + 1) < 0) {
+            // 2 語は順不同（justify-items: right legacy は legacy right、object-fit: scale-down cover は cover scale-down）
+            hit = names.get(PropertyKeywords.canonical(type, text.substring(space + 1) + " " + text.substring(0, space)));
         }
-        return null;
+        return (E) hit;
     }
 
     /** {@code float}。 */
@@ -143,7 +146,19 @@ public final class CssKeywords {
      */
     public enum Alignment implements Keyword {
         NORMAL, AUTO, STRETCH, CENTER, START, END, FLEX_START, FLEX_END, SELF_START, SELF_END, LEFT, RIGHT,
-        BASELINE, FIRST_BASELINE, LAST_BASELINE, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, LEGACY
+        BASELINE, FIRST_BASELINE, LAST_BASELINE, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, LEGACY,
+        /** {@code justify-items: legacy left} など（§6.3。子の {@code justify-self: auto} はこの位置に揃い、子へ継ぐ）。 */
+        LEGACY__LEFT, LEGACY__RIGHT, LEGACY__CENTER;
+
+        /** {@code legacy} の付いた位置は位置そのもの（{@code legacy left} は {@code left}）。それ以外はそのまま。 */
+        public Alignment positional() {
+            return switch (this) {
+                case LEGACY__LEFT -> LEFT;
+                case LEGACY__RIGHT -> RIGHT;
+                case LEGACY__CENTER -> CENTER;
+                default -> this;
+            };
+        }
     }
 
 

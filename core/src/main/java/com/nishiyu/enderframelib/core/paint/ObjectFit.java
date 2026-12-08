@@ -22,6 +22,7 @@ public final class ObjectFit {
             case COVER -> new float[]{imgW * cover, imgH * cover};
             case NONE -> new float[]{imgW, imgH};
             case SCALE_DOWN -> contain < 1f ? new float[]{imgW * contain, imgH * contain} : new float[]{imgW, imgH};
+            case COVER_SCALE_DOWN -> cover < 1f ? new float[]{imgW * cover, imgH * cover} : new float[]{imgW, imgH};
             case FILL -> new float[]{boxW, boxH};
         };
     }

@@ -34,17 +34,17 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         TextAlign physical = specified.physical(rtl);
         Mode mode = mode(container.inherited.textJustify);
         boolean justify = specified == TextAlign.JUSTIFY && mode != Mode.NONE;
-        String l = container.inherited.textAlignLast == null ? "auto" : container.inherited.textAlignLast.trim().toLowerCase(Locale.ROOT);
+        com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextAlignLast l = container.inherited.textAlignLast;
         TextAlign last;
         boolean justifyLast;
-        if (l.equals("auto")) {
+        if (l == null || l == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextAlignLast.AUTO) {
             last = physical;
             justifyLast = false;
-        } else if (l.equals("justify")) {
+        } else if (l == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextAlignLast.JUSTIFY) {
             last = TextAlign.START.physical(rtl);
             justifyLast = mode != Mode.NONE;
         } else {
-            TextAlign k = CssKeywords.parse(TextAlign.class, l);
+            TextAlign k = CssKeywords.parse(TextAlign.class, l.cssName());
             last = k == null ? physical : k.physical(rtl);
             justifyLast = false;
         }
@@ -52,17 +52,15 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
     }
 
     static boolean rtl(Style st) {
-        String d = st.inherited.direction;
-        return d != null && "rtl".equalsIgnoreCase(d.trim());
+        return st.inherited.direction == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Direction.RTL;
     }
 
-    private static Mode mode(String v) {
-        String m = v == null ? "auto" : v.trim().toLowerCase(Locale.ROOT);
-        return switch (m) {
-            case "none" -> Mode.NONE;
-            case "inter-word" -> Mode.INTER_WORD;
-            case "inter-character", "distribute" -> Mode.INTER_CHARACTER;
-            default -> Mode.AUTO;
+    private static Mode mode(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextJustify v) {
+        return switch (v == null ? com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextJustify.AUTO : v) {
+            case NONE -> Mode.NONE;
+            case INTER_WORD -> Mode.INTER_WORD;
+            case INTER_CHARACTER -> Mode.INTER_CHARACTER;
+            case AUTO, RUBY -> Mode.AUTO;
         };
     }
 

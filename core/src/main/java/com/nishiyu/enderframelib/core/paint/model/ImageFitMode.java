@@ -1,8 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
 
-import java.util.Locale;
-
 /**
  * 画像およびメディア要素のフィットモード（object-fit）。
  */
@@ -11,16 +9,19 @@ public enum ImageFitMode {
     CONTAIN,
     COVER,
     SCALE_DOWN,
-    NONE;
+    NONE,
+    /** {@code cover scale-down}: {@code cover} と {@code none} の小さい方（CSS Images 4 §5.5）。 */
+    COVER_SCALE_DOWN;
 
-    public static ImageFitMode fromString(String str) {
-        if (str == null) return FILL;
-        return switch (str.toLowerCase(Locale.ROOT)) {
-            case "contain" -> CONTAIN;
-            case "cover" -> COVER;
-            case "scale-down" -> SCALE_DOWN;
-            case "none" -> NONE;
-            default -> FILL;
+    /** {@code object-fit} の算出の値から（{@code null} は {@code fill}）。 */
+    public static ImageFitMode of(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ObjectFit fit) {
+        return switch (fit == null ? com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ObjectFit.FILL : fit) {
+            case FILL -> FILL;
+            case NONE -> NONE;
+            case CONTAIN -> CONTAIN;
+            case COVER -> COVER;
+            case SCALE_DOWN -> SCALE_DOWN;
+            case COVER__SCALE_DOWN -> COVER_SCALE_DOWN;
         };
     }
 }

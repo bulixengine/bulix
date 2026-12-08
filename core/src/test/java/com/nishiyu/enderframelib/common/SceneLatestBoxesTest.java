@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 描画だけが変わったフレームで、シーンがレイアウトの入力の箱から最新の箱を引く対応（M3d-2。{@code LatestBoxes}）。
  *
  * <p>対応は組む所でだけたどる（窓の外の行の部分木はたどらない）ので、組む層が部分木の深い所の箱を指す形で、最新の値を読み落とさないことを
- * 外から見た出力で確かめる: 継承する色を変えるたびに、スクロールの窓を掛けた面と窓を外した面（リストに恒等の {@code translate}）の
+ * 外から見た出力で確かめる: 継承する色を変えるたびに、スクロールの窓を掛けた面と窓を外した面（リストに補間の宣言。色では動かない {@code opacity} の {@code transition}。恒等の
+ * {@code translate} は位置指定の子孫の包含ブロックを作るので使わない。M8-4 ④）の
  * 画素が、その色とスクロール量で最初から開いた面（前回の箱もシーンも無いので対応を使わない、独立の面）と一致すること。深い所を指す形は、窓の外の行の中から包含ブロック（初期包含ブロック）の
  * 流れの外へ上げた位置指定の子孫（窓の中に描く）・インラインの中の {@code inline-block}・{@code display: contents} の子の子・
  * リストのマーカー・行の中の入れ子のリスト。どれも {@code currentcolor} で描くので、古い箱を読めば色が違う。</p>
@@ -31,7 +32,7 @@ class SceneLatestBoxesTest {
         sb.append("<style>body{margin:8px;font-size:13px} ul{list-style:none;padding:0;margin:0} li{padding:3px;border-bottom:1px solid currentcolor}"
                 + " .ib{display:inline-block;border:2px solid currentcolor;padding:1px}"
                 + " .far{position:absolute;left:250px;top:30px;width:40px;height:14px;background:currentcolor}")
-                .append(full ? " #list{translate:0px 0px}" : "").append("</style>")
+                .append(full ? " #list{transition:opacity 1s}" : "").append("</style>")
                 .append("<div id=\"scroller\" style=\"height:400px;overflow-y:auto;color:").append(color).append("\"><ul id=\"list\">");
         for (int i = 1; i <= ROWS; i++) {
             sb.append("<li id=\"item-").append(i).append("\">");

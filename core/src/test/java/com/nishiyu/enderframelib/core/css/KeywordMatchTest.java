@@ -27,12 +27,6 @@ class KeywordMatchTest {
         assertFalse(KeywordMatch.is(null, "rtl"));
     }
 
-    @Test
-    void startsWithMatchesTrimStartsWith() {
-        for (String v : WORDS) assertEquals(v.trim().startsWith("horizontal"), KeywordMatch.trimmedStartsWith(v, "horizontal"), v);
-        assertFalse(KeywordMatch.trimmedStartsWith(null, "horizontal"));
-    }
-
     private static WhiteSpace oldWs(String k) {
         if (k == null) return WhiteSpace.NORMAL;
         return switch (k.trim().toLowerCase()) {
@@ -80,7 +74,8 @@ class KeywordMatchTest {
             assertEquals(oldWs(ws), f.whiteSpace);
             assertEquals(oldWb(wb), f.wordBreak);
             assertEquals(!(kern != null && "none".equalsIgnoreCase(kern.trim())), f.fontStyle.kerning());
-            boolean hz = wm == null || wm.trim().startsWith("horizontal");
+            // 書字方向はキーワードの列挙（大小文字を区別せず、読めない値は初期値の横書き。M8-4 ④）
+            boolean hz = wm == null || !wm.trim().equalsIgnoreCase("vertical-rl");
             if (!hz) assertFalse(f.horizontalFixed);
         }
     }

@@ -235,9 +235,9 @@ class StyleFactsTest {
         }
         for (CssKeywords.Alignment a : CssKeywords.Alignment.values()) {
             String hyphenated = a.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
-            // first baseline・last baseline だけは 2 語の値（CSS Box Alignment 3 §9.3。M7-2a）
-            assertEquals(a == CssKeywords.Alignment.FIRST_BASELINE || a == CssKeywords.Alignment.LAST_BASELINE
-                    ? hyphenated.replace('-', ' ') : hyphenated, a.cssName());
+            // first baseline・last baseline（CSS Box Alignment 3 §9.3。M7-2a）と legacy left など（§6.3。M8-4 ②）は 2 語の値
+            assertEquals(a == CssKeywords.Alignment.FIRST_BASELINE || a == CssKeywords.Alignment.LAST_BASELINE || a.name().startsWith("LEGACY__")
+                    ? hyphenated.replace("--", " ").replace('-', ' ') : hyphenated, a.cssName());
             assertEquals(a, CssKeywords.parse(CssKeywords.Alignment.class, a.cssName()), "書き方から読み戻せる");
         }
     }
@@ -288,6 +288,9 @@ class StyleFactsTest {
         return switch (v) {
             case NORMAL, AUTO, LEGACY -> "stretch";
             case FIRST_BASELINE, LAST_BASELINE -> "baseline";
+            case LEGACY__LEFT -> "left"; // legacy の付いた位置は位置そのもの（M8-4 ②）
+            case LEGACY__RIGHT -> "right";
+            case LEGACY__CENTER -> "center";
             default -> v.cssName();
         };
     }

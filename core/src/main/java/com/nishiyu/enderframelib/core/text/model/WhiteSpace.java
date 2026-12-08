@@ -4,11 +4,13 @@ import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
 
 /** 空白の扱い。CSS の {@code white-space} に対応する。 */
 public enum WhiteSpace {
-    NORMAL, NOWRAP, PRE, PRE_WRAP, PRE_LINE, BREAK_SPACES;
+    NORMAL, NOWRAP, PRE, PRE_WRAP, PRE_LINE, BREAK_SPACES,
+    /** {@code white-space: preserve-breaks nowrap}（空白は畳み、改行は残し、折り返さない）。 */
+    PRESERVE_BREAKS_NOWRAP;
 
     /** 連続した空白を 1 つに畳むか。 */
     public boolean collapses() {
-        return this == NORMAL || this == NOWRAP || this == PRE_LINE;
+        return this == NORMAL || this == NOWRAP || this == PRE_LINE || this == PRESERVE_BREAKS_NOWRAP;
     }
 
     /** 行の折り返しをするか。 */
@@ -26,7 +28,7 @@ public enum WhiteSpace {
 
     /** 原文の改行を行分割として残すか。 */
     public boolean preservesNewlines() {
-        return this == PRE || this == PRE_WRAP || this == PRE_LINE || this == BREAK_SPACES;
+        return this == PRE || this == PRE_WRAP || this == PRE_LINE || this == BREAK_SPACES || this == PRESERVE_BREAKS_NOWRAP;
     }
 
     public static WhiteSpace of(String keyword) {

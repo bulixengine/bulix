@@ -185,9 +185,8 @@ final class GridPlacement {
      * （{@code grid-template-areas} を含む）。
      */
     static int[] place(List<GridItem> items, GridTracks.Template cols, GridTracks.Template rows, int explicitCols, int explicitRows,
-                       String autoFlow) {
-        String flow = autoFlow == null ? "row" : autoFlow.trim().toLowerCase(java.util.Locale.ROOT);
-        boolean columnFlow = flow.contains("column"), dense = flow.contains("dense");
+                       com.nishiyu.enderframelib.core.css.model.PropertyKeywords.GridAutoFlow autoFlow) {
+        boolean columnFlow = autoFlow != null && autoFlow.column(), dense = autoFlow != null && autoFlow.dense();
         for (GridItem it : items) {
             Placement p = Placement.of(it.box.style);
             int[] c = resolveAxis(p.colStart(), p.colEnd(), cols, explicitCols);

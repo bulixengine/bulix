@@ -43,6 +43,12 @@ public final class StyleTable {
     int groupMask;
     /** {@code var()} を含み、置き換えた後に展開するショートハンドが表にあるか（{@link Shorthands#expandPending}）。 */
     boolean pendingShorthand;
+    /**
+     * 保留したショートハンドを書いた順（{@link Shorthands#position} ごとの通し番号。保留が無ければ確保しない）。重なるショートハンド
+     * （{@code border-width} と {@code border-top}）は後に書いた方が勝つ（M8-4 ②。以前は展開の表の固定の順だった）。
+     */
+    int[] pendingOrder;
+    private int pendingSeq;
     /** 添字の値に CSS 全域キーワード（{@code inherit} など）を書いたことがあるか（消しても戻さない。偽なら算出は見回らない）。 */
     boolean mayHaveWideKeyword;
     /**
@@ -72,6 +78,8 @@ public final class StyleTable {
         t.groupMask = groupMask;
         t.viewportCount = viewportCount;
         t.pendingShorthand = pendingShorthand;
+        t.pendingOrder = pendingOrder != null ? pendingOrder.clone() : null;
+        t.pendingSeq = pendingSeq;
         t.mayHaveWideKeyword = mayHaveWideKeyword;
         t.inheritDeps = inheritDeps;
         if (logical != null) {
@@ -175,7 +183,11 @@ public final class StyleTable {
         if (value.viewport) viewportCount++;
         groupMask |= StyleProperties.groupBit(id);
         if (value.wide != null) mayHaveWideKeyword = true;
-        if (value.hasVar && Shorthands.expands(id)) pendingShorthand = true;
+        if (value.hasVar && Shorthands.expands(id)) {
+            pendingShorthand = true;
+            if (pendingOrder == null) pendingOrder = new int[Shorthands.count()];
+            pendingOrder[Shorthands.position(id)] = ++pendingSeq;
+        }
     }
 
     /** 添字で、字句 {@code text} を型付きにして書く（null は削除）。 */
@@ -370,6 +382,8 @@ public final class StyleTable {
         size = 0;
         groupMask = 0;
         pendingShorthand = false;
+        pendingOrder = null;
+        pendingSeq = 0;
         mayHaveWideKeyword = false;
         inheritDeps = 0;
     }

@@ -327,7 +327,6 @@ css/css-masking/clip-path/reference-mutated.html
 css/css-masking/mask-image/backdrop-filter-mask-image-multi-layer-after-load.tentative.html
 css/css-masking/mask-image/mask-image-after-backdrop-filter-removal.html
 css/css-masking/mask-image/mask-image-url-local-mask-mutated.html
-css/css-multicol/multicol-on-broken-image-alt-text.html
 css/css-multicol/multicol-span-all-restyle-002.html
 css/css-multicol/remove-inline-with-block-beside-spanners.html
 css/css-overflow/incremental-scroll-002.html
@@ -381,7 +380,6 @@ css/css-position/sticky/position-sticky-hyperlink.html
 css/css-position/sticky/position-sticky-overflow-clip-container.html
 css/css-position/sticky/position-sticky-stacking-context.html
 css/css-position/sticky/position-sticky-table-td-top.html
-css/css-pseudo/active-selection-041.html
 css/css-pseudo/active-selection-051.html
 css/css-pseudo/active-selection-052.html
 css/css-pseudo/active-selection-053.html

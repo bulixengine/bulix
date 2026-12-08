@@ -29,6 +29,7 @@ core/diag/StageProfiler.java#STATS | DIAGNOSTIC | 計測用。要素ごとの St
 core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/paint/AlphaMask.java#CACHE | LOCKED | アクセスするメソッドが synchronized
+core/paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
 core/paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/model/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）

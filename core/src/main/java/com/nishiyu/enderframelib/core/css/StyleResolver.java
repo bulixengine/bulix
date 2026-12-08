@@ -231,8 +231,12 @@ public class StyleResolver {
         }
         // @scope の規則は、詳細度が同じなら根からの近さで並べ直す（要素ごとに決まる。M7-3b）
         if (scoped) ScopeProximity.order(matched, count, node, lookup);
+        // 表現の属性（HTML §15.3。作者の規則の前の詳細度 0 の宣言。M8-4 ⑤）は要素だけ
+        String hintsText = pseudo == null ? PresentationalHints.text(node) : null;
+        CompiledDeclarations hints = PresentationalHints.of(hintsText, sheet != null ? sheet.declarationMemo : null);
+        if (hints != null) trackOrigins |= hints.mentionsRevert;
         return new MatchedRules(matched, count, inlineNormal, inlineImportant,
-                inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, trackOrigins, overlaid);
+                inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, hints, hintsText, trackOrigins, overlaid);
     }
 
     /**
@@ -248,9 +252,14 @@ public class StyleResolver {
         CascadeState state = new CascadeState(result, uaValues, userValues, parent);
         boolean inlineNormalDone = false;
         boolean inlineImportantDone = false;
+        boolean hintsDone = m.hints == null;
         for (int i = 0; i < m.count; i++) {
             StyleRule rule = m.rules[i];
             boolean important = rule.specificity.important();
+            if (!hintsDone && (important || rule.specificity.origin() == CascadeOrigin.AUTHOR)) { // 作者の規則より前（CSS Cascade 5 §6.2）
+                state.applyHints(m.hints);
+                hintsDone = true;
+            }
             if (important && !inlineNormalDone) {
                 state.applyInline(m.inlineNormal);
                 inlineNormalDone = true;
@@ -261,6 +270,7 @@ public class StyleResolver {
             }
             state.apply(rule);
         }
+        if (!hintsDone) state.applyHints(m.hints);
         if (!inlineNormalDone) state.applyInline(m.inlineNormal);
         if (!inlineImportantDone) state.applyInline(m.inlineImportant);
 
@@ -270,14 +280,20 @@ public class StyleResolver {
 
     public static boolean isNativeRange(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, true); }
     public static boolean isNativeToggle(HtmlNode node, Style style) { return isNativeControl(node, style != null ? style.rare.appearance : null, false); }
-    static boolean isNativeRange(HtmlNode node, String appearance) { return isNativeControl(node, appearance, true); }
-    static boolean isNativeToggle(HtmlNode node, String appearance) { return isNativeControl(node, appearance, false); }
+    /** 作業表の宣言の字句 {@code appearance} で（算出の前。{@code CascadeState}）。 */
+    static boolean isNativeRange(HtmlNode node, String appearance) { return isNativeControl(node, appearanceOf(appearance), true); }
+    static boolean isNativeToggle(HtmlNode node, String appearance) { return isNativeControl(node, appearanceOf(appearance), false); }
 
-    private static boolean isNativeControl(HtmlNode node, String appearance, boolean range) {
+    private static com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance appearanceOf(String text) {
+        return com.nishiyu.enderframelib.core.css.model.CssKeywords.parse(
+                com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.class, text);
+    }
+
+    private static boolean isNativeControl(HtmlNode node, com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance appearance, boolean range) {
         if (!com.nishiyu.enderframelib.core.dom.node.ElementTraits.isInputTag(node.tag)) return false;
         String type = node.getAttributeOr("type", "").trim().toLowerCase(java.util.Locale.ROOT);
         boolean match = range ? type.equals("range") : (type.equals("checkbox") || type.equals("radio"));
-        return match && appearance != null && !"none".equalsIgnoreCase(appearance.trim());
+        return match && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
     }
 
     /**

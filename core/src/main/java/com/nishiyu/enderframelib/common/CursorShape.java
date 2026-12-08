@@ -29,7 +29,7 @@ public enum CursorShape {
         CursorShape declared = st != null ? parse(st.inheritedPaint.cursor) : null;
         if (declared != null) return declared;
         if (hit.run() != null && hit.text() != null && !hit.text().isBlank()) {
-            return st != null && "none".equals(st.visual.userSelect) ? DEFAULT : TEXT;
+            return st != null && st.visual.userSelect == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.UserSelect.NONE ? DEFAULT : TEXT;
         }
         return editable(layer) ? TEXT : DEFAULT;
     }

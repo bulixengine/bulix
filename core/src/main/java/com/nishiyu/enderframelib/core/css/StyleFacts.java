@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
@@ -157,8 +158,13 @@ public final class StyleFacts {
         displayNone = b.display != null && b.display.isNone();
         this.usesViewportUnits = usesViewportUnits;
         willChange = WillChange.bits(r.willChange);
-        containsFixed = isSet(s.visual.transform) || isSet(s.visual.filter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0
-                || (willChange & WillChange.CONTAINS_FIXED) != 0;
+        // 固定位置の包含ブロックを作る値（CSS Transforms 2 §6〔transform・translate・rotate・scale・perspective〕・Filter Effects 1 §5
+        // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint。container-type の size は layout を伴う〕。M8-4 ④で
+        // 個別の変形・backdrop-filter・perspective・container-type を足した）
+        VisualStyle v = s.visual;
+        containsFixed = isSet(v.transform) || isSet(v.translate) || isSet(v.rotate) || isSet(v.scale) || isSet(r.perspective)
+                || isSet(v.filter) || isSet(v.backdropFilter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0
+                || r.containerType != CssKeywords.ContainerType.NORMAL || (willChange & WillChange.CONTAINS_FIXED) != 0;
         containsAbsolute = (willChange & WillChange.CONTAINS_ABSOLUTE) != 0;
         declaresMotion = declaresMotion(s.visual);
 
@@ -196,7 +202,7 @@ public final class StyleFacts {
         alignSelfAuto = fg.alignSelf == CssKeywords.Alignment.AUTO;
         alignSelf = flexAlignment(fg.alignSelf);
 
-        boolean horizontalWriting = in.writingMode == null || KeywordMatch.trimmedStartsWith(in.writingMode, "horizontal");
+        boolean horizontalWriting = in.writingMode == null || in.writingMode == PropertyKeywords.WritingMode.HORIZONTAL_TB;
         BoxGeomStyle bx = b;
         boolean edgePercent = hasPercent(bx.minWidth, bx.exprs) || hasPercent(bx.maxWidth, bx.exprs)
                 || hasPercent(bx.marginLeft, bx.exprs) || hasPercent(bx.marginRight, bx.exprs)
@@ -218,10 +224,11 @@ public final class StyleFacts {
         blockPercentFree = noBlockPercent(h, b.exprs) && noBlockPercent(b.minHeight, b.exprs) && noBlockPercent(b.maxHeight, b.exprs)
                 && noBlockPercent(b.top, b.exprs) && noBlockPercent(b.bottom, b.exprs) && noBlockPercent(basis, fg.exprs)
                 && noBlockPercent(fg.rowGap, fg.exprs) && noBlockText(fg.gridTemplateRows) && noBlockText(fg.gridAutoRows);
-        rtl = KeywordMatch.is(in.direction, "rtl");
+        rtl = in.direction == PropertyKeywords.Direction.RTL;
         bfcByStyle = floating || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0 || scrollContainer;
-        whiteSpace = WhiteSpace.of(in.whiteSpace);
-        wordBreak = WordBreak.of(in.wordBreak);
+        whiteSpace = whiteSpace(in.whiteSpace);
+        wordBreak = in.wordBreak == PropertyKeywords.WordBreak.BREAK_ALL ? WordBreak.BREAK_ALL
+                : in.wordBreak == PropertyKeywords.WordBreak.KEEP_ALL ? WordBreak.KEEP_ALL : WordBreak.NORMAL;
         overflowWrapBreaks = in.overflowWrap != CssKeywords.OverflowWrap.NORMAL;
         ellipsis = b.textOverflow == CssKeywords.TextOverflow.ELLIPSIS;
         fontStyle = in.fontStyleSpec;
@@ -261,7 +268,20 @@ public final class StyleFacts {
         return switch (v) {
             case NORMAL, AUTO, LEGACY -> CssKeywords.Alignment.STRETCH;
             case FIRST_BASELINE, LAST_BASELINE -> CssKeywords.Alignment.BASELINE;
-            default -> v;
+            default -> v.positional();
+        };
+    }
+
+    /** {@code white-space} の算出の値から、空白の扱い（{@code break-spaces nowrap} は {@code pre} と同じ扱い）。 */
+    static WhiteSpace whiteSpace(PropertyKeywords.WhiteSpace v) {
+        return switch (v == null ? PropertyKeywords.WhiteSpace.NORMAL : v) {
+            case NORMAL -> WhiteSpace.NORMAL;
+            case NOWRAP -> WhiteSpace.NOWRAP;
+            case PRE, BREAK_SPACES__NOWRAP -> WhiteSpace.PRE;
+            case PRE_WRAP -> WhiteSpace.PRE_WRAP;
+            case PRE_LINE -> WhiteSpace.PRE_LINE;
+            case BREAK_SPACES -> WhiteSpace.BREAK_SPACES;
+            case PRESERVE_BREAKS__NOWRAP -> WhiteSpace.PRESERVE_BREAKS_NOWRAP;
         };
     }
 

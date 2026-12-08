@@ -409,6 +409,7 @@ final class GridFlow implements FormattingEngine {
     static Alignment selfAlignment(Style item, Style container, boolean inline, int wm) {
         Alignment v = inline ? item.flexGrid.justifySelf : item.flexGrid.alignSelf;
         if (v == null || v == Alignment.AUTO) v = inline ? container.flexGrid.justifyItems : container.flexGrid.alignItems;
+        if (v != null) v = v.positional();
         if (v == null || v == Alignment.NORMAL || v == Alignment.LEGACY || v == Alignment.AUTO) {
             boolean sized = !CssLength.isAutoOrUndeclared(inline ? LogicalBox.width(item, wm) : LogicalBox.height(item, wm));
             return sized ? Alignment.START : Alignment.STRETCH;
@@ -420,6 +421,7 @@ final class GridFlow implements FormattingEngine {
     private static float selfFactor(Style item, Style container, boolean inline, boolean rtl) {
         Alignment a = inline ? item.flexGrid.justifySelf : item.flexGrid.alignSelf;
         if (a == null || a == Alignment.AUTO) a = inline ? container.flexGrid.justifyItems : container.flexGrid.alignItems;
+        if (a != null) a = a.positional();
         float f = switch (a == null ? Alignment.NORMAL : a) {
             case CENTER -> 0.5f;
             case END, SELF_END, FLEX_END, LAST_BASELINE -> 1;

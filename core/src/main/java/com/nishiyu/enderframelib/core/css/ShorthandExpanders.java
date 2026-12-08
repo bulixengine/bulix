@@ -25,21 +25,6 @@ final class ShorthandExpanders {
 
     private static final String[] SIDES = {"top", "right", "bottom", "left"};
 
-    private static final Set<String> BORDER_STYLES = Set.of(
-            "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset");
-    private static final Set<String> BORDER_WIDTH_KEYWORDS = Set.of("thin", "medium", "thick");
-    private static final Set<String> FLEX_DIRECTIONS = Set.of("row", "row-reverse", "column", "column-reverse");
-    private static final Set<String> FLEX_WRAPS = Set.of("nowrap", "wrap", "wrap-reverse");
-    private static final Set<String> FONT_STYLES = Set.of("italic", "oblique");
-    private static final Set<String> FONT_VARIANTS = Set.of("small-caps");
-    private static final Set<String> FONT_WEIGHTS = Set.of("bold", "bolder", "lighter");
-    private static final Set<String> FONT_STRETCHES = Set.of(
-            "ultra-condensed", "extra-condensed", "condensed", "semi-condensed",
-            "semi-expanded", "expanded", "extra-expanded", "ultra-expanded");
-    private static final Set<String> FONT_SIZE_KEYWORDS = Set.of(
-            "xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large",
-            "smaller", "larger");
-    private static final Set<String> LIST_POSITIONS = Set.of("inside", "outside");
 
 
     private ShorthandExpanders() {}
@@ -88,46 +73,48 @@ final class ShorthandExpanders {
     }
 
     /**
-     * {@code flex: none | [<grow> <shrink>? || <basis>]}。grow と shrink は続けて書き、basis はその前後に置ける。
-     *
-     * 何が壊れていたか: この展開が無かったため {@code flex: 1} が
-     * {@code flex-grow} の読み手（{@code FlexLayoutEngine}）に
-     * 一切届かず、ua.css の {@code th, td { flex: 1 }} が no-op で表の列幅が決まらなかった。
-     * その後も知らない語を basis に入れていた（全域キーワードの経路を通らない {@code flex: initial} が
-     * {@code 1 1 initial}、{@code flex: foo} が {@code 1 1 foo}）。
+     * {@code flex: none | [<grow> <shrink>? || <basis>]}（CSS Flexbox 1 §7.1.1）。grow と shrink は続けて書き、basis はその前後に置ける。
+     * 単位の無い 0 は、前に flex の係数が 2 つ無ければ係数（{@code flex: 0 0 1} は無効）。語が係数か basis かは {@code flex-grow}・
+     * {@code flex-basis} の文法で決める（{@code calc(1)} は係数、{@code fit-content(10px)}・{@code stretch} は basis。M8-4 ②）。
      */
     static Map<String, String> flex(String value) {
-        String v = value.trim().toLowerCase();
+        List<List<ComponentValue>> words = ShorthandWords.words(value);
         String grow = null, shrink = null, basis = null;
-        switch (v) {
-            case "none" -> { grow = "0"; shrink = "0"; basis = "auto"; }
-            case "auto" -> { grow = "1"; shrink = "1"; basis = "auto"; }
-            case "initial" -> { grow = "0"; shrink = "1"; basis = "auto"; }
-            default -> {
-                List<String> parts = splitTopLevelTokens(v);
-                if (parts.isEmpty() || parts.size() > 3) return Map.of();
-                boolean previousWasGrow = false;
-                for (String part : parts) {
-                    boolean number = isUnitlessNumber(part);
-                    if (number && grow == null) {
-                        grow = part;
-                        previousWasGrow = true;
-                        continue;
-                    }
-                    if (number && shrink == null && previousWasGrow) {
-                        shrink = part;
-                    } else if (basis == null && (isFlexBasis(part) || (number && Float.parseFloat(part) == 0f))) {
-                        basis = part;
-                    } else {
-                        return Map.of();
-                    }
-                    previousWasGrow = false;
+        if (words.size() == 1 && ShorthandWords.isIdent(words.getFirst(), "none")) {
+            grow = "0";
+            shrink = "0";
+            basis = "auto";
+        } else if (words.size() == 1 && ShorthandWords.isIdent(words.getFirst(), "initial")) { // 全域キーワードの経路を通らない展開
+            grow = "0";
+            shrink = "1";
+            basis = "auto";
+        } else if (words.size() == 1 && ShorthandWords.isIdent(words.getFirst(), "auto")) {
+            grow = "1";
+            shrink = "1";
+            basis = "auto";
+        } else {
+            if (words.isEmpty() || words.size() > 3) return Map.of();
+            boolean previousWasGrow = false;
+            for (List<ComponentValue> w : words) {
+                boolean factor = ShorthandWords.fits("flex-grow", w);
+                if (factor && grow == null) {
+                    grow = ShorthandWords.text(w);
+                    previousWasGrow = true;
+                    continue;
                 }
-                // 単一の数値 (flex: 1) は 1 1 0%、単一の長さ (flex: 30px) は 1 1 30px
-                if (grow == null) grow = "1";
-                if (shrink == null) shrink = "1";
-                if (basis == null) basis = "0%";
+                if (factor && previousWasGrow && shrink == null) {
+                    shrink = ShorthandWords.text(w);
+                } else if (basis == null && ShorthandWords.fits("flex-basis", w) && (!factor || grow != null && shrink != null)) {
+                    basis = ShorthandWords.text(w);
+                } else {
+                    return Map.of();
+                }
+                previousWasGrow = false;
             }
+            // 単一の数値 (flex: 1) は 1 1 0%、単一の長さ (flex: 30px) は 1 1 30px
+            if (grow == null) grow = "1";
+            if (shrink == null) shrink = "1";
+            if (basis == null) basis = "0%";
         }
         Map<String, String> out = new LinkedHashMap<>();
         out.put("flex-grow", grow);
@@ -136,12 +123,7 @@ final class ShorthandExpanders {
         return out;
     }
 
-    private static final Set<String> FLEX_BASIS_KEYWORDS = Set.of(
-            "auto", "content", "min-content", "max-content", "fit-content");
 
-    private static boolean isFlexBasis(String part) {
-        return FLEX_BASIS_KEYWORDS.contains(part) || isLengthLike(part);
-    }
 
     /** 長さか数式（{@code 10px} / {@code 50%} / {@code calc(...)}）。単位の無い数値は含まない。 */
     private static boolean isLengthLike(String part) {
@@ -191,14 +173,9 @@ final class ShorthandExpanders {
         };
     }
 
+    /** {@code flex-flow: <'flex-direction'> || <'flex-wrap'>}。 */
     static Map<String, String> flexFlow(String value) {
-        Map<String, String> out = new LinkedHashMap<>();
-        for (String part : splitTopLevelTokens(value.toLowerCase())) {
-            if (FLEX_DIRECTIONS.contains(part)) out.put("flex-direction", part);
-            else if (FLEX_WRAPS.contains(part)) out.put("flex-wrap", part);
-            else return Map.of();
-        }
-        return out;
+        return anyOrder(value, "flex-direction", "flex-wrap");
     }
 
     /**
@@ -215,11 +192,15 @@ final class ShorthandExpanders {
         return out;
     }
 
-    /** {@code border} は 4 辺のショートハンドに同じ値を配る（辺のショートハンドがさらに分ける）。 */
+    /**
+     * {@code border} は 4 辺のショートハンドに同じ値を配り（辺のショートハンドがさらに分ける）、{@code border-image} を初期値に戻す
+     * （CSS Backgrounds 3 §4.4。M8-4 ②）。
+     */
     static Map<String, String> border(String value) {
         Map<String, String> out = new LinkedHashMap<>();
-        if (borderParts(value, "border-x").isEmpty()) return out;
+        if (borderParts(value, "border-top").isEmpty()) return out;
         for (String side : SIDES) out.put("border-" + side, value);
+        out.put("border-image", "none");
         return out;
     }
 
@@ -265,7 +246,16 @@ final class ShorthandExpanders {
         int sizeSlot = -1;
         for (String token : splitTopLevelTokens(left)) {
             if (token.startsWith("[")) {
-                parts.add(token);
+                // 続いた名前の並び（行の後ろの名前と次の行の前の名前）は 1 つの <line-names> に合わせる（CSS Grid 1 §7.4）
+                int last = parts.size() - 1;
+                if (last >= 0 && parts.get(last).startsWith("[")) {
+                    String merged = (parts.get(last).substring(1, parts.get(last).length() - 1).trim() + " "
+                            + token.substring(1, token.length() - 1).trim()).trim();
+                    parts.set(last, "[" + merged + "]");
+                } else {
+                    parts.add(token);
+                }
+                sizeSlot = -1; // 大きさは領域の文字列の直後だけ
             } else if (token.startsWith("\"") || token.startsWith("'")) {
                 areas.add(token);
                 sizeSlot = parts.size();
@@ -358,169 +348,60 @@ final class ShorthandExpanders {
         return borderParts(value, "column-rule");
     }
 
-    /** {@code columns: <column-width> || <column-count>}。書かれなかった方は {@code auto}。 */
+    /** {@code columns: <column-width> || <column-count>}。書かれなかった方は {@code auto}（{@code auto} はどちらにも入る）。 */
     static Map<String, String> columns(String value) {
-        Map<String, String> out = new LinkedHashMap<>();
-        List<String> parts = splitTopLevelTokens(value);
-        if (parts.isEmpty() || parts.size() > 2) return out;
-        int autos = 0;
-        for (String part : parts) {
-            String lower = part.toLowerCase();
-            if (lower.equals("auto")) {
-                autos++;
-            } else if (lower.matches("[0-9]+")) {
-                if (out.containsKey("column-count")) return Map.of();
-                out.put("column-count", lower);
-            } else {
-                if (out.containsKey("column-width")) return Map.of();
-                out.put("column-width", part);
-            }
-        }
-        // auto は、数・幅のうち書かれなかった方に入る
-        if (parts.size() - autos > 2) return Map.of();
-        out.putIfAbsent("column-count", "auto");
+        Map<String, String> out = anyOrder(value, "column-width", "column-count");
+        if (out.isEmpty()) return out;
         out.putIfAbsent("column-width", "auto");
+        out.putIfAbsent("column-count", "auto");
         return out;
     }
 
     /**
-     * 幅・線種・色を順不同で読み分ける。
-     *
-     * 何が壊れていたか: 以前は先頭を幅、3 つ以上あるときだけ末尾を色としていたため、
-     * {@code border: solid 1px red} の幅が "solid" に、{@code border: 1px red} の色が
-     * 無しになっていた。
+     * 順不同（{@code ||}）の 1 語ずつの成分 {@code longhands} を、語ごとにロングハンドの文法で読み分ける（M8-4 ②。以前は成分ごとに
+     * キーワードの集合を写して持っていた）。書かれなかった成分は表に入れない。読めなければ空。
      */
-    private static Map<String, String> borderParts(String value, String prefix) {
+    static Map<String, String> anyOrder(String value, String... longhands) {
+        List<List<ComponentValue>> words = ShorthandWords.words(value);
+        if (words.isEmpty() || words.size() > longhands.length) return Map.of();
+        int[] max = new int[longhands.length];
+        java.util.Arrays.fill(max, 1);
+        int[][] at = ShorthandWords.assign(words, longhands, max);
+        if (at == null) return Map.of();
         Map<String, String> out = new LinkedHashMap<>();
-        List<String> parts = splitTopLevelTokens(value);
-        if (parts.isEmpty() || parts.size() > 3) return out;
-        for (String part : parts) {
-            String lower = part.toLowerCase();
-            // outline-style だけは auto（UA のフォーカスリング）を取る
-            if (BORDER_STYLES.contains(lower) || ("auto".equals(lower) && "outline".equals(prefix))) {
-                if (out.containsKey(prefix + "-style")) return Map.of();
-                out.put(prefix + "-style", lower);
-            } else if (BORDER_WIDTH_KEYWORDS.contains(lower) || startsNumeric(lower)
-                    || lower.startsWith("calc(") || lower.startsWith("min(") || lower.startsWith("max(")
-                    || lower.startsWith("clamp(")) {
-                if (out.containsKey(prefix + "-width")) return Map.of();
-                out.put(prefix + "-width", part);
-            } else {
-                if (out.containsKey(prefix + "-color")) return Map.of();
-                out.put(prefix + "-color", part);
-            }
+        for (int i = 0; i < longhands.length; i++) {
+            if (at[i] != null) out.put(longhands[i], ShorthandWords.text(words, at[i][0], at[i][1]));
         }
         return out;
     }
 
-    private static final Set<String> BG_REPEATS = Set.of("repeat-x", "repeat-y", "repeat", "space", "round", "no-repeat");
-    private static final Set<String> BG_ATTACHMENTS = Set.of("scroll", "fixed", "local");
-    private static final Set<String> BG_BOXES = Set.of("border-box", "padding-box", "content-box", "text");
-    private static final Set<String> BG_POSITION_KEYWORDS = Set.of("left", "center", "right", "top", "bottom");
-    private static final Set<String> BG_SIZE_KEYWORDS = Set.of("auto", "cover", "contain");
+    /** 幅・線種・色（{@code <line-width> || <line-style> || <color>}）を、{@code prefix-width} などの文法で順不同に読み分ける。 */
+    private static Map<String, String> borderParts(String value, String prefix) {
+        return anyOrder(value, prefix + "-width", prefix + "-style", prefix + "-color");
+    }
+
 
     /**
      * {@code background: [<bg-layer>,]* <final-bg-layer>}（CSS Backgrounds 3 §3.10）。
      * 各ロングハンドはレイヤーごとの値をカンマで並べたリストになり、書かれなかった値は初期値に戻る。
      * 色は最後のレイヤーにだけ書ける。箱のキーワードが 1 つなら origin と clip の両方、2 つなら順に origin・clip。
-     *
-     * 何が壊れていたか: 以前はショートハンドを展開せず、描画が文字列全体を色として読んでいたため、
-     * {@code background: url(a.png) red} は色も画像も出ず、{@code linear-gradient} は最初と最後の
-     * 色だけを拾っていた。
+     * 語がどの成分かは各ロングハンドの文法で決める（{@link LayerShorthands}。M8-4 ②）。
      */
     static Map<String, String> background(String value) {
-        List<String> layers = CssParser.CssTokenizer.splitTopLevel(value, ',');
-        List<String> images = new ArrayList<>(), positions = new ArrayList<>(), sizes = new ArrayList<>(),
-                repeats = new ArrayList<>(), attachments = new ArrayList<>(), origins = new ArrayList<>(),
-                clips = new ArrayList<>();
-        String color = "transparent";
-        for (int li = 0; li < layers.size(); li++) {
-            boolean last = li == layers.size() - 1;
-            List<String> tokens = splitTopLevelTokens(spaceOutSlash(layers.get(li).trim()));
-            if (tokens.isEmpty()) return Map.of();
-            String image = null, attachment = null, layerColor = null;
-            List<String> position = new ArrayList<>(), size = new ArrayList<>(), repeat = new ArrayList<>(),
-                    boxes = new ArrayList<>();
-            for (int i = 0; i < tokens.size(); i++) {
-                String t = tokens.get(i);
-                String lower = t.toLowerCase();
-                if ("/".equals(t)) {
-                    if (position.isEmpty() || !size.isEmpty()) return Map.of();
-                    while (i + 1 < tokens.size() && isBackgroundSize(tokens.get(i + 1)) && size.size() < 2) {
-                        size.add(tokens.get(++i));
-                    }
-                    if (size.isEmpty()) return Map.of();
-                } else if ("none".equals(lower) || lower.startsWith("url(") || lower.contains("gradient(")) {
-                    if (image != null) return Map.of();
-                    image = t;
-                } else if (BG_REPEATS.contains(lower)) {
-                    if (repeat.size() >= 2) return Map.of();
-                    repeat.add(lower);
-                } else if (BG_ATTACHMENTS.contains(lower)) {
-                    if (attachment != null) return Map.of();
-                    attachment = lower;
-                } else if (BG_BOXES.contains(lower)) {
-                    if (boxes.size() >= 2) return Map.of();
-                    boxes.add(lower);
-                } else if (BG_POSITION_KEYWORDS.contains(lower) || startsNumeric(lower)
-                        || lower.startsWith("calc(")) {
-                    if (position.size() >= 4) return Map.of();
-                    position.add(t);
-                } else if (last && layerColor == null) {
-                    layerColor = t;
-                } else {
-                    return Map.of();
-                }
-            }
-            images.add(image != null ? image : "none");
-            positions.add(position.isEmpty() ? "0% 0%" : String.join(" ", position));
-            sizes.add(size.isEmpty() ? "auto" : String.join(" ", size));
-            repeats.add(repeat.isEmpty() ? "repeat" : String.join(" ", repeat));
-            attachments.add(attachment != null ? attachment : "scroll");
-            // text・border-area は clip だけの値で、origin は初期値のまま（CSS Backgrounds 4 §2.12）
-            origins.add(boxes.isEmpty() || boxes.get(0).equals("text") || boxes.get(0).equals("border-area") ? "padding-box" : boxes.get(0));
-            clips.add(boxes.isEmpty() ? "border-box" : boxes.get(boxes.size() - 1));
-            if (layerColor != null) color = layerColor;
-        }
-        Map<String, String> out = new LinkedHashMap<>();
-        out.put("background-color", color);
-        out.put("background-image", String.join(", ", images));
-        out.put("background-position", String.join(", ", positions));
-        out.put("background-size", String.join(", ", sizes));
-        out.put("background-repeat", String.join(", ", repeats));
-        out.put("background-attachment", String.join(", ", attachments));
-        out.put("background-origin", String.join(", ", origins));
-        out.put("background-clip", String.join(", ", clips));
-        return out;
+        return LayerShorthands.BACKGROUND.expand(value);
     }
 
     /**
-     * {@code mask: <mask-layer>#}（画像・位置 / 大きさ・繰り返し・箱）。背景のレイヤーと同じ書き方なので
-     * {@link #background} で読み、{@code mask-*} の名前に付け替える。背景との違いは箱の既定（{@code mask-origin} / {@code mask-clip} は
-     * どちらも {@code border-box}）だけ。{@code mask-mode} と {@code mask-composite} はこのショートハンドでは読まない（ロングハンドで書く）。
+     * {@code mask: <mask-layer>#}（CSS Masking 1 §7.1）: 画像・位置 / 大きさ・繰り返し・箱 2 つ（2 つ目は {@code no-clip} も）・合成・
+     * 読み方。箱の既定はどちらも {@code border-box}。
      */
     static Map<String, String> mask(String value) {
-        Map<String, String> bg = background(value);
-        if (bg.isEmpty()) return bg;
-        List<String> origins = new ArrayList<>(List.of(bg.get("background-origin").split(", ")));
-        List<String> clips = List.of(bg.get("background-clip").split(", "));
-        // 箱のキーワードが無いレイヤーは、背景の既定（origin = padding-box・clip = border-box）の組になっている。mask の既定は両方 border-box
-        for (int i = 0; i < origins.size(); i++) {
-            if ("padding-box".equals(origins.get(i)) && "border-box".equals(clips.get(i % clips.size()))) origins.set(i, "border-box");
-        }
-        Map<String, String> out = new LinkedHashMap<>();
-        out.put("mask-image", bg.get("background-image"));
-        out.put("mask-position", bg.get("background-position"));
-        out.put("mask-size", bg.get("background-size"));
-        out.put("mask-repeat", bg.get("background-repeat"));
-        out.put("mask-origin", String.join(", ", origins));
-        out.put("mask-clip", bg.get("background-clip"));
-        return out;
+        return LayerShorthands.MASK.expand(value);
     }
 
     /**
-     * {@code border-image}: {@code <source> || <slice> [ / <width>? [ / <outset> ]? ]? || <repeat>}。
-     * 語は順不同（スラッシュで区切られた数値の並びは、前から slice・width・outset）。省いた項目は初期値。
+     * {@code border-image}: {@code <source> || <slice> [ / <width> | / <width>? / <outset> ]? || <repeat>}。語は順不同で、どの成分かは
+     * ロングハンドの文法で決める（M8-4 ②）。省いた項目は初期値。
      */
     static Map<String, String> borderImage(String value) {
         Map<String, String> out = new LinkedHashMap<>();
@@ -530,33 +411,53 @@ final class ShorthandExpanders {
         out.put("border-image-outset", "0");
         out.put("border-image-repeat", "stretch");
         if (value == null || value.isBlank()) return out;
-        List<String> tokens = splitTopLevelTokens(spaceOutSlash(value.trim()));
-        List<String> repeat = new ArrayList<>();
-        StringBuilder[] groups = {new StringBuilder(), new StringBuilder(), new StringBuilder()};
-        int group = 0;
-        for (String token : tokens) {
-            String lower = token.toLowerCase();
-            if ("/".equals(token)) {
-                group = Math.min(2, group + 1);
-            } else if (lower.equals("stretch") || lower.equals("repeat") || lower.equals("round") || lower.equals("space")) {
-                repeat.add(lower);
-            } else if (lower.equals("none") || lower.contains("(") && !lower.startsWith("calc(")) {
-                if (lower.startsWith("url(") || lower.startsWith("image-set(") || lower.startsWith("-webkit-image-set(")
-                        || lower.endsWith("gradient(") || lower.contains("gradient(") || lower.equals("none")) {
-                    out.put("border-image-source", token);
-                } else {
-                    return Map.of(); // 解釈できない関数
+        List<List<ComponentValue>> w = ShorthandWords.wordsWithSlash(CssSyntax.parseComponentValues(value));
+        boolean source = false, repeat = false, slice = false;
+        int i = 0, n = w.size();
+        while (i < n) {
+            int end;
+            if (!source && ShorthandWords.fitsWord("border-image-source", w, i)) {
+                out.put("border-image-source", ShorthandWords.text(w.get(i++)));
+                source = true;
+            } else if (!repeat && (end = longest("border-image-repeat", w, i, 2)) > i) {
+                out.put("border-image-repeat", ShorthandWords.text(w, i, end));
+                repeat = true;
+                i = end;
+            } else if (!slice && (end = longest("border-image-slice", w, i, 5)) > i) {
+                out.put("border-image-slice", ShorthandWords.text(w, i, end));
+                slice = true;
+                i = end;
+                if (i < n && ShorthandWords.isDelim(w.get(i), '/')) {
+                    i++;
+                    int widthEnd = longest("border-image-width", w, i, 4);
+                    if (widthEnd > i) out.put("border-image-width", ShorthandWords.text(w, i, widthEnd));
+                    boolean hasWidth = widthEnd > i;
+                    i = widthEnd;
+                    if (i < n && ShorthandWords.isDelim(w.get(i), '/')) {
+                        i++;
+                        int outsetEnd = longest("border-image-outset", w, i, 4);
+                        if (outsetEnd == i) return Map.of();
+                        out.put("border-image-outset", ShorthandWords.text(w, i, outsetEnd));
+                        i = outsetEnd;
+                    } else if (!hasWidth) {
+                        return Map.of();
+                    }
                 }
             } else {
-                if (groups[group].length() > 0) groups[group].append(' ');
-                groups[group].append(token);
+                return Map.of();
             }
         }
-        if (groups[0].length() > 0) out.put("border-image-slice", groups[0].toString());
-        if (groups[1].length() > 0) out.put("border-image-width", groups[1].toString());
-        if (groups[2].length() > 0) out.put("border-image-outset", groups[2].toString());
-        if (!repeat.isEmpty()) out.put("border-image-repeat", String.join(" ", repeat));
         return out;
+    }
+
+    /** 語 {@code from} から最大 {@code max} 語で {@code longhand} の値になる最も長い並びの終わり（無ければ {@code from}）。 */
+    static int longest(String longhand, List<List<ComponentValue>> words, int from, int max) {
+        for (int end = Math.min(words.size(), from + max); end > from; end--) {
+            boolean slash = false;
+            for (int k = from; k < end; k++) slash |= ShorthandWords.isDelim(words.get(k), '/');
+            if (!slash && ShorthandWords.fitsRun(longhand, words, from, end)) return end;
+        }
+        return from;
     }
 
     /** {@code -webkit-text-stroke}: {@code <width> || <color>}（順不同）。省いた色は {@code currentcolor}、幅は 0。 */
@@ -565,26 +466,12 @@ final class ShorthandExpanders {
         out.put("-webkit-text-stroke-width", "0");
         out.put("-webkit-text-stroke-color", "currentcolor");
         if (value == null || value.isBlank()) return out;
-        boolean width = false, color = false;
-        for (String token : splitTopLevelTokens(value.trim())) {
-            String lower = token.toLowerCase();
-            if (!width && (startsNumeric(lower) || lower.equals("thin") || lower.equals("medium") || lower.equals("thick"))) {
-                out.put("-webkit-text-stroke-width", token);
-                width = true;
-            } else if (!color) {
-                out.put("-webkit-text-stroke-color", token);
-                color = true;
-            } else {
-                return Map.of();
-            }
-        }
+        Map<String, String> parts = anyOrder(value, "-webkit-text-stroke-width", "-webkit-text-stroke-color");
+        if (parts.isEmpty()) return Map.of();
+        out.putAll(parts);
         return out;
     }
 
-    private static boolean isBackgroundSize(String token) {
-        String lower = token.toLowerCase();
-        return BG_SIZE_KEYWORDS.contains(lower) || startsNumeric(lower) || lower.startsWith("calc(");
-    }
 
     /** 括弧の外の {@code /} を前後の空白で区切る（{@code center/cover} を 3 語に分けるため）。 */
     private static String spaceOutSlash(String s) {
@@ -600,21 +487,33 @@ final class ShorthandExpanders {
         return sb.toString();
     }
 
+    /**
+     * {@code list-style: <position> || <image> || <type>}。{@code none} は型と画像のどちらにも合うので、書かれなかった方へ入れる
+     * （CSS Lists 3 §3.4）。語がどの成分かはロングハンドの文法で決める（勾配は画像。M8-4 ②）。
+     */
     static Map<String, String> listStyle(String value) {
-        Map<String, String> out = new LinkedHashMap<>();
+        List<List<ComponentValue>> words = ShorthandWords.words(value);
+        List<List<ComponentValue>> rest = new ArrayList<>(words.size());
         int nones = 0;
-        for (String part : splitTopLevelTokens(value)) {
-            String lower = part.toLowerCase();
-            if (LIST_POSITIONS.contains(lower)) out.put("list-style-position", lower);
-            else if (lower.startsWith("url(")) out.put("list-style-image", part);
-            else if ("none".equals(lower)) nones++;
-            else out.put("list-style-type", part);
+        for (List<ComponentValue> w : words) {
+            if (ShorthandWords.isIdent(w, "none")) nones++;
+            else rest.add(w);
         }
-        // none は type と image のうち、明示されなかった方に入る
-        if (nones > 0) {
-            if (!out.containsKey("list-style-type")) { out.put("list-style-type", "none"); nones--; }
-            if (nones > 0 && !out.containsKey("list-style-image")) out.put("list-style-image", "none");
+        String[] slots = {"list-style-position", "list-style-image", "list-style-type"};
+        if (rest.size() > 3) return Map.of();
+        int[][] at = ShorthandWords.assign(rest, slots, new int[]{1, 1, 1});
+        if (at == null) return Map.of();
+        Map<String, String> out = new LinkedHashMap<>();
+        for (int i = 0; i < slots.length; i++) if (at[i] != null) out.put(slots[i], ShorthandWords.text(rest, at[i][0], at[i][1]));
+        if (nones > 0 && !out.containsKey("list-style-type")) {
+            out.put("list-style-type", "none");
+            nones--;
         }
+        if (nones > 0 && !out.containsKey("list-style-image")) {
+            out.put("list-style-image", "none");
+            nones--;
+        }
+        if (nones > 0) return Map.of();
         out.putIfAbsent("list-style-type", "disc");
         out.putIfAbsent("list-style-position", "outside");
         out.putIfAbsent("list-style-image", "none");
@@ -622,54 +521,53 @@ final class ShorthandExpanders {
     }
 
     /**
-     * {@code font: [<style> || <variant> || <weight> || <stretch>]? <size>[/<line-height>]? <family>}。
-     * 書かれなかったロングハンドは初期値に戻る（CSS の font ショートハンドの規定）。
-     * システムフォントのキーワード（{@code caption} など）は解釈しない。
+     * {@code font: [<style> || <variant> || <weight> || <stretch>]? <size>[/<line-height>]? <family>}（CSS Fonts 4 §2.8）。
+     * 書かれなかったロングハンドは初期値に戻る。語がどの成分かはロングハンドの文法で決め（{@code font-size: math}）、{@code /} は最上位の
+     * 区切りだけを見る（{@code calc(16px / 2)} の中は切らない。M8-4 ②）。システムフォントのキーワード（{@code caption} など）は解釈しない。
      */
     static Map<String, String> font(String value) {
-        List<String> parts = splitTopLevelTokens(value);
+        List<List<ComponentValue>> w = ShorthandWords.wordsWithSlash(CssSyntax.parseComponentValues(value));
         String style = "normal", variant = "normal", weight = "normal";
-        int i = 0;
-        for (; i < parts.size(); i++) {
-            String lower = parts.get(i).toLowerCase();
-            if ("normal".equals(lower)) continue;
-            if (FONT_STYLES.contains(lower)) style = lower;
-            else if (FONT_VARIANTS.contains(lower)) variant = lower;
-            else if (FONT_WEIGHTS.contains(lower) || isFontWeightNumber(lower)) weight = lower;
-            else if (FONT_STRETCHES.contains(lower)) continue;
-            else break;
+        boolean hasStyle = false, hasVariant = false, hasWeight = false, hasStretch = false;
+        int i = 0, prefix = 0;
+        for (; i < w.size() && prefix < 4; i++, prefix++) {
+            List<ComponentValue> word = w.get(i);
+            if (ShorthandWords.isIdent(word, "normal")) continue;
+            if (!hasStyle && ShorthandWords.fits("font-style", word)) {
+                style = ShorthandWords.text(word);
+                hasStyle = true;
+            } else if (!hasVariant && ShorthandWords.isIdent(word, "small-caps")) {
+                variant = ShorthandWords.text(word);
+                hasVariant = true;
+            } else if (!hasWeight && ShorthandWords.fits("font-weight", word)) {
+                weight = ShorthandWords.text(word);
+                hasWeight = true;
+            } else if (!hasStretch && FONT_WIDTH.matches(word)) {
+                hasStretch = true; // font-width は持たない（初期値に戻るだけ）
+            } else {
+                break;
+            }
         }
-        if (i >= parts.size()) return Map.of();
-
-        String sizeToken = parts.get(i++);
+        if (i >= w.size() || !ShorthandWords.fitsWord("font-size", w, i)) return Map.of();
+        String size = ShorthandWords.text(w.get(i++));
         String lineHeight = "normal";
-        int slash = sizeToken.indexOf('/');
-        if (slash >= 0) {
-            lineHeight = sizeToken.substring(slash + 1);
-            sizeToken = sizeToken.substring(0, slash);
-            if (lineHeight.isEmpty() && i < parts.size()) lineHeight = parts.get(i++);
-        } else if (i < parts.size() && parts.get(i).startsWith("/")) {
-            lineHeight = parts.get(i).substring(1);
-            i++;
-            if (lineHeight.isEmpty() && i < parts.size()) lineHeight = parts.get(i++);
+        if (i < w.size() && ShorthandWords.isDelim(w.get(i), '/')) {
+            if (++i >= w.size() || !ShorthandWords.fitsWord("line-height", w, i)) return Map.of();
+            lineHeight = ShorthandWords.text(w.get(i++));
         }
-        String sizeLower = sizeToken.toLowerCase();
-        if (!FONT_SIZE_KEYWORDS.contains(sizeLower) && !startsNumeric(sizeLower)
-                && !sizeLower.startsWith("calc(")) {
-            return Map.of();
-        }
-        if (i >= parts.size()) return Map.of(); // font-family は必須
-        String family = String.join(" ", parts.subList(i, parts.size()));
-
+        if (i >= w.size() || !ShorthandWords.fitsRun("font-family", w, i, w.size())) return Map.of(); // font-family は必須
         Map<String, String> out = new LinkedHashMap<>();
         out.put("font-style", style);
         out.put("font-variant", variant);
         out.put("font-weight", weight);
-        out.put("font-size", sizeToken);
+        out.put("font-size", size);
         out.put("line-height", lineHeight);
-        out.put("font-family", family);
+        out.put("font-family", ShorthandWords.text(w, i, w.size()));
         return out;
     }
+
+    /** {@code font} の中の幅の語（{@code <font-width-css3>}。宣言の表の名前つきの生成規則）。 */
+    private static final ValueGrammar FONT_WIDTH = ValueGrammar.lazy("<font-width-css3>");
 
     /** 括弧内と文字列リテラル内の空白では分割しない（トークンの上で空白区切りにする）。 */
     static List<String> splitTopLevelTokens(String s) {
@@ -693,12 +591,6 @@ final class ShorthandExpanders {
         return tokens.size() == 1 && tokens.getFirst().type() == Type.NUMBER && !part.startsWith("+") && !part.startsWith("-");
     }
 
-    /** {@code font-weight} の数値（1〜1000）。 */
-    static boolean isFontWeightNumber(String part) {
-        List<Token> tokens = CssSyntax.tokenize(part);
-        return tokens.size() == 1 && tokens.getFirst().type() == Type.NUMBER
-                && tokens.getFirst().number() >= 1 && tokens.getFirst().number() <= 1000;
-    }
 
     private static Token firstToken(String part) {
         for (Token t : CssSyntax.tokenize(part)) {

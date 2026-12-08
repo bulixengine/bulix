@@ -88,8 +88,7 @@ public final class InlineFlow {
 
     /** {@code text-wrap: balance} / {@code text-wrap-style: balance}。 */
     static boolean balanced(Style st) {
-        String w = st.inherited.textWrapStyle;
-        if (w != null && w.trim().equalsIgnoreCase("balance")) return true;
+        if (st.inherited.textWrapStyle == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextWrapStyle.BALANCE) return true;
         String t = st.inherited.textWrap;
         return t != null && t.toLowerCase(java.util.Locale.ROOT).contains("balance");
     }

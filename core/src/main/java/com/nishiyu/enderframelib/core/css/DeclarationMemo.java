@@ -26,6 +26,16 @@ final class DeclarationMemo {
         return (Shorthands.Expansion) lookup(new Key(-2 - id, text), k -> Shorthands.expand(id, text, this));
     }
 
+    /** {@code var()} を置き換えた後のショートハンド {@code id} の値 {@code text} の展開（{@link Shorthands#expandSubstituted}）。 */
+    Shorthands.Expansion substitutedExpansion(int id, String text) {
+        return (Shorthands.Expansion) lookup(new Key(Integer.MIN_VALUE + 1 + id, text), k -> Shorthands.expandSubstituted(id, text, this));
+    }
+
+    /** 表現の属性を写した宣言の字句 {@code text}（{@link PresentationalHints#text}）を前処理した組（M8-4 ⑤）。 */
+    CompiledDeclarations hints(String text) {
+        return (CompiledDeclarations) lookup(new Key(Integer.MIN_VALUE, text), k -> PresentationalHints.compile(text, this));
+    }
+
     private Object lookup(Key key, java.util.function.Function<Key, Object> make) {
         Object v = entries.get(key);
         if (v != null) return v;

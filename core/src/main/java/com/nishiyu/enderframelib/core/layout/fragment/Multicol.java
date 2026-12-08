@@ -86,9 +86,8 @@ final class Multicol {
 
     /** {@code column-span: all} の、流れの中のブロック水準の子か。 */
     static boolean spanner(BoxNode child) {
-        if (child == null || child.style.rare == null || child.style.rare.columnSpan == null) return false;
-        if (!child.kind.blockLevel() || OutOfFlow.is(child) || Floats.is(child) || child.generated()) return false;
-        return "all".equals(child.style.rare.columnSpan.trim().toLowerCase(Locale.ROOT));
+        if (child == null || child.style.rare == null || child.style.rare.columnSpan != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ColumnSpan.ALL) return false;
+        return child.kind.blockLevel() && !OutOfFlow.is(child) && !Floats.is(child) && !child.generated();
     }
 
     /**
@@ -121,8 +120,7 @@ final class Multicol {
                 || BoxGeometry.len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0) return false;
         Overflow ox = st.box.overflowX, oy = st.box.overflowY;
         if ((ox != null && ox != Overflow.VISIBLE) || (oy != null && oy != Overflow.VISIBLE)) return false;
-        String inside = st.rare != null ? st.rare.breakInside : null;
-        return inside == null || !inside.trim().toLowerCase(Locale.ROOT).startsWith("avoid");
+        return st.rare == null || st.rare.breakInside == null || st.rare.breakInside == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.BreakInside.AUTO;
     }
 
     // ==========================================
@@ -138,7 +136,7 @@ final class Multicol {
                            int flags, float insetL, float insetT, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         boolean rtl = st.facts.rtl;
-        boolean fillAuto = st.rare.columnFill != null && "auto".equals(st.rare.columnFill.trim().toLowerCase(Locale.ROOT));
+        boolean fillAuto = st.rare.columnFill == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ColumnFill.AUTO;
         float ruleW = ruleWidth(st, s);
         List<float[]> rules = new ArrayList<>();
         if (lines != null) {

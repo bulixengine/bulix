@@ -66,8 +66,8 @@ final class AnchorPlacement {
         String fb = st.rare.positionTryFallbacks;
         if (!none(fb)) {
             List<AnchorTry.Spec> cands = AnchorTry.fallbacks(fb, base, s.positionTryRules(), st, cbW, s);
-            String order = st.rare.positionTryOrder == null ? "normal" : st.rare.positionTryOrder.trim().toLowerCase(Locale.ROOT);
-            if (order.isEmpty() || order.equals("normal")) {
+            com.nishiyu.enderframelib.core.css.model.PropertyKeywords.PositionTryOrder order = st.rare.positionTryOrder;
+            if (order == null || order == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.PositionTryOrder.NORMAL) {
                 if (!win.fits) {
                     for (AnchorTry.Spec spec : cands) {
                         Result r = evaluate(c, spec, mw, mh, prior);
@@ -78,7 +78,7 @@ final class AnchorPlacement {
                     }
                 }
             } else {
-                boolean horizontal = order.equals("most-width") || order.equals("most-inline-size");
+                boolean horizontal = order == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.PositionTryOrder.MOST_WIDTH || order == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.PositionTryOrder.MOST_INLINE_SIZE;
                 Result best = win.fits ? win : null;
                 for (AnchorTry.Spec spec : cands) {
                     Result r = evaluate(c, spec, mw, mh, prior);

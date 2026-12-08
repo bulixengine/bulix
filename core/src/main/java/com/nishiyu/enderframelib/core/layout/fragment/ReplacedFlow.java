@@ -154,8 +154,8 @@ final class ReplacedFlow implements FormattingEngine {
         if (r == null || !ElementTraits.isInputTag(r.tag())) return false;
         String type = r.type().trim().toLowerCase(java.util.Locale.ROOT);
         if (type.equals("range")) return true;
-        String appearance = n.style.rare.appearance;
-        return (type.equals("checkbox") || type.equals("radio")) && appearance != null && !appearance.trim().equalsIgnoreCase("none");
+        var appearance = n.style.rare.appearance;
+        return (type.equals("checkbox") || type.equals("radio")) && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
     }
 
     /** 内在サイズ: 指定の幅が無ければ内在の幅（高さだけ指定された画像は比から）。min と max は同じ。 */

@@ -39,8 +39,10 @@ final class ValueTypes {
                     + " || <visual-box> || [ <visual-box> | border-area | text ]"},
             {"final-bg-layer", "[ <image> | none ] || <bg-position> [ / <bg-size> ]? || <repeat-style> || [ scroll | fixed | local ]"
                     + " || <visual-box> || [ <visual-box> | border-area | text ] || <color>"},
-            // CSS Masking 1 §7.1（展開器が読む形だけ: 箱は 2 つの <visual-box>。mask-mode・mask-composite は展開しない）
-            {"mask-layer", "[ <image> | none ] || <position> [ / <bg-size> ]? || <repeat-style> || <visual-box> || <visual-box>"},
+            // CSS Masking 1 §7.1（箱は <coord-box>、2 つ目は no-clip も。合成と読み方も層の成分。M8-4 ②）
+            {"mask-layer", "[ <image> | none ] || <position> [ / <bg-size> ]? || <repeat-style> || <coord-box> || [ <coord-box> | no-clip ]"
+                    + " || [ add | subtract | intersect | exclude ] || [ alpha | luminance | match-source ]"},
+            {"coord-box", "<visual-box> | fill-box | stroke-box | view-box"},
             {"visual-box", "content-box | padding-box | border-box"},
             {"box", "<visual-box> | margin-box"},
             {"geometry-box", "<box> | fill-box | stroke-box | view-box"},

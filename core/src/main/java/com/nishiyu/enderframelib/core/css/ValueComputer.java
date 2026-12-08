@@ -182,8 +182,7 @@ final class ValueComputer {
         if (!KeywordMatch.is(style.textById(CssPropertyIndex.TEXT_ALIGN), "match-parent")) return;
         Style p = ctx.parent();
         com.nishiyu.enderframelib.core.css.model.TextAlign pa = p != null ? p.inherited.textAlign : null;
-        String dir = p != null ? p.inherited.direction : null;
-        boolean rtl = dir != null && "rtl".equalsIgnoreCase(dir.trim());
+        boolean rtl = p != null && p.inherited.direction == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Direction.RTL;
         String resolved = pa == null ? (rtl ? "right" : "left") : switch (pa) {
             case START, MATCH_PARENT -> rtl ? "right" : "left";
             case END -> rtl ? "left" : "right";

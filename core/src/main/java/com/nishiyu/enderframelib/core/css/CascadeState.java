@@ -104,6 +104,24 @@ final class CascadeState {
         }
     }
 
+    /**
+     * 表現の属性の宣言（{@link PresentationalHints}）。作者のオリジンの、どの層よりも前の詳細度 0 の宣言（CSS Cascade 5 §6.2）なので、
+     * {@code revert-layer} の巻き戻し先は作者の規則の始まり（ユーザーまでの結果）とは別の層の始まりになる。
+     */
+    void applyHints(CompiledDeclarations declarations) {
+        if (declarations == null) return;
+        if (uaValues != null) layerBase = result.copy();
+        currentOrigin = CascadeOrigin.AUTHOR;
+        currentLayer = HINTS_LAYER;
+        currentImportant = false;
+        started = true;
+        applyDeclarations(result, declarations, userValues, layerBase, parent);
+        noteAuthor(declarations);
+    }
+
+    /** 表現の属性の層の番号（作者のどの層とも違う）。 */
+    private static final int HINTS_LAYER = Integer.MIN_VALUE;
+
     /** style 属性の宣言。作者のスタイルの層に入っていない宣言と同じ位置で重なる。 */
     void applyInline(CompiledDeclarations declarations) {
         if (declarations == null) return;
