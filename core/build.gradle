@@ -132,7 +132,7 @@ def configureCoreTest = { Test t, List<String> includeTagList, List<String> excl
     t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
     t.workingDir = rootProject.projectDir
     t.testLogging { showStandardStreams = true }
-    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.v3.update', 'wpt.v3.diag', 'wpt.parsing.update', 'wpt.parsing.diag', 'wpt.reftest.diag', 'wpt.reftest.strict', 'wpt.reftest.dump', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.smoke.diag', 'contract.update', 'wpt.parsing.update', 'wpt.parsing.diag', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
         def value = System.getProperty(key)
         if (value != null) t.systemProperty key, value
         t.inputs.property key, value ?: ''
@@ -534,7 +534,7 @@ tasks.register('memoryAndLatencyGate', JavaExec) {
 }
 
 // M6g ①: WPT の段 1・段 2 の分母（core/src/test/resources/wpt/tiers/denominator.tsv。scripts/SelectWptTiers.java の生成物）を
-// WPT の木（その版のチェックアウト）からかけ、合格の一覧（reftest-passing-v3.txt）と要約（tiers/summary.tsv）を判定・更新する（WptTierRun）。
+// WPT の木（その版のチェックアウト）からかけ、合格の一覧（tiers/passing.txt ほか。M8-3 で真の合格・crashtest・<script> の印・疑いに分けた。WptTierLists）と要約（tiers/summary.tsv）を判定・更新する（WptTierRun）。
 //   ./gradlew :core:wptTiers -Pwpt.root=<WPT の木> [-Pwpt.jobs=6] [-Pwpt.only=css-flexbox] [-Pwpt.update] [-Pwpt.diag=<テスト>,...]
 tasks.register('wptTiers', JavaExec) {
     group = 'verification'
@@ -544,6 +544,18 @@ tasks.register('wptTiers', JavaExec) {
     workingDir = rootProject.projectDir
     ['wpt.root', 'wpt.jobs', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
     if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
+}
+
+// M8-3: 常時回す WPT のスモークの組（WptSmokeTest）を段の分母から選び、テストと依存するファイルを core/src/test/resources/wpt/smoke へ複製する。
+//   ./gradlew :core:wptSmokeSelect -Pwpt.root=<WPT の木>
+tasks.register('wptSmokeSelect', JavaExec) {
+    group = 'verification'
+    description = 'WPT のスモークの組を段の分母から選び直して複製する（WptSmokeSelect）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'com.nishiyu.enderframelib.wpt.WptSmokeSelect'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx2g'
+    if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
 }
 
 // M3b-4.27: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。

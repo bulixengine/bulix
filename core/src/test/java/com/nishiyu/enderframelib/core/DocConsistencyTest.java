@@ -280,9 +280,8 @@ class DocConsistencyTest {
 
     // ---- README の WPT の合格数 ----
 
-    private static final Path REFTESTS = ROOT.resolve("core/src/test/resources/wpt/reftests");
-    private static final Pattern WPT_TOTAL = Pattern.compile("(\\d+)-pair (?:WPT reftest subset|subset of WPT reftests), \\*\\*(\\d+) pass \\((\\d+)%\\)\\*\\*");
-    private static final Pattern WPT_SPEC = Pattern.compile("(?i)\\b(flexbox|grid|text|multicol) (\\d+)/(\\d+)");
+    private static final Path SMOKE = ROOT.resolve("core/src/test/resources/wpt/smoke/smoke.tsv");
+    private static final Pattern SMOKE_COUNT = Pattern.compile("always-on WPT smoke set of \\*\\*([\\d,]+) tests\\*\\*");
 
     private static List<String> entries(Path file) throws IOException {
         List<String> out = new ArrayList<>();
@@ -293,32 +292,17 @@ class DocConsistencyTest {
     }
 
     /**
-     * README に書いた WPT の reftest の合格数（全体と仕様ごと）が、ラチェットの一覧（{@code reftest-passing-v3.txt}）と
-     * 選んだ組（{@code manifest.tsv}）の実数と一致する（決定 Z。旧経路の 160/260 が残っていた）。
+     * README に書いた常時回す WPT のスモークの組の数が、生成物の一覧（{@code wpt/smoke/smoke.tsv}。{@code WptSmokeSelect}）の行の数と
+     * 一致する（M8-3。以前は 300 組の部分集合の合格数を書き、組の一覧〈{@code reftests/manifest.tsv}〉と照らしていた。組は削除した）。
      */
     @Test
-    void readmeWptCountsMatchTheRatchetList() throws IOException {
-        List<String> pairs = entries(REFTESTS.resolve("manifest.tsv"));
-        // 一覧は WPT の段の合格（WptTierRun）も持つ。300 組の数は組に載ったものだけを数える（M6g ①）
-        List<String> passing = entries(REFTESTS.resolve("reftest-passing-v3.txt")).stream().filter(new java.util.HashSet<>(pairs)::contains).toList();
+    void readmeSmokeCountMatchesTheSmokeList() throws IOException {
+        long tests = entries(SMOKE).size();
         for (Path readme : PUBLIC_READMES) {
-            String text = Files.readString(readme, StandardCharsets.UTF_8);
             String name = ROOT.relativize(readme).toString();
-            Matcher total = WPT_TOTAL.matcher(text);
-            assertTrue(total.find(), name + " に WPT の合格数（「N-pair WPT reftest subset, **M pass (P%)**」）が無い");
-            assertEquals(pairs.size(), Integer.parseInt(total.group(1)), name + ": 組の数");
-            assertEquals(passing.size(), Integer.parseInt(total.group(2)), name + ": 合格数");
-            assertEquals(Math.round(100f * passing.size() / pairs.size()), Integer.parseInt(total.group(3)), name + ": 合格率");
-            String line = text.substring(total.start(), text.indexOf('\n', total.start()));
-            Matcher spec = WPT_SPEC.matcher(line);
-            int specs = 0;
-            while (spec.find()) {
-                String prefix = "css/css-" + spec.group(1).toLowerCase(Locale.ROOT) + "/";
-                assertEquals(passing.stream().filter(p -> p.startsWith(prefix)).count(), Long.parseLong(spec.group(2)), name + ": " + spec.group());
-                assertEquals(pairs.stream().filter(p -> p.startsWith(prefix)).count(), Long.parseLong(spec.group(3)), name + ": " + spec.group());
-                specs++;
-            }
-            assertEquals(4, specs, name + " の WPT の行に flexbox・grid・text・multicol の内訳が無い");
+            Matcher m = SMOKE_COUNT.matcher(Files.readString(readme, StandardCharsets.UTF_8));
+            assertTrue(m.find(), name + " にスモークの組の数（「always-on WPT smoke set of **N tests**」）が無い");
+            assertEquals(tests, Long.parseLong(m.group(1).replace(",", "")), name + ": スモークの組の数");
         }
     }
 

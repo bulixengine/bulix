@@ -373,6 +373,63 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "レイアウトが箱から DOM の節の中を読んでいる（BoxNode.role などの写しを読む。M8-1）");
     }
 
+    // ---- 6b. レイアウトと描画の境界（M8-3。決定 DA・DC。式と表は BoundaryGuards） ----
+
+    /** レイアウトは物理の辺・寸法・事実を論理の読み口 {@code LogicalBox} と許した境界の外で読まない（M8-5 で 0。新しい読み手は 0）。 */
+    @Test
+    void layoutReadsPhysicalStyleOnlyThroughLogicalBox() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.PHYSICAL_STYLE, "レイアウトが物理のスタイルを LogicalBox の外で読んでいる（論理の辺で読む）");
+    }
+
+    /** {@code box.overflowX/Y} を直に読まない（paint containment の正規化を迂回する。{@code facts.overflowX/Y} を読む）。 */
+    @Test
+    void layoutReadsOverflowThroughStyleFacts() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.OVERFLOW_BYPASS, "box.overflowX/Y を直に読んでいる（facts.overflowX/Y を読む）");
+    }
+
+    /** 前の断片を DOM の節の同一性だけで照らさない（同じ要素の擬似要素の箱を取り違える。{@code pseudo} も照らす）。 */
+    @Test
+    void priorFragmentsAreMatchedWithTheirPseudoKind() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, "前の断片を node == だけで照らしている（pseudo も照らす）");
+    }
+
+    /** レイアウトと描画は CSS の値を文字列から読み直さない（型付きの群の値を読む。決定 DB）。 */
+    @Test
+    void layoutAndPaintDoNotReparseCssStrings() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.CSS_STRING_PARSE, "レイアウト・描画が CSS の値を文字列から読み直している（型付きの値を読む）");
+    }
+
+    private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {
+        Path main = RatchetSupport.mainRoot();
+        if (RatchetSupport.UPDATE) {
+            BoundaryGuards.update(main);
+            return;
+        }
+        assertEquals(List.of(), BoundaryGuards.check(g, BoundaryGuards.measure(g, main), BoundaryGuards.ceilings(g)),
+                message + "（表 " + BoundaryGuards.TABLE + "。M8-3）");
+    }
+
+    /** 境界の番人は、合成のソースの新しい読み手を数え、許した境界と注釈は数えない（番人が空振りしていないことの確認）。 */
+    @Test
+    void boundaryGuardsCatchNewReaders() throws IOException {
+        String physical = "class A { float f(Style st, LayoutFragment f) { var b = st.box; return len(st.box.marginTop) + b.paddingLeft"
+                + " + (st.facts.widthAuto ? 1 : 0) + f.marginLeft + iw.marginLeft(); /* st.box.marginTop */ } }";
+        String overflow = "class B { boolean v(Style st) { return st.box.overflowX == null && st.facts.overflowY == null; } }";
+        String prior = "class C { X f(Y prior, Z box) { if (prior.box.node == box.node) return 1;\n"
+                + " if (p.box.node == box.node && p.box.pseudo == box.pseudo) return 2; } }";
+        String parse = "class D { float f(String v) { return v.trim().equals(\"auto\") ? 0 : Float.parseFloat(v.split(\" \")[0]); } }";
+        RatchetSupport.withTempSources(Map.of("core/layout/fragment/A.java", physical, "core/layout/fragment/LogicalBox.java", physical,
+                "core/box/B.java", overflow, "core/layout/fragment/C.java", prior, "core/paint/D.java", parse), dir -> {
+            assertEquals(Map.of("core/layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),
+                    "box の物理の欄・局所の名前・物理の事実を数え、断片の位置・メソッド・注釈・LogicalBox は数えない");
+            assertEquals(Map.of("core/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
+            assertEquals(Map.of("core/layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
+            assertEquals(Map.of("core/paint/D.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.CSS_STRING_PARSE, dir));
+            assertEquals(List.of("core/paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
+                    BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/paint/D.java", 4), Map.of()));
+        });
+    }
+
     // ---- 7. 新経路はプロセス共有の切り替え・可変状態を読まない（M2c） ----
 
     /**

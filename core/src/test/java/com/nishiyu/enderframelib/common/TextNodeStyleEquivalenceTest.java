@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -23,19 +22,16 @@ import org.junit.jupiter.api.Test;
  */
 class TextNodeStyleEquivalenceTest {
     private static final int W = 800, H = 600;
-    private static final Path WPT = Path.of("core/src/test/resources/wpt/reftests");
+    /** WPT のスモークの組（M8-3。今の版の WPT の段の全ての仕様から選んだもの）。 */
+    private static final Path WPT = Path.of("core/src/test/resources/wpt/smoke");
     private static final Path UI = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
     @Test
     void textNodeStyleFromParentMatchesFullCascade() throws IOException {
         List<Path> docs = new ArrayList<>();
-        Set<String> hangs = Set.copyOf(Files.readAllLines(WPT.resolve("reftest-hangs.txt")));
-        for (String line : Files.readAllLines(WPT.resolve("manifest.tsv"))) {
+        for (String line : Files.readAllLines(WPT.resolve("smoke.tsv"))) {
             if (line.isBlank() || line.startsWith("#")) continue;
-            String[] cols = line.split("\t");
-            for (String rel : cols) {
-                if (!hangs.contains(cols[0])) docs.add(WPT.resolve(rel));
-            }
+            docs.add(WPT.resolve("tree").resolve(line.split("\t")[1].replaceAll("[?#].*$", "")));
         }
         try (Stream<Path> s = Files.list(UI)) {
             s.filter(p -> p.toString().endsWith(".html")).forEach(docs::add);

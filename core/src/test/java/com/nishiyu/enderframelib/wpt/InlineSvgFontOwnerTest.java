@@ -1,0 +1,43 @@
+package com.nishiyu.enderframelib.wpt;
+
+import com.nishiyu.enderframelib.common.UiDocumentCompiler;
+import com.nishiyu.enderframelib.core.EngineContext;
+import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.raster.RasterImageStore;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import com.nishiyu.enderframelib.wpt.WptReftestRatchetTest.Verdict;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * M8-3: インラインの {@code <svg>} の画素はプロセスに 1 つの置き場（{@link RasterImageStore}）に SVG の中身・大きさ・色のキーで置くが、
+ * 字は文脈の書体の解決で引くのに、キーにも置き場にも書体が無かった。書体の違う面が同じ SVG を描くと、後の面が前の面の書体で描いた
+ * 字の画素を使い回した（WPT のスモークの組の {@code svg-aliasing-002} が、同じ文書を OS の書体の文脈で組んだテスト
+ * 〈{@code TextNodeStyleEquivalenceTest}〉の後でだけ落ちた）。置き場は描いた書体の解決を持ち主として覚え、違えば描き直す。
+ */
+class InlineSvgFontOwnerTest {
+    private static final String TEST = "css/css-writing-modes/svg-aliasing-002.html";
+
+    @Test
+    void inlineSvgTextIsRedrawnForAnotherFontResolver() throws Exception {
+        RasterImageStore.clear();
+        assertEquals(Verdict.PASS, judgeWithTreeFonts(), "木の書体だけで描けば合う");
+        RasterImageStore.clear();
+        // 別の書体の文脈（global。OS の書体）で同じ文書を組む（SVG の画素は組むときに置き場へ描かれる）
+        String html = Files.readString(WptSmokeTest.TREE.resolve(TEST), StandardCharsets.UTF_8);
+        UiDocumentCompiler c = new UiDocumentCompiler();
+        c.layoutDocument(c.parseDocument(html, "", 800, 600), 800, 600, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState());
+        assertEquals(Verdict.PASS, judgeWithTreeFonts(), "前の面の書体で描いた SVG の字を使い回さない");
+    }
+
+    private static Verdict judgeWithTreeFonts() throws Exception {
+        EngineContext ctx = new EngineContext();
+        return EngineContext.callWith(ctx, () -> WptTierRun.judge(WptTierRun.Resources.fixed(WptSmokeTest.TREE, ctx), "reftest", TEST));
+    }
+}

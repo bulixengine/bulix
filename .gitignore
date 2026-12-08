@@ -36,6 +36,8 @@ hs_err_pid*.log
 /core/**/*.md
 /acmart-primary/
 !/core/**/README.md
+# WPT のスモークの組に複製した WPT のライセンス（再配布の条件。WptSmokeTest が在ることを確かめる）
+!/core/src/test/resources/wpt/smoke/tree/LICENSE.md
 
 # ---- IDE・ツール ----
 /.idea/

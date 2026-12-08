@@ -22,14 +22,14 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * M1: 型付き 6 群の全フィールドが、旧 {@code ComputedStyle} の型付き読み口（{@code keywordOf} / {@code length} / {@code color} /
+ * M1: 型付き 7 群（M8-3 で描画だけの継承する群 {@code InheritedPaintStyle} を足した。以前は突き合わせから漏れていた）の全フィールドが、旧 {@code ComputedStyle} の型付き読み口（{@code keywordOf} / {@code length} / {@code color} /
  * {@code number} / {@code get} / {@code StyleFacts}）と同じ値になること。入力は合成した宣言の表と、同梱の実文書の全要素の算出スタイル。
  */
 class StyleTypedParityTest {
     private static final float PCT = 321f, VW = 800f, VH = 600f;
 
     private static final Class<?>[] GROUPS = {InheritedStyle.class, BoxGeomStyle.class, VisualStyle.class,
-            FlexGridStyle.class, TableStyle.class, RareStyle.class};
+            FlexGridStyle.class, TableStyle.class, RareStyle.class, InheritedPaintStyle.class};
 
     private static List<Object> groupsOf(ComputedStyle cs) {
         StyleReader.Source src = new StyleReader.Source() {
@@ -38,7 +38,7 @@ class StyleTypedParityTest {
             @Override public float rootFontSizePx() { return cs.rootFontSizePx(); }
         };
         return List.of(InheritedStyle.of(src), BoxGeomStyle.of(src), VisualStyle.of(src), FlexGridStyle.of(src),
-                TableStyle.of(src), RareStyle.of(src));
+                TableStyle.of(src), RareStyle.of(src), InheritedPaintStyle.of(src));
     }
 
     /** 1 つの算出スタイルについて、全群・全フィールドを旧読み口と突き合わせる。 */
@@ -150,7 +150,7 @@ class StyleTypedParityTest {
                         "anchor-name", "--a", "--custom", "7", "x-unknown", "1"));
         int checked = 0;
         for (ComputedStyle cs : samples) checked += checkAgainstOld(cs);
-        assertTrue(checked > 6 * 150, "突き合わせたフィールド数: " + checked);
+        assertTrue(checked > 7 * 150, "突き合わせたフィールド数: " + checked);
     }
 
     private static void collect(HtmlNode n, InteractionState st, List<ComputedStyle> out) {
