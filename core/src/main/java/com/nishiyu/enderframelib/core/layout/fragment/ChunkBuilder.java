@@ -54,10 +54,8 @@ final class ChunkBuilder {
             pn = f.bottomNeg;
         }
         float x = f.marginLeft + dx;
-        if (f.box != null) { // position: relative は流れを変えず置く位置だけずらす
-            float[] rel = OutOfFlow.relativeOffset(f.box.style, f.space.availableWidth, f.space.percentHeightBase, s);
-            if (rel != null) { x += rel[0]; y += rel[1]; }
-        }
+        float[] rel = OutOfFlow.relativeOffset(f, s); // position: relative は流れを変えず置く位置だけずらす
+        if (rel != null) { x += rel[0]; y += rel[1]; }
         frags[n] = f;
         xs[n] = x;
         ys[n++] = LayoutUnit.snap(y);

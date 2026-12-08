@@ -81,24 +81,24 @@ final class GridFlow implements FormattingEngine {
         grid.colSizes = colSizes;
         // 共有する列の線は端の余白・枠線・padding の分だけ外へはみ出す（項目の領域は内容ボックスで切る）
         float[] subColOff = subCols ? GridSubgrid.offsets(colSizes, grid.colGap, g.mL + g.bL + g.pL) : null;
-        // 列の領域の幅で測る（高さは内容から）。% の高さの基準は領域の高さで、行を決める間は不定＝auto（§6.5）。直交する項目の行の長さ
-        // だけはグリッドの高さが確定していればそれで見積もる（§6.6 の見積もり。決まった行で align が測り直す）
+        // 列の領域の幅で測る（高さは内容から）。% の高さの基準は領域の高さで、行を決める間は不定＝auto（§6.5）。使えるブロックの寸法
+        // （直交する項目の行の長さ）はグリッドの高さが確定していればそれで見積もる（§12.1 の見積もり。決まった行で align が測り直す）
         for (GridItem it : grid.items) {
             float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                     : span(colSizes, it.colStart, it.colSpan, grid.colGap);
-            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, it.box.orthogonal != 0 ? ch : Float.NaN, grid, s), it.slots, s);
+            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, Float.NaN, ch, grid, s), it.slots, s);
         }
         float[] rowSizes = sizeRows(grid, fg, ch, s);
         float contentH = GridTracks.sum(rowSizes) + grid.rowGap * Math.max(0, rowSizes.length - 1);
         if (subRows) contentH = Math.max(0, contentH - (g.mT + g.bT + g.pT) - (g.mB + g.bB + g.pB)); // 端の線は外へはみ出す
         float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         float innerH = Math.max(0, h - g.vdec() - spill);
-        if (Float.isNaN(ch)) { // 高さが決まった: 直交する項目をその高さで測り直し、行を確定し直す
+        if (Float.isNaN(ch)) { // 高さが決まった: 使えるブロックの寸法を読む項目をその高さで測り直し、行を確定し直す
             for (GridItem it : grid.items) {
-                if (it.box.orthogonal == 0) continue;
+                if (!OrthogonalFlow.readsAvailableBlockSize(it.box, s.writingMode())) continue;
                 float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                         : span(colSizes, it.colStart, it.colSpan, grid.colGap);
-                it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, innerH, grid, s), it.slots, s);
+                it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, Float.NaN, innerH, grid, s), it.slots, s);
             }
             rowSizes = sizeRows(grid, fg, innerH, s);
         }
@@ -118,7 +118,7 @@ final class GridFlow implements FormattingEngine {
         for (int i = 0; i < n; i++) {
             GridItem it = grid.items.get(i);
             frags[i] = it.frag;
-            float[] rel = OutOfFlow.relativeOffset(it.box.style, cw, innerH, s);
+            float[] rel = OutOfFlow.relativeOffset(it.frag, s); // % の基準は項目の領域（項目の包含ブロック。CSS Grid 2 §9）
             xs[i] = LayoutUnit.snap(it.x + (rel != null ? rel[0] : 0));
             ys[i] = LayoutUnit.snap(it.y + (rel != null ? rel[1] : 0));
             if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.shift(insetL + xs[i], insetT + ys[i]));
@@ -293,19 +293,24 @@ final class GridFlow implements FormattingEngine {
 
     /**
      * 項目を測る制約。領域の幅 {@code areaW} が包含ブロックの幅。{@code justify-self} が stretch なら領域いっぱい（余白を引いて
-     * min/max で挟む）、それ以外で幅が auto なら内容に合わせて縮める。
+     * min/max で挟む）、それ以外で幅が auto なら内容に合わせて縮める。{@code pct} は % の高さの基準（領域の高さ。行を決める前は NaN）、
+     * {@code avail} は使えるブロックの寸法（行を決める前は容器の高さの見積もり）で、どちらも読む項目にだけ載せる（M8-5 ②）。
      */
-    private static ConstraintSpace itemSpace(GridItem it, Style container, float areaW, float fixedH, float pct, Grid grid, LayoutSession s) {
+    private static ConstraintSpace itemSpace(GridItem it, Style container, float areaW, float fixedH, float pct, float avail, Grid grid,
+                                             LayoutSession s) {
         Style cst = it.box.style;
         BoxGeometry ig = new BoxGeometry(cst, areaW, s);
-        float avail = Math.max(0, areaW - ig.mL - ig.mR);
-        float itemPct = BoxGeometry.usesPercentHeight(it.box, s) ? pct : Float.NaN;
+        float availW = Math.max(0, areaW - ig.mL - ig.mR);
+        float itemPct = BoxGeometry.usesPercentHeight(cst, s) ? pct : Float.NaN;
+        boolean orth = OrthogonalFlow.readsAvailableBlockSize(it.box, s.writingMode());
+        float itemAvail = orth ? avail : Float.NaN;
         float fw = Float.NaN;
         if (CssLength.isAutoOrUndeclared(LogicalBox.width(cst, s.writingMode()))) { // 伸ばすなら領域いっぱい、それ以外は縮小して合わせる
             boolean autoMargin = ig.autoML || ig.autoMR;
-            fw = BoxSizing.itemWidth(it.box, ig, areaW, avail, selfAlignment(cst, container, true, s.writingMode()) == Alignment.STRETCH && !autoMargin, itemPct, s);
+            fw = BoxSizing.itemWidth(it.box, ig, areaW, availW, selfAlignment(cst, container, true, s.writingMode()) == Alignment.STRETCH && !autoMargin,
+                    orth ? itemAvail : itemPct, s);
         }
-        ConstraintSpace sp = s.space(areaW, fw, fixedH, itemPct, ConstraintSpace.FORMATTING_ROOT);
+        ConstraintSpace sp = s.space(areaW, fw, fixedH, itemPct, itemAvail, ConstraintSpace.FORMATTING_ROOT);
         return it.colSub || it.rowSub ? sp.withSubgrid(GridSubgrid.tracks(it, grid, s.writingMode())) : sp; // サブグリッドへ共有の軸（線の名前と決まった寸法）
     }
 
@@ -335,11 +340,12 @@ final class GridFlow implements FormattingEngine {
             // 伸ばした高さは確定した高さ（§6.2: 子の % の高さ・相対位置の % の基準）。内容の高さと同じでも高さを確定して測り直す
             // （子のチャンクは % を使う子のほかは当たる）
             if (t != it.frag.height || Float.isNaN(it.frag.space.fixedHeight) || it.frag.space.availableWidth != areaW || it.rowSub) {
-                it.frag = cache.layout(it.box, itemSpace(it, st, areaW, t, areaH, grid, s), it.slots, s);
+                it.frag = cache.layout(it.box, itemSpace(it, st, areaW, t, areaH, areaH, grid, s), it.slots, s);
             }
-        } else if (it.rowSub || BoxGeometry.usesPercentHeight(it.box, s) && it.frag.space.percentHeightBase != areaH) {
-            // 行を共有するサブグリッドは、決まった行の寸法を渡して測り直す
-            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, areaH, grid, s), it.slots, s);
+        } else if (it.rowSub || !it.frag.space.blockBasesAre(BoxGeometry.usesPercentHeight(cst, s) ? areaH : Float.NaN,
+                OrthogonalFlow.readsAvailableBlockSize(it.box, s.writingMode()) ? areaH : Float.NaN)) {
+            // 行を共有するサブグリッドは、決まった行の寸法を渡して測り直す。% の高さ・直交する項目は決まった領域の高さで測り直す
+            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, areaH, areaH, grid, s), it.slots, s);
         }
         Alignment justifySelf = selfAlignment(cst, st, true, s.writingMode());
         if (rtl) justifySelf = justifySelf == Alignment.LEFT ? Alignment.RIGHT : justifySelf == Alignment.RIGHT ? Alignment.LEFT : justifySelf;

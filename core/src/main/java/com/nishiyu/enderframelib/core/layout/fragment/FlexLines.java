@@ -166,7 +166,7 @@ final class FlexLines {
         float specW = ig.specifiedWidth(it.box, cw, avail, itemContext(it), s);
         // 1 行なら行の大きさ＝容器の幅まで先に伸ばし、それ以外は縮小して合わせる（折り返す column の stretch は行の大きさが決まってから伸ばす）
         it.crossW = !Float.isNaN(specW) ? LayoutUnit.snap(ig.clampWidth(cst, specW, cw, s))
-                : BoxSizing.itemWidth(it.box, ig, cw, avail, it.align == Alignment.STRETCH && !it.autoCross() && !wrap, itemPct(it), s);
+                : BoxSizing.itemWidth(it.box, ig, cw, avail, it.align == Alignment.STRETCH && !it.autoCross() && !wrap, ch, s);
         // pass 1: 幅を確定し、高さは自分の height を掛けない内容から（内容基準の基準の大きさ・自動の最小サイズ）
         it.frag = cache.layout(it.box, itemSpace(it, it.crossW, Float.NaN, ConstraintSpace.CONTENT_BLOCK_SIZE), it.slots, s);
         float content = it.frag.height;
@@ -461,17 +461,14 @@ final class FlexLines {
     // ---- 共通 ----
 
     private ConstraintSpace itemSpace(FlexItem it, float fixedW, float fixedH, int extra) {
-        return s.space(cw, fixedW, fixedH, itemPct(it), ConstraintSpace.FORMATTING_ROOT | extra);
+        return s.childSpace(it.box, cw, fixedW, fixedH, ch, ConstraintSpace.FORMATTING_ROOT | extra); // 容器の確定した内容の高さ
     }
 
-    /** 項目に渡す % の高さの基準（% の高さを使う項目だけ容器の確定した内容の高さ。キーの粗粒化）。 */
-    private float itemPct(FlexItem it) {
-        return BoxGeometry.usesPercentHeight(it.box, s) ? ch : Float.NaN;
-    }
-
-    /** 項目の内容の内在サイズの文脈（レイアウトが項目に渡す % の高さの基準と同じ使えるブロック寸法。M8-1）。 */
+    /**
+     * 項目の内容の内在サイズの文脈（容器の確定した内容の高さ。M8-1。項目に効かなければ記憶の鍵で捨てる {@link MinMaxContext#forBox}）。
+     */
     private MinMaxContext itemContext(FlexItem it) {
-        return MinMaxContext.of(itemPct(it), stretchedCross(it));
+        return MinMaxContext.of(ch, stretchedCross(it));
     }
 
     /**

@@ -93,7 +93,7 @@ final class AnchorPlacement {
             }
         }
         float w = LayoutUnit.snap(Math.max(0, win.w)), h = LayoutUnit.snap(Math.max(0, win.h));
-        LayoutFragment frag = s.cache().layout(box, s.space(cbW, w, h, cbH, ConstraintSpace.FORMATTING_ROOT), OutOfFlow.priorOf(prior, box), s);
+        LayoutFragment frag = s.cache().layout(box, s.childSpace(box, cbW, w, h, cbH, ConstraintSpace.FORMATTING_ROOT), OutOfFlow.priorOf(prior, box), s);
         AnchorSpec sp = win.spec;
         float[] m = sp.margins();
         boolean flipped = m[TOP] != g.mT || m[RIGHT] != g.mR || m[BOTTOM] != g.mB || m[LEFT] != g.mL;
@@ -133,35 +133,20 @@ final class AnchorPlacement {
                 new float[]{box[0], box[1], box[0] + box[2], box[1] + box[3]}, new float[]{cb[0], cb[1], cb[0] + cb[2], cb[1] + cb[3]}, retries);
     }
 
-    // ---- 自然な大きさ（border-box）
+    // ---- 自然な大きさ（border-box。流れの外の箱と同じ式: BoxSizing#absoluteWidth・#absoluteHeight）
 
     private static float naturalWidth(Ctx c) {
-        Style st = c.st;
-        BoxGeometry g = c.g;
-        float l = numericInset(c, LEFT), r = numericInset(c, RIGHT);
-        float avail = c.cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
-        MinMaxContext ctx = MinMaxContext.of(c.cbH);
-        float w = c.base.sizes()[AnchorSpec.W] instanceof AnchorSpec.AnchorSize ? Float.NaN : g.specifiedWidth(c.box, c.cbW, avail, ctx, c.s);
-        if (Float.isNaN(w)) {
-            w = !Float.isNaN(l) && !Float.isNaN(r) ? avail : BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, ctx, c.s), avail);
-        }
-        return LayoutUnit.snap(g.clampWidth(st, Math.max(0, w), c.cbW, c.s));
+        boolean specified = !(c.base.sizes()[AnchorSpec.W] instanceof AnchorSpec.AnchorSize);
+        return BoxSizing.absoluteWidth(c.box, c.g, c.cbW, numericInset(c, LEFT), numericInset(c, RIGHT), specified, MinMaxContext.of(c.cbH), c.s);
     }
 
     private static float naturalHeight(Ctx c, float w, LayoutFragment prior) {
-        Style st = c.st;
-        BoxGeometry g = c.g;
-        float h = c.base.sizes()[AnchorSpec.H] instanceof AnchorSpec.AnchorSize ? Float.NaN : g.specifiedHeight(st, c.cbH, c.s);
-        if (Float.isNaN(h)) {
-            float t = numericInset(c, TOP), b = numericInset(c, BOTTOM);
-            if (!Float.isNaN(t) && !Float.isNaN(b)) {
-                h = c.cbH - t - b - g.mT - g.mB;
-            } else {
-                h = c.s.cache().layout(c.box, c.s.space(c.cbW, w, Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
-                        OutOfFlow.priorOf(prior, c.box), c.s).height;
-            }
-        }
-        return LayoutUnit.snap(g.clampHeight(st, Math.max(0, h), c.cbH, c.s));
+        boolean specified = !(c.base.sizes()[AnchorSpec.H] instanceof AnchorSpec.AnchorSize);
+        float h = BoxSizing.absoluteHeight(c.st, c.g, c.cbH, numericInset(c, TOP), numericInset(c, BOTTOM), specified, c.s);
+        if (!Float.isNaN(h)) return h;
+        h = c.s.cache().layout(c.box, c.s.childSpace(c.box, c.cbW, w, Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
+                OutOfFlow.priorOf(prior, c.box), c.s).height;
+        return LayoutUnit.snap(c.g.clampHeight(c.st, Math.max(0, h), c.cbH, c.s));
     }
 
     /** 基本の候補の、{@code anchor()} でない inset の px（auto・{@code anchor()} は NaN）。 */
@@ -202,12 +187,8 @@ final class AnchorPlacement {
                     w = minMax(c, Math.max(hDeco, refW - left - right - ml - mr), true, sz[AnchorSpec.MIN_W], sz[AnchorSpec.MAX_W], refW, borderBox);
                 }
                 imcbW = Math.max(0, refW - left - right);
-                float eml = ml;
-                if ((am[LEFT] || am[RIGHT]) && !widthIsAuto) {
-                    float free = refW - left - right - w - (am[LEFT] ? 0 : ml) - (am[RIGHT] ? 0 : mr);
-                    if (am[LEFT] && am[RIGHT]) eml = Math.max(0, free / 2);
-                    else if (am[LEFT]) eml = Math.max(0, free);
-                }
+                // auto の余白は流れの外の箱と同じ式（BoxSizing#absoluteStartMargin）
+                float eml = widthIsAuto ? ml : BoxSizing.absoluteStartMargin(refW - left - right - w, ml, mr, am[LEFT], am[RIGHT], true);
                 x = refX + left + eml;
             } else {
                 imcbW = Math.max(0, refW - left);
@@ -232,12 +213,7 @@ final class AnchorPlacement {
                     h = minMax(c, Math.max(vDeco, refH - top - bottom - mt - mb), false, sz[AnchorSpec.MIN_H], sz[AnchorSpec.MAX_H], refH, borderBox);
                 }
                 imcbH = Math.max(0, refH - top - bottom);
-                float emt = mt;
-                if ((am[TOP] || am[BOTTOM]) && !heightIsAuto) {
-                    float free = refH - top - bottom - h - (am[TOP] ? 0 : mt) - (am[BOTTOM] ? 0 : mb);
-                    if (am[TOP] && am[BOTTOM]) emt = Math.max(0, free / 2);
-                    else if (am[TOP]) emt = Math.max(0, free);
-                }
+                float emt = heightIsAuto ? mt : BoxSizing.absoluteStartMargin(refH - top - bottom - h, mt, mb, am[TOP], am[BOTTOM], false);
                 y = refY + top + emt;
             } else {
                 imcbH = Math.max(0, refH - top);
@@ -290,22 +266,15 @@ final class AnchorPlacement {
             if (horizontal) { // 基本は固定の幅で、候補が auto: 内容から縮小して合わせた幅
                 return BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, MinMaxContext.of(c.cbH), c.s), c.cbW - m[LEFT] - m[RIGHT]);
             }
-            return c.s.cache().layout(c.box, c.s.space(c.cbW, naturalWidth(c), Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
+            return c.s.cache().layout(c.box, c.s.childSpace(c.box, c.cbW, naturalWidth(c), Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
                     OutOfFlow.priorOf(prior, c.box), c.s).height;
         }
         return toBorderBox(px(c, decl, horizontal ? c.cbW : c.cbH), deco, borderBox);
     }
 
+    /** 候補の最小・最大の寸法で挟む（全ての箱と同じ式 {@link BoxGeometry#clamp}。候補は {@code anchor-size()} で書き換え得る）。 */
     private static float minMax(Ctx c, float v, boolean horizontal, AnchorSpec.Value min, AnchorSpec.Value max, float ref, boolean borderBox) {
-        float deco = horizontal ? c.g.hdec() : c.g.vdec();
-        float mx = limit(c, max, ref);
-        if (!Float.isNaN(mx)) {
-            float m = toBorderBox(mx, deco, borderBox);
-            if (m > 0) v = Math.min(v, m);
-        }
-        float mn = limit(c, min, ref);
-        if (!Float.isNaN(mn)) v = Math.max(v, toBorderBox(mn, deco, borderBox));
-        return v;
+        return BoxGeometry.clamp(v, limit(c, min, ref), limit(c, max, ref), horizontal ? c.g.hdec() : c.g.vdec(), borderBox);
     }
 
     /** 最小・最大の寸法の px（語は効かせない NaN）。 */

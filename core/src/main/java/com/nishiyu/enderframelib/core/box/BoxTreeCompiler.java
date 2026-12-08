@@ -58,6 +58,12 @@ public final class BoxTreeCompiler {
      * 変わった子は O(1) の使い回し（{@code prev.context == flow}）から外れ、箱を作り直す。
      */
     static final int ITEM = 0x400;
+    /**
+     * 文脈の符号に足す、祖先（箱を置く流れを含む）のどれかの流れが縦書きの印（M8-5 ③）。流れの外の箱の包含ブロックは親の流れの外（遠い
+     * 祖先）にあり得るので、横書きの絶対位置の箱も、縦書きの祖先があれば書字方向の根の候補にする（{@link #writingRoot}）。横書きだけの
+     * 文書では立たない。
+     */
+    static final int VERTICAL_ABOVE = 0x800;
 
     private StyleSource styles;
     /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら次のコンパイルで全ての要素を解き直す）。 */
@@ -444,9 +450,9 @@ public final class BoxTreeCompiler {
                 int item = itemOf(kind, flow);
                 if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null) : prev.marker();
                 if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
-                int childContext = childFlow(writingRoot(n, style, kind, flow), flow) | item;
-                // 子の流れの書字方向・項目の印が変わった（親の表示型など、継承値に現れない変化）なら子を解き直す
-                boolean contextMoved = usable && childContext != (childFlow(prev.orthogonal, prev.context) | itemOf(prev.kind, prev.context));
+                int childContext = childContext(writingRoot(n, style, kind, flow), kind, flow);
+                // 子の流れの書字方向・項目の印・縦書きの祖先が変わった（親の表示型など、継承値に現れない変化）なら子を解き直す
+                boolean contextMoved = usable && childContext != childContext(prev.orthogonal, prev.kind, prev.context);
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
                 if (kidsRestyle && (deep > 0 || contextMoved)) childReinherit = Style.NO_REINHERIT;
@@ -508,7 +514,9 @@ public final class BoxTreeCompiler {
      * 書字方向 {@code context} の流れ（文脈の符号の下位 4 ビット）に置かれた要素の書字方向の根の符号（{@link BoxNode#orthogonal}。根でなければ 0）。
      * 根は座標の写し方（{@link WritingModes#coordinates}）が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素と
      * 疑似要素は根にならない）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
-     * なら流れと同じ写し方でも根の候補にする（組むときの書字方向と比べて受け持つかを決めるのは {@code OrthogonalFlow#adapts}）。
+     * なら（自分が縦書きか、縦書きの流れの祖先がある {@link #VERTICAL_ABOVE}）流れと同じ写し方でも根の候補にする（組むときの書字方向と
+     * 比べて受け持つかを決めるのは {@code OrthogonalFlow#adapts}）。M8-5 ③: 以前は自分が縦書きの箱だけで、縦書きの包含ブロックの中に
+     * 横書きの親を挟んで置いた横書きの絶対位置の箱は根にならず、縦書きの軸で組まれていた（作り直しでも誤り）。
      */
     private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {
         if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !rootCandidate(kind)) return 0;
@@ -519,7 +527,17 @@ public final class BoxTreeCompiler {
         var pos = style.box.position;
         boolean positioned = pos == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE
                 || pos == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
-        return positioned && own != WritingModes.HORIZONTAL ? BoxNode.WRITING_ROOT | own : 0;
+        return positioned && (own != WritingModes.HORIZONTAL || (context & VERTICAL_ABOVE) != 0) ? BoxNode.WRITING_ROOT | own : 0;
+    }
+
+    /**
+     * 根の符号 {@code orth}・種類 {@code kind}・文脈 {@code context} の箱が子へ渡す文脈の符号: 子を置く流れの書字方向（{@link #childFlow}）・
+     * 項目の印（{@link #itemOf}）・縦書きの祖先の印（{@link #VERTICAL_ABOVE}。自分の文脈が持つか、子を置く流れが縦書き）。
+     */
+    private static int childContext(int orth, BoxKind kind, int context) {
+        int flow = childFlow(orth, context);
+        boolean vertical = (context & VERTICAL_ABOVE) != 0 || WritingModes.isVertical(flow);
+        return flow | itemOf(kind, context) | (vertical ? VERTICAL_ABOVE : 0);
     }
 
     /** 書字方向の根になれる箱の種類（ブロックコンテナ・flex・grid・表）。 */

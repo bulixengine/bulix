@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
@@ -67,6 +68,36 @@ public final class LayoutSession {
      */
     ConstraintSpace space(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags) {
         return new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode);
+    }
+
+    /** 使えるブロックの寸法 {@code availableBlockSize} も持つ制約（{@link ConstraintSpace#availableBlockSize}）。 */
+    ConstraintSpace space(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, float availableBlockSize, int flags) {
+        return new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode);
+    }
+
+    /**
+     * 子 {@code child} へ渡す制約（M8-5 ②）。包含ブロックの確定したブロックの寸法 {@code cbBlock}（NaN なら不定）を、子が読む欄にだけ載せる
+     * （鍵の粗粒化。読まない子は親の高さが変わっても記憶に当たる）: % の高さの基準は % の高さ・相対位置の % を持つ子だけ
+     * （{@link BoxGeometry#usesPercentHeight}）、使えるブロックの寸法は直交フローの根だけ（{@link OrthogonalFlow#readsAvailableBlockSize}）。
+     * 2 つの欄に別の値を渡す親（行を決める前のグリッド）は {@link #space(float, float, float, float, float, int)} を直に呼ぶ。
+     */
+    ConstraintSpace childSpace(BoxNode child, ConstraintSpace base, ConstraintSpace withPct) {
+        float cb = withPct.percentHeightBase;
+        boolean pct = !Float.isNaN(cb) && BoxGeometry.usesPercentHeight(child.style, this);
+        if (Float.isNaN(cb) || !OrthogonalFlow.readsAvailableBlockSize(child, writingMode)) return pct ? withPct : base;
+        return new ConstraintSpace(base.availableWidth, base.fixedWidth, base.fixedHeight, pct ? cb : Float.NaN, cb, base.flags, base.writingMode,
+                base.edgeBasis, base.exclusions, base.extra);
+    }
+
+    /**
+     * 流れの子 {@code child} の制約（{@link #childSpace(BoxNode, float, float, float, float, int)} と同じ規則）。{@code base} は基準を
+     * 持たない制約、{@code withPct} はそれに包含ブロックの確定したブロックの寸法を % の基準として載せた制約で、どちらも親が子の間で使い回す
+     * （新しく作るのは直交フローの根だけ）。
+     */
+    ConstraintSpace childSpace(BoxNode child, float availableWidth, float fixedWidth, float fixedHeight, float cbBlock, int flags) {
+        if (Float.isNaN(cbBlock)) return space(availableWidth, fixedWidth, fixedHeight, Float.NaN, flags);
+        return space(availableWidth, fixedWidth, fixedHeight, BoxGeometry.usesPercentHeight(child.style, this) ? cbBlock : Float.NaN,
+                OrthogonalFlow.readsAvailableBlockSize(child, writingMode) ? cbBlock : Float.NaN, flags);
     }
 
     /** 今組んでいる流れの書字方向（{@link #writingMode}）。 */

@@ -119,7 +119,7 @@ final class ReplacedFlow implements FormattingEngine {
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
         Intrinsic in = intrinsic(node, s);
-        float ratio = in.ratio();
+        float ratio = BoxSizing.usedRatio(st, in.ratio(), s); // aspect-ratio と内在の比（共通のサイジング核。M8-5 ④）
         float pct = space.percentHeightBase;
         float specH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, pct, s);
         float w, ml = g.mL;
@@ -128,7 +128,7 @@ final class ReplacedFlow implements FormattingEngine {
         } else {
             float spec = g.specifiedWidth(st, cbw, s);
             if (Float.isNaN(spec)) {
-                if (!Float.isNaN(specH) && ratio > 0) spec = Math.max(0, specH - g.vdec()) * ratio + g.hdec();
+                if (!Float.isNaN(specH) && ratio > 0) spec = g.widthFromHeight(st, ratio, specH);
                 else if (in.fillsWidth()) spec = fill(node, cbw - g.mL - g.mR);
                 else spec = in.w() + g.hdec();
             }
@@ -137,7 +137,7 @@ final class ReplacedFlow implements FormattingEngine {
         }
         w = LayoutUnit.snap(w);
         float h = specH;
-        if (Float.isNaN(h)) h = ratio > 0 ? Math.max(0, w - g.hdec()) / ratio + g.vdec() : in.h() + g.vdec();
+        if (Float.isNaN(h)) h = ratio > 0 ? g.heightFromWidth(st, ratio, w) : in.h() + g.vdec();
         if (Float.isNaN(space.fixedHeight)) h = g.clampHeight(st, h, pct, s);
         h = LayoutUnit.snap(h);
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
@@ -164,9 +164,9 @@ final class ReplacedFlow implements FormattingEngine {
         Style st = node.style;
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
         Intrinsic in = intrinsic(node, s);
-        float ratio = in.ratio();
+        float ratio = BoxSizing.usedRatio(st, in.ratio(), s);
         float specH = g.specifiedHeight(st, ctx.availableBlockSize, s); // % は確定した包含ブロックのブロックの寸法が基準（M8-2b）
-        float w = !Float.isNaN(specH) && ratio > 0 ? Math.max(0, specH - g.vdec()) * ratio + g.hdec() : in.w() + g.hdec();
+        float w = !Float.isNaN(specH) && ratio > 0 ? g.widthFromHeight(st, ratio, specH) : in.w() + g.hdec();
         w = LayoutUnit.snap(w);
         // 幅・最大の幅が % の置換要素は縮められる: min-content の寄与は 0（CSS Sizing 3 §5.2.2 compressible replaced elements）
         boolean compressible = CssLength.hasPercent(LogicalBox.width(st, s.writingMode()), st.box.exprs) || CssLength.hasPercent(LogicalBox.maxWidth(st, s.writingMode()), st.box.exprs);

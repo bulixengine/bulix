@@ -60,7 +60,7 @@ final class BlockFlow implements FormattingEngine {
         boolean collapseTop = !root && g.pT == 0 && g.bT == 0;
         boolean collapseBottom = !root && g.pB == 0 && g.bB == 0 && heightAuto;
         // 文書の根の子（html）の % の高さの基準は初期包含ブロック（ビューポート）の高さ（CSS 2 §10.5）
-        float childPct = docRoot ? space.percentHeightBase : bs.contentHeight(g, spill);
+        float childPct = docRoot ? space.availableBlockSize : bs.contentHeight(g, spill);
         // 同じ BFC の外の float（親が渡す。独立した整形コンテキストの根は受け取らない）を内容ボックス基準へ
         Floats.Space inherited = root || text || space.exclusions.isEmpty() ? Floats.Space.EMPTY
                 : space.exclusions.translate(-(ml + g.bL + g.pL), -(g.bT + g.pT + spill));
@@ -130,7 +130,7 @@ final class BlockFlow implements FormattingEngine {
             OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.split(pend, st);
             if (!sp.here().isEmpty()) {
                 float cbW = docRoot ? w : Math.max(0, w - g.bL - g.bR);
-                float cbH = docRoot && Float.isFinite(space.percentHeightBase) ? space.percentHeightBase : Math.max(0, h - g.bT - g.bB);
+                float cbH = docRoot && Float.isFinite(space.availableBlockSize) ? space.availableBlockSize : Math.max(0, h - g.bT - g.bB);
                 Anchors anchors = Anchors.of(flow, lines, insetL, insetT, st.facts.rtl);
                 oof = OutOfFlow.layout(sp.here(), docRoot ? 0 : g.bL, docRoot ? 0 : g.bT, cbW, cbH, prior, anchors, s);
                 // 置いた箱の中の fixed: 文書の根はその場で置き切り、それ以外は上へ渡す
@@ -184,8 +184,7 @@ final class BlockFlow implements FormattingEngine {
                 BoxNode child = c.get(i);
                 if (OutOfFlow.is(child)) { b.addOutOfFlow(child); continue; }
                 if (!child.kind.blockLevel()) continue; // 畳まれる空白・display: none
-                ConstraintSpace sp = BoxGeometry.usesPercentHeight(child, s) ? pct : base;
-                b.add(cache.layout(child, sp, cur.find(child), s), 0);
+                b.add(cache.layout(child, s.childSpace(child, base, pct), cur.find(child), s), 0);
             }
             out[k] = b.build(c, pct, null);
         }
@@ -242,29 +241,21 @@ final class BlockFlow implements FormattingEngine {
             }
             if (!child.kind.blockLevel()) {
                 run.add(child);
-                if (InlineSegment.descends(child) && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline())) { // 原子の中は割らない
-                    // インラインの中のブロック（CSS 2.1 §9.2.1.1）: 前の区間の行を匿名の塊にして、ブロックをこの流れの子として並べる
+                if (InlineSegment.descends(child)
+                        && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline() || child.flow.hasFloat())) { // 原子の中は割らない
+                    // インラインの中のブロック（CSS 2.1 §9.2.1.1）と float: 前の区間の行を匿名の塊にして、この流れの子として並べる
                     List<BoxNode> blocks = new ArrayList<>();
                     InlineSegment.collect(child, blocks);
                     for (BoxNode blk : blocks) {
                         layoutRun(st, run, seg++, base, pct.percentHeightBase, b, exc, s);
-                        exc = inFlowBlock(blk, base, pct, cur, b, exc, s);
+                        exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
                     }
                 }
                 continue;
             }
             flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
             seg = 0;
-            if (Floats.is(child)) {
-                // 流れの箱が始まる前の float は内容ボックスの上端（チャンク基準で -lead）から積み、位置は内容ボックス基準で持つ（ChunkedFlow.y）
-                boolean leading = !b.started();
-                Floats.Placed p = Floats.place(child, exc, leading ? -lead : b.flowY(), base.availableWidth, pct.percentHeightBase,
-                        base.containerRtl(), cur.find(child), s);
-                exc = p.space();
-                b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y());
-                continue;
-            }
-            exc = inFlowBlock(child, base, pct, cur, b, exc, s);
+            exc = Floats.is(child) ? floatBox(child, base, pct, cur, b, exc, lead, s) : inFlowBlock(child, base, pct, cur, b, exc, s);
         }
         flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
         floatBottom[0] = exc.bottom();
@@ -272,12 +263,23 @@ final class BlockFlow implements FormattingEngine {
         return b.build(null, pct, null);
     }
 
+    /** float を 1 つ置く。更新した除外領域を返す。 */
+    private static Floats.Space floatBox(BoxNode child, ConstraintSpace base, ConstraintSpace pct, Cursor cur, ChunkBuilder b,
+                                        Floats.Space exc, float lead, LayoutSession s) {
+        // 流れの箱が始まる前の float は内容ボックスの上端（チャンク基準で -lead）から積み、位置は内容ボックス基準で持つ（ChunkedFlow.y）
+        boolean leading = !b.started();
+        Floats.Placed p = Floats.place(child, exc, leading ? -lead : b.flowY(), base.availableWidth, pct.percentHeightBase,
+                base.containerRtl(), cur.find(child), s);
+        b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y());
+        return p.space();
+    }
+
     /** 流れの中のブロック水準の子を 1 つ置く（clear・float を避ける箱・float を受け取る箱）。更新した除外領域を返す。 */
     private static Floats.Space inFlowBlock(BoxNode child, ConstraintSpace base, ConstraintSpace pct, Cursor cur, ChunkBuilder b,
                                            Floats.Space exc, LayoutSession s) {
         var clear = child.style.box.clear;
         if (clear != null && clear != com.nishiyu.enderframelib.core.css.model.CssKeywords.Clear.NONE) b.clearTo(exc.clearance(clear, base.containerRtl()));
-        ConstraintSpace sp = BoxGeometry.usesPercentHeight(child, s) ? pct : base;
+        ConstraintSpace sp = s.childSpace(child, base, pct);
         LayoutFragment prev = cur.find(child);
         if (!FloatAvoid.avoids(child)) return FloatAvoid.intrude(child, sp, exc, b, prev, s); // 外の float を渡し、子が置いた float を受け取る
         if (exc.isEmpty()) b.add(s.cache().layout(child, sp, prev, s), 0);

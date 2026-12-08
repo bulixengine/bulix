@@ -36,7 +36,9 @@ public final class FragmentLayout {
         session.cache().beginFrame();
         int prevWm = session.enterWritingMode(0); // 初期包含ブロックは横書き（根の要素の書字方向が違えば根が書字方向の根になる）
         try {
-            ConstraintSpace space = session.space(viewportW, fixedRootWidth ? viewportW : Float.NaN, Float.NaN, viewportH,
+            // 文書の根は初期包含ブロックの高さを使えるブロックの寸法として読む（ルート要素の % の基準・流れの外の箱の包含ブロック）。
+            // 文書の一部の要素を根として組むときはその根の % の高さの基準・直交フローの根の行の長さ
+            ConstraintSpace space = session.space(viewportW, fixedRootWidth ? viewportW : Float.NaN, Float.NaN, viewportH, viewportH,
                     ConstraintSpace.FORMATTING_ROOT);
             root = session.cache().layout(boxRoot.layout, space, root, session);
         } finally {

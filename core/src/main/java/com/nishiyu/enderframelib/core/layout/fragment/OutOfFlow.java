@@ -110,8 +110,18 @@ final class OutOfFlow {
         return out == null ? up : out.toArray(NONE);
     }
 
+    /**
+     * 置いた子の断片 {@code f} の {@code position: relative} のずれ {dx, dy}（ずれなしなら null。M8-5 ④）。% の基準は子が受け取った制約の
+     * 包含ブロック（幅は {@link ConstraintSpace#availableWidth}、高さは {@link ConstraintSpace#percentHeightBase}。相対位置の % を持つ子には
+     * 親が載せる {@link LayoutSession#childSpace}）。ブロック・flex・グリッド・表の全ての親がこの口を通るので、グリッドの項目は領域、
+     * 表のセルは表が渡した基準で解ける（以前は親ごとに容器の内容の高さ・NaN などを別々に渡していた）。
+     */
+    static float[] relativeOffset(LayoutFragment f, LayoutSession s) {
+        return f.box == null ? null : relativeOffset(f.box.style, f.space.availableWidth, f.space.percentHeightBase, s);
+    }
+
     /** {@code position: relative} のずれ {dx, dy}（ずれなしなら null）。{@code cbw}, {@code cbh} は % の基準。 */
-    static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
+    private static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
         if (st.box.position != Position.RELATIVE) return null;
         int wm = s.writingMode();
         float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbw, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbw, s);
@@ -149,27 +159,22 @@ final class OutOfFlow {
             int wm = s.writingMode();
             float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbW, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbW, s);
             float t = inset(st, LogicalBox.inset(st, LogicalBox.TOP, wm), cbH, s), b = inset(st, LogicalBox.inset(st, LogicalBox.BOTTOM, wm), cbH, s);
-            float fixedH = g.specifiedHeight(st, cbH, s);
-            // 高さが auto なら上下のオフセットの間いっぱい。内在サイズの語（fit-content など）は内容の高さ（上下の auto の余白で中央へ寄せる）
-            boolean heightFromInsets = Float.isNaN(fixedH) && !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(LogicalBox.height(st, wm));
-            if (heightFromInsets) fixedH = Math.max(0, cbH - t - b - g.mT - g.mB);
-            if (!Float.isNaN(fixedH)) fixedH = LayoutUnit.snap(g.clampHeight(st, fixedH, cbH, s));
+            // 大きさは共通のサイジング核の式（BoxSizing。アンカー配置と同じ）: 高さが auto なら上下のオフセットの間いっぱい
+            float fixedH = BoxSizing.absoluteHeight(st, g, cbH, t, b, true, s);
+            boolean heightFromInsets = Float.isNaN(g.specifiedHeight(st, cbH, s)) && BoxSizing.heightFromInsets(st, t, b, s);
             // 内在サイズの文脈: 包含ブロックの高さと、決まった高さ（縦書きの根はそれを行の長さにする。整形に渡す制約と同じ）
             MinMaxContext ctx = MinMaxContext.of(cbH, fixedH);
-            float avail = cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
-            boolean widthFromInsets = !Float.isNaN(l) && !Float.isNaN(r) && Float.isNaN(g.specifiedWidth(box, cbW, avail, ctx, s));
-            // 幅が auto で左右のオフセットが決まっていれば間いっぱい、それ以外は縮小して合わせる（CSS 2.2 §10.3.7）
-            float w = widthFromInsets ? LayoutUnit.snap(g.clampWidth(st, Math.max(0, avail), cbW, s))
-                    : BoxSizing.fitContentWidth(box, g, cbW, avail, ctx, s);
-            ConstraintSpace space = s.space(cbW, w, fixedH, cbH, ConstraintSpace.FORMATTING_ROOT);
+            boolean widthFromInsets = BoxSizing.widthFromInsets(box, g, cbW, l, r, ctx, s);
+            float w = BoxSizing.absoluteWidth(box, g, cbW, l, r, true, ctx, s);
+            ConstraintSpace space = s.childSpace(box, cbW, w, fixedH, cbH, ConstraintSpace.FORMATTING_ROOT);
             LayoutFragment f = s.cache().layout(box, space, priorOf(prior, box), s);
             float ml = g.mL, mt = g.mT;
             // 左右（上下）のオフセットと幅（高さ）が決まっていて余白が auto なら、余りを auto の余白へ配る（CSS 2.2 §10.3.7・§10.6.4）
             if (!Float.isNaN(l) && !Float.isNaN(r) && !widthFromInsets) {
-                ml = autoMargin(cbW - l - r - f.width, g.mL, g.mR, g.autoML, g.autoMR, true);
+                ml = BoxSizing.absoluteStartMargin(cbW - l - r - f.width, g.mL, g.mR, g.autoML, g.autoMR, true);
             }
             if (!Float.isNaN(t) && !Float.isNaN(b) && !heightFromInsets) {
-                mt = autoMargin(cbH - t - b - f.height, g.mT, g.mB, g.autoMT, g.autoMB, false);
+                mt = BoxSizing.absoluteStartMargin(cbH - t - b - f.height, g.mT, g.mB, g.autoMT, g.autoMB, false);
             }
             float x = !Float.isNaN(l) ? cbX + l + ml : !Float.isNaN(r) ? cbX + cbW - r - f.width - g.mR
                     : p.x() + g.mL + p.dx(f.width + g.mL + g.mR);
@@ -179,16 +184,6 @@ final class OutOfFlow {
             if (anchors != null) anchors.placed(out[i]);
         }
         return out;
-    }
-
-    /**
-     * 始まりの側の余白: {@code free} は両方のオフセットと箱の間の余り（余白を含めない）。両方 auto なら等分（横は負なら始まりの側を 0）、
-     * 片方だけ auto ならその側が余りから他方を引いた分、どちらも auto でなければ指定のまま（終わりの側を捨てる）。
-     */
-    private static float autoMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline) {
-        if (autoStart && autoEnd) return inline && free < 0 ? 0 : free / 2;
-        if (autoStart) return free - end;
-        return start;
     }
 
     static LayoutFragment priorOf(LayoutFragment prior, BoxNode box) {

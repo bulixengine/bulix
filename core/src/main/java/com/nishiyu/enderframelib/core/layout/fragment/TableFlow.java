@@ -110,8 +110,7 @@ final class TableFlow implements FormattingEngine {
         float pct = space.percentHeightBase;
         for (TableStructure.Cell c : t.cells) {
             float cw = cellWidth(colX, c, w.hs, n);
-            ConstraintSpace sp = s.space(cw, cw, Float.NaN, BoxGeometry.usesPercentHeight(c.box, s) ? pct : Float.NaN,
-                    ConstraintSpace.FORMATTING_ROOT).withBorders(c.borders);
+            ConstraintSpace sp = s.childSpace(c.box, cw, cw, Float.NaN, pct, ConstraintSpace.FORMATTING_ROOT).withBorders(c.borders);
             c.slots = pr.slots(c.box);
             c.natural = cache.layout(c.box, sp, c.slots, s);
         }
@@ -133,9 +132,10 @@ final class TableFlow implements FormattingEngine {
         for (int r = 0; r < rows; r++) if (!t.collapsedRows[r]) visible++; // 潰れた行は高さも前後の border-spacing も持たない
         float gridH = visible > 0 ? TableColumns.sum(heights) + w.vs * (visible + 1) : 0;
         float h = captionTop + gridH + captionBottom + w.vdec();
+        // 確定した高さ・指定の高さ・幅を aspect-ratio で移した高さ（共通のサイジング核。M8-5 ④。表の箱に比が効く: CSS Sizing 4 §5.1）。
         // CONTENT_BLOCK_SIZE（column flex の内容基準の大きさ・自動の最小サイズ）は自分の height を掛けずに内容で測る
-        float specH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
-                : space.contentBlockSize() ? Float.NaN : w.edges.specifiedHeight(st, space.percentHeightBase, s);
+        BoxSizing.Block bs = BoxSizing.blockSize(node, space, w.edges, W, true, s);
+        float specH = bs.auto() ? bs.ratio() : bs.fixed();
         // 表の高さの指定は行の部分（表の格子の箱）の下限で、キャプションはその外に足す。内容より低くはならない（CSS 2.2 §17.4・§17.5.3）
         if (!Float.isNaN(specH)) h = Math.max(h, specH + (Float.isNaN(space.fixedHeight) ? captionTop + captionBottom : 0));
         if (!space.contentBlockSize()) h = Math.max(h, w.edges.clampHeight(st, 0, space.percentHeightBase, s)); // min-height だけが効く
@@ -186,7 +186,7 @@ final class TableFlow implements FormattingEngine {
                 ch = LayoutUnit.snap(ch);
                 float off = LayoutUnit.snap(alignOffset(c, ch, w, heights, r));
                 frags[i] = stretched(c.natural, ch, off);
-                float[] rel = OutOfFlow.relativeOffset(c.box.style, contentW, Float.NaN, s);
+                float[] rel = OutOfFlow.relativeOffset(frags[i], s);
                 float cx = colX[c.col] - w.hs;
                 if (rtl) cx = rowW - cx - cellWidth(colX, c, w.hs, n);
                 xs[i] = cx + (rel != null ? rel[0] : 0);

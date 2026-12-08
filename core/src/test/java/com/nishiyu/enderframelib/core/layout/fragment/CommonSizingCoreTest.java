@@ -94,13 +94,17 @@ class CommonSizingCoreTest {
 
     @Test
     void contextIsDroppedForSubtreesWithoutOrthogonalFlows() {
-        SpikeView v = new SpikeView("<div id=h>" + TEXT + "</div><div id=o><span style='display:inline-block;writing-mode:vertical-rl'>x</span></div>",
-                400, 300);
+        String vertical = "<span style='display:inline-block;writing-mode:vertical-rl'>x</span>";
+        SpikeView v = new SpikeView("<div id=h>" + TEXT + "</div><div id=o>" + vertical + "</div><div id=p style='height:50%'>" + vertical
+                + "</div>", 400, 300);
         v.frame();
-        BoxNode h = find(v.boxRoot, "h"), o = find(v.boxRoot, "o");
+        BoxNode h = find(v.boxRoot, "h"), o = find(v.boxRoot, "o"), p = find(v.boxRoot, "p");
         MinMaxContext ctx = MinMaxContext.of(100, 50);
         assertSame(MinMaxContext.NONE, ctx.forBox(h, 0), "横書きだけの部分木は文脈を捨てて記憶を共有する");
-        assertEquals(MinMaxContext.of(100), ctx.forBox(o, 0), "直交フローの根を含む部分木は使えるブロック寸法を鍵に持つ（確定したブロック寸法は捨てる）");
+        // M8-5 ②: 直交フローの根を含む部分木でも、子へ渡す文脈は自分の確定した高さだけで決まる（MinMaxContext#forChildren）。使える
+        // ブロック寸法を読むのは自分の高さが % のときだけ
+        assertSame(MinMaxContext.NONE, ctx.forBox(o, 0), "高さが auto の箱は文脈を読まない");
+        assertEquals(MinMaxContext.of(100), ctx.forBox(p, 0), "高さが % の箱は使えるブロック寸法を鍵に持つ（確定したブロック寸法は捨てる）");
         assertSame(MinMaxContext.NONE, MinMaxContext.of(Float.NaN, Float.NaN));
     }
 
