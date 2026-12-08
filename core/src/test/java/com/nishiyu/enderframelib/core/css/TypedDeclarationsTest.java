@@ -159,14 +159,17 @@ class TypedDeclarationsTest {
         t.put("height", "2em");
         t.put("color", "red");
         t.put("border-top-color", "currentcolor");
+        t.put("background-color", "color-mix(in srgb, currentcolor 50%, white)");
         SpecifiedValue width = t.value(CssPropertyIndex.WIDTH), color = t.value(CssPropertyIndex.COLOR);
+        SpecifiedValue border = t.value(CssPropertyIndex.BORDER_TOP_COLOR);
         assertFalse(width.absolutize);
         assertTrue(t.value(CssPropertyIndex.HEIGHT).absolutize);
         ValueComputer.compute(t, new ValueComputer.Context(Style.DEFAULT, 20f, 16f, 800, 600));
         assertSame(width, t.value(CssPropertyIndex.WIDTH));
         assertSame(color, t.value(CssPropertyIndex.COLOR));
         assertEquals("40px", t.get("height"));
-        assertEquals("red", t.get("border-top-color"));
+        assertSame(border, t.value(CssPropertyIndex.BORDER_TOP_COLOR), "素の currentcolor は語のまま（M7-6）");
+        assertEquals("color-mix(in srgb, red 50%, white)", t.get("background-color"), "色の関数の中は要素の色で解く");
     }
 
     // ---- 型付きの読み口は字句を解いた答えと同じ ----

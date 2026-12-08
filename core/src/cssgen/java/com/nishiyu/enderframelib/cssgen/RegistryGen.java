@@ -21,7 +21,7 @@ final class RegistryGen {
     }
 
     static void generate(List<PropertySpec> specs, Map<String, String> out) {
-        out.put("PropertyTable", table(specs));
+        table(specs, out);
         out.put("PropertyRelations", relations(specs));
         out.put("CssProperty", names(specs));
         out.put("CssPropertyIndex", indices(specs));
@@ -41,22 +41,46 @@ final class RegistryGen {
         return b.append('"').toString();
     }
 
-    private static String table(List<PropertySpec> specs) {
+    /** 登録表の部品 1 つが持つプロパティの数（1 件が 2〜3 行。プロパティが増えても 1 ファイル 1,000 行に届かないよう部品を足す。M7-6）。 */
+    static final int TABLE_PART_SIZE = 100;
+
+    /**
+     * 登録表 {@code PropertyTable}（展開の順と、部品を順に呼ぶ {@code properties()}）と、登録の順に {@link #TABLE_PART_SIZE} 件ずつの
+     * 部品 {@code PropertyTablePart0}… を {@code out} へ足す（M7-6。以前は 1 つのクラスに全件を並べ、301 件で 956 行だった）。
+     */
+    private static void table(List<PropertySpec> specs, Map<String, String> out) {
+        int parts = Math.max(1, (specs.size() + TABLE_PART_SIZE - 1) / TABLE_PART_SIZE);
         StringBuilder s = new StringBuilder(header());
-        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Invalidation;\n");
-        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Property;\n");
-        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.ValueType;\n");
-        s.append("import com.nishiyu.enderframelib.core.css.model.*;\n\n");
-        s.append("import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\n\n");
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Property;\n\n");
+        s.append("import java.util.ArrayList;\nimport java.util.List;\n\n");
         s.append("/** 登録表の中身（{@link PropertyRegistry} が初期化で 1 回だけ読む）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("final class PropertyTable {\n    private PropertyTable() {}\n\n");
         s.append("    /** 展開の順（入れ子のショートハンドが先）。値は {@code putIfAbsent} で入るので、先に展開したものが勝つ。 */\n");
         s.append("    static final List<String> EXPANSION_ORDER = List.of(");
         appendStrings(s, PropertySpecs.EXPANSION_ORDER, "            ");
         s.append(");\n\n");
-        s.append("    /** 登録の順（添字の順）のすべてのプロパティ。 */\n");
+        s.append("    /** 登録の順（添字の順）のすべてのプロパティ（部品 {@code PropertyTablePart*} を順に足す）。 */\n");
         s.append("    static List<Property> properties() {\n");
         s.append("        List<Property> p = new ArrayList<>(").append(specs.size()).append(");\n");
+        for (int k = 0; k < parts; k++) s.append("        PropertyTablePart").append(k).append(".addTo(p);\n");
+        s.append("        return p;\n    }\n}\n");
+        out.put("PropertyTable", s.toString());
+        for (int k = 0; k < parts; k++) {
+            int from = k * TABLE_PART_SIZE, to = Math.min(specs.size(), from + TABLE_PART_SIZE);
+            out.put("PropertyTablePart" + k, tablePart(k, from, specs.subList(from, to)));
+        }
+    }
+
+    private static String tablePart(int k, int from, List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Invalidation;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.Property;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.PropertyRegistry.ValueType;\n");
+        s.append("import com.nishiyu.enderframelib.core.css.model.*;\n\n");
+        s.append("import java.util.List;\nimport java.util.Map;\n\n");
+        s.append("/** 登録表 {@link PropertyTable} の部品 ").append(k).append("（登録の順の ").append(from).append(" 番から）。 */\n");
+        s.append("final class PropertyTablePart").append(k).append(" {\n    private PropertyTablePart").append(k).append("() {}\n\n");
+        s.append("    static void addTo(List<Property> p) {\n");
         String section = null;
         for (PropertySpec sp : specs) {
             if (!sp.section.equals(section)) {
@@ -75,7 +99,7 @@ final class RegistryGen {
              .append(sp.syntax == null ? ", null" : ",\n                ValueGrammar.lazy(" + literal(sp.syntax) + ")")
              .append("));\n");
         }
-        s.append("        return p;\n    }\n}\n");
+        s.append("    }\n}\n");
         return s.toString();
     }
 

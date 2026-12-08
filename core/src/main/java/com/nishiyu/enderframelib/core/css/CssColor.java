@@ -14,7 +14,8 @@ import java.util.Locale;
  *       {@code oklch()} は同じ関数で書く。</li>
  *   <li>相対色の {@code rgb(from …)}・{@code hsl(from …)}・{@code hwb(from …)} と、補間空間が {@code hsl}・{@code hwb} の
  *       {@code color-mix()} は {@code color(srgb …)} で書く。ほかの {@code color-mix()} は補間空間で書く。</li>
- *   <li>{@code currentcolor} を含む色は要素の色が決まるまで解けないので、ここでは扱わない（null）。</li>
+ *   <li>素の {@code currentcolor} は算出値でも語のまま（群の {@code currentColors} の印。CSS Color 4 §4.3）で、ここでは扱わない
+ *       （null）。色の関数の中の {@code currentcolor} は算出で要素の色に置き換えてから来る（M7-6）。</li>
  * </ul>
  */
 final class CssColor {

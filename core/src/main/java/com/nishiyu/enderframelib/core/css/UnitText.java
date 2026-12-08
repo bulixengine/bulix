@@ -274,6 +274,41 @@ final class UnitText {
         return changed[0] ? result : value;
     }
 
+    /**
+     * 色の関数（{@code color-mix()}・相対色・{@code light-dark()} など）の中の {@code currentcolor} だけを色の値 {@code color} で
+     * 置き換える（M7-6）。素の {@code currentcolor}（{@code border-color: currentcolor}・影やグラデーションの色）は算出値でも語のまま
+     * （CSS Color 4 §4.3）で、描く・{@code getComputedStyle} が要素の色で解く。色の関数の値は算出のときに 1 つの色に決める。
+     */
+    static String resolveCurrentColorInColorFunctions(String value, String color) {
+        if (color == null || !containsIgnoreCase(value, "currentcolor")) return value;
+        java.util.List<CssSyntax.ComponentValue> values = CssSyntax.parseComponentValues(value);
+        java.util.Set<CssSyntax.Token> nested = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        collectNestedCurrentColor(values, false, nested);
+        if (nested.isEmpty()) return value;
+        return CssSyntax.serialize(values, token -> nested.contains(token) ? color : token.raw());
+    }
+
+    private static void collectNestedCurrentColor(java.util.List<CssSyntax.ComponentValue> values, boolean inColor,
+                                                  java.util.Set<CssSyntax.Token> out) {
+        for (CssSyntax.ComponentValue v : values) {
+            switch (v) {
+                case CssSyntax.Preserved p -> {
+                    if (inColor && p.token().type() == Type.IDENT && p.token().value().equalsIgnoreCase("currentcolor")) out.add(p.token());
+                }
+                case CssSyntax.Function f -> collectNestedCurrentColor(f.args(), inColor || isColorFunction(f.name()), out);
+                case CssSyntax.Block b -> collectNestedCurrentColor(b.body(), inColor, out);
+            }
+        }
+    }
+
+    private static boolean isColorFunction(String name) {
+        return switch (name.toLowerCase(java.util.Locale.ROOT)) {
+            case "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "light-dark",
+                 "contrast-color", "alpha", "device-cmyk" -> true;
+            default -> false;
+        };
+    }
+
     /** {@code value.toLowerCase().contains(lowerNeedle)} と同じ（新しい文字列を作らない）。 */
     static boolean containsIgnoreCase(String value, String lowerNeedle) {
         int m = lowerNeedle.length();

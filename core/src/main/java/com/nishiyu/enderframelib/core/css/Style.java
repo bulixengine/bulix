@@ -359,25 +359,45 @@ public final class Style {
         return CssLength.resolve(len, visual.exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, rootW, rootH);
     }
 
-    /** 枠線の色（{@code 0=top, 1=right, 2=bottom, 3=left}）。{@code currentcolor} / 未宣言は {@code fallbackTextColor}。 */
+    /**
+     * 枠線の色（{@code 0=top, 1=right, 2=bottom, 3=left}）。算出値が {@code currentcolor}（宣言の無い初期値を含む）なら
+     * {@code fallbackTextColor}（呼び手の今の文字の色。CSS Color 4 §4.3 の使う時の値）。
+     */
     public int borderColor(int side, int fallbackTextColor) {
-        if ((visual.currentColorMask & (1 << side)) != 0) return fallbackTextColor;
         return switch (side) {
-            case 0 -> visual.borderTopColor;
-            case 1 -> visual.borderRightColor;
-            case 2 -> visual.borderBottomColor;
-            default -> visual.borderLeftColor;
+            case 0 -> visual.isCurrentColor(VisualStyle.CS_borderTopColor) ? fallbackTextColor : visual.borderTopColor;
+            case 1 -> visual.isCurrentColor(VisualStyle.CS_borderRightColor) ? fallbackTextColor : visual.borderRightColor;
+            case 2 -> visual.isCurrentColor(VisualStyle.CS_borderBottomColor) ? fallbackTextColor : visual.borderBottomColor;
+            default -> visual.isCurrentColor(VisualStyle.CS_borderLeftColor) ? fallbackTextColor : visual.borderLeftColor;
         };
     }
 
-    /** {@code outline-color}（{@code currentcolor} / {@code invert} / 未宣言は {@code fallbackTextColor}）。 */
+    /**
+     * {@code outline-color}（{@code currentcolor}・{@code auto}・未宣言は {@code fallbackTextColor}。{@code auto} は UA の焦点の輪の色で、
+     * 焦点の輪の外見を持たないので文字の色で描く。CSS UI 4 §5.3）。
+     */
     public int outlineColor(int fallbackTextColor) {
-        return (visual.currentColorMask & 16) != 0 ? fallbackTextColor : visual.outlineColor;
+        return visual.isCurrentColor(VisualStyle.CS_outlineColor) ? fallbackTextColor : visual.outlineColor;
     }
 
     /** {@code column-rule-color}（{@code currentcolor} / 未宣言は {@code fallbackTextColor}）。 */
     public int columnRuleColor(int fallbackTextColor) {
-        return visual.columnRuleColorCurrent ? fallbackTextColor : visual.columnRuleColor;
+        return visual.isCurrentColor(VisualStyle.CS_columnRuleColor) ? fallbackTextColor : visual.columnRuleColor;
+    }
+
+    /** 背景色（{@code background-color: currentcolor} は要素の {@code color}。M7-6）。 */
+    public int backgroundColor() {
+        return visual.isCurrentColor(VisualStyle.CS_backgroundColor) ? inheritedPaint.color : visual.backgroundColor;
+    }
+
+    /** {@code background-color} の宣言があるか（キャンバスの背景へ伝える根の判定）。 */
+    public boolean declaresBackgroundColor() {
+        return visual.isDeclaredColor(VisualStyle.CS_backgroundColor);
+    }
+
+    /** {@code color} の宣言が要素か祖先にあるか（{@code ::first-line}・{@code ::placeholder} が持ち主の色を上書きするか）。 */
+    public boolean declaresColor() {
+        return inheritedPaint.isDeclaredColor(InheritedPaintStyle.CS_color);
     }
 
     /** テストや埋め込み境界からの {@code Map<String, String>} を {@link Style} へ寄せる。 */

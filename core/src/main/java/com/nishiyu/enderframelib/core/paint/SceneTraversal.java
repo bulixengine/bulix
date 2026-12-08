@@ -211,7 +211,7 @@ public final class SceneTraversal {
                 SceneLayer source = PaintSupport.canvasBackgroundSource(top.layer);
                 int canvasBg = DEFAULT_CANVAS_COLOR;
                 if (source != null) {
-                    canvasBg = source.style.typed().visual.backgroundColor;
+                    canvasBg = source.style.typed().backgroundColor();
                     canvasSource = source;
                 }
                 if (canvasBg != 0x00000000) {

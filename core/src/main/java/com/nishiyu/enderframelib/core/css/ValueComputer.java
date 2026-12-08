@@ -24,7 +24,8 @@ import java.util.Map;
  *   <li>それ以外の値の {@code em} / {@code rem} / {@code lh} / {@code rlh} / {@code cap} / コンテナ単位（{@code cqw} など）と
  *       絶対長さを px に解く（{@code %} とビューポート単位は使用値の段で解く）</li>
  *   <li>{@code line-height} の {@code %} を px に解く（単位の無い数値はそのまま継承する）</li>
- *   <li>{@code currentcolor} を {@code color} の算出値に置き換える</li>
+ *   <li>色の関数（{@code color-mix()} など）の中の {@code currentcolor} を {@code color} の算出値に置き換える（素の
+ *       {@code currentcolor} は語のまま。M7-6）</li>
  * </ul>
  *
  * 何が壊れていたか: 以前は子がカスケード直後の文字列を継承していたため、
@@ -145,15 +146,18 @@ final class ValueComputer {
     }
 
     /**
-     * {@code currentcolor} を置き換える色の文字列: 要素の {@code color}、宣言が無ければ親の算出値。{@code currentcolor} を書いた値が
-     * あるときだけ求める（親の色を要素ごとに文字列へ直さない）。
+     * 色の関数の中の {@code currentcolor} を置き換える色の文字列: 要素の {@code color}、宣言が無ければ親の算出値。{@code currentcolor}
+     * を書いた値があるときだけ求める（親の色を要素ごとに文字列へ直さない）。
      */
     private static String currentColor(String color, Context ctx) {
         if (color == null && ctx.parent() != null) color = ctx.parent().cssProperty(CssProperty.COLOR);
         return color != null ? color : ComputedStyle.initialOf(CssPropertyIndex.COLOR);
     }
 
-    /** 1 つの宣言の算出値: {@code line-height} の %・単位の px 化・{@code currentcolor} の置き換え。 */
+    /**
+     * 1 つの宣言の算出値: {@code line-height} の %・単位の px 化・色の関数の中の {@code currentcolor} の置き換え。素の
+     * {@code currentcolor} は語のまま（CSS Color 4 §4.3。継承した子は子の色で解く。M7-6）。
+     */
     private static String finishValue(String value, boolean lineHeightPercent, boolean replaceColor, boolean opaque,
                                       float fontPx, Metrics metrics, String ownColor, Context ctx) {
         if (lineHeightPercent) {
@@ -161,7 +165,7 @@ final class ValueComputer {
             if (pct != null) return px(fontPx * pct / 100f);
         }
         if (!opaque) value = UnitText.absolutizeUnits(value, metrics);
-        if (replaceColor) value = UnitText.replaceCurrentColor(value, currentColor(ownColor, ctx));
+        if (replaceColor) value = UnitText.resolveCurrentColorInColorFunctions(value, currentColor(ownColor, ctx));
         return value;
     }
 

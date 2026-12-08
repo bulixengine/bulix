@@ -165,7 +165,7 @@ final class SceneHitGeometry {
         if (values.has("title") || values.has("data-tooltip") || values.has("draggable") || values.hasEventHandlers()) return true;
         if (l.interactive()) return true;
         if (st != null) {
-            if ((st.visual.backgroundColor & 0xFF000000) != 0) return true;
+            if ((st.backgroundColor() & 0xFF000000) != 0) return true;
             CustomProperties custom = st.custom;
             if (custom != null) {
                 for (Map.Entry<String, String> e : custom.asMap().entrySet()) {

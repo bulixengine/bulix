@@ -193,3 +193,15 @@
 > `::part()`, `::slotted()`, `:state()`) parse but never match. Rules keep their
 > selector text in the CSSOM form (`div>p` becomes `div > p`, `:before`
 > becomes `::before`).
+
+> **Breaking change — `currentcolor`.** A bare `currentcolor` now stays a
+> keyword in the computed value and is inherited as the keyword (CSS Color 4
+> §4.3), so it is resolved with the colour of the element that uses it. A
+> `text-shadow`, `-webkit-text-stroke-color` or border colour inherited from a
+> red parent is drawn in a blue child's `color: blue`, where it used to keep
+> the parent's red. Gradients, `drop-shadow()` and transitions from an
+> undeclared border colour also follow the element's colour. Inside a colour
+> function (`color-mix(in srgb, currentcolor 50%, white)`) it is still resolved
+> when the value is computed. `getComputedStyle` keeps returning the resolved
+> `rgb(…)` form; the computed table (`ComputedStyle#get`) now returns
+> `currentcolor`.

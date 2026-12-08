@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -17,19 +19,49 @@ class StyleGroupCoverageTest {
     private static final Class<?>[] GROUPS = {InheritedStyle.class, BoxGeomStyle.class, VisualStyle.class,
             FlexGridStyle.class, TableStyle.class, RareStyle.class, InheritedPaintStyle.class};
 
-    private static Set<Integer> idsOf(Class<?> group) throws ReflectiveOperationException {
-        Set<Integer> ids = new HashSet<>();
-        for (Field f : group.getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers()) && f.getName().startsWith("ID_")) {
-                f.setAccessible(true);
-                ids.add(f.getInt(null));
+    private static Set<Integer> idsOf(Class<?> group) {
+        return new HashSet<>(fieldIds(group).values());
+    }
+
+    /**
+     * 群 {@code group} の値のフィールド名 → 添字。登録したプロパティの名前を群のフィールドの名前（キャメルケース。{@code -webkit-} は
+     * {@code webkit}、予約語と {@code line-height} は末尾に {@code Value}）にして、群が宣言するインスタンスのフィールドを探す（M7-6 で
+     * 群が添字の定数 {@code ID_*} を写さなくなった。生成器の名前の決め方と独立に、宣言の名前から引く）。
+     */
+    static Map<String, Integer> fieldIds(Class<?> group) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+            String camel = camel(p.name());
+            for (String name : new String[]{camel, camel + "Value"}) {
+                try {
+                    Field f = group.getDeclaredField(name);
+                    if (!Modifier.isStatic(f.getModifiers())) out.put(name, ComputedStyle.idOf(p.name()));
+                    break;
+                } catch (NoSuchFieldException absent) {
+                    // 次の名前
+                }
             }
         }
-        return ids;
+        return out;
+    }
+
+    private static String camel(String property) {
+        String p = property.startsWith("-webkit-") ? "webkit-" + property.substring(8) : property;
+        StringBuilder sb = new StringBuilder();
+        boolean up = false;
+        for (char c : p.toCharArray()) {
+            if (c == '-') {
+                up = true;
+                continue;
+            }
+            sb.append(up ? Character.toUpperCase(c) : c);
+            up = false;
+        }
+        return sb.toString();
     }
 
     @Test
-    void everyRegisteredPropertyBelongsToExactlyOneGroup() throws ReflectiveOperationException {
+    void everyRegisteredPropertyBelongsToExactlyOneGroup() {
         Set<Integer> expected = new HashSet<>();
         for (PropertyRegistry.Property p : PropertyRegistry.all()) {
             if (p.isShorthand() && p.expander() != null) continue; // 展開されて算出スタイルには残らない

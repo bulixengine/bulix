@@ -47,12 +47,10 @@ class StyleTypedParityTest {
         for (Object g : groupsOf(cs)) {
             Class<?> type = g.getClass();
             CssExprs exprs = (CssExprs) fieldOrNull(type, "exprs", g);
-            for (Field idField : type.getDeclaredFields()) {
-                if (!Modifier.isStatic(idField.getModifiers()) || !idField.getName().startsWith("ID_")) continue;
-                idField.setAccessible(true);
-                int id = idField.getInt(null);
+            for (var entry : StyleGroupCoverageTest.fieldIds(type).entrySet()) {
+                int id = entry.getValue();
                 String prop = ComputedStyle.CssPropertyId.name(id);
-                String fieldName = idField.getName().substring(3);
+                String fieldName = entry.getKey();
                 Field f = type.getDeclaredField(fieldName);
                 Object actual = f.get(g);
                 String declared = cs.get(id);
