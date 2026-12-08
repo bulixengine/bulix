@@ -28,6 +28,14 @@ public final class BoxGeometry {
      * （M2b-4。旧経路の {@code collapsedBorders}）。
      */
     public BoxGeometry(Style st, float cbw, ConstraintSpace space, LayoutSession s) {
+        this(st, cbw, space != null ? space.usedBorders() : null, false, s);
+    }
+
+    /**
+     * 枠線の幅を {@code used}（null ならスタイル）にし、{@code noPadding} なら padding を 0 にした縁（枠線を重ねる表の外枠: 表が重ねて
+     * 決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2。M8-1 で表の幅・高さの決め方を他の箱と同じ式へ寄せるため）。
+     */
+    BoxGeometry(Style st, float cbw, TableBorders.Edges used, boolean noPadding, LayoutSession s) {
         BoxGeomStyle b = st.box;
         mT = len(st, b.marginTop, cbw, s);
         mR = len(st, b.marginRight, cbw, s);
@@ -35,11 +43,10 @@ public final class BoxGeometry {
         mL = len(st, b.marginLeft, cbw, s);
         autoML = CssLength.isAuto(b.marginLeft);
         autoMR = CssLength.isAuto(b.marginRight);
-        pT = Math.max(0, len(st, b.paddingTop, cbw, s));
-        pR = Math.max(0, len(st, b.paddingRight, cbw, s));
-        pB = Math.max(0, len(st, b.paddingBottom, cbw, s));
-        pL = Math.max(0, len(st, b.paddingLeft, cbw, s));
-        TableBorders.Edges used = space != null ? space.usedBorders() : null;
+        pT = noPadding ? 0 : Math.max(0, len(st, b.paddingTop, cbw, s));
+        pR = noPadding ? 0 : Math.max(0, len(st, b.paddingRight, cbw, s));
+        pB = noPadding ? 0 : Math.max(0, len(st, b.paddingBottom, cbw, s));
+        pL = noPadding ? 0 : Math.max(0, len(st, b.paddingLeft, cbw, s));
         bT = used != null ? used.top() : Math.max(0, len(st, b.borderTopWidth, cbw, s));
         bR = used != null ? used.right() : Math.max(0, len(st, b.borderRightWidth, cbw, s));
         bB = used != null ? used.bottom() : Math.max(0, len(st, b.borderBottomWidth, cbw, s));
@@ -78,9 +85,9 @@ public final class BoxGeometry {
     /**
      * 指定された幅（border-box）。{@code width} が内在サイズの語（{@code min-content} / {@code max-content} / {@code fit-content}）なら
      * 箱の内容の内在サイズから決める（{@code fit-content} は {@code min(max(min-content, avail), max-content)}。{@code avail} は余白を
-     * 引いた使える幅）。auto なら NaN。
+     * 引いた使える幅、{@code ctx} は内容の内在サイズの文脈）。auto なら NaN。
      */
-    float specifiedWidth(BoxNode box, float cbw, float avail, LayoutSession s) {
+    float specifiedWidth(BoxNode box, float cbw, float avail, MinMaxContext ctx, LayoutSession s) {
         Style st = box.style;
         float w = specifiedWidth(st, cbw, s);
         if (!Float.isNaN(w)) return w;
@@ -88,10 +95,10 @@ public final class BoxGeometry {
         boolean minC = CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT), maxC = CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT);
         boolean fit = CssLength.isKeyword(v, CssLength.KW_FIT_CONTENT);
         if (!minC && !maxC && !fit) return Float.NaN;
-        MinMaxSizes mm = s.cache().minMax(box, s); // 内容の内在サイズ（border-box）
+        MinMaxSizes mm = s.cache().minMax(box, ctx, s); // 内容の内在サイズ（border-box）
         if (minC) return mm.min;
         if (maxC) return mm.max;
-        return Math.min(Math.max(mm.min, Float.isFinite(avail) ? avail : mm.max), mm.max);
+        return BoxSizing.shrinkToFit(mm, Float.isFinite(avail) ? avail : mm.max);
     }
 
     /** 指定された高さ（border-box）。auto・基準の無い % なら NaN。 */
@@ -163,9 +170,11 @@ public final class BoxGeometry {
 
     /**
      * 親の内在サイズへの寄与（border-box）。指定の幅があればそれ、無ければ内容に基づく内在サイズを min/max の幅で挟む。
-     * {@code content} は {@link FormattingEngine#computeMinMaxSizes}（自分の {@code width} を掛けない内容の内在サイズ）。
+     * {@code content} は {@link FormattingEngine#computeMinMaxSizes}（自分の {@code width} を掛けない内容の内在サイズ）、{@code blockSize} は
+     * 親が決めた確定した高さ（border-box。無ければ NaN。指定の高さが auto の {@code aspect-ratio} の箱はこれを比で幅へ移す）。
+     * 呼び出しは {@link BoxSizing#contribution} から。
      */
-    MinMaxSizes contribution(Style st, MinMaxSizes content, LayoutSession s) {
+    MinMaxSizes contribution(Style st, MinMaxSizes content, float blockSize, LayoutSession s) {
         float spec = specifiedWidth(st, Float.NaN, s);
         long v = st.box.width;
         if (Float.isNaN(spec) && CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT)) spec = content.min;
@@ -173,6 +182,7 @@ public final class BoxGeometry {
         float r = aspectRatio(st);
         if (Float.isNaN(spec) && r > 0 && autoWidth(st)) { // aspect-ratio: 確定した高さ・min-height を比で幅へ移す（CSS Sizing 4 §5.1）
             float h = specifiedHeight(st, Float.NaN, s);
+            if (Float.isNaN(h)) h = blockSize;
             if (!Float.isNaN(h)) {
                 spec = widthFromHeight(st, r, clampHeight(st, h, Float.NaN, s));
             } else if (definite(st, st.box.minHeight, Float.NaN)) {

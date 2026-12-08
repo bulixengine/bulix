@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
+import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
 /**
@@ -19,9 +19,9 @@ final class FieldsetLegend {
     /** fieldset の描画される legend（無ければ null）。中身の表示型（ブロック・flex・グリッド）に依らない（中身は匿名の箱が持つ）。 */
     static BoxNode of(BoxNode fieldset) {
         if (fieldset.kind == BoxKind.TEXT || fieldset.kind == BoxKind.NONE || fieldset.kind == BoxKind.CONTENTS
-                || fieldset.replaced() != null || fieldset.pseudo != BoxNode.Pseudo.NONE || !ElementTraits.isFieldset(fieldset.node.tag)) return null;
+                || fieldset.replaced() != null || fieldset.role != BoxRole.FIELDSET) return null;
         for (BoxNode c : fieldset.children.toList()) {
-            if (c.kind == BoxKind.TEXT || c.kind == BoxKind.NONE || !ElementTraits.isLegend(c.node.tag)) continue;
+            if (c.kind == BoxKind.NONE || c.role != BoxRole.LEGEND) continue;
             return OutOfFlow.is(c) || c.style.facts.floating ? null : c;
         }
         return null;
@@ -33,13 +33,7 @@ final class FieldsetLegend {
      */
     static Placed place(BoxNode legend, BoxGeometry fg, float cw, LayoutFragment prior, LayoutSession s) {
         BoxGeometry lg = new BoxGeometry(legend.style, cw, s);
-        float avail = Math.max(0, cw - lg.mL - lg.mR);
-        float lw = lg.specifiedWidth(legend, cw, avail, s);
-        if (Float.isNaN(lw)) {
-            MinMaxSizes mm = s.cache().minMax(legend, s);
-            lw = Math.min(mm.max, Math.max(mm.min, avail));
-        }
-        lw = LayoutUnit.snap(lg.clampWidth(legend.style, lw, cw, s));
+        float lw = BoxSizing.fitContentWidth(legend, lg, cw, Math.max(0, cw - lg.mL - lg.mR), MinMaxContext.NONE, s);
         LayoutFragment f = s.cache().layout(legend, s.space(cw, lw, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), priorOf(prior, legend), s);
         boolean autoL = legend.style.facts.autoMarginL, autoR = legend.style.facts.autoMarginR;
         float free = cw - f.width - (autoL ? 0 : lg.mL) - (autoR ? 0 : lg.mR);
@@ -53,10 +47,8 @@ final class FieldsetLegend {
     static MinMaxSizes withLegend(MinMaxSizes content, BoxNode fieldset, BoxGeometry fg, LayoutSession s) {
         BoxNode legend = of(fieldset);
         if (legend == null) return content;
-        BoxGeometry lg = new BoxGeometry(legend.style, Float.NaN, s);
-        MinMaxSizes m = lg.contribution(legend.style, s.cache().minMax(legend, s), s);
-        float margins = BlockFlow.fixedMargin(legend.style, legend.style.box.marginLeft, s) + BlockFlow.fixedMargin(legend.style, legend.style.box.marginRight, s);
-        return new MinMaxSizes(Math.max(content.min, m.min + margins + fg.hdec()), Math.max(content.max, m.max + margins + fg.hdec()));
+        MinMaxSizes m = BoxSizing.outerContribution(legend, MinMaxContext.NONE, s);
+        return new MinMaxSizes(Math.max(content.min, m.min + fg.hdec()), Math.max(content.max, m.max + fg.hdec()));
     }
 
     private static LayoutFragment priorOf(LayoutFragment prior, BoxNode legend) {

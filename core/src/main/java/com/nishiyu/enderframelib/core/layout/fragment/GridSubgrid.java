@@ -159,7 +159,7 @@ final class GridSubgrid {
                 if (ii.frag == null) return; // 測った断片と配置が合わない（起きないはず）: 寄与を足さない
             }
         }
-        List<GridItem> items = GridFlow.contributions(inner, columns, s);
+        List<GridItem> items = GridFlow.contributions(inner, columns, MinMaxContext.NONE, s);
         int count = columns ? inner.colDefs.size() : inner.rowDefs.size();
         BoxGeometry g = sg.g;
         float edgeStart = columns ? g.mL + g.bL + g.pL : g.mT + g.bT + g.pT;

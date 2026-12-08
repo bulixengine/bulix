@@ -45,6 +45,16 @@ public final class BoxNode {
     /** 直交フローの根の種類の符号（{@link OrthogonalBoxes}。根でなければ 0。M2b-5）。 */
     public final byte orthogonal;
     public final BoxKind kind;
+    /**
+     * DOM の上の役割（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}。M8-1）。箱を作るときに 1 回だけ DOM から
+     * 写した不変の値で、レイアウトは生きた DOM の木を読まずにこれを読む。疑似要素・匿名の箱・文字の節は {@link BoxRole#NONE}。
+     */
+    public final BoxRole role;
+    /**
+     * 自分かその部分木（{@link #flow}）に直交フローの根（{@link #orthogonal}）があるか（M8-1）。内在サイズの文脈（{@code MinMaxContext}）の
+     * 使えるブロック寸法は直交フローの根の行の長さにだけ効くので、無い部分木では文脈を捨てて内在サイズの記憶を共有する（鍵の粗粒化）。
+     */
+    private final boolean orthogonalFlows;
     /** 文字の節だけ非 null。親の {@code white-space} で正規化し {@code text-transform} を掛けた中身（{@link TextContent}）。 */
     public final String text;
     /**
@@ -132,6 +142,8 @@ public final class BoxNode {
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
         this.flow = wrapperStyle != null ? OrthogonalBoxes.wrap(node, wrapperStyle, raw, prevFlow, extras.firstLine())
                 : TableBoxes.fixup(node, style, kind, raw, prevFlow);
+        this.role = BoxRole.of(node, pseudo, kind);
+        this.orthogonalFlows = orthogonal != 0 || flow.hasOrthogonalFlow();
         this.layout = layoutOf(prevLayout, before, after, wrapperStyle);
     }
 
@@ -154,7 +166,7 @@ public final class BoxNode {
     private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL, Style wrapperStyle) {
         BoxExtras e = extras, be = b.extras;
         Style fl = e.firstLine(), bfl = be.firstLine();
-        if (node != b.node || kind != b.kind || pseudo != b.pseudo || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
+        if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
                 || context != b.context || orthogonal != b.orthogonal || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
                 || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
@@ -241,6 +253,9 @@ public final class BoxNode {
         return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras,
                 flow, computed, context, orthogonal, w != null ? w.style : null, values, on, layout);
     }
+
+    /** 自分かその部分木に直交フローの根があるか（{@link #orthogonalFlows}。O(1)）。 */
+    public boolean hasOrthogonalFlow() { return orthogonalFlows; }
 
     /** 置換要素・部品なら大きさを決める入力の写し（{@link ReplacedInput}）。それ以外は null。 */
     public ReplacedInput replaced() { return extras.replaced(); }

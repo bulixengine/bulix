@@ -46,7 +46,8 @@ final class OrthogonalFlow implements FormattingEngine {
         float ml = g.mL;
         if (!ret) {
             float inline = inlineSize(node, g, space, s);
-            float spec = !Float.isNaN(space.fixedWidth) ? space.fixedWidth : g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, s);
+            float spec = !Float.isNaN(space.fixedWidth) ? space.fixedWidth
+                    : g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, MinMaxContext.of(space.percentHeightBase), s);
             float definiteBlock = Float.isNaN(spec) ? Float.NaN : Math.max(0, g.clampWidth(st, spec, cbw, s) - g.hdec());
             wf = wrapper == null ? null : s.cache().layout(wrapper, s.space(inline, Float.NaN, definiteBlock, definiteBlock,
                     ConstraintSpace.FORMATTING_ROOT), priorOf(prior, wrapper), s);
@@ -59,13 +60,8 @@ final class OrthogonalFlow implements FormattingEngine {
             float innerW = Math.max(blockSize, w - g.hdec());
             dx = ccw || transposed ? 0 : innerW;
             dy = ccw && wf != null ? wf.width : 0;
-            if (Float.isNaN(spec) && Float.isNaN(space.fixedWidth)) { // 縮小して合わせた幅の箱は auto 余白で寄せない
-                ml = g.mL;
-            } else if (g.autoML && g.autoMR) {
-                ml = Math.max(0, (cbw - w) / 2f);
-            } else if (g.autoML) {
-                ml = Math.max(0, cbw - w - g.mR);
-            }
+            // 縮小して合わせた幅の箱は auto 余白で寄せない
+            if (!Float.isNaN(spec) || !Float.isNaN(space.fixedWidth)) ml = BoxSizing.marginLeft(g, cbw, w, space.containerRtl());
         } else {
             float pct = space.percentHeightBase;
             float availW = !Float.isNaN(pct) && pct > 0 ? pct : s.viewportW();
@@ -140,8 +136,10 @@ final class OrthogonalFlow implements FormattingEngine {
     }
 
     /**
-     * 内在サイズ: 縦書きの根は行を積んだ論理のブロック寸法（行の長さはビューポートの高さか指定の高さ）、横書きへ戻す根は包む箱の論理の
-     * 高さ（使える幅はビューポートの幅）。min と max は同じ（根の幅は内容を組んで決まる）。
+     * 内在サイズ: 縦書きの根は行を積んだ論理のブロック寸法、横書きへ戻す根は包む箱の論理の高さ。min と max は同じ（根の幅は内容を組んで
+     * 決まる）。行の長さ（使える幅）は整形と同じ規則で、親が決めた高さ（{@link MinMaxContext#blockSize}）、指定の高さ、文脈の使える
+     * ブロック寸法（{@link MinMaxContext#availableBlockSize}。レイアウトが根に渡す % の高さの基準）、ビューポートの順（CSS Writing Modes 4 §7.3。M8-1: 以前は文脈を持たず常に
+     * ビューポートで測り、確定した高さの容器の中のインラインブロック・float の縦書きの根の幅が整形した幅と食い違った）。
      */
     @Override
     public MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession s) {
@@ -155,14 +153,16 @@ final class OrthogonalFlow implements FormattingEngine {
             if (!Float.isNaN(spec)) {
                 size = spec;
             } else {
-                float inline = inlineSize(node, g, s.space(Float.NaN, Float.NaN, Float.NaN, Float.NaN, 0), s);
+                float inline = inlineSize(node, g, s.space(Float.NaN, Float.NaN, ctx.blockSize, ctx.availableBlockSize, 0), s);
                 LayoutFragment wf = wrapper == null ? null
                         : s.cache().layout(wrapper, s.space(inline, Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);
                 size = (wf == null ? 0 : wf.height) + g.hdec();
             }
         } else {
+            float pct = ctx.availableBlockSize;
+            float availW = !Float.isNaN(pct) && pct > 0 ? pct : s.viewportW();
             LayoutFragment wf = wrapper == null ? null
-                    : s.cache().layout(wrapper, s.space(s.viewportW(), Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);
+                    : s.cache().layout(wrapper, s.space(availW, Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);
             size = (wf == null ? 0 : wf.height) + g.hdec();
         }
         size = LayoutUnit.snap(Math.max(0, size));

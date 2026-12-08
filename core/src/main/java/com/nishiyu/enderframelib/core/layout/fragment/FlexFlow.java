@@ -33,26 +33,19 @@ final class FlexFlow implements FormattingEngine {
         Style st = node.style;
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, cbw, s);
-        float w, ml = g.mL;
-        if (!Float.isNaN(space.fixedWidth)) {
-            w = space.fixedWidth;
-        } else {
-            float spec = g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, s);
-            w = g.clampWidth(st, Float.isNaN(spec) ? Math.max(0, cbw - g.mL - g.mR) : spec, cbw, s);
-            if (g.autoML && g.autoMR) ml = Math.max(0, (cbw - w) / 2f);
-            else if (g.autoML) ml = Math.max(0, cbw - w - g.mR);
-        }
-        w = LayoutUnit.snap(w);
+        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
+        float w = in.width(), ml = in.marginLeft();
         float cw = Math.max(0, w - g.hdec());
-        float fixedH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
-                : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
+        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s); // aspect-ratio の高さは内容の高さの下限
+        float fixedH = bs.fixed();
         BoxNode legend = FieldsetLegend.of(node);
         FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
         float spill = lp == null ? 0 : lp.spill();
         float ch = Float.isNaN(fixedH) ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
         // 高さが auto なら、内容の高さを min/max-height で挟む（内容だけを測る pass 1 では挟まない）
         boolean clampH = Float.isNaN(ch) && !space.contentBlockSize();
-        float minCH = clampH ? g.clampHeight(st, 0, space.percentHeightBase, s) - g.vdec() : Float.isNaN(ch) ? 0 : ch;
+        float minCH = clampH ? Math.max(g.clampHeight(st, 0, space.percentHeightBase, s) - g.vdec(), ratioContent(bs, g, spill))
+                : Float.isNaN(ch) ? 0 : ch;
         float maxCH = clampH ? g.clampHeight(st, Float.MAX_VALUE / 4, space.percentHeightBase, s) - g.vdec()
                 : Float.isNaN(ch) ? Float.MAX_VALUE / 4 : ch;
 
@@ -88,9 +81,7 @@ final class FlexFlow implements FormattingEngine {
         }
         FlowChunk fc = new FlowChunk(null, null, frags, xs, ys, contentH, 0, 0, 0, 0, false, slots, null, 0);
         ChunkedFlow cf = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
-        float h = Float.isNaN(fixedH) ? contentH + g.vdec() + spill : fixedH;
-        if (Float.isNaN(space.fixedHeight) && !space.contentBlockSize()) h = g.clampHeight(st, h, space.percentHeightBase, s);
-        h = LayoutUnit.snap(h);
+        float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
@@ -171,8 +162,9 @@ final class FlexFlow implements FormattingEngine {
             kids.add(k);
         }
         kids.sort((a, b) -> Float.compare(Style.num(a.style.flexGrid.order, 0), Style.num(b.style.flexGrid.order, 0)));
+        MinMaxContext kidCtx = ctx.forChildren(node, g, s);
         if (!row && wrap) {
-            float w = columnWrapWidth(node, g, kids, s);
+            float w = columnWrapWidth(node, g, kids, kidCtx, s);
             if (!Float.isNaN(w)) return new MinMaxSizes(LayoutUnit.snap(w + g.hdec()), LayoutUnit.snap(w + g.hdec()));
         }
         float gapW = row ? FlexLines.gap(st, fg.columnGap, Float.NaN, s) : 0;
@@ -182,12 +174,10 @@ final class FlexFlow implements FormattingEngine {
         for (BoxNode k : kids) {
             Style cst = k.style;
             BoxGeometry ig = new BoxGeometry(cst, Float.NaN, s);
-            MinMaxSizes m = ig.contribution(cst, s.cache().minMax(k, s), s);
+            // aspect-ratio の項目は、確定した高さへ stretch した大きさを比で移した幅（BoxSizing#contribution が文脈の確定したブロック寸法を移す）
+            float stretched = row && !wrap && !Float.isNaN(innerH) ? stretchedHeight(new FlexItem(k, ig, null, st, true), innerH, s) : Float.NaN;
+            MinMaxSizes m = BoxSizing.contribution(k, MinMaxContext.of(kidCtx.availableBlockSize, stretched), s);
             float cmin = m.min, cmax = m.max;
-            if (row && !wrap && !Float.isNaN(innerH)) { // aspect-ratio の項目は、確定した高さへ stretch した大きさを比で移した幅
-                float t = ratioContribution(new FlexItem(k, ig, null, st, true), innerH, s);
-                if (!Float.isNaN(t)) cmin = cmax = t;
-            }
             long fb = cst.flexGrid.flexBasis;
             if (row && Style.num(cst.flexGrid.flexShrink, 1) <= 0 && FlexLines.basisDefinite(cst, fb, Float.NaN)) {
                 float b = LayoutUnit.snap(cst.gridPx(fb, 0, s.viewportW(), s.viewportH()));
@@ -195,7 +185,7 @@ final class FlexFlow implements FormattingEngine {
                 cmin = Math.max(cmin, b);
                 cmax = Math.max(cmax, b);
             }
-            float margins = BlockFlow.fixedMargin(cst, cst.box.marginLeft, s) + BlockFlow.fixedMargin(cst, cst.box.marginRight, s);
+            float margins = BoxSizing.inlineMargins(cst, s);
             if (row) {
                 max += cmax + margins;
                 min = wrap ? Math.max(min, cmin + margins) : min + cmin + margins;
@@ -212,13 +202,20 @@ final class FlexFlow implements FormattingEngine {
         return FieldsetLegend.withLegend(new MinMaxSizes(LayoutUnit.snap(min + g.hdec()), LayoutUnit.snap(max + g.hdec())), node, g, s);
     }
 
-    /** 幅が auto で stretch される {@code aspect-ratio} の項目の、容器の内容の高さ {@code innerH} から比で移した幅（無ければ NaN）。 */
-    private static float ratioContribution(FlexItem it, float innerH, LayoutSession s) {
+    /**
+     * 1 行の row の容器の内容の高さ {@code innerH} へ stretch される項目の確定した高さ（border-box。高さが auto で伸ばされない項目は NaN）。
+     * 内在サイズの文脈の確定したブロック寸法（{@link MinMaxContext#blockSize}）として渡し、{@code aspect-ratio} の項目の寄与を比で移す。
+     */
+    private static float stretchedHeight(FlexItem it, float innerH, LayoutSession s) {
         Style cst = it.box.style;
-        BoxGeometry ig = it.g;
-        if (!(BoxGeometry.aspectRatio(cst) > 0) || !BoxGeometry.autoWidth(cst) || !Float.isNaN(ig.specifiedHeight(cst, innerH, s))
+        if (!(BoxGeometry.aspectRatio(cst) > 0) || !Float.isNaN(it.g.specifiedHeight(cst, innerH, s))
                 || it.align != com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment.STRETCH || it.autoCross()) return Float.NaN;
-        return ig.ratioWidth(cst, ig.clampHeight(cst, Math.max(0, innerH - it.mCS - it.mCE), innerH, s), Float.NaN, s);
+        return Math.max(0, innerH - it.mCS - it.mCE);
+    }
+
+    /** {@code aspect-ratio} で幅から移した高さの内容ボックスの分（無ければ 0。flex の容器の内容の高さの下限）。 */
+    private static float ratioContent(BoxSizing.Block bs, BoxGeometry g, float spill) {
+        return Float.isNaN(bs.ratio()) ? 0 : Math.max(0, bs.ratio() - g.vdec() - spill);
     }
 
     /**
@@ -226,7 +223,7 @@ final class FlexFlow implements FormattingEngine {
      * max-content の寄与と {@code column-gap} の和。項目の主軸の大きさは flex base size（内容なら寄与の幅で測った高さ）を
      * min/max の高さで挟んだ値。高さが決まらなければ NaN（呼び出し側が 1 列として扱う）。
      */
-    private static float columnWrapWidth(BoxNode node, BoxGeometry g, List<BoxNode> kids, LayoutSession s) {
+    private static float columnWrapWidth(BoxNode node, BoxGeometry g, List<BoxNode> kids, MinMaxContext kidCtx, LayoutSession s) {
         Style st = node.style;
         float limit = g.specifiedHeight(st, Float.NaN, s);
         if (Float.isNaN(limit)) limit = g.clampHeight(st, Float.MAX_VALUE / 4, Float.NaN, s);
@@ -238,8 +235,8 @@ final class FlexFlow implements FormattingEngine {
         for (BoxNode k : kids) {
             Style cst = k.style;
             BoxGeometry ig = new BoxGeometry(cst, Float.NaN, s);
-            float w = ig.contribution(cst, s.cache().minMax(k, s), s).max;
-            float outerW = w + BlockFlow.fixedMargin(cst, cst.box.marginLeft, s) + BlockFlow.fixedMargin(cst, cst.box.marginRight, s);
+            float w = BoxSizing.contribution(k, kidCtx, s).max;
+            float outerW = w + BoxSizing.inlineMargins(cst, s);
             long fb = cst.flexGrid.flexBasis;
             float main;
             if (FlexLines.basisDefinite(cst, fb, limit)) {
@@ -252,8 +249,8 @@ final class FlexFlow implements FormattingEngine {
                     main = s.cache().layout(k, sp, (LayoutFragment) null, s).height;
                 }
             }
-            main = ig.clampHeight(cst, main, limit, s) + BlockFlow.fixedMargin(cst, cst.box.marginTop, s)
-                    + BlockFlow.fixedMargin(cst, cst.box.marginBottom, s);
+            main = ig.clampHeight(cst, main, limit, s) + BoxSizing.fixedMargin(cst, cst.box.marginTop, s)
+                    + BoxSizing.fixedMargin(cst, cst.box.marginBottom, s);
             if (!empty && used + rowGap + main > limit + 0.01f) {
                 total += lineW + colGap;
                 lineW = 0;

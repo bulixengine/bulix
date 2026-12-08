@@ -4374,6 +4374,8 @@ css/css-flexbox/flex-align-content-space-around.html
 css/css-flexbox/flex-align-content-space-between.html
 css/css-flexbox/flex-align-content-start.html
 css/css-flexbox/flex-aspect-ratio-content-box-padding-001.html
+css/css-flexbox/flex-aspect-ratio-cross-size-001.html
+css/css-flexbox/flex-aspect-ratio-cross-size-002.html
 css/css-flexbox/flex-aspect-ratio-img-column-013.html
 css/css-flexbox/flex-aspect-ratio-img-column-014.html
 css/css-flexbox/flex-aspect-ratio-img-column-015.html
@@ -4649,6 +4651,7 @@ css/css-flexbox/flexbox_align-items-flexend.html
 css/css-flexbox/flexbox_align-items-flexstart-2.html
 css/css-flexbox/flexbox_align-items-flexstart.html
 css/css-flexbox/flexbox_align-items-stretch-2.html
+css/css-flexbox/flexbox_align-items-stretch-3.html
 css/css-flexbox/flexbox_align-items-stretch-4.html
 css/css-flexbox/flexbox_align-items-stretch.html
 css/css-flexbox/flexbox_align-self-auto.html
@@ -5314,6 +5317,7 @@ css/css-grid/alignment/grid-content-alignment-and-self-alignment-002.html
 css/css-grid/alignment/grid-content-alignment-auto-sized-tracks-001.html
 css/css-grid/alignment/grid-content-alignment-overflow-001.html
 css/css-grid/alignment/grid-content-alignment-overflow-002.html
+css/css-grid/alignment/grid-content-alignment-second-pass-001.html
 css/css-grid/alignment/grid-content-alignment-with-span-001.html
 css/css-grid/alignment/grid-content-distribution-001.html
 css/css-grid/alignment/grid-content-distribution-002.html
@@ -5491,6 +5495,7 @@ css/css-grid/grid-items/grid-inline-z-axis-ordering-001.html
 css/css-grid/grid-items/grid-inline-z-axis-ordering-003.html
 css/css-grid/grid-items/grid-inline-z-axis-ordering-overlapped-items-002.html
 css/css-grid/grid-items/grid-inline-z-axis-ordering-overlapped-items-004.html
+css/css-grid/grid-items/grid-item-aspect-ratio-percent-width-001.html
 css/css-grid/grid-items/grid-item-block-axis-content-contribution-001.html
 css/css-grid/grid-items/grid-item-block-axis-content-contribution-002.html
 css/css-grid/grid-items/grid-item-block-axis-content-contribution-003.html
@@ -5671,6 +5676,8 @@ css/css-grid/grid-overflowing-item-in-nonstart-cell-is-painted.html
 css/css-grid/grid-overflowing-item-right-of-container-is-painted.html
 css/css-grid/grid-overflowing-multiple-items-are-painted.html
 css/css-grid/grid-relayout-with-nested-grid.html
+css/css-grid/grid-with-aspect-ratio-uses-content-box-height-for-track-sizing.html
+css/css-grid/grid-with-orthogonal-child-within-flexbox.html
 css/css-grid/grid-within-flexbox-definite-change.html
 css/css-grid/grid-within-flexbox-indefinite.html
 css/css-grid/implicit-grids/grid-implicit-columns-auto-resolution-001.html
@@ -5700,6 +5707,7 @@ css/css-grid/layout-algorithm/grid-auto-rows-content-resolution-001.html
 css/css-grid/layout-algorithm/grid-auto-track-item-with-border-001.html
 css/css-grid/layout-algorithm/grid-auto-tracks-items-with-borders-001.html
 css/css-grid/layout-algorithm/grid-container-percentage-001.html
+css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-002.html
 css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-003.html
 css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-004.html
 css/css-grid/layout-algorithm/grid-find-fr-size-gutters-002.html
@@ -6948,6 +6956,8 @@ css/css-sizing/aspect-ratio/flex-aspect-ratio-053.html
 css/css-sizing/aspect-ratio/fractional-aspect-ratio.html
 css/css-sizing/aspect-ratio/grid-aspect-ratio-002.html
 css/css-sizing/aspect-ratio/grid-aspect-ratio-006.html
+css/css-sizing/aspect-ratio/grid-aspect-ratio-008.html
+css/css-sizing/aspect-ratio/grid-aspect-ratio-009.html
 css/css-sizing/aspect-ratio/grid-aspect-ratio-014.html
 css/css-sizing/aspect-ratio/grid-aspect-ratio-015.html
 css/css-sizing/aspect-ratio/grid-aspect-ratio-018.html

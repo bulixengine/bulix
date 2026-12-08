@@ -150,13 +150,8 @@ final class Floats {
     static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, LayoutFragment prior, LayoutSession s) {
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, cw, s);
-        float w = g.specifiedWidth(box, cw, cw - g.mL - g.mR, s);
-        if (Float.isNaN(w)) { // 縮小して合わせる
-            MinMaxSizes mm = s.cache().minMax(box, s);
-            w = Math.min(Math.max(mm.min, cw - g.mL - g.mR), mm.max);
-        }
-        w = LayoutUnit.snap(g.clampWidth(st, Math.max(0, w), cw, s));
         float pct = BoxGeometry.usesPercentHeight(box) ? pctBase : Float.NaN;
+        float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pct), s); // 縮小して合わせる
         LayoutFragment f = s.cache().layout(box, s.space(cw, w, Float.NaN, pct, ConstraintSpace.FORMATTING_ROOT), prior, s);
         float outerW = g.mL + f.width + g.mR, outerH = g.mT + f.height + g.mB;
         boolean right = right(st);

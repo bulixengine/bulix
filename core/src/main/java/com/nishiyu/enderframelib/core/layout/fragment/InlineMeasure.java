@@ -15,12 +15,15 @@ import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
  */
 final class InlineMeasure implements TextRun.Sink {
     private final LayoutSession s;
+    /** 原子の内容の内在サイズの文脈（{@link MinMaxContext}。M8-1）。 */
+    private final MinMaxContext ctx;
     private float min, max, line, chunk, pending, chunkHang, lineHang;
     private boolean any, pendingWraps, afterWrapSpace;
     private int lastChar = -1;
     private TextRun.Metrics run;
 
-    InlineMeasure(LayoutSession s) {
+    InlineMeasure(MinMaxContext ctx, LayoutSession s) {
+        this.ctx = ctx;
         this.s = s;
     }
 
@@ -39,10 +42,9 @@ final class InlineMeasure implements TextRun.Sink {
                 if (OutOfFlow.is(n)) return;
                 if (InlineSegment.splits(n)) { // インラインの中のブロック: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
                     forcedBreak();
-                    MinMaxSizes c = new BoxGeometry(n.style, Float.NaN, s).contribution(n.style, s.cache().minMax(n, s), s);
-                    float m = BlockFlow.fixedMargin(n.style, n.style.box.marginLeft, s) + BlockFlow.fixedMargin(n.style, n.style.box.marginRight, s);
-                    min = Math.max(min, c.min + m);
-                    max = Math.max(max, c.max + m);
+                    MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
+                    min = Math.max(min, c.min);
+                    max = Math.max(max, c.max);
                     return;
                 }
                 if (InlineFlow.isBreak(n)) {
@@ -54,12 +56,10 @@ final class InlineMeasure implements TextRun.Sink {
                     return;
                 }
                 if (n.kind.atomicInline()) { // 割れない塊: 親への寄与（余白込み）
-                    BoxGeometry g = new BoxGeometry(n.style, Float.NaN, s);
-                    MinMaxSizes c = g.contribution(n.style, s.cache().minMax(n, s), s);
-                    float m = BlockFlow.fixedMargin(n.style, n.style.box.marginLeft, s) + BlockFlow.fixedMargin(n.style, n.style.box.marginRight, s);
+                    MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
                     boolean wraps = ws == null || ws.wraps();
                     boolean breakable = any && (pending > 0 ? pendingWraps : afterWrapSpace || wraps);
-                    put(c.max + m, c.min + m, 0, breakable);
+                    put(c.max, c.min, 0, breakable);
                     lastChar = InlineFlow.ATOM_CHAR;
                     afterWrapSpace = false;
                     return;

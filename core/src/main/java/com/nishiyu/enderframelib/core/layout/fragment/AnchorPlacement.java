@@ -123,14 +123,10 @@ final class AnchorPlacement {
         BoxGeometry g = c.g;
         float l = numericInset(c, LEFT), r = numericInset(c, RIGHT);
         float avail = c.cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
-        float w = AnchorTry.isAnchorSizeFn(raw(st, st.box.width)) ? Float.NaN : g.specifiedWidth(c.box, c.cbW, avail, c.s);
+        MinMaxContext ctx = MinMaxContext.of(c.cbH);
+        float w = AnchorTry.isAnchorSizeFn(raw(st, st.box.width)) ? Float.NaN : g.specifiedWidth(c.box, c.cbW, avail, ctx, c.s);
         if (Float.isNaN(w)) {
-            if (!Float.isNaN(l) && !Float.isNaN(r)) {
-                w = c.cbW - l - r - g.mL - g.mR;
-            } else {
-                MinMaxSizes mm = c.s.cache().minMax(c.box, c.s);
-                w = Math.min(Math.max(mm.min, avail), mm.max);
-            }
+            w = !Float.isNaN(l) && !Float.isNaN(r) ? avail : BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, ctx, c.s), avail);
         }
         return LayoutUnit.snap(g.clampWidth(st, Math.max(0, w), c.cbW, c.s));
     }
@@ -274,8 +270,7 @@ final class AnchorPlacement {
             boolean baseAuto = horizontal ? st.facts.widthAuto : st.facts.heightAuto;
             if (baseAuto || (!startAuto && !endAuto)) return measured;
             if (horizontal) { // 基本は固定の幅で、候補が auto: 内容から縮小して合わせた幅
-                MinMaxSizes mm = c.s.cache().minMax(c.box, c.s);
-                return Math.min(Math.max(mm.min, c.cbW - spec.mL - spec.mR), mm.max);
+                return BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, MinMaxContext.of(c.cbH), c.s), c.cbW - spec.mL - spec.mR);
             }
             return c.s.cache().layout(c.box, c.s.space(c.cbW, measuredWidthOf(c), Float.NaN, c.cbH, ConstraintSpace.FORMATTING_ROOT),
                     OutOfFlow.priorOf(prior, c.box), c.s).height;

@@ -58,19 +58,11 @@ final class GridFlow implements FormattingEngine {
         Style st = node.style;
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, cbw, s);
-        float w, ml = g.mL;
-        if (!Float.isNaN(space.fixedWidth)) {
-            w = space.fixedWidth;
-        } else {
-            float spec = g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, s);
-            w = g.clampWidth(st, Float.isNaN(spec) ? Math.max(0, cbw - g.mL - g.mR) : spec, cbw, s);
-            if (g.autoML && g.autoMR) ml = Math.max(0, (cbw - w) / 2f);
-            else if (g.autoML) ml = Math.max(0, cbw - w - g.mR);
-        }
-        w = LayoutUnit.snap(w);
+        BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
+        float w = in.width(), ml = in.marginLeft();
         float cw = Math.max(0, w - g.hdec());
-        float fixedH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
-                : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
+        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s); // aspect-ratio の高さは内容の高さの下限
+        float fixedH = bs.fixed();
         BoxNode legend = FieldsetLegend.of(node);
         FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
         float spill = lp == null ? 0 : lp.spill();
@@ -84,7 +76,8 @@ final class GridFlow implements FormattingEngine {
         boolean subCols = sub != null && sub.cols() != null && sub.cols().sizes() != null;
         boolean subRows = sub != null && sub.rows() != null && sub.rows().sizes() != null;
         float[] colSizes = subCols ? GridSubgrid.sizes(sub.cols(), grid.colGap)
-                : GridTracks.size(grid.colDefs, contributions(grid, true, s), true, cw, grid.colGap, fg.justifyContent, false);
+                : GridTracks.size(grid.colDefs, contributions(grid, true, MinMaxContext.of(ch), s), true, cw, grid.colGap,
+                fg.justifyContent, false);
         grid.colSizes = colSizes;
         // 共有する列の線は端の余白・枠線・padding の分だけ外へはみ出す（項目の領域は内容ボックスで切る）
         float[] subColOff = subCols ? GridSubgrid.offsets(colSizes, grid.colGap, g.mL + g.bL + g.pL) : null;
@@ -97,9 +90,7 @@ final class GridFlow implements FormattingEngine {
         float[] rowSizes = sizeRows(grid, fg, ch, s);
         float contentH = GridTracks.sum(rowSizes) + grid.rowGap * Math.max(0, rowSizes.length - 1);
         if (subRows) contentH = Math.max(0, contentH - (g.mT + g.bT + g.pT) - (g.mB + g.bB + g.pB)); // 端の線は外へはみ出す
-        float h = Float.isNaN(fixedH) ? contentH + g.vdec() + spill : fixedH;
-        if (Float.isNaN(space.fixedHeight) && !space.contentBlockSize()) h = g.clampHeight(st, h, space.percentHeightBase, s);
-        h = LayoutUnit.snap(h);
+        float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         float innerH = Math.max(0, h - g.vdec() - spill);
         if (Float.isNaN(ch)) { // 高さが決まった: % の高さの項目をその高さで測り直し、行を確定し直す
             for (GridItem it : grid.items) {
@@ -256,7 +247,7 @@ final class GridFlow implements FormattingEngine {
      * 測った断片から）。その軸を共有するサブグリッドは自分の代わりに子の寄与を親のトラックの番号で入れる（{@link GridSubgrid#addProxies}）。
      * サブグリッドが無ければ {@code grid.items} をそのまま返す（確保しない）。
      */
-    static List<GridItem> contributions(Grid grid, boolean columns, LayoutSession s) {
+    static List<GridItem> contributions(Grid grid, boolean columns, MinMaxContext ctx, LayoutSession s) {
         List<GridItem> out = null;
         for (int i = 0, n = grid.items.size(); i < n; i++) {
             GridItem it = grid.items.get(i);
@@ -267,12 +258,11 @@ final class GridFlow implements FormattingEngine {
             }
             Style cst = it.box.style;
             if (columns) {
-                MinMaxSizes m = it.g.contribution(cst, s.cache().minMax(it.box, s), s);
-                float margins = BlockFlow.fixedMargin(cst, cst.box.marginLeft, s) + BlockFlow.fixedMargin(cst, cst.box.marginRight, s);
-                it.colMin = m.min + margins;
-                it.colMax = m.max + margins;
+                MinMaxSizes m = BoxSizing.outerContribution(it.box, ctx, s);
+                it.colMin = m.min;
+                it.colMax = m.max;
             } else {
-                float margins = BlockFlow.fixedMargin(cst, cst.box.marginTop, s) + BlockFlow.fixedMargin(cst, cst.box.marginBottom, s);
+                float margins = BoxSizing.fixedMargin(cst, cst.box.marginTop, s) + BoxSizing.fixedMargin(cst, cst.box.marginBottom, s);
                 float h = it.frag.height;
                 it.rowMax = h + margins;
                 it.rowMin = rowMinContribution(it, h, s) + margins;
@@ -286,7 +276,7 @@ final class GridFlow implements FormattingEngine {
     private static float[] sizeRows(Grid grid, FlexGridStyle fg, float innerH, LayoutSession s) {
         GridSubgrid.Axis subR = grid.sub != null ? grid.sub.rows() : null;
         if (subR != null && subR.sizes() != null) return GridSubgrid.sizes(subR, grid.rowGap);
-        return GridTracks.size(grid.rowDefs, contributions(grid, false, s), false, innerH, grid.rowGap, fg.alignContent, false);
+        return GridTracks.size(grid.rowDefs, contributions(grid, false, MinMaxContext.NONE, s), false, innerH, grid.rowGap, fg.alignContent, false);
     }
 
     /**
@@ -308,18 +298,13 @@ final class GridFlow implements FormattingEngine {
         Style cst = it.box.style;
         BoxGeometry ig = new BoxGeometry(cst, areaW, s);
         float avail = Math.max(0, areaW - ig.mL - ig.mR);
+        float itemPct = BoxGeometry.usesPercentHeight(it.box) ? pct : Float.NaN;
         float fw = Float.NaN;
-        if (CssLength.isAutoOrUndeclared(cst.box.width)) {
+        if (CssLength.isAutoOrUndeclared(cst.box.width)) { // 伸ばすなら領域いっぱい、それ以外は縮小して合わせる
             boolean autoMargin = cst.facts.autoMarginL || cst.facts.autoMarginR;
-            if (selfAlignment(cst, container, true) == Alignment.STRETCH && !autoMargin) {
-                fw = ig.clampWidth(cst, avail, areaW, s);
-            } else {
-                MinMaxSizes mm = s.cache().minMax(it.box, s);
-                fw = ig.clampWidth(cst, Math.min(mm.max, Math.max(mm.min, avail)), areaW, s);
-            }
-            fw = LayoutUnit.snap(fw);
+            fw = BoxSizing.itemWidth(it.box, ig, areaW, avail, selfAlignment(cst, container, true) == Alignment.STRETCH && !autoMargin, itemPct, s);
         }
-        ConstraintSpace sp = s.space(areaW, fw, fixedH, BoxGeometry.usesPercentHeight(it.box) ? pct : Float.NaN, ConstraintSpace.FORMATTING_ROOT);
+        ConstraintSpace sp = s.space(areaW, fw, fixedH, itemPct, ConstraintSpace.FORMATTING_ROOT);
         return it.colSub || it.rowSub ? sp.withSubgrid(GridSubgrid.tracks(it, grid)) : sp; // サブグリッドへ共有の軸（線の名前と決まった寸法）
     }
 
@@ -460,7 +445,7 @@ final class GridFlow implements FormattingEngine {
         Style st = node.style;
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
         Grid grid = build(node, Float.NaN, Float.NaN, null, null, s, null);
-        List<GridItem> items = contributions(grid, true, s);
+        List<GridItem> items = contributions(grid, true, ctx.forChildren(node, g, s), s);
         float gaps = grid.colGap * Math.max(0, grid.colDefs.size() - 1);
         float max = GridTracks.sum(GridTracks.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, false)) + gaps;
         float min = GridTracks.sum(GridTracks.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, true)) + gaps;

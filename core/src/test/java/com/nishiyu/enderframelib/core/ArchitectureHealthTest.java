@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code :core} 境界純度: Minecraft / NeoForge / 上位層 / プレビュー API への非依存。</li>
  *   <li>プロセス共有の切り替えの表 {@code Shortcut}・{@code EngineFlags} が戻らない（M0 で凍結し、M3b-4.31 で型ごと消した。切り替えは読む所の設定）。</li>
  *   <li>新経路のレイアウト（{@code core/layout/fragment}）は描画だけの群（{@code Style.inheritedPaint}・{@code Style.visual}）を読まない
- *       （M2c。描画だけの変化はレイアウトの入力の木を変えないので、読むと古い値を読む。計画書 §3.4.2-3）。</li>
+ *       （M2c。描画だけの変化はレイアウトの入力の木を変えないので、読むと古い値を読む。計画書 §3.4.2-3）。生きた DOM の木も読まない
+ *       （M8-1。要素の意味は {@code BoxNode.role} の写し）。</li>
  *   <li>全モジュールの本体は、プロセスに 1 つの状態を持つと決めたファイル（{@link #PROCESS_SWITCH_HOLDERS}）のほか {@code Shortcut}・
  *       {@code EngineFlags}・文脈の切り替え・{@code static volatile}・{@code ThreadLocal} を読まない（計画書 §5-4。状態は 1 ビューに閉じる。
  *       M7-0 で新経路の手書きの一覧をやめ、新しいクラスは足さなくても見張る）。</li>
@@ -353,6 +354,23 @@ class ArchitectureHealthTest {
     void fragmentLayoutDoesNotReadPaintOnlyGroups() throws IOException {
         List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment"));
         assertEquals(List.of(), bad, "新経路のレイアウトが描画だけの群を読んでいる（M2c）");
+    }
+
+    /**
+     * 箱から DOM の節の中を読む式（{@code box.node.parent()}・{@code box.node.tag}・{@code box.node.nodeType} ほか。節そのものを鍵・同一性の
+     * 照合に使う {@code box.node ==} は当たらない）と、DOM の種類の判定（{@code NodeType}）。
+     */
+    static final Pattern LAYOUT_DOM_READ = Pattern.compile("\\.node\\.[a-z]|\\bNodeType\\b");
+
+    /**
+     * レイアウト（{@code core/layout/fragment}）は生きた DOM の木を読まない（M8-1）。要素の意味（文書の根・ルート要素・{@code fieldset}・
+     * {@code legend}・{@code br}・{@code wbr}）は箱を作るときに写した {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む
+     * （DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときにレイアウトのキャッシュが古い値を返す。計画書 §3.4 M8-1）。
+     */
+    @Test
+    void fragmentLayoutDoesNotReadTheDom() throws IOException {
+        List<String> bad = checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment"), LAYOUT_DOM_READ);
+        assertEquals(List.of(), bad, "レイアウトが箱から DOM の節の中を読んでいる（BoxNode.role などの写しを読む。M8-1）");
     }
 
     // ---- 7. 新経路はプロセス共有の切り替え・可変状態を読まない（M2c） ----

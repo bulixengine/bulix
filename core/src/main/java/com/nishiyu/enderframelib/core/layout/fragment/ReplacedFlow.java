@@ -124,8 +124,7 @@ final class ReplacedFlow implements FormattingEngine {
                 else spec = in.w() + g.hdec();
             }
             w = g.clampWidth(st, spec, cbw, s);
-            if (node.kind.blockLevel() && g.autoML && g.autoMR) ml = Math.max(0, (cbw - w) / 2f);
-            else if (node.kind.blockLevel() && g.autoML) ml = Math.max(0, cbw - w - g.mR);
+            if (node.kind.blockLevel()) ml = BoxSizing.marginLeft(g, cbw, w, space.containerRtl()); // インラインの原子は行が置く
         }
         w = LayoutUnit.snap(w);
         float h = specH;
