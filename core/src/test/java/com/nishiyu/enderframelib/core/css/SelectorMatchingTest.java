@@ -294,8 +294,8 @@ public class SelectorMatchingTest {
         StyleSheet sibling = CssParser.parse(":is(input:checked + label) span { color: red; }", 800,
                 StyleSheet.CascadeOrigin.AUTHOR);
         // :is() の中の兄弟結合子も見る（状態の変わった要素の後続の兄弟とその子孫へ届く。本番の再スタイルが読む無効化セットで確かめる）
-        assertTrue(sibling.invalidationSets().forState(com.nishiyu.enderframelib.core.css.model.ElementState.CHECKED)
-                .contains(InvalidationSets.Relation.FOLLOWING_SIBLINGS_SUBTREE), ":is() の中の兄弟結合子も見る");
+        assertEquals("sibsub1[label > span]", sibling.invalidationSets().forState(com.nishiyu.enderframelib.core.css.model.ElementState.CHECKED)
+                .toString(), ":is() の中の兄弟結合子も見る");
 
         HtmlNode root = doc("<div id=\"c\" class=\"card\"></div><div id=\"o\"></div><input id=\"i\">");
         StyleSheet hover = CssParser.parse(".card:is(:hover) { color: red; }", 800, StyleSheet.CascadeOrigin.AUTHOR);

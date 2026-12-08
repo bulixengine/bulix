@@ -5,50 +5,28 @@ import com.nishiyu.enderframelib.core.css.Selector.RelativeSelector;
 import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * セレクタから作る無効化セット: 「どの class / id / 属性 / 状態の変化が、変化した要素から見てどの範囲の要素の
  * スタイルを変え得るか」の表（Blink の invalidation set に当たる）。
  *
- * 何が壊れていたか: 以前は何かが変わると文書全体のスタイルを作り直す（{@code markAllDirty}）か、
- * 状態の変わった要素の部分木だけを汚すかのどちらかで、{@code .a + .b} や {@code .a:has(.b)} のように
- * 兄弟や祖先に効く規則は、後者では取りこぼし、前者では過剰だった。
- * ここでは規則ごとに、変化する特徴（class・id・属性・状態）が複合セレクタのどこにあるかと、そこから主語（選ばれる要素）
- * までの結合子の連なりを辿り、影響が及ぶ範囲を {@link Relation} の集合として持つ。
- * 再スタイルの側（R5 のインクリメンタル・パイプライン）は、変化した要素について
- * {@link #forClass} などを引き、返った範囲の要素だけを汚せばよい。
+ * 規則ごとに、変化する特徴（class・id・属性・状態）が複合セレクタのどこにあるかと、そこから主語（選ばれる要素）までの結合子の連なりを辿り、
+ * 影響が及ぶ範囲を {@link InvalidationScope} として持つ（M7-4b: 子孫・兄弟は主語の特徴 {@link InvalidationTarget} で絞り、兄弟は {@code +} の段の数まで）。
+ * 再スタイルの側（{@code StyleInvalidation}）は、変化した要素について {@link #forClass} などを引き、返った範囲の要素だけを台帳へ書く。
  */
 public final class InvalidationSets {
 
+    private final Map<String, InvalidationScope> byClass = new HashMap<>();
+    private final Map<String, InvalidationScope> byId = new HashMap<>();
+    private final Map<String, InvalidationScope> byAttribute = new HashMap<>();
     /**
-     * 変化した要素 X から見て、スタイルが変わり得る要素の範囲。
+     * 状態のビットごとの範囲（添字はビットの位置。全 31 ビット）。以前は組ごとの表を 64 個（下位 6 ビット）しか持たず、7 ビット目から上
+     * （{@code :indeterminate}・{@code :open}・{@code :modal}・{@code :popover-open}）は問い合わせのたびに表を全て辿って作り直していた。
      */
-    public enum Relation {
-        /** X 自身。 */
-        SELF,
-        /** X の子孫（子を含む）。{@code .x .y}・{@code .x > .y} の {@code .x} が変わったとき。 */
-        DESCENDANTS,
-        /** X の後続の兄弟。{@code .x + .y}・{@code .x ~ .y} の {@code .x} が変わったとき。 */
-        FOLLOWING_SIBLINGS,
-        /** X の後続の兄弟とその子孫。{@code .x + .y .z} の {@code .x} が変わったとき。 */
-        FOLLOWING_SIBLINGS_SUBTREE,
-        /** X の祖先。{@code .p:has(.x)} の {@code .x} が変わったとき。 */
-        ANCESTORS,
-        /** X の先行する兄弟。{@code .p:has(+ .x)} の {@code .x} が変わったとき。 */
-        PRECEDING_SIBLINGS,
-        /** 範囲を絞れない（{@code :has()} の持ち主が主語でないなど）。文書全体を見る。 */
-        WHOLE_TREE
-    }
-
-    private final Map<String, Set<Relation>> byClass = new HashMap<>();
-    private final Map<String, Set<Relation>> byId = new HashMap<>();
-    private final Map<String, Set<Relation>> byAttribute = new HashMap<>();
-    private final Map<Integer, Set<Relation>> byState = new HashMap<>();
+    private final InvalidationScope[] byState = new InvalidationScope[31];
     /**
      * 子の増減・並べ替え（{@code :first-child}・{@code :nth-child()}・{@code :empty}・兄弟結合子）が、子の並びの変わった親から見て
      * 及ぶ範囲（{@link #childListReach}。{@code REACH_*} のビット）。親の子を解き直すこと（位置を読む規則があれば常に要る）は含めない。
@@ -59,7 +37,7 @@ public final class InvalidationSets {
      * {@code .e:empty + .x}）・親の兄弟の子孫まで（{@code .e:empty ~ .x .y}）・範囲を絞れない（主語でない {@code :has()} の中の位置の規則）。
      */
     public static final int REACH_CHILD_SUBTREES = 1, REACH_PARENT_SIBLINGS = 2, REACH_PARENT_SIBLING_SUBTREES = 4, REACH_WHOLE_TREE = 8;
-    /** 位置の範囲に限りが無い（{@link #followReach}・{@link #startBound}・{@link #endBound}）。 */
+    /** 位置・兄弟の段に限りが無い（{@link #followReach}・{@link #startBound}・{@link #endBound}・{@link InvalidationScope#siblingSpan}）。 */
     public static final int UNBOUNDED = Integer.MAX_VALUE;
     /**
      * 子の並びの変わった窓（前後で同じ節が続く所を除く）から見て一致が変わり得る子（M5-13。数える要素の数）: 窓の後ろで数が変わらなくても届く数
@@ -83,9 +61,10 @@ public final class InvalidationSets {
     /** 作る途中で、今の複合セレクタが規則の主語の要素を指すか（{@code :is()}・{@code :not()} の中の主語も同じ要素）。 */
     private boolean subjectChain = true;
     /** 入力の値や検証の状態（{@code :valid}・{@code :placeholder-shown} など）が及ぶ範囲。 */
-    private final Set<Relation> formState = EnumSet.noneOf(Relation.class);
-    @SuppressWarnings("unchecked")
-    private final Set<Relation>[] stateCache = new Set[64];
+    private InvalidationScope formState = InvalidationScope.NONE;
+    /** 組み立ての間だけ: 特徴 1 つの的を 1 つに揃える（同じ class の的を規則ごとに作らない）。 */
+    private Map<String, InvalidationTarget> targets = new HashMap<>();
+    private final InvalidationTarget.Interner interner = (kind, name) -> targets.computeIfAbsent(kind + name, k -> InvalidationTarget.single(kind, name));
 
     private InvalidationSets() {}
 
@@ -93,9 +72,22 @@ public final class InvalidationSets {
     public static InvalidationSets build(List<StyleRule> rules) {
         InvalidationSets sets = new InvalidationSets();
         for (StyleRule rule : rules) {
-            sets.addSelector(rule.parsedSelector(), EnumSet.of(Relation.SELF), false, 0);
+            Selector selector = rule.parsedSelector();
+            // 結合子も入れ子のセレクタも持たない規則は自身だけに効くので、主語の特徴は要らない
+            InvalidationScope self = needsSubject(selector) ? InvalidationScope.self(InvalidationTarget.of(selector.subject(), sets.interner))
+                    : InvalidationScope.SELF;
+            sets.addSelector(selector, self, false, 0);
         }
+        sets.targets = null;
         return sets;
+    }
+
+    /** 主語の特徴を子孫・兄弟の的へ写すことがあるか（結合子・入れ子のセレクタ・継承する {@code :lang()}・{@code :dir()}）。 */
+    private static boolean needsSubject(Selector selector) {
+        if (!selector.combinators().isEmpty()) return true;
+        SelectorToken t = selector.subject();
+        return !t.anyOfSelectors.isEmpty() || !t.notSelectors.isEmpty() || !t.nths.isEmpty() || !t.hasSelectors.isEmpty()
+                || !t.langRanges.isEmpty() || !t.directions.isEmpty();
     }
 
     // ==========================================
@@ -103,37 +95,27 @@ public final class InvalidationSets {
     // ==========================================
 
     /** class {@code name} を付け外ししたときに影響が及ぶ範囲。どの規則も読まない class なら空。 */
-    public Set<Relation> forClass(String name) {
-        return union(byClass.get(name), byAttribute.get("class"));
+    public InvalidationScope forClass(String name) {
+        return InvalidationScope.union(byClass.get(name), byAttribute.get("class"));
     }
 
-    public Set<Relation> forId(String id) {
-        return union(byId.get(id), byAttribute.get("id"));
+    public InvalidationScope forId(String id) {
+        return InvalidationScope.union(byId.get(id), byAttribute.get("id"));
     }
 
-    /** 属性 {@code name}（大文字小文字は区別しない）の値が変わったときに影響が及ぶ範囲。 */
-    public Set<Relation> forAttribute(String name) {
+    /** 属性 {@code name}（大文字小文字は区別しない）の値が変わったときに影響が及ぶ範囲（状態を決める属性の状態は {@link #forState} で引く）。 */
+    public InvalidationScope forAttribute(String name) {
         String lower = name.toLowerCase(java.util.Locale.ROOT);
-        Set<Relation> result = union(byAttribute.get(lower));
-        if (lower.equals("class") || lower.equals("id")) return result;
-        if (isFormAttribute(lower)) result.addAll(formState);
-        return result;
+        InvalidationScope result = byAttribute.get(lower);
+        if (lower.equals("class") || lower.equals("id") || !isFormAttribute(lower)) return result != null ? result : InvalidationScope.NONE;
+        return InvalidationScope.union(result, formState);
     }
 
-    /** {@link ElementState} のビットのどれかが変わったときに影響が及ぶ範囲。 */
-    public Set<Relation> forState(int stateBits) {
-        if (stateBits >= 0 && stateBits < stateCache.length) {
-            Set<Relation> cached = stateCache[stateBits];
-            if (cached != null) return cached;
-        }
-        Set<Relation> result = EnumSet.noneOf(Relation.class);
-        for (Map.Entry<Integer, Set<Relation>> e : byState.entrySet()) {
-            if ((e.getKey() & stateBits) != 0) result.addAll(e.getValue());
-        }
-        if (stateBits >= 0 && stateBits < stateCache.length) {
-            Set<Relation> immutable = Set.copyOf(result);
-            stateCache[stateBits] = immutable;
-            return immutable;
+    /** {@link com.nishiyu.enderframelib.core.css.model.ElementState} のビットのどれかが変わったときに影響が及ぶ範囲。 */
+    public InvalidationScope forState(int stateBits) {
+        InvalidationScope result = InvalidationScope.NONE;
+        for (int bits = stateBits & 0x7FFFFFFF; bits != 0; bits &= bits - 1) {
+            result = InvalidationScope.union(result, byState[Integer.numberOfTrailingZeros(bits)]);
         }
         return result;
     }
@@ -158,16 +140,8 @@ public final class InvalidationSets {
 
     /** どの規則も、変化を見張る必要のない（class・属性・状態・構造のどれにも依存しない）シートか。 */
     public boolean isEmpty() {
-        return byClass.isEmpty() && byId.isEmpty() && byAttribute.isEmpty() && byState.isEmpty()
-                && childListReach == 0 && formState.isEmpty();
-    }
-
-    private static Set<Relation> union(Set<Relation>... sets) {
-        Set<Relation> result = EnumSet.noneOf(Relation.class);
-        for (Set<Relation> s : sets) {
-            if (s != null) result.addAll(s);
-        }
-        return result;
+        for (InvalidationScope s : byState) if (s != null) return false;
+        return byClass.isEmpty() && byId.isEmpty() && byAttribute.isEmpty() && childListReach == 0 && formState.isEmpty();
     }
 
     private static boolean isFormAttribute(String name) {
@@ -183,17 +157,17 @@ public final class InvalidationSets {
     // ==========================================
 
     /**
-     * セレクタの複合セレクタを主語から左へ辿り、各複合セレクタの特徴を、そこから主語までの関係つきで記録する。
+     * セレクタの複合セレクタを主語から左へ辿り、各複合セレクタの特徴を、そこから主語までの範囲つきで記録する。
      *
-     * @param relation  この {@code selector} の主語が、記録の起点（変化する要素）から見てどの範囲か
-     * @param viaHas    {@code :has()} の中のセレクタなら、変化は祖先・先行する兄弟に及ぶ
-     * @param offset    主語と同じ兄弟の並びにある、主語より後ろの要素で一致が決まる段の数（M5-13。{@code :is(.a) + .b} の {@code :is()}
-     *                  の中は 1。{@link #UNBOUNDED} は {@code ~} を挟む）
+     * @param scope   この {@code selector} の主語の要素から見た、スタイルの変わり得る範囲
+     * @param viaHas  {@code :has()} の中のセレクタなら、変化は祖先・先行する兄弟に及ぶ
+     * @param offset  主語と同じ兄弟の並びにある、主語より後ろの要素で一致が決まる段の数（M5-13。{@code :is(.a) + .b} の {@code :is()}
+     *                の中は 1。{@link #UNBOUNDED} は {@code ~} を挟む）
      */
-    private void addSelector(Selector selector, Set<Relation> relation, boolean viaHas, int offset) {
+    private void addSelector(Selector selector, InvalidationScope scope, boolean viaHas, int offset) {
         List<SelectorToken> compounds = selector.compounds();
         String combinators = selector.combinators();
-        Set<Relation> current = relation;
+        InvalidationScope current = scope;
         for (int i = compounds.size() - 1; i >= 0; i--) {
             addCompound(compounds.get(i), current, i == compounds.size() - 1, viaHas, offset);
             if (i > 0) {
@@ -203,65 +177,34 @@ public final class InvalidationSets {
                 // 兄弟の並びの中の段: + は 1 つ前、~ は前の全て。子孫・子の結合子で祖先の並びへ移る
                 offset = c == '+' ? (offset == UNBOUNDED ? UNBOUNDED : offset + 1) : c == '~' ? UNBOUNDED : 0;
                 if (c == '+' || c == '~') followReach = Math.max(followReach, offset);
-                current = compose(c, current);
+                boolean sibling = c == '+' || c == '~';
+                current = current.across(c, sibling && current.descendants() != null ? InvalidationTarget.of(compounds.get(i), interner) : null);
             }
         }
     }
 
-    /**
-     * 左の複合セレクタの要素 X が、右の複合セレクタの要素 M と結合子 {@code c} の関係にあるとき、
-     * M から見た範囲 {@code fromM} を X から見た範囲にする。
-     */
-    private static Set<Relation> compose(char c, Set<Relation> fromM) {
-        Set<Relation> out = EnumSet.noneOf(Relation.class);
-        for (Relation r : fromM) {
-            if (c == '+' || c == '~') {
-                switch (r) {
-                    case SELF -> out.add(Relation.FOLLOWING_SIBLINGS);
-                    case DESCENDANTS -> out.add(Relation.FOLLOWING_SIBLINGS_SUBTREE);
-                    case FOLLOWING_SIBLINGS, FOLLOWING_SIBLINGS_SUBTREE -> out.add(r);
-                    // :has() の持ち主は X と同じ親の下にある（X の祖先の祖先）ので、祖先への範囲は変わらない
-                    case ANCESTORS -> out.add(Relation.ANCESTORS);
-                    default -> out.add(Relation.WHOLE_TREE);
-                }
-            } else {
-                // 子孫・子の結合子: X は M の祖先なので、M から見た範囲が子孫・兄弟なら X の子孫に収まる。
-                // :has() の持ち主が M の祖先（または先行する兄弟）なら、X の祖先（または先行する兄弟）でもある
-                switch (r) {
-                    case ANCESTORS -> out.add(Relation.ANCESTORS);
-                    case PRECEDING_SIBLINGS -> out.add(Relation.PRECEDING_SIBLINGS);
-                    case WHOLE_TREE -> out.add(Relation.WHOLE_TREE);
-                    default -> out.add(Relation.DESCENDANTS);
-                }
-            }
-        }
-        return out;
-    }
-
-    private void addCompound(SelectorToken token, Set<Relation> relation, boolean isSubject, boolean viaHas, int offset) {
-        Set<Relation> scope = relation; // :has() の中の範囲は呼び出し側が持ち主からの向きに直してある
+    private void addCompound(SelectorToken token, InvalidationScope scope, boolean isSubject, boolean viaHas, int offset) {
         if (token.id != null) add(byId, token.id, scope);
         for (String c : token.classes) add(byClass, c, scope);
         for (Selector.AttrMatcher m : token.attrMatchers) add(byAttribute, m.name(), scope);
-        for (int bit = 0; bit < 31; bit++) {
-            int mask = 1 << bit;
-            if ((token.stateFlags & mask) != 0 || (token.absentStateFlags & mask) != 0) {
-                byState.computeIfAbsent(mask, k -> EnumSet.noneOf(Relation.class)).addAll(scope);
-            }
+        int stateBits = token.stateFlags | token.absentStateFlags;
+        for (int bits = stateBits & 0x7FFFFFFF; bits != 0; bits &= bits - 1) {
+            int bit = Integer.numberOfTrailingZeros(bits);
+            byState[bit] = InvalidationScope.union(byState[bit], scope.recorded());
         }
         if (!token.nths.isEmpty()) childListReach |= reachFromChild(scope);
         for (Selector.Nth nth : token.nths) addPositionBound(nth, offset);
         if (token.has(Condition.EMPTY)) childListReach |= reachFromParent(scope);
-        if ((token.conditions & Condition.FORM_STATE) != 0) formState.addAll(scope);
+        if ((token.conditions & Condition.FORM_STATE) != 0) formState = InvalidationScope.union(formState, scope.recorded());
         if ((token.conditions & Condition.DOCUMENT_STATE) != 0) add(byAttribute, "id", scope);
-        if (!token.langRanges.isEmpty()) add(byAttribute, "lang", subtreeOf(scope));
-        if (!token.directions.isEmpty()) add(byAttribute, "dir", subtreeOf(scope));
+        if (!token.langRanges.isEmpty()) add(byAttribute, "lang", scope.withSubtree());
+        if (!token.directions.isEmpty()) add(byAttribute, "dir", scope.withSubtree());
         if (token.has(Condition.LINK)) add(byAttribute, "href", scope);
         if (token.has(Condition.REQUIRED) || token.has(Condition.OPTIONAL)) add(byAttribute, "required", scope);
 
         boolean outer = subjectChain, owner = outer && isSubject;
         try {
-            subjectChain = owner; // :is()・:not() の中の主語は、この複合セレクタと同じ要素
+            subjectChain = owner; // :is()・:not() の中の主語は、この複合セレクタと同じ要素（範囲もそのまま）
             for (Selector not : token.notSelectors) addSelector(not, scope, viaHas, offset);
             for (List<Selector> group : token.anyOfSelectors) {
                 for (Selector s : group) addSelector(s, scope, viaHas, offset);
@@ -277,7 +220,8 @@ public final class InvalidationSets {
                     if (!viaHas) addHasOwner(relative, owner);
                     // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
                     // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
-                    Set<Relation> inner = isSubject ? ownerScope(relative.combinator()) : EnumSet.of(Relation.WHOLE_TREE);
+                    char lead = relative.combinator();
+                    InvalidationScope inner = isSubject ? InvalidationScope.owners(lead == '+' || lead == '~') : InvalidationScope.WHOLE;
                     addSelector(relative.selector(), inner, true, UNBOUNDED); // 持ち主は箱の木が hasReach から解き直す
                 }
             }
@@ -335,57 +279,42 @@ public final class InvalidationSets {
         else startBound = Math.max(startBound, bound > UNBOUNDED - offset ? UNBOUNDED : bound + offset);
     }
 
-    /** 兄弟の増減が及ぶ範囲: 主語が自身・子孫・兄弟のどれでも、その親の子の並びが変わるので兄弟側に広げる。 */
-    private static Set<Relation> structureScope(Set<Relation> scope) {
-        Set<Relation> out = EnumSet.of(Relation.SELF, Relation.FOLLOWING_SIBLINGS_SUBTREE, Relation.PRECEDING_SIBLINGS, Relation.ANCESTORS);
-        if (scope.contains(Relation.WHOLE_TREE)) out.add(Relation.WHOLE_TREE);
-        return out;
+    /**
+     * {@code of S} の中の変化が及ぶ範囲: S に一致するかが変わった要素 E は、自身の一致に加えて、同じ親の子の数える位置を変える（前から数えれば
+     * 後続の兄弟、後ろから数えれば先行する兄弟）。複合セレクタが主語（と {@code :has()} の持ち主）なら、自身・持ち主と、後続の兄弟のうち主語の特徴を
+     * 持つもの・先行する兄弟。子孫・兄弟の側の範囲なら（{@code :nth-child(1 of .x) .y}: E の子孫と兄弟の子孫に及ぶ）兄弟の部分木まで追えないので
+     * 文書全体にする（以前は E の部分木を見落としていた）。
+     */
+    private static InvalidationScope structureScope(InvalidationScope scope) {
+        if (scope.wholeTree() || scope.descendants() != null || scope.siblings() != null || scope.subtreeSiblings() != null) {
+            return InvalidationScope.WHOLE;
+        }
+        InvalidationTarget subject = scope.subject() != null ? scope.subject() : InvalidationTarget.ANY;
+        return InvalidationScope.union(scope, InvalidationScope.positionPeers(subject));
     }
 
     /**
      * 兄弟の中の位置で一致が変わる要素（子の並びの変わった親の子）から見た主語の範囲 {@code scope} を、親から見た範囲にする。自身・兄弟は
      * 親の子の解き直しで足りる。祖先・先行する兄弟は {@code :has()} の持ち主で、箱の木が {@link #hasReach} から解き直す。
      */
-    private static int reachFromChild(Set<Relation> scope) {
+    private static int reachFromChild(InvalidationScope scope) {
         int reach = 0;
-        for (Relation r : scope) {
-            if (r == Relation.DESCENDANTS || r == Relation.FOLLOWING_SIBLINGS_SUBTREE) reach |= REACH_CHILD_SUBTREES;
-            else if (r == Relation.WHOLE_TREE) reach |= REACH_WHOLE_TREE;
-        }
+        if (scope.descendants() != null || scope.subtreeSiblings() != null) reach |= REACH_CHILD_SUBTREES;
+        if (scope.wholeTree()) reach |= REACH_WHOLE_TREE;
         return reach;
     }
 
     /** {@code :empty} を読む要素（子の並びの変わった親自身）から見た主語の範囲を、親から見た範囲にする（自身は親の印で足りる）。 */
-    private static int reachFromParent(Set<Relation> scope) {
+    private static int reachFromParent(InvalidationScope scope) {
         int reach = 0;
-        for (Relation r : scope) {
-            reach |= switch (r) {
-                case DESCENDANTS -> REACH_CHILD_SUBTREES;
-                case FOLLOWING_SIBLINGS -> REACH_PARENT_SIBLINGS;
-                case FOLLOWING_SIBLINGS_SUBTREE -> REACH_PARENT_SIBLINGS | REACH_PARENT_SIBLING_SUBTREES;
-                case WHOLE_TREE -> REACH_WHOLE_TREE;
-                default -> 0;
-            };
-        }
+        if (scope.descendants() != null) reach |= REACH_CHILD_SUBTREES;
+        if (scope.siblings() != null) reach |= REACH_PARENT_SIBLINGS;
+        if (scope.subtreeSiblings() != null) reach |= REACH_PARENT_SIBLINGS | REACH_PARENT_SIBLING_SUBTREES;
+        if (scope.wholeTree()) reach |= REACH_WHOLE_TREE;
         return reach;
     }
 
-    /** {@code lang} / {@code dir} は継承するので、変わった要素の部分木に及ぶ。 */
-    private static Set<Relation> subtreeOf(Set<Relation> scope) {
-        Set<Relation> out = EnumSet.copyOf(scope);
-        out.add(Relation.SELF);
-        out.add(Relation.DESCENDANTS);
-        return out;
-    }
-
-    /** {@code :has()} の相対セレクタの主語が持ち主から見てどこか → 変化した主語から見た持ち主の範囲。 */
-    private static Set<Relation> ownerScope(char combinator) {
-        return (combinator == '+' || combinator == '~')
-                ? EnumSet.of(Relation.PRECEDING_SIBLINGS, Relation.ANCESTORS)
-                : EnumSet.of(Relation.ANCESTORS);
-    }
-
-    private static void add(Map<String, Set<Relation>> map, String key, Set<Relation> scope) {
-        map.computeIfAbsent(key, k -> EnumSet.noneOf(Relation.class)).addAll(scope);
+    private static void add(Map<String, InvalidationScope> map, String key, InvalidationScope scope) {
+        map.merge(key, scope.recorded(), InvalidationScope::union);
     }
 }

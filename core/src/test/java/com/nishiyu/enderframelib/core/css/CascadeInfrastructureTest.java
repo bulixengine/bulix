@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.*;
 import com.nishiyu.enderframelib.common.UiDocumentCompiler;
 import com.nishiyu.enderframelib.core.css.CssParser.MediaEnvironment;
-import com.nishiyu.enderframelib.core.css.InvalidationSets.Relation;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
 import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -17,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,11 +110,11 @@ public class CascadeInfrastructureTest {
                 .a + .b { color: red; }
                 """, VIEWPORT);
         InvalidationSets sets = InvalidationSets.build(sheet.rules().list());
-        assertTrue(sets.forClass("open").contains(Relation.DESCENDANTS));
-        assertTrue(sets.forClass("flag").contains(Relation.ANCESTORS));
-        assertTrue(sets.forClass("a").contains(Relation.FOLLOWING_SIBLINGS));
+        assertEquals("desc[.item]", sets.forClass("open").toString());
+        assertEquals("ancestors", sets.forClass("flag").toString());
+        assertEquals("sib1[.b]", sets.forClass("a").toString());
         // 読まれていない class は何も汚さない
-        assertEquals(Set.of(), sets.forClass("unrelated"));
+        assertTrue(sets.forClass("unrelated").isEmpty());
     }
 
     /**

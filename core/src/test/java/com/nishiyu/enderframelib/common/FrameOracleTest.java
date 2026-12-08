@@ -170,6 +170,26 @@ class FrameOracleTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * M7-4b: 子孫・兄弟の範囲を規則の主語の特徴で絞る無効化（{@code InvalidationTarget}）の後の箱の木が、最初から作った面と一致する（的を外した要素の
+     * 取りこぼしが無い）。{@code targeted} の文書は class・id・タグ・属性・{@code :is()} の的、{@code +} の段、兄弟の部分木、{@code of S}、{@code lang} を持つ。
+     */
+    @Test
+    void targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface() {
+        int seeds = Integer.getInteger("oracle.seeds", 40);
+        MutationFuzz.Doc doc = MutationFuzz.DOCS.get("targeted");
+        List<String> bad = new ArrayList<>();
+        for (long seed = 1; seed <= seeds && bad.size() < 5; seed++) {
+            final long sd = seed;
+            MutationScenario.STEP_HOOK = (step, view) -> {
+                FrameOracle.Difference d = FrameOracle.firstDifference(view);
+                if (d != null && bad.size() < 5) bad.add("targeted/" + sd + " 手 " + step + " (" + MutationScenario.lastLog() + ") " + d);
+            };
+            MutationScenario.run(doc.html(), doc.classes(), doc.styles(), seed, doc.steps(), false);
+        }
+        assertEquals(List.of(), bad);
+    }
+
     // ---- 回帰: display 変更後のスクロール範囲（§6-182） ----
 
     /**

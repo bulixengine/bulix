@@ -297,7 +297,11 @@ $$
 **無効化セット（`InvalidationSets`）**: セレクタから「class・id・属性・状態 $x$ が変わったとき、変わった要素から見てどの範囲
 （自分・子孫・兄弟・祖先）のスタイルが変わり得るか」の表を、シートごとに 1 回作る（構築 $O(\sum \lvert\text{セレクタ}\rvert)$）。
 変更のときは特徴で表を引き（期待 $O(1)$）、返った範囲の要素だけを台帳に載せる。これが §0.5 の $\lvert R\rvert$ を、
-「文書全体」でも「変わった要素の部分木」でもなく、規則が実際に読む範囲に絞る。
+「文書全体」でも「変わった要素の部分木」でもなく、規則が実際に読む範囲に絞る。範囲（`InvalidationScope`）は関係の種類に加えて
+的（`InvalidationTarget`）を持つ: 規則の主語の複合セレクタが必ず持つ特徴 1 つ（id・class・属性・タグの順。`:is()` は選択肢の和、
+`:not()` は的にしない）で、子孫・後続の兄弟のうち的に合う要素だけを書く（Blink の invalidation set の特徴と同じ）。子孫は子孫の Bloom
+で部分木ごと飛ばすので、子孫を見る費用は Bloom が通した部分木の節の数、台帳に載るのは的の数。兄弟は `+` の連なりの段の数までしか
+見ない。的が無い規則（`.x *`・`.x :hover`）だけ部分木の全て（`STYLE_SUBTREE`）を解き直す。
 
 **カスケードと算出**（`StyleResolver`・`ValueComputer`）: CSS Cascade 5 の順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）。
 宣言は解析時に 1 回だけ前処理し（`CompiledDeclarations`: ショートハンドの展開・`var()` の有無・レジストリの添字）、適用は
@@ -861,7 +865,8 @@ hover が 1 つ移る 1 フレームは、当たり判定（§5.5）→ 範囲�
 `div.card` の候補は `universal` ＋ `byTag[div]` ＋ `byClass[card]` で、`.title` や `p` の規則は照合の対象にすらならない。
 
 同時に無効化セットを作る。この例では「class `card` が変わる → その要素自身」「class `title` が変わる → その要素自身」
-「状態 `HOVER` が変わる → その要素自身」の 3 件である。もし `.card:hover .title` という規則があれば、`HOVER` の範囲は「子孫」になる。
+「状態 `HOVER` が変わる → その要素自身」の 3 件である。もし `.card:hover .title` という規則があれば、`HOVER` の範囲は「子孫のうち
+class `title` を持つ要素」になる（`.card:hover *` なら子孫の全て）。
 
 ### 7.3 最初のフレーム（1）: 箱の木とスタイル
 
@@ -996,7 +1001,7 @@ DOM の操作は**同期的に DOM を書き換え、変更台帳へ追記して
 |:---|:---|:---|:---|
 | (a) `classList.add`・`setAttribute("class", …)` | 属性を書き、class の atom の配列と自分の Bloom を作り直し、増えたビットを祖先へ広げる。変わった class の語で無効化セットを引く | `STYLE`（範囲の要素ごと）＋ `ATTR`(節, `class`) | $O(\text{class の語} + d)$。祖先への伝播は償却 $O(1)$（§3.1） |
 | (b) `setAttribute("style", …)`・style の 1 プロパティの書き込み | インライン style の文字列を書き換える（1 プロパティの書き込みは既存の宣言を読んで組み直す） | `STYLE`(節) ＋ `ATTR`(節, `style`) | $O(\lvert\text{style の文字列}\rvert + d)$ |
-| その他の属性（`value`・`src`・`title`・`data-*`…） | 属性を書く。`checked`・`disabled`・`open` は対話状態のビットにも写す | 属性セレクタが読む範囲の `STYLE` ＋ `ATTR`(節, 名前) | $O(a + d)$ |
+| その他の属性（`value`・`src`・`title`・`data-*`…） | 属性を書く。`checked`・`disabled`・`indeterminate`・`open` は対話状態のビットにも写す（その 4 つのときだけ状態を読む規則の範囲も引く） | 属性セレクタが読む範囲の `STYLE` ＋ `ATTR`(節, 名前) | $O(a + d)$ |
 | (c) 要素の `setTextContent` | 既存の子を全部外し、文字の節を 1 つ足す（子の増減として扱う） | `CHILDREN`(要素)・`STYLE`(要素) | $O(C_p + d)$ |
 | 文字の節の `setData`・`updateTextContent` | 文字の節の文字列だけを書き換える（節を作り直さない） | `TEXT`(文字の節) ＋ `STYLE`(文字の節) | $O(d)$ |
 | (d) `appendChild`・`insertBefore` | 事前検証（循環の検査で祖先をたどる）→ 旧い親から外す → 子の並びへ挿入し後ろの位置を付け直す → 部分木を id の索引と番号に載せる | `STYLE`(親) ＋ 兄弟の位置を読む規則があれば兄弟 ＋ `CHILDREN`(親) | $O(d + (C_p - i) + \lvert\text{部分木}\rvert)$ |

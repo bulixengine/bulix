@@ -172,7 +172,9 @@ core/
   （`indexInParent()`）から O(1) で戻り、複合セレクタの tag/id/class は節の `selfBloom` との AND 1 回で棄却、`:has()` は
   子孫 Bloom（`subtreeBloom`）で棄却する。番号の有無に依らず、切り離された木・仮想の節でも同じ経路で照合する。
 - セレクタから作る無効化セット（`InvalidationSets`）は `StyleSheet.invalidationSets()` で組み、`InteractionState` に接続して、
-  状態・属性・子の増減で汚れた要素と関係する要素だけを再スタイルの対象にする。
+  状態・属性・子の増減で汚れた要素と関係する要素だけを再スタイルの対象にする。範囲は規則の主語が必ず持つ特徴
+  （`InvalidationTarget`: id・class・属性・タグの 1 つ）で絞った不変の値（`InvalidationScope`）で、子孫は的に合う要素だけ
+  （子孫の Bloom で部分木ごと飛ばす）、兄弟は `+` の段の数まで（`~` は後続の全てのうち的に合うもの）を台帳に載せる（M7-4b）。
 
 ### テキスト
 - **測定の出所は 1 つ。** 送り幅は書体（`FontFace`。記憶は書体が持つ `TextMemo`）、行は `InlineFlow` が組む。描画側は測り直さない。

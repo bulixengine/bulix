@@ -1,12 +1,12 @@
 package com.nishiyu.enderframelib.core.dom;
 
+import com.nishiyu.enderframelib.core.css.InvalidationScope;
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
-import com.nishiyu.enderframelib.core.css.InvalidationSets.Relation;
+import com.nishiyu.enderframelib.core.css.InvalidationTarget;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +15,10 @@ import java.util.Set;
  * 1 つのビュー（{@link InteractionState}）の再スタイルの無効化: 対話状態・属性・子の並びの変化から、規則が読む範囲
  * （{@link InvalidationSets}）の要素を変更台帳へ書く（M5-2 で {@code InteractionState} から分けた。公開の入口は
  * {@code InteractionState} の同名のメソッド）。節に汚れの印は付けない: 再スタイルも「仕事があるか」も台帳だけを読む（M3f-1）。
+ *
+ * <p>子孫・後続の兄弟へ及ぶ範囲は、規則の主語の特徴（{@link InvalidationTarget}）に合う要素だけを台帳へ書く（M7-4b。Blink の invalidation set の
+ * 的の絞り込み）。部分木は子孫の Bloom で足切りし、兄弟は {@code +} の段の数までしか見ない。的が {@link InvalidationTarget#ANY} の子孫だけは
+ * 部分木の全て（{@link ChangeKind#STYLE_SUBTREE}）として書く。</p>
  */
 final class StyleInvalidation {
 
@@ -47,8 +51,10 @@ final class StyleInvalidation {
     }
 
     /**
-     * 属性の変化を台帳へ書く。要素自身は常に再スタイルする（{@code hidden}・{@code style}・フォームの属性は規則の外で読まれる）。
-     * 加えて、規則がその属性・class・id を読んでいる範囲の要素を書く。
+     * 属性の変化を台帳へ書く。要素自身の再スタイルは呼び手が積む {@link ChangeKind#ATTR} が受け持つ（{@code hidden}・{@code style}・フォームの
+     * 属性は規則の外で読まれる）。ここでは規則がその属性・class・id を読んでいる範囲と、属性が決める状態（{@code checked}・{@code disabled}・
+     * {@code indeterminate}・{@code open} の 4 つだけ。{@link ElementState#fromNodeAttributes}）を読む範囲の要素を書く。以前はどの属性でも
+     * この 4 つの状態の範囲を足していた（{@code data-*}・{@code style} の書き換えでも {@code :checked + label} の兄弟を書いた）。
      *
      * @param oldValue 変わる前の値（無ければ null）
      * @param newValue 変わった後の値（無ければ null）
@@ -59,28 +65,34 @@ final class StyleInvalidation {
             invalidateNode(node);
             return;
         }
-        Set<Relation> relations = EnumSet.noneOf(Relation.class);
+        InvalidationScope scope;
         String lower = name.toLowerCase(java.util.Locale.ROOT);
         if (lower.equals("class")) {
-            relations.addAll(sets.forAttribute("class"));
+            scope = sets.forAttribute("class");
             Set<String> before = tokens(oldValue);
             Set<String> after = tokens(newValue);
-            Set<String> changed = new HashSet<>(before);
-            changed.addAll(after);
-            Set<String> kept = new HashSet<>(before);
-            kept.retainAll(after);
-            changed.removeAll(kept);
-            for (String cls : changed) relations.addAll(sets.forClass(cls));
+            for (String cls : before) if (!after.contains(cls)) scope = InvalidationScope.union(scope, sets.forClass(cls));
+            for (String cls : after) if (!before.contains(cls)) scope = InvalidationScope.union(scope, sets.forClass(cls));
         } else if (lower.equals("id")) {
-            relations.addAll(sets.forId(oldValue == null ? "" : oldValue));
-            relations.addAll(sets.forId(newValue == null ? "" : newValue));
+            scope = InvalidationScope.union(sets.forId(oldValue == null ? "" : oldValue), sets.forId(newValue == null ? "" : newValue));
         } else {
-            relations.addAll(sets.forAttribute(lower));
-            // checked / disabled / open などは属性から状態が決まる。そのビットを読む規則があれば一緒に書く
-            relations.addAll(sets.forState(ElementState.CHECKED | ElementState.DISABLED
-                    | ElementState.INDETERMINATE | ElementState.OPEN));
+            scope = sets.forAttribute(lower);
+            // checked / disabled / indeterminate / open は属性から状態が決まる。その属性のときだけ、そのビットを読む規則の範囲も書く
+            int bit = attributeState(lower);
+            if (bit != 0) scope = InvalidationScope.union(scope, sets.forState(bit));
         }
-        invalidate(node, relations);
+        invalidate(node, scope);
+    }
+
+    /** 属性 {@code name}（小文字）が決める状態のビット（{@link ElementState#fromNodeAttributes} と同じ 4 つ。無ければ 0）。 */
+    static int attributeState(String name) {
+        return switch (name) {
+            case "checked" -> ElementState.CHECKED;
+            case "disabled" -> ElementState.DISABLED;
+            case "indeterminate" -> ElementState.INDETERMINATE;
+            case "open" -> ElementState.OPEN;
+            default -> 0;
+        };
     }
 
     /**
@@ -99,27 +111,57 @@ final class StyleInvalidation {
         if ((sets.childListReach() & InvalidationSets.REACH_WHOLE_TREE) != 0) invalidateAll();
     }
 
-    private void invalidate(HtmlNode node, Set<Relation> relations) {
-        for (Relation relation : relations) {
-            switch (relation) {
-                case SELF -> record(node, false);
-                case DESCENDANTS -> record(node, true);
-                case FOLLOWING_SIBLINGS, FOLLOWING_SIBLINGS_SUBTREE -> {
-                    boolean subtree = relation == Relation.FOLLOWING_SIBLINGS_SUBTREE;
-                    List<HtmlNode> siblings = node.parent() != null ? node.parent().children() : List.of();
-                    int index = siblings.indexOf(node);
-                    for (int i = index + 1; index >= 0 && i < siblings.size(); i++) record(siblings.get(i), subtree);
-                }
-                case PRECEDING_SIBLINGS -> {
-                    List<HtmlNode> siblings = node.parent() != null ? node.parent().children() : List.of();
-                    int index = siblings.indexOf(node);
-                    for (int i = 0; i < index; i++) record(siblings.get(i), false);
-                }
-                case ANCESTORS -> {
-                    for (HtmlNode cur = node.parent(); cur != null; cur = cur.parent()) record(cur, false);
-                }
-                case WHOLE_TREE -> invalidateAll();
+    private void invalidate(HtmlNode node, InvalidationScope scope) {
+        if (scope.isEmpty()) return;
+        if (scope.wholeTree()) {
+            invalidateAll(); // 全ての節を解き直す 1 件が他の範囲を全て含む
+            return;
+        }
+        if (scope.self()) record(node, false);
+        if (scope.descendants() != null) descendants(node, scope.descendants());
+        HtmlNode parent = node.parent();
+        if (parent == null || (scope.siblings() == null && scope.subtreeSiblings() == null && !scope.precedingSiblings())) {
+            if (scope.ancestors()) for (HtmlNode cur = parent; cur != null; cur = cur.parent()) record(cur, false);
+            return;
+        }
+        // 兄弟の位置は子の並びが保つ（O(1)。以前は兄弟の並びを頭から探した）
+        int index = node.indexInParent();
+        if (index >= 0 && (scope.siblings() != null || scope.subtreeSiblings() != null)) {
+            List<HtmlNode> siblings = parent.children();
+            int span = Math.max(scope.siblingSpan(), scope.subtreeSpan()), seen = 0;
+            for (int i = index + 1; i < siblings.size() && seen < span; i++) {
+                HtmlNode sib = siblings.get(i);
+                if (!sib.countsAsSiblingElement()) continue; // 兄弟の結合子が数える要素だけ（文字の節・template は飛ばす）
+                seen++;
+                if (seen <= scope.siblingSpan() && scope.siblings().matches(sib)) record(sib, false);
+                if (seen <= scope.subtreeSpan() && scope.subtreeSiblings().matches(sib)) descendants(sib, scope.subtreeTargets());
             }
+        }
+        if (scope.precedingSiblings() && index >= 0) {
+            List<HtmlNode> siblings = parent.children();
+            for (int i = 0; i < index; i++) record(siblings.get(i), false);
+        }
+        if (scope.ancestors()) {
+            for (HtmlNode cur = parent; cur != null; cur = cur.parent()) record(cur, false);
+        }
+    }
+
+    /**
+     * {@code root} の子孫のうち的 {@code target} に合う要素を台帳へ書く（{@code root} 自身は含めない）。的が {@link InvalidationTarget#ANY} なら
+     * 部分木の全て（{@link ChangeKind#STYLE_SUBTREE}。{@code root} 自身も解き直すが、範囲の外ではないので害は無い）。的の特徴を持つ節が
+     * 確実に無い部分木は子孫の Bloom で飛ばす。
+     */
+    private void descendants(HtmlNode root, InvalidationTarget target) {
+        if (target.isAny()) {
+            record(root, true);
+            return;
+        }
+        List<HtmlNode> kids = root.children();
+        for (int i = 0, n = kids.size(); i < n; i++) {
+            HtmlNode child = kids.get(i);
+            if (target.rejectsSubtree(child)) continue;
+            if (target.matches(child)) record(child, false);
+            if (!child.children().isEmpty()) descendants(child, target);
         }
     }
 
