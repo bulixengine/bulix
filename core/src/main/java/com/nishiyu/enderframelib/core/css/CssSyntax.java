@@ -108,8 +108,10 @@ public final class CssSyntax {
      * 箱ごと同じ文字列が来るので、文字列で覚えて解析をやり直さない。返す木は読み取り専用（変更しようとすると例外）。
      * 置き場はプロセス（M3f-3 で決めた）: 値は文字列だけで決まる不変の木で、文書を開き直すたび・同じ {@code style} 属性を書いた要素どうしで
      * 共有する。保持は上限の件数で抑える（ビューを閉じても残るので、保持ヒープのゲートの値を満ち具合の分だけ動かす）。
+     * M8-4 ①で宣言の解析の経路が使わなくなり（読んだ列を通す）、読み手は描画と補間が算出値の字句を読み直す所だけになった（M9-3 で撤去）。
+     * 件数の上限は 1,024 → 256（解析の経路が溢れさせて空にしていた分が無くなり、満ちたまま残るようになったため。保持は最大で約 1 MB）。
      */
-    private static final int VALUE_CACHE_LIMIT = 1024;
+    private static final int VALUE_CACHE_LIMIT = 256;
     private static final int VALUE_CACHE_MAX_LENGTH = 512;
     private static final java.util.concurrent.ConcurrentHashMap<String, List<ComponentValue>> VALUE_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -211,6 +213,39 @@ public final class CssSyntax {
     // ==========================================
     // コンポーネント値の操作
     // ==========================================
+
+    /**
+     * 注釈が字句の間に残した隙間（{@code rgb(10/**&#47;175)}。注釈は字句にならない）を空白の字句に置き換えた列（入れ子も）。隙間が無ければ
+     * {@code values} そのもの。値の読み手は空白で語を分けるので、書き戻して読み直したときと同じ語の区切りにする（M8-4 ①。以前は宣言の値を
+     * 書き戻した字句〔隙間は空白〕から読み直していた）。
+     */
+    public static List<ComponentValue> commentGapsAsWhitespace(List<ComponentValue> values) {
+        if (!hasCommentGap(values)) return values;
+        List<ComponentValue> out = new ArrayList<>(values.size() + 2);
+        ComponentValue previous = null;
+        for (ComponentValue v : values) {
+            if (previous != null && v.start() > previous.end() && !isWhitespace(v) && !isWhitespace(previous)) {
+                out.add(new Preserved(new Token(Type.WHITESPACE, " ", 0, null, false, " ", previous.end(), v.start())));
+            }
+            out.add(switch (v) {
+                case Function f -> new Function(f.name(), commentGapsAsWhitespace(f.args()), f.start(), f.end());
+                case Block bl -> new Block(bl.open(), commentGapsAsWhitespace(bl.body()), bl.start(), bl.end());
+                case Preserved pr -> pr;
+            });
+            previous = v;
+        }
+        return out;
+    }
+
+    private static boolean hasCommentGap(List<ComponentValue> values) {
+        ComponentValue previous = null;
+        for (ComponentValue v : values) {
+            if (previous != null && v.start() > previous.end() && !isWhitespace(v) && !isWhitespace(previous)) return true;
+            if (v instanceof Function f && hasCommentGap(f.args()) || v instanceof Block bl && hasCommentGap(bl.body())) return true;
+            previous = v;
+        }
+        return false;
+    }
 
     public static boolean isWhitespace(ComponentValue v) {
         return v instanceof Preserved p && p.token().type() == Type.WHITESPACE;

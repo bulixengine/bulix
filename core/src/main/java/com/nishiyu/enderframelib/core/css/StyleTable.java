@@ -337,7 +337,7 @@ public final class StyleTable {
             return;
         }
         if (Shorthands.expands(id) && !Substitutions.resolvable(value)) {
-            Shorthands.Expansion e = Shorthands.expand(id, value);
+            Shorthands.Expansion e = Shorthands.expand(id, ParsedValue.parse(value));
             if (e.isEmpty()) return;
             clearSubproperties(name);
             remove(id);

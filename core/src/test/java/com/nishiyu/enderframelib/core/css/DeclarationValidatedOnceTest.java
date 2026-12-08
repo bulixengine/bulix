@@ -16,7 +16,9 @@ class DeclarationValidatedOnceTest {
 
     private static CompiledDeclarations.Builder parse(String... decls) {
         CompiledDeclarations.Builder b = new CompiledDeclarations.Builder(null);
-        for (int i = 0; i < decls.length; i += 2) b.declare(decls[i], decls[i + 1]);
+        for (int i = 0; i < decls.length; i += 2) {
+            b.declare(new CssSyntax.Declaration(decls[i], CssSyntax.parseComponentValues(decls[i + 1]), false));
+        }
         return b;
     }
 

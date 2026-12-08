@@ -13,27 +13,73 @@ import java.util.List;
  * 持ち、文法と 15 件を超えて食い違っていた（{@code flex-flow: balance}・{@code border: round(5px, 1px) solid red}・
  * {@code background: image-set(…)} を色と読むなど）。語の振り分けは宣言の表の文法 1 つだけを引く。
  *
- * <p>値の字句は 1 回だけコンポーネント値に読み（{@link #words}）、文法の照合は読んだ値の上で行う（字句を語ごとに読み直さない）。</p>
+ * <p>値は解析で読んだコンポーネント値（{@link ParsedValue}）のまま受け取り、文法の照合も展開した値も読んだ列の部分で作る（M8-4 ①。字句を
+ * 語ごと・展開ごとに読み直さない）。</p>
  */
 final class ShorthandWords {
     private ShorthandWords() {}
 
     /** 語を繋ぐ空白（{@link #join}）。 */
     private static final ComponentValue SPACE = new CssSyntax.Preserved(new Token(CssSyntax.Type.WHITESPACE, " ", 0, null, false, " ", 0, 0));
+    /** 層を繋ぐ {@code ,}（{@link #joinLayers}）。 */
+    private static final ComponentValue COMMA = new CssSyntax.Preserved(new Token(CssSyntax.Type.COMMA, ",", 0, null, false, ",", 0, 0));
 
     /** 値 {@code value} の、最上位の空白で区切った語の並び。 */
-    static List<List<ComponentValue>> words(String value) {
+    static List<List<ComponentValue>> words(ParsedValue value) {
         List<List<ComponentValue>> out = new ArrayList<>(4);
-        for (List<ComponentValue> part : CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(value))) {
+        for (List<ComponentValue> part : CssSyntax.splitOnWhitespace(value.values())) {
             List<ComponentValue> t = CssSyntax.trim(part);
             if (!t.isEmpty()) out.add(t);
         }
         return out;
     }
 
-    /** 語の並び {@code values} の、最上位の {@code ,} で区切った組（層）。 */
-    static List<List<ComponentValue>> layers(String value) {
-        return CssSyntax.split(CssSyntax.parseComponentValues(value), CssSyntax.Type.COMMA);
+    /** 値 {@code value} の、最上位の {@code ,} で区切った組（層）。 */
+    static List<List<ComponentValue>> layers(ParsedValue value) {
+        return CssSyntax.split(value.values(), CssSyntax.Type.COMMA);
+    }
+
+    /** 語 {@code from}〜{@code to}（含まない）の値（字句は語の間に空白 1 つ。列は読んだ語をそのまま繋ぐ）。 */
+    static ParsedValue value(List<List<ComponentValue>> words, int from, int to) {
+        return new ParsedValue(text(words, from, to), join(words, from, to));
+    }
+
+    /** 語 1 つの値。 */
+    static ParsedValue value(List<ComponentValue> word) {
+        return new ParsedValue(CssSyntax.serialize(word), word);
+    }
+
+    /** 値 {@code parts} を空白で繋いだ値（{@code grid-template-rows: [a] auto 40px}）。 */
+    static ParsedValue join(List<ParsedValue> parts) {
+        if (parts.size() == 1) return parts.getFirst();
+        StringBuilder text = new StringBuilder();
+        List<ComponentValue> values = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) {
+                text.append(' ');
+                values.add(SPACE);
+            }
+            text.append(parts.get(i).text());
+            values.addAll(parts.get(i).values());
+        }
+        return new ParsedValue(text.toString(), values);
+    }
+
+    /** 層ごとの値 {@code layers} を {@code ", "} で繋いだ値（{@code background-image: a, b}）。 */
+    static ParsedValue joinLayers(List<ParsedValue> layers) {
+        if (layers.size() == 1) return layers.getFirst();
+        StringBuilder text = new StringBuilder();
+        List<ComponentValue> values = new ArrayList<>();
+        for (int i = 0; i < layers.size(); i++) {
+            if (i > 0) {
+                text.append(", ");
+                values.add(COMMA);
+                values.add(SPACE);
+            }
+            text.append(layers.get(i).text());
+            values.addAll(layers.get(i).values());
+        }
+        return new ParsedValue(text.toString(), values);
     }
 
     /** 語 {@code from}〜{@code to}（含まない）を 1 つの字句に（語の間は空白 1 つ）。 */
@@ -76,7 +122,7 @@ final class ShorthandWords {
             if (!p.grammar().matches(values)) return false;
             return p.validator() == null || p.validator().test(CssSyntax.serialize(values));
         }
-        return CompiledDeclarations.accepts(longhand, CssSyntax.serialize(values));
+        return CompiledDeclarations.accepts(longhand, ParsedValue.of(values));
     }
 
     /** 語 1 つが {@code longhand} の値か。 */

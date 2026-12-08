@@ -26,10 +26,15 @@ public final class CssLength {
 
     /** 文字列から値を作る。式は {@code exprs} に積んで添字を持つ。 */
     static long parse(String raw, CssExprs.Builder exprs) {
+        return parse(raw, exprs, null);
+    }
+
+    /** {@link #parse(String, CssExprs.Builder)} の、読んだ値 {@code values}（null なら字句から読む）の版。 */
+    static long parse(String raw, CssExprs.Builder exprs, java.util.List<CssSyntax.ComponentValue> values) {
         if (raw == null) return PackedCssValue.keyword(KW_OTHER);
         long fast = parseFast(raw);
         if (fast != -1L) return fast;
-        LengthResolver.CompiledLength c = LengthResolver.compile(raw);
+        LengthResolver.CompiledLength c = values != null ? LengthResolver.compile(raw, values) : LengthResolver.compile(raw);
         return switch (c.unit()) {
             case PIXELS -> PackedCssValue.length(c.value(), PackedCssValue.U_PX);
             case PERCENT -> PackedCssValue.length(c.value(), PackedCssValue.U_PERCENT);

@@ -55,11 +55,23 @@ public final class PropertyRegistry {
      */
     public record Property(String name, String initial, boolean inherited, ValueType type,
                            boolean animatable, Invalidation invalidation,
-                           List<String> longhands, Function<String, Map<String, String>> expander,
+                           List<String> longhands, Function<ParsedValue, Map<String, ParsedValue>> expander,
                            Class<? extends Enum<?>> keywords, boolean opaque,
                            Predicate<String> validator, UnaryOperator<String> normalizer, ValueGrammar grammar) {
         public boolean isShorthand() {
             return !longhands.isEmpty();
+        }
+
+        /**
+         * ショートハンドの字句 {@code value} を直下のロングハンド（とショートハンド）の字句へ分ける（字句しか無い入口: CSSOM・補間の
+         * 宣言の組・試験。字句を 1 回だけ読む）。展開器が無いか読めなければ空。
+         */
+        public Map<String, String> expandText(String value) {
+            if (expander == null || value == null) return Map.of();
+            Map<String, ParsedValue> parts = expander.apply(ParsedValue.parse(value));
+            Map<String, String> out = new LinkedHashMap<>(parts.size() * 2);
+            for (Map.Entry<String, ParsedValue> e : parts.entrySet()) out.put(e.getKey(), e.getValue() == null ? null : e.getValue().text());
+            return out;
         }
     }
 
@@ -133,7 +145,7 @@ public final class PropertyRegistry {
         for (Map.Entry<String, String> e : decls.entrySet()) {
             Property p = PROPERTIES.get(e.getKey());
             if (p == null || !p.isShorthand() || p.expander() == null || !p.longhands().contains(longhand)) continue;
-            String v = p.expander().apply(e.getValue()).get(longhand);
+            String v = p.expandText(e.getValue()).get(longhand);
             if (v != null) return v;
         }
         return null;

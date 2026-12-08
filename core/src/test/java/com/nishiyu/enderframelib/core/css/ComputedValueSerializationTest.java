@@ -37,6 +37,17 @@ class ComputedValueSerializationTest {
         assertEquals("rgba(0, 0, 0, 0.004)", computed("color", "rgba(0, 0, 0, 0.004)"), "2 桁で戻らない値は 3 桁");
     }
 
+    /**
+     * 再現（M8-4 ①）: 解析で読んだ値を読み直さずに通すと、注釈だけで区切った成分（{@code rgb(10/**&#47;175/**&#47;10)}）の間に空白の字句が
+     * 無く、空白で語を分ける読み手が 1 語と読んだ（WPT {@code background-color-rgb-001}）。
+     */
+    @Test
+    void commentsBetweenComponentsSeparateThem() {
+        assertEquals("rgb(10, 175, 10)", computed("background-color", "rgb(10/* a */175/* b */10/100%)"));
+        assertEquals("rgb(10, 75, 125)", computed("background-color", "rgb(10/* a */75/* b */125)"));
+        assertEquals("1px", computed("border-top-width", "1px/* a */solid; border-top: 1px/**/solid"), "ショートハンドの語も分ける");
+    }
+
     @Test
     void calcWithAbsoluteUnitsIsSimplified() {
         assertEquals("6px", computed("column-gap", "calc(1in - 90px)"));

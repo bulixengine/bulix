@@ -107,7 +107,7 @@ public class ShorthandExpansionTest {
     public void testFlexKeywordsAndInvalidValues() {
         // 全域キーワードの経路を通らずに展開しても initial は 0 1 auto（以前は 1 1 initial）
         assertEquals(Map.of("flex-grow", "0", "flex-shrink", "1", "flex-basis", "auto"),
-                ShorthandExpanders.flex("initial"));
+                ExpandText.apply(ShorthandExpanders::flex, "initial"));
         ComputedStyle viaCascade = resolve("flex", "initial");
         assertEquals("0", viaCascade.get(CssProperty.FLEX_GROW));
         assertEquals("auto", viaCascade.get(CssProperty.FLEX_BASIS));
@@ -120,9 +120,9 @@ public class ShorthandExpansionTest {
         assertEquals("10px", basisFirst.get(CssProperty.FLEX_BASIS));
 
         // 以前は知らない語を basis に入れていた
-        assertTrue(ShorthandExpanders.flex("foo").isEmpty());
-        assertTrue(ShorthandExpanders.flex("1 2 3 4").isEmpty());
-        assertTrue(ShorthandExpanders.flex("1 10px 2").isEmpty(), "grow と shrink の間に basis は書けない");
+        assertTrue(ExpandText.apply(ShorthandExpanders::flex, "foo").isEmpty());
+        assertTrue(ExpandText.apply(ShorthandExpanders::flex, "1 2 3 4").isEmpty());
+        assertTrue(ExpandText.apply(ShorthandExpanders::flex, "1 10px 2").isEmpty(), "grow と shrink の間に basis は書けない");
     }
 
     @Test
@@ -164,28 +164,30 @@ public class ShorthandExpansionTest {
         assertEquals("0", override.get(CssProperty.BORDER_TOP_LEFT_RADIUS));
         assertEquals("8px", override.get(CssProperty.BORDER_BOTTOM_RIGHT_RADIUS));
 
-        assertTrue(ShorthandExpanders.borderRadius("-1px").isEmpty());
-        assertTrue(ShorthandExpanders.borderRadius("1px 2px 3px 4px 5px").isEmpty());
-        assertTrue(ShorthandExpanders.borderRadius("1px / 2px / 3px").isEmpty());
+        assertTrue(ExpandText.apply(ShorthandExpanders::borderRadius, "-1px").isEmpty());
+        assertTrue(ExpandText.apply(ShorthandExpanders::borderRadius, "1px 2px 3px 4px 5px").isEmpty());
+        assertTrue(ExpandText.apply(ShorthandExpanders::borderRadius, "1px / 2px / 3px").isEmpty());
     }
 
     @Test
     public void testCornerRadiiResolveFontRelativeAndPercentages() {
         ComputedStyle em = StyleResolver.finalizeComputedStyle(
                 new LinkedHashMap<>(Map.of("font-size", "10px", "border-radius", "1em 0.5rem")), null, null);
-        float[] r = LengthResolver.cornerRadii(em, 100, 40, 320, 200);
+        float[] r = LengthResolver.cornerRadiiXYShared(em, 100, 40, 320, 200);
         assertEquals(10f, r[0], 0.001f);
         assertEquals(8f, r[1], 0.001f);
 
-        // % は横が幅・縦が高さ基準。円弧で描くので小さい方（長方形の 50% は高さの半分）
+        // % は横が幅・縦が高さ基準（{rx0..rx3, ry0..ry3}。長方形の 50% は横 50・縦 20 の楕円）
         ComputedStyle pct = resolve("border-radius", "50%");
-        float[] p = LengthResolver.cornerRadii(pct, 100, 40, 320, 200);
-        assertEquals(20f, p[0], 0.001f);
+        float[] p = LengthResolver.cornerRadiiXYShared(pct, 100, 40, 320, 200);
+        assertEquals(50f, p[0], 0.001f);
+        assertEquals(20f, p[4], 0.001f);
 
         ComputedStyle longhandOnly = resolve("border-bottom-left-radius", "6px");
-        float[] l = LengthResolver.cornerRadii(longhandOnly, 100, 40, 320, 200);
+        float[] l = LengthResolver.cornerRadiiXYShared(longhandOnly, 100, 40, 320, 200);
         assertEquals(0f, l[0], 0.001f);
         assertEquals(6f, l[3], 0.001f);
+        assertEquals(6f, l[7], 0.001f);
     }
 
     @Test

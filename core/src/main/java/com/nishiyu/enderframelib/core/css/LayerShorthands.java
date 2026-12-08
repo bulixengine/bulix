@@ -34,62 +34,74 @@ record LayerShorthands(String image, String position, String size, String repeat
     static final LayerShorthands MASK = new LayerShorthands("mask-image", "mask-position", "mask-size", "mask-repeat", null,
             "mask-origin", "mask-clip", "mask-composite", "mask-mode", null, "border-box");
 
+    private static final ParsedValue NONE = ShorthandExpanders.NONE, AUTO = ShorthandExpanders.AUTO,
+            ORIGIN = ParsedValue.constant("0% 0%"), REPEAT = ParsedValue.constant("repeat"), SCROLL = ParsedValue.constant("scroll"),
+            ADD = ParsedValue.constant("add"), MATCH_SOURCE = ParsedValue.constant("match-source"), BORDER_BOX = ParsedValue.constant("border-box"),
+            PADDING_BOX = ParsedValue.constant("padding-box"), TRANSPARENT = ParsedValue.constant("transparent");
+
     /** 値 {@code value} を展開した表（ロングハンドごとに層の値をカンマで並べる）。読めなければ空。 */
-    Map<String, String> expand(String value) {
+    Map<String, ParsedValue> expand(ParsedValue value) {
         List<List<ComponentValue>> layers = ShorthandWords.layers(value);
-        List<String> images = new ArrayList<>(), positions = new ArrayList<>(), sizes = new ArrayList<>(), repeats = new ArrayList<>(),
+        List<ParsedValue> images = new ArrayList<>(), positions = new ArrayList<>(), sizes = new ArrayList<>(), repeats = new ArrayList<>(),
                 attachments = new ArrayList<>(), origins = new ArrayList<>(), clips = new ArrayList<>(), composites = new ArrayList<>(),
                 modes = new ArrayList<>();
-        String finalColor = "transparent";
+        ParsedValue finalColor = TRANSPARENT;
         for (int li = 0; li < layers.size(); li++) {
             Layer l = layer(ShorthandWords.wordsWithSlash(CssSyntax.trim(layers.get(li))), li == layers.size() - 1);
             if (l == null) return Map.of();
-            images.add(l.image != null ? l.image : "none");
-            positions.add(l.position != null ? l.position : "0% 0%");
-            sizes.add(l.size != null ? l.size : "auto");
-            repeats.add(l.repeat != null ? l.repeat : "repeat");
-            attachments.add(l.attachment != null ? l.attachment : "scroll");
-            String[] box = boxes(l.boxes);
+            images.add(l.image != null ? l.image : NONE);
+            positions.add(l.position != null ? l.position : ORIGIN);
+            sizes.add(l.size != null ? l.size : AUTO);
+            repeats.add(l.repeat != null ? l.repeat : REPEAT);
+            attachments.add(l.attachment != null ? l.attachment : SCROLL);
+            ParsedValue[] box = boxes(l.boxes);
             if (box == null) return Map.of();
             origins.add(box[0]);
             clips.add(box[1]);
-            composites.add(l.composite != null ? l.composite : "add");
-            modes.add(l.mode != null ? l.mode : "match-source");
+            composites.add(l.composite != null ? l.composite : ADD);
+            modes.add(l.mode != null ? l.mode : MATCH_SOURCE);
             if (l.color != null) finalColor = l.color;
         }
-        Map<String, String> out = new LinkedHashMap<>();
+        Map<String, ParsedValue> out = new LinkedHashMap<>();
         if (color != null) out.put(color, finalColor);
-        out.put(image, String.join(", ", images));
-        out.put(position, String.join(", ", positions));
-        out.put(size, String.join(", ", sizes));
-        out.put(repeat, String.join(", ", repeats));
-        if (attachment != null) out.put(attachment, String.join(", ", attachments));
-        out.put(origin, String.join(", ", origins));
-        out.put(clip, String.join(", ", clips));
-        if (composite != null) out.put(composite, String.join(", ", composites));
-        if (mode != null) out.put(mode, String.join(", ", modes));
+        out.put(image, ShorthandWords.joinLayers(images));
+        out.put(position, ShorthandWords.joinLayers(positions));
+        out.put(size, ShorthandWords.joinLayers(sizes));
+        out.put(repeat, ShorthandWords.joinLayers(repeats));
+        if (attachment != null) out.put(attachment, ShorthandWords.joinLayers(attachments));
+        out.put(origin, ShorthandWords.joinLayers(origins));
+        out.put(clip, ShorthandWords.joinLayers(clips));
+        if (composite != null) out.put(composite, ShorthandWords.joinLayers(composites));
+        if (mode != null) out.put(mode, ShorthandWords.joinLayers(modes));
         return out;
+    }
+
+    /** 箱を書かなかった層の 1 つ目の箱。 */
+    private ParsedValue initialOriginValue() {
+        return initialOrigin.equals("padding-box") ? PADDING_BOX : BORDER_BOX;
     }
 
     /**
      * 層の箱の語（0〜2 個）を {@code [origin, clip]} へ。1 つなら 1 つ目の箱に合えば両方、clip だけの語（{@code text}・{@code border-area}・
      * {@code no-clip}）なら clip だけ。2 つなら 1 つ目の箱に合う方が origin（clip だけの語はどちらの順でも clip）。読めなければ null。
      */
-    private String[] boxes(List<List<ComponentValue>> b) {
-        if (b.isEmpty()) return new String[]{initialOrigin, "border-box"};
+    private ParsedValue[] boxes(List<List<ComponentValue>> b) {
+        if (b.isEmpty()) return new ParsedValue[]{initialOriginValue(), BORDER_BOX};
         List<ComponentValue> a = b.getFirst();
-        if (b.size() == 1) return new String[]{ShorthandWords.fits(origin, a) ? ShorthandWords.text(a) : initialOrigin, ShorthandWords.text(a)};
+        if (b.size() == 1) {
+            return new ParsedValue[]{ShorthandWords.fits(origin, a) ? ShorthandWords.value(a) : initialOriginValue(), ShorthandWords.value(a)};
+        }
         List<ComponentValue> c = b.get(1);
-        if (ShorthandWords.fits(origin, a) && ShorthandWords.fits(clip, c)) return new String[]{ShorthandWords.text(a), ShorthandWords.text(c)};
+        if (ShorthandWords.fits(origin, a) && ShorthandWords.fits(clip, c)) return new ParsedValue[]{ShorthandWords.value(a), ShorthandWords.value(c)};
         if (ShorthandWords.fits(origin, c) && !ShorthandWords.fits(origin, a) && ShorthandWords.fits(clip, a)) {
-            return new String[]{ShorthandWords.text(c), ShorthandWords.text(a)};
+            return new ParsedValue[]{ShorthandWords.value(c), ShorthandWords.value(a)};
         }
         return null;
     }
 
     /** 1 つの層の成分。 */
     private static final class Layer {
-        String image, position, size, repeat, attachment, composite, mode, color;
+        ParsedValue image, position, size, repeat, attachment, composite, mode, color;
         final List<List<ComponentValue>> boxes = new ArrayList<>(2);
     }
 
@@ -104,34 +116,34 @@ record LayerShorthands(String image, String position, String size, String repeat
             if (ShorthandWords.isDelim(word, '/')) {
                 return null; // 大きさは位置の直後だけ
             } else if (l.image == null && (ShorthandWords.isIdent(word, "none") || ShorthandWords.fits(image, word))) {
-                l.image = ShorthandWords.text(word);
+                l.image = ShorthandWords.value(word);
                 i++;
             } else if (l.position == null && (end = ShorthandExpanders.longest(position, w, i, 4)) > i) {
-                l.position = ShorthandWords.text(w, i, end);
+                l.position = ShorthandWords.value(w, i, end);
                 i = end;
                 if (i < n && ShorthandWords.isDelim(w.get(i), '/')) {
                     int sizeEnd = ShorthandExpanders.longest(size, w, i + 1, 2);
                     if (sizeEnd == i + 1) return null;
-                    l.size = ShorthandWords.text(w, i + 1, sizeEnd);
+                    l.size = ShorthandWords.value(w, i + 1, sizeEnd);
                     i = sizeEnd;
                 }
             } else if (l.repeat == null && (end = ShorthandExpanders.longest(repeat, w, i, 2)) > i) {
-                l.repeat = ShorthandWords.text(w, i, end);
+                l.repeat = ShorthandWords.value(w, i, end);
                 i = end;
             } else if (attachment != null && l.attachment == null && ShorthandWords.fits(attachment, word)) {
-                l.attachment = ShorthandWords.text(word);
+                l.attachment = ShorthandWords.value(word);
                 i++;
             } else if (l.boxes.size() < 2 && (ShorthandWords.fits(clip, word) || ShorthandWords.fits(origin, word))) {
                 l.boxes.add(word);
                 i++;
             } else if (composite != null && l.composite == null && ShorthandWords.fits(composite, word)) {
-                l.composite = ShorthandWords.text(word);
+                l.composite = ShorthandWords.value(word);
                 i++;
             } else if (mode != null && l.mode == null && ShorthandWords.fits(mode, word)) {
-                l.mode = ShorthandWords.text(word);
+                l.mode = ShorthandWords.value(word);
                 i++;
             } else if (color != null && last && l.color == null && ShorthandWords.fits(color, word)) {
-                l.color = ShorthandWords.text(word);
+                l.color = ShorthandWords.value(word);
                 i++;
             } else {
                 return null;

@@ -50,6 +50,14 @@ public class ColorParser {
         return parsed == INVALID ? 0x00000000 : (int) parsed;
     }
 
+    /** {@link #parseColor(String)} の、読んだ値 {@code values}（前後の空白を除いた）の版（宣言の解析の経路。字句を読み直さない）。 */
+    static int parseColor(String c, List<ComponentValue> values) {
+        long parsed = fastRgb(c);
+        if (parsed == NOT_FAST) parsed = fastNameOrHex(c);
+        if (parsed == NOT_FAST) parsed = values.size() == 1 ? parseValue(values.getFirst()) : INVALID;
+        return parsed == INVALID ? 0x00000000 : (int) parsed;
+    }
+
     /** CSS の色として解けるか（{@code currentcolor} を含む。グラデーションは含まない）。 */
     public static boolean isColor(String c) {
         if (c == null) return false;

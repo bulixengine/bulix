@@ -134,7 +134,7 @@ class CascadeRepairTest {
             assertEquals("10px", computed(s, "a", "gap"));
             assertEquals("column wrap", computed(s, "a", "flex-flow"));
             assertEquals("center", computed(s, "a", "place-items"));
-            assertEquals("inside none square", computed(s, "a", "list-style"), "文法の順（位置・画像・種類）");
+            assertEquals("inside square", computed(s, "a", "list-style"), "文法の順（位置・画像・種類）で、初期値の画像 none は省く（M8-4 ③）");
             assertEquals("hidden scroll", computed(s, "b", "overflow"));
             assertEquals("1px 2px", computed(s, "b", "gap"));
             assertEquals("start end", computed(s, "b", "place-content"));

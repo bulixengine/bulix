@@ -69,12 +69,9 @@ common/EnderFrameBuiltInConfig.java#uiZoomPercent | HOST_CONFIG | 組み込み�
 common/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/css/CssParser.java#fontFaceCallback | HOST_CONFIG | @font-face を見つけたときに書体を登録する口。MOD の初期化が 1 回だけ書く
-core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 宣言の値・style 属性の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（1,024 件・512 字まで）で空にする。ビューでなくプロセスに置く（M3f-3 で決めた: 文書を開き直すたび・同じ style 属性を書いた要素どうしで字句を共有する。保持は上限で抑え、ビューを閉じても残る）
+core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/css/LengthResolver.java#RADIUS_EXPANDED | PURE_MEMO | border-radius の値 → 展開。上限 RADIUS_CACHE_LIMIT で空にする
-core/css/LengthResolver.java#RADIUS_TOKENS | PURE_MEMO | border-radius の値 → 字句。上限 RADIUS_CACHE_LIMIT で空にする
 core/css/SelectorMatcher.java#SELECTOR_CACHE | PURE_MEMO | セレクタの文字列 → 解析結果。上限 MAX_CACHED_SELECTORS を超えたら足さない
-core/css/ValueComputer.java#LINE_HEIGHT_TOKENS | PURE_MEMO | line-height の宣言 → 字句。256 件を超えたら足さない
 core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
 core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）
 core/diag/StageProfiler.java#trackAllocations | DIAGNOSTIC | 段別の確保の計測の入り切り（計測の道具だけが書く）
@@ -113,3 +110,5 @@ core/kernel/style/CssUnits.java#BY_NAME | IMMUTABLE_TABLE | 単位の名前の�
 core/css/StyleReader.java#MIN | IMMUTABLE_TABLE | 数の型のプロパティの文法の範囲（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ
 core/css/StyleReader.java#MAX | IMMUTABLE_TABLE | 数の型のプロパティの文法の範囲（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ
 core/css/StyleReader.java#INTEGER | IMMUTABLE_TABLE | 文法が <integer> のプロパティ（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ
+core/css/Shorthands.java#INITIAL_VALUES | IMMUTABLE_TABLE | 添字ごとの初期値の読んだ値（静的初期化で埋めた後は読むだけ。M8-4 ①）
+core/kernel/style/CssUnits.java#ALL | IMMUTABLE_TABLE | 単位の列挙の全ての値（静的初期化の写し。部分の文字列を作らずに単位を引く。M8-4 ①）

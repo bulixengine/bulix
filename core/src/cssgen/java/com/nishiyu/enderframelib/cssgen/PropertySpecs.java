@@ -160,7 +160,7 @@ final class PropertySpecs {
         paint("outline-width", "medium", LENGTH).animatable().syntax("<line-width>");
         paint("outline-offset", "0", LENGTH).animatable().syntax("<length> | inset");
         paintShorthand("outline", "ShorthandExpanders::outline", "outline-width", "outline-style", "outline-color")
-                .syntax("<'outline-color'> || <'outline-style'> || <'outline-width'>")
+                .syntax("<'outline-width'> || <'outline-style'> || <'outline-color'>")
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v");
 
         section("overflow", Api.BOX, Group.BOX_GEOM);
@@ -206,8 +206,8 @@ final class PropertySpecs {
         // 旧名の別名。gap が無いときだけ効く（展開順で gap が先に入る）
         shorthand("grid-gap", "ShorthandExpanders::gap", "row-gap", "column-gap").apiFn("Value<Length> both", "both")
                 .apiFn("Value<Length> row, Value<Length> column", "CssValues.join(row, column)").syntax("<'row-gap'> <'column-gap'>?");
-        shorthand("grid-row-gap", "v -> Map.of(\"row-gap\", v.trim())", "row-gap").apiFn("Value<Length> v", "v").syntax("<'row-gap'>");
-        shorthand("grid-column-gap", "v -> Map.of(\"column-gap\", v.trim())", "column-gap").apiFn("Value<Length> v", "v").syntax("<'column-gap'>");
+        shorthand("grid-row-gap", "v -> Map.of(\"row-gap\", v)", "row-gap").apiFn("Value<Length> v", "v").syntax("<'row-gap'>");
+        shorthand("grid-column-gap", "v -> Map.of(\"column-gap\", v)", "column-gap").apiFn("Value<Length> v", "v").syntax("<'column-gap'>");
 
         section("段組（multicol）", Api.FLEX_GRID, Group.RARE);
         layout("column-count", "auto", INTEGER).animatable().syntax("auto | <integer [1,∞]>");

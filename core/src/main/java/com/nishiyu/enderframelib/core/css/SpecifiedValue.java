@@ -61,6 +61,12 @@ final class SpecifiedValue {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private SpecifiedValue(int id, String text, boolean computed) {
+        this(id, text, null, computed);
+    }
+
+    /** {@code values} は読んだ値（null なら字句から読む）。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private SpecifiedValue(int id, String text, java.util.List<CssSyntax.ComponentValue> values, boolean computed) {
         this.text = text;
         this.wide = computed ? null : CssWideKeyword.of(text);
         this.hasVar = !computed && Substitutions.resolvable(text);
@@ -78,7 +84,7 @@ final class SpecifiedValue {
         if (typed && kind == K_LENGTH) {
             // em などを含む値も詰められる（font-size の算出が読む。群の構築に届く値は算出で px にしてある）
             CssExprs.Builder scratch = new CssExprs.Builder();
-            long v = CssLength.parse(text, scratch);
+            long v = CssLength.parse(text, scratch, values);
             if (!CssLength.isCalc(v)) {
                 len = v;
                 hasLen = true;
@@ -88,7 +94,7 @@ final class SpecifiedValue {
         } else if (typed && kind == K_COLOR && !currentColor) {
             String t = text.trim();
             if (!"auto".equalsIgnoreCase(t)) { // outline-color: auto は currentcolor と同じに描く
-                argb = ColorParser.parseColor(t);
+                argb = values != null ? ColorParser.parseColor(t, values) : ColorParser.parseColor(t);
                 hasCol = true;
             }
         }
@@ -102,6 +108,11 @@ final class SpecifiedValue {
     /** 添字 {@code id} のプロパティ（未登録の名前は {@code ComputedStyle.CssPropertyId.NONE}）の値 {@code text}。null は null。 */
     static SpecifiedValue of(int id, String text) {
         return text == null ? null : new SpecifiedValue(id, text, false);
+    }
+
+    /** 読んだ値 {@code value}（解析した宣言・展開した値）の型付きの値。字句を読み直さない。 */
+    static SpecifiedValue of(int id, ParsedValue value) {
+        return new SpecifiedValue(id, value.text(), value.values(), false);
     }
 
     /**

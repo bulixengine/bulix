@@ -140,7 +140,7 @@ class IdBasedComputeTest {
                 for (String l : p.longhands()) style.putIfAbsent(l, value.trim());
                 continue;
             }
-            Map<String, String> parts = new LinkedHashMap<>(p.expander().apply(value.trim()));
+            Map<String, String> parts = new LinkedHashMap<>(p.expandText(value));
             if (parts.isEmpty()) {
                 for (String l : p.longhands()) style.putIfAbsent(l, "unset");
                 continue;
@@ -225,7 +225,7 @@ class IdBasedComputeTest {
         int checked = 0;
         for (String shorthand : shorthands) {
             for (String value : VALUES) {
-                if (value.isBlank() || !Shorthands.accepts(ComputedStyle.idOf(shorthand), value)) continue;
+                if (value.isBlank() || !Shorthands.accepts(ComputedStyle.idOf(shorthand), ParsedValue.parse(value))) continue;
                 Map<String, String> expected = new LinkedHashMap<>();
                 expected.put(shorthand, value);
                 referenceExpand(expected);

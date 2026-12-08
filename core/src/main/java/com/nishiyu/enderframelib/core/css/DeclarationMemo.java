@@ -16,19 +16,23 @@ final class DeclarationMemo {
 
     private final ConcurrentHashMap<Key, Object> entries = new ConcurrentHashMap<>();
 
-    /** 添字 {@code id} のプロパティの値 {@code text}（{@link SpecifiedValue#of} と同じ値）。 */
-    SpecifiedValue value(int id, String text) {
-        return (SpecifiedValue) lookup(new Key(id, text), k -> SpecifiedValue.of(id, text));
+    /** 添字 {@code id} のプロパティの読んだ値 {@code value}（{@link SpecifiedValue#of} と同じ値。鍵は字句）。 */
+    SpecifiedValue value(int id, ParsedValue value) {
+        return (SpecifiedValue) lookup(new Key(id, value.text()), k -> SpecifiedValue.of(id, value));
     }
 
-    /** ショートハンド {@code id} の値 {@code text} の展開（{@link Shorthands#expand} と同じ値。ロングハンドの値もここから引く）。 */
-    Shorthands.Expansion expansion(int id, String text) {
-        return (Shorthands.Expansion) lookup(new Key(-2 - id, text), k -> Shorthands.expand(id, text, this));
+    /** ショートハンド {@code id} の読んだ値 {@code value} の展開（{@link Shorthands#expand} と同じ値。ロングハンドの値もここから引く）。 */
+    Shorthands.Expansion expansion(int id, ParsedValue value) {
+        return (Shorthands.Expansion) lookup(new Key(-2 - id, value.text()), k -> Shorthands.expand(id, value, this));
     }
 
-    /** {@code var()} を置き換えた後のショートハンド {@code id} の値 {@code text} の展開（{@link Shorthands#expandSubstituted}）。 */
+    /**
+     * {@code var()} を置き換えた後のショートハンド {@code id} の値 {@code text} の展開（{@link Shorthands#expandSubstituted}）。置き換えた
+     * 字句は新しい字句なので、記憶に無いときだけ 1 回読む。
+     */
     Shorthands.Expansion substitutedExpansion(int id, String text) {
-        return (Shorthands.Expansion) lookup(new Key(Integer.MIN_VALUE + 1 + id, text), k -> Shorthands.expandSubstituted(id, text, this));
+        return (Shorthands.Expansion) lookup(new Key(Integer.MIN_VALUE + 1 + id, text),
+                k -> Shorthands.expandSubstituted(id, ParsedValue.parse(text), this));
     }
 
     /** 表現の属性を写した宣言の字句 {@code text}（{@link PresentationalHints#text}）を前処理した組（M8-4 ⑤）。 */

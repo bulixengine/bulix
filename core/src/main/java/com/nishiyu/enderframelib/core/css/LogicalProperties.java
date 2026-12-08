@@ -56,27 +56,20 @@ public final class LogicalProperties {
     // ---- 論理のショートハンドの展開器（宣言の表が名前を渡す）
 
     /** {@code margin-inline: <始め> <終わり>?}（1 値なら両方）。 */
-    static Function<String, Map<String, String>> pair(String start, String end) {
-        return value -> {
-            List<String> parts = ShorthandExpanders.splitTopLevelTokens(value);
-            if (parts.isEmpty() || parts.size() > 2) return Map.of();
-            Map<String, String> out = new LinkedHashMap<>();
-            out.put(start, parts.get(0));
-            out.put(end, parts.get(parts.size() - 1));
-            return out;
-        };
+    static Function<ParsedValue, Map<String, ParsedValue>> pair(String start, String end) {
+        return value -> ShorthandExpanders.twoValues(value, start, end);
     }
 
     /** {@code border-inline-start: <width> || <style> || <color>}（{@code prefix} は {@code border-inline-start}）。 */
-    static Function<String, Map<String, String>> borderSide(String prefix) {
+    static Function<ParsedValue, Map<String, ParsedValue>> borderSide(String prefix) {
         return ShorthandExpanders.borderSide(prefix.substring("border-".length()));
     }
 
     /** {@code border-inline} は始めと終わりの辺のショートハンドへ同じ値を配る（辺のショートハンドがさらに分ける）。 */
-    static Function<String, Map<String, String>> both(String start, String end) {
+    static Function<ParsedValue, Map<String, ParsedValue>> both(String start, String end) {
         return value -> {
             if (ShorthandExpanders.borderSide("top").apply(value).isEmpty()) return Map.of();
-            Map<String, String> out = new LinkedHashMap<>();
+            Map<String, ParsedValue> out = new LinkedHashMap<>();
             out.put(start, value);
             out.put(end, value);
             return out;
