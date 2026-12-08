@@ -17,11 +17,12 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M6g ①: WPT の段の道具（{@link WptTierRun}・{@link WptTreeDocument}）の単体と、生成物（{@code tiers/denominator.tsv}・
- * {@code tiers/summary.tsv}）と合格の一覧（{@code reftest-passing-v3.txt}）が食い違っていないことを、WPT の木なしで確かめる。
+ * {@code tiers/summary.tsv}）と数え方ごとの合格の一覧（{@link WptTierLists}）が食い違っていないことを、WPT の木なしで確かめる。
  * 段の合格率（計画書 §4 の KPI）は要約から読むので、要約が一覧と分母から導けることをここで固定する（手で直した値を通さない）。
  */
 class WptTierListTest {
@@ -58,25 +59,65 @@ class WptTierListTest {
         assertTrue(head.matches(".*WPT [0-9a-f]{40}.*"), "分母の見出しに WPT の版が無い: " + head);
     }
 
-    /** 要約の合格数は、合格の一覧と分母の交わり（reftest・crashtest）と parsing の合格のファイルから数え直した値と同じ。 */
+    /**
+     * 要約の合格数は、数え方ごとの合格の一覧と分母の交わりと parsing の合格のファイルから数え直した値と同じ。どの一覧も、その数え方の
+     * 行だけを持つ（{@code <script>} を持つ reftest を真合格の一覧に入れない。M8-3）。
+     */
     @Test
-    void summaryIsDerivedFromThePassingListAndTheDenominator() throws IOException {
+    void summaryIsDerivedFromThePassingListsAndTheDenominator() throws IOException {
         List<WptTierRun.Row> rows = WptTierRun.denominator();
-        Set<String> listed = WptReftestRatchetTest.readList(WptTierRun.PASSING);
-        Set<String> passed = new HashSet<>();
-        for (WptTierRun.Row r : rows) if (r.runnable() && listed.contains(r.test())) passed.add(r.test());
-        for (WptTierRun.Row r : rows) {
-            if (!r.runnable()) assertFalse(listed.contains(r.test()), "走らせない種類が合格の一覧にある: " + r.test());
+        Map<String, WptTierRun.Row> byTest = new HashMap<>();
+        rows.forEach(r -> byTest.put(r.test(), r));
+        Set<String> unstable = WptReftestRatchetTest.readList(WptTierRun.UNSTABLE);
+        for (WptTierRun.Pass p : WptTierRun.Pass.values()) {
+            for (String t : WptReftestRatchetTest.readList(WptTierLists.listOf(p))) {
+                WptTierRun.Row r = byTest.get(t);
+                assertTrue(r != null, WptTierLists.listOf(p).getFileName() + " に分母に無いテスト: " + t);
+                assertEquals(p, r.pass(), WptTierLists.listOf(p).getFileName() + " に別の数え方の行: " + t + " " + r.kind() + " " + r.flags());
+                assertFalse(unstable.contains(t), "結果が変わるテストを合格の一覧に入れない: " + t);
+            }
         }
-        Set<String> inDenominator = new HashSet<>();
-        rows.forEach(r -> inDenominator.add(r.test()));
-        for (String t : WptReftestRatchetTest.readList(WptTierRun.UNSTABLE)) {
-            assertTrue(inDenominator.contains(t), "unstable.txt に分母に無いテスト: " + t);
-            assertFalse(listed.contains(t), "結果が変わるテストを合格の一覧に入れない: " + t);
+        for (String t : WptReftestRatchetTest.readList(WptTierLists.PASSING_SUSPECT)) {
+            assertTrue(byTest.containsKey(t), "passing-suspect.txt に分母に無いテスト: " + t);
+            assertFalse(WptReftestRatchetTest.readList(WptTierLists.PASSING).contains(t), "参照が描き損ねて合った組を真合格に入れない: " + t);
         }
-        List<String> want = WptTierRun.summarize(rows, passed, WptTierRun.parsingFilesPassing(rows), Map.of());
+        for (String t : unstable) assertTrue(byTest.containsKey(t), "unstable.txt に分母に無いテスト: " + t);
+        List<String> want = WptTierLists.summarize(rows, WptTierLists.locked(rows), WptTierLists.parsingFilesPassing(rows));
         List<String> got = Files.readAllLines(WptTierRun.SUMMARY, StandardCharsets.UTF_8);
         assertEquals(want, got, "tiers/summary.tsv が一覧と分母から導けない（:core:wptTiers -Pwpt.update で作り直す）");
+    }
+
+    @Test
+    void passesAreCountedByKindAndScriptFlag() {
+        assertEquals(WptTierRun.Pass.STATIC, new WptTierRun.Row("1", "css-x", "reftest", "a.html", 0, "ai").pass());
+        assertEquals(WptTierRun.Pass.SCRIPT, new WptTierRun.Row("1", "css-x", "reftest", "a.html", 0, "si").pass(), "<script> を持つ reftest は印");
+        assertEquals(WptTierRun.Pass.STATIC, new WptTierRun.Row("1", "css-x", "layout", "a.html", 2, "s").pass(), "layout は JS なしで判定する");
+        assertEquals(WptTierRun.Pass.CRASH, new WptTierRun.Row("1", "css-x", "crashtest", "a.html", 0, "-").pass());
+        assertNull(new WptTierRun.Row("1", "css-x", "crashtest", "a.html", 0, "s").pass(), "<script> を持つ crashtest は走らせない");
+        assertNull(new WptTierRun.Row("1", "css-x", "script", "a.html", 3, "s").pass());
+        var rows = List.of(new WptTierRun.Row("1", "css-x", "reftest", "a.html", 0, "-"), new WptTierRun.Row("1", "css-x", "reftest", "b.html", 0, "s"),
+                new WptTierRun.Row("1", "css-x", "crashtest", "c.html", 0, "-"), new WptTierRun.Row("1", "css-x", "script", "d.html", 1, "s"));
+        var passed = WptTierLists.passed(rows, Map.of("a.html", Verdict.PASS, "b.html", Verdict.PASS, "c.html", Verdict.PASS), Set.of());
+        List<String> summary = WptTierLists.summarize(rows, passed, Set.of());
+        assertEquals("1\t(計)\t1\t4\tcrashtest 1/1\treftest 1/1\treftest-script 1/1\tscript 0/1", summary.get(1),
+                "真合格は <script> を持たない reftest だけ（印と crashtest は種類の欄にだけ出す）");
+    }
+
+    /** 回帰に見えたテストが 1 本ずつなら合格しても、黙って外さずに落ちる（M8-3。結果が変わるなら unstable.txt に明示する）。 */
+    @Test
+    void aRegressionThatPassesAloneStillFails() throws IOException {
+        List<WptTierRun.Row> rows = WptTierRun.denominator();
+        String locked = WptReftestRatchetTest.readList(WptTierLists.PASSING).first();
+        var passed = WptTierLists.locked(rows);
+        passed.get(WptTierRun.Pass.STATIC).remove(locked);
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        AssertionError e = assertThrows(AssertionError.class, () -> WptTierLists.ratchet(rows, passed,
+                WptReftestRatchetTest.readList(WptTierLists.PASSING_SUSPECT), List.of(), false, t -> {
+                    asked.incrementAndGet();
+                    return Verdict.PASS;
+                }));
+        assertTrue(e.getMessage().contains("1 本"), e.getMessage());
+        assertEquals(1, asked.get(), "1 本ずつの判定は手がかりとして出す");
     }
 
     @Test
@@ -175,22 +216,65 @@ class WptTierListTest {
     }
 
     /**
-     * WPT の木があるとき（環境変数 {@code EFL_WPT_ROOT}）だけ: 木の Ahem で描く（字は em の正方形を塗る）。Ahem が効かなければ
-     * 段の分母の 3 割の Ahem を使うテストが偶然の結果になる。
+     * 木の Ahem で描く（字は em の正方形を塗る）。Ahem が効かなければ段の分母の 3 割の Ahem を使うテストが偶然の結果になる。木は
+     * スモークの組に複製したもの（M8-3。以前は WPT の木があるときだけ試した）。固定の資源は総称ファミリも木の書体で描く。
      */
     @Test
-    void ahemFromTheTreeDrawsEmSquares() throws IOException {
-        String env = System.getenv("EFL_WPT_ROOT");
-        org.junit.jupiter.api.Assumptions.assumeTrue(env != null && Files.isRegularFile(Path.of(env, "fonts/Ahem.ttf")), "WPT の木が無い");
-        Path root = Files.createTempDirectory("wpt-ahem");
-        Files.createDirectories(root.resolve("fonts"));
-        Files.copy(Path.of(env, "fonts/Ahem.ttf"), root.resolve("fonts/Ahem.ttf"));
+    void ahemFromTheTreeDrawsEmSquares(@TempDir Path root) throws Exception {
+        Files.createDirectories(root.resolve("fonts/CSSTest"));
+        for (String f : WptSmokeSelect.ALWAYS) if (f.startsWith("fonts/")) Files.copy(WptSmokeTest.TREE.resolve(f), root.resolve(f));
         Files.writeString(root.resolve("t.html"), "<!DOCTYPE html><style>body{margin:0}</style>"
                 + "<div style=\"font:20px/1 Ahem;color:black\">X</div>");
+        Files.writeString(root.resolve("serif.html"), "<!DOCTYPE html><style>body{margin:0}</style>"
+                + "<div style=\"font:20px/1 serif;color:black\">X</div>");
         com.nishiyu.enderframelib.core.raster.Pixmap p = new WptTierRun.Resources(root).render("t.html");
+        assertEquals(400, ink(p), "Ahem の X は 20×20 の正方形を塗る");
+        com.nishiyu.enderframelib.core.EngineContext ctx = new com.nishiyu.enderframelib.core.EngineContext();
+        com.nishiyu.enderframelib.core.EngineContext.callWith(ctx, () -> {
+            WptTierRun.Resources fixed = WptTierRun.Resources.fixed(root, ctx);
+            assertEquals(400, ink(fixed.render("t.html")), "固定の資源でも Ahem");
+            int serif = ink(fixed.render("serif.html"));
+            assertTrue(serif > 20 && serif < 400, "serif は木の CSSTest の書体で描く: " + serif);
+            return null;
+        });
+    }
+
+    private static int ink(com.nishiyu.enderframelib.core.raster.Pixmap p) {
         int ink = 0;
-        for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if ((p.get(x, y) >>> 24) == 0xFF) ink++;
-        assertEquals(400, ink, "Ahem の X は 20×20 の正方形を塗る");
+        // 文書は白い地に描く（WptReftestRatchetTest#render）ので、白でない画素を数える
+        for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if (WptReftestRatchetTest.overWhite(p.get(x, y)) != 0xFFFFFFFF) ink++;
+        return ink;
+    }
+
+    /**
+     * 参照が地の色の箱を描き損ねたら、{@code rel=match} で合っても・{@code rel=mismatch} で違っても印（M8-3）。何も描かない参照
+     * {@code blank.html} との {@code rel=mismatch}（「何かを描いた」を確かめる WPT の書き方）は合格のまま。
+     */
+    @Test
+    void emptyMismatchesAndUnpaintedReferencesAreNotPasses(@TempDir Path root) throws Exception {
+        Path dir = Files.createDirectories(root.resolve("css/css-x"));
+        String square = "<!DOCTYPE html><style>body{margin:0}</style><p>Test passes if there is a green square.</p>";
+        Files.writeString(dir.resolve("blank.html"), "<!DOCTYPE html><style>body{margin:0}</style>");
+        Files.writeString(dir.resolve("mismatch-blank.html"), square + "<link rel=mismatch href=blank.html>");
+        Files.writeString(dir.resolve("mismatch-unpainted.html"), square + "<div style=\"width:100px;height:100px;background:red\"></div>"
+                + "<link rel=mismatch href=broken-ref.html>");
+        Files.writeString(dir.resolve("covered-ref.html"), square + "<div style=\"width:100px;height:100px;background:blue\">"
+                + "<div style=\"height:100px;background:white\"></div></div>");
+        Files.writeString(dir.resolve("covered.html"), square + "<div style=\"height:100px\"></div><link rel=match href=covered-ref.html>");
+        Files.writeString(dir.resolve("ref.html"), square + "<div style=\"width:100px;height:100px;background:green\"></div>");
+        Files.writeString(dir.resolve("broken-ref.html"), square + "<div style=\"width:100px;height:100px;background:green;"
+                + "clip-path:inset(50%)\"></div>");
+        Files.writeString(dir.resolve("ok.html"), square + "<div style=\"width:100px;height:100px;background:green\"></div>"
+                + "<link rel=match href=ref.html>");
+        Files.writeString(dir.resolve("both-unpainted.html"), square + "<div style=\"width:100px;height:100px;background:green;"
+                + "clip-path:inset(50%)\"></div><link rel=match href=broken-ref.html>");
+        WptTierRun.Resources res = new WptTierRun.Resources(root);
+        assertEquals(Verdict.PASS, WptTierRun.judge(res, "reftest", "css/css-x/mismatch-blank.html"), "何も描かない参照との mismatch");
+        assertEquals(Verdict.SUSPECT, WptTierRun.judge(res, "reftest", "css/css-x/mismatch-unpainted.html"), "参照の描き損ねで違っただけ");
+        assertEquals(Verdict.PASS, WptTierRun.judge(res, "reftest", "css/css-x/covered.html"), "不透明な白い子が覆う青い箱は咎めない");
+        assertEquals(Verdict.PASS, WptTierRun.judge(res, "reftest", "css/css-x/ok.html"));
+        assertEquals(Verdict.SUSPECT, WptTierRun.judge(res, "reftest", "css/css-x/both-unpainted.html"),
+                "参照が描くはずの緑の箱を描かず、説明の文だけで合った");
     }
 
     private static void writePng(Path file) throws IOException {

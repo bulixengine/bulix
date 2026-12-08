@@ -188,7 +188,7 @@ CI は 2 本ある（どちらも Linux の ubuntu-latest。GPU なし）:
 | :-- | :-- |
 | MOD の JAR が複数モジュールの同名 `META-INF/services/*` を重ねて `jar` が落ちた（`test` だけ回して `build` を回していなかった） | `mod/build.gradle` がサービスファイルを結合する。`verifyModJarServices`（`check` に含まれる）が JAR の登録を検査する。pre-push が `build -x test` を回す |
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
-| OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 一覧は作った OS（Windows）でだけ判定する。他の OS では差分を出力するだけ（`-Dwpt.reftest.strict=true` で強制） |
+| OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新する |
 | GPU が無い環境（CI）でだけ起きる差 | `scripts/ci-linux.sh` は `DISPLAY` を外して実行する（GL・Vulkan のテストは中断になる。CI と同じ） |
 
 - **Linux で CI と同じ手順を回す**: `powershell -File scripts/ci-linux.ps1`（WSL の Ubuntu。JDK 21 はスクリプトが、JDK 25 は Gradle が取得する）。既定は `build test` と `:mod:runGameTestServer` で約 3 分。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更は `-Full` で `costGate` と `memoryAndLatencyGate` も回す（約 6 分。CI が push ごとに回すものを先に見る）。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。

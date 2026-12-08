@@ -55,8 +55,8 @@ import java.util.regex.Pattern;
  *   ./gradlew :core:wptTiers -Pwpt.root=&lt;WPT の木&gt; [-Pwpt.jobs=6] [-Pwpt.only=css-flexbox] [-Pwpt.update]
  * </pre>
  * 結果は {@code build/wpt-tiers/results.tsv}（1 本 1 行）と、段・仕様ごとの {@code core/src/test/resources/wpt/tiers/summary.tsv}
- * （{@code -Pwpt.update} のとき。合格の一覧 {@code reftest-passing-v3.txt} も締める）。一覧は 1 つで、作業中の速い組
- * （{@link WptV3BaselineTest} の 300 組）は同じ一覧の部分集合として回す。
+ * （{@code -Pwpt.update} のとき。合格の一覧も締める）。合格は数え方ごとに別の一覧に持つ（真合格・crashtest・JS を走らせずに合った印。
+ * {@link WptTierLists}。M8-3）。常時回す組は、この分母から選んで複製した {@link WptSmokeTest}。
  */
 public final class WptTierRun {
     private WptTierRun() {}
@@ -66,16 +66,29 @@ public final class WptTierRun {
     static final Path SUMMARY = TIERS.resolve("summary.tsv");
     /** 結果が走らせるたびに変わるテスト（合格に数えない。M6g ② で直して外す）。 */
     static final Path UNSTABLE = TIERS.resolve("unstable.txt");
-    static final Path PASSING = WptReftestRatchetTest.DIR.resolve("reftest-passing-v3.txt");
+    static final Path PASSING = WptTierLists.PASSING;
     private static final long TIMEOUT_S = 60;
     private static final Pattern LINK = Pattern.compile("(?is)<(?:\\w+:)?link\\b[^>]*>");
     private static final Pattern REL = Pattern.compile("(?i)\\brel\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>/]+))");
     private static final Pattern HREF = Pattern.compile("(?i)\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
 
+    /**
+     * 合格の数え方（M8-3）: 真合格（{@code <script>} を持たない reftest・JS なしで判定できる layout）・crashtest（落ちず止まらずに描けた。
+     * 絵の正しさは見ない）・印（{@code <script>} を持つ reftest。JS を走らせずに合ったので偶然の合格を含む）。
+     */
+    enum Pass { STATIC, CRASH, SCRIPT }
+
     /** 分母の 1 行。 */
     record Row(String tier, String spec, String kind, String test, int subtests, String flags) {
         boolean runnable() {
             return kind.equals("reftest") || kind.equals("layout") || (kind.equals("crashtest") && !flags.contains("s"));
+        }
+
+        /** 走らせる行の合格の数え方（走らせない行は null。parsing は {@link WptTierLists#parsingFilesPassing} が数える）。 */
+        Pass pass() {
+            if (!runnable()) return null;
+            if (kind.equals("crashtest")) return Pass.CRASH;
+            return kind.equals("reftest") && flags.contains("s") ? Pass.SCRIPT : Pass.STATIC;
         }
     }
 
@@ -118,18 +131,22 @@ public final class WptTierRun {
             System.out.println("WPT-TIERS（絞り込み " + only + "）" + tally + " → " + out.toAbsolutePath());
             return;
         }
-        Set<String> passed = new java.util.TreeSet<>();
-        verdicts.forEach((k, v) -> { if (v == Verdict.PASS) passed.add(k); });
-        passed.removeAll(WptReftestRatchetTest.readList(UNSTABLE));
-        Set<String> parsing = parsingFilesPassing(rows);
-        List<String> summary = summarize(rows, passed, parsing, verdicts);
+        Map<Verdict, Integer> tally = new TreeMap<>();
+        verdicts.values().forEach(v -> tally.merge(v, 1, Integer::sum));
+        System.out.println("WPT-TIERS 走らせた " + verdicts.size() + " 本の判定 " + tally);
+        Set<String> unstable = WptReftestRatchetTest.readList(UNSTABLE);
+        var passed = WptTierLists.passed(rows, verdicts, unstable);
+        Set<String> suspect = new java.util.TreeSet<>();
+        verdicts.forEach((k, v) -> { if (v == Verdict.SUSPECT && !unstable.contains(k)) suspect.add(k); });
+        List<String> summary = WptTierLists.summarize(rows, passed, WptTierLists.parsingFilesPassing(rows));
         summary.forEach(System.out::println);
         Map<String, String> kinds = new java.util.HashMap<>();
         rows.forEach(r -> kinds.put(r.test, r.kind.equals("layout") ? "layout:" + r.subtests : r.kind));
-        ratchet(rows, passed, summary, Boolean.getBoolean("wpt.update"), test -> isolated(Path.of(root), kinds.get(test), test));
+        WptTierLists.ratchet(rows, passed, suspect, summary, Boolean.getBoolean("wpt.update"),
+                test -> isolated(Path.of(root), kinds.get(test), test));
     }
 
-    /** 1 本だけを新しい子の JVM で判定する（前に描いた文書と負荷の影響を除く）。 */
+    /** 1 本だけを新しい子の JVM で判定する（前に描いた文書と負荷の影響を除いた手がかり。回帰の判定は変えない）。 */
     private static Verdict isolated(Path root, String kind, String test) {
         Child child = null;
         try {
@@ -272,33 +289,63 @@ public final class WptTierRun {
         }
     }
 
-    /** 子の中の資源: Ahem を足した書体・木の根の下の画像・{@code @font-face} の読み手。 */
+    /**
+     * 子の中の資源: Ahem を足した書体・木の根の下の画像・{@code @font-face} の読み手。{@link #Resources(Path)} は子の JVM の文脈を
+     * 書き換え（今の文脈の差し込み口と {@code @font-face} の受け手）、OS の書体を使う。{@link #fixed} は渡された文脈だけを書き換え、
+     * {@code @font-face} を読まず、木の書体だけで描く（OS に依らない。{@link WptSmokeTest}）。
+     */
     static final class Resources {
         final Path root;
         final FontResolver fonts;
         final ImageProvider images;
         final FontSources fontSources;
+        private final boolean webFonts;
 
         Resources(Path root) {
+            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system()), com.nishiyu.enderframelib.core.EngineContext.current(), true);
+            CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
+        }
+
+        private Resources(Path root, FontResolver fonts, com.nishiyu.enderframelib.core.EngineContext ctx, boolean webFonts) {
             this.root = root.toAbsolutePath().normalize();
-            Path ahem = this.root.resolve("fonts/Ahem.ttf");
-            SystemFonts base = SystemFonts.system();
-            fonts = Files.isRegularFile(ahem)
-                    ? base.withFaces(List.of(new SystemFonts.Face(ahem, 0, Set.of("ahem"), "Ahem", 400, false, 5))) : base;
+            this.fonts = fonts;
+            this.webFonts = webFonts;
             images = ImageProvider.standard(this.root);
             fontSources = new FontSources(null).setBase(this.root.toString());
             // 描画の側は文脈の書体の解決で字を引く（レイアウトに渡す書体と同じものを入れないと Ahem で描かれない）
-            com.nishiyu.enderframelib.core.EngineContext.current().updateHost(h -> h.withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
+            ctx.updateHost(h -> h.withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
                 ImageProvider.Image img = images.load(src, 0, 0);
                 return img == null || img.pixmap().width() <= 0 ? null : new int[]{img.pixmap().width(), img.pixmap().height()};
             }));
-            CssParser.fontFaceCallback = css -> FontFaceRules.extractAndRegister(css, null);
+        }
+
+        /**
+         * OS に依らない資源（M8-3）: 書体は木の {@code fonts/Ahem.ttf} と {@code fonts/CSSTest/csstest-basic-regular.ttf}（総称ファミリと
+         * 既定の書体の名前を全てこれに当てる）だけ。{@code ctx} の差し込み口だけを書き換える（呼び手はその文脈の中で描く）。
+         */
+        static Resources fixed(Path root, com.nishiyu.enderframelib.core.EngineContext ctx) {
+            Path r = root.toAbsolutePath().normalize();
+            Set<String> names = new java.util.HashSet<>(Set.of("csstest basic", "times new roman", "times", "arial", "helvetica", "consolas",
+                    "courier new", "segoe ui", "segoe ui symbol", "comic sans ms", "impact", "cambria math", "noto sans", "noto sans jp",
+                    "meiryo", "yu gothic", "liberation sans", "liberation serif", "liberation mono", "dejavu sans", "dejavu serif"));
+            SystemFonts text = new SystemFonts(List.of(new SystemFonts.Face(r.resolve("fonts/CSSTest/csstest-basic-regular.ttf"), 0, names,
+                    "CSSTest Basic", 400, false, 5)), Locale.ENGLISH);
+            return new Resources(r, withAhem(r, text), ctx, false);
+        }
+
+        private static FontResolver withAhem(Path root, SystemFonts base) {
+            Path ahem = root.resolve("fonts/Ahem.ttf");
+            return Files.isRegularFile(ahem) ? base.withFaces(List.of(new SystemFonts.Face(ahem, 0, Set.of("ahem"), "Ahem", 400, false, 5))) : base;
         }
 
         /** 木の根からの相対のパスの文書を描く（前の文書の {@code @font-face} は消してから）。 */
         Pixmap render(String rel) throws IOException {
-            WebFonts.clear();
-            return WptReftestRatchetTest.render(WptTreeDocument.load(root, rel), fonts, images);
+            return drawn(rel).pixmap();
+        }
+
+        WptReftestRatchetTest.Drawn drawn(String rel) throws IOException {
+            if (webFonts) WebFonts.clear();
+            return WptReftestRatchetTest.drawn(WptTreeDocument.load(root, rel), fonts, images);
         }
     }
 
@@ -341,7 +388,7 @@ public final class WptTierRun {
      * 無ければ合格。合わなければ次の候補へ。描いた画素は文書ごとに覚える。
      */
     private static Verdict reftest(Resources res, String test) throws IOException {
-        Map<String, Pixmap> drawn = new java.util.HashMap<>();
+        Map<String, WptReftestRatchetTest.Drawn> drawn = new java.util.HashMap<>();
         Map<String, String> sources = new java.util.HashMap<>();
         Deque<String[]> stack = new ArrayDeque<>();
         List<String[]> top = refs(source(res, test, sources), test);
@@ -351,15 +398,16 @@ public final class WptTierRun {
         while (!stack.isEmpty() && steps++ < 32) {
             String[] s = stack.pop();
             if (!Files.isRegularFile(res.root.resolve(s[1]))) continue;
-            Pixmap a = drawn.computeIfAbsent(s[0], k -> renderUnchecked(res, k));
-            Pixmap b = drawn.computeIfAbsent(s[1], k -> renderUnchecked(res, k));
+            WptReftestRatchetTest.Drawn a = drawn.computeIfAbsent(s[0], k -> renderUnchecked(res, k));
+            WptReftestRatchetTest.Drawn b = drawn.computeIfAbsent(s[1], k -> renderUnchecked(res, k));
             Verdict v = s[2].equals("==")
-                    ? WptReftestRatchetTest.compare(a, b, fuzzy(res, test, s, sources))
-                    : WptReftestRatchetTest.compareMismatch(a, b);
+                    ? WptReftestRatchetTest.compare(a.pixmap(), b.pixmap(), fuzzy(res, test, s, sources))
+                    : WptReftestRatchetTest.compareMismatch(a.pixmap(), b.pixmap());
             last = v;
             if (v != Verdict.PASS) continue;
             List<String[]> next = refs(source(res, s[1], sources), s[1]);
-            if (next.isEmpty()) return Verdict.PASS;
+            // 参照が描くはずの箱を描いていなければ当てにならない: 合ったなら説明の文だけで合った疑い、違ったなら空振り（M8-3）
+            if (next.isEmpty()) return WptReftestRatchetTest.paintedAsRequested(b) ? Verdict.PASS : Verdict.SUSPECT;
             for (int i = next.size() - 1; i >= 0; i--) stack.push(new String[]{s[1], next.get(i)[0], next.get(i)[1]});
         }
         return last == Verdict.PASS ? Verdict.MISMATCH : last;
@@ -382,108 +430,11 @@ public final class WptTierRun {
         return s;
     }
 
-    private static Pixmap renderUnchecked(Resources res, String rel) {
+    private static WptReftestRatchetTest.Drawn renderUnchecked(Resources res, String rel) {
         try {
-            return res.render(rel);
+            return res.drawn(rel);
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-    }
-
-    // ---- 集計とラチェット ----
-
-    /**
-     * {@code parsing} の行のうち合格のファイル: {@code cases.tsv} の件数が小テストの数と同じで、全ての件が {@code parsing-passing.txt} にある。
-     */
-    static Set<String> parsingFilesPassing(List<Row> rows) throws IOException {
-        Map<String, Integer> cases = new java.util.HashMap<>();
-        Map<String, Integer> passing = new java.util.HashMap<>();
-        Set<String> passed = WptReftestRatchetTest.readList(WptParsingRatchetTest.DIR.resolve("parsing-passing.txt"));
-        for (WptParsingRatchetTest.Case c : WptParsingRatchetTest.cases()) {
-            cases.merge(c.file(), 1, Integer::sum);
-            if (passed.contains(c.id())) passing.merge(c.file(), 1, Integer::sum);
-        }
-        Set<String> out = new java.util.TreeSet<>();
-        for (Row r : rows) {
-            if (!r.kind.equals("parsing")) continue;
-            Integer n = cases.get(r.test);
-            if (n != null && n == r.subtests && n.equals(passing.get(r.test))) out.add(r.test);
-        }
-        return out;
-    }
-
-    /** 段・仕様ごとの {@code 段 \t 仕様 \t 分母 \t 合格 \t 種類ごとの 合格/分母}（先頭は段ごとの計）。 */
-    static List<String> summarize(List<Row> rows, Set<String> passed, Set<String> parsing, Map<String, Verdict> verdicts) {
-        Map<String, Map<String, int[]>> bySpec = new TreeMap<>();
-        Map<String, Map<String, int[]>> byTier = new TreeMap<>();
-        for (Row r : rows) {
-            boolean ok = passed.contains(r.test) || parsing.contains(r.test);
-            for (var m : List.of(bySpec.computeIfAbsent(r.tier + "\t" + r.spec, k -> new TreeMap<>()),
-                    byTier.computeIfAbsent(r.tier + "\t(計)", k -> new TreeMap<>()))) {
-                for (String k : List.of("*", r.kind)) {
-                    int[] c = m.computeIfAbsent(k, x -> new int[2]);
-                    c[1]++;
-                    if (ok) c[0]++;
-                }
-            }
-        }
-        List<String> out = new ArrayList<>();
-        out.add("# 生成物（WptTierRun。手で直さない）。段\t仕様\t合格\t分母\t種類ごとの 合格/分母（reftest・crashtest は走らせた結果、parsing は"
-                + " parsing-passing.txt から、layout は JS なしで判定できるものだけ、script は走らせない）");
-        for (var e : List.of(byTier, bySpec)) {
-            for (var s : e.entrySet()) {
-                int[] all = s.getValue().get("*");
-                StringBuilder sb = new StringBuilder(s.getKey() + "\t" + all[0] + "\t" + all[1]);
-                for (var k : s.getValue().entrySet()) if (!k.getKey().equals("*")) sb.append('\t').append(k.getKey()).append(' ').append(k.getValue()[0]).append('/').append(k.getValue()[1]);
-                out.add(sb.toString());
-            }
-        }
-        Map<Verdict, Integer> tally = new TreeMap<>();
-        verdicts.values().forEach(v -> tally.merge(v, 1, Integer::sum));
-        System.out.println("WPT-TIERS 走らせた " + verdicts.size() + " 本の判定 " + tally);
-        return out;
-    }
-
-    /**
-     * 合格の一覧（{@code reftest-passing-v3.txt}）のうち分母にあるものと、今回の合格を比べる。{@code update} なら一覧と要約を書き直す
-     * （分母に無い行〈300 組だけの行〉は残す）。そうでなければ回帰と新しい合格を報告し、回帰があれば落ちる。回帰に見えたテストは
-     * 1 本ずつ新しい子の JVM で判定し直し（{@code isolated}）、そこで合格するものは回帰に数えず、結果が変わるテストとして
-     * {@code unstable.txt} に足す候補を出す（同じ版・同じエンジンで決定的に落ちるものだけを回帰にする）。
-     */
-    static void ratchet(List<Row> rows, Set<String> passed, List<String> summary, boolean update,
-                        java.util.function.Function<String, Verdict> isolated) throws IOException {
-        Set<String> inDenominator = new java.util.HashSet<>();
-        rows.forEach(r -> inDenominator.add(r.test));
-        java.util.TreeSet<String> locked = WptReftestRatchetTest.readList(PASSING);
-        java.util.TreeSet<String> lockedHere = new java.util.TreeSet<>(locked);
-        lockedHere.retainAll(inDenominator);
-        java.util.TreeSet<String> regressed = new java.util.TreeSet<>(lockedHere);
-        regressed.removeAll(passed);
-        java.util.TreeSet<String> gained = new java.util.TreeSet<>(passed);
-        gained.removeAll(lockedHere);
-        System.out.println("WPT-TIERS 回帰 " + regressed.size() + " 本・新しい合格 " + gained.size() + " 本");
-        if (update) {
-            java.util.TreeSet<String> next = new java.util.TreeSet<>(locked);
-            next.removeAll(inDenominator);
-            next.addAll(passed);
-            List<String> out = new ArrayList<>();
-            out.add("# 合格している reftest・crashtest・layout（WPT の段の分母〈WptTierRun〉と作業中の 300 組〈WptV3BaselineTest〉。どちらも同じ版の WPT）");
-            out.addAll(next);
-            Files.write(PASSING, out, StandardCharsets.UTF_8);
-            Files.write(SUMMARY, summary, StandardCharsets.UTF_8);
-            System.out.println("WPT-TIERS 一覧と要約を更新: " + next.size());
-            return;
-        }
-        java.util.TreeSet<String> unstable = new java.util.TreeSet<>();
-        if (regressed.size() <= 200) {
-            for (String t : regressed) if (isolated.apply(t) == Verdict.PASS) unstable.add(t);
-            regressed.removeAll(unstable);
-        }
-        unstable.forEach(t -> System.out.println("  結果が変わる（1 本ずつなら合格。unstable.txt に足して M6g ② で直す）" + t));
-        if (!regressed.isEmpty()) {
-            regressed.stream().limit(50).forEach(t -> System.out.println("  回帰 " + t));
-            throw new AssertionError("WPT の段で合格していたテストが落ちた: " + regressed.size() + " 本");
-        }
-        if (!gained.isEmpty()) System.out.println("  新しい合格は -Pwpt.update で一覧を締める");
     }
 }

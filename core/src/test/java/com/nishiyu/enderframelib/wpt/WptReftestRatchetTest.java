@@ -23,19 +23,18 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * WPT の参照画像比較（reftest）の部分集合（flexbox・grid・text の 260 組。選び方は {@code select_reftests.py}）の道具: コーパスの読み込み・
- * 描画・判定・診断と、判定の論理の単体。合格の一覧のラチェットは {@link WptV3BaselineTest}（M2c-3 で経路を 1 本にしたので一覧も 1 つ）。
+ * WPT の reftest の判定の道具（M8-3 で古い版の 300 組のコーパスを外し、判定の道具と単体だけにした）: 描画・画素の比較・許容の範囲の読み取り・
+ * 診断の PNG と、判定の論理の単体。WPT の段の判定は {@link WptTierRun}、常時回す組は {@link WptSmokeTest}。
  *
  * <ul>
  *   <li>「空白どうしで一致」は合格にしない（何も描けていないのを見逃さない）。</li>
+ *   <li>参照が描くはずの箱（地の色）を描いていなければ、合っても・違っても {@link Verdict#SUSPECT}（M8-3）: {@code rel=match} なら
+ *       両方が描き損ねて説明の文だけで合った疑い、{@code rel=mismatch} なら参照の描き損ねで違っただけの空振り（{@code blank.html} の
+ *       ように何も描かない参照は、描くはずの箱が無いので空振りにしない）。</li>
  * </ul>
- * 描画は OS の書体（{@link #FONTS}）・800×600・等倍・透明な地。許容差は {@code <meta name=fuzzy>} に従う（無ければ完全一致）。
+ * 描画は渡された書体・800×600・等倍・白い地。許容差は {@code <meta name=fuzzy>} に従う（無ければ完全一致）。
  */
 class WptReftestRatchetTest {
-    static final Path DIR = Path.of("core/src/test/resources/wpt/reftests");
-    private static final Path MANIFEST = DIR.resolve("manifest.tsv");
-    /** レイアウトが終わらない（エンジンの不具合）組。走らせない。直したら一覧から外す。 */
-    static final Path HANGS = DIR.resolve("reftest-hangs.txt");
     static final int W = 800, H = 600;
     /**
      * レイアウトの書体。描画はシステム書体の字形で描くので、測定もシステム書体でないと、文字列の区切り方が違うテストと参照
@@ -47,14 +46,14 @@ class WptReftestRatchetTest {
     private static final Pattern MAXDIFF = Pattern.compile("maxDifference=(\\d+)(?:-(\\d+))?");
     private static final Pattern TOTALPX = Pattern.compile("totalPixels=(\\d+)(?:-(\\d+))?");
 
-    /** 結果: 合格 / 不一致 / 空白 / 例外 / 時間切れ（レイアウトが終わらない）/ 判定しない（JS が要る。{@link WptLayoutCheck}）。 */
-    enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG, UNJUDGED }
+    /**
+     * 結果: 合格 / 不一致 / 空白 / 例外 / 時間切れ（レイアウトが終わらない）/ 判定しない（JS が要る。{@link WptLayoutCheck}）/
+     * 合ったが参照が描くはずの箱を描いていない（説明の文だけで合った疑い。合格に数えない）。
+     */
+    enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG, UNJUDGED, SUSPECT }
 
-    /** 文書を読む。{@code .xht} / {@code .xhtml} はブラウザと同じく XHTML として扱う（{@link com.nishiyu.enderframelib.core.dom.parser.HtmlParser#xhtmlToHtml}）。 */
-    static String read(String rel) throws IOException {
-        String s = Files.readString(DIR.resolve(rel), StandardCharsets.UTF_8);
-        return rel.endsWith(".xht") || rel.endsWith(".xhtml") ? com.nishiyu.enderframelib.core.dom.parser.HtmlParser.xhtmlToHtml(s) : s;
-    }
+    /** 描いた絵と、その絵の箱の木（{@link #paintedAsRequested} が読む）。 */
+    record Drawn(Pixmap pixmap, TestBoxes.Box boxes) {}
 
     /** 文書を描く（箱の木 → 断片木 → 描画用の木 → 表示リスト → ソフトウェア描画。テストも参照も同じ経路）。 */
     static Pixmap render(String html) {
@@ -66,10 +65,16 @@ class WptReftestRatchetTest {
      * 呼び手が入れる。{@code images} が null なら背景の画像などを描かない。
      */
     static Pixmap render(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images) {
-        Pixmap onWhite = draw(html, fonts, images, 0xFFFFFFFF);
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (onWhite.get(x, y) != 0xFFFFFFFF) return onWhite;
-        Pixmap bare = draw(html, fonts, images, 0);
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (bare.get(x, y) != 0) return onWhite;
+        return drawn(html, fonts, images).pixmap();
+    }
+
+    /** {@link #render(String, FontResolver, com.nishiyu.enderframelib.core.paint.resource.ImageProvider)} の絵と箱の木。 */
+    static Drawn drawn(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images) {
+        Drawn onWhite = draw(html, fonts, images, 0xFFFFFFFF);
+        Pixmap p = onWhite.pixmap();
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (p.get(x, y) != 0xFFFFFFFF) return onWhite;
+        Drawn bare = draw(html, fonts, images, 0);
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (bare.pixmap().get(x, y) != 0) return onWhite;
         return bare;
     }
 
@@ -79,15 +84,16 @@ class WptReftestRatchetTest {
      * （WPT の {@code selectors/not-links}。M3g の完了ゲートで直した）。白い地しか無い絵だけ透明な地で描き直し、何も描いていなければ
      * 透明な絵を返す（{@link #compare} は透明な絵を「何も描けていない」と見る。白い地に白を描いた文書は描いたものとして数える）。
      */
-    private static Pixmap draw(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images, int base) {
+    private static Drawn draw(String html, FontResolver fonts, com.nishiyu.enderframelib.core.paint.resource.ImageProvider images, int base) {
         com.nishiyu.enderframelib.common.Document doc = new com.nishiyu.enderframelib.common.UiDocumentCompiler().parseDocument(html, "", W, H);
         com.nishiyu.enderframelib.core.dom.InteractionState state = new com.nishiyu.enderframelib.core.dom.InteractionState();
         if (doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
-        b.render(com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
-                fonts, state).renderFrameAt(T0));
-        return b.pixmap();
+        com.nishiyu.enderframelib.common.FrameRender.Frame frame = com.nishiyu.enderframelib.common.FrameRender.document(doc, W, H, Map.of(),
+                new com.nishiyu.enderframelib.core.layout.model.ScrollState(), fonts, state);
+        b.render(frame.renderFrameAt(T0));
+        return new Drawn(b.pixmap(), TestBoxes.root(frame));
     }
 
     /**
@@ -191,7 +197,11 @@ class WptReftestRatchetTest {
         return pass ? Verdict.PASS : Verdict.MISMATCH;
     }
 
-    /** {@code rel=mismatch}: 1 画素でも違えば合格（何も描けていなければ {@link Verdict#BLANK}）。 */
+    /**
+     * {@code rel=mismatch}: 1 画素でも違えば合格（テストが何も描けていなければ {@link Verdict#BLANK}。何も描かない参照
+     * {@code blank.html} と比べて「何かを描いた」を確かめるテストがあるので、参照の空白は咎めない。参照の描き損ねは
+     * {@link #paintedAsRequested}）。
+     */
     static Verdict compareMismatch(Pixmap test, Pixmap ref) {
         boolean anyInk = false, differs = false;
         for (int y = 0; y < H && !(anyInk && differs); y++) {
@@ -204,41 +214,54 @@ class WptReftestRatchetTest {
         return !anyInk ? Verdict.BLANK : differs ? Verdict.PASS : Verdict.MISMATCH;
     }
 
-    /** 1 組の上限（これを超えたら HANG）。Java は走っているスレッドを止められないので、HANG の組は通常の実行では走らせない。 */
-    private static final long TIMEOUT_MS = 20_000;
-
-    static Verdict runWithTimeout(String test, String ref) {
-        java.util.concurrent.FutureTask<Verdict> task = new java.util.concurrent.FutureTask<>(() -> run(test, ref));
-        Thread t = new Thread(task, "reftest-" + test);
-        t.setDaemon(true);
-        t.start();
-        try {
-            return task.get(TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            return Verdict.HANG;
-        } catch (Exception e) {
-            return Verdict.ERROR;
-        }
+    /**
+     * 参照の文書が、地の色を宣言した見える箱を描いたか（M8-3）: 不透明に近い・白でない地の色を持ち、変形・透明・隠す指定の無い、
+     * 画面の内の大きさのある箱の矩形に、白でない画素が 1 つも無ければ描き損ねた。不透明な地の色を持つ子孫が覆うかもしれない箱
+     * （表のセルの中の白い {@code div}）は見ない。描き損ねた参照との比較は合っても違っても当てにならないので、合格に数えない
+     * （{@link Verdict#SUSPECT}）。
+     */
+    static boolean paintedAsRequested(Drawn d) {
+        return d.boxes() == null || firstUnpainted(d.boxes(), d.pixmap(), 0) == null;
     }
 
-    static Verdict run(String test, String ref) {
-        try {
-            String t = read(test);
-            return compare(render(t), render(read(ref)), fuzzy(t, ref));
-        } catch (Throwable e) {
-            return Verdict.ERROR;
+    private static TestBoxes.Box firstUnpainted(TestBoxes.Box b, Pixmap p, int depth) {
+        var st = b.style() == null ? null : b.style().typed();
+        if (st == null || st.visual.opacity < 1f || st.inherited.visibility != com.nishiyu.enderframelib.core.css.model.Visibility.VISIBLE
+                || isSet(st.visual.transform) || isSet(st.visual.translate) || isSet(st.visual.rotate) || isSet(st.visual.scale)) {
+            return null; // 隠す・動かす・透かす部分木の画素は箱の矩形から読めない
         }
+        int bg = st.backgroundColor();
+        if (depth >= 2 && !b.isAnonymous && (bg >>> 24) >= 0xC0 && (bg & 0xFFFFFF) != 0xFFFFFF && !hasOpaqueDescendant(b)) {
+            int x0 = Math.max(0, (int) Math.ceil(b.x())), y0 = Math.max(0, (int) Math.ceil(b.y()));
+            int x1 = Math.min(W, (int) Math.floor(b.x() + b.w())), y1 = Math.min(H, (int) Math.floor(b.y() + b.h()));
+            if (x1 - x0 >= 2 && y1 - y0 >= 2 && !inked(p, x0, y0, x1, y1)) return b;
+        }
+        if (b.isScrollContainer() || st.facts.overflowX != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE
+                || st.facts.overflowY != com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE) {
+            return null; // 中身は切り抜かれる（overflow・paint containment）か動く
+        }
+        for (TestBoxes.Box c : b.paintChildren()) {
+            TestBoxes.Box hit = firstUnpainted(c, p, depth + 1);
+            if (hit != null) return hit;
+        }
+        return null;
     }
 
-    static Map<String, String> manifest() throws IOException {
-        Map<String, String> m = new LinkedHashMap<>();
-        for (String line : Files.readAllLines(MANIFEST, StandardCharsets.UTF_8)) {
-            if (line.isBlank() || line.startsWith("#")) continue;
-            String[] p = line.split("\t");
-            assertEquals(2, p.length, "manifest の行が不正: " + line);
-            m.put(p[0], p[1]);
+    private static boolean hasOpaqueDescendant(TestBoxes.Box b) {
+        for (TestBoxes.Box c : b.paintChildren()) {
+            var st = c.style() == null ? null : c.style().typed();
+            if (st != null && (st.backgroundColor() >>> 24) >= 0xC0 || hasOpaqueDescendant(c)) return true;
         }
-        return m;
+        return false;
+    }
+
+    private static boolean isSet(String v) {
+        return v != null && !v.isBlank() && !v.equals("none");
+    }
+
+    private static boolean inked(Pixmap p, int x0, int y0, int x1, int y1) {
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if (overWhite(p.get(x, y)) != 0xFFFFFFFF) return true;
+        return false;
     }
 
     static TreeSet<String> readList(Path file) throws IOException {
@@ -246,94 +269,6 @@ class WptReftestRatchetTest {
         if (!Files.exists(file)) return out;
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) if (!line.isBlank() && !line.startsWith("#")) out.add(line.trim());
         return out;
-    }
-
-    static String spec(String id) {
-        return id.split("/")[1];
-    }
-
-    /**
-     * 不一致の原因分類のための診断（A11①）。{@code -Dwpt.reftest.diag=true} のときだけ走り、合格しなかった組ごとに
-     * 差のある画素数・差の範囲・両者のインクの範囲を {@code build/wpt-diag/summary.tsv} へ、画像を {@code build/wpt-diag/png/} へ書く。
-     */
-    @Test
-    void diagnoseFailures() throws IOException {
-        org.junit.jupiter.api.Assumptions.assumeTrue(Boolean.getBoolean("wpt.reftest.diag"));
-        Path out = Path.of("build/wpt-diag");
-        Path png = out.resolve("png");
-        Files.createDirectories(png);
-        // 前回の画像は消す（今回合格した組の古い画像が残ると、一覧と食い違う）
-        try (var old = Files.list(png)) {
-            for (Path f : old.toList()) Files.deleteIfExists(f);
-        }
-        List<String> rows = new ArrayList<>();
-        rows.add("verdict\tdiffPx\tdiffBox\ttestInk\trefInk\ttest\terror");
-        for (var e : manifest().entrySet()) {
-            String id = e.getKey();
-            String row;
-            try {
-                String t = read(id);
-                Pixmap a = render(t), r = render(read(e.getValue()));
-                Verdict v = compare(a, r, fuzzy(t, e.getValue()));
-                if (v == Verdict.PASS) continue;
-                int diff = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
-                for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (overWhite(a.get(x, y)) != overWhite(r.get(x, y))) {
-                    diff++;
-                    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
-                }
-                row = v + "\t" + diff + "\t" + box(x0, y0, x1, y1) + "\t" + ink(a) + "\t" + ink(r) + "\t" + id + "\t";
-                String name = id.replace('/', '_');
-                writePng(a, png.resolve(name + ".test.png"));
-                writePng(r, png.resolve(name + ".ref.png"));
-            } catch (Throwable ex) {
-                row = "ERROR\t\t\t\t\t" + id + "\t" + ex;
-            }
-            rows.add(row);
-        }
-        Files.write(out.resolve("summary.tsv"), rows, StandardCharsets.UTF_8);
-        System.out.println("WPT-DIAG " + (rows.size() - 1) + " 件 → " + out.toAbsolutePath());
-    }
-
-    /** 調査用: {@code -Dwpt.reftest.dump=<名前の一部>} に合う組のテストと参照の箱の木を標準出力へ書く。 */
-    @Test
-    void dumpBoxes() throws IOException {
-        String key = System.getProperty("wpt.reftest.dump");
-        org.junit.jupiter.api.Assumptions.assumeTrue(key != null && !key.isEmpty());
-        Map<String, String> pairs = manifest();
-        if (Files.isRegularFile(Path.of(key))) pairs = Map.of(Path.of(key).toAbsolutePath().toString(), Path.of(key).toAbsolutePath().toString());
-        for (var e : pairs.entrySet()) {
-            if (!e.getKey().contains(key) && !Files.isRegularFile(Path.of(key))) continue;
-            for (String rel : e.getKey().equals(e.getValue()) ? List.of(e.getKey()) : List.of(e.getKey(), e.getValue())) {
-                var compiler = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
-                var doc = compiler.parseDocument(read(rel), "", W, H);
-                var root = TestBoxes.root(compiler.layoutDocument(doc, W, H, Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
-                        FONTS, new com.nishiyu.enderframelib.core.dom.InteractionState()));
-                StringBuilder sb = new StringBuilder("WPT-DUMP " + rel + "\n");
-                dump(root, 0, sb);
-                System.out.println(sb);
-            }
-        }
-    }
-
-    private static void dump(TestBoxes.Box b, int depth, StringBuilder sb) {
-        sb.append("  ".repeat(depth)).append(b.isAnonymous ? "(anon)" : b.node == null ? "?" : b.node.tag)
-                .append(b.node != null && b.node.getAttribute("id") != null ? "#" + b.node.getAttribute("id") : "")
-                .append(String.format(" [%.1f,%.1f %.1fx%.1f] m=%.0f,%.0f,%.0f,%.0f", b.x(), b.y(), b.w(), b.h(), b.mT(), b.mR(), b.mB(), b.mL()));
-        sb.append(" runs=").append(b.runs().size());
-        sb.append('\n');
-        for (var c : b.paintChildren()) dump(c, depth + 1, sb);
-    }
-
-    private static String box(int x0, int y0, int x1, int y1) {
-        return x1 < 0 ? "-" : x0 + "," + y0 + "-" + x1 + "," + y1;
-    }
-
-    private static String ink(Pixmap p) {
-        int x0 = W, y0 = H, x1 = -1, y1 = -1;
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (p.get(x, y) != 0) {
-            x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
-        }
-        return box(x0, y0, x1, y1);
     }
 
     static void writePng(Pixmap p, Path file) throws IOException {

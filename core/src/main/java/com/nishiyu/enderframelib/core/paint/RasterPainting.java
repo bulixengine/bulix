@@ -46,8 +46,9 @@ public final class RasterPainting {
         int pw = (int) Math.max(1, Math.round(sw * k));
         int ph = (int) Math.max(1, Math.round(sh * k));
         String key = "svg:" + Long.toHexString(SvgRenderer.signature(svg, sheet)) + ":" + pw + "x" + ph + ":" + Integer.toHexString(color);
-        RasterImageEntry entry = RasterImageStore.getOrCreate(key,
-                () -> SvgRenderer.render(svg, pw, ph, color, PaintServices.fontResolver(), sheet));
+        // 字は文脈の書体の解決で引くので、描いた書体の解決を持ち主にする（別の書体の面の画素を使い回さない。M8-3）
+        com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
+        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> SvgRenderer.render(svg, pw, ph, color, fonts, sheet));
         if (entry == null) return "";
         return RasterImageStore.src(key) + "@" + Math.max(1, Math.round(obj[0])) + "x" + Math.max(1, Math.round(obj[1]));
     }

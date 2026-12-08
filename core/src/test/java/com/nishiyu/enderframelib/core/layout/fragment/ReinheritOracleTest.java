@@ -319,4 +319,70 @@ class ReinheritOracleTest {
         assertTrue(reinherited > rounds, // 基準の値を変える手は全部を解く要素が多いので、1 手あたり 1 件を下限にする
                 "継承し直しの経路を通っていない: " + reinherited + " / " + rounds + " 手");
     }
+
+    private static final String[] WRITING_MODES = {"writing-mode: vertical-rl", "writing-mode: vertical-lr", "writing-mode: sideways-rl",
+            "writing-mode: horizontal-tb", "direction: rtl", "direction: ltr", "text-orientation: upright", "text-orientation: sideways"};
+
+    /**
+     * M8-3（決定 DC）: 1 つの要素が宣言を<b>重ねて</b>持つ形。規則（詳細度の違う 2 つの選択子・{@code !important}・{@code @layer}）と
+     * {@code style} 属性が同じプロパティを取り合い、論理プロパティと物理プロパティが同じ辺を取り合う。祖先は書字方向（{@code writing-mode}・
+     * {@code direction}・{@code text-orientation}。論理の辺の写し先が変わる）と書体・色を同じ手で変える。上の 1 宣言の形は印を単独で
+     * 確かめるが、カスケードの勝ち負けと論理の写しが継承し直しで崩れる形は見ない。書字方向を変える手は子孫を全部解き直すので、
+     * 書字方向を保ったまま書体・色だけを変える手（継承し直しの経路）を交互に挟む。
+     */
+    @Test
+    void stackedDeclarationsCascadeAndWritingModesReinheritLikeScratch() {
+        Random rnd = new Random(20261208);
+        List<String> pool = new ArrayList<>();
+        for (String d : declarations()) if (!d.startsWith("writing-mode") && !d.startsWith("--")) pool.add(d);
+        java.util.Collections.shuffle(pool, new Random(3));
+        int next = 0, rounds = 0, reinherited = 0;
+        List<String> misses = new ArrayList<>();
+        for (int doc = 0; doc < 40; doc++) {
+            StringBuilder css = new StringBuilder("@layer low, high; ");
+            StringBuilder body = new StringBuilder();
+            for (int i = 0; i < 12; i++) {
+                String[] d = new String[5];
+                for (int k = 0; k < d.length; k++) d[k] = pool.get(next++ % pool.size()).replace('"', '\'');
+                String side = List.of("inline-start", "inline-end", "block-start", "block-end").get(rnd.nextInt(4));
+                String phys = List.of("left", "right", "top", "bottom").get(rnd.nextInt(4));
+                css.append(".k").append(i).append(" { ").append(d[0]).append("; margin-").append(side).append(": 1em; padding-").append(phys)
+                        .append(": 3px } ");
+                css.append("div.k").append(i).append(" { ").append(d[1]).append("; margin-").append(phys).append(": 2px } ");
+                css.append("@layer high { .k").append(i).append(" { ").append(d[2]).append(" } } ");
+                css.append("@layer low { .k").append(i).append(" { ").append(d[3]).append(" !important } } ");
+                body.append("<div id=\"e").append(i).append("\" class=\"k").append(i).append("\" style=\"").append(d[4])
+                        .append("; border-").append(side).append(": 1px solid currentcolor\">t").append(i)
+                        .append("<span style=\"padding-").append(side).append(": 1em; ").append(d[rnd.nextInt(4)]).append("\">s</span></div>");
+            }
+            SpikeView v = new SpikeView("<html><head><style>" + css + "</style></head><body><div id=\"a0\"><div id=\"a1\">" + body
+                    + "</div></div></body></html>", 800, 600);
+            v.state.setAnimationTime(1000L);
+            v.frame();
+            String[] modes = {"", ""};
+            for (int step = 0; step < 6; step++) {
+                int t = rnd.nextInt(2);
+                HtmlElement target = (HtmlElement) v.byId("a" + t);
+                if (step % 2 == 0) {
+                    modes[t] = WRITING_MODES[rnd.nextInt(WRITING_MODES.length)] + "; " + WRITING_MODES[rnd.nextInt(WRITING_MODES.length)] + "; ";
+                }
+                String style = modes[t] + "font-size: " + (10 + rnd.nextInt(12)) + "px; color: " + (rnd.nextBoolean() ? "red" : "blue");
+                target.setAttribute("style", style);
+                LayoutFragment incremental = v.frame();
+                reinherited += v.compiler.stats().reinherited();
+                rounds++;
+                List<String> bad = new ArrayList<>();
+                compare(v.boxRoot, scratchBoxes(v), "", bad);
+                if (bad.isEmpty() && !SpikeView.dump(v.scratch()).equals(SpikeView.dump(incremental))) bad.add("断片木が違う");
+                if (!bad.isEmpty()) {
+                    misses.add("文書 " + doc + " 手 " + step + " 祖先 {" + style + "}: " + bad);
+                    break;
+                }
+            }
+        }
+        System.out.println("[reinherit-stacked] " + rounds + " 手・継承し直し " + reinherited);
+        assertEquals(List.of(), misses, misses.size() + " 件の取りこぼし");
+        assertTrue(reinherited * 8 > rounds, // 全域キーワードの宣言を重ねた要素は全部を解くので、書体・色だけの手の一部が通れば足りる
+                "継承し直しの経路を通っていない: " + reinherited + " / " + rounds + " 手");
+    }
 }

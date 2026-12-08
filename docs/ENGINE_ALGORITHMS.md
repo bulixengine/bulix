@@ -1147,7 +1147,7 @@ $$
 | カリングしても絵が同じ | §5.4 の単調性と、動的な境界の除外 | `FrameCullingTest` |
 | 描かないフレームも正しい | 範囲が空 ⇔ 絵が同じ | `RepaintSkipTest`・`GpuRepaintSkipTest` |
 | CPU・GL・Vulkan が同じ絵 | 同じ走査器・同じ式 | 3 者画素一致・`GpuBaselineTest`・`VkBaselineTest` |
-| ブラウザと同じ絵 | 仕様の手順に従う | `WptV3BaselineTest`（WPT の参照画像比較） |
+| ブラウザと同じ絵 | 仕様の手順に従う | `WptSmokeTest`・`:core:wptTiers`（WPT の参照画像比較） |
 
 性能は、絶対の上限（`latency:*`）と、同じ経路の増分 / 全再計算の比（`ab-inc-vs-full:*`）で、描画まで含めた 1 フレームとヒープで判定する
 （`:core:memoryAndLatencyGate`・`:core:costGate`）。内部のカウンタ（当たりの数など）では主張しない。

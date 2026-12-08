@@ -61,7 +61,13 @@ class FrameOracleTest {
                     new Change("t", "style", "width:200px;height:50px;margin:20px;transform:translateX(0)"), FrameOracle.Scope.GEOMETRY),
             // 純粋性の素通し: 外へ何も読まないように見える部分木の中の変更（幅の指定）も、レイアウトへ届く
             new Scene("純粋性の素通し", CSS + "<div><div><p id=p style=\"height:10px\">hi</p><p style=\"height:10px\">there</p></div></div>",
-                    new Change("p", "style", "height:10px;width:30px;margin-left:15px"), FrameOracle.Scope.GEOMETRY));
+                    new Change("p", "style", "height:10px;width:30px;margin-left:15px"), FrameOracle.Scope.GEOMETRY),
+            // 描画だけの変化（M8-3）: 背景の色・枠の色は幾何を変えない。幾何だけを比べたオラクルは漏れを見逃した
+            new Scene("描画だけの変化", CSS + "<div id=c style=\"width:50px;height:20px;background-color:red;border:2px solid blue\"></div>",
+                    new Change("c", "style", "width:50px;height:20px;background-color:green;border:2px solid black"), FrameOracle.Scope.FULL),
+            // 枠の幅と切り抜き（M8-3）: 枠の幅を移しても外の大きさが同じなら、幾何だけでは見えない
+            new Scene("辺と切り抜き", CSS + "<div id=e style=\"box-sizing:border-box;width:60px;height:30px;border-left:4px solid\"></div>",
+                    new Change("e", "style", "box-sizing:border-box;width:60px;height:30px;border-right:4px solid;clip-path:inset(2px)"), FrameOracle.Scope.FULL));
 
     private static StandaloneHost open(Scene s) {
         StandaloneHost v = new StandaloneHost(s.html(), 320, 240, FontResolver.FALLBACK);

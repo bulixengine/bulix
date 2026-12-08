@@ -1,0 +1,2 @@
+# 生成物（WptTierRun。-Pwpt.update で締める）。印: 合ったが参照が描くはずの箱（地の色）を描いていない組（説明の文だけで合った疑い。合格に数えない。WptReftestRatchetTest#paintedAsRequested）
+css/css-display/display-flow-root-001.html
