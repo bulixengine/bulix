@@ -132,6 +132,40 @@ public final class MutationFuzz {
     public static final String[] COUNTED_CLASSES = {"x", "y", "on", "x on", "", "y on"};
     public static final String[] COUNTED_STYLES = {"", "display:none", "counter-increment:k 3", "padding:5px", "font-size:15px"};
 
+    /**
+     * M7-4b: 子孫・兄弟へ及ぶ規則の的の絞り込み（主語の class・id・タグ・属性・{@code :is()} の和・{@code +} の段の数・兄弟の部分木・{@code of S}・
+     * 的の無い {@code :not()}・継承する {@code lang}）。class・style の書き換え・挿入・削除の後の箱の木が、最初から作った面と一致する。
+     */
+    public static final String TARGETED = """
+            <style>
+              body { margin: 0; font-size: 13px }
+              .on .k { padding-left: 7px }
+              .on > span { margin-left: 5px }
+              .on + .k { margin-top: 6px }
+              .on + div + .k { padding-top: 4px }
+              .on ~ .m { margin-left: 9px }
+              .on + .k .m { margin-left: 3px }
+              #a1.on b { padding-left: 11px }
+              .on i { padding-bottom: 2px }
+              .on :is(.k, .m) { border-left: 2px solid #888 }
+              .q :not(.k) { margin-bottom: 1px }
+              li:nth-child(1 of .q) .m { padding-bottom: 5px }
+              [style*="6px"] .k { margin-right: 4px }
+              .on [class~=m] { padding-top: 2px }
+              .q ~ :where(.m, p) span { margin-right: 2px }
+              .on :lang(fr) { padding-left: 13px }
+              .k:hover .m { background: #ffd }
+            </style>
+            <div id="a1" class="k"><span id="s1" class="m">one</span><b id="b1">bb</b><div id="d1" class="k"><span id="s2" class="m">two</span></div></div>
+            <div id="a2" class="m">x <span id="s3" class="k">three</span></div>
+            <div id="a3" class="k" lang="fr"><div id="d3"><span id="s4" class="m">four</span></div></div>
+            <div id="a4">y<i id="i4" class="k m">five</i></div>
+            <p id="a5" class="m"><span id="s5" class="k">six</span></p>
+            <ul id="u1"><li id="l1">p<span id="t1" class="m">q</span></li><li id="l2" class="q"><span id="t2" class="m">r</span></li><li id="l3"><b id="t3" class="m">s</b></li></ul>
+            """;
+    public static final String[] TARGETED_CLASSES = {"k", "m", "on", "k on", "m on", "k m", "", "on m k", "q", "q m"};
+    public static final String[] TARGETED_STYLES = {"", "padding:6px", "display:none", "font-size:16px", "width:120px", "margin:6px"};
+
     public static String scrollList() {
         StringBuilder sb = new StringBuilder("<style>body{margin:0;font-size:13px}#sc{width:300px;height:200px;overflow-y:auto}"
                 + ".row{height:24px;margin:2px;padding:2px 6px;background:#eef}.row:hover{background:#fdd}.hl{background:#cfc}.tall{height:60px}</style><div id=\"sc\">");
@@ -146,6 +180,7 @@ public final class MutationFuzz {
         DOCS.put("layouts", new Doc("layouts", LAYOUTS, LAYOUT_CLASSES, LAYOUT_STYLES, 45));
         DOCS.put("nonlocal", new Doc("nonlocal", NONLOCAL, NONLOCAL_CLASSES, NONLOCAL_STYLES, 45));
         DOCS.put("counted", new Doc("counted", COUNTED, COUNTED_CLASSES, COUNTED_STYLES, 45));
+        DOCS.put("targeted", new Doc("targeted", TARGETED, TARGETED_CLASSES, TARGETED_STYLES, 45));
         DOCS.put("cards", new Doc("cards", CARDS, CARD_CLASSES, CARD_STYLES, 45));
         DOCS.put("nested", new Doc("nested", NESTED, NESTED_CLASSES, NESTED_STYLES, 60));
     }
