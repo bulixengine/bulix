@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
 import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
 
@@ -259,19 +260,6 @@ final class ValueComputer {
      * {@code line-height} の宣言を px にする。数値は {@code font-size} 倍、長さはその長さ、{@code normal}（と読めない値）は
      * ビットマップフォントの行間込みの高さ。
      */
-    /** 解釈済みの {@code line-height} の字句（読めない・単一の字句でないものは {@link #NO_TOKEN}）。再スタイルのたびに同じ宣言を読み直さない。 */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Token> LINE_HEIGHT_TOKENS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Token NO_TOKEN = new Token(Type.BAD_STRING, null, 0, null, false, null, 0, 0);
-
-    private static Token lineHeightToken(String declared) {
-        Token cached = LINE_HEIGHT_TOKENS.get(declared);
-        if (cached != null) return cached == NO_TOKEN ? null : cached;
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(declared));
-        Token t = values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
-        if (LINE_HEIGHT_TOKENS.size() < 256) LINE_HEIGHT_TOKENS.putIfAbsent(declared, t != null ? t : NO_TOKEN);
-        return t;
-    }
-
     /**
      * 宣言の無い要素の {@code line-height}（親の算出値を継承する）を px にする。親の型付きの値を読む: {@code normal}・px・数値は
      * 文字列に直さずに解き、それ以外の種類（親が絶対化しなかった % / em。通常は算出のときに px になっている）は
@@ -298,7 +286,23 @@ final class ValueComputer {
     static float lineHeightPx(String declared, float fontSize, float rootFontSize, int viewportW, int viewportH, float lhBase) {
         float lineHeight = fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
         if (declared == null || declared.equalsIgnoreCase("normal")) return lineHeight;
-        Token t = lineHeightToken(declared);
+        // ASCII の数と単位は字句の木を作らずに読む（M8-4 ①: 以前は宣言ごとの字句をプロセスで共有する表に覚えていた）
+        int unitAt = NumberScan.unitStart(declared);
+        if (unitAt < 0) return lineHeightBySyntax(declared, lineHeight, fontSize, rootFontSize, viewportW, viewportH, lhBase);
+        double number = NumberScan.value(declared, unitAt);
+        if (unitAt == declared.length()) return (float) (number * fontSize);
+        CssUnits.Unit u = CssUnits.of(declared, unitAt, declared.length());
+        if (u == null || u.category != CssUnits.Category.LENGTH) return lineHeight;
+        Metrics m = Metrics.of(0, viewportW, viewportH, fontSize, rootFontSize).withLineHeight(lhBase);
+        float px = (float) number * LengthResolver.lengthUnitInPixels(u, m);
+        return Float.isNaN(px) ? lineHeight : px;
+    }
+
+    /** {@link #lineHeightPx} の、数と単位だけでない字句（逃がし文字・指数・数式など）を字句解析で読む版。 */
+    private static float lineHeightBySyntax(String declared, float lineHeight, float fontSize, float rootFontSize, int viewportW,
+                                            int viewportH, float lhBase) {
+        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(declared));
+        Token t = values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
         if (t != null && t.type() == Type.NUMBER) {
             lineHeight = (float) (t.number() * fontSize);
         } else if (t != null && t.type() == Type.DIMENSION) {

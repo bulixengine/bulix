@@ -339,8 +339,15 @@ public final class StyleAnimator {
             out.put(property, value);
             return;
         }
-        for (Map.Entry<String, String> part : declared.expander().apply(value).entrySet()) {
-            if (part.getValue() != null) expandInto(part.getKey(), part.getValue(), out, depth + 1);
+        expandInto(declared, ParsedValue.parse(value), out, depth); // 字句を 1 回だけ読み、入れ子は読んだ値で分ける
+    }
+
+    private static void expandInto(PropertyRegistry.Property declared, ParsedValue value, Map<String, String> out, int depth) {
+        for (Map.Entry<String, ParsedValue> part : declared.expander().apply(value).entrySet()) {
+            if (part.getValue() == null) continue;
+            PropertyRegistry.Property inner = PropertyRegistry.get(part.getKey());
+            if (inner == null || !inner.isShorthand() || inner.expander() == null || depth + 1 > 4) out.put(part.getKey(), part.getValue().text());
+            else expandInto(inner, part.getValue(), out, depth + 1);
         }
     }
 

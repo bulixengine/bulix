@@ -100,7 +100,7 @@ public final class PresentationalHints {
     /** 字句 {@code text} を前処理した組（{@code memo} は値と展開の記憶。無ければ null）。 */
     static CompiledDeclarations compile(String text, DeclarationMemo memo) {
         CompiledDeclarations.Builder b = new CompiledDeclarations.Builder(memo);
-        for (CssSyntax.Declaration decl : CssSyntax.parseDeclarationList(text)) b.declare(decl.name(), decl.valueText());
+        for (CssSyntax.Declaration decl : CssSyntax.parseDeclarationList(text)) b.declare(decl);
         return b.isEmpty() ? null : b.build();
     }
 

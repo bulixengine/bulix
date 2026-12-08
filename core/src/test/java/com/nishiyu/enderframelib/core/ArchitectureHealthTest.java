@@ -399,6 +399,15 @@ class ArchitectureHealthTest {
         assertBoundary(BoundaryGuards.Guard.CSS_STRING_PARSE, "レイアウト・描画が CSS の値を文字列から読み直している（型付きの値を読む）");
     }
 
+    /**
+     * 宣言の前処理・展開・確かめの経路は字句を読み直さない（M8-4 ①: 解析で読んだ {@code ParsedValue} を通す。以前は受け取るかの照合・
+     * 展開・展開した値の照合のたびに読み直し、文書を開く経路でスタイルシートの字数の約 1.8 倍を余分に読んでいた）。
+     */
+    @Test
+    void declarationPathDoesNotRetokenizeValues() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, "宣言の経路が字句を読み直している（ParsedValue を通す）");
+    }
+
     private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {
         Path main = RatchetSupport.mainRoot();
         if (RatchetSupport.UPDATE) {
@@ -425,6 +434,7 @@ class ArchitectureHealthTest {
             assertEquals(Map.of("core/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
             assertEquals(Map.of("core/layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
             assertEquals(Map.of("core/paint/D.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.CSS_STRING_PARSE, dir));
+            assertEquals(Map.of(), BoundaryGuards.measure(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, dir), "宣言の経路の外は数えない");
             assertEquals(List.of("core/paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
                     BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/paint/D.java", 4), Map.of()));
         });

@@ -61,7 +61,7 @@ final class PropertySpec {
     boolean animatable;
     Invalidation invalidation;
     final List<String> longhands = new ArrayList<>();
-    /** ショートハンドの展開器（{@code Function<String, Map<String, String>>} の式）。null の展開しないショートハンドは文字列で持つ。 */
+    /** ショートハンドの展開器（{@code Function<ParsedValue, Map<String, ParsedValue>>} の式）。null の展開しないショートハンドは文字列で持つ。 */
     String expander;
     /** キーワードだけを取るプロパティのエンジンの列挙（{@code core.css.model} からの名前。例 {@code CssKeywords.Clear}）。 */
     String engineEnum;

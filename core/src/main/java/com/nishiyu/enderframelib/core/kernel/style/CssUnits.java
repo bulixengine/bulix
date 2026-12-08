@@ -129,9 +129,20 @@ public final class CssUnits {
     }
 
     private static final Map<String, Unit> BY_NAME = new HashMap<>();
+    /** 全ての単位（{@link #of(String, int, int)} が写しを作らずに辿る）。 */
+    private static final Unit[] ALL = Unit.values();
 
     static {
-        for (Unit u : Unit.values()) BY_NAME.put(u.text, u);
+        for (Unit u : ALL) BY_NAME.put(u.text, u);
+    }
+
+    /** 字句 {@code text} の {@code from}〜{@code to}（含まない）を単位の名前（大文字小文字を問わない）として引く。部分の文字列を作らない。 */
+    public static Unit of(String text, int from, int to) {
+        int n = to - from;
+        for (Unit u : ALL) {
+            if (u.text.length() == n && text.regionMatches(true, from, u.text, 0, n)) return u;
+        }
+        return null;
     }
 
     /** 単位の名前（大文字小文字を問わない）の単位。知らない単位は null。 */

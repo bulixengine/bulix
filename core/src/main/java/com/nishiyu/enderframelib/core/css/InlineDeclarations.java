@@ -41,7 +41,7 @@ record InlineDeclarations(String source, CompiledDeclarations normal, CompiledDe
         CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(memo);
         CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(memo);
         for (Declaration decl : CssSyntax.parseDeclarationList(text)) {
-            (decl.important() ? important : normal).declare(decl.name(), decl.valueText());
+            (decl.important() ? important : normal).declare(decl);
         }
         CompiledDeclarations n = normal.isEmpty() ? null : normal.build();
         CompiledDeclarations i = important.isEmpty() ? null : important.build();

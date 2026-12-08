@@ -73,7 +73,7 @@ class ShorthandGrammarConsistencyTest {
     /** 食い違いの種類（無ければ null）。 */
     private static String verdict(PropertyRegistry.Property p, String value) {
         boolean grammar = p.grammar() == null || p.grammar().matches(value);
-        Map<String, String> parts = p.expander().apply(value.trim());
+        Map<String, ParsedValue> parts = p.expander().apply(ParsedValue.parse(value));
         boolean expander = !parts.isEmpty();
         if (grammar && !expander) return "文法は受け取るが展開器が捨てる";
         if (grammar && !Shorthands.partsAccepted(parts)) return "展開した値がロングハンドの文法に合わない " + parts;
@@ -83,36 +83,36 @@ class ShorthandGrammarConsistencyTest {
 
     @Test
     void wordsAreClassifiedByTheLonghandGrammars() {
-        assertEquals("balance", ShorthandExpanders.flexFlow("balance").get("flex-wrap"));
-        assertEquals("fit-content(10px)", ShorthandExpanders.flex("1 1 fit-content(10px)").get("flex-basis"));
-        assertEquals("calc(1)", ShorthandExpanders.flex("calc(1) calc(2 + 1) calc(3px)").get("flex-grow"));
-        assertEquals("+.678E9", ShorthandExpanders.flex("+.678E9").get("flex-grow"));
-        assertEquals("0", ShorthandExpanders.flex("1 1 0").get("flex-basis"), "係数 2 つの後の 0 は basis");
-        assertTrue(ShorthandExpanders.flex("0 0 1").isEmpty(), "単位の無い 0 は係数");
-        Map<String, String> font = ShorthandExpanders.font("calc(16px / 2) serif");
+        assertEquals("balance", ExpandText.apply(ShorthandExpanders::flexFlow, "balance").get("flex-wrap"));
+        assertEquals("fit-content(10px)", ExpandText.apply(ShorthandExpanders::flex, "1 1 fit-content(10px)").get("flex-basis"));
+        assertEquals("calc(1)", ExpandText.apply(ShorthandExpanders::flex, "calc(1) calc(2 + 1) calc(3px)").get("flex-grow"));
+        assertEquals("+.678E9", ExpandText.apply(ShorthandExpanders::flex, "+.678E9").get("flex-grow"));
+        assertEquals("0", ExpandText.apply(ShorthandExpanders::flex, "1 1 0").get("flex-basis"), "係数 2 つの後の 0 は basis");
+        assertTrue(ExpandText.apply(ShorthandExpanders::flex, "0 0 1").isEmpty(), "単位の無い 0 は係数");
+        Map<String, String> font = ExpandText.apply(ShorthandExpanders::font, "calc(16px / 2) serif");
         assertEquals("calc(16px / 2)", font.get("font-size"), "数式の中の / で切らない");
         assertEquals("normal", font.get("line-height"));
-        assertEquals("math", ShorthandExpanders.font("math serif").get("font-size"));
-        assertEquals("calc(16px / 2)", ShorthandExpanders.font("12px/calc(16px / 2) serif").get("line-height"));
-        assertEquals("round(5px,1px)", ShorthandExpanders.borderSide("top").apply("round(5px,1px) solid red").get("border-top-width"));
-        assertEquals("none", ShorthandExpanders.border("1px solid red").get("border-image"), "border は border-image を戻す");
-        Map<String, String> bg = ShorthandExpanders.background("image-set(url(a.png) 1x)");
+        assertEquals("math", ExpandText.apply(ShorthandExpanders::font, "math serif").get("font-size"));
+        assertEquals("calc(16px / 2)", ExpandText.apply(ShorthandExpanders::font, "12px/calc(16px / 2) serif").get("line-height"));
+        assertEquals("round(5px,1px)", ExpandText.apply(ShorthandExpanders.borderSide("top"), "round(5px,1px) solid red").get("border-top-width"));
+        assertEquals("none", ExpandText.apply(ShorthandExpanders::border, "1px solid red").get("border-image"), "border は border-image を戻す");
+        Map<String, String> bg = ExpandText.apply(ShorthandExpanders::background, "image-set(url(a.png) 1x)");
         assertEquals("image-set(url(a.png) 1x)", bg.get("background-image"));
         assertEquals("transparent", bg.get("background-color"));
-        assertEquals("cross-fade(red 33%, white 33%, blue)", ShorthandExpanders.background("cross-fade(red 33%, white 33%, blue)").get("background-image"));
-        Map<String, String> mask = ShorthandExpanders.mask("url(a.png) no-clip luminance subtract");
+        assertEquals("cross-fade(red 33%, white 33%, blue)", ExpandText.apply(ShorthandExpanders::background, "cross-fade(red 33%, white 33%, blue)").get("background-image"));
+        Map<String, String> mask = ExpandText.apply(ShorthandExpanders::mask, "url(a.png) no-clip luminance subtract");
         assertEquals("luminance", mask.get("mask-mode"));
         assertEquals("subtract", mask.get("mask-composite"));
         assertEquals("no-clip", mask.get("mask-clip"));
         assertEquals("border-box", mask.get("mask-origin"));
-        Map<String, String> mask2 = ShorthandExpanders.mask("no-clip content-box");
+        Map<String, String> mask2 = ExpandText.apply(ShorthandExpanders::mask, "no-clip content-box");
         assertEquals("content-box", mask2.get("mask-origin"), "no-clip はどちらの順でも clip");
         assertEquals("no-clip", mask2.get("mask-clip"));
-        assertEquals("0", ShorthandExpanders.columns("0").get("column-width"), "0 は段の幅（段の数は 1 以上）");
-        assertEquals("calc(1 + 234)", ShorthandExpanders.columns("calc(1 + 234)").get("column-count"));
-        assertEquals("linear-gradient(red,blue)", ShorthandExpanders.listStyle("square linear-gradient(red,blue) inside").get("list-style-image"));
-        assertEquals("legacy left", AlignShorthands.pair("align-items", "justify-items", "stretch legacy left").get("justify-items"));
-        assertEquals("auto [a b] auto", ShorthandExpanders.gridTemplate("\"a\" [a] [b] \"b\"").get("grid-template-rows"));
+        assertEquals("0", ExpandText.apply(ShorthandExpanders::columns, "0").get("column-width"), "0 は段の幅（段の数は 1 以上）");
+        assertEquals("calc(1 + 234)", ExpandText.apply(ShorthandExpanders::columns, "calc(1 + 234)").get("column-count"));
+        assertEquals("linear-gradient(red,blue)", ExpandText.apply(ShorthandExpanders::listStyle, "square linear-gradient(red,blue) inside").get("list-style-image"));
+        assertEquals("legacy left", ExpandText.apply(v -> AlignShorthands.pair("align-items", "justify-items", v), "stretch legacy left").get("justify-items"));
+        assertEquals("auto [a b] auto", ExpandText.apply(ShorthandExpanders::gridTemplate, "\"a\" [a] [b] \"b\"").get("grid-template-rows"));
         assertFalse(CompiledDeclarations.accepts("grid-template", "\"a\" [a] 10px"), "大きさは領域の文字列の直後だけ");
     }
 

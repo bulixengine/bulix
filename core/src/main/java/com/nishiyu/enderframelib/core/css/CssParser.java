@@ -536,9 +536,10 @@ public final class CssParser {
                 for (Item item : CssSyntax.parseBlockContents(step.block())) {
                     Declaration d = item.declaration();
                     if (d == null || d.important() || d.name().startsWith("animation")) continue;
-                    if (!CompiledDeclarations.accepts(d.name().toLowerCase(Locale.ROOT), d.valueText().trim())) continue;
+                    ParsedValue value = ParsedValue.of(d.value());
+                    if (!CompiledDeclarations.accepts(d.name().toLowerCase(Locale.ROOT), value)) continue;
                     declarations.remove(d.name());
-                    declarations.put(d.name(), d.valueText());
+                    declarations.put(d.name(), value.text());
                 }
                 for (float stop : stops) blocks.add(new KeyframeBlock(stop, new LinkedHashMap<>(declarations)));
             }
@@ -629,7 +630,7 @@ public final class CssParser {
             for (Item item : CssSyntax.parseBlockContents(rule.block())) {
                 Declaration d = item.declaration();
                 if (d == null || d.important()) continue;
-                putPositionTryDecl(d.name().toLowerCase(Locale.ROOT), d.valueText().trim(), declarations);
+                putPositionTryDecl(d.name().toLowerCase(Locale.ROOT), ParsedValue.of(d.value()), declarations);
             }
             sheet.positionTryRules.put(name, new PositionTryRule(name, declarations));
         }
@@ -640,17 +641,17 @@ public final class CssParser {
          * {@code place-self} を専用の写しで分け、値は確かめなかった）。論理の inset・margin・寸法は名前のまま持ち、当てるときに要素の向きで
          * 物理へ写す（{@code AnchorTry}。M7-3a）。
          */
-        private static void putPositionTryDecl(String prop, String val, Map<String, String> out) {
+        private static void putPositionTryDecl(String prop, ParsedValue val, Map<String, String> out) {
             if (!positionTryProperty(prop) || !CompiledDeclarations.accepts(prop, val)) return;
             PropertyRegistry.Property p = PropertyRegistry.get(prop);
             if (p == null) return;
             if (!p.isShorthand()) {
-                out.put(prop, val);
+                out.put(prop, val.text());
                 return;
             }
             if (p.expander() == null) return;
-            for (Map.Entry<String, String> e : p.expander().apply(val).entrySet()) {
-                if (positionTryProperty(e.getKey())) out.put(e.getKey(), e.getValue());
+            for (Map.Entry<String, ParsedValue> e : p.expander().apply(val).entrySet()) {
+                if (positionTryProperty(e.getKey()) && e.getValue() != null) out.put(e.getKey(), e.getValue().text());
             }
         }
 
@@ -704,7 +705,7 @@ public final class CssParser {
             for (Item item : items) {
                 if (item.declaration() != null) {
                     Declaration d = item.declaration();
-                    (d.important() ? important : normal).declare(d.name(), d.valueText());
+                    (d.important() ? important : normal).declare(d);
                     continue;
                 }
                 flush(selectors, normal, important, ctx, scope);

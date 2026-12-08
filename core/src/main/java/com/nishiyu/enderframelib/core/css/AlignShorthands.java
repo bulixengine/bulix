@@ -12,32 +12,34 @@ import java.util.Map;
 final class AlignShorthands {
     private AlignShorthands() {}
 
+    private static final ParsedValue START = ParsedValue.constant("start");
+
     /**
      * {@code place-*: <align> <justify>?}。値が 1 つなら両方に同じ値。どこまでが {@code align-*} の値かは、前から読んだ語がその文法に合い、
      * 残りが {@code justify-*} の文法に合う切れ目で決める（{@code safe flex-start}・{@code first baseline}・{@code legacy left} の
      * 2 語の値。M8-4 ②で語の表をやめた）。{@code place-content} の 1 値の {@code <baseline-position>} は、{@code justify-content} を
      * {@code start} にする（§6.1）。
      */
-    static Map<String, String> pair(String first, String second, String value) {
+    static Map<String, ParsedValue> pair(String first, String second, ParsedValue value) {
         List<List<CssSyntax.ComponentValue>> w = ShorthandWords.words(value);
-        Map<String, String> out = new LinkedHashMap<>();
+        Map<String, ParsedValue> out = new LinkedHashMap<>();
         int n = w.size();
         if (n == 0 || n > 4) return out;
         for (int cut = n; cut >= 1; cut--) {
             if (!ShorthandWords.fitsRun(first, w, 0, cut)) continue;
-            String a = ShorthandWords.text(w, 0, cut);
+            ParsedValue a = ShorthandWords.value(w, 0, cut);
             if (cut == n) {
-                String one = a.toLowerCase(Locale.ROOT);
+                String one = a.text().toLowerCase(Locale.ROOT);
                 boolean baseline = one.equals("baseline") || one.endsWith(" baseline");
-                String b = baseline && second.equals("justify-content") ? "start" : a;
-                if (!b.equals(a) || ShorthandWords.fitsRun(second, w, 0, cut)) {
+                ParsedValue b = baseline && second.equals("justify-content") ? START : a;
+                if (b != a || ShorthandWords.fitsRun(second, w, 0, cut)) {
                     out.put(first, a);
                     out.put(second, b);
                     return out;
                 }
             } else if (ShorthandWords.fitsRun(second, w, cut, n)) {
                 out.put(first, a);
-                out.put(second, ShorthandWords.text(w, cut, n));
+                out.put(second, ShorthandWords.value(w, cut, n));
                 return out;
             }
         }

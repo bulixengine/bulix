@@ -1,17 +1,17 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
-1	(計)	8635	21018	crashtest 290/589	layout 350/902	parsing 284/628	reftest 8001/14224	reftest-script 1105/2553	script 0/2122
-2	(計)	565	2747	crashtest 158/319	layout 8/71	parsing 63/160	reftest 494/1256	reftest-script 104/366	script 0/575
+1	(計)	8637	21018	crashtest 290/589	layout 350/902	parsing 286/628	reftest 8001/14224	reftest-script 1105/2553	script 0/2122
+2	(計)	566	2747	crashtest 158/319	layout 8/71	parsing 64/160	reftest 494/1256	reftest-script 104/366	script 0/575
 1	CSS2	3626	6133	crashtest 15/34	layout 6/16	reftest 3620/5731	reftest-script 51/302	script 0/50
 1	compositing	34	67	crashtest 3/6	parsing 6/8	reftest 28/43	reftest-script 0/7	script 0/3
 1	css-align	56	198	layout 4/57	parsing 27/29	reftest 25/48	reftest-script 0/1	script 0/63
 1	css-backgrounds	130	490	crashtest 6/10	parsing 13/22	reftest 117/351	reftest-script 4/87	script 0/20
-1	css-borders	91	274	crashtest 5/7	parsing 19/52	reftest 72/143	reftest-script 20/31	script 0/41
+1	css-borders	92	274	crashtest 5/7	parsing 20/52	reftest 72/143	reftest-script 20/31	script 0/41
 1	css-box	21	37	crashtest 0/1	parsing 21/25	reftest 0/2	script 0/9
 1	css-cascade	22	138	crashtest 4/7	parsing 0/5	reftest 22/32	reftest-script 2/9	script 0/85
 1	css-color	225	342	crashtest 2/3	parsing 5/27	reftest 220/282	reftest-script 4/11	script 0/19
 1	css-conditional	106	370	crashtest 19/64	layout 1/1	reftest 105/136	reftest-script 5/24	script 0/145
 1	css-display	57	168	crashtest 1/3	parsing 1/1	reftest 56/75	reftest-script 20/65	script 0/24
-1	css-flexbox	797	1315	crashtest 18/29	layout 78/214	parsing 20/27	reftest 699/877	reftest-script 14/59	script 0/109
+1	css-flexbox	798	1315	crashtest 18/29	layout 78/214	parsing 21/27	reftest 699/877	reftest-script 14/59	script 0/109
 1	css-fonts	152	457	crashtest 10/12	parsing 10/69	reftest 142/281	reftest-script 11/32	script 0/63
 1	css-grid	711	1468	crashtest 27/40	layout 223/496	parsing 17/49	reftest 471/713	reftest-script 46/99	script 0/71
 1	css-images	170	384	crashtest 5/8	parsing 4/18	reftest 166/320	reftest-script 4/27	script 0/11
@@ -31,7 +31,7 @@
 1	css-writing-modes	326	1210	crashtest 5/13	parsing 12/15	reftest 314/1079	reftest-script 12/36	script 0/67
 1	filter-effects	154	372	crashtest 7/23	parsing 2/18	reftest 152/258	reftest-script 16/55	script 0/18
 1	selectors	154	770	crashtest 13/20	parsing 13/15	reftest 141/213	reftest-script 6/105	script 0/417
-2	css-anchor-position	24	441	crashtest 20/42	layout 1/54	parsing 1/8	reftest 22/94	reftest-script 11/96	script 0/147
+2	css-anchor-position	25	441	crashtest 20/42	layout 1/54	parsing 2/8	reftest 22/94	reftest-script 11/96	script 0/147
 2	css-contain	142	571	crashtest 15/68	layout 0/2	parsing 1/5	reftest 141/299	reftest-script 48/121	script 0/76
 2	css-logical	44	89	layout 0/4	parsing 39/54	reftest 5/5	reftest-script 0/1	script 0/25
 2	css-multicol	203	608	crashtest 94/164	layout 7/9	parsing 19/22	reftest 177/324	reftest-script 2/55	script 0/34

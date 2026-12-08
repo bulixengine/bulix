@@ -173,8 +173,8 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
         if (y1 < y0) y0 = y1 = (y0 + y1) / 2f;
         float[] r = new float[8];
         if (round >= 0) {
-            String radius = CssSyntax.serialize(args.subList(round + 1, args.size())).trim();
-            r = LengthResolver.cornerRadiiXY(radius, x1 - x0, y1 - y0, ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize());
+            r = LengthResolver.cornerRadiiXY(args.subList(round + 1, args.size()), x1 - x0, y1 - y0, ctx.rootW(), ctx.rootH(),
+                    ctx.fontSize(), ctx.rootFontSize());
         }
         float[] d = new float[12];
         d[0] = x0;
