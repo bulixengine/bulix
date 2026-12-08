@@ -196,9 +196,10 @@ public class StyleResolver {
             InlineDeclarations cachedInline = InlineDeclarations.of(node, styleText, memo);
             if (node.inlineOverlay() != null) { // 数値バインディングの直接書き込み値を属性の通常の宣言へ重ねる（値は書き込みのたびに変わるので覚えない）
                 overlaid = true;
-                Map<String, String> overlaidDecls = InlineDeclarations.normalDeclarations(styleText);
-                node.inlineOverlay().overlayInline(node, overlaidDecls);
-                if (!overlaidDecls.isEmpty()) inlineNormal = CompiledDeclarations.of(overlaidDecls, memo);
+                Map<String, String> overlay = new java.util.LinkedHashMap<>();
+                node.inlineOverlay().overlayInline(node, overlay);
+                // 属性の宣言は解いたときに確かめた組を使い（字句から解き直さない。M7-5）、書き込み値だけを確かめる
+                inlineNormal = CompiledDeclarations.overlaid(cachedInline != null ? cachedInline.normal() : null, overlay, memo);
                 if (cachedInline != null) {
                     inlineImportant = cachedInline.important();
                     trackRevert = cachedInline.impRevert();

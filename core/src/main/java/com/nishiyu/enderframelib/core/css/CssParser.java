@@ -693,19 +693,20 @@ public final class CssParser {
          */
         private static void parseStyleBlock(List<Item> items, List<Selector> selectors, Context ctx,
                                             Scope scope, int depth) {
-            Map<String, String> normal = new LinkedHashMap<>();
-            Map<String, String> important = new LinkedHashMap<>();
+            // 宣言は読むときに 1 回だけ確かめて前処理する（M7-5。規則の最初のカスケードで読み直して確かめ直さない）
+            CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(null);
+            CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(null);
             Scope nested = scope.nestedIn(selectors);
 
             for (Item item : items) {
                 if (item.declaration() != null) {
                     Declaration d = item.declaration();
-                    CompiledDeclarations.declare(d.important() ? important : normal, d.name(), d.valueText());
+                    (d.important() ? important : normal).declare(d.name(), d.valueText());
                     continue;
                 }
                 flush(selectors, normal, important, ctx, scope);
-                normal = new LinkedHashMap<>();
-                important = new LinkedHashMap<>();
+                normal = new CompiledDeclarations.Builder(null);
+                important = new CompiledDeclarations.Builder(null);
                 CssSyntax.Rule nestedRule = item.rule();
                 if (nestedRule.isAtRule()) handleAtRule(nestedRule, ctx, nested, depth + 1);
                 else handleStyleRule(nestedRule, ctx, nested, depth + 1);
@@ -713,18 +714,23 @@ public final class CssParser {
             flush(selectors, normal, important, ctx, scope);
         }
 
-        /** 通常宣言と {@code !important} 宣言は別の規則として積み、詳細度の重要度の印でカスケードの勝敗を決める。 */
-        private static void flush(List<Selector> selectors, Map<String, String> normal, Map<String, String> important,
+        /**
+         * 通常宣言と {@code !important} 宣言は別の規則として積み、詳細度の重要度の印でカスケードの勝敗を決める。セレクタのリストの規則は
+         * 宣言の表と前処理（どちらも不変）を共有する。
+         */
+        private static void flush(List<Selector> selectors, CompiledDeclarations.Builder normal, CompiledDeclarations.Builder important,
                                   Context ctx, Scope scope) {
+            Map<String, String> normalTexts = normal.texts(), importantTexts = important.texts();
+            CompiledDeclarations normalCompiled = normal.build(), importantCompiled = important.build();
             for (Selector selector : selectors) {
-                if (!normal.isEmpty()) addRule(ctx.rules(), selector, false, normal, scope);
-                if (!important.isEmpty()) addRule(ctx.rules(), selector, true, important, scope);
+                if (!normal.isEmpty()) addRule(ctx.rules(), selector, false, normalTexts, normalCompiled, scope);
+                if (!important.isEmpty()) addRule(ctx.rules(), selector, true, importantTexts, importantCompiled, scope);
             }
         }
 
         private static void addRule(List<StyleRule> rules, Selector selector, boolean important,
-                                    Map<String, String> properties, Scope scope) {
-            StyleRule rule = new StyleRule(important ? selector.withImportant(true) : selector, properties);
+                                    Map<String, String> properties, CompiledDeclarations compiled, Scope scope) {
+            StyleRule rule = new StyleRule(important ? selector.withImportant(true) : selector, properties, compiled);
             rule.layer = scope.layer();
             rule.mediaQueries = scope.media();
             rule.containerQueries = scope.containers();

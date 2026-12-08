@@ -124,7 +124,5 @@ class RuleSetTest {
         el.removeAttribute("style");
         assertNull(InlineDeclarations.of(el, el.getAttribute("style"), memo));
         assertNull(el.inlineStyle(), "属性を消したら組も外す");
-        assertEquals("{color=red}", InlineDeclarations.normalDeclarations("color: red; width: 1px !important").toString());
-        assertEquals("{}", InlineDeclarations.normalDeclarations(null).toString());
     }
 }

@@ -3141,7 +3141,12 @@ css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#0
 css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#1
 css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#2
 css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#3
+css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#0
+css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#1
+css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#2
+css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#3
 css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#4
+css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#5
 css/css-images/parsing/gradient-interpolation-method-invalid.html#0
 css/css-images/parsing/gradient-interpolation-method-invalid.html#1
 css/css-images/parsing/gradient-interpolation-method-invalid.html#2
