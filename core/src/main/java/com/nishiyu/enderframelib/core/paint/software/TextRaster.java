@@ -111,7 +111,9 @@ final class TextRaster {
         s.lineThrough = decorated && deco.contains("line-through");
         s.width = el.width();
         if (!shown.isEmpty()) {
-            s.visual = BidiText.toVisual(shown, null);
+            boolean rtl = el.events() != null && "rtl".equals(el.events().get("direction"));
+            String mode = el.events() != null && !field ? el.events().get("unicode-bidi") : null;
+            s.visual = BidiText.toVisual(mode == null ? shown : BidiText.wrap(shown, mode, rtl), !field && el.hasMeta() ? Boolean.valueOf(rtl) : null);
             s.positions = face.positions(s.visual, s.style);
         }
         return s;
@@ -244,7 +246,7 @@ final class TextRaster {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp)) {
+            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
                 i += n;
                 continue;
             }
@@ -301,7 +303,7 @@ final class TextRaster {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp)) {
+            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
                 i += n;
                 continue;
             }

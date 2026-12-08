@@ -19,7 +19,7 @@ import java.util.Locale;
  *   <li>{@code white-space} による空白の正規化（{@link WhiteSpaceProcessing#normalize}）。</li>
  *   <li>{@code text-transform}（{@code uppercase} / {@code lowercase} / {@code capitalize}）。大文字・小文字の写像は言語に依らない
  *       {@link Locale#ROOT}。</li>
- *   <li>描かれず幅も持たない書式文字（ゼロ幅の空白・双方向の制御文字・BOM。CSS Text 3 §4.1.1 の「描かない」制御文字）の除去。</li>
+ *   <li>描かれず幅も持たない書式文字（ゼロ幅の空白・BOM。CSS Text 3 §4.1.1）の除去。双方向の書式文字は残して並べ替えへ渡す（M8-6）。</li>
  * </ol>
  *
  * <p>入力は節自身の文字列と、親の継承群を共有した文字の節のスタイル。要素の境目をまたぐ語の続き（{@code p<span>ass</span>} の
@@ -127,6 +127,7 @@ public final class TextContent {
 
     private static boolean ignorable(char c) {
         if (c < 0x200B) return false;
-        return c <= 0x200F || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c == 0xFEFF;
+        // 双方向の書式文字（LRM・RLM・埋め込み・分離）は残す。並べ替えの入力で、描画で除く（M8-6。BidiFormat#is）
+        return c <= 0x200D || (c >= 0x2060 && c <= 0x2064) || c == 0xFEFF;
     }
 }

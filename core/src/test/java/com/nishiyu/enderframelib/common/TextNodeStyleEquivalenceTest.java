@@ -67,6 +67,13 @@ class TextNodeStyleEquivalenceTest {
                         parentStyle.typed().inherited.rootFontSizePx, root.style().lineHeightPx(), W, H,
                         com.nishiyu.enderframelib.core.css.model.ContainerBox.NONE_SIZE);
                 assertSame(parentStyle.typed().inherited, b.style().typed().inherited, "継承群の参照共有: " + p + " #" + i);
+                var parentBidi = parentStyle.typed().rare.unicodeBidi;
+                if (parentBidi != null && parentBidi != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.UnicodeBidi.NORMAL) {
+                    // 文字の節は親の unicode-bidi だけを持つ（M8-6。描画の並べ替えが読む）。ほかの群は全体のカスケードと同じ
+                    assertSame(parentBidi, b.style().typed().rare.unicodeBidi, "文字の節が親の unicode-bidi を持つ: " + p + " #" + i);
+                    assertEquals(full.typed().inherited, b.style().typed().inherited);
+                    continue;
+                }
                 if (!b.style().typed().equals(full.typed())) {
                     mismatches.add(p + " #" + i + "\n  fast=" + b.style().asMap() + "\n  full=" + full.asMap());
                 }

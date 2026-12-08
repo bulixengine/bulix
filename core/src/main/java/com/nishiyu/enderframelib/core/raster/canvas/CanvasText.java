@@ -137,7 +137,7 @@ final class CanvasText {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
+            if (!Character.isWhitespace(cp) && cp >= 0x20 && !com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
                 var gf = outline.glyphFace(cp, style);
                 var lf = gf.face();
                 Path2D g = lf.glyphOutline(lf.glyphId(cp));
@@ -196,7 +196,7 @@ final class CanvasText {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
+            if (!Character.isWhitespace(cp) && cp >= 0x20 && !com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
                 var gf = outline.glyphFace(cp, devStyle);
                 ColorBitmap cb = gf.face().colorBitmap(cp, devPx, fgArgb);
                 if (cb != null) {
@@ -241,7 +241,7 @@ final class CanvasText {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (!Character.isWhitespace(cp) && cp >= 0x20) {
+            if (!Character.isWhitespace(cp) && cp >= 0x20 && !com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
                 var gf = outline.glyphFace(cp, style);
                 LoadedFace lf = gf.face();
                 ColorBitmap cb = lf.colorBitmap(cp, devPx, fgArgb);

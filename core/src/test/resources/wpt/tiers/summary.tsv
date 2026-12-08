@@ -1,7 +1,7 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
-1	(計)	8668	21018	crashtest 290/589	layout 353/902	parsing 286/628	reftest 8029/14224	reftest-script 1105/2553	script 0/2122
+1	(計)	8691	21018	crashtest 290/589	layout 353/902	parsing 286/628	reftest 8052/14224	reftest-script 1105/2553	script 0/2122
 2	(計)	572	2747	crashtest 158/319	layout 8/71	parsing 64/160	reftest 500/1256	reftest-script 106/366	script 0/575
-1	CSS2	3626	6133	crashtest 15/34	layout 6/16	reftest 3620/5731	reftest-script 51/302	script 0/50
+1	CSS2	3638	6133	crashtest 15/34	layout 6/16	reftest 3632/5731	reftest-script 51/302	script 0/50
 1	compositing	34	67	crashtest 3/6	parsing 6/8	reftest 28/43	reftest-script 0/7	script 0/3
 1	css-align	56	198	layout 4/57	parsing 27/29	reftest 25/48	reftest-script 0/1	script 0/63
 1	css-backgrounds	130	490	crashtest 6/10	parsing 13/22	reftest 117/351	reftest-script 4/87	script 0/20
@@ -23,12 +23,12 @@
 1	css-pseudo	40	230	crashtest 8/26	parsing 1/1	reftest 39/83	reftest-script 38/102	script 0/18
 1	css-sizing	264	634	crashtest 7/9	layout 20/50	parsing 9/18	reftest 235/442	reftest-script 1/38	script 0/77
 1	css-tables	106	297	crashtest 22/42	layout 14/28	parsing 14/14	reftest 78/117	reftest-script 2/27	script 0/69
-1	css-text	458	1476	crashtest 30/46	layout 0/4	parsing 27/65	reftest 431/1055	reftest-script 23/75	script 0/231
+1	css-text	457	1476	crashtest 30/46	layout 0/4	parsing 27/65	reftest 430/1055	reftest-script 23/75	script 0/231
 1	css-transforms	335	915	crashtest 20/28	parsing 8/28	reftest 327/705	reftest-script 11/81	script 0/73
 1	css-ui	79	1003	crashtest 3/6	parsing 13/24	reftest 66/106	reftest-script 667/818	script 0/49
 1	css-values	87	337	crashtest 15/22	layout 1/3	reftest 86/131	reftest-script 10/19	script 0/162
 1	css-variables	121	233	crashtest 2/4	layout 0/1	reftest 121/177	reftest-script 0/1	script 0/50
-1	css-writing-modes	326	1210	crashtest 5/13	parsing 12/15	reftest 314/1079	reftest-script 12/36	script 0/67
+1	css-writing-modes	338	1210	crashtest 5/13	parsing 12/15	reftest 326/1079	reftest-script 12/36	script 0/67
 1	filter-effects	155	372	crashtest 7/23	parsing 2/18	reftest 153/258	reftest-script 16/55	script 0/18
 1	selectors	154	770	crashtest 13/20	parsing 13/15	reftest 141/213	reftest-script 6/105	script 0/417
 2	css-anchor-position	25	441	crashtest 20/42	layout 1/54	parsing 2/8	reftest 22/94	reftest-script 13/96	script 0/147
