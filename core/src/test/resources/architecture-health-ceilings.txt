@@ -5,17 +5,15 @@
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
 core-gl/src/main/java/com/nishiyu/enderframelib/core/paint/gl/GlDevice.java | 624
 core/src/main/java/com/nishiyu/enderframelib/api/ui/UI.java | 679
-core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 641
-core/src/main/java/com/nishiyu/enderframelib/core/css/CssSyntax.java | 756
+core/src/main/java/com/nishiyu/enderframelib/common/UiInput.java | 618
+core/src/main/java/com/nishiyu/enderframelib/core/css/CssSyntax.java | 736
 core/src/main/java/com/nishiyu/enderframelib/core/css/LengthResolver.java | 693
-core/src/main/java/com/nishiyu/enderframelib/core/css/ShorthandExpanders.java | 657
 core/src/main/java/com/nishiyu/enderframelib/core/net/SafeHttpClient.java | 698
-core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorationPainter.java | 624
 core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 677
-core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 715
-core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 669
-core/src/main/java/com/nishiyu/enderframelib/core/paint/model/ClipShape.java | 634
+core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 706
+core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 640
+core/src/main/java/com/nishiyu/enderframelib/core/paint/model/ClipShape.java | 633
 core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 666
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 669
-mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 738
+mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 737
 mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 763

@@ -216,7 +216,7 @@ public class ShorthandExpansionTest {
     @Test
     public void testGridAutoFlowForms() {
         ComputedStyle rows = resolve("grid", "auto-flow dense 30px / 1fr 1fr");
-        assertEquals("row dense", rows.get("grid-auto-flow"));
+        assertEquals("dense", rows.get("grid-auto-flow"), "row dense の算出の値は dense（CSS Grid 2 §7.7）");
         assertEquals("30px", rows.get("grid-auto-rows"));
         assertEquals("1fr 1fr", rows.get("grid-template-columns"));
         assertEquals("none", rows.get("grid-template-rows"));

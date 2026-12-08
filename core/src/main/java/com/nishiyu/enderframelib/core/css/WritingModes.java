@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
+
 /**
  * 書字方向（{@code writing-mode}）と字形の向き（{@code text-orientation}）の読み取り（CSS Writing Modes 4）。
  *
@@ -19,15 +22,17 @@ public final class WritingModes {
 
     /** {@code writing-mode} の値を上の定数へ。未知・{@code horizontal-tb} は {@link #HORIZONTAL}。 */
     public static int flowOf(String value) {
-        if (value == null) return HORIZONTAL;
-        String v = value.trim();
-        if (v.isEmpty() || v.startsWith("horizontal")) return HORIZONTAL;
-        return switch (v.toLowerCase(java.util.Locale.ROOT)) {
-            case "vertical-rl" -> VERTICAL_RL;
-            case "vertical-lr" -> VERTICAL_LR;
-            case "sideways-rl" -> SIDEWAYS_RL;
-            case "sideways-lr" -> SIDEWAYS_LR;
-            default -> HORIZONTAL;
+        return value == null ? HORIZONTAL : flowOf(CssKeywords.parse(PropertyKeywords.WritingMode.class, value));
+    }
+
+    /** {@code writing-mode} の算出の値から（{@code null} は横書き）。 */
+    public static int flowOf(PropertyKeywords.WritingMode value) {
+        return switch (value == null ? PropertyKeywords.WritingMode.HORIZONTAL_TB : value) {
+            case HORIZONTAL_TB -> HORIZONTAL;
+            case VERTICAL_RL -> VERTICAL_RL;
+            case VERTICAL_LR -> VERTICAL_LR;
+            case SIDEWAYS_RL -> SIDEWAYS_RL;
+            case SIDEWAYS_LR -> SIDEWAYS_LR;
         };
     }
 
@@ -71,13 +76,13 @@ public final class WritingModes {
         return orientationOf(style == null ? null : style.typed().inherited.textOrientation);
     }
 
-    /** {@code text-orientation} の値から字形の向き。 */
-    public static TextOrientation orientationOf(String v) {
+    /** {@code text-orientation} の算出の値から字形の向き。 */
+    public static TextOrientation orientationOf(PropertyKeywords.TextOrientation v) {
         if (v == null) return TextOrientation.MIXED;
-        return switch (v.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "upright" -> TextOrientation.UPRIGHT;
-            case "sideways", "sideways-right" -> TextOrientation.SIDEWAYS;
-            default -> TextOrientation.MIXED;
+        return switch (v) {
+            case MIXED -> TextOrientation.MIXED;
+            case UPRIGHT -> TextOrientation.UPRIGHT;
+            case SIDEWAYS -> TextOrientation.SIDEWAYS;
         };
     }
 

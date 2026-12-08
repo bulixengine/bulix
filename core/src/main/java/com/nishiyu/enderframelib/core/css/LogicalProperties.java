@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.css.model.CssKeywords;
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 
 import java.util.LinkedHashMap;
@@ -73,7 +75,7 @@ public final class LogicalProperties {
     /** {@code border-inline} は始めと終わりの辺のショートハンドへ同じ値を配る（辺のショートハンドがさらに分ける）。 */
     static Function<String, Map<String, String>> both(String start, String end) {
         return value -> {
-            if (ShorthandExpanders.borderSide("x").apply(value).isEmpty()) return Map.of();
+            if (ShorthandExpanders.borderSide("top").apply(value).isEmpty()) return Map.of();
             Map<String, String> out = new LinkedHashMap<>();
             out.put(start, value);
             out.put(end, value);
@@ -154,8 +156,8 @@ public final class LogicalProperties {
      */
     static void resolve(StyleTable t, Style parent) {
         if (t.logical == null) return;
-        String wm = declared(t, CssPropertyIndex.WRITING_MODE, parent != null ? parent.inherited.writingMode : null);
-        String dir = declared(t, CssPropertyIndex.DIRECTION, parent != null ? parent.inherited.direction : null);
+        String wm = declared(t, CssPropertyIndex.WRITING_MODE, parent != null ? cssName(parent.inherited.writingMode) : null);
+        String dir = declared(t, CssPropertyIndex.DIRECTION, parent != null ? cssName(parent.inherited.direction) : null);
         int[] physical = Table.PHYSICAL[mode(wm, dir)];
         SpecifiedValue[] logical = t.logical;
         for (int k = 0; k < logical.length; k++) {
@@ -171,9 +173,8 @@ public final class LogicalProperties {
     public static String physicalName(String name, Style style) {
         int id = ComputedStyle.idOf(name);
         if (id < CssPropertyIndex.LOGICAL_FIRST) return name;
-        String wm = style != null ? style.inherited.writingMode : null;
-        String dir = style != null ? style.inherited.direction : null;
-        int phys = Table.PHYSICAL[mode(wm, dir)][id - CssPropertyIndex.LOGICAL_FIRST];
+        int phys = Table.PHYSICAL[style == null ? 0 : WritingModes.flowOf(style.inherited.writingMode) * 2
+                + (style.inherited.direction == PropertyKeywords.Direction.RTL ? 1 : 0)][id - CssPropertyIndex.LOGICAL_FIRST];
         return phys >= 0 ? ComputedStyle.CssPropertyId.name(phys) : name;
     }
 
@@ -183,6 +184,10 @@ public final class LogicalProperties {
         if (v == null) return inherited;
         if (v.wide == null) return v.text;
         return v.wide == CssWideKeyword.INITIAL ? null : inherited; // writing-mode・direction は継承するので unset も継承値
+    }
+
+    private static String cssName(CssKeywords.Keyword k) {
+        return k == null ? null : k.cssName();
     }
 
     private static int mode(String writingMode, String direction) {

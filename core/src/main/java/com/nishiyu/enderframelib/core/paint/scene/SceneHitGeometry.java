@@ -121,7 +121,7 @@ final class SceneHitGeometry {
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
             ImageChoice chosen = ImageSources.forImg(l.values().attrs(), (int) s.dyn.viewportW(), (int) s.dyn.viewportH(), 1.0f);
             String src = Style.or(st.rare.src, chosen != null ? chosen.url() : l.values().attr("src", ""));
-            ImageFitMode fit = ImageFitMode.fromString(Style.or(st.rare.objectFit, "fill"));
+            ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
             int threshold = parseAlphaThreshold(l.values().attr("data-hit-alpha"));
             if (!s.ctx.alphaHitTest().isOpaque(l, src, threshold, ix, iy, iw, ih, fit, st.visual.objectPosition, st.inherited.fontSize)) {
                 return null;

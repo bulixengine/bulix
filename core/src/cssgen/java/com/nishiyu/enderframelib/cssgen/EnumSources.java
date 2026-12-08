@@ -58,8 +58,8 @@ final class EnumSources {
             if (paren >= 0) name = name.substring(0, paren).trim();
             if (name.isEmpty()) continue;
             if (!name.matches("[A-Z][A-Z0-9_]*")) throw new IllegalStateException(engineEnum + " の定数が読めない: " + name);
-            // CssKeywords#cssText と同じ規則（first baseline・last baseline は 2 語）
-            String css = name.toLowerCase(Locale.ROOT).replace('_', '-');
+            // CssKeywords#cssText と同じ規則（__ は空白。first baseline・last baseline も 2 語）
+            String css = name.toLowerCase(Locale.ROOT).replace("__", " ").replace('_', '-');
             out.add(css.equals("first-baseline") || css.equals("last-baseline") ? css.replace('-', ' ') : css);
         }
         if (out.isEmpty()) throw new IllegalStateException(engineEnum + " に定数が無い");

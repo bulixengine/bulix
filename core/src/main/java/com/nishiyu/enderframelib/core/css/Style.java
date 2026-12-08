@@ -120,10 +120,10 @@ public final class Style {
                             InheritanceRecipe recipe) {
         InheritedStyle inh;
         float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
-        if ((groupMask & 1) == 0 && parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
+        if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent != null && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
                 && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)) {
             inh = parent.inherited;
-        } else if ((groupMask & 1) == 0 && parent == null && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
+        } else if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent == null && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
                 && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)) {
             inh = InheritedStyle.DEFAULT;
         } else {
@@ -132,7 +132,7 @@ public final class Style {
             else if (inh.equals(InheritedStyle.DEFAULT)) inh = InheritedStyle.DEFAULT;
         }
         InheritedPaintStyle paint;
-        if ((groupMask & 64) == 0) {
+        if ((groupMask & StyleProperties.GROUP_INHERITED_PAINT) == 0) {
             paint = parent != null ? parent.inheritedPaint : InheritedPaintStyle.DEFAULT;
         } else {
             paint = InheritedPaintStyle.of(src, parent != null ? parent.inheritedPaint : null);
@@ -140,27 +140,27 @@ public final class Style {
             else if (paint.equals(InheritedPaintStyle.DEFAULT)) paint = InheritedPaintStyle.DEFAULT;
         }
         BoxGeomStyle box = BoxGeomStyle.DEFAULT;
-        if ((groupMask & 2) != 0) {
+        if ((groupMask & StyleProperties.GROUP_BOX_GEOM) != 0) {
             BoxGeomStyle b = BoxGeomStyle.of(src);
             if (!b.equals(BoxGeomStyle.DEFAULT)) box = b;
         }
         VisualStyle visual = VisualStyle.DEFAULT;
-        if ((groupMask & 4) != 0) {
+        if ((groupMask & StyleProperties.GROUP_VISUAL) != 0) {
             VisualStyle v = VisualStyle.of(src);
             if (!v.equals(VisualStyle.DEFAULT)) visual = v;
         }
         FlexGridStyle fg = FlexGridStyle.DEFAULT;
-        if ((groupMask & 8) != 0) {
+        if ((groupMask & StyleProperties.GROUP_FLEX_GRID) != 0) {
             FlexGridStyle f = FlexGridStyle.of(src);
             if (!f.equals(FlexGridStyle.DEFAULT)) fg = f;
         }
         TableStyle table = TableStyle.DEFAULT;
-        if ((groupMask & 16) != 0) {
+        if ((groupMask & StyleProperties.GROUP_TABLE) != 0) {
             TableStyle t = TableStyle.of(src);
             if (!t.equals(TableStyle.DEFAULT)) table = t;
         }
         RareStyle rare = RareStyle.DEFAULT;
-        if ((groupMask & 32) != 0) {
+        if ((groupMask & StyleProperties.GROUP_RARE) != 0) {
             RareStyle r = RareStyle.of(src);
             if (!r.equals(RareStyle.DEFAULT)) rare = r;
         }
@@ -205,7 +205,7 @@ public final class Style {
         InheritedStyle inh;
         if ((changed & InheritanceRecipe.FONT) == 0) {
             inh = inherited;
-        } else if ((r.groupMask & 1) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
+        } else if ((r.groupMask & StyleProperties.GROUP_INHERITED) == 0 && Float.compare(font, parent.inherited.fontSize) == 0
                 && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0) {
             inh = parent.inherited;
         } else {
@@ -215,7 +215,7 @@ public final class Style {
         InheritedPaintStyle paint;
         if ((changed & InheritanceRecipe.COLOR) == 0) {
             paint = inheritedPaint;
-        } else if ((r.groupMask & 64) == 0) {
+        } else if ((r.groupMask & StyleProperties.GROUP_INHERITED_PAINT) == 0) {
             paint = parent.inheritedPaint;
         } else {
             paint = InheritedPaintStyle.of(src, parent.inheritedPaint);

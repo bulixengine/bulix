@@ -17,6 +17,20 @@ public enum BlendMode {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
+    /** {@code mix-blend-mode} の算出の値から（{@code null} は {@link #NORMAL}）。 */
+    public static BlendMode of(com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode mode) {
+        return mode == null ? NORMAL : BY_KEYWORD[mode.ordinal()]; // 描くたびに引くので字句を組まない
+    }
+
+    /** {@code mix-blend-mode} の列挙の序数 → 合成の種類（合成で描けない {@code plus-darker} は {@link #NORMAL}）。 */
+    private static final BlendMode[] BY_KEYWORD;
+
+    static {
+        var keywords = com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.values();
+        BY_KEYWORD = new BlendMode[keywords.length];
+        for (var k : keywords) BY_KEYWORD[k.ordinal()] = fromCss(k.cssName());
+    }
+
     /** CSS のキーワードから。知らない値・{@code null} は {@link #NORMAL}。 */
     public static BlendMode fromCss(String keyword) {
         if (keyword == null) return NORMAL;

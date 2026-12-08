@@ -57,7 +57,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     private boolean smoothFor(HtmlNode node) {
         if (smooth == null) return false;
         SceneLocation box = locatedOf(node);
-        return box != null && box.style() != null && "smooth".equals(box.style().typed().visual.scrollBehavior);
+        return box != null && box.style() != null && box.style().typed().visual.scrollBehavior == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
     }
 
     /** 直近のフレームの結果（シーン・シート・ビューポート寸法）に差し替える。 */

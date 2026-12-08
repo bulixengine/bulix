@@ -23,12 +23,4 @@ public final class KeywordMatch {
         while (s < e && value.charAt(s) <= ' ') s++;
         return value.regionMatches(true, s, lowerPrefix, 0, lowerPrefix.length());
     }
-
-    /** {@code value.trim().startsWith(prefix)}（大小文字は区別する）と同じ。{@code value} が null なら false。 */
-    public static boolean trimmedStartsWith(String value, String prefix) {
-        if (value == null) return false;
-        int s = 0, e = value.length();
-        while (s < e && value.charAt(s) <= ' ') s++;
-        return value.startsWith(prefix, s);
-    }
 }

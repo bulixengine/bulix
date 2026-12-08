@@ -1518,6 +1518,9 @@ public static final enum api.ui.style.Keyword$Alignment implements api.ui.style.
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LAST_BASELINE
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LEFT
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LEGACY
+    public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LEGACY_CENTER
+    public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LEGACY_LEFT
+    public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.LEGACY_RIGHT
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.NORMAL
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.RIGHT
     public static final api.ui.style.Keyword$Alignment api.ui.style.Keyword$Alignment.SELF_END
@@ -1539,7 +1542,20 @@ public static final enum api.ui.style.Keyword$Appearance implements api.ui.style
     public static api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.valueOf(java.lang.String)
     public static api.ui.style.Keyword$Appearance[] api.ui.style.Keyword$Appearance.values()
     public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.AUTO
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.BASE
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.BASE_SELECT
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.BUTTON
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.CHECKBOX
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.LISTBOX
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.MENULIST
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.MENULIST_BUTTON
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.METER
     public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.NONE
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.PROGRESS_BAR
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.RADIO
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.SEARCHFIELD
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.TEXTAREA
+    public static final api.ui.style.Keyword$Appearance api.ui.style.Keyword$Appearance.TEXTFIELD
 public static final enum api.ui.style.Keyword$BorderCollapse implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$BorderCollapse.css()
     public static api.ui.style.Keyword$BorderCollapse api.ui.style.Keyword$BorderCollapse.valueOf(java.lang.String)
@@ -1575,6 +1591,7 @@ public static final enum api.ui.style.Keyword$BreakInside implements api.ui.styl
     public static final api.ui.style.Keyword$BreakInside api.ui.style.Keyword$BreakInside.AVOID
     public static final api.ui.style.Keyword$BreakInside api.ui.style.Keyword$BreakInside.AVOID_COLUMN
     public static final api.ui.style.Keyword$BreakInside api.ui.style.Keyword$BreakInside.AVOID_PAGE
+    public static final api.ui.style.Keyword$BreakInside api.ui.style.Keyword$BreakInside.AVOID_REGION
 public static final enum api.ui.style.Keyword$CaptionSide implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$CaptionSide.css()
     public static api.ui.style.Keyword$CaptionSide api.ui.style.Keyword$CaptionSide.valueOf(java.lang.String)
@@ -1597,11 +1614,13 @@ public static final enum api.ui.style.Keyword$ColumnFill implements api.ui.style
     public static api.ui.style.Keyword$ColumnFill[] api.ui.style.Keyword$ColumnFill.values()
     public static final api.ui.style.Keyword$ColumnFill api.ui.style.Keyword$ColumnFill.AUTO
     public static final api.ui.style.Keyword$ColumnFill api.ui.style.Keyword$ColumnFill.BALANCE
+    public static final api.ui.style.Keyword$ColumnFill api.ui.style.Keyword$ColumnFill.BALANCE_ALL
 public static final enum api.ui.style.Keyword$ColumnSpan implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$ColumnSpan.css()
     public static api.ui.style.Keyword$ColumnSpan api.ui.style.Keyword$ColumnSpan.valueOf(java.lang.String)
     public static api.ui.style.Keyword$ColumnSpan[] api.ui.style.Keyword$ColumnSpan.values()
     public static final api.ui.style.Keyword$ColumnSpan api.ui.style.Keyword$ColumnSpan.ALL
+    public static final api.ui.style.Keyword$ColumnSpan api.ui.style.Keyword$ColumnSpan.AUTO
     public static final api.ui.style.Keyword$ColumnSpan api.ui.style.Keyword$ColumnSpan.NONE
 public static final enum api.ui.style.Keyword$ContainerType implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$ContainerType.css()
@@ -1757,7 +1776,6 @@ public static final enum api.ui.style.Keyword$GridAutoFlow implements api.ui.sty
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.COLUMN_DENSE
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.DENSE
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.ROW
-    public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.ROW_DENSE
 public static final enum api.ui.style.Keyword$Isolation implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$Isolation.css()
     public static api.ui.style.Keyword$Isolation api.ui.style.Keyword$Isolation.valueOf(java.lang.String)
@@ -1804,6 +1822,7 @@ public static final enum api.ui.style.Keyword$MixBlendMode implements api.ui.sty
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.MULTIPLY
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.NORMAL
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.OVERLAY
+    public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.PLUS_DARKER
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.PLUS_LIGHTER
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.SATURATION
     public static final api.ui.style.Keyword$MixBlendMode api.ui.style.Keyword$MixBlendMode.SCREEN
@@ -1819,6 +1838,7 @@ public static final enum api.ui.style.Keyword$ObjectFit implements api.ui.style.
     public static api.ui.style.Keyword$ObjectFit[] api.ui.style.Keyword$ObjectFit.values()
     public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.CONTAIN
     public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.COVER
+    public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.COVER_SCALE_DOWN
     public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.FILL
     public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.NONE
     public static final api.ui.style.Keyword$ObjectFit api.ui.style.Keyword$ObjectFit.SCALE_DOWN
@@ -1862,6 +1882,12 @@ public static final enum api.ui.style.Keyword$PositionTryOrder implements api.ui
     public static final api.ui.style.Keyword$PositionTryOrder api.ui.style.Keyword$PositionTryOrder.MOST_INLINE_SIZE
     public static final api.ui.style.Keyword$PositionTryOrder api.ui.style.Keyword$PositionTryOrder.MOST_WIDTH
     public static final api.ui.style.Keyword$PositionTryOrder api.ui.style.Keyword$PositionTryOrder.NORMAL
+public static final enum api.ui.style.Keyword$ScrollBehavior implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$ScrollBehavior.css()
+    public static api.ui.style.Keyword$ScrollBehavior api.ui.style.Keyword$ScrollBehavior.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$ScrollBehavior[] api.ui.style.Keyword$ScrollBehavior.values()
+    public static final api.ui.style.Keyword$ScrollBehavior api.ui.style.Keyword$ScrollBehavior.AUTO
+    public static final api.ui.style.Keyword$ScrollBehavior api.ui.style.Keyword$ScrollBehavior.SMOOTH
 public static final enum api.ui.style.Keyword$ScrollbarWidth implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$ScrollbarWidth.css()
     public static api.ui.style.Keyword$ScrollbarWidth api.ui.style.Keyword$ScrollbarWidth.valueOf(java.lang.String)
@@ -1895,6 +1921,7 @@ public static final enum api.ui.style.Keyword$TextAlignLast implements api.ui.st
     public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.END
     public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.JUSTIFY
     public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.LEFT
+    public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.MATCH_PARENT
     public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.RIGHT
     public static final api.ui.style.Keyword$TextAlignLast api.ui.style.Keyword$TextAlignLast.START
 public static final enum api.ui.style.Keyword$TextJustify implements api.ui.style.CssValue
@@ -1905,6 +1932,7 @@ public static final enum api.ui.style.Keyword$TextJustify implements api.ui.styl
     public static final api.ui.style.Keyword$TextJustify api.ui.style.Keyword$TextJustify.INTER_CHARACTER
     public static final api.ui.style.Keyword$TextJustify api.ui.style.Keyword$TextJustify.INTER_WORD
     public static final api.ui.style.Keyword$TextJustify api.ui.style.Keyword$TextJustify.NONE
+    public static final api.ui.style.Keyword$TextJustify api.ui.style.Keyword$TextJustify.RUBY
 public static final enum api.ui.style.Keyword$TextOrientation implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$TextOrientation.css()
     public static api.ui.style.Keyword$TextOrientation api.ui.style.Keyword$TextOrientation.valueOf(java.lang.String)
@@ -1940,9 +1968,20 @@ public static final enum api.ui.style.Keyword$TextWrapStyle implements api.ui.st
     public static api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.valueOf(java.lang.String)
     public static api.ui.style.Keyword$TextWrapStyle[] api.ui.style.Keyword$TextWrapStyle.values()
     public static final api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.AUTO
+    public static final api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.AVOID_ORPHANS
     public static final api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.BALANCE
     public static final api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.PRETTY
     public static final api.ui.style.Keyword$TextWrapStyle api.ui.style.Keyword$TextWrapStyle.STABLE
+public static final enum api.ui.style.Keyword$UnicodeBidi implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$UnicodeBidi.css()
+    public static api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$UnicodeBidi[] api.ui.style.Keyword$UnicodeBidi.values()
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.BIDI_OVERRIDE
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.EMBED
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.ISOLATE
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.ISOLATE_OVERRIDE
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.NORMAL
+    public static final api.ui.style.Keyword$UnicodeBidi api.ui.style.Keyword$UnicodeBidi.PLAINTEXT
 public static final enum api.ui.style.Keyword$UserSelect implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$UserSelect.css()
     public static api.ui.style.Keyword$UserSelect api.ui.style.Keyword$UserSelect.valueOf(java.lang.String)
@@ -1964,24 +2003,30 @@ public static final enum api.ui.style.Keyword$WhiteSpace implements api.ui.style
     public static api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.valueOf(java.lang.String)
     public static api.ui.style.Keyword$WhiteSpace[] api.ui.style.Keyword$WhiteSpace.values()
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.BREAK_SPACES
+    public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.BREAK_SPACES_NOWRAP
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.NORMAL
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.NOWRAP
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.PRE
+    public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.PRESERVE_BREAKS_NOWRAP
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.PRE_LINE
     public static final api.ui.style.Keyword$WhiteSpace api.ui.style.Keyword$WhiteSpace.PRE_WRAP
 public static final enum api.ui.style.Keyword$WordBreak implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$WordBreak.css()
     public static api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.valueOf(java.lang.String)
     public static api.ui.style.Keyword$WordBreak[] api.ui.style.Keyword$WordBreak.values()
+    public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.AUTO_PHRASE
     public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.BREAK_ALL
     public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.BREAK_WORD
     public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.KEEP_ALL
+    public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.MANUAL
     public static final api.ui.style.Keyword$WordBreak api.ui.style.Keyword$WordBreak.NORMAL
 public static final enum api.ui.style.Keyword$WritingMode implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$WritingMode.css()
     public static api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.valueOf(java.lang.String)
     public static api.ui.style.Keyword$WritingMode[] api.ui.style.Keyword$WritingMode.values()
     public static final api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.HORIZONTAL_TB
+    public static final api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.SIDEWAYS_LR
+    public static final api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.SIDEWAYS_RL
     public static final api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.VERTICAL_LR
     public static final api.ui.style.Keyword$WritingMode api.ui.style.Keyword$WritingMode.VERTICAL_RL
 public final class api.ui.style.Length implements api.ui.style.Value<api.ui.style.Length>
@@ -2036,7 +2081,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.positionTryFallbacks(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.positionTryOrder(api.ui.style.Keyword$PositionTryOrder)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.quotes(api.ui.style.Raw)
-    public static api.ui.style.Declaration api.ui.style.OtherProperties.scrollBehavior(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.scrollBehavior(api.ui.style.Keyword$ScrollBehavior)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.src(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transition(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transitionDelay(api.ui.style.Value<api.ui.style.Time>)
@@ -2097,7 +2142,7 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.textTransform(api.ui.style.Keyword$TextTransform)
     public static api.ui.style.Declaration api.ui.style.TextProperties.textWrap(api.ui.style.Keyword$TextWrap)
     public static api.ui.style.Declaration api.ui.style.TextProperties.textWrapStyle(api.ui.style.Keyword$TextWrapStyle)
-    public static api.ui.style.Declaration api.ui.style.TextProperties.unicodeBidi(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.unicodeBidi(api.ui.style.Keyword$UnicodeBidi)
     public static api.ui.style.Declaration api.ui.style.TextProperties.verticalAlign(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.verticalAlign(api.ui.style.Value<api.ui.style.Length>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.whiteSpace(api.ui.style.Keyword$WhiteSpace)

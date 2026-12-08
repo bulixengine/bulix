@@ -74,7 +74,7 @@ final class SceneLayerProps {
         // 走っている変形・不透明度の補間（M3g-7。値が none でも重ねの文脈。Chrome の HasCurrentTransformAnimation）
         boolean motionStacking = lb != null && lb.motionStacking;
         boolean masked = styleHasMask(style);
-        BlendMode blend = BlendMode.fromCss(v.mixBlendMode);
+        BlendMode blend = BlendMode.of(v.mixBlendMode);
         boolean stackingByStyle = !isNone(v.transform) || !isNone(v.filter) || !isNone(v.clipPath)
                 || !isNone(v.backdropFilter) || masked || v.isolation == CssKeywords.Isolation.ISOLATE
                 || blend != BlendMode.NORMAL;

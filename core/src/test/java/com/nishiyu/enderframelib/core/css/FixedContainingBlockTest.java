@@ -1,0 +1,44 @@
+package com.nishiyu.enderframelib.core.css;
+
+import com.nishiyu.enderframelib.api.EnderEngine;
+import com.nishiyu.enderframelib.api.WebViewSurface;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * M8-4 ④: 固定位置の包含ブロックを作る値は {@link StyleFacts#containsFixed} の 1 か所で決める。再現: 個別の変形（{@code translate}・
+ * {@code rotate}・{@code scale}）・{@code perspective}・{@code backdrop-filter}・{@code container-type} の箱の中の {@code position: fixed} を
+ * 窓に置いていた（CSS Transforms 2 §6・Filter Effects 2 §3・Containment 3 §2）。
+ */
+class FixedContainingBlockTest {
+
+    @Test
+    void everyValueThatEstablishesAFixedContainingBlockIsAFact() {
+        String[][] yes = {{"transform", "translateX(1px)"}, {"translate", "10px"}, {"rotate", "10deg"}, {"scale", "2"}, {"perspective", "100px"},
+                {"filter", "blur(1px)"}, {"backdrop-filter", "blur(2px)"}, {"contain", "paint"}, {"container-type", "inline-size"},
+                {"will-change", "transform"}};
+        for (String[] kv : yes) {
+            assertTrue(ComputedStyle.of(Map.of(kv[0], kv[1]), 16f, 16f).facts().containsFixed, kv[0] + ": " + kv[1]);
+        }
+        for (String p : new String[]{"transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter"}) {
+            assertFalse(ComputedStyle.of(Map.of(p, "none"), 16f, 16f).facts().containsFixed, p + ": none");
+        }
+    }
+
+    @Test
+    void fixedDescendantOfATranslatedBoxIsPlacedInThatBox() {
+        try (WebViewSurface s = EnderEngine.html("<html><body style='margin:0'><div style='margin-left:50px;translate:0 30px;width:100px;height:100px'>"
+                + "<div id=f style='position:fixed;left:5px;top:7px;width:10px;height:10px'></div></div></body></html>")
+                .size(300, 300).manualTime().build()) {
+            s.frame(0, true);
+            var r = s.dom().getElementById("f").getBoundingClientRect();
+            assertEquals(55.0, r.x(), 0.01, "包含ブロックは translate の箱（窓ではない）");
+            assertEquals(37.0, r.y(), 0.01);
+        }
+    }
+}

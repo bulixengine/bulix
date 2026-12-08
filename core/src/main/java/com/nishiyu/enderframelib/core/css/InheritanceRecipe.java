@@ -28,7 +28,7 @@ final class InheritanceRecipe {
     /** 宣言した継承する値の添字と算出値（宣言の無い値は親から写す）。 */
     private final int[] ids;
     private final SpecifiedValue[] values;
-    /** 継承する 2 群のうち宣言のある群（{@link StyleProperties#groupBit} の 1 と 64）。 */
+    /** 継承する 2 群のうち宣言のある群（{@link StyleProperties#GROUP_INHERITED} と {@link StyleProperties#GROUP_INHERITED_PAINT}）。 */
     final int groupMask;
     final boolean declaresFontSize;
     /** 宣言のどれかがビューポート基準か（継承した群の分は群が答える）。 */
@@ -108,7 +108,7 @@ final class InheritanceRecipe {
         if ((t.groupMask & (1 | 64)) != 0) { // 継承する群の宣言がある表だけを見る
             for (int id = 0; id < v.length; id++) {
                 int bit = v[id] != null ? StyleProperties.groupBit(id) : 0;
-                if (bit == 1 || bit == 64) {
+                if (bit == StyleProperties.GROUP_INHERITED || bit == StyleProperties.GROUP_INHERITED_PAINT) {
                     n++;
                     mask |= bit;
                 }
@@ -119,7 +119,7 @@ final class InheritanceRecipe {
         SpecifiedValue[] values = n == 0 ? NO_VALUES : new SpecifiedValue[n];
         for (int id = 0, k = 0; id < v.length && k < n; id++) {
             int bit = v[id] != null ? StyleProperties.groupBit(id) : 0;
-            if (bit == 1 || bit == 64) {
+            if (bit == StyleProperties.GROUP_INHERITED || bit == StyleProperties.GROUP_INHERITED_PAINT) {
                 ids[k] = id;
                 values[k++] = v[id];
             }

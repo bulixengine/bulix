@@ -19,7 +19,9 @@
 
 /* §15.3.1 隠す要素 */
 area, base, basefont, datalist, head, link, meta, noembed, noframes, param, rp, script, style, template, title { display: none; }
-[hidden] { display: none; }
+[hidden]:not([hidden="until-found" i]):not(embed) { display: none; }
+embed[hidden] { display: inline; height: 0; width: 0; }
+[hidden="until-found" i]:not(embed) { content-visibility: hidden; }
 slot { display: contents; }
 input[type="hidden"] { display: none !important; }
 
@@ -38,6 +40,7 @@ address, blockquote, center, dialog, div, figure, figcaption, footer, form, head
 blockquote, figure, listing, p, plaintext, pre, xmp { margin-top: 1em; margin-bottom: 1em; }
 blockquote, figure { margin-left: 40px; margin-right: 40px; }
 address { font-style: italic; }
+center { text-align: center; }
 listing, plaintext, pre, xmp { font-family: monospace; white-space: pre; }
 dialog:not([open]) { display: none; }
 dialog { position: absolute; left: 0; right: 0; width: fit-content; height: fit-content; margin: auto; border: solid; padding: 1em; background-color: white; color: black; }

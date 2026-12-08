@@ -18,6 +18,9 @@ public final class MatchedRules {
     final StyleRule[] rules;
     final int count;
     final CompiledDeclarations inlineNormal, inlineImportant;
+    /** 表現の属性（presentational hints。作者の規則より前に重ねる詳細度 0 の宣言。無ければ null）と、その字句（等しさの鍵）。M8-4 ⑤。 */
+    final CompiledDeclarations hints;
+    private final String hintsText;
     /** style 属性の字句（無ければ null）。等しさの鍵（節ごとに組の実体は別でも、字句が同じなら宣言の値は同じ）。 */
     private final String inlineText;
     /** 巻き戻し先（UA・ユーザーのオリジンだけの結果）を写すか（{@code revert} を書いた宣言・入力欄の UA の枠線色）。 */
@@ -26,7 +29,9 @@ public final class MatchedRules {
     private final int hash;
 
     MatchedRules(StyleRule[] rules, int count, CompiledDeclarations inlineNormal, CompiledDeclarations inlineImportant, String inlineText,
-                 boolean trackOrigins, boolean overlaid) {
+                 CompiledDeclarations hints, String hintsText, boolean trackOrigins, boolean overlaid) {
+        this.hints = hints;
+        this.hintsText = hints != null ? hintsText : null;
         this.rules = count == 0 ? NONE : rules;
         this.count = count;
         this.inlineNormal = inlineNormal;
@@ -34,7 +39,7 @@ public final class MatchedRules {
         this.inlineText = inlineText;
         this.trackOrigins = trackOrigins;
         this.shareable = !trackOrigins && !overlaid;
-        int h = inlineText != null ? inlineText.hashCode() : 0;
+        int h = (inlineText != null ? inlineText.hashCode() : 0) * 31 + (this.hintsText != null ? this.hintsText.hashCode() : 0);
         for (int i = 0; i < count; i++) h = h * 31 + System.identityHashCode(rules[i]);
         this.hash = h;
     }
@@ -46,7 +51,7 @@ public final class MatchedRules {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof MatchedRules m) || m.hash != hash || m.count != count || m.trackOrigins != trackOrigins
-                || !java.util.Objects.equals(m.inlineText, inlineText)) {
+                || !java.util.Objects.equals(m.inlineText, inlineText) || !java.util.Objects.equals(m.hintsText, hintsText)) {
             return false;
         }
         for (int i = 0; i < count; i++) if (m.rules[i] != rules[i]) return false;

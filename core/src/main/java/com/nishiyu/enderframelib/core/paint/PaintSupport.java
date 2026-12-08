@@ -189,7 +189,7 @@ final class PaintSupport {
         int count = 0;
         if (inh.fontWeight != 400) { w = inh.fontWeight == 700 ? "bold" : Integer.toString(inh.fontWeight); count++; }
         if (inh.fontStyle != CssKeywords.FontStyle.NORMAL) { fs = inh.fontStyle.cssName(); count++; }
-        if (inh.fontKerning != null && !inh.fontKerning.equals("auto")) { fk = inh.fontKerning; count++; }
+        if (inh.fontKerning != null && inh.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.AUTO) { fk = inh.fontKerning.cssName(); count++; }
         // 長さの解決は要素ごとには重いので、指定があるときだけ（初期値は normal = 0）
         if (CssLength.isDeclared(inh.letterSpacing)) {
             float letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, 0, inh.fontSize, inh.rootFontSizePx, 0, 0);

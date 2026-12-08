@@ -27,7 +27,7 @@ record PaintFacts(boolean displayNone, boolean zAuto, float opacity, boolean sta
         boolean stacking = !isNone(v.transform) || !isNone(v.filter)
                 || !isNone(v.clipPath) || !isNone(v.backdropFilter) || mask
                 || v.isolation == CssKeywords.Isolation.ISOLATE
-                || !"normal".equals(mixBlendMode(v));
+                || (v.mixBlendMode != null && v.mixBlendMode != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.MixBlendMode.NORMAL);
         String[] overflow = overflowPair(style);
         boolean hasAnimation = v.animation != null || v.animationName != null;
         boolean hasMovingProps = hasAnimation || hasTransformOrFilterProps(st);
@@ -45,10 +45,6 @@ record PaintFacts(boolean displayNone, boolean zAuto, float opacity, boolean sta
         VisualStyle v = st.visual;
         return !isNone(v.transform) || !isNone(v.translate) || !isNone(v.rotate)
                 || !isNone(v.scale) || !isNone(v.filter) || !isNone(st.rare.perspective);
-    }
-
-    private static String mixBlendMode(VisualStyle v) {
-        return v.mixBlendMode == null ? "normal" : v.mixBlendMode.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static boolean styleHasMask(ComputedStyle style) {

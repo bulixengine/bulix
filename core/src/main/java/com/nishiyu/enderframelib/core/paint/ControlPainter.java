@@ -87,7 +87,7 @@ final class ControlPainter {
             if (gif || box.values().attrs().containsKey("loop")) mediaEvents.put("media-loop", "1");
             if (gif || box.values().attrs().containsKey("muted")) mediaEvents.put("media-muted", "1");
         }
-        ImageFitMode fitMode = ImageFitMode.fromString(Style.or(st.rare.objectFit, "fill"));
+        ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
 
         if (border.isCircle() && border.hasBorder()) {
             int thickness = border.maxThickness();
@@ -169,7 +169,7 @@ final class ControlPainter {
         Style st = box.style.typed();
         String position = st.visual.objectPosition;
         if (position != null && !position.isBlank()) canvasEvents.put("object-position", position);
-        ImageFitMode fitMode = ImageFitMode.fromString(Style.or(st.rare.objectFit, "fill"));
+        ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
         long canvasKey = PaintSupport.partKey(box, PaintKeys.PART_CANVAS);
         addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
     }

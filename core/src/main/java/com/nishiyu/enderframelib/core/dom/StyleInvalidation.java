@@ -82,6 +82,8 @@ final class StyleInvalidation {
             if (bit != 0) scope = InvalidationScope.union(scope, sets.forState(bit));
         }
         invalidate(node, scope);
+        // 表の cellpadding・border はセルの表現の属性に写る（HTML §15.3.8。M8-4 ⑤）: 規則の外で子孫が読むので部分木を解き直す
+        if (com.nishiyu.enderframelib.core.css.PresentationalHints.affectsDescendants(node.tag, lower)) s.ledger.append(node, ChangeKind.STYLE_SUBTREE);
     }
 
     /** 属性 {@code name}（小文字）が決める状態のビット（{@link ElementState#fromNodeAttributes} と同じ 4 つ。無ければ 0）。 */

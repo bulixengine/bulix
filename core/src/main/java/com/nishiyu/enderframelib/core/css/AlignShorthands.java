@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.css;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -14,28 +13,34 @@ final class AlignShorthands {
     private AlignShorthands() {}
 
     /**
-     * {@code place-*: <align> <justify>?}。値が 1 つなら両方に同じ値。{@code safe}・{@code unsafe}・{@code first}・{@code last} は
-     * 次の語と組で 1 つの値（{@code safe flex-start}・{@code first baseline}）。{@code place-content} の 1 値の
-     * {@code <baseline-position>} は、{@code justify-content} を {@code start} にする（§6.1）。
+     * {@code place-*: <align> <justify>?}。値が 1 つなら両方に同じ値。どこまでが {@code align-*} の値かは、前から読んだ語がその文法に合い、
+     * 残りが {@code justify-*} の文法に合う切れ目で決める（{@code safe flex-start}・{@code first baseline}・{@code legacy left} の
+     * 2 語の値。M8-4 ②で語の表をやめた）。{@code place-content} の 1 値の {@code <baseline-position>} は、{@code justify-content} を
+     * {@code start} にする（§6.1）。
      */
     static Map<String, String> pair(String first, String second, String value) {
-        List<String> parts = new ArrayList<>();
-        String modifier = null;
-        for (String token : ShorthandExpanders.splitTopLevelTokens(value)) {
-            String l = token.toLowerCase(Locale.ROOT);
-            if (modifier == null && (l.equals("safe") || l.equals("unsafe") || l.equals("first") || l.equals("last"))) {
-                modifier = token;
-                continue;
-            }
-            parts.add(modifier == null ? token : modifier + " " + token);
-            modifier = null;
-        }
+        List<List<CssSyntax.ComponentValue>> w = ShorthandWords.words(value);
         Map<String, String> out = new LinkedHashMap<>();
-        if (modifier != null || parts.isEmpty() || parts.size() > 2) return out;
-        out.put(first, parts.get(0));
-        String one = parts.get(0).toLowerCase(Locale.ROOT);
-        boolean baseline = one.equals("baseline") || one.endsWith(" baseline");
-        out.put(second, parts.size() == 2 ? parts.get(1) : baseline && second.equals("justify-content") ? "start" : parts.get(0));
+        int n = w.size();
+        if (n == 0 || n > 4) return out;
+        for (int cut = n; cut >= 1; cut--) {
+            if (!ShorthandWords.fitsRun(first, w, 0, cut)) continue;
+            String a = ShorthandWords.text(w, 0, cut);
+            if (cut == n) {
+                String one = a.toLowerCase(Locale.ROOT);
+                boolean baseline = one.equals("baseline") || one.endsWith(" baseline");
+                String b = baseline && second.equals("justify-content") ? "start" : a;
+                if (!b.equals(a) || ShorthandWords.fitsRun(second, w, 0, cut)) {
+                    out.put(first, a);
+                    out.put(second, b);
+                    return out;
+                }
+            } else if (ShorthandWords.fitsRun(second, w, cut, n)) {
+                out.put(first, a);
+                out.put(second, ShorthandWords.text(w, cut, n));
+                return out;
+            }
+        }
         return out;
     }
 }

@@ -443,7 +443,7 @@ public final class Layerization {
         if (l.style == null) return false;
         VisualStyle v = l.style.typed().visual;
         return Style.num(v.opacity, 1f) < 1f || !SceneLayerProps.isNone(v.filter) || !SceneLayerProps.isNone(v.clipPath)
-                || !SceneLayerProps.isNone(v.backdropFilter) || BlendMode.fromCss(v.mixBlendMode) != BlendMode.NORMAL
+                || !SceneLayerProps.isNone(v.backdropFilter) || BlendMode.of(v.mixBlendMode) != BlendMode.NORMAL
                 || SceneLayerProps.styleHasMask(l.style);
     }
 
@@ -469,7 +469,7 @@ public final class Layerization {
 
     private static BlendMode blendOf(SceneLayer l) {
         if (l.effects != null) return l.effects.blendMode();
-        return l.style != null ? BlendMode.fromCss(l.style.typed().visual.mixBlendMode) : BlendMode.NORMAL;
+        return l.style != null ? BlendMode.of(l.style.typed().visual.mixBlendMode) : BlendMode.NORMAL;
     }
 
     /** 並び {@code c} の子孫にスクロールコンテナか組んでいない並び（スクロールの窓）があるか。{@code budget} の層を越えてたどったら、あるとみなす。 */
