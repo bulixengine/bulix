@@ -17,15 +17,31 @@ import java.util.WeakHashMap;
  *   <li><b>2 パス測定の固定少数スロット</b>: flex は 1 つの項目を仮測定と確定測定の異なる制約で測る。その 1 回の整形の間に
  *       使った断片を {@link Slots}（最大 {@link #SLOTS} 個・LRU）に集め、結果の {@link FlowChunk#slots} に残す。次のフレームは
  *       そこから引くので、pass 1 と pass 2 が互いを追い出さない（旧 {@code TentativeSlots} の可変欄の退避・復元は無い）。</li>
- *   <li><b>内在サイズ</b>: {@code (BoxNode ==, MinMaxContext) → MinMaxSizes}。値が鍵を参照しないので、箱を弱参照の鍵にした表で持つ
- *       （{@link BoxNode} は {@code equals} を定義しないので同一性で引ける）。</li>
+ *   <li><b>内在サイズ</b>: {@code (BoxNode ==, MinMaxContext 値等価) → MinMaxSizes}。値が鍵を参照しないので、箱を弱参照の鍵にした表で持つ
+ *       （{@link BoxNode} は {@code equals} を定義しないので同一性で引ける）。文脈は箱に効く欄だけに粗くしてから引き（{@link MinMaxContext#forBox}）、
+ *       1 つの箱に {@link #MIN_MAX_CONTEXTS} 個まで（直交フローの根を含む箱が文脈なしと文脈ありで測られても互いを追い出さない。M8-1）。</li>
  * </ul>
  */
 public final class LayoutCache {
     /** 1 つの子に覚える断片の最大数（flex の 2 パス × 親の 2 パス）。 */
     public static final int SLOTS = 4;
+    /** 1 つの箱に覚える内在サイズの文脈の最大数（M8-1）。 */
+    static final int MIN_MAX_CONTEXTS = 2;
 
-    private final Map<BoxNode, MinMaxSizes> minMax = new WeakHashMap<>();
+    /** 1 つの箱の内在サイズ（文脈ごと。新しいものが先頭の短い連結）。 */
+    private record MinMaxEntry(MinMaxContext ctx, MinMaxSizes value, MinMaxEntry next) {
+        MinMaxSizes find(MinMaxContext c) {
+            for (MinMaxEntry e = this; e != null; e = e.next) if (e.ctx.equals(c)) return e.value;
+            return null;
+        }
+
+        /** 先頭に {@code (c, v)} を足し、{@link #MIN_MAX_CONTEXTS}（2）個を超えた古いものを捨てた連結（今の先頭だけを残す）。 */
+        MinMaxEntry push(MinMaxContext c, MinMaxSizes v) {
+            return new MinMaxEntry(c, v, new MinMaxEntry(ctx, value, null));
+        }
+    }
+
+    private final Map<BoxNode, MinMaxEntry> minMax = new WeakHashMap<>();
     private final Stats stats = new Stats();
     private Map<BoxNode, int[]> perBox;
 
@@ -98,17 +114,19 @@ public final class LayoutCache {
         return FormattingEngine.of(box).layout(box, space, prior, s);
     }
 
-    /** 内在サイズ（1 層メモ）。 */
-    MinMaxSizes minMax(BoxNode box, LayoutSession s) {
-        MinMaxSizes m = minMax.get(box);
+    /** 内在サイズ（1 層メモ）。{@code ctx} は箱に効く欄だけに粗くして鍵にする（{@link MinMaxContext#forBox}）。 */
+    MinMaxSizes minMax(BoxNode box, MinMaxContext ctx, LayoutSession s) {
+        MinMaxContext key = ctx.forBox(box);
+        MinMaxEntry e = minMax.get(box);
+        MinMaxSizes m = e != null ? e.find(key) : null;
         if (m != null) {
             stats.minMaxHits++;
             return m;
         }
         stats.minMaxComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[1]++;
-        m = FormattingEngine.of(box).computeMinMaxSizes(box, MinMaxContext.NONE, s);
-        minMax.put(box, m);
+        m = FormattingEngine.of(box).computeMinMaxSizes(box, key, s);
+        minMax.put(box, e == null ? new MinMaxEntry(key, m, null) : e.push(key, m));
         return m;
     }
 

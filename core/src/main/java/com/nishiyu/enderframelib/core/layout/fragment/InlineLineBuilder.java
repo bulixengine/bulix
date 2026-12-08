@@ -463,13 +463,11 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void atom(BoxNode n, WhiteSpace ws) {
         Style cs = n.style;
         BoxGeometry g = new BoxGeometry(cs, availW, s);
-        float w = g.specifiedWidth(n, availW, availW - g.mL - g.mR, s);
-        if (Float.isNaN(w) && ReplacedFlow.fillsWidth(n)) w = ReplacedFlow.fill(n, availW - g.mL - g.mR);
-        if (Float.isNaN(w)) {
-            MinMaxSizes mm = s.cache().minMax(n, s);
-            w = Math.min(Math.max(mm.min, availW - g.mL - g.mR), mm.max);
-        }
-        w = LayoutUnit.snap(g.clampWidth(cs, Math.max(0, w), availW, s));
+        float avail = availW - g.mL - g.mR;
+        // 幅が auto の 3D の場面は使える幅いっぱい、それ以外は縮小して合わせる
+        float w = ReplacedFlow.fillsWidth(n) && Float.isNaN(g.specifiedWidth(n, availW, avail, MinMaxContext.of(pctH), s))
+                ? LayoutUnit.snap(g.clampWidth(cs, Math.max(0, ReplacedFlow.fill(n, avail)), availW, s))
+                : BoxSizing.fitContentWidth(n, g, availW, avail, MinMaxContext.of(pctH), s);
         ConstraintSpace space = s.space(availW, w, Float.NaN, pctH, ConstraintSpace.FORMATTING_ROOT);
         LayoutFragment f = s.cache().layout(n, space, priorAtom(n), s);
         float outerW = g.mL + f.width + g.mR;

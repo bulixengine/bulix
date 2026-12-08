@@ -2,13 +2,14 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.diag.PipelineStage;
 import com.nishiyu.enderframelib.core.diag.StageProfiler;
+import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.box.BoxTreeCompiler;
 import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.css.model.ContainerType;
 import com.nishiyu.enderframelib.core.dom.node.ChangeLedger;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.NodeType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +84,7 @@ public final class FragmentPipeline {
     /** 問い合わせコンテナの内容ボックスの寸法を記録し、前と違った容器を {@code changed} に足す。 */
     private void measure(LayoutFragment f, List<HtmlNode> changed) {
         BoxNode b = f.box;
-        if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.node.nodeType == NodeType.ELEMENT) {
+        if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.kind != BoxKind.TEXT && b.role != BoxRole.DOCUMENT) { // 要素の箱だけ
             ContainerType t = b.computed.containerType();
             if (t != ContainerType.NORMAL) {
                 BoxGeometry g = new BoxGeometry(b.style, f.space.availableWidth, layout.session());

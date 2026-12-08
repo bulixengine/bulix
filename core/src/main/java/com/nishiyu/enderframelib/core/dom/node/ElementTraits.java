@@ -156,6 +156,16 @@ public final class ElementTraits {
         return "legend".equalsIgnoreCase(tag);
     }
 
+    /** {@code br}（強制改行）か。 */
+    public static boolean isLineBreak(String tag) {
+        return "br".equalsIgnoreCase(tag);
+    }
+
+    /** {@code wbr}（折り返しの機会だけを作る要素）か。 */
+    public static boolean isWordBreakOpportunity(String tag) {
+        return "wbr".equalsIgnoreCase(tag);
+    }
+
     public static boolean isOrderedList(String tag) {
         return "ol".equalsIgnoreCase(tag);
     }

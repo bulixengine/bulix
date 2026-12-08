@@ -147,23 +147,18 @@ final class OutOfFlow {
             BoxGeometry g = new BoxGeometry(st, cbW, s);
             float l = inset(st, st.box.left, cbW, s), r = inset(st, st.box.right, cbW, s);
             float t = inset(st, st.box.top, cbH, s), b = inset(st, st.box.bottom, cbH, s);
-            float w = g.specifiedWidth(box, cbW, cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR, s);
-            boolean widthFromInsets = Float.isNaN(w) && !Float.isNaN(l) && !Float.isNaN(r);
-            if (Float.isNaN(w)) {
-                if (widthFromInsets) {
-                    w = cbW - l - r - g.mL - g.mR;
-                } else { // 縮小して合わせる: min(max(min-content, 使える幅), max-content)
-                    MinMaxSizes mm = s.cache().minMax(box, s);
-                    float avail = cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
-                    w = Math.min(Math.max(mm.min, avail), mm.max);
-                }
-            }
-            w = LayoutUnit.snap(g.clampWidth(st, Math.max(0, w), cbW, s));
             float fixedH = g.specifiedHeight(st, cbH, s);
             // 高さが auto なら上下のオフセットの間いっぱい。内在サイズの語（fit-content など）は内容の高さ（上下の auto の余白で中央へ寄せる）
             boolean heightFromInsets = Float.isNaN(fixedH) && !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(st.box.height);
             if (heightFromInsets) fixedH = Math.max(0, cbH - t - b - g.mT - g.mB);
             if (!Float.isNaN(fixedH)) fixedH = LayoutUnit.snap(g.clampHeight(st, fixedH, cbH, s));
+            // 内在サイズの文脈: 包含ブロックの高さと、決まった高さ（縦書きの根はそれを行の長さにする。整形に渡す制約と同じ）
+            MinMaxContext ctx = MinMaxContext.of(cbH, fixedH);
+            float avail = cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
+            boolean widthFromInsets = !Float.isNaN(l) && !Float.isNaN(r) && Float.isNaN(g.specifiedWidth(box, cbW, avail, ctx, s));
+            // 幅が auto で左右のオフセットが決まっていれば間いっぱい、それ以外は縮小して合わせる（CSS 2.2 §10.3.7）
+            float w = widthFromInsets ? LayoutUnit.snap(g.clampWidth(st, Math.max(0, avail), cbW, s))
+                    : BoxSizing.fitContentWidth(box, g, cbW, avail, ctx, s);
             ConstraintSpace space = s.space(cbW, w, fixedH, cbH, ConstraintSpace.FORMATTING_ROOT);
             LayoutFragment f = s.cache().layout(box, space, priorOf(prior, box), s);
             float ml = g.mL, mt = g.mT;

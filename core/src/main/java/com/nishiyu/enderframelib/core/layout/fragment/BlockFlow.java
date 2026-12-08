@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.box.BoxChildren;
 import com.nishiyu.enderframelib.core.box.BoxChunk;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -39,22 +40,8 @@ final class BlockFlow implements FormattingEngine {
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, cbw, space, s); // 枠線を重ねる表のセルは表が決めた枠線（space.borders）
         boolean text = node.kind == BoxKind.TEXT;
-        float w, ml = g.mL;
-        if (!Float.isNaN(space.fixedWidth)) {
-            w = space.fixedWidth;
-        } else {
-            float spec = g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, s);
-            if (Float.isNaN(spec) && !text) { // aspect-ratio: 確定した高さから幅を決める
-                float hd = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, space.percentHeightBase, s);
-                if (!Float.isNaN(hd)) spec = g.ratioWidth(st, g.clampHeight(st, hd, space.percentHeightBase, s), cbw, s);
-            }
-            w = g.clampWidth(st, Float.isNaN(spec) ? Math.max(0, cbw - g.mL - g.mR) : spec, cbw, s);
-            if (g.autoML && g.autoMR) ml = Math.max(0, (cbw - w) / 2f);
-            else if (g.autoML) ml = Math.max(0, cbw - w - g.mR);
-            else if (!g.autoMR && space.containerRtl()) ml = Math.max(g.mL, cbw - w - g.mR); // 決まりすぎ: rtl では左の余白を捨てる（§10.3.3）
-        }
-        w = LayoutUnit.snap(w);
-        ml = LayoutUnit.snap(ml);
+        BoxSizing.Inline iw = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
+        float w = iw.width(), ml = iw.marginLeft();
         float cw = Math.max(0, w - g.hdec());
         // 段組の容器は中身を列の幅で組み、後で列に分ける（Multicol。M3c）
         Multicol.Columns mc = text || !Multicol.is(st) ? null : Multicol.columns(st, cw, s);
@@ -65,20 +52,15 @@ final class BlockFlow implements FormattingEngine {
         FieldsetLegend.Placed lp = legend == null ? null : FieldsetLegend.place(legend, g, cw, prior, s);
         float spill = lp == null ? 0 : lp.spill();
         // 文書の根とルート要素（html）は独立した整形コンテキスト: 子と余白を相殺しない
-        boolean root = space.formattingRoot() || node.node.parent() == null || node.node.parent().parent() == null
-                || BoxGeometry.establishesBfc(st);
-        float fixedH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
-                : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
-        boolean heightAuto = Float.isNaN(fixedH);
+        boolean docRoot = node.role == BoxRole.DOCUMENT;
+        boolean root = space.formattingRoot() || docRoot || node.role == BoxRole.ROOT || BoxGeometry.establishesBfc(st);
         // aspect-ratio: 高さが auto なら幅から決めた高さ（中身がそれより高ければ伸びる。自動の最小サイズ）。比で決めた高さは確定
-        float ratio = text ? Float.NaN : BoxGeometry.aspectRatio(st);
-        float ratioH = heightAuto && ratio > 0 ? g.heightFromWidth(st, ratio, w) : Float.NaN;
+        BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s);
+        boolean heightAuto = bs.auto();
         boolean collapseTop = !root && g.pT == 0 && g.bT == 0;
         boolean collapseBottom = !root && g.pB == 0 && g.bB == 0 && heightAuto;
         // 文書の根の子（html）の % の高さの基準は初期包含ブロック（ビューポート）の高さ（CSS 2 §10.5）
-        float childPct = node.node.parent() == null ? space.percentHeightBase
-                : !Float.isNaN(ratioH) ? Math.max(0, ratioH - g.vdec() - spill)
-                : heightAuto ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill);
+        float childPct = docRoot ? space.percentHeightBase : bs.contentHeight(g, spill);
         // 同じ BFC の外の float（親が渡す。独立した整形コンテキストの根は受け取らない）を内容ボックス基準へ
         Floats.Space inherited = root || text || space.exclusions.isEmpty() ? Floats.Space.EMPTY
                 : space.exclusions.translate(-(ml + g.bL + g.pL), -(g.bT + g.pT + spill));
@@ -128,17 +110,14 @@ final class BlockFlow implements FormattingEngine {
         }
         float[] rules = null;
         if (mc != null) {
-            Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, fixedH - g.vdec() - spill),
+            Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
                     cw, dir, insetL, insetT, prior, s);
             lines = r.lines();
             flow = r.flow();
             a.contentH = r.height();
             rules = r.rules();
         }
-        float h = heightAuto ? a.contentH + g.vdec() + spill : fixedH;
-        if (!Float.isNaN(ratioH)) h = Math.max(h, ratioH);
-        if (Float.isNaN(space.fixedHeight) && !space.contentBlockSize()) h = g.clampHeight(st, h, space.percentHeightBase, s);
-        h = LayoutUnit.snap(h);
+        float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
 
         float tp = Math.max(0, g.mT), tn = Math.min(0, g.mT), bp = Math.max(0, g.mB), bn = Math.min(0, g.mB);
         if (collapseTop) { tp = Math.max(tp, a.leadPos); tn = Math.min(tn, a.leadNeg); }
@@ -147,7 +126,6 @@ final class BlockFlow implements FormattingEngine {
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
-            boolean docRoot = node.node.parent() == null;
             // 包含ブロック: パディングの箱で流れの外の子孫を置く（文書の根は初期包含ブロックで fixed も置く。位置指定の箱は absolute だけ）
             OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.split(pend, st);
             if (!sp.here().isEmpty()) {
@@ -466,10 +444,11 @@ final class BlockFlow implements FormattingEngine {
     public MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession s) {
         Style st = node.style;
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
+        MinMaxContext kidCtx = ctx.forChildren(node, g, s);
         float min = 0, max = 0;
         BoxChildren kids = node.flow;
         if (node.kind == BoxKind.TEXT || !kids.hasBlock()) {
-            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), s);
+            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), kidCtx, s);
             min = m.min;
             max = m.max;
         } else {
@@ -478,18 +457,17 @@ final class BlockFlow implements FormattingEngine {
                 if (child.kind == BoxKind.NONE || OutOfFlow.is(child)) continue;
                 if (!child.kind.blockLevel()) { run.add(child); continue; }
                 if (!run.isEmpty()) {
-                    MinMaxSizes m = InlineFlow.minMax(run, s);
+                    MinMaxSizes m = InlineFlow.minMax(run, kidCtx, s);
                     min = Math.max(min, m.min);
                     max = Math.max(max, m.max);
                     run.clear();
                 }
-                MinMaxSizes m = new BoxGeometry(child.style, Float.NaN, s).contribution(child.style, s.cache().minMax(child, s), s);
-                float margins = fixedMargin(child.style, child.style.box.marginLeft, s) + fixedMargin(child.style, child.style.box.marginRight, s);
-                min = Math.max(min, m.min + margins);
-                max = Math.max(max, m.max + margins);
+                MinMaxSizes m = BoxSizing.outerContribution(child, kidCtx, s);
+                min = Math.max(min, m.min);
+                max = Math.max(max, m.max);
             }
             if (!run.isEmpty()) {
-                MinMaxSizes m = InlineFlow.minMax(run, s);
+                MinMaxSizes m = InlineFlow.minMax(run, kidCtx, s);
                 min = Math.max(min, m.min);
                 max = Math.max(max, m.max);
             }
@@ -500,10 +478,5 @@ final class BlockFlow implements FormattingEngine {
             max = m.max;
         }
         return new MinMaxSizes(LayoutUnit.snap(min + g.hdec()), LayoutUnit.snap(max + g.hdec()));
-    }
-
-    /** 内在サイズへ足す余白（% と auto は 0）。 */
-    static float fixedMargin(Style st, long v, LayoutSession s) {
-        return CssLength.hasPercent(v, st.box.exprs) ? 0 : BoxGeometry.len(st, v, Float.NaN, s);
     }
 }

@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
@@ -103,9 +104,9 @@ public final class InlineFlow {
         return true;
     }
 
-    /** {@code kids} の内在サイズ（内容ボックスの幅）。 */
-    static MinMaxSizes minMax(List<BoxNode> kids, LayoutSession s) {
-        InlineMeasure m = new InlineMeasure(s);
+    /** {@code kids} の内在サイズ（内容ボックスの幅）。{@code ctx} は原子（インラインブロックほか）の内容の内在サイズの文脈。 */
+    static MinMaxSizes minMax(List<BoxNode> kids, MinMaxContext ctx, LayoutSession s) {
+        InlineMeasure m = new InlineMeasure(ctx, s);
         for (BoxNode k : kids) m.add(k);
         return m.result();
     }
@@ -170,9 +171,7 @@ public final class InlineFlow {
 
     /** fieldset の legend は枠線の上に描く見出しで、fieldset のベースラインにならない（HTML §15.3.13）。 */
     private static boolean renderedLegend(LayoutFragment parent, LayoutFragment child) {
-        return parent.box != null && child.box != null
-                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isFieldset(parent.box.node.tag)
-                && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isLegend(child.box.node.tag);
+        return parent.box != null && child.box != null && parent.box.role == BoxRole.FIELDSET && child.box.role == BoxRole.LEGEND;
     }
 
     /** {@code from} より後ろで最初の折り返し候補の位置（無ければ {@code to}）。 */
@@ -196,12 +195,12 @@ public final class InlineFlow {
     }
 
     static boolean isBreak(BoxNode n) {
-        return n.kind != BoxKind.TEXT && "br".equalsIgnoreCase(n.node.tag);
+        return n.role == BoxRole.BR;
     }
 
     /** {@code <wbr>}（折り返しの機会だけを作る要素）か。 */
     static boolean isWordBreakOpportunity(BoxNode n) {
-        return n.kind != BoxKind.TEXT && "wbr".equalsIgnoreCase(n.node.tag);
+        return n.role == BoxRole.WBR;
     }
 
     /** インライン要素の左右の縁（{@code [始端, 終端]}）。 */

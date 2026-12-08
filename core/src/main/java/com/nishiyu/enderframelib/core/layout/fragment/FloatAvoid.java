@@ -50,7 +50,7 @@ final class FloatAvoid {
         float cw = sp.availableWidth;
         BoxGeometry cg = new BoxGeometry(child.style, cw, s);
         float predicted = b.peekY(Math.max(0, cg.mT), Math.min(0, cg.mT)), y = predicted;
-        boolean autoW = child.replaced() == null && Float.isNaN(cg.specifiedWidth(child, cw, cw - cg.mL - cg.mR, s));
+        boolean autoW = child.replaced() == null && Float.isNaN(cg.specifiedWidth(child, cw, cw - cg.mL - cg.mR, MinMaxContext.of(sp.percentHeightBase), s));
         LayoutFragment f = s.cache().layout(child, sp, prev, s);
         float x = 0, used = cw;
         for (int guard = 0; guard < 64; guard++) {

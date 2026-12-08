@@ -105,7 +105,8 @@ final class FlexLines {
         Style cst = it.box.style;
         BoxGeometry ig = it.g;
         float avail = Math.max(0, cw - ig.mL - ig.mR);
-        float specW = ig.specifiedWidth(it.box, cw, avail, s);
+        MinMaxContext ctx = itemContext(it);
+        float specW = ig.specifiedWidth(it.box, cw, avail, ctx, s);
         long fb = cst.flexGrid.flexBasis;
         MinMaxSizes mm = null;
         if (basisDefinite(cst, fb, cw)) {
@@ -116,14 +117,14 @@ final class FlexLines {
         } else if (CssLength.isAutoOrUndeclared(fb) && !Float.isNaN(ratioBase(it))) { // aspect-ratio と確定した交差軸の大きさ（§9.2 3B）
             it.base = ratioBase(it);
         } else {
-            mm = cache.minMax(it.box, s); // 内容基準の基準の大きさ（仮のレイアウトをしない）
+            mm = cache.minMax(it.box, ctx, s); // 内容基準の基準の大きさ（仮のレイアウトをしない）
             it.base = intrinsicBasis(fb, cst, mm, avail);
         }
         it.maxMain = BoxGeometry.definite(cst, cst.box.maxWidth, cw) ? ig.clampWidth(cst, Float.MAX_VALUE, cw, s) : Float.MAX_VALUE;
         if (BoxGeometry.definite(cst, cst.box.minWidth, cw)) {
             it.minMain = ig.clampWidth(cst, 0, cw, s);
         } else if (overflowVisible(cst)) { // 自動の最小サイズ: min-content（指定の幅・最大の幅があればそれ以下。§4.5）
-            if (mm == null) mm = cache.minMax(it.box, s);
+            if (mm == null) mm = cache.minMax(it.box, ctx, s);
             float m = Float.isNaN(specW) ? mm.min : Math.min(mm.min, specW);
             it.minMain = Math.max(ig.hdec(), Math.min(m, it.maxMain));
         } else {
@@ -150,7 +151,7 @@ final class FlexLines {
     /** 内容基準の基準の大きさ: {@code min-content} / {@code fit-content} の語ならその内在サイズ、他は max-content。 */
     private static float intrinsicBasis(long fb, Style cst, MinMaxSizes mm, float avail) {
         if (CssLength.isKeyword(fb, CssLength.KW_MIN_CONTENT)) return mm.min;
-        if (CssLength.isKeyword(fb, CssLength.KW_FIT_CONTENT)) return Math.min(mm.max, Math.max(mm.min, avail));
+        if (CssLength.isKeyword(fb, CssLength.KW_FIT_CONTENT)) return BoxSizing.shrinkToFit(mm, avail);
         if (!CssLength.isDeclared(fb) || CssLength.isAuto(fb)) { // auto で幅も内在サイズの語
             long w = cst.box.width;
             if (CssLength.isKeyword(w, CssLength.KW_MIN_CONTENT)) return mm.min;
@@ -162,16 +163,10 @@ final class FlexLines {
         Style cst = it.box.style;
         BoxGeometry ig = it.g;
         float avail = Math.max(0, cw - ig.mL - ig.mR);
-        float specW = ig.specifiedWidth(it.box, cw, avail, s);
-        if (!Float.isNaN(specW)) {
-            it.crossW = ig.clampWidth(cst, specW, cw, s);
-        } else if (it.align == Alignment.STRETCH && !it.autoCross() && !wrap) { // 1 行なら行の大きさ＝容器の幅まで先に伸ばす
-            it.crossW = ig.clampWidth(cst, avail, cw, s);
-        } else { // 縮小して合わせる（折り返す column の stretch は行の大きさが決まってから伸ばす）
-            MinMaxSizes mm = cache.minMax(it.box, s);
-            it.crossW = ig.clampWidth(cst, Math.min(mm.max, Math.max(mm.min, avail)), cw, s);
-        }
-        it.crossW = LayoutUnit.snap(it.crossW);
+        float specW = ig.specifiedWidth(it.box, cw, avail, itemContext(it), s);
+        // 1 行なら行の大きさ＝容器の幅まで先に伸ばし、それ以外は縮小して合わせる（折り返す column の stretch は行の大きさが決まってから伸ばす）
+        it.crossW = !Float.isNaN(specW) ? LayoutUnit.snap(ig.clampWidth(cst, specW, cw, s))
+                : BoxSizing.itemWidth(it.box, ig, cw, avail, it.align == Alignment.STRETCH && !it.autoCross() && !wrap, itemPct(it), s);
         // pass 1: 幅を確定し、高さは自分の height を掛けない内容から（内容基準の基準の大きさ・自動の最小サイズ）
         it.frag = cache.layout(it.box, itemSpace(it, it.crossW, Float.NaN, ConstraintSpace.CONTENT_BLOCK_SIZE), it.slots, s);
         float content = it.frag.height;
@@ -465,8 +460,17 @@ final class FlexLines {
     // ---- 共通 ----
 
     private ConstraintSpace itemSpace(FlexItem it, float fixedW, float fixedH, int extra) {
-        float pct = BoxGeometry.usesPercentHeight(it.box) ? ch : Float.NaN;
-        return s.space(cw, fixedW, fixedH, pct, ConstraintSpace.FORMATTING_ROOT | extra);
+        return s.space(cw, fixedW, fixedH, itemPct(it), ConstraintSpace.FORMATTING_ROOT | extra);
+    }
+
+    /** 項目に渡す % の高さの基準（% の高さを使う項目だけ容器の確定した内容の高さ。キーの粗粒化）。 */
+    private float itemPct(FlexItem it) {
+        return BoxGeometry.usesPercentHeight(it.box) ? ch : Float.NaN;
+    }
+
+    /** 項目の内容の内在サイズの文脈（レイアウトが項目に渡す % の高さの基準と同じ使えるブロック寸法。M8-1）。 */
+    private MinMaxContext itemContext(FlexItem it) {
+        return MinMaxContext.of(itemPct(it));
     }
 
     static float clamp(float v, float lo, float hi) {

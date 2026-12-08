@@ -33,11 +33,15 @@ final class TableFlow implements FormattingEngine {
         final TableStructure t;
         final boolean collapse;
         final float hs, vs;
-        final float bT, bR, bB, bL, pT, pR, pB, pL;
+        /**
+         * 表の外枠の縁（枠線を重ねる表は表が重ねて決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2）。幅・高さは他の箱と同じ式
+         * （{@link BoxGeometry#specifiedWidth}・{@link BoxGeometry#clampWidth} ほか。M8-1）をこの縁で解く。
+         */
+        final BoxGeometry edges;
         /** 行ごとのベースラインより上の最大（ベースラインに揃えたセル。{@link #rowHeights} が置く）。 */
         float[] above;
 
-        Work(BoxNode node, BoxGeometry g, LayoutSession s) {
+        Work(BoxNode node, float cbw, LayoutSession s) {
             Style st = node.style;
             t = TableStructure.of(node);
             collapse = st.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
@@ -45,20 +49,12 @@ final class TableFlow implements FormattingEngine {
             float[] spacing = collapse ? new float[2] : borderSpacing(st, s);
             hs = spacing[0];
             vs = spacing[1];
-            // 枠線を重ねる表は padding を持たない（CSS 2.2 §17.6.2）
-            bT = e != null ? e.top() : g.bT;
-            bR = e != null ? e.right() : g.bR;
-            bB = e != null ? e.bottom() : g.bB;
-            bL = e != null ? e.left() : g.bL;
-            pT = collapse ? 0 : g.pT;
-            pR = collapse ? 0 : g.pR;
-            pB = collapse ? 0 : g.pB;
-            pL = collapse ? 0 : g.pL;
+            edges = new BoxGeometry(st, cbw, e, collapse, s); // 枠線を重ねる表は padding を持たない（CSS 2.2 §17.6.2）
         }
 
-        float hdec() { return bL + bR + pL + pR; }
+        float hdec() { return edges.hdec(); }
 
-        float vdec() { return bT + bB + pT + pB; }
+        float vdec() { return edges.vdec(); }
 
         float spacingW() { return t.columnCount > 0 ? hs * (t.columnCount + 1) : 0; }
     }
@@ -68,7 +64,7 @@ final class TableFlow implements FormattingEngine {
         Style st = node.style;
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, cbw, s);
-        Work w = new Work(node, g, s);
+        Work w = new Work(node, cbw, s);
         TableStructure t = w.t;
         int n = t.columnCount;
         float spacingW = w.spacingW(), hdec = w.hdec();
@@ -79,18 +75,18 @@ final class TableFlow implements FormattingEngine {
         float minContentW = TableColumns.sum(min) + spacingW + hdec;
 
         // 表の幅（border-box）: 親が決めた幅・指定の幅（min/max で挟む）・内容に合わせた幅（使える幅まで）。列の最小幅の和を下回らない
-        float given = space.fixedWidth, spec = specifiedWidth(node, w, cbw, s);
+        float given = space.fixedWidth, spec = w.edges.specifiedWidth(node, cbw, cbw - g.mL - g.mR, MinMaxContext.of(space.percentHeightBase), s);
         boolean definite = !Float.isNaN(given) || !Float.isNaN(spec);
         boolean fixedLayout = !Float.isNaN(spec) && st.table.tableLayout == CssKeywords.TableLayout.FIXED;
         float W;
         if (!Float.isNaN(given)) {
             W = given;
         } else if (!Float.isNaN(spec)) {
-            W = clampWidth(st, spec, cbw, hdec, s);
+            W = w.edges.clampWidth(st, spec, cbw, s);
         } else {
             float avail = Float.isFinite(cbw) ? Math.max(0, cbw - g.mL - g.mR) : Float.POSITIVE_INFINITY;
             float wanted = Math.max(TableColumns.sum(max), TableColumns.percentRequiredWidth(percent, max)) + spacingW + hdec;
-            W = clampWidth(st, Math.min(wanted, avail), cbw, hdec, s);
+            W = w.edges.clampWidth(st, Math.min(wanted, avail), cbw, s);
         }
         if (!fixedLayout) W = Math.max(W, minContentW);
         float target = Math.max(0, W - hdec - spacingW);
@@ -99,11 +95,7 @@ final class TableFlow implements FormattingEngine {
         for (int c = 0; c < n; c++) if (t.collapsedColumns[c]) widths[c] = 0;
         float contentW = LayoutUnit.snap(Math.max(TableColumns.sum(widths) + spacingW, W - hdec));
         W = LayoutUnit.snap(contentW + hdec);
-        float ml = g.mL;
-        if (Float.isNaN(given)) {
-            if (g.autoML && g.autoMR) ml = Math.max(0, (cbw - W) / 2f);
-            else if (g.autoML) ml = Math.max(0, cbw - W - g.mR);
-        }
+        float ml = Float.isNaN(given) ? BoxSizing.marginLeft(g, cbw, W, space.containerRtl()) : g.mL;
         float[] colX = new float[n + 1];
         float x = w.hs;
         for (int c = 0; c < n; c++) {
@@ -143,10 +135,10 @@ final class TableFlow implements FormattingEngine {
         float h = captionTop + gridH + captionBottom + w.vdec();
         // CONTENT_BLOCK_SIZE（column flex の内容基準の大きさ・自動の最小サイズ）は自分の height を掛けずに内容で測る
         float specH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
-                : space.contentBlockSize() ? Float.NaN : specifiedHeight(st, w, space.percentHeightBase, s);
+                : space.contentBlockSize() ? Float.NaN : w.edges.specifiedHeight(st, space.percentHeightBase, s);
         // 表の高さの指定は行の部分（表の格子の箱）の下限で、キャプションはその外に足す。内容より低くはならない（CSS 2.2 §17.4・§17.5.3）
         if (!Float.isNaN(specH)) h = Math.max(h, specH + (Float.isNaN(space.fixedHeight) ? captionTop + captionBottom : 0));
-        if (!space.contentBlockSize()) h = Math.max(h, minHeight(st, w, space.percentHeightBase, s));
+        if (!space.contentBlockSize()) h = Math.max(h, w.edges.clampHeight(st, 0, space.percentHeightBase, s)); // min-height だけが効く
         h = LayoutUnit.snap(h);
         float extra = h - w.vdec() - captionTop - captionBottom - gridH;
         if (extra > 0 && visible > 0) { // 余った高さは行へ高さの比で配る（全て 0 なら等分。CSS Tables 3 §3.10.3）
@@ -169,7 +161,7 @@ final class TableFlow implements FormattingEngine {
                                            float captionTop, float gridH, LayoutFragment prior, LayoutSession s) {
         TableStructure t = w.t;
         int rows = t.rows.size();
-        float insetL = w.bL + w.pL, insetT = w.bT + w.pT;
+        float insetL = w.edges.bL + w.edges.pL, insetT = w.edges.bT + w.edges.pT;
         float rowW = Math.max(0, contentW - 2 * w.hs);
         List<OutOfFlow.Pending> pend = new ArrayList<>();
         // 行ごとのセル（縦揃えのずれを内容の原点に表した断片）
@@ -265,7 +257,7 @@ final class TableFlow implements FormattingEngine {
         if (!pend.isEmpty()) {
             OutOfFlow.Split sp = OutOfFlow.split(pend, node.style); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
-                oof = OutOfFlow.layout(sp.here(), w.bL, w.bT, Math.max(0, W - w.bL - w.bR), Math.max(0, h - w.bT - w.bB), prior,
+                oof = OutOfFlow.layout(sp.here(), w.edges.bL, w.edges.bT, Math.max(0, W - w.edges.bL - w.edges.bR), Math.max(0, h - w.edges.bT - w.edges.bB), prior,
                         Anchors.of(single(fc), null, insetL, insetT), s);
             }
             up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
@@ -308,7 +300,7 @@ final class TableFlow implements FormattingEngine {
         for (TableStructure.Cell c : w.t.cells) {
             Style cs = c.box.style;
             BoxGeometry g = new BoxGeometry(cs, Float.NaN, s);
-            MinMaxSizes mm = s.cache().minMax(c.box, s);
+            MinMaxSizes mm = s.cache().minMax(c.box, MinMaxContext.NONE, s);
             float delta = c.borders == null ? 0 : c.borders.left() + c.borders.right() - g.bL - g.bR;
             float min = mm.min + delta, max = mm.max + delta;
             float spec = cellSpecifiedOuter(c, s);
@@ -472,51 +464,10 @@ final class TableFlow implements FormattingEngine {
         return new float[]{Math.max(0, LayoutUnit.snap(h)), Math.max(0, LayoutUnit.snap(vert))};
     }
 
-    /** 表の {@code width}（border-box。表の縁で。内在サイズの語は表の内在サイズ）。auto なら NaN。 */
-    private static float specifiedWidth(BoxNode node, Work w, float cbw, LayoutSession s) {
-        Style st = node.style;
-        long v = st.box.width;
-        if (CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT) || CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT)
-                || CssLength.isKeyword(v, CssLength.KW_FIT_CONTENT)) {
-            MinMaxSizes mm = s.cache().minMax(node, s);
-            return CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT) ? mm.max : mm.min;
-        }
-        if (!BoxGeometry.definite(st, v, cbw)) return Float.NaN;
-        float raw = BoxGeometry.len(st, v, cbw, s);
-        return st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX ? Math.max(raw, w.hdec()) : raw + w.hdec();
-    }
-
-    /** {@code min-width} / {@code max-width} で幅を挟む（表の縁で）。 */
-    private static float clampWidth(Style st, float width, float cbw, float hdec, LayoutSession s) {
-        boolean bb = st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX;
-        if (BoxGeometry.definite(st, st.box.maxWidth, cbw)) {
-            float m = BoxGeometry.len(st, st.box.maxWidth, cbw, s);
-            width = Math.min(width, bb ? m : m + hdec);
-        }
-        if (BoxGeometry.definite(st, st.box.minWidth, cbw)) {
-            float m = BoxGeometry.len(st, st.box.minWidth, cbw, s);
-            width = Math.max(width, bb ? m : m + hdec);
-        }
-        return Math.max(width, hdec);
-    }
-
-    /** 表の {@code height}（border-box。表の縁で）。auto・基準の無い % なら NaN。 */
-    private static float specifiedHeight(Style st, Work w, float pct, LayoutSession s) {
-        if (!BoxGeometry.definite(st, st.box.height, pct)) return Float.NaN;
-        float raw = BoxGeometry.len(st, st.box.height, pct, s);
-        return st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX ? Math.max(raw, w.vdec()) : raw + w.vdec();
-    }
-
-    private static float minHeight(Style st, Work w, float pct, LayoutSession s) {
-        if (!BoxGeometry.definite(st, st.box.minHeight, pct)) return 0;
-        float raw = BoxGeometry.len(st, st.box.minHeight, pct, s);
-        return st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX ? raw : raw + w.vdec();
-    }
-
     /** 内在サイズ: 列の最小幅の和・最大幅の和（割合の列を収める幅）に列の間隔と縁を足す。キャプションの最小幅を下回らない。 */
     @Override
     public MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession s) {
-        Work w = new Work(node, new BoxGeometry(node.style, Float.NaN, s), s);
+        Work w = new Work(node, Float.NaN, s);
         int n = w.t.columnCount;
         cellContributions(w, s);
         float[] min = new float[n], max = new float[n], percent = TableColumns.percents(w.t, n);
@@ -525,10 +476,7 @@ final class TableFlow implements FormattingEngine {
         float lo = TableColumns.sum(min) + extra;
         float hi = Math.max(TableColumns.sum(max), TableColumns.percentRequiredWidth(percent, max)) + extra;
         for (BoxNode cap : w.t.captions) {
-            Style cs = cap.style;
-            MinMaxSizes c = new BoxGeometry(cs, Float.NaN, s).contribution(cs, s.cache().minMax(cap, s), s);
-            float margins = BlockFlow.fixedMargin(cs, cs.box.marginLeft, s) + BlockFlow.fixedMargin(cs, cs.box.marginRight, s);
-            lo = Math.max(lo, c.min + margins + w.hdec());
+            lo = Math.max(lo, BoxSizing.outerContribution(cap, MinMaxContext.NONE, s).min + w.hdec());
         }
         return new MinMaxSizes(LayoutUnit.snap(lo), LayoutUnit.snap(Math.max(lo, hi)));
     }
