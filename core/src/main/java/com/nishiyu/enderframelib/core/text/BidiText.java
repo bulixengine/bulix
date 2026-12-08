@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.text;
 
+import com.nishiyu.enderframelib.core.text.model.BidiFormat;
+
 import java.text.Bidi;
 
 /**
@@ -10,7 +12,7 @@ import java.text.Bidi;
  *
  * LIMITATION: 並べ替えるだけで、アラビア文字の字形の選択（語頭・語中・語末の連結形）は行わない
  * （書体の GSUB による整形が要る）。ヘブライ語のように連結しない文字は正しく並ぶ。
- * 1 つの文字列（1 つの断片）の中の並べ替えで、複数のインライン要素にまたがる行の並べ替えは持たない。
+ * 1 つの文字列（1 つの断片）の中の並べ替えで、複数のインライン要素にまたがる行の並べ替えは持たない（IFC 全体の Bidi は M8-6 の残り）。
  */
 public final class BidiText {
 
@@ -56,16 +58,22 @@ public final class BidiText {
     }
 
     /**
-     * 論理順の文字列を視覚順にする。
+     * 論理順の文字列を視覚順にする。双方向の書式文字（LRM・RLM・ALM・LRE/RLE/PDF/LRO/RLO・LRI/RLI/FSI/PDI）は
+     * 並べ替えの入力に使い、出力からは除く（描かず幅も持たない。CSS Text 3 §4.1.1、M8-6）。
+     *
+     * <p>{@link Bidi} は分離（isolate）を持たないので、LRI→LRE・RLI→RLE・FSI→最初の強い文字の向きの埋め込み・PDI→PDF へ
+     * 1 字ずつ写して並べる（周りの文字の向きへ影響しない分離の厳密さは持たない）。</p>
      *
      * @param baseRtl 段落の向き（{@code direction: rtl}）。{@code null} は最初の強い文字で決める（HTML の {@code dir=auto} 相当）
      */
     public static String toVisual(String text, Boolean baseRtl) {
-        if (!hasRtl(text)) return text;
+        boolean formatted = BidiFormat.has(text);
+        if (!formatted && !hasRtl(text)) return text;
+        String input = formatted ? embeddingsForIsolates(text) : text;
         int flags = baseRtl == null ? Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT
                 : baseRtl ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT;
-        Bidi bidi = new Bidi(text, flags);
-        if (bidi.isLeftToRight()) return text;
+        Bidi bidi = new Bidi(input, flags);
+        if (bidi.isLeftToRight()) return formatted ? BidiFormat.strip(text) : text;
 
         int runs = bidi.getRunCount();
         byte[] levels = new byte[runs];
@@ -82,17 +90,71 @@ public final class BidiText {
             int start = bidi.getRunStart(r);
             int limit = bidi.getRunLimit(r);
             if ((bidi.getRunLevel(r) & 1) == 0) {
-                out.append(text, start, limit);
+                for (int i = start; i < limit; i++) {
+                    char c = text.charAt(i);
+                    if (!BidiFormat.is(c)) out.append(c);
+                }
             } else {
                 // 右から左の連なりはコードポイント単位で逆順にし、対の括弧は向きを反転する
                 for (int i = limit; i > start; ) {
                     int cp = text.codePointBefore(i);
-                    out.appendCodePoint(mirror(cp));
                     i -= Character.charCount(cp);
+                    if (!BidiFormat.is(cp)) out.appendCodePoint(mirror(cp));
                 }
             }
         }
         return out.toString();
+    }
+
+    /**
+     * {@code unicode-bidi} の値で文字列を書式文字で包む（CSS Writing Modes 3 §2.2）。{@code embed} は LRE/RLE、{@code isolate} は
+     * LRI/RLI、{@code bidi-override} は LRO/RLO、{@code isolate-override} は両方、{@code plaintext} は FSI。向きは {@code direction}。
+     */
+    public static String wrap(String text, String unicodeBidi, boolean rtl) {
+        return switch (unicodeBidi) {
+            case "embed" -> (rtl ? "‫" : "‪") + text + "‬";
+            case "isolate" -> (rtl ? "⁧" : "⁦") + text + "⁩";
+            case "bidi-override" -> (rtl ? "‮" : "‭") + text + "‬";
+            case "isolate-override" -> (rtl ? "⁧‮" : "⁦‭") + text + "‬⁩";
+            case "plaintext" -> "⁨" + text + "⁩";
+            default -> text;
+        };
+    }
+
+    /** 分離の書式文字を、同じ長さの埋め込みの書式文字へ写す（{@link Bidi} が分離を知らないため）。 */
+    private static String embeddingsForIsolates(String text) {
+        StringBuilder sb = null;
+        for (int i = 0, n = text.length(); i < n; i++) {
+            char c = text.charAt(i);
+            char m = switch (c) {
+                case 0x2066 -> 0x202A;
+                case 0x2067 -> 0x202B;
+                case 0x2068 -> firstStrongIsRtl(text, i + 1) ? (char) 0x202B : (char) 0x202A;
+                case 0x2069 -> 0x202C;
+                default -> c;
+            };
+            if (m != c) {
+                if (sb == null) sb = new StringBuilder(text);
+                sb.setCharAt(i, m);
+            }
+        }
+        return sb == null ? text : sb.toString();
+    }
+
+    /** {@code from} 以降（対の PDI まで。入れ子の分離の中は飛ばす）の最初の強い文字が右から左か。 */
+    private static boolean firstStrongIsRtl(String text, int from) {
+        int depth = 0;
+        for (int i = from; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp == 0x2066 || cp == 0x2067 || cp == 0x2068) { depth++; continue; }
+            if (cp == 0x2069) { if (depth == 0) return false; depth--; continue; }
+            if (depth > 0) continue;
+            byte d = Character.getDirectionality(cp);
+            if (d == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false;
+            if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
+        }
+        return false;
     }
 
     private static int mirror(int cp) {

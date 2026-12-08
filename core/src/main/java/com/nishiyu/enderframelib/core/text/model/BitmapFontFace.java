@@ -81,6 +81,11 @@ public abstract class BitmapFontFace implements FontFace {
     @Override
     public float advance(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0;
+        // 双方向の書式文字は描かず幅も持たない（M8-6。OutlineFontFace と同じ）
+        if (BidiFormat.has(text)) {
+            text = BidiFormat.strip(text);
+            if (text.isEmpty()) return 0;
+        }
         float advance = cachedNaturalAdvance(text, style.bold()) * scaleFor(style);
         if (style.letterSpacingPx() != 0) advance += style.letterSpacingPx() * glyphCount(text);
         return advance;

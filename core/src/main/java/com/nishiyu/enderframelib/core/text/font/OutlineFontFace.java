@@ -286,8 +286,9 @@ public final class OutlineFontFace implements FontFace {
     }
 
     /** 送り幅を持たない文字（制御文字・ゼロ幅の書式文字）。Chrome も幅 0 で扱う。 */
-    static boolean isZeroWidth(int cp) {
-        return cp < 0x20 || (cp >= 0x7F && cp < 0xA0) || cp == 0x00AD
-                || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || cp == 0x2060 || cp == 0xFEFF;
+    public static boolean isZeroWidth(int cp) {
+        return cp < 0x20 || (cp >= 0x7F && cp < 0xA0) || cp == 0x00AD || cp == 0x061C
+                || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2060 && cp <= 0x2064)
+                || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
     }
 }

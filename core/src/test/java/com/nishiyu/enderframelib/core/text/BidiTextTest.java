@@ -93,4 +93,69 @@ public class BidiTextTest {
                     .mapToObj(Integer::toHexString).toList());
         }
     }
+
+    // ---- M8-6: 双方向の書式文字は並べ替えの入力で、出力からは除く ----
+
+    @Test
+    void formattingCharactersAreRemovedFromTheVisualOutput() {
+        assertEquals("ab", BidiText.toVisual("a‎b", null)); // LRM だけ（並べ替え不要でも除く）
+        assertEquals("ab", BidiText.toVisual("a‪b‬", null));
+        assertTrue(com.nishiyu.enderframelib.core.text.model.BidiFormat.has("a⁧b"));
+        assertFalse(com.nishiyu.enderframelib.core.text.model.BidiFormat.has("abc​")); // ZWSP は双方向の書式文字ではない
+        String latin = "plain";
+        assertSame(latin, BidiText.toVisual(latin, null));
+    }
+
+    @Test
+    void rtlOverrideReversesLatinText() {
+        // RLO abc PDF: 強い向きを持たない字でなくても、右から左の上書きで abc が逆順に並ぶ
+        assertEquals("cba", BidiText.toVisual("‮abc‬", null));
+    }
+
+    @Test
+    void ltrOverrideKeepsHebrewInLogicalOrder() {
+        assertEquals(SHALOM, BidiText.toVisual("‭" + SHALOM + "‬", true).replace("‭", ""));
+    }
+
+    @Test
+    void rtlIsolateReordersItsContentOnly() {
+        // a RLI בג PDI b: 分離の中だけが右から左で、前後の a と b は左から右のまま
+        String visual = BidiText.toVisual("a⁧בג⁩b", false);
+        assertEquals("aגבb", visual);
+    }
+
+    @Test
+    void firstStrongIsolatePicksTheContentDirection() {
+        assertEquals("xגבy", BidiText.toVisual("x⁨בג⁩y", false));
+        assertEquals("x" + "ab" + "y", BidiText.toVisual("x⁨ab⁩y", false));
+    }
+
+    @Test
+    void rlmMakesTrailingPunctuationBelongToTheRtlRun() {
+        // 基底が左から右でも、RLM は直前の中立文字を右から左の側へ置く
+        String logical = SHALOM + "!‏";
+        String visual = BidiText.toVisual(logical, false);
+        assertFalse(visual.contains("‏"));
+        assertTrue(visual.startsWith("!"), visual);
+    }
+
+    // ---- M8-6: CSS の unicode-bidi の値で包む ----
+
+    @Test
+    void bidiOverrideFollowsTheCssDirection() {
+        String logical = "> ab > " + SHALOM;
+        // direction: ltr + bidi-override: ヘブライ文字も論理順のまま左から右に並ぶ
+        assertEquals(logical, BidiText.toVisual(BidiText.wrap(logical, "bidi-override", false), true));
+        // direction: rtl + bidi-override: 全体が右から左（ラテン文字も逆順）
+        assertEquals("cba", BidiText.toVisual(BidiText.wrap("abc", "bidi-override", true), true));
+    }
+
+    @Test
+    void embedAndIsolateStartANestedLevel() {
+        assertEquals("a" + new StringBuilder(SHALOM).reverse() + "b",
+                BidiText.toVisual("a" + BidiText.wrap(SHALOM, "embed", true) + "b", false));
+        assertEquals("a" + new StringBuilder(SHALOM).reverse() + "b",
+                BidiText.toVisual("a" + BidiText.wrap(SHALOM, "isolate", true) + "b", false));
+        assertEquals("ab", BidiText.wrap("ab", "normal", false));
+    }
 }
