@@ -90,6 +90,25 @@ class BoundaryClosureTest {
         assertEquals(40, at(r, "p")[3], EPS);
     }
 
+    private static final String BASELINE = "<style>.b{display:inline-block;height:5px;width:50px;font-size:100px;%s}</style>"
+            + "<div><div id=e class=b></div><div id=a class=b>a</div></div>";
+
+    /**
+     * 切り抜くだけの inline-block（{@code contain: paint}・{@code overflow: clip}）は中の行のベースラインで並ぶ（WPT
+     * {@code contain-paint-baseline-001}。M8-5 ① で overflow の算出値へ移したとき、{@code contain: paint} の {@code clip} の読み替えで
+     * 余白の箱の下の端の合成に落ちた）。スクロールコンテナだけが合成する。
+     */
+    @Test
+    void clipOnlyInlineBlocksKeepTheirLineBaseline() {
+        for (String decl : new String[]{"contain:paint", "overflow:clip", ""}) {
+            LayoutFragment r = root(String.format(BASELINE, decl));
+            float empty = at(r, "e")[1], text = at(r, "a")[1];
+            org.junit.jupiter.api.Assertions.assertTrue(text < empty - 20, decl + ": 行のある箱は行のベースラインで並ぶ（" + text + " / " + empty + "）");
+        }
+        LayoutFragment r = root(String.format(BASELINE, "overflow:hidden"));
+        assertEquals(at(r, "e")[1], at(r, "a")[1], EPS, "スクロールコンテナは余白の箱の下の端で並ぶ");
+    }
+
     // ---- ③ 擬似要素の取り違え（増分と作り直しの一致）
 
     private static final String PSEUDO_FLEX = "<style>.f{display:flex;width:300px}.f::before{content:'';width:30px;height:10px;background:#ccc}"

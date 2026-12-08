@@ -337,10 +337,10 @@ final class PropertySpecs {
         keyword("container-type", "CssKeywords.ContainerType", "NORMAL");
         layout("container-name", "none", LIST).syntax("none | <custom-ident except none and or not>+");
         // anchor-name はアンカーの名前の一覧、position-anchor は使うアンカーの名前。再レイアウトを要する
-        layout("anchor-name", "none", LIST).syntax("none | <dashed-ident>#");
-        layout("position-anchor", "auto", STRING).syntax("auto | <dashed-ident>");
-        layout("position-area", "none", STRING).syntax("none | <position-area>");
-        layout("position-try-fallbacks", "none", LIST)
+        layout("anchor-name", "none", LIST).typed("AnchorNames").syntax("none | <dashed-ident>#");
+        layout("position-anchor", "auto", STRING).typed("PositionAnchor").syntax("auto | <dashed-ident>");
+        layout("position-area", "none", STRING).typed("PositionArea").syntax("none | <position-area>");
+        layout("position-try-fallbacks", "none", LIST).typed("PositionTryFallbacks")
                 .syntax("none | [ [ <dashed-ident> || <try-tactic> ] | <position-area> | position-area( <position-area> ) ]#");
         keyword("position-try-order", "PropertyKeywords.PositionTryOrder", "NORMAL")
                 .syntax("normal | most-width | most-height | most-block-size | most-inline-size");

@@ -483,11 +483,11 @@ final class InlineLineBuilder implements TextRun.Sink {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        boolean overflowVisible = cs.facts.overflowVisible();
-        // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（overflow が visible でない inline-block を含む）は余白の
-        // 箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（直交する原子も。CSS Inline 3 §4.1.3）
+        // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（スクロールコンテナの inline-block を含む）は余白の
+        // 箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（直交する原子も。CSS Inline 3 §4.1.3）。切り抜くだけの箱
+        // （overflow: clip・contain: paint）はベースラインを持ち続ける（CSS Overflow 3 §3・CSS Contain 2 §3.3）
         boolean central = InlineFlow.centralBaseline(currentParent(), s.writingMode());
-        float b = n.kind == BoxKind.INLINE_BLOCK && !overflowVisible || central && OrthogonalFlow.isOuter(f) ? Float.NaN
+        float b = n.kind == BoxKind.INLINE_BLOCK && cs.facts.scrollContainer || central && OrthogonalFlow.isOuter(f) ? Float.NaN
                 : InlineFlow.baselineOf(f, n.kind == BoxKind.INLINE_FLEX || n.kind == BoxKind.INLINE_GRID);
         float outerH = g.mT + f.height + g.mB, a = Float.isNaN(b) ? (central ? outerH / 2 : outerH) : g.mT + b;
         alignItem(cs, currentParent(), outerH, a);

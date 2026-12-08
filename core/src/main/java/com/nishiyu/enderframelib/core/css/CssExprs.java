@@ -12,9 +12,19 @@ public final class CssExprs {
     public static final CssExprs EMPTY = new CssExprs(new LengthResolver.CompiledLength[0]);
 
     private final LengthResolver.CompiledLength[] exprs;
+    /** 式が {@code anchor()}・{@code anchor-size()} だけのときの値（同じ添字。無ければ null。表を作るときに 1 回だけ読む。M8-5 ④）。 */
+    private final AnchorFunction[] anchors;
 
     private CssExprs(LengthResolver.CompiledLength[] exprs) {
         this.exprs = exprs;
+        AnchorFunction[] a = null;
+        for (int i = 0; i < exprs.length; i++) {
+            AnchorFunction f = AnchorFunction.parse(exprs[i].raw());
+            if (f == null) continue;
+            if (a == null) a = new AnchorFunction[exprs.length];
+            a[i] = f;
+        }
+        this.anchors = a;
     }
 
     LengthResolver.CompiledLength get(int index) {
@@ -24,6 +34,12 @@ public final class CssExprs {
     /** {@code calc} 値（{@link CssLength#isCalc}）の式の原文。 */
     public String raw(long calc) {
         return exprs[com.nishiyu.enderframelib.core.kernel.style.PackedCssValue.payload(calc)].raw();
+    }
+
+    /** {@code calc} 値（{@link CssLength#isCalc}）が {@code anchor()}・{@code anchor-size()} だけなら、その値（それ以外・式でなければ null）。 */
+    public AnchorFunction anchor(long len) {
+        if (anchors == null || !CssLength.isCalc(len)) return null;
+        return anchors[com.nishiyu.enderframelib.core.kernel.style.PackedCssValue.payload(len)];
     }
 
     public int size() {

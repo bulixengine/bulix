@@ -1,31 +1,45 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
-import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
+import com.nishiyu.enderframelib.core.css.AnchorFunction;
+import com.nishiyu.enderframelib.core.css.CssLength;
+import com.nishiyu.enderframelib.core.css.PositionTryRule;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WritingModes;
+import com.nishiyu.enderframelib.core.css.model.PositionArea;
 
 /**
- * アンカー位置指定の入力を、包含ブロックの書字方向の論理の枠へ写す規則（M8-2b。CSS Anchor Positioning 1 と CSS Writing Modes 4 §6）。
- * 配置（{@link AnchorPlacement}）は包含ブロックの論理の座標（x は行の左から、y はブロックの始めから）で計算し、候補（{@link AnchorTry.Spec}）
- * の {@code left}・{@code right}・{@code top}・{@code bottom} は行の左・行の右・ブロックの始め・ブロックの終わり、幅と高さはインラインと
- * ブロックの寸法を持つ。物理の名前で書かれた値はここで写す。横書きでは何も変えない（論理の枠と物理の枠が同じ）。
+ * アンカー位置指定の入力を、包含ブロックの書字方向の論理の枠へ写す規則（M8-2b・M8-5 ④。CSS Anchor Positioning 1 と CSS Writing Modes 4 §6）。
+ * 配置（{@link AnchorPlacement}）は包含ブロックの論理の座標（x は行の左から、y はブロックの始めから）で計算し、候補（{@link AnchorSpec}）の
+ * 辺はこの枠の辺、寸法はインラインとブロックの寸法を持つ。型にした値（{@link AnchorFunction}・{@link PositionArea}・{@link PositionTryRule}）を
+ * 読むだけで、文字列は読まない（M8-5 ④。旧は {@code anchor()} の文字列を割合の文字列へ書き換えていた）。
  *
  * <ul>
- *   <li>物理の辺（inset・余白）: 論理の辺へ（{@link LogicalBox#physicalSide} の逆）。</li>
- *   <li>{@code anchor()} の物理の語（{@code left} など）: 論理の軸の始めからの割合（{@code 0%}・{@code 100%}）へ。反転（{@link AnchorTry} の
- *       {@code flip-*}）は割合を裏返すので、論理の軸のまま正しく効く。軸の合わない語はそのまま（仕様では無効）。</li>
- *   <li>{@code position-area} の物理の語: 論理の軸の {@code start}・{@code end} へ（縦書きでは物理の横の語がブロックの軸）。</li>
+ *   <li>{@code anchor()} の辺の語: 軸の始めからの割合へ。物理の語は包含ブロックの書字方向で、{@code start}・{@code end}・割合はインラインの
+ *       軸なら向き（rtl は行の右が始め）で、{@code self-*} は要素自身の向きで、{@code inside}・{@code outside} は inset の辺で決める。</li>
+ *   <li>{@code position-area} の語: 論理の枠の x・y の領域へ（縦書きでは物理の横の語がブロックの軸、rtl ではインラインの始めが行の右）。</li>
+ *   <li>{@code @position-try} の論理の辺・寸法: 要素の書字方向と向きで物理へ、物理から包含ブロックの論理の枠へ。</li>
  * </ul>
  */
 final class AnchorLogical {
+    private static final int TOP = LogicalBox.TOP, RIGHT = LogicalBox.RIGHT, BOTTOM = LogicalBox.BOTTOM, LEFT = LogicalBox.LEFT;
+
     private AnchorLogical() { }
+
+    /**
+     * 写しの文脈: 包含ブロックの書字方向 {@code wm} と向き {@code rtl}、要素自身の書字方向 {@code ownWm} と向き {@code ownRtl}。
+     */
+    record Frame(int wm, boolean rtl, int ownWm, boolean ownRtl) {
+        static Frame of(Style st, int wm, boolean rtl) {
+            return new Frame(wm, rtl, WritingModes.flowOf(st.inherited.writingMode), st.facts.rtl);
+        }
+    }
 
     /** inset か寸法のどれかが {@code anchor()}・{@code anchor-size()} か（向きに依らない「アンカーが関わるか」の問い）。 */
     static boolean anyAnchorFunction(Style st) {
-        BoxGeomStyle b = st.box;
-        return AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.left)) || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.right))
-                || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.top)) || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.bottom))
-                || AnchorTry.isAnchorSizeFn(AnchorTry.rawOrNull(st, b.width)) || AnchorTry.isAnchorSizeFn(AnchorTry.rawOrNull(st, b.height));
+        var b = st.box;
+        var x = b.exprs;
+        return x.anchor(b.left) != null || x.anchor(b.right) != null || x.anchor(b.top) != null || x.anchor(b.bottom) != null
+                || x.anchor(b.width) instanceof AnchorFunction.Size || x.anchor(b.height) instanceof AnchorFunction.Size;
     }
 
     /** 物理の辺 {@code physical}（{@link LogicalBox#TOP} など）が、書字方向 {@code wm} で指す論理の辺。 */
@@ -34,98 +48,152 @@ final class AnchorLogical {
         return physical;
     }
 
-    /** 物理の辺の名前（{@code left} など。辺でなければ -1）。 */
-    static int physicalSide(String name) {
-        return switch (name) {
-            case "top" -> LogicalBox.TOP;
-            case "right" -> LogicalBox.RIGHT;
-            case "bottom" -> LogicalBox.BOTTOM;
-            case "left" -> LogicalBox.LEFT;
-            default -> -1;
-        };
+    // ---- スタイルの値
+
+    /** スタイルの inset の長さ {@code len}（論理の辺 {@code side}）。 */
+    static AnchorSpec.Value inset(Style st, long len, int side, Frame f) {
+        if (CssLength.isAutoOrUndeclared(len)) return AnchorSpec.Keyword.AUTO;
+        AnchorFunction fn = st.box.exprs.anchor(len);
+        if (fn instanceof AnchorFunction.Edge e) return edge(e, side, f);
+        return new AnchorSpec.StyleLength(len);
     }
 
-    /**
-     * 論理の辺 {@code side} の inset の値 {@code raw} の {@code anchor()} の物理の語を、論理の軸の始めからの割合へ写す（縦書きの包含ブロック
-     * だけ。それ以外・{@code anchor()} でない値はそのまま）。
-     */
-    static String anchor(String raw, int side, int wm) {
-        if (!WritingModes.isVertical(wm) || !AnchorTry.isAnchorFn(raw)) return raw;
-        String[] ns = AnchorTry.nameAndArg(raw, 7);
-        if (ns == null || ns[1] == null) return raw;
-        boolean inline = side == LogicalBox.LEFT || side == LogicalBox.RIGHT;
-        String k = ns[1];
-        float pct;
-        if (k.equals("left") || k.equals("right")) { // 物理の横の軸＝ブロックの軸（vertical-rl は右がブロックの始め）
-            if (inline) return raw;
-            boolean fromRight = WritingModes.blockFromRight(wm);
-            pct = k.equals("left") == fromRight ? 100 : 0;
-        } else if (k.equals("top") || k.equals("bottom")) { // 物理の縦の軸＝インラインの軸（sideways-lr は下が行の左）
-            if (!inline) return raw;
-            boolean fromBottom = WritingModes.coordinates(wm) == WritingModes.SIDEWAYS_LR;
-            pct = k.equals("top") == fromBottom ? 100 : 0;
-        } else {
-            return raw;
+    /** スタイルの寸法の長さ（{@code width}・{@code height}。{@code horizontal} は論理の枠の x の寸法か）。 */
+    static AnchorSpec.Value size(Style st, long len, boolean horizontal, Frame f) {
+        if (!CssLength.isDeclared(len) || CssLength.isAuto(len)) return AnchorSpec.Keyword.AUTO;
+        if (CssLength.isIntrinsicSize(len, st.box.exprs)) return AnchorSpec.Keyword.INTRINSIC;
+        AnchorFunction fn = st.box.exprs.anchor(len);
+        if (fn instanceof AnchorFunction.Size s) return anchorSize(s, f);
+        return new AnchorSpec.StyleLength(len);
+    }
+
+    /** スタイルの最小・最大の寸法の長さ（効かない値は none）。 */
+    static AnchorSpec.Value limit(Style st, long len, boolean max) {
+        boolean ignored = !CssLength.isDeclared(len) || (max ? CssLength.isKeyword(len, CssLength.KW_NONE) : CssLength.isAuto(len))
+                || CssLength.isIntrinsicSize(len, st.box.exprs);
+        return ignored ? AnchorSpec.Keyword.NONE : new AnchorSpec.StyleLength(len);
+    }
+
+    // ---- @position-try の値
+
+    /** 規則の辺 {@code slot}（{@link PositionTryRule#TOP}〜{@link PositionTryRule#INLINE_START}）が指す論理の枠の辺。 */
+    static int ruleSide(int slot, Frame f) {
+        int phys = switch (slot) {
+            case PositionTryRule.BLOCK_START -> LogicalBox.physicalSide(f.ownWm, TOP);
+            case PositionTryRule.BLOCK_END -> LogicalBox.physicalSide(f.ownWm, BOTTOM);
+            case PositionTryRule.INLINE_START -> LogicalBox.physicalSide(f.ownWm, f.ownRtl ? RIGHT : LEFT);
+            case PositionTryRule.INLINE_END -> LogicalBox.physicalSide(f.ownWm, f.ownRtl ? LEFT : RIGHT);
+            default -> slot;
+        };
+        return logicalSide(f.wm, phys);
+    }
+
+    /** 規則の寸法の向き {@code slot}（{@link PositionTryRule#WIDTH}〜{@link PositionTryRule#BLOCK_SIZE}）が論理の枠の x の寸法か。 */
+    static boolean ruleHorizontal(int slot, Frame f) {
+        boolean physicalWidth = switch (slot) {
+            case PositionTryRule.INLINE_SIZE -> !WritingModes.isVertical(f.ownWm);
+            case PositionTryRule.BLOCK_SIZE -> WritingModes.isVertical(f.ownWm);
+            default -> slot == PositionTryRule.WIDTH;
+        };
+        return physicalWidth != WritingModes.isVertical(f.wm);
+    }
+
+    /** 規則の値 {@code v}（inset なら辺 {@code side}、寸法なら -1）。 */
+    static AnchorSpec.Value rule(PositionTryRule.Value v, int side, Frame f) {
+        if (v instanceof PositionTryRule.Length l) return new AnchorSpec.RuleLength(l.length());
+        if (v instanceof PositionTryRule.Anchor a) {
+            if (a.function() instanceof AnchorFunction.Edge e && side >= 0) return edge(e, side, f);
+            if (a.function() instanceof AnchorFunction.Size s && side < 0) return anchorSize(s, f);
+            return AnchorSpec.Keyword.AUTO;
         }
-        return "anchor(" + (ns[0] != null ? ns[0] + " " : "") + (int) pct + "%)";
+        if (v == PositionTryRule.Keyword.INTRINSIC) return AnchorSpec.Keyword.INTRINSIC;
+        return v == PositionTryRule.Keyword.NONE ? AnchorSpec.Keyword.NONE : AnchorSpec.Keyword.AUTO;
     }
 
-    /** 寸法の物理の名前（{@code width}・{@code min-height} など）を論理の枠の名前へ（縦書きなら幅と高さを入れ替える）。 */
-    static String dimension(String name, int wm) {
-        if (!WritingModes.isVertical(wm)) return name;
-        return switch (name) {
-            case "width" -> "height";
-            case "height" -> "width";
-            case "min-width" -> "min-height";
-            case "min-height" -> "min-width";
-            case "max-width" -> "max-height";
-            case "max-height" -> "max-width";
-            default -> name;
+    // ---- anchor()・anchor-size()
+
+    /** inset の辺 {@code side} の {@code anchor()}: 軸の始めからの割合へ。 */
+    static AnchorSpec.AnchorEdge edge(AnchorFunction.Edge e, int side, Frame f) {
+        return new AnchorSpec.AnchorEdge(e.name(), frac(e, side, f), e.fallback());
+    }
+
+    private static float frac(AnchorFunction.Edge e, int side, Frame f) {
+        boolean inline = side == LEFT || side == RIGHT;
+        boolean startSide = side == LEFT || side == TOP;
+        boolean reversed = inline && f.rtl; // インラインの軸の始めが行の右
+        return switch (e.side()) {
+            case LEFT, RIGHT, TOP, BOTTOM -> {
+                int phys = switch (e.side()) {
+                    case LEFT -> LEFT;
+                    case RIGHT -> RIGHT;
+                    case TOP -> TOP;
+                    default -> BOTTOM;
+                };
+                int ls = logicalSide(f.wm, phys);
+                // 軸の合わない語（仕様では無効）は、旧の読みどおり左・上を始めとして読む
+                if ((ls == LEFT || ls == RIGHT) != inline) yield phys == LEFT || phys == TOP ? 0 : 1;
+                yield ls == LEFT || ls == TOP ? 0 : 1;
+            }
+            case START -> reversed ? 1 : 0;
+            case END -> reversed ? 0 : 1;
+            case SELF_START -> inline && f.ownRtl ? 1 : 0;
+            case SELF_END -> inline && f.ownRtl ? 0 : 1;
+            case INSIDE -> startSide ? 0 : 1;
+            case OUTSIDE -> startSide ? 1 : 0;
+            case CENTER -> 0.5f;
+            case PERCENT -> reversed ? 1 - e.percent() / 100f : e.percent() / 100f;
         };
     }
 
-    /**
-     * {@code position-area} の {x の語, y の語}（物理の枠。{@link AnchorTry#parseArea}）を論理の枠の {インラインの語, ブロックの語} へ。
-     * 両方とも軸を持たない語（{@code start end} など）なら既に {インライン, ブロック} の順なのでそのまま。
-     */
-    static String[] area(String[] a, int wm) {
-        if (a == null || !WritingModes.isVertical(wm)) return a;
-        if (AnchorTry.isAreaNeutral(a[0]) && AnchorTry.isAreaNeutral(a[1])) return a;
-        return new String[]{vertical(a[1], WritingModes.coordinates(wm) == WritingModes.SIDEWAYS_LR),
-                horizontal(a[0], WritingModes.blockFromRight(wm))};
+    /** {@code anchor-size()}: 寸法の語を論理の枠の軸へ。 */
+    static AnchorSpec.AnchorSize anchorSize(AnchorFunction.Size s, Frame f) {
+        boolean vertical = WritingModes.isVertical(f.wm);
+        boolean crossed = WritingModes.isVertical(f.ownWm) != vertical; // 要素自身の軸が包含ブロックと直交する
+        int axis = s.axis() == null ? -1 : switch (s.axis()) {
+            case WIDTH -> vertical ? 1 : 0;
+            case HEIGHT -> vertical ? 0 : 1;
+            case INLINE -> 0;
+            case BLOCK -> 1;
+            case SELF_INLINE -> crossed ? 1 : 0;
+            case SELF_BLOCK -> crossed ? 0 : 1;
+        };
+        return new AnchorSpec.AnchorSize(s.name(), axis, s.fallback());
     }
 
-    /** 物理の横の語をブロックの軸の語へ（{@code fromRight} なら右がブロックの始め）。 */
-    private static String horizontal(String t, boolean fromRight) {
-        return switch (t) {
-            case "left" -> fromRight ? "end" : "start";
-            case "right" -> fromRight ? "start" : "end";
-            case "span-left" -> fromRight ? "span-end" : "span-start";
-            case "span-right" -> fromRight ? "span-start" : "span-end";
-            case "x-start" -> "start";
-            case "x-end" -> "end";
-            case "x-self-start" -> "self-start";
-            case "x-self-end" -> "self-end";
-            case "span-x-start" -> "span-start";
-            case "span-x-end" -> "span-end";
-            default -> t;
+    // ---- position-area
+
+    /** {@code position-area} を論理の枠の領域へ（none・無ければ null）。 */
+    static AnchorSpec.Area area(PositionArea a, Frame f) {
+        if (a == null || a.isNone()) return null;
+        PositionArea.Region x = PositionArea.Region.SPAN_ALL, y = PositionArea.Region.SPAN_ALL;
+        for (PositionArea.Slot s : new PositionArea.Slot[]{a.first(), a.second()}) {
+            boolean onX = onFrameX(s, f);
+            PositionArea.Region r = reversed(s, onX, f) ? s.region().mirror() : s.region();
+            if (onX) x = r;
+            else y = r;
+        }
+        return new AnchorSpec.Area(x, y);
+    }
+
+    /** 語の軸が論理の枠の x（インライン）か。 */
+    private static boolean onFrameX(PositionArea.Slot s, Frame f) {
+        boolean vertical = WritingModes.isVertical(f.wm);
+        return switch (s.axis()) {
+            case X -> !vertical;
+            case Y -> vertical;
+            case INLINE -> !s.self() || WritingModes.isVertical(f.ownWm) == vertical;
+            case BLOCK -> s.self() && WritingModes.isVertical(f.ownWm) != vertical;
+            case NEUTRAL -> false;
         };
     }
 
-    /** 物理の縦の語をインラインの軸の語へ（{@code fromBottom} なら下が行の左）。 */
-    private static String vertical(String t, boolean fromBottom) {
-        return switch (t) {
-            case "top" -> fromBottom ? "end" : "start";
-            case "bottom" -> fromBottom ? "start" : "end";
-            case "span-top" -> fromBottom ? "span-end" : "span-start";
-            case "span-bottom" -> fromBottom ? "span-start" : "span-end";
-            case "y-start" -> "start";
-            case "y-end" -> "end";
-            case "y-self-start" -> "self-start";
-            case "y-self-end" -> "self-end";
-            case "span-y-start" -> "span-start";
-            case "span-y-end" -> "span-end";
-            default -> t;
-        };
+    /** 語の向きが論理の枠の向き（x は行の左から、y はブロックの始めから）と逆か。 */
+    private static boolean reversed(PositionArea.Slot s, boolean onX, Frame f) {
+        if (s.physical()) { // 物理の向きは左から右・上から下
+            if (!onX) return WritingModes.blockFromRight(f.wm); // 縦書きのブロックの軸（物理の横）
+            return WritingModes.isVertical(f.wm) && WritingModes.coordinates(f.wm) == WritingModes.SIDEWAYS_LR; // 物理の縦がインラインの軸
+        }
+        if (!onX) return false; // ブロックの軸は始めから
+        return s.self() ? f.ownRtl : f.rtl;
     }
 }

@@ -4254,6 +4254,8 @@ css/css-contain/contain-body-w-m-001.html
 css/css-contain/contain-body-w-m-002.html
 css/css-contain/contain-body-w-m-003.html
 css/css-contain/contain-body-w-m-004.html
+css/css-contain/contain-content-001.html
+css/css-contain/contain-content-002.html
 css/css-contain/contain-content-003.html
 css/css-contain/contain-content-004.html
 css/css-contain/contain-html-dir-001.html
@@ -4342,10 +4344,13 @@ css/css-contain/contain-paint-clip-018.html
 css/css-contain/contain-paint-clip-019.html
 css/css-contain/contain-paint-containing-block-absolute-001.html
 css/css-contain/contain-paint-containing-block-fixed-001.html
+css/css-contain/contain-paint-formatting-context-margin-001.html
+css/css-contain/contain-paint-ifc-011.html
 css/css-contain/contain-paint-ignored-cases-ib-split-001.html
 css/css-contain/contain-paint-ignored-cases-internal-table-001a.html
 css/css-contain/contain-paint-ignored-cases-internal-table-001b.html
 css/css-contain/contain-paint-ignored-cases-no-principal-box-001.html
+css/css-contain/contain-paint-independent-formatting-context-001.html
 css/css-contain/contain-paint-independent-formatting-context-002.html
 css/css-contain/contain-paint-stacking-context-001a.html
 css/css-contain/contain-paint-stacking-context-001b.html

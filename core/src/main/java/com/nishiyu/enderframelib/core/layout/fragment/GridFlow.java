@@ -130,7 +130,7 @@ final class GridFlow implements FormattingEngine {
         }
         FlowChunk fc = new FlowChunk(null, null, frags, xs, ys, LayoutUnit.snap(innerH), 0, 0, 0, 0, false, slots, null, 0);
         ChunkedFlow cf = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
-        Anchors anchors = Anchors.of(cf, null, insetL, insetT);
+        Anchors anchors = Anchors.of(cf, null, insetL, insetT, st.facts.rtl);
         boolean containing = OutOfFlow.containsOutOfFlow(st);
         PlacedFragment[] oof = null;
         OutOfFlow.Pending[] up = null;

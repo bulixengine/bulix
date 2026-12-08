@@ -131,7 +131,7 @@ final class BlockFlow implements FormattingEngine {
             if (!sp.here().isEmpty()) {
                 float cbW = docRoot ? w : Math.max(0, w - g.bL - g.bR);
                 float cbH = docRoot && Float.isFinite(space.percentHeightBase) ? space.percentHeightBase : Math.max(0, h - g.bT - g.bB);
-                Anchors anchors = Anchors.of(flow, lines, insetL, insetT);
+                Anchors anchors = Anchors.of(flow, lines, insetL, insetT, st.facts.rtl);
                 oof = OutOfFlow.layout(sp.here(), docRoot ? 0 : g.bL, docRoot ? 0 : g.bT, cbW, cbH, prior, anchors, s);
                 // 置いた箱の中の fixed: 文書の根はその場で置き切り、それ以外は上へ渡す
                 for (OutOfFlow.Pending[] esc = docRoot ? OutOfFlow.withEscaped(null, oof) : null; esc != null; ) {

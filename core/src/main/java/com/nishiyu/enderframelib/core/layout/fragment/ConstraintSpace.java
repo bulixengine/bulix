@@ -16,6 +16,12 @@ public final class ConstraintSpace {
     public static final int CONTENT_BLOCK_SIZE = 2;
     /** 包含ブロックの {@code direction} が rtl（ブロックの箱の左右の余白が決まりすぎたとき、右の余白を残して右に寄せる。CSS 2.1 §10.3.3）。 */
     public static final int CONTAINER_RTL = 4;
+    /**
+     * 親が整形の後で手を加えた断片の印（M8-5 ②。表が行の高さへ伸ばし中身を {@code vertical-align} でずらしたセル。{@code TableFlow#stretched}）。
+     * 整形の結果ではないので、どの整形の制約とも一致させない（子へ渡す制約には付かない）。以前は {@link #fixedHeight} に伸ばした高さを
+     * 載せて鍵を分けていたが、セルは高さを決められて整形されたわけではなく、1 つの欄に 2 つの意味を持たせていた（決定 DA）。
+     */
+    static final int ADJUSTED = 8;
 
     /** 包含ブロックの幅（余白・パディング・幅の % の基準。auto の幅はここから余白を引いた値）。 */
     public final float availableWidth;
@@ -134,6 +140,15 @@ public final class ConstraintSpace {
 
     public boolean containerRtl() { return (flags & CONTAINER_RTL) != 0; }
 
+    /** 親が整形の後で手を加えた断片の制約か（{@link #ADJUSTED}）。 */
+    boolean adjusted() { return (flags & ADJUSTED) != 0; }
+
+    /** 親が整形の後で手を加えた断片の印を付けた制約（{@link #ADJUSTED}。他の欄は同じ）。 */
+    ConstraintSpace asAdjusted() {
+        return adjusted() ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags | ADJUSTED, writingMode,
+                edgeBasis, exclusions, extra);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -161,6 +176,6 @@ public final class ConstraintSpace {
     @Override
     public String toString() {
         return "Space[aw=" + availableWidth + " fw=" + fixedWidth + " fh=" + fixedHeight + " pct=" + percentHeightBase
-                + (formattingRoot() ? " root" : "") + (writingMode != 0 ? " wm=" + writingMode : "") + "]";
+                + (formattingRoot() ? " root" : "") + (adjusted() ? " adjusted" : "") + (writingMode != 0 ? " wm=" + writingMode : "") + "]";
     }
 }
