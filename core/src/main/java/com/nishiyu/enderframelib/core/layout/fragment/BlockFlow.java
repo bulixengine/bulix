@@ -429,7 +429,7 @@ final class BlockFlow implements FormattingEngine {
                 LayoutFragment[] fs = flow.chunks[c].frags;
                 if (i >= fs.length) { c++; i = 0; step--; continue; }
                 LayoutFragment f = fs[i];
-                if (f.box != null && f.box.node == child.node) {
+                if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) {
                     chunk = c;
                     idx = i + 1;
                     return f;

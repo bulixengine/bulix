@@ -137,8 +137,8 @@ final class FlexFlow implements FormattingEngine {
 
     private static int indexOf(FlowChunk pc, BoxNode k, int hint) {
         LayoutFragment[] fs = pc.frags;
-        if (hint < fs.length && fs[hint].box != null && fs[hint].box.node == k.node) return hint;
-        for (int i = 0; i < fs.length; i++) if (fs[i].box != null && fs[i].box.node == k.node) return i;
+        if (hint < fs.length && fs[hint].box != null && fs[hint].box.node == k.node && fs[hint].box.pseudo == k.pseudo) return hint;
+        for (int i = 0; i < fs.length; i++) if (fs[i].box != null && fs[i].box.node == k.node && fs[i].box.pseudo == k.pseudo) return i;
         return -1;
     }
 

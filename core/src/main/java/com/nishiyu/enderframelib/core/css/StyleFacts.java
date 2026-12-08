@@ -19,6 +19,8 @@ public final class StyleFacts {
      * それぞれ写していた）。
      */
     public final Overflow overflowX, overflowY;
+    /** 両方の軸の {@link #overflowX}・{@link #overflowY} が visible（切り抜かず、独立した整形コンテキストも作らない）。 */
+    public boolean overflowVisible() { return overflowX == Overflow.VISIBLE && overflowY == Overflow.VISIBLE; }
     public final int fontWeight;
     /** {@code line-height} の種類（{@code ComputedStyle.LH_*}）と数値。解釈できない値は normal。 */
     public final byte lineHeightKind;

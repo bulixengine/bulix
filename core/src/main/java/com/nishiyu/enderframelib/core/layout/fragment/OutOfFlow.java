@@ -193,7 +193,7 @@ final class OutOfFlow {
 
     static LayoutFragment priorOf(LayoutFragment prior, BoxNode box) {
         if (prior == null || prior.oof == null) return null;
-        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == box.node) return p.frag();
+        for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == box.node && p.frag().box.pseudo == box.pseudo) return p.frag();
         return null;
     }
 }

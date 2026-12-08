@@ -93,7 +93,7 @@ public final class LayoutCache {
             stats.layoutHits++;
             return prior;
         }
-        return compute(box, space, prior != null && prior.box != null && prior.box.node == box.node ? prior : null, s);
+        return compute(box, space, prior != null && prior.box != null && prior.box.node == box.node && prior.box.pseudo == box.pseudo ? prior : null, s);
     }
 
     /** 候補の集まり（flex の項目）で引く。使った・作った断片は {@code slots} に入る。 */
@@ -164,7 +164,7 @@ public final class LayoutCache {
         /** 子の候補を引くための前回の断片（同じ節で一番最近のもの）。 */
         LayoutFragment prior(BoxNode box) {
             for (int i = n - 1; i >= 0; i--) {
-                if (items[i].box != null && items[i].box.node == box.node) return items[i];
+                if (items[i].box != null && items[i].box.node == box.node && items[i].box.pseudo == box.pseudo) return items[i];
             }
             return null;
         }

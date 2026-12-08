@@ -502,8 +502,7 @@ final class FlexLines {
     }
 
     static boolean overflowVisible(Style st) {
-        Overflow ox = st.box.overflowX, oy = st.box.overflowY;
-        return (ox == null || ox == Overflow.VISIBLE) && (oy == null || oy == Overflow.VISIBLE);
+        return st.facts.overflowVisible();
     }
 
     /**

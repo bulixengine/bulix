@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
+import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 
 /**
@@ -17,6 +19,14 @@ import com.nishiyu.enderframelib.core.css.WritingModes;
  */
 final class AnchorLogical {
     private AnchorLogical() { }
+
+    /** inset か寸法のどれかが {@code anchor()}・{@code anchor-size()} か（向きに依らない「アンカーが関わるか」の問い）。 */
+    static boolean anyAnchorFunction(Style st) {
+        BoxGeomStyle b = st.box;
+        return AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.left)) || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.right))
+                || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.top)) || AnchorTry.isAnchorFn(AnchorTry.rawOrNull(st, b.bottom))
+                || AnchorTry.isAnchorSizeFn(AnchorTry.rawOrNull(st, b.width)) || AnchorTry.isAnchorSizeFn(AnchorTry.rawOrNull(st, b.height));
+    }
 
     /** 物理の辺 {@code physical}（{@link LogicalBox#TOP} など）が、書字方向 {@code wm} で指す論理の辺。 */
     static int logicalSide(int wm, int physical) {

@@ -84,6 +84,16 @@ public final class ConstraintSpace {
         this.exclusions = exclusions;
     }
 
+    /**
+     * 使える幅だけを {@code w} へ縮めた制約（float を避けて残り幅に縮む箱。{@link FloatAvoid}）。余白・パディングの % の基準は包含ブロックの幅のまま
+     * （{@link #edgeBase()} を保つ。CSS 2.2 §8.3）で、確定した寸法・書字方向・除外領域・付加の入力は全て引き継ぐ。
+     */
+    ConstraintSpace withAvailableWidth(float w) {
+        float edge = edgeBase();
+        if (w == availableWidth) return this;
+        return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extra);
+    }
+
     /** 除外領域だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withExclusions(Floats.Space e) {
         return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, e, extra);

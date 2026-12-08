@@ -375,6 +375,11 @@ final class AnchorTry {
         return new String[]{name, arg};
     }
 
+    /** 式（{@code calc()} ほか）の元の文字列。式でなければ null。 */
+    static String rawOrNull(Style st, long len) {
+        return CssLength.isCalc(len) ? st.box.exprs.raw(len) : null;
+    }
+
     static String rawOrAuto(Style st, long len) {
         String v = CssLength.toCssString(len, st.box.exprs);
         return v == null || v.isBlank() ? "auto" : v.trim();

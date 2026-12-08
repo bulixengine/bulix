@@ -36,9 +36,7 @@ final class AnchorPlacement {
     /** この箱の配置にアンカーが関わるか。 */
     static boolean applies(Style st) {
         if (!none(st.rare.positionArea) || !none(st.rare.positionTryFallbacks)) return true;
-        return AnchorTry.isAnchorFn(raw(st, st.box.left)) || AnchorTry.isAnchorFn(raw(st, st.box.right))
-                || AnchorTry.isAnchorFn(raw(st, st.box.top)) || AnchorTry.isAnchorFn(raw(st, st.box.bottom))
-                || AnchorTry.isAnchorSizeFn(raw(st, st.box.width)) || AnchorTry.isAnchorSizeFn(raw(st, st.box.height));
+        return AnchorLogical.anyAnchorFunction(st);
     }
 
     /** 位置を決めた 1 つの候補。{@code imcbW} / {@code imcbH} は inset で縮めた包含ブロックの寸法。 */
@@ -422,7 +420,7 @@ final class AnchorPlacement {
 
     /** 論理の幅（{@code inline}）・高さが auto か（スタイルの事実は物理の幅と高さ）。 */
     private static boolean autoSize(Ctx c, boolean inline) {
-        return inline != com.nishiyu.enderframelib.core.css.WritingModes.isVertical(c.wm) ? c.st.facts.widthAuto : c.st.facts.heightAuto;
+        return inline ? LogicalBox.widthAuto(c.st, c.wm) : LogicalBox.heightAuto(c.st, c.wm);
     }
 
     private static float dim(Ctx c, String v, float ref) {

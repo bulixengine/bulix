@@ -170,8 +170,7 @@ public final class ScrollableOverflow {
                 any = true;
             }
         }
-        boolean visible = (st.box.overflowX == null || st.box.overflowX == Overflow.VISIBLE)
-                && (st.box.overflowY == null || st.box.overflowY == Overflow.VISIBLE);
+        boolean visible = st.facts.overflowVisible();
         // 枠線を重ねる表（クリップしない）: ブラウザはセルの端まで測る（外周の枠線の半分と padding を足さず、箱の大きさで下駄を履かせない。
         // 旧 ScrollExtentCalc の isCollapsedTable と同じ。G9）
         if (visible && TableBorders.collapses(f.box)) return new float[]{a.extR, a.extB, a.descR, a.descB};
@@ -218,8 +217,7 @@ public final class ScrollableOverflow {
         a.ext(x + c.width + BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.RIGHT, wm), cbw, s),
                 y + c.height + (last ? 0 : BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.BOTTOM, wm), cbw, s)));
         a.desc(x + c.width, y + c.height);
-        boolean clips = (cs.box.overflowX != null && cs.box.overflowX != Overflow.VISIBLE)
-                || (cs.box.overflowY != null && cs.box.overflowY != Overflow.VISIBLE);
+        boolean clips = !cs.facts.overflowVisible();
         if (!clips) {
             float[] r = of(c, memo, s);
             a.desc(x + r[2], y + r[3]);
