@@ -1008,6 +1008,8 @@ css/CSS2/fonts/font-weight-applies-to-017.xht
 css/CSS2/fonts/font-weight-rule-001.xht
 css/CSS2/fonts/font-weight-rule-003.xht
 css/CSS2/fonts/font-weight-rule-004.xht
+css/CSS2/fonts/font-weight-rule-005.xht
+css/CSS2/fonts/font-weight-rule-006.xht
 css/CSS2/fonts/font-weight-rule-007.xht
 css/CSS2/fonts/font-weight-rule-008.xht
 css/CSS2/fonts/fonts-010.xht
@@ -3899,6 +3901,7 @@ css/css-cascade/all-prop-revert-color.html
 css/css-cascade/all-prop-revert-visited.html
 css/css-cascade/all-prop-unset-color.html
 css/css-cascade/all-prop-unset-visited.html
+css/css-cascade/import-conditional-001.html
 css/css-cascade/initial-background-color.html
 css/css-cascade/initial-color-background-001.html
 css/css-cascade/revert-layer-001.html
@@ -4269,6 +4272,9 @@ css/css-contain/contain-inline-size-grid-auto-fit.html
 css/css-contain/contain-inline-size-grid-stretches-auto-rows.html
 css/css-contain/contain-inline-size-table.html
 css/css-contain/contain-layout-001.html
+css/css-contain/contain-layout-002.html
+css/css-contain/contain-layout-003.html
+css/css-contain/contain-layout-004.html
 css/css-contain/contain-layout-006.html
 css/css-contain/contain-layout-007.html
 css/css-contain/contain-layout-009.html
@@ -4277,6 +4283,7 @@ css/css-contain/contain-layout-011.html
 css/css-contain/contain-layout-012.html
 css/css-contain/contain-layout-013.html
 css/css-contain/contain-layout-014.html
+css/css-contain/contain-layout-016.html
 css/css-contain/contain-layout-baseline-003.html
 css/css-contain/contain-layout-baseline-004.html
 css/css-contain/contain-layout-breaks-001.html
@@ -4291,9 +4298,13 @@ css/css-contain/contain-layout-ignored-cases-no-principal-box-001.html
 css/css-contain/contain-layout-ignored-cases-no-principal-box-002.html
 css/css-contain/contain-layout-ignored-cases-no-principal-box-003.html
 css/css-contain/contain-layout-independent-formatting-context-002.html
+css/css-contain/contain-layout-stacking-context-001.html
 css/css-contain/contain-paint-001.html
 css/css-contain/contain-paint-002.html
 css/css-contain/contain-paint-004.html
+css/css-contain/contain-paint-005.html
+css/css-contain/contain-paint-006.html
+css/css-contain/contain-paint-007.html
 css/css-contain/contain-paint-009.html
 css/css-contain/contain-paint-010.html
 css/css-contain/contain-paint-011.html
@@ -4304,6 +4315,7 @@ css/css-contain/contain-paint-016.html
 css/css-contain/contain-paint-017.html
 css/css-contain/contain-paint-018.html
 css/css-contain/contain-paint-019.html
+css/css-contain/contain-paint-020.html
 css/css-contain/contain-paint-022.html
 css/css-contain/contain-paint-023.html
 css/css-contain/contain-paint-024.html
@@ -4313,6 +4325,7 @@ css/css-contain/contain-paint-048.html
 css/css-contain/contain-paint-baseline-001.html
 css/css-contain/contain-paint-cell-001.html
 css/css-contain/contain-paint-cell-002.html
+css/css-contain/contain-paint-clip-001.html
 css/css-contain/contain-paint-clip-002.html
 css/css-contain/contain-paint-clip-003.html
 css/css-contain/contain-paint-clip-004.html
@@ -4334,6 +4347,7 @@ css/css-contain/contain-paint-ignored-cases-internal-table-001a.html
 css/css-contain/contain-paint-ignored-cases-internal-table-001b.html
 css/css-contain/contain-paint-ignored-cases-no-principal-box-001.html
 css/css-contain/contain-paint-independent-formatting-context-002.html
+css/css-contain/contain-paint-stacking-context-001a.html
 css/css-contain/contain-paint-stacking-context-001b.html
 css/css-contain/contain-paint-table-001.html
 css/css-contain/contain-paint-table-002.html
@@ -4619,6 +4633,7 @@ css/css-flexbox/flex-grow-005.html
 css/css-flexbox/flex-grow-006.html
 css/css-flexbox/flex-grow-007.html
 css/css-flexbox/flex-grow-008.html
+css/css-flexbox/flex-grow-009.html
 css/css-flexbox/flex-height-min-content.html
 css/css-flexbox/flex-inline.html
 css/css-flexbox/flex-item-and-percentage-abspos.html
@@ -5315,7 +5330,9 @@ css/css-fonts/math-script-level-and-math-style/math-script-level-auto-and-math-s
 css/css-fonts/math-script-level-and-math-style/math-script-level-auto-and-math-style-005.tentative.html
 css/css-fonts/math-script-level-and-math-style/math-script-level-font-size-clamping-001.tentative.html
 css/css-fonts/metrics-override-normal-keyword.html
+css/css-fonts/rcap-in-monospace.html
 css/css-fonts/rem-in-monospace.html
+css/css-fonts/rex-in-monospace.html
 css/css-fonts/rtl-glyph-extents.html
 css/css-fonts/size-adjust-02.html
 css/css-fonts/standard-font-family-10.html
@@ -7672,6 +7689,9 @@ css/css-transforms/individual-transform/individual-transform-2b.html
 css/css-transforms/individual-transform/individual-transform-2c.html
 css/css-transforms/individual-transform/individual-transform-2d.html
 css/css-transforms/individual-transform/individual-transform-2e.html
+css/css-transforms/individual-transform/stacking-context-002.html
+css/css-transforms/individual-transform/stacking-context-003.html
+css/css-transforms/individual-transform/stacking-context-004.html
 css/css-transforms/inline-styles/svg-inline-styles-005.html
 css/css-transforms/inline-styles/svg-inline-styles-006.html
 css/css-transforms/inline-styles/svg-inline-styles-009.html
@@ -7999,6 +8019,8 @@ css/css-values/calc-height-block-1.html
 css/css-values/calc-height-table-1.html
 css/css-values/calc-in-calc.html
 css/css-values/calc-in-max.html
+css/css-values/calc-in-media-queries-001.html
+css/css-values/calc-in-media-queries-002.html
 css/css-values/calc-invalid-range-clamping.html
 css/css-values/calc-margin-block-1.html
 css/css-values/calc-max-height-block-1.html
@@ -8015,6 +8037,7 @@ css/css-values/calc-offsets-relative-right-1.html
 css/css-values/calc-offsets-relative-top-1.html
 css/css-values/calc-padding-block-1.html
 css/css-values/calc-parenthesis-stack.html
+css/css-values/calc-positive-fraction-001.html
 css/css-values/calc-rem-lang.html
 css/css-values/calc-rounding-002.html
 css/css-values/calc-size/calc-size-aspect-ratio-percentage-height-001.html
@@ -8037,6 +8060,8 @@ css/css-values/ic-unit-010.html
 css/css-values/ic-unit-011.html
 css/css-values/ic-unit-012.html
 css/css-values/ic-unit-016.html
+css/css-values/lh-unit-001.html
+css/css-values/lh-unit-002.html
 css/css-values/lh-unit-same-element-font-size-dependency.html
 css/css-values/lh-unit-same-element-line-height-dependency.html
 css/css-values/max-20-arguments.html
@@ -8068,6 +8093,7 @@ css/css-values/vh-zero-support.html
 css/css-values/viewport-unit-011.html
 css/css-values/viewport-units-scrollbars-custom-001.html
 css/css-values/viewport-units-scrollbars-scroll-vw-003.html
+css/css-values/viewport-units-writing-mode-font-size.html
 css/css-variables/css-vars-custom-property-case-sensitive-001.html
 css/css-variables/css-vars-custom-property-inheritance.html
 css/css-variables/variable-declaration-01.html
@@ -8563,6 +8589,7 @@ css/filter-effects/backdrop-filter-box-shadow.html
 css/filter-effects/backdrop-filter-clip-radius-zoom.html
 css/filter-effects/backdrop-filter-clip-rect.html
 css/filter-effects/backdrop-filter-clipped.html
+css/filter-effects/backdrop-filter-containing-block.html
 css/filter-effects/backdrop-filter-edge-pixels.html
 css/filter-effects/backdrop-filter-image-size-filter-size-mismatch.html
 css/filter-effects/backdrop-filter-in-transform-clip-surface.html

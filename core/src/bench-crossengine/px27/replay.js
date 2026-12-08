@@ -17,6 +17,7 @@ const LOG=!PUPIL?[{t:200,type:'move',x:140,y:100},{t:700,type:'click',x:100,y:24
   // SCRIPT=toggle: 光を 700 ms に点け、OFF_AT ms に消す（入力の時刻の掃引。sweep.js）。FINE=1 で、標本の間の入力をその時刻まで時計を進めてから渡す
   :process.env.SCRIPT==='toggle'?[{t:200,type:'move',x:200,y:130},{t:700,type:'click',x:120,y:270},{t:+process.env.OFF_AT,type:'click',x:120,y:270},{t:2000,type:'wheel',x:570,y:140,dy:200}].filter(e=>e.type!=='wheel'||process.env.NOWHEEL!=='1') // NOWHEEL=1: ホイールを除く（スクロールの揺れを分けて見る）
   :[{t:200,type:'move',x:200,y:130},{t:700,type:'click',x:120,y:270},{t:2000,type:'wheel',x:570,y:140,dy:200}];
+const BF=mode==='beginframe'||mode==='beginframeack'; // beginframeack = beginframe ＋ 入力をページが処理し終えたのを確かめてからフレームを進める（2026-12-09）
 const STEP=+(process.env.STEP||50), END=+(process.env.END||2500), SHOTS=process.env.SHOTS!=='0';
 const FAKE=`(()=>{let now=0;const RD=Date,D0=1700000000000;const timers=[];let id=1,rafs=[],rid=1,nextFrame=16;
 class FD extends RD{constructor(...a){if(a.length)super(...a);else super(D0+now);}static now(){return D0+now;}}
@@ -41,7 +42,7 @@ async function session(url){
   const child=cp.spawn(CHROME,args,{stdio:'ignore'});
   let tabs;for(let i=0;i<75;i++){try{tabs=await(await fetch(`http://127.0.0.1:${dbg}/json`)).json();if(tabs.find(t=>t.type==='page'))break;}catch(e){}await sleep(200);}
   let tab=tabs.find(t=>t.type==='page');
-  if(mode==='beginframe'){ // BeginFrame 制御つきのタブを作る（ブラウザ側の口から）
+  if(BF){ // BeginFrame 制御つきのタブを作る（ブラウザ側の口から）
     const ver=await(await fetch(`http://127.0.0.1:${dbg}/json/version`)).json();const bws=new WebSocket(ver.webSocketDebuggerUrl);await new Promise(r=>bws.onopen=r);
     const tid=await new Promise(r=>{bws.onmessage=m=>{const o=JSON.parse(m.data);if(o.id===1)r(o.result&&o.result.targetId||JSON.stringify(o));};bws.send(JSON.stringify({id:1,method:'Target.createTarget',params:{url:'about:blank',enableBeginFrameControl:true}}));});
     for(let i=0;i<50;i++){tabs=await(await fetch(`http://127.0.0.1:${dbg}/json`)).json();tab=tabs.find(t=>t.id===tid);if(tab)break;await sleep(100);}
@@ -76,6 +77,7 @@ async function run(port){
   const samples=[];const wall0=Date.now();
   await s.send('Page.enable');await s.send('Runtime.enable');
   if(mode==='fakeclock'||mode==='seek')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE.replace('__SEEK__',String(mode==='seek'))});
+  if(mode==='beginframeack')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:"document.addEventListener('click',()=>{window.__nc=(window.__nc||0)+1;},true)"});
   const FINE=process.env.FINE==='1';
   const due=t=>LOG.filter(e=>e.t<=t&&e.t>t-STEP&&(!FINE||e.t===t)); // 入力はその時刻以後の最初の標本の直後に渡す（STEP が入力の時刻を割り切らないとき）
   if(mode==='realtime'||mode==='fakeclock'||mode==='seek'){
@@ -99,7 +101,7 @@ async function run(port){
       const p=await probe(s);const h=await shot(s);samples.push({t,p,h});
       for(const e of due(t))await input(s,e);
     }
-  } else if(mode==='beginframe'){
+  } else if(BF){
     // chrome-headless-shell --deterministic-mode: 仮想時間を 16ms 刻みで進め、その時刻で 1 frame を明示的に出す。
     // frameTimeTicks は仮想時間の基準＋経過（ずらすと CSS animation が止まる）。入力は frame を待つので await せずに frame を出す。
     let vt=0,base=null;
@@ -111,14 +113,16 @@ async function run(port){
     // 頁の script と Web フォントの読み込みが終わるまで進める
     for(let k=0;k<200;k++){await frame(16,false);const o=await s.send('Runtime.evaluate',{expression:"typeof __probe==='function'&&document.fonts.status==='loaded'",returnByValue:true});if(o.result.result.value===true)break;}
     for(let k=0;k<19;k++)await frame(16,false); // 読み込み後 ~300ms（他の方式と揃える）
-    let pendingInputs=[];
+    let pendingInputs=[],clicks=0;
     for(let t=0;t<=END;t+=STEP){
       let h=null;
       if(t>0){for(let k=0;k<STEP;){const d=Math.min(16,STEP-k);k+=d;h=await frame(d,k>=STEP);await Promise.all(pendingInputs);pendingInputs=[];}}
       else h=await frame(1,true);
       const p=await probe(s);samples.push({t,p,h});
       if(process.env.PNG_DIR&&runIndex===0&&lastPng){fs.mkdirSync(process.env.PNG_DIR,{recursive:true});fs.writeFileSync(path.join(process.env.PNG_DIR,t+'.png'),Buffer.from(lastPng,'base64'));}
-      for(const e of due(t))pendingInputs.push(input(s,e));
+      for(const e of due(t)){pendingInputs.push(input(s,e));
+        if(mode==='beginframeack'&&e.type==='click'){ // ページの click が走るまで、実時間で待つ（フレームは進めない）
+          clicks++;for(let k=0;k<2500;k++){const o=await s.send('Runtime.evaluate',{expression:'window.__nc|0',returnByValue:true},5000);if(o.result&&o.result.result&&o.result.result.value>=clicks)break;await sleep(2);}}}
     }
   }
   s.close();runIndex++;return {samples,wallMs:Date.now()-wall0};

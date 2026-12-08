@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.StyleSheet.StyleRule;
 import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 
-import java.util.List;
 
 /**
  * カスケードを重ねていく途中の状態（M5-8a で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
@@ -235,9 +234,23 @@ final class CascadeState {
         for (int j = 0; j < subIds.length; j++) revertOne(target, subIds[j], decls.subNames[i][j], source);
     }
 
+    /**
+     * 1 つのプロパティを巻き戻す。論理と物理の組に入るプロパティで巻き戻し先に宣言が無ければ {@code unset} を書く（M8-4 ③。以前は宣言を
+     * 消したので、同じ層で先に書いた相方〔{@code margin-inline-start: 5px; margin-left: revert-layer} の論理の側〕が残って勝っていた）。
+     */
     private static void revertOne(StyleTable target, int id, String name, StyleTable source) {
-        if (id >= 0) target.put(id, source.value(id));
-        else target.putExtra(name, source.custom(name));
+        if (id < 0) {
+            target.putExtra(name, source.custom(name));
+            return;
+        }
+        SpecifiedValue v = source.value(id);
+        // 物理のプロパティを戻す先に値が無く、先に書いた論理の宣言が同じ辺へ写るなら、unset を後の順で書いて論理の値に勝たせる（M8-4 ③。
+        // 以前は値を消すだけで、先の margin-inline-start が残った）。論理のプロパティを戻す先に値が無ければ消すだけ（戻す先の起点の物理の
+        // 値が残る。unset を書くと UA の物理の枠線を消した: WPT compute-kind-widget-fallback-props-revert-001）
+        if (v == null && !LogicalProperties.isLogical(id) && target.hasLogical() && LogicalProperties.targetSlot(id) >= 0) {
+            v = SpecifiedValue.of(id, "unset");
+        }
+        target.put(id, v);
     }
 
     /** {@code all} はカスタムプロパティと {@code direction} 以外のすべてを書き換える。 */
@@ -247,14 +260,7 @@ final class CascadeState {
         StyleTable source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
                 : keyword == CssWideKeyword.REVERT ? revertSource : null;
         if (source != null) {
-            for (int id = 0; id < source.values.length; id++) {
-                if (source.values[id] != null && PropertyRegistry.resetByAll(id)) target.put(id, source.values[id]);
-            }
-            if (source.logical != null) {
-                for (int k = 0; k < source.logical.length; k++) {
-                    if (source.logical[k] != null) target.put(CssPropertyIndex.LOGICAL_FIRST + k, source.logical[k]);
-                }
-            }
+            target.restoreAllFrom(source);
             if (source.extras != null) {
                 source.extras.forEach((k, v) -> {
                     if (!k.startsWith("--")) target.putExtra(k, v);

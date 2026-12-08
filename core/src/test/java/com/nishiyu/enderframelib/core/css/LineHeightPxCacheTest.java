@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 /** B9: line-height の宣言の解釈結果を使い回しても、値は毎回読み直したときと同じ。 */
 class LineHeightPxCacheTest {
     private static float px(String declared, float font) {
-        return ValueComputer.lineHeightPx(declared, font, 16f, 800, 600);
+        return ValueComputer.lineHeightPx(declared, font, 16f, 800, 600, font * LengthResolver.NORMAL_LINE_HEIGHT_EM);
     }
 
     @Test

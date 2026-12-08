@@ -90,9 +90,13 @@ public final class FragmentPipeline {
             if (t != ContainerType.NORMAL) {
                 LayoutSession ls = layout.session();
                 BoxGeometry g = OrthogonalFlow.within(f.space.writingMode, ls, () -> new BoxGeometry(b.style, f.space.edgeBase(), ls));
-                float w = Math.max(0, f.width - g.hdec());
-                float h = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - g.vdec());
-                if (styles.setContainerSize(b.node, w, h)) changed.add(b.node);
+                // 断片はコンテナ自身の書字方向の論理の寸法。記録は物理の幅・高さにする（ContainerBox が書字方向で行・ブロックへ写す。M8-4 ①。
+                // 以前は論理の行の長さを幅として記録し、縦書きのコンテナの width・cqw が行の長さを読んだ）
+                float inline = Math.max(0, f.width - g.hdec());
+                float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - g.vdec());
+                boolean vertical = com.nishiyu.enderframelib.core.css.WritingModes.isVertical(
+                        com.nishiyu.enderframelib.core.css.WritingModes.flowOf(b.style.inherited.writingMode));
+                if (styles.setContainerSize(b.node, vertical ? block : inline, vertical ? inline : block)) changed.add(b.node);
             }
         }
         if (f.lines != null) {

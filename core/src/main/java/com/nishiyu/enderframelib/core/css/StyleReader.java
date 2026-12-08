@@ -36,18 +36,67 @@ final class StyleReader {
         return v.hasLength ? v.length : CssLength.parse(v.text, exprs);
     }
 
-    /** 単位なしの数値。解けない値（{@code auto} など）は NaN。 */
+    /**
+     * 単位なしの数値。解けない値（{@code auto} など）は NaN。割合は 100 分の 1 の数（{@code opacity: 50%} は 0.5）、数式は解いて（M8-4 ③。
+     * 以前は {@code calc()} も割合も NaN で、宣言が初期値に落ちていた）、文法の範囲へ丸め、{@code <integer>} は最も近い整数へ丸める
+     * （CSS Values 4 §10.12・§10.9）。
+     */
     static float number(Source cs, int id) {
         String t = raw(cs, id);
         if (t == null) return Float.NaN;
         String s = t.trim();
         if (s.isEmpty()) return Float.NaN;
         char c = s.charAt(0);
-        if ((c < '0' || c > '9') && c != '-' && c != '+' && c != '.') return Float.NaN;
-        try {
-            return Float.parseFloat(s);
-        } catch (NumberFormatException e) {
-            return Float.NaN;
+        float v;
+        if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.') {
+            try {
+                v = s.endsWith("%") ? Float.parseFloat(s.substring(0, s.length() - 1).trim()) / 100f : Float.parseFloat(s);
+            } catch (NumberFormatException e) {
+                return Float.NaN;
+            }
+        } else {
+            LengthResolver.Quantity q = s.indexOf('(') > 0 ? CssMath.evaluate(CssMath.parse(s), PERCENT_AS_IS, java.util.Map.of()) : null;
+            if (q == null) return Float.NaN;
+            if (q.dimension() == LengthResolver.Dimension.NUMBER) v = (float) q.value();
+            else if (q.dimension() == LengthResolver.Dimension.PERCENT) v = (float) q.value() / 100f;
+            else return Float.NaN;
+        }
+        return NumberRanges.fit(id, v);
+    }
+
+    /** 割合を割合のまま解く文脈。 */
+    private static final LengthResolver.Metrics PERCENT_AS_IS =
+            new LengthResolver.Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
+
+    /** 数の型のプロパティの値の範囲と整数か（宣言の表の文法から 1 回だけ読む）。 */
+    private static final class NumberRanges {
+        private static final float[] MIN = new float[ComputedStyle.CssPropertyId.count()];
+        private static final float[] MAX = new float[MIN.length];
+        private static final boolean[] INTEGER = new boolean[MIN.length];
+
+        static {
+            java.util.Arrays.fill(MIN, Float.NEGATIVE_INFINITY);
+            java.util.Arrays.fill(MAX, Float.POSITIVE_INFINITY);
+            for (PropertyRegistry.Property p : PropertyRegistry.all()) {
+                if (p.grammar() == null || p.type() != PropertyRegistry.ValueType.NUMBER && p.type() != PropertyRegistry.ValueType.INTEGER) {
+                    continue;
+                }
+                ValueGrammar.TypeRef t = ValueGrammar.numberType(p.grammar().root());
+                if (t == null) continue;
+                int id = ComputedStyle.idOf(p.name());
+                MIN[id] = (float) t.min();
+                MAX[id] = (float) t.max();
+                INTEGER[id] = t.name().equals("integer");
+            }
+            // opacity の算出値は [0, 1] に丸める（CSS Color 4 §3.2。文法は範囲の外の数も受ける）
+            MIN[CssPropertyIndex.OPACITY] = 0f;
+            MAX[CssPropertyIndex.OPACITY] = 1f;
+        }
+
+        static float fit(int id, float v) {
+            if (Float.isNaN(v)) return v;
+            if (INTEGER[id]) v = (float) Math.floor(v + 0.5);
+            return Math.max(MIN[id], Math.min(MAX[id], v));
         }
     }
 
@@ -92,12 +141,19 @@ final class StyleReader {
         return parsed != null ? parsed : (E) ComputedStyle.initialKeywordOf(id);
     }
 
-    /** 揃えの宣言に {@code safe } 修飾が付いているか（{@link CssKeywords#parse} が落とす情報を補う）。 */
-    static boolean isSafeKeyword(Source cs, int id) {
+    /** 揃えの宣言の {@code safe}・{@code unsafe} 修飾（{@link CssKeywords#parse} が落とす情報を補う）。 */
+    static com.nishiyu.enderframelib.core.css.model.OverflowPosition overflowPosition(Source cs, int id) {
         String raw = cs != null ? cs.get(id) : null;
-        if (raw == null) return false;
+        if (raw == null) return com.nishiyu.enderframelib.core.css.model.OverflowPosition.NONE;
         String t = raw.trim();
-        return t.regionMatches(true, 0, "safe", 0, 4) && t.length() > 4 && Character.isWhitespace(t.charAt(4));
+        if (startsWithWord(t, "safe")) return com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE;
+        if (startsWithWord(t, "unsafe")) return com.nishiyu.enderframelib.core.css.model.OverflowPosition.UNSAFE;
+        return com.nishiyu.enderframelib.core.css.model.OverflowPosition.NONE;
+    }
+
+    private static boolean startsWithWord(String t, String word) {
+        int n = word.length();
+        return t.regionMatches(true, 0, word, 0, n) && t.length() > n && Character.isWhitespace(t.charAt(n));
     }
 
     /**
@@ -126,8 +182,15 @@ final class StyleReader {
         return cs != null && cs.value(id) != null;
     }
 
+    /** {@code font-weight}（{@code bolder}・{@code lighter} は算出で親の太さから数にしてある。数式は解いて [1, 1000] へ丸める）。 */
     static int fontWeight(Source cs, int id) {
         String t = raw(cs, id);
+        if (t != null && t.indexOf('(') > 0) {
+            LengthResolver.Quantity q = CssMath.evaluate(CssMath.parse(t.trim()), PERCENT_AS_IS, java.util.Map.of());
+            if (q != null && q.dimension() == LengthResolver.Dimension.NUMBER && !Double.isNaN(q.value())) {
+                return (int) Math.max(1, Math.min(1000, Math.round(q.value())));
+            }
+        }
         return ValueKeywords.numericFontWeight(t == null ? "normal" : t);
     }
 

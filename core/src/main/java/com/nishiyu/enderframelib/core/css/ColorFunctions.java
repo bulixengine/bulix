@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
@@ -138,7 +140,7 @@ final class ColorFunctions {
                     return kind == Channel.ALPHA ? t.number() / 100.0 : t.number() / 100.0 * percentOf;
                 case DIMENSION:
                     if (kind != Channel.HUE) return null;
-                    return LengthResolver.angleDegrees(t.number(), t.unit());
+                    return CssUnits.degrees(t.number(), t.unit());
                 case IDENT:
                     String name = t.value().toLowerCase(Locale.ROOT);
                     if (name.equals("none")) return Double.NaN;

@@ -27,6 +27,8 @@ final class SpecifiedValue {
     final boolean hasVar;
     /** 算出で px に解く単位（{@code em}・{@code rem}・コンテナの単位・絶対長さ）を含むか（{@link UnitText#absolutizeUnits}）。 */
     final boolean absolutize;
+    /** 書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb}）を含むか（M8-4 ①。親の書字方向が変われば解き直す）。 */
+    final boolean writingAxis;
     /** 値の中に {@code currentcolor} の語があるか。 */
     final boolean currentColor;
     /** 長さの詰めた値（{@link #hasLength} のときだけ意味を持つ）。 */
@@ -64,6 +66,7 @@ final class SpecifiedValue {
         this.hasVar = !computed && Substitutions.resolvable(text);
         this.viewport = ViewportUnits.inValue(text);
         this.absolutize = !computed && wide == null && UnitText.hasAbsolutizableUnit(text);
+        this.writingAxis = absolutize && UnitText.hasWritingAxisUnit(text);
         this.currentColor = wide == null && UnitText.mentionsCurrentColor(text);
         byte kind = id >= 0 ? KIND[id] : K_NONE;
         boolean typed = wide == null && !hasVar;

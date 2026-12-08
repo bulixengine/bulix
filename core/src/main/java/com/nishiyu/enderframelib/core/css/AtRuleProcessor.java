@@ -1,11 +1,13 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import com.nishiyu.enderframelib.core.css.model.*;
 
 import com.nishiyu.enderframelib.core.css.CssParser.CssTokenizer;
+import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssParser.MediaEnvironment;
 import com.nishiyu.enderframelib.core.css.StyleSheet.CascadeOrigin;
-import com.nishiyu.enderframelib.core.css.ValueComputer.CssWideKeyword;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -292,20 +294,18 @@ public final class AtRuleProcessor {
     }
 
     private static boolean isResolution(String v) {
-        String s = v.trim().toLowerCase(java.util.Locale.ROOT);
-        return s.endsWith("dppx") || s.endsWith("dpi") || s.endsWith("dpcm") || s.matches("[+-]?[0-9.]+x");
+        return !Double.isNaN(parseResolution(v));
     }
 
-    /** 解像度（dppx に直す）。1dppx = 96dpi、1dpcm = 96 / 2.54 dpi。 */
+    /** 解像度（dppx に直す。単位の表は {@link CssUnits}）。1dppx = 96dpi、1dpcm = 96 / 2.54 dpi。 */
     private static double parseResolution(String v) {
-        String s = v.trim().toLowerCase(java.util.Locale.ROOT);
-        double scale = 1;
-        if (s.endsWith("dppx")) s = s.substring(0, s.length() - 4);
-        else if (s.endsWith("dpcm")) { s = s.substring(0, s.length() - 4); scale = 2.54 / 96.0; }
-        else if (s.endsWith("dpi")) { s = s.substring(0, s.length() - 3); scale = 1 / 96.0; }
-        else if (s.endsWith("x")) s = s.substring(0, s.length() - 1);
-        else return Double.NaN;
-        return parseNumber(s) * scale;
+        Token t = soleToken(v);
+        return t != null && t.type() == CssSyntax.Type.DIMENSION ? CssUnits.dppx(t.number(), t.unit()) : Double.NaN;
+    }
+
+    private static Token soleToken(String v) {
+        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
+        return values.size() == 1 ? CssSyntax.tokenOf(values.getFirst()) : null;
     }
 
     private static double parseNumber(String v) {
@@ -316,18 +316,23 @@ public final class AtRuleProcessor {
         }
     }
 
-    /** メディアクエリの長さ。em / rem は初期値の 16px（CSS の規定でルートの font-size ではない）。 */
+    /**
+     * メディアクエリ・コンテナクエリの長さ。字の単位は初期値の 16px（CSS の規定でルートの font-size ではない）。単位の無い数は 0 だけが
+     * 長さ（CSS Values 4 §6.1。M8-4 ①。以前は単位の無い数を px として読み、{@code (min-width: 500)} が当たっていた）。数式も解く。
+     */
     private static double parseLength(String v) {
-        String s = v.trim();
-        double scale = 1;
-        if (s.endsWith("px")) s = s.substring(0, s.length() - 2);
-        else if (s.endsWith("rem")) { s = s.substring(0, s.length() - 3); scale = 16; }
-        else if (s.endsWith("em")) { s = s.substring(0, s.length() - 2); scale = 16; }
-        try {
-            return Double.parseDouble(s.trim()) * scale;
-        } catch (NumberFormatException e) {
-            return Double.NaN;
+        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
+        if (values.size() != 1) return Double.NaN;
+        LengthResolver.Metrics m = LengthResolver.Metrics.of(Float.NaN, Float.NaN, Float.NaN, 16f, 16f);
+        if (values.getFirst() instanceof CssSyntax.Function f) {
+            LengthResolver.Quantity q = CssMath.evaluate(f, m);
+            return q != null && q.dimension() == LengthResolver.Dimension.LENGTH ? q.value() : Double.NaN;
         }
+        Token t = CssSyntax.tokenOf(values.getFirst());
+        if (t == null) return Double.NaN;
+        if (t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
+        if (t.type() != CssSyntax.Type.DIMENSION) return Double.NaN;
+        return LengthResolver.toPixels((float) t.number(), t.unit(), m);
     }
 
     private static double parseRatio(String v) {
@@ -358,21 +363,16 @@ public final class AtRuleProcessor {
             if (f.contains("<") || f.contains(">") || f.contains("=")) {
                 return evaluateRange(f, name -> containerOperand(name, box, bothAxes));
             }
-            return switch (f) {
-                case "width", "inline-size" -> !Double.isNaN(box.width());
-                case "height", "block-size" -> bothAxes && !Double.isNaN(box.height());
-                case "orientation", "aspect-ratio" -> bothAxes && !Double.isNaN(box.height());
-                default -> false;
-            };
+            return isContainerFeature(f) && !Double.isNaN(containerOperand(f, box, bothAxes));
         }
         String name = f.substring(0, colon).trim();
         String value = f.substring(colon + 1).trim();
         switch (name) {
-            case "width", "min-width", "max-width", "inline-size", "min-inline-size", "max-inline-size": {
-                return !Double.isNaN(box.width()) && compare(name, box.width(), parseLength(value));
-            }
-            case "height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size": {
-                return bothAxes && !Double.isNaN(box.height()) && compare(name, box.height(), parseLength(value));
+            case "width", "min-width", "max-width", "inline-size", "min-inline-size", "max-inline-size",
+                 "height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size": {
+                double actual = containerOperand(name.startsWith("min-") || name.startsWith("max-") ? name.substring(4) : name,
+                        box, bothAxes);
+                return !Double.isNaN(actual) && compare(name, actual, parseLength(value));
             }
             case "aspect-ratio", "min-aspect-ratio", "max-aspect-ratio": {
                 double ratio = parseRatio(value);
@@ -388,13 +388,28 @@ public final class AtRuleProcessor {
         }
     }
 
-    /** 範囲構文の名前を数にする。答えられない軸は NaN（比較は偽になる）。 */
+    /**
+     * 範囲構文の名前を数にする。答えられない軸は NaN（比較は偽になる）。{@code inline-size}・{@code block-size} はコンテナの書字方向の
+     * 行とブロックの寸法で、{@code container-type: inline-size} が答えられるのは行の軸だけ（縦書きなら高さ。CSS Contain 3 §6.1。
+     * M8-4 ①。以前は横書きに決め打ちしていた）。
+     */
     private static double containerOperand(String name, ContainerBox box, boolean bothAxes) {
+        boolean answersWidth = bothAxes || !box.vertical();
+        boolean answersHeight = bothAxes || box.vertical();
         return switch (name) {
-            case "width", "inline-size" -> box.width();
-            case "height", "block-size" -> bothAxes ? box.height() : Double.NaN;
-            case "aspect-ratio" -> bothAxes && box.height() > 0 ? box.width() / box.height() : Double.NaN;
+            case "width" -> answersWidth ? box.width() : Double.NaN;
+            case "height" -> answersHeight ? box.height() : Double.NaN;
+            case "inline-size" -> box.inlineSize();
+            case "block-size" -> bothAxes ? box.blockSize() : Double.NaN;
+            case "aspect-ratio", "orientation" -> bothAxes && box.height() > 0 ? box.width() / box.height() : Double.NaN;
             default -> name.contains("/") ? parseRatio(name) : parseLength(name);
+        };
+    }
+
+    private static boolean isContainerFeature(String name) {
+        return switch (name) {
+            case "width", "height", "inline-size", "block-size", "aspect-ratio", "orientation" -> true;
+            default -> false;
         };
     }
 

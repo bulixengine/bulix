@@ -1,13 +1,12 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
-import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
-import com.nishiyu.enderframelib.core.text.model.BitmapFontFace;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,12 +32,13 @@ public class LengthResolver {
     static final float GLYPH_FALLBACK_EM = 0.5f;
 
     /** ビットマップフォントの大文字の高さ（em 比）。{@code cap} の値。 */
-    static final float CAP_HEIGHT_EM = BitmapFontFace.MC_ASCENT / BitmapFontFace.MC_UNITS_PER_EM;
+    static final float CAP_HEIGHT_EM = com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_ASCENT
+            / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_UNITS_PER_EM;
 
     /** {@code line-height: normal} の行の高さ（em 比）。{@code lh} の既定値。 */
-    static final float NORMAL_LINE_HEIGHT_EM =
-            (BitmapFontFace.MC_ASCENT + BitmapFontFace.MC_DESCENT) / BitmapFontFace.MC_UNITS_PER_EM
-                    + BitmapFontFace.MC_LINE_GAP_RATIO;
+    static final float NORMAL_LINE_HEIGHT_EM = (com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_ASCENT
+            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_DESCENT) / com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_UNITS_PER_EM
+            + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_LINE_GAP_RATIO;
 
     /**
      * 単位を px に直すときの文脈。
@@ -51,10 +51,18 @@ public class LengthResolver {
      * @param containerW    問い合わせコンテナの幅（px）。コンテナが無ければ NaN（{@code cq*} はビューポートに戻る）
      * @param containerH    問い合わせコンテナの高さ（px）。同上
      * @param glyphs        {@code ch} / {@code ex} を書体の指標から決める源。無ければ 0.5em
+     * @param vertical      要素の書字方向が縦か（{@code vi}・{@code vb} の軸。M8-4 ①）
+     * @param containerVertical 問い合わせコンテナの書字方向が縦か（{@code cqi}・{@code cqb} の軸。コンテナが無ければ要素の向き）
      */
     public record Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
                           float lineHeight, float rootLineHeight, float containerW, float containerH,
-                          GlyphUnits glyphs) {
+                          GlyphUnits glyphs, boolean vertical, boolean containerVertical) {
+
+        public Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
+                       float lineHeight, float rootLineHeight, float containerW, float containerH, GlyphUnits glyphs) {
+            this(percentBase, rootW, rootH, fontSize, rootFontSize, lineHeight, rootLineHeight, containerW, containerH, glyphs,
+                    false, false);
+        }
 
         public Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
                        float lineHeight, float rootLineHeight, float containerW, float containerH) {
@@ -69,7 +77,13 @@ public class LengthResolver {
 
         Metrics withPercentBase(float base) {
             return new Metrics(base, rootW, rootH, fontSize, rootFontSize, lineHeight, rootLineHeight,
-                    containerW, containerH, glyphs);
+                    containerW, containerH, glyphs, vertical, containerVertical);
+        }
+
+        /** {@code lh} の基準を替えた文脈。 */
+        Metrics withLineHeight(float lh) {
+            return new Metrics(percentBase, rootW, rootH, fontSize, rootFontSize, lh, rootLineHeight,
+                    containerW, containerH, glyphs, vertical, containerVertical);
         }
     }
 
@@ -103,7 +117,7 @@ public class LengthResolver {
         if (values.size() != 1) return 0;
         ComponentValue only = values.getFirst();
         if (only instanceof CssSyntax.Function f) {
-            Quantity q = MathExpression.evaluate(f, metrics);
+            Quantity q = CssMath.evaluate(f, metrics);
             return q == null ? 0 : sanitize(q.toLengthPixels());
         }
         Token t = CssSyntax.tokenOf(only);
@@ -137,60 +151,61 @@ public class LengthResolver {
     }
 
     static float toPixels(float n, String unit, Metrics m) {
-        String u = unit.toLowerCase(Locale.ROOT);
-        if (u.isEmpty()) return n;
-        if ("%".equals(u)) return m.percentBase() * n / 100f;
-        float perUnit = lengthUnitInPixels(u, m);
-        return Float.isNaN(perUnit) ? Float.NaN : n * perUnit;
+        if (unit.isEmpty()) return n;
+        if ("%".equals(unit)) return m.percentBase() * n / 100f;
+        CssUnits.Unit u = CssUnits.of(unit);
+        if (u == null || u.category != CssUnits.Category.LENGTH) return Float.NaN;
+        return n * lengthUnitInPixels(u, m);
+    }
+
+    /** 長さの単位 1 つぶんの px（単位の名前で引く）。長さの単位でなければ NaN。 */
+    static float lengthUnitInPixels(String unit, Metrics m) {
+        CssUnits.Unit u = CssUnits.of(unit);
+        return u == null || u.category != CssUnits.Category.LENGTH ? Float.NaN : lengthUnitInPixels(u, m);
     }
 
     /**
-     * 長さの単位 1 つぶんの px。長さの単位でなければ NaN。
+     * 長さの単位 1 つぶんの px。
      *
-     * ビューポートは動的なツールバーを持たないので、{@code sv*} / {@code lv*} / {@code dv*} は {@code v*} と同じ。
-     * {@code cq*} はコンテナの寸法（{@code %} ではなく 1% = 1 単位）で、コンテナが無ければ小ビューポート単位に戻る。
-     * {@code ch} / {@code ex} は書体の指標（「0」の送り幅・x ハイト。{@link GlyphUnits}）で決める。書体を解決する手段が
-     * 渡されていない文脈（ヘッドレスの単体テストなど）だけ 0.5em で近似する。
+     * ビューポートは動的なツールバーを持たないので、{@code sv*} / {@code lv*} / {@code dv*} は {@code v*} と同じ。{@code vi}・{@code vb} は
+     * 要素の書字方向、{@code cqi}・{@code cqb} はコンテナの書字方向で幅・高さに決まる（M8-4 ①。以前は横書きに決め打ち）。{@code cq*} は
+     * コンテナの寸法（{@code %} ではなく 1% = 1 単位）で、コンテナが無ければ小ビューポート単位に戻る。{@code ch} / {@code ex} は書体の
+     * 指標（「0」の送り幅・x ハイト。{@link GlyphUnits}）で決める。書体を解決する手段が渡されていない文脈（ヘッドレスの単体テストなど）
+     * だけ 0.5em で近似する。根の字の単位（{@code rex}・{@code rch}・{@code rcap}・{@code ric}）は根の字の大きさの比。
      */
-    static float lengthUnitInPixels(String unit, Metrics m) {
-        return switch (unit) {
-            case "px" -> 1f;
-            case "vw", "svw", "lvw", "dvw", "vi", "svi", "lvi", "dvi" -> m.rootW() / 100f;
-            case "vh", "svh", "lvh", "dvh", "vb", "svb", "lvb", "dvb" -> m.rootH() / 100f;
-            case "vmin", "svmin", "lvmin", "dvmin" -> Math.min(m.rootW(), m.rootH()) / 100f;
-            case "vmax", "svmax", "lvmax", "dvmax" -> Math.max(m.rootW(), m.rootH()) / 100f;
-            case "cqw", "cqi" -> orElse(m.containerW(), m.rootW()) / 100f;
-            case "cqh", "cqb" -> orElse(m.containerH(), m.rootH()) / 100f;
-            case "cqmin" -> Math.min(orElse(m.containerW(), m.rootW()), orElse(m.containerH(), m.rootH())) / 100f;
-            case "cqmax" -> Math.max(orElse(m.containerW(), m.rootW()), orElse(m.containerH(), m.rootH())) / 100f;
-            case "em" -> m.fontSize();
-            case "rem" -> m.rootFontSize();
-            case "lh" -> m.lineHeight();
-            case "rlh" -> m.rootLineHeight();
-            case "cap" -> m.fontSize() * CAP_HEIGHT_EM;
-            case "ic" -> m.fontSize();
-            case "ch" -> m.glyphs() != null ? m.glyphs().ch() : m.fontSize() * GLYPH_FALLBACK_EM;
-            case "ex" -> m.glyphs() != null ? m.glyphs().ex() : m.fontSize() * GLYPH_FALLBACK_EM;
-            default -> absoluteToPixels(1f, unit);
+    static float lengthUnitInPixels(CssUnits.Unit u, Metrics m) {
+        return switch (u.basis) {
+            case ABSOLUTE -> (float) u.factor;
+            case FONT -> switch (u.metric) {
+                case EM, IC -> m.fontSize();
+                case EX -> m.glyphs() != null ? m.glyphs().ex() : m.fontSize() * GLYPH_FALLBACK_EM;
+                case CH -> m.glyphs() != null ? m.glyphs().ch() : m.fontSize() * GLYPH_FALLBACK_EM;
+                case CAP -> m.fontSize() * CAP_HEIGHT_EM;
+                case LH -> m.lineHeight();
+            };
+            case ROOT_FONT -> switch (u.metric) {
+                case EM, IC -> m.rootFontSize();
+                case EX, CH -> m.rootFontSize() * GLYPH_FALLBACK_EM;
+                case CAP -> m.rootFontSize() * CAP_HEIGHT_EM;
+                case LH -> m.rootLineHeight();
+            };
+            case VIEWPORT -> axisPercent(CssUnits.physical(u.axis, m.vertical()), m.rootW(), m.rootH());
+            case CONTAINER -> axisPercent(CssUnits.physical(u.axis, m.containerVertical()),
+                    orElse(m.containerW(), m.rootW()), orElse(m.containerH(), m.rootH()));
+        };
+    }
+
+    private static float axisPercent(CssUnits.Axis axis, float w, float h) {
+        return switch (axis) {
+            case WIDTH -> w / 100f;
+            case HEIGHT -> h / 100f;
+            case MIN -> Math.min(w, h) / 100f;
+            default -> Math.max(w, h) / 100f;
         };
     }
 
     private static float orElse(float value, float fallback) {
         return Float.isNaN(value) ? fallback : value;
-    }
-
-    /** 絶対長さ（1in = 96px、CSS Values 4 §6.2）。絶対長さの単位でなければ NaN。 */
-    static float absoluteToPixels(float n, String unit) {
-        return switch (unit.toLowerCase(Locale.ROOT)) {
-            case "", "px" -> n;
-            case "pt" -> n * 96f / 72f;
-            case "pc" -> n * 16f;
-            case "in" -> n * 96f;
-            case "cm" -> n * 96f / 2.54f;
-            case "mm" -> n * 96f / 25.4f;
-            case "q" -> n * 96f / 101.6f;
-            default -> Float.NaN;
-        };
     }
 
     /** NaN は 0、無限大は表せる最大の長さに丸める（CSS Values 4 §10.9）。 */
@@ -276,38 +291,32 @@ public class LengthResolver {
         };
     }
 
+    /** 寸法を 1 つの長さに分解する。行とブロックの軸の単位は横書きの軸（算出で要素の向きの vw・vh に直してあるはず）。 */
     private static CompiledLength compileDimension(float n, String unit, String raw) {
-        switch (unit) {
-            case "vw", "svw", "lvw", "dvw", "vi", "svi", "lvi", "dvi":
-                return new CompiledLength(Unit.VW, n, raw);
-            case "vh", "svh", "lvh", "dvh", "vb", "svb", "lvb", "dvb":
-                return new CompiledLength(Unit.VH, n, raw);
-            case "vmin", "svmin", "lvmin", "dvmin":
-                return new CompiledLength(Unit.VMIN, n, raw);
-            case "vmax", "svmax", "lvmax", "dvmax":
-                return new CompiledLength(Unit.VMAX, n, raw);
-            case "em", "ic":
-                return new CompiledLength(Unit.EM, n, raw);
-            case "rem":
-                return new CompiledLength(Unit.REM, n, raw);
-            case "ch", "ex":
-                return new CompiledLength(Unit.EM, n * GLYPH_FALLBACK_EM, raw);
-            case "cap":
-                return new CompiledLength(Unit.EM, n * CAP_HEIGHT_EM, raw);
-            case "lh":
-                return new CompiledLength(Unit.EM, n * NORMAL_LINE_HEIGHT_EM, raw);
-            case "rlh":
-                return new CompiledLength(Unit.REM, n * NORMAL_LINE_HEIGHT_EM, raw);
-            default:
-                // cq* はコンテナを知らない文脈ではビューポート単位に戻る（算出値の段で px になっていれば、ここには来ない）
-                if (unit.startsWith("cq")) {
-                    return compileDimension(n, unit.equals("cqw") || unit.equals("cqi") ? "vw"
-                            : unit.equals("cqh") || unit.equals("cqb") ? "vh"
-                            : unit.equals("cqmin") ? "vmin" : unit.equals("cqmax") ? "vmax" : "?", raw);
-                }
-                float px = absoluteToPixels(n, unit);
-                return Float.isNaN(px) ? CompiledLength.ZERO : new CompiledLength(Unit.PIXELS, px, raw);
-        }
+        CssUnits.Unit u = CssUnits.of(unit);
+        if (u == null || u.category != CssUnits.Category.LENGTH) return CompiledLength.ZERO;
+        return switch (u.basis) {
+            case ABSOLUTE -> new CompiledLength(Unit.PIXELS, (float) (n * u.factor), raw);
+            case FONT -> switch (u.metric) {
+                case EM, IC -> new CompiledLength(Unit.EM, n, raw);
+                case EX, CH -> new CompiledLength(Unit.EM, n * GLYPH_FALLBACK_EM, raw);
+                case CAP -> new CompiledLength(Unit.EM, n * CAP_HEIGHT_EM, raw);
+                case LH -> new CompiledLength(Unit.EM, n * NORMAL_LINE_HEIGHT_EM, raw);
+            };
+            case ROOT_FONT -> switch (u.metric) {
+                case EM, IC -> new CompiledLength(Unit.REM, n, raw);
+                case EX, CH -> new CompiledLength(Unit.REM, n * GLYPH_FALLBACK_EM, raw);
+                case CAP -> new CompiledLength(Unit.REM, n * CAP_HEIGHT_EM, raw);
+                case LH -> new CompiledLength(Unit.REM, n * NORMAL_LINE_HEIGHT_EM, raw);
+            };
+            // cq* はコンテナを知らない文脈ではビューポート単位に戻る（算出値の段で px になっていれば、ここには来ない）
+            case VIEWPORT, CONTAINER -> switch (CssUnits.physical(u.axis, false)) {
+                case WIDTH -> new CompiledLength(Unit.VW, n, raw);
+                case HEIGHT -> new CompiledLength(Unit.VH, n, raw);
+                case MIN -> new CompiledLength(Unit.VMIN, n, raw);
+                default -> new CompiledLength(Unit.VMAX, n, raw);
+            };
+        };
     }
 
     private static final String[] CORNER_PROPERTIES = {
@@ -454,10 +463,8 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
     private static boolean isFixedRadiusValues(String[] values) {
         for (int i = 0; i < values.length; i++) {
             String v = values[i];
-            if (v != null && (v.indexOf('%') >= 0 || v.contains("vw") || v.contains("vh")
-                    || v.contains("vmin") || v.contains("vmax"))) {
-                return false;
-            }
+            // 単位は CssUnits の表で引く（M8-4 ①。以前は vw・vh・vmin・vmax の部分文字列で、svh・cqw などを固定と読んだ）
+            if (v != null && UnitText.hasPercentOrViewportUnit(v)) return false;
         }
         return true;
     }
@@ -498,7 +505,7 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
     }
 
     // ==========================================
-    // 数式（CSS Values 4 §10）
+    // 数式（CSS Values 4 §10。木は {@link CssMath}）
     // ==========================================
 
     /** 量の次元。{@code PERCENT} は割合のまま扱う文脈（{@code %} を長さにしない）でだけ現れる。 */
@@ -517,9 +524,7 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
 
     /** 数式の文字列を評価する。式でない、型が合わない、読めないときは null。 */
     public static Quantity evaluateMath(String text, Metrics metrics) {
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(text == null ? "" : text));
-        if (values.size() != 1 || !(values.getFirst() instanceof CssSyntax.Function f)) return null;
-        return MathExpression.evaluate(f, metrics);
+        return CssMath.evaluate(CssMath.parse(text), metrics, Map.of());
     }
 
     /**
@@ -528,413 +533,16 @@ public static float[] cornerRadii(ComputedStyle style, float w, float h, float r
      */
     static Quantity evaluateMath(CssSyntax.Function function, Map<String, Double> keywords) {
         Metrics typed = new Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
-        return MathExpression.evaluate(function, typed, keywords);
+        return CssMath.evaluate(CssMath.parse(function), typed, keywords);
     }
 
     /** 長さの単位か（{@code px}・{@code em}・{@code vw}・{@code cqw}・{@code mm} など）。 */
     public static boolean isLengthUnit(String unit) {
-        return !Float.isNaN(lengthUnitInPixels(unit.toLowerCase(Locale.ROOT), Metrics.of(0, 0, 0, 16, 16)));
-    }
-
-    /** 角度の値を度にする。角度の単位でなければ null。 */
-    static Double angleDegrees(double n, String unit) {
-        return switch (unit.toLowerCase(Locale.ROOT)) {
-            case "deg" -> n;
-            case "grad" -> n * 0.9;
-            case "rad" -> Math.toDegrees(n);
-            case "turn" -> n * 360.0;
-            default -> null;
-        };
+        return CssUnits.isLength(unit);
     }
 
     /** {@code calc()} などの数式の関数名か。 */
     public static boolean isMathFunction(String name) {
-        return MathExpression.isMathFunction(name.toLowerCase(Locale.ROOT));
-    }
-
-    /**
-     * {@code calc()} / {@code min()} / {@code max()} / {@code clamp()} と、Level 4 の
-     * {@code round()} / {@code mod()} / {@code rem()} / 三角関数 / {@code pow()} / {@code sqrt()} / {@code hypot()} /
-     * {@code log()} / {@code exp()} / {@code abs()} / {@code sign()} の評価器。
-     *
-     * 引数は {@code <calc-sum>}（{@code + - * /} と括弧、入れ子の関数、定数 {@code pi} / {@code e} /
-     * {@code infinity} / {@code NaN}）。{@code +} と {@code -} は前後に空白が要る（トークンの規則そのもの）。
-     * 0 除算は IEEE の無限大・NaN のまま返し、呼び出し側（{@link #parseDim}）が丸める。
-     */
-    private static final class MathExpression {
-
-        private final Metrics metrics;
-        /** 式の中で数として読む名前（相対色の {@code r} {@code g} {@code b} {@code h} など）。 */
-        private final Map<String, Double> keywords;
-
-        private MathExpression(Metrics metrics, Map<String, Double> keywords) {
-            this.metrics = metrics;
-            this.keywords = keywords;
-        }
-
-        static Quantity evaluate(CssSyntax.Function function, Metrics metrics) {
-            return new MathExpression(metrics, Map.of()).function(function);
-        }
-
-        static Quantity evaluate(CssSyntax.Function function, Metrics metrics, Map<String, Double> keywords) {
-            return new MathExpression(metrics, keywords).function(function);
-        }
-
-        static boolean isMathFunction(String name) {
-            return switch (name) {
-                case "calc", "min", "max", "clamp", "round", "mod", "rem", "sin", "cos", "tan", "asin", "acos",
-                     "atan", "atan2", "pow", "sqrt", "hypot", "log", "exp", "abs", "sign", "-webkit-calc",
-                     "-moz-calc" -> true;
-                default -> false;
-            };
-        }
-
-        // ---- 関数
-
-        private Quantity function(CssSyntax.Function f) {
-            String name = f.name().toLowerCase(Locale.ROOT);
-            if (!isMathFunction(name)) return null;
-            List<List<ComponentValue>> args = CssSyntax.split(f.args(), Type.COMMA);
-            return switch (name) {
-                case "calc", "-webkit-calc", "-moz-calc" -> args.size() == 1 ? sum(args.getFirst()) : null;
-                case "min", "max" -> minMax(name, args);
-                case "clamp" -> clamp(args);
-                case "round" -> round(args);
-                case "mod", "rem" -> modRem(name, args);
-                case "sin", "cos", "tan" -> trig(name, args);
-                case "asin", "acos", "atan" -> inverseTrig(name, args);
-                case "atan2" -> atan2(args);
-                case "pow" -> pow(args);
-                case "sqrt" -> sqrt(args);
-                case "hypot" -> hypot(args);
-                case "log" -> log(args);
-                case "exp" -> exp(args);
-                case "abs" -> unary(args, q -> new Quantity(Math.abs(q.value()), q.dimension()));
-                case "sign" -> unary(args, q -> new Quantity(Math.signum(q.value()), Dimension.NUMBER));
-                default -> null;
-            };
-        }
-
-        private List<Quantity> evaluateAll(List<List<ComponentValue>> args) {
-            List<Quantity> out = new ArrayList<>();
-            for (List<ComponentValue> arg : args) {
-                Quantity q = sum(arg);
-                if (q == null) return null;
-                out.add(q);
-            }
-            return out;
-        }
-
-        private static boolean sameDimension(List<Quantity> quantities) {
-            for (Quantity q : quantities) {
-                if (q.dimension() != quantities.getFirst().dimension()) return false;
-            }
-            return true;
-        }
-
-        private Quantity minMax(String name, List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.isEmpty() || !sameDimension(q)) return null;
-            double result = q.getFirst().value();
-            for (Quantity next : q) {
-                if (Double.isNaN(next.value())) return new Quantity(Double.NaN, q.getFirst().dimension());
-                result = name.equals("min") ? Math.min(result, next.value()) : Math.max(result, next.value());
-            }
-            return new Quantity(result, q.getFirst().dimension());
-        }
-
-        /** {@code clamp(MIN, VAL, MAX)} は {@code max(MIN, min(VAL, MAX))}。{@code none} は片側を外す。 */
-        private Quantity clamp(List<List<ComponentValue>> args) {
-            if (args.size() != 3) return null;
-            Quantity low = isNone(args.get(0)) ? null : sum(args.get(0));
-            Quantity value = sum(args.get(1));
-            Quantity high = isNone(args.get(2)) ? null : sum(args.get(2));
-            if (value == null || (low == null && !isNone(args.get(0))) || (high == null && !isNone(args.get(2)))) {
-                return null;
-            }
-            if ((low != null && low.dimension() != value.dimension())
-                    || (high != null && high.dimension() != value.dimension())) {
-                return null;
-            }
-            double result = value.value();
-            if (high != null) result = Math.min(result, high.value());
-            if (low != null) result = Math.max(low.value(), result);
-            return new Quantity(result, value.dimension());
-        }
-
-        private static boolean isNone(List<ComponentValue> arg) {
-            List<ComponentValue> t = CssSyntax.trim(arg);
-            return t.size() == 1 && CssSyntax.tokenOf(t.getFirst()) != null
-                    && CssSyntax.tokenOf(t.getFirst()).isIdent("none");
-        }
-
-        /** {@code round(<strategy>?, A, B?)}。B は A が数のときだけ省ける（1）。 */
-        private Quantity round(List<List<ComponentValue>> args) {
-            String strategy = "nearest";
-            List<List<ComponentValue>> rest = args;
-            if (!args.isEmpty() && args.getFirst().size() == 1 && CssSyntax.tokenOf(args.getFirst().getFirst()) != null
-                    && CssSyntax.tokenOf(args.getFirst().getFirst()).is(Type.IDENT)) {
-                String word = CssSyntax.tokenOf(args.getFirst().getFirst()).value().toLowerCase(Locale.ROOT);
-                if (word.equals("nearest") || word.equals("up") || word.equals("down") || word.equals("to-zero")) {
-                    strategy = word;
-                    rest = args.subList(1, args.size());
-                }
-            }
-            List<Quantity> q = evaluateAll(rest);
-            if (q == null || q.isEmpty() || q.size() > 2) return null;
-            Quantity a = q.getFirst();
-            Quantity b = q.size() == 2 ? q.get(1) : new Quantity(1, Dimension.NUMBER);
-            if (q.size() == 1 && a.dimension() != Dimension.NUMBER) return null;
-            if (a.dimension() != b.dimension()) return null;
-            return new Quantity(roundTo(strategy, a.value(), b.value()), a.dimension());
-        }
-
-        private static double roundTo(String strategy, double a, double step) {
-            if (Double.isNaN(a) || Double.isNaN(step) || step == 0 || Double.isInfinite(a) && Double.isInfinite(step)) {
-                return Double.NaN;
-            }
-            if (Double.isInfinite(step)) {
-                // 無限大の刻みへの丸め（Values 4 §10.3）。丸め先は 0 か ±無限大
-                return switch (strategy) {
-                    case "up" -> a > 0 ? Double.POSITIVE_INFINITY : a == 0 ? a : 0.0;
-                    case "down" -> a < 0 ? Double.NEGATIVE_INFINITY : a == 0 ? a : 0.0;
-                    default -> a == 0 ? a : 0.0;
-                };
-            }
-            if (Double.isInfinite(a)) return a;
-            double s = Math.abs(step);
-            double q = a / s;
-            double rounded = switch (strategy) {
-                case "up" -> Math.ceil(q);
-                case "down" -> Math.floor(q);
-                case "to-zero" -> q < 0 ? Math.ceil(q) : Math.floor(q);
-                // nearest は中間値を正の無限大の側へ丸める（Math.round と同じ）
-                default -> Math.floor(q + 0.5);
-            };
-            return rounded * s;
-        }
-
-        /** {@code mod()} は割る数と同じ符号、{@code rem()} は割られる数と同じ符号の余り。 */
-        private Quantity modRem(String name, List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.size() != 2 || !sameDimension(q)) return null;
-            double a = q.get(0).value();
-            double b = q.get(1).value();
-            double result;
-            if (b == 0 || Double.isInfinite(a) || Double.isNaN(a) || Double.isNaN(b)) {
-                result = Double.NaN;
-            } else if (Double.isInfinite(b)) {
-                boolean sameSign = (a < 0) == (b < 0) || a == 0;
-                result = name.equals("rem") || sameSign ? a : Double.NaN;
-            } else if (name.equals("rem")) {
-                result = a % b;
-            } else {
-                result = a - b * Math.floor(a / b);
-            }
-            return new Quantity(result, q.get(0).dimension());
-        }
-
-        private Quantity trig(String name, List<List<ComponentValue>> args) {
-            return unary(args, q -> {
-                double radians;
-                if (q.dimension() == Dimension.ANGLE) radians = Math.toRadians(q.value());
-                else if (q.dimension() == Dimension.NUMBER) radians = q.value();
-                else return null;
-                double r = switch (name) {
-                    case "sin" -> Math.sin(radians);
-                    case "cos" -> Math.cos(radians);
-                    default -> Math.tan(radians);
-                };
-                return new Quantity(r, Dimension.NUMBER);
-            });
-        }
-
-        private Quantity inverseTrig(String name, List<List<ComponentValue>> args) {
-            return unary(args, q -> {
-                if (q.dimension() != Dimension.NUMBER) return null;
-                double radians = switch (name) {
-                    case "asin" -> Math.asin(q.value());
-                    case "acos" -> Math.acos(q.value());
-                    default -> Math.atan(q.value());
-                };
-                return new Quantity(Math.toDegrees(radians), Dimension.ANGLE);
-            });
-        }
-
-        private Quantity atan2(List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.size() != 2 || !sameDimension(q) || q.getFirst().dimension() == Dimension.PERCENT) {
-                return null;
-            }
-            return new Quantity(Math.toDegrees(Math.atan2(q.get(0).value(), q.get(1).value())), Dimension.ANGLE);
-        }
-
-        private Quantity pow(List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.size() != 2 || q.get(0).dimension() != Dimension.NUMBER
-                    || q.get(1).dimension() != Dimension.NUMBER) {
-                return null;
-            }
-            return new Quantity(Math.pow(q.get(0).value(), q.get(1).value()), Dimension.NUMBER);
-        }
-
-        private Quantity sqrt(List<List<ComponentValue>> args) {
-            return unary(args, q -> q.dimension() == Dimension.NUMBER
-                    ? new Quantity(Math.sqrt(q.value()), Dimension.NUMBER) : null);
-        }
-
-        private Quantity exp(List<List<ComponentValue>> args) {
-            return unary(args, q -> q.dimension() == Dimension.NUMBER
-                    ? new Quantity(Math.exp(q.value()), Dimension.NUMBER) : null);
-        }
-
-        private Quantity hypot(List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.isEmpty() || !sameDimension(q)) return null;
-            double sum = 0;
-            for (Quantity next : q) sum += next.value() * next.value();
-            return new Quantity(Math.sqrt(sum), q.getFirst().dimension());
-        }
-
-        private Quantity log(List<List<ComponentValue>> args) {
-            List<Quantity> q = evaluateAll(args);
-            if (q == null || q.isEmpty() || q.size() > 2) return null;
-            for (Quantity next : q) {
-                if (next.dimension() != Dimension.NUMBER) return null;
-            }
-            double value = q.getFirst().value();
-            double result = q.size() == 2 ? Math.log(value) / Math.log(q.get(1).value()) : Math.log(value);
-            return new Quantity(result, Dimension.NUMBER);
-        }
-
-        private interface Unary {
-            Quantity apply(Quantity q);
-        }
-
-        private Quantity unary(List<List<ComponentValue>> args, Unary op) {
-            if (args.size() != 1) return null;
-            Quantity q = sum(args.getFirst());
-            return q == null ? null : op.apply(q);
-        }
-
-        // ---- 式（和・積・項）
-
-        /** {@code <calc-sum>}。{@code +} / {@code -} は空白で挟まれた DELIM トークン。 */
-        private Quantity sum(List<ComponentValue> values) {
-            List<ComponentValue> v = CssSyntax.trim(values);
-            if (v.isEmpty()) return null;
-            int[] cursor = {0};
-            Quantity result = product(v, cursor);
-            while (result != null) {
-                skipWhitespace(v, cursor);
-                if (cursor[0] >= v.size()) return result;
-                Token op = CssSyntax.tokenOf(v.get(cursor[0]));
-                if (op == null || !(op.isDelim('+') || op.isDelim('-'))) return null;
-                // 演算子の前後には空白が要る（「10px+5px」は 1 つの数値トークンの並びで、式ではない）
-                if (cursor[0] == 0 || !CssSyntax.isWhitespace(v.get(cursor[0] - 1))
-                        || cursor[0] + 1 >= v.size() || !CssSyntax.isWhitespace(v.get(cursor[0] + 1))) {
-                    return null;
-                }
-                cursor[0]++;
-                Quantity right = product(v, cursor);
-                if (right == null) return null;
-                result = add(result, right, op.isDelim('-'));
-            }
-            return null;
-        }
-
-        private Quantity product(List<ComponentValue> v, int[] cursor) {
-            skipWhitespace(v, cursor);
-            Quantity result = term(v, cursor);
-            while (result != null) {
-                skipWhitespace(v, cursor);
-                if (cursor[0] >= v.size()) return result;
-                Token op = CssSyntax.tokenOf(v.get(cursor[0]));
-                if (op == null || !(op.isDelim('*') || op.isDelim('/'))) return result;
-                cursor[0]++;
-                skipWhitespace(v, cursor);
-                Quantity right = term(v, cursor);
-                if (right == null) return null;
-                result = op.isDelim('*') ? multiply(result, right) : divide(result, right);
-            }
-            return null;
-        }
-
-        private Quantity term(List<ComponentValue> v, int[] cursor) {
-            if (cursor[0] >= v.size()) return null;
-            ComponentValue c = v.get(cursor[0]++);
-            if (c instanceof CssSyntax.Block b && b.open() == Type.LEFT_PAREN) return sum(b.body());
-            if (c instanceof CssSyntax.Function f) return function(f);
-            Token t = CssSyntax.tokenOf(c);
-            if (t == null) return null;
-            return switch (t.type()) {
-                case NUMBER -> new Quantity(t.number(), Dimension.NUMBER);
-                case PERCENTAGE -> Float.isNaN(metrics.percentBase())
-                        ? new Quantity(t.number(), Dimension.PERCENT)
-                        : new Quantity(metrics.percentBase() * t.number() / 100.0, Dimension.LENGTH);
-                case DIMENSION -> dimension(t);
-                case IDENT -> identifier(t.value().toLowerCase(Locale.ROOT));
-                default -> null;
-            };
-        }
-
-        private Quantity identifier(String name) {
-            Double bound = keywords.get(name);
-            return bound != null ? new Quantity(bound, Dimension.NUMBER) : constant(name);
-        }
-
-        private static Quantity constant(String name) {
-            return switch (name) {
-                case "pi" -> new Quantity(Math.PI, Dimension.NUMBER);
-                case "e" -> new Quantity(Math.E, Dimension.NUMBER);
-                case "infinity" -> new Quantity(Double.POSITIVE_INFINITY, Dimension.NUMBER);
-                case "-infinity" -> new Quantity(Double.NEGATIVE_INFINITY, Dimension.NUMBER);
-                case "nan" -> new Quantity(Double.NaN, Dimension.NUMBER);
-                default -> null;
-            };
-        }
-
-        private Quantity dimension(Token t) {
-            String unit = t.unit().toLowerCase(Locale.ROOT);
-            double n = t.number();
-            switch (unit) {
-                case "deg": return new Quantity(n, Dimension.ANGLE);
-                case "grad": return new Quantity(n * 0.9, Dimension.ANGLE);
-                case "rad": return new Quantity(Math.toDegrees(n), Dimension.ANGLE);
-                case "turn": return new Quantity(n * 360.0, Dimension.ANGLE);
-                case "s": return new Quantity(n, Dimension.TIME);
-                case "ms": return new Quantity(n / 1000.0, Dimension.TIME);
-                case "dppx", "x": return new Quantity(n, Dimension.RESOLUTION);
-                case "dpi": return new Quantity(n / 96.0, Dimension.RESOLUTION);
-                case "dpcm": return new Quantity(n * 2.54 / 96.0, Dimension.RESOLUTION);
-                default:
-                    float perUnit = lengthUnitInPixels(unit, metrics);
-                    return Float.isNaN(perUnit) ? null : new Quantity(n * perUnit, Dimension.LENGTH);
-            }
-        }
-
-        private static void skipWhitespace(List<ComponentValue> v, int[] cursor) {
-            while (cursor[0] < v.size() && CssSyntax.isWhitespace(v.get(cursor[0]))) cursor[0]++;
-        }
-
-        // ---- 型付きの四則
-
-        private static Quantity add(Quantity a, Quantity b, boolean subtract) {
-            if (a.dimension() != b.dimension()) return null;
-            return new Quantity(subtract ? a.value() - b.value() : a.value() + b.value(), a.dimension());
-        }
-
-        private static Quantity multiply(Quantity a, Quantity b) {
-            if (a.dimension() == Dimension.NUMBER) return new Quantity(a.value() * b.value(), b.dimension());
-            if (b.dimension() == Dimension.NUMBER) return new Quantity(a.value() * b.value(), a.dimension());
-            return null;
-        }
-
-        private static Quantity divide(Quantity a, Quantity b) {
-            if (b.dimension() == Dimension.NUMBER) return new Quantity(a.value() / b.value(), a.dimension());
-            // 同じ次元どうしの商は数（calc(100px / 10px) = 10）
-            if (a.dimension() == b.dimension()) return new Quantity(a.value() / b.value(), Dimension.NUMBER);
-            return null;
-        }
+        return CssMath.isMathFunction(name);
     }
 }

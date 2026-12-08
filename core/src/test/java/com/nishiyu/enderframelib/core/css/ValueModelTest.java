@@ -211,7 +211,7 @@ public class ValueModelTest {
     public void testFontShorthand() {
         ComputedStyle s = computeRoot("font: italic bold 20px/1.5 \"Fancy Font\", serif");
         assertEquals("italic", s.get(CssProperty.FONT_STYLE));
-        assertEquals("bold", s.get(CssProperty.FONT_WEIGHT));
+        assertEquals("700", s.get(CssProperty.FONT_WEIGHT)); // 算出値は数（M8-4 ③）
         assertEquals("20px", s.get(CssProperty.FONT_SIZE));
         assertEquals("1.5", s.get(CssProperty.LINE_HEIGHT));
         assertEquals("\"Fancy Font\", serif", s.get(CssProperty.FONT_FAMILY));

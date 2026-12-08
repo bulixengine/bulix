@@ -3,7 +3,6 @@ package com.nishiyu.enderframelib.core.css;
 import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
 import com.nishiyu.enderframelib.core.text.model.WordBreak;
@@ -14,6 +13,11 @@ import java.util.Locale;
  * （文字列を読み直さない。旧版は算出スタイルの文字列から怠惰に導出していた）。
  */
 public final class StyleFacts {
+    /**
+     * {@code overflow-x}・{@code overflow-y} の値: 片方だけが visible・clip ならそれを auto・hidden に読み替え（CSS Overflow 3 §3.1 の算出値）、
+     * paint containment の visible は clip（中身を padding box で切る）。軸の組の読み替えはここだけ（M8-4 ④。以前は描画とヒットテストが
+     * それぞれ写していた）。
+     */
     public final Overflow overflowX, overflowY;
     public final int fontWeight;
     /** {@code line-height} の種類（{@code ComputedStyle.LH_*}）と数値。解釈できない値は normal。 */
@@ -79,6 +83,17 @@ public final class StyleFacts {
     /** {@code will-change} の名前が求める効果（{@link WillChange#bits}。M3g-11）。 */
     public final int willChange;
     /**
+     * 親に依らず、スタイルだけで重ねの文脈を作る（CSS 2.2 §9.9.1・Transforms 2 §6・Filter Effects 1 §5・2 §3・Masking 1 §6・
+     * Compositing 1 §3.1・§3.2・Color 4 §3.2・Containment 2 §3.2・Positioned Layout 3 §4.1・will-change）。位置指定と {@code z-index}・
+     * flex と grid の項目の {@code z-index} は {@link #createsStackingContext}。判定はここだけ（M8-4 ④。以前は描画に 2 つの写しがあり、
+     * どちらも個別の変形・{@code perspective}・containment を落としていた）。
+     */
+    public final boolean stackingByStyle;
+    /** {@code z-index} が auto でない。 */
+    public final boolean zIndexSet;
+    /** {@code position} が static でない・absolute か fixed。 */
+    public final boolean positioned, outOfFlowPositioned;
+    /**
      * 箱自身の横方向の寸法が、親の幅・ビューポートの幅に依らない: {@code width} が % でない確定した長さ、{@code min/max-width}・
      * 余白・パディング・オフセットに % がなく、横の余白も {@code auto} でない。
      */
@@ -139,33 +154,57 @@ public final class StyleFacts {
             case AUTO -> bits |= ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT | ComputedStyle.CONTAIN_STYLE;
             default -> { }
         }
+        // size・layout・paint containment（と container-type の size containment）は、表の内部の箱（セルを除く）・ruby の内部の箱・
+        // 原子でないインラインの箱には効かない（CSS Contain 2 §3.1〜§3.4。M8-4 ④。以前は効かせ、<tr> の contain: paint が重ねの文脈を作った）
+        // float と absolute・fixed はブロック化する（CSS Display 3 §2.7。flex・グリッドの項目のブロック化は箱の木の側で、ここでは見ない）
+        boolean blockified = b.floatValue != CssKeywords.FloatSide.NONE || b.position == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE
+                || b.position == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
+        boolean containable = blockified || containmentApplies(b.display);
+        if (!containable) bits &= ComputedStyle.CONTAIN_STYLE;
         containment = bits;
         contentVisibilityAuto = cv == CssKeywords.ContentVisibility.AUTO;
         contentVisibilityHidden = cv == CssKeywords.ContentVisibility.HIDDEN;
 
-        // paint containment は中身を padding box で切る（overflow: clip と同じ。スクロールコンテナにはならない）
+        // 片方だけが visible・clip の組は auto・hidden に読み替え（CSS Overflow 3 §3.1）、paint containment は中身を padding box で切る
+        // （overflow: clip と同じ。スクロールコンテナにはならない）
+        Overflow ox = b.overflowX, oy = b.overflowY;
+        boolean xPlain = ox == Overflow.VISIBLE || ox == Overflow.CLIP, yPlain = oy == Overflow.VISIBLE || oy == Overflow.CLIP;
+        if (xPlain && !yPlain) ox = ox == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;
+        else if (yPlain && !xPlain) oy = oy == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;
         boolean paintContained = (bits & ComputedStyle.CONTAIN_PAINT) != 0;
-        overflowX = b.overflowX == Overflow.VISIBLE && paintContained ? Overflow.CLIP : b.overflowX;
-        overflowY = b.overflowY == Overflow.VISIBLE && paintContained ? Overflow.CLIP : b.overflowY;
+        overflowX = ox == Overflow.VISIBLE && paintContained ? Overflow.CLIP : ox;
+        overflowY = oy == Overflow.VISIBLE && paintContained ? Overflow.CLIP : oy;
         scrollContainer = overflowX.scrolls() || overflowY.scrolls();
         fontWeight = in.fontWeight;
         lineHeightKind = in.lineHeightKind;
         lineHeightValue = in.lineHeightValue;
         containsInlineSize = (bits & (ComputedStyle.CONTAIN_SIZE | ComputedStyle.CONTAIN_INLINE_SIZE)) != 0
-                || r.containerType.containsInlineSize();
-        containsBlockSize = (bits & ComputedStyle.CONTAIN_SIZE) != 0 || r.containerType.containsBlockSize();
+                || containable && r.containerType.containsInlineSize();
+        containsBlockSize = (bits & ComputedStyle.CONTAIN_SIZE) != 0 || containable && r.containerType.containsBlockSize();
         floating = b.floatValue != CssKeywords.FloatSide.NONE;
         displayNone = b.display != null && b.display.isNone();
         this.usesViewportUnits = usesViewportUnits;
         willChange = WillChange.bits(r.willChange);
         // 固定位置の包含ブロックを作る値（CSS Transforms 2 §6〔transform・translate・rotate・scale・perspective〕・Filter Effects 1 §5
-        // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint。container-type の size は layout を伴う〕。M8-4 ④で
-        // 個別の変形・backdrop-filter・perspective・container-type を足した）
+        // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint〕。M8-4 ④で個別の変形・backdrop-filter・perspective を
+        // 足した。container-type は layout containment を伴わない〔Containment 3 §4.1。WPT no-layout-containment-fixedpos〕）
         VisualStyle v = s.visual;
         containsFixed = isSet(v.transform) || isSet(v.translate) || isSet(v.rotate) || isSet(v.scale) || isSet(r.perspective)
                 || isSet(v.filter) || isSet(v.backdropFilter) || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0
-                || r.containerType != CssKeywords.ContainerType.NORMAL || (willChange & WillChange.CONTAINS_FIXED) != 0;
+                || (willChange & WillChange.CONTAINS_FIXED) != 0;
         containsAbsolute = (willChange & WillChange.CONTAINS_ABSOLUTE) != 0;
+        float opacity = Style.num(v.opacity, 1f);
+        stackingByStyle = containsFixed || isSet(v.clipPath) || anyLayer(v.maskImage)
+                || v.isolation == CssKeywords.Isolation.ISOLATE
+                || (v.mixBlendMode != null && v.mixBlendMode != PropertyKeywords.MixBlendMode.NORMAL)
+                || opacity < 1f || (willChange & WillChange.STACKING) != 0;
+        zIndexSet = !Float.isNaN(v.zIndex);
+        com.nishiyu.enderframelib.core.css.model.Position pos = b.position;
+        positioned = pos != null && pos != com.nishiyu.enderframelib.core.css.model.Position.STATIC;
+        outOfFlowPositioned = pos == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE
+                || pos == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
+        stickyOrFixed = pos == com.nishiyu.enderframelib.core.css.model.Position.STICKY
+                || pos == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
         declaresMotion = declaresMotion(s.visual);
 
         long w = b.width, h = b.height;
@@ -283,6 +322,43 @@ public final class StyleFacts {
             case BREAK_SPACES -> WhiteSpace.BREAK_SPACES;
             case PRESERVE_BREAKS__NOWRAP -> WhiteSpace.PRESERVE_BREAKS_NOWRAP;
         };
+    }
+
+    /** {@code position: fixed}・{@code sticky}（{@code z-index} に依らず重ねの文脈）。 */
+    private final boolean stickyOrFixed;
+
+    /**
+     * 重ねの文脈を作るか（{@link #stackingByStyle}・fixed と sticky・{@code z-index} のある位置指定の箱・{@code z-index} のある flex と grid
+     * の項目〔{@code flexOrGridItem}。位置指定で流れの外へ出た箱は項目でない〕・{@code will-change: z-index}）。補間が走っていることによる
+     * 重ねの文脈（{@code BoxNode#motionStacking}）は箱の側。
+     */
+    public boolean createsStackingContext(boolean flexOrGridItem) {
+        boolean item = flexOrGridItem && !outOfFlowPositioned;
+        return stackingByStyle || stickyOrFixed || (zIndexSet && (positioned || item))
+                || ((willChange & WillChange.Z_INDEX) != 0 && (positioned || item));
+    }
+
+    /** containment が効く箱か（表の内部の箱はセルだけ〔見出しは内部の箱でない〕、ruby の内部の箱と原子でないインラインの箱は効かない）。 */
+    private static boolean containmentApplies(com.nishiyu.enderframelib.core.css.model.CssDisplay d) {
+        if (d == null) return true;
+        com.nishiyu.enderframelib.core.css.model.DisplayInside in = d.inner();
+        if (in != null && in.internal()) {
+            // 表の見出しは表の内部の箱でない（CSS 2.2 §17.2。WPT contain-layout-014・contain-paint-019）
+            return in == com.nishiyu.enderframelib.core.css.model.DisplayInside.TABLE_CELL
+                    || in == com.nishiyu.enderframelib.core.css.model.DisplayInside.TABLE_CAPTION;
+        }
+        return !(d.outer() == com.nishiyu.enderframelib.core.css.model.DisplayOutside.INLINE
+                && (in == com.nishiyu.enderframelib.core.css.model.DisplayInside.FLOW
+                || in == com.nishiyu.enderframelib.core.css.model.DisplayInside.RUBY));
+    }
+
+    /** 層の並び（{@code mask-image} など）に none でない層があるか。 */
+    private static boolean anyLayer(String layers) {
+        if (!isSet(layers)) return false;
+        for (String layer : layers.split(",")) {
+            if (isSet(layer)) return true;
+        }
+        return false;
     }
 
     private static boolean isSet(String value) {

@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
-import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
@@ -23,7 +22,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
 import com.nishiyu.enderframelib.core.paint.scene.StickyConstraint;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -40,6 +38,9 @@ final class WalkSupport {
         return b != null && PaintSupport.hasOwnNode(b.layer);
     }
 
+    /** 切らない軸のクリップの端（描画とヒットテストの座標に十分遠い値）。 */
+    static final float UNCLIPPED = 1.0e6f;
+
     static boolean isPositioned(WalkBox box) {
         return box.layer.stackingKind == StackingKind.POSITIONED
                 || box.style().typed().box.position != com.nishiyu.enderframelib.core.css.model.Position.STATIC;
@@ -48,10 +49,9 @@ final class WalkSupport {
     static WalkBox containingBlock(WalkBox box) {
         boolean fixed = box.layer.isFixed();
         for (WalkBox cur = box.paintParent(); cur != null; cur = cur.paintParent()) {
-            VisualStyle v = cur.style().typed().visual;
-            boolean transformLike = !PaintFacts.isNone(v.transform) || !PaintFacts.isNone(v.filter)
-                    || (cur.style().containment() & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0;
-            if (transformLike || (!fixed && isPositioned(cur))) return cur;
+            // 包含ブロックを作る値はスタイルの事実（StyleFacts#containsFixed。M8-4 ④。以前はここに transform・filter・containment だけの写し）
+            com.nishiyu.enderframelib.core.css.StyleFacts f = cur.style().typed().facts;
+            if (f.containsFixed || (!fixed && (f.containsAbsolute || isPositioned(cur)))) return cur;
         }
         return null;
     }
@@ -227,10 +227,10 @@ final class WalkSupport {
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
         if (!clipX && !clipY) return parentClip;
-        float minX = clipX ? box.x() + box.bL() : -PaintFacts.UNCLIPPED;
-        float minY = clipY ? box.y() + box.bT() : -PaintFacts.UNCLIPPED;
-        float maxX = clipX ? box.x() + box.w() - box.bR() : PaintFacts.UNCLIPPED;
-        float maxY = clipY ? box.y() + box.h() - box.bB() : PaintFacts.UNCLIPPED;
+        float minX = clipX ? box.x() + box.bL() : -UNCLIPPED;
+        float minY = clipY ? box.y() + box.bT() : -UNCLIPPED;
+        float maxX = clipX ? box.x() + box.w() - box.bR() : UNCLIPPED;
+        float maxY = clipY ? box.y() + box.h() - box.bB() : UNCLIPPED;
         float rx0 = 0f, rx1 = 0f, rx2 = 0f, rx3 = 0f, ry0 = 0f, ry1 = 0f, ry2 = 0f, ry3 = 0f;
         boolean elliptical = false;
         if (clipX && clipY) {

@@ -109,3 +109,7 @@ core/text/font/SystemFonts.java#warmUp | PROCESS_RESOURCE | 書体の目録を�
 core/text/font/WebFonts.java#BY_FAMILY | PROCESS_RESOURCE | @font-face で読み込んだ書体の目録（書体はプロセスで共有する資源）
 core/text/font/WebFonts.java#version | PROCESS_RESOURCE | 書体の目録の版（登録が変わると増え、文字の測り直しを知らせる）
 core/css/ValueTypes.java#PRODUCTIONS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/kernel/style/CssUnits.java#BY_NAME | IMMUTABLE_TABLE | 単位の名前の表（M8-4 ①）。静的初期化で埋めた後は読むだけ
+core/css/StyleReader.java#MIN | IMMUTABLE_TABLE | 数の型のプロパティの文法の範囲（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ
+core/css/StyleReader.java#MAX | IMMUTABLE_TABLE | 数の型のプロパティの文法の範囲（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ
+core/css/StyleReader.java#INTEGER | IMMUTABLE_TABLE | 文法が <integer> のプロパティ（M8-4 ③）。静的初期化で宣言の表から埋めた後は読むだけ

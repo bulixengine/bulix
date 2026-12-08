@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
@@ -238,12 +239,6 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
         if (t == null) return Double.NaN;
         if (t.type() == Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
         if (t.type() != Type.DIMENSION) return Double.NaN;
-        return switch (t.unit().toLowerCase(Locale.ROOT)) {
-            case "deg" -> Math.toRadians(t.number());
-            case "rad" -> t.number();
-            case "grad" -> t.number() * Math.PI / 200.0;
-            case "turn" -> t.number() * 2 * Math.PI;
-            default -> Double.NaN;
-        };
+        return CssUnits.radians(t.number(), t.unit());
     }
 }

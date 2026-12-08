@@ -281,6 +281,34 @@ public final class StyleTable {
         }
     }
 
+    /** 論理の宣言（と書いた順の記録）を持つか。 */
+    boolean hasLogical() {
+        return logical != null;
+    }
+
+    /**
+     * {@code all: revert}・{@code all: revert-layer}: {@link #clearForAll} の後に、巻き戻し先 {@code source} の宣言を、論理と物理の宣言を
+     * 書いた順の前後を {@code source} のまま写す（M8-4 ③。以前は物理を全部書いてから論理を書いたので、写した論理がいつも後になり、
+     * 巻き戻し先で後に書いた物理の宣言に勝っていた）。
+     */
+    void restoreAllFrom(StyleTable source) {
+        int offset = seq; // 写した順は今までの宣言の後、この後に書く宣言の前（clearForAll の後なので通常は 0）
+        for (int id = 0; id < source.values.length; id++) {
+            if (source.values[id] != null && PropertyRegistry.resetByAll(id)) put(id, source.values[id]);
+        }
+        if (source.logical == null) return;
+        for (int k = 0; k < source.logical.length; k++) {
+            if (source.logical[k] != null) put(values.length + k, source.logical[k]);
+        }
+        for (int k = 0; k < logicalOrder.length; k++) {
+            if (source.logical[k] != null) logicalOrder[k] = offset + source.logicalOrder[k];
+        }
+        for (int slot = 0; slot < order.length; slot++) {
+            order[slot] = source.order[slot] == 0 ? 0 : offset + source.order[slot];
+        }
+        seq = offset + source.seq;
+    }
+
     // ---- 名前で読み書きする口（ホスト・テスト） ----
 
     /** 宣言の文字列（無ければ null）。 */

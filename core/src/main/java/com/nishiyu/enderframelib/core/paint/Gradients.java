@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.paint.BoxDecorations.Rect;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
@@ -311,13 +312,7 @@ public final class Gradients {
         if (t == null) return null;
         if (t.type() == Type.NUMBER && t.number() == 0) return 0.0;
         if (t.type() != Type.DIMENSION) return null;
-        return switch (t.unit().toLowerCase(Locale.ROOT)) {
-            case "deg" -> t.number();
-            case "grad" -> t.number() * 0.9;
-            case "rad" -> Math.toDegrees(t.number());
-            case "turn" -> t.number() * 360;
-            default -> null;
-        };
+        return CssUnits.degrees(t.number(), t.unit());
     }
 
     // ---- 色の停止点

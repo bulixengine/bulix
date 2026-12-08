@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
@@ -209,7 +211,7 @@ final class ValueTypes {
     static boolean one(TypeRef t, ComponentValue v) {
         Token tok = CssSyntax.tokenOf(v);
         String name = t.name();
-        if (v instanceof CssSyntax.Function f && MathTypes.isMathFunction(f.name())) return math(name, f);
+        if (v instanceof CssSyntax.Function f && CssMath.isMathFunction(f.name())) return math(name, f);
         return switch (name) {
             case "length" -> tok != null && (isLength(tok) || isZero(tok)) && inRange(t, tok);
             case "percentage" -> tok != null && tok.is(Type.PERCENTAGE) && inRange(t, tok);
@@ -217,11 +219,11 @@ final class ValueTypes {
             case "number" -> tok != null && tok.is(Type.NUMBER) && inRange(t, tok);
             case "integer" -> tok != null && tok.is(Type.NUMBER) && tok.flag() && inRange(t, tok);
             case "zero" -> tok != null && isZero(tok);
-            case "angle" -> tok != null && isUnit(tok, MathTypes.ANGLE) && inRange(t, tok);
-            case "angle-percentage" -> tok != null && (isUnit(tok, MathTypes.ANGLE) || tok.is(Type.PERCENTAGE)) && inRange(t, tok);
-            case "time" -> tok != null && isUnit(tok, MathTypes.TIME) && inRange(t, tok);
-            case "resolution" -> tok != null && isUnit(tok, MathTypes.RESOLUTION) && inRange(t, tok);
-            case "flex" -> tok != null && isUnit(tok, MathTypes.FLEX) && inRange(t, tok);
+            case "angle" -> tok != null && isUnit(tok, CssMath.ANGLE) && inRange(t, tok);
+            case "angle-percentage" -> tok != null && (isUnit(tok, CssMath.ANGLE) || tok.is(Type.PERCENTAGE)) && inRange(t, tok);
+            case "time" -> tok != null && isUnit(tok, CssMath.TIME) && inRange(t, tok);
+            case "resolution" -> tok != null && isUnit(tok, CssMath.RESOLUTION) && inRange(t, tok);
+            case "flex" -> tok != null && isUnit(tok, CssMath.FLEX) && inRange(t, tok);
             case "color" -> isColor(v, tok);
             case "line-names" -> isLineNames(v);
             case "url" -> isUrl(v, tok);
@@ -236,25 +238,27 @@ final class ValueTypes {
 
     private static boolean math(String type, CssSyntax.Function f) {
         return switch (type) {
-            case "length" -> MathTypes.matches(f, MathTypes.LENGTH, -1);
-            case "percentage" -> MathTypes.matches(f, MathTypes.PERCENT, -1);
-            case "length-percentage" -> MathTypes.matches(f, MathTypes.LENGTH, MathTypes.LENGTH);
-            case "number", "integer" -> MathTypes.matches(f, MathTypes.NUMBER, -1);
-            case "angle" -> MathTypes.matches(f, MathTypes.ANGLE, -1);
-            case "angle-percentage" -> MathTypes.matches(f, MathTypes.ANGLE, MathTypes.ANGLE);
-            case "time" -> MathTypes.matches(f, MathTypes.TIME, -1);
-            case "resolution" -> MathTypes.matches(f, MathTypes.RESOLUTION, -1);
+            case "length" -> CssMath.matches(f, CssMath.LENGTH, -1);
+            case "percentage" -> CssMath.matches(f, CssMath.PERCENT, -1);
+            case "length-percentage" -> CssMath.matches(f, CssMath.LENGTH, CssMath.LENGTH);
+            case "number", "integer" -> CssMath.matches(f, CssMath.NUMBER, -1);
+            case "angle" -> CssMath.matches(f, CssMath.ANGLE, -1);
+            case "angle-percentage" -> CssMath.matches(f, CssMath.ANGLE, CssMath.ANGLE);
+            case "time" -> CssMath.matches(f, CssMath.TIME, -1);
+            case "resolution" -> CssMath.matches(f, CssMath.RESOLUTION, -1);
             case "any" -> true;
             default -> false;
         };
     }
 
     private static boolean isLength(Token t) {
-        return t.is(Type.DIMENSION) && MathTypes.slotOfUnit(t.unit()) == MathTypes.LENGTH;
+        return isUnit(t, CssMath.LENGTH);
     }
 
     private static boolean isUnit(Token t, int slot) {
-        return t.is(Type.DIMENSION) && MathTypes.slotOfUnit(t.unit()) == slot;
+        if (!t.is(Type.DIMENSION)) return false;
+        CssUnits.Category c = CssUnits.categoryOf(t.unit());
+        return c != null && c.ordinal() == slot;
     }
 
     /** 単位の無い 0（長さの文法は 0 だけを単位なしで受ける。CSS Values 4 §6.1）。 */

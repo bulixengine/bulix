@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -243,17 +245,13 @@ final class CompoundInterpolator {
         }
     }
 
+    /** 角度を度にする（単位の表は {@link CssUnits}。以前は語尾で読み、{@code grad} を {@code rad} と取り違えて捨てていた）。 */
     private static Double degrees(String s) {
-        String v = s.trim().toLowerCase(Locale.ROOT);
-        try {
-            if (v.endsWith("deg")) return Double.parseDouble(v.substring(0, v.length() - 3));
-            if (v.endsWith("turn")) return Double.parseDouble(v.substring(0, v.length() - 4)) * 360;
-            if (v.endsWith("rad")) return Math.toDegrees(Double.parseDouble(v.substring(0, v.length() - 3)));
-            if (v.endsWith("grad")) return Double.parseDouble(v.substring(0, v.length() - 4)) * 0.9;
-            return Double.parseDouble(v) == 0 ? 0.0 : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        List<CssSyntax.ComponentValue> v = CssSyntax.trim(CssSyntax.parseComponentValues(s));
+        CssSyntax.Token t = v.size() == 1 ? CssSyntax.tokenOf(v.getFirst()) : null;
+        if (t == null) return null;
+        if (t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0.0 : null;
+        return t.type() == CssSyntax.Type.DIMENSION ? CssUnits.degrees(t.number(), t.unit()) : null;
     }
 
     private static String filters(String from, String to, double t) {

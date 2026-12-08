@@ -12,7 +12,7 @@ const VARIANTS = (variantsArg || 'latency+1,latency+4,latency+16,constrict+1,con
 const OUT = process.env.OUT || path.join(__dirname, 'resolve-out');
 fs.mkdirSync(OUT, { recursive: true });
 const CHS = path.join(__dirname, 'chs/chrome-headless-shell/win64-158.0.8127.89/chrome-headless-shell-win64/chrome-headless-shell.exe');
-const extra = mode === 'beginframe' ? [CHS, '--deterministic-mode'] : [];
+const extra = mode.startsWith('beginframe') ? [CHS, '--deterministic-mode'] : [];
 const SCRIPT = process.env.SCRIPT || 'central', END = process.env.END || '1500', BASE = process.env.BASE || 'base';
 
 // replay.js を 1 本流す（runs 回）。全標本を dump に書き、[[標本…], …] を返す

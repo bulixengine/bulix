@@ -296,20 +296,23 @@ final class StyleGroupGen {
                     + (f.colorKeyword != null ? " : (" + g + ".keywordColors & " + colorBit(f) + ") != 0 ? \"" + f.colorKeyword + "\"" : "")
                     + " : (" + g + ".currentColors & " + colorBit(f) + ") != 0 ? \"currentcolor\" : StyleProperties.col(" + g + "." + f.name + ")";
             case ENUM -> safeAlignment(f)
-                    ? "(" + g + "." + f.name + "Safe ? \"safe \" : \"\") + " + g + "." + f.name + ".cssName()"
+                    ? g + "." + f.name + "Overflow.prefix() + " + g + "." + f.name + ".cssName()"
                     : g + "." + f.name + " != null ? " + g + "." + f.name + ".cssName() : null";
             case TEXT -> g + "." + f.name;
             case VALUE -> g + "." + f.name + " != null ? " + g + "." + f.name + ".cssText() : null";
             case FONT_SIZE -> "StyleProperties.px(" + g + ".fontSize)";
-            case FONT_WEIGHT -> g + ".fontWeight == 700 ? \"bold\" : " + g + ".fontWeight == 400 ? \"normal\" : Integer.toString("
-                    + g + ".fontWeight)";
+            // 算出値は数（CSS Fonts 4 §2.2。M8-4 ③。以前は 700・400 を bold・normal と書いた）
+            case FONT_WEIGHT -> "Integer.toString(" + g + ".fontWeight)";
             case LINE_HEIGHT -> "StyleProperties.lh(" + g + ".lineHeightKind, " + g + ".lineHeightValue)";
         };
     }
 
-    /** {@code safe} 修飾を持てる揃え（{@code justify-content}・{@code align-content}）。 */
+    /** {@code safe}・{@code unsafe} 修飾を持てる揃え（内容・項目・自分の揃え。CSS Box Alignment 3 §4.4）。 */
     private static boolean safeAlignment(Field f) {
-        return f.prop.equals("justify-content") || f.prop.equals("align-content");
+        return switch (f.prop) {
+            case "justify-content", "align-content", "justify-items", "align-items", "justify-self", "align-self" -> true;
+            default -> false;
+        };
     }
 
     private static String type(Field f) {
@@ -374,7 +377,7 @@ final class StyleGroupGen {
                     + ".lineHeightValue) != Float.floatToIntBits(" + b + ".lineHeightValue)";
             case FONT_WEIGHT -> a + ".fontWeight != " + b + ".fontWeight";
             case ENUM -> safeAlignment(f)
-                    ? a + "." + f.name + " != " + b + "." + f.name + " || " + a + "." + f.name + "Safe != " + b + "." + f.name + "Safe"
+                    ? a + "." + f.name + " != " + b + "." + f.name + " || " + a + "." + f.name + "Overflow != " + b + "." + f.name + "Overflow"
                     : a + "." + f.name + " != " + b + "." + f.name;
             case TEXT, VALUE -> "!java.util.Objects.equals(" + a + "." + f.name + ", " + b + "." + f.name + ")";
             case COLOR -> a + "." + f.name + " != " + b + "." + f.name;
@@ -408,8 +411,8 @@ final class StyleGroupGen {
                 s.append("    /** {@code line-height} の種類（{@code ComputedStyle.LH_*}）。 */\n    public final byte lineHeightKind;\n");
             }
             if (safeAlignment(f)) {
-                s.append("    /** {@code ").append(f.prop).append("} に {@code safe} 修飾があるか。 */\n    public final boolean ")
-                 .append(f.name).append("Safe;\n");
+                s.append("    /** {@code ").append(f.prop).append("} の {@code safe}・{@code unsafe} 修飾。 */\n")
+                 .append("    public final com.nishiyu.enderframelib.core.css.model.OverflowPosition ").append(f.name).append("Overflow;\n");
             }
             s.append("    public final ").append(type(f)).append(' ').append(f.name).append("; // ").append(f.prop).append('\n');
         }
@@ -467,7 +470,7 @@ final class StyleGroupGen {
                 continue;
             }
             if (safeAlignment(f)) {
-                s.append("        this.").append(f.name).append("Safe = StyleReader.isSafeKeyword(cs, ").append(id(f)).append(");\n");
+                s.append("        this.").append(f.name).append("Overflow = StyleReader.overflowPosition(cs, ").append(id(f)).append(");\n");
             }
             s.append("        this.").append(f.name).append(" = ").append(inheritable ? inheritRead(f) : read(f)).append(";\n");
         }
@@ -531,7 +534,7 @@ final class StyleGroupGen {
         for (Field f : fields) {
             terms.add(eq(f));
             if (f.kind == Kind.LINE_HEIGHT) terms.add("lineHeightKind == o.lineHeightKind");
-            if (safeAlignment(f)) terms.add(f.name + "Safe == o." + f.name + "Safe");
+            if (safeAlignment(f)) terms.add(f.name + "Overflow == o." + f.name + "Overflow");
         }
         if (!colorFields(fields).isEmpty()) {
             terms.add("java.util.Arrays.equals(colorSpaces, o.colorSpaces)");
@@ -547,7 +550,7 @@ final class StyleGroupGen {
         for (Field f : fields) {
             s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
             if (f.kind == Kind.LINE_HEIGHT) s.append("        h = h * 31 + lineHeightKind;\n");
-            if (safeAlignment(f)) s.append("        h = h * 31 + (").append(f.name).append("Safe ? 1 : 0);\n");
+            if (safeAlignment(f)) s.append("        h = h * 31 + ").append(f.name).append("Overflow.ordinal();\n");
         }
         if (group == Group.INHERITED) s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
         if (!colorFields(fields).isEmpty()) {

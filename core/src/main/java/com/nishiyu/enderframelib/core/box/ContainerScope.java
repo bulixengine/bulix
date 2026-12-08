@@ -60,7 +60,9 @@ final class ContainerScope implements StateLookup {
             w = is.containerSize(node, false);
             h = is.containerSize(node, true);
         }
-        return new ContainerBox(w, h, type, names(st.rare.containerName), st.custom != null ? st.custom.asMap() : Map.of());
+        return new ContainerBox(w, h, type, names(st.rare.containerName), st.custom != null ? st.custom.asMap() : Map.of(),
+                com.nishiyu.enderframelib.core.css.WritingModes.isVertical(
+                        com.nishiyu.enderframelib.core.css.WritingModes.flowOf(st.inherited.writingMode)));
     }
 
     private static List<String> names(String list) {

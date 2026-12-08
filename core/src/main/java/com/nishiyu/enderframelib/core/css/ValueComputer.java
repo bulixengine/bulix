@@ -8,7 +8,6 @@ import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Type;
 import com.nishiyu.enderframelib.core.css.LengthResolver.Metrics;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +45,14 @@ final class ValueComputer {
      * @param rootLineHeight ルート要素の行の高さ（px、{@code rlh} の基準）。分からなければ NaN（{@code normal} の高さ）
      */
     record Context(Style parent, float parentFontSize, float rootFontSize,
-                   int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight) {
+                   int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
+                   boolean containerVertical) {
+
+        /** 横書きの問い合わせコンテナ（か、コンテナが無い）文脈。 */
+        Context(Style parent, float parentFontSize, float rootFontSize,
+                int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight) {
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, false);
+        }
 
         Context(Map<String, String> parent, float parentFontSize, float rootFontSize,
                 int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight) {
@@ -104,8 +110,15 @@ final class ValueComputer {
         SpecifiedValue fontSize = v[CssPropertyIndex.FONT_SIZE];
         float ownFontSize = ctx.parentFontSize();
         if (fontSize != null) {
-            ownFontSize = resolveFontSize(fontSize, ctx);
+            ownFontSize = resolveFontSize(fontSize, ctx, isVertical(style, ctx));
             style.put(CssPropertyIndex.FONT_SIZE, SpecifiedValue.computed(CssPropertyIndex.FONT_SIZE, px(ownFontSize)));
+        }
+
+        SpecifiedValue weight = v[CssPropertyIndex.FONT_WEIGHT];
+        if (weight != null && isRelativeWeight(weight.text)) {
+            int parentWeight = ctx.parent() != null ? ctx.parent().inherited.fontWeight : 400;
+            int w = relativeWeight(parentWeight, KeywordMatch.is(weight.text, "bolder"));
+            style.put(CssPropertyIndex.FONT_WEIGHT, SpecifiedValue.computed(CssPropertyIndex.FONT_WEIGHT, Integer.toString(w)));
         }
 
         SpecifiedValue color = v[CssPropertyIndex.COLOR];
@@ -124,7 +137,9 @@ final class ValueComputer {
             boolean replaceColor = raw.currentColor && id != CssPropertyIndex.COLOR;
             if (!lineHeightPercent && !replaceColor && (!raw.absolutize || OPAQUE_BY_ID[id])) continue;
             if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
-            String done = finishValue(raw.text, lineHeightPercent, replaceColor, OPAQUE_BY_ID[id], ownFontSize, metrics, ownColor, ctx);
+            // line-height 自身の lh は親の行の高さ（CSS Values 4 §6.1.1。以前は自分の宣言から解いた高さを使っていた）
+            Metrics m = id == CssPropertyIndex.LINE_HEIGHT ? metrics.withLineHeight(parentLineHeightPx(ctx)) : metrics;
+            String done = finishValue(raw.text, lineHeightPercent, replaceColor, OPAQUE_BY_ID[id], ownFontSize, m, ownColor, ctx);
             if (!done.equals(raw.text)) style.put(id, SpecifiedValue.computed(id, done));
         }
         // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない（親から共有したまま書き換えていない表は {@code --*} だけ）
@@ -142,7 +157,7 @@ final class ValueComputer {
             }
         }
         computeLineWidths(style);
-        computeBlockSizeKeywords(style);
+        computeBlockSizeKeywords(style, isVertical(style, ctx));
     }
 
     /**
@@ -194,15 +209,23 @@ final class ValueComputer {
         style.put(CssPropertyIndex.TEXT_ALIGN, SpecifiedValue.computed(CssPropertyIndex.TEXT_ALIGN, resolved));
     }
 
-    private static void computeBlockSizeKeywords(StyleTable style) {
+    /**
+     * 横書きの箱の {@code height}・{@code min-height}・{@code max-height} の {@code min-content}・{@code max-content}・{@code fit-content}
+     * を初期値にする（ブロックの軸の内在サイズは中身の高さで、auto と同じ。CSS Sizing 3 §5.1）。縦書きの箱は書き換えない（M8-4 ③）: 行の
+     * 向きの {@code height} のキーワードは行の長さを決め（以前は auto に戻した）、ブロックの軸の {@code width} のキーワードは直交する流れでは
+     * 親の行の向きなので、auto に戻すと伸びてしまう（WPT {@code div-min-content-orthogonal-*}・{@code grid-item-non-auto-height-stretch-*}）。
+     */
+    private static void computeBlockSizeKeywords(StyleTable style, boolean vertical) {
+        if (vertical) return;
         SpecifiedValue[] v = style.values;
-        for (int id : BLOCK_SIZE_IDS) {
+        for (int i = 0; i < BLOCK_SIZE_IDS.length; i++) {
+            int id = BLOCK_SIZE_IDS[i];
             SpecifiedValue sv = v[id];
             if (sv == null) continue;
             String value = sv.text;
             if (KeywordMatch.is(value, "min-content") || KeywordMatch.is(value, "max-content")
                     || KeywordMatch.is(value, "fit-content") || KeywordMatch.trimmedStartsWithIgnoreCase(value, "fit-content(")) {
-                style.put(id, SpecifiedValue.computed(id, id == CssPropertyIndex.MAX_HEIGHT ? "none" : "auto"));
+                style.put(id, SpecifiedValue.computed(id, i == 2 ? "none" : "auto"));
             }
         }
     }
@@ -217,10 +240,19 @@ final class ValueComputer {
         String declared = trimmed(style.textById(CssPropertyIndex.LINE_HEIGHT));
         float lineHeight = declared == null && ctx.parent() != null
                 ? inheritedLineHeightPx(ctx.parent().inherited, ownFontSize, ctx)
-                : lineHeightPx(declared, ownFontSize, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH());
+                : lineHeightPx(declared, ownFontSize, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH(), parentLineHeightPx(ctx));
+        boolean vertical = isVertical(style, ctx);
+        boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         return new Metrics(0, ctx.viewportW(), ctx.viewportH(), ownFontSize, ctx.rootFontSize(), lineHeight,
                 ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(),
-                GlyphUnits.of(style, ctx.parent(), ownFontSize));
+                GlyphUnits.of(style, ctx.parent(), ownFontSize), vertical, hasContainer ? ctx.containerVertical() : vertical);
+    }
+
+    /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。M8-4 ①）。 */
+    private static boolean isVertical(StyleTable style, Context ctx) {
+        String declared = style.textById(CssPropertyIndex.WRITING_MODE);
+        if (declared != null) return WritingModes.isVertical(WritingModes.flowOf(declared.trim()));
+        return ctx.parent() != null && WritingModes.isVertical(WritingModes.flowOf(ctx.parent().inherited.writingMode));
     }
 
     /**
@@ -251,19 +283,27 @@ final class ValueComputer {
             case ComputedStyle.LH_PX -> parent.lineHeightValue;
             case ComputedStyle.LH_NUMBER -> parent.lineHeightValue * fontSize;
             default -> lineHeightPx(trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT)), fontSize, ctx.rootFontSize(),
-                    ctx.viewportW(), ctx.viewportH());
+                    ctx.viewportW(), ctx.viewportH(), fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM);
         };
     }
 
-    static float lineHeightPx(String declared, float fontSize, float rootFontSize, int viewportW, int viewportH) {
+    /** 親の行の高さ（px）。{@code font-size}・{@code line-height} の中の {@code lh} の基準（親が無ければ親の字の {@code normal}）。 */
+    private static float parentLineHeightPx(Context ctx) {
+        Style p = ctx.parent();
+        return p != null ? inheritedLineHeightPx(p.inherited, ctx.parentFontSize(), ctx)
+                : ctx.parentFontSize() * LengthResolver.NORMAL_LINE_HEIGHT_EM;
+    }
+
+    /** {@code line-height} の宣言を px にする。{@code lhBase} は宣言の中の {@code lh} の基準（親の行の高さ）。 */
+    static float lineHeightPx(String declared, float fontSize, float rootFontSize, int viewportW, int viewportH, float lhBase) {
         float lineHeight = fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
         if (declared == null || declared.equalsIgnoreCase("normal")) return lineHeight;
         Token t = lineHeightToken(declared);
         if (t != null && t.type() == Type.NUMBER) {
             lineHeight = (float) (t.number() * fontSize);
         } else if (t != null && t.type() == Type.DIMENSION) {
-            float px = LengthResolver.toPixels((float) t.number(), t.unit(),
-                    Metrics.of(0, viewportW, viewportH, fontSize, rootFontSize));
+            Metrics m = Metrics.of(0, viewportW, viewportH, fontSize, rootFontSize).withLineHeight(lhBase);
+            float px = LengthResolver.toPixels((float) t.number(), t.unit(), m);
             if (!Float.isNaN(px)) lineHeight = px;
         }
         return lineHeight;
@@ -373,7 +413,9 @@ final class ValueComputer {
      * ほかの単位）は字句から解く。
      */
     static float resolveFontSize(SpecifiedValue value, Context ctx) {
-        if (value.hasLength && PackedCssValue.kind(value.length) == PackedCssValue.K_LENGTH) {
+        // 詰めた長さは字の単位（lh・ex・ch・cap・ic）を em の倍数で近似している。そのまま写せるのは px・em・rem・% だけ（M8-4 ③。以前は
+        // font-size: 2lh を 2 × 1.15em と読み、親の行の高さを見なかった）
+        if (value.hasLength && PackedCssValue.kind(value.length) == PackedCssValue.K_LENGTH && packsExactly(value)) {
             float n = PackedCssValue.floatPayload(value.length);
             float parent = ctx.parentFontSize();
             float result = switch (PackedCssValue.unit(value.length)) {
@@ -385,11 +427,30 @@ final class ValueComputer {
             };
             if (!Float.isNaN(result)) return result >= 0 ? result : parent;
         }
-        return resolveFontSize(value.text, ctx);
+        return resolveFontSize(value.text, ctx, false);
+    }
+
+    /**
+     * 詰めた長さが値を正確に表すか: em・rem に詰めた値は字の単位（lh・ex・ch・cap・ic）の近似でもあるので、字句が em で終わるとき
+     * だけ（写しを作らずに末尾の文字だけで見る）。px・% と絶対長さ（px へ正確に写る）はそのまま。
+     */
+    private static boolean packsExactly(SpecifiedValue value) {
+        int unit = PackedCssValue.unit(value.length);
+        if (unit != PackedCssValue.U_EM && unit != PackedCssValue.U_REM) return true;
+        String t = value.text;
+        int end = t.length();
+        while (end > 0 && Character.isWhitespace(t.charAt(end - 1))) end--;
+        return end >= 2 && (t.charAt(end - 1) | 0x20) == 'm' && (t.charAt(end - 2) | 0x20) == 'e';
+    }
+
+    /** {@code vertical} は要素の書字方向が縦か（{@code font-size: 1vi} の軸。CSS Values 4 §6.1.2）。 */
+    static float resolveFontSize(SpecifiedValue value, Context ctx, boolean vertical) {
+        if (!vertical || !value.writingAxis) return resolveFontSize(value, ctx);
+        return resolveFontSize(value.text, ctx, true);
     }
 
     /** font-size の em / % / smaller / larger は「親の」フォントサイズが基準。 */
-    static float resolveFontSize(String value, Context ctx) {
+    static float resolveFontSize(String value, Context ctx, boolean vertical) {
         String v = value.trim().toLowerCase(Locale.ROOT);
         float parent = ctx.parentFontSize();
         Float absolute = ABSOLUTE_SIZES.get(v);
@@ -397,15 +458,17 @@ final class ValueComputer {
         if ("smaller".equals(v)) return parent / RELATIVE_SIZE_RATIO;
         if ("larger".equals(v)) return parent * RELATIVE_SIZE_RATIO;
 
-        // font-size の中では、em / lh などの基準は親のフォントサイズ（自身のサイズを決めている最中なので）
+        // font-size の中では、em / lh などの基準は親の字の大きさと行の高さ（自身のサイズを決めている最中なので）
+        boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         Metrics metrics = new Metrics(parent, ctx.viewportW(), ctx.viewportH(), parent, ctx.rootFontSize(),
-                parent * LengthResolver.NORMAL_LINE_HEIGHT_EM, ctx.rootFontSize() * LengthResolver.NORMAL_LINE_HEIGHT_EM,
-                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent));
+                parentLineHeightPx(ctx), ctx.rootLineHeightPx(),
+                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent),
+                vertical, hasContainer ? ctx.containerVertical() : vertical);
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
         if (values.size() != 1) return parent;
         float result;
         if (values.getFirst() instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = LengthResolver.evaluateMath(CssSyntax.serialize(f), metrics);
+            LengthResolver.Quantity q = CssMath.evaluate(f, metrics);
             result = q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? Float.NaN : (float) q.value();
         } else {
             Token t = CssSyntax.tokenOf(values.getFirst());
@@ -419,6 +482,25 @@ final class ValueComputer {
         }
         // 負のサイズと解けない値は宣言ごと無効なので、親の値を継承したのと同じになる
         return !Float.isNaN(result) && result >= 0 ? result : parent;
+    }
+
+    static boolean isRelativeWeight(String text) {
+        return KeywordMatch.is(text, "bolder") || KeywordMatch.is(text, "lighter");
+    }
+
+    /**
+     * {@code bolder}・{@code lighter} の算出値: 親の太さから決まる数（CSS Fonts 4 §2.2 の表。M8-4 ③。以前は親に依らず 700・100 だった）。
+     */
+    static int relativeWeight(int parent, boolean bolder) {
+        if (bolder) {
+            if (parent < 350) return 400;
+            if (parent < 550) return 700;
+            return Math.max(parent, 900);
+        }
+        if (parent < 100) return parent;
+        if (parent < 550) return 100;
+        if (parent < 750) return 400;
+        return 700;
     }
 
     private static String trimmed(String s) {

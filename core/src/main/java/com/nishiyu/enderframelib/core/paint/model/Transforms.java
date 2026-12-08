@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.model;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.css.CssSyntax;
 import com.nishiyu.enderframelib.core.css.CssSyntax.ComponentValue;
 import com.nishiyu.enderframelib.core.css.CssSyntax.Token;
@@ -280,13 +281,8 @@ public final class Transforms {
         // 単位のない数は度として読む（仕様では 0 だけが単位なしで書けるが、これまでの文書が度のつもりで書いている）
         if (t.type() == Type.NUMBER) return Math.toRadians(t.number());
         if (t.type() != Type.DIMENSION) return 0;
-        return switch (t.unit().toLowerCase(Locale.ROOT)) {
-            case "deg" -> Math.toRadians(t.number());
-            case "rad" -> t.number();
-            case "grad" -> t.number() * Math.PI / 200.0;
-            case "turn" -> t.number() * 2 * Math.PI;
-            default -> 0;
-        };
+        double r = CssUnits.radians(t.number(), t.unit());
+        return Double.isNaN(r) ? 0 : r;
     }
 
     // ---- 描画項目へ ----

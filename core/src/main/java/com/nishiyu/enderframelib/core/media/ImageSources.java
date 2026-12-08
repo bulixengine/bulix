@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.core.media;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -301,10 +303,10 @@ public final class ImageSources {
 
     private static double resolution(String w, double def) {
         try {
-            if (w.endsWith("dppx")) return Double.parseDouble(w.substring(0, w.length() - 4));
-            if (w.endsWith("dpcm")) return Double.parseDouble(w.substring(0, w.length() - 4)) * 2.54 / 96;
-            if (w.endsWith("dpi")) return Double.parseDouble(w.substring(0, w.length() - 3)) / 96;
-            if (w.endsWith("x")) return Double.parseDouble(w.substring(0, w.length() - 1));
+            int at = w.length();
+            while (at > 0 && Character.isLetter(w.charAt(at - 1))) at--;
+            double dppx = com.nishiyu.enderframelib.core.kernel.style.CssUnits.dppx(1, w.substring(at));
+            if (at > 0 && !Double.isNaN(dppx)) return Double.parseDouble(w.substring(0, at)) * dppx;
         } catch (NumberFormatException e) {
             return -1;
         }

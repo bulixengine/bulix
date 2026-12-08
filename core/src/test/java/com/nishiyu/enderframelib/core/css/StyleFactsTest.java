@@ -82,7 +82,30 @@ class StyleFactsTest {
         return p != null ? p : PropertyRegistry.initialKeyword(property, type);
     }
 
+    /** containment が効く箱か（CSS Contain 2 §3: 表の内部の箱はセルだけ、原子でないインラインの箱は効かない。float と absolute・fixed はブロック化）。 */
+    private static boolean containable(ComputedStyle s) {
+        String d = s.get(CssProperty.DISPLAY);
+        String pos = s.get(CssProperty.POSITION);
+        String fl = s.get(CssProperty.FLOAT);
+        if (fl != null && !fl.trim().equalsIgnoreCase("none")) return true;
+        if (pos != null && (pos.trim().equalsIgnoreCase("absolute") || pos.trim().equalsIgnoreCase("fixed"))) return true;
+        if (d == null) return true; // 宣言の無い表（型付きの display が無い）は箱の種類を問わない
+        d = d.trim().toLowerCase(java.util.Locale.ROOT);
+        if (d.startsWith("table-") || d.startsWith("ruby-")) return d.equals("table-cell");
+        return !(d.equals("inline") || d.equals("ruby") || d.equals("inline flow") || d.equals("contents"));
+    }
+
+    /** 軸の組の読み替え（片方だけ visible・clip なら auto・hidden。CSS Overflow 3 §3.1）と paint containment の clip。 */
     private static Overflow legacyOverflow(ComputedStyle s, String property, int index) {
+        Overflow mine = declaredOverflow(s, property, index);
+        Overflow other = index == 0 ? declaredOverflow(s, CssProperty.OVERFLOW_Y, 1) : declaredOverflow(s, CssProperty.OVERFLOW_X, 0);
+        boolean minePlain = mine == Overflow.VISIBLE || mine == Overflow.CLIP, otherPlain = other == Overflow.VISIBLE || other == Overflow.CLIP;
+        if (minePlain && !otherPlain) mine = mine == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;
+        if (mine == Overflow.VISIBLE && (s.containment() & ComputedStyle.CONTAIN_PAINT) != 0) return Overflow.CLIP;
+        return mine;
+    }
+
+    private static Overflow declaredOverflow(ComputedStyle s, String property, int index) {
         Overflow declared;
         if (s.containsKey(property)) {
             declared = parseKw(s, property, Overflow.class);
@@ -96,7 +119,6 @@ class StyleFactsTest {
                 declared = parsed != null ? parsed : Overflow.VISIBLE;
             }
         }
-        if (declared == Overflow.VISIBLE && (s.containment() & ComputedStyle.CONTAIN_PAINT) != 0) return Overflow.CLIP;
         return declared;
     }
 
@@ -121,10 +143,10 @@ class StyleFactsTest {
             assertEquals(LayoutMetrics.numericWeight(s.get(CssProperty.FONT_WEIGHT)), f.fontWeight, at);
 
             assertEquals((s.containment() & (ComputedStyle.CONTAIN_SIZE | ComputedStyle.CONTAIN_INLINE_SIZE)) != 0
-                    || parseKw(s, CssProperty.CONTAINER_TYPE, CssKeywords.ContainerType.class).containsInlineSize(),
+                    || containable(s) && parseKw(s, CssProperty.CONTAINER_TYPE, CssKeywords.ContainerType.class).containsInlineSize(),
                     f.containsInlineSize, at);
             assertEquals((s.containment() & ComputedStyle.CONTAIN_SIZE) != 0
-                    || parseKw(s, CssProperty.CONTAINER_TYPE, CssKeywords.ContainerType.class).containsBlockSize(),
+                    || containable(s) && parseKw(s, CssProperty.CONTAINER_TYPE, CssKeywords.ContainerType.class).containsBlockSize(),
                     f.containsBlockSize, at);
             assertEquals(parseKw(s, CssProperty.FLOAT, CssKeywords.FloatSide.class) != CssKeywords.FloatSide.NONE,
                     f.floating, at);
