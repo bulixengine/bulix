@@ -7,7 +7,14 @@ package com.nishiyu.enderframelib.core.layout.fragment;
  * <b>{@code ==} の高速路つきの値等価</b>（{@link #equals}）で照合する（計画書 §3.3 A-4 の案 A。M2a の実測で採用）。
  *
  * <p>子の結果に効かない欄は入れない（キーの粗粒化）。例えば % の高さの基準は、子自身が % の高さを持つときだけ載せる
- * （載せないと、親が 2 パスで測られるたびに全ての子が別の制約になり、入れ子で再測定が倍々に増える）。</p>
+ * （載せないと、親が 2 パスで測られるたびに全ての子が別の制約になり、入れ子で再測定が倍々に増える）。どの欄をどの子に載せるかは
+ * {@link LayoutSession#childSpace} の 1 か所で決める。</p>
+ *
+ * <p>ブロックの寸法の入力は 2 つの欄に分ける（M8-5 ②。決定 DA。LayoutNG の {@code PercentageResolutionSize} と {@code AvailableSize} と
+ * 同じ分け方）: {@link #percentHeightBase} は % の高さ・相対位置の % の基準、{@link #availableBlockSize} は直交フローの根の行の長さと
+ * 文書の根の初期包含ブロックの使える寸法。多くの親では同じ値（包含ブロックの確定したブロックの寸法）だが、グリッドが行を決める前は
+ * % の基準が不定（auto 扱い）で、使える寸法はグリッドの容器の高さの見積もり（CSS Grid 2 §12.1）と、意味が分かれる。以前は 1 つの欄が
+ * 両方を兼ね、グリッドが直交する項目だけに見積もりを % の基準として渡していた（その項目の % の高さが行の大きさを決める間に解けていた）。</p>
  */
 public final class ConstraintSpace {
     /** 独立した整形コンテキストを作る（flex の項目・ルート）。子との余白の相殺をしない。 */
@@ -29,8 +36,17 @@ public final class ConstraintSpace {
     public final float fixedWidth;
     /** 親が決めた枠の高さ（border-box）。NaN なら箱自身が決める。 */
     public final float fixedHeight;
-    /** % の高さの基準（確定していなければ NaN）。 */
+    /**
+     * % の高さの基準（{@code height}・{@code min/max-height}・{@code position: relative} の {@code top/bottom} の %。確定していなければ NaN。
+     * 載るのはそれを持つ箱だけ）。
+     */
     public final float percentHeightBase;
+    /**
+     * 使えるブロックの寸法（NaN なら無い）: 直交フローの根では行の長さの上限（CSS Writing Modes 4 §7.3 の使える大きさ。包含ブロックの
+     * 確定したブロックの寸法か、グリッドが行を決める前の容器の高さの見積もり。無ければ初期包含ブロック。{@link OrthogonalFlow}）、文書の根では
+     * 初期包含ブロックの高さ（ルート要素の % の高さの基準・流れの外の箱の包含ブロック）。載るのはこの 2 つの箱だけ。
+     */
+    public final float availableBlockSize;
     public final int flags;
     /**
      * 制約の書字方向（{@code WritingModes} の定数。M8-2）: 箱を組む論理の軸。親の内容の書字方向で、書字方向の根の中身を組むときだけ根の
@@ -68,17 +84,24 @@ public final class ConstraintSpace {
 
     /** 書字方向 {@code writingMode}（{@code WritingModes} の定数）の制約。 */
     public ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode) {
-        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, Float.NaN, Floats.Space.EMPTY, null);
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, Float.NaN, flags, writingMode);
+    }
+
+    /** 使えるブロックの寸法 {@code availableBlockSize}（{@link #availableBlockSize}）も持つ制約。 */
+    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, float availableBlockSize, int flags,
+                    int writingMode) {
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, Float.NaN, Floats.Space.EMPTY, null);
     }
 
     /** 書字方向の根の中身を組む制約（{@code edgeBasis} は根自身の余白・パディングの % の基準。{@link OrthogonalFlow}）。 */
     ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode,
                     float edgeBasis) {
-        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, Floats.Space.EMPTY, null);
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, Float.NaN, flags, writingMode, edgeBasis, Floats.Space.EMPTY, null);
     }
 
-    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode,
-                    float edgeBasis, Floats.Space exclusions, Extra extra) {
+    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, float availableBlockSize, int flags,
+                    int writingMode, float edgeBasis, Floats.Space exclusions, Extra extra) {
+        this.availableBlockSize = availableBlockSize;
         this.writingMode = writingMode;
         this.edgeBasis = edgeBasis;
         this.extra = extra;
@@ -97,12 +120,12 @@ public final class ConstraintSpace {
     ConstraintSpace withAvailableWidth(float w) {
         float edge = edgeBase();
         if (w == availableWidth) return this;
-        return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extra);
+        return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extra);
     }
 
     /** 除外領域だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withExclusions(Floats.Space e) {
-        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, e, extra);
+        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, e, extra);
     }
 
     /** セルの使う枠線だけを差し替えた制約（同じなら自分）。 */
@@ -122,7 +145,7 @@ public final class ConstraintSpace {
 
     private ConstraintSpace withExtra(Extra e) {
         return java.util.Objects.equals(e, extra) ? this
-                : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, exclusions, e);
+                : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, exclusions, e);
     }
 
     /** 親グリッドから受け取ったサブグリッドの共有の軸（無ければ null）。 */
@@ -140,12 +163,18 @@ public final class ConstraintSpace {
 
     public boolean containerRtl() { return (flags & CONTAINER_RTL) != 0; }
 
+    /** ブロックの寸法の 2 つの入力（{@link #percentHeightBase}・{@link #availableBlockSize}）が {@code pct}・{@code avail} か（NaN どうしは同じ）。 */
+    boolean blockBasesAre(float pct, float avail) {
+        return Float.floatToIntBits(percentHeightBase) == Float.floatToIntBits(pct)
+                && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(avail);
+    }
+
     /** 親が整形の後で手を加えた断片の制約か（{@link #ADJUSTED}）。 */
     boolean adjusted() { return (flags & ADJUSTED) != 0; }
 
     /** 親が整形の後で手を加えた断片の印を付けた制約（{@link #ADJUSTED}。他の欄は同じ）。 */
     ConstraintSpace asAdjusted() {
-        return adjusted() ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags | ADJUSTED, writingMode,
+        return adjusted() ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags | ADJUSTED, writingMode,
                 edgeBasis, exclusions, extra);
     }
 
@@ -158,6 +187,7 @@ public final class ConstraintSpace {
                 && Float.floatToIntBits(fixedWidth) == Float.floatToIntBits(s.fixedWidth)
                 && Float.floatToIntBits(fixedHeight) == Float.floatToIntBits(s.fixedHeight)
                 && Float.floatToIntBits(percentHeightBase) == Float.floatToIntBits(s.percentHeightBase)
+                && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(s.availableBlockSize)
                 && Float.floatToIntBits(edgeBasis) == Float.floatToIntBits(s.edgeBasis)
                 && (exclusions == s.exclusions || exclusions.equals(s.exclusions))
                 && java.util.Objects.equals(extra, s.extra);
@@ -169,6 +199,7 @@ public final class ConstraintSpace {
         h = h * 31 + Float.floatToIntBits(fixedWidth);
         h = h * 31 + Float.floatToIntBits(fixedHeight);
         h = h * 31 + Float.floatToIntBits(percentHeightBase);
+        h = h * 31 + Float.floatToIntBits(availableBlockSize);
         h = h * 31 + Float.floatToIntBits(edgeBasis);
         return (((h * 31 + flags) * 31 + writingMode) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extra);
     }
@@ -176,6 +207,7 @@ public final class ConstraintSpace {
     @Override
     public String toString() {
         return "Space[aw=" + availableWidth + " fw=" + fixedWidth + " fh=" + fixedHeight + " pct=" + percentHeightBase
+                + (Float.isNaN(availableBlockSize) ? "" : " ab=" + availableBlockSize)
                 + (formattingRoot() ? " root" : "") + (adjusted() ? " adjusted" : "") + (writingMode != 0 ? " wm=" + writingMode : "") + "]";
     }
 }

@@ -40,7 +40,7 @@ final class InlineMeasure implements TextRun.Sink {
             }
             default -> {
                 if (OutOfFlow.is(n)) return;
-                if (InlineSegment.splits(n)) { // インラインの中のブロック: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
+                if (InlineSegment.splits(n)) { // インラインの中のブロック・float: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
                     forcedBreak();
                     MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
                     min = Math.max(min, c.min);

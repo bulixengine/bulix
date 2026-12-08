@@ -62,7 +62,7 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
         return false;
     }
 
-    /** どれかのチャンクがインラインの中のブロックを含むか（{@link BoxChunk#hasBlockInInline()}）。 */
+    /** どれかのチャンクがインラインの中のブロックか float を含むか（{@link BoxChunk#hasBlockInInline()}）。 */
     public boolean hasBlockInInline() {
         for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasBlockInInline()) return true;
         return false;

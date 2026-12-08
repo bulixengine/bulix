@@ -152,14 +152,23 @@ public final class BoxGeometry {
         return CssLength.isAutoOrUndeclared(LogicalBox.width(st, s.writingMode()));
     }
 
-    /** 比 {@code ratio} の箱の border-box の高さに対する border-box の幅（{@code box-sizing: border-box} なら比は border-box に掛かる。CSS Sizing 4 §5.1）。 */
+    /** 比 {@code ratio} の箱の border-box の高さに対する border-box の幅（比を掛ける箱は {@link #ratioOnBorderBox}。CSS Sizing 4 §5.1）。 */
     float widthFromHeight(Style st, float ratio, float borderH) {
-        return borderBox(st) ? Math.max(hdec(), borderH * ratio) : Math.max(0, borderH - vdec()) * ratio + hdec();
+        return ratioOnBorderBox(st) ? Math.max(hdec(), borderH * ratio) : Math.max(0, borderH - vdec()) * ratio + hdec();
     }
 
     /** 比 {@code ratio} の箱の border-box の幅に対する border-box の高さ。 */
     float heightFromWidth(Style st, float ratio, float borderW) {
-        return borderBox(st) ? Math.max(vdec(), borderW / ratio) : Math.max(0, borderW - hdec()) / ratio + vdec();
+        return ratioOnBorderBox(st) ? Math.max(vdec(), borderW / ratio) : Math.max(0, borderW - hdec()) / ratio + vdec();
+    }
+
+    /**
+     * 比が border-box に掛かるか（CSS Sizing 4 §5.1）: {@code auto} を含まない比を指定し {@code box-sizing: border-box} の箱だけ。
+     * {@code auto && <ratio>} と置換要素の内在の比は常に内容の箱に掛かる（M8-5 ④。以前は {@code box-sizing} だけで決めていた）。
+     */
+    static boolean ratioOnBorderBox(Style st) {
+        var r = st.box.aspectRatio;
+        return r != null && !r.auto() && r.value() > 0 && st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX;
     }
 
     /**
@@ -176,30 +185,27 @@ public final class BoxGeometry {
     float clampWidth(Style st, float w, float cbw, LayoutSession s) {
         int wm = s.writingMode();
         long max = LogicalBox.maxWidth(st, wm), min = LogicalBox.minWidth(st, wm);
-        if (definite(st, max, cbw)) {
-            float m = len(st, max, cbw, s);
-            w = Math.min(w, borderBox(st) ? m : m + hdec());
-        }
-        if (definite(st, min, cbw)) {
-            float m = len(st, min, cbw, s);
-            w = Math.max(w, borderBox(st) ? m : m + hdec());
-        }
-        return Math.max(w, hdec());
+        return clamp(w, definite(st, min, cbw) ? len(st, min, cbw, s) : Float.NaN, definite(st, max, cbw) ? len(st, max, cbw, s) : Float.NaN,
+                hdec(), borderBox(st));
     }
 
     /** {@code min-height} / {@code max-height} で高さ（border-box）を挟む。 */
     float clampHeight(Style st, float h, float pctBase, LayoutSession s) {
         int wm = s.writingMode();
         long max = LogicalBox.maxHeight(st, wm), min = LogicalBox.minHeight(st, wm);
-        if (definite(st, max, pctBase)) {
-            float m = len(st, max, pctBase, s);
-            h = Math.min(h, borderBox(st) ? m : m + vdec());
-        }
-        if (definite(st, min, pctBase)) {
-            float m = len(st, min, pctBase, s);
-            h = Math.max(h, borderBox(st) ? m : m + vdec());
-        }
-        return Math.max(h, vdec());
+        return clamp(h, definite(st, min, pctBase) ? len(st, min, pctBase, s) : Float.NaN,
+                definite(st, max, pctBase) ? len(st, max, pctBase, s) : Float.NaN, vdec(), borderBox(st));
+    }
+
+    /**
+     * 寸法の挟み方の式（M8-5 ④。全ての箱がこれ 1 つを通る）: border-box の寸法 {@code v} を、{@code box-sizing} の箱で測った最大 {@code max}・
+     * 最小 {@code min}（px。NaN は無し）で挟む。最大が先で最小が勝ち（CSS 2.2 §10.4）、縁の和 {@code deco} を下回らない。{@code max-width: 0}
+     * も効く（以前のアンカー配置は 0 の最大を捨てていた）。
+     */
+    static float clamp(float v, float min, float max, float deco, boolean borderBox) {
+        if (!Float.isNaN(max)) v = Math.min(v, borderBox ? max : max + deco);
+        if (!Float.isNaN(min)) v = Math.max(v, borderBox ? min : min + deco);
+        return Math.max(v, deco);
     }
 
     /**
@@ -232,17 +238,10 @@ public final class BoxGeometry {
     }
 
     /**
-     * 高さに % を使うか（子の制約に % の高さの基準を載せるかの判定。キーの粗粒化）。{@code position: relative} の % の
-     * {@code top} / {@code bottom} も包含ブロックの高さが基準なので含める（WPT css-grid/relative-grandchild）。
+     * % の高さの基準（{@link ConstraintSpace#percentHeightBase}）を読むか（子の制約に載せるかの判定。キーの粗粒化。{@link LayoutSession#childSpace}）:
+     * {@code height}・{@code min/max-height} の %、{@code position: relative} の % の {@code top} / {@code bottom}（包含ブロックの高さが基準。
+     * WPT css-grid/relative-grandchild）。直交フローの根の行の長さは別の欄（{@link OrthogonalFlow#readsAvailableBlockSize}。M8-5 ②）。
      */
-    /**
-     * % の高さの基準が要る箱か: % の高さを持つ（{@link #usesPercentHeight(Style)}）か、直交フローの根（行の長さが包含ブロックの確定した
-     * 高さで決まる。M2b-5）。
-     */
-    static boolean usesPercentHeight(BoxNode b, LayoutSession s) {
-        return b.orthogonal != 0 || usesPercentHeight(b.style, s);
-    }
-
     static boolean usesPercentHeight(Style st, LayoutSession s) {
         BoxGeomStyle b = st.box;
         int wm = s.writingMode();

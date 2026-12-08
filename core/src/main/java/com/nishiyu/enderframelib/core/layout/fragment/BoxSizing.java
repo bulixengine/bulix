@@ -57,7 +57,7 @@ final class BoxSizing {
         Style st = node.style;
         float cbw = space.availableWidth, avail = cbw - g.mL - g.mR;
         float spec = g.specifiedWidth(node, cbw, avail, MinMaxContext.of(space.percentHeightBase), s);
-        if (Float.isNaN(spec) && node.kind != BoxKind.TEXT) { // aspect-ratio: 確定した高さから幅を決める
+        if (Float.isNaN(spec) && ratioApplies(node)) { // aspect-ratio: 確定した高さから幅を決める
             float hd = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, space.percentHeightBase, s);
             if (!Float.isNaN(hd)) spec = g.ratioWidth(st, g.clampHeight(st, hd, space.percentHeightBase, s), cbw, s);
         }
@@ -102,6 +102,76 @@ final class BoxSizing {
         return LayoutUnit.snap(g.clampWidth(box.style, w, cbw, s));
     }
 
+    // ---- 流れの外の箱（CSS 2.2 §10.3.7・§10.6.4。位置指定とアンカー配置が同じ式を通る。M8-5 ④）
+
+    /**
+     * 流れの外の箱の幅（border-box・丸め済み）: 指定の幅（内在サイズの語を含む。{@code specified} が偽なら見ない: 候補が
+     * {@code anchor-size()} で書き換えた）、無ければ左右の inset {@code l}・{@code r}（NaN は auto）が両方決まっていれば間いっぱい、それ以外は
+     * 縮小して合わせた幅を {@code min/max-width} で挟む。{@code cbW} は包含ブロックの幅、{@code ctx} は内容の内在サイズの文脈。
+     */
+    static float absoluteWidth(BoxNode box, BoxGeometry g, float cbW, float l, float r, boolean specified, MinMaxContext ctx, LayoutSession s) {
+        float avail = cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
+        float w = specified ? g.specifiedWidth(box, cbW, avail, ctx, s) : Float.NaN;
+        if (Float.isNaN(w)) w = !Float.isNaN(l) && !Float.isNaN(r) ? avail : shrinkToFit(s.cache().minMax(box, ctx, s), avail);
+        return LayoutUnit.snap(g.clampWidth(box.style, Math.max(0, w), cbW, s));
+    }
+
+    /** 左右の inset が両方決まり、幅が auto（内在サイズの語でもない）で間いっぱいになる流れの外の箱か（{@link #absoluteWidth}）。 */
+    static boolean widthFromInsets(BoxNode box, BoxGeometry g, float cbW, float l, float r, MinMaxContext ctx, LayoutSession s) {
+        if (Float.isNaN(l) || Float.isNaN(r)) return false;
+        return Float.isNaN(g.specifiedWidth(box, cbW, cbW - l - r - g.mL - g.mR, ctx, s));
+    }
+
+    /**
+     * 流れの外の箱の高さ（border-box・丸め済み。内容の高さで決まるなら NaN）: 指定の高さ（{@code specified} が偽なら見ない）、無ければ上下の
+     * inset {@code t}・{@code b} が両方決まっていれば間いっぱい（内在サイズの語は内容の高さ: 上下の auto の余白で中央へ寄る）を
+     * {@code min/max-height} で挟む。{@code cbH} は包含ブロックの高さ（% の基準）。
+     */
+    static float absoluteHeight(Style st, BoxGeometry g, float cbH, float t, float b, boolean specified, LayoutSession s) {
+        float h = specified ? g.specifiedHeight(st, cbH, s) : Float.NaN;
+        if (Float.isNaN(h) && heightFromInsets(st, t, b, s)) h = Math.max(0, cbH - t - b - g.mT - g.mB);
+        return Float.isNaN(h) ? Float.NaN : LayoutUnit.snap(g.clampHeight(st, h, cbH, s));
+    }
+
+    /** 上下の inset が両方決まり、高さが内在サイズの語でない（auto なら間いっぱいになる）か。 */
+    static boolean heightFromInsets(Style st, float t, float b, LayoutSession s) {
+        return !Float.isNaN(t) && !Float.isNaN(b) && !CssLength.isKeyword(LogicalBox.height(st, s.writingMode()));
+    }
+
+    /**
+     * 流れの外の箱の始まりの側の余白（CSS 2.2 §10.3.7・§10.6.4。Blink の {@code ComputeAbsoluteMargins} と同じ）: {@code free} は inset で
+     * 縮めた包含ブロックから箱を引いた余り（余白を含めない）。両方 auto なら等分（インラインの軸で余りが負なら始まりの側を 0 にし、終わりの側が
+     * 負を持つ）、片方だけ auto ならその側が余りから他方を引いた分（負もあり得る）、どちらも auto でなければ指定のまま（終わりの側を捨てる）。
+     */
+    static float absoluteStartMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline) {
+        if (autoStart && autoEnd) return inline && free < 0 ? 0 : free / 2;
+        if (autoStart) return free - end;
+        return start;
+    }
+
+    // ---- 比（CSS Sizing 4 §5.1）
+
+    /**
+     * {@code aspect-ratio} が効く箱か: 文字の節と内部の表の箱（行・行グループ・セル・列）は持たない（CSS Sizing 4 §5.1 の Applies to。
+     * M8-5 ④。セルが比で伸び、表の箱が比を無視して、WPT css-sizing/aspect-ratio/table-element-001 が偶然一致していた）。
+     */
+    static boolean ratioApplies(BoxNode node) {
+        return switch (node.kind) {
+            case TEXT, TABLE_ROW_GROUP, TABLE_ROW, TABLE_CELL, TABLE_COLUMN -> false;
+            default -> true;
+        };
+    }
+
+    /**
+     * 箱の使う比（インライン / ブロック。無ければ NaN）: {@code aspect-ratio} の比。{@code auto}（初期値）か {@code auto && <ratio>} なら
+     * 内在の比 {@code natural}（置換要素の画像。無ければ NaN）を先に使う。比を掛ける箱は {@link BoxGeometry#ratioOnBorderBox}。
+     */
+    static float usedRatio(Style st, float natural, LayoutSession s) {
+        var r = st.box.aspectRatio;
+        if ((r == null || r.auto()) && natural > 0) return natural;
+        return BoxGeometry.aspectRatio(st, s);
+    }
+
     // ---- 高さ
 
     /**
@@ -112,7 +182,7 @@ final class BoxSizing {
         Style st = node.style;
         float fixed = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
                 : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
-        float r = ratio && node.kind != BoxKind.TEXT ? BoxGeometry.aspectRatio(st, s) : Float.NaN;
+        float r = ratio && ratioApplies(node) ? BoxGeometry.aspectRatio(st, s) : Float.NaN;
         return new Block(fixed, Float.isNaN(fixed) && r > 0 ? g.heightFromWidth(st, r, w) : Float.NaN);
     }
 

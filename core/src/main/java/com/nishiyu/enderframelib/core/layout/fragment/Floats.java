@@ -156,9 +156,8 @@ final class Floats {
     static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, LayoutSession s) {
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, cw, s);
-        float pct = BoxGeometry.usesPercentHeight(box, s) ? pctBase : Float.NaN;
-        float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pct), s); // 縮小して合わせる
-        LayoutFragment f = s.cache().layout(box, s.space(cw, w, Float.NaN, pct, ConstraintSpace.FORMATTING_ROOT), prior, s);
+        float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pctBase), s); // 縮小して合わせる
+        LayoutFragment f = s.cache().layout(box, s.childSpace(box, cw, w, Float.NaN, pctBase, ConstraintSpace.FORMATTING_ROOT), prior, s);
         float outerW = g.mL + f.width + g.mR, outerH = g.mT + f.height + g.mB;
         boolean right = right(st, rtl);
         float y = Math.max(flowY, space.lastTop());

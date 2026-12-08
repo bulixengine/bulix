@@ -80,20 +80,24 @@ final class InlineSegment {
         skipped.removeLast();
     }
 
-    /** 行を割るブロック（インラインの内容の中にある、流れの中のブロック水準の箱）か。 */
+    /**
+     * 行を割る箱（インラインの内容の中にある、流れの外でないブロック水準の箱）か。float も割る: 持ち主のブロックの流れが、直下の float と
+     * 同じく行の連なりの間に float として置く（M8-5 ③。以前は float の中へインライン要素として降り、float を置かずに中のブロックを
+     * 持ち主の流れへ持ち出していた。行の途中の float を行の中に浮かべるのは直下の float と同じく今は無い）。
+     */
     static boolean splits(BoxNode n) {
-        return n.kind.blockLevel() && !n.style.facts.floating && !OutOfFlow.is(n);
+        return n.kind.blockLevel() && !OutOfFlow.is(n);
     }
 
     /**
-     * 行を組む側がインライン要素として中へ降りる箱か（文字・原子・行を割るブロック・流れの外の箱でないもの。インラインの中の float も
-     * 今は中へ降りる）。{@link #collect} と {@link InlineLineBuilder} が同じ規則で辿るので、区間の数が食い違わない。
+     * 行を組む側がインライン要素として中へ降りる箱か（文字・原子・行を割る箱・流れの外の箱でないもの）。{@link #collect} と
+     * {@link InlineLineBuilder} が同じ規則で辿るので、区間の数が食い違わない。
      */
     static boolean descends(BoxNode k) {
         return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !OutOfFlow.is(k) && !splits(k);
     }
 
-    /** インライン要素 {@code n} の内容にある行を割るブロックを、文書の順に {@code out} へ足す。 */
+    /** インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す。 */
     static void collect(BoxNode n, List<BoxNode> out) {
         for (int i = 0, c = n.flow.size(); i < c; i++) {
             BoxNode k = n.flow.get(i);

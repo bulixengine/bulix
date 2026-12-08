@@ -50,21 +50,27 @@ public final class MinMaxContext {
     }
 
     /**
-     * 箱 {@code box} の内在サイズの記憶の鍵: 内容の内在サイズに効く欄だけを残す（使えるブロック寸法は部分木に直交フローの根があるときだけ。
-     * 確定したブロック寸法は直交フローの根の行の長さだけに効き、他の箱では寄与だけに効くので捨てる）。
+     * 箱 {@code box} の内在サイズの記憶の鍵: 内容の内在サイズに効く欄だけを残す（M8-5 ②で読み手と同じ述語に絞った）。使えるブロック寸法を
+     * 読むのは、直交フローの根（行の長さ）と、ブロックの寸法に % を持つ箱のうち部分木に直交フローの根があるもの（自分の確定した高さを
+     * 子の文脈にする {@link #forChildren}）・置換要素（比で寄与が決まる）だけ。確定したブロック寸法は直交フローの根の行の長さだけに効き、
+     * 他の箱では寄与だけに効くので捨てる。
      */
     MinMaxContext forBox(BoxNode box, int wm) {
         if (box.orthogonal != 0) return wm == writingMode ? this : new MinMaxContext(availableBlockSize, blockSize, wm);
         if (this == NONE) return NONE;
-        return box.hasOrthogonalFlow() || percentBlockReplaced(box, wm) ? of(availableBlockSize) : NONE;
+        return (box.hasOrthogonalFlow() || ReplacedFlow.is(box)) && percentBlockSize(box, wm) ? of(availableBlockSize) : NONE;
     }
 
     /**
-     * ブロックの寸法に % を持つ置換要素か: 確定した包含ブロックの中では寄与が比で決まる（CSS Sizing 3 §5.2.1。縦書きの根の中の
-     * {@code width: 100%} の画像の行の長さ。M8-2b）。文脈が届くのは直交フローの根を含む部分木の中だけ（{@link #forChildren}）。
+     * ブロックの寸法（{@code height}・{@code min/max-height}）に % を持つ箱か: % は使えるブロック寸法が基準。置換要素は確定した包含ブロックの
+     * 中では寄与が比で決まる（CSS Sizing 3 §5.2.1。縦書きの根の中の {@code width: 100%} の画像の行の長さ。M8-2b）。文脈が届くのは直交
+     * フローの根を含む部分木の中だけ（{@link #forChildren}）。
      */
-    private static boolean percentBlockReplaced(BoxNode box, int wm) {
-        return ReplacedFlow.is(box) && CssLength.hasPercent(LogicalBox.height(box.style, wm), box.style.box.exprs);
+    private static boolean percentBlockSize(BoxNode box, int wm) {
+        var st = box.style;
+        var x = st.box.exprs;
+        return CssLength.hasPercent(LogicalBox.height(st, wm), x) || CssLength.hasPercent(LogicalBox.minHeight(st, wm), x)
+                || CssLength.hasPercent(LogicalBox.maxHeight(st, wm), x);
     }
 
     /**

@@ -190,7 +190,7 @@ final class Multicol {
             // 全幅の子: 列の幅で組んだ位置との差（前の中身との余白の相殺）を保ち、内容ボックスの幅で組み直す
             LayoutFragment narrow = fs.get(j);
             float ny = at.get(j)[1];
-            ConstraintSpace wide = s.space(cw, Float.NaN, Float.NaN, narrow.space.percentHeightBase, flags);
+            ConstraintSpace wide = s.space(cw, Float.NaN, Float.NaN, narrow.space.percentHeightBase, narrow.space.availableBlockSize, flags);
             LayoutFragment full = s.cache().layout(narrow.box, wide, priorOf(prior, narrow.box), s);
             float y = cursor + Math.max(0, ny - Math.max(end, start));
             out.add(full, full.marginLeft, y);

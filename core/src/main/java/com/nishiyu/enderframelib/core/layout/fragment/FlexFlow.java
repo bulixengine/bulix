@@ -69,7 +69,7 @@ final class FlexFlow implements FormattingEngine {
             FlexItem it = items.get(i);
             frags[i] = it.frag;
             float x = fl.row() ? it.mainPos : it.crossPos, y = fl.row() ? it.crossPos : it.mainPos;
-            float[] rel = OutOfFlow.relativeOffset(it.box.style, cw, ch, s);
+            float[] rel = OutOfFlow.relativeOffset(it.frag, s);
             xs[i] = LayoutUnit.snap(x + (rel != null ? rel[0] : 0));
             ys[i] = LayoutUnit.snap(y + (rel != null ? rel[1] : 0));
             if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.shift(insetL + xs[i], insetT + ys[i]));

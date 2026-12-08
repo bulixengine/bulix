@@ -20,7 +20,8 @@ import java.util.function.Supplier;
  * （{@code fixed} など）の静的位置は、根の軸から親の軸へ写して上へ渡す。</p>
  *
  * <ul>
- *   <li>直交（横書きと縦書き）: 根の行の長さは親が決めたブロックの寸法・指定・包含ブロックの確定したブロックの寸法（親の % の高さの基準）
+ *   <li>直交（横書きと縦書き）: 根の行の長さは親が決めたブロックの寸法・指定・包含ブロックの確定したブロックの寸法（親が渡す使える
+ *       ブロックの寸法 {@link ConstraintSpace#availableBlockSize}）
  *       ・初期包含ブロックの順（根の整形が自分の幅として決める）。親の軸の幅は {@code F} のブロックの寸法、高さは行の長さ。</li>
  *   <li>平行（縦書きどうしで写し方が違う）: インラインの軸は同じなので、親の制約の寸法をそのまま渡す。</li>
  * </ul>
@@ -34,6 +35,14 @@ final class OrthogonalFlow implements FormattingEngine {
     static boolean adapts(BoxNode n, int wm) {
         return n.orthogonal != 0 && n.kind != BoxKind.NONE
                 && WritingModes.coordinates(wm) != WritingModes.coordinates(ownFlow(n));
+    }
+
+    /**
+     * 書字方向 {@code wm} の流れに置かれた箱 {@code n} が制約の使えるブロックの寸法（{@link ConstraintSpace#availableBlockSize}）を読むか:
+     * 直交フローの根だけ（行の長さの上限。平行な根は親の寸法をそのまま使う）。
+     */
+    static boolean readsAvailableBlockSize(BoxNode n, int wm) {
+        return n.orthogonal != 0 && WritingModes.orthogonal(wm, ownFlow(n));
     }
 
     /** 書字方向の根の書字方向（{@code WritingModes} の定数）。 */
@@ -83,15 +92,18 @@ final class OrthogonalFlow implements FormattingEngine {
     }
 
     /**
-     * 根の制約（根の書字方向）。直交なら: 使えるインラインの寸法は親の % の高さの基準（包含ブロックの確定したブロックの寸法）、無ければ
+     * 根の制約（根の書字方向）。直交なら: 使えるインラインの寸法は親の使えるブロックの寸法（{@link ConstraintSpace#availableBlockSize}。
+     * 包含ブロックの確定したブロックの寸法か、グリッドが行を決める前の見積もり）、無ければ
      * 初期包含ブロックの根のインラインの軸の大きさ（CSS Writing Modes 4 §7.3）。親が決めた高さは根の幅（行の長さ）、親が決めた幅は根の
      * ブロックの寸法、ブロックの寸法の % の基準は親の使える幅、根自身の % の余白・パディングの基準は {@code edge}。親が行の長さを
-     * 決めなければ使えるインラインの寸法へ縮小して合わせる。平行なら親の寸法をそのまま。どちらも独立した整形コンテキスト。
+     * 決めなければ使えるインラインの寸法へ縮小して合わせる。根自身の行の長さの %（親の軸の {@code height} など）も使える寸法で解く
+     * （包含ブロックが不定なら初期包含ブロック。CSS Writing Modes 4 §7.3.1。親の % の高さの基準は読まない）。平行なら親の寸法をそのまま。
+     * どちらも独立した整形コンテキスト。
      */
     private static ConstraintSpace innerSpace(BoxNode node, ConstraintSpace p, boolean orth, int own, float edge, LayoutSession s) {
         int flags = ConstraintSpace.FORMATTING_ROOT | (p.flags & ConstraintSpace.CONTENT_BLOCK_SIZE);
         if (!orth) return new ConstraintSpace(p.availableWidth, p.fixedWidth, p.fixedHeight, p.percentHeightBase, flags, own).withSubgrid(p.subgrid());
-        float pct = p.percentHeightBase;
+        float pct = p.availableBlockSize;
         float avail = !Float.isNaN(pct) && pct > 0 ? pct : WritingModes.isVertical(own) ? s.viewportH() : s.viewportW();
         float fixed = p.fixedHeight;
         // auto の行の長さは使える寸法へ縮小して合わせる（fit-content。CSS Writing Modes 4 §7.3）。ルート要素は初期包含ブロックを
@@ -154,7 +166,7 @@ final class OrthogonalFlow implements FormattingEngine {
         if (!WritingModes.orthogonal(s.writingMode(), own)) {
             return within(own, s, () -> FormattingEngine.ofKind(node).computeMinMaxSizes(node, ctx, s));
         }
-        ConstraintSpace p = new ConstraintSpace(Float.NaN, Float.NaN, ctx.blockSize, ctx.availableBlockSize, 0, s.writingMode());
+        ConstraintSpace p = new ConstraintSpace(Float.NaN, Float.NaN, ctx.blockSize, Float.NaN, ctx.availableBlockSize, 0, s.writingMode());
         ConstraintSpace in = innerSpace(node, p, true, own, 0, s); // 内在サイズへの寄与では % の余白・パディングは 0（CSS Sizing 3 §5.2.1）
         LayoutFragment f = within(own, s, () -> s.cache().layout(node, in, (LayoutFragment) null, s));
         float size = LayoutUnit.snap(Math.max(0, f.height));

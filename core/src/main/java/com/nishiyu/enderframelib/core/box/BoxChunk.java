@@ -15,8 +15,9 @@ public final class BoxChunk extends BoxChildren {
     /** 中身の事実（構築時に 1 回だけ求める不変の導出値）: インライン水準の子・ブロック水準の子があるか。 */
     private final boolean inline, block, floats, contents, ordinals, table;
     /**
-     * 流れの中のブロック水準の子（float・流れの外の箱でないもの）があるか・インライン要素として辿る子の内容の中にそれがあるか
-     * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1）。辿る規則は行を組む側（{@code InlineSegment#descends}）と同じ。
+     * 流れの中のブロック水準の子（float・流れの外の箱でないもの）があるか・インライン要素として辿る子の内容の中にそれか float があるか
+     * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1。float は M8-5 ③から: 持ち主のブロックの流れが float として置く）。辿る規則は
+     * 行を組む側（{@code InlineSegment#descends}）と同じで、ブロック水準の箱（float を含む）の中へは降りない。
      */
     private final boolean inFlowBlock, blockInInline;
     /** 全ての子が自分自身をレイアウトの入力とするか（{@link BoxNode#layout}。M2c）。 */
@@ -52,8 +53,8 @@ public final class BoxChunk extends BoxChildren {
             boolean outOfFlow = pos == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE
                     || pos == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
             if (b.kind.blockLevel() && !b.style.facts.floating && !outOfFlow) ib = true;
-            else if (b.kind != BoxKind.NONE && b.kind != BoxKind.TEXT && !b.kind.atomicInline() && !outOfFlow
-                    && (b.flow.hasInFlowBlock() || b.flow.hasBlockInInline())) bi = true;
+            else if (!b.kind.blockLevel() && b.kind != BoxKind.NONE && b.kind != BoxKind.TEXT && !b.kind.atomicInline() && !outOfFlow
+                    && (b.flow.hasInFlowBlock() || b.flow.hasBlockInInline() || b.flow.hasFloat())) bi = true;
             if (b.kind.blockLevel() && b.style.facts.floating) fl = true;
             if (b.kind.blockLevel()) bl = true;
             else if (b.kind == BoxKind.INLINE || b.kind.atomicInline() || (b.kind == BoxKind.TEXT && !b.collapsibleWhitespace())) in = true;
@@ -112,7 +113,7 @@ public final class BoxChunk extends BoxChildren {
     /** 流れの中のブロック水準の子（float・流れの外の箱でない）を含むか（{@code display: contents} の中身を含む）。 */
     public boolean hasInFlowBlock() { return inFlowBlock; }
 
-    /** インライン要素として辿る子の内容の中に、流れの中のブロック水準の箱があるか（インラインの中のブロック。CSS 2.1 §9.2.1.1）。 */
+    /** インライン要素として辿る子の内容の中に、流れの中のブロック水準の箱か float があるか（インラインの中のブロック。CSS 2.1 §9.2.1.1）。 */
     public boolean hasBlockInInline() { return blockInInline; }
 
     @Override public int size() { return items.length; }

@@ -157,7 +157,7 @@ final class InlineLineBuilder implements TextRun.Sink {
                     if (seg.active()) oofPending.add(new OutOfFlow.Pending(n, x, cursor));
                     return;
                 }
-                if (InlineSegment.splits(n)) { // インラインの中のブロック: 行を割る（ブロック自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
+                if (InlineSegment.splits(n)) { // インラインの中のブロック・float: 行を割る（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
                     if (seg.boundary()) resume();
                     return;
                 }
@@ -468,7 +468,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         float w = ReplacedFlow.fillsWidth(n) && Float.isNaN(g.specifiedWidth(n, availW, avail, MinMaxContext.of(pctH), s))
                 ? LayoutUnit.snap(g.clampWidth(cs, Math.max(0, ReplacedFlow.fill(n, avail)), availW, s))
                 : BoxSizing.fitContentWidth(n, g, availW, avail, MinMaxContext.of(pctH), s);
-        ConstraintSpace space = s.space(availW, w, Float.NaN, pctH, ConstraintSpace.FORMATTING_ROOT);
+        ConstraintSpace space = s.childSpace(n, availW, w, Float.NaN, pctH, ConstraintSpace.FORMATTING_ROOT);
         LayoutFragment f = s.cache().layout(n, space, priorAtom(n), s);
         float outerW = g.mL + f.width + g.mR;
         float gap = hasContent ? pending : 0;
