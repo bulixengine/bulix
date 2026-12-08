@@ -57,7 +57,7 @@ final class GridFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, s);
+        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
         BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
         float w = in.width(), ml = in.marginLeft();
         float cw = Math.max(0, w - g.hdec());
@@ -84,7 +84,7 @@ final class GridFlow implements FormattingEngine {
         for (GridItem it : grid.items) { // 列の領域の幅で測る（高さは内容から。% の高さはグリッドの高さが確定していればそれ）
             float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                     : span(colSizes, it.colStart, it.colSpan, grid.colGap);
-            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, BoxGeometry.usesPercentHeight(it.box) ? ch : Float.NaN, grid, s),
+            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, BoxGeometry.usesPercentHeight(it.box, s) ? ch : Float.NaN, grid, s),
                     it.slots, s);
         }
         float[] rowSizes = sizeRows(grid, fg, ch, s);
@@ -94,7 +94,7 @@ final class GridFlow implements FormattingEngine {
         float innerH = Math.max(0, h - g.vdec() - spill);
         if (Float.isNaN(ch)) { // 高さが決まった: % の高さの項目をその高さで測り直し、行を確定し直す
             for (GridItem it : grid.items) {
-                if (!BoxGeometry.usesPercentHeight(it.box)) continue;
+                if (!BoxGeometry.usesPercentHeight(it.box, s)) continue;
                 float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                         : span(colSizes, it.colStart, it.colSpan, grid.colGap);
                 it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, innerH, grid, s), it.slots, s);
@@ -262,7 +262,7 @@ final class GridFlow implements FormattingEngine {
                 it.colMin = m.min;
                 it.colMax = m.max;
             } else {
-                float margins = BoxSizing.fixedMargin(cst, cst.box.marginTop, s) + BoxSizing.fixedMargin(cst, cst.box.marginBottom, s);
+                float margins = BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.TOP, s.writingMode()), s) + BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.BOTTOM, s.writingMode()), s);
                 float h = it.frag.height;
                 it.rowMax = h + margins;
                 it.rowMin = rowMinContribution(it, h, s) + margins;
@@ -285,7 +285,7 @@ final class GridFlow implements FormattingEngine {
      */
     private static float rowMinContribution(GridItem it, float h, LayoutSession s) {
         Style cst = it.box.style;
-        if (BoxGeometry.definite(cst, cst.box.minHeight, Float.NaN)) return Math.min(h, it.g.clampHeight(cst, 0, Float.NaN, s));
+        if (BoxGeometry.definite(cst, LogicalBox.minHeight(cst, s.writingMode()), Float.NaN)) return Math.min(h, it.g.clampHeight(cst, 0, Float.NaN, s));
         if (!FlexLines.overflowVisible(cst)) return Math.min(h, it.g.vdec());
         return h;
     }
@@ -298,11 +298,11 @@ final class GridFlow implements FormattingEngine {
         Style cst = it.box.style;
         BoxGeometry ig = new BoxGeometry(cst, areaW, s);
         float avail = Math.max(0, areaW - ig.mL - ig.mR);
-        float itemPct = BoxGeometry.usesPercentHeight(it.box) ? pct : Float.NaN;
+        float itemPct = BoxGeometry.usesPercentHeight(it.box, s) ? pct : Float.NaN;
         float fw = Float.NaN;
-        if (CssLength.isAutoOrUndeclared(cst.box.width)) { // 伸ばすなら領域いっぱい、それ以外は縮小して合わせる
-            boolean autoMargin = cst.facts.autoMarginL || cst.facts.autoMarginR;
-            fw = BoxSizing.itemWidth(it.box, ig, areaW, avail, selfAlignment(cst, container, true) == Alignment.STRETCH && !autoMargin, itemPct, s);
+        if (CssLength.isAutoOrUndeclared(LogicalBox.width(cst, s.writingMode()))) { // 伸ばすなら領域いっぱい、それ以外は縮小して合わせる
+            boolean autoMargin = ig.autoML || ig.autoMR;
+            fw = BoxSizing.itemWidth(it.box, ig, areaW, avail, selfAlignment(cst, container, true, s.writingMode()) == Alignment.STRETCH && !autoMargin, itemPct, s);
         }
         ConstraintSpace sp = s.space(areaW, fw, fixedH, itemPct, ConstraintSpace.FORMATTING_ROOT);
         return it.colSub || it.rowSub ? sp.withSubgrid(GridSubgrid.tracks(it, grid)) : sp; // サブグリッドへ共有の軸（線の名前と決まった寸法）
@@ -326,24 +326,24 @@ final class GridFlow implements FormattingEngine {
         }
         Style cst = it.box.style;
         BoxGeometry ig = new BoxGeometry(cst, areaW, s);
-        Alignment alignSelf = selfAlignment(cst, st, false);
-        boolean autoV = cst.facts.autoMarginT || cst.facts.autoMarginB;
+        Alignment alignSelf = selfAlignment(cst, st, false, s.writingMode());
+        boolean autoV = ig.autoMT || ig.autoMB;
         LayoutCache cache = s.cache();
-        if (alignSelf == Alignment.STRETCH && !autoV && CssLength.isAutoOrUndeclared(cst.box.height)) {
+        if (alignSelf == Alignment.STRETCH && !autoV && CssLength.isAutoOrUndeclared(LogicalBox.height(cst, s.writingMode()))) {
             float t = LayoutUnit.snap(ig.clampHeight(cst, Math.max(0, areaH - ig.mT - ig.mB), areaH, s));
             // 伸ばした高さは確定した高さ（§6.2: 子の % の高さ・相対位置の % の基準）。内容の高さと同じでも高さを確定して測り直す
             // （子のチャンクは % を使う子のほかは当たる）
             if (t != it.frag.height || Float.isNaN(it.frag.space.fixedHeight) || it.frag.space.availableWidth != areaW || it.rowSub) {
                 it.frag = cache.layout(it.box, itemSpace(it, st, areaW, t, areaH, grid, s), it.slots, s);
             }
-        } else if (it.rowSub || BoxGeometry.usesPercentHeight(it.box) && it.frag.space.percentHeightBase != areaH) {
+        } else if (it.rowSub || BoxGeometry.usesPercentHeight(it.box, s) && it.frag.space.percentHeightBase != areaH) {
             // 行を共有するサブグリッドは、決まった行の寸法を渡して測り直す
             it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, areaH, grid, s), it.slots, s);
         }
-        Alignment justifySelf = selfAlignment(cst, st, true);
+        Alignment justifySelf = selfAlignment(cst, st, true, s.writingMode());
         if (rtl) justifySelf = justifySelf == Alignment.LEFT ? Alignment.RIGHT : justifySelf == Alignment.RIGHT ? Alignment.LEFT : justifySelf;
-        float x = areaX + within(it.frag.width, ig.mL, ig.mR, cst.facts.autoMarginL, cst.facts.autoMarginR, areaW, justifySelf);
-        it.y = areaY + within(it.frag.height, ig.mT, ig.mB, cst.facts.autoMarginT, cst.facts.autoMarginB, areaH, alignSelf);
+        float x = areaX + within(it.frag.width, ig.mL, ig.mR, ig.autoML, ig.autoMR, areaW, justifySelf);
+        it.y = areaY + within(it.frag.height, ig.mT, ig.mB, ig.autoMT, ig.autoMB, areaH, alignSelf);
         if (rtl) { // 左から組んだ余白の箱を内容ボックスの中で左右に裏返す
             float mbX = x - ig.mL;
             x = cw - mbX - (it.frag.width + ig.mL + ig.mR) + ig.mL;
@@ -405,11 +405,11 @@ final class GridFlow implements FormattingEngine {
      * 項目の揃え。{@code *-self} が auto なら容器の {@code *-items}、{@code normal} / {@code legacy} は置換要素でなく大きさの指定も
      * 無ければ stretch（{@code first/last baseline} は baseline）。
      */
-    static Alignment selfAlignment(Style item, Style container, boolean inline) {
+    static Alignment selfAlignment(Style item, Style container, boolean inline, int wm) {
         Alignment v = inline ? item.flexGrid.justifySelf : item.flexGrid.alignSelf;
         if (v == null || v == Alignment.AUTO) v = inline ? container.flexGrid.justifyItems : container.flexGrid.alignItems;
         if (v == null || v == Alignment.NORMAL || v == Alignment.LEGACY || v == Alignment.AUTO) {
-            boolean sized = !CssLength.isAutoOrUndeclared(inline ? item.box.width : item.box.height);
+            boolean sized = !CssLength.isAutoOrUndeclared(inline ? LogicalBox.width(item, wm) : LogicalBox.height(item, wm));
             return sized ? Alignment.START : Alignment.STRETCH;
         }
         return v == Alignment.FIRST_BASELINE || v == Alignment.LAST_BASELINE ? Alignment.BASELINE : v;

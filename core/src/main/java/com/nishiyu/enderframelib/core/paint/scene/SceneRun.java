@@ -4,13 +4,15 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 
 /**
  * {@link SceneLayer} が持つ、行に置かれた断片 1 つ（文字の片〈行の中で同じ文字の節が続く範囲。M5-4a で語から片にした〉、またはインライン要素の行ごとの箱。M3b-2）。
- * 座標は持ち主の原点の箱（{@code isOrigin} な祖先）の左上が原点。不変。
+ * 座標は持ち主の原点の箱（{@code isOrigin} な祖先）の左上が原点。物理の矩形（縦書きの行の片は縦長）で、{@link #writingMode} は片を置いた行の
+ * 書字方向（{@code WritingModes} の定数。描画が字の向きを決める。M8-2）。不変。
  */
 public final class SceneRun {
     private final float x, y, w, h, baseline;
     private final String text;
     private final boolean startEdge, endEdge;
     private final ComputedStyle firstLine;
+    private final int writingMode;
 
     public SceneRun(float x, float y, float w, float h, String text, float baseline, boolean startEdge, boolean endEdge) {
         this(x, y, w, h, text, baseline, startEdge, endEdge, null);
@@ -18,6 +20,11 @@ public final class SceneRun {
 
     public SceneRun(float x, float y, float w, float h, String text, float baseline, boolean startEdge, boolean endEdge,
                     ComputedStyle firstLine) {
+        this(x, y, w, h, text, baseline, startEdge, endEdge, firstLine, 0);
+    }
+
+    public SceneRun(float x, float y, float w, float h, String text, float baseline, boolean startEdge, boolean endEdge,
+                    ComputedStyle firstLine, int writingMode) {
         this.x = x;
         this.y = y;
         this.w = w;
@@ -27,6 +34,7 @@ public final class SceneRun {
         this.startEdge = startEdge;
         this.endEdge = endEdge;
         this.firstLine = firstLine;
+        this.writingMode = writingMode;
     }
 
     public float x() { return x; }
@@ -38,6 +46,7 @@ public final class SceneRun {
     public boolean isText() { return text != null; }
     public boolean startEdge() { return startEdge; }
     public boolean endEdge() { return endEdge; }
+    public int writingMode() { return writingMode; }
 
     public ComputedStyle firstLineStyle() {
         return firstLine;

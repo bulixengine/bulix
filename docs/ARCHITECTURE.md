@@ -185,6 +185,12 @@ core/
   利用者のキャッシュのフォルダの目録（`FontCatalog`。Windows は `%LOCALAPPDATA%\EnderFrame`、macOS は `~/Library/Caches/EnderFrame`、
   それ以外は `$XDG_CACHE_HOME/enderframe`）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
   目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（`FontCatalogTest`）。
+- **縦書きは論理の座標で組む（M8-2）。** レイアウトの断片は組んだ流れの書字方向の論理の軸（x は行の左から、y はブロックの始めから、
+  幅はインラインの寸法）で持ち、箱のスタイルは物理のまま `LogicalBox` が論理の辺・寸法で読む（今の書字方向は `LayoutSession` が持ち、
+  制約 `ConstraintSpace#writingMode` にも刻む）。座標の写し方が親と違う箱（書字方向の根。`BoxNode#orthogonal`）は `OrthogonalFlow` が親の
+  制約から自分の制約を作って自分の書字方向で組み、親の軸の外の断片で包む。描画への出口 `SceneEmitter` が `WritingModeConverter` で
+  物理の矩形へ写し、文字の片は書字方向を持って描画へ渡る（`TextRunPainter` が寝かせる字を 90° 回し、正立の字は `vmtx` の縦の送りで
+  縦に並べ、ベースラインは `VORG`。測るときも同じ規則で縦の送りを使う）。回転して包む箱・軸を入れ替えたスタイルは無い。
 
 ---
 

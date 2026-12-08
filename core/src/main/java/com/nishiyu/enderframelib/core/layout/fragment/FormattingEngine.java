@@ -17,9 +17,16 @@ public interface FormattingEngine {
     /** 内在サイズ（border-box の {@code min-content} / {@code max-content} 幅）。 */
     MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession session);
 
+    /**
+     * 書字方向 {@code wm} の流れに置かれた箱のエンジン: 写し方が流れと違う書字方向の根は {@link OrthogonalFlow}（根の中身を根の書字方向で
+     * 組むときは {@code wm} が根の書字方向なので、箱の種類のエンジン）。
+     */
+    static FormattingEngine of(BoxNode node, int wm) {
+        return OrthogonalFlow.adapts(node, wm) ? OrthogonalFlow.INSTANCE : ofKind(node);
+    }
+
     /** 箱の種類に応じたエンジン。 */
-    static FormattingEngine of(BoxNode node) {
-        if (OrthogonalFlow.is(node)) return OrthogonalFlow.INSTANCE;
+    static FormattingEngine ofKind(BoxNode node) {
         if (ReplacedFlow.is(node)) return ReplacedFlow.INSTANCE;
         if (node.kind.flexContainer()) return FlexFlow.INSTANCE;
         if (node.kind.tableContainer()) return TableFlow.INSTANCE;

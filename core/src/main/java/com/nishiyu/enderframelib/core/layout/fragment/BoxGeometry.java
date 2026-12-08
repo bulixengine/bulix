@@ -10,17 +10,24 @@ import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
 /**
  * 箱の縁（余白・枠線・パディング）と寸法の解決（Engine v3 M2a）。{@link Style} の型付きフィールドだけを読む。
- * 計算の途中の値で、断片には残さない（呼び出しごとの局所の値）。M2b の一時アダプタ（{@code FragmentProjection}）も
- * 描画用の縁を求めるのに使う。
+ * 計算の途中の値で、断片には残さない（呼び出しごとの局所の値）。
+ *
+ * <p>論理の軸（M8-2）: レイアウトの中では、組んでいる流れの書字方向（{@link LayoutSession#writingMode}）の論理の辺で読む（{@link LogicalBox}。
+ * {@code mT} はブロックの始め、{@code mL} は行の左の余白。幅はインラインの寸法）。描画が物理の縁を読むときは {@link #physical}。</p>
  */
 public final class BoxGeometry {
     public final float mT, mR, mB, mL;
-    final boolean autoML, autoMR;
+    final boolean autoML, autoMR, autoMT, autoMB;
     public final float pT, pR, pB, pL, bT, bR, bB, bL;
 
     /** {@code cbw} は包含ブロックの幅（余白・パディングの % の基準）。 */
     public BoxGeometry(Style st, float cbw, LayoutSession s) {
         this(st, cbw, null, s);
+    }
+
+    /** 物理の辺の縁（描画が読む。書字方向に依らず上は上）。{@code cbw} は包含ブロックのインラインの寸法（% の基準）。 */
+    public static BoxGeometry physical(Style st, float cbw, LayoutSession s) {
+        return new BoxGeometry(st, cbw, null, false, 0, s);
     }
 
     /**
@@ -36,21 +43,47 @@ public final class BoxGeometry {
      * 決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2。M8-1 で表の幅・高さの決め方を他の箱と同じ式へ寄せるため）。
      */
     BoxGeometry(Style st, float cbw, TableBorders.Edges used, boolean noPadding, LayoutSession s) {
-        BoxGeomStyle b = st.box;
-        mT = len(st, b.marginTop, cbw, s);
-        mR = len(st, b.marginRight, cbw, s);
-        mB = len(st, b.marginBottom, cbw, s);
-        mL = len(st, b.marginLeft, cbw, s);
-        autoML = CssLength.isAuto(b.marginLeft);
-        autoMR = CssLength.isAuto(b.marginRight);
-        pT = noPadding ? 0 : Math.max(0, len(st, b.paddingTop, cbw, s));
-        pR = noPadding ? 0 : Math.max(0, len(st, b.paddingRight, cbw, s));
-        pB = noPadding ? 0 : Math.max(0, len(st, b.paddingBottom, cbw, s));
-        pL = noPadding ? 0 : Math.max(0, len(st, b.paddingLeft, cbw, s));
-        bT = used != null ? used.top() : Math.max(0, len(st, b.borderTopWidth, cbw, s));
-        bR = used != null ? used.right() : Math.max(0, len(st, b.borderRightWidth, cbw, s));
-        bB = used != null ? used.bottom() : Math.max(0, len(st, b.borderBottomWidth, cbw, s));
-        bL = used != null ? used.left() : Math.max(0, len(st, b.borderLeftWidth, cbw, s));
+        this(st, cbw, used, noPadding, s.writingMode(), s);
+    }
+
+    /** 書字方向 {@code wm} の論理の辺で読む（{@link LogicalBox}。0 なら物理の辺のまま）。 */
+    private BoxGeometry(Style st, float cbw, TableBorders.Edges used, boolean noPadding, int wm, LayoutSession s) {
+        if (wm == 0) {
+            BoxGeomStyle b = st.box;
+            mT = len(st, b.marginTop, cbw, s);
+            mR = len(st, b.marginRight, cbw, s);
+            mB = len(st, b.marginBottom, cbw, s);
+            mL = len(st, b.marginLeft, cbw, s);
+            autoML = CssLength.isAuto(b.marginLeft);
+            autoMR = CssLength.isAuto(b.marginRight);
+            autoMT = CssLength.isAuto(b.marginTop);
+            autoMB = CssLength.isAuto(b.marginBottom);
+            pT = noPadding ? 0 : Math.max(0, len(st, b.paddingTop, cbw, s));
+            pR = noPadding ? 0 : Math.max(0, len(st, b.paddingRight, cbw, s));
+            pB = noPadding ? 0 : Math.max(0, len(st, b.paddingBottom, cbw, s));
+            pL = noPadding ? 0 : Math.max(0, len(st, b.paddingLeft, cbw, s));
+            bT = used != null ? used.top() : Math.max(0, len(st, b.borderTopWidth, cbw, s));
+            bR = used != null ? used.right() : Math.max(0, len(st, b.borderRightWidth, cbw, s));
+            bB = used != null ? used.bottom() : Math.max(0, len(st, b.borderBottomWidth, cbw, s));
+            bL = used != null ? used.left() : Math.max(0, len(st, b.borderLeftWidth, cbw, s));
+            return;
+        }
+        mT = len(st, LogicalBox.margin(st, LogicalBox.TOP, wm), cbw, s);
+        mR = len(st, LogicalBox.margin(st, LogicalBox.RIGHT, wm), cbw, s);
+        mB = len(st, LogicalBox.margin(st, LogicalBox.BOTTOM, wm), cbw, s);
+        mL = len(st, LogicalBox.margin(st, LogicalBox.LEFT, wm), cbw, s);
+        autoML = CssLength.isAuto(LogicalBox.margin(st, LogicalBox.LEFT, wm));
+        autoMR = CssLength.isAuto(LogicalBox.margin(st, LogicalBox.RIGHT, wm));
+        autoMT = CssLength.isAuto(LogicalBox.margin(st, LogicalBox.TOP, wm));
+        autoMB = CssLength.isAuto(LogicalBox.margin(st, LogicalBox.BOTTOM, wm));
+        pT = noPadding ? 0 : Math.max(0, len(st, LogicalBox.padding(st, LogicalBox.TOP, wm), cbw, s));
+        pR = noPadding ? 0 : Math.max(0, len(st, LogicalBox.padding(st, LogicalBox.RIGHT, wm), cbw, s));
+        pB = noPadding ? 0 : Math.max(0, len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), cbw, s));
+        pL = noPadding ? 0 : Math.max(0, len(st, LogicalBox.padding(st, LogicalBox.LEFT, wm), cbw, s));
+        bT = used != null ? used.top() : Math.max(0, len(st, LogicalBox.borderWidth(st, LogicalBox.TOP, wm), cbw, s));
+        bR = used != null ? used.right() : Math.max(0, len(st, LogicalBox.borderWidth(st, LogicalBox.RIGHT, wm), cbw, s));
+        bB = used != null ? used.bottom() : Math.max(0, len(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), cbw, s));
+        bL = used != null ? used.left() : Math.max(0, len(st, LogicalBox.borderWidth(st, LogicalBox.LEFT, wm), cbw, s));
     }
 
     float hdec() { return pL + pR + bL + bR; }
@@ -76,7 +109,7 @@ public final class BoxGeometry {
 
     /** 指定された幅（border-box）。auto なら NaN。 */
     float specifiedWidth(Style st, float cbw, LayoutSession s) {
-        long v = st.box.width;
+        long v = LogicalBox.width(st, s.writingMode());
         if (!definite(st, v, cbw)) return Float.NaN;
         float w = len(st, v, cbw, s);
         return borderBox(st) ? Math.max(w, hdec()) : w + hdec();
@@ -91,7 +124,7 @@ public final class BoxGeometry {
         Style st = box.style;
         float w = specifiedWidth(st, cbw, s);
         if (!Float.isNaN(w)) return w;
-        long v = st.box.width;
+        long v = LogicalBox.width(st, s.writingMode());
         boolean minC = CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT), maxC = CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT);
         boolean fit = CssLength.isKeyword(v, CssLength.KW_FIT_CONTENT);
         if (!minC && !maxC && !fit) return Float.NaN;
@@ -103,21 +136,20 @@ public final class BoxGeometry {
 
     /** 指定された高さ（border-box）。auto・基準の無い % なら NaN。 */
     float specifiedHeight(Style st, float pctBase, LayoutSession s) {
-        long v = st.box.height;
+        long v = LogicalBox.height(st, s.writingMode());
         if (!definite(st, v, pctBase)) return Float.NaN;
         float h = len(st, v, pctBase, s);
         return borderBox(st) ? Math.max(h, vdec()) : h + vdec();
     }
 
     /** {@code aspect-ratio} の幅 / 高さ（{@code auto} だけ・退化した比なら NaN。{@code auto 1/1} の auto は置換要素の内在の比の指定で、ここでは無視）。 */
-    static float aspectRatio(Style st) {
-        var r = st.box.aspectRatio;
-        return r != null ? r.value() : Float.NaN;
+    static float aspectRatio(Style st, LayoutSession s) {
+        return LogicalBox.aspectRatio(st, s.writingMode());
     }
 
-    /** {@code width} が auto（内在サイズの語でもない）か。 */
-    static boolean autoWidth(Style st) {
-        return CssLength.isAutoOrUndeclared(st.box.width);
+    /** {@code width}（インラインの寸法）が auto（内在サイズの語でもない）か。 */
+    static boolean autoWidth(Style st, LayoutSession s) {
+        return CssLength.isAutoOrUndeclared(LogicalBox.width(st, s.writingMode()));
     }
 
     /** 比 {@code ratio} の箱の border-box の高さに対する border-box の幅（{@code box-sizing: border-box} なら比は border-box に掛かる。CSS Sizing 4 §5.1）。 */
@@ -135,14 +167,15 @@ public final class BoxGeometry {
      * いれば、高さを比で移した幅を {@code min/max-width} で挟んだ値。当たらなければ NaN。
      */
     float ratioWidth(Style st, float borderH, float cbw, LayoutSession s) {
-        float r = aspectRatio(st);
-        if (!(r > 0) || Float.isNaN(borderH) || !autoWidth(st)) return Float.NaN;
+        float r = aspectRatio(st, s);
+        if (!(r > 0) || Float.isNaN(borderH) || !autoWidth(st, s)) return Float.NaN;
         return clampWidth(st, widthFromHeight(st, r, borderH), cbw, s);
     }
 
     /** {@code min-width} / {@code max-width} で幅（border-box）を挟む。 */
     float clampWidth(Style st, float w, float cbw, LayoutSession s) {
-        long max = st.box.maxWidth, min = st.box.minWidth;
+        int wm = s.writingMode();
+        long max = LogicalBox.maxWidth(st, wm), min = LogicalBox.minWidth(st, wm);
         if (definite(st, max, cbw)) {
             float m = len(st, max, cbw, s);
             w = Math.min(w, borderBox(st) ? m : m + hdec());
@@ -156,7 +189,8 @@ public final class BoxGeometry {
 
     /** {@code min-height} / {@code max-height} で高さ（border-box）を挟む。 */
     float clampHeight(Style st, float h, float pctBase, LayoutSession s) {
-        long max = st.box.maxHeight, min = st.box.minHeight;
+        int wm = s.writingMode();
+        long max = LogicalBox.maxHeight(st, wm), min = LogicalBox.minHeight(st, wm);
         if (definite(st, max, pctBase)) {
             float m = len(st, max, pctBase, s);
             h = Math.min(h, borderBox(st) ? m : m + vdec());
@@ -176,16 +210,16 @@ public final class BoxGeometry {
      */
     MinMaxSizes contribution(Style st, MinMaxSizes content, float blockSize, LayoutSession s) {
         float spec = specifiedWidth(st, Float.NaN, s);
-        long v = st.box.width;
+        long v = LogicalBox.width(st, s.writingMode());
         if (Float.isNaN(spec) && CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT)) spec = content.min;
         if (Float.isNaN(spec) && CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT)) spec = content.max;
-        float r = aspectRatio(st);
-        if (Float.isNaN(spec) && r > 0 && autoWidth(st)) { // aspect-ratio: 確定した高さ・min-height を比で幅へ移す（CSS Sizing 4 §5.1）
+        float r = aspectRatio(st, s);
+        if (Float.isNaN(spec) && r > 0 && autoWidth(st, s)) { // aspect-ratio: 確定した高さ・min-height を比で幅へ移す（CSS Sizing 4 §5.1）
             float h = specifiedHeight(st, Float.NaN, s);
             if (Float.isNaN(h)) h = blockSize;
             if (!Float.isNaN(h)) {
                 spec = widthFromHeight(st, r, clampHeight(st, h, Float.NaN, s));
-            } else if (definite(st, st.box.minHeight, Float.NaN)) {
+            } else if (definite(st, LogicalBox.minHeight(st, s.writingMode()), Float.NaN)) {
                 float t = widthFromHeight(st, r, clampHeight(st, 0, Float.NaN, s));
                 content = new MinMaxSizes(Math.max(content.min, t), Math.max(content.max, t));
             }
@@ -205,16 +239,18 @@ public final class BoxGeometry {
      * % の高さの基準が要る箱か: % の高さを持つ（{@link #usesPercentHeight(Style)}）か、直交フローの根（行の長さが包含ブロックの確定した
      * 高さで決まる。M2b-5）。
      */
-    static boolean usesPercentHeight(BoxNode b) {
-        return b.orthogonal != 0 || usesPercentHeight(b.style);
+    static boolean usesPercentHeight(BoxNode b, LayoutSession s) {
+        return b.orthogonal != 0 || usesPercentHeight(b.style, s);
     }
 
-    static boolean usesPercentHeight(Style st) {
+    static boolean usesPercentHeight(Style st, LayoutSession s) {
         BoxGeomStyle b = st.box;
-        if (CssLength.hasPercent(b.height, b.exprs) || CssLength.hasPercent(b.minHeight, b.exprs)
-                || CssLength.hasPercent(b.maxHeight, b.exprs)) return true;
+        int wm = s.writingMode();
+        if (CssLength.hasPercent(LogicalBox.height(st, wm), b.exprs) || CssLength.hasPercent(LogicalBox.minHeight(st, wm), b.exprs)
+                || CssLength.hasPercent(LogicalBox.maxHeight(st, wm), b.exprs)) return true;
         return b.position == com.nishiyu.enderframelib.core.css.model.Position.RELATIVE
-                && (CssLength.hasPercent(b.top, b.exprs) || CssLength.hasPercent(b.bottom, b.exprs));
+                && (CssLength.hasPercent(LogicalBox.inset(st, LogicalBox.TOP, wm), b.exprs)
+                || CssLength.hasPercent(LogicalBox.inset(st, LogicalBox.BOTTOM, wm), b.exprs));
     }
 
     /** 独立した整形コンテキストを作るスタイルか（{@code overflow} が visible 以外・{@code flow-root}・grid・表）。 */

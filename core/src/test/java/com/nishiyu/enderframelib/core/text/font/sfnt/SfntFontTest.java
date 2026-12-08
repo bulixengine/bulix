@@ -160,4 +160,35 @@ class SfntFontTest {
         assertArrayEquals(new int[][]{{1, 0}, {2, 1}}, c.layers(3));
         assertNull(c.layers(1), "層の無い字形");
     }
+
+    /**
+     * M8-2: 縦書きの計量。{@code vhea} の長い計量の数 2 の {@code vmtx}（字形 0・1 は表の値、2 以降は最後の値）と、{@code VORG}（字形 1 だけ表に
+     * あり、他は既定の値）。表の無い書体は -1・{@link Integer#MIN_VALUE}（呼ぶ側が ascent + descent と中央寄せで代える）。
+     */
+    @Test
+    void readsVerticalMetricsAndVerticalOrigins() {
+        Map<String, byte[]> t = TestFonts.trueTypeTables();
+        t.put("vhea", TestFonts.hhea(880, -120, 0, 2));
+        t.put("vmtx", TestFonts.hmtx(new int[]{1000, 50}, new int[]{900, 80}));
+        t.put("VORG", new TestFonts.Buf().u16(1).u16(0).u16(860).u16(1).u16(1).u16(830).get());
+        SfntFont f = open(TestFonts.sfnt(0x00010000, t), 0);
+        assertTrue(f.hasVerticalMetrics());
+        assertEquals(1000, f.verticalAdvance(0));
+        assertEquals(900, f.verticalAdvance(1));
+        assertEquals(900, f.verticalAdvance(3), "表の外は最後の長い計量");
+        assertEquals(830, f.verticalOriginY(1), "VORG の表の字形");
+        assertEquals(860, f.verticalOriginY(2), "表に無い字形は既定の原点");
+
+        t.remove("VORG"); // VORG が無ければ vmtx の上の余白と字形の上端から（yMax + topSideBearing）
+        SfntFont noOrigin = open(TestFonts.sfnt(0x00010000, t), 0);
+        GlyphOutline g1 = noOrigin.outline(1);
+        float top = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < g1.points; i++) top = Math.max(top, g1.y(i));
+        assertEquals(Math.round(top) + 80, noOrigin.verticalOriginY(1));
+
+        SfntFont plain = open(TestFonts.trueType(), 0);
+        assertFalse(plain.hasVerticalMetrics());
+        assertEquals(-1, plain.verticalAdvance(1));
+        assertEquals(Integer.MIN_VALUE, plain.verticalOriginY(1));
+    }
 }

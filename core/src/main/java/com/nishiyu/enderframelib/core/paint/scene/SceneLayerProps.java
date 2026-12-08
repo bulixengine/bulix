@@ -47,7 +47,7 @@ final class SceneLayerProps {
     static Computed compute(BoxNode lb, HtmlNode node, ComputedStyle style, Display display,
                             float w, float h, float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
                             float mT, float mR, float mB, float mL,
-                            boolean anonymous, boolean verticalWrapper, boolean interactive,
+                            boolean anonymous, boolean interactive,
                             boolean parentInFlexOrGrid, boolean parentBlocksFloat, SceneChildren children,
                             boolean isRoot, int vw, int vh) {
         Style st = style.typed();
@@ -114,7 +114,6 @@ final class SceneLayerProps {
 
         int flags = 0;
         if (anonymous) flags |= SceneLayer.FLAG_ANONYMOUS;
-        if (verticalWrapper) flags |= SceneLayer.FLAG_VERTICAL_WRAPPER;
         if (isText) flags |= SceneLayer.FLAG_TEXT;
         if (interactive) flags |= SceneLayer.FLAG_INTERACTIVE;
         if (scrollContainer) flags |= SceneLayer.FLAG_SCROLL_CONTAINER;
@@ -135,10 +134,9 @@ final class SceneLayerProps {
 
         Transform2D transform = isText ? null : Transform2D.parse(st, values, w, h, vw, vh);
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
-        // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕と
-        // 縦書きの包み箱〔命令を持たず毎フレーム描く〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
+        // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
         // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）
-        if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto() || verticalWrapper) {
+        if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto()) {
             flags |= SceneLayer.FLAG_DYNAMIC_BOUNDS;
         }
         if (hasAnimationOrTransition(v) || children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;

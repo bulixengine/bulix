@@ -41,7 +41,7 @@ public final class LayerOps implements SceneEmitter.OpsSource {
         }
         ops.beginDeferred(layer, runs);
         fragIds.set(0);
-        painter.drawBox(ops, layer, 0f, 0f, 0f, 0f, null, null, null, false, PaintSupport.hasOwnNode(layer), false);
+        painter.drawBox(ops, layer, 0f, 0f, 0f, 0f, null, null, false, PaintSupport.hasOwnNode(layer), false);
         DrawOps out = ops.freeze();
         ops.clear();
         return out;

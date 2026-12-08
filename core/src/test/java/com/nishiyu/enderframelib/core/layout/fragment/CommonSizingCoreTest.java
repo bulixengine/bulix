@@ -99,8 +99,8 @@ class CommonSizingCoreTest {
         v.frame();
         BoxNode h = find(v.boxRoot, "h"), o = find(v.boxRoot, "o");
         MinMaxContext ctx = MinMaxContext.of(100, 50);
-        assertSame(MinMaxContext.NONE, ctx.forBox(h), "横書きだけの部分木は文脈を捨てて記憶を共有する");
-        assertEquals(MinMaxContext.of(100), ctx.forBox(o), "直交フローの根を含む部分木は使えるブロック寸法を鍵に持つ（確定したブロック寸法は捨てる）");
+        assertSame(MinMaxContext.NONE, ctx.forBox(h, 0), "横書きだけの部分木は文脈を捨てて記憶を共有する");
+        assertEquals(MinMaxContext.of(100), ctx.forBox(o, 0), "直交フローの根を含む部分木は使えるブロック寸法を鍵に持つ（確定したブロック寸法は捨てる）");
         assertSame(MinMaxContext.NONE, MinMaxContext.of(Float.NaN, Float.NaN));
     }
 

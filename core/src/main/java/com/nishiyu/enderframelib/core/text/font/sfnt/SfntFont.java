@@ -18,6 +18,7 @@ public final class SfntFont {
     public final FaceMetrics metrics;
     private final CharMap cmap;
     private final HorizontalMetrics hmtx;
+    private final VerticalMetrics vmtx;
     private final GlyfReader glyf;
     private final CffFont cff;
     /** 可変書体のインスタンスの正規化座標。既定の形・可変でなければ null。 */
@@ -36,6 +37,7 @@ public final class SfntFont {
         }
         this.cmap = CharMap.parse(face.table("cmap"));
         this.hmtx = new HorizontalMetrics(face.table("hmtx"), metrics.numberOfHMetrics);
+        this.vmtx = VerticalMetrics.read(face);
         GlyphVariations gvar = null;
         if (coords != null && face.table("gvar") != null) {
             try {
@@ -119,6 +121,31 @@ public final class SfntFont {
             }
         }
         return base;
+    }
+
+    /** 縦の送り幅（設計単位・{@code vmtx}。M8-2）。表が無ければ -1（呼ぶ側は ascent + descent を使う）。 */
+    public int verticalAdvance(int gid) {
+        return vmtx.advance(gid);
+    }
+
+    /** 縦書きの計量の表（{@code vhea}・{@code vmtx}）を持つか。 */
+    public boolean hasVerticalMetrics() {
+        return vmtx.present();
+    }
+
+    /**
+     * 字形の縦の原点の y（設計単位・ベースラインから上が正）。{@code VORG} があればその値、無ければ {@code vmtx} の上の余白と字形の箱の
+     * 上端から（{@code yMax + topSideBearing}）、どちらも無ければ {@link Integer#MIN_VALUE}（呼ぶ側は ascent を使う）。
+     */
+    public int verticalOriginY(int gid) {
+        int o = vmtx.originY(gid);
+        if (o != Integer.MIN_VALUE) return o;
+        if (!vmtx.present()) return Integer.MIN_VALUE;
+        GlyphOutline g = outline(gid);
+        if (g.isEmpty()) return Integer.MIN_VALUE;
+        float top = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < g.points; i++) top = Math.max(top, g.y(i));
+        return Math.round(top) + vmtx.topSideBearing(gid);
     }
 
     /** 字形の輪郭（設計単位・y が上向き）。無い・空白・壊れた字形は空の輪郭。 */

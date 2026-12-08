@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.box;
 
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.OrthogonalStyles;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.ChangeKind;
@@ -53,7 +52,7 @@ public final class BoxTreeCompiler {
      * {@link ChangeKind#MOTION}）。{@code CHILD_EMPTINESS}: 子の子の並びが変わり、子の {@code :empty} を読む規則が後続の兄弟に及ぶ（M5-11）。 */
     private static final int SELF_STYLE = 1, SELF_CHILDREN = 2, SELF_TEXT = 4, SELF_BOX = 8, CHILD_EMPTINESS = 16;
     /**
-     * 文脈の符号（{@link BoxNode#context}・縦書きの文脈 {@link OrthogonalBoxes} の符号と同じ欄）に足す、flex・grid の項目の印（M7-4c）。
+     * 文脈の符号（{@link BoxNode#context}。下位 4 ビットは箱を置く流れの書字方向）に足す、flex・grid の項目の印（M7-4c）。
      * 箱の親（{@code display: contents} の祖先を飛ばした親）が flex・grid のコンテナなら、子の外側の表示型はブロックになる
      * （CSS Display 3 §2.7 blockification。{@link BoxKind#of(HtmlNode, Style, boolean)}）。印は文脈の符号に入るので、親の表示型が
      * 変わった子は O(1) の使い回し（{@code prev.context == flow}）から外れ、箱を作り直す。
@@ -146,7 +145,7 @@ public final class BoxTreeCompiler {
         if (root != null) stack.push(root);
         while (!stack.isEmpty()) {
             BoxNode b = stack.pop();
-            if (b.node != null && b.pseudo == BoxNode.Pseudo.NONE && b.node.nodeType == NodeType.ELEMENT && b.computed != null) out.put(b.node, b.computed);
+            if (b.node != null && b.pseudo == BoxNode.Pseudo.NONE && b.node.nodeType == NodeType.ELEMENT && b.style != null) out.put(b.node, b.style);
             for (int c = 0, cn = b.children.chunkCount(); c < cn; c++) {
                 BoxChunk ch = b.children.chunk(c);
                 for (int i = 0, n = ch.size(); i < n; i++) stack.push(ch.get(i));
@@ -259,8 +258,8 @@ public final class BoxTreeCompiler {
         stack.push(root);
         while (!stack.isEmpty()) {
             BoxNode b = stack.pop();
-            if (b.kind != BoxKind.TEXT && b.node != null && b.computed != null
-                    && (b.computed.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node) || pseudoUsesViewport(b))) {
+            if (b.kind != BoxKind.TEXT && b.node != null && b.style != null
+                    && (b.style.facts.usesViewportUnits || ReplacedInput.dependsOnViewport(b.node) || pseudoUsesViewport(b))) {
                 markSelf(b.node.isPseudoNode() && b.node.parent() != null ? b.node.parent() : b.node, SELF_STYLE);
             }
             BoxChildren kids = b.children;
@@ -360,8 +359,8 @@ public final class BoxTreeCompiler {
     /**
      * 節 1 つ。{@code prev} は同じ節の前回の箱（無ければ null）。{@code restyle} は親の継承値が変わった・兄弟の位置が
      * 変わったなど、この節自身を解き直すべきとき。{@code parentStyle} は親のカスケードの算出スタイル（軸を入れ替える前）、
-     * {@code flow} は節を置く縦書きの文脈（M2b-5。{@link OrthogonalBoxes#childContext} の符号。横書きなら 0）。文脈は祖先の継承値
-     * {@code writing-mode} と位置指定で決まるので、変われば祖先か自分の解き直しとして届く。{@code reinherit} は解き直しの理由が親の値の
+     * {@code flow} は節を置く文脈の符号（{@link BoxNode#context}: 置く流れの書字方向と項目の印）。書字方向は祖先の継承値
+     * {@code writing-mode} で決まるので、変われば祖先か自分の解き直しとして届く。{@code reinherit} は解き直しの理由が親の値の
      * 変化だけのときに変わった種類（{@link Style#inheritedChange}）で、自分の宣言がそれに依らなければ継承する群だけを作り直す（M5-10）。
      */
     private BoxNode compileNode(HtmlNode n, Style parentStyle, BoxNode prev, boolean restyle, int reinherit, int flow) {
@@ -373,20 +372,20 @@ public final class BoxTreeCompiler {
         Style starting = null; // @starting-style の始まりのスタイル（StyleSource#resolve が返す。M7-6）
         boolean matched = false, reinherited = false; // 要素に掛かる規則を引き直したか・継承し直しただけか
         if (n.nodeType == NodeType.TEXT) {
-            style = resolve ? styles.text(parentStyle, prev != null ? prev.computed : null) : prev.computed;
+            style = resolve ? styles.text(parentStyle, prev != null ? prev.style : null) : prev.style;
             if (resolve) stats.restyled++;
         } else if (n.nodeType == NodeType.ELEMENT) {
             // 親の継承する値だけが変わった（M5-10）: 自分の宣言が変わった種類に依らなければ、継承しない群は前回のまま
             Style re = resolve && prev != null && reinherit != Style.NO_REINHERIT && (selfKinds & SELF_STYLE) == 0
-                    ? styles.reinherit(n, prev.computed, parentStyle, reinherit) : null;
+                    ? styles.reinherit(n, prev.style, parentStyle, reinherit) : null;
             if (re != null) stats.reinherited++;
             else if (resolve) stats.restyled++;
             matched = resolve && re == null;
             reinherited = re != null;
             if (re != null || !resolve) {
-                style = re != null ? re : prev.computed;
+                style = re != null ? re : prev.style;
             } else {
-                StyleSource.Resolved r = styles.resolve(n, parentStyle, prev != null ? prev.computed : null);
+                StyleSource.Resolved r = styles.resolve(n, parentStyle, prev != null ? prev.style : null);
                 style = r.style();
                 starting = r.starting();
             }
@@ -394,12 +393,12 @@ public final class BoxTreeCompiler {
             style = Style.DEFAULT;
             if (resolve) stats.restyled++;
         }
-        if (prev != null) style = style.shareEqualGroups(prev.computed); // 2. 継承の打ち切り
+        if (prev != null) style = style.shareEqualGroups(prev.style); // 2. 継承の打ち切り
         BoxKind kind = BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
             styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
-                    prev != null && prev.kind != BoxKind.NONE ? prev.computed : null, kind != BoxKind.NONE ? style : null, starting);
+                    prev != null && prev.kind != BoxKind.NONE ? prev.style : null, kind != BoxKind.NONE ? style : null, starting);
         }
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
@@ -420,18 +419,18 @@ public final class BoxTreeCompiler {
             text = TextContent.of(n, style, prev, (selfKinds & SELF_TEXT) != 0 || wholePass);
         } else if (kind != BoxKind.NONE) {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
-            boolean kidsRestyle = !usable || style.inherited != prev.computed.inherited || style.inheritedPaint != prev.computed.inheritedPaint
-                    || style.custom != prev.computed.custom
+            boolean kidsRestyle = !usable || style.inherited != prev.style.inherited || style.inheritedPaint != prev.style.inheritedPaint
+                    || style.custom != prev.style.custom
                     || (resolve && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.tag));
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
             // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）
-            boolean elemRestyle = usable && usesInherit && style != prev.computed;
-            int childReinherit = (kidsRestyle || elemRestyle) && usable && style.custom == prev.computed.custom
+            boolean elemRestyle = usable && usesInherit && style != prev.style;
+            int childReinherit = (kidsRestyle || elemRestyle) && usable && style.custom == prev.style.custom
                     && !(resolve && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.tag))
-                    ? Style.inheritedChange(prev.computed, style) : Style.NO_REINHERIT;
+                    ? Style.inheritedChange(prev.style, style) : Style.NO_REINHERIT;
             boolean element = n.nodeType == NodeType.ELEMENT;
             // コンテナ問い合わせの相手（擬似要素と子孫の祖先の列。M2b-5）。容器の種類・名前が変わったら子孫を全て解き直す
-            boolean deepen = element && (restyleBelow.contains(n) || (usable && containerChanged(style, prev.computed)));
+            boolean deepen = element && (restyleBelow.contains(n) || (usable && containerChanged(style, prev.style)));
             if (element) styles.scope().push(n, style);
             if (deepen) deep++;
             try {
@@ -445,10 +444,9 @@ public final class BoxTreeCompiler {
                 int item = itemOf(kind, flow);
                 if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null) : prev.marker();
                 if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
-                int childContext = OrthogonalBoxes.childContext(OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow)), flow, style) | item;
-                // 子の縦書きの文脈・項目の印が変わった（位置指定の付け外し・親の表示型など、継承値に現れない変化）なら子を解き直す
-                boolean contextMoved = usable && childContext != (OrthogonalBoxes.childContext(prev.orthogonal, prev.context, prev.computed)
-                        | itemOf(prev.kind, prev.context));
+                int childContext = childFlow(writingRoot(n, style, kind, flow), flow) | item;
+                // 子の流れの書字方向・項目の印が変わった（親の表示型など、継承値に現れない変化）なら子を解き直す
+                boolean contextMoved = usable && childContext != (childFlow(prev.orthogonal, prev.context) | itemOf(prev.kind, prev.context));
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
                 if (kidsRestyle && (deep > 0 || contextMoved)) childReinherit = Style.NO_REINHERIT;
@@ -494,28 +492,47 @@ public final class BoxTreeCompiler {
         // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
         DomValues values = kind == BoxKind.NONE ? DomValues.NONE
                 : DomValues.of(n, styles.sheet(), matched, prev != null ? prev.values : null);
-        // 縦書きの文脈（M2b-5）: レイアウトが読むスタイルは軸を入れ替えたもの、直交フローの根は流れの中身を包む箱のスタイルを持つ。
-        // 算出スタイルと文脈が前回と同じなら前回の参照（レイアウトのキャッシュが == で照合する）
-        int axis = n.nodeType == NodeType.ELEMENT && kind != BoxKind.NONE ? OrthogonalBoxes.axisOf(flow, style) : WritingModes.HORIZONTAL;
-        int orth = kind == BoxKind.NONE ? 0 : OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow));
-        boolean sameStyle = prev != null && style == prev.computed;
-        Style layoutStyle = axis == WritingModes.HORIZONTAL ? style
-                : sameStyle && (prev.context & ~ITEM) == (flow & ~ITEM) ? prev.style : OrthogonalStyles.axisSwapped(style, axis);
-        Style wrapperStyle = null;
-        if (orth != 0) {
-            BoxNode pw = sameStyle && prev.orthogonal == orth && prev.kind == kind ? OrthogonalBoxes.wrapperOf(prev) : null;
-            wrapperStyle = pw != null ? pw.style : OrthogonalStyles.wrapper(style, OrthogonalBoxes.verticalFlow(orth),
-                    !OrthogonalBoxes.returnsToHorizontal(orth), OrthogonalBoxes.wrapperDisplay(kind, orth));
-        }
+        // 書字方向の根（M8-2）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
+        int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
         boolean freshLayout = viewportMoved && style.facts.usesViewportUnits;
-        if (prev != null && !freshLayout && style == prev.computed && layoutStyle == prev.style && orth == prev.orthogonal && flow == prev.context
-                && (orth == 0 || wrapperStyle == OrthogonalBoxes.wrapperOf(prev).style)
+        if (prev != null && !freshLayout && style == prev.style && orth == prev.orthogonal && flow == prev.context
                 && kind == prev.kind && text == prev.text && children == prev.children
                 && extras == prev.extras && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
                 && values == prev.values && motionStacking == prev.motionStacking) return prev;
         stats.rebuiltBoxes++;
-        return new BoxNode(n, layoutStyle, kind, text, children, BoxNode.Pseudo.NONE, before, after, extras, prev != null ? prev.flow : null,
-                style, flow, orth, wrapperStyle, values, motionStacking, prev != null && !freshLayout ? prev.layout : null);
+        return new BoxNode(n, style, kind, text, children, BoxNode.Pseudo.NONE, before, after, extras, prev != null ? prev.flow : null,
+                flow, orth, values, motionStacking, prev != null && !freshLayout ? prev.layout : null);
+    }
+
+    /**
+     * 書字方向 {@code context} の流れ（文脈の符号の下位 4 ビット）に置かれた要素の書字方向の根の符号（{@link BoxNode#orthogonal}。根でなければ 0）。
+     * 根は座標の写し方（{@link WritingModes#coordinates}）が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素と
+     * 疑似要素は根にならない）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
+     * なら流れと同じ写し方でも根の候補にする（組むときの書字方向と比べて受け持つかを決めるのは {@code OrthogonalFlow#adapts}）。
+     */
+    private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {
+        if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !rootCandidate(kind)) return 0;
+        if (com.nishiyu.enderframelib.core.replaced.ReplacedElements.isReplacedTag(n.tag)
+                || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isEmbeddedMedia(n.tag)) return 0;
+        int own = WritingModes.flowOf(style.inherited.writingMode), flow = context & 0x0F;
+        if (WritingModes.coordinates(own) != WritingModes.coordinates(flow)) return BoxNode.WRITING_ROOT | own;
+        var pos = style.box.position;
+        boolean positioned = pos == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE
+                || pos == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
+        return positioned && own != WritingModes.HORIZONTAL ? BoxNode.WRITING_ROOT | own : 0;
+    }
+
+    /** 書字方向の根になれる箱の種類（ブロックコンテナ・flex・grid・表）。 */
+    private static boolean rootCandidate(BoxKind k) {
+        return switch (k) {
+            case BLOCK, INLINE_BLOCK, FLEX, INLINE_FLEX, GRID, INLINE_GRID, TABLE, INLINE_TABLE -> true;
+            default -> false;
+        };
+    }
+
+    /** 根の符号 {@code orth}・文脈 {@code context} の箱の子を置く流れの書字方向（根は自分の書字方向、他は置かれた流れのまま）。 */
+    private static int childFlow(int orth, int context) {
+        return orth != 0 ? orth & 0x0F : context & 0x0F;
     }
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */

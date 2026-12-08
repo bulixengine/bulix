@@ -32,7 +32,7 @@ final class FlexFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, s);
+        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
         BoxSizing.Inline in = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
         float w = in.width(), ml = in.marginLeft();
         float cw = Math.max(0, w - g.hdec());
@@ -208,7 +208,7 @@ final class FlexFlow implements FormattingEngine {
      */
     private static float stretchedHeight(FlexItem it, float innerH, LayoutSession s) {
         Style cst = it.box.style;
-        if (!(BoxGeometry.aspectRatio(cst) > 0) || !Float.isNaN(it.g.specifiedHeight(cst, innerH, s))
+        if (!(BoxGeometry.aspectRatio(cst, s) > 0) || !Float.isNaN(it.g.specifiedHeight(cst, innerH, s))
                 || it.align != com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment.STRETCH || it.autoCross()) return Float.NaN;
         return Math.max(0, innerH - it.mCS - it.mCE);
     }
@@ -249,8 +249,8 @@ final class FlexFlow implements FormattingEngine {
                     main = s.cache().layout(k, sp, (LayoutFragment) null, s).height;
                 }
             }
-            main = ig.clampHeight(cst, main, limit, s) + BoxSizing.fixedMargin(cst, cst.box.marginTop, s)
-                    + BoxSizing.fixedMargin(cst, cst.box.marginBottom, s);
+            main = ig.clampHeight(cst, main, limit, s) + BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.TOP, s.writingMode()), s)
+                    + BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.BOTTOM, s.writingMode()), s);
             if (!empty && used + rowGap + main > limit + 0.01f) {
                 total += lineW + colGap;
                 lineW = 0;

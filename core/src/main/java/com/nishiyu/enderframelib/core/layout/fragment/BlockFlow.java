@@ -38,7 +38,7 @@ final class BlockFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, space, s); // 枠線を重ねる表のセルは表が決めた枠線（space.borders）
+        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), space, s); // 枠線を重ねる表のセルは表が決めた枠線（space.borders）
         boolean text = node.kind == BoxKind.TEXT;
         BoxSizing.Inline iw = BoxSizing.inFlowWidth(node, space, g, s); // 幅と auto の余白（共通のサイジング核。M8-1）
         float w = iw.width(), ml = iw.marginLeft();
@@ -184,7 +184,7 @@ final class BlockFlow implements FormattingEngine {
                 BoxNode child = c.get(i);
                 if (OutOfFlow.is(child)) { b.addOutOfFlow(child); continue; }
                 if (!child.kind.blockLevel()) continue; // 畳まれる空白・display: none
-                ConstraintSpace sp = BoxGeometry.usesPercentHeight(child) ? pct : base;
+                ConstraintSpace sp = BoxGeometry.usesPercentHeight(child, s) ? pct : base;
                 b.add(cache.layout(child, sp, cur.find(child), s), 0);
             }
             out[k] = b.build(c, pct, null);
@@ -259,7 +259,7 @@ final class BlockFlow implements FormattingEngine {
                 // 流れの箱が始まる前の float は内容ボックスの上端（チャンク基準で -lead）から積み、位置は内容ボックス基準で持つ（ChunkedFlow.y）
                 boolean leading = !b.started();
                 Floats.Placed p = Floats.place(child, exc, leading ? -lead : b.flowY(), base.availableWidth, pct.percentHeightBase,
-                        cur.find(child), s);
+                        base.containerRtl(), cur.find(child), s);
                 exc = p.space();
                 b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y());
                 continue;
@@ -276,8 +276,8 @@ final class BlockFlow implements FormattingEngine {
     private static Floats.Space inFlowBlock(BoxNode child, ConstraintSpace base, ConstraintSpace pct, Cursor cur, ChunkBuilder b,
                                            Floats.Space exc, LayoutSession s) {
         var clear = child.style.box.clear;
-        if (clear != null && clear != com.nishiyu.enderframelib.core.css.model.CssKeywords.Clear.NONE) b.clearTo(exc.clearance(clear));
-        ConstraintSpace sp = BoxGeometry.usesPercentHeight(child) ? pct : base;
+        if (clear != null && clear != com.nishiyu.enderframelib.core.css.model.CssKeywords.Clear.NONE) b.clearTo(exc.clearance(clear, base.containerRtl()));
+        ConstraintSpace sp = BoxGeometry.usesPercentHeight(child, s) ? pct : base;
         LayoutFragment prev = cur.find(child);
         if (!FloatAvoid.avoids(child)) return FloatAvoid.intrude(child, sp, exc, b, prev, s); // 外の float を渡し、子が置いた float を受け取る
         if (exc.isEmpty()) b.add(s.cache().layout(child, sp, prev, s), 0);

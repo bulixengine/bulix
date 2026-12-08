@@ -84,10 +84,12 @@ public final class FragmentPipeline {
     /** 問い合わせコンテナの内容ボックスの寸法を記録し、前と違った容器を {@code changed} に足す。 */
     private void measure(LayoutFragment f, List<HtmlNode> changed) {
         BoxNode b = f.box;
-        if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.kind != BoxKind.TEXT && b.role != BoxRole.DOCUMENT) { // 要素の箱だけ
-            ContainerType t = b.computed.containerType();
+        // 要素の箱だけ。書字方向の根は中の断片（根の書字方向の論理の寸法: 問い合わせの inline-size は行の長さ）で測る
+        if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.kind != BoxKind.TEXT && b.role != BoxRole.DOCUMENT && !OrthogonalFlow.isOuter(f)) {
+            ContainerType t = b.style.containerType();
             if (t != ContainerType.NORMAL) {
-                BoxGeometry g = new BoxGeometry(b.style, f.space.availableWidth, layout.session());
+                LayoutSession ls = layout.session();
+                BoxGeometry g = OrthogonalFlow.within(f.space.writingMode, ls, () -> new BoxGeometry(b.style, f.space.edgeBase(), ls));
                 float w = Math.max(0, f.width - g.hdec());
                 float h = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - g.vdec());
                 if (styles.setContainerSize(b.node, w, h)) changed.add(b.node);

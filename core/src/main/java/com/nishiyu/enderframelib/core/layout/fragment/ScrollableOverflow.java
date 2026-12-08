@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.css.BoxGeomStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
@@ -47,14 +46,13 @@ public final class ScrollableOverflow {
 
     /** {@link #chunk} の結果の添字。 */
     private static final int C_EXT_R = 0, C_EXT_B = 1, C_EXT_B_LAST = 2, C_DESC_R = 3, C_DESC_B = 4, C_FLAGS = 5;
-    /** {@link #chunk} の印: 箱の子があった・流れのブロックの子があった・使い回せない（直交フローの包む箱は親の箱の値を読む）。 */
-    private static final int F_ANY = 1, F_BLOCK = 2, F_LOCAL = 4;
+    /** {@link #chunk} の印: 箱の子があった・流れのブロックの子があった。 */
+    private static final int F_ANY = 1, F_BLOCK = 2;
 
     /**
      * 断片 {@code f} の一様なチャンク {@code k}（{@link ChunkedFlow#isUniformChunk}）の子の到達範囲。値はチャンクの原点（親の内容ボックスの
      * 左上から {@code chunkY[k]} 下）からで、チャンク（{@link FlowChunk} の {@code ==}）が同じなら同じ値になる（親の値を読まない）。
-     * {@code {中身の右端, 下端, 最後の流れのブロックの子の下の余白を除いた下端, 子孫のはみ出しの右端, 下端, 印}}。直交フローの包む箱を含む
-     * チャンクは親の箱を読むので、使い回せない印を付ける（{@link #reusable}）。
+     * {@code {中身の右端, 下端, 最後の流れのブロックの子の下の余白を除いた下端, 子孫のはみ出しの右端, 下端, 印}}。
      */
     public static float[] chunk(LayoutFragment f, int k, Map<LayoutFragment, float[]> memo, LayoutSession s) {
         FlowChunk c = f.flow.chunks[k];
@@ -82,21 +80,15 @@ public final class ScrollableOverflow {
                 continue;
             }
             float beforeB = a.extB;
-            if (ch.box.pseudo == BoxNode.Pseudo.ORTHOGONAL) {
-                orthogonal(f.box, ch, x, y, a, memo, s);
-                flags |= F_LOCAL;
-            } else {
-                child(ch, x, y, false, a, memo, s);
-            }
+            child(ch, x, y, false, a, memo, s);
             if (i == lastI) {
-                // 最後の流れのブロックの子だけ下の余白を含めない値も持つ（余白が親を突き抜けるときに親が使う。直交フローの包む箱は余白を足さない）
-                extBLast = Math.max(beforeB, ch.box.pseudo == BoxNode.Pseudo.ORTHOGONAL ? a.extB : y + ch.height);
+                // 最後の流れのブロックの子だけ下の余白を含めない値も持つ（余白が親を突き抜けるときに親が使う）
+                extBLast = Math.max(beforeB, y + ch.height);
                 flags |= F_BLOCK;
             } else if (lastI >= 0 && i > lastI) {
                 // 最後の流れのブロックの子より後ろの子（float などの箱）は、その子の分だけを足す
                 Acc tail = new Acc(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
-                if (ch.box.pseudo == BoxNode.Pseudo.ORTHOGONAL) orthogonal(f.box, ch, x, y, tail, memo, s);
-                else child(ch, x, y, false, tail, memo, s);
+                child(ch, x, y, false, tail, memo, s);
                 extBLast = Math.max(extBLast, tail.extB);
             }
             flags |= F_ANY;
@@ -105,21 +97,22 @@ public final class ScrollableOverflow {
         return new float[]{a.extR, a.extB, extBLast, a.descR, a.descB, flags};
     }
 
-    /** {@link #chunk} の結果を、同じチャンクを使い回す層が持ち続けてよいか（親の箱を読まない）。 */
+    /** {@link #chunk} の結果を、同じチャンクを使い回す層が持ち続けてよいか（値は親の箱を読まないので、計算した結果なら持ち続けてよい）。 */
     public static boolean reusable(float[] chunk) {
-        return chunk != null && (((int) chunk[C_FLAGS]) & F_LOCAL) == 0;
+        return chunk != null;
     }
 
     private static float[] compute(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s, float[][] given) {
         float w = f.width, h = f.height;
         if (f.box == null) return new float[]{w, h, w, h};
+        if (OrthogonalFlow.isOuter(f)) return outer(f, memo, s);
         Style st = f.box.style;
         // 縁は要る辺だけを読む（BoxGeometry を作らない。M3d-9: 作ると C2 がインライン化して脱出解析で消すかどうかが実行ごとに揺れ、
-        // 1 フレームの確保が 2 つの値を取った）
-        float cbw = f.space.availableWidth;
-        BoxGeomStyle eb = st.box;
-        float endR = edge(st, eb.paddingRight, cbw, s) + edge(st, eb.borderRightWidth, cbw, s);
-        float endB = edge(st, eb.paddingBottom, cbw, s) + edge(st, eb.borderBottomWidth, cbw, s);
+        // 1 フレームの確保が 2 つの値を取った）。断片の書字方向の論理の辺（M8-2）
+        float cbw = f.space.edgeBase();
+        int wm = f.space.writingMode;
+        float endR = edge(st, LogicalBox.padding(st, LogicalBox.RIGHT, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.RIGHT, wm), cbw, s);
+        float endB = edge(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), cbw, s);
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
         boolean any = false;
         if (f.lines != null) {
@@ -127,7 +120,7 @@ public final class ScrollableOverflow {
             any = true;
         }
         if (f.flow != null) {
-            boolean escapes = !BoxGeometry.establishesBfc(st) && endB == 0 && !BoxGeometry.definite(st, eb.height, Float.NaN);
+            boolean escapes = !BoxGeometry.establishesBfc(st) && endB == 0 && !BoxGeometry.definite(st, LogicalBox.height(st, wm), Float.NaN);
             FlowChunk[] cs = f.flow.chunks;
             int lastK = -1, lastI = -1;
             if (escapes) {
@@ -163,11 +156,7 @@ public final class ScrollableOverflow {
                         if (ch.lines != null) lines(ch.lines, x, y, a, memo, s);
                         continue;
                     }
-                    if (ch.box.pseudo == BoxNode.Pseudo.ORTHOGONAL) {
-                        orthogonal(f.box, ch, x, y, a, memo, s);
-                    } else {
-                        child(ch, x, y, k == lastK && i == lastI, a, memo, s);
-                    }
+                    child(ch, x, y, k == lastK && i == lastI, a, memo, s);
                     any = true;
                 }
             }
@@ -187,8 +176,8 @@ public final class ScrollableOverflow {
         // 旧 ScrollExtentCalc の isCollapsedTable と同じ。G9）
         if (visible && TableBorders.collapses(f.box)) return new float[]{a.extR, a.extB, a.descR, a.descB};
         if (!any) {
-            float startL = edge(st, eb.paddingLeft, cbw, s) + edge(st, eb.borderLeftWidth, cbw, s);
-            float startT = edge(st, eb.paddingTop, cbw, s) + edge(st, eb.borderTopWidth, cbw, s);
+            float startL = edge(st, LogicalBox.padding(st, LogicalBox.LEFT, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.LEFT, wm), cbw, s);
+            float startT = edge(st, LogicalBox.padding(st, LogicalBox.TOP, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.TOP, wm), cbw, s);
             return new float[]{Math.max(w, startL + endR), Math.max(h, startT + endB), w, h};
         }
         return new float[]{Math.max(Math.max(w, a.extR + endR), a.descR), Math.max(Math.max(h, a.extB + endB), a.descB), a.descR, a.descB};
@@ -224,9 +213,10 @@ public final class ScrollableOverflow {
     /** 箱の子 {@code c}（border-box の左上が {@code (x, y)}）。{@code last} は余白が突き抜ける最後の流れの子（下の余白を含めない）。 */
     private static void child(LayoutFragment c, float x, float y, boolean last, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
         Style cs = c.box.style;
-        float cbw = c.space.availableWidth;
-        a.ext(x + c.width + BoxGeometry.len(cs, cs.box.marginRight, cbw, s),
-                y + c.height + (last ? 0 : BoxGeometry.len(cs, cs.box.marginBottom, cbw, s)));
+        float cbw = c.space.edgeBase();
+        int wm = c.space.writingMode; // 子を置いた流れ（親）の書字方向
+        a.ext(x + c.width + BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.RIGHT, wm), cbw, s),
+                y + c.height + (last ? 0 : BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.BOTTOM, wm), cbw, s)));
         a.desc(x + c.width, y + c.height);
         boolean clips = (cs.box.overflowX != null && cs.box.overflowX != Overflow.VISIBLE)
                 || (cs.box.overflowY != null && cs.box.overflowY != Overflow.VISIBLE);
@@ -237,31 +227,17 @@ public final class ScrollableOverflow {
     }
 
     /**
-     * 直交フローの包む箱 {@code c}（M2b-5。{@code (x, y)} は回転の原点）: 描画の {@code transform} で回した物理の矩形で数える（旧
-     * {@code ScrollExtentCalc} と同じ）。縦書きの根は 90°（{@code sideways-lr} は -90°）、横書きへ戻す根は逆向き、{@code vertical-lr} は転置。
+     * 書字方向の根の外の断片 {@code f}（M8-2。親の軸）: 中の断片の到達範囲（根の軸）を、同じ物理の矩形を親の軸で見た矩形へ写す。ブロックの
+     * 向きが逆（{@code vertical-rl} の根の左へのはみ出しなど）で原点より前へ出る分は、スクロールで届かないので数えない。
      */
-    private static void orthogonal(BoxNode root, LayoutFragment c, float x, float y, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
-        int code = root.orthogonal;
-        int flow = com.nishiyu.enderframelib.core.box.OrthogonalBoxes.verticalFlow(code);
-        boolean ret = com.nishiyu.enderframelib.core.box.OrthogonalBoxes.returnsToHorizontal(code);
-        boolean transposed = com.nishiyu.enderframelib.core.css.WritingModes.isTransposed(flow);
-        boolean ccw = com.nishiyu.enderframelib.core.css.WritingModes.isCounterClockwise(flow);
-        boolean plus90 = !transposed && (ret ? ccw : !ccw); // 90°: 論理の (W, H) は x 方向へ -H、y 方向へ +W
-        float[] r = of(c, memo, s);
-        float lw = Math.max(c.width, r[2]), lh = Math.max(c.height, r[3]);
-        float right, bottom;
-        if (transposed) {
-            right = x + lh;
-            bottom = y + lw;
-        } else if (plus90) {
-            right = x;
-            bottom = y + lw;
-        } else {
-            right = x + lh;
-            bottom = y;
-        }
-        a.ext(right, bottom);
-        a.desc(right, bottom);
+    private static float[] outer(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+        LayoutFragment in = OrthogonalFlow.inner(f);
+        float[] r = of(in, memo, s);
+        int own = in.space.writingMode, out = f.space.writingMode;
+        float[] scroll = WritingModeConverter.between(own, out, 0, 0, r[0], r[1], in.width, in.height);
+        float[] desc = WritingModeConverter.between(own, out, 0, 0, r[2], r[3], in.width, in.height);
+        return new float[]{Math.max(f.width, scroll[0] + scroll[2]), Math.max(f.height, scroll[1] + scroll[3]),
+                Math.max(f.width, desc[0] + desc[2]), Math.max(f.height, desc[1] + desc[3])};
     }
 
     /** 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。 */

@@ -1,19 +1,20 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.box.OrthogonalBoxes;
+import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.dom.node.HtmlElement;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-5: 縦書き（{@link OrthogonalFlow}・{@link OrthogonalBoxes}。CSS Writing Modes §7 の直交フロー）。根の流れの中身は包む箱の中で
- * 論理（横書き）の軸で組まれ（子孫のスタイルは軸を入れ替えてある）、包む箱の {@code transform} が描画で物理の向きにする。期待値は
- * 断片の座標（論理の座標。包む箱は回転の原点に置く）で、手で求めた数。コメントの「物理」は回した後の矩形。
+ * M8-2: 縦書きを論理の座標で組む（{@link OrthogonalFlow} が書字方向の根の前後を受け持ち、{@link WritingModeConverter} が物理へ写す。旧 M2b-5 の
+ * 回転して包む箱・軸を入れ替えたスタイルは無い）。期待値は物理の座標（{@link SpikeView#find} が出口と同じ写しで積む）で、手で求めた数。
  */
 class WritingModeTest {
     private static final float EPS = 0.02f;
@@ -34,63 +35,75 @@ class WritingModeTest {
     }
 
     /**
-     * {@code vertical-rl}: 根の幅（auto）は論理のブロック寸法（子の論理の高さ＝物理の幅 20）、高さは行の長さ 100。子は軸を入れ替えて
-     * 論理 30 × 20。90° の回転は左へ張り出すので包む箱を右へ 20 ずらす（物理: 子は x 0〜20・y 0〜30）。
+     * {@code vertical-rl}: 根の幅（auto）はブロックの寸法（子の物理の幅 20）、高さは行の長さ 100。子の {@code width}・{@code height} は物理の
+     * まま（20 × 30）で、ブロックの始め（右）から置く。
      */
     @Test
-    void verticalRlRootSizesFromTheBlockExtentAndShiftsTheWrapperRight() {
+    void verticalRlRootSizesFromTheBlockExtentAndKeepsPhysicalSizes() {
         LayoutFragment r = root("<div id=r style='writing-mode:vertical-rl;height:100px'>" + BOX + "</div>");
         rect(new float[]{0, 0, 20, 100}, at(r, "r"));
-        rect(new float[]{20, 0, 30, 20}, at(r, "c"));
+        rect(new float[]{0, 0, 20, 30}, at(r, "c"));
     }
 
-    /** {@code vertical-lr} は転置（ずらさない）、{@code sideways-lr} は -90° で下へ行の長さだけずらす。 */
+    /** {@code vertical-lr} は左から積み、{@code sideways-lr} は行の左が下（子は下端から）。 */
     @Test
-    void verticalLrIsTransposedAndSidewaysLrRotatesCounterClockwise() {
-        LayoutFragment lr = root("<div id=r style='writing-mode:vertical-lr;height:100px'>" + BOX + "</div>");
-        rect(new float[]{0, 0, 20, 100}, at(lr, "r"));
-        rect(new float[]{0, 0, 30, 20}, at(lr, "c"));
-        LayoutFragment ccw = root("<div id=r style='writing-mode:sideways-lr;height:100px'>" + BOX + "</div>");
-        rect(new float[]{0, 100, 30, 20}, at(ccw, "c"));
+    void verticalLrStacksFromTheLeftAndSidewaysLrStartsAtTheBottom() {
+        String two = "<div id=c style='width:20px;height:30px'></div><div id=d style='width:10px;height:30px'></div>";
+        LayoutFragment lr = root("<div id=r style='writing-mode:vertical-lr;height:100px'>" + two + "</div>");
+        rect(new float[]{0, 0, 30, 100}, at(lr, "r"));
+        rect(new float[]{0, 0, 20, 30}, at(lr, "c"));
+        rect(new float[]{20, 0, 10, 30}, at(lr, "d"));
+        LayoutFragment rl = root("<div id=r style='writing-mode:vertical-rl;height:100px'>" + two + "</div>");
+        rect(new float[]{10, 0, 20, 30}, at(rl, "c"));
+        rect(new float[]{0, 0, 10, 30}, at(rl, "d"));
+        LayoutFragment slr = root("<div id=r style='writing-mode:sideways-lr;height:100px'>" + BOX + "</div>");
+        rect(new float[]{0, 70, 20, 30}, at(slr, "c"));
     }
 
     /**
-     * 行の長さ: 指定の高さが無ければ包含ブロックの確定した高さ（余白を除く）、それも無ければビューポートの高さ（§7.3）。根の幅が指定
-     * されていれば包む箱の論理の高さはその幅で、右寄せのずらしもその幅。
+     * 行の長さ: 指定の高さが無ければ使える寸法（包含ブロックの確定した高さから余白を除いた値、それも無ければビューポートの高さ）へ
+     * 縮小して合わせる（fit-content。§7.3）: 中身が短ければ中身の長さ、長ければ使える寸法で折り返す。根の幅が指定されていればブロックの
+     * 寸法はその幅で、子はその右端から。
      */
     @Test
     void inlineSizeComesFromTheContainerOrTheViewportAndADefiniteWidthFixesTheBlockSize() {
-        assertEquals(70, at(root("<div style='height:80px'><div id=r style='writing-mode:vertical-rl;margin:5px 0'>" + BOX + "</div></div>"), "r")[3], EPS);
-        assertEquals(600, at(root("<div id=r style='writing-mode:vertical-rl'>" + BOX + "</div>"), "r")[3], EPS);
+        assertEquals(30, at(root("<div style='height:80px'><div id=r style='writing-mode:vertical-rl;margin:5px 0'>" + BOX + "</div></div>"), "r")[3], EPS);
+        String atom = "<span style='display:inline-block;width:5px;height:50px'></span> ";
+        assertEquals(70, at(root("<div style='height:80px'><div id=r style='writing-mode:vertical-rl;margin:5px 0'>" + atom.repeat(2)
+                + "</div></div>"), "r")[3], EPS);
+        assertEquals(30, at(root("<div id=r style='writing-mode:vertical-rl'>" + BOX + "</div>"), "r")[3], EPS);
+        assertEquals(600, at(root("<div id=r style='writing-mode:vertical-rl'>" + atom.repeat(20) + "</div>"), "r")[3], EPS);
         LayoutFragment w = root("<div id=r style='writing-mode:vertical-rl;height:100px;width:50px'>" + BOX + "</div>");
         rect(new float[]{0, 0, 50, 100}, at(w, "r"));
-        rect(new float[]{50, 0, 30, 20}, at(w, "c"));
-    }
-
-    /** 根の直下の位置指定の子は包む箱の外で、軸を入れ替えずに物理の座標で置く（旧 {@code clearAxisFlowOutsideWrapper}）。 */
-    @Test
-    void absolutelyPositionedChildOfTheRootStaysPhysical() {
-        LayoutFragment r = root("<div id=r style='writing-mode:vertical-rl;height:100px;position:relative'>" + BOX
-                + "<div id=a style='position:absolute;top:5px;left:7px;width:20px;height:30px'><div id=g style='width:4px;height:9px'></div></div></div>");
-        rect(new float[]{7, 5, 20, 30}, at(r, "a"));
-        rect(new float[]{7, 5, 4, 9}, at(r, "g")); // 子孫も入れ替えない
+        rect(new float[]{30, 0, 20, 30}, at(w, "c"));
     }
 
     /**
-     * 縦書きの中の {@code horizontal-tb}（横書きへ戻す根）: 根の {@code width} / {@code height}（40 × 10）は包む箱が持ち、根の論理の大きさは
-     * その縦横を入れ替えた 10 × 40。外の縦書きの根の幅は 40。{@code vertical-rl} の中では -90° なので包む箱を下へ 40 ずらす
-     * （物理: 横書きの箱は x 0〜40・y 0〜10）。
+     * 根の中の位置指定の子はオフセットを物理の辺で読み（{@code top:5px; left:7px}）、その子孫は継いだ {@code vertical-rl} で組む（孫はブロックの
+     * 始め＝右から）。旧経路は根の直下の位置指定の部分木を横書きに戻していた。
      */
     @Test
-    void horizontalReturnRootSwapsItsSizeAndCounterRotates() {
+    void absolutelyPositionedChildReadsPhysicalInsetsAndKeepsTheWritingMode() {
+        LayoutFragment r = root("<div id=r style='writing-mode:vertical-rl;height:100px;position:relative'>" + BOX
+                + "<div id=a style='position:absolute;top:5px;left:7px;width:20px;height:30px'><div id=g style='width:4px;height:9px'></div></div></div>");
+        rect(new float[]{7, 5, 20, 30}, at(r, "a"));
+        rect(new float[]{23, 5, 4, 9}, at(r, "g"));
+    }
+
+    /**
+     * 縦書きの中の {@code horizontal-tb}（横書きへ戻す根）: 根は自分の書字方向で組み（40 × 10）、外の縦書きの根の幅はその物理の幅 40。子は
+     * 横書きのまま左上から。
+     */
+    @Test
+    void horizontalReturnRootKeepsItsPhysicalSize() {
         LayoutFragment r = root("<div id=r style='writing-mode:vertical-rl;height:100px'><div id=h style='writing-mode:horizontal-tb;width:40px;height:10px'>"
                 + "<div id=g style='width:15px;height:5px'></div></div></div>");
         rect(new float[]{0, 0, 40, 100}, at(r, "r"));
-        rect(new float[]{40, 0, 10, 40}, at(r, "h"));
-        rect(new float[]{40, 40, 15, 5}, at(r, "g"));
+        rect(new float[]{0, 0, 40, 10}, at(r, "h"));
+        rect(new float[]{0, 0, 15, 5}, at(r, "g"));
     }
 
-    /** 横書きの flex の項目になった縦書きの根の内在の幅は、論理のブロック寸法（子の物理の幅 20）。 */
+    /** 横書きの flex の項目になった縦書きの根の内在の幅は、ブロックの寸法（子の物理の幅 20）。 */
     @Test
     void verticalRootIntrinsicWidthIsItsBlockExtent() {
         LayoutFragment r = root("<div style='display:flex'><div id=r style='writing-mode:vertical-rl;height:100px'>" + BOX + "</div>"
@@ -99,31 +112,61 @@ class WritingModeTest {
         assertEquals(20, at(r, "n")[0], EPS);
     }
 
+    /** 物理の余白・padding・枠線は物理の辺のまま効く（論理の辺へ読み替えて組み、出口で物理へ戻す）。 */
+    @Test
+    void physicalEdgesStayOnTheirPhysicalSides() {
+        LayoutFragment r = root("<div id=r style='writing-mode:vertical-rl;width:100px;height:100px'>"
+                + "<div id=c style='width:20px;height:30px;margin-top:3px;margin-right:5px;padding-right:7px;border-top:2px solid'></div></div>");
+        // 物理の右の余白 5 で右端から 5 離れ、上の余白 3 で上から 3 下がる。物理の大きさ: 幅 20 + padding 7、高さ 30 + 枠 2
+        rect(new float[]{100 - 5 - 27, 3, 27, 32}, at(r, "c"));
+    }
+
     /**
-     * 縦書きの根の直下の子が位置指定になると、その子孫は軸を入れ替えない部分木になる。継承値に現れない文脈の変化でも、増分の結果は
-     * 全再計算と一致し、孫は物理の大きさ（4 × 9）になる。無関係な変化では根と包む箱は前回と同じ参照。
+     * 増分の結果は全再計算と一致する: 子の書字方向を変えて書字方向の根が現れ・消えても、根の書字方向を変えても同じ。無関係な変化では根の箱は
+     * 前回と同じ参照。
      */
     @Test
-    void contextChangeWithoutInheritedChangeRecompilesTheSubtree() {
-        SpikeView v = new SpikeView("<html><body style='margin:0'><div id=r style='writing-mode:vertical-rl;height:100px;position:relative'>"
+    void writingModeChangesMatchAFullRelayout() {
+        SpikeView v = new SpikeView("<html><body style='margin:0'><div id=r style='writing-mode:vertical-rl;height:100px'>"
                 + "<div id=a style='width:20px'><div id=g style='width:4px;height:9px'></div></div></div><p id=p>x</p></body></html>", 800, 600);
         LayoutFragment first = v.frame();
-        assertEquals(9, at(first, "g")[2], EPS); // 縦書きの文脈: 孫は軸を入れ替えて論理 9 × 4
-        assertEquals(4, at(first, "g")[3], EPS);
+        rect(new float[]{16, 0, 4, 9}, at(first, "g"));
         BoxNode r0 = rootBox(v);
         ((HtmlElement) v.byId("p")).updateTextContent("y");
         v.frame();
         assertSame(r0, rootBox(v), "無関係な変化で根の箱を作り直さない");
-        assertSame(OrthogonalBoxes.wrapperOf(r0), OrthogonalBoxes.wrapperOf(rootBox(v)));
-        ((HtmlElement) v.byId("a")).setAttribute("style", "position:absolute;top:0;left:0;width:20px");
+        ((HtmlElement) v.byId("a")).setAttribute("style", "writing-mode:horizontal-tb;width:20px");
         LayoutFragment inc = v.frame();
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        assertNotEquals(0, find(v.compiler.root(), "a").orthogonal, "横書きへ戻した子は書字方向の根");
+        rect(new float[]{0, 0, 4, 9}, at(inc, "g"));
+        ((HtmlElement) v.byId("r")).setAttribute("style", "writing-mode:vertical-lr;height:100px");
+        inc = v.frame();
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        ((HtmlElement) v.byId("r")).setAttribute("style", "height:100px");
+        inc = v.frame();
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        assertEquals(0, rootBox(v).orthogonal, "横書きの文書の中の横書きは根でない");
         rect(new float[]{0, 0, 4, 9}, at(inc, "g"));
     }
 
+    /** 写しの往復: 4 つの写し方で、論理 → 物理 → 論理が元に戻る（容器 200 × 120）。 */
+    @Test
+    void converterRoundTrips() {
+        for (int wm : new int[]{WritingModes.HORIZONTAL, WritingModes.VERTICAL_RL, WritingModes.VERTICAL_LR, WritingModes.SIDEWAYS_RL,
+                WritingModes.SIDEWAYS_LR}) {
+            float[] p = WritingModeConverter.rect(wm, 10, 20, 30, 40, 200, 120);
+            assertEquals(10, WritingModeConverter.logicalX(wm, p[0], p[1], p[2], p[3], 200, 120), EPS, "x " + wm);
+            assertEquals(20, WritingModeConverter.logicalY(wm, p[0], p[1], p[2], p[3], 200, 120), EPS, "y " + wm);
+            float pw = WritingModeConverter.width(wm, 200, 120), ph = WritingModeConverter.height(wm, 200, 120);
+            assertTrue(p[0] >= 0 && p[0] + p[2] <= pw + EPS && p[1] >= 0 && p[1] + p[3] <= ph + EPS, "容器の内側 " + wm);
+        }
+        rect(new float[]{120 - 20 - 40, 10, 40, 30}, WritingModeConverter.rect(WritingModes.VERTICAL_RL, 10, 20, 30, 40, 200, 120));
+        rect(new float[]{20, 200 - 10 - 30, 40, 30}, WritingModeConverter.rect(WritingModes.SIDEWAYS_LR, 10, 20, 30, 40, 200, 120));
+    }
+
     private static BoxNode rootBox(SpikeView v) {
-        BoxNode b = v.compiler.root();
-        return find(b, "r");
+        return find(v.compiler.root(), "r");
     }
 
     private static BoxNode find(BoxNode b, String id) {

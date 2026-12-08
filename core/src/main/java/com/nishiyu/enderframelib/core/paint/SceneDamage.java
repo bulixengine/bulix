@@ -431,7 +431,7 @@ public final class SceneDamage {
         if (l.displayNone()) return;
         if (l.isTopLayer() && l.backdrop() != null) { out.setFull("backdrop-pseudo"); return; } // ::backdrop はビューポート全体を覆う
         DrawOps ops = l.ops();
-        if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l) || l.verticalWrapper()) box(box);
+        if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l)) box(box);
         else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
         PlacedLayer op = box.originParent();
         float ox = op != null ? op.x : 0f, oy = op != null ? op.y : 0f;

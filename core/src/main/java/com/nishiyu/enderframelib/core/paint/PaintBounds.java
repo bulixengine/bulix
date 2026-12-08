@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 final class PaintBounds {
     private SceneLayer placed;
     private float px, py, originX, originY;
-    private ComputedStyle parentFirstLine;
 
     private SceneLayer target;
     private float x, y, w, h;
@@ -28,21 +27,18 @@ final class PaintBounds {
      * @param y               同じく上
      * @param originX         層の原点の節（文字・インラインの断片の座標の基準）の左上。原点の節が無ければ 0
      * @param originY         同じく上
-     * @param parentFirstLine 親の {@code ::first-line}（縦書きの包み箱が親の 1 行目の背景を描くため。無ければ null）
      */
-    void place(SceneLayer layer, float x, float y, float originX, float originY, ComputedStyle parentFirstLine) {
+    void place(SceneLayer layer, float x, float y, float originX, float originY) {
         this.placed = layer;
         this.px = x;
         this.py = y;
         this.originX = originX;
         this.originY = originY;
-        this.parentFirstLine = parentFirstLine;
     }
 
     /** 層の置き場所を外す（描き終えたら呼ぶ。層を持ち続けない）。 */
     void clear() {
         placed = null;
-        parentFirstLine = null;
         px = py = originX = originY = 0f;
     }
 
@@ -55,7 +51,6 @@ final class PaintBounds {
     /** 置いた層の断片の座標の基準（ブロックの文字の層は層自身。{@link SceneLayer#runsFromSelf}。それ以外は原点の節）。 */
     float runsOriginX() { return placed != null && placed.runsFromSelf() ? px : originX; }
     float runsOriginY() { return placed != null && placed.runsFromSelf() ? py : originY; }
-    ComputedStyle parentFirstLine() { return parentFirstLine; }
     SceneLayer placed() { return placed; }
 
     void with(SceneLayer box, float tx, float ty, float tw, float th, boolean zero, Runnable action) {

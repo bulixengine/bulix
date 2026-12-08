@@ -19,16 +19,22 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
  */
 public final class MinMaxContext {
     /** 文脈の無い問い合わせ（使えるブロック寸法も確定したブロック寸法も無い）。 */
-    public static final MinMaxContext NONE = new MinMaxContext(Float.NaN, Float.NaN);
+    public static final MinMaxContext NONE = new MinMaxContext(Float.NaN, Float.NaN, 0);
 
     /** 包含ブロックの確定したブロック寸法（内容ボックス。無ければ NaN）。 */
     public final float availableBlockSize;
     /** 親が決めた箱の確定したブロック寸法（border-box。無ければ NaN）。 */
     public final float blockSize;
+    /**
+     * 問い合わせた流れの書字方向（M8-2）。書字方向の根だけが記憶の鍵に持つ（同じ根を親の軸で測った寄与と、根の中で自分の軸で測った
+     * 内在サイズ〔{@code width: min-content} など〕を取り違えない）。他の箱では 0。
+     */
+    final int writingMode;
 
-    private MinMaxContext(float availableBlockSize, float blockSize) {
+    private MinMaxContext(float availableBlockSize, float blockSize, int writingMode) {
         this.availableBlockSize = availableBlockSize;
         this.blockSize = blockSize;
+        this.writingMode = writingMode;
     }
 
     /** 包含ブロックの確定したブロック寸法 {@code availableBlockSize} の文脈（NaN なら {@link #NONE}）。 */
@@ -39,16 +45,16 @@ public final class MinMaxContext {
     /** 両方の欄を持つ文脈（どちらも NaN なら {@link #NONE}）。 */
     public static MinMaxContext of(float availableBlockSize, float blockSize) {
         if (Float.isNaN(availableBlockSize) && Float.isNaN(blockSize)) return NONE;
-        return new MinMaxContext(availableBlockSize, blockSize);
+        return new MinMaxContext(availableBlockSize, blockSize, 0);
     }
 
     /**
      * 箱 {@code box} の内在サイズの記憶の鍵: 内容の内在サイズに効く欄だけを残す（使えるブロック寸法は部分木に直交フローの根があるときだけ。
      * 確定したブロック寸法は直交フローの根の行の長さだけに効き、他の箱では寄与だけに効くので捨てる）。
      */
-    MinMaxContext forBox(BoxNode box) {
+    MinMaxContext forBox(BoxNode box, int wm) {
+        if (box.orthogonal != 0) return wm == writingMode ? this : new MinMaxContext(availableBlockSize, blockSize, wm);
         if (this == NONE) return NONE;
-        if (box.orthogonal != 0) return this;
         return box.hasOrthogonalFlow() ? of(availableBlockSize) : NONE;
     }
 
@@ -57,7 +63,7 @@ public final class MinMaxContext {
      * {@code min/max-height} で挟んだ内容の高さ。高さが auto なら NaN（レイアウトが子へ渡す % の高さの基準と同じ規則。{@code BlockFlow}）。
      */
     MinMaxContext forChildren(BoxNode node, BoxGeometry g, LayoutSession s) {
-        if (!node.hasOrthogonalFlow() || node.orthogonal != 0) return NONE; // 根の中身は根が自分の行の長さで組む（OrthogonalFlow）
+        if (!node.hasOrthogonalFlow()) return NONE;
         float h = g.specifiedHeight(node.style, availableBlockSize, s);
         if (Float.isNaN(h)) return NONE;
         return of(Math.max(0, g.clampHeight(node.style, h, availableBlockSize, s) - g.vdec()));
@@ -67,12 +73,12 @@ public final class MinMaxContext {
     public boolean equals(Object o) {
         if (this == o) return true;
         return o instanceof MinMaxContext c && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(c.availableBlockSize)
-                && Float.floatToIntBits(blockSize) == Float.floatToIntBits(c.blockSize);
+                && Float.floatToIntBits(blockSize) == Float.floatToIntBits(c.blockSize) && writingMode == c.writingMode;
     }
 
     @Override
     public int hashCode() {
-        return Float.floatToIntBits(availableBlockSize) * 31 + Float.floatToIntBits(blockSize);
+        return (Float.floatToIntBits(availableBlockSize) * 31 + Float.floatToIntBits(blockSize)) * 31 + writingMode;
     }
 
     @Override

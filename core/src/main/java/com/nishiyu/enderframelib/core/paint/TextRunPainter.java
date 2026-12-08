@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.InheritedPaintStyle;
 import com.nishiyu.enderframelib.core.css.InheritedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.TextOrientation;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
@@ -38,41 +39,35 @@ final class TextRunPainter {
     /**
      * 文字 1 行（断片）を足す。{@code text-shadow} があれば、後ろに書いた影から先に（下に）、ずらした影色の文字を出してから本体を出す。
      * ぼかしのある影は、錨（NODE）に {@code blur} のレイヤーを載せ、その中に影の文字を置く（ぼかしの σ は半径の半分）。
-     * 影はクリックを受けず、色のアニメーション・トランジションも受けない。
+     * 影はクリックを受けず、色のアニメーション・トランジションも受けない。{@code wm} は断片を置いた行の書字方向で、縦書きなら
+     * {@link #addVerticalTextRuns} が字を縦に並べる（M8-2）。
      */
     private void addTextRun(OpList elements, SceneLayer box, com.nishiyu.enderframelib.core.css.ComputedStyle effStyle,
                             String id, float x, float y, float w, float h, String text, int color, int bgColor,
                             ItemProps events, RenderMeta meta, float baseline, float lineH, int transDur, AnimationSpec colorAnim,
-                            List<BoxDecorations.Shadow> shadows, int run) {
-        if (effStyle != null && WritingModes.usesUpright(effStyle) && hasUprightChar(effStyle, text)) {
-            addVerticalTextRuns(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, lineH, transDur,
-                    colorAnim, shadows);
+                            List<BoxDecorations.Shadow> shadows, int run, int wm) {
+        if (WritingModes.isVertical(wm) && effStyle != null) {
+            addVerticalTextRuns(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, transDur,
+                    colorAnim, shadows, wm);
             return;
         }
         emitTextRun(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, lineH, transDur, colorAnim,
                 shadows, 0f, run);
     }
 
-    private static boolean hasUprightChar(ComputedStyle style, String text) {
-        WritingModes.Orientation o = WritingModes.orientationOf(style);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            if (WritingModes.isUpright(o, cp)) return true;
-            i += Character.charCount(cp);
-        }
-        return false;
-    }
-
     /**
-     * 縦書きの文字 1 行（論理の横一列）を、寝かせたままの塊（ラテン文字など）と、正立させる字（かな・漢字・全角など。1 字ずつ）に分けて出す。
-     * 縦書きの根は内容ごと 90° 回って描かれるので、正立させる字は自分の中心まわりに -90° 回して回転を打ち消す。
-     * 各塊の幅は書体の送り幅で測り、行の幅 {@code w} に合うよう等倍して配る。
+     * 縦書きの行の文字（物理の縦長の矩形 {@code (x, y, w, h)}。幅 {@code w} が行の太さ）を、寝かせる字の並び（ラテン文字など）と正立させる字
+     * （かな・漢字・全角など。1 字ずつ）に分けて出す（M8-2。レイアウトは同じ規則で測った論理の座標で組み、出口が物理の矩形へ写した）。
+     * 寝かせる字は自分の中心まわりに 90°（{@code sideways-lr} は -90°）回した横書きの矩形で出し、ベースラインは行の上（line-over。
+     * 右、{@code sideways-lr} は左）から。正立させる字は回さず、行の太さの中央に置いて字の箱を縦の送りの中央に寄せる。字は行の左
+     * （上。{@code sideways-lr} は下）から並べ、各片の送りは書体で測って矩形の長さに合うよう等倍して配る。
      */
     private void addVerticalTextRuns(OpList elements, SceneLayer box, com.nishiyu.enderframelib.core.css.ComputedStyle effStyle,
                                      String id, float x, float y, float w, float h, String text,
-                                     int color, int bgColor, ItemProps events, RenderMeta meta, float baseline, float lineH,
-                                     int transDur, AnimationSpec colorAnim, List<BoxDecorations.Shadow> shadows) {
-        WritingModes.Orientation o = WritingModes.orientationOf(effStyle);
+                                     int color, int bgColor, ItemProps events, RenderMeta meta, float baseline,
+                                     int transDur, AnimationSpec colorAnim, List<BoxDecorations.Shadow> shadows, int wm) {
+        TextOrientation o = WritingModes.usesUpright(wm, effStyle)
+                ? WritingModes.orientationOf(effStyle) : TextOrientation.SIDEWAYS;
         List<String> runs = new ArrayList<>();
         List<Boolean> upright = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
@@ -99,17 +94,31 @@ final class TextRunPainter {
         float[] adv = new float[runs.size()];
         float total = 0;
         for (int i = 0; i < adv.length; i++) {
-            adv[i] = Math.max(0f, face.advance(runs.get(i), font));
+            adv[i] = Math.max(0f, upright.get(i) ? face.verticalAdvance(runs.get(i), font) : face.advance(runs.get(i), font));
             total += adv[i];
         }
-        float scale = total > 0 ? w / total : 1f;
-        float cx = x;
+        float scale = total > 0 ? h / total : 1f;
+        boolean fromBottom = WritingModes.lineLeftAtBottom(wm);
+        float rot = fromBottom ? -90f : 90f;
+        float ascent = face.ascent(font), descent = face.descent(font);
+        float pos = 0;
         for (int i = 0; i < adv.length; i++) {
-            float rw = adv[i] * scale;
-            emitTextRun(elements, box, effStyle, id, cx, y, rw, h, runs.get(i), color, bgColor, events, meta, baseline, lineH, transDur,
-                    colorAnim, shadows,
-                    upright.get(i) ? (WritingModes.isTransposed(WritingModes.flowOf(effStyle)) ? 90f : -90f) : 0f, -1);
-            cx += rw;
+            float len = adv[i] * scale;
+            float sy = fromBottom ? y + h - pos - len : y + pos;
+            String seg = runs.get(i);
+            if (upright.get(i)) {
+                float hw = Math.max(0f, face.advance(seg, font));
+                // ベースラインは書体の縦の原点（VORG・vmtx）。無ければ字の箱（ascent + descent）を送りの中央に寄せる
+                float origin = face.verticalOrigin(seg, font);
+                float base = Float.isNaN(origin) ? (len + ascent - descent) / 2f : origin * scale;
+                emitTextRun(elements, box, effStyle, id, x + (w - hw) / 2f, sy, hw, len, seg, color, bgColor, events, meta,
+                        base, len, transDur, colorAnim, shadows, 0f, -1);
+            } else {
+                float cx = x + w / 2f, cy = sy + len / 2f;
+                emitTextRun(elements, box, effStyle, id, cx - len / 2f, cy - w / 2f, len, w, seg, color, bgColor, events, meta,
+                        baseline, w, transDur, colorAnim, shadows, rot, -1);
+            }
+            pos += len;
         }
     }
 
@@ -117,8 +126,6 @@ final class TextRunPainter {
                              String id, float x, float y, float w, float h, String text, int color, int bgColor,
                              ItemProps events, RenderMeta meta, float baseline, float lineH, int transDur, AnimationSpec colorAnim,
                              List<BoxDecorations.Shadow> shadows, float rot, int run) {
-        // vertical-lr は転置で置くので、文字は上下反転で鏡映を打ち消す
-        float flipY = effStyle != null && WritingModes.isTransposed(WritingModes.flowOf(effStyle)) ? -1f : 1f;
         for (int i = shadows.size() - 1; i >= 0; i--) {
             BoxDecorations.Shadow sh = shadows.get(i);
             if ((sh.color() >>> 24) == 0) continue;
@@ -140,20 +147,20 @@ final class TextRunPainter {
                 int shadowPart = owner.fragIds.getAndIncrement();
                 long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
                 addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
-                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
+                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
                 LayerSpec spec = new LayerSpec(1f, List.of(FilterOp.blur(sh.blur() / 2f)), BlendMode.NORMAL, false);
                 elements.withLayer(at, spec);
             } else {
                 int shadowPart = owner.fragIds.getAndIncrement();
                 long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
                 addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
-                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, flipY, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
+                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
             }
         }
         int mainPart = owner.fragIds.getAndIncrement();
         long mainKey = PaintSupport.partKey(box, PaintParts.text(mainPart));
         addLineElement(elements, ElementType.TEXT, x, y, w, h, text, color, bgColor, events, 0, 1f, 0, 0, 1f,
-                flipY, rot, transDur, colorAnim, meta, baseline, lineH, mainKey, run);
+                1f, rot, transDur, colorAnim, meta, baseline, lineH, mainKey, run);
     }
 
     private ItemProps textPropsForStyle(com.nishiyu.enderframelib.core.css.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
@@ -216,7 +223,7 @@ final class TextRunPainter {
                     List<BoxDecorations.Shadow> flShadows = textShadowsForStyle(fl, flColor, flEvents);
                     RenderMeta flMeta = textMeta(normalizedClip, flFontH, 0f, 0f, ox, oy);
                     addTextRun(elements, box, fl, id, rx + opX, ry + opY, rw, rh, runText, flColor, bgColor,
-                            flEvents, flMeta, rb, rh, transDur, AnimationSpec.NONE, flShadows, ri);
+                            flEvents, flMeta, rb, rh, transDur, AnimationSpec.NONE, flShadows, ri, runs.runWritingMode(ri));
                 } else {
                     if (baseTextEvents == null) {
                         baseTextEvents = textPropsForStyle(box.style, partsEvents, color);
@@ -224,7 +231,7 @@ final class TextRunPainter {
                         baseTextMeta = textMeta(normalizedClip, fontHVal, 0f, 0f, ox, oy);
                     }
                     addTextRun(elements, box, box.style, id, rx + opX, ry + opY, rw, rh, runText, color, bgColor,
-                            baseTextEvents, baseTextMeta, rb, rh, transDur, colorAnim, baseTextShadows, ri);
+                            baseTextEvents, baseTextMeta, rb, rh, transDur, colorAnim, baseTextShadows, ri, runs.runWritingMode(ri));
                 }
             }
         } finally {

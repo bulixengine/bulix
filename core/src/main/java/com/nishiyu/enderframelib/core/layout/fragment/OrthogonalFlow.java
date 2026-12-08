@@ -2,175 +2,161 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
-import com.nishiyu.enderframelib.core.box.OrthogonalBoxes;
-import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * 直交フローの根（Engine v3 M2b-5。旧 {@code VerticalWritingEngine} / {@code HorizontalReturnEngine} の移植。CSS Writing Modes §7）。
+ * 書字方向の根（M8-2。CSS Writing Modes 4 §3.1・§7。旧 M2b-5 の包む箱と回転の {@code transform} の代わり）: 座標の写し方が親の内容と違う箱
+ * （{@link BoxNode#orthogonal}。横書きの中の縦書き・縦書きの中の横書き・{@code vertical-rl} の中の {@code vertical-lr} など）の、親の流れと
+ * 自分の流れの受け渡し。
  *
- * <p>根の流れの中身は包む箱（{@link BoxNode.Pseudo#ORTHOGONAL}）1 つに入っていて、その中は論理（横書き）の軸で組む（子孫の
- * スタイルは入力側が軸を入れ替えてある）。包む箱の {@code transform}（原点は左上）が描画で物理の向きにする。</p>
+ * <p>根は自分の書字方向の論理の軸で、自分の整形（ブロック・flex・グリッド・表）が組む（中の断片 {@code F}。制約の書字方向は根の書字方向）。
+ * この口はその前後だけを受け持つ: 親の制約から根の制約を作り（直交なら親のブロックの寸法が根の行の長さ。§7.3）、{@code F} を親の軸の
+ * 断片（外の断片）に包んで返す。外の断片は親の軸の大きさと余白を持ち、流れに {@code F} 1 つを {@code (0, 0)} に持つ（縁は持たない。
+ * 描画の出口 {@code SceneEmitter} は外の断片を飛ばして {@code F} の層を作る）。根の中の流れの外の子孫で包含ブロックが根の外にあるもの
+ * （{@code fixed} など）の静的位置は、根の軸から親の軸へ写して上へ渡す。</p>
  *
  * <ul>
- *   <li>縦書きの根: 行の長さ（論理の幅）は根の内容の高さ（指定・包含ブロックの確定した高さ・無ければビューポートの高さ。CSS Writing
- *       Modes §7.3 の直交フローの使える大きさ）。根の幅が auto なら論理のブロック寸法（行を積んだ高さ）。90° の回転は左へ張り出すので
- *       右へずらして置き（行は右から左へ積む）、-90° は下へずらす。転置（{@code vertical-lr}）はずらさない。</li>
- *   <li>横書きへ戻す根（縦書きの中の {@code horizontal-tb}）: 根の大きさは包む箱の寸法を縦横に入れ替えたもの（根の
- *       {@code width} / {@code height} は包む箱が持つ）。包む箱の使える幅は根の % の高さの基準（外の縦書きの論理の高さ）、無ければ
- *       ビューポートの幅。</li>
+ *   <li>直交（横書きと縦書き）: 根の行の長さは親が決めたブロックの寸法・指定・包含ブロックの確定したブロックの寸法（親の % の高さの基準）
+ *       ・初期包含ブロックの順（根の整形が自分の幅として決める）。親の軸の幅は {@code F} のブロックの寸法、高さは行の長さ。</li>
+ *   <li>平行（縦書きどうしで写し方が違う）: インラインの軸は同じなので、親の制約の寸法をそのまま渡す。</li>
  * </ul>
- *
- * <p>旧経路と同じ制約: 包む箱の中の位置指定の子孫で包含ブロックが根の外にあるものは、論理の座標のまま上へ渡る。</p>
  */
 final class OrthogonalFlow implements FormattingEngine {
     static final OrthogonalFlow INSTANCE = new OrthogonalFlow();
 
     private OrthogonalFlow() { }
 
+    /** 書字方向 {@code wm} の流れに置かれた箱 {@code n} をこの口が受け持つか（書字方向の根で、写し方が {@code wm} と違う）。 */
+    static boolean adapts(BoxNode n, int wm) {
+        return n.orthogonal != 0 && n.kind != BoxKind.NONE
+                && WritingModes.coordinates(wm) != WritingModes.coordinates(ownFlow(n));
+    }
+
+    /** 書字方向の根の書字方向（{@code WritingModes} の定数）。 */
+    static int ownFlow(BoxNode n) {
+        return n.orthogonal & 0x0F;
+    }
+
+    /** 外の断片（親の軸）か: 書字方向の根の断片で、制約が根の書字方向でないもの。中の断片は {@link #inner}。 */
+    static boolean isOuter(LayoutFragment f) {
+        return f.box != null && adapts(f.box, f.space.writingMode);
+    }
+
+    /** 外の断片 {@code f} の中の断片（根の軸）。 */
+    static LayoutFragment inner(LayoutFragment f) {
+        return f.flow.chunks[0].frags[0];
+    }
+
+    /** 書字方向を {@code wm} にして {@code work} を走らせる（終われば元へ戻す）。 */
+    static <T> T within(int wm, LayoutSession s, Supplier<T> work) {
+        int prev = s.enterWritingMode(wm);
+        try {
+            return work.get();
+        } finally {
+            s.enterWritingMode(prev);
+        }
+    }
+
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
-        Style st = node.style;
-        float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, s);
-        BoxNode wrapper = OrthogonalBoxes.wrapperOf(node);
-        boolean ret = OrthogonalBoxes.returnsToHorizontal(node.orthogonal);
-        int flow = OrthogonalBoxes.verticalFlow(node.orthogonal);
-        boolean transposed = WritingModes.isTransposed(flow), ccw = WritingModes.isCounterClockwise(flow);
-        float w, h, dx, dy;
-        LayoutFragment wf;
+        int outer = space.writingMode, own = ownFlow(node);
+        boolean orth = WritingModes.orthogonal(outer, own);
+        BoxGeometry g = new BoxGeometry(node.style, space.availableWidth, s); // 親の軸の余白
+        ConstraintSpace in = innerSpace(node, space, orth, own, space.edgeBase(), s);
+        LayoutFragment pf = prior != null && isOuter(prior) && prior.box == node ? inner(prior) : null;
+        LayoutFragment f = within(own, s, () -> s.cache().layout(node, in, pf, s));
+        float w = orth ? f.height : f.width, h = orth ? f.width : f.height;
         float ml = g.mL;
-        if (!ret) {
-            float inline = inlineSize(node, g, space, s);
-            float spec = !Float.isNaN(space.fixedWidth) ? space.fixedWidth
-                    : g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, MinMaxContext.of(space.percentHeightBase), s);
-            float definiteBlock = Float.isNaN(spec) ? Float.NaN : Math.max(0, g.clampWidth(st, spec, cbw, s) - g.hdec());
-            wf = wrapper == null ? null : s.cache().layout(wrapper, s.space(inline, Float.NaN, definiteBlock, definiteBlock,
-                    ConstraintSpace.FORMATTING_ROOT), priorOf(prior, wrapper), s);
-            float blockSize = wf == null ? 0 : wf.height;
-            w = !Float.isNaN(space.fixedWidth) ? space.fixedWidth
-                    : g.clampWidth(st, Float.isNaN(spec) ? blockSize + g.hdec() : spec, cbw, s);
-            boolean table = node.kind.tableContainer();
-            float contentH = table && wf != null ? wf.width : inline;
-            h = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : contentH + g.vdec();
-            float innerW = Math.max(blockSize, w - g.hdec());
-            dx = ccw || transposed ? 0 : innerW;
-            dy = ccw && wf != null ? wf.width : 0;
-            // 縮小して合わせた幅の箱は auto 余白で寄せない
-            if (!Float.isNaN(spec) || !Float.isNaN(space.fixedWidth)) ml = BoxSizing.marginLeft(g, cbw, w, space.containerRtl());
-        } else {
-            float pct = space.percentHeightBase;
-            float availW = !Float.isNaN(pct) && pct > 0 ? pct : s.viewportW();
-            wf = wrapper == null ? null : s.cache().layout(wrapper, s.space(availW, Float.NaN, Float.NaN, Float.NaN,
-                    ConstraintSpace.FORMATTING_ROOT), priorOf(prior, wrapper), s);
-            float ww = wf == null ? 0 : wf.width, wh = wf == null ? 0 : wf.height;
-            w = !Float.isNaN(space.fixedWidth) ? space.fixedWidth : wh + g.hdec();
-            h = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : ww + g.vdec();
-            dx = !transposed && ccw ? wh : 0;
-            dy = !transposed && !ccw ? ww : 0;
-        }
-        w = LayoutUnit.snap(w);
-        h = LayoutUnit.snap(h);
-        float insetL = g.bL + g.pL, insetT = g.bT + g.pT;
-
-        List<LayoutFragment> frags = new ArrayList<>(1);
-        List<float[]> pos = new ArrayList<>(1);
-        List<OutOfFlow.Pending> pend = new ArrayList<>();
-        if (wf != null) {
-            float x = LayoutUnit.snap(dx), y = LayoutUnit.snap(dy); // 流れの塊の位置は内容ボックス基準
-            frags.add(wf);
-            pos.add(new float[]{x, y});
-            if (wf.pending != null) for (OutOfFlow.Pending p : wf.pending) pend.add(p.shift(insetL + x, insetT + y));
-        }
-        for (int i = 0, n = node.flow.size(); i < n; i++) { // 根の直下に残した位置指定の子（静的位置は内容ボックスの左上）
-            BoxNode k = node.flow.get(i);
-            if (k != wrapper && OutOfFlow.is(k)) pend.add(new OutOfFlow.Pending(k, insetL, insetT));
-        }
-        ChunkedFlow chunks = null;
-        if (!frags.isEmpty()) {
-            float[] xs = {pos.get(0)[0]}, ys = {pos.get(0)[1]};
-            FlowChunk fc = new FlowChunk(null, null, frags.toArray(new LayoutFragment[0]), xs, ys, Math.max(0, h - g.vdec()), 0, 0, 0, 0,
-                    false, null, null, 0);
-            chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
-        }
-        OutOfFlow.Pending[] up = null;
-        PlacedFragment[] oof = null;
-        if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.split(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
-            if (!sp.here().isEmpty()) {
-                oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), prior,
-                        Anchors.of(chunks, null, insetL, insetT), s);
-            }
-            up = OutOfFlow.withEscaped(sp.up(), oof); // 置いた箱の中の fixed も上へ渡す
-        }
+        boolean definite = !Float.isNaN(space.fixedWidth) || !Float.isNaN(g.specifiedWidth(node.style, space.availableWidth, s));
+        // 縮小して合わせた幅（直交の根の auto の幅は内容のブロックの寸法）の箱は auto 余白で寄せない
+        if (definite && node.kind.blockLevel()) ml = BoxSizing.marginLeft(g, space.availableWidth, w, space.containerRtl());
+        FlowChunk fc = new FlowChunk(null, null, new LayoutFragment[]{f}, new float[]{0}, new float[]{0}, h, 0, 0, 0, 0,
+                false, null, null, 0);
+        ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
-                Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false, chunks, null, up, oof, Float.NaN);
+                Math.max(0, g.mB), Math.min(0, g.mB), 0, 0, false, chunks, null, escaped(f, own, outer), null,
+                baseline(f, orth, own, outer, h));
     }
 
     /**
-     * 縦書きの根の行の長さ（内容ボックスの物理の高さ）: 親が決めた高さ・指定の高さ・包含ブロックの確定した高さ（余白を除く）・
-     * ビューポートの高さの順（旧 {@code VerticalWritingEngine.inlineSize}）。{@code min-height} / {@code max-height} で挟む。
+     * 根の制約（根の書字方向）。直交なら: 使えるインラインの寸法は親の % の高さの基準（包含ブロックの確定したブロックの寸法）、無ければ
+     * 初期包含ブロックの根のインラインの軸の大きさ（CSS Writing Modes 4 §7.3）。親が決めた高さは根の幅（行の長さ）、親が決めた幅は根の
+     * ブロックの寸法、ブロックの寸法の % の基準は親の使える幅、根自身の % の余白・パディングの基準は {@code edge}。親が行の長さを
+     * 決めなければ使えるインラインの寸法へ縮小して合わせる。平行なら親の寸法をそのまま。どちらも独立した整形コンテキスト。
      */
-    private static float inlineSize(BoxNode node, BoxGeometry g, ConstraintSpace space, LayoutSession s) {
-        Style st = node.style;
-        if (!Float.isNaN(space.fixedHeight)) return Math.max(0, space.fixedHeight - g.vdec());
-        float pct = space.percentHeightBase;
-        float spec = g.specifiedHeight(st, pct, s);
-        float outer;
-        if (!Float.isNaN(spec)) outer = spec;
-        else if (!Float.isNaN(pct) && pct > 0) outer = pct - g.mT - g.mB;
-        else outer = s.viewportH() - g.mT - g.mB;
-        return Math.max(0, g.clampHeight(st, outer, pct, s) - g.vdec());
-    }
-
-    private static LayoutFragment priorOf(LayoutFragment prior, BoxNode wrapper) {
-        if (prior == null || prior.flow == null) return null;
-        FlowChunk[] cs = prior.flow.chunks;
-        if (cs.length == 0 || cs[0].frags.length == 0) return null;
-        LayoutFragment f = cs[0].frags[0];
-        return f.box == wrapper ? f : null;
+    private static ConstraintSpace innerSpace(BoxNode node, ConstraintSpace p, boolean orth, int own, float edge, LayoutSession s) {
+        int flags = ConstraintSpace.FORMATTING_ROOT | (p.flags & ConstraintSpace.CONTENT_BLOCK_SIZE);
+        if (!orth) return new ConstraintSpace(p.availableWidth, p.fixedWidth, p.fixedHeight, p.percentHeightBase, flags, own);
+        float pct = p.percentHeightBase;
+        float avail = !Float.isNaN(pct) && pct > 0 ? pct : WritingModes.isVertical(own) ? s.viewportH() : s.viewportW();
+        float fixed = p.fixedHeight;
+        // auto の行の長さは使える寸法へ縮小して合わせる（fit-content。CSS Writing Modes 4 §7.3）。ルート要素は初期包含ブロックを
+        // 埋め（文書の主な書字方向は根が決める）、aspect-ratio の箱は根の整形が確定した寸法から比で決める
+        if (Float.isNaN(fixed) && node.role != BoxRole.ROOT && !(BoxGeometry.aspectRatio(node.style, s) > 0)) {
+            fixed = within(own, s, () -> {
+                BoxGeometry g = new BoxGeometry(node.style, edge, s);
+                MinMaxContext ctx = MinMaxContext.of(p.availableWidth, p.fixedWidth).forBox(node, own);
+                return BoxSizing.fitContentWidth(node, g, avail, Math.max(0, avail - g.mL - g.mR), ctx, s);
+            });
+        }
+        // 根自身の % の余白・パディングは包含ブロックの（親の書字方向の）インラインの寸法が基準（CSS Writing Modes 4 §7.1）
+        return new ConstraintSpace(avail, fixed, p.fixedWidth, p.availableWidth, flags, own, edge);
     }
 
     /**
-     * 内在サイズ: 縦書きの根は行を積んだ論理のブロック寸法、横書きへ戻す根は包む箱の論理の高さ。min と max は同じ（根の幅は内容を組んで
-     * 決まる）。行の長さ（使える幅）は整形と同じ規則で、親が決めた高さ（{@link MinMaxContext#blockSize}）、指定の高さ、文脈の使える
-     * ブロック寸法（{@link MinMaxContext#availableBlockSize}。レイアウトが根に渡す % の高さの基準）、ビューポートの順（CSS Writing Modes 4 §7.3。M8-1: 以前は文脈を持たず常に
-     * ビューポートで測り、確定した高さの容器の中のインラインブロック・float の縦書きの根の幅が整形した幅と食い違った）。
+     * 根の中から上へ渡す流れの外の子孫の静的位置を、根の軸から親の軸へ写す（根の border-box 基準のまま）。静的位置は箱の始めの角
+     * （行の左・ブロックの始め）なので、点も大きさ 0 の領域として写し、親の軸で終わりの側になった辺には箱の大きさが決まった後で
+     * 揃える（{@code vertical-rl} の根の中の点は、親の横書きの軸では箱の右の辺）。領域の揃え方も軸ごとに写す。
+     */
+    private static OutOfFlow.Pending[] escaped(LayoutFragment f, int own, int outer) {
+        if (f.pending == null || f.pending.length == 0) return null;
+        float[] o = WritingModeConverter.between(own, outer, 0, 0, 0, 0, f.width, f.height);
+        float[] ux = WritingModeConverter.between(own, outer, 1, 0, 0, 0, f.width, f.height);
+        float[] uy = WritingModeConverter.between(own, outer, 0, 1, 0, 0, f.width, f.height);
+        boolean swap = ux[0] == o[0]; // 根の行の向き（x）が親の x に写らない＝軸が入れ替わる
+        OutOfFlow.Pending[] out = new OutOfFlow.Pending[f.pending.length];
+        for (int i = 0; i < out.length; i++) {
+            OutOfFlow.Pending p = f.pending[i];
+            float aw = Float.isNaN(p.areaW()) ? 0 : p.areaW(), ah = Float.isNaN(p.areaH()) ? 0 : p.areaH();
+            float[] r = WritingModeConverter.between(own, outer, p.x(), p.y(), aw, ah, f.width, f.height);
+            // 親の x・y の軸に写る根の軸の揃え方（向きが逆なら 1 から引く）
+            float ax = swap ? p.alignY() : p.alignX(), ay = swap ? p.alignX() : p.alignY();
+            boolean revX = swap ? uy[0] < o[0] : ux[0] < o[0], revY = swap ? ux[1] < o[1] : uy[1] < o[1];
+            out[i] = new OutOfFlow.Pending(p.box(), r[0], r[1], r[2], r[3], revX ? 1 - ax : ax, revY ? 1 - ay : ay);
+        }
+        return out;
+    }
+
+    /**
+     * 外の断片のベースライン（親の軸の border-box の上から）。直交ならベースラインを合成する（行の下の縁。CSS Inline 3 §4.1.3）。平行なら
+     * 中の断片のベースラインで、ブロックの向きが逆なら反対の縁から測る。
+     */
+    private static float baseline(LayoutFragment f, boolean orth, int own, int outer, float h) {
+        if (orth) return h;
+        float b = InlineFlow.baselineOf(f, true);
+        if (Float.isNaN(b)) return Float.NaN;
+        return WritingModes.blockFromRight(own) != WritingModes.blockFromRight(outer) ? h - b : b;
+    }
+
+    /**
+     * 内在サイズ（親のインラインの軸）。直交なら根を組んだブロックの寸法（min と max は同じ。根の幅は内容を組んで決まる）。使える
+     * インラインの寸法は整形と同じ規則で、親が決めた確定したブロックの寸法（{@link MinMaxContext#blockSize}）、文脈の使えるブロックの寸法
+     * （{@link MinMaxContext#availableBlockSize}）、初期包含ブロックの順。平行なら根の整形の内在サイズ。
      */
     @Override
     public MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession s) {
-        Style st = node.style;
-        BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
-        BoxNode wrapper = OrthogonalBoxes.wrapperOf(node);
-        boolean ret = OrthogonalBoxes.returnsToHorizontal(node.orthogonal);
-        float size;
-        if (!ret) {
-            float spec = g.specifiedWidth(st, Float.NaN, s);
-            if (!Float.isNaN(spec)) {
-                size = spec;
-            } else {
-                float inline = inlineSize(node, g, s.space(Float.NaN, Float.NaN, ctx.blockSize, ctx.availableBlockSize, 0), s);
-                LayoutFragment wf = wrapper == null ? null
-                        : s.cache().layout(wrapper, s.space(inline, Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);
-                size = (wf == null ? 0 : wf.height) + g.hdec();
-            }
-        } else {
-            float pct = ctx.availableBlockSize;
-            float availW = !Float.isNaN(pct) && pct > 0 ? pct : s.viewportW();
-            LayoutFragment wf = wrapper == null ? null
-                    : s.cache().layout(wrapper, s.space(availW, Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);
-            size = (wf == null ? 0 : wf.height) + g.hdec();
+        int own = ownFlow(node);
+        if (!WritingModes.orthogonal(s.writingMode(), own)) {
+            return within(own, s, () -> FormattingEngine.ofKind(node).computeMinMaxSizes(node, ctx, s));
         }
-        size = LayoutUnit.snap(Math.max(0, size));
+        ConstraintSpace p = new ConstraintSpace(Float.NaN, Float.NaN, ctx.blockSize, ctx.availableBlockSize, 0, s.writingMode());
+        ConstraintSpace in = innerSpace(node, p, true, own, 0, s); // 内在サイズへの寄与では % の余白・パディングは 0（CSS Sizing 3 §5.2.1）
+        LayoutFragment f = within(own, s, () -> s.cache().layout(node, in, (LayoutFragment) null, s));
+        float size = LayoutUnit.snap(Math.max(0, f.height));
         return new MinMaxSizes(size, size);
-    }
-
-    /** 直交フローの根か（{@link FormattingEngine#of} が先に見る）。 */
-    static boolean is(BoxNode n) {
-        return n.orthogonal != 0 && n.kind != BoxKind.NONE;
     }
 }

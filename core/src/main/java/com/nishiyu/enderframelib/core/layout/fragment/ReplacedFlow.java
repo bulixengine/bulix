@@ -55,8 +55,17 @@ final class ReplacedFlow implements FormattingEngine {
         }
     }
 
-    /** 写し（{@link ReplacedInput}）とスタイルの書体だけから内在の大きさを決める（生きた DOM は読まない）。 */
+    /**
+     * 写し（{@link ReplacedInput}）とスタイルの書体だけから内在の大きさを決める（生きた DOM は読まない）。縦書きの流れの中では論理の軸
+     * （幅はインラインの寸法＝物理の高さ）に入れ替える（M8-2。描画は物理の箱へ正立で描く）。
+     */
     private static Intrinsic intrinsic(BoxNode n, LayoutSession s) {
+        Intrinsic in = physicalIntrinsic(n, s);
+        return com.nishiyu.enderframelib.core.css.WritingModes.isVertical(s.writingMode())
+                ? new Intrinsic(in.h(), in.w(), in.image(), in.fillsWidth()) : in;
+    }
+
+    private static Intrinsic physicalIntrinsic(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
         String tag = r.tag();
         if (ReplacedElements.isHostScene(tag)) {
@@ -108,7 +117,7 @@ final class ReplacedFlow implements FormattingEngine {
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         float cbw = space.availableWidth;
-        BoxGeometry g = new BoxGeometry(st, cbw, s);
+        BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
         Intrinsic in = intrinsic(node, s);
         float ratio = in.ratio();
         float pct = space.percentHeightBase;
@@ -160,12 +169,12 @@ final class ReplacedFlow implements FormattingEngine {
         float w = !Float.isNaN(specH) && ratio > 0 ? Math.max(0, specH - g.vdec()) * ratio + g.hdec() : in.w() + g.hdec();
         w = LayoutUnit.snap(w);
         // 幅・最大の幅が % の置換要素は縮められる: min-content の寄与は 0（CSS Sizing 3 §5.2.2 compressible replaced elements）
-        boolean compressible = CssLength.hasPercent(st.box.width, st.box.exprs) || CssLength.hasPercent(st.box.maxWidth, st.box.exprs);
+        boolean compressible = CssLength.hasPercent(LogicalBox.width(st, s.writingMode()), st.box.exprs) || CssLength.hasPercent(LogicalBox.maxWidth(st, s.writingMode()), st.box.exprs);
         if (compressible) return new MinMaxSizes(LayoutUnit.snap(g.hdec()), w);
         // 部品（画像でない置換要素）に確定した min-width があれば、min-content はその値（旧 IntrinsicSizing と同じ。G7: min-width: 0 の
         // 入力欄は flex の項目の min-content の和に padding と border の分だけを寄与し、検索欄が細くなれる）
-        if (!image(node) && CssLength.isDefinite(st.box.minWidth, st.box.exprs)) {
-            float min = BoxGeometry.len(st, st.box.minWidth, Float.NaN, s);
+        if (!image(node) && CssLength.isDefinite(LogicalBox.minWidth(st, s.writingMode()), st.box.exprs)) {
+            float min = BoxGeometry.len(st, LogicalBox.minWidth(st, s.writingMode()), Float.NaN, s);
             min = st.box.boxSizing == com.nishiyu.enderframelib.core.css.model.CssKeywords.BoxSizing.BORDER_BOX
                     ? Math.max(min, g.hdec()) : min + g.hdec();
             return new MinMaxSizes(Math.min(w, LayoutUnit.snap(min)), w);

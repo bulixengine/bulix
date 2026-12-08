@@ -111,12 +111,12 @@ public final class LayoutCache {
     private LayoutFragment compute(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         stats.layoutComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[0]++;
-        return FormattingEngine.of(box).layout(box, space, prior, s);
+        return FormattingEngine.of(box, space.writingMode).layout(box, space, prior, s);
     }
 
     /** 内在サイズ（1 層メモ）。{@code ctx} は箱に効く欄だけに粗くして鍵にする（{@link MinMaxContext#forBox}）。 */
     MinMaxSizes minMax(BoxNode box, MinMaxContext ctx, LayoutSession s) {
-        MinMaxContext key = ctx.forBox(box);
+        MinMaxContext key = ctx.forBox(box, s.writingMode());
         MinMaxEntry e = minMax.get(box);
         MinMaxSizes m = e != null ? e.find(key) : null;
         if (m != null) {
@@ -125,7 +125,7 @@ public final class LayoutCache {
         }
         stats.minMaxComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[1]++;
-        m = FormattingEngine.of(box).computeMinMaxSizes(box, key, s);
+        m = FormattingEngine.of(box, s.writingMode()).computeMinMaxSizes(box, key, s);
         minMax.put(box, e == null ? new MinMaxEntry(key, m, null) : e.push(key, m));
         return m;
     }

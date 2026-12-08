@@ -48,7 +48,7 @@ class PaintBoundsTest {
 
         PaintBounds bounds = new PaintBounds();
         // 生成器は層の位置を持たないので、描く層を置いてから読む（M3b-4c-1a）
-        bounds.place(sb, bx0, by0, 0f, 0f, null);
+        bounds.place(sb, bx0, by0, 0f, 0f);
         assertSame(sb, bounds.placed());
         bounds.with(sb, 1f, 2f, 30f, 40f, true, () -> {
             assertEquals(1f, bounds.x(sb));

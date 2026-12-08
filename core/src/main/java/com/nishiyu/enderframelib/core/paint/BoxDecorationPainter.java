@@ -184,10 +184,13 @@ public final class BoxDecorationPainter {
             if (runs.runIsText(ri)) continue;
             float fx = runs.runX(ri) + opX, fy = runs.runY(ri) + opY, fw = runs.runW(ri), fh = runs.runH(ri);
             boolean startEdge = runs.runStartEdge(ri), endEdge = runs.runEndEdge(ri);
-            int[] r = {
-                    startEdge ? rawRadii[0] : 0, endEdge ? rawRadii[1] : 0,
-                    endEdge ? rawRadii[2] : 0, startEdge ? rawRadii[3] : 0
-            };
+            // 始まりの辺は行の左（line-left）: 横書きは左、縦書きは上（sideways-lr は下）。M8-2
+            int wm = runs.runWritingMode(ri);
+            boolean vertical = com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm);
+            boolean fromBottom = com.nishiyu.enderframelib.core.css.WritingModes.lineLeftAtBottom(wm);
+            boolean top = vertical && (fromBottom ? endEdge : startEdge), bottom = vertical && (fromBottom ? startEdge : endEdge);
+            int[] r = vertical ? new int[]{top ? rawRadii[0] : 0, top ? rawRadii[1] : 0, bottom ? rawRadii[2] : 0, bottom ? rawRadii[3] : 0}
+                    : new int[]{startEdge ? rawRadii[0] : 0, endEdge ? rawRadii[1] : 0, endEdge ? rawRadii[2] : 0, startEdge ? rawRadii[3] : 0};
             Corners radii = Corners.fromArray(r);
             RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, 0f, box.lineHeight, ox, oy, itemCount, interactive);
             int fragPart = fragIds.getAndIncrement();
@@ -195,7 +198,8 @@ public final class BoxDecorationPainter {
                     "", color, bgColor, partsEvents, r[0], 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, PaintSupport.partKey(box, PaintParts.fragment(fragPart)));
             drawFragmentImages(elements, box, id, fx, fy, fw, fh, clip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
 
-            float[] widths = {box.bT, endEdge ? box.bR : 0, box.bB, startEdge ? box.bL : 0};
+            float[] widths = vertical ? new float[]{top ? box.bT : 0, box.bR, bottom ? box.bB : 0, box.bL}
+                    : new float[]{box.bT, endEdge ? box.bR : 0, box.bB, startEdge ? box.bL : 0};
             if (widths[0] <= 0 && widths[1] <= 0 && widths[2] <= 0 && widths[3] <= 0) continue;
             if (r[0] > 0 || r[1] > 0 || r[2] > 0 || r[3] > 0) {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3], colors[0], colors[1], colors[2], colors[3]);
@@ -272,8 +276,7 @@ public final class BoxDecorationPainter {
                                  ItemProps events, RenderMeta meta, int transDur) {
         float[] rect = box.firstLineBgRect;
         if (rect == null || rect[2] <= 0 || rect[3] <= 0) return;
-        com.nishiyu.enderframelib.core.css.ComputedStyle fl = box.firstLine != null ? box.firstLine
-                : (box.verticalWrapper() ? bounds.parentFirstLine() : null);
+        com.nishiyu.enderframelib.core.css.ComputedStyle fl = box.firstLine;
         if (fl == null) return;
         int bg = fl.typed().backgroundColor();
         if ((bg >>> 24) == 0) return;

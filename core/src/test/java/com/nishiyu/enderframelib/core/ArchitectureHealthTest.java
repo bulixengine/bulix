@@ -1327,7 +1327,10 @@ class ArchitectureHealthTest {
             "GpuTreeStore", // M3d-4: GPU は平坦な記録の表（GpuRecords・GpuRecordStore）。階層と補間は CPU の property tree が解く（決定 BL）
             "TransformOverride", // M3d-4: 当たり判定・CSSOM の今の姿勢は変形の木（TransformTree#local）の 1 つの口
             "StyleSet", // M3f-4: 照合は MatchedRules、カスケードは StyleResolver#cascade（対話の規則の判定を解いて捨てる包みを消した）
-            "DocumentPseudoClass"); // M7-4a: 文書の状態の擬似クラスは SelectorToken の条件のビット（Selector.Condition）
+            "DocumentPseudoClass", // M7-4a: 文書の状態の擬似クラスは SelectorToken の条件のビット（Selector.Condition）
+            // M8-2: 縦書きは論理の座標で組む（書字方向の根は OrthogonalFlow、物理の辺は LogicalBox、出口の写しは WritingModeConverter）。
+            // 回転して包む箱と軸を入れ替えたスタイルは無い
+            "OrthogonalBoxes", "OrthogonalStyles");
 
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・

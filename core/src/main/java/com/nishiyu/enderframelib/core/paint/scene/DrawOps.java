@@ -120,19 +120,20 @@ public final class DrawOps {
             int fl = -1, tx = -1;
             if (r.firstLineStyle() != null) { fl = refs.size(); refs.add(r.firstLineStyle()); }
             if (r.text() != null) { tx = refs.size(); refs.add(r.text()); }
-            writeRun(d, i * RUN_WORDS, r.x(), r.y(), r.w(), r.h(), r.baseline(), r.startEdge(), r.endEdge(), fl, tx);
+            writeRun(d, i * RUN_WORDS, r.x(), r.y(), r.w(), r.h(), r.baseline(), r.startEdge(), r.endEdge(), r.writingMode(), fl, tx);
         }
         return new DrawOps(d, refs.toArray(), 0, 0, n, d.length, 0);
     }
 
+    /** 断片を書く。語 5 は 0〜1 ビットが辺の有無、2〜4 ビットが書字方向（M8-2）、5 ビットから上が {@code ::first-line} の参照 + 1。 */
     static void writeRun(int[] d, int p, float x, float y, float w, float h, float baseline, boolean start, boolean end,
-                                 int firstLineRef, int textRef) {
+                                 int writingMode, int firstLineRef, int textRef) {
         d[p] = Float.floatToRawIntBits(x);
         d[p + 1] = Float.floatToRawIntBits(y);
         d[p + 2] = Float.floatToRawIntBits(w);
         d[p + 3] = Float.floatToRawIntBits(h);
         d[p + 4] = Float.floatToRawIntBits(baseline);
-        d[p + 5] = (start ? RUN_START : 0) | (end ? RUN_END : 0) | ((firstLineRef + 1) << 2);
+        d[p + 5] = (start ? RUN_START : 0) | (end ? RUN_END : 0) | ((writingMode & 0x7) << 2) | ((firstLineRef + 1) << 5);
         d[p + 6] = textRef;
     }
 
@@ -166,6 +167,8 @@ public final class DrawOps {
     /** 断片が分割したインラインの箱の始まりの辺を持つか。 */
     public boolean runStartEdge(int i) { return (data[i * RUN_WORDS + 5] & RUN_START) != 0; }
     public boolean runEndEdge(int i) { return (data[i * RUN_WORDS + 5] & RUN_END) != 0; }
+    /** 断片を置いた行の書字方向（{@code WritingModes} の定数。M8-2）。 */
+    public int runWritingMode(int i) { return (data[i * RUN_WORDS + 5] >>> 2) & 0x7; }
 
     /** 文字の語の断片か（インライン要素の行ごとの箱は偽）。 */
     public boolean runIsText(int i) { return data[i * RUN_WORDS + 6] >= 0; }
@@ -178,14 +181,14 @@ public final class DrawOps {
 
     /** 断片に掛かる {@code ::first-line} のスタイル（無ければ null）。 */
     public ComputedStyle runFirstLine(int i) {
-        int f = (data[i * RUN_WORDS + 5] >>> 2) - 1;
+        int f = (data[i * RUN_WORDS + 5] >>> 5) - 1;
         return f >= 0 ? (ComputedStyle) refs[f] : null;
     }
 
     /** 断片を値にしたもの（問い合わせの結果・テスト用。呼ぶたびに作る）。 */
     public SceneRun run(int i) {
         return new SceneRun(runX(i), runY(i), runW(i), runH(i), runText(i), runBaseline(i), runStartEdge(i), runEndEdge(i),
-                runFirstLine(i));
+                runFirstLine(i), runWritingMode(i));
     }
 
     /** 全ての断片を値にした列（テスト用。呼ぶたびに作る）。 */

@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 /**
- * 親が子の整形に渡す制約（Engine v3 M2a）。呼び出しのたびに作り得る値オブジェクトなので、キャッシュは
+ * 親が子の整形に渡す制約（Engine v3 M2a）。寸法は論理の軸（M8-2）: {@link #writingMode} の書字方向で、幅はインラインの寸法
+ * （横書きの幅・縦書きの高さ）、高さはブロックの寸法。箱はこの書字方向の軸でスタイルを読み（{@link BoxGeometry}・{@link LogicalBox}）、
+ * 断片もこの軸で出す（物理へは描画の出口の {@link WritingModeConverter} が写す）。呼び出しのたびに作り得る値オブジェクトなので、キャッシュは
  * <b>{@code ==} の高速路つきの値等価</b>（{@link #equals}）で照合する（計画書 §3.3 A-4 の案 A。M2a の実測で採用）。
  *
  * <p>子の結果に効かない欄は入れない（キーの粗粒化）。例えば % の高さの基準は、子自身が % の高さを持つときだけ載せる
@@ -25,6 +27,17 @@ public final class ConstraintSpace {
     public final float percentHeightBase;
     public final int flags;
     /**
+     * 制約の書字方向（{@code WritingModes} の定数。M8-2）: 箱を組む論理の軸。親の内容の書字方向で、書字方向の根の中身を組むときだけ根の
+     * 書字方向（{@link OrthogonalFlow}）。{@link #flags} の {@link #CONTAINER_RTL} と合わせて書字方向と向き（writing direction mode）。
+     */
+    public final int writingMode;
+    /**
+     * 箱自身の余白・パディングの % の基準（M8-2。NaN なら {@link #availableWidth}）。書字方向の根の中身を組む制約だけが持つ: % の余白・
+     * パディングは包含ブロックの親の書字方向のインラインの寸法が基準で（CSS Writing Modes 4 §7.1・CSS Box 4 §3）、根の使える
+     * インラインの寸法（親のブロックの寸法）とは別の値になる。読むのは {@link #edgeBase()}。
+     */
+    final float edgeBasis;
+    /**
      * 同じ BFC の外の float の除外領域（x は包含ブロックの内容ボックス、y は自分の border-box の上端が基準。自分の上端より下に掛かる
      * 矩形だけ）。独立した整形コンテキストを作らないブロックの子にだけ載り、それ以外は {@link Floats.Space#EMPTY}。値等価で鍵に入る。
      */
@@ -44,15 +57,24 @@ public final class ConstraintSpace {
     sealed interface Extra permits TableBorders.Edges, GridSubgrid.Tracks, Multicol.Slice { }
 
     public ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags) {
-        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, Floats.Space.EMPTY);
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, 0);
     }
 
-    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, Floats.Space exclusions) {
-        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, exclusions, null);
+    /** 書字方向 {@code writingMode}（{@code WritingModes} の定数）の制約。 */
+    public ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode) {
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, Float.NaN, Floats.Space.EMPTY, null);
     }
 
-    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, Floats.Space exclusions,
-                    Extra extra) {
+    /** 書字方向の根の中身を組む制約（{@code edgeBasis} は根自身の余白・パディングの % の基準。{@link OrthogonalFlow}）。 */
+    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode,
+                    float edgeBasis) {
+        this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, Floats.Space.EMPTY, null);
+    }
+
+    ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags, int writingMode,
+                    float edgeBasis, Floats.Space exclusions, Extra extra) {
+        this.writingMode = writingMode;
+        this.edgeBasis = edgeBasis;
         this.extra = extra;
         this.availableWidth = availableWidth;
         this.fixedWidth = fixedWidth;
@@ -64,7 +86,7 @@ public final class ConstraintSpace {
 
     /** 除外領域だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withExclusions(Floats.Space e) {
-        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, e, extra);
+        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, e, extra);
     }
 
     /** セルの使う枠線だけを差し替えた制約（同じなら自分）。 */
@@ -84,11 +106,14 @@ public final class ConstraintSpace {
 
     private ConstraintSpace withExtra(Extra e) {
         return java.util.Objects.equals(e, extra) ? this
-                : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, exclusions, e);
+                : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, writingMode, edgeBasis, exclusions, e);
     }
 
     /** 親グリッドから受け取ったサブグリッドの共有の軸（無ければ null）。 */
     GridSubgrid.Tracks subgrid() { return extra instanceof GridSubgrid.Tracks t ? t : null; }
+
+    /** 箱自身の余白・パディングの % の基準（{@link #edgeBasis}。無ければ {@link #availableWidth}）。 */
+    public float edgeBase() { return Float.isNaN(edgeBasis) ? availableWidth : edgeBasis; }
 
     public boolean formattingRoot() { return (flags & FORMATTING_ROOT) != 0; }
 
@@ -103,11 +128,12 @@ public final class ConstraintSpace {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof ConstraintSpace s)) return false;
-        return flags == s.flags
+        return flags == s.flags && writingMode == s.writingMode
                 && Float.floatToIntBits(availableWidth) == Float.floatToIntBits(s.availableWidth)
                 && Float.floatToIntBits(fixedWidth) == Float.floatToIntBits(s.fixedWidth)
                 && Float.floatToIntBits(fixedHeight) == Float.floatToIntBits(s.fixedHeight)
                 && Float.floatToIntBits(percentHeightBase) == Float.floatToIntBits(s.percentHeightBase)
+                && Float.floatToIntBits(edgeBasis) == Float.floatToIntBits(s.edgeBasis)
                 && (exclusions == s.exclusions || exclusions.equals(s.exclusions))
                 && java.util.Objects.equals(extra, s.extra);
     }
@@ -118,12 +144,13 @@ public final class ConstraintSpace {
         h = h * 31 + Float.floatToIntBits(fixedWidth);
         h = h * 31 + Float.floatToIntBits(fixedHeight);
         h = h * 31 + Float.floatToIntBits(percentHeightBase);
-        return ((h * 31 + flags) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extra);
+        h = h * 31 + Float.floatToIntBits(edgeBasis);
+        return (((h * 31 + flags) * 31 + writingMode) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extra);
     }
 
     @Override
     public String toString() {
         return "Space[aw=" + availableWidth + " fw=" + fixedWidth + " fh=" + fixedHeight + " pct=" + percentHeightBase
-                + (formattingRoot() ? " root" : "") + "]";
+                + (formattingRoot() ? " root" : "") + (writingMode != 0 ? " wm=" + writingMode : "") + "]";
     }
 }

@@ -35,7 +35,7 @@ final class FieldsetLegend {
         BoxGeometry lg = new BoxGeometry(legend.style, cw, s);
         float lw = BoxSizing.fitContentWidth(legend, lg, cw, Math.max(0, cw - lg.mL - lg.mR), MinMaxContext.NONE, s);
         LayoutFragment f = s.cache().layout(legend, s.space(cw, lw, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), priorOf(prior, legend), s);
-        boolean autoL = legend.style.facts.autoMarginL, autoR = legend.style.facts.autoMarginR;
+        boolean autoL = lg.autoML, autoR = lg.autoMR;
         float free = cw - f.width - (autoL ? 0 : lg.mL) - (autoR ? 0 : lg.mR);
         float ml = autoL && autoR ? Math.max(0, free / 2) : autoL ? Math.max(0, free) : lg.mL;
         float top = Math.max(0, (fg.bT - f.height) / 2);

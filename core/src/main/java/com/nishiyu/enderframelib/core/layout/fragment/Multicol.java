@@ -28,13 +28,21 @@ import java.util.Locale;
  *
  * <p>LIMITATION(制約): 上下の枠線・パディングを持つ箱・スクロールコンテナ・{@code break-inside: avoid}・流れの外の子や外側の
  * {@code ::marker} を持つ箱・flex・grid・表・置換要素は途中で分けない（列より高ければはみ出す）。{@code break-before} / {@code break-after}・
- * {@code orphans} / {@code widows}・rtl の列の向き・入れ子の段組の断片化の連鎖は扱わない。流れの外の子孫の静的位置は列へ移さない。</p>
+ * {@code orphans} / {@code widows}・入れ子の段組の断片化の連鎖は扱わない。流れの外の子孫の静的位置は列へ移さない。</p>
  */
 final class Multicol {
     private Multicol() { }
 
     /** 列の数・幅・間隔。 */
-    record Columns(int count, float width, float gap) { }
+    record Columns(int count, float width, float gap) {
+        /**
+         * 列 {@code col} の左端（内容ボックスの行の左から）。{@code direction: rtl} の容器は列を行の右から並べる（M8-2。CSS Multicol 1 §2:
+         * 列は容器のインラインの向きに並ぶ）。
+         */
+        float x(int col, boolean rtl) {
+            return (rtl ? count - 1 - col : col) * (width + gap);
+        }
+    }
 
     /** 切り出した断片の印（{@link ConstraintSpace} の付加の入力。値は列の上端にあたる容器の座標で、照合を外すためだけに持つ）。 */
     record Slice(float offset) implements ConstraintSpace.Extra { }
@@ -107,10 +115,10 @@ final class Multicol {
      */
     private static boolean fragmentable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
-        if (FormattingEngine.of(b) != BlockFlow.INSTANCE || is(b.style) || f.insetTop != 0) return false;
+        if (FormattingEngine.of(b, s.writingMode()) != BlockFlow.INSTANCE || is(b.style) || f.insetTop != 0) return false;
         Style st = b.style;
-        if (BoxGeometry.len(st, st.box.borderBottomWidth, f.space.availableWidth, s) != 0
-                || BoxGeometry.len(st, st.box.paddingBottom, f.space.availableWidth, s) != 0) return false;
+        if (BoxGeometry.len(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0
+                || BoxGeometry.len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0) return false;
         Overflow ox = st.box.overflowX, oy = st.box.overflowY;
         if ((ox != null && ox != Overflow.VISIBLE) || (oy != null && oy != Overflow.VISIBLE)) return false;
         String inside = st.rare != null ? st.rare.breakInside : null;
@@ -129,6 +137,7 @@ final class Multicol {
     static Result fragment(BoxNode node, Columns c, LineFragment[] lines, ChunkedFlow flow, float contentH, float limitH, float cw,
                            int flags, float insetL, float insetT, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
+        boolean rtl = st.facts.rtl;
         boolean fillAuto = st.rare.columnFill != null && "auto".equals(st.rare.columnFill.trim().toLowerCase(Locale.ROOT));
         float ruleW = ruleWidth(st, s);
         List<float[]> rules = new ArrayList<>();
@@ -140,10 +149,10 @@ final class Multicol {
             for (int i = 0; i < lines.length; i++) {
                 LineFragment l = lines[i];
                 int col = p.column(i);
-                out[i] = new LineFragment(l.x() + col * (c.width + c.gap), l.y() - p.cut(col), l.width(), l.height(), l.baseline(),
+                out[i] = new LineFragment(l.x() + c.x(col, rtl), l.y() - p.cut(col), l.width(), l.height(), l.baseline(),
                         l.pieces(), l.atoms(), l.spans());
             }
-            addRules(rules, p.used(), c, 0, p.height(), ruleW, insetL, insetT);
+            addRules(rules, p.used(), c, rtl, 0, p.height(), ruleW, insetL, insetT);
             return new Result(out, null, LayoutUnit.snap(p.height()), rulesOf(rules));
         }
         if (flow == null) return new Result(null, null, contentH, null);
@@ -167,13 +176,13 @@ final class Multicol {
                 Packing p = Packing.of(atoms, start, limit(atoms, start, c.count, spans ? Float.NaN : limitH, fillAuto));
                 for (int col = 0; col < p.used(); col++) {
                     Cut k = new Cut(p.first(col), p.last(col), p.cut(col), p.end(col));
-                    float dx = col * (c.width + c.gap);
+                    float dx = c.x(col, rtl);
                     for (int q = i; q < j; q++) {
                         LayoutFragment part = part(fs.get(q), at.get(q)[1], k, s);
                         if (part != null) out.add(part, at.get(q)[0] + dx, cursor + k.top - p.cut(col));
                     }
                 }
-                addRules(rules, p.used(), c, cursor, p.height(), ruleW, insetL, insetT);
+                addRules(rules, p.used(), c, rtl, cursor, p.height(), ruleW, insetL, insetT);
                 cursor += p.height();
                 end = atoms.bottom();
             }
@@ -342,10 +351,11 @@ final class Multicol {
     }
 
     /** 中身のある {@code used} 列の間に線の矩形を足す（border-box 基準）。 */
-    private static void addRules(List<float[]> out, int used, Columns c, float top, float height, float ruleW, float insetL, float insetT) {
+    private static void addRules(List<float[]> out, int used, Columns c, boolean rtl, float top, float height, float ruleW,
+                                 float insetL, float insetT) {
         if (ruleW <= 0 || height <= 0) return;
         for (int k = 1; k < used; k++) {
-            float center = k * (c.width + c.gap) - c.gap / 2;
+            float center = c.x(rtl ? k : k - 1, rtl) + c.width + c.gap / 2; // 列 k-1 と列 k の間（rtl は列 k の右）
             out.add(new float[]{insetL + center - ruleW / 2, insetT + top, ruleW, height});
         }
     }

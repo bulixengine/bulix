@@ -36,13 +36,12 @@ public final class SceneWindows {
 
     /** 自分のスクロール量で子の窓を決める層か（縦に切るスクロールコンテナで、横書き）。 */
     static boolean scrolls(Style st, BoxNode b) {
-        return st.facts.scrollContainer && st.box.overflowY != null && st.box.overflowY.scrolls() && !b.orthogonalWrapper()
+        return st.facts.scrollContainer && st.box.overflowY != null && st.box.overflowY.scrolls()
                 && (st.inherited.writingMode == null || WritingModes.flowOf(st.inherited.writingMode) == WritingModes.HORIZONTAL);
     }
 
-    /** 子を描くときに動かす層か（変形・補間・sticky・固定・パンとズーム・縦書きの包み箱）。子へ窓を渡さない。 */
-    static boolean movesChildren(Style st, BoxNode lb, boolean verticalWrapper) {
-        if (verticalWrapper) return true;
+    /** 子を描くときに動かす層か（変形・補間・sticky・固定・パンとズーム）。子へ窓を渡さない。 */
+    static boolean movesChildren(Style st, BoxNode lb) {
         VisualStyle v = st.visual;
         if (set(v.translate) || set(v.rotate) || set(v.scale) || (set(v.transform) && !"none".equalsIgnoreCase(v.transform.trim()))) return true;
         if (SceneLayerProps.hasAnimationOrTransition(v)) return true;

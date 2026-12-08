@@ -436,7 +436,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
-| `writing-mode` | 字 | A1 A2 A3 A4 T1 T2（L1 L2 L3 L4 L5 T1） | px の矩形・GLYPH・px の矩形 | 積 | LAYOUT | ✅ | 全ての書式文脈の軸を入れ替える |
+| `writing-mode` | 字 | A1 A2 A3 A4 T1 T2（L1 L2 L3 L4 L5 T1） | px の矩形・GLYPH・px の矩形 | 積 | LAYOUT | ✅ | 全ての書式文脈を書字方向の論理の軸で組み、出口で物理へ写す（M8-2） |
 | `text-orientation` | 字 | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | 縦書きの字の向き |
 | `direction` | 字 | A1 A2 A3 T2 T3（T3 L2 L3 L4） | px の矩形 | 積 | LAYOUT | ✅ | 行の向き・揃え・`left`/`right` の意味 |
 | `contain` | — | S1 B1 L6 G1（B1 L6 Y4 Y7） | px の矩形・CLIP・順序だけ | 積 | LAYOUT | ✅ | 相互作用の道を切る（size は子→親、layout は木を飛ぶ道、paint は親を作る） |
