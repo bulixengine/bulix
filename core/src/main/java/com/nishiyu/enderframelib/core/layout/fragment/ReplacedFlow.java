@@ -165,7 +165,7 @@ final class ReplacedFlow implements FormattingEngine {
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
         Intrinsic in = intrinsic(node, s);
         float ratio = in.ratio();
-        float specH = g.specifiedHeight(st, Float.NaN, s);
+        float specH = g.specifiedHeight(st, ctx.availableBlockSize, s); // % は確定した包含ブロックのブロックの寸法が基準（M8-2b）
         float w = !Float.isNaN(specH) && ratio > 0 ? Math.max(0, specH - g.vdec()) * ratio + g.hdec() : in.w() + g.hdec();
         w = LayoutUnit.snap(w);
         // 幅・最大の幅が % の置換要素は縮められる: min-content の寄与は 0（CSS Sizing 3 §5.2.2 compressible replaced elements）

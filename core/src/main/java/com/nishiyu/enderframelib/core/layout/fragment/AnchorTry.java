@@ -45,19 +45,26 @@ final class AnchorTry {
         }
     }
 
-    /** スタイルどおりの基本の候補（余白は解いた値）。 */
-    static Spec base(Style st, BoxGeometry g) {
+    /**
+     * スタイルどおりの基本の候補（包含ブロックの書字方向 {@code wm} の論理の枠。{@link AnchorLogical}。余白は解いた値で、{@code g} は
+     * 同じ書字方向で読んだもの）。
+     */
+    static Spec base(Style st, BoxGeometry g, int wm) {
         Spec s = new Spec();
-        s.left = rawOrAuto(st, st.box.left);
-        s.right = rawOrAuto(st, st.box.right);
-        s.top = rawOrAuto(st, st.box.top);
-        s.bottom = rawOrAuto(st, st.box.bottom);
+        s.left = inset(st, LogicalBox.LEFT, wm);
+        s.right = inset(st, LogicalBox.RIGHT, wm);
+        s.top = inset(st, LogicalBox.TOP, wm);
+        s.bottom = inset(st, LogicalBox.BOTTOM, wm);
         s.positionAnchor = st.rare.positionAnchor;
-        s.area = parseArea(st.rare.positionArea);
+        s.area = AnchorLogical.area(parseArea(st.rare.positionArea), wm);
         s.mT = g.mT; s.mR = g.mR; s.mB = g.mB; s.mL = g.mL;
-        s.autoMarginT = st.facts.autoMarginT; s.autoMarginR = st.facts.autoMarginR;
-        s.autoMarginB = st.facts.autoMarginB; s.autoMarginL = st.facts.autoMarginL;
+        s.autoMarginT = g.autoMT; s.autoMarginR = g.autoMR;
+        s.autoMarginB = g.autoMB; s.autoMarginL = g.autoML;
         return s;
+    }
+
+    private static String inset(Style st, int side, int wm) {
+        return AnchorLogical.anchor(rawOrAuto(st, LogicalBox.inset(st, side, wm)), side, wm);
     }
 
     /** {@code position-try-fallbacks} の候補（未定義の {@code @position-try} を名指す項は飛ばす）。 */
@@ -66,13 +73,13 @@ final class AnchorTry {
         for (String entry : splitCommaTopLevel(value)) {
             String trimmed = entry.trim();
             if (trimmed.isEmpty()) continue;
-            Spec spec = option(trimmed.split("\\s+"), base, rules, st, cbW, s);
+            Spec spec = option(trimmed.split("\\s+"), base, rules, st, cbW, s, s.writingMode());
             if (spec != null) out.add(spec);
         }
         return out;
     }
 
-    private static Spec option(String[] tokens, Spec base, Map<String, PositionTryRule> rules, Style st, float cbW, LayoutSession s) {
+    private static Spec option(String[] tokens, Spec base, Map<String, PositionTryRule> rules, Style st, float cbW, LayoutSession s, int wm) {
         String ruleName = null;
         int tactics = 0;
         boolean allTryOrIdent = true;
@@ -92,20 +99,20 @@ final class AnchorTry {
             if (ruleName != null) {
                 PositionTryRule rule = rules != null ? rules.get(ruleName) : null;
                 if (rule == null) return null;
-                applyRule(spec, rule, st, cbW, s);
+                applyRule(spec, rule, st, cbW, s, wm);
             }
             for (String tok : tokens) {
                 switch (tok.toLowerCase(Locale.ROOT)) {
                     case "flip-block" -> flipBlock(spec);
                     case "flip-inline" -> flipInline(spec);
-                    case "flip-start" -> flipStart(spec, st);
+                    case "flip-start" -> flipStart(spec, st, wm);
                     default -> { }
                 }
             }
             return spec;
         }
         if (tokens.length <= 2) { // <position-area> 単体
-            String[] area = areaTokens(tokens);
+            String[] area = AnchorLogical.area(areaTokens(tokens), wm);
             if (area != null) {
                 Spec spec = base.copy();
                 spec.area = area;
@@ -122,19 +129,21 @@ final class AnchorTry {
         };
     }
 
-    private static void applyRule(Spec spec, PositionTryRule rule, Style st, float cbW, LayoutSession s) {
+    private static void applyRule(Spec spec, PositionTryRule rule, Style st, float cbW, LayoutSession s, int wm) {
         float fs = st.inherited.fontSize, rfs = st.inherited.rootFontSizePx;
         for (Map.Entry<String, String> e : rule.declarations().entrySet()) {
             String val = e.getValue();
-            switch (com.nishiyu.enderframelib.core.css.LogicalProperties.physicalName(e.getKey(), st)) { // 論理の名前は要素の向きで写す
-                case "left" -> { spec.left = val; spec.insetsOverridden = true; }
-                case "right" -> { spec.right = val; spec.insetsOverridden = true; }
-                case "top" -> { spec.top = val; spec.insetsOverridden = true; }
-                case "bottom" -> { spec.bottom = val; spec.insetsOverridden = true; }
-                case "margin-left" -> { spec.autoMarginL = auto(val); spec.mL = margin(val, cbW, fs, rfs, s); }
-                case "margin-right" -> { spec.autoMarginR = auto(val); spec.mR = margin(val, cbW, fs, rfs, s); }
-                case "margin-top" -> { spec.autoMarginT = auto(val); spec.mT = margin(val, cbW, fs, rfs, s); }
-                case "margin-bottom" -> { spec.autoMarginB = auto(val); spec.mB = margin(val, cbW, fs, rfs, s); }
+            // 論理の名前は要素の向きで物理へ写し、物理の辺と寸法は包含ブロックの論理の枠へ写す（AnchorLogical）
+            String name = com.nishiyu.enderframelib.core.css.LogicalProperties.physicalName(e.getKey(), st);
+            boolean margin = name.startsWith("margin-");
+            int phys = AnchorLogical.physicalSide(margin ? name.substring(7) : name);
+            if (phys >= 0) {
+                int side = AnchorLogical.logicalSide(wm, phys);
+                if (margin) margin(spec, side, val, margin(val, cbW, fs, rfs, s));
+                else inset(spec, side, AnchorLogical.anchor(val, side, wm));
+                continue;
+            }
+            switch (AnchorLogical.dimension(name, wm)) {
                 case "width" -> { spec.widthDecl = val; spec.widthOverridden = true; }
                 case "height" -> { spec.heightDecl = val; spec.heightOverridden = true; }
                 case "min-width" -> spec.minWidthDecl = val;
@@ -142,9 +151,29 @@ final class AnchorTry {
                 case "min-height" -> spec.minHeightDecl = val;
                 case "max-height" -> spec.maxHeightDecl = val;
                 case "position-anchor" -> spec.positionAnchor = val;
-                case "position-area" -> spec.area = parseArea(val);
+                case "position-area" -> spec.area = AnchorLogical.area(parseArea(val), wm);
                 default -> { }
             }
+        }
+    }
+
+    private static void inset(Spec spec, int side, String val) {
+        switch (side) {
+            case LogicalBox.TOP -> spec.top = val;
+            case LogicalBox.RIGHT -> spec.right = val;
+            case LogicalBox.BOTTOM -> spec.bottom = val;
+            default -> spec.left = val;
+        }
+        spec.insetsOverridden = true;
+    }
+
+    private static void margin(Spec spec, int side, String val, float px) {
+        boolean a = auto(val);
+        switch (side) {
+            case LogicalBox.TOP -> { spec.autoMarginT = a; spec.mT = px; }
+            case LogicalBox.RIGHT -> { spec.autoMarginR = a; spec.mR = px; }
+            case LogicalBox.BOTTOM -> { spec.autoMarginB = a; spec.mB = px; }
+            default -> { spec.autoMarginL = a; spec.mL = px; }
         }
     }
 
@@ -175,7 +204,7 @@ final class AnchorTry {
     }
 
     /** 対角線で鏡映: 上 ↔ 左・下 ↔ 右、幅 ↔ 高さ（{@code anchor-size()} の向きも）。 */
-    private static void flipStart(Spec spec, Style st) {
+    private static void flipStart(Spec spec, Style st, int wm) {
         String t = spec.top, r = spec.right, b = spec.bottom, l = spec.left;
         spec.top = flipAnchor(l, FLIP_START);
         spec.left = flipAnchor(t, FLIP_START);
@@ -186,18 +215,18 @@ final class AnchorTry {
         float mb = spec.mB; spec.mB = spec.mR; spec.mR = mb;
         boolean at = spec.autoMarginT; spec.autoMarginT = spec.autoMarginL; spec.autoMarginL = at;
         boolean ab = spec.autoMarginB; spec.autoMarginB = spec.autoMarginR; spec.autoMarginR = ab;
-        String w = spec.widthDecl != null ? spec.widthDecl : rawOrAuto(st, st.box.width);
-        String h = spec.heightDecl != null ? spec.heightDecl : rawOrAuto(st, st.box.height);
+        String w = spec.widthDecl != null ? spec.widthDecl : rawOrAuto(st, LogicalBox.width(st, wm));
+        String h = spec.heightDecl != null ? spec.heightDecl : rawOrAuto(st, LogicalBox.height(st, wm));
         spec.widthDecl = flipAnchorSize(h);
         spec.heightDecl = flipAnchorSize(w);
         spec.widthOverridden = true;
         spec.heightOverridden = true;
-        String minW = spec.minWidthDecl != null ? spec.minWidthDecl : CssLength.toCssString(st.box.minWidth, st.box.exprs);
-        String minH = spec.minHeightDecl != null ? spec.minHeightDecl : CssLength.toCssString(st.box.minHeight, st.box.exprs);
+        String minW = spec.minWidthDecl != null ? spec.minWidthDecl : CssLength.toCssString(LogicalBox.minWidth(st, wm), st.box.exprs);
+        String minH = spec.minHeightDecl != null ? spec.minHeightDecl : CssLength.toCssString(LogicalBox.minHeight(st, wm), st.box.exprs);
         spec.minWidthDecl = minH;
         spec.minHeightDecl = minW;
-        String maxW = spec.maxWidthDecl != null ? spec.maxWidthDecl : CssLength.toCssString(st.box.maxWidth, st.box.exprs);
-        String maxH = spec.maxHeightDecl != null ? spec.maxHeightDecl : CssLength.toCssString(st.box.maxHeight, st.box.exprs);
+        String maxW = spec.maxWidthDecl != null ? spec.maxWidthDecl : CssLength.toCssString(LogicalBox.maxWidth(st, wm), st.box.exprs);
+        String maxH = spec.maxHeightDecl != null ? spec.maxHeightDecl : CssLength.toCssString(LogicalBox.maxHeight(st, wm), st.box.exprs);
         spec.maxWidthDecl = maxH;
         spec.maxHeightDecl = maxW;
         if (spec.area != null) {
@@ -327,7 +356,7 @@ final class AnchorTry {
         };
     }
 
-    private static boolean isAreaNeutral(String t) {
+    static boolean isAreaNeutral(String t) {
         return switch (t) {
             case "center", "span-all", "start", "end", "self-start", "self-end", "span-start", "span-end", "span-self-start", "span-self-end" -> true;
             default -> false;

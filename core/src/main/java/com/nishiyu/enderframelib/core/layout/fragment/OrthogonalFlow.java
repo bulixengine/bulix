@@ -90,7 +90,7 @@ final class OrthogonalFlow implements FormattingEngine {
      */
     private static ConstraintSpace innerSpace(BoxNode node, ConstraintSpace p, boolean orth, int own, float edge, LayoutSession s) {
         int flags = ConstraintSpace.FORMATTING_ROOT | (p.flags & ConstraintSpace.CONTENT_BLOCK_SIZE);
-        if (!orth) return new ConstraintSpace(p.availableWidth, p.fixedWidth, p.fixedHeight, p.percentHeightBase, flags, own);
+        if (!orth) return new ConstraintSpace(p.availableWidth, p.fixedWidth, p.fixedHeight, p.percentHeightBase, flags, own).withSubgrid(p.subgrid());
         float pct = p.percentHeightBase;
         float avail = !Float.isNaN(pct) && pct > 0 ? pct : WritingModes.isVertical(own) ? s.viewportH() : s.viewportW();
         float fixed = p.fixedHeight;
@@ -104,7 +104,8 @@ final class OrthogonalFlow implements FormattingEngine {
             });
         }
         // 根自身の % の余白・パディングは包含ブロックの（親の書字方向の）インラインの寸法が基準（CSS Writing Modes 4 §7.1）
-        return new ConstraintSpace(avail, fixed, p.fixedWidth, p.availableWidth, flags, own, edge);
+        // 親グリッドが渡すサブグリッドの共有の軸は根の書字方向の軸で渡されている（GridSubgrid#tracks）
+        return new ConstraintSpace(avail, fixed, p.fixedWidth, p.availableWidth, flags, own, edge).withSubgrid(p.subgrid());
     }
 
     /**

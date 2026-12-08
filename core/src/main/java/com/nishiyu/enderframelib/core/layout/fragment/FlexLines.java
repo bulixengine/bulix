@@ -294,7 +294,7 @@ final class FlexLines {
         for (FlexItem it : line) {
             float outer = it.outerCross(row);
             if (row && it.align == Alignment.BASELINE && !it.autoCross()) {
-                float b = it.mCS + itemBaseline(it.frag);
+                float b = it.mCS + itemBaseline(it.frag, InlineFlow.centralBaseline(st, s.writingMode()));
                 it.baseline = b;
                 above = Math.max(above, b);
                 below = Math.max(below, outer - b);
@@ -306,9 +306,10 @@ final class FlexLines {
     }
 
     /** 項目のベースライン（border-box の上端から）。行を持たなければ border-box の下端から合成する。 */
-    static float itemBaseline(LayoutFragment f) {
+    /** 項目のベースライン（無ければ border-box から合成: 下の端、容器の主なベースラインが中央なら真ん中。CSS Align 3 §9.1。M8-2b）。 */
+    static float itemBaseline(LayoutFragment f, boolean central) {
         float b = InlineFlow.baselineOf(f, true);
-        return Float.isNaN(b) ? f.height : b;
+        return Float.isNaN(b) ? (central ? f.height / 2 : f.height) : b;
     }
 
     /** 行の交差軸の位置（{@code align-content}。折り返す容器だけ）。{@code used} は行と間隔の和。 */
@@ -444,7 +445,7 @@ final class FlexLines {
             }
         }
         float y = row ? pick.crossPos : pick.mainPos;
-        baseline = y + itemBaseline(pick.frag);
+        baseline = y + itemBaseline(pick.frag, InlineFlow.centralBaseline(st, s.writingMode()));
     }
 
     /** {@code direction: rtl} ではインライン軸の始点が右。左から組んだ位置を内容ボックスの中で左右に裏返す（x のみ）。 */

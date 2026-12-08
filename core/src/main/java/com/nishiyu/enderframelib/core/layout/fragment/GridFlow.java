@@ -81,20 +81,21 @@ final class GridFlow implements FormattingEngine {
         grid.colSizes = colSizes;
         // 共有する列の線は端の余白・枠線・padding の分だけ外へはみ出す（項目の領域は内容ボックスで切る）
         float[] subColOff = subCols ? GridSubgrid.offsets(colSizes, grid.colGap, g.mL + g.bL + g.pL) : null;
-        for (GridItem it : grid.items) { // 列の領域の幅で測る（高さは内容から。% の高さはグリッドの高さが確定していればそれ）
+        // 列の領域の幅で測る（高さは内容から）。% の高さの基準は領域の高さで、行を決める間は不定＝auto（§6.5）。直交する項目の行の長さ
+        // だけはグリッドの高さが確定していればそれで見積もる（§6.6 の見積もり。決まった行で align が測り直す）
+        for (GridItem it : grid.items) {
             float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                     : span(colSizes, it.colStart, it.colSpan, grid.colGap);
-            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, BoxGeometry.usesPercentHeight(it.box, s) ? ch : Float.NaN, grid, s),
-                    it.slots, s);
+            it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, it.box.orthogonal != 0 ? ch : Float.NaN, grid, s), it.slots, s);
         }
         float[] rowSizes = sizeRows(grid, fg, ch, s);
         float contentH = GridTracks.sum(rowSizes) + grid.rowGap * Math.max(0, rowSizes.length - 1);
         if (subRows) contentH = Math.max(0, contentH - (g.mT + g.bT + g.pT) - (g.mB + g.bB + g.pB)); // 端の線は外へはみ出す
         float h = BoxSizing.finishHeight(node, space, g, bs, contentH + g.vdec() + spill, s);
         float innerH = Math.max(0, h - g.vdec() - spill);
-        if (Float.isNaN(ch)) { // 高さが決まった: % の高さの項目をその高さで測り直し、行を確定し直す
+        if (Float.isNaN(ch)) { // 高さが決まった: 直交する項目をその高さで測り直し、行を確定し直す
             for (GridItem it : grid.items) {
-                if (!BoxGeometry.usesPercentHeight(it.box, s)) continue;
+                if (it.box.orthogonal == 0) continue;
                 float areaW = subCols ? GridSubgrid.area(subColOff, colSizes, it.colStart, it.colSpan, cw)[1]
                         : span(colSizes, it.colStart, it.colSpan, grid.colGap);
                 it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, innerH, grid, s), it.slots, s);
@@ -165,7 +166,7 @@ final class GridFlow implements FormattingEngine {
         }
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
-                cf, null, up, oof, baseline(grid, insetT));
+                cf, null, up, oof, baseline(grid, insetT, InlineFlow.centralBaseline(st, s.writingMode())));
     }
 
     /**
@@ -198,8 +199,8 @@ final class GridFlow implements FormattingEngine {
             LayoutCache.Slots slots = j < 0 ? new LayoutCache.Slots(null, null)
                     : new LayoutCache.Slots(pc.frags[j], pc.slots != null ? pc.slots[j] : null);
             GridItem it = new GridItem(k, new BoxGeometry(k.style, Float.NaN, s), slots);
-            it.colSub = GridSubgrid.subgridded(k, true);
-            it.rowSub = GridSubgrid.subgridded(k, false);
+            it.colSub = GridSubgrid.subgridded(k, true, s.writingMode());
+            it.rowSub = GridSubgrid.subgridded(k, false, s.writingMode());
             items.add(it);
         }
         GridTracks.Template cols = subC != null ? GridSubgrid.template(fg.gridTemplateColumns, subC)
@@ -305,7 +306,7 @@ final class GridFlow implements FormattingEngine {
             fw = BoxSizing.itemWidth(it.box, ig, areaW, avail, selfAlignment(cst, container, true, s.writingMode()) == Alignment.STRETCH && !autoMargin, itemPct, s);
         }
         ConstraintSpace sp = s.space(areaW, fw, fixedH, itemPct, ConstraintSpace.FORMATTING_ROOT);
-        return it.colSub || it.rowSub ? sp.withSubgrid(GridSubgrid.tracks(it, grid)) : sp; // サブグリッドへ共有の軸（線の名前と決まった寸法）
+        return it.colSub || it.rowSub ? sp.withSubgrid(GridSubgrid.tracks(it, grid, s.writingMode())) : sp; // サブグリッドへ共有の軸（線の名前と決まった寸法）
     }
 
     /** 行が確定してから、項目を領域の中で揃える（stretch・% の高さの測り直し・auto 余白・{@code *-self}）。 */
@@ -430,13 +431,13 @@ final class GridFlow implements FormattingEngine {
     }
 
     /** グリッドのベースライン: 最初の行の最も左の項目のベースライン（無ければ合成。項目が無ければ NaN）。 */
-    private static float baseline(Grid grid, float insetT) {
+    private static float baseline(Grid grid, float insetT, boolean central) {
         GridItem pick = null;
         for (GridItem it : grid.items) {
             if (it.rowStart == 0 && (pick == null || it.colStart < pick.colStart)) pick = it;
         }
         if (pick == null) return Float.NaN;
-        return LayoutUnit.snap(insetT + pick.y + FlexLines.itemBaseline(pick.frag));
+        return LayoutUnit.snap(insetT + pick.y + FlexLines.itemBaseline(pick.frag, central));
     }
 
     /** 内在サイズ: 列を不定の空間で解いた和（max）と、min-content の制約で解いた和（min）。 */

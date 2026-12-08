@@ -29,7 +29,7 @@ import java.util.Locale;
  */
 final class AnchorPlacement {
     private static final float OVERFLOW_EPS = 0.05f;
-    private static final int TOP = 0, RIGHT = 1, BOTTOM = 2, LEFT = 3;
+    private static final int TOP = LogicalBox.TOP, RIGHT = LogicalBox.RIGHT, BOTTOM = LogicalBox.BOTTOM, LEFT = LogicalBox.LEFT;
 
     private AnchorPlacement() { }
 
@@ -46,18 +46,22 @@ final class AnchorPlacement {
 
     /** 1 回の配置の文脈（箱・包含ブロック・アンカー）。 */
     private record Ctx(BoxNode box, Style st, BoxGeometry g, Anchors anchors, OutOfFlow.Pending p,
-                       float cbX, float cbY, float cbW, float cbH, LayoutSession s, java.util.Set<BoxNode> seen) { }
+                       float cbX, float cbY, float cbW, float cbH, int wm, LayoutSession s, java.util.Set<BoxNode> seen) { }
 
-    /** 流れの外の箱 {@code p} を、包含ブロック（border-box 基準の {@code (cbX, cbY)} から {@code cbW} × {@code cbH}）に置く。 */
+    /**
+     * 流れの外の箱 {@code p} を、包含ブロック（border-box 基準の {@code (cbX, cbY)} から {@code cbW} × {@code cbH}）に置く。座標と寸法は
+     * 包含ブロックの書字方向の論理の枠（M8-2b。物理の名前の入力は {@link AnchorLogical} が写す）。
+     */
     static PlacedFragment place(OutOfFlow.Pending p, float cbX, float cbY, float cbW, float cbH, LayoutFragment prior, Anchors anchors,
                                 LayoutSession s) {
         BoxNode box = p.box();
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, cbW, s);
-        Ctx c = new Ctx(box, st, g, anchors, p, cbX, cbY, cbW, cbH, s, new java.util.LinkedHashSet<>());
+        int wm = s.writingMode();
+        Ctx c = new Ctx(box, st, g, anchors, p, cbX, cbY, cbW, cbH, wm, s, new java.util.LinkedHashSet<>());
         float mw = naturalWidth(c);
         float mh = naturalHeight(c, mw, prior);
-        AnchorTry.Spec base = AnchorTry.base(st, g);
+        AnchorTry.Spec base = AnchorTry.base(st, g, wm);
         Result win = evaluate(c, base, mw, mh, prior);
         String fb = st.rare.positionTryFallbacks;
         if (!none(fb)) {
@@ -89,7 +93,8 @@ final class AnchorPlacement {
         AnchorTry.Spec sp = win.spec;
         boolean flipped = sp != null && (sp.mT != g.mT || sp.mR != g.mR || sp.mB != g.mB || sp.mL != g.mL);
         float x = LayoutUnit.snap(win.x), y = LayoutUnit.snap(win.y);
-        return new PlacedFragment(f, x, y, flipped ? new float[]{sp.mT, sp.mR, sp.mB, sp.mL} : null,
+        // 余白は描画の出口へ物理の辺で渡す
+        return new PlacedFragment(f, x, y, flipped ? WritingModeConverter.physicalEdges(wm, sp.mT, sp.mR, sp.mB, sp.mL) : null,
                 follow(c, sp, x, y, f.width, f.height, !none(fb)));
     }
 
@@ -124,7 +129,7 @@ final class AnchorPlacement {
         float l = numericInset(c, LEFT), r = numericInset(c, RIGHT);
         float avail = c.cbW - (Float.isNaN(l) ? 0 : l) - (Float.isNaN(r) ? 0 : r) - g.mL - g.mR;
         MinMaxContext ctx = MinMaxContext.of(c.cbH);
-        float w = AnchorTry.isAnchorSizeFn(raw(st, st.box.width)) ? Float.NaN : g.specifiedWidth(c.box, c.cbW, avail, ctx, c.s);
+        float w = AnchorTry.isAnchorSizeFn(raw(st, LogicalBox.width(st, c.wm))) ? Float.NaN : g.specifiedWidth(c.box, c.cbW, avail, ctx, c.s);
         if (Float.isNaN(w)) {
             w = !Float.isNaN(l) && !Float.isNaN(r) ? avail : BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, ctx, c.s), avail);
         }
@@ -134,7 +139,7 @@ final class AnchorPlacement {
     private static float naturalHeight(Ctx c, float w, LayoutFragment prior) {
         Style st = c.st;
         BoxGeometry g = c.g;
-        float h = AnchorTry.isAnchorSizeFn(raw(st, st.box.height)) ? Float.NaN : g.specifiedHeight(st, c.cbH, c.s);
+        float h = AnchorTry.isAnchorSizeFn(raw(st, LogicalBox.height(st, c.wm))) ? Float.NaN : g.specifiedHeight(st, c.cbH, c.s);
         if (Float.isNaN(h)) {
             float t = numericInset(c, TOP), b = numericInset(c, BOTTOM);
             if (!Float.isNaN(t) && !Float.isNaN(b)) {
@@ -149,7 +154,7 @@ final class AnchorPlacement {
 
     /** {@code anchor()} でない inset の px（auto・{@code anchor()} は NaN）。 */
     private static float numericInset(Ctx c, int side) {
-        long v = insetLen(c.st, side);
+        long v = LogicalBox.inset(c.st, side, c.wm);
         if (CssLength.isAutoOrUndeclared(v) || AnchorTry.isAnchorFn(raw(c.st, v))) return Float.NaN;
         boolean h = side == LEFT || side == RIGHT;
         return c.st.boxPx(v, h ? c.cbW : c.cbH, c.s.viewportW(), c.s.viewportH());
@@ -166,8 +171,8 @@ final class AnchorPlacement {
         float ml = spec.mL, mr = spec.mR, mt = spec.mT, mb = spec.mB;
         boolean leftAuto = AnchorTry.auto(spec.left), rightAuto = AnchorTry.auto(spec.right);
         boolean topAuto = AnchorTry.auto(spec.top), bottomAuto = AnchorTry.auto(spec.bottom);
-        boolean widthIsAuto = spec.widthDecl != null ? AnchorTry.auto(spec.widthDecl) : st.facts.widthAuto;
-        boolean heightIsAuto = spec.heightDecl != null ? AnchorTry.auto(spec.heightDecl) : st.facts.heightAuto;
+        boolean widthIsAuto = spec.widthDecl != null ? AnchorTry.auto(spec.widthDecl) : autoSize(c, true);
+        boolean heightIsAuto = spec.heightDecl != null ? AnchorTry.auto(spec.heightDecl) : autoSize(c, false);
 
         float w = size(c, spec.widthDecl, true, measuredW, spec, leftAuto, rightAuto, prior);
         float h = size(c, spec.heightDecl, false, measuredH, spec, topAuto, bottomAuto, prior);
@@ -259,7 +264,7 @@ final class AnchorPlacement {
         float deco = horizontal ? c.g.hdec() : c.g.vdec();
         boolean borderBox = st.facts.borderBox;
         float ref = horizontal ? c.cbW : c.cbH;
-        if (decl == null) decl = raw(st, horizontal ? st.box.width : st.box.height);
+        if (decl == null) decl = raw(st, horizontal ? LogicalBox.width(st, c.wm) : LogicalBox.height(st, c.wm));
         if (decl != null && AnchorTry.isAnchorSizeFn(decl)) {
             float a = anchorSize(c, decl, horizontal, spec.positionAnchor);
             return a >= 0 ? toBorderBox(a, deco, borderBox) : measured;
@@ -267,7 +272,7 @@ final class AnchorPlacement {
         boolean overridden = horizontal ? spec.widthDecl != null : spec.heightDecl != null;
         if (!overridden) return measured;
         if (AnchorTry.auto(decl)) {
-            boolean baseAuto = horizontal ? st.facts.widthAuto : st.facts.heightAuto;
+            boolean baseAuto = autoSize(c, horizontal);
             if (baseAuto || (!startAuto && !endAuto)) return measured;
             if (horizontal) { // 基本は固定の幅で、候補が auto: 内容から縮小して合わせた幅
                 return BoxSizing.shrinkToFit(c.s.cache().minMax(c.box, MinMaxContext.of(c.cbH), c.s), c.cbW - spec.mL - spec.mR);
@@ -285,12 +290,12 @@ final class AnchorPlacement {
     private static float minMax(Ctx c, float v, boolean horizontal, String minDecl, String maxDecl, float ref, boolean borderBox) {
         Style st = c.st;
         float deco = horizontal ? c.g.hdec() : c.g.vdec();
-        float max = limit(c, maxDecl, horizontal ? st.box.maxWidth : st.box.maxHeight, true, ref);
+        float max = limit(c, maxDecl, horizontal ? LogicalBox.maxWidth(st, c.wm) : LogicalBox.maxHeight(st, c.wm), true, ref);
         if (!Float.isNaN(max)) {
             float m = toBorderBox(max, deco, borderBox);
             if (m > 0) v = Math.min(v, m);
         }
-        float min = limit(c, minDecl, horizontal ? st.box.minWidth : st.box.minHeight, false, ref);
+        float min = limit(c, minDecl, horizontal ? LogicalBox.minWidth(st, c.wm) : LogicalBox.minHeight(st, c.wm), false, ref);
         if (!Float.isNaN(min)) v = Math.max(v, toBorderBox(min, deco, borderBox));
         return v;
     }
@@ -316,7 +321,7 @@ final class AnchorPlacement {
 
     private static float insetPx(Ctx c, int side, String raw, boolean overridden, float cbOrigin, float cbLen, String positionAnchor) {
         if (AnchorTry.isAnchorFn(raw)) return anchorInset(c, raw, side, cbOrigin, cbLen, positionAnchor);
-        if (!overridden) return c.st.boxPx(insetLen(c.st, side), cbLen, c.s.viewportW(), c.s.viewportH());
+        if (!overridden) return c.st.boxPx(LogicalBox.inset(c.st, side, c.wm), cbLen, c.s.viewportW(), c.s.viewportH());
         return dim(c, raw, cbLen);
     }
 
@@ -352,7 +357,7 @@ final class AnchorPlacement {
         if (ns == null) return -1;
         float[] a = anchor(c, ns[0], positionAnchor);
         if (a == null) return -1;
-        String dim = ns[1] != null ? ns[1] : horizontal ? "width" : "height";
+        String dim = ns[1] != null ? AnchorLogical.dimension(ns[1], c.wm) : horizontal ? "width" : "height"; // 物理の名前は論理の枠へ
         return switch (dim) {
             case "width", "inline" -> a[2];
             case "height", "block" -> a[3];
@@ -415,13 +420,9 @@ final class AnchorPlacement {
 
     // ---- 補助
 
-    private static long insetLen(Style st, int side) {
-        return switch (side) {
-            case TOP -> st.box.top;
-            case RIGHT -> st.box.right;
-            case BOTTOM -> st.box.bottom;
-            default -> st.box.left;
-        };
+    /** 論理の幅（{@code inline}）・高さが auto か（スタイルの事実は物理の幅と高さ）。 */
+    private static boolean autoSize(Ctx c, boolean inline) {
+        return inline != com.nishiyu.enderframelib.core.css.WritingModes.isVertical(c.wm) ? c.st.facts.widthAuto : c.st.facts.heightAuto;
     }
 
     private static float dim(Ctx c, String v, float ref) {

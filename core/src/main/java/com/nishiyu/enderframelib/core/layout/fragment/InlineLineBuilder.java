@@ -95,7 +95,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.prior = prior;
         this.container = container;
         float strut = InlineFlow.lineHeight(container, s.face(container));
-        this.strutAsc = InlineFlow.runBaseline(container, s);
+        this.strutAsc = InlineFlow.alignBaseline(container, s, s.writingMode());
         this.strutDesc = strut - strutAsc;
         this.strutH = strut;
         this.align = LineAlign.of(container);
@@ -238,8 +238,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     private Open openBox(BoxNode n, boolean continuation) {
         BoxGeometry g = new BoxGeometry(n.style, availW, s);
         FontFace face = s.face(n.style);
-        FontStyle fs = n.style.facts.fontStyle;
-        float a = face.ascent(fs), d = face.descent(fs);
+        float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
+        if (InlineFlow.centralBaseline(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
         Open ob = new Open(n, open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
         if (hasContent && pending > 0) {
@@ -485,10 +485,12 @@ final class InlineLineBuilder implements TextRun.Sink {
         markContent();
         boolean overflowVisible = (cs.box.overflowX == null || cs.box.overflowX == Overflow.VISIBLE)
                 && (cs.box.overflowY == null || cs.box.overflowY == Overflow.VISIBLE);
-        // inline-block は最後の行・inline-flex は最初の行のベースライン。overflow が visible でない inline-block は下の余白の端
-        float b = n.kind == BoxKind.INLINE_BLOCK && !overflowVisible ? Float.NaN : InlineFlow.baselineOf(f, n.kind == BoxKind.INLINE_FLEX || n.kind == BoxKind.INLINE_GRID);
-        float outerH = g.mT + f.height + g.mB;
-        float a = Float.isNaN(b) ? outerH : g.mT + b;
+        // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（overflow が visible でない inline-block を含む）は余白の
+        // 箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（直交する原子も。CSS Inline 3 §4.1.3）
+        boolean central = InlineFlow.centralBaseline(currentParent(), s.writingMode());
+        float b = n.kind == BoxKind.INLINE_BLOCK && !overflowVisible || central && OrthogonalFlow.isOuter(f) ? Float.NaN
+                : InlineFlow.baselineOf(f, n.kind == BoxKind.INLINE_FLEX || n.kind == BoxKind.INLINE_GRID);
+        float outerH = g.mT + f.height + g.mB, a = Float.isNaN(b) ? (central ? outerH / 2 : outerH) : g.mT + b;
         alignItem(cs, currentParent(), outerH, a);
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         aFrag.add(f);
