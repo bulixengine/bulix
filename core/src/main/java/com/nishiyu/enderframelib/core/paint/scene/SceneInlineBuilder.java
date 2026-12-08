@@ -217,7 +217,7 @@ final class SceneInlineBuilder {
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
                 FontFace face = session.face(st);
                 float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, session);
-                float fy = LayoutUnit.snap(oy + l.y() + (lineBase - runBase) + p.dy());
+                float fy = LayoutUnit.snap(oy + l.y() + (lineBase - InlineFlow.alignBaseline(st, session, fr.wm())) + p.dy());
                 String text = first
                         ? FirstLine.transform(p.text().text, p.text().style, st).substring(p.start(), p.end()) : p.string();
                 // 文字の命令は行の片（同じ文字の節が行の中で続く範囲）ごとに 1 つ。位置と幅はレイアウトが測った片の値で、語に分けて

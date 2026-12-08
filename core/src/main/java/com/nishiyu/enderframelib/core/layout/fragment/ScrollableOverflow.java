@@ -71,10 +71,10 @@ public final class ScrollableOverflow {
             float x = c.x[i], y = c.y[i];
             if (ch.box == null) {
                 if (ch.lines == null) continue;
-                lines(ch.lines, x, y, a, memo, s);
+                lines(ch.lines, x, y, a, memo, f.space.writingMode, s);
                 if (lastI >= 0 && i > lastI) {
                     Acc tail = new Acc(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
-                    lines(ch.lines, x, y, tail, memo, s);
+                    lines(ch.lines, x, y, tail, memo, f.space.writingMode, s);
                     extBLast = Math.max(extBLast, tail.extB);
                 }
                 continue;
@@ -116,7 +116,7 @@ public final class ScrollableOverflow {
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
         boolean any = false;
         if (f.lines != null) {
-            lines(f.lines, f.insetLeft, f.insetTop, a, memo, s);
+            lines(f.lines, f.insetLeft, f.insetTop, a, memo, wm, s);
             any = true;
         }
         if (f.flow != null) {
@@ -153,7 +153,7 @@ public final class ScrollableOverflow {
                     LayoutFragment ch = c.frags[i];
                     float x = f.insetLeft + c.x[i], y = f.insetTop + f.flow.y(k, i);
                     if (ch.box == null) { // 混在の流れの匿名の塊: 中の行
-                        if (ch.lines != null) lines(ch.lines, x, y, a, memo, s);
+                        if (ch.lines != null) lines(ch.lines, x, y, a, memo, f.space.writingMode, s);
                         continue;
                     }
                     child(ch, x, y, k == lastK && i == lastI, a, memo, s);
@@ -241,7 +241,7 @@ public final class ScrollableOverflow {
     }
 
     /** 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。 */
-    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, int wm, LayoutSession s) {
         for (LineFragment l : lines) {
             float lx = ox + l.x(), ly = oy + l.y();
             for (LineFragment.Piece p : l.pieces()) {
@@ -249,7 +249,7 @@ public final class ScrollableOverflow {
                 FontFace face = s.face(st);
                 FontStyle fs = st.facts.fontStyle;
                 float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, s);
-                float top = ly + (l.baseline() - runBase) + p.dy();
+                float top = ly + (l.baseline() - InlineFlow.alignBaseline(st, s, wm)) + p.dy();
                 float r = lx + p.x() + p.width(), b = top + Math.max(runH, runBase + face.descent(fs));
                 a.ext(r, b);
                 a.desc(r, b);

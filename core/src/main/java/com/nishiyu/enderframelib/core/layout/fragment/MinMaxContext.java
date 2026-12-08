@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.css.CssLength;
 
 /**
  * 内在サイズの問い合わせの文脈（M8-1。旧は欄の無い {@code NONE} 1 つ）。値オブジェクトで、内在サイズの記憶は
@@ -55,7 +56,15 @@ public final class MinMaxContext {
     MinMaxContext forBox(BoxNode box, int wm) {
         if (box.orthogonal != 0) return wm == writingMode ? this : new MinMaxContext(availableBlockSize, blockSize, wm);
         if (this == NONE) return NONE;
-        return box.hasOrthogonalFlow() ? of(availableBlockSize) : NONE;
+        return box.hasOrthogonalFlow() || percentBlockReplaced(box, wm) ? of(availableBlockSize) : NONE;
+    }
+
+    /**
+     * ブロックの寸法に % を持つ置換要素か: 確定した包含ブロックの中では寄与が比で決まる（CSS Sizing 3 §5.2.1。縦書きの根の中の
+     * {@code width: 100%} の画像の行の長さ。M8-2b）。文脈が届くのは直交フローの根を含む部分木の中だけ（{@link #forChildren}）。
+     */
+    private static boolean percentBlockReplaced(BoxNode box, int wm) {
+        return ReplacedFlow.is(box) && CssLength.hasPercent(LogicalBox.height(box.style, wm), box.style.box.exprs);
     }
 
     /**

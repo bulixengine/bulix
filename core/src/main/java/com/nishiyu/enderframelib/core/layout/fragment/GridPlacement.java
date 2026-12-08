@@ -106,12 +106,27 @@ final class GridPlacement {
                     Integer implicit = tracks.findLine(name + (isStart ? "-start" : "-end"), 1);
                     if (implicit != null) return implicit;
                 }
-                return tracks.findLine(name, Math.abs(nth));
+                return named(tracks, name, nth);
             }
             if (number == null) return null;
             if (number > 0) return number - 1;
             return Math.max(0, explicit + 1 + number);
         }
+    }
+
+    /**
+     * 名前 {@code name} の {@code nth} 本目の線（§8.3.1）: 正なら先頭から、負なら末尾から数える。足りなければ、数える向きの先の暗黙の線が
+     * 全てその名前を持つとみなす（末尾の後ろは暗黙のトラックを作り、先頭の前は明示的なグリッドの先頭へ寄せる。LIMITATION(制約): 先頭の前の
+     * 暗黙のトラックは作らない。サブグリッドでは仕様どおり切り詰めになる）。
+     */
+    static int named(GridTracks.Template tracks, String name, int nth) {
+        int lines = tracks.lineNames.size(), seen = 0, want = Math.abs(nth);
+        if (nth > 0) {
+            for (int i = 0; i < lines; i++) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
+            return Math.max(0, lines - 1) + (want - seen);
+        }
+        for (int i = lines - 1; i >= 0; i--) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
+        return 0;
     }
 
     /** 項目の 4 本の線。ロングハンドがあればそれを、無ければ {@code grid-row} / {@code grid-column} / {@code grid-area} を読む。 */

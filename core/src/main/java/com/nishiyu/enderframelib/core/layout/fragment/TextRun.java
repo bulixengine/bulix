@@ -70,7 +70,7 @@ final class TextRun {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = InlineFlow.lineHeight(st, face);
-            float ra = InlineFlow.runBaseline(st, s);
+            float ra = InlineFlow.alignBaseline(st, s, s.writingMode()); // 行に揃える主なベースライン（縦書きは中央。M8-2b）
             float wsp = wordSpacing(st, s);
             // ::first-line の text-transform は測る文字だけに掛ける（長さは同じなので折り返しの機会と片の位置は節の中身のまま）
             String measured = st == box.style ? box.text : FirstLine.transform(box.text, box.style, st);

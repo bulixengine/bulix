@@ -129,7 +129,27 @@ public final class InlineFlow {
         return LayoutUnit.snap(st.px(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0, s.viewportW(), s.viewportH()));
     }
 
-    /** 文字の並びの上端からベースラインまで（半分の行間 + ascent）。 */
+    /**
+     * 書字方向 {@code wm} の行で、スタイル {@code st} の箱の主なベースライン（{@code dominant-baseline: auto}）が中央か（CSS Inline 3 §4.2.1・
+     * CSS Writing Modes 4 §4.2: 縦書きで {@code text-orientation} が sideways でなければ中央、それ以外はアルファベット。M8-2b）。
+     */
+    static boolean centralBaseline(Style st, int wm) {
+        return com.nishiyu.enderframelib.core.css.WritingModes.usesUpright(wm, st);
+    }
+
+    /**
+     * 文字の並びの上端から、行に揃える主なベースラインまで: 中央なら半分の行間 + em の箱（ascent + descent）の半分、それ以外は
+     * {@link #runBaseline}。字を描くベースライン（アルファベット）は {@link #runBaseline} のまま。
+     */
+    public static float alignBaseline(Style st, LayoutSession s, int wm) {
+        if (!centralBaseline(st, wm)) return runBaseline(st, s);
+        FontFace face = s.face(st);
+        FontStyle fs = st.facts.fontStyle;
+        float asc = face.ascent(fs), desc = face.descent(fs);
+        return leadingAbove(lineHeight(st, face), asc, desc) + (asc + desc) / 2f;
+    }
+
+    /** 文字の並びの上端から字を描くベースラインまで（半分の行間 + ascent）。 */
     public static float runBaseline(Style st, LayoutSession s) {
         FontFace face = s.face(st);
         FontStyle fs = st.facts.fontStyle;
