@@ -21,7 +21,7 @@ final class FloatAvoid {
 
     /** 外の float と重ならずに置く箱か（独立した整形コンテキストの根・置換要素・ブロック以外の表示型）。 */
     static boolean avoids(BoxNode child) {
-        return child.replaced != null || child.kind != BoxKind.BLOCK || BoxGeometry.establishesBfc(child.style);
+        return child.replaced() != null || child.kind != BoxKind.BLOCK || BoxGeometry.establishesBfc(child.style);
     }
 
     /**
@@ -50,7 +50,7 @@ final class FloatAvoid {
         float cw = sp.availableWidth;
         BoxGeometry cg = new BoxGeometry(child.style, cw, s);
         float predicted = b.peekY(Math.max(0, cg.mT), Math.min(0, cg.mT)), y = predicted;
-        boolean autoW = child.replaced == null && Float.isNaN(cg.specifiedWidth(child, cw, cw - cg.mL - cg.mR, s));
+        boolean autoW = child.replaced() == null && Float.isNaN(cg.specifiedWidth(child, cw, cw - cg.mL - cg.mR, s));
         LayoutFragment f = s.cache().layout(child, sp, prev, s);
         float x = 0, used = cw;
         for (int guard = 0; guard < 64; guard++) {

@@ -119,11 +119,11 @@ final class Anchors {
 
     private void record(BoxNode b, float[] rect, BoxNode[] scrollers) {
         List<String> ns = names(b);
-        boolean invokes = b.popover != null && b.popover.invokes() != null;
+        boolean invokes = b.popover() != null && b.popover().invokes() != null;
         if (ns.isEmpty() && !invokes) return;
         Hit h = new Hit(rect, scrollers);
         for (String n : ns) named.putIfAbsent(n, h);
-        if (invokes) invokers.putIfAbsent(b.popover.invokes(), h);
+        if (invokes) invokers.putIfAbsent(b.popover().invokes(), h);
     }
 
     private static List<String> names(BoxNode b) {

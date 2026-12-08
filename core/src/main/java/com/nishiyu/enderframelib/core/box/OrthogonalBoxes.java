@@ -118,12 +118,13 @@ public final class OrthogonalBoxes {
         BoxChildren kids = inner == null ? raw : BoxChildren.of(inner);
         BoxNode prevWrapper = prevFlow != null && prevFlow.size() > 0 && prevFlow.get(0).pseudo == BoxNode.Pseudo.ORTHOGONAL ? prevFlow.get(0) : null;
         BoxNode wrapper;
-        if (prevWrapper != null && prevWrapper.style == wrapperStyle && prevWrapper.children == kids && prevWrapper.firstLine == firstLine) {
+        if (prevWrapper != null && prevWrapper.style == wrapperStyle && prevWrapper.children == kids && prevWrapper.firstLine() == firstLine) {
             wrapper = prevWrapper;
         } else {
-            BoxKind kind = BoxKind.of(owner, wrapperStyle);
-            wrapper = new BoxNode(owner, wrapperStyle, kind, null, kids, BoxNode.Pseudo.ORTHOGONAL, null, null, null, null,
-                    MarkerBoxes.NO_ORDINAL, prevWrapper != null ? prevWrapper.flow : null, wrapperStyle, 0, 0, null, null, firstLine, null, null, DomValues.NONE, false, null);
+            BoxKind kind = BoxKind.of(owner, wrapperStyle, false);
+            wrapper = new BoxNode(owner, wrapperStyle, kind, kids, BoxNode.Pseudo.ORTHOGONAL,
+                    prevWrapper != null && prevWrapper.firstLine() == firstLine ? prevWrapper.extras : BoxExtras.firstLine(firstLine),
+                    prevWrapper != null ? prevWrapper.flow : null);
         }
         if (outside.isEmpty() && prevFlow != null && prevFlow.size() == 1 && prevFlow.get(0) == wrapper) return prevFlow;
         List<BoxNode> all = new ArrayList<>(1 + outside.size());

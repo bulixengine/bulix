@@ -4607,6 +4607,7 @@ css/css-flexbox/flexbox-whitespace-handling-002.xhtml
 css/css-flexbox/flexbox-with-multi-column-property.html
 css/css-flexbox/flexbox-with-pseudo-elements-001.html
 css/css-flexbox/flexbox-with-pseudo-elements-002.html
+css/css-flexbox/flexbox-with-pseudo-elements-003.html
 css/css-flexbox/flexbox-writing-mode-001.html
 css/css-flexbox/flexbox-writing-mode-002.html
 css/css-flexbox/flexbox-writing-mode-003.html
@@ -4901,6 +4902,7 @@ css/css-flexbox/intrinsic-size/row-003.html
 css/css-flexbox/intrinsic-size/row-006.html
 css/css-flexbox/intrinsic-size/row-009.html
 css/css-flexbox/intrinsic-size/row-010.html
+css/css-flexbox/intrinsic-width-orthogonal-writing-mode.html
 css/css-flexbox/item-with-max-height-and-scrollbar.html
 css/css-flexbox/item-with-table-with-infinite-max-intrinsic-width.html
 css/css-flexbox/justify-content-001.htm
@@ -5760,6 +5762,7 @@ css/css-grid/subgrid/line-names-parent-auto-repeat-001.html
 css/css-grid/subgrid/orthogonal-writing-mode-006.html
 css/css-grid/subgrid/overflow-hidden-does-not-prohibit-subgrid.html
 css/css-grid/subgrid/percentage-track-sizing.html
+css/css-grid/subgrid/repeat-auto-fill-007.html
 css/css-grid/subgrid/scrollbar-gutter-001.html
 css/css-grid/subgrid/scrollbar-gutter-002.html
 css/css-grid/subgrid/standalone-axis-size-001.html

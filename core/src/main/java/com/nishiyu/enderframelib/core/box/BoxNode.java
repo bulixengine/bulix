@@ -60,36 +60,11 @@ public final class BoxNode {
      * 表・行グループ・行の子の空白だけの文字を除いた並び（{@link TableBoxes}。要らなければ同じ参照）。
      */
     public final BoxChildren flow;
-    /** 置換要素・部品なら大きさを決める入力の写し（{@link ReplacedInput}）。それ以外は null。 */
-    public final ReplacedInput replaced;
     /**
-     * リスト項目の {@code ::marker} の箱（{@link MarkerBoxes}。無ければ null）。{@code list-style-position: inside} なら {@link #flow} の
-     * 先頭にも入る（行の中の原子）。{@code outside} なら流れに入らず、レイアウトが項目の左外に置く（{@link #outsideMarker}）。
+     * 希少な入力（置換要素・マーカー・表の span・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量。M7-4c）。
+     * どれも持たない箱は共有の {@link BoxExtras#NONE}（null にならない）。読み手は下の口（{@link #replaced()} ほか）から読む。
      */
-    public final BoxNode marker;
-    /** マーカーの箱なら組んだ番号（番号に依らなければ {@link MarkerBoxes#NO_ORDINAL}）。それ以外は {@link MarkerBoxes#NO_ORDINAL}。 */
-    public final int ordinal;
-    /**
-     * 表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（M2b-4。{@link TableBoxes#spanOf}）。属性はスタイルに
-     * 現れないので入力側が写し、レイアウトは生きた DOM を読まない（属性だけの変化も箱の作り直しとして届く）。それ以外は 0。
-     */
-    public final int span;
-    /** ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（暗黙のアンカー。{@link PopoverLink}。M2b-5）。それ以外は null。 */
-    public final PopoverLink popover;
-    /**
-     * ブロックコンテナの {@code ::first-line} のスタイル（無ければ null）。直交フローの根の中身を包む箱は根のものを持つ（1 行目は包む箱の
-     * 行）。書体の指定が 1 行目の折り返しに効くので、レイアウトの入力の照合は {@link Style#sameLayout} で比べる。
-     */
-    public final Style firstLine;
-    /**
-     * Top Layer に入れる要素（{@code dialog}・{@code popover}）の {@code ::backdrop} のスタイル（規則が無い・他の要素は null。G5）。
-     * 描画だけが読む（レイアウトの入力の照合に入れない）。
-     */
-    public final Style backdrop;
-    /**
-     * 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。全て 0・アンカーを使わない箱は null。G8）。レイアウトの入力。
-     */
-    public final RememberedScroll anchorScroll;
+    public final BoxExtras extras;
     /**
      * 描画が読む DOM の値の写し（{@link DomValues}。M3b-1・決定 F。写すものが無ければ {@link DomValues#NONE}。null にならない）。
      * 描画だけが読む（レイアウトの入力の照合に入れない）。描画は生きた DOM を読まず、属性だけの変化も最新の箱の変化として届く。
@@ -107,48 +82,42 @@ public final class BoxNode {
     public final BoxNode layout;
 
     public BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children) {
-        this(node, style, kind, text, children, Pseudo.NONE, null, null, null, null, MarkerBoxes.NO_ORDINAL, (BoxNode) null);
+        this(node, style, kind, text, children, Pseudo.NONE, null, null, BoxExtras.NONE, (BoxNode) null);
     }
 
     /**
-     * {@code before} / {@code after} は疑似要素の箱、{@code marker} は {@code ::marker} の箱（無ければ null）。{@code ordinal} はマーカーの
-     * 箱の番号（{@link #ordinal}）。{@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（{@link #layout}。無ければ null）。
+     * {@code before} / {@code after} は疑似要素の箱、{@code extras} は希少な入力（{@link #extras}）。{@code prevLayout} は同じ箱の前回の
+     * レイアウトの入力の箱（{@link #layout}。無ければ null）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            ReplacedInput replaced, BoxNode marker, int ordinal, BoxNode prevLayout) {
-        this(node, style, kind, text, children, pseudo, before, after, replaced, marker, ordinal, prevLayout, DomValues.NONE);
+            BoxExtras extras, BoxNode prevLayout) {
+        this(node, style, kind, text, children, pseudo, before, after, extras, prevLayout, DomValues.NONE);
     }
 
     /** {@code values} は描画が読む DOM の値の写し（{@link #values}。DOM に無い使い捨ての節の箱で、その節の属性を描画へ渡すとき）。 */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            ReplacedInput replaced, BoxNode marker, int ordinal, BoxNode prevLayout, DomValues values) {
-        this(node, style, kind, text, children, pseudo, before, after, replaced, marker, ordinal, null, style, 0, 0, null, null, null, null,
-                null, values, false, prevLayout);
+            BoxExtras extras, BoxNode prevLayout, DomValues values) {
+        this(node, style, kind, text, children, pseudo, before, after, extras, null, style, 0, 0, null, values, false, prevLayout);
     }
 
-    /** {@code prevFlow} は同じ節の前回の {@link #flow}（匿名の表の箱を前回の参照のまま使うための候補。無ければ null）。 */
-    BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            ReplacedInput replaced, BoxNode marker, int ordinal, BoxChildren prevFlow) {
-        this(node, style, kind, text, children, pseudo, before, after, replaced, marker, ordinal, prevFlow, style, 0, 0, null, null, null, null,
-                null, DomValues.NONE, false, null);
+    /** 子を包む匿名の箱（表の匿名の箱・直交フローの包む箱）。{@code prevFlow} は同じ箱の前回の {@link #flow}（無ければ null）。 */
+    BoxNode(HtmlNode node, Style style, BoxKind kind, BoxChildren children, Pseudo pseudo, BoxExtras extras, BoxChildren prevFlow) {
+        this(node, style, kind, null, children, pseudo, null, null, extras, prevFlow, style, 0, 0, null, DomValues.NONE, false, null);
     }
 
     /**
-     * 縦書きの文脈の箱（M2b-5）。{@code computed} は軸を入れ替える前の算出スタイル、{@code context} は文脈の符号、
-     * {@code orthogonal} は直交フローの根の符号で、根なら {@code wrapperStyle} の箱で流れの中身を包む（{@link OrthogonalBoxes#wrap}）。
-     * {@code anchorScroll} は覚えたスクロール量（G8。無ければ null）、{@code values} は描画が読む DOM の値の写し（M3b-1）、
-     * {@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。M3g-7）、{@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
+     * 箱の全ての入力。{@code prevFlow} は同じ節の前回の {@link #flow}（匿名の表の箱を前回の参照のまま使うための候補。無ければ null）。
+     * 縦書きの文脈の箱（M2b-5）では {@code computed} は軸を入れ替える前の算出スタイル、{@code context} は文脈の符号、{@code orthogonal} は
+     * 直交フローの根の符号で、根なら {@code wrapperStyle} の箱で流れの中身を包む（{@link OrthogonalBoxes#wrap}）。{@code values} は描画が
+     * 読む DOM の値の写し（M3b-1）、{@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。M3g-7）、
+     * {@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            ReplacedInput replaced, BoxNode marker, int ordinal, BoxChildren prevFlow, Style computed, int context, int orthogonal,
-            Style wrapperStyle, PopoverLink popover, Style firstLine, Style backdrop, RememberedScroll anchorScroll, DomValues values,
+            BoxExtras extras, BoxChildren prevFlow, Style computed, int context, int orthogonal, Style wrapperStyle, DomValues values,
             boolean motionStacking, BoxNode prevLayout) {
         this.motionStacking = motionStacking;
-        this.popover = popover;
         this.values = values != null ? values : DomValues.NONE;
-        this.anchorScroll = anchorScroll;
-        this.firstLine = firstLine;
-        this.backdrop = backdrop;
+        this.extras = extras;
         this.node = node;
         this.style = style;
         this.computed = computed;
@@ -158,13 +127,11 @@ public final class BoxNode {
         this.text = text;
         this.children = children;
         this.pseudo = pseudo;
+        BoxNode marker = extras.marker();
         BoxNode lead = marker != null && MarkerBoxes.inside(style) ? marker : null;
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
-        this.flow = wrapperStyle != null ? OrthogonalBoxes.wrap(node, wrapperStyle, raw, prevFlow, firstLine) : TableBoxes.fixup(node, style, kind, raw, prevFlow);
-        this.replaced = replaced;
-        this.marker = marker;
-        this.ordinal = ordinal;
-        this.span = TableBoxes.spanOf(node, kind, pseudo);
+        this.flow = wrapperStyle != null ? OrthogonalBoxes.wrap(node, wrapperStyle, raw, prevFlow, extras.firstLine())
+                : TableBoxes.fixup(node, style, kind, raw, prevFlow);
         this.layout = layoutOf(prevLayout, before, after, wrapperStyle);
     }
 
@@ -176,21 +143,23 @@ public final class BoxNode {
     private BoxNode layoutOf(BoxNode prevL, BoxNode before, BoxNode after, Style wrapperStyle) {
         BoxChildren kidsL = children.layoutView(prevL != null ? prevL.children : null);
         BoxNode bL = before != null ? before.layout : null, aL = after != null ? after.layout : null;
-        BoxNode mL = marker != null ? marker.layout : null;
+        BoxNode marker = extras.marker(), mL = marker != null ? marker.layout : null;
         if (prevL != null && prevL.sameLayoutInput(this, kidsL, bL, aL, mL, wrapperStyle)) return prevL;
         if (kidsL == children && bL == before && aL == after && mL == marker) return this;
-        return new BoxNode(node, style, kind, text, kidsL, pseudo, bL, aL, replaced, mL, ordinal, prevL != null ? prevL.flow : null,
-                computed, context, orthogonal, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values, motionStacking, null);
+        return new BoxNode(node, style, kind, text, kidsL, pseudo, bL, aL, extras.withMarker(mL), prevL != null ? prevL.flow : null,
+                computed, context, orthogonal, wrapperStyle, values, motionStacking, null);
     }
 
     /** この（前回のレイアウトの入力の）箱が、新しい箱 {@code b}（子のレイアウトの入力は {@code kidsL} ほか）とレイアウトに効く入力で同じか。 */
     private boolean sameLayoutInput(BoxNode b, BoxChildren kidsL, BoxNode bL, BoxNode aL, BoxNode mL, Style wrapperStyle) {
-        if (node != b.node || kind != b.kind || pseudo != b.pseudo || children != kidsL || marker != mL || ordinal != b.ordinal
-                || context != b.context || orthogonal != b.orthogonal || span != b.span || !java.util.Objects.equals(text, b.text)
-                || !java.util.Objects.equals(replaced, b.replaced) || !java.util.Objects.equals(popover, b.popover)
-                || !java.util.Objects.equals(anchorScroll, b.anchorScroll)
+        BoxExtras e = extras, be = b.extras;
+        Style fl = e.firstLine(), bfl = be.firstLine();
+        if (node != b.node || kind != b.kind || pseudo != b.pseudo || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
+                || context != b.context || orthogonal != b.orthogonal || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
+                || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
+                || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
                 || pseudoChild(Pseudo.BEFORE) != bL || pseudoChild(Pseudo.AFTER) != aL
-                || (firstLine == null ? b.firstLine != null : b.firstLine == null || !firstLine.sameLayout(b.firstLine))
+                || (fl == null ? bfl != null : bfl == null || !fl.sameLayout(bfl))
                 || !style.sameLayout(b.style) || !computed.sameLayout(b.computed)) return false;
         if (orthogonal == 0) return true;
         BoxNode w = OrthogonalBoxes.wrapperOf(this);
@@ -199,7 +168,7 @@ public final class BoxNode {
 
     /** {@link #flow} に足した疑似要素の箱（{@code ::before} / {@code ::after}。{@code ::marker} は {@link #marker}。無ければ null）。 */
     public BoxNode pseudoChild(Pseudo which) {
-        if (which == Pseudo.MARKER) return marker;
+        if (which == Pseudo.MARKER) return extras.marker();
         if (flow == children) return null;
         if (orthogonal != 0) { // 直交フローの根: 包む箱の中の並び（位置指定の疑似要素は根の直下）
             BoxNode w = OrthogonalBoxes.wrapperOf(this);
@@ -244,15 +213,22 @@ public final class BoxNode {
 
     /** 流れに入らない（{@code list-style-position: outside} の）マーカーの箱（無ければ null）。 */
     public BoxNode outsideMarker() {
+        BoxNode marker = extras.marker();
         return marker != null && (flow.size() == 0 || flow.get(0) != marker) ? marker : null;
     }
 
     /** マーカーだけを差し替えた箱（{@link MarkerBoxes#renumber} が番号を直すとき）。 */
     BoxNode withMarker(BoxNode m) {
         BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
-        return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), replaced, m,
-                ordinal, flow, computed, context, orthogonal, w != null ? w.style : null, popover, firstLine, backdrop, anchorScroll, values,
-                motionStacking, layout);
+        return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER),
+                extras.withMarker(m), flow, computed, context, orthogonal, w != null ? w.style : null, values, motionStacking, layout);
+    }
+
+    /** 子の並びだけを差し替えた箱（{@code display: contents} の中の項目の番号を親が直すとき。{@link MarkerBoxes#renumber}）。 */
+    BoxNode withChildren(BoxChildren kids) {
+        BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
+        return new BoxNode(node, style, kind, text, kids, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras, flow,
+                computed, context, orthogonal, w != null ? w.style : null, values, motionStacking, layout);
     }
 
     /**
@@ -262,10 +238,45 @@ public final class BoxNode {
     BoxNode withMotionStacking(boolean on) {
         if (on == motionStacking) return this;
         BoxNode w = orthogonal != 0 ? OrthogonalBoxes.wrapperOf(this) : null;
-        return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), replaced, marker,
-                ordinal, flow, computed, context, orthogonal, w != null ? w.style : null, popover, firstLine, backdrop, anchorScroll, values,
-                on, layout);
+        return new BoxNode(node, style, kind, text, children, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras,
+                flow, computed, context, orthogonal, w != null ? w.style : null, values, on, layout);
     }
+
+    /** 置換要素・部品なら大きさを決める入力の写し（{@link ReplacedInput}）。それ以外は null。 */
+    public ReplacedInput replaced() { return extras.replaced(); }
+
+    /**
+     * リスト項目の {@code ::marker} の箱（{@link MarkerBoxes}。無ければ null）。{@code list-style-position: inside} なら {@link #flow} の
+     * 先頭にも入る（行の中の原子）。{@code outside} なら流れに入らず、レイアウトが項目の左外に置く（{@link #outsideMarker}）。
+     */
+    public BoxNode marker() { return extras.marker(); }
+
+    /** マーカーの箱なら組んだ番号（番号に依らなければ {@link MarkerBoxes#NO_ORDINAL}）。それ以外は {@link MarkerBoxes#NO_ORDINAL}。 */
+    public int ordinal() { return extras.ordinal(); }
+
+    /**
+     * 表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（M2b-4。{@link TableBoxes#spanOf}）。属性はスタイルに
+     * 現れないので入力側が写し、レイアウトは生きた DOM を読まない（属性だけの変化も箱の作り直しとして届く）。それ以外は 0。
+     */
+    public int span() { return extras.span(); }
+
+    /** ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（暗黙のアンカー。{@link PopoverLink}。M2b-5）。それ以外は null。 */
+    public PopoverLink popover() { return extras.popover(); }
+
+    /**
+     * ブロックコンテナの {@code ::first-line} のスタイル（無ければ null）。直交フローの根の中身を包む箱は根のものを持つ（1 行目は包む箱の
+     * 行）。書体の指定が 1 行目の折り返しに効くので、レイアウトの入力の照合は {@link Style#sameLayout} で比べる。
+     */
+    public Style firstLine() { return extras.firstLine(); }
+
+    /**
+     * Top Layer に入れる要素（{@code dialog}・{@code popover}）の {@code ::backdrop} のスタイル（規則が無い・他の要素は null。G5）。
+     * 描画だけが読む（レイアウトの入力の照合に入れない）。
+     */
+    public Style backdrop() { return extras.backdrop(); }
+
+    /** 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。全て 0・アンカーを使わない箱は null。G8）。レイアウトの入力。 */
+    public RememberedScroll anchorScroll() { return extras.anchorScroll(); }
 
     /** 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。 */
     public boolean collapsibleWhitespace() {

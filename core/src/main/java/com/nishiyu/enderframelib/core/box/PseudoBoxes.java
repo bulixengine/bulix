@@ -31,9 +31,10 @@ final class PseudoBoxes {
      * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} はカウンタを使う文書でだけ非 null
      * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code viewportMoved} はビューポートの大きさが前回から
      * 変わったか（ビューポートの単位を使う疑似要素は前回の箱・レイアウトの入力の箱を使い回さない。{@code BoxTreeCompiler} と同じ）。
+     * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。
      */
     static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters,
-                         CounterStyles counterStyles, boolean viewportMoved) {
+                         CounterStyles counterStyles, boolean viewportMoved, boolean item) {
         Style st = styles.pseudo(owner, ownerStyle, which == BoxNode.Pseudo.AFTER);
         if (st == null) return null;
         if (counters != null) counters.apply(owner, st, false);
@@ -42,7 +43,7 @@ final class PseudoBoxes {
         if (counters != null) counters.quoteDepth = qd[0]; // 文書順の深さを次の疑似要素へ
         BoxNode prevText = prev != null && prev.children.size() == 1 ? prev.children.get(0) : null;
         if (prev != null) st = st.shareEqualGroups(prev.style);
-        BoxKind kind = BoxKind.of(owner, st);
+        BoxKind kind = BoxKind.of(owner, st, item);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         Style ts = styles.text(st);
         if (prevText != null) ts = ts.shareEqualGroups(prevText.style);
@@ -53,9 +54,9 @@ final class PseudoBoxes {
                 && prevText.text == text) {
             return prev;
         }
-        BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, null, null, MarkerBoxes.NO_ORDINAL,
+        BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, BoxExtras.NONE,
                 prevText != null ? prevText.layout : null);
-        return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{tb}), which, null, null, null, null, MarkerBoxes.NO_ORDINAL,
+        return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{tb}), which, null, null, BoxExtras.NONE,
                 prev != null && !freshLayout ? prev.layout : null);
     }
 

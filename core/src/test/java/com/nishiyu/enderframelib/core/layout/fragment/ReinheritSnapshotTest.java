@@ -63,9 +63,9 @@ class ReinheritSnapshotTest {
         assertEquals(z.text, p.text, path + ": 文字の中身");
         assertEquals(z.computed, p.computed, path + ": 算出スタイル");
         assertEquals(z.values, p.values, path + ": 描画が読む DOM の値");
-        assertEquals(z.popover, p.popover, path + ": ポップオーバーの写し");
-        assertEquals(z.replaced, p.replaced, path + ": 置換要素の入力");
-        assertEquals(z.backdrop, p.backdrop, path + ": ::backdrop");
+        assertEquals(z.popover(), p.popover(), path + ": ポップオーバーの写し");
+        assertEquals(z.replaced(), p.replaced(), path + ": 置換要素の入力");
+        assertEquals(z.backdrop(), p.backdrop(), path + ": ::backdrop");
         assertEquals(z.flow.size(), p.flow.size(), path);
         for (int i = 0; i < p.flow.size(); i++) same(p.flow.get(i), z.flow.get(i), path + "/" + i);
     }

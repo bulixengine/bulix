@@ -175,10 +175,6 @@ public final class ElementTraits {
         return "span".equals(tag) || "b".equals(tag) || "i".equals(tag) || "a".equals(tag) || "em".equals(tag);
     }
 
-    public static boolean isListItem(String tag) {
-        return "li".equalsIgnoreCase(tag);
-    }
-
     public static boolean isImage(String tag) {
         return "img".equalsIgnoreCase(tag);
     }

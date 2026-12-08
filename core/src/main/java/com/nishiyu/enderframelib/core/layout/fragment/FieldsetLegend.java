@@ -19,7 +19,7 @@ final class FieldsetLegend {
     /** fieldset の描画される legend（無ければ null）。中身の表示型（ブロック・flex・グリッド）に依らない（中身は匿名の箱が持つ）。 */
     static BoxNode of(BoxNode fieldset) {
         if (fieldset.kind == BoxKind.TEXT || fieldset.kind == BoxKind.NONE || fieldset.kind == BoxKind.CONTENTS
-                || fieldset.replaced != null || fieldset.pseudo != BoxNode.Pseudo.NONE || !ElementTraits.isFieldset(fieldset.node.tag)) return null;
+                || fieldset.replaced() != null || fieldset.pseudo != BoxNode.Pseudo.NONE || !ElementTraits.isFieldset(fieldset.node.tag)) return null;
         for (BoxNode c : fieldset.children.toList()) {
             if (c.kind == BoxKind.TEXT || c.kind == BoxKind.NONE || !ElementTraits.isLegend(c.node.tag)) continue;
             return OutOfFlow.is(c) || c.style.facts.floating ? null : c;

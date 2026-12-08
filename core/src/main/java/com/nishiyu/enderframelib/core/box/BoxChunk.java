@@ -32,9 +32,11 @@ public final class BoxChunk extends BoxChildren {
             if (b.layout != b) sf = false;
             if ((b.style != null && b.style.facts.declaresMotion) || b.flow.declaresMotion()) mo = true;
             if (b.kind.tableInternal()) tb = true;
-            if (b.marker != null && b.marker.ordinal != MarkerBoxes.NO_ORDINAL) od = true;
+            BoxNode m = b.marker();
+            if (m != null && m.ordinal() != MarkerBoxes.NO_ORDINAL) od = true;
             if (b.kind == BoxKind.CONTENTS) { // 中身の事実を引き継ぐ（中身のチャンクは構築済み）
                 co = true;
+                od |= b.children.hasOrdinalMarkers(); // 中身の項目は親の項目として数える（MarkerBoxes#renumber が中へ辿る）
                 in |= b.flow.hasInline();
                 bl |= b.flow.hasBlock();
                 fl |= b.flow.hasFloat();

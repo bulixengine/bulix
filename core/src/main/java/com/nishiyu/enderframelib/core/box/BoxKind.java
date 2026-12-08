@@ -50,8 +50,11 @@ public enum BoxKind {
      */
     CONTENTS;
 
-    /** 節と算出スタイルから種類を決める。 */
-    public static BoxKind of(HtmlNode node, Style style) {
+    /**
+     * 節と算出スタイルから種類を決める。{@code item} は箱の親（{@code display: contents} の祖先を飛ばした親）が flex・grid のコンテナか
+     * （項目の外側の表示型はブロックになる。M7-4c）。
+     */
+    public static BoxKind of(HtmlNode node, Style style, boolean item) {
         if (node.nodeType == NodeType.TEXT) return TEXT;
         if (node.nodeType == NodeType.ROOT || node.nodeType == NodeType.DOCUMENT_FRAGMENT) return BLOCK;
         if (node.nodeType != NodeType.ELEMENT) return NONE;
@@ -60,7 +63,7 @@ public enum BoxKind {
         // 置換要素と部品（img・input・button ほか）はインライン水準なら原子（行の中に 1 つの塊として置く）
         if (k == INLINE && (com.nishiyu.enderframelib.core.replaced.ReplacedElements.isReplacedTag(node.tag)
                 || com.nishiyu.enderframelib.core.dom.node.ElementTraits.isEmbeddedMedia(node.tag))) k = INLINE_BLOCK;
-        return k == NONE ? NONE : blockified(k, style);
+        return k == NONE ? NONE : blockified(k, style, item);
     }
 
     /**
@@ -90,12 +93,13 @@ public enum BoxKind {
     }
 
     /**
-     * float・位置指定（absolute / fixed）の箱はブロック水準になる（CSS Display §2.7 blockification。表の内部の箱はブロック、
-     * {@code inline-table} は表。CSS 2.2 §9.7）。
+     * float・位置指定（absolute / fixed）の箱と flex・grid の項目（{@code item}）はブロック水準になる（CSS Display 3 §2.7 blockification。
+     * 表の内部の箱は内側が flow のブロック、{@code inline-table} は表。CSS 2.2 §9.7・CSS Flexbox 1 §4・CSS Grid 1 §6.1）。
+     * {@code display: contents} は箱を作らないのでそのまま（中身の子が項目になる）。
      */
-    private static BoxKind blockified(BoxKind k, Style style) {
+    private static BoxKind blockified(BoxKind k, Style style, boolean item) {
         var p = style.box.position;
-        boolean out = style.facts.floating
+        boolean out = item || style.facts.floating
                 || p == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE || p == com.nishiyu.enderframelib.core.css.model.Position.FIXED;
         if (!out) return k;
         return switch (k) {

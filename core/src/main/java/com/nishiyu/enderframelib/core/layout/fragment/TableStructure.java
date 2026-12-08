@@ -130,7 +130,7 @@ final class TableStructure {
                 expandColumns(inner, out);
                 continue;
             }
-            int span = Math.max(1, col.span & 0xFFFF);
+            int span = Math.max(1, col.span() & 0xFFFF);
             for (int i = 0; i < span; i++) out.add(col);
         }
     }

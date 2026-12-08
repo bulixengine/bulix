@@ -52,6 +52,13 @@ public final class BoxTreeCompiler {
      * {@code SELF_BOX}: スタイルは解き直さず箱だけを作り直す（アンカーの再計算点 {@link ChangeKind#ANCHOR}・走っている補間の重ねの文脈の出入り
      * {@link ChangeKind#MOTION}）。{@code CHILD_EMPTINESS}: 子の子の並びが変わり、子の {@code :empty} を読む規則が後続の兄弟に及ぶ（M5-11）。 */
     private static final int SELF_STYLE = 1, SELF_CHILDREN = 2, SELF_TEXT = 4, SELF_BOX = 8, CHILD_EMPTINESS = 16;
+    /**
+     * 文脈の符号（{@link BoxNode#context}・縦書きの文脈 {@link OrthogonalBoxes} の符号と同じ欄）に足す、flex・grid の項目の印（M7-4c）。
+     * 箱の親（{@code display: contents} の祖先を飛ばした親）が flex・grid のコンテナなら、子の外側の表示型はブロックになる
+     * （CSS Display 3 §2.7 blockification。{@link BoxKind#of(HtmlNode, Style, boolean)}）。印は文脈の符号に入るので、親の表示型が
+     * 変わった子は O(1) の使い回し（{@code prev.context == flow}）から外れ、箱を作り直す。
+     */
+    static final int ITEM = 0x400;
 
     private StyleSource styles;
     /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら次のコンパイルで全ての要素を解き直す）。 */
@@ -381,7 +388,7 @@ public final class BoxTreeCompiler {
             if (resolve) stats.restyled++;
         }
         if (prev != null) style = style.shareEqualGroups(prev.computed); // 2. 継承の打ち切り
-        BoxKind kind = BoxKind.of(n, style);
+        BoxKind kind = BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
             styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
@@ -396,8 +403,8 @@ public final class BoxTreeCompiler {
         // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
         // 属性の写しは前回の値（M3d-2）
         boolean domSame = reinherited && prev.kind == kind && !touched.contains(n);
-        PopoverLink popover = kind == BoxKind.NONE ? null : domSame ? prev.popover : PopoverLink.of(n); // 暗黙のアンカーの属性の写し（M2b-5）
-        if (popover != null && prev != null && popover.equals(prev.popover)) popover = prev.popover;
+        PopoverLink popover = kind == BoxKind.NONE ? null : domSame ? prev.popover() : PopoverLink.of(n); // 暗黙のアンカーの属性の写し（M2b-5）
+        if (popover != null && prev != null && popover.equals(prev.popover())) popover = prev.popover();
         String text = null;
         BoxChildren children = BoxChunk.EMPTY;
         BoxNode before = null, after = null, marker = null;
@@ -427,33 +434,36 @@ public final class BoxTreeCompiler {
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。M2b-5）
                 boolean redoPseudo = resolve || counters != null || !usable || deepen || deep > 0 || (selfKinds & SELF_BOX) != 0;
-                if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker : null) : prev.marker;
-                if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
-                int childContext = OrthogonalBoxes.childContext(OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow)), flow, style);
-                // 子の縦書きの文脈が変わった（位置指定の付け外しなど、継承値に現れない変化）なら子を解き直す
-                if (usable && childContext != OrthogonalBoxes.childContext(prev.orthogonal, prev.context, prev.computed)) kidsRestyle = true;
+                // 子が flex・grid の項目か（疑似要素も項目。M7-4c）
+                int item = itemOf(kind, flow);
+                if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null) : prev.marker();
+                if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
+                int childContext = OrthogonalBoxes.childContext(OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow)), flow, style) | item;
+                // 子の縦書きの文脈・項目の印が変わった（位置指定の付け外し・親の表示型など、継承値に現れない変化）なら子を解き直す
+                boolean contextMoved = usable && childContext != (OrthogonalBoxes.childContext(prev.orthogonal, prev.context, prev.computed)
+                        | itemOf(prev.kind, prev.context));
+                if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
-                if (kidsRestyle && (deep > 0 || usable && childContext != OrthogonalBoxes.childContext(prev.orthogonal, prev.context, prev.computed))) {
-                    childReinherit = Style.NO_REINHERIT;
-                }
+                if (kidsRestyle && (deep > 0 || contextMoved)) childReinherit = Style.NO_REINHERIT;
                 children = compileChildren(n, style, usable ? prev.children : null, kidsRestyle, elemRestyle, childReinherit, selfKinds,
                         childContext);
                 // 番号に依るマーカー: 子の並びが変わった・子に触れた（li の value は箱を変えない）・自分を解き直した（start・reversed）なら
                 // 文書順に数え直す（カウンタを使う文書は Counters）
-                if (counters == null && children.hasOrdinalMarkers()
+                // display: contents の中の項目は箱の親が数える（MarkerBoxes#renumber が中へ辿る。M7-4c）
+                if (counters == null && kind != BoxKind.CONTENTS && children.hasOrdinalMarkers()
                         && (!usable || children != prev.children || resolve || parentOfTouched.contains(n))) {
                     int[] rebuilt = {0};
                     children = MarkerBoxes.renumber(n, children, styles, counterStyles, rebuilt);
                     stats.rebuiltBoxes += rebuilt[0];
                 }
-                if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
+                if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
                 if (element && firstLineContainer(kind)) { // ::first-line（値が前回と同じなら前回の参照）
-                    firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine;
-                    if (usable && firstLine != null && firstLine.equals(prev.firstLine)) firstLine = prev.firstLine;
+                    firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine();
+                    if (usable && firstLine != null && firstLine.equals(prev.firstLine())) firstLine = prev.firstLine();
                 }
                 if (element && topLayerCapable(n, popover)) { // ::backdrop（描画だけが読む。値が前回と同じなら前回の参照）
-                    backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop;
-                    if (usable && backdrop != null && backdrop.equals(prev.backdrop)) backdrop = prev.backdrop;
+                    backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop();
+                    if (usable && backdrop != null && backdrop.equals(prev.backdrop())) backdrop = prev.backdrop();
                 }
                 if (counters != null) counters.release(mark);
             } finally {
@@ -463,12 +473,14 @@ public final class BoxTreeCompiler {
         }
         // 置換要素の大きさの入力（属性・選択肢の文字）の写し。値が前回と同じなら前回の参照（属性だけの変化も箱の変化として下流へ届く）
         ReplacedInput replaced = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.replaced : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), imageSizes);
-        if (replaced != null && prev != null && replaced.equals(prev.replaced)) replaced = prev.replaced;
+                : domSame ? prev.replaced() : ReplacedInput.of(n, styles.viewportW(), styles.viewportH(), imageSizes);
+        if (replaced != null && prev != null && replaced.equals(prev.replaced())) replaced = prev.replaced();
         // 覚えたスクロール量（G8。全て 0 なら載せない。値が前回と同じなら前回の参照）
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);
         if (anchorScroll != null && anchorScroll.zero()) anchorScroll = null;
-        if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll)) anchorScroll = prev.anchorScroll;
+        if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll())) anchorScroll = prev.anchorScroll();
+        BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
+                firstLine, backdrop, anchorScroll, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);
@@ -481,7 +493,7 @@ public final class BoxTreeCompiler {
         int orth = kind == BoxKind.NONE ? 0 : OrthogonalBoxes.rootCode(n, style, kind, OrthogonalBoxes.flowOf(flow));
         boolean sameStyle = prev != null && style == prev.computed;
         Style layoutStyle = axis == WritingModes.HORIZONTAL ? style
-                : sameStyle && prev.context == flow ? prev.style : OrthogonalStyles.axisSwapped(style, axis);
+                : sameStyle && (prev.context & ~ITEM) == (flow & ~ITEM) ? prev.style : OrthogonalStyles.axisSwapped(style, axis);
         Style wrapperStyle = null;
         if (orth != 0) {
             BoxNode pw = sameStyle && prev.orthogonal == orth && prev.kind == kind ? OrthogonalBoxes.wrapperOf(prev) : null;
@@ -492,14 +504,11 @@ public final class BoxTreeCompiler {
         if (prev != null && !freshLayout && style == prev.computed && layoutStyle == prev.style && orth == prev.orthogonal && flow == prev.context
                 && (orth == 0 || wrapperStyle == OrthogonalBoxes.wrapperOf(prev).style)
                 && kind == prev.kind && text == prev.text && children == prev.children
-                && replaced == prev.replaced && popover == prev.popover && TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE) == prev.span
-                && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
-                && marker == prev.marker && firstLine == prev.firstLine && backdrop == prev.backdrop
-                && anchorScroll == prev.anchorScroll && values == prev.values && motionStacking == prev.motionStacking) return prev;
+                && extras == prev.extras && before == prev.pseudoChild(BoxNode.Pseudo.BEFORE) && after == prev.pseudoChild(BoxNode.Pseudo.AFTER)
+                && values == prev.values && motionStacking == prev.motionStacking) return prev;
         stats.rebuiltBoxes++;
-        return new BoxNode(n, layoutStyle, kind, text, children, BoxNode.Pseudo.NONE, before, after, replaced, marker, MarkerBoxes.NO_ORDINAL,
-                prev != null ? prev.flow : null, style, flow, orth, wrapperStyle, popover, firstLine, backdrop, anchorScroll, values,
-                motionStacking, prev != null && !freshLayout ? prev.layout : null);
+        return new BoxNode(n, layoutStyle, kind, text, children, BoxNode.Pseudo.NONE, before, after, extras, prev != null ? prev.flow : null,
+                style, flow, orth, wrapperStyle, values, motionStacking, prev != null && !freshLayout ? prev.layout : null);
     }
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */
@@ -518,21 +527,30 @@ public final class BoxTreeCompiler {
      */
     private BoxNode marker(HtmlNode owner, Style style, BoxNode prev) {
         int ordinal = counters != null ? counters.value(Counters.LIST_ITEM)
-                : prev != null && prev.ordinal != MarkerBoxes.NO_ORDINAL ? prev.ordinal : 1;
+                : prev != null && prev.ordinal() != MarkerBoxes.NO_ORDINAL ? prev.ordinal() : 1;
         BoxNode b = MarkerBoxes.build(owner, style, prev, styles, counters, counterStyles, ordinal);
         if (b != null && b != prev) stats.rebuiltBoxes += 2;
         return b;
     }
 
-    private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner) {
+    /** 疑似要素 {@code which} の箱。{@code item} は持ち主の箱が flex・grid のコンテナ（疑似要素が項目）か（M7-4c）。 */
+    private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner, boolean item) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
-        BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved);
+        BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved, item);
         int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
                 : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
         if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null); // 疑似要素の補間の始まり（M3d-6）
         if (b != null) b = b.withMotionStacking(stackingMotion.has(owner, kind)); // 走っている補間の重ねの文脈（M3g-7）
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;
+    }
+
+    /**
+     * 種類 {@code kind}・文脈 {@code context} の箱の子に足す項目の印（{@link #ITEM}。flex・grid のコンテナの子と、項目の文脈にある
+     * {@code display: contents} の子。それ以外は 0）。
+     */
+    private static int itemOf(BoxKind kind, int context) {
+        return kind.flexContainer() || kind.gridContainer() || (kind == BoxKind.CONTENTS && (context & ITEM) != 0) ? ITEM : 0;
     }
 
     /** 容器の種類・名前が変わったか（非継承なので子の解き直しとして届かない。子孫のコンテナ問い合わせの相手が変わる）。 */

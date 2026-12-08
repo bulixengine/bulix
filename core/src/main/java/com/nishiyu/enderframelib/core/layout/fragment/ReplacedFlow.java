@@ -35,17 +35,17 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 中身を整形しない置換要素か（入力側が写しを作った箱。{@code button} は中身を持つので含めない）。 */
     static boolean is(BoxNode n) {
-        return n.replaced != null && n.pseudo == BoxNode.Pseudo.NONE;
+        return n.replaced() != null && n.pseudo == BoxNode.Pseudo.NONE;
     }
 
     /** 幅が auto なら包含ブロックの幅いっぱいに広がる置換要素（ホストの 3D の場面）か。インラインの中でも縮小して合わせない（旧経路と同じ）。 */
     static boolean fillsWidth(BoxNode n) {
-        return is(n) && ReplacedElements.isHostScene(n.replaced.tag()) && ReplacedElements.painterOf(n.replaced.tag()).sceneFillsWidth();
+        return is(n) && ReplacedElements.isHostScene(n.replaced().tag()) && ReplacedElements.painterOf(n.replaced().tag()).sceneFillsWidth();
     }
 
     /** {@link #fillsWidth} の箱の幅（使える幅 {@code avail}。最小の幅より狭くしない）。 */
     static float fill(BoxNode n, float avail) {
-        return Math.max(ReplacedElements.painterOf(n.replaced.tag()).sceneMinWidth(), avail);
+        return Math.max(ReplacedElements.painterOf(n.replaced().tag()).sceneMinWidth(), avail);
     }
 
     /** 内容ボックスの内在の {幅, 高さ}、画像類か（比を使う）、包含ブロックの幅いっぱいか（3D の場面）。 */
@@ -57,7 +57,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 写し（{@link ReplacedInput}）とスタイルの書体だけから内在の大きさを決める（生きた DOM は読まない）。 */
     private static Intrinsic intrinsic(BoxNode n, LayoutSession s) {
-        ReplacedInput r = n.replaced;
+        ReplacedInput r = n.replaced();
         String tag = r.tag();
         if (ReplacedElements.isHostScene(tag)) {
             CustomElementPainter p = ReplacedElements.painterOf(tag);
@@ -74,7 +74,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 部品の内容の幅: input / progress は 90（{@code size} 属性なら 8 px 倍・チェック類は固定）、select は選択肢の最長の文字。 */
     private static float controlWidth(BoxNode n, LayoutSession s) {
-        ReplacedInput r = n.replaced;
+        ReplacedInput r = n.replaced();
         if (ElementTraits.isSelect(r.tag())) {
             FontFace face = s.face(n.style);
             FontStyle fs = n.style.facts.fontStyle;
@@ -93,7 +93,7 @@ final class ReplacedFlow implements FormattingEngine {
      * 高さの大きい方、select は ascent + descent + 2、チェック類・range は固定、progress は 12。
      */
     private static float controlHeight(BoxNode n, LayoutSession s) {
-        ReplacedInput r = n.replaced;
+        ReplacedInput r = n.replaced();
         if (ElementTraits.isGauge(r.tag())) return 12;
         boolean select = ElementTraits.isSelect(r.tag());
         String type = r.type();
@@ -142,7 +142,7 @@ final class ReplacedFlow implements FormattingEngine {
      * {@code RenderTheme::baselinePosition} と旧 {@code BlockLayoutEngine.atomicBaseline} と同じ）。他の置換要素は下の余白の端。
      */
     private static boolean borderBoxBaseline(BoxNode n) {
-        ReplacedInput r = n.replaced;
+        ReplacedInput r = n.replaced();
         if (r == null || !ElementTraits.isInputTag(r.tag())) return false;
         String type = r.type().trim().toLowerCase(java.util.Locale.ROOT);
         if (type.equals("range")) return true;
@@ -176,7 +176,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 画像・映像・ホストの場面（内在の大きさを持つ置換要素）か。部品（input・select ほか）でない。 */
     private static boolean image(BoxNode n) {
-        String tag = n.replaced.tag();
+        String tag = n.replaced().tag();
         return ReplacedElements.isHostScene(tag) || ElementTraits.isEmbeddedMedia(tag) || ElementTraits.isBuiltinReplacedImage(tag)
                 || ReplacedElements.isHostImageLike(tag);
     }

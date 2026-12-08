@@ -168,7 +168,7 @@ final class SceneInlineBuilder {
                       boolean inFlexOrGrid, boolean blocksFloat) {
         if (lines == null) return;
         if (firstLineOwner != null && lines.length > 0) {
-            block.firstLine = new ComputedStyle(firstLineOwner.firstLine);
+            block.firstLine = new ComputedStyle(firstLineOwner.firstLine());
             LineFragment l0 = lines[0];
             if (l0.width() > 0 && l0.height() > 0) {
                 block.firstLineBgRect = new float[]{ox + l0.x(), oy + l0.y(), l0.width(), l0.height()};
@@ -193,7 +193,7 @@ final class SceneInlineBuilder {
             for (LineFragment.Piece p : l.pieces()) {
                 Draft tb = boxes.get(p.text());
                 if (tb == null) continue;
-                Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine) : p.text().style;
+                Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine()) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
                 FontFace face = session.face(st);
                 float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, session);
