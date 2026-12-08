@@ -38,6 +38,8 @@ public final class CssSourceGen {
         Map<String, String> api = new LinkedHashMap<>();
         TypedApiGen.generate(specs, enums, api);
 
+        checkLines(core);
+        checkLines(api);
         write(out, StyleGroupGen.PKG, core);
         write(out, TypedApiGen.PKG, api);
         System.out.println("CSS プロパティ " + specs.size() + " 件から " + (core.size() + api.size()) + " ファイルを生成した");
@@ -88,16 +90,19 @@ public final class CssSourceGen {
         if (!bad.isEmpty()) throw new IllegalStateException("CSS プロパティの宣言の誤り:\n  " + String.join("\n  ", bad));
     }
 
-    private static void write(Path root, String pkg, Map<String, String> files) throws IOException {
-        Path dir = root.resolve(pkg.replace('.', '/'));
-        Files.createDirectories(dir);
+    /** 生成物はどれも {@link #MAX_LINES} 行まで（超えるなら群・部品を分ける）。 */
+    static void checkLines(Map<String, String> files) {
         for (var e : files.entrySet()) {
-            String src = e.getValue();
-            long lines = src.lines().count();
+            long lines = e.getValue().lines().count();
             if (lines > MAX_LINES) {
                 throw new IllegalStateException(e.getKey() + ".java が " + lines + " 行（生成物も " + MAX_LINES + " 行まで。群を分ける）");
             }
-            Files.writeString(dir.resolve(e.getKey() + ".java"), src, StandardCharsets.UTF_8);
         }
+    }
+
+    private static void write(Path root, String pkg, Map<String, String> files) throws IOException {
+        Path dir = root.resolve(pkg.replace('.', '/'));
+        Files.createDirectories(dir);
+        for (var e : files.entrySet()) Files.writeString(dir.resolve(e.getKey() + ".java"), e.getValue(), StandardCharsets.UTF_8);
     }
 }

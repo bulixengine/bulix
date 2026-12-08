@@ -351,13 +351,17 @@ def generateCssSources = tasks.register('generateCssSources', JavaExec) {
     description = 'CSS プロパティの宣言の表（src/cssgen）から、登録表・定数・スタイル群・公開の型付き API のソースを生成する'
     classpath = sourceSets.cssgen.runtimeClasspath
     mainClass = 'com.nishiyu.enderframelib.cssgen.CssSourceGen'
-    inputs.dir(cssModelDir).withPropertyName('keywordEnums') // エンジンのキーワードの列挙の定数を公開 API の列挙へ写す
+    // エンジンのキーワードの列挙の定数を公開 API の列挙へ写す。入力は相対の道で比べ、引数も作業ディレクトリ（:core）からの相対の道に
+    // するので、別の場所に取り出した木でもビルドキャッシュが当たる（M7-6。以前は絶対の道が引数と入力の指紋に入っていた）
+    inputs.dir(cssModelDir).withPropertyName('keywordEnums').withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(cssGenOutDir).withPropertyName('generatedSources')
     outputs.cacheIf { true }
     def outDir = cssGenOutDir.get().asFile
     def modelDir = cssModelDir
+    workingDir = projectDir
     doFirst { outDir.deleteDir() } // 宣言から消したプロパティの生成物を残さない
-    args = [outDir.absolutePath, modelDir.absolutePath]
+    args = [projectDir.toPath().relativize(outDir.toPath()).toString().replace('\\', '/'),
+            projectDir.toPath().relativize(modelDir.toPath()).toString().replace('\\', '/')]
 }
 sourceSets.main.java.srcDir(generateCssSources)
 dependencies {

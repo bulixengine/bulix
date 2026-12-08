@@ -45,11 +45,10 @@ public final class StyleSource {
     /** 箱の木の組み立ての中か（{@link #beginPass}・{@link #endPass}。{@link #sharing} は最初に解いた要素で作る）。 */
     private boolean inPass;
     /**
-     * 直近の {@link #element} が解いた、前のスタイルの無い要素の {@code @starting-style} の始まりのスタイル（M7-3b）。同じ要素の
-     * {@link #changed} が補間の始まりの旧い値に使って捨てる（解いた直後に同じ節で呼ばれる 1 枠。他の節が来たら捨てる）。
+     * 要素を解いた結果（{@link #resolve}）: 算出スタイルと、前のスタイルの無い要素の {@code @starting-style} の始まりのスタイル
+     * （M7-3b。無ければ null）。始まりのスタイルは呼び手が {@link #changed} へ渡す（M7-6。以前は直近の要素の 1 枠に覚えて暗黙に渡した）。
      */
-    private HtmlNode startingNode;
-    private Style startingStyle;
+    public record Resolved(Style style, Style starting) {}
 
     /** 共有の鍵（{@link #sharing}）。 */
     private record SharedStyleKey(Style parent, MatchedRules matched, boolean hidden, ContainerBox container) {
@@ -101,16 +100,17 @@ public final class StyleSource {
 
     /** 要素の算出スタイル。{@code parent} は親の {@link Style}（根の直下は {@link Style#DEFAULT}）。 */
     public Style element(HtmlNode node, Style parent) {
-        return element(node, parent, null);
+        return resolve(node, parent, null).style();
     }
 
     /**
      * 要素の算出スタイル。{@code before} は前回の算出スタイル（アニメーションの値を含む。初めてなら null）。トランジションと
      * {@code @keyframes} の値（{@link StyleAnimator}。時刻は {@link InteractionState#animationTimeMs} で注入できる）を目標値に重ねる
      * （計画書 §3.4.2-5。旧 {@code RenderPipeline.animationValues} と同じ規則で、opacity・transform・色は描画の側）。動いている節は
-     * 駆動側が毎フレーム {@link #appendAnimating} で台帳へ {@code STYLE} を足す（入口は台帳 1 本）。
+     * 駆動側が毎フレーム {@link #appendAnimating} で台帳へ {@code STYLE} を足す（入口は台帳 1 本）。前のスタイルの無い要素の
+     * {@code @starting-style} の始まりのスタイルも返す（呼び手が {@link #changed} へ渡す）。
      */
-    public Style element(HtmlNode node, Style parent, Style before) {
+    public Resolved resolve(HtmlNode node, Style parent, Style before) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
         boolean isRoot = node.parent() != null && node.parent().parent() == null && "html".equalsIgnoreCase(node.tag);
@@ -132,15 +132,10 @@ public final class StyleSource {
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
         // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
-        startingNode = null;
-        startingStyle = null;
+        Style start = null;
         if (sheet != null && sheet.usesStartingStyle() && !hidden && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
-            Style start = starting(node, matched, p, rootFont, rootLh, container);
-            if (start != null) {
-                startingNode = node;
-                startingStyle = start;
-                before = start;
-            }
+            start = starting(node, matched, p, rootFont, rootLh, container);
+            if (start != null) before = start;
         }
         StyleAnimator anim = animator();
         if (anim != null && sheet != null && !node.isPseudoNode()) {
@@ -157,14 +152,14 @@ public final class StyleSource {
                 key = null;
             }
         }
-        if (shared != null) return shared; // 共有はルート要素でない
+        if (shared != null) return new Resolved(shared, start); // 共有はルート要素でない
         if (isRoot) {
             rootFontSize = cs.fontSizePx();
             rootLineHeight = cs.lineHeightPx();
         }
         Style out = Style.of(cs, p);
         if (key != null) sharing.put(key, out);
-        return out;
+        return new Resolved(out, start);
     }
 
     /**
@@ -191,17 +186,14 @@ public final class StyleSource {
     /**
      * 解き直した節 {@code node}（{@code pseudo} は {@link com.nishiyu.enderframelib.core.css.StyleMotionLog} の疑似要素の種類）のスタイルが
      * {@code before}（初めて・箱を作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の始まりの
-     * 記録へ渡す（M3d-6）。全体を作り直すフレームは、作り直す前の値（{@link #history}）を旧い値にする。
+     * 記録へ渡す（M3d-6）。全体を作り直すフレームは、作り直す前の値（{@link #history}）を旧い値にする。{@code starting} は
+     * {@link #resolve} が返した {@code @starting-style} の始まりのスタイル（無ければ null。疑似要素は null）。
      */
-    public void changed(HtmlNode node, int pseudo, Style before, Style after) {
+    public void changed(HtmlNode node, int pseudo, Style before, Style after, Style starting) {
         if (!(lookup instanceof InteractionState is)) return;
         if (before == null && history != null && pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT) before = history.get(node);
-        if (pseudo == com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT && node == startingNode) {
-            // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
-            if (after != null && (before == null || before.facts.displayNone)) before = startingStyle;
-            startingNode = null;
-            startingStyle = null;
-        }
+        // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
+        if (starting != null && after != null && (before == null || before.facts.displayNone)) before = starting;
         is.motionLog().record(node, pseudo, before, after);
     }
 

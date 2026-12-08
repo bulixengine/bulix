@@ -59,6 +59,14 @@ public class ColorParser {
         return parse(v) != INVALID;
     }
 
+    /**
+     * 値 {@code value} の中の素の {@code currentcolor}（算出値でも語のまま。CSS Color 4 §4.3。M7-6）を要素の色 {@code argb} で
+     * 置き換える。描く側が字句ごとに覚える値（グラデーション）を要素の色で読むときに使う。{@code currentcolor} が無ければ {@code value}。
+     */
+    public static String withCurrentColor(String value, int argb) {
+        return value == null ? null : UnitText.replaceCurrentColor(value, format(argb));
+    }
+
     /** ARGB を CSS の色の文字列にする。不透明なら {@code #rrggbb}、そうでなければ {@code rgba()}。 */
     public static String format(int argb) {
         int a = argb >>> 24;

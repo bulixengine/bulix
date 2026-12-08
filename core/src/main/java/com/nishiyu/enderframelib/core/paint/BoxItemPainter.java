@@ -139,7 +139,7 @@ final class BoxItemPainter {
      * スクロールしない。クリップは掛けない）。色か不透明度が 0 なら何も出さない。
      */
     void drawBackdrop(OpList elements, SceneLayer box, com.nishiyu.enderframelib.core.css.Style bd, boolean ownNode) {
-        int color = bd.visual.backgroundColor;
+        int color = bd.backgroundColor();
         float opacity = com.nishiyu.enderframelib.core.css.Style.num(bd.visual.opacity, 1.0f);
         if ((color >>> 24) == 0 || opacity <= 0f) return;
         long savedOrigin = elements.saveOrigin();
@@ -213,7 +213,7 @@ final class BoxItemPainter {
 
         // 背景色と画像のレイヤーは別物（色はいちばん下）。background ショートハンドは算出の段で
         // ロングハンドに展開済み。キャンバスに背景を譲った要素は色を描かない
-        int bgColor = canvasBackground ? 0x00000000 : st.visual.backgroundColor;
+        int bgColor = canvasBackground ? 0x00000000 : st.backgroundColor();
 
         String id = box.node.key();
 

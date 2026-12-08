@@ -135,9 +135,13 @@ public class ValueModelTest {
 
     @Test
     public void testCurrentColorResolvesToTheElementsColor() {
+        // 算出値は語のまま（CSS Color 4 §4.3。M7-6）で、getComputedStyle と描く側が要素の色で解く
         ComputedStyle s = computeRoot("color: #ff0000; border-top-color: currentcolor; box-shadow: 0 0 2px currentColor");
-        assertEquals("#ff0000", s.get(CssProperty.BORDER_TOP_COLOR));
-        assertEquals("0 0 2px #ff0000", s.get(CssProperty.BOX_SHADOW));
+        assertEquals("currentcolor", s.get(CssProperty.BORDER_TOP_COLOR));
+        assertEquals("0 0 2px currentColor", s.get(CssProperty.BOX_SHADOW));
+        assertEquals("rgb(255, 0, 0)", StyleProperties.getCssom(s.typed(), CssProperty.BORDER_TOP_COLOR));
+        assertEquals("0 0 2px rgb(255, 0, 0)", StyleProperties.getCssom(s.typed(), CssProperty.BOX_SHADOW));
+        assertEquals(0xFF00FF00, s.typed().borderColor(0, 0xFF00FF00), "描く側は呼び手の文字の色");
 
         ComputedStyle child = computeChild(computeRoot("color: blue"), "color: currentcolor");
         assertEquals(0xFF0000FF, ColorParser.parseColor(child.get(CssProperty.COLOR)), "color 自身の currentcolor は inherit");
@@ -321,11 +325,11 @@ public class ValueModelTest {
         ComputedStyle parent = computeRoot("color: blue");
         // 以前は解けない色を不透明な白で描いていた。宣言が無効なら color は親から継承する
         ComputedStyle child = computeChild(parent, "color: blue; color: notacolor; background-color: nope");
-        assertEquals(0xFF0000FF, child.typed().inheritedPaint.hasColor ? child.typed().inheritedPaint.color : 0);
+        assertEquals(0xFF0000FF, child.typed().declaresColor() ? child.typed().inheritedPaint.color : 0);
         assertNull(child.get(CssProperty.BACKGROUND_COLOR));
         // var() が色にならなければ算出時に無効（unset。color は継承、background-color は初期値）
         ComputedStyle viaVar = computeChild(parent, "--c: 12px; color: var(--c); background-color: var(--c)");
-        assertEquals(0xFF0000FF, viaVar.typed().inheritedPaint.hasColor ? viaVar.typed().inheritedPaint.color : 0);
+        assertEquals(0xFF0000FF, viaVar.typed().declaresColor() ? viaVar.typed().inheritedPaint.color : 0);
         assertEquals("transparent", viaVar.get(CssProperty.BACKGROUND_COLOR));
         // outline-color は auto を取り、CSS UI 4 で廃止された invert は捨てる（M7-2a。WPT outline-color-invalid）
         assertEquals("auto", computeChild(parent, "outline-color: auto").get("outline-color"));
@@ -335,7 +339,7 @@ public class ValueModelTest {
     @Test
     public void testTransparentColorIsKeptAsTransparent() {
         ComputedStyle s = computeChild(computeRoot("color: blue"), "color: transparent");
-        assertEquals(0x00000000, s.typed().inheritedPaint.hasColor ? s.typed().inheritedPaint.color : 0xFFFFFFFF);
+        assertEquals(0x00000000, s.typed().declaresColor() ? s.typed().inheritedPaint.color : 0xFFFFFFFF);
     }
 
     // ---- W10: 単位と数式

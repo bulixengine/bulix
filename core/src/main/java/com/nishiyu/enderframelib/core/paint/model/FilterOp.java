@@ -135,7 +135,8 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
             } else {
                 String text = CssSyntax.serialize(a).trim();
                 if (!ColorParser.isColor(text)) return null;
-                color = ColorParser.parseColor(text);
+                // 素の currentcolor は算出値でも語のまま（M7-6）。要素の色で描く
+                color = text.equalsIgnoreCase("currentcolor") ? ctx.currentColor() : ColorParser.parseColor(text);
             }
         }
         if (lengths.size() < 2 || lengths.size() > 3) return null;

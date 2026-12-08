@@ -196,7 +196,7 @@ public final class StyleMotion {
     private static boolean sameChannels(Style a, Style b) {
         VisualStyle x = a.visual, y = b.visual;
         return a.inheritedPaint.color == b.inheritedPaint.color
-                && (x == y || (Float.compare(x.opacity, y.opacity) == 0 && x.backgroundColor == y.backgroundColor
+                && (x == y || (Float.compare(x.opacity, y.opacity) == 0 && a.backgroundColor() == b.backgroundColor()
                 && Objects.equals(x.transform, y.transform) && Objects.equals(x.translate, y.translate)
                 && Objects.equals(x.rotate, y.rotate) && Objects.equals(x.scale, y.scale)))
                 && (a.inherited == b.inherited || !hasTransform(y)
@@ -218,7 +218,7 @@ public final class StyleMotion {
     static MotionCurve.Values valuesOf(Style s, int rootW, int rootH) {
         VisualStyle v = s.visual;
         float opacity = Style.num(v.opacity, 1f);
-        int color = s.inheritedPaint.color, bg = v.backgroundColor;
+        int color = s.inheritedPaint.color, bg = s.backgroundColor();
         if (!hasTransform(v)) return new MotionCurve.Values(opacity, ZERO3, ZERO3, 1f, 1f, 0f, 0f, color, bg);
         float[] o = trs(v, s, 0f, 0f, rootW, rootH), w = trs(v, s, PROBE, 0f, rootW, rootH), h = trs(v, s, 0f, PROBE, rootW, rootH);
         return new MotionCurve.Values(opacity, new float[]{o[0], (w[0] - o[0]) / PROBE, (h[0] - o[0]) / PROBE},

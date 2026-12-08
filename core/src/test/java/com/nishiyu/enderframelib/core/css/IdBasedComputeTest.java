@@ -61,7 +61,7 @@ class IdBasedComputeTest {
                 }
             }
             if (!OPAQUE.contains(key)) value = UnitText.absolutizeUnits(value, metrics);
-            if (!CssProperty.COLOR.equals(key)) value = UnitText.replaceCurrentColor(value, color);
+            if (!CssProperty.COLOR.equals(key)) value = UnitText.resolveCurrentColorInColorFunctions(value, color); // 素の currentcolor は語のまま（M7-6）
             style.put(key, value);
         }
         for (String side : SIDES) refLineWidth(style, "border-" + side + "-style", "border-" + side + "-width");

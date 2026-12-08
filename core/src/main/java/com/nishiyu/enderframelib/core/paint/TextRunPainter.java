@@ -210,7 +210,7 @@ final class TextRunPainter {
                 com.nishiyu.enderframelib.core.css.ComputedStyle fl = runs.runFirstLine(ri);
                 if (fl != null) {
                     InheritedStyle flInh = fl.typed().inherited;
-                    int flColor = fl.typed().inheritedPaint.hasColor ? fl.typed().inheritedPaint.color : color;
+                    int flColor = fl.typed().declaresColor() ? fl.typed().inheritedPaint.color : color;
                     float flFontH = Math.max(1.0f, flInh.fontSize);
                     ItemProps flEvents = textPropsForStyle(fl, partsEvents, flColor);
                     List<BoxDecorations.Shadow> flShadows = textShadowsForStyle(fl, flColor, flEvents);

@@ -1,20 +1,20 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	合格	分母	種類ごとの 合格/分母（reftest・crashtest は走らせた結果、parsing は parsing-passing.txt から、layout は JS なしで判定できるものだけ、script は走らせない）
-1	(計)	9194	21018	crashtest 290/589	layout 202/902	parsing 273/628	reftest 8429/16777	script 0/2122
-2	(計)	776	2747	crashtest 158/319	layout 7/71	parsing 62/160	reftest 549/1622	script 0/575
-1	CSS2	3246	6133	crashtest 15/34	layout 6/16	reftest 3225/6033	script 0/50
+1	(計)	9200	21018	crashtest 290/589	layout 202/902	parsing 273/628	reftest 8435/16777	script 0/2122
+2	(計)	777	2747	crashtest 158/319	layout 7/71	parsing 62/160	reftest 550/1622	script 0/575
+1	CSS2	3248	6133	crashtest 15/34	layout 6/16	reftest 3227/6033	script 0/50
 1	compositing	37	67	crashtest 3/6	parsing 6/8	reftest 28/50	script 0/3
 1	css-align	52	198	layout 4/57	parsing 23/29	reftest 25/49	script 0/63
-1	css-backgrounds	139	490	crashtest 6/10	parsing 13/22	reftest 120/438	script 0/20
+1	css-backgrounds	140	490	crashtest 6/10	parsing 13/22	reftest 121/438	script 0/20
 1	css-borders	114	274	crashtest 5/7	parsing 19/52	reftest 90/174	script 0/41
 1	css-box	21	37	crashtest 0/1	parsing 21/25	reftest 0/2	script 0/9
 1	css-cascade	27	138	crashtest 4/7	parsing 0/5	reftest 23/41	script 0/85
-1	css-color	228	342	crashtest 2/3	parsing 4/27	reftest 222/293	script 0/19
+1	css-color	230	342	crashtest 2/3	parsing 4/27	reftest 224/293	script 0/19
 1	css-conditional	130	370	crashtest 19/64	layout 1/1	reftest 110/160	script 0/145
 1	css-display	79	168	crashtest 1/3	parsing 1/1	reftest 77/140	script 0/24
 1	css-flexbox	796	1315	crashtest 18/29	layout 65/214	parsing 19/27	reftest 694/936	script 0/109
 1	css-fonts	170	457	crashtest 10/12	parsing 10/69	reftest 150/313	script 0/63
 1	css-grid	617	1468	crashtest 27/40	layout 95/496	parsing 15/49	reftest 480/812	script 0/71
-1	css-images	177	384	crashtest 5/8	parsing 4/18	reftest 168/347	script 0/11
+1	css-images	178	384	crashtest 5/8	parsing 4/18	reftest 169/347	script 0/11
 1	css-inline	83	253	crashtest 3/9	layout 0/8	parsing 3/10	reftest 77/215	script 0/11
 1	css-lists	59	166	crashtest 8/17	parsing 9/19	reftest 42/118	script 0/12
 1	css-masking	141	505	crashtest 4/6	parsing 9/27	reftest 128/448	script 0/24
@@ -40,5 +40,5 @@
 2	css-scroll-snap	3	156	crashtest 2/3	parsing 0/26	reftest 1/23	script 0/104
 2	css-scrollbars	23	57	crashtest 0/1	reftest 23/31	script 0/25
 2	css-shapes	15	357	crashtest 4/6	parsing 0/10	reftest 11/221	script 0/120
-2	css-text-decor	101	283	crashtest 6/9	parsing 1/27	reftest 94/234	script 0/13
+2	css-text-decor	102	283	crashtest 6/9	parsing 1/27	reftest 95/234	script 0/13
 2	css-will-change	33	53	crashtest 1/1	parsing 2/3	reftest 30/47	script 0/2

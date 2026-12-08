@@ -141,7 +141,7 @@ final class PropertySpecs {
         }
         paintShorthand("border-radius", "ShorthandExpanders::borderRadius", "border-top-left-radius", "border-top-right-radius",
                 "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>").syntax("<border-radius-value>");
-        paint("outline-color", "currentcolor", COLOR).animatable().syntax("auto | <color>");
+        paint("outline-color", "currentcolor", COLOR).animatable().colorKeyword("auto").syntax("auto | <color>");
         paintKeyword("outline-style", "BorderStyle", "NONE")
                 .syntax("auto | none | dotted | dashed | solid | double | groove | ridge | inset | outset");
         paint("outline-width", "medium", LENGTH).animatable().syntax("<line-width>");

@@ -154,6 +154,8 @@ css/CSS2/borders/border-bottom-width-089.xht
 css/CSS2/borders/border-bottom-width-090.xht
 css/CSS2/borders/border-bottom-width-091.xht
 css/CSS2/borders/border-color-010.xht
+css/CSS2/borders/border-color-011.xht
+css/CSS2/borders/border-color-012.xht
 css/CSS2/borders/border-left-003.xht
 css/CSS2/borders/border-left-005.xht
 css/CSS2/borders/border-left-008.xht
@@ -3464,6 +3466,7 @@ css/css-backgrounds/box-shadow-005.html
 css/css-backgrounds/box-shadow-body.html
 css/css-backgrounds/box-shadow-border-radius-001.html
 css/css-backgrounds/box-shadow-calc.html
+css/css-backgrounds/box-shadow-currentcolor.html
 css/css-backgrounds/box-shadow-multiple-001.html
 css/css-backgrounds/box-shadow-outset-without-border-radius-001.html
 css/css-backgrounds/box-shadow-overlapping-002.html
@@ -3631,6 +3634,7 @@ css/css-color/contrast-color-style-query.html
 css/css-color/crashtests/firefox-bug-2072488.html
 css/css-color/crashtests/light-dark-animation-crash.html
 css/css-color/currentcolor-001.html
+css/css-color/currentcolor-002.html
 css/css-color/currentcolor-visited-fallback.html
 css/css-color/display-p3-001.html
 css/css-color/display-p3-002.html
@@ -3818,6 +3822,7 @@ css/css-color/t425-hsla-values-b.xht
 css/css-color/t43-svg-keywords-a.xht
 css/css-color/t44-currentcolor-background-b.xht
 css/css-color/t44-currentcolor-border-b.xht
+css/css-color/t44-currentcolor-inherited-c.xht
 css/css-color/tagged-images-002.html
 css/css-color/xyz-001.html
 css/css-color/xyz-002.html
@@ -5778,6 +5783,7 @@ css/css-grid/subgrid/writing-directions-003.html
 css/css-grid/table-grid-item-dynamic-001.html
 css/css-grid/table-grid-item-dynamic-003.html
 css/css-grid/table-grid-item-dynamic-004.html
+css/css-images/color-stop-currentcolor.html
 css/css-images/conic-gradient-angle-negative.html
 css/css-images/conic-gradient-angle.html
 css/css-images/conic-gradient-center.html
@@ -7262,6 +7268,7 @@ css/css-text-decor/text-shadow/basic.html
 css/css-text-decor/text-shadow/blur.html
 css/css-text-decor/text-shadow/color-inherit.html
 css/css-text-decor/text-shadow/color-parserorder.html
+css/css-text-decor/text-shadow/currentcolor.html
 css/css-text-decor/text-shadow/lineoverflow.html
 css/css-text-decor/text-shadow/multiple-noblur.html
 css/css-text-decor/text-shadow/overflow-not-scrollable-1.html

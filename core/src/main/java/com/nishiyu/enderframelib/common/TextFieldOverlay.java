@@ -93,7 +93,7 @@ public final class TextFieldOverlay {
         float rh = Math.max(0f, loc.h() - loc.bT() - loc.bB());
         Style css = loc.style() != null ? loc.style().typed() : null;
         int color = css != null ? css.inheritedPaint.color : 0xFF000000;
-        int bgColor = css != null ? css.visual.backgroundColor : 0;
+        int bgColor = css != null ? css.backgroundColor() : 0;
         float lineH = multiline ? lineHeight(loc, style) : rh;
         buildRect(out, key, style, rx, ry, rw, rh, lineH, color, bgColor, face, text, multiline, st);
     }

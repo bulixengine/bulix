@@ -153,13 +153,15 @@ public final class StyleAnimator {
                 entry.transitions.remove(property);
                 return;
             }
-            // 動いている最中に目標が変わったときは、いまの値から始める（途中の値を飛び越えない）
-            String start = running != null ? running.valueAt(property, now) : before;
-            if (Objects.equals(start, after) || ValueInterpolator.interpolate(property, start, after, 0.5) == null) {
+            // 動いている最中に目標が変わったときは、いまの値から始める（途中の値を飛び越えない）。算出値の currentcolor は語のままなので、
+            // 補間の端はそれぞれの要素の色で解く（M7-6。以前は宣言の無い枠線の色からの遷移が補間されず終点へ飛んでいた）
+            String start = running != null ? running.valueAt(property, now) : withCurrentColor(before, from);
+            String end = withCurrentColor(after, to);
+            if (Objects.equals(start, end) || ValueInterpolator.interpolate(property, start, end, 0.5) == null) {
                 entry.transitions.remove(property);
                 return;
             }
-            entry.transitions.put(property, new Transition(start, after, now, spec.durationMs(), spec.delayMs(), spec.easing()));
+            entry.transitions.put(property, new Transition(start, end, now, spec.durationMs(), spec.delayMs(), spec.easing()));
         });
         // 目標を持たなくなったプロパティのトランジションは捨てる
         if (!entry.transitions.isEmpty()) {
@@ -251,6 +253,10 @@ public final class StyleAnimator {
         String base = target != null ? valueOf(target, property) : PropertyRegistry.initialValue(property);
         String from = previous != null ? previous.value() : base;
         String to = next != null ? next.value() : base;
+        if (target != null) { // キーフレームと要素の値の currentcolor は要素の色で補間する（M7-6）
+            from = withCurrentColor(from, target);
+            to = withCurrentColor(to, target);
+        }
         float fromPct = previous != null ? previous.pct() : 0f;
         float toPct = next != null ? next.pct() : 100f;
         if (from == null || to == null) return null;
@@ -347,6 +353,12 @@ public final class StyleAnimator {
     private static String valueOf(ComputedStyle style, String property) {
         String value = style.get(property);
         return value != null ? value : PropertyRegistry.initialValue(property);
+    }
+
+    /** 値 {@code value} の素の {@code currentcolor} を要素 {@code style} の色で解いた字句（補間の端。{@code color} 自身は除く）。 */
+    private static String withCurrentColor(String value, ComputedStyle style) {
+        if (value == null || !UnitText.containsIgnoreCase(value, "currentcolor")) return value;
+        return UnitText.replaceCurrentColor(value, StyleProperties.currentColorText(style.typed()));
     }
 
     private static boolean hasValue(String value) {

@@ -109,7 +109,7 @@ public final class LayerCost {
         float c = 0f;
         if (l.style != null) {
             VisualStyle v = l.style.typed().visual;
-            c += area * background(v.backgroundImage, v.backgroundColor);
+            c += area * background(v.backgroundImage, l.style.typed().backgroundColor());
             if (!SceneLayerProps.isNone(v.boxShadow)) { // 影はぼかしの余白（包含矩形）の全部に描く
                 float ink = Math.max(0f, l.boundsMaxX - l.boundsMinX) * Math.max(0f, l.boundsMaxY - l.boundsMinY);
                 c += Math.max(area, l.children.size == 0 ? ink : area * 2f) * SHADOW;

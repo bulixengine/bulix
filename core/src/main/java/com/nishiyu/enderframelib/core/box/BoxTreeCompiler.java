@@ -370,6 +370,7 @@ public final class BoxTreeCompiler {
         // 文字の節のスタイルは親だけで決まる（Style.forTextChild）ので、文字の節への STYLE は解き直しの理由にしない
         boolean resolve = prev == null || restyle || ((selfKinds & SELF_STYLE) != 0 && n.nodeType != NodeType.TEXT);
         Style style;
+        Style starting = null; // @starting-style の始まりのスタイル（StyleSource#resolve が返す。M7-6）
         boolean matched = false, reinherited = false; // 要素に掛かる規則を引き直したか・継承し直しただけか
         if (n.nodeType == NodeType.TEXT) {
             style = resolve ? styles.text(parentStyle, prev != null ? prev.computed : null) : prev.computed;
@@ -382,7 +383,13 @@ public final class BoxTreeCompiler {
             else if (resolve) stats.restyled++;
             matched = resolve && re == null;
             reinherited = re != null;
-            style = re != null ? re : resolve ? styles.element(n, parentStyle, prev != null ? prev.computed : null) : prev.computed;
+            if (re != null || !resolve) {
+                style = re != null ? re : prev.computed;
+            } else {
+                StyleSource.Resolved r = styles.resolve(n, parentStyle, prev != null ? prev.computed : null);
+                style = r.style();
+                starting = r.starting();
+            }
         } else {
             style = Style.DEFAULT;
             if (resolve) stats.restyled++;
@@ -392,7 +399,7 @@ public final class BoxTreeCompiler {
         // 補間の始まりはここで決める（M3d-6）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
             styles.changed(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT,
-                    prev != null && prev.kind != BoxKind.NONE ? prev.computed : null, kind != BoxKind.NONE ? style : null);
+                    prev != null && prev.kind != BoxKind.NONE ? prev.computed : null, kind != BoxKind.NONE ? style : null, starting);
         }
         // 閉じた details の summary 以外の子は箱を作らない（HTML §15.5.? 。旧 RenderTreeBuilder と同じ。open の付け外しは details の
         // 解き直しとして届き、下の kidsRestyle で子を解き直す）
@@ -539,7 +546,7 @@ public final class BoxTreeCompiler {
         BoxNode b = PseudoBoxes.build(which, owner, style, prev, styles, counters, counterStyles, viewportMoved, item);
         int kind = which == BoxNode.Pseudo.AFTER ? com.nishiyu.enderframelib.core.css.StyleMotionLog.AFTER
                 : com.nishiyu.enderframelib.core.css.StyleMotionLog.BEFORE;
-        if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null); // 疑似要素の補間の始まり（M3d-6）
+        if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null, null); // 疑似要素の補間の始まり（M3d-6）
         if (b != null) b = b.withMotionStacking(stackingMotion.has(owner, kind)); // 走っている補間の重ねの文脈（M3g-7）
         if (b != null && b != prev) stats.rebuiltBoxes++;
         return b;

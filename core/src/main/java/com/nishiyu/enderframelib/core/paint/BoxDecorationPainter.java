@@ -275,7 +275,7 @@ public final class BoxDecorationPainter {
         com.nishiyu.enderframelib.core.css.ComputedStyle fl = box.firstLine != null ? box.firstLine
                 : (box.verticalWrapper() ? bounds.parentFirstLine() : null);
         if (fl == null) return;
-        int bg = fl.typed().visual.backgroundColor;
+        int bg = fl.typed().backgroundColor();
         if ((bg >>> 24) == 0) return;
         int part = fragIds.getAndIncrement();
         long key = PaintSupport.partKey(box, PaintParts.firstLineBackground(part));
@@ -482,7 +482,7 @@ public final class BoxDecorationPainter {
         for (int i = layers.size() - 1; i >= 0; i--) {
             BoxDecorations.BackgroundLayer layer = layers.get(i);
             String url = layer.url();
-            Gradients.Gradient gradient = layer.isGradient() ? Gradients.parse(layer.image()) : null;
+            Gradients.Gradient gradient = layer.isGradient() ? Gradients.parse(com.nishiyu.enderframelib.core.css.ColorParser.withCurrentColor(layer.image(), currentColor(box))) : null;
             if (url == null && gradient == null) continue;
 
             int[] intrinsic = PaintServices.intrinsicSize(url);

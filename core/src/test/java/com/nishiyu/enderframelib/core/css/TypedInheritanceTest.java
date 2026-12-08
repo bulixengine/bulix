@@ -137,7 +137,10 @@ class TypedInheritanceTest {
     void currentColorAndLineHeightUnitsReadTheParentWhenUndeclared() {
         ComputedStyle parent = resolve("section", "section { color: #ff0000; line-height: 2; }", null);
         ComputedStyle child = resolve("p", "p { box-shadow: 1px 1px currentcolor; font-size: 20px; padding-top: 1lh; }", parent);
-        assertTrue(child.get("box-shadow").toLowerCase().contains("#ff0000"), child.get("box-shadow"));
+        // 算出値の currentcolor は語のまま（CSS Color 4 §4.3。M7-6）。解いた値は継承した要素の色
+        assertEquals("1px 1px currentcolor", child.get("box-shadow"));
+        assertTrue(StyleProperties.getCssom(child.typed(), "box-shadow").contains("rgb(255, 0, 0)"),
+                StyleProperties.getCssom(child.typed(), "box-shadow"));
         assertEquals("40px", child.get("padding-top"), "lh は継承した line-height（数値 2）× 自分の font-size");
     }
 

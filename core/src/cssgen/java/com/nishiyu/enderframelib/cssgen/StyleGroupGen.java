@@ -21,7 +21,12 @@ final class StyleGroupGen {
 
     private enum Kind { LENGTH, NUMBER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
-    private record Field(String prop, String name, Kind kind, String enumType, String index, boolean paintOnly, boolean inherited) {}
+    /**
+     * 群の値 1 つ。{@code initialCurrentColor} は初期値が {@code currentcolor} の色、{@code colorKeyword} は色が取るほかの語
+     * （{@link PropertySpec#colorKeyword}）。
+     */
+    private record Field(String prop, String name, Kind kind, String enumType, String index, boolean paintOnly, boolean inherited,
+                         boolean initialCurrentColor, String colorKeyword) {}
 
     private static final Set<String> RESERVED = Set.of("float", "default", "static", "final", "int", "long", "short", "double",
             "char", "byte", "boolean", "class", "new", "return", "switch", "case", "import", "package", "this", "super", "void",
@@ -60,8 +65,9 @@ final class StyleGroupGen {
             };
         };
         String et = p.engineEnum != null ? MODEL + p.engineEnum : p.valueType != null ? MODEL + p.valueType : null;
+        if (p.colorKeyword != null && k != Kind.COLOR) throw new IllegalStateException(p.name + ": 色の語は色の値だけが持つ");
         return new Field(p.name, k == Kind.LINE_HEIGHT ? "lineHeightValue" : camel(p.name), k, et, RegistryGen.constant(p.name),
-                p.paintOnly(), p.inherited);
+                p.paintOnly(), p.inherited, k == Kind.COLOR && "currentcolor".equalsIgnoreCase(p.initial), p.colorKeyword);
     }
 
     /** 群 → その群の値（宣言の順）。 */
@@ -120,6 +126,15 @@ final class StyleGroupGen {
             s.append("            case ").append(1 << g.ordinal()).append(" -> s.").append(g.styleField).append(".cssText(id);\n");
         }
         s.append("            default -> s.custom != null ? s.custom.get(name) : null;\n        };\n    }\n\n");
+        s.append("    /** 色の値 {@code id} の CSSOM の形（色でない添字は null。M7-6）。 */\n");
+        s.append("    static String cssomColor(Style s, int id) {\n        return switch (id) {\n");
+        for (var e : groups.entrySet()) {
+            for (Field f : colorFields(e.getValue())) {
+                s.append("            case CssPropertyIndex.").append(f.index).append(" -> s.").append(e.getKey().styleField)
+                 .append(".cssomColor(s, ").append(e.getKey().cls).append(".CS_").append(f.name).append(");\n");
+            }
+        }
+        s.append("            default -> null;\n        };\n    }\n\n");
         s.append("""
                     public static java.util.Map<String, String> toMap(Style s) {
                         java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
@@ -159,22 +174,34 @@ final class StyleGroupGen {
                         return argb == 0 ? "transparent" : "rgba(" + r + "," + g + "," + b + "," + CssNumbers.trimmed4(a / 255.0) + ")";
                     }
 
-                    /** CSSOM {@code getComputedStyle} 形式（色は {@code rgb(...)} / {@code rgba(...)}）。 */
+                    /**
+                     * CSSOM {@code getComputedStyle} 形式（色は {@code rgb(...)} / {@code rgba(...)}）。算出値の {@code currentcolor} は
+                     * 解いた値（要素の {@code color}。CSSOM §9 の解決値）で書く（M7-6）。
+                     */
                     public static String getCssom(Style s, String name) {
                         if (s == null || name == null) return null;
-                        return switch (name) {
-                            case "color" -> s.inheritedPaint.hasColor ? rgbCol(s.inheritedPaint.color, s.inheritedPaint.colorSpaces, InheritedPaintStyle.CS_color) : null;
-                            case "background-color" -> s.visual.hasBackgroundColor ? rgbCol(s.visual.backgroundColor, s.visual.colorSpaces, VisualStyle.CS_backgroundColor) : null;
-                            case "border-top-color" -> (s.visual.currentColorMask & 1) != 0 ? null : rgbCol(s.visual.borderTopColor, s.visual.colorSpaces, VisualStyle.CS_borderTopColor);
-                            case "border-right-color" -> (s.visual.currentColorMask & 2) != 0 ? null : rgbCol(s.visual.borderRightColor, s.visual.colorSpaces, VisualStyle.CS_borderRightColor);
-                            case "border-bottom-color" -> (s.visual.currentColorMask & 4) != 0 ? null : rgbCol(s.visual.borderBottomColor, s.visual.colorSpaces, VisualStyle.CS_borderBottomColor);
-                            case "border-left-color" -> (s.visual.currentColorMask & 8) != 0 ? null : rgbCol(s.visual.borderLeftColor, s.visual.colorSpaces, VisualStyle.CS_borderLeftColor);
-                            case "outline-color" -> (s.visual.currentColorMask & 32) != 0 ? "auto" : ((s.visual.currentColorMask & 16) != 0 ? null : rgbCol(s.visual.outlineColor, s.visual.colorSpaces, VisualStyle.CS_outlineColor));
-                            case "column-rule-color" -> s.visual.columnRuleColorCurrent ? null : rgbCol(s.visual.columnRuleColor, s.visual.colorSpaces, VisualStyle.CS_columnRuleColor);
-                            // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
-                            // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
-                            default -> name.startsWith("--") || PropertyRegistry.get(name) != null ? get(s, name) : null;
-                        };
+                        int id = ComputedStyle.idOf(name);
+                        String color = cssomColor(s, id);
+                        if (color != null) return color;
+                        // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
+                        // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
+                        if (!name.startsWith("--") && PropertyRegistry.get(name) == null) return null;
+                        String v = get(s, name);
+                        return v != null && !name.startsWith("--") ? UnitText.replaceCurrentColor(v, currentColorText(s)) : v;
+                    }
+
+                    /** 要素の {@code color} の解いた値（{@code currentcolor} を書き換える字句）。 */
+                    static String currentColorText(Style s) {
+                        return rgbCol(s.inheritedPaint.color, s.inheritedPaint.colorSpaces, InheritedPaintStyle.CS_color);
+                    }
+
+                    /**
+                     * 群の色の値 {@code at}（{@code CS_*}）の CSSOM の形: 色の語はそのまま、{@code currentcolor} は要素の色、ほかは
+                     * 色の値（{@code rgb()} で書けない値は色空間のまま）。
+                     */
+                    static String cssomColor(Style s, String keyword, boolean current, int argb, CssColor[] spaces, int at) {
+                        if (keyword != null) return keyword;
+                        return current ? currentColorText(s) : rgbCol(argb, spaces, at);
                     }
 
                     private static String rgbCol(int argb, CssColor[] spaces, int at) {
@@ -230,7 +257,7 @@ final class StyleGroupGen {
     private static String inheritRead(Field f) {
         if (f.kind == Kind.FONT_SIZE) return read(f);
         String copy = f.kind == Kind.LENGTH ? "CssLength.copy(p." + f.name + ", p.exprs, ex)" : "p." + f.name;
-        return "p == null || StyleReader.isDeclared(cs, ID_" + f.name + ") ? " + read(f) + " : " + copy;
+        return "p == null || StyleReader.isDeclared(cs, " + id(f) + ") ? " + read(f) + " : " + copy;
     }
 
     /** 継承する群の、ビューポート基準の単位を使い得る値（文字列のまま持つ値と長さ）の判定の項。 */
@@ -242,24 +269,27 @@ final class StyleGroupGen {
         };
     }
 
-    /** 群の中から値を CSS の文字列にする式（{@code g} は群の参照）。 */
+    /** 値 {@code f} の添字（{@code CssPropertyIndex} のコンパイル時の定数。{@code switch} の枝にも使う）。 */
+    private static String id(Field f) {
+        return "CssPropertyIndex." + f.index;
+    }
+
+    /** 色 {@code f} の {@code colorSpaces} の中の位置のビット（{@code (1 << CS_*)}）。 */
+    private static String colorBit(Field f) {
+        return "(1 << CS_" + f.name + ")";
+    }
+
+    /**
+     * 群の中から値を CSS の文字列にする式（{@code g} は群の参照）。色は宣言が無い（継承する群は祖先にも無い）なら null、色の語・
+     * {@code currentcolor} は語のまま（算出値。CSS Color 4 §4.3）、ほかは色の値（M7-6。名前ごとの特例を宣言の表の属性へ移した）。
+     */
     private static String formatExpr(String g, Field f) {
-        switch (f.prop) {
-            case "color": return g + ".hasColor ? StyleProperties.col(" + g + ".color) : null";
-            case "background-color": return g + ".hasBackgroundColor ? StyleProperties.col(" + g + ".backgroundColor) : null";
-            case "border-top-color": return colorMaskText(g, 1, f.name);
-            case "border-right-color": return colorMaskText(g, 2, f.name);
-            case "border-bottom-color": return colorMaskText(g, 4, f.name);
-            case "border-left-color": return colorMaskText(g, 8, f.name);
-            case "outline-color": return "(" + g + ".currentColorMask & 32) != 0 ? \"auto\" : ((" + g
-                    + ".currentColorMask & 16) != 0 ? null : StyleProperties.col(" + g + ".outlineColor))";
-            case "column-rule-color": return g + ".columnRuleColorCurrent ? null : StyleProperties.col(" + g + ".columnRuleColor)";
-            default: break;
-        }
         return switch (f.kind) {
             case LENGTH -> "CssLength.toCssString(" + g + "." + f.name + ", " + g + ".exprs)";
             case NUMBER -> "StyleProperties.num(" + g + "." + f.name + ")";
-            case COLOR -> "StyleProperties.col(" + g + "." + f.name + ")";
+            case COLOR -> "(" + g + ".declaredColors & " + colorBit(f) + ") == 0 ? null"
+                    + (f.colorKeyword != null ? " : (" + g + ".keywordColors & " + colorBit(f) + ") != 0 ? \"" + f.colorKeyword + "\"" : "")
+                    + " : (" + g + ".currentColors & " + colorBit(f) + ") != 0 ? \"currentcolor\" : StyleProperties.col(" + g + "." + f.name + ")";
             case ENUM -> safeAlignment(f)
                     ? "(" + g + "." + f.name + "Safe ? \"safe \" : \"\") + " + g + "." + f.name + ".cssName()"
                     : g + "." + f.name + " != null ? " + g + "." + f.name + ".cssName() : null";
@@ -270,10 +300,6 @@ final class StyleGroupGen {
                     + g + ".fontWeight)";
             case LINE_HEIGHT -> "StyleProperties.lh(" + g + ".lineHeightKind, " + g + ".lineHeightValue)";
         };
-    }
-
-    private static String colorMaskText(String g, int bit, String field) {
-        return "(" + g + ".currentColorMask & " + bit + ") != 0 ? null : StyleProperties.col(" + g + "." + field + ")";
     }
 
     /** {@code safe} 修飾を持てる揃え（{@code justify-content}・{@code align-content}）。 */
@@ -293,7 +319,7 @@ final class StyleGroupGen {
     }
 
     private static String read(Field f) {
-        String id = "ID_" + f.name;
+        String id = id(f);
         return switch (f.kind) {
             case LENGTH -> "StyleReader.length(cs, " + id + ", ex)";
             case NUMBER -> "StyleReader.number(cs, " + id + ")";
@@ -325,20 +351,16 @@ final class StyleGroupGen {
         };
     }
 
+    /**
+     * 値 {@code f} が {@code a} と {@code b} で違うかの式。{@link #renderEquals} が比べる欄を全て比べる（色は ARGB・宣言と語の印・色空間の
+     * 値。M7-6 で色空間の値だけの違いを拾うようにした。以前は {@code equals} が違うのに差分が何も知らせなかった）。
+     */
     private static String diffCond(String a, String b, Field f) {
-        switch (f.prop) {
-            case "color": return a + ".hasColor != " + b + ".hasColor || (" + a + ".hasColor && " + a + ".color != " + b + ".color)";
-            case "background-color": return a + ".hasBackgroundColor != " + b + ".hasBackgroundColor || (" + a
-                    + ".hasBackgroundColor && " + a + ".backgroundColor != " + b + ".backgroundColor)";
-            case "border-top-color": return colorMaskDiff(a, b, 1, f.name);
-            case "border-right-color": return colorMaskDiff(a, b, 2, f.name);
-            case "border-bottom-color": return colorMaskDiff(a, b, 4, f.name);
-            case "border-left-color": return colorMaskDiff(a, b, 8, f.name);
-            case "outline-color": return "((" + a + ".currentColorMask & 48) != (" + b + ".currentColorMask & 48)) || (("
-                    + a + ".currentColorMask & 16) == 0 && " + a + "." + f.name + " != " + b + "." + f.name + ")";
-            case "column-rule-color": return a + ".columnRuleColorCurrent != " + b + ".columnRuleColorCurrent || (!" + a
-                    + ".columnRuleColorCurrent && " + a + ".columnRuleColor != " + b + ".columnRuleColor)";
-            default: break;
+        if (f.kind == Kind.COLOR) {
+            return "((" + a + ".declaredColors ^ " + b + ".declaredColors | " + a + ".currentColors ^ " + b + ".currentColors | " + a
+                    + ".keywordColors ^ " + b + ".keywordColors) & " + colorBit(f) + ") != 0 || " + a + "." + f.name + " != " + b + "." + f.name
+                    + " || !java.util.Objects.equals(StyleReader.colorSpaceAt(" + a + ".colorSpaces, CS_" + f.name
+                    + "), StyleReader.colorSpaceAt(" + b + ".colorSpaces, CS_" + f.name + "))";
         }
         return switch (f.kind) {
             case LENGTH -> "!CssLength.same(" + a + "." + f.name + ", " + a + ".exprs, " + b + "." + f.name + ", " + b + ".exprs)";
@@ -354,11 +376,6 @@ final class StyleGroupGen {
         };
     }
 
-    private static String colorMaskDiff(String a, String b, int bit, String field) {
-        return "((" + a + ".currentColorMask & " + bit + ") != (" + b + ".currentColorMask & " + bit + ")) || (("
-                + a + ".currentColorMask & " + bit + ") == 0 && " + a + "." + field + " != " + b + "." + field + ")";
-    }
-
     private static String render(Group group, List<Field> fields) {
         String cls = group.cls;
         boolean inherited = group == Group.INHERITED;
@@ -372,8 +389,8 @@ final class StyleGroupGen {
                 : "継承されないプロパティの型付き不変構造体。"));
         s.append("\n * 値は構築時に 1 回だけ解いた型付きのフィールドで、文字列を読み直さない。{@link #equals} は全フィールドの値等価。\n */\n");
         s.append("public final class ").append(cls).append(" {\n");
-        for (Field f : fields) s.append("    static final int ID_").append(f.name).append(" = CssPropertyIndex.").append(f.index).append(";\n");
         List<Field> colors = colorFields(fields);
+        if (colors.size() > 32) throw new IllegalStateException(cls + " の色が " + colors.size() + " 個（印は int の 32 ビットまで）");
         for (int i = 0; i < colors.size(); i++) {
             s.append("    /** {@link #colorSpaces} の中の {@code ").append(colors.get(i).prop).append("} の位置。 */\n");
             s.append("    static final int CS_").append(colors.get(i).name).append(" = ").append(i).append(";\n");
@@ -389,13 +406,19 @@ final class StyleGroupGen {
                 s.append("    /** {@code ").append(f.prop).append("} に {@code safe} 修飾があるか。 */\n    public final boolean ")
                  .append(f.name).append("Safe;\n");
             }
-            s.append("    /** {@code ").append(f.prop).append("}。 */\n");
-            s.append("    public final ").append(type(f)).append(' ').append(f.name).append(";\n");
+            s.append("    public final ").append(type(f)).append(' ').append(f.name).append("; // ").append(f.prop).append('\n');
         }
         if (!colors.isEmpty()) {
             s.append("    /**\n     * 色の算出値のうち {@code rgb()} で書けないもの（{@code color()}・{@code lab()} など。{@code CS_*} の位置。M7-2b）。どれも\n");
             s.append("     * 以前の書き方の sRGB なら null（ほとんどの群）。描画は ARGB のフィールドだけを読む。\n     */\n");
             s.append("    final CssColor[] colorSpaces;\n");
+            s.append("    /** 色の宣言がある（継承する群は祖先の宣言を含む）印（{@code CS_*} のビット。M7-6）。 */\n");
+            s.append("    final int declaredColors;\n");
+            s.append("    /**\n     * 色の算出値が {@code currentcolor}（宣言の無い初期値を含む）か色の語（{@code outline-color: auto}）で、描くときに要素の色を\n");
+            s.append("     * 使う印（{@code CS_*} のビット）。色のフィールドは 0（CSS Color 4 §4.3。継承しても子の色で解く。M7-6）。\n     */\n");
+            s.append("    final int currentColors;\n");
+            s.append("    /** 色の算出値が色の語（{@code PropertySpecs} の {@code colorKeyword}）の印（{@code CS_*} のビット）。 */\n");
+            s.append("    final int keywordColors;\n");
         }
         if (inherited) {
             s.append("    /** 文書のルートのフォントサイズ（px）。{@code rem} の基準で、ルートから子孫へ受け継がれる。 */\n");
@@ -403,23 +426,12 @@ final class StyleGroupGen {
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
             s.append("    public final com.nishiyu.enderframelib.core.text.model.FontStyle fontStyleSpec;\n");
         }
-        if (inheritedPaint) {
-            s.append("    /** {@code color} が明示宣言（または継承）されているか（{@code ::placeholder}/{@code ::first-line} 用）。 */\n");
-            s.append("    public final boolean hasColor;\n");
-        }
         if (inheritable) {
             s.append("    /** 値のどれかがビューポート基準の単位・式を使うか（継承した子の {@code usesViewportUnits} の入力。構築時に 1 回だけ決める）。 */\n");
             s.append("    public final boolean usesViewport;\n");
         }
-        if (visual) {
-            s.append("    /** {@code border-*-color}(bit 0..3) と {@code outline-color}(bit 4) が {@code currentcolor}/{@code auto}/未宣言か（bit 5 は {@code outline-color: auto}）。 */\n");
-            s.append("    public final byte currentColorMask;\n");
-            s.append("    /** {@code background-color} が明示宣言されたか（canvas 背景判定用）。 */\n");
-            s.append("    public final boolean hasBackgroundColor;\n");
-            s.append("    /** {@code column-rule-color} が {@code currentcolor}/未宣言か。 */\n");
-            s.append("    public final boolean columnRuleColorCurrent;\n");
-        }
         renderConstructor(s, group, fields, hasLength);
+        if (!colors.isEmpty()) renderColorAccess(s, colors);
         s.append("    /** 宣言入力から、この群の値を取り出す。 */\n");
         s.append("    public static ").append(cls).append(" of(StyleReader.Source cs) {\n        return new ").append(cls)
          .append(inheritable ? "(cs, null);\n    }\n\n" : "(cs);\n    }\n\n");
@@ -442,15 +454,15 @@ final class StyleGroupGen {
         if (hasLength) s.append("        CssExprs.Builder ex = new CssExprs.Builder();\n");
         for (Field f : fields) {
             if (f.kind == Kind.LINE_HEIGHT) {
-                s.append("        long lh = ").append(inheritable ? "p == null || StyleReader.isDeclared(cs, ID_" + f.name + ") ? " : "")
-                 .append("StyleReader.lineHeightBits(cs, ID_").append(f.name).append(")")
+                s.append("        long lh = ").append(inheritable ? "p == null || StyleReader.isDeclared(cs, " + id(f) + ") ? " : "")
+                 .append("StyleReader.lineHeightBits(cs, ").append(id(f)).append(")")
                  .append(inheritable ? " : StyleReader.lineHeightBits(p.lineHeightKind, p.lineHeightValue)" : "").append(";\n");
                 s.append("        this.lineHeightKind = (byte) (lh >>> 32);\n");
                 s.append("        this.lineHeightValue = Float.intBitsToFloat((int) lh);\n");
                 continue;
             }
             if (safeAlignment(f)) {
-                s.append("        this.").append(f.name).append("Safe = StyleReader.isSafeKeyword(cs, ID_").append(f.name).append(");\n");
+                s.append("        this.").append(f.name).append("Safe = StyleReader.isSafeKeyword(cs, ").append(id(f)).append(");\n");
             }
             s.append("        this.").append(f.name).append(" = ").append(inheritable ? inheritRead(f) : read(f)).append(";\n");
         }
@@ -458,30 +470,14 @@ final class StyleGroupGen {
         if (!colors.isEmpty()) {
             s.append("        CssColor[] sp = null;\n");
             for (Field c : colors) {
-                s.append("        sp = StyleReader.colorSpace(sp, ").append(colors.size()).append(", CS_").append(c.name).append(", cs, ID_").append(c.name)
+                s.append("        sp = StyleReader.colorSpace(sp, ").append(colors.size()).append(", CS_").append(c.name).append(", cs, ").append(id(c))
                  .append(inheritable ? ", p == null || p.colorSpaces == null ? null : p.colorSpaces[CS_" + c.name + "]);\n" : ", null);\n");
             }
             s.append("        this.colorSpaces = sp;\n");
+            renderColorMarks(s, colors, inheritable);
         }
         if (group == Group.INHERITED) {
             s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
-        }
-        if (group == Group.INHERITED_PAINT) {
-            s.append("        this.hasColor = StyleReader.isDeclared(cs, ID_color) || (p != null && p.hasColor);\n");
-        }
-        if (group == Group.VISUAL) {
-            s.append("""
-                            int cc = 0;
-                            if (StyleReader.isCurrentColor(cs, ID_borderTopColor, false)) cc |= 1;
-                            if (StyleReader.isCurrentColor(cs, ID_borderRightColor, false)) cc |= 2;
-                            if (StyleReader.isCurrentColor(cs, ID_borderBottomColor, false)) cc |= 4;
-                            if (StyleReader.isCurrentColor(cs, ID_borderLeftColor, false)) cc |= 8;
-                            if (StyleReader.isCurrentColor(cs, ID_outlineColor, true)) cc |= 16;
-                            if (StyleReader.isKeyword(cs, ID_outlineColor, "auto")) cc |= 32;
-                            this.currentColorMask = (byte) cc;
-                            this.hasBackgroundColor = StyleReader.isDeclared(cs, ID_backgroundColor);
-                            this.columnRuleColorCurrent = StyleReader.isCurrentColor(cs, ID_columnRuleColor, false);
-                    """);
         }
         if (hasLength) s.append("        this.exprs = ex.build();\n");
         if (inheritable) {
@@ -507,7 +503,7 @@ final class StyleGroupGen {
         s.append("    /** この群の値 {@code id}（{@code CssPropertyIndex}）の CSS の文字列表現。この群に無い添字は null。 */\n");
         s.append("    String cssText(int id) {\n        return switch (id) {\n");
         for (Field f : fields) {
-            s.append("            case ID_").append(f.name).append(" -> ").append(formatExpr("this", f)).append(";\n");
+            s.append("            case ").append(id(f)).append(" -> ").append(formatExpr("this", f)).append(";\n");
         }
         s.append("            default -> null;\n        };\n    }\n\n");
     }
@@ -532,19 +528,58 @@ final class StyleGroupGen {
             if (f.kind == Kind.LINE_HEIGHT) terms.add("lineHeightKind == o.lineHeightKind");
             if (safeAlignment(f)) terms.add(f.name + "Safe == o." + f.name + "Safe");
         }
-        if (!colorFields(fields).isEmpty()) terms.add("java.util.Arrays.equals(colorSpaces, o.colorSpaces)");
-        if (group == Group.INHERITED) terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
-        if (group == Group.INHERITED_PAINT) terms.add("hasColor == o.hasColor");
-        if (group == Group.VISUAL) {
-            terms.add("currentColorMask == o.currentColorMask");
-            terms.add("hasBackgroundColor == o.hasBackgroundColor");
-            terms.add("columnRuleColorCurrent == o.columnRuleColorCurrent");
+        if (!colorFields(fields).isEmpty()) {
+            terms.add("java.util.Arrays.equals(colorSpaces, o.colorSpaces)");
+            terms.add("declaredColors == o.declaredColors");
+            terms.add("currentColors == o.currentColors");
+            terms.add("keywordColors == o.keywordColors");
         }
+        if (group == Group.INHERITED) terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
         s.append("    @Override\n    public int hashCode() {\n        int h = ").append(fields.size()).append(";\n");
         for (Field f : fields) s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
-        if (!colorFields(fields).isEmpty()) s.append("        h = h * 31 + java.util.Arrays.hashCode(colorSpaces);\n");
+        if (!colorFields(fields).isEmpty()) {
+            s.append("        h = h * 31 + java.util.Arrays.hashCode(colorSpaces);\n");
+            s.append("        h = (h * 31 + declaredColors) * 31 + currentColors * 7 + keywordColors;\n");
+        }
         s.append("        return h;\n    }\n}\n");
+    }
+
+    /**
+     * 色の印の構築（M7-6。以前は群ごとに名前で書いた特例）: 宣言があれば宣言の印、{@code currentcolor}・色の語ならその印。宣言が無ければ
+     * 継承する群は親の印を写し、ほかは初期値が {@code currentcolor} の色だけ {@code currentColors}。
+     */
+    private static void renderColorMarks(StringBuilder s, List<Field> colors, boolean inheritable) {
+        s.append("        int dc = 0, cc = 0, kc = 0, m;\n");
+        for (Field c : colors) {
+            String at = "CS_" + c.name;
+            s.append("        m = StyleReader.colorMark(cs, ").append(id(c)).append(", ")
+             .append(c.colorKeyword == null ? "null" : "\"" + c.colorKeyword + "\"").append(", ").append(c.initialCurrentColor).append(", ")
+             .append(inheritable ? "p == null ? -1 : p.colorMark(" + at + ")" : "-1").append(");\n");
+            s.append("        dc |= (m & 1) << ").append(at).append("; cc |= (m >> 1 & 1) << ").append(at).append("; kc |= (m >> 2) << ")
+             .append(at).append(";\n");
+        }
+        s.append("        this.declaredColors = dc;\n        this.currentColors = cc;\n        this.keywordColors = kc;\n");
+    }
+
+    /** 色の印を読む口（描画が {@code currentcolor} を要素の色で解く。{@code CS_*} の位置で引く）。 */
+    private static void renderColorAccess(StringBuilder s, List<Field> colors) {
+        s.append("    /** 色 {@code at}（{@code CS_*}）の算出値が {@code currentcolor} か色の語で、描くときに要素の色を使うか。 */\n");
+        s.append("    public boolean isCurrentColor(int at) {\n        return (currentColors & (1 << at)) != 0;\n    }\n\n");
+        s.append("    /** 色 {@code at}（{@code CS_*}）の印 3 ビット（宣言・currentcolor・語。{@code StyleReader#colorMark}）。 */\n");
+        s.append("    int colorMark(int at) {\n        return (declaredColors >>> at & 1) | (currentColors >>> at & 1) << 1 | (keywordColors >>> at & 1) << 2;\n    }\n\n");
+        s.append("    /** 色 {@code at}（{@code CS_*}）の宣言がある（継承する群は祖先の宣言を含む）か。 */\n");
+        s.append("    public boolean isDeclaredColor(int at) {\n        return (declaredColors & (1 << at)) != 0;\n    }\n\n");
+        s.append("    /** 色 {@code at}（{@code CS_*}）の CSSOM の形（{@code StyleProperties#getCssom}）。 */\n");
+        s.append("    String cssomColor(Style s, int at) {\n");
+        s.append("        boolean keyword = (keywordColors & (1 << at)) != 0;\n");
+        s.append("        return StyleProperties.cssomColor(s, keyword ? switch (at) {\n");
+        for (Field c : colors) {
+            if (c.colorKeyword != null) s.append("            case CS_").append(c.name).append(" -> \"").append(c.colorKeyword).append("\";\n");
+        }
+        s.append("            default -> null;\n        } : null, isCurrentColor(at), switch (at) {\n");
+        for (Field c : colors) s.append("            case CS_").append(c.name).append(" -> ").append(c.name).append(";\n");
+        s.append("            default -> 0;\n        }, colorSpaces, at);\n    }\n\n");
     }
 
     /** 群の中の色のフィールド（{@code colorSpaces} の位置の順）。 */

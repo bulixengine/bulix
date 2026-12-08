@@ -117,11 +117,14 @@ class StyleSharingTest {
         ComputedStyle parent = cs(16f, "color", "red", "border-top-color", "blue", "background-color", "#123456",
                 "justify-content", "safe center", "column-rule-color", "green");
         Style ps = parent.typed();
-        assertFalse(ps.visual.currentColorMask == 31);
-        assertEquals(0x1E, ps.visual.currentColorMask & 0x1F); // border-top declared; right/bottom/left/outline = currentcolor
-        assertTrue(ps.visual.hasBackgroundColor);
+        assertFalse(ps.visual.isCurrentColor(VisualStyle.CS_borderTopColor), "border-top は宣言した色");
+        for (int at : new int[]{VisualStyle.CS_borderRightColor, VisualStyle.CS_borderBottomColor, VisualStyle.CS_borderLeftColor,
+                VisualStyle.CS_outlineColor}) {
+            assertTrue(ps.visual.isCurrentColor(at), "宣言の無い辺と outline は初期値の currentcolor");
+        }
+        assertTrue(ps.declaresBackgroundColor());
         assertTrue(ps.flexGrid.justifyContentSafe);
-        assertFalse(ps.visual.columnRuleColorCurrent);
+        assertFalse(ps.visual.isCurrentColor(VisualStyle.CS_columnRuleColor));
 
         Style text = Style.forTextChild(ps);
         assertSame(ps.inherited, text.inherited);

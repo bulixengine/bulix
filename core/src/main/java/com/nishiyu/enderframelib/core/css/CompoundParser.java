@@ -13,7 +13,6 @@ import com.nishiyu.enderframelib.core.css.Selector.SelectorToken;
 import com.nishiyu.enderframelib.core.css.SelectorParser.Nesting;
 import com.nishiyu.enderframelib.core.css.StyleResolver.PseudoType;
 import com.nishiyu.enderframelib.core.css.StyleSheet.Specificity;
-import com.nishiyu.enderframelib.core.css.model.ElementState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,8 +29,9 @@ final class CompoundParser {
     /** 擬似要素の後ろの {@code :is()} などの中: 利用者の操作の擬似クラスだけ（{@code ::part()} の後ろは {@code :state()} も）。 */
     static final int AFTER_ELEMENT = 8, AFTER_PART = 16;
 
-    /** 直前の擬似要素の種類（後ろに書けるものが違う）: 無し・一般・{@code ::part()}・{@code ::slotted()}・{@code ::before}/{@code ::after}。 */
-    private static final int NO_PSEUDO = 0, ELEMENT = 1, PART = 2, SLOTTED = 3, BEFORE_AFTER = 4;
+    /** 直前の擬似要素の種類（{@link PseudoNames} の表。後ろに書けるものが違う）。 */
+    private static final int NO_PSEUDO = PseudoNames.NO_PSEUDO, ELEMENT = PseudoNames.ELEMENT, PART = PseudoNames.PART,
+            SLOTTED = PseudoNames.SLOTTED, BEFORE_AFTER = PseudoNames.BEFORE_AFTER;
 
     private final Nesting nesting;
     private final int flags;
@@ -311,31 +311,16 @@ final class CompoundParser {
         }
         // 擬似要素は :is() などの引数に書けない。2 つ目は ::part() の後ろ（何でも）・::slotted() の後ろ（::before・::after）・
         // ::before と ::after の後ろ（::marker。CSS Pseudo 4 §4）だけ
-        if ((flags & NO_PSEUDO_ELEMENT) != 0 || !secondPseudoElementFits(pseudoKind, name)) invalidate();
+        if ((flags & NO_PSEUDO_ELEMENT) != 0 || !PseudoNames.secondPseudoElementFits(pseudoKind, name)) invalidate();
         boolean second = pseudoKind != NO_PSEUDO;
         spec[2]++;
         rest.append("::").append(name);
         PseudoType type = null;
         int kind = ELEMENT;
         if (args == null) {
-            switch (name) {
-                case "before" -> {
-                    type = PseudoType.BEFORE;
-                    kind = BEFORE_AFTER;
-                }
-                case "after" -> {
-                    type = PseudoType.AFTER;
-                    kind = BEFORE_AFTER;
-                }
-                case "marker" -> type = PseudoType.MARKER;
-                case "placeholder", "-webkit-input-placeholder", "-moz-placeholder" -> type = PseudoType.PLACEHOLDER;
-                case "selection" -> type = PseudoType.SELECTION;
-                case "backdrop" -> type = PseudoType.BACKDROP;
-                case "first-line" -> type = PseudoType.FIRST_LINE;
-                default -> {
-                    if (!isKnownUnrendered(name)) invalidate();
-                }
-            }
+            type = PseudoNames.rendered(name);
+            if (type == PseudoType.BEFORE || type == PseudoType.AFTER) kind = BEFORE_AFTER;
+            if (type == null && !PseudoNames.isKnownUnrendered(name)) invalidate();
         } else {
             rest.append('(');
             switch (name) {
@@ -377,25 +362,6 @@ final class CompoundParser {
         }
     }
 
-    private static boolean secondPseudoElementFits(int previous, String name) {
-        return switch (previous) {
-            case NO_PSEUDO -> true;
-            case PART -> !name.equals("part");
-            case SLOTTED -> name.equals("before") || name.equals("after");
-            case BEFORE_AFTER -> name.equals("marker");
-            default -> false;
-        };
-    }
-
-    private static boolean isKnownUnrendered(String name) {
-        return switch (name) {
-            case "first-letter", "file-selector-button", "cue", "spelling-error", "grammar-error", "target-text",
-                 "details-content", "checkmark", "picker-icon" -> true;
-            // ブラウザもベンダ接頭辞の擬似要素は知らなくても無効にしない
-            default -> name.startsWith("-webkit-") || name.startsWith("-moz-");
-        };
-    }
-
     // ==========================================
     // 擬似クラス
     // ==========================================
@@ -414,18 +380,18 @@ final class CompoundParser {
             return;
         }
         // 旧記法の擬似要素（:before・:after・:first-line・:first-letter）
-        if (args == null && (name.equals("before") || name.equals("after") || name.equals("first-line") || name.equals("first-letter"))) {
+        if (args == null && PseudoNames.isLegacyPseudoElement(name)) {
             pseudoElement(nameValue);
             return;
         }
         int mode = pseudoKind != NO_PSEUDO ? pseudoKind : (flags & AFTER_PART) != 0 ? PART : ELEMENT;
         boolean part = mode == PART;
-        if (restricted && !allowedAfterPseudoElement(name, mode)) {
+        if (restricted && !PseudoNames.allowedAfterPseudoElement(name, mode)) {
             invalidate();
             rest.append(':').append(name);
             return;
         }
-        if (!argumentsFit(name, args != null)) {
+        if (!PseudoNames.argumentsFit(name, args != null)) {
             invalidate();
             rest.append(':').append(name);
             return;
@@ -438,89 +404,25 @@ final class CompoundParser {
             return;
         }
         spec[1]++;
-        switch (name) {
-            case "hover" -> state |= ElementState.HOVER;
-            case "active" -> state |= ElementState.ACTIVE;
-            case "focus" -> state |= ElementState.FOCUS;
-            case "focus-visible" -> state |= ElementState.FOCUS_VISIBLE;
-            case "focus-within" -> state |= ElementState.FOCUS_WITHIN;
-            case "checked" -> state |= ElementState.CHECKED;
-            case "disabled" -> state |= ElementState.DISABLED;
-            case "indeterminate" -> state |= ElementState.INDETERMINATE;
-            case "open" -> state |= ElementState.OPEN;
-            case "modal" -> state |= ElementState.MODAL;
-            case "popover-open" -> state |= ElementState.POPOVER_OPEN;
-            case "enabled" -> {
-                conditions |= Condition.ENABLED.bit;
-                absent |= ElementState.DISABLED;
-            }
-            case "required" -> conditions |= Condition.REQUIRED.bit;
-            case "optional" -> conditions |= Condition.OPTIONAL.bit;
-            case "link", "any-link" -> conditions |= Condition.LINK.bit;
-            // 履歴を持たないので、どのリンクも未訪問。シャドウ木が無いので :host は何にも当たらない
-            case "visited", "host" -> conditions |= Condition.NEVER.bit;
-            case "placeholder-shown" -> conditions |= Condition.PLACEHOLDER_SHOWN.bit;
-            case "read-only" -> conditions |= Condition.READ_ONLY.bit;
-            case "read-write" -> conditions |= Condition.READ_WRITE.bit;
-            case "valid" -> conditions |= Condition.VALID.bit;
-            case "invalid" -> conditions |= Condition.INVALID_VALUE.bit;
-            case "in-range" -> conditions |= Condition.IN_RANGE.bit;
-            case "out-of-range" -> conditions |= Condition.OUT_OF_RANGE.bit;
-            case "defined" -> conditions |= Condition.DEFINED.bit;
-            case "target" -> conditions |= Condition.TARGET.bit;
-            case "empty" -> conditions |= Condition.EMPTY.bit;
-            case "root" -> conditions |= Condition.ROOT.bit;
-            case "scope" -> {
-                // @scope の中は根（:where(<根>) と (0,1,0)）、外は文書のルート（querySelector の起点を持たないので）
-                if (nesting != null && nesting.scopeRoot() != null) addAnyOf(nesting.scopeRoot());
-                else conditions |= Condition.ROOT.bit;
-            }
-            case "first-child" -> nths = plus(nths, new Nth(0, 1, false, false));
-            case "last-child" -> nths = plus(nths, new Nth(0, 1, false, true));
-            case "only-child" -> {
-                nths = plus(nths, new Nth(0, 1, false, false));
-                nths = plus(nths, new Nth(0, 1, false, true));
-            }
-            case "first-of-type" -> nths = plus(nths, new Nth(0, 1, true, false));
-            case "last-of-type" -> nths = plus(nths, new Nth(0, 1, true, true));
-            case "only-of-type" -> {
-                nths = plus(nths, new Nth(0, 1, true, false));
-                nths = plus(nths, new Nth(0, 1, true, true));
-            }
-            // LIMITATION: 上に無い擬似クラス（:user-valid・:autofill・:fullscreen など）は無効なセレクタとして扱う
-            // （ブラウザが知らない擬似クラスを扱うのと同じ）。README の "Not supported"
-            default -> invalidate();
+        if (name.equals("scope")) {
+            // @scope の中は根（:where(<根>) と (0,1,0)）、外は文書のルート（querySelector の起点を持たないので）
+            if (nesting != null && nesting.scopeRoot() != null) addAnyOf(nesting.scopeRoot());
+            else conditions |= Condition.ROOT.bit;
+            return;
         }
-    }
-
-    /**
-     * 擬似要素の後ろに書ける擬似クラス: 利用者の操作（と論理の組み合わせ）。{@code ::part()} の後ろは木の構造を読まない擬似クラス全て
-     * （CSS Shadow Parts §4.2。{@code :state()}・{@code :lang()}・{@code :checked} など）。{@code ::slotted()} の後ろは書けない。
-     */
-    private static boolean allowedAfterPseudoElement(String name, int mode) {
-        if (mode == SLOTTED) return false;
-        if (mode == PART) {
-            return switch (name) {
-                case "empty", "root", "scope", "has", "host", "host-context", "first-child", "last-child", "only-child",
-                     "first-of-type", "last-of-type", "only-of-type", "nth-child", "nth-last-child", "nth-of-type",
-                     "nth-last-of-type" -> false;
-                default -> true;
-            };
+        PseudoNames.SimpleClass simple = PseudoNames.simple(name);
+        if (simple == null) {
+            invalidate();
+            return;
         }
-        return switch (name) {
-            case "hover", "active", "focus", "focus-visible", "focus-within", "is", "where", "not" -> true;
-            default -> false;
-        };
-    }
-
-    /** 引数の有無が擬似クラスに合うか（{@code :host} は両方の形がある）。 */
-    private static boolean argumentsFit(String name, boolean hasArguments) {
-        return switch (name) {
-            case "host" -> true;
-            case "not", "is", "where", "has", "lang", "dir", "host-context", "state",
-                 "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type" -> hasArguments;
-            default -> !hasArguments;
-        };
+        state |= simple.state();
+        conditions |= simple.conditions();
+        absent |= simple.absent();
+        int at = simple.positions();
+        if ((at & PseudoNames.SimpleClass.FIRST_CHILD) != 0) nths = plus(nths, new Nth(0, 1, false, false));
+        if ((at & PseudoNames.SimpleClass.LAST_CHILD) != 0) nths = plus(nths, new Nth(0, 1, false, true));
+        if ((at & PseudoNames.SimpleClass.FIRST_OF_TYPE) != 0) nths = plus(nths, new Nth(0, 1, true, false));
+        if ((at & PseudoNames.SimpleClass.LAST_OF_TYPE) != 0) nths = plus(nths, new Nth(0, 1, true, true));
     }
 
     /** 引数を取る擬似クラス。{@code after} は擬似要素の後ろの {@code :is()} などに渡す制限。 */

@@ -101,14 +101,19 @@ final class StyleReader {
     }
 
     /**
-     * 色が未宣言・{@code currentcolor}・（{@code allowAuto} 時は {@code auto}）か。{@code outline-color: auto} は UA の焦点の輪の色で、
-     * 焦点の輪の外見を持たないので文字の色で描く（CSS UI 4 §5.3。廃止された {@code invert} は M7-2a で文法が捨てる）。
+     * 色 {@code id} の印 3 ビット（M7-6。生成した群が色ごとに 1 回呼ぶ）: 1 = 宣言がある、2 = 算出値が {@code currentcolor} か色の語
+     * {@code keyword}（描くときに要素の色を使う）、4 = 色の語。宣言が無ければ {@code inherited}（継承する群の親の印。ほかは -1）、それも
+     * 無ければ初期値が {@code currentcolor}（{@code initialCurrent}）かで決める。
      */
-    static boolean isCurrentColor(Source cs, int id, boolean allowAuto) {
-        String raw = cs != null ? cs.get(id) : null;
-        if (raw == null) return true;
-        String t = raw.trim();
-        return t.isEmpty() || "currentcolor".equalsIgnoreCase(t) || (allowAuto && "auto".equalsIgnoreCase(t));
+    static int colorMark(Source cs, int id, String keyword, boolean initialCurrent, int inherited) {
+        if (!isDeclared(cs, id)) return inherited >= 0 ? inherited : initialCurrent ? 2 : 0;
+        if (isKeyword(cs, id, "currentcolor")) return 3;
+        return keyword != null && isKeyword(cs, id, keyword) ? 7 : 1;
+    }
+
+    /** 群の色空間の表 {@code spaces}（null は全て以前の書き方の sRGB）の {@code at} の値（差分が {@code equals} と同じ欄を比べる。M7-6）。 */
+    static CssColor colorSpaceAt(CssColor[] spaces, int at) {
+        return spaces != null ? spaces[at] : null;
     }
 
     /** 宣言の値がキーワード {@code keyword} そのものか（大文字小文字・前後の空白は無視）。 */

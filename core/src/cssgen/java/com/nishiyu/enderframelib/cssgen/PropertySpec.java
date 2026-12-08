@@ -100,6 +100,11 @@ final class PropertySpec {
      * この 1 つの表を引く（M7-3b）。
      */
     String channel;
+    /**
+     * 色の値（{@code COLOR}）が {@code currentcolor} のほかに取る語（{@code outline-color} の {@code auto}。M7-6）。算出値はその語で、
+     * 描くときは {@code currentcolor} と同じに要素の色を使う。null は語を取らない。
+     */
+    String colorKeyword;
     /** 定義した節（生成物の注釈に出す）。 */
     final String section;
 
@@ -195,6 +200,12 @@ final class PropertySpec {
 
     PropertySpec readByLayout() {
         readByLayout = true;
+        return this;
+    }
+
+    /** 色の語（{@link #colorKeyword}）。 */
+    PropertySpec colorKeyword(String keyword) {
+        colorKeyword = keyword;
         return this;
     }
 
