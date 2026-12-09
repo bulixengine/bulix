@@ -1,6 +1,6 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
 1	(計)	9071	21018	crashtest 290/589	layout 353/902	parsing 292/628	reftest 8426/14224	reftest-script 1139/2553	script 0/2122
-2	(計)	585	2747	crashtest 158/319	layout 10/71	parsing 64/160	reftest 511/1256	reftest-script 106/366	script 0/575
+2	(計)	600	2747	crashtest 158/319	layout 10/71	parsing 64/160	reftest 526/1256	reftest-script 106/366	script 0/575
 1	CSS2	3796	6133	crashtest 15/34	layout 6/16	reftest 3790/5731	reftest-script 68/302	script 0/50
 1	compositing	34	67	crashtest 3/6	parsing 6/8	reftest 28/43	reftest-script 0/7	script 0/3
 1	css-align	56	198	layout 4/57	parsing 27/29	reftest 25/48	reftest-script 0/1	script 0/63
@@ -34,7 +34,7 @@
 2	css-anchor-position	26	441	crashtest 20/42	layout 1/54	parsing 2/8	reftest 23/94	reftest-script 13/96	script 0/147
 2	css-contain	151	571	crashtest 15/68	layout 0/2	parsing 1/5	reftest 150/299	reftest-script 48/121	script 0/76
 2	css-logical	44	89	layout 0/4	parsing 39/54	reftest 5/5	reftest-script 0/1	script 0/25
-2	css-multicol	210	608	crashtest 94/164	layout 9/9	parsing 19/22	reftest 182/324	reftest-script 2/55	script 0/34
+2	css-multicol	225	608	crashtest 94/164	layout 9/9	parsing 19/22	reftest 197/324	reftest-script 2/55	script 0/34
 2	css-nesting	10	46	crashtest 4/6	reftest 10/12	reftest-script 0/5	script 0/23
 2	css-ruby	13	86	crashtest 12/19	layout 0/2	parsing 0/5	reftest 13/31	reftest-script 9/23	script 0/6
 2	css-scroll-snap	1	156	crashtest 2/3	parsing 0/26	reftest 1/11	reftest-script 0/12	script 0/104

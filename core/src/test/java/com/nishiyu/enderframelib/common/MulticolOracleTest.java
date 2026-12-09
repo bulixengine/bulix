@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
  * 切り出した断片は同じ箱の断片が列の数だけあり、制約に印を持つので、次のフレームの照合で箱の全体の断片として使われない。
  *
  * <ul>
- *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}・入れ子の分けられる箱・
- *       枠線を持つ分けない箱・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
+ *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も〕・入れ子の
+ *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
  *       重ねて、毎フレーム最初から作った面（{@link FrameOracle}）と比べる。段組を外すフレームは、前のフレームの切り出した断片を箱の全体の断片として
  *       使い回すと割れる。</li>
  *   <li>行の保存: 列に分けても、文字の行は失われも重なりもしない（同じ文書を段組なしで列の幅で組んだ行の数と、段組の断片の行の数が一致し、
@@ -96,16 +96,23 @@ class MulticolOracleTest {
     }
 
     private static String child(Random rnd, int depth) {
-        return switch (rnd.nextInt(depth > 0 ? 6 : 4)) {
+        return switch (rnd.nextInt(depth > 0 ? 8 : 4)) {
             case 0 -> "<div class=b></div>";
             case 1 -> "<p>" + words(rnd, 1 + rnd.nextInt(6)) + "</p>";
-            case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング: 分けない
+            case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング（行の間で分ける。M8-7）
             case 3 -> "<div class=s></div>";
             case 4 -> {
                 StringBuilder sb = new StringBuilder("<div class=n>");
                 for (int i = 0, k = 1 + rnd.nextInt(3); i < k; i++) sb.append(child(rnd, depth - 1));
                 yield sb.append("</div>").toString();
             }
+            case 6 -> { // 枠線とパディングを持つ入れ子の箱（列でまたいで分ける。中のスパナーで前後に分かれる。M8-7）
+                StringBuilder sb = new StringBuilder("<div style='border:").append(1 + rnd.nextInt(3)).append("px solid #000;padding:")
+                        .append(rnd.nextInt(5)).append("px'>");
+                for (int i = 0, k = 1 + rnd.nextInt(3); i < k; i++) sb.append(child(rnd, depth - 1));
+                yield sb.append("</div>").toString();
+            }
+            case 7 -> "<div style='min-height:" + (20 + rnd.nextInt(90)) + "px'>" + words(rnd, 1 + rnd.nextInt(2)) + "</div>"; // 中身の下の余りを列の下端で切る
             default -> "<span>" + words(rnd, 1 + rnd.nextInt(3)) + "</span>";
         };
     }
