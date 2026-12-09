@@ -75,7 +75,8 @@ public final class TextMemo<S, V> {
         int base = (h & bucketMask) << 1;
         Entry<S, V>[] t = slots;
         Entry<S, V> first = t[base];
-        if (first != null) t[base + 1] = first;
+        // 同じ鍵の欄は置き換える（2 列目へ押し出して別の語を追い出さない）
+        if (first != null && !first.matches(text, spec, h)) t[base + 1] = first;
         t[base] = new Entry<>(text, spec, h, value);
         return value;
     }

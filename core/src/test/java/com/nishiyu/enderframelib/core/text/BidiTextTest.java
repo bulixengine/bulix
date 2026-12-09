@@ -186,4 +186,11 @@ public class BidiTextTest {
         String plain = "abc";
         assertEquals(plain, BidiText.visualRun(plain, false));
     }
+
+    /** 右から左の片を逆順にしても、結合の字（マーク）は基の字の後ろのまま（UAX #9 L3。成形がマークを前の基の字に付ける。M8-6 ③）。 */
+    @Test
+    void visualRunKeepsCombiningMarksAfterTheirBase() {
+        assertEquals("ב́א́̂", BidiText.visualRun("א́̂ב́", true));
+        assertEquals("א́", BidiText.visualRun("́א", true), "前に基の無いマークは 1 字として並べる");
+    }
 }

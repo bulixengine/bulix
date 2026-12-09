@@ -111,7 +111,10 @@ final class TextRunPainter {
                 // ベースラインは書体の縦の原点（VORG・vmtx）。無ければ字の箱（ascent + descent）を送りの中央に寄せる
                 float origin = face.verticalOrigin(seg, font);
                 float base = Float.isNaN(origin) ? (len + ascent - descent) / 2f : origin * scale;
-                emitTextRun(elements, box, effStyle, id, x + (w - hw) / 2f, sy, hw, len, seg, color, bgColor, events, meta,
+                // 正立させる字は縦書きの字形（vert。句読点・括弧の向き。vrt2 は欧文を横倒しの字形にするので掛けない〔HarfBuzz と同じ〕。M8-6 ③）で描く
+                ItemProps upEvents = events.copy();
+                upEvents.put("font-features", com.nishiyu.enderframelib.core.text.model.FontFeatures.vertical(events.get("font-features")));
+                emitTextRun(elements, box, effStyle, id, x + (w - hw) / 2f, sy, hw, len, seg, color, bgColor, upEvents, meta,
                         base, len, transDur, colorAnim, shadows, 0f, -1);
             } else {
                 float cx = x + w / 2f, cy = sy + len / 2f;

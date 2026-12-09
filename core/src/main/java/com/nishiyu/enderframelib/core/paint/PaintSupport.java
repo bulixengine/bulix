@@ -189,7 +189,9 @@ final class PaintSupport {
         int count = 0;
         if (inh.fontWeight != 400) { w = inh.fontWeight == 700 ? "bold" : Integer.toString(inh.fontWeight); count++; }
         if (inh.fontStyle != CssKeywords.FontStyle.NORMAL) { fs = inh.fontStyle.cssName(); count++; }
-        if (inh.fontKerning != null && inh.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.AUTO) { fk = inh.fontKerning.cssName(); count++; }
+        // 成形の機能（合字・font-feature-settings・font-kerning: none は kern=0。M8-6 ③）
+        fk = inh.fontStyleSpec.features();
+        if (fk != null) count++;
         // 長さの解決は要素ごとには重いので、指定があるときだけ（初期値は normal = 0）
         if (CssLength.isDeclared(inh.letterSpacing)) {
             // % は自分の font-size が基準（CSS Text 4 §8.1。% のまま継承し、要素ごとに解く）
@@ -204,7 +206,7 @@ final class PaintSupport {
         Map<String, String> out = new java.util.HashMap<>(8);
         if (w != null) out.put("font-weight", w);
         if (fs != null) out.put("font-style", fs);
-        if (fk != null) out.put("font-kerning", fk);
+        if (fk != null) out.put("font-features", fk);
         if (ls != null) out.put("letter-spacing", ls);
         if (st != null) out.put("font-stretch", st);
         return Map.copyOf(out);

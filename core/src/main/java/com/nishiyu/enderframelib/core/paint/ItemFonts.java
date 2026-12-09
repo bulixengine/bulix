@@ -20,7 +20,7 @@ public final class ItemFonts {
             letterSpacing = Float.parseFloat(ev.getOrDefault("letter-spacing", "0"));
         } catch (NumberFormatException ignored) {
         }
-        boolean kerning = !"none".equalsIgnoreCase(ev.getOrDefault("font-kerning", "auto").trim());
+        String features = ev.get("font-features"); // kern=0 なら詰めない（FontStyle の構築子が読む）
         float stretch = FontStyle.NORMAL_STRETCH;
         String st = ev.get("font-stretch");
         if (st != null) {
@@ -29,6 +29,6 @@ public final class ItemFonts {
             } catch (NumberFormatException ignored) {
             }
         }
-        return new FontStyle(fontSizePx, weight >= 600, !style.equalsIgnoreCase("normal"), letterSpacing, weight, kerning, stretch);
+        return new FontStyle(fontSizePx, weight >= 600, !style.equalsIgnoreCase("normal"), letterSpacing, weight, true, stretch, features);
     }
 }

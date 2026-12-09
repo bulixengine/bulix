@@ -25,7 +25,7 @@ public final class FontFaceRules {
      * （{@code format()} が無いか woff・woff2・truetype・opentype）の {@code url()} を並びの順に（最初に読めたものを使う。CSS Fonts 4 §4.3）。
      */
     public record FaceDecl(String family, String src, int weight, boolean italic, float size, float oversample, List<String> sources,
-                           float stretch, UnicodeRange unicodeRange) {}
+                           float stretch, UnicodeRange unicodeRange, String features) {}
 
     /** 書体の出所の名前（{@code ns:path/font.ttf} など）→ バイト列。無ければ null。 */
     @FunctionalInterface
@@ -53,7 +53,8 @@ public final class FontFaceRules {
             "minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt", "enchant", "minecraft");
 
     /** {@code @font-face} の TTF・OTF・WOFF・WOFF2 の出所の並び。資源の再読み込みで読み直すために覚える。 */
-    private record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range) {}
+    private record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range,
+                                 String features) {}
 
     private static final List<OutlineSource> OUTLINE_SOURCES = new CopyOnWriteArrayList<>();
 
@@ -120,6 +121,7 @@ public final class FontFaceRules {
         List<String> sources = List.of();
         float stretch = FontStyle.NORMAL_STRETCH;
         UnicodeRange range = null;
+        String features = null;
         for (String decl : splitTopLevel(block, ';')) {
             int colon = decl.indexOf(':');
             if (colon <= 0) continue;
@@ -135,6 +137,7 @@ public final class FontFaceRules {
                 case "font-weight" -> weight = parseFontWeightDescriptor(val);
                 case "font-stretch", "font-width" -> stretch = FontStyle.stretchPercent(val);
                 case "unicode-range" -> range = UnicodeRange.parse(val);
+                case "font-feature-settings" -> features = com.nishiyu.enderframelib.core.text.model.FontFeatures.of(null, null, val, false);
                 case "font-style" -> {
                     String v = val.toLowerCase(Locale.ROOT);
                     italic = v.startsWith("italic") || v.startsWith("oblique");
@@ -149,7 +152,7 @@ public final class FontFaceRules {
             }
         }
         if (family == null || family.isEmpty() || srcUrl == null || srcUrl.isEmpty()) return null;
-        return new FaceDecl(family, srcUrl, weight, italic, size, oversample, sources, stretch, range);
+        return new FaceDecl(family, srcUrl, weight, italic, size, oversample, sources, stretch, range, features);
     }
 
     /** 読める書体の形（{@code format()} の名前）。 */
@@ -207,7 +210,7 @@ public final class FontFaceRules {
         while (m.find()) {
             FaceDecl d = parseFontFaceBlock(m.group(1));
             if (d != null) {
-                OutlineSource outline = new OutlineSource(d.family(), d.sources(), d.weight(), d.italic(), d.stretch(), d.unicodeRange());
+                OutlineSource outline = new OutlineSource(d.family(), d.sources(), d.weight(), d.italic(), d.stretch(), d.unicodeRange(), d.features());
                 if (!d.sources().isEmpty()) {
                     registerOutline(outline);
                     // まだ読めない出所（HTTP の取得中など）も覚え、reloadOutlineFonts で読み直せるようにする
@@ -247,7 +250,7 @@ public final class FontFaceRules {
         for (String candidate : alt == null ? List.of(src) : List.of(src, alt)) {
             try {
                 java.nio.file.Path file = reader().locate(candidate);
-                WebFonts.Descriptors d = new WebFonts.Descriptors(source.weight(), source.italic(), source.stretch(), source.range());
+                WebFonts.Descriptors d = new WebFonts.Descriptors(source.weight(), source.italic(), source.stretch(), source.range(), source.features());
                 if (file != null && WebFonts.registerFile(source.family(), file, d)) return true;
                 byte[] bytes = reader().read(candidate);
                 if (bytes == null) continue;

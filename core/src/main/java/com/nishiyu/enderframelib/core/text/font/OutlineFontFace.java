@@ -18,7 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * 縦の寸法は並びの最初の書体（第 1 書体）から取る。送り幅はヒンティングの無い設計上の値で、
  * 部分文字列の幅の合計が全体の幅と一致する（折り返し位置が描画とずれない）。
  *
- * カーニングと合字は適用しない（Chrome は既定で適用するので、字の組み合わせによって幅がわずかに違う）。
+ * 書体が GSUB・GPOS を持てば {@link OtShaper} で成形し（合字・文脈の置き換え・詰め・マーク。M8-6 ③）、測る・字の位置・描くが同じ
+ * {@link ShapedText} を読む。持たなければ字ごとの送り幅と詰めで測る。
  */
 public final class OutlineFontFace implements FontFace {
 
@@ -57,6 +58,8 @@ public final class OutlineFontFace implements FontFace {
     @Override
     public float advance(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0;
+        ShapedText shaped = shaped(text, style);
+        if (shaped != null) return shaped.advance();
         StyleChain chain = chainFor(style);
         float em = 0;
         int count = 0;
@@ -140,14 +143,23 @@ public final class OutlineFontFace implements FontFace {
     public float[] positions(String text, FontStyle style) {
         // 同じ（文字列・スタイル）の送り位置は、この書体面では常に同じ（面は登録が変われば別のインスタンスになる）。
         // 描画は変わっていない文字も毎フレーム使うので覚える（計画書 §2.3 の L1。照会は確保しない）。返す配列は読むだけ
-        float[] hit = positionMemo.get(text, style);
-        if (hit != null) return hit;
-        return positionMemo.put(text, style, computePositions(text, style));
+        Object hit = positionMemo.get(text, style);
+        if (hit instanceof float[] p) return p;
+        if (hit == null) {
+            hit = shape(text, style);
+            if (hit instanceof ShapedText s) positionMemo.put(text, style, s);
+        }
+        if (hit instanceof ShapedText s) return s.charPositions(text);
+        return (float[]) positionMemo.put(text, style, computePositions(text, style)); // 成形しない並び: 送り位置で置き換える
     }
 
-    /** 送り位置の記憶（2,048 組 × 2 = 4,096 欄。以前の上限 4,096 件と同じ）。 */
-    private final TextMemo<FontStyle, float[]> positionMemo = new TextMemo<>(2048);
+    /**
+     * 送り位置と成形の記憶（2,048 組 × 2 = 4,096 欄。以前の上限 4,096 件と同じ）。値は成形した並び（{@link ShapedText}）、成形しない
+     * 並びの送り位置（{@code float[]}）、送り位置をまだ求めていない成形しない並び（{@link #UNSHAPED}。行の組みが測る部分文字列）のどれか。
+     */
+    private final TextMemo<FontStyle, Object> positionMemo = new TextMemo<>(2048);
 
+    /** 成形しない並びの字ごとの送り位置（字ごとの送り幅と詰め）。 */
     private float[] computePositions(String text, FontStyle style) {
         float[] out = new float[text.length() + 1];
         StyleChain chain = chainFor(style);
@@ -174,6 +186,135 @@ public final class OutlineFontFace implements FontFace {
         }
         out[text.length()] = x;
         return out;
+    }
+
+    private static final Object UNSHAPED = new Object();
+
+    /**
+     * 成形した並び（M8-6 ③）。並びの書体のどれも掛ける GSUB・GPOS の lookup を持たなければ null（字ごとの送り幅で測り、字の番号は cmap）。
+     * 返す値は読むだけ。
+     */
+    public ShapedText shaped(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return null;
+        Object hit = positionMemo.get(text, style);
+        if (hit == null) hit = positionMemo.put(text, style, shape(text, style));
+        return hit instanceof ShapedText s ? s : null;
+    }
+
+    /** 書体の切り替わりで並びを分け、それぞれを成形して（lookup が無い区間は cmap と字ごとの送り幅で）つなぐ。 */
+    private Object shape(String text, FontStyle style) {
+        StyleChain chain = chainFor(style);
+        float size = style.fontSizePx(), spacing = style.letterSpacingPx();
+        int n = text.length();
+        // 言語の札: font-language-override が無ければ言語環境の言語（Chrome が内容の言語を既定にするのと同じ）
+        String features = style.features();
+        String lang = catalog.otLanguage();
+        if (lang != null && (features == null || !features.contains(com.nishiyu.enderframelib.core.text.model.FontFeatures.LANGUAGE + "="))) {
+            String item = com.nishiyu.enderframelib.core.text.model.FontFeatures.LANGUAGE + "=" + lang;
+            features = features == null ? item : features + "," + item;
+        }
+        List<OtShaper.Shaped> parts = new ArrayList<>(2);
+        List<GlyphFace> partFaces = new ArrayList<>(2);
+        boolean any = false;
+        int total = 0;
+        for (int start = 0; start < n; ) {
+            GlyphFace gf = null;
+            int end = start;
+            while (end < n) {
+                int cp = text.codePointAt(end);
+                if (!isZeroWidth(cp)) {
+                    GlyphFace f = chain.pick(cp);
+                    if (gf == null) gf = f;
+                    else if (!gf.equals(f)) break;
+                }
+                end += Character.charCount(cp);
+            }
+            if (gf == null) gf = chain.primary;
+            OtShaper.Shaped sh = OtShaper.shape(gf.face(), text, start, end, size, features, style.kerning(), spacing != 0, false);
+            if (sh != null && !sameAsCmap(gf.face(), text, start, end, sh, size, style.kerning())) any = true;
+            else if (sh == null) sh = unshaped(gf.face(), text, start, end, size, style.kerning());
+            parts.add(sh);
+            partFaces.add(gf);
+            total += sh.length();
+            start = end;
+        }
+        if (!any) return UNSHAPED;
+        GlyphFace[] faces = new GlyphFace[total];
+        int[] glyphs = new int[total], clusters = new int[total];
+        float[] x = new float[total], dx = new float[total], dy = new float[total];
+        boolean[] hidden = new boolean[total];
+        float pen = 0;
+        int k = 0;
+        for (int p = 0; p < parts.size(); p++) {
+            OtShaper.Shaped sh = parts.get(p);
+            GlyphFace gf = partFaces.get(p);
+            for (int i = 0; i < sh.length(); i++, k++) {
+                int g = sh.glyphs()[i], c = sh.clusters()[i];
+                int cp = text.codePointAt(c);
+                boolean unchanged = g == gf.face().glyphId(cp);
+                boolean zero = unchanged && isZeroWidth(cp);
+                if (!zero) pen += sh.kerns()[i];
+                faces[k] = gf;
+                glyphs[k] = g;
+                clusters[k] = c;
+                x[k] = pen;
+                if (sh.dx() != null) {
+                    dx[k] = sh.dx()[i];
+                    dy[k] = sh.dy()[i];
+                }
+                hidden[k] = zero || (unchanged && (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp)));
+                if (!zero) pen += sh.advances()[i] + spacing;
+            }
+        }
+        return new ShapedText(faces, glyphs, clusters, x, dx, dy, hidden, pen);
+    }
+
+    /**
+     * 成形が字ごとの経路と同じ結果か（字形が cmap のまま・増減なし・マークのずれなし・送り幅と詰めが同じ）。同じなら成形した並びを持たず
+     * （{@link #UNSHAPED}）、測る・描くは字ごとの経路のまま（記憶の量と確保を増やさない）。
+     */
+    private static boolean sameAsCmap(LoadedFace face, String text, int start, int end, OtShaper.Shaped sh, float size, boolean kerning) {
+        int k = 0, prevGlyph = -1;
+        for (int i = start; i < end; ) {
+            int cp = text.codePointAt(i);
+            int at = i;
+            i += Character.charCount(cp);
+            boolean zero = isZeroWidth(cp);
+            if (zero && cp != 0x200C && cp != 0x200D) continue; // 成形は字形を置かない
+            if (k >= sh.length() || sh.clusters()[k] != at) return false;
+            int g = face.glyphId(cp);
+            if (sh.glyphs()[k] != g || (sh.dx() != null && (sh.dx()[k] != 0f || sh.dy()[k] != 0f))) return false;
+            if (!zero) {
+                if (sh.advances()[k] != face.advanceEm(cp) * size) return false;
+                float kern = kerning && prevGlyph >= 0 ? face.kerningEm(prevGlyph, g) * size : 0f;
+                if (sh.kerns()[k] != kern) return false;
+                prevGlyph = g;
+            }
+            k++;
+        }
+        return k == sh.length();
+    }
+
+    /** lookup の無い区間: cmap の字形と字ごとの送り幅・詰め（成形しない並びと同じ値）。 */
+    private static OtShaper.Shaped unshaped(LoadedFace face, String text, int start, int end, float size, boolean kerning) {
+        int cap = end - start;
+        int[] g = new int[cap], c = new int[cap];
+        float[] adv = new float[cap], kern = new float[cap];
+        int m = 0, prev = -1;
+        for (int i = start; i < end; ) {
+            int cp = text.codePointAt(i);
+            g[m] = face.glyphId(cp);
+            c[m] = i;
+            adv[m] = isZeroWidth(cp) ? 0 : face.advanceEm(cp) * size;
+            if (!isZeroWidth(cp)) {
+                if (kerning && prev >= 0) kern[m] = face.kerningEm(g[prev], g[m]) * size; // 幅 0 の字をまたいで詰める
+                prev = m;
+            }
+            m++;
+            i += Character.charCount(cp);
+        }
+        return new OtShaper.Shaped(java.util.Arrays.copyOf(g, m), java.util.Arrays.copyOf(c, m), java.util.Arrays.copyOf(adv, m),
+                java.util.Arrays.copyOf(kern, m), null, null, m);
     }
 
     /**

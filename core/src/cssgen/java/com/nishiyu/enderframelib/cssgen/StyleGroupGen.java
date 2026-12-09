@@ -502,7 +502,11 @@ final class StyleGroupGen {
                                     this.fontStyle != com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.NORMAL,
                                     CssLength.resolve(this.letterSpacing, this.exprs, this.fontSize, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
                                     this.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.NONE,
-                                    com.nishiyu.enderframelib.core.text.model.FontStyle.stretchPercent(this.fontStretch));
+                                    com.nishiyu.enderframelib.core.text.model.FontStyle.stretchPercent(this.fontStretch),
+                                    com.nishiyu.enderframelib.core.text.model.FontFeatures.of(this.fontVariant == null ? null : this.fontVariant.parts(),
+                                            this.fontVariantLigatures, this.fontFeatureSettings,
+                                            this.fontKerning == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.NONE,
+                                            this.fontLanguageOverride));
                     """);
         }
         s.append("    }\n\n");

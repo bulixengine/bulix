@@ -43,7 +43,13 @@ public final class WebFonts {
     }
 
     /** {@code @font-face} の照合の記述子（太さ・斜体・幅の百分率・{@code unicode-range}。範囲が無ければ null）。 */
-    public record Descriptors(int weight, boolean italic, float stretch, UnicodeRange unicodeRange) {}
+    public record Descriptors(int weight, boolean italic, float stretch, UnicodeRange unicodeRange, String features) {
+
+        /** {@code font-feature-settings} の記述子の無い面。 */
+        public Descriptors(int weight, boolean italic, float stretch, UnicodeRange unicodeRange) {
+            this(weight, italic, stretch, unicodeRange, null);
+        }
+    }
 
     /** 記述子つきで登録する。同じ記述子（範囲も）の面は置き換える（後の規則が勝つ）。 */
     public static boolean register(String family, byte[] data, Descriptors d) {
@@ -61,7 +67,7 @@ public final class WebFonts {
         }
         if (!probe(data)) return false;
         SystemFonts.Face face = new SystemFonts.Face(null, 0, Set.of(name), family.trim() + " (web)",
-                Math.clamp(weight, 1, 1000), italic, SystemFonts.widthClassOf(d.stretch()), new SystemFonts.MemoryFont(data), d.unicodeRange());
+                Math.clamp(weight, 1, 1000), italic, SystemFonts.widthClassOf(d.stretch()), new SystemFonts.MemoryFont(data), d.unicodeRange(), d.features());
         add(name, face);
         return true;
     }
@@ -89,7 +95,7 @@ public final class WebFonts {
         if (!isUsableFile(file)) return false;
         String name = family.trim().toLowerCase(Locale.ROOT);
         add(name, new SystemFonts.Face(file.toAbsolutePath(), 0, Set.of(name), family.trim() + " (web)",
-                Math.clamp(d.weight(), 1, 1000), d.italic(), SystemFonts.widthClassOf(d.stretch()), null, d.unicodeRange()));
+                Math.clamp(d.weight(), 1, 1000), d.italic(), SystemFonts.widthClassOf(d.stretch()), null, d.unicodeRange(), d.features()));
         return true;
     }
 

@@ -418,6 +418,8 @@ final class ShorthandExpanders {
         out.put("font-variant", variant);
         out.put("font-weight", weight);
         out.put("font-stretch", stretch);
+        out.put("font-variant-ligatures", NORMAL); // font は font-variant の下位と font-language-override を初期値へ戻す（CSS Fonts 4 §2.8）
+        out.put("font-language-override", NORMAL);
         out.put("font-size", size);
         out.put("line-height", lineHeight);
         out.put("font-family", ShorthandWords.value(w, i, w.size()));

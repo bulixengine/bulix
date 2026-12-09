@@ -200,7 +200,8 @@ $$
 | `BidiText` | UAX #9 の段落の段（X1〜I2。`java.text.Bidi`。分離は同じ長さの埋め込みへ写す）・片の描く順（逆順と対の括弧の反転）・1 つの文字列で閉じる並べ替え（入力欄） | $O(n)$〔仕様の上界〕 | $O(n)$ |
 | `InlineBidi` | IFC 全体の段落の文字列（文字の節・原子は U+FFFC・`<br>` は改行・インライン要素の `unicode-bidi` は書式文字）の段を 1 回求める。右から左の字も書式文字も無く `ltr` の内容は求めない | $O(n)$（$n$ は IFC の字の数） | $O(n)$ |
 | `BidiLine` | 1 行の項目（片・原子・空白）を段で並べ替え（UAX #9 の L2）、箱の分を視覚の順の続く範囲ごとに作って縁を付ける | $O(k \cdot L + k \cdot b \cdot d)$（$k$ は行の項目、$L$ は段の深さ、$b$ は行の箱、$d$ は入れ子の深さ） | $O(k + b)$ |
-| `KerningTable` | GPOS の `kern`（無ければ旧式の `kern` 表）を純 Java で引く（GSUB の置換は未対応。機能計画 P5e） | 字の組 1 つの表引き | 書体ごとの表 |
+| `KerningTable` | GPOS の `kern`（無ければ旧式の `kern` 表）を純 Java で引く。可変フォントの変化量（ItemVariationStore）も解き、マークの錨にも使う | 字の組 1 つの表引き | 書体ごとの表 |
+| `OtShaper`（`OtLayout`・`Gsub`・`GposMarks`） | OpenType の成形（M8-6 ③）: 文字体系と言語で LangSys を選び、機能の lookup を順に並び全体へ掛ける。GSUB は型 1〜8（文脈・前後を見る文脈は形式 1〜3、入れ子は深さ 6 まで）、GPOS はマーク（型 4〜6）。照合は当たるまで作業域を作らない | 並び 1 つで $O(n \cdot \ell \cdot r)$〔$n$ は字、$\ell$ は掛かる lookup、$r$ は字ごとに試す規則〕。lookup の並びは面ごとに覚える | 結果 `ShapedText`（字形・面・位置。変わらない並びは持たない） |
 | `SfntFont`・`LoadedFace#render` | 純 Java の sfnt の読み手（M6b。TrueType・CFF・TTC・WOFF 1.0・可変書体・COLR/CPAL・CBDT・sbix）。ファイルは `FileChannel.map` で写し、表は要るときに読む。1 字の塗りは縦だけの軽い合わせ → 面積を累積する `CoverageRasterizer`（か SDF） | 字 1 つの輪郭の読み $O(p)$、塗り $O(p + w h)$（$p$ は輪郭の点、$w h$ は字の画素） | 書体ごとに写したファイル（ヒープの外）と字の記憶 |
 | `FontCatalog` | OS の書体フォルダの走査結果をディスクの目録に置き、フォルダの更新時刻が同じなら走査を飛ばす | 走査 250〜400 ms → 目録の読み込み約 25 ms（Windows・約 500 ファイル） | 目録 1 ファイル |
 

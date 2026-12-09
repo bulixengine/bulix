@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.text.model;
 
-
 /**
  * 1 回の測定を決める書体の指定。
  *
@@ -9,7 +8,18 @@ package com.nishiyu.enderframelib.core.text.model;
  * 「600 以上か」で、weight から決まる。{@code kerning} は {@code font-kerning} が none でないこと。{@code stretch} は
  * {@code font-stretch} の百分率（100 が通常幅。照合が幅の違う面を選ぶのに使う。M8-6 ③）。
  */
-public record FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning, float stretch) {
+public record FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning, float stretch,
+                        String features) {
+
+    /** {@code features} に {@code kern=0} があれば詰めない（{@code font-kerning: none}・{@code font-feature-settings: "kern" 0}）。 */
+    public FontStyle {
+        if (FontFeatures.has(features, "kern=0")) kerning = false;
+    }
+
+    /** 既定の機能（{@code font-variant-ligatures: normal}・{@code font-feature-settings: normal}）。 */
+    public FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning, float stretch) {
+        this(fontSizePx, bold, italic, letterSpacingPx, weight, kerning, stretch, null);
+    }
 
     public static final int NORMAL_WEIGHT = 400;
     public static final int BOLD_WEIGHT = 700;
@@ -33,7 +43,7 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
     public static final float NORMAL_STRETCH = 100f;
 
     public FontStyle withSize(float px) {
-        return new FontStyle(px, bold, italic, letterSpacingPx, weight, kerning, stretch);
+        return new FontStyle(px, bold, italic, letterSpacingPx, weight, kerning, stretch, features);
     }
 
     /**

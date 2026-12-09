@@ -273,13 +273,20 @@ final class PropertySpecs {
         layout("font-stretch", "normal", OTHER).inherited().stored(Storage.TEXT)
                 .syntax("normal | ultra-condensed | extra-condensed | condensed | semi-condensed | semi-expanded | expanded | extra-expanded"
                         + " | ultra-expanded | <percentage [0,∞]>");
+        // 合字と OpenType の機能（CSS Fonts 4 §6.4・§7.1。成形の鍵 FontStyle#features。M8-6 ③）
+        layout("font-variant-ligatures", "normal", OTHER).inherited().stored(Storage.TEXT)
+                .syntax("normal | none | [ common-ligatures | no-common-ligatures ] || [ discretionary-ligatures | no-discretionary-ligatures ]"
+                        + " || [ historical-ligatures | no-historical-ligatures ] || [ contextual | no-contextual ]");
+        layout("font-feature-settings", "normal", OTHER).inherited().stored(Storage.TEXT)
+                .syntax("normal | [ <string> [ <integer [0,∞]> | on | off ]? ]#");
+        layout("font-language-override", "normal", OTHER).inherited().stored(Storage.TEXT).syntax("normal | <string>");
         layout("font-variant", "normal", KEYWORD).inherited().apiKeywords("FontVariant", "normal", "small-caps").typed("FontVariant")
                 .syntax("normal | none | <font-variant-value>");
         keyword("font-kerning", "PropertyKeywords.FontKerning", "AUTO").inherited().syntax("auto | normal | none");
         layout("line-height", "normal", OTHER).inherited().animatable().stored(Storage.LINE_HEIGHT)
                 .apiFn("double v", "CssValues.num(v)").apiFn("Value<Length> v", "v").syntax("normal | <number [0,∞]> | <length-percentage [0,∞]>");
         shorthand("font", "ShorthandExpanders::font",
-                "font-style", "font-variant", "font-weight", "font-stretch", "font-size", "line-height", "font-family").opaque()
+                "font-style", "font-variant", "font-weight", "font-stretch", "font-variant-ligatures", "font-language-override", "font-size", "line-height", "font-family").opaque()
                 // 系の書体名（caption など）は展開しない
                 .syntax("[ <'font-style'> || [ normal | small-caps ] || <'font-weight'> || <font-width-css3> ]?"
                         + " <'font-size'> [ / <'line-height'> ]? <'font-family'>");

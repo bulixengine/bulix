@@ -194,7 +194,9 @@ class StyleFactsTest {
             assertEquals(new com.nishiyu.enderframelib.core.text.model.FontStyle(s.fontSizePx(), weight >= 600,
                     parseKw(s, CssProperty.FONT_STYLE, CssKeywords.FontStyle.class) != CssKeywords.FontStyle.NORMAL,
                     st.resolve(st.inherited.letterSpacing, st.inherited.exprs, st.inherited.fontSize, 0, 0), weight, // % は自分の font-size が基準
-                    !(kerning != null && "none".equalsIgnoreCase(kerning.trim()))), f.fontStyle, at);
+                    true, com.nishiyu.enderframelib.core.text.model.FontStyle.NORMAL_STRETCH,
+                    // font-kerning: none は成形の鍵の kern=0（構築子が詰めを止める。M8-6 ③）
+                    kerning != null && "none".equalsIgnoreCase(kerning.trim()) ? "kern=0" : null), f.fontStyle, at);
 
             assertEquals(parseKw(s, CssProperty.BOX_SIZING, CssKeywords.BoxSizing.class) == CssKeywords.BoxSizing.BORDER_BOX, f.borderBox, at);
             assertEquals(legacyAlignmentWord(parseKw(s, CssProperty.ALIGN_ITEMS, CssKeywords.Alignment.class)), f.alignItems.cssName(), at);
