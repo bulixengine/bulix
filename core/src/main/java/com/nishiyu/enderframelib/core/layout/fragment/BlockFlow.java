@@ -111,7 +111,7 @@ final class BlockFlow implements FormattingEngine {
         float[] rules = null;
         if (mc != null) {
             Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
-                    cw, dir, insetL, insetT, prior, s);
+                    cw, childPct, dir, insetL, insetT, prior, s);
             lines = r.lines();
             flow = r.flow();
             a.contentH = r.height();
