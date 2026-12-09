@@ -53,12 +53,11 @@ public final class CssParser {
         sheet.updateMediaEnvironment(env);
         if (css == null || css.isEmpty()) return sheet;
 
-        // @font-face はフック側が CSS 全体を見て解釈する（src の URL 解決などが必要なため）
-        if (fontFaceCallback != null && css.toLowerCase(Locale.ROOT).contains("@font-face")) {
-            fontFaceCallback.accept(css);
-        }
-
-        CssRuleParser.parseInto(css, sheet, env, origin);
+        // @font-face はフック側が解釈する（src の URL 解決などが要る）。渡すのは今の環境で @media・@supports の条件が真の規則だけ
+        // （CSS Conditional 3 §2。以前は CSS 全体を渡し、@media not all の中の規則まで登録した。M8-6 ③）
+        List<String> fontFaces = CssRuleParser.parseInto(css, sheet, env, origin);
+        Consumer<String> faces = fontFaceCallback;
+        if (faces != null && !fontFaces.isEmpty()) faces.accept(String.join("\n", fontFaces));
         sheet.updateMediaEnvironment(env);
 
         // 安定ソートなので、詳細度が同じルールは記述順（後勝ち）が保たれる
@@ -214,16 +213,18 @@ public final class CssParser {
         }
 
         /** パースの間だけ要る入力（読み込み先のシート・環境・オリジン）と、読んだ規則の並び（読み終えたらシートへ 1 度に足す）。 */
-        private record Context(StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin, List<StyleRule> rules) {}
+        private record Context(StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin, List<StyleRule> rules, List<String> fontFaces) {}
 
-        public static void parseInto(String css, StyleSheet sheet, int rootW, CascadeOrigin origin) {
-            parseInto(css, sheet, MediaEnvironment.of(rootW, 0), origin);
+        public static List<String> parseInto(String css, StyleSheet sheet, int rootW, CascadeOrigin origin) {
+            return parseInto(css, sheet, MediaEnvironment.of(rootW, 0), origin);
         }
 
-        public static void parseInto(String css, StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin) {
-            Context ctx = new Context(sheet, env, origin, new ArrayList<>());
+        /** 規則をシートへ読み、条件が真の {@code @font-face} を {@code @font-face{…}} の形で順に返す。 */
+        public static List<String> parseInto(String css, StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin) {
+            Context ctx = new Context(sheet, env, origin, new ArrayList<>(), new ArrayList<>());
             parseStylesheet(css, ctx, Scope.root(), 0);
             sheet.append(ctx.rules()); // 規則の集合は読み終えたときに 1 度だけ作る（M3f-2）
+            return ctx.fontFaces();
         }
 
         private static void parseStylesheet(String css, Context ctx, Scope scope, int depth) {
@@ -371,6 +372,11 @@ public final class CssParser {
 
         // ---- アットルール
 
+        private static boolean mediaHolds(Scope scope, MediaEnvironment env) {
+            for (String q : scope.media()) if (!AtRuleProcessor.evaluateMediaQuery(q, env)) return false;
+            return true;
+        }
+
         private static void handleAtRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             String name = rule.atName().toLowerCase(Locale.ROOT);
             switch (name) {
@@ -404,7 +410,10 @@ public final class CssParser {
                 case "counter-style" -> collectCounterStyle(rule, ctx.sheet());
                 case "position-try" -> collectPositionTry(rule, ctx.sheet());
                 case "font-face" -> {
-                    // フォント登録は CssParser.fontFaceCallback が CSS 全体を受け取って処理する
+                    // 登録は CssParser.fontFaceCallback が受け取る（今の環境で @media の条件が真のものだけ。@supports は偽なら中を読まない）
+                    if (rule.hasBlock() && mediaHolds(scope, ctx.env())) {
+                        ctx.fontFaces().add("@font-face{" + CssSyntax.serialize(rule.block()) + "}");
+                    }
                 }
                 default -> {
                     // 未対応のアットルール（@page など）は無視する

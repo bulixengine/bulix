@@ -269,13 +269,17 @@ final class PropertySpecs {
                 .apiKeywords("FontWeight", "normal", "bold", "bolder", "lighter")
                 .apiFn("FontWeight v", "v").apiFn("int v", "CssValues.weight(v)").syntax("normal | bold | bolder | lighter | <number [1,1000]>");
         keyword("font-style", "CssKeywords.FontStyle", "NORMAL").inherited();
+        // 面の幅（CSS Fonts 4 §2.3。照合が幅の違う面を選ぶ。M8-6 ③）
+        layout("font-stretch", "normal", OTHER).inherited().stored(Storage.TEXT)
+                .syntax("normal | ultra-condensed | extra-condensed | condensed | semi-condensed | semi-expanded | expanded | extra-expanded"
+                        + " | ultra-expanded | <percentage [0,∞]>");
         layout("font-variant", "normal", KEYWORD).inherited().apiKeywords("FontVariant", "normal", "small-caps").typed("FontVariant")
                 .syntax("normal | none | <font-variant-value>");
         keyword("font-kerning", "PropertyKeywords.FontKerning", "AUTO").inherited().syntax("auto | normal | none");
         layout("line-height", "normal", OTHER).inherited().animatable().stored(Storage.LINE_HEIGHT)
                 .apiFn("double v", "CssValues.num(v)").apiFn("Value<Length> v", "v").syntax("normal | <number [0,∞]> | <length-percentage [0,∞]>");
         shorthand("font", "ShorthandExpanders::font",
-                "font-style", "font-variant", "font-weight", "font-size", "line-height", "font-family").opaque()
+                "font-style", "font-variant", "font-weight", "font-stretch", "font-size", "line-height", "font-family").opaque()
                 // 系の書体名（caption など）は展開しない
                 .syntax("[ <'font-style'> || [ normal | small-caps ] || <'font-weight'> || <font-width-css3> ]?"
                         + " <'font-size'> [ / <'line-height'> ]? <'font-family'>");

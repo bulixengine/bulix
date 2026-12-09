@@ -152,6 +152,9 @@ class FontSourcesTest {
     void outlineNamesIgnoreQueryAndFragment() {
         assertTrue(FontFaceRules.isOutlineName("https://x/y/a.TTF?v=2#f"));
         assertTrue(FontFaceRules.isOutlineName("a.otf"));
-        assertFalse(FontFaceRules.isOutlineName("a.woff2"));
+        assertTrue(FontFaceRules.isOutlineName("a.woff2?x"), "WOFF2 も書体（M8-6 ③）");
+        assertTrue(FontFaceRules.isOutlineName("data:font/woff;base64,AAAA"));
+        assertFalse(FontFaceRules.isOutlineName("a.svg#f"));
+        assertFalse(FontFaceRules.isOutlineName("ns:font/default.json"));
     }
 }

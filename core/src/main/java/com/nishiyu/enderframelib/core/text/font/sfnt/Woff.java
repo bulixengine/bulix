@@ -4,7 +4,7 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
 /**
- * WOFF 1.0（zlib で表を縮めた sfnt）を sfnt のバイト列に戻す。WOFF2（Brotli と字形の変換）は持たない。
+ * WOFF 1.0（zlib で表を縮めた sfnt）を sfnt のバイト列に戻す。WOFF2（Brotli と字形の変換）は {@link Woff2}。
  * 戻した大きさは {@link #MAX_SFNT_BYTES} までで、宣言と実際の長さが合わない表は壊れた書体として断る。
  */
 public final class Woff {
@@ -17,6 +17,13 @@ public final class Woff {
 
     public static boolean isWoff(FontData data) {
         return data.length() >= 44 && data.tagAt(0) == WOFF;
+    }
+
+    /** WOFF・WOFF2 なら sfnt に戻した列、それ以外はそのまま。壊れていれば {@link MalformedFontException}。 */
+    public static FontData toSfnt(FontData data) {
+        if (isWoff(data)) return FontData.wrap(decode(data));
+        if (Woff2.isWoff2(data)) return FontData.wrap(Woff2.decode(data));
+        return data;
     }
 
     /** sfnt に戻す。壊れていれば {@link MalformedFontException}。 */

@@ -39,13 +39,38 @@ public final class SystemFonts implements FontResolver {
      * @param widthClass  幅（OS/2 usWidthClass、5 が通常）
      */
     public record Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
-                       int weight, boolean italic, int widthClass, MemoryFont data) {
+                       int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange) {
 
         /** ファイルから読む書体（OS の書体）。 */
         public Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
                     int weight, boolean italic, int widthClass) {
-            this(path, faceIndex, familyNames, displayName, weight, italic, widthClass, null);
+            this(path, faceIndex, familyNames, displayName, weight, italic, widthClass, null, null);
         }
+
+        /** 字の範囲を限らない書体。 */
+        public Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
+                    int weight, boolean italic, int widthClass, MemoryFont data) {
+            this(path, faceIndex, familyNames, displayName, weight, italic, widthClass, data, null);
+        }
+
+        /** 字 {@code cp} がこの面の {@code unicode-range} に入るか（範囲が無ければ常に true）。 */
+        public boolean covers(int cp) {
+            return unicodeRange == null || unicodeRange.contains(cp);
+        }
+    }
+
+    /** {@code width-class}（OS/2 の usWidthClass 1〜9）ごとの {@code font-stretch} の百分率（CSS Fonts 4 §2.3）。 */
+    private static final float[] WIDTH_PERCENT = {0, 50f, 62.5f, 75f, 87.5f, 100f, 112.5f, 125f, 150f, 200f};
+
+    /** 百分率に最も近い width-class。 */
+    public static int widthClassOf(float percent) {
+        int best = 5;
+        for (int c = 1; c <= 9; c++) if (Math.abs(WIDTH_PERCENT[c] - percent) < Math.abs(WIDTH_PERCENT[best] - percent)) best = c;
+        return best;
+    }
+
+    static float stretchOf(int widthClass) {
+        return WIDTH_PERCENT[Math.clamp(widthClass, 1, 9)];
     }
 
     /**
@@ -250,18 +275,20 @@ public final class SystemFonts implements FontResolver {
 
     // ---- 照合（CSS Fonts 4 §5.2 の手順 4）
 
+    static Match match(List<Face> family, int weight, boolean italic) {
+        return match(family, weight, italic, 100f);
+    }
+
     /**
-     * 1 つのファミリの中から、指定の太さ・斜体に最も近い面を選ぶ。
-     * 幅（font-stretch）は通常幅だけを扱うので、通常幅に最も近い面の集まりから選ぶ。
+     * 1 つのファミリの中から、指定の幅・太さ・斜体に最も近い面を選ぶ（幅 → 斜体 → 太さの順に絞る）。
      * 照合した面に無い太さ・斜体は合成する（§5.3 / font-synthesis の初期値）。
      */
-    static Match match(List<Face> family, int weight, boolean italic) {
+    static Match match(List<Face> family, int weight, boolean italic, float stretch) {
         if (family == null || family.isEmpty()) return null;
 
-        int bestWidth = family.stream().map(Face::widthClass)
-                .min(Comparator.comparingInt(w -> Math.abs(w - 5))).orElse(5);
+        float bestWidth = matchStretch(family, stretch);
         List<Face> candidates = new ArrayList<>();
-        for (Face f : family) if (f.widthClass() == bestWidth) candidates.add(f);
+        for (Face f : family) if (stretchOf(f.widthClass()) == bestWidth) candidates.add(f);
 
         // font-style: 斜体を求めるなら斜体の面、無ければ立体。立体を求めるなら立体、無ければ斜体
         List<Face> styled = new ArrayList<>();
@@ -270,6 +297,34 @@ public final class SystemFonts implements FontResolver {
 
         Face chosen = matchWeight(styled, weight);
         return new Match(chosen, weight >= 600 && chosen.weight() < 600, italic && !chosen.italic());
+    }
+
+    /**
+     * 同じ記述子（幅・太さ・斜体）を持つ面の集まり（{@code unicode-range} だけが違う {@code @font-face} の組。§4.5）。後に登録した面を先に試す。
+     */
+    static List<Face> siblings(List<Face> family, Face chosen) {
+        List<Face> out = new ArrayList<>();
+        for (int i = family.size() - 1; i >= 0; i--) {
+            Face f = family.get(i);
+            if (f.widthClass() == chosen.widthClass() && f.weight() == chosen.weight() && f.italic() == chosen.italic()) out.add(f);
+        }
+        return out;
+    }
+
+    /**
+     * font-stretch の照合（§5.2 手順 4a）: 同じ幅があればそれ。100% 以下を求めるなら狭い幅を広い順に、次に広い幅を狭い順に。100% より上を
+     * 求めるなら広い幅を狭い順に、次に狭い幅を広い順に。
+     */
+    private static float matchStretch(List<Face> faces, float desired) {
+        float below = Float.NEGATIVE_INFINITY, above = Float.POSITIVE_INFINITY;
+        for (Face f : faces) {
+            float w = stretchOf(f.widthClass());
+            if (w == desired) return w;
+            if (w < desired) below = Math.max(below, w);
+            else above = Math.min(above, w);
+        }
+        if (desired <= 100f) return below != Float.NEGATIVE_INFINITY ? below : above;
+        return above != Float.POSITIVE_INFINITY ? above : below;
     }
 
     /**

@@ -12,7 +12,6 @@ import com.nishiyu.enderframelib.core.text.font.GlyphBitmap;
 
 import com.nishiyu.enderframelib.core.paint.AnimatedValues;
 
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -54,21 +53,7 @@ final class TextRaster {
     }
 
     static FontStyle styleFor(PaintItem el, float fontPx) {
-        Map<String, String> ev = el.events() != null ? el.events() : Map.of();
-        int weight = LayoutMetrics.numericWeight(ev.get("font-weight"));
-        String style = ev.get("font-style");
-        boolean italic = style != null && !style.trim().equalsIgnoreCase("normal");
-        float letterSpacing = 0f;
-        String ls = ev.get("letter-spacing");
-        if (ls != null && !ls.isEmpty()) {
-            try {
-                letterSpacing = Float.parseFloat(ls);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        String fk = ev.get("font-kerning");
-        boolean kerning = fk == null || !"none".equalsIgnoreCase(fk.trim());
-        return new FontStyle(fontPx, weight >= 600, italic, letterSpacing, weight, kerning);
+        return com.nishiyu.enderframelib.core.paint.ItemFonts.fontStyleFor(el, fontPx);
     }
 
     /**
@@ -97,7 +82,8 @@ final class TextRaster {
         float ascent = face.ascent(s.style), descent = face.descent(s.style);
         boolean centers = field || el.isPart("_ph") || !el.hasMeta() || el.baseline() <= 0f;
         s.baseline = el.y() + (centers ? (el.height() + ascent - descent) / 2f : el.baseline());
-        s.textX = el.x() + (field ? 4f : 0f);
+        // 文書の文字は丸める前の測った位置から横に置く（片に分けても 1 つの並びと同じ字の位置。M8-6 ③）。入力欄は箱の画素から
+        s.textX = el.x() + (field ? 4f : el.subpixelX());
         s.stroke = textStroke(el);
         String shown = text;
         if (field || el.isPart("_ph")) {

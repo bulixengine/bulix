@@ -74,7 +74,7 @@ public final class GlyphUnits {
             String fontStyleValue = inherited(declared, parent, "font-style");
             boolean italic = fontStyleValue != null && !fontStyleValue.trim().equalsIgnoreCase("normal");
             int w = numericWeight(inherited(declared, parent, "font-weight"));
-            style = new FontStyle(fontSizePx, w >= 600, italic, 0f, w, true);
+            style = new FontStyle(fontSizePx, w >= 600, italic, 0f, w, true, FontStyle.stretchPercent(inherited(declared, parent, "font-stretch")));
         }
         return style;
     }

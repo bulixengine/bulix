@@ -45,14 +45,37 @@ class FontFaceRulesTest {
         assertEquals("a{}", FontFaceRules.extractAndRegister("a{}", null));
     }
 
-    @Test @DisplayName("TTF / OTF 以外は読み手を呼ばない。ns:path は font/ を挟んだ置き場も試す")
+    @Test @DisplayName("書体の形でない名前は読み手を呼ばない。ns:path は font/ を挟んだ置き場も試す。WOFF・WOFF2 も読む（M8-6 ③）")
     void readerCandidates() {
         List<String> asked = new ArrayList<>();
         com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(s -> { asked.add(s); return null; }));
-        FontFaceRules.extractAndRegister("@font-face{font-family:a;src:url(x:f.woff2)}", null);
+        FontFaceRules.extractAndRegister("@font-face{font-family:a;src:url(x:f.json)}", null);
         assertTrue(asked.isEmpty());
         FontFaceRules.extractAndRegister("@font-face{font-family:b;src:url(x:f.ttf)}", null);
         assertEquals(List.of("x:f.ttf", "x:font/f.ttf"), asked);
+        asked.clear();
+        FontFaceRules.extractAndRegister("@font-face{font-family:c;src:url(x:f.woff2)}", null);
+        assertEquals(List.of("x:f.woff2", "x:font/f.woff2"), asked);
+    }
+
+    @Test @DisplayName("src の並びは読める形の url() を順に試す（local()・知らない format() は飛ばす。M8-6 ③）")
+    void sourceList() {
+        assertEquals(List.of("a.woff2", "b.woff", "c"), FontFaceRules.parseSources(
+                "local(Foo), url(a.woff2) format('woff2'), url(x.svg#f) format('svg'), url(b.woff), url(c) format(\"truetype\"), url(d.eot) format(\"embedded-opentype\")"));
+        assertEquals(List.of(), FontFaceRules.parseSources("local(Foo)"));
+        List<String> asked = new ArrayList<>();
+        com.nishiyu.enderframelib.core.EngineContext.global().updateHost(h -> h.withFontReader(s -> { asked.add(s); return null; }));
+        FontFaceRules.extractAndRegister("@font-face{font-family:d;src:url(first.woff2) format('woff2'), url(second.ttf)}", null);
+        assertEquals(List.of("first.woff2", "second.ttf"), asked, "読めなければ次の候補");
+    }
+
+    @Test @DisplayName("宣言は引用符と括弧の外の ; で割る（data: の URL の ; ・ , で割らない。M8-6 ③）")
+    void dataUrlSource() {
+        String data = "data:font/woff2;base64,d09GMgABAAAA";
+        FontFaceRules.FaceDecl d = FontFaceRules.parseFontFaceBlock("font-family: x; src: url(\"" + data + "\") format(\"woff2\"); font-weight: 700");
+        assertNotNull(d);
+        assertEquals(List.of(data), d.sources());
+        assertEquals(700, d.weight());
     }
 
     @Test @DisplayName("minecraft の書体名と Minecraft 側の登録名は Minecraft の書体を優先する")

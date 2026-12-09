@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.css.TextOrientation;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.text.BidiText;
@@ -86,8 +88,19 @@ final class TextRun {
             // 縦書きの行で字を正立させ得るなら、正立させる字は縦の送りで測る（M8-2。描画も同じ規則で字を並べる）
             TextOrientation up = WritingModes.usesUpright(s.writingMode(), st)
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
-            return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra,
-                    Baselines.runBaseline(face, fs, lh), face.descent(fs), wsp,
+            float below = lh - ra, glyphBase = Baselines.runBaseline(face, fs, lh);
+            if (st.facts.lineHeightKind == ComputedStyle.LH_NORMAL && up == null && !Baselines.central(st, s.writingMode())) {
+                // normal の行の高さは代替書体を含む使った書体の全てを覆う（CSS Inline 3 §5.2。Chrome と同じ。M8-6 ③）
+                float[] used = face.usedFontExtents(measured, fs);
+                if (used != null) {
+                    float grow = Math.max(0, LayoutUnit.snap(used[0]) - ra);
+                    ra += grow;
+                    glyphBase += grow;
+                    below = Math.max(below, LayoutUnit.snap(used[1]));
+                }
+            }
+            return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, below,
+                    glyphBase, face.descent(fs), wsp,
                     measured, up, bidi, para);
         }
 

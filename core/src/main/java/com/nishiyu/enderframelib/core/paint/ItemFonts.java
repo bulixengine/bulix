@@ -21,6 +21,14 @@ public final class ItemFonts {
         } catch (NumberFormatException ignored) {
         }
         boolean kerning = !"none".equalsIgnoreCase(ev.getOrDefault("font-kerning", "auto").trim());
-        return new FontStyle(fontSizePx, weight >= 600, !style.equalsIgnoreCase("normal"), letterSpacing, weight, kerning);
+        float stretch = FontStyle.NORMAL_STRETCH;
+        String st = ev.get("font-stretch");
+        if (st != null) {
+            try {
+                stretch = Float.parseFloat(st);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return new FontStyle(fontSizePx, weight >= 600, !style.equalsIgnoreCase("normal"), letterSpacing, weight, kerning, stretch);
     }
 }

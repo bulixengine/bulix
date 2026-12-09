@@ -20,8 +20,12 @@ import java.util.regex.Pattern;
  */
 public final class FontFaceRules {
 
-    /** パースした {@code @font-face} 1 件。{@code src} は {@code url()} の中身（無ければ生の値）。 */
-    public record FaceDecl(String family, String src, int weight, boolean italic, float size, float oversample) {}
+    /**
+     * パースした {@code @font-face} 1 件。{@code src} は最初の {@code url()} の中身（無ければ生の値）、{@code sources} は読める形
+     * （{@code format()} が無いか woff・woff2・truetype・opentype）の {@code url()} を並びの順に（最初に読めたものを使う。CSS Fonts 4 §4.3）。
+     */
+    public record FaceDecl(String family, String src, int weight, boolean italic, float size, float oversample, List<String> sources,
+                           float stretch, UnicodeRange unicodeRange) {}
 
     /** 書体の出所の名前（{@code ns:path/font.ttf} など）→ バイト列。無ければ null。 */
     @FunctionalInterface
@@ -48,8 +52,8 @@ public final class FontFaceRules {
     private static final Set<String> MINECRAFT_FAMILIES = Set.of(
             "minecraft:default", "minecraft:uniform", "minecraft:alt", "pixel", "uniform", "alt", "enchant", "minecraft");
 
-    /** {@code @font-face} の TTF / OTF の出所。資源の再読み込みで読み直すために覚える。 */
-    private record OutlineSource(String family, String source, int weight, boolean italic) {}
+    /** {@code @font-face} の TTF・OTF・WOFF・WOFF2 の出所の並び。資源の再読み込みで読み直すために覚える。 */
+    private record OutlineSource(String family, List<String> sources, int weight, boolean italic, float stretch, UnicodeRange range) {}
 
     private static final List<OutlineSource> OUTLINE_SOURCES = new CopyOnWriteArrayList<>();
 
@@ -113,7 +117,10 @@ public final class FontFaceRules {
         float size = 11.0f;
         float oversample = 4.0f;
 
-        for (String decl : block.split(";")) {
+        List<String> sources = List.of();
+        float stretch = FontStyle.NORMAL_STRETCH;
+        UnicodeRange range = null;
+        for (String decl : splitTopLevel(block, ';')) {
             int colon = decl.indexOf(':');
             if (colon <= 0) continue;
             String key = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
@@ -123,8 +130,11 @@ public final class FontFaceRules {
                 case "src" -> {
                     Matcher um = URL_PATTERN.matcher(val);
                     srcUrl = um.find() ? um.group(1).trim() : cleanFamilyName(val);
+                    sources = parseSources(val);
                 }
                 case "font-weight" -> weight = parseFontWeightDescriptor(val);
+                case "font-stretch", "font-width" -> stretch = FontStyle.stretchPercent(val);
+                case "unicode-range" -> range = UnicodeRange.parse(val);
                 case "font-style" -> {
                     String v = val.toLowerCase(Locale.ROOT);
                     italic = v.startsWith("italic") || v.startsWith("oblique");
@@ -139,7 +149,51 @@ public final class FontFaceRules {
             }
         }
         if (family == null || family.isEmpty() || srcUrl == null || srcUrl.isEmpty()) return null;
-        return new FaceDecl(family, srcUrl, weight, italic, size, oversample);
+        return new FaceDecl(family, srcUrl, weight, italic, size, oversample, sources, stretch, range);
+    }
+
+    /** 読める書体の形（{@code format()} の名前）。 */
+    private static final Set<String> FORMATS = Set.of("woff", "woff2", "truetype", "opentype", "woff-variations", "woff2-variations",
+            "truetype-variations", "opentype-variations");
+    private static final Pattern FORMAT_PATTERN = Pattern.compile("(?i)format\\(\\s*[\"']?([^\"')]+)[\"']?\\s*\\)");
+
+    /** {@code src} の並びから、読める形の {@code url()} を順に（{@code local()} と知らない形は飛ばす）。 */
+    static List<String> parseSources(String value) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String item : splitTopLevel(value, ',')) {
+            Matcher um = URL_PATTERN.matcher(item);
+            if (!um.find()) continue;
+            String url = um.group(1).trim();
+            Matcher fm = FORMAT_PATTERN.matcher(item.substring(um.end()));
+            if (fm.find() ? FORMATS.contains(fm.group(1).trim().toLowerCase(Locale.ROOT)) : isOutlineName(url)) out.add(url);
+        }
+        return List.copyOf(out);
+    }
+
+    /** 引用符と括弧の外の {@code sep} で割る（{@code data:} の URL の {@code ;} や {@code ,} で割らない）。 */
+    static List<String> splitTopLevel(String s, char sep) {
+        List<String> out = new java.util.ArrayList<>();
+        int depth = 0;
+        char quote = 0;
+        int start = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (quote != 0) {
+                if (c == '\\') i++;
+                else if (c == quote) quote = 0;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '(') {
+                depth++;
+            } else if (c == ')') {
+                depth = Math.max(0, depth - 1);
+            } else if (c == sep && depth == 0) {
+                out.add(s.substring(start, i));
+                start = i + 1;
+            }
+        }
+        out.add(s.substring(start));
+        return out;
     }
 
     /**
@@ -153,8 +207,8 @@ public final class FontFaceRules {
         while (m.find()) {
             FaceDecl d = parseFontFaceBlock(m.group(1));
             if (d != null) {
-                OutlineSource outline = new OutlineSource(d.family(), d.src(), d.weight(), d.italic());
-                if (isOutlineName(d.src())) {
+                OutlineSource outline = new OutlineSource(d.family(), d.sources(), d.weight(), d.italic(), d.stretch(), d.unicodeRange());
+                if (!d.sources().isEmpty()) {
                     registerOutline(outline);
                     // まだ読めない出所（HTTP の取得中など）も覚え、reloadOutlineFonts で読み直せるようにする
                     if (!OUTLINE_SOURCES.contains(outline)) OUTLINE_SOURCES.add(outline);
@@ -167,20 +221,25 @@ public final class FontFaceRules {
         return cleaned.toString();
     }
 
-    /** 名前（クエリ・フラグメントを除く）が TTF / OTF か。 */
+    /** 名前（クエリ・フラグメントを除く）が TTF・OTF・WOFF・WOFF2 か、書体の {@code data:} URL か。 */
     static boolean isOutlineName(String source) {
         String lower = source.toLowerCase(Locale.ROOT);
         int cut = lower.indexOf('?');
         if (cut >= 0) lower = lower.substring(0, cut);
         cut = lower.indexOf('#');
         if (cut >= 0) lower = lower.substring(0, cut);
-        return lower.endsWith(".ttf") || lower.endsWith(".otf");
+        return lower.endsWith(".ttf") || lower.endsWith(".otf") || lower.endsWith(".woff") || lower.endsWith(".woff2")
+                || lower.startsWith("data:font/") || lower.startsWith("data:application/font") || lower.startsWith("data:application/x-font")
+                || lower.startsWith("data:application/octet-stream");
     }
 
-    /** TTF / OTF を読んで {@link WebFonts} に登録する。読めなければ false。 */
+    /** 並びの最初に読めた書体を {@link WebFonts} に登録する。どれも読めなければ false。 */
     private static boolean registerOutline(OutlineSource source) {
-        if (!isOutlineName(source.source())) return false;
-        String src = source.source();
+        for (String src : source.sources()) if (registerOutline(source, src)) return true;
+        return false;
+    }
+
+    private static boolean registerOutline(OutlineSource source, String src) {
         int colon = src.indexOf(':');
         // ns:path は font/ を挟んだ置き場も試す（リソースパックの慣習）
         String alt = (colon > 0 && !src.startsWith("http") && !src.startsWith("file"))
@@ -188,10 +247,11 @@ public final class FontFaceRules {
         for (String candidate : alt == null ? List.of(src) : List.of(src, alt)) {
             try {
                 java.nio.file.Path file = reader().locate(candidate);
-                if (file != null && WebFonts.registerFile(source.family(), file, source.weight(), source.italic())) return true;
+                WebFonts.Descriptors d = new WebFonts.Descriptors(source.weight(), source.italic(), source.stretch(), source.range());
+                if (file != null && WebFonts.registerFile(source.family(), file, d)) return true;
                 byte[] bytes = reader().read(candidate);
                 if (bytes == null) continue;
-                return WebFonts.register(source.family(), bytes, source.weight(), source.italic());
+                return WebFonts.register(source.family(), bytes, d);
             } catch (Exception ignored) {
                 // 次の候補へ
             }

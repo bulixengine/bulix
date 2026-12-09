@@ -6,9 +6,10 @@ package com.nishiyu.enderframelib.core.text.model;
  *
  * {@code weight} は {@code font-weight} の数値（100〜900）。書体の照合（CSS Fonts 4 §5.2）が
  * Semibold（600）などの中間の太さを選ぶのに使う。{@code bold} は太字を合成する書体（ビットマップ）向けの
- * 「600 以上か」で、weight から決まる。{@code kerning} は {@code font-kerning} が none でないこと。
+ * 「600 以上か」で、weight から決まる。{@code kerning} は {@code font-kerning} が none でないこと。{@code stretch} は
+ * {@code font-stretch} の百分率（100 が通常幅。照合が幅の違う面を選ぶのに使う。M8-6 ③）。
  */
-public record FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning) {
+public record FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning, float stretch) {
 
     public static final int NORMAL_WEIGHT = 400;
     public static final int BOLD_WEIGHT = 700;
@@ -24,7 +25,46 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
         this(fontSizePx, bold, italic, letterSpacingPx, weight, true);
     }
 
+    /** 通常幅（{@code font-stretch: normal}）。 */
+    public FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning) {
+        this(fontSizePx, bold, italic, letterSpacingPx, weight, kerning, NORMAL_STRETCH);
+    }
+
+    public static final float NORMAL_STRETCH = 100f;
+
     public FontStyle withSize(float px) {
-        return new FontStyle(px, bold, italic, letterSpacingPx, weight, kerning);
+        return new FontStyle(px, bold, italic, letterSpacingPx, weight, kerning, stretch);
+    }
+
+    /**
+     * {@code font-stretch}（{@code font-width}）の値を百分率に（CSS Fonts 4 §2.3 の語の表。解けない値は 100）。
+     * {@code @font-face} の記述子の範囲（{@code 75% 125%}）は最初の値。
+     */
+    public static float stretchPercent(String value) {
+        if (value == null) return NORMAL_STRETCH;
+        String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+        int sp = v.indexOf(' ');
+        if (sp > 0) v = v.substring(0, sp);
+        return switch (v) {
+            case "ultra-condensed" -> 50f;
+            case "extra-condensed" -> 62.5f;
+            case "condensed" -> 75f;
+            case "semi-condensed" -> 87.5f;
+            case "semi-expanded" -> 112.5f;
+            case "expanded" -> 125f;
+            case "extra-expanded" -> 150f;
+            case "ultra-expanded" -> 200f;
+            default -> {
+                if (v.endsWith("%")) {
+                    try {
+                        float f = Float.parseFloat(v.substring(0, v.length() - 1));
+                        yield f >= 0 && Float.isFinite(f) ? f : NORMAL_STRETCH;
+                    } catch (NumberFormatException e) {
+                        yield NORMAL_STRETCH;
+                    }
+                }
+                yield NORMAL_STRETCH;
+            }
+        };
     }
 }

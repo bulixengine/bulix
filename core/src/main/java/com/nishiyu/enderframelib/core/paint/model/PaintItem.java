@@ -126,6 +126,12 @@ public interface PaintItem {
      */
     default float shapeShiftX() { return opBaseX() - opOriginX(); }
 
+    /**
+     * 丸める前の命令の左端から {@link #x()} までのずれ（-0.5〜0.5 px）。文字は画素に丸めた原点でなく測った位置から字を横に置く（片に分けた文字の
+     * 並びが 1 つの並びと同じ字の位置になる。Chrome と同じく横だけ。縦は字を画素の行に置く。M8-6 ③）。値の項目は 0。
+     */
+    default float subpixelX() { return 0f; }
+
     default float shapeShiftY() { return opBaseY() - opOriginY(); }
 
     Corners borderRadii();

@@ -196,18 +196,17 @@ final class PaintSupport {
             float letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
             if (letterSpacing != 0) { ls = String.valueOf(letterSpacing); count++; }
         }
+        // 幅（font-stretch）は百分率で（通常幅 100 は載せない。M8-6 ③）
+        float stretch = com.nishiyu.enderframelib.core.text.model.FontStyle.stretchPercent(inh.fontStretch);
+        String st = stretch != com.nishiyu.enderframelib.core.text.model.FontStyle.NORMAL_STRETCH ? String.valueOf(stretch) : null;
+        if (st != null) count++;
         if (count == 0) return Map.of();
-        if (count == 1) {
-            if (w != null) return Map.of("font-weight", w);
-            if (fs != null) return Map.of("font-style", fs);
-            if (fk != null) return Map.of("font-kerning", fk);
-            return Map.of("letter-spacing", ls);
-        }
-        Map<String, String> out = new java.util.HashMap<>(4);
+        Map<String, String> out = new java.util.HashMap<>(8);
         if (w != null) out.put("font-weight", w);
         if (fs != null) out.put("font-style", fs);
         if (fk != null) out.put("font-kerning", fk);
         if (ls != null) out.put("letter-spacing", ls);
+        if (st != null) out.put("font-stretch", st);
         return Map.copyOf(out);
     }
 

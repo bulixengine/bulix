@@ -220,7 +220,7 @@ final class SceneInlineBuilder {
                 float fy = LayoutUnit.snap(oy + l.y() + p.top());
                 String all = first ? FirstLine.transform(p.text().text, p.text().style, st) : p.text().text;
                 // 描く順の文字列（右から左の片は逆順。行の中の片の並べ替えはレイアウトが済ませた。M8-6 ①）。同じ節の片が視覚の順で隙間なく
-                // 続けば（向きの変わる所で割れた片）1 つの命令にまとめる（項目の原点は画素に丸めるので、片ごとに分けると字の位置がずれる）
+                // 続けば（向きの変わる所で割れた片）1 つの命令にまとめる（字の詰めが片の境目でも 1 つの並びと同じに掛かる）
                 String text = l.visual(i, all.substring(p.start(), p.end()));
                 float right = p.x() + p.width(), w = p.width();
                 while (j < ps.length && continues(ps[j], p, right)) {
