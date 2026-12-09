@@ -218,6 +218,11 @@ final class PropertySpecs {
         paint("column-rule-color", "currentcolor", COLOR).animatable().syntax("<color>");
         keyword("column-rule-style", "BorderStyle", "NONE").syntax("<line-style>");
         layout("column-rule-width", "medium", LENGTH).animatable().syntax("<line-width>");
+        // 断片化の制御（CSS Fragmentation 3。M8-7）: 段組の列の境で効く
+        keyword("break-before", "PropertyKeywords.BreakBetween", "AUTO").api(Api.OTHER).syntax("auto | avoid | always | all | avoid-page | page | left | right | recto | verso | avoid-column | column | avoid-region | region");
+        keyword("break-after", "PropertyKeywords.BreakBetween", "AUTO").api(Api.OTHER).syntax("auto | avoid | always | all | avoid-page | page | left | right | recto | verso | avoid-column | column | avoid-region | region");
+        layout("orphans", "2", INTEGER).inherited().api(Api.OTHER).syntax("<integer [1,∞]>");
+        layout("widows", "2", INTEGER).inherited().api(Api.OTHER).syntax("<integer [1,∞]>");
         shorthand("column-rule", "ShorthandExpanders::columnRule", "column-rule-width", "column-rule-style", "column-rule-color")
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v")
                 .syntax("<'column-rule-width'> || <'column-rule-style'> || <'column-rule-color'>");

@@ -71,7 +71,7 @@ final class GridSubgrid {
     }
 
     /** 親がサブグリッドの項目へ渡す、共有する軸（共有しない軸は null）。 */
-    record Tracks(Axis cols, Axis rows) implements ConstraintSpace.Extra { }
+    record Tracks(Axis cols, Axis rows) { }
 
     /**
     /**

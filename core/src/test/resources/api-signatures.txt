@@ -1583,6 +1583,24 @@ public static final enum api.ui.style.Keyword$BoxSizing implements api.ui.style.
     public static api.ui.style.Keyword$BoxSizing[] api.ui.style.Keyword$BoxSizing.values()
     public static final api.ui.style.Keyword$BoxSizing api.ui.style.Keyword$BoxSizing.BORDER_BOX
     public static final api.ui.style.Keyword$BoxSizing api.ui.style.Keyword$BoxSizing.CONTENT_BOX
+public static final enum api.ui.style.Keyword$BreakBetween implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$BreakBetween.css()
+    public static api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$BreakBetween[] api.ui.style.Keyword$BreakBetween.values()
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.ALL
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.ALWAYS
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.AUTO
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.AVOID
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.AVOID_COLUMN
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.AVOID_PAGE
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.AVOID_REGION
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.COLUMN
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.LEFT
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.PAGE
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.RECTO
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.REGION
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.RIGHT
+    public static final api.ui.style.Keyword$BreakBetween api.ui.style.Keyword$BreakBetween.VERSO
 public static final enum api.ui.style.Keyword$BreakInside implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$BreakInside.css()
     public static api.ui.style.Keyword$BreakInside api.ui.style.Keyword$BreakInside.valueOf(java.lang.String)
@@ -2069,6 +2087,8 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.animationTimingFunction(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.appRegion(api.ui.style.Keyword$AppRegion)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.appearance(api.ui.style.Keyword$Appearance)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.breakAfter(api.ui.style.Keyword$BreakBetween)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.breakBefore(api.ui.style.Keyword$BreakBetween)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.breakInside(api.ui.style.Keyword$BreakInside)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.contain(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.containIntrinsicSize(api.ui.style.Raw)
@@ -2081,6 +2101,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.counterReset(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.counterSet(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.cursor(api.ui.style.Keyword$Cursor)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.orphans(int)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.pointerEvents(api.ui.style.Keyword$PointerEvents)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.positionAnchor(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.positionArea(api.ui.style.Raw)
@@ -2096,6 +2117,7 @@ public abstract class api.ui.style.OtherProperties extends api.ui.style.TextProp
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transitionProperty(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.transitionTimingFunction(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.userSelect(api.ui.style.Keyword$UserSelect)
+    public static api.ui.style.Declaration api.ui.style.OtherProperties.widows(int)
     public static api.ui.style.Declaration api.ui.style.OtherProperties.willChange(api.ui.style.Raw)
 public final record api.ui.style.Raw implements api.ui.style.CssValue
     public api.ui.style.Raw(java.lang.String)
