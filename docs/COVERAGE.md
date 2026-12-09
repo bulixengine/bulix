@@ -343,7 +343,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `white-space` `word-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
 | `text-indent` `text-align` `text-align-last` `text-justify` | — | A1 T2（L2） | px の矩形 | 積 | LAYOUT | ✅ | — |
 | `text-overflow` | 描 | S1 S2 A1 T2（L2 D6） | px の矩形・GLYPH | 積 | LAYOUT | ✅ | 行の末尾の省略記号 |
-| `unicode-bidi` | — | T3 | px の矩形 | 素 | LAYOUT | ✖ | 算出値だけ（M7-3b。`all` は書き換えない）。読み手の並べ替えは行レベルの Bidi（M8） |
+| `unicode-bidi` | — | T3 | px の矩形 | 素 | LAYOUT | ✖ | 段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない） |
 
 #### 寸（27 件、うち効くもの 27 件）
 
@@ -1081,7 +1081,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | 原子 | `meter` `progress` | ✅ | S1 S2 B1（D1 D4 L8） | 余り | 余り: 描画（`BoxItemPainter`）・内在の寸法（`ReplacedFlow.isGauge`） |
 | 原子 | `svg` | ✅ | S2 B1（D7 L8） | 積 | 中は別の描画器（`SvgRenderer`） |
 | 原子 | `textarea` | ✅ | S1 S2 S3 B1 E1 I3（D1 D3 D6 Y6 I3 L8） | 余り | 余り: 同上と、中身の文字を値として読む（`DomValues`） |
-| 未分類 | `bdi` `bdo` | 部分 | A1 T2 T3 G1（G1 L2 T3） | 合成 | `unicode-bidi` の算出値は UA どおりだが、隔離・上書きの並べ替えは行レベルの Bidi（M8）まで効かない |
+| 未分類 | `bdi` `bdo` | 部分 | A1 T2 T3 G1（G1 L2 T3） | 合成 | 上書き・埋め込みは行レベルの Bidi（M8-6 ①）で並ぶ。隔離は埋め込みで近似（`java.text.Bidi` が分離を持たない） |
 | 未分類 | `embed` `object` | ✖ | N5 | 新部品 | 外部の中身を埋め込まない |
 | 未分類 | `map` | ✖ | S1 S3 G1（I1） | 積 | イメージマップ（`area` は隠すだけ） |
 | 未分類 | `math` | ✖ | N2 | 新部品 | MathML の書式文脈が無い |

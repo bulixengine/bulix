@@ -21,9 +21,12 @@ final class InlineMeasure implements TextRun.Sink {
     private boolean any, pendingWraps, afterWrapSpace;
     private int lastChar = -1;
     private TextRun.Metrics run;
+    /** 段落の双方向の段（右から左の範囲は描く順で測る。行を組む側と同じ幅。M8-6 ①）。無ければ null。 */
+    private final InlineBidi bidi;
 
-    InlineMeasure(MinMaxContext ctx, LayoutSession s) {
+    InlineMeasure(MinMaxContext ctx, InlineBidi bidi, LayoutSession s) {
         this.ctx = ctx;
+        this.bidi = bidi;
         this.s = s;
     }
 
@@ -78,7 +81,7 @@ final class InlineMeasure implements TextRun.Sink {
     private void text(BoxNode box) {
         String t = box.text;
         if (t.isEmpty()) return;
-        run = TextRun.Metrics.of(box, s);
+        run = TextRun.Metrics.of(box, bidi, s);
         TextRun.scan(run, this);
         run = null;
     }

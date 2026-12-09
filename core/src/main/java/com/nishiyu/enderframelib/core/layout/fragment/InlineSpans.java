@@ -14,6 +14,8 @@ final class InlineSpans {
     /** 開いているインライン要素の箱（1 回の整形の間だけの作業域。旧 {@code BlockLayoutEngine.OpenBox}）。 */
     static final class Open {
         final BoxNode box;
+        /** 外側で開いている箱（無ければ null。行の並べ替えが中身の項目の持ち主を辿る。{@link BidiLine}）。 */
+        final Open parent;
         final int depth;
         final BoxGeometry g;
         final byte align;
@@ -21,8 +23,9 @@ final class InlineSpans {
         float start, marginStart;
         boolean startEdge = true, hasContent, reopen;
 
-        Open(BoxNode box, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent, float lineHeight) {
+        Open(BoxNode box, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent, float lineHeight) {
             this.box = box;
+            this.parent = parent;
             this.depth = depth;
             this.g = g;
             this.align = align;

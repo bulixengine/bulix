@@ -426,7 +426,7 @@ public final class BoxTreeCompiler {
         } else if (kind != BoxKind.NONE) {
             boolean usable = prev != null && prev.kind != BoxKind.NONE && prev.kind != BoxKind.TEXT;
             boolean kidsRestyle = !usable || style.inherited != prev.style.inherited || style.inheritedPaint != prev.style.inheritedPaint
-                    || style.custom != prev.style.custom || style.rare.unicodeBidi != prev.style.rare.unicodeBidi
+                    || style.custom != prev.style.custom
                     || (resolve && com.nishiyu.enderframelib.core.dom.node.ElementTraits.isDetails(n.tag));
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
             // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）

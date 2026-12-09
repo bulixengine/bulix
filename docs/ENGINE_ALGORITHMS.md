@@ -197,7 +197,9 @@ $$
 | `OutlineFontFace#advance` | 字ごとに、字形を持つ最初の書体を選び（CSS Fonts 4 §5.4）、設計上の送り幅と同じ書体どうしの詰めを足す | $O(n)$（$n$ は符号位置の数）〔実装〕 | $O(1)$ |
 | `OutlineFontFace#positions` | 字ごとの原点の $x$ の配列（描画・キャレットが測定と同じ値を使う）。(文字列, 書式) の値等価で面ごとの `TextMemo`（2 列の組の直接配置。2,048 組。2 列目で当たれば 1 列目へ上げる近似の LRU。static・`ThreadLocal` を持たない）に覚える | 当たれば期待 $O(n)$（ハッシュと文字列の比較）、外れは $O(n)$ | 面ごとに高々 4,096 件 × $(n+1)$ float |
 | `LineBreaker` | UAX #14 の規則 LB7〜LB31 を、隣り合う 2 文字の行分割クラスの組で判定する | 境目 1 つ $O(1)$、文字列全体 $O(n)$ | $O(1)$ |
-| `BidiText` | UAX #9 の並べ替え（1 つの文字列の中） | $O(n)$〔仕様の上界〕 | $O(n)$ |
+| `BidiText` | UAX #9 の段落の段（X1〜I2。`java.text.Bidi`。分離は同じ長さの埋め込みへ写す）・片の描く順（逆順と対の括弧の反転）・1 つの文字列で閉じる並べ替え（入力欄） | $O(n)$〔仕様の上界〕 | $O(n)$ |
+| `InlineBidi` | IFC 全体の段落の文字列（文字の節・原子は U+FFFC・`<br>` は改行・インライン要素の `unicode-bidi` は書式文字）の段を 1 回求める。右から左の字も書式文字も無く `ltr` の内容は求めない | $O(n)$（$n$ は IFC の字の数） | $O(n)$ |
+| `BidiLine` | 1 行の項目（片・原子・空白）を段で並べ替え（UAX #9 の L2）、箱の分を視覚の順の続く範囲ごとに作って縁を付ける | $O(k \cdot L + k \cdot b \cdot d)$（$k$ は行の項目、$L$ は段の深さ、$b$ は行の箱、$d$ は入れ子の深さ） | $O(k + b)$ |
 | `KerningTable` | GPOS の `kern`（無ければ旧式の `kern` 表）を純 Java で引く（GSUB の置換は未対応。機能計画 P5e） | 字の組 1 つの表引き | 書体ごとの表 |
 | `SfntFont`・`LoadedFace#render` | 純 Java の sfnt の読み手（M6b。TrueType・CFF・TTC・WOFF 1.0・可変書体・COLR/CPAL・CBDT・sbix）。ファイルは `FileChannel.map` で写し、表は要るときに読む。1 字の塗りは縦だけの軽い合わせ → 面積を累積する `CoverageRasterizer`（か SDF） | 字 1 つの輪郭の読み $O(p)$、塗り $O(p + w h)$（$p$ は輪郭の点、$w h$ は字の画素） | 書体ごとに写したファイル（ヒープの外）と字の記憶 |
 | `FontCatalog` | OS の書体フォルダの走査結果をディスクの目録に置き、フォルダの更新時刻が同じなら走査を飛ばす | 走査 250〜400 ms → 目録の読み込み約 25 ms（Windows・約 500 ファイル） | 目録 1 ファイル |

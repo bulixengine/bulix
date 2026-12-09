@@ -450,7 +450,7 @@ final class BlockFlow implements FormattingEngine {
         float min = 0, max = 0;
         BoxChildren kids = node.flow;
         if (node.kind == BoxKind.TEXT || !kids.hasBlock()) {
-            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), kidCtx, s);
+            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), st, kidCtx, s);
             min = m.min;
             max = m.max;
         } else {
@@ -459,7 +459,7 @@ final class BlockFlow implements FormattingEngine {
                 if (child.kind == BoxKind.NONE || OutOfFlow.is(child)) continue;
                 if (!child.kind.blockLevel()) { run.add(child); continue; }
                 if (!run.isEmpty()) {
-                    MinMaxSizes m = InlineFlow.minMax(run, kidCtx, s);
+                    MinMaxSizes m = InlineFlow.minMax(run, st, kidCtx, s);
                     min = Math.max(min, m.min);
                     max = Math.max(max, m.max);
                     run.clear();
@@ -469,7 +469,7 @@ final class BlockFlow implements FormattingEngine {
                 max = Math.max(max, m.max);
             }
             if (!run.isEmpty()) {
-                MinMaxSizes m = InlineFlow.minMax(run, kidCtx, s);
+                MinMaxSizes m = InlineFlow.minMax(run, st, kidCtx, s);
                 min = Math.max(min, m.min);
                 max = Math.max(max, m.max);
             }

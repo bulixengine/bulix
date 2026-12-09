@@ -208,21 +208,39 @@ final class SceneInlineBuilder {
                     eb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], null, sp.baseline(), sp.startEdge(), sp.endEdge(), null, fr.wm()));
                 }
             }
-            for (LineFragment.Piece p : l.pieces()) {
+            LineFragment.Piece[] ps = l.pieces();
+            for (int i = 0, j; i < ps.length; i = j) {
+                LineFragment.Piece p = ps[i];
+                j = i + 1;
                 Draft tb = boxes.get(p.text());
                 if (tb == null) continue;
                 Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine()) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
                 // 縦はレイアウトが記録した文字の並びの位置（上端・高さ・字を描くベースライン。M8-6 ④）を読むだけ
                 float fy = LayoutUnit.snap(oy + l.y() + p.top());
-                String text = first
-                        ? FirstLine.transform(p.text().text, p.text().style, st).substring(p.start(), p.end()) : p.string();
+                String all = first ? FirstLine.transform(p.text().text, p.text().style, st) : p.text().text;
+                // 描く順の文字列（右から左の片は逆順。行の中の片の並べ替えはレイアウトが済ませた。M8-6 ①）。同じ節の片が視覚の順で隙間なく
+                // 続けば（向きの変わる所で割れた片）1 つの命令にまとめる（項目の原点は画素に丸めるので、片ごとに分けると字の位置がずれる）
+                String text = l.visual(i, all.substring(p.start(), p.end()));
+                float right = p.x() + p.width(), w = p.width();
+                while (j < ps.length && continues(ps[j], p, right)) {
+                    text += l.visual(j, all.substring(ps[j].start(), ps[j].end()));
+                    right = ps[j].x() + ps[j].width();
+                    w = right - p.x();
+                    j++;
+                }
                 // 文字の命令は行の片（同じ文字の節が行の中で続く範囲）ごとに 1 つ。位置と幅はレイアウトが測った片の値で、語に分けて
                 // 測り直さない（M5-4a。以前は語ごとに送り幅を測り直し、語ごとに命令を作っていた）
-                float[] r = fr.rect(ox + l.x() + p.x(), fy, p.width(), p.height());
+                float[] r = fr.rect(ox + l.x() + p.x(), fy, w, p.height());
                 tb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], text, p.base(), true, true, fl, fr.wm()));
             }
         }
+    }
+
+    /** 片 {@code q} が、右の端 {@code right} で終わる同じ節の片 {@code p} の視覚の順の続きか（同じ縦の位置で隙間が無い）。 */
+    private static boolean continues(LineFragment.Piece q, LineFragment.Piece p, float right) {
+        return q.text() == p.text() && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()
+                && q.base() == p.base();
     }
 
     static SceneLayer freezeInline(Draft d, boolean parentInFlexOrGrid, boolean parentBlocksFloat,

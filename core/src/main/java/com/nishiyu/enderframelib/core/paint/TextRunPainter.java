@@ -170,10 +170,6 @@ final class TextRunPainter {
                 : inh.fontWeight == 400 ? "normal" : Integer.toString(inh.fontWeight));
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
         if (paint.textDecoration != null) props.put("text-decoration", paint.textDecoration);
-        // 並べ替えの基底の向きと上書き・埋め込み・分離（M8-6。描画は DOM を読まず、この 2 つの値だけで並べ替える）
-        if (style.typed().facts.rtl) props.put("direction", "rtl");
-        String bidi = style.typed().unicodeBidiName();
-        if (bidi != null) props.put("unicode-bidi", bidi);
         putFontEvents(style, props);
         float strokeWidth = com.nishiyu.enderframelib.core.css.TextStroke.widthPx(style);
         if (strokeWidth > 0f) {
