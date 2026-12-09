@@ -170,6 +170,9 @@ public interface PaintItem {
 
     String fontFamily();
 
+    /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。全て既定値なら null。読む側は {@link TextProps#DEFAULT} として扱う）。 */
+    TextProps textProps();
+
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */
     LayerSpec layer();
 

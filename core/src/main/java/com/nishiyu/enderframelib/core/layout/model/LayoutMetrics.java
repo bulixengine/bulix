@@ -41,9 +41,6 @@ public final class LayoutMetrics {
         return style.typed().inherited.fontWeight >= 600;
     }
 
-    public static boolean isBoldWeight(String weight) {
-        return numericWeight(weight) >= 600;
-    }
 
     /**
      * {@code font-weight} の数値（100〜900）。{@code normal} は 400、{@code bold} は 700。

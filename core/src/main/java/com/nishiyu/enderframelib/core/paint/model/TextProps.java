@@ -1,0 +1,80 @@
+package com.nishiyu.enderframelib.core.paint.model;
+
+import com.nishiyu.enderframelib.core.text.model.FontStyle;
+
+/**
+ * 文字を描く項目に載る型付きの指定（M9-3 ② の前倒し）。以前は項目の属性の文字列の辞書
+ * （{@code font-weight}・{@code font-style}・{@code letter-spacing}・{@code font-features}・{@code font-stretch}・{@code text-decoration}・
+ * {@code text-shadow}・{@code text-stroke}）で運び、描く側が文字列を読み直していた。ここでは 1 つの不変の値にして命令のメタの語（参照 1 つ）で持ち、
+ * 描く側は欄を読むだけにする（文字列の往復・数値の再解釈をしない）。
+ *
+ * <p>全ての欄が既定値の指定は {@link #DEFAULT}。付帯情報の組み立て器は既定値を語として持たない（{@link #isDefault}）。</p>
+ *
+ * @param weight        {@code font-weight}（1〜1000。既定 400）
+ * @param italic        {@code font-style} が normal 以外か
+ * @param letterSpacing 字の後ろへ足す px（既定 0）
+ * @param features      成形の機能の指定（{@code font-feature-settings} と {@code font-kerning} などの合成。無ければ null）
+ * @param stretch       {@code font-stretch} の百分率（既定 {@link FontStyle#NORMAL_STRETCH}）
+ * @param decoration    {@link #UNDERLINE}・{@link #LINE_THROUGH} のビットの和
+ * @param shadow        {@code text-shadow} が指定されているのに影の描画命令にならなかった文字か（ビットマップ書体の簡易の影）
+ * @param strokeWidth   {@code -webkit-text-stroke} の幅（px。縁取りが無ければ 0）
+ * @param strokeArgb    縁取りの色（非乗算 ARGB）
+ */
+public record TextProps(int weight, boolean italic, float letterSpacing, String features, float stretch,
+                        int decoration, boolean shadow, float strokeWidth, int strokeArgb) {
+
+    public static final int UNDERLINE = 1;
+    public static final int LINE_THROUGH = 2;
+
+    /** 全ての欄が既定値の指定。 */
+    public static final TextProps DEFAULT = new TextProps(400, false, 0f, null, FontStyle.NORMAL_STRETCH, 0, false, 0f, 0);
+
+    /** 書体の照合と字の送りに効く欄だけを持つ指定（飾り・影・縁取りは無し）。 */
+    public static TextProps font(int weight, boolean italic, float letterSpacing, String features, float stretch) {
+        return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0);
+    }
+
+    /** 飾りの線・影・縁取りを足した写し（書体の欄はそのまま）。 */
+    public TextProps withRun(int decoration, boolean shadow, float strokeWidth, int strokeArgb) {
+        if (decoration == this.decoration && shadow == this.shadow && strokeWidth == this.strokeWidth && strokeArgb == this.strokeArgb) return this;
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb);
+    }
+
+    /** 成形の機能の指定だけ違う写し（縦書きの正立の字を {@code vert} で描くとき）。 */
+    public TextProps withFeatures(String newFeatures) {
+        if (java.util.Objects.equals(features, newFeatures)) return this;
+        return new TextProps(weight, italic, letterSpacing, newFeatures, stretch, decoration, shadow, strokeWidth, strokeArgb);
+    }
+
+    public boolean isDefault() {
+        return equals(DEFAULT);
+    }
+
+    /** 太字で描くか（600 以上）。 */
+    public boolean bold() {
+        return weight >= 600;
+    }
+
+    public boolean underline() {
+        return (decoration & UNDERLINE) != 0;
+    }
+
+    public boolean lineThrough() {
+        return (decoration & LINE_THROUGH) != 0;
+    }
+
+    /** 縁取りを描くか。 */
+    public boolean hasStroke() {
+        return strokeWidth > 0f;
+    }
+
+    /** 飾りの線のビット（下線・取り消し線）。 */
+    public static int decorationBits(boolean underline, boolean lineThrough) {
+        return (underline ? UNDERLINE : 0) | (lineThrough ? LINE_THROUGH : 0);
+    }
+
+    /** 測定と同じ {@link FontStyle}（書体の高さ {@code fontSizePx} を足して作る）。 */
+    public FontStyle fontStyle(float fontSizePx) {
+        return new FontStyle(fontSizePx, bold(), italic, letterSpacing, weight, true, stretch, features);
+    }
+}

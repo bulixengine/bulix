@@ -62,10 +62,11 @@ class TextStrokeTest {
                 "color:#f00;-webkit-text-stroke:#00f 3px"}) {
             List<TestItem> items = TestItems.displayList(html(css), 200, 110);
             TestItem text = items.stream().filter(i -> i.text() != null && i.text().contains("HIl")).findFirst().orElseThrow();
-            assertEquals("3.0 ff0000ff", text.events().get("text-stroke"), css);
+            assertEquals(3.0f, text.textProps().strokeWidth(), css);
+            assertEquals(0xFF0000FF, text.textProps().strokeArgb(), css);
         }
         List<TestItem> none = TestItems.displayList(html("color:#f00"), 200, 110);
-        assertTrue(none.stream().noneMatch(i -> i.events() != null && i.events().containsKey("text-stroke")), "指定が無ければ縁取りは出ない");
+        assertTrue(none.stream().noneMatch(i -> i.textProps() != null && i.textProps().hasStroke()), "指定が無ければ縁取りは出ない");
     }
 
     @Test

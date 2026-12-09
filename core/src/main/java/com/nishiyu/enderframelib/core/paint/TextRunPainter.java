@@ -18,12 +18,12 @@ import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static com.nishiyu.enderframelib.core.paint.PaintSupport.addLineElement;
-import static com.nishiyu.enderframelib.core.paint.PaintSupport.putFontEvents;
 
 /**
  * 文字の箱の行（語の断片・部品の中の行）を文字の項目にする（M2c ②。旧 {@code DisplayListBuilder} から取り出した）。{@code text-shadow}・
@@ -113,7 +113,8 @@ final class TextRunPainter {
                 float base = Float.isNaN(origin) ? (len + ascent - descent) / 2f : origin * scale;
                 // 正立させる字は縦書きの字形（vert。句読点・括弧の向き。vrt2 は欧文を横倒しの字形にするので掛けない〔HarfBuzz と同じ〕。M8-6 ③）で描く
                 ItemProps upEvents = events.copy();
-                upEvents.put("font-features", com.nishiyu.enderframelib.core.text.model.FontFeatures.vertical(events.get("font-features")));
+                TextProps curText = events.text() != null ? events.text() : TextProps.DEFAULT;
+                upEvents.text(curText.withFeatures(com.nishiyu.enderframelib.core.text.model.FontFeatures.vertical(curText.features())));
                 emitTextRun(elements, box, effStyle, id, x + (w - hw) / 2f, sy, hw, len, seg, color, bgColor, upEvents, meta,
                         base, len, transDur, colorAnim, shadows, 0f, -1);
             } else {
@@ -169,18 +170,18 @@ final class TextRunPainter {
     private ItemProps textPropsForStyle(com.nishiyu.enderframelib.core.css.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
         ItemProps props = partsEvents.copy();
         InheritedStyle inh = style.typed().inherited; InheritedPaintStyle paint = style.typed().inheritedPaint;
-        props.put("font-weight", inh.fontWeight == 700 ? "bold"
-                : inh.fontWeight == 400 ? "normal" : Integer.toString(inh.fontWeight));
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
-        if (paint.textDecoration != null) props.put("text-decoration", paint.textDecoration);
-        putFontEvents(style, props);
         float strokeWidth = com.nishiyu.enderframelib.core.css.TextStroke.widthPx(style);
+        int strokeColor = 0;
         if (strokeWidth > 0f) {
             String colorValue = paint.webkitTextStrokeColor;
-            int strokeColor = colorValue == null || colorValue.isBlank() || "currentcolor".equalsIgnoreCase(colorValue.trim())
+            strokeColor = colorValue == null || colorValue.isBlank() || "currentcolor".equalsIgnoreCase(colorValue.trim())
                     ? resolvedColor : ColorParser.parseColor(colorValue);
-            props.put("text-stroke", strokeWidth + " " + Integer.toHexString(strokeColor));
+        } else {
+            strokeWidth = 0f;
         }
+        props.text(PaintSupport.fontProps(style).withRun(TextProps.decorationBits(com.nishiyu.enderframelib.core.css.TextDecorations.underline(style),
+                com.nishiyu.enderframelib.core.css.TextDecorations.lineThrough(style)), false, strokeWidth, strokeColor));
         return props;
     }
 
@@ -190,7 +191,10 @@ final class TextRunPainter {
         List<BoxDecorations.Shadow> list = owner.suppressTextShadow() ? List.of()
                 : BoxDecorations.parseBoxShadows(shadowValue, resolvedColor, owner.rootW, owner.rootH, inh.fontSize, inh.rootFontSizePx)
                         .stream().filter(sh -> !sh.inset()).toList();
-        if (list.isEmpty() && !owner.suppressTextShadow()) props.put("text-shadow", "true");
+        if (list.isEmpty() && !owner.suppressTextShadow()) {
+            TextProps cur = props.text() != null ? props.text() : TextProps.DEFAULT;
+            props.text(cur.withRun(cur.decoration(), true, cur.strokeWidth(), cur.strokeArgb()));
+        }
         return list;
     }
 

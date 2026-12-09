@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
 /**
  * 命令のメタ（生成器の入力 {@link RenderMeta}）と部品の付帯情報（{@link DrawOpsBuilder.Hints}）を {@link DrawOps} の語に詰める・読む
@@ -40,8 +41,10 @@ final class MetaWords {
     static final int PROPERTY = 1 << 11;
     static final int SKEW = 1 << 12;
     static final int FONT = 1 << 13;
+    /** 文字の型付きの指定 {@code TextProps} の参照。 */
+    static final int TEXT = 1 << 14;
     /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
-    static final int LAYER = 1 << 14;
+    static final int LAYER = 1 << 15;
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
@@ -52,8 +55,8 @@ final class MetaWords {
 
     /** 印の語と固定の 6 語。 */
     static final int FIXED = 7;
-    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 10）。 */
-    static final int MAX_WORDS = FIXED + 4 + 3 + 10;
+    /** メタ 1 つの語の数の上限（固定 7 語＋参照 4＋親の錨 3＋付帯情報 11）。 */
+    static final int MAX_WORDS = FIXED + 4 + 3 + 11;
 
     /**
      * メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null か空なら無し）を {@code a[p..]} に書き、書いた語の数を返す。
@@ -91,6 +94,7 @@ final class MetaWords {
             if (h.transitionProperty() != null) { fl |= PROPERTY; a[p++] = b.ref(h.transitionProperty()); }
             if ((bits = Float.floatToRawIntBits(h.skew())) != 0) { fl |= SKEW; a[p++] = bits; }
             if (h.fontFamily() != null) { fl |= FONT; a[p++] = b.ref(h.fontFamily()); }
+            if (h.text() != null) { fl |= TEXT; a[p++] = b.ref(h.text()); }
             if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
         }
@@ -161,6 +165,7 @@ final class MetaWords {
         if ((fl & PROPERTY) != 0) o.property = (String) r[a[p++]];
         if ((fl & SKEW) != 0) o.skew = Float.intBitsToFloat(a[p++]);
         if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
+        if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];
         if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 

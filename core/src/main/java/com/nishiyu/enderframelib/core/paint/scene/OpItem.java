@@ -13,6 +13,7 @@ import com.nishiyu.enderframelib.core.paint.model.PaintParts;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 
 import java.util.Map;
 
@@ -62,6 +63,7 @@ public final class OpItem implements PaintItem {
     ShadowShape shape;
     ShaderGradient gradient;
     String font, easing, property;
+    TextProps textProps;
     LayerSpec layerSpec;
     int delayMs;
 
@@ -90,7 +92,7 @@ public final class OpItem implements PaintItem {
         hasMeta = o.hasMeta; mf = o.mf; metaClip = o.metaClip; radii = o.radii; circle = o.circle; rounded = o.rounded;
         fontHeight = o.fontHeight; baseline = o.baseline; lineHeight = o.lineHeight; originX = o.originX; originY = o.originY;
         itemCount = o.itemCount; parentId = o.parentId; parentKey = o.parentKey;
-        shadowBlur = o.shadowBlur; skew = o.skew; shape = o.shape; gradient = o.gradient; font = o.font; easing = o.easing;
+        shadowBlur = o.shadowBlur; skew = o.skew; shape = o.shape; gradient = o.gradient; font = o.font; textProps = o.textProps; easing = o.easing;
         property = o.property; layerSpec = o.layerSpec; delayMs = o.delayMs;
         x = o.x; y = o.y; w = o.w; h = o.h; clip = o.clip; ownClip = o.ownClip;
         baseX = o.baseX; baseY = o.baseY; originPx = o.originPx; originPy = o.originPy;
@@ -103,7 +105,7 @@ public final class OpItem implements PaintItem {
         text = null; events = null; anim = null; owner = null;
         clearMeta();
         metaClip = null; radii = null; circle = null; rounded = null; parentId = null; shape = null; gradient = null;
-        font = null; easing = null; property = null; layerSpec = null;
+        font = null; textProps = null; easing = null; property = null; layerSpec = null;
         clip = null; ownClip = null; parentOverride = null; layerOverride = null;
     }
 
@@ -245,6 +247,8 @@ public final class OpItem implements PaintItem {
     @Override public ShaderGradient shaderGradient() { return (mf & MetaWords.GRADIENT) != 0 ? gradient : null; }
 
     @Override public String fontFamily() { return (mf & MetaWords.FONT) != 0 ? font : null; }
+
+    @Override public TextProps textProps() { return (mf & MetaWords.TEXT) != 0 ? textProps : null; }
 
     @Override
     public LayerSpec layer() {

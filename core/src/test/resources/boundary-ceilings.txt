@@ -21,7 +21,6 @@ css-parse/core/paint/BoxDecorations.java | 39
 css-parse/core/paint/ControlPainter.java | 16
 css-parse/core/paint/CropSrc.java | 5
 css-parse/core/paint/Gradients.java | 55
-css-parse/core/paint/ItemFonts.java | 4
 css-parse/core/paint/ItemProps.java | 3
 css-parse/core/paint/ObjectFit.java | 25
 css-parse/core/paint/PaintSupport.java | 2
@@ -43,7 +42,7 @@ css-parse/core/paint/scene/SceneWindows.java | 2
 css-parse/core/paint/scene/Transform2D.java | 2
 css-parse/core/paint/software/CpuLayerStore.java | 2
 css-parse/core/paint/software/ItemRaster.java | 3
-css-parse/core/paint/software/TextRaster.java | 5
+css-parse/core/paint/software/TextRaster.java | 2
 retokenize/core/css/CompiledDeclarations.java | 3
 retokenize/core/css/CssParser.java | 2
 retokenize/core/css/DeclarationMemo.java | 1

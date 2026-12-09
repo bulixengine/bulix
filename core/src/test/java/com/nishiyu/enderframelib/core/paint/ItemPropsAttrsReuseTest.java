@@ -85,45 +85,22 @@ class ItemPropsAttrsReuseTest {
     }
 
     @Test
-    void putBaseAttrsAfterPendingMerges() {
+    void typedTextPropsLiveBesideTheAttrsAndSurviveCopyResetAndHints() {
+        var tp = com.nishiyu.enderframelib.core.paint.model.TextProps.font(700, true, 1f, null, 100f);
         ItemProps p = new ItemProps();
-        p.reuseAttrs(prev());
         p.put("onclick", "go");
-        p.putBaseAttrs(Map.of("data-z", "z"));
-        assertEquals(Map.of("onclick", "go", "data-z", "z"), p.attrs());
-    }
-
-    @Test
-    void baseAttrsAreComparedWithThePreviousMapToo() {
-        Map<String, String> prev = new HashMap<>();
-        prev.put("font", "serif");
-        prev.put("onclick", "go");
-        // 基底の表（書体）＋ put（onclick）が前の表と同じ → 前の表そのもの
-        ItemProps p = new ItemProps();
-        p.reuseAttrs(prev);
-        p.putBaseAttrs(Map.of("font", "serif"));
-        p.put("onclick", "go");
-        assertTrue(p.containsKey("font") && p.containsKey("onclick"));
-        assertEquals("serif", p.get("font"));
-        assertSame(prev, p.attrs());
-        // 基底の値が違う → 作る（前の表を返さない）
-        ItemProps q = new ItemProps();
-        q.reuseAttrs(prev);
-        q.putBaseAttrs(Map.of("font", "mono"));
-        q.put("onclick", "go");
-        assertEquals(Map.of("font", "mono", "onclick", "go"), q.attrs());
-        // 基底に前に無い鍵がある → 数が合わず作る
-        ItemProps r = new ItemProps();
-        r.reuseAttrs(prev);
-        r.putBaseAttrs(Map.of("font", "serif", "extra", "x"));
-        r.put("onclick", "go");
-        assertEquals(Map.of("font", "serif", "extra", "x", "onclick", "go"), r.attrs());
-        // put が基底の鍵を上書きする
-        ItemProps t = new ItemProps();
-        t.reuseAttrs(prev);
-        t.putBaseAttrs(Map.of("font", "mono", "onclick", "no"));
-        t.put("font", "serif");
-        t.put("onclick", "go");
-        assertSame(prev, t.attrs());
+        p.text(tp);
+        assertSame(tp, p.copy().text(), "copy は型付きの指定を引き継ぐ");
+        ItemProps w = new ItemProps();
+        w.copyFrom(p);
+        assertSame(tp, w.text());
+        assertEquals(Map.of("onclick", "go"), p.attrs(), "型付きの指定は属性の表に混ざらない");
+        com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder.Hints h = new com.nishiyu.enderframelib.core.paint.scene.DrawOpsBuilder.Hints();
+        p.writeHints(h);
+        assertFalse(h.isEmpty(), "型付きの指定だけでも付帯情報は空でない");
+        p.reset();
+        assertNull(p.text());
+        p.writeHints(h);
+        assertTrue(h.isEmpty());
     }
 }

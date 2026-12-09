@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.RoundedBorderSpec;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.ShadowShape;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.paint.scene.OpItem;
 
 import java.util.Map;
@@ -36,7 +37,8 @@ public record TestItem(
         // 付帯情報
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
-        int transitionDelayMs, String transitionEasing, String transitionProperty, boolean pointerEventsNone
+        int transitionDelayMs, String transitionEasing, String transitionProperty, boolean pointerEventsNone,
+        TextProps textProps
 ) implements PaintItem {
 
     /** 鍵が 0（未割り当て）なら ID から、親の鍵が 0 なら親の ID から作る。 */
@@ -63,7 +65,7 @@ public record TestItem(
                     .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
                     .transitionTiming(p.transitionDelayMs(), p.transitionEasing(), p.transitionProperty())
-                    .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone());
+                    .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps());
         }
         return b.build();
     }
@@ -121,7 +123,7 @@ public record TestItem(
         b.interactive = interactiveState; b.parentId = parentId; b.parentKey = parentKey; b.shadowBlur = shadowBlur;
         b.shadowShape = shadowShape; b.gradient = shaderGradient; b.fontFamily = fontFamily; b.layer = layer; b.skew = skew;
         b.relativeOrigin = relativeOrigin; b.delayMs = transitionDelayMs; b.easing = transitionEasing; b.property = transitionProperty;
-        b.pointerEventsNone = pointerEventsNone;
+        b.pointerEventsNone = pointerEventsNone; b.textProps = textProps;
         return b;
     }
 
@@ -149,7 +151,7 @@ public record TestItem(
                 + " interactive=" + interactiveState + " parent=" + parentId + "#" + parentKey + " shadow=" + shadowBlur + "/" + shadowShape
                 + " gradient=" + shaderGradient + " family=" + fontFamily + " layer=" + layer + " skew=" + skew
                 + " relative=" + relativeOrigin + " transition=" + transitionDelayMs + "/" + transitionEasing + "/" + transitionProperty
-                + " pe-none=" + pointerEventsNone;
+                + " pe-none=" + pointerEventsNone + " text=" + textProps;
     }
 
     @Override
@@ -178,6 +180,7 @@ public record TestItem(
         private ShadowShape shadowShape;
         private ShaderGradient gradient;
         private LayerSpec layer;
+        private TextProps textProps;
 
         private Builder(String id, ElementType type) {
             this.id = id;
@@ -239,12 +242,15 @@ public record TestItem(
 
         public Builder pointerEventsNone(boolean v) { meta(); pointerEventsNone = v; return this; }
 
+        /** 文字の型付きの指定（メタの有無に関わらず持てる。無ければ null）。 */
+        public Builder textProps(TextProps v) { meta(); textProps = v; return this; }
+
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, events, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    delayMs, easing, property, pointerEventsNone);
+                    delayMs, easing, property, pointerEventsNone, textProps);
         }
     }
 }

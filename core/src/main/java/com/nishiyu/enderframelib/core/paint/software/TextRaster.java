@@ -16,6 +16,7 @@ import com.nishiyu.enderframelib.core.paint.SceneWalker.Resolved;
 import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
+import com.nishiyu.enderframelib.core.paint.model.TextProps;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.BidiText;
@@ -91,11 +92,11 @@ final class TextRaster {
             float available = Math.max(0f, el.width() - 8f);
             shown = text.substring(0, face.fitChars(text, s.style, available));
         }
-        s.shadow = el.events() != null && "true".equals(el.events().get("text-shadow"));
-        String deco = el.events() != null ? el.events().getOrDefault("text-decoration", "none") : "none";
+        TextProps tp = el.textProps() != null ? el.textProps() : TextProps.DEFAULT;
+        s.shadow = tp.shadow();
         boolean decorated = !field && !el.isPart("_ph");
-        s.underline = decorated && deco.contains("underline");
-        s.lineThrough = decorated && deco.contains("line-through");
+        s.underline = decorated && tp.underline();
+        s.lineThrough = decorated && tp.lineThrough();
         s.width = el.width();
         if (!shown.isEmpty()) {
             // 文書の文字はレイアウトが行ごとに並べ替えた描く順のまま（M8-6 ①）。入力欄と placeholder は 1 つの文字列で閉じて並べ替える
@@ -199,21 +200,13 @@ final class TextRaster {
         }
     }
 
-    /** {@code text-stroke} イベント（{@code "<幅> <色の 16 進>"}）。無い・幅が 0 以下なら null。 */
+    /** 縁取り（幅は CSS px、色は非乗算 ARGB）。 */
     record Stroke(float width, int argb) {}
 
+    /** 項目の縁取り（{@link TextProps#hasStroke}）。無ければ null。 */
     static Stroke textStroke(PaintItem el) {
-        String v = el.events() != null ? el.events().get("text-stroke") : null;
-        if (v == null) return null;
-        int sp = v.indexOf(' ');
-        if (sp < 0) return null;
-        try {
-            float w = Float.parseFloat(v.substring(0, sp));
-            int color = (int) Long.parseLong(v.substring(sp + 1), 16);
-            return w > 0f ? new Stroke(w, color) : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        TextProps tp = el.textProps();
+        return tp != null && tp.hasStroke() ? new Stroke(tp.strokeWidth(), tp.strokeArgb()) : null;
     }
 
     /**
