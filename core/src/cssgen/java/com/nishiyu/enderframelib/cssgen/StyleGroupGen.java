@@ -500,7 +500,7 @@ final class StyleGroupGen {
             s.append("""
                             this.fontStyleSpec = new com.nishiyu.enderframelib.core.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,
                                     this.fontStyle != com.nishiyu.enderframelib.core.css.model.CssKeywords.FontStyle.NORMAL,
-                                    CssLength.resolve(this.letterSpacing, this.exprs, 0, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
+                                    CssLength.resolve(this.letterSpacing, this.exprs, this.fontSize, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
                                     this.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.NONE);
                     """);
         }

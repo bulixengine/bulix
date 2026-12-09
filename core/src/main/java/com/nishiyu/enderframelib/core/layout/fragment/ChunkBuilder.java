@@ -15,6 +15,8 @@ final class ChunkBuilder {
     private boolean started;
     private int leadCount;
     private float cursor, lp, ln, pp, pn;
+    /** 次の流れの箱に掛ける clear の float の下端（無ければ -∞。{@link #clearTo}）。 */
+    private float clearY = Float.NEGATIVE_INFINITY;
     private final LayoutSession s;
     private List<OutOfFlow.Pending> pend;
 
@@ -33,7 +35,20 @@ final class ChunkBuilder {
             ys = java.util.Arrays.copyOf(ys, n * 2);
         }
         float y;
-        if (f.collapseThrough) {
+        float cleared = clearY;
+        clearY = Float.NEGATIVE_INFINITY;
+        if (cleared > hypothetical(f.topPos, f.topNeg)) {
+            // clearance（CSS 2.2 §9.5.2）: clear が無いときの上端が float の下端に届かないので、border の上端を float の下端に置く。自分の上の
+            // 余白は clearance に吸われ、前の余白とも親の上の余白とも相殺しない
+            if (!started) {
+                started = true;
+                leadCount = n;
+            }
+            y = cleared;
+            cursor = y + f.height;
+            pp = f.bottomPos;
+            pn = f.bottomNeg;
+        } else if (f.collapseThrough) {
             float sp = Math.max(f.topPos, f.bottomPos), sn = Math.min(f.topNeg, f.bottomNeg);
             // 素通しの箱の上端は、前の余白と自分の上の余白を相殺した位置（CSS 2 §8.3.1）
             if (!started) { y = Math.max(lp, f.topPos) + Math.min(ln, f.topNeg); lp = Math.max(lp, sp); ln = Math.min(ln, sn); }
@@ -71,6 +86,7 @@ final class ChunkBuilder {
 
     /** 次の流れの箱 {@code f} の border-box の上端を {@code y} に置く（float の下へ下げた箱。前の余白とは相殺しない）。 */
     void placeAt(float y, LayoutFragment f) {
+        clearY = Float.NEGATIVE_INFINITY; // y は clear の位置以下に来ない（peekY が含む）
         if (!started) {
             started = true;
             leadCount = n;
@@ -79,8 +95,13 @@ final class ChunkBuilder {
         pp = pn = 0;
     }
 
-    /** 上の余白 {@code (tp, tn)} の流れの箱を次に置いたときの border-box の上端（チャンク基準。素通しの箱は除く）。 */
+    /** 上の余白 {@code (tp, tn)} の流れの箱を次に置いたときの border-box の上端（チャンク基準。素通しの箱は除く。clear を含む）。 */
     float peekY(float tp, float tn) {
+        return Math.max(hypothetical(tp, tn), clearY);
+    }
+
+    /** clear が無いときの、上の余白 {@code (tp, tn)} の箱の border-box の上端（前の余白と相殺した位置。CSS 2.2 §9.5.2 の仮の位置）。 */
+    private float hypothetical(float tp, float tn) {
         return started ? cursor + Math.max(pp, tp) + Math.min(pn, tn) : 0;
     }
 
@@ -89,15 +110,12 @@ final class ChunkBuilder {
         return started ? cursor + pp + pn : 0;
     }
 
-    /** {@code clear}: 次の流れの箱を {@code y} より下へ（clearance。前の余白とは相殺しない）。 */
+    /**
+     * {@code clear}: 次の流れの箱の border の上端を、clear が無いときの位置（前の余白と自分の上の余白を相殺した位置）が {@code y} に届かなければ
+     * {@code y} に置く（clearance。CSS 2.2 §9.5.2。判定は箱の余白が分かってから {@link #add} が行う）。
+     */
     void clearTo(float y) {
-        if (y == Float.NEGATIVE_INFINITY || y <= flowY()) return;
-        if (!started) {
-            started = true;
-            leadCount = n;
-        }
-        cursor = y;
-        pp = pn = 0;
+        clearY = y;
     }
 
     /** float を流れに影響させずに置く（{@code x}, {@code y} はチャンク基準の border-box の左上）。 */
