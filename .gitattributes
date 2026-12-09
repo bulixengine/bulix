@@ -3,3 +3,8 @@
 .githooks/* text eol=lf
 *.py text eol=lf
 gradlew text eol=lf
+# 圧縮・書体のテストの資料はバイト列のまま（改行を変えると展開の期待と合わない）
+*.bin binary
+*.br binary
+*.woff2 binary
+*.ttf binary

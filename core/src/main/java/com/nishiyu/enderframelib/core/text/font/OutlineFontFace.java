@@ -81,6 +81,28 @@ public final class OutlineFontFace implements FontFace {
     }
 
     @Override
+    public float[] usedFontExtents(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return null;
+        StyleChain chain = chainFor(style);
+        float up = Float.NaN, down = Float.NaN;
+        LoadedFace last = chain.primary.face();
+        float size = style.fontSizePx();
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (isZeroWidth(cp)) continue;
+            LoadedFace f = chain.pick(cp).face();
+            if (f == last || f == chain.primary.face()) continue;
+            last = f;
+            float asc = f.ascent(size), desc = f.descent(size), gap = f.lineGap(size);
+            float half = (float) Math.floor(gap / 2f);
+            up = Float.isNaN(up) ? asc + half : Math.max(up, asc + half);
+            down = Float.isNaN(down) ? desc + gap - half : Math.max(down, desc + gap - half);
+        }
+        return Float.isNaN(up) ? null : new float[]{up, down};
+    }
+
+    @Override
     public boolean primaryHasGlyph(int cp, FontStyle style) {
         return chainFor(style).primary.face().hasGlyph(cp);
     }
@@ -218,45 +240,62 @@ public final class OutlineFontFace implements FontFace {
 
     private StyleChain chainFor(FontStyle style) {
         int weight = style.weight();
-        int styleKey = (weight << 1) | (style.italic() ? 1 : 0);
+        float stretch = style.stretch();
+        // 幅は width-class（1〜9）に丸めて鍵へ（照合が見る粒度と同じ）
+        int styleKey = (SystemFonts.widthClassOf(stretch) << 12 | weight) << 1 | (style.italic() ? 1 : 0);
         ChainHit hit = lastChain; // 直前と同じ書体なら、Map を引かない（Integer のボクシングも避ける）
         if (hit != null && hit.key == styleKey) return hit.chain;
         StyleChain chain = chains.get(styleKey);
         if (chain == null) {
-            chain = chains.computeIfAbsent(styleKey, k -> buildChain(weight, style.italic()));
+            chain = chains.computeIfAbsent(styleKey, k -> buildChain(weight, style.italic(), stretch));
         }
         lastChain = new ChainHit(styleKey, chain);
         return chain;
     }
 
-    private StyleChain buildChain(int weight, boolean italic) {
+    private StyleChain buildChain(int weight, boolean italic, float stretch) {
         List<GlyphFace> faces = new ArrayList<>();
+        List<UnicodeRange> ranges = new ArrayList<>();
         Set<SystemFonts.Face> seen = new LinkedHashSet<>();
         Set<String> tried = new LinkedHashSet<>();
         for (List<String> list : List.of(families, fallbacks)) {
             for (String family : list) {
                 if (!tried.add(family.toLowerCase(java.util.Locale.ROOT))) continue;
-                SystemFonts.Match m = SystemFonts.match(catalog.family(family), weight, italic);
-                if (m == null || !seen.add(m.face())) continue;
-                LoadedFace loaded = LoadedFace.open(m.face());
-                if (loaded != null) faces.add(new GlyphFace(loaded, m.syntheticBold(), m.syntheticItalic()));
+                List<SystemFonts.Face> members = catalog.family(family);
+                SystemFonts.Match m = SystemFonts.match(members, weight, italic, stretch);
+                if (m == null) continue;
+                // @font-face の面は、記述子が同じで unicode-range だけが違う面を後の規則から順に試す（CSS Fonts 4 §4.5）
+                List<SystemFonts.Face> group = WebFonts.has(family) ? SystemFonts.siblings(members, m.face()) : List.of(m.face());
+                for (SystemFonts.Face f : group) {
+                    if (!seen.add(f)) continue;
+                    LoadedFace loaded = LoadedFace.open(f);
+                    if (loaded == null) continue;
+                    faces.add(new GlyphFace(loaded, m.syntheticBold(), m.syntheticItalic()));
+                    ranges.add(f.unicodeRange());
+                }
             }
         }
         if (faces.isEmpty()) throw new IllegalStateException("No usable font for " + families);
-        return new StyleChain(faces);
+        return new StyleChain(faces, ranges);
     }
 
-    /** ある太さ・斜体での、字ごとの書体の選び方。 */
+    /** ある太さ・斜体・幅での、字ごとの書体の選び方。 */
     private static final class StyleChain {
         final GlyphFace[] faces;
+        /** 面ごとの {@code unicode-range}（無ければ null）。 */
+        final UnicodeRange[] ranges;
+        /** 最初に使える書体（CSS Fonts 4 §5.2: 並びの中で U+0020 を範囲から外さない最初の面。縦の寸法・ex を取る）。 */
         final GlyphFace primary;
         /** 字ごとに選んだ書体の番号 + 1（0 は未確認）。BMP は 256 字ずつのページ。 */
         final byte[][] choicePages = new byte[256][];
         final Map<Integer, Integer> choiceOther = new ConcurrentHashMap<>();
 
-        StyleChain(List<GlyphFace> faces) {
+        StyleChain(List<GlyphFace> faces, List<UnicodeRange> ranges) {
             this.faces = faces.toArray(GlyphFace[]::new);
-            this.primary = this.faces[0];
+            this.ranges = ranges.toArray(UnicodeRange[]::new);
+            int first = 0;
+            while (first < this.ranges.length && this.ranges[first] != null && !this.ranges[first].contains(' ')) first++;
+            this.primary = this.faces[first < this.faces.length ? first : 0];
         }
 
         float advanceEm(int cp) {
@@ -284,8 +323,10 @@ public final class OutlineFontFace implements FontFace {
 
         private int choose(int cp) {
             for (int i = 0; i < faces.length && i < 254; i++) {
-                if (faces[i].face().hasGlyph(cp)) return i;
+                if ((ranges[i] == null || ranges[i].contains(cp)) && faces[i].face().hasGlyph(cp)) return i;
             }
+            // どの面にも無い字は、範囲に入る最初の面の .notdef（範囲の外の面では描かない）
+            for (int i = 0; i < faces.length && i < 254; i++) if (ranges[i] == null || ranges[i].contains(cp)) return i;
             return 0;
         }
     }

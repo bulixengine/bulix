@@ -1,5 +1,11 @@
 package com.nishiyu.enderframelib.core.text.font;
 
+import com.nishiyu.enderframelib.core.text.font.sfnt.FontData;
+import com.nishiyu.enderframelib.core.text.font.sfnt.MalformedFontException;
+import com.nishiyu.enderframelib.core.text.font.sfnt.Woff;
+import com.nishiyu.enderframelib.core.text.font.sfnt.Woff2;
+import com.nishiyu.enderframelib.core.text.model.FontStyle;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,17 +39,40 @@ public final class WebFonts {
      * @param italic {@code font-style} が {@code italic} / {@code oblique} か
      */
     public static boolean register(String family, byte[] data, int weight, boolean italic) {
+        return register(family, data, new Descriptors(weight, italic, FontStyle.NORMAL_STRETCH, null));
+    }
+
+    /** {@code @font-face} の照合の記述子（太さ・斜体・幅の百分率・{@code unicode-range}。範囲が無ければ null）。 */
+    public record Descriptors(int weight, boolean italic, float stretch, UnicodeRange unicodeRange) {}
+
+    /** 記述子つきで登録する。同じ記述子（範囲も）の面は置き換える（後の規則が勝つ）。 */
+    public static boolean register(String family, byte[] data, Descriptors d) {
+        int weight = d.weight();
+        boolean italic = d.italic();
         if (family == null || family.isBlank() || data == null || data.length == 0) return false;
         String name = family.trim().toLowerCase(Locale.ROOT);
+        try {
+            // WOFF・WOFF2 は登録の前に 1 度だけ sfnt に戻す（開くたびに Brotli を解かない）
+            FontData in = FontData.wrap(data);
+            if (Woff.isWoff(in)) data = Woff.decode(in);
+            else if (Woff2.isWoff2(in)) data = Woff2.decode(in);
+        } catch (MalformedFontException e) {
+            return false;
+        }
         if (!probe(data)) return false;
         SystemFonts.Face face = new SystemFonts.Face(null, 0, Set.of(name), family.trim() + " (web)",
-                Math.clamp(weight, 1, 1000), italic, 5, new SystemFonts.MemoryFont(data));
+                Math.clamp(weight, 1, 1000), italic, SystemFonts.widthClassOf(d.stretch()), new SystemFonts.MemoryFont(data), d.unicodeRange());
+        add(name, face);
+        return true;
+    }
+
+    /** 同じ記述子の再登録は置き換える（ホットリロードで同じ @font-face が何度も来る）。 */
+    private static void add(String name, SystemFonts.Face face) {
         List<SystemFonts.Face> faces = BY_FAMILY.computeIfAbsent(name, k -> new CopyOnWriteArrayList<>());
-        // 同じ太さ・斜体の再登録は置き換える（ホットリロードで同じ @font-face が何度も来る）
-        faces.removeIf(f -> f.weight() == face.weight() && f.italic() == face.italic());
+        faces.removeIf(f -> f.weight() == face.weight() && f.italic() == face.italic() && f.widthClass() == face.widthClass()
+                && java.util.Objects.equals(f.unicodeRange(), face.unicodeRange()));
         faces.add(face);
         version++;
-        return true;
     }
 
     /**
@@ -52,15 +81,15 @@ public final class WebFonts {
      * 開けない・拡大縮小できない書体は登録せず false。
      */
     public static boolean registerFile(String family, Path file, int weight, boolean italic) {
+        return registerFile(family, file, new Descriptors(weight, italic, FontStyle.NORMAL_STRETCH, null));
+    }
+
+    public static boolean registerFile(String family, Path file, Descriptors d) {
         if (family == null || family.isBlank() || file == null) return false;
         if (!isUsableFile(file)) return false;
         String name = family.trim().toLowerCase(Locale.ROOT);
-        SystemFonts.Face face = new SystemFonts.Face(file.toAbsolutePath(), 0, Set.of(name), family.trim() + " (web)",
-                Math.clamp(weight, 1, 1000), italic, 5);
-        List<SystemFonts.Face> faces = BY_FAMILY.computeIfAbsent(name, k -> new CopyOnWriteArrayList<>());
-        faces.removeIf(f -> f.weight() == face.weight() && f.italic() == face.italic());
-        faces.add(face);
-        version++;
+        add(name, new SystemFonts.Face(file.toAbsolutePath(), 0, Set.of(name), family.trim() + " (web)",
+                Math.clamp(d.weight(), 1, 1000), d.italic(), SystemFonts.widthClassOf(d.stretch()), null, d.unicodeRange()));
         return true;
     }
 

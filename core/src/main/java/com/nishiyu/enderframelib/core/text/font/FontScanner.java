@@ -166,7 +166,7 @@ public final class FontScanner {
         int count;
         try {
             data = FontData.map(path);
-            if (Woff.isWoff(data)) data = FontData.wrap(Woff.decode(data));
+            data = Woff.toSfnt(data);
             count = SfntFont.faceCount(data);
         } catch (IOException | MalformedFontException e) {
             return; // 読めないファイルは無いものとして扱う

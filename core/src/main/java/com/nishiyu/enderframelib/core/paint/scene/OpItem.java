@@ -71,6 +71,8 @@ public final class OpItem implements PaintItem {
     private ClipRect clip, ownClip;
     /** 命令の基準の絶対位置と、項目の原点の整数の絶対位置。 */
     private float baseX, baseY;
+    /** 丸める前の左端と {@link #x} の差（{@link PaintItem#subpixelX}）。 */
+    private float subX;
     private int originPx, originPy;
     private String parentOverride;
     private LayerSpec layerOverride;
@@ -92,6 +94,7 @@ public final class OpItem implements PaintItem {
         property = o.property; layerSpec = o.layerSpec; delayMs = o.delayMs;
         x = o.x; y = o.y; w = o.w; h = o.h; clip = o.clip; ownClip = o.ownClip;
         baseX = o.baseX; baseY = o.baseY; originPx = o.originPx; originPy = o.originPy;
+        subX = o.subX;
         parentOverride = o.parentOverride; layerOverride = o.layerOverride;
     }
 
@@ -120,6 +123,7 @@ public final class OpItem implements PaintItem {
     public void place(int x, int y, int w, int h, ClipRect clip, ClipRect ownClip, float baseX, float baseY, int originX, int originY,
                       String parentId, String owner, int motionKey) {
         this.x = x; this.y = y; this.w = w; this.h = h;
+        this.subX = 0f;
         this.owner = owner;
         this.motionKey = motionKey;
         this.animKey = 0;
@@ -203,6 +207,12 @@ public final class OpItem implements PaintItem {
     @Override public ClipRect clipRect() { return clip; }
     @Override public ClipRect ownClip() { return ownClip; }
     @Override public float opBaseX() { return baseX; }
+    @Override public float subpixelX() { return subX; }
+
+    /** 丸める前の左端と丸めた原点の差を書く（{@link #place} の後）。 */
+    public void subpixelX(float dx) {
+        this.subX = dx;
+    }
     @Override public float opBaseY() { return baseY; }
     @Override public int opOriginX() { return originPx; }
     @Override public int opOriginY() { return originPy; }

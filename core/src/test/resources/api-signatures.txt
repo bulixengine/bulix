@@ -2122,6 +2122,7 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontKerning(api.ui.style.Keyword$FontKerning)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontSize(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontSize(api.ui.style.Value<api.ui.style.Length>)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.fontStretch(api.ui.style.Raw)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontStyle(api.ui.style.Keyword$FontStyle)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontVariant(api.ui.style.Keyword$FontVariant)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontWeight(api.ui.style.Keyword$FontWeight)

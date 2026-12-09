@@ -383,7 +383,7 @@ final class ShorthandExpanders {
      */
     static Map<String, ParsedValue> font(ParsedValue value) {
         List<List<ComponentValue>> w = ShorthandWords.wordsWithSlash(value.values());
-        ParsedValue style = NORMAL, variant = NORMAL, weight = NORMAL;
+        ParsedValue style = NORMAL, variant = NORMAL, weight = NORMAL, stretch = NORMAL;
         boolean hasStyle = false, hasVariant = false, hasWeight = false, hasStretch = false;
         int i = 0, prefix = 0;
         for (; i < w.size() && prefix < 4; i++, prefix++) {
@@ -399,7 +399,8 @@ final class ShorthandExpanders {
                 weight = ShorthandWords.value(word);
                 hasWeight = true;
             } else if (!hasStretch && FONT_WIDTH.matches(word)) {
-                hasStretch = true; // font-width は持たない（初期値に戻るだけ）
+                stretch = ShorthandWords.value(word);
+                hasStretch = true;
             } else {
                 break;
             }
@@ -416,6 +417,7 @@ final class ShorthandExpanders {
         out.put("font-style", style);
         out.put("font-variant", variant);
         out.put("font-weight", weight);
+        out.put("font-stretch", stretch);
         out.put("font-size", size);
         out.put("line-height", lineHeight);
         out.put("font-family", ShorthandWords.value(w, i, w.size()));

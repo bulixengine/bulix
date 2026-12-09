@@ -382,5 +382,6 @@ final class ItemComposer {
         int width = Math.round(x + op.w()) - left;
         int height = Math.round(y + op.h()) - top;
         it.place(left, top, width, height, clip, own, bx, by, rx, ry, it.hasMeta() ? parentId : null, owner, motionKey);
+        it.subpixelX(x - left);
     }
 }

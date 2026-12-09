@@ -134,3 +134,4 @@ core/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が�
 core/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 desktop/wayland/EglPlatform.java#captureNextSwap | PROBE | テストが表へ出す面（中身と題の棒の帯）を写し取る（M6j ③ の WaylandGpuTest）
 desktop/wayland/Xkb.java#fromLayout | SETUP | テストがキーボードの配列を名前から作る口（ヘッドレスの Weston には席が無く、コンポジタが配列を渡さない。M6j ①）
+core/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。M8-6 ③）

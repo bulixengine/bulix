@@ -60,6 +60,14 @@ public interface FontFace {
         return text == null || text.isEmpty() ? 0 : text.codePointCount(0, text.length());
     }
 
+    /**
+     * {@code line-height: normal} の文字の並びが代替書体の字を含むとき、使った書体ごとの（半分の行間を足した）ascent と descent の最大
+     * （px。{@code [0]} が上、{@code [1]} が下。CSS Inline 3 §5.2: normal の行の高さは使った書体の全てを含む）。第 1 書体だけなら null。
+     */
+    default float[] usedFontExtents(String text, FontStyle style) {
+        return null;
+    }
+
     /** {@code line-height: normal} が予約する 1 行の高さ（px）。 */
     default float normalLineHeight(FontStyle style) {
         return com.nishiyu.enderframelib.core.kernel.LayoutUnit.snap(ascent(style) + descent(style) + lineGap(style));

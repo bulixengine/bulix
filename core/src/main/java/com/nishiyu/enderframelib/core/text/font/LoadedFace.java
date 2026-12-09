@@ -142,13 +142,13 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     }
 
     /**
-     * 面の書体を開く（ファイルは写し、{@code @font-face} の配列はそのまま包む。WOFF は sfnt に戻す）。
+     * 面の書体を開く（ファイルは写し、{@code @font-face} の配列はそのまま包む。WOFF・WOFF2 は sfnt に戻す）。
      * 開けない・壊れた書体は null。
      */
     static SfntFont openFont(SystemFonts.Face record) {
         try {
             FontData data = record.data() != null ? FontData.wrap(record.data().bytes()) : FontData.map(record.path());
-            if (Woff.isWoff(data)) data = FontData.wrap(Woff.decode(data));
+            data = Woff.toSfnt(data);
             SfntFont f = SfntFont.open(data, record.faceIndex());
             return f != null && f.usable() ? f : null;
         } catch (IOException | MalformedFontException e) {
