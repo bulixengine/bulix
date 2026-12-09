@@ -65,18 +65,26 @@ public final class ConstraintSpace {
      */
     final Floats.Space exclusions;
     /**
-     * 特定の整形だけが子へ渡す付加の入力（無ければ null）。値等価で鍵に入る。1 つの箱が受け取るのはどちらか 1 つ:
+     * 特定の整形だけが子へ渡す付加の入力（無ければ null）。値等価で鍵に入る。以前は 3 択の排他の 1 スロットだったが、互いに合成できる
+     * 3 つの欄の束にした（M8-7。決定 CV。表のセルの中の断片化・サブグリッドの中の断片化を同時に表せる）。
+     */
+    final Extras extras;
+
+    /**
+     * 付加の入力の束（値等価。全て無ければ束ごと null）。
      * <ul>
-     *   <li>{@link TableBorders.Edges}: 枠線を重ねる表（{@code border-collapse: collapse}）のセルの使う枠線の幅（表が隣のセル・表の枠線と
-     *       重ねて決めた半分ずつ。M2b-4。旧経路の箱への書き込み {@code collapsedBorders} の代わり）。</li>
-     *   <li>{@link GridSubgrid.Tracks}: 親グリッドがサブグリッドの項目へ渡す、共有する軸の線の名前と寸法（G2）。</li>
-     *   <li>{@link Multicol.Slice}: 段組の列で切り出した断片の印（M3c。子へ渡す入力ではなく、切り出した断片を箱の全体の断片と照合させない）。</li>
+     *   <li>{@code borders}: 枠線を重ねる表（{@code border-collapse: collapse}）のセルの使う枠線の幅（表が隣のセル・表の枠線と
+     *       重ねて決めた半分ずつ。M2b-4）。</li>
+     *   <li>{@code subgrid}: 親グリッドがサブグリッドの項目へ渡す、共有する軸の線の名前と寸法（G2）。</li>
+     *   <li>{@code breakToken}: 断片化で切り出した断片の印（{@link BreakToken}。子へ渡す入力ではなく、切り出した断片を箱の全体の断片と
+     *       照合させない）。</li>
      * </ul>
      */
-    final Extra extra;
-
-    /** {@link #extra} に載る値（値等価）。 */
-    sealed interface Extra permits TableBorders.Edges, GridSubgrid.Tracks, Multicol.Slice { }
+    record Extras(TableBorders.Edges borders, GridSubgrid.Tracks subgrid, BreakToken breakToken) {
+        static Extras of(TableBorders.Edges b, GridSubgrid.Tracks t, BreakToken k) {
+            return b == null && t == null && k == null ? null : new Extras(b, t, k);
+        }
+    }
 
     public ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags) {
         this(availableWidth, fixedWidth, fixedHeight, percentHeightBase, flags, 0);
@@ -100,11 +108,11 @@ public final class ConstraintSpace {
     }
 
     ConstraintSpace(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, float availableBlockSize, int flags,
-                    int writingMode, float edgeBasis, Floats.Space exclusions, Extra extra) {
+                    int writingMode, float edgeBasis, Floats.Space exclusions, Extras extras) {
         this.availableBlockSize = availableBlockSize;
         this.writingMode = writingMode;
         this.edgeBasis = edgeBasis;
-        this.extra = extra;
+        this.extras = extras;
         this.availableWidth = availableWidth;
         this.fixedWidth = fixedWidth;
         this.fixedHeight = fixedHeight;
@@ -120,36 +128,39 @@ public final class ConstraintSpace {
     ConstraintSpace withAvailableWidth(float w) {
         float edge = edgeBase();
         if (w == availableWidth) return this;
-        return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extra);
+        return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extras);
     }
 
     /** 除外領域だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withExclusions(Floats.Space e) {
-        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, e, extra);
+        return e.equals(exclusions) ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, e, extras);
     }
 
     /** セルの使う枠線だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withBorders(TableBorders.Edges b) {
-        return withExtra(b);
+        return withExtras(Extras.of(b, subgrid(), breakToken()));
     }
 
     /** サブグリッドの項目へ渡す共有の軸だけを差し替えた制約（同じなら自分。G2）。 */
     ConstraintSpace withSubgrid(GridSubgrid.Tracks t) {
-        return withExtra(t);
+        return withExtras(Extras.of(usedBorders(), t, breakToken()));
     }
 
-    /** 段組の列で切り出した断片の印を付けた制約（M3c）。 */
-    ConstraintSpace withSlice(Multicol.Slice sl) {
-        return withExtra(sl);
+    /** 断片化で切り出した断片の印を付けた制約（M3c・M8-7）。他の付加の入力は引き継ぐ。 */
+    ConstraintSpace withBreakToken(BreakToken k) {
+        return withExtras(Extras.of(usedBorders(), subgrid(), k));
     }
 
-    private ConstraintSpace withExtra(Extra e) {
-        return java.util.Objects.equals(e, extra) ? this
+    private ConstraintSpace withExtras(Extras e) {
+        return java.util.Objects.equals(e, extras) ? this
                 : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, exclusions, e);
     }
 
     /** 親グリッドから受け取ったサブグリッドの共有の軸（無ければ null）。 */
-    GridSubgrid.Tracks subgrid() { return extra instanceof GridSubgrid.Tracks t ? t : null; }
+    GridSubgrid.Tracks subgrid() { return extras == null ? null : extras.subgrid; }
+
+    /** 断片化で切り出した断片の印（全体の断片なら null）。 */
+    public BreakToken breakToken() { return extras == null ? null : extras.breakToken; }
 
     /** 箱自身の余白・パディングの % の基準（{@link #edgeBasis}。無ければ {@link #availableWidth}）。 */
     public float edgeBase() { return Float.isNaN(edgeBasis) ? availableWidth : edgeBasis; }
@@ -157,7 +168,7 @@ public final class ConstraintSpace {
     public boolean formattingRoot() { return (flags & FORMATTING_ROOT) != 0; }
 
     /** 枠線を重ねる表のセルの使う枠線（無ければ null。描画の一時アダプタが読む）。 */
-    public TableBorders.Edges usedBorders() { return extra instanceof TableBorders.Edges e ? e : null; }
+    public TableBorders.Edges usedBorders() { return extras == null ? null : extras.borders; }
 
     public boolean contentBlockSize() { return (flags & CONTENT_BLOCK_SIZE) != 0; }
 
@@ -175,7 +186,7 @@ public final class ConstraintSpace {
     /** 親が整形の後で手を加えた断片の印を付けた制約（{@link #ADJUSTED}。他の欄は同じ）。 */
     ConstraintSpace asAdjusted() {
         return adjusted() ? this : new ConstraintSpace(availableWidth, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags | ADJUSTED, writingMode,
-                edgeBasis, exclusions, extra);
+                edgeBasis, exclusions, extras);
     }
 
     @Override
@@ -190,7 +201,7 @@ public final class ConstraintSpace {
                 && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(s.availableBlockSize)
                 && Float.floatToIntBits(edgeBasis) == Float.floatToIntBits(s.edgeBasis)
                 && (exclusions == s.exclusions || exclusions.equals(s.exclusions))
-                && java.util.Objects.equals(extra, s.extra);
+                && java.util.Objects.equals(extras, s.extras);
     }
 
     @Override
@@ -201,7 +212,7 @@ public final class ConstraintSpace {
         h = h * 31 + Float.floatToIntBits(percentHeightBase);
         h = h * 31 + Float.floatToIntBits(availableBlockSize);
         h = h * 31 + Float.floatToIntBits(edgeBasis);
-        return (((h * 31 + flags) * 31 + writingMode) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extra);
+        return (((h * 31 + flags) * 31 + writingMode) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extras);
     }
 
     @Override

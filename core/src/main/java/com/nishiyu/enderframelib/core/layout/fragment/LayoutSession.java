@@ -86,7 +86,7 @@ public final class LayoutSession {
         boolean pct = !Float.isNaN(cb) && BoxGeometry.usesPercentHeight(child.style, this);
         if (Float.isNaN(cb) || !OrthogonalFlow.readsAvailableBlockSize(child, writingMode)) return pct ? withPct : base;
         return new ConstraintSpace(base.availableWidth, base.fixedWidth, base.fixedHeight, pct ? cb : Float.NaN, cb, base.flags, base.writingMode,
-                base.edgeBasis, base.exclusions, base.extra);
+                base.edgeBasis, base.exclusions, base.extras);
     }
 
     /**

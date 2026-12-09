@@ -163,6 +163,180 @@ public class MulticolTest {
 
     // ==========================================
 
+    // ---- 断片化の制御（M8-7。CSS Fragmentation 3）----
+
+    private static String blocksWith(String attr, String... ids) {
+        StringBuilder sb = new StringBuilder();
+        for (String id : ids) sb.append("<div id=").append(id).append(" class=b").append(id.equals("b") ? attr : "").append("></div>");
+        return sb.toString();
+    }
+
+    @Test
+    public void testBreakBeforeColumnForcesANewColumn() {
+        // 均等に分けると a・b | c だが、b の前の強制の区切りで a | b・c になる
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>"
+                + blocksWith(" style='break-before:column'", "a", "b", "c") + "</div>");
+        assertRect(root, "a", 0, 0, 100, 20);
+        assertRect(root, "b", 100, 0, 100, 20);
+        assertRect(root, "c", 100, 20, 100, 20);
+        assertEquals(40, find(root, "m").h(), 0.01f);
+    }
+
+    @Test
+    public void testBreakAfterForcesANewColumn() {
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>"
+                + "<div id=a class=b style='break-after:column'></div>" + blocks("b", "c") + "</div>");
+        assertRect(root, "a", 0, 0, 100, 20);
+        assertRect(root, "b", 100, 0, 100, 20);
+        assertRect(root, "c", 100, 20, 100, 20);
+    }
+
+    @Test
+    public void testPageAndAlwaysBreaksAlsoBreakColumns() {
+        // ページの区切りは内側の段組の列の区切りでもある（CSS Fragmentation 3 §3.1）
+        for (String v : new String[]{"always", "all", "page", "left", "right", "recto", "verso"}) {
+            TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>"
+                    + blocksWith(" style='break-before:" + v + "'", "a", "b", "c") + "</div>");
+            assertRect(root, "b", 100, 0, 100, 20);
+            assertRect(root, "a", 0, 0, 100, 20);
+        }
+    }
+
+    @Test
+    public void testAvoidValuesDoNotForceBreaks() {
+        for (String v : new String[]{"auto", "avoid", "avoid-column", "avoid-page", "region"}) {
+            TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+                    + blocksWith(" style='break-before:" + v + "'", "a", "b", "c") + "</div>");
+            assertRect(root, "b", 0, 20, 100, 20); // 自然な a・b | c のまま
+            assertRect(root, "c", 100, 0, 100, 20);
+        }
+    }
+
+    @Test
+    public void testForcedBreakOnAFirstChildPropagatesToTheParent() {
+        // 入れ子の最初の子の break-before は、親の前の区切りになる
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>" + blocks("a")
+                + "<div id=w><div id=b class=b style='break-before:column'></div></div></div>");
+        assertRect(root, "a", 0, 0, 100, 20);
+        assertRect(root, "b", 100, 0, 100, 20);
+    }
+
+    @Test
+    public void testBreakBeforeAvoidMovesTheBreakEarlier() {
+        // 高さ 60 の列に a・b・c|d・e が自然だが、d の前の区切りを避けるので a・b | c・d・e
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
+                + "<div id=a class=b></div><div id=b class=b></div><div id=c class=b></div>"
+                + "<div id=d class=b style='break-before:avoid'></div><div id=e class=b></div></div>");
+        assertRect(root, "b", 0, 20, 100, 20);
+        assertRect(root, "c", 100, 0, 100, 20);
+        assertRect(root, "d", 100, 20, 100, 20);
+        assertRect(root, "e", 100, 40, 100, 20);
+    }
+
+    @Test
+    public void testBreakAfterAvoidMovesTheBreakEarlier() {
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
+                + "<div id=a class=b></div><div id=b class=b></div><div id=c class=b style='break-after:avoid'></div>"
+                + "<div id=d class=b></div><div id=e class=b></div></div>");
+        assertRect(root, "b", 0, 20, 100, 20);
+        assertRect(root, "c", 100, 0, 100, 20);
+    }
+
+    @Test
+    public void testAvoidIsGivenUpWhenNothingElseCanBreak() {
+        // どの区切りも避けたい列は、避けずに今の位置で区切る
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+                + "<div id=a class=b></div><div id=b class=b style='break-before:avoid'></div><div id=c class=b style='break-before:avoid'></div></div>");
+        assertRect(root, "b", 0, 20, 100, 20);
+        assertRect(root, "c", 100, 0, 100, 20);
+    }
+
+    @Test
+    public void testForcedBreakBeatsAvoid() {
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>" + blocks("a")
+                + "<div id=b class=b style='break-before:column;break-after:avoid'></div><div id=c class=b style='break-before:avoid'></div></div>");
+        assertRect(root, "b", 100, 0, 100, 20);
+    }
+
+    @Test
+    public void testBreakInsideAvoidColumnKeepsTheBoxWhole() {
+        // 3 行の p は高さ 40 の列で割れるが、break-inside: avoid-column なら次の列へ丸ごと移る
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+                + "<div id=a class=b></div><p id=p style='break-inside:avoid-column'>x1<br>x2<br>x3</p></div>");
+        for (float[] o : lineOrigins(root, "p")) assertEquals(100, o[0], 0.01f);
+    }
+
+    @Test
+    public void testBreakInsideAvoidPageDoesNotKeepTheBoxWholeInColumns() {
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
+                + "<p id=p style='break-inside:avoid-page'>x1<br>x2<br>x3<br>x4</p></div>");
+        List<float[]> lines = lineOrigins(root, "p");
+        assertEquals(0, lines.get(0)[0], 0.01f);
+        assertEquals(100, lines.get(3)[0], 0.01f);
+    }
+
+    @Test
+    public void testOrphansKeepLinesAtTheTopOfAColumn() {
+        // 1 行目で列が切れる位置は orphans: 2（既定）に反するので、段落ごと次の列へ
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
+                + "<div id=a class=b></div><p id=p>x1<br>x2<br>x3</p></div>");
+        for (float[] o : lineOrigins(root, "p")) assertEquals(100, o[0], 0.01f);
+    }
+
+    @Test
+    public void testOrphansOneAllowsASingleLineAtTheBottom() {
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+                + "<div id=a class=b></div><p id=p style='orphans:1'>x1<br>x2<br>x3</p></div>");
+        List<float[]> lines = lineOrigins(root, "p");
+        assertEquals(0, lines.get(0)[0], 0.01f);
+        assertEquals(100, lines.get(1)[0], 0.01f);
+    }
+
+    @Test
+    public void testWidowsPullLinesToTheNextColumn() {
+        // 5 行は 3 | 2 に割れるが、widows: 3 なら 2 | 3
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
+                + "<p id=p style='widows:3'>x1<br>x2<br>x3<br>x4<br>x5</p></div>");
+        List<float[]> lines = lineOrigins(root, "p");
+        assertEquals(5, lines.size());
+        for (int i = 0; i < 2; i++) assertEquals(0, lines.get(i)[0], 0.01f);
+        for (int i = 2; i < 5; i++) assertEquals(100, lines.get(i)[0], 0.01f);
+    }
+
+    @Test
+    public void testWidowsAreInheritedFromTheContainer() {
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px;widows:3'>"
+                + "<p id=p>x1<br>x2<br>x3<br>x4<br>x5</p></div>");
+        List<float[]> lines = lineOrigins(root, "p");
+        assertEquals(0, lines.get(1)[0], 0.01f);
+        assertEquals(100, lines.get(2)[0], 0.01f);
+    }
+
+    @Test
+    public void testOrphansAndWidowsNeverCreateEmptyColumnsOrLoop() {
+        // どちらも満たせない（3 行に orphans: 3・widows: 3）。列の高さ 40 でも落ちず、行は全て置かれる
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+                + "<p id=p style='orphans:3;widows:3'>x1<br>x2<br>x3</p></div>");
+        assertEquals(3, lineOrigins(root, "p").size());
+    }
+
+    @Test
+    public void testForcedBreaksDoNotChangeTheColumnCountContract() {
+        // 強制の区切りが列の数より多くても、足りない分は右へはみ出す列になる（落ちない）
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>"
+                + "<div id=a class=b></div><div id=b class=b style='break-before:column'></div><div id=c class=b style='break-before:column'></div></div>");
+        assertRect(root, "a", 0, 0, 100, 20);
+        assertRect(root, "b", 100, 0, 100, 20);
+        assertRect(root, "c", 200, 0, 100, 20);
+    }
+
+    @Test
+    public void testForcedBreakAtTheStartOfAColumnMakesNoEmptyColumn() {
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:200px'>"
+                + "<div id=a class=b style='break-before:column'></div><div id=b class=b></div></div>");
+        assertRect(root, "a", 0, 0, 100, 20);
+    }
+
     private static String blocks(String... ids) {
         StringBuilder sb = new StringBuilder();
         for (String id : ids) sb.append("<div id=").append(id).append(" class=b></div>");

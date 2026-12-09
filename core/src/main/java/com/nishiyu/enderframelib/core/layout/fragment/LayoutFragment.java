@@ -130,7 +130,7 @@ public final class LayoutFragment {
      * 照合（{@link #matches}）で箱の全体の断片として使われない。
      */
     public boolean columnSlice() {
-        return space.extra instanceof Multicol.Slice;
+        return space.breakToken() != null;
     }
 
     /** この制約で作った、この箱の断片か（キャッシュの照合。{@code ==} の高速路つきの値等価）。 */

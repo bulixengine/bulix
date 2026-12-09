@@ -93,6 +93,24 @@ public final class PropertyKeywords {
     /** {@code break-inside}。 */
     public enum BreakInside implements Keyword { AUTO, AVOID, AVOID_PAGE, AVOID_COLUMN, AVOID_REGION }
 
+    /** {@code break-before} / {@code break-after}（CSS Fragmentation 3 §3.1）。 */
+    public enum BreakBetween implements Keyword {
+        AUTO, AVOID, ALWAYS, ALL, AVOID_PAGE, PAGE, LEFT, RIGHT, RECTO, VERSO, AVOID_COLUMN, COLUMN, AVOID_REGION, REGION;
+
+        /** 段組の列を強制的に分ける値か（ページの強制の区切りは、内側の段組の列の区切りでもある。CSS Fragmentation 3 §3.1）。 */
+        public boolean forcesColumn() {
+            return switch (this) {
+                case ALWAYS, ALL, PAGE, LEFT, RIGHT, RECTO, VERSO, COLUMN -> true;
+                default -> false;
+            };
+        }
+
+        /** 段組の列の区切りを避ける値か。 */
+        public boolean avoidsColumn() {
+            return this == AVOID || this == AVOID_COLUMN;
+        }
+    }
+
     /** {@code mix-blend-mode}。 */
     public enum MixBlendMode implements Keyword {
         NORMAL, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, COLOR_DODGE, COLOR_BURN, HARD_LIGHT, SOFT_LIGHT, DIFFERENCE, EXCLUSION, HUE,
