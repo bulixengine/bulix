@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.BorderStyle;
@@ -27,7 +28,9 @@ import java.util.Locale;
  *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く（{@link LayoutFragment#columnRules}。色は描画が読む）。</li>
  * </ul>
  *
- * <p>LIMITATION(制約): 上下の枠線・パディングを持つ箱・スクロールコンテナ・{@code break-inside: avoid}・流れの外の子や外側の
+ * <p>上下の枠線・パディングを持つ箱も途中で分ける（最初の原子の上と最後の原子の下に辺を足して区切らない。切った辺は持たない）。</p>
+ *
+ * <p>LIMITATION(制約): スクロールコンテナ・{@code break-inside: avoid}・流れの外の子や外側の
  * {@code ::marker} を持つ箱・flex・grid・表・置換要素は途中で分けない（列より高ければはみ出す）。{@code break-before} / {@code break-after}・
  * {@code orphans} / {@code widows}・入れ子の段組の断片化の連鎖は扱わない。流れの外の子孫の静的位置は列へ移さない。</p>
  */
@@ -99,7 +102,9 @@ final class Multicol {
 
     /** 中身の無い箱を高さで列の境に分けてよいか（背景だけの箱・高さを指定した空の箱。ブラウザと同じく列の高さで切る）。 */
     static boolean breakable(LayoutFragment f, LayoutSession s) {
-        return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && f.space.extras == null && fragmentable(f, s);
+        // 枠線・パディングを持つ中身の無い箱は分けない（辺の中では区切れず、中身の高さは 0 か指定した高さ）
+        return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && f.space.extras == null && f.insetTop == 0 && bottomEdge(f, s) == 0
+                && fragmentable(f, s);
     }
 
     private static boolean hasContent(LayoutFragment f) {
@@ -107,21 +112,29 @@ final class Multicol {
     }
 
     /**
-     * ブロックの流れの箱で、上下の枠線・パディングを持たず（切った辺に枠線を描き分けない）、スクロールコンテナでも段組の容器でも
-     * {@code break-inside: avoid} でもない。読むのはレイアウトの入力だけ（描画だけの値で分け方を変えない）。
+     * ブロックの流れの箱で、スクロールコンテナでも段組の容器でも {@code break-inside: avoid} でもない。上下の枠線・パディングは持ってよい
+     * （切った辺は描き分ける。{@link BreakToken}。M8-7）。読むのはレイアウトの入力だけ（描画だけの値で分け方を変えない）。
      */
     private static boolean fragmentable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
-        if (FormattingEngine.of(b, s.writingMode()) != BlockFlow.INSTANCE || is(b.style) || f.insetTop != 0) return false;
+        if (FormattingEngine.of(b, s.writingMode()) != BlockFlow.INSTANCE || is(b.style)) return false;
         Style st = b.style;
-        if (BoxGeometry.len(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0
-                || BoxGeometry.len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, s.writingMode()), f.space.availableWidth, s) != 0) return false;
         if (!st.facts.overflowVisible()) return false;
+        if ((st.facts.containment & ComputedStyle.CONTAIN_SIZE) != 0) return false; // size containment の箱は断片化の単位として割れない（CSS Containment 2）
         if (st.rare == null || st.rare.breakInside == null) return true;
         return switch (st.rare.breakInside) { // 列の中の分割を避けるのは avoid・avoid-column だけ（avoid-page・avoid-region は列に効かない）
             case AUTO, AVOID_PAGE, AVOID_REGION -> true;
             case AVOID, AVOID_COLUMN -> false;
         };
+    }
+
+    /** 箱の下の枠線とパディング（論理の下辺。最後の原子の下端へ足し、枠線とパディングを最後の行から離して区切らない）。 */
+    private static float bottomEdge(LayoutFragment f, LayoutSession s) {
+        if (f.box == null) return 0;
+        Style st = f.box.style;
+        int wm = s.writingMode();
+        return BoxGeometry.len(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), f.space.availableWidth, s)
+                + BoxGeometry.len(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), f.space.availableWidth, s);
     }
 
     // ==========================================
@@ -232,7 +245,11 @@ final class Multicol {
         return hi;
     }
 
-    /** {@code f}（組んだ中身の座標で上端 {@code y}）の原子を文書の順に集める。 */
+    /**
+     * {@code f}（組んだ中身の座標で上端 {@code y}）の原子を文書の順に集める。上の枠線・パディングは最初の原子の前に、下の枠線・パディングは
+     * 最後の原子の後ろに、それぞれ 1 つの原子（辺の原子。高さで切らない）として足す。辺の原子と隣の原子の間は区切りを避ける（箱の上端と最初の行の間・
+     * 最後の行と箱の下端の間では、強制の区切りのほかは区切らない）ので、辺だけが列の端に取り残されない。
+     */
     private static void collect(LayoutFragment f, float y, Atoms atoms, LayoutSession s, Style parent) {
         boolean blockChild = f.box != null && f.box.kind.blockLevel() && !Floats.is(f.box) && !OutOfFlow.is(f.box);
         Style st = f.box != null ? f.box.style : parent;
@@ -240,6 +257,14 @@ final class Multicol {
         if (!splittable(f, s)) {
             atoms.add(y, y + f.height, breakable(f, s));
         } else {
+            float base = y + f.insetTop; // 内容ボックスの上端
+            boolean contained = f.box != null && (f.box.style.facts.containment & ComputedStyle.CONTAIN_LAYOUT) != 0;
+            int edgeTop = f.insetTop > 0 ? atoms.n : -1;
+            if (edgeTop >= 0) {
+                atoms.add(y, base, false);
+                atoms.glueNext();
+            }
+            int firstContent = atoms.n;
             if (f.lines != null) {
                 int n = f.lines.length;
                 int orphans = Math.max(1, (int) st.inherited.orphans), widows = Math.max(1, (int) st.inherited.widows);
@@ -247,10 +272,26 @@ final class Multicol {
                     LineFragment l = f.lines[k];
                     // 行の間の区切りは先頭の orphans 行と末尾の widows 行を残す（CSS Fragmentation 3 §3.3）。満たせなければ避けるだけで、他に区切りが無ければ区切る
                     if (k > 0 && (k < orphans || n - k < widows)) atoms.avoidNext();
-                    atoms.add(y + l.y(), y + l.y() + l.height(), false);
+                    atoms.add(base + l.y(), base + l.y() + l.height(), false);
                 }
             }
-            if (f.flow != null) f.flow.forEach((c, cx, cy) -> collect(c, y + cy, atoms, s, st));
+            if (f.flow != null) f.flow.forEach((c, cx, cy) -> collect(c, base + cy, atoms, s, st));
+            boolean content = atoms.n > firstContent;
+            if (content) {
+                // 最初の子の前の区切りは箱の前へ伝わる（CSS Fragmentation 3 §3.1）。layout containment の箱の外へは伝わらない（CSS Containment 2）
+                if (contained) atoms.dropBefore(firstContent);
+                else if (edgeTop >= 0) atoms.liftBefore(firstContent, edgeTop);
+            }
+            float edge = bottomEdge(f, s);
+            if (edge > 0) {
+                // 最後の子の後ろの区切りは、下の辺の原子の後ろへ伝わる（contained なら捨てる）
+                boolean[] after = atoms.takePending(content && contained);
+                atoms.glueNext();
+                atoms.addAfterLast(edge);
+                atoms.restorePending(after);
+            } else if (content && contained) {
+                atoms.takePending(true);
+            }
         }
         if (blockChild && st.rare != null) atoms.control(st.rare.breakAfter);
     }
@@ -280,7 +321,9 @@ final class Multicol {
 
     /**
      * {@code f}（組んだ中身の座標で上端 {@code y}）のうち、列 {@code k} の原子を持つ部分。全部を持てば {@code f} のまま、一部なら切り出した断片、
-     * 持たなければ null。上端は {@code k.top} へ書く。原子の通し番号は {@link #collect} と同じ順に進める。
+     * 持たなければ null。上端は {@code k.top} へ書く。原子の通し番号は {@link #collect} と同じ順に進める。切り出した断片は、前の断片から続く
+     * （{@code resumed}）なら上の枠線・パディングを、次の断片へ続く（{@code continues}）なら下の枠線・パディングを持たない（描き分けは描画が
+     * 印から。{@code box-decoration-break: slice}）。
      */
     private static LayoutFragment part(LayoutFragment f, float y, Cut k, LayoutSession s) {
         if (!splittable(f, s)) {
@@ -296,14 +339,16 @@ final class Multicol {
                     0, 0, 0, 0, f.insetLeft, 0, false, null, null, null, null, Float.NaN, Floats.Space.EMPTY, null);
         }
         int first = k.next;
+        float base = y + f.insetTop; // 内容ボックスの上端（切る前）
+        boolean topHeld = f.insetTop > 0 && k.holds(k.next++); // 上の辺の原子
         List<LineFragment> lines = null;
-        float lastBottom = Float.NEGATIVE_INFINITY;
+        float lastBottom = topHeld ? base : Float.NEGATIVE_INFINITY;
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 if (!k.holds(k.next++)) continue;
                 if (lines == null) lines = new ArrayList<>();
                 lines.add(l);
-                lastBottom = Math.max(lastBottom, y + l.y() + l.height());
+                lastBottom = Math.max(lastBottom, base + l.y() + l.height());
             }
         }
         Placed kids = null;
@@ -311,7 +356,7 @@ final class Multicol {
             Placed p = new Placed(4);
             float[] last = {lastBottom};
             f.flow.forEach((c, cx, cy) -> {
-                LayoutFragment cp = part(c, y + cy, k, s);
+                LayoutFragment cp = part(c, base + cy, k, s);
                 if (cp == null) return;
                 p.add(cp, cx, k.top);
                 last[0] = Math.max(last[0], k.top + cp.height);
@@ -319,30 +364,32 @@ final class Multicol {
             lastBottom = last[0];
             if (p.n > 0) kids = p;
         }
-        if (lines == null && kids == null) return null;
+        boolean bottomHeld = bottomEdge(f, s) > 0 && k.holds(k.next++); // 下の辺の原子
+        if (lines == null && kids == null && !topHeld && !bottomHeld) return null;
         boolean starts = first >= k.lo, ends = k.next <= k.hi;
         if (starts && ends) {
             k.top = y;
             return f;
         }
         float o = starts ? y : k.cut; // 前の列から続く断片は列の上端から
+        float inset = starts ? f.insetTop : 0; // 上の枠線・パディングは箱の先頭の断片だけが持つ
         float h = ends ? y + f.height - o : Math.max(0, lastBottom - o);
         LineFragment[] ls = null;
         if (lines != null) {
             ls = new LineFragment[lines.size()];
             for (int i = 0; i < ls.length; i++) {
                 LineFragment l = lines.get(i);
-                ls[i] = l.at(l.x(), y + l.y() - o);
+                ls[i] = l.at(l.x(), base + l.y() - o - inset);
             }
         }
         ChunkedFlow flow = null;
         if (kids != null) {
-            for (int i = 0; i < kids.n; i++) kids.y[i] -= o;
+            for (int i = 0; i < kids.n; i++) kids.y[i] -= o + inset;
             flow = kids.flow(f.space);
         }
         k.top = o;
         return new LayoutFragment(f.box, f.space.withBreakToken(new BreakToken(o - y, !starts, !ends)), f.width, LayoutUnit.snap(h), f.marginLeft, 0, 0, 0, 0,
-                f.insetLeft, 0, false, flow, ls, null, null, Float.NaN, Floats.Space.EMPTY, null);
+                f.insetLeft, inset, false, flow, ls, null, null, Float.NaN, Floats.Space.EMPTY, null);
     }
 
     // ==========================================
@@ -404,8 +451,15 @@ final class Multicol {
         boolean[] forced = new boolean[16];
         /** 直前の区切りを避けたい原子（{@code break-*: avoid}・orphans/widows）。 */
         boolean[] avoid = new boolean[16];
+        /** 直前で区切れない原子（辺の原子との間）。 */
+        boolean[] glued = new boolean[16];
         int n;
-        private boolean pendingForce, pendingAvoid;
+        private boolean pendingForce, pendingAvoid, pendingGlue;
+        /** 最後の原子の直後に、高さ {@code h} の原子（箱の下の辺。切らない）を足す。 */
+        void addAfterLast(float h) {
+            float b = n == 0 ? 0 : bot[n - 1];
+            add(b, b + h, false);
+        }
 
         /** {@code break-before} / {@code break-after} の値を、次に足す原子の直前の区切りへ載せる。 */
         void control(PropertyKeywords.BreakBetween v) {
@@ -418,6 +472,41 @@ final class Multicol {
             pendingAvoid = true;
         }
 
+        /** 次に足す原子 {@code first} の直前の区切り（強制・回避）を、箱の上の辺の原子 {@code edge} の直前へ移す（最初の子の区切りが親の前の区切りになる）。 */
+        void liftBefore(int first, int edge) {
+            if (forced[first]) {
+                forced[edge] = true;
+                forced[first] = false;
+                glued[first] = true;
+                avoid[edge] = false;
+            } else if (avoid[first]) {
+                avoid[edge] = true;
+            }
+        }
+
+        /** 原子 {@code first} の直前の区切りを捨てる（layout containment の箱の中の最初の子の区切りは外へ伝わらない）。 */
+        void dropBefore(int first) {
+            forced[first] = false;
+            avoid[first] = false;
+        }
+
+        /** 次の原子へ載せる区切りの保留（強制・回避）を取り出して消す。{@code discard} なら捨てて、何も返さない（全て false）。 */
+        boolean[] takePending(boolean discard) {
+            boolean[] r = {pendingForce, pendingAvoid};
+            pendingForce = pendingAvoid = false;
+            return discard ? new boolean[2] : r;
+        }
+
+        void restorePending(boolean[] p) {
+            pendingForce |= p[0];
+            pendingAvoid |= p[1];
+        }
+
+        /** 次に足す原子の直前では区切らない（辺の原子と隣の原子の間。強制の区切りだけがここで区切れる）。 */
+        void glueNext() {
+            pendingGlue = true;
+        }
+
         void add(float t, float b, boolean c) {
             if (n == top.length) {
                 top = Arrays.copyOf(top, n * 2);
@@ -425,12 +514,14 @@ final class Multicol {
                 cuttable = Arrays.copyOf(cuttable, n * 2);
                 forced = Arrays.copyOf(forced, n * 2);
                 avoid = Arrays.copyOf(avoid, n * 2);
+                glued = Arrays.copyOf(glued, n * 2);
             }
             top[n] = t;
             cuttable[n] = c;
             forced[n] = pendingForce;
             avoid[n] = pendingAvoid && !pendingForce; // 強制が避けるに勝つ（§3.1）
-            pendingForce = pendingAvoid = false;
+            glued[n] = pendingGlue && !pendingForce;
+            pendingForce = pendingAvoid = pendingGlue = false;
             bot[n++] = b;
         }
 
@@ -467,9 +558,14 @@ final class Multicol {
                     boolean over = i > colFirst && a.bot[i] - cut > limit + EPS && !cutsHere; // 収まらない
                     if (!force && !over) break;
                     int brk = i;
-                    if (!force) { // 避けたい区切りは、前の区切れる位置まで戻す（戻れなければそのまま区切る）
-                        while (brk > colFirst && a.avoid[brk]) brk--;
-                        if (brk <= colFirst) brk = i;
+                    if (!force) {
+                        // 避けたい区切りは、前の区切れる位置まで戻す。戻れなければ避けるのをやめ、それでも辺の原子との間（区切れない）しか無ければ区切らない
+                        while (brk > colFirst && (a.avoid[brk] || a.glued[brk])) brk--;
+                        if (brk <= colFirst) {
+                            brk = i;
+                            while (brk > colFirst && a.glued[brk]) brk--;
+                            if (brk <= colFirst) break;
+                        }
                     }
                     lasts.add(brk); // 次の列の上端から
                     ends.add(Float.POSITIVE_INFINITY);
