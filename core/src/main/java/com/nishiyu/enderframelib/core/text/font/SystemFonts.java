@@ -39,7 +39,13 @@ public final class SystemFonts implements FontResolver {
      * @param widthClass  幅（OS/2 usWidthClass、5 が通常）
      */
     public record Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
-                       int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange) {
+                       int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange, String features) {
+
+        /** {@code @font-face} の {@code font-feature-settings} の無い面（{@code features} は {@code FontFeatures} の鍵。M8-6 ③）。 */
+        public Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
+                    int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange) {
+            this(path, faceIndex, familyNames, displayName, weight, italic, widthClass, data, unicodeRange, null);
+        }
 
         /** ファイルから読む書体（OS の書体）。 */
         public Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
@@ -106,6 +112,8 @@ public final class SystemFonts implements FontResolver {
 
     private final Map<String, List<Face>> byFamily;
     private final boolean japanese;
+    /** 成形の既定の言語の札（言語環境から。{@code FontFeatures#languageTagOf}。M8-6 ③）。無ければ null。 */
+    private final String otLanguage;
     private final Map<String, FontFace> cache = new ConcurrentHashMap<>();
     private volatile int cachedWebVersion = WebFonts.version();
 
@@ -116,6 +124,18 @@ public final class SystemFonts implements FontResolver {
     private SystemFonts(Map<String, List<Face>> byFamily, Locale locale) {
         this.byFamily = byFamily;
         this.japanese = locale != null && "ja".equals(locale.getLanguage());
+        this.otLanguage = com.nishiyu.enderframelib.core.text.model.FontFeatures.languageTagOf(locale);
+        this.locale = locale;
+    }
+
+    private final Locale locale;
+
+    /**
+     * 成形の既定の言語の札（OpenType の LangSys。{@code font-language-override} の無い並び。Chrome が内容の言語を既定にするのと同じく、
+     * 書体の割り当ての言語環境から。M8-6 ③）。対応の無い言語は null（文字体系の既定の LangSys）。
+     */
+    String otLanguage() {
+        return otLanguage;
     }
 
     /** 持っている面の全部（同じ面が複数のファミリ名で引かれても 1 回だけ）。 */
@@ -142,7 +162,7 @@ public final class SystemFonts implements FontResolver {
             if (!shadowed) merged.add(f);
         }
         merged.addAll(extra);
-        return new SystemFonts(merged, japanese ? Locale.JAPANESE : Locale.ENGLISH);
+        return new SystemFonts(merged, locale);
     }
 
     /** OS の書体と OS の言語の既定（Chrome の既定の書体設定と同じ言語の値）。 */

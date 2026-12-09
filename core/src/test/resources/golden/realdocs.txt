@@ -42,7 +42,7 @@ surface_test.html/hover1b	10898bc9 464 6460d14c
 surface_test.html/hover2a	f8241ecd 465 6460d14c
 surface_test.html/hover2b	913f6a25 464 6460d14c
 surface_test.html/leave	bd3a8a8f 464 6460d14c
-surface_test.html/scrollA	e9acd9e0 463 6460d14c
+surface_test.html/scrollA	84ba8702 464 6460d14c
 surface_test.html/scrollB	d31e0479 463 6460d14c
 surface_test.html/innerScrollA	d31e0479 463 6460d14c
 surface_test.html/innerScrollB	d31e0479 463 6460d14c

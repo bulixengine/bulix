@@ -258,6 +258,29 @@ class ReinheritOracleTest {
         assertEquals("40px", boxOf(v.boxRoot, v.byId("u")).style.cssProperty("width"));
     }
 
+    /**
+     * 祖先の {@code direction} が変わると、論理プロパティの写し先が移った {@code margin-left}・{@code padding-left} は初期値へ遷移する。
+     * 要素を次に解き直しても（ここでは最初から作る面が同じ駆動側で解く）、宣言の無いプロパティの遷移を捨てない（M8-6。以前は捨てて
+     * 終点へ飛び、増分と最初から作る面が違った）。
+     */
+    @Test
+    void aTransitionTowardAnUndeclaredValueSurvivesTheNextRestyle() {
+        SpikeView v = new SpikeView("<html><body><div id=\"p\"><div id=\"c\" style=\"transition-property: all; transition-duration: 1s;"
+                + " margin-inline-start: max(1em, 4px); padding-inline-start: 5px\">t</div></div></body></html>", 400, 300);
+        v.state.setAnimationTime(1000L);
+        v.frame();
+        ((HtmlElement) v.byId("p")).setAttribute("style", "font-size: 20px");
+        v.frame();
+        ((HtmlElement) v.byId("p")).setAttribute("style", "direction: rtl");
+        v.frame();
+        String moving = boxOf(v.boxRoot, v.byId("c")).style.cssProperty("margin-left");
+        assertNotNull(moving, "遷移の始まりの値");
+        List<String> bad = new ArrayList<>();
+        compare(v.boxRoot, scratchBoxes(v), "", bad);
+        assertEquals(List.of(), bad);
+        assertEquals(moving, boxOf(v.boxRoot, v.byId("c")).style.cssProperty("margin-left"), "解き直しても遷移を捨てない");
+    }
+
     private static BoxNode boxOf(BoxNode b, HtmlNode n) {
         if (b == null) return null;
         if (b.node == n) return b;

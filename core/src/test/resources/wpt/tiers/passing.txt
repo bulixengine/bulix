@@ -5407,6 +5407,7 @@ css/css-fonts/first-available-font-006.html
 css/css-fonts/first-available-font-007.html
 css/css-fonts/font-colorization.html
 css/css-fonts/font-default-03.html
+css/css-fonts/font-default-04.html
 css/css-fonts/font-face-sign-function.html
 css/css-fonts/font-face-stretch-auto-static.html
 css/css-fonts/font-face-stretch-auto-variable.html
@@ -5424,8 +5425,12 @@ css/css-fonts/font-family-name-020.xht
 css/css-fonts/font-family-name-022.xht
 css/css-fonts/font-family-name-023.xht
 css/css-fonts/font-family-name-025.html
+css/css-fonts/font-feature-settings-descriptor-01.html
 css/css-fonts/font-feature-settings-descriptor-02.html
 css/css-fonts/font-feature-settings-descriptor-binary.html
+css/css-fonts/font-features-across-space-1.html
+css/css-fonts/font-features-across-space-2.html
+css/css-fonts/font-features-across-space-3.html
 css/css-fonts/font-kerning-01.html
 css/css-fonts/font-kerning-04.html
 css/css-fonts/font-kerning-05.html
@@ -5485,13 +5490,20 @@ css/css-fonts/font-stretch-17.html
 css/css-fonts/font-stretch-18.html
 css/css-fonts/font-synthesis-06.html
 css/css-fonts/font-synthesis-07.html
+css/css-fonts/font-variant-03.html
+css/css-fonts/font-variant-04.html
 css/css-fonts/font-variant-alternates-01.html
 css/css-fonts/font-variant-caps-01.html
 css/css-fonts/font-variant-east-asian-01.html
+css/css-fonts/font-variant-ligatures-01.html
 css/css-fonts/font-variant-ligatures-02.html
+css/css-fonts/font-variant-ligatures-03.html
 css/css-fonts/font-variant-ligatures-04.html
+css/css-fonts/font-variant-ligatures-05.html
 css/css-fonts/font-variant-ligatures-06.html
+css/css-fonts/font-variant-ligatures-07.html
 css/css-fonts/font-variant-ligatures-08.html
+css/css-fonts/font-variant-ligatures-09.html
 css/css-fonts/font-variant-ligatures-10.html
 css/css-fonts/font-variant-numeric-01.html
 css/css-fonts/font-variant-position-01.html
@@ -5530,6 +5542,7 @@ css/css-fonts/standard-font-family-7.html
 css/css-fonts/standard-font-family-8.html
 css/css-fonts/standard-font-family-9.html
 css/css-fonts/standard-font-family.html
+css/css-fonts/synthetic-bold-combining-mark-001.html
 css/css-fonts/synthetic-bold-combining-mark-002.html
 css/css-fonts/synthetic-bold-space-width.html
 css/css-fonts/synthetic-oblique-out-of-capabilities-range.html
@@ -7406,9 +7419,7 @@ css/css-text-decor/text-underline-position-001a.html
 css/css-text-decor/text-underline-position-001b.html
 css/css-text-decor/text-underline-position-horizontal.html
 css/css-text-decor/text-underline-position-horizontal2.html
-css/css-text/boundary-shaping/boundary-shaping-001.html
 css/css-text/boundary-shaping/boundary-shaping-002.html
-css/css-text/boundary-shaping/boundary-shaping-003.html
 css/css-text/boundary-shaping/boundary-shaping-006.html
 css/css-text/boundary-shaping/boundary-shaping-007.html
 css/css-text/boundary-shaping/boundary-shaping-008.html
@@ -7936,6 +7947,7 @@ css/css-text/word-space-transform/word-space-transform-026.html
 css/css-text/word-space-transform/word-space-transform-027.html
 css/css-text/word-space-transform/word-space-transform-028.html
 css/css-text/word-space-transform/word-space-transform-029.html
+css/css-text/word-spacing/word-spacing-combining-mark-001.html
 css/css-text/word-spacing/word-spacing-negative-value-001.html
 css/css-text/word-spacing/word-spacing-percent-001.html
 css/css-text/wrap-inside/wrap-inside-auto.html
@@ -8966,6 +8978,8 @@ css/css-writing-modes/text-orientation-021.html
 css/css-writing-modes/text-orientation-initial.html
 css/css-writing-modes/text-orientation-upright-directionality-001.html
 css/css-writing-modes/text-orientation-upright-srl-018.xht
+css/css-writing-modes/text-orientation-upright-vlr-100.html
+css/css-writing-modes/text-orientation-upright-vrl-100.html
 css/css-writing-modes/text-shadow-orientation-upright-001.html
 css/css-writing-modes/three-levels-of-orthogonal-flows.html
 css/css-writing-modes/two-levels-of-orthogonal-flows-fixed.html

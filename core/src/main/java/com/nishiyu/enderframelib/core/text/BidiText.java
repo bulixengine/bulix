@@ -132,17 +132,33 @@ public final class BidiText {
 
     /**
      * 右から左の段（奇数）に置いた行の片 {@code [start, end)} を描く順にする: コードポイント単位で逆順にし、対の括弧を反転し、書式文字を除く
-     * （UAX #9 の L2・L4。字の連なりの中の並べ替えは段が同じなので要らない）。{@code rtl} でなければ書式文字を除くだけ。
+     * （UAX #9 の L2・L4。字の連なりの中の並べ替えは段が同じなので要らない）。結合の字（マーク）は基の字の後ろのまま置く（L3。成形が
+     * マークを前の基の字に付ける。M8-6 ③）。{@code rtl} でなければ書式文字を除くだけ。
      */
     public static String visualRun(String text, boolean rtl) {
         if (!rtl) return BidiFormat.has(text) ? BidiFormat.strip(text) : text;
         StringBuilder out = new StringBuilder(text.length());
-        for (int i = text.length(); i > 0; ) {
-            int cp = text.codePointBefore(i);
-            i -= Character.charCount(cp);
-            if (!BidiFormat.is(cp)) out.appendCodePoint(mirror(cp));
+        for (int end = text.length(); end > 0; ) {
+            // 後ろから、基の字とその後ろに続くマークの組を 1 つずつ取り、組の中は元の順で書く
+            int start = end;
+            while (start > 0) {
+                int cp = text.codePointBefore(start);
+                start -= Character.charCount(cp);
+                if (!isMark(cp)) break;
+            }
+            for (int i = start; i < end; ) {
+                int cp = text.codePointAt(i);
+                i += Character.charCount(cp);
+                if (!BidiFormat.is(cp)) out.appendCodePoint(mirror(cp));
+            }
+            end = start;
         }
         return out.toString();
+    }
+
+    private static boolean isMark(int cp) {
+        int t = Character.getType(cp);
+        return t == Character.NON_SPACING_MARK || t == Character.ENCLOSING_MARK || t == Character.COMBINING_SPACING_MARK;
     }
 
     /**

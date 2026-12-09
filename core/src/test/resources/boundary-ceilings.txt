@@ -21,7 +21,7 @@ css-parse/core/paint/BoxDecorations.java | 39
 css-parse/core/paint/ControlPainter.java | 16
 css-parse/core/paint/CropSrc.java | 5
 css-parse/core/paint/Gradients.java | 55
-css-parse/core/paint/ItemFonts.java | 6
+css-parse/core/paint/ItemFonts.java | 4
 css-parse/core/paint/ItemProps.java | 3
 css-parse/core/paint/ObjectFit.java | 25
 css-parse/core/paint/PaintSupport.java | 2

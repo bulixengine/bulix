@@ -123,7 +123,8 @@ core/
 │             命令の語を読む scene/OpItem）、描画モデル（model/: 鍵と部品の番号 PaintKeys・PaintParts、ClipShape・Transforms ほか）、
 │             箱の飾りとグラデーション（BoxDecorations・Gradients）
 └── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
-              システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）
+              システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）、
+              成形（font/: OtShaper・OtLayout・Gsub・GposMarks・ShapedText。model/FontFeatures が CSS の機能を鍵にする）
 ```
 
 ### ライブ DOM と単一所有権

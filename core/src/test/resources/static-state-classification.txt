@@ -115,3 +115,7 @@ core/kernel/style/CssUnits.java#ALL | IMMUTABLE_TABLE | 単位の列挙の全て
 core/text/font/sfnt/BrotliDecoder.java#LUT0 | IMMUTABLE_TABLE | Brotli の文脈の表（RFC 7932 §7.1。LUT1・LUT2 も同じ宣言。静的初期化で埋めた後は読むだけ。M8-6 ③）
 core/text/font/sfnt/BrotliDictionary.java#BYTES | IMMUTABLE_TABLE | Brotli の静的辞書（RFC 7932 付録 A。資源から初めて引くときに読み、以後は読むだけ。M8-6 ③）
 core/text/font/sfnt/BrotliDictionary.java#DOFFSET | IMMUTABLE_TABLE | 静的辞書の語の長さごとの位置（静的初期化で埋めた後は読むだけ。M8-6 ③）
+core/text/font/OtShaper.java#DEFAULT_GPOS | IMMUTABLE_TABLE | 既定で掛ける GPOS の機能の札（mark・mkmk。静的初期化で埋めた後は読むだけ。M8-6 ③）
+core/text/font/OtShaper.java#DEFAULT_GSUB | IMMUTABLE_TABLE | 既定で掛ける GSUB の機能の札（ccmp・locl・rlig・liga・clig・calt・rclt。読むだけ。M8-6 ③）
+core/text/font/OtShaper.java#OPTIONAL_LIGATURES | IMMUTABLE_TABLE | 字間が 0 でないとき止める合字の札（CSS Text 3 §8.2。読むだけ。M8-6 ③）
+core/text/font/OtShaper.java#VERTICAL_GSUB | IMMUTABLE_TABLE | 縦書きの正立で掛ける札（vert。読むだけ。M8-6 ③）

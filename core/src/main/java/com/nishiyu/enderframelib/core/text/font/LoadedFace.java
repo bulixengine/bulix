@@ -67,6 +67,8 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     private final int[][] glyphPages = new int[256][];
     private final Map<Integer, Integer> glyphOther = new ConcurrentHashMap<>();
     private volatile KerningTable kerning;
+    /** GSUB・GPOS の読み口（初めて成形するときに作る。M8-6 ③）。 */
+    private volatile OtShaper.FaceLayout layout;
     private final ColorGlyphs colors = new ColorGlyphs();
 
     /** 字の原点の横の端数の段数（1/4 ピクセル）。 */
@@ -298,14 +300,47 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         return glyphOther.computeIfAbsent(codePoint, cp -> font().glyph(cp));
     }
 
-    /** 字形の組 {@code first} → {@code second} の詰め（em）。 */
-    public float kerningEm(int firstGlyph, int secondGlyph) {
+    /** GSUB・GPOS の読み口（どちらも無ければ {@link OtShaper.FaceLayout#NONE}）。 */
+    OtShaper.FaceLayout layout() {
+        OtShaper.FaceLayout l = layout;
+        if (l == null) {
+            SfntFont f = font();
+            OtLayout.Gdef gdef = OtLayout.Gdef.of(f.tableBuffer("GDEF"));
+            OtLayout gsub = OtLayout.of(f.tableBuffer("GSUB"), gdef), gpos = OtLayout.of(f.tableBuffer("GPOS"), gdef);
+            l = gsub == null && gpos == null ? OtShaper.FaceLayout.NONE : new OtShaper.FaceLayout(gsub, gpos);
+            layout = l;
+        }
+        return l;
+    }
+
+    /** 字形 {@code gid} の送り幅（設計単位。.notdef と色の字形だけの書体も {@link #advanceEm} と同じ規則）。 */
+    int glyphAdvanceUnits(int gid) {
+        SfntFont f = font();
+        if (gid == 0) return Math.round(notdefAdvanceEm * unitsPerEm);
+        int raw = f.metrics.unitsPerEm > 0 ? f.advance(gid) : 0;
+        if (raw <= 0 && !scalable && f.strikes() != null) return Math.round(ColorGlyphs.strikeAdvanceEm(f, gid) * unitsPerEm);
+        return raw;
+    }
+
+    /** 字形の組の詰め（設計単位）。 */
+    int kerningUnits(int firstGlyph, int secondGlyph) {
+        return Math.round(kerningEm(firstGlyph, secondGlyph) * unitsPerEm);
+    }
+
+    /** 詰めの表（GPOS の kern・kern 表。可変フォントの変化量も解く）。 */
+    KerningTable kerningTable() {
         KerningTable k = kerning;
         if (k == null) {
             SfntFont f = font();
             k = KerningTable.parse(f.tableBuffer("GPOS"), f.tableBuffer("kern"), f.tableBuffer("GDEF"), f.normalizedCoords());
             kerning = k;
         }
+        return k;
+    }
+
+    /** 字形の組 {@code first} → {@code second} の詰め（em）。 */
+    public float kerningEm(int firstGlyph, int secondGlyph) {
+        KerningTable k = kerningTable();
         if (k.isEmpty()) return 0;
         return k.adjustment(firstGlyph, secondGlyph) / (float) unitsPerEm;
     }
@@ -398,6 +433,11 @@ public final class LoadedFace implements ColrV1Renderer.Face {
      */
     public GlyphBitmap rasterizeGlyphIndex(int glyphIndex, float pixelSize, int subpixel) {
         return render(glyphIndex, pixelSize, false, false, subpixel, false);
+    }
+
+    /** 成形した字形（字形の番号。擬似太字・擬似斜体も。M8-6 ③）。 */
+    public GlyphBitmap rasterizeGlyph(int glyphIndex, float pixelSize, boolean syntheticBold, boolean syntheticItalic, int subpixel, boolean sdf) {
+        return render(glyphIndex, pixelSize, syntheticBold, syntheticItalic, subpixel, sdf);
     }
 
     /**

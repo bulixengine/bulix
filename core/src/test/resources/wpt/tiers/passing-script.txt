@@ -207,7 +207,6 @@ css/css-fonts/font-size-monospace-adjust.html
 css/css-fonts/font-variant-caps-invalidation-container-sizing.html
 css/css-fonts/palette-values-rule-add-2.html
 css/css-fonts/palette-values-rule-delete-2.html
-css/css-fonts/variations/variable-gpos-m2b.html
 css/css-fonts/variations/variable-opsz.html
 css/css-grid/abspos/grid-positioned-item-dynamic-change-003.html
 css/css-grid/alignment/grid-container-auto-margins-scrollbars-001.html

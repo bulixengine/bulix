@@ -163,9 +163,16 @@ public final class StyleAnimator {
             }
             entry.transitions.put(property, new Transition(start, end, now, spec.durationMs(), spec.delayMs(), spec.easing()));
         });
-        // 目標を持たなくなったプロパティのトランジションは捨てる
+        // 宣言の無いプロパティ（初期値へ向かう遷移。祖先の direction が変わって論理プロパティの写し先が移った margin-left ほか）の
+        // 遷移は、要素の次の再スタイルでも捨てない（M8-6。以前は前後のどちらにも宣言が無いと捨て、終点へ飛んでいた）。止めるのは
+        // transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
         if (!entry.transitions.isEmpty()) {
-            entry.transitions.keySet().removeIf(p -> !to.containsKey(p) && !from.containsKey(p));
+            if (specs[0] == null) specs[0] = AnimationParser.parseTransitions(to);
+            List<AnimationTiming.Transition> listed = specs[0];
+            entry.transitions.keySet().removeIf(p -> {
+                AnimationTiming.Transition spec = AnimationTiming.transitionFor(listed, p);
+                return spec == null || !spec.runs();
+            });
         }
     }
 

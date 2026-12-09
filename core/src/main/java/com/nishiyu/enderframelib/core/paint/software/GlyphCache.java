@@ -34,6 +34,23 @@ final class GlyphCache {
         return g;
     }
 
+    /**
+     * 成形で置き換わった字形（字形の番号で引く。M8-6 ③）。鍵の文字は {@link #layerGlyph} と同じ負の値（擬似の太さ・斜体が無ければ同じ
+     * 画素なので共有してよい）。{@code sdf} なら縁取り用の SDF。
+     */
+    GlyphBitmap glyphIndex(OutlineFontFace.GlyphFace gf, int glyphId, float pixelSize, int sub, boolean light, boolean sdf) {
+        Map<Key, GlyphBitmap> map = sdf ? sdfGlyphs : glyphs;
+        Key key = probe.set(gf.face(), -1 - glyphId, pixelSize, gf.syntheticBold(), gf.syntheticItalic(), sub, !sdf && light);
+        GlyphBitmap g = map.get(key);
+        if (g == null) {
+            g = gf.face().rasterizeGlyph(glyphId, pixelSize, gf.syntheticBold(), gf.syntheticItalic(), sub, sdf);
+            if (!sdf && !g.isEmpty()) g = g.withTextContrast(light);
+            if (map.size() >= LIMIT) map.clear();
+            map.put(key.copy(), g);
+        }
+        return g;
+    }
+
     /** カラー字形のレイヤー 1 枚（字形番号で引く）。鍵の文字は負の値（-1 - 字形番号）で通常の字形と区別する。 */
     GlyphBitmap layerGlyph(OutlineFontFace.GlyphFace gf, int glyphId, float pixelSize, int sub, boolean light) {
         Key key = probe.set(gf.face(), -1 - glyphId, pixelSize, false, false, sub, light);

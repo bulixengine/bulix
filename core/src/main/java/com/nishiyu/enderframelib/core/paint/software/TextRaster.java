@@ -21,6 +21,7 @@ import com.nishiyu.enderframelib.core.raster.Pixmap;
 import com.nishiyu.enderframelib.core.text.BidiText;
 import com.nishiyu.enderframelib.core.text.font.LoadedFace;
 import com.nishiyu.enderframelib.core.text.font.OutlineFontFace;
+import com.nishiyu.enderframelib.core.text.font.ShapedText;
 import com.nishiyu.enderframelib.core.text.font.SystemFonts;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
@@ -228,27 +229,40 @@ final class TextRaster {
         if (half <= 0.01f) return;
         int pm = Pixmap.premultiply(argb);
         if ((argb >>> 24) < 4) return;
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) {
-                i += n;
-                continue;
+        ShapedText shaped = face.shaped(text, style);
+        int count = shaped != null ? shaped.length() : text.length();
+        for (int i = 0; i < count; ) {
+            int cp, gid = -1;
+            OutlineFontFace.GlyphFace gf;
+            float gx, gy = baseline;
+            if (shaped != null) {
+                int k = i++;
+                if (shaped.hidden(k)) continue;
+                gf = shaped.face(k);
+                cp = text.codePointAt(shaped.cluster(k));
+                gx = x + shaped.x(k);
+                gy = baseline + shaped.dy(k);
+                if (shaped.glyph(k) != gf.face().glyphId(cp)) gid = shaped.glyph(k);
+            } else {
+                cp = text.codePointAt(i);
+                int at = i;
+                i += Character.charCount(cp);
+                if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) continue;
+                gf = face.glyphFace(cp, style);
+                gx = x + positions[at];
             }
-            OutlineFontFace.GlyphFace gf = face.glyphFace(cp, style);
-            float gx = x + positions[i];
             if (aligned) {
-                double devX = pose.applyX(gx, baseline), devY = pose.applyY(gx, baseline);
+                double devX = pose.applyX(gx, gy), devY = pose.applyY(gx, gy);
                 float originX = ShapeGeometry.glyphOriginX(devX), originY = ShapeGeometry.glyphOriginY(devY);
-                GlyphBitmap sdf = backend.glyphCache.sdfGlyph(gf, cp, pixelSize, ShapeGeometry.glyphSubpixel(devX));
+                int sub = ShapeGeometry.glyphSubpixel(devX);
+                GlyphBitmap sdf = gid < 0 ? backend.glyphCache.sdfGlyph(gf, cp, pixelSize, sub) : backend.glyphCache.glyphIndex(gf, gid, pixelSize, sub, false, true);
                 if (!sdf.isEmpty() && !GpuAttempt.glyphStroke(backend.route.current(), sdf, originX, originY, half, argb, clip, opacity)) {
                     blitStrokeAligned(sdf, originX, originY, half, pm, clip, opacity);
                 }
             } else {
-                GlyphBitmap sdf = backend.glyphCache.sdfGlyph(gf, cp, pixelSize, 0);
-                if (!sdf.isEmpty()) blitStrokeTransformed(sdf, gx, baseline, pixelSize / style.fontSizePx(), pose, half, pm, clip, opacity);
+                GlyphBitmap sdf = gid < 0 ? backend.glyphCache.sdfGlyph(gf, cp, pixelSize, 0) : backend.glyphCache.glyphIndex(gf, gid, pixelSize, 0, false, true);
+                if (!sdf.isEmpty()) blitStrokeTransformed(sdf, gx, gy, pixelSize / style.fontSizePx(), pose, half, pm, clip, opacity);
             }
-            i += n;
         }
     }
 
@@ -285,44 +299,79 @@ final class TextRaster {
         if (pixelSize < 0.5f) return;
         boolean light = GlyphCache.isLight(argb);
         int pm = Pixmap.premultiply(argb);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) {
+        // 成形した並びは字形の番号で描く（合字・置き換え・マークのずれ。M8-6 ③）。成形しない並びは字ごとに cmap の字形
+        ShapedText shaped = face.shaped(text, style);
+        int count = shaped != null ? shaped.length() : text.length();
+        for (int i = 0; i < count; ) {
+            int cp, gid = -1;
+            OutlineFontFace.GlyphFace gf;
+            float gx, gy = baseline;
+            if (shaped != null) {
+                int k = i++;
+                if (shaped.hidden(k)) continue;
+                gf = shaped.face(k);
+                cp = text.codePointAt(shaped.cluster(k));
+                gx = x + shaped.x(k);
+                gy = baseline + shaped.dy(k);
+                if (shaped.glyph(k) != gf.face().glyphId(cp)) gid = shaped.glyph(k);
+            } else {
+                cp = text.codePointAt(i);
+                int n = Character.charCount(cp);
+                int at = i;
                 i += n;
-                continue;
+                if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) continue;
+                gf = face.glyphFace(cp, style);
+                gx = x + positions[at];
             }
-            OutlineFontFace.GlyphFace gf = face.glyphFace(cp, style);
-            float gx = x + positions[i];
-            if (!monochrome) {
-                // COLR v1（グラデーション・変形・合成）は、描いた色付きビットマップを画像と同じ経路で置く
-                ColorBitmap colorBitmap = gf.face().colorBitmap(cp, pixelSize, argb);
-                if (colorBitmap != null) {
-                    drawColorBitmapGlyph(colorBitmap, gx, baseline, pixelSize, aligned, style, pose, clip, opacity);
-                    i += n;
-                    continue;
-                }
-            }
-            ColorLayers colorLayers = monochrome ? null : gf.face().colorLayers(cp);
-            if (colorLayers != null) {
-                drawColorGlyph(gf, colorLayers, gx, baseline, argb, pixelSize, aligned, style, pose, clip, opacity);
-                i += n;
+            if (gid < 0) {
+                drawCodePoint(gf, cp, gx, gy, pixelSize, aligned, light, pm, argb, style, pose, clip, opacity, monochrome);
                 continue;
             }
             if (aligned) {
-                double devX = pose.applyX(gx, baseline), devY = pose.applyY(gx, baseline);
+                double devX = pose.applyX(gx, gy), devY = pose.applyY(gx, gy);
                 float originX = ShapeGeometry.glyphOriginX(devX), originY = ShapeGeometry.glyphOriginY(devY);
-                GlyphBitmap bmp = backend.glyphCache.glyph(gf, cp, pixelSize, ShapeGeometry.glyphSubpixel(devX), light);
+                GlyphBitmap bmp = backend.glyphCache.glyphIndex(gf, gid, pixelSize, ShapeGeometry.glyphSubpixel(devX), light, false);
                 if (!bmp.isEmpty() && !GpuAttempt.glyph(backend.route.current(), bmp, originX, originY, argb, clip, opacity)) {
                     blitAligned(bmp, originX, originY, pm, clip, opacity);
                 }
             } else {
-                GlyphBitmap bmp = backend.glyphCache.glyph(gf, cp, pixelSize, 0, light);
-                if (!bmp.isEmpty() && !GpuAttempt.glyphTransformed(backend.route.current(), bmp, gx, baseline, pixelSize / style.fontSizePx(), pose, argb, clip, opacity)) {
-                    blitTransformed(bmp, gx, baseline, pixelSize / style.fontSizePx(), pose, pm, clip, opacity);
+                GlyphBitmap bmp = backend.glyphCache.glyphIndex(gf, gid, pixelSize, 0, light, false);
+                if (!bmp.isEmpty() && !GpuAttempt.glyphTransformed(backend.route.current(), bmp, gx, gy, pixelSize / style.fontSizePx(), pose, argb, clip, opacity)) {
+                    blitTransformed(bmp, gx, gy, pixelSize / style.fontSizePx(), pose, pm, clip, opacity);
                 }
             }
-            i += n;
+        }
+    }
+
+    /** cmap の字形のまま（置き換わっていない）字 {@code cp} を描く（カラー字形の経路も）。 */
+    private void drawCodePoint(OutlineFontFace.GlyphFace gf, int cp, float gx, float baseline, float pixelSize, boolean aligned,
+                               boolean light, int pm, int argb, FontStyle style, Matrix2D pose, Clip clip, float opacity,
+                               boolean monochrome) {
+        if (!monochrome) {
+            // COLR v1（グラデーション・変形・合成）は、描いた色付きビットマップを画像と同じ経路で置く
+            ColorBitmap colorBitmap = gf.face().colorBitmap(cp, pixelSize, argb);
+            if (colorBitmap != null) {
+                drawColorBitmapGlyph(colorBitmap, gx, baseline, pixelSize, aligned, style, pose, clip, opacity);
+                return;
+            }
+        }
+        ColorLayers colorLayers = monochrome ? null : gf.face().colorLayers(cp);
+        if (colorLayers != null) {
+            drawColorGlyph(gf, colorLayers, gx, baseline, argb, pixelSize, aligned, style, pose, clip, opacity);
+            return;
+        }
+        if (aligned) {
+            double devX = pose.applyX(gx, baseline), devY = pose.applyY(gx, baseline);
+            float originX = ShapeGeometry.glyphOriginX(devX), originY = ShapeGeometry.glyphOriginY(devY);
+            GlyphBitmap bmp = backend.glyphCache.glyph(gf, cp, pixelSize, ShapeGeometry.glyphSubpixel(devX), light);
+            if (!bmp.isEmpty() && !GpuAttempt.glyph(backend.route.current(), bmp, originX, originY, argb, clip, opacity)) {
+                blitAligned(bmp, originX, originY, pm, clip, opacity);
+            }
+        } else {
+            GlyphBitmap bmp = backend.glyphCache.glyph(gf, cp, pixelSize, 0, light);
+            if (!bmp.isEmpty() && !GpuAttempt.glyphTransformed(backend.route.current(), bmp, gx, baseline, pixelSize / style.fontSizePx(), pose, argb, clip, opacity)) {
+                blitTransformed(bmp, gx, baseline, pixelSize / style.fontSizePx(), pose, pm, clip, opacity);
+            }
         }
     }
 
