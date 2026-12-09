@@ -37,9 +37,8 @@ final class InlineSpans {
     record SpanAt(Open ob, float left, float right, boolean startEdge, boolean endEdge) {
         /** 縦の位置を決めた {@link LineFragment.Span}（行の高さ {@code lineH}・行のベースライン {@code lineBase}）。 */
         LineFragment.Span span(float l, float r, float lineH, float lineBase) {
-            float above = InlineFlow.leadingAbove(ob.lineHeight, ob.ascent, ob.descent) + ob.ascent; // 自分の行の高さの上端からベースライン
-            float baseY = ob.align == VerticalAlign.TOP ? above
-                    : ob.align == VerticalAlign.BOTTOM ? lineH - ob.lineHeight + above : lineBase - ob.raise;
+            float above = Baselines.leadingAbove(ob.lineHeight, ob.ascent, ob.descent) + ob.ascent; // 自分の行の高さの上端からベースライン
+            float baseY = Baselines.baselineY(ob.align, ob.raise, above, ob.lineHeight, lineH, lineBase);
             BoxGeometry g = ob.g;
             float top = LayoutUnit.snap(baseY - ob.ascent - g.pT - g.bT);
             float h = LayoutUnit.snap(g.bT + g.pT + ob.ascent + ob.descent + g.pB + g.bB);
@@ -57,7 +56,7 @@ final class InlineSpans {
         PlacedFragment[] atoms = new PlacedFragment[aFrag.size()];
         for (int i = 0; i < atoms.length; i++) {
             float[] p = aPos.get(i);
-            float ay = p[3] == VerticalAlign.TOP ? p[2] : p[3] == VerticalAlign.BOTTOM ? lineH - p[4] + p[2] : asc - p[1] + p[2];
+            float ay = Baselines.baselineY((byte) p[3], 0, p[1], p[4], lineH, asc) - p[1] + p[2]; // 持ち上げは p[1] に足してある
             atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i]), LayoutUnit.snap(ay));
         }
         return atoms;

@@ -406,12 +406,16 @@ final class TableFlow implements FormattingEngine {
         };
     }
 
-    /** セルのベースライン（border-box の上端から）。行が無ければ内容ボックスの下端（CSS 2.2 §17.5.3）。 */
+    /**
+     * セルのベースライン（border-box の上端から）。組を持たなければ内容ボックスから合成する: 下端（CSS 2.2 §17.5.3）、主なベースラインが
+     * 中央なら真ん中（CSS Box Alignment 3 §9.1。{@link Baselines}）。
+     */
     private static float cellBaseline(TableStructure.Cell c, LayoutFragment f, LayoutSession s) {
-        float b = InlineFlow.baselineOf(f, true);
+        boolean central = Baselines.central(c.box.style, s.writingMode());
+        float b = Baselines.of(f, true, central);
         if (!Float.isNaN(b)) return b;
         BoxGeometry g = new BoxGeometry(c.box.style, f.space.edgeBase(), f.space, s);
-        return f.height - g.pB - g.bB;
+        return Baselines.synthesize(g.bT + g.pT, f.height - g.pB - g.bB, central);
     }
 
     /** 行のベースライン（行の上端から）: ベースラインに揃えたセルがあればそれ、無ければ最も下のセルの内容ボックスの下端。 */
@@ -419,7 +423,7 @@ final class TableFlow implements FormattingEngine {
         if (w.above != null && w.above[r] > 0) return w.above[r];
         float b = Float.NaN;
         for (int i = 0; i < cs.size(); i++) {
-            float cb = InlineFlow.baselineOf(frags[i], true);
+            float cb = frags[i].firstBaseline;
             if (!Float.isNaN(cb)) b = Float.isNaN(b) ? cb : Math.max(b, cb);
         }
         return Float.isNaN(b) ? rowH : b;
@@ -439,7 +443,8 @@ final class TableFlow implements FormattingEngine {
             for (int i = 0; i < pending.length; i++) pending[i] = f.pending[i].shift(0, off);
         }
         return new LayoutFragment(f.box, fixed, f.width, h, f.marginLeft, f.topPos, f.topNeg, f.bottomPos, f.bottomNeg, f.insetLeft,
-                f.insetTop + off, false, f.flow, f.lines, pending, f.oof, Float.isNaN(f.baseline) ? Float.NaN : f.baseline + off, f.floatsOut);
+                f.insetTop + off, false, f.flow, f.lines, pending, f.oof, f.firstBaseline + off, f.lastBaseline + off, f.baselineKinds,
+                f.floatsOut, f.columnRules);
     }
 
     /** セルの断片の候補として次のフレームへ残すもの（中身の高さで整形した元の断片と、その他に使った断片）。 */

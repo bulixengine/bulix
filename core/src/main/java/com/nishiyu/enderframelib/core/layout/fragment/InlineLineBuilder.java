@@ -48,8 +48,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     private float[] pX = new float[8], pW = new float[8];
     /** 片の前の空白の始まりの x（両端揃えの機会の位置。前に空白が無ければ NaN）。 */
     private float[] pGapAt = new float[8];
-    // 文字片の縦の揃え（vertical-align）: 持ち上げ量・揃え・並びの上端からベースライン・並びの高さ
-    private float[] pRaise = new float[8], pAbove = new float[8], pHt = new float[8];
+    // 文字片の縦の揃え（vertical-align）: 持ち上げ量・揃え・並びの上端から行に揃えるベースライン・並びの高さ・並びの上端から字を描くベースライン・字の下
+    private float[] pRaise = new float[8], pAbove = new float[8], pHt = new float[8], pBase = new float[8], pDesc = new float[8];
     private byte[] pVa = new byte[8];
     // インラインの祖先と、それぞれの親のスタイル（vertical-align の持ち上げを足し合わせる）
     private final Style container;
@@ -95,7 +95,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.prior = prior;
         this.container = container;
         float strut = InlineFlow.lineHeight(container, s.face(container));
-        this.strutAsc = InlineFlow.alignBaseline(container, s, s.writingMode());
+        this.strutAsc = Baselines.alignBaseline(container, s, s.writingMode());
         this.strutDesc = strut - strutAsc;
         this.strutH = strut;
         this.align = LineAlign.of(container);
@@ -239,7 +239,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         BoxGeometry g = new BoxGeometry(n.style, availW, s);
         FontFace face = s.face(n.style);
         float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
-        if (InlineFlow.centralBaseline(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
+        if (Baselines.central(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
         Open ob = new Open(n, open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
         if (hasContent && pending > 0) {
@@ -436,6 +436,8 @@ final class InlineLineBuilder implements TextRun.Sink {
             pRaise = Arrays.copyOf(pRaise, c);
             pAbove = Arrays.copyOf(pAbove, c);
             pHt = Arrays.copyOf(pHt, c);
+            pBase = Arrays.copyOf(pBase, c);
+            pDesc = Arrays.copyOf(pDesc, c);
             pVa = Arrays.copyOf(pVa, c);
         }
         pBox.add(box);
@@ -448,6 +450,8 @@ final class InlineLineBuilder implements TextRun.Sink {
         pVa[k + 1] = itemAlign;
         pAbove[k + 1] = run.ascent();
         pHt[k + 1] = run.ascent() + run.descent();
+        pBase[k + 1] = run.glyphBase();
+        pDesc[k + 1] = run.glyphDescent();
     }
 
     private static boolean spacesOnly(String t, int from, int to) {
@@ -483,13 +487,14 @@ final class InlineLineBuilder implements TextRun.Sink {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（スクロールコンテナの inline-block を含む）は余白の
-        // 箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（直交する原子も。CSS Inline 3 §4.1.3）。切り抜くだけの箱
-        // （overflow: clip・contain: paint）はベースラインを持ち続ける（CSS Overflow 3 §3・CSS Contain 2 §3.3）
-        boolean central = InlineFlow.centralBaseline(currentParent(), s.writingMode());
-        float b = n.kind == BoxKind.INLINE_BLOCK && cs.facts.scrollContainer || central && OrthogonalFlow.isOuter(f) ? Float.NaN
-                : InlineFlow.baselineOf(f, n.kind == BoxKind.INLINE_FLEX || n.kind == BoxKind.INLINE_GRID);
-        float outerH = g.mT + f.height + g.mB, a = Float.isNaN(b) ? (central ? outerH / 2 : outerH) : g.mT + b;
+        // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（スクロールコンテナの inline-block・直交する原子・種類が
+        // 行と違う原子を含む）は余白の箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（CSS Inline 3 §4.1.3・Baselines）。
+        // 切り抜くだけの箱（overflow: clip・contain: paint）はベースラインを持ち続ける（CSS Overflow 3 §3・CSS Contain 2 §3.3）
+        boolean central = Baselines.central(currentParent(), s.writingMode());
+        float b = n.kind == BoxKind.INLINE_BLOCK && cs.facts.scrollContainer ? Float.NaN
+                : Baselines.of(f, n.kind == BoxKind.INLINE_FLEX || n.kind == BoxKind.INLINE_GRID, central);
+        float outerH = g.mT + f.height + g.mB;
+        float a = Float.isNaN(b) ? Baselines.synthesize(0, outerH, central) : g.mT + b;
         alignItem(cs, currentParent(), outerH, a);
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         aFrag.add(f);
@@ -533,11 +538,11 @@ final class InlineLineBuilder implements TextRun.Sink {
         int k = pBox.size();
         float lineH = LayoutUnit.snap(Math.max(asc + desc, tbMax));
         LineFragment.Piece[] pieces = new LineFragment.Piece[k];
+        float lineBase = LayoutUnit.snap(asc);
         for (int i = 0; i < k; i++) {
-            // 文字の並びのベースラインの、行のベースラインからのずれ（top / bottom は行の上端・下端へ）
-            float dy = pVa[i] == VerticalAlign.TOP ? pAbove[i] - asc
-                    : pVa[i] == VerticalAlign.BOTTOM ? lineH - (pHt[i] - pAbove[i]) - asc : -pRaise[i];
-            pieces[i] = new LineFragment.Piece(pBox.get(i), pStart[i], pEnd[i], pX[i], pW[i], LayoutUnit.snap(dy));
+            // 文字の並びのベースラインの、行のベースラインからのずれ（格子に丸める）から並びの上端を決めて記録する（描画はそれを読む）
+            float dy = LayoutUnit.snap(Baselines.baselineY(pVa[i], pRaise[i], pAbove[i], pHt[i], lineH, asc) - asc);
+            pieces[i] = new LineFragment.Piece(pBox.get(i), pStart[i], pEnd[i], pX[i], pW[i], lineBase - pAbove[i] + dy, pHt[i], pBase[i], pDesc[i]);
         }
         float width = end, off = lineL;
         // 両端揃えでずらす x（原子の左端・箱の左右の端。右端は、その位置より前で始まる機会の分だけずれる）
@@ -563,7 +568,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
-        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, LayoutUnit.snap(asc), pieces, atoms, spans));
+        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans));
         cursor += lineH;
         pBox.clear();
         x = 0;

@@ -70,7 +70,7 @@ class OrthogonalSizingTest {
         LayoutFragment r = root("<div id=b style='display:inline-block;font:20px/20px monospace'>"
                 + "<div style='writing-mode:vertical-rl;width:100px;height:60px'></div>x</div>");
         LayoutFragment b = find(r, "b");
-        float base = InlineFlow.baselineOf(b, true);
+        float base = b.firstBaseline;
         assertEquals(true, base > 60, "ベースラインは 60px の縦書きの根の下の行 x のもの: " + base);
     }
 

@@ -4,8 +4,6 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
-import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 import java.util.Map;
 
@@ -71,10 +69,10 @@ public final class ScrollableOverflow {
             float x = c.x[i], y = c.y[i];
             if (ch.box == null) {
                 if (ch.lines == null) continue;
-                lines(ch.lines, x, y, a, memo, f.space.writingMode, s);
+                lines(ch.lines, x, y, a, memo, s);
                 if (lastI >= 0 && i > lastI) {
                     Acc tail = new Acc(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
-                    lines(ch.lines, x, y, tail, memo, f.space.writingMode, s);
+                    lines(ch.lines, x, y, tail, memo, s);
                     extBLast = Math.max(extBLast, tail.extB);
                 }
                 continue;
@@ -116,7 +114,7 @@ public final class ScrollableOverflow {
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
         boolean any = false;
         if (f.lines != null) {
-            lines(f.lines, f.insetLeft, f.insetTop, a, memo, wm, s);
+            lines(f.lines, f.insetLeft, f.insetTop, a, memo, s);
             any = true;
         }
         if (f.flow != null) {
@@ -153,7 +151,7 @@ public final class ScrollableOverflow {
                     LayoutFragment ch = c.frags[i];
                     float x = f.insetLeft + c.x[i], y = f.insetTop + f.flow.y(k, i);
                     if (ch.box == null) { // 混在の流れの匿名の塊: 中の行
-                        if (ch.lines != null) lines(ch.lines, x, y, a, memo, f.space.writingMode, s);
+                        if (ch.lines != null) lines(ch.lines, x, y, a, memo, s);
                         continue;
                     }
                     child(ch, x, y, k == lastK && i == lastI, a, memo, s);
@@ -238,17 +236,16 @@ public final class ScrollableOverflow {
                 Math.max(f.width, desc[0] + desc[2]), Math.max(f.height, desc[1] + desc[3])};
     }
 
-    /** 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。 */
-    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, int wm, LayoutSession s) {
+    /**
+     * 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。文字片の縦はレイアウトが記録した並びの位置を読む（M8-6 ④。
+     * ベースラインの式を写さず、書体も引かない）。並びの下は行の高さか、字を描くベースラインに書体の descent を足した位置の下の方。
+     */
+    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
         for (LineFragment l : lines) {
             float lx = ox + l.x(), ly = oy + l.y();
             for (LineFragment.Piece p : l.pieces()) {
-                Style st = p.text().style;
-                FontFace face = s.face(st);
-                FontStyle fs = st.facts.fontStyle;
-                float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, s);
-                float top = ly + (l.baseline() - InlineFlow.alignBaseline(st, s, wm)) + p.dy();
-                float r = lx + p.x() + p.width(), b = top + Math.max(runH, runBase + face.descent(fs));
+                float top = ly + p.top();
+                float r = lx + p.x() + p.width(), b = top + Math.max(p.height(), p.base() + p.descent());
                 a.ext(r, b);
                 a.desc(r, b);
             }
