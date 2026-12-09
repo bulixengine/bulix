@@ -172,44 +172,22 @@ final class PaintSupport {
      * 描画側が測定と同じ書体・字の位置を引けるように、書体の照合と字の送りに効く指定を載せる
      * （太さ・斜体・カーニング・字間）。算出スタイルだけで決まるため、不変マップをスタイルへメモ化する。
      */
-    static void putFontEvents(SceneLayer box, ItemProps events) {
-        putFontEvents(box.style, events);
+    static TextProps fontProps(com.nishiyu.enderframelib.core.css.ComputedStyle style) {
+        return style.paintMemoSelf(FONT_ATTRS_KEY, PaintSupport::computeFontProps);
     }
 
-    /** 算出スタイルを直接渡す版（{@code ::first-line} の断片用）。 */
-    static void putFontEvents(com.nishiyu.enderframelib.core.css.ComputedStyle style, ItemProps events) {
-        Map<String, String> cached = style.paintMemoSelf(FONT_ATTRS_KEY, PaintSupport::computeFontAttrs);
-        if (!cached.isEmpty()) events.putBaseAttrs(cached);
-    }
-
-    private static Map<String, String> computeFontAttrs(ComputedStyle style) {
-        // 既定値（400 / normal / auto）は載せない。描画側は無ければ既定値として読む
+    private static TextProps computeFontProps(ComputedStyle style) {
         InheritedStyle inh = style.typed().inherited;
-        String w = null, fs = null, fk = null, ls = null;
-        int count = 0;
-        if (inh.fontWeight != 400) { w = inh.fontWeight == 700 ? "bold" : Integer.toString(inh.fontWeight); count++; }
-        if (inh.fontStyle != CssKeywords.FontStyle.NORMAL) { fs = inh.fontStyle.cssName(); count++; }
         // 成形の機能（合字・font-feature-settings・font-kerning: none は kern=0。M8-6 ③）
-        fk = inh.fontStyleSpec.features();
-        if (fk != null) count++;
+        String features = inh.fontStyleSpec.features();
         // 長さの解決は要素ごとには重いので、指定があるときだけ（初期値は normal = 0）
+        float letterSpacing = 0f;
         if (CssLength.isDeclared(inh.letterSpacing)) {
             // % は自分の font-size が基準（CSS Text 4 §8.1。% のまま継承し、要素ごとに解く）
-            float letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
-            if (letterSpacing != 0) { ls = String.valueOf(letterSpacing); count++; }
+            letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
         }
-        // 幅（font-stretch）は百分率で（通常幅 100 は載せない。M8-6 ③）
         float stretch = com.nishiyu.enderframelib.core.text.model.FontStyle.stretchPercent(inh.fontStretch);
-        String st = stretch != com.nishiyu.enderframelib.core.text.model.FontStyle.NORMAL_STRETCH ? String.valueOf(stretch) : null;
-        if (st != null) count++;
-        if (count == 0) return Map.of();
-        Map<String, String> out = new java.util.HashMap<>(8);
-        if (w != null) out.put("font-weight", w);
-        if (fs != null) out.put("font-style", fs);
-        if (fk != null) out.put("font-features", fk);
-        if (ls != null) out.put("letter-spacing", ls);
-        if (st != null) out.put("font-stretch", st);
-        return Map.copyOf(out);
+        return TextProps.font(inh.fontWeight, inh.fontStyle != CssKeywords.FontStyle.NORMAL, letterSpacing, features, stretch);
     }
 
     /** text-align が行に与える水平方向のずれ。 */

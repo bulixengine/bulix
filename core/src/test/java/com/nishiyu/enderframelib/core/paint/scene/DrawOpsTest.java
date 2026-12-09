@@ -57,6 +57,7 @@ class DrawOpsTest {
         assertEquals(h.parentId(), item.parentId(), what + "parentId");
         assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
         assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
+        assertEquals(h.text(), item.textProps(), what + "textProps");
         assertEquals(h.relativeOrigin(), item.relativeOrigin(), what + "relativeOrigin");
         assertEquals(Float.floatToRawIntBits(h.skew()), Float.floatToRawIntBits(item.skew()), what + "skew");
         assertEquals(Float.floatToRawIntBits(h.shadowBlur()), Float.floatToRawIntBits(item.shadowBlur()), what + "shadowBlur");
@@ -329,7 +330,34 @@ class DrawOpsTest {
                 .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
                 .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, new float[]{1f, 0f, 0f, 1f}, new float[]{0f, 0f, 0f, 0f}, 0f, 0f,
                         0xFF000000, 0xFFFFFFFF))
-                .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono");
+                .pointerEventsNone(true).transition(40 + seed, "ease-in", "opacity").skew(-7f).relativeOrigin(true).fontFamily("Mono")
+                .text(new com.nishiyu.enderframelib.core.paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
+                        3, true, 2f, 0xFF112233));
+    }
+
+    @Test
+    void typedTextPropsRoundTripThroughTheMetaWordsAndDefaultsCarryNoWord() {
+        var tp = new com.nishiyu.enderframelib.core.paint.model.TextProps(700, false, 0f, null, 100f, 1, false, 0f, 0);
+        DrawOpsBuilder b = new DrawOpsBuilder();
+        DrawOpsBuilder.Hints with = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(tp);
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(0)), 1f, 2f, 3f, 4f, "a", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+                0f, 0, AnimationSpec.NONE, META, with, true, 3f, 4f, 0);
+        // 全て既定値の指定は語を持たない（読む側は null を既定値として扱う）
+        DrawOpsBuilder.Hints dflt = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(com.nishiyu.enderframelib.core.paint.model.TextProps.DEFAULT);
+        assertNull(dflt.text());
+        b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(1)), 1f, 2f, 3f, 4f, "b", 5, 0, Map.of(), 0, 1f, 0f, 0f, 1f, 1f,
+                0f, 0, AnimationSpec.NONE, META, dflt, true, 3f, 4f, 0);
+        b.setLayer(0, new LayerSpec(0.5f, List.of(), BlendMode.NORMAL, false)); // 層の指定は文字の語の後ろへ付く
+        for (DrawOps.Cursor c : List.of(new DrawOps.Cursor().reset(b), new DrawOps.Cursor().reset(b.freeze()))) {
+            assertTrue(c.next());
+            OpItem first = loaded(c);
+            assertEquals(tp, first.textProps());
+            assertTrue(first.textProps().bold() && first.textProps().underline() && !first.textProps().lineThrough());
+            assertEquals("p", first.parentId());
+            assertNotNull(first.layer());
+            assertTrue(c.next());
+            assertNull(loaded(c).textProps(), "既定値の指定は null");
+        }
     }
 
     @Test

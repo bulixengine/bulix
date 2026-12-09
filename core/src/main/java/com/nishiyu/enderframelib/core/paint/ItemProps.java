@@ -11,7 +11,6 @@ import java.util.Map;
 import com.nishiyu.enderframelib.core.paint.model.ShaderGradient;
 import com.nishiyu.enderframelib.core.paint.model.*;
 import static com.nishiyu.enderframelib.core.paint.BoxAnimation.applyTransitionEvents;
-import static com.nishiyu.enderframelib.core.paint.PaintSupport.putFontEvents;
 import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
 
 /**
@@ -21,7 +20,6 @@ import com.nishiyu.enderframelib.core.paint.BoxAnimation.TransitionSpec;
  */
 final class ItemProps {
 
-        private Map<String, String> baseAttrs;
         private Map<String, String> ownAttrs;
         private String parentId;
         private long parentKey;
@@ -37,6 +35,7 @@ final class ItemProps {
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
+        private TextProps text;
         /**
          * 前に出した項目の属性（無ければ null）。{@link #put} が前と同じ値を入れる限り、表を作らず「前と同じ」とだけ覚え
          * （{@link #pendingKeys}）、全部一致したら {@link #attrs()} が前の表をそのまま返す（hover のたびに属性の表を作り直さない。B9）。
@@ -48,8 +47,7 @@ final class ItemProps {
         ItemProps() {
         }
 
-        private ItemProps(Map<String, String> baseAttrs, Map<String, String> attrs, ItemProps src) {
-            this.baseAttrs = baseAttrs;
+        private ItemProps(Map<String, String> attrs, ItemProps src) {
             this.ownAttrs = attrs;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
@@ -65,10 +63,10 @@ final class ItemProps {
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
+            this.text = src.text;
         }
 
         ItemProps reset() {
-            this.baseAttrs = null;
             this.ownAttrs = null;
             this.parentId = null;
             this.parentKey = 0L;
@@ -84,6 +82,7 @@ final class ItemProps {
             this.skew = 0f;
             this.relativeOrigin = false;
             this.fontFamily = null;
+            this.text = null;
             this.candidateAttrs = null;
             this.pendingCount = 0;
             return this;
@@ -95,7 +94,7 @@ final class ItemProps {
 
         ItemProps copy() {
             materializePending();
-            return new ItemProps(baseAttrs, ownAttrs == null || ownAttrs.isEmpty() ? null : new HashMap<>(ownAttrs), this);
+            return new ItemProps(ownAttrs == null || ownAttrs.isEmpty() ? null : new HashMap<>(ownAttrs), this);
         }
 
         /** {@code src} と同じ属性・ヒントを借り受ける作業用複製（呼び出し元で {@code put} しないこと）。 */
@@ -103,7 +102,6 @@ final class ItemProps {
             src.materializePending();
             this.candidateAttrs = null;
             this.pendingCount = 0;
-            this.baseAttrs = src.baseAttrs;
             this.ownAttrs = (src.ownAttrs == null || src.ownAttrs.isEmpty()) ? null : src.ownAttrs;
             this.parentId = src.parentId;
             this.parentKey = src.parentKey;
@@ -119,6 +117,7 @@ final class ItemProps {
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
+            this.text = src.text;
         }
 
         // --- DOM 由来の属性 ---
@@ -133,25 +132,16 @@ final class ItemProps {
             if (pendingCount == 0) return;
             int n = pendingCount;
             pendingCount = 0;
-            if (ownAttrs == null) ownAttrs = (baseAttrs != null && !baseAttrs.isEmpty()) ? new HashMap<>(baseAttrs) : new HashMap<>(8);
+            if (ownAttrs == null) ownAttrs = new HashMap<>(8);
             for (int i = 0; i < n; i++) ownAttrs.put(pendingKeys[i], candidateAttrs.get(pendingKeys[i]));
         }
 
         private Map<String, String> ensureAttrs() {
             materializePending();
             if (ownAttrs == null) {
-                ownAttrs = (baseAttrs != null && !baseAttrs.isEmpty()) ? new HashMap<>(baseAttrs) : new HashMap<>(4);
+                ownAttrs = new HashMap<>(4);
             }
             return ownAttrs;
-        }
-
-        void putBaseAttrs(Map<String, String> immutableMap) {
-            if (immutableMap == null || immutableMap.isEmpty()) return;
-            if (ownAttrs == null && baseAttrs == null && pendingCount == 0) {
-                baseAttrs = immutableMap;
-            } else {
-                ensureAttrs().putAll(immutableMap);
-            }
         }
 
         void put(String key, String value) {
@@ -171,35 +161,24 @@ final class ItemProps {
         String get(String key) {
             if (pendingCount > 0 && ownAttrs == null && pendingHas(key)) return candidateAttrs.get(key);
             if (ownAttrs != null) return ownAttrs.get(key);
-            return baseAttrs != null ? baseAttrs.get(key) : null;
+            return null;
         }
 
         boolean containsKey(String key) {
             if (pendingCount > 0 && ownAttrs == null && pendingHas(key)) return true;
-            return (ownAttrs != null && ownAttrs.containsKey(key))
-                    || (ownAttrs == null && baseAttrs != null && baseAttrs.containsKey(key));
+            return ownAttrs != null && ownAttrs.containsKey(key);
         }
 
         Map<String, String> attrs() {
             if (pendingCount > 0 && ownAttrs == null) {
-                // 入れたものが全部前の表の項目で、基底の表（書体など）の残りも前の表と同じで、数も合えば、前の表そのもの（作らない）
-                int baseOnly = 0;
-                boolean same = true;
-                if (baseAttrs != null) {
-                    for (Map.Entry<String, String> e : baseAttrs.entrySet()) {
-                        if (pendingHas(e.getKey())) continue;
-                        baseOnly++;
-                        if (!e.getValue().equals(candidateAttrs.get(e.getKey()))) { same = false; break; }
-                    }
-                }
-                if (same && baseOnly + pendingCount == candidateAttrs.size()) return candidateAttrs;
+                // 入れたものが全部前の表の項目で、数も合えば、前の表そのもの（作らない）
+                if (pendingCount == candidateAttrs.size()) return candidateAttrs;
                 materializePending();
             }
             if (ownAttrs != null && !ownAttrs.isEmpty()) {
                 if (candidateAttrs != null && ownAttrs.equals(candidateAttrs)) return candidateAttrs;
                 return ownAttrs;
             }
-            if (baseAttrs != null && !baseAttrs.isEmpty()) return baseAttrs;
             return Map.of();
         }
 
@@ -213,7 +192,7 @@ final class ItemProps {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).title(title).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone).transition(transitionDelayMs, transitionEasing, transitionProperty)
-                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily);
+                    .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text);
         }
 
         /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
@@ -225,6 +204,16 @@ final class ItemProps {
             if (!java.util.Objects.equals(this.fontFamily, family)) {
                 this.fontFamily = family;
             }
+            return this;
+        }
+
+        /** 文字の型付きの指定（無ければ null）。 */
+        TextProps text() {
+            return text;
+        }
+
+        ItemProps text(TextProps props) {
+            this.text = props;
             return this;
         }
 
@@ -352,7 +341,7 @@ final class ItemProps {
         applyTransitionEvents(partsEvents, transSpec);
         String fontFamily = box.style.typed().inherited.fontFamily;
         if (fontFamily != null) partsEvents.fontFamily(fontFamily);
-        putFontEvents(box, partsEvents);
+        partsEvents.text(PaintSupport.fontProps(box.style));
         Map<String, String> nodeAttrs = box.values().attrs();
         if (!nodeAttrs.isEmpty()) {
             if (nodeAttrs.containsKey("title")) partsEvents.title(nodeAttrs.get("title"));

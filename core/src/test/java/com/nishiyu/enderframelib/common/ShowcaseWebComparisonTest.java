@@ -351,13 +351,17 @@ public class ShowcaseWebComparisonTest {
     @DisplayName("7. タイポグラフィ")
     class TypographyTest {
 
+        private boolean boldWeight(String weight) {
+            return com.nishiyu.enderframelib.core.paint.model.TextProps.font(LayoutMetrics.numericWeight(weight), false, 0f, null, 100f).bold();
+        }
+
         @Test
         @DisplayName("font-weight: 600 は太字として測り、描く（単一面の書体では合成太字。CSS Fonts 4 §5.2）")
         void semiboldIsSynthesizedBold() {
-            assertTrue(LayoutMetrics.isBoldWeight("600"));
-            assertTrue(LayoutMetrics.isBoldWeight("bold"));
-            assertFalse(LayoutMetrics.isBoldWeight("500"));
-            assertFalse(LayoutMetrics.isBoldWeight("normal"));
+            assertTrue(boldWeight("600"));
+            assertTrue(boldWeight("bold"));
+            assertFalse(boldWeight("500"));
+            assertFalse(boldWeight("normal"));
 
             RenderResult r = inGame();
             TestBoxes.Box titleBox = r.one("product-title");
@@ -366,7 +370,7 @@ public class ShowcaseWebComparisonTest {
             List<TestItem> words = r.texts().stream().filter(i -> i.id().startsWith(textId)).toList();
             assertFalse(words.isEmpty());
             for (TestItem word : words) {
-                assertTrue(LayoutMetrics.isBoldWeight(word.events().get("font-weight")), "'" + word.text() + "' は太字で描かれる");
+                assertTrue(word.textProps() != null && word.textProps().bold(), "'" + word.text() + "' は太字で描かれる");
             }
         }
     }

@@ -60,9 +60,9 @@ class LayerInversionSeamsTest {
     }
 
     @Test
-    void displayItemFontStyleReadsEventsLikeBefore() {
+    void displayItemFontStyleReadsTypedTextProps() {
         TestItem el = TestItem.builder("id", ElementType.TEXT).base("n").bounds(0, 0, 10, 10).text("t")
-                .events(Map.of("font-weight", "bold", "font-style", "italic", "letter-spacing", "1.5", "font-features", "kern=0,liga=0"))
+                .textProps(com.nishiyu.enderframelib.core.paint.model.TextProps.font(700, true, 1.5f, "kern=0,liga=0", 100f))
                 .anim(null).fit(null).build();
         FontStyle f = ItemFonts.fontStyleFor(el, 12f);
         assertEquals(700, f.weight());
@@ -70,7 +70,7 @@ class LayerInversionSeamsTest {
         assertTrue(f.italic());
         assertEquals(1.5f, f.letterSpacingPx());
         assertFalse(f.kerning(), "kern=0 は詰めない");
-        assertEquals("kern=0,liga=0", f.features(), "成形の機能は描く項目の属性から読む（M8-6 ③）");
+        assertEquals("kern=0,liga=0", f.features(), "成形の機能は描く項目の型付きの指定から読む（M8-6 ③）");
         FontStyle d = ItemFonts.fontStyleFor(TestItem.builder("i2", ElementType.TEXT).base("n").bounds(0, 0, 1, 1).text("t")
                 .events(null).anim(null).fit(null).build(), 10f);
         assertEquals(400, d.weight());

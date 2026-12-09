@@ -51,12 +51,12 @@ public class FirstLinePseudoElementTest {
             if (isLine1) {
                 sawLine1 = true;
                 assertEquals(0xFFEE1111, t.color(), "1 行目は赤: " + t.text());
-                assertEquals("bold", t.events().get("font-weight"), "1 行目は bold: " + t.text());
+                assertEquals(700, t.textProps().weight(), "1 行目は bold: " + t.text());
                 assertEquals(t.text().toUpperCase(), t.text(), "1 行目は uppercase: " + t.text());
             } else {
                 sawLine2 = true;
                 assertEquals(0xFF000000, t.color(), "2 行目以降は黒: " + t.text());
-                assertEquals("normal", t.events().get("font-weight"), "2 行目以降は通常太さ: " + t.text());
+                assertTrue(t.textProps() == null || t.textProps().weight() == 400, "2 行目以降は通常太さ: " + t.text());
                 assertEquals(t.text().toLowerCase(), t.text(), "2 行目以降は小文字のまま: " + t.text());
             }
         }
@@ -109,9 +109,9 @@ public class FirstLinePseudoElementTest {
         TestItem tail = texts.stream().filter(t -> Math.abs(t.y() - firstY) > 10f).findFirst().orElseThrow();
 
         assertEquals(0xFFCC0000, one.color(), "明示上書きのない span は ::first-line の色を受け継ぐ");
-        assertEquals("bold", one.events().get("font-weight"));
+        assertEquals(700, one.textProps().weight());
         assertEquals(0xFF008800, two.color(), "自身が color を持つ span は自前色を保つ");
-        assertEquals("bold", two.events().get("font-weight"), "上書きしていない font-weight は ::first-line を受け継ぐ");
+        assertEquals(700, two.textProps().weight(), "上書きしていない font-weight は ::first-line を受け継ぐ");
         assertEquals(0xFF000000, tail.color(), "2 行目は要素本来の黒");
     }
 
