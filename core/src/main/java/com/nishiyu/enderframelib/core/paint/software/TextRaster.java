@@ -111,9 +111,8 @@ final class TextRaster {
         s.lineThrough = decorated && deco.contains("line-through");
         s.width = el.width();
         if (!shown.isEmpty()) {
-            boolean rtl = el.events() != null && "rtl".equals(el.events().get("direction"));
-            String mode = el.events() != null && !field ? el.events().get("unicode-bidi") : null;
-            s.visual = BidiText.toVisual(mode == null ? shown : BidiText.wrap(shown, mode, rtl), !field && el.hasMeta() ? Boolean.valueOf(rtl) : null);
+            // 文書の文字はレイアウトが行ごとに並べ替えた描く順のまま（M8-6 ①）。入力欄と placeholder は 1 つの文字列で閉じて並べ替える
+            s.visual = field || el.isPart("_ph") ? BidiText.toVisual(shown, null) : shown;
             s.positions = face.positions(s.visual, s.style);
         }
         return s;

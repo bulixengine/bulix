@@ -60,7 +60,8 @@ public final class InlineFlow {
     /** インラインの中のブロックで割った内容の区間 {@code segment} だけを組む（{@link InlineSegment}。0 が最初のブロックの前）。 */
     static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
                          float originY, float pctH, int segment, LayoutSession s) {
-        Result r = build(kids, container, firstLine, availW, prior, exc, originY, 0, pctH, segment, s);
+        InlineBidi bidi = InlineBidi.of(kids, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
+        Result r = build(kids, container, firstLine, availW, prior, exc, originY, 0, pctH, segment, bidi, s);
         int n = r.lines.length;
         if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !r.pending.isEmpty() || !balanceable(kids)) return r;
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
@@ -68,7 +69,7 @@ public final class InlineFlow {
         float lo = 0, hi = availW;
         for (int iter = 0; iter < 12 && hi - lo > 1f; iter++) {
             float mid = (lo + hi) / 2;
-            Result t = build(kids, container, firstLine, availW, prior, exc, originY, mid, pctH, segment, s);
+            Result t = build(kids, container, firstLine, availW, prior, exc, originY, mid, pctH, segment, bidi, s);
             if (t.lines.length == n) {
                 lo = mid;
                 r = t;
@@ -80,9 +81,9 @@ public final class InlineFlow {
     }
 
     private static Result build(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
-                                float originY, float shrink, float pctH, int segment, LayoutSession s) {
-        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, exc, originY, shrink, pctH, segment, s);
-        for (BoxNode k : kids) b.add(k);
+                                float originY, float shrink, float pctH, int segment, InlineBidi bidi, LayoutSession s) {
+        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, exc, originY, shrink, pctH, segment, bidi, s);
+        for (int i = 0, n = kids.size(); i < n; i++) b.add(kids.get(i)); // 添字で辿る（反復子を作らない。kids は添字で引ける列）
         return b.finish();
     }
 
@@ -103,9 +104,12 @@ public final class InlineFlow {
         return true;
     }
 
-    /** {@code kids} の内在サイズ（内容ボックスの幅）。{@code ctx} は原子（インラインブロックほか）の内容の内在サイズの文脈。 */
-    static MinMaxSizes minMax(List<BoxNode> kids, MinMaxContext ctx, LayoutSession s) {
-        InlineMeasure m = new InlineMeasure(ctx, s);
+    /**
+     * {@code kids}（持ち主のスタイル {@code container}）の内在サイズ（内容ボックスの幅）。{@code ctx} は原子（インラインブロックほか）の内容の
+     * 内在サイズの文脈。
+     */
+    static MinMaxSizes minMax(List<BoxNode> kids, Style container, MinMaxContext ctx, LayoutSession s) {
+        InlineMeasure m = new InlineMeasure(ctx, InlineBidi.of(kids, container), s);
         for (BoxNode k : kids) m.add(k);
         return m.result();
     }

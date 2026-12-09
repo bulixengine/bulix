@@ -123,16 +123,20 @@ css/CSS2/backgrounds/background-root-011.xht
 css/CSS2/backgrounds/background-root-014b.xht
 css/CSS2/backgrounds/background-root-017.xht
 css/CSS2/backgrounds/background-root-020.xht
+css/CSS2/bidi-text/bidi-001.xht
 css/CSS2/bidi-text/bidi-box-model-001.xht
 css/CSS2/bidi-text/bidi-box-model-002.xht
+css/CSS2/bidi-text/bidi-box-model-003.xht
 css/CSS2/bidi-text/bidi-box-model-004.xht
 css/CSS2/bidi-text/bidi-box-model-005.xht
+css/CSS2/bidi-text/bidi-box-model-006.xht
 css/CSS2/bidi-text/bidi-box-model-007.xht
 css/CSS2/bidi-text/bidi-box-model-008.xht
 css/CSS2/bidi-text/bidi-box-model-009.xht
 css/CSS2/bidi-text/bidi-box-model-010.xht
 css/CSS2/bidi-text/bidi-box-model-011.xht
 css/CSS2/bidi-text/bidi-box-model-012.xht
+css/CSS2/bidi-text/bidi-box-model-013.xht
 css/CSS2/bidi-text/bidi-box-model-014.xht
 css/CSS2/bidi-text/bidi-box-model-015.xht
 css/CSS2/bidi-text/bidi-box-model-016.xht
@@ -141,6 +145,7 @@ css/CSS2/bidi-text/bidi-box-model-018.xht
 css/CSS2/bidi-text/bidi-box-model-019.xht
 css/CSS2/bidi-text/bidi-box-model-020.xht
 css/CSS2/bidi-text/bidi-box-model-021.xht
+css/CSS2/bidi-text/bidi-box-model-022.xht
 css/CSS2/bidi-text/bidi-box-model-023.xht
 css/CSS2/bidi-text/bidi-box-model-024.xht
 css/CSS2/bidi-text/bidi-box-model-025.xht
@@ -149,6 +154,7 @@ css/CSS2/bidi-text/bidi-box-model-027.xht
 css/CSS2/bidi-text/bidi-box-model-028.xht
 css/CSS2/bidi-text/bidi-box-model-029.xht
 css/CSS2/bidi-text/bidi-box-model-030.xht
+css/CSS2/bidi-text/bidi-box-model-031.xht
 css/CSS2/bidi-text/bidi-box-model-032.xht
 css/CSS2/bidi-text/bidi-box-model-033.xht
 css/CSS2/bidi-text/bidi-box-model-034.xht
@@ -157,6 +163,7 @@ css/CSS2/bidi-text/bidi-box-model-036.xht
 css/CSS2/bidi-text/bidi-box-model-037.xht
 css/CSS2/bidi-text/bidi-box-model-038.xht
 css/CSS2/bidi-text/bidi-box-model-039.xht
+css/CSS2/bidi-text/bidi-box-model-040.xht
 css/CSS2/bidi-text/bidi-box-model-041.xht
 css/CSS2/bidi-text/bidi-box-model-042.xht
 css/CSS2/bidi-text/bidi-box-model-043.xht
@@ -194,6 +201,7 @@ css/CSS2/bidi-text/unicode-bidi-applies-to-005.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-006.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-007.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-008.xht
+css/CSS2/bidi-text/unicode-bidi-applies-to-009.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-012.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-013.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-014.xht
@@ -552,6 +560,8 @@ css/CSS2/box/ltr-span-only-ib.xht
 css/CSS2/box/ltr-span-only.xht
 css/CSS2/box/negative-margin-inline-001.html
 css/CSS2/box/negative-margin-inline-007.html
+css/CSS2/box/rtl-basic.xht
+css/CSS2/box/rtl-ib.xht
 css/CSS2/box/rtl-linebreak.xht
 css/CSS2/cascade/at-import-002.xht
 css/CSS2/cascade/at-import-003.xht
@@ -3370,6 +3380,7 @@ css/CSS2/text/text-indent-overflow-002.xht
 css/CSS2/text/text-indent-overflow-003.xht
 css/CSS2/text/text-indent-overflow-004.xht
 css/CSS2/text/text-indent-percent-001.xht
+css/CSS2/text/text-indent-rtl-001.xht
 css/CSS2/text/text-indent-wrap-002.html
 css/CSS2/text/text-transform-001.xht
 css/CSS2/text/text-transform-002.xht
@@ -3515,6 +3526,7 @@ css/CSS2/text/word-spacing-applies-to-012.xht
 css/CSS2/text/word-spacing-applies-to-013.xht
 css/CSS2/text/word-spacing-applies-to-014.xht
 css/CSS2/text/word-spacing-applies-to-015.xht
+css/CSS2/text/word-spacing-characters-002.xht
 css/CSS2/text/word-spacing-characters-003.xht
 css/CSS2/text/word-spacing-justify-001.xht
 css/CSS2/text/word-spacing-remove-space-001.xht
@@ -3699,6 +3711,7 @@ css/css-anchor-position/anchor-css-zoom.html
 css/css-anchor-position/anchor-fixed-pos-descendant.html
 css/css-anchor-position/anchor-inline-box-vrl.html
 css/css-anchor-position/anchor-name-005.html
+css/css-anchor-position/anchor-position-005.html
 css/css-anchor-position/anchor-position-circular.html
 css/css-anchor-position/anchor-position-grid-002.html
 css/css-anchor-position/anchor-position-inline-007.html
@@ -8308,10 +8321,19 @@ css/css-writing-modes/baseline-inline-non-replaced-004.xht
 css/css-writing-modes/baseline-inline-non-replaced-005.xht
 css/css-writing-modes/baseline-with-orthogonal-flow-001.html
 css/css-writing-modes/bidi-embed-001.html
+css/css-writing-modes/bidi-embed-003.html
+css/css-writing-modes/bidi-embed-010.html
 css/css-writing-modes/bidi-isolate-001.html
+css/css-writing-modes/bidi-isolate-003.html
+css/css-writing-modes/bidi-normal-002.html
+css/css-writing-modes/bidi-normal-004.html
+css/css-writing-modes/bidi-normal-010.html
 css/css-writing-modes/bidi-override-008.html
 css/css-writing-modes/bidi-override-009.html
 css/css-writing-modes/bidi-table-001.html
+css/css-writing-modes/bidi-unset-002.html
+css/css-writing-modes/bidi-unset-004.html
+css/css-writing-modes/bidi-unset-010.html
 css/css-writing-modes/block-embed-001.html
 css/css-writing-modes/block-embed-002.html
 css/css-writing-modes/block-embed-003.html
@@ -8353,6 +8375,7 @@ css/css-writing-modes/block-override-isolate-001.html
 css/css-writing-modes/block-override-isolate-002.html
 css/css-writing-modes/block-override-isolate-003.html
 css/css-writing-modes/block-override-isolate-004.html
+css/css-writing-modes/border-slice-001.html
 css/css-writing-modes/border-spacing-vlr-003.xht
 css/css-writing-modes/border-spacing-vlr-005.xht
 css/css-writing-modes/border-spacing-vrl-002.xht
@@ -8565,6 +8588,12 @@ css/css-writing-modes/sizing-orthogonal-percentage-margin-008.html
 css/css-writing-modes/sizing-percentages-replaced-orthogonal-001.html
 css/css-writing-modes/svg-aliasing-001.html
 css/css-writing-modes/svg-aliasing-002.html
+css/css-writing-modes/table-column-order-002.xht
+css/css-writing-modes/table-column-order-003.xht
+css/css-writing-modes/table-column-order-004.xht
+css/css-writing-modes/table-column-order-005.xht
+css/css-writing-modes/table-column-order-slr-007.xht
+css/css-writing-modes/table-column-order-srl-006.xht
 css/css-writing-modes/table-progression-htb-001.html
 css/css-writing-modes/table-progression-slr-001.html
 css/css-writing-modes/table-progression-srl-001.html

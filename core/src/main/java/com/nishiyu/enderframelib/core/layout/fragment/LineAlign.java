@@ -5,10 +5,13 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.TextAlign;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
+import com.nishiyu.enderframelib.core.text.BidiText;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -82,16 +85,29 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
      * 終わり。{@code xs}（原子の左端・インライン要素の箱の端）は、その位置以前の機会の数だけずらす（書き換える）。{@code rightEdge[i]} の
      * 端（箱の終了端）は、その位置より厳密に前の機会だけ（{@code </span> }の後ろの空白は箱の外）。機会が無ければ null（揃えない）。
      */
-    LineFragment.Piece[] justify(LineFragment.Piece[] pieces, float[] gapAt, float extra, float[] xs, boolean[] rightEdge, LayoutSession s) {
+    Justified justify(LineFragment.Piece[] pieces, boolean[] rtl, float[] gapAt, float extra, float[] xs, boolean[] rightEdge,
+                      LayoutSession s) {
         if (extra <= 0.01f || pieces.length == 0) return null;
         List<LineFragment.Piece> segs = new ArrayList<>(pieces.length * 2);
         List<Float> gap = new ArrayList<>(pieces.length * 2);
-        for (int i = 0; i < pieces.length; i++) split(pieces[i], gapAt[i], segs, gap, s);
+        boolean[] segRtl = null; // 小片の印（片の印を写す。右から左の片が無ければ null）
+        for (int i = 0; i < pieces.length; i++) {
+            int from = segs.size();
+            boolean r = rtl != null && rtl[i];
+            split(pieces[i], r, gapAt[i], segs, gap, s);
+            if (r) {
+                if (segRtl == null) segRtl = new boolean[pieces.length * 4];
+                if (segRtl.length < segs.size()) segRtl = Arrays.copyOf(segRtl, segs.size() * 2);
+                Arrays.fill(segRtl, from, segs.size(), true);
+            }
+        }
         int n = segs.size();
+        if (segRtl != null) segRtl = Arrays.copyOf(segRtl, n);
         boolean[] opp = new boolean[n]; // opp[i]: 片 i と i+1 の間が機会か
         int count = 0;
         for (int i = 0; i + 1 < n; i++) {
-            if (opportunity(segs.get(i), segs.get(i + 1), !Float.isNaN(gap.get(i + 1)))) {
+            if (opportunity(segs.get(i), segs.get(i + 1), segRtl != null && segRtl[i], segRtl != null && segRtl[i + 1],
+                    !Float.isNaN(gap.get(i + 1)))) {
                 opp[i] = true;
                 count++;
             }
@@ -116,37 +132,53 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
             for (float e : oppEnd) if (rightEdge[a] ? e < xs[a] - 0.01f : e <= xs[a] + 0.01f) shift += each;
             xs[a] = LayoutUnit.snap(xs[a] + shift);
         }
-        return out;
+        return new Justified(out, segRtl);
     }
 
-    /** 片を折り返しの機会（UAX #14）ごとに割る。最後の小片は片の幅の残りで終える（{@code letter-spacing} の差し引きを保つ）。 */
-    private static void split(LineFragment.Piece p, float gapAt, List<LineFragment.Piece> out, List<Float> gap, LayoutSession s) {
+    /** 両端揃えで割った片と、その右から左の印（{@link LineFragment#rtl}。無ければ null）。 */
+    record Justified(LineFragment.Piece[] pieces, boolean[] rtl) { }
+
+    /**
+     * 片を折り返しの機会（UAX #14）ごとに割る。最後の小片は片の幅の残りで終える（{@code letter-spacing} の差し引きを保つ）。
+     * 右から左の片（M8-6 ①）は論理の順の最初の語を右の端に置き、小片を左から順に並べ直す（片の前の空白は最も左の小片の前）。
+     */
+    private static void split(LineFragment.Piece p, boolean rtl, float gapAt, List<LineFragment.Piece> out, List<Float> gap,
+                              LayoutSession s) {
         BoxNode box = p.text();
         String t = box.text;
         Style st = box.style;
         FontFace face = s.face(st);
         FontStyle fs = st.facts.fontStyle;
-        float x = p.x(), end = p.x() + p.width();
-        boolean first = true;
+        int from = out.size();
+        float used = 0;
         for (int i = p.start(); i < p.end(); ) {
             int b = InlineFlow.nextBreak(t, i, p.end(), st.facts.wordBreak);
-            float w = b == p.end() ? end - x : face.advance(t.substring(i, b), fs);
-            out.add(p.at(i, b, x, w));
-            gap.add(first ? gapAt : Float.NaN);
-            first = false;
-            x += w;
+            String sub = t.substring(i, b);
+            float w = b == p.end() ? p.width() - used
+                    : face.advance(rtl ? BidiText.visualRun(sub, true) : sub, fs);
+            out.add(p.at(i, b, rtl ? p.x() + p.width() - used - w : p.x() + used, w));
+            gap.add(Float.NaN);
+            used += w;
             i = b;
         }
+        if (rtl) Collections.reverse(out.subList(from, out.size()));
+        if (out.size() > from) gap.set(from, gapAt);
     }
 
-    private boolean opportunity(LineFragment.Piece a, LineFragment.Piece b, boolean spaceBetween) {
+    private boolean opportunity(LineFragment.Piece a, LineFragment.Piece b, boolean aRtl, boolean bRtl, boolean spaceBetween) {
         if (mode == Mode.NONE) return false;
         String at = a.text().text, bt = b.text().text;
-        char last = at.charAt(a.end() - 1);
-        if (spaceBetween || last == ' ' || last == ' ') return true;
+        // 向き合う字（右から左の片は論理の順の最初の字が左の端・最後の字が右の端。M8-6 ①）と、論理の順で前の語の後ろの空白
+        char aEdge = aRtl ? at.charAt(a.start()) : at.charAt(a.end() - 1);
+        char bEdge = bRtl ? bt.charAt(b.end() - 1) : bt.charAt(b.start());
+        if (spaceBetween || (aRtl ? bRtl && space(bEdge) : space(aEdge))) return true;
         if (mode == Mode.INTER_WORD) return false;
         if (mode == Mode.INTER_CHARACTER) return true;
-        return cjk(last) || cjk(bt.charAt(b.start()));
+        return cjk(aEdge) || cjk(bEdge);
+    }
+
+    private static boolean space(char c) {
+        return c == ' ' || c == ' ';
     }
 
     private static boolean cjk(char c) {

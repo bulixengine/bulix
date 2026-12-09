@@ -15,7 +15,7 @@ large-list text | allocBytes=27881 drawn=600 elements=506 items=2512 allocTol=12
 large-list style | allocBytes=23530 drawn=600 elements=506 items=2512 allocTol=8
 large-list scroll | allocBytes=1440 drawn=600 elements=506 items=2512
 large-list child | allocBytes=35773 drawn=600 elements=506 items=2512
-large-list fontsize | allocBytes=1351669 drawn=600 elements=506 items=2512
+large-list fontsize | allocBytes=1423000 drawn=600 elements=506 items=2512 allocTol=8
 varied-list-500 inherited | allocBytes=641728 drawn=600 elements=868 items=5771
 varied-list-500 child | allocBytes=35598 drawn=600 elements=868 items=5771 allocTol=12
 varied-list-500 fontsize | allocBytes=5992270 drawn=600 elements=868 items=5718

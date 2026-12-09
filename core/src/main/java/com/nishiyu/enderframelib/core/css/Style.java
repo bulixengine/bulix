@@ -238,21 +238,6 @@ public final class Style {
                 : com.nishiyu.enderframelib.core.css.model.ContainerType.NORMAL;
     }
 
-    /**
-     * 文字の節が持つ継承しない群。{@code unicode-bidi} は継承しないが、文字の節の並べ替え（上書き・埋め込み・分離）が親の値を読む
-     * ので、親が {@code normal} 以外のときだけ親の群を共有する（文字の節のほかの欄は読まれない。M8-6）。
-     */
-    /** {@code unicode-bidi} の値の名前（{@code normal} と未指定は null。描画の並べ替えが読む。M8-6）。 */
-    public String unicodeBidiName() {
-        var b = rare.unicodeBidi;
-        return b == null || b == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.UnicodeBidi.NORMAL ? null : b.cssName();
-    }
-
-    private static RareStyle bidiRare(Style parent) {
-        var b = parent.rare.unicodeBidi;
-        return b == null || b == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.UnicodeBidi.NORMAL ? RareStyle.DEFAULT : parent.rare;
-    }
-
     public static Style forTextChild(Style parent) {
         return forTextChild(parent, null);
     }
@@ -264,15 +249,13 @@ public final class Style {
     public static Style forTextChild(Style parent, Style prev) {
         if (parent == null || parent == DEFAULT) return DEFAULT;
         CustomProperties custom = parent.custom != null ? parent.custom.onlyCustom() : null;
-        RareStyle rare = bidiRare(parent);
-        if (prev != null && prev != DEFAULT && prev.inherited == parent.inherited && java.util.Objects.equals(prev.custom, custom)
-                && prev.rare.equals(rare)) {
+        if (prev != null && prev != DEFAULT && prev.inherited == parent.inherited && java.util.Objects.equals(prev.custom, custom)) {
             if (prev.inheritedPaint == parent.inheritedPaint) return prev;
             Style s = withPaint(prev, parent.inheritedPaint, null);
             if (s != null) return s;
         }
         return new Style(parent.inherited, parent.inheritedPaint, BoxGeomStyle.DEFAULT, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
-                TableStyle.DEFAULT, rare, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint, custom));
+                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint, custom));
     }
 
     /** 匿名生成箱用: 親の継承群と {@code --*} を共有し、{@code display} だけを指定値に差し替える。 */

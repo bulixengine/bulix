@@ -313,7 +313,7 @@ _p('pointer-events', '外', '', 'I1')
 _p('app-region', '外', '', 'I1', '窓のホストへ渡す掴んで動かす領域')
 _p('will-change', '親', '', 'Y2 Y7', '保つ層の手がかり（重ねの文脈を作る値は作る）')
 _p('user-select', '外', '', 'I3')
-_p('unicode-bidi', '字', '', 'T3', '算出値だけ（M7-3b。`all` は書き換えない）。読み手の並べ替えは行レベルの Bidi（M8）')
+_p('unicode-bidi', '字', '', 'T3', '段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない）')
 # 論理プロパティ（M7-3a）: 登録したロングハンド。算出値を持たず、算出の前に writing-mode・direction で物理のプロパティへ写す
 _p('inline-size min-inline-size max-inline-size block-size min-block-size max-block-size '
    'contain-intrinsic-inline-size contain-intrinsic-block-size', '糖', '寸', 'B1', '書字方向で幅・高さへ写す（`LogicalProperties`）')
@@ -572,7 +572,7 @@ _e('textarea', '原子', '✅', 'D1 D3 D6 Y6 I3 L8', '余り: 同上と、中身
 _e('button', '原子', '✅', 'D1 D3 D6 L8', '余り: 置換要素の一覧・描画の種類 `BUTTON`。ブラウザでは中身を普通に組む箱')
 _e('progress meter', '原子', '✅', 'D1 D4 L8', '余り: 描画（`BoxItemPainter`）・内在の寸法（`ReplacedFlow.isGauge`）')
 _e('iframe', '原子', '部分', 'N5 L8', '既定の寸法（300×150）の箱だけで、中の文書を組まない')
-_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '`unicode-bidi` の算出値は UA どおりだが、隔離・上書きの並べ替えは行レベルの Bidi（M8）まで効かない')
+_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '上書き・埋め込みは行レベルの Bidi（M8-6 ①）で並ぶ。隔離は埋め込みで近似（`java.text.Bidi` が分離を持たない）')
 _e('picture', '未分類', '部分', 'D7 L8', '中の `img` は描くが `source` から候補を選ばない。既定がブロックの推測')
 _e('noscript', '未分類', '部分', 'G1', '中身を出すのは正しいが、既定がブロックの推測')
 _e('embed object', '未分類', '✖', 'N5', '外部の中身を埋め込まない')

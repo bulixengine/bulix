@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.TextOrientation;
 import com.nishiyu.enderframelib.core.css.WritingModes;
+import com.nishiyu.enderframelib.core.text.BidiText;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
@@ -60,17 +61,18 @@ final class TextRun {
      * {@code wordSpacing} は語の区切りの文字（空白・改行しない空白）ごとに足す幅（CSS Text 3 §8.1。旧経路は持たない）。
      * {@code ascent}・{@code descent} は文字の並び（高さは {@code line-height}）の上端・下端から行に揃える主なベースラインまで、{@code glyphBase} は
      * 上端から字を描くベースライン（アルファベット）まで、{@code glyphDescent} は字を描くベースラインから書体の内容領域の下端まで
-     * （{@link Baselines}。行の片に記録して描画とはみ出しの計算が読む）。
+     * （{@link Baselines}。行の片に記録して描画とはみ出しの計算が読む）。{@code bidi} は段落の双方向の段（無ければ null）で、右から左の段の
+     * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。M8-6 ①）。
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
                   float ascent, float descent, float glyphBase, float glyphDescent, float wordSpacing, String measured,
-                  TextOrientation upright) {
-        static Metrics of(BoxNode box, LayoutSession s) {
-            return of(box, box.style, s);
+                  TextOrientation upright, InlineBidi bidi) {
+        static Metrics of(BoxNode box, InlineBidi bidi, LayoutSession s) {
+            return of(box, box.style, bidi, s);
         }
 
         /** 節 {@code box} を、スタイル {@code st}（{@code ::first-line} を掛けたものなど）で測る書式。 */
-        static Metrics of(BoxNode box, Style st, LayoutSession s) {
+        static Metrics of(BoxNode box, Style st, InlineBidi bidi, LayoutSession s) {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = InlineFlow.lineHeight(st, face);
@@ -83,7 +85,7 @@ final class TextRun {
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
             return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra,
                     Baselines.runBaseline(face, fs, lh), face.descent(fs), wsp,
-                    measured, up);
+                    measured, up, bidi);
         }
 
         private static float wordSpacing(Style st, LayoutSession s) {
@@ -98,8 +100,25 @@ final class TextRun {
          * （CSS Text 3 §8.2。旧経路と同じ）ので、節の末尾で終わる区間からは 1 つ分を引く。行を組む側と測る側が同じ幅を使う。
          */
         float advance(int start, int end) {
+            if (bidi == null) return advance(start, end, false);
+            float w = 0;
+            for (int a = start; a < end; ) { // 段の続く範囲ごと（行を組む側が片を割る所と同じ。範囲の境目には詰めを掛けない）
+                int b = bidi.runEnd(box, a, end);
+                w += advance(a, b, (bidi.runLevel(box, a, b) & 1) != 0);
+                a = b;
+            }
+            return w;
+        }
+
+        /** {@code [start, end)} の幅（{@code rtl} なら描く順の文字列で測る）。 */
+        private float advance(int start, int end, boolean rtl) {
             String t = measured;
-            float w = upright != null ? mixed(t, start, end) : face.advance(start == 0 && end == t.length() ? t : t.substring(start, end), fs);
+            float w;
+            if (upright != null) w = mixed(t, start, end);
+            else {
+                String sub = start == 0 && end == t.length() ? t : t.substring(start, end);
+                w = face.advance(rtl ? BidiText.visualRun(sub, true) : sub, fs);
+            }
             if (wordSpacing != 0) { // 区間の中の語の区切りの文字（保った空白・1 語にまとめた区間の空白）
                 for (int i = start; i < end; i++) {
                     char c = t.charAt(i);

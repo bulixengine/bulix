@@ -146,8 +146,7 @@ final class Multicol {
             for (int i = 0; i < lines.length; i++) {
                 LineFragment l = lines[i];
                 int col = p.column(i);
-                out[i] = new LineFragment(l.x() + c.x(col, rtl), l.y() - p.cut(col), l.width(), l.height(), l.baseline(),
-                        l.pieces(), l.atoms(), l.spans());
+                out[i] = l.at(l.x() + c.x(col, rtl), l.y() - p.cut(col));
             }
             addRules(rules, p.used(), c, rtl, 0, p.height(), ruleW, insetL, insetT);
             return new Result(out, null, LayoutUnit.snap(p.height()), rulesOf(rules));
@@ -317,7 +316,7 @@ final class Multicol {
             ls = new LineFragment[lines.size()];
             for (int i = 0; i < ls.length; i++) {
                 LineFragment l = lines.get(i);
-                ls[i] = new LineFragment(l.x(), y + l.y() - o, l.width(), l.height(), l.baseline(), l.pieces(), l.atoms(), l.spans());
+                ls[i] = l.at(l.x(), y + l.y() - o);
             }
         }
         ChunkedFlow flow = null;

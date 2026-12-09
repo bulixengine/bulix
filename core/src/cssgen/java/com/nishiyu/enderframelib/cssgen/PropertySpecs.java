@@ -296,7 +296,7 @@ final class PropertySpecs {
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
         keyword("direction", "PropertyKeywords.Direction", "LTR").inherited().syntax("ltr | rtl");
-        // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。M7-3b）。並べ替えは行レベルの Bidi（M8）
+        // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。M7-3b）。並べ替えは行レベルの Bidi（M8-6 ①。InlineBidi）
         keyword("unicode-bidi", "PropertyKeywords.UnicodeBidi", "NORMAL").group(Group.RARE)
                 .syntax("normal | embed | isolate | bidi-override | isolate-override | plaintext");
         layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");

@@ -77,14 +77,20 @@ final class InlineLineBuilder implements TextRun.Sink {
     private Style firstLine;
     /** 組む区間（インラインの中のブロックで割った内容のどこか。{@link InlineSegment}）。 */
     private final InlineSegment seg;
+    /** 段落の双方向の段と、今の行の項目の記録（並べ替えの要らない内容は両方 null。M8-6 ①）。 */
+    private final InlineBidi bidi;
+    private final BidiLine bline;
 
     /**
      * @param shrink 折り返しの判定に使う幅から引く量（{@code text-wrap: balance} が行を揃えるために狭める。行の幅と揃えは元のまま）
      * @param segment 組む区間（インラインの中のブロックの前後。0 が最初）
+     * @param bidi 段落の双方向の段（{@link InlineBidi#of}。並べ替えの要らない内容は null）
      */
     InlineLineBuilder(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc, float originY, float shrink,
-                      float pctH, int segment, LayoutSession s) {
+                      float pctH, int segment, InlineBidi bidi, LayoutSession s) {
         this.seg = new InlineSegment(segment);
+        this.bidi = bidi;
+        this.bline = bidi == null ? null : new BidiLine(bidi.base);
         this.firstLine = firstLine;
         this.shrink = shrink;
         this.pctH = pctH;
@@ -103,6 +109,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.asc = strutAsc;
         this.desc = strutDesc;
         this.x = segment == 0 ? InlineFlow.textIndent(container, availW, s) : 0; // 最初の行だけの字下げ（% は内容ボックスの幅が基準）
+        if (bline != null) bline.fixed(x, null); // 字下げは段落の始め（右から左の段落なら右）
         startLine();
     }
 
@@ -241,8 +248,9 @@ final class InlineLineBuilder implements TextRun.Sink {
         float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
         if (Baselines.central(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
-        Open ob = new Open(n, open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
+        Open ob = new Open(n, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
         if (hasContent && pending > 0) {
+            if (bline != null) bline.gap(pending, bidi.before(bidi.offset(n)), owner(), true);
             gapCarryAt = x;
             x += pending;
             trailingSpace = pending;
@@ -260,7 +268,13 @@ final class InlineLineBuilder implements TextRun.Sink {
             x += g.bL + g.pL;
         }
         open.add(ob);
+        if (bline != null) bline.mark(ob, bidi.at(bidi.offset(n)));
         return ob;
+    }
+
+    /** 今いちばん内側で開いている箱（無ければ null）。 */
+    private Open owner() {
+        return open.isEmpty() ? null : open.get(open.size() - 1);
     }
 
     /** 箱を閉じる: 終了端（右の padding・border）までをこの行の分として出し、右の margin だけ進める。 */
@@ -281,7 +295,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void text(BoxNode box) {
         String t = box.text;
         if (t.isEmpty()) return;
-        run = TextRun.Metrics.of(box, firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style, s);
+        run = TextRun.Metrics.of(box, firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style, bidi, s);
         alignItem(null, null, run.ascent() + run.descent(), run.ascent());
         TextRun.scan(run, this);
         run = null;
@@ -330,7 +344,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void leaveFirstLine() {
         if (firstLine == null) return;
         firstLine = null;
-        if (run != null && run.style() != run.box().style) run = TextRun.Metrics.of(run.box(), run.box().style, s);
+        if (run != null && run.style() != run.box().style) run = TextRun.Metrics.of(run.box(), run.box().style, bidi, s);
     }
 
     @Override
@@ -370,8 +384,12 @@ final class InlineLineBuilder implements TextRun.Sink {
         float gapAt = gapCarry ? gapCarryAt : gap > 0 ? x : Float.NaN;
         x += gap;
         clearPending();
-        addPiece(run.box(), start, end, w, gapAt);
-        x += w;
+        if (bline == null) {
+            addPiece(run.box(), start, end, w, gapAt, (byte) 0, 0);
+            x += w;
+        } else {
+            levelRuns(start, end, w, gapAt, gap);
+        }
         growItem(run.ascent(), run.descent());
         lastChar = run.box().text.charAt(end - 1);
         afterWrapSpace = run.ws().wraps() && lastChar == ' ';
@@ -379,10 +397,12 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     @Override
     public void tab(int at, boolean first) {
+        float from = x;
         x += hasContent ? pending : 0;
         clearPending();
         float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
         x = InlineFlow.tabStop(x, tabW, run.spaceW());
+        if (bline != null) bline.fixed(x - from, owner());
         trailingSpace = 0;
         gapCarry = false;
         markContent();
@@ -415,13 +435,37 @@ final class InlineLineBuilder implements TextRun.Sink {
         hasContent = true;
     }
 
-    /** 文字片を足す。同じ節の直前の片に空白だけを挟んで続くなら 1 つにまとめる（タブはまとめない）。 */
-    private void addPiece(BoxNode box, int start, int end, float w, float gapAt) {
+    /**
+     * 語 {@code [start, end)}（幅 {@code w}）を段の続く範囲ごとの片に割って足す（段の変わる所で割る。最後の範囲は幅の残り。書式文字は
+     * 前後の範囲に含める）。{@code gap} は語の前の畳まれた空白の幅（最初の範囲の前）。
+     */
+    private void levelRuns(int start, int end, float w, float gapAt, float gap) {
+        BoxNode box = run.box();
+        float used = 0;
+        for (int a = start; a < end; ) {
+            int b = bidi.runEnd(box, a, end);
+            byte lv = bidi.runLevel(box, a, b);
+            float wi = b == end ? w - used : run.advance(a, b);
+            addPiece(box, a, b, wi, gapAt, lv, gap);
+            x += wi;
+            used += wi;
+            gapAt = Float.NaN;
+            gap = 0;
+            a = b;
+        }
+    }
+
+    /**
+     * 文字片を足す。同じ節の直前の片に同じ段の空白だけを挟んで続くなら 1 つにまとめる（タブはまとめない）。{@code gap} は前の畳まれた空白の
+     * 幅（並べ替えの項目。まとめた片はその幅を含む）。
+     */
+    private void addPiece(BoxNode box, int start, int end, float w, float gapAt, byte lv, float gap) {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
         int k = pBox.size() - 1;
-        if (k >= 0 && pBox.get(k) == box && pEnd[k] <= start && spacesOnly(box.text, pEnd[k], start) && run.wordSpacing() == 0) {
+        if (k >= 0 && pBox.get(k) == box && pEnd[k] <= start && spacesOnly(box.text, pEnd[k], start) && run.wordSpacing() == 0
+                && (bidi == null || bidi.uniform(box, pStart[k], end, lv))) {
             pEnd[k] = end;
             pW[k] = x + w - pX[k];
             return;
@@ -452,6 +496,10 @@ final class InlineLineBuilder implements TextRun.Sink {
         pHt[k + 1] = run.ascent() + run.descent();
         pBase[k + 1] = run.glyphBase();
         pDesc[k + 1] = run.glyphDescent();
+        if (bline != null) {
+            bline.gap(gap, bidi.before(bidi.offset(box) + start), owner(), false);
+            bline.piece(k + 1, lv, owner());
+        }
     }
 
     private static boolean spacesOnly(String t, int from, int to) {
@@ -482,6 +530,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             newLine(true);
             gap = 0;
         }
+        if (bline != null) bline.gap(gap, bidi.before(bidi.offset(n)), owner(), false);
         x += gap;
         clearPending();
         trailingSpace = 0;
@@ -499,6 +548,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         aFrag.add(f);
         aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH});
+        if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(n)), owner());
         if (itemAlign == VerticalAlign.BASELINE) grow(a, outerH - a);
         else growItem(a, outerH - a);
         x += outerW;
@@ -536,13 +586,31 @@ final class InlineLineBuilder implements TextRun.Sink {
             ob.hasContent = false;
         }
         int k = pBox.size();
+        int[] order = null;
+        boolean[] rtl = null;
+        if (bline != null) { // 双方向の並べ替え: 片・原子・箱の分を視覚の順に置き直す（M8-6 ①）
+            if (trailingSpace > 0) bline.dropTrailingCarry();
+            if (bline.reorders()) {
+                end = bline.compose(k, pX, pW, pGapAt, aPos, spanAt);
+                order = bline.pieceOrder;
+                rtl = bline.pieceRtl;
+            }
+            bline.clear();
+        }
         float lineH = LayoutUnit.snap(Math.max(asc + desc, tbMax));
         LineFragment.Piece[] pieces = new LineFragment.Piece[k];
+        boolean[] mask = null; // 右から左の片の印（無い行は null。片は向きの欄を持たない）
         float lineBase = LayoutUnit.snap(asc);
-        for (int i = 0; i < k; i++) {
+        for (int j = 0; j < k; j++) {
+            int i = order == null ? j : order[j];
             // 文字の並びのベースラインの、行のベースラインからのずれ（格子に丸める）から並びの上端を決めて記録する（描画はそれを読む）
             float dy = LayoutUnit.snap(Baselines.baselineY(pVa[i], pRaise[i], pAbove[i], pHt[i], lineH, asc) - asc);
-            pieces[i] = new LineFragment.Piece(pBox.get(i), pStart[i], pEnd[i], pX[i], pW[i], lineBase - pAbove[i] + dy, pHt[i], pBase[i], pDesc[i]);
+            pieces[j] = new LineFragment.Piece(pBox.get(i), pStart[i], pEnd[i], pX[i], pW[i], lineBase - pAbove[i] + dy, pHt[i], pBase[i],
+                    pDesc[i]);
+            if (rtl != null && rtl[i]) {
+                if (mask == null) mask = new boolean[k];
+                mask[j] = true;
+            }
         }
         float width = end, off = lineL;
         // 両端揃えでずらす x（原子の左端・箱の左右の端。右端は、その位置より前で始まる機会の分だけずれる）
@@ -555,10 +623,11 @@ final class InlineLineBuilder implements TextRun.Sink {
             atomX[na + 2 * i + 1] = spanAt.get(i).right();
             rightEdge[na + 2 * i + 1] = true;
         }
-        LineFragment.Piece[] justified = align.justifies(soft) && k > 0
-                ? align.justify(pieces, Arrays.copyOf(pGapAt, k), lineW - width, atomX, rightEdge, s) : null;
+        LineAlign.Justified justified = align.justifies(soft) && k > 0
+                ? align.justify(pieces, mask, order == null ? pGapAt : permuted(pGapAt, order), lineW - width, atomX, rightEdge, s) : null;
         if (justified != null) {
-            pieces = justified;
+            pieces = justified.pieces();
+            mask = justified.rtl();
             width = Math.max(width, lineW);
         } else {
             off += align.offset(soft, lineW, width);
@@ -568,7 +637,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
-        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans));
+        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans, mask));
         cursor += lineH;
         pBox.clear();
         x = 0;
@@ -593,6 +662,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             } else {
                 ob.start = x;
             }
+            if (bline != null) bline.mark(ob, bidi.at(bidi.offset(ob.box)));
         }
         leaveFirstLine();
     }
@@ -600,5 +670,12 @@ final class InlineLineBuilder implements TextRun.Sink {
     InlineFlow.Result finish() {
         if (hasContent || !pBox.isEmpty() || !aFrag.isEmpty() || InlineSpans.decorated(spanAt)) newLine(false);
         return new InlineFlow.Result(lines.toArray(new LineFragment[0]), cursor, oofPending);
+    }
+
+    /** 視覚の順 {@code order} に並べ替えた {@code a}（両端揃えへ渡す片の前の空白。M8-6 ①）。 */
+    private static float[] permuted(float[] a, int[] order) {
+        float[] out = new float[order.length];
+        for (int j = 0; j < order.length; j++) out[j] = a[order[j]];
+        return out;
     }
 }

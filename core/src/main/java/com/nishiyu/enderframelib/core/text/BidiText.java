@@ -12,7 +12,8 @@ import java.text.Bidi;
  *
  * LIMITATION: 並べ替えるだけで、アラビア文字の字形の選択（語頭・語中・語末の連結形）は行わない
  * （書体の GSUB による整形が要る）。ヘブライ語のように連結しない文字は正しく並ぶ。
- * 1 つの文字列（1 つの断片）の中の並べ替えで、複数のインライン要素にまたがる行の並べ替えは持たない（IFC 全体の Bidi は M8-6 の残り）。
+ * 文書の行の並べ替えは、レイアウトが IFC 全体の段落の段（{@link #levels}）から行ごとに行う（M8-6 ①。{@code InlineBidi}・{@code BidiLine}）。
+ * 描画は行の片を {@link #visualRun} で視覚順にするだけ。{@link #toVisual} は 1 つの文字列で閉じる場面（フォームの入力欄・textarea）の並べ替え。
  */
 public final class BidiText {
 
@@ -107,17 +108,65 @@ public final class BidiText {
     }
 
     /**
-     * {@code unicode-bidi} の値で文字列を書式文字で包む（CSS Writing Modes 3 §2.2）。{@code embed} は LRE/RLE、{@code isolate} は
+     * 段落の文字列 {@code text}（論理順。段落の区切り U+2029・改行を含んでよい）の字ごとの埋め込みの段（UAX #9 の X1〜I2。段落ごとに
+     * 基底の段を決める）。全ての段が偶数（並べ替えも鏡像化も要らない）なら null。書式文字の段は並べ替えに使わない（呼ぶ側が飛ばす）。
+     *
+     * @param baseRtl 基底の向き（{@code direction: rtl}）。{@code null} は段落ごとに最初の強い文字で決める（{@code unicode-bidi: plaintext}）
+     */
+    public static byte[] levels(String text, Boolean baseRtl) {
+        String input = BidiFormat.has(text) ? embeddingsForIsolates(text) : text;
+        int flags = baseRtl == null ? Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT
+                : baseRtl ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT;
+        Bidi bidi = new Bidi(input, flags);
+        if (bidi.isLeftToRight()) return null;
+        int n = text.length();
+        byte[] out = new byte[n];
+        boolean odd = false;
+        for (int r = 0, runs = bidi.getRunCount(); r < runs; r++) {
+            byte lv = (byte) bidi.getRunLevel(r);
+            odd |= (lv & 1) != 0;
+            java.util.Arrays.fill(out, bidi.getRunStart(r), Math.min(n, bidi.getRunLimit(r)), lv);
+        }
+        return odd ? out : null;
+    }
+
+    /**
+     * 右から左の段（奇数）に置いた行の片 {@code [start, end)} を描く順にする: コードポイント単位で逆順にし、対の括弧を反転し、書式文字を除く
+     * （UAX #9 の L2・L4。字の連なりの中の並べ替えは段が同じなので要らない）。{@code rtl} でなければ書式文字を除くだけ。
+     */
+    public static String visualRun(String text, boolean rtl) {
+        if (!rtl) return BidiFormat.has(text) ? BidiFormat.strip(text) : text;
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = text.length(); i > 0; ) {
+            int cp = text.codePointBefore(i);
+            i -= Character.charCount(cp);
+            if (!BidiFormat.is(cp)) out.appendCodePoint(mirror(cp));
+        }
+        return out.toString();
+    }
+
+    /**
+     * {@code unicode-bidi} の値が内容の前に置く書式文字（CSS Writing Modes 3 §2.4.2）。{@code embed} は LRE/RLE、{@code isolate} は
      * LRI/RLI、{@code bidi-override} は LRO/RLO、{@code isolate-override} は両方、{@code plaintext} は FSI。向きは {@code direction}。
      */
-    public static String wrap(String text, String unicodeBidi, boolean rtl) {
+    public static String opening(String unicodeBidi, boolean rtl) {
         return switch (unicodeBidi) {
-            case "embed" -> (rtl ? "‫" : "‪") + text + "‬";
-            case "isolate" -> (rtl ? "⁧" : "⁦") + text + "⁩";
-            case "bidi-override" -> (rtl ? "‮" : "‭") + text + "‬";
-            case "isolate-override" -> (rtl ? "⁧‮" : "⁦‭") + text + "‬⁩";
-            case "plaintext" -> "⁨" + text + "⁩";
-            default -> text;
+            case "embed" -> rtl ? "\u202B" : "\u202A";
+            case "isolate" -> rtl ? "\u2067" : "\u2066";
+            case "bidi-override" -> rtl ? "\u202E" : "\u202D";
+            case "isolate-override" -> rtl ? "\u2067\u202E" : "\u2066\u202D";
+            case "plaintext" -> "\u2068";
+            default -> "";
+        };
+    }
+
+    /** {@link #opening} と対になる、内容の後に置く書式文字（PDF・PDI）。 */
+    public static String closing(String unicodeBidi) {
+        return switch (unicodeBidi) {
+            case "embed", "bidi-override" -> "\u202C";
+            case "isolate", "plaintext" -> "\u2069";
+            case "isolate-override" -> "\u202C\u2069";
+            default -> "";
         };
     }
 
