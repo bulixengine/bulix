@@ -41,17 +41,21 @@ public record LineFragment(float x, float y, float width, float height, float ba
 
     /**
      * 文字の節 {@code text} の {@code [start, end)}（正規化済みの文字列の位置）を、行の左端から {@code x} に幅 {@code width} で置く。
-     * {@code dy} は文字の並びのベースラインの、行のベースラインからのずれ（下が正。{@code vertical-align}。既定は 0）。
+     * 縦はレイアウトが {@code vertical-align} まで決めた位置の記録（M8-6 ④。描画とはみ出しの計算は読むだけで、ベースラインの式を写さない）:
+     * {@code top} は行の上端から文字の並び（高さ {@code height} = 自分の {@code line-height}）の上端まで、{@code base} は並びの上端から字を
+     * 描くベースラインまで、{@code descent} は字を描くベースラインから書体の内容領域の下端まで（{@link Baselines}。最初の行の書式も込み）。
      */
-    public record Piece(BoxNode text, int start, int end, float x, float width, float dy) {
-        public Piece(BoxNode text, int start, int end, float x, float width) {
-            this(text, start, end, x, width, 0f);
+    public record Piece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
+        /** 横の位置と幅だけを変えた片（両端揃え・語への分割）。 */
+        Piece at(int start, int end, float x, float width) {
+            return new Piece(text, start, end, x, width, top, height, base, descent);
         }
 
         @Override
         public boolean equals(Object o) {
             return o instanceof Piece p && p.text == text && p.start == start && p.end == end
-                    && Float.compare(p.x, x) == 0 && Float.compare(p.width, width) == 0 && Float.compare(p.dy, dy) == 0;
+                    && Float.compare(p.x, x) == 0 && Float.compare(p.width, width) == 0 && Float.compare(p.top, top) == 0
+                    && Float.compare(p.height, height) == 0 && Float.compare(p.base, base) == 0 && Float.compare(p.descent, descent) == 0;
         }
 
         @Override

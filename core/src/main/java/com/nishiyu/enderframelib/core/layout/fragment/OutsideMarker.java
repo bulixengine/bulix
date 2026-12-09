@@ -20,7 +20,7 @@ final class OutsideMarker {
         BoxGeometry mg = new BoxGeometry(m.style, cw, s);
         float w = LayoutUnit.snap(mg.clampWidth(m.style, s.cache().minMax(m, MinMaxContext.NONE, s).max, cw, s));
         LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), priorOf(prior, m), s);
-        float base = InlineFlow.baselineOf(laidOut, true), own = InlineFlow.baselineOf(f, true);
+        float base = laidOut.firstBaseline, own = f.firstBaseline;
         float y = !Float.isNaN(base) && !Float.isNaN(own) ? base - own : laidOut.insetTop;
         return new PlacedFragment(f, LayoutUnit.snap(-(f.width + mg.mR)), LayoutUnit.snap(y));
     }

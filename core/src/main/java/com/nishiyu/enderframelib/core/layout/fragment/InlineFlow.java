@@ -20,7 +20,7 @@ import java.util.List;
  * インライン水準の原子）を平らに並べて {@link LineFragment} の列を作る。純粋な関数で、状態は呼び出しの局所だけ。
  *
  * <p>行を組むのは {@link InlineLineBuilder}、内在サイズは {@link InlineMeasure}、行の揃え（{@code text-align}・両端揃え）は
- * {@link LineAlign}。ここには 3 つが共有する文字の規則（折り返しの機会・タブ・行の高さ・ベースライン）を置く。</p>
+ * {@link LineAlign}。ここには 3 つが共有する文字の規則（折り返しの機会・タブ・行の高さ）を置く（ベースラインは {@link Baselines}）。</p>
  *
  * <p>折り返しの機会（CSS Text 3 §5）: 文字の並びの中は UAX #14（{@link LineBreaker}）。節の境目は、間に畳まれた空白があれば
  * その空白の {@code white-space}、無ければ後ろの節の {@code white-space} が折り返しを許し、かつ 2 文字の間が UAX #14 の機会
@@ -126,80 +126,6 @@ public final class InlineFlow {
         long v = st.inherited.textIndent;
         if (!com.nishiyu.enderframelib.core.css.CssLength.isDeclared(v) || com.nishiyu.enderframelib.core.css.CssLength.isKeyword(v)) return 0;
         return LayoutUnit.snap(st.px(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0, s.viewportW(), s.viewportH()));
-    }
-
-    /**
-     * 書字方向 {@code wm} の行で、スタイル {@code st} の箱の主なベースライン（{@code dominant-baseline: auto}）が中央か（CSS Inline 3 §4.2.1・
-     * CSS Writing Modes 4 §4.2: 縦書きで {@code text-orientation} が sideways でなければ中央、それ以外はアルファベット。M8-2b）。
-     */
-    static boolean centralBaseline(Style st, int wm) {
-        return com.nishiyu.enderframelib.core.css.WritingModes.usesUpright(wm, st);
-    }
-
-    /**
-     * 文字の並びの上端から、行に揃える主なベースラインまで: 中央なら半分の行間 + em の箱（ascent + descent）の半分、それ以外は
-     * {@link #runBaseline}。字を描くベースライン（アルファベット）は {@link #runBaseline} のまま。
-     */
-    public static float alignBaseline(Style st, LayoutSession s, int wm) {
-        if (!centralBaseline(st, wm)) return runBaseline(st, s);
-        FontFace face = s.face(st);
-        FontStyle fs = st.facts.fontStyle;
-        float asc = face.ascent(fs), desc = face.descent(fs);
-        return leadingAbove(lineHeight(st, face), asc, desc) + (asc + desc) / 2f;
-    }
-
-    /** 文字の並びの上端から字を描くベースラインまで（半分の行間 + ascent）。 */
-    public static float runBaseline(Style st, LayoutSession s) {
-        FontFace face = s.face(st);
-        FontStyle fs = st.facts.fontStyle;
-        float asc = face.ascent(fs), desc = face.descent(fs);
-        return leadingAbove(lineHeight(st, face), asc, desc) + asc;
-    }
-
-    /**
-     * 行の高さと文字の高さの差（leading）のうち、文字の上に置く分（CSS 2.2 §10.8.1 の half-leading）。半分を整数のピクセルに
-     * 切り捨て、残りを下に置く（Chrome の CalculateLeadingSpace と同じ。Arial 16px の行の高さ 18px なら上 0px・下 1px）。
-     */
-    static float leadingAbove(float lineHeight, float ascent, float descent) {
-        return (float) Math.floor((lineHeight - (ascent + descent)) / 2f);
-    }
-
-    /**
-     * 断片の border-box の上端からベースラインまで（無ければ NaN）。{@code first} なら最初の行（flex のベースライン）、
-     * そうでなければ最後の行（{@code inline-block} のベースライン）。
-     */
-    static float baselineOf(LayoutFragment f, boolean first) {
-        if (!Float.isNaN(f.baseline)) return f.baseline;
-        if (f.lines != null && f.lines.length > 0) {
-            LineFragment l = f.lines[first ? 0 : f.lines.length - 1];
-            return f.insetTop + l.y() + l.baseline();
-        }
-        if (f.flow == null) return Float.NaN;
-        FlowChunk[] cs = f.flow.chunks;
-        for (int k = first ? 0 : cs.length - 1; first ? k < cs.length : k >= 0; k += first ? 1 : -1) {
-            FlowChunk c = cs[k];
-            for (int i = first ? 0 : c.frags.length - 1; first ? i < c.frags.length : i >= 0; i += first ? 1 : -1) {
-                LayoutFragment ch = c.frags[i];
-                if (ch.collapseThrough || renderedLegend(f, ch) || orthogonalRoot(ch)) continue;
-                float b = baselineOf(ch, first);
-                if (!Float.isNaN(b)) return f.insetTop + f.flow.y(k, i) + b;
-            }
-        }
-        return Float.NaN;
-    }
-
-    /**
-     * 親の流れと直交する書字方向の根（外の断片）。ブロックコンテナのベースラインを探すときは飛ばす（CSS Align 3 §9.1: 直交する箱は
-     * 第一・最後のベースラインの組を持たない。M8-2）。
-     */
-    private static boolean orthogonalRoot(LayoutFragment ch) {
-        return OrthogonalFlow.isOuter(ch)
-                && com.nishiyu.enderframelib.core.css.WritingModes.orthogonal(ch.space.writingMode, OrthogonalFlow.ownFlow(ch.box));
-    }
-
-    /** fieldset の legend は枠線の上に描く見出しで、fieldset のベースラインにならない（HTML §15.3.13）。 */
-    private static boolean renderedLegend(LayoutFragment parent, LayoutFragment child) {
-        return parent.box != null && child.box != null && parent.box.role == BoxRole.FIELDSET && child.box.role == BoxRole.LEGEND;
     }
 
     /** {@code from} より後ろで最初の折り返し候補の位置（無ければ {@code to}）。 */

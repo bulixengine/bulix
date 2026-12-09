@@ -36,10 +36,13 @@ public final class LayoutFragment {
     /** この箱が包含ブロックとして置いた流れの外の断片（無ければ null）。 */
     public final PlacedFragment[] oof;
     /**
-     * 整形コンテキストが決めたベースライン（border-box の上端から。flex 容器の最初の行の揃え。CSS Flexbox §8.5）。
-     * NaN なら中の行から求める（{@link InlineFlow#baselineOf}）。
+     * ベースラインの組（M8-6 ④。CSS Box Alignment 3 §9.1。border-box の上端から）: 最初と最後のベースライン。整形コンテキストが決めた値
+     * （flex・グリッドの最初の行の揃え・表の最初の行・置換要素の部品）か、行と子の流れから求めた値（{@link Baselines#derive}）。持たない（NaN）
+     * ことが合成の印で、揃える側が自分の文脈の縁から合成する（{@link Baselines#resolve}）。
      */
-    public final float baseline;
+    public final float firstBaseline, lastBaseline;
+    /** 組の種類（{@link Baselines#FIRST_CENTRAL}・{@link Baselines#LAST_CENTRAL}: 中央のベースライン。無ければアルファベット）。 */
+    public final byte baselineKinds;
     /**
      * この断片の部分木が置いた float の除外領域（自分の border-box 基準）。独立した整形コンテキストを作らないブロックだけが持ち、
      * 親が後ろの兄弟に避けさせる（{@link Floats}）。無ければ {@link Floats.Space#EMPTY}。
@@ -79,6 +82,18 @@ public final class LayoutFragment {
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
                    boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
                    PlacedFragment[] oof, float baseline, Floats.Space floatsOut, float[] columnRules) {
+        this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
+                flow, lines, pending, oof, baseline, baseline, Float.isNaN(baseline) ? Baselines.DERIVE : Baselines.OWN_KIND, floatsOut, columnRules);
+    }
+
+    /**
+     * 組を明示する形。{@code kinds} は組の種類の印（{@link Baselines#OWN_KIND} なら箱自身の主なベースライン）、{@link Baselines#DERIVE}
+     * なら {@code first}・{@code last} を読まずに行と子の流れから求める。明示した NaN は「組を持たない」（直交する書字方向の根）。
+     */
+    LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
+                   float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
+                   boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
+                   PlacedFragment[] oof, float first, float last, int kinds, Floats.Space floatsOut, float[] columnRules) {
         this.floatsOut = floatsOut;
         this.columnRules = columnRules;
         this.box = box;
@@ -97,7 +112,17 @@ public final class LayoutFragment {
         this.lines = lines;
         this.pending = pending;
         this.oof = oof;
-        this.baseline = baseline;
+        boolean own = box != null && Baselines.central(box.style, space.writingMode);
+        if (kinds == Baselines.DERIVE) {
+            long f = Baselines.derive(box, lines, flow, insetTop, true, own), l = Baselines.derive(box, lines, flow, insetTop, false, own);
+            this.firstBaseline = Baselines.position(f);
+            this.lastBaseline = Baselines.position(l);
+            this.baselineKinds = (byte) ((Baselines.centralOf(f) ? Baselines.FIRST_CENTRAL : 0) | (Baselines.centralOf(l) ? Baselines.LAST_CENTRAL : 0));
+        } else {
+            this.firstBaseline = first;
+            this.lastBaseline = last;
+            this.baselineKinds = (byte) (kinds != Baselines.OWN_KIND ? kinds : own ? Baselines.FIRST_CENTRAL | Baselines.LAST_CENTRAL : 0);
+        }
     }
 
     /**

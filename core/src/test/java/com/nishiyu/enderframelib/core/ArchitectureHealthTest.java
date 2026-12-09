@@ -408,6 +408,32 @@ class ArchitectureHealthTest {
         assertBoundary(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, "宣言の経路が字句を読み直している（ParsedValue を通す）");
     }
 
+    /**
+     * ベースラインの式（行に揃える・字を描くベースライン・半分の行間・行の中の置き方・合成）の名前。描画の命令の欄 {@code runBaseline(i)} は
+     * 読むだけなので当てない。
+     */
+    static final Pattern BASELINE_FORMULA = Pattern.compile(
+            "\\bBaselines\\b|\\b(alignBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline)\\b|InlineFlow\\.runBaseline");
+
+    /**
+     * ベースラインの規則は {@code Baselines} の 1 か所（M8-6 ④・決定 DA）: 描画（{@code core/paint}）とはみ出しの計算
+     * （{@code ScrollableOverflow}）はレイアウトが行の片に記録した文字の並びの位置を読むだけで、式を写さない。レイアウトの中でも式の名前を
+     * 持つメソッドを {@code Baselines} の外に定義しない（以前は 6 か所に写しがあり、中央のベースラインを直すと写しの一部を直し忘れた）。
+     */
+    @Test
+    void baselineFormulasLiveInOnePlace() throws IOException {
+        Path main = repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core");
+        List<String> bad = new ArrayList<>(checkCodeLines(main.resolve("paint"), BASELINE_FORMULA));
+        bad.addAll(checkCodeLines(main.resolve("layout/fragment/ScrollableOverflow.java"), BASELINE_FORMULA));
+        // はみ出しの計算は書体を引いて文字の並びを測り直さない（字の下も行の片の記録 descent を読む）
+        bad.addAll(checkCodeLines(main.resolve("layout/fragment/ScrollableOverflow.java"), Pattern.compile("\\.face\\(")));
+        Pattern definition = Pattern.compile("\\bstatic\\s+\\w+\\s+(alignBaseline|runBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline|baselineY|synthesize)\\s*\\(");
+        for (String hit : checkCodeLines(main, definition)) {
+            if (!hit.replace('\\', '/').startsWith("layout/fragment/Baselines.java:")) bad.add(hit);
+        }
+        assertEquals(List.of(), bad, "ベースラインの式が Baselines の外にある（描画とはみ出しは行の片の記録を読む。M8-6 ④）");
+    }
+
     private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {
         Path main = RatchetSupport.mainRoot();
         if (RatchetSupport.UPDATE) {

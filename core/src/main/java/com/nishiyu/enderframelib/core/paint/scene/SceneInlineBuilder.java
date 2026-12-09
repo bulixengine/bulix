@@ -15,7 +15,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.LayoutSession;
 import com.nishiyu.enderframelib.core.layout.fragment.LineFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
-import com.nishiyu.enderframelib.core.text.model.FontFace;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -197,7 +196,6 @@ final class SceneInlineBuilder {
         for (int li = 0; li < lines.length; li++) {
             LineFragment l = lines[li];
             boolean first = li == 0 && firstLineOwner != null;
-            float lineBase = l.baseline();
             for (PlacedFragment a : l.atoms()) {
                 float[] r = fr.rect(ox + l.x() + a.x(), oy + l.y() + a.y(), a.frag().width, a.frag().height);
                 block.add(emitter.buildBlock(a.frag(), r[0], r[1], prev, inFlexOrGrid, blocksFloat, false,
@@ -215,15 +213,14 @@ final class SceneInlineBuilder {
                 if (tb == null) continue;
                 Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine()) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
-                FontFace face = session.face(st);
-                float runH = InlineFlow.lineHeight(st, face), runBase = InlineFlow.runBaseline(st, session);
-                float fy = LayoutUnit.snap(oy + l.y() + (lineBase - InlineFlow.alignBaseline(st, session, fr.wm())) + p.dy());
+                // 縦はレイアウトが記録した文字の並びの位置（上端・高さ・字を描くベースライン。M8-6 ④）を読むだけ
+                float fy = LayoutUnit.snap(oy + l.y() + p.top());
                 String text = first
                         ? FirstLine.transform(p.text().text, p.text().style, st).substring(p.start(), p.end()) : p.string();
                 // 文字の命令は行の片（同じ文字の節が行の中で続く範囲）ごとに 1 つ。位置と幅はレイアウトが測った片の値で、語に分けて
                 // 測り直さない（M5-4a。以前は語ごとに送り幅を測り直し、語ごとに命令を作っていた）
-                float[] r = fr.rect(ox + l.x() + p.x(), fy, p.width(), runH);
-                tb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], text, runBase, true, true, fl, fr.wm()));
+                float[] r = fr.rect(ox + l.x() + p.x(), fy, p.width(), p.height());
+                tb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], text, p.base(), true, true, fl, fr.wm()));
             }
         }
     }

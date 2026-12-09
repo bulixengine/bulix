@@ -58,9 +58,13 @@ final class TextRun {
     /**
      * 1 つの節の文字の書式（走査の間だけ使う）。{@code spaceW} は畳まれる空白 1 つの幅（{@code word-spacing} を含む）、
      * {@code wordSpacing} は語の区切りの文字（空白・改行しない空白）ごとに足す幅（CSS Text 3 §8.1。旧経路は持たない）。
+     * {@code ascent}・{@code descent} は文字の並び（高さは {@code line-height}）の上端・下端から行に揃える主なベースラインまで、{@code glyphBase} は
+     * 上端から字を描くベースライン（アルファベット）まで、{@code glyphDescent} は字を描くベースラインから書体の内容領域の下端まで
+     * （{@link Baselines}。行の片に記録して描画とはみ出しの計算が読む）。
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
-                  float ascent, float descent, float wordSpacing, String measured, TextOrientation upright) {
+                  float ascent, float descent, float glyphBase, float glyphDescent, float wordSpacing, String measured,
+                  TextOrientation upright) {
         static Metrics of(BoxNode box, LayoutSession s) {
             return of(box, box.style, s);
         }
@@ -70,14 +74,15 @@ final class TextRun {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = InlineFlow.lineHeight(st, face);
-            float ra = InlineFlow.alignBaseline(st, s, s.writingMode()); // 行に揃える主なベースライン（縦書きは中央。M8-2b）
+            float ra = Baselines.alignBaseline(face, fs, lh, Baselines.central(st, s.writingMode())); // 行に揃える主なベースライン（縦書きは中央。M8-2b）
             float wsp = wordSpacing(st, s);
             // ::first-line の text-transform は測る文字だけに掛ける（長さは同じなので折り返しの機会と片の位置は節の中身のまま）
             String measured = st == box.style ? box.text : FirstLine.transform(box.text, box.style, st);
             // 縦書きの行で字を正立させ得るなら、正立させる字は縦の送りで測る（M8-2。描画も同じ規則で字を並べる）
             TextOrientation up = WritingModes.usesUpright(s.writingMode(), st)
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
-            return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra, wsp,
+            return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra,
+                    Baselines.runBaseline(face, fs, lh), face.descent(fs), wsp,
                     measured, up);
         }
 

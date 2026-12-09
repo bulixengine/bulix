@@ -110,7 +110,7 @@ class FlexFeaturesTest {
         assertEquals(30, at(html, "a")[1], EPS);
         assertEquals(30, at(html, "b")[1], EPS);
         LayoutFragment f = InlineTextTest.frag(new SpikeView(html, 800, 600).frame(), "f");
-        assertEquals(50, f.baseline, EPS);
+        assertEquals(50, f.firstBaseline, EPS);
     }
 
     /** fieldset の legend は fieldset のベースラインにならない（HTML §15.3.13。WPT fieldset-baseline-alignment）。 */

@@ -166,7 +166,7 @@ final class GridFlow implements FormattingEngine {
         }
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
-                cf, null, up, oof, baseline(grid, insetT, InlineFlow.centralBaseline(st, s.writingMode())));
+                cf, null, up, oof, baseline(grid, insetT, Baselines.central(st, s.writingMode())));
     }
 
     /**
@@ -445,7 +445,7 @@ final class GridFlow implements FormattingEngine {
             if (it.rowStart == 0 && (pick == null || it.colStart < pick.colStart)) pick = it;
         }
         if (pick == null) return Float.NaN;
-        return LayoutUnit.snap(insetT + pick.y + FlexLines.itemBaseline(pick.frag, central));
+        return LayoutUnit.snap(insetT + pick.y + Baselines.item(pick.frag, central));
     }
 
     /** 内在サイズ: 列を不定の空間で解いた和（max）と、min-content の制約で解いた和（min）。 */

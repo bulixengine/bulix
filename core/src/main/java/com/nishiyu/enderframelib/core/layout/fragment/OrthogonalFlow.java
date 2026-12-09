@@ -88,7 +88,8 @@ final class OrthogonalFlow implements FormattingEngine {
         ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), 0, 0, false, chunks, null, escaped(f, own, outer), null,
-                baseline(f, orth, own, outer, h));
+                baseline(f, orth, own, outer, h, true), baseline(f, orth, own, outer, h, false), kinds(f, orth, own, outer),
+                Floats.Space.EMPTY, null);
     }
 
     /**
@@ -145,14 +146,25 @@ final class OrthogonalFlow implements FormattingEngine {
     }
 
     /**
-     * 外の断片のベースライン（親の軸の border-box の上から）。直交ならベースラインを合成する（行の下の縁。CSS Inline 3 §4.1.3）。平行なら
-     * 中の断片のベースラインで、ブロックの向きが逆なら反対の縁から測る。
+     * 外の断片のベースラインの組の片側（親の軸の border-box の上から。M8-6 ④）。直交なら組を持たない（NaN。揃える側が自分の文脈の縁から
+     * 合成する。CSS Box Alignment 3 §9.1・CSS Inline 3 §4.1.3）。平行なら中の断片の組で、ブロックの向きが逆なら最初と最後が入れ替わり、
+     * 反対の縁から測る。
      */
-    private static float baseline(LayoutFragment f, boolean orth, int own, int outer, float h) {
-        if (orth) return h;
-        float b = InlineFlow.baselineOf(f, true);
-        if (Float.isNaN(b)) return Float.NaN;
-        return WritingModes.blockFromRight(own) != WritingModes.blockFromRight(outer) ? h - b : b;
+    private static float baseline(LayoutFragment f, boolean orth, int own, int outer, float h, boolean first) {
+        if (orth) return Float.NaN;
+        if (!flipped(own, outer)) return first ? f.firstBaseline : f.lastBaseline;
+        return h - (first ? f.lastBaseline : f.firstBaseline);
+    }
+
+    /** 外の断片の組の種類（{@link #baseline} と同じく、ブロックの向きが逆なら最初と最後の印を入れ替える）。 */
+    private static int kinds(LayoutFragment f, boolean orth, int own, int outer) {
+        if (orth || !flipped(own, outer)) return orth ? 0 : f.baselineKinds;
+        int k = f.baselineKinds;
+        return ((k & Baselines.FIRST_CENTRAL) != 0 ? Baselines.LAST_CENTRAL : 0) | ((k & Baselines.LAST_CENTRAL) != 0 ? Baselines.FIRST_CENTRAL : 0);
+    }
+
+    private static boolean flipped(int own, int outer) {
+        return WritingModes.blockFromRight(own) != WritingModes.blockFromRight(outer);
     }
 
     /**
