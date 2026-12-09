@@ -133,6 +133,17 @@ public final class LayoutFragment {
         return space.breakToken() != null;
     }
 
+    /**
+     * 切り出した断片の、物理の辺 {上, 右, 下, 左} ごとの「残す」印（1 は残す、0 は切り口。{@code box-decoration-break: slice}）。前の断片から続く
+     * （{@code resumed}）なら論理の上の辺、次の断片へ続く（{@code continues}）なら論理の下の辺が切り口で、書字方向に従って物理の辺へ写す。
+     * 切り出した断片でなければ null。描画が切り口の枠線・パディング・角丸を落とすのに読む。
+     */
+    public float[] sliceKeep() {
+        BreakToken k = space.breakToken();
+        if (k == null || !k.isSlice()) return null;
+        return WritingModeConverter.physicalEdges(space.writingMode, k.resumed() ? 0 : 1, 1, k.continues() ? 0 : 1, 1);
+    }
+
     /** この制約で作った、この箱の断片か（キャッシュの照合。{@code ==} の高速路つきの値等価）。 */
     public boolean matches(BoxNode b, ConstraintSpace s) {
         return box == b && (space == s || space.equals(s));

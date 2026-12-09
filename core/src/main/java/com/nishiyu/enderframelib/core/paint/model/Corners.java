@@ -11,6 +11,18 @@ public record Corners(int topLeft, int topRight, int bottomRight, int bottomLeft
     public static final Corners ZERO = new Corners(0, 0, 0, 0);
     public static final int[] ZERO_RAW = new int[4];
 
+    /**
+     * 物理の辺 {上, 右, 下, 左} の残す印（0 は切り口）で、切り口に接する角を直角にした値（断片化の切り口。{@code box-decoration-break: slice}）。
+     * 全部残すなら自分を返す。
+     */
+    public Corners keeping(float[] keep) {
+        if (keep == null || this == ZERO) return this;
+        boolean tl = keep[0] != 0 && keep[3] != 0, tr = keep[0] != 0 && keep[1] != 0, br = keep[2] != 0 && keep[1] != 0, bl = keep[2] != 0 && keep[3] != 0;
+        if (tl && tr && br && bl) return this;
+        return new Corners(tl ? topLeft : 0, tr ? topRight : 0, br ? bottomRight : 0, bl ? bottomLeft : 0,
+                tl ? topLeftV : 0, tr ? topRightV : 0, br ? bottomRightV : 0, bl ? bottomLeftV : 0);
+    }
+
     /** 円の角（縦の半径は横と同じ）。 */
     public Corners(int topLeft, int topRight, int bottomRight, int bottomLeft) {
         this(topLeft, topRight, bottomRight, bottomLeft, topLeft, topRight, bottomRight, bottomLeft);

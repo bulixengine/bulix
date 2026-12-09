@@ -86,6 +86,13 @@ final class BoxItemPainter {
         return Corners.ofFloatXY(r);
     }
 
+    /** 段組の列で切り出した断片は、切り口に接する角を直角にする（{@code box-decoration-break: slice}。M8-7）。 */
+    private static Corners sliceCorners(SceneLayer box, Corners c) {
+        if (c == Corners.ZERO || box.frag == null) return c;
+        Corners k = c.keeping(box.frag.sliceKeep());
+        return k.equals(Corners.ZERO) ? Corners.ZERO : k;
+    }
+
     /** マスクの文字に描く子孫の文字の層と、その原点の節の左上（{@link #drawMask}。走査の側が描く順に集める）。 */
     record MaskText(SceneLayer layer, float originX, float originY) { }
 
@@ -98,7 +105,7 @@ final class BoxItemPainter {
         if (ownNode) elements.originSelf();
         decor.bounds.place(box, x, y, 0f, 0f);
         try {
-            Corners radii = cornersShared(box.style, box.w, box.h, rootW, rootH);
+            Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h, rootW, rootH));
             int[] rawRadii;
             if (radii == Corners.ZERO) {
                 rawRadii = Corners.ZERO_RAW;
@@ -190,7 +197,7 @@ final class BoxItemPainter {
 
     private void drawPlacedBox(OpList elements, SceneLayer box, ClipRect clipRect, String parentId,
                                boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
-        Corners radii = cornersShared(box.style, box.w, box.h, rootW, rootH);
+        Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h, rootW, rootH));
         // 円しか持たない所（インラインの断片・円判定）には、横と縦の小さい方の円で近似した半径を渡す
         int[] rawRadii;
         if (radii == Corners.ZERO) {

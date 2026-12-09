@@ -236,6 +236,12 @@ public final class SceneEmitter {
             if (b.kind == BoxKind.TABLE_ROW || b.kind == BoxKind.TABLE_ROW_GROUP) {
                 mT = mR = mB = mL = pT = pR = pB = pL = bT = bR = bB = bL = 0f;
             }
+            float[] keep = f.sliceKeep(); // 段組の列で切り出した断片は、切り口の辺の枠線・パディング・余白を持たない（M8-7）
+            if (keep != null) {
+                mT *= keep[0]; mR *= keep[1]; mB *= keep[2]; mL *= keep[3];
+                pT *= keep[0]; pR *= keep[1]; pB *= keep[2]; pL *= keep[3];
+                bT *= keep[0]; bR *= keep[1]; bB *= keep[2]; bL *= keep[3];
+            }
             scrollWidth = scrollHeight = Float.NaN; // 子を組んでから求める（使い回したチャンクの到達範囲を読む）
             lineHeight = InlineFlow.lineHeight(b.style, session.face(b.style));
         }

@@ -110,7 +110,10 @@ public final class ScrollableOverflow {
         float cbw = f.space.edgeBase();
         int wm = f.space.writingMode;
         float endR = edge(st, LogicalBox.padding(st, LogicalBox.RIGHT, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.RIGHT, wm), cbw, s);
-        float endB = edge(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), cbw, s);
+        BreakToken cut = f.space.breakToken();
+        // 次の断片へ続く断片は下の枠線・パディングを持たない（切り口。M8-7）
+        float endB = cut != null && cut.continues() ? 0
+                : edge(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), cbw, s);
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
         boolean any = false;
         if (f.lines != null) {
