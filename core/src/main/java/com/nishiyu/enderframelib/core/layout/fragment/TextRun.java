@@ -128,8 +128,8 @@ final class TextRun {
         }
 
         /**
-         * {@code [start, end)} の幅。{@code letter-spacing} は同じ要素の文字の間に入り、節の最後の文字の後（要素の境目）には足さない
-         * （CSS Text 3 §8.2。旧経路と同じ）ので、節の末尾で終わる区間からは 1 つ分を引く。行を組む側と測る側が同じ幅を使う。
+         * {@code [start, end)} の幅。{@code letter-spacing} は字ごとに後ろへ足す（節の最後の字の後ろも。Chrome・Firefox と同じで、節の
+         * 割り方〈{@code <br>} か保った改行か〉で幅が変わらない。M8-6 ②）。行を組む側と測る側が同じ幅を使う。
          */
         float advance(int start, int end) {
             if (bidi == null) return advance(start, end, false);
@@ -157,7 +157,7 @@ final class TextRun {
                     if (c == ' ' || c == '\u00A0') w += wordSpacing;
                 }
             }
-            return end == t.length() ? w - fs.letterSpacingPx() : w;
+            return w;
         }
 
         /** 縦書きの行の {@code [start, end)} の送り: 正立させる字は 1 字ずつ縦の送り、寝かせる字の並びは横の送り（M8-2）。 */

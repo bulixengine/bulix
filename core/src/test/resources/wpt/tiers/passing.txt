@@ -645,6 +645,7 @@ css/CSS2/css1/c534-bgre-000.xht
 css/CSS2/css1/c541-word-sp-000.xht
 css/CSS2/css1/c541-word-sp-001.xht
 css/CSS2/css1/c542-letter-sp-000.xht
+css/CSS2/css1/c542-letter-sp-001.xht
 css/CSS2/css1/c547-indent-000.xht
 css/CSS2/css1/c547-indent-001.xht
 css/CSS2/css1/c548-ln-ht-003.xht
@@ -697,6 +698,7 @@ css/CSS2/css1/c5516-brdr-c-000.xht
 css/CSS2/css1/c5516-ibrdr-c-000.xht
 css/CSS2/css1/c5522-brdr-001.xht
 css/CSS2/css1/c5525-fltinln-000.xht
+css/CSS2/css1/c5525-fltmult-000.xht
 css/CSS2/css1/c562-white-sp-000.xht
 css/CSS2/css1/c563-list-type-000.xht
 css/CSS2/css1/c62-percent-000.xht
@@ -711,6 +713,10 @@ css/CSS2/css21-errata/s-11-1-1b-006.html
 css/CSS2/css21-errata/s-11-1-1b-007.html
 css/CSS2/csswg-issues/submitted/css2.1/anonymous-boxes-001.xht
 css/CSS2/floats-clear/adjacent-floats-001.xht
+css/CSS2/floats-clear/adjoining-float-before-clearance.html
+css/CSS2/floats-clear/adjoining-float-nested-forced-clearance-003.html
+css/CSS2/floats-clear/adjoining-float-nested-forced-clearance.html
+css/CSS2/floats-clear/adjoining-float-new-fc.html
 css/CSS2/floats-clear/clear-001.xht
 css/CSS2/floats-clear/clear-003.xht
 css/CSS2/floats-clear/clear-004.xht
@@ -729,6 +735,10 @@ css/CSS2/floats-clear/clear-applies-to-012.xht
 css/CSS2/floats-clear/clear-applies-to-013.xht
 css/CSS2/floats-clear/clear-applies-to-014.xht
 css/CSS2/floats-clear/clear-applies-to-015.xht
+css/CSS2/floats-clear/clear-clearance-calculation-001.xht
+css/CSS2/floats-clear/clear-clearance-calculation-002.xht
+css/CSS2/floats-clear/clear-clearance-calculation-003.xht
+css/CSS2/floats-clear/clear-clearance-calculation-004.xht
 css/CSS2/floats-clear/clear-clearance-calculation-005.xht
 css/CSS2/floats-clear/clear-default-inheritance-001.xht
 css/CSS2/floats-clear/clear-float-001.xht
@@ -741,7 +751,11 @@ css/CSS2/floats-clear/clear-float-008.xht
 css/CSS2/floats-clear/clear-float-009.xht
 css/CSS2/floats-clear/clear-initial-001.xht
 css/CSS2/floats-clear/clear-inline-001.xht
+css/CSS2/floats-clear/clear-on-child-with-margins-2.html
+css/CSS2/floats-clear/clear-on-child-with-margins.html
+css/CSS2/floats-clear/clear-on-parent-with-margins.html
 css/CSS2/floats-clear/clear-on-parent.html
+css/CSS2/floats-clear/clear-on-replaced-element.html
 css/CSS2/floats-clear/float-003.xht
 css/CSS2/floats-clear/float-005.xht
 css/CSS2/floats-clear/float-006.xht
@@ -836,15 +850,24 @@ css/CSS2/floats-clear/floats-bfc-001.xht
 css/CSS2/floats-clear/floats-bfc-002.xht
 css/CSS2/floats-clear/floats-bfc-003.html
 css/CSS2/floats-clear/margin-collapse-018.xht
+css/CSS2/floats-clear/margin-collapse-023.xht
 css/CSS2/floats-clear/margin-collapse-024.xht
 css/CSS2/floats-clear/margin-collapse-027.xht
 css/CSS2/floats-clear/margin-collapse-031.xht
 css/CSS2/floats-clear/margin-collapse-121.xht
+css/CSS2/floats-clear/margin-collapse-122.xht
 css/CSS2/floats-clear/margin-collapse-123.xht
 css/CSS2/floats-clear/margin-collapse-134.xht
 css/CSS2/floats-clear/margin-collapse-135.xht
+css/CSS2/floats-clear/margin-collapse-142.xht
+css/CSS2/floats-clear/margin-collapse-clear-002.xht
+css/CSS2/floats-clear/margin-collapse-clear-003.xht
+css/CSS2/floats-clear/margin-collapse-clear-008.xht
+css/CSS2/floats-clear/margin-collapse-clear-009.xht
 css/CSS2/floats-clear/margin-collapse-clear-016.xht
 css/CSS2/floats-clear/margin-collapse-clear-017.xht
+css/CSS2/floats-clear/negative-clearance-after-adjoining-float.html
+css/CSS2/floats-clear/nested-clearance-new-formatting-context.html
 css/CSS2/floats-clear/second-float-inside-empty-cleared-block-after-margin.html
 css/CSS2/floats-clear/second-float-inside-empty-cleared-block.html
 css/CSS2/floats/float-after-float-with-negative-margin-avoids-earlier-float.html
@@ -1512,6 +1535,9 @@ css/CSS2/margin-padding-clear/margin-collapse-025.xht
 css/CSS2/margin-padding-clear/margin-collapse-026.xht
 css/CSS2/margin-padding-clear/margin-collapse-028.xht
 css/CSS2/margin-padding-clear/margin-collapse-037.xht
+css/CSS2/margin-padding-clear/margin-collapse-039.xht
+css/CSS2/margin-padding-clear/margin-collapse-040.xht
+css/CSS2/margin-padding-clear/margin-collapse-041.xht
 css/CSS2/margin-padding-clear/margin-collapse-101.xht
 css/CSS2/margin-padding-clear/margin-collapse-102.xht
 css/CSS2/margin-padding-clear/margin-collapse-103.xht
@@ -2101,6 +2127,7 @@ css/CSS2/normal-flow/blocks-020.xht
 css/CSS2/normal-flow/blocks-021.xht
 css/CSS2/normal-flow/blocks-022.xht
 css/CSS2/normal-flow/child-bottom-margin-in-unresolvable-percentage-height.html
+css/CSS2/normal-flow/clearance-covers-the-margin-of-a-collapsed-through-block-in-inline.html
 css/CSS2/normal-flow/height-001.xht
 css/CSS2/normal-flow/height-002.xht
 css/CSS2/normal-flow/height-003.xht
@@ -2215,6 +2242,8 @@ css/CSS2/normal-flow/inlines-016.xht
 css/CSS2/normal-flow/inlines-020.xht
 css/CSS2/normal-flow/intrinsic-size-with-negative-margins.html
 css/CSS2/normal-flow/margin-collapse-after-float-001.html
+css/CSS2/normal-flow/margin-collapse-min-height-001.html
+css/CSS2/normal-flow/margin-collapse-min-height-002.html
 css/CSS2/normal-flow/margin-collapse-min-height-003.html
 css/CSS2/normal-flow/margin-collapse-through-block-in-inline-001.html
 css/CSS2/normal-flow/margin-collapsing-in-table-caption-001.html
@@ -2265,6 +2294,7 @@ css/CSS2/normal-flow/max-height-applies-to-016.xht
 css/CSS2/normal-flow/max-height-applies-to-018.html
 css/CSS2/normal-flow/max-height-percentage-002.xht
 css/CSS2/normal-flow/max-height-percentage-003.xht
+css/CSS2/normal-flow/max-height-separates-margin.html
 css/CSS2/normal-flow/max-width-001.xht
 css/CSS2/normal-flow/max-width-002.xht
 css/CSS2/normal-flow/max-width-003.xht
@@ -2374,6 +2404,7 @@ css/CSS2/normal-flow/min-height-applies-to-013.xht
 css/CSS2/normal-flow/min-height-applies-to-014.xht
 css/CSS2/normal-flow/min-height-percentage-002.xht
 css/CSS2/normal-flow/min-height-percentage-003.xht
+css/CSS2/normal-flow/min-height-separates-margin.html
 css/CSS2/normal-flow/min-width-001.xht
 css/CSS2/normal-flow/min-width-002.xht
 css/CSS2/normal-flow/min-width-003.xht
@@ -7359,6 +7390,7 @@ css/css-text/letter-spacing/letter-spacing-212.html
 css/css-text/letter-spacing/letter-spacing-control-chars-001.html
 css/css-text/letter-spacing/letter-spacing-end-of-line-002.html
 css/css-text/letter-spacing/letter-spacing-hyphen-001.html
+css/css-text/letter-spacing/letter-spacing-percent-001.html
 css/css-text/letter-spacing/letter-spacing-trim-end-004.html
 css/css-text/letter-spacing/letter-spacing-trim-end-010.html
 css/css-text/letter-spacing/letter-spacing-trim-start-001.html
@@ -7738,6 +7770,7 @@ css/css-text/white-space/white-space-intrinsic-size-019.html
 css/css-text/white-space/white-space-intrinsic-size-020.html
 css/css-text/white-space/white-space-intrinsic-size-022.html
 css/css-text/white-space/white-space-intrinsic-size-023.html
+css/css-text/white-space/white-space-letter-spacing-001.html
 css/css-text/white-space/white-space-normal-011.html
 css/css-text/white-space/white-space-nowrap-011.html
 css/css-text/white-space/white-space-pre-011.html

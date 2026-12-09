@@ -118,6 +118,9 @@ final class BlockFlow implements FormattingEngine {
             rules = r.rules();
         }
         float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
+        // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
+        // （中身の高さにも入れない。Chrome・Firefox と同じ。WPT margin-collapse-min-height-*。M8-6 ②）
+        if (collapseBottom && a.started && h != LayoutUnit.snap(a.contentH + g.vdec() + spill)) collapseBottom = false;
 
         float tp = Math.max(0, g.mT), tn = Math.min(0, g.mT), bp = Math.max(0, g.mB), bn = Math.min(0, g.mB);
         if (collapseTop) { tp = Math.max(tp, a.leadPos); tn = Math.min(tn, a.leadNeg); }

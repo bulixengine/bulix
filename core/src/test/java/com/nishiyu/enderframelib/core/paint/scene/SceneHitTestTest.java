@@ -90,8 +90,10 @@ class SceneHitTestTest {
         String html = "<style>body{margin:0}"
                 + "#neg{position:absolute;left:0;top:0;z-index:-1;width:100px;height:100px;background:#111}"
                 + "#blk{width:95px;height:95px;background:#222}"
-                + "#flt{float:left;width:80px;height:80px;margin-top:-95px;background:#333}"
-                + "#inlWrap{clear:both;margin-top:-80px;pointer-events:none}"
+                // inlWrap は 15〜80（文字の支柱を消して行の高さを 65 に）、float はその後ろから 0〜80 へ戻す。clear で重ねると clearance が
+                // 入って重ならない（CSS 2.2 §9.5.2。M8-6 ②）
+                + "#flt{float:left;width:80px;height:80px;margin-top:-80px;background:#333}"
+                + "#inlWrap{margin-top:-80px;pointer-events:none;font-size:0}"
                 + "#inl{display:inline-block;width:65px;height:65px;pointer-events:auto;background:#444}"
                 + "#pos0{position:absolute;left:0;top:0;z-index:0;width:45px;height:45px;background:#555}"
                 + "#pos2{position:absolute;left:0;top:0;z-index:2;width:30px;height:30px;background:#666}"
@@ -100,7 +102,7 @@ class SceneHitTestTest {
                 + "</style>"
                 + "<div style='position:relative;z-index:0'>"
                 + "<div id='neg'></div><div id='blk'></div>"
-                + "<div id='flt'></div><div id='inlWrap'><span id='inl'></span></div>"
+                + "<div id='inlWrap'><span id='inl'></span></div><div id='flt'></div>"
                 + "<div id='pos0'></div><div id='pos2'></div>"
                 + "</div>"
                 + "<div id='clip'><dialog id='dlg'></dialog></div>";

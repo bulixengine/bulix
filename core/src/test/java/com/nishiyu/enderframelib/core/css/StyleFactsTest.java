@@ -193,7 +193,7 @@ class StyleFactsTest {
             Style st = s.typed();
             assertEquals(new com.nishiyu.enderframelib.core.text.model.FontStyle(s.fontSizePx(), weight >= 600,
                     parseKw(s, CssProperty.FONT_STYLE, CssKeywords.FontStyle.class) != CssKeywords.FontStyle.NORMAL,
-                    st.resolve(st.inherited.letterSpacing, st.inherited.exprs, 0, 0, 0), weight,
+                    st.resolve(st.inherited.letterSpacing, st.inherited.exprs, st.inherited.fontSize, 0, 0), weight, // % は自分の font-size が基準
                     !(kerning != null && "none".equalsIgnoreCase(kerning.trim()))), f.fontStyle, at);
 
             assertEquals(parseKw(s, CssProperty.BOX_SIZING, CssKeywords.BoxSizing.class) == CssKeywords.BoxSizing.BORDER_BOX, f.borderBox, at);

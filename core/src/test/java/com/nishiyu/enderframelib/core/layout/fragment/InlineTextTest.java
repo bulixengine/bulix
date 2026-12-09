@@ -126,15 +126,15 @@ class InlineTextTest {
     }
 
     @Test
-    void letterSpacingIsNotAddedAfterTheLastCharacterOfAnElement() {
+    void letterSpacingIsAddedAfterEveryCharacterOfAnElement() { // Chrome・Firefox と同じ（節の割り方で幅が変わらない。M8-6 ②）
         LayoutFragment f = layout("<div id=t>a<span style=\"letter-spacing:10px\">aa</span>a</div>", "t");
         LineFragment.Piece[] p = f.lines[0].pieces();
         assertEquals(3, p.length);
         Style span = p[1].text().style;
         float aa = adv("aa", span); // 文字ごとに 10px 足した幅
         assertEquals(adv("aa", textStyle(f)) + 20f, aa, EPS, "書体の advance は文字ごとに letter-spacing を足す");
-        assertEquals(aa - 10f, p[1].width(), EPS, "要素の最後の文字の後の 10px は足さない");
-        assertEquals(p[1].x() + aa - 10f, p[2].x(), EPS);
+        assertEquals(aa, p[1].width(), EPS, "要素の最後の文字の後ろにも 10px を足す");
+        assertEquals(p[1].x() + aa, p[2].x(), EPS);
     }
 
     @Test

@@ -192,7 +192,8 @@ final class PaintSupport {
         if (inh.fontKerning != null && inh.fontKerning != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.FontKerning.AUTO) { fk = inh.fontKerning.cssName(); count++; }
         // 長さの解決は要素ごとには重いので、指定があるときだけ（初期値は normal = 0）
         if (CssLength.isDeclared(inh.letterSpacing)) {
-            float letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, 0, inh.fontSize, inh.rootFontSizePx, 0, 0);
+            // % は自分の font-size が基準（CSS Text 4 §8.1。% のまま継承し、要素ごとに解く）
+            float letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
             if (letterSpacing != 0) { ls = String.valueOf(letterSpacing); count++; }
         }
         if (count == 0) return Map.of();
