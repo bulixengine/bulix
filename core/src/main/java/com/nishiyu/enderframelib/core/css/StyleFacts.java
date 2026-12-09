@@ -114,7 +114,17 @@ public final class StyleFacts {
     /** 整形に使う、スタイルだけで決まる値。 */
     public final WhiteSpace whiteSpace;
     public final WordBreak wordBreak;
-    public final boolean overflowWrapBreaks, ellipsis;
+    /**
+     * 語の中で割ってよいか（{@code overflow-wrap: anywhere | break-word}・{@code word-break: break-word}）と、その機会を min-content に数えるか
+     * （{@code anywhere}・{@code word-break: break-word}。CSS Text 3 §5.5。M8-6 ②）。
+     */
+    public final boolean overflowWrapBreaks, overflowWrapAnywhere, ellipsis;
+    /**
+     * {@code &shy;}（U+00AD）の位置で割れるか（{@code hyphens: manual | auto}）と、割った行の末に描く文字列（{@code hyphenate-character}。
+     * {@code auto} は null で、書体が決める。M8-6 ②）。
+     */
+    public final boolean hyphenates;
+    public final String hyphenateCharacter;
     /** 文字の測定に使う書体の指定（同じスタイルなら同じ不変の値）。 */
     public final FontStyle fontStyle;
 
@@ -270,9 +280,27 @@ public final class StyleFacts {
         whiteSpace = whiteSpace(in.whiteSpace);
         wordBreak = in.wordBreak == PropertyKeywords.WordBreak.BREAK_ALL ? WordBreak.BREAK_ALL
                 : in.wordBreak == PropertyKeywords.WordBreak.KEEP_ALL ? WordBreak.KEEP_ALL : WordBreak.NORMAL;
-        overflowWrapBreaks = in.overflowWrap != CssKeywords.OverflowWrap.NORMAL;
+        boolean breakWord = in.wordBreak == PropertyKeywords.WordBreak.BREAK_WORD;
+        overflowWrapBreaks = breakWord || in.overflowWrap != CssKeywords.OverflowWrap.NORMAL;
+        overflowWrapAnywhere = breakWord || in.overflowWrap == CssKeywords.OverflowWrap.ANYWHERE;
+        hyphenates = in.hyphens != PropertyKeywords.Hyphens.NONE;
+        hyphenateCharacter = stringValue(in.hyphenateCharacter);
         ellipsis = b.textOverflow == CssKeywords.TextOverflow.ELLIPSIS;
         fontStyle = in.fontStyleSpec;
+    }
+
+    /** {@code <string>} の値の中身（{@code auto}・宣言なし・解けない値は null）。 */
+    private static String stringValue(String v) {
+        if (v == null) return null;
+        String t = v.trim();
+        if (t.length() < 2 || (t.charAt(0) != '"' && t.charAt(0) != '\'') || t.charAt(t.length() - 1) != t.charAt(0)) return null;
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int i = 1; i < t.length() - 1; i++) {
+            char c = t.charAt(i);
+            if (c == '\\' && i + 1 < t.length() - 1) c = t.charAt(++i);
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     /** % を含む長さ（単位が %、または式の原文に % を含む）か。 */

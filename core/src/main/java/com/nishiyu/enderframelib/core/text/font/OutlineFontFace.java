@@ -80,6 +80,11 @@ public final class OutlineFontFace implements FontFace {
         return px;
     }
 
+    @Override
+    public boolean primaryHasGlyph(int cp, FontStyle style) {
+        return chainFor(style).primary.face().hasGlyph(cp);
+    }
+
     /** 縦書きで正立させる字の縦の送り（px。字ごとの書体の {@code vmtx}、無ければ ascent + descent。M8-2）。 */
     @Override
     public float verticalAdvance(String text, FontStyle style) {
@@ -287,8 +292,6 @@ public final class OutlineFontFace implements FontFace {
 
     /** 送り幅を持たない文字（制御文字・ゼロ幅の書式文字）。Chrome も幅 0 で扱う。 */
     public static boolean isZeroWidth(int cp) {
-        return cp < 0x20 || (cp >= 0x7F && cp < 0xA0) || cp == 0x00AD || cp == 0x061C
-                || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2060 && cp <= 0x2064)
-                || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
+        return com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp);
     }
 }

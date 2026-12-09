@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.kernel.style.KeywordMatch;
 import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
@@ -44,10 +45,16 @@ final class ValueComputer {
      * @param containerW     最も近い問い合わせコンテナの幅（px）。コンテナが無い・測っていなければ NaN
      * @param containerH     同じく高さ
      * @param rootLineHeight ルート要素の行の高さ（px、{@code rlh} の基準）。分からなければ NaN（{@code normal} の高さ）
+     * @param glyphFonts     {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null ならホストが入れた解決か 0.5em。{@link GlyphUnits}）
      */
     record Context(Style parent, float parentFontSize, float rootFontSize,
                    int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
-                   boolean containerVertical) {
+                   boolean containerVertical, FontResolver glyphFonts) {
+
+        Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
+                float rootLineHeight, boolean containerVertical) {
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, null);
+        }
 
         /** 横書きの問い合わせコンテナ（か、コンテナが無い）文脈。 */
         Context(Style parent, float parentFontSize, float rootFontSize,
@@ -246,7 +253,7 @@ final class ValueComputer {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         return new Metrics(0, ctx.viewportW(), ctx.viewportH(), ownFontSize, ctx.rootFontSize(), lineHeight,
                 ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(),
-                GlyphUnits.of(style, ctx.parent(), ownFontSize), vertical, hasContainer ? ctx.containerVertical() : vertical);
+                GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts()), vertical, hasContainer ? ctx.containerVertical() : vertical);
     }
 
     /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。M8-4 ①）。 */
@@ -466,7 +473,7 @@ final class ValueComputer {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
         Metrics metrics = new Metrics(parent, ctx.viewportW(), ctx.viewportH(), parent, ctx.rootFontSize(),
                 parentLineHeightPx(ctx), ctx.rootLineHeightPx(),
-                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent),
+                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts()),
                 vertical, hasContainer ? ctx.containerVertical() : vertical);
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
         if (values.size() != 1) return parent;

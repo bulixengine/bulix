@@ -241,11 +241,11 @@ final class BlockFlow implements FormattingEngine {
             }
             if (!child.kind.blockLevel()) {
                 run.add(child);
-                if (InlineSegment.descends(child)
+                if (InlineItems.descends(child)
                         && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline() || child.flow.hasFloat())) { // 原子の中は割らない
                     // インラインの中のブロック（CSS 2.1 §9.2.1.1）と float: 前の区間の行を匿名の塊にして、この流れの子として並べる
                     List<BoxNode> blocks = new ArrayList<>();
-                    InlineSegment.collect(child, blocks);
+                    InlineItems.collect(child, blocks);
                     for (BoxNode blk : blocks) {
                         layoutRun(st, run, seg++, base, pct.percentHeightBase, b, exc, s);
                         exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
@@ -293,7 +293,7 @@ final class BlockFlow implements FormattingEngine {
         run.clear();
     }
 
-    /** インラインの連なり {@code run} の区間 {@code seg}（{@link InlineSegment}）を匿名の塊にして置く。 */
+    /** インラインの連なり {@code run} の区間 {@code seg}（{@link InlineItems}）を匿名の塊にして置く。 */
     private static void layoutRun(Style st, List<BoxNode> run, int seg, ConstraintSpace base, float pctH, ChunkBuilder b,
                                   Floats.Space exc, LayoutSession s) {
         if (run.isEmpty()) return;

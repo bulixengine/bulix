@@ -14,6 +14,8 @@ final class InlineSpans {
     /** 開いているインライン要素の箱（1 回の整形の間だけの作業域。旧 {@code BlockLayoutEngine.OpenBox}）。 */
     static final class Open {
         final BoxNode box;
+        /** 開始の項目の添字（{@link InlineItems}。段落の段を引く）。 */
+        final int item;
         /** 外側で開いている箱（無ければ null。行の並べ替えが中身の項目の持ち主を辿る。{@link BidiLine}）。 */
         final Open parent;
         final int depth;
@@ -22,9 +24,17 @@ final class InlineSpans {
         final float raise, ascent, descent, lineHeight;
         float start, marginStart;
         boolean startEdge = true, hasContent, reopen;
+        /**
+         * 揃えの部分木の根（自分か祖先の top / bottom の箱。ベースラインに揃える箱は null）と、根としてのこの行の部分木（{@link AlignedSubtrees}
+         * の添字。まだ無ければ -1。行ごとに作り直す。M8-6 ②）。
+         */
+        Open alignRoot;
+        int lineTree = -1;
 
-        Open(BoxNode box, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent, float lineHeight) {
+        Open(BoxNode box, int item, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent,
+             float lineHeight) {
             this.box = box;
+            this.item = item;
             this.parent = parent;
             this.depth = depth;
             this.g = g;
@@ -38,10 +48,15 @@ final class InlineSpans {
 
     /** 今の行に出した箱の分（左右の端は行の左端基準）。 */
     record SpanAt(Open ob, float left, float right, boolean startEdge, boolean endEdge) {
-        /** 縦の位置を決めた {@link LineFragment.Span}（行の高さ {@code lineH}・行のベースライン {@code lineBase}）。 */
-        LineFragment.Span span(float l, float r, float lineH, float lineBase) {
+        /**
+         * 縦の位置を決めた {@link LineFragment.Span}（行の高さ {@code lineH}・行のベースライン {@code lineBase}）。top / bottom の箱は揃えの部分木
+         * {@code trees} ごと寄せる（部分木に項目が無ければ自分の行の高さの箱で）。
+         */
+        LineFragment.Span span(float l, float r, float lineH, float lineBase, AlignedSubtrees trees) {
             float above = Baselines.leadingAbove(ob.lineHeight, ob.ascent, ob.descent) + ob.ascent; // 自分の行の高さの上端からベースライン
-            float baseY = Baselines.baselineY(ob.align, ob.raise, above, ob.lineHeight, lineH, lineBase);
+            int t = ob.alignRoot == null ? -1 : ob.alignRoot.lineTree;
+            float baseY = t < 0 ? Baselines.baselineY(ob.align, ob.raise, above, ob.lineHeight, lineH, lineBase)
+                    : Baselines.baselineY(ob.align, ob.raise, trees.above(t), trees.height(t), lineH, lineBase);
             BoxGeometry g = ob.g;
             float top = LayoutUnit.snap(baseY - ob.ascent - g.pT - g.bT);
             float h = LayoutUnit.snap(g.bT + g.pT + ob.ascent + ob.descent + g.pB + g.bB);
@@ -54,25 +69,28 @@ final class InlineSpans {
      * 行の原子の位置（{@code aPos} は {x, ascent, marginTop, 揃え, 外側の高さ}。x は両端揃えの後の {@code atomX}）。箱の位置は
      * LayoutUnit の格子。
      */
-    static PlacedFragment[] atoms(List<LayoutFragment> aFrag, List<float[]> aPos, float[] atomX, float lineH, float asc) {
+    static PlacedFragment[] atoms(List<LayoutFragment> aFrag, List<float[]> aPos, float[] atomX, float lineH, float asc, AlignedSubtrees trees) {
         if (aFrag.isEmpty()) return LineFragment.NO_ATOMS;
         PlacedFragment[] atoms = new PlacedFragment[aFrag.size()];
         for (int i = 0; i < atoms.length; i++) {
             float[] p = aPos.get(i);
-            float ay = Baselines.baselineY((byte) p[3], 0, p[1], p[4], lineH, asc) - p[1] + p[2]; // 持ち上げは p[1] に足してある
+            int t = (int) p[5];
+            // ベースラインに揃える原子の持ち上げは p[1] に足してある。top / bottom は揃えの部分木（p[5]）ごと寄せ、根からの持ち上げは p[6]
+            float ay = (t < 0 ? Baselines.baselineY((byte) p[3], 0, p[1], p[4], lineH, asc)
+                    : Baselines.baselineY((byte) p[3], p[6], trees.above(t), trees.height(t), lineH, asc)) - p[1] + p[2];
             atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i]), LayoutUnit.snap(ay));
         }
         return atoms;
     }
 
     /** 行に出した箱の分を、縦の位置を決めて外側の箱が先（描く順）に並べる（左右の端は {@code atomX} の {@code na} 番目から）。 */
-    static LineFragment.Span[] spans(List<SpanAt> spanAt, float[] atomX, int na, float lineH, float asc) {
+    static LineFragment.Span[] spans(List<SpanAt> spanAt, float[] atomX, int na, float lineH, float asc, AlignedSubtrees trees) {
         int ns = spanAt.size();
         if (ns == 0) return LineFragment.NO_SPANS;
         LineFragment.Span[] spans = new LineFragment.Span[ns];
         int[] depth = new int[ns];
         for (int i = 0; i < ns; i++) {
-            spans[i] = spanAt.get(i).span(atomX[na + 2 * i], atomX[na + 2 * i + 1], lineH, asc);
+            spans[i] = spanAt.get(i).span(atomX[na + 2 * i], atomX[na + 2 * i + 1], lineH, asc, trees);
             depth[i] = spanAt.get(i).ob().depth;
         }
         sortByDepth(spans, depth);

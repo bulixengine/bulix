@@ -34,6 +34,13 @@ public interface FontFace {
     /** ベースラインから上の高さ（px）。 */
     float ascent(FontStyle style);
 
+    /**
+     * 最初の書体（代替の前）が字 {@code cp} を持つか（{@code hyphenate-character: auto} が U+2010 と U+002D を選ぶ。M8-6 ②）。既定は持つ。
+     */
+    default boolean primaryHasGlyph(int cp, FontStyle style) {
+        return true;
+    }
+
     /** ベースラインから下の高さ（px）。 */
     float descent(FontStyle style);
 
@@ -84,6 +91,7 @@ public interface FontFace {
             int width = 0;
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
+                if (ZeroWidth.is(c)) continue; // &shy;・ZWSP・書式文字は幅 0（描画と同じ判定。M8-6 ②）
                 if (c == 'l' || c == 'i' || c == '!' || c == '.' || c == ':' || c == '|') width += 3;
                 else if (c == ' ') width += 4;
                 else if (c <= 0x00FF) width += 7;

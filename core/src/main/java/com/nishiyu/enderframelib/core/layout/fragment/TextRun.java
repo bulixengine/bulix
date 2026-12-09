@@ -27,6 +27,10 @@ import com.nishiyu.enderframelib.core.text.model.WordBreak;
  * 2 つ目以降の単位の前は、その節の {@code white-space} が折り返しを許せば機会。</p>
  */
 final class TextRun {
+    /** {@code &shy;}（U+00AD。ハイフンの位置を示す、幅の無い字）。 */
+    static final char SOFT_HYPHEN = (char) 0xAD;
+    /** ハイフン（U+2010）。 */
+    private static final String HYPHEN = String.valueOf((char) 0x2010);
     /** 割った単位の受け手。 */
     interface Sink {
         /** 折り返せる区間を、まず 1 語として行に収まるか試すか（行を組む側。測る側は語ごとに測るので試さない）。 */
@@ -66,13 +70,12 @@ final class TextRun {
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
                   float ascent, float descent, float glyphBase, float glyphDescent, float wordSpacing, String measured,
-                  TextOrientation upright, InlineBidi bidi) {
-        static Metrics of(BoxNode box, InlineBidi bidi, LayoutSession s) {
-            return of(box, box.style, bidi, s);
-        }
-
-        /** 節 {@code box} を、スタイル {@code st}（{@code ::first-line} を掛けたものなど）で測る書式。 */
-        static Metrics of(BoxNode box, Style st, InlineBidi bidi, LayoutSession s) {
+                  TextOrientation upright, InlineBidi bidi, int para) {
+        /**
+         * 節 {@code box} を、スタイル {@code st}（{@code ::first-line} を掛けたものなど）で測る書式。{@code para} は節の段落での位置
+         * （{@link InlineBidi#offset}。段が無ければ -1）。
+         */
+        static Metrics of(BoxNode box, Style st, InlineBidi bidi, int para, LayoutSession s) {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = InlineFlow.lineHeight(st, face);
@@ -85,7 +88,36 @@ final class TextRun {
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
             return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, lh - ra,
                     Baselines.runBaseline(face, fs, lh), face.descent(fs), wsp,
-                    measured, up, bidi);
+                    measured, up, bidi, para);
+        }
+
+        /** 字 {@code [start, end)} の後ろでハイフンを描いて割れるか（{@code hyphens} が許し、{@code &shy;} で終わる。M8-6 ②）。 */
+        boolean hyphenAfter(int start, int end) {
+            return end > start && box.text.charAt(end - 1) == SOFT_HYPHEN && style.facts.hyphenates;
+        }
+
+        /** ハイフンで割った行の末に描く文字列（{@code hyphenate-character}。{@code auto} は書体に U+2010 があればそれ、無ければ U+002D）。 */
+        String hyphen() {
+            String h = style.facts.hyphenateCharacter;
+            if (h != null) return h;
+            return face.primaryHasGlyph(0x2010, fs) ? HYPHEN : "-";
+        }
+
+        /** {@link #hyphen()} の幅。 */
+        float hyphenWidth() {
+            String h = hyphen();
+            return h.isEmpty() ? 0 : upright != null ? mixed(h, 0, h.length()) : face.advance(h, fs);
+        }
+
+        /**
+         * {@code from} より後ろで最初の折り返しの機会（無ければ {@code to}）。{@code hyphens: none} なら {@code &shy;} の後ろは機会にしない
+         * （CSS Text 3 §5.4。M8-6 ②）。
+         */
+        int nextBreak(int from, int to) {
+            String t = box.text;
+            int b = InlineFlow.nextBreak(t, from, to, wb);
+            while (b < to && !style.facts.hyphenates && t.charAt(b - 1) == SOFT_HYPHEN) b = InlineFlow.nextBreak(t, b, to, wb);
+            return b;
         }
 
         private static float wordSpacing(Style st, LayoutSession s) {
@@ -103,8 +135,8 @@ final class TextRun {
             if (bidi == null) return advance(start, end, false);
             float w = 0;
             for (int a = start; a < end; ) { // 段の続く範囲ごと（行を組む側が片を割る所と同じ。範囲の境目には詰めを掛けない）
-                int b = bidi.runEnd(box, a, end);
-                w += advance(a, b, (bidi.runLevel(box, a, b) & 1) != 0);
+                int b = bidi.runEnd(box.text, para, a, end);
+                w += advance(a, b, (bidi.runLevel(box.text, para, a, b) & 1) != 0);
                 a = b;
             }
             return w;
@@ -191,7 +223,7 @@ final class TextRun {
                     k.word(from, to, whole, otherSpaces(m0, from, to, whole), true); // 1 行に収まる: 語ごとに測らない
                 } else {
                     for (int w = from; w < to; ) {
-                        int brk = InlineFlow.nextBreak(t, w, to, r.wb);
+                        int brk = r.nextBreak(w, to);
                         int core = brk;
                         while (core > w && t.charAt(core - 1) == ' ') core--;
                         if (core > w) {
@@ -233,7 +265,7 @@ final class TextRun {
             } else if (bs && c == ' ') {
                 j = i + 1;
             } else {
-                j = Math.min(InlineFlow.nextBreak(t, i, b, r.wb), nextTab(t, i, b));
+                j = Math.min(r.nextBreak(i, b), nextTab(t, i, b));
                 if (bs) {
                     int sp = t.indexOf(' ', i);
                     if (sp > i && sp < j) j = sp;

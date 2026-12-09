@@ -34,7 +34,7 @@ final class SpikeView {
         this.vh = vh;
         this.doc = DocumentLoader.parseDocument(html, null, vw, vh);
         ((HtmlDocument) doc.root).setInteractionState(state);
-        this.styles = new StyleSource(doc.sheet, state, null, vw, vh);
+        this.styles = new StyleSource(doc.sheet, state, null, vw, vh, FontResolver.FALLBACK);
         this.pipeline = new FragmentPipeline(styles, new LayoutSession(FontResolver.FALLBACK));
         this.compiler = pipeline.compiler();
         this.layout = pipeline.layout();
@@ -70,7 +70,7 @@ final class SpikeView {
 
     /** 同じ DOM をゼロから（前回の木もキャッシュも無しで）作った結果（FrameOracle 相当の独立の面）。 */
     LayoutFragment scratch() {
-        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh), new LayoutSession(FontResolver.FALLBACK))
+        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
                 .frame(doc.root, null, vw, vh);
     }
 

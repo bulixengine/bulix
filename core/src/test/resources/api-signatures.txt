@@ -1776,6 +1776,13 @@ public static final enum api.ui.style.Keyword$GridAutoFlow implements api.ui.sty
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.COLUMN_DENSE
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.DENSE
     public static final api.ui.style.Keyword$GridAutoFlow api.ui.style.Keyword$GridAutoFlow.ROW
+public static final enum api.ui.style.Keyword$Hyphens implements api.ui.style.CssValue
+    public java.lang.String api.ui.style.Keyword$Hyphens.css()
+    public static api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.valueOf(java.lang.String)
+    public static api.ui.style.Keyword$Hyphens[] api.ui.style.Keyword$Hyphens.values()
+    public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.AUTO
+    public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.MANUAL
+    public static final api.ui.style.Keyword$Hyphens api.ui.style.Keyword$Hyphens.NONE
 public static final enum api.ui.style.Keyword$Isolation implements api.ui.style.CssValue
     public java.lang.String api.ui.style.Keyword$Isolation.css()
     public static api.ui.style.Keyword$Isolation api.ui.style.Keyword$Isolation.valueOf(java.lang.String)
@@ -2119,6 +2126,8 @@ public abstract class api.ui.style.TextProperties extends api.ui.style.FlexGridP
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontVariant(api.ui.style.Keyword$FontVariant)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontWeight(api.ui.style.Keyword$FontWeight)
     public static api.ui.style.Declaration api.ui.style.TextProperties.fontWeight(int)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.hyphenateCharacter(api.ui.style.Raw)
+    public static api.ui.style.Declaration api.ui.style.TextProperties.hyphens(api.ui.style.Keyword$Hyphens)
     public static api.ui.style.Declaration api.ui.style.TextProperties.letterSpacing(api.ui.State<? extends api.ui.style.Value<api.ui.style.Length>>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.letterSpacing(api.ui.style.Value<api.ui.style.Length>)
     public static api.ui.style.Declaration api.ui.style.TextProperties.lineHeight(api.ui.style.Value<api.ui.style.Length>)

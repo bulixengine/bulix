@@ -28,6 +28,7 @@ public final class StyleSource {
     private final ContainerScope scope;
     private final Map<String, String> env;
     private final int viewportW, viewportH;
+    private final com.nishiyu.enderframelib.core.text.model.FontResolver glyphFonts;
     /** 構築した時に掛かっていた規則（{@code @media} の有効・無効。規則の並びの位置の集合で、値で比べる）。 */
     private final java.util.BitSet activeRules;
     private float rootFontSize = ComputedStyle.DEFAULT_FONT_SIZE;
@@ -71,7 +72,13 @@ public final class StyleSource {
         sharing = null;
     }
 
-    public StyleSource(StyleSheet sheet, StateLookup lookup, Map<String, String> env, int viewportW, int viewportH) {
+    /**
+     * {@code glyphFonts} はビューが字を測る書体の解決（{@code ch}・{@code ex} の基準。M8-6 ②。null ならホストが入れた解決か 0.5em）。
+     * 比べる側（ゼロから作る・増分）が同じ書体で解くよう、書体を渡さない口は置かない。
+     */
+    public StyleSource(StyleSheet sheet, StateLookup lookup, Map<String, String> env, int viewportW, int viewportH,
+                       com.nishiyu.enderframelib.core.text.model.FontResolver glyphFonts) {
+        this.glyphFonts = glyphFonts;
         this.sheet = sheet;
         this.lookup = lookup != null ? lookup : SelectorMatcher.STATIC_ATTRIBUTES;
         this.scope = new ContainerScope(this.lookup);
@@ -126,7 +133,7 @@ public final class StyleSource {
         if (shared == null) {
             com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
             cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
-                    rootFont, rootLh, viewportW, viewportH, container);
+                    rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
         // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
@@ -144,7 +151,7 @@ public final class StyleSource {
                 com.nishiyu.enderframelib.core.css.StyleTable animated = StyleResolver.cascadeElement(matched, node, p, sheet);
                 values.forEach(animated::put);
                 cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
-                        rootFont, rootLh, viewportW, viewportH, container);
+                        rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
                 shared = null;
                 key = null;
             }
@@ -168,7 +175,7 @@ public final class StyleSource {
         if (withStarting.equals(matched)) return null;
         com.nishiyu.enderframelib.core.css.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
         ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, parent, parent.inherited.fontSize,
-                rootFont, rootLh, viewportW, viewportH, container);
+                rootFont, rootLh, viewportW, viewportH, container, glyphFonts);
         return cs.facts().displayNone ? null : Style.of(cs, parent);
     }
 

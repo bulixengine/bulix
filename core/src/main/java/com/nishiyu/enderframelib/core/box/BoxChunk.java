@@ -17,7 +17,7 @@ public final class BoxChunk extends BoxChildren {
     /**
      * 流れの中のブロック水準の子（float・流れの外の箱でないもの）があるか・インライン要素として辿る子の内容の中にそれか float があるか
      * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1。float は M8-5 ③から: 持ち主のブロックの流れが float として置く）。辿る規則は
-     * 行を組む側（{@code InlineSegment#descends}）と同じで、ブロック水準の箱（float を含む）の中へは降りない。
+     * 行を組む側（{@code InlineItems#descends}）と同じで、ブロック水準の箱（float を含む）の中へは降りない。
      */
     private final boolean inFlowBlock, blockInInline;
     /** 全ての子が自分自身をレイアウトの入力とするか（{@link BoxNode#layout}。M2c）。 */

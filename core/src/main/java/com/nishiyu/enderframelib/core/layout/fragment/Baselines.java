@@ -74,13 +74,13 @@ final class Baselines {
 
     /**
      * 行の上端から、行に置く項目のベースラインまで（CSS 2.2 §10.8・CSS Inline 3 §4.4）。{@code align} は {@link VerticalAlign} の揃え、
-     * {@code raise} はベースラインに揃える項目の持ち上げ量（上が正）、{@code above} は項目の上端から自分のベースラインまで、{@code height}
-     * は項目の高さ（top / bottom で行の上端・下端へ寄せる）、{@code lineH}・{@code lineBase} は行の高さと行のベースライン。文字の片・
-     * インライン要素の箱・原子が同じ式で置かれる。
+     * {@code raise} は項目の持ち上げ量（上が正。top / bottom なら揃えの部分木の根のベースラインから）、{@code above}・{@code height} は
+     * top / bottom で行の上端・下端へ寄せるまとまり（揃えの部分木〔CSS 2.2 §10.8.1。M8-6 ②〕か項目自身）の上端から根のベースラインまでと高さ、
+     * {@code lineH}・{@code lineBase} は行の高さと行のベースライン。文字の片・インライン要素の箱・原子が同じ式で置かれる。
      */
     static float baselineY(byte align, float raise, float above, float height, float lineH, float lineBase) {
-        return align == VerticalAlign.TOP ? above
-                : align == VerticalAlign.BOTTOM ? lineH - height + above
+        return align == VerticalAlign.TOP ? above - raise
+                : align == VerticalAlign.BOTTOM ? lineH - height + above - raise
                 : lineBase - raise;
     }
 

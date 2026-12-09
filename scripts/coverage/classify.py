@@ -265,6 +265,7 @@ _p('font-family font-size font-weight font-style font-variant font-kerning', '�
 _p('line-height', '字', '寸', 'T1 L2', '行の箱の高さになる')
 _p('letter-spacing word-spacing text-transform tab-size', '字', '', 'T1')
 _p('white-space word-break overflow-wrap text-wrap text-wrap-style', '字', '', 'T2')
+_p('hyphens hyphenate-character', '字', '', 'T2', '`&shy;` の後ろで割り、行の末にハイフンを描く（M8-6 ②。`auto` は辞書を持たず `manual` と同じ）')
 _p('text-indent text-align text-align-last text-justify', '字', '', 'L2')
 _p('text-overflow', '字', '描', 'L2 D6', '行の末尾の省略記号')
 _p('color', '描', '', 'D1 D6', '`currentcolor` で他の描画の値にも効く')
@@ -329,7 +330,7 @@ _p('border-start-start-radius border-start-end-radius border-end-start-radius bo
 
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
 UNREAD = {'font-variant', 'border-image-outset', 'border-image-repeat', 'mask-composite',
-          'background-attachment', 'unicode-bidi'}
+          'background-attachment'}
 # 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
 G3 = set()
 # 余り: 効く先が名前で特別扱いする部品の描画だけ

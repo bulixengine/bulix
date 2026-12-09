@@ -295,6 +295,10 @@ final class PropertySpecs {
         keyword("white-space", "PropertyKeywords.WhiteSpace", "NORMAL").inherited().syntax("normal | pre | pre-wrap | pre-line | [ collapse | preserve | preserve-breaks | break-spaces ] || [ wrap | nowrap ]");
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited();
+        // ハイフンで語を割るか（CSS Text 3 §5.4。M8-6 ②）。auto は辞書を持たないので manual と同じく &shy; の位置だけで割る
+        keyword("hyphens", "PropertyKeywords.Hyphens", "MANUAL").inherited().syntax("none | manual | auto");
+        // ハイフンで割った行の末に描く文字列（CSS Text 4 §5.5）。auto は書体に U+2010 があればそれ、無ければ U+002D
+        layout("hyphenate-character", "auto", OTHER).inherited().syntax("auto | <string>");
         keyword("direction", "PropertyKeywords.Direction", "LTR").inherited().syntax("ltr | rtl");
         // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。M7-3b）。並べ替えは行レベルの Bidi（M8-6 ①。InlineBidi）
         keyword("unicode-bidi", "PropertyKeywords.UnicodeBidi", "NORMAL").group(Group.RARE)

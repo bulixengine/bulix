@@ -179,7 +179,7 @@ class ReinheritOracleTest {
     }
 
     private static BoxNode scratchBoxes(SpikeView v) {
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh), new LayoutSession(FontResolver.FALLBACK));
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
         p.frame(v.doc.root, null, v.vw, v.vh);
         return p.boxRoot();
     }

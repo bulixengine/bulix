@@ -13,11 +13,31 @@ import java.util.Arrays;
  * @param atoms    行に置いたインライン水準の原子（{@code inline-block} など。{@code x} は行の左端、{@code y} は行の上端基準の
  *                 border-box の左上。無ければ空）
  * @param spans    行に載ったインライン要素の箱の、この行の分（背景・枠線を描く断片。入れ子は外側が先。無ければ空）
- * @param rtl      片ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} と同じ添字）。右から左の片が無い行は null で、双方向の
- *                 無い文書は片ごとの欄を持たない（M8-6 ①。行の中の片の並べ替えはレイアウトが済ませてある。{@link BidiLine}）
+ * @param marks    右から左の片とハイフンの印（{@link Marks}）。どちらも無い行は null で、片も行も欄を増やさない（M8-6 ①②）
  */
 public record LineFragment(float x, float y, float width, float height, float baseline, Piece[] pieces, PlacedFragment[] atoms,
-                           Span[] spans, boolean[] rtl) {
+                           Span[] spans, Marks marks) {
+
+    /**
+     * 行の印。{@code rtl} は片ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} と同じ添字。右から左の片が無ければ null。行の
+     * 中の片の並べ替えはレイアウトが済ませてある。{@link BidiLine}。M8-6 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
+     * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。M8-6 ②）。
+     */
+    public record Marks(boolean[] rtl, String hyphen, int hyphenAt) {
+        static Marks of(boolean[] rtl, String hyphen, int hyphenAt) {
+            return rtl == null && hyphen == null ? null : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Marks m && Arrays.equals(m.rtl, rtl) && java.util.Objects.equals(m.hyphen, hyphen) && m.hyphenAt == hyphenAt;
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(rtl) * 31 + hyphenAt;
+        }
+    }
 
     static final PlacedFragment[] NO_ATOMS = new PlacedFragment[0];
     static final Span[] NO_SPANS = new Span[0];
@@ -47,7 +67,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
      * 縦はレイアウトが {@code vertical-align} まで決めた位置の記録（M8-6 ④。描画とはみ出しの計算は読むだけで、ベースラインの式を写さない）:
      * {@code top} は行の上端から文字の並び（高さ {@code height} = 自分の {@code line-height}）の上端まで、{@code base} は並びの上端から字を
      * 描くベースラインまで、{@code descent} は字を描くベースラインから書体の内容領域の下端まで（{@link Baselines}。最初の行の書式も込み）。
-     * 右から左の段に置いたかは行の印 {@link LineFragment#rtl(int)}。
+     * 右から左の段に置いたか・行の末のハイフンは行の印（{@link LineFragment#rtl(int)}・{@link LineFragment#hyphen(int)}）。
      */
     public record Piece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
         /** 横の位置と幅だけを変えた片（両端揃え・語への分割）。 */
@@ -75,24 +95,34 @@ public record LineFragment(float x, float y, float width, float height, float ba
 
     /** 片 {@code i} を右から左の段（奇数の段）に置いたか（描画は文字を逆順・対の括弧を反転して描く）。 */
     public boolean rtl(int i) {
-        return rtl != null && rtl[i];
+        return marks != null && marks.rtl != null && marks.rtl[i];
     }
 
-    /** 片 {@code i} の描く順の文字列（右から左の片は逆順・対の括弧を反転。書式文字を除く）。{@code logical} は片の論理の順の文字列。 */
+    /** 片 {@code i} の末に描くハイフン（無ければ null）。 */
+    public String hyphen(int i) {
+        return marks != null && marks.hyphenAt == i ? marks.hyphen : null;
+    }
+
+    /**
+     * 片 {@code i} の描く順の文字列（右から左の片は逆順・対の括弧を反転。書式文字を除く。ハイフンは論理の順の末で、右から左の片は左の端）。
+     * {@code logical} は片の論理の順の文字列。
+     */
     public String visual(int i, String logical) {
-        return BidiText.visualRun(logical, rtl(i));
+        String h = hyphen(i);
+        String v = BidiText.visualRun(logical, rtl(i));
+        return h == null ? v : rtl(i) ? BidiText.visualRun(h, true) + v : v + h;
     }
 
     /** 位置だけを変えた行（段組の列へ移す）。 */
     LineFragment at(float x, float y) {
-        return new LineFragment(x, y, width, height, baseline, pieces, atoms, spans, rtl);
+        return new LineFragment(x, y, width, height, baseline, pieces, atoms, spans, marks);
     }
 
     /** 位置・寸法・断片が同じか（全再計算との一致の比較用。原子は位置と大きさだけ比べ、中身は呼び出し側が辿る）。 */
     public boolean sameAs(LineFragment o) {
         if (Float.compare(x, o.x) != 0 || Float.compare(y, o.y) != 0 || Float.compare(width, o.width) != 0
                 || Float.compare(height, o.height) != 0 || Float.compare(baseline, o.baseline) != 0
-                || !Arrays.equals(pieces, o.pieces) || !Arrays.equals(spans, o.spans) || !Arrays.equals(rtl, o.rtl)
+                || !Arrays.equals(pieces, o.pieces) || !Arrays.equals(spans, o.spans) || !java.util.Objects.equals(marks, o.marks)
                 || atoms.length != o.atoms.length) return false;
         for (int i = 0; i < atoms.length; i++) {
             PlacedFragment a = atoms[i], b = o.atoms[i];
