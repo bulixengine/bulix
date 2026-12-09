@@ -1,6 +1,6 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
-1	(計)	9071	21018	crashtest 290/589	layout 353/902	parsing 292/628	reftest 8426/14224	reftest-script 1139/2553	script 0/2122
-2	(計)	600	2747	crashtest 158/319	layout 10/71	parsing 64/160	reftest 526/1256	reftest-script 106/366	script 0/575
+1	(計)	9072	21018	crashtest 290/589	layout 353/902	parsing 292/628	reftest 8427/14224	reftest-script 1139/2553	script 0/2122
+2	(計)	631	2747	crashtest 158/319	layout 10/71	parsing 64/160	reftest 557/1256	reftest-script 106/366	script 0/575
 1	CSS2	3796	6133	crashtest 15/34	layout 6/16	reftest 3790/5731	reftest-script 68/302	script 0/50
 1	compositing	34	67	crashtest 3/6	parsing 6/8	reftest 28/43	reftest-script 0/7	script 0/3
 1	css-align	56	198	layout 4/57	parsing 27/29	reftest 25/48	reftest-script 0/1	script 0/63
@@ -21,7 +21,7 @@
 1	css-overflow	107	447	crashtest 27/51	layout 5/21	parsing 2/20	reftest 100/205	reftest-script 31/79	script 0/71
 1	css-position	52	329	crashtest 1/43	layout 0/3	parsing 19/22	reftest 33/97	reftest-script 20/104	script 0/60
 1	css-pseudo	41	230	crashtest 8/26	parsing 1/1	reftest 40/83	reftest-script 38/102	script 0/18
-1	css-sizing	264	634	crashtest 7/9	layout 20/50	parsing 9/18	reftest 235/442	reftest-script 1/38	script 0/77
+1	css-sizing	265	634	crashtest 7/9	layout 20/50	parsing 9/18	reftest 236/442	reftest-script 1/38	script 0/77
 1	css-tables	106	297	crashtest 22/42	layout 14/28	parsing 14/14	reftest 78/117	reftest-script 2/27	script 0/69
 1	css-text	570	1476	crashtest 30/46	layout 0/4	parsing 31/65	reftest 539/1055	reftest-script 23/75	script 0/231
 1	css-transforms	335	915	crashtest 20/28	parsing 8/28	reftest 327/705	reftest-script 11/81	script 0/73
@@ -34,7 +34,7 @@
 2	css-anchor-position	26	441	crashtest 20/42	layout 1/54	parsing 2/8	reftest 23/94	reftest-script 13/96	script 0/147
 2	css-contain	151	571	crashtest 15/68	layout 0/2	parsing 1/5	reftest 150/299	reftest-script 48/121	script 0/76
 2	css-logical	44	89	layout 0/4	parsing 39/54	reftest 5/5	reftest-script 0/1	script 0/25
-2	css-multicol	225	608	crashtest 94/164	layout 9/9	parsing 19/22	reftest 197/324	reftest-script 2/55	script 0/34
+2	css-multicol	256	608	crashtest 94/164	layout 9/9	parsing 19/22	reftest 228/324	reftest-script 2/55	script 0/34
 2	css-nesting	10	46	crashtest 4/6	reftest 10/12	reftest-script 0/5	script 0/23
 2	css-ruby	13	86	crashtest 12/19	layout 0/2	parsing 0/5	reftest 13/31	reftest-script 9/23	script 0/6
 2	css-scroll-snap	1	156	crashtest 2/3	parsing 0/26	reftest 1/11	reftest-script 0/12	script 0/104

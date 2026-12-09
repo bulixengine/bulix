@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -81,9 +80,8 @@ class MulticolSpannerTest {
         for (String wrapper : new String[]{"overflow:hidden", "display:flow-root", "transform:scale(1)", "contain:paint", "filter:contrast(100%)"}) {
             TestBoxes.Box root = TestBoxes.layout(CSS + "<div id=m style='columns:2;column-gap:0;width:200px'>" + block("a")
                     + "<div style='" + wrapper + "'><div id=s style='column-span:all;height:30px'></div></div></div>", 400, 300);
-            TestBoxes.Box s = TestBoxes.find(root, "s");
-            assertEquals(100, s.w(), 0.01f, wrapper + ": 列の幅のまま");
-            assertFalse(s.columnSlice(), wrapper);
+            // スパナーにならない（列の幅のまま）。中身の無い箱なので、列の下端で切れて次の列へ続いてよい（flow-root は分けられる箱）
+            for (TestBoxes.Box s : TestBoxes.findAll(root, "s")) assertEquals(100, s.w(), 0.01f, wrapper + ": 列の幅のまま");
         }
     }
 

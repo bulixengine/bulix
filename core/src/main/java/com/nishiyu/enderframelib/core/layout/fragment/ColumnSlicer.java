@@ -14,6 +14,8 @@ import java.util.List;
  *
  * <p>スパナー（{@code column-span: all}）を子孫に持つ箱は、スパナーの前の列の並びでは次へ続き、後ろの列の並びでは前から続く断片になる。スパナー
  * そのものは切り出さない（段組の容器が全幅で組み直して置く）。</p>
+ *
+ * <p>入れ子の段組の原子を行に分けた列（{@link ColumnNest}。M8-7 ①）は、その行の断片を置く。最初の行は箱の位置に、続きの行は列の上端に置く。</p>
  */
 final class ColumnSlicer {
     private ColumnSlicer() { }
@@ -24,20 +26,29 @@ final class ColumnSlicer {
      */
     static final class Cut {
         final ColumnAtoms atoms;
+        final ColumnPacking packing;
+        final int column;
         final int lo, hi;
         final float cut, end;
+        /** 最初の原子が前の列から続く・最後の原子が次の列へ続く（{@link ColumnPacking#resumedAt}・{@link ColumnPacking#continuesAt}）。 */
+        final boolean resumedFirst, continuesLast;
         int next;
         /** 直前に {@link #part} が返した断片の上端と、訪ねた部分木の中身の下端（組んだ中身の座標）。 */
         float top, reach;
         /** 直前に訪ねた部分木の中の最初と最後のスパナーの、列の並びを分けた原子の番号（無ければ -1）。 */
         int firstSpan, lastSpan;
 
-        Cut(ColumnAtoms atoms, int lo, int hi, float cut, float end) {
+        /** 詰めた結果 {@code p} の列 {@code column}。 */
+        Cut(ColumnAtoms atoms, ColumnPacking p, int column) {
             this.atoms = atoms;
-            this.lo = lo;
-            this.hi = hi;
-            this.cut = cut;
-            this.end = end;
+            this.packing = p;
+            this.column = column;
+            this.lo = p.first(column);
+            this.hi = p.last(column);
+            this.cut = p.cut(column);
+            this.end = p.end(column);
+            this.resumedFirst = p.resumedAt(column);
+            this.continuesLast = p.continuesAt(column);
         }
 
         boolean holds(int i) {
@@ -109,8 +120,10 @@ final class ColumnSlicer {
         if (lines == null && kids == null && !topHeld && !restHeld && !bottomHeld) return null;
         // 箱の先頭の原子を（途中で切らずに）持ち、その前にスパナーが無ければ、この列で始まる。最後の原子まで（途中で切らずに）持ち、後ろの列の並びへ
         // 続くスパナーが無ければ、この列で終わる
-        boolean starts = first >= k.lo && firstSpan != first && k.cut <= k.atoms.top[first] + ColumnPacking.EPS;
-        boolean ends = k.next <= k.hi && lastSpan < k.hi && !(restHeld && contentBottom > k.end + ColumnPacking.EPS);
+        boolean starts = first >= k.lo && firstSpan != first
+                && (first == k.lo ? !k.resumedFirst : k.cut <= k.atoms.top[first] + ColumnPacking.EPS);
+        boolean ends = k.next <= k.hi && lastSpan < k.hi && !(k.next == k.hi && k.continuesLast)
+                && !(restHeld && contentBottom > k.end + ColumnPacking.EPS);
         if (starts && ends && firstSpan < 0) {
             k.top = y;
             return f;
@@ -136,9 +149,16 @@ final class ColumnSlicer {
                 f.insetLeft, inset, false, flow, ls, null, null, Float.NaN, Floats.Space.EMPTY, null);
     }
 
-    /** 分けない箱（1 つの原子）。中身の無い箱は高さで切った、この列の分。 */
+    /** 分けない箱（1 つの原子）。中身の無い箱は高さで切った、この列の分。入れ子の段組を行に分けた原子は、この列の行。 */
     private static LayoutFragment monolithic(LayoutFragment f, float y, Cut k) {
-        if (!k.holds(k.next++)) return null;
+        int atom = k.next++;
+        if (!k.holds(atom)) return null;
+        ColumnNest.Rows rows = k.packing.nestRows(k.column, atom);
+        if (rows != null) {
+            int row = k.packing.nestRow(k.column, atom);
+            k.top = row == 0 ? y : k.cut; // 最初の行は箱の位置、続きの行は列の上端
+            return rows.fragment(row);
+        }
         float t = Math.max(y, k.cut), b = Math.min(y + f.height, k.end);
         if (!k.atoms.cuttable[k.next - 1] || (t <= y && b >= y + f.height)) {
             k.top = y;
@@ -150,16 +170,41 @@ final class ColumnSlicer {
                 0, 0, 0, 0, f.insetLeft, 0, false, null, null, null, null, Float.NaN, Floats.Space.EMPTY, null);
     }
 
+    /**
+     * 同じ箱を列で切り出した断片の並び（前回のフレームの、列の順）を、子を引くための 1 つの前回の候補にまとめる（子の流れと行を順につなぐ）。
+     * 制約は最初の断片のもの（切り出しの印つき）なので、箱の全体の断片として照合されることはない。位置は使わない（子を文書の順に引くだけ）。
+     */
+    static LayoutFragment priorOfParts(List<LayoutFragment> parts) {
+        LayoutFragment first = parts.get(0);
+        List<FlowChunk> chunks = new ArrayList<>();
+        List<LineFragment> lines = new ArrayList<>();
+        List<PlacedFragment> oof = new ArrayList<>();
+        for (LayoutFragment p : parts) {
+            if (p.flow != null) chunks.addAll(Arrays.asList(p.flow.chunks));
+            if (p.lines != null) lines.addAll(Arrays.asList(p.lines));
+            if (p.oof != null) oof.addAll(Arrays.asList(p.oof));
+        }
+        ChunkedFlow flow = chunks.isEmpty() ? null
+                : new ChunkedFlow(chunks.toArray(new FlowChunk[0]), new float[chunks.size()], 0, false);
+        return new LayoutFragment(first.box, first.space, first.width, first.height, first.marginLeft, 0, 0, 0, 0, first.insetLeft,
+                first.insetTop, false, flow, lines.isEmpty() ? null : lines.toArray(new LineFragment[0]), null,
+                oof.isEmpty() ? null : oof.toArray(new PlacedFragment[0]), Float.NaN, Floats.Space.EMPTY, null);
+    }
+
     private static int spanAt(ColumnAtoms a, LayoutFragment f) {
         for (int i = 0; i < a.spans; i++) if (a.spanFrag[i] == f) return a.spanAt[i];
         return -1;
     }
 
-    /** 置いた断片の並び（1 つの塊の流れにする）。 */
+    /** 置いた断片の並び（1 つの塊の流れにする。断片化の器で区切ったなら、器ごとの塊。{@link #segment}）。 */
     static final class Placed {
         LayoutFragment[] f;
         float[] x, y;
         int n;
+        /** 器ごとの区切り: 2 つ目以降の器の最初の断片の番号と、その器の上端（内容ボックス基準）。 */
+        private int[] segFirst;
+        private float[] segTop;
+        private int segs;
 
         Placed(int cap) {
             f = new LayoutFragment[Math.max(1, cap)];
@@ -178,13 +223,44 @@ final class ColumnSlicer {
             y[n++] = LayoutUnit.snap(py);
         }
 
-        /** 内容ボックス基準の位置のまま 1 つの塊の流れにする（塊は使い回さない。先頭の余白の相殺の補正も無い）。 */
+        /** 次の器を上端 {@code top}（内容ボックス基準）から始める（後で足す断片は次の塊に入る。M8-7 ①）。 */
+        void segment(float top) {
+            if (segFirst == null) {
+                segFirst = new int[4];
+                segTop = new float[4];
+            } else if (segs == segFirst.length) {
+                segFirst = Arrays.copyOf(segFirst, segs * 2);
+                segTop = Arrays.copyOf(segTop, segs * 2);
+            }
+            segFirst[segs] = n;
+            segTop[segs++] = top;
+        }
+
+        /**
+         * 内容ボックス基準の位置のまま 1 つの塊の流れにする（塊は使い回さない。先頭の余白の相殺の補正も無い）。器で区切ったなら器ごとの塊にし、
+         * 塊の中の位置は器の上端から（塊の上端 {@code chunkY} が器の上端）。
+         */
         ChunkedFlow flow(ConstraintSpace space) {
+            if (segs == 0) return new ChunkedFlow(new FlowChunk[]{chunk(space, 0, n, 0)}, new float[]{0}, 0, false);
+            FlowChunk[] cs = new FlowChunk[segs + 1];
+            float[] cy = new float[segs + 1];
+            for (int k = 0; k <= segs; k++) {
+                int a = k == 0 ? 0 : segFirst[k - 1], b = k == segs ? n : segFirst[k];
+                cy[k] = k == 0 ? 0 : segTop[k - 1];
+                cs[k] = chunk(space, a, b, cy[k]);
+            }
+            return new ChunkedFlow(cs, cy, 0, false);
+        }
+
+        private FlowChunk chunk(ConstraintSpace space, int a, int b, float top) {
             float h = 0;
-            for (int i = 0; i < n; i++) h = Math.max(h, y[i] + f[i].height);
-            FlowChunk fc = new FlowChunk(null, space, Arrays.copyOf(f, n), Arrays.copyOf(x, n), Arrays.copyOf(y, n), LayoutUnit.snap(h),
+            float[] ys = new float[b - a];
+            for (int i = a; i < b; i++) {
+                ys[i - a] = y[i] - top;
+                h = Math.max(h, ys[i - a] + f[i].height);
+            }
+            return new FlowChunk(null, space, Arrays.copyOfRange(f, a, b), Arrays.copyOfRange(x, a, b), ys, LayoutUnit.snap(h),
                     0, 0, 0, 0, false, null, null, 0);
-            return new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
         }
     }
 }

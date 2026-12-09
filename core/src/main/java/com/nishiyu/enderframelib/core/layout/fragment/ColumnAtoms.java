@@ -19,6 +19,8 @@ import java.util.Arrays;
  *       区切らない（辺の原子と隣の原子の間）。</li>
  *   <li>同じ整形コンテキストの子孫の {@code column-span: all} の箱（スパナー）は原子にせず、その位置で列の並びを分ける印を残す
  *       （{@link #spanAt}）。スパナーの祖先はスパナーの前と後ろで別々の断片になる。</li>
+ *   <li>入れ子の段組の容器（{@link #nestable}）は 1 つの原子にし、その印（{@link ColumnNest}）を残す。詰める側は、列に丸ごと収まらなければ
+ *       外側の列の高さで組み直させて、行ごとに列をまたがせる（M8-7 ①）。</li>
  * </ul>
  */
 final class ColumnAtoms {
@@ -34,6 +36,8 @@ final class ColumnAtoms {
     boolean[] glued = new boolean[16];
     int n;
     private boolean pendingForce, pendingAvoid, pendingGlue;
+    /** 入れ子の段組の原子の印（無ければ null。入れ子の段組を持つ中身だけが作る）。 */
+    private ColumnNest[] nest;
 
     /** スパナーの数・スパナーの直前の原子の番号（列の並びの境）・スパナーの断片・その上端（組んだ中身の座標）。 */
     int spans;
@@ -71,8 +75,23 @@ final class ColumnAtoms {
      */
     private static boolean fragmentable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
-        if (FormattingEngine.of(b, s.writingMode()) != BlockFlow.INSTANCE || Multicol.is(b.style)) return false;
-        Style st = b.style;
+        return FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && !Multicol.is(b.style) && breaksInside(b.style);
+    }
+
+    /**
+     * 外側の列で行に分けてよい入れ子の段組の容器か（M8-7 ①）: 流れの中のブロック水準の段組の容器で、{@link #fragmentable} と同じく
+     * スクロールコンテナでも {@code break-inside: avoid} でも size containment でもなく、他の付加の入力（表のセル・サブグリッド）を持たない。
+     */
+    static boolean nestable(LayoutFragment f, LayoutSession s) {
+        BoxNode b = f.box;
+        if (b == null || f.height <= 0 || f.oof != null || f.space.extras != null || !b.kind.blockLevel() || Floats.is(b) || OutOfFlow.is(b)) {
+            return false;
+        }
+        return Multicol.is(b.style) && FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && breaksInside(b.style);
+    }
+
+    /** 中身を断片化の器で分けてよい箱のスタイルか（スクロールコンテナ・size containment・{@code break-inside: avoid} でない）。 */
+    private static boolean breaksInside(Style st) {
         if (!st.facts.overflowVisible()) return false;
         if ((st.facts.containment & ComputedStyle.CONTAIN_SIZE) != 0) return false; // size containment の箱は断片化の単位として割れない（CSS Containment 2）
         if (st.rare == null || st.rare.breakInside == null) return true;
@@ -122,6 +141,7 @@ final class ColumnAtoms {
         float reach;
         if (!splittable(f, s)) {
             add(y, y + f.height, breakable(f, s));
+            if (nestable(f, s)) nest(n - 1, new ColumnNest(f, s));
             reach = y + f.height;
         } else {
             reach = collectInside(f, y, s, st, spanning && passesSpanners(f));
@@ -201,6 +221,17 @@ final class ColumnAtoms {
         spanFrag[spans] = f;
         spanY[spans++] = y;
         pendingForce = pendingAvoid = pendingGlue = false;
+    }
+
+    private void nest(int atom, ColumnNest c) {
+        if (nest == null) nest = new ColumnNest[Math.max(16, top.length)];
+        if (atom >= nest.length) nest = Arrays.copyOf(nest, Math.max(atom + 1, nest.length * 2));
+        nest[atom] = c;
+    }
+
+    /** 原子 {@code i} が入れ子の段組なら、その印（無ければ null）。 */
+    ColumnNest nestAt(int i) {
+        return nest != null && i < nest.length ? nest[i] : null;
     }
 
     /** {@code from} 番目以降のスパナーに、原子 {@code atom} の直前で列の並びを分けるものがあるか。 */

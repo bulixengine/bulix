@@ -444,7 +444,7 @@ final class TableFlow implements FormattingEngine {
         }
         return new LayoutFragment(f.box, fixed, f.width, h, f.marginLeft, f.topPos, f.topNeg, f.bottomPos, f.bottomNeg, f.insetLeft,
                 f.insetTop + off, false, f.flow, f.lines, pending, f.oof, f.firstBaseline + off, f.lastBaseline + off, f.baselineKinds,
-                f.floatsOut, f.columnRules);
+                f.floatsOut, f.columns);
     }
 
     /** セルの断片の候補として次のフレームへ残すもの（中身の高さで整形した元の断片と、その他に使った断片）。 */
