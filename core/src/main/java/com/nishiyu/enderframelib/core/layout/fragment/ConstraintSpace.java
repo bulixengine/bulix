@@ -76,13 +76,15 @@ public final class ConstraintSpace {
      *   <li>{@code borders}: 枠線を重ねる表（{@code border-collapse: collapse}）のセルの使う枠線の幅（表が隣のセル・表の枠線と
      *       重ねて決めた半分ずつ。M2b-4）。</li>
      *   <li>{@code subgrid}: 親グリッドがサブグリッドの項目へ渡す、共有する軸の線の名前と寸法（G2）。</li>
+     *   <li>{@code fragmentainer}: 外側の段組の列で分けて組む段組の容器（入れ子の段組）へ渡す、断片化の器の残りと高さ（{@link Fragmentainer}。
+     *       M8-7 ①）。</li>
      *   <li>{@code breakToken}: 断片化で切り出した断片の印（{@link BreakToken}。子へ渡す入力ではなく、切り出した断片を箱の全体の断片と
      *       照合させない）。</li>
      * </ul>
      */
-    record Extras(TableBorders.Edges borders, GridSubgrid.Tracks subgrid, BreakToken breakToken) {
-        static Extras of(TableBorders.Edges b, GridSubgrid.Tracks t, BreakToken k) {
-            return b == null && t == null && k == null ? null : new Extras(b, t, k);
+    record Extras(TableBorders.Edges borders, GridSubgrid.Tracks subgrid, Fragmentainer fragmentainer, BreakToken breakToken) {
+        static Extras of(TableBorders.Edges b, GridSubgrid.Tracks t, Fragmentainer f, BreakToken k) {
+            return b == null && t == null && f == null && k == null ? null : new Extras(b, t, f, k);
         }
     }
 
@@ -138,17 +140,22 @@ public final class ConstraintSpace {
 
     /** セルの使う枠線だけを差し替えた制約（同じなら自分）。 */
     ConstraintSpace withBorders(TableBorders.Edges b) {
-        return withExtras(Extras.of(b, subgrid(), breakToken()));
+        return withExtras(Extras.of(b, subgrid(), fragmentainer(), breakToken()));
     }
 
     /** サブグリッドの項目へ渡す共有の軸だけを差し替えた制約（同じなら自分。G2）。 */
     ConstraintSpace withSubgrid(GridSubgrid.Tracks t) {
-        return withExtras(Extras.of(usedBorders(), t, breakToken()));
+        return withExtras(Extras.of(usedBorders(), t, fragmentainer(), breakToken()));
     }
 
     /** 断片化で切り出した断片の印を付けた制約（M3c・M8-7）。他の付加の入力は引き継ぐ。 */
     ConstraintSpace withBreakToken(BreakToken k) {
-        return withExtras(Extras.of(usedBorders(), subgrid(), k));
+        return withExtras(Extras.of(usedBorders(), subgrid(), fragmentainer(), k));
+    }
+
+    /** 断片化の器を渡す制約（入れ子の段組。M8-7 ①）。他の付加の入力は引き継ぐ。 */
+    ConstraintSpace withFragmentainer(Fragmentainer f) {
+        return withExtras(Extras.of(usedBorders(), subgrid(), f, breakToken()));
     }
 
     private ConstraintSpace withExtras(Extras e) {
@@ -158,6 +165,9 @@ public final class ConstraintSpace {
 
     /** 親グリッドから受け取ったサブグリッドの共有の軸（無ければ null）。 */
     GridSubgrid.Tracks subgrid() { return extras == null ? null : extras.subgrid; }
+
+    /** 外側の段組の列で分けて組むときの断片化の器（無ければ null。M8-7 ①）。 */
+    Fragmentainer fragmentainer() { return extras == null ? null : extras.fragmentainer; }
 
     /** 断片化で切り出した断片の印（全体の断片なら null）。 */
     public BreakToken breakToken() { return extras == null ? null : extras.breakToken; }

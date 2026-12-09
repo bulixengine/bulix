@@ -49,10 +49,9 @@ public final class LayoutFragment {
      */
     final Floats.Space floatsOut;
     /**
-     * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
-     * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
+     * 段組の容器の希少な出力（列の間の線と、断片化の器を受けて組んだときの器の切れ目。{@link ColumnOutput}）。段組でない箱は null。
      */
-    public final float[] columnRules;
+    final ColumnOutput columns;
 
     LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
@@ -81,9 +80,9 @@ public final class LayoutFragment {
     LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
                    boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float baseline, Floats.Space floatsOut, float[] columnRules) {
+                   PlacedFragment[] oof, float baseline, Floats.Space floatsOut, ColumnOutput columns) {
         this(box, space, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
-                flow, lines, pending, oof, baseline, baseline, Float.isNaN(baseline) ? Baselines.DERIVE : Baselines.OWN_KIND, floatsOut, columnRules);
+                flow, lines, pending, oof, baseline, baseline, Float.isNaN(baseline) ? Baselines.DERIVE : Baselines.OWN_KIND, floatsOut, columns);
     }
 
     /**
@@ -93,9 +92,9 @@ public final class LayoutFragment {
     LayoutFragment(BoxNode box, ConstraintSpace space, float width, float height, float marginLeft,
                    float topPos, float topNeg, float bottomPos, float bottomNeg, float insetLeft, float insetTop,
                    boolean collapseThrough, ChunkedFlow flow, LineFragment[] lines, OutOfFlow.Pending[] pending,
-                   PlacedFragment[] oof, float first, float last, int kinds, Floats.Space floatsOut, float[] columnRules) {
+                   PlacedFragment[] oof, float first, float last, int kinds, Floats.Space floatsOut, ColumnOutput columns) {
         this.floatsOut = floatsOut;
-        this.columnRules = columnRules;
+        this.columns = columns;
         this.box = box;
         this.space = space;
         this.width = width;
@@ -123,6 +122,19 @@ public final class LayoutFragment {
             this.lastBaseline = last;
             this.baselineKinds = (byte) (kinds != Baselines.OWN_KIND ? kinds : own ? Baselines.FIRST_CENTRAL | Baselines.LAST_CENTRAL : 0);
         }
+    }
+
+    /**
+     * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
+     * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
+     */
+    public float[] columnRules() {
+        return columns != null ? columns.rules() : null;
+    }
+
+    /** 断片化の器（{@link Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。M8-7 ①）。 */
+    float[] fragmentBreaks() {
+        return columns != null ? columns.breaks() : null;
     }
 
     /**

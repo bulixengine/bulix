@@ -108,14 +108,15 @@ final class BlockFlow implements FormattingEngine {
                 for (OutOfFlow.Pending p : chunks[k].pending) pend.add(p.shift(insetL, insetT + a.chunkY[k]));
             }
         }
-        float[] rules = null;
+        ColumnOutput rules = null;
         if (mc != null) {
+            // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。M8-7 ①）は、列の並びを器の高さで区切る
             Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
-                    cw, childPct, dir, insetL, insetT, prior, s);
+                    cw, childPct, dir, insetL, insetT, space.fragmentainer(), prior, s);
             lines = r.lines();
             flow = r.flow();
             a.contentH = r.height();
-            rules = r.rules();
+            rules = ColumnOutput.of(r.rules(), r.breaks());
         }
         float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
@@ -162,6 +163,9 @@ final class BlockFlow implements FormattingEngine {
         int kc = kids.chunkCount();
         FlowChunk[] out = new FlowChunk[kc];
         int[] match = matchPrior(kids, priorFlow);
+        // 前回の流れに同じ参照のチャンクが 1 つも無い（段組の容器の列に置いた流れ〔塊の元を持たない 1 つの塊〕など）: 子は文書の順に並んでいるので、
+        // 1 つの読み手で全てのチャンクの子を順に引く（チャンクごとに先頭から引き直すと、先読みの幅を超えた後ろのチャンクの子が全て外れる）
+        Cursor shared = priorFlow != null && none(match) ? new Cursor(priorFlow, 0, priorFlow.chunks.length - 1) : null;
         LayoutCache cache = s.cache();
         for (int k = 0; k < kc; k++) {
             BoxChunk c = kids.chunk(k);
@@ -176,6 +180,8 @@ final class BlockFlow implements FormattingEngine {
             Cursor cur;
             if (pc != null) {
                 cur = new Cursor(priorFlow, p, p);
+            } else if (shared != null) {
+                cur = shared;
             } else {
                 int lo = -1, hi = priorFlow != null ? priorFlow.chunks.length : 0;
                 for (int j = k - 1; j >= 0; j--) if (match[j] >= 0) { lo = match[j]; break; }
@@ -192,6 +198,11 @@ final class BlockFlow implements FormattingEngine {
             out[k] = b.build(c, pct, null);
         }
         return out;
+    }
+
+    private static boolean none(int[] match) {
+        for (int m : match) if (m >= 0) return false;
+        return true;
     }
 
     private static boolean exportsFloats(FlowChunk[] chunks) {
@@ -437,11 +448,39 @@ final class BlockFlow implements FormattingEngine {
                 if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) {
                     chunk = c;
                     idx = i + 1;
-                    return f;
+                    BreakToken k = f.space.breakToken();
+                    return k != null && k.continues() ? withRest(f, child) : f;
                 }
                 i++;
             }
             return null;
+        }
+
+        /**
+         * 段組の列で切り出した断片 {@code first} に続く、同じ箱の後ろの断片（次の列の分・入れ子の段組の続きの行。前回の流れで隣り合う）を読み進め、
+         * 1 つの前回の候補にまとめる（{@link ColumnSlicer#priorOfParts}。M8-7 ①）。最初の断片だけを候補にすると、後ろの断片にある子が全て外れる。
+         */
+        private LayoutFragment withRest(LayoutFragment first, BoxNode child) {
+            List<LayoutFragment> parts = null;
+            while (chunk <= to) {
+                LayoutFragment[] fs = flow.chunks[chunk].frags;
+                if (idx >= fs.length) {
+                    chunk++;
+                    idx = 0;
+                    continue;
+                }
+                LayoutFragment g = fs[idx];
+                BreakToken t = g.space.breakToken();
+                if (g.box == null || g.box.node != child.node || g.box.pseudo != child.pseudo || t == null || !t.resumed()) break;
+                if (parts == null) {
+                    parts = new ArrayList<>();
+                    parts.add(first);
+                }
+                parts.add(g);
+                idx++;
+                if (!t.continues()) break;
+            }
+            return parts == null ? first : ColumnSlicer.priorOfParts(parts);
         }
     }
 

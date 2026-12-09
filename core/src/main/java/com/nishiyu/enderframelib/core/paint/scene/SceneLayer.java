@@ -350,7 +350,7 @@ public final class SceneLayer {
     public boolean anonymous() { return (flags & FLAG_ANONYMOUS) != 0; }
 
     /** 段組の列の間の線（矩形 {x, y, w, h} を border-box 基準で 4 つずつ。無ければ null。M3c）。 */
-    public float[] columnRules() { return frag != null ? frag.columnRules : null; }
+    public float[] columnRules() { return frag != null ? frag.columnRules() : null; }
 
     /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。M3c）。 */
     public boolean columnSlice() { return frag != null && frag.space != null && frag.columnSlice(); }
