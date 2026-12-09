@@ -1,0 +1,131 @@
+package com.nishiyu.enderframelib.core.layout.fragment;
+
+import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * 今の行の文字の片（{@link InlineLineBuilder} の作業域。M8-6 ② で行を組む側から分けた）。片ごとの値を並列のプリミティブの配列に持ち、行を
+ * 閉じるときに不変の {@link LineFragment.Piece} の列にする（{@link #build}）。添字は行に足した順（論理の順）。
+ */
+final class LinePieces {
+    final List<BoxNode> box = new ArrayList<>();
+    int[] start = new int[8], end = new int[8];
+    float[] x = new float[8], w = new float[8];
+    /** 片の前の空白の始まりの x（両端揃えの機会の位置。前に空白が無ければ NaN）。 */
+    float[] gapAt = new float[8];
+    /** 行の末にハイフンで割って描く文字列と、それを付けた片（無ければ null。M8-6 ②。付くのは論理の順の最後の片だけ）。 */
+    private String hyphen;
+    private int hyphenPiece;
+    // 縦の揃え（vertical-align）: 持ち上げ量・揃え・揃えの部分木（AlignedSubtrees の添字。無ければ -1）・並びの上端から行に揃えるベースライン・
+    // 並びの高さ・並びの上端から字を描くベースライン・字の下
+    float[] raise = new float[8], above = new float[8], height = new float[8], base = new float[8], descent = new float[8];
+    byte[] align = new byte[8];
+    /** 揃えの部分木の添字（top / bottom の片が出るまで null で、無い片は -1）。 */
+    private int[] tree;
+
+    int size() {
+        return box.size();
+    }
+
+    boolean isEmpty() {
+        return box.isEmpty();
+    }
+
+    /** 片を足し、その添字を返す。 */
+    int add(BoxNode b, int s, int e, float px, float pw, float gap, byte va, float r, int t, TextRun.Metrics run) {
+        int k = box.size();
+        if (k == start.length) grow(k * 2);
+        box.add(b);
+        start[k] = s;
+        end[k] = e;
+        x[k] = px;
+        w[k] = pw;
+        gapAt[k] = gap;
+        raise[k] = r;
+        align[k] = va;
+        if (t >= 0 && tree == null) {
+            tree = new int[start.length];
+            Arrays.fill(tree, -1);
+        }
+        if (tree != null) tree[k] = t;
+        above[k] = run.ascent();
+        height[k] = run.ascent() + run.descent();
+        base[k] = run.glyphBase();
+        descent[k] = run.glyphDescent();
+        return k;
+    }
+
+    private void grow(int c) {
+        start = Arrays.copyOf(start, c);
+        end = Arrays.copyOf(end, c);
+        x = Arrays.copyOf(x, c);
+        w = Arrays.copyOf(w, c);
+        gapAt = Arrays.copyOf(gapAt, c);
+        raise = Arrays.copyOf(raise, c);
+        above = Arrays.copyOf(above, c);
+        height = Arrays.copyOf(height, c);
+        base = Arrays.copyOf(base, c);
+        descent = Arrays.copyOf(descent, c);
+        align = Arrays.copyOf(align, c);
+        if (tree != null) tree = Arrays.copyOf(tree, c);
+    }
+
+    /**
+     * 行の片を、視覚の順 {@code order}（null なら足した順）の不変の片にする。縦は文字の並びのベースラインの行のベースラインからのずれ（格子に
+     * 丸める）から並びの上端を決めて記録する（描画はそれを読む。M8-6 ④）。top / bottom の片は揃えの部分木 {@code trees} の上端・下端へ寄せる。
+     */
+    LineFragment.Piece[] build(int[] order, float lineH, float asc, AlignedSubtrees trees) {
+        int k = box.size();
+        LineFragment.Piece[] pieces = new LineFragment.Piece[k];
+        float lineBase = LayoutUnit.snap(asc);
+        for (int j = 0; j < k; j++) {
+            int i = order == null ? j : order[j];
+            int t = tree == null ? -1 : tree[i];
+            float ta = t < 0 ? above[i] : trees.above(t), th = t < 0 ? height[i] : trees.height(t);
+            float dy = LayoutUnit.snap(Baselines.baselineY(align[i], raise[i], ta, th, lineH, asc) - asc);
+            pieces[j] = new LineFragment.Piece(box.get(i), start[i], end[i], x[i], w[i], lineBase - above[i] + dy, height[i], base[i],
+                    descent[i]);
+        }
+        return pieces;
+    }
+
+    /** 片 {@code k} が {@code &shy;} の後ろで終わるなら、行の末に描くハイフンを付けて広げ、足した幅を返す（付けなければ 0。M8-6 ②）。 */
+    float hyphenate(int k, TextRun.Metrics m) {
+        if (!m.hyphenAfter(start[k], end[k])) return 0;
+        String h = m.hyphen();
+        if (h.isEmpty()) return 0;
+        float hw = m.hyphenWidth();
+        hyphen = h;
+        hyphenPiece = k;
+        w[k] += hw;
+        return hw;
+    }
+
+    /** 片の前の空白の始まりを視覚の順 {@code order}（null なら足した順）に並べた列（両端揃えへ渡す。M8-6 ①）。 */
+    float[] gaps(int[] order) {
+        if (order == null) return gapAt;
+        float[] out = new float[order.length];
+        for (int j = 0; j < order.length; j++) out[j] = gapAt[order[j]];
+        return out;
+    }
+
+    /** 行の印（{@link LineFragment.Marks}）。{@code pieces} は行の最後の片（両端揃えで語に割った後も、ハイフンの片は終わりが同じ）。 */
+    LineFragment.Marks marks(boolean[] rtl, LineFragment.Piece[] pieces) {
+        int at = -1;
+        if (hyphen != null) {
+            BoxNode b = box.get(hyphenPiece);
+            for (int j = pieces.length - 1; j >= 0 && at < 0; j--) if (pieces[j].text() == b && pieces[j].end() == end[hyphenPiece]) at = j;
+        }
+        return LineFragment.Marks.of(rtl, at < 0 ? null : hyphen, at);
+    }
+
+    void clear() {
+        hyphen = null;
+        box.clear();
+        tree = null;
+    }
+}

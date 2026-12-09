@@ -521,7 +521,7 @@ $n$ は容器の直接の子（項目）の数。「測る」は子の `layout`�
 
 | 整形 | アルゴリズム | 時間 | 出どころ |
 |:---|:---|:---|:---|
-| インライン（`InlineFlow`・`InlineLineBuilder`） | `TextRun` が文字を折り返しの機会（UAX #14）で単位に割り、単位を順に行へ足して入らなければ折り返す貪欲法。行の高さはベースラインより上の最大＋下の最大 | 単位の数 $U$ と文字数 $n_t$ に対し $O(U + n_t)$。float があれば ＋$O(\ell\, e)$ | 〔実装〕 |
+| インライン（`InlineFlow`・`InlineItemsBuilder`・`InlineLineBuilder`） | IFC の内容を 1 回辿って平らな項目の列にし、`TextRun` が文字を折り返しの機会（UAX #14。`hyphens` なら `&shy;` の後ろも）で単位に割り、単位を順に行へ足して入らなければ折り返す貪欲法。`overflow-wrap` で入らない語は書記素の境目（UAX #29）の二分探索で割る。行の高さはベースラインより上の最大＋下の最大と、`vertical-align: top/bottom` の揃えの部分木の高さの大きい方 | 単位の数 $U$ と文字数 $n_t$ に対し $O(U + n_t)$。float があれば ＋$O(\ell\, e)$ | 〔実装〕 |
 | インラインの内在サイズ（`InlineMeasure`） | 同じ割り方で、max-content は強制改行の間の幅の最大、min-content は機会で区切った塊の幅の最大 | $O(U + n_t)$ | 〔実装〕 |
 | flex（`FlexFlow`・`FlexLines`） | ① 項目の基準の大きさ（内在サイズの記憶から。仮のレイアウトをしない）② 行に分ける ③ 柔軟な長さを解く（§9.7）④ 交差軸・stretch の測り直し・揃え | ②④ は $O(n)$。③ は 1 回の反復で少なくとも 1 項目が確定するので行ごとに最悪 $O(n_\ell^{2})$、制約に当たらなければ $O(n_\ell)$ | 〔仕様の上界〕 |
 | grid（`GridFlow`・`GridPlacement`・`GridTracks`） | ① 配置（自動配置は空きを探す）② 列の寸法 → 項目を列の幅で測る ③ 行の寸法 ④ 揃え | 項目 $I$・トラック $\tau$ に対し、配置 $O(I\cdot\tau)$（dense は最悪 $O(I \cdot \text{セル})$）、寸法 $O(I\cdot\bar{\text{span}} + \tau)$ | 〔仕様の上界〕 |

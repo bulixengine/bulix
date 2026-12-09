@@ -387,7 +387,7 @@ class SceneEmitterIncrementalTest {
         List<String> a = dump(inc.root, v.vw, v.vh);
         DisplayScene sameScene = new SceneEmitter(v.layout.session()).emit(v.layout.root(), v.boxRoot, v.vw, v.vh, null);
         List<String> same = dump(sameScene.root, v.vw, v.vh);
-        FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh),
+        FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK),
                 new LayoutSession(FontResolver.FALLBACK));
         LayoutFragment f = fresh.frame(v.doc.root, null, v.vw, v.vh);
         DisplayScene scratchScene = new SceneEmitter(fresh.layout().session())

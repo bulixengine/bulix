@@ -26,7 +26,7 @@
 
 | 軸 | 分母 | 数 | ✅ | 部分 | ✖ | 拡充率 | 合成 | 素 | 積 | 余り | 新部品 | 割り切れる率 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 266 | 17 | 210 | **54.0%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
+| CSS プロパティ | MDN の標準（接頭辞なし） | 493 | 269 | 17 | 207 | **54.6%** | 60 | 206 | 216 | 2 | 9 | 97.8% |
 | CSS のキーワード値 | 登録済みのプロパティの、MDN の構文に出るキーワード | 905 | 737 | 0 | 168 | **81.4%** | — | — | — | — | — | — |
 | CSS セレクタ | MDN の標準 | 109 | 61 | 9 | 39 | **56.0%** | 7 | 23 | 63 | 5 | 11 | 85.3% |
 | CSS の @ 規則 | MDN の標準 | 17 | 12 | 0 | 5 | **70.6%** | 2 | 8 | 6 | 0 | 1 | 94.1% |
@@ -287,7 +287,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 
 ## 3. CSS
 
-### 3.1 登録済みのロングハンド（232 件）
+### 3.1 登録済みのロングハンド（234 件）
 
 `PropertyRegistry` の全ロングハンド。**種類**は §2.10 の相互作用、**部品**は §2.5 の部品（括弧の中は §2.6 の記号）、**段**は §2.9、**描くときの単位**は §2.1 の素因数（式は §2.2）。**無効化**は `PropertyRegistry.Invalidation`。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。
 
@@ -331,7 +331,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `object-fit` | — | S2 B1（D7 L8） | FILL_SHADED（画像の標本化）・px の矩形 | 積 | LAYOUT | ✅ | 置換要素の中身の置き方 |
 | `object-position` | — | S2（D7） | FILL_SHADED（画像の標本化） | 素 | PAINT | ✅ | — |
 
-#### 字（22 件、うち効くもの 20 件）
+#### 字（24 件、うち効くもの 23 件）
 
 | プロパティ | 副 | 部品 | 描くときの単位 | 段 | 無効化 | 状態 | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -341,9 +341,10 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `line-height` | 寸 | A1 T1 T2（T1 L2） | GLYPH・px の矩形・px の矩形 | 積 | LAYOUT | ✅ | 行の箱の高さになる |
 | `letter-spacing` `word-spacing` `text-transform` `tab-size` | — | T1 | GLYPH・px の矩形 | 素 | LAYOUT | ✅ | — |
 | `white-space` `word-break` `overflow-wrap` `text-wrap` `text-wrap-style` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | — |
+| `hyphens` `hyphenate-character` | — | T2 | px の矩形 | 素 | LAYOUT | ✅ | `&shy;` の後ろで割り、行の末にハイフンを描く（M8-6 ②。`auto` は辞書を持たず `manual` と同じ） |
 | `text-indent` `text-align` `text-align-last` `text-justify` | — | A1 T2（L2） | px の矩形 | 積 | LAYOUT | ✅ | — |
 | `text-overflow` | 描 | S1 S2 A1 T2（L2 D6） | px の矩形・GLYPH | 積 | LAYOUT | ✅ | 行の末尾の省略記号 |
-| `unicode-bidi` | — | T3 | px の矩形 | 素 | LAYOUT | ✖ | 段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない） |
+| `unicode-bidi` | — | T3 | px の矩形 | 素 | LAYOUT | ✅ | 段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない） |
 
 #### 寸（27 件、うち効くもの 27 件）
 
@@ -516,7 +517,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | `border-block-color` | `border-block-start-color`, `border-block-end-color` | ✅ |
 | `border-block` | `border-block-start`, `border-block-end` | ✅ |
 
-### 3.3 未登録の標準プロパティ（219 件、仕様の群ごと）
+### 3.3 未登録の標準プロパティ（217 件、仕様の群ごと）
 
 `PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。
 
@@ -540,7 +541,7 @@ HTML・CSS の機能の素因数は、画面に載るときの要素そのもの
 | CSS Basic User Interface | `resize` | ✖ | 外 | S1 S3 B1 G1（I1 B1） | 積 | — |
 | CSS Basic User Interface | `window-drag` | ✖ | 外 | S1 S3 G1（I1） | 積 | — |
 | CSS Text | `hanging-punctuation` | ✖ | 字 | A1 T2（T2 L2） | 積 | — |
-| CSS Text | `hyphenate-character` `hyphenate-limit-chars` `hyphens` `line-break` | ✖ | 字 | T2 | 素 | — |
+| CSS Text | `hyphenate-limit-chars` `line-break` | ✖ | 字 | T2 | 素 | — |
 | CSS Text | `text-autospace` | ✖ | 字 | T1 | 素 | — |
 | CSS Text | `text-fit` | ✖ | 字 | B1 T1（T1 B1） | 積 | — |
 | CSS Text | `text-wrap-mode` `white-space-collapse` | ✖ | 糖 | — | 合成 | `white-space` の片方 |

@@ -168,8 +168,8 @@ class LineBidiTest {
     void latinOnlyParagraphHasNoBidi() {
         SpikeView v = view("<div id=p>abc <b>def</b></div>");
         LayoutFragment p = frag(v.frame(), "p");
-        assertNull(InlineBidi.of(p.box.flow.toList(), p.box.style));
-        assertNull(p.lines[0].rtl(), "右から左の片の無い行は印の配列を持たない");
+        assertNull(InlineBidi.of(InlineItemsBuilder.build(p.box.flow.toList(), p.box.style.facts.whiteSpace), p.box.style));
+        assertNull(p.lines[0].marks(), "右から左の片の無い行は印を持たない");
     }
 
     /** 両端揃えは右から左の片の語を右から置く（論理の順の最初の語が右の端）。 */

@@ -18,7 +18,7 @@ large-list child | allocBytes=35773 drawn=600 elements=506 items=2512
 large-list fontsize | allocBytes=1423000 drawn=600 elements=506 items=2512 allocTol=8
 varied-list-500 inherited | allocBytes=641728 drawn=600 elements=868 items=5771
 varied-list-500 child | allocBytes=35598 drawn=600 elements=868 items=5771 allocTol=12
-varied-list-500 fontsize | allocBytes=5992270 drawn=600 elements=868 items=5718
+varied-list-500 fontsize | allocBytes=6396800 drawn=600 elements=868 items=5718
 showcase hover cpu | allocBytes=223239 drawn=600 elements=164 items=634
 showcase text cpu | allocBytes=90766 drawn=600 elements=164 items=639
 showcase style cpu | allocBytes=70307 drawn=600 elements=164 items=634
@@ -28,7 +28,7 @@ voidwave.html hover | allocBytes=173735 drawn=600 elements=503 items=1707
 voidwave.html scroll | allocBytes=1645 drawn=600 elements=503 items=1707
 voidwave.html text | allocBytes=60637 drawn=600 elements=503 items=1707
 surface_test.html hover | allocBytes=262802 drawn=600 elements=123 items=465 allocTol=8
-surface_test.html scroll | allocBytes=10185 drawn=600 elements=123 items=463
+surface_test.html scroll | allocBytes=10724 drawn=600 elements=123 items=463
 surface_test.html text | allocBytes=47179 drawn=600 elements=123 items=463
 animation_test.html hover | allocBytes=129815 drawn=600 elements=229 items=914 allocTol=7
 animation_test.html text | allocBytes=63390 drawn=600 elements=229 items=919

@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
+import com.nishiyu.enderframelib.core.text.Graphemes;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
 import com.nishiyu.enderframelib.core.text.model.FontStyle;
 import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
@@ -32,7 +33,6 @@ final class InlineLineBuilder implements TextRun.Sink {
     /** 原子の % の高さの基準（容器の確定した内容の高さ。不定なら NaN。CSS 2 §10.5）。 */
     private final float pctH;
     private final LineAlign align;
-    private final WhiteSpace containerWs;
     private final LayoutSession s;
     private final LayoutFragment prior;
     private final Floats.Space exc;
@@ -42,15 +42,11 @@ final class InlineLineBuilder implements TextRun.Sink {
     // 今の行の原子
     private final List<LayoutFragment> aFrag = new ArrayList<>();
     private final List<float[]> aPos = new ArrayList<>(); // {x, ascent, marginTop, 揃え, 外側の高さ}
-    // 今の行の文字片
-    private final List<BoxNode> pBox = new ArrayList<>();
-    private int[] pStart = new int[8], pEnd = new int[8];
-    private float[] pX = new float[8], pW = new float[8];
-    /** 片の前の空白の始まりの x（両端揃えの機会の位置。前に空白が無ければ NaN）。 */
-    private float[] pGapAt = new float[8];
-    // 文字片の縦の揃え（vertical-align）: 持ち上げ量・揃え・並びの上端から行に揃えるベースライン・並びの高さ・並びの上端から字を描くベースライン・字の下
-    private float[] pRaise = new float[8], pAbove = new float[8], pHt = new float[8], pBase = new float[8], pDesc = new float[8];
-    private byte[] pVa = new byte[8];
+    /** 今の行の文字片（M8-6 ② で分けた作業域）と、行を閉じるときに top / bottom の項目を寄せる揃えの部分木。 */
+    private final LinePieces pc = new LinePieces();
+    private AlignedSubtrees trees; // 最初の top / bottom の項目で作る
+    /** 行の最後に置いたのが文字の片か（ハイフンを描く条件。M8-6 ②）。 */
+    private boolean textLast;
     // インラインの祖先と、それぞれの親のスタイル（vertical-align の持ち上げを足し合わせる）
     private final Style container;
     private final List<BoxNode> inl = new ArrayList<>();
@@ -59,14 +55,19 @@ final class InlineLineBuilder implements TextRun.Sink {
     // 開いているインライン要素の箱（外側が先）と、今の行に出したその分（行を閉じるときに縦の位置を決めて Span にする）
     private final List<Open> open = new ArrayList<>();
     private final List<SpanAt> spanAt = new ArrayList<>();
-    /** 今の節の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin。最後の語と一緒に行に入る）。 */
+    /** 今の項目の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin。最後の語と一緒に行に入る）。 */
     private float trail;
     /** 箱の開始端の前へ出した畳まれる空白の幅（行末なら行の幅に数えない）と、次の片の前に空白があった印（両端揃えの機会）。 */
     private float trailingSpace, gapCarryAt;
     private boolean gapCarry;
-    /** 今の項目の揃え（{@link VerticalAlign}）・持ち上げ量と、行の上端・下端へ揃える項目の高さの最大。 */
+    /**
+     * 今の項目の揃え（{@link VerticalAlign}）・持ち上げ量（top / bottom なら揃えの部分木の根のベースラインから）と、部分木の根の箱（自分が根の原子は
+     * null で、部分木は {@code itemTree}）。
+     */
     private byte itemAlign;
-    private float itemRaise, tbMax;
+    private float itemRaise;
+    private Open itemRoot;
+    private int itemTree = -1;
     // 今の行の位置と、折り返しの判定に要る直前の内容
     private float x, asc, desc, pending, cursor, lineL, lineW;
     private boolean hasContent, pendingWraps, afterWrapSpace;
@@ -75,20 +76,23 @@ final class InlineLineBuilder implements TextRun.Sink {
     private TextRun.Metrics run;
     /** {@code ::first-line} のスタイル（無い・1 行目を閉じたら null）。 */
     private Style firstLine;
-    /** 組む区間（インラインの中のブロックで割った内容のどこか。{@link InlineSegment}）。 */
-    private final InlineSegment seg;
+    /** IFC の項目の列と、組む区間（インラインの中のブロックで割った内容のどこか。{@link InlineItems}。0 が最初）。 */
+    private final InlineItems items;
+    private final int segment;
     /** 段落の双方向の段と、今の行の項目の記録（並べ替えの要らない内容は両方 null。M8-6 ①）。 */
     private final InlineBidi bidi;
     private final BidiLine bline;
 
     /**
      * @param shrink 折り返しの判定に使う幅から引く量（{@code text-wrap: balance} が行を揃えるために狭める。行の幅と揃えは元のまま）
+     * @param items IFC の項目の列（{@link InlineItemsBuilder}）
      * @param segment 組む区間（インラインの中のブロックの前後。0 が最初）
      * @param bidi 段落の双方向の段（{@link InlineBidi#of}。並べ替えの要らない内容は null）
      */
     InlineLineBuilder(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc, float originY, float shrink,
-                      float pctH, int segment, InlineBidi bidi, LayoutSession s) {
-        this.seg = new InlineSegment(segment);
+                      float pctH, InlineItems items, int segment, InlineBidi bidi, LayoutSession s) {
+        this.items = items;
+        this.segment = segment;
         this.bidi = bidi;
         this.bline = bidi == null ? null : new BidiLine(bidi.base);
         this.firstLine = firstLine;
@@ -105,7 +109,6 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.strutDesc = strut - strutAsc;
         this.strutH = strut;
         this.align = LineAlign.of(container);
-        this.containerWs = container.facts.whiteSpace;
         this.asc = strutAsc;
         this.desc = strutDesc;
         this.x = segment == 0 ? InlineFlow.textIndent(container, availW, s) : 0; // 最初の行だけの字下げ（% は内容ボックスの幅が基準）
@@ -138,86 +141,64 @@ final class InlineLineBuilder implements TextRun.Sink {
         }
     }
 
-    void add(BoxNode n) {
-        add(n, containerWs);
-    }
-
     /**
-     * {@code ws} は {@code n} の親（インラインの持ち主）の {@code white-space}（原子の前後の機会を決める）。組む区間の外の内容は
-     * 辿るだけで置かない（{@link InlineSegment}）。
+     * 組む区間の項目を順に置く。区間の頭で開いているインライン要素は開始端の無い続きとして開き（外側から）、区間の終わり（次のブロック）で
+     * 開いている要素は終了端の無い分として閉じる（内側から。行の折り返しで割れた箱と同じ）。
      */
-    private void add(BoxNode n, WhiteSpace ws) {
-        if (seg.stopped()) return;
-        switch (n.kind) {
-            case NONE -> { }
-            case TEXT -> { if (seg.active()) text(n); }
-            case CONTENTS -> { // 箱を作らない: 中身を親の続きとして並べる
-                float outerTrail = trail;
-                for (int i = 0, c = n.flow.size(); i < c; i++) {
-                    trail = i == c - 1 ? outerTrail : 0;
-                    add(n.flow.get(i), n.style.facts.whiteSpace);
-                }
-                trail = outerTrail;
+    void run() {
+        int from = items.segmentStart(segment), to = items.segmentEnd(segment);
+        if (segment > 0) {
+            for (int o : items.openAt(from)) {
+                openBox(o, true);
+                enter(items.box(o));
             }
-            default -> {
-                if (OutOfFlow.is(n)) { // 流れの外: 今の行の今の位置を静的位置として渡す
-                    if (seg.active()) oofPending.add(new OutOfFlow.Pending(n, x, cursor));
-                    return;
-                }
-                if (InlineSegment.splits(n)) { // インラインの中のブロック・float: 行を割る（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
-                    if (seg.boundary()) resume();
-                    return;
-                }
-                if (!seg.active()) {
-                    if (InlineSegment.descends(n)) inlineBox(n, null);
-                    return;
-                }
-                if (InlineFlow.isBreak(n)) {
-                    newLine(false);
-                    return;
-                }
-                if (InlineFlow.isWordBreakOpportunity(n)) {
-                    if (ws.wraps()) afterWrapSpace = true;
-                    return;
-                }
-                if (n.kind.atomicInline()) {
-                    atom(n, ws);
-                    return;
-                }
-                inlineBox(n, openBox(n, false));
+        }
+        for (int i = from; i < to; i++) item(i);
+        if (to < items.size) {
+            for (int k = open.size() - 1; k >= 0; k--) {
+                leave(open.get(k).box);
+                cut(open.get(k));
             }
         }
     }
 
-    /** インライン要素 {@code n} の中を辿る（{@code ob} は開いた箱。区間の外なら null で、中で区間が始まれば続きとして開く）。 */
-    private void inlineBox(BoxNode n, Open ob) {
-        InlineSegment.Entry skipped = null;
-        if (ob != null) enter(n);
-        else skipped = seg.push(n);
-        WhiteSpace inner = n.style.facts.whiteSpace;
-        float outerTrail = trail;
-        for (int i = 0, c = n.flow.size(); i < c && !seg.stopped(); i++) {
-            Open cur = ob != null ? ob : skipped.open;
-            trail = i == c - 1 && cur != null ? outerTrail + cur.g.pR + cur.g.bR + cur.g.mR : 0;
-            add(n.flow.get(i), inner);
+    private void item(int i) {
+        BoxNode n = items.box(i);
+        switch (items.kind(i)) {
+            case InlineItems.TEXT -> {
+                trail = closingEdges(i);
+                text(i);
+            }
+            case InlineItems.OPEN -> {
+                openBox(i, false);
+                enter(n);
+            }
+            case InlineItems.CLOSE -> {
+                Open ob = owner();
+                leave(n);
+                closeBox(ob);
+            }
+            case InlineItems.ATOM -> {
+                trail = closingEdges(i);
+                atom(i, items.whiteSpace(i));
+            }
+            case InlineItems.BREAK -> newLine(false);
+            case InlineItems.WBR -> {
+                if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
+            }
+            case InlineItems.OOF -> oofPending.add(new OutOfFlow.Pending(n, x, cursor)); // 今の行の今の位置を静的位置として渡す
+            default -> { } // 行を割る箱は区間の境目（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
         }
-        trail = outerTrail;
-        if (skipped != null) {
-            seg.pop();
-            ob = skipped.open;
-        }
-        if (ob == null) return;
-        leave(n);
-        if (seg.stopped()) cut(ob);
-        else closeBox(ob);
     }
 
-    /** 区間がここから始まる: 飛ばしている間に入ったインライン要素を、開始端の無い続きとして開く（外側から）。 */
-    private void resume() {
-        for (InlineSegment.Entry e : seg.skipped()) {
-            e.open = openBox(e.box, true);
-            enter(e.box);
+    /** 項目 {@code i} の直後に続けて閉じる箱の終了端（右の padding・border・margin）の幅の和（最後の語と一緒に行に入る）。 */
+    private float closingEdges(int i) {
+        float w = 0;
+        for (int c = items.closingAfter(i), k = open.size() - 1; c > 0 && k >= 0; c--, k--) {
+            BoxGeometry g = open.get(k).g;
+            w += g.pR + g.bR + g.mR;
         }
+        return w;
     }
 
     private void enter(BoxNode n) {
@@ -242,15 +223,17 @@ final class InlineLineBuilder implements TextRun.Sink {
      * インライン要素の箱を開く（旧 {@code LineBuilder.openBox} の移植）。前に畳まれる空白が待っていれば箱の開始端より前へ出す
      * （空白は箱の外の文字に属する）。開始端（左の margin・border・padding）の分だけ進める。
      */
-    private Open openBox(BoxNode n, boolean continuation) {
+    private void openBox(int item, boolean continuation) {
+        BoxNode n = items.box(item);
         BoxGeometry g = new BoxGeometry(n.style, availW, s);
         FontFace face = s.face(n.style);
         float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
         if (Baselines.central(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
-        Open ob = new Open(n, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
+        Open ob = new Open(n, item, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
+        if (itemAlign != VerticalAlign.BASELINE) ob.alignRoot = itemRoot != null ? itemRoot : ob; // 自分が top / bottom なら自分が根
         if (hasContent && pending > 0) {
-            if (bline != null) bline.gap(pending, bidi.before(bidi.offset(n)), owner(), true);
+            if (bline != null) bline.gap(pending, bidi.before(bidi.offset(item)), owner(), true);
             gapCarryAt = x;
             x += pending;
             trailingSpace = pending;
@@ -268,8 +251,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             x += g.bL + g.pL;
         }
         open.add(ob);
-        if (bline != null) bline.mark(ob, bidi.at(bidi.offset(n)));
-        return ob;
+        if (bline != null) bline.mark(ob, bidi.at(bidi.offset(item)));
     }
 
     /** 今いちばん内側で開いている箱（無ければ null）。 */
@@ -292,10 +274,11 @@ final class InlineLineBuilder implements TextRun.Sink {
         for (int i = 0, n = open.size(); i < n; i++) open.get(i).hasContent = true;
     }
 
-    private void text(BoxNode box) {
-        String t = box.text;
-        if (t.isEmpty()) return;
-        run = TextRun.Metrics.of(box, firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style, bidi, s);
+    private void text(int item) {
+        BoxNode box = items.box(item);
+        if (box.text.isEmpty()) return;
+        run = TextRun.Metrics.of(box, firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style, bidi,
+                bidi == null ? -1 : bidi.offset(item), s);
         alignItem(null, null, run.ascent() + run.descent(), run.ascent());
         TextRun.scan(run, this);
         run = null;
@@ -305,30 +288,57 @@ final class InlineLineBuilder implements TextRun.Sink {
         return inl.isEmpty() ? container : inl.get(inl.size() - 1).style;
     }
 
-    /** 今の項目（{@code self} が原子なら自分も含む）の揃えと持ち上げ量を、内側から外側のインラインの祖先へ足し合わせて決める。 */
+    /**
+     * 今の項目（{@code self} が原子・開く箱なら自分も含む）の揃えと持ち上げ量を、内側から外側のインラインの祖先へ足し合わせて決める。top / bottom の
+     * 箱に当たったら、そこが揃えの部分木の根で、持ち上げはそこまで（CSS 2.2 §10.8.1。M8-6 ②）。
+     */
     private void alignItem(Style self, Style selfParent, float h, float above) {
         itemAlign = VerticalAlign.BASELINE;
         itemRaise = 0;
-        if (self != null && !VerticalAlign.isBaseline(self)) applyAlign(self, selfParent, h, above);
+        itemRoot = null;
+        itemTree = -1;
+        if (self != null && !VerticalAlign.isBaseline(self)) {
+            byte k = VerticalAlign.kind(self);
+            if (k != VerticalAlign.BASELINE) {
+                itemAlign = k;
+                return;
+            }
+            itemRaise += VerticalAlign.raise(self, selfParent, h, above, s);
+        }
         if (vaDepth == 0) return;
-        for (int i = inl.size() - 1; i >= 0; i--) {
+        for (int i = inl.size() - 1; i >= 0; i--) { // inl と open は同じ順に積む（開いた箱 i は inl の i）
             Style el = inl.get(i).style;
-            if (!VerticalAlign.isBaseline(el)) applyAlign(el, inlParent.get(i), h, above);
+            if (VerticalAlign.isBaseline(el)) continue;
+            byte k = VerticalAlign.kind(el);
+            if (k != VerticalAlign.BASELINE) {
+                itemAlign = k;
+                itemRoot = open.get(i);
+                return;
+            }
+            itemRaise += VerticalAlign.raise(el, inlParent.get(i), h, above, s);
         }
     }
 
-    private void applyAlign(Style el, Style parent, float h, float above) {
-        byte k = VerticalAlign.kind(el);
-        if (k != VerticalAlign.BASELINE) itemAlign = k;
-        else itemRaise += VerticalAlign.raise(el, parent, h, above, s);
+    /** 今の項目の揃えの部分木（この行の。ベースラインに揃える項目は -1）。根の箱の部分木は行ごとに 1 つ作る。 */
+    private int currentTree() {
+        if (itemAlign == VerticalAlign.BASELINE) return -1;
+        if (itemRoot == null) return itemTree;
+        if (itemRoot.lineTree < 0) itemRoot.lineTree = trees().add();
+        return itemRoot.lineTree;
     }
 
-    /** 今の項目（ベースラインより上 {@code a}・下 {@code d}）で行の高さを広げる（top / bottom の項目は高さだけ覚える）。 */
+    private AlignedSubtrees trees() {
+        if (trees == null) trees = new AlignedSubtrees();
+        return trees;
+    }
+
+    /** 今の項目（ベースラインより上 {@code a}・下 {@code d}）で行の高さか、top / bottom の項目なら揃えの部分木の広がりを広げる。 */
     private void growItem(float a, float d) {
         if (itemAlign == VerticalAlign.BASELINE) {
             grow(a + itemRaise, d - itemRaise);
         } else {
-            tbMax = Math.max(tbMax, a + d);
+            int t = currentTree(); // 部分木を作ってから広げる（trees は最初の部分木で作る）
+            trees.grow(t, a + itemRaise, d - itemRaise);
             hasContent = true;
         }
     }
@@ -344,7 +354,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void leaveFirstLine() {
         if (firstLine == null) return;
         firstLine = null;
-        if (run != null && run.style() != run.box().style) run = TextRun.Metrics.of(run.box(), run.box().style, bidi, s);
+        if (run != null && run.style() != run.box().style) run = TextRun.Metrics.of(run.box(), run.box().style, bidi, run.para(), s);
     }
 
     @Override
@@ -368,11 +378,13 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     @Override
     public void word(int start, int end, float w, float hang, boolean first) {
-        boolean breakable = first ? boundary(run.box().text.charAt(start)) : run.ws().wraps();
+        String t = run.box().text;
+        boolean breakable = first ? boundary(t.codePointAt(start)) : run.ws().wraps();
         float gap = hasContent ? pending : 0;
-        float closing = end == run.box().text.length() ? trail : 0; // 直後に閉じる箱の終了端は最後の語と一緒に行に入る
+        float closing = end == t.length() ? trail : 0; // 直後に閉じる箱の終了端は最後の語と一緒に行に入る
+        float hy = run.hyphenAfter(start, end) ? run.hyphenWidth() : 0; // ハイフンで割るなら行の末にハイフンも入る（M8-6 ②）
         if (!hasContent) dropBelowFloats(x + w - hang + closing);
-        if (breakable && hasContent && x + gap + w - hang + closing > lineW - shrink + EPS) {
+        if (breakable && hasContent && x + gap + w - hang + closing + hy > limit()) {
             boolean onFirst = firstLine != null;
             newLine(true);
             gap = 0;
@@ -381,6 +393,25 @@ final class InlineLineBuilder implements TextRun.Sink {
                 hang = TextRun.hangOf(run, start, end, w);
             }
         }
+        // 語の中で割るのは本来の行の幅に入らないときだけ（text-wrap: balance が判定の幅を狭めた分では割らない）
+        if (run.style().facts.overflowWrapBreaks && run.ws().wraps() && x + gap + w - hang + closing + hy > lineW + EPS) {
+            int rest = breakWithin(start, end, closing + hy);
+            if (rest != start) {
+                start = rest;
+                w = run.advance(start, end);
+                gap = 0;
+            }
+        }
+        place(start, end, w, gap);
+    }
+
+    /** 折り返しの判定に使う行の右の端（誤差込み）。 */
+    private float limit() {
+        return lineW - shrink + EPS;
+    }
+
+    /** 語 {@code [start, end)}（幅 {@code w}、前の空白 {@code gap}）を行に置く。 */
+    private void place(int start, int end, float w, float gap) {
         float gapAt = gapCarry ? gapCarryAt : gap > 0 ? x : Float.NaN;
         x += gap;
         clearPending();
@@ -391,8 +422,43 @@ final class InlineLineBuilder implements TextRun.Sink {
             levelRuns(start, end, w, gapAt, gap);
         }
         growItem(run.ascent(), run.descent());
-        lastChar = run.box().text.charAt(end - 1);
+        lastChar = run.box().text.codePointBefore(end);
         afterWrapSpace = run.ws().wraps() && lastChar == ' ';
+    }
+
+    /**
+     * {@code overflow-wrap: anywhere | break-word}（CSS Text 3 §5.5。M8-6 ②）: 他に割れる所の無い語 {@code [start, end)} が行に入らない。
+     * 書記素クラスタの境目（{@link Graphemes}）で、行に入るだけの頭を置いて行を閉じる（空の行なら少なくとも 1 つ。前に内容があって何も
+     * 入らなければ、その内容の後ろで割る）ことを、残りが入るまで繰り返す。残り（行に入るか、1 つの書記素クラスタ）の始まりを返す。
+     * {@code tail} は残りと一緒に行に入る幅（閉じる箱の終了端・ハイフン）。入るかは本来の行の幅で測る（{@code text-wrap: balance} の狭めは使わない）。
+     */
+    private int breakWithin(int start, int end, float tail) {
+        String t = run.box().text;
+        while (start < end) {
+            float gap = hasContent ? pending : 0;
+            float room = lineW + EPS - x - gap;
+            float rest = run.advance(start, end);
+            if (rest - TextRun.hangOf(run, start, end, rest) + tail <= room) return start;
+            int[] b = Graphemes.boundaries(t, start, end);
+            int lo = -1, hi = b.length - 2; // 入る最も長い頭（最後の境目は語の全体で、入らないことは確かめた）
+            while (lo < hi) {
+                int m = (lo + hi + 1) >>> 1;
+                if (run.advance(start, b[m]) <= room) lo = m;
+                else hi = m - 1;
+            }
+            int cut;
+            if (lo >= 0) cut = b[lo];
+            else if (!hasContent) cut = b[0]; // 空の行: 少なくとも 1 つ（入らなくても置く）
+            else { // 前の内容との間で割る（機会の無い並びも任意の点で割れる）
+                newLine(true);
+                continue;
+            }
+            if (cut >= end) return start;
+            place(start, cut, run.advance(start, cut), gap);
+            newLine(true);
+            start = cut;
+        }
+        return start;
     }
 
     @Override
@@ -403,6 +469,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         float tabW = InlineFlow.tabWidth(run.style(), run.face(), run.fs(), s);
         x = InlineFlow.tabStop(x, tabW, run.spaceW());
         if (bline != null) bline.fixed(x - from, owner());
+        textLast = false;
         trailingSpace = 0;
         gapCarry = false;
         markContent();
@@ -443,8 +510,8 @@ final class InlineLineBuilder implements TextRun.Sink {
         BoxNode box = run.box();
         float used = 0;
         for (int a = start; a < end; ) {
-            int b = bidi.runEnd(box, a, end);
-            byte lv = bidi.runLevel(box, a, b);
+            int b = bidi.runEnd(box.text, run.para(), a, end);
+            byte lv = bidi.runLevel(box.text, run.para(), a, b);
             float wi = b == end ? w - used : run.advance(a, b);
             addPiece(box, a, b, wi, gapAt, lv, gap);
             x += wi;
@@ -460,45 +527,21 @@ final class InlineLineBuilder implements TextRun.Sink {
      * 幅（並べ替えの項目。まとめた片はその幅を含む）。
      */
     private void addPiece(BoxNode box, int start, int end, float w, float gapAt, byte lv, float gap) {
+        textLast = true;
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        int k = pBox.size() - 1;
-        if (k >= 0 && pBox.get(k) == box && pEnd[k] <= start && spacesOnly(box.text, pEnd[k], start) && run.wordSpacing() == 0
-                && (bidi == null || bidi.uniform(box, pStart[k], end, lv))) {
-            pEnd[k] = end;
-            pW[k] = x + w - pX[k];
+        int k = pc.size() - 1;
+        if (k >= 0 && pc.box.get(k) == box && pc.end[k] <= start && spacesOnly(box.text, pc.end[k], start) && run.wordSpacing() == 0
+                && (bidi == null || bidi.uniform(run.para(), pc.start[k], end, lv))) {
+            pc.end[k] = end;
+            pc.w[k] = x + w - pc.x[k];
             return;
         }
-        if (k + 1 == pStart.length) {
-            int c = pStart.length * 2;
-            pStart = Arrays.copyOf(pStart, c);
-            pEnd = Arrays.copyOf(pEnd, c);
-            pX = Arrays.copyOf(pX, c);
-            pW = Arrays.copyOf(pW, c);
-            pGapAt = Arrays.copyOf(pGapAt, c);
-            pRaise = Arrays.copyOf(pRaise, c);
-            pAbove = Arrays.copyOf(pAbove, c);
-            pHt = Arrays.copyOf(pHt, c);
-            pBase = Arrays.copyOf(pBase, c);
-            pDesc = Arrays.copyOf(pDesc, c);
-            pVa = Arrays.copyOf(pVa, c);
-        }
-        pBox.add(box);
-        pStart[k + 1] = start;
-        pEnd[k + 1] = end;
-        pX[k + 1] = x;
-        pW[k + 1] = w;
-        pGapAt[k + 1] = gapAt;
-        pRaise[k + 1] = itemRaise;
-        pVa[k + 1] = itemAlign;
-        pAbove[k + 1] = run.ascent();
-        pHt[k + 1] = run.ascent() + run.descent();
-        pBase[k + 1] = run.glyphBase();
-        pDesc[k + 1] = run.glyphDescent();
+        int added = pc.add(box, start, end, x, w, gapAt, itemAlign, itemRaise, currentTree(), run);
         if (bline != null) {
-            bline.gap(gap, bidi.before(bidi.offset(box) + start), owner(), false);
-            bline.piece(k + 1, lv, owner());
+            bline.gap(gap, bidi.before(run.para() + start), owner(), false);
+            bline.piece(added, lv, owner());
         }
     }
 
@@ -512,7 +555,8 @@ final class InlineLineBuilder implements TextRun.Sink {
      * （{@code min(max(min-content, 使える幅), max-content)}）。ベースライン（無ければ下の余白の端）を行のベースラインへ揃える。
      * 前後は表意文字と同じく折り返しの機会（親の {@code white-space} が許すとき）。
      */
-    private void atom(BoxNode n, WhiteSpace ws) {
+    private void atom(int item, WhiteSpace ws) {
+        BoxNode n = items.box(item);
         Style cs = n.style;
         BoxGeometry g = new BoxGeometry(cs, availW, s);
         float avail = availW - g.mL - g.mR;
@@ -530,11 +574,12 @@ final class InlineLineBuilder implements TextRun.Sink {
             newLine(true);
             gap = 0;
         }
-        if (bline != null) bline.gap(gap, bidi.before(bidi.offset(n)), owner(), false);
+        if (bline != null) bline.gap(gap, bidi.before(bidi.offset(item)), owner(), false);
         x += gap;
         clearPending();
         trailingSpace = 0;
         gapCarry = false;
+        textLast = false;
         markContent();
         // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（スクロールコンテナの inline-block・直交する原子・種類が
         // 行と違う原子を含む）は余白の箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（CSS Inline 3 §4.1.3・Baselines）。
@@ -546,9 +591,10 @@ final class InlineLineBuilder implements TextRun.Sink {
         float a = Float.isNaN(b) ? Baselines.synthesize(0, outerH, central) : g.mT + b;
         alignItem(cs, currentParent(), outerH, a);
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
+        else if (itemRoot == null) itemTree = trees().add(); // 自分が top / bottom: 原子 1 つの部分木
         aFrag.add(f);
-        aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH});
-        if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(n)), owner());
+        aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise});
+        if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(item)), owner());
         if (itemAlign == VerticalAlign.BASELINE) grow(a, outerH - a);
         else growItem(a, outerH - a);
         x += outerW;
@@ -569,6 +615,7 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /** 行を閉じる。{@code soft} は折り返した行（揃えは {@code text-align}）、そうでなければ最終行の扱い（{@code text-align-last}）。 */
     private void newLine(boolean soft) {
+        if (soft) hyphenate();
         // 開いている箱はこの行の分を閉じて次の行へ続ける。折り返しなら、まだ中身を置いていない箱は開始端ごと次の行へ移す
         int openCount = open.size(), carried = openCount;
         if (soft) {
@@ -585,33 +632,29 @@ final class InlineLineBuilder implements TextRun.Sink {
             }
             ob.hasContent = false;
         }
-        int k = pBox.size();
+        int k = pc.size();
         int[] order = null;
         boolean[] rtl = null;
         if (bline != null) { // 双方向の並べ替え: 片・原子・箱の分を視覚の順に置き直す（M8-6 ①）
             if (trailingSpace > 0) bline.dropTrailingCarry();
             if (bline.reorders()) {
-                end = bline.compose(k, pX, pW, pGapAt, aPos, spanAt);
+                end = bline.compose(k, pc.x, pc.w, pc.gapAt, aPos, spanAt);
                 order = bline.pieceOrder;
                 rtl = bline.pieceRtl;
             }
             bline.clear();
         }
-        float lineH = LayoutUnit.snap(Math.max(asc + desc, tbMax));
-        LineFragment.Piece[] pieces = new LineFragment.Piece[k];
+        float lineH = LayoutUnit.snap(Math.max(asc + desc, trees == null ? 0 : trees.maxHeight()));
+        LineFragment.Piece[] pieces = pc.build(order, lineH, asc, trees);
         boolean[] mask = null; // 右から左の片の印（無い行は null。片は向きの欄を持たない）
-        float lineBase = LayoutUnit.snap(asc);
-        for (int j = 0; j < k; j++) {
-            int i = order == null ? j : order[j];
-            // 文字の並びのベースラインの、行のベースラインからのずれ（格子に丸める）から並びの上端を決めて記録する（描画はそれを読む）
-            float dy = LayoutUnit.snap(Baselines.baselineY(pVa[i], pRaise[i], pAbove[i], pHt[i], lineH, asc) - asc);
-            pieces[j] = new LineFragment.Piece(pBox.get(i), pStart[i], pEnd[i], pX[i], pW[i], lineBase - pAbove[i] + dy, pHt[i], pBase[i],
-                    pDesc[i]);
-            if (rtl != null && rtl[i]) {
+        if (rtl != null) {
+            for (int j = 0; j < k; j++) {
+                if (!rtl[order[j]]) continue;
                 if (mask == null) mask = new boolean[k];
                 mask[j] = true;
             }
         }
+        float lineBase = LayoutUnit.snap(asc);
         float width = end, off = lineL;
         // 両端揃えでずらす x（原子の左端・箱の左右の端。右端は、その位置より前で始まる機会の分だけずれる）
         int na = aFrag.size(), ns = spanAt.size();
@@ -624,7 +667,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             rightEdge[na + 2 * i + 1] = true;
         }
         LineAlign.Justified justified = align.justifies(soft) && k > 0
-                ? align.justify(pieces, mask, order == null ? pGapAt : permuted(pGapAt, order), lineW - width, atomX, rightEdge, s) : null;
+                ? align.justify(pieces, mask, pc.gaps(order), lineW - width, atomX, rightEdge, s) : null;
         if (justified != null) {
             pieces = justified.pieces();
             mask = justified.rtl();
@@ -632,18 +675,19 @@ final class InlineLineBuilder implements TextRun.Sink {
         } else {
             off += align.offset(soft, lineW, width);
         }
-        PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc);
-        LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc);
+        PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc, trees);
+        LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc, trees);
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
-        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans, mask));
+        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans, pc.marks(mask, pieces)));
         cursor += lineH;
-        pBox.clear();
+        pc.clear();
+        if (trees != null) trees.clear();
+        textLast = false;
         x = 0;
         asc = strutAsc;
         desc = strutDesc;
-        tbMax = 0;
         startLine();
         clearPending();
         hasContent = false;
@@ -653,6 +697,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         gapCarry = false;
         for (int i = 0, n = open.size(); i < n; i++) { // 続く箱は行の頭から。次の行へ移した箱は開始端を付け直す
             Open ob = open.get(i);
+            ob.lineTree = -1; // 揃えの部分木は行ごと
             ob.marginStart = x;
             if (ob.reopen) {
                 x += ob.g.mL;
@@ -662,20 +707,25 @@ final class InlineLineBuilder implements TextRun.Sink {
             } else {
                 ob.start = x;
             }
-            if (bline != null) bline.mark(ob, bidi.at(bidi.offset(ob.box)));
+            if (bline != null) bline.mark(ob, bidi.at(bidi.offset(ob.item)));
         }
         leaveFirstLine();
     }
 
-    InlineFlow.Result finish() {
-        if (hasContent || !pBox.isEmpty() || !aFrag.isEmpty() || InlineSpans.decorated(spanAt)) newLine(false);
-        return new InlineFlow.Result(lines.toArray(new LineFragment[0]), cursor, oofPending);
+    /**
+     * 折り返した行が {@code &shy;} の後ろで終わる（最後に置いたのがその文字の片）なら、ハイフン（{@code hyphenate-character}）を片の末に足す
+     * （CSS Text 3 §5.4。幅は行の幅に入る。M8-6 ②）。
+     */
+    private void hyphenate() {
+        int k = pc.size() - 1;
+        if (!textLast || k < 0) return;
+        BoxNode box = pc.box.get(k);
+        Style st = firstLine != null ? FirstLine.of(box.style, container, firstLine) : box.style;
+        x += pc.hyphenate(k, TextRun.Metrics.of(box, st, null, -1, s));
     }
 
-    /** 視覚の順 {@code order} に並べ替えた {@code a}（両端揃えへ渡す片の前の空白。M8-6 ①）。 */
-    private static float[] permuted(float[] a, int[] order) {
-        float[] out = new float[order.length];
-        for (int j = 0; j < order.length; j++) out[j] = a[order[j]];
-        return out;
+    InlineFlow.Result finish() {
+        if (hasContent || !pc.isEmpty() || !aFrag.isEmpty() || InlineSpans.decorated(spanAt)) newLine(false);
+        return new InlineFlow.Result(lines.toArray(new LineFragment[0]), cursor, oofPending);
     }
 }

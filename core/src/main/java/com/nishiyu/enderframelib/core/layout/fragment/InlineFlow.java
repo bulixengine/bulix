@@ -1,6 +1,5 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
-import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
@@ -57,19 +56,20 @@ public final class InlineFlow {
         return layout(kids, container, firstLine, availW, prior, exc, originY, pctH, 0, s);
     }
 
-    /** インラインの中のブロックで割った内容の区間 {@code segment} だけを組む（{@link InlineSegment}。0 が最初のブロックの前）。 */
+    /** インラインの中のブロックで割った内容の区間 {@code segment} だけを組む（{@link InlineItems}。0 が最初のブロックの前）。 */
     static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
                          float originY, float pctH, int segment, LayoutSession s) {
-        InlineBidi bidi = InlineBidi.of(kids, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
-        Result r = build(kids, container, firstLine, availW, prior, exc, originY, 0, pctH, segment, bidi, s);
+        InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace); // IFC の項目の列（組み直しても同じ。M8-6 ②）
+        InlineBidi bidi = InlineBidi.of(items, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
+        Result r = build(container, firstLine, availW, prior, exc, originY, 0, pctH, items, segment, bidi, s);
         int n = r.lines.length;
-        if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !r.pending.isEmpty() || !balanceable(kids)) return r;
+        if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !r.pending.isEmpty() || !balanceable(items)) return r;
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
         // 狭める量は 1px 単位まで二分探索）。行の幅と揃えは元のまま
         float lo = 0, hi = availW;
         for (int iter = 0; iter < 12 && hi - lo > 1f; iter++) {
             float mid = (lo + hi) / 2;
-            Result t = build(kids, container, firstLine, availW, prior, exc, originY, mid, pctH, segment, bidi, s);
+            Result t = build(container, firstLine, availW, prior, exc, originY, mid, pctH, items, segment, bidi, s);
             if (t.lines.length == n) {
                 lo = mid;
                 r = t;
@@ -80,10 +80,10 @@ public final class InlineFlow {
         return r;
     }
 
-    private static Result build(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
-                                float originY, float shrink, float pctH, int segment, InlineBidi bidi, LayoutSession s) {
-        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, exc, originY, shrink, pctH, segment, bidi, s);
-        for (int i = 0, n = kids.size(); i < n; i++) b.add(kids.get(i)); // 添字で辿る（反復子を作らない。kids は添字で引ける列）
+    private static Result build(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc, float originY,
+                                float shrink, float pctH, InlineItems items, int segment, InlineBidi bidi, LayoutSession s) {
+        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, exc, originY, shrink, pctH, items, segment, bidi, s);
+        b.run();
         return b.finish();
     }
 
@@ -95,11 +95,10 @@ public final class InlineFlow {
     }
 
     /** 組み直しても副作用の無い並び（float・流れの外の箱を含まない）か。 */
-    private static boolean balanceable(List<BoxNode> kids) {
-        for (BoxNode k : kids) {
-            if (k.kind == BoxKind.NONE || k.kind == BoxKind.TEXT) continue;
-            if (OutOfFlow.is(k) || Floats.is(k)) return false;
-            if ((k.kind == BoxKind.INLINE || k.kind == BoxKind.CONTENTS) && !balanceable(k.flow.toList())) return false;
+    private static boolean balanceable(InlineItems items) {
+        for (int i = 0; i < items.size; i++) {
+            byte k = items.kind(i);
+            if (k == InlineItems.OOF || k == InlineItems.SPLIT && Floats.is(items.box(i))) return false;
         }
         return true;
     }
@@ -109,9 +108,8 @@ public final class InlineFlow {
      * 内在サイズの文脈。
      */
     static MinMaxSizes minMax(List<BoxNode> kids, Style container, MinMaxContext ctx, LayoutSession s) {
-        InlineMeasure m = new InlineMeasure(ctx, InlineBidi.of(kids, container), s);
-        for (BoxNode k : kids) m.add(k);
-        return m.result();
+        InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace);
+        return new InlineMeasure(ctx, InlineBidi.of(items, container), s).measure(items);
     }
 
     /** 1 行の高さ（{@code line-height}。{@code normal} は書体の推奨値）。 */

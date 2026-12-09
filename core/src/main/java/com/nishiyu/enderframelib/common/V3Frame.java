@@ -92,7 +92,7 @@ final class V3Frame {
         if (resized) {
             width = w;
             height = h;
-            pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h));
+            pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h, fonts));
         }
         StyleSource fresh = null;
         if (rebuild) {
@@ -104,7 +104,7 @@ final class V3Frame {
             scroll = scrollState;
             dpr = devicePixelRatio;
             LayoutSession session = new LayoutSession(fontResolver);
-            fresh = new StyleSource(doc.sheet, state, env, w, h);
+            fresh = new StyleSource(doc.sheet, state, env, w, h, fontResolver);
             fresh.history(history);
             history = null;
             pipeline = new FragmentPipeline(fresh, session);
@@ -199,7 +199,7 @@ final class V3Frame {
         scroll = scrollState;
         fonts = fontResolver;
         LayoutSession session = new LayoutSession(fontResolver);
-        pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h), session);
+        pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session);
         pipeline.compiler().imageSizes(imageSizes);
         remembered.clear();
         Map<String, com.nishiyu.enderframelib.core.css.model.Keyframes> kf = sheet != null ? sheet.keyframes : Map.of();

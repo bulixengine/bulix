@@ -42,7 +42,7 @@ class LayerOpsTest {
     private static Built build(String html, boolean withOps) {
         Document doc = new UiDocumentCompiler().parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H), session);
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK), session);
         LayoutFragment f = p.frame(doc.root, null, W, H);
         SceneEmitter emitter = new SceneEmitter(session);
         if (withOps) emitter.opsSource(new LayerOps(W, H, doc.sheet.keyframes));

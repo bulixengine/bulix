@@ -1,0 +1,144 @@
+package com.nishiyu.enderframelib.core.layout.fragment;
+
+import com.nishiyu.enderframelib.core.box.BoxKind;
+import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * インライン整形の文脈（IFC）の内容を、文書の順に平らに並べた項目の列（M8-6 ②。Chrome の {@code InlineItem} の列に当たる）。
+ * {@link InlineItemsBuilder} が IFC ごとに 1 回作る不変の値で、行を組む側（{@link InlineLineBuilder}）・内在サイズ（{@link InlineMeasure}）・
+ * 段落の双方向の段（{@link InlineBidi}）の 3 つが同じ列を先頭から読む（以前は 3 つがそれぞれ箱の木を再帰で辿り、辿り方の規則を写していた）。
+ *
+ * <p>項目の種類: 文字の節 {@link #TEXT}・インライン要素の開始 {@link #OPEN} と終了 {@link #CLOSE}・インライン水準の原子 {@link #ATOM}・
+ * {@code <br>} {@link #BREAK}・{@code <wbr>} {@link #WBR}・流れの外の箱 {@link #OOF}・行を割るブロックと float {@link #SPLIT}
+ * （CSS 2.1 §9.2.1.1）。{@code display: contents} は項目を作らず中身を続けて並べ、{@code display: none} は並べない。
+ * {@link #whiteSpace} は項目の親（インラインの持ち主）の {@code white-space}（原子の前後と {@code <wbr>} の機会を決める）。</p>
+ *
+ * <p>区間（インラインの中のブロックで割った内容。区間 {@code k} は {@code k} 番目の {@link #SPLIT} の後ろ）は添字の範囲
+ * {@code [segmentStart(k), segmentEnd(k))} で、区間の頭で開いているインライン要素は {@link #openAt} の続き。</p>
+ */
+final class InlineItems {
+    static final byte TEXT = 0, OPEN = 1, CLOSE = 2, ATOM = 3, BREAK = 4, WBR = 5, OOF = 6, SPLIT = 7;
+
+    private static final int[] NO_SPLITS = new int[0];
+
+    /**
+     * 項目ごとの種類（下の 3 ビット）と、対になる項目の添字 + 1（上のビット。{@link #OPEN} は自分の {@link #CLOSE}、{@link #CLOSE} は自分の
+     * {@link #OPEN}。他は 0）。1 本の配列に詰める（IFC を組むたびに作るので、物と配列の数を減らす。容量は子の数から始め、足りなければ倍）。
+     */
+    private int[] code;
+    private BoxNode[] box;
+    /** 親の {@code white-space} が容器（{@link #containerWs}）と違う項目が出るまで null（多くの IFC は作らない）。 */
+    private WhiteSpace[] ws;
+    private final WhiteSpace containerWs;
+    /** {@link #SPLIT} の添字（文書の順）。 */
+    private int[] splits = NO_SPLITS;
+    private int nSplits;
+    /** 項目の数。{@link InlineItemsBuilder} が並べ終えた後は変えない（列は不変の値として読む）。 */
+    int size;
+
+    InlineItems(int capacity, WhiteSpace containerWs) {
+        code = new int[capacity];
+        box = new BoxNode[capacity];
+        this.containerWs = containerWs;
+    }
+
+    /** 項目を足す（{@link InlineItemsBuilder} だけが並べる間に呼ぶ）。添字を返す。 */
+    int append(byte kind, BoxNode b, WhiteSpace parentWs) {
+        int n = size;
+        if (n == code.length) {
+            code = Arrays.copyOf(code, n * 2);
+            box = Arrays.copyOf(box, n * 2);
+            if (ws != null) ws = Arrays.copyOf(ws, n * 2);
+        }
+        if (ws == null && parentWs != containerWs) {
+            ws = new WhiteSpace[code.length];
+            Arrays.fill(ws, 0, n, containerWs);
+        }
+        if (ws != null) ws[n] = parentWs;
+        code[n] = kind;
+        box[n] = b;
+        if (kind == SPLIT) {
+            if (nSplits == splits.length) splits = Arrays.copyOf(splits, Math.max(2, nSplits * 2));
+            splits[nSplits++] = n;
+        }
+        size = n + 1;
+        return n;
+    }
+
+    /** {@code open}（{@link #OPEN}）と {@code close}（{@link #CLOSE}）を対にする。 */
+    void pair(int open, int close) {
+        code[open] |= (close + 1) << 3;
+        code[close] |= (open + 1) << 3;
+    }
+
+    byte kind(int i) {
+        return (byte) (code[i] & 7);
+    }
+
+    BoxNode box(int i) {
+        return box[i];
+    }
+
+    /** 項目 {@code i} の親（インラインの持ち主）の {@code white-space}。 */
+    WhiteSpace whiteSpace(int i) {
+        return ws == null ? containerWs : ws[i];
+    }
+
+    /** 区間 {@code k} の最初の項目の添字（0 は列の頭、{@code k > 0} は {@code k - 1} 番目の割る箱の後ろ。区間が無ければ {@link #size}）。 */
+    int segmentStart(int k) {
+        if (k == 0) return 0;
+        return k - 1 < nSplits ? splits[k - 1] + 1 : size;
+    }
+
+    /** 区間 {@code k} の終わり（{@code k} 番目の割る箱の添字。無ければ {@link #size}）。 */
+    int segmentEnd(int k) {
+        return k < nSplits ? splits[k] : size;
+    }
+
+    /** 添字 {@code at} の前で開いたまま（{@link #CLOSE} が {@code at} 以後）のインライン要素の開始の項目（外側が先）。 */
+    int[] openAt(int at) {
+        int n = 0;
+        int[] out = new int[4];
+        for (int i = 0; i < at; i++) {
+            if (kind(i) == OPEN && (code[i] >>> 3) - 1 >= at) {
+                if (n == out.length) out = Arrays.copyOf(out, n * 2);
+                out[n++] = i;
+            }
+        }
+        return Arrays.copyOf(out, n);
+    }
+
+    /** 項目 {@code i} の直後に続けて閉じるインライン要素の数（最後の語と一緒に行に入る終了端の数）。 */
+    int closingAfter(int i) {
+        int n = 0;
+        for (int j = i + 1; j < size && kind(j) == CLOSE; j++) n++;
+        return n;
+    }
+
+    /**
+     * 行を割る箱（インラインの内容の中にある、流れの外でないブロック水準の箱）か。float も割る: 持ち主のブロックの流れが、直下の float と
+     * 同じく行の連なりの間に float として置く（M8-5 ③）。
+     */
+    static boolean splits(BoxNode n) {
+        return n.kind.blockLevel() && !OutOfFlow.is(n);
+    }
+
+    /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・行を割る箱・流れの外の箱でないもの）。 */
+    static boolean descends(BoxNode k) {
+        return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !OutOfFlow.is(k) && !splits(k);
+    }
+
+    /** インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す（項目の列と同じ規則）。 */
+    static void collect(BoxNode n, List<BoxNode> out) {
+        for (int i = 0, c = n.flow.size(); i < c; i++) {
+            BoxNode k = n.flow.get(i);
+            if (k.kind == BoxKind.NONE || OutOfFlow.is(k)) continue;
+            if (splits(k)) out.add(k);
+            else if (descends(k)) collect(k, out);
+        }
+    }
+}

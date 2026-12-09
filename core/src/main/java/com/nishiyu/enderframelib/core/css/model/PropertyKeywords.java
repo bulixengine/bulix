@@ -31,6 +31,9 @@ public final class PropertyKeywords {
     /** {@code font-kerning}。 */
     public enum FontKerning implements Keyword { AUTO, NORMAL, NONE }
 
+    /** {@code hyphens}（M8-6 ②）。 */
+    public enum Hyphens implements Keyword { NONE, MANUAL, AUTO }
+
     /** {@code text-align-last}。 */
     public enum TextAlignLast implements Keyword { AUTO, START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT }
 

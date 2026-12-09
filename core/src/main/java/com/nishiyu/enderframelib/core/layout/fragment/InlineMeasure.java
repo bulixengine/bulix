@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
-import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
+import com.nishiyu.enderframelib.core.text.Graphemes;
 
 /**
  * インラインの内容の内在サイズ（Engine v3 M2a・M2b-1）。{@link InlineLineBuilder} と同じ規則（{@link TextRun} の割り方と
@@ -30,58 +30,52 @@ final class InlineMeasure implements TextRun.Sink {
         this.s = s;
     }
 
-    void add(BoxNode n) {
-        add(n, null);
-    }
-
-    private void add(BoxNode n, WhiteSpace ws) {
-        switch (n.kind) {
-            case NONE -> { }
-            case TEXT -> text(n);
-            case CONTENTS -> { // 箱を作らない: 中身を親の続きとして並べる
-                for (int i = 0, c = n.flow.size(); i < c; i++) add(n.flow.get(i), n.style.facts.whiteSpace);
-            }
-            default -> {
-                if (OutOfFlow.is(n)) return;
-                if (InlineSegment.splits(n)) { // インラインの中のブロック・float: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
+    /** 項目の列 {@code items} を先頭から測る。 */
+    MinMaxSizes measure(InlineItems items) {
+        float[] endEdge = new float[8]; // 開いているインライン要素の終了端の幅（内側が後ろ）
+        int depth = 0;
+        for (int i = 0; i < items.size; i++) {
+            BoxNode n = items.box(i);
+            switch (items.kind(i)) {
+                case InlineItems.TEXT -> text(i, n);
+                case InlineItems.SPLIT -> { // インラインの中のブロック・float: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
                     forcedBreak();
                     MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
                     min = Math.max(min, c.min);
                     max = Math.max(max, c.max);
-                    return;
                 }
-                if (InlineFlow.isBreak(n)) {
-                    forcedBreak();
-                    return;
+                case InlineItems.BREAK -> forcedBreak();
+                case InlineItems.WBR -> {
+                    if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
                 }
-                if (InlineFlow.isWordBreakOpportunity(n)) {
-                    if (ws == null || ws.wraps()) afterWrapSpace = true;
-                    return;
-                }
-                if (n.kind.atomicInline()) { // 割れない塊: 親への寄与（余白込み）
+                case InlineItems.ATOM -> { // 割れない塊: 親への寄与（余白込み）
                     MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
-                    boolean wraps = ws == null || ws.wraps();
-                    boolean breakable = any && (pending > 0 ? pendingWraps : afterWrapSpace || wraps);
+                    boolean breakable = any && (pending > 0 ? pendingWraps : afterWrapSpace || items.whiteSpace(i).wraps());
                     put(c.max, c.min, 0, breakable);
                     lastChar = InlineFlow.ATOM_CHAR;
                     afterWrapSpace = false;
-                    return;
                 }
-                float[] e = InlineFlow.edges(n, Float.NaN, s);
-                line += e[0];
-                chunk += e[0];
-                WhiteSpace inner = n.style.facts.whiteSpace;
-                for (int i = 0, c = n.flow.size(); i < c; i++) add(n.flow.get(i), inner);
-                line += e[1];
-                chunk += e[1];
+                case InlineItems.OPEN -> {
+                    float[] e = InlineFlow.edges(n, Float.NaN, s);
+                    line += e[0];
+                    chunk += e[0];
+                    if (depth == endEdge.length) endEdge = java.util.Arrays.copyOf(endEdge, depth * 2);
+                    endEdge[depth++] = e[1];
+                }
+                case InlineItems.CLOSE -> {
+                    float e = endEdge[--depth];
+                    line += e;
+                    chunk += e;
+                }
+                default -> { } // 流れの外の箱は寄与しない
             }
         }
+        return result();
     }
 
-    private void text(BoxNode box) {
-        String t = box.text;
-        if (t.isEmpty()) return;
-        run = TextRun.Metrics.of(box, bidi, s);
+    private void text(int item, BoxNode box) {
+        if (box.text.isEmpty()) return;
+        run = TextRun.Metrics.of(box, box.style, bidi, bidi == null ? -1 : bidi.offset(item), s);
         TextRun.scan(run, this);
         run = null;
     }
@@ -135,10 +129,29 @@ final class InlineMeasure implements TextRun.Sink {
         if (!first) breakable = run.ws().wraps();
         else if (!any) breakable = false;
         else if (pending > 0) breakable = pendingWraps;
-        else breakable = afterWrapSpace || (run.ws().wraps() && InlineFlow.breaksBetween(lastChar, t.charAt(start), run.wb()));
-        put(w, w, hang, breakable);
-        lastChar = t.charAt(end - 1);
+        else breakable = afterWrapSpace || (run.ws().wraps() && InlineFlow.breaksBetween(lastChar, t.codePointAt(start), run.wb()));
+        if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) anywhere(start, end, w, hang, breakable);
+        else put(w, w, hang, breakable);
+        // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）
+        if (run.hyphenAfter(start, end)) min = Math.max(min, chunk - chunkHang + run.hyphenWidth());
+        lastChar = t.codePointBefore(end);
         afterWrapSpace = run.ws().wraps() && lastChar == ' ';
+    }
+
+    /**
+     * {@code overflow-wrap: anywhere}（{@code word-break: break-word}）: 書記素クラスタの境目ごとに割れるので、min-content への寄与は最も
+     * 幅の広いクラスタ（最初のクラスタは前の塊に続く。CSS Text 3 §5.5。M8-6 ②）。
+     */
+    private void anywhere(int start, int end, float w, float hang, boolean breakable) {
+        int[] b = Graphemes.boundaries(run.box().text, start, end);
+        float firstW = run.advance(start, b[0]);
+        put(w, firstW, 0, breakable);
+        for (int i = 1; i < b.length; i++) {
+            closeChunk();
+            chunk = run.advance(b[i - 1], b[i]);
+        }
+        chunkHang = Math.min(hang, chunk);
+        lineHang = hang;
     }
 
     @Override
@@ -169,7 +182,7 @@ final class InlineMeasure implements TextRun.Sink {
         lastChar = -1;
     }
 
-    MinMaxSizes result() {
+    private MinMaxSizes result() {
         closeChunk();
         max = Math.max(max, line - lineHang);
         return new MinMaxSizes(LayoutUnit.snap(min), LayoutUnit.snap(Math.max(min, max)));

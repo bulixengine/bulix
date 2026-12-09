@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.StyleSource;
 import com.nishiyu.enderframelib.core.css.Style;
@@ -145,7 +146,7 @@ class StyleSharingTest {
 
     /** 組み立ての外で（共有せずに）要素ごとに解いた算出スタイル。親は同じ面で解いた親の値。 */
     private static Map<HtmlNode, Style> resolvedAlone(SpikeView v) {
-        StyleSource alone = new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh);
+        StyleSource alone = new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK);
         Map<HtmlNode, Style> out = new IdentityHashMap<>();
         resolve(alone, v.doc.root, Style.DEFAULT, out);
         return out;

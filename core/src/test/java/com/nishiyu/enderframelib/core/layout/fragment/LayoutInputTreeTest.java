@@ -146,7 +146,7 @@ class LayoutInputTreeTest {
 
     /** 最新の木がゼロから作った木と同じ形・同じ算出スタイルで、レイアウトの入力の木とも同じ形か。 */
     private static void assertAligned(SpikeView v) {
-        FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh),
+        FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK),
                 new LayoutSession(FontResolver.FALLBACK));
         fresh.frame(v.doc.root, null, v.vw, v.vh);
         aligned(v.boxRoot, v.boxRoot.layout, fresh.boxRoot(), "root");

@@ -370,9 +370,20 @@ public class StyleResolver {
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
                                                            int viewportW, int viewportH,
                                                            ContainerBox container) {
+        return finalizeComputedStyleOwned(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight, viewportW,
+                viewportH, container, null);
+    }
+
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null なら {@link GlyphUnits} の既定）。 */
+    public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
+                                                           Map<String, String> env, Style parentStyle,
+                                                           float parentFontSize, float rootFontSize, float rootLineHeight,
+                                                           int viewportW, int viewportH,
+                                                           ContainerBox container,
+                                                           com.nishiyu.enderframelib.core.text.model.FontResolver glyphFonts) {
         // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
         StyleTable style = rawStyle.extras == null ? rawStyle : rawStyle.copy();
         return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
-                rootLineHeight, viewportW, viewportH, container);
+                rootLineHeight, viewportW, viewportH, container, glyphFonts);
     }
 }

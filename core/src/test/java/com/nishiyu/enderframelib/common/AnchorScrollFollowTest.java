@@ -132,7 +132,7 @@ class AnchorScrollFollowTest {
         EngineView ui = sv.ui();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), W, H), session);
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), W, H, FontResolver.FALLBACK), session);
         p.compiler().remembered(ui.v3.remembered());
         LayoutFragment f = p.frame(doc.root, null, W, H);
         DisplayScene scene = new SceneEmitter(session).emit(f, p.boxRoot(), W, H, null);

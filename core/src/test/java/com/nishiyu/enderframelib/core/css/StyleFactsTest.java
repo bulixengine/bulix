@@ -181,8 +181,11 @@ class StyleFactsTest {
                     f.bfcByStyle, at);
             assertEquals(com.nishiyu.enderframelib.core.text.model.WhiteSpace.of(s.get(CssProperty.WHITE_SPACE)), f.whiteSpace, at);
             assertEquals(com.nishiyu.enderframelib.core.text.model.WordBreak.of(s.get(CssProperty.WORD_BREAK)), f.wordBreak, at);
-            assertEquals(parseKw(s, CssProperty.OVERFLOW_WRAP, CssKeywords.OverflowWrap.class) != CssKeywords.OverflowWrap.NORMAL,
-                    f.overflowWrapBreaks, at);
+            // word-break: break-word は overflow-wrap: anywhere と同じ（CSS Text 3 §5.2。M8-6 ②）
+            boolean breakWord = "break-word".equals(s.get(CssProperty.WORD_BREAK));
+            CssKeywords.OverflowWrap ow = parseKw(s, CssProperty.OVERFLOW_WRAP, CssKeywords.OverflowWrap.class);
+            assertEquals(breakWord || ow != CssKeywords.OverflowWrap.NORMAL, f.overflowWrapBreaks, at);
+            assertEquals(breakWord || ow == CssKeywords.OverflowWrap.ANYWHERE, f.overflowWrapAnywhere, at);
             assertEquals(parseKw(s, CssProperty.TEXT_OVERFLOW, CssKeywords.TextOverflow.class) == CssKeywords.TextOverflow.ELLIPSIS,
                     f.ellipsis, at);
             String kerning = s.get(CssProperty.FONT_KERNING);

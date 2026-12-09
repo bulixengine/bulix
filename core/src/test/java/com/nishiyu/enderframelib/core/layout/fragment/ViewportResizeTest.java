@@ -39,21 +39,21 @@ class ViewportResizeTest {
         Document doc = DocumentLoader.parseDocument(DOC, null, 640, h);
         InteractionState state = new InteractionState();
         ((HtmlDocument) doc.root).setInteractionState(state);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 640, h), new LayoutSession(FontResolver.FALLBACK));
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 640, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
         state.changeLedger().freeze();
         p.frame(doc.root, state.changeLedger(), 640, h);
         BoxNode fixBefore = boxOf(p.boxRoot(), "fix");
         BoxNode li7Before = boxOf(p.boxRoot(), "li7");
         for (int w : new int[]{480, 400, 640, 700, 700, 300}) {
             boolean rulesChanged = doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h)); // EngineView.recomputeLayout と同じ
-            p.restyleWith(new StyleSource(doc.sheet, state, null, w, h));
+            p.restyleWith(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK));
             state.changeLedger().freeze();
             LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);
             assertFalse(p.compiler().stats().full(), "w=" + w + " は前回の木と照合する");
             int restyled = p.compiler().stats().restyled();
             if (rulesChanged) assertTrue(restyled >= 30, "w=" + w + " は @media が替わったので全ての要素を解き直す: " + p.compiler().stats());
             else assertTrue(restyled <= 6, "w=" + w + " はビューポートに依る要素（vw の 2 つ・ルート要素）だけを解き直す: " + p.compiler().stats());
-            LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h), new LayoutSession(FontResolver.FALLBACK))
+            LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
                     .frame(doc.root, null, w, h);
             assertEquals(SpikeView.dump(fresh), SpikeView.dump(inc), "w=" + w);
         }
@@ -81,15 +81,15 @@ class ViewportResizeTest {
         Document doc = DocumentLoader.parseDocument(html, null, 320, h);
         InteractionState state = new InteractionState();
         ((HtmlDocument) doc.root).setInteractionState(state);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 320, h), new LayoutSession(FontResolver.FALLBACK));
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 320, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
         state.changeLedger().freeze();
         p.frame(doc.root, state.changeLedger(), 320, h);
         for (int w : new int[]{400, 320, 500, 500, 260}) {
             doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h));
-            p.restyleWith(new StyleSource(doc.sheet, state, null, w, h));
+            p.restyleWith(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK));
             state.changeLedger().freeze();
             LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);
-            LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h), new LayoutSession(FontResolver.FALLBACK))
+            LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
                     .frame(doc.root, null, w, h);
             assertEquals(SpikeView.dump(fresh), SpikeView.dump(inc), "w=" + w);
         }

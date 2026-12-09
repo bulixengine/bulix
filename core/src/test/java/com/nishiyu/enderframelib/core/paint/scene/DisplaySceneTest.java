@@ -42,7 +42,7 @@ class DisplaySceneTest {
     private static DisplayScene compile(String html, int w, int h, String scrolledId, float scrollY) {
         Document doc = new UiDocumentCompiler().parseDocument(html, "", w, h);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), w, h);
+        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), w, h, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, w, h);
         com.nishiyu.enderframelib.core.layout.model.ScrollPositions scroll = scrolledId == null ? null
@@ -62,7 +62,7 @@ class DisplaySceneTest {
                 + "<div id=a><span id=b>text</span></div>";
         Document doc = new UiDocumentCompiler().parseDocument(html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
+        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
         DisplayScene scene = new SceneEmitter(session).emit(frag, boxRoot, W, H, null);
@@ -182,7 +182,7 @@ class DisplaySceneTest {
 
         Document doc = new UiDocumentCompiler().parseDocument(sb.toString(), "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
+        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);
         SceneEmitter emitter = new SceneEmitter(session);
@@ -229,7 +229,7 @@ class DisplaySceneTest {
             // 同じ DisplayScene に異なる PropertyTrees を渡すだけでスクロール結果が変わる
             Document doc = sv.ui().document();
             LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-            StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
+            StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
             var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
             LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
             DisplayScene scene = new SceneEmitter(session).emit(frag, boxRoot, W, H, null);
@@ -248,7 +248,7 @@ class DisplaySceneTest {
                 + "<div id=a></div><div id=b><span id=inner>hi</span></div>";
         Document doc = new UiDocumentCompiler().parseDocument(html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H);
+        StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);
         SceneEmitter emitter = new SceneEmitter(session);

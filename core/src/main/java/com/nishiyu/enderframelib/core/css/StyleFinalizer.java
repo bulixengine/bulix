@@ -27,6 +27,15 @@ final class StyleFinalizer {
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container) {
+        return finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight, viewportW, viewportH, container,
+                null);
+    }
+
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null なら {@link GlyphUnits} の既定）。 */
+    static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
+                                Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
+                                int viewportW, int viewportH, ContainerBox container,
+                                com.nishiyu.enderframelib.core.text.model.FontResolver glyphFonts) {
         float ownFontSize = estimateFontSize(rawStyle, parentFontSize, rootFontSize, viewportW, viewportH);
         float rootLineHeightPx = Float.isNaN(rootLineHeight)
                 ? rootFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM : rootLineHeight;
@@ -45,7 +54,7 @@ final class StyleFinalizer {
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
         boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
-                container.width(), container.height(), rootLineHeight, container.vertical()));
+                container.width(), container.height(), rootLineHeight, container.vertical(), glyphFonts));
         return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport, InheritanceRecipe.of(style, deps, viewport));
     }
 

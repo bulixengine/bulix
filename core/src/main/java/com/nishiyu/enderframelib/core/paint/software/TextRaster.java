@@ -245,7 +245,7 @@ final class TextRaster {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
+            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) {
                 i += n;
                 continue;
             }
@@ -302,7 +302,7 @@ final class TextRaster {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             int n = Character.charCount(cp);
-            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.BidiFormat.is(cp)) {
+            if (cp <= 0x20 || cp == 0xA0 || Character.isWhitespace(cp) || com.nishiyu.enderframelib.core.text.model.ZeroWidth.is(cp)) {
                 i += n;
                 continue;
             }
