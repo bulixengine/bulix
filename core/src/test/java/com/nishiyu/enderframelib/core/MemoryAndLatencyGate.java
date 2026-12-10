@@ -64,6 +64,8 @@ public final class MemoryAndLatencyGate {
             {"large-list-2000", "child"},
             {"varied-list-2000", "hover"},
             {"showcase", "text"},
+            // 段組の入れ子（M8-7 ⑦）: 上から組む断片化（⑧〜⑪）で保持する断片の量を見る
+            {"multicol-nested-400", "text"},
     };
 
     /**
@@ -131,12 +133,18 @@ public final class MemoryAndLatencyGate {
             {"class-list-32000", "class2100", "10", "20"},
             // 文字の準備（M6b）: 毎フレーム見える字を全て新しい大きさで塗る（純 Java の sfnt の読み・輪郭・縦の合わせ・塗り）
             {"glyph-text", "glyphsize", "40", "60"},
+            // 段組（M8-7 ⑦）: 400 段落の 3 列の段組と、その中身を 2 列の段組に入れた入れ子。真ん中の段落の文字を毎フレーム替える（列の切れ目が動く）。
+            // 上から組む断片化（⑧〜⑪）の判定に使う
+            {"multicol-400", "text", "40", "80"},
+            {"multicol-nested-400", "text", "40", "80"},
     };
 
     /** 旧版の子 JVM が知らない場面（{@code -Pgate.base} の交互 A/B から外す）。 */
     private static final java.util.Set<String> NEW_SCENARIOS = java.util.Set.of("scroll", "scrolllive", "fragment", "inherited", "animate", "glyphsize");
     /** 旧版の子 JVM が知らない文書（{@code -Pgate.base} の交互 A/B から外す）。 */
-    private static boolean newRow(String[] r) { return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-") || r[0].startsWith("class-list-"); }
+    private static boolean newRow(String[] r) {
+        return NEW_SCENARIOS.contains(r[1]) || r[0].startsWith("sibling-list-") || r[0].startsWith("class-list-") || r[0].startsWith("multicol-");
+    }
 
     /** {@code fragment} の場面で 1 回に挿入する子の数。 */
     static final int FRAGMENT_CHILDREN = 1_000;
@@ -174,6 +182,8 @@ public final class MemoryAndLatencyGate {
                     .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
             case "glyph-text" -> glyphText();
             default -> {
+                if (doc.startsWith("multicol-nested-")) yield multicol(Integer.parseInt(doc.substring("multicol-nested-".length())), true);
+                if (doc.startsWith("multicol-")) yield multicol(Integer.parseInt(doc.substring("multicol-".length())), false);
                 if (doc.startsWith("large-list-")) yield largeList(Integer.parseInt(doc.substring("large-list-".length())));
                 if (doc.startsWith("sibling-list-")) yield siblingList(Integer.parseInt(doc.substring("sibling-list-".length())));
                 if (doc.startsWith("class-list-")) yield classList(Integer.parseInt(doc.substring("class-list-".length())));
@@ -198,6 +208,23 @@ public final class MemoryAndLatencyGate {
             sb.append("<p style=\"margin:4px 0;").append(styles[i % styles.length]).append("\">").append(i % 2 == 0 ? latin : jp).append("</p>");
         }
         return sb.append("</body>").toString();
+    }
+
+    /**
+     * 段組の文書（M8-7 ⑦）: {@code count} 個の段落（1〜5 行）を 3 列の段組に入れる。{@code nested} なら中身を 2 列の段組に入れた入れ子。
+     * 段落は {@code id="p<番号>"}。
+     */
+    static String multicol(int count, boolean nested) {
+        StringBuilder sb = new StringBuilder("<body style=\"margin:8px;font:16px/20px sans-serif\"><div id=\"m\" style=\"columns:3;column-gap:12px\">");
+        if (nested) sb.append("<div style=\"columns:2;column-gap:8px\">");
+        String[] words = {"alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"};
+        for (int i = 0; i < count; i++) {
+            sb.append("<p id=\"p").append(i).append("\" style=\"margin:0 0 4px\">");
+            for (int k = 0; k < 4 + (i * 7) % 23; k++) sb.append(words[(i + k * 3) % words.length]).append(' ');
+            sb.append("</p>");
+        }
+        if (nested) sb.append("</div>");
+        return sb.append("</div></body>").toString();
     }
 
     private static String readFixture(String name) throws IOException {
@@ -328,6 +355,12 @@ public final class MemoryAndLatencyGate {
                 t.anchor = row;
                 if (!row.children().isEmpty() && row.children().get(0) instanceof HtmlText tx) t.textTarget = tx;
                 t.hoverIds = new String[]{v.root().getNodeById("item-100").key(), v.root().getNodeById("item-101").key()};
+            } else if (doc.startsWith("multicol-")) {
+                int n = Integer.parseInt(doc.substring(doc.lastIndexOf('-') + 1));
+                HtmlNode p = v.root().getNodeById("p" + n / 2);
+                t.textTarget = (HtmlText) p.children().get(0);
+                t.parent = p.parent();
+                t.anchor = p;
             } else {
                 HtmlNode btn = firstTag(v.root(), "button");
                 if (btn == null) {
