@@ -60,11 +60,11 @@ final class FlowWalk {
      */
     static BlockBreakToken token(float consumed, float used, int first, boolean rowEnd, ChunkedFlow fl, int from, int to, BlockBreakToken t,
                                  BreakTokens out) {
-        if (fl == null) return new BlockBreakToken(consumed, used, first, rowEnd, null, 0, 0, -1, Float.NEGATIVE_INFINITY);
+        if (fl == null) return new BlockBreakToken(consumed, used, first, rowEnd, null, 0, 0, -1, Float.NEGATIVE_INFINITY, null);
         long m = marks(fl, from, to, out);
         int next = Math.min(first, Math.min(to, (int) (m >>> 32)));
         float r = Math.max(from > 0 ? t.fromReach() : Float.NEGATIVE_INFINITY, reach(fl, from, next));
-        return new BlockBreakToken(consumed, used, first, rowEnd, null, 0, next, (int) m, r);
+        return new BlockBreakToken(consumed, used, first, rowEnd, null, 0, next, (int) m, r, null);
     }
 
     /** 番号 {@code [from, to)} の子の下端の最大（親の内容ボックスの上端から。無ければ負の無限）。 */

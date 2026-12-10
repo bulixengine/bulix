@@ -90,17 +90,18 @@ final class BlockFlow implements FormattingEngine {
             float[] floatBottom = {0};
             Floats.Space[] excOut = {Floats.Space.EMPTY};
             boolean mixed = kids.hasInline() || kids.hasFloat() || kids.hasContents() || legend != null || !inherited.isEmpty();
+            Floats.Breaks br = floatBreaks(mc, st, kids, space, insetT, heightAuto ? Float.NaN : bs.fixed() - g.vdec() - spill);
             FlowChunk[] chunks = mixed ? null : chunks(kids, base, pct, priorFlow, s);
             if (chunks != null && exportsFloats(chunks)) chunks = null; // 子孫の float が後ろの兄弟に掛かる: 混在の流れで並べ直す
             Floats.Space in = inherited;
             boolean mixedFlow = chunks == null;
-            if (mixedFlow) chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, 0, excOut, s)};
+            if (mixedFlow) chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, 0, excOut, br, s)};
             a = assemble(chunks, collapseTop, collapseBottom);
-            if (mixedFlow && a.chunkY.length == 1 && a.chunkY[0] != 0 && (!inherited.isEmpty() || chunks[0].leadCount > 0)) {
+            if (mixedFlow && a.chunkY.length == 1 && a.chunkY[0] != 0 && (!inherited.isEmpty() || chunks[0].leadCount > 0 || br != null)) {
                 // 流れの原点（最初の子の相殺しない余白の下）を 0 と見積もって外れた: 受け取った float と、流れの前に置いた float の
                 // 除外領域を正しい原点の座標で並べ直す（float 自身の位置は ChunkedFlow.y が内容ボックスの上端から解く）
                 in = inherited.translate(0, -a.chunkY[0]);
-                chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, a.chunkY[0], excOut, s)};
+                chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, a.chunkY[0], excOut, br, s)};
                 a = assemble(chunks, collapseTop, collapseBottom);
             }
             // 独立した整形コンテキストを作らない箱は、自分の部分木が置いた float を親へ返す（後ろの兄弟が避ける。border-box 基準）
@@ -248,7 +249,9 @@ final class BlockFlow implements FormattingEngine {
      */
     private static FlowChunk mixed(Style st, BoxChildren kids, BoxNode skip, ConstraintSpace base, ConstraintSpace pct,
                                    ChunkedFlow priorFlow, float[] floatBottom, Floats.Space inherited, float lead,
-                                   Floats.Space[] excOut, LayoutSession s) {
+                                   Floats.Space[] excOut, Floats.Breaks frame, LayoutSession s) {
+        // 器の切れ目をチャンクの座標へ（内容ボックスの上端から lead 下が原点）
+        Floats.Breaks br = frame == null ? null : new Floats.Breaks(frame.first() - lead, frame.next(), frame.start() - lead);
         s.cache().chunkComputed();
         Cursor cur = new Cursor(priorFlow, 0, priorFlow != null ? priorFlow.chunks.length - 1 : -1);
         ChunkBuilder b = new ChunkBuilder(8, s);
@@ -272,14 +275,14 @@ final class BlockFlow implements FormattingEngine {
                     InlineItems.collect(child, blocks);
                     for (BoxNode blk : blocks) {
                         layoutRun(st, run, seg++, base, pct.percentHeightBase, b, exc, s);
-                        exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
+                        exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, br, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
                     }
                 }
                 continue;
             }
             flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
             seg = 0;
-            exc = Floats.is(child) ? floatBox(child, base, pct, cur, b, exc, lead, s) : inFlowBlock(child, base, pct, cur, b, exc, s);
+            exc = Floats.is(child) ? floatBox(child, base, pct, cur, b, exc, lead, br, s) : inFlowBlock(child, base, pct, cur, b, exc, s);
         }
         flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
         floatBottom[0] = exc.bottom();
@@ -287,13 +290,26 @@ final class BlockFlow implements FormattingEngine {
         return b.build(null, pct, null);
     }
 
+    /**
+     * 子の float を送る器の切れ目を、内容ボックスの座標で（無ければ null。M8-7 ⑨）: 断片化の器を受けた箱（段組の列をまたぐ、float を子に持つ
+     * ブロック。{@link FloatPush}）は器の切れ目、高さの確定した {@code column-fill: auto} の段組の容器は列の切れ目（列の高さ {@code colH} ごと。
+     * 子にスパナーがあれば列の並びが変わるので渡さない）。段組の容器が受けた器は列の並びを区切るもので、中の float には渡さない。
+     */
+    private static Floats.Breaks floatBreaks(Multicol.Columns mc, Style st, BoxChildren kids, ConstraintSpace space, float insetT, float colH) {
+        Fragmentainer fr = space.fragmentainer();
+        if (mc == null) return fr == null ? null : new Floats.Breaks(fr.first() - insetT, fr.next(), fr.atStart() ? 0 : Float.NEGATIVE_INFINITY); // 器の先頭の箱の内容ボックスの上端までは区切れない（上の辺と最初の子の間は区切りの位置でない）
+        if (fr != null || !(colH > BreakRules.EPS) || st.rare.columnFill != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.ColumnFill.AUTO) return null;
+        for (BoxNode k : kids.toList()) if (Multicol.spanner(k)) return null;
+        return new Floats.Breaks(colH, colH, 0);
+    }
+
     /** float を 1 つ置く。更新した除外領域を返す。 */
     private static Floats.Space floatBox(BoxNode child, ConstraintSpace base, ConstraintSpace pct, Cursor cur, ChunkBuilder b,
-                                        Floats.Space exc, float lead, LayoutSession s) {
+                                        Floats.Space exc, float lead, Floats.Breaks br, LayoutSession s) {
         // 流れの箱が始まる前の float は内容ボックスの上端（チャンク基準で -lead）から積み、位置は内容ボックス基準で持つ（ChunkedFlow.y）
         boolean leading = !b.started();
         Floats.Placed p = Floats.place(child, exc, leading ? -lead : b.flowY(), base.availableWidth, pct.percentHeightBase,
-                base.containerRtl(), cur.find(child), s);
+                base.containerRtl(), cur.find(child), br, s);
         b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y());
         return p.space();
     }

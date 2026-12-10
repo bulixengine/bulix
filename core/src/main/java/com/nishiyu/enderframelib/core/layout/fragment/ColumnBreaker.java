@@ -23,6 +23,12 @@ final class ColumnBreaker {
     static final int CUT = 1, FORCED = 2, AVOID = 4, GLUED = 8, AVOID_CUT = 16, CARRIED = 32, FITS = 64, HARD_AFTER = 128, WHOLE = 256, ROW = 512;
 
     float[] top = new float[32], bot = new float[32];
+    /**
+     * 原子ごとの列の下端の上限（列の座標。無ければ正の無限）と、次に足す原子の上限 {@link #capNext}。表が続く列では、表の中の原子は繰り返す脚注の
+     * 行の分だけ上で区切る（M8-7 ⑨。{@link TableRepeat}）。
+     */
+    float[] cap = new float[32];
+    float capNext = Float.POSITIVE_INFINITY;
     int[] flags = new int[32];
     int n;
     /** 原子を足さず、下端の最大と分けない最も高い原子だけを数える（釣り合わせの最初の見積もり）。 */
@@ -67,6 +73,7 @@ final class ColumnBreaker {
         measuredBottom = Float.NEGATIVE_INFINITY;
         tallest = 0;
         nested = Float.POSITIVE_INFINITY;
+        capNext = Float.POSITIVE_INFINITY;
     }
 
     /** 原子を足して番号を返す（数えるだけのときは -1）。 */
@@ -79,12 +86,14 @@ final class ColumnBreaker {
         if (n == top.length) {
             int m = n * 2;
             top = Arrays.copyOf(top, m);
+            cap = Arrays.copyOf(cap, m);
             bot = Arrays.copyOf(bot, m);
             flags = Arrays.copyOf(flags, m);
             held = Arrays.copyOf(held, m);
         }
         top[n] = t;
         bot[n] = b;
+        cap[n] = capNext;
         flags[n] = f;
         return n++;
     }
@@ -170,26 +179,29 @@ final class ColumnBreaker {
         }
         int firstNew = -1; // 新しい原子の最初の位置（詰める順）
         boolean open = false;
+        float openLine = limit; // 切る原子を切る位置（原子の上限のうち最も上）
         int brkPos = n;
         for (int p = 0; p < n; p++) {
             int i = ord[p];
+            float li = Math.min(limit, cap[i]);
             if (has(i, CARRIED)) {
                 held[i] = true;
-                if (bot[i] > limit + EPS) {
+                if (bot[i] > li + EPS) {
                     open = true;
-                    noteCut(bot[i] - limit);
+                    openLine = Math.min(openLine, li);
+                    noteCut(bot[i] - li);
                 }
                 continue;
             }
-            if (open && top[i] >= limit - EPS) { // 列の下端より下で始まる原子: 切る原子を列の下端で切って次の列へ
-                line = limit;
+            if (open && top[i] >= openLine - EPS) { // 列の下端より下で始まる原子: 切る原子を列の下端で切って次の列へ
+                line = openLine;
                 brkPos = p;
                 break;
             }
             boolean any = firstNew >= 0 || carried;
-            boolean cutsHere = top[i] < limit - EPS && (cuts(i, fresh) || has(i, FITS));
+            boolean cutsHere = top[i] < li - EPS && (cuts(i, fresh) || has(i, FITS));
             boolean force = has(i, FORCED) && any;
-            boolean over = any && bot[i] > limit + EPS && !cutsHere;
+            boolean over = any && bot[i] > li + EPS && !cutsHere;
             if (force || over) {
                 int minBrk = firstNew >= 0 ? (carried ? firstNew : firstNew + 1) : p;
                 int brk = force ? p : back(p, minBrk);
@@ -199,18 +211,18 @@ final class ColumnBreaker {
                 if (brk >= 0) {
                     line = top[ord[brk]];
                     brkPos = brk;
-                    if (over) noteShortage(bot[i] - limit);
-                    else if (bot[i] > limit + EPS) noteShortage(bot[i] - limit);
+                    if (over || bot[i] > li + EPS) noteShortage(bot[i] - li);
                     break;
                 }
             }
             if (firstNew < 0) firstNew = p;
             held[i] = true;
-            if (cuts(i, fresh) && bot[i] > limit + EPS) {
+            if (cuts(i, fresh) && bot[i] > li + EPS) {
                 open = true;
-                noteCut(bot[i] - limit);
-            } else if (bot[i] > limit + EPS) {
-                noteShortage(bot[i] - limit); // 列の先頭で列より高い原子
+                openLine = Math.min(openLine, li);
+                noteCut(bot[i] - li);
+            } else if (bot[i] > li + EPS) {
+                noteShortage(bot[i] - li); // 列の先頭で列より高い原子
             }
             if (has(i, HARD_AFTER)) { // 入れ子の段組の行: 後ろは次の列へ
                 line = Math.max(bot[i], top[i]);
@@ -218,7 +230,7 @@ final class ColumnBreaker {
                 break;
             }
         }
-        if (brkPos == n && open) line = limit;
+        if (brkPos == n && open) line = openLine;
         for (int p = brkPos; p < n; p++) held[ord[p]] = false;
         // 平行の流れは区切りの線で切る: 上端が線より上の原子だけを持つ（上端の並べ替えで同じ上端の原子が区切りの前後に分かれても、次の列と重ねない）
         if (parallel && line < Float.POSITIVE_INFINITY) for (int i = 0; i < n; i++) held[i] = has(i, CARRIED) || top[i] < line - EPS;
@@ -292,7 +304,7 @@ final class ColumnBreaker {
     /** 列が持つ切ってよい原子 {@code i} を、区切りの線で切って次の列へ続けるか。 */
     boolean carries(int i, float limit) {
         if (!held[i] || !Float.isFinite(line) || bot[i] <= line + EPS) return false;
-        return has(i, CARRIED) || (has(i, CUT) && (parallel || bot[i] > limit + EPS));
+        return has(i, CARRIED) || (has(i, CUT) && (parallel || bot[i] > Math.min(limit, cap[i]) + EPS));
     }
 
     private void noteShortage(float s) {

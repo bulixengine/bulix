@@ -18,6 +18,10 @@ final class BreakTokens {
         boxes.put(f, t);
     }
 
+    BlockBreakToken remove(LayoutFragment f) {
+        return boxes.remove(f);
+    }
+
     boolean isEmpty() {
         return boxes.isEmpty();
     }

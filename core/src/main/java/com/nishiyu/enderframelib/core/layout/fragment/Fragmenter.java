@@ -31,7 +31,8 @@ final class Fragmenter {
     private final IdentityHashMap<LayoutFragment, List<NestedRows>> nestMemo = new IdentityHashMap<>();
 
     private int mode;
-    private float limit = Float.POSITIVE_INFINITY, extent;
+    /** 列の下端（列の上端から）・列の高さ（次の列へ続く箱の断片を伸ばす）・新しい列の高さ（直前の {@link #scan} の。組むときも同じ値を使う）。 */
+    private float limit = Float.POSITIVE_INFINITY, extent, fresh = Float.POSITIVE_INFINITY;
     /** 列の高さが確定している（釣り合わせの探索でない。高さ auto の {@code column-fill: auto} の入れ子の段組は器を受けた形で置く）。 */
     boolean definite;
     private BreakTokens in, out;
@@ -46,6 +47,8 @@ final class Fragmenter {
     private final PendingBreaks pending = new PendingBreaks();
     /** 前の列から続く箱が全体の断片と違う高さで終わった分（後ろの中身の位置に足す）。 */
     private float shift;
+    /** 前の列から続く箱が始まる列の座標（列の上端。繰り返す表の見出しの中ではその下。M8-7 ⑨）。 */
+    private float rt;
     /** 子の歩きが返す値: 断片の上端・中身の届く下端・箱の実際の下端（列の座標。親から見た位置と違えば後ろの兄弟をずらす。NaN はずらさない）。 */
     private float pieceTop, reachOut, bottomOut;
     private boolean endsOut;
@@ -85,6 +88,7 @@ final class Fragmenter {
 
     /** 列 1 本（高さ {@code limit}・新しい列の高さ {@code fresh}）の区切りを決める（結果は {@link #breaker}）。 */
     void scan(LayoutFragment root, Style st, BreakTokens in, float limit, float fresh) {
+        this.fresh = fresh;
         coarse = true;
         run(SCAN, root, st, in, limit);
         breaker.decide(limit, fresh);
@@ -132,6 +136,7 @@ final class Fragmenter {
         touched = false;
         pending.reset();
         shift = 0;
+        rt = 0;
         boxX = 0;
         isolated = 0;
         inColumnFlex = false;
@@ -167,7 +172,13 @@ final class Fragmenter {
         boolean avoidHere = c.box != null && pending.avoidFrom == -1 && BreakRules.avoidsInside(st);
         if (avoidHere) pending.avoidFrom = t != null ? PendingBreaks.ALL : atomNo;
         LayoutFragment r;
-        if (t != null && t.rows() != null) r = nest(c, top, t);
+        // 列をまたぐ float を持つ箱は器つきで組み直した断片を歩く（M8-7 ⑨。続きの列は印が持つ断片）
+        LayoutFragment w = t != null ? (t.as() != null ? t.as() : c) : mode == MEASURE ? c : FloatPush.relaid(c, top, limit, fresh, atomNo == 0 && top <= EPS, s);
+        if (w != c) {
+            r = inside(w, top, t, st);
+            BlockBreakToken nt = mode == BUILD ? out.remove(w) : null;
+            if (nt != null) out.put(c, nt.walking(w));
+        } else if (t != null && t.rows() != null) r = nest(c, top, t);
         else if (BreakRules.splittable(c, s)) r = t == null && !avoidHere && (coarse || mode == MEASURE) ? whole(c, top, st) : inside(c, top, t, st);
         else if (t == null && BreakRules.nestable(c, s)) r = nest(c, top, null);
         else r = mono(c, top, t);
@@ -193,10 +204,24 @@ final class Fragmenter {
         return endsOut ? c : null;
     }
 
-    /** 中身を分ける箱 {@code f}。 */
+    /** 中身を分ける箱 {@code f}（表の中の原子の上限 {@link ColumnBreaker#capNext} と続く箱の始まり {@link #rt} は、箱を出るときに戻す）。 */
     private LayoutFragment inside(LayoutFragment f, float top, BlockBreakToken t, Style st) {
+        float cap = breaker.capNext, rt0 = rt;
+        try {
+            return walk(f, top, t, st);
+        } finally {
+            breaker.capNext = cap;
+            rt = rt0;
+        }
+    }
+
+    private LayoutFragment walk(LayoutFragment f, float top, BlockBreakToken t, Style st) {
         boolean resumed = t != null, build = mode == BUILD, isRoot = f == root;
-        float sh0 = shift, origin = resumed ? -t.consumed() : top; // origin: 全体の断片の上端にあたる列の座標
+        // 表の見出しと脚注の繰り返し（M8-7 ⑨）: 前の列から続く表は頭に見出しを置いて中身を下げ、表の中の原子は脚注の分だけ上で区切る
+        TableRepeat rep = mode == MEASURE || isRoot ? null : TableRepeat.of(f, fresh, s);
+        float headSpan = resumed && rep != null && rep.head() != null && rep.rowsBelow(t.consumed(), f.insetTop) ? rep.headSpan() : 0;
+        float cap0 = breaker.capNext, capIn = rep != null && rep.foot() != null ? Math.min(cap0, limit - rep.footSpan()) : cap0;
+        float rt0 = rt, sh0 = shift, origin = resumed ? rt0 - t.consumed() + headSpan : top; // origin: 全体の断片の上端にあたる列の座標
         float base = origin + f.insetTop;
         // cutOff: 列の下端より下で中身の歩きを止めた（中身の下の余りと下の辺は、まだ列の下にある）
         boolean all = true, any = false, carriesAny = false, changed = false, stopHere = false, cutOff = false;
@@ -216,6 +241,24 @@ final class Fragmenter {
                 }
             }
         }
+        PlacedFlow kids = null;
+        if (headSpan > 0) { // 繰り返す見出し（分けない。後ろの中身とは区切らない）
+            int a = atom(rt0, rt0 + headSpan, 0);
+            if (halt) return null;
+            pending.glueNext();
+            rt = rt0 + headSpan; // 中の続く箱は見出しの下から
+            if (build) {
+                if (held(a)) {
+                    kids = new PlacedFlow(4);
+                    kids.add(rep.head(), rep.headX(), rt0);
+                    any = true;
+                    lastBottom = rt;
+                } else {
+                    all = false;
+                }
+            }
+        }
+        breaker.capNext = capIn;
         float reach = base;
         float gap = BreakRules.leadingGap(f, s);
         if (gap > 0) { // flex・grid の最初の項目の上の空きは器の下端で切ってよい
@@ -242,7 +285,7 @@ final class Fragmenter {
             for (int k = 0; k < ln; k++) {
                 LineFragment l = f.lines[k];
                 float lt = base + l.y(), lb = lt + l.height();
-                if (resumed && lt < -EPS) { // 前の列が持った行
+                if (resumed && lt < rt - EPS) { // 前の列が持った行
                     reach = Math.max(reach, lb);
                     continue;
                 }
@@ -268,7 +311,6 @@ final class Fragmenter {
                 }
             }
         }
-        PlacedFlow kids = null;
         int firstOpen = Integer.MAX_VALUE, total = 0, walk0 = resumed ? t.from() : 0; // walk0: 子の流れを歩き始める番号（前置きは終わっている）
         boolean iso = BreakRules.isolates(f), flexItem = inColumnFlex, rowItem = pending.rowItems;
         if (iso) isolated++;
@@ -336,7 +378,10 @@ final class Fragmenter {
                         continue;
                     }
                     boxX = x0 + f.insetLeft + ch.x[i];
+                    if (rep != null && c == rep.foot()) breaker.capNext = cap0; // 表の終わりの脚注そのものは列の下端まで
                     LayoutFragment cp = child(c, ctop, ct, st);
+                    breaker.capNext = capIn;
+                    if (rep != null && c == rep.head() && headSpan == 0) pending.glueNext(); // 繰り返す見出しの直後は区切っても進まない
                     boxX = x0;
                     if (halt) return null;
                     reach = Math.max(reach, reachOut);
@@ -416,7 +461,7 @@ final class Fragmenter {
             if (edge > 0) { // 最後の子の後ろの区切りは、下の辺の原子の後ろへ伝わる（contained なら捨てる）
                 boolean[] after = pending.take(content && contained);
                 pending.glueNext();
-                int a = reach + edge < -EPS ? -1 : atom(reach, reach + edge, 0);
+                int a = reach + edge < rt - EPS ? -1 : atom(reach, reach + edge, 0);
                 pending.restore(after);
                 if (halt) return null;
                 if (build && a >= 0) {
@@ -435,7 +480,7 @@ final class Fragmenter {
         reachOut = reach;
         // 前の断片で指定した高さを使い切った箱は、はみ出す中身だけで続く（後ろの兄弟の位置は前の列の区切りで決まっていて、ずらさない）
         bottomOut = fixed && resumed && f.height - t.used() <= EPS ? Float.NaN : boxBottom;
-        pieceTop = resumed ? 0 : origin;
+        pieceTop = resumed ? rt0 : origin;
         if (!build) return null;
         boolean rowEnd = stopHere && rowEnded();
         boolean ends = all && !carriesAny && !stopHere;
@@ -460,17 +505,24 @@ final class Fragmenter {
             PlacedFragment[] own2 = OofSplit.keep(oofs, isolated == 0, f, origin, boxX, column, extent);
             return own2 == f.oof ? f : f.withPlaced(f.space.withBreakToken(WHOLE), f.flow, own2);
         }
-        float o = resumed ? 0 : origin;
+        float o = resumed ? rt0 : origin;
         float inset = resumed ? 0 : f.insetTop;
         float h;
         if (ends) {
             h = boxBottom - o;
         } else if (!stopHere) { // 並びの後ろの列へ続く: 列の下端まで伸びる（区切った箱は器の残りを埋める。CSS Fragmentation 3 §4.4）
             readExtent = true;
-            float pushed = fixed ? 0 : Math.max(0, extent - breaker.line);
-            h = Math.min(Math.max(lastBottom, extent), boxBottom + pushed) - o;
+            float ext = Math.min(extent, cap0); // 繰り返す脚注の上まで（表の中の箱）
+            float pushed = fixed ? 0 : Math.max(0, ext - breaker.line);
+            h = Math.min(Math.max(lastBottom, ext), boxBottom + pushed) - o;
         } else {
             h = Math.min(lastBottom, boxBottom) - o;
+        }
+        if (!ends && !stopHere && rep != null && rep.foot() != null && any && rep.rowsBelow(breaker.line - origin - (shift - sh0), f.insetTop)) {
+            // 次の列へ行が続く表: 中身の後ろに脚注を繰り返す
+            if (kids == null) kids = new PlacedFlow(4);
+            kids.add(rep.foot(), rep.footX(), lastBottom + rep.footGap());
+            h = Math.max(h, lastBottom + rep.footSpan() - o);
         }
         h = Math.max(0, h);
         if (!ends) {
@@ -489,7 +541,7 @@ final class Fragmenter {
     /** 分けない箱 {@code c}（中身の無い箱は高さで切る。前の列から続くのは高さで切った箱だけ）。 */
     private LayoutFragment mono(LayoutFragment c, float top, BlockBreakToken t) {
         boolean cut = BreakRules.breakable(c, s), resumed = t != null;
-        float origin = resumed ? -t.consumed() : top, bt = origin + c.height;
+        float origin = resumed ? rt - t.consumed() : top, bt = origin + c.height;
         // 前の列から続くのは再開した箱だけ（負の余白で列の上端より上から始まる箱は、この列で始まる。WPT single-line-row-flex-fragmentation-025）
         int a = cut ? (resumed ? cutAtom(origin, bt) : atom(origin, bt, ColumnBreaker.CUT)) : atom(origin, bt, 0);
         reachOut = bt;
@@ -512,7 +564,7 @@ final class Fragmenter {
             PlacedFragment[] own = placed ? OofSplit.keep(oofs, isolated == 0, c, origin, boxX, column, extent) : c.oof;
             return own == c.oof ? c : c.withPlaced(c.space.withBreakToken(WHOLE), c.flow, own);
         }
-        float t0 = resumed ? 0 : origin, b = carries ? breaker.line : bt;
+        float t0 = resumed ? rt : origin, b = carries ? breaker.line : bt;
         pieceTop = t0;
         endsOut = !carries;
         if (carries) out.put(c, BlockBreakToken.column(b - origin, (resumed ? t.used() : 0) + (b - t0), 0));
@@ -530,9 +582,9 @@ final class Fragmenter {
             NestedRows r = t.rows();
             int j = t.row(), last = r.count() - 1;
             float h = r.height(j);
-            int a = atom(0, h, ColumnBreaker.FITS | (j < last ? ColumnBreaker.HARD_AFTER : 0));
-            reachOut = bottomOut = h;
-            pieceTop = 0;
+            int a = atom(rt, rt + h, ColumnBreaker.FITS | (j < last ? ColumnBreaker.HARD_AFTER : 0));
+            reachOut = bottomOut = rt + h;
+            pieceTop = rt;
             if (halt || mode != BUILD) return null;
             if (!held(a)) {
                 endsOut = false;
@@ -599,9 +651,9 @@ final class Fragmenter {
 
     /** 高さで切ってよい原子。列の上端より上で始まれば、前の列から続く原子（下端が列の上端より上なら終わっていて足さず -1）。 */
     private int cutAtom(float t, float b) {
-        if (t < -EPS) {
-            if (b <= EPS) return -1;
-            return atom(0, b, ColumnBreaker.CUT | ColumnBreaker.CARRIED);
+        if (t < rt - EPS) {
+            if (b <= rt + EPS) return -1;
+            return atom(rt, b, ColumnBreaker.CUT | ColumnBreaker.CARRIED);
         }
         return atom(t, b, ColumnBreaker.CUT);
     }
