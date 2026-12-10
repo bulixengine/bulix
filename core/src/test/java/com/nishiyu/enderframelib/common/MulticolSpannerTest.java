@@ -51,7 +51,8 @@ class MulticolSpannerTest {
 
     @Test
     void theSpannersAncestorKeepsItsTopEdgeBeforeAndItsBottomEdgeAfter() {
-        // w（枠線 2）: 上の辺 + 行 c1 + 行 c2 | スパナー 30 | 行 d1 + 行 d2 + 下の辺。前の並びは 22 と 20、後ろの並びは 20 と 22（辺は隣の行と離さない）
+        // w（枠線 2）: 上の辺 + 行 c1 + 行 c2 | スパナー 30 | 行 d1 + 行 d2 + 下の辺。前の並びは 22 と 20、後ろの並びは 20 と 22（辺は隣の行と離さない）。
+        // 並びの中で次の列へ続く断片は列の下端（釣り合わせた高さ 22）まで伸びる（CSS Fragmentation 3 §4.4。M8-7 ③）
         TestBoxes.Box root = TestBoxes.layout(CSS + "<div id=m style='columns:2;column-gap:0;width:200px'><div id=w style='border:2px solid #000'>"
                 + line("c1") + line("c2") + "<div id=s style='column-span:all;height:30px'></div>" + line("d1") + line("d2") + "</div></div>",
                 400, 300);
@@ -69,7 +70,7 @@ class MulticolSpannerTest {
         assertEquals(2, w.get(3).bB(), 0.01f, "最後の断片だけが下の辺");
         assertRect(w.get(0), 0, 0, 100, 22);
         assertRect(w.get(1), 100, 0, 100, 20);
-        assertRect(w.get(2), 0, 52, 100, 20);
+        assertRect(w.get(2), 0, 52, 100, 22);
         assertRect(w.get(3), 100, 52, 100, 22);
         assertRect(TestBoxes.find(root, "d1"), 2, 52, 96, 20);
         assertRect(TestBoxes.find(root, "d2"), 102, 52, 96, 20);

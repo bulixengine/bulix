@@ -37,6 +37,7 @@
 1	css-tables
 1	css-ui
 2	css-multicol
+2	css-break
 2	css-ruby
 2	css-text-decor
 2	css-anchor-position

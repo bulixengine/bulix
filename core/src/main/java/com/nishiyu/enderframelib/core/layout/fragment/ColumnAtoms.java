@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 
 import java.util.Arrays;
@@ -35,8 +36,14 @@ final class ColumnAtoms {
     boolean[] avoid = new boolean[16];
     /** 直前で区切れない原子（辺の原子との間）。 */
     boolean[] glued = new boolean[16];
+    /**
+     * 高さで切ってよいが、{@code break-inside: avoid} の箱の中にある原子（列に丸ごと収まるなら切らない。{@link ColumnPacking}）。
+     */
+    boolean[] avoidCut = new boolean[16];
     int n;
     private boolean pendingForce, pendingAvoid, pendingGlue;
+    /** 集めている {@code break-inside: avoid} の箱の最初の原子の番号（その後ろの原子の直前の区切りは避ける。外にいれば -1）。 */
+    private int avoidFrom = -1;
     /** 文書の順で上端が戻る原子があり、詰める順を上端の順に並べ替えたか（{@link #order}）。 */
     private boolean parallel;
     /** 文書の順の番号 → 詰める順の位置と、その逆（{@link #order} で並べ替えたときだけ。無ければ同じ番号）。 */
@@ -62,14 +69,16 @@ final class ColumnAtoms {
     static boolean splittable(LayoutFragment f, LayoutSession s) {
         // 高さ 0 の箱も、下へはみ出す中身を持てば分ける（中身は列をまたぎ、箱の断片は高さ 0。WPT spanner-in-child-after-parallel-flow-004）。
         // 上へはみ出す中身（負の余白）だけなら分けない（WPT multicol-span-all-014）
-        if ((f.height <= 0 && !overflowsBelow(f)) || f.space.extras != null) return false;
+        if ((f.height <= 0 && !overflowsBelow(f)) || sliced(f)) return false;
         if (f.box == null) return hasContent(f);
         return (hasContent(f) || f.insetTop > 0 || bottomEdge(f, s) > 0) && fragmentable(f, s);
     }
 
     /** 中身も辺も無い箱を高さで列の境に分けてよいか（背景だけの箱・高さを指定した空の箱。ブラウザと同じく列の高さで切る）。 */
     static boolean breakable(LayoutFragment f, LayoutSession s) {
-        return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && f.space.extras == null && f.insetTop == 0 && bottomEdge(f, s) == 0
+        // break-inside: avoid の空の箱も切れる原子にし、列に丸ごと収まれば切らない（避けるのは好みで、収まらなければ分ける。CSS Fragmentation 3
+        // §3.2。WPT css-break single-line-column-flex-fragmentation-015）
+        return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && !sliced(f) && f.insetTop == 0 && bottomEdge(f, s) == 0
                 && fragmentable(f, s);
     }
 
@@ -91,12 +100,19 @@ final class ColumnAtoms {
     }
 
     /**
-     * ブロックの流れの箱で、スクロールコンテナでも段組の容器でも {@code break-inside: avoid} でも size containment でもない。上下の枠線・
-     * パディングは持ってよい（切った辺は描き分ける。{@link BreakToken}）。
+     * ブロックの流れ・flex・grid・表（M8-7 ③）の箱で、スクロールコンテナでも段組の容器でも size containment でもない。上下の枠線・
+     * パディングは持ってよい（切った辺は描き分ける。{@link BreakToken}）。{@code break-inside: avoid} の箱も分けるが、中の区切りは避ける
+     * （{@link #avoidsInside}）。flex・grid・表の項目・行・セルは子の並びの位置のまま、上端の順に詰める平行の流れになる（{@link #order}）。
      */
     private static boolean fragmentable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
-        return FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && !Multicol.is(b.style) && breaksInside(b.style);
+        FormattingEngine e = FormattingEngine.of(b, s.writingMode());
+        boolean flows = e == BlockFlow.INSTANCE || e == FlexFlow.INSTANCE || e == GridFlow.INSTANCE || e == TableFlow.INSTANCE;
+        return flows && !Multicol.is(b.style) && splitsInside(b.style);
+    }
+
+    private static boolean sliced(LayoutFragment f) {
+        return f.space.breakToken() != null || f.space.fragmentainer() != null;
     }
 
     /**
@@ -108,17 +124,28 @@ final class ColumnAtoms {
         if (b == null || f.height <= 0 || f.oof != null || f.space.extras != null || !b.kind.blockLevel() || Floats.is(b) || OutOfFlow.is(b)) {
             return false;
         }
-        return Multicol.is(b.style) && FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && breaksInside(b.style);
+        return Multicol.is(b.style) && FormattingEngine.of(b, s.writingMode()) == BlockFlow.INSTANCE && splitsInside(b.style) && !avoidsInside(b.style);
     }
 
-    /** 中身を断片化の器で分けてよい箱のスタイルか（スクロールコンテナ・size containment・{@code break-inside: avoid} でない）。 */
-    private static boolean breaksInside(Style st) {
-        if (!st.facts.overflowVisible()) return false;
-        if ((st.facts.containment & ComputedStyle.CONTAIN_SIZE) != 0) return false; // size containment の箱は断片化の単位として割れない（CSS Containment 2）
-        if (st.rare == null || st.rare.breakInside == null) return true;
-        return switch (st.rare.breakInside) { // 列の中の分割を避けるのは avoid・avoid-column だけ（avoid-page・avoid-region は列に効かない）
-            case AUTO, AVOID_PAGE, AVOID_REGION -> true;
-            case AVOID, AVOID_COLUMN -> false;
+    /**
+     * 中身を断片化の器で分けられる箱のスタイルか（スクロールコンテナ・size containment でない）。{@code overflow: clip} はスクロールコンテナで
+     * ないので分ける（断片ごとに切り抜く）。
+     */
+    private static boolean splitsInside(Style st) {
+        if (!clipOrVisible(st.facts.overflowX) || !clipOrVisible(st.facts.overflowY)) return false;
+        return (st.facts.containment & ComputedStyle.CONTAIN_SIZE) == 0; // size containment の箱は断片化の単位として割れない（CSS Containment 2）
+    }
+
+    private static boolean clipOrVisible(Overflow o) {
+        return o == Overflow.VISIBLE || o == Overflow.CLIP;
+    }
+
+    /** 中の区切りを避ける箱か（{@code break-inside: avoid}・{@code avoid-column}。avoid-page・avoid-region は列に効かない）。 */
+    static boolean avoidsInside(Style st) {
+        if (st.rare == null || st.rare.breakInside == null) return false;
+        return switch (st.rare.breakInside) {
+            case AUTO, AVOID_PAGE, AVOID_REGION -> false;
+            case AVOID, AVOID_COLUMN -> true;
         };
     }
 
@@ -127,6 +154,27 @@ final class ColumnAtoms {
         if (f.box == null) return false;
         long v = LogicalBox.height(f.box.style, s.writingMode());
         return CssLength.isDeclared(v) && !CssLength.isAuto(v) && !CssLength.isKeyword(v);
+    }
+
+    /**
+     * flex・grid の容器の、内容ボックスの上端から最初の中身（項目・行）の上端までの空き（{@code align-content}・項目の余白。無ければ 0）。
+     * ブロックの流れの子の間の余白と違い、区切りで切り捨てない空きで、列の下端で切れる原子にする（WPT css-break
+     * multi-line-row-flex-fragmentation-036）。
+     */
+    static float leadingGap(LayoutFragment f, LayoutSession s) {
+        if (f.box == null || f.flow == null || f.flow.size() == 0) return 0;
+        FormattingEngine e = FormattingEngine.of(f.box, s.writingMode());
+        if (e != FlexFlow.INSTANCE && e != GridFlow.INSTANCE) return 0;
+        float[] top = {Float.POSITIVE_INFINITY};
+        f.flow.forEach((c, cx, cy) -> top[0] = Math.min(top[0], cy));
+        return top[0] > ColumnPacking.EPS && top[0] != Float.POSITIVE_INFINITY ? top[0] : 0;
+    }
+
+    /** 箱の高さ（論理のブロックの寸法）に上限 {@code max-height} を指定したか。 */
+    static boolean maxHeight(LayoutFragment f, LayoutSession s) {
+        if (f.box == null) return false;
+        long v = LogicalBox.maxHeight(f.box.style, s.writingMode());
+        return CssLength.isDeclared(v) && !CssLength.isKeyword(v);
     }
 
     /** 箱の下の枠線とパディング（論理の下辺）。 */
@@ -142,10 +190,11 @@ final class ColumnAtoms {
      * 子孫のスパナーを探してよい箱の中か: 段組の容器と同じ整形コンテキストで（独立した整形コンテキストの中のスパナーは列をまたがない。§6.1）、
      * {@code fixed} の包含ブロック（{@code transform}・{@code filter}・{@code contain: paint / layout} など）でもない（§2。WPT multicol-span-all-010）。
      */
-    private static boolean passesSpanners(LayoutFragment f) {
+    private static boolean passesSpanners(LayoutFragment f, LayoutSession s) {
         if (f.box == null) return true;
         Style st = f.box.style;
-        return !BoxGeometry.establishesBfc(st) && !st.facts.containsFixed;
+        // flex・grid・表の容器の中は別の整形コンテキスト（項目・セル・キャプションはそれぞれ独立した整形コンテキストの根。WPT multicol-span-all-004）
+        return FormattingEngine.of(f.box, s.writingMode()) == BlockFlow.INSTANCE && !BoxGeometry.establishesBfc(st) && !st.facts.containsFixed;
     }
 
     // ==========================================
@@ -167,13 +216,18 @@ final class ColumnAtoms {
         Style st = f.box != null ? f.box.style : parent;
         if (blockChild && st.rare != null) control(st.rare.breakBefore);
         float reach;
+        boolean avoidHere = f.box != null && avoidFrom < 0 && avoidsInside(f.box.style);
+        if (avoidHere) avoidFrom = n;
         if (!splittable(f, s)) {
-            add(y, y + f.height, breakable(f, s));
+            boolean cut = breakable(f, s);
+            add(y, y + f.height, cut);
+            if (cut && avoidFrom >= 0) avoidCut[n - 1] = true;
             if (nestable(f, s)) nest(n - 1, new ColumnNest(f, s));
             reach = y + f.height;
         } else {
-            reach = collectInside(f, y, s, st, spanning && passesSpanners(f));
+            reach = collectInside(f, y, s, st, spanning && passesSpanners(f, s));
         }
+        if (avoidHere) avoidFrom = -1;
         if (blockChild && st.rare != null) control(st.rare.breakAfter);
         return reach;
     }
@@ -186,6 +240,11 @@ final class ColumnAtoms {
         if (edgeTop >= 0) {
             add(y, base, false);
             glueNext();
+        }
+        float gap = leadingGap(f, s);
+        if (gap > 0) { // flex・grid の最初の項目の上の空き（揃え・余白）は列の下端で切ってよい
+            add(base, base + gap, true);
+            if (avoidFrom >= 0) avoidCut[n - 1] = true;
         }
         int firstContent = n, spansBefore = spans;
         if (f.lines != null) {
@@ -218,6 +277,7 @@ final class ColumnAtoms {
             // 中身の下の余り（指定した高さ・min-height・相殺しない最後の余白）は列の下端で切ってよい
             boolean[] after = takePending(content && contained);
             add(reach, contentBottom, true);
+            if (avoidFrom >= 0) avoidCut[n - 1] = true;
             restorePending(after);
             reach = contentBottom;
         }
@@ -328,11 +388,14 @@ final class ColumnAtoms {
             forced = Arrays.copyOf(forced, n * 2);
             avoid = Arrays.copyOf(avoid, n * 2);
             glued = Arrays.copyOf(glued, n * 2);
+            avoidCut = Arrays.copyOf(avoidCut, n * 2);
         }
         top[n] = t;
         cuttable[n] = c;
         forced[n] = pendingForce;
-        avoid[n] = pendingAvoid && !pendingForce; // 強制が避けるに勝つ（§3.1）
+        // 強制が避けるに勝つ（§3.1）。break-inside: avoid の箱の中の区切りも避ける（箱の最初の原子の前は箱の外の区切り。区切れない辺との間には
+        // 付けない: 最初の子の区切りを箱の前へ移すとき〔liftBefore〕、箱の前の区切りまで避けることになる）
+        avoid[n] = (pendingAvoid || (avoidFrom >= 0 && n > avoidFrom && !pendingGlue)) && !pendingForce;
         glued[n] = pendingGlue && !pendingForce;
         pendingForce = pendingAvoid = pendingGlue = false;
         bot[n++] = b;
@@ -381,6 +444,7 @@ final class ColumnAtoms {
         forced = permute(forced);
         avoid = permute(avoid);
         glued = permute(glued);
+        avoidCut = permute(avoidCut);
         if (nest != null) {
             ColumnNest[] by = new ColumnNest[n];
             for (int p = 0; p < n; p++) by[p] = nestAt(doc[p]);
