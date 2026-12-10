@@ -56,6 +56,12 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkAnchor anchor;
     private boolean anchorEarly;
 
+    /** 層の補間の鍵（{@link com.nishiyu.enderframelib.core.paint.scene.MotionFrame#keyOf(SceneLayer)}）。 */
+    int motionKey() {
+        return layer != null ? com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(layer)
+                : com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node);
+    }
+
     private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, PropertyTrees dynamic, float stickyDy, float[] cullBase,
                     WalkMotion motion, float[] out3) {
         this.layer = layer;

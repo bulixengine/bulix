@@ -1,7 +1,8 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.StackingMotion;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.box.BoxKind;
+import com.nishiyu.enderframelib.core.box.BoxNode;
 
 import java.util.Arrays;
 
@@ -43,16 +44,27 @@ public final class MotionFrame {
     }
 
     /**
-     * シーンの層の節 {@code node} の鍵（無ければ 0）。疑似要素の層の節は持ち主の下の仮想の節で、ID の終わり（{@code _before}・{@code _after}）で
-     * 種類が分かる（{@code SceneNodes#nodeOf}）。
+     * 箱 {@code b} の層の鍵（無ければ 0）。疑似要素の {@code ::before}・{@code ::after} の箱は持ち主の要素（{@link BoxNode#node}）の番号と
+     * 種類で引く。中の文字・マーカー・表の匿名の箱は自分の補間を持たないので 0（M8-8 ②: 以前はシーンが作った仮の節の ID の終わりと
+     * {@code node.parent()} で持ち主と種類を読んでいた）。
      */
-    public static int keyOf(HtmlNode node) {
-        if (node == null) return 0;
-        if (!node.isPseudoNode()) return keyOf(node.paintHandle(), 0);
-        HtmlNode owner = node.parent();
-        String id = node.key();
-        if (owner == null || id == null) return 0;
-        return id.endsWith("_before") ? keyOf(owner.paintHandle(), 1) : id.endsWith("_after") ? keyOf(owner.paintHandle(), 2) : 0;
+    public static int keyOf(BoxNode b) {
+        if (b == null || b.node == null) return 0;
+        if (!b.generated()) return keyOf(b.node.paintHandle(), 0);
+        if (b.kind == BoxKind.TEXT) return 0;
+        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.node.paintHandle(), 1)
+                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.node.paintHandle(), 2) : 0;
+    }
+
+    /** シーンの層 {@code l} の鍵（{@link #keyOf(BoxNode)}。箱を持たない層は節の番号）。 */
+    public static int keyOf(SceneLayer l) {
+        if (l == null) return 0;
+        return l.box != null ? keyOf(l.box) : l.node != null ? keyOf(l.node.paintHandle(), 0) : 0;
+    }
+
+    /** 文書の要素 {@code element} の鍵（疑似要素の層は {@link #keyOf(SceneLayer)} で引く）。 */
+    public static int keyOf(com.nishiyu.enderframelib.core.dom.node.HtmlNode element) {
+        return element == null ? 0 : keyOf(element.paintHandle(), 0);
     }
 
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */

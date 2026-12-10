@@ -39,7 +39,6 @@ css-parse/core/paint/model/FilterOp.java | 27
 css-parse/core/paint/model/TextureRef.java | 8
 css-parse/core/paint/model/Transforms.java | 22
 css-parse/core/paint/resource/ImageProvider.java | 12
-css-parse/core/paint/scene/MotionFrame.java | 2
 css-parse/core/paint/scene/SceneHitGeometry.java | 2
 css-parse/core/paint/scene/SceneLayer.java | 1
 css-parse/core/paint/scene/SceneLayerProps.java | 15
@@ -79,12 +78,7 @@ unit-table/core/raster/svg/SvgSize.java | 12
 unit-table/core/text/model/FontStyle.java | 1
 baseline-shape/core/paint/TextRunPainter.java | 1
 baseline-shape/core/paint/software/TextRaster.java | 2
-dom-read/core/layout/fragment/ReplacedFlow.java | 3
-dom-read/core/paint/ControlPainter.java | 2
-dom-read/core/paint/RasterPainting.java | 2
-dom-read/core/paint/scene/MotionFrame.java | 1
 dom-read/core/paint/scene/SceneNodes.java | 6
-dom-read/core/paint/scene/SceneQuery.java | 2
 dom-tag/core/layout/fragment/ReplacedFlow.java | 5
 dom-tag/core/paint/BoxDecorationPainter.java | 4
 dom-tag/core/paint/BoxItemPainter.java | 2

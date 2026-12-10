@@ -40,7 +40,8 @@ import java.util.regex.Pattern;
  * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
  * <ul>
  *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
- *       節の同一性の札（{@link #DOM_IDENTITY}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。M8-8 ② で 0</li>
+ *       節の同一性の札（{@link #DOM_IDENTITY}）・ホストの差し込み口（{@link #DOM_HOST_SPI}）と、{@link Guard#DOM_TAG} が数える要素の名前の
+ *       読みは除く。M8-8 ② で 0</li>
  *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と名前で決まる性質（{@code ElementTraits}）の読み。M9-3 で 0（描画は箱の木が
  *       写した値を読む）</li>
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
@@ -96,6 +97,14 @@ final class BoundaryGuards {
     static final Set<String> DOM_IDENTITY = Set.of("HtmlNode#key", "HtmlNode#nodeId", "HtmlNode#paintHandle", "HtmlNode#scrollContentKey",
             "HtmlNode#isPseudoNode");
 
+    /**
+     * {@code core.dom.node} に置いたホストの差し込み口（置換要素の採寸と画像の参照の解決。要素の名前で引く登録で、DOM の値を持たない）。
+     * {@link Guard#DOM_READ} の外。{@code core.replaced} へ移すと {@code HostElementProvider} を挟んで {@code core.dom.node} と循環するので、
+     * SPI を組み直す M6a で置き場を決める。
+     */
+    static final Set<String> DOM_HOST_SPI = Set.of("com/nishiyu/enderframelib/core/dom/node/CustomElementPainter",
+            "com/nishiyu/enderframelib/core/dom/node/ReplacedKind");
+
     /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id。 */
     static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync");
 
@@ -147,7 +156,7 @@ final class BoundaryGuards {
                 String b = m.brief();
                 boolean hit = switch (this) {
                     case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/")) && !DOM_IDENTITY.contains(b)
-                            && !tagRead(m);
+                            && !DOM_HOST_SPI.contains(m.owner()) && !tagRead(m);
                     case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("com/nishiyu/enderframelib/core/css/")
                             || m.owner().startsWith("com/nishiyu/enderframelib/core/media/"))

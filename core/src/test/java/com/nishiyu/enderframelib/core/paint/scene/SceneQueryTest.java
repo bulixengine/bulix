@@ -52,7 +52,7 @@ class SceneQueryTest {
         PropertyTrees dyn = PropertyTrees.of(null, W, H);
         HtmlElement inner = c.el("inner");
 
-        SceneLocation byNode = SceneQuery.locate(c.scene, dyn, inner);
+        SceneLocation byNode = SceneQuery.locate(c.scene, dyn, com.nishiyu.enderframelib.common.BoxLayoutQuery.pathOf(inner));
         SceneLocation byId = SceneQuery.locateById(c.scene, dyn, "inner");
         SceneLocation byNodeId = SceneQuery.locateByNodeId(c.scene, dyn, inner.nodeId());
         Map<HtmlNode, SceneLocation> indexed = SceneQuery.indexElements(c.scene, dyn);

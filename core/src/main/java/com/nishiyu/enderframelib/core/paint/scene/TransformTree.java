@@ -133,7 +133,7 @@ public final class TransformTree {
         if (this == STATIC || layer.node == null) return false;
         String key = layer.node.key();
         if (key == null || key.isEmpty()) return false;
-        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer.node)); // 節の曲線
+        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer)); // 節の曲線
         float udx = offsets.dx(key), udy = offsets.dy(key);
         if (c == null && udx == 0f && udy == 0f) return false;
         Transform2D tr = layer.transform;

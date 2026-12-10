@@ -517,7 +517,7 @@ public final class BoxDecorationPainter {
                     String tileSrc = url;
                     if (SvgImage.looksLikeSvg(url)) {
                         // SVG はタイルの大きさで描く（拡大しても滲まない）。届くまでは描かない
-                        tileSrc = svgLayer == null ? "" : RasterPainting.svgSrc(svgLayer.root(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(), currentColor(box), devicePixelRatio, svgLayer.sheet());
+                        tileSrc = svgLayer == null ? "" : RasterPainting.svgSrc(svgLayer.snapshot(), t.w(), t.h(), ImageFitMode.FILL, t.w(), t.h(), currentColor(box), devicePixelRatio);
                     }
                     if (imageMeta == null) {
                         ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);

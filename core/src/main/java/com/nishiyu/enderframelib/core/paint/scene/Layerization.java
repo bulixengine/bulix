@@ -155,7 +155,7 @@ public final class Layerization {
             SceneLayer layer = null;
             int count = 0;
             for (SceneLayer l : found) {
-                if (MotionFrame.keyOf(l.node) != key) continue; // 持ち主の節の層と疑似要素の層を分ける
+                if (MotionFrame.keyOf(l) != key) continue; // 持ち主の節の層と疑似要素の層を分ける
                 layer = l;
                 count++;
             }
@@ -182,7 +182,7 @@ public final class Layerization {
                 for (SceneLayer l : c.layers) {
                     if (!l.hintsLayer()) continue;
                     if (l.ownLayerHint() && l.node != null) {
-                        int key = MotionFrame.keyOf(l.node);
+                        int key = MotionFrame.keyOf(l);
                         if (once.putIfAbsent(key, l) != null) split.add(key);
                     }
                     if (l.children.hintsLayer) todo.add(l.children);

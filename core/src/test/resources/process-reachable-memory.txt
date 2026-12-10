@@ -20,6 +20,8 @@ core.css.StyleSheet$RuleIndex#byId | READ_ONLY | 雛形のシートの規則の�
 core.css.StyleSheet$RuleIndex#byTag | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
 core.css.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（M7-5）
 core.css.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
+core.css.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（M7-5 の遅延読み）
+core.css.model.KeyframeBlock#declarations | READ_ONLY | 雛形のシートの @keyframes の区切りの宣言。解析のときに埋める
 core.dom.node.AdoptedStyleRules#byOwner | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.HtmlDocument#authorSheet | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.HtmlDocument#nodesById | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
@@ -27,8 +29,7 @@ core.dom.node.HtmlNode#attrs | READ_ONLY | data: の画像の SVG の文書の�
 core.dom.node.NodeIds#tables | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.NodeIds$NodeSlots#epoch | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.NodeIds$NodeSlots#values | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
-core.css.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（M7-5 の遅延読み）
-core.css.model.KeyframeBlock#declarations | READ_ONLY | 雛形のシートの @keyframes の区切りの宣言。解析のときに埋める
+core.raster.svg.SvgSnapshot#declared | READ_ONLY | data: の画像の SVG の要素ごとの規則の宣言（SvgImage#DATA_CACHE の画像が解析のときに 1 度だけ求める。描くときは読むだけ）
 core.text.font.ColorGlyphs#colorBitmapCache | RESOURCE | 開いた書体の色の字の画素（字の番号と大きさが鍵。4,096 件で空にする）
 core.text.font.ColorGlyphs#colorCache | RESOURCE | 開いた書体の色の字の層（字の番号が鍵。書体の字の数で上限）
 core.text.font.ColorGlyphs#foregroundBitmapCache | RESOURCE | 開いた書体の前景色の字の画素（1,024 件で空にする）

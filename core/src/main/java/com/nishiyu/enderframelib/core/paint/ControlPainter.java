@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.media.ImageChoice;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
-import com.nishiyu.enderframelib.core.dom.node.DomUtils;
+import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 import com.nishiyu.enderframelib.core.css.ColorParser;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleResolver;
@@ -108,7 +108,7 @@ final class ControlPainter {
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。届くまでは何も描かない
         if (ElementTraits.isImage(box.node.tag) && SvgImage.looksLikeSvg(src)) {
             SvgImage svg = PaintServices.svg(src);
-            src = svg == null ? "" : RasterPainting.svgSrc(svg.root(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio(), svg.sheet());
+            src = svg == null ? "" : RasterPainting.svgSrc(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
         }
         ItemProps imageEvents = mediaEvents;
         String position = st.visual.objectPosition;
@@ -147,7 +147,8 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        String src = RasterPainting.svgSrc(box.node, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
+        SvgSnapshot svg = box.values().svg(); // 箱の木が写した部分木と規則の宣言（M8-8 ②）
+        String src = svg == null ? "" : RasterPainting.svgSrc(svg, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
         long svgKey = PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.SVG);
         addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, src, color, bgColor,
                 partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, svgKey);
@@ -202,8 +203,8 @@ final class ControlPainter {
                                    ItemProps partsEvents, ItemProps passiveBorderEvents,
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                    int transDur, AnimationSpec colorBgAnim) {
-        String currentVal = box.values().attrs().getOrDefault("value", "");
-        String displayLabel = DomUtils.resolveSelectDisplayLabel(box.node, currentVal) + " \u25be";
+        String label = box.values().text(); // 箱の木が写した今の値の選択肢の文字（M8-8 ②）
+        String displayLabel = (label != null ? label : box.values().attrs().getOrDefault("value", "")) + " \u25be";
         float innerX = decor.bounds.px() + border.bwLeft(), innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight()), innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
 

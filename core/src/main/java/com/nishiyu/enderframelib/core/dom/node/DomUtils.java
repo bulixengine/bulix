@@ -117,21 +117,4 @@ public class DomUtils {
         return sb.toString();
     }
 
-    /** {@code select} の現在値に対応する表示ラベル。該当が無ければ最初の option のラベル。 */
-    public static String resolveSelectDisplayLabel(HtmlNode selectNode, String currentVal) {
-        if (selectNode == null) return currentVal != null ? currentVal : "";
-        String val = currentVal != null ? currentVal : selectNode.attrs.getOrDefault("value", "");
-        String firstLabel = null;
-        for (HtmlNode child : selectNode.children) {
-            if (ElementTraits.isOption(child.tag)) {
-                String optVal = child.attrs.getOrDefault("value", child.getTextContent().trim());
-                String optLabel = child.getTextContent().trim();
-                if (firstLabel == null) firstLabel = optLabel.isEmpty() ? optVal : optLabel;
-                if (val.isEmpty() || val.equals(optVal)) {
-                    return optLabel.isEmpty() ? optVal : optLabel;
-                }
-            }
-        }
-        return firstLabel != null ? firstLabel : val;
-    }
 }
