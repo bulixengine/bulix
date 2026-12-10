@@ -28,7 +28,9 @@ import java.util.List;
  *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く（{@link LayoutFragment#columnRules}。色は描画が読む）。</li>
  *   <li>外側の段組の列の中の段組の容器（入れ子の段組。M8-7 ①）は、列に丸ごと収まらなければ、外側の列の残りと列の高さを断片化の器
  *       （{@link Fragmentainer}）にして組み直し、列の並び（行）ごとに外側の列をまたぐ（{@link ColumnNest}・{@link ColumnRows}）。外側の中身は
- *       1 回組んだまま使い回し、組み直すのは入れ子の段組の箱だけ（中身の子は前回の断片から引く）。</li>
+ *       1 回組んだまま使い回し、組み直すのは入れ子の段組の箱だけ（中身の子は前回の断片から引く）。器の中のスパナーは器の切れ目で分け、箱を
+ *       はみ出す中身は後ろの器へ続く。スパナーの前の列の並びは常に釣り合わせ、高さ auto の {@code column-fill: auto} の段組は収まっても器を
+ *       受けた形で置く（次の列へ進めば器を使い切る）。{@code min-height} の余りも器で分ける（M8-7 ⑤）。</li>
  * </ul>
  *
  * <p>流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker}・legend を持つ箱も分け、それらは上端の入る列の断片が持つ。段組の容器が置く
@@ -41,8 +43,9 @@ import java.util.List;
  * <p>LIMITATION(制約): スクロールコンテナ・size containment・置換要素は途中で分けない（列より高ければはみ出す）。窓の方式なので、指定した高さの
  * 箱の中で中身を送ると、箱の後ろの兄弟も同じだけ下がる（ブラウザは箱が使った器の高さだけ進める）。flex の行の中の項目は行ごとにまとめて
  * 送らない（平行の流れとして上端の位置で区切る）。表の見出しの行（{@code thead}・{@code tfoot}）を断片ごとに繰り返さない。
- * 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。入れ子の段組は丸ごと収まらないときだけ分け、収まるなら器を受けない形
- * （{@code column-fill: auto} で高さ auto の中身も釣り合わせる）のまま置く。入れ子の段組の {@code min-height} の余りは器で分けない。</p>
+ * 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。高さ auto の {@code column-fill: auto} の入れ子の段組が、器を受けて
+ * 最初の列に順に詰めた形で全体の断片（釣り合わせた形）より高くなり、外側の列の下端に届かなければ、後ろの兄弟を下げられないので全体の断片の
+ * まま置く。スパナーの箱が終わった後ろの器へはみ出す中身を持つ入れ子の段組は、箱の終わる器の残りも使い切る（後ろの兄弟はその後ろの器から）。</p>
  */
 final class Multicol {
     private Multicol() { }
@@ -235,13 +238,19 @@ final class Multicol {
             LayoutFragment full = s.cache().layout(narrow.box, wide, priorOf(prior, narrow.box), s);
             sp = Math.max(sp, full.topPos);
             sn = Math.min(sn, full.topNeg);
-            float y = rows.spanner(sp + sn, full.height);
+            // 断片化の器を受けていれば、器の切れ目で分けられるスパナーは原子に分けて渡す（M8-7 ⑤）
+            ColumnAtoms sa = null;
+            if (fr != null && (ColumnAtoms.splittable(full, s) || ColumnAtoms.breakable(full, s))) {
+                sa = new ColumnAtoms();
+                sa.collectSpanner(full, s);
+            }
+            float y = rows.spanner(sp + sn, full, full.marginLeft, sa, s);
             sp = full.bottomPos;
             sn = full.bottomNeg;
-            out.add(full, full.marginLeft, y);
             win.add(ny, 0, y - ny);
             start = ny + narrow.height;
         }
+        rows.finish();
         return new Result(null, out.flow(s.space(c.width, Float.NaN, Float.NaN, Float.NaN, flags)), LayoutUnit.snap(rows.cursor), rulesOf(rules),
                 rows.breaks(), win);
     }

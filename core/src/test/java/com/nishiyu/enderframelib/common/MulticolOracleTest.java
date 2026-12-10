@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も。余白つき・
  *       子をスパナーにする手も〕・入れ子の
- *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①〕・float・位置指定の子を持つ箱・外側の
+ *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①。⑤ で中の高さ auto の column-fill: auto・min-height・字を持つスパナー〕・float・位置指定の子を持つ箱・外側の
  *       マーカー〔M8-7 ②〕・flex〔行・列・折り返し〕・grid・表〔M8-7 ③〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
  *       重ねて、毎フレーム最初から作った面（{@link FrameOracle}）と比べる。段組を外すフレームは、前のフレームの切り出した断片を箱の全体の断片として
  *       使い回すと割れる。</li>
@@ -120,9 +120,14 @@ class MulticolOracleTest {
                 yield sb.append("</div>").toString();
             }
             case 5 -> { // 入れ子の段組（外側の列の高さで列の並びに分かれ、外側の列をまたぐ。M8-7 ①）。中の列が字より狭くならないよう 1 段だけ
+                // M8-7 ⑤: 高さ auto の column-fill: auto・min-height の余り・器の切れ目で分かれる字を持つスパナー
                 StringBuilder sb = new StringBuilder("<div style='columns:2;column-gap:4px")
-                        .append(rnd.nextBoolean() ? ";border-top:3px solid #000" : "").append("'>");
-                for (int i = 0, k = 1 + rnd.nextInt(4); i < k; i++) sb.append(child(rnd, 0));
+                        .append(rnd.nextBoolean() ? ";border-top:3px solid #000" : "")
+                        .append(rnd.nextInt(3) == 0 ? ";column-fill:auto" : "")
+                        .append(rnd.nextInt(4) == 0 ? ";min-height:" + (40 + rnd.nextInt(160)) + "px" : "").append("'>");
+                for (int i = 0, k = 1 + rnd.nextInt(4); i < k; i++) {
+                    sb.append(rnd.nextInt(5) == 0 ? "<div class=s style='height:auto'><p>" + words(rnd, 2 + rnd.nextInt(8)) + "</p></div>" : child(rnd, 0));
+                }
                 yield sb.append("</div>").toString();
             }
             case 7 -> "<div style='min-height:" + (20 + rnd.nextInt(90)) + "px'>" + words(rnd, 1 + rnd.nextInt(2)) + "</div>"; // 中身の下の余りを列の下端で切る

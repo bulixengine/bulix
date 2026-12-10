@@ -12,8 +12,12 @@ import java.util.List;
  *   <li>残りの中身が列の数に、器の残りの高さで収まる行が最後の行で、そこだけを釣り合わせる（{@code column-fill: auto} は順に埋める。§7）。</li>
  *   <li>収まらなければ、列の数だけを器の残りの高さで順に埋めた行にし（行は器の残り全体を使う）、次の器から続ける。</li>
  *   <li>器の先頭でない行では、器より高くて収まらない分けない中身を、その列から後ろごと次の器へ送る（WPT multicol-nested-013）。器の先頭なら
- *       はみ出させる（送ると無限に送り続ける）。スパナーも同じ。</li>
- *   <li>確定した高さの中身の下の余りも、器の切れ目で次の器へ続く（WPT multicol-breaking-000）。</li>
+ *       はみ出させる（送ると無限に送り続ける）。分けないスパナーも同じ。</li>
+ *   <li>スパナーの前の列の並びは {@code column-fill: auto} でも釣り合わせる（WPT multicol-nested-017）。{@code column-fill: auto} で次の列へ
+ *       進んだ最後の行は器の残りを使い切る（WPT multicol-nested-020）。</li>
+ *   <li>分けられるスパナーは器の切れ目で分け、箱が終わった後ろのはみ出す中身は後ろの器を開くときに置く（{@link #spanner}。M8-7 ⑤）。</li>
+ *   <li>確定した高さ・{@code min-height} の中身の下の余りも、器の切れ目で次の器へ続く（{@link ColumnNest} が箱の高さから切れ目を足す。WPT
+ *       multicol-breaking-000）。</li>
  * </ul>
  * <p>器の切れ目の位置（{@link #breaks}）を段組の容器の出力に持ち、外側の詰めが行ごとの断片に分ける（{@link ColumnNest}）。</p>
  */
@@ -40,6 +44,11 @@ final class ColumnRows {
     private boolean atStart;
     private float[] breaks = new float[4];
     private int nb, rowCount;
+    /** 後ろの器に置く断片（{@link #pend}）。 */
+    private LayoutFragment[] pendF = new LayoutFragment[0];
+    private float[] pendX = new float[0], pendY = new float[0];
+    private int[] pendSeg = new int[0];
+    private int nPend;
 
     ColumnRows(ColumnAtoms atoms, Multicol.Columns c, Fragmentainer fr, boolean fillAuto, boolean rtl, float limitH, float ruleW,
                float insetL, float insetT, List<float[]> rules, ColumnSlicer.Placed out) {
@@ -75,21 +84,24 @@ final class ColumnRows {
             boolean last;
             if (fr == null) {
                 float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), rowLimit, fillAuto, null);
-                p = ColumnPacking.of(atoms, rf, to, rs, limit, null);
+                p = ColumnPacking.of(atoms, rf, to, rs, limit, limit, null, Integer.MAX_VALUE, fillAuto && !Float.isNaN(rowLimit));
                 cols = p.used();
                 rowH = p.height();
                 extent = extent(limit, rowLimit, rowH);
                 last = true;
             } else {
-                ColumnPacking seq = ColumnPacking.of(atoms, rf, to, rs, room, fr.next(), resume, c.count() + 1); // 列の数を超えたら止める
+                ColumnPacking seq = ColumnPacking.of(atoms, rf, to, rs, room, fr.next(), resume, c.count() + 1, true); // 列の数を超えたら止める
                 last = (seq.used() <= c.count() && (atStart || seq.height() <= room + ColumnPacking.EPS)) || ++rowCount >= ColumnNest.MAX_ROWS;
                 if (last) {
                     float cap = Float.isNaN(rowLimit) ? room : Math.min(rowLimit, room);
-                    float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), cap, fillAuto, resume);
-                    p = ColumnPacking.of(atoms, rf, to, rs, limit, resume);
+                    float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), cap, fillAuto && lastGroup, resume);
+                    p = ColumnPacking.of(atoms, rf, to, rs, limit, limit, resume, Integer.MAX_VALUE, fillAuto && lastGroup);
                     cols = p.used();
                     rowH = p.height();
-                    extent = extent(limit, cap, rowH);
+                    // column-fill: auto で次の列へ進んだ行は、器の残り（列の高さ）を使い切る（区切った列は器を埋める。中身が最初の列に収まれば
+                    // その高さ。WPT multicol-nested-020・-027）
+                    if (fillAuto && lastGroup && cols > 1) rowH = Math.max(rowH, limit);
+                    extent = lastGroup ? extent(limit, cap, rowH) : rowH;
                 } else {
                     // 列の数だけを器の残りで順に埋める。器の先頭でなければ、器の残りより高い列から後ろは次の器へ送る
                     p = seq;
@@ -105,7 +117,7 @@ final class ColumnRows {
             }
             placer.place(p, cols, cursor, extent);
             float ruleH = rowH;
-            if (last && lastGroup && !Float.isNaN(limitH) && (afterSpanner || fr != null)) ruleH = Math.max(rowH, limitH - cursor);
+            if (last && lastGroup && !Float.isNaN(limitH)) ruleH = Math.max(rowH, limitH - cursor);
             if (fr != null) ruleH = Math.min(ruleH, Math.max(rowH, room));
             addRules(cols, cursor, ruleH);
             advance(rowH);
@@ -125,19 +137,120 @@ final class ColumnRows {
     }
 
     /**
-     * スパナー（高さ {@code h}）を、置いた中身の下から {@code gap}（前の中身との余白）の位置に置き、その上端を返す。器の先頭でなく器の残りに
-     * 収まらなければ、次の器の上端に置く。
+     * スパナー {@code full}（全幅に組んだ断片。上下の余白は持たない）を、置いた中身の下から {@code gap}（前の中身との余白）の位置に、横 {@code x}
+     * に置き、最初の断片の上端を返す。
+     *
+     * <p>断片化の器を受けていれば、器の残りに収まらない（はみ出す中身を含む）スパナーは器の切れ目で分ける（M8-7 ⑤。WPT spanner-fragmentation-*）。
+     * {@code atoms} はスパナーの原子（{@link ColumnAtoms#collectSpanner}。分けない箱なら null）で、器ごとに 1 列だけ詰めて
+     * （{@link ColumnPacking}）切り出す（{@link ColumnSlicer#part}）。箱が器の下端まで届けば次の器へ続け、箱が終わった後ろの器へはみ出す中身は、
+     * その器を開くときに置く（後ろの中身は箱の下から続く）。器の先頭でなく、最初の断片の分けない中身が器の残りに収まらなければ、丸ごと次の器へ
+     * 送る。器の切れ目の余白は捨てる（負の余白は器の中に残す。WPT spanner-fragmentation-007）。</p>
      */
-    float spanner(float gap, float h) {
-        if (fr != null && room <= ColumnPacking.EPS) nextFragmentainer();
-        if (fr != null && !atStart && gap + h > room + ColumnPacking.EPS) {
+    float spanner(float gap, LayoutFragment full, float x, ColumnAtoms atoms, LayoutSession s) {
+        if (fr != null && room - gap <= ColumnPacking.EPS) {
             advance(Math.max(0, room));
             nextFragmentainer();
             gap = 0;
         }
-        float y = cursor + gap;
-        advance(gap + h);
-        return y;
+        float reach = atoms == null || atoms.n == 0 ? full.height : Math.max(full.height, atoms.bottom(0, atoms.n));
+        if (fr == null || atoms == null || gap + reach <= room + ColumnPacking.EPS) {
+            if (fr != null && !atStart && gap + full.height > room + ColumnPacking.EPS) { // 分けないスパナーは丸ごと次の器へ
+                advance(Math.max(0, room));
+                nextFragmentainer();
+                gap = 0;
+            }
+            float y = cursor + gap;
+            out.add(full, x, y);
+            advance(gap + full.height);
+            return y;
+        }
+        float first = cursor + gap, frTop = first, avail = room - gap, start = 0;
+        int from = 0, ahead = 0;
+        boolean open = true, pushed = false;
+        for (int piece = 0; piece < ColumnNest.MAX_ROWS; piece++) {
+            ColumnPacking p = ColumnPacking.of(atoms, from, atoms.n, start, avail, fr.next(), null, 1);
+            if (piece == 0 && !pushed && !atStart && p.columnHeight(0) > avail + ColumnPacking.EPS) {
+                advance(Math.max(0, room)); // 最初の断片の分けない中身が収まらない: 丸ごと次の器へ
+                nextFragmentainer();
+                first = frTop = cursor;
+                avail = room;
+                pushed = true;
+                piece = -1;
+                continue;
+            }
+            ColumnSlicer.Cut k = new ColumnSlicer.Cut(atoms, p, 0, avail);
+            k.next = 0;
+            LayoutFragment part = ColumnSlicer.part(full, 0, k, s);
+            boolean more = p.used() > 1;
+            float dy = part == null ? 0 : k.top - p.cut(0); // 器の上端（最初の断片はスパナーの上端）からの位置
+            if (open) {
+                if (part != null) out.add(part, x, frTop + dy);
+                float bottom = frTop + (part == null ? 0 : dy + part.height);
+                if (more && bottom >= frTop + avail - ColumnPacking.EPS) { // 箱が器の下端まで届く: 次の器へ続く
+                    advance(Math.max(0, room));
+                    nextFragmentainer();
+                    frTop = cursor;
+                } else {
+                    open = false;
+                    advance(Math.max(0, bottom - cursor));
+                }
+            } else if (part != null) {
+                pend(part, x, dy, nb + ahead);
+            }
+            if (!more) break;
+            if (!open) ahead++;
+            from = p.first(1);
+            start = p.cut(1);
+            avail = fr.next();
+        }
+        return first;
+    }
+
+    /** 後ろの器 {@code seg}（器の通し番号）に、その上端から {@code dy} の位置で置く断片を預ける（スパナーの箱が終わった後ろのはみ出す中身）。 */
+    private void pend(LayoutFragment f, float x, float dy, int seg) {
+        if (nPend == pendF.length) {
+            int m = Math.max(4, nPend * 2);
+            pendF = Arrays.copyOf(pendF, m);
+            pendX = Arrays.copyOf(pendX, m);
+            pendY = Arrays.copyOf(pendY, m);
+            pendSeg = Arrays.copyOf(pendSeg, m);
+        }
+        pendF[nPend] = f;
+        pendX[nPend] = x;
+        pendY[nPend] = dy;
+        pendSeg[nPend++] = seg;
+    }
+
+    /** 器 {@link #nb}（今開いた器。上端 {@code top}）に預けた断片を置く。 */
+    private void flush(float top) {
+        int m = 0;
+        for (int i = 0; i < nPend; i++) {
+            if (pendSeg[i] == nb) {
+                out.add(pendF[i], pendX[i], top + pendY[i]);
+            } else {
+                pendF[m] = pendF[i];
+                pendX[m] = pendX[i];
+                pendY[m] = pendY[i];
+                pendSeg[m++] = pendSeg[i];
+            }
+        }
+        for (int i = m; i < nPend; i++) pendF[i] = null;
+        nPend = m;
+    }
+
+    /**
+     * 中身を置き終えた後: 預けた断片（箱が終わった後ろの器へはみ出す中身）が残れば、その器を開く。置いた高さ（{@link #cursor}）は伸ばさない
+     * （段組の容器の箱は中身で終わり、後ろの器の断片は高さ 0。{@link ColumnNest}）。
+     */
+    void finish() {
+        if (fr == null) return;
+        float y = cursor, r = room;
+        while (nPend > 0 && nb < ColumnNest.MAX_ROWS) {
+            y += Math.max(r, 0);
+            addBreak(y);
+            flush(y);
+            r = fr.next();
+        }
     }
 
     /** 置いた中身の下に {@code dy} を足す（最後の子の下の余白）。 */
@@ -149,32 +262,26 @@ final class ColumnRows {
     }
 
     private void nextFragmentainer() {
-        if (nb == breaks.length) breaks = Arrays.copyOf(breaks, nb * 2);
-        breaks[nb++] = cursor;
-        if (out != null) out.segment(cursor);
+        addBreak(cursor);
+        flush(cursor);
         room = fr.next();
         atStart = true;
     }
 
+    private void addBreak(float y) {
+        if (nb == breaks.length) breaks = Arrays.copyOf(breaks, nb * 2);
+        breaks[nb++] = y;
+        if (out != null) out.segment(y);
+    }
+
     /**
-     * 器の切れ目の位置（border-box の上端から。器を受けなければ null）。確定した高さの中身の下の余りが器の残りを超えれば、その切れ目も足す。
+     * 器の切れ目の位置（border-box の上端から。器を受けないか、切れ目が無ければ null）。箱の下端が最後の器を超える分（指定した高さ・min-height の
+     * 余り・下の辺）の切れ目は、組み直す側（{@link ColumnNest}）が箱の高さから足す。
      */
     float[] breaks() {
-        if (fr == null) return null;
-        float y = cursor, r = room;
-        int n = nb;
-        float[] b = Arrays.copyOf(breaks, nb + 4);
-        if (!Float.isNaN(limitH)) {
-            while (limitH - y > Math.max(r, 0) + ColumnPacking.EPS && n < ColumnNest.MAX_ROWS) {
-                y += Math.max(r, 0);
-                if (n == b.length) b = Arrays.copyOf(b, n * 2);
-                b[n++] = y;
-                r = fr.next();
-            }
-        }
-        if (n == 0) return null;
-        float[] outB = new float[n];
-        for (int i = 0; i < n; i++) outB[i] = b[i] + insetT;
+        if (fr == null || nb == 0) return null;
+        float[] outB = new float[nb];
+        for (int i = 0; i < nb; i++) outB[i] = breaks[i] + insetT;
         return outB;
     }
 

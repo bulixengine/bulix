@@ -1,5 +1,8 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.model.Overflow;
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 
 import java.util.ArrayList;
@@ -22,6 +25,11 @@ final class ColumnNest {
 
     /** 外側の中身として組んだ、入れ子の段組の全体の断片（器なし）。 */
     final LayoutFragment whole;
+    /**
+     * 箱の上端から、箱の下端と中身の下端（箱をはみ出す子孫を含む。M8-7 ⑤）の大きい方まで。外側の列に丸ごと収まるかはこれで問う: はみ出す中身
+     * （スパナーの子など）も外側の列の切れ目で次の器へ続く（WPT spanner-fragmentation-004）。
+     */
+    final float reach;
     private final LayoutSession s;
     private final Rows[] memo = new Rows[MEMO];
     private int memoNext;
@@ -29,6 +37,26 @@ final class ColumnNest {
     ColumnNest(LayoutFragment whole, LayoutSession s) {
         this.whole = whole;
         this.s = s;
+        this.reach = reach(whole);
+    }
+
+    /**
+     * 断片 {@code f} の上端から、箱の下端と行・子の断片（はみ出す子孫を含む）の下端の大きい方まで。スクロールコンテナ・切り抜く箱の中は数えず、
+     * 流れの外の子も数えない（流れの外の箱は列で分けない）。
+     */
+    private static float reach(LayoutFragment f) {
+        float r = f.height;
+        if (f.lines != null) for (LineFragment l : f.lines) r = Math.max(r, f.insetTop + l.y() + l.height());
+        if (f.flow != null) {
+            float[] acc = {r};
+            f.flow.forEach((c, cx, cy) -> acc[0] = Math.max(acc[0], f.insetTop + cy + (clips(c) ? c.height : reach(c))));
+            r = acc[0];
+        }
+        return r;
+    }
+
+    private static boolean clips(LayoutFragment f) {
+        return f.box != null && (f.box.style.facts.overflowX != Overflow.VISIBLE || f.box.style.facts.overflowY != Overflow.VISIBLE);
     }
 
     /**
@@ -38,20 +66,36 @@ final class ColumnNest {
         Fragmentainer fr = new Fragmentainer(LayoutUnit.snap(Math.max(0, first)), LayoutUnit.snap(Math.max(next, 1)), atStart);
         for (Rows r : memo) if (r != null && r.fr.equals(fr)) return r;
         LayoutFragment stacked = s.cache().layout(whole.box, whole.space.withFragmentainer(fr), whole, s);
-        Rows r = new Rows(fr, whole, stacked, bounds(stacked));
+        Rows r = new Rows(fr, whole, stacked, bounds(stacked, fr));
         memo[memoNext] = r;
         memoNext = (memoNext + 1) % MEMO;
         return r;
     }
 
-    /** 行の境（border-box の上端から。先頭は 0、末尾は箱の高さ）。 */
-    private static float[] bounds(LayoutFragment stacked) {
+    /**
+     * 行の境（border-box の上端から。先頭は 0、末尾は箱の高さ）。中身を置き終えた後の箱の下端が最後の器を超える分（指定した高さ・
+     * {@code min-height} の余り・下の辺。M8-7 ⑤）も器の切れ目で次の器へ続ける（WPT multicol-breaking-000）。
+     */
+    private static float[] bounds(LayoutFragment stacked, Fragmentainer fr) {
         float[] br = stacked.fragmentBreaks();
         int n = br == null ? 0 : br.length;
-        float[] b = new float[n + 2];
+        float end = n == 0 ? fr.first() : br[n - 1] + fr.next();
+        int extra = 0;
+        for (float e = end; stacked.height > e + ColumnPacking.EPS && n + extra < MAX_ROWS; e += fr.next()) extra++;
+        float[] b = new float[n + extra + 2];
         for (int i = 0; i < n; i++) b[i + 1] = br[i];
-        b[n + 1] = Math.max(stacked.height, n > 0 ? br[n - 1] : 0);
+        for (int i = 0; i < extra; i++) b[n + i + 1] = end + i * fr.next();
+        b[n + extra + 1] = Math.max(stacked.height, b[n + extra]);
         return b;
+    }
+
+    /**
+     * 高さ auto の {@code column-fill: auto} の段組か（断片化の器の中では列を器の残りまで順に埋めるので、全体を 1 回組んだ形〔釣り合わせる〕と
+     * 置き方が違う。WPT multicol-nested-020）。
+     */
+    boolean fillsAuto() {
+        Style st = whole.box.style;
+        return st.rare != null && st.rare.columnFill == PropertyKeywords.ColumnFill.AUTO && !ColumnAtoms.specifiedHeight(whole, s);
     }
 
     /**
