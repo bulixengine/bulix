@@ -50,7 +50,7 @@ final class ControlPainter {
         else if (box.values().attrs().containsKey("data-slice-y")) sceneEvents.put("data-slice-y", box.values().attrs().get("data-slice-y"));
         if (box.values().attrs().containsKey("auto-rotate")) sceneEvents.put("data-auto-rotate", box.values().attrs().get("auto-rotate"));
 
-        if (Scene3DTags.isScene(box.node.tag)) {
+        if (Scene3DTags.isScene(box.tag)) {
             // ビルトイン 3D ビューポート: バックエンドが Scene3DWorld を引くための識別（nodeId）と種類
             sceneEvents.put(Scene3DTags.KIND_ATTR, Scene3DTags.KIND_3D);
             sceneEvents.put(Scene3DTags.WORLD_ATTR, Long.toString(box.node.nodeId()));
@@ -70,14 +70,14 @@ final class ControlPainter {
                                   int transDur, AnimationSpec colorBgAnim) {
         Style st = box.style.typed();
         // img は srcset / sizes から密度に合う候補を選ぶ（無ければ src）
-        ImageChoice chosen = ElementTraits.isImage(box.node.tag)
+        ImageChoice chosen = ElementTraits.isImage(box.tag)
                 ? ImageSources.forImg(box.values().attrs(), decor.rootW(), decor.rootH(), decor.devicePixelRatio()) : null;
         String src = Style.or(st.rare.src, chosen != null ? chosen.url() : box.values().attrs().getOrDefault("src", ""));
         com.nishiyu.enderframelib.core.dom.node.CustomElementPainter hostPainter =
-                com.nishiyu.enderframelib.core.replaced.ReplacedElements.painterOf(box.node.tag);
+                com.nishiyu.enderframelib.core.replaced.ReplacedElements.painterOf(box.tag);
         if (hostPainter != null) src = hostPainter.resolveSrc(box.values().attrs(), src);
 
-        String tag = box.node.tag;
+        String tag = box.tag;
         boolean gif = ElementTraits.isImage(tag) && isRemoteGif(src);
         ElementType type = ElementTraits.isMediaPlayer(tag) || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
@@ -106,7 +106,7 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
 
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。届くまでは何も描かない
-        if (ElementTraits.isImage(box.node.tag) && SvgImage.looksLikeSvg(src)) {
+        if (ElementTraits.isImage(box.tag) && SvgImage.looksLikeSvg(src)) {
             SvgImage svg = PaintServices.svg(src);
             src = svg == null ? "" : RasterPainting.svgSrc(svg.snapshot(), svg.width(), svg.height(), fitMode, innerW, innerH, color, decor.devicePixelRatio());
         }
@@ -117,7 +117,7 @@ final class ControlPainter {
             imageEvents.put("object-position", position);
         }
         String hitAlpha = box.values().attrs().get("data-hit-alpha");
-        if (hitAlpha != null && (ElementTraits.isImage(box.node.tag))) {
+        if (hitAlpha != null && (ElementTraits.isImage(box.tag))) {
             // 透明な部分のクリックを下へ通す（既定の閾値は半透明 = 128。値で 0〜255 を指定できる）
             if (imageEvents == mediaEvents) imageEvents = mediaEvents.copy();
             imageEvents.put("hit-alpha", hitAlpha.isBlank() ? "128" : hitAlpha.trim());

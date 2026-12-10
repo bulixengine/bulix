@@ -336,7 +336,7 @@ final class ItemProps {
                                       Map<String, String> prevAttrs) {
         partsEvents.reset();
         partsEvents.reuseAttrs(prevAttrs);
-        long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L;
+        long nodeKey = box.node != null ? PaintKeys.nodeKeyOf(box.node.paintHandle()) : 0L; // 生成した箱は節を持たない（鍵は文字列から）
         partsEvents.parentId(id, nodeKey);
         applyTransitionEvents(partsEvents, transSpec);
         String fontFamily = box.style.typed().inherited.fontFamily;
@@ -368,7 +368,7 @@ final class ItemProps {
         String[] styleHandlers = (String[]) box.style.paintMemo(STYLE_HANDLERS, k -> styleHandlersOf(box));
         for (int i = 0; i < styleHandlers.length; i += 2) partsEvents.put(styleHandlers[i], styleHandlers[i + 1]);
 
-        String tag = box.node.tag;
+        String tag = box.tag;
         if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isClickActivated(tag) && !partsEvents.containsKey("onclick")) {
             partsEvents.put("onclick", id);
         }

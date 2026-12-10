@@ -46,7 +46,7 @@ public class VerticalWritingTest {
     }
 
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.getAttribute("id"))) return box;
+        if (box.node != null && id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box c : box.paintChildren()) {
             TestBoxes.Box h = find(c, id);
             if (h != null) return h;

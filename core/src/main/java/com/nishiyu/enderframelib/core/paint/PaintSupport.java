@@ -45,8 +45,8 @@ final class PaintSupport {
      * （錨を出さない箱は、親の錨と座標の原点を素通しにする）。
      */
     static boolean hasOwnNode(SceneLayer b) {
-        return b != null && !b.anonymous() && b.w > 0f && b.h > 0f && b.node != null
-                && !"root".equals(b.node.tag) && !"#text".equals(b.node.tag);
+        return b != null && !b.anonymous() && b.w > 0f && b.h > 0f && !b.tag.isEmpty()
+                && !"root".equals(b.tag) && !"#text".equals(b.tag);
     }
 
     /** 背景をキャンバスに譲る要素（背景を持つ html、無ければ背景を持つ body）。根 {@code root} の層から探す。無ければ null。 */
@@ -60,7 +60,7 @@ final class PaintSupport {
     private static SceneLayer childWithTag(SceneLayer parent, String tag) {
         for (SceneChunk c : parent.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (child.node != null && tag.equals(child.node.tag)) return child;
+                if (tag.equals(child.tag)) return child;
             }
         }
         return null;
@@ -159,11 +159,13 @@ final class PaintSupport {
         return radius <= 0 ? 0 : Math.max(0, Math.round(radius + grow));
     }
 
-    /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節が無ければ 0。 */
+    /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節も鍵も無ければ 0。 */
     static long partKey(SceneLayer box, int part) {
-        if (box == null || box.node == null) return 0L;
-        int handle = box.node.paintHandle();
-        return handle > 0 ? PaintKeys.keyOf(handle, part) : PaintParts.keyOf(0, box.node.key(), part); // 節の鍵の文字列は文書の外の木だけで読む
+        if (box == null) return 0L;
+        int handle = box.node != null ? box.node.paintHandle() : 0;
+        if (handle > 0) return PaintKeys.keyOf(handle, part);
+        String key = box.key(); // 文書の外の木の節・生成した箱（疑似要素・マーカー）は鍵の文字列から
+        return key.isEmpty() ? 0L : PaintParts.keyOf(0, key, part);
     }
 
     private static final Object FONT_ATTRS_KEY = new Object();

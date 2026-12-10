@@ -37,7 +37,7 @@ public class TopLayerTest {
 
     /** 描かれる箱（{@code display: none} の箱は無いものとして扱う）。 */
     private static TestBoxes.Box find(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.getAttribute("id"))) {
+        if (box.node != null && id.equals(box.node.getAttribute("id"))) {
             return box.display() != null && box.display().outer() == Display.Outer.NONE ? null : box;
         }
         for (TestBoxes.Box c : TestBoxes.elements(box)) {

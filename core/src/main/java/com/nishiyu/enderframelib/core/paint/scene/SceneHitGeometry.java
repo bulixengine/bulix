@@ -60,8 +60,8 @@ final class SceneHitGeometry {
 
     static SceneHit hitSelf(SceneLayer l, float lx, float ly, float originX, float originY,
                             double px, double py, HitScratch s) {
-        if (l.anonymous() || l.node == null) return null;
-        String tag = l.node.tag;
+        if (l.anonymous() || l.tag.isEmpty()) return null;
+        String tag = l.tag;
         if ("root".equals(tag)) return null;
         Style st = l.style != null ? l.style.typed() : null;
         if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE
@@ -153,7 +153,7 @@ final class SceneHitGeometry {
     }
 
     private static boolean isInteractiveOrOpaque(SceneLayer l, Style st) {
-        String tag = l.node != null ? l.node.tag : "";
+        String tag = l.tag;
         if (ElementTraits.isFormControl(tag) || ElementTraits.isAnchor(tag)) return true;
         if (ElementTraits.isBuiltinReplacedMedia(tag) || ElementTraits.isMediaPlayer(tag)
                 || ReplacedElements.isHost(tag) || Scene3DTags.isScene(tag)) {
@@ -178,16 +178,16 @@ final class SceneHitGeometry {
     }
 
     static boolean isVisible(SceneLayer l, float lx, float ly, PropertyTrees dyn) {
-        if (l.displayNone() || (l.node != null && ElementTraits.isOption(l.node.tag))) return false;
+        if (l.displayNone() || ElementTraits.isOption(l.tag)) return false;
         return !l.contentVisibilityAuto() || dyn.scroll.nearViewport(lx, ly, l.w, l.h);
     }
 
     static boolean isValueControl(SceneLayer l) {
-        return l.node != null && ElementTraits.isValueControl(l.node.tag);
+        return ElementTraits.isValueControl(l.tag);
     }
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
-        String tag = l.node != null ? l.node.tag : "";
+        String tag = l.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return true;
         if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
         if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
@@ -243,7 +243,7 @@ final class SceneHitGeometry {
                 collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
             }
         }
-        String tag = l.node != null ? l.node.tag : "";
+        String tag = l.tag;
         boolean scrollable = "html".equals(tag) || "body".equals(tag);
         if (!scrollable && l.style != null) {
             Overflow ox = l.style.overflowX(), oy = l.style.overflowY();

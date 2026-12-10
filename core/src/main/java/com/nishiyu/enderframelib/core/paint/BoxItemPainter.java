@@ -119,16 +119,16 @@ final class BoxItemPainter {
             int color = box.style.typed().inheritedPaint.color;
             BorderSpec border = decor.parseBorderSpec(box, rawRadii, radii, color);
             float fontHVal = Math.max(1.0f, box.style.fontSizePx());
-            decor.drawMaskLayers(elements, box, box.node.key(), null, radii, border, fontHVal, 0.5f, 0.5f);
+            decor.drawMaskLayers(elements, box, box.key(), null, radii, border, fontHVal, 0.5f, 0.5f);
             if (BoxDecorations.clipsText(box.style)) {
                 // background-clip: text: 子孫の文字を白（不透明）で出す。これがマスクになり、箱の背景が文字の形だけに残る
-                ItemProps textEvents = ItemProps.parent(box.node.key());
+                ItemProps textEvents = ItemProps.parent(box.key());
                 textEvents.pointerEventsNone();
                 suppressTextShadow = true;
                 try {
                     for (MaskText t : texts) {
                         float fontH = Math.max(1f, t.layer().style.fontSizePx());
-                        text.drawTextNodeElement(elements, t.layer(), t.originX(), t.originY(), box.node.key(), 0xFFFFFFFF, 0, null, fontH,
+                        text.drawTextNodeElement(elements, t.layer(), t.originX(), t.originY(), box.key(), 0xFFFFFFFF, 0, null, fontH,
                                 0.5f, 0.5f, textEvents, 0, AnimationSpec.NONE);
                     }
                 } finally {
@@ -152,8 +152,8 @@ final class BoxItemPainter {
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
         try {
-            String key = box.node.key();
-            int handle = box.node.paintHandle();
+            String key = box.key();
+            int handle = box.node != null ? box.node.paintHandle() : 0;
             ItemProps props = new ItemProps().parentId(key, handle > 0 ? PaintKeys.nodeKeyOf(handle) : 0L);
             PaintSupport.addElement(elements, ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
                     opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, PaintSupport.partKey(box, com.nishiyu.enderframelib.core.paint.model.PaintParts.BACKDROP));
@@ -221,7 +221,7 @@ final class BoxItemPainter {
         // ロングハンドに展開済み。キャンバスに背景を譲った要素は色を描かない
         int bgColor = canvasBackground ? 0x00000000 : st.backgroundColor();
 
-        String id = box.node.key();
+        String id = box.key();
 
         float opacity = Style.num(st.visual.opacity, 1.0f);
         float[] tr = anim.transformOf(box);
@@ -277,7 +277,7 @@ final class BoxItemPainter {
 
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id, transSpec, null);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
-            if ("#text".equals(box.node.tag)) {
+            if ("#text".equals(box.tag)) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
                 AnimationSpec textAnim = own.isEmpty() ? OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS : own;
@@ -292,8 +292,8 @@ final class BoxItemPainter {
                 passiveBorderEvents.pointerEventsNone();
             }
 
-            if (elements.runsOf(box).runCount() > 0 && !ElementTraits.isNonFragmented(box.node.tag) && !ReplacedElements.isHost(box.node.tag)
-                && !PaintSupport.atomicInline(box) && !ReplacedElements.isReplacedTag(box.node.tag)) {
+            if (elements.runsOf(box).runCount() > 0 && !ElementTraits.isNonFragmented(box.tag) && !ReplacedElements.isHost(box.tag)
+                && !PaintSupport.atomicInline(box) && !ReplacedElements.isReplacedTag(box.tag)) {
                 decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, itemCount, interactive,
                         partsEvents, passiveBorderEvents, transDur, colorBgAnim);
                 return;
@@ -312,7 +312,7 @@ final class BoxItemPainter {
                     : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy,
                             itemCount, interactive);
 
-            switch (box.node.tag) {
+            switch (box.tag) {
                 case "img", "video", "audio" -> controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case "progress", "meter" -> {
                     String val = box.values().attrs().getOrDefault("value", "0");
@@ -343,9 +343,9 @@ final class BoxItemPainter {
                 }
                 case "fieldset" -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
                 default -> {
-                    if (ReplacedElements.isHostScene(box.node.tag)) {
+                    if (ReplacedElements.isHostScene(box.tag)) {
                         controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                    } else if (ReplacedElements.isHostImageLike(box.node.tag)) {
+                    } else if (ReplacedElements.isHostImageLike(box.tag)) {
                         controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                     } else {
                         decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);

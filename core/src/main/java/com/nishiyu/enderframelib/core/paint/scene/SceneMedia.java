@@ -31,7 +31,7 @@ public final class SceneMedia {
     }
 
     private static void read(SceneLayer layer, DrawOps.Cursor c, List<SceneVideo> out) {
-        String tag = layer.node != null ? layer.node.tag : null;
+        String tag = layer.node != null ? layer.tag : null;
         DrawOps ops = layer.ops();
         if (tag == null || ops == null || ops.count() == 0 || !(ElementTraits.isMediaPlayer(tag) || ElementTraits.isImage(tag))) return;
         c.reset(ops);

@@ -88,7 +88,15 @@ public final class SceneLayer {
     // ---- 入力・幾何・補助（問い合わせ・一時アダプタ・増分照合用） ----
     public final BoxNode box;
     public final LayoutFragment frag;
+    /**
+     * 層の DOM の節。生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）の層は null（持ち主の要素は {@link #element()}、鍵は
+     * {@link #key()}。M8-8 ②: 以前はシーンが持ち主の下に仮の節を作って繋いだ）。
+     */
     public final HtmlNode node;
+    /** 層の要素の名前（節の {@code tag}。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}）。 */
+    public final String tag;
+    /** 生成した箱の層の鍵（{@link SceneNodes#keyOf}。節のある層は null で、{@link #key()} が節から読む）。 */
+    private final String generatedKey;
     public final ComputedStyle style;
     public final Display display;
     public final float bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL;
@@ -137,6 +145,8 @@ public final class SceneLayer {
         this.box = box;
         this.frag = frag;
         this.node = node;
+        this.tag = SceneNodes.tagOf(box, node);
+        this.generatedKey = node == null && box != null && box.generated() ? SceneNodes.keyOf(box) : null;
         this.style = style;
         this.display = display;
         this.bT = bT; this.bR = bR; this.bB = bB; this.bL = bL;
@@ -276,6 +286,8 @@ public final class SceneLayer {
         this.box = src.box;
         this.frag = src.frag;
         this.node = src.node;
+        this.tag = src.tag;
+        this.generatedKey = src.generatedKey;
         this.style = src.style;
         this.display = src.display;
         this.bT = src.bT; this.bR = src.bR; this.bB = src.bB; this.bL = src.bL;
@@ -431,7 +443,7 @@ public final class SceneLayer {
         for (SceneChunk c : layer.children.chunks) {
             for (SceneLayer child : c.layers) {
                 if (child.displayNone()) continue;
-                if (child.node != null && child.node.tag != null && !child.node.tag.isEmpty() && !child.node.tag.startsWith("#")) {
+                if (!child.tag.isEmpty() && !child.tag.startsWith("#")) {
                     return false;
                 }
                 if (!hasNoCellContent(child, child.ops())) return false;
@@ -440,8 +452,18 @@ public final class SceneLayer {
         return true;
     }
 
+    /** 層の鍵（節の {@code key()}。生成した箱は持ち主の鍵と種類から決めた ID。どちらも無ければ空）。 */
+    public String key() {
+        return node != null ? node.key() : generatedKey != null ? generatedKey : "";
+    }
+
+    /** 層が描く DOM の要素（節。生成した箱の層は持ち主の要素。当たり判定の対象・不活性の判定に使う）。 */
+    public HtmlNode element() {
+        return node != null ? node : box != null ? box.node : null;
+    }
+
     @Override
     public String toString() {
-        return "SceneLayer[" + (node != null ? node.key() : "?") + " @" + x + "," + y + " " + w + "x" + h + "]";
+        return "SceneLayer[" + key() + " @" + x + "," + y + " " + w + "x" + h + "]";
     }
 }

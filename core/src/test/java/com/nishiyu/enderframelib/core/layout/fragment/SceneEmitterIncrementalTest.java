@@ -413,7 +413,7 @@ class SceneEmitterIncrementalTest {
     }
 
     private static void dump(TestBoxes.Box b, int depth, List<String> out) {
-        out.add("  ".repeat(depth) + b.node().key() + " @" + f(b.x()) + "," + f(b.y()) + " " + f(b.w()) + "x" + f(b.h())
+        out.add("  ".repeat(depth) + b.key + " @" + f(b.x()) + "," + f(b.y()) + " " + f(b.w()) + "x" + f(b.h())
                 + " b" + f(b.bT()) + "/" + f(b.bL()) + " p" + f(b.pT()) + "/" + f(b.pL()) + " sc" + f(b.scrollWidth()) + "x" + f(b.scrollHeight())
                 + " t" + b.displayTraits() + " style=" + b.style().typed().hashCode() + " eq=" + b.style().typed().toCssMap());
         for (SceneRun r : b.runs()) {

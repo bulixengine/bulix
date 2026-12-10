@@ -138,7 +138,7 @@ final class FidelityDumper {
         computed.put("overflow", computeOverflow(box));
 
         Set<String> allProps = new LinkedHashSet<>(caseProps);
-        String elProps = box.node.getAttribute("data-fidelity-properties");
+        String elProps = box.node != null ? box.node.getAttribute("data-fidelity-properties") : null;
         if (elProps != null) {
             for (String p : elProps.split(",")) {
                 String trimmed = p.trim().toLowerCase(java.util.Locale.ROOT);
@@ -180,7 +180,7 @@ final class FidelityDumper {
     }
 
     private static void collect(TestBoxes.Box box, Set<String> authored, Map<String, TestBoxes.Box> out) {
-        String id = box.node.getAttribute("id");
+        String id = box.node != null ? box.node.getAttribute("id") : null;
         if (id != null && authored.contains(id)) out.putIfAbsent(id, box);
         for (TestBoxes.Box child : TestBoxes.elements(box)) collect(child, authored, out);
     }
@@ -257,7 +257,7 @@ final class FidelityDumper {
             }
         }
         for (TestBoxes.Box a = box.paintParent(); a != null; a = a.paintParent()) {
-            String tag = a.node.tag;
+            String tag = a.tag;
             if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) continue;
             if (a.style().overflowX() == com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE
                     && a.style().overflowY() == com.nishiyu.enderframelib.core.css.model.Overflow.VISIBLE) continue;

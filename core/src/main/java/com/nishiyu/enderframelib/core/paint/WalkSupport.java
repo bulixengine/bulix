@@ -107,7 +107,7 @@ final class WalkSupport {
     /** 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。 */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
         if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
-        String tag = box.node.tag;
+        String tag = box.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag)) return false;
         return scrollsNow(box) && !followedScrollers.contains(box.node);
     }
@@ -152,7 +152,7 @@ final class WalkSupport {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
             if ((child.layer.propagatedLayers & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()
-                    && !ElementTraits.isValueControl(child.node.tag)) continue;
+                    && !ElementTraits.isValueControl(child.tag)) continue;
             if (child.layer.isFixed() || child.layer.contentVisibilityAuto()) return true;
             if (child.layer.sticky != null) {
                 if (underSticky || stickyScrollParams(child, container, rootW, rootH) == null) return true;
@@ -217,13 +217,13 @@ final class WalkSupport {
                     if (t.isExternallyDriven() || t.hasLiveWidgetState()) return false;
                 }
             }
-            if (!ElementTraits.isValueControl(child.node.tag) && !kidsRetainable(child, cursor)) return false;
+            if (!ElementTraits.isValueControl(child.tag) && !kidsRetainable(child, cursor)) return false;
         }
         return true;
     }
 
     static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip, int rootW, int rootH) {
-        String tag = box.node.tag;
+        String tag = box.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
         if (!clipX && !clipY) return parentClip;
@@ -254,7 +254,7 @@ final class WalkSupport {
                 ? new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3}
                 : new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(parentClip, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                elliptical, null, ClipRect.appendChain(parentClip, chainOwn, box.node.key(), ox, oy));
+                elliptical, null, ClipRect.appendChain(parentClip, chainOwn, box.key(), ox, oy));
     }
 
     static LayerSpec layerSpecFor(WalkBox box, int rootW, int rootH) {
@@ -288,8 +288,8 @@ final class WalkSupport {
     /** 動く節（スクロールの中身・つまみ）の錨の命令。{@code part} は節の部品（{@code PART_SCROLL_CONTENT}・{@code PART_SCROLLBAR_NODE_V}/{@code _H}）。 */
     static void addMovingNode(OpList elements, int part, WalkBox box, RenderMeta meta, RenderMeta movingNodeMeta) {
         ItemProps events = new ItemProps();
-        int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
-        String owner = box.node != null ? box.node.key() : null;
+        int nodeHandle = box.paintHandle();
+        String owner = box.key().isEmpty() ? null : box.key();
         events.parentId(owner, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         events.pointerEventsNone();
         RenderMeta baseMeta = meta == null ? RenderMeta.EMPTY : movingNodeMeta;
@@ -319,8 +319,8 @@ final class WalkSupport {
         float scrollW = box.layer.scrollWidth, scrollH = box.layer.scrollHeight;
         float curX = box.scrollUsedX(), curY = box.scrollUsedY();
         float[] track = new float[4];
-        int nodeHandle = box.node != null ? box.node.paintHandle() : 0;
-        String ownerId = box.node.key();
+        int nodeHandle = box.paintHandle();
+        String ownerId = box.key();
         ItemProps sbEvents = new ItemProps();
         sbEvents.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);

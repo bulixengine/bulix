@@ -30,25 +30,35 @@ final class OutOfFlow {
      * （{@code areaW} × {@code areaH}。NaN なら点）で、箱の大きさが決まった後でその中を {@code alignX} / {@code alignY}
      * （0 = 始点・0.5 = 中央・1 = 終点）で揃える（CSS Flexbox §4.1・CSS Grid §9.4）。{@code next} はブロックの流れの子の間に置いた箱の、
      * 次の流れの中の子の番号（持ち主の子の流れの通し番号。子孫から渡った静的位置・行の中の静的位置は -1）: 段組の列の区切りがちょうどこの位置で
-     * 次の子の前にあれば、箱は区切りの前の列に入る（M8-7 ⑨。{@link ColumnMarks#map}）。
+     * 次の子の前にあれば、箱は区切りの前の列に入る（M8-7 ⑨。{@link ColumnMarks#map}）。{@code via} は今の持ち主の流れの子のうち、箱を含むもの
+     * （直下の子なら箱そのもの、行の中なら行の外側で開いているインラインの箱。子から持ち上げるたびに {@link #lift} がその子に替える）。描画が
+     * 流れの外の層を文書の順に差し込む（{@link PlacedFragment#via}。M8-8 ②）。
      */
-    record Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY, int next) {
+    record Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY, int next, BoxNode via) {
         Pending(BoxNode box, float x, float y) {
-            this(box, x, y, Float.NaN, Float.NaN, 0, 0, -1);
+            this(box, x, y, Float.NaN, Float.NaN, 0, 0, -1, box);
         }
 
         Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY) {
-            this(box, x, y, areaW, areaH, alignX, alignY, -1);
+            this(box, x, y, areaW, areaH, alignX, alignY, -1, box);
         }
 
-        /** 子孫の静的位置を親の座標へ移す（親の子の間の位置ではなくなる）。 */
+        /** 同じ持ち主の中で静的位置をずらす（持ち主の子の間の位置ではなくなる）。 */
         Pending shift(float dx, float dy) {
-            return dx == 0 && dy == 0 && next < 0 ? this : new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, -1);
+            return dx == 0 && dy == 0 && next < 0 ? this : new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, -1, via);
+        }
+
+        /**
+         * 流れの子 {@code child} の断片の静的位置を持ち主の座標へ持ち上げる（{@link #via} は {@code child}。子が箱を持たない匿名の行の塊なら
+         * 行が決めたまま）。
+         */
+        Pending lift(float dx, float dy, BoxNode child) {
+            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, -1, child != null ? child : via);
         }
 
         /** 持ち主の塊の静的位置を持ち主の座標へ移し、次の子の番号に塊の最初の子の通し番号 {@code base} を足す。 */
         Pending inFlow(float dx, float dy, int base) {
-            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next < 0 ? -1 : next + base);
+            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next < 0 ? -1 : next + base, via);
         }
 
         /** 領域の中で、余白の箱の幅 {@code outerW}・高さ {@code outerH} の箱を揃えるずれ {dx, dy}。 */
@@ -117,7 +127,7 @@ final class OutOfFlow {
                 out = new java.util.ArrayList<>();
                 if (up != null) out.addAll(List.of(up));
             }
-            for (Pending q : pend) out.add(q.shift(p.x(), p.y()));
+            for (Pending q : pend) out.add(q.lift(p.x(), p.y(), p.via()));
         }
         return out == null ? up : out.toArray(NONE);
     }
@@ -192,7 +202,7 @@ final class OutOfFlow {
                     : p.x() + g.mL + p.dx(f.width + g.mL + g.mR);
             float y = !Float.isNaN(t) ? cbY + t + mt : !Float.isNaN(b) ? cbY + cbH - b - f.height - g.mB
                     : p.y() + g.mT + p.dy(f.height + g.mT + g.mB);
-            out[i] = new PlacedFragment(f, LayoutUnit.snap(x), LayoutUnit.snap(y));
+            out[i] = new PlacedFragment(f, LayoutUnit.snap(x), LayoutUnit.snap(y), p.via());
             if (anchors != null) anchors.placed(out[i]);
         }
         return out;

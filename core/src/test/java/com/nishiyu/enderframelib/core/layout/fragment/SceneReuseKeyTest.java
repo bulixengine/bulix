@@ -152,7 +152,7 @@ class SceneReuseKeyTest {
     }
 
     private static void collectAnonymousIds(SceneLayer l, List<String> out) {
-        if (l.box != null && l.box.anonymousTableBox()) out.add(l.node.getId());
+        if (l.box != null && l.box.anonymousTableBox()) out.add(l.key());
         for (SceneChunk c : l.children.chunks) for (SceneLayer k : c.layers) collectAnonymousIds(k, out);
     }
 

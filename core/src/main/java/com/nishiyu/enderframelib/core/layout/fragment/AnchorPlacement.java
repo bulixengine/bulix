@@ -100,7 +100,7 @@ final class AnchorPlacement {
         float x = LayoutUnit.snap(win.x), y = LayoutUnit.snap(win.y);
         // 余白は描画の出口へ物理の辺で渡す
         return new PlacedFragment(frag, x, y, flipped ? WritingModeConverter.physicalEdges(wm, m[TOP], m[RIGHT], m[BOTTOM], m[LEFT]) : null,
-                follow(c, sp, x, y, frag.width, frag.height, retries));
+                follow(c, sp, x, y, frag.width, frag.height, retries), p.via());
     }
 
     /**

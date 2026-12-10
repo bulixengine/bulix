@@ -186,7 +186,8 @@ final class InlineLineBuilder implements TextRun.Sink {
             case InlineItems.WBR -> {
                 if (items.whiteSpace(i).wraps()) afterWrapSpace = true;
             }
-            case InlineItems.OOF -> oofPending.add(new OutOfFlow.Pending(n, x, cursor)); // 今の行の今の位置を静的位置として渡す
+            case InlineItems.OOF -> oofPending.add(new OutOfFlow.Pending(n, x, cursor, Float.NaN, Float.NaN, 0, 0, -1,
+                    open.isEmpty() ? n : open.get(0).box)); // 今の行の今の位置を静的位置として渡す（持ち主の子は外側で開いている箱）
             default -> { } // 行を割る箱は区間の境目（箱自体は持ち主の流れが置く。CSS 2.1 §9.2.1.1）
         }
     }

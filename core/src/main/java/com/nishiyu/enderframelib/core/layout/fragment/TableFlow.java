@@ -198,7 +198,8 @@ final class TableFlow implements FormattingEngine {
                 }
                 if (frags[i].pending != null) {
                     float ox = insetL + w.hs + xs[i], oy = insetT + rowY[r] + ys[i];
-                    for (OutOfFlow.Pending p : frags[i].pending) pend.add(p.shift(ox, oy));
+                    BoxNode via = t.rowGroupOf.get(r) != null ? t.rowGroupOf.get(r) : t.rows.get(r); // 表の流れの子（行グループか直下の行）
+                    for (OutOfFlow.Pending p : frags[i].pending) pend.add(p.lift(ox, oy, via));
                 }
             }
             if (r == firstVisibleRow(t)) baseline = LayoutUnit.snap(insetT + rowY[r] + rowBaseline(cs, frags, w, heights[r], r));
@@ -220,7 +221,7 @@ final class TableFlow implements FormattingEngine {
             else topY += f.height + cg.mT + cg.mB;
             top.add(f);
             pos.add(new float[]{f.marginLeft, LayoutUnit.snap(cy)});
-            if (f.pending != null) for (OutOfFlow.Pending p : f.pending) pend.add(p.shift(insetL + f.marginLeft, insetT + cy));
+            if (f.pending != null) for (OutOfFlow.Pending p : f.pending) pend.add(p.lift(insetL + f.marginLeft, insetT + cy, f.box));
         }
         for (BoxNode group : t.groups) {
             int first = t.rowGroupOf.indexOf(group), last = t.rowGroupOf.lastIndexOf(group);

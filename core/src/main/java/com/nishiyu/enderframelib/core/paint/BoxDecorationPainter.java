@@ -382,9 +382,9 @@ public final class BoxDecorationPainter {
                                          BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                          int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
         ElementType bgType = ElementType.RECT;
-        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isButton(box.node.tag)) {
+        if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isButton(box.tag)) {
             bgType = ElementType.BUTTON;
-        } else if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isAnchor(box.node.tag)) {
+        } else if (com.nishiyu.enderframelib.core.dom.node.ElementTraits.isAnchor(box.tag)) {
             bgType = ElementType.A;
         }
         boolean isInteractiveBox = bgType != ElementType.RECT;
@@ -593,7 +593,7 @@ public final class BoxDecorationPainter {
     void drawBorder(OpList elements, String id, SceneLayer box, float rOff, ItemProps events,
                             BorderSpec border, RenderMeta meta, int transDur) {
         float[] at = scratchLegendAt;
-        SceneLayer legend = com.nishiyu.enderframelib.core.dom.node.ElementTraits.isFieldset(box.node.tag) ? PaintSupport.renderedLegend(box, at) : null;
+        SceneLayer legend = com.nishiyu.enderframelib.core.dom.node.ElementTraits.isFieldset(box.tag) ? PaintSupport.renderedLegend(box, at) : null;
         if (legend != null && border.hasBorder()) {
             drawBorderAroundLegend(elements, id, box, legend, bounds.px() + at[0], bounds.py() + at[1], rOff, events, border, meta, transDur);
             return;

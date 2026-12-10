@@ -28,7 +28,7 @@ final class UiHitSupport {
 
     UiHitSupport(InteractionState interactionState) {
         this.interactionState = interactionState;
-        this.inertAccept = layer -> layer.node == null || !interactionState.isInert(layer.node);
+        this.inertAccept = layer -> layer.element() == null || !interactionState.isInert(layer.element()); // 生成した箱は持ち主の要素で見る
     }
 
     /** 画像の透過ヒットテスト（{@code <img data-hit-alpha>}）が不透明度を引く先を差し込む（null で外す）。 */

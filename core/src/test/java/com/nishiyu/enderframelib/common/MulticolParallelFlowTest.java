@@ -75,7 +75,7 @@ class MulticolParallelFlowTest {
 
     private static int markers(TestBoxes.Box b) {
         int n = 0;
-        for (TestBoxes.Box c : b.paintChildren()) if (c.node != null && c.node.getId() != null && c.node.getId().endsWith("_marker")) n++;
+        for (TestBoxes.Box c : b.paintChildren()) if (c.key.endsWith("_marker")) n++;
         return n;
     }
 

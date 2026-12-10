@@ -193,9 +193,9 @@ public class BoxTreeTest {
         TestBoxes.Box marker = marker(findElement(root, "a"));
         assertNotNull(marker);
         // 描画用の木は行の原子を行の文字の後ろに足す（並びは描く順に効かない）ので、画像の子を引いて確かめる
-        TestBoxes.Box image = marker.paintChildren().stream().filter(c -> "img".equals(c.node.tag)).findFirst().orElse(null);
+        TestBoxes.Box image = marker.paintChildren().stream().filter(c -> "img".equals(c.tag)).findFirst().orElse(null);
         assertNotNull(image, "マーカーの中の画像");
-        assertTrue(marker.paintChildren().stream().noneMatch(c -> c.node.text() != null && !c.node.text().isBlank()), "記号の文字は無い");
+        assertTrue(marker.paintChildren().stream().noneMatch(c -> c.text() != null && !c.text().isBlank()), "記号の文字は無い");
         assertEquals(svg, image.node.getAttribute("src"));
         assertEquals(12, image.w(), 0.01f);
         assertEquals(10, image.h(), 0.01f);
@@ -333,10 +333,10 @@ public class BoxTreeTest {
                 <div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div>
                 """);
         for (String id : new String[]{"a", "b", "c"}) {
-            assertTrue(TestBoxes.elements(findElement(root, id)).stream().noneMatch(c -> c.node.isPseudoNode()), id);
+            assertTrue(TestBoxes.elements(findElement(root, id)).stream().noneMatch(c -> c.generated), id);
         }
         TestBoxes.Box d = findElement(root, "d");
-        assertEquals("d_after", TestBoxes.elements(d).getLast().node.getId(), "空文字列の content は箱を作る");
+        assertEquals("d_after", TestBoxes.elements(d).getLast().key, "空文字列の content は箱を作る");
         assertEquals(3f, d.h(), 0.01f);
     }
 
@@ -384,7 +384,7 @@ public class BoxTreeTest {
 
     /** 要素ツリーから id で探す（display: contents の要素も見つかる）。 */
     private static TestBoxes.Box findElement(TestBoxes.Box box, String id) {
-        if (id.equals(box.node.getAttribute("id"))) return box;
+        if (box.node != null && id.equals(box.node.getAttribute("id"))) return box;
         for (TestBoxes.Box child : TestBoxes.elements(box)) {
             TestBoxes.Box hit = findElement(child, id);
             if (hit != null) return hit;
@@ -400,7 +400,7 @@ public class BoxTreeTest {
     private static String beforeText(TestBoxes.Box element) {
         List<TestBoxes.Box> pseudo = new ArrayList<>();
         for (TestBoxes.Box child : TestBoxes.elements(element)) {
-            if (child.node.isPseudoNode() && child.node.getId().endsWith("_before")) pseudo.add(child);
+            if (child.generated && child.key.endsWith("_before")) pseudo.add(child);
         }
         assertEquals(1, pseudo.size());
         TestBoxes.Box content = pseudo.getFirst();
@@ -417,7 +417,7 @@ public class BoxTreeTest {
     /** リスト項目の {@code ::marker} の箱（無ければ null。描画用の木では項目の中身の後ろに置かれる）。 */
     private static TestBoxes.Box marker(TestBoxes.Box listItem) {
         for (TestBoxes.Box c : listItem.paintChildren()) {
-            if (c.node != null && c.node.getId() != null && c.node.getId().endsWith("_marker")) return c;
+            if (c.key.endsWith("_marker")) return c;
         }
         return null;
     }

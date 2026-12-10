@@ -175,7 +175,7 @@ final class ItemComposer {
 
     private void setSelf(WalkBox box, LayerSpec spec) {
         self = box;
-        selfKey = box != null && box.node != null ? box.node.key() : null;
+        selfKey = box != null && !box.key().isEmpty() ? box.key() : null;
         selfMotion = box != null ? box.motionKey() : 0;
         selfSpec = spec;
     }
