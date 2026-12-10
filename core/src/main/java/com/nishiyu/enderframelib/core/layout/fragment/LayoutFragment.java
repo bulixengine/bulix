@@ -135,7 +135,7 @@ public final class LayoutFragment {
      * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
      */
     /**
-     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link ColumnSlicer}。M8-7 ⑥）。
+     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。M8-7 ⑥）。
      * 寸法・余白・行・ベースラインはそのまま。
      */
     LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
@@ -150,6 +150,11 @@ public final class LayoutFragment {
     /** 断片化の器（{@link Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。M8-7 ①）。 */
     float[] fragmentBreaks() {
         return columns != null ? columns.breaks() : null;
+    }
+
+    /** 器を受けて組んだ段組の容器の、器の切れ目が変わり得る器の高さの最小の伸び（{@link ColumnOutput#shortage}。段組でなければ無限）。 */
+    float fragmentShortage() {
+        return columns != null ? columns.shortage() : Float.POSITIVE_INFINITY;
     }
 
     /**

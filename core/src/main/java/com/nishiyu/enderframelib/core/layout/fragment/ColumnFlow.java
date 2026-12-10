@@ -1,0 +1,578 @@
+package com.nishiyu.enderframelib.core.layout.fragment;
+
+import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.css.Style;
+import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
+import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * 段組の容器の中身を、列の並び（行）ごとに上から組む（CSS Multicol 1・CSS Fragmentation 3。M3c・M8-7 ⑧）。列は 1 本ずつ、前の列が返した再開の入力
+ * （{@link BreakTokens}）から {@link Fragmenter} が組む。
+ *
+ * <ul>
+ *   <li>列の並びはスパナー（{@code column-span: all}）で区切る。スパナーは内容ボックスの幅で組み直して全幅に置き、その余白は列の中身とも祖先とも
+ *       相殺せず、隣り合うスパナーの余白どうしだけを相殺する（M8-7 ④）。</li>
+ *   <li>{@code column-fill: balance}（既定）は、列の並びの中身の高さを列の数で割った高さから始め、列の数に収まるまで、列を高くすれば区切りが変わる
+ *       最小の高さ（{@code minSpaceShortage}）だけ上げる（LayoutNG と同じ。高さで切る原子だけが残れば二分探索）。高さが確定していて
+ *       {@code column-fill: auto} ならその高さまで順に埋める。列の数を超えた分は右へはみ出す列になる。</li>
+ *   <li>断片化の器（{@link Fragmentainer}。外側の段組の列の中の入れ子の段組。M8-7 ①）を受けると、行の高さは器の残りまでに限る。残りの中身が列の
+ *       数に器の残りで収まる行が最後の行で、そこだけを釣り合わせる。収まらなければ列の数だけを器の残りの高さで順に埋め、次の器から続ける。器の
+ *       先頭でない行では、器より高くて収まらない分けない中身を、その列から後ろごと次の器へ送る（WPT multicol-nested-013）。分けられるスパナーは
+ *       器の切れ目で分ける（M8-7 ⑤）。器の切れ目の位置（{@link #breaks}）を出力に持ち、外側の歩き手が行ごとの断片に分ける（{@link NestedRows}）。</li>
+ *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く。</li>
+ * </ul>
+ */
+final class ColumnFlow {
+    /** 列の数の上限（低い列に高い中身を詰めるときの止め）。 */
+    private static final int MAX_COLUMNS = 1000;
+    private static final float EPS = BreakRules.EPS;
+
+    private final LayoutSession s;
+    private final Style st;
+    private final Multicol.Columns c;
+    private final Fragmentainer fr;
+    private final boolean fillAuto, rtl;
+    private final float limitH, insetL, insetT;
+    private final LayoutFragment root;
+    private final Fragmenter fx;
+    private final ColumnMarks marks;
+    private final PlacedFlow out = new PlacedFlow(8);
+    private final List<LineFragment> lines = new ArrayList<>();
+    private OofSplit oofs;
+    /** 置いた高さ（内容ボックスの上端から）。 */
+    private float cursor;
+    /** 今の器の残り（{@link #cursor} から。器を受けなければ無限）と、今の器にまだ何も置いていないか。 */
+    private float room;
+    private boolean atStart;
+    private float[] breaks = new float[4];
+    private int nb, rowCount;
+    /**
+     * 器を受けて組んだとき、器の高さをどれだけ伸ばせば行の区切りのどれかが変わるか（各行の列の区切りの {@code minSpaceShortage} の最小。
+     * 高さで切る原子・器で分けるスパナーが区切りを決めるなら NaN）。外側の段組の釣り合わせが二分探索せずに上げる幅（M8-7 ⑧）。
+     */
+    private float rowShortage = Float.POSITIVE_INFINITY;
+    /** 最後に測った入力と、その中身の下端・分けない最も高い原子（{@link #measure}。同じ入力を測り直さない）。 */
+    private BreakTokens measured;
+    private boolean hasMeasure;
+    private float mTotal, mTallest;
+    /** 釣り合わせで収まった最後の試しと、その入力と高さ（{@link #kept}）。 */
+    private Pass fit;
+    private BreakTokens fitToken;
+    private float fitH;
+    /** 後ろの器に置く断片（スパナーの箱が終わった後ろの器へはみ出す中身）。 */
+    private LayoutFragment[] pendF = new LayoutFragment[0];
+    private float[] pendX = new float[0], pendY = new float[0];
+    private int[] pendSeg = new int[0];
+    private int nPend;
+    /** 試しの列の出力の捨て場。 */
+    private final PlacedFlow scratch = new PlacedFlow(8);
+    private final List<LineFragment> scratchLines = new ArrayList<>();
+
+    private ColumnFlow(Style st, Multicol.Columns c, LayoutFragment root, Fragmentainer fr, float limitH, float insetL, float insetT, LayoutSession s) {
+        this.s = s;
+        this.st = st;
+        this.c = c;
+        this.root = root;
+        this.fr = fr;
+        this.fillAuto = st.rare.columnFill == PropertyKeywords.ColumnFill.AUTO;
+        this.rtl = st.facts.rtl;
+        this.limitH = limitH;
+        this.marks = new ColumnMarks(c, rtl, Multicol.ruleWidth(st, s), insetL, insetT);
+        this.insetL = insetL;
+        this.insetT = insetT;
+        this.fx = new Fragmenter(s);
+        this.room = fr == null ? Float.POSITIVE_INFINITY : fr.first() - insetT;
+        this.atStart = fr != null && fr.atStart() && insetT <= EPS;
+    }
+
+    /**
+     * 列の幅で組んだ中身（容器自身の行 {@code lines}、または子の並び {@code flow}。内容ボックス基準）を列に分ける。引数は
+     * {@link Multicol#fragment} と同じ。
+     */
+    static Multicol.Result fragment(BoxNode node, Multicol.Columns c, LineFragment[] lines, ChunkedFlow flow, float contentH, float limitH, float cw,
+                                    float pct, int flags, float insetL, float insetT, Fragmentainer fr, boolean inColumns, LayoutFragment prior,
+                                    LayoutSession s) {
+        if (lines == null && flow == null) return new Multicol.Result(null, null, contentH, null, null, null, null, Float.POSITIVE_INFINITY);
+        Style st = node.style;
+        ConstraintSpace space = s.space(c.width(), Float.NaN, Float.NaN, Float.NaN, flags);
+        LayoutFragment root = new LayoutFragment(null, space, c.width(), contentH, 0, 0, 0, 0, 0, 0, 0, false, flow, lines, null, null,
+                Float.NaN, Float.NaN, 0, Floats.Space.EMPTY, null);
+        ColumnFlow cf = new ColumnFlow(st, c, root, fr, limitH, insetL, insetT, s);
+        // 列をまたぐ流れの外の子孫は器の並びで分ける（M8-7 ⑥）。断片化の器を受けた入れ子の段組の中は分けない
+        if (fr == null && flow != null) cf.oofs = new OofSplit(c, cf.rtl, !Float.isNaN(limitH) || inColumns, s);
+        cf.run(contentH, cw, pct, flags, prior);
+        LineFragment[] ls = lines == null ? null : cf.lines.toArray(new LineFragment[0]);
+        ChunkedFlow fl = flow == null ? null : cf.out.flow(space);
+        return new Multicol.Result(ls, fl, LayoutUnit.snap(cf.cursor), cf.marks.rules(), cf.breaks(), cf.marks.windows(),
+                cf.oofs != null ? cf.oofs.place(insetL, insetT) : null, cf.rowShortage);
+    }
+
+    /** 再開の入力 {@code t} の、根の再開の位置（組んだ中身の座標。始まっていなければ 0）。 */
+    private float cutOf(BreakTokens t) {
+        BlockBreakToken r = t == null ? null : t.of(root);
+        return r == null ? 0 : r.consumed();
+    }
+
+    private void run(float contentH, float cw, float pct, int flags, LayoutFragment prior) {
+        BreakTokens token = null;
+        float start = 0, placed = 0;
+        // スパナーの余白（M8-7 ④）: 列の中身の余白とは相殺せず、隣り合うスパナーの余白どうしだけを相殺する（正の最大と負の最小の組。前のスパナーの
+        // 下の余白は、次に列の並びがあればその前に、隣のスパナーならその上の余白と相殺して足す。WPT multicol-span-all-margin-*）
+        float sp = 0, sn = 0;
+        for (int g = 0; g < MAX_COLUMNS * 4; g++) {
+            if (oofs != null) oofs.clearCandidates();
+            fx.candidates = oofs;
+            measure(token);
+            LayoutFragment span = fx.spanner;
+            float spanTop = fx.spannerTop;
+            boolean last = span == null, has = fx.breaker.measuredBottom != Float.NEGATIVE_INFINITY;
+            float rowStart = cutOf(token), end = start;
+            if (g > 0 && (last || fx.touched)) { // 前のスパナーとの間に列の並び（中身の無い箱の始まりでもよい）がある
+                advance(sp + sn);
+                sp = sn = 0;
+            }
+            BreakTokens next;
+            if (has) {
+                end = rowStart + fx.breaker.measuredBottom;
+                next = group(token, last);
+                placed = Math.max(placed, end);
+            } else {
+                next = last ? null : skip(token);
+            }
+            if (last) {
+                // 最後の子の下の余白。前の並びの float が組んだ中身の下端まで伸びていても足さない（WPT float-with-line-after-spanner）
+                advance(Math.max(0, contentH - Math.max(Math.max(end, start), placed)));
+                break;
+            }
+            // スパナー: 内容ボックスの幅で、独立した整形コンテキストの根として組み直す。前の列の並びの中身の最後の余白は区切りで切り捨て（CSS
+            // Fragmentation 3 §5.2）、スパナー自身の上の余白を置いた中身の下から足す（負の余白は上へ戻す。WPT multicol-span-all-children-height-009）
+            float ny = rowStart + spanTop;
+            ConstraintSpace wide = s.childSpace(span.box, cw, Float.NaN, Float.NaN, pct, flags | ConstraintSpace.FORMATTING_ROOT); // % の高さは段組の容器が基準
+            LayoutFragment full = s.cache().layout(span.box, wide, priorOf(prior, span.box), s);
+            sp = Math.max(sp, full.topPos);
+            sn = Math.min(sn, full.topNeg);
+            float y = spanner(sp + sn, full, full.marginLeft);
+            sp = full.bottomPos;
+            sn = full.bottomNeg;
+            marks.addWindow(ny, 0, y);
+            start = ny + span.height;
+            token = next;
+        }
+        finish();
+    }
+
+    /** {@code token} から次のスパナーまでの中身を測る（{@link Fragmenter#measure}。流れの外の箱の候補は {@code fx.candidates} が受ける）。 */
+    private void measure(BreakTokens token) {
+        fx.measure(root, st, token);
+        fx.candidates = null;
+        measured = token;
+        hasMeasure = true;
+        mTotal = fx.breaker.measuredBottom;
+        mTallest = fx.breaker.tallest;
+    }
+
+    /** 中身の無い列の並び（スパナーの前に原子が無い）を飛ばし、スパナーの後ろの再開の入力を返す。 */
+    private BreakTokens skip(BreakTokens token) {
+        fx.scan(root, st, token, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY);
+        scratch.n = 0;
+        scratchLines.clear();
+        return fx.build(root, st, token, Float.POSITIVE_INFINITY, 0, scratch, scratchLines, 0, 0, -1);
+    }
+
+    /** 前回の容器の断片から、全幅に組んだ子の断片を引く（無ければ null。切り出した断片は照合で外れる）。 */
+    private static LayoutFragment priorOf(LayoutFragment prior, BoxNode child) {
+        if (prior == null || prior.flow == null) return null;
+        for (FlowChunk fc : prior.flow.chunks) {
+            for (LayoutFragment f : fc.frags) if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) return f;
+        }
+        return null;
+    }
+
+    // ==========================================
+    // 列の並び
+    // ==========================================
+
+    /** 何本かの列を試しに組んだ結果。 */
+    private static final class Pass {
+        int used;
+        boolean done;
+        float height;
+        float shortage = Float.POSITIVE_INFINITY;
+        boolean fromCut;
+        float[] colH = new float[4];
+        float[] cuts = new float[4];
+    }
+
+    /** {@code token} から、高さ {@code h} の列を {@code maxCols} 本まで試しに組む（出力は捨てる）。 */
+    private Pass pass(BreakTokens token, float h, float fresh, int maxCols) {
+        Pass p = new Pass();
+        BreakTokens t = token;
+        float base = cutOf(token);
+        for (int col = 0; col < maxCols && col < MAX_COLUMNS; col++) {
+            if (col == p.colH.length) {
+                p.colH = Arrays.copyOf(p.colH, col * 2);
+                p.cuts = Arrays.copyOf(p.cuts, col * 2);
+            }
+            p.cuts[col] = cutOf(t) - base;
+            fx.scan(root, st, t, h, fresh);
+            ColumnBreaker b = fx.breaker;
+            p.colH[col] = b.bottom;
+            p.height = Math.max(p.height, b.bottom);
+            if (b.shortage < p.shortage) {
+                p.shortage = b.shortage;
+                p.fromCut = b.shortageFromCut;
+            }
+            p.used = col + 1;
+            scratch.n = 0;
+            scratchLines.clear();
+            BreakTokens next = fx.build(root, st, t, h, h, scratch, scratchLines, 0, 0, -1);
+            if (next == null || fx.rowEnded()) {
+                p.done = true;
+                return p;
+            }
+            t = next;
+        }
+        return p;
+    }
+
+    /** 釣り合わせで収まった最後の試し（{@link #kept}。同じ入力と高さの試しを繰り返さない）。 */
+    private void keep(BreakTokens token, float h, Pass p) {
+        fitToken = token;
+        fitH = h;
+        fit = p;
+    }
+
+    /**
+     * {@code token} から高さ {@code h} の列を {@code maxCols} 本まで試しに組んだ結果。釣り合わせが同じ入力と高さで収まった試しを残していればそれを
+     * 使う（収まって終わった試しは列の数の上限に依らない。釣り合わせは高さの決まっていない列で試す）。
+     */
+    private Pass kept(BreakTokens token, float h, int maxCols) {
+        Pass p = fit != null && fitToken == token && fitH == h && !fx.definite ? fit : pass(token, h, h, maxCols);
+        fit = null;
+        return p;
+    }
+
+    /** 高さ {@code h} で、中身が列の数 {@code count} に収まるか。 */
+    private boolean fits(Pass p, int count) {
+        return p.done && p.used <= count;
+    }
+
+    /** 列の高さの上限（列に収まる最小の高さ、または確定した高さ {@code cap}）。 */
+    private float limit(BreakTokens token, float cap, boolean fill) {
+        if (!Float.isNaN(cap) && fill) return Math.max(cap, 0.01f);
+        float balanced = balanced(token, c.count());
+        return Float.isNaN(cap) ? balanced : Math.min(balanced, Math.max(cap, 0.01f));
+    }
+
+    /**
+     * 列の数 {@code count} に収まる最小の列の高さ。中身の高さを列の数で割った高さ（分けない最も高い原子より低くしない。WPT css-break
+     * multi-line-row-flex-fragmentation-008）から始め、収まらなければ {@code minSpaceShortage} だけ上げる。高さで切る原子だけが区切りを決める
+     * なら二分探索で詰める。
+     */
+    private float balanced(BreakTokens token, int count) {
+        if (!hasMeasure || measured != token) measure(token);
+        float total = Math.max(0, mTotal), tallest = mTallest;
+        if (count <= 1) return total;
+        float h = Math.min(total, Math.max(total / count, tallest)), fail = 0;
+        boolean bisect = false;
+        for (int it = 0; it < 24; it++) {
+            Pass p = pass(token, h, h, count);
+            if (fits(p, count)) {
+                keep(token, h, p);
+                if (!bisect) return h;
+                break;
+            }
+            fail = h;
+            if (!(p.shortage < Float.POSITIVE_INFINITY) || p.fromCut) {
+                bisect = true;
+                break;
+            }
+            h = Math.min(total, h + p.shortage);
+            if (h >= total - EPS) return total;
+        }
+        float lo = fail, hi = total;
+        for (int i = 0; i < 24 && hi - lo > 0.01f; i++) {
+            float mid = (lo + hi) / 2;
+            Pass p = pass(token, mid, mid, count);
+            if (fits(p, count)) {
+                keep(token, mid, p);
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        return hi;
+    }
+
+    /**
+     * 列の並び（{@code token} から次のスパナーまで）を行に置き、スパナーの後ろの再開の入力を返す（中身が終われば null）。{@code lastGroup} は最後の
+     * 列の並び（確定した高さの残りを列の高さにする。スパナーの前の列の並びは常に釣り合わせる。WPT no-balancing-after-column-span）。
+     */
+    private BreakTokens group(BreakTokens token, boolean lastGroup) {
+        while (true) {
+            if (fr != null && room <= EPS) nextFragmentainer();
+            float rowLimit = lastGroup && !Float.isNaN(limitH) ? Math.max(0, limitH - cursor) : Float.NaN;
+            Pass p;
+            int cols;
+            float rowH, extent, h;
+            boolean last;
+            if (fr == null) {
+                fx.definite = false;
+                // 釣り合わせる最後の並びは、そこから始まる流れの外の箱も列の数に収まる高さまで釣り合わせる（段組の容器の高さが上限）。候補は
+                // 釣り合わせの最初の測りで集める
+                boolean balance = Float.isNaN(rowLimit) || !fillAuto, collect = oofs != null && lastGroup && balance;
+                boolean fresh = collect && (!hasMeasure || measured != token); // 同じ入力を測ったなら候補は集めてある
+                if (fresh) oofs.clearCandidates();
+                fx.candidates = fresh ? oofs : null;
+                float limit = limit(token, rowLimit, fillAuto);
+                float raised = collect ? raise(token, limit) : limit;
+                if (!Float.isNaN(rowLimit)) raised = Math.max(limit, Math.min(raised, rowLimit));
+                fx.definite = fillAuto && !Float.isNaN(rowLimit);
+                p = kept(token, raised, MAX_COLUMNS);
+                cols = p.used;
+                rowH = raised > limit ? Math.max(p.height, raised) : p.height;
+                extent = extent(raised, rowLimit, rowH);
+                h = raised;
+                last = true;
+            } else {
+                fx.definite = true;
+                Pass seq = pass(token, room, fr.next(), c.count()); // 列の数で止める（残れば収まらない）
+                rowShortage = seq.fromCut ? Float.NaN : Math.min(rowShortage, seq.shortage);
+                last = (fits(seq, c.count()) && (atStart || seq.height <= room + EPS)) || ++rowCount >= NestedRows.MAX_ROWS;
+                if (last) {
+                    float cap = Float.isNaN(rowLimit) ? room : Math.min(rowLimit, room);
+                    fx.definite = false;
+                    float limit = limit(token, cap, fillAuto && lastGroup);
+                    fx.definite = fillAuto && lastGroup;
+                    p = kept(token, limit, MAX_COLUMNS);
+                    cols = p.used;
+                    rowH = p.height;
+                    // column-fill: auto で次の列へ進んだ行は、器の残り（列の高さ）を使い切る（WPT multicol-nested-020・-027）
+                    if (fillAuto && lastGroup && cols > 1) rowH = Math.max(rowH, limit);
+                    extent = lastGroup ? extent(limit, cap, rowH) : rowH;
+                    h = limit;
+                } else {
+                    // 列の数だけを器の残りで順に埋める。器の先頭でなければ、器の残りより高い列から後ろは次の器へ送る
+                    p = seq;
+                    cols = Math.min(c.count(), seq.used);
+                    if (!atStart) {
+                        int k = 0;
+                        while (k < cols && seq.colH[k] <= room + EPS) k++;
+                        cols = k;
+                    }
+                    rowH = Math.max(0, room);
+                    extent = rowH;
+                    h = room;
+                }
+            }
+            BreakTokens next = place(token, h, fr != null && !last ? fr.next() : h, cols, cursor, extent);
+            float ruleH = rowH;
+            if (last && lastGroup && !Float.isNaN(limitH)) ruleH = Math.max(rowH, limitH - cursor);
+            if (fr != null) ruleH = Math.min(ruleH, Math.max(rowH, room));
+            marks.addRules(cols, cursor, ruleH);
+            advance(rowH);
+            if (last) return next;
+            token = next;
+        }
+    }
+
+    /** 流れの外の箱も列の数に収まる高さ（{@link OofSplit#raise}）。 */
+    private float raise(BreakTokens token, float limit) {
+        if (fx.candidates != null) measure(token); // 候補を集める測りを釣り合わせがしなかった（確定した高さ）
+        return oofs.raise((hh, cuts) -> {
+            Pass p = pass(token, hh, hh, c.count() + 1);
+            System.arraycopy(p.cuts, 0, cuts, 0, Math.min(p.used, cuts.length));
+            return p.done ? p.used : c.count() + 1;
+        }, c.count(), limit);
+    }
+
+    /**
+     * 列の高さ: {@code column-fill: auto} で高さが確定していればその高さ（{@code limit}）、釣り合わせたなら一番高い列の中身の高さ {@code rowH}。
+     */
+    private float extent(float limit, float cap, float rowH) {
+        return fillAuto && !Float.isNaN(cap) ? limit : rowH;
+    }
+
+    /** {@code token} から {@code cols} 本の列（高さ {@code h}）を、内容ボックスの上端から {@code top} の位置に組んで置き、続きの再開の入力を返す。 */
+    private BreakTokens place(BreakTokens token, float h, float fresh, int cols, float top, float extent) {
+        int base = oofs != null ? oofs.row(cols, top, extent) : 0;
+        fx.oofs = oofs;
+        BreakTokens t = token;
+        for (int col = 0; col < cols; col++) {
+            float cut = cutOf(t), dx = c.x(col, rtl);
+            marks.addWindow(cut, dx, top);
+            fx.scan(root, st, t, h, fresh);
+            t = fx.build(root, st, t, h, extent, out, lines, dx, top, base + col);
+            if (t == null || fx.rowEnded()) break;
+        }
+        fx.oofs = null;
+        return t;
+    }
+
+    // ==========================================
+    // スパナー・断片化の器
+    // ==========================================
+
+    /**
+     * スパナー {@code full}（全幅に組んだ断片。上下の余白は持たない）を、置いた中身の下から {@code gap} の位置に、横 {@code x} に置き、最初の断片の
+     * 上端を返す。断片化の器を受けていれば、器の残りに収まらないスパナーは器の切れ目で分ける（M8-7 ⑤。WPT spanner-fragmentation-*）。箱が器の
+     * 下端まで届けば次の器へ続け、箱が終わった後ろの器へはみ出す中身は、その器を開くときに置く。器の先頭でなく、最初の断片の分けない中身が器の
+     * 残りに収まらなければ、丸ごと次の器へ送る。器の切れ目の余白は捨てる（負の余白は器の中に残す。WPT spanner-fragmentation-007）。
+     */
+    private float spanner(float gap, LayoutFragment full, float x) {
+        if (fr != null && room - gap <= EPS) {
+            advance(Math.max(0, room));
+            nextFragmentainer();
+            gap = 0;
+        }
+        if (fr != null) rowShortage = Float.NaN; // スパナーを器へ送る・分ける位置は器の高さで変わる
+        boolean splits = fr != null && (BreakRules.splittable(full, s) || BreakRules.breakable(full, s));
+        LayoutFragment wrap = splits ? wrap(full) : null;
+        Fragmenter fs = splits ? new Fragmenter(s) : null;
+        float reach = full.height;
+        if (splits) {
+            fs.measure(wrap, full.box.style, null);
+            reach = Math.max(full.height, fs.breaker.measuredBottom);
+        }
+        if (!splits || gap + reach <= room + EPS) {
+            if (fr != null && !atStart && gap + full.height > room + EPS) { // 分けないスパナーは丸ごと次の器へ
+                advance(Math.max(0, room));
+                nextFragmentainer();
+                gap = 0;
+            }
+            float y = cursor + gap;
+            out.add(full, x, y);
+            advance(gap + full.height);
+            return y;
+        }
+        float first = cursor + gap, frTop = first, avail = room - gap;
+        int ahead = 0;
+        boolean open = true, pushed = false;
+        BreakTokens token = null;
+        PlacedFlow kids = new PlacedFlow(1);
+        for (int piece = 0; piece < NestedRows.MAX_ROWS; piece++) {
+            fs.scan(wrap, full.box.style, token, avail, fr.next());
+            if (piece == 0 && !pushed && !atStart && fs.breaker.bottom > avail + EPS) {
+                advance(Math.max(0, room)); // 最初の断片の分けない中身が収まらない: 丸ごと次の器へ
+                nextFragmentainer();
+                first = frTop = cursor;
+                avail = room;
+                pushed = true;
+                piece = -1;
+                continue;
+            }
+            kids.n = 0;
+            BreakTokens next = fs.build(wrap, full.box.style, token, avail, avail, kids, null, 0, 0, -1);
+            LayoutFragment part = kids.n > 0 ? kids.f[0] : null;
+            float dy = part == null ? 0 : kids.y[0]; // 器の上端（最初の断片はスパナーの上端）からの位置
+            boolean more = next != null;
+            if (open) {
+                if (part != null) out.add(part, x, frTop + dy);
+                float bottom = frTop + (part == null ? 0 : dy + part.height);
+                if (more && bottom >= frTop + avail - EPS) { // 箱が器の下端まで届く: 次の器へ続く
+                    advance(Math.max(0, room));
+                    nextFragmentainer();
+                    frTop = cursor;
+                } else {
+                    open = false;
+                    advance(Math.max(0, bottom - cursor));
+                }
+            } else if (part != null) {
+                pend(part, x, dy, nb + ahead);
+            }
+            if (!more) break;
+            if (!open) ahead++;
+            token = next;
+            avail = fr.next();
+        }
+        return first;
+    }
+
+    /** 箱 {@code f} だけを子に持つ、歩き手の根。 */
+    private static LayoutFragment wrap(LayoutFragment f) {
+        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
+                f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
+        return new LayoutFragment(null, f.space, f.width, f.height, 0, 0, 0, 0, 0, 0, 0, false, flow, null, null, null, Float.NaN, Float.NaN, 0,
+                Floats.Space.EMPTY, null);
+    }
+
+    /** 後ろの器 {@code seg}（器の通し番号）に、その上端から {@code dy} の位置で置く断片を預ける（スパナーの箱が終わった後ろのはみ出す中身）。 */
+    private void pend(LayoutFragment f, float x, float dy, int seg) {
+        if (nPend == pendF.length) {
+            int m = Math.max(4, nPend * 2);
+            pendF = Arrays.copyOf(pendF, m);
+            pendX = Arrays.copyOf(pendX, m);
+            pendY = Arrays.copyOf(pendY, m);
+            pendSeg = Arrays.copyOf(pendSeg, m);
+        }
+        pendF[nPend] = f;
+        pendX[nPend] = x;
+        pendY[nPend] = dy;
+        pendSeg[nPend++] = seg;
+    }
+
+    /** 器 {@link #nb}（今開いた器。上端 {@code top}）に預けた断片を置く。 */
+    private void flush(float top) {
+        int m = 0;
+        for (int i = 0; i < nPend; i++) {
+            if (pendSeg[i] == nb) {
+                out.add(pendF[i], pendX[i], top + pendY[i]);
+            } else {
+                pendF[m] = pendF[i];
+                pendX[m] = pendX[i];
+                pendY[m] = pendY[i];
+                pendSeg[m++] = pendSeg[i];
+            }
+        }
+        for (int i = m; i < nPend; i++) pendF[i] = null;
+        nPend = m;
+    }
+
+    /**
+     * 中身を置き終えた後: 預けた断片（箱が終わった後ろの器へはみ出す中身）が残れば、その器を開く。置いた高さ（{@link #cursor}）は伸ばさない
+     * （段組の容器の箱は中身で終わり、後ろの器の断片は高さ 0）。
+     */
+    private void finish() {
+        if (fr == null) return;
+        float y = cursor, r = room;
+        while (nPend > 0 && nb < NestedRows.MAX_ROWS) {
+            y += Math.max(r, 0);
+            addBreak(y);
+            flush(y);
+            r = fr.next();
+        }
+    }
+
+    /** 置いた中身の下に {@code dy} を足す。 */
+    private void advance(float dy) {
+        cursor += dy;
+        if (fr == null) return;
+        room -= dy;
+        if (dy > EPS) atStart = false;
+    }
+
+    private void nextFragmentainer() {
+        addBreak(cursor);
+        flush(cursor);
+        room = fr.next();
+        atStart = true;
+    }
+
+    private void addBreak(float y) {
+        if (nb == breaks.length) breaks = Arrays.copyOf(breaks, nb * 2);
+        breaks[nb++] = y;
+        out.segment(y);
+    }
+
+    /** 器の切れ目の位置（border-box の上端から。器を受けないか、切れ目が無ければ null）。 */
+    private float[] breaks() {
+        if (fr == null || nb == 0) return null;
+        float[] outB = new float[nb];
+        for (int i = 0; i < nb; i++) outB[i] = breaks[i] + insetT;
+        return outB;
+    }
+}

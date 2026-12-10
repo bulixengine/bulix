@@ -85,7 +85,8 @@ final class BlockFlow implements FormattingEngine {
         } else {
             ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir | cols);
             ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(flowW, Float.NaN, Float.NaN, childPct, dir | cols);
-            ChunkedFlow priorFlow = prior != null ? prior.flow : null;
+            // 段組の容器の前回の結果は、列に分ける前の中身（列の断片ではなく。ColumnOutput#whole）
+            ChunkedFlow priorFlow = prior == null ? null : prior.columns != null && prior.columns.whole() != null ? prior.columns.whole() : prior.flow;
             float[] floatBottom = {0};
             Floats.Space[] excOut = {Floats.Space.EMPTY};
             boolean mixed = kids.hasInline() || kids.hasFloat() || kids.hasContents() || legend != null || !inherited.isEmpty();
@@ -118,13 +119,13 @@ final class BlockFlow implements FormattingEngine {
             // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。M8-7 ①）は、列の並びを器の高さで区切る
             Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
                     cw, childPct, dir, insetL, insetT, space.fragmentainer(), space.inColumns(), prior, s);
+            rules = ColumnOutput.of(r.rules(), r.breaks(), flow, lines, r.shortage());
             lines = r.lines();
             flow = r.flow();
             a.contentH = r.height();
-            rules = ColumnOutput.of(r.rules(), r.breaks());
             split = r.oof();
             // 流れの外の子孫の静的位置を、それが入る列へ写す（M8-7 ②。WPT abspos-after-spanner-static-pos）
-            if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, r.windows().map(pend.get(i), insetT));
+            if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, ColumnMarks.map(r.windows(), pend.get(i), insetT));
         }
         float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
@@ -457,39 +458,11 @@ final class BlockFlow implements FormattingEngine {
                 if (f.box != null && f.box.node == child.node && f.box.pseudo == child.pseudo) {
                     chunk = c;
                     idx = i + 1;
-                    BreakToken k = f.space.breakToken();
-                    return k != null && k.continues() ? withRest(f, child) : f;
+                    return f;
                 }
                 i++;
             }
             return null;
-        }
-
-        /**
-         * 段組の列で切り出した断片 {@code first} に続く、同じ箱の後ろの断片（次の列の分・入れ子の段組の続きの行。前回の流れで隣り合う）を読み進め、
-         * 1 つの前回の候補にまとめる（{@link ColumnSlicer#priorOfParts}。M8-7 ①）。最初の断片だけを候補にすると、後ろの断片にある子が全て外れる。
-         */
-        private LayoutFragment withRest(LayoutFragment first, BoxNode child) {
-            List<LayoutFragment> parts = null;
-            while (chunk <= to) {
-                LayoutFragment[] fs = flow.chunks[chunk].frags;
-                if (idx >= fs.length) {
-                    chunk++;
-                    idx = 0;
-                    continue;
-                }
-                LayoutFragment g = fs[idx];
-                BreakToken t = g.space.breakToken();
-                if (g.box == null || g.box.node != child.node || g.box.pseudo != child.pseudo || t == null || !t.resumed()) break;
-                if (parts == null) {
-                    parts = new ArrayList<>();
-                    parts.add(first);
-                }
-                parts.add(g);
-                idx++;
-                if (!t.continues()) break;
-            }
-            return parts == null ? first : ColumnSlicer.priorOfParts(parts);
         }
     }
 
