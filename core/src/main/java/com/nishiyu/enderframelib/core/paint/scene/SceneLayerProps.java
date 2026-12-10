@@ -14,7 +14,6 @@ import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
@@ -44,7 +43,7 @@ final class SceneLayerProps {
             StickyConstraint sticky
     ) { }
 
-    static Computed compute(BoxNode lb, HtmlNode node, ComputedStyle style, Display display,
+    static Computed compute(BoxNode lb, String tag, ComputedStyle style, Display display,
                             float w, float h, float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
                             float mT, float mR, float mB, float mL,
                             boolean anonymous, boolean interactive,
@@ -52,7 +51,6 @@ final class SceneLayerProps {
                             boolean isRoot, int vw, int vh) {
         Style st = style.typed();
         VisualStyle v = st.visual;
-        String tag = node != null ? node.tag : "";
         boolean isText = "#text".equals(tag) || (lb != null && lb.kind == BoxKind.TEXT);
         boolean isRootTag = "root".equals(tag);
         boolean displayNone = st.facts.displayNone || (display != null && display.isNone());

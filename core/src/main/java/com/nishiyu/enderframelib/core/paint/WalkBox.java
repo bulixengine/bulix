@@ -24,7 +24,10 @@ import java.util.List;
  */
 final class WalkBox implements SceneTraversal.AnchorSlot {
     final SceneLayer layer;
+    /** 層の DOM の節（生成した箱の層は null。{@link SceneLayer#node}）。 */
     final HtmlNode node;
+    /** 層の要素の名前（{@link SceneLayer#tag}）。 */
+    final String tag;
     private final WalkBox parent;
     private final float x, y;
     private final PropertyTrees dynamic;
@@ -58,14 +61,29 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /** 層の補間の鍵（{@link com.nishiyu.enderframelib.core.paint.scene.MotionFrame#keyOf(SceneLayer)}）。 */
     int motionKey() {
-        return layer != null ? com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(layer)
-                : com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(node);
+        return com.nishiyu.enderframelib.core.paint.scene.MotionFrame.keyOf(layer);
+    }
+
+    /** 層の鍵（{@link SceneLayer#key()}。生成した箱は持ち主の鍵と種類から決めた ID）。 */
+    String key() {
+        return layer.key();
+    }
+
+    /** 層の節の描く番号（文書の節の {@code paintHandle}。生成した箱は 0 で、鍵は {@link #key()} の文字列から導く）。 */
+    int paintHandle() {
+        return node != null ? node.paintHandle() : 0;
+    }
+
+    /** 中身を 1 つの節にまとめたスクロールコンテナの中身の節の ID（{@link #key()} に {@code _scrollc}）。 */
+    String scrollContentKey() {
+        return node != null ? node.scrollContentKey() : key() + "_scrollc";
     }
 
     private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, PropertyTrees dynamic, float stickyDy, float[] cullBase,
                     WalkMotion motion, float[] out3) {
         this.layer = layer;
         this.node = layer.node;
+        this.tag = layer.tag;
         this.parent = parent;
         this.x = x;
         this.y = y;
@@ -291,6 +309,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     @Override
     public String toString() {
-        return "WalkBox[" + (layer.node != null ? layer.node.key() : "?") + " @" + x + "," + y + "]";
+        return "WalkBox[" + layer.key() + " @" + x + "," + y + "]";
     }
 }

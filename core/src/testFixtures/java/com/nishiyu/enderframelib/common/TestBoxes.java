@@ -30,7 +30,12 @@ public final class TestBoxes {
     /** {@link SceneLayer} に絶対位置と親子を持たせたテスト用の見え方。 */
     public static final class Box {
         public final SceneLayer layer;
+        /** 層の DOM の節（生成した箱は null。{@link SceneLayer#node}）。 */
         public final HtmlNode node;
+        /** 層の鍵（{@link SceneLayer#key()}。生成した箱は {@code 持ち主_before} など）と要素の名前（{@link SceneLayer#tag}）。 */
+        public final String key, tag;
+        /** 生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）か、文書の外の仮の節（マーカーの画像）の層か。 */
+        public final boolean generated;
         public final boolean isAnonymous;
         private final Box parent;
         private final float x, y;
@@ -41,6 +46,9 @@ public final class TestBoxes {
         private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy) {
             this.layer = layer;
             this.node = layer.node;
+            this.key = layer.key();
+            this.tag = layer.tag;
+            this.generated = layer.node == null ? layer.box != null && layer.box.generated() : layer.node.isPseudoNode();
             this.isAnonymous = layer.anonymous();
             this.parent = parent;
             this.x = x;
@@ -70,6 +78,8 @@ public final class TestBoxes {
         }
 
         public HtmlNode node() { return node; }
+        /** 層の文字（文字の節の中身。生成した文字の箱は箱の文字）。 */
+        public String text() { return node != null ? node.text() : layer.box != null ? layer.box.text : null; }
         public boolean anonymous() { return isAnonymous; }
         public Display display() { return layer.display; }
         public ComputedStyle style() { return layer.style; }
@@ -191,7 +201,7 @@ public final class TestBoxes {
 
     public static Box find(Box root, String id) {
         if (root == null) return null;
-        if (!root.isAnonymous && root.node != null && !root.node.isPseudoNode() && id.equals(root.node.getAttribute("id"))) return root;
+        if (!root.isAnonymous && !root.generated && root.node != null && id.equals(root.node.getAttribute("id"))) return root;
         for (Box c : root.paintChildren()) {
             Box hit = find(c, id);
             if (hit != null) return hit;
@@ -208,13 +218,13 @@ public final class TestBoxes {
 
     private static void collectById(Box box, String id, List<Box> out) {
         if (box == null) return;
-        if (!box.isAnonymous && box.node != null && !box.node.isPseudoNode() && id.equals(box.node.getAttribute("id"))) out.add(box);
+        if (!box.isAnonymous && !box.generated && box.node != null && id.equals(box.node.getAttribute("id"))) out.add(box);
         for (Box c : box.paintChildren()) collectById(c, id, out);
     }
 
     public static Box byNode(Box root, HtmlNode node) {
         if (root == null) return null;
-        if (!root.isAnonymous && root.node == node && (node == null || !node.isPseudoNode())) return root;
+        if (!root.isAnonymous && !root.generated && root.node == node) return root;
         for (Box c : root.paintChildren()) {
             Box hit = byNode(c, node);
             if (hit != null) return hit;
@@ -231,8 +241,8 @@ public final class TestBoxes {
     private static void collectElements(Box box, List<Box> out) {
         for (Box c : box.paintChildren()) {
             if (c.isAnonymous) {
-                if (c.node == null || c.node.getId() == null || !c.node.getId().endsWith("_marker")) collectElements(c, out);
-            } else if (c.node != null) {
+                if (!c.key.endsWith("_marker")) collectElements(c, out);
+            } else if (c.node != null || c.generated) {
                 out.add(c);
             }
         }
@@ -240,7 +250,7 @@ public final class TestBoxes {
 
     public static List<Box> elementBoxes(Box box) {
         List<Box> out = new ArrayList<>(elements(box));
-        out.removeIf(b -> b.node.nodeType != NodeType.ELEMENT);
+        out.removeIf(b -> b.node != null ? b.node.nodeType != NodeType.ELEMENT : "#text".equals(b.tag));
         return out;
     }
 }

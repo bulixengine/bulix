@@ -80,7 +80,7 @@ class DisplaySceneTest {
         int pseudoCount = 0;
         for (SceneChunk c : la.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (child.node != null && child.node.isPseudoNode()) {
+                if (child.node == null && child.box != null && child.box.generated()) { // 生成した箱の層は節を持たない（M8-8 ②）
                     assertEquals(0, child.nodeId);
                     pseudoCount++;
                 }

@@ -140,7 +140,7 @@ final class OrthogonalFlow implements FormattingEngine {
             // 親の x・y の軸に写る根の軸の揃え方（向きが逆なら 1 から引く）
             float ax = swap ? p.alignY() : p.alignX(), ay = swap ? p.alignX() : p.alignY();
             boolean revX = swap ? uy[0] < o[0] : ux[0] < o[0], revY = swap ? ux[1] < o[1] : uy[1] < o[1];
-            out[i] = new OutOfFlow.Pending(p.box(), r[0], r[1], r[2], r[3], revX ? 1 - ax : ax, revY ? 1 - ay : ay);
+            out[i] = new OutOfFlow.Pending(p.box(), r[0], r[1], r[2], r[3], revX ? 1 - ax : ax, revY ? 1 - ay : ay, -1, p.via());
         }
         return out;
     }

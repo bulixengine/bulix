@@ -194,7 +194,7 @@ final class OofSplit {
             float ox = insetL + px[i];
             Sink sink = (part, j, dy) -> {
                 if (n[0] == outP[0].length) outP[0] = Arrays.copyOf(outP[0], n[0] * 2);
-                outP[0][n[0]++] = new PlacedFragment(part, ox + x(j), insetT + top(j) + dy, p.margins(), p.follow());
+                outP[0][n[0]++] = new PlacedFragment(part, ox + x(j), insetT + top(j) + dy, p.margins(), p.follow(), p.via());
             };
             if (run(p.frag(), pat[i], poff[i], Float.NaN, sink) < 0) sink.piece(p.frag(), pat[i], poff[i]); // 高さ 0 の器しか無い: 分けない
         }
@@ -314,7 +314,7 @@ final class OofSplit {
             if (at < lo - BreakRules.EPS || at >= hi - BreakRules.EPS) continue;
             if (defer(p, boxX + p.x(), at, column, extent)) continue;
             if (outP == null) outP = new PlacedFragment[f.oof.length];
-            outP[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + origin - o, p.margins(), p.follow());
+            outP[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + origin - o, p.margins(), p.follow(), p.via());
         }
         return outP == null ? null : Arrays.copyOf(outP, n);
     }
@@ -369,7 +369,7 @@ final class OofSplit {
             float at = y + p.y();
             if (at < lo - BreakRules.EPS || at >= hi - BreakRules.EPS) continue;
             if (outP == null) outP = new PlacedFragment[all.length];
-            outP[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + y - o, p.margins(), p.follow());
+            outP[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + y - o, p.margins(), p.follow(), p.via());
         }
         return outP == null ? null : Arrays.copyOf(outP, n);
     }

@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.StackingMotion;
-import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 
 import java.util.Arrays;
@@ -49,11 +48,7 @@ public final class MotionFrame {
      * {@code node.parent()} で持ち主と種類を読んでいた）。
      */
     public static int keyOf(BoxNode b) {
-        if (b == null || b.node == null) return 0;
-        if (!b.generated()) return keyOf(b.node.paintHandle(), 0);
-        if (b.kind == BoxKind.TEXT) return 0;
-        return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.node.paintHandle(), 1)
-                : b.pseudo == BoxNode.Pseudo.AFTER ? keyOf(b.node.paintHandle(), 2) : 0;
+        return StackingMotion.keyOf(b);
     }
 
     /** シーンの層 {@code l} の鍵（{@link #keyOf(BoxNode)}。箱を持たない層は節の番号）。 */

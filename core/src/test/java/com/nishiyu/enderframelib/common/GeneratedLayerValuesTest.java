@@ -1,0 +1,59 @@
+package com.nishiyu.enderframelib.common;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M8-8 ②: 生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）の層は DOM の節を持たず（{@code SceneLayer#node} が null）、
+ * 鍵（{@code SceneLayer#key()}）と要素の名前（{@code SceneLayer#tag}）を値として持つ。当たり判定は持ち主の要素を返し（DOM のイベントの
+ * 対象と同じ）、項目の ID は持ち主の鍵と種類から決まる（以前はシーンが持ち主の下に仮の節を作って繋ぎ、作るたびに文書の番号を振った）。
+ */
+class GeneratedLayerValuesTest {
+    private static final String HTML = "<style>body{margin:0}#a::before{content:'';display:inline-block;width:30px;height:30px;"
+            + "background:#ff0000}#a{width:60px;height:30px}</style><div id=a></div><p id=p>x</p>";
+
+    @Test
+    void aHitOnAPseudoElementTargetsItsOwnerAndKeepsTheGeneratedId() {
+        try (StandaloneHost v = new StandaloneHost(HTML, 100, 100, FontResolver.FALLBACK);
+             SoftwareRenderBackend sw = new SoftwareRenderBackend(100, 100, 1f)) {
+            v.frame(1000, sw, true);
+            SceneHit hit = v.ui().hitTest(10, 10);
+            assertNotNull(hit);
+            assertSame(byId(v, "a"), hit.node(), "疑似要素に当たれば持ち主の要素");
+            assertEquals("a_before", hit.baseId());
+            assertNull(hit.layer().node, "生成した箱の層は DOM の節を持たない");
+            assertEquals("span", hit.layer().tag);
+            assertSame(byId(v, "a"), v.ui().findInteractiveNode(hit.baseId()), "対話状態の持ち主は ID から引ける");
+        }
+    }
+
+    @Test
+    void theGeneratedItemsKeepTheirKeysAcrossRebuilds() {
+        try (StandaloneHost v = new StandaloneHost(HTML, 100, 100, FontResolver.FALLBACK);
+             SoftwareRenderBackend sw = new SoftwareRenderBackend(100, 100, 1f)) {
+            v.frame(1000, sw, true);
+            List<Long> before = keys(v);
+            byId(v, "a").setAttribute("style", "height:31px"); // 持ち主の層を組み直す
+            v.frame(1016, sw, true);
+            assertEquals(before, keys(v), "組み直しても生成した箱の項目の鍵は同じ（節の番号を振り直さない）");
+            assertEquals(false, before.isEmpty());
+        }
+    }
+
+    private static List<Long> keys(StandaloneHost v) {
+        return TestItems.of(v).stream().filter(i -> i.id().startsWith("a_before")).map(TestItem::key).toList();
+    }
+
+    private static HtmlNode byId(StandaloneHost v, String id) {
+        return (HtmlNode) v.root().ownerDocumentField().getElementById(id);
+    }
+}

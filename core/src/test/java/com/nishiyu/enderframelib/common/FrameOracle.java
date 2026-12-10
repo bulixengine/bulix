@@ -185,7 +185,6 @@ public final class FrameOracle {
      * ブロックにこの箱を残し、増分で最後のブロックを消した面は残さない（箱の木の作り方の差で、観測できる差ではない）ので数えない。
      */
     private static boolean invisibleText(Box c) {
-        return c.node != null && c.node.nodeType == com.nishiyu.enderframelib.core.dom.node.NodeType.TEXT
-                && c.runs().isEmpty() && c.w() == 0 && (c.node.text() == null || c.node.text().isBlank());
+        return "#text".equals(c.tag) && c.runs().isEmpty() && c.w() == 0 && (c.text() == null || c.text().isBlank());
     }
 }

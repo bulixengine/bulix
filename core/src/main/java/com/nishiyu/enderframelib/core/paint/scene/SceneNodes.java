@@ -1,13 +1,13 @@
 package com.nishiyu.enderframelib.core.paint.scene;
 
-import com.nishiyu.enderframelib.core.dom.node.NodeBuild;
 import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
+import com.nishiyu.enderframelib.core.box.Display;
+import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.css.model.Position;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.dom.node.HtmlText;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
@@ -24,20 +24,30 @@ import java.util.Map;
 final class SceneNodes {
     private SceneNodes() { }
 
-    /** 箱 {@code b} の層が持つ節（生成した箱は持ち主の下の仮想の節。表の匿名の箱・疑似要素・文字）。 */
+    /** 箱 {@code b} の層の DOM の節（生成した箱〔表の匿名の箱・疑似要素・マーカー・その中の文字〕は null。持ち主は {@code b.node}）。 */
     static HtmlNode nodeOf(BoxNode b) {
-        if (!b.generated()) return b.node;
-        if (b.anonymousTableBox()) {
-            HtmlNode n = new HtmlNode("div");
-            NodeBuild.linkParent(n, b.node);
-            n.setId(anonymousKey(b));
-            return n;
-        }
-        HtmlNode n = b.kind == BoxKind.TEXT ? new HtmlText(b.text) : new HtmlNode("span");
-        NodeBuild.markPseudo(n);
-        NodeBuild.linkParent(n, b.node);
-        n.setId(b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : ""));
-        return n;
+        return b.generated() ? null : b.node;
+    }
+
+    /** 生成した箱 {@code b} の層の鍵（持ち主の鍵と種類。表の匿名の箱は {@link #anonymousKey}）。 */
+    static String keyOf(BoxNode b) {
+        if (b.anonymousTableBox()) return anonymousKey(b);
+        return b.node.key() + "_" + b.pseudo.name().toLowerCase(Locale.ROOT) + (b.kind == BoxKind.TEXT ? "_txt" : "");
+    }
+
+    /** 層の要素の名前（節 {@code node} の {@code tag}。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}）。 */
+    static String tagOf(BoxNode b, HtmlNode node) {
+        if (node != null) return node.tag;
+        if (b == null) return "";
+        return b.kind == BoxKind.TEXT ? "#text" : b.anonymousTableBox() ? "div" : "span";
+    }
+
+    /** 箱 {@code b}（節 {@code node}。生成した箱は null）の表示型。生成した箱は文字ならインライン、値が無ければ表の匿名の箱はブロック・ほかはインライン。 */
+    static Display displayOf(BoxNode b, HtmlNode node, ComputedStyle style) {
+        if (node != null) return Display.of(node, style);
+        if (b.kind == BoxKind.TEXT) return Display.INLINE;
+        Display parsed = Display.from(style.typed().box.display);
+        return parsed != null ? parsed : b.anonymousTableBox() ? Display.BLOCK : Display.INLINE;
     }
 
     /**
@@ -51,15 +61,6 @@ final class SceneNodes {
         String child = first.anonymousTableBox() ? "" : first.generated()
                 ? first.node.key() + "_" + first.pseudo.name().toLowerCase(Locale.ROOT) : first.node.key();
         return b.node.key() + "_anon_" + b.kind.name().toLowerCase(Locale.ROOT) + "_" + child;
-    }
-
-    /** {@code candidate} が文書の順で {@code node} より後ろにあり、{@code node} の子孫でないか。 */
-    static boolean followsInDocument(HtmlNode node, HtmlNode candidate) {
-        if (candidate == null || candidate == node || candidate.isPseudoNode()) return false;
-        int pos = node.compareDocumentPosition(candidate);
-        if ((pos & com.nishiyu.enderframelib.api.dom.Node.DOCUMENT_POSITION_DISCONNECTED) != 0) return false;
-        return (pos & com.nishiyu.enderframelib.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0
-                && (pos & com.nishiyu.enderframelib.api.dom.Node.DOCUMENT_POSITION_CONTAINED_BY) == 0;
     }
 
     /** 前回の層 {@code l} の子のチャンクを、使い回しの鍵 {@link SceneChunk#source} で引く表（鍵のあるチャンクが無ければ null）。 */
@@ -94,13 +95,57 @@ final class SceneNodes {
                 && ElementTraits.isFieldset(owner.node.tag) && ElementTraits.isLegend(cb.node.tag);
     }
 
-    /** 流れの外の層の節 {@code node} を、子の並び {@code children} の文書の順の位置へ差し込む添字。 */
-    static int documentOrderIndex(List<SceneInlineBuilder.Child> children, HtmlNode node) {
-        if (node == null || node.isPseudoNode()) return children.size();
+    /**
+     * 箱 {@code b}（レイアウトの箱）と同じ箱の最新の箱 {@code lb} の流れの子（{@code display: contents} を開いた並び）の文書の順の通し番号
+     * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link #orderIndex} の表。M8-8 ②: 以前は節の
+     * {@code compareDocumentPosition} で DOM の順を引いた）。
+     */
+    static Map<Object, Integer> flowOrder(BoxNode b, BoxNode lb) {
+        Map<Object, Integer> out = new IdentityHashMap<>();
+        flowOrder(b, lb, out, new int[1]);
+        return out;
+    }
+
+    private static void flowOrder(BoxNode b, BoxNode lb, Map<Object, Integer> out, int[] n) {
+        for (int i = 0, k = b.flow.size(); i < k; i++) {
+            BoxNode c = b.flow.get(i), lc = lb != null && i < lb.flow.size() ? lb.flow.get(i) : null;
+            if (c.kind == BoxKind.CONTENTS) {
+                flowOrder(c, lc, out, n);
+                continue;
+            }
+            int at = n[0]++;
+            out.put(c, at);
+            if (lc != null) out.putIfAbsent(lc, at);
+        }
+    }
+
+    /**
+     * 包含ブロックが置いた流れの外の層 {@code placed}（{@code p} の断片）の、文書の順の番号（流れの子のうち箱を含むもの
+     * {@link PlacedFragment#via} の番号。生成した箱の層・番号の無い子は -1）。番号のある層は {@code order} に足し、後の層との順に使う。
+     */
+    static int orderOf(PlacedFragment p, SceneLayer placed, Map<Object, Integer> order) {
+        if (placed.box == null || placed.box.generated()) return -1;
+        Integer at = order.get(p.via());
+        if (at == null) return -1;
+        order.put(placed, at);
+        return at;
+    }
+
+    /** 子の並びの項目 {@code item}（下書き・層）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
+    static int rankOf(Object item, Map<Object, Integer> order) {
+        if (order.get(item) instanceof Integer at) return at; // 先に差し込んだ流れの外の層
+        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.box : null;
+        if (box == null || box.generated()) return -1;
+        Integer at = order.get(box);
+        if (at == null && item instanceof SceneLayer l && l.frag != null) at = order.get(l.frag.box);
+        return at == null ? -1 : at;
+    }
+
+    /** 番号 {@code at} の流れの外の層を、子の並び {@code children} の文書の順の位置へ差し込む添字（番号の大きい最初の子の前。-1 なら末尾）。 */
+    static int orderIndex(List<SceneInlineBuilder.Child> children, int at, Map<Object, Integer> order) {
+        if (at < 0) return children.size();
         for (int i = 0, n = children.size(); i < n; i++) {
-            Object c = children.get(i).item();
-            HtmlNode cn = c instanceof SceneInlineBuilder.Draft cd ? cd.node : c instanceof SceneLayer sl ? sl.node : null;
-            if (followsInDocument(node, cn)) return i;
+            if (rankOf(children.get(i).item(), order) > at) return i;
         }
         return children.size();
     }

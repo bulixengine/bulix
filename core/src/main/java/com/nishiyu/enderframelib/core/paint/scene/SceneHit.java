@@ -22,9 +22,12 @@ public record SceneHit(
         float absY,
         SceneRun run
 ) {
-    /** 当たった要素の元の DOM ノード（無ければ null）。 */
+    /**
+     * 当たった DOM の要素（無ければ null）。生成した箱（疑似要素・マーカーとその中の文字）に当たれば持ち主の要素（DOM のイベントの対象と同じ。
+     * M8-8 ②: 以前はシーンが作った仮の節）。
+     */
     public HtmlNode node() {
-        return layer != null ? layer.node : null;
+        return layer != null ? layer.element() : null;
     }
 
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
@@ -34,7 +37,7 @@ public record SceneHit(
 
     /** 持ち主のノードキー（無ければ空文字列）。 */
     public String baseId() {
-        return layer != null && layer.node != null ? layer.node.key() : "";
+        return layer != null ? layer.key() : "";
     }
 
     /** 当たった対象の幅（断片に当たっていれば断片の幅）。 */

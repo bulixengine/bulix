@@ -203,7 +203,7 @@ public final class SceneDamage {
     }
 
     private static boolean isRoot(SceneLayer l) {
-        return l.node != null && "root".equals(l.node.tag);
+        return "root".equals(l.tag);
     }
 
     /**

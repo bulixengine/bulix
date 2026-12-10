@@ -121,7 +121,7 @@ final class GridFlow implements FormattingEngine {
             float[] rel = OutOfFlow.relativeOffset(it.frag, s); // % の基準は項目の領域（項目の包含ブロック。CSS Grid 2 §9）
             xs[i] = LayoutUnit.snap(it.x + (rel != null ? rel[0] : 0));
             ys[i] = LayoutUnit.snap(it.y + (rel != null ? rel[1] : 0));
-            if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.shift(insetL + xs[i], insetT + ys[i]));
+            if (it.frag.pending != null) for (OutOfFlow.Pending p : it.frag.pending) pend.add(p.lift(insetL + xs[i], insetT + ys[i], it.frag.box));
             LayoutFragment[] used = it.slots.used(it.frag);
             if (used != null) {
                 if (slots == null) slots = new LayoutFragment[n][];

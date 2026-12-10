@@ -197,14 +197,14 @@ public final class SceneEmitter {
         SceneLayer before = old != null ? old : prev == null ? null : prev.byBox(b);
         HtmlNode node = SceneNodes.nodeOf(b);
         ComputedStyle style = new ComputedStyle(lb.style);
-        Display display = Display.of(node, style).blockified(style);
+        Display display = SceneNodes.displayOf(b, node, style).blockified(style);
         boolean anonymous = b.anonymousTableBox();
         // 出力の境界（M8-2）: 断片は自分の書字方向の論理の軸（幅はインラインの寸法）。層は物理の大きさと縁で作り、子・行の位置を写す
         int wm = f.space.writingMode;
         boolean vertical = WritingModes.isVertical(wm);
         float pw = WritingModeConverter.width(wm, f.width, f.height), ph = WritingModeConverter.height(wm, f.width, f.height);
         SceneInlineBuilder.Frame frame = SceneInlineBuilder.Frame.of(wm, f.width, f.height);
-        boolean interactive = node != null && !node.isPseudoNode() && lb.values.interactive();
+        boolean interactive = node != null && lb.values.interactive();
         boolean isText = b.kind == BoxKind.TEXT;
 
         float mT, mR, mB, mL, pT, pR, pB, pL, bT, bR, bB, bL;
@@ -268,12 +268,12 @@ public final class SceneEmitter {
             boxes.put(b, d);
             SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     this, session, childFlexGrid, childBlocksFloat);
-            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, pw, ph,
+            SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.tagOf(b, node), style, display, pw, ph,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                     anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot, vw, vh);
             builtLayers++;
-            int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
+            int nid = node == null ? 0 : node.nodeId();
             return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
@@ -349,11 +349,13 @@ public final class SceneEmitter {
             }
             BoxNode legend = null;
             if (f.oof != null) {
+                Map<Object, Integer> order = SceneNodes.flowOrder(b, lb);
                 for (PlacedFragment p : f.oof) {
                     float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
                     SceneLayer placed = buildOof(p, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat);
                     if (SceneNodes.renderedLegend(b, p)) legend = placed.box;
-                    d.children.add(SceneNodes.documentOrderIndex(d.children, placed.node), new SceneInlineBuilder.Child(placed, r[0], r[1]));
+                    int at = SceneNodes.orderOf(p, placed, order);
+                    d.children.add(SceneNodes.orderIndex(d.children, at, order), new SceneInlineBuilder.Child(placed, r[0], r[1]));
                 }
             }
             firstLine = d.firstLine;
@@ -367,12 +369,12 @@ public final class SceneEmitter {
             scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
         }
         if (sceneChildren.unbuiltBelow) sceneChildren = sceneChildren.withWindow(new SceneWindow(cTop, cBot, own, scroller));
-        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, node, style, display, pw, ph,
+        SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.tagOf(b, node), style, display, pw, ph,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                 anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot, vw, vh);
         builtLayers++;
-        int nid = b.generated() || node == null || node.isPseudoNode() ? 0 : node.nodeId();
+        int nid = node == null ? 0 : node.nodeId();
         return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
@@ -469,10 +471,11 @@ public final class SceneEmitter {
         BoxNode legend = null;
         if (f.oof != null) {
             latestBoxes.expandSubtree(f.box); // 流れの外の断片は部分木のどこの箱でも指し得る（窓の外の行の子孫も）
+            Map<Object, Integer> order = SceneNodes.flowOrder(f.box, latestBoxes.of(f.box));
             for (PlacedFragment p : f.oof) {
                 SceneLayer placed = buildOof(p, p.x(), p.y(), kidsIdx, childFlexGrid, childBlocksFloat);
                 if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
-                insertOof(entries, placed);
+                insertOof(entries, placed, SceneNodes.orderOf(p, placed, order), order);
             }
         }
         if (entries.isEmpty()) return new Flow(SceneChildren.EMPTY, chunkOverflow);
@@ -531,9 +534,9 @@ public final class SceneEmitter {
                 placed.flags, placed.propagatedLayers, null);
     }
 
-    private static void insertOof(List<ChunkEntry> entries, SceneLayer oof) {
-        HtmlNode node = oof.node;
-        if (node == null || node.isPseudoNode()) {
+    /** 文書の順の番号 {@code at}（{@link SceneNodes#orderOf}。-1 なら末尾）の流れの外の層 {@code oof} を、チャンクの並びへ差し込む。 */
+    private static void insertOof(List<ChunkEntry> entries, SceneLayer oof, int at, Map<Object, Integer> order) {
+        if (at < 0) {
             entries.add(new ChunkEntry(SceneChunk.of(null, new SceneLayer[]{oof}), 0f, 0f));
             return;
         }
@@ -542,7 +545,7 @@ public final class SceneEmitter {
             SceneLayer[] ls = e.chunk.layers;
             int hit = -1;
             for (int i = 0; i < ls.length; i++) {
-                if (SceneNodes.followsInDocument(node, ls[i].node)) {
+                if (SceneNodes.rankOf(ls[i], order) > at) {
                     hit = i;
                     break;
                 }

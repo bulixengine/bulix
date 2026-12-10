@@ -181,7 +181,7 @@ public final class Layerization {
                 if (!c.hintsLayer) continue;
                 for (SceneLayer l : c.layers) {
                     if (!l.hintsLayer()) continue;
-                    if (l.ownLayerHint() && l.node != null) {
+                    if (l.ownLayerHint() && MotionFrame.keyOf(l) != 0) {
                         int key = MotionFrame.keyOf(l);
                         if (once.putIfAbsent(key, l) != null) split.add(key);
                     }

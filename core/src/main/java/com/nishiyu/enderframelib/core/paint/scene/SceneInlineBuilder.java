@@ -128,9 +128,9 @@ final class SceneInlineBuilder {
         d.box = lc;
         d.node = SceneNodes.nodeOf(c);
         d.style = new ComputedStyle(lc.style);
-        d.display = Display.of(d.node, d.style).blockified(d.style);
+        d.display = SceneNodes.displayOf(c, d.node, d.style).blockified(d.style);
         d.text = c.kind == BoxKind.TEXT;
-        d.interactive = !d.text && d.node != null && !d.node.isPseudoNode() && lc.values.interactive();
+        d.interactive = !d.text && d.node != null && lc.values.interactive();
         d.lineHeight = InlineFlow.lineHeight(c.style, session.face(c.style));
         if (!d.text) {
             BoxGeometry g = BoxGeometry.physical(c.style, cbw, session); // 描く縁は物理の辺
@@ -251,11 +251,11 @@ final class SceneInlineBuilder {
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
                 || inner == Display.Inner.TABLE_ROW_GROUP || inner == Display.Inner.TABLE_ROW;
         SceneLayerProps.Computed p = SceneLayerProps.compute(
-                d.box, d.node, d.style, d.display, d.w, d.h,
+                d.box, SceneNodes.tagOf(d.box, d.node), d.style, d.display, d.w, d.h,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
                 d.anonymous, d.interactive,
                 parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh);
-        int nid = (d.box != null && d.box.generated()) || d.node == null || d.node.isPseudoNode() ? 0 : d.node.nodeId();
+        int nid = d.node == null ? 0 : d.node.nodeId();
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);
         emitter.countBuilt();
         return new SceneLayer(nid, d.x, d.y, d.w, d.h, p.transform(), p.clip(),

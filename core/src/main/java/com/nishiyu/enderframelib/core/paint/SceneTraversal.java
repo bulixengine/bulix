@@ -206,7 +206,7 @@ public final class SceneTraversal {
         this.composer.out = v;
         WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion, readUnbuilt);
         try {
-            if ("root".equals(top.node.tag)) {
+            if ("root".equals(top.tag)) {
                 SceneLayer source = PaintSupport.canvasBackgroundSource(top.layer);
                 int canvasBg = DEFAULT_CANVAS_COLOR;
                 if (source != null) {
@@ -227,7 +227,7 @@ public final class SceneTraversal {
                 Ctx cc = enterChildren(top, null, null, null);
                 runKids(top, cc, KIDS_ROOT);
             } else if (isVisible(top)) {
-                boolean valueControl = ElementTraits.isValueControl(top.node.tag);
+                boolean valueControl = ElementTraits.isValueControl(top.tag);
                 Ctx cc = valueControl ? null : enterChildren(top, null, null, null);
                 if (top.layer.hasSelf()) drawOwn(top, null, null, null, null);
                 if (!valueControl) {
@@ -303,7 +303,7 @@ public final class SceneTraversal {
     private void emitStacking(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
         boolean hasSelf = box.layer.hasSelf();
         LayerSpec spec = hasSelf ? layerOf(box) : null;
-        boolean valueControl = ElementTraits.isValueControl(box.node.tag);
+        boolean valueControl = ElementTraits.isValueControl(box.tag);
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
         if (hasSelf) drawOwn(box, clip, parentId, pref, spec);
         if (!valueControl) {
@@ -345,7 +345,7 @@ public final class SceneTraversal {
     private static List<BoxItemPainter.MaskText> maskTexts(WalkBox box, List<BoxItemPainter.MaskText> out) {
         for (WalkBox child : box.paintChildren()) {
             if (child.displayNone()) continue;
-            if ("#text".equals(child.node.tag)) {
+            if ("#text".equals(child.tag)) {
                 WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
                 out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
             } else {
@@ -356,7 +356,7 @@ public final class SceneTraversal {
     }
 
     private void emitPlain(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
-        boolean valueControl = ElementTraits.isValueControl(box.node.tag);
+        boolean valueControl = ElementTraits.isValueControl(box.tag);
         Ctx cc = valueControl ? null : enterChildren(box, clip, parentId, pref);
         if (box.layer.hasSelf()) drawOwn(box, clip, parentId, pref, null);
         if (!valueControl) {
@@ -403,12 +403,12 @@ public final class SceneTraversal {
                         : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                         : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
                 if (matches) outEntries.add(new ZEntry(child, cClip, parentId, pref, topLayer));
-                if ((mask & SceneLayer.LAYER_HOIST) != 0 && !ElementTraits.isValueControl(child.node.tag)
+                if ((mask & SceneLayer.LAYER_HOIST) != 0 && !ElementTraits.isValueControl(child.tag)
                         && (child.layer.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
                     Ctx cc = enterChildren(child, cClip, parentId, pref);
                     collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), SceneLayer.LAYER_HOIST, outEntries);
                 }
-            } else if (!ElementTraits.isValueControl(child.node.tag)) {
+            } else if (!ElementTraits.isValueControl(child.tag)) {
                 Ctx cc = (mask & SceneLayer.LAYER_NEG) != 0 ? inlineAware(child, cClip, parentId, pref) : enterChildren(child, cClip, parentId, pref);
                 collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), mask, outEntries);
             }
@@ -421,11 +421,11 @@ public final class SceneTraversal {
             ClipRect cClip = clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.BLOCK) {
-                boolean valueControl = ElementTraits.isValueControl(child.node.tag);
+                boolean valueControl = ElementTraits.isValueControl(child.tag);
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
                 if (!valueControl) kids(child, cc, KIDS_BLOCKS);
-            } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.node.tag)
+            } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.tag)
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
                 emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
@@ -439,7 +439,7 @@ public final class SceneTraversal {
             StackingKind k = child.layer.stackingKind;
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
-            } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.node.tag)) {
+            } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.tag)) {
                 emitFloatsPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
@@ -453,11 +453,11 @@ public final class SceneTraversal {
             if (k == StackingKind.ATOMIC) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if (k == StackingKind.INLINE) {
-                boolean valueControl = ElementTraits.isValueControl(child.node.tag);
+                boolean valueControl = ElementTraits.isValueControl(child.tag);
                 Ctx cc = valueControl ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (child.layer.hasSelf()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
                 if (!valueControl && (child.layer.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(child, cc);
-            } else if (k == StackingKind.BLOCK && !ElementTraits.isValueControl(child.node.tag)) {
+            } else if (k == StackingKind.BLOCK && !ElementTraits.isValueControl(child.tag)) {
                 emitInlinesPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
@@ -472,10 +472,10 @@ public final class SceneTraversal {
                 if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if (k == StackingKind.POSITIONED) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
-                if (!ElementTraits.isValueControl(child.node.tag) && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
+                if (!ElementTraits.isValueControl(child.tag) && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
                     emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
                 }
-            } else if (!ElementTraits.isValueControl(child.node.tag)) {
+            } else if (!ElementTraits.isValueControl(child.tag)) {
                 emitPos0Pass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
@@ -486,7 +486,7 @@ public final class SceneTraversal {
             if ((child.layer.propagatedLayers & SceneLayer.LAYER_AFTER) == 0 || !isVisible(child)) continue;
             ClipRect cClip = clipForChild(child, ctx.clip());
             StackingKind k = child.layer.stackingKind;
-            if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.node.tag)) {
+            if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.tag)) {
                 Ctx cc = enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if ((child.layer.children.propagatedLayers & SceneLayer.LAYER_AFTER) != 0) emitAfterPass(child, cc);
                 if (child.layer.wantsScrollbars()) drawScrollbars(child, cClip);
@@ -496,7 +496,7 @@ public final class SceneTraversal {
 
     private boolean isVisible(WalkBox box) {
         SceneLayer l = box.layer;
-        if (l.displayNone() || ElementTraits.isOption(l.node.tag)) return false;
+        if (l.displayNone() || ElementTraits.isOption(l.tag)) return false;
         return !l.contentVisibilityAuto() || dynamic.scroll.nearViewport(box.x(), box.y(), box.w(), box.h());
     }
 
@@ -539,8 +539,8 @@ public final class SceneTraversal {
         if (box.childCtx != null) return box.childCtx;
         ClipRect childClip = WalkSupport.computeChildClipRect(box, clip, rootW, rootH);
         // 子の親の錨は、自分の錨を出す箱だけ（匿名・大きさ 0 の箱は錨を出さないので、親の錨を素通しする。座標の原点も同じ規則）
-        boolean root = "root".equals(box.node.tag), own = WalkSupport.boxHasOwnNode(box);
-        String childParent = root ? null : own ? box.node.key() : parentId;
+        boolean root = "root".equals(box.tag), own = WalkSupport.boxHasOwnNode(box);
+        String childParent = root ? null : own ? box.key() : parentId;
         AnchorSlot childRef = root ? null : own ? box : pref;
         if (WalkSupport.mayScrollAsOneNode(box, followedScrollers)) {
             box.setUnscrolled(true);
@@ -550,8 +550,8 @@ public final class SceneTraversal {
                 box.setUnscrolled(false);
             } else {
                 String[] stickyIds = new String[stickyBoxes.size()];
-                for (int i = 0; i < stickyIds.length; i++) stickyIds[i] = stickyBoxes.get(i).node.key();
-                Content content = new Content(box, box.node.scrollContentKey(), childClip, stickyIds, sticky,
+                for (int i = 0; i < stickyIds.length; i++) stickyIds[i] = stickyBoxes.get(i).key();
+                Content content = new Content(box, box.scrollContentKey(), childClip, stickyIds, sticky,
                         WalkSupport.paintsContentTogether(box));
                 box.content = content;
                 contents.add(content);
