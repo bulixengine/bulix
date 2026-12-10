@@ -24,7 +24,9 @@ record TableRepeat(LayoutFragment head, float headX, float headSpan, LayoutFragm
 
     /** 表の断片 {@code f} の繰り返す行のまとまり（表でないか、繰り返すものが無ければ null）。{@code fresh} は列の高さ。 */
     static TableRepeat of(LayoutFragment f, float fresh, LayoutSession s) {
-        if (f.box == null || f.flow == null || !Float.isFinite(fresh) || FormattingEngine.of(f.box, s.writingMode()) != TableFlow.INSTANCE) return null;
+        // 表でない箱は種類だけで弾く（歩き手は箱ごとに問う）
+        if (f.box == null || f.flow == null || !f.box.kind.tableContainer() || !Float.isFinite(fresh)) return null;
+        if (FormattingEngine.of(f.box, s.writingMode()) != TableFlow.INSTANCE) return null;
         ChunkedFlow fl = f.flow;
         int hk = -1, hi = -1, fk = -1, fi = -1;
         for (int k = 0; k < fl.chunks.length; k++) {
