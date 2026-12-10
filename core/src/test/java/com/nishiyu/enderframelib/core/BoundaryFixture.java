@@ -1,7 +1,7 @@
 package com.nishiyu.enderframelib.core;
 
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.TransformOrigin;
+import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import java.util.List;
@@ -21,7 +21,7 @@ final class BoundaryFixture {
         boolean b = ElementTraits.isButton(t);                         // dom-tag
         String k = alias.key();                                        // 節の同一性の札（数えない）
         String a = e.getAttribute("title");                            // dom-read（org.w3c.dom の口）
-        float o = TransformOrigin.fractions("top", 1, 1, 1, 1)[0];     // css-helper
+        float o = LengthResolver.parseDim("1em", 0, 1, 1);             // css-helper
         String or = Style.or(null, "x");                               // 値の読みでない口（数えない）
         Function<HtmlNode, HtmlNode> f = HtmlNode::parent;             // 同じメンバー（1 つに数える）
         return List.of(p, b, k, a, o, or, f);

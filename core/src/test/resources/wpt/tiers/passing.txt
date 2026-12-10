@@ -8930,6 +8930,7 @@ css/css-values/calc-size/calc-size-flex-007.html
 css/css-values/calc-size/calc-size-grid-repeat.html
 css/css-values/calc-size/calc-size-no-body-height-quirk-001.html
 css/css-values/calc-text-indent-1.html
+css/css-values/calc-transform-origin-1.html
 css/css-values/calc-vertical-align-1.html
 css/css-values/calc-width-block-1.html
 css/css-values/calc-width-block-intrinsic-1.html

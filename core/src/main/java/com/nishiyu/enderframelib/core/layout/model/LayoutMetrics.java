@@ -23,31 +23,14 @@ public final class LayoutMetrics {
     /** リモート画像のサイズが未取得のときの暫定サイズ（px）。 */
     public static final int PENDING_IMAGE_SIZE = 32;
 
+    private LayoutMetrics() {}
+
     /**
      * font-weight が太字扱いになる値。書体は通常の 1 面だけなので、600 以上は太字を合成する
      * （CSS Fonts 4 §5.2）。何が壊れていたか: 以前は 600（semibold）を通常の太さで描いていた。
      */
-
-    private LayoutMetrics() {}
-
-    /**
-     * 長さではなく内容から決まるサイズのキーワードか。
-     */
-    public static boolean isIntrinsicSizeKeyword(String value) {
-        return com.nishiyu.enderframelib.core.css.ValueKeywords.isIntrinsicSizeKeyword(value);
-    }
-
     public static boolean isBold(ComputedStyle style) {
         return style.typed().inherited.fontWeight >= 600;
-    }
-
-
-    /**
-     * {@code font-weight} の数値（100〜900）。{@code normal} は 400、{@code bold} は 700。
-     * {@code bolder} / {@code lighter} は親の太さが要るが、ここでは親が通常の太さとして 700 / 100 にする。
-     */
-    public static int numericWeight(String weight) {
-        return com.nishiyu.enderframelib.core.css.ValueKeywords.numericFontWeight(weight);
     }
 
     public static int numericWeight(ComputedStyle style) {

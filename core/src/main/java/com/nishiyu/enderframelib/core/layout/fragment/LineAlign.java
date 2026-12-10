@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.TextAlign;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.text.BidiText;
@@ -47,7 +46,7 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
             last = TextAlign.START.physical(rtl);
             justifyLast = mode != Mode.NONE;
         } else {
-            TextAlign k = CssKeywords.parse(TextAlign.class, l.cssName());
+            TextAlign k = l.align();
             last = k == null ? physical : k.physical(rtl);
             justifyLast = false;
         }

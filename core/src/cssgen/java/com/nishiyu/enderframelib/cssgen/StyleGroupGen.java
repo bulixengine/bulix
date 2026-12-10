@@ -64,10 +64,18 @@ final class StyleGroupGen {
                 default -> Kind.TEXT;
             };
         };
-        String et = p.engineEnum != null ? MODEL + p.engineEnum : p.valueType != null ? MODEL + p.valueType : null;
+        String et = p.engineEnum != null ? MODEL + p.engineEnum : p.valueType != null ? valueClass(p.valueType) : null;
         if (p.colorKeyword != null && k != Kind.COLOR) throw new IllegalStateException(p.name + ": 色の語は色の値だけが持つ");
         return new Field(p.name, k == Kind.LINE_HEIGHT ? "lineHeightValue" : camel(p.name), k, et, RegistryGen.constant(p.name),
                 p.paintOnly(), p.inherited, k == Kind.COLOR && "currentcolor".equalsIgnoreCase(p.initial), p.colorKeyword);
+    }
+
+    /**
+     * 値の型の完全な名前。単純名は {@code core.css.model}、{@code css.} で始まる名前は {@code core.css} の型（算出値が長さの式
+     * {@code LengthResolver.CompiledLength} を持つ型。{@code core.css.model} は {@code core.css} を参照できない。M8-8 ④）。
+     */
+    static String valueClass(String valueType) {
+        return valueType.startsWith("css.") ? "com.nishiyu.enderframelib.core." + valueType : MODEL + valueType;
     }
 
     /** 群 → その群の値（宣言の順）。 */

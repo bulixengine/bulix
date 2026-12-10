@@ -145,6 +145,27 @@ public final class CssUnits {
         return null;
     }
 
+    /**
+     * 寸法の字句 {@code text}（{@code 12.5px}・{@code -3e2ms} など。前後の空白は除いてあること）の単位の始まり: 数の後ろの単位の名前の
+     * 先頭の位置。単位を持たない（数だけ・{@code %}）なら長さ。部分の文字列を作らない（M8-8 ④。読み手が {@code endsWith("px")} の写しの
+     * 表を持たないように、数と単位の境はこの 1 か所で決める）。
+     */
+    public static int unitStart(String text) {
+        int i = text.length();
+        while (i > 0) {
+            char c = text.charAt(i - 1);
+            if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) break;
+            i--;
+        }
+        return i; // 指数の e（1e3）は後ろに数字が続くので、末尾の英字の並びに入らない
+    }
+
+    /** 寸法の字句 {@code text}（前後の空白を除いた）の単位。単位が無い・知らない単位は null。 */
+    public static Unit unitOf(String text) {
+        int at = unitStart(text);
+        return at > 0 && at < text.length() ? of(text, at, text.length()) : null;
+    }
+
     /** 単位の名前（大文字小文字を問わない）の単位。知らない単位は null。 */
     public static Unit of(String unit) {
         if (unit == null) return null;

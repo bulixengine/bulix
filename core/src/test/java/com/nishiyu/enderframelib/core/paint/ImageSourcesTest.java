@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
+import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.media.ImageSources;
 import org.junit.jupiter.api.Test;
 
@@ -15,52 +16,70 @@ class ImageSourcesTest {
     @Test
     void densityDescriptorsPickSmallestAtLeastTheDeviceRatioElseLargest() {
         String set = "a.png, b.png 2x, c.png 3x";
-        assertEquals("a.png", ImageSources.selectSrcset(set, null, null, 800, 600, 1).url());
-        assertEquals("b.png", ImageSources.selectSrcset(set, null, null, 800, 600, 1.5).url());
-        assertEquals("b.png", ImageSources.selectSrcset(set, null, null, 800, 600, 2).url());
-        assertEquals("c.png", ImageSources.selectSrcset(set, null, null, 800, 600, 2.01).url());
-        assertEquals("c.png", ImageSources.selectSrcset(set, null, null, 800, 600, 9).url());
-        assertEquals(3, ImageSources.selectSrcset(set, null, null, 800, 600, 9).density());
+        assertEquals("a.png", SourceSizes.forImg(null, set, null, 800, 600, 1).url());
+        assertEquals("b.png", SourceSizes.forImg(null, set, null, 800, 600, 1.5).url());
+        assertEquals("b.png", SourceSizes.forImg(null, set, null, 800, 600, 2).url());
+        assertEquals("c.png", SourceSizes.forImg(null, set, null, 800, 600, 2.01).url());
+        assertEquals("c.png", SourceSizes.forImg(null, set, null, 800, 600, 9).url());
+        assertEquals(3, SourceSizes.forImg(null, set, null, 800, 600, 9).density());
     }
 
     @Test
     void widthDescriptorsDivideBySourceSize() {
         String set = "s.png 320w, m.png 640w, l.png 1280w";
         // sizes 無しは 100vw = 640px
-        assertEquals("m.png", ImageSources.selectSrcset(set, null, null, 640, 480, 1).url());
-        assertEquals("l.png", ImageSources.selectSrcset(set, null, null, 640, 480, 2).url());
-        assertEquals(2, ImageSources.selectSrcset(set, null, null, 640, 480, 2).density());
+        assertEquals("m.png", SourceSizes.forImg(null, set, null, 640, 480, 1).url());
+        assertEquals("l.png", SourceSizes.forImg(null, set, null, 640, 480, 2).url());
+        assertEquals(2, SourceSizes.forImg(null, set, null, 640, 480, 2).density());
         // sizes の最初に合う条件
         String sizes = "(max-width: 400px) 320px, (min-width: 401px) 50vw, 100vw";
-        assertEquals("s.png", ImageSources.selectSrcset(set, sizes, null, 400, 300, 1).url());
-        assertEquals("m.png", ImageSources.selectSrcset(set, sizes, null, 1280, 300, 1).url());
+        assertEquals("s.png", SourceSizes.forImg(null, set, sizes, 400, 300, 1).url());
+        assertEquals("m.png", SourceSizes.forImg(null, set, sizes, 1280, 300, 1).url());
     }
 
     @Test
     void sizesSupportCalcAndMediaCombinations() {
-        assertEquals(500, ImageSources.sourceSize("calc(100vw - 100px)", 600, 400), 1e-9);
-        assertEquals(200, ImageSources.sourceSize("(min-width: 500px) and (max-width: 800px) 200px, 50px", 600, 400), 1e-9);
-        assertEquals(50, ImageSources.sourceSize("(min-width: 500px) and (max-width: 800px) 200px, 50px", 900, 400), 1e-9);
-        assertEquals(600, ImageSources.sourceSize("bogus", 600, 400), 1e-9);
+        assertEquals(500, SourceSizes.evaluate("calc(100vw - 100px)", 600, 400), 1e-9);
+        assertEquals(200, SourceSizes.evaluate("(min-width: 500px) and (max-width: 800px) 200px, 50px", 600, 400), 1e-9);
+        assertEquals(50, SourceSizes.evaluate("(min-width: 500px) and (max-width: 800px) 200px, 50px", 900, 400), 1e-9);
+        assertEquals(600, SourceSizes.evaluate("bogus", 600, 400), 1e-9);
+    }
+
+    /**
+     * M8-8 ④: {@code sizes} の長さは CSS の数式と単位の表、条件は文書の {@code @media} と同じ評価器で読む。以前の写し（空白で切って足し引き
+     * するだけの {@code calc()}・px/vw/vh/em/rem だけの単位・幅と高さだけの条件）では、どれも次の候補か {@code 100vw} になった。
+     */
+    @Test
+    void sizesReadLengthsAndConditionsWithTheCssEvaluators() {
+        assertEquals(250, SourceSizes.evaluate("calc(50vw*0.5 + 100px)", 600, 400), 1e-9, "空白の無い * と、掛けてから足す");
+        assertEquals(300, SourceSizes.evaluate("min(50vw, 400px)", 600, 400), 1e-9, "min()");
+        assertEquals(96, SourceSizes.evaluate("72pt", 600, 400), 1e-9, "絶対の長さの pt");
+        assertEquals(32, SourceSizes.evaluate("2em", 600, 400), 1e-9, "字の単位は font-size の初期値（16px）が基準");
+        assertEquals(120, SourceSizes.evaluate("(orientation: landscape) 120px, 80px", 600, 400), 1e-9, "横長の条件");
+        assertEquals(80, SourceSizes.evaluate("(orientation: portrait) 120px, 80px", 600, 400), 1e-9);
+        assertEquals(40, SourceSizes.evaluate("(min-width: 30em) 40px, 10px", 600, 400), 1e-9, "条件の em（30em = 480px）");
+        assertEquals(10, SourceSizes.evaluate("50%, 10px", 600, 400), 1e-9, "割合は大きさに取らない");
+        assertEquals(10, SourceSizes.evaluate("-5px, 10px", 600, 400), 1e-9, "負の長さは取らない");
+        assertEquals(0, SourceSizes.evaluate("calc(10px - 50vw)", 600, 400), 1e-9, "式の負は 0 に丸める");
     }
 
     @Test
     void invalidSrcsetFallsBackToSrc() {
-        assertEquals("fallback.png", ImageSources.selectSrcset("", null, "fallback.png", 100, 100, 1).url());
-        assertEquals("fallback.png", ImageSources.selectSrcset("x.png 0x, y.png -1x", null, "fallback.png", 100, 100, 1).url());
-        assertNull(ImageSources.selectSrcset("", null, "", 100, 100, 1));
+        assertEquals("fallback.png", SourceSizes.forImg("fallback.png", "", null, 100, 100, 1).url());
+        assertEquals("fallback.png", SourceSizes.forImg("fallback.png", "x.png 0x, y.png -1x", null, 100, 100, 1).url());
+        assertNull(SourceSizes.forImg("", "", null, 100, 100, 1));
     }
 
     @Test
     void urlsWithCommasKeepTheirDescriptor() {
-        ImageChoice s = ImageSources.selectSrcset("data:image/png;base64,AAA= 2x, b.png 1x", null, null, 100, 100, 2);
+        ImageChoice s = SourceSizes.forImg(null, "data:image/png;base64,AAA= 2x, b.png 1x", null, 100, 100, 2);
         assertEquals("data:image/png;base64,AAA=", s.url());
     }
 
     @Test
     void forImgReadsAttributes() {
-        assertEquals("p.png", ImageSources.forImg(Map.of("src", "p.png"), 100, 100, 1).url());
-        assertNull(ImageSources.forImg(Map.of(), 100, 100, 1));
+        assertEquals("p.png", SourceSizes.forImg(Map.of("src", "p.png"), 100, 100, 1).url());
+        assertNull(SourceSizes.forImg(Map.of(), 100, 100, 1));
     }
 
     @Test

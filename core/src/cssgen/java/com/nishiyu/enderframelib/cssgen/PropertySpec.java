@@ -73,7 +73,10 @@ final class PropertySpec {
     Group layoutGroup;
     Api api;
     Storage storage = Storage.AUTO;
-    /** {@link Storage#VALUE} の型（{@code core.css.model} の単純名。{@code static parse(String)}・{@code cssText()} を持つ）。 */
+    /**
+     * {@link Storage#VALUE} の型（{@code core.css.model} の単純名か、{@code core.css} の型なら {@code css.} を前に付けた名前。
+     * {@code static parse(String)}・{@code cssText()} を持つ）。
+     */
     String valueType;
     /** 算出で長さとして解かない（文字列・名前・URL を持つ）。 */
     boolean opaque;

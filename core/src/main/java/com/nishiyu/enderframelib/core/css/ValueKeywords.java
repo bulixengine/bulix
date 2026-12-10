@@ -8,14 +8,6 @@ public final class ValueKeywords {
 
     private ValueKeywords() {}
 
-    /** 長さではなく内容から決まるサイズのキーワード（{@code min-content} / {@code max-content} / {@code fit-content} / {@code auto}）か。 */
-    public static boolean isIntrinsicSizeKeyword(String value) {
-        if (value == null) return false;
-        String v = value.trim().toLowerCase();
-        return v.equals("min-content") || v.equals("max-content")
-                || v.equals("fit-content") || v.startsWith("fit-content(") || v.equals("auto");
-    }
-
     /**
      * {@code font-weight} の数値（1〜1000）。{@code normal} は 400、{@code bold} は 700。
      * {@code bolder} / {@code lighter} は親の太さが要るが、ここでは親が通常の太さとして 700 / 100 にする。

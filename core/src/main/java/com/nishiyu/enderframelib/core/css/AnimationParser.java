@@ -194,14 +194,14 @@ public final class AnimationParser {
     /** {@code 0.3s} / {@code 300ms} をミリ秒に。時間でなければ {@link #NOT_A_TIME}。 */
     private static int timeMs(String text) {
         if (text == null) return NOT_A_TIME;
-        String s = text.trim().toLowerCase(Locale.ROOT);
-        boolean seconds = s.endsWith("s") && !s.endsWith("ms");
-        if (!seconds && !s.endsWith("ms")) return NOT_A_TIME;
-        String number = s.substring(0, s.length() - (seconds ? 1 : 2));
+        String s = text.trim();
+        // 単位は CssUnits の表で引く（M8-8 ④。以前は s・ms の写しの表）
+        com.nishiyu.enderframelib.core.kernel.style.CssUnits.Unit u = com.nishiyu.enderframelib.core.kernel.style.CssUnits.unitOf(s);
+        if (u == null || u.category != com.nishiyu.enderframelib.core.kernel.style.CssUnits.Category.TIME) return NOT_A_TIME;
+        String number = s.substring(0, com.nishiyu.enderframelib.core.kernel.style.CssUnits.unitStart(s));
         if (number.isEmpty()) return NOT_A_TIME;
         try {
-            double v = Double.parseDouble(number);
-            return (int) Math.round(seconds ? v * 1000.0 : v);
+            return (int) Math.round(u.toCanonical(Double.parseDouble(number)) * 1000.0);
         } catch (NumberFormatException e) {
             return NOT_A_TIME;
         }

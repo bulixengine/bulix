@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.css;
 
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -126,7 +125,7 @@ class StyleFactsTest {
         String value = s.get(property);
         if (value == null) return false;
         String v = value.trim().toLowerCase(java.util.Locale.ROOT);
-        return !v.isEmpty() && !v.equals("auto") && !v.contains("%") && !LayoutMetrics.isIntrinsicSizeKeyword(v);
+        return !v.isEmpty() && !v.equals("auto") && !v.contains("%") && !intrinsicKeyword(v);
     }
 
     @Test
@@ -140,7 +139,7 @@ class StyleFactsTest {
             assertEquals(legacyOverflow(s, CssProperty.OVERFLOW_X, 0), f.overflowX, at);
             assertEquals(legacyOverflow(s, CssProperty.OVERFLOW_Y, 1), f.overflowY, at);
             assertEquals(f.overflowX.scrolls() || f.overflowY.scrolls(), f.scrollContainer, at);
-            assertEquals(LayoutMetrics.numericWeight(s.get(CssProperty.FONT_WEIGHT)), f.fontWeight, at);
+            assertEquals(com.nishiyu.enderframelib.core.css.ValueKeywords.numericFontWeight(s.get(CssProperty.FONT_WEIGHT)), f.fontWeight, at);
 
             assertEquals((s.containment() & (ComputedStyle.CONTAIN_SIZE | ComputedStyle.CONTAIN_INLINE_SIZE)) != 0
                     || containable(s) && parseKw(s, CssProperty.CONTAINER_TYPE, CssKeywords.ContainerType.class).containsInlineSize(),
@@ -162,7 +161,7 @@ class StyleFactsTest {
             assertEquals("auto".equals(heightStr), f.heightAuto, at);
             assertEquals(widthStr.contains("%"), f.widthPercent, at);
             assertEquals(heightStr.contains("%"), f.heightPercent, at);
-            String intrinsic = !"auto".equals(widthStr) && LayoutMetrics.isIntrinsicSizeKeyword(widthStr) ? widthStr.toLowerCase() : null;
+            String intrinsic = !"auto".equals(widthStr) && intrinsicKeyword(widthStr) ? widthStr.toLowerCase() : null;
             assertEquals(legacyIntrinsicKind(intrinsic), f.intrinsicWidthKind, at);
             String fitArg = intrinsic != null && intrinsic.startsWith("fit-content(") && intrinsic.endsWith(")")
                     ? intrinsic.substring("fit-content(".length(), intrinsic.length() - 1).trim() : null;
@@ -189,7 +188,7 @@ class StyleFactsTest {
             assertEquals(parseKw(s, CssProperty.TEXT_OVERFLOW, CssKeywords.TextOverflow.class) == CssKeywords.TextOverflow.ELLIPSIS,
                     f.ellipsis, at);
             String kerning = s.get(CssProperty.FONT_KERNING);
-            int weight = LayoutMetrics.numericWeight(s.get(CssProperty.FONT_WEIGHT));
+            int weight = com.nishiyu.enderframelib.core.css.ValueKeywords.numericFontWeight(s.get(CssProperty.FONT_WEIGHT));
             Style st = s.typed();
             assertEquals(new com.nishiyu.enderframelib.core.text.model.FontStyle(s.fontSizePx(), weight >= 600,
                     parseKw(s, CssProperty.FONT_STYLE, CssKeywords.FontStyle.class) != CssKeywords.FontStyle.NORMAL,
@@ -320,5 +319,12 @@ class StyleFactsTest {
             case LEGACY__CENTER -> "center";
             default -> v.cssName();
         };
+    }
+
+    /** 長さではなく内容から決まるサイズのキーワードか（照合の側の素朴な読み。本番は詰めた長さ {@code CssLength#isIntrinsicSize}）。 */
+    private static boolean intrinsicKeyword(String value) {
+        if (value == null) return false;
+        String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+        return v.equals("min-content") || v.equals("max-content") || v.equals("fit-content") || v.startsWith("fit-content(") || v.equals("auto");
     }
 }

@@ -9,7 +9,7 @@ import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
-import com.nishiyu.enderframelib.core.media.ImageSources;
+import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import com.nishiyu.enderframelib.core.scene3d.Scene3DTags;
@@ -119,7 +119,7 @@ final class SceneHitGeometry {
             float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
             double ix = px - (lx + l.bL), iy = py - (ly + l.bT);
             if (ix < 0 || ix > iw || iy < 0 || iy > ih) return null;
-            ImageChoice chosen = ImageSources.forImg(l.values().attrs(), (int) s.dyn.viewportW(), (int) s.dyn.viewportH(), 1.0f);
+            ImageChoice chosen = SourceSizes.forImg(l.values().attrs(), (int) s.dyn.viewportW(), (int) s.dyn.viewportH(), 1.0f);
             String src = Style.or(st.rare.src, chosen != null ? chosen.url() : l.values().attr("src", ""));
             ImageFitMode fit = ImageFitMode.of(st.rare.objectFit);
             int threshold = parseAlphaThreshold(l.values().attr("data-hit-alpha"));

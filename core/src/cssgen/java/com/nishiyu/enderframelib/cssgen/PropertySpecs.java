@@ -254,7 +254,7 @@ final class PropertySpecs {
         section("表・リスト", Api.BOX, Group.TABLE);
         keyword("table-layout", "CssKeywords.TableLayout", "AUTO");
         keyword("border-collapse", "CssKeywords.BorderCollapse", "SEPARATE").inherited().api(Api.BORDER);
-        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).stored(Storage.TEXT).syntax("<length [0,∞]>{1,2}");
+        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).typed("css.BorderSpacing").syntax("<length [0,∞]>{1,2}");
         keyword("caption-side", "CssKeywords.CaptionSide", "TOP").inherited();
         paintKeyword("empty-cells", "PropertyKeywords.EmptyCells", "SHOW").inherited().syntax("show | hide");
         layout("list-style-type", "disc", OTHER).inherited().api(Api.TEXT).apiKeywords("ListStyleType", "none", "disc", "circle",
@@ -303,9 +303,9 @@ final class PropertySpecs {
         keyword("text-align-last", "PropertyKeywords.TextAlignLast", "AUTO").inherited().syntax("auto | start | end | left | right | center | justify | match-parent");
         keyword("text-justify", "PropertyKeywords.TextJustify", "AUTO").inherited().syntax("auto | none | inter-word | inter-character | ruby | distribute");
         // tab の幅（空白の幅の倍数か長さ。CSS Text 3 §4.2）
-        layout("tab-size", "8", OTHER).inherited().apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
-        // 行の長さを揃える折り返し（CSS Text 4 §6.1）。text-wrap はショートハンドだが、balance かどうかだけを読む
-        layout("text-wrap", "wrap", OTHER).inherited().apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable").syntax("[ wrap | nowrap ] || [ auto | balance | stable | pretty | avoid-orphans ]");
+        layout("tab-size", "8", OTHER).inherited().typed("css.TabSize").apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
+        // 行の長さを揃える折り返し（CSS Text 4 §6.1）。text-wrap はショートハンドだが、ロングハンドへ分けずに折り返すかと揃え方の組で持つ
+        layout("text-wrap", "wrap", OTHER).inherited().apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable").typed("TextWrap").syntax("[ wrap | nowrap ] || [ auto | balance | stable | pretty | avoid-orphans ]");
         keyword("text-wrap-style", "PropertyKeywords.TextWrapStyle", "AUTO").inherited().syntax("auto | balance | stable | pretty | avoid-orphans");
         keyword("text-transform", "CssKeywords.TextTransform", "NONE").inherited();
         keyword("white-space", "PropertyKeywords.WhiteSpace", "NORMAL").inherited().syntax("normal | pre | pre-wrap | pre-line | [ collapse | preserve | preserve-breaks | break-spaces ] || [ wrap | nowrap ]");
@@ -334,7 +334,7 @@ final class PropertySpecs {
         paint("text-decoration", "none", OTHER).inherited().syntax("[ none | [ underline || overline || line-through || blink ] | spelling-error | grammar-error ] || [ solid | double | dotted | dashed | wavy ] || <color> || [ auto | from-font | <length-percentage> ]");
         paint("text-shadow", "none", LIST).inherited().animatable().syntax("none | <text-shadow>#");
         // 文字の縁取り（輪郭の上に中心を置いた帯）。描画側が SDF（符号付き距離場）の字形から描く
-        paint("-webkit-text-stroke-width", "0", OTHER).inherited().syntax("<line-width>");
+        paint("-webkit-text-stroke-width", "0", OTHER).inherited().typed("css.LineWidth").syntax("<line-width>");
         paint("-webkit-text-stroke-color", "currentcolor", OTHER).inherited().syntax("<color>");
         paintShorthand("-webkit-text-stroke", "ShorthandExpanders::textStroke",
                 "-webkit-text-stroke-width", "-webkit-text-stroke-color").syntax("<line-width> || <color>");
@@ -400,7 +400,7 @@ final class PropertySpecs {
         paint("box-shadow", "none", LIST).animatable().syntax("none | <shadow>#");
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
         paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").syntax("none | <transform-function>+");
-        paint("transform-origin", "50% 50%", LIST).animatable().syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
+        paint("transform-origin", "50% 50%", LIST).animatable().typed("css.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
         // 個別変形プロパティ・書字方向・段区切り
         layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
         layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");

@@ -202,18 +202,23 @@ final class StyleReader {
         float value = 0f;
         if (!v.isEmpty() && !v.equalsIgnoreCase("normal")) {
             try {
-                if (v.endsWith("px")) {
-                    value = Float.parseFloat(v.substring(0, v.length() - 2).trim());
-                    kind = ComputedStyle.LH_PX;
-                } else if (v.endsWith("%")) {
+                // 単位は CssUnits の表で引く（M8-8 ④。以前は px・em の写しの表）。算出で px に直っていない字の単位は em だけ
+                com.nishiyu.enderframelib.core.kernel.style.CssUnits.Unit u = com.nishiyu.enderframelib.core.kernel.style.CssUnits.unitOf(v);
+                int at = com.nishiyu.enderframelib.core.kernel.style.CssUnits.unitStart(v);
+                if (v.endsWith("%")) {
                     value = Float.parseFloat(v.substring(0, v.length() - 1).trim()) / 100f;
                     kind = ComputedStyle.LH_PERCENT;
-                } else if (v.endsWith("em")) {
-                    value = Float.parseFloat(v.substring(0, v.length() - 2).trim());
+                } else if (u == com.nishiyu.enderframelib.core.kernel.style.CssUnits.Unit.EM) {
+                    value = Float.parseFloat(v.substring(0, at).trim());
                     kind = ComputedStyle.LH_EM;
-                } else {
+                } else if (u != null && u.category == com.nishiyu.enderframelib.core.kernel.style.CssUnits.Category.LENGTH && u.isAbsolute()) {
+                    value = (float) u.toCanonical(Float.parseFloat(v.substring(0, at).trim()));
+                    kind = ComputedStyle.LH_PX;
+                } else if (at == v.length()) {
                     value = Float.parseFloat(v);
                     kind = ComputedStyle.LH_NUMBER;
+                } else {
+                    throw new NumberFormatException(v); // 知らない単位・算出で解く単位は normal
                 }
             } catch (NumberFormatException e) {
                 kind = ComputedStyle.LH_NORMAL;

@@ -352,7 +352,7 @@ public class ShowcaseWebComparisonTest {
     class TypographyTest {
 
         private boolean boldWeight(String weight) {
-            return com.nishiyu.enderframelib.core.paint.model.TextProps.font(LayoutMetrics.numericWeight(weight), false, 0f, null, 100f).bold();
+            return com.nishiyu.enderframelib.core.paint.model.TextProps.font(com.nishiyu.enderframelib.core.css.ValueKeywords.numericFontWeight(weight), false, 0f, null, 100f).bold();
         }
 
         @Test

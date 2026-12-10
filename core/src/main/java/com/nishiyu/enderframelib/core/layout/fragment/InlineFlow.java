@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.box.BoxRole;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.TabSize;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -90,8 +90,7 @@ public final class InlineFlow {
     /** {@code text-wrap: balance} / {@code text-wrap-style: balance}。 */
     static boolean balanced(Style st) {
         if (st.inherited.textWrapStyle == com.nishiyu.enderframelib.core.css.model.PropertyKeywords.TextWrapStyle.BALANCE) return true;
-        String t = st.inherited.textWrap;
-        return t != null && t.toLowerCase(java.util.Locale.ROOT).contains("balance");
+        return st.inherited.textWrap != null && st.inherited.textWrap.balanced();
     }
 
     /** 組み直しても副作用の無い並び（float・流れの外の箱を含まない）か。 */
@@ -168,14 +167,8 @@ public final class InlineFlow {
     /** タブの間隔（{@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。 */
     static float tabWidth(Style st, FontFace face, FontStyle fs, LayoutSession s) {
         float space = face.advance(" ", fs);
-        String ts = st.inherited.tabSize;
-        if (ts == null || ts.isBlank()) return 8 * space;
-        String t = ts.trim();
-        try {
-            return Float.parseFloat(t) * space;
-        } catch (NumberFormatException e) {
-            return LengthResolver.compile(t).resolve(0, s.viewportW(), s.viewportH(), fs.fontSizePx(), st.inherited.rootFontSizePx);
-        }
+        TabSize ts = st.inherited.tabSize;
+        return ts == null ? 8 * space : ts.px(space, s.viewportW(), s.viewportH(), fs.fontSizePx(), st.inherited.rootFontSizePx);
     }
 
     /**
