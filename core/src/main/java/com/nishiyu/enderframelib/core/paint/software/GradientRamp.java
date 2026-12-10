@@ -195,7 +195,7 @@ final class GradientRamp {
         if (j >= SEG) return table[base + SEG];
         int c0 = table[base + j], c1 = table[base + j + 1];
         if (c0 == c1) return c0;
-        return lerp(c0, c1, (int) ((t - j) * 256f));
+        return SoftShapes.mix256(c0, c1, (int) ((t - j) * 256f));
     }
 
     /**
@@ -221,16 +221,6 @@ final class GradientRamp {
         int m = 0;
         for (int s = 0; s < n; s++) if (segmentColor(segs[s], u) != 0) m++;
         return m;
-    }
-
-    /** 事前乗算の 2 色を {@code w / 256} で混ぜる。 */
-    private static int lerp(int c0, int c1, int w) {
-        int iw = 256 - w;
-        int a = (((c0 >>> 24) * iw + (c1 >>> 24) * w) + 128) >> 8;
-        int r = ((((c0 >> 16) & 0xFF) * iw + ((c1 >> 16) & 0xFF) * w) + 128) >> 8;
-        int g = ((((c0 >> 8) & 0xFF) * iw + ((c1 >> 8) & 0xFF) * w) + 128) >> 8;
-        int b = (((c0 & 0xFF) * iw + (c1 & 0xFF) * w) + 128) >> 8;
-        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     /** 区間を順に重ねた位置 {@code u} の色（以前の区間ごとの命令を順に描いたのと同じ式。事前乗算）。 */

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 2 色ずつ 1 つの整数の区画で計算する画素の式（SWAR。M3g-6。計画書 §1.20 決定 CO ④）が、色ごとに計算する式とビットで一致する: src-over
  * （{@link SoftShapes#over}。255 で割る丸めと 255 での頭打ちを含む）・4 色の双一次（{@link Blur#bilinear}）・不透明度の掛け算
- * （{@link LayerComposite#scale} と {@link SoftShapes#scalePremul}）。
+ * （{@link SoftShapes#scale256} と {@link SoftShapes#scalePremul}）・2 色の混ぜ（{@link SoftShapes#mix256} と {@link SoftShapes#joinPremul}）。
  */
 class SwarPixelTest {
 
@@ -41,16 +41,51 @@ class SwarPixelTest {
     }
 
     @Test
-    void scaleMatchesScalePremul() {
+    void scaleMatchesThePerChannelFormula() {
         Random rnd = new Random(3);
         for (int f = 0; f <= 256; f++) {
             float k = f / 256f;
             for (int i = 0; i < 4_000; i++) {
                 int c = i == 0 ? 0xFFFFFFFF : rnd.nextInt();
-                int want = k >= 1f ? c : k <= 0f ? 0 : SoftShapes.scalePremul(c, k);
-                assertEquals(want, LayerComposite.scale(c, f), "f=" + f + " c=" + Integer.toHexString(c));
+                int want = perChannelScale(c, f);
+                assertEquals(want, SoftShapes.scale256(c, f), "f=" + f + " c=" + Integer.toHexString(c));
+                assertEquals(k >= 1f ? c : k <= 0f ? 0 : want, SoftShapes.scalePremul(c, k), "k=" + k + " c=" + Integer.toHexString(c));
             }
         }
+    }
+
+    @Test
+    void mixMatchesThePerChannelFormula() {
+        Random rnd = new Random(4);
+        for (int w = 0; w <= 256; w++) {
+            for (int i = 0; i < 4_000; i++) {
+                int c0 = i == 0 ? 0xFFFFFFFF : rnd.nextInt(), c1 = i == 1 ? 0xFFFFFFFF : rnd.nextInt();
+                assertEquals(perChannelMix(c0, c1, w), SoftShapes.mix256(c0, c1, w),
+                        "w=" + w + " " + Integer.toHexString(c0) + "/" + Integer.toHexString(c1));
+            }
+        }
+        // 継ぎ目の混ぜ（近い辺の色の重みが 128〜256）
+        for (int i = 0; i < 200_000; i++) {
+            int near = rnd.nextInt(), far = rnd.nextInt();
+            float dist = rnd.nextFloat() * 0.6f, scale = 0.5f + rnd.nextFloat() * 3f;
+            float t = 0.5f + dist * scale;
+            int want = t >= 1f || near == far ? near : perChannelMix(far, near, Math.round(t * 256f));
+            assertEquals(want, SoftShapes.joinPremul(near, far, dist, scale));
+        }
+    }
+
+    /** 以前の {@link SoftShapes#scalePremul}（色ごとに {@code f / 256} を掛けて切り捨てる）。 */
+    private static int perChannelScale(int c, int f) {
+        int out = 0;
+        for (int s = 24; s >= 0; s -= 8) out |= ((((c >>> s) & 0xFF) * f) >> 8) << s;
+        return out;
+    }
+
+    /** 以前の {@code GradientRamp.lerp} と {@link SoftShapes#joinPremul}（色ごとに混ぜて丸める）。 */
+    private static int perChannelMix(int c0, int c1, int w) {
+        int out = 0;
+        for (int s = 24; s >= 0; s -= 8) out |= Math.min(255, (((c0 >>> s) & 0xFF) * (256 - w) + ((c1 >>> s) & 0xFF) * w + 128) >> 8) << s;
+        return out;
     }
 
     /** 以前の {@link SoftShapes#over}（色ごとに 255 で割って丸め、255 で頭打ち）。 */
