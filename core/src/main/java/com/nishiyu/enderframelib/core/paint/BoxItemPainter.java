@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.TransformOrigin;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
@@ -244,7 +243,7 @@ final class BoxItemPainter {
         if (tr.length > 5 && tr[5] != 0f) anchorEvents.skew(tr[5]);
         applyTransitionEvents(anchorEvents, transSpec);
         if (st.visual.transformOrigin != null) {
-            float[] origin = TransformOrigin.fractions(st.visual.transformOrigin, box.w, box.h, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            float[] origin = st.visual.transformOrigin.fractions(box.w, box.h, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
             ox = origin[0];
             oy = origin[1];
         }

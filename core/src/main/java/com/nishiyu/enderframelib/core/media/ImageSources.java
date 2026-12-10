@@ -9,7 +9,8 @@ import java.util.Locale;
 /**
  * 画像の候補の選択: {@code <img srcset sizes>}（HTML §4.8.4.3）と {@code image-set()}（CSS Images 4 §2.3）。
  *
- * 候補は {@code (url, density)}。{@code w} 記述子は {@code sizes} で決めた描画幅で割って密度にする。
+ * 候補は {@code (url, density)}。{@code w} 記述子は {@code sizes} で決めた描画幅で割って密度にする。描画幅は呼び手が渡す
+ * （{@code sizes} の条件と長さは CSS の媒体の評価器と数式で読む {@code core.css.SourceSizes}。この層は CSS を参照できない。M8-8 ④）。
  * 選び方は仕様どおり、デバイスピクセル比以上で最小の密度、無ければ最大の密度。
  * 選んだ画像の固有サイズは、画像の画素数を選んだ密度で割った CSS px になる。
  *
@@ -28,23 +29,22 @@ public final class ImageSources {
     private record Raw(String url, double x, double w) {}
 
     /**
-     * {@code srcset} と {@code sizes} から選ぶ。{@code srcset} が空・不正なら {@code fallback}（{@code src}）を密度 1 で返す。
+     * {@code srcset} から選ぶ。{@code srcset} が空・不正なら {@code fallback}（{@code src}）を密度 1 で返す。
      *
-     * @param viewportW ビューポートの幅（CSS px。{@code sizes} の {@code vw} と media 条件の基準）
-     * @param viewportH ビューポートの高さ
+     * @param sourceSize {@code w} 記述子を割る描画幅（CSS px）。{@code w} 記述子があるときだけ 1 回求める
      */
-    public static ImageChoice selectSrcset(String srcset, String sizes, String fallback, double viewportW, double viewportH, double dppx) {
+    public static ImageChoice selectSrcset(String srcset, java.util.function.DoubleSupplier sourceSize, String fallback, double dppx) {
         List<Raw> raws = parseSrcset(srcset);
         if (raws.isEmpty()) return fallback == null || fallback.isBlank() ? null : new ImageChoice(fallback.trim(), 1);
         boolean anyW = false;
         for (Raw r : raws) anyW |= r.w > 0;
-        double sourceSize = anyW ? sourceSize(sizes, viewportW, viewportH) : 0;
+        double size = anyW ? sourceSize.getAsDouble() : 0;
         List<Candidate> cands = new ArrayList<>();
         for (Raw r : raws) {
             double density;
             if (r.w > 0) {
-                if (!(sourceSize > 0)) continue;
-                density = r.w / sourceSize;
+                if (!(size > 0)) continue;
+                density = r.w / size;
             } else {
                 density = r.x > 0 ? r.x : 1;
             }
@@ -91,15 +91,17 @@ public final class ImageSources {
             if (desc.isEmpty()) {
                 x = 1;
             } else {
-                String d = desc.toLowerCase(Locale.ROOT);
+                // 記述子は HTML の字句（数の後ろに 1 文字の x・w。CSS の単位ではない。HTML §4.8.4.2.2）
+                char kind = Character.toLowerCase(desc.charAt(desc.length() - 1));
+                String number = desc.substring(0, desc.length() - 1);
                 try {
-                    if (d.endsWith("x")) x = Double.parseDouble(d.substring(0, d.length() - 1));
-                    else if (d.endsWith("w")) w = Integer.parseInt(d.substring(0, d.length() - 1));
+                    if (kind == 'x') x = Double.parseDouble(number);
+                    else if (kind == 'w') w = Integer.parseInt(number);
                     else continue;
                 } catch (NumberFormatException e) {
                     continue;
                 }
-                if ((d.endsWith("x") && !(x > 0)) || (d.endsWith("w") && w <= 0)) continue;
+                if ((kind == 'x' && !(x > 0)) || (kind == 'w' && w <= 0)) continue;
             }
             out.add(new Raw(url, x, w));
         }
@@ -121,38 +123,6 @@ public final class ImageSources {
         return new ImageChoice(best.url, best.density);
     }
 
-    /** {@code <img>} の属性（{@code srcset} / {@code sizes} / {@code src}）から選ぶ。何も無ければ null。 */
-    public static ImageChoice forImg(java.util.Map<String, String> attrs, double viewportW, double viewportH, double dppx) {
-        return forImg(attrs.get("src"), attrs.get("srcset"), attrs.get("sizes"), viewportW, viewportH, dppx);
-    }
-
-    /** {@code src} / {@code srcset} / {@code sizes} の値（無ければ null）から選ぶ。何も無ければ null。 */
-    public static ImageChoice forImg(String src, String srcset, String sizes, double viewportW, double viewportH, double dppx) {
-        if (srcset == null || srcset.isBlank()) {
-            return src == null || src.isBlank() ? null : new ImageChoice(src.trim(), 1);
-        }
-        return selectSrcset(srcset, sizes, src, viewportW, viewportH, dppx);
-    }
-
-    // ------------------------------------------------------------------ sizes
-
-    /** {@code sizes} 属性の描画幅（CSS px）。条件に合う最初のもの。無ければ 100vw。 */
-    public static double sourceSize(String sizes, double vw, double vh) {
-        if (sizes != null && !sizes.isBlank()) {
-            for (String part : splitTopLevel(sizes, ',')) {
-                String p = part.trim();
-                if (p.isEmpty()) continue;
-                int split = lastTopLevelSpace(p);
-                String cond = split < 0 ? "" : p.substring(0, split).trim();
-                String len = split < 0 ? p : p.substring(split + 1).trim();
-                if (!cond.isEmpty() && !mediaMatches(cond, vw, vh)) continue;
-                double v = sizeLength(len, vw, vh);
-                if (v >= 0) return v;
-            }
-        }
-        return vw;
-    }
-
     private static List<String> splitTopLevel(String s, char sep) {
         List<String> out = new ArrayList<>();
         int depth = 0, start = 0;
@@ -167,86 +137,6 @@ public final class ImageSources {
         }
         out.add(s.substring(start));
         return out;
-    }
-
-    private static int lastTopLevelSpace(String s) {
-        int depth = 0;
-        for (int i = s.length() - 1; i >= 0; i--) {
-            char c = s.charAt(i);
-            if (c == ')') depth++;
-            else if (c == '(') depth--;
-            else if (Character.isWhitespace(c) && depth == 0) return i;
-        }
-        return -1;
-    }
-
-    /** {@code (min-width: 600px) and (max-width: 900px)} など、幅と高さの範囲だけ読む。読めないものは偽。 */
-    static boolean mediaMatches(String cond, double vw, double vh) {
-        String c = cond.trim().toLowerCase(Locale.ROOT);
-        if (c.startsWith("not ")) return !mediaMatches(c.substring(4), vw, vh);
-        for (String term : c.split("\\s+and\\s+")) {
-            String t = term.trim();
-            if (t.equals("all") || t.equals("screen")) continue;
-            if (!t.startsWith("(") || !t.endsWith(")")) return false;
-            String body = t.substring(1, t.length() - 1);
-            int colon = body.indexOf(':');
-            if (colon < 0) return false;
-            String feature = body.substring(0, colon).trim();
-            double v = sizeLength(body.substring(colon + 1).trim(), vw, vh);
-            if (v < 0) return false;
-            switch (feature) {
-                case "min-width" -> { if (!(vw >= v)) return false; }
-                case "max-width" -> { if (!(vw <= v)) return false; }
-                case "width" -> { if (vw != v) return false; }
-                case "min-height" -> { if (!(vh >= v)) return false; }
-                case "max-height" -> { if (!(vh <= v)) return false; }
-                case "height" -> { if (vh != v) return false; }
-                default -> { return false; }
-            }
-        }
-        return true;
-    }
-
-    /** px / vw / vh / em / rem と {@code calc()} の加減。負や読めない値は -1。 */
-    static double sizeLength(String s, double vw, double vh) {
-        String t = s.trim().toLowerCase(Locale.ROOT);
-        if (t.startsWith("calc(") && t.endsWith(")")) {
-            String inner = t.substring(5, t.length() - 1).trim();
-            return calc(inner, vw, vh);
-        }
-        return simpleLength(t, vw, vh);
-    }
-
-    private static double simpleLength(String t, double vw, double vh) {
-        try {
-            if (t.endsWith("vw")) return Double.parseDouble(t.substring(0, t.length() - 2)) * vw / 100;
-            if (t.endsWith("vh")) return Double.parseDouble(t.substring(0, t.length() - 2)) * vh / 100;
-            if (t.endsWith("rem")) return Double.parseDouble(t.substring(0, t.length() - 3)) * 16;
-            if (t.endsWith("em")) return Double.parseDouble(t.substring(0, t.length() - 2)) * 16;
-            if (t.endsWith("px")) return Double.parseDouble(t.substring(0, t.length() - 2));
-            if (t.equals("0")) return 0;
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-        return -1;
-    }
-
-    /** 項を {@code +} / {@code -}（前後に空白が要る）で足し引きするだけの {@code calc()}。 */
-    private static double calc(String expr, double vw, double vh) {
-        String[] tokens = expr.split("\\s+");
-        if (tokens.length % 2 == 0) return -1;
-        double acc = simpleLength(tokens[0], vw, vh);
-        if (acc < 0 && !tokens[0].startsWith("-")) return -1;
-        for (int i = 1; i + 1 < tokens.length; i += 2) {
-            double v = simpleLength(tokens[i + 1], vw, vh);
-            if (v < 0) return -1;
-            switch (tokens[i]) {
-                case "+" -> acc += v;
-                case "-" -> acc -= v;
-                default -> { return -1; }
-            }
-        }
-        return Math.max(0, acc);
     }
 
     // ------------------------------------------------------------------ image-set()
@@ -303,9 +193,8 @@ public final class ImageSources {
 
     private static double resolution(String w, double def) {
         try {
-            int at = w.length();
-            while (at > 0 && Character.isLetter(w.charAt(at - 1))) at--;
-            double dppx = com.nishiyu.enderframelib.core.kernel.style.CssUnits.dppx(1, w.substring(at));
+            int at = CssUnits.unitStart(w);
+            double dppx = CssUnits.dppx(1, w.substring(at));
             if (at > 0 && !Double.isNaN(dppx)) return Double.parseDouble(w.substring(0, at)) * dppx;
         } catch (NumberFormatException e) {
             return -1;

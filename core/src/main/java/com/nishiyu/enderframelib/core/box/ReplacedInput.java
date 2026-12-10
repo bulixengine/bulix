@@ -5,7 +5,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import com.nishiyu.enderframelib.core.media.ImageChoice;
-import com.nishiyu.enderframelib.core.media.ImageSources;
+import com.nishiyu.enderframelib.core.css.SourceSizes;
 import com.nishiyu.enderframelib.core.raster.svg.SvgSize;
 
 import java.util.ArrayList;
@@ -65,7 +65,7 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
             w = (float) Math.max(1, Math.round(Double.isNaN(d[0]) ? 300 : d[0]));
             h = (float) Math.max(1, Math.round(Double.isNaN(d[1]) ? 150 : d[1]));
         } else if (ElementTraits.isImage(tag)) {
-            ImageChoice sel = ImageSources.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
+            ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
             double density = sel != null ? sel.density() : 1;
             if (com.nishiyu.enderframelib.core.raster.svg.SvgImage.isSvgDataUri(src)) {

@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
@@ -46,7 +45,7 @@ class StyleFactsPackedFlagsTest {
             assertEquals(ws.contains("%") && !ws.equals("garbage%"), f.widthPercent && !ws.equals("garbage%"), ctx);
             assertEquals(hs.contains("%") && !hs.equals("garbage%"), f.heightPercent && !hs.equals("garbage%"), ctx);
             byte kind = StyleFacts.IW_NONE;
-            if (!"auto".equals(ws) && LayoutMetrics.isIntrinsicSizeKeyword(ws)) {
+            if (!"auto".equals(ws) && intrinsicKeyword(ws)) {
                 String kw = ws.toLowerCase();
                 kind = kw.equals("min-content") ? StyleFacts.IW_MIN_CONTENT : kw.equals("max-content") ? StyleFacts.IW_MAX_CONTENT
                         : kw.startsWith("fit-content(") ? StyleFacts.IW_FIT_CONTENT_FN : StyleFacts.IW_FIT_CONTENT;
@@ -79,7 +78,7 @@ class StyleFactsPackedFlagsTest {
     private static boolean oldDefinite(String value) {
         if (value == null) return false;
         String v = value.trim().toLowerCase(java.util.Locale.ROOT);
-        return !v.isEmpty() && !v.equals("auto") && !v.contains("%") && !LayoutMetrics.isIntrinsicSizeKeyword(v);
+        return !v.isEmpty() && !v.equals("auto") && !v.contains("%") && !intrinsicKeyword(v);
     }
 
     @Test
@@ -90,5 +89,12 @@ class StyleFactsPackedFlagsTest {
         ComputedStyle s = new ComputedStyle(m, 16f, 16f);
         assertEquals(0f, s.typed().boxPx(s.typed().box.marginLeft, 500, 800, 600));
         assertEquals(0f, s.typed().boxPx(s.typed().box.width, 500, 800, 600));
+    }
+
+    /** 長さではなく内容から決まるサイズのキーワードか（照合の側の素朴な読み。本番は詰めた長さ {@code CssLength#isIntrinsicSize}）。 */
+    private static boolean intrinsicKeyword(String value) {
+        if (value == null) return false;
+        String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+        return v.equals("min-content") || v.equals("max-content") || v.equals("fit-content") || v.startsWith("fit-content(") || v.equals("auto");
     }
 }

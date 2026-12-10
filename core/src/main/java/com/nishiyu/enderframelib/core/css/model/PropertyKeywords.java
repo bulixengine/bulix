@@ -35,7 +35,23 @@ public final class PropertyKeywords {
     public enum Hyphens implements Keyword { NONE, MANUAL, AUTO }
 
     /** {@code text-align-last}。 */
-    public enum TextAlignLast implements Keyword { AUTO, START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT }
+    public enum TextAlignLast implements Keyword {
+        AUTO, START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT;
+
+        /** 同じ揃えの {@code text-align} の語（{@link #AUTO} は null。M8-8 ④: レイアウトが名前で引き直さない）。 */
+        public TextAlign align() {
+            return switch (this) {
+                case AUTO -> null;
+                case START -> TextAlign.START;
+                case END -> TextAlign.END;
+                case LEFT -> TextAlign.LEFT;
+                case RIGHT -> TextAlign.RIGHT;
+                case CENTER -> TextAlign.CENTER;
+                case JUSTIFY -> TextAlign.JUSTIFY;
+                case MATCH_PARENT -> TextAlign.MATCH_PARENT;
+            };
+        }
+    }
 
     /** {@code text-justify}（{@code distribute} は {@code inter-character} の古い書き方。CSS Text 3 §6.4）。 */
     public enum TextJustify implements Keyword { AUTO, NONE, INTER_WORD, INTER_CHARACTER, RUBY }

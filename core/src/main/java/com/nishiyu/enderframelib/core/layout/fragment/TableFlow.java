@@ -2,7 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
-import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.BorderSpacing;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -465,12 +465,10 @@ final class TableFlow implements FormattingEngine {
 
     /** {@code border-spacing} の横と縦（1 つなら両方）。 */
     private static float[] borderSpacing(Style st, LayoutSession s) {
-        String v = st.inherited.borderSpacing;
-        if (v == null || v.isBlank()) return new float[]{0, 0};
-        String[] parts = v.trim().split("\\s+");
+        BorderSpacing v = st.inherited.borderSpacing;
+        if (v == null) return new float[]{0, 0};
         float fs = st.inherited.fontSize, rfs = st.inherited.rootFontSizePx;
-        float h = LengthResolver.parseDim(parts[0], 0, s.viewportW(), s.viewportH(), fs, rfs);
-        float vert = parts.length > 1 ? LengthResolver.parseDim(parts[1], 0, s.viewportW(), s.viewportH(), fs, rfs) : h;
+        float h = v.horizontalPx(s.viewportW(), s.viewportH(), fs, rfs), vert = v.verticalPx(s.viewportW(), s.viewportH(), fs, rfs);
         return new float[]{Math.max(0, LayoutUnit.snap(h)), Math.max(0, LayoutUnit.snap(vert))};
     }
 

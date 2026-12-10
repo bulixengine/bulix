@@ -48,6 +48,22 @@ public final class PackedCssValue {
     public static float floatPayload(long v) { return Float.intBitsToFloat((int) v); }
     public static int colorArgb(long v) { return (int) v; }
 
+    /** 詰めた長さの単位の番号（{@code U_*}）ごとの単位（{@code U_NONE}・{@code U_PERCENT} は null）。名前は {@link CssUnits} の表から引く。 */
+    private static final CssUnits.Unit[] UNITS = {null, CssUnits.Unit.PX, null, CssUnits.Unit.EM, CssUnits.Unit.REM, CssUnits.Unit.VW,
+            CssUnits.Unit.VH, CssUnits.Unit.VMIN, CssUnits.Unit.VMAX};
+
+    /** 単位 {@code u} を詰めて持つ番号（{@code U_PX} ほか）。詰めて持たない単位（式で持つ）は {@code U_NONE}。 */
+    public static int unitCode(CssUnits.Unit u) {
+        for (int i = 1; i < UNITS.length; i++) if (UNITS[i] == u && u != null) return i;
+        return U_NONE;
+    }
+
+    /** 詰めた長さの単位の書き方（{@code px}・{@code %}・{@code em}…）。 */
+    public static String unitText(int code) {
+        if (code == U_PERCENT) return "%";
+        return code > 0 && code < UNITS.length ? UNITS[code].text : CssUnits.Unit.PX.text;
+    }
+
     /** 長さを px に解く（K_LENGTH / K_NUMBER 用）。{@code vw} / {@code vh} はビューポートの幅・高さ（px）。K_CALC は呼び出し側が解く。 */
     public static float resolveLength(long v, float percentBase, float fontSize, float rootFontSize, float vw, float vh) {
         float f = floatPayload(v);

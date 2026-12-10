@@ -470,7 +470,7 @@ class ArchitectureHealthTest {
         assertEquals(List.of("HtmlNode#parent", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
                 java.util.Comparator.reverseOrder()).toList());
         assertEquals(Set.of("HtmlNode#tag", "ElementTraits#isButton"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
-        assertEquals(List.of("TransformOrigin#fractions"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
+        assertEquals(List.of("LengthResolver#parseDim"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
     }
 
     private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.kernel.style.CssUnits;
 import com.nishiyu.enderframelib.core.kernel.style.PackedCssValue;
 import java.util.Locale;
 
@@ -76,17 +77,10 @@ public final class CssLength {
             unit = PackedCssValue.U_PX; // 単位の無い数は 0 だけが長さ（M7-2a）。0 以外は下で読み直して長さにしない
         } else if (unitLen == 1 && raw.charAt(p) == '%') {
             unit = PackedCssValue.U_PERCENT;
-        } else if (unitLen == 2) {
-            char u0 = Character.toLowerCase(raw.charAt(p)), u1 = Character.toLowerCase(raw.charAt(p + 1));
-            if (u0 == 'p' && u1 == 'x') unit = PackedCssValue.U_PX;
-            else if (u0 == 'e' && u1 == 'm') unit = PackedCssValue.U_EM;
-            else if (u0 == 'v' && u1 == 'w') unit = PackedCssValue.U_VW;
-            else if (u0 == 'v' && u1 == 'h') unit = PackedCssValue.U_VH;
-            else return -1L;
-        } else if (unitLen == 3 && raw.regionMatches(true, p, "rem", 0, 3)) {
-            unit = PackedCssValue.U_REM;
         } else {
-            return -1L;
+            // 単位の名前は CssUnits の表で引く（M8-8 ④。以前はここに px・em・vw・vh・rem の写しの表があった）。詰めて持たない単位は式の側へ
+            unit = PackedCssValue.unitCode(CssUnits.of(raw, p, e));
+            if (unit == PackedCssValue.U_NONE) return -1L;
         }
         try {
             float val = Float.parseFloat(raw.substring(s, p));
@@ -213,17 +207,7 @@ public final class CssLength {
             case PackedCssValue.K_LENGTH -> {
                 float f = PackedCssValue.floatPayload(v);
                 String num = (f == (long) f) ? Long.toString((long) f) : Float.toString(f);
-                String unit = switch (PackedCssValue.unit(v)) {
-                    case PackedCssValue.U_PX -> "px";
-                    case PackedCssValue.U_PERCENT -> "%";
-                    case PackedCssValue.U_EM -> "em";
-                    case PackedCssValue.U_REM -> "rem";
-                    case PackedCssValue.U_VW -> "vw";
-                    case PackedCssValue.U_VH -> "vh";
-                    case PackedCssValue.U_VMIN -> "vmin";
-                    case PackedCssValue.U_VMAX -> "vmax";
-                    default -> "px";
-                };
+                String unit = PackedCssValue.unitText(PackedCssValue.unit(v));
                 yield num + unit;
             }
             default -> null;

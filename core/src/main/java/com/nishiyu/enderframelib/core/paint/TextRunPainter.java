@@ -171,7 +171,7 @@ final class TextRunPainter {
         ItemProps props = partsEvents.copy();
         InheritedStyle inh = style.typed().inherited; InheritedPaintStyle paint = style.typed().inheritedPaint;
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
-        float strokeWidth = com.nishiyu.enderframelib.core.css.TextStroke.widthPx(style);
+        float strokeWidth = com.nishiyu.enderframelib.core.css.LineWidth.textStrokePx(style.typed(), owner.rootW, owner.rootH);
         int strokeColor = 0;
         if (strokeWidth > 0f) {
             String colorValue = paint.webkitTextStrokeColor;

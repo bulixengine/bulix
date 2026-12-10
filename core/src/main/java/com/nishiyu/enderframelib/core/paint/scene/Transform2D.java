@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.Style;
-import com.nishiyu.enderframelib.core.css.TransformOrigin;
 import com.nishiyu.enderframelib.core.css.VisualStyle;
 import com.nishiyu.enderframelib.core.paint.model.Transforms;
 
@@ -48,8 +47,12 @@ public record Transform2D(
             rotateDeg = trs[4];
             skewDeg = trs[5];
         }
-        float[] origin = TransformOrigin.fractions(v.transformOrigin, w, h, st.inherited.fontSize, st.inherited.rootFontSizePx);
-        float ox = origin[0], oy = origin[1];
+        float ox = 0.5f, oy = 0.5f;
+        if (v.transformOrigin != null) {
+            float[] origin = v.transformOrigin.fractions(w, h, vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            ox = origin[0];
+            oy = origin[1];
+        }
         if (tx == 0f && ty == 0f && sx == 1f && sy == 1f && rotateDeg == 0f && skewDeg == 0f && ox == 0.5f && oy == 0.5f) {
             return null;
         }
