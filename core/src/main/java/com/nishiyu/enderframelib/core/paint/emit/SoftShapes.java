@@ -62,14 +62,32 @@ public final class SoftShapes {
         return 0.5f * erfc(sd / (sigma * 1.41421356f));
     }
 
-    /** 事前乗算の ARGB に係数 {@code k}（0〜1）を掛ける。 */
+    /** 事前乗算の ARGB に係数 {@code k}（0〜1）を掛ける（{@code k × 256} を丸めた {@link #scale256}）。 */
     public static int scalePremul(int pm, float k) {
         if (k >= 1f) return pm;
         if (k <= 0f) return 0;
-        int f = Math.round(k * 256f);
-        int a = ((pm >>> 24) * f) >> 8, r = (((pm >> 16) & 0xFF) * f) >> 8;
-        int g = (((pm >> 8) & 0xFF) * f) >> 8, b = ((pm & 0xFF) * f) >> 8;
-        return (a << 24) | (r << 16) | (g << 8) | b;
+        return scale256(pm, Math.round(k * 256f));
+    }
+
+    /**
+     * 事前乗算の ARGB の各成分に {@code f / 256}（{@code f} は 0〜256）を掛けて切り捨てる。2 成分ずつ 16 ビットの区画に入れて 1 度に掛ける
+     * SWAR（区画の最大は 255 × 256 = 65,280 で隣へ溢れない）で、成分ごとの {@code (v × f) >> 8} とビットで一致する。
+     */
+    public static int scale256(int c, int f) {
+        int rb = (((c & 0x00FF00FF) * f) >>> 8) & 0x00FF00FF;
+        int ag = (((c >>> 8) & 0x00FF00FF) * f) & 0xFF00FF00;
+        return ag | rb;
+    }
+
+    /**
+     * 事前乗算の 2 色を {@code c0 × (256 − w) + c1 × w} で混ぜて丸める（{@code w} は 0〜256）。2 成分ずつの SWAR（区画の最大は
+     * 255 × 256 + 128 = 65,408 で隣へ溢れず、結果は 255 を越えない）で、成分ごとの {@code (v0 × (256 − w) + v1 × w + 128) >> 8} とビットで一致する。
+     */
+    public static int mix256(int c0, int c1, int w) {
+        int iw = 256 - w;
+        int rb = (((c0 & 0x00FF00FF) * iw + (c1 & 0x00FF00FF) * w + 0x00800080) >>> 8) & 0x00FF00FF;
+        int ag = (((c0 >>> 8) & 0x00FF00FF) * iw + ((c1 >>> 8) & 0x00FF00FF) * w + 0x00800080) & 0xFF00FF00;
+        return ag | rb;
     }
 
     /**
@@ -80,12 +98,7 @@ public final class SoftShapes {
     public static int joinPremul(int near, int far, float dist, float scale) {
         float t = 0.5f + dist * scale;
         if (t >= 1f || near == far) return near;
-        int f = Math.round(t * 256f), g = 256 - f;
-        int a = ((near >>> 24) * f + (far >>> 24) * g + 128) >> 8;
-        int r = (((near >> 16) & 0xFF) * f + ((far >> 16) & 0xFF) * g + 128) >> 8;
-        int gg = (((near >> 8) & 0xFF) * f + ((far >> 8) & 0xFF) * g + 128) >> 8;
-        int b = ((near & 0xFF) * f + (far & 0xFF) * g + 128) >> 8;
-        return (Math.min(a, 255) << 24) | (Math.min(r, 255) << 16) | (Math.min(gg, 255) << 8) | Math.min(b, 255);
+        return mix256(far, near, Math.round(t * 256f));
     }
 
     /**

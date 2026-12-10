@@ -278,16 +278,9 @@ final class LayerComposite {
             if (k <= 0f) return;
             if (k < 1f) c = SoftShapes.scalePremul(c, k);
         } else if (p.alpha256 < 256) {
-            c = scale(c, p.alpha256);
+            c = SoftShapes.scale256(c, p.alpha256);
         }
         s[o] = p.normal ? SoftShapes.over(c, s[o]) : PixelBlend.blend(p.blend, c, s[o]);
-    }
-
-    /** 事前乗算の色の各成分に {@code f / 256} を掛けて切り捨てる（{@link SoftShapes#scalePremul} と同じ値。2 成分ずつの SWAR）。 */
-    static int scale(int c, int f) {
-        int rb = (((c & 0x00FF00FF) * f) >>> 8) & 0x00FF00FF;
-        int ag = (((c >>> 8) & 0x00FF00FF) * f) & 0xFF00FF00;
-        return ag | rb;
     }
 
     private static long fixed(double s) {
