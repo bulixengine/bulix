@@ -2,11 +2,10 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.raster.RasterImageEntry;
 
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.paint.ObjectFit;
 import com.nishiyu.enderframelib.core.paint.model.ImageFitMode;
 import com.nishiyu.enderframelib.core.raster.RasterImageStore;
-import com.nishiyu.enderframelib.core.raster.svg.SvgRenderer;
+import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 /**
  * SVG を描画項目の画像（{@code raster:<key>@<幅>x<高さ>}）にする。表示項目は文字列しか持てないので、
@@ -20,23 +19,15 @@ public final class RasterPainting {
     private RasterPainting() {}
 
     /**
-     * {@code svg} の木を、{@code fit} で決まる中身の大きさ（デバイスピクセル比を掛けた画素数）に描いて置く。
-     * 同じ内容・大きさ・色はキャッシュされる。
+     * SVG の写し {@code svg}（{@link SvgSnapshot}。inline の svg は箱の木が写した値、画像の SVG は {@code SvgImage} の値）を、{@code fit} で
+     * 決まる中身の大きさ（デバイスピクセル比を掛けた画素数）に描いて置く。同じ内容・大きさ・色はキャッシュされる。描画は生きた DOM の木と
+     * 文書のスタイルシートを読まない（M8-8 ②・決定 F）。
      *
      * @param intrW 固有の幅（CSS px）。{@code object-fit} の縦横比の基準
      * @param color {@code currentColor} になる色（非乗算 ARGB）
      */
-    public static String svgSrc(HtmlNode svg, double intrW, double intrH, ImageFitMode fit, float boxW, float boxH, int color,
-                         float devicePixelRatio) {
-        // インライン svg には文書のスタイルシートを当てる
-        com.nishiyu.enderframelib.core.css.StyleSheet sheet =
-                svg.getOwnerDocument() instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd ? (com.nishiyu.enderframelib.core.css.StyleSheet) hd.authorSheet : null;
-        return svgSrc(svg, intrW, intrH, fit, boxW, boxH, color, devicePixelRatio, sheet);
-    }
-
-    /** @param sheet 要素に当てるスタイルシート（画像の SVG は自身の {@code <style>}、インラインは文書のもの。無ければ null） */
-    public static String svgSrc(HtmlNode svg, double intrW, double intrH, ImageFitMode fit, float boxW, float boxH, int color,
-                         float devicePixelRatio, com.nishiyu.enderframelib.core.css.StyleSheet sheet) {
+    public static String svgSrc(SvgSnapshot svg, double intrW, double intrH, ImageFitMode fit, float boxW, float boxH, int color,
+                                float devicePixelRatio) {
         if (!(boxW > 0) || !(boxH > 0)) return "";
         float[] obj = ObjectFit.objectSize(fit, (float) intrW, (float) intrH, boxW, boxH);
         float dpr = Math.max(1f, Math.min(4f, devicePixelRatio));
@@ -45,10 +36,10 @@ public final class RasterPainting {
         double k = Math.min(1.0, MAX_SIDE / Math.max(1.0, Math.max(sw, sh)));
         int pw = (int) Math.max(1, Math.round(sw * k));
         int ph = (int) Math.max(1, Math.round(sh * k));
-        String key = "svg:" + Long.toHexString(SvgRenderer.signature(svg, sheet)) + ":" + pw + "x" + ph + ":" + Integer.toHexString(color);
+        String key = "svg:" + Long.toHexString(svg.signature()) + ":" + pw + "x" + ph + ":" + Integer.toHexString(color);
         // 字は文脈の書体の解決で引くので、描いた書体の解決を持ち主にする（別の書体の面の画素を使い回さない。M8-3）
         com.nishiyu.enderframelib.core.text.model.FontResolver fonts = PaintServices.fontResolver();
-        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> SvgRenderer.render(svg, pw, ph, color, fonts, sheet));
+        RasterImageEntry entry = RasterImageStore.getOrCreate(key, fonts, () -> svg.render(pw, ph, color, fonts));
         if (entry == null) return "";
         return RasterImageStore.src(key) + "@" + Math.max(1, Math.round(obj[0])) + "x" + Math.max(1, Math.round(obj[1]));
     }

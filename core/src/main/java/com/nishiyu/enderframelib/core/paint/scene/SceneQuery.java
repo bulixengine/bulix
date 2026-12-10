@@ -16,16 +16,17 @@ public final class SceneQuery {
     private SceneQuery() { }
 
     /**
-     * {@code target} に対応する最初の非匿名要素を返す（無ければ null）。スクロールの窓の外の組んでいないチャンクにある要素は、そのチャンクだけを
+     * 要素 {@code path[0]} に対応する最初の非匿名要素を返す（無ければ null）。{@code path} は要素とその祖先（文書の根まで。DOM を辿るのは
+     * 問う側のホスト。描画の型は DOM を読まない〔M8-8 ②〕）。スクロールの窓の外の組んでいないチャンクにある要素は、そのチャンクだけを
      * その場で組んで答える（{@link SceneChunk#readLayers}。M3d-1。以下の 2 つも同じ）。
      */
-    public static SceneLocation locate(DisplayScene scene, PropertyTrees properties, HtmlNode target) {
-        if (scene == null || target == null) return null;
+    public static SceneLocation locate(DisplayScene scene, PropertyTrees properties, HtmlNode[] path) {
+        if (scene == null || path == null || path.length == 0 || path[0] == null) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, target, null, 0, new float[3], null);
+        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, path, null, 0, new float[3], null);
     }
 
-    /** DOM の {@code id} 属性（または {@code node.key()}）が {@code id} の最初の非匿名要素を返す。 */
+    /** 節の鍵（{@link HtmlNode#key()}。{@code id} 属性があればその値）が {@code id} の最初の非匿名要素を返す。 */
     public static SceneLocation locateById(DisplayScene scene, PropertyTrees properties, String id) {
         if (scene == null || id == null || id.isEmpty()) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
@@ -39,24 +40,23 @@ public final class SceneQuery {
         return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, null, null, nodeId, new float[3], null);
     }
 
-    /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木だけを読む）。 */
-    private static boolean mayHold(SceneChunk c, HtmlNode targetNode, String targetId, int targetNodeId) {
+    /** 組んでいないチャンク {@code c} の子の部分木に、問いの要素がありうるか（あれば組んで下りる。箱の木と問いの祖先の並びだけを読む）。 */
+    private static boolean mayHold(SceneChunk c, HtmlNode[] path, String targetId, int targetNodeId) {
         for (int i = 0; i < c.latest.length; i++) {
-            if (holds(c.latest[i], targetNode, targetId, targetNodeId)) return true;
+            if (holds(c.latest[i], path, targetId, targetNodeId)) return true;
         }
         return false;
     }
 
-    private static boolean holds(com.nishiyu.enderframelib.core.box.BoxNode b, HtmlNode targetNode, String targetId, int targetNodeId) {
-        if (targetNode != null) { // 子の箱の節が問いの要素か祖先なら、その子の下にある
+    /** ID は {@link HtmlNode#key()}（{@code id} 属性があればその値）で照らす。 */
+    private static boolean holds(com.nishiyu.enderframelib.core.box.BoxNode b, HtmlNode[] path, String targetId, int targetNodeId) {
+        if (path != null) { // 子の箱の節が問いの要素か祖先なら、その子の下にある
             if (b.node == null) return false;
-            for (HtmlNode n = targetNode; n != null; n = n.parent()) if (n == b.node) return true;
+            for (HtmlNode n : path) if (n == b.node) return true;
             return false;
         }
         HtmlNode n = b.generated() ? null : b.node;
-        if (n != null && (n.nodeId() == targetNodeId || (targetId != null && (targetId.equals(n.getId()) || targetId.equals(n.key()))))) {
-            return true;
-        }
+        if (n != null && (n.nodeId() == targetNodeId || (targetId != null && targetId.equals(n.key())))) return true;
         for (int i = 0, k = b.children.size(); i < k; i++) {
             if (holds(b.children.get(i), null, targetId, targetNodeId)) return true;
         }
@@ -65,8 +65,9 @@ public final class SceneQuery {
 
     private static SceneLocation findFirst(SceneLayer layer, float lx, float ly, float parentOriginX, float parentOriginY,
                                      float portX, float portY, float portW, float portH, float stickyDy,
-                                     PropertyTrees properties, HtmlNode targetNode, String targetId, int targetNodeId, float[] tmp3,
+                                     PropertyTrees properties, HtmlNode[] path, String targetId, int targetNodeId, float[] tmp3,
                                      List<SceneLocation> every) {
+        HtmlNode targetNode = path != null ? path[0] : null;
         if (!layer.anonymous()) {
             if (targetNode != null && layer.node == targetNode && !targetNode.isPseudoNode()) {
                 SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
@@ -76,8 +77,7 @@ public final class SceneQuery {
             if (targetNodeId > 0 && layer.nodeId == targetNodeId) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
             }
-            if (targetId != null && layer.node != null && !layer.node.isPseudoNode()
-                    && (targetId.equals(layer.node.getId()) || targetId.equals(layer.node.key()))) {
+            if (targetId != null && layer.node != null && !layer.node.isPseudoNode() && targetId.equals(layer.node.key())) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy);
             }
         }
@@ -90,11 +90,11 @@ public final class SceneQuery {
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
-            if (c.isUnbuilt() && !mayHold(c, targetNode, targetId, targetNodeId)) continue;
+            if (c.isUnbuilt() && !mayHold(c, path, targetId, targetNodeId)) continue;
             for (SceneLayer child : c.readLayers(false)) {
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, tmp3);
                 SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2],
-                        properties, targetNode, targetId, targetNodeId, tmp3, every);
+                        properties, path, targetId, targetNodeId, tmp3, every);
                 if (hit != null) return hit;
             }
         }
@@ -130,15 +130,15 @@ public final class SceneQuery {
     }
 
     /**
-     * {@code target} の層の全部（描く順。段組の列ごとに切り出した断片は同じ要素の層が複数ある。M3c）。{@link #locate} と同じたどり方で、
+     * 要素 {@code path[0]}（{@code path} は {@link #locate} と同じ）の層の全部（描く順。段組の列ごとに切り出した断片は同じ要素の層が複数ある。M3c）。{@link #locate} と同じたどり方で、
      * 組んでいないチャンクは箱の木で要素を持ちうるものだけへ下りるが、最初の層で止まらず最後までたどるので、断片に分かれた要素
      * （{@link SceneLayer#columnSlice}）の問いだけが使う。
      */
-    public static List<SceneLocation> locateAll(DisplayScene scene, PropertyTrees properties, HtmlNode target) {
+    public static List<SceneLocation> locateAll(DisplayScene scene, PropertyTrees properties, HtmlNode[] path) {
         List<SceneLocation> out = new ArrayList<>(2);
-        if (scene == null || target == null || target.isPseudoNode()) return out;
+        if (scene == null || path == null || path.length == 0 || path[0] == null || path[0].isPseudoNode()) return out;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, target, null, 0, new float[3], out);
+        findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, dyn, path, null, 0, new float[3], out);
         return out;
     }
 

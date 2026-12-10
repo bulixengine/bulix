@@ -176,7 +176,7 @@ final class ItemComposer {
     private void setSelf(WalkBox box, LayerSpec spec) {
         self = box;
         selfKey = box != null && box.node != null ? box.node.key() : null;
-        selfMotion = box != null ? MotionFrame.keyOf(box.node) : 0;
+        selfMotion = box != null ? box.motionKey() : 0;
         selfSpec = spec;
     }
 
@@ -355,7 +355,7 @@ final class ItemComposer {
                 AnimationSpec anim = animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0)
                         .withChannels(AnimationSpec.CH_COLOR);
                 if (!anim.isEmpty()) {
-                    if (owner != null) owner.accept(MotionFrame.keyOf(a.node));
+                    if (owner != null) owner.accept(a.motionKey());
                     return anim;
                 }
             }

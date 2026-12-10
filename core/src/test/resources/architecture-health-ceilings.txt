@@ -11,7 +11,7 @@ core/src/main/java/com/nishiyu/enderframelib/core/paint/BoxDecorations.java | 67
 core/src/main/java/com/nishiyu/enderframelib/core/paint/Gradients.java | 701
 core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java | 640
 core/src/main/java/com/nishiyu/enderframelib/core/paint/model/ClipShape.java | 633
-core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 666
+core/src/main/java/com/nishiyu/enderframelib/core/raster/svg/SvgRenderer.java | 643
 core/src/main/java/com/nishiyu/enderframelib/core/scene3d/GltfBinaryLoader.java | 669
 mod/src/main/java/com/nishiyu/enderframelib/client/gui/desktop/LinuxDesktopScreen.java | 737
 mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java | 763

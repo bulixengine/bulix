@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.raster.svg;
 
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.css.ColorParser;
-import com.nishiyu.enderframelib.core.css.SelectorMatcher;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
@@ -57,15 +56,15 @@ public final class SvgRenderer {
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
             "visibility", "clip-rule");
-    private static final Set<String> PRESENTATION = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
+    static final Set<String> PRESENTATION = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
             "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
             "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
             "visibility", "clip-rule", "opacity", "display", "stop-color", "stop-opacity", "clip-path");
 
     private CanvasRenderingContext2D ctx;
     private FontResolver fonts;
-    /** 要素に掛かる規則（カスケード順）。無ければ空。 */
-    private List<StyleSheet.StyleRule> rules = List.of();
+    /** 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of}。節の同一性で引く）。無ければ空。 */
+    private Map<HtmlNode, Map<String, String>> declared = Map.of();
     private final Map<String, HtmlNode> ids = new HashMap<>();
     private int nodeBudget = MAX_NODES;
     private double vpW;
@@ -87,13 +86,22 @@ public final class SvgRenderer {
 
     /** @param sheet 要素に当てるスタイルシート（null なら提示属性と {@code style} 属性だけ） */
     public static Pixmap render(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts, StyleSheet sheet) {
+        return renderDeclared(svg, pxW, pxH, currentColor, fonts, SvgCascade.of(svg, sheet));
+    }
+
+    /**
+     * @param declared 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of} が木の節について求めた表。写した木なら写しの節を鍵にした表。
+     *                 描くときに規則を照らさないので、写した木は生きた文書の祖先を読まない。M8-8 ②）
+     */
+    static Pixmap renderDeclared(HtmlNode svg, int pxW, int pxH, int currentColor, FontResolver fonts,
+                                 Map<HtmlNode, Map<String, String>> declared) {
         int w = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxW));
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
         CanvasRenderingContext2D ctx = new CanvasRenderingContext2D(w, h);
         if (fonts != null) ctx.fonts(fonts);
         SvgRenderer r = new SvgRenderer(ctx);
         r.fonts = fonts;
-        r.rules = usableRules(sheet);
+        r.declared = declared;
         r.collectIds(svg, 0);
         Style root = new Style();
         root.set("color", ColorParser.format(currentColor));
@@ -131,12 +139,17 @@ public final class SvgRenderer {
 
     /** スタイルシートの規則が各要素へ与える宣言も署名に入れる（祖先の class など木の外の変化でも署名が変わる）。 */
     public static long signature(HtmlNode svg, StyleSheet sheet) {
+        return signatureDeclared(svg, SvgCascade.of(svg, sheet));
+    }
+
+    /** {@link SvgCascade#of} で求めた要素ごとの宣言を入れた署名（規則を照らし直さない）。 */
+    static long signatureDeclared(HtmlNode svg, Map<HtmlNode, Map<String, String>> declared) {
         long[] h = {0xcbf29ce484222325L};
-        sign(svg, h, 0, usableRules(sheet));
+        sign(svg, h, 0, declared);
         return h[0];
     }
 
-    private static void sign(HtmlNode n, long[] h, int depth, List<StyleSheet.StyleRule> rules) {
+    private static void sign(HtmlNode n, long[] h, int depth, Map<HtmlNode, Map<String, String>> declared) {
         if (depth > MAX_DEPTH * 4) return;
         if (n.nodeType == NodeType.TEXT) {
             mix(h, n.text() == null ? "" : n.text());
@@ -148,50 +161,16 @@ public final class SvgRenderer {
             mix(h, n.attributeName(i));
             mix(h, n.attributeValue(i));
         }
-        if (!rules.isEmpty()) {
-            for (Map.Entry<String, String> e : cascadedDeclarations(n, rules).entrySet()) {
+        Map<String, String> fromRules = declared.get(n);
+        if (fromRules != null) {
+            for (Map.Entry<String, String> e : fromRules.entrySet()) {
                 mix(h, e.getKey());
                 mix(h, e.getValue());
             }
         }
         h[0] = h[0] * 0x100000001b3L + 0x3b;
-        for (HtmlNode c : n.children()) sign(c, h, depth + 1, rules);
+        for (HtmlNode c : n.children()) sign(c, h, depth + 1, declared);
         h[0] = h[0] * 0x100000001b3L + 0x3d;
-    }
-
-    /** 静的に当てられる規則だけ（状態・疑似要素・コンテナクエリの規則と、メディアが外れた規則を除く）。 */
-    private static List<StyleSheet.StyleRule> usableRules(StyleSheet sheet) {
-        if (sheet == null || sheet.rules().isEmpty()) return List.of();
-        List<StyleSheet.StyleRule> out = new ArrayList<>();
-        for (StyleSheet.StyleRule r : sheet.rules()) {
-            if (!r.mediaActive || r.isStartingStyle() || r.pseudoElement != null || r.isBefore || r.isAfter || r.stateMask != 0
-                    || !r.containerQueries.isEmpty()) continue;
-            if (r.parsedSelector() == null) continue;
-            boolean relevant = false;
-            for (String k : r.properties.keySet()) {
-                if (PRESENTATION.contains(k)) {
-                    relevant = true;
-                    break;
-                }
-            }
-            if (relevant) out.add(r);
-        }
-        return out;
-    }
-
-    /** 要素に当たる規則の提示属性の宣言（カスケード順に上書き。{@code !important} は取り除く）。 */
-    private static Map<String, String> cascadedDeclarations(HtmlNode el, List<StyleSheet.StyleRule> rules) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
-        for (StyleSheet.StyleRule r : rules) {
-            if (!SelectorMatcher.matches(r.parsedSelector(), el)) continue;
-            for (Map.Entry<String, String> d : r.properties.entrySet()) {
-                String k = d.getKey().toLowerCase(Locale.ROOT);
-                if (!PRESENTATION.contains(k)) continue;
-                String v = d.getValue().replace("!important", "").trim();
-                if (!v.isEmpty() && !v.contains("var(")) out.put(k, v);
-            }
-        }
-        return out;
     }
 
     private static void mix(long[] h, String s) {
@@ -646,7 +625,8 @@ public final class SvgRenderer {
             String v = el.getAttribute(k);
             if (v != null) s.own.put(k, v.trim());
         }
-        if (!rules.isEmpty()) s.own.putAll(cascadedDeclarations(el, rules));
+        Map<String, String> fromRules = declared.get(el);
+        if (fromRules != null) s.own.putAll(fromRules);
         String style = el.getAttribute("style");
         if (style != null) {
             for (String decl : style.split(";")) {

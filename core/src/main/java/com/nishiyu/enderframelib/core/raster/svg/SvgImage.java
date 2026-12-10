@@ -54,6 +54,7 @@ public final class SvgImage {
         StringBuilder css = new StringBuilder();
         collectStyles(svg, css, 0);
         if (css.length() > 0) image.sheet = com.nishiyu.enderframelib.core.css.CssParser.parse(css.toString(), 800);
+        image.snapshot = SvgSnapshot.ofImage(svg, image.sheet);
         return image;
     }
 
@@ -71,6 +72,13 @@ public final class SvgImage {
 
     public com.nishiyu.enderframelib.core.css.StyleSheet sheet() {
         return sheet;
+    }
+
+    /** 描く写し（木と規則の宣言と署名。{@link #parse} で 1 回だけ作る）。 */
+    private SvgSnapshot snapshot;
+
+    public SvgSnapshot snapshot() {
+        return snapshot;
     }
 
     /** {@code data:image/svg+xml[;base64],...} の中身。SVG でない・読めないなら null。 */
@@ -152,6 +160,6 @@ public final class SvgImage {
 
     /** {@code pxW × pxH}（一辺は {@link #MAX_RASTER} まで）に描く。 */
     public Pixmap rasterize(int pxW, int pxH, int currentColor, FontResolver fonts) {
-        return SvgRenderer.render(root, Math.min(MAX_RASTER, pxW), Math.min(MAX_RASTER, pxH), currentColor, fonts, sheet);
+        return snapshot.render(Math.min(MAX_RASTER, pxW), Math.min(MAX_RASTER, pxH), currentColor, fonts);
     }
 }

@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.css.StyleSheet;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.dom.node.NodeType;
+import com.nishiyu.enderframelib.core.raster.svg.SvgSnapshot;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -24,14 +25,19 @@ import java.util.Objects;
  * 写すと要素ごとに表を作ることになる）。</p>
  *
  * @param attrs       写した属性（挿入順・変更不可。無ければ空）
- * @param text        textarea の中身（{@code value} 属性が無いときの既定の値。他の要素は null）
+ * <p>子孫の中身で決まる値（textarea の中身・select の表示の文字・inline の svg の写し）も写す（M8-8 ②: 以前は描画が箱の DOM の節から
+ * select の選択肢と svg の部分木を辿り、svg は文書の {@code authorSheet} を読んでいた。計画書 §1.5 ⑤）。子孫の変化は台帳が祖先を
+ * 触れたことにするので、この要素の写しも作り直される。</p>
+ *
+ * @param text        textarea の中身（{@code value} 属性が無いときの既定の値）・select の表示の文字（今の値の選択肢の文字。他の要素は null）
  * @param interactive 状態の擬似クラス（{@code :hover} など）の規則が掛かり得る要素か（項目に印を付け、背景が透明でも当たり判定の項目を出す）
+ * @param svg         inline の {@code svg} 要素の描く写し（部分木と規則の宣言。他の要素は null）
  */
-public record DomValues(Map<String, String> attrs, String text, boolean interactive) {
+public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg) {
     /** 写すものが無い箱（文字の節・疑似要素・匿名の箱・規則も属性も無い要素）。 */
-    public static final DomValues NONE = new DomValues(Map.of(), null, false);
+    public static final DomValues NONE = new DomValues(Map.of(), null, false, null);
     /** 写す属性は無いが、状態の擬似クラスの規則が掛かり得る要素（{@code li:hover} の一覧の行など。要素ごとに作らず共有する）。 */
-    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true);
+    public static final DomValues INTERACTIVE_ONLY = new DomValues(Map.of(), null, true, null);
 
     public DomValues {
         Objects.requireNonNull(attrs, "attrs");
@@ -66,11 +72,14 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
-        String text = ElementTraits.isTextarea(n.tag) ? n.getTextContent() : null;
-        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && sameAttrs(prev.attrs, n)) return prev;
+        String text = ElementTraits.isTextarea(n.tag) ? n.getTextContent() : ElementTraits.isSelect(n.tag) ? selectLabel(n) : null;
+        SvgSnapshot svg = ElementTraits.isSvg(n.tag) ? SvgSnapshot.copyOf(n, authorSheet(n), prev != null ? prev.svg : null) : null;
+        if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && sameAttrs(prev.attrs, n)) {
+            return prev;
+        }
         int count = n.attributeCount(), kept = 0;
         for (int i = 0; i < count; i++) if (!skipped(n.attributeName(i))) kept++;
-        if (kept == 0 && text == null) return interactive ? INTERACTIVE_ONLY : NONE;
+        if (kept == 0 && text == null && svg == null) return interactive ? INTERACTIVE_ONLY : NONE;
         Map<String, String> copy = Map.of();
         if (kept > 0) {
             Map<String, String> m = new LinkedHashMap<>(kept * 2);
@@ -80,7 +89,31 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             }
             copy = Collections.unmodifiableMap(m);
         }
-        return new DomValues(copy, text, interactive);
+        return new DomValues(copy, text, interactive, svg);
+    }
+
+    /**
+     * {@code select} の表示の文字: 今の値（{@code value} 属性）の選択肢の文字（空なら選択肢の値）。値が無いか合う選択肢が無ければ最初の
+     * 選択肢の文字、選択肢が無ければ値（M8-8 ②。以前は描画が {@code DomUtils.resolveSelectDisplayLabel} で毎回辿った）。
+     */
+    static String selectLabel(HtmlNode select) {
+        String val = select.getAttributeOr("value", "");
+        String firstLabel = null;
+        for (HtmlNode child : select.children()) {
+            if (child.nodeType != NodeType.ELEMENT || !ElementTraits.isOption(child.tag)) continue;
+            String text = child.getTextContent().trim();
+            String optVal = child.getAttributeOr("value", text);
+            String optLabel = text.isEmpty() ? optVal : text;
+            if (firstLabel == null) firstLabel = optLabel;
+            if (val.isEmpty() || val.equals(optVal)) return optLabel;
+        }
+        return firstLabel != null ? firstLabel : val;
+    }
+
+    /** 文書の作者のスタイルシート（inline の svg に当てる。文書に属さなければ null）。 */
+    private static StyleSheet authorSheet(HtmlNode n) {
+        return n.getOwnerDocument() instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd
+                && hd.authorSheet instanceof StyleSheet sheet ? sheet : null;
     }
 
     /** 写した表 {@code copy} が要素 {@code live} の属性（写さない属性を除く）と同じか（確保しない）。 */

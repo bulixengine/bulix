@@ -347,7 +347,7 @@ public final class EngineView implements AutoCloseable {
 
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
     public SceneLocation locate(HtmlNode node) {
-        return SceneQuery.locate(v3.scene(), propertyTrees(), node);
+        return SceneQuery.locate(v3.scene(), propertyTrees(), BoxLayoutQuery.pathOf(node));
     }
 
     /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */

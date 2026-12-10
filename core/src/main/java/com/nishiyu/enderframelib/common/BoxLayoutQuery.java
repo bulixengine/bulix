@@ -74,6 +74,19 @@ public final class BoxLayoutQuery implements LayoutQuery {
         this.index = null;
     }
 
+    /**
+     * 要素 {@code node} とその祖先（文書の根まで）の並び。シーンの問い（{@link SceneQuery#locate}）は組んでいないチャンクに要素がありうるかを
+     * この並びと箱の木で決める（DOM を辿るのはホストの側。描画の型は DOM を読まない。M8-8 ②）。
+     */
+    public static HtmlNode[] pathOf(HtmlNode node) {
+        int depth = 0;
+        for (HtmlNode n = node; n != null; n = n.parent()) depth++;
+        HtmlNode[] out = new HtmlNode[depth];
+        int i = 0;
+        for (HtmlNode n = node; n != null; n = n.parent()) out[i++] = n;
+        return out;
+    }
+
     private SceneLocation locatedOf(HtmlNode node) {
         if (scene == null || node == null) return null;
         PropertyTrees dyn = properties(); // 組むときの量の写し（M4-5a）
@@ -81,7 +94,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         SceneLocation at = index.get(node);
         if (at == null && SceneWindows.hasUnbuilt(scene) && !node.isPseudoNode()) {
             // 窓の外の組んでいないチャンクの要素（M3d-1）: そのチャンクだけをその場で組んで引き、同じ索引の寿命の間は覚える
-            at = SceneQuery.locate(scene, dyn, node);
+            at = SceneQuery.locate(scene, dyn, pathOf(node));
             if (at != null) index.put(node, at);
         }
         return at;
@@ -126,7 +139,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (box == null || box.displayNone()) return null;
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
-            for (SceneLocation f : SceneQuery.locateAll(scene, properties(), node)) {
+            for (SceneLocation f : SceneQuery.locateAll(scene, properties(), pathOf(node))) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
                 fx1 = Math.max(fx1, f.x() + f.w());
