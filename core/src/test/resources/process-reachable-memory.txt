@@ -1,0 +1,48 @@
+# static の表から引く実例が持つ記憶（ProcessMemoryRatchetTest。計画書 §1.5 ⑥・M8-8 ①）。プロセスで共有され、ビューを閉じても残る
+# 鍵 | 分類 | 理由。鍵はパッケージ com.nishiyu.enderframelib. からの型の名前#欄。-Dratchet.update=true で今の欄を書き出す（新しい欄は PENDING）
+# 分類: RESOURCE（プロセスに 1 つの資源の一部）・READ_ONLY（作るときに埋めて後は読むだけ。1 回だけの遅延初期化を含む）・
+#       MEMO（計画書 §2.3 の記憶の表に鍵と上限を載せた記憶）・FROZEN（§3.2 の凍結した例外の行。消す段まで。増やさない）
+core.css.DeclarationMemo#entries | MEMO | 雛形のシート（DocumentLoader#SHEET_TEMPLATES）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
+core.css.InvalidationSets#byAttribute | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#byClass | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#byId | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#targets | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.PositionTryRule#declarations | READ_ONLY | 雛形のシートの @position-try の宣言。解析のときに埋める
+core.css.RuleSet#derived | MEMO | 規則から導く索引・無効化の表の 1 回だけの遅延初期化。§2.3 L1 の RuleSet（RuleSet ==）
+core.css.StyleSheet#counterStyles | READ_ONLY | 雛形のシートの @counter-style。解析のときに埋める
+core.css.StyleSheet#keyframes | READ_ONLY | 雛形のシートの @keyframes。解析のときに埋める
+core.css.StyleSheet#positionTryRules | READ_ONLY | 雛形のシートの @position-try。解析のときに埋める
+core.css.StyleSheet#registeredProperties | READ_ONLY | 雛形のシートの @property。解析のときに埋める
+core.css.StyleSheet$LayerTree#ranks | READ_ONLY | 雛形のシートのカスケードの層の順。解析のときに埋める
+core.css.StyleSheet$LayerTree$Node#children | READ_ONLY | 雛形のシートのカスケードの層の木。解析のときに埋める
+core.css.StyleSheet$RuleIndex#byClass | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.StyleSheet$RuleIndex#byId | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.StyleSheet$RuleIndex#byTag | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（M7-5）
+core.css.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
+core.dom.node.AdoptedStyleRules#byOwner | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.HtmlDocument#authorSheet | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.HtmlDocument#nodesById | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.HtmlNode#attrs | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.NodeIds#tables | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.NodeIds$NodeSlots#epoch | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.NodeIds$NodeSlots#values | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.css.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（M7-5 の遅延読み）
+core.css.model.KeyframeBlock#declarations | READ_ONLY | 雛形のシートの @keyframes の区切りの宣言。解析のときに埋める
+core.text.font.ColorGlyphs#colorBitmapCache | RESOURCE | 開いた書体の色の字の画素（字の番号と大きさが鍵。4,096 件で空にする）
+core.text.font.ColorGlyphs#colorCache | RESOURCE | 開いた書体の色の字の層（字の番号が鍵。書体の字の数で上限）
+core.text.font.ColorGlyphs#foregroundBitmapCache | RESOURCE | 開いた書体の前景色の字の画素（1,024 件で空にする）
+core.text.font.ColorGlyphs#strikeBitmapCache | RESOURCE | 開いた書体の埋め込みの画像の字（4,096 件で空にする）
+core.text.font.KerningTable#cache | RESOURCE | 開いた書体の字の対の詰めの固定の大きさの表（AtomicReferenceArray の枠）
+core.text.font.LoadedFace#advanceOther | RESOURCE | 開いた書体の送り幅（基本の面の外の符号位置が鍵。書体の字の数で上限）
+core.text.font.LoadedFace#font | RESOURCE | 開いた書体の本体（使わない時間が続けば手放して開き直す）
+core.text.font.LoadedFace#glyphOther | RESOURCE | 開いた書体の符号位置から字の番号（基本の面の外が鍵。書体の字の数で上限）
+core.text.font.LoadedFace#kerning | RESOURCE | 開いた書体の詰めの表の 1 回だけの遅延初期化
+core.text.font.LoadedFace#lastUseNanos | RESOURCE | 開いた書体を最後に使った時刻（使わない書体を手放す判定）
+core.text.font.LoadedFace#layout | RESOURCE | 開いた書体の GSUB・GPOS の読み口の 1 回だけの遅延初期化（中の lookup の並びの記憶は下の行）
+core.text.font.LoadedFace#outlineCache | RESOURCE | 開いた書体の字の輪郭（字の番号が鍵。8,192 件で空にする）
+core.text.font.OtShaper$FaceLayout#lookups | FROZEN | §3.2 の凍結した例外。面ごとの lookup の並び（上限なし・鍵に作者の font-feature-settings の文字列）。M8-8 ③ で上限と解いた機能の札の鍵へ
+core.text.font.OtShaper$FaceLayout#recent | FROZEN | §3.2 の凍結した例外。直前の 1 件の volatile の層。M8-8 ③ で外す
+core.text.font.SystemFonts#byFamily | RESOURCE | システムの書体の目録（作るときに埋める）
+core.text.font.SystemFonts#cache | RESOURCE | 目録の族の名前から開いた面の組（族の名前が鍵。目録と Web フォントの登録の数で上限）
+core.text.font.SystemFonts#cachedWebVersion | RESOURCE | Web フォントの登録の版（変われば族の組を引き直す）

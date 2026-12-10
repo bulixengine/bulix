@@ -6,7 +6,7 @@ import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 /**
  * 箱の DOM の上の役割（M8-1）。レイアウトが箱の形だけでは分からない要素の意味を、箱を作るときに 1 回だけ DOM から写した不変の値で、
  * レイアウト（{@code core.layout.fragment}）は生きた DOM の木（{@code node.parent()}・{@code node.tag}）を読まずにこれを読む
- * （{@code ArchitectureHealthTest#fragmentLayoutDoesNotReadTheDom}）。
+ * （{@code ArchitectureHealthTest#paintAndLayoutDoNotReadTheDom}）。
  *
  * <p>DOM に節を持たない箱（疑似要素・表の匿名の箱・直交フローの包む箱）と文字の節は {@link #NONE}（持ち主の要素の役割を継がない:
  * {@code html::before} は文書の根ではなく、{@code legend} の {@code ::before} は legend ではない）。</p>

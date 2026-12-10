@@ -30,12 +30,38 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（M8-4 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
  *       {@code ParsedValue.parse}・宣言の値の書き戻し {@code valueText()}）。値は解析で読んだ {@code ParsedValue} のまま通す。残るのは
  *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
+ *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"} ほか）。単位の表は {@code CssUnits} の 1 か所で
+ *       （決定 DB）、写しの表は {@code em}・{@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
+ *   <li>{@link Guard#BASELINE_SHAPE}: 描画とはみ出しの計算の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
+ *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片に記録した位置を読む</li>
+ * </ul>
+ *
+ * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
+ * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
+ * <ul>
+ *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
+ *       節の同一性の札（{@link #DOM_IDENTITY}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。M8-8 ② で 0</li>
+ *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と名前で決まる性質（{@code ElementTraits}）の読み。M9-3 で 0（描画は箱の木が
+ *       写した値を読む）</li>
+ *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
+ *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く</li>
  * </ul>
  */
 final class BoundaryGuards {
     private BoundaryGuards() {}
 
     static final String TABLE = "boundary-ceilings.txt";
+
+    private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
+            + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）\n"
+            + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
+            + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
+            + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin を 0。残りは SVG・canvas・補間の M9）\n"
+            + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0）\n"
+            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）\n"
+            + "#   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）\n"
+            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④・M8-9・M9-3・M9-4 で 0）";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
             + "|minHeight|maxHeight|top|right|bottom|left)";
@@ -53,6 +79,28 @@ final class BoundaryGuards {
     private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
             + "|\\bParsedValue\\.parse\\(|\\.valueText\\(\\)");
 
+    private static final String UNIT = "(?:px|em|rem|vw|vh|vmin|vmax|pt|pc|cm|mm|in|q|deg|rad|grad|turn|s|ms|ch|ex|lh|rlh|cqw|cqh|cqi|cqb|dpi|dppx"
+            + "|dpcm|x|%)";
+    /** 単位の名前の照合（文字列を残した本文で数える）。 */
+    private static final Pattern UNIT_MATCH = Pattern.compile("(?:endsWith|equals|equalsIgnoreCase|regionMatches)\\(\"" + UNIT + "\"\\)"
+            + "|case\\s+\"" + UNIT + "\"(?:\\s*,\\s*\"" + UNIT + "\")*\\s*(?:->|:)");
+    /**
+     * 書体の ascent と descent（{@code .ascent(}・{@code .descent(} の呼び出しと、それを受けた局所の名前。局所の名前は何でもよい）を同じ行で
+     * 使い、半分にする式（{@code (h + ascent - descent) / 2} の形）。
+     */
+    private static final Pattern ASCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.ascent\\("),
+            DESCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.descent\\("),
+            HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
+
+    /** 節の同一性の札（番号・鍵・擬似要素の印）。中身でなく、シーンと節を結ぶ番号として読む（決定 F の外。§2.1 の原則 3 の数値 ID）。 */
+    static final Set<String> DOM_IDENTITY = Set.of("HtmlNode#key", "HtmlNode#nodeId", "HtmlNode#paintHandle", "HtmlNode#scrollContentKey",
+            "HtmlNode#isPseudoNode");
+
+    /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id。 */
+    static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaControls#sync");
+
+    private static final String DOM_PKG = "com/nishiyu/enderframelib/core/dom/";
+
     /** 宣言の前処理・展開・確かめの経路のファイル（{@link Guard#DECLARATION_RETOKENIZE}）。 */
     private static final List<String> DECLARATION_PATH = List.of("core/css/CompiledDeclarations.java", "core/css/Shorthands.java",
             "core/css/ShorthandExpanders.java", "core/css/ShorthandWords.java", "core/css/LayerShorthands.java",
@@ -65,7 +113,12 @@ final class BoundaryGuards {
         OVERFLOW_BYPASS("overflow", List.of("core/layout", "core/box"), Set.of()),
         PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/layout", "core/box"), Set.of()),
         CSS_STRING_PARSE("css-parse", List.of("core/layout", "core/paint"), Set.of()),
-        DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of());
+        DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
+        UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
+        BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java"), Set.of()),
+        DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
+        DOM_TAG("dom-tag", List.of("core/paint", "core/layout"), Set.of()),
+        CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of());
 
         final String key;
         final List<String> roots;
@@ -75,6 +128,40 @@ final class BoundaryGuards {
             this.key = key;
             this.roots = roots;
             this.allowed = allowed;
+        }
+
+        /** コンパイルしたクラスの型の参照で数える番人か（{@link #count(ClassRefs.Refs)}）。 */
+        boolean byClass() {
+            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER;
+        }
+
+        /** 文字列の中身を残した本文で数える番人か。 */
+        boolean keepsStrings() {
+            return this == UNIT_TABLE;
+        }
+
+        /** 1 つのソースのファイルのクラスが参照する、番人の数える別々のメンバー。 */
+        List<String> members(ClassRefs.Refs refs) {
+            List<String> out = new ArrayList<>();
+            for (ClassRefs.Member m : refs.members()) {
+                String b = m.brief();
+                boolean hit = switch (this) {
+                    case DOM_READ -> (m.owner().startsWith(DOM_PKG) || m.owner().startsWith("org/w3c/dom/")) && !DOM_IDENTITY.contains(b)
+                            && !tagRead(m);
+                    case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
+                    case CSS_HELPER -> !m.field() && (m.owner().startsWith("com/nishiyu/enderframelib/core/css/")
+                            || m.owner().startsWith("com/nishiyu/enderframelib/core/media/"))
+                            && m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
+                            && !NOT_VALUE_READS.contains(b);
+                    default -> false;
+                };
+                if (hit && !out.contains(b)) out.add(b);
+            }
+            return out;
+        }
+
+        private static boolean tagRead(ClassRefs.Member m) {
+            return m.brief().equals("HtmlNode#tag") || m.owner().endsWith("/ElementTraits");
         }
 
         /** 1 つのファイルの本文（注釈と文字列の中身を除いた）の中の数。 */
@@ -96,8 +183,26 @@ final class BoundaryGuards {
                 }
                 case CSS_STRING_PARSE -> hits(PARSE, code);
                 case DECLARATION_RETOKENIZE -> hits(RETOKENIZE, code);
+                case UNIT_TABLE -> hits(UNIT_MATCH, code);
+                case BASELINE_SHAPE -> {
+                    Pattern asc = metric(ASCENT_SOURCE, "ascent", code), desc = metric(DESCENT_SOURCE, "descent", code);
+                    int n = 0;
+                    for (String line : code.split("\\R")) {
+                        if (asc.matcher(line).find() && desc.matcher(line).find() && HALF.matcher(line).find()) n++;
+                    }
+                    yield n;
+                }
+                case DOM_READ, DOM_TAG, CSS_HELPER -> throw new IllegalStateException(this + " はクラスの参照で数える");
             };
         }
+    }
+
+    /** 書体の指標の呼び出し {@code .name(} か、それを受けた局所の名前。 */
+    private static Pattern metric(Pattern source, String name, String code) {
+        StringBuilder alt = new StringBuilder("\\." + name + "\\(");
+        Matcher m = source.matcher(code);
+        while (m.find()) alt.append("|\\b").append(Pattern.quote(m.group(1))).append("\\b");
+        return Pattern.compile(alt.toString());
     }
 
     private static int hits(Pattern p, String code) {
@@ -109,6 +214,7 @@ final class BoundaryGuards {
 
     /** {@code main}（{@code …/enderframelib}）の下の、番人の範囲のファイルごとの数（0 は除く。鍵は {@code main} からの相対パス）。 */
     static Map<String, Integer> measure(Guard g, Path main) throws IOException {
+        if (g.byClass()) return measureClasses(g, ClassRefs.mainClasses());
         Map<String, Integer> out = new TreeMap<>();
         for (String r : g.roots) {
             Path root = main.resolve(r);
@@ -116,8 +222,21 @@ final class BoundaryGuards {
             for (Path f : Files.isRegularFile(root) ? List.of(root) : RatchetSupport.javaFiles(root)) {
                 String rel = RatchetSupport.rel(main, f);
                 if (g.allowed.contains(rel)) continue;
-                int n = g.count(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
+                int n = g.count(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), g.keepsStrings()));
                 if (n > 0) out.put(rel, n);
+            }
+        }
+        return out;
+    }
+
+    /** 型の参照で数える番人の、クラスの出力（根の場所か jar）の下のソースのファイルごとの数（鍵は {@code core/paint/X.java} の形）。 */
+    static Map<String, Integer> measureClasses(Guard g, Path classes) throws IOException {
+        Map<String, Integer> out = new TreeMap<>();
+        for (String r : g.roots) {
+            for (var e : ClassRefs.scan(classes, "com/nishiyu/enderframelib/" + r).entrySet()) {
+                if (g.allowed.contains(e.getKey())) continue;
+                int n = g.members(e.getValue()).size();
+                if (n > 0) out.put(e.getKey(), n);
             }
         }
         return out;
@@ -150,9 +269,6 @@ final class BoundaryGuards {
     static void update(Path main) throws IOException {
         List<String> rows = new ArrayList<>();
         for (Guard g : Guard.values()) for (var e : measure(g, main).entrySet()) rows.add(g.key + "/" + e.getKey() + " | " + e.getValue());
-        RatchetSupport.write(RatchetSupport.table(TABLE), "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
-                + "# physical: レイアウトの物理のスタイルの読み（M8-5 で 0）・overflow: box.overflowX/Y の直読み（M8-5 で 0）\n"
-                + "# prior-node: 擬似要素を照らさない前の断片の照合（M8-5 で 0）・css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）\n"
-                + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）", rows);
+        RatchetSupport.write(RatchetSupport.table(TABLE), HEADER, rows);
     }
 }
