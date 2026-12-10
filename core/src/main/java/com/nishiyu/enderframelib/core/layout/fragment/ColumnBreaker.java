@@ -20,7 +20,7 @@ import java.util.Arrays;
 final class ColumnBreaker {
     static final float EPS = BreakRules.EPS;
     /** 原子の印。 */
-    static final int CUT = 1, FORCED = 2, AVOID = 4, GLUED = 8, AVOID_CUT = 16, CARRIED = 32, FITS = 64, HARD_AFTER = 128, WHOLE = 256;
+    static final int CUT = 1, FORCED = 2, AVOID = 4, GLUED = 8, AVOID_CUT = 16, CARRIED = 32, FITS = 64, HARD_AFTER = 128, WHOLE = 256, ROW = 512;
 
     float[] top = new float[32], bot = new float[32];
     int[] flags = new int[32];
@@ -141,18 +141,21 @@ final class ColumnBreaker {
         passedWhole = false;
         for (int i = 1; i < n; i++) if (top[i] < top[i - 1] - EPS) { parallel = true; break; }
         if (parallel) sortByTop();
-        // 同じ上端に並ぶ原子（grid・flex の行の項目）のどれかの前の強制の区切りは、その行の前の区切り（強制は避けるに勝つ。WPT
-        // grid-item-fragmentation-032・-046）
+        // 同じ上端に並ぶ原子（grid・flex の行の項目）のどれかの前の区切りの印は、その行の前の区切りの印（CSS Flexbox 1 §10: 項目の break-before は
+        // 行へ伝わる。強制は避けるに勝つ。WPT grid-item-fragmentation-032・-046・multi-line-row-flex-fragmentation-050）
         for (int p = 1; p < n; p++) {
             int i = ord[p];
-            if (!has(i, FORCED)) continue;
-            int q = p;
-            while (q > 0 && Math.abs(top[ord[q - 1]] - top[i]) <= EPS && bot[ord[q - 1]] > top[ord[q - 1]] + EPS && !has(ord[q - 1], CARRIED)) q--;
+            if (!has(i, FORCED) && !has(i, AVOID)) continue;
+            int q = has(i, FORCED) ? sameTop(p) : rowStart(p);
             if (q == p) continue;
-            set(ord[q], FORCED, true);
-            set(ord[q], AVOID, false);
-            set(ord[q], GLUED, false);
-            for (int r = q + 1; r <= p; r++) set(ord[r], FORCED, false); // 行の前の 1 つの区切り（列の先頭の行なら区切らない）
+            if (has(i, FORCED)) {
+                set(ord[q], FORCED, true);
+                set(ord[q], AVOID, false);
+                set(ord[q], GLUED, false);
+                for (int r = q + 1; r <= p; r++) set(ord[r], FORCED, false); // 行の前の 1 つの区切り（列の先頭の行なら区切らない）
+            } else if (!has(ord[q], FORCED)) {
+                set(ord[q], AVOID, true);
+            }
         }
         boolean carried = false;
         for (int i = 0; i < n; i++) if (has(i, CARRIED)) { carried = true; break; }
@@ -226,14 +229,36 @@ final class ColumnBreaker {
         }
     }
 
-    /** 前の区切れる位置（避けたい区切り・辺の原子との間を飛ばす。戻れなければ避けるのをやめ、それでも無ければ -1）。 */
+    /**
+     * 前の区切れる位置（避けたい区切り・辺の原子との間・同じ行の項目の間を飛ばす。戻れなければ避けるのをやめ、それでも無ければ -1）。行の項目の間で
+     * 区切ると、区切りの線と同じ上端の項目が前の列に残る（行は行ごとに送る。M8-7 ⑨）。
+     */
     private int back(int p, int minBrk) {
         int brk = p;
-        while (brk >= minBrk && (has(ord[brk], AVOID) || has(ord[brk], GLUED))) brk = backOne(brk);
+        while (brk >= minBrk && (has(ord[brk], AVOID) || has(ord[brk], GLUED) || rowStart(brk) != brk)) brk = backOne(brk);
         if (brk >= minBrk) return brk;
         brk = p;
-        while (brk >= minBrk && has(ord[brk], GLUED)) brk = backOne(brk);
+        while (brk >= minBrk && (has(ord[brk], GLUED) || rowStart(brk) != brk)) brk = backOne(brk);
         return brk >= minBrk ? brk : -1;
+    }
+
+    /** 詰める順の位置 {@code p} の原子と同じ上端に並ぶ、前の列から続かない高さのある原子の最初の位置。 */
+    private int sameTop(int p) {
+        float t = top[ord[p]];
+        int q = p;
+        while (q > 0 && Math.abs(top[ord[q - 1]] - t) <= EPS && bot[ord[q - 1]] > top[ord[q - 1]] + EPS && !has(ord[q - 1], CARRIED)) q--;
+        return q;
+    }
+
+    /**
+     * 位置 {@code p} の原子が始める flex・grid の行の最初の位置（{@link #sameTop} のうち、行の項目の最初の原子 {@link #ROW} どうしが並ぶ範囲。
+     * float と横の中身のように同じ上端に並ぶだけの原子は行にしない。WPT class-c-breakpoint-after-float-000）。
+     */
+    private int rowStart(int p) {
+        if (!has(ord[p], ROW)) return p;
+        int q = p;
+        while (q > 0 && has(ord[q - 1], ROW) && sameTop(q) < q) q--;
+        return q;
     }
 
     /** 区切りの位置 {@code brk} を退けて 1 つ前へ（直前が丸ごと数えた原子なら印を残す）。 */

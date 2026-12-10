@@ -195,6 +195,63 @@ class MulticolSliceEdgesTest {
         assertEquals(100 + 2, TestBoxes.find(root, "c2").x(), 0.01f);
     }
 
+    // ==========================================
+    // 縦書きの段組（M8-7 ⑨）: 列はインラインの向き（物理の下）へ並び、切り口はブロックの向きの辺（vertical-rl は右が始め）
+    // ==========================================
+
+    @Test
+    void verticalRlColumnsStackDownwardAndTheCutEdgesAreTheLeftAndRight() {
+        // 縦書き（右から左）の段組: ブロックの寸法（物理の幅）100・インラインの寸法（物理の高さ）200 の 2 列。枠線 2 の箱のブロックの寸法 150
+        // （物理の幅）は列の 100 で切れ、2 列目（物理の下）へ続く。先頭の断片はブロックの始め（物理の右）の辺だけ、続きの断片は終わり（物理の左）の辺だけ持つ
+        TestBoxes.Box root = TestBoxes.layout(CSS + "<div id=m style='writing-mode:vertical-rl;columns:2;column-gap:0;column-fill:auto;"
+                + "width:100px;height:200px'><div id=d style='border:2px solid #000;width:150px'></div></div>", 400, 300);
+        List<TestBoxes.Box> parts = TestBoxes.findAll(root, "d");
+        assertEquals(2, parts.size());
+        TestBoxes.Box first = parts.get(0), second = parts.get(1);
+        assertTrue(first.columnSlice() && second.columnSlice());
+        assertEquals(0, first.x(), 0.01f, "1 列目の断片は段組の容器のブロックの始め（物理の右端）から幅 100 を占める");
+        assertEquals(100, first.w(), 0.01f);
+        assertEquals(0, first.y(), 0.01f);
+        assertEquals(100, second.y(), 0.01f, "2 列目はインラインの向き（物理の下）");
+        assertEquals(54, second.w(), 0.01f, "残りのブロックの寸法 150 + 4 − 100");
+        assertEquals(100 - 54, second.x(), 0.01f, "続きの断片も列のブロックの始め（物理の右端）から");
+        assertEquals(2, first.bR(), 0.01f);
+        assertEquals(0, first.bL(), 0.01f);
+        assertEquals(2, first.bT(), 0.01f);
+        assertEquals(2, first.bB(), 0.01f);
+        assertEquals(0, second.bR(), 0.01f);
+        assertEquals(2, second.bL(), 0.01f);
+    }
+
+    @Test
+    void verticalLrCutEdgesAreMirrored() {
+        TestBoxes.Box root = TestBoxes.layout(CSS + "<div id=m style='writing-mode:vertical-lr;columns:2;column-gap:0;column-fill:auto;"
+                + "width:100px;height:200px'><div id=d style='border:2px solid #000;width:150px'></div></div>", 400, 300);
+        List<TestBoxes.Box> parts = TestBoxes.findAll(root, "d");
+        assertEquals(2, parts.size());
+        TestBoxes.Box first = parts.get(0), second = parts.get(1);
+        assertEquals(0, first.x(), 0.01f);
+        assertEquals(0, second.x(), 0.01f, "vertical-lr のブロックの始めは物理の左");
+        assertEquals(100, second.y(), 0.01f);
+        assertEquals(2, first.bL(), 0.01f);
+        assertEquals(0, first.bR(), 0.01f);
+        assertEquals(0, second.bL(), 0.01f);
+        assertEquals(2, second.bR(), 0.01f);
+    }
+
+    @Test
+    void verticalCutEdgesArePaintedOnlyWhereTheBoxIsNotCut() {
+        // 縦書き（右から左）の段組の箱の枠線（青）: 1 列目の断片の左の辺（切り口）と、2 列目の断片の右の辺（切り口）に枠線は描かない。
+        // 2 列目の断片は列の右端から残りの 58 を占める
+        int[] px = render(CSS + "<div style='writing-mode:vertical-rl;columns:2;column-gap:0;column-fill:auto;width:100px;height:200px'>"
+                + "<div style='border:4px solid #00f;width:150px;background:#f00'></div></div>", 200, 240);
+        assertEquals(BLUE, px[50 * 200 + 98], "1 列目の右の辺（ブロックの始め）は枠線");
+        assertEquals(RED, px[50 * 200 + 1], "1 列目の左の辺は切り口（枠線なし）");
+        assertEquals(BLUE, px[150 * 200 + 43], "2 列目の左の辺（ブロックの終わり。残りのブロックの寸法 158 − 100 = 58 の左端）は枠線");
+        assertEquals(RED, px[150 * 200 + 98], "2 列目の右の辺は切り口（枠線なし）");
+        assertEquals(WHITE, px[150 * 200 + 20], "2 列目は残りのブロックの寸法だけ");
+    }
+
     private static int[] render(String html, int w, int h) {
         StandaloneHost view = new StandaloneHost(html, w, h, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {

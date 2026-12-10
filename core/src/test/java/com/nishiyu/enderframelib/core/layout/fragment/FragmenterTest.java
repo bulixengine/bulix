@@ -175,6 +175,35 @@ class FragmenterTest {
     }
 
     @Test
+    void aFlexLineThatDoesNotFitMovesWholeAndItsItemsAvoidedBreakBeforeAppliesToTheLine() {
+        // 2 本目の flex の行（上端 50）は 1 列目の残り 50 に収まらない。行の項目の間では区切らず行ごと 2 列目へ送り、3 本目の行の項目の
+        // break-before: avoid は行の前の区切りを避ける（CSS Flexbox 1 §10。WPT multi-line-row-flex-fragmentation-050）
+        LayoutFragment root = layout("<div style='width:100px;height:100px;columns:2;column-fill:auto;column-gap:0'><div style='height:50px'></div>"
+                + "<div style='display:flex;flex-wrap:wrap;height:200px'><div style='height:50px;width:25px'></div>"
+                + "<div style='height:50px;width:25px;break-before:column'></div><div id=ma style='height:50px;width:25px'></div>"
+                + "<div id=pi style='height:50px;width:25px'></div><div id=bl style='height:100px;width:25px;break-before:avoid'></div>"
+                + "<div style='height:100px;width:25px'></div></div></div>");
+        assertAt(all(root, "ma").get(0), 100, 0, 50);
+        assertAt(all(root, "pi").get(0), 125, 0, 50);
+        List<Hit> bl = all(root, "bl");
+        assertEquals(2, bl.size(), "3 本目の行は 2 列目の下端で切れる");
+        assertAt(bl.get(0), 100, 50, 50);
+    }
+
+    @Test
+    void aFloatBesideTheStartOfABoxDoesNotMakeARowWithIt() {
+        // float の後ろの break-inside: avoid の箱の前（class C の区切り）で区切る。float と同じ上端に並ぶ箱の中の原子を flex の行の項目と
+        // 取り違えて区切りを前の箱の前まで戻さない（WPT class-c-breakpoint-after-float-000）
+        LayoutFragment root = layout("<div style='columns:2;column-fill:auto;column-gap:0;width:100px;height:100px'><div style='height:50px'></div>"
+                + "<div id=w><div style='float:left;width:100%;height:50px'></div><div id=av style='break-inside:avoid;clear:left'>"
+                + "<div style='float:left;width:100%;height:10px'></div><div style='height:10px'></div><div style='height:90px'></div></div></div></div>");
+        assertAt(all(root, "w").get(0), 0, 50, 50);
+        List<Hit> av = all(root, "av");
+        assertEquals(1, av.size());
+        assertAt(av.get(0), 50, 0, 100);
+    }
+
+    @Test
     void anItemPulledAboveTheColumnByANegativeMarginStartsInTheFirstColumn() {
         // 負の余白で列の上端より上から始まる項目は前の列から続く箱ではない。列の先頭の強制の区切りは区切らない（WPT
         // single-line-row-flex-fragmentation-025）

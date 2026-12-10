@@ -68,9 +68,10 @@ final class ColumnFlow {
     private float[] pendX = new float[0], pendY = new float[0];
     private int[] pendSeg = new int[0];
     private int nPend;
-    /** 試しの列の出力の捨て場。 */
+    /** 試しの列の出力の捨て場（スパナーの前の中身の無い並びを飛ばす）と、使い回す試しの入れ物（{@link #pass}）。 */
     private final PlacedFlow scratch = new PlacedFlow(8);
     private final List<LineFragment> scratchLines = new ArrayList<>();
+    private Pass spare;
 
     private ColumnFlow(Style st, Multicol.Columns c, LayoutFragment root, Fragmentainer fr, float limitH, float insetL, float insetT, LayoutSession s) {
         this.s = s;
@@ -117,6 +118,12 @@ final class ColumnFlow {
         return r == null ? 0 : r.consumed();
     }
 
+    /** 再開の入力 {@code t} から組む列が最初に中身を置く根の子の番号（前の列から続く子か、まだ始まっていない子。{@link BlockBreakToken#from}）。 */
+    private int firstOf(BreakTokens t) {
+        BlockBreakToken r = t == null ? null : t.of(root);
+        return r == null ? 0 : r.from();
+    }
+
     private void run(float contentH, float cw, float pct, int flags, LayoutFragment prior) {
         BreakTokens token = null;
         float start = 0, placed = 0;
@@ -158,7 +165,7 @@ final class ColumnFlow {
             float y = spanner(sp + sn, full, full.marginLeft);
             sp = full.bottomPos;
             sn = full.bottomNeg;
-            marks.addWindow(ny, 0, y);
+            marks.addWindow(ny, 0, y, -1);
             start = ny + span.height;
             token = next;
         }
@@ -196,7 +203,10 @@ final class ColumnFlow {
     // 列の並び
     // ==========================================
 
-    /** 何本かの列を試しに組んだ結果。 */
+    /**
+     * 何本かの列を試しに組んだ結果。列の出力は置く位置（今の {@link #cursor} と列の横の位置）で組んで持ち、{@link #place} がそのまま列の出力に
+     * する（LayoutNG と同じく、釣り合わせの最後の試しの組みが結果。組み直さない）。
+     */
     private static final class Pass {
         int used;
         boolean done;
@@ -205,19 +215,52 @@ final class ColumnFlow {
         boolean fromCut;
         float[] colH = new float[4];
         float[] cuts = new float[4];
+        int[] firsts = new int[4];
+        /** 列ごとの出力の終わり（{@link #kids}・{@link #lines} の数）と、列の後ろの再開の入力。 */
+        int[] kidEnd = new int[4], lineEnd = new int[4];
+        BreakTokens[] after = new BreakTokens[4];
+        final PlacedFlow kids = new PlacedFlow(8);
+        final List<LineFragment> lines = new ArrayList<>();
+        /** 組んだ列の高さ（{@code extent}）と、歩きが列の高さ・流れの外の箱を読んだか（{@link Fragmenter#readExtent}）。 */
+        float extent;
+        boolean readExtent, readOof;
+
+        Pass reset() {
+            used = 0;
+            done = readExtent = readOof = fromCut = false;
+            height = 0;
+            shortage = Float.POSITIVE_INFINITY;
+            kids.n = 0;
+            lines.clear();
+            return this;
+        }
+
+        void grow(int col) {
+            if (col < colH.length) return;
+            int m = col * 2;
+            colH = Arrays.copyOf(colH, m);
+            cuts = Arrays.copyOf(cuts, m);
+            firsts = Arrays.copyOf(firsts, m);
+            kidEnd = Arrays.copyOf(kidEnd, m);
+            lineEnd = Arrays.copyOf(lineEnd, m);
+            after = Arrays.copyOf(after, m);
+        }
     }
 
-    /** {@code token} から、高さ {@code h} の列を {@code maxCols} 本まで試しに組む（出力は捨てる）。 */
+    /**
+     * {@code token} から、高さ {@code h} の列を {@code maxCols} 本まで、今の位置（{@link #cursor}）に試しに組む。出力は試しの入れ物に持つ
+     * （前の試しの入れ物は使い回す。釣り合わせで収まった試し {@link #fit} は使い回さない）。
+     */
     private Pass pass(BreakTokens token, float h, float fresh, int maxCols) {
-        Pass p = new Pass();
+        Pass p = (spare != null && spare != fit ? spare : new Pass()).reset();
+        spare = p;
+        p.extent = h;
         BreakTokens t = token;
         float base = cutOf(token);
         for (int col = 0; col < maxCols && col < MAX_COLUMNS; col++) {
-            if (col == p.colH.length) {
-                p.colH = Arrays.copyOf(p.colH, col * 2);
-                p.cuts = Arrays.copyOf(p.cuts, col * 2);
-            }
+            p.grow(col);
             p.cuts[col] = cutOf(t) - base;
+            p.firsts[col] = firstOf(t);
             fx.scan(root, st, t, h, fresh);
             ColumnBreaker b = fx.breaker;
             p.colH[col] = b.bottom;
@@ -227,9 +270,12 @@ final class ColumnFlow {
                 p.fromCut = b.shortageFromCut;
             }
             p.used = col + 1;
-            scratch.n = 0;
-            scratchLines.clear();
-            BreakTokens next = fx.build(root, st, t, h, h, scratch, scratchLines, 0, 0, -1);
+            BreakTokens next = fx.build(root, st, t, h, h, p.kids, p.lines, c.x(col, rtl), cursor, -1);
+            p.readExtent |= fx.readExtent;
+            p.readOof |= fx.readOof;
+            p.kidEnd[col] = p.kids.n;
+            p.lineEnd[col] = p.lines.size();
+            p.after[col] = next;
             if (next == null || fx.rowEnded()) {
                 p.done = true;
                 return p;
@@ -244,6 +290,7 @@ final class ColumnFlow {
         fitToken = token;
         fitH = h;
         fit = p;
+        if (spare == p) spare = null;
     }
 
     /**
@@ -252,6 +299,7 @@ final class ColumnFlow {
      */
     private Pass kept(BreakTokens token, float h, int maxCols) {
         Pass p = fit != null && fitToken == token && fitH == h && !fx.definite ? fit : pass(token, h, h, maxCols);
+        if (fit != null && spare == null) spare = fit;
         fit = null;
         return p;
     }
@@ -369,7 +417,7 @@ final class ColumnFlow {
                     h = room;
                 }
             }
-            BreakTokens next = place(token, h, fr != null && !last ? fr.next() : h, cols, cursor, extent);
+            BreakTokens next = place(token, h, fr != null && !last ? fr.next() : h, cols, cursor, extent, p);
             float ruleH = rowH;
             if (last && lastGroup && !Float.isNaN(limitH)) ruleH = Math.max(rowH, limitH - cursor);
             if (fr != null) ruleH = Math.min(ruleH, Math.max(rowH, room));
@@ -397,14 +445,26 @@ final class ColumnFlow {
         return fillAuto && !Float.isNaN(cap) ? limit : rowH;
     }
 
-    /** {@code token} から {@code cols} 本の列（高さ {@code h}）を、内容ボックスの上端から {@code top} の位置に組んで置き、続きの再開の入力を返す。 */
-    private BreakTokens place(BreakTokens token, float h, float fresh, int cols, float top, float extent) {
+    /**
+     * {@code token} から {@code cols} 本の列（高さ {@code h}）を、内容ボックスの上端から {@code top} の位置に組んで置き、続きの再開の入力を返す。
+     * {@code p} は同じ入力・高さ・位置で列を組んだ試しで、歩きが列の高さ（試しは {@code h}）も流れの外の箱も読まなければ、その出力の先頭
+     * {@code cols} 列をそのまま置く。
+     */
+    private BreakTokens place(BreakTokens token, float h, float fresh, int cols, float top, float extent, Pass p) {
         int base = oofs != null ? oofs.row(cols, top, extent) : 0;
+        if (cols <= p.used && !(p.readOof && oofs != null) && !(p.readExtent && p.extent != extent)) {
+            float cut0 = cutOf(token);
+            for (int col = 0; col < cols; col++) marks.addWindow(cut0 + p.cuts[col], c.x(col, rtl), top, p.firsts[col]);
+            int nk = cols == 0 ? 0 : p.kidEnd[cols - 1], nl = cols == 0 ? 0 : p.lineEnd[cols - 1];
+            for (int i = 0; i < nk; i++) out.add(p.kids.f[i], p.kids.x[i], p.kids.y[i]);
+            lines.addAll(p.lines.subList(0, nl));
+            return cols == 0 ? token : p.after[cols - 1];
+        }
         fx.oofs = oofs;
         BreakTokens t = token;
         for (int col = 0; col < cols; col++) {
             float cut = cutOf(t), dx = c.x(col, rtl);
-            marks.addWindow(cut, dx, top);
+            marks.addWindow(cut, dx, top, firstOf(t));
             fx.scan(root, st, t, h, fresh);
             t = fx.build(root, st, t, h, extent, out, lines, dx, top, base + col);
             if (t == null || fx.rowEnded()) break;

@@ -11,17 +11,25 @@ final class PendingBreaks {
     static final int ALL = -2;
 
     boolean force, avoid, glue;
+    /** 歩いている箱が子を行に並べる容器か（{@link BreakRules#rowItems}）と、次に足す原子が行の項目の最初の原子か。 */
+    boolean rowItems, item;
     /** 中の区切りを避ける箱の最初の原子の番号（無ければ -1、前の列から続けば {@link #ALL}）。 */
     int avoidFrom = -1;
 
     void reset() {
-        force = avoid = glue = false;
+        force = avoid = glue = rowItems = item = false;
         avoidFrom = -1;
     }
 
     /** 強制・回避・辺の保留を消す（スパナーそのものが区切り）。 */
     void clear() {
         force = avoid = glue = false;
+    }
+
+    /** 行に並べる容器を出る（項目の印を容器の後ろの原子へ残さない）。{@code outer} は外の箱の {@link #rowItems}。 */
+    void leaveRow(boolean outer) {
+        rowItems = outer;
+        item = false;
     }
 
     /** {@code break-before} / {@code break-after} の値を、次に足す原子の直前の区切りへ載せる。 */
@@ -49,7 +57,8 @@ final class PendingBreaks {
         if ((avoid || (avoidFrom != -1 && (avoidFrom == ALL || atomNo > avoidFrom) && !glue)) && !force) f |= ColumnBreaker.AVOID;
         if (glue && !force) f |= ColumnBreaker.GLUED;
         if (cut && avoidFrom != -1) f |= ColumnBreaker.AVOID_CUT;
-        force = avoid = glue = false;
+        if (item) f |= ColumnBreaker.ROW;
+        force = avoid = glue = item = false;
         return f;
     }
 

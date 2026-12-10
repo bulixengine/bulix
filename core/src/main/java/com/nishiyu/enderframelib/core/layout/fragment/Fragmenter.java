@@ -63,6 +63,12 @@ final class Fragmenter {
     private boolean inColumnFlex;
     /** 列に丸ごと収まる行だけの箱を 1 つの原子に数える（{@link #whole}。区切りがその中か前に来れば行ごとに数え直す）。 */
     private boolean coarse;
+    /**
+     * 直前の {@link #build} が列の高さ（{@code extent}。次の列へ続く箱の断片を伸ばす）を読んだか・流れの外の子を置いた箱に当たったか。どちらも
+     * 無ければ、出力は同じ入力と列の高さで組んだ出力と同じ（{@code extent} と流れの外の箱の預け先に依らない。{@link ColumnFlow} が釣り合わせの
+     * 試しの出力をそのまま列の出力にする）。
+     */
+    boolean readExtent, readOof;
 
     Fragmenter(LayoutSession s) {
         this.s = s;
@@ -101,6 +107,7 @@ final class Fragmenter {
         this.rootDx = dx;
         this.rootDy = dy;
         this.column = col;
+        readExtent = readOof = false;
         out = new BreakTokens();
         run(BUILD, root, st, in, limit);
         BreakTokens o = out;
@@ -154,6 +161,7 @@ final class Fragmenter {
         Style st = c.box != null ? c.box.style : parent;
         if (t == null) {
             touched = true;
+            pending.item = pending.rowItems;
             if (blockChild && st.rare != null) pending.control(st.rare.breakBefore);
         }
         boolean avoidHere = c.box != null && pending.avoidFrom == -1 && BreakRules.avoidsInside(st);
@@ -262,9 +270,10 @@ final class Fragmenter {
         }
         PlacedFlow kids = null;
         int firstOpen = Integer.MAX_VALUE, total = 0, walk0 = resumed ? t.from() : 0; // walk0: 子の流れを歩き始める番号（前置きは終わっている）
-        boolean iso = BreakRules.isolates(f), flexItem = inColumnFlex;
+        boolean iso = BreakRules.isolates(f), flexItem = inColumnFlex, rowItem = pending.rowItems;
         if (iso) isolated++;
         inColumnFlex = BreakRules.columnFlex(f, s);
+        pending.rowItems = BreakRules.rowItems(f, s);
         float x0 = boxX;
         if (f.flow != null) {
             ChunkedFlow fl = f.flow;
@@ -366,6 +375,7 @@ final class Fragmenter {
         }
         if (iso) isolated--;
         inColumnFlex = flexItem;
+        pending.leaveRow(rowItem);
         if (mode == MEASURE && candidates != null && f.oof != null && !iso && isolated == 0) {
             for (PlacedFragment p : f.oof) candidates.candidate(p, origin + p.y());
         }
@@ -445,6 +455,7 @@ final class Fragmenter {
             return null;
         }
         if (!any) return null;
+        readOof |= f.oof != null;
         if (!resumed && ends && !changed) {
             PlacedFragment[] own2 = OofSplit.keep(oofs, isolated == 0, f, origin, boxX, column, extent);
             return own2 == f.oof ? f : f.withPlaced(f.space.withBreakToken(WHOLE), f.flow, own2);
@@ -455,6 +466,7 @@ final class Fragmenter {
         if (ends) {
             h = boxBottom - o;
         } else if (!stopHere) { // 並びの後ろの列へ続く: 列の下端まで伸びる（区切った箱は器の残りを埋める。CSS Fragmentation 3 §4.4）
+            readExtent = true;
             float pushed = fixed ? 0 : Math.max(0, extent - breaker.line);
             h = Math.min(Math.max(lastBottom, extent), boxBottom + pushed) - o;
         } else {
@@ -495,6 +507,7 @@ final class Fragmenter {
         }
         boolean carries = breaker.carries(a, limit);
         boolean placed = c.oof != null && c.box != null && BreakRules.fragmentable(c, s); // 中身の無い、流れの外の子を置いた箱
+        readOof |= placed;
         if (!cut || (!resumed && !carries)) {
             PlacedFragment[] own = placed ? OofSplit.keep(oofs, isolated == 0, c, origin, boxX, column, extent) : c.oof;
             return own == c.oof ? c : c.withPlaced(c.space.withBreakToken(WHOLE), c.flow, own);
@@ -530,7 +543,8 @@ final class Fragmenter {
             if (j < last) out.put(c, BlockBreakToken.rows(c.height, t.used() + h, r, j + 1));
             return r.fragment(j);
         }
-        boolean fits = top + BreakRules.reach(c) <= limit + EPS;
+        // 中身の届く下端は箱の高さ以上（箱の高さで収まらなければ、部分木を歩いて中身の下端を求めない）
+        boolean fits = top + c.height <= limit + EPS && top + BreakRules.reach(c) <= limit + EPS;
         NestedRows r = null;
         if (mode != MEASURE && (!fits || (definite && NestedRows.fillsAuto(c, s)))) {
             r = NestedRows.choose(c, top, limit, atomNo == 0 && top <= EPS, fits, nestMemo.computeIfAbsent(c, k -> new ArrayList<>(2)), s);
