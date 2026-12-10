@@ -6945,6 +6945,7 @@ css/css-multicol/multicol-fill-000.xht
 css/css-multicol/multicol-fill-001.xht
 css/css-multicol/multicol-fill-auto-001.xht
 css/css-multicol/multicol-fill-auto-block-children-001.xht
+css/css-multicol/multicol-fill-auto-block-children-002.xht
 css/css-multicol/multicol-fill-auto-block-children-003.html
 css/css-multicol/multicol-fill-balance-002.html
 css/css-multicol/multicol-fill-balance-003.html
@@ -7035,6 +7036,7 @@ css/css-multicol/multicol-rule-solid-000.xht
 css/css-multicol/multicol-rule-stacking-001.xht
 css/css-multicol/multicol-scroll-content.html
 css/css-multicol/multicol-shorthand-001.xht
+css/css-multicol/multicol-span-all-002.xht
 css/css-multicol/multicol-span-all-003.xht
 css/css-multicol/multicol-span-all-004.html
 css/css-multicol/multicol-span-all-005.html
@@ -7048,6 +7050,8 @@ css/css-multicol/multicol-span-all-012.html
 css/css-multicol/multicol-span-all-013.html
 css/css-multicol/multicol-span-all-014.html
 css/css-multicol/multicol-span-all-017.html
+css/css-multicol/multicol-span-all-020.html
+css/css-multicol/multicol-span-all-block-sibling-003.xht
 css/css-multicol/multicol-span-all-button-001.html
 css/css-multicol/multicol-span-all-button-002.html
 css/css-multicol/multicol-span-all-button-003.html
@@ -7065,7 +7069,12 @@ css/css-multicol/multicol-span-all-fieldset-002.html
 css/css-multicol/multicol-span-all-fieldset-003.html
 css/css-multicol/multicol-span-all-list-item-001.html
 css/css-multicol/multicol-span-all-list-item-002.html
+css/css-multicol/multicol-span-all-margin-001.xht
+css/css-multicol/multicol-span-all-margin-002.xht
 css/css-multicol/multicol-span-all-margin-003.html
+css/css-multicol/multicol-span-all-margin-bottom-001.xht
+css/css-multicol/multicol-span-all-margin-nested-001.xht
+css/css-multicol/multicol-span-all-margin-nested-firstchild-001.xht
 css/css-multicol/multicol-span-all-rule-001.html
 css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-001.html
 css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-002.html
@@ -7093,6 +7102,7 @@ css/css-multicol/nested-past-fragmentation-line.html
 css/css-multicol/nested-with-padding-and-spanner.html
 css/css-multicol/nested-with-too-tall-line.html
 css/css-multicol/no-balancing-after-column-span.html
+css/css-multicol/non-adjacent-spanners-000.html
 css/css-multicol/non-adjacent-spanners-001.html
 css/css-multicol/oof-nested-in-single-column.html
 css/css-multicol/orthogonal-writing-mode-shrink-to-fit.html

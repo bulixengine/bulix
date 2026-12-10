@@ -111,7 +111,8 @@ public final class LayoutCache {
     private LayoutFragment compute(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         stats.layoutComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[0]++;
-        return FormattingEngine.of(box, space.writingMode).layout(box, space, prior, s);
+        LayoutFragment f = FormattingEngine.of(box, space.writingMode).layout(box, space, prior, s);
+        return space.inColumns() ? Multicol.lift(box, f) : f;
     }
 
     /** 内在サイズ（1 層メモ）。{@code ctx} は箱に効く欄だけに粗くして鍵にする（{@link MinMaxContext#forBox}）。 */

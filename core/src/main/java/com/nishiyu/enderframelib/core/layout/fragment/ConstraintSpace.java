@@ -29,6 +29,13 @@ public final class ConstraintSpace {
      * 載せて鍵を分けていたが、セルは高さを決められて整形されたわけではなく、1 つの欄に 2 つの意味を持たせていた（決定 DA）。
      */
     static final int ADJUSTED = 8;
+    /**
+     * 段組の容器と同じ整形コンテキストの中の箱の印（M8-7 ④）: この制約で組む箱が {@code column-span: all} ならスパナー（{@link Multicol#spanner}）。
+     * 段組の容器が中身の子へ付け、独立した整形コンテキストを作らず {@code fixed} の包含ブロックでもないブロックの流れが子へ渡す（CSS Multicol 1
+     * §6.1。Blink の {@code IsInColumnBfc} と同じ入力）。スパナーは独立した整形コンテキストの根で、列の幅で組むときは上下の余白を流れへ出さない
+     * （余白は段組の容器が列の並びの外に置く。{@link Multicol#lift}）。
+     */
+    static final int IN_COLUMNS = 16;
 
     /** 包含ブロックの幅（余白・パディング・幅の % の基準。auto の幅はここから余白を引いた値）。 */
     public final float availableWidth;
@@ -183,6 +190,9 @@ public final class ConstraintSpace {
     public boolean contentBlockSize() { return (flags & CONTENT_BLOCK_SIZE) != 0; }
 
     public boolean containerRtl() { return (flags & CONTAINER_RTL) != 0; }
+
+    /** 段組の容器と同じ整形コンテキストの中か（{@link #IN_COLUMNS}）。 */
+    boolean inColumns() { return (flags & IN_COLUMNS) != 0; }
 
     /** ブロックの寸法の 2 つの入力（{@link #percentHeightBase}・{@link #availableBlockSize}）が {@code pct}・{@code avail} か（NaN どうしは同じ）。 */
     boolean blockBasesAre(float pct, float avail) {

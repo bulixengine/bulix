@@ -124,6 +124,12 @@ public final class LayoutFragment {
         }
     }
 
+    /** 上下の余白を持たない（流れの余白と相殺しない）同じ断片（段組の中のスパナーを列の幅で組んだ断片。{@link Multicol#lift}）。 */
+    LayoutFragment withoutBlockMargins() {
+        return new LayoutFragment(box, space, width, height, marginLeft, 0, 0, 0, 0, insetLeft, insetTop, false, flow, lines, pending, oof,
+                firstBaseline, lastBaseline, baselineKinds, floatsOut, columns);
+    }
+
     /**
      * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
      * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
