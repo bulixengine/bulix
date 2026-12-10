@@ -105,6 +105,90 @@ class GradientRampTest {
         }
     }
 
+    /** 見本の全画素を塗った色。 */
+    private static int[] paintAll(GradientRamp ramp) {
+        int[] out = new int[(int) (TILE.w() * TILE.h())];
+        int i = 0;
+        for (float y = TILE.y() + 0.5f; y < TILE.y() + TILE.h(); y += 1f) {
+            for (float x = TILE.x() + 0.5f; x < TILE.x() + TILE.w(); x += 1f) out[i++] = ramp.paint(ramp.position(x, y), 0, 1f, 1f);
+        }
+        return out;
+    }
+
+    /** 1 つの表を別の勾配で作り直しても、作ったばかりの表と同じ画素（区間の数が減ってまた増える順も通す）。 */
+    @Test
+    void rebuildingTheRampPaintsLikeAFreshRamp() {
+        GradientRamp reused = new GradientRamp();
+        for (int round = 0; round < 2; round++) {
+            for (String css : SAMPLES) {
+                List<ShaderGradient> segs = Gradients.shaderGradients(Gradients.parse(css), TILE, 800, 600, 16, 16);
+                reused.build(segs.toArray(new ShaderGradient[0]), segs.size(), 0f, 0f);
+                assertTrue(java.util.Arrays.equals(paintAll(ramp(segs)), paintAll(reused)), css + " を作り直した表の画素");
+            }
+        }
+    }
+
+    /** 不透明の 2 色の区間の表を固定小数で足した色が、{@code t} ごとに {@code float} の式で解いた色とビットで一致する（透明・ヒントは式のまま）。 */
+    @Test
+    void tableFillMatchesTheColorFormula() {
+        Random rnd = new Random(11);
+        int[] got = new int[GradientRamp.SEG + 1];
+        for (int i = 0; i < 20_000; i++) {
+            int c0 = rnd.nextInt(), c1 = rnd.nextInt();
+            if (i % 4 != 3) { c0 |= 0xFF000000; c1 |= 0xFF000000; }
+            float hint = i % 7 == 6 ? 0.5f + rnd.nextFloat() : 1f;
+            ShaderGradient s = ShaderGradient.of(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, 0f, 1f, hint, 0f, 0f, c0, c1, 0);
+            GradientRamp.fillTable(s, got, 0);
+            for (int j = 0; j <= GradientRamp.SEG; j++) {
+                int want = GradientRamp.colorAtT(s, j == GradientRamp.SEG ? 1f : j / (float) GradientRamp.SEG);
+                assertEquals(want, got[j], Integer.toHexString(c0) + "→" + Integer.toHexString(c1) + " j=" + j);
+            }
+        }
+    }
+
+    /**
+     * 状態が変わる升を二分探索で求めて埋めた索引が、升ごとに解いた索引とビットで一致する: 見本の区間の連なりと、乱数の区間（幅 0〈逆数が無限〉・
+     * 閉じた端・ヒント・重なり）を、連なり全体・一部・遠い範囲の升に分けて比べる。
+     */
+    @Test
+    void indexBySearchMatchesCellByCell() {
+        Random rnd = new Random(12);
+        int[] onlyA = new int[GradientRamp.CELLS], onlyB = new int[GradientRamp.CELLS], events = new int[4 * 16 + 2];
+        boolean[] exactA = new boolean[GradientRamp.CELLS], exactB = new boolean[GradientRamp.CELLS];
+        java.util.List<ShaderGradient[]> cases = new java.util.ArrayList<>();
+        for (String css : SAMPLES) cases.add(Gradients.shaderGradients(Gradients.parse(css), TILE, 800, 600, 16, 16).toArray(new ShaderGradient[0]));
+        for (int i = 0; i < 3_000; i++) {
+            int n = 1 + rnd.nextInt(6);
+            ShaderGradient[] segs = new ShaderGradient[n];
+            float p = rnd.nextFloat() * 4f - 2f;
+            for (int k = 0; k < n; k++) {
+                float span = rnd.nextInt(5) == 0 ? 0f : rnd.nextFloat() * 2f;
+                float start = rnd.nextInt(4) == 0 ? p - rnd.nextFloat() * 0.01f : p; // 時々重ねる
+                segs[k] = ShaderGradient.of(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, start, 1f / span, rnd.nextInt(6) == 0 ? 0.7f : 1f,
+                        0f, 0f, rnd.nextInt(), rnd.nextInt(), rnd.nextInt(4));
+                p = start + span;
+            }
+            cases.add(segs);
+        }
+        for (ShaderGradient[] segs : cases) {
+            float uLo = Float.MAX_VALUE, uHi = -Float.MAX_VALUE;
+            for (ShaderGradient s : segs) {
+                uLo = Math.min(uLo, s.gradB()[1]);
+                uHi = Math.max(uHi, s.gradB()[1] + 1f / s.gradB()[2]);
+            }
+            if (!Float.isFinite(uHi)) uHi = uLo + 1f;
+            float pad = Math.max(1e-6f, 0.004f * (uHi - uLo));
+            float[][] ranges = {{uLo - pad, uHi + pad}, {uLo + (uHi - uLo) * 0.3f, uLo + (uHi - uLo) * 0.31f}, {uLo - 5f, uLo - 4f}};
+            for (float[] r : ranges) {
+                float lo = r[0], step = (r[1] - r[0]) / GradientRamp.CELLS;
+                GradientRamp.index(segs, segs.length, lo, step, onlyA, exactA, events);
+                for (int c = 0; c < GradientRamp.CELLS; c++) GradientRamp.indexCell(segs, segs.length, lo, step, c, onlyB, exactB);
+                assertTrue(java.util.Arrays.equals(onlyA, onlyB) && java.util.Arrays.equals(exactA, exactB),
+                        segs.length + " 区間・範囲 " + lo + "〜" + r[1] + " の索引");
+            }
+        }
+    }
+
     /**
      * 同じ色の並びを違う停止点の書き方で書いた勾配は同じ画素（WPT の {@code css-images/gradient-move-stops}）。表が区間の連なり全体の範囲を升に分けて
      * 補っていた間は、最後の区間の有無で升の境目がずれ、同じ区間の同じ位置の色が丸めで 1 違った（M3g-4 で入れ、M3g の完了ゲートで直した）。
