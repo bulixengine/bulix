@@ -186,6 +186,15 @@ final class OutOfFlow {
         return out;
     }
 
+    /** 置いた断片の並び {@code a} の後ろに {@code b} を足す（どちらかが null ならもう一方）。 */
+    static PlacedFragment[] concat(PlacedFragment[] a, PlacedFragment[] b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        PlacedFragment[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
     static LayoutFragment priorOf(LayoutFragment prior, BoxNode box) {
         if (prior == null || prior.oof == null) return null;
         for (PlacedFragment p : prior.oof) if (p.frag().box != null && p.frag().box.node == box.node && p.frag().box.pseudo == box.pseudo) return p.frag();

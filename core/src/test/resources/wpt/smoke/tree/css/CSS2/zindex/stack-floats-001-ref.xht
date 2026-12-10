@@ -9,16 +9,22 @@
   <link rel="author" title="Gérard Talbot" href="http://www.gtalbot.org/BrowserBugsSection/css21testsuite/" />
 
   <style type="text/css"><![CDATA[
-  span {border-bottom: black solid medium;}
+  div
+  {
+  background-color: lime;
+  border: black solid medium;
+  height: 100px;
+  width: 100px;
+  }
   ]]></style>
 
  </head>
 
  <body>
 
-  <p>Test passes if all the "Filler Text" are underlined with 2 black lines that have the <strong>same thickness</strong>.</p>
+  <p>Test passes if there is one single filled bright green square (with a black border) and no red.</p>
 
-  <div><span>Filler Text Filler Text Filler Text</span> <span>Filler Text Filler Text Filler Text</span></div>
+  <div></div>
 
  </body>
 </html>

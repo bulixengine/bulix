@@ -57,14 +57,14 @@ final class WalkSupport {
     }
 
     /**
-     * 箱の命令の原点にする祖先の節（自分の錨を出さない祖先〔匿名・大きさ 0〕は飛ばす。子の親の錨と同じ規則）。親の錨が無ければ null（絶対座標）。
+     * 箱の命令の原点にする祖先の節: 親の錨の持ち主（箱の錨ならその箱、中身の節ならスクロールするコンテナ）。親の錨が無ければ null（絶対座標）。
+     * 親の錨は自分の錨を出す最も近い祖先だが、インラインの箱は中のブロック・float・負の z-index の子孫より後に描くので、その段ではインラインを
+     * 飛ばした外側の錨になる（{@link SceneTraversal}。以前は塗る祖先を上へたどって錨を出す最初の箱を原点にしていて、まだ描いていない
+     * インラインの箱を親に指し、中のブロックを画面の原点から描いた。M8-7 ⑥）。
      */
-    static WalkBox effectiveParentNodeBox(WalkBox box, String parentId) {
-        if (parentId == null || box == null) return null;
-        for (WalkBox a = box.paintParent(); a != null; a = a.paintParent()) {
-            if (a.node != null && "root".equals(a.node.tag)) return null;
-            if (boxHasOwnNode(a)) return a;
-        }
+    static WalkBox originNodeBox(SceneTraversal.AnchorSlot pref) {
+        if (pref instanceof WalkBox b) return b;
+        if (pref instanceof SceneTraversal.Content c) return c.box;
         return null;
     }
 

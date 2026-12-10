@@ -134,6 +134,15 @@ public final class LayoutFragment {
      * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
      * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
      */
+    /**
+     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link ColumnSlicer}。M8-7 ⑥）。
+     * 寸法・余白・行・ベースラインはそのまま。
+     */
+    LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
+        return new LayoutFragment(box, s, width, height, marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop, collapseThrough,
+                f, lines, pending, placed, firstBaseline, lastBaseline, baselineKinds, floatsOut, columns);
+    }
+
     public float[] columnRules() {
         return columns != null ? columns.rules() : null;
     }

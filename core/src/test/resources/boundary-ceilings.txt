@@ -1,6 +1,6 @@
 # BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す
 # physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）
-# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M9-3 で 0）
+# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）
 # retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）
 css-parse/core/layout/fragment/BlockFlow.java | 2
 css-parse/core/layout/fragment/FirstLine.java | 1

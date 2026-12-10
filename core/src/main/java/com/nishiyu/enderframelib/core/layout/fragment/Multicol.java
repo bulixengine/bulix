@@ -43,7 +43,7 @@ import java.util.List;
  * <p>LIMITATION(制約): スクロールコンテナ・size containment・置換要素は途中で分けない（列より高ければはみ出す）。窓の方式なので、指定した高さの
  * 箱の中で中身を送ると、箱の後ろの兄弟も同じだけ下がる（ブラウザは箱が使った器の高さだけ進める）。flex の行の中の項目は行ごとにまとめて
  * 送らない（平行の流れとして上端の位置で区切る）。表の見出しの行（{@code thead}・{@code tfoot}）を断片ごとに繰り返さない。
- * 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。高さ auto の {@code column-fill: auto} の入れ子の段組が、器を受けて
+ * 列をまたぐ流れの外の箱は、段組の容器から包含ブロックまでに重なりの文脈・切り抜きがあれば分けない（{@link ColumnOof}）。高さ auto の {@code column-fill: auto} の入れ子の段組が、器を受けて
  * 最初の列に順に詰めた形で全体の断片（釣り合わせた形）より高くなり、外側の列の下端に届かなければ、後ろの兄弟を下げられないので全体の断片の
  * まま置く。スパナーの箱が終わった後ろの器へはみ出す中身を持つ入れ子の段組は、箱の終わる器の残りも使い切る（後ろの兄弟はその後ろの器から）。</p>
  */
@@ -63,9 +63,9 @@ final class Multicol {
 
     /**
      * 列に分けた結果（容器自身の行・子の並び・内容の高さ・列の間の線・断片化の器の切れ目〔{@link ColumnRows#breaks}〕・組んだ中身の座標から
-     * 列の座標への写し〔{@link Windows}〕）。
+     * 列の座標への写し〔{@link Windows}〕・列をまたぐ流れの外の子孫を器の並びで分けた断片〔{@link ColumnOof}。border-box 基準。無ければ null〕）。
      */
-    record Result(LineFragment[] lines, ChunkedFlow flow, float height, float[] rules, float[] breaks, Windows windows) { }
+    record Result(LineFragment[] lines, ChunkedFlow flow, float height, float[] rules, float[] breaks, Windows windows, PlacedFragment[] oof) { }
 
     /**
      * 列の窓（M8-7 ②）: 組んだ中身の座標（内容ボックス基準）の上端 {@code from} から次の窓の上端までを、横 {@code dx}・縦 {@code dy} だけ動かして
@@ -150,10 +150,11 @@ final class Multicol {
      * 列の幅で組んだ中身（容器自身の行 {@code lines}、または子の並び {@code flow}。内容ボックス基準）を列に分ける。{@code contentH} は組んだ中身の
      * 高さ、{@code limitH} は確定した内容ボックスの高さ（auto なら NaN）、{@code cw} は内容ボックスの幅、{@code pct} は子の % の高さの基準
      * （スパナーを組み直す制約）、{@code flags} は子に渡す制約の印。{@code insetL}・{@code insetT} は内容ボックスの左上（線を border-box 基準に置く）。
-     * {@code fr} は外側の段組の列から受けた断片化の器（入れ子の段組。無ければ null。{@link ColumnRows}）。
+     * {@code fr} は外側の段組の列から受けた断片化の器（入れ子の段組。無ければ null。{@link ColumnRows}）、{@code inColumns} は外側の段組の列の
+     * 中にあるか（高さ auto でも、列をまたぐ流れの外の箱は外側の断片化で続くので列を足す。{@link ColumnOof}）。
      */
     static Result fragment(BoxNode node, Columns c, LineFragment[] lines, ChunkedFlow flow, float contentH, float limitH, float cw, float pct,
-                           int flags, float insetL, float insetT, Fragmentainer fr, LayoutFragment prior, LayoutSession s) {
+                           int flags, float insetL, float insetT, Fragmentainer fr, boolean inColumns, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
         boolean rtl = st.facts.rtl;
         boolean fillAuto = st.rare.columnFill == PropertyKeywords.ColumnFill.AUTO;
@@ -174,14 +175,17 @@ final class Multicol {
                     out[i] = l.at(l.x() + c.x(col, rtl), top + l.y() - p.cut(col));
                 }
             });
-            return new Result(out, null, LayoutUnit.snap(rows.cursor), rulesOf(rules), rows.breaks(), win);
+            return new Result(out, null, LayoutUnit.snap(rows.cursor), rulesOf(rules), rows.breaks(), win, null);
         }
-        if (flow == null) return new Result(null, null, contentH, null, null, null);
+        if (flow == null) return new Result(null, null, contentH, null, null, null, null);
         // 子の並び（内容ボックス基準）の原子を集める。スパナー（子孫でもよい）の位置で列の並びを分ける
         List<LayoutFragment> fs = new ArrayList<>();
         List<float[]> at = new ArrayList<>();
         flow.forEach((f, x, y) -> { fs.add(f); at.add(new float[]{x, y}); });
+        // 列をまたぐ流れの外の子孫は器の並びで分ける（M8-7 ⑥）。断片化の器を受けた入れ子の段組の中は分けない
+        ColumnOof oofs = fr == null ? new ColumnOof(c, rtl, !Float.isNaN(limitH) || inColumns, s) : null;
         ColumnAtoms atoms = new ColumnAtoms();
+        atoms.oofs = oofs;
         int[] firstAtom = new int[fs.size() + 1];
         for (int q = 0; q < fs.size(); q++) {
             firstAtom[q] = atoms.n;
@@ -191,14 +195,19 @@ final class Multicol {
         atoms.order(); // 分けた float があれば、詰める順を上端の順に（平行の流れ。M8-7 ②）
         ColumnSlicer.Placed out = new ColumnSlicer.Placed(fs.size());
         ColumnRows rows = new ColumnRows(atoms, c, fr, fillAuto, rtl, limitH, ruleW, insetL, insetT, rules, out);
+        rows.oofs = oofs;
         ColumnRows.Placer placer = (p, cols, top, extent) -> {
+            int base = oofs != null ? oofs.row(p, cols, top, extent) : 0;
             for (int col = 0; col < cols; col++) {
                 ColumnSlicer.Cut k = new ColumnSlicer.Cut(atoms, p, col, extent);
+                k.oofs = oofs;
+                k.frag = base + col;
                 float dx = c.x(col, rtl);
                 win.add(p.cut(col), dx, top - p.cut(col));
                 for (int q = 0; q < fs.size(); q++) {
                     if (firstAtom[q + 1] <= k.lo || firstAtom[q] >= k.hi) continue; // この列に原子を持たない子
                     k.next = firstAtom[q];
+                    k.x = at.get(q)[0];
                     LayoutFragment part = ColumnSlicer.part(fs.get(q), at.get(q)[1], k, s);
                     if (part != null) out.add(part, at.get(q)[0] + dx, top + k.top - p.cut(col));
                 }
@@ -242,7 +251,7 @@ final class Multicol {
             ColumnAtoms sa = null;
             if (fr != null && (ColumnAtoms.splittable(full, s) || ColumnAtoms.breakable(full, s))) {
                 sa = new ColumnAtoms();
-                sa.collectSpanner(full, s);
+                sa.collectWhole(full, s);
             }
             float y = rows.spanner(sp + sn, full, full.marginLeft, sa, s);
             sp = full.bottomPos;
@@ -252,7 +261,7 @@ final class Multicol {
         }
         rows.finish();
         return new Result(null, out.flow(s.space(c.width, Float.NaN, Float.NaN, Float.NaN, flags)), LayoutUnit.snap(rows.cursor), rulesOf(rules),
-                rows.breaks(), win);
+                rows.breaks(), win, oofs != null ? oofs.place(insetL, insetT) : null);
     }
 
     /** 前回の容器の断片から、全幅に組んだ子の断片を引く（無ければ null。切り出した断片は照合で外れる）。 */

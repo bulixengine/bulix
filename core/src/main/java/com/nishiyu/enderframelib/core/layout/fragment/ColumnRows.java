@@ -37,6 +37,8 @@ final class ColumnRows {
     private final float limitH, ruleW, insetL, insetT;
     private final List<float[]> rules;
     private final ColumnSlicer.Placed out;
+    /** 列をまたぐ流れの外の箱（釣り合わせる段組の最後の列の並びの高さに数える。無ければ null。{@link ColumnOof#raise}。M8-7 ⑥）。 */
+    ColumnOof oofs;
     /** 置いた高さ（内容ボックスの上端から）。 */
     float cursor;
     /** 今の器の残り（{@link #cursor} から。器を受けなければ無限）と、今の器にまだ何も置いていないか。 */
@@ -84,10 +86,14 @@ final class ColumnRows {
             boolean last;
             if (fr == null) {
                 float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), rowLimit, fillAuto, null);
-                p = ColumnPacking.of(atoms, rf, to, rs, limit, limit, null, Integer.MAX_VALUE, fillAuto && !Float.isNaN(rowLimit));
+                // 釣り合わせる最後の並びは、そこから始まる流れの外の箱も列の数に収まる高さまで釣り合わせる（段組の容器の高さが上限）
+                boolean balance = Float.isNaN(rowLimit) || !fillAuto;
+                float raised = oofs != null && lastGroup && balance ? oofs.raise(atoms, rf, to, rs, c.count(), limit) : limit;
+                if (!Float.isNaN(rowLimit)) raised = Math.max(limit, Math.min(raised, rowLimit));
+                p = ColumnPacking.of(atoms, rf, to, rs, raised, raised, null, Integer.MAX_VALUE, fillAuto && !Float.isNaN(rowLimit));
                 cols = p.used();
-                rowH = p.height();
-                extent = extent(limit, rowLimit, rowH);
+                rowH = raised > limit ? Math.max(p.height(), raised) : p.height();
+                extent = extent(raised, rowLimit, rowH);
                 last = true;
             } else {
                 ColumnPacking seq = ColumnPacking.of(atoms, rf, to, rs, room, fr.next(), resume, c.count() + 1, true); // 列の数を超えたら止める
@@ -141,7 +147,7 @@ final class ColumnRows {
      * に置き、最初の断片の上端を返す。
      *
      * <p>断片化の器を受けていれば、器の残りに収まらない（はみ出す中身を含む）スパナーは器の切れ目で分ける（M8-7 ⑤。WPT spanner-fragmentation-*）。
-     * {@code atoms} はスパナーの原子（{@link ColumnAtoms#collectSpanner}。分けない箱なら null）で、器ごとに 1 列だけ詰めて
+     * {@code atoms} はスパナーの原子（{@link ColumnAtoms#collectWhole}。分けない箱なら null）で、器ごとに 1 列だけ詰めて
      * （{@link ColumnPacking}）切り出す（{@link ColumnSlicer#part}）。箱が器の下端まで届けば次の器へ続け、箱が終わった後ろの器へはみ出す中身は、
      * その器を開くときに置く（後ろの中身は箱の下から続く）。器の先頭でなく、最初の断片の分けない中身が器の残りに収まらなければ、丸ごと次の器へ
      * 送る。器の切れ目の余白は捨てる（負の余白は器の中に残す。WPT spanner-fragmentation-007）。</p>

@@ -26,6 +26,7 @@ css/CSS2/generated-content/content-119.xht
 css/CSS2/generated-content/content-121.xht
 css/CSS2/generated-content/content-122.xht
 css/CSS2/normal-flow/block-in-inline-insert-017.xht
+css/CSS2/normal-flow/block-in-inline-whitespace-001b.xht
 css/CSS2/normal-flow/canvas-paint-order.html
 css/CSS2/normal-flow/margin-collapsing-dynamic.html
 css/CSS2/positioning/anonymous-block-change.html
@@ -67,6 +68,7 @@ css/CSS2/text/text-transform-bicameral-021.xht
 css/CSS2/text/text-transform-bicameral-022.xht
 css/CSS2/visufx/clip-001.xht
 css/CSS2/visufx/visibility-descendants-003.html
+css/CSS2/visuren/whitespace-present-1b.html
 css/css-anchor-position/anchor-position-dynamic-005.html
 css/css-anchor-position/anchor-scroll-fixedpos-002.html
 css/css-anchor-position/anchor-scroll-fixedpos-003.html
@@ -155,6 +157,7 @@ css/css-contain/content-visibility/content-visibility-097.html
 css/css-contain/content-visibility/content-visibility-auto-nested.html
 css/css-contain/content-visibility/content-visibility-canvas.html
 css/css-contain/content-visibility/content-visibility-intrinsic-size-001.html
+css/css-contain/content-visibility/content-visibility-resize-observer-no-error.html
 css/css-contain/content-visibility/content-visibility-video.html
 css/css-contain/content-visibility/content-visibility-with-popover-top-layer-003.html
 css/css-contain/content-visibility/content-visibility-with-popover-top-layer-004.html
@@ -165,6 +168,8 @@ css/css-contain/content-visibility/scrollIntoView-target-with-contents-hidden.ht
 css/css-contain/content-visibility/scrollIntoView-with-focus-target-with-contents-hidden.html
 css/css-display/display-contents-dynamic-flex-001-inline.html
 css/css-display/display-contents-dynamic-flex-001-none.html
+css/css-display/display-contents-dynamic-list-001-inline.html
+css/css-display/display-contents-dynamic-list-001-none.html
 css/css-display/display-contents-dynamic-multicol-001-inline.html
 css/css-display/display-contents-dynamic-multicol-001-none.html
 css/css-display/display-contents-dynamic-table-001-inline.html

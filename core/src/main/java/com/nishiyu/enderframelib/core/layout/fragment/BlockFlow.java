@@ -113,14 +113,16 @@ final class BlockFlow implements FormattingEngine {
             }
         }
         ColumnOutput rules = null;
+        PlacedFragment[] split = null; // 列をまたぐ流れの外の子孫を器の並びで分けた断片（段組の容器が置く。M8-7 ⑥）
         if (mc != null) {
             // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。M8-7 ①）は、列の並びを器の高さで区切る
             Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, heightAuto ? Float.NaN : Math.max(0, bs.fixed() - g.vdec() - spill),
-                    cw, childPct, dir, insetL, insetT, space.fragmentainer(), prior, s);
+                    cw, childPct, dir, insetL, insetT, space.fragmentainer(), space.inColumns(), prior, s);
             lines = r.lines();
             flow = r.flow();
             a.contentH = r.height();
             rules = ColumnOutput.of(r.rules(), r.breaks());
+            split = r.oof();
             // 流れの外の子孫の静的位置を、それが入る列へ写す（M8-7 ②。WPT abspos-after-spanner-static-pos）
             if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, r.windows().map(pend.get(i), insetT));
         }
@@ -154,6 +156,7 @@ final class BlockFlow implements FormattingEngine {
             }
             up = docRoot ? null : OutOfFlow.withEscaped(sp.up(), oof);
         }
+        if (split != null) oof = OutOfFlow.concat(oof, split);
         if (lp != null) oof = OutsideMarker.prepend(lp.frag(), oof); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
         LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
                 Float.NaN, floatsOut, rules);

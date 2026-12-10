@@ -3,6 +3,7 @@
 reftest	css/CSS2/ui/outline-width-081.xht
 reftest	css/CSS2/margin-padding-clear/padding-top-applies-to-006.xht
 reftest	css/CSS2/normal-flow/inline-block-width-001a.xht
+reftest	css/CSS2/zindex/stack-floats-003.xht
 reftest	css/CSS2/borders/border-top-width-048.xht
 reftest	css/CSS2/media/media-dependency-004.xht
 reftest	css/CSS2/tables/table-vertical-align-baseline-002.xht
@@ -47,6 +48,7 @@ reftest	css/CSS2/lists/counter-reset-047.xht
 reftest	css/CSS2/positioning/left-applies-to-007.xht
 reftest	css/CSS2/floats-clear/floats-007.xht
 reftest	css/CSS2/backgrounds/background-repeat-applies-to-012.xht
+reftest	css/CSS2/normal-flow/width-inherit-001.xht
 reftest	css/CSS2/margin-padding-clear/margin-collapse-014.xht
 reftest	css/CSS2/margin-padding-clear/margin-right-042.xht
 reftest	css/CSS2/margin-padding-clear/padding-left-060.xht
@@ -78,8 +80,6 @@ reftest	css/CSS2/borders/border-left-width-091.xht
 reftest	css/CSS2/positioning/right-053.xht
 reftest	css/CSS2/generated-content/content-039.xht
 reftest	css/CSS2/cascade/specificity-007.xht
-reftest	css/CSS2/normal-flow/min-width-applies-to-002.xht
-reftest	css/CSS2/borders/border-bottom-width-078.xht
 reftest	css/compositing/mix-blend-mode/mix-blend-mode-overflowing-child.html
 reftest	css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-hidden-and-border-radius-2.html
 reftest	css/compositing/mix-blend-mode/mix-blend-mode-mask.html
@@ -114,11 +114,15 @@ reftest	css/css-borders/border-image-slice-003.xht
 reftest	css/css-borders/border-image-repeat-space-6.html
 reftest	css/css-borders/border-bottom-left-radius-004.xht
 reftest	css/css-borders/border-width-small-values-001-e.html
+reftest	css/css-box/margin-trim/block-container-block-in-inline-009.html
 reftest	css/css-break/flexbox/multi-line-column-flex-fragmentation-010.html
 reftest	css/css-break/monolithic-overflow-002.tentative.html
+reftest	css/css-break/flexbox/multi-line-row-flex-fragmentation-005.html
 reftest	css/css-break/background-image-007.html
 reftest	css/css-break/flexbox/nested-flex-item-expansion-in-mulicol.html
 reftest	css/css-break/tall-line-in-short-fragmentainer-001.html
+reftest	css/css-break/block-in-inline-001.html
+reftest	css/css-break/flexbox/multi-line-column-flex-fragmentation-008.html
 reftest	css/css-break/borders-003.html
 reftest	css/css-break/block-max-height-002.html
 reftest	css/css-break/grid/subgrid/subgrid-container-fragmentation-003.html
@@ -135,11 +139,14 @@ reftest	css/css-break/trailing-child-margin-001.html
 reftest	css/css-break/grid/grid-item-fragmentation-043.html
 reftest	css/css-break/out-of-flow-in-multicolumn-113.html
 reftest	css/css-break/table/monolithic-overflow-002.tentative.html
+reftest	css/css-break/out-of-flow-in-multicolumn-003.html
 reftest	css/css-break/out-of-flow-in-multicolumn-026.html
 reftest	css/css-break/fragmented-float-overflowing-container.html
 reftest	css/css-break/break-between-avoid-002.html
 reftest	css/css-break/flexbox/multi-line-column-flex-fragmentation-009.html
+reftest	css/css-break/flexbox/multi-line-row-flex-fragmentation-017.html
 reftest	css/css-break/fieldset-007.html
+reftest	css/css-break/grid/grid-item-oof-001.html
 reftest	css/css-cascade/scope-pseudo-element.html
 reftest	css/css-cascade/all-prop-revert-visited.html
 reftest	css/css-cascade/all-prop-001.html
@@ -370,9 +377,9 @@ reftest	css/css-images/image-set/image-set-first-match-rendering.html
 reftest	css/css-images/object-fit-contain-svg-005p.html
 reftest	css/css-inline/baseline-source/baseline-source-last-004.html
 reftest	css/css-inline/text-box-trim/text-box-trim-fragmented-last-inline-box-002.html
+reftest	css/css-inline/inline-block-baseline-with-block-in-inline.html
 reftest	css/css-inline/br-line-height.html
 reftest	css/css-inline/br-font-size.html
-reftest	css/css-inline/model/phantom-line-boxes-003.html
 reftest	css/css-lists/counter-increment-inside-display-contents.html
 reftest	css/css-lists/outside-marker-with-text-indent.html
 reftest	css/css-lists/counter-invalid.htm
@@ -394,6 +401,7 @@ reftest	css/css-masking/clip-path/clip-path-circle-009.html
 reftest	css/css-masking/clip-path/clip-path-polygon-011.html
 reftest	css/css-masking/clip-path/clip-path-shape-002.html
 reftest	css/css-masking/clip-path/reference-nonexisting-existing-local.html
+reftest	css/css-multicol/multicol-rule-nested-balancing-002.html
 reftest	css/css-multicol/multicol-gap-fraction-001.xht
 reftest	css/css-multicol/multicol-inherit-003.xht
 reftest	css/css-multicol/multicol-width-count-001.xht
@@ -408,6 +416,7 @@ reftest	css/css-multicol/multicol-margin-001.xht
 reftest	css/css-multicol/multicol-nested-010.html
 reftest	css/css-multicol/multicol-rule-nested-balancing-004.html
 reftest	css/css-multicol/multicol-nested-024.html
+reftest	css/css-multicol/spanner-fragmentation-005.html
 reftest	css/css-multicol/no-balancing-after-column-span.html
 reftest	css/css-multicol/intrinsic-size-001.html
 reftest	css/css-multicol/multicol-span-all-list-item-001.html
@@ -418,6 +427,7 @@ reftest	css/css-multicol/multicol-overflow-clip-auto-sized.html
 reftest	css/css-multicol/multicol-fill-balance-003.html
 reftest	css/css-multicol/overflow-unsplittable-001.html
 reftest	css/css-multicol/multicol-nested-022.html
+reftest	css/css-multicol/multicol-span-all-margin-002.xht
 reftest	css/css-multicol/multicol-span-all-011.html
 reftest	css/css-nesting/supports-is-consistent.html
 reftest	css/css-nesting/contextually-invalid-selectors-002.html
@@ -429,12 +439,12 @@ reftest	css/css-overflow/overflow-inline-block-with-opacity.html
 layout:5	css/css-overflow/scrollable-overflow-padding-input.html
 reftest	css/css-overflow/line-clamp/webkit-line-clamp-002.html
 reftest	css/css-overflow/overflow-clip-margin-021.html
+reftest	css/css-overflow/line-clamp/webkit-line-clamp-039.html
+reftest	css/css-overflow/line-clamp/line-clamp-038.html
 reftest	css/css-overflow/scroll-markers/scroll-markers-under-content-visibility-auto.html
 reftest	css/css-overflow/single-axis-overflow-clip-rtl.html
 reftest	css/css-overflow/line-clamp/line-clamp-form-button-007.html
 reftest	css/css-overflow/scrollbar-large-scale-in-iframe.html
-reftest	css/css-overflow/line-clamp/webkit-line-clamp-abspos-001.html
-reftest	css/css-overflow/scrollbar-gutter-fixedpos-003.html
 reftest	css/css-position/static-position/inline-level-absolute-in-block-level-context-014.html
 reftest	css/css-position/static-position/inline-level-absolute-in-block-level-context-009.html
 reftest	css/css-position/sticky/position-sticky-bottom-006.html

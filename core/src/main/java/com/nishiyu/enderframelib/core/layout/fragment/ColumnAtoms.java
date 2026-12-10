@@ -65,6 +65,12 @@ final class ColumnAtoms {
     private boolean afterSpan;
     /** 集めたスパナーの、列の幅で組んだ高さの和（指定した高さの箱の中のスパナーを数える）。 */
     private float spanHeight;
+    /**
+     * 段組の中の包含ブロックが置いた流れの外の箱を、釣り合わせに数える候補として渡す先（無ければ null）と、切り抜きか重なりの文脈を持つ祖先の
+     * 深さ（その中の箱は分けないので数えない。{@link ColumnOof}。M8-7 ⑥）。
+     */
+    ColumnOof oofs;
+    private int isolated;
 
     // ==========================================
     // 分け方の判定（読むのはレイアウトの入力だけ。描画だけの値で分け方を変えない）
@@ -87,7 +93,9 @@ final class ColumnAtoms {
     static boolean breakable(LayoutFragment f, LayoutSession s) {
         // break-inside: avoid の空の箱も切れる原子にし、列に丸ごと収まれば切らない（避けるのは好みで、収まらなければ分ける。CSS Fragmentation 3
         // §3.2。WPT css-break single-line-column-flex-fragmentation-015）
-        return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && !sliced(f) && f.insetTop == 0 && bottomEdge(f, s) == 0
+        // 流れの外の子だけを置いた箱も切る（置いた箱は上端の入る断片が持つか、列をまたげば器の並びで分ける。M8-7 ⑥。WPT css-break
+        // out-of-flow-in-multicolumn-012）
+        return f.box != null && !hasContent(f) && f.height > 0 && !sliced(f) && f.insetTop == 0 && bottomEdge(f, s) == 0
                 && fragmentable(f, s);
     }
 
@@ -113,7 +121,7 @@ final class ColumnAtoms {
      * パディングは持ってよい（切った辺は描き分ける。{@link BreakToken}）。{@code break-inside: avoid} の箱も分けるが、中の区切りは避ける
      * （{@link #avoidsInside}）。flex・grid・表の項目・行・セルは子の並びの位置のまま、上端の順に詰める平行の流れになる（{@link #order}）。
      */
-    private static boolean fragmentable(LayoutFragment f, LayoutSession s) {
+    static boolean fragmentable(LayoutFragment f, LayoutSession s) {
         BoxNode b = f.box;
         FormattingEngine e = FormattingEngine.of(b, s.writingMode());
         boolean flows = e == BlockFlow.INSTANCE || e == FlexFlow.INSTANCE || e == GridFlow.INSTANCE || e == TableFlow.INSTANCE;
@@ -224,10 +232,10 @@ final class ColumnAtoms {
     }
 
     /**
-     * 全幅に組んだスパナー {@code f} そのものの原子を、上端 0 から集める（入れ子の段組の中のスパナーを断片化の器の切れ目で分ける。M8-7 ⑤。
-     * スパナーは独立した整形コンテキストの根なので、中にスパナーは無い）。
+     * 独立した整形コンテキストの根 {@code f} そのものの原子を、上端 0 から集める（根はスパナーの判定を通らず、中にスパナーは無い）。全幅に組んだ
+     * スパナーを入れ子の段組の断片化の器の切れ目で分け（M8-7 ⑤）、列をまたぐ流れの外の箱を器の並びで分ける（{@link ColumnOof}。M8-7 ⑥）。
      */
-    void collectSpanner(LayoutFragment f, LayoutSession s) {
+    void collectWhole(LayoutFragment f, LayoutSession s) {
         collectBox(f, 0, s, f.box.style);
         order();
     }
@@ -240,18 +248,29 @@ final class ColumnAtoms {
         float reach;
         boolean avoidHere = f.box != null && avoidFrom < 0 && avoidsInside(f.box.style);
         if (avoidHere) avoidFrom = n;
+        boolean iso = ColumnOof.isolates(f);
         if (!splittable(f, s)) {
             boolean cut = breakable(f, s);
             add(y, y + f.height, cut);
             if (cut && avoidFrom >= 0) avoidCut[n - 1] = true;
             if (nestable(f, s)) nest(n - 1, new ColumnNest(f, s));
             reach = y + f.height;
+            if (f.box != null && fragmentable(f, s)) candidates(f, y, iso, s); // 流れの外の子だけを置いた箱（ColumnSlicer#monolithic と同じ）
         } else {
+            if (iso) isolated++;
             reach = collectInside(f, y, s, st);
+            if (iso) isolated--;
+            candidates(f, y, iso, s);
         }
         if (avoidHere) avoidFrom = -1;
         if (blockChild && st.rare != null) control(st.rare.breakAfter);
         return reach;
+    }
+
+    /** 箱 {@code f}（上端 {@code y}）が置いた流れの外の箱を、釣り合わせに数える候補にする（切り出す側 {@link ColumnSlicer} が分ける箱と同じ）。 */
+    private void candidates(LayoutFragment f, float y, boolean iso, LayoutSession s) {
+        if (oofs == null || f.oof == null || iso || isolated > 0) return;
+        for (PlacedFragment p : f.oof) oofs.candidate(p, y + p.y());
     }
 
     private float collectInside(LayoutFragment f, float y, LayoutSession s, Style st) {

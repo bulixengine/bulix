@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 /**
  * M8-3（決定 DA・DC。計画書 §1.4 ②③④①）: レイアウトと描画の境界の番人が数える式と、ファイルごとの上限の表
- * （{@code boundary-ceilings.txt}）。どれも M8-5・M8-8・M9-3 で 0 にする式で、今ある読み手は上限として残し（増やさない。減ったら
+ * （{@code boundary-ceilings.txt}）。どれも M8-5・M8-8・M8-9・M9-3 で 0 にする式で、今ある読み手は上限として残し（増やさない。減ったら
  * 下げる）、表に無いファイル（新しいクラス）は 0 でなければならない。{@code -Dratchet.update=true} で表を今の数へ書き直す。
  * <ul>
  *   <li>{@link Guard#PHYSICAL_STYLE}: レイアウトがスタイルの物理の辺・寸法（{@code BoxGeomStyle} の余白・パディング・枠線・寸法・inset）と
@@ -152,7 +152,7 @@ final class BoundaryGuards {
         for (Guard g : Guard.values()) for (var e : measure(g, main).entrySet()) rows.add(g.key + "/" + e.getKey() + " | " + e.getValue());
         RatchetSupport.write(RatchetSupport.table(TABLE), "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
                 + "# physical: レイアウトの物理のスタイルの読み（M8-5 で 0）・overflow: box.overflowX/Y の直読み（M8-5 で 0）\n"
-                + "# prior-node: 擬似要素を照らさない前の断片の照合（M8-5 で 0）・css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M9-3 で 0）\n"
+                + "# prior-node: 擬似要素を照らさない前の断片の照合（M8-5 で 0）・css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）\n"
                 + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）", rows);
     }
 }

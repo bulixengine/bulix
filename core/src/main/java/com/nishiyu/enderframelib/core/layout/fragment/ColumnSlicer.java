@@ -47,6 +47,14 @@ final class ColumnSlicer {
         private int rowEnd = Integer.MIN_VALUE;
         /** 訪ねた部分木の中のスパナーの、列の幅で組んだ高さの和（箱の高さはスパナーを数えない）。 */
         private float spanH;
+        /**
+         * 列をまたぐ流れの外の箱の預け先（無ければ null: 分けずに上端の入る列の断片が持つ）・この列の器の番号・訪ねる箱の border-box の左の位置
+         * （段組の容器の内容ボックス基準）・切り抜きか重なりの文脈を持つ祖先の深さ（{@link ColumnOof}。M8-7 ⑥）。
+         */
+        ColumnOof oofs;
+        int frag;
+        float x;
+        private int isolated;
 
         /** 詰めた結果 {@code p} の列 {@code column}（列の高さ {@code extent}）。 */
         Cut(ColumnAtoms atoms, ColumnPacking p, int column, float extent) {
@@ -96,7 +104,7 @@ final class ColumnSlicer {
             k.spanH += f.height;
             return null;
         }
-        if (!ColumnAtoms.splittable(f, s)) return monolithic(f, y, k);
+        if (!ColumnAtoms.splittable(f, s)) return monolithic(f, y, k, s);
         int first = k.next;
         int outerMin = k.minStart, outerMax = k.maxEnd, outerRow = k.rowEnd;
         float outerSpanH = k.spanH;
@@ -127,12 +135,19 @@ final class ColumnSlicer {
         }
         Placed kids = null;
         int firstSpan = -1, lastSpan = -1;
+        boolean[] changed = {false};
+        boolean iso = ColumnOof.isolates(f);
+        if (iso) k.isolated++;
         if (f.flow != null) {
             Placed p = new Placed(4);
             float[] acc = {lastBottom, reach};
             int[] spans = {-1, -1};
+            float fx = k.x;
             f.flow.forEach((c, cx, cy) -> {
+                k.x = fx + f.insetLeft + cx;
                 LayoutFragment cp = part(c, base + cy, k, s);
+                k.x = fx;
+                changed[0] |= cp != c;
                 acc[1] = Math.max(acc[1], k.reach);
                 if (k.firstSpan >= 0) {
                     if (spans[0] < 0) spans[0] = k.firstSpan;
@@ -148,6 +163,7 @@ final class ColumnSlicer {
             lastSpan = spans[1];
             if (p.n > 0) kids = p;
         }
+        if (iso) k.isolated--;
         float edge = ColumnAtoms.bottomEdge(f, s);
         float contentBottom = y + ColumnAtoms.ownHeight(f, k.spanH, s) - edge; // 集める側と同じ（指定した高さは中のスパナーを数えない）
         boolean restHeld = false;
@@ -175,7 +191,15 @@ final class ColumnSlicer {
         boolean ends = maxEnd == k.column && lastSpan < k.next;
         if (starts && ends && firstSpan < 0) {
             k.top = y;
-            return f;
+            PlacedFragment[] own = keep(f, y, k, s);
+            if (!changed[0] && own == f.oof) return f;
+            // 中の流れの外の箱を列をまたぐので外した（M8-7 ⑥）: 全体の断片として照合されないよう、切り出していない印を付けて組み直す
+            ChunkedFlow fl = f.flow;
+            if (changed[0] && kids != null) {
+                for (int i = 0; i < kids.n; i++) kids.y[i] -= base;
+                fl = kids.flow(f.space);
+            }
+            return f.withPlaced(f.space.withBreakToken(WHOLE), fl, own);
         }
         float o = starts ? y : k.cut; // 前の列から続く断片は列の上端から
         float inset = starts ? f.insetTop : 0; // 上の枠線・パディングは箱の先頭の断片だけが持つ
@@ -212,14 +236,63 @@ final class ColumnSlicer {
         k.top = o;
         // 流れの外の子（この箱が包含ブロックとして置いた箱）・外側の ::marker・legend は、上端の入る列の断片が持つ（箱の断片の上端からの座標へ移す）
         float upper = ends ? Float.POSITIVE_INFINITY : !Float.isNaN(k.nextCut) ? Math.max(k.nextCut, o + h) : o + h;
-        PlacedFragment[] oof = placedIn(f.oof, y, starts ? Float.NEGATIVE_INFINITY : o, upper, o);
+        PlacedFragment[] oof = placedIn(f, y, starts ? Float.NEGATIVE_INFINITY : o, upper, o, k, s);
         return new LayoutFragment(f.box, f.space.withBreakToken(new BreakToken(o - y, !starts, !ends)), f.width, LayoutUnit.snap(h), f.marginLeft, 0, 0, 0, 0,
                 f.insetLeft, inset, false, flow, ls, null, oof, Float.NaN, Floats.Space.EMPTY, null);
     }
 
+    /** 箱の全体を持つ断片の印（列をまたぐ流れの外の子孫を外して組み直した。切り口は無い）。 */
+    private static final BreakToken WHOLE = new BreakToken(0, false, false);
+
+    /**
+     * 箱 {@code f}（組んだ中身の座標で上端 {@code y}）の置いた断片のうち、上端が {@code [lo, hi)} にあるものを、上端 {@code o} の断片の座標へ移して
+     * 返す（無ければ null）。列の下端を超えて器をまたぐ箱は、分けてよければ預けて外す（{@link ColumnOof}。M8-7 ⑥）。
+     */
+    private static PlacedFragment[] placedIn(LayoutFragment f, float y, float lo, float hi, float o, Cut k, LayoutSession s) {
+        if (f.oof == null || !splitsOof(f, k)) return placedIn(f.oof, y, lo, hi, o);
+        PlacedFragment[] out = null;
+        int n = 0;
+        for (PlacedFragment p : f.oof) {
+            float at = y + p.y();
+            if (at < lo - ColumnPacking.EPS || at >= hi - ColumnPacking.EPS) continue;
+            if (k.oofs.defer(p, k.x + p.x(), at, k)) continue;
+            if (out == null) out = new PlacedFragment[f.oof.length];
+            out[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + y - o, p.margins(), p.follow());
+        }
+        return out == null ? null : Arrays.copyOf(out, n);
+    }
+
+    /** 箱の全体を持つ断片 {@code f}（上端 {@code y}）の置いた断片（列をまたぐ箱を預けて外せば外した並び、外さなければ {@code f.oof} そのもの）。 */
+    private static PlacedFragment[] keep(LayoutFragment f, float y, Cut k, LayoutSession s) {
+        if (f.oof == null || !splitsOof(f, k)) return f.oof;
+        PlacedFragment[] out = null; // 外した箱があれば、残す箱の並び
+        int n = 0;
+        for (int i = 0; i < f.oof.length; i++) {
+            PlacedFragment p = f.oof[i];
+            if (k.oofs.defer(p, k.x + p.x(), y + p.y(), k)) {
+                if (out == null) {
+                    out = Arrays.copyOf(f.oof, f.oof.length);
+                    n = i;
+                }
+                continue;
+            }
+            if (out != null) out[n++] = p;
+        }
+        if (out == null) return f.oof;
+        return n == 0 ? null : Arrays.copyOf(out, n);
+    }
+
+    /**
+     * 箱 {@code f} が置いた流れの外の箱を列で分けてよいか: 預け先があり、段組の容器から {@code f} までの箱（{@code f} を含む）が切り抜き・重なりの
+     * 文脈を持たない（分けた断片は段組の容器が置くので、間の箱の切り抜き・効果が掛からなくなる。{@link ColumnOof}）。
+     */
+    private static boolean splitsOof(LayoutFragment f, Cut k) {
+        return k.oofs != null && k.isolated == 0 && !ColumnOof.isolates(f);
+    }
+
     /**
      * 箱（組んだ中身の座標で上端 {@code y}）の置いた断片 {@code all}（border-box 基準）のうち、上端が {@code [lo, hi)} にあるものを、上端
-     * {@code o} の断片の座標へ移して返す（無ければ null）。LIMITATION(制約): 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。
+     * {@code o} の断片の座標へ移して返す（無ければ null）。
      */
     static PlacedFragment[] placedIn(PlacedFragment[] all, float y, float lo, float hi, float o) {
         if (all == null) return null;
@@ -234,8 +307,11 @@ final class ColumnSlicer {
         return out == null ? null : Arrays.copyOf(out, n);
     }
 
-    /** 分けない箱（1 つの原子）。中身の無い箱は高さで切った、この列の分。入れ子の段組を行に分けた原子は、この列の行。 */
-    private static LayoutFragment monolithic(LayoutFragment f, float y, Cut k) {
+    /**
+     * 分けない箱（1 つの原子）。中身の無い箱は高さで切った、この列の分。入れ子の段組を行に分けた原子は、この列の行。流れの外の子だけを置いた箱
+     * （{@link ColumnAtoms#fragmentable} な箱）は、列をまたぐ置いた箱を預けて外す（M8-7 ⑥）。
+     */
+    private static LayoutFragment monolithic(LayoutFragment f, float y, Cut k, LayoutSession s) {
         int atom = k.next++;
         if (!k.visit(atom)) return null;
         int at = k.atoms.pos(atom);
@@ -246,15 +322,18 @@ final class ColumnSlicer {
             return rows.fragment(row);
         }
         boolean resumed = k.packing.startColumn(at) < k.column, cont = k.continues(atom);
+        boolean placed = f.oof != null && f.box != null && ColumnAtoms.fragmentable(f, s); // 中身の無い、流れの外の子を置いた箱
         if (!k.atoms.cuttable[at] || (!resumed && !cont)) {
             k.top = y;
-            return f;
+            PlacedFragment[] own = placed ? keep(f, y, k, s) : f.oof;
+            return own == f.oof ? f : f.withPlaced(f.space.withBreakToken(WHOLE), f.flow, own);
         }
         float t = resumed ? Math.max(y, k.cut) : y, b = cont ? Math.min(y + f.height, k.end) : y + f.height;
         k.top = t;
         BreakToken token = new BreakToken(t - y, t > y, b < y + f.height);
+        PlacedFragment[] oof = placed ? placedIn(f, y, resumed ? t : Float.NEGATIVE_INFINITY, cont ? b : Float.POSITIVE_INFINITY, t, k, s) : null;
         return new LayoutFragment(f.box, f.space.withBreakToken(token), f.width, LayoutUnit.snap(Math.max(0, b - t)), f.marginLeft,
-                0, 0, 0, 0, f.insetLeft, 0, false, null, null, null, null, Float.NaN, Floats.Space.EMPTY, null);
+                0, 0, 0, 0, f.insetLeft, 0, false, null, null, null, oof, Float.NaN, Floats.Space.EMPTY, null);
     }
 
     /**
