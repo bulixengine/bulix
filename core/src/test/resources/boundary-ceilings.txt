@@ -2,6 +2,12 @@
 # physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）
 # css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）
 # retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）
+# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:
+#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin を 0。残りは SVG・canvas・補間の M9）
+#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0）
+#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
+#   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）
+#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④・M8-9・M9-3・M9-4 で 0）
 css-parse/core/layout/fragment/BlockFlow.java | 2
 css-parse/core/layout/fragment/FirstLine.java | 1
 css-parse/core/layout/fragment/FlexFlow.java | 1
@@ -49,3 +55,66 @@ retokenize/core/css/DeclarationMemo.java | 1
 retokenize/core/css/InlineDeclarations.java | 1
 retokenize/core/css/PresentationalHints.java | 1
 retokenize/core/css/Shorthands.java | 1
+unit-table/core/css/AnchorFunction.java | 1
+unit-table/core/css/AnimationParser.java | 3
+unit-table/core/css/CalcSimplifier.java | 3
+unit-table/core/css/CompoundInterpolator.java | 1
+unit-table/core/css/CssMath.java | 1
+unit-table/core/css/InheritanceRecipe.java | 1
+unit-table/core/css/StyleReader.java | 4
+unit-table/core/css/TextStroke.java | 3
+unit-table/core/css/TransformOrigin.java | 4
+unit-table/core/css/ValueComputer.java | 2
+unit-table/core/css/ValueInterpolator.java | 1
+unit-table/core/kernel/compiler/BindingPatchTable.java | 5
+unit-table/core/media/ImageSources.java | 7
+unit-table/core/paint/BorderImage.java | 5
+unit-table/core/paint/BoxAnimation.java | 1
+unit-table/core/paint/Gradients.java | 1
+unit-table/core/paint/ObjectFit.java | 3
+unit-table/core/paint/model/Transforms.java | 1
+unit-table/core/raster/canvas/CanvasText.java | 5
+unit-table/core/raster/svg/SvgRenderer.java | 1
+unit-table/core/raster/svg/SvgSize.java | 12
+unit-table/core/text/model/FontStyle.java | 1
+baseline-shape/core/paint/TextRunPainter.java | 1
+baseline-shape/core/paint/software/TextRaster.java | 2
+dom-read/core/layout/fragment/ReplacedFlow.java | 3
+dom-read/core/paint/ControlPainter.java | 2
+dom-read/core/paint/RasterPainting.java | 2
+dom-read/core/paint/scene/MotionFrame.java | 1
+dom-read/core/paint/scene/SceneNodes.java | 6
+dom-read/core/paint/scene/SceneQuery.java | 2
+dom-tag/core/layout/fragment/ReplacedFlow.java | 5
+dom-tag/core/paint/BoxDecorationPainter.java | 4
+dom-tag/core/paint/BoxItemPainter.java | 2
+dom-tag/core/paint/ControlPainter.java | 3
+dom-tag/core/paint/ItemProps.java | 3
+dom-tag/core/paint/PaintSupport.java | 1
+dom-tag/core/paint/SceneDamage.java | 1
+dom-tag/core/paint/SceneTraversal.java | 3
+dom-tag/core/paint/WalkSupport.java | 2
+dom-tag/core/paint/scene/SceneHitGeometry.java | 12
+dom-tag/core/paint/scene/SceneLayer.java | 1
+dom-tag/core/paint/scene/SceneLayerProps.java | 3
+dom-tag/core/paint/scene/SceneMedia.java | 3
+dom-tag/core/paint/scene/SceneNodes.java | 3
+css-helper/core/layout/fragment/GridTracks.java | 1
+css-helper/core/layout/fragment/InlineFlow.java | 1
+css-helper/core/layout/fragment/LineAlign.java | 1
+css-helper/core/layout/fragment/TableFlow.java | 1
+css-helper/core/layout/model/LayoutMetrics.java | 2
+css-helper/core/paint/BoxAnimation.java | 9
+css-helper/core/paint/BoxDecorationPainter.java | 1
+css-helper/core/paint/BoxDecorations.java | 9
+css-helper/core/paint/BoxItemPainter.java | 1
+css-helper/core/paint/ControlPainter.java | 2
+css-helper/core/paint/Gradients.java | 9
+css-helper/core/paint/OpList.java | 1
+css-helper/core/paint/TextRunPainter.java | 1
+css-helper/core/paint/model/ClipShape.java | 3
+css-helper/core/paint/model/FilterOp.java | 4
+css-helper/core/paint/model/Transforms.java | 2
+css-helper/core/paint/scene/MotionCurve.java | 2
+css-helper/core/paint/scene/SceneLayerProps.java | 3
+css-helper/core/paint/scene/Transform2D.java | 1

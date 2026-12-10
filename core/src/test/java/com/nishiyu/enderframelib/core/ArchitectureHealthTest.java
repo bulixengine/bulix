@@ -357,20 +357,22 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * 箱から DOM の節の中を読む式（{@code box.node.parent()}・{@code box.node.tag}・{@code box.node.nodeType} ほか。節そのものを鍵・同一性の
-     * 照合に使う {@code box.node ==} は当たらない）と、DOM の種類の判定（{@code NodeType}）。
-     */
-    static final Pattern LAYOUT_DOM_READ = Pattern.compile("\\.node\\.[a-z]|\\bNodeType\\b");
-
-    /**
-     * レイアウト（{@code core/layout/fragment}）は生きた DOM の木を読まない（M8-1）。要素の意味（文書の根・ルート要素・{@code fieldset}・
-     * {@code legend}・{@code br}・{@code wbr}）は箱を作るときに写した {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む
-     * （DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときにレイアウトのキャッシュが古い値を返す。計画書 §3.4 M8-1）。
+     * 描画（{@code core/paint}）とレイアウト（{@code core/layout}）は生きた DOM の木を読まない（決定 F・M8-1）。描画が読む DOM の値は箱の木が
+     * {@code BoxNode.values}（{@code DomValues}）に写し、要素の意味（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}）は
+     * {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む（DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときに
+     * キャッシュが古い値を返す）。M8-8 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
+     * （{@code DomUtils}）を通した読み・節の生成を数えなかった（計画書 §1.5 ⑤）。今はコンパイルしたクラスの定数プールの DOM の型のメンバーを
+     * 数える（{@link BoundaryGuards.Guard#DOM_READ}。節の同一性の札は除く）。
      */
     @Test
-    void fragmentLayoutDoesNotReadTheDom() throws IOException {
-        List<String> bad = checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment"), LAYOUT_DOM_READ);
-        assertEquals(List.of(), bad, "レイアウトが箱から DOM の節の中を読んでいる（BoxNode.role などの写しを読む。M8-1）");
+    void paintAndLayoutDoNotReadTheDom() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.DOM_READ, "描画・レイアウトが DOM の型のメンバーを読んでいる（箱の木が写した値を読む。決定 F・M8-8 ②）");
+    }
+
+    /** 要素の名前（{@code HtmlNode#tag}）と名前で決まる性質（{@code ElementTraits}）の読みは上限で止める（M9-3 で 0。箱の木が写す）。 */
+    @Test
+    void elementNamesAreReadOnlyUnderTheCeilings() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.DOM_TAG, "描画・レイアウトが要素の名前・ElementTraits を新しく読んでいる（M9-3 で 0）");
     }
 
     // ---- 6b. レイアウトと描画の境界（M8-3。決定 DA・DC。式と表は BoundaryGuards） ----
@@ -434,6 +436,43 @@ class ArchitectureHealthTest {
         assertEquals(List.of(), bad, "ベースラインの式が Baselines の外にある（描画とはみ出しは行の片の記録を読む。M8-6 ④）");
     }
 
+    /**
+     * ベースラインの式は名前でなく形でも見る（M8-8 ①: 描画に名前の違う予備の式〔{@code (h + ascent - descent) / 2}〕が残っていた。§1.5 ⑩）。
+     * 描画とはみ出しの計算の中の、ascent と descent を同じ式で半分にする行を上限で止める（M8-8 ⑤ で 0）。
+     */
+    @Test
+    void baselineFormulaShapesStayBounded() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.BASELINE_SHAPE, "描画が ascent・descent を半分にして縦に置く式を新しく持った（行の片の記録を読む）");
+    }
+
+    /** 単位の表は {@code CssUnits} の 1 か所（決定 DB）。外の単位の名前の照合を上限で止める（M8-8 ①。§1.5 ⑦）。 */
+    @Test
+    void unitNamesAreMatchedOnlyInCssUnits() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.UNIT_TABLE, "CssUnits の外で単位の名前を照らしている（単位は CssUnits・CssMath で読む）");
+    }
+
+    /**
+     * 描画とレイアウトは文字列を受け取る {@code core.css}・{@code core.media} の補助を通して CSS の値を読み直さない（M8-8 ①: 綴りで見る
+     * {@code css-parse} は {@code ImageSources}・{@code TransformOrigin} の中を数えなかった。§1.5 ⑦⑧）。
+     */
+    @Test
+    void paintAndLayoutDoNotReparseThroughCssHelpers() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.CSS_HELPER, "描画・レイアウトが文字列を受け取る CSS の補助を新しく呼んでいる（型付きの値を読む）");
+    }
+
+    /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え、同一性の札と値の読みでない口は数えない。 */
+    @Test
+    void classGuardsCountMembersByOwnerType() throws IOException {
+        ClassRefs.Refs refs;
+        try (var in = BoundaryFixture.class.getResourceAsStream("BoundaryFixture.class")) {
+            refs = ClassRefs.read(in);
+        }
+        assertEquals(List.of("HtmlNode#parent", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
+                java.util.Comparator.reverseOrder()).toList());
+        assertEquals(Set.of("HtmlNode#tag", "ElementTraits#isButton"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
+        assertEquals(List.of("TransformOrigin#fractions"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
+    }
+
     private static void assertBoundary(BoundaryGuards.Guard g, String message) throws IOException {
         Path main = RatchetSupport.mainRoot();
         if (RatchetSupport.UPDATE) {
@@ -453,14 +492,23 @@ class ArchitectureHealthTest {
         String prior = "class C { X f(Y prior, Z box) { if (prior.box.node == box.node) return 1;\n"
                 + " if (p.box.node == box.node && p.box.pseudo == box.pseudo) return 2; } }";
         String parse = "class D { float f(String v) { return v.trim().equals(\"auto\") ? 0 : Float.parseFloat(v.split(\" \")[0]); } }";
+        String units = "class E { float f(String v) { if (v.endsWith(\"rem\")) return 1; return switch (v) { case \"px\", \"em\" -> 2; default -> 3; }; }\n"
+                + " String g() { return \"px\"; /* v.endsWith(\"em\") */ } }";
+        String baseline = "class F { float y(Face face, float lh) { float asc = face.ascent(1), d = face.descent(1); float a = (lh + asc - d) / 2f;\n"
+                + " return a + (lh - (face.ascent(1) + face.descent(1))) * 0.5f; }\n float z(float ascent, float descent) { return ascent - descent; } }";
         RatchetSupport.withTempSources(Map.of("core/layout/fragment/A.java", physical, "core/layout/fragment/LogicalBox.java", physical,
-                "core/box/B.java", overflow, "core/layout/fragment/C.java", prior, "core/paint/D.java", parse), dir -> {
+                "core/box/B.java", overflow, "core/layout/fragment/C.java", prior, "core/paint/D.java", parse, "core/media/E.java", units,
+                "core/paint/F.java", baseline, "core/kernel/style/CssUnits.java", units), dir -> {
             assertEquals(Map.of("core/layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),
                     "box の物理の欄・局所の名前・物理の事実を数え、断片の位置・メソッド・注釈・LogicalBox は数えない");
             assertEquals(Map.of("core/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
             assertEquals(Map.of("core/layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
             assertEquals(Map.of("core/paint/D.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.CSS_STRING_PARSE, dir));
             assertEquals(Map.of(), BoundaryGuards.measure(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, dir), "宣言の経路の外は数えない");
+            assertEquals(Map.of("core/media/E.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
+                    "単位の照合を数え、出力の綴り・注釈・CssUnits は数えない");
+            assertEquals(Map.of("core/paint/F.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.BASELINE_SHAPE, dir),
+                    "書体の ascent と descent を同じ行で半分にする式を数える（受けた局所の名前に依らない。半分にしない式は数えない）");
             assertEquals(List.of("core/paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
                     BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/paint/D.java", 4), Map.of()));
         });
@@ -540,23 +588,6 @@ class ArchitectureHealthTest {
                 + " static の表に分類して PROCESS_SWITCH_HOLDERS へ）");
     }
 
-    // ---- 7b. 描画は DOM を読まない（M3b-1・決定 F。計画書 §3.4） ----
-
-    /**
-     * DOM の節の属性・文字・状態の規則の照合を読む式（{@code HtmlNode} の欄・メソッド名で見る。表示項目の {@code text()} などと
-     * 区別できない {@code .text} の欄は、描画用の木が節の文字を持つので数えない）。
-     */
-    static final Pattern DOM_VALUE_READ = Pattern.compile(
-            "\\.attrs\\b(?!\\s*\\()|\\b(getAttribute|getAttributeOr|attributeCount|attributeName|attributeValue|attributesCopy|hasAttribute"
-                    + "|getAttributeNames|getTextContent|hasEventAttributes|getDataset"
-                    + "|hasInteractiveRules|interactiveMask)\\s*\\(");
-
-    @Test
-    void paintDoesNotReadDomValues() throws IOException {
-        List<String> bad = checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/core/paint"), DOM_VALUE_READ);
-        assertEquals(List.of(), bad, "描画が DOM の値を読んでいる（M3b-1・決定 F。描画が読む値は箱の木が BoxNode.values に写す）");
-    }
-
     // ---- 検査器自身の検証 ----
 
     @Test
@@ -594,12 +625,6 @@ class ArchitectureHealthTest {
                         + "  int e(DrawOps.Cursor it) { return it.flags() & DrawOps.BASE_ORIGIN_PARENT; }\n}"),
                 dir -> assertEquals(3, checkCodeLines(dir, PROCESS_SWITCH_READ).size(), "切り替えを読む行は 3 行（描画命令の flags() は数えない）"));
 
-        RatchetSupport.withTempSources(Map.of("Paint.java",
-                "class Paint {\n  String a(PaintBox b) { return b.node().attrs.get(\"title\"); }\n  /** node.attrs は注釈 */\n"
-                        + "  String b(HtmlNode n) { return n.getTextContent(); }\n  Map<String, String> c(ItemProps p) { return p.attrs(); }\n"
-                        + "  String d(PaintBox b) { return b.values().attr(\"title\"); }\n"
-                        + "  boolean e(HtmlNode n, StyleSheet s) { return StyleResolver.hasInteractiveRules(n, s); }\n}"),
-                dir -> assertEquals(3, checkCodeLines(dir, DOM_VALUE_READ).size(), "DOM の値を読む行は 3 行"));
     }
     // ---- 8. 旧レイアウト経路の型が戻らない（M2c-3 の完了ゲート。計画書 §3.2） ----
 
