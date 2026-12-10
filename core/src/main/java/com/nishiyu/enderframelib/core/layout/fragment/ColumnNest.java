@@ -123,8 +123,10 @@ final class ColumnNest {
             }
             float[] rules = rules(f.columnRules(), top, j == last ? Float.POSITIVE_INFINITY : bottom);
             BreakToken token = new BreakToken(top, j > 0, j < last);
+            // 流れの外の子・外側の ::marker は上端の入る行が持つ（M8-7 ②）
+            PlacedFragment[] oof = ColumnSlicer.placedIn(f.oof, 0, j == 0 ? Float.NEGATIVE_INFINITY : top, j == last ? Float.POSITIVE_INFINITY : bottom, top);
             return new LayoutFragment(whole.box, whole.space.withBreakToken(token), f.width, LayoutUnit.snap(bottom - top), f.marginLeft,
-                    0, 0, 0, 0, f.insetLeft, inset, false, flow, lines, null, j == 0 ? f.oof : null, Float.NaN, Floats.Space.EMPTY,
+                    0, 0, 0, 0, f.insetLeft, inset, false, flow, lines, null, oof, Float.NaN, Floats.Space.EMPTY,
                     ColumnOutput.of(rules, null));
         }
 

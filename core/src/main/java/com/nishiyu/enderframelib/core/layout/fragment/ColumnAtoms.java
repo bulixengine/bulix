@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.core.layout.fragment;
 
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.PropertyKeywords;
 
@@ -9,8 +10,8 @@ import java.util.Arrays;
 
 /**
  * 段組の列に詰める単位（原子）の列（{@link Multicol}。M3c・M8-7）。列の幅で 1 回組んだ中身の断片木を文書の順に歩き、分けられる単位を
- * 上端・下端（組んだ中身の座標）の組で並べる。詰める側（{@link ColumnPacking}）は原子の通し番号で列の範囲を決め、切り出す側
- * （{@link ColumnSlicer}）は同じ順に番号を進めて、列ごとの断片を作る。
+ * 上端・下端（組んだ中身の座標）の組で並べる。詰める側（{@link ColumnPacking}）は上端の順（{@link #order}）に原子ごとの始まる列と終わる列を
+ * 決め、切り出す側（{@link ColumnSlicer}）は文書の順に番号を進めて（{@link #pos} で詰める順の位置を引く）、列ごとの断片を作る。
  *
  * <ul>
  *   <li>原子は、行・分けない箱（{@link #splittable} でない箱。中身の無い箱は高さで切れる {@link #breakable}）・箱の上の辺と下の辺
@@ -36,6 +37,10 @@ final class ColumnAtoms {
     boolean[] glued = new boolean[16];
     int n;
     private boolean pendingForce, pendingAvoid, pendingGlue;
+    /** 文書の順で上端が戻る原子があり、詰める順を上端の順に並べ替えたか（{@link #order}）。 */
+    private boolean parallel;
+    /** 文書の順の番号 → 詰める順の位置と、その逆（{@link #order} で並べ替えたときだけ。無ければ同じ番号）。 */
+    private int[] pos, doc;
     /** 入れ子の段組の原子の印（無ければ null。入れ子の段組を持つ中身だけが作る）。 */
     private ColumnNest[] nest;
 
@@ -50,19 +55,35 @@ final class ColumnAtoms {
     // ==========================================
 
     /**
-     * 中身を列ごとに分けてよい箱か: 中身（行か子）か上下の辺を持つ {@link #fragmentable} な箱（float を除く）か、匿名の行の塊。分けた箱は原子を
-     * 1 つ以上持つ（辺も中身も無い箱は {@link #breakable}）。
+     * 中身を列ごとに分けてよい箱か: 中身（行か子）か上下の辺を持つ {@link #fragmentable} な箱か、匿名の行の塊。分けた箱は原子を 1 つ以上持つ
+     * （辺も中身も無い箱は {@link #breakable}）。float も分ける（中身は外の流れと並ぶ平行の流れ。{@link #order}）。流れの外の子（包含ブロックが
+     * 置いた箱）・外側の {@code ::marker}・legend を持つ箱も分け、それらは上端の入る列の断片が持つ（{@link ColumnSlicer}。M8-7 ②）。
      */
     static boolean splittable(LayoutFragment f, LayoutSession s) {
-        if (f.height <= 0 || f.oof != null || f.space.extras != null) return false;
+        // 高さ 0 の箱も、下へはみ出す中身を持てば分ける（中身は列をまたぎ、箱の断片は高さ 0。WPT spanner-in-child-after-parallel-flow-004）。
+        // 上へはみ出す中身（負の余白）だけなら分けない（WPT multicol-span-all-014）
+        if ((f.height <= 0 && !overflowsBelow(f)) || f.space.extras != null) return false;
         if (f.box == null) return hasContent(f);
-        return (hasContent(f) || f.insetTop > 0 || bottomEdge(f, s) > 0) && !Floats.is(f.box) && fragmentable(f, s);
+        return (hasContent(f) || f.insetTop > 0 || bottomEdge(f, s) > 0) && fragmentable(f, s);
     }
 
     /** 中身も辺も無い箱を高さで列の境に分けてよいか（背景だけの箱・高さを指定した空の箱。ブラウザと同じく列の高さで切る）。 */
     static boolean breakable(LayoutFragment f, LayoutSession s) {
         return f.box != null && !hasContent(f) && f.height > 0 && f.oof == null && f.space.extras == null && f.insetTop == 0 && bottomEdge(f, s) == 0
                 && fragmentable(f, s);
+    }
+
+    /** 中身の下端が箱の内容ボックスの上端より下にあるか（高さ 0 の箱の中身が下へはみ出すか）。 */
+    private static boolean overflowsBelow(LayoutFragment f) {
+        if (!hasContent(f)) return false;
+        float reach = Float.NEGATIVE_INFINITY;
+        if (f.lines != null) for (LineFragment l : f.lines) reach = Math.max(reach, l.y() + l.height());
+        if (f.flow != null) {
+            float[] r = {reach};
+            f.flow.forEach((c, cx, cy) -> r[0] = Math.max(r[0], cy + c.height));
+            reach = r[0];
+        }
+        return reach > ColumnPacking.EPS;
     }
 
     static boolean hasContent(LayoutFragment f) {
@@ -99,6 +120,13 @@ final class ColumnAtoms {
             case AUTO, AVOID_PAGE, AVOID_REGION -> true;
             case AVOID, AVOID_COLUMN -> false;
         };
+    }
+
+    /** 箱の高さ（論理のブロックの寸法）を指定した長さで決めたか（auto・内在の語でない）。 */
+    static boolean specifiedHeight(LayoutFragment f, LayoutSession s) {
+        if (f.box == null) return false;
+        long v = LogicalBox.height(f.box.style, s.writingMode());
+        return CssLength.isDeclared(v) && !CssLength.isAuto(v) && !CssLength.isKeyword(v);
     }
 
     /** 箱の下の枠線とパディング（論理の下辺）。 */
@@ -315,5 +343,79 @@ final class ColumnAtoms {
         float b = Float.NEGATIVE_INFINITY;
         for (int i = from; i < to; i++) b = Math.max(b, bot[i]);
         return b;
+    }
+
+    // ==========================================
+    // 詰める順（M8-7 ②）
+    // ==========================================
+
+    /** 詰める順を上端の順に並べ替えたか（平行の流れ。詰める順が文書の順と違う）。 */
+    boolean parallel() {
+        return parallel;
+    }
+
+    /**
+     * 集め終えた原子を詰める順に並べる: 文書の順で上端が戻る原子（分けた float の中身と、その横の外の流れ。高さを超えてはみ出す子の後ろの兄弟）が
+     * あれば、列の並び（スパナーの間）ごとに上端の順（同じ上端は文書の順）にする。同じ高さの原子が同じ列に入る（列は組んだ中身の座標の窓）。
+     * 原子の欄（上端・下端・区切りの印・入れ子の段組の印）は詰める順の位置で持ち、切り出す側は文書の順の番号を {@link #pos} で引く。スパナーの
+     * 位置（列の並びの境）は並べ替えで変わらない。上端が戻らなければ何もしない（文書の順のまま）。
+     */
+    void order() {
+        if (n < 2 || monotonic()) return;
+        parallel = true;
+        Integer[] byPos = new Integer[n];
+        for (int i = 0; i < n; i++) byPos[i] = i;
+        for (int g = 0; g <= spans; g++) {
+            int from = g == 0 ? 0 : spanAt[g - 1], to = g < spans ? spanAt[g] : n;
+            if (to - from > 1) Arrays.sort(byPos, from, to, (x, y) -> Float.compare(top[x], top[y])); // 安定な並べ替え
+        }
+        doc = new int[n];
+        pos = new int[n];
+        for (int p = 0; p < n; p++) {
+            doc[p] = byPos[p];
+            pos[byPos[p]] = p;
+        }
+        top = permute(top);
+        bot = permute(bot);
+        cuttable = permute(cuttable);
+        forced = permute(forced);
+        avoid = permute(avoid);
+        glued = permute(glued);
+        if (nest != null) {
+            ColumnNest[] by = new ColumnNest[n];
+            for (int p = 0; p < n; p++) by[p] = nestAt(doc[p]);
+            nest = by;
+        }
+    }
+
+    /** どの列の並びでも、文書の順で上端が戻らないか。 */
+    private boolean monotonic() {
+        for (int g = 0; g <= spans; g++) {
+            int from = g == 0 ? 0 : spanAt[g - 1], to = g < spans ? spanAt[g] : n;
+            for (int i = from + 1; i < to; i++) if (top[i] < top[i - 1] - ColumnPacking.EPS) return false;
+        }
+        return true;
+    }
+
+    /** 文書の順で {@code d} 番目の原子の、詰める順の位置。 */
+    int pos(int d) {
+        return pos == null ? d : pos[d];
+    }
+
+    /** 詰める順の位置 {@code p} の原子の、文書の順の番号。 */
+    int doc(int p) {
+        return doc == null ? p : doc[p];
+    }
+
+    private float[] permute(float[] a) {
+        float[] out = new float[a.length];
+        for (int p = 0; p < n; p++) out[p] = a[doc[p]];
+        return out;
+    }
+
+    private boolean[] permute(boolean[] a) {
+        boolean[] out = new boolean[a.length];
+        for (int p = 0; p < n; p++) out[p] = a[doc[p]];
+        return out;
     }
 }
