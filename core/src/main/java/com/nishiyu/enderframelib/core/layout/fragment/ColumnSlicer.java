@@ -148,7 +148,7 @@ final class ColumnSlicer {
             if (p.n > 0) kids = p;
         }
         float edge = ColumnAtoms.bottomEdge(f, s);
-        float contentBottom = y + f.height - edge;
+        float contentBottom = y + ColumnAtoms.ownHeight(f, k.spanH, s) - edge; // 集める側と同じ（指定した高さは中のスパナーを数えない）
         boolean restHeld = false;
         if (f.box != null && contentBottom - reach > ColumnPacking.EPS) { // 中身の下の余り（高さで切れる原子。集める側と同じ判定）
             int rest = k.next++;
@@ -178,14 +178,13 @@ final class ColumnSlicer {
         }
         float o = starts ? y : k.cut; // 前の列から続く断片は列の上端から
         float inset = starts ? f.insetTop : 0; // 上の枠線・パディングは箱の先頭の断片だけが持つ
-        // 箱の下端（組んだ中身の座標）: 指定した高さは中のスパナーを数えない（スパナーは列の並びの外。WPT multicol-span-all-children-height-004a/006）。
-        // 中身で決まる高さは、列の幅で組んだときにスパナーを含めて数えている。並びの後ろの列へ続く断片は列の下端まで伸びる（区切った箱の内容
+        // 箱の下端（組んだ中身の座標。ColumnAtoms#ownHeight）。並びの後ろの列へ続く断片は列の下端まで伸びる（区切った箱の内容
         // ボックスは器の残りを埋める。CSS Fragmentation 3 §4.4。WPT css-break の *-expansion）。高さの決まらない箱は、列の下端より上の区切りで
         // 中身を次の列へ送った分（列の下端 − 次の列の上端）だけ組んだ高さより伸びてよい。列の下端で切った中身は何も送らないので伸びない。
         // 指定した高さ・max-height の箱は伸びない。スパナーの前で終わる断片は中身の下端まで。箱の下端を超えてはみ出す子孫（指定した高さより
         // 高い中身・float）は箱の断片を伸ばさない（WPT floats-clear-multicol-002・flex-item-content-overflow-001a）
         boolean fixed = ColumnAtoms.specifiedHeight(f, s);
-        float own = y + f.height + (spans > 0 && fixed ? spans : 0);
+        float own = y + ColumnAtoms.ownHeight(f, spans, s);
         float h;
         if (ends) {
             h = own - o;

@@ -56,6 +56,15 @@ final class ColumnAtoms {
     int[] spanAt = new int[2];
     LayoutFragment[] spanFrag = new LayoutFragment[2];
     float[] spanY = new float[2];
+    /**
+     * スパナーが前のスパナーと隣り合うか（間に列の並びが無い: 前のスパナーの後ろで、原子も箱の始まりも訪ねていない。M8-7 ④）。隣り合うスパナーの
+     * 余白だけが相殺する（{@link Multicol#fragment}。WPT multicol-span-all-margin-001・-nested-001）。
+     */
+    boolean[] spanAdjacent = new boolean[2];
+    /** 直前に訪ねたものがスパナーか（{@link #spanAdjacent} を決める）。 */
+    private boolean afterSpan;
+    /** 集めたスパナーの、列の幅で組んだ高さの和（指定した高さの箱の中のスパナーを数える）。 */
+    private float spanHeight;
 
     // ==========================================
     // 分け方の判定（読むのはレイアウトの入力だけ。描画だけの値で分け方を変えない）
@@ -187,14 +196,12 @@ final class ColumnAtoms {
     }
 
     /**
-     * 子孫のスパナーを探してよい箱の中か: 段組の容器と同じ整形コンテキストで（独立した整形コンテキストの中のスパナーは列をまたがない。§6.1）、
-     * {@code fixed} の包含ブロック（{@code transform}・{@code filter}・{@code contain: paint / layout} など）でもない（§2。WPT multicol-span-all-010）。
+     * 組んだ中身の座標での箱の高さ: 指定した高さは中のスパナー（列の幅で組んだ高さの和 {@code spans}）を数えない（スパナーは列の並びの外。
+     * 指定した高さは列の中身だけが使う。WPT multicol-span-all-children-height-004a/006・non-adjacent-spanners-000）。中身で決まる高さは、
+     * 列の幅で組んだときにスパナーを含めて数えている。集める側と切り出す側（{@link ColumnSlicer}）が同じ値を使う。
      */
-    private static boolean passesSpanners(LayoutFragment f, LayoutSession s) {
-        if (f.box == null) return true;
-        Style st = f.box.style;
-        // flex・grid・表の容器の中は別の整形コンテキスト（項目・セル・キャプションはそれぞれ独立した整形コンテキストの根。WPT multicol-span-all-004）
-        return FormattingEngine.of(f.box, s.writingMode()) == BlockFlow.INSTANCE && !BoxGeometry.establishesBfc(st) && !st.facts.containsFixed;
+    static float ownHeight(LayoutFragment f, float spans, LayoutSession s) {
+        return f.height + (spans > 0 && specifiedHeight(f, s) ? spans : 0);
     }
 
     // ==========================================
@@ -203,15 +210,17 @@ final class ColumnAtoms {
 
     /**
      * {@code f}（組んだ中身の座標で上端 {@code y}）の原子を文書の順に集め、足した原子の下端の最大（無ければ {@code y}）を返す。
-     * {@code spanning} は {@code f} がスパナーになれる位置か（段組の容器と同じ整形コンテキスト）。上の枠線・パディングは最初の原子の前に、
+     * スパナーは段組の容器と同じ整形コンテキストで組んだ箱（{@link ConstraintSpace#IN_COLUMNS}。列の幅で組んだ流れが決めた印をそのまま読む）。
+     * 上の枠線・パディングは最初の原子の前に、
      * 下の枠線・パディングは最後の原子の後ろに、それぞれ 1 つの辺の原子として足し、辺の原子と隣の原子の間は区切らない（強制の区切りのほか）。
      * 中身が内容ボックスの下端に届かなければ、その余り（指定した高さ）を高さで切れる原子にする。
      */
-    float collect(LayoutFragment f, float y, LayoutSession s, Style parent, boolean spanning) {
-        if (spanning && f.box != null && Multicol.spanner(f.box)) {
+    float collect(LayoutFragment f, float y, LayoutSession s, Style parent) {
+        if (f.box != null && f.space.inColumns() && Multicol.spanner(f.box)) {
             span(f, y);
             return y + f.height;
         }
+        afterSpan = false;
         boolean blockChild = f.box != null && f.box.kind.blockLevel() && !Floats.is(f.box) && !OutOfFlow.is(f.box);
         Style st = f.box != null ? f.box.style : parent;
         if (blockChild && st.rare != null) control(st.rare.breakBefore);
@@ -225,14 +234,14 @@ final class ColumnAtoms {
             if (nestable(f, s)) nest(n - 1, new ColumnNest(f, s));
             reach = y + f.height;
         } else {
-            reach = collectInside(f, y, s, st, spanning && passesSpanners(f, s));
+            reach = collectInside(f, y, s, st);
         }
         if (avoidHere) avoidFrom = -1;
         if (blockChild && st.rare != null) control(st.rare.breakAfter);
         return reach;
     }
 
-    private float collectInside(LayoutFragment f, float y, LayoutSession s, Style st, boolean spanning) {
+    private float collectInside(LayoutFragment f, float y, LayoutSession s, Style st) {
         float base = y + f.insetTop; // 内容ボックスの上端
         boolean contained = f.box != null && (f.box.style.facts.containment & ComputedStyle.CONTAIN_LAYOUT) != 0;
         int edgeTop = f.insetTop > 0 ? n : -1;
@@ -247,6 +256,7 @@ final class ColumnAtoms {
             if (avoidFrom >= 0) avoidCut[n - 1] = true;
         }
         int firstContent = n, spansBefore = spans;
+        float spanBefore = spanHeight;
         if (f.lines != null) {
             int ln = f.lines.length;
             int orphans = Math.max(1, (int) st.inherited.orphans), widows = Math.max(1, (int) st.inherited.widows);
@@ -260,7 +270,7 @@ final class ColumnAtoms {
         }
         if (f.flow != null) {
             float[] r = {reach};
-            f.flow.forEach((c, cx, cy) -> r[0] = Math.max(r[0], collect(c, base + cy, s, st, spanning)));
+            f.flow.forEach((c, cx, cy) -> r[0] = Math.max(r[0], collect(c, base + cy, s, st)));
             reach = r[0];
         }
         // 最初の中身の原子が箱の最初の子のものか（最初の子がスパナーなら、その後ろの原子は別の列の並びにある）
@@ -271,7 +281,7 @@ final class ColumnAtoms {
             else if (edgeTop >= 0) liftBefore(firstContent, edgeTop);
         }
         float edge = bottomEdge(f, s);
-        float contentBottom = y + f.height - edge;
+        float contentBottom = y + ownHeight(f, spanHeight - spanBefore, s) - edge;
         boolean content = n > firstContent;
         if (f.box != null && contentBottom - reach > ColumnPacking.EPS) {
             // 中身の下の余り（指定した高さ・min-height・相殺しない最後の余白）は列の下端で切ってよい
@@ -305,6 +315,10 @@ final class ColumnAtoms {
             spanFrag = Arrays.copyOf(spanFrag, spans * 2);
             spanY = Arrays.copyOf(spanY, spans * 2);
         }
+        if (spans == spanAdjacent.length) spanAdjacent = Arrays.copyOf(spanAdjacent, spans * 2);
+        spanAdjacent[spans] = spans > 0 && afterSpan;
+        afterSpan = true;
+        spanHeight += f.height;
         spanAt[spans] = n;
         spanFrag[spans] = f;
         spanY[spans++] = y;
@@ -398,6 +412,7 @@ final class ColumnAtoms {
         avoid[n] = (pendingAvoid || (avoidFrom >= 0 && n > avoidFrom && !pendingGlue)) && !pendingForce;
         glued[n] = pendingGlue && !pendingForce;
         pendingForce = pendingAvoid = pendingGlue = false;
+        afterSpan = false;
         bot[n++] = b;
     }
 

@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test;
  * 切り出した断片は同じ箱の断片が列の数だけあり、制約に印を持つので、次のフレームの照合で箱の全体の断片として使われない。
  *
  * <ul>
- *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も〕・入れ子の
+ *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も。余白つき・
+ *       子をスパナーにする手も〕・入れ子の
  *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①〕・float・位置指定の子を持つ箱・外側の
  *       マーカー〔M8-7 ②〕・flex〔行・列・折り返し〕・grid・表〔M8-7 ③〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
  *       重ねて、毎フレーム最初から作った面（{@link FrameOracle}）と比べる。段組を外すフレームは、前のフレームの切り出した断片を箱の全体の断片として
@@ -106,7 +107,7 @@ class MulticolOracleTest {
             case 0 -> "<div class=b></div>";
             case 1 -> "<p>" + words(rnd, 1 + rnd.nextInt(6)) + "</p>";
             case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング（行の間で分ける。M8-7）
-            case 3 -> "<div class=s></div>";
+            case 3 -> "<div class=s" + spannerMargins(rnd) + "></div>"; // 余白はスパナーどうしだけで相殺する（M8-7 ④）
             case 4 -> {
                 StringBuilder sb = new StringBuilder("<div class=n>");
                 for (int i = 0, k = 1 + rnd.nextInt(3); i < k; i++) sb.append(child(rnd, depth - 1));
@@ -162,6 +163,11 @@ class MulticolOracleTest {
         return sb.toString();
     }
 
+    /** スパナーの上下の余白（無し・正・負を混ぜる。M8-7 ④）。 */
+    private static String spannerMargins(Random rnd) {
+        return rnd.nextBoolean() ? "" : " style='margin:" + rnd.nextInt(16) + "px 0 " + (rnd.nextInt(20) - 4) + "px'";
+    }
+
     /** {@code n} 行の文字（{@code <br>} で区切る。字の幅に依らない）。 */
     private static String words(Random rnd, int n) {
         StringBuilder sb = new StringBuilder();
@@ -176,7 +182,7 @@ class MulticolOracleTest {
     private static String mutate(HtmlNode m, Random rnd) {
         List<HtmlNode> kids = m.children();
         int n = kids.size();
-        switch (rnd.nextInt(6)) {
+        switch (rnd.nextInt(7)) {
             case 0 -> {
                 HtmlElement p = new HtmlElement("p");
                 for (int i = 0, k = 1 + rnd.nextInt(4); i < k; i++) {
@@ -213,6 +219,15 @@ class MulticolOracleTest {
                 p.appendChild(new HtmlElement("br"));
                 p.appendChild(new HtmlText("x"));
                 return "lines+";
+            }
+            case 5 -> { // 子をスパナーにする・戻す（列の幅で組む流れへ余白を出すかが変わる。前のフレームの断片の余白を持ち越さない。M8-7 ④）
+                if (n == 0) return "span-none";
+                HtmlNode c = kids.get(rnd.nextInt(n));
+                if (!(c instanceof HtmlElement e)) return "span-text";
+                String st = e.getAttribute("style");
+                boolean on = st != null && st.contains("column-span:all");
+                e.setAttribute("style", on ? "margin:" + rnd.nextInt(16) + "px 0" : "column-span:all;margin:" + rnd.nextInt(16) + "px 0");
+                return on ? "span-off" : "span-on";
             }
             default -> {
                 if (n == 0) return "height-none";

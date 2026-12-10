@@ -53,7 +53,11 @@ final class BlockFlow implements FormattingEngine {
         float spill = lp == null ? 0 : lp.spill();
         // 文書の根とルート要素（html）は独立した整形コンテキスト: 子と余白を相殺しない
         boolean docRoot = node.role == BoxRole.DOCUMENT;
-        boolean root = space.formattingRoot() || docRoot || node.role == BoxRole.ROOT || BoxGeometry.establishesBfc(st);
+        // 段組の中のスパナーも独立した整形コンテキスト（CSS Multicol 1 §6.1。子の余白は外へ出ない。WPT multicol-span-all-margin-nested-firstchild-001）
+        boolean root = space.formattingRoot() || docRoot || node.role == BoxRole.ROOT || BoxGeometry.establishesBfc(st)
+                || (space.inColumns() && Multicol.spanner(node));
+        // 子が段組の容器と同じ整形コンテキストにいるか（子孫の column-span: all がスパナーになる。ConstraintSpace#IN_COLUMNS。M8-7 ④）
+        int cols = !text && (mc != null ||(space.inColumns() && !root && !st.facts.containsFixed)) ? ConstraintSpace.IN_COLUMNS : 0;
         // aspect-ratio: 高さが auto なら幅から決めた高さ（中身がそれより高ければ伸びる。自動の最小サイズ）。比で決めた高さは確定
         BoxSizing.Block bs = BoxSizing.blockSize(node, space, g, w, true, s);
         boolean heightAuto = bs.auto();
@@ -79,8 +83,8 @@ final class BlockFlow implements FormattingEngine {
             a = new Assembled(r.height());
             for (OutOfFlow.Pending p : r.pending()) pend.add(p.shift(insetL, insetT));
         } else {
-            ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir);
-            ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(flowW, Float.NaN, Float.NaN, childPct, dir);
+            ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir | cols);
+            ConstraintSpace pct = Float.isNaN(childPct) ? base : s.space(flowW, Float.NaN, Float.NaN, childPct, dir | cols);
             ChunkedFlow priorFlow = prior != null ? prior.flow : null;
             float[] floatBottom = {0};
             Floats.Space[] excOut = {Floats.Space.EMPTY};

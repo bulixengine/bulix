@@ -22,7 +22,9 @@ import java.util.List;
  *   <li>途中で列をまたぐ箱は、列ごとの断片に切り出す（{@link ColumnSlicer}）。切り出した断片は制約に印（{@link BreakToken}）を持ち、次のフレームの
  *       照合で箱の全体の断片として使われない。シーンは断片ごとに層を作り、節から層を引く問いは 1 対多で答える。</li>
  *   <li>{@code column-span: all} の箱（スパナー。同じ整形コンテキストなら子孫でもよい）は内容ボックスの幅で組み直して全幅に置き、その前後は別々の
- *       列の並びにする。スパナーの祖先は前後の列の並びで別々の断片になる。</li>
+ *       列の並びにする。スパナーの祖先は前後の列の並びで別々の断片になる。スパナーは独立した整形コンテキストの根で、その余白は列の中身とも
+ *       祖先とも相殺せず（列の幅で組む流れには余白なしで置く。{@link #lift}）、隣り合うスパナーの余白どうしだけを相殺する。スパナーの前の列の
+ *       中身の最後の余白は区切りで切り捨てる。指定した高さの箱は中のスパナーの高さを使わない（M8-7 ④）。</li>
  *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く（{@link LayoutFragment#columnRules}。色は描画が読む）。</li>
  *   <li>外側の段組の列の中の段組の容器（入れ子の段組。M8-7 ①）は、列に丸ごと収まらなければ、外側の列の残りと列の高さを断片化の器
  *       （{@link Fragmentainer}）にして組み直し、列の並び（行）ごとに外側の列をまたぐ（{@link ColumnNest}・{@link ColumnRows}）。外側の中身は
@@ -128,6 +130,15 @@ final class Multicol {
         return child.kind.blockLevel() && !OutOfFlow.is(child) && !Floats.is(child) && !child.generated();
     }
 
+    /**
+     * 段組の容器と同じ整形コンテキストで組んだ箱 {@code f}（{@link ConstraintSpace#IN_COLUMNS}）がスパナーなら、上下の余白を流れへ出さない断片にする
+     * （M8-7 ④）。スパナーの余白は列の中身の余白とも、祖先の余白とも相殺しない: 列の幅で組む中身の流れにはスパナーを余白なしで置き、段組の容器が
+     * 列の並びの外で自分の余白を足す（{@link #fragment}。隣り合うスパナーの余白どうしだけを相殺する）。高さ 0 のスパナーも余白を素通しさせない。
+     */
+    static LayoutFragment lift(BoxNode box, LayoutFragment f) {
+        return spanner(box) ? f.withoutBlockMargins() : f;
+    }
+
     // ==========================================
     // 列に分ける
     // ==========================================
@@ -171,7 +182,7 @@ final class Multicol {
         int[] firstAtom = new int[fs.size() + 1];
         for (int q = 0; q < fs.size(); q++) {
             firstAtom[q] = atoms.n;
-            atoms.collect(fs.get(q), at.get(q)[1], s, st, true);
+            atoms.collect(fs.get(q), at.get(q)[1], s, st);
         }
         firstAtom[fs.size()] = atoms.n;
         atoms.order(); // 分けた float があれば、詰める順を上端の順に（平行の流れ。M8-7 ②）
@@ -192,9 +203,16 @@ final class Multicol {
         };
         float start = 0; // 次の列の並びが始まる組んだ中身の座標
         float placed = 0; // 置いた原子の下端の最大（前の列の並びの float がスパナーより下へ伸びても、その分は置いた並びの高さに入っている）
+        // スパナーの余白（M8-7 ④）: 列の中身の余白とは相殺せず、隣り合うスパナーの余白どうしだけを相殺する（正の最大と負の最小の組。前のスパナーの
+        // 下の余白は、次に列の並びがあればその前に、隣のスパナーならその上の余白と相殺して足す。WPT multicol-span-all-margin-*・non-adjacent-spanners-*）
+        float sp = 0, sn = 0;
         for (int g = 0; ; g++) {
             int from = g == 0 ? 0 : atoms.spanAt[g - 1], to = g < atoms.spans ? atoms.spanAt[g] : atoms.n;
             float end = start;
+            if (g > 0 && (g == atoms.spans || !atoms.spanAdjacent[g])) { // 前のスパナーとの間に列の並び（中身の無い箱の始まりでもよい）がある
+                rows.advance(sp + sn);
+                sp = sn = 0;
+            }
             if (to > from) {
                 // スパナーの前の列の並びは常に釣り合わせる。最後の列の並びは確定した高さの残りを列の高さにする（column-fill: auto なら順に埋め、
                 // balance なら釣り合わせた高さを残りで抑える。収まらない分ははみ出す列へ。§7。WPT no-balancing-after-column-span）。スパナーの後ろの
@@ -208,12 +226,18 @@ final class Multicol {
                 rows.advance(Math.max(0, contentH - Math.max(Math.max(end, start), placed)));
                 break;
             }
-            // スパナー: 列の幅で組んだ位置との差（前の中身との余白の相殺）を保ち、内容ボックスの幅で組み直す
+            // スパナー: 内容ボックスの幅で、独立した整形コンテキストの根として組み直す。前の列の並びの中身の最後の余白は区切りで切り捨て（CSS
+            // Fragmentation 3 §5.2: 強制の区切りの前の余白）、スパナー自身の上の余白を置いた中身の下から足す（負の余白は上へ戻す。WPT
+            // multicol-span-all-children-height-009）
             LayoutFragment narrow = atoms.spanFrag[g];
             float ny = atoms.spanY[g];
-            ConstraintSpace wide = s.childSpace(narrow.box, cw, Float.NaN, Float.NaN, pct, flags); // % の高さは段組の容器が基準（§6.1）
+            ConstraintSpace wide = s.childSpace(narrow.box, cw, Float.NaN, Float.NaN, pct, flags | ConstraintSpace.FORMATTING_ROOT); // % の高さは段組の容器が基準（§6.1）
             LayoutFragment full = s.cache().layout(narrow.box, wide, priorOf(prior, narrow.box), s);
-            float y = rows.spanner(Math.max(0, ny - Math.max(end, start)), full.height);
+            sp = Math.max(sp, full.topPos);
+            sn = Math.min(sn, full.topNeg);
+            float y = rows.spanner(sp + sn, full.height);
+            sp = full.bottomPos;
+            sn = full.bottomNeg;
             out.add(full, full.marginLeft, y);
             win.add(ny, 0, y - ny);
             start = ny + narrow.height;
