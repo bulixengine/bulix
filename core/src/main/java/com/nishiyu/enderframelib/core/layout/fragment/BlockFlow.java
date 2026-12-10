@@ -117,6 +117,8 @@ final class BlockFlow implements FormattingEngine {
             flow = r.flow();
             a.contentH = r.height();
             rules = ColumnOutput.of(r.rules(), r.breaks());
+            // 流れの外の子孫の静的位置を、それが入る列へ写す（M8-7 ②。WPT abspos-after-spanner-static-pos）
+            if (r.windows() != null) for (int i = 0; i < pend.size(); i++) pend.set(i, r.windows().map(pend.get(i), insetT));
         }
         float h = BoxSizing.finishHeight(node, space, g, bs, a.contentH + g.vdec() + spill, s);
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない

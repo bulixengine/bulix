@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test;
  *
  * <ul>
  *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も〕・入れ子の
- *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
+ *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①〕・float・位置指定の子を持つ箱・外側の
+ *       マーカー〔M8-7 ②〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
  *       重ねて、毎フレーム最初から作った面（{@link FrameOracle}）と比べる。段組を外すフレームは、前のフレームの切り出した断片を箱の全体の断片として
  *       使い回すと割れる。</li>
  *   <li>行の保存: 列に分けても、文字の行は失われも重なりもしない（同じ文書を段組なしで列の幅で組んだ行の数と、段組の断片の行の数が一致し、
@@ -55,7 +56,10 @@ class MulticolOracleTest {
         for (int seed = 1; seed <= 40; seed++) {
             Random rnd = new Random(seed);
             int count = 2 + rnd.nextInt(3);
-            String body = content(rnd, 3 + rnd.nextInt(8)).replace("class=s", "class=x"); // 全幅の子は列の幅が変わるので外す
+            // 全幅の子は列の幅が変わるので外す。外側のマーカーは直前の float の字と（段組でなくても）重なるので消し、入れ子の段組は float の横で
+            // 狭まって字がはみ出すので float の下へ
+            String body = content(rnd, 3 + rnd.nextInt(8)).replace("class=s", "class=x").replace("<li>", "<li style='list-style:none'>")
+                    .replace("<div style='columns:2", "<div style='clear:both;columns:2");
             String multi = CSS + "<div id=m style='column-count:" + count + ";column-gap:12px;width:" + (count * 100 + (count - 1) * 12) + "px'>"
                     + body + "</div>";
             String single = CSS + "<div id=m style='width:100px'>" + body + "</div>";
@@ -96,7 +100,9 @@ class MulticolOracleTest {
     }
 
     private static String child(Random rnd, int depth) {
-        return switch (rnd.nextInt(depth > 0 ? 8 : 4)) {
+        int kind = rnd.nextInt(depth > 0 ? 11 : 4);
+        if (kind >= 8) return parallel(rnd, kind);
+        return switch (kind) {
             case 0 -> "<div class=b></div>";
             case 1 -> "<p>" + words(rnd, 1 + rnd.nextInt(6)) + "</p>";
             case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング（行の間で分ける。M8-7）
@@ -120,6 +126,19 @@ class MulticolOracleTest {
             }
             case 7 -> "<div style='min-height:" + (20 + rnd.nextInt(90)) + "px'>" + words(rnd, 1 + rnd.nextInt(2)) + "</div>"; // 中身の下の余りを列の下端で切る
             default -> "<span>" + words(rnd, 1 + rnd.nextInt(3)) + "</span>";
+        };
+    }
+
+    /**
+     * M8-7 ②: 列でまたいで分ける float（中身は外の流れと並ぶ）・位置指定の子を持つ相対位置の箱（子は上端の入る列の断片へ）・外側のマーカーを
+     * 持つ項目（マーカーは最初の断片へ）。
+     */
+    private static String parallel(Random rnd, int kind) {
+        return switch (kind) {
+            case 8 -> "<div style='float:" + (rnd.nextBoolean() ? "left" : "right") + ";width:40px'>" + words(rnd, 1 + rnd.nextInt(5)) + "</div>";
+            case 9 -> "<div style='position:relative'>" + words(rnd, 1 + rnd.nextInt(4)) + "<div style='position:absolute;top:" + rnd.nextInt(60)
+                    + "px;left:4px;width:10px;height:6px;background:#00f'></div></div>";
+            default -> "<ul style='margin:0;padding-left:20px'><li>" + words(rnd, 1 + rnd.nextInt(4)) + "</li></ul>";
         };
     }
 

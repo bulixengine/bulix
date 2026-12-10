@@ -867,6 +867,9 @@ css/CSS2/floats-clear/floats-152.xht
 css/CSS2/floats-clear/floats-bfc-001.xht
 css/CSS2/floats-clear/floats-bfc-002.xht
 css/CSS2/floats-clear/floats-bfc-003.html
+css/CSS2/floats-clear/floats-clear-multicol-002.html
+css/CSS2/floats-clear/floats-clear-multicol-003.html
+css/CSS2/floats-clear/floats-clear-multicol-balancing-002.html
 css/CSS2/floats-clear/margin-collapse-018.xht
 css/CSS2/floats-clear/margin-collapse-023.xht
 css/CSS2/floats-clear/margin-collapse-024.xht
@@ -3861,6 +3864,7 @@ css/css-anchor-position/anchor-position-005.html
 css/css-anchor-position/anchor-position-circular.html
 css/css-anchor-position/anchor-position-grid-002.html
 css/css-anchor-position/anchor-position-inline-007.html
+css/css-anchor-position/anchor-position-multicol-008.html
 css/css-anchor-position/anchor-position-multicol-011.html
 css/css-anchor-position/anchor-size-css-zoom.html
 css/css-anchor-position/grid-position-area-basic.html
@@ -3871,6 +3875,8 @@ css/css-anchor-position/position-area-no-default-anchor.html
 css/css-anchor-position/position-try-005.html
 css/css-anchor-position/position-try-fallbacks-001.html
 css/css-anchor-position/position-try-fallbacks-002.html
+css/css-anchor-position/position-try-fallbacks-multicol-001.html
+css/css-anchor-position/position-try-fallbacks-multicol-002.html
 css/css-anchor-position/position-try-order-include-base-001.html
 css/css-anchor-position/position-try-tree-scoped-pseudo.html
 css/css-anchor-position/position-visibility-anchor-visible-clip.html
@@ -6591,7 +6597,10 @@ css/css-masking/mask-image/mask-opacity-1e.html
 css/css-masking/mask-image/mask-under-border-radius.html
 css/css-masking/mask-svg-content/mask-invalid-reference.svg
 css/css-masking/mask-svg-content/mask-on-thin-stroked-path-userspaceonuse.svg
+css/css-multicol/abspos-after-spanner-static-pos.html
 css/css-multicol/abspos-after-spanner.html
+css/css-multicol/abspos-autopos-contained-by-viewport-000.html
+css/css-multicol/abspos-autopos-contained-by-viewport-001.html
 css/css-multicol/always-balancing-before-column-span.html
 css/css-multicol/as-column-flex-item.html
 css/css-multicol/balance-break-avoidance-000.html
@@ -6619,7 +6628,9 @@ css/css-multicol/composited-under-clip-under-multicol.html
 css/css-multicol/equal-gap-and-rule.html
 css/css-multicol/fixed-in-nested-multicol.html
 css/css-multicol/fixed-size-child-with-overflow.html
+css/css-multicol/fixedpos-static-pos-with-viewport-cb-002.html
 css/css-multicol/float-and-block.html
+css/css-multicol/float-with-line-after-spanner.html
 css/css-multicol/inline-block-and-column-span-all.html
 css/css-multicol/intrinsic-size-001.html
 css/css-multicol/intrinsic-size-002.html
@@ -6779,6 +6790,7 @@ css/css-multicol/multicol-span-all-button-003.html
 css/css-multicol/multicol-span-all-children-height-001.html
 css/css-multicol/multicol-span-all-children-height-002.html
 css/css-multicol/multicol-span-all-children-height-004a.html
+css/css-multicol/multicol-span-all-children-height-005.html
 css/css-multicol/multicol-span-all-children-height-006.html
 css/css-multicol/multicol-span-all-children-height-007.html
 css/css-multicol/multicol-span-all-children-height-008.html
@@ -6827,6 +6839,8 @@ css/css-multicol/page-property-ignored.html
 css/css-multicol/relative-child-overflowing-column-gap.html
 css/css-multicol/relative-child-overflowing-container.html
 css/css-multicol/replaced-content-spanner-auto-width.html
+css/css-multicol/spanner-in-child-after-parallel-flow-001.html
+css/css-multicol/spanner-in-child-after-parallel-flow-002.html
 css/css-multicol/subpixel-column-rule-width.tentative.html
 css/css-nesting/conditional-properties.html
 css/css-nesting/contextually-invalid-selectors-001.html

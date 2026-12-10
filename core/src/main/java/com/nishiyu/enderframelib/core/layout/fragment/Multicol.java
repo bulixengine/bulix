@@ -15,7 +15,8 @@ import java.util.List;
  *
  * <ul>
  *   <li>列の数と幅は §3（{@code column-count} と {@code column-width} の組み合わせ。{@code column-gap: normal} は 1em）。</li>
- *   <li>組んだ中身を分けられる単位（原子。{@link ColumnAtoms}）の列にし、文書の順に上から詰める（{@link ColumnPacking}）。{@code column-fill: balance}
+ *   <li>組んだ中身を分けられる単位（原子。{@link ColumnAtoms}）の列にし、上端の順に上から詰める（{@link ColumnPacking}。列は組んだ中身の座標の
+ *       窓で、float の中身と横の外の流れは同じ窓で切れる。M8-7 ②）。{@code column-fill: balance}
  *       （既定）は列の数に収まる最小の高さを二分探索で求め、高さが確定していて {@code column-fill: auto} ならその高さまで順に埋める。列の数を超えた分は
  *       右へはみ出す列になる。</li>
  *   <li>途中で列をまたぐ箱は、列ごとの断片に切り出す（{@link ColumnSlicer}）。切り出した断片は制約に印（{@link BreakToken}）を持ち、次のフレームの
@@ -28,8 +29,11 @@ import java.util.List;
  *       1 回組んだまま使い回し、組み直すのは入れ子の段組の箱だけ（中身の子は前回の断片から引く）。</li>
  * </ul>
  *
- * <p>LIMITATION(制約): スクロールコンテナ・{@code break-inside: avoid}・float・流れの外の子・flex・grid・表・置換要素は途中で分けない（列より
- * 高ければはみ出す）。流れの外の子孫の静的位置は列へ移さない。入れ子の段組は丸ごと収まらないときだけ分け、収まるなら器を受けない形
+ * <p>流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker}・legend を持つ箱も分け、それらは上端の入る列の断片が持つ。段組の容器が置く
+ * 流れの外の子孫の静的位置は、それが入る列へ写す（{@link Windows}。M8-7 ②）。</p>
+ *
+ * <p>LIMITATION(制約): スクロールコンテナ・{@code break-inside: avoid}・flex・grid・表・置換要素は途中で分けない（列より高ければはみ出す）。
+ * 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。入れ子の段組は丸ごと収まらないときだけ分け、収まるなら器を受けない形
  * （{@code column-fill: auto} で高さ auto の中身も釣り合わせる）のまま置く。入れ子の段組の {@code min-height} の余りは器で分けない。</p>
  */
 final class Multicol {
@@ -46,8 +50,37 @@ final class Multicol {
         }
     }
 
-    /** 列に分けた結果（容器自身の行・子の並び・内容の高さ・列の間の線・断片化の器の切れ目〔{@link ColumnRows#breaks}〕）。 */
-    record Result(LineFragment[] lines, ChunkedFlow flow, float height, float[] rules, float[] breaks) { }
+    /**
+     * 列に分けた結果（容器自身の行・子の並び・内容の高さ・列の間の線・断片化の器の切れ目〔{@link ColumnRows#breaks}〕・組んだ中身の座標から
+     * 列の座標への写し〔{@link Windows}〕）。
+     */
+    record Result(LineFragment[] lines, ChunkedFlow flow, float height, float[] rules, float[] breaks, Windows windows) { }
+
+    /**
+     * 列の窓（M8-7 ②）: 組んだ中身の座標（内容ボックス基準）の上端 {@code from} から次の窓の上端までを、横 {@code dx}・縦 {@code dy} だけ動かして
+     * 置いた（列・スパナーごと。置いた順）。流れの外の子孫の静的位置を、それが入る列へ写す。
+     */
+    static final class Windows {
+        private float[] w = new float[12];
+        private int n;
+
+        void add(float from, float dx, float dy) {
+            if (n * 3 == w.length) w = java.util.Arrays.copyOf(w, w.length * 2);
+            w[n * 3] = from;
+            w[n * 3 + 1] = dx;
+            w[n * 3 + 2] = dy;
+            n++;
+        }
+
+        /** 組んだ中身の座標の点 {@code (x, y)} の流れの外の箱の静的位置 {@code p}（border-box 基準。内容ボックスの上端 {@code insetT}）を写す。 */
+        OutOfFlow.Pending map(OutOfFlow.Pending p, float insetT) {
+            if (n == 0) return p;
+            float y = p.y() - insetT;
+            int k = 0;
+            for (int i = 1; i < n; i++) if (w[i * 3] <= y + ColumnPacking.EPS) k = i; // 上端が点より上の最後の窓
+            return p.shift(w[k * 3 + 1], w[k * 3 + 2]);
+        }
+    }
 
     /** 段組の容器か（{@code column-count} か {@code column-width} が auto でない）。 */
     static boolean is(Style st) {
@@ -106,22 +139,24 @@ final class Multicol {
         boolean fillAuto = st.rare.columnFill == PropertyKeywords.ColumnFill.AUTO;
         float ruleW = ruleWidth(st, s);
         List<float[]> rules = new ArrayList<>();
+        Windows win = new Windows();
         if (lines != null) {
             ColumnAtoms atoms = new ColumnAtoms();
             for (LineFragment l : lines) atoms.add(l.y(), l.y() + l.height(), false);
             LineFragment[] out = new LineFragment[lines.length];
             ColumnRows rows = new ColumnRows(atoms, c, fr, fillAuto, rtl, limitH, ruleW, insetL, insetT, rules, null);
             rows.group(0, atoms.n, 0, true, false, (p, cols, top) -> {
-                for (int i = p.from(); i < p.from() + p.col().length; i++) {
+                for (int col = 0; col < cols; col++) win.add(p.cut(col), c.x(col, rtl), top - p.cut(col));
+                for (int i = p.from(); i < p.to(); i++) {
                     int col = p.column(i);
                     if (col >= cols) break;
                     LineFragment l = lines[i];
                     out[i] = l.at(l.x() + c.x(col, rtl), top + l.y() - p.cut(col));
                 }
             });
-            return new Result(out, null, LayoutUnit.snap(rows.cursor), rulesOf(rules), rows.breaks());
+            return new Result(out, null, LayoutUnit.snap(rows.cursor), rulesOf(rules), rows.breaks(), win);
         }
-        if (flow == null) return new Result(null, null, contentH, null, null);
+        if (flow == null) return new Result(null, null, contentH, null, null, null);
         // 子の並び（内容ボックス基準）の原子を集める。スパナー（子孫でもよい）の位置で列の並びを分ける
         List<LayoutFragment> fs = new ArrayList<>();
         List<float[]> at = new ArrayList<>();
@@ -133,12 +168,14 @@ final class Multicol {
             atoms.collect(fs.get(q), at.get(q)[1], s, st, true);
         }
         firstAtom[fs.size()] = atoms.n;
+        atoms.order(); // 分けた float があれば、詰める順を上端の順に（平行の流れ。M8-7 ②）
         ColumnSlicer.Placed out = new ColumnSlicer.Placed(fs.size());
         ColumnRows rows = new ColumnRows(atoms, c, fr, fillAuto, rtl, limitH, ruleW, insetL, insetT, rules, out);
         ColumnRows.Placer placer = (p, cols, top) -> {
             for (int col = 0; col < cols; col++) {
                 ColumnSlicer.Cut k = new ColumnSlicer.Cut(atoms, p, col);
                 float dx = c.x(col, rtl);
+                win.add(p.cut(col), dx, top - p.cut(col));
                 for (int q = 0; q < fs.size(); q++) {
                     if (firstAtom[q + 1] <= k.lo || firstAtom[q] >= k.hi) continue; // この列に原子を持たない子
                     k.next = firstAtom[q];
@@ -148,6 +185,7 @@ final class Multicol {
             }
         };
         float start = 0; // 次の列の並びが始まる組んだ中身の座標
+        float placed = 0; // 置いた原子の下端の最大（前の列の並びの float がスパナーより下へ伸びても、その分は置いた並びの高さに入っている）
         for (int g = 0; ; g++) {
             int from = g == 0 ? 0 : atoms.spanAt[g - 1], to = g < atoms.spans ? atoms.spanAt[g] : atoms.n;
             float end = start;
@@ -157,9 +195,11 @@ final class Multicol {
                 // 最後の列の並びは確定した高さの残りまで伸びる（列の間の線も内容ボックスの下端まで。WPT multicol-span-all-rule-001）
                 rows.group(from, to, start, g == atoms.spans, g > 0, placer);
                 end = atoms.bottom(from, to);
+                placed = Math.max(placed, end);
             }
             if (g == atoms.spans) {
-                rows.advance(Math.max(0, contentH - Math.max(end, start))); // 最後の子の下の余白
+                // 最後の子の下の余白。前の並びの float が組んだ中身の下端まで伸びていても足さない（WPT float-with-line-after-spanner）
+                rows.advance(Math.max(0, contentH - Math.max(Math.max(end, start), placed)));
                 break;
             }
             // スパナー: 列の幅で組んだ位置との差（前の中身との余白の相殺）を保ち、内容ボックスの幅で組み直す
@@ -169,10 +209,11 @@ final class Multicol {
             LayoutFragment full = s.cache().layout(narrow.box, wide, priorOf(prior, narrow.box), s);
             float y = rows.spanner(Math.max(0, ny - Math.max(end, start)), full.height);
             out.add(full, full.marginLeft, y);
+            win.add(ny, 0, y - ny);
             start = ny + narrow.height;
         }
         return new Result(null, out.flow(s.space(c.width, Float.NaN, Float.NaN, Float.NaN, flags)), LayoutUnit.snap(rows.cursor), rulesOf(rules),
-                rows.breaks());
+                rows.breaks(), win);
     }
 
     /** 前回の容器の断片から、全幅に組んだ子の断片を引く（無ければ null。切り出した断片は照合で外れる）。 */

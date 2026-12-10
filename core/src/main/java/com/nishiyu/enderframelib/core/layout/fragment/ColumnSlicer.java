@@ -21,8 +21,9 @@ final class ColumnSlicer {
     private ColumnSlicer() { }
 
     /**
-     * 1 つの列が持つ原子の範囲 {@code [lo, hi)} と、列の上端・下端にあたる組んだ中身の座標（下端は次の列が原子を切って始まるときだけ有限。
-     * 切った原子は両方の列が持つ）。{@code next} は次に訪ねる原子の通し番号。
+     * 1 つの列と、列の上端・下端にあたる組んだ中身の座標（下端は次の列へ続く原子を切った位置。続く原子が無ければ無限。切った原子は両方の列が
+     * 持つ）。{@code [lo, hi)} は列が持つ原子の文書の順の番号を囲む範囲（平行の流れでは途中に他の列の原子を挟む）。{@code next} は次に訪ねる
+     * 原子の文書の順の番号。
      */
     static final class Cut {
         final ColumnAtoms atoms;
@@ -30,29 +31,48 @@ final class ColumnSlicer {
         final int column;
         final int lo, hi;
         final float cut, end;
-        /** 最初の原子が前の列から続く・最後の原子が次の列へ続く（{@link ColumnPacking#resumedAt}・{@link ColumnPacking#continuesAt}）。 */
-        final boolean resumedFirst, continuesLast;
+        /** 同じ並びの次の列の上端（最後の列なら NaN）。続く断片へ渡す流れの外の箱の境に使う。 */
+        final float nextCut;
         int next;
         /** 直前に {@link #part} が返した断片の上端と、訪ねた部分木の中身の下端（組んだ中身の座標）。 */
         float top, reach;
         /** 直前に訪ねた部分木の中の最初と最後のスパナーの、列の並びを分けた原子の番号（無ければ -1）。 */
         int firstSpan, lastSpan;
+        /** 訪ねた原子の最も前の始まる列と、最も後ろの終わる列（{@link #visit}）。 */
+        private int minStart = Integer.MAX_VALUE, maxEnd = Integer.MIN_VALUE;
+        /** 訪ねた部分木の中のスパナーの、列の幅で組んだ高さの和（箱の高さはスパナーを数えない）。 */
+        private float spanH;
 
         /** 詰めた結果 {@code p} の列 {@code column}。 */
         Cut(ColumnAtoms atoms, ColumnPacking p, int column) {
             this.atoms = atoms;
             this.packing = p;
             this.column = column;
-            this.lo = p.first(column);
-            this.hi = p.last(column);
+            int l = Integer.MAX_VALUE, h = -1;
+            for (int q = p.from(); q < p.to(); q++) {
+                if (!p.held(q, column)) continue;
+                int d = atoms.doc(q);
+                l = Math.min(l, d);
+                h = Math.max(h, d);
+            }
+            this.lo = h < 0 ? 0 : l;
+            this.hi = h + 1;
             this.cut = p.cut(column);
             this.end = p.end(column);
-            this.resumedFirst = p.resumedAt(column);
-            this.continuesLast = p.continuesAt(column);
+            this.nextCut = column + 1 < p.used() ? p.cut(column + 1) : Float.NaN;
         }
 
-        boolean holds(int i) {
-            return i >= lo && i < hi;
+        /** 文書の順で {@code d} 番目の原子を訪ね（部分木の始まる列・終わる列に数える）、この列が持つかを返す。 */
+        boolean visit(int d) {
+            int q = atoms.pos(d);
+            minStart = Math.min(minStart, packing.startColumn(q));
+            maxEnd = Math.max(maxEnd, packing.endColumn(q));
+            return packing.held(q, column);
+        }
+
+        /** 文書の順で {@code d} 番目の原子が、この列より後ろの列へ続くか。 */
+        boolean continues(int d) {
+            return packing.endColumn(atoms.pos(d)) > column;
         }
     }
 
@@ -65,19 +85,25 @@ final class ColumnSlicer {
         k.reach = y + f.height;
         if (k.atoms.isSpanner(f)) {
             k.firstSpan = k.lastSpan = spanAt(k.atoms, f);
+            k.spanH += f.height;
             return null;
         }
         if (!ColumnAtoms.splittable(f, s)) return monolithic(f, y, k);
         int first = k.next;
+        int outerMin = k.minStart, outerMax = k.maxEnd;
+        float outerSpanH = k.spanH;
+        k.minStart = Integer.MAX_VALUE;
+        k.maxEnd = Integer.MIN_VALUE;
+        k.spanH = 0;
         float base = y + f.insetTop; // 内容ボックスの上端（切る前）
         float reach = base;
-        boolean topHeld = f.insetTop > 0 && k.holds(k.next++); // 上の辺の原子
+        boolean topHeld = f.insetTop > 0 && k.visit(k.next++); // 上の辺の原子
         List<LineFragment> lines = null;
         float lastBottom = topHeld ? base : Float.NEGATIVE_INFINITY;
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 reach = Math.max(reach, base + l.y() + l.height());
-                if (!k.holds(k.next++)) continue;
+                if (!k.visit(k.next++)) continue;
                 if (lines == null) lines = new ArrayList<>();
                 lines.add(l);
                 lastBottom = Math.max(lastBottom, base + l.y() + l.height());
@@ -110,27 +136,35 @@ final class ColumnSlicer {
         float contentBottom = y + f.height - edge;
         boolean restHeld = false;
         if (contentBottom - reach > ColumnPacking.EPS) { // 中身の下の余り（高さで切れる原子）
-            restHeld = k.holds(k.next++);
-            if (restHeld) lastBottom = Math.max(lastBottom, Math.min(contentBottom, k.end));
+            int rest = k.next++;
+            restHeld = k.visit(rest);
+            if (restHeld) lastBottom = Math.max(lastBottom, k.continues(rest) ? Math.min(contentBottom, k.end) : contentBottom);
         }
-        boolean bottomHeld = edge > 0 && k.holds(k.next++); // 下の辺の原子
+        boolean bottomHeld = edge > 0 && k.visit(k.next++); // 下の辺の原子
+        int minStart = k.minStart, maxEnd = k.maxEnd;
+        float spans = k.spanH;
+        k.minStart = Math.min(outerMin, minStart);
+        k.maxEnd = Math.max(outerMax, maxEnd);
+        k.spanH = outerSpanH + spans;
         k.firstSpan = firstSpan;
         k.lastSpan = lastSpan;
         k.reach = y + f.height;
         if (lines == null && kids == null && !topHeld && !restHeld && !bottomHeld) return null;
-        // 箱の先頭の原子を（途中で切らずに）持ち、その前にスパナーが無ければ、この列で始まる。最後の原子まで（途中で切らずに）持ち、後ろの列の並びへ
-        // 続くスパナーが無ければ、この列で終わる
-        boolean starts = first >= k.lo && firstSpan != first
-                && (first == k.lo ? !k.resumedFirst : k.cut <= k.atoms.top[first] + ColumnPacking.EPS);
-        boolean ends = k.next <= k.hi && lastSpan < k.hi && !(k.next == k.hi && k.continuesLast)
-                && !(restHeld && contentBottom > k.end + ColumnPacking.EPS);
+        // 部分木の原子の最も前の始まる列がこの列で、箱の先頭にスパナーが無ければ、この列で始まる。最も後ろの終わる列がこの列で、最後の原子の後ろに
+        // スパナーが無ければ（後ろの列の並びへ続かなければ）、この列で終わる。float の中身と外の流れは列の窓で切るので、原子ごとの列で判定する
+        boolean starts = minStart == k.column && firstSpan != first;
+        boolean ends = maxEnd == k.column && lastSpan < k.next;
         if (starts && ends && firstSpan < 0) {
             k.top = y;
             return f;
         }
         float o = starts ? y : k.cut; // 前の列から続く断片は列の上端から
         float inset = starts ? f.insetTop : 0; // 上の枠線・パディングは箱の先頭の断片だけが持つ
-        float h = ends ? y + f.height - o : Math.max(0, lastBottom - o);
+        // 箱の下端（組んだ中身の座標）: 指定した高さは中のスパナーを数えない（スパナーは列の並びの外。WPT multicol-span-all-children-height-004a/006）。
+        // 中身で決まる高さは、列の幅で組んだときにスパナーを含めて数えている。続く断片は中身の下端までで、箱の下端を超えてはみ出す子孫（指定した
+        // 高さより高い中身）は箱の断片を伸ばさない
+        float own = y + f.height + (spans > 0 && ColumnAtoms.specifiedHeight(f, s) ? spans : 0);
+        float h = Math.max(0, ends ? own - o : Math.min(lastBottom, own) - o);
         LineFragment[] ls = null;
         if (lines != null) {
             ls = new LineFragment[lines.size()];
@@ -145,25 +179,47 @@ final class ColumnSlicer {
             flow = kids.flow(f.space);
         }
         k.top = o;
+        // 流れの外の子（この箱が包含ブロックとして置いた箱）・外側の ::marker・legend は、上端の入る列の断片が持つ（箱の断片の上端からの座標へ移す）
+        float upper = ends ? Float.POSITIVE_INFINITY : !Float.isNaN(k.nextCut) ? Math.max(k.nextCut, o + h) : o + h;
+        PlacedFragment[] oof = placedIn(f.oof, y, starts ? Float.NEGATIVE_INFINITY : o, upper, o);
         return new LayoutFragment(f.box, f.space.withBreakToken(new BreakToken(o - y, !starts, !ends)), f.width, LayoutUnit.snap(h), f.marginLeft, 0, 0, 0, 0,
-                f.insetLeft, inset, false, flow, ls, null, null, Float.NaN, Floats.Space.EMPTY, null);
+                f.insetLeft, inset, false, flow, ls, null, oof, Float.NaN, Floats.Space.EMPTY, null);
+    }
+
+    /**
+     * 箱（組んだ中身の座標で上端 {@code y}）の置いた断片 {@code all}（border-box 基準）のうち、上端が {@code [lo, hi)} にあるものを、上端
+     * {@code o} の断片の座標へ移して返す（無ければ null）。LIMITATION(制約): 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。
+     */
+    static PlacedFragment[] placedIn(PlacedFragment[] all, float y, float lo, float hi, float o) {
+        if (all == null) return null;
+        PlacedFragment[] out = null;
+        int n = 0;
+        for (PlacedFragment p : all) {
+            float at = y + p.y();
+            if (at < lo - ColumnPacking.EPS || at >= hi - ColumnPacking.EPS) continue;
+            if (out == null) out = new PlacedFragment[all.length];
+            out[n++] = new PlacedFragment(p.frag(), p.x(), p.y() + y - o, p.margins(), p.follow());
+        }
+        return out == null ? null : Arrays.copyOf(out, n);
     }
 
     /** 分けない箱（1 つの原子）。中身の無い箱は高さで切った、この列の分。入れ子の段組を行に分けた原子は、この列の行。 */
     private static LayoutFragment monolithic(LayoutFragment f, float y, Cut k) {
         int atom = k.next++;
-        if (!k.holds(atom)) return null;
-        ColumnNest.Rows rows = k.packing.nestRows(k.column, atom);
+        if (!k.visit(atom)) return null;
+        int at = k.atoms.pos(atom);
+        ColumnNest.Rows rows = k.packing.nestRows(k.column, at);
         if (rows != null) {
-            int row = k.packing.nestRow(k.column, atom);
+            int row = k.packing.nestRow(k.column, at);
             k.top = row == 0 ? y : k.cut; // 最初の行は箱の位置、続きの行は列の上端
             return rows.fragment(row);
         }
-        float t = Math.max(y, k.cut), b = Math.min(y + f.height, k.end);
-        if (!k.atoms.cuttable[k.next - 1] || (t <= y && b >= y + f.height)) {
+        boolean resumed = k.packing.startColumn(at) < k.column, cont = k.continues(atom);
+        if (!k.atoms.cuttable[at] || (!resumed && !cont)) {
             k.top = y;
             return f;
         }
+        float t = resumed ? Math.max(y, k.cut) : y, b = cont ? Math.min(y + f.height, k.end) : y + f.height;
         k.top = t;
         BreakToken token = new BreakToken(t - y, t > y, b < y + f.height);
         return new LayoutFragment(f.box, f.space.withBreakToken(token), f.width, LayoutUnit.snap(Math.max(0, b - t)), f.marginLeft,
