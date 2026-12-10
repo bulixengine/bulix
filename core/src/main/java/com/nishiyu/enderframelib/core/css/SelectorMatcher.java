@@ -18,8 +18,6 @@ import com.nishiyu.enderframelib.core.dom.node.SelectorIndex;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 
 /**
@@ -608,35 +606,25 @@ public final class SelectorMatcher {
     /**
      * {@code querySelector} / {@code querySelectorAll} の実体。
      *
-     * パース済みセレクタをキャッシュするため、呼び出しごとにセレクタを再トークナイズしない。
+     * 解いたセレクタの記憶は文書ごとの {@link SelectorQueryCache} が持つ（M8-8 ③。以前はプロセスに 1 つの static の表）。
      * {@code core/dom} が {@code core/css} の内部型を直接 new する循環もここで断っている。
      */
     public static final class SelectorEngine {
-
-        /** 信頼できない作者 HTML がキーになり得るため上限を設ける。 */
-        private static final int MAX_CACHED_SELECTORS = 512;
-
-        private static final Map<String, List<Selector>> SELECTOR_CACHE = new ConcurrentHashMap<>();
 
         private SelectorEngine() {}
 
         /**
          * セレクタリスト（{@code "a:link, a:visited"}）をパースする。無効なセレクタが 1 つでもあれば、または空なら null
-         * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。M7-4a）。
+         * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。M7-4a）。記憶しない（文書ごとの記憶は
+         * {@link SelectorQueryCache}）。
          *
          * 何が壊れていたか: 以前はカンマを読み飛ばして 1 本のセレクタとして照合していた。その後も無効なリストを空のリストにして黙って
          * 何にも当てなかったので、書き損じに気づけなかった。
          */
-        public static List<Selector> getOrParse(String selector) {
-            String key = selector == null ? "" : selector;
-            List<Selector> cached = SELECTOR_CACHE.get(key);
-            if (cached == null) {
-                List<Selector> parsed = SelectorParser.parseList(key);
-                // 正しいリストは空にならないので、空のリストを「無効」の印にする
-                cached = parsed == null ? List.of() : List.copyOf(parsed);
-                if (SELECTOR_CACHE.size() < MAX_CACHED_SELECTORS) SELECTOR_CACHE.put(key, cached);
-            }
-            return cached.isEmpty() ? null : cached;
+        public static List<Selector> parse(String selector) {
+            List<Selector> parsed = SelectorParser.parseList(selector == null ? "" : selector);
+            // 正しいリストは空にならないので、空のリストを「無効」の印にする
+            return parsed == null || parsed.isEmpty() ? null : List.copyOf(parsed);
         }
 
         /** 疑似要素（{@code ::before} など）は要素ではないので、{@code querySelector} には当たらない。 */
@@ -647,7 +635,7 @@ public final class SelectorMatcher {
             return false;
         }
 
-        /** {@code selectors} は {@link #getOrParse} の結果（無効なリストは呼び手が先に断る）。 */
+        /** {@code selectors} は {@link #parse} の結果（無効なリストは呼び手が先に断る）。 */
         public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors) {
             return querySelectorInternal(root, selectors);
         }
@@ -672,10 +660,6 @@ public final class SelectorMatcher {
             for (HtmlNode child : node.children()) {
                 querySelectorAllInternal(child, selectors, results);
             }
-        }
-
-        public static void clearCache() {
-            SELECTOR_CACHE.clear();
         }
     }
 }

@@ -8,6 +8,7 @@ import com.nishiyu.enderframelib.core.css.model.ElementState;
 import com.nishiyu.enderframelib.core.css.model.StateLookup;
 import com.nishiyu.enderframelib.core.css.model.ContainerBox;
 import com.nishiyu.enderframelib.core.css.InvalidationSets;
+import com.nishiyu.enderframelib.core.css.SelectorQueryCache;
 import com.nishiyu.enderframelib.core.css.StyleAnimator;
 import com.nishiyu.enderframelib.core.css.StyleSheet;
 
@@ -75,6 +76,16 @@ public class InteractionState implements StyledDocumentState {
      * 変化した要素を理由を絞らずに書く（安全側の動き）。
      */
     StyleSheet sheet;
+
+    /** 文書の {@code querySelector} ほかが解いたセレクタの記憶（M8-8 ③。最初に問われたときに作る。計画書 §2.3 の L1）。 */
+    private SelectorQueryCache selectorQueries;
+
+    /** 文書の {@code querySelector}・{@code matches} が解いたセレクタ（無効なら null）。記憶は文書ごと（{@link SelectorQueryCache}）。 */
+    public java.util.List<com.nishiyu.enderframelib.core.css.Selector> selectors(String selector) {
+        SelectorQueryCache c = selectorQueries;
+        if (c == null) selectorQueries = c = new SelectorQueryCache();
+        return c.get(selector);
+    }
 
     /** 無効化セットを引くシートを結ぶ。描画のたびに呼んでよい（同じシートなら何もしない）。 */
     public void bindStyleSheet(StyleSheet sheet) { this.sheet = sheet; }

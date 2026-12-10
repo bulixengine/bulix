@@ -39,12 +39,6 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
         return false;
     }
 
-    /** どれかのチャンクの子かその部分木が直交フローの根か（{@link BoxChunk#hasOrthogonalFlow()}。O(チャンク数)。M8-1）。 */
-    public boolean hasOrthogonalFlow() {
-        for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasOrthogonalFlow()) return true;
-        return false;
-    }
-
     public boolean hasInline() {
         for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasInline()) return true;
         return false;

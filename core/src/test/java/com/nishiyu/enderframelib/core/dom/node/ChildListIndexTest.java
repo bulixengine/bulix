@@ -167,7 +167,7 @@ class ChildListIndexTest {
         assertTrue(z.hasNodeId(), "番号を持ったまま");
         assertEquals(0, z.siblingIndex);
         assertEquals(1, z.parent.children.get(1).siblingIndex);
-        assertEquals(List.of(z.parent.parent), SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse("p:has(.k)")), "祖先の子孫 Bloom に入る");
+        assertEquals(List.of(z.parent.parent), SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("p:has(.k)")), "祖先の子孫 Bloom に入る");
 
         // 構築の口で同じ順（新しい親へまとめて足してから古い並びを空にする）
         HtmlDocument d2 = (HtmlDocument) HtmlParser.parseDocument("<div id=\"a\"><i id=\"x\"></i><i id=\"y\"></i></div><div id=\"b\"><u></u></div>");
@@ -182,7 +182,7 @@ class ChildListIndexTest {
             assertFalse(c.isVirtualNode());
             assertTrue(c.hasNodeId());
         }
-        assertEquals(2, SelectorEngine.querySelectorAll(d2, SelectorEngine.getOrParse("#b > u ~ i")).size());
+        assertEquals(2, SelectorEngine.querySelectorAll(d2, SelectorEngine.parse("#b > u ~ i")).size());
     }
 
     /** 前後の要素の兄弟（{@code previousElementSibling} / {@code nextElementSibling}）は子の並びの位置から引き、文字の節を飛ばす。 */

@@ -5760,6 +5760,8 @@ css/css-flexbox/percentage-heights-018.html
 css/css-flexbox/percentage-heights-019.html
 css/css-flexbox/percentage-heights-020.html
 css/css-flexbox/percentage-heights-021.html
+css/css-flexbox/percentage-heights-022.html
+css/css-flexbox/percentage-heights-023.html
 css/css-flexbox/percentage-heights-024.html
 css/css-flexbox/percentage-margins-001.html
 css/css-flexbox/percentage-max-width-cross-axis.html
@@ -7733,10 +7735,16 @@ css/css-sizing/intrinsic-percent-non-replaced-003.html
 css/css-sizing/intrinsic-percent-non-replaced-005.html
 css/css-sizing/intrinsic-percent-non-replaced-007.html
 css/css-sizing/intrinsic-percent-non-replaced-008.html
+css/css-sizing/intrinsic-percent-replaced-001.html
 css/css-sizing/intrinsic-percent-replaced-009.html
 css/css-sizing/intrinsic-percent-replaced-010.html
 css/css-sizing/intrinsic-percent-replaced-011.html
+css/css-sizing/intrinsic-percent-replaced-019.html
 css/css-sizing/intrinsic-percent-replaced-020.html
+css/css-sizing/intrinsic-percent-replaced-025.html
+css/css-sizing/intrinsic-percent-replaced-027.html
+css/css-sizing/intrinsic-percent-replaced-031.html
+css/css-sizing/intrinsic-percent-replaced-032.html
 css/css-sizing/intrinsic-percent-replaced-033.html
 css/css-sizing/intrinsic-size-fallback-replaced.html
 css/css-sizing/intrinsic-size-min-content-box-sizing.html

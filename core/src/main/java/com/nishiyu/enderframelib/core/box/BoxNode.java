@@ -53,11 +53,6 @@ public final class BoxNode {
      * 写した不変の値で、レイアウトは生きた DOM の木を読まずにこれを読む。疑似要素・匿名の箱・文字の節は {@link BoxRole#NONE}。
      */
     public final BoxRole role;
-    /**
-     * 自分かその部分木（{@link #flow}）に書字方向の根（{@link #orthogonal}）があるか（M8-1）。内在サイズの文脈（{@code MinMaxContext}）の
-     * 使えるブロック寸法は直交フローの根の行の長さにだけ効くので、無い部分木では文脈を捨てて内在サイズの記憶を共有する（鍵の粗粒化）。
-     */
-    private final boolean orthogonalFlows;
     /** 文字の節だけ非 null。親の {@code white-space} で正規化し {@code text-transform} を掛けた中身（{@link TextContent}）。 */
     public final String text;
     /**
@@ -143,7 +138,6 @@ public final class BoxNode {
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
         this.flow = TableBoxes.fixup(node, style, kind, raw, prevFlow);
         this.role = BoxRole.of(node, pseudo, kind);
-        this.orthogonalFlows = orthogonal != 0 || flow.hasOrthogonalFlow();
         this.layout = layoutOf(prevLayout, before, after);
     }
 
@@ -239,8 +233,6 @@ public final class BoxNode {
                 flow, context, orthogonal, values, on, layout);
     }
 
-    /** 自分かその部分木に直交フローの根があるか（{@link #orthogonalFlows}。O(1)）。 */
-    public boolean hasOrthogonalFlow() { return orthogonalFlows; }
 
     /** 置換要素・部品なら大きさを決める入力の写し（{@link ReplacedInput}）。それ以外は null。 */
     public ReplacedInput replaced() { return extras.replaced(); }

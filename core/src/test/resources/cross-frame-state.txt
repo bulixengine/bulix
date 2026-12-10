@@ -27,6 +27,9 @@ core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo 
 core/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（M3f-2） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue
 core/dom/node/NodeRare#scrollContentKeyCache | RESOURCE | スクロールの中身の節の ID の文字列 | 元の ID の文字列（scrollContentKeyBase と ==） | -
 core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が持てと決めた状態（contain-intrinsic-size: auto の覚えた大きさ）で、作業を省くための記憶ではない | - | -
+core/dom/InteractionState#selectorQueries | NONE | 部品（中身は SelectorQueryCache の行。文書ごとに最初に問われたときに作る） | - | -
+core/css/SelectorQueryCache#parsed | RESOURCE | 文書の querySelector・matches が解いたセレクタ（M8-8 ③） | セレクタの文字列（§2.3 の L1。値は文字列だけで決まる）。文書ごと 256 件を超えたら空にする | SelectorQueryCacheTest#theDocumentRemembersParsedSelectorsUpToTheLimit, SelectorQueryCacheTest#theMemoryIsBoundedAndAnswersDoNotDependOnIt
+core/css/SelectorQueryCache | NONE | - | 欄は全部上の行 | -
 core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -
 #
 # ---- 箱の木とレイアウト ----
@@ -43,6 +46,7 @@ core/text/model/TextMemo#slots | RESOURCE | 測った幅・位置 | 文字列の
 core/text/model/TextMemo | NONE | bucketMask | 作るときに決まる大きさ | -
 core/text/model/BitmapFontFace#advanceMemo,asciiCharCache | RESOURCE | 語・文字の素の送り幅 | 語と太さ（TextMemo）・ASCII の文字 | TextMemoTest#bitmapFaceMeasuresOnceAcrossSizesAndSeparatesBold
 core/text/font/OutlineFontFace#positionMemo,lastChain | RESOURCE | 送り位置と成形した並び（M8-6 ③）・書式に合う書体の連鎖 | 文字列と書式（TextMemo）・書式の鍵 | -
+core/text/font/OtShaper$FaceLayout#lookups | RESOURCE | 面の GSUB・GPOS の lookup の並び（M8-8 ③） | 解いた機能の要求 OtShaper.Request（文字体系・言語の札・札と値の列。値等価。§2.3 の L1）。面ごと 64 件を超えたら空にする | OtShaperTest#lookupMemoKeyIsTheResolvedRequest, OtShaperTest#lookupMemoIsBounded
 core/text/font/LoadedFace#outlineCache | RESOURCE | 字形の輪郭 | 字形番号（書体の実例が持つ） | -
 core/text/font/ColorGlyphs#colorBitmapCache,foregroundBitmapCache,strikeBitmapCache,colorCache | RESOURCE | カラー字形・ビットマップ | 字形番号・大きさ・前景色・ストライク（書体の実例が持つ） | -
 core/text/font/LoadedFace#lastUseNanos | NONE | 使った時刻（使われない書体を手放す目安） | - | -

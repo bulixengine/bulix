@@ -28,14 +28,20 @@ public final class OtShaper {
     public record Shaped(int[] glyphs, int[] clusters, float[] advances, float[] kerns, float[] dx, float[] dy, int length) {}
 
     /**
-     * 面 {@code face} の GSUB・GPOS の読み口と、文字体系と機能の組ごとの lookup の並びの記憶（面ごと。値は表から決まるので競合しても正しい）。
+     * 面 {@code face} の GSUB・GPOS の読み口と、解いた機能の要求（{@link Request}）ごとの lookup の並びの記憶（面ごと。計画書 §2.3 の L1。
+     * 値は面の表と鍵だけで決まるので、並行して引いても同じ値になる）。鍵は作者の {@code font-feature-settings} の組み合わせで増え得るので、
+     * {@link #LIMIT} 件を超えたら空にして数え直す（M8-8 ③。以前は文字列の鍵で上限が無く、手前に直前の 1 件の {@code volatile} の層があった）。
      */
     static final class FaceLayout {
         static final FaceLayout NONE = new FaceLayout(null, null);
+        /** 1 つの面が覚える要求の数の上限。 */
+        static final int LIMIT = 64;
+        /** 掛ける lookup が無い要求の印（null は表に置けない）。 */
+        private static final int[][] NO_LOOKUPS = new int[0][];
         final OtLayout gsub, gpos;
         final Gsub sub;
         final GposMarks marks;
-        private final Map<String, int[][]> lookups = new ConcurrentHashMap<>();
+        private final Map<Request, int[][]> lookups = new ConcurrentHashMap<>();
 
         FaceLayout(OtLayout gsub, OtLayout gpos) {
             this.gsub = gsub;
@@ -47,32 +53,58 @@ public final class OtShaper {
         /** {@code [GSUB の lookup, その値, GPOS のマークの lookup]}。どれも無ければ null（成形しない）。 */
         int[][] lookups(int script, String features, boolean vertical, boolean spaced) {
             if (gsub == null && gpos == null) return null;
-            // 直前と同じ組なら鍵の文字列を作らずに返す（並びごとに呼ぶ。殆どの呼び出しは同じ組。値は表から決まるので競合しても正しい）
-            Recent r0 = recent;
-            if (r0 != null && r0.script == script && r0.vertical == vertical && r0.spaced == spaced
-                    && java.util.Objects.equals(r0.features, features)) return r0.lookups;
-            String key = script + "|" + (features == null ? "" : features) + (vertical ? "|v" : "") + (spaced ? "|s" : "");
-            int[][] hit = lookups.get(key);
+            Request r = Request.of(script, features, vertical, spaced);
+            int[][] hit = lookups.get(r);
             if (hit == null) {
-                int[][] r = resolve(script, features, vertical, spaced);
-                hit = r == null ? new int[0][] : r;
-                lookups.put(key, hit);
+                int[][] v = resolve(r);
+                hit = v == null ? NO_LOOKUPS : v;
+                if (lookups.size() >= LIMIT) lookups.clear();
+                lookups.put(r, hit);
             }
-            int[][] out = hit.length == 0 ? null : hit;
-            recent = new Recent(script, features, vertical, spaced, out);
-            return out;
+            return hit == NO_LOOKUPS ? null : hit;
         }
 
-        private record Recent(int script, String features, boolean vertical, boolean spaced, int[][] lookups) {}
+        /** 覚えている要求の数（テストが上限と鍵の解き方を確かめる）。 */
+        int remembered() {
+            return lookups.size();
+        }
 
-        private volatile Recent recent;
+        private int[][] resolve(Request r) {
+            int[][] s = gsub != null ? gsub.lookupsFor(r.script, r.lang, r.subTags, r.subVals) : new int[][]{new int[0], new int[0]};
+            int[] m = gpos != null ? gpos.lookupsFor(r.script, r.lang, DEFAULT_GPOS, r.posVals)[0] : new int[0];
+            if (s[0].length == 0 && m.length == 0) return null;
+            return new int[][]{s[0], s[1], m};
+        }
+    }
 
-        private int[][] resolve(int script, String features, boolean vertical, boolean spaced) {
-            int[] subTags = vertical ? concat(DEFAULT_GSUB, VERTICAL_GSUB) : DEFAULT_GSUB;
-            int[] subVals = ones(subTags.length);
-            int[] posTags = DEFAULT_GPOS, posVals = ones(posTags.length);
+    /**
+     * 解いた機能の要求（lookup の並びの記憶の鍵。値で等しい）: 文字体系と言語の札、GSUB に掛ける札とその値（既定の札の後に、既定に無い札で
+     * 値が 0 でないものを現れた順に）、GPOS の既定の札（{@link #DEFAULT_GPOS}）の値。縦書きは {@code vert} の札、字間は任意の合字の値 0 に
+     * 解けている。既定と同じ値の項目（{@code "liga" 1}・{@code "dlig" 0}）や詰め（{@code kern}。成形の外で掛ける）は既定の要求と同じ鍵になる。
+     */
+    static final class Request {
+        final int script, lang;
+        final int[] subTags, subVals, posVals;
+        private final int hash;
+
+        private Request(int script, int lang, int[] subTags, int[] subVals, int[] posVals) {
+            this.script = script;
+            this.lang = lang;
+            this.subTags = subTags;
+            this.subVals = subVals;
+            this.posVals = posVals;
+            this.hash = ((script * 31 + lang) * 31 + java.util.Arrays.hashCode(subTags)) * 31
+                    + java.util.Arrays.hashCode(subVals) * 7 + java.util.Arrays.hashCode(posVals);
+        }
+
+        /** {@code features}（{@code "tag=値,..."}。後の項目が勝つ。null は既定）を解く。 */
+        static Request of(int script, String features, boolean vertical, boolean spaced) {
+            int[] subTags = vertical ? concat(DEFAULT_GSUB, VERTICAL_GSUB) : DEFAULT_GSUB.clone();
+            int base = subTags.length;
+            int[] subVals = ones(base);
+            int[] posVals = ones(DEFAULT_GPOS.length);
             if (spaced) {
-                for (int i = 0; i < subTags.length; i++) for (int o : OPTIONAL_LIGATURES) if (subTags[i] == o) subVals[i] = 0;
+                for (int i = 0; i < base; i++) for (int o : OPTIONAL_LIGATURES) if (subTags[i] == o) subVals[i] = 0;
             }
             int lang = 0;
             if (features != null) {
@@ -91,24 +123,44 @@ public final class OtShaper {
                         continue;
                     }
                     if (tag == KERN) continue;
-                    if (isPositioning(tag)) {
-                        int at = indexOf(posTags, tag);
-                        if (at >= 0) posVals[at] = v;
-                    } else {
-                        int at = indexOf(subTags, tag);
-                        if (at < 0) {
-                            subTags = concat(subTags, new int[]{tag});
-                            subVals = java.util.Arrays.copyOf(subVals, subTags.length);
-                            at = subTags.length - 1;
-                        }
-                        subVals[at] = v;
+                    int at = indexOf(DEFAULT_GPOS, tag);
+                    if (at >= 0) {
+                        posVals[at] = v;
+                        continue;
                     }
+                    at = indexOf(subTags, tag);
+                    if (at < 0) {
+                        subTags = concat(subTags, new int[]{tag});
+                        subVals = java.util.Arrays.copyOf(subVals, subTags.length);
+                        at = subTags.length - 1;
+                    }
+                    subVals[at] = v;
                 }
             }
-            int[][] s = gsub != null ? gsub.lookupsFor(script, lang, subTags, subVals) : new int[][]{new int[0], new int[0]};
-            int[] m = gpos != null ? gpos.lookupsFor(script, lang, posTags, posVals)[0] : new int[0];
-            if (s[0].length == 0 && m.length == 0) return null;
-            return new int[][]{s[0], s[1], m};
+            // 既定に無い札で値が 0 のもの（掛けない）は落とす: 掛けない札を並べても lookup は同じ
+            int keep = base;
+            for (int i = base; i < subTags.length; i++) {
+                if (subVals[i] == 0) continue;
+                subTags[keep] = subTags[i];
+                subVals[keep++] = subVals[i];
+            }
+            if (keep < subTags.length) {
+                subTags = java.util.Arrays.copyOf(subTags, keep);
+                subVals = java.util.Arrays.copyOf(subVals, keep);
+            }
+            return new Request(script, lang, subTags, subVals, posVals);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Request r && r.hash == hash && r.script == script && r.lang == lang
+                    && java.util.Arrays.equals(r.subTags, subTags) && java.util.Arrays.equals(r.subVals, subVals)
+                    && java.util.Arrays.equals(r.posVals, posVals);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
         }
     }
 
@@ -206,10 +258,6 @@ public final class OtShaper {
             if (tag != null) return OtLayout.tag(tag);
         }
         return OtLayout.tag("latn");
-    }
-
-    private static boolean isPositioning(int tag) {
-        return indexOf(DEFAULT_GPOS, tag) >= 0;
     }
 
     private static int indexOf(int[] a, int v) {

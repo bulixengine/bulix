@@ -197,7 +197,7 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
     public void testUnclosedConstructsAreValidSelectors() {
         for (String selector : List.of("[foo]", "[foo", ":nth-child(1)", ":nth-child(1")) {
             test("\"" + selector + "\" is a valid selector", () ->
-                    assertFalseWpt(SelectorEngine.getOrParse(selector).isEmpty(), selector));
+                    assertFalseWpt(SelectorEngine.parse(selector).isEmpty(), selector));
         }
     }
 
@@ -207,12 +207,12 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
             description = "CSS whitespace is exactly U+0009, U+000A, U+000C, U+000D and U+0020")
     public void testCssWhitespaceIsTheFiveAsciiCharacters() {
         HtmlNode root = HtmlParser.parse("<div class=\"a\"><b id=\"inner\"></b></div><div id=\"foo\"></div>");
-        List<HtmlNode> withSpace = SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(".a b"));
+        List<HtmlNode> withSpace = SelectorEngine.querySelectorAll(root, SelectorEngine.parse(".a b"));
         assertEqualsWpt(1, withSpace.size(), "control");
         for (int codePoint : new int[]{0x9, 0xa, 0xc, 0xd, 0x20}) {
             test("U+" + Integer.toHexString(codePoint) + " is CSS whitespace", () -> {
                 String selector = ".a" + new String(Character.toChars(codePoint)) + "b";
-                assertEqualsWpt(withSpace, SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(selector)), selector);
+                assertEqualsWpt(withSpace, SelectorEngine.querySelectorAll(root, SelectorEngine.parse(selector)), selector);
             });
         }
         int[] notWhitespace = {0xb, 0x85, 0xa0, 0x1680, 0x2000, 0x2003, 0x200a, 0x2029, 0x202f, 0x205f, 0x3000,
@@ -221,7 +221,7 @@ public class WptCssSyntaxBehaviorTest extends WptBehaviorTest {
             test("U+" + Integer.toHexString(codePoint) + " is *not* CSS whitespace", () -> {
                 String selector = ".a" + new String(Character.toChars(codePoint)) + "b";
                 // 識別子に入らない字は無効なセレクタ（DOM の口は SyntaxError を投げる）
-                var parsed = SelectorEngine.getOrParse(selector);
+                var parsed = SelectorEngine.parse(selector);
                 assertNotEqualsWpt(withSpace, parsed == null ? List.of() : SelectorEngine.querySelectorAll(root, parsed), selector);
             });
         }
