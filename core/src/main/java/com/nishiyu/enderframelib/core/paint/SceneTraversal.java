@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Keyframes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.paint.model.PaintItem;
 import com.nishiyu.enderframelib.core.paint.model.ClipRect;
 import com.nishiyu.enderframelib.core.paint.model.PaintKeys;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -384,7 +383,7 @@ public final class SceneTraversal {
     private void drawBackdrop(ZEntry e) {
         WalkBox box = e.box;
         if (box.anchor() == null && box.layer.hasSelf() && !box.layer.ops().isEmpty()) {
-            composer.composeAnchor(box.layer.ops(), box, WalkSupport.effectiveParentNodeBox(box, e.parentId), e.clip, e.parentId,
+            composer.composeAnchor(box.layer.ops(), box, WalkSupport.originNodeBox(e.parentRef), e.clip, e.parentId,
                     e.parentRef, layerOf(box), painter.anim);
         }
         scratch.beginLocal(box.x(), box.y());
@@ -410,7 +409,7 @@ public final class SceneTraversal {
                     collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), SceneLayer.LAYER_HOIST, outEntries);
                 }
             } else if (!ElementTraits.isValueControl(child.node.tag)) {
-                Ctx cc = enterChildren(child, cClip, parentId, pref);
+                Ctx cc = (mask & SceneLayer.LAYER_NEG) != 0 ? inlineAware(child, cClip, parentId, pref) : enterChildren(child, cClip, parentId, pref);
                 collectZPass(child, cc.clip(), cc.parentId(), cc.parentRef(), mask, outEntries);
             }
         }
@@ -428,7 +427,7 @@ public final class SceneTraversal {
                 if (!valueControl) kids(child, cc, KIDS_BLOCKS);
             } else if (k == StackingKind.INLINE && !ElementTraits.isValueControl(child.node.tag)
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
-                emitBlocksPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+                emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
     }
@@ -441,7 +440,7 @@ public final class SceneTraversal {
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !ElementTraits.isValueControl(child.node.tag)) {
-                emitFloatsPass(child, enterChildren(child, cClip, ctx.parentId(), ctx.parentRef()));
+                emitFloatsPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
     }
@@ -505,7 +504,7 @@ public final class SceneTraversal {
 
     private void drawOwn(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
         boolean ownNode = WalkSupport.boxHasOwnNode(box);
-        WalkBox origin = WalkSupport.effectiveParentNodeBox(box, parentId);
+        WalkBox origin = WalkSupport.originNodeBox(pref);
         DrawOps ops = box.layer.ops();
         if (!ops.isEmpty() && box.layer != canvasSource) {
             // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
@@ -564,6 +563,15 @@ public final class SceneTraversal {
         }
         box.childCtx = new Ctx(childClip, childParent, childRef);
         return box.childCtx;
+    }
+
+    /**
+     * インラインの箱 {@code box} を描く前の段（中のブロック・float・負の z-index の子孫。CSS 2.1 付録 E）の子の文脈: クリップは箱の子のまま、親の錨は外側を素通し
+     * （インラインの錨は後の段で出るので親にすると位置を引けない。M8-7 ⑥。WPT spanner-in-child-after-parallel-flow-003・multicol-span-float-003）。
+     */
+    private Ctx inlineAware(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
+        Ctx own = enterChildren(box, clip, parentId, pref); // インラインでない箱はそのまま
+        return box.layer.stackingKind != StackingKind.INLINE || own.parentRef() == pref ? own : new Ctx(own.clip(), parentId, pref);
     }
 
     private static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
