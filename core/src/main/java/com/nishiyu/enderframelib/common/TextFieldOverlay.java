@@ -53,17 +53,26 @@ public final class TextFieldOverlay {
         return loc.lineHeightPx() > 0f ? loc.lineHeightPx() : style.fontSizePx() * 1.2f;
     }
 
+    /**
+     * 欄の最初の行の字の上端（文書の座標）: 描いた文字と同じく、レイアウトが記録したベースライン（{@link SceneLocation#textBaseline}。M8-8 ⑤）
+     * から ascent だけ上。記録が無ければ（縦書きの流れの部品）内側の上端（描画も字の上端を項目の上端に置く）。
+     */
+    private static float glyphTop(SceneLocation loc, OutlineFontFace face, FontStyle style) {
+        float base = loc.textBaseline();
+        return Float.isNaN(base) ? loc.y() + loc.bT() : loc.y() + base - face.ascent(style);
+    }
+
     /** 点（文書の座標）の下の文字の位置（{@code text} の添字）。 */
     public static int caretAt(SceneLocation loc, OutlineFontFace face, String text, boolean multiline, double px, double py) {
         FontStyle st = style(loc);
-        return caretAtRect(st, loc.x() + loc.bL(), loc.y() + loc.bT(), lineHeight(loc, st), face, text, multiline, px, py);
+        return caretAtRect(st, loc.x() + loc.bL(), glyphTop(loc, face, st), lineHeight(loc, st), face, text, multiline, px, py);
     }
 
-    private static int caretAtRect(FontStyle style, float rx, float ry, float lineH,
+    private static int caretAtRect(FontStyle style, float rx, float top, float lineH,
                                    OutlineFontFace face, String text, boolean multiline, double px, double py) {
         if (!multiline) return OutlineFontFace.nearestBoundary(text, face.positions(text, style), px - (rx + PAD));
         String[] lines = text.split("\n", -1);
-        int row = Math.max(0, Math.min(lines.length - 1, (int) Math.floor((py - ry - PAD) / lineH)));
+        int row = Math.max(0, Math.min(lines.length - 1, (int) Math.floor((py - top) / lineH)));
         int offset = 0;
         for (int i = 0; i < row; i++) offset += lines[i].length() + 1;
         return offset + OutlineFontFace.nearestBoundary(lines[row], face.positions(lines[row], style), px - (rx + PAD));
@@ -95,10 +104,11 @@ public final class TextFieldOverlay {
         int color = css != null ? css.inheritedPaint.color : 0xFF000000;
         int bgColor = css != null ? css.backgroundColor() : 0;
         float lineH = multiline ? lineHeight(loc, style) : rh;
-        buildRect(out, key, style, rx, ry, rw, rh, lineH, color, bgColor, face, text, multiline, st);
+        buildRect(out, key, style, rx, ry, rw, rh, glyphTop(loc, face, style), lineH, color, bgColor, face, text, multiline, st);
     }
 
-    private static void buildRect(OverlayOps out, String key, FontStyle style, float rx, float ry, float rw, float rh, float lineH,
+    /** {@code top0} は最初の行の字の上端（{@link #glyphTop}）。行は行の高さずつ下。 */
+    private static void buildRect(OverlayOps out, String key, FontStyle style, float rx, float ry, float rw, float rh, float top0, float lineH,
                                   int fgColor, int bgColor, OutlineFontFace face, String text, boolean multiline, TextEditing.State st) {
         float glyphH = face.ascent(style) + face.descent(style);
         float left = rx + PAD, right = rx + rw - PAD;
@@ -107,7 +117,7 @@ public final class TextFieldOverlay {
         int offset = 0;
         for (int row = 0; row < lines.length; row++) {
             String line = lines[row];
-            float top = multiline ? ry + PAD + row * lineH + (lineH - glyphH) / 2f : ry + (rh - glyphH) / 2f;
+            float top = top0 + row * lineH;
             if (top > ry + rh) break;
             float[] pos = face.positions(line, style);
             if (st.hasSelection() && st.start() <= offset + line.length() && st.end() >= offset) {

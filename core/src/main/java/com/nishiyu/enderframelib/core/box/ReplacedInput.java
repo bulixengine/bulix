@@ -22,13 +22,26 @@ import java.util.List;
  *
  * @param tag      要素名
  * @param type     {@code input} の {@code type}（既定 text）
- * @param size     {@code input} の {@code size} 属性（無ければ -1）
+ * @param size     {@code input}・{@code select} の {@code size} 属性（無ければ -1。{@code multiple} の select は既定の表示の行数 4。HTML §4.10.7）
  * @param width    {@code canvas} / {@code svg} / {@code img} の固有の幅（CSS px。分からなければ NaN）
  * @param height   固有の高さ（分からなければ NaN）
  * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイル）か
  * @param labels   {@code select} の選択肢の文字（他は空）
  */
 public record ReplacedInput(String tag, String type, int size, float width, float height, boolean pending, List<String> labels) {
+
+    /**
+     * 値・選択肢の文字を 1 行で描く部品か（文字の入力欄・ボタンの入力・行の並びでない {@code select}。チェック類・range・色の入力・ゲージ・画像類は描かない）。
+     * レイアウトはこの部品の断片に文字のベースラインを記録する（M8-8 ⑤）。
+     */
+    public boolean drawsTextLine() {
+        if (ElementTraits.isSelect(tag)) return size <= 1; // 行の並び（listbox）はスクロールコンテナで、文字のベースラインを持たない（Chrome と同じ）
+        if (!ElementTraits.isInputTag(tag)) return false;
+        return switch (type.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "checkbox", "radio", "range", "color" -> false;
+            default -> true;
+        };
+    }
 
     /** {@link #of} の写しがビューポートの大きさに依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートで選ぶ）。 */
     static boolean dependsOnViewport(HtmlNode n) {
@@ -55,6 +68,7 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
                 // 既定の幅
             }
         }
+        if (size < 0 && ElementTraits.isSelect(tag) && n.hasAttribute("multiple")) size = 4;
         float w = Float.NaN, h = Float.NaN;
         boolean pending = false;
         if (ElementTraits.isCanvas(tag) || ElementTraits.isEmbeddedMedia(tag)) { // 既定の物体の大きさ 300 x 150（CSS Images 3 §4.1）

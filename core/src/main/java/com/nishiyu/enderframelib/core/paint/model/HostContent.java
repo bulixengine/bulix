@@ -19,8 +19,8 @@ import java.util.Objects;
  * @param events      項目の属性の写し（3D の場面の指定など）
  * @param textProps   文字の型付きの指定（太さ・文字の影・飾りの線。既定値なら {@link TextProps#DEFAULT}）
  * @param fontHeight  文字の大きさ（px。分からなければ 0）
- * @param baseline    文字のベースライン（項目の上からの px。分からなければ 0 で、ホストは縦の中央に置く）
- * @param placeholder 入力欄の placeholder の文字か（縦の中央に置く）
+ * @param baseline    文字のベースライン（項目の上からの px。レイアウトが記録した値〔文書の文字は行の片、部品と placeholder は断片。M8-8 ⑤〕。記録が無ければ 0 で、ホストは字の上端を項目の上端に置く）
+ * @param placeholder 入力欄の placeholder の文字か（縦の位置は値と同じく記録した {@code baseline}）
  * @param owner       持ち主の節の番号（描かない節〔{@code RenderFrame#exclude}〕の判定。分からなければ 0）
  */
 public record HostContent(long key, String baseId, ElementType type, String text, int width, int height, int color,

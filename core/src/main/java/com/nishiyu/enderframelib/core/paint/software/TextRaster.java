@@ -81,9 +81,7 @@ final class TextRaster {
         s.face = face;
         float fontPx = el.fontHeight() > 0f ? el.fontHeight() : Math.max(1f, el.height());
         s.style = styleFor(el, fontPx);
-        float ascent = face.ascent(s.style), descent = face.descent(s.style);
-        boolean centers = field || el.isPart("_ph") || !el.hasMeta() || el.baseline() <= 0f;
-        s.baseline = el.y() + (centers ? (el.height() + ascent - descent) / 2f : el.baseline());
+        s.baseline = el.y() + recordedBaseline(el, face, s.style);
         // 文書の文字は丸める前の測った位置から横に置く（片に分けても 1 つの並びと同じ字の位置。M8-6 ③）。入力欄は箱の画素から
         s.textX = el.x() + (field ? 4f : el.subpixelX());
         s.stroke = textStroke(el);
@@ -155,19 +153,27 @@ final class TextRaster {
         float fontH = el.hasMeta() ? el.fontHeight() : RenderMeta.EMPTY.fontHeight();
         FontStyle style = styleFor(el, fontH > 0f ? fontH : 16f);
         float lineHeight = el.lineHeight() > 0f ? el.lineHeight() : fontH * (1.0f + com.nishiyu.enderframelib.core.text.model.BitmapFontFace.MC_LINE_GAP_RATIO); // RenderMeta#resolvedLineHeight
-        float ascent = face.ascent(style), descent = face.descent(style);
         int alpha = (anim.color() >>> 24) & 0xFF;
         if (alpha < 4) return;
         // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く
         Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.id());
         String[] lines = full.replace("\r\n", "\n").split("\n", -1);
+        // 最初の行のベースラインはレイアウトが記録した値（M8-8 ⑤）。後ろの行は行の高さずつ下
+        float first = el.y() + recordedBaseline(el, face, style), ascent = face.ascent(style);
         for (int i = 0; i < lines.length; i++) {
-            float top = el.y() + 4f + i * lineHeight;
-            if (top > el.y() + el.height()) break;
+            float baseline = first + i * lineHeight;
+            if (baseline - ascent > el.y() + el.height()) break;
             if (lines[i].isEmpty()) continue;
-            float baseline = top + (lineHeight + ascent - descent) / 2f;
             drawRun(lines[i], face, style, el.x() + 4f, baseline, anim.color(), false, res, boxed, opacity);
         }
+    }
+
+    /**
+     * 項目の上端から文字のベースラインまで: レイアウトが記録した値（文書の文字は行の片、部品は断片の {@code Baselines#controlText}。M8-8 ⑤）。
+     * 記録の無い項目（ホストの重ね描き・縦書きの流れの部品）は字の上端を項目の上端に置く（描画は書体の指標から縦の位置を決め直さない）。
+     */
+    static float recordedBaseline(PaintItem el, OutlineFontFace face, FontStyle style) {
+        return el.hasMeta() && el.baseline() > 0f ? el.baseline() : face.ascent(style);
     }
 
     /** 1 行の文字を描く。影があれば 1/9 em ずらして 1/4 の明るさで先に描く（GL 版と同じ）。 */

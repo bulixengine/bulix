@@ -445,6 +445,14 @@ class ArchitectureHealthTest {
         assertBoundary(BoundaryGuards.Guard.BASELINE_SHAPE, "描画が ascent・descent を半分にして縦に置く式を新しく持った（行の片の記録を読む）");
     }
 
+    /**
+     * レイアウトは出力を論理の軸のまま出し、物理の枠へは描画の出口が写す（決定 DA。M8-8 ⑤・§1.5 ⑩）。許した境界は流れの外の箱の余白だけ。
+     */
+    @Test
+    void layoutLeavesPhysicalMappingToTheExit() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.PHYSICAL_OUT, "レイアウトが出力を物理の枠へ写している（論理のまま出し、SceneEmitter が写す）");
+    }
+
     /** 単位の表は {@code CssUnits} の 1 か所（決定 DB）。外の単位の名前の照合を上限で止める（M8-8 ①。§1.5 ⑦）。 */
     @Test
     void unitNamesAreMatchedOnlyInCssUnits() throws IOException {
@@ -496,7 +504,9 @@ class ArchitectureHealthTest {
                 + " String g() { return \"px\"; /* v.endsWith(\"em\") */ } }";
         String baseline = "class F { float y(Face face, float lh) { float asc = face.ascent(1), d = face.descent(1); float a = (lh + asc - d) / 2f;\n"
                 + " return a + (lh - (face.ascent(1) + face.descent(1))) * 0.5f; }\n float z(float ascent, float descent) { return ascent - descent; } }";
-        RatchetSupport.withTempSources(Map.of("core/layout/fragment/A.java", physical, "core/layout/fragment/LogicalBox.java", physical,
+        String exit = "class G { float[] f(int wm) { return WritingModeConverter.rect(wm, 0, 0, 1, 1, 2, 2); }\n"
+                + " float g(int wm) { return WritingModeConverter.logicalX(wm, 0, 0, 0, 0, 0, 0); } }";
+        RatchetSupport.withTempSources(Map.of("core/layout/fragment/A.java", physical, "core/layout/fragment/G.java", exit, "core/layout/fragment/LogicalBox.java", physical,
                 "core/box/B.java", overflow, "core/layout/fragment/C.java", prior, "core/paint/D.java", parse, "core/media/E.java", units,
                 "core/paint/F.java", baseline, "core/kernel/style/CssUnits.java", units), dir -> {
             assertEquals(Map.of("core/layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),
@@ -509,6 +519,8 @@ class ArchitectureHealthTest {
                     "単位の照合を数え、出力の綴り・注釈・CssUnits は数えない");
             assertEquals(Map.of("core/paint/F.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.BASELINE_SHAPE, dir),
                     "書体の ascent と descent を同じ行で半分にする式を数える（受けた局所の名前に依らない。半分にしない式は数えない）");
+            assertEquals(Map.of("core/layout/fragment/G.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_OUT, dir),
+                    "物理への写しを数え、論理への写しは数えない");
             assertEquals(List.of("core/paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
                     BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/paint/D.java", 4), Map.of()));
         });

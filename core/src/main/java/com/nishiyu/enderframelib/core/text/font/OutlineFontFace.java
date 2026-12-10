@@ -127,12 +127,13 @@ public final class OutlineFontFace implements FontFace {
         return em * style.fontSizePx() + style.letterSpacingPx() * count;
     }
 
-    /** 正立させた先頭の字の縦の原点（px。字の書体の {@code VORG}・{@code vmtx}。無ければ NaN。M8-2）。 */
+    /** 正立させた先頭の字の縦の原点（px。字の書体の {@code VORG}・{@code vmtx}。無ければ字の箱を送りの中央に寄せる。M8-2・M8-8 ⑤）。 */
     @Override
     public float verticalOrigin(String text, FontStyle style) {
-        if (text == null || text.isEmpty()) return Float.NaN;
+        if (text == null || text.isEmpty()) return 0f;
         int cp = text.codePointAt(0);
-        return chainFor(style).pick(cp).face().verticalOriginEm(cp) * style.fontSizePx();
+        float em = chainFor(style).pick(cp).face().verticalOriginEm(cp);
+        return Float.isNaN(em) ? centeredVerticalOrigin(text, style) : em * style.fontSizePx();
     }
 
     /**

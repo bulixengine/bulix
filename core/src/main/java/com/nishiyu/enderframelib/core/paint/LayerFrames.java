@@ -33,7 +33,7 @@ final class LayerFrames {
                 || la.pT != lb.pT || la.pR != lb.pR || la.pB != lb.pB || la.pL != lb.pL)) return false;
         return la.flags == lb.flags && la.stackingKind == lb.stackingKind && la.zIndex == lb.zIndex
                 && Objects.equals(la.transform, lb.transform) && sameEffects(la.effects, lb.effects) && sameClip(la.clip, lb.clip)
-                && Objects.equals(la.sticky, lb.sticky) && la.follow == lb.follow;
+                && Objects.equals(la.sticky, lb.sticky) && Objects.equals(la.follow, lb.follow);
     }
 
     /** 大きさ・枠・余白で子孫を切る・写す箱か。 */

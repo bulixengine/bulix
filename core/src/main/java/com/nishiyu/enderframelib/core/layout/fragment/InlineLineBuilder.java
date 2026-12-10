@@ -28,6 +28,7 @@ import java.util.Map;
  */
 final class InlineLineBuilder implements TextRun.Sink {
     private static final float EPS = InlineFlow.EPS;
+    private static final int PSEUDOS = BoxNode.Pseudo.values().length;
 
     private final float availW, strutAsc, strutDesc, strutH, originY, shrink;
     /** 原子の % の高さの基準（容器の確定した内容の高さ。不定なら NaN。CSS 2 §10.5）。 */
@@ -36,7 +37,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     private final LayoutSession s;
     private final LayoutFragment prior;
     private final Floats.Space exc;
-    private Map<HtmlNode, LayoutFragment> priorAtoms;
+    /** 前回の行の原子を持ち主の節と疑似要素の種類で引く表（同じ要素の {@code ::before}・{@code ::after} は節が同じ。§1.5 ⑩）。 */
+    private Map<HtmlNode, LayoutFragment[]> priorAtoms;
     private final List<LineFragment> lines = new ArrayList<>();
     private final List<OutOfFlow.Pending> oofPending = new ArrayList<>();
     // 今の行の原子
@@ -608,10 +610,12 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (priorAtoms == null) {
             priorAtoms = new IdentityHashMap<>();
             for (LineFragment l : prior.lines) {
-                for (PlacedFragment p : l.atoms()) if (p.frag().box != null) priorAtoms.put(p.frag().box.node, p.frag());
+                for (PlacedFragment p : l.atoms()) if (p.frag().box != null) priorAtoms.computeIfAbsent(p.frag().box.node,
+                        k -> new LayoutFragment[PSEUDOS])[p.frag().box.pseudo.ordinal()] = p.frag();
             }
         }
-        return priorAtoms.get(n.node);
+        LayoutFragment[] byPseudo = priorAtoms.get(n.node);
+        return byPseudo != null ? byPseudo[n.pseudo.ordinal()] : null;
     }
 
     /** 行を閉じる。{@code soft} は折り返した行（揃えは {@code text-align}）、そうでなければ最終行の扱い（{@code text-align-last}）。 */

@@ -46,6 +46,8 @@ public record SceneLocation(
     public float scrollWidth() { return layer.scrollWidth; }
     public float scrollHeight() { return layer.scrollHeight; }
     public float lineHeightPx() { return layer.lineHeight; }
+    /** 部品の文字のベースライン（border-box の上端から。{@link SceneLayer#textBaseline}。無ければ NaN）。 */
+    public float textBaseline() { return layer.textBaseline(); }
     public boolean isScrollContainer() { return layer.isScrollContainer(); }
     public boolean isCollapsedTable() { return layer.isCollapsedTable(); }
     public boolean displayNone() { return layer.displayNone(); }

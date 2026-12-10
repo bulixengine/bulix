@@ -27,7 +27,7 @@ import java.util.List;
  * <p>座標と寸法は包含ブロックの書字方向の論理の枠（x は行の左から、y はブロックの始めから。{@link AnchorLogical}）。スクロールの量は
  * レイアウトの入力にしない（仕様 §3.3）: アンカーはスクロールコンテナが初期位置にあるものとして探し、箱の覚えたスクロール量
  * （{@link BoxNode#anchorScroll}。物理の量）を論理の枠へ写してずらす。スクロールへの追従と候補の選び直しの入力は物理の枠の
- * {@link AnchorScroll} として出し、描画とビューが使う（G8）。</p>
+ * {@link AnchorScrollInput}（論理の枠）として出し、描画の出口が物理へ写してビューが使う（G8）。</p>
  */
 final class AnchorPlacement {
     private static final float OVERFLOW_EPS = 0.05f;
@@ -105,15 +105,15 @@ final class AnchorPlacement {
 
     /**
      * スクロールへの追従の入力（G8。参照したアンカーがどれもスクロールコンテナの中に無ければ null）。{@code x}, {@code y}, {@code w},
-     * {@code h} は置いた border-box（論理の枠）。描画とビューは物理のスクロール量で読むので、ずらす軸と矩形は物理の枠へ写して出す。
+     * {@code h} は置いた border-box（論理の枠）。軸と矩形は論理の枠のまま出し、物理へは描画の出口が写す（M8-8 ⑤）。
      */
-    private static AnchorScroll follow(Ctx c, AnchorSpec sp, float x, float y, float w, float h, boolean retries) {
+    private static AnchorScrollInput follow(Ctx c, AnchorSpec sp, float x, float y, float w, float h, boolean retries) {
         if (c.seen.isEmpty()) return null;
         Anchors.Hit dh = hit(c, null, sp.anchorName());
         BoxNode[] chain = dh != null ? dh.scrollers() : new BoxNode[0];
         AnchorSpec.Value[] in = sp.insets();
-        boolean fx = chain.length > 0 && (sp.area() != null || in[LEFT] instanceof AnchorSpec.AnchorEdge || in[RIGHT] instanceof AnchorSpec.AnchorEdge);
-        boolean fy = chain.length > 0 && (sp.area() != null || in[TOP] instanceof AnchorSpec.AnchorEdge || in[BOTTOM] instanceof AnchorSpec.AnchorEdge);
+        boolean fi = chain.length > 0 && (sp.area() != null || in[LEFT] instanceof AnchorSpec.AnchorEdge || in[RIGHT] instanceof AnchorSpec.AnchorEdge);
+        boolean fb = chain.length > 0 && (sp.area() != null || in[TOP] instanceof AnchorSpec.AnchorEdge || in[BOTTOM] instanceof AnchorSpec.AnchorEdge);
         float[] used = {0, 0};
         RememberedScroll mem = c.box.anchorScroll();
         if (mem != null) for (BoxNode b : chain) mem.addTo(b.node, used);
@@ -122,15 +122,10 @@ final class AnchorPlacement {
         for (BoxNode b : c.seen) all[i++] = b.node;
         com.nishiyu.enderframelib.core.dom.node.HtmlNode[] followed = new com.nishiyu.enderframelib.core.dom.node.HtmlNode[chain.length];
         for (int k = 0; k < chain.length; k++) followed[k] = chain[k].node;
-        int wm = c.f.wm();
-        boolean swap = com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm); // 縦書きの枠は x がインライン（物理の縦）
         float[] m = sp.margins();
-        // 写しの枠の大きさは両方の矩形に共通なら何でもよい（はみ出しの判定は同じ写しの中の比べ合い）
-        float frameIn = c.cbX + c.cbW, frameBl = c.cbY + c.cbH;
-        float[] box = WritingModeConverter.rect(wm, x - m[LEFT], y - m[TOP], w + m[LEFT] + m[RIGHT], h + m[TOP] + m[BOTTOM], frameIn, frameBl);
-        float[] cb = WritingModeConverter.rect(wm, c.cbX, c.cbY, c.cbW, c.cbH, frameIn, frameBl);
-        return new AnchorScroll(all, followed, swap ? fy : fx, swap ? fx : fy, used[0], used[1],
-                new float[]{box[0], box[1], box[0] + box[2], box[1] + box[3]}, new float[]{cb[0], cb[1], cb[0] + cb[2], cb[1] + cb[3]}, retries);
+        return new AnchorScrollInput(all, followed, fi, fb, used[0], used[1],
+                new float[]{x - m[LEFT], y - m[TOP], w + m[LEFT] + m[RIGHT], h + m[TOP] + m[BOTTOM]}, new float[]{c.cbX, c.cbY, c.cbW, c.cbH},
+                c.f.wm(), retries);
     }
 
     // ---- 自然な大きさ（border-box。流れの外の箱と同じ式: BoxSizing#absoluteWidth・#absoluteHeight）

@@ -36,7 +36,7 @@ public final class OverlayOps {
         return this;
     }
 
-    /** 1 行の文字（書体の大きさ {@code fontHeight}・行の高さ {@code lineHeight}。ベースラインは描画器が矩形から決める）。 */
+    /** 1 行の文字（書体の大きさ {@code fontHeight}・行の高さ {@code lineHeight}。ベースラインの記録は無く、描画器は字の上端を矩形の上端に置く。M8-8 ⑤）。 */
     public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight, float lineHeight) {
         RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, lineHeight, 0f, 0f, 1, false);
         PaintSupport.addElement(ops(), ElementType.TEXT, x, y, w, h, text, color, 0, new ItemProps(), 0, 1f,

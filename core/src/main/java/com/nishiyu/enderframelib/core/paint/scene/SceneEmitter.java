@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
 import com.nishiyu.enderframelib.core.layout.fragment.BoxGeometry;
 import com.nishiyu.enderframelib.core.layout.fragment.FlowChunk;
 import com.nishiyu.enderframelib.core.layout.fragment.InlineFlow;
@@ -237,7 +236,7 @@ public final class SceneEmitter {
             if (b.kind == BoxKind.TABLE_ROW || b.kind == BoxKind.TABLE_ROW_GROUP) {
                 mT = mR = mB = mL = pT = pR = pB = pL = bT = bR = bB = bL = 0f;
             }
-            float[] keep = f.sliceKeep(); // 段組の列で切り出した断片は、切り口の辺の枠線・パディング・余白を持たない（M8-7）
+            float[] keep = SceneLayer.sliceKeep(f); // 段組の列で切り出した断片は、切り口の辺の枠線・パディング・余白を持たない（M8-7）
             if (keep != null) {
                 mT *= keep[0]; mR *= keep[1]; mB *= keep[2]; mL *= keep[3];
                 pT *= keep[0]; pR *= keep[1]; pB *= keep[2]; pL *= keep[3];
@@ -522,7 +521,7 @@ public final class SceneEmitter {
         SceneLayer placed = buildBlock(p.frag(), x, y, tries ? null : kidsIdx, childFlexGrid, childBlocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
         float[] m = p.margins();
-        AnchorScroll follow = p.follow();
+        AnchorScroll follow = AnchorScroll.of(p.follow()); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
         if (m == null && follow == null) return placed;
         float nmT = m != null ? m[0] : placed.mT, nmR = m != null ? m[1] : placed.mR;
         float nmB = m != null ? m[2] : placed.mB, nmL = m != null ? m[3] : placed.mL;
