@@ -252,6 +252,14 @@ final class ColumnFlow {
      * （前の試しの入れ物は使い回す。釣り合わせで収まった試し {@link #fit} は使い回さない）。
      */
     private Pass pass(BreakTokens token, float h, float fresh, int maxCols) {
+        return pass(token, h, fresh, maxCols, false);
+    }
+
+    /**
+     * {@code trial} は釣り合わせの試し（収まるかと {@code minSpaceShortage} だけを読む）: 最後の列を数えて中身が残れば、組まずに収まらない試しに
+     * する（収まらない試しの出力は使わない。列の並び 1 つ分の歩きを省く）。
+     */
+    private Pass pass(BreakTokens token, float h, float fresh, int maxCols, boolean trial) {
         Pass p = (spare != null && spare != fit ? spare : new Pass()).reset();
         spare = p;
         p.extent = h;
@@ -270,6 +278,7 @@ final class ColumnFlow {
                 p.fromCut = b.shortageFromCut;
             }
             p.used = col + 1;
+            if (trial && col == maxCols - 1 && Float.isFinite(b.line)) return p; // 最後の列で区切った: 中身が残る（done は偽）
             BreakTokens next = fx.build(root, st, t, h, h, p.kids, p.lines, c.x(col, rtl), cursor, -1);
             p.readExtent |= fx.readExtent;
             p.readOof |= fx.readOof;
@@ -328,7 +337,7 @@ final class ColumnFlow {
         float h = Math.min(total, Math.max(total / count, tallest)), fail = 0;
         boolean bisect = false;
         for (int it = 0; it < 24; it++) {
-            Pass p = pass(token, h, h, count);
+            Pass p = pass(token, h, h, count, true);
             if (fits(p, count)) {
                 keep(token, h, p);
                 if (!bisect) return h;
@@ -345,7 +354,7 @@ final class ColumnFlow {
         float lo = fail, hi = total;
         for (int i = 0; i < 24 && hi - lo > 0.01f; i++) {
             float mid = (lo + hi) / 2;
-            Pass p = pass(token, mid, mid, count);
+            Pass p = pass(token, mid, mid, count, true);
             if (fits(p, count)) {
                 keep(token, mid, p);
                 hi = mid;

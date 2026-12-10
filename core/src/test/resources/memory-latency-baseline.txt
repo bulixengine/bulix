@@ -14,7 +14,7 @@
 # sibling-list-10000:child（M5-11 で追加）: 兄弟の規則〈+・:first-child・:last-child〉がある 1 万行の 250 行目へ挿入と削除。上限は実測の 2 倍＋3 ms（HEAD〈f1663df2〉との交互 A/B の中央値 680.8 → 23.3 ms）。M5-13 で規則が届く子だけを解き直し、実測の 2 倍＋3 ms へ締めた（HEAD〈d171e5bd〉との交互 A/B の中央値 34.4 → 2.53 ms）。
 # class-list-8000・32000:class2000・class2100（M3f-4 で追加）: 一覧の先頭の N 行の class を書き換えて戻す。1 行は台帳に 2 件なので、2,100 行は以前の定数の境目 4,096 件を超える。台帳のあふれの境目を文書の節の数との比にした後の実測（2,000 行と 2,100 行がほぼ同じ。比にする前は 3.2 万行で 15.2 → 37.1 ms の崖）。上限は実測の 2 倍＋3 ms で、3.2 万行の 2,100 行の上限（5.65）は崖のときの比（6.61）を落とす。
 # heap-pixels（M3g-4 で追加）: 動くページを CPU の描画器で層を保って 120 フレーム描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。上限は手で置く（-Pgate.update は保つ）: animation_test は M3g-4 の 13.5 MB（段ごとに描いた範囲の 1 枚の画素）を落とす 10.0、デモの showcase から backdrop-filter を外した版は M3g-4 の 62.9 MB を落とす 20.0（M3g-5 で段と層の画素を 64×64 の疎なタイルにし、動く範囲の外のタイルを放して画面に持たせた。実測 7.8 MB・15.8 MB）。
-# multicol-400・multicol-nested-400:text（M8-7 ⑦ で追加）: 400 段落の 3 列の段組と、中身を 2 列の段組に入れた入れ子の真ん中の段落の文字を毎フレーム替える。上限は窓の方式の実測の 2 倍＋3 ms（段の内訳: レイアウト 0.53 / 7.2 ms）だったのを、M8-7 ⑨ で上から組む断片化の実測（0.91 / 4.15 ms）の 2 倍＋3 ms へ締めた。同じ経路の増分 / 全組みの交互 A/B（ab-inc-vs-full、M8-7 ⑨ で追加）は実測 0.142 / 0.305 の約 2 倍（0.30 / 0.60。手で置く）。
+# multicol-400・multicol-nested-400:text（M8-7 ⑦ で追加）: 400 段落の 3 列の段組と、中身を 2 列の段組に入れた入れ子の真ん中の段落の文字を毎フレーム替える。上限は窓の方式の実測の 2 倍＋3 ms（段の内訳: レイアウト 0.53 / 7.2 ms）だったのを、M8-7 ⑨ で上から組む断片化の実測（0.91 / 4.15 ms）の 2 倍＋3 ms へ締めた。同じ経路の増分 / 全組みの交互 A/B（ab-inc-vs-full、M8-7 ⑨ で追加。手で置く）は 0.30 / 0.60 だったのを、M8-7 ⑨ の後の費用の削減（釣り合わせの試しの最後の列を組まない・行ごとに数え直す箱を区切りの近くに絞る・使い回した層の到達範囲・比べる表の手前で順に対にする）で 0.25 / 0.40 へ締めた（実測 Windows 0.110 / 0.185・WSL 0.164〜0.194 / 0.295〜0.303。WSL は全組みが速く比が約 1.7 倍）。latency は同じ削減の後の実測（0.74 / 2.14 ms）の 2 倍＋3 ms。
 heap:showcase:open | 1.623 | 4.038
 heap:voidwave.html:open | 3.730 | 7.223
 heap:large-list-2000:open | 3.696 | 4.100
@@ -31,8 +31,8 @@ ab-inc-vs-full:showcase:hover | 0.4545 | 0.7000
 ab-inc-vs-full:showcase:text | 0.1798 | 0.3000
 ab-inc-vs-full:large-list-2000:child | 0.0609 | 1.0500
 ab-inc-vs-full:varied-list-2000:hover | 0.0075 | 0.6000
-ab-inc-vs-full:multicol-400:text | 0.1420 | 0.3000
-ab-inc-vs-full:multicol-nested-400:text | 0.3050 | 0.6000
+ab-inc-vs-full:multicol-400:text | 0.1100 | 0.2500
+ab-inc-vs-full:multicol-nested-400:text | 0.1850 | 0.4000
 latency:showcase:open | 2.1512 | 4.8502 | ms=12.2932 ref=5.4760
 latency:showcase:resizeexact | 1.0569 | 2.6529 | ms=6.1223 ref=5.5649
 latency:voidwave.html:open | 6.7269 | 14.0017 | ms=36.8394 ref=5.4764
@@ -51,7 +51,7 @@ latency:class-list-8000:class2100 | 1.7291 | 3.9886 | ms=9.7795 ref=5.6558
 latency:class-list-32000:class2000 | 2.5998 | 5.7336 | ms=14.6056 ref=5.6180
 latency:class-list-32000:class2100 | 2.5536 | 5.6482 | ms=14.1597 ref=5.5450
 latency:glyph-text:glyphsize | 0.8720 | 2.3108 | ms=4.6585 ref=5.2927
-latency:multicol-400:text | 0.1562 | 0.8249 | ms=0.9144 ref=5.8542
-latency:multicol-nested-400:text | 0.7093 | 1.9317 | ms=4.1462 ref=5.8459
+latency:multicol-400:text | 0.1334 | 0.8041 | ms=0.7449 ref=5.5839
+latency:multicol-nested-400:text | 0.3813 | 1.2971 | ms=2.1406 ref=5.6133
 # heap-stages（M5-4 のゲート。2026-12-03）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（V3HeapBreakdownMain と同じ段の外し方）。M5-4 ②③ を見送った後の実測（9.69 / 3.64〜3.72 MB）の 1.1 倍を手で置く（-Pgate.update は上限を保つ）。
 # M5 の完了ゲート（M5-3b。2026-12-03）: varied-list-2000・large-list-2000 の全体の保持ヒープの上限を 28.0 / 9.0 MB（M3b-5b）から、M5-4 ②③ を見送った後の実測（12.26〜12.27 / 3.70〜3.72 MB）の 1.1 倍の 13.5 / 4.1 MB へ締めた（手で置く）。

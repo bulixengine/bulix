@@ -287,7 +287,8 @@ public final class SceneDamage {
      * 前と同じ位置の同じチャンク（{@code ==}。{@code SceneEmitter} が使い回したもの）は、中の層が全部自分と同じ位置で対になり違いが
      * 無いので下りない（スクロール量の変わったコンテナへの道の層を含むチャンクは下りる）。親が同じ位置（{@link LayerFrames#sameFrame}）で、
      * 原点の箱のスクロールが変わっていない（変わったコンテナは {@link #diff} が中へ下りない）ので、チャンクの中の子の位置も前と同じ。
-     * 子を対にする表は、違うチャンクがあるときだけ作る。
+     * 子を対にする表は、違うチャンクがあるときだけ作る。違うチャンクでも子は前と同じ順に並ぶことが多い（段組の列は毎フレーム新しいチャンクに
+     * なるが、中の段落の層は同じ順に並ぶ）ので、子ごとに先に前の側の次の子（最後に対にした子の次）が同じ層・同じ箱・同じ節かを見て、外れたときだけ表を作る。
      *
      * <p><b>窓の外のチャンクは対にしない</b>（M3b-4.29。決定 Y）: 祖先の両方向を切るコンテナの窓 {@code window} があれば、前と今のどちらでも
      * 包含矩形（塗る範囲）が窓の外のチャンクは、中の子が見えない（前も今も）ので、対にも表にも入れない。窓の中の子の相手が窓の外のチャンクに
@@ -302,7 +303,7 @@ public final class SceneDamage {
         boolean[] aSeen = window == null ? null : new boolean[ac.chunks.length];
         if (aSeen != null) for (int k = 0; k < ac.chunks.length; k++) aSeen[k] = !outside(a, ac, k, dynA, window);
         boolean[] used = new boolean[an];
-        IdentityHashMap<Object, Integer> byLayer = null, byBox = null, byNode = null;
+        Index ix = null;
         int lastMatched = -1;
         for (int k = 0; k < bc.chunks.length && !out.full; k++) {
             SceneChunk ck = bc.chunks[k];
@@ -317,29 +318,14 @@ public final class SceneDamage {
                 skippedChunks++;
                 continue;
             }
-            if (byLayer == null) {
-                int size = 0;
-                for (int ak = 0; ak < ac.chunks.length; ak++) if (aSeen == null || aSeen[ak]) size += ac.chunks[ak].layers.length;
-                byLayer = new IdentityHashMap<>(size * 2);
-                byBox = new IdentityHashMap<>(size * 2);
-                byNode = new IdentityHashMap<>(size * 2);
-                for (int ak = 0; ak < ac.chunks.length; ak++) {
-                    if (aSeen != null && !aSeen[ak]) continue;
-                    int i = aBase[ak];
-                    for (SceneLayer l : ac.chunks[ak].layers) {
-                        byLayer.putIfAbsent(l, i);
-                        if (l.frag != null && l.frag.box != null) byBox.putIfAbsent(l.frag.box, i);
-                        if (l.node != null && !l.anonymous()) byNode.putIfAbsent(l.node, i);
-                        i++;
-                    }
-                }
-            }
             for (SceneLayer l : ck.layers) {
                 if (out.full) return;
                 PlacedLayer nb = b.child(l, bc.chunkX[k], bc.chunkY[k], dynB);
-                int i = take(byLayer, l, used);
-                if (i < 0 && l.frag != null && l.frag.box != null) i = take(byBox, l.frag.box, used);
-                if (i < 0 && l.node != null && !l.anonymous()) i = take(byNode, l.node, used);
+                int i = next(ac, aBase, aSeen, used, lastMatched, l);
+                if (i < 0 && ix == null) ix = Index.of(ac, aBase, aSeen);
+                if (i < 0) i = take(ix.byLayer, l, used);
+                if (i < 0 && l.frag != null && l.frag.box != null) i = take(ix.byBox, l.frag.box, used);
+                if (i < 0 && l.node != null && !l.anonymous()) i = take(ix.byNode, l.node, used);
                 if (i < 0) {
                     subtree(nb, dynB, window);
                     continue;
@@ -396,6 +382,42 @@ public final class SceneDamage {
         int k = 0;
         while (aBase[k + 1] <= i) k++;
         return a.child(ac.chunks[k].layers[i - aBase[k]], ac.chunkX[k], ac.chunkY[k], dynA);
+    }
+
+    /** 前の側の子を対にする表: 層 → 番号・箱 → 番号・節 → 番号（窓の外のチャンクの子は入れない）。 */
+    private record Index(IdentityHashMap<Object, Integer> byLayer, IdentityHashMap<Object, Integer> byBox, IdentityHashMap<Object, Integer> byNode) {
+        static Index of(SceneChildren ac, int[] aBase, boolean[] aSeen) {
+            int size = 0;
+            for (int ak = 0; ak < ac.chunks.length; ak++) if (aSeen == null || aSeen[ak]) size += ac.chunks[ak].layers.length;
+            Index x = new Index(new IdentityHashMap<>(size * 2), new IdentityHashMap<>(size * 2), new IdentityHashMap<>(size * 2));
+            for (int ak = 0; ak < ac.chunks.length; ak++) {
+                if (aSeen != null && !aSeen[ak]) continue;
+                int i = aBase[ak];
+                for (SceneLayer l : ac.chunks[ak].layers) {
+                    x.byLayer.putIfAbsent(l, i);
+                    if (l.frag != null && l.frag.box != null) x.byBox.putIfAbsent(l.frag.box, i);
+                    if (l.node != null && !l.anonymous()) x.byNode.putIfAbsent(l.node, i);
+                    i++;
+                }
+            }
+            return x;
+        }
+    }
+
+    /**
+     * 前の側の次の子（{@code lastMatched} の次の番号）が今の子 {@code l} と同じ層・同じ箱・同じ節のどれかなら、その番号（違えば -1。窓の外のチャンクの子は対に
+     * しない）。前と同じ順に並ぶ子は表を作らずに対にする。
+     */
+    private static int next(SceneChildren ac, int[] aBase, boolean[] aSeen, boolean[] used, int lastMatched, SceneLayer l) {
+        int g = lastMatched + 1;
+        if (g >= used.length || used[g]) return -1;
+        int k = 0;
+        while (aBase[k + 1] <= g) k++;
+        if (aSeen != null && !aSeen[k]) return -1;
+        SceneLayer al = ac.chunks[k].layers[g - aBase[k]];
+        if (al == l) return g;
+        if (l.frag != null && l.frag.box != null && al.frag != null && al.frag.box == l.frag.box) return g;
+        return l.node != null && !l.anonymous() && al.node == l.node && !al.anonymous() ? g : -1; // 箱を作り直した節（編集した段落・その祖先）
     }
 
     private static int take(IdentityHashMap<Object, Integer> index, Object key, boolean[] used) {

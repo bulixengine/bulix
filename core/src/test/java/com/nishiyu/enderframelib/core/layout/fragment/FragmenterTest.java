@@ -95,6 +95,22 @@ class FragmenterTest {
     }
 
     @Test
+    void anAvoidedBreakThatBacksOverTwoParagraphsCountedWholeFindsTheLinesOfTheFirst() {
+        // 区切りを数え直す箱を区切りの近くから広げる（M8-7 ⑨）: 分けない箱 c の前と段落 b の前の区切りは避けるので、区切りは b を退けて
+        // （b から行ごとに数え直す）さらに a の後ろも退け、a の行の間（orphans・widows 1）へ戻る。a まで広げずに止めると、避けるのをやめて
+        // c の前で区切ってしまう
+        LayoutFragment root = layout("<div style='columns:2;column-fill:auto;column-gap:0;width:200px;height:100px'>"
+                + "<p id=a style='orphans:1;widows:1;break-after:avoid'>1<br>2<br>3</p><p id=b style='break-after:avoid'>4</p>"
+                + "<div id=c style='height:40px;break-inside:avoid'></div></div>");
+        List<Hit> a = all(root, "a");
+        assertEquals(2, a.size());
+        assertEquals(2, a.get(0).f().lines.length, "1 列目は a の 2 行");
+        assertAt(a.get(1), 100, 0, 20);
+        assertAt(all(root, "b").get(0), 100, 20, 20);
+        assertAt(all(root, "c").get(0), 100, 40, 40);
+    }
+
+    @Test
     void aParagraphCountedWholeKeepsItsPlaceWhenTheBreakFallsAfterIt() {
         // 丸ごと収まる段落は 1 つの原子に数えても、行ごとに数えたときと同じ位置に置く（後ろの段落の行の間で区切る）
         LayoutFragment root = layout("<div style='columns:2;column-fill:auto;column-gap:0;width:200px;height:100px'>"

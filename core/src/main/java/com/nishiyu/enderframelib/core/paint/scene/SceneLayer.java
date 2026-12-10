@@ -102,6 +102,11 @@ public final class SceneLayer {
     public final float bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL;
     public final float[] collapsedBorders;
     public final float scrollWidth, scrollHeight, lineHeight;
+    /**
+     * 断片の到達範囲（{@link com.nishiyu.enderframelib.core.layout.fragment.ScrollableOverflow#of} の値。断片の軸。求めなかった層は null）。
+     * 層を使い回すとき、親が到達範囲を求め直しても使い回した子の中へ下りない（段組の列のように親の断片だけが毎フレーム新しくなる流れ）。
+     */
+    final float[] reach;
     public final ComputedStyle firstLine;
     public final float[] firstLineBgRect;
     public final AnchorScroll follow;
@@ -127,7 +132,7 @@ public final class SceneLayer {
                ComputedStyle style, Display display,
                float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
                float mT, float mR, float mB, float mL, float[] collapsedBorders,
-               float scrollWidth, float scrollHeight, float lineHeight,
+               float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
                ComputedStyle firstLine, float[] firstLineBgRect, SceneRun[] runs, AnchorScroll follow,
                StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, SceneEmitter opsFrom) {
         this.nodeId = nodeId;
@@ -156,6 +161,7 @@ public final class SceneLayer {
         this.scrollWidth = scrollWidth;
         this.scrollHeight = scrollHeight;
         this.lineHeight = lineHeight;
+        this.reach = reach;
         this.firstLine = firstLine;
         this.firstLineBgRect = firstLineBgRect;
         this.follow = follow;
@@ -297,6 +303,7 @@ public final class SceneLayer {
         this.scrollWidth = src.scrollWidth;
         this.scrollHeight = src.scrollHeight;
         this.lineHeight = src.lineHeight;
+        this.reach = src.reach;
         this.firstLine = src.firstLine;
         this.firstLineBgRect = src.firstLineBgRect;
         this.follow = src.follow;
