@@ -36,7 +36,7 @@ public class SelectorMatchingTest {
     /** マッチしたノードの id を "," 連結で返す */
     /** 無効なセレクタは空（DOM の口は SyntaxError を投げる）。 */
     private static List<HtmlNode> qsa(HtmlNode root, String selector) {
-        List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.getOrParse(selector);
+        List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.parse(selector);
         return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list);
     }
 
@@ -157,7 +157,7 @@ public class SelectorMatchingTest {
 
         // 素の button には（状態に関係なく）セレクタ本体として一致する
         HtmlNode root = doc("<button id=\"btn\"></button>");
-        assertNotNull(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("button")));
+        assertNotNull(SelectorEngine.querySelector(root, SelectorEngine.parse("button")));
     }
 
     @Test
@@ -299,11 +299,11 @@ public class SelectorMatchingTest {
 
         HtmlNode root = doc("<div id=\"c\" class=\"card\"></div><div id=\"o\"></div><input id=\"i\">");
         StyleSheet hover = CssParser.parse(".card:is(:hover) { color: red; }", 800, StyleSheet.CascadeOrigin.AUTHOR);
-        assertTrue(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#c")), hover));
-        assertFalse(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#o")), hover));
+        assertTrue(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.parse("#c")), hover));
+        assertFalse(StyleResolver.hasInteractiveRules(SelectorEngine.querySelector(root, SelectorEngine.parse("#o")), hover));
 
         // :enabled は実行時の DISABLED に従う
-        HtmlNode input = SelectorEngine.querySelector(root, SelectorEngine.getOrParse("#i"));
+        HtmlNode input = SelectorEngine.querySelector(root, SelectorEngine.parse("#i"));
         Selector enabled = SelectorParser.parse("input:enabled");
         assertTrue(enabled.matches(input, n -> ElementState.NONE));
         assertFalse(enabled.matches(input, n -> ElementState.of(ElementState.DISABLED)));
@@ -322,8 +322,8 @@ public class SelectorMatchingTest {
     @Test
     public void testNoMatchReturnsNull() {
         HtmlNode root = doc("<div id=\"a\"></div>");
-        assertNull(SelectorEngine.querySelector(root, SelectorEngine.getOrParse(".nope")));
-        assertEquals(0, SelectorEngine.querySelectorAll(root, SelectorEngine.getOrParse(".nope")).size());
+        assertNull(SelectorEngine.querySelector(root, SelectorEngine.parse(".nope")));
+        assertEquals(0, SelectorEngine.querySelectorAll(root, SelectorEngine.parse(".nope")).size());
     }
 
     private static void assertSpecificity(int id, int clazz, int type, String selector) {

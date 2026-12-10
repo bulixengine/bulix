@@ -41,7 +41,7 @@ class ProcessMemoryRatchetTest {
     static final String TABLE = "process-reachable-memory.txt";
     static final List<String> CATEGORIES = List.of("RESOURCE", "READ_ONLY", "MEMO", "FROZEN");
     /** §3.2 の凍結した例外の表のうち、実例の記憶の行の数の上限（増やさない。M8-8 ③ で 0）。 */
-    static final int MAX_FROZEN = 2;
+    static final int MAX_FROZEN = 0;
     private static final String PKG = "com.nishiyu.enderframelib.";
 
     /** 記憶の欄: {@code volatile}・{@code Map}・{@code java.util.concurrent}（{@code atomic} を含む）の型。 */

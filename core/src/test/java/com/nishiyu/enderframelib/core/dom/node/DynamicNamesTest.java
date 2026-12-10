@@ -61,13 +61,13 @@ class DynamicNamesTest {
         HtmlNode aa = doc.getElementById("Aa");
         assertTrue(aa.hasClass("Aa"));
         assertFalse(aa.hasClass("BB"), "ハッシュが同じ別の名前");
-        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse(".BB")).isEmpty());
-        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse("#BB")).isEmpty());
-        assertEquals(List.of(aa), SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse("div.Aa")));
-        assertEquals(1, SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse(".BBBB")).size());
-        assertEquals("other", ((HtmlNode) SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse(".AaBB, .BBBB")).get(0)).getId());
-        assertEquals(1, SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse("div:has(.AaAa)")).size());
-        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.getOrParse("div:has(.BBBB)")).isEmpty(), "子孫に無い名前（ハッシュは衝突する）");
+        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.parse(".BB")).isEmpty());
+        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("#BB")).isEmpty());
+        assertEquals(List.of(aa), SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("div.Aa")));
+        assertEquals(1, SelectorEngine.querySelectorAll(doc, SelectorEngine.parse(".BBBB")).size());
+        assertEquals("other", ((HtmlNode) SelectorEngine.querySelectorAll(doc, SelectorEngine.parse(".AaBB, .BBBB")).get(0)).getId());
+        assertEquals(1, SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("div:has(.AaAa)")).size());
+        assertTrue(SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("div:has(.BBBB)")).isEmpty(), "子孫に無い名前（ハッシュは衝突する）");
     }
 
     /** セレクタを先に作り、名前が後から DOM に現れても一致する（辞書の登録の順に依らない）。 */
@@ -80,11 +80,11 @@ class DynamicNamesTest {
         assertEquals(need, token.requiredBloom(), "要る Bloom は名前の登録に依らず決まる");
         HtmlNode list = HtmlParser.parseFragment("<li>a</li><li>b</li>", "ul");
         HtmlNode li = list.children.get(1);
-        assertTrue(SelectorEngine.querySelectorAll(list, SelectorEngine.getOrParse("li." + name)).isEmpty());
+        assertTrue(SelectorEngine.querySelectorAll(list, SelectorEngine.parse("li." + name)).isEmpty());
         li.setAttribute("class", name);
         assertTrue(AtomTable.mayContain(SelectorIndex.selfBloom(li), need));
-        assertEquals(List.of(li), SelectorEngine.querySelectorAll(list, SelectorEngine.getOrParse("li." + name)));
-        assertSame(li, SelectorEngine.querySelectorAll(list, SelectorEngine.getOrParse("#nope, ." + name)).get(0));
+        assertEquals(List.of(li), SelectorEngine.querySelectorAll(list, SelectorEngine.parse("li." + name)));
+        assertSame(li, SelectorEngine.querySelectorAll(list, SelectorEngine.parse("#nope, ." + name)).get(0));
     }
 
     /** DOM の索引はプロセス共有の辞書を使わない（再登場の番人）。 */

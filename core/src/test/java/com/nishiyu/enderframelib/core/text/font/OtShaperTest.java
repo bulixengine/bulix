@@ -125,4 +125,45 @@ class OtShaperTest {
         assertEquals("c2sc=1,liga=0,smcp=1,tnum=1", FontFeatures.of(List.of("all-small-caps", "tabular-nums"), null, "\"liga\" 0", false),
                 "font-variant の大文字・数字の語も機能にする");
     }
+
+    /** 共有の面の表を読む、記憶の空の読み口（面の実体はプロセスで共有するので、記憶の数を数えるテストは自分の読み口を作る）。 */
+    private static OtShaper.FaceLayout freshLayout() {
+        OtShaper.FaceLayout shared = FACE.primaryFace(style(null, 0)).layout();
+        return new OtShaper.FaceLayout(shared.gsub, shared.gpos);
+    }
+
+    @Test
+    @DisplayName("lookup の記憶の鍵は解いた機能の札: 既定と同じに解ける値（liga 1・dlig 0・kern・空白の並び）は 1 件を共有する（M8-8 ③）")
+    void lookupMemoKeyIsTheResolvedRequest() {
+        OtShaper.FaceLayout fl = freshLayout();
+        int latn = OtLayout.tag("latn");
+        int[][] base = fl.lookups(latn, null, false, false);
+        assertNotNull(base);
+        for (String f : new String[]{"liga=1", "dlig=0", "kern=0", "dlig=0,kern=0,liga=1", "ss01=1,ss01=0"}) {
+            assertSame(base, fl.lookups(latn, f, false, false), f + " は既定と同じ要求");
+        }
+        assertEquals(1, fl.remembered(), "作者の文字列ごとに件を増やさない");
+        assertNotSame(base, fl.lookups(latn, "liga=0", false, false), "値の違う札は別の要求");
+        assertNotSame(base, fl.lookups(latn, null, true, false), "縦書きは vert の札で別の要求");
+        assertNotSame(base, fl.lookups(latn, null, false, true), "字間は任意の合字の値 0 で別の要求");
+        assertEquals(4, fl.remembered());
+    }
+
+    @Test
+    @DisplayName("lookup の記憶は面ごとに上限で止まり、空にした後も同じ要求は同じ並びに解ける（M8-8 ③。以前は上限が無かった）")
+    void lookupMemoIsBounded() {
+        OtShaper.FaceLayout fl = freshLayout();
+        int latn = OtLayout.tag("latn");
+        int[][] ss01 = fl.lookups(latn, "ss01=1", false, false);
+        for (int i = 0; i < OtShaper.FaceLayout.LIMIT * 4; i++) {
+            fl.lookups(latn, String.format(Locale.ROOT, "x%03d=1", i), false, false);
+            assertTrue(fl.remembered() <= OtShaper.FaceLayout.LIMIT, "上限 " + OtShaper.FaceLayout.LIMIT + " を超えた: " + fl.remembered());
+        }
+        int[][] again = fl.lookups(latn, "ss01=1", false, false);
+        assertNotSame(ss01, again, "空にした後は解き直す");
+        assertTrue(java.util.Arrays.deepEquals(ss01, again), "解き直した並びは同じ");
+        for (java.lang.reflect.Field f : OtShaper.FaceLayout.class.getDeclaredFields()) {
+            assertFalse(java.lang.reflect.Modifier.isVolatile(f.getModifiers()), "直前の 1 件の volatile の層を戻さない: " + f.getName());
+        }
+    }
 }

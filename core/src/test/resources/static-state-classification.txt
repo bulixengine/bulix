@@ -71,7 +71,6 @@ core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走って�
 core/css/CssParser.java#fontFaceCallback | HOST_CONFIG | @font-face を見つけたときに書体を登録する口。MOD の初期化が 1 回だけ書く
 core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/css/SelectorMatcher.java#SELECTOR_CACHE | PURE_MEMO | セレクタの文字列 → 解析結果。上限 MAX_CACHED_SELECTORS を超えたら足さない
 core/diag/StageProfiler.java#ALLOC_START | THREAD_SCOPE | 段ごとの確保の計測の起点（スレッドごと。計測を入れたときだけ書く）
 core/diag/StageProfiler.java#enabled | DIAGNOSTIC | 段別の計測の入り切り（計測の道具だけが書く。エンジンの判断は読まない）
 core/diag/StageProfiler.java#trackAllocations | DIAGNOSTIC | 段別の確保の計測の入り切り（計測の道具だけが書く）

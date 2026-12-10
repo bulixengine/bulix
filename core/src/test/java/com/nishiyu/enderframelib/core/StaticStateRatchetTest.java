@@ -42,10 +42,11 @@ import org.junit.jupiter.api.Test;
 class StaticStateRatchetTest {
 
     /**
-     * 不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数の上限（M7-0 の実測 63。以前は不変の表を含む全 105 行を厳密に一致させていた）。
+     * 不変の表（{@code IMMUTABLE_TABLE}）を除いた行の数の上限（M7-0 の実測 63。以前は不変の表を含む全 105 行を厳密に一致させていた。
+     * M8-8 ③ でセレクタの記憶を文書へ移した後の実測 59 に締めた）。
      * 増やすなら、本当にプロセス共有の状態が要るか（ビュー〔EngineView〕・描画器・文脈〔EngineContext〕の欄にできないか）を先に考える。
      */
-    static final int MAX_MUTABLE_CLASSIFIED = 63;
+    static final int MAX_MUTABLE_CLASSIFIED = 59;
 
     static final List<String> CATEGORIES = List.of("IMMUTABLE_TABLE", "PURE_MEMO", "PROCESS_RESOURCE", "HOST_CONFIG",
             "CONTEXT_SEAM", "THREAD_SCOPE", "LOCKED", "DIAGNOSTIC", "PENDING");
