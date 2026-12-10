@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.paint.scene;
 
 import com.nishiyu.enderframelib.core.box.RememberedScroll;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
 import com.nishiyu.enderframelib.core.layout.model.ScrollPositions;
 
 import java.util.ArrayList;

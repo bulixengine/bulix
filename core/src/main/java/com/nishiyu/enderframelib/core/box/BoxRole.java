@@ -25,7 +25,9 @@ public enum BoxRole {
     /** {@code br}（強制改行）。 */
     BR,
     /** {@code wbr}（折り返しの機会）。 */
-    WBR;
+    WBR,
+    /** {@code textarea}（中身を行に組まず描画が描く。最初のベースラインは最初の行の文字。M8-8 ⑤）。 */
+    TEXTAREA;
 
     /** 箱の役割（{@code pseudo} が {@link BoxNode.Pseudo#NONE} の要素の箱だけ。DOM を読むのは箱を作るときのこの 1 回）。 */
     static BoxRole of(HtmlNode node, BoxNode.Pseudo pseudo, BoxKind kind) {
@@ -37,6 +39,7 @@ public enum BoxRole {
         if (ElementTraits.isFieldset(tag)) return FIELDSET;
         if (ElementTraits.isLegend(tag)) return LEGEND;
         if (ElementTraits.isLineBreak(tag)) return BR;
+        if (ElementTraits.isTextarea(tag)) return TEXTAREA;
         return ElementTraits.isWordBreakOpportunity(tag) ? WBR : NONE;
     }
 }

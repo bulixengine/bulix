@@ -88,7 +88,7 @@ final class BoxItemPainter {
     /** 段組の列で切り出した断片は、切り口に接する角を直角にする（{@code box-decoration-break: slice}。M8-7）。 */
     private static Corners sliceCorners(SceneLayer box, Corners c) {
         if (c == Corners.ZERO || box.frag == null) return c;
-        Corners k = c.keeping(box.frag.sliceKeep());
+        Corners k = c.keeping(SceneLayer.sliceKeep(box.frag));
         return k.equals(Corners.ZERO) ? Corners.ZERO : k;
     }
 

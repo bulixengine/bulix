@@ -40,6 +40,15 @@ public record RenderMeta(
     public static final RenderMeta EMPTY = new RenderMeta(null, null, null, 16.0f, 0.5f, 0.5f, 1, false);
 
     /**
+     * ベースライン（項目の上端から）を {@code b} にした写し。{@code b} が NaN なら自分（記録が無い。描画は字の上端を項目の上端に置く）。
+     */
+    public RenderMeta withBaseline(float b) {
+        if (Float.isNaN(b) || b == baseline) return this;
+        return new RenderMeta(clipRect, borderRadii, circleBorder, fontHeight, b, lineHeight, originX, originY, itemCount, interactiveState,
+                roundedBorder);
+    }
+
+    /**
      * 素のサイズからのフォントの倍率。
      */
     public float textScale() {

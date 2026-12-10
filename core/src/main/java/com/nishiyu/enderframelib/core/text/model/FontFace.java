@@ -24,11 +24,19 @@ public interface FontFace {
     }
 
     /**
-     * 正立させた 1 字の縦の原点（px。M8-2）: 縦の送りの上端からベースラインまでの距離（書体の {@code VORG}・{@code vmtx}）。書体が縦の
-     * 計量を持たなければ NaN（呼ぶ側は字の箱を送りの中央に寄せる）。
+     * 正立させた先頭の 1 字の縦の原点（px。M8-2）: 縦の送りの上端からベースラインまでの距離（書体の {@code VORG}・{@code vmtx}）。書体が縦の
+     * 計量を持たなければ字の箱（ascent + descent）を縦の送りの中央に寄せた位置（{@link #centeredVerticalOrigin}。描画は書体が決めたこの値を
+     * 読むだけ。M8-8 ⑤）。
      */
     default float verticalOrigin(String text, FontStyle style) {
-        return Float.NaN;
+        return centeredVerticalOrigin(text, style);
+    }
+
+    /** 縦の計量の無い字の縦の原点: 字の箱を先頭の字の縦の送りの中央に寄せる（Blink の縦の計量の無い書体と同じ）。 */
+    default float centeredVerticalOrigin(String text, FontStyle style) {
+        if (text == null || text.isEmpty()) return 0f;
+        String first = text.substring(0, Character.charCount(text.codePointAt(0)));
+        return (verticalAdvance(first, style) + ascent(style) - descent(style)) / 2f;
     }
 
     /** ベースラインから上の高さ（px）。 */

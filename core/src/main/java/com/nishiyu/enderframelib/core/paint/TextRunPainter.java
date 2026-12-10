@@ -100,7 +100,6 @@ final class TextRunPainter {
         float scale = total > 0 ? h / total : 1f;
         boolean fromBottom = WritingModes.lineLeftAtBottom(wm);
         float rot = fromBottom ? -90f : 90f;
-        float ascent = face.ascent(font), descent = face.descent(font);
         float pos = 0;
         for (int i = 0; i < adv.length; i++) {
             float len = adv[i] * scale;
@@ -108,9 +107,8 @@ final class TextRunPainter {
             String seg = runs.get(i);
             if (upright.get(i)) {
                 float hw = Math.max(0f, face.advance(seg, font));
-                // ベースラインは書体の縦の原点（VORG・vmtx）。無ければ字の箱（ascent + descent）を送りの中央に寄せる
-                float origin = face.verticalOrigin(seg, font);
-                float base = Float.isNaN(origin) ? (len + ascent - descent) / 2f : origin * scale;
+                // ベースラインは書体の縦の原点（VORG・vmtx。無い書体は書体が字の箱を送りの中央に寄せた値。M8-8 ⑤）
+                float base = face.verticalOrigin(seg, font) * scale;
                 // 正立させる字は縦書きの字形（vert。句読点・括弧の向き。vrt2 は欧文を横倒しの字形にするので掛けない〔HarfBuzz と同じ〕。M8-6 ③）で描く
                 ItemProps upEvents = events.copy();
                 TextProps curText = events.text() != null ? events.text() : TextProps.DEFAULT;

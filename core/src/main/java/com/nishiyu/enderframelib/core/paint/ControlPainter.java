@@ -184,6 +184,10 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
+        // 最初の行の文字のベースラインはレイアウトが記録した値（M8-8 ⑤。項目の上端から）
+        float tb = box.textBaseline();
+        baseMeta = baseMeta.withBaseline(tb);
+        innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
         ItemProps taEvents = partsEvents.copy();
         if (box.values().attrs().containsKey("data-syntax")) taEvents.put("data-syntax", box.values().attrs().get("data-syntax"));
@@ -207,6 +211,9 @@ final class ControlPainter {
         String displayLabel = (label != null ? label : box.values().attrs().getOrDefault("value", "")) + " \u25be";
         float innerX = decor.bounds.px() + border.bwLeft(), innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight()), innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
+        float tb = box.textBaseline(); // 文字のベースラインはレイアウトが記録した値（M8-8 ⑤）
+        baseMeta = baseMeta.withBaseline(tb);
+        innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
         long selKey = PaintSupport.partKey(box, PaintKeys.PART_SELECT);
         if (border.useRoundedBorder()) {
@@ -232,6 +239,10 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
+        // 値と placeholder の文字のベースラインはレイアウトが記録した値（M8-8 ⑤。項目の上端から。描画は書体の指標から決め直さない）
+        float tb = box.textBaseline();
+        baseMeta = baseMeta.withBaseline(tb);
+        innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
         ItemProps innerEvents = partsEvents.copy();
 
@@ -247,8 +258,7 @@ final class ControlPainter {
                 drawBorderedControl(elements, id, "_input", ElementType.INPUT, box, innerX, innerY, innerW, innerH, val, color, bgColor, fallbackRadius, partsEvents, innerEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 if (box.values().attrs().containsKey("placeholder")) {
                     String placeholderText = val.isEmpty() ? box.values().attrs().get("placeholder") : "";
-                    // 入力欄の内容領域をそのまま渡す。縦方向の中央寄せは書体の
-                    // ascent / descent を知っている描画側が 1 箇所で行う
+                    // 入力欄の内容領域をそのまま渡す。縦の位置は値と同じく記録したベースライン（innerMeta）
                     float phX = decor.bounds.px() + border.bwLeft() + 4;
                     ItemProps phEvents = passiveBorderEvents.copy();
                     phEvents.pointerEventsNone();

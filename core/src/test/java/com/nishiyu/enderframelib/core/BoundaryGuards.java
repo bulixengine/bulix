@@ -32,8 +32,11 @@ import java.util.regex.Pattern;
  *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
  *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"} ほか）。単位の表は {@code CssUnits} の 1 か所で
  *       （決定 DB）、写しの表は {@code em}・{@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
- *   <li>{@link Guard#BASELINE_SHAPE}: 描画とはみ出しの計算の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
- *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片に記録した位置を読む</li>
+ *   <li>{@link Guard#BASELINE_SHAPE}: 描画・はみ出しの計算・ホストの編集の重ね描き（{@code common}）の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
+ *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（M8-8 ⑤ で 0）</li>
+ *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
+ *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した）。
+ *       許した境界は流れの外の箱の余白を出口へ物理の辺で渡す {@code AnchorPlacement} の 1 か所</li>
  * </ul>
  *
  * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
@@ -59,7 +62,8 @@ final class BoundaryGuards {
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
-            + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0）\n"
+            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
+            + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）\n"
             + "#   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）\n"
             + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）";
@@ -89,6 +93,8 @@ final class BoundaryGuards {
      * 書体の ascent と descent（{@code .ascent(}・{@code .descent(} の呼び出しと、それを受けた局所の名前。局所の名前は何でもよい）を同じ行で
      * 使い、半分にする式（{@code (h + ascent - descent) / 2} の形）。
      */
+    /** レイアウトから物理の枠へ写す {@code WritingModeConverter} の口（論理への写し {@code logicalX/Y}・{@code between} は数えない）。 */
+    private static final Pattern PHYSICAL_MAP = Pattern.compile("\\bWritingModeConverter\\.(?:rect|physicalEdges|x|y|width|height)\\(");
     private static final Pattern ASCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.ascent\\("),
             DESCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.descent\\("),
             HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
@@ -124,7 +130,8 @@ final class BoundaryGuards {
         CSS_STRING_PARSE("css-parse", List.of("core/layout", "core/paint"), Set.of()),
         DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
         UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
-        BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java"), Set.of()),
+        PHYSICAL_OUT("physical-out", List.of("core/layout"), Set.of("core/layout/fragment/WritingModeConverter.java")),
+        BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java", "common"), Set.of()),
         DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
         DOM_TAG("dom-tag", List.of("core/paint", "core/layout"), Set.of()),
         CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of());
@@ -193,6 +200,7 @@ final class BoundaryGuards {
                 case CSS_STRING_PARSE -> hits(PARSE, code);
                 case DECLARATION_RETOKENIZE -> hits(RETOKENIZE, code);
                 case UNIT_TABLE -> hits(UNIT_MATCH, code);
+                case PHYSICAL_OUT -> hits(PHYSICAL_MAP, code);
                 case BASELINE_SHAPE -> {
                     Pattern asc = metric(ASCENT_SOURCE, "ascent", code), desc = metric(DESCENT_SOURCE, "descent", code);
                     int n = 0;

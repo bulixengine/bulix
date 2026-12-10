@@ -7,7 +7,6 @@ import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
-import com.nishiyu.enderframelib.core.layout.fragment.AnchorScroll;
 import com.nishiyu.enderframelib.core.layout.fragment.LayoutFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.TableBorders;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
@@ -370,6 +369,28 @@ public final class SceneLayer {
 
     /** 段組の列の間の線（矩形 {x, y, w, h} を border-box 基準で 4 つずつ。無ければ null。M3c）。 */
     public float[] columnRules() { return frag != null ? frag.columnRules() : null; }
+
+    /**
+     * 段組の列で切り出した断片 {@code f} の、物理の辺 {上, 右, 下, 左} ごとの「残す」印（1 は残す、0 は切り口。{@code box-decoration-break: slice}）。
+     * 前の断片から続く（{@code resumed}）なら論理の上の辺、次の断片へ続く（{@code continues}）なら論理の下の辺が切り口で、描画の出口が書字方向に
+     * 従って物理の辺へ写す（M8-8 ⑤: 以前は断片が写した）。切り出した断片でなければ null。切り口の枠線・パディング・余白・角丸を落とすのに読む。
+     */
+    public static float[] sliceKeep(LayoutFragment f) {
+        com.nishiyu.enderframelib.core.layout.fragment.BreakToken k = f == null || f.space == null ? null : f.space.breakToken();
+        if (k == null || !k.isSlice()) return null;
+        return com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter.physicalEdges(f.space.writingMode,
+                k.resumed() ? 0 : 1, 1, k.continues() ? 0 : 1, 1);
+    }
+
+    /**
+     * フォームの部品（input・select・textarea）の文字のベースライン（border-box の上端から）。レイアウトが断片に記録した最初のベースライン
+     * （{@code Baselines#controlText}）で、描画と編集の重ね描きが書体の指標から縦の位置を決め直さずに読む（M8-8 ⑤）。縦書きの流れの断片は
+     * 論理のブロックの軸の値なので持たない（NaN）。
+     */
+    public float textBaseline() {
+        return frag == null || frag.space == null || com.nishiyu.enderframelib.core.css.WritingModes.isVertical(frag.space.writingMode)
+                ? Float.NaN : frag.firstBaseline;
+    }
 
     /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。M3c）。 */
     public boolean columnSlice() { return frag != null && frag.space != null && frag.columnSlice(); }

@@ -160,13 +160,24 @@ final class BlockFlow implements FormattingEngine {
         }
         if (split != null) oof = OutOfFlow.concat(oof, split);
         if (lp != null) oof = OutsideMarker.prepend(lp.frag(), oof); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
+        float own = textareaBaseline(node, space.writingMode, insetT, s);
         LayoutFragment out = new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up, oof,
-                Float.NaN, floatsOut, rules);
+                own, floatsOut, rules);
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて左外に置く（OutsideMarker）
         PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, out, cw, prior, s);
         if (marker == null) return out;
         return new LayoutFragment(node, space, w, h, ml, tp, tn, bp, bn, insetL, insetT, through, flow, lines, up,
-                OutsideMarker.prepend(marker, oof), Float.NaN, floatsOut, rules);
+                OutsideMarker.prepend(marker, oof), own, floatsOut, rules);
+    }
+
+    /**
+     * textarea の最初の行の文字のベースライン（中身は行に組まず描画が描く。{@link Baselines#controlText}。M8-8 ⑤）。行に揃えるときは
+     * スクロールコンテナなので使わず（下の余白の端）、flex・グリッドの揃えと描画が読む。縦書きの流れと他の箱は NaN（行と子の流れから求める）。
+     */
+    private static float textareaBaseline(BoxNode node, int wm, float insetT, LayoutSession s) {
+        if (node.role != BoxRole.TEXTAREA || com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm)) return Float.NaN;
+        com.nishiyu.enderframelib.core.text.model.FontFace face = s.face(node.style);
+        return Baselines.controlText(face, node.style.facts.fontStyle, insetT, InlineFlow.lineHeight(node.style, face));
     }
 
     /** ブロック水準の子だけの流れ: チャンクごとに前回の {@link FlowChunk} を引き、外れたチャンクだけ並べ直す。 */

@@ -142,7 +142,17 @@ final class ReplacedFlow implements FormattingEngine {
         h = LayoutUnit.snap(h);
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), g.bL + g.pL, g.bT + g.pT, false, null, null, null, null,
-                borderBoxBaseline(node) ? h : Float.NaN);
+                borderBoxBaseline(node) ? h : textBaseline(node, space.writingMode, g.bT + g.pT, h - g.vdec(), s));
+    }
+
+    /**
+     * 文字を描く部品（文字の入力欄・ボタンの入力・select）のベースライン: 内容ボックスの縦の中央に置いた 1 行の文字（{@link Baselines#controlText}。
+     * Chrome の部品のベースラインと同じく、行に揃える位置と描く文字の位置が同じ値）。縦書きの流れの中では持たない（描画は部品の文字を
+     * 横書きで描くので、論理のブロックの軸の値を描く位置に使えない）。
+     */
+    private static float textBaseline(BoxNode n, int wm, float insetTop, float contentH, LayoutSession s) {
+        if (!n.replaced().drawsTextLine() || com.nishiyu.enderframelib.core.css.WritingModes.isVertical(wm)) return Float.NaN;
+        return Baselines.controlText(s.face(n.style), n.style.facts.fontStyle, insetTop, Math.max(0, contentH));
     }
 
     /**
