@@ -1427,23 +1427,27 @@ class ArchitectureHealthTest {
 
     /** 付加の入力の排他スロット {@code ConstraintSpace.Extra} と、段組の後処理スライスの印 {@code Multicol.Slice}（M8-7。決定 CV）。断片化の印は {@code BreakToken}、付加の入力は {@code ConstraintSpace.Extras}。 */
     static final List<String> M8_7_DELETED_FRAGMENTATION_TYPES = List.of("Extra", "Slice");
+    /** 窓の方式の段組の型（M8-7 ⑧ で上から組む断片化〔{@code Fragmenter}・{@code ColumnFlow}〕へ一括で切り替えて消した）。 */
+    static final List<String> M8_7_DELETED_WINDOW_TYPES = List.of("ColumnAtoms", "ColumnPacking", "ColumnSlicer", "ColumnRows", "ColumnNest",
+            "ColumnOof", "withRest", "priorOfParts");
 
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
      * 戻すなら本流へ接続してから表を外す（計画書 §5 運用ルール 7）。
      */
-    static final Map<String, List<String>> REMOVED_TYPES = Map.of(
-            "旧レイアウト経路（M2c-3）", LEGACY_PATH_TYPES,
-            "MOD の旧レンダラ（M3a。面はコアの描画だけが描く）", LEGACY_MOD_RENDERER_TYPES,
-            "描画用の木・TreePainter・FragSeq（M3b-2）", M3B2_DELETED_TYPES,
-            "旧問い合わせ型（M3b-3）", M3B3_DELETED_TYPES,
-            "描画の駆動・差分の型（M3b-4b-4a。走査器と SceneDamage）", M3B4B4A_DELETED_TYPES,
-            "静止フレーム・変化を見る型（M3b-4b-4b。静止の判定は描画器の needsRepaint）", M3B4B4B_DELETED_TYPES,
-            "DOM の木を写した番号の表（M5-1）", LEGACY_DOM_ARENA_TYPES,
-            "TextShaper の記憶の型（M5-5）", M5_5_DELETED_TEXT_TYPES,
-            "使い手の無い部品・消した型（2026-11-30 の棚卸しほか）", UNWIRED_OR_REMOVED_TYPES,
-            "ConstraintSpace.Extra の排他スロットと Multicol.Slice（M8-7。BreakToken と合成できる Extras へ）", M8_7_DELETED_FRAGMENTATION_TYPES);
+    static final Map<String, List<String>> REMOVED_TYPES = Map.ofEntries(
+            Map.entry("旧レイアウト経路（M2c-3）", LEGACY_PATH_TYPES),
+            Map.entry("MOD の旧レンダラ（M3a。面はコアの描画だけが描く）", LEGACY_MOD_RENDERER_TYPES),
+            Map.entry("描画用の木・TreePainter・FragSeq（M3b-2）", M3B2_DELETED_TYPES),
+            Map.entry("旧問い合わせ型（M3b-3）", M3B3_DELETED_TYPES),
+            Map.entry("描画の駆動・差分の型（M3b-4b-4a。走査器と SceneDamage）", M3B4B4A_DELETED_TYPES),
+            Map.entry("静止フレーム・変化を見る型（M3b-4b-4b。静止の判定は描画器の needsRepaint）", M3B4B4B_DELETED_TYPES),
+            Map.entry("DOM の木を写した番号の表（M5-1）", LEGACY_DOM_ARENA_TYPES),
+            Map.entry("TextShaper の記憶の型（M5-5）", M5_5_DELETED_TEXT_TYPES),
+            Map.entry("使い手の無い部品・消した型（2026-11-30 の棚卸しほか）", UNWIRED_OR_REMOVED_TYPES),
+            Map.entry("ConstraintSpace.Extra の排他スロットと Multicol.Slice（M8-7。BreakToken と合成できる Extras へ）", M8_7_DELETED_FRAGMENTATION_TYPES),
+            Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES));
 
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {

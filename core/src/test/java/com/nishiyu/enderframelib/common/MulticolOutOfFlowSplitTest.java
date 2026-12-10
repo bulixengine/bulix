@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ⑥: 段組の列をまたぐ流れの外の箱（{@code position: absolute}）を列で分ける（{@code ColumnOof}。CSS Fragmentation 3 §4・CSS Position 3 §3.5）。
+ * M8-7 ⑥: 段組の列をまたぐ流れの外の箱（{@code position: absolute}）を列で分ける（{@code OofSplit}。M8-7 ⑧ で上から組む断片化へ移した。CSS Fragmentation 3 §4・CSS Position 3 §3.5）。
  * <ul>
  *   <li>上端の入る列から、器（列）の並びの高さで順に切って後ろの列へ続ける。高さの確定した段組は最後の列の右へはみ出す列を足す（WPT
  *       out-of-flow-in-multicolumn-001・-003）。</li>
