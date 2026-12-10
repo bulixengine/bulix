@@ -21,9 +21,9 @@ varied-list-500 child | allocBytes=35598 drawn=600 elements=868 items=5771 alloc
 varied-list-500 fontsize | allocBytes=6396800 drawn=600 elements=868 items=5718
 showcase hover cpu | allocBytes=223239 drawn=600 elements=164 items=634
 showcase text cpu | allocBytes=90766 drawn=600 elements=164 items=639
-showcase style cpu | allocBytes=70307 drawn=600 elements=164 items=634
+showcase style cpu | allocBytes=66689 drawn=600 elements=164 items=634
 showcase scroll cpu | allocBytes=704 drawn=0 elements=164 items=634
-large-list hover cpu | allocBytes=30834 drawn=600 elements=506 items=2512 allocTol=8
+large-list hover cpu | allocBytes=27117 drawn=600 elements=506 items=2512 allocTol=8
 voidwave.html hover | allocBytes=173735 drawn=600 elements=503 items=1707
 voidwave.html scroll | allocBytes=1645 drawn=600 elements=503 items=1707
 voidwave.html text | allocBytes=60637 drawn=600 elements=503 items=1707
@@ -56,5 +56,5 @@ media_test.html text cpu | allocBytes=158285 drawn=600 elements=331 items=1261
 hud_test.html text cpu | allocBytes=42205 drawn=600 elements=22 items=60
 item_block_test.html text cpu | allocBytes=161668 drawn=600 elements=506 items=1968
 machine_ui.html scroll cpu | allocBytes=1264 drawn=0 elements=22 items=64 allocTol=12
-machine_ui.html text cpu | allocBytes=47885 drawn=600 elements=22 items=64
-guidebook text cpu | allocBytes=50805 drawn=600 elements=119 items=523 allocTol=25
+machine_ui.html text cpu | allocBytes=44856 drawn=600 elements=22 items=64
+guidebook text cpu | allocBytes=40000 drawn=600 elements=119 items=523 allocTol=25

@@ -47,8 +47,9 @@ final class ColumnBreaker {
     boolean shortageFromCut;
     /** 列に置いた入れ子の段組の行の数が変わり得る最小の伸び（{@link #noteNested}。分からなければ NaN）。区切りを決めるときに足す。 */
     private float nested;
-    /** 区切りを探して、丸ごと数えた原子（{@link #WHOLE}）の直後の位置を退けたか。 */
+    /** 区切りを探して、丸ごと数えた原子（{@link #WHOLE}）の直後の位置を退けたか・退けた原子の最も前の番号。 */
     private boolean passedWhole;
+    private int passedFrom;
     /** 平行の流れ（上端の順が足した順と違う）。 */
     boolean parallel;
 
@@ -65,6 +66,22 @@ final class ColumnBreaker {
         if (passedWhole) return false;
         for (int i = 0; i < n; i++) if (has(i, WHOLE) && (!held[i] || bot[i] > line + EPS)) return false;
         return true;
+    }
+
+    /**
+     * 行ごとに数え直す最初の原子の番号（{@link #holdsWhole} が偽のとき）: 列に残らないか区切りの線をまたぐ丸ごとの原子と、区切りを探して直後の
+     * 位置を退けた丸ごとの原子のうち最も前。それより前の丸ごとの原子は、行ごとに数えても区切りを変えない。平行の流れは 0（全て数え直す）。
+     */
+    int wholeFrom() {
+        if (parallel) return 0;
+        int from = passedWhole ? passedFrom : n;
+        for (int i = 0; i < from; i++) {
+            if (has(i, WHOLE) && (!held[i] || bot[i] > line + EPS)) {
+                from = i;
+                break;
+            }
+        }
+        return from;
     }
 
     void reset(boolean measure) {
@@ -148,6 +165,7 @@ final class ColumnBreaker {
         }
         parallel = false;
         passedWhole = false;
+        passedFrom = Integer.MAX_VALUE;
         for (int i = 1; i < n; i++) if (top[i] < top[i - 1] - EPS) { parallel = true; break; }
         if (parallel) sortByTop();
         // 同じ上端に並ぶ原子（grid・flex の行の項目）のどれかの前の区切りの印は、その行の前の区切りの印（CSS Flexbox 1 §10: 項目の break-before は
@@ -275,7 +293,10 @@ final class ColumnBreaker {
 
     /** 区切りの位置 {@code brk} を退けて 1 つ前へ（直前が丸ごと数えた原子なら印を残す）。 */
     private int backOne(int brk) {
-        if (brk > 0 && has(ord[brk - 1], WHOLE)) passedWhole = true;
+        if (brk > 0 && has(ord[brk - 1], WHOLE)) {
+            passedWhole = true;
+            passedFrom = Math.min(passedFrom, ord[brk - 1]);
+        }
         return brk - 1;
     }
 

@@ -64,8 +64,11 @@ final class Fragmenter {
     private float boxX;
     /** 歩いている箱が主軸の縦の flex の容器（その子は flex の項目で、指定した高さで高さが決まらない）。 */
     private boolean inColumnFlex;
-    /** 列に丸ごと収まる行だけの箱を 1 つの原子に数える（{@link #whole}。区切りがその中か前に来れば行ごとに数え直す）。 */
-    private boolean coarse;
+    /**
+     * 列に丸ごと収まる行だけの箱を 1 つの原子に数える、原子の番号の上限（{@link #whole}。この番号より前で始まる箱だけ）。区切りがその中か前に来た
+     * 箱から後ろは行ごとに数え直す（{@link #scan}。前の箱は丸ごとのまま）。
+     */
+    private int fineFrom;
     /**
      * 直前の {@link #build} が列の高さ（{@code extent}。次の列へ続く箱の断片を伸ばす）を読んだか・流れの外の子を置いた箱に当たったか。どちらも
      * 無ければ、出力は同じ入力と列の高さで組んだ出力と同じ（{@code extent} と流れの外の箱の預け先に依らない。{@link ColumnFlow} が釣り合わせの
@@ -89,13 +92,17 @@ final class Fragmenter {
     /** 列 1 本（高さ {@code limit}・新しい列の高さ {@code fresh}）の区切りを決める（結果は {@link #breaker}）。 */
     void scan(LayoutFragment root, Style st, BreakTokens in, float limit, float fresh) {
         this.fresh = fresh;
-        coarse = true;
+        fineFrom = Integer.MAX_VALUE;
         run(SCAN, root, st, in, limit);
         breaker.decide(limit, fresh);
-        if (breaker.holdsWhole()) return;
-        coarse = false; // 区切りが丸ごと数えた箱の中か前に来た: 行ごとに数え直す（組むときも同じ数え方で歩く）
-        run(SCAN, root, st, in, limit);
-        breaker.decide(limit, fresh);
+        // 区切りが丸ごと数えた箱の中か前に来た: その箱から後ろを行ごとに数え直す（組むときも同じ数え方で歩く）。数え直した区切りがさらに前の
+        // 丸ごとの箱に掛かれば、そこから数え直す（番号は減り続け、0 なら全て行ごと。列 1 本の費用を区切りの近くの箱に比例させる）
+        while (!breaker.holdsWhole() && fineFrom > 0) {
+            int from = breaker.wholeFrom();
+            fineFrom = from < fineFrom ? from : 0;
+            run(SCAN, root, st, in, limit);
+            breaker.decide(limit, fresh);
+        }
     }
 
     /**
@@ -179,7 +186,7 @@ final class Fragmenter {
             BlockBreakToken nt = mode == BUILD ? out.remove(w) : null;
             if (nt != null) out.put(c, nt.walking(w));
         } else if (t != null && t.rows() != null) r = nest(c, top, t);
-        else if (BreakRules.splittable(c, s)) r = t == null && !avoidHere && (coarse || mode == MEASURE) ? whole(c, top, st) : inside(c, top, t, st);
+        else if (BreakRules.splittable(c, s)) r = t == null && !avoidHere && (mode == MEASURE || atomNo < fineFrom) ? whole(c, top, st) : inside(c, top, t, st);
         else if (t == null && BreakRules.nestable(c, s)) r = nest(c, top, null);
         else r = mono(c, top, t);
         if (avoidHere) pending.avoidFrom = -1;

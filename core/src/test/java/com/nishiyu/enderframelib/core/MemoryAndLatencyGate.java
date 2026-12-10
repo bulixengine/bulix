@@ -96,8 +96,8 @@ public final class MemoryAndLatencyGate {
             {"large-list-2000", "child", "100", "200", "1.05"},
             {"varied-list-2000", "hover", "100", "200", "0.60"},
             // 段組の中の 1 か所の編集（M8-7 ⑨）: 列に分ける仕事は中身の大きさに比例するが、段落の組み直し・シーンは編集した所だけ
-            {"multicol-400", "text", "200", "300", "0.30"},
-            {"multicol-nested-400", "text", "200", "300", "0.60"},
+            {"multicol-400", "text", "200", "300", "0.25"},
+            {"multicol-nested-400", "text", "200", "300", "0.40"},
     };
 
     /** 単独の基準時間計測シナリオ（git base 指定時は交互 A/B 対象）: {doc, scenario, warmup, frames}。 */

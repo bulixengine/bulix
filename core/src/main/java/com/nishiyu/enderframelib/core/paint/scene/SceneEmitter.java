@@ -192,6 +192,7 @@ public final class SceneEmitter {
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
         if (old != null && old.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh)) {
             reusedLayers++;
+            if (old.reach != null && old.frag == f) overflow.putIfAbsent(f, old.reach); // 親が到達範囲を求め直しても、この層の中へ下りない
             return old.withPosition(x, y);
         }
         SceneLayer before = old != null ? old : prev == null ? null : prev.byBox(b);
@@ -257,9 +258,10 @@ public final class SceneEmitter {
         boolean childBlocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
                 || inner == Display.Inner.TABLE_ROW_GROUP || inner == Display.Inner.TABLE_ROW;
 
+        float[] reach = null;
         if (isText) {
             if (Float.isNaN(scrollWidth)) {
-                float[] ov = ScrollableOverflow.of(f, overflow, session);
+                float[] ov = reach = ScrollableOverflow.of(f, overflow, session);
                 scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
                 scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
             }
@@ -276,7 +278,7 @@ public final class SceneEmitter {
             int nid = node == null ? 0 : node.nodeId();
             return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
-                    bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
+                    bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight, reach,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
                     null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
         }
@@ -364,7 +366,7 @@ public final class SceneEmitter {
         }
 
         if (Float.isNaN(scrollWidth)) {
-            float[] ov = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
+            float[] ov = reach = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
             scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
             scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
         }
@@ -377,7 +379,7 @@ public final class SceneEmitter {
         int nid = node == null ? 0 : node.nodeId();
         return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
-                bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight,
+                bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight, reach,
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
     }
 
@@ -529,7 +531,7 @@ public final class SceneEmitter {
                 placed.transform, placed.clip, placed.effects, sticky,
                 placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
                 placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
-                nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight,
+                nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
                 placed.firstLine, placed.firstLineBgRect, null, follow, placed.stackingKind, placed.zIndex,
                 placed.flags, placed.propagatedLayers, null);
     }
