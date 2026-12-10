@@ -80,7 +80,15 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
      * 収まるなら切らない）。
      */
     static ColumnPacking of(ColumnAtoms a, int from, int to, float start, float limit, float fresh, Resume resume, int maxCols) {
-        return new Packer(a, from, to, limit, Math.max(limit, fresh), maxCols).run(start, resume);
+        return of(a, from, to, start, limit, fresh, resume, maxCols, false);
+    }
+
+    /**
+     * {@code definite} は列の高さ {@code limit} が確定している（釣り合わせの探索でも、釣り合わせた高さでもない）詰め: 高さ auto の
+     * {@code column-fill: auto} の入れ子の段組は、収まっても器を受けた形で置く（{@link ColumnNest#fillsAuto}。M8-7 ⑤）。
+     */
+    static ColumnPacking of(ColumnAtoms a, int from, int to, float start, float limit, float fresh, Resume resume, int maxCols, boolean definite) {
+        return new Packer(a, from, to, limit, Math.max(limit, fresh), maxCols, definite).run(start, resume);
     }
 
     // ==========================================
@@ -154,6 +162,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         private final ColumnAtoms a;
         private final int from, to, maxCols;
         private final float limit, fresh;
+        private final boolean definite;
         private final int[] colStart, colEnd;
         private int[] firsts = new int[8], rows = new int[8];
         private float[] cuts = new float[8], ends = new float[8], bottoms = new float[8];
@@ -167,8 +176,9 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         private int[] open = new int[4];
         private int nOpen;
 
-        Packer(ColumnAtoms a, int from, int to, float limit, float fresh, int maxCols) {
+        Packer(ColumnAtoms a, int from, int to, float limit, float fresh, int maxCols, boolean definite) {
             this.fresh = fresh;
+            this.definite = definite;
             this.a = a;
             this.from = from;
             this.to = to;
@@ -346,13 +356,25 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         private boolean placeNest(int i, ColumnNest nest, boolean resumes, Resume resume) {
             ColumnNest.Rows r = null;
             int j0 = 0;
+            boolean single = false, full = false;
             if (resumes) {
                 r = resume.rows;
                 j0 = resume.row;
-            } else if (a.bot[i] - cut > limit + EPS) {
-                boolean atStart = i == newFirst && !carried && a.top[i] - cut <= EPS;
-                r = nest.rows(cut + limit - a.top[i], limit, atStart);
-                if (r.count() < 2) r = null;
+            } else {
+                boolean fits = a.top[i] + nest.reach - cut <= limit + EPS; // はみ出す中身も列の切れ目で分ける（M8-7 ⑤）
+                if (!fits || (definite && nest.fillsAuto())) {
+                    boolean atStart = i == newFirst && !carried && a.top[i] - cut <= EPS;
+                    r = nest.rows(cut + limit - a.top[i], limit, atStart);
+                    if (r.count() < 2) {
+                        // 収まる column-fill: auto の段組は器を受けた形（列を順に埋めた行）で置く。行が全体の断片（釣り合わせた形）と同じ高さなら
+                        // そのまま、次の列へ進んで器の残りを使い切った行なら、後ろの原子を次の列から続ける（WPT multicol-nested-020）。
+                        // LIMITATION(制約): 行が全体の断片より高く列の下端に届かなければ、後ろの原子を下げられないので全体の断片のまま置く
+                        float h0 = r.height(0), whole = a.bot[i] - a.top[i];
+                        full = fits && h0 > whole + EPS && a.top[i] + h0 >= cut + limit - EPS;
+                        single = fits && (full || Math.abs(h0 - whole) <= EPS);
+                        if (!single) r = null;
+                    }
+                }
             }
             if (r == null) return false;
             nOpen = 0; // LIMITATION(制約): 入れ子の段組と並ぶ float の切る原子は、行の列へ続けない
@@ -371,6 +393,10 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
                 colEnd[i - from] = n - 1;
                 newFirst = i + 1;
                 carried = true;
+            }
+            if (full && i + 1 < to && n < MAX_COLUMNS && n <= maxCols) {
+                ends[n - 1] = Float.POSITIVE_INFINITY;
+                open(i + 1, a.bot[i], a.bot[i], -1, null);
             }
             return true;
         }
@@ -406,7 +432,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
 
         /** 入れ子の段組を列の残りから始めてよいか: 丸ごと収まるか、分けた最初の行に中身が入る（WPT multicol-nested-009）。 */
         private boolean startsHere(ColumnNest nest, int i, boolean first) {
-            if (a.bot[i] - cut <= limit + EPS) return true;
+            if (a.top[i] + nest.reach - cut <= limit + EPS) return true;
             ColumnNest.Rows r = nest.rows(cut + limit - a.top[i], limit, first && a.top[i] - cut <= EPS);
             return r.count() < 2 || r.startsWithContent();
         }

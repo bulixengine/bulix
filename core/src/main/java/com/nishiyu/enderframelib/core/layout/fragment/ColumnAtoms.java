@@ -220,6 +220,19 @@ final class ColumnAtoms {
             span(f, y);
             return y + f.height;
         }
+        return collectBox(f, y, s, parent);
+    }
+
+    /**
+     * 全幅に組んだスパナー {@code f} そのものの原子を、上端 0 から集める（入れ子の段組の中のスパナーを断片化の器の切れ目で分ける。M8-7 ⑤。
+     * スパナーは独立した整形コンテキストの根なので、中にスパナーは無い）。
+     */
+    void collectSpanner(LayoutFragment f, LayoutSession s) {
+        collectBox(f, 0, s, f.box.style);
+        order();
+    }
+
+    private float collectBox(LayoutFragment f, float y, LayoutSession s, Style parent) {
         afterSpan = false;
         boolean blockChild = f.box != null && f.box.kind.blockLevel() && !Floats.is(f.box) && !OutOfFlow.is(f.box);
         Style st = f.box != null ? f.box.style : parent;
