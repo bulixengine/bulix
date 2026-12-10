@@ -15,8 +15,8 @@ final class ColumnMarks {
     /** 線の矩形 {x, y, w, h}（border-box 基準）を 4 つずつ。 */
     private float[] rules = new float[0];
     private int nr;
-    /** 窓の上端（組んだ中身の座標）・横・縦の移し（列・スパナーごと。置いた順）。 */
-    private float[] win = new float[12];
+    /** 窓の上端（組んだ中身の座標）・横・縦の移し・列が最初に中身を置く子の番号（列・スパナーごと。置いた順。番号の無い窓は -1）。 */
+    private float[] win = new float[16];
     private int nw;
 
     ColumnMarks(Multicol.Columns c, boolean rtl, float ruleW, float insetL, float insetT) {
@@ -46,29 +46,40 @@ final class ColumnMarks {
         return nr == 0 ? null : Arrays.copyOf(rules, nr * 4);
     }
 
-    /** 組んだ中身の座標 {@code from} から下を、横 {@code dx}・縦の位置 {@code dy}（内容ボックスの上端から）へ写す窓を足す。 */
-    void addWindow(float from, float dx, float dy) {
-        if (nw * 3 == win.length) win = Arrays.copyOf(win, win.length * 2);
-        win[nw * 3] = from;
-        win[nw * 3 + 1] = dx;
-        win[nw * 3 + 2] = dy - from;
+    /**
+     * 組んだ中身の座標 {@code from} から下を、横 {@code dx}・縦の位置 {@code dy}（内容ボックスの上端から）へ写す窓を足す。{@code first} は窓（列）が
+     * 最初に中身を置く子の流れの番号（前の列から続く子か、まだ始まっていない子。無ければ -1）。
+     */
+    void addWindow(float from, float dx, float dy, int first) {
+        if (nw * 4 == win.length) win = Arrays.copyOf(win, win.length * 2);
+        win[nw * 4] = from;
+        win[nw * 4 + 1] = dx;
+        win[nw * 4 + 2] = dy - from;
+        win[nw * 4 + 3] = first;
         nw++;
     }
 
-    /** 窓の 3 つ組（無ければ null。{@link Multicol.Result#windows}）。 */
+    /** 窓の 4 つ組（無ければ null。{@link Multicol.Result#windows}）。 */
     float[] windows() {
-        return nw == 0 ? null : Arrays.copyOf(win, nw * 3);
+        return nw == 0 ? null : Arrays.copyOf(win, nw * 4);
     }
 
     /**
      * 組んだ中身の座標の点の流れの外の箱の静的位置 {@code p}（border-box 基準。内容ボックスの上端 {@code insetT}）を、それが入る列へ写す（{@code w} は
-     * {@link Multicol.Result#windows}。M8-7 ②）。
+     * {@link Multicol.Result#windows}。M8-7 ②）。区切りの位置にちょうど置いた、次の流れの中の子の前の箱（{@link OutOfFlow.Pending#next}）は、
+     * その子が次の列で始まるなら区切りの前の列に入る（LayoutNG と同じく、前の兄弟の {@code break-after}・次の兄弟が収まらない区切りは、次の流れの中の
+     * 子の前で取る。WPT css-break multi-line-row-flex-fragmentation-021・single-line-row-flex-fragmentation-014。M8-7 ⑨）。
      */
     static OutOfFlow.Pending map(float[] w, OutOfFlow.Pending p, float insetT) {
         if (w == null || w.length == 0) return p;
         float y = p.y() - insetT;
         int k = 0;
-        for (int i = 1; i * 3 < w.length; i++) if (w[i * 3] <= y + EPS) k = i; // 上端が点より上の最後の窓
-        return p.shift(w[k * 3 + 1], w[k * 3 + 2]);
+        for (int i = 1; i * 4 < w.length; i++) {
+            if (w[i * 4] > y + EPS) continue; // 上端が点より下の窓
+            boolean tie = w[i * 4] >= y - EPS, first = w[i * 4 + 3] >= 0;
+            if (tie && first && p.next() >= 0 && p.next() <= w[i * 4 + 3]) continue; // 窓の最初の中身より前の箱
+            k = i; // 上端が点より上の最後の窓
+        }
+        return p.shift(w[k * 4 + 1], w[k * 4 + 2]);
     }
 }

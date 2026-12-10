@@ -28,15 +28,27 @@ final class OutOfFlow {
     /**
      * 流れの外の箱の静的位置（余白の箱の左上。座標系は持ち主が決める）。flex・grid の容器の子では静的位置が点でなく領域
      * （{@code areaW} × {@code areaH}。NaN なら点）で、箱の大きさが決まった後でその中を {@code alignX} / {@code alignY}
-     * （0 = 始点・0.5 = 中央・1 = 終点）で揃える（CSS Flexbox §4.1・CSS Grid §9.4）。
+     * （0 = 始点・0.5 = 中央・1 = 終点）で揃える（CSS Flexbox §4.1・CSS Grid §9.4）。{@code next} はブロックの流れの子の間に置いた箱の、
+     * 次の流れの中の子の番号（持ち主の子の流れの通し番号。子孫から渡った静的位置・行の中の静的位置は -1）: 段組の列の区切りがちょうどこの位置で
+     * 次の子の前にあれば、箱は区切りの前の列に入る（M8-7 ⑨。{@link ColumnMarks#map}）。
      */
-    record Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY) {
+    record Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY, int next) {
         Pending(BoxNode box, float x, float y) {
-            this(box, x, y, Float.NaN, Float.NaN, 0, 0);
+            this(box, x, y, Float.NaN, Float.NaN, 0, 0, -1);
         }
 
+        Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY) {
+            this(box, x, y, areaW, areaH, alignX, alignY, -1);
+        }
+
+        /** 子孫の静的位置を親の座標へ移す（親の子の間の位置ではなくなる）。 */
         Pending shift(float dx, float dy) {
-            return dx == 0 && dy == 0 ? this : new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY);
+            return dx == 0 && dy == 0 && next < 0 ? this : new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, -1);
+        }
+
+        /** 持ち主の塊の静的位置を持ち主の座標へ移し、次の子の番号に塊の最初の子の通し番号 {@code base} を足す。 */
+        Pending inFlow(float dx, float dy, int base) {
+            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next < 0 ? -1 : next + base);
         }
 
         /** 領域の中で、余白の箱の幅 {@code outerW}・高さ {@code outerH} の箱を揃えるずれ {dx, dy}。 */

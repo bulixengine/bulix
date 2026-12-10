@@ -137,7 +137,7 @@ final class ChunkBuilder {
     /** 流れの外の子: 今の流れの位置（内容ボックスの左・次の子が来るはずの上端）を静的位置として渡す。 */
     void addOutOfFlow(BoxNode child) {
         if (pend == null) pend = new ArrayList<>();
-        pend.add(new OutOfFlow.Pending(child, 0, started ? cursor + pp + pn : 0));
+        pend.add(new OutOfFlow.Pending(child, 0, started ? cursor + pp + pn : 0, Float.NaN, Float.NaN, 0, 0, n)); // 次の子は塊の n 番目
     }
 
     FlowChunk build(BoxChunk source, ConstraintSpace space, LayoutFragment[][] slots) {

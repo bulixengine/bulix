@@ -114,6 +114,16 @@ final class BreakRules {
         return CssLength.isDeclared(v) && !CssLength.isAuto(v) && !CssLength.isKeyword(v);
     }
 
+    /** 箱 {@code f} が子を行に並べる容器（主軸の横の flex・grid）か（同じ上端の子は 1 つの行として区切る。{@link ColumnBreaker#ROW}）。 */
+    static boolean rowItems(LayoutFragment f, LayoutSession s) {
+        if (f.box == null) return false;
+        FormattingEngine e = FormattingEngine.of(f.box, s.writingMode());
+        if (e == GridFlow.INSTANCE) return true;
+        if (e != FlexFlow.INSTANCE) return false;
+        var d = f.box.style.flexGrid.flexDirection;
+        return d == null || d.isRow();
+    }
+
     /** 箱 {@code f} が主軸の縦の flex の容器か（項目の高さは flex で決まり、指定した高さで決まらない）。 */
     static boolean columnFlex(LayoutFragment f, LayoutSession s) {
         if (f.box == null || FormattingEngine.of(f.box, s.writingMode()) != FlexFlow.INSTANCE) return false;

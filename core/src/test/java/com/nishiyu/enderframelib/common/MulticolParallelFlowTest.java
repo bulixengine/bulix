@@ -100,6 +100,27 @@ class MulticolParallelFlowTest {
     }
 
     @Test
+    void anAbsoluteBoxBeforeAPushedSiblingStaysInTheColumnBeforeTheBreak() {
+        // 列の高さ 100: 30 の箱の後ろの 80 の避けたい箱は 2 列目へ送られる。その間の流れの外の箱の静的位置（組んだ中身の 30）は、区切りが
+        // 次の流れの中の子の前にあるので 1 列目の 30 に残る（M8-7 ⑨。WPT css-break multi-line-row-flex-fragmentation-021）
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;column-fill:auto;width:200px;height:100px;position:relative'>"
+                + "<div style='height:30px'></div><div id=a style='position:absolute;width:20px;height:70px'></div>"
+                + "<div id=b style='height:80px;break-inside:avoid'></div></div>");
+        assertRect(TestBoxes.find(root, "b"), 100, 0, 100, 80);
+        assertRect(TestBoxes.find(root, "a"), 0, 30, 20, 70);
+    }
+
+    @Test
+    void anAbsoluteBoxInsideAPushedSiblingMovesWithIt() {
+        // 同じ位置でも、送られた箱の中の最初の流れの外の箱は箱と一緒に 2 列目の上端へ（区切りはその箱の前）
+        TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;column-fill:auto;width:200px;height:100px;position:relative'>"
+                + "<div style='height:30px'></div><div id=b style='height:80px;break-inside:avoid'>"
+                + "<div id=a style='position:absolute;width:20px;height:10px'></div></div></div>");
+        assertRect(TestBoxes.find(root, "b"), 100, 0, 100, 80);
+        assertRect(TestBoxes.find(root, "a"), 100, 0, 20, 10);
+    }
+
+    @Test
     void aZeroHeightBoxSplitsTheContentOverflowingIt() {
         // 高さ 0 の箱の中の 90 と強制の区切りの後ろの 90: 2 列に分かれ、スパナーはその下（WPT spanner-in-child-after-parallel-flow-004）
         TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;width:100px'><div style='height:0'><div id=a style='height:90px'></div>"

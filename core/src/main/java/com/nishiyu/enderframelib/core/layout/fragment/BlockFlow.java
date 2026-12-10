@@ -108,9 +108,9 @@ final class BlockFlow implements FormattingEngine {
             // 独立した整形コンテキストの根は中の float を含んで高さを決める
             if (root && chunks.length == 1) a.contentH = Math.max(a.contentH, LayoutUnit.snap(a.chunkY[0] + floatBottom[0]));
             flow = chunks.length > 0 ? new ChunkedFlow(chunks, a.chunkY, a.firstStarted, collapseTop, a.carriedY) : null;
-            for (int k = 0; k < chunks.length; k++) {
+            for (int k = 0, first = 0; k < chunks.length; first += chunks[k++].frags.length) {
                 if (chunks[k].pending == null) continue;
-                for (OutOfFlow.Pending p : chunks[k].pending) pend.add(p.shift(insetL, insetT + a.chunkY[k]));
+                for (OutOfFlow.Pending p : chunks[k].pending) pend.add(p.inFlow(insetL, insetT + a.chunkY[k], first));
             }
         }
         ColumnOutput rules = null;
