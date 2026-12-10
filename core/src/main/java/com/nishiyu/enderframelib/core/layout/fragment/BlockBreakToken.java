@@ -14,22 +14,29 @@ package com.nishiyu.enderframelib.core.layout.fragment;
  * @param from     次の列が子の流れを歩き始める番号（これより前の子は終わっていて、印も無い。{@link #child} 以下）
  * @param markedTo 印を持つ子の最も後ろの番号（無ければ -1、分からなければ {@link Integer#MAX_VALUE}）。これより後ろで列の下端より下の子は歩かない
  * @param fromReach {@link #from} より前の子の下端の最大（親の内容ボックスの上端から。子が無ければ負の無限）
+ * @param as       続きを歩く断片（列をまたぐ float を送るために器つきで組み直した箱。{@link FloatPush}。全体の断片を歩くなら null）。印の座標はこの断片の座標
  */
-record BlockBreakToken(float consumed, float used, int child, boolean spanner, NestedRows rows, int row, int from, int markedTo, float fromReach) {
+record BlockBreakToken(float consumed, float used, int child, boolean spanner, NestedRows rows, int row, int from, int markedTo, float fromReach,
+                       LayoutFragment as) {
     /** まだ始まっていない兄弟より後ろの番号で、前の列で終わった子の印（位置の上下ではなく、印で終わったと分かる）。 */
     static final BlockBreakToken DONE = column(0, 0, 0);
 
     /** 子の流れの歩き始めを記さない印（子を先頭から歩く）。 */
     static BlockBreakToken column(float consumed, float used, int child) {
-        return new BlockBreakToken(consumed, used, child, false, null, 0, 0, Integer.MAX_VALUE, Float.NEGATIVE_INFINITY);
+        return new BlockBreakToken(consumed, used, child, false, null, 0, 0, Integer.MAX_VALUE, Float.NEGATIVE_INFINITY, null);
     }
 
     /** 入れ子の段組の行 {@code rows} の {@code row} 番目から再開する印。 */
     static BlockBreakToken rows(float consumed, float used, NestedRows rows, int row) {
-        return new BlockBreakToken(consumed, used, 0, false, rows, row, 0, Integer.MAX_VALUE, Float.NEGATIVE_INFINITY);
+        return new BlockBreakToken(consumed, used, 0, false, rows, row, 0, Integer.MAX_VALUE, Float.NEGATIVE_INFINITY, null);
     }
 
     BlockBreakToken withUsed(float u) {
-        return new BlockBreakToken(consumed, u, child, spanner, rows, row, from, markedTo, fromReach);
+        return new BlockBreakToken(consumed, u, child, spanner, rows, row, from, markedTo, fromReach, as);
+    }
+
+    /** 続きを断片 {@code f} で歩く印（{@link #as}）。 */
+    BlockBreakToken walking(LayoutFragment f) {
+        return new BlockBreakToken(consumed, used, child, spanner, rows, row, from, markedTo, fromReach, f);
     }
 }

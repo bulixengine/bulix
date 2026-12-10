@@ -4350,6 +4350,7 @@ css/css-break/flexbox/single-line-row-flex-fragmentation-049.html
 css/css-break/flexbox/single-line-row-flex-fragmentation-050.html
 css/css-break/float-000.html
 css/css-break/float-002.html
+css/css-break/float-013.html
 css/css-break/float-in-self-collapsing-block-000.html
 css/css-break/float-inside-small-block.html
 css/css-break/float-stretching-bfc-000.html
@@ -4458,6 +4459,8 @@ css/css-break/tall-break-inside-avoid-at-start.html
 css/css-break/tall-content-inside-constrained-block-003.tentative.html
 css/css-break/tall-content-inside-constrained-block-004.tentative.html
 css/css-break/tall-content-inside-constrained-block-007.tentative.html
+css/css-break/tall-float-pushed-to-next-fragmentainer-000.html
+css/css-break/tall-float-pushed-to-next-fragmentainer-001.html
 css/css-break/tall-line-in-short-fragmentainer-001.html
 css/css-break/tall-line-in-short-fragmentainer-002.html
 css/css-break/trailing-child-margin-001.html

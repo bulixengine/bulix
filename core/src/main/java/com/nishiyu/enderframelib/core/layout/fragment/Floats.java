@@ -149,11 +149,37 @@ final class Floats {
         return f == FloatSide.RIGHT || (f == FloatSide.INLINE_END && !rtl) || (f == FloatSide.INLINE_START && rtl);
     }
 
+    /**
+     * 断片化の器の切れ目（M8-7 ⑨。CSS Fragmentation 3 §4.4。float を置く流れの座標）: 最初の切れ目 {@code first}、そこから器の高さ {@code next} ごと。
+     * {@code start} は今の器の上端（箱が器の先頭になければ負の無限）。器をまたぐ分けない float（{@code break-inside: avoid} か、最初の分けない中身が
+     * またぐ）は、器の先頭でなければ次の器の上端へ送る。横の行は送った位置の float を避けて組み直す（行の再開の入力を作らず、箱の組みで行が決まる）。
+     */
+    record Breaks(float first, float next, float start) {
+        /** 上端 {@code y}・外側の高さ {@code outerH}・最初の分けない中身の下端 {@code piece}（上端から）の float を置く上端。 */
+        float push(float y, float outerH, float piece, boolean avoid) {
+            float b = first, prev = start;
+            for (int guard = 0; b <= y + EPS && guard < NestedRows.MAX_ROWS; guard++) {
+                prev = b;
+                b += next;
+            }
+            if (y + outerH <= b + EPS || y <= prev + EPS) return y; // 器に収まる・器の先頭（送り続けない）
+            return (avoid && outerH <= next + EPS) || y + piece > b + EPS ? b : y;
+        }
+    }
+
+    private static final float EPS = BreakRules.EPS;
+
     /** 置いた結果（{@code x}, {@code y} は内容ボックス基準の border-box の左上）と、足した後の除外領域。 */
     record Placed(LayoutFragment frag, float x, float y, Space space) { }
 
     /** float を 1 つ整形して、流れの位置 {@code flowY} 以降で入る所に置く。 */
     static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, LayoutSession s) {
+        return place(box, space, flowY, cw, pctBase, rtl, prior, null, s);
+    }
+
+    /** {@code br} は断片化の器の切れ目（無ければ null）。 */
+    static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, Breaks br,
+                        LayoutSession s) {
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, cw, s);
         float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pctBase), s); // 縮小して合わせる
@@ -163,6 +189,22 @@ final class Floats {
         float y = Math.max(flowY, space.lastTop());
         Clear c = st.box.clear;
         if (c != null && c != Clear.NONE) y = Math.max(y, space.clearance(c, rtl));
+        float[] av = fit(space, y, outerW, outerH, cw);
+        y = av[2];
+        if (br != null) {
+            float pushed = br.push(y, outerH, g.mT + firstPiece(f, s), BreakRules.avoidsInside(st));
+            if (pushed > y) {
+                av = fit(space, pushed, outerW, outerH, cw);
+                y = av[2];
+            }
+        }
+        float x0 = right ? av[1] - outerW : av[0];
+        Space added = space.add(right, x0, x0 + outerW, y, y + outerH);
+        return new Placed(f, LayoutUnit.snap(x0 + g.mL), LayoutUnit.snap(y + g.mT), added);
+    }
+
+    /** {@code y} 以降で幅 {@code outerW} の float が横に入る {左端, 右端, 上端}（入らなければ次に float が終わる所まで下げる）。 */
+    private static float[] fit(Space space, float y, float outerW, float outerH, float cw) {
         float[] av = space.available(y, y + Math.max(outerH, 0.01f), cw);
         for (int guard = 0; guard < 64 && av[1] - av[0] < outerW - 0.01f && !space.isEmpty(); guard++) {
             float next = space.nextBottom(y); // 入らない: 次に float が終わる所まで下げる
@@ -170,8 +212,15 @@ final class Floats {
             y = next;
             av = space.available(y, y + Math.max(outerH, 0.01f), cw);
         }
-        float x0 = right ? av[1] - outerW : av[0];
-        Space added = space.add(right, x0, x0 + outerW, y, y + outerH);
-        return new Placed(f, LayoutUnit.snap(x0 + g.mL), LayoutUnit.snap(y + g.mT), added);
+        return new float[]{av[0], av[1], y};
+    }
+
+    /**
+     * float の断片 {@code f} の最初の分けない中身の下端（border-box の上端から）: 最初の行、中身の無い箱は 0（高さで切れる）、分けない箱は全体。
+     */
+    private static float firstPiece(LayoutFragment f, LayoutSession s) {
+        if (f.lines != null && f.lines.length > 0) return f.insetTop + f.lines[0].y() + f.lines[0].height();
+        if (BreakRules.breakable(f, s) || BreakRules.fragmentable(f, s)) return f.insetTop;
+        return f.height;
     }
 }
