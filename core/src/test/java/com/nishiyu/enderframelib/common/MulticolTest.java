@@ -260,10 +260,21 @@ public class MulticolTest {
 
     @Test
     public void testBreakInsideAvoidColumnKeepsTheBoxWhole() {
-        // 3 行の p は高さ 40 の列で割れるが、break-inside: avoid-column なら次の列へ丸ごと移る
-        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:40px;width:200px'>"
+        // 3 行の p は高さ 60 の列で a の後ろに割れるが、break-inside: avoid-column なら次の列へ丸ごと移る
+        TestBoxes.Box root = layout("<div id=m style='column-count:2;column-gap:0;column-fill:auto;height:60px;width:200px'>"
                 + "<div id=a class=b></div><p id=p style='break-inside:avoid-column'>x1<br>x2<br>x3</p></div>");
         for (float[] o : lineOrigins(root, "p")) assertEquals(100, o[0], 0.01f);
+    }
+
+    @Test
+    public void testBreakInsideAvoidIsDroppedWhenTheBoxDoesNotFitAWholeColumn() {
+        // M8-7 ③: 避けるのは好み。3 行の p（60）は高さ 40 の列に丸ごと収まらないので、次の列へ送った後でそこで割れる（CSS Fragmentation 3 §3.2）
+        TestBoxes.Box root = layout("<div id=m style='column-count:3;column-gap:0;column-fill:auto;height:40px;width:300px'>"
+                + "<div id=a class=b></div><p id=p style='break-inside:avoid-column'>x1<br>x2<br>x3</p></div>");
+        List<float[]> lines = lineOrigins(root, "p");
+        assertEquals(100, lines.get(0)[0], 0.01f, "丸ごと送る");
+        assertEquals(100, lines.get(1)[0], 0.01f);
+        assertEquals(200, lines.get(2)[0], 0.01f, "収まらない分は次の列へ");
     }
 
     @Test

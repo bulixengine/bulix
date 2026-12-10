@@ -91,7 +91,7 @@ class MulticolSliceEdgesTest {
                 + "<p id=p style='padding-bottom:10px;orphans:1;widows:1'>l1<br>l2</p></div>", 400, 300);
         List<TestBoxes.Box> parts = TestBoxes.findAll(root, "p");
         assertEquals(2, parts.size());
-        assertEquals(20, parts.get(0).h(), 0.01f, "1 行目だけ");
+        assertEquals(40, parts.get(0).h(), 0.01f, "1 行目だけ。次の列へ続く断片は列の下端まで伸びる（CSS Fragmentation 3 §4.4）");
         assertEquals(0, parts.get(0).pB(), 0.01f);
         assertEquals(30, parts.get(1).h(), 0.01f, "2 行目と下のパディング");
         assertEquals(10, parts.get(1).pB(), 0.01f);
@@ -188,7 +188,7 @@ class MulticolSliceEdgesTest {
                 400, 300);
         List<TestBoxes.Box> parts = TestBoxes.findAll(root, "d");
         assertEquals(2, parts.size());
-        assertEquals(22, parts.get(0).h(), 0.01f);
+        assertEquals(100, parts.get(0).h(), 0.01f, "強制の区切りで次の列へ続く高さ auto の箱も列の下端まで伸びる（CSS Fragmentation 3 §4.4）");
         assertEquals(0, parts.get(0).bB(), 0.01f);
         assertEquals(22, parts.get(1).h(), 0.01f);
         assertEquals(0, parts.get(1).bT(), 0.01f);

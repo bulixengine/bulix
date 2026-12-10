@@ -18,9 +18,12 @@ import java.util.List;
  * <p>器の切れ目の位置（{@link #breaks}）を段組の容器の出力に持ち、外側の詰めが行ごとの断片に分ける（{@link ColumnNest}）。</p>
  */
 final class ColumnRows {
-    /** 1 行の列を置く（{@code p} の列 {@code [0, cols)} を、内容ボックスの上端から {@code top} の位置に）。 */
+    /**
+     * 1 行の列を置く（{@code p} の列 {@code [0, cols)} を、内容ボックスの上端から {@code top} の位置に）。{@code extent} は列の高さ（断片化の器の
+     * 寸法。次の列へ続く箱の断片はその下端まで伸びる。CSS Fragmentation 3 §4.4）。
+     */
     interface Placer {
-        void place(ColumnPacking p, int cols, float top);
+        void place(ColumnPacking p, int cols, float top, float extent);
     }
 
     private final ColumnAtoms atoms;
@@ -68,21 +71,25 @@ final class ColumnRows {
             float rowLimit = lastGroup && !Float.isNaN(limitH) ? Math.max(0, limitH - cursor) : Float.NaN;
             ColumnPacking p;
             int cols;
-            float rowH;
+            float rowH, extent;
             boolean last;
             if (fr == null) {
-                p = ColumnPacking.of(atoms, rf, to, rs, ColumnPacking.limit(atoms, rf, to, rs, c.count(), rowLimit, fillAuto, null), null);
+                float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), rowLimit, fillAuto, null);
+                p = ColumnPacking.of(atoms, rf, to, rs, limit, null);
                 cols = p.used();
                 rowH = p.height();
+                extent = extent(limit, rowLimit, rowH);
                 last = true;
             } else {
-                ColumnPacking seq = ColumnPacking.of(atoms, rf, to, rs, room, resume, c.count() + 1); // 列の数を超えたら止める
+                ColumnPacking seq = ColumnPacking.of(atoms, rf, to, rs, room, fr.next(), resume, c.count() + 1); // 列の数を超えたら止める
                 last = (seq.used() <= c.count() && (atStart || seq.height() <= room + ColumnPacking.EPS)) || ++rowCount >= ColumnNest.MAX_ROWS;
                 if (last) {
                     float cap = Float.isNaN(rowLimit) ? room : Math.min(rowLimit, room);
-                    p = ColumnPacking.of(atoms, rf, to, rs, ColumnPacking.limit(atoms, rf, to, rs, c.count(), cap, fillAuto, resume), resume);
+                    float limit = ColumnPacking.limit(atoms, rf, to, rs, c.count(), cap, fillAuto, resume);
+                    p = ColumnPacking.of(atoms, rf, to, rs, limit, resume);
                     cols = p.used();
                     rowH = p.height();
+                    extent = extent(limit, cap, rowH);
                 } else {
                     // 列の数だけを器の残りで順に埋める。器の先頭でなければ、器の残りより高い列から後ろは次の器へ送る
                     p = seq;
@@ -93,9 +100,10 @@ final class ColumnRows {
                         cols = k;
                     }
                     rowH = Math.max(0, room);
+                    extent = rowH;
                 }
             }
-            placer.place(p, cols, cursor);
+            placer.place(p, cols, cursor, extent);
             float ruleH = rowH;
             if (last && lastGroup && !Float.isNaN(limitH) && (afterSpanner || fr != null)) ruleH = Math.max(rowH, limitH - cursor);
             if (fr != null) ruleH = Math.min(ruleH, Math.max(rowH, room));
@@ -106,6 +114,14 @@ final class ColumnRows {
             rs = p.cut(cols);
             resume = p.resume(cols);
         }
+    }
+
+    /**
+     * 列の高さ: {@code column-fill: auto} で高さが確定していればその高さ（{@code limit}。列の最初に置いた高い中身がはみ出しても列は伸びない）、
+     * 釣り合わせたなら一番高い列の中身の高さ {@code rowH}（釣り合わせた高さ。二分探索の上限の端数を持ち込まない）。
+     */
+    private float extent(float limit, float cap, float rowH) {
+        return fillAuto && !Float.isNaN(cap) ? limit : rowH;
     }
 
     /**

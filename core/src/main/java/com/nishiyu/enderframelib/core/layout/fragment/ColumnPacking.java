@@ -41,7 +41,14 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         float total = atoms.bottom(from, to) - start;
         if (resume != null) total = Math.max(total, resume.rows.height(resume.row));
         if (count <= 1) return total;
-        float lo = total / count, hi = total;
+        // 列の高さは分けない最も高い原子より低くしない（列の最初に超えて置ける原子を、列の数を数えるだけで収まったとみなさない。WPT css-break
+        // multi-line-row-flex-fragmentation-008）
+        float tallest = 0;
+        for (int i = from; i < to; i++) {
+            // break-inside: avoid の中身の無い箱も、できれば分けない
+            if ((!atoms.cuttable[i] || atoms.avoidCut[i]) && atoms.nestAt(i) == null) tallest = Math.max(tallest, atoms.bot[i] - atoms.top[i]);
+        }
+        float lo = Math.min(total, Math.max(total / count, tallest)), hi = total;
         // 収まるかだけを問う詰めは、列の数を超えた列を開いたところで止める（結果の used は count + 1 で、それ以上は数えない）
         if (of(atoms, from, to, start, lo, resume, count + 1).used <= count) return lo;
         for (int i = 0; i < 24 && hi - lo > 0.01f; i++) {
@@ -65,7 +72,15 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
      * 上端までが正しく、それより後ろの原子は列を持たない）。収まるかだけを問う詰めに使う。
      */
     static ColumnPacking of(ColumnAtoms a, int from, int to, float start, float limit, Resume resume, int maxCols) {
-        return new Packer(a, from, to, limit, maxCols).run(start, resume);
+        return of(a, from, to, start, limit, limit, resume, maxCols);
+    }
+
+    /**
+     * {@code fresh} は次の断片化の器の先頭から始まる列の高さ（入れ子の段組で器の残りより高い。{@code break-inside: avoid} の箱を、そこへ送れば
+     * 収まるなら切らない）。
+     */
+    static ColumnPacking of(ColumnAtoms a, int from, int to, float start, float limit, float fresh, Resume resume, int maxCols) {
+        return new Packer(a, from, to, limit, Math.max(limit, fresh), maxCols).run(start, resume);
     }
 
     // ==========================================
@@ -138,7 +153,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
     private static final class Packer {
         private final ColumnAtoms a;
         private final int from, to, maxCols;
-        private final float limit;
+        private final float limit, fresh;
         private final int[] colStart, colEnd;
         private int[] firsts = new int[8], rows = new int[8];
         private float[] cuts = new float[8], ends = new float[8], bottoms = new float[8];
@@ -152,7 +167,8 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         private int[] open = new int[4];
         private int nOpen;
 
-        Packer(ColumnAtoms a, int from, int to, float limit, int maxCols) {
+        Packer(ColumnAtoms a, int from, int to, float limit, float fresh, int maxCols) {
+            this.fresh = fresh;
             this.a = a;
             this.from = from;
             this.to = to;
@@ -180,7 +196,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
                 }
                 assign(i);
                 if (nest != null && placeNest(i, nest, resumes, resume)) continue;
-                if (a.cuttable[i] && a.bot[i] - cut > limit + EPS) addOpen(i);
+                if (cuts(i) && a.bot[i] - cut > limit + EPS) addOpen(i);
                 else max(a.bot[i]);
             }
             if (n <= maxCols) cutOpen(Float.POSITIVE_INFINITY, to); // 最後の原子の後ろ: 切る原子の残りを列の下端で切り続ける
@@ -199,7 +215,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             int minBrk = carried ? newFirst : newFirst + 1; // 今の列が空にならない最も前の区切り
             boolean atColumnStart = i == newFirst && !carried;
             boolean cutsHere = a.top[i] < cut + limit - EPS
-                    && (a.cuttable[i] || (nest != null && !resumes && startsHere(nest, i, atColumnStart)));
+                    && (cuts(i) || (nest != null && !resumes && startsHere(nest, i, atColumnStart)));
             boolean force = a.forced[i] && i >= minBrk;
             boolean over = i >= minBrk && a.bot[i] - cut > limit + EPS && !cutsHere;
             if (!force && !over) return -1;
@@ -228,7 +244,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
                 moved = false;
                 float y = a.top[brk];
                 for (int q = Math.max(newFirst, from); q < brk; q++) {
-                    if (a.cuttable[q] || colEnd[q - from] != n - 1 || a.top[q] >= y - EPS || a.bot[q] <= y + EPS) continue;
+                    if (cuts(q) || colEnd[q - from] != n - 1 || a.top[q] >= y - EPS || a.bot[q] <= y + EPS) continue;
                     if (q < minBrk) return brk;
                     brk = q;
                     moved = true;
@@ -238,7 +254,11 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             return brk;
         }
 
-        /** 原子 {@code [brk, i)} を次の列へ送り、{@code brk} の上端で列を区切る。区切りをまたぐ切ってよい原子は次の列へ続ける。 */
+        /**
+         * 原子 {@code [brk, i)} を次の列へ送り、{@code brk} の上端で列を区切る。区切りをまたぐ切ってよい原子は、列の下端を超えるものだけを次の列へ
+         * 続ける（列の下端までに収まるものは、区切りの後ろでもこの列に残す: 終わった箱からはみ出す中身は器の下端まで続く。WPT css-break
+         * grid-container-fragmentation-003。平行の流れは区切りで全て切る）。
+         */
         private void breakAt(int brk, int i) {
             float nc = a.top[brk];
             int cur = n - 1;
@@ -246,7 +266,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             float bottom = cut;
             for (int q = Math.max(firsts[cur], from); q < brk; q++) {
                 if (colEnd[q - from] != cur) continue;
-                if (a.cuttable[q] && a.bot[q] > nc + EPS) {
+                if (carries(q, nc)) {
                     any = true;
                     bottom = Math.max(bottom, nc);
                 } else {
@@ -258,7 +278,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             int first = brk;
             if (any) {
                 for (int q = Math.max(firsts[cur], from); q < brk; q++) {
-                    if (colEnd[q - from] == cur && a.cuttable[q] && a.bot[q] > nc + EPS) {
+                    if (colEnd[q - from] == cur && carries(q, nc)) {
                         first = Math.min(first, q);
                         colEnd[q - from] = cur + 1;
                     }
@@ -269,7 +289,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             carried = any;
             for (int q = brk; q < i; q++) {
                 colStart[q - from] = colEnd[q - from] = n - 1;
-                if (!a.cuttable[q] || a.bot[q] - cut <= limit + EPS) max(nestBottom(q));
+                if (!cuts(q) || a.bot[q] - cut <= limit + EPS) max(nestBottom(q));
             }
             reopen(i);
         }
@@ -314,7 +334,7 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
             nOpen = 0;
             int cur = n - 1;
             for (int q = Math.max(firsts[cur], from); q < i; q++) {
-                if (colEnd[q - from] != cur || !a.cuttable[q]) continue;
+                if (colEnd[q - from] != cur || !cuts(q)) continue;
                 if (a.bot[q] - cut > limit + EPS) addOpen(q);
                 else max(a.bot[q]);
             }
@@ -359,6 +379,20 @@ record ColumnPacking(int from, int to, int[] colStart, int[] colEnd, boolean res
         private float nestBottom(int q) {
             ColumnNest.Rows r = atomRows != null ? atomRows[q - from] : null;
             return r == null || colStart[q - from] != colEnd[q - from] ? a.bot[q] : a.top[q] + r.height(0);
+        }
+
+        /**
+         * 原子 {@code i} を列の下端で切るか: 高さで切ってよい原子で、{@code break-inside: avoid} の箱の中なら、列の上端から始まって列に収まらない
+         * ときだけ（避けるのは好みで、次の列へ送っても収まらなければ切る。CSS Fragmentation 3 §3.2。列の途中なら丸ごと次の列へ送る）。
+         */
+        private boolean cuts(int i) {
+            return a.cuttable[i] && !(a.avoidCut[i] && (a.bot[i] - a.top[i] <= fresh + EPS || a.top[i] > cut + EPS));
+        }
+
+        /** 区切り {@code nc} で、原子 {@code q}（今の列が持つ）を次の列へ続けるか。 */
+        private boolean carries(int q, float nc) {
+            // 平行の流れ（上端の順に詰めた並び）は、区切りの位置で全ての流れを切る（float と外の行・flex の列が同じ区切りで次の列へ移る）
+            return cuts(q) && a.bot[q] > nc + EPS && (a.parallel() || a.bot[q] > cut + limit + EPS);
         }
 
         private void assign(int i) {

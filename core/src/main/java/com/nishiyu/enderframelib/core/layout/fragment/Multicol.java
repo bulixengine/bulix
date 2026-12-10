@@ -32,7 +32,13 @@ import java.util.List;
  * <p>流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker}・legend を持つ箱も分け、それらは上端の入る列の断片が持つ。段組の容器が置く
  * 流れの外の子孫の静的位置は、それが入る列へ写す（{@link Windows}。M8-7 ②）。</p>
  *
- * <p>LIMITATION(制約): スクロールコンテナ・{@code break-inside: avoid}・flex・grid・表・置換要素は途中で分けない（列より高ければはみ出す）。
+ * <p>flex・grid・表の容器も分ける（M8-7 ③）: 項目・行・セルは組んだ位置の原子になり、同じ高さに並ぶものは上端の順に詰める平行の流れ。並びの後ろの
+ * 列へ続く箱の断片は列の下端まで伸び、高さ auto の箱は送った中身の分だけ組んだ高さを超える（CSS Fragmentation 3 §4.4）。{@code break-inside:
+ * avoid} は好みで、丸ごと収まる列が無ければ分ける。</p>
+ *
+ * <p>LIMITATION(制約): スクロールコンテナ・size containment・置換要素は途中で分けない（列より高ければはみ出す）。窓の方式なので、指定した高さの
+ * 箱の中で中身を送ると、箱の後ろの兄弟も同じだけ下がる（ブラウザは箱が使った器の高さだけ進める）。flex の行の中の項目は行ごとにまとめて
+ * 送らない（平行の流れとして上端の位置で区切る）。表の見出しの行（{@code thead}・{@code tfoot}）を断片ごとに繰り返さない。
  * 流れの外の箱そのものは列で分けない（上端の入る列にはみ出して描く）。入れ子の段組は丸ごと収まらないときだけ分け、収まるなら器を受けない形
  * （{@code column-fill: auto} で高さ auto の中身も釣り合わせる）のまま置く。入れ子の段組の {@code min-height} の余りは器で分けない。</p>
  */
@@ -145,7 +151,7 @@ final class Multicol {
             for (LineFragment l : lines) atoms.add(l.y(), l.y() + l.height(), false);
             LineFragment[] out = new LineFragment[lines.length];
             ColumnRows rows = new ColumnRows(atoms, c, fr, fillAuto, rtl, limitH, ruleW, insetL, insetT, rules, null);
-            rows.group(0, atoms.n, 0, true, false, (p, cols, top) -> {
+            rows.group(0, atoms.n, 0, true, false, (p, cols, top, extent) -> {
                 for (int col = 0; col < cols; col++) win.add(p.cut(col), c.x(col, rtl), top - p.cut(col));
                 for (int i = p.from(); i < p.to(); i++) {
                     int col = p.column(i);
@@ -171,9 +177,9 @@ final class Multicol {
         atoms.order(); // 分けた float があれば、詰める順を上端の順に（平行の流れ。M8-7 ②）
         ColumnSlicer.Placed out = new ColumnSlicer.Placed(fs.size());
         ColumnRows rows = new ColumnRows(atoms, c, fr, fillAuto, rtl, limitH, ruleW, insetL, insetT, rules, out);
-        ColumnRows.Placer placer = (p, cols, top) -> {
+        ColumnRows.Placer placer = (p, cols, top, extent) -> {
             for (int col = 0; col < cols; col++) {
-                ColumnSlicer.Cut k = new ColumnSlicer.Cut(atoms, p, col);
+                ColumnSlicer.Cut k = new ColumnSlicer.Cut(atoms, p, col, extent);
                 float dx = c.x(col, rtl);
                 win.add(p.cut(col), dx, top - p.cut(col));
                 for (int q = 0; q < fs.size(); q++) {

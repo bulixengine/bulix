@@ -31,6 +31,8 @@ final class ColumnSlicer {
         final int column;
         final int lo, hi;
         final float cut, end;
+        /** 列の下端（列の上端＋列の高さ。次の列へ続く箱の断片はここまで伸びる。CSS Fragmentation 3 §4.4）。 */
+        final float bottom;
         /** 同じ並びの次の列の上端（最後の列なら NaN）。続く断片へ渡す流れの外の箱の境に使う。 */
         final float nextCut;
         int next;
@@ -40,11 +42,13 @@ final class ColumnSlicer {
         int firstSpan, lastSpan;
         /** 訪ねた原子の最も前の始まる列と、最も後ろの終わる列（{@link #visit}）。 */
         private int minStart = Integer.MAX_VALUE, maxEnd = Integer.MIN_VALUE;
+        /** 訪ねた原子の、この列の並びの中で最も後ろの終わる列（後ろの並びの原子を数えない）。 */
+        private int rowEnd = Integer.MIN_VALUE;
         /** 訪ねた部分木の中のスパナーの、列の幅で組んだ高さの和（箱の高さはスパナーを数えない）。 */
         private float spanH;
 
-        /** 詰めた結果 {@code p} の列 {@code column}。 */
-        Cut(ColumnAtoms atoms, ColumnPacking p, int column) {
+        /** 詰めた結果 {@code p} の列 {@code column}（列の高さ {@code extent}）。 */
+        Cut(ColumnAtoms atoms, ColumnPacking p, int column, float extent) {
             this.atoms = atoms;
             this.packing = p;
             this.column = column;
@@ -59,6 +63,7 @@ final class ColumnSlicer {
             this.hi = h + 1;
             this.cut = p.cut(column);
             this.end = p.end(column);
+            this.bottom = cut + extent;
             this.nextCut = column + 1 < p.used() ? p.cut(column + 1) : Float.NaN;
         }
 
@@ -66,7 +71,9 @@ final class ColumnSlicer {
         boolean visit(int d) {
             int q = atoms.pos(d);
             minStart = Math.min(minStart, packing.startColumn(q));
-            maxEnd = Math.max(maxEnd, packing.endColumn(q));
+            int e = packing.endColumn(q);
+            maxEnd = Math.max(maxEnd, e);
+            if (q < packing.to()) rowEnd = Math.max(rowEnd, e);
             return packing.held(q, column);
         }
 
@@ -90,16 +97,24 @@ final class ColumnSlicer {
         }
         if (!ColumnAtoms.splittable(f, s)) return monolithic(f, y, k);
         int first = k.next;
-        int outerMin = k.minStart, outerMax = k.maxEnd;
+        int outerMin = k.minStart, outerMax = k.maxEnd, outerRow = k.rowEnd;
         float outerSpanH = k.spanH;
         k.minStart = Integer.MAX_VALUE;
         k.maxEnd = Integer.MIN_VALUE;
+        k.rowEnd = Integer.MIN_VALUE;
         k.spanH = 0;
         float base = y + f.insetTop; // 内容ボックスの上端（切る前）
         float reach = base;
         boolean topHeld = f.insetTop > 0 && k.visit(k.next++); // 上の辺の原子
         List<LineFragment> lines = null;
         float lastBottom = topHeld ? base : Float.NEGATIVE_INFINITY;
+        float gap = ColumnAtoms.leadingGap(f, s);
+        boolean gapHeld = false;
+        if (gap > 0) { // 最初の項目の上の空き（集める側と同じ。高さで切れる原子）
+            int g = k.next++;
+            gapHeld = k.visit(g);
+            if (gapHeld) lastBottom = Math.max(lastBottom, k.continues(g) ? Math.min(base + gap, k.end) : base + gap);
+        }
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 reach = Math.max(reach, base + l.y() + l.height());
@@ -135,21 +150,24 @@ final class ColumnSlicer {
         float edge = ColumnAtoms.bottomEdge(f, s);
         float contentBottom = y + f.height - edge;
         boolean restHeld = false;
-        if (contentBottom - reach > ColumnPacking.EPS) { // 中身の下の余り（高さで切れる原子）
+        if (f.box != null && contentBottom - reach > ColumnPacking.EPS) { // 中身の下の余り（高さで切れる原子。集める側と同じ判定）
             int rest = k.next++;
             restHeld = k.visit(rest);
             if (restHeld) lastBottom = Math.max(lastBottom, k.continues(rest) ? Math.min(contentBottom, k.end) : contentBottom);
+            reach = contentBottom;
         }
         boolean bottomHeld = edge > 0 && k.visit(k.next++); // 下の辺の原子
-        int minStart = k.minStart, maxEnd = k.maxEnd;
+        if (edge > 0) reach += edge;
+        int minStart = k.minStart, maxEnd = k.maxEnd, rowEnd = k.rowEnd;
         float spans = k.spanH;
         k.minStart = Math.min(outerMin, minStart);
         k.maxEnd = Math.max(outerMax, maxEnd);
+        k.rowEnd = Math.max(outerRow, rowEnd);
         k.spanH = outerSpanH + spans;
         k.firstSpan = firstSpan;
         k.lastSpan = lastSpan;
-        k.reach = y + f.height;
-        if (lines == null && kids == null && !topHeld && !restHeld && !bottomHeld) return null;
+        k.reach = reach; // 部分木の中身の下端（集める側 ColumnAtoms#collect の返す値と同じ。箱を超えてはみ出す中身を含む）
+        if (lines == null && kids == null && !topHeld && !gapHeld && !restHeld && !bottomHeld) return null;
         // 部分木の原子の最も前の始まる列がこの列で、箱の先頭にスパナーが無ければ、この列で始まる。最も後ろの終わる列がこの列で、最後の原子の後ろに
         // スパナーが無ければ（後ろの列の並びへ続かなければ）、この列で終わる。float の中身と外の流れは列の窓で切るので、原子ごとの列で判定する
         boolean starts = minStart == k.column && firstSpan != first;
@@ -161,10 +179,23 @@ final class ColumnSlicer {
         float o = starts ? y : k.cut; // 前の列から続く断片は列の上端から
         float inset = starts ? f.insetTop : 0; // 上の枠線・パディングは箱の先頭の断片だけが持つ
         // 箱の下端（組んだ中身の座標）: 指定した高さは中のスパナーを数えない（スパナーは列の並びの外。WPT multicol-span-all-children-height-004a/006）。
-        // 中身で決まる高さは、列の幅で組んだときにスパナーを含めて数えている。続く断片は中身の下端までで、箱の下端を超えてはみ出す子孫（指定した
-        // 高さより高い中身）は箱の断片を伸ばさない
-        float own = y + f.height + (spans > 0 && ColumnAtoms.specifiedHeight(f, s) ? spans : 0);
-        float h = Math.max(0, ends ? own - o : Math.min(lastBottom, own) - o);
+        // 中身で決まる高さは、列の幅で組んだときにスパナーを含めて数えている。並びの後ろの列へ続く断片は列の下端まで伸びる（区切った箱の内容
+        // ボックスは器の残りを埋める。CSS Fragmentation 3 §4.4。WPT css-break の *-expansion）。高さの決まらない箱は、列の下端より上の区切りで
+        // 中身を次の列へ送った分（列の下端 − 次の列の上端）だけ組んだ高さより伸びてよい。列の下端で切った中身は何も送らないので伸びない。
+        // 指定した高さ・max-height の箱は伸びない。スパナーの前で終わる断片は中身の下端まで。箱の下端を超えてはみ出す子孫（指定した高さより
+        // 高い中身・float）は箱の断片を伸ばさない（WPT floats-clear-multicol-002・flex-item-content-overflow-001a）
+        boolean fixed = ColumnAtoms.specifiedHeight(f, s);
+        float own = y + f.height + (spans > 0 && fixed ? spans : 0);
+        float h;
+        if (ends) {
+            h = own - o;
+        } else if (rowEnd > k.column) { // 並びの後ろの列へ続く
+            float pushed = fixed || ColumnAtoms.maxHeight(f, s) || Float.isNaN(k.nextCut) ? 0 : Math.max(0, k.bottom - k.nextCut);
+            h = Math.min(Math.max(lastBottom, k.bottom), own + pushed) - o;
+        } else {
+            h = Math.min(lastBottom, own) - o;
+        }
+        h = Math.max(0, h);
         LineFragment[] ls = null;
         if (lines != null) {
             ls = new LineFragment[lines.size()];
