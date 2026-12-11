@@ -85,7 +85,7 @@ final class FlexFlow implements FormattingEngine {
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.split(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
+            OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
                 oof = OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR), Math.max(0, h - g.bT - g.bB), prior,
                         Anchors.of(cf, null, insetL, insetT, st.facts.rtl), s);

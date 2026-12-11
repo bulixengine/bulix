@@ -111,11 +111,11 @@ class VerticalRemainderTest {
     @Test
     void subgridLineNameListsExpandRepeat() {
         assertEquals(List.of(List.of("a"), List.of("b"), List.of("b"), List.of("b"), List.of("c")),
-                GridSubgrid.lineNames("[a] repeat(auto-fill, [b]) [c]", 5));
+                GridSubgrid.lineNames(com.nishiyu.enderframelib.core.css.GridTrackList.parse("subgrid [a] repeat(auto-fill, [b]) [c]").entries(), 5));
         assertEquals(List.of(List.of("x"), List.of("y"), List.of("x"), List.of("y"), List.of("z")),
-                GridSubgrid.lineNames("repeat(2, [x] [y]) [z]", 5));
+                GridSubgrid.lineNames(com.nishiyu.enderframelib.core.css.GridTrackList.parse("subgrid repeat(2, [x] [y]) [z]").entries(), 5));
         assertEquals(List.of(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("x")),
-                GridSubgrid.lineNames("[] [] repeat(auto-fill,[x]) [] [] [] [x]", 5), "名前が線より多ければ auto-fill は 0 回");
+                GridSubgrid.lineNames(com.nishiyu.enderframelib.core.css.GridTrackList.parse("subgrid [] [] repeat(auto-fill,[x]) [] [] [] [x]").entries(), 5), "名前が線より多ければ auto-fill は 0 回");
     }
 
     /**

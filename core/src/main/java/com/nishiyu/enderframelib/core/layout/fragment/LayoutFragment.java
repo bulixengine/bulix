@@ -159,14 +159,14 @@ public final class LayoutFragment {
 
     /**
      * 段組の列で切り出した断片か（M3c。同じ箱が列ごとに複数の断片になる。{@link Multicol}）。切り出した断片は制約に印を持つので、次のフレームの
-     * 照合（{@link #matches}）で箱の全体の断片として使われない。
+     * 照合（{@link #reusableFor}）で箱の全体の断片として使われない。
      */
     public boolean columnSlice() {
         return space.breakToken() != null;
     }
 
     /** この制約で作った、この箱の断片か（キャッシュの照合。{@code ==} の高速路つきの値等価）。 */
-    public boolean matches(BoxNode b, ConstraintSpace s) {
+    public boolean reusableFor(BoxNode b, ConstraintSpace s) {
         return box == b && (space == s || space.equals(s));
     }
 

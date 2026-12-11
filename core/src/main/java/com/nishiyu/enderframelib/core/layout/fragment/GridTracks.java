@@ -1,18 +1,17 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
-import com.nishiyu.enderframelib.core.css.LengthResolver;
+import com.nishiyu.enderframelib.core.css.GridTrackList;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment;
 
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * グリッドのトラック（Engine v3 M2b-3）: {@code grid-template-columns / -rows}・{@code grid-auto-*} の解析（旧 {@code TrackList} の
- * 移植）と、トラックの寸法の解決（CSS Grid §11 の簡略版。旧 {@code GridLayoutEngine.sizeTracks} の移植）。純粋な static 関数で、
- * 旧経路の文字列の解析の {@code ThreadLocal} の記憶は持ち込まない（計画書 §3.4.2-2）。
+ * グリッドのトラック（Engine v3 M2b-3）: {@code grid-template-columns / -rows}・{@code grid-auto-*} の型付きの値
+ * {@link GridTrackList}（M8-9 ①。字句はスタイルを組むときに読む）の展開と、トラックの寸法の解決（CSS Grid §11 の簡略版）。純粋な
+ * static 関数。
  */
 final class GridTracks {
     private GridTracks() { }
@@ -69,61 +68,44 @@ final class GridTracks {
         }
     }
 
-    /** {@code available} は % と {@code repeat(auto-fill)} の基準（不定なら NaN）。 */
-    static Template parse(String value, float available, float gap, Style st, LayoutSession s) {
+    /**
+     * 型付きの並び {@code list}（M8-9 ①。宣言が無い・{@code none}・{@code subgrid} なら空）をトラックへ展開する。{@code available} は %
+     * と {@code repeat(auto-fill)} の基準（不定なら NaN）。
+     */
+    static Template expand(GridTrackList list, float available, float gap, Style st, LayoutSession s) {
         Template t = new Template();
-        if (value == null || value.isBlank() || "none".equalsIgnoreCase(value.trim()) || isSubgrid(value)) return t;
-        parseInto(t, value, available, gap, st, s);
+        if (list == null || list.subgrid()) return t;
+        expandInto(t, list.entries(), available, gap, st, s);
         while (t.lineNames.size() <= t.tracks.size()) t.lineNames.add(new ArrayList<>());
         return t;
     }
 
-    /** {@code subgrid}（{@code subgrid [名前]...} を含む）か。新経路では親のトラックを共有せず none と同じに扱う。 */
-    static boolean isSubgrid(String value) {
-        if (value == null) return false;
-        String v = value.trim();
-        return v.length() >= 7 && v.regionMatches(true, 0, "subgrid", 0, 7) && (v.length() == 7 || Character.isWhitespace(v.charAt(7)));
+    /** {@code grid-auto-*} のトラックの並び（宣言が無ければ auto 1 本）。 */
+    static List<Def> autoTracks(GridTrackList list, float available, Style st, LayoutSession s) {
+        if (list == null || list.entries().isEmpty()) return List.of(Def.AUTO);
+        return expand(list, available, 0, st, s).tracks;
     }
 
-    private static void parseInto(Template list, String value, float available, float gap, Style st, LayoutSession s) {
-        for (String token : split(value)) {
-            String t = token.trim();
-            String lower = t.toLowerCase(Locale.ROOT);
-            if (t.startsWith("[") && t.endsWith("]")) {
-                List<String> names = new ArrayList<>();
-                for (String n : t.substring(1, t.length() - 1).trim().split("\\s+")) if (!n.isEmpty()) names.add(n);
-                list.addNames(names);
-            } else if (lower.startsWith("repeat(") && lower.endsWith(")")) {
-                String inner = t.substring(7, t.length() - 1);
-                int comma = topLevelComma(inner);
-                if (comma < 0) continue;
-                String countStr = inner.substring(0, comma).trim().toLowerCase(Locale.ROOT);
-                String body = inner.substring(comma + 1).trim();
-                int count;
-                boolean auto = countStr.equals("auto-fill") || countStr.equals("auto-fit");
-                if (auto) {
-                    count = autoRepeatCount(body, available, gap, st, s);
-                } else {
-                    try {
-                        count = Math.max(1, Math.min(10000, Integer.parseInt(countStr)));
-                    } catch (NumberFormatException e) {
-                        continue;
-                    }
+    private static void expandInto(Template list, List<GridTrackList.Entry> entries, float available, float gap, Style st, LayoutSession s) {
+        for (GridTrackList.Entry e : entries) {
+            switch (e) {
+                case GridTrackList.Names n -> list.addNames(n.names());
+                case GridTrackList.Track tr -> list.addTrack(new Def(size(tr.min(), available, st, s), size(tr.max(), available, st, s)));
+                case GridTrackList.Repeat r -> {
+                    int count = r.auto() != 0 ? autoRepeatCount(r.body(), available, gap, st, s) : r.count();
+                    int from = list.tracks.size();
+                    for (int i = 0; i < count; i++) expandInto(list, r.body(), available, gap, st, s);
+                    if (r.auto() == GridTrackList.Repeat.AUTO_FIT) list.autoFit.set(from, list.tracks.size());
                 }
-                int from = list.tracks.size();
-                for (int i = 0; i < count; i++) parseInto(list, body, available, gap, st, s);
-                if (countStr.equals("auto-fit")) list.autoFit.set(from, list.tracks.size());
-            } else {
-                list.addTrack(parseTrack(t, available, st, s));
             }
         }
     }
 
     /** {@code repeat(auto-fill / auto-fit, ...)} の繰り返し数: 確定した大きさ（max、無ければ min）で使える幅に入るだけ。不定なら 1。 */
-    private static int autoRepeatCount(String body, float available, float gap, Style st, LayoutSession s) {
+    private static int autoRepeatCount(List<GridTrackList.Entry> body, float available, float gap, Style st, LayoutSession s) {
         if (Float.isNaN(available)) return 1;
         Template one = new Template();
-        parseInto(one, body, available, gap, st, s);
+        expandInto(one, body, available, gap, st, s);
         float size = 0;
         for (Def d : one.tracks) size += d.max.kind == Kind.FIXED ? d.max.value : d.min.kind == Kind.FIXED ? d.min.value : 0;
         float unit = size + gap * one.tracks.size();
@@ -131,80 +113,22 @@ final class GridTracks {
         return Math.max(1, (int) Math.floor((available + gap) / unit + 1e-4));
     }
 
-    private static Def parseTrack(String t, float available, Style st, LayoutSession s) {
-        String lower = t.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("minmax(") && lower.endsWith(")")) {
-            String inner = t.substring(7, t.length() - 1);
-            int comma = topLevelComma(inner);
-            if (comma < 0) return Def.AUTO;
-            Size min = parseSize(inner.substring(0, comma).trim(), available, st, s);
-            Size max = parseSize(inner.substring(comma + 1).trim(), available, st, s);
-            if (min.kind == Kind.FR) min = Size.AUTO; // fr は min に置けない
-            return new Def(min, max);
-        }
-        Size size = parseSize(t, available, st, s);
-        return size.kind == Kind.FR || size.kind == Kind.FIT_CONTENT ? new Def(Size.AUTO, size) : new Def(size, size);
+    /** 片側の寸法を px へ解く。不定の空間の % （式の中も）は auto（CSS Grid 2 §7.2.1）。 */
+    private static Size size(GridTrackList.Size z, float available, Style st, LayoutSession s) {
+        boolean indefinite = Float.isNaN(available);
+        return switch (z.kind()) {
+            case AUTO -> Size.AUTO;
+            case MIN_CONTENT -> new Size(Kind.MIN_CONTENT, 0);
+            case MAX_CONTENT -> new Size(Kind.MAX_CONTENT, 0);
+            case FR -> new Size(Kind.FR, z.fr());
+            case FIT_CONTENT -> z.percent() && indefinite ? new Size(Kind.MAX_CONTENT, 0) : new Size(Kind.FIT_CONTENT, px(z, available, st, s));
+            case LENGTH -> z.percent() && indefinite ? Size.AUTO : new Size(Kind.FIXED, px(z, available, st, s));
+        };
     }
 
-    private static Size parseSize(String t, float available, Style st, LayoutSession s) {
-        String lower = t.toLowerCase(Locale.ROOT);
-        switch (lower) {
-            case "auto" -> { return Size.AUTO; }
-            case "min-content" -> { return new Size(Kind.MIN_CONTENT, 0); }
-            case "max-content" -> { return new Size(Kind.MAX_CONTENT, 0); }
-            default -> { }
-        }
-        float fs = st.facts.fontStyle.fontSizePx(), rfs = st.inherited.rootFontSizePx;
-        if (lower.endsWith("fr")) {
-            String num = lower.substring(0, lower.length() - 2).trim();
-            try {
-                return new Size(Kind.FR, num.isEmpty() ? 1f : Math.max(0, Float.parseFloat(num)));
-            } catch (NumberFormatException e) {
-                return Size.AUTO;
-            }
-        }
-        if (lower.startsWith("fit-content(") && lower.endsWith(")")) {
-            String arg = t.substring(12, t.length() - 1).trim();
-            if (arg.contains("%") && Float.isNaN(available)) return new Size(Kind.MAX_CONTENT, 0);
-            return new Size(Kind.FIT_CONTENT, LengthResolver.parseDim(arg, Float.isNaN(available) ? 0 : available,
-                    s.viewportW(), s.viewportH(), fs, rfs));
-        }
-        // 不定の空間に対する % は auto（CSS Grid §7.2.1）
-        if (lower.contains("%") && !lower.startsWith("calc") && Float.isNaN(available)) return Size.AUTO;
-        return new Size(Kind.FIXED, LengthResolver.parseDim(t, Float.isNaN(available) ? 0 : available, s.viewportW(), s.viewportH(), fs, rfs));
-    }
-
-    static int topLevelComma(String s) {
-        int depth = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '(') depth++;
-            else if (c == ')') depth--;
-            else if (c == ',' && depth == 0) return i;
-        }
-        return -1;
-    }
-
-    /** 最上位の空白で区切る（括弧と角括弧の中は区切らない）。 */
-    private static List<String> split(String def) {
-        List<String> list = new ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        int depth = 0;
-        for (int i = 0; i < def.length(); i++) {
-            char c = def.charAt(i);
-            if (c == '(' || c == '[') depth++;
-            else if (c == ')' || c == ']') depth--;
-            if (Character.isWhitespace(c) && depth == 0) {
-                if (!cur.isEmpty()) {
-                    list.add(cur.toString());
-                    cur.setLength(0);
-                }
-            } else {
-                cur.append(c);
-            }
-        }
-        if (!cur.isEmpty()) list.add(cur.toString());
-        return list;
+    private static float px(GridTrackList.Size z, float available, Style st, LayoutSession s) {
+        return z.length().resolve(Float.isNaN(available) ? 0 : available, s.viewportW(), s.viewportH(), st.facts.fontStyle.fontSizePx(),
+                st.inherited.rootFontSizePx);
     }
 
     // ---- 寸法の解決 ----

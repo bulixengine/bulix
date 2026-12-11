@@ -4,6 +4,8 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.FlexGridStyle;
+import com.nishiyu.enderframelib.core.css.GridAreas;
+import com.nishiyu.enderframelib.core.css.GridLines;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -151,7 +153,7 @@ final class GridFlow implements FormattingEngine {
             }
         }
         if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.split(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
+            OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) placed.addAll(List.of(OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR),
                     Math.max(0, h - g.bT - g.bB), prior, anchors, s)));
             up = sp.up();
@@ -204,15 +206,15 @@ final class GridFlow implements FormattingEngine {
             items.add(it);
         }
         GridTracks.Template cols = subC != null ? GridSubgrid.template(fg.gridTemplateColumns, subC)
-                : GridTracks.parse(fg.gridTemplateColumns, cw, colGap, st, s);
+                : GridTracks.expand(fg.gridTemplateColumns, cw, colGap, st, s);
         GridTracks.Template rows = subR != null ? GridSubgrid.template(fg.gridTemplateRows, subR)
-                : GridTracks.parse(fg.gridTemplateRows, ch, rowGap, st, s);
-        List<GridTracks.Def> autoCols = GridTracks.parse(Style.or(fg.gridAutoColumns, "auto"), cw, 0, st, s).tracks;
-        List<GridTracks.Def> autoRows = GridTracks.parse(Style.or(fg.gridAutoRows, "auto"), ch, 0, st, s).tracks;
-        GridPlacement.Areas areas = GridPlacement.Areas.parse(fg.gridTemplateAreas);
-        areas.addLineNames(cols, rows);
-        int[] count = GridPlacement.place(items, cols, rows, Math.max(cols.tracks.size(), areas.columns()),
-                Math.max(rows.tracks.size(), areas.rows().size()), fg.gridAutoFlow);
+                : GridTracks.expand(fg.gridTemplateRows, ch, rowGap, st, s);
+        List<GridTracks.Def> autoCols = GridTracks.autoTracks(fg.gridAutoColumns, cw, st, s);
+        List<GridTracks.Def> autoRows = GridTracks.autoTracks(fg.gridAutoRows, ch, st, s);
+        GridAreas areas = fg.gridTemplateAreas;
+        GridPlacement.addLineNames(areas, cols, rows);
+        int[] count = GridPlacement.place(items, cols, rows, Math.max(cols.tracks.size(), areas == null ? 0 : areas.columns()),
+                Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows()), fg.gridAutoFlow);
         int colCount = Math.max(1, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true));
         int rowCount = Math.max(0, count[1] - GridPlacement.collapseEmptyAutoFit(items, rows, false));
         if (subC != null) { // 共有する軸はまたがる数だけ（暗黙のトラックを作らない）
@@ -362,10 +364,10 @@ final class GridFlow implements FormattingEngine {
      * 包含ブロックがグリッドの容器である abspos の箱の、1 軸の {始点, 長さ}（padding の箱の始点から。§10.1）: 線が示す領域で、
      * auto の側・グリッドに無い線の側は padding の箱の端。
      */
-    private static float[] absoluteAxis(GridPlacement.Line start, GridPlacement.Line end, GridTracks.Template tracks, float[] sizes,
+    private static float[] absoluteAxis(GridLines.Line start, GridLines.Line end, GridTracks.Template tracks, float[] sizes,
                                         float[] off, float padStart, float padLen) {
         int n = sizes.length, explicit = tracks.tracks.size();
-        Integer a = start.resolve(tracks, explicit, true), e = end.resolve(tracks, explicit, false);
+        Integer a = GridPlacement.resolve(start, tracks, explicit, true), e = GridPlacement.resolve(end, tracks, explicit, false);
         if (a == null && e != null && start.span() > 0) a = e - start.span();
         if (e == null && a != null && end.span() > 0) e = a + end.span();
         if (a != null && e != null && e < a) {

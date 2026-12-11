@@ -141,7 +141,7 @@ final class BlockFlow implements FormattingEngine {
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
             // 包含ブロック: パディングの箱で流れの外の子孫を置く（文書の根は初期包含ブロックで fixed も置く。位置指定の箱は absolute だけ）
-            OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.split(pend, st);
+            OutOfFlow.Split sp = docRoot ? new OutOfFlow.Split(pend, null) : OutOfFlow.route(pend, st);
             if (!sp.here().isEmpty()) {
                 float cbW = docRoot ? w : Math.max(0, w - g.bL - g.bR);
                 float cbH = docRoot && Float.isFinite(space.availableBlockSize) ? space.availableBlockSize : Math.max(0, h - g.bT - g.bB);
@@ -193,7 +193,7 @@ final class BlockFlow implements FormattingEngine {
             BoxChunk c = kids.chunk(k);
             int p = match[k];
             FlowChunk pc = p >= 0 ? priorFlow.chunks[p] : null;
-            if (pc != null && pc.matches(c, pct)) {
+            if (pc != null && pc.reusableFor(c, pct)) {
                 cache.chunkHit();
                 out[k] = pc;
                 continue;

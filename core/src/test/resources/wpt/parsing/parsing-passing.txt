@@ -2687,8 +2687,10 @@ css/css-grid/parsing/grid-area-computed.html#11
 css/css-grid/parsing/grid-area-computed.html#12
 css/css-grid/parsing/grid-area-computed.html#13
 css/css-grid/parsing/grid-area-computed.html#14
+css/css-grid/parsing/grid-area-computed.html#15
 css/css-grid/parsing/grid-area-computed.html#16
 css/css-grid/parsing/grid-area-computed.html#17
+css/css-grid/parsing/grid-area-computed.html#18
 css/css-grid/parsing/grid-area-computed.html#2
 css/css-grid/parsing/grid-area-computed.html#20
 css/css-grid/parsing/grid-area-computed.html#21

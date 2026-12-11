@@ -4,14 +4,13 @@ import com.nishiyu.enderframelib.core.box.BoxKind;
 import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
+import com.nishiyu.enderframelib.core.css.GridTrackList;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.WritingModes;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * サブグリッド（CSS Grid 2 §9。計画書 §3.2 の G2。旧 {@code GridLayoutEngine} のサブグリッドの移植）。グリッドの項目である
@@ -29,13 +28,9 @@ import java.util.regex.Pattern;
  *       向きが逆なら線とトラックを逆の順に。M8-2b）。layout / paint containment の箱はサブグリッドにならない。</li>
  * </ul>
  *
- * <p>グリッドの項目でない（親がグリッドでない）サブグリッドは none と同じ（{@link GridTracks#parse}）。</p>
+ * <p>グリッドの項目でない（親がグリッドでない）サブグリッドは none と同じ（{@link GridTracks#expand}）。</p>
  */
 final class GridSubgrid {
-    private static final Pattern NAMES = Pattern.compile("\\[([^\\]]*)]");
-    /** 線の名前の並びの 1 項: {@code [名前...]}、または {@code repeat(数, [名前...]+)}。 */
-    private static final Pattern TOKEN = Pattern.compile("\\[([^\\]]*)]|repeat\\(\\s*([^,\\s)]+)\\s*,([^)]*)\\)", Pattern.CASE_INSENSITIVE);
-
     private GridSubgrid() { }
 
     /**
@@ -74,7 +69,6 @@ final class GridSubgrid {
     record Tracks(Axis cols, Axis rows) { }
 
     /**
-    /**
      * 書字方向 {@code wm} のグリッドの項目 {@code b} が、親の軸 {@code columns} を共有するサブグリッドか。書字方向の違うサブグリッドは
      * 親の軸を自分の書字方向で同じ物理の向きの軸として共有する（CSS Grid 2 §9.1: 直交なら親の列は自分の行。M8-2b。{@link #map}）。
      */
@@ -83,7 +77,8 @@ final class GridSubgrid {
         // layout / paint containment は独立した整形コンテキストを作り、サブグリッドにならない（CSS Containment 2 §3.2・§3.3）
         if ((b.style.facts.containment & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0) return false;
         boolean own = map(wm, ownFlow(b), columns)[0];
-        return GridTracks.isSubgrid(own ? b.style.flexGrid.gridTemplateColumns : b.style.flexGrid.gridTemplateRows);
+        GridTrackList v = own ? b.style.flexGrid.gridTemplateColumns : b.style.flexGrid.gridTemplateRows;
+        return v != null && v.subgrid();
     }
 
     /** 箱の書字方向（{@code WritingModes} の定数）。 */
@@ -147,53 +142,44 @@ final class GridSubgrid {
     }
 
     /** 共有する軸のトラックの定義: またがる数の auto と、親から引き継いだ線の名前に自身の {@code subgrid [名前]...} を足したもの。 */
-    static GridTracks.Template template(String value, Axis axis) {
+    static GridTracks.Template template(GridTrackList value, Axis axis) {
         GridTracks.Template t = new GridTracks.Template();
         int span = axis.span();
         for (int i = 0; i < span; i++) t.tracks.add(GridTracks.Def.AUTO);
         for (int k = 0; k <= span; k++) t.lineNames.add(new ArrayList<>(axis.names().get(k)));
-        String own = value == null ? "" : value.trim().substring(Math.min(7, value.trim().length()));
-        List<List<String>> names = lineNames(own, span + 1);
+        List<List<String>> names = lineNames(value == null ? List.of() : value.entries(), span + 1);
         for (int line = 0; line < names.size() && line <= span; line++) t.lineNames.get(line).addAll(names.get(line)); // 余る名前は捨てる
         return t;
     }
 
     /**
-     * {@code subgrid} の後の線の名前の並び（{@code <line-name-list>}）を線ごとの名前へ展開する。{@code repeat(N, ...)} は N 回、
-     * {@code repeat(auto-fill, ...)} は残りの線（{@code lines} から他の名前の数を引いた分）に入るだけ繰り返す（CSS Grid 2 §7.2.3.1。
-     * 2 つ目の auto-fill は無効として飛ばす）。
+     * {@code subgrid} の後の線の名前の並び（{@code <line-name-list>}。型付きの値 {@link GridTrackList} の項）を線ごとの名前へ展開する。
+     * {@code repeat(N, ...)} は N 回、{@code repeat(auto-fill, ...)} は残りの線（{@code lines} から他の名前の数を引いた分）に入るだけ
+     * 繰り返す（CSS Grid 2 §7.2.3.1。2 つ目の auto-fill は無効として飛ばす）。
      */
-    static List<List<String>> lineNames(String list, int lines) {
+    static List<List<String>> lineNames(List<GridTrackList.Entry> list, int lines) {
         List<List<List<String>>> groups = new ArrayList<>(); // 1 項ごとの線の並び（auto-fill の項は空のまま、後で埋める）
         List<List<String>> autoBody = null;
         int fixed = 0, autoAt = -1;
-        Matcher m = TOKEN.matcher(list);
-        while (m.find()) {
-            if (m.group(1) != null) {
-                groups.add(List.of(names(m.group(1))));
+        for (GridTrackList.Entry e : list) {
+            if (e instanceof GridTrackList.Names n) {
+                groups.add(List.of(n.names()));
                 fixed++;
                 continue;
             }
+            if (!(e instanceof GridTrackList.Repeat r)) continue;
             List<List<String>> body = new ArrayList<>();
-            Matcher b = NAMES.matcher(m.group(3));
-            while (b.find()) body.add(names(b.group(1)));
+            for (GridTrackList.Entry b : r.body()) if (b instanceof GridTrackList.Names n) body.add(n.names());
             if (body.isEmpty()) continue;
-            String count = m.group(2);
-            if (count.equalsIgnoreCase("auto-fill")) {
+            if (r.auto() != 0) {
                 if (autoAt >= 0) continue;
                 autoAt = groups.size();
                 autoBody = body;
                 groups.add(new ArrayList<>());
                 continue;
             }
-            int n;
-            try {
-                n = Math.max(1, Integer.parseInt(count));
-            } catch (NumberFormatException e) {
-                continue;
-            }
-            List<List<String>> g = new ArrayList<>(n * body.size());
-            for (int k = 0; k < n; k++) g.addAll(body);
+            List<List<String>> g = new ArrayList<>(r.count() * body.size());
+            for (int k = 0; k < r.count(); k++) g.addAll(body);
             groups.add(g);
             fixed += g.size();
         }
@@ -203,12 +189,6 @@ final class GridSubgrid {
         }
         List<List<String>> out = new ArrayList<>();
         for (List<List<String>> g : groups) out.addAll(g);
-        return out;
-    }
-
-    private static List<String> names(String group) {
-        List<String> out = new ArrayList<>();
-        for (String n : group.trim().split("\\s+")) if (!n.isEmpty()) out.add(n);
         return out;
     }
 

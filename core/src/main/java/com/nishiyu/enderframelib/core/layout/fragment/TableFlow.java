@@ -261,7 +261,7 @@ final class TableFlow implements FormattingEngine {
         OutOfFlow.Pending[] up = null;
         PlacedFragment[] oof = null;
         if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.split(pend, node.style); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
+            OutOfFlow.Split sp = OutOfFlow.route(pend, node.style); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
             if (!sp.here().isEmpty()) {
                 oof = OutOfFlow.layout(sp.here(), w.edges.bL, w.edges.bT, Math.max(0, W - w.edges.bL - w.edges.bR), Math.max(0, h - w.edges.bT - w.edges.bB), prior,
                         Anchors.of(single(fc), null, insetL, insetT, node.style.facts.rtl), s);

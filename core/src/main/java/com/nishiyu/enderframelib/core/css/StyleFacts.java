@@ -274,7 +274,7 @@ public final class StyleFacts {
         fitCandidate = edgesAvailableFree && widthAuto && intrinsicWidthKind == IW_NONE;
         blockPercentFree = noBlockPercent(h, b.exprs) && noBlockPercent(b.minHeight, b.exprs) && noBlockPercent(b.maxHeight, b.exprs)
                 && noBlockPercent(b.top, b.exprs) && noBlockPercent(b.bottom, b.exprs) && noBlockPercent(basis, fg.exprs)
-                && noBlockPercent(fg.rowGap, fg.exprs) && noBlockText(fg.gridTemplateRows) && noBlockText(fg.gridAutoRows);
+                && noBlockPercent(fg.rowGap, fg.exprs) && GridTrackList.blockBaseFree(fg.gridTemplateRows) && GridTrackList.blockBaseFree(fg.gridAutoRows);
         rtl = in.direction == PropertyKeywords.Direction.RTL;
         bfcByStyle = floating || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0 || scrollContainer;
         whiteSpace = whiteSpace(in.whiteSpace);
@@ -311,10 +311,6 @@ public final class StyleFacts {
     /** 高さ方向の割合・式を持たない（% の長さでも式でもない）。 */
     private static boolean noBlockPercent(long v, CssExprs exprs) {
         return !CssLength.isPercent(v) && !CssLength.isCalc(v) && !CssLength.isJunkPercent(v);
-    }
-
-    private static boolean noBlockText(String v) {
-        return v == null || (v.indexOf('%') < 0 && v.indexOf('(') < 0);
     }
 
     /** {@code width} / {@code height} が確定した長さか（auto・% を含む・内在サイズのキーワードは確定でない）。 */

@@ -229,13 +229,14 @@ final class PropertySpecs {
 
         section("grid", Api.FLEX_GRID, Group.FLEX_GRID);
         // grid-column / grid-row / grid-area は展開せず、グリッドのレイアウトがロングハンド → ショートハンドの順に直接読む
+        // 値は群の型付きの値（M8-9 ①）: トラックの並び GridTrackList・領域 GridAreas・線の指定 GridLines
         for (String p : List.of("grid-template-columns", "grid-template-rows", "grid-template-areas")) {
             PropertySpec s = layout(p, "none", LIST).animatable();
-            if (p.equals("grid-template-areas")) s.opaque().syntax("none | <string>+");
-            else s.syntax("none | <track-list> | <auto-track-list> | subgrid <line-name-list>? | masonry");
+            if (p.equals("grid-template-areas")) s.opaque().typed("css.GridAreas").syntax("none | <string>+");
+            else s.typed("css.GridTrackList").syntax("none | <track-list> | <auto-track-list> | subgrid <line-name-list>? | masonry");
         }
-        layout("grid-auto-columns", "auto", LIST).animatable().syntax("<track-size>+");
-        layout("grid-auto-rows", "auto", LIST).animatable().syntax("<track-size>+");
+        layout("grid-auto-columns", "auto", LIST).animatable().typed("css.GridTrackList").syntax("<track-size>+");
+        layout("grid-auto-rows", "auto", LIST).animatable().typed("css.GridTrackList").syntax("<track-size>+");
         keyword("grid-auto-flow", "PropertyKeywords.GridAutoFlow", "ROW").syntax("[ row | column ] || dense");
         shorthand("grid-template", "ShorthandExpanders::gridTemplate",
                 "grid-template-rows", "grid-template-columns", "grid-template-areas")
@@ -247,7 +248,7 @@ final class PropertySpecs {
                         + " | [ auto-flow && dense? ] <'grid-auto-rows'>? / <'grid-template-columns'>");
         for (String p : List.of("grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end",
                 "grid-column", "grid-row", "grid-area")) {
-            layout(p, "auto", OTHER).syntax(p.equals("grid-area") ? "<grid-line> [ / <grid-line> ]{0,3}"
+            layout(p, "auto", OTHER).typed("css.GridLines").syntax(p.equals("grid-area") ? "<grid-line> [ / <grid-line> ]{0,3}"
                     : p.endsWith("-start") || p.endsWith("-end") ? "<grid-line>" : "<grid-line> [ / <grid-line> ]?");
         }
 

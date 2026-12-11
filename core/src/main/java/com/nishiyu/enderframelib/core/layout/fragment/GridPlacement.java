@@ -1,117 +1,50 @@
 package com.nishiyu.enderframelib.core.layout.fragment;
 
+import com.nishiyu.enderframelib.core.css.GridAreas;
+import com.nishiyu.enderframelib.core.css.GridLines;
+import com.nishiyu.enderframelib.core.css.GridLines.Line;
 import com.nishiyu.enderframelib.core.css.Style;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * グリッドの項目の配置（Engine v3 M2b-3。CSS Grid §8。旧 {@code GridLayoutEngine.placeItems} ほかの移植）: 線の指定の解析
- * （番号・名前・{@code span}・{@code grid-area}・{@code grid-template-areas} の暗黙の名前の線）・自動配置（{@code grid-auto-flow} の
+ * グリッドの項目の配置（Engine v3 M2b-3。CSS Grid §8）: 型付きの線の指定 {@link GridLines} の解決（番号・名前・{@code span}・
+ * {@code grid-area}・{@code grid-template-areas} の暗黙の名前の線。字句はスタイルを組むときに読む。M8-9 ①）・自動配置（{@code grid-auto-flow} の
  * row / column / dense）・空の {@code repeat(auto-fit)} のトラックを潰す。純粋な static 関数。
  */
 final class GridPlacement {
     private GridPlacement() { }
 
-    /** {@code grid-template-areas}。名前付きの領域は {@code name-start} / {@code name-end} の線を作る。 */
-    record Areas(List<String[]> rows, int columns) {
-        static Areas parse(String value) {
-            List<String[]> rows = new ArrayList<>();
-            int columns = 0;
-            if (value != null && !"none".equalsIgnoreCase(value.trim())) {
-                int i = 0;
-                while (i < value.length()) {
-                    char q = value.charAt(i);
-                    if (q == '"' || q == '\'') {
-                        int end = value.indexOf(q, i + 1);
-                        if (end < 0) break;
-                        String[] cells = value.substring(i + 1, end).trim().split("\\s+");
-                        rows.add(cells);
-                        columns = Math.max(columns, cells.length);
-                        i = end + 1;
-                    } else {
-                        i++;
-                    }
-                }
-            }
-            return new Areas(rows, columns);
-        }
-
-        void addLineNames(GridTracks.Template cols, GridTracks.Template rowTracks) {
-            Map<String, int[]> bounds = new LinkedHashMap<>();
-            for (int r = 0; r < rows.size(); r++) {
-                String[] cells = rows.get(r);
-                for (int c = 0; c < cells.length; c++) {
-                    String name = cells[c];
-                    if (name.isEmpty() || name.chars().allMatch(ch -> ch == '.')) continue;
-                    int[] b = bounds.computeIfAbsent(name, k -> new int[]{Integer.MAX_VALUE, Integer.MAX_VALUE, -1, -1});
-                    b[0] = Math.min(b[0], r);
-                    b[1] = Math.min(b[1], c);
-                    b[2] = Math.max(b[2], r + 1);
-                    b[3] = Math.max(b[3], c + 1);
-                }
-            }
-            for (var e : bounds.entrySet()) {
-                int[] b = e.getValue();
-                rowTracks.nameLine(b[0], e.getKey() + "-start");
-                rowTracks.nameLine(b[2], e.getKey() + "-end");
-                cols.nameLine(b[1], e.getKey() + "-start");
-                cols.nameLine(b[3], e.getKey() + "-end");
-            }
+    /** {@code grid-template-areas} の名前付きの領域から {@code name-start} / {@code name-end} の暗黙の線を作る（§7.3.2）。 */
+    static void addLineNames(GridAreas areas, GridTracks.Template cols, GridTracks.Template rowTracks) {
+        if (areas == null) return;
+        for (GridAreas.Area a : areas.areas()) {
+            rowTracks.nameLine(a.rowStart(), a.name() + "-start");
+            rowTracks.nameLine(a.rowEnd(), a.name() + "-end");
+            cols.nameLine(a.colStart(), a.name() + "-start");
+            cols.nameLine(a.colEnd(), a.name() + "-end");
         }
     }
 
-    /** 1 本のグリッド線の指定（{@code auto} / 番号 / 名前 / {@code span}）。 */
-    record Line(Integer number, String name, int span) {
-        static final Line AUTO = new Line(null, null, 0);
-
-        static Line parse(String value) {
-            if (value == null) return AUTO;
-            String v = value.trim();
-            if (v.isEmpty() || v.equalsIgnoreCase("auto")) return AUTO;
-            boolean span = false;
-            Integer number = null;
-            String name = null;
-            for (String p : v.split("\\s+")) {
-                if (p.equalsIgnoreCase("span")) {
-                    span = true;
-                } else {
-                    try {
-                        number = Integer.parseInt(p);
-                    } catch (NumberFormatException e) {
-                        name = p;
-                    }
-                }
+    /** 線 {@code l} の番号（0 始まり）。auto と span は null。負の番号は明示的なグリッドの末尾から。 */
+    static Integer resolve(Line l, GridTracks.Template tracks, int explicit, boolean isStart) {
+        if (l.span() > 0) return null;
+        if (l.name() != null) {
+            int nth = l.number() != 0 ? l.number() : 1;
+            if (l.number() == 0) { // 領域の名前は start / end の暗黙の線を先に探す（§8.3.1）
+                Integer implicit = tracks.findLine(l.name() + (isStart ? "-start" : "-end"), 1);
+                if (implicit != null) return implicit;
             }
-            if (span) return new Line(null, name, Math.max(1, number != null ? number : 1));
-            if (number != null && number == 0) return AUTO;
-            return new Line(number, name, 0);
+            return named(tracks, l.name(), nth);
         }
-
-        boolean isIdent() {
-            return name != null && number == null && span == 0;
-        }
-
-        /** 線の番号（0 始まり）。auto と span は null。 */
-        Integer resolve(GridTracks.Template tracks, int explicit, boolean isStart) {
-            if (span > 0) return null;
-            if (name != null) {
-                int nth = number != null ? number : 1;
-                if (number == null) { // 領域の名前は start / end の暗黙の線を先に探す（§8.3.1）
-                    Integer implicit = tracks.findLine(name + (isStart ? "-start" : "-end"), 1);
-                    if (implicit != null) return implicit;
-                }
-                return named(tracks, name, nth);
-            }
-            if (number == null) return null;
-            if (number > 0) return number - 1;
-            return Math.max(0, explicit + 1 + number);
-        }
+        if (l.number() == 0) return null;
+        if (l.number() > 0) return l.number() - 1;
+        return Math.max(0, explicit + 1 + l.number());
     }
 
     /**
@@ -133,51 +66,50 @@ final class GridPlacement {
     record Placement(Line rowStart, Line colStart, Line rowEnd, Line colEnd) {
         static Placement of(Style s) {
             var fg = s.flexGrid;
-            String[] area = split(fg.gridArea, 4), row = split(fg.gridRow, 2), col = split(fg.gridColumn, 2);
-            String rs = first(fg.gridRowStart, row[0], area[0]);
-            String cs = first(fg.gridColumnStart, col[0], area[1]);
-            String re = first(fg.gridRowEnd, row[1], area[2]);
-            String ce = first(fg.gridColumnEnd, col[1], area[3]);
-            Line rsl = Line.parse(rs), csl = Line.parse(cs);
+            GridLines area = fg.gridArea, row = fg.gridRow, col = fg.gridColumn;
+            Line rs = first(fg.gridRowStart, row, 0, area, 0), cs = first(fg.gridColumnStart, col, 0, area, 1);
+            Line re = first(fg.gridRowEnd, row, 1, area, 2), ce = first(fg.gridColumnEnd, col, 1, area, 3);
+            Line rsl = rs != null ? rs : Line.AUTO, csl = cs != null ? cs : Line.AUTO;
             // 終点が省略されたとき、始点が名前ならその名前、それ以外は auto（§8.4）
-            Line rel = re != null ? Line.parse(re) : (rsl.isIdent() ? rsl : Line.AUTO);
-            Line cel = ce != null ? Line.parse(ce) : (csl.isIdent() ? csl : Line.AUTO);
+            Line rel = re != null ? re : (rsl.ident() ? rsl : Line.AUTO);
+            Line cel = ce != null ? ce : (csl.ident() ? csl : Line.AUTO);
             // grid-area: a は 4 本とも a、grid-area: a / b は列の始点が b
-            if (area[0] != null && area[1] == null && rsl.isIdent()) csl = rsl;
-            if (area[0] != null && area[3] == null && ce == null && csl.isIdent()) cel = csl;
-            if (area[0] != null && area[2] == null && re == null && rsl.isIdent()) rel = rsl;
+            boolean a0 = given(area, 0) != null; // 省いた線（書いていない）と auto は分ける
+            if (a0 && area.at(1) == null && rsl.ident()) csl = rsl;
+            if (a0 && area.at(3) == null && ce == null && csl.ident()) cel = csl;
+            if (a0 && area.at(2) == null && re == null && rsl.ident()) rel = rsl;
             return new Placement(rsl, csl, rel, cel);
         }
 
-        private static String first(String... values) {
-            for (String v : values) if (v != null && !v.isBlank() && !"auto".equalsIgnoreCase(v.trim())) return v;
-            return null;
+        /** ロングハンド・{@code grid-row}/{@code grid-column} の {@code i} 本目・{@code grid-area} の {@code j} 本目の順で、auto でない最初の線。 */
+        private static Line first(GridLines longhand, GridLines pair, int i, GridLines area, int j) {
+            Line l = given(longhand, 0);
+            if (l != null) return l;
+            l = given(pair, i);
+            return l != null ? l : given(area, j);
         }
 
-        private static String[] split(String value, int n) {
-            String[] out = new String[n];
-            if (value == null || "auto".equalsIgnoreCase(value.trim())) return out;
-            String[] parts = value.split("/");
-            for (int i = 0; i < n && i < parts.length; i++) out[i] = parts[i].trim();
-            return out;
+        private static Line given(GridLines v, int i) {
+            Line l = v == null ? null : v.at(i);
+            return l == null || l.auto() ? null : l;
         }
     }
 
     /** 1 軸の始点と終点の線から {始点のトラック（auto なら -1）, またぐ数}（§8.3）。負の番号は明示的なグリッドの末尾から。 */
     static int[] resolveAxis(Line start, Line end, GridTracks.Template tracks, int explicit) {
-        Integer s = start.resolve(tracks, explicit, true);
-        Integer e = end.resolve(tracks, explicit, false);
+        Integer s = resolve(start, tracks, explicit, true);
+        Integer e = resolve(end, tracks, explicit, false);
         if (s != null && e != null) {
             if (e < s) return new int[]{e, s - e};
             if (e.equals(s)) return new int[]{s, 1};
             return new int[]{s, e - s};
         }
-        if (s != null) return new int[]{s, end.span > 0 ? end.span : 1};
+        if (s != null) return new int[]{s, end.span() > 0 ? end.span() : 1};
         if (e != null) {
-            int span = start.span > 0 ? start.span : 1;
+            int span = start.span() > 0 ? start.span() : 1;
             return new int[]{Math.max(0, e - span), Math.min(span, Math.max(1, e))};
         }
-        return new int[]{-1, Math.max(1, Math.max(start.span, end.span))};
+        return new int[]{-1, Math.max(1, Math.max(start.span(), end.span()))};
     }
 
     /**

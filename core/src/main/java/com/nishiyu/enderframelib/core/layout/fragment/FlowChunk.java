@@ -70,7 +70,7 @@ public final class FlowChunk {
     }
 
     /** この制約で並べた、このチャンクの結果か。 */
-    boolean matches(BoxChunk c, ConstraintSpace s) {
+    boolean reusableFor(BoxChunk c, ConstraintSpace s) {
         return source == c && (space == s || space.equals(s));
     }
 }
