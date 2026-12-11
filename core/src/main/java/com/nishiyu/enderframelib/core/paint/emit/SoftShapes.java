@@ -56,10 +56,83 @@ public final class SoftShapes {
         return x >= 0f ? r : 2f - r;
     }
 
-    /** ガウスぼかし（標準偏差 {@code sigma}）をかけた図形の縁の濃さ。{@code sd} は図形までの符号付き距離。 */
-    public static float blurredEdge(float sd, float sigma) {
-        if (sigma <= 0f) return sd <= 0f ? 1f : 0f;
-        return 0.5f * erfc(sd / (sigma * 1.41421356f));
+    /** 角の欠けの積分の 8 点のガウス・ルジャンドルの節点（対称の片側）と重み。 */
+    private static final float[] GL_X = {0.18343464f, 0.52553241f, 0.79666648f, 0.96028986f};
+    private static final float[] GL_W = {0.36268378f, 0.31370665f, 0.22238103f, 0.10122854f};
+    /** 角の欠けの積分を打ち切る広さ（σ の倍数。外の裾は 0.1 段未満）。 */
+    private static final float NOTCH_REACH = 3.5f;
+
+    /**
+     * 角丸矩形 {@code (x0,y0)-(x1,y1)}（角ごとの楕円の半径 {@code rx}・{@code ry}）を標準偏差 {@code sigma} のガウスで 2 次元に畳んだ濃さ
+     * （CSS Backgrounds 3 §7.1: 影は形をガウスぼかしした絵。{@code filter: blur()} と同じ）。矩形は横と縦の誤差関数の積で厳密に、
+     * 角の楕円の外の欠けは、縁の 1 次元の積分を 8 点のガウス・ルジャンドルで引く（ぼかしの効く ±3.5σ の窓の中だけ。誤差 1 段未満）。
+     * 以前の、符号付き距離を 1 次元でぼかす式は角が濃かった（M9-1 ③）。GPU のシェーダーの {@code blurredRR} と同じ式。
+     */
+    public static float blurredRoundRect(float px, float py, float x0, float y0, float x1, float y1, float[] rx, float[] ry, float sigma) {
+        if (!(x1 > x0) || !(y1 > y0)) return 0f;
+        if (sigma <= 0f) return sdRoundRect(px, py, x0, y0, x1, y1, rx, ry) <= 0f ? 1f : 0f;
+        float k = 0.70710678f / sigma;
+        float a = (cdf(px - x0, k) - cdf(px - x1, k)) * (cdf(py - y0, k) - cdf(py - y1, k));
+        float hx = (x1 - x0) * 0.5f, hy = (y1 - y0) * 0.5f;
+        for (int c = 0; c < 4; c++) {
+            float kx = Math.min(rx[c], hx), ky = Math.min(ry[c], hy);
+            if (kx <= 0f || ky <= 0f) continue;
+            boolean left = c == 0 || c == 3, top = c < 2;
+            a -= notch(left ? px : -px, top ? py : -py, left ? x0 : -x1, top ? y0 : -y1, kx, ky, sigma, k); // 左上の角へ映して求める
+        }
+        return a <= 0f ? 0f : Math.min(a, 1f);
+    }
+
+    /** 正規分布の累積（{@code k = 1/(σ√2)}）。 */
+    private static float cdf(float t, float k) {
+        return 0.5f * erfc(-t * k);
+    }
+
+    /**
+     * 左上の角の欠け（角の箱 {@code [x0, x0+kx] × [y0, y0+ky]} の楕円の外）をぼかした濃さ。楕円を {@code (x0+kx(1−cos t), y0+ky(1−sin t))}
+     * と置き、縁の横の積分を {@code t} で数える: 欠けの横の幅が点から ±3.5σ より左で終わる {@code t} は誤差関数で、窓の中だけ数値で積む。
+     */
+    private static float notch(float px, float py, float x0, float y0, float kx, float ky, float sigma, float k) {
+        float r = NOTCH_REACH * sigma, cy = y0 + ky;
+        if (px > x0 + kx + r || px < x0 - r || py > cy + r || py < y0 - r) return 0f;
+        float tA = tOfX(px - r, x0, kx), tB = tOfX(px + r, x0, kx);
+        float a = cdf(px - x0, k) * (cdf(py - y0, k) - cdf(py - cy, k)) - (cdf(py - cy + ky * (float) Math.sin(tA), k) - cdf(py - cy, k));
+        float lo = Math.max(tA, tOfY(py + r, cy, ky)), hi = Math.min(tB, tOfY(py - r, cy, ky));
+        if (!(hi > lo)) return a;
+        float m = (hi + lo) * 0.5f, h = (hi - lo) * 0.5f, acc = 0f;
+        for (int i = 0; i < 4; i++) {
+            float d = h * GL_X[i];
+            acc += GL_W[i] * (notchNode(m - d, px, py, x0, cy, kx, ky, k) + notchNode(m + d, px, py, x0, cy, kx, ky, k));
+        }
+        return a - acc * h;
+    }
+
+    private static float notchNode(float t, float px, float py, float x0, float cy, float kx, float ky, float k) {
+        float sn = (float) Math.sin(t), cs = (float) Math.cos(t);
+        float u = (py - cy + ky * sn) * k;
+        return (float) Math.exp(-u * u) * k * 0.56418958f * cdf(px - x0 - kx + kx * cs, k) * ky * cs; // 0.564… = 1/√π
+    }
+
+    private static float tOfX(float x, float x0, float kx) {
+        float c = 1f - (x - x0) / kx;
+        return c >= 1f ? 0f : c <= 0f ? 1.5707964f : (float) Math.acos(c);
+    }
+
+    private static float tOfY(float y, float cy, float ky) {
+        float sn = (cy - y) / ky;
+        return sn <= 0f ? 0f : sn >= 1f ? 1.5707964f : (float) Math.asin(sn);
+    }
+
+    /**
+     * 事前乗算の ARGB に係数 {@code k}（0〜1）を成分ごとに掛けて丸める（GPU が浮動小数点で掛けて描画先へ丸めるのと同じ）。薄い裾の濃さを
+     * 切り捨てない（ぼかした影。M9-1 ③）。
+     */
+    public static int scalePremulRounded(int pm, float k) {
+        if (k >= 1f) return pm;
+        if (k <= 0f) return 0;
+        int a = (int) ((pm >>> 24) * k + 0.5f), r = (int) (((pm >>> 16) & 0xFF) * k + 0.5f);
+        int g = (int) (((pm >>> 8) & 0xFF) * k + 0.5f), b = (int) ((pm & 0xFF) * k + 0.5f);
+        return a << 24 | r << 16 | g << 8 | b;
     }
 
     /** 事前乗算の ARGB に係数 {@code k}（0〜1）を掛ける（{@code k × 256} を丸めた {@link #scale256}）。 */

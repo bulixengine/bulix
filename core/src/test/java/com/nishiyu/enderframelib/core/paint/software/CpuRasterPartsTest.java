@@ -131,7 +131,7 @@ class CpuRasterPartsTest {
             int pm = 0xFF000000 | rnd.nextInt(0xFFFFFF);
             if (kind == 2) {
                 return new RingCase(Ring.hole(ix0, iy0, ix1, iy1, irx, iry, sc), (lx, ly) -> {
-                    float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, qx0, qy0, qx1, qy1, rx, ry), 3f);
+                    float a = SoftShapes.blurredRoundRect(lx, ly, qx0, qy0, qx1, qy1, rx, ry, 3f);
                     if (a <= 0f) return 0;
                     a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, ix0, iy0, ix1, iy1, irx, iry), sc);
                     return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);

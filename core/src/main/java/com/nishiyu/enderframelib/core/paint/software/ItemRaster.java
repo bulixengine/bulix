@@ -186,7 +186,7 @@ final class ItemRaster {
 
     /**
      * ぼかした影。要素の矩形は影が消える所までの広さで、外側の影はそこから {@link BoxDecorationPainter#SHADOW_REACH} ×
-     * ぼかし半径だけ内側が影の形、箱そのものは影を抜く穴。内側の影は穴の外を塗る。濃さはガウスぼかし（標準偏差 = 半径 / 2）。
+     * ぼかし半径だけ内側が影の形、箱そのものは影を抜く穴。内側の影は穴の外を塗る。濃さは形を 2 次元でガウスぼかしした値（標準偏差 = 半径 / 2。{@link SoftShapes#blurredRoundRect}）。
      * ぼかしの無い外側の影は {@link #drawHardShadow}。{@code kind} は {@link #fillOf} の影の 3 つのどれか（影の形は必ずある）。
      */
     private void drawShadow(Fill kind, PaintItem el, AnimatedValues anim, float[] rx, float[] ry,
@@ -211,9 +211,8 @@ final class ItemRaster {
             backend.paint(res.pose(), qx0 - 1, qy0 - 1, qx1 + 1, qy1 + 1, clip, opacity, (lx, ly) -> {
                 float inRect = SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, qx0, qy0, qx1, qy1, crx, cry), scale);
                 if (inRect <= 0f) return 0;
-                float sd = SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, hrx, hry);
-                float a = SoftShapes.blurredEdge(-sd, sigma);
-                return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a * inRect);
+                float a = 1f - SoftShapes.blurredRoundRect(lx, ly, hx0, hy0, hx1, hy1, hrx, hry, sigma);
+                return a <= 0f ? 0 : SoftShapes.scalePremulRounded(pm, a * inRect); // 濃さは丸めて掛ける（GPU と同じ。薄い裾を切り捨てない）
             });
             return;
         }
@@ -230,10 +229,10 @@ final class ItemRaster {
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
         // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 形の値の穴として飛ばす（M3b-4.27・M3e-3）
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
-            float a = SoftShapes.blurredEdge(SoftShapes.sdRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry), sigma);
+            float a = SoftShapes.blurredRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry, sigma);
             if (a <= 0f) return 0;
             a *= 1f - SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, hx0, hy0, hx1, hy1, holeRx, holeRy), scale);
-            return a <= 0f ? 0 : SoftShapes.scalePremul(pm, a);
+            return a <= 0f ? 0 : SoftShapes.scalePremulRounded(pm, a); // 濃さは丸めて掛ける（GPU と同じ）
         }, Ring.hole(hx0, hy0, hx1, hy1, holeRx, holeRy, scale));
     }
 
