@@ -16,6 +16,7 @@ import com.nishiyu.enderframelib.core.layout.fragment.LineFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.PlacedFragment;
 import com.nishiyu.enderframelib.core.layout.fragment.WritingModeConverter;
 import com.nishiyu.enderframelib.core.layout.fragment.ScrollableOverflow;
+import com.nishiyu.enderframelib.core.layout.fragment.TableBorderPaint;
 import com.nishiyu.enderframelib.core.layout.fragment.TableBorders;
 import com.nishiyu.enderframelib.core.layout.model.ScrollOffsets;
 import com.nishiyu.enderframelib.core.layout.model.ScrollPositions;
@@ -246,6 +247,10 @@ public final class SceneEmitter {
             lineHeight = InlineFlow.lineHeight(b.style, session.face(b.style));
         }
 
+        // 枠線を重ねる表の描く形は最新の箱のスタイルで作り直す（描く値だけが変わったセルは整形し直さない。M8-9 ④）
+        CollapsedBorders tableBorders = TableBorders.collapses(b) ? CollapsedBorders.of(TableBorderPaint.of(f, lb, session), wm, f.width, f.height)
+                : null;
+
         boolean sameDisplay = before != null && java.util.Objects.equals(before.display, display);
         // 縦書きの流れはチャンクの座標（論理）を写さずに子ごとに物理の位置へ置く
         boolean pureFlow = !isText && !vertical && f.lines == null && SceneNodes.isPureFlow(b, f);
@@ -277,7 +282,7 @@ public final class SceneEmitter {
             int nid = node == null ? 0 : node.nodeId();
             return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
-                    bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight, reach,
+                    bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
                     null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
         }
@@ -378,7 +383,7 @@ public final class SceneEmitter {
         int nid = node == null ? 0 : node.nodeId();
         return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
-                bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, scrollWidth, scrollHeight, lineHeight, reach,
+                bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
     }
 
@@ -530,7 +535,7 @@ public final class SceneEmitter {
                 placed.transform, placed.clip, placed.effects, sticky,
                 placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
                 placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
-                nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
+                nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
                 placed.firstLine, placed.firstLineBgRect, null, follow, placed.stackingKind, placed.zIndex,
                 placed.flags, placed.propagatedLayers, null);
     }

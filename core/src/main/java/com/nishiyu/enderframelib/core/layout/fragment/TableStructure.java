@@ -37,8 +37,10 @@ final class TableStructure {
     }
 
     final List<BoxNode> captions = new ArrayList<>();
-    /** 列要素を 1 列 1 要素に展開した並び（{@code span} と列グループの中の列）。 */
+    /** 列要素を 1 列 1 要素に展開した並び（{@code span} と列グループの中の列。列を持たない列グループは自身）。 */
     final List<BoxNode> columns = new ArrayList<>();
+    /** 列ごとの列グループ（{@link #columns} と同じ添字。グループの外の列は null）。枠線を重ねる表の候補（{@link TableBorders}）。 */
+    final List<BoxNode> columnGroupOf = new ArrayList<>();
     /** 行グループ（文書順）。 */
     final List<BoxNode> groups = new ArrayList<>();
     /** 行（表示の順）と、それぞれの行グループ（表の直下の行は null）。 */
@@ -110,7 +112,7 @@ final class TableStructure {
                 cols = Math.max(cols, c);
             }
         }
-        expandColumns(columnEls, columns);
+        expandColumns(columnEls, columns, columnGroupOf, null);
         columnCount = Math.max(cols, columns.size());
     }
 
@@ -121,18 +123,31 @@ final class TableStructure {
         return last;
     }
 
-    /** 列要素を 1 列 1 要素に展開する（列グループは中の列、列を持たない列グループと列は {@code span} の数）。 */
-    private static void expandColumns(List<BoxNode> els, List<BoxNode> out) {
+    /**
+     * 列要素を 1 列 1 要素に展開する（列グループは中の列、列を持たない列グループと列は {@code span} の数）。{@code groups} へ各列の列グループ
+     * （{@code group}。列を持たない列グループは自身）を並べる。
+     */
+    private static void expandColumns(List<BoxNode> els, List<BoxNode> out, List<BoxNode> groups, BoxNode group) {
         for (BoxNode col : els) {
             List<BoxNode> inner = new ArrayList<>();
             for (BoxNode k : col.flow.toList()) if (k.kind == BoxKind.TABLE_COLUMN) inner.add(k);
             if (!inner.isEmpty()) {
-                expandColumns(inner, out);
+                expandColumns(inner, out, groups, col);
                 continue;
             }
             int span = Math.max(1, col.span() & 0xFFFF);
-            for (int i = 0; i < span; i++) out.add(col);
+            BoxNode g = isColumnGroup(col) ? col : group;
+            for (int i = 0; i < span; i++) {
+                out.add(col);
+                groups.add(g);
+            }
         }
+    }
+
+    /** 列グループの箱か（{@code display: table-column-group}）。 */
+    static boolean isColumnGroup(BoxNode b) {
+        var d = b.style.box.display == null ? null : b.style.box.display.inner();
+        return d == com.nishiyu.enderframelib.core.css.model.DisplayInside.TABLE_COLUMN_GROUP;
     }
 
     /** {@code visibility: collapse} の行と列（可視性は継承されるので、行グループ・列グループの指定も届く）。 */

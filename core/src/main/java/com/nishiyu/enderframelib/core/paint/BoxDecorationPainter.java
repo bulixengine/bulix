@@ -100,7 +100,7 @@ public final class BoxDecorationPainter {
      */
     BorderSpec parseBorderSpec(SceneLayer box, int[] radii, Corners corners, int textColor) {
         float bwTop = box.bT, bwRight = box.bR, bwBottom = box.bB, bwLeft = box.bL;
-        boolean hasBorder = bwTop > 0f || bwRight > 0f || bwBottom > 0f || bwLeft > 0f;
+        boolean hasBorder = box.collapsedBorders == null && (bwTop > 0f || bwRight > 0f || bwBottom > 0f || bwLeft > 0f); // 重ねた枠線は表が描く
         boolean anyRadius = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
         Style ax = box.style.typed();
         if (!hasBorder) {
