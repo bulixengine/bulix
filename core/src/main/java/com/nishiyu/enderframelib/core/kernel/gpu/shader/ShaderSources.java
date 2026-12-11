@@ -124,7 +124,7 @@ public final class ShaderSources {
                 vec4 m = mix(vec4(far.rgb * far.a, far.a), vec4(near.rgb * near.a, near.a), t);
                 return m.a > 0.0 ? vec4(m.rgb / m.a, m.a) : vec4(0.0);
             }
-            // 影のぼかし（ガウスの縁を誤差関数で）。従来のシェーダーと同じ近似
+            // 相補誤差関数（Abramowitz-Stegun 7.1.26。CPU の SoftShapes.erfc と同じ）
             float erfcf(float x) {
                 float z = abs(x);
                 float t = 1.0 / (1.0 + 0.3275911 * z);
@@ -132,9 +132,50 @@ public final class ShaderSources {
                 float r = poly * exp(-z * z);
                 return x >= 0.0 ? r : 2.0 - r;
             }
-            float blurredEdge(float sd, float sigma) {
-                if (sigma <= 0.0) return sd <= 0.0 ? 1.0 : 0.0;
-                return 0.5 * erfcf(sd / (sigma * 1.41421356));
+            // 角丸矩形を 2 次元でガウスぼかしした濃さ（M9-1 ③。CPU の SoftShapes.blurredRoundRect と同じ式）: 矩形は横と縦の誤差関数の積、
+            // 角の楕円の外の欠けは縁の積分を ±3.5σ の窓の中だけ 8 点のガウス・ルジャンドルで引く
+            float cdfK(float t, float k) { return 0.5 * erfcf(-t * k); }
+            float tOfX(float x, float x0, float kx) {
+                float c = 1.0 - (x - x0) / kx;
+                return c >= 1.0 ? 0.0 : (c <= 0.0 ? 1.5707964 : acos(c));
+            }
+            float tOfY(float y, float cy, float ky) {
+                float sn = (cy - y) / ky;
+                return sn <= 0.0 ? 0.0 : (sn >= 1.0 ? 1.5707964 : asin(sn));
+            }
+            float notchNode(float t, vec2 p, float x0, float cy, vec2 kk, float k) {
+                float sn = sin(t), cs = cos(t);
+                float u = (p.y - cy + kk.y * sn) * k;
+                return exp(-u * u) * k * 0.56418958 * cdfK(p.x - x0 - kk.x + kk.x * cs, k) * kk.y * cs;
+            }
+            float notch(vec2 p, vec2 o, vec2 kk, float sigma, float k) {
+                float r = 3.5 * sigma, cy = o.y + kk.y;
+                if (p.x > o.x + kk.x + r || p.x < o.x - r || p.y > cy + r || p.y < o.y - r) return 0.0;
+                float tA = tOfX(p.x - r, o.x, kk.x), tB = tOfX(p.x + r, o.x, kk.x);
+                float a = cdfK(p.x - o.x, k) * (cdfK(p.y - o.y, k) - cdfK(p.y - cy, k)) - (cdfK(p.y - cy + kk.y * sin(tA), k) - cdfK(p.y - cy, k));
+                float lo = max(tA, tOfY(p.y + r, cy, kk.y)), hi = min(tB, tOfY(p.y - r, cy, kk.y));
+                if (!(hi > lo)) return a;
+                float m = (hi + lo) * 0.5, h = (hi - lo) * 0.5, acc = 0.0;
+                vec4 gx = vec4(0.18343464, 0.52553241, 0.79666648, 0.96028986), gw = vec4(0.36268378, 0.31370665, 0.22238103, 0.10122854);
+                for (int i = 0; i < 4; i++) {
+                    float d = h * gx[i];
+                    acc += gw[i] * (notchNode(m - d, p, o.x, cy, kk, k) + notchNode(m + d, p, o.x, cy, kk, k));
+                }
+                return a - acc * h;
+            }
+            float blurredRR(vec2 p, vec4 r, vec4 rx, vec4 ry, float sigma) {
+                if (!(r.z > r.x) || !(r.w > r.y)) return 0.0;
+                if (sigma <= 0.0) return sdRR(p, r, rx, ry) <= 0.0 ? 1.0 : 0.0;
+                float k = 0.70710678 / sigma;
+                float a = (cdfK(p.x - r.x, k) - cdfK(p.x - r.z, k)) * (cdfK(p.y - r.y, k) - cdfK(p.y - r.w, k));
+                vec2 hh = (r.zw - r.xy) * 0.5;
+                for (int c = 0; c < 4; c++) {
+                    vec2 kk = min(vec2(rx[c], ry[c]), hh);
+                    if (kk.x <= 0.0 || kk.y <= 0.0) continue;
+                    bool left = c == 0 || c == 3, top = c < 2;
+                    a -= notch(vec2(left ? p.x : -p.x, top ? p.y : -p.y), vec2(left ? r.x : -r.z, top ? r.y : -r.w), kk, sigma, k);
+                }
+                return clamp(a, 0.0, 1.0);
             }
             // 続きスロット（直後のスロット）のデータ
             float extF(int i) { return EF_REC_F(uPrF, (vSlot + 1) * 32 + i); }
@@ -276,15 +317,14 @@ public final class ShaderSources {
                     col = joinMix(color(cs), color(co), abs(abs(dd.y) - abs(dd.x)) * 0.70710678, vScale);
                 } else if (op == 3) {
                     // 外側の影: 影の形を σ でぼかし（σ = 0 はぼかさず、辺を被覆率で滑らかにする）、穴（箱そのもの）があれば抜く
-                    float sdS = sdRR(vLocal, extF4(0), extF4(10), extF4(14));
-                    a = extF(8) <= 0.0 ? cover(sdS, vScale) : blurredEdge(sdS, extF(8));
+                    a = extF(8) <= 0.0 ? cover(sdRR(vLocal, extF4(0), extF4(10), extF4(14)), vScale) : blurredRR(vLocal, extF4(0), extF4(10), extF4(14), extF(8));
                     if (a <= 0.0) discard;
                     if ((EF_REC_I(uPrI, (vSlot + 1) * 32 + 9) & 1) != 0) a *= 1.0 - cover(sdRR(vLocal, extF4(4), extF4(18), extF4(22)), vScale);
                 } else if (op == 4) {
                     // 内側の影: 箱の中で、穴の外側をぼかして塗る
                     a = cover(sdRR(vLocal, rect, rx, ry), vScale);
                     if (a <= 0.0) discard;
-                    a *= blurredEdge(-sdRR(vLocal, extF4(4), extF4(18), extF4(22)), extF(8));
+                    a *= 1.0 - blurredRR(vLocal, extF4(4), extF4(18), extF4(22), extF(8));
                 } else {
                     a = cover(sdRR(vLocal, rect, rx, ry), vScale);
                 }

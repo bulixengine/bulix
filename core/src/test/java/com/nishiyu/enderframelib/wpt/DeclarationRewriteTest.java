@@ -44,6 +44,7 @@ class DeclarationRewriteTest {
     static final Path OUT = Path.of("build/declaration-rewrite");
     static final String PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAG0lEQVR4nGP4z8AARAwLwAiFA+F+OMEARCgcAInbEVlQ+3eaAAAAAElFTkSuQmCC";
     static final int[] W = {160, 333, 560};
+    static final String[] RADII = {"24px", "40px", "8px 36px 20px 0"}; // 楕円の角はフィルタの元の縁の被覆率が近似なので SoftShapesTest で数値積分と比べる
 
     static String doc(String style, String body) {
         return "<!DOCTYPE html><html><head><style>body{margin:0;font:16px sans-serif}" + style + "</style></head><body>" + body + "</body></html>";
@@ -74,9 +75,15 @@ class DeclarationRewriteTest {
                 i -> doc("", abs(20, 20, new int[]{100, 61, 150}[i], new int[]{100, 61, 150}[i], "border:10px solid #36c;border-radius:50%")),
                 i -> doc("", abs(20, 20, new int[]{100, 61, 150}[i], new int[]{100, 61, 150}[i],
                         "border:10px solid #36c;border-radius:" + (new int[]{100, 61, 150}[i] + 20) / 2f + "px"))));
-        l.add(c("D5=D1*Y3", "箱の影 = 箱の塗り＋ぼかしのフィルタ（影の専用の経路は角が濃い）", Expect.DEVIATES, 3,
+        l.add(c("D5=D1*Y3", "箱の影 = 箱の塗り＋ぼかしのフィルタ（影は形を 2 次元でガウスぼかしした絵。M9-1 ③）", Expect.REDUCES, 3,
                 i -> doc("", abs(60, 60, W[i], 80, "background:#000;box-shadow:0 0 20px #000")),
                 i -> doc("", abs(60, 60, W[i], 80, "background:#000;filter:blur(10px)") + abs(60, 60, W[i], 80, "background:#000"))));
+        // 影は箱の下へずらして離す（箱の角の縁の画素は、影を抜く穴と箱の塗りの被覆率が重なり、フィルタの絵と比べられない。Chrome も同じ）。
+        // σ は 12 未満（フィルタが縮めた格子で近似しない範囲）
+        l.add(c("D5round=D4*Y3", "角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角は 2 次元のガウス。楕円の角を含む。M9-1 ③）", Expect.REDUCES, 3,
+                i -> doc("", abs(60, 40, W[i], 80, "background:#000;border-radius:" + RADII[i] + ";box-shadow:0 200px " + new int[]{20, 12, 22}[i] + "px #000")),
+                i -> doc("", abs(60, 240, W[i], 80, "background:#000;border-radius:" + RADII[i] + ";filter:blur(" + new int[]{10, 6, 11}[i] + "px)")
+                        + abs(60, 40, W[i], 80, "background:#000;border-radius:" + RADII[i]))));
         l.add(c("drop-shadow=D1*Y3", "drop-shadow()（3 つ目は標準偏差）= 塗り＋ぼかしのフィルタ", Expect.REDUCES, 3,
                 i -> doc("", abs(60, 60, W[i], 80, "background:#000;filter:drop-shadow(0 0 10px #000)")),
                 i -> doc("", abs(60, 60, W[i], 80, "background:#000;filter:blur(10px)") + abs(60, 60, W[i], 80, "background:#000"))));

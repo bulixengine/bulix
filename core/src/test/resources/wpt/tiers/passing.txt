@@ -4186,6 +4186,7 @@ css/css-backgrounds/box-shadow-body.html
 css/css-backgrounds/box-shadow-border-radius-001.html
 css/css-backgrounds/box-shadow-calc.html
 css/css-backgrounds/box-shadow-currentcolor.html
+css/css-backgrounds/box-shadow-invalid-001.html
 css/css-backgrounds/box-shadow-multiple-001.html
 css/css-backgrounds/box-shadow-outset-without-border-radius-001.html
 css/css-backgrounds/box-shadow-overlapping-002.html
@@ -4196,6 +4197,7 @@ css/css-backgrounds/box-shadow-table-border-collapse-001.html
 css/css-backgrounds/box-shadow-table-row-display.html
 css/css-backgrounds/box-shadow/block-in-inline-fragmentation-001.html
 css/css-backgrounds/box-shadow/box-shadow-table-row-display.html
+css/css-backgrounds/box-shadow/inset-shadow-large-spread-clipped-to-padding-box.html
 css/css-backgrounds/box-shadow/slice-inline-fragmentation-001.html
 css/css-backgrounds/box-shadow/slice-inline-fragmentation-003.html
 css/css-backgrounds/css3-background-clip-border-box.html
@@ -8089,6 +8091,7 @@ css/css-tables/border-collapse-empty-cell.html
 css/css-tables/border-collapse-rowspan-cell.html
 css/css-tables/border-conflict-resolution.html
 css/css-tables/border-spacing-included-in-sizes-001.html
+css/css-tables/box-shadow-001.html
 css/css-tables/collapsed-border-background-inset-spanning-and-missing-cells.html
 css/css-tables/collapsed-border-large-rowgroup-001.html
 css/css-tables/collapsed-border-paint-phase-001.html
