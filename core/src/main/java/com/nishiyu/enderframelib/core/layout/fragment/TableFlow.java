@@ -110,9 +110,12 @@ final class TableFlow implements FormattingEngine {
         float pct = space.percentHeightBase;
         for (TableStructure.Cell c : t.cells) {
             float cw = cellWidth(colX, c, w.hs, n);
-            ConstraintSpace sp = s.childSpace(c.box, cw, cw, Float.NaN, pct, ConstraintSpace.FORMATTING_ROOT).withBorders(c.borders);
+            ConstraintSpace sp = s.childSpace(c.box, cw, cw, Float.NaN, pct, CELL_FLAGS).withBorders(c.borders);
             c.slots = pr.slots(c.box);
-            c.natural = cache.layout(c.box, sp, c.slots, s);
+            c.natural = c.content = cache.layout(c.box, sp, c.slots, s);
+            BoxGeometry cg = new BoxGeometry(c.box.style, sp.edgeBase(), sp, s);
+            c.specified = BoxSizing.blockSize(c.box, sp, cg, cw, false, s).fixed();
+            c.measured = Float.isNaN(c.specified) ? c.natural.height : Math.max(c.natural.height, c.specified);
         }
         List<LayoutFragment> caps = new ArrayList<>();
         float captionTop = 0, captionBottom = 0;
@@ -151,6 +154,7 @@ final class TableFlow implements FormattingEngine {
             rowY[r] = LayoutUnit.snap(y);
             if (!t.collapsedRows[r]) y += heights[r] + w.vs;
         }
+        relayoutCells(w, colX, heights, !Float.isNaN(specH) || !Float.isNaN(space.fixedHeight), pct, s);
 
         return assemble(node, space, g, w, W, h, ml, contentW, colX, heights, rowY, caps, captionTop, gridH, prior, s);
     }
@@ -181,11 +185,9 @@ final class TableFlow implements FormattingEngine {
             LayoutFragment[][] slots = null;
             for (int i = 0; i < k; i++) {
                 TableStructure.Cell c = cs.get(i);
-                float ch = w.vs * (c.rowSpan - 1);
-                for (int rr = c.row; rr < c.row + c.rowSpan; rr++) ch += heights[rr];
-                ch = LayoutUnit.snap(ch);
-                float off = LayoutUnit.snap(alignOffset(c, ch, w, heights, r));
-                frags[i] = stretched(c.natural, ch, off);
+                float ch = cellHeight(c, heights, w.vs);
+                float off = LayoutUnit.snap(alignOffset(c, ch, w, r, s));
+                frags[i] = stretched(c.content, ch, off);
                 float[] rel = OutOfFlow.relativeOffset(frags[i], s);
                 float cx = colX[c.col] - w.hs;
                 if (rtl) cx = rowW - cx - cellWidth(colX, c, w.hs, n);
@@ -346,11 +348,11 @@ final class TableFlow implements FormattingEngine {
         }
         for (TableStructure.Cell c : t.cells) {
             if (c.rowSpan != 1 || t.collapsedRows[c.row]) continue;
-            heights[c.row] = Math.max(heights[c.row], c.natural.height);
-            if (align(c) == ALIGN_BASELINE) {
+            heights[c.row] = Math.max(heights[c.row], c.measured);
+            if (baselineAligned(c)) {
                 c.baseline = cellBaseline(c, c.natural, s);
                 above[c.row] = Math.max(above[c.row], c.baseline);
-                below[c.row] = Math.max(below[c.row], c.natural.height - c.baseline);
+                below[c.row] = Math.max(below[c.row], c.measured - c.baseline);
                 heights[c.row] = Math.max(heights[c.row], above[c.row] + below[c.row]);
             }
         }
@@ -358,7 +360,7 @@ final class TableFlow implements FormattingEngine {
             if (c.rowSpan == 1 || t.collapsedRows[c.row]) continue;
             float have = w.vs * (c.rowSpan - 1);
             for (int r = c.row; r < c.row + c.rowSpan; r++) have += heights[r];
-            if (c.natural.height > have) heights[c.row + c.rowSpan - 1] += c.natural.height - have;
+            if (c.measured > have) heights[c.row + c.rowSpan - 1] += c.measured - have;
         }
         for (int r = 0; r < rows; r++) heights[r] = LayoutUnit.snap(heights[r]);
         w.above = above;
@@ -396,27 +398,74 @@ final class TableFlow implements FormattingEngine {
         return ALIGN_BASELINE;
     }
 
-    /** 中身のずれ（行の高さに伸ばしたセルの中で、{@code vertical-align} で中身を下げる量）。 */
-    private static float alignOffset(TableStructure.Cell c, float h, Work w, float[] heights, int r) {
-        float free = h - c.natural.height;
+    /**
+     * 中身のずれ（行の高さに伸ばしたセルの中で、{@code vertical-align} で中身を下げる量）。中身の高さ（{@link TableStructure.Cell#content}）で
+     * 揃える（指定の高さは含めない）。ベースラインに揃えたセルは整形し直した中身のベースラインを行のベースラインへ。
+     */
+    private static float alignOffset(TableStructure.Cell c, float h, Work w, int r, LayoutSession s) {
+        float free = h - c.content.height;
         return switch (align(c)) {
             case ALIGN_MIDDLE -> free / 2;
             case ALIGN_BOTTOM -> free;
-            case ALIGN_BASELINE -> c.rowSpan == 1 && w.above != null ? w.above[r] - c.baseline : 0;
+            case ALIGN_BASELINE -> c.rowSpan == 1 && w.above != null && baselineAligned(c)
+                    ? w.above[r] - (c.content == c.natural ? c.baseline : cellBaseline(c, c.content, s)) : 0;
             default -> 0;
         };
     }
 
     /**
-     * セルのベースライン（border-box の上端から）。組を持たなければ内容ボックスから合成する: 下端（CSS 2.2 §17.5.3）、主なベースラインが
-     * 中央なら真ん中（CSS Box Alignment 3 §9.1。{@link Baselines}）。
+     * 行のベースラインに加わるセルか: {@code vertical-align: baseline}（既定）で、空でない（流れの中身を持つ）セル。空のセルは上に揃える
+     * （CSS Tables 3 の行のベースライン。WPT css-tables/baseline-empty-cell-001。以前は空のセルの内容ボックスの下端をベースラインにして行を高くした）。
+     */
+    private static boolean baselineAligned(TableStructure.Cell c) {
+        return align(c) == ALIGN_BASELINE && !c.natural.hasNoContent();
+    }
+
+    /** セルの行に置く高さ（またがる行の高さと間の間隔の和）。 */
+    private static float cellHeight(TableStructure.Cell c, float[] heights, float vs) {
+        float ch = vs * (c.rowSpan - 1);
+        for (int rr = c.row; rr < c.row + c.rowSpan; rr++) ch += heights[rr];
+        return LayoutUnit.snap(ch);
+    }
+
+    /**
+     * 行の高さが決まった後、高さを決められた表・行の中のセルを、行で決まった高さを中身の % の基準にして整形し直す（CSS Tables 3 の行の整形）。
+     * 基準が測ったときと同じなら測った断片を使う。表・行に確定した高さが無ければ、中身の % は測ったときの基準（セルの指定の高さ、無ければ
+     * auto）のまま（隣のセルで伸びても、置換要素の % を伸びた高さで解き直さない。WPT css-tables/percent-height-replaced-in-percent-cell-003）。
+     * 流れの外の子孫を自分で置いたセルは、伸びた箱で置き直す。直交フローの根のセルは測ったまま。以前は測った断片を伸ばすだけで、行・表の
+     * 高さで伸びたセルの中身の {@code height: %} が 0 で解け、流れの外の子孫は中身の高さの箱で置かれていた。
+     */
+    private static void relayoutCells(Work w, float[] colX, float[] heights, boolean tableDefinite, float pct, LayoutSession s) {
+        TableStructure t = w.t;
+        int n = colX.length - 1;
+        for (TableStructure.Cell c : t.cells) {
+            if (t.collapsedRows[c.row] || OrthogonalFlow.readsAvailableBlockSize(c.box, s.writingMode())) continue;
+            boolean definite = tableDefinite;
+            for (int r = c.row; !definite && r < c.row + c.rowSpan; r++) {
+                Style rs = t.rows.get(r).style;
+                definite = BoxGeometry.definite(rs, LogicalBox.height(rs, s.writingMode()), pct);
+            }
+            float ch = cellHeight(c, heights, w.vs);
+            if (!(definite && ch != c.specified) && (c.natural.oof == null || ch == c.measured)) continue;
+            float cw = cellWidth(colX, c, w.hs, n);
+            ConstraintSpace sp = s.childSpace(c.box, cw, cw, ch, pct, CELL_FLAGS).withBorders(c.borders);
+            c.content = s.cache().layout(c.box, sp, c.slots, s);
+        }
+    }
+
+    /** セルを整形する制約の印（独立した整形コンテキスト・中身の高さで返す）。 */
+    private static final int CELL_FLAGS = ConstraintSpace.FORMATTING_ROOT | ConstraintSpace.CELL_CONTENT;
+
+    /**
+     * セルのベースライン（border-box の上端から）。組を持たなければ内容ボックスから合成する: 下端（CSS 2.2 §17.5.3。測った断片は指定の高さを
+     * 含めた {@link TableStructure.Cell#measured} の箱）、主なベースラインが中央なら真ん中（CSS Box Alignment 3 §9.1。{@link Baselines}）。
      */
     private static float cellBaseline(TableStructure.Cell c, LayoutFragment f, LayoutSession s) {
         boolean central = Baselines.central(c.box.style, s.writingMode());
         float b = Baselines.of(f, true, central);
         if (!Float.isNaN(b)) return b;
         BoxGeometry g = new BoxGeometry(c.box.style, f.space.edgeBase(), f.space, s);
-        return Baselines.synthesize(g.bT + g.pT, f.height - g.pB - g.bB, central);
+        return Baselines.synthesize(g.bT + g.pT, (f == c.natural ? c.measured : f.height) - g.pB - g.bB, central);
     }
 
     /** 行のベースライン（行の上端から）: ベースラインに揃えたセルがあればそれ、無ければ最も下のセルの内容ボックスの下端。 */

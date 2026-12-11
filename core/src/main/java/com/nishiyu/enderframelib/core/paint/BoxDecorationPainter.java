@@ -479,7 +479,7 @@ public final class BoxDecorationPainter {
         return box.style.typed().inheritedPaint.color;
     }
 
-    private void drawImageLayers(OpList elements, SceneLayer box, String id, List<BoxDecorations.BackgroundLayer> layers,
+    void drawImageLayers(OpList elements, SceneLayer box, String id, List<BoxDecorations.BackgroundLayer> layers,
                                  String idInfix, int frag, ClipRect clip, Corners radii, BorderSpec border, ItemProps events,
                                  float fontHVal, float ox, float oy) {
         for (int i = layers.size() - 1; i >= 0; i--) {

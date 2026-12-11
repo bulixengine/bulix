@@ -459,32 +459,14 @@ public final class SceneLayer {
         return box != null ? box.backdrop() : null;
     }
 
-    /** {@code empty-cells: hide} により背景・枠線・当たり判定を隠す空の表セルか。 */
+    /**
+     * {@code empty-cells: hide} により背景・枠線・当たり判定を隠す、分離した枠線の表の空のセルか（CSS 2.2 §17.6.1.1。空かは整形の断片が
+     * 決める: {@link LayoutFragment#hasNoContent}）。行・行グループの背景もこのセルの中には描かない（{@code TablePartBackground}）。
+     */
     public boolean isEmptyCellHidden() {
-        return isEmptyCellHidden(ops);
-    }
-
-    /** 同じく、層自身の断片を {@code ownRuns} から読む（層の命令を作っている間。{@code OpList#runsOf}）。 */
-    public boolean isEmptyCellHidden(DrawOps ownRuns) {
-        if (display == null || display.inner() != Display.Inner.TABLE_CELL || collapsedBorders != null) return false;
+        if (display == null || display.inner() != Display.Inner.TABLE_CELL || collapsedBorders != null || frag == null) return false;
         if (style == null || style.typed().inheritedPaint.emptyCells != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.EmptyCells.HIDE) return false;
-        return hasNoCellContent(this, ownRuns);
-    }
-
-    private static boolean hasNoCellContent(SceneLayer layer, DrawOps runs) {
-        for (int i = 0, n = runs.runCount(); i < n; i++) {
-            if (!runs.runIsText(i) || !runs.runText(i).isBlank()) return false;
-        }
-        for (SceneChunk c : layer.children.chunks) {
-            for (SceneLayer child : c.layers) {
-                if (child.displayNone()) continue;
-                if (!child.tag.isEmpty() && !child.tag.startsWith("#")) {
-                    return false;
-                }
-                if (!hasNoCellContent(child, child.ops())) return false;
-            }
-        }
-        return true;
+        return frag.hasNoContent();
     }
 
     /** 層の鍵（節の {@code key()}。生成した箱は持ち主の鍵と種類から決めた ID。どちらも無ければ空）。 */

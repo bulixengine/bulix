@@ -193,9 +193,9 @@ final class BoxSizing {
      * 親が高さを決めた・内容だけを測る pass 1 でなければ {@code min/max-height} で挟む。
      */
     static float finishHeight(BoxNode node, ConstraintSpace space, BoxGeometry g, Block b, float contentBorderH, LayoutSession s) {
+        // 表のセルは中身の高さ（指定の高さは行の高さの下限として表が足す。CSS 2.2 §17.5.3。ConstraintSpace#CELL_CONTENT）
+        if (space.cellContent()) return LayoutUnit.snap(contentBorderH);
         float h = b.auto() ? contentBorderH : b.fixed();
-        // 表のセルの height は最小（中身が高ければ行ごと伸びる。CSS 2.2 §17.5.3。M8-4 ⑤で <td height> のヒントが表に出した）
-        if (node.kind == BoxKind.TABLE_CELL && Float.isNaN(space.fixedHeight)) h = Math.max(h, contentBorderH);
         if (!Float.isNaN(b.ratio())) h = Math.max(h, b.ratio());
         if (Float.isNaN(space.fixedHeight) && !space.contentBlockSize()) h = g.clampHeight(node.style, h, space.percentHeightBase, s);
         return LayoutUnit.snap(h);

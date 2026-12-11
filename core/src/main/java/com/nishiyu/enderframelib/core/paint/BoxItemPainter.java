@@ -270,7 +270,7 @@ final class BoxItemPainter {
 
             // visibility: hidden の箱は場所だけを取る。錨（NODE）は子孫の変形と不透明度の親として残す
             // 何が壊れていたか: 以前は visibility を読んでおらず、hidden の箱が描かれクリックも受けていた
-            if (isInvisible(box) || box.isEmptyCellHidden(elements.runsOf(box))) return;
+            if (isInvisible(box) || box.isEmptyCellHidden()) return;
 
             if (useRel) elements.originSelf();
 
@@ -346,6 +346,9 @@ final class BoxItemPainter {
                         controls.drawSceneElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                     } else if (ReplacedElements.isHostImageLike(box.tag)) {
                         controls.drawMediaElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                    } else if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
+                        TablePartBackground.draw(decor, elements, box, id, color, bgColor, normalizedClip, radii, border, fontHVal, ox, oy, partsEvents,
+                                passiveBorderEvents, baseMeta, transDur, colorBgAnim, cells);
                     } else {
                         decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim, shadows);
                     }
