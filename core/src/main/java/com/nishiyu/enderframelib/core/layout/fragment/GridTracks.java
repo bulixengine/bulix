@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * グリッドのトラック（Engine v3 M2b-3）: {@code grid-template-columns / -rows}・{@code grid-auto-*} の型付きの値
- * {@link GridTrackList}（M8-9 ①。字句はスタイルを組むときに読む）の展開と、トラックの寸法の解決（CSS Grid §11 の簡略版）。純粋な
- * static 関数。
+ * {@link GridTrackList}（M8-9 ①。字句はスタイルを組むときに読む）の展開と、トラックの位置。寸法の解決は
+ * {@link GridTrackSizing}（§11。M8-9 ②）。純粋な static 関数。
  */
 final class GridTracks {
     private GridTracks() { }
@@ -132,134 +132,6 @@ final class GridTracks {
     }
 
     // ---- 寸法の解決 ----
-
-    /**
-     * トラックの寸法を解く: 固定長 → 内容依存のトラックを 1 本だけにまたがる項目で決め、複数にまたがる項目の不足を内容依存の
-     * トラックに等分 → 上限まで伸ばす（不定なら上限そのもの）→ fr に残りを配る → {@code *-content} が normal / stretch なら
-     * auto トラックを伸ばす。{@code minOnly} なら min-content の制約で解く（内在サイズの min）。
-     */
-    static float[] size(List<Def> defs, List<GridItem> items, boolean columns, float available, float gap, Alignment distribution,
-                        boolean minOnly) {
-        int n = defs.size();
-        float[] base = new float[n], limit = new float[n];
-        for (int i = 0; i < n; i++) {
-            Def d = defs.get(i);
-            base[i] = d.min.kind == Kind.FIXED ? d.min.value : 0;
-            limit[i] = switch (d.max.kind) {
-                case FIXED -> d.max.value;
-                case FR -> Float.POSITIVE_INFINITY;
-                default -> 0;
-            };
-        }
-        for (GridItem it : items) { // 1 本だけにまたがる項目
-            if (it.span(columns) != 1) continue;
-            int i = it.start(columns);
-            Def d = defs.get(i);
-            float minC = it.minContribution(columns), maxC = minOnly ? minC : it.maxContribution(columns);
-            if (d.min.intrinsic()) base[i] = Math.max(base[i], d.min.kind == Kind.MAX_CONTENT ? maxC : minC);
-            if (d.max.intrinsic()) {
-                float c = d.max.kind == Kind.MIN_CONTENT ? minC : maxC;
-                if (d.max.kind == Kind.FIT_CONTENT) c = Math.min(c, Math.max(base[i], d.max.value));
-                limit[i] = Math.max(limit[i], c);
-            }
-        }
-        for (GridItem it : items) { // 複数にまたがる項目: 足りない分を、またがる内容依存のトラックに等分する
-            int start = it.start(columns), span = it.span(columns);
-            if (span < 2) continue;
-            List<Integer> intrinsic = new ArrayList<>();
-            boolean flexible = false;
-            float covered = gap * (span - 1);
-            for (int i = start; i < start + span; i++) {
-                covered += base[i];
-                if (defs.get(i).max.kind == Kind.FR) flexible = true;
-                else if (defs.get(i).intrinsic()) intrinsic.add(i);
-            }
-            if (flexible || intrinsic.isEmpty()) continue;
-            float minC = it.minContribution(columns), maxC = minOnly ? minC : it.maxContribution(columns);
-            float deficit = minC - covered;
-            if (deficit > 0) for (int i : intrinsic) base[i] += deficit / intrinsic.size();
-            float growth = maxC - covered;
-            if (growth > 0) for (int i : intrinsic) limit[i] = Math.max(limit[i], base[i] + growth / intrinsic.size());
-        }
-        for (int i = 0; i < n; i++) if (limit[i] < base[i]) limit[i] = base[i];
-
-        float gaps = gap * Math.max(0, n - 1);
-        boolean definite = !Float.isNaN(available);
-        if (!definite) {
-            for (int i = 0; i < n; i++) if (!Float.isInfinite(limit[i])) base[i] = limit[i];
-        } else {
-            distributeUpToLimits(base, limit, available - gaps - sum(base));
-        }
-        float frSum = 0;
-        for (Def d : defs) if (d.max.kind == Kind.FR) frSum += d.max.value;
-        if (frSum > 0) {
-            float fraction;
-            if (definite) {
-                fraction = flexFraction(defs, base, available - gaps);
-            } else { // 不定の空間では、各トラックの内容を収める最大の 1fr（§11.7.1）
-                fraction = 0;
-                for (int i = 0; i < n; i++) {
-                    Def d = defs.get(i);
-                    if (d.max.kind == Kind.FR && d.max.value > 0) fraction = Math.max(fraction, (d.max.value >= 1 ? base[i] : 0) / Math.max(1, d.max.value));
-                }
-                for (GridItem it : items) {
-                    int i = it.start(columns);
-                    if (it.span(columns) == 1 && defs.get(i).max.kind == Kind.FR) {
-                        float c = minOnly ? it.minContribution(columns) : it.maxContribution(columns);
-                        fraction = Math.max(fraction, c / Math.max(1, defs.get(i).max.value));
-                    }
-                }
-            }
-            for (int i = 0; i < n; i++) if (defs.get(i).max.kind == Kind.FR) base[i] = Math.max(base[i], fraction * defs.get(i).max.value);
-        } else if (definite && (distribution == null || distribution == Alignment.NORMAL || distribution == Alignment.STRETCH)) {
-            List<Integer> autos = new ArrayList<>(); // auto トラックの stretch: 残りを等分する（§11.8）
-            for (int i = 0; i < n; i++) if (defs.get(i).max.kind == Kind.AUTO) autos.add(i);
-            float free = available - gaps - sum(base);
-            if (free > 0 && !autos.isEmpty()) for (int i : autos) base[i] += free / autos.size();
-        }
-        return base;
-    }
-
-    /** 余りを上限に届くまで等分する。上限に届いたトラックの分は残りに回す。 */
-    private static void distributeUpToLimits(float[] base, float[] limit, float free) {
-        for (int guard = 0; guard < base.length + 1 && free > 0.001f; guard++) {
-            int growable = 0;
-            for (int i = 0; i < base.length; i++) if (base[i] < limit[i] && !Float.isInfinite(limit[i])) growable++;
-            if (growable == 0) return;
-            float share = free / growable, used = 0;
-            for (int i = 0; i < base.length; i++) {
-                if (base[i] >= limit[i] || Float.isInfinite(limit[i])) continue;
-                float add = Math.min(share, limit[i] - base[i]);
-                base[i] += add;
-                used += add;
-            }
-            free -= used;
-        }
-    }
-
-    /** 確定した空間での 1fr の大きさ。fr 分より大きな下限を持つトラックは固定扱いにして解き直す。 */
-    private static float flexFraction(List<Def> defs, float[] base, float space) {
-        boolean[] inflexible = new boolean[defs.size()];
-        for (int guard = 0; guard < defs.size() + 1; guard++) {
-            float leftover = space, frSum = 0;
-            for (int i = 0; i < defs.size(); i++) {
-                if (defs.get(i).max.kind == Kind.FR && !inflexible[i]) frSum += defs.get(i).max.value;
-                else leftover -= base[i];
-            }
-            if (frSum <= 0) return 0;
-            float fraction = Math.max(0, leftover) / Math.max(1, frSum); // 係数の和が 1 未満なら空間の一部しか使わない
-            boolean changed = false;
-            for (int i = 0; i < defs.size(); i++) {
-                Def d = defs.get(i);
-                if (d.max.kind == Kind.FR && !inflexible[i] && fraction * d.max.value < base[i]) {
-                    inflexible[i] = true;
-                    changed = true;
-                }
-            }
-            if (!changed) return fraction;
-        }
-        return 0;
-    }
 
     /** トラックの始点の位置（末尾に終端を 1 つ足す）。トラックの合計が狭ければ {@code *-content} で寄せる・間を広げる。 */
     static float[] offsets(float[] sizes, float gap, float inner, Alignment distribution, boolean safe) {

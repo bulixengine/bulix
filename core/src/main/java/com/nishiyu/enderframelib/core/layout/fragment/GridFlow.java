@@ -78,7 +78,7 @@ final class GridFlow implements FormattingEngine {
         boolean subCols = sub != null && sub.cols() != null && sub.cols().sizes() != null;
         boolean subRows = sub != null && sub.rows() != null && sub.rows().sizes() != null;
         float[] colSizes = subCols ? GridSubgrid.sizes(sub.cols(), grid.colGap)
-                : GridTracks.size(grid.colDefs, contributions(grid, true, MinMaxContext.of(ch), s), true, cw, grid.colGap,
+                : GridTrackSizing.size(grid.colDefs, contributions(grid, true, MinMaxContext.of(ch), s), true, cw, grid.colGap,
                 fg.justifyContent, false);
         grid.colSizes = colSizes;
         // 共有する列の線は端の余白・枠線・padding の分だけ外へはみ出す（項目の領域は内容ボックスで切る）
@@ -264,11 +264,13 @@ final class GridFlow implements FormattingEngine {
                 MinMaxSizes m = BoxSizing.outerContribution(it.box, ctx, s);
                 it.colMin = m.min;
                 it.colMax = m.max;
+                it.colMinimum = explicitMinimum(it, true, m.min, BoxSizing.inlineMargins(cst, s), s);
             } else {
                 float margins = BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.TOP, s.writingMode()), s) + BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.BOTTOM, s.writingMode()), s);
                 float h = it.frag.height;
                 it.rowMax = h + margins;
-                it.rowMin = rowMinContribution(it, h, s) + margins;
+                it.rowMin = h + margins;
+                it.rowMinimum = explicitMinimum(it, false, h + margins, margins, s);
             }
             if (out != null) out.add(it);
         }
@@ -279,18 +281,25 @@ final class GridFlow implements FormattingEngine {
     private static float[] sizeRows(Grid grid, FlexGridStyle fg, float innerH, LayoutSession s) {
         GridSubgrid.Axis subR = grid.sub != null ? grid.sub.rows() : null;
         if (subR != null && subR.sizes() != null) return GridSubgrid.sizes(subR, grid.rowGap);
-        return GridTracks.size(grid.rowDefs, contributions(grid, false, MinMaxContext.NONE, s), false, innerH, grid.rowGap, fg.alignContent, false);
+        return GridTrackSizing.size(grid.rowDefs, contributions(grid, false, MinMaxContext.NONE, s), false, innerH, grid.rowGap, fg.alignContent, false);
     }
 
     /**
-     * 行の最小の寄与（§6.6）: {@code min-height} が長さならその値（高さ以下）、auto なら内容の高さ（スクロールコンテナは枠と
-     * パディングだけ）。{@code min-height: 0; overflow: auto} の列が確定した高さのグリッドの行を押し広げないため。
+     * 最小の寄与の明示の値（§6.6・§11.5。余白 {@code margins} を含む）: 大きさの指定が auto でも % でもなければ min-content の寄与
+     * {@code content}、{@code min-*} が長さならその値（スクロールコンテナでない {@code min-height: 0} の列が確定した高さのグリッドの行を
+     * 押し広げない）、スクロールコンテナは枠とパディングだけ。どれでもなければ NaN（自動の最小。寸法の解決が内容から決める）。
      */
-    private static float rowMinContribution(GridItem it, float h, LayoutSession s) {
+    private static float explicitMinimum(GridItem it, boolean columns, float content, float margins, LayoutSession s) {
         Style cst = it.box.style;
-        if (BoxGeometry.definite(cst, LogicalBox.minHeight(cst, s.writingMode()), Float.NaN)) return Math.min(h, it.g.clampHeight(cst, 0, Float.NaN, s));
-        if (!FlexLines.overflowVisible(cst)) return Math.min(h, it.g.vdec());
-        return h;
+        int wm = s.writingMode();
+        long pref = columns ? LogicalBox.width(cst, wm) : LogicalBox.height(cst, wm);
+        if (!CssLength.isAutoOrUndeclared(pref) && !CssLength.hasPercent(pref, cst.box.exprs)) return content;
+        long min = columns ? LogicalBox.minWidth(cst, wm) : LogicalBox.minHeight(cst, wm);
+        if (BoxGeometry.definite(cst, min, Float.NaN)) {
+            return (columns ? it.g.clampWidth(cst, 0, Float.NaN, s) : it.g.clampHeight(cst, 0, Float.NaN, s)) + margins;
+        }
+        if (!FlexLines.overflowVisible(cst)) return (columns ? it.g.hdec() : it.g.vdec()) + margins;
+        return Float.NaN;
     }
 
     /**
@@ -458,8 +467,8 @@ final class GridFlow implements FormattingEngine {
         Grid grid = build(node, Float.NaN, Float.NaN, null, null, s, null);
         List<GridItem> items = contributions(grid, true, ctx.forChildren(node, g, s), s);
         float gaps = grid.colGap * Math.max(0, grid.colDefs.size() - 1);
-        float max = GridTracks.sum(GridTracks.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, false)) + gaps;
-        float min = GridTracks.sum(GridTracks.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, true)) + gaps;
+        float max = GridTracks.sum(GridTrackSizing.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, false)) + gaps;
+        float min = GridTracks.sum(GridTrackSizing.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, true)) + gaps;
         return FieldsetLegend.withLegend(new MinMaxSizes(LayoutUnit.snap(min + g.hdec()), LayoutUnit.snap(max + g.hdec())), node, g, s);
     }
 }
