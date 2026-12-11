@@ -136,12 +136,22 @@ public record Selector(
 
     /**
      * 属性セレクタ 1 つ。{@code op} は {@code 0}（存在のみ）・{@code '='}・{@code '^'}・{@code '$'}・{@code '*'}・
-     * {@code '~'}・{@code '|'}。{@code ignoreCase} は {@code i} 修飾子。
+     * {@code '~'}・{@code '|'}。{@code ignoreCase} は {@code i} 修飾子か、修飾子の無い {@link #HTML_CASE_INSENSITIVE} の属性。
      *
      * 何が壊れていたか: 以前は演算子ごとの {@code Map<名前, 値>} に入れていたので、同じ属性への 2 つ目の条件
      * （{@code [class*="a"][class*="b"]}）が 1 つ目を上書きし、最後の 1 つしか評価されなかった。
      */
     public record AttrMatcher(String name, char op, String value, boolean ignoreCase) {
+        /**
+         * 修飾子が無ければ値を ASCII の大文字小文字を区別せずに比べる HTML の属性（HTML §4.16.2「Case-sensitivity of selectors」の表）。
+         * {@code input[type="checkbox"]} は {@code type=CHECKBOX} にも当たる。{@code s} 修飾子なら区別する。
+         */
+        static final java.util.Set<String> HTML_CASE_INSENSITIVE = java.util.Set.of("accept", "accept-charset", "align", "alink", "axis",
+                "bgcolor", "charset", "checked", "clear", "codetype", "color", "compact", "declare", "defer", "dir", "direction", "disabled",
+                "enctype", "face", "frame", "hreflang", "http-equiv", "lang", "language", "link", "media", "method", "multiple", "nohref",
+                "noresize", "noshade", "nowrap", "readonly", "rel", "rev", "rules", "scope", "scrolling", "selected", "shape", "target",
+                "text", "type", "valign", "valuetype", "vlink");
+
         public boolean matches(String actual) {
             if (actual == null) return false;
             if (op == 0) return true;

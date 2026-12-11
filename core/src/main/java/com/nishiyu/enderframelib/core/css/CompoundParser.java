@@ -277,6 +277,8 @@ final class CompoundParser {
             modifier = m.value().toLowerCase(Locale.ROOT);
             ignoreCase = modifier.equals("i");
             if (skipSpace(b, i + 1) != n) return false;
+        } else {
+            ignoreCase = AttrMatcher.HTML_CASE_INSENSITIVE.contains(lower);
         }
         if (opChar != '=') rest.append(opChar);
         rest.append('=');

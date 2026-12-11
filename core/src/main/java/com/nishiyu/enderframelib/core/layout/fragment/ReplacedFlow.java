@@ -5,7 +5,6 @@ import com.nishiyu.enderframelib.core.box.ReplacedInput;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.dom.node.CustomElementPainter;
-import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.replaced.ReplacedElements;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
@@ -68,8 +67,8 @@ final class ReplacedFlow implements FormattingEngine {
             CustomElementPainter p = ReplacedElements.painterOf(tag);
             return new Intrinsic(p.sceneMinWidth(), p.sceneHeight(), Float.NaN, p.sceneFillsWidth());
         }
-        if (ElementTraits.isEmbeddedMedia(tag)) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
-        if (ElementTraits.isBuiltinReplacedImage(tag) || ReplacedElements.isHostImageLike(tag)) {
+        if (r.kind() == ReplacedInput.Kind.MEDIA) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
+        if (r.kind() == ReplacedInput.Kind.IMAGE || ReplacedElements.isHostImageLike(tag)) {
             if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), r.ratio(), false);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);
@@ -80,16 +79,14 @@ final class ReplacedFlow implements FormattingEngine {
     /** 部品の内容の幅: input / progress は 90（{@code size} 属性なら 8 px 倍・チェック類は固定）、select は選択肢の最長の文字。 */
     private static float controlWidth(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        if (ElementTraits.isSelect(r.tag())) {
+        if (r.kind() == ReplacedInput.Kind.SELECT) {
             FontFace face = s.face(n.style);
             FontStyle fs = n.style.facts.fontStyle;
             float max = face.advance(" ▾", fs);
             for (String label : r.labels()) max = Math.max(max, face.advance(label + " ▾", fs));
             return max;
         }
-        if (ElementTraits.isInputTag(r.tag()) && (r.type().equals("checkbox") || r.type().equals("radio"))) {
-            return LayoutMetrics.FALLBACK_REPLACED_SIZE;
-        }
+        if (r.kind() == ReplacedInput.Kind.CHECK) return LayoutMetrics.FALLBACK_REPLACED_SIZE;
         return r.size() >= 0 ? r.size() * 8 : 90;
     }
 
@@ -99,10 +96,12 @@ final class ReplacedFlow implements FormattingEngine {
      */
     private static float controlHeight(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        if (ElementTraits.isGauge(r.tag())) return 12;
-        boolean select = ElementTraits.isSelect(r.tag());
-        String type = r.type();
-        if (!select && (type.equals("checkbox") || type.equals("radio") || type.equals("range"))) return LayoutMetrics.FALLBACK_REPLACED_SIZE;
+        switch (r.kind()) {
+            case GAUGE -> { return 12; }
+            case CHECK, RANGE -> { return LayoutMetrics.FALLBACK_REPLACED_SIZE; }
+            default -> { }
+        }
+        boolean select = r.kind() == ReplacedInput.Kind.SELECT;
         FontFace face = s.face(n.style);
         FontStyle fs = n.style.facts.fontStyle;
         if (select) return face.ascent(fs) + face.descent(fs) + 2;
@@ -169,11 +168,10 @@ final class ReplacedFlow implements FormattingEngine {
      */
     private static boolean borderBoxBaseline(BoxNode n) {
         ReplacedInput r = n.replaced();
-        if (r == null || !ElementTraits.isInputTag(r.tag())) return false;
-        String type = r.type().trim().toLowerCase(java.util.Locale.ROOT);
-        if (type.equals("range")) return true;
+        if (r == null) return false;
+        if (r.kind() == ReplacedInput.Kind.RANGE) return true;
         var appearance = n.style.rare.appearance;
-        return (type.equals("checkbox") || type.equals("radio")) && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
+        return r.kind() == ReplacedInput.Kind.CHECK && appearance != null && appearance != com.nishiyu.enderframelib.core.css.model.PropertyKeywords.Appearance.NONE;
     }
 
     /** 内在サイズ: 指定の幅が無ければ内在の幅（高さだけ指定された画像は比から）。min と max は同じ。 */
@@ -206,8 +204,8 @@ final class ReplacedFlow implements FormattingEngine {
 
     /** 画像・映像・ホストの場面（内在の大きさを持つ置換要素）か。部品（input・select ほか）でない。 */
     private static boolean image(BoxNode n) {
-        String tag = n.replaced().tag();
-        return ReplacedElements.isHostScene(tag) || ElementTraits.isEmbeddedMedia(tag) || ElementTraits.isBuiltinReplacedImage(tag)
-                || ReplacedElements.isHostImageLike(tag);
+        ReplacedInput r = n.replaced();
+        return r.kind() == ReplacedInput.Kind.MEDIA || r.kind() == ReplacedInput.Kind.IMAGE
+                || ReplacedElements.isHostScene(r.tag()) || ReplacedElements.isHostImageLike(r.tag());
     }
 }

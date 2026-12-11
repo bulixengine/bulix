@@ -9,7 +9,6 @@
 #   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
 #   dom-tag: 要素の名前と ElementTraits の読み（M9-3 で 0）
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。残りは M8-9・M9-3・M9-4 で 0）
-css-parse/core/layout/fragment/ReplacedFlow.java | 10
 css-parse/core/paint/AnimatedValues.java | 3
 css-parse/core/paint/BorderImage.java | 19
 css-parse/core/paint/BoxAnimation.java | 14
@@ -63,7 +62,6 @@ unit-table/core/raster/svg/SvgRenderer.java | 1
 unit-table/core/raster/svg/SvgSize.java | 12
 unit-table/core/text/model/FontStyle.java | 1
 physical-out/core/layout/fragment/AnchorPlacement.java | 1
-dom-tag/core/layout/fragment/ReplacedFlow.java | 5
 dom-tag/core/paint/BoxDecorationPainter.java | 3
 dom-tag/core/paint/BoxItemPainter.java | 1
 dom-tag/core/paint/ControlPainter.java | 2
