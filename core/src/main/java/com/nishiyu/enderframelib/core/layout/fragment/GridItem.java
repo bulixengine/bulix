@@ -15,6 +15,11 @@ final class GridItem {
     boolean colSub, rowSub;
     /** 列・行の min-content / max-content の寄与（余白を含む）。 */
     float colMin, colMax, rowMin, rowMax;
+    /**
+     * 列・行の最小の寄与の明示の値（余白を含む。CSS Grid 2 §6.6: 大きさの指定・{@code min-*}・スクロールコンテナ）。NaN なら自動の最小
+     * （内容に基づく最小。寸法の解決が min-content の寄与と固定長の max から決める。{@link GridTrackSizing}）。
+     */
+    float colMinimum = Float.NaN, rowMinimum = Float.NaN;
     LayoutFragment frag;
     /** 内容ボックス基準の border-box の左上。 */
     float x, y;
@@ -35,6 +40,15 @@ final class GridItem {
 
     float minContribution(boolean columns) {
         return columns ? colMin : rowMin;
+    }
+
+    float explicitMinimum(boolean columns) {
+        return columns ? colMinimum : rowMinimum;
+    }
+
+    /** 軸の余白・枠線・パディングの和（大きさ 0 の箱の外の寸法。自動の最小が 0 のときの最小の寄与）。 */
+    float edges(boolean columns) {
+        return columns ? Math.max(0, g.mL) + Math.max(0, g.mR) + g.hdec() : Math.max(0, g.mT) + Math.max(0, g.mB) + g.vdec();
     }
 
     float maxContribution(boolean columns) {
