@@ -18,7 +18,7 @@ class CpuRasterTest {
     private static final int W = 41, H = 23;
 
     private static Group group(String id, float opacity, String maskOf) {
-        return new Group(id, opacity, 0, null, null, maskOf, Matrix2D.IDENTITY);
+        return new Group(id, opacity, 0, null, null, maskOf, Matrix2D.IDENTITY, null);
     }
 
     @Test
@@ -38,7 +38,7 @@ class CpuRasterTest {
         CpuRaster r = new CpuRaster(W, H);
         r.beginFrame();
         r.dirty().add(1, 2, 5, 6);
-        r.pushCpuLayer(group("g", 1f, null));
+        r.pushCpuLayer(group("g", 1f, null), null, null);
         assertEquals(1, r.depth());
         assertTrue(r.hasCpuLayer());
         assertNotSame(r.root(), r.target());
@@ -60,7 +60,7 @@ class CpuRasterTest {
             for (int i = 0; i < base.length; i++) base[i] = rnd.nextInt(3) == 0 ? 0 : premul(rnd.nextInt());
             System.arraycopy(base, 0, r.root().pixels(), 0, base.length);
             float opacity = rnd.nextFloat();
-            r.pushCpuLayer(group("g", opacity, null));
+            r.pushCpuLayer(group("g", opacity, null), null, null);
             int[] lay = r.target().pixels();
             int x0 = rnd.nextInt(W / 2), y0 = rnd.nextInt(H / 2), x1 = x0 + 1 + rnd.nextInt(W / 2), y1 = y0 + 1 + rnd.nextInt(H / 2);
             int[] src = new int[W * H];
@@ -81,7 +81,7 @@ class CpuRasterTest {
                 assertEquals(want, got[i], "round " + round + " px " + i);
             }
             // 層に使った Pixmap は 0 に戻って次の層へ貸される
-            r.pushCpuLayer(group("h", 1f, null));
+            r.pushCpuLayer(group("h", 1f, null), null, null);
             for (int v : r.target().pixels()) assertEquals(0, v);
         }
     }
@@ -91,7 +91,7 @@ class CpuRasterTest {
         CpuRaster r = new CpuRaster(W, H);
         r.beginFrame();
         java.util.Arrays.fill(r.root().pixels(), 0x80402010);
-        r.pushCpuLayer(group("g", 0.5f, null));
+        r.pushCpuLayer(group("g", 0.5f, null), null, null);
         CpuRaster.Layer l = r.popLayer();
         r.closeCpuLayer(l, null, false, null);
         for (int v : r.root().pixels()) assertEquals(0x80402010, v);
@@ -102,8 +102,8 @@ class CpuRasterTest {
     void maskLayerIsHandedToItsOwnerOnlyWhenDrawn() {
         CpuRaster r = new CpuRaster(W, H);
         r.beginFrame();
-        r.pushCpuLayer(group("owner", 1f, null));
-        r.pushCpuLayer(group("m", 1f, "owner"));
+        r.pushCpuLayer(group("owner", 1f, null), null, null);
+        r.pushCpuLayer(group("m", 1f, "owner"), null, null);
         r.target().pixels()[3] = 0xFF000000;
         r.dirty().add(3, 0, 4, 1);
         CpuRaster.Layer m = r.popLayer();
@@ -115,8 +115,8 @@ class CpuRasterTest {
         // 描かれなかったマスクは預けない
         CpuRaster r2 = new CpuRaster(W, H);
         r2.beginFrame();
-        r2.pushCpuLayer(group("owner", 1f, null));
-        r2.pushCpuLayer(group("m", 1f, "owner"));
+        r2.pushCpuLayer(group("owner", 1f, null), null, null);
+        r2.pushCpuLayer(group("m", 1f, "owner"), null, null);
         CpuRaster.Layer m2 = r2.popLayer();
         r2.closeCpuLayer(m2, null, true, null);
         assertNull(r2.top().maskPixmap);
@@ -126,7 +126,7 @@ class CpuRasterTest {
     void gpuLayersHoldNoPixelsAndDoNotCountAsCpuLayers() {
         CpuRaster r = new CpuRaster(W, H);
         r.beginFrame();
-        r.pushGpuLayer(group("g", 1f, null));
+        r.pushGpuLayer(group("g", 1f, null), null);
         assertEquals(1, r.depth());
         assertFalse(r.hasCpuLayer());
         assertNull(r.top().pixmap);
@@ -137,8 +137,8 @@ class CpuRasterTest {
     void endFrameReleasesOpenLayersAndResetsTarget() {
         CpuRaster r = new CpuRaster(W, H);
         r.beginFrame();
-        r.pushCpuLayer(group("a", 1f, null));
-        r.pushCpuLayer(group("b", 1f, null));
+        r.pushCpuLayer(group("a", 1f, null), null, null);
+        r.pushCpuLayer(group("b", 1f, null), null, null);
         r.target().pixels()[0] = 123;
         r.endFrame();
         assertEquals(0, r.depth());

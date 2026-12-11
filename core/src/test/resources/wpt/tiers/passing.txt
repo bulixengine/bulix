@@ -9911,6 +9911,7 @@ css/filter-effects/backdrop-filter-basic.html
 css/filter-effects/backdrop-filter-box-shadow.html
 css/filter-effects/backdrop-filter-clip-radius-zoom.html
 css/filter-effects/backdrop-filter-clip-rect.html
+css/filter-effects/backdrop-filter-clip-rounded-clip.html
 css/filter-effects/backdrop-filter-clipped.html
 css/filter-effects/backdrop-filter-containing-block.html
 css/filter-effects/backdrop-filter-edge-pixels.html
@@ -9919,6 +9920,7 @@ css/filter-effects/backdrop-filter-in-transform-clip-surface.html
 css/filter-effects/backdrop-filter-isolation-fixed.html
 css/filter-effects/backdrop-filter-isolation-isolate.html
 css/filter-effects/backdrop-filter-nested-3d-transform-perspective.html
+css/filter-effects/backdrop-filter-nested-border-radius-clip-2.html
 css/filter-effects/backdrop-filter-opacity-rounded-clip.html
 css/filter-effects/backdrop-filter-over-earlier-backdrop-filter.html
 css/filter-effects/backdrop-filter-paint-order.html
@@ -9941,9 +9943,12 @@ css/filter-effects/backdrop-filters-hue-rotate.html
 css/filter-effects/backdrop-filters-invert.html
 css/filter-effects/backdrop-filters-saturate.html
 css/filter-effects/backdrop-filters-sepia.html
+css/filter-effects/blur-clip-stacking-context-001.html
 css/filter-effects/blur-clip-stacking-context-002.html
 css/filter-effects/clip-under-filter-003.html
 css/filter-effects/css-reference-large-svg-filter.html
+css/filter-effects/drop-shadow-outsets-sample-composited-child-preserve-3d.html
+css/filter-effects/drop-shadow-outsets-sample-composited-child.html
 css/filter-effects/drop-shadow-perspective-rotation.html
 css/filter-effects/drop-shadow-perspective.html
 css/filter-effects/drop-shadow-transform-in-opacity-overlap.html
@@ -9976,6 +9981,7 @@ css/filter-effects/filter-in-3d-transformed-ancestor.html
 css/filter-effects/filter-invert-001-test.html
 css/filter-effects/filter-invert-002-test.html
 css/filter-effects/filter-outsets-clipped-by-document-edge.html
+css/filter-effects/filter-outsets-do-not-escape-ancestor-clip.html
 css/filter-effects/filter-overflow-transformed-child-001.html
 css/filter-effects/filter-region-negative-positioned-child-001.html
 css/filter-effects/filter-region-transformed-child-001.html
@@ -10035,6 +10041,7 @@ css/filter-effects/tainting-fespecularlighting-002.html
 css/filter-effects/tainting-fespecularlighting-003.html
 css/filter-effects/tainting-fespecularlighting-004.html
 css/filter-effects/tainting-fetile-002.html
+css/filter-effects/will-change-blur-filter-under-clip.html
 css/selectors/child-indexed-no-parent.html
 css/selectors/dir-pseudo-in-has.html
 css/selectors/dir-selector-ltr-001.html

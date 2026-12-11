@@ -365,6 +365,25 @@ class LwjglGlRenderBackendTest {
                 + "<div style='margin-top:-60px;width:60px;height:60px;opacity:0.5;backdrop-filter:grayscale(1) brightness(1.2);clip-path:circle(28px)'></div>", 80, 60, 1f, 5);
     }
 
+    /**
+     * M9-1 ①: 祖先の角丸の切り抜きの中の backdrop-filter（WPT backdrop-filter-nested-border-radius-clip-2 の形）。ページの背景は透明のまま
+     * （切り抜きの覆い率は混ぜる式の中で掛けるので、背景が透けていても CPU と同じ）。
+     */
+    @Test
+    void backdropInsideAncestorRoundedClipsMatchesCpu() {
+        assertMatchesCpu("<div style='position:relative;width:100px;height:50px;padding:5px;border-radius:50px;overflow:hidden;background:#66ccff'>"
+                + "<div style='position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden'>"
+                + "<div style='width:100%;height:100%;background:rgb(255,127,255)'></div>"
+                + "<div style='position:absolute;top:0;right:0;width:100%;height:100%;backdrop-filter:invert(1)'></div></div></div>", 120, 70, 1f, 6, 24);
+    }
+
+    /** M9-1 ①: 角丸の overflow: hidden の中のぼかしは切り抜きの外へ漏れない。 */
+    @Test
+    void blurInsideRoundedOverflowClipMatchesCpu() {
+        assertMatchesCpu("<div style='position:absolute;left:10px;top:10px;width:60px;height:60px;border-radius:30px;overflow:hidden'>"
+                + "<div style='width:60px;height:60px;background:#003366;filter:blur(4px)'></div></div>", 80, 80, 1f, 8, 24);
+    }
+
     @Test
     void canWritePng() throws Exception {
         requireGl();

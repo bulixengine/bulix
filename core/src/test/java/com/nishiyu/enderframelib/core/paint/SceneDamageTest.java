@@ -26,7 +26,7 @@ class SceneDamageTest {
 
     /** 何もしない描画側（走査器に範囲を足させるだけ）。 */
     private static final Painter NOOP = new Painter() {
-        @Override public void syncLayers(List<Group> want) { }
+        @Override public void syncLayers(List<Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) { }
         @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) { }
     };
 

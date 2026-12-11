@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.core.kernel.gpu.shader.ShaderPrograms;
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
 import com.nishiyu.enderframelib.core.paint.model.FilterOp;
+import com.nishiyu.enderframelib.core.paint.port.GpuClip;
 import com.nishiyu.enderframelib.core.raster.Matrix2D;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -129,6 +130,32 @@ final class GpuEffects {
         return out;
     }
 
+    private final float[] noRadii = new float[4];
+    /** 覆い率の層を描く先の印（{@link GpuRenderBackend#pushSurface}）。 */
+    private final Object coverageKey = new Object();
+
+    /** 錨の祖先の切り抜き（{@link GroupExtras#ancestors}）を覆い率の層に塗れるか（無ければ真。M9-1 ①）。 */
+    boolean acceptsAncestors(GroupExtras x) {
+        return x.ancestors() == null
+                || (gpu.rects != null && gpu.rects.accepts(Matrix2D.IDENTITY, 0, 0, gpu.viewW, gpu.viewH, noRadii, noRadii, x.ancestors(), 1f));
+    }
+
+    /**
+     * 祖先の切り抜き {@code clips}（デバイス画素の図形の列）の覆い率をアルファに持つ作業用の層（今の描く先と同じ大きさ。作れなければ null）。
+     * fx の段（{@code uMaskMode > 0} の mode 5・6）が {@code uAux} として読み、フィルターの出力と貼る背景の強さに掛ける（M9-1 ①。重ねる合成では
+     * 背景が透けている所で背景を 2 度足すので、覆い率は混ぜる式の中で掛ける）。
+     */
+    private GpuTexture coverage(GpuClip[] clips, List<GpuTexture> temps) {
+        GpuTexture cov = gpu.acquireLayer();
+        if (cov == null) return null;
+        temps.add(cov);
+        int w = gpu.viewW, h = gpu.viewH;
+        gpu.pushSurface(cov, w, h, null, coverageKey, true);
+        gpu.canvas().fillCoverage(clips, w, h, noRadii);
+        gpu.popSurface(true);
+        return cov;
+    }
+
     void endGroup(GpuRenderBackend.Entry e) {
         List<GpuTexture> temps = groupTemps;
         temps.clear();
@@ -162,13 +189,16 @@ final class GpuEffects {
             if (next == null) break;
             cur = next;
         }
-        if (e.extras != null && e.extras.clip() != null) {
+        GpuTexture cov = e.extras == null || e.extras.ancestors() == null ? null : coverage(e.extras.ancestors(), temps);
+        if (e.extras != null && (e.extras.clip() != null || cov != null)) {
+            // clip-path の図形と、祖先の切り抜き（覆い率の層 cov。中の項目は掛けずに描いた。フィルターで外へ広がった画素も。M9-1 ①）で切る
             GpuTexture out = gpu.acquireLayer();
             if (out != null) {
                 temps.add(out);
                 resetFx(5);
                 setShapes(e.extras, false);
-                drawFx(out, false, cur, null, null, null);
+                fxMaskMode = cov == null ? 0 : 1;
+                drawFx(out, false, cur, cov, null, null);
                 cur = out;
             }
         }
@@ -234,10 +264,12 @@ final class GpuEffects {
             if (next == null) break;
             filtered = next;
         }
+        GpuTexture cov = e.extras.ancestors() == null ? null : coverage(e.extras.ancestors(), temps); // 貼る背景は祖先の切り抜きの中だけ（M9-1 ①）
         resetFx(6);
         fxOpacity = e.opacity;
         setShapes(e.extras, true);
-        drawFx(gpu.currentTarget(), false, filtered, null, orig, toPassScissor(shape));
+        fxMaskMode = cov == null ? 0 : 1;
+        drawFx(gpu.currentTarget(), false, filtered, cov, orig, toPassScissor(shape));
     }
 
     private int[] backdropDeviceBounds(GpuRenderBackend.Entry e) {

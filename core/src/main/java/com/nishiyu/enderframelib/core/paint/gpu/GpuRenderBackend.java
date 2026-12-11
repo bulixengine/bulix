@@ -584,7 +584,7 @@ public final class GpuRenderBackend implements RenderBackend {
     boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
                        BlendMode blend, GpuLayerSink.GroupExtras extras) {
         if (extras != null && (extras.pose() == null || extras.pose().invert() == null
-                || (extras.clip() != null && (extras.clip().data().length + 3) / 4 > MAX_CLIP_VEC))) {
+                || (extras.clip() != null && (extras.clip().data().length + 3) / 4 > MAX_CLIP_VEC) || !fx.acceptsAncestors(extras))) {
             return false;
         }
         if (layerStack.size() >= maxLayerDepth - 1) return false;

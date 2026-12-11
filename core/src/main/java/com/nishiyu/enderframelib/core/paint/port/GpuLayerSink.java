@@ -42,8 +42,10 @@ public interface GpuLayerSink {
     /**
      * {@code clip-path} と {@code backdrop-filter} の指定。{@code pose} は錨の姿勢（箱の座標 → デバイス画素）。
      * {@code clip} は層の絵を切る図形、{@code backdrop} と {@code backdropShape}（角丸の箱）は、層の後ろ（親の絵）を加工して貼る指定。
+     * {@code ancestors} は錨の祖先の切り抜き（デバイス画素の図形の列。無ければ null）で、フィルターをかけた層の絵と貼る背景をこの中だけに
+     * 重ねる（M9-1 ①。受け取れなければ開かない）。
      */
-    record GroupExtras(Matrix2D pose, ClipShape clip, List<FilterOp> backdrop, ClipShape backdropShape) {}
+    record GroupExtras(Matrix2D pose, ClipShape clip, List<FilterOp> backdrop, ClipShape backdropShape, GpuClip[] ancestors) {}
 
     /** {@link GroupExtras} 付きの層を開く。非対応なら {@code false}（CPU が層を持つ）。{@code extras} が null なら従来の版。 */
     default boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,

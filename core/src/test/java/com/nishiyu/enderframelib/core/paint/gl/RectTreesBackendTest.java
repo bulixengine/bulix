@@ -208,7 +208,9 @@ class RectTreesBackendTest {
         String html = showcase();
         long[] on = new long[4], off = new long[4];
         int[] a = render(html, 900, 700, 1f, true, on);
-        int[] b = render(html, 900, 700, 1f, false, off);
+        // 基準は図形を全部 CPU で描く版（図形の種類 0）。矩形の木を切ると、祖先の切り抜きの中のフィルターのグループも CPU の層に変わる
+        // （覆い率の層を塗る口が無い。M9-1 ①）ので、比べたい図形の種類の外の差が混ざる
+        int[] b = render(html, 900, 700, 1f, true, off, 0);
         System.out.println("RECT-TREES showcase: rects on trees=" + on[2] + ", draws legacy-path " + on[0] + " + tree " + on[1]
                 + " (all-legacy draws " + off[0] + ", shapes " + off[3] + ", glyphs/images n/a), rejects[pose,grid,corner,cap]=" + java.util.Arrays.toString(REJ) + " clip=" + REJ[4] + ", maxDiff=" + maxDiff(a, b));
         for (int bit = 0; bit < 12; bit++) {

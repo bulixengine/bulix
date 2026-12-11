@@ -1,14 +1,17 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.paint.emit.Clip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 
 import com.nishiyu.enderframelib.core.paint.model.BlendMode;
+import com.nishiyu.enderframelib.core.paint.model.ClipChainPart;
 import com.nishiyu.enderframelib.core.paint.SceneWalker.Group;
 import com.nishiyu.enderframelib.core.paint.port.GpuSink;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * CPU ラスタの「描画先」まわりの状態を束ねる: 根の {@link Pixmap}（実際に塗るまで確保しない）・いま描いている先・
@@ -26,13 +29,19 @@ final class CpuRaster {
         final Group group;
         final Pixmap pixmap;
         final int[] parentDirty;
+        /** 錨の祖先の切り抜き（{@link Group#clip} をデバイス画素にしたもの。無ければ null）。フィルターの出力と貼る背景を切る（M9-1 ①）。 */
+        final Clip ancestors;
+        /** 中の項目が掛けない祖先の連鎖（この層か外側の層が重ねるときに掛ける。{@link ItemClips#skip}。無ければ null）。 */
+        final List<ClipChainPart> skip;
         Pixmap maskPixmap;
         int[] maskRegion;
 
-        Layer(Group group, Pixmap pixmap, int[] parentDirty) {
+        Layer(Group group, Pixmap pixmap, int[] parentDirty, Clip ancestors, List<ClipChainPart> skip) {
             this.group = group;
             this.pixmap = pixmap;
             this.parentDirty = parentDirty;
+            this.ancestors = ancestors;
+            this.skip = skip;
         }
 
         boolean isMask() {
@@ -238,14 +247,19 @@ final class CpuRaster {
     }
 
     /** GPU が持つ層（画素は持たない）を開いたことにする。 */
-    void pushGpuLayer(Group g) {
-        layers.add(new Layer(g, null, null));
+    void pushGpuLayer(Group g, List<ClipChainPart> skip) {
+        layers.add(new Layer(g, null, null, null, skip));
+    }
+
+    /** 一番内側の層の中の項目が掛けない祖先の連鎖（{@link Layer#skip}。層が無ければ null）。 */
+    List<ClipChainPart> skipChain() {
+        return layers.isEmpty() ? null : layers.get(layers.size() - 1).skip;
     }
 
     /** CPU の層を開く。描画先を層へ切り替え、汚れ範囲は層の中のぶんだけを追う（親のぶんは層に預ける）。 */
-    void pushCpuLayer(Group g) {
+    void pushCpuLayer(Group g, Clip ancestors, List<ClipChainPart> skip) {
         Pixmap pm = pool.take();
-        layers.add(new Layer(g, pm, dirty.toArray()));
+        layers.add(new Layer(g, pm, dirty.toArray(), ancestors, skip));
         dirty.reset();
         target = pm;
     }
@@ -306,13 +320,15 @@ final class CpuRaster {
             for (int k = 0; k < spec.filters().size(); k++) probe.layer(RasterProbe.Layer.FILTER, region);
             region = LayerFx.filter(l.pixmap, region, spec.filters(), l.group.map(), fx);
         }
+        // 中身（中の項目は祖先の切り抜きを掛けずに描いた）とフィルターで外へ広がった画素は、祖先の切り抜きの中だけ（M9-1 ①）
+        if (any && l.ancestors != null) LayerFx.clipTo(l.pixmap, region, l.ancestors);
         if (any && spec != null && spec.clip() != null) {
             probe.layer(RasterProbe.Layer.CLIP, region);
             LayerFx.clip(l.pixmap, region, spec.clip(), l.group.pose());
         }
         if (spec != null && spec.hasBackdrop()) {
             int[] areas = LayerFx.backdropArea(parent.width(), parent.height(), spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
-                    spec.clip(), l.group.opacity());
+                    spec.clip(), l.ancestors, l.group.opacity());
             boolean outside = false;
             if (areas != null && clamp != null) { // 差分のフレームは描き直す範囲の中だけ貼る（範囲の外の親の画素は前のフレームの絵。M3g-9）
                 areas[0] = Math.max(areas[0], clamp[0]);
@@ -330,7 +346,7 @@ final class CpuRaster {
                     drawnBelow = backdropSource.compose(scratch, areas);
                 }
                 int[] area = LayerFx.backdrop(parent, scratch, drawnBelow != null, areas, spec.backdrop(), l.group.map(),
-                        l.group.pose(), spec.backdropShape(), spec.clip(), l.group.opacity(), fx);
+                        l.group.pose(), spec.backdropShape(), spec.clip(), l.ancestors, l.group.opacity(), fx);
                 if (drawnBelow != null) {
                     int[] sp = scratch.pixels();
                     for (int y = drawnBelow[1]; y < drawnBelow[3]; y++) java.util.Arrays.fill(sp, y * w + drawnBelow[0], y * w + drawnBelow[2], 0);
