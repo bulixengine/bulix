@@ -312,6 +312,50 @@ final class WalkSupport {
      * スクロールバー（溝とつまみ）の命令を {@code scratch} へ集める（原点からの座標）。中身を 1 つの節にまとめたコンテナ（{@code content} が非 null）の
      * つまみは、つまみの節の下に置き、今のスクロール量での移動を中身に書く（{@link SceneTraversal.Content#thumbMove}）。描くものが無ければ偽。
      */
+    /**
+     * 枠線を重ねる表の辺の片（{@link SceneLayer#tableBorders}。M8-9 ④）を {@code scratch} へ出す。{@code near} のビューポートの近くの帯だけを描く。
+     * 片の鍵は表の節の枠線の片の番号（通し番号。領域を越えると折り返す）。出したら true。
+     */
+    static boolean tableBorderOps(OpList scratch, WalkBox box, ClipRect clipRect, com.nishiyu.enderframelib.core.paint.scene.ScrollTree near) {
+        com.nishiyu.enderframelib.core.paint.scene.CollapsedBorders tb = box.layer.tableBorders;
+        if (tb == null) return false;
+        scratch.beginFinal();
+        if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
+        float ox = box.x(), oy = box.y();
+        int nodeHandle = box.paintHandle();
+        String ownerId = box.key();
+        ItemProps events = new ItemProps();
+        events.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
+        RenderMeta meta = new RenderMeta(clipRect, null, null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null);
+        BoxDecorations.Side[] sides = BoxDecorations.Side.values();
+        float[] band = new float[4];
+        int piece = 0;
+        boolean any = false;
+        for (int b = 0, nb = tb.bandCount(); b < nb; b++) {
+            int from = tb.bandStart(b), to = tb.bandStart(b + 1);
+            if (from == to) continue;
+            for (int i = 0; i < 4; i++) band[i] = tb.band(b, i);
+            band[0] += ox;
+            band[1] += oy;
+            if (!near.nearViewport(band[0], band[1], band[2], band[3])) continue;
+            for (int k = from; k < to; k++) {
+                List<BoxDecorations.Segment> segs = BoxDecorations.sideSegments(tb.style(k).cssName(), sides[tb.side(k)],
+                        ox + tb.rect(k, 0), oy + tb.rect(k, 1), tb.rect(k, 2), tb.rect(k, 3), 0, 0);
+                for (BoxDecorations.Segment seg : segs) {
+                    int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;
+                    RenderMeta m = radius > 0 ? new RenderMeta(clipRect, new com.nishiyu.enderframelib.core.paint.model.Corners(radius, radius,
+                            radius, radius), null, 12.0f, 0f, 0f, 0.5f, 0.5f, 1, false, null) : meta;
+                    addElement(scratch, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(), "", 0,
+                            BoxDecorations.shade(tb.color(k), seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, m,
+                            PaintParts.keyOf(nodeHandle, ownerId, PaintParts.borderSide(piece & 3, piece >> 2)));
+                    piece++;
+                    any = true;
+                }
+            }
+        }
+        return any;
+    }
+
     static boolean scrollbarOps(OpList scratch, WalkBox box, ClipRect clipRect, SceneTraversal.Content content) {
         if (box.style().typed().box.scrollbarWidth == com.nishiyu.enderframelib.core.css.model.CssKeywords.ScrollbarWidth.NONE) return false;
         scratch.beginFinal();

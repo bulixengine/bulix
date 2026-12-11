@@ -100,6 +100,11 @@ public final class SceneLayer {
     public final Display display;
     public final float bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL;
     public final float[] collapsedBorders;
+    /**
+     * 枠線を重ねる表の描く形（{@link CollapsedBorders}。M8-9 ④）: 格子の辺ごとに勝った枠線の片。表の層だけが持ち（他は null）、子のブロックの段の
+     * 後に描く。セルと表は自分の枠線を描かない（{@link #collapsedBorders} は整形の縁）。
+     */
+    public final CollapsedBorders tableBorders;
     public final float scrollWidth, scrollHeight, lineHeight;
     /**
      * 断片の到達範囲（{@link com.nishiyu.enderframelib.core.layout.fragment.ScrollableOverflow#of} の値。断片の軸。求めなかった層は null）。
@@ -130,7 +135,7 @@ public final class SceneLayer {
                DrawOps ops, SceneChildren children, BoxNode box, LayoutFragment frag, HtmlNode node,
                ComputedStyle style, Display display,
                float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
-               float mT, float mR, float mB, float mL, float[] collapsedBorders,
+               float mT, float mR, float mB, float mL, float[] collapsedBorders, CollapsedBorders tableBorders,
                float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
                ComputedStyle firstLine, float[] firstLineBgRect, SceneRun[] runs, AnchorScroll follow,
                StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, SceneEmitter opsFrom) {
@@ -157,6 +162,7 @@ public final class SceneLayer {
         this.pT = pT; this.pR = pR; this.pB = pB; this.pL = pL;
         this.mT = mT; this.mR = mR; this.mB = mB; this.mL = mL;
         this.collapsedBorders = collapsedBorders;
+        this.tableBorders = tableBorders;
         this.scrollWidth = scrollWidth;
         this.scrollHeight = scrollHeight;
         this.lineHeight = lineHeight;
@@ -299,6 +305,7 @@ public final class SceneLayer {
         this.pT = src.pT; this.pR = src.pR; this.pB = src.pB; this.pL = src.pL;
         this.mT = src.mT; this.mR = src.mR; this.mB = src.mB; this.mL = src.mL;
         this.collapsedBorders = src.collapsedBorders;
+        this.tableBorders = src.tableBorders;
         this.scrollWidth = src.scrollWidth;
         this.scrollHeight = src.scrollHeight;
         this.lineHeight = src.lineHeight;

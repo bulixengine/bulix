@@ -34,7 +34,7 @@ animation_test.html hover | allocBytes=120237 drawn=600 elements=229 items=914 a
 animation_test.html text | allocBytes=63390 drawn=600 elements=229 items=919
 media_test.html text | allocBytes=59696 drawn=600 elements=331 items=1261 allocTol=25
 hud_test.html text | allocBytes=30967 drawn=600 elements=22 items=60
-item_block_test.html text | allocBytes=60570 drawn=600 elements=506 items=1968
+item_block_test.html text | allocBytes=60570 drawn=600 elements=506 items=1776
 machine_ui.html scroll | allocBytes=1264 drawn=0 elements=22 items=64
 machine_ui.html text | allocBytes=33267 drawn=600 elements=22 items=64 allocTol=8
 guidebook text | allocBytes=24937 drawn=600 elements=119 items=523 allocTol=20
@@ -43,7 +43,7 @@ surface_test.html open | allocBytes=3432225 drawn=600 elements=123 items=463
 animation_test.html open | allocBytes=4891470 drawn=600 elements=229 items=914
 media_test.html open | allocBytes=5902483 drawn=600 elements=331 items=1256
 hud_test.html open | allocBytes=634060 drawn=600 elements=22 items=60 allocTol=8
-item_block_test.html open | allocBytes=7880932 drawn=600 elements=506 items=1963
+item_block_test.html open | allocBytes=7880932 drawn=600 elements=506 items=1771
 machine_ui.html open | allocBytes=672204 drawn=600 elements=22 items=64 allocTol=8
 guidebook open | allocBytes=1543182 drawn=600 elements=119 items=524 allocTol=8
 voidwave.html hover cpu | allocBytes=801451 drawn=600 elements=503 items=1707
@@ -54,7 +54,7 @@ animation_test.html hover cpu | allocBytes=292046 drawn=600 elements=229 items=9
 animation_test.html text cpu | allocBytes=246997 drawn=600 elements=229 items=919
 media_test.html text cpu | allocBytes=158285 drawn=600 elements=331 items=1261
 hud_test.html text cpu | allocBytes=40390 drawn=600 elements=22 items=60
-item_block_test.html text cpu | allocBytes=161668 drawn=600 elements=506 items=1968
+item_block_test.html text cpu | allocBytes=161668 drawn=600 elements=506 items=1776
 machine_ui.html scroll cpu | allocBytes=1264 drawn=0 elements=22 items=64 allocTol=12
 machine_ui.html text cpu | allocBytes=44856 drawn=600 elements=22 items=64
 guidebook text cpu | allocBytes=40000 drawn=600 elements=119 items=523 allocTol=25

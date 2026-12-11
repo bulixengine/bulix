@@ -286,11 +286,11 @@ public final class SceneTraversal {
         }
         int k = box.layer.children.propagatedLayers;
         if (mode == KIDS_BLOCKS) {
-            if ((k & SceneLayer.LAYER_BLOCK) != 0) emitBlocksPass(box, cc);
+            if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
             return;
         }
         if (mode == KIDS_STACKING && (k & SceneLayer.LAYER_NEG) != 0) emitZPass(box, cc, SceneLayer.LAYER_NEG);
-        if ((k & SceneLayer.LAYER_BLOCK) != 0) emitBlocksPass(box, cc);
+        if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
         if ((k & SceneLayer.LAYER_FLOAT) != 0) emitFloatsPass(box, cc);
         if ((k & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(box, cc);
         if (mode == KIDS_STACKING) {
@@ -430,6 +430,7 @@ public final class SceneTraversal {
                 emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef()));
             }
         }
+        if (WalkSupport.tableBorderOps(scratch, container, ctx.clip(), dynamic.scroll)) composer.composeFinal(scratch, container); // 重ねた枠線はセルの背景の後（M8-9 ④）
     }
 
     private void emitFloatsPass(WalkBox container, Ctx ctx) {
