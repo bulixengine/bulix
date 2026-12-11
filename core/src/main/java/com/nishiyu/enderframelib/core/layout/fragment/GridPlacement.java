@@ -296,7 +296,8 @@ final class GridPlacement {
         for (int i = 0; i < n; i++) if (!empty[i]) kept.add(list.tracks.get(i));
         list.tracks.clear();
         list.tracks.addAll(kept);
-        list.lineNames.clear();
+        list.lineMap = new int[n + 1]; // 線の名前は潰す前の番号のまま持ち、番号はこの表で写す
+        for (int i = 0; i <= n; i++) list.lineMap[i] = i - removedBefore[i];
         return emptyCount;
     }
 }

@@ -42,6 +42,26 @@ final class GridTracks {
         final List<List<String>> lineNames = new ArrayList<>();
         /** {@code repeat(auto-fit)} が作ったトラックの位置。項目が入らなければ潰す。 */
         final BitSet autoFit = new BitSet();
+        /**
+         * 潰した後の線の番号（{@code lineMap[i]} は潰す前の i 番目の線。潰した {@code auto-fit} のトラックの両側の線は 1 本に重なる。§7.2.3.2）。
+         * 潰していなければ null。線の名前と番号は潰す前の番号で解き、この表で写す。
+         */
+        int[] lineMap;
+
+        /** 潰す前の線の番号 {@code line}（明示的なグリッドの外も）を潰した後の番号へ。 */
+        int mapLine(int line) {
+            if (lineMap == null || line < 0) return line;
+            int last = lineMap.length - 1;
+            return line <= last ? lineMap[line] : lineMap[last] + (line - last);
+        }
+
+        /** 潰した後の線 {@code line} の名前（重なった線の名前を合わせる）。 */
+        List<String> namesAt(int line) {
+            if (lineMap == null) return line >= 0 && line < lineNames.size() ? lineNames.get(line) : List.of();
+            List<String> out = new ArrayList<>();
+            for (int i = 0; i < lineMap.length && i < lineNames.size(); i++) if (lineMap[i] == line) out.addAll(lineNames.get(i));
+            return out;
+        }
 
         private void addNames(List<String> names) {
             while (lineNames.size() <= tracks.size()) lineNames.add(new ArrayList<>());

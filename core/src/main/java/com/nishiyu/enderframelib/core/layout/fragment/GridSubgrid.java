@@ -132,7 +132,7 @@ final class GridSubgrid {
         List<List<String>> names = new ArrayList<>(span + 1);
         for (int k = 0; k <= span; k++) {
             int line = start + k - lead;
-            names.add(line >= 0 && line < t.lineNames.size() ? List.copyOf(t.lineNames.get(line)) : List.of());
+            names.add(List.copyOf(t.namesAt(line)));
         }
         float[] slice = null;
         if (sizes != null) {

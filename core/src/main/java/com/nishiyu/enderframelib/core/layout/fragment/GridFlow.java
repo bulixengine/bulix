@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.FlexGridStyle;
 import com.nishiyu.enderframelib.core.css.GridAreas;
 import com.nishiyu.enderframelib.core.css.GridTrackList;
-import com.nishiyu.enderframelib.core.css.GridLines;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
@@ -47,6 +46,8 @@ final class GridFlow implements FormattingEngine {
         Style style;
         /** 明示的なグリッドの前に足した暗黙の列・行の数（線の番号はこの分ずれる）。 */
         int leadC, leadR;
+        /** 明示的なグリッドの列・行の数（{@code auto-fit} で潰す前。負の線の番号の基準）。 */
+        int explicitC, explicitR;
         /** 決まったトラックの寸法（サブグリッドの項目へ渡す。決まる前は null）。 */
         float[] colSizes, rowSizes;
 
@@ -141,31 +142,10 @@ final class GridFlow implements FormattingEngine {
         FlowChunk fc = new FlowChunk(null, null, frags, xs, ys, LayoutUnit.snap(innerH), 0, 0, 0, 0, false, slots, null, 0);
         ChunkedFlow cf = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
         Anchors anchors = Anchors.of(cf, null, insetL, insetT, st.facts.rtl);
-        boolean containing = OutOfFlow.containsOutOfFlow(st);
         PlacedFragment[] oof = null;
-        OutOfFlow.Pending[] up = null;
         List<PlacedFragment> placed = new ArrayList<>();
-        for (BoxNode b : outOfFlow) {
-            float fx = selfFactor(b.style, st, true, rtl), fy = selfFactor(b.style, st, false, false);
-            if (containing && b.style.box.position != com.nishiyu.enderframelib.core.css.model.Position.FIXED) { // 包含ブロックはグリッドの線が示す領域（§10.1）。静的位置はその領域の中で揃える（fixed はビューポート）
-                float padW = Math.max(0, w - g.bL - g.bR), padH = Math.max(0, h - g.bT - g.bB);
-                GridPlacement.Placement pl = GridPlacement.Placement.of(b.style);
-                float[] x = absoluteAxis(pl.colStart(), pl.colEnd(), grid.cols, grid.leadC, colSizes, colOff, rtl ? g.pR : g.pL, padW);
-                float[] y = absoluteAxis(pl.rowStart(), pl.rowEnd(), grid.rows, grid.leadR, rowSizes, rowOff, g.pT, padH);
-                if (rtl) x[0] = padW - x[0] - x[1]; // rtl の列は右の padding 端から数える
-                float[] area = {x[0], y[0], x[1], y[1]};
-                OutOfFlow.Pending p = new OutOfFlow.Pending(b, g.bL + area[0], g.bT + area[1], area[2], area[3], fx, fy);
-                placed.addAll(List.of(OutOfFlow.layout(List.of(p), g.bL + area[0], g.bT + area[1], area[2], area[3], prior, anchors, s)));
-            } else {
-                pend.add(new OutOfFlow.Pending(b, insetL, insetT, cw, innerH, fx, fy));
-            }
-        }
-        if (!pend.isEmpty()) {
-            OutOfFlow.Split sp = OutOfFlow.route(pend, st); // 位置指定の箱は absolute だけを置き、fixed は上へ渡す
-            if (!sp.here().isEmpty()) placed.addAll(List.of(OutOfFlow.layout(sp.here(), g.bL, g.bT, Math.max(0, w - g.bL - g.bR),
-                    Math.max(0, h - g.bT - g.bB), prior, anchors, s)));
-            up = sp.up();
-        }
+        OutOfFlow.Pending[] up = new GridOutOfFlow(grid, st, g, w, h, colSizes, rowSizes, colOff, rowOff, rtl)
+                .place(outOfFlow, pend, insetL, insetT, cw, innerH, prior, anchors, placed, s);
         if (!placed.isEmpty()) oof = placed.toArray(new PlacedFragment[0]);
         up = OutOfFlow.withEscaped(up, oof); // 置いた箱の中の fixed も上へ渡す
         if (lp != null) { // fieldset の描画される legend は置いた断片として持つ（FieldsetLegend）
@@ -229,8 +209,9 @@ final class GridFlow implements FormattingEngine {
         List<GridTracks.Def> autoRows = GridTracks.autoTracks(fg.gridAutoRows, ch, st, s);
         GridAreas areas = fg.gridTemplateAreas;
         GridPlacement.addLineNames(areas, cols, rows);
-        int[] count = GridPlacement.place(items, cols, rows, Math.max(cols.tracks.size(), areas == null ? 0 : areas.columns()),
-                Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows()), fg.gridAutoFlow, subC == null, subR == null);
+        int explicitC = Math.max(cols.tracks.size(), areas == null ? 0 : areas.columns());
+        int explicitR = Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows());
+        int[] count = GridPlacement.place(items, cols, rows, explicitC, explicitR, fg.gridAutoFlow, subC == null, subR == null);
         int leadC = count[2], leadR = count[3];
         int colCount = Math.max(1, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true, leadC));
         int rowCount = Math.max(0, count[1] - GridPlacement.collapseEmptyAutoFit(items, rows, false, leadR));
@@ -246,6 +227,8 @@ final class GridFlow implements FormattingEngine {
                 colGap, rowGap);
         grid.leadC = leadC;
         grid.leadR = leadR;
+        grid.explicitC = explicitC;
+        grid.explicitR = explicitR;
         grid.sub = sub;
         grid.style = st;
         return grid;
@@ -452,31 +435,6 @@ final class GridFlow implements FormattingEngine {
         it.x = x;
     }
 
-    /**
-     * 包含ブロックがグリッドの容器である abspos の箱の、1 軸の {始点, 長さ}（padding の箱の始点から。§10.1）: 線が示す領域で、
-     * auto の側・グリッドに無い線の側は padding の箱の端。
-     */
-    private static float[] absoluteAxis(GridLines.Line start, GridLines.Line end, GridTracks.Template tracks, int lead, float[] sizes,
-                                        float[] off, float padStart, float padLen) {
-        int n = sizes.length, explicit = tracks.tracks.size();
-        Integer a = GridPlacement.resolve(start, tracks, explicit, true), e = GridPlacement.resolve(end, tracks, explicit, false);
-        if (a != null) a += lead; // 暗黙のグリッドの先頭からの番号
-        if (e != null) e += lead;
-        if (a == null && e != null && start.span() > 0) a = e - start.span();
-        if (e == null && a != null && end.span() > 0) e = a + end.span();
-        if (a != null && e != null && e < a) {
-            Integer t = a;
-            a = e;
-            e = t;
-        }
-        if (a != null && a.equals(e)) e = null; // 始点と同じ終点は捨てる（§8.3.1）
-        if (a != null && (a < 0 || a > n)) a = null;
-        if (e != null && (e < 0 || e > n)) e = null;
-        float from = a == null ? 0 : padStart + off[a];
-        float to = e == null ? padLen : padStart + off[e] - (e > 0 ? gapAfter(sizes, e, off) : 0);
-        return new float[]{from, Math.max(0, to - from)};
-    }
-
     /** 領域の中での border-box の始点（領域の始点から）。auto 余白が先に余りを吸う。 */
     private static float within(float size, float mStart, float mEnd, boolean autoStart, boolean autoEnd, float area, Alignment a) {
         float ms = autoStart ? 0 : mStart, me = autoEnd ? 0 : mEnd;
@@ -493,7 +451,7 @@ final class GridFlow implements FormattingEngine {
     }
 
     /** 終端の線の手前にある gap の幅（最後の線の手前には無い）。 */
-    private static float gapAfter(float[] sizes, int line, float[] off) {
+    static float gapAfter(float[] sizes, int line, float[] off) {
         if (line >= sizes.length) return 0;
         return off[line] - off[line - 1] - sizes[line - 1];
     }
@@ -517,21 +475,6 @@ final class GridFlow implements FormattingEngine {
             return sized ? Alignment.START : Alignment.STRETCH;
         }
         return v == Alignment.FIRST_BASELINE || v == Alignment.LAST_BASELINE ? Alignment.BASELINE : v;
-    }
-
-    /** abspos の子の静的位置を領域の中で揃える割合（0 / 0.5 / 1。§9.4）。 */
-    private static float selfFactor(Style item, Style container, boolean inline, boolean rtl) {
-        Alignment a = inline ? item.flexGrid.justifySelf : item.flexGrid.alignSelf;
-        if (a == null || a == Alignment.AUTO) a = inline ? container.flexGrid.justifyItems : container.flexGrid.alignItems;
-        if (a != null) a = a.positional();
-        float f = switch (a == null ? Alignment.NORMAL : a) {
-            case CENTER -> 0.5f;
-            case END, SELF_END, FLEX_END, LAST_BASELINE -> 1;
-            case RIGHT -> inline ? (rtl ? 0 : 1) : 0;
-            case LEFT -> inline ? (rtl ? 1 : 0) : 0;
-            default -> 0;
-        };
-        return inline && rtl ? 1 - f : f;
     }
 
     /** 内在サイズ: 列を不定の空間で解いた和（max）と、min-content の制約で解いた和（min）。 */
