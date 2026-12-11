@@ -4018,6 +4018,7 @@ css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll-ble
 css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll.html
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-border-radius.html
 css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-basic.html
+css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html
 css/compositing/mix-blend-mode/mix-blend-mode-sibling-with-3D-transform.html
 css/compositing/mix-blend-mode/mix-blend-mode-simple.html
 css/compositing/mix-blend-mode/mix-blend-mode-stacking-context-001.html

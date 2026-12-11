@@ -47,6 +47,14 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
      * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
      * ホストが確定したフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。
      */
+    /**
+     * 根の重ねの文脈に混ぜる子孫があるか（ルートのグループを閉じた群にする: 透明の上に描き、UA の塗りの色は後から下へ敷く。合成 1 §3.1。ほかの
+     * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。M9-1 ②）。
+     */
+    public boolean isolatesRoot() {
+        return scene != null && (scene.scene().root.flags & com.nishiyu.enderframelib.core.paint.scene.SceneLayer.FLAG_BLEND_DESCENDANT) != 0;
+    }
+
     public com.nishiyu.enderframelib.core.paint.scene.SceneHit hit(double x, double y) {
         if (scene == null) return null;
         return com.nishiyu.enderframelib.core.paint.scene.SceneHitTest.hitTest(scene.scene(),

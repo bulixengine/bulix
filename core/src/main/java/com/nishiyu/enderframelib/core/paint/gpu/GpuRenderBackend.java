@@ -94,7 +94,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     private Pixmap readback;
     private Pixmap snapshotPm;
-    private int clearPremul = 0;
+    int clearPremul = 0; // 塗りの色（根が閉じた群のフレームは主の描画先を透明で消し、後から下へ敷く。GpuEffects#underlay。M9-1 ②）
     private boolean readbackValid;
     private PreparedFrame lastPrepared; // 最後に準備したフレーム（render がこれでなければ CPU の準備をやり直す）
     private boolean closed;
@@ -103,7 +103,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     GpuFrame activeFrame;
     private GpuPass activePass;
-    private boolean activeMainCleared;
+    boolean activeMainCleared; // 主の描画先をこのフレームで開いた（消した）か
 
     private long overlayFlushes, readbacks;
     private long seenOverflows;
@@ -252,7 +252,7 @@ public final class GpuRenderBackend implements RenderBackend {
     public PaintResources resources() { return resources; }
 
     public GpuRenderBackend clearColor(int argb) {
-        this.clearPremul = Pixmap.premultiply(argb);
+        cpu.clearColor(this.clearPremul = Pixmap.premultiply(argb)); // CPU の層の背景のフィルターも塗りの色の上で読む
         return this;
     }
 
@@ -351,7 +351,7 @@ public final class GpuRenderBackend implements RenderBackend {
                 syncView();
                 layerPool.clear();
                 layerPool.addAll(allLayers);
-                canvas.beginFrame();
+                canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); // 根が閉じた群のフレームか（M9-1 ②）
                 if (rects != null) rects.begin();
 
                 activeMainCleared = false;
@@ -361,7 +361,7 @@ public final class GpuRenderBackend implements RenderBackend {
                     // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）。主の描画先は範囲が決まったら開く
                     cpu.paintOver(c, canvas, true, damage); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
                     while (!layerStack.isEmpty()) endGroup();
-                    flushAll();
+                    flushAll(); fx.underlay(clearPremul);
                     endPass();
                     activeFrame.end();
                     ended = true;
@@ -406,7 +406,7 @@ public final class GpuRenderBackend implements RenderBackend {
         if (layerStack.isEmpty()) {
             LoadOp op = activeMainCleared ? LoadOp.LOAD : LoadOp.CLEAR;
             activeMainCleared = true;
-            activePass = activeFrame.beginPass(target, op, clearPremul, damage.main());
+            activePass = activeFrame.beginPass(target, op, fx.mainClear(clearPremul), damage.main());
         } else {
             Entry top = layerStack.get(layerStack.size() - 1);
             LoadOp op = top.cleared ? LoadOp.LOAD : LoadOp.CLEAR;

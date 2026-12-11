@@ -156,6 +156,60 @@ final class GpuEffects {
         return cov;
     }
 
+    /** このフレームの根が閉じた群か（{@link com.nishiyu.enderframelib.core.paint.RenderFrame#isolatesRoot}。M9-1 ②）。 */
+    private boolean isolated;
+
+    void beginFrame(boolean isolatedRoot) { isolated = isolatedRoot; }
+
+    /** 主の描画先を消す色（根が閉じた群なら透明。でなければ塗りの色 {@code premul}）。 */
+    int mainClear(int premul) { return isolated ? 0 : premul; }
+
+    /**
+     * 根が閉じた群のフレームで、主の描画先の描き直した範囲の根のグループ（透明の上に描いた）の下へ UA の塗りの色 {@code premul}（事前乗算）を
+     * 敷く（M9-1 ②。合成 1 §3.1: ルートのグループの背景は透明なので、mix-blend-mode は地の色と混ざらない）。描画先を写した作業用の層を fx の段
+     * （mode 9）で戻す。
+     */
+    void underlay(int premul) {
+        if (!isolated || premul == 0 || !gpu.layerStack.isEmpty() || !gpu.activeMainCleared) return; // 開いていない主の描画先は前のフレームの絵のまま
+        GpuTexture copy = copyBackdrop(bounds(gpu.damage.main()));
+        if (copy == null) return;
+        drawCanvas(gpu.currentTarget(), copy, premul);
+        gpu.layerPool.addFirst(copy);
+    }
+
+    /** 鋏の矩形の列 {@code {x, y, 幅, 高さ}…} の外接矩形 {@code {x0, y0, x1, y1}}（null は全面で null）。 */
+    private static int[] bounds(int[] sc) {
+        if (sc == null) return null;
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+        for (int o = 0; o + 3 < sc.length; o += 4) {
+            x0 = Math.min(x0, sc[o]);
+            y0 = Math.min(y0, sc[o + 1]);
+            x1 = Math.max(x1, sc[o] + sc[o + 2]);
+            y1 = Math.max(y1, sc[o + 1] + sc[o + 3]);
+        }
+        return x1 <= x0 ? new int[4] : new int[]{x0, y0, x1, y1};
+    }
+
+    /** {@code src} の下へ塗りの色 {@code premul} を敷いた絵を {@code dst} へ描く（混ぜずに書く）。 */
+    private void drawCanvas(GpuTexture dst, GpuTexture src, int premul) {
+        resetFx(9);
+        fxShadowR = ((premul >>> 16) & 0xFF) / 255f;
+        fxShadowG = ((premul >>> 8) & 0xFF) / 255f;
+        fxShadowB = (premul & 0xFF) / 255f;
+        fxShadowA = (premul >>> 24) / 255f;
+        drawFx(dst, false, src, null, null, null);
+    }
+
+    /** 根のグループへ重ねる背景のフィルターの背景（{@code orig} の下へ塗りの色を敷いた作業用の層。敷く色が無ければ {@code orig}。M9-1 ②）。 */
+    private GpuTexture onCanvas(GpuTexture orig, List<GpuTexture> temps) {
+        if (!isolated || gpu.clearPremul == 0 || !gpu.layerStack.isEmpty()) return orig;
+        GpuTexture out = gpu.acquireLayer();
+        if (out == null) return orig;
+        temps.add(out);
+        drawCanvas(out, orig, gpu.clearPremul);
+        return out;
+    }
+
     void endGroup(GpuRenderBackend.Entry e) {
         List<GpuTexture> temps = groupTemps;
         temps.clear();
@@ -256,7 +310,7 @@ final class GpuEffects {
         if (shape != null) gpu.touchAndEnsureCleared(shape[0], shape[1], shape[2], shape[3]);
         else touchUnbounded();
         temps.add(orig);
-        GpuTexture filtered = orig;
+        GpuTexture filtered = onCanvas(orig, temps); // 加工する背景は塗りの色の上、混ぜる元は根のグループのまま（LayerFx#backdrop と同じ）
         for (GpuRenderBackend.Stage st : bstages) {
             int[] out = shape == null ? null : shape.clone();
             GpuTexture next = st.kind == GpuRenderBackend.StageKind.BLUR ? blur(st.sigma, filtered, e.map, temps, out, false)
