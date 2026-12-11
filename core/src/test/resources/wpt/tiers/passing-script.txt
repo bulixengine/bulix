@@ -257,6 +257,8 @@ css/css-grid/grid-model/grid-layout-stale-002.html
 css/css-grid/grid-relayout-with-nested-grid.html
 css/css-grid/subgrid/line-names-001.html
 css/css-grid/subgrid/line-names-004.html
+css/css-grid/subgrid/parent-repeat-auto-fit-001.html
+css/css-grid/subgrid/parent-repeat-auto-fit-002.html
 css/css-grid/subgrid/repeat-auto-fill-006.html
 css/css-grid/subgrid/repeat-auto-fill-008.html
 css/css-grid/table-grid-item-dynamic-001.html

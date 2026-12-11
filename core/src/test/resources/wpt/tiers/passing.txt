@@ -6058,6 +6058,13 @@ css/css-grid/abspos/grid-paint-positioned-children-001.html
 css/css-grid/abspos/grid-positioned-children-writing-modes-001.html
 css/css-grid/abspos/grid-positioned-descendant-auto-fill-tracks-001.html
 css/css-grid/abspos/grid-positioned-descendant-auto-fill-tracks-002.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-001.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-002.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-003.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-004.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-005.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-006.html
+css/css-grid/abspos/grid-positioned-items-and-autofit-tracks-007.html
 css/css-grid/abspos/grid-positioned-items-background-001.html
 css/css-grid/abspos/grid-positioned-items-background-rtl-001.html
 css/css-grid/abspos/grid-positioned-items-content-alignment-001.html
@@ -6092,8 +6099,13 @@ css/css-grid/abspos/positioned-grid-descendant-containing-block-005.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-006.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-007.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-008.html
+css/css-grid/abspos/positioned-grid-descendant-containing-block-009.html
+css/css-grid/abspos/positioned-grid-descendant-containing-block-010.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-011.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-012.html
+css/css-grid/abspos/positioned-grid-descendant-containing-block-013.html
+css/css-grid/abspos/positioned-grid-descendant-containing-block-014.html
+css/css-grid/abspos/positioned-grid-descendant-containing-block-015.html
 css/css-grid/abspos/positioned-grid-descendant-containing-block-016.html
 css/css-grid/abspos/positioned-grid-items-001.html
 css/css-grid/abspos/positioned-grid-items-002.html
@@ -6397,6 +6409,9 @@ css/css-grid/grid-definition/grid-auto-explicit-rows-001.html
 css/css-grid/grid-definition/grid-auto-fill-columns-001.html
 css/css-grid/grid-definition/grid-auto-fill-rows-001.html
 css/css-grid/grid-definition/grid-auto-fit-collapsed-gutters-001.html
+css/css-grid/grid-definition/grid-auto-fit-collapsed-out-of-flow-001.html
+css/css-grid/grid-definition/grid-auto-fit-collapsed-out-of-flow-002.html
+css/css-grid/grid-definition/grid-auto-fit-collapsed-out-of-flow-003.html
 css/css-grid/grid-definition/grid-auto-fit-collapsed-rows-001.html
 css/css-grid/grid-definition/grid-auto-fit-columns-001.html
 css/css-grid/grid-definition/grid-auto-fit-empty-repeat-range-001.html
