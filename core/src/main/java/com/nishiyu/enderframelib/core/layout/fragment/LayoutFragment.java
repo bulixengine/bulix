@@ -165,6 +165,17 @@ public final class LayoutFragment {
         return space.breakToken() != null;
     }
 
+    /**
+     * 中身を持たない断片か（行の箱も流れの子も無い。float は中身、位置指定の箱と潰れた空白は中身ではない。CSS 2.2 §17.6.1.1 の空のセル）:
+     * 表の行のベースライン（{@code TableFlow#baselineAligned}）と {@code empty-cells: hide}（描画。{@code SceneLayer#isEmptyCellHidden}）が
+     * 同じ判定を読む（M8-9 ④。以前の描画は層の子のタグと文字の命令を毎回たどって決めていた）。
+     */
+    public boolean hasNoContent() {
+        if (lines != null) return false;
+        if (flow != null) for (FlowChunk k : flow.chunks) if (k.frags.length > 0) return false;
+        return true;
+    }
+
     /** この制約で作った、この箱の断片か（キャッシュの照合。{@code ==} の高速路つきの値等価）。 */
     public boolean reusableFor(BoxNode b, ConstraintSpace s) {
         return box == b && (space == s || space.equals(s));

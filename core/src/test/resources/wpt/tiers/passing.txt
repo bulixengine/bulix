@@ -1422,7 +1422,6 @@ css/CSS2/linebox/vertical-align-applies-to-003.xht
 css/CSS2/linebox/vertical-align-applies-to-004.xht
 css/CSS2/linebox/vertical-align-applies-to-005.xht
 css/CSS2/linebox/vertical-align-applies-to-006.xht
-css/CSS2/linebox/vertical-align-applies-to-007.xht
 css/CSS2/linebox/vertical-align-applies-to-009.xht
 css/CSS2/linebox/vertical-align-applies-to-012.xht
 css/CSS2/linebox/vertical-align-applies-to-013.xht
@@ -3472,6 +3471,8 @@ css/CSS2/tables/table-anonymous-objects-212.xht
 css/CSS2/tables/table-anonymous-objects-213.xht
 css/CSS2/tables/table-backgrounds-bc-row-001.xht
 css/CSS2/tables/table-backgrounds-bc-rowgroup-001.xht
+css/CSS2/tables/table-backgrounds-bs-row-001.xht
+css/CSS2/tables/table-backgrounds-bs-rowgroup-001.xht
 css/CSS2/tables/table-column-rendering-001.xht
 css/CSS2/tables/table-column-rendering-002.xht
 css/CSS2/tables/table-footer-group-001.xht
@@ -7954,6 +7955,7 @@ css/css-sizing/intrinsic-percent-replaced-001.html
 css/css-sizing/intrinsic-percent-replaced-009.html
 css/css-sizing/intrinsic-percent-replaced-010.html
 css/css-sizing/intrinsic-percent-replaced-011.html
+css/css-sizing/intrinsic-percent-replaced-018.html
 css/css-sizing/intrinsic-percent-replaced-019.html
 css/css-sizing/intrinsic-percent-replaced-020.html
 css/css-sizing/intrinsic-percent-replaced-025.html
@@ -7997,6 +7999,7 @@ css/css-sizing/stretch/indefinite-5.html
 css/css-sizing/stretch/indefinite-6.html
 css/css-sizing/svg-intrinsic-size-007.tentative.html
 css/css-sizing/svg-intrinsic-size-011.html
+css/css-sizing/table-child-percentage-height-with-border-box.html
 css/css-sizing/table-percentage-min-width-below-float.html
 css/css-sizing/table-percentage-min-width-beside-float.html
 css/css-sizing/vert-block-size-small-or-larger-than-container-with-min-or-max-content-2a.html
@@ -8079,9 +8082,11 @@ css/css-tables/table-as-item-cell-percentage-001.html
 css/css-tables/table-as-item-cell-percentage-002.html
 css/css-tables/table-as-item-cell-percentage-003.html
 css/css-tables/table-as-item-cell-percentage-004.html
+css/css-tables/table-cell-baseline-static-position.html
 css/css-tables/table-cell-child-overflow-measure.html
 css/css-tables/table-cell-inline-size-box-sizing-quirks.html
 css/css-tables/table-cell-overflow-explicit-height-001.html
+css/css-tables/table-cell-overflow-explicit-height-002.html
 css/css-tables/table-cell-tiny-width-excess-width-distribution.html
 css/css-tables/table-cell-width-0-excess-width-distribution.html
 css/css-tables/table-cell-width-0.html

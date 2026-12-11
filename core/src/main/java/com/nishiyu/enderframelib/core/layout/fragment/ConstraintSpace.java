@@ -36,6 +36,13 @@ public final class ConstraintSpace {
      * （余白は段組の容器が列の並びの外に置く。{@link Multicol#lift}）。
      */
     static final int IN_COLUMNS = 16;
+    /**
+     * 表のセルの印（M8-9 ④。CSS Tables 3 の行の整形）: 断片の高さは中身の高さ（縁を含む）のまま返し、指定の高さと行の高さは表が足す
+     * （{@code TableFlow#rowHeights}・{@code #stretched}。縦揃えは中身の高さで決まる）。{@link #fixedHeight} は行の高さが決まった後で整形し直す
+     * セルの高さで、中身の % の高さの基準になる（NaN なら指定の高さ）。以前はセルの断片が指定の高さを含み、指定の高さのセルの中身が縦に揃わず、
+     * 行や表の高さで伸びたセルの中身の % が伸びる前の高さで解けていた。
+     */
+    static final int CELL_CONTENT = 32;
 
     /** 包含ブロックの幅（余白・パディング・幅の % の基準。auto の幅はここから余白を引いた値）。 */
     public final float availableWidth;
@@ -190,6 +197,9 @@ public final class ConstraintSpace {
     public boolean contentBlockSize() { return (flags & CONTENT_BLOCK_SIZE) != 0; }
 
     public boolean containerRtl() { return (flags & CONTAINER_RTL) != 0; }
+
+    /** 表のセルの断片を中身の高さで返すか（{@link #CELL_CONTENT}）。 */
+    boolean cellContent() { return (flags & CELL_CONTENT) != 0; }
 
     /** 段組の容器と同じ整形コンテキストの中か（{@link #IN_COLUMNS}）。 */
     boolean inColumns() { return (flags & IN_COLUMNS) != 0; }

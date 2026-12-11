@@ -31,7 +31,6 @@ css-parse/core/paint/model/TextureRef.java | 8
 css-parse/core/paint/model/Transforms.java | 22
 css-parse/core/paint/resource/ImageProvider.java | 12
 css-parse/core/paint/scene/SceneHitGeometry.java | 2
-css-parse/core/paint/scene/SceneLayer.java | 1
 css-parse/core/paint/scene/SceneLayerProps.java | 15
 css-parse/core/paint/scene/SceneNodes.java | 3
 css-parse/core/paint/scene/SceneWindows.java | 2

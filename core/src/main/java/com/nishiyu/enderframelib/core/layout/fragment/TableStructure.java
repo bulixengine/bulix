@@ -22,9 +22,13 @@ final class TableStructure {
         TableBorders.Edges borders;
         /** 列幅の寄与（border-box）。 */
         float minW, maxW;
-        /** 列幅で測った断片（高さは中身から）と、そのベースライン（border-box の上端から）。 */
+        /** 列幅で測った断片（高さは中身から。{@link ConstraintSpace#CELL_CONTENT}）と、そのベースライン（border-box の上端から）。 */
         LayoutFragment natural;
         float baseline;
+        /** 行の高さを決める高さ（中身の高さと指定の高さの大きい方。border-box）と、指定の高さ（無ければ NaN）。 */
+        float measured, specified;
+        /** 行に置く断片（行の高さで整形し直したもの。無ければ {@link #natural}。伸ばす前）。 */
+        LayoutFragment content;
         LayoutCache.Slots slots;
 
         Cell(BoxNode box, int row, int col, int colSpan, int rowSpan) {
