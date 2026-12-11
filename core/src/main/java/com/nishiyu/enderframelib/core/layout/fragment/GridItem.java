@@ -20,6 +20,12 @@ final class GridItem {
      * （内容に基づく最小。寸法の解決が min-content の寄与と固定長の max から決める。{@link GridTrackSizing}）。
      */
     float colMinimum = Float.NaN, rowMinimum = Float.NaN;
+    /**
+     * 行のベースラインで揃える種類（0 なし・{@link GridBaselines#FIRST}・{@link GridBaselines#LAST}）と、組の中で揃えるために足す量
+     * （§11.5 の 1 の shim。行の寄与に足し、置くときに余白の箱の始点〈last は終点〉からずらす）。
+     */
+    byte baseline;
+    float shim;
     LayoutFragment frag;
     /** 内容ボックス基準の border-box の左上。 */
     float x, y;

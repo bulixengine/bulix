@@ -97,11 +97,11 @@ final class Baselines {
 
     /**
      * 断片 {@code f} の最初（{@code first}）か最後のベースライン（border-box の上端から）。種類が揃える文脈（中央なら {@code central}）と
-     * 違う・持たないなら NaN（合成の印）。
+     * 違う・持たないなら NaN（合成の印）。layout containment の箱は揃えではベースラインを持たない（CSS Containment 2 §3.2 の 7）。
      */
     static float of(LayoutFragment f, boolean first, boolean central) {
         float b = first ? f.firstBaseline : f.lastBaseline;
-        if (Float.isNaN(b)) return Float.NaN;
+        if (Float.isNaN(b) || BreakRules.containsLayout(f)) return Float.NaN;
         boolean kind = (f.baselineKinds & (first ? FIRST_CENTRAL : LAST_CENTRAL)) != 0;
         return kind == central ? b : Float.NaN;
     }

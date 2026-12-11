@@ -4854,6 +4854,7 @@ css/css-contain/contain-html-w-m-002.html
 css/css-contain/contain-html-w-m-003.html
 css/css-contain/contain-html-w-m-004.html
 css/css-contain/contain-inline-size-grid-auto-fit.html
+css/css-contain/contain-inline-size-grid-indefinite-height-min-height-flex-row.html
 css/css-contain/contain-inline-size-grid-stretches-auto-rows.html
 css/css-contain/contain-inline-size-table.html
 css/css-contain/contain-layout-001.html
@@ -4869,8 +4870,9 @@ css/css-contain/contain-layout-012.html
 css/css-contain/contain-layout-013.html
 css/css-contain/contain-layout-014.html
 css/css-contain/contain-layout-016.html
+css/css-contain/contain-layout-baseline-001.html
+css/css-contain/contain-layout-baseline-002.html
 css/css-contain/contain-layout-baseline-003.html
-css/css-contain/contain-layout-baseline-004.html
 css/css-contain/contain-layout-breaks-001.html
 css/css-contain/contain-layout-breaks-002.html
 css/css-contain/contain-layout-button-002.tentative.html
@@ -4878,6 +4880,8 @@ css/css-contain/contain-layout-cell-001.html
 css/css-contain/contain-layout-cell-002.html
 css/css-contain/contain-layout-containing-block-absolute-001.html
 css/css-contain/contain-layout-containing-block-fixed-001.html
+css/css-contain/contain-layout-flexbox-001.html
+css/css-contain/contain-layout-grid-001.html
 css/css-contain/contain-layout-ignored-cases-ib-split-001.html
 css/css-contain/contain-layout-ignored-cases-no-principal-box-001.html
 css/css-contain/contain-layout-ignored-cases-no-principal-box-002.html
@@ -4885,6 +4889,8 @@ css/css-contain/contain-layout-ignored-cases-no-principal-box-003.html
 css/css-contain/contain-layout-independent-formatting-context-002.html
 css/css-contain/contain-layout-independent-formatting-context-003.html
 css/css-contain/contain-layout-stacking-context-001.html
+css/css-contain/contain-layout-suppress-baseline-001.html
+css/css-contain/contain-layout-suppress-baseline-002.html
 css/css-contain/contain-paint-001.html
 css/css-contain/contain-paint-002.html
 css/css-contain/contain-paint-004.html
@@ -4951,6 +4957,7 @@ css/css-contain/contain-size-051.html
 css/css-contain/contain-size-052.html
 css/css-contain/contain-size-baseline-001.html
 css/css-contain/contain-size-breaks-001.html
+css/css-contain/contain-size-grid-indefinite-height-min-height-flex-row.html
 css/css-contain/contain-size-grid-stretches-auto-rows.html
 css/css-contain/contain-size-monolithic-001.html
 css/css-contain/contain-size-monolithic-002.html
@@ -6103,7 +6110,12 @@ css/css-grid/abspos/positioned-grid-items-negative-indices-001.html
 css/css-grid/abspos/positioned-grid-items-should-not-create-implicit-tracks-001.html
 css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
 css/css-grid/abspos/positioned-grid-items-sizing-001.html
+css/css-grid/alignment/grid-align-baseline-003.html
+css/css-grid/alignment/grid-align-baseline-004.html
 css/css-grid/alignment/grid-align-baseline-005.html
+css/css-grid/alignment/grid-align-baseline-explicit-placement.html
+css/css-grid/alignment/grid-align-baseline-fieldset-001.html
+css/css-grid/alignment/grid-align-baseline-fieldset-002.html
 css/css-grid/alignment/grid-align-baseline-nested-intrinsic-sizing-001.html
 css/css-grid/alignment/grid-align-content-distribution-vertical-lr.html
 css/css-grid/alignment/grid-align-content-distribution-vertical-rl.html
@@ -6135,6 +6147,7 @@ css/css-grid/alignment/grid-column-axis-alignment-positioned-items-014.html
 css/css-grid/alignment/grid-column-axis-alignment-positioned-items-017.html
 css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-001.html
 css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-002.html
+css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-005.html
 css/css-grid/alignment/grid-content-alignment-and-self-alignment-001.html
 css/css-grid/alignment/grid-content-alignment-and-self-alignment-002.html
 css/css-grid/alignment/grid-content-alignment-auto-sized-tracks-001.html
@@ -6246,6 +6259,8 @@ css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-002.html
 css/css-grid/alignment/grid-self-alignment-baseline-gfc-001.html
 css/css-grid/alignment/grid-self-alignment-baseline-with-grid-001.html
 css/css-grid/alignment/grid-self-alignment-baseline-with-grid-002.html
+css/css-grid/alignment/grid-self-alignment-baseline-with-grid-003.html
+css/css-grid/alignment/grid-self-alignment-baseline-with-grid-004.html
 css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-001.html
 css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-002.html
 css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-003.html
@@ -6322,7 +6337,22 @@ css/css-grid/alignment/replaced-alignment-with-aspect-ratio-005.html
 css/css-grid/alignment/replaced-alignment-with-aspect-ratio-007.html
 css/css-grid/alignment/replaced-alignment-with-aspect-ratio-008.html
 css/css-grid/alignment/replaced-alignment-with-aspect-ratio-009.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-001.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-008.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-001.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-003.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-004.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-005.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-006.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-001.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-002.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-003.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-001.html
 css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-003.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-001.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-002.html
+css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-003.html
 css/css-grid/anonymous-grid-items-001.html
 css/css-grid/child-border-box-and-max-content-001.html
 css/css-grid/child-border-box-and-max-content-002.html
@@ -6687,6 +6717,7 @@ css/css-grid/subgrid/standalone-axis-size-005.html
 css/css-grid/subgrid/standalone-axis-size-006.html
 css/css-grid/subgrid/standalone-axis-size-008.html
 css/css-grid/subgrid/standalone-axis-size-009.html
+css/css-grid/subgrid/subgrid-baseline-011.html
 css/css-grid/subgrid/subgrid-baseline-012.html
 css/css-grid/subgrid/subgrid-item-block-size-001.html
 css/css-grid/subgrid/subgrid-scroller-auto-height-padding.html

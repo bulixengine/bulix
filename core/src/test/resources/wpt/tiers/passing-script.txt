@@ -214,6 +214,7 @@ css/css-fonts/palette-values-rule-add-2.html
 css/css-fonts/palette-values-rule-delete-2.html
 css/css-fonts/variations/variable-opsz.html
 css/css-grid/abspos/grid-positioned-item-dynamic-change-003.html
+css/css-grid/alignment/grid-baseline-001.html
 css/css-grid/alignment/grid-container-auto-margins-scrollbars-001.html
 css/css-grid/alignment/grid-item-aspect-ratio-stretch-1.html
 css/css-grid/alignment/grid-item-aspect-ratio-stretch-2.html

@@ -40,6 +40,8 @@ final class GridFlow implements FormattingEngine {
         final float colGap, rowGap;
         /** 親と共有する軸（サブグリッドとして測られているとき。無ければ null）。 */
         GridSubgrid.Tracks sub;
+        /** グリッドの容器のスタイル（項目の揃えの既定）。 */
+        Style style;
         /** 決まったトラックの寸法（サブグリッドの項目へ渡す。決まる前は null）。 */
         float[] colSizes, rowSizes;
 
@@ -166,9 +168,11 @@ final class GridFlow implements FormattingEngine {
             if (oof != null) System.arraycopy(oof, 0, all, 1, oof.length);
             oof = all;
         }
+        boolean central = Baselines.central(st, s.writingMode());
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), insetL, insetT, false,
-                cf, null, up, oof, baseline(grid, insetT, Baselines.central(st, s.writingMode())));
+                cf, null, up, oof, GridBaselines.container(grid.items, true, insetT, central, s),
+                GridBaselines.container(grid.items, false, insetT, central, s), Baselines.OWN_KIND, Floats.Space.EMPTY, null);
     }
 
     /**
@@ -227,6 +231,7 @@ final class GridFlow implements FormattingEngine {
         }
         Grid grid = new Grid(items, cols, rows, defs(cols.tracks, autoCols, colCount), defs(rows.tracks, autoRows, rowCount), colGap, rowGap);
         grid.sub = sub;
+        grid.style = st;
         return grid;
     }
 
@@ -252,6 +257,7 @@ final class GridFlow implements FormattingEngine {
      */
     static List<GridItem> contributions(Grid grid, boolean columns, MinMaxContext ctx, LayoutSession s) {
         List<GridItem> out = null;
+        if (!columns) GridBaselines.shim(grid.items, grid.style, s); // ベースラインで揃える量は行の寄与に入れる（§11.5 の 1）
         for (int i = 0, n = grid.items.size(); i < n; i++) {
             GridItem it = grid.items.get(i);
             if (columns ? it.colSub : it.rowSub) {
@@ -268,9 +274,10 @@ final class GridFlow implements FormattingEngine {
             } else {
                 float margins = BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.TOP, s.writingMode()), s) + BoxSizing.fixedMargin(cst, LogicalBox.margin(cst, LogicalBox.BOTTOM, s.writingMode()), s);
                 float h = it.frag.height;
-                it.rowMax = h + margins;
-                it.rowMin = h + margins;
+                it.rowMax = h + margins + it.shim;
+                it.rowMin = h + margins + it.shim;
                 it.rowMinimum = explicitMinimum(it, false, h + margins, margins, s);
+                if (!Float.isNaN(it.rowMinimum)) it.rowMinimum += it.shim;
             }
             if (out != null) out.add(it);
         }
@@ -344,6 +351,7 @@ final class GridFlow implements FormattingEngine {
         Style cst = it.box.style;
         BoxGeometry ig = new BoxGeometry(cst, areaW, s);
         Alignment alignSelf = selfAlignment(cst, st, false, s.writingMode());
+        if (alignSelf == Alignment.BASELINE && it.baseline == 0) alignSelf = GridBaselines.fallback(cst, st); // 揃えに加われない項目
         boolean autoV = ig.autoMT || ig.autoMB;
         LayoutCache cache = s.cache();
         if (alignSelf == Alignment.STRETCH && !autoV && CssLength.isAutoOrUndeclared(LogicalBox.height(cst, s.writingMode()))) {
@@ -361,7 +369,8 @@ final class GridFlow implements FormattingEngine {
         Alignment justifySelf = selfAlignment(cst, st, true, s.writingMode());
         if (rtl) justifySelf = justifySelf == Alignment.LEFT ? Alignment.RIGHT : justifySelf == Alignment.RIGHT ? Alignment.LEFT : justifySelf;
         float x = areaX + within(it.frag.width, ig.mL, ig.mR, ig.autoML, ig.autoMR, areaW, justifySelf);
-        it.y = areaY + within(it.frag.height, ig.mT, ig.mB, ig.autoMT, ig.autoMB, areaH, alignSelf);
+        it.y = it.baseline != 0 ? GridBaselines.place(it, areaY, areaH, ig.mT, ig.mB)
+                : areaY + within(it.frag.height, ig.mT, ig.mB, ig.autoMT, ig.autoMB, areaH, alignSelf);
         if (rtl) { // 左から組んだ余白の箱を内容ボックスの中で左右に裏返す
             float mbX = x - ig.mL;
             x = cw - mbX - (it.frag.width + ig.mL + ig.mR) + ig.mL;
@@ -447,16 +456,6 @@ final class GridFlow implements FormattingEngine {
             default -> 0;
         };
         return inline && rtl ? 1 - f : f;
-    }
-
-    /** グリッドのベースライン: 最初の行の最も左の項目のベースライン（無ければ合成。項目が無ければ NaN）。 */
-    private static float baseline(Grid grid, float insetT, boolean central) {
-        GridItem pick = null;
-        for (GridItem it : grid.items) {
-            if (it.rowStart == 0 && (pick == null || it.colStart < pick.colStart)) pick = it;
-        }
-        if (pick == null) return Float.NaN;
-        return LayoutUnit.snap(insetT + pick.y + Baselines.item(pick.frag, central));
     }
 
     /** 内在サイズ: 列を不定の空間で解いた和（max）と、min-content の制約で解いた和（min）。 */
