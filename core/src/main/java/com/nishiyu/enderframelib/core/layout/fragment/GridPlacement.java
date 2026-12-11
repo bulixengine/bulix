@@ -31,7 +31,10 @@ final class GridPlacement {
         }
     }
 
-    /** 線 {@code l} の番号（0 始まり）。auto と span は null。負の番号は明示的なグリッドの末尾から。 */
+    /**
+     * 線 {@code l} の番号（明示的なグリッドの最初の線が 0）。auto と span は null。負の番号は明示的なグリッドの末尾から数え、明示的な
+     * グリッドの前を指せば負の値のまま返す（呼び手が前に暗黙のトラックを足す。§8.3）。
+     */
     static Integer resolve(Line l, GridTracks.Template tracks, int explicit, boolean isStart) {
         if (l.span() > 0) return null;
         if (l.name() != null) {
@@ -44,22 +47,29 @@ final class GridPlacement {
         }
         if (l.number() == 0) return null;
         if (l.number() > 0) return l.number() - 1;
-        return Math.max(0, explicit + 1 + l.number());
+        return explicit + 1 + l.number();
     }
 
     /**
      * 名前 {@code name} の {@code nth} 本目の線（§8.3.1）: 正なら先頭から、負なら末尾から数える。足りなければ、数える向きの先の暗黙の線が
-     * 全てその名前を持つとみなす（末尾の後ろは暗黙のトラックを作り、先頭の前は明示的なグリッドの先頭へ寄せる。LIMITATION(制約): 先頭の前の
-     * 暗黙のトラックは作らない。サブグリッドでは仕様どおり切り詰めになる）。
+     * 全てその名前を持つとみなす（末尾の後ろ・先頭の前〈負の値〉の暗黙のトラック）。
      */
     static int named(GridTracks.Template tracks, String name, int nth) {
+        return nameFrom(tracks, name, nth > 0 ? -1 : tracks.lineNames.size(), nth);
+    }
+
+    /**
+     * 線 {@code from} から離れる向き（{@code nth} が正なら後ろ、負なら前）に数えた、名前 {@code name} の {@code |nth|} 本目の線。足りなければ
+     * 明示的なグリッドの外の暗黙の線が全てその名前を持つとみなす（§8.3.1 の {@code span <name>} も同じ数え方）。
+     */
+    private static int nameFrom(GridTracks.Template tracks, String name, int from, int nth) {
         int lines = tracks.lineNames.size(), seen = 0, want = Math.abs(nth);
         if (nth > 0) {
-            for (int i = 0; i < lines; i++) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
-            return Math.max(0, lines - 1) + (want - seen);
+            for (int i = Math.max(0, from + 1); i < lines; i++) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
+            return Math.max(Math.max(0, lines - 1), from) + (want - seen);
         }
-        for (int i = lines - 1; i >= 0; i--) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
-        return 0;
+        for (int i = Math.min(lines, from) - 1; i >= 0; i--) if (tracks.lineNames.get(i).contains(name) && ++seen == want) return i;
+        return Math.min(0, from) - (want - seen);
     }
 
     /** 項目の 4 本の線。ロングハンドがあればそれを、無ければ {@code grid-row} / {@code grid-column} / {@code grid-area} を読む。 */
@@ -70,9 +80,10 @@ final class GridPlacement {
             Line rs = first(fg.gridRowStart, row, 0, area, 0), cs = first(fg.gridColumnStart, col, 0, area, 1);
             Line re = first(fg.gridRowEnd, row, 1, area, 2), ce = first(fg.gridColumnEnd, col, 1, area, 3);
             Line rsl = rs != null ? rs : Line.AUTO, csl = cs != null ? cs : Line.AUTO;
-            // 終点が省略されたとき、始点が名前ならその名前、それ以外は auto（§8.4）
-            Line rel = re != null ? re : (rsl.ident() ? rsl : Line.AUTO);
-            Line cel = ce != null ? ce : (csl.ident() ? csl : Line.AUTO);
+            // 省略形 grid-row / grid-column で終点を省いたとき、始点が名前ならその名前、それ以外は auto（§8.4）。ロングハンドの始点
+            // （grid-row-start）だけを書いたときの終点は auto
+            Line rel = re != null ? re : (rsl.ident() && omitsEnd(fg.gridRowStart, row) ? rsl : Line.AUTO);
+            Line cel = ce != null ? ce : (csl.ident() && omitsEnd(fg.gridColumnStart, col) ? csl : Line.AUTO);
             // grid-area: a は 4 本とも a、grid-area: a / b は列の始点が b
             boolean a0 = given(area, 0) != null; // 省いた線（書いていない）と auto は分ける
             if (a0 && area.at(1) == null && rsl.ident()) csl = rsl;
@@ -89,13 +100,21 @@ final class GridPlacement {
             return l != null ? l : given(area, j);
         }
 
+        /** 始点を省略形 {@code pair} から取り、その終点を書いていないか（ロングハンドの始点があれば偽）。 */
+        private static boolean omitsEnd(GridLines longhand, GridLines pair) {
+            return given(longhand, 0) == null && given(pair, 0) != null && pair.at(1) == null;
+        }
+
         private static Line given(GridLines v, int i) {
             Line l = v == null ? null : v.at(i);
             return l == null || l.auto() ? null : l;
         }
     }
 
-    /** 1 軸の始点と終点の線から {始点のトラック（auto なら -1）, またぐ数}（§8.3）。負の番号は明示的なグリッドの末尾から。 */
+    /**
+     * 1 軸の始点と終点の線から {始点のトラック（auto なら {@link #AUTO}）, またぐ数}（§8.3）。始点は明示的なグリッドの前なら負。
+     * {@code span <name>} は確定した側から離れる向きにその名前の線を数える（§8.3.1）。
+     */
     static int[] resolveAxis(Line start, Line end, GridTracks.Template tracks, int explicit) {
         Integer s = resolve(start, tracks, explicit, true);
         Integer e = resolve(end, tracks, explicit, false);
@@ -104,21 +123,36 @@ final class GridPlacement {
             if (e.equals(s)) return new int[]{s, 1};
             return new int[]{s, e - s};
         }
-        if (s != null) return new int[]{s, end.span() > 0 ? end.span() : 1};
-        if (e != null) {
-            int span = start.span() > 0 ? start.span() : 1;
-            return new int[]{Math.max(0, e - span), Math.min(span, Math.max(1, e))};
+        if (s != null) {
+            if (end.span() > 0 && end.name() != null) return new int[]{s, nameFrom(tracks, end.name(), s, end.span()) - s};
+            return new int[]{s, end.span() > 0 ? end.span() : 1};
         }
-        return new int[]{-1, Math.max(1, Math.max(start.span(), end.span()))};
+        if (e != null) {
+            if (start.span() > 0 && start.name() != null) {
+                int a = nameFrom(tracks, start.name(), e, -start.span());
+                return new int[]{a, e - a};
+            }
+            int span = start.span() > 0 ? start.span() : 1;
+            return new int[]{e - span, span};
+        }
+        // 両方 auto / span: 名前付きの span は 1（§8.3.1）
+        int a = start.span() > 0 && start.name() == null ? start.span() : 1, b = end.span() > 0 && end.name() == null ? end.span() : 1;
+        return new int[]{AUTO, Math.max(a, b)};
     }
 
+    /** 自動で置く印（始点のトラックが未定）。負の始点（明示的なグリッドの前）と区別するために最小の整数。 */
+    static final int AUTO = Integer.MIN_VALUE;
+
     /**
-     * 項目を置く（§8.5 の自動配置）。返り値は {列の数, 行の数}。{@code explicitCols/Rows} は明示的なグリッドの大きさ
-     * （{@code grid-template-areas} を含む）。
+     * 項目を置く（§8.5 の自動配置）。返り値は {列の数, 行の数, 前の暗黙の列の数, 前の暗黙の行の数}。{@code explicitCols/Rows} は明示的な
+     * グリッドの大きさ（{@code grid-template-areas} を含む）。明示的なグリッドの前を指す線があれば、その分の暗黙のトラックを前に足し
+     * （§7.5）、項目の番号を前の暗黙のトラックの数だけずらす（番号 0 が暗黙のグリッドの先頭。自動配置のカーソルもそこから始める）。
+     * {@code shiftCols/Rows} が偽の軸（サブグリッドが親と共有する軸。暗黙のトラックを持たない）はずらさない。
      */
     static int[] place(List<GridItem> items, GridTracks.Template cols, GridTracks.Template rows, int explicitCols, int explicitRows,
-                       com.nishiyu.enderframelib.core.css.model.PropertyKeywords.GridAutoFlow autoFlow) {
+                       com.nishiyu.enderframelib.core.css.model.PropertyKeywords.GridAutoFlow autoFlow, boolean shiftCols, boolean shiftRows) {
         boolean columnFlow = autoFlow != null && autoFlow.column(), dense = autoFlow != null && autoFlow.dense();
+        int leadC = 0, leadR = 0;
         for (GridItem it : items) {
             Placement p = Placement.of(it.box.style);
             int[] c = resolveAxis(p.colStart(), p.colEnd(), cols, explicitCols);
@@ -127,18 +161,23 @@ final class GridPlacement {
             it.colSpan = c[1];
             it.rowStart = r[0];
             it.rowSpan = r[1];
+            if (shiftCols && c[0] != AUTO) leadC = Math.max(leadC, -c[0]);
+            if (shiftRows && r[0] != AUTO) leadR = Math.max(leadR, -r[0]);
+        }
+        for (GridItem it : items) {
+            if (it.colStart != AUTO) it.colStart += leadC;
+            if (it.rowStart != AUTO) it.rowStart += leadR;
         }
         Set<Long> occupied = new HashSet<>();
-        int colCount = explicitCols, rowCount = explicitRows;
+        int colCount = leadC + explicitCols, rowCount = leadR + explicitRows;
         for (GridItem it : items) {
-            colCount = Math.max(colCount, it.colStart >= 0 ? it.colStart + it.colSpan : columnFlow ? 0 : it.colSpan);
-            rowCount = Math.max(rowCount, it.rowStart >= 0 ? it.rowStart + it.rowSpan : columnFlow ? it.rowSpan : 0);
+            colCount = Math.max(colCount, it.colStart != AUTO ? it.colStart + it.colSpan : columnFlow ? 0 : it.colSpan);
+            rowCount = Math.max(rowCount, it.rowStart != AUTO ? it.rowStart + it.rowSpan : columnFlow ? it.rowSpan : 0);
         }
-        int fixedCount = Math.max(1, columnFlow ? rowCount : colCount); // 自動配置で伸ばさない方の軸の数
-        for (GridItem it : items) if (it.colStart >= 0 && it.rowStart >= 0) mark(occupied, it); // 1. 両方決まっている
+        for (GridItem it : items) if (it.colStart != AUTO && it.rowStart != AUTO) mark(occupied, it); // 1. 両方決まっている
         Map<Integer, Integer> laneCursor = new HashMap<>();
         for (GridItem it : items) { // 2. 伸ばさない方の軸だけ決まっている（その行・列の中で詰める）
-            boolean locked = columnFlow ? it.colStart >= 0 && it.rowStart < 0 : it.rowStart >= 0 && it.colStart < 0;
+            boolean locked = columnFlow ? it.colStart != AUTO && it.rowStart == AUTO : it.rowStart != AUTO && it.colStart == AUTO;
             if (!locked) continue;
             int lane = columnFlow ? it.colStart : it.rowStart;
             int pos = dense ? 0 : laneCursor.getOrDefault(lane, 0);
@@ -147,16 +186,22 @@ final class GridPlacement {
             mark(occupied, it);
             laneCursor.put(lane, pos + (columnFlow ? it.rowSpan : it.colSpan));
         }
+        // 3. 伸ばさない方の軸の数は、2. で置いた項目を含めて決める（§8.5 の 3）
+        for (GridItem it : items) {
+            if (columnFlow && it.rowStart != AUTO) rowCount = Math.max(rowCount, it.rowStart + it.rowSpan);
+            if (!columnFlow && it.colStart != AUTO) colCount = Math.max(colCount, it.colStart + it.colSpan);
+        }
+        int fixedCount = Math.max(1, columnFlow ? rowCount : colCount);
         int cursorLane = 0, cursorPos = 0;
-        for (GridItem it : items) { // 3. 残り
-            if (it.colStart >= 0 && it.rowStart >= 0) continue;
+        for (GridItem it : items) { // 4. 残り
+            if (it.colStart != AUTO && it.rowStart != AUTO) continue;
             int span = columnFlow ? it.rowSpan : it.colSpan;
             int fixedPos = columnFlow ? it.rowStart : it.colStart;
             if (dense) {
                 cursorLane = 0;
                 cursorPos = 0;
             }
-            if (fixedPos >= 0) {
+            if (fixedPos != AUTO) {
                 if (!dense && fixedPos < cursorPos) cursorLane++;
                 cursorPos = fixedPos;
                 while (!fits(occupied, it, columnFlow, cursorLane, cursorPos)) cursorLane++;
@@ -174,12 +219,12 @@ final class GridPlacement {
             mark(occupied, it);
             cursorPos += span;
         }
-        int c = explicitCols, r = explicitRows;
+        int c = leadC + explicitCols, r = leadR + explicitRows;
         for (GridItem it : items) {
             c = Math.max(c, it.colStart + it.colSpan);
             r = Math.max(r, it.rowStart + it.rowSpan);
         }
-        return new int[]{Math.max(1, c), r};
+        return new int[]{Math.max(1, c), r, leadC, leadR};
     }
 
     private static void setPosition(GridItem it, boolean columnFlow, int lane, int pos) {
@@ -214,7 +259,7 @@ final class GridPlacement {
      * {@code repeat(auto-fit)} の繰り返しのうち、項目が 1 つも重ならないトラックを取り除く（§7.2.3.2。前後の gap も 1 本に重なる
      * ので、トラックを無かったことにするのと同じ）。返り値は取り除いた数。
      */
-    static int collapseEmptyAutoFit(List<GridItem> items, GridTracks.Template list, boolean columns) {
+    static int collapseEmptyAutoFit(List<GridItem> items, GridTracks.Template list, boolean columns, int lead) {
         if (list.autoFit.isEmpty()) return 0;
         int n = list.tracks.size();
         boolean[] empty = new boolean[n];
@@ -222,7 +267,8 @@ final class GridPlacement {
         for (int i = list.autoFit.nextSetBit(0); i >= 0 && i < n; i = list.autoFit.nextSetBit(i + 1)) {
             boolean used = false;
             for (GridItem it : items) {
-                if (i >= it.start(columns) && i < it.start(columns) + it.span(columns)) {
+                int at = it.start(columns) - lead; // 明示的なトラックの番号で比べる
+                if (i >= at && i < at + it.span(columns)) {
                     used = true;
                     break;
                 }
@@ -236,8 +282,8 @@ final class GridPlacement {
         int[] removedBefore = new int[n + 1];
         for (int i = 0; i < n; i++) removedBefore[i + 1] = removedBefore[i] + (empty[i] ? 1 : 0);
         for (GridItem it : items) {
-            int start = it.start(columns), end = start + it.span(columns);
-            int ns = start - removedBefore[Math.min(start, n)], ne = end - removedBefore[Math.min(end, n)];
+            int start = it.start(columns) - lead, end = start + it.span(columns);
+            int ns = start - removedBefore[Math.max(0, Math.min(start, n))] + lead, ne = end - removedBefore[Math.max(0, Math.min(end, n))] + lead;
             if (columns) {
                 it.colStart = ns;
                 it.colSpan = Math.max(1, ne - ns);

@@ -5,6 +5,7 @@ import com.nishiyu.enderframelib.core.box.BoxNode;
 import com.nishiyu.enderframelib.core.css.CssLength;
 import com.nishiyu.enderframelib.core.css.FlexGridStyle;
 import com.nishiyu.enderframelib.core.css.GridAreas;
+import com.nishiyu.enderframelib.core.css.GridTrackList;
 import com.nishiyu.enderframelib.core.css.GridLines;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords.Alignment;
@@ -36,12 +37,16 @@ final class GridFlow implements FormattingEngine {
     static final class Grid {
         final List<GridItem> items;
         final GridTracks.Template cols, rows;
-        final List<GridTracks.Def> colDefs, rowDefs;
+        final List<GridTracks.Def> colDefs;
+        /** 行の定義（高さが不定の間は % を auto として、高さが決まった後に解き直す。{@link #resolveRowPercents}）。 */
+        List<GridTracks.Def> rowDefs;
         final float colGap, rowGap;
         /** 親と共有する軸（サブグリッドとして測られているとき。無ければ null）。 */
         GridSubgrid.Tracks sub;
         /** グリッドの容器のスタイル（項目の揃えの既定）。 */
         Style style;
+        /** 明示的なグリッドの前に足した暗黙の列・行の数（線の番号はこの分ずれる）。 */
+        int leadC, leadR;
         /** 決まったトラックの寸法（サブグリッドの項目へ渡す。決まる前は null）。 */
         float[] colSizes, rowSizes;
 
@@ -74,7 +79,7 @@ final class GridFlow implements FormattingEngine {
 
         List<BoxNode> outOfFlow = new ArrayList<>();
         GridSubgrid.Tracks sub = space.subgrid();
-        Grid grid = build(node, cw, ch, prior, outOfFlow, s, sub);
+        Grid grid = build(node, cw, ch, space.percentHeightBase, prior, outOfFlow, s, sub);
         FlexGridStyle fg = st.flexGrid;
         LayoutCache cache = s.cache();
         boolean subCols = sub != null && sub.cols() != null && sub.cols().sizes() != null;
@@ -104,6 +109,7 @@ final class GridFlow implements FormattingEngine {
                         : span(colSizes, it.colStart, it.colSpan, grid.colGap);
                 it.frag = cache.layout(it.box, itemSpace(it, st, areaW, Float.NaN, Float.NaN, innerH, grid, s), it.slots, s);
             }
+            if (!subRows) resolveRowPercents(grid, st, innerH, s);
             rowSizes = sizeRows(grid, fg, innerH, s);
         }
         grid.rowSizes = rowSizes;
@@ -144,8 +150,8 @@ final class GridFlow implements FormattingEngine {
             if (containing && b.style.box.position != com.nishiyu.enderframelib.core.css.model.Position.FIXED) { // 包含ブロックはグリッドの線が示す領域（§10.1）。静的位置はその領域の中で揃える（fixed はビューポート）
                 float padW = Math.max(0, w - g.bL - g.bR), padH = Math.max(0, h - g.bT - g.bB);
                 GridPlacement.Placement pl = GridPlacement.Placement.of(b.style);
-                float[] x = absoluteAxis(pl.colStart(), pl.colEnd(), grid.cols, colSizes, colOff, rtl ? g.pR : g.pL, padW);
-                float[] y = absoluteAxis(pl.rowStart(), pl.rowEnd(), grid.rows, rowSizes, rowOff, g.pT, padH);
+                float[] x = absoluteAxis(pl.colStart(), pl.colEnd(), grid.cols, grid.leadC, colSizes, colOff, rtl ? g.pR : g.pL, padW);
+                float[] y = absoluteAxis(pl.rowStart(), pl.rowEnd(), grid.rows, grid.leadR, rowSizes, rowOff, g.pT, padH);
                 if (rtl) x[0] = padW - x[0] - x[1]; // rtl の列は右の padding 端から数える
                 float[] area = {x[0], y[0], x[1], y[1]};
                 OutOfFlow.Pending p = new OutOfFlow.Pending(b, g.bL + area[0], g.bT + area[1], area[2], area[3], fx, fy);
@@ -179,9 +185,15 @@ final class GridFlow implements FormattingEngine {
      * 項目を集めて置き、トラックの定義を作る。{@code cw} / {@code ch} は % と {@code auto-fill} の基準（不定なら NaN）。{@code sub} は
      * 親と共有する軸（サブグリッドとして測るとき。無ければ null）。
      */
-    static Grid build(BoxNode node, float cw, float ch, LayoutFragment prior, List<BoxNode> outOfFlow, LayoutSession s,
+    static Grid build(BoxNode node, float cw, float ch, float pctH, LayoutFragment prior, List<BoxNode> outOfFlow, LayoutSession s,
                       GridSubgrid.Tracks sub) {
         Style st = node.style;
+        // 高さの不定な行の repeat(auto-fill) は min-height / max-height を基準にする（§7.2.3.2。pctH は % の基準）。列は置くときの幅が
+        // 決まっている。内在サイズを測る間（cw が不定）は min-width を満たす最小の数だけを読む（max-width で数えると、測った幅と
+        // 置くときの回数が食い違う。WPT grid-repeat-max-width-001）
+        BoxGeometry lg = Float.isNaN(cw) || Float.isNaN(ch) ? new BoxGeometry(st, Float.NaN, s) : null;
+        float[] rowLim = Float.isNaN(ch) ? lg.contentLimits(st, false, pctH, s) : null;
+        float[] colLim = Float.isNaN(cw) ? new float[]{lg.contentLimits(st, true, Float.NaN, s)[0], Float.NaN} : null;
         FlexGridStyle fg = st.flexGrid;
         GridSubgrid.Axis subC = sub != null ? sub.cols() : null, subR = sub != null ? sub.rows() : null;
         float colGap = subC != null && GridSubgrid.normalGap(fg.columnGap) ? subC.parentGap() : FlexLines.gap(st, fg.columnGap, cw, s);
@@ -210,17 +222,18 @@ final class GridFlow implements FormattingEngine {
             items.add(it);
         }
         GridTracks.Template cols = subC != null ? GridSubgrid.template(fg.gridTemplateColumns, subC)
-                : GridTracks.expand(fg.gridTemplateColumns, cw, colGap, st, s);
+                : GridTracks.expand(fg.gridTemplateColumns, cw, colLim, colGap, st, s);
         GridTracks.Template rows = subR != null ? GridSubgrid.template(fg.gridTemplateRows, subR)
-                : GridTracks.expand(fg.gridTemplateRows, ch, rowGap, st, s);
+                : GridTracks.expand(fg.gridTemplateRows, ch, rowLim, rowGap, st, s);
         List<GridTracks.Def> autoCols = GridTracks.autoTracks(fg.gridAutoColumns, cw, st, s);
         List<GridTracks.Def> autoRows = GridTracks.autoTracks(fg.gridAutoRows, ch, st, s);
         GridAreas areas = fg.gridTemplateAreas;
         GridPlacement.addLineNames(areas, cols, rows);
         int[] count = GridPlacement.place(items, cols, rows, Math.max(cols.tracks.size(), areas == null ? 0 : areas.columns()),
-                Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows()), fg.gridAutoFlow);
-        int colCount = Math.max(1, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true));
-        int rowCount = Math.max(0, count[1] - GridPlacement.collapseEmptyAutoFit(items, rows, false));
+                Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows()), fg.gridAutoFlow, subC == null, subR == null);
+        int leadC = count[2], leadR = count[3];
+        int colCount = Math.max(1, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true, leadC));
+        int rowCount = Math.max(0, count[1] - GridPlacement.collapseEmptyAutoFit(items, rows, false, leadR));
         if (subC != null) { // 共有する軸はまたがる数だけ（暗黙のトラックを作らない）
             GridSubgrid.clamp(items, true, subC.span());
             colCount = subC.span();
@@ -229,18 +242,27 @@ final class GridFlow implements FormattingEngine {
             GridSubgrid.clamp(items, false, subR.span());
             rowCount = subR.span();
         }
-        Grid grid = new Grid(items, cols, rows, defs(cols.tracks, autoCols, colCount), defs(rows.tracks, autoRows, rowCount), colGap, rowGap);
+        Grid grid = new Grid(items, cols, rows, defs(cols.tracks, autoCols, colCount, leadC), defs(rows.tracks, autoRows, rowCount, leadR),
+                colGap, rowGap);
+        grid.leadC = leadC;
+        grid.leadR = leadR;
         grid.sub = sub;
         grid.style = st;
         return grid;
     }
 
-    /** 明示的なトラックの後に、暗黙のトラックを {@code grid-auto-*} の繰り返しで足した並び。 */
-    private static List<GridTracks.Def> defs(List<GridTracks.Def> explicit, List<GridTracks.Def> auto, int count) {
+    /**
+     * 前の暗黙のトラック {@code lead} 本・明示的なトラック・後ろの暗黙のトラックの並び（全部で {@code count} 本）。暗黙のトラックは
+     * {@code grid-auto-*} の繰り返しで、後ろは明示的なグリッドに近い方から先頭の値を、前は近い方から末尾の値を逆の順に取る（§7.6）。
+     */
+    private static List<GridTracks.Def> defs(List<GridTracks.Def> explicit, List<GridTracks.Def> auto, int count, int lead) {
         List<GridTracks.Def> out = new ArrayList<>(count);
+        int n = auto.size();
         for (int i = 0; i < count; i++) {
-            if (i < explicit.size()) out.add(explicit.get(i));
-            else out.add(auto.isEmpty() ? GridTracks.Def.AUTO : auto.get((i - explicit.size()) % auto.size()));
+            int k = i - lead;
+            if (k >= 0 && k < explicit.size()) out.add(explicit.get(k));
+            else if (n == 0) out.add(GridTracks.Def.AUTO);
+            else out.add(auto.get(k < 0 ? Math.floorMod(k, n) : (k - explicit.size()) % n));
         }
         return out;
     }
@@ -285,6 +307,20 @@ final class GridFlow implements FormattingEngine {
     }
 
     /** 行の寄与を測った断片から求め、行の寸法を解く（親と共有する行は親の寸法）。 */
+    /**
+     * 高さの不定なグリッドの % の行（式の中を含む）を、決まった内側の高さ {@code innerH} で解き直す（§7.2.1: 高さを決める間は auto、
+     * 決まった高さで置く）。繰り返しの数が高さに依る {@code repeat(auto-*)} の行は解き直さない（トラックの数が変わる）。
+     */
+    private static void resolveRowPercents(Grid grid, Style st, float innerH, LayoutSession s) {
+        FlexGridStyle fg = st.flexGrid;
+        GridTrackList tl = fg.gridTemplateRows, al = fg.gridAutoRows;
+        if (GridTrackList.blockBaseFree(tl) && GridTrackList.blockBaseFree(al)) return;
+        if (tl != null && tl.entries().stream().anyMatch(e -> e instanceof GridTrackList.Repeat r && r.auto() != 0)) return;
+        GridTracks.Template t = GridTracks.expand(tl, innerH, grid.rowGap, st, s);
+        if (t.tracks.size() != grid.rows.tracks.size()) return;
+        grid.rowDefs = defs(t.tracks, GridTracks.autoTracks(al, innerH, st, s), grid.rowDefs.size(), grid.leadR);
+    }
+
     private static float[] sizeRows(Grid grid, FlexGridStyle fg, float innerH, LayoutSession s) {
         GridSubgrid.Axis subR = grid.sub != null ? grid.sub.rows() : null;
         if (subR != null && subR.sizes() != null) return GridSubgrid.sizes(subR, grid.rowGap);
@@ -382,10 +418,12 @@ final class GridFlow implements FormattingEngine {
      * 包含ブロックがグリッドの容器である abspos の箱の、1 軸の {始点, 長さ}（padding の箱の始点から。§10.1）: 線が示す領域で、
      * auto の側・グリッドに無い線の側は padding の箱の端。
      */
-    private static float[] absoluteAxis(GridLines.Line start, GridLines.Line end, GridTracks.Template tracks, float[] sizes,
+    private static float[] absoluteAxis(GridLines.Line start, GridLines.Line end, GridTracks.Template tracks, int lead, float[] sizes,
                                         float[] off, float padStart, float padLen) {
         int n = sizes.length, explicit = tracks.tracks.size();
         Integer a = GridPlacement.resolve(start, tracks, explicit, true), e = GridPlacement.resolve(end, tracks, explicit, false);
+        if (a != null) a += lead; // 暗黙のグリッドの先頭からの番号
+        if (e != null) e += lead;
         if (a == null && e != null && start.span() > 0) a = e - start.span();
         if (e == null && a != null && end.span() > 0) e = a + end.span();
         if (a != null && e != null && e < a) {
@@ -463,7 +501,7 @@ final class GridFlow implements FormattingEngine {
     public MinMaxSizes computeMinMaxSizes(BoxNode node, MinMaxContext ctx, LayoutSession s) {
         Style st = node.style;
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
-        Grid grid = build(node, Float.NaN, Float.NaN, null, null, s, null);
+        Grid grid = build(node, Float.NaN, Float.NaN, Float.NaN, null, null, s, null);
         List<GridItem> items = contributions(grid, true, ctx.forChildren(node, g, s), s);
         float gaps = grid.colGap * Math.max(0, grid.colDefs.size() - 1);
         float max = GridTracks.sum(GridTrackSizing.size(grid.colDefs, items, true, Float.NaN, grid.colGap, null, false)) + gaps;

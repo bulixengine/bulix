@@ -103,6 +103,20 @@ public final class BoxGeometry {
         return !CssLength.hasPercent(v, st.box.exprs) || Float.isFinite(base);
     }
 
+    /**
+     * {@code min-*}・{@code max-*} の内容ボックスの寸法 {最小, 最大}（{@code inline} ならインラインの軸。確定しなければ NaN。{@code pctBase} は
+     * % の基準）。グリッドの {@code repeat(auto-fill)} の回数が、大きさの不定な軸で読む（CSS Grid 2 §7.2.3.2）。
+     */
+    float[] contentLimits(Style st, boolean inline, float pctBase, LayoutSession s) {
+        int wm = s.writingMode();
+        long min = inline ? LogicalBox.minWidth(st, wm) : LogicalBox.minHeight(st, wm);
+        long max = inline ? LogicalBox.maxWidth(st, wm) : LogicalBox.maxHeight(st, wm);
+        float deco = borderBox(st) ? (inline ? hdec() : vdec()) : 0;
+        float lo = definite(st, min, pctBase) ? Math.max(0, len(st, min, pctBase, s) - deco) : Float.NaN;
+        float hi = definite(st, max, pctBase) ? Math.max(0, len(st, max, pctBase, s) - deco) : Float.NaN;
+        return new float[]{lo, hi};
+    }
+
     private boolean borderBox(Style st) {
         return st.box.boxSizing == CssKeywords.BoxSizing.BORDER_BOX;
     }
