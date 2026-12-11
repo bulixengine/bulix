@@ -97,7 +97,7 @@ final class OutOfFlow {
      * {@code absolute} だけを置き、{@code fixed}（包含ブロックはビューポート。新経路では文書の根）は上へ渡す（CSS 2.2 §10.1）。
      * 位置指定でない箱は全てを上へ渡す。{@code transform} などで {@code fixed} の包含ブロックにもなる箱は全てを置く（CSS Transforms 1 §2）。
      */
-    static Split split(List<Pending> pend, Style st) {
+    static Split route(List<Pending> pend, Style st) {
         if (!containsOutOfFlow(st)) return new Split(List.of(), pend.toArray(NONE));
         if (st.facts.containsFixed) return new Split(pend, null);
         List<Pending> here = null, up = null;

@@ -89,7 +89,7 @@ public final class LayoutCache {
 
     /** 候補 1 つ（ブロックの流れの子）で引く。外れたら整形して返す。 */
     LayoutFragment layout(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
-        if (prior != null && prior.matches(box, space)) {
+        if (prior != null && prior.reusableFor(box, space)) {
             stats.layoutHits++;
             return prior;
         }
@@ -154,7 +154,7 @@ public final class LayoutCache {
 
         LayoutFragment find(BoxNode box, ConstraintSpace space) {
             for (int i = n - 1; i >= 0; i--) {
-                if (items[i].matches(box, space)) {
+                if (items[i].reusableFor(box, space)) {
                     touch(i);
                     return items[n - 1];
                 }

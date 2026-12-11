@@ -58,7 +58,7 @@ final class BoundaryGuards {
 
     private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
             + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
-            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3 で 0。M8-9 ① でグリッドを 0 に。名前の重なっていた OutOfFlow#route・#reusableFor と字の Character.toLowerCase は数えない）\n"
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
@@ -78,7 +78,7 @@ final class BoundaryGuards {
     private static final Pattern OVERFLOW = Pattern.compile("\\.box\\.overflow[XY]\\b");
     private static final Pattern PRIOR_NODE = Pattern.compile("\\.node\\s*==\\s*[\\w.\\[\\]()]*\\.node\\b");
     private static final Pattern PARSE = Pattern.compile("Float\\.parseFloat|Double\\.parseDouble|Integer\\.parseInt|\\.split\\(|Pattern\\.compile"
-            + "|\\.matches\\(|\\.replaceAll\\(|\\.replace\\(\"|LengthResolver\\.compile|\\bCssSyntax\\.|\\.toLowerCase\\(|\\.startsWith\\(\""
+            + "|\\.matches\\(|\\.replaceAll\\(|\\.replace\\(\"|LengthResolver\\.compile|\\bCssSyntax\\.|(?<!Character)\\.toLowerCase\\(|\\.startsWith\\(\""
             + "|\\.endsWith\\(\"|\\.equals\\(\"|\\.contains\\(\"|\\.indexOf\\(\"|equalsIgnoreCase\\(|\\.trim\\(\\)|\\.strip\\(\\)");
 
     private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
