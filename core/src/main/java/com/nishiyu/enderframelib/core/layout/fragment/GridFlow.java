@@ -168,12 +168,11 @@ final class GridFlow implements FormattingEngine {
     static Grid build(BoxNode node, float cw, float ch, float pctH, LayoutFragment prior, List<BoxNode> outOfFlow, LayoutSession s,
                       GridSubgrid.Tracks sub) {
         Style st = node.style;
-        // 高さの不定な行の repeat(auto-fill) は min-height / max-height を基準にする（§7.2.3.2。pctH は % の基準）。列は置くときの幅が
-        // 決まっている。内在サイズを測る間（cw が不定）は min-width を満たす最小の数だけを読む（max-width で数えると、測った幅と
-        // 置くときの回数が食い違う。WPT grid-repeat-max-width-001）
+        // 大きさの不定な軸の repeat(auto-fill) は min-* / max-* を基準にする（§7.2.3.2。行の % は pctH が基準）。列は置くときの幅が
+        // 決まっていて、内在サイズを測る間（cw が不定）だけ min-width / max-width を読む（% は内在サイズの問い合わせに基準が無く読まない）
         BoxGeometry lg = Float.isNaN(cw) || Float.isNaN(ch) ? new BoxGeometry(st, Float.NaN, s) : null;
         float[] rowLim = Float.isNaN(ch) ? lg.contentLimits(st, false, pctH, s) : null;
-        float[] colLim = Float.isNaN(cw) ? new float[]{lg.contentLimits(st, true, Float.NaN, s)[0], Float.NaN} : null;
+        float[] colLim = Float.isNaN(cw) ? lg.contentLimits(st, true, Float.NaN, s) : null;
         FlexGridStyle fg = st.flexGrid;
         GridSubgrid.Axis subC = sub != null ? sub.cols() : null, subR = sub != null ? sub.rows() : null;
         float colGap = subC != null && GridSubgrid.normalGap(fg.columnGap) ? subC.parentGap() : FlexLines.gap(st, fg.columnGap, cw, s);

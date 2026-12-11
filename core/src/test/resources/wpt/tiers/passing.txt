@@ -6417,6 +6417,7 @@ css/css-grid/grid-definition/grid-auto-fit-columns-001.html
 css/css-grid/grid-definition/grid-auto-fit-empty-repeat-range-001.html
 css/css-grid/grid-definition/grid-auto-fit-fewer-items-than-tracks-001.html
 css/css-grid/grid-definition/grid-auto-fit-implicit-and-spanning-001.html
+css/css-grid/grid-definition/grid-auto-fit-intrinsic-collapsed-001.html
 css/css-grid/grid-definition/grid-auto-fit-rows-001.html
 css/css-grid/grid-definition/grid-auto-fit-with-calc.html
 css/css-grid/grid-definition/grid-auto-repeat-intrinsic-001.html

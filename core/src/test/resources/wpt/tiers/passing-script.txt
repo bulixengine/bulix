@@ -224,7 +224,6 @@ css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-4.html
 css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-5.html
 css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-6.html
 css/css-grid/anonymous-grid-items-002.html
-css/css-grid/grid-definition/grid-repeat-max-width-001.html
 css/css-grid/grid-items/grid-item-border-overflow-paint-001.html
 css/css-grid/grid-items/grid-item-rel-pos-001.html
 css/css-grid/grid-items/grid-item-rel-pos-002.html

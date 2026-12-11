@@ -90,4 +90,16 @@ class GridPlacementTest {
         assertEquals(100, at(html, "b")[1], EPS);
         assertEquals(50, at(html, "b")[3], EPS);
     }
+
+    /**
+     * 内在サイズを測る間の列の {@code repeat(auto-fit)} の回数は確定した {@code max-width} で数える（§7.2.3.2）: 400px に 50px が 6 回入り、
+     * 項目の無い 4 本が潰れて {@code max-content} の幅は 50 + 10 + 50。以前は 1 回だけ数え、3 本目の線を暗黙の列で作って 170。
+     */
+    @Test
+    void intrinsicAutoFitCountsTheMaxWidth() {
+        String html = "<div id=g style='display:grid;width:max-content;max-width:400px;column-gap:10px;"
+                + "grid-template-columns:repeat(auto-fit, 50px);grid-auto-columns:50px'>"
+                + "<div style='grid-column:1;height:50px'></div><div style='grid-column:3;height:50px'></div></div>";
+        assertEquals(110, at(html, "g")[2], EPS);
+    }
 }
