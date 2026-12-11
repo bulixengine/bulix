@@ -2,7 +2,6 @@ package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
 import com.nishiyu.enderframelib.core.css.LengthResolver;
-import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
@@ -257,32 +256,35 @@ final class WalkSupport {
                 elliptical, null, ClipRect.appendChain(parentClip, chainOwn, box.key(), ox, oy));
     }
 
-    static LayerSpec layerSpecFor(WalkBox box, int rootW, int rootH) {
+    static LayerSpec layerSpecFor(WalkBox box) {
         LayerEffects fx = box.layer.effects;
         if (fx == null) return null;
         boolean rel = boxHasOwnNode(box);
         float lx = rel ? box.x() - Math.round(box.x()) : box.x();
         float ly = rel ? box.y() - Math.round(box.y()) : box.y();
-        Style st = box.style().typed();
-        float fontPx = st.inherited.fontSize, rootFontPx = st.inherited.rootFontSizePx;
-        ClipShape clip = null;
-        if (box.layer.clip != null) {
-            float[] border = {lx, ly, box.w(), box.h()};
-            float[] padding = {lx + box.bL(), ly + box.bT(), Math.max(0, box.w() - box.bL() - box.bR()), Math.max(0, box.h() - box.bT() - box.bB())};
-            float[] content = {padding[0] + box.layer.pL, padding[1] + box.layer.pT,
-                    Math.max(0, padding[2] - box.layer.pL - box.layer.pR), Math.max(0, padding[3] - box.layer.pT - box.layer.pB)};
-            clip = ClipShape.parse(st.visual.clipPath, ClipShape.Context.of(border, padding, content, rootW, rootH, fontPx, rootFontPx));
-        }
-        ClipShape backdropShape = null;
+        // 切り抜きの図形と背景のフィルターの形は、シーンが箱の左上を原点に 1 度だけ読んだもの（SceneLayerProps）を描く位置へずらす（M9-1 ④。
+        // 以前は毎フレーム clip-path の値の文字列を読み直した）
+        ClipShape clip = box.layer.clip != null ? translated(box.layer.clip, lx, ly) : null;
         List<FilterOp> backdrop = fx.backdropFilters();
-        if (!backdrop.isEmpty()) {
-            float[] r = LengthResolver.cornerRadiiXYShared(box.style(), box.w(), box.h(), rootW, rootH);
-            float[] d = new float[]{lx, ly, lx + box.w(), ly + box.h(), 0, 0, 0, 0, 0, 0, 0, 0};
-            System.arraycopy(r, 0, d, 4, 8);
-            backdropShape = new ClipShape(ClipShape.Kind.INSET, d, false);
-        }
+        ClipShape backdropShape = !backdrop.isEmpty() && fx.backdropShape() != null ? translated(fx.backdropShape(), lx, ly) : null;
         return new LayerSpec(fx.opacity(), fx.filters(), fx.blendMode(), fx.isolate(), clip,
                 fx.masked() ? LayerSpec.MASK_WANTED : LayerSpec.MASK_NONE, fx.luminanceMask(), backdrop, backdropShape);
+    }
+
+    /** 図形 {@code c} を {@code (dx, dy)} だけずらす（矩形は角の 2 点・円と楕円は中心・多角形は辺の端点。ずれが 0 なら同じ実体）。 */
+    private static ClipShape translated(ClipShape c, float dx, float dy) {
+        if (dx == 0f && dy == 0f) return c;
+        float[] d = c.data().clone();
+        int n = switch (c.kind()) {
+            case INSET -> 4;
+            case CIRCLE, ELLIPSE -> 2;
+            case POLYGON -> d.length;
+        };
+        for (int i = 0; i + 1 < n; i += 2) {
+            d[i] += dx;
+            d[i + 1] += dy;
+        }
+        return new ClipShape(c.kind(), d, c.evenOdd());
     }
 
     /** 動く節（スクロールの中身・つまみ）の錨の命令。{@code part} は節の部品（{@code PART_SCROLL_CONTENT}・{@code PART_SCROLLBAR_NODE_V}/{@code _H}）。 */

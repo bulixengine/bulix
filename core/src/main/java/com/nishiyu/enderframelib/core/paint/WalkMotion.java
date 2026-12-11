@@ -29,6 +29,11 @@ final class WalkMotion {
         return layers.contains(c);
     }
 
+    /** 層 {@code l} が曲線を持つ節の層か、その祖先か（描く範囲の外でも組む。M9-1 ④）。 */
+    boolean moving(SceneLayer l) {
+        return layers.contains(l);
+    }
+
     /** 層 {@code l} の下で、走査の時刻に補間が動いているか（中身を保持層にしない）。 */
     boolean below(SceneLayer l) {
         return layers.movingBelow(l, now);

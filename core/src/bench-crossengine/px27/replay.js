@@ -29,6 +29,24 @@ window.cancelAnimationFrame=i=>{rafs=rafs.filter(r=>r.i!==i);};
 const SEEK=__SEEK__;const seekAll=()=>{if(!SEEK)return;for(const a of document.getAnimations()){if(a.__t0===undefined){a.pause();a.__t0=now;}a.currentTime=now-a.__t0;}};
 window.__clock={runFor(ms){const end=now+ms;for(;;){const nt=timers.length?Math.min(...timers.map(x=>x.at)):Infinity;const n=Math.min(nt,nextFrame);if(n>end)break;now=n;
  if(n===nt){const k=timers.findIndex(x=>x.at===nt);timers.splice(k,1)[0].f();}else{nextFrame+=16;seekAll();const rs=rafs;rafs=[];for(const r of rs)r.f(now);}}now=end;seekAll();}};})();`;
+// TRACE=1（2026-12-11。第 3 章の確認）: 頁の中で、本物の rAF の各フレームの document.timeline の時刻、入力・アニメーションの事象、
+// class の書き換え（タイマーの発火）を、そのときのフレームの数・timeline の時刻・頁の performance.now（偽の時計の方式では偽の時刻）と一緒に記録する。
+// 標本ごとに Date の絶対値・timeline の時刻・各アニメーションの startTime・currentTime も採る。BeginFrame の方式は各フレームの hasDamage も残す。
+// 偽の時計より先に入れるので、本物の rAF と performance.now を握っている。記録は DUMP と同じ名前の .trace に書く
+const TRACE=process.env.TRACE==='1';
+const TRACE_JS=`(()=>{const raf=window.requestAnimationFrame.bind(window),rpn=performance.now.bind(performance);
+const T=window.__trace={frames:[],ev:[]};
+const at=()=>({tl:document.timeline.currentTime,f:T.frames.length,pn:performance.now(),real:rpn()});
+(function fr(){T.frames.push(document.timeline.currentTime);raf(fr);})();
+const id=e=>e&&e.id||(e&&e.nodeName)||'?';
+for(const k of ['mouseover','mousedown','click','wheel'])window.addEventListener(k,e=>T.ev.push({k,id:id(e.target),...at()}),true);
+for(const k of ['animationstart','animationiteration','animationend','animationcancel','transitionrun','transitionstart','transitionend','transitioncancel'])
+  window.addEventListener(k,e=>T.ev.push({k,id:id(e.target),n:e.animationName||e.propertyName,el:e.elapsedTime,
+    st:(e.target.getAnimations?e.target.getAnimations().map(a=>a.startTime):null),...at()}),true);
+new MutationObserver(ms=>{for(const m of ms)T.ev.push({k:'class',id:id(m.target),v:m.target.className,...at()});})
+  .observe(document,{subtree:true,attributes:true,attributeFilter:['class']});
+window.__traceProbe=()=>({dateAbs:Date.now(),tl:document.timeline.currentTime,f:T.frames.length,
+  anims:document.getAnimations().map(a=>({id:id(a.effect&&a.effect.target),n:a.animationName||a.transitionProperty,st:a.startTime,ct:a.currentTime,ps:a.playState,t0:a.__t0}))});})();`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const sha=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,10);
 let runIndex=0, lastPng=null;
@@ -62,7 +80,7 @@ async function input(s,ev,tsSec){
     return s.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:ev.x,y:ev.y,button:'left',clickCount:1,timestamp:tsSec});}
   if(ev.type==='wheel')return s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:ev.x,y:ev.y,deltaX:0,deltaY:ev.dy,timestamp:tsSec});
 }
-const probe=async s=>{const o=await s.send('Runtime.evaluate',{expression:'JSON.stringify(__probe())',returnByValue:true});return o.timeout?{timeout:true}:JSON.parse(o.result.result.value);};
+const probe=async s=>{const o=await s.send('Runtime.evaluate',{expression:TRACE?'JSON.stringify(Object.assign(__probe(),{x:__traceProbe()}))':'JSON.stringify(__probe())',returnByValue:true});return o.timeout?{timeout:true}:JSON.parse(o.result.result.value);};
 const shot=async(s,frame)=>{if(!SHOTS)return null;
   if(frame){const o=await s.send('HeadlessExperimental.beginFrame',{frameTimeTicks:frame.ticks,interval:frame.interval,screenshot:{format:'png'}},10000);
     if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;return o.result.screenshotData?sha(o.result.screenshotData):'nodamage';}
@@ -76,6 +94,8 @@ async function run(port){
     :`http://127.0.0.1:${port}/${variant==='fork'?'?fork':variant==='common'?'?common':variant==='commonfont'?'?common&font':''}`);
   const samples=[];const wall0=Date.now();
   await s.send('Page.enable');await s.send('Runtime.enable');
+  if(TRACE)await s.send('Page.addScriptToEvaluateOnNewDocument',{source:TRACE_JS});
+  const bfLog=[];
   if(mode==='fakeclock'||mode==='seek')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE.replace('__SEEK__',String(mode==='seek'))});
   if(mode==='beginframeack')await s.send('Page.addScriptToEvaluateOnNewDocument',{source:"document.addEventListener('click',()=>{window.__nc=(window.__nc||0)+1;},true)"});
   const FINE=process.env.FINE==='1';
@@ -88,7 +108,7 @@ async function run(port){
       else if(FINE&&t>0){let cur=t-STEP;for(const e of LOG.filter(e=>e.t>t-STEP&&e.t<t).sort((a,b)=>a.t-b.t)){await s.send('Runtime.evaluate',{expression:`__clock.runFor(${e.t-cur})`});cur=e.t;await input(s,e);}
         await s.send('Runtime.evaluate',{expression:`__clock.runFor(${t-cur})`});}
       else if(t>0||mode==='seek')await s.send('Runtime.evaluate',{expression:`__clock.runFor(${t>0?STEP:0})`});
-      const p=await probe(s);shotT=t;const h=mode==='realtime'?null:await shot(s);samples.push({t,p,h,late:mode==='realtime'?Date.now()-start-t:undefined});
+      const p=await probe(s);shotT=t;const h=mode==='realtime'&&process.env.REALSHOT!=='1'?null:await shot(s);samples.push({t,p,h,late:mode==='realtime'?Date.now()-start-t:undefined});
       for(const e of due(t))await input(s,e);
     }
   } else if(mode==='virtual'){
@@ -107,6 +127,7 @@ async function run(port){
     let vt=0,base=null;
     const frame=async(d,shotIt)=>{const r=await s.send('Emulation.setVirtualTimePolicy',{policy:'advance',budget:d});vt+=d;base=r.result.virtualTimeTicksBase;
       const o=await s.send('HeadlessExperimental.beginFrame',{frameTimeTicks:base+vt,interval:16,screenshot:shotIt&&SHOTS?{format:'png'}:undefined});
+      if(TRACE)bfLog.push({vt,d,dmg:o.result?!!o.result.hasDamage:null});
       if(o.timeout)return 'TIMEOUT';if(o.error)return 'ERR:'+o.error.message;lastPng=o.result.screenshotData||null;return o.result.screenshotData?sha(o.result.screenshotData):(shotIt?'nodamage':null);};
     await s.send('Emulation.setVirtualTimePolicy',{policy:'pause'});
     await s.send('Page.navigate',{url:s.url});
@@ -125,7 +146,10 @@ async function run(port){
           clicks++;for(let k=0;k<2500;k++){const o=await s.send('Runtime.evaluate',{expression:'window.__nc|0',returnByValue:true},5000);if(o.result&&o.result.result&&o.result.result.value>=clicks)break;await sleep(2);}}}
     }
   }
-  s.close();runIndex++;return {samples,wallMs:Date.now()-wall0};
+  let trace=null;
+  if(TRACE){const o=await s.send('Runtime.evaluate',{expression:'JSON.stringify(__trace)',returnByValue:true},20000);
+    trace=o.timeout||!o.result||!o.result.result?null:JSON.parse(o.result.result.value);if(trace)trace.bf=bfLog;}
+  s.close();runIndex++;return {samples,wallMs:Date.now()-wall0,trace};
 }
 
 const srv=http.createServer((q,r)=>{
@@ -142,5 +166,6 @@ const srv=http.createServer((q,r)=>{
   console.log(JSON.stringify({runKeys,scrollGroups:groups,perfExample:runs.map(r=>r.samples[5].p.perf),
   mode,variant,chrome:CHROME,extra,samples:runs[0].samples.length,mismatchedSamplesByField:diff,wallMs:runs.map(r=>r.wallMs),at:pick((process.env.AT||'250,400,900,1700').split(',').map(Number))}));
   if(process.env.DUMP)fs.writeFileSync(process.env.DUMP,JSON.stringify(runs.map(r=>r.samples))); // 各回の全標本（食い違いの調べ用）
+  if(process.env.DUMP&&TRACE)fs.writeFileSync(process.env.DUMP+'.trace',JSON.stringify(runs.map(r=>r.trace)));
   srv.close();process.exit(0);
 });
