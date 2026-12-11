@@ -118,8 +118,8 @@ final class GridSubgrid {
      * 親の列を行へ、向きが逆なら線とトラックを逆の順に）。
      */
     static Tracks tracks(GridItem it, GridFlow.Grid grid, int wm) {
-        Axis c = it.colSub ? axis(grid.cols, it.colStart, it.colSpan, grid.colGap, grid.colSizes) : null;
-        Axis r = it.rowSub ? axis(grid.rows, it.rowStart, it.rowSpan, grid.rowGap, grid.rowSizes) : null;
+        Axis c = it.colSub ? axis(grid.cols, it.colStart, it.colSpan, grid.leadC, grid.colGap, grid.colSizes) : null;
+        Axis r = it.rowSub ? axis(grid.rows, it.rowStart, it.rowSpan, grid.leadR, grid.rowGap, grid.rowSizes) : null;
         int own = ownFlow(it.box);
         boolean[] mc = map(wm, own, true), mr = map(wm, own, false);
         if (c != null && mc[1]) c = c.reversed();
@@ -127,11 +127,12 @@ final class GridSubgrid {
         return mc[0] ? new Tracks(c, r) : new Tracks(r, c);
     }
 
-    private static Axis axis(GridTracks.Template t, int start, int span, float gap, float[] sizes) {
+    /** {@code lead} は親が明示的なグリッドの前に足した暗黙のトラックの数（親の線の名前は明示的なグリッドの番号で持つ）。 */
+    private static Axis axis(GridTracks.Template t, int start, int span, int lead, float gap, float[] sizes) {
         List<List<String>> names = new ArrayList<>(span + 1);
         for (int k = 0; k <= span; k++) {
-            int line = start + k;
-            names.add(line < t.lineNames.size() ? List.copyOf(t.lineNames.get(line)) : List.of());
+            int line = start + k - lead;
+            names.add(line >= 0 && line < t.lineNames.size() ? List.copyOf(t.lineNames.get(line)) : List.of());
         }
         float[] slice = null;
         if (sizes != null) {
@@ -196,6 +197,7 @@ final class GridSubgrid {
     static void clamp(List<GridItem> items, boolean columns, int span) {
         for (GridItem it : items) {
             int start = it.start(columns), n = it.span(columns);
+            if (start < 0) { n = Math.max(1, n + start); start = 0; } // 明示的なグリッドの前は先頭へ（暗黙のトラックを持たない）
             if (start >= span) { start = Math.max(0, span - 1); n = 1; }
             else if (start + n > span) n = span - start;
             if (columns) { it.colStart = start; it.colSpan = n; }
@@ -250,7 +252,7 @@ final class GridSubgrid {
         boolean sameFlow = WritingModes.coordinates(wm) == WritingModes.coordinates(own);
         Tracks t = tracks(sg, parent, wm);
         List<GridItem> items = OrthogonalFlow.within(own, s, () -> {
-            GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, null, null, s, t);
+            GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, Float.NaN, null, null, s, t);
             if (!inner) {
                 for (GridItem ii : g.items) {
                     ii.frag = sameFlow ? (sg.frag == null ? null : childFragment(sg.frag, ii.box)) : measure(ii, own, s);

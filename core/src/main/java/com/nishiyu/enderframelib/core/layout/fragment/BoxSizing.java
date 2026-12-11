@@ -182,6 +182,8 @@ final class BoxSizing {
         Style st = node.style;
         float fixed = !Float.isNaN(space.fixedHeight) ? space.fixedHeight
                 : space.contentBlockSize() ? Float.NaN : g.specifiedHeight(st, space.percentHeightBase, s);
+        // 指定の高さは min/max-height で挟んだ値が確定した高さ（子の % ・グリッドの行の基準。CSS 2.2 §10.7）
+        if (!Float.isNaN(fixed) && Float.isNaN(space.fixedHeight)) fixed = LayoutUnit.snap(g.clampHeight(st, fixed, space.percentHeightBase, s));
         float r = ratio && ratioApplies(node) ? BoxGeometry.aspectRatio(st, s) : Float.NaN;
         return new Block(fixed, Float.isNaN(fixed) && r > 0 ? g.heightFromWidth(st, r, w) : Float.NaN);
     }
