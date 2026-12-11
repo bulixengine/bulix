@@ -57,6 +57,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     // 開いているインライン要素の箱（外側が先）と、今の行に出したその分（行を閉じるときに縦の位置を決めて Span にする）
     private final List<Open> open = new ArrayList<>();
     private final List<SpanAt> spanAt = new ArrayList<>();
+    private final InlineRelative relative = new InlineRelative();
     /** 今の項目の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin。最後の語と一緒に行に入る）。 */
     private float trail;
     /** 箱の開始端の前へ出した畳まれる空白の幅（行末なら行の幅に数えない）と、次の片の前に空白があった印（両端揃えの機会）。 */
@@ -233,7 +234,8 @@ final class InlineLineBuilder implements TextRun.Sink {
         float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
         if (Baselines.central(n.style, s.writingMode())) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         alignItem(n.style, currentParent(), a + d, a);
-        Open ob = new Open(n, item, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face));
+        Open ob = new Open(n, item, owner(), open.size(), g, itemAlign, itemRaise, a, d, InlineFlow.lineHeight(n.style, face),
+                OutOfFlow.relativeOffset(n.style, availW, pctH, s)); // % の基準は包含ブロック（行の持ち主の内容ボックス）
         if (itemAlign != VerticalAlign.BASELINE) ob.alignRoot = itemRoot != null ? itemRoot : ob; // 自分が top / bottom なら自分が根
         if (hasContent && pending > 0) {
             if (bline != null) bline.gap(pending, bidi.before(bidi.offset(item)), owner(), true);
@@ -534,23 +536,17 @@ final class InlineLineBuilder implements TextRun.Sink {
         trailingSpace = 0;
         gapCarry = false;
         markContent();
-        int k = pc.size() - 1;
-        if (k >= 0 && pc.box.get(k) == box && pc.end[k] <= start && spacesOnly(box.text, pc.end[k], start) && run.wordSpacing() == 0
-                && (bidi == null || bidi.uniform(run.para(), pc.start[k], end, lv))) {
-            pc.end[k] = end;
-            pc.w[k] = x + w - pc.x[k];
+        int k = pc.joinable(box, start);
+        if (k >= 0 && run.wordSpacing() == 0 && (bidi == null || bidi.uniform(run.para(), pc.start[k], end, lv))) {
+            pc.join(k, end, x + w);
             return;
         }
         int added = pc.add(box, start, end, x, w, gapAt, itemAlign, itemRaise, currentTree(), run);
+        relative.text(box, owner());
         if (bline != null) {
             bline.gap(gap, bidi.before(run.para() + start), owner(), false);
             bline.piece(added, lv, owner());
         }
-    }
-
-    private static boolean spacesOnly(String t, int from, int to) {
-        for (int i = from; i < to; i++) if (t.charAt(i) != ' ') return false;
-        return true;
     }
 
     /**
@@ -596,7 +592,9 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         else if (itemRoot == null) itemTree = trees().add(); // 自分が top / bottom: 原子 1 つの部分木
         aFrag.add(f);
-        aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise});
+        float[] rel = InlineRelative.atom(owner(), f, s);
+        aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise,
+                rel == null ? 0 : rel[0], rel == null ? 0 : rel[1]});
         if (bline != null) bline.atom(aFrag.size() - 1, outerW, g.mL, bidi.at(bidi.offset(item)), owner());
         if (itemAlign == VerticalAlign.BASELINE) grow(a, outerH - a);
         else growItem(a, outerH - a);
@@ -680,6 +678,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         } else {
             off += align.offset(soft, lineW, width);
         }
+        pieces = relative.move(pieces);
         PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc, trees);
         LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc, trees);
         aFrag.clear();

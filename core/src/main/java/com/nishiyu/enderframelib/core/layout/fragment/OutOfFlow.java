@@ -142,8 +142,11 @@ final class OutOfFlow {
         return f.box == null ? null : relativeOffset(f.box.style, f.space.availableWidth, f.space.percentHeightBase, s);
     }
 
-    /** {@code position: relative} のずれ {dx, dy}（ずれなしなら null）。{@code cbw}, {@code cbh} は % の基準。 */
-    private static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
+    /**
+     * {@code position: relative} のずれ {dx, dy}（ずれなしなら null）。{@code cbw}, {@code cbh} は % の基準。行の中のインライン要素の箱は
+     * 断片を持たないので、行を組む側が包含ブロック（行の持ち主の内容ボックス）の基準で直接引く（{@link InlineLineBuilder}。M9-1 ⓪）。
+     */
+    static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
         if (st.box.position != Position.RELATIVE) return null;
         int wm = s.writingMode();
         float l = inset(st, LogicalBox.inset(st, LogicalBox.LEFT, wm), cbw, s), r = inset(st, LogicalBox.inset(st, LogicalBox.RIGHT, wm), cbw, s);

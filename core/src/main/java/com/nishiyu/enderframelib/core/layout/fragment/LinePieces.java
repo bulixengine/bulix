@@ -59,6 +59,20 @@ final class LinePieces {
         return k;
     }
 
+    /** 節 {@code b} の {@code start} からの片を、空白だけを挟んで続く直前の片へまとめられるなら、その添字（できなければ -1。タブはまとめない）。 */
+    int joinable(BoxNode b, int s) {
+        int k = box.size() - 1;
+        if (k < 0 || box.get(k) != b || end[k] > s) return -1;
+        for (int i = end[k]; i < s; i++) if (b.text.charAt(i) != ' ') return -1;
+        return k;
+    }
+
+    /** 片 {@code k} を {@code e} まで延ばし、右の端を {@code right} にする（{@link #joinable}）。 */
+    void join(int k, int e, float right) {
+        end[k] = e;
+        w[k] = right - x[k];
+    }
+
     private void grow(int c) {
         start = Arrays.copyOf(start, c);
         end = Arrays.copyOf(end, c);

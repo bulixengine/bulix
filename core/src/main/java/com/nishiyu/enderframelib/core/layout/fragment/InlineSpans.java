@@ -30,9 +30,14 @@ final class InlineSpans {
          */
         Open alignRoot;
         int lineTree = -1;
+        /**
+         * {@code position: relative} のずれ（論理の座標）。祖先の箱のずれを足した値で、箱と中身（文字の片・原子・入れ子の箱）を置く位置をこれだけ
+         * ずらす（流れは変えない。CSS 2.2 §9.4.3。M9-1 ⓪）。
+         */
+        final float relX, relY;
 
         Open(BoxNode box, int item, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent,
-             float lineHeight) {
+             float lineHeight, float[] rel) {
             this.box = box;
             this.item = item;
             this.parent = parent;
@@ -43,6 +48,13 @@ final class InlineSpans {
             this.ascent = ascent;
             this.descent = descent;
             this.lineHeight = lineHeight;
+            this.relX = (parent == null ? 0 : parent.relX) + (rel == null ? 0 : rel[0]);
+            this.relY = (parent == null ? 0 : parent.relY) + (rel == null ? 0 : rel[1]);
+        }
+
+        /** 自分か祖先の箱が相対位置でずれるか。 */
+        boolean moved() {
+            return relX != 0 || relY != 0;
         }
     }
 
@@ -60,14 +72,15 @@ final class InlineSpans {
             BoxGeometry g = ob.g;
             float top = LayoutUnit.snap(baseY - ob.ascent - g.pT - g.bT);
             float h = LayoutUnit.snap(g.bT + g.pT + ob.ascent + ob.descent + g.pB + g.bB);
-            return new LineFragment.Span(ob.box, l, top, Math.max(0, r - l), h, // 横は文字片と同じく丸めない（行の左端と二重に丸めない）
-                    LayoutUnit.snap(baseY) - top, startEdge, endEdge);
+            float base = LayoutUnit.snap(baseY) - top;
+            return new LineFragment.Span(ob.box, l + ob.relX, top + ob.relY, Math.max(0, r - l), h, // 横は文字片と同じく丸めない（行の左端と二重に丸めない）
+                    base, startEdge, endEdge);
         }
     }
 
     /**
-     * 行の原子の位置（{@code aPos} は {x, ascent, marginTop, 揃え, 外側の高さ}。x は両端揃えの後の {@code atomX}）。箱の位置は
-     * LayoutUnit の格子。
+     * 行の原子の位置（{@code aPos} は {x, ascent, marginTop, 揃え, 外側の高さ, 揃えの部分木, 根からの持ち上げ, 相対位置の dx, dy}。x は両端揃えの
+     * 後の {@code atomX}）。箱の位置は LayoutUnit の格子。相対位置のずれ（自分と祖先の箱の和）は流れの位置を決めた後に足す（M9-1 ⓪）。
      */
     static PlacedFragment[] atoms(List<LayoutFragment> aFrag, List<float[]> aPos, float[] atomX, float lineH, float asc, AlignedSubtrees trees) {
         if (aFrag.isEmpty()) return LineFragment.NO_ATOMS;
@@ -78,7 +91,7 @@ final class InlineSpans {
             // ベースラインに揃える原子の持ち上げは p[1] に足してある。top / bottom は揃えの部分木（p[5]）ごと寄せ、根からの持ち上げは p[6]
             float ay = (t < 0 ? Baselines.baselineY((byte) p[3], 0, p[1], p[4], lineH, asc)
                     : Baselines.baselineY((byte) p[3], p[6], trees.above(t), trees.height(t), lineH, asc)) - p[1] + p[2];
-            atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i]), LayoutUnit.snap(ay));
+            atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i] + p[7]), LayoutUnit.snap(ay + p[8]));
         }
         return atoms;
     }

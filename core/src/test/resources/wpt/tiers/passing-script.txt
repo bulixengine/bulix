@@ -67,7 +67,6 @@ css/css-anchor-position/position-anchor-target-with-children.html
 css/css-anchor-position/position-area-scroll-adjust.html
 css/css-anchor-position/position-try-switch-from-fixed-anchor.html
 css/css-anchor-position/position-visibility-anchor-visible-non-intervening-container.html
-css/css-anchor-position/position-visibility-no-overflow-scroll.html
 css/css-backgrounds/animations/background-color-animation-fragmented.html
 css/css-backgrounds/animations/background-color-animation-with-mask.html
 css/css-backgrounds/background-clip/clip-text-animated-text.html
@@ -357,7 +356,6 @@ css/css-masking/clip-path/reference-mutated.html
 css/css-masking/mask-image/backdrop-filter-mask-image-multi-layer-after-load.tentative.html
 css/css-masking/mask-image/mask-image-after-backdrop-filter-removal.html
 css/css-masking/mask-image/mask-image-url-local-mask-mutated.html
-css/css-multicol/multicol-span-all-restyle-002.html
 css/css-overflow/incremental-scroll-002.html
 css/css-overflow/incremental-scroll.html
 css/css-overflow/line-clamp/line-clamp-048.html
@@ -402,10 +400,8 @@ css/css-position/position-change.html
 css/css-position/position-fixed-scroll-nested-fixed.html
 css/css-position/position-fixed-scroll-overlap.html
 css/css-position/position-relative-005.html
-css/css-position/position-relative-014.html
 css/css-position/sticky/position-sticky-bottom-007.html
 css/css-position/sticky/position-sticky-column-reverse-flex.html
-css/css-position/sticky/position-sticky-hyperlink.html
 css/css-position/sticky/position-sticky-overflow-clip-container.html
 css/css-position/sticky/position-sticky-stacking-context.html
 css/css-position/sticky/position-sticky-table-td-top.html

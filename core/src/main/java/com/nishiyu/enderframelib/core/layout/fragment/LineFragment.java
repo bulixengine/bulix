@@ -70,6 +70,11 @@ public record LineFragment(float x, float y, float width, float height, float ba
      * 右から左の段に置いたか・行の末のハイフンは行の印（{@link LineFragment#rtl(int)}・{@link LineFragment#hyphen(int)}）。
      */
     public record Piece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
+        /** 相対位置の箱の中の片を {@code (dx, dy)} だけずらした片（M9-1 ⓪）。 */
+        Piece moved(float dx, float dy) {
+            return new Piece(text, start, end, x + dx, width, top + dy, height, base, descent);
+        }
+
         /** 横の位置と幅だけを変えた片（両端揃え・語への分割）。 */
         Piece at(int start, int end, float x, float width) {
             return new Piece(text, start, end, x, width, top, height, base, descent);
