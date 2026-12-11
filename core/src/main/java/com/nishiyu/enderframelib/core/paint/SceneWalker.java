@@ -43,8 +43,12 @@ public final class SceneWalker {
     /** 項目の姿勢（親から引き継いだ変形）と、祖先の不透明度の積。{@code anim} は姿勢を作った項目の補間値（共有した項目の値は {@link LayerContext.Item#anim}）。 */
     public record Resolved(Matrix2D pose, float opacity, float residual, List<Group> groups, AnimatedValues anim) {}
 
-    /** 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号。 */
-    public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose) {}
+    /**
+     * 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号。{@code clip} は
+     * 錨の祖先の切り抜き（錨の項目のクリップ。無ければ null）で、外へ広がる効果（{@code filter}・{@code backdrop-filter}）の出力を描画側が
+     * これで切る（層の中身は項目ごとに切られているが、ぼかしの広がりと貼る背景は切られない。M9-1 ①）。効果の無いグループは null。
+     */
+    public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose, ClipRect clip) {}
 
     /** スクロール節（{@code _scrollc}）の id の接尾辞。 */
     public static final String SCROLL_CONTENT_SUFFIX = "_scrollc";
@@ -170,7 +174,7 @@ public final class SceneWalker {
             overlayComposer.composeOverlay(f.overlays(), visit);
             flush();
             leaveNested();
-            painter.syncLayers(List.of());
+            painter.syncLayers(List.of(), null);
             outside.commit();
             backdrops.commit();
         } finally {
@@ -340,7 +344,7 @@ public final class SceneWalker {
             if (d == null || d == RetainPlan.NONE) return RetainPlan.NONE;
             flush();
             leaveNested();
-            painter.syncLayers(List.of());
+            painter.syncLayers(List.of(), null);
             if (d == RetainPlan.SKIP) { // 保持済みの層を重ねる: 中身はたどらない
                 painter.drawRetained(contentAt(c));
                 return RetainPlan.SKIP;
@@ -355,7 +359,7 @@ public final class SceneWalker {
         public boolean endContent(SceneTraversal.Content c) {
             flush();
             leaveNested();
-            painter.syncLayers(List.of());
+            painter.syncLayers(List.of(), null);
             int mark = openMark[--openN];
             if (painter.endRetained(contentAt(c))) return true;
             outside.truncate(mark); // 保持できなかった: 同じ中身をふつうに描き直すので、記録した分を捨てる
@@ -470,7 +474,7 @@ public final class SceneWalker {
         for (int gi = 0, gn = outer.size(); gi < gn; gi++) if (counted(outer.get(gi))) setSeen(outer.get(gi), G_MANY); // 層の画素を受けるので層にする
         flush();
         leaveNested();
-        painter.syncLayers(outer);
+        painter.syncLayers(outer, device == null ? null : itemAt(a.item, device, a.values, a.parent));
         if (device == null || a.inner == null) return;
         still[i] = !painter.retained(i, a.item, itemAt(a.item, device, a.values, a.parent), a.inner.pose(), a.innerW, a.innerH, a.envelope);
         curTarget = -1;
@@ -492,7 +496,7 @@ public final class SceneWalker {
         if (i < 0) return;
         nestedOpen = -1;
         if (curTarget == i) {
-            painter.syncLayers(List.of());
+            painter.syncLayers(List.of(), null);
             painter.target(-1);
             curTarget = -1;
         }
@@ -503,12 +507,12 @@ public final class SceneWalker {
         int s = poses.surfaceOf(parent);
         if (nestedOpen >= 0 && s != nestedOpen) leaveNested();
         if (s != curTarget) { // 項目の属する保つ層が変わった（M3g-2）
-            if (s != nestedOpen) painter.syncLayers(List.of()); // グループの内側の層へ入るときは祖先のグループを開いたままにする
+            if (s != nestedOpen) painter.syncLayers(List.of(), null); // グループの内側の層へ入るときは祖先のグループを開いたままにする
             painter.target(s);
             curTarget = s;
         }
         if (chain.isEmpty()) {
-            painter.syncLayers(List.of());
+            painter.syncLayers(List.of(), null);
             painter.drawItem(el, itemAt(el, r, av, parent), 1f);
             return;
         }
@@ -521,8 +525,9 @@ public final class SceneWalker {
             if (!counted(g) || seen(g) == G_MANY) layered.add(g);
             else flat *= g.opacity();
         }
-        painter.syncLayers(layered);
-        painter.drawItem(el, itemAt(el, r, av, parent), flat);
+        LayerContext.Item at = itemAt(el, r, av, parent);
+        painter.syncLayers(layered, at);
+        painter.drawItem(el, at, flat);
     }
 
     /**
@@ -537,7 +542,7 @@ public final class SceneWalker {
             if (g.anchor() != seq || g.spec() == null || !g.spec().masked()) continue;
             List<Group> out = new ArrayList<>(gn + 1);
             out.addAll(base.subList(0, gi + 1));
-            out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose()));
+            out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose(), null));
             out.addAll(base.subList(gi + 1, gn));
             return out;
         }

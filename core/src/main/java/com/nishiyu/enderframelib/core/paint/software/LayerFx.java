@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.paint.emit.Clip;
 import com.nishiyu.enderframelib.core.paint.emit.SoftShapes;
 
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
@@ -234,6 +235,23 @@ final class LayerFx {
         return (float) Math.sqrt(Math.abs(pose.determinant()));
     }
 
+    /**
+     * 層 {@code pm}（領域 {@code region}）を祖先の切り抜き {@code clip}（デバイス画素）で切る。外は 0、縁は覆い率で薄める（フィルターで外へ
+     * 広がった画素を、祖先の {@code overflow} と角丸の中に収める。M9-1 ①）。
+     */
+    static void clipTo(Pixmap pm, int[] region, Clip clip) {
+        int w = pm.width();
+        int[] px = pm.pixels();
+        for (int y = region[1]; y < region[3]; y++) {
+            for (int x = region[0]; x < region[2]; x++) {
+                int c = px[y * w + x];
+                if (c == 0) continue;
+                float k = clip.coverage(x + 0.5, y + 0.5);
+                if (k < 1f) px[y * w + x] = k <= 0f ? 0 : SoftShapes.scalePremul(c, k);
+            }
+        }
+    }
+
     /** 層 {@code pm}（領域 {@code region}）を {@code clip-path} の図形で切る。図形の外は 0、縁は覆い率で薄める。 */
     static void clip(Pixmap pm, int[] region, ClipShape shape, Matrix2D pose) {
         Matrix2D inv = pose.invert();
@@ -254,14 +272,20 @@ final class LayerFx {
 
     /**
      * {@code backdrop-filter} の貼る範囲と読む範囲（{@code w × h} の画素の上のデバイス画素）: {@code {貼る x0, y0, x1, y1, 読む x0, y0, x1, y1}}。
-     * 貼る範囲は {@code shape}（箱の角丸）と {@code clip} の外接矩形、読む範囲はそれを加工が届く幅だけ広げたもの。何もしなければ null。
+     * 貼る範囲は {@code shape}（箱の角丸）と {@code clip} と祖先の切り抜き {@code ancestors}（null 可）の外接矩形、読む範囲はそれを加工が
+     * 届く幅だけ広げたもの。何もしなければ null。
      */
-    static int[] backdropArea(int w, int h, List<FilterOp> ops, double[] map, Matrix2D pose, ClipShape shape, ClipShape clip, float opacity) {
+    static int[] backdropArea(int w, int h, List<FilterOp> ops, double[] map, Matrix2D pose, ClipShape shape, ClipShape clip, Clip ancestors,
+                              float opacity) {
         if (pose.invert() == null || opacity <= 0f) return null;
         int[] area = deviceBounds(shape.bounds(), pose, w, h, 1);
         if (clip != null) {
             int[] c = deviceBounds(clip.bounds(), pose, w, h, 1);
             area = new int[]{Math.max(area[0], c[0]), Math.max(area[1], c[1]), Math.min(area[2], c[2]), Math.min(area[3], c[3])};
+        }
+        if (ancestors != null) {
+            area = new int[]{Math.max(area[0], ancestors.x0()), Math.max(area[1], ancestors.y0()), Math.min(area[2], ancestors.x1()),
+                    Math.min(area[3], ancestors.y1())};
         }
         if (area[2] <= area[0] || area[3] <= area[1]) return null;
         // 加工の入力は、ぼかしが届く範囲まで広げる
@@ -279,14 +303,15 @@ final class LayerFx {
 
     /**
      * {@code backdrop-filter}: 背景の絵 {@code source} のうち {@code shape}（箱の角丸）の中を {@code ops} で加工し、{@code parent} へ貼る
-     * （{@code areas} は {@link #backdropArea}）。貼る強さは 形の覆い率 × {@code clip} の覆い率 × {@code opacity}。加工した絵と背景の絵を、
+     * （{@code areas} は {@link #backdropArea}）。貼る強さは 形の覆い率 × {@code clip} の覆い率 × 祖先の切り抜き {@code ancestors}（null 可。
+     * M9-1 ①）の覆い率 × {@code opacity}。加工した絵と背景の絵を、
      * この強さで混ぜる（{@code 背景 * (1-k) + 加工 * k}）。背景は親の絵そのもの（{@code composed} が偽。親の読む範囲を {@code scratch} へ写す）か、
      * 保つ層の描画器が段と層を重ねて {@code scratch} の読む範囲へ描いた下の絵（{@code composed}。M3g-9: 貼る範囲は先に親へ写して混ぜる元にする。
      * 背景は不透明なので、親の段に下の絵を写しても重ねた絵は同じ）。{@code scratch} は読む範囲の外が 0 の作業用の画素（加工した範囲は使ったあと
      * 0 に戻す）。貼った範囲（デバイス画素）を返す。
      */
     static int[] backdrop(Pixmap parent, Pixmap scratch, boolean composed, int[] areas, List<FilterOp> ops, double[] map, Matrix2D pose,
-                          ClipShape shape, ClipShape clip, float opacity, FilterScratch fs) {
+                          ClipShape shape, ClipShape clip, Clip ancestors, float opacity, FilterScratch fs) {
         Matrix2D inv = pose.invert();
         int w = parent.width();
         int[] area = {areas[0], areas[1], areas[2], areas[3]}, in = {areas[4], areas[5], areas[6], areas[7]};
@@ -303,6 +328,7 @@ final class LayerFx {
                 float k = shape.coverage(inv, scale, x, y);
                 if (k <= 0f) continue;
                 if (clip != null) k *= clip.coverage(inv, scale, x, y);
+                if (ancestors != null) k *= ancestors.coverage(x + 0.5, y + 0.5);
                 k *= opacity;
                 if (k <= 0f) continue;
                 int i = y * w + x;

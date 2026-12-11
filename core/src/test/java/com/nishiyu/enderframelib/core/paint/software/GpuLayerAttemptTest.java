@@ -57,13 +57,13 @@ class GpuLayerAttemptTest {
     }
 
     private static Group group(float opacity, LayerSpec spec) {
-        return new Group("g", opacity, 0, spec, new double[]{1, 0, 0, 1}, null, Matrix2D.IDENTITY);
+        return new Group("g", opacity, 0, spec, new double[]{1, 0, 0, 1}, null, Matrix2D.IDENTITY, null);
     }
 
     @Test
     void noSinkMeansNothingIsHeldOnTheGpu() {
         Group g = group(0.5f, null);
-        assertFalse(GpuLayerAttempt.beginGroup(null, g));
+        assertFalse(GpuLayerAttempt.beginGroup(null, g, null));
         assertFalse(GpuLayerAttempt.beginMask(null));
         assertEquals(RetainPlan.NONE, GpuLayerAttempt.planScroll(null, null));
         assertFalse(GpuLayerAttempt.beginScroll(null, new GpuScrollLayer("k", null, Matrix2D.IDENTITY, null, null)));
@@ -75,8 +75,8 @@ class GpuLayerAttemptTest {
     void groupDetailsReachTheSinkAndAnswerIsPassedBack() {
         LayerSink no = new LayerSink(false), yes = new LayerSink(true);
         Group g = group(0.25f, null);
-        assertFalse(GpuLayerAttempt.beginGroup(no, g));
-        assertTrue(GpuLayerAttempt.beginGroup(yes, g));
+        assertFalse(GpuLayerAttempt.beginGroup(no, g, null));
+        assertTrue(GpuLayerAttempt.beginGroup(yes, g, null));
         assertEquals(0.25f, yes.opacity);
         assertEquals(BlendMode.NORMAL, yes.blend, "spec がなければ通常の混合");
         assertFalse(yes.sawExtras, "クリップも backdrop もなければ extras なし");

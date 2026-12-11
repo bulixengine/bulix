@@ -37,7 +37,7 @@ public class SceneWalkerTest {
         SceneWalker walker;
 
         @Override
-        public void syncLayers(List<SceneWalker.Group> want) {
+        public void syncLayers(List<SceneWalker.Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) {
             current = want.stream().map(SceneWalker.Group::id).toList();
             syncs.add(current);
         }

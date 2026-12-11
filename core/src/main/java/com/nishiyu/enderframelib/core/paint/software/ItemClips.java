@@ -40,6 +40,11 @@ final class ItemClips {
      * 重ねるときに掛ける）。持ち主の姿勢が層の局所なので、同じフレームの分け合いは使わない。
      */
     private boolean local;
+    /**
+     * 開いている一番内側の、重ねるときに祖先の切り抜きを掛ける効果の層（フィルター・背景のフィルター。M9-1 ①）の錨の連鎖（無ければ null）。項目の
+     * 連鎖の頭がこれと同じ実体なら、その部品は層の中では掛けない（層が重ねるときに 1 度だけ掛ける。2 度掛けると縁の覆い率が 2 乗になる）。
+     */
+    private List<ClipChainPart> skip;
 
     /** クリップを持たない項目のクリップ（描画先の大きさごとに 1 つ。部品が無いので持ち主の前提も無い）。 */
     private Clip noClip;
@@ -97,6 +102,18 @@ final class ItemClips {
 
     void recordOwner(String owner) { this.recordOwner = owner; }
 
+    /** 開いている効果の層が重ねるときに掛ける祖先の連鎖（{@link #skip} の欄。null なら無し）。 */
+    void skip(List<ClipChainPart> chain) { this.skip = chain; }
+
+    /** 連鎖 {@code chain} の頭のうち、開いている効果の層が重ねるときに掛ける部品の数（{@link #skip} と同じ実体が続く数）。 */
+    private int skipped(List<ClipChainPart> chain) {
+        List<ClipChainPart> s = skip;
+        if (s == null) return 0;
+        int n = Math.min(s.size(), chain.size()), k = 0;
+        while (k < n && chain.get(k) == s.get(k)) k++;
+        return k;
+    }
+
     /** 保つ層の画素へ描いている間か（クラスの {@link #local} の欄）。 */
     void local(boolean on) { this.local = on; }
 
@@ -129,7 +146,7 @@ final class ItemClips {
      */
     private Clip buildOwn(ClipRect frame, ClipRect own, float bx, float by, int rx, int ry, int tw, int th) {
         boolean recording = recordOwner != null;
-        boolean sharing = share && !recording && !local;
+        boolean sharing = share && !recording && !local && skip == null;
         if (sharing) {
             OwnClip oc = ownClips.get(own);
             if (oc != null && oc.frame() == frame && oc.bx() == bx && oc.by() == by && oc.rx() == rx && oc.ry() == ry) {
@@ -146,7 +163,7 @@ final class ItemClips {
         parts.clear();
         if (frame != null) {
             List<ClipChainPart> chain = frame.chain();
-            for (int ci = 0, cn = chain.size(); ci < cn; ci++) {
+            for (int ci = skipped(chain), cn = chain.size(); ci < cn; ci++) {
                 ClipChainPart p = chain.get(ci);
                 if (recording && recordOwner.equals(p.ownerId())) continue;
                 addChainPart(parts, p, 0f, 0f, 0, 0);
@@ -170,7 +187,7 @@ final class ItemClips {
 
     private Clip build(ClipRect cr, AnimatedValues anim, int tw, int th) {
         boolean recording = recordOwner != null; // 保持する層へ記録中は、コンテナの切り取りを外すので分け合わない
-        boolean sharing = share && !recording && !local && cr != null;
+        boolean sharing = share && !recording && !local && cr != null && skip == null;
         if (sharing) {
             SharedClip sc = frameClips.get(cr);
             if (sc != null && sc.w() == tw && sc.h() == th && ownersUnchanged(sc.owner(), sc.ownerRes())) {
@@ -184,7 +201,7 @@ final class ItemClips {
         parts.clear();
         if (cr != null && !cr.chain().isEmpty()) {
             List<ClipChainPart> chain = cr.chain();
-            for (int ci = 0, cn = chain.size(); ci < cn; ci++) {
+            for (int ci = skipped(chain), cn = chain.size(); ci < cn; ci++) {
                 ClipChainPart p = chain.get(ci);
                 if (recording && recordOwner.equals(p.ownerId())) continue;
                 addChainPart(parts, p, 0f, 0f, 0, 0);
@@ -201,6 +218,23 @@ final class ItemClips {
                     ownerCount == 0 ? NO_OWNER_RES : java.util.Arrays.copyOf(ownerResScratch, ownerCount), tw, th));
         }
         return clip;
+    }
+
+    /**
+     * グループの錨の祖先の切り抜き {@code cr}（{@link com.nishiyu.enderframelib.core.paint.SceneWalker.Group#clip}。null 可）のクリップ。持ち主の
+     * 姿勢は層を開く項目の文脈 {@code at}（錨の子孫）から引く。外側の効果の層が掛ける頭の部品（{@link #skip}）は除く。部品が無ければ、または
+     * 連鎖を持たない（層の中の項目の連鎖と照らせない）なら null（M9-1 ①）。
+     */
+    Clip group(ClipRect cr, LayerContext at) {
+        if (cr == null || at == null || cr.chain().isEmpty()) return null;
+        LayerContext prev = context;
+        context = at;
+        try {
+            Clip c = build(cr, null, raster.targetWidth(), raster.targetHeight());
+            return c.parts().isEmpty() ? null : c;
+        } finally {
+            context = prev;
+        }
     }
 
     /** クリップを組んだときの持ち主の姿勢（{@link Resolved} の同一実体）が、組んでいる文脈の祖先で今も同じか。 */

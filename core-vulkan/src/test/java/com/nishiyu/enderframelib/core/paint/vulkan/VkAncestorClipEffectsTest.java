@@ -1,0 +1,72 @@
+package com.nishiyu.enderframelib.core.paint.vulkan;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nishiyu.enderframelib.common.StandaloneHost;
+import com.nishiyu.enderframelib.core.paint.RenderBackend;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * M9-1 ① を Vulkan で（層のテクスチャの行の向きが GL と逆）: 祖先の切り抜きの中のぼかしと {@code backdrop-filter} の出力が、CPU と同じく
+ * 切り抜きの中にだけ重なる（GL は {@code LwjglGlRenderBackendTest}、CPU の画素は {@code AncestorClipEffectsTest}）。
+ */
+class VkAncestorClipEffectsTest {
+    private static final int W = 120, H = 80;
+
+    private static void requireVk() {
+        try (VkRenderBackend v = new VkRenderBackend(8, 8, 1f)) {
+            Assumptions.assumeFalse(v.device().context().isCpuDevice(), "Vulkan のデバイスが CPU 上のソフトウェア実装");
+        } catch (Throwable t) {
+            if (t instanceof org.opentest4j.TestAbortedException a) throw a;
+            Assumptions.abort("Vulkan を使えない: " + t);
+        }
+    }
+
+    @Test
+    void backdropInsideAncestorRoundedClipsMatchesCpu() {
+        requireVk();
+        assertMatches("<div style='position:relative;width:100px;height:50px;padding:5px;border-radius:50px;overflow:hidden;background:#66ccff'>"
+                + "<div style='position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden'>"
+                + "<div style='width:100%;height:100%;background:rgb(255,127,255)'></div>"
+                + "<div style='position:absolute;top:0;right:0;width:100%;height:100%;backdrop-filter:invert(1)'></div></div></div>");
+    }
+
+    @Test
+    void blurInsideRoundedOverflowClipMatchesCpu() {
+        requireVk();
+        assertMatches("<div style='position:absolute;left:10px;top:10px;width:60px;height:60px;border-radius:30px;overflow:hidden'>"
+                + "<div style='width:60px;height:60px;background:#003366;filter:blur(4px)'></div></div>");
+    }
+
+    /** 透明なページの上で、縁の丸めを除いて CPU と一致する（差が 8 を超える画素は 24 まで）。 */
+    private static void assertMatches(String body) {
+        String html = "<html><body style='margin:0'>" + body + "</body></html>";
+        Pixmap vk = render(html, new VkRenderBackend(W, H, 1f));
+        Pixmap cpu = render(html, new SoftwareRenderBackend(W, H, 1f));
+        int over = 0, max = 0;
+        for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) {
+                int p = vk.get(x, y), q = cpu.get(x, y), m = 0;
+                for (int s = 0; s <= 24; s += 8) m = Math.max(m, Math.abs(((p >>> s) & 0xFF) - ((q >>> s) & 0xFF)));
+                max = Math.max(max, m);
+                if (m > 8) over++;
+            }
+        }
+        assertTrue(over <= 24, "Vulkan と CPU の差 " + max + "（8 を超える画素 " + over + "）: " + body);
+    }
+
+    private static Pixmap render(String html, RenderBackend backend) {
+        try (backend; StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            v.frame(10_000L, backend, true);
+            Pixmap src = backend.pixmap(), copy = new Pixmap(W, H);
+            System.arraycopy(src.pixels(), 0, copy.pixels(), 0, W * H);
+            return copy;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -272,13 +272,15 @@ final class LayerShaderSources {
                     return;
                 }
                 if (uMode == 5) {
-                    fragColor = texture(uSrc, uv) * clipCoverage();
+                    // clip-path の図形（uMaskMode > 0 なら祖先の切り抜きの覆い率の層 uAux のアルファも）で切る
+                    fragColor = texture(uSrc, uv) * clipCoverage() * (uMaskMode > 0 ? texture(uAux, uv).a : 1.0);
                     return;
                 }
                 if (uMode == 6) {
-                    // backdrop-filter: 元の背景（uBackdrop）と加工した背景（uSrc）を、形 x クリップ x 不透明度で混ぜる
+                    // backdrop-filter: 元の背景（uBackdrop）と加工した背景（uSrc）を、形 x クリップ x 祖先の切り抜き（uMaskMode > 0 なら覆い率の層
+                    // uAux のアルファ）x 不透明度で混ぜる
                     float k = clamp(0.5 - sdInset(uBD[0], uBD[1], uBD[2], boxPos()) * uShapeScale, 0.0, 1.0);
-                    k *= clipCoverage() * uOpacity;
+                    k *= clipCoverage() * uOpacity * (uMaskMode > 0 ? texture(uAux, uv).a : 1.0);
                     fragColor = mix(texture(uBackdrop, uv), texture(uSrc, uv), k);
                     return;
                 }

@@ -94,7 +94,7 @@ class PaintOffsetsTest {
         walker.setScrollSnapDpr(snapDpr);
         float[] y = {Float.NaN};
         walker.run(PreparedFrame.full(f), Matrix2D.IDENTITY, new Painter() {
-            @Override public void syncLayers(List<SceneWalker.Group> want) { }
+            @Override public void syncLayers(List<SceneWalker.Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) { }
             @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                 SceneWalker.Resolved r = item.owner(content);
                 if (r != null && Float.isNaN(y[0])) y[0] = (float) r.pose().f();

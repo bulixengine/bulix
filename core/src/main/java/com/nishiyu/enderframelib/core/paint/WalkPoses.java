@@ -453,8 +453,10 @@ final class WalkPoses {
         if (group) {
             groups = new ArrayList<>(parentGroups.size() + 1);
             groups.addAll(parentGroups);
-            groups.add(new Group(el.id(), Math.max(0f, anim.opacity()), a != null ? seqOf(a) : -1, fx ? el.layer() : null,
-                    new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, null, pose));
+            LayerSpec spec = fx ? el.layer() : null;
+            boolean spreads = spec != null && (!spec.filters().isEmpty() || spec.hasBackdrop()); // 出力が祖先の切り抜きを要る効果（M9-1 ①）
+            groups.add(new Group(el.id(), Math.max(0f, anim.opacity()), a != null ? seqOf(a) : -1, spec,
+                    new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, null, pose, spreads ? el.clipRect() : null));
         }
         return new Resolved(pose, parentOpacity * anim.opacity(), parentResidual * (group ? 1f : anim.opacity()), groups, anim);
     }

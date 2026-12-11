@@ -132,6 +132,15 @@ final class GpuCanvas implements GpuSink {
         return 1f / Math.max((float) pose.meanScale(), 0.01f);
     }
 
+    /**
+     * 今の描く先の全面 {@code w × h}（デバイス画素）を、切り抜き {@code clips} の中だけ不透明な白で塗る（祖先の切り抜きの覆い率の層。M9-1 ①）。
+     * 中身の図形ではないので、図形の種類の絞り（{@link GpuRenderBackend#rectOps}）の外で描く。受け取れるかは呼び手が先に確かめる。
+     */
+    void fillCoverage(GpuClip[] clips, int w, int h, float[] zero) {
+        beforeShape(Matrix2D.IDENTITY, -1, -1, w + 1, h + 1);
+        gpu.rects.push(Matrix2D.IDENTITY, 0, 0, w, h, zero, zero, 0xFFFFFFFF, clips, 1f);
+    }
+
     @Override
     public boolean fillRoundRect(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                  int argb, GpuClip[] clips, float opacity) {

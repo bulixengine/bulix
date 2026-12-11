@@ -68,9 +68,12 @@ public interface Painter {
      */
     default float damageTile() { return 0f; }
 
-    /** 開いている層を、項目の祖先のグループ {@code want}（外側から内側の順）に合わせる。 */
-    /** {@code want} は呼び出しの間だけ有効（走査が次の項目で使い回す。持ち続けるなら写す）。 */
-    void syncLayers(List<Group> want);
+    /**
+     * 開いている層を、項目の祖先のグループ {@code want}（外側から内側の順）に合わせる。{@code want} は呼び出しの間だけ有効（走査が次の項目で
+     * 使い回す。持ち続けるなら写す）。{@code at} は層を開く項目（グループの錨の子孫）の文脈で、開く層のクリップ（{@link Group#clip}）の
+     * 持ち主の姿勢をここから引く（閉じるだけなら null。呼び出しの間だけ有効。M9-1 ①）。
+     */
+    void syncLayers(List<Group> want, LayerContext at);
 
     /**
      * 項目を描く。{@code el} は描く項目（呼び出しの間だけ有効な読み口。M3b-4.29）、{@code item} は項目の文脈（姿勢・補間値・クリップの持ち主。

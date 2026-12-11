@@ -62,7 +62,7 @@ class WalkItemsReadWordsTest {
             Set<PaintItem> instances = Collections.newSetFromMap(new IdentityHashMap<>());
             List<Seen> drawn = new ArrayList<>();
             Painter rec = new Painter() {
-                @Override public void syncLayers(List<SceneWalker.Group> want) { }
+                @Override public void syncLayers(List<SceneWalker.Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) { }
                 @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) {
                     assertInstanceOf(OpItem.class, el, "シーンの描く項目は語から読む読み口");
                     instances.add(el);

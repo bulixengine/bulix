@@ -205,7 +205,7 @@ class PaintKeysTest {
             SceneWalker.Resolved[] owner = new SceneWalker.Resolved[1];
             boolean[] noSuchOwner = {false};
             walker.run(PreparedFrame.full(view.ui().renderFrame(null, null, 1000)), com.nishiyu.enderframelib.core.raster.Matrix2D.IDENTITY, new Painter() {
-                @Override public void syncLayers(List<SceneWalker.Group> want) { }
+                @Override public void syncLayers(List<SceneWalker.Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) { }
                 @Override public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
                     bg[0] = com.nishiyu.enderframelib.common.TestItems.value(el);

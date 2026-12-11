@@ -23,12 +23,15 @@ public final class GpuLayerAttempt {
     }
 
     /** グループの層を GPU で開けるか（フィルター・クリップ・backdrop・混合モード・マスク有無を伝える）。 */
-    public static boolean beginGroup(GpuSink sink, Group g) {
+    public static boolean beginGroup(GpuSink sink, Group g, Clip ancestors) {
         if (sink == null) return false;
         LayerSpec spec = g.spec();
-        GpuSink.GroupExtras extras = spec != null && (spec.clip() != null || spec.hasBackdrop())
+        // 祖先の切り抜き（M9-1 ①）: GPU へ渡せない部品の数なら CPU が層を持つ。混合の層は GPU で切らない（CPU が持つ）
+        com.nishiyu.enderframelib.core.paint.port.GpuClip[] anc = ancestors == null ? null : ancestors.gpuClips();
+        if (ancestors != null && (anc == null || (spec != null && spec.blend() != BlendMode.NORMAL))) return false;
+        GpuSink.GroupExtras extras = spec != null && (spec.clip() != null || spec.hasBackdrop() || anc != null)
                 ? new GpuSink.GroupExtras(g.pose(), spec.clip(), spec.hasBackdrop() ? spec.backdrop() : List.of(),
-                spec.hasBackdrop() ? spec.backdropShape() : null) : null;
+                spec.hasBackdrop() ? spec.backdropShape() : null, anc) : null;
         return sink.beginGroup(g.opacity(), spec != null ? spec.filters() : List.of(), g.map(),
                 spec != null && spec.masked(), spec != null && spec.maskLuminance(),
                 spec != null ? spec.blend() : BlendMode.NORMAL, extras);

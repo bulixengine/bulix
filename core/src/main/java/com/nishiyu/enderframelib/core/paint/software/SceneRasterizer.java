@@ -337,7 +337,7 @@ public final class SceneRasterizer {
         @Override public void paste(int layer) { retained.paste(layer); }
         @Override public float[] movingBounds() { return retained.movingBounds(); }
         @Override public float damageTile() { return over == null ? TileSurface.SIZE / dpr : 0f; }
-        @Override public void syncLayers(List<Group> want) { SceneRasterizer.this.syncLayers(want); }
+        @Override public void syncLayers(List<Group> want, LayerContext at) { SceneRasterizer.this.syncLayers(want, at); }
         @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
         @Override public RetainPlan planRetained(LayerContext.Content content) { return retain.plan(content); }
         @Override public void drawRetained(LayerContext.Content content) { retain.draw(content); }
@@ -348,27 +348,35 @@ public final class SceneRasterizer {
     // ------------------------------------------------------------------ グループの層
 
     /** 開いている層を、項目の祖先のグループ {@code want} に合わせる（共通の手前までを残し、残りを閉じて重ね、足りない分を開く）。 */
-    private void syncLayers(List<Group> want) {
+    private void syncLayers(List<Group> want, LayerContext at) {
         int common = 0;
         while (common < raster.depth() && common < want.size() && raster.layerAt(common).group.id().equals(want.get(common).id())) common++;
         while (raster.depth() > common) closeLayer();
-        for (int i = common; i < want.size(); i++) openLayer(want.get(i));
+        for (int i = common; i < want.size(); i++) openLayer(want.get(i), at);
+        clips.skip(raster.skipChain());
     }
 
-    private void openLayer(Group g) {
+    /**
+     * グループ {@code g} の層を開く（{@code at} は層を開く項目の文脈）。錨の祖先の切り抜き（{@link ItemClips#group}。外側の効果の層が掛ける分を
+     * 除く）を重ねるときに掛ける層なら、中の項目はその連鎖を掛けない（M9-1 ①）。
+     */
+    private void openLayer(Group g, LayerContext at) {
+        clips.skip(raster.skipChain());
+        Clip ancestors = clips.group(g.clip(), at);
+        java.util.List<com.nishiyu.enderframelib.core.paint.model.ClipChainPart> skip = ancestors != null ? g.clip().chain() : raster.skipChain();
         queue.flush(); // 描画先が変わる前に、溜めた分を今の描画先へ
         CpuRaster.Layer top = raster.top();
         if (g.maskOf() != null) {
             // マスクの層。親（中身の層）が GPU の層なら GPU で、そうでなければ CPU で描く
             if (top != null && top.pixmap == null && GpuLayerAttempt.beginMask(route.current())) {
-                raster.pushGpuLayer(g);
+                raster.pushGpuLayer(g, skip);
                 return;
             }
-        } else if (GpuLayerAttempt.beginGroup(route.current(), g)) {
-            raster.pushGpuLayer(g); // GPU の層（画素は持たない）
+        } else if (GpuLayerAttempt.beginGroup(route.current(), g, ancestors)) {
+            raster.pushGpuLayer(g, skip); // GPU の層（画素は持たない）
             return;
         }
-        raster.pushCpuLayer(g);
+        raster.pushCpuLayer(g, ancestors, skip);
         route.enterCpuLayer(); // CPU の層の中は CPU が描く
     }
 

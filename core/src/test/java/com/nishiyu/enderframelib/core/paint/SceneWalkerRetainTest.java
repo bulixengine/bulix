@@ -54,7 +54,7 @@ class SceneWalkerRetainTest {
             this.answer = answer;
         }
 
-        @Override public void syncLayers(List<Group> want) { }
+        @Override public void syncLayers(List<Group> want, com.nishiyu.enderframelib.core.paint.LayerContext at) { }
 
         @Override
         public void drawItem(com.nishiyu.enderframelib.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
