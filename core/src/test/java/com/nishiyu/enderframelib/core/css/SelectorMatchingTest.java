@@ -265,9 +265,12 @@ public class SelectorMatchingTest {
 
     @Test
     public void testAttributeCaseFlagAndEmptyValues() {
-        HtmlNode root = doc("<input id=\"t\" type=\"TEXT\"><a id=\"l\" href=\"x\" title=\"\"></a>");
-        assertEquals("", ids(root, "[type=\"text\"]"));
-        assertEquals("t", ids(root, "[type=\"text\" i]"));
+        HtmlNode root = doc("<input id=\"t\" type=\"TEXT\" data-k=\"TEXT\"><a id=\"l\" href=\"x\" title=\"\"></a>");
+        assertEquals("", ids(root, "[data-k=\"text\"]"));
+        assertEquals("t", ids(root, "[data-k=\"text\" i]"));
+        // HTML の type ほかの表の属性は修飾子が無ければ大文字小文字を区別しない（HTML §4.16.2）。s 修飾子なら区別する
+        assertEquals("t", ids(root, "[type=\"text\"]"));
+        assertEquals("", ids(root, "[type=\"text\" s]"));
         // 空の値への ^= / $= / *= は何にも一致しない
         assertEquals("", ids(root, "[title^=\"\"]"));
         assertEquals("l", ids(root, "[title=\"\"]"));

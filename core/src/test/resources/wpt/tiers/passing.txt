@@ -3111,8 +3111,10 @@ css/CSS2/selectors/attribute-value-selector-003.xht
 css/CSS2/selectors/attribute-value-selector-004.xht
 css/CSS2/selectors/attribute-value-selector-005.html
 css/CSS2/selectors/attribute-value-selector-006.xht
+css/CSS2/selectors/attribute-value-selector-007.html
 css/CSS2/selectors/attribute-value-selector-008.xht
 css/CSS2/selectors/attribute-value-selector-009.xht
+css/CSS2/selectors/attribute-value-selector-010.html
 css/CSS2/selectors/child-selector-001.xht
 css/CSS2/selectors/child-selector-002.xht
 css/CSS2/selectors/child-selector-003.xht
