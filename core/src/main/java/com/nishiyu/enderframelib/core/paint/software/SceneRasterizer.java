@@ -148,9 +148,6 @@ public final class SceneRasterizer {
     /** フレームの最初に塗る色（事前乗算の ARGB。{@link #paint} だけが塗る）。 */
     public void clearColor(int premul) { this.clearColor = premul; }
 
-    /** 塗りの色（事前乗算。保つ層の描画器が背景のフィルターの背景を重ねる下地。M3g-9）。 */
-    int clearColor() { return clearColor; }
-
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く）。 */
     public void partialRepaint(boolean on) { frameDamage.partialRepaint(on); }
 
@@ -199,7 +196,7 @@ public final class SceneRasterizer {
         scene3d = q.frame().scene() != null ? q.frame().scene().scene3d() : Scene3DSnapshots.EMPTY;
         route.begin(gpu);
         walker.setScrollSnapDpr(snapDpr);
-        raster.beginFrame();
+        raster.beginFrame(clearColor, q.frame().isolatesRoot());
         partialActive = false;
         retain.beginFrame();
         clips.beginFrame();
@@ -229,7 +226,7 @@ public final class SceneRasterizer {
         if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（M3g-3。GPU は M3g-10）
         if (over != null) return beginOver(rects);
         if (rects == null || rects.full()) {
-            raster.clearAll(clearColor);
+            raster.openCanvas(); // 根が閉じた群なら透明の上に描き、塗りの色はフレームの終わりに下へ敷く（M9-1 ②）
             partialActive = false;
             fullFrames++;
             return true;
@@ -242,7 +239,7 @@ public final class SceneRasterizer {
                 - (damage.isEmpty() ? 0L : (long) (damage.x1() - damage.x0()) * (damage.y1() - damage.y0()));
         partialActive = true;
         if (damage.isEmpty()) return false;
-        raster.clearTiles(damage, clearColor);
+        raster.openCanvasTiles(damage);
         return true;
     }
 

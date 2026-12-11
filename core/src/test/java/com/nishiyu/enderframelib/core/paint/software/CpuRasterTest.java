@@ -36,7 +36,7 @@ class CpuRasterTest {
     @Test
     void cpuLayerSwitchesTargetAndRestoresDirtyOnClose() {
         CpuRaster r = new CpuRaster(W, H);
-        r.beginFrame();
+        r.beginFrame(0, false);
         r.dirty().add(1, 2, 5, 6);
         r.pushCpuLayer(group("g", 1f, null), null, null);
         assertEquals(1, r.depth());
@@ -55,7 +55,7 @@ class CpuRasterTest {
         Random rnd = new Random(11);
         for (int round = 0; round < 20; round++) {
             CpuRaster r = new CpuRaster(W, H);
-            r.beginFrame();
+            r.beginFrame(0, false);
             int[] base = new int[W * H];
             for (int i = 0; i < base.length; i++) base[i] = rnd.nextInt(3) == 0 ? 0 : premul(rnd.nextInt());
             System.arraycopy(base, 0, r.root().pixels(), 0, base.length);
@@ -89,7 +89,7 @@ class CpuRasterTest {
     @Test
     void emptyLayerDoesNotTouchTheParent() {
         CpuRaster r = new CpuRaster(W, H);
-        r.beginFrame();
+        r.beginFrame(0, false);
         java.util.Arrays.fill(r.root().pixels(), 0x80402010);
         r.pushCpuLayer(group("g", 0.5f, null), null, null);
         CpuRaster.Layer l = r.popLayer();
@@ -101,7 +101,7 @@ class CpuRasterTest {
     @Test
     void maskLayerIsHandedToItsOwnerOnlyWhenDrawn() {
         CpuRaster r = new CpuRaster(W, H);
-        r.beginFrame();
+        r.beginFrame(0, false);
         r.pushCpuLayer(group("owner", 1f, null), null, null);
         r.pushCpuLayer(group("m", 1f, "owner"), null, null);
         r.target().pixels()[3] = 0xFF000000;
@@ -114,7 +114,7 @@ class CpuRasterTest {
 
         // 描かれなかったマスクは預けない
         CpuRaster r2 = new CpuRaster(W, H);
-        r2.beginFrame();
+        r2.beginFrame(0, false);
         r2.pushCpuLayer(group("owner", 1f, null), null, null);
         r2.pushCpuLayer(group("m", 1f, "owner"), null, null);
         CpuRaster.Layer m2 = r2.popLayer();
@@ -125,7 +125,7 @@ class CpuRasterTest {
     @Test
     void gpuLayersHoldNoPixelsAndDoNotCountAsCpuLayers() {
         CpuRaster r = new CpuRaster(W, H);
-        r.beginFrame();
+        r.beginFrame(0, false);
         r.pushGpuLayer(group("g", 1f, null), null);
         assertEquals(1, r.depth());
         assertFalse(r.hasCpuLayer());
@@ -136,7 +136,7 @@ class CpuRasterTest {
     @Test
     void endFrameReleasesOpenLayersAndResetsTarget() {
         CpuRaster r = new CpuRaster(W, H);
-        r.beginFrame();
+        r.beginFrame(0, false);
         r.pushCpuLayer(group("a", 1f, null), null, null);
         r.pushCpuLayer(group("b", 1f, null), null, null);
         r.target().pixels()[0] = 123;

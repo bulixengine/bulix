@@ -61,6 +61,13 @@ final class CpuRaster {
     /** いま描いている先（グループの層の中なら、その層）。根を指すときは {@link #root}（未確保なら null）。 */
     private Pixmap target;
     /**
+     * UA の塗りの色（事前乗算）と、根のグループの下へ後から敷く色（根が閉じた群のフレームだけ塗りの色。でなければ 0 で、根は塗りの色で消す）、
+     * フレームの終わりに敷く範囲（全面か汚れたタイル。M9-1 ②）。
+     */
+    private int clear, canvas;
+    private boolean underAll;
+    private DamageRegion underTiles;
+    /**
      * 根へ直に重ねる {@code backdrop-filter} が読む背景（M3g-9。null なら根の画素そのもの）: 保つ層の描画器は段ごとに根の画素へ描くので、
      * 根の画素には今の段の中身しか無い。背景は下の段と層を重ねた絵から作る（{@link RetainedLayers}）。
      */
@@ -212,12 +219,68 @@ final class CpuRaster {
 
     // ------------------------------------------------------------------ フレーム
 
-    void beginFrame() {
+    /**
+     * フレームを始める。{@code clear} は UA の塗りの色（事前乗算）。{@code isolated} なら根のグループは閉じた群で（{@link
+     * com.nishiyu.enderframelib.core.paint.RenderFrame#isolatesRoot}）、透明の上に描いて塗りの色は後から下へ敷く（M9-1 ②）。
+     */
+    void beginFrame(int clear, boolean isolated) {
         target = root;
+        this.clear = clear;
+        this.canvas = isolated ? clear : 0;
+        underAll = false;
+        underTiles = null;
     }
 
-    /** 開いたままの層を全部返し、描画先を根へ戻す。 */
+    /**
+     * 根を全面で消して開く。根が閉じた群なら透明で消し、フレームの終わりに塗りの色を下へ敷く（合成 1 §3.1: ルートのグループの背景は透明なので、
+     * mix-blend-mode は UA の地の色と混ざらない。根へ直に重ねる背景のフィルターの背景には塗りの色も入る〈{@link LayerFx#backdrop} の
+     * {@code under}〉）。群でなければ塗りの色で消す（混ぜる子孫の無い文書は今までどおり白い地へ直に描く: 半透明が重なる画素の 8 ビットの丸めが
+     * 透明の上で重ねてから敷くのと 1 違う。M9-1 ②）。
+     */
+    void openCanvas() {
+        clearAll(canvas != 0 ? 0 : clear);
+        underAll = true;
+    }
+
+    /** 汚れたタイルだけを消して開く（{@link #openCanvas} の差分の版）。 */
+    void openCanvasTiles(DamageRegion damage) {
+        clearTiles(damage, canvas != 0 ? 0 : clear);
+        underTiles = damage;
+    }
+
+    /** 保つ層の合成が段と層を重ねる地の色（根が閉じた群なら透明）。 */
+    int canvasFill() { return canvas != 0 ? 0 : clear; }
+
+    /** 保つ層の合成が重ねた絵の下へ敷く色（根が閉じた群なら塗りの色。でなければ 0）。 */
+    int canvasUnder() { return canvas; }
+
+    /** 開いた範囲（全面か汚れたタイル）の根の画素の下へ塗りの色を敷く。 */
+    private void underlay() {
+        Pixmap r = root();
+        int[] px = r.pixels();
+        int w = r.width(), h = r.height(), c = canvas;
+        if (underAll) {
+            Rows.forEach(0, h, (long) w * h, (ya, yb) -> {
+                for (int y = ya; y < yb; y++) LayerFx.under(px, y * w, y * w + w, c);
+            });
+            return;
+        }
+        DamageRegion d = underTiles;
+        for (int ty = 0, ny = d.tilesY(); ty < ny; ty++) {
+            for (int tx = 0, nx = d.tilesX(); tx < nx; tx++) {
+                if (!d.isTileDirty(tx, ty)) continue;
+                int ax0 = tx * DamageRegion.TILE, ay0 = ty * DamageRegion.TILE;
+                int ax1 = Math.min(w, ax0 + DamageRegion.TILE), ay1 = Math.min(h, ay0 + DamageRegion.TILE);
+                for (int y = ay0; y < ay1; y++) LayerFx.under(px, y * w + ax0, y * w + ax1, c);
+            }
+        }
+    }
+
+    /** 開いたままの層を全部返し、描画先を根へ戻す（根を {@link #openCanvas} で開いたなら塗りの色を下へ敷く）。 */
     void endFrame() {
+        if (canvas != 0 && (underAll || underTiles != null)) underlay();
+        underAll = false;
+        underTiles = null;
         while (!layers.isEmpty()) {
             Layer l = layers.remove(layers.size() - 1);
             if (l.pixmap != null) pool.give(l.pixmap);
@@ -345,7 +408,9 @@ final class CpuRaster {
                 if (backdropSource != null && parent == root && !viaGpu) { // 根へ直に重ねる: 下の段と層を重ねた背景を読む（M3g-9）
                     drawnBelow = backdropSource.compose(scratch, areas);
                 }
-                int[] area = LayerFx.backdrop(parent, scratch, drawnBelow != null, areas, spec.backdrop(), l.group.map(),
+                // 根のグループへ直に重ねるなら、背景は塗りの色の上（下の段を重ねた絵は塗りの色を含む。M9-1 ②）
+                int under = drawnBelow == null && (parent == root || viaGpu) ? canvas : 0;
+                int[] area = LayerFx.backdrop(parent, scratch, drawnBelow != null, under, areas, spec.backdrop(), l.group.map(),
                         l.group.pose(), spec.backdropShape(), spec.clip(), l.ancestors, l.group.opacity(), fx);
                 if (drawnBelow != null) {
                     int[] sp = scratch.pixels();

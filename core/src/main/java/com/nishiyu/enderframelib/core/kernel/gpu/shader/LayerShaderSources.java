@@ -271,6 +271,12 @@ final class LayerShaderSources {
                     fragColor = base + shadow * (1.0 - base.a);
                     return;
                 }
+                if (uMode == 9) {
+                    // 根のグループ（透明の上に描いた絵）の下へ UA の塗りの色（uShadowColor。事前乗算）を敷く（M9-1 ②）
+                    vec4 g = texture(uSrc, uv);
+                    fragColor = g + uShadowColor * (1.0 - g.a);
+                    return;
+                }
                 if (uMode == 5) {
                     // clip-path の図形（uMaskMode > 0 なら祖先の切り抜きの覆い率の層 uAux のアルファも）で切る
                     fragColor = texture(uSrc, uv) * clipCoverage() * (uMaskMode > 0 ? texture(uAux, uv).a : 1.0);

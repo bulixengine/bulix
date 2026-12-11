@@ -1,8 +1,8 @@
 # 生成物（WptTierRun。手で直さない）。段	仕様	真合格	分母	種類ごとの 合格/分母（真合格は <script> を持たない reftest・layout〈JS なしで判定できるもの〉・parsing〈parsing-passing.txt から〉。reftest-script〈JS を走らせずに合った印〉と crashtest は真合格に数えない。script は走らせない）
-1	(計)	9512	21018	crashtest 290/589	layout 409/902	parsing 292/628	reftest 8811/14224	reftest-script 1132/2553	script 0/2122
+1	(計)	9513	21018	crashtest 290/589	layout 409/902	parsing 292/628	reftest 8812/14224	reftest-script 1132/2553	script 0/2122
 2	(計)	1029	3414	crashtest 255/436	layout 12/73	parsing 64/168	reftest 953/1760	reftest-script 104/389	script 0/588
 1	CSS2	3999	6133	crashtest 15/34	layout 6/16	reftest 3993/5731	reftest-script 56/302	script 0/50
-1	compositing	34	67	crashtest 3/6	parsing 6/8	reftest 28/43	reftest-script 0/7	script 0/3
+1	compositing	35	67	crashtest 3/6	parsing 6/8	reftest 29/43	reftest-script 0/7	script 0/3
 1	css-align	58	198	layout 4/57	parsing 27/29	reftest 27/48	reftest-script 0/1	script 0/63
 1	css-backgrounds	133	490	crashtest 6/10	parsing 13/22	reftest 120/351	reftest-script 4/87	script 0/20
 1	css-borders	94	274	crashtest 5/7	parsing 20/52	reftest 74/143	reftest-script 20/31	script 0/41

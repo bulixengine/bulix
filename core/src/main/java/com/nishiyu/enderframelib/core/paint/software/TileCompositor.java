@@ -97,10 +97,10 @@ final class TileCompositor {
     }
 
     /**
-     * 足したタイルを、塗りの色 {@code clearColor}（事前乗算）の上に段と層を描く順に重ねて画面 {@code dst} へ写す。並列は {@link Rows#lanes} 本まで
+     * 足したタイルを、地の色 {@code fill}（事前乗算）の上に段と層を描く順に重ねて、下へ {@code under} を敷いて（根が閉じた群のフレーム。M9-1 ②）画面 {@code dst} へ写す。並列は {@link Rows#lanes} 本まで
      * で、タイルは先着の番号で配る（バリアは 1 つ）。小さな仕事は呼び出しスレッドだけで行う。
      */
-    void run(Pixmap dst, int clearColor) {
+    void run(Pixmap dst, int fill, int under) {
         int n = tileCount;
         if (n == 0) return;
         long weight = 1;
@@ -110,14 +110,14 @@ final class TileCompositor {
         if (lanes < 2 || n < 2 || (long) n * TileSurface.AREA * weight < Rows.PARALLEL_MIN_PIXELS) lanes = 1;
         ensureScratch(lanes);
         if (lanes == 1) {
-            for (int k = 0; k < n; k++) one(tiles[k], dst, clearColor, scratch[0], this.lanes[0]);
+            for (int k = 0; k < n; k++) one(tiles[k], dst, fill, under, scratch[0], this.lanes[0]);
             return;
         }
         next.set(0);
         Rows.forEachIndex(lanes, lane -> {
             int[] s = scratch[lane];
             LayerComposite.Lane ln = this.lanes[lane];
-            for (int k = next.getAndIncrement(); k < n; k = next.getAndIncrement()) one(tiles[k], dst, clearColor, s, ln);
+            for (int k = next.getAndIncrement(); k < n; k = next.getAndIncrement()) one(tiles[k], dst, fill, under, s, ln);
         });
     }
 
@@ -134,18 +134,22 @@ final class TileCompositor {
     }
 
     /** タイル {@code t} を作業用のタイル {@code s} の上で重ね、画面へ写す。 */
-    private void one(int t, Pixmap dst, int clearColor, int[] s, LayerComposite.Lane lane) {
+    private void one(int t, Pixmap dst, int fill, int under, int[] s, LayerComposite.Lane lane) {
         int tx = t % cols, ty = t / cols;
         int x0 = tx << SHIFT, y0 = ty << SHIFT, bw = Math.min(SIZE, w - x0), bh = Math.min(SIZE, h - y0);
-        if (bw == SIZE) Arrays.fill(s, 0, bh << SHIFT, clearColor);
-        else for (int y = 0; y < bh; y++) Arrays.fill(s, y << SHIFT, (y << SHIFT) + bw, clearColor);
+        // 根が閉じた群なら段と層は透明の上で重ね（mix-blend-mode の層が UA の塗りの色と混ざらない）、写すときに塗りの色を下へ敷く（M9-1 ②）
+        if (bw == SIZE) Arrays.fill(s, 0, bh << SHIFT, fill);
+        else for (int y = 0; y < bh; y++) Arrays.fill(s, y << SHIFT, (y << SHIFT) + bw, fill);
         for (int i = 0, l = 0; i < count; i++) {
             if (kinds[i]) LayerComposite.layer(planes[l++], s, x0, y0, bw, bh, lane);
             else LayerComposite.segment(segs[i], t, s, bw, bh);
         }
         int[] d = dst.pixels();
         int dw = dst.width();
-        for (int y = 0; y < bh; y++) System.arraycopy(s, y << SHIFT, d, (y0 + y) * dw + x0, bw);
+        for (int y = 0; y < bh; y++) {
+            if (under != 0) LayerFx.under(s, y << SHIFT, (y << SHIFT) + bw, under);
+            System.arraycopy(s, y << SHIFT, d, (y0 + y) * dw + x0, bw);
+        }
     }
 
     private final LayerComposite.Plane pastePlane = new LayerComposite.Plane();

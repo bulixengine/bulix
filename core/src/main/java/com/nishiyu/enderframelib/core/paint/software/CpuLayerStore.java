@@ -229,7 +229,7 @@ final class CpuLayerStore implements LayerStore {
             }
         }
         long before = compositor.composited;
-        compositor.run(r.screen.root(), r.clearColor());
+        compositor.run(r.screen.root(), r.screen.canvasFill(), r.screen.canvasUnder());
         long composed = compositor.composited - before;
         segments.dropStill(envTiles, region == null ? null : book.rootDamage);
         segments.finish(orderN + 1); // 使わなくなった段のタイルを空きへ返す
@@ -279,7 +279,7 @@ final class CpuLayerStore implements LayerStore {
             if (e < orderN) addLayer(order[e]);
         }
         for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) compositor.tile(tx, ty);
-        compositor.run(into, r.clearColor());
+        compositor.run(into, r.screen.canvasFill(), r.screen.canvasUnder()); // 背景のフィルターの背景は塗りの色の上（M9-1 ②）
         int[] bp = into.pixels(), sp = r.screen.root().pixels();
         boolean opaque = true;
         for (int y = Math.max(0, in[1]), ye = Math.min(h, in[3]); y < ye; y++) {

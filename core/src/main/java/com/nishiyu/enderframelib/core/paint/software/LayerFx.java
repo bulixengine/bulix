@@ -308,9 +308,10 @@ final class LayerFx {
      * この強さで混ぜる（{@code 背景 * (1-k) + 加工 * k}）。背景は親の絵そのもの（{@code composed} が偽。親の読む範囲を {@code scratch} へ写す）か、
      * 保つ層の描画器が段と層を重ねて {@code scratch} の読む範囲へ描いた下の絵（{@code composed}。M3g-9: 貼る範囲は先に親へ写して混ぜる元にする。
      * 背景は不透明なので、親の段に下の絵を写しても重ねた絵は同じ）。{@code scratch} は読む範囲の外が 0 の作業用の画素（加工した範囲は使ったあと
-     * 0 に戻す）。貼った範囲（デバイス画素）を返す。
+     * 0 に戻す）。{@code under} は親の絵を写すときに下へ敷く塗りの色（事前乗算。根のグループの背景は UA の塗りの色の上。0 なら敷かない。M9-1 ②。
+     * 混ぜる元は親の絵のまま: 加工した絵が不透明なら、混ぜてから塗りの色を敷いても、敷いてから混ぜても同じ）。貼った範囲（デバイス画素）を返す。
      */
-    static int[] backdrop(Pixmap parent, Pixmap scratch, boolean composed, int[] areas, List<FilterOp> ops, double[] map, Matrix2D pose,
+    static int[] backdrop(Pixmap parent, Pixmap scratch, boolean composed, int under, int[] areas, List<FilterOp> ops, double[] map, Matrix2D pose,
                           ClipShape shape, ClipShape clip, Clip ancestors, float opacity, FilterScratch fs) {
         Matrix2D inv = pose.invert();
         int w = parent.width();
@@ -319,7 +320,10 @@ final class LayerFx {
         if (composed) {
             for (int y = area[1]; y < area[3]; y++) System.arraycopy(sp, y * w + area[0], pp, y * w + area[0], area[2] - area[0]);
         } else {
-            for (int y = in[1]; y < in[3]; y++) System.arraycopy(pp, y * w + in[0], sp, y * w + in[0], in[2] - in[0]);
+            for (int y = in[1]; y < in[3]; y++) {
+                System.arraycopy(pp, y * w + in[0], sp, y * w + in[0], in[2] - in[0]);
+                if (under != 0) under(sp, y * w + in[0], y * w + in[2], under);
+            }
         }
         int[] out = filter(scratch, in, ops, map, fs);
         float scale = shapeScale(pose);
@@ -339,6 +343,15 @@ final class LayerFx {
         }
         for (int y = out[1]; y < out[3]; y++) java.util.Arrays.fill(sp, y * w + out[0], y * w + out[2], 0);
         return area;
+    }
+
+    /** {@code px} の {@code [from, to)} の画素の下へ、事前乗算の色 {@code c} を敷く（{@code px = px over c}。M9-1 ②）。 */
+    static void under(int[] px, int from, int to, int c) {
+        for (int i = from; i < to; i++) {
+            int p = px[i];
+            if (p >>> 24 == 0xFF) continue;
+            px[i] = p == 0 ? c : SoftShapes.over(p, c);
+        }
     }
 
     /** 事前乗算の ARGB を {@code a * (1-k) + b * k} で混ぜる。 */

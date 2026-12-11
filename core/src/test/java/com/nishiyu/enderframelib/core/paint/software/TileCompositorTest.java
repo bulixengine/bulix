@@ -86,7 +86,7 @@ class TileCompositorTest {
         for (int i = 0; i < 3; i++) sc.compose(tc, one, CLEAR, null);
         var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long t0 = mx.getCurrentThreadAllocatedBytes();
-        tc.run(one, CLEAR); // 登録は前のフレームのまま: 重ねるだけ
+        tc.run(one, CLEAR, 0); // 登録は前のフレームのまま: 重ねるだけ
         long allocated = mx.getCurrentThreadAllocatedBytes() - t0;
         assertTrue(allocated < 256, "1 本の合成が確保した: " + allocated + " B");
         LayoutTaskPool.setWorkerThreads(Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors())));
@@ -161,7 +161,7 @@ class TileCompositorTest {
                 int cols = (w + 63) / 64;
                 for (int t = 0; t < pick.length; t++) if (pick[t]) tc.tile(t % cols, t / cols);
             }
-            tc.run(dst, clear);
+            tc.run(dst, clear, 0);
         }
 
         /** 画素ごとに素直に計算した合成（浮動小数で写して混ぜる）。 */
