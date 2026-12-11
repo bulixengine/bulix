@@ -24,7 +24,10 @@ class BackendSwitchesPerBackendTest {
                 + ".row{height:20px;margin:2px;padding:1px 4px;background:#eef;border:1px solid #99a;box-shadow:0 1px 4px #000}"
                 + ".still{width:200px;height:60px;overflow:hidden;border-radius:10px;background:#321;color:#fff}.still div{height:14px;margin:2px;background:#a96}</style>"
                 + "<div class=win><div>a</div><div>b</div><div>c</div><div>d</div></div>" // 動く窓は保つ層（層の中はクリップを分け合わない）
-                + "<div class=still><div>e</div><div>f</div><div>g</div></div>" + rows;
+                + "<div class=still><div>e</div><div>f</div><div>g</div></div>"
+                // 行は変形の下に置く（走査は変形の下の層を範囲で飛ばせないので、画面外の行を描画器が省く。M9-1 ④ からは変形の無い画面外の層を
+                // 走査が先に飛ばす）
+                + "<div style='transform:translateX(1px)'>" + rows + "</div>";
     }
 
     @Test

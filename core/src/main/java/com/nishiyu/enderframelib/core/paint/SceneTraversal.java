@@ -327,7 +327,7 @@ public final class SceneTraversal {
     private LayerSpec layerOf(WalkBox box) {
         if (box.specDone) return box.spec;
         box.specDone = true;
-        LayerSpec spec = WalkSupport.layerSpecFor(box, rootW, rootH);
+        LayerSpec spec = WalkSupport.layerSpecFor(box);
         if (spec != null && spec.wantsMask()) {
             OpList m = new OpList();
             m.beginLocal(box.x(), box.y());

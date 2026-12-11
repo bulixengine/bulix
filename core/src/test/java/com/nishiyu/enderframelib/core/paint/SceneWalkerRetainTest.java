@@ -247,8 +247,8 @@ class SceneWalkerRetainTest {
                 .replace("</div><div id=tail", "<div id=last style='opacity:.5;height:10px;background:#c3c'></div></div><div id=tail");
         assertNotEquals(DOC, html);
         for (RetainPlan plan : List.of(RetainPlan.RECORD, RetainPlan.SKIP)) {
-            try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 300);
-                 StandaloneHost v = new StandaloneHost(html, 300, 300, FontResolver.FALLBACK)) {
+            try (SoftwareRenderBackend backend = new SoftwareRenderBackend(300, 400); // 中身の最後の箱（y 330）がビューポートの中（M9-1 ④ からは範囲の外の層を飛ばす）
+                 StandaloneHost v = new StandaloneHost(html, 300, 400, FontResolver.FALLBACK)) {
                 SceneWalker walker = new SceneWalker();
                 v.frame(1000L, backend, true);
                 Rec r = walk(v, walker, 1000L, (t, id) -> plan);

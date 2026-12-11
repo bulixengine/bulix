@@ -228,8 +228,10 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /**
-     * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばす。包含矩形が描く位置を表さない層
-     * （{@code SceneChunk#hasDynamicBounds}）のチャンクと、曲線を持つ節を含むチャンク（{@link WalkMotion#moving}）は飛ばさない。
+     * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばし、範囲にかかるチャンクの中でも
+     * 包含矩形が範囲の外の層を 1 つずつ飛ばす（M9-1 ④。以前は 32 層のチャンクの単位で、範囲にかかるチャンクの層を全部開き、効果のグループの
+     * 層を開いて閉じる仕事が残った）。包含矩形が描く位置を表さない層（{@code hasDynamicBounds}・アンカーに従う層）と、曲線を持つ節の層・その祖先
+     * （{@link WalkMotion#moving}）は飛ばさない。
      */
     List<WalkBox> paintChildren() {
         if (kids == null) {
@@ -253,14 +255,26 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                     continue;
                 }
                 if (read) ls = c.readLayers(true);
-                for (int i = 0; i < ls.length; i++) out.add(createChild(ls[i], cx, cy, mine));
+                for (int i = 0; i < ls.length; i++) {
+                    SceneLayer l = ls[i];
+                    if (r != null && !l.hasDynamicBounds() && l.follow == null && !motion.moving(l)
+                            && outside(r, bx + cx + l.x + l.boundsMinX, by + cy + l.y + l.boundsMinY,
+                            bx + cx + l.x + l.boundsMaxX, by + cy + l.y + l.boundsMaxY)) {
+                        culledAny = true;
+                        continue;
+                    }
+                    out.add(createChild(l, cx, cy, mine));
+                }
             }
             kids = out;
         }
         return kids;
     }
 
-    /** 飛ばさずに並べた子（中身を 1 つの節にまとめられるかの判定。描く子を飛ばしていなければ {@link #paintChildren} と同じ列）。 */
+    /**
+     * 飛ばさずに並べた子（中身を 1 つの節にまとめられるかの判定。描く子を飛ばしていなければ {@link #paintChildren} と同じ列）。描く子は同じ実体を
+     * 使い、飛ばした層の子だけを作る（M9-1 ④。層の単位で飛ばすと飛ばす子が増え、全部を作り直すと割り当てが増えた）。
+     */
     List<WalkBox> allChildren() {
         List<WalkBox> p = paintChildren();
         if (!culledAny) return p;
@@ -268,11 +282,15 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
             float[] mine = kidCull();
             SceneChildren sc = layer.children;
             List<WalkBox> out = new ArrayList<>(sc.size);
+            int j = 0;
             for (int k = 0; k < sc.chunks.length; k++) {
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
                 SceneChunk c = sc.chunks[k];
                 SceneLayer[] ls = readUnbuilt ? c.readLayers(true) : c.layers;
-                for (int i = 0; i < ls.length; i++) out.add(createChild(ls[i], cx, cy, mine));
+                for (int i = 0; i < ls.length; i++) {
+                    if (j < p.size() && p.get(j).layer == ls[i]) out.add(p.get(j++));
+                    else out.add(createChild(ls[i], cx, cy, mine));
+                }
             }
             allKids = out;
         }
