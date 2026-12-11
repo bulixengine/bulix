@@ -25,10 +25,12 @@ import java.util.List;
  * @param size     {@code input}・{@code select} の {@code size} 属性（無ければ -1。{@code multiple} の select は既定の表示の行数 4。HTML §4.10.7）
  * @param width    {@code canvas} / {@code svg} / {@code img} の固有の幅（CSS px。分からなければ NaN）
  * @param height   固有の高さ（分からなければ NaN）
+ * @param ratio    固有の縦横比（幅 / 高さ。持たなければ NaN: 大きさも {@code viewBox} も無い {@code svg} は既定の 300 x 150 でも比を持たない。
+ *                 CSS Images 3 §4.1）
  * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイル）か
  * @param labels   {@code select} の選択肢の文字（他は空）
  */
-public record ReplacedInput(String tag, String type, int size, float width, float height, boolean pending, List<String> labels) {
+public record ReplacedInput(String tag, String type, int size, float width, float height, float ratio, boolean pending, List<String> labels) {
 
     /**
      * 値・選択肢の文字を 1 行で描く部品か（文字の入力欄・ボタンの入力・行の並びでない {@code select}。チェック類・range・色の入力・ゲージ・画像類は描かない）。
@@ -69,7 +71,7 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
             }
         }
         if (size < 0 && ElementTraits.isSelect(tag) && n.hasAttribute("multiple")) size = 4;
-        float w = Float.NaN, h = Float.NaN;
+        float w = Float.NaN, h = Float.NaN, ratio = Float.NaN;
         boolean pending = false;
         if (ElementTraits.isCanvas(tag) || ElementTraits.isEmbeddedMedia(tag)) { // 既定の物体の大きさ 300 x 150（CSS Images 3 §4.1）
             w = attr(n, "width", 300);
@@ -78,6 +80,7 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
             double[] d = SvgSize.intrinsic(n);
             w = (float) Math.max(1, Math.round(Double.isNaN(d[0]) ? 300 : d[0]));
             h = (float) Math.max(1, Math.round(Double.isNaN(d[1]) ? 150 : d[1]));
+            ratio = (float) SvgSize.aspectRatio(n);
         } else if (ElementTraits.isImage(tag)) {
             ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, 1f);
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
@@ -110,7 +113,8 @@ public record ReplacedInput(String tag, String type, int size, float width, floa
             }
             labels = List.copyOf(out);
         }
-        return new ReplacedInput(tag, type, size, w, h, pending, labels);
+        if (!ElementTraits.isSvg(tag) && w > 0 && h > 0) ratio = w / h; // canvas・画像は大きさの比
+        return new ReplacedInput(tag, type, size, w, h, ratio, pending, labels);
     }
 
     private static String label(HtmlNode o) {

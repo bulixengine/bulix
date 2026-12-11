@@ -211,7 +211,7 @@ final class BoxSizing {
     static MinMaxSizes contribution(BoxNode box, MinMaxContext ctx, LayoutSession s) {
         Style st = box.style;
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
-        return g.contribution(st, s.cache().minMax(box, ctx, s), ctx.blockSize, s);
+        return g.contribution(st, s.cache().minMax(box, ctx, s), ctx.blockSize, ctx.availableBlockSize, s);
     }
 
     /** {@link #contribution} に左右の確定した余白（% と auto は 0）を足した寄与。 */

@@ -48,12 +48,8 @@ final class ReplacedFlow implements FormattingEngine {
         return Math.max(ReplacedElements.painterOf(n.replaced().tag()).sceneMinWidth(), avail);
     }
 
-    /** 内容ボックスの内在の {幅, 高さ}、画像類か（比を使う）、包含ブロックの幅いっぱいか（3D の場面）。 */
-    private record Intrinsic(float w, float h, boolean image, boolean fillsWidth) {
-        float ratio() {
-            return image && w > 0 && h > 0 ? w / h : Float.NaN;
-        }
-    }
+    /** 内容ボックスの内在の {幅, 高さ}、内在の比（画像類だけ。持たなければ NaN）、包含ブロックの幅いっぱいか（3D の場面）。 */
+    private record Intrinsic(float w, float h, float ratio, boolean fillsWidth) { }
 
     /**
      * 写し（{@link ReplacedInput}）とスタイルの書体だけから内在の大きさを決める（生きた DOM は読まない）。縦書きの流れの中では論理の軸
@@ -62,7 +58,7 @@ final class ReplacedFlow implements FormattingEngine {
     private static Intrinsic intrinsic(BoxNode n, LayoutSession s) {
         Intrinsic in = physicalIntrinsic(n, s);
         return com.nishiyu.enderframelib.core.css.WritingModes.isVertical(s.writingMode())
-                ? new Intrinsic(in.h(), in.w(), in.image(), in.fillsWidth()) : in;
+                ? new Intrinsic(in.h(), in.w(), in.ratio() > 0 ? 1 / in.ratio() : Float.NaN, in.fillsWidth()) : in;
     }
 
     private static Intrinsic physicalIntrinsic(BoxNode n, LayoutSession s) {
@@ -70,15 +66,15 @@ final class ReplacedFlow implements FormattingEngine {
         String tag = r.tag();
         if (ReplacedElements.isHostScene(tag)) {
             CustomElementPainter p = ReplacedElements.painterOf(tag);
-            return new Intrinsic(p.sceneMinWidth(), p.sceneHeight(), false, p.sceneFillsWidth());
+            return new Intrinsic(p.sceneMinWidth(), p.sceneHeight(), Float.NaN, p.sceneFillsWidth());
         }
-        if (ElementTraits.isEmbeddedMedia(tag)) return new Intrinsic(r.width(), r.height(), false, false); // 読み込み前の既定の大きさ
+        if (ElementTraits.isEmbeddedMedia(tag)) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
         if (ElementTraits.isBuiltinReplacedImage(tag) || ReplacedElements.isHostImageLike(tag)) {
-            if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), true, false);
+            if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.width(), r.height(), r.ratio(), false);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
-            return new Intrinsic(fb, fb, false, false);
+            return new Intrinsic(fb, fb, Float.NaN, false);
         }
-        return new Intrinsic(controlWidth(n, s), controlHeight(n, s), false, false);
+        return new Intrinsic(controlWidth(n, s), controlHeight(n, s), Float.NaN, false);
     }
 
     /** 部品の内容の幅: input / progress は 90（{@code size} 属性なら 8 px 倍・チェック類は固定）、select は選択肢の最長の文字。 */
@@ -122,6 +118,7 @@ final class ReplacedFlow implements FormattingEngine {
         float ratio = BoxSizing.usedRatio(st, in.ratio(), s); // aspect-ratio と内在の比（共通のサイジング核。M8-5 ④）
         float pct = space.percentHeightBase;
         float specH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, pct, s);
+        if (!Float.isNaN(specH) && Float.isNaN(space.fixedHeight)) specH = g.clampHeight(st, specH, pct, s); // 比で幅へ移す前に挟む
         float w, ml = g.mL;
         if (!Float.isNaN(space.fixedWidth)) {
             w = space.fixedWidth;
@@ -131,6 +128,7 @@ final class ReplacedFlow implements FormattingEngine {
                 if (!Float.isNaN(specH) && ratio > 0) spec = g.widthFromHeight(st, ratio, specH);
                 else if (in.fillsWidth()) spec = fill(node, cbw - g.mL - g.mR);
                 else spec = in.w() + g.hdec();
+                if (Float.isNaN(specH) && ratio > 0) spec = transferred(g, st, ratio, spec, pct, s);
             }
             w = g.clampWidth(st, spec, cbw, s);
             if (node.kind.blockLevel()) ml = BoxSizing.marginLeft(g, cbw, w, space.containerRtl()); // インラインの原子は行が置く
@@ -143,6 +141,16 @@ final class ReplacedFlow implements FormattingEngine {
         return new LayoutFragment(node, space, w, h, LayoutUnit.snap(ml), Math.max(0, g.mT), Math.min(0, g.mT),
                 Math.max(0, g.mB), Math.min(0, g.mB), g.bL + g.pL, g.bT + g.pT, false, null, null, null, null,
                 borderBoxBaseline(node) ? h : textBaseline(node, space.writingMode, g.bT + g.pT, h - g.vdec(), s));
+    }
+
+    /**
+     * 幅も高さも auto の比を持つ置換要素の幅 {@code w}（border-box）を、{@code min/max-height} を比で幅へ移した最小・最大で挟む（CSS Sizing 4
+     * §5.2.2 の移した寸法。CSS 2.2 §10.4 の置換要素の表と同じ結果。最小が勝つ）。{@code min/max-width} はこの後に掛かる。
+     */
+    private static float transferred(BoxGeometry g, Style st, float ratio, float w, float pct, LayoutSession s) {
+        float lo = g.widthFromHeight(st, ratio, g.clampHeight(st, 0, pct, s));
+        float hi = g.widthFromHeight(st, ratio, g.clampHeight(st, Float.POSITIVE_INFINITY, pct, s));
+        return Math.max(lo, Math.min(hi, w));
     }
 
     /**
@@ -176,7 +184,11 @@ final class ReplacedFlow implements FormattingEngine {
         Intrinsic in = intrinsic(node, s);
         float ratio = BoxSizing.usedRatio(st, in.ratio(), s);
         float specH = g.specifiedHeight(st, ctx.availableBlockSize, s); // % は確定した包含ブロックのブロックの寸法が基準（M8-2b）
+        if (!Float.isNaN(specH)) specH = g.clampHeight(st, specH, ctx.availableBlockSize, s);
         float w = !Float.isNaN(specH) && ratio > 0 ? g.widthFromHeight(st, ratio, specH) : in.w() + g.hdec();
+        if (Float.isNaN(specH) && ratio > 0 && Float.isNaN(g.specifiedWidth(st, Float.NaN, s))) {
+            w = transferred(g, st, ratio, w, ctx.availableBlockSize, s);
+        }
         w = LayoutUnit.snap(w);
         // 幅・最大の幅が % の置換要素は縮められる: min-content の寄与は 0（CSS Sizing 3 §5.2.2 compressible replaced elements）
         boolean compressible = CssLength.hasPercent(LogicalBox.width(st, s.writingMode()), st.box.exprs) || CssLength.hasPercent(LogicalBox.maxWidth(st, s.writingMode()), st.box.exprs);

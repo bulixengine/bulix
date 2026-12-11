@@ -279,6 +279,7 @@ final class GridFlow implements FormattingEngine {
      */
     static List<GridItem> contributions(Grid grid, boolean columns, MinMaxContext ctx, LayoutSession s) {
         List<GridItem> out = null;
+        float[] rowOff = null;
         if (!columns) GridBaselines.shim(grid.items, grid.style, s); // ベースラインで揃える量は行の寄与に入れる（§11.5 の 1）
         for (int i = 0, n = grid.items.size(); i < n; i++) {
             GridItem it = grid.items.get(i);
@@ -289,7 +290,9 @@ final class GridFlow implements FormattingEngine {
             }
             Style cst = it.box.style;
             if (columns) {
-                MinMaxSizes m = BoxSizing.outerContribution(it.box, ctx, s);
+                if (rowOff == null) rowOff = fixedRowOffsets(grid, ctx.availableBlockSize);
+                float area = fixedRowArea(grid, it, rowOff);
+                MinMaxSizes m = BoxSizing.outerContribution(it.box, Float.isNaN(area) ? ctx : MinMaxContext.of(area), s);
                 it.colMin = m.min;
                 it.colMax = m.max;
                 it.colMinimum = explicitMinimum(it, true, m.min, BoxSizing.inlineMargins(cst, s), s);
@@ -306,7 +309,41 @@ final class GridFlow implements FormattingEngine {
         return out != null ? out : grid.items;
     }
 
-    /** 行の寄与を測った断片から求め、行の寸法を解く（親と共有する行は親の寸法）。 */
+    /**
+     * 列の寸法を決める間の行の位置の見積もり（§11.1 の 1）: 全ての行の max が確定した長さなら、その大きさの行を内側の高さ {@code innerH}
+     * （不定なら NaN）の中で {@code align-content} で配った位置（末尾に終端）。どれかがそうでなければ空の配列（項目ごとに和を取る）。
+     */
+    private static float[] fixedRowOffsets(Grid grid, float innerH) {
+        int n = grid.rowDefs.size();
+        float[] sizes = new float[n];
+        for (int r = 0; r < n; r++) {
+            GridTracks.Def d = grid.rowDefs.get(r);
+            if (d.max().kind() != GridTracks.Kind.FIXED) return new float[0];
+            sizes[r] = d.max().value();
+        }
+        FlexGridStyle fg = grid.style.flexGrid;
+        return GridTracks.offsets(sizes, grid.rowGap, innerH, fg.alignContent,
+                fg.alignContentOverflow == com.nishiyu.enderframelib.core.css.model.OverflowPosition.SAFE);
+    }
+
+    /**
+     * 列の寸法を決める間の項目の領域の高さの見積もり（§11.1 の 1）: またぐ行の max が全て確定した長さならその和（gap と、全ての行が確定して
+     * いれば {@code align-content} で配った余りを含む。{@code off} は {@link #fixedRowOffsets}）、どれかがそうでなければ不定（NaN。無限と
+     * みなす）。% の高さ・{@code aspect-ratio}・直交する項目の列の寄与がこれを基準にする。
+     */
+    private static float fixedRowArea(Grid grid, GridItem it, float[] off) {
+        int end = it.rowStart + it.rowSpan;
+        if (it.rowStart < 0 || end > grid.rowDefs.size()) return Float.NaN;
+        float sum = grid.rowGap * (it.rowSpan - 1);
+        for (int r = it.rowStart; r < end; r++) {
+            GridTracks.Def d = grid.rowDefs.get(r);
+            if (d.max().kind() != GridTracks.Kind.FIXED) return Float.NaN;
+            sum += d.max().value();
+        }
+        if (off.length == 0) return sum;
+        return off[end - 1] + grid.rowDefs.get(end - 1).max().value() - off[it.rowStart];
+    }
+
     /**
      * 高さの不定なグリッドの % の行（式の中を含む）を、決まった内側の高さ {@code innerH} で解き直す（§7.2.1: 高さを決める間は auto、
      * 決まった高さで置く）。繰り返しの数が高さに依る {@code repeat(auto-*)} の行は解き直さない（トラックの数が変わる）。
@@ -321,6 +358,7 @@ final class GridFlow implements FormattingEngine {
         grid.rowDefs = defs(t.tracks, GridTracks.autoTracks(al, innerH, st, s), grid.rowDefs.size(), grid.leadR);
     }
 
+    /** 行の寄与を測った断片から求め、行の寸法を解く（親と共有する行は親の寸法）。 */
     private static float[] sizeRows(Grid grid, FlexGridStyle fg, float innerH, LayoutSession s) {
         GridSubgrid.Axis subR = grid.sub != null ? grid.sub.rows() : null;
         if (subR != null && subR.sizes() != null) return GridSubgrid.sizes(subR, grid.rowGap);

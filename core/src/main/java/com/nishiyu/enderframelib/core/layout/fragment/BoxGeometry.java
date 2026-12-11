@@ -225,22 +225,23 @@ public final class BoxGeometry {
     /**
      * 親の内在サイズへの寄与（border-box）。指定の幅があればそれ、無ければ内容に基づく内在サイズを min/max の幅で挟む。
      * {@code content} は {@link FormattingEngine#computeMinMaxSizes}（自分の {@code width} を掛けない内容の内在サイズ）、{@code blockSize} は
-     * 親が決めた確定した高さ（border-box。無ければ NaN。指定の高さが auto の {@code aspect-ratio} の箱はこれを比で幅へ移す）。
+     * 親が決めた確定した高さ（border-box。無ければ NaN。指定の高さが auto の {@code aspect-ratio} の箱はこれを比で幅へ移す）、{@code pctBase} は
+     * % の高さの基準（文脈の使えるブロック寸法。不定なら NaN）。
      * 呼び出しは {@link BoxSizing#contribution} から。
      */
-    MinMaxSizes contribution(Style st, MinMaxSizes content, float blockSize, LayoutSession s) {
+    MinMaxSizes contribution(Style st, MinMaxSizes content, float blockSize, float pctBase, LayoutSession s) {
         float spec = specifiedWidth(st, Float.NaN, s);
         long v = LogicalBox.width(st, s.writingMode());
         if (Float.isNaN(spec) && CssLength.isKeyword(v, CssLength.KW_MIN_CONTENT)) spec = content.min;
         if (Float.isNaN(spec) && CssLength.isKeyword(v, CssLength.KW_MAX_CONTENT)) spec = content.max;
         float r = aspectRatio(st, s);
         if (Float.isNaN(spec) && r > 0 && autoWidth(st, s)) { // aspect-ratio: 確定した高さ・min-height を比で幅へ移す（CSS Sizing 4 §5.1）
-            float h = specifiedHeight(st, Float.NaN, s);
+            float h = specifiedHeight(st, pctBase, s); // % は包含ブロックの確定したブロックの寸法（文脈の使えるブロック寸法）が基準
             if (Float.isNaN(h)) h = blockSize;
             if (!Float.isNaN(h)) {
-                spec = widthFromHeight(st, r, clampHeight(st, h, Float.NaN, s));
-            } else if (definite(st, LogicalBox.minHeight(st, s.writingMode()), Float.NaN)) {
-                float t = widthFromHeight(st, r, clampHeight(st, 0, Float.NaN, s));
+                spec = widthFromHeight(st, r, clampHeight(st, h, pctBase, s));
+            } else if (definite(st, LogicalBox.minHeight(st, s.writingMode()), pctBase)) {
+                float t = widthFromHeight(st, r, clampHeight(st, 0, pctBase, s));
                 content = new MinMaxSizes(Math.max(content.min, t), Math.max(content.max, t));
             }
         }
