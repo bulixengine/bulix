@@ -121,6 +121,10 @@ public final class SceneLayer {
     public final float[] firstLineBgRect;
     public final AnchorScroll follow;
     public final StackingKind stackingKind;
+    /**
+     * 重なりの段の中の順の数（{@link #compareStackOrder}）。ふつうの層は {@code z-index} の整数（{@code auto} は 0）、Top Layer の層
+     * （{@link #isTopLayer}）は対話状態が振った表示順の番号（{@code BoxNode#topLayer}。Top Layer では {@code z-index} は効かない。M9-2A）。
+     */
     public final int zIndex;
     public final int flags;
     public final int propagatedLayers;
@@ -454,6 +458,17 @@ public final class SceneLayer {
     public boolean clipsX() { return (flags & FLAG_CLIPS_X) != 0; }
     public boolean clipsY() { return (flags & FLAG_CLIPS_Y) != 0; }
     public boolean isTopLayer() { return (flags & FLAG_TOP_LAYER) != 0; }
+
+    /**
+     * 同じ重なりの段に集めた 2 つの層の順（負なら {@code a} が先に描かれ、当たり判定では後に問われる）。Top Layer の層はどの {@code z-index}
+     * の層よりも後で、Top Layer の中は表示順の番号の昇順。ほかは {@code z-index} の昇順。描画（{@code SceneTraversal}）と当たり判定
+     * （{@link HitScratch#sortZ}）が同じ規則で並べる（決定 DE）。同じ順の層は呼び手が文書の順を保つ（安定な並べ替え）。
+     */
+    public static int compareStackOrder(SceneLayer a, SceneLayer b) {
+        boolean ta = a.isTopLayer(), tb = b.isTopLayer();
+        if (ta != tb) return ta ? 1 : -1;
+        return Integer.compare(a.zIndex, b.zIndex);
+    }
     public boolean contentVisibilityAuto() { return (flags & FLAG_CONTENT_VISIBILITY_AUTO) != 0; }
     public boolean anchoredBelow() { return (flags & FLAG_ANCHORED_BELOW) != 0; }
     public boolean backdropBelow() { return (flags & FLAG_BACKDROP_BELOW) != 0; }

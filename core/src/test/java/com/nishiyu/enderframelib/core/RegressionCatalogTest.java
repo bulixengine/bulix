@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class RegressionCatalogTest {
 
     static final String BUG_MARK = "〔不具合〕";
-    private static final Pattern SOURCE = Pattern.compile("§6-\\d+[a-z]?|[A-Z][A-Z0-9]*(?:-\\d+)?[a-z]?|[0-9a-f]{7,40}");
+    private static final Pattern SOURCE = Pattern.compile("§6-\\d+[a-z]?|[A-Z][A-Z0-9]*(?:-\\d+)?[a-zA-Z]?|[0-9a-f]{7,40}"); // 計画の段の記号は M9-2A のような大文字の枝も持つ
     private static final Pattern TEST_REF = Pattern.compile("(\\w+)#(\\w+)|gradle:(\\w+)");
     private static final Pattern TEST_ANNOTATION = Pattern.compile("@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b");
     private static final Pattern VOID_METHOD = Pattern.compile("\\bvoid\\s+(\\w+)\\s*\\(");

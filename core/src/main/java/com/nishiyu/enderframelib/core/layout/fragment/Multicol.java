@@ -68,8 +68,8 @@ final class Multicol {
     }
 
     private static int count(Style st) {
-        float v = st.rare.columnCount;
-        if (Float.isNaN(v) || v != Math.rint(v)) return 0; // auto・整数でない値は 0
+        long v = st.rare.columnCount;
+        if (!Style.hasInteger(v)) return 0; // auto は 0
         return (int) Math.max(0, Math.min(1000, v));
     }
 

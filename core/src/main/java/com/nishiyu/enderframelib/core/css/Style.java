@@ -334,6 +334,22 @@ public final class Style {
         return declared != null ? declared : fallback;
     }
 
+    /**
+     * 整数の値（{@code <integer>} を持つ群の {@code long} の欄。M9-2A）が無い印: {@code auto}・解けない値。int の範囲の外なので、有効な整数を
+     * 予約しない（以前は {@code float} の NaN で、隣の整数が同じ値になった）。
+     */
+    public static final long NO_INTEGER = Long.MIN_VALUE;
+
+    /** 整数の欄 {@code value} が整数を持つか（{@code auto} でない）。 */
+    public static boolean hasInteger(long value) {
+        return value != NO_INTEGER;
+    }
+
+    /** 整数の欄 {@code value} の値。整数を持たなければ {@code fallback}。 */
+    public static int integer(long value, int fallback) {
+        return value == NO_INTEGER ? fallback : (int) value;
+    }
+
     /** 単位なしの数値。解釈できない値（NaN）は {@code fallback}。 */
     public static float num(float value, float fallback) {
         return Float.isNaN(value) ? fallback : value;

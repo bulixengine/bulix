@@ -210,7 +210,7 @@ public final class StyleFacts {
                 || v.isolation == CssKeywords.Isolation.ISOLATE
                 || (v.mixBlendMode != null && v.mixBlendMode != PropertyKeywords.MixBlendMode.NORMAL)
                 || opacity < 1f || (willChange & WillChange.STACKING) != 0;
-        zIndexSet = !Float.isNaN(v.zIndex);
+        zIndexSet = Style.hasInteger(v.zIndex);
         com.nishiyu.enderframelib.core.css.model.Position pos = b.position;
         positioned = pos != null && pos != com.nishiyu.enderframelib.core.css.model.Position.STATIC;
         outOfFlowPositioned = pos == com.nishiyu.enderframelib.core.css.model.Position.ABSOLUTE

@@ -28,8 +28,6 @@ import java.util.Locale;
  * {@code (BoxNode, ComputedStyle, Display, 子の層)} から純粋に求める（M3b-2）。
  */
 final class SceneLayerProps {
-    static final int TOP_LAYER_Z = Integer.MAX_VALUE;
-
     private SceneLayerProps() { }
 
     record Computed(
@@ -61,9 +59,11 @@ final class SceneLayerProps {
         boolean absolute = pos == Position.ABSOLUTE || pos == Position.FIXED;
         boolean fixed = pos == Position.FIXED;
         boolean positioned = pos == Position.RELATIVE || pos == Position.ABSOLUTE || pos == Position.FIXED || pos == Position.STICKY;
-        boolean zAuto = Float.isNaN(v.zIndex);
-        int zIndex = zAuto ? 0 : (int) Style.num(v.zIndex, 0f);
-        boolean topLayer = topLayer(st);
+        // Top Layer の所属と順は対話状態が決め、最新の箱が写す（M9-2A・決定 DE。以前は fixed と最大の z-index から推定した）。Top Layer の層の
+        // 順の数は表示順の番号で、z-index は効かない
+        boolean topLayer = lb != null && lb.topLayer() != 0;
+        boolean zAuto = !Style.hasInteger(v.zIndex);
+        int zIndex = topLayer ? lb.topLayer() : Style.integer(v.zIndex, 0);
 
         boolean floating = !absolute && !isText && st.facts.floating && !parentBlocksFloat;
         boolean atomicInline = !isText && ((display != null && display.isInlineLevel() && display.inner() != Display.Inner.FLOW)
@@ -167,11 +167,6 @@ final class SceneLayerProps {
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
     }
 
-    /** top layer の箱か（{@code fixed} と最大の z-index。流れの外の層を包含ブロックに置く判定 {@link OofRouter#originate} も読む）。 */
-    static boolean topLayer(Style st) {
-        return st.box.position == Position.FIXED && !Float.isNaN(st.visual.zIndex) && (int) Style.num(st.visual.zIndex, 0f) == TOP_LAYER_Z;
-    }
-
     /** 枠の箱 {@code w × h} の角丸（{@link SceneLayer#corners}。角丸が無ければ null）。 */
     private static ClipShape cornersOf(ComputedStyle style, float w, float h, int vw, int vh) {
         float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, vw, vh);
@@ -208,9 +203,13 @@ final class SceneLayerProps {
         };
     }
 
-    /** 箱 {@code lb}（スタイル {@code style}。flex・grid の子なら {@code parentInFlexOrGrid}）が重ねの文脈を作るか。 */
+    /**
+     * 箱 {@code lb}（スタイル {@code style}。flex・grid の子なら {@code parentInFlexOrGrid}）が重ねの文脈を作るか。Top Layer の箱は z-index に
+     * よらず作る（CSS Position 4 §6。M9-2A で {@code ua.css} の最大の z-index をやめた）。
+     */
     static boolean createsStacking(BoxNode lb, ComputedStyle style, boolean parentInFlexOrGrid) {
-        return style.typed().facts.createsStackingContext(parentInFlexOrGrid) || (lb != null && lb.motionStacking) || styleHasMask(style);
+        return style.typed().facts.createsStackingContext(parentInFlexOrGrid) || (lb != null && (lb.motionStacking || lb.topLayer() != 0))
+                || styleHasMask(style);
     }
 
     static boolean styleHasMask(ComputedStyle style) {

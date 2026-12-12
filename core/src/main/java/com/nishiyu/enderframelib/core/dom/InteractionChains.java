@@ -25,8 +25,16 @@ final class InteractionChains {
     private ArrayList<HtmlNode> focusWithinChain = new ArrayList<>(16);
     /** 鎖更新時の作業用リスト（フレームごとの確保を避ける）。 */
     private ArrayList<HtmlNode> scratchChain = new ArrayList<>(16);
-    /** Top Layer の所属と表示順（{@code dialog.showModal()}・{@code showPopover()} の順）。 */
+    /**
+     * Top Layer の所属と表示順（{@code dialog.showModal()}・{@code showPopover()} の順。M9-2A・決定 DE の唯一の決定元）。不活性・フォーカスは
+     * この並びを、描画と当たり判定は各節の番号（{@link StateFlags#topLayerOrder}。箱の {@code BoxExtras#topLayer} へ写す）を読む。
+     */
     private final ArrayList<HtmlNode> topLayerOrder = new ArrayList<>(4);
+    /**
+     * 最後に振った Top Layer の番号。積むたびに 1 つ進め、閉じても減らさない（外した節・閉じて開き直した節の古い番号が、新しく積んだ節の番号と
+     * 並ばない。所属が同じで順だけが変わった節も番号が変わり、箱の作り直しとして描画へ届く）。使い切ったら積んだ順に振り直す。
+     */
+    private int topLayerStamp;
 
     /** ポインタの下の節（{@link #hoveredChain} の末端）。 */
     HtmlNode hoveredNode;
@@ -124,10 +132,48 @@ final class InteractionChains {
         return changed;
     }
 
-    /** 節を Top Layer の最前面へ積む（{@code on}）か、外す。 */
-    void stackTopLayer(HtmlNode node, boolean on) {
+    /**
+     * 節の {@code :modal}・{@code :popover-open} のビットが変わった後に、Top Layer の所属を合わせる（{@code wasMember} は変わる前に所属して
+     * いたか）。入ったら最前面へ積んで新しい番号を振り、出たら並びから外して番号を 0 にする。所属が変わらなければ何もしない（モーダルの
+     * {@code dialog} が {@code popover} も持つときに片方だけ閉じても出ない）。
+     */
+    void topLayerChanged(HtmlNode node, boolean wasMember) {
+        StateFlags f = state.getOrCreate(node);
+        boolean member = (f.state & TOP_LAYER_BITS) != 0;
+        if (member == wasMember) return;
         removeIdentity(topLayerOrder, node);
-        if (on) topLayerOrder.add(node);
+        if (!member) {
+            f.topLayerOrder = 0;
+            return;
+        }
+        topLayerOrder.add(node);
+        if (topLayerStamp == Integer.MAX_VALUE) renumberTopLayer();
+        else f.topLayerOrder = ++topLayerStamp;
+    }
+
+    /** {@link #topLayerChanged} が見る、Top Layer に入れる状態のビット。 */
+    static final int TOP_LAYER_BITS = ElementState.MODAL | ElementState.POPOVER_OPEN;
+
+    /** 番号を使い切った: 積んだ順に 1 から振り直し、番号の変わった節の箱を作り直させる（int の数だけ開いた後の 1 回）。 */
+    private void renumberTopLayer() {
+        topLayerStamp = 0;
+        for (int i = 0, n = topLayerOrder.size(); i < n; i++) {
+            HtmlNode node = topLayerOrder.get(i);
+            state.getOrCreate(node).topLayerOrder = ++topLayerStamp;
+            state.invalidateNode(node);
+        }
+    }
+
+    /** 文書から外れた部分木 {@code subtree} の中の Top Layer の節（自分を含む。外れる前に積んだ順の写し）。無ければ空。 */
+    java.util.List<HtmlNode> topLayerWithin(HtmlNode subtree) {
+        java.util.List<HtmlNode> out = java.util.List.of();
+        for (int i = 0, n = topLayerOrder.size(); i < n; i++) {
+            HtmlNode node = topLayerOrder.get(i);
+            if (!isDescendantOrSelf(node, subtree)) continue;
+            if (out.isEmpty()) out = new ArrayList<>(2);
+            out.add(node);
+        }
+        return out;
     }
 
     /** 最前面で開いているモーダル {@code <dialog>}。無ければ null。 */
@@ -179,6 +225,7 @@ final class InteractionChains {
         activeNode = null;
         focusedNode = null;
         topLayerOrder.clear();
+        topLayerStamp = 0;
     }
 
     private static HtmlNode rootOf(HtmlNode n) {
