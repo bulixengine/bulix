@@ -60,6 +60,25 @@ class GpuPartialRepaintTest {
         check(ScatteredMotion.HTML, ScatteredMotion.W, ScatteredMotion.H, 1.5f, 14, 29);
     }
 
+    /**
+     * M9-1: 部品が 2 つの不透明度のグループ（角丸の背景と中の箱）の角に、動く部品がかかる。描き直す範囲が中の箱を飛ばしても、グループを層にするかは
+     * シーンの値で決まり、全面の描画と同じ形で描く（以前は範囲で見えた部品の数で決め、部分の描き直しだけが不透明度を項目へ掛け、角の画素が 1 違った）。
+     */
+    @Test
+    void groupWithItemsOutsideTheRepaintMatchesAFullRepaint() {
+        requireGl();
+        StringBuilder b = new StringBuilder("<style>body{margin:0;background:#eef}"
+                + "@keyframes a{from{transform:translate(0,0)}to{transform:translate(14px,9px)}}"
+                + "#l{display:flex;flex-wrap:wrap;gap:6px;padding:6px}"
+                + ".c{width:46px;height:30px;background:#36c;opacity:.8;border-radius:4px}"
+                + ".c i{display:block;margin:4px;width:20px;height:8px;background:#fff}"
+                + ".d{position:absolute;left:300px;top:40px;width:24px;height:18px;background:#c63;animation:a 350ms infinite alternate}"
+                + "</style><div id=l>");
+        for (int i = 0; i < 13; i++) b.append("<div class=c><i></i></div>");
+        b.append("</div><div class=d></div>");
+        check(b.toString(), 400, 120, 1.5f, 12, 27);
+    }
+
     private static void check(String html, int w, int h, float dpr, int frames, long step) {
         PartialRepaintCheck.check(html, w, h, dpr, frames, step, LwjglGl::backend);
     }

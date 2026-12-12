@@ -18,7 +18,7 @@ class CpuRasterTest {
     private static final int W = 41, H = 23;
 
     private static Group group(String id, float opacity, String maskOf) {
-        return new Group(id, opacity, 0, null, null, maskOf, Matrix2D.IDENTITY, null);
+        return new Group(id, opacity, 0, null, null, maskOf, Matrix2D.IDENTITY, null, true);
     }
 
     @Test

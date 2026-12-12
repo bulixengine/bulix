@@ -23,7 +23,7 @@ import java.util.Map;
  * 祖先の文字色のアニメーション・層の指定）を足す。メタ・付帯情報のオブジェクト（M3b-4.30d から生成器の側にも付帯情報のオブジェクトは無い）・
  * 描画 ID の文字列（ID は持ち主の節の鍵と鍵から組む）・項目のオブジェクトを作らない。
  *
- * <p>描く項目は組み立てが 1 つを使い回す。持ち続ける側（走査器が待たせる項目）は自分の読み口へ写す（{@link #copyFrom}）。節の錨は使い回す錨
+ * <p>描く項目は組み立てが 1 つを使い回す（持ち続ける側は無い。M9-1 で走査器が項目を待たせなくなった）。節の錨は使い回す錨
  * （{@code WalkAnchor}）ごとに 1 つ持つ。欄の意味と既定値は {@link PaintItem}。命令が自分で狭めたクリップ・影の形・グラデーションは命令の基準の座標の
  * まま渡し、基準の位置と項目の整数の原点（{@link #opBaseX}・{@link #opOriginX}）を足すのは描画側（M3b-4.30f。読み口は描くたびのオブジェクトを
  * 作らない）。</p>
@@ -79,28 +79,11 @@ public final class OpItem implements PaintItem {
     private String parentOverride;
     private LayerSpec layerOverride;
 
-    /** 空の読み口（組み立て・錨・待たせる項目の置き場がそれぞれ 1 つ持って使い回す）。 */
+    /** 空の読み口（組み立てと錨がそれぞれ 1 つ持って使い回す）。 */
     public OpItem() {
     }
 
-    /** {@code o} の中身を写す（走査器が待たせる項目を自分の読み口に持つ。M3b-4.30f。以前は写しのオブジェクトを作った）。 */
-    public void copyFrom(OpItem o) {
-        type = o.type; fitMode = o.fitMode; flags = o.flags; text = o.text;
-        color = o.color; bgColor = o.bgColor; radius = o.radius; transitionDuration = o.transitionDuration; events = o.events;
-        opacity = o.opacity; tx = o.tx; ty = o.ty; sx = o.sx; sy = o.sy; rot = o.rot; anim = o.anim; key = o.key;
-        owner = o.owner; motionKey = o.motionKey; animKey = o.animKey;
-        hasMeta = o.hasMeta; mf = o.mf; metaClip = o.metaClip; radii = o.radii; circle = o.circle; rounded = o.rounded;
-        fontHeight = o.fontHeight; baseline = o.baseline; lineHeight = o.lineHeight; originX = o.originX; originY = o.originY;
-        itemCount = o.itemCount; parentId = o.parentId; parentKey = o.parentKey;
-        shadowBlur = o.shadowBlur; skew = o.skew; shape = o.shape; gradient = o.gradient; font = o.font; textProps = o.textProps; easing = o.easing;
-        property = o.property; layerSpec = o.layerSpec; delayMs = o.delayMs;
-        x = o.x; y = o.y; w = o.w; h = o.h; clip = o.clip; ownClip = o.ownClip;
-        baseX = o.baseX; baseY = o.baseY; originPx = o.originPx; originPy = o.originPy;
-        subX = o.subX;
-        parentOverride = o.parentOverride; layerOverride = o.layerOverride;
-    }
-
-    /** 持っている参照を放す（使い回す錨・待たせる項目の読み口を。前のシーンの値を持ち続けない。M3b-4.30a）。 */
+    /** 持っている参照を放す（使い回す錨の読み口を。前のシーンの値を持ち続けない。M3b-4.30a）。 */
     public void release() {
         text = null; events = null; anim = null; owner = null;
         clearMeta();

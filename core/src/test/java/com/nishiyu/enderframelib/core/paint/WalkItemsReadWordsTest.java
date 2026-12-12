@@ -24,8 +24,6 @@ import java.util.Set;
  * オブジェクトをフレームごとに作らない。
  * <ul>
  *   <li>描く項目は 1 回の走査で 1 つの実体を使い回し、テストの値（{@link TestItem}）ではない。節の錨も値の項目でない</li>
- *   <li>グループの層にするかを決めるまで待たせる項目（部品が 1 つの不透明度のグループ）は、写した値を描く（使い回す読み口のまま待たせると、
- *       次の項目の中身で描いてしまう）</li>
  *   <li>描く項目の欄（矩形・メタ・付帯情報・ID）は、同じ走査を値の項目に写したもの（テストの道具 {@link TestItems#walk}）と同じ</li>
  * </ul>
  */
@@ -71,8 +69,8 @@ class WalkItemsReadWordsTest {
             };
             SceneWalkAccess.walk(v, new SceneWalker(), 1000L, Matrix2D.IDENTITY, rec);
             assertTrue(drawn.size() > 20, "前提: 項目を描いた: " + drawn.size());
-            // 待たせた項目（部品が 1 つのグループ）は走査器の置き場 1 つへ写し、ほかは組み立ての 1 つの実体を使い回す（M3b-4.30f。写しを作らない）
-            assertEquals(2, instances.size(), "描く項目を項目ごとに作った・待たせる項目の写しを作った: " + instances.size() + " 個の実体");
+            // 項目は組み立ての 1 つの実体を使い回す（M3b-4.30f。写しを作らない）。部品が 1 つのグループも待たせない（層にするかはシーンの値。M9-1）
+            assertEquals(1, instances.size(), "描く項目を項目ごとに作った・項目の写しを作った: " + instances.size() + " 個の実体");
 
             var f = v.ui().renderFrame(null, null, 0L);
             float[] cull = {0f, 0f, W, H};
@@ -80,7 +78,7 @@ class WalkItemsReadWordsTest {
             for (TestItem it : TestItems.walk(f.scene(), cull).items()) {
                 if (it.type() != ElementType.NODE) expected.add(Seen.of(it));
             }
-            assertEquals(expected, drawn, "描く項目の欄（待たせた項目を含む）は、同じ走査を値に写した項目と同じ");
+            assertEquals(expected, drawn, "描く項目の欄は、同じ走査を値に写した項目と同じ");
             assertTrue(drawn.stream().anyMatch(s -> s.id().equals("f2_bg")), "前提: 部品が 1 つのグループの後に項目がある");
             assertTrue(drawn.stream().anyMatch(s -> s.shadowBlur() > 0f), "前提: 影の部品を描いた");
             assertTrue(drawn.stream().anyMatch(s -> s.gradient() != null), "前提: グラデーションを描いた");

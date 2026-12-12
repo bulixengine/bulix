@@ -32,8 +32,11 @@ public final class WalkAnchor {
     final AnimatedValues values = new AnimatedValues();
     /** 走査の中の通し番号（グループの錨の番号。まだ振っていなければ -1）。 */
     int seq = -1;
-    /** グループの部品の数え（{@link SceneWalker} の G_*）。 */
-    byte groupSeen;
+    /**
+     * 錨の箱の部分木が 2 つ以上の項目を描きうるか（{@link com.nishiyu.enderframelib.core.paint.scene.SceneLayer#paintsMany}。箱の錨は箱が書く。
+     * 箱の無い錨は真）。不透明度のグループを層にするかをこれで決める（M9-1）。
+     */
+    boolean many = true;
     boolean resolving;
     /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
@@ -70,7 +73,7 @@ public final class WalkAnchor {
         curve = null;
         curveLooked = false;
         seq = -1;
-        groupSeen = 0;
+        many = true;
         resolving = false;
         motion = 0;
         causeUntil = Long.MIN_VALUE;

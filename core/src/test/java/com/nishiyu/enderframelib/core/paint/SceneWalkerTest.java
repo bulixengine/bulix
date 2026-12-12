@@ -30,7 +30,7 @@ public class SceneWalkerTest {
 
     private record Visit(String id, float flat, List<String> layers, Matrix2D pose, float opacity) {}
 
-    private static final class Recorder implements Painter {
+    private static class Recorder implements Painter {
         final List<Visit> visits = new ArrayList<>();
         final List<List<String>> syncs = new ArrayList<>();
         List<String> current = List.of();
@@ -108,11 +108,11 @@ public class SceneWalkerTest {
     }
 
     /**
-     * グループを層にするかは、項目より後ろを先に見ずに決める（M3b-4.24a）: 部品が 1 つのうちは項目を 1 つだけ待たせ、次の項目がそのグループに
-     * 続くかで決める。外側（部品 2 つ以上）は層、内側（部品 1 つ）と列の最後のグループ（終わりで 1 つと決まる）は項目に掛ける。描く順は列の順のまま。
+     * グループを層にするかは、錨の箱の部分木の項目の数（シーンの値）で決める（M9-1。以前は項目を 1 つ待たせて次の項目で決めた）: 外側（部品 2 つ
+     * 以上）は層、内側（部品 1 つ）と列の最後のグループ（部品 1 つ）は項目に掛ける。描く順は列の順のまま。
      */
     @Test
-    public void groupLayeringIsDecidedByTheNextItemWithoutLookingAhead() {
+    public void groupLayeringFollowsTheItemCountOfTheScene() {
         List<TestItem> items = items("<div style='opacity:.5;width:60px;height:30px'>"
                 + "<div style='opacity:.4;width:20px;height:10px;background:#f00'></div>"
                 + "<div style='width:20px;height:10px;background:#00f'></div></div>"
@@ -130,6 +130,29 @@ public class SceneWalkerTest {
         assertEquals(1f, green.flat(), 1e-6);
         assertEquals(List.of(), yellow.layers(), "列の最後のグループ（部品 1 つ）は層にしない");
         assertEquals(0.3f, yellow.flat(), 1e-4);
+    }
+
+    /**
+     * M9-1: 描く範囲が部品を飛ばしても、グループを層にするかは変わらない（範囲で見えた部品の数で決めると、部分の描き直しだけが不透明度を項目へ掛け、
+     * 全面の描画と画素が違った。GPU は {@code GpuPartialRepaintTest#groupWithItemsOutsideTheRepaintMatchesAFullRepaint}）。
+     */
+    @Test
+    public void culledPartsDoNotChangeTheLayering() {
+        List<TestItem> items = items("<div style='position:absolute;left:0;top:0;opacity:.5;width:190px;height:40px;background:#f00'>"
+                + "<div style='width:20px;height:10px;background:#00f'></div></div>");
+        Recorder full = run(new SceneWalker(), items, 0, 1f);
+        Visit red = visitOf(full, items, 0xFFFF0000);
+        assertEquals(1, red.layers().size(), "前提: 部品 2 つのグループは層: " + red.layers());
+        Recorder part = new Recorder() {
+            @Override public float[] repaintBounds() { return new float[]{150f, 0f, 190f, 40f}; } // 中の青い箱（0〜20 px）を飛ばす
+        };
+        part.walker = new SceneWalker();
+        part.walker.run(com.nishiyu.enderframelib.core.paint.PreparedFrame.full(FRAMES.get(items).at(0)), Matrix2D.IDENTITY, part, null);
+        String blue = items.stream().filter(i -> i.type() != ElementType.NODE && i.bgColor() == 0xFF0000FF).findFirst().orElseThrow().id();
+        assertTrue(part.visits.stream().noneMatch(v -> v.id().equals(blue)), "前提: 範囲の外の部品を飛ばした");
+        Visit partRed = visitOf(part, items, 0xFFFF0000);
+        assertEquals(red.layers(), partRed.layers(), "範囲で飛ばした部品でグループの層が変わった");
+        assertEquals(red.flat(), partRed.flat(), 1e-6, "範囲で描くときだけ不透明度を項目に掛けた");
     }
 
     private static Visit visitOf(Recorder rec, List<TestItem> items, int bg) {
