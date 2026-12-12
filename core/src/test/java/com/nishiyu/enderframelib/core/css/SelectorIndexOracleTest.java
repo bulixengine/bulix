@@ -47,7 +47,7 @@ class SelectorIndexOracleTest {
     /** 無効なセレクタは空（DOM の口は SyntaxError を投げる）。 */
     private static List<HtmlNode> qsa(HtmlNode root, String selector) {
         List<com.nishiyu.enderframelib.core.css.Selector> list = SelectorEngine.parse(selector);
-        return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list);
+        return list == null ? List.of() : SelectorEngine.querySelectorAll(root, list, null);
     }
 
     private static List<String> matchedPaths(HtmlNode root, String selector) {
