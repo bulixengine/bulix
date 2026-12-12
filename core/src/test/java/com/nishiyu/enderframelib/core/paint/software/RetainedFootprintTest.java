@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -74,7 +75,7 @@ class RetainedFootprintTest {
 
     @Test
     void realPagesHoldFewSparsePixels() throws IOException {
-        String anim = Files.readString(Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/animation_test.html"));
+        String anim = Files.readString(TestDocuments.path("animation_test.html"));
         String show = Files.readString(Path.of("core/demo/resources/showcase.html"), StandardCharsets.UTF_8)
                 .replace("</head>", "<style>*{backdrop-filter:none !important}</style></head>");
         check("animation_test", anim, 3L << 20);

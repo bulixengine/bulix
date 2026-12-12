@@ -225,7 +225,7 @@ EnderEngine.html(html).size(1024, 768).openWindow();
 
 ```bash
 # GLFW window (:core-lwjgl, Java 21)
-./gradlew :core:runViewer --args="mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html 1280 800"
+./gradlew :core:runViewer --args="core/src/testFixtures/resources/documents/voidwave.html 1280 800"
 # With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled).
 # On Windows this opens a Win32 window through FFM and draws with OpenGL through WGL (FFM) — no GLFW, no OpenGL LWJGL.
 # Add --render software to draw on the CPU or --render vulkan for Vulkan; --render auto (default) falls back to the CPU when OpenGL 3.2 is unavailable

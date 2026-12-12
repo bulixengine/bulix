@@ -28,4 +28,5 @@ doc-animation_test.html	227 c750298e
 doc-media_test.html	329 de089cff
 doc-hud_test.html	21 18f19168
 doc-item_block_test.html	504 fd994e8f
+doc-machine_ui.html	23 40f78daa
 doc-guidebook.md	120 a95036c5

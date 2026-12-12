@@ -27,7 +27,8 @@ Gradle のモジュールは 6 つ。ルートはプラグインを持たない�
 | `:mod`（`mod/`） | 21 | NeoForge 1.21.1 の MOD。`:core`・`:core-gl`・`:core-lwjgl` を取り込んで MOD の JAR に同梱する。OS のデコーダは JNA で呼ぶ |
 
 `:core` は他のモジュールを `ServiceLoader` で見つける（無ければソフトウェア描画だけが動く。`:core:verifyCoreDependencyGraph` と
-`:core:runCoreOnlySmoke` が検査する）。`ArchitectureTest` / `ApiBoundaryTest` は `:core` と `:mod` のソースを 1 本の木として検査する。
+`:core:runCoreOnlySmoke` が検査する）。構造の番人は持ち場で分かれ、`:core` 系は `ArchitectureHealthTest`・`StructurePlanRatchetTest`・`CoreApiBoundaryTest`、
+MOD は `ModHealthRatchetTest`・`ArchitectureTest`・`ApiBoundaryTest` が自分のソースだけを見る。互いのファイルは道で読まない（計画書 M6a-2）。
 `:core` を単体で使う方法は [core/README.md](../core/README.md) と [docs/standalone-viewer.md](standalone-viewer.md)。下の図と表は
 `:core` と `:mod` のパッケージの層。
 
@@ -284,9 +285,9 @@ flowchart TD
 
 ## 7. 管理指標とアーキテクチャの番人（ラチェット）
 
-コードの肥大化と責務の重複の再発を防ぐため、次の指標を
-[`ArchitectureTest`](../mod/src/test/java/com/nishiyu/enderframelib/core/ArchitectureTest.java) で機械的に検査し、
-上限を超えたらビルドを落とす。上限は下げる方向にだけ動かす（[CONTRIBUTING.md](../CONTRIBUTING.md)）。
+コードの肥大化と責務の重複の再発を防ぐため、次の指標を機械的に検査し、上限を超えたらビルドを落とす。`:core` の側は
+[`StructurePlanRatchetTest`](../core/src/test/java/com/nishiyu/enderframelib/core/StructurePlanRatchetTest.java)（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
+MOD の側は [`ArchitectureTest`](../mod/src/test/java/com/nishiyu/enderframelib/core/ArchitectureTest.java)（M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（[CONTRIBUTING.md](../CONTRIBUTING.md)）。
 
 | 指標 | 検査対象 | 上限 |
 |:---|:---|:---:|
@@ -307,9 +308,9 @@ flowchart TD
 可変の static・パッケージの循環・`:core` の純度（LWJGL・JNA・外部プロセスを持たない）・描画が DOM を読まないこと・消した型と経路が戻らないこと
 （`legacy*StaysGone` ほか）を見る（計画書 §2.4・§5）。上の M1〜M8 は MOD の時代から持ち越した指標。
 
-`ArchitectureTest` は指標の外にも、次を検査している。
+MOD の構造の番人は `ModHealthRatchetTest`（クラスの行数・プロセスに 1 つの状態・同梱のネイティブ・MOD の消した型・描画の口・
+MOD が使う :core の内部の型の台帳 `mod-internal-imports.txt`）。MOD の `ArchitectureTest` は指標の外にも、次を検査している。
 
-- `core/` が Minecraft・NeoForge・上位パッケージを参照しない（import でも完全修飾名でも）。
 - `client/` が `server/` を参照しない（両側で使う型は `network/` か `common/` に置く）。
 - MOD のパッケージに循環が無い（M4-6a）。クライアントは `client`（セッション・入力・HUD の結び・書体）→ `client/renderer/surface` →
   `client/renderer`（面の描画・`Surfaces`）→ `client/gui`（画面・世界に貼った面へのマウスの入力 `WorldSurfaceInput`）→ `client/gui/desktop` →
@@ -318,9 +319,8 @@ flowchart TD
   浮かぶ画面・サイトのセッション）→ `content`（ブロックとアイテムの型と登録）の一方向。`server` はブロックとアイテムを ID（`ContentIds`）で引き、
   空アイテムのサイトの読み書きは `server/display/BlankDisplaySite`、コマンドでホログラムを消したことは `HologramRegistry#onCommandRemoval`
   に登録した側（浮かぶ画面の保存）へ知らせる。
-- `api/` が実装パッケージを参照しない（`ApiBoundaryTest`）。
+- `api/` が実装パッケージを参照しない（MOD は `ApiBoundaryTest`、`:core` は `CoreApiBoundaryTest`）。
 - テストのパッケージが本体のパッケージに対応する（WPT の移植ハーネスを除く）。
-- README・CONTRIBUTING・docs の COVERAGE・ARCHITECTURE・BENCHMARK に、消した型の名前が残っていない。
 - サーバーのセッション属性を並行マップで持たない（`WebSession` のフィールドに集約）、`EnderFrameScriptingBridge` が
   グローバルな登録簿を持たない、差分の送り方が `dom_mutations` の 1 系統である。
 

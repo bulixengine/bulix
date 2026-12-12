@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.nishiyu.enderframelib.common.EngineView;
@@ -34,17 +35,13 @@ public final class RealDocumentScript {
 
     public static final int W = 800, H = 600;
     private static final long T0 = 10_000L;
-    private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
-    private static final Path TEST_FIXTURES = Path.of("core/src/test/resources/benchmark");
 
     /** 同梱の実文書（{@code FineProfileMain} / {@code CostGateMain} と同じ 9 本）。 */
     public static final List<String> DOCS = List.of("showcase.html", "voidwave.html", "surface_test.html", "animation_test.html",
             "media_test.html", "hud_test.html", "item_block_test.html", "machine_ui.html", "guidebook.md");
 
     public static String html(String name) throws IOException {
-        Path p = FIXTURES.resolve(name);
-        if (!Files.exists(p)) p = TEST_FIXTURES.resolve(name);
-        String text = Files.readString(p, StandardCharsets.UTF_8).replace("\r\n", "\n");
+        String text = TestDocuments.read(name);
         return name.endsWith(".md") ? MarkdownParser.toHtml(text) : text;
     }
 

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
@@ -26,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class VoidwaveSiteTest {
 
-    private static final Path PAGE = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/voidwave.html");
+    private static final Path PAGE = TestDocuments.path("voidwave.html");
 
     private static List<TestItem> render(String html, int width, int height) {
         UiDocumentCompiler compiler = new UiDocumentCompiler();

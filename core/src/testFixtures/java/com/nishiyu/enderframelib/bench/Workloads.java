@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.bench;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.parser.MarkdownParser;
 
 import java.io.IOException;
@@ -26,8 +27,6 @@ public final class Workloads {
      */
     public static final String UNIFORM_LIST = "uniform-list";
 
-    private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
-
     private Workloads() { }
 
     public static String html(String name) {
@@ -53,13 +52,8 @@ public final class Workloads {
     public static boolean isList(String name) { return name.equals(LARGE_LIST) || name.startsWith(LARGE_LIST + "-") || name.startsWith(VARIED_LIST + "-")
             || name.startsWith(UNIFORM_LIST + "-"); }
 
-    /** テスト用の文書（機械 UI の {@code machine_ui.html}）の置き場。{@link #FIXTURES} に無い名前はここから読む。 */
-    private static final Path TEST_FIXTURES = Path.of("core/src/test/resources/benchmark");
-
     private static String read(String file) throws IOException {
-        Path p = FIXTURES.resolve(file);
-        if (!Files.exists(p)) p = TEST_FIXTURES.resolve(file);
-        return Files.readString(p, StandardCharsets.UTF_8).replace("\r\n", "\n");
+        return TestDocuments.read(file);
     }
 
     /**

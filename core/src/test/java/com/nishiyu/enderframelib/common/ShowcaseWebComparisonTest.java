@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.LayoutMetrics;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
@@ -44,7 +45,7 @@ public class ShowcaseWebComparisonTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        Path path = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html");
+        Path path = TestDocuments.path("showcase.html");
         showcaseHtml = Files.readString(path, StandardCharsets.UTF_8);
         compiler = new UiDocumentCompiler();
     }

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 
 import com.nishiyu.enderframelib.core.paint.gpu.PartialRepaintCheck;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * （{@link ScatteredMotion}）を GL で（Vulkan は {@code :core-vulkan}）。範囲で描いたこと自体は {@code GpuPartialRepaintRecordingTest}。
  */
 class GpuPartialRepaintTest {
-    private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
+    private static final Path FIXTURES = TestDocuments.DIR;
 
     private static void requireGl() {
         try (GlRenderBackend g = LwjglGl.backend(8, 8)) {

@@ -137,7 +137,7 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
 `api/dom` と `api/event` は `core/dom` が実装する Web IDL の形のインターフェースなので、ここに Minecraft の型を入れない。
-これは `ArchitectureTest` が CI で強制する。逃げ道を作るのではなく、
+これは `ArchitectureHealthTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
 依存を反転させるか、値型を `core/layout` などの純 Java パッケージに置いて境界で変換する。
 
 `api/` パッケージは公開面である。ここに内部型を漏らさない。
@@ -148,7 +148,7 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 
 以前の規約は「ファイルを増やさない」ことを優先したため、複数のパッケージから使う型まで
 入れ子にし、ファイル数は減ったが読みやすさは下がった。以後は次の 7 つを守る。
-`ArchitectureTest` が M1〜M8 の上限値を持ち、増えたら CI で落とす。
+M1〜M8 の上限値は `:core` の側を `StructurePlanRatchetTest`、MOD の側を `ArchitectureTest` が持ち、増えたら CI で落とす。
 
 1. **入れ子にしてよいのは、持ち主のパッケージの外から参照されない型だけ。**
    2 つ以上のパッケージから参照されたらトップレベルに出す（M7）。
@@ -202,7 +202,9 @@ core/src/test/java/.../             :core モジュールのテスト（core/・
 core/src/testFixtures/java/.../     :core と :mod のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない）
 core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
-mod/src/test/java/.../core/         ArchitectureTest（MOD と :core のソースを走査）
+core/src/testFixtures/resources/    :core 系と MOD のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
+mod/src/test/java/.../             ModHealthRatchetTest（MOD の構造の番人と、MOD が使う :core の内部の型の台帳）
+mod/src/test/java/.../core/         ArchitectureTest（MOD の側の M1〜M7。:core の側は StructurePlanRatchetTest）
 mod/src/test/java/.../api/          API 境界テスト（内部型が漏れていないか）
 ```
 
@@ -226,7 +228,10 @@ mod/src/test/java/.../api/          API 境界テスト（内部型が漏れて�
   - `costGate` の途中確認は `-Pcostgate.only=voidwave`（名前で絞る）か `-Pcostgate.parallel=4`（約 80 秒）。並列では経路の回数は一致するが確保量が最大 20% ずれるので、合否は既定の直列で取る。
 - **テストのパッケージは本体に合わせる。** `mod/src/test/java` に本体の無いパッケージを作らない
   （WPT の移植ハーネスだけは例外）。`ArchitectureTest` が検査する。
-- **管理指標の上限は下げる方向にだけ動かす。** `ArchitectureTest` の M1〜M8 は
+- **:core 系と MOD は互いのファイルを道で読まない**（計画書 M6a-2）。:core 系の試験・道具・ビルドは `mod/` を指さず（`ModIsolationTest`）、
+  MOD の試験とビルドは `core/` を指さない（`ModHealthRatchetTest`）。両方が読む資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
+  MOD が :core の内部の型（`core.*`・`common.*`）を新しく使うと `mod/src/test/resources/mod-internal-imports.txt` の番人が落ちる（公開 API で書く）。
+- **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
   構造整理（T0）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7）、フェーズの作業で数を減らしたら
   同じコミットで上限も下げる。上げる変更は、なぜ増やしたかをレビューで説明する。
 - パーサ・レイアウトの挙動はゴールデンファイルで固定している。

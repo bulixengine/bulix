@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
@@ -39,7 +40,7 @@ public class ShowcaseChromeParityTest {
         SystemFonts system = SystemFonts.system();
         Assumptions.assumeTrue(system.hasFamily("Segoe UI") && system.hasFamily("Noto Sans JP"));
         fonts = system.withLocale(Locale.JAPANESE);
-        showcaseHtml = Files.readString(Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html"),
+        showcaseHtml = Files.readString(TestDocuments.path("showcase.html"),
                 StandardCharsets.UTF_8);
     }
 

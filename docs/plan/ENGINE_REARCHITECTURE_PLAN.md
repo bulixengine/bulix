@@ -12,7 +12,7 @@
 
 **次は [M8-11](#m8-11)** の Grid の dense 探索と空の auto-fit 列。[M9-2H](#m9-2h) で GPU 作業層を物理寸法の刻みで使い回し、予算・GPU の完了待ち・静止後の回収を 1 つの置き場 `GpuWorkLayers` に集めた（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
 
-**並行して MOD の分離を進める（[決定 DL](#decisions)）。** まず [M6a-2](#m6a-2) で、core のテスト・計測が `mod/` を読む結合を断ち、MOD が使う core の内部の型を台帳にする。続いて Minecraft 固有のものを MOD へ移し（M6a-3。CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
+**並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。次は [M6a-3](#m6a-3) で Minecraft 固有のものを MOD へ移し（CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
@@ -163,7 +163,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
-| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。ただし core のテスト・計測・道具の 31 ファイルが `mod/` の同梱文書・ソースを読み、MOD のテスト 4 件と `mod/build.gradle` が `core/` を読む。MOD は core の内部の型 92 個を 65 ファイルから import する（`api.*` の 81 行に対し `core.*`・`common.*` は 247 行。`SceneHit`・`SceneLocation`・`DrawOps` を含む）。jarJar がプロジェクトの依存を扱えないため、MOD の JAR は core 系のクラスを展開して入れる。Minecraft 固有の要素・クラス・変数は `ua.css`、書体は `FontFaceRules`、名前空間と設定は `DocumentLoader`・`api.config` にある（M6a-2・3 で解く） |
+| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 97 個を 65 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 67 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。Minecraft 固有のものは `ua.css`・`FontFaceRules`・`DocumentLoader`・`api.config` に残る（M6a-3） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
@@ -221,8 +221,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 20 | [M6a・f・j・g・h](#ga) | alpha の公開・公開 API・Wayland・WPT・安全検証・GA。段ごとの前提は §3.6 | 一部完了 |
 | 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 未着手 |
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 未着手 |
-| 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 次に着手（並行） |
-| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 未着手 |
+| 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 完了（2026-12-13） |
+| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 次に着手（並行） |
 | 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手 |
 | 独立 | [M6a-5](#m6a-5) | エンジンを `bulixengine/bulix` へ切り出す。§3.6 の条件がそろったとき（M9・GA を待たない） | 未着手 |
 
@@ -515,6 +515,13 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　core のソース・資料・ビルドに `mod/` のパスが 0、MOD の試験とビルドが読む `core/` のファイルが testFixtures の資料だけ（どちらも番人で固定）。全件の `:core:test`・`costGate`・`memoryAndLatencyGate`・`:mod:test` が緑。台帳の番人が増加を落とすことを変異で確かめる。
 
+**到達点（2026-12-13 完了）**
+- **資料**　実文書 9 本（MOD の 8 本の写しと `machine_ui.html`）を `core/src/testFixtures/resources/documents`（`TestDocuments`）に置き、:core・`:core-vulkan`・`:core-desktop` の試験と比較の道具（`*.js`）はここを読む。WPT の manifest も testFixtures へ移した（クラスパスは同じ）。MOD の試験は資料をクラスパスで読む。
+- **番人の持ち場**　走査の部品（`RatchetSupport`・`PackageGraph`・`DocLinks`）を testFixtures へ移した。:core の番人は :core 系だけを走査する。MOD に意味のある規則は MOD の `ModHealthRatchetTest`（行数・プロセスの状態・循環・同梱のネイティブ・ホストの規則・MOD の消した型・GL の口・種類の分岐）・`ModDocLinksTest`・`WptUiEventsManifestTest` へ、MOD の `ArchitectureTest` が数えていた :core の側は `StructurePlanRatchetTest`・`CoreApiBoundaryTest`・`SafeFetchSourceTest` へ移した。:core の消した型を MOD が使えばコンパイルが落ち、使い続ける内部の型は台帳が見るので、MOD の側で繰り返さない。
+- **境界の番人**　`ModIsolationTest`（:core 系 → `mod/` の道 0）と `ModHealthRatchetTest#testsAndBuildReadNoEngineFiles`（MOD → `core/` の道 0）、台帳 `mod-internal-imports.txt`（97 行・65 ファイル。`core.paint`・`core.dom` 40 行）。3 つとも変異（内部の型を 1 つ足す・道を 1 本足す）で落ちることを確かめた。
+- **MOD が呼ぶ口**　`ProductionReachRatchetTest` は MOD を呼び手に数えない。MOD だけが呼ぶ 67 個の口は `test-only-code.txt` に `HOST` で載せ（どこからも呼ばれない口も `HOST` なら許す）、M6f の入力にする。`BitmapFontFace` はホストが継ぐ書体の拡張点として 1 子の上位クラスの許可に足した。
+- **残る結合**　MOD の JAR は jarJar がプロジェクトの依存を扱えないため core 系のクラスと SPI の登録を展開して入れる（`mod/build.gradle`。M6a-5 で版のついた成果物の jarJar にする）。
+
 <a id="m6a-3"></a>
 
 #### M6a-3　Minecraft 固有のものを MOD へ移す（前倒し）
@@ -631,7 +638,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **構造** | 描画時だけの双方向の並べ替え | **`0`**（2026-12-09・M8-6 ①。並べ替えは `InlineBidi`・`BidiLine` の 2 か所。描画は片を描く順にするだけ。入力欄・placeholder の 1 つの文字列は除く） | `0` を維持 |
 | **構造** | 経路数 / 中間表現段数 / 1,000 行超クラス / `UNGUARDED` 状態 | **`1` / `3 段` / `0` / `0`** | 全項目現状維持（`1` / `3` / `0` / `0`） |
 | **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `31`（不変表を除く。分類のうち不変表を除く行は M8-8 ③ でセレクタの記憶を文書へ移して 63 → 59。上限も 59 に締めた）/ `3` / `1,478` | 可変 static `≤ 31`・分類 `≤ 59`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59）・旧名 `0`（M6a-4） |
-| **境界** | core が `mod/` を読むファイル / MOD が `core/` を読むファイル / MOD が import する core の内部の型 | 31 / 6 / 92 個（65 ファイル。2026-12-13） | M6a-2 で 0 / testFixtures の資料だけ / 上限を固定して減らすだけ。M6a-5 の前に M9 で形が変わる型 0 |
+| **境界** | core が `mod/` を読むファイル / MOD が `core/` を読むファイル / MOD が使う core の内部の型 | **0 / 0 / 97 個**（65 ファイル。`core.paint`・`core.dom` 40 個。2026-12-13・M6a-2。前は 31 / 6） | 0 / 0 を維持（番人）。内部の型は台帳で減らすだけ。M6a-5 の前に `core.paint`・`core.dom` 0 |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>
