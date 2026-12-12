@@ -131,6 +131,12 @@ public final class SceneLayer {
      * {@link #MOTION_FOREVER}）。補間を宣言した層の命令から、層を作るときに 1 度だけ求める。
      */
     public final int motionMs;
+    /**
+     * 部分木が描く項目の数の上限（0・1・2 は 2 つ以上。M9-1）: 自分の命令の数・子のチャンクの値の和。毎フレーム作る項目（スクロールバー・重ねた枠線・
+     * {@code ::backdrop}・マスク・命令を持たず毎フレーム描く箱・キャンバスへ背景を譲る {@code html}/{@code body}）は 2 と数える。不透明度の
+     * グループを層にするか（項目が 1 つなら不透明度を項目に掛ける）をこの値で決め、走査が範囲で飛ばした項目の数に依らない（{@link #paintsMany}）。
+     */
+    final byte items;
     /** 節の錨（箱の変形・不透明度を持つ記録）の解決済みのキーフレーム（{@link #anchorAnimation}。層を作るときに 1 度だけ読む）。 */
     private final AnimationSpec anchorAnim;
     /** {@link #motionMs} の、無限に続く補間。 */
@@ -208,6 +214,18 @@ public final class SceneLayer {
         int ownMotion = (resolvedFlags & FLAG_DECLARES_MOTION) != 0 ? ownMotionMs(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : 0;
         this.motionMs = Math.max(ownMotion, this.children.motionMs());
         this.anchorAnim = ownMotion != 0 ? firstAnchorAnimation(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : null;
+        this.items = itemsOf(this);
+    }
+
+    /** 部分木が 2 つ以上の項目を描きうるか（{@link #items}）。 */
+    public boolean paintsMany() { return items >= 2; }
+
+    private static byte itemsOf(SceneLayer l) {
+        int n = 0;
+        if (l.hasSelf()) n += l.ops.isEmpty() || "html".equals(l.tag) || "body".equals(l.tag) ? 2 : l.ops.count();
+        if (l.wantsScrollbars() || l.tableBorders != null || (l.effects != null && l.effects.masked()) || l.backdrop() != null) n += 2;
+        for (int k = 0; k < l.children.chunks.length && n < 2; k++) n += l.children.chunks[k].items;
+        return (byte) Math.min(2, n);
     }
 
     /**
@@ -331,6 +349,7 @@ public final class SceneLayer {
         this.boundsMaxY = src.boundsMaxY;
         this.motionMs = src.motionMs;
         this.anchorAnim = src.anchorAnim;
+        this.items = src.items;
     }
 
     /** 座標だけを替えた浅い複製を返す（同じ位置なら {@code this} を返す。部分木は共有）。 */

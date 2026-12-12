@@ -51,6 +51,8 @@ public final class SceneChunk {
     public final int nodeLo, nodeHi;
     /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。M3b-4.27b）。 */
     public final int motionMs;
+    /** 中の層の部分木が描く項目の数の上限（{@link SceneLayer#items}。0・1・2 は 2 つ以上。組んでいないチャンクは 2）。 */
+    final byte items;
     /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（M3d-1。窓を持つ層をたどる問いの足切り）。 */
     public final boolean unbuiltBelow;
     /** 組んでいないチャンクの入力の断片の並び（組んだチャンクは null。鍵 {@link #source} は箱が分岐していれば null だが、こちらは常に持つ）。 */
@@ -65,7 +67,7 @@ public final class SceneChunk {
     private SceneChunk(FlowChunk source, SceneLayer[] layers, float minX, float minY, float maxX, float maxY,
                        int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
                        SceneLayer[] stickyDescendants, boolean hasDynamicBounds, boolean declaresMotion, boolean hintsLayer, boolean backdropBelow,
-                       float[] overflow, int nodeLo, int nodeHi, int motionMs, boolean unbuiltBelow,
+                       float[] overflow, int nodeLo, int nodeHi, int motionMs, int items, boolean unbuiltBelow,
                        FlowChunk input, BoxNode[] latest, UnbuiltSource from, boolean flexGrid, boolean blocksFloat) {
         this.source = source;
         this.layers = layers;
@@ -85,6 +87,7 @@ public final class SceneChunk {
         this.nodeLo = nodeLo;
         this.nodeHi = nodeHi;
         this.motionMs = motionMs;
+        this.items = (byte) Math.min(2, items);
         this.unbuiltBelow = unbuiltBelow;
         this.input = input;
         this.latest = latest;
@@ -108,7 +111,7 @@ public final class SceneChunk {
         float minY = input.top, maxY = input.bottom;
         if (minX > maxX || minY > maxY) { minX = minY = maxX = maxY = 0f; }
         return new SceneChunk(source, SceneLayer.NO_LAYERS, minX, minY, maxX, maxY, 0, false, false, SceneLayer.NO_LAYERS,
-                false, false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, true,
+                false, false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, 2, true,
                 input, latest, from, flexGrid, blocksFloat);
     }
 
@@ -134,11 +137,11 @@ public final class SceneChunk {
         float[] ov = source != null ? overflow : null;
         if (layers == null || layers.length == 0) {
             return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, false, false, false, false, ov,
-                    Integer.MAX_VALUE, 0, 0, false, null, null, null, false, false);
+                    Integer.MAX_VALUE, 0, 0, 0, false, null, null, null, false, false);
         }
         float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
-        int prop = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0;
+        int prop = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0, items = 0;
         boolean anch = false, blend = false, dyn = false, motion = false, hints = false, backdrop = false, unbuilt = false;
         SceneLayer[] singleStickies = null;
         List<SceneLayer> multiStickies = null;
@@ -158,6 +161,7 @@ public final class SceneChunk {
             if (l.nodeLo() < lo) lo = l.nodeLo();
             if (l.nodeHi() > hi) hi = l.nodeHi();
             if (l.declaresMotion() && l.motionMs > motionMs) motionMs = l.motionMs;
+            if (items < 2) items += l.items;
             SceneLayer[] st = l.bubbledStickies();
             if (st.length > 0) {
                 if (singleStickies == null && multiStickies == null) {
@@ -175,7 +179,7 @@ public final class SceneChunk {
         SceneLayer[] stickies = multiStickies != null ? multiStickies.toArray(SceneLayer.NO_LAYERS)
                 : singleStickies != null ? singleStickies : SceneLayer.NO_LAYERS;
         return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, dyn, motion, hints, backdrop, ov,
-                lo, hi, motionMs, unbuilt, null, null, null, false, false);
+                lo, hi, motionMs, items, unbuilt, null, null, null, false, false);
     }
 
     public int size() {

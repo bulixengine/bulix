@@ -117,6 +117,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     /** 自分の錨を組んだ（{@code early} なら描く前に先に組んだ）。 */
     void setAnchor(WalkAnchor a, boolean early) {
         this.anchor = a;
+        a.many = layer.paintsMany();
         this.anchorEarly = early;
     }
 

@@ -27,7 +27,8 @@ import java.util.Map;
  * 描画側へは項目・保持層の中身を層の文脈（{@link LayerContext}）で渡す。
  *
  * <p><b>描く順に 1 回だけたどる</b>（M3b-4.24a）: 項目を描くときに決めることは、その項目より前と、その錨と、前の走査の記録だけで決める。
- * グループを層にするか（部品が 2 つ以上か）は、部品が 1 つのうちは項目を 1 つだけ待たせ、次の項目がそのグループに続くかで決める。補間・外の事情で
+ * グループを層にするか（項目が 2 つ以上か）は、錨の箱の部分木の項目の数の上限（シーンの値 {@link SceneLayer#paintsMany}）で決め、描く範囲で
+ * 飛ばした項目に依らない（M9-1。以前は項目を 1 つ待たせて次の項目で決め、部分の描き直しと全面の描画で形が違った）。補間・外の事情で
  * 変わる項目の描き直す範囲と描く前の判定は、前の走査で描いた項目の記録（{@link OutsideSceneRecord}）から求める。保持層の扱いは中身の始まりで問う。</p>
  *
  * <p>補間の状態は持たない（錨の変形・不透明度も部品の色も、論理の側がスタイルの変化から作った曲線〈property tree の動いている値
@@ -46,15 +47,14 @@ public final class SceneWalker {
     /**
      * 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号。{@code clip} は
      * 錨の祖先の切り抜き（錨の項目のクリップ。無ければ null）で、外へ広がる効果（{@code filter}・{@code backdrop-filter}）の出力を描画側が
-     * これで切る（層の中身は項目ごとに切られているが、ぼかしの広がりと貼る背景は切られない。M9-1 ①）。効果の無いグループは null。
+     * これで切る（層の中身は項目ごとに切られているが、ぼかしの広がりと貼る背景は切られない。M9-1 ①）。効果の無いグループは null。{@code many} は
+     * 錨の箱の部分木が 2 つ以上の項目を描きうるか（{@link WalkAnchor#many}。偽なら不透明度を項目に掛けて層にしない。M9-1）。
      */
-    public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose, ClipRect clip) {}
+    public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose, ClipRect clip,
+                        boolean many) {}
 
     /** スクロール節（{@code _scrollc}）の id の接尾辞。 */
     public static final String SCROLL_CONTENT_SUFFIX = "_scrollc";
-
-    /** グループの部品の数え（錨ごと）: まだ見ていない・1 つ目を待たせている・2 つ以上（層にする）・1 つで終わった。 */
-    private static final byte G_NONE = 0, G_ONE = 1, G_MANY = 2, G_ENDED = 3;
 
     /** シーンの無いフレーム（重ね描きだけ）の補間の置き場（毎フレーム空にする。シーンのあるフレームはビューの表 {@link SceneSource#animations()}）。 */
     private final WalkPoses poses = new WalkPoses();
@@ -68,19 +68,9 @@ public final class SceneWalker {
     private Painter painter;
     private java.util.function.Predicate<PaintItem> exclude;
     private long now;
-    private byte[] groupSeen = new byte[64];
+    /** 保つ層の画素を受けるので、項目の数に依らず層にするグループ（錨の通し番号ごと。{@link #announce}）。 */
+    private boolean[] forced = new boolean[64];
     private final List<Group> layeredScratch = new ArrayList<>();
-    /** 部品が 1 つのグループを持つので、描くのを待たせている項目（無ければ null。{@link #held} を指す）と、その文脈・鎖。 */
-    private PaintItem pending;
-    /**
-     * 待たせる項目の置き場（走査器が 1 つ持って使い回す。M3b-4.30f。以前は待たせるたびに写しのオブジェクトを作った）。待たせるのは 1 つまでで、次の項目で
-     * 描き終えるので 1 つで足りる。組み立ての読み口は、待たせた後に描かない項目（除く節・不透明度 0）を組むときにも書き換わるので、置き場は別に持つ。
-     */
-    private final OpItem held = new OpItem();
-    private Resolved pendingRes;
-    private AnimatedValues pendingAnim;
-    private WalkAnchor pendingParent;
-    private List<Group> pendingChain;
     /** 記録中の保持層の、記録を始めたときの動く項目の記録の長さ（入れ子の順）。 */
     private int[] openMark = new int[4];
     private int openN;
@@ -172,21 +162,14 @@ public final class SceneWalker {
                 traversalFor(source).walk(sc, source.properties(), cullOf(f, source, repaint), visit, motion);
             }
             overlayComposer.composeOverlay(f.overlays(), visit);
-            flush();
             leaveNested();
             painter.syncLayers(List.of(), null);
             outside.commit();
             backdrops.commit();
         } finally {
             poses.end();
-            Arrays.fill(groupSeen, 0, Math.min(groupSeen.length, poses.seqCount()), G_NONE);
+            Arrays.fill(forced, 0, Math.min(forced.length, poses.seqCount()), false);
             layeredScratch.clear();
-            pending = null;
-            held.release(); // 前のシーンの値を持ち続けない
-            pendingRes = null;
-            pendingAnim = null;
-            pendingParent = null;
-            pendingChain = null;
             nestedOpen = -1;
             openN = 0;
             layerDamage.release();
@@ -333,7 +316,7 @@ public final class SceneWalker {
             int s = poses.surfaceOf(parent);
             if (s >= 0 && s < still.length && still[s]) return; // 中身を描かない保つ層（記録は前の範囲のために残す。M3g-10）
             List<Group> chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups()) : r.groups();
-            submit(el, r, av, parent, chain);
+            drawChained(el, r, av, parent, chain);
         }
 
         @Override
@@ -342,7 +325,6 @@ public final class SceneWalker {
             if (!r.groups().isEmpty() || r.opacity() < 0.999f) return RetainPlan.NONE; // 祖先にグループがある中身は保持しない
             RetainPlan d = painter.planRetained(contentAt(c));
             if (d == null || d == RetainPlan.NONE) return RetainPlan.NONE;
-            flush();
             leaveNested();
             painter.syncLayers(List.of(), null);
             if (d == RetainPlan.SKIP) { // 保持済みの層を重ねる: 中身はたどらない
@@ -357,7 +339,6 @@ public final class SceneWalker {
 
         @Override
         public boolean endContent(SceneTraversal.Content c) {
-            flush();
             leaveNested();
             painter.syncLayers(List.of(), null);
             int mark = openMark[--openN];
@@ -388,82 +369,25 @@ public final class SceneWalker {
 
     // ---- グループ ----
 
-    private byte seen(Group g) {
-        int k = g.anchor();
-        return k >= 0 && k < groupSeen.length ? groupSeen[k] : G_NONE;
-    }
-
-    private void setSeen(Group g, byte v) {
+    private void force(Group g) {
         int k = g.anchor();
         if (k < 0) return;
-        if (k >= groupSeen.length) groupSeen = Arrays.copyOf(groupSeen, Math.max(k + 1, groupSeen.length * 2));
-        groupSeen[k] = v;
+        if (k >= forced.length) forced = Arrays.copyOf(forced, Math.max(k + 1, forced.length * 2));
+        forced[k] = true;
     }
 
-    /**
-     * 描く順に来た項目（グループの鎖 {@code chain}）を描く。鎖に部品の数がまだ 1 つのグループがあれば、層にするかが決まるまで 1 つだけ待たせる
-     * （{@link #settle}）。フィルター・マスクのあるグループはいつも層にするので数えない。
-     */
-    private void submit(OpItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
-        if (pending != null) settle(chain);
-        boolean wait = false;
-        for (int gi = 0, gn = chain.size(); gi < gn; gi++) {
-            Group g = chain.get(gi);
-            if (!counted(g) || seen(g) == G_MANY) continue;
-            setSeen(g, G_ONE); // 初めて（か、1 つで終わった後にまた）部品が来た
-            wait = true;
-        }
-        if (!wait) {
-            drawChained(el, r, av, parent, chain);
-            return;
-        }
-        held.copyFrom(el); // 項目は呼び出しの間だけ有効な読み口なので、待たせるなら置き場へ写す（M3b-4.29・4.30f）
-        pending = held;
-        pendingRes = r;
-        pendingAnim = av;
-        pendingParent = parent;
-        pendingChain = chain;
+    private boolean forced(Group g) {
+        int k = g.anchor();
+        return k >= 0 && k < forced.length && forced[k];
     }
 
-    /**
-     * 待たせた項目のグループのうち部品が 1 つのものを、次に描く項目の鎖 {@code next}（無ければ null）にも入っているかで決めてから描く: 入っていれば
-     * 部品が 2 つ以上（層にする）、入っていなければ 1 つで終わった（グループの部品は描画順で続くので、不透明度を項目に掛けても同じ絵）。
-     */
-    private void settle(List<Group> next) {
-        PaintItem el = pending;
-        List<Group> chain = pendingChain;
-        Resolved r = pendingRes;
-        AnimatedValues av = pendingAnim;
-        WalkAnchor parent = pendingParent;
-        pending = null;
-        pendingRes = null;
-        pendingAnim = null;
-        pendingParent = null;
-        pendingChain = null;
-        for (int gi = 0, gn = chain.size(); gi < gn; gi++) {
-            Group g = chain.get(gi);
-            if (!counted(g) || seen(g) != G_ONE) continue;
-            setSeen(g, next != null && containsSame(next, g) ? G_MANY : G_ENDED);
-        }
-        drawChained(el, r, av, parent, chain);
-    }
-
-    /** 待たせた項目があれば、そのグループを終わったものとして描く（保持層の範囲の前後・走査の終わり）。 */
-    private void flush() {
-        if (pending != null) settle(null);
-    }
-
+    /** フィルター・マスクの無い（不透明度だけの）グループか（層にするかを項目の数で決める）。 */
     private static boolean counted(Group g) { return g.spec() == null && g.maskOf() == null; }
 
-    private static boolean containsSame(List<Group> chain, Group g) {
-        for (int i = 0, n = chain.size(); i < n; i++) if (chain.get(i) == g) return true;
-        return false;
-    }
-
     /**
-     * 保つ層 {@code i} の錨 {@code a} を描画側へ知らせる（描く順。走査ごとに 1 度）: 待たせた項目とグループを先に描き切ってから、錨の根の座標の
+     * 保つ層 {@code i} の錨 {@code a} を描画側へ知らせる（描く順。走査ごとに 1 度）: 開いた内側の層を閉じてから、錨の根の座標の
      * 姿勢と層の画素の座標の姿勢を渡す。以後の根の段の項目は描画側が次の段へ描く。グループの効果の内側の層（{@link Layerization#nested}。M3g-8）は
-     * 段を区切らない: 祖先のグループ（部品の数を数えるものも層にする）を開いたままにし、層の中身を描き終えた所で層の画素をグループの層へ写す
+     * 段を区切らない: 祖先のグループ（項目の数で決めるものも層にする）を開いたままにし、層の中身を描き終えた所で層の画素をグループの層へ写す
      * （{@link #leaveNested}）。
      */
     private void announce(int i, WalkAnchor a) {
@@ -471,8 +395,7 @@ public final class SceneWalker {
         Resolved device = poses.anchor(a);
         boolean nested = poses.layers().nested(i);
         List<Group> outer = nested && device != null ? outerGroups(device.groups(), poses.seqOf(a)) : List.of();
-        for (int gi = 0, gn = outer.size(); gi < gn; gi++) if (counted(outer.get(gi))) setSeen(outer.get(gi), G_MANY); // 層の画素を受けるので層にする
-        flush();
+        for (int gi = 0, gn = outer.size(); gi < gn; gi++) if (counted(outer.get(gi))) force(outer.get(gi)); // 層の画素を受けるので層にする
         leaveNested();
         painter.syncLayers(outer, device == null ? null : itemAt(a.item, device, a.values, a.parent));
         if (device == null || a.inner == null) return;
@@ -521,8 +444,9 @@ public final class SceneWalker {
         float flat = 1f;
         for (int gi = 0, gn = chain.size(); gi < gn; gi++) {
             Group g = chain.get(gi);
-            // フィルター・マスクのあるグループと、描く部品が 2 つ以上のグループだけ層にする（部品が 1 つなら、部品ごとに不透明度を掛けても同じ）
-            if (!counted(g) || seen(g) == G_MANY) layered.add(g);
+            // フィルター・マスクのあるグループと、錨の箱の部分木が 2 つ以上の項目を描きうるグループだけ層にする（項目が 1 つなら、項目に不透明度を
+            // 掛けても同じ）。走査が範囲で飛ばした項目に依らずシーンの値で決める（部分の描き直しと全面の描画が同じ形で描く。M9-1）
+            if (!counted(g) || g.many() || forced(g)) layered.add(g);
             else flat *= g.opacity();
         }
         LayerContext.Item at = itemAt(el, r, av, parent);
@@ -542,7 +466,7 @@ public final class SceneWalker {
             if (g.anchor() != seq || g.spec() == null || !g.spec().masked()) continue;
             List<Group> out = new ArrayList<>(gn + 1);
             out.addAll(base.subList(0, gi + 1));
-            out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose(), null));
+            out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose(), null, true));
             out.addAll(base.subList(gi + 1, gn));
             return out;
         }
