@@ -627,38 +627,54 @@ public final class SelectorMatcher {
             return parsed == null || parsed.isEmpty() ? null : List.copyOf(parsed);
         }
 
-        /** 疑似要素（{@code ::before} など）は要素ではないので、{@code querySelector} には当たらない。 */
-        private static boolean matchesAny(List<Selector> selectors, HtmlNode node) {
+        /**
+         * 疑似要素（{@code ::before} など）は要素ではないので、{@code querySelector} には当たらない。利用者の動作の擬似クラス（:hover・:focus など）は
+         * {@code state}（文書の対話状態。スタイルが読むのと同じ値）で照合する。null なら属性だけの既定の状態（文書に結ばれていない節）。
+         */
+        private static boolean matchesAny(List<Selector> selectors, HtmlNode node, StateLookup state) {
             for (Selector s : selectors) {
-                if (s.pseudoElement() == null && SelectorMatcher.matches(s, node)) return true;
+                if (s.pseudoElement() == null && SelectorMatcher.matches(s, node, state)) return true;
             }
             return false;
         }
 
-        /** {@code selectors} は {@link #parse} の結果（無効なリストは呼び手が先に断る）。 */
-        public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors) {
-            return querySelectorInternal(root, selectors);
+        /** DOM の {@code matches}: {@code selectors} は {@link #parse} の結果。 */
+        public static boolean matches(HtmlNode node, List<Selector> selectors, StateLookup state) {
+            return matchesAny(selectors, node, state);
         }
 
-        private static HtmlNode querySelectorInternal(HtmlNode node, List<Selector> selectors) {
-            if (matchesAny(selectors, node)) return node;
-            for (HtmlNode child : node.children()) {
-                HtmlNode found = querySelectorInternal(child, selectors);
+        /**
+         * {@code selectors} は {@link #parse} の結果（無効なリストは呼び手が先に断る）。{@code state} は {@link #matchesAny} と同じ。
+         * DOM §4.2.6: 当てるのは {@code root} の子孫の要素だけで、{@code root} 自身（文書・要素）と文字の節は含めない（以前は自分と文字の節も照合し、
+         * {@code *} に文書の節と文字の節が当たった）。
+         */
+        public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors, StateLookup state) {
+            for (HtmlNode child : root.children()) {
+                HtmlNode found = querySelectorInternal(child, selectors, state);
                 if (found != null) return found;
             }
             return null;
         }
 
-        public static List<HtmlNode> querySelectorAll(HtmlNode root, List<Selector> selectors) {
+        private static HtmlNode querySelectorInternal(HtmlNode node, List<Selector> selectors, StateLookup state) {
+            if (node.nodeType == NodeType.ELEMENT && matchesAny(selectors, node, state)) return node; // 文字・注釈の節は要素ではない
+            for (HtmlNode child : node.children()) {
+                HtmlNode found = querySelectorInternal(child, selectors, state);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        public static List<HtmlNode> querySelectorAll(HtmlNode root, List<Selector> selectors, StateLookup state) {
             List<HtmlNode> results = new ArrayList<>();
-            querySelectorAllInternal(root, selectors, results);
+            for (HtmlNode child : root.children()) querySelectorAllInternal(child, selectors, state, results);
             return results;
         }
 
-        private static void querySelectorAllInternal(HtmlNode node, List<Selector> selectors, List<HtmlNode> results) {
-            if (matchesAny(selectors, node)) results.add(node);
+        private static void querySelectorAllInternal(HtmlNode node, List<Selector> selectors, StateLookup state, List<HtmlNode> results) {
+            if (node.nodeType == NodeType.ELEMENT && matchesAny(selectors, node, state)) results.add(node);
             for (HtmlNode child : node.children()) {
-                querySelectorAllInternal(child, selectors, results);
+                querySelectorAllInternal(child, selectors, state, results);
             }
         }
     }
