@@ -63,7 +63,7 @@ public final class InlineFlow {
         InlineBidi bidi = InlineBidi.of(items, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
         Result r = build(container, firstLine, availW, prior, exc, originY, 0, pctH, items, segment, bidi, s);
         int n = r.lines.length;
-        if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !r.pending.isEmpty() || !balanceable(items)) return r;
+        if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !balanceable(items)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
         // 狭める量は 1px 単位まで二分探索）。行の幅と揃えは元のまま
         float lo = 0, hi = availW;
