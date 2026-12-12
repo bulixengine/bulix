@@ -76,7 +76,7 @@ final class SceneLayerProps {
         BlendMode blend = BlendMode.of(v.mixBlendMode);
         // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。M8-4 ④）。描画だけが知るのは、走っている補間と、文字の形で切る
         // background-clip: text（中身を 1 つの面に描いてから切る）
-        boolean createsStacking = st.facts.createsStackingContext(parentInFlexOrGrid) || motionStacking || masked;
+        boolean createsStacking = createsStacking(lb, style, parentInFlexOrGrid);
 
         StackingKind kind = isRoot ? StackingKind.ROOT
                 : createsStacking ? StackingKind.STACKING
@@ -86,7 +86,6 @@ final class SceneLayerProps {
                 : (display != null && display.isInlineLevel()) ? StackingKind.INLINE
                 : StackingKind.BLOCK;
 
-        boolean hasSelf = w > 0f && h > 0f && !anonymous;
         boolean scrollContainer = st.facts.scrollContainer;
         DomValues values = lb != null ? lb.values : DomValues.NONE;
         boolean panZoom = !values.attrs().isEmpty() && "true".equalsIgnoreCase(values.attrs().get("data-pan-zoom"));
@@ -120,9 +119,6 @@ final class SceneLayerProps {
         if (fixed) flags |= SceneLayer.FLAG_FIXED;
         if (zAuto) flags |= SceneLayer.FLAG_Z_AUTO;
         if (displayNone) flags |= SceneLayer.FLAG_DISPLAY_NONE;
-        if (hasSelf) flags |= SceneLayer.FLAG_HAS_SELF;
-
-
         Transform2D transform = isText ? null : Transform2D.parse(st, values, w, h, vw, vh);
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
@@ -138,7 +134,7 @@ final class SceneLayerProps {
         ClipShape corners = isText ? null : cornersOf(style, w, h, vw, vh);
         ClipShape clip = null;
         LayerEffects effects = null;
-        if (kind == StackingKind.STACKING && hasSelf) {
+        if (kind == StackingKind.STACKING && !anonymous) {
             float fontPx = st.inherited.fontSize, rootFontPx = st.inherited.rootFontSizePx;
             int fgColor = st.inheritedPaint.color;
             List<FilterOp> filters = FilterOp.parse(v.filter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
@@ -159,6 +155,11 @@ final class SceneLayerProps {
                 effects = new LayerEffects(opacity, filters, blend, isolate, masked, luminance, backdropFilters, backdropShape);
             }
         }
+
+        // 自分の節（錨）を出すか: 大きさのある箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
+        // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）
+        boolean hasSelf = !anonymous && ((w > 0f && h > 0f) || effects != null || transform != null || motionStacking);
+        if (hasSelf) flags |= SceneLayer.FLAG_HAS_SELF;
 
         int propagated = computePropagatedLayers(kind, zIndex, hidden, hasSelf, topLayer,
                 ElementTraits.isValueControl(tag), wantsScrollbars, children.propagatedLayers);
@@ -200,6 +201,11 @@ final class SceneLayerProps {
                 yield ownLayer | (kids & SceneLayer.LAYER_HOIST);
             }
         };
+    }
+
+    /** 箱 {@code lb}（スタイル {@code style}。flex・grid の子なら {@code parentInFlexOrGrid}）が重ねの文脈を作るか。 */
+    static boolean createsStacking(BoxNode lb, ComputedStyle style, boolean parentInFlexOrGrid) {
+        return style.typed().facts.createsStackingContext(parentInFlexOrGrid) || (lb != null && lb.motionStacking) || styleHasMask(style);
     }
 
     static boolean styleHasMask(ComputedStyle style) {
