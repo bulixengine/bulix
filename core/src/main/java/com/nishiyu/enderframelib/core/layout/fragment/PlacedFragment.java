@@ -8,17 +8,22 @@ package com.nishiyu.enderframelib.core.layout.fragment;
  * スタイルどおりなら null。{@code follow} はスクロールコンテナの中のアンカーに合わせて置いた箱のスクロールへの追従の入力
  * （{@link AnchorScrollInput}。G8）。それ以外は null。</p>
  *
- * <p>{@code via} は包含ブロックの流れの子のうち、この箱を含むもの（直下の子なら箱そのもの。{@link OutOfFlow.Pending#via}）。描画は流れの外の層を
- * 子の並びの文書の順の位置へ差し込むのにこれを使う（DOM の順を引かない。M8-8 ②）。</p>
+ * <p>{@code path} は包含ブロックの流れの子からこの箱までの道（{@link OofPath}。流れの外の箱だけが持ち、{@code <legend>}・外側のマーカー・行の中の
+ * 原子は null）。描画は流れの外の層を子の並びの文書の順の位置（道の先頭 {@link #via}）へ差し込み（DOM の順を引かない。M8-8 ②）、道の上の
+ * 重ねの文脈の層の子に置く（M9-2 ①）。</p>
  */
-public record PlacedFragment(LayoutFragment frag, float x, float y, float[] margins, AnchorScrollInput follow,
-                             com.nishiyu.enderframelib.core.box.BoxNode via) {
+public record PlacedFragment(LayoutFragment frag, float x, float y, float[] margins, AnchorScrollInput follow, OofPath path) {
     public PlacedFragment(LayoutFragment frag, float x, float y) {
-        this(frag, x, y, null, null, frag.box);
+        this(frag, x, y, null, null, null);
     }
 
-    /** 包含ブロックの流れの子 {@code via} の中の箱を置いた断片。 */
-    public PlacedFragment(LayoutFragment frag, float x, float y, com.nishiyu.enderframelib.core.box.BoxNode via) {
-        this(frag, x, y, null, null, via);
+    /** 包含ブロックの流れの子から箱までの道 {@code path} の箱を置いた断片。 */
+    public PlacedFragment(LayoutFragment frag, float x, float y, OofPath path) {
+        this(frag, x, y, null, null, path);
+    }
+
+    /** 包含ブロックの流れの子のうちこの箱を含むもの（道の先頭。道が無ければ箱そのもの）。 */
+    public com.nishiyu.enderframelib.core.box.BoxNode via() {
+        return path != null ? path.box : frag.box;
     }
 }

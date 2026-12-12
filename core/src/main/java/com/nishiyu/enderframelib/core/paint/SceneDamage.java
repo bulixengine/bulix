@@ -262,7 +262,7 @@ public final class SceneDamage {
             boolean scrolledHere = lb.isScrollContainer() && lb.node != null && scrolled.containsKey(lb.node);
             if (scrolledHere) {
                 if ((lb.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) { out.setFull("hoisted-in-scroller"); return; }
-                if (!(la.clipsX() && la.clipsY() && lb.clipsX() && lb.clipsY())) { // 片方の軸だけ切る: 中身が枠の外へはみ出す
+                if (!la.clipsDescendants() || !lb.clipsDescendants()) { // 片方の軸だけ切る・通した流れの外の層: 中身が枠の外へはみ出す
                     subtree(a, dynA, window);
                     subtree(b, dynB, window);
                     return;
@@ -507,8 +507,7 @@ public final class SceneDamage {
             push(box);
             own(box);
             SceneLayer l = box.layer;
-            boolean clipsAll = l.clipsX() && l.clipsY() && (l.propagatedLayers & SceneLayer.LAYER_HOIST) == 0;
-            if (clipsAll || l.children.size == 0) return;
+            if (l.clipsDescendants() || l.children.size == 0) return; // 両方向を切る箱の子孫は枠の中
             SceneChildren sc = l.children;
             for (int k = 0; k < sc.chunks.length; k++) {
                 if (window != null && outside(box, sc, k, dyn, window)) continue; // 見えない子は足さない（M3b-4.29）

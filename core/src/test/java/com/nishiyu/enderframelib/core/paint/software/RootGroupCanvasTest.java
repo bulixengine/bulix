@@ -15,10 +15,14 @@ import org.junit.jupiter.api.Test;
  */
 class RootGroupCanvasTest {
     private static final int W = 320, H = 300, WHITE = 0xFFFFFFFF;
-    /** WPT mix-blend-mode-root-element-group の形。{@code wrap} なら参照（isolation: isolate の箱で包む）。 */
+    /**
+     * WPT mix-blend-mode-root-element-group の重なりと描く順（青の上に緑を soft-light で混ぜる）。{@code wrap} なら参照（isolation: isolate の箱で
+     * 包む）。青は WPT の絶対配置でなく相対配置にする: 包含ブロック（初期包含ブロック）の流れの子 {@code html} の中の位置指定の子孫と、絶対配置の箱の
+     * 間の順は、包含ブロックの流れの子の粒度でしか決まらない（M9-2 ① の残す穴。計画書 §3.5）。
+     */
     private static String blendPage(boolean wrap, String extra) {
-        return "<style>div{width:200px;height:200px}.green{background:rgba(0,160,0,0.5);mix-blend-mode:soft-light}"
-                + ".blue{position:absolute;top:75px;left:75px;background:rgba(0,0,160,0.5)}.wrapper{isolation:isolate}</style>"
+        return "<style>div{width:200px;height:200px}.green{background:rgba(0,160,0,0.5);mix-blend-mode:soft-light;margin-top:-200px}"
+                + ".blue{position:relative;top:75px;left:75px;background:rgba(0,0,160,0.5)}.wrapper{isolation:isolate}</style>"
                 + (wrap ? "<div class=wrapper>" : "") + "<div class=blue></div><div class=green></div>" + (wrap ? "</div>" : "") + extra;
     }
 

@@ -16,14 +16,18 @@ import java.util.Set;
 public final class SceneAnchorFollow {
     private SceneAnchorFollow() { }
 
-    /** 今のスクロール量 {@code scroll} で、箱をずらす量 {dx, dy}。 */
+    /** 今のスクロール量 {@code scroll} で、箱をずらす量 {dx, dy}（アンカーへの追従と、戻すスクロール {@link AnchorScroll#undone}）。 */
     public static float[] shift(AnchorScroll a, ScrollPositions scroll) {
-        float sx = 0, sy = 0;
+        float sx = 0, sy = 0, ux = 0, uy = 0;
         for (HtmlNode n : a.followed()) {
             sx += scroll.getScrollX(n);
             sy += scroll.getScrollY(n);
         }
-        return new float[]{a.x() ? -(sx - a.usedX()) : 0f, a.y() ? -(sy - a.usedY()) : 0f};
+        for (HtmlNode n : a.undone()) {
+            ux += scroll.getScrollX(n);
+            uy += scroll.getScrollY(n);
+        }
+        return new float[]{(a.x() ? -(sx - a.usedX()) : 0f) + ux, (a.y() ? -(sy - a.usedY()) : 0f) + uy};
     }
 
     /** ずらした箱が包含ブロックからはみ出し、選び直せる候補があるか。 */
@@ -48,28 +52,33 @@ public final class SceneAnchorFollow {
         return scene != null && scene.root.anchoredBelow();
     }
 
+    /** アンカーに合わせて置いた箱の層（再計算点を判定する。スクロールを戻すだけの層は除く）。 */
     public static void collect(DisplayScene scene, List<SceneLayer> out) {
         if (scene == null || !scene.root.anchoredBelow()) return;
-        collectLayer(scene.root, out);
+        collectLayer(scene.root, out, true);
     }
 
-    private static void collectLayer(SceneLayer layer, List<SceneLayer> out) {
+    private static void collectLayer(SceneLayer layer, List<SceneLayer> out, boolean anchoredOnly) {
         if (!layer.anchoredBelow()) return;
-        if (layer.follow != null) out.add(layer);
+        if (layer.follow != null && (!anchoredOnly || layer.follow.anchored())) out.add(layer);
         for (SceneChunk c : layer.children.chunks) {
             if (!c.anchoredBelow) continue;
-            for (SceneLayer child : c.layers) collectLayer(child, out);
+            for (SceneLayer child : c.layers) collectLayer(child, out, anchoredOnly);
         }
     }
 
-    /** シーン内の箱が追従するスクロールコンテナ（無ければ空）。 */
+    /**
+     * シーン内の箱のスクロールが動かすコンテナ（追従するコンテナと戻すコンテナ。無ければ空）。中身を 1 つの節にまとめない（中の箱が中身と一緒に
+     * 動かない）。
+     */
     public static Set<HtmlNode> followedScrollers(DisplayScene scene) {
         if (scene == null || !scene.root.anchoredBelow()) return Set.of();
         List<SceneLayer> nodes = new ArrayList<>();
-        collectLayer(scene.root, nodes);
+        collectLayer(scene.root, nodes, false);
         Set<HtmlNode> out = Collections.newSetFromMap(new IdentityHashMap<>());
         for (SceneLayer n : nodes) {
             if (n.follow.x() || n.follow.y()) Collections.addAll(out, n.follow.followed());
+            Collections.addAll(out, n.follow.undone());
         }
         return out;
     }

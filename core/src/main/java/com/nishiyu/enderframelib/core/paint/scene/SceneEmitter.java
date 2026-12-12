@@ -65,6 +65,8 @@ public final class SceneEmitter {
 
     // ---- 1 回の構築の間だけ使う作業領域 ----
     private final LatestBoxes latestBoxes = new LatestBoxes();
+    /** 流れの外の層を描く順の親へ通す作業領域（M9-2 ①）。 */
+    private final OofRouter router = new OofRouter();
     private final Map<LayoutFragment, float[]> overflow = new IdentityHashMap<>();
     private int vw, vh;
     private ScrollPositions scroll = ScrollOffsets.EMPTY;
@@ -113,6 +115,9 @@ public final class SceneEmitter {
     public int reusedLayers() { return reusedLayers; }
     public int reusedChunks() { return reusedChunks; }
 
+    /** 直近の組み立てで、道の上の重ねの文脈に届かず包含ブロックに置いた流れの外の層の数（{@link OofRouter#misses}。0 が正しい）。 */
+    public int routeMisses() { return router.misses(); }
+
     void countBuilt() {
         builtLayers++;
     }
@@ -126,6 +131,7 @@ public final class SceneEmitter {
         this.vw = viewportW;
         this.vh = viewportH;
         this.scroll = scroll != null ? scroll : ScrollOffsets.EMPTY;
+        router.begin();
         try {
             latestBoxes.pair(latestRoot.layout, latestRoot);
             PrevLayers prev = prevScene != null && prevVw == viewportW && prevVh == viewportH ? PrevLayers.ofRoot(prevScene.root) : null;
@@ -141,6 +147,7 @@ public final class SceneEmitter {
         } finally {
             latestBoxes.clear();
             overflow.clear();
+            router.reset();
             refresh = false;
         }
     }
@@ -154,6 +161,7 @@ public final class SceneEmitter {
         this.vw = viewportW;
         this.vh = viewportH;
         this.windows = false;
+        router.begin();
         try {
             for (int i = 0; i < fc.frags.length; i++) latestBoxes.pair(fc.frags[i].box, c.latest[i]);
             SceneLayer[] out = new SceneLayer[fc.frags.length];
@@ -165,6 +173,7 @@ public final class SceneEmitter {
         } finally {
             latestBoxes.clear();
             overflow.clear();
+            router.reset();
         }
     }
 
@@ -189,8 +198,10 @@ public final class SceneEmitter {
         f = WritingModeConverter.content(f);
         BoxNode b = f.box;
         BoxNode lb = latestBoxes.of(b);
+        OofRoute[] in = router.receive(b, x, y); // 道の上の層が受ける通す列（M9-2 ①。鍵の一部）
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
-        if (old != null && old.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh)) {
+        if (old != null && old.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh) && OofRoute.same(old.routes, in)) {
+            OofRoute.markAll(in);
             reusedLayers++;
             if (old.reach != null && old.frag == f) overflow.putIfAbsent(f, old.reach); // 親が到達範囲を求め直しても、この層の中へ下りない
             return old.withPosition(x, y);
@@ -284,7 +295,7 @@ public final class SceneEmitter {
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
-                    null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
+                    null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, this);
         }
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
@@ -304,6 +315,8 @@ public final class SceneEmitter {
         ComputedStyle firstLine = null;
         float[] firstLineBgRect = null;
         float[][] chunkOverflow = null;
+        if (f.oof != null) latestBoxes.expandSubtree(b); // 流れの外の断片と道は部分木のどこの箱でも指し得る
+        router.enter(in, f.oof != null ? OofRouter.originate(f, display, frame, latestBoxes) : null, b);
         if (pureFlow) {
             Flow flow = buildChunkedFlow(f, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, Float.isNaN(scrollWidth), cTop, cBot);
             sceneChildren = flow.children();
@@ -354,20 +367,30 @@ public final class SceneEmitter {
                 }
             }
             BoxNode legend = null;
-            if (f.oof != null) {
+            OofRoute[] hosted = router.hosted();
+            if (f.oof != null || hosted != null) {
                 Map<Object, Integer> order = SceneNodes.flowOrder(b, lb);
-                for (PlacedFragment p : f.oof) {
+                for (PlacedFragment p : f.oof != null ? f.oof : NO_PLACED) {
+                    if (router.routedAway(p)) continue; // 道の上の重ねの文脈の層が置いた
                     float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
-                    SceneLayer placed = buildOof(p, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat);
+                    SceneLayer placed = buildOof(p, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat, null);
                     if (SceneNodes.renderedLegend(b, p)) legend = placed.box;
-                    int at = SceneNodes.orderOf(p, placed, order);
+                    int at = SceneNodes.orderOf(p.via(), placed, order);
                     d.children.add(SceneNodes.orderIndex(d.children, at, order), new SceneInlineBuilder.Child(placed, r[0], r[1]));
+                }
+                for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
+                    if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
+                    SceneLayer placed = hostOof(r, kidsIdx, childFlexGrid, childBlocksFloat);
+                    int at = SceneNodes.orderOf(r.next.box, placed, order);
+                    d.children.add(SceneNodes.orderIndex(d.children, at, order), new SceneInlineBuilder.Child(placed, r.x, r.y));
                 }
             }
             firstLine = d.firstLine;
             firstLineBgRect = d.firstLineBgRect;
             sceneChildren = SceneInlineBuilder.freezeChildren(d.children, display, vw, vh, this).withLegend(legend);
         }
+        router.exit();
+        OofRoute[] routes = OofRoute.kept(in);
 
         if (Float.isNaN(scrollWidth)) {
             float[] ov = reach = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
@@ -384,8 +407,10 @@ public final class SceneEmitter {
         return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
-                firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
+                firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), routes, this);
     }
+
+    private static final PlacedFragment[] NO_PLACED = new PlacedFragment[0];
 
     private record ChunkEntry(SceneChunk chunk, float cx, float cy) { }
 
@@ -408,14 +433,16 @@ public final class SceneEmitter {
         SceneChunk[] kept = fcCount > 0 ? new SceneChunk[fcCount] : null; // 使い回すチャンクと組まないチャンク
         float[][] chunkOverflow = fcCount > 0 ? new float[fcCount][] : null;
         Set<SceneChunk> consumed = null; // 使い回すチャンク（作るのは当たったときだけ）
-        boolean rebuild = f.oof != null || prevChunks == null, windowed = !SceneWindows.unbounded(wTop, wBot);
+        boolean rebuild = f.oof != null || router.hosted() != null || prevChunks == null, windowed = !SceneWindows.unbounded(wTop, wBot);
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
             boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
             SceneChunk same = canReuseChunk && prevChunks != null ? prevChunks.get(fc) : null;
+            // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（M9-2 ①）
+            boolean onPath = (same != null && same.routed) || router.wants(fc);
             float top = oy + f.flow.chunkY[k];
-            if (windowed && uniform && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
+            if (!onPath && windowed && uniform && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
                 SceneChunk u = same != null && same.isUnbuilt() ? same
                         : unbuilt(f, k, canReuseChunk, prevChunks, childFlexGrid, childBlocksFloat, needOverflow, chunkOverflow);
                 if (u != null) { // 窓の外（窓の外でも組む子があれば組む）
@@ -425,7 +452,7 @@ public final class SceneEmitter {
                     continue;
                 }
             }
-            if (same != null && !same.isUnbuilt() && !same.unbuiltBelow) { // 窓の外を下に持つチャンクは層ごとに窓を照らして使い回す
+            if (!onPath && same != null && !same.isUnbuilt() && !same.unbuiltBelow) { // 窓の外を下に持つチャンクは層ごとに窓を照らして使い回す
                 kept[k] = same;
                 if (consumed == null) consumed = Collections.newSetFromMap(new IdentityHashMap<>());
                 consumed.add(same);
@@ -453,6 +480,7 @@ public final class SceneEmitter {
             SceneLayer[] layers = new SceneLayer[len];
             float chunkOx = uniform ? ox : 0f;
             float chunkOy = uniform ? oy + f.flow.chunkY[k] : 0f;
+            router.base(chunkOx, chunkOy);
             for (int i = 0; i < len; i++) {
                 float lx = uniform ? fc.x[i] : ox + fc.x[i];
                 float ly = uniform ? fc.y[i] : oy + f.flow.y(k, i);
@@ -474,14 +502,22 @@ public final class SceneEmitter {
             SceneChunk built = SceneChunk.of(canReuseChunk ? fc : null, layers, ScrollableOverflow.reusable(ov) ? ov : null);
             entries.add(new ChunkEntry(built, chunkOx, chunkOy));
         }
+        router.base(0f, 0f);
         BoxNode legend = null;
-        if (f.oof != null) {
+        OofRoute[] hosted = router.hosted();
+        if (f.oof != null || hosted != null) {
             latestBoxes.expandSubtree(f.box); // 流れの外の断片は部分木のどこの箱でも指し得る（窓の外の行の子孫も）
             Map<Object, Integer> order = SceneNodes.flowOrder(f.box, latestBoxes.of(f.box));
-            for (PlacedFragment p : f.oof) {
-                SceneLayer placed = buildOof(p, p.x(), p.y(), kidsIdx, childFlexGrid, childBlocksFloat);
+            for (PlacedFragment p : f.oof != null ? f.oof : NO_PLACED) {
+                if (router.routedAway(p)) continue; // 道の上の重ねの文脈の層が置いた
+                SceneLayer placed = buildOof(p, p.x(), p.y(), kidsIdx, childFlexGrid, childBlocksFloat, null);
                 if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
-                insertOof(entries, placed, SceneNodes.orderOf(p, placed, order), order);
+                insertOof(entries, placed, SceneNodes.orderOf(p.via(), placed, order), order);
+            }
+            for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
+                if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
+                SceneLayer placed = hostOof(r, kidsIdx, childFlexGrid, childBlocksFloat);
+                insertOof(entries, placed, SceneNodes.orderOf(r.next.box, placed, order), order);
             }
         }
         if (entries.isEmpty()) return new Flow(SceneChildren.EMPTY, chunkOverflow);
@@ -518,15 +554,24 @@ public final class SceneEmitter {
                 childFlexGrid, childBlocksFloat);
     }
 
-    /** 流れの外の断片 {@code p} の層（{@code (x, y)} は親の border-box の左上からの物理の位置）。 */
+    /** 主として通す列の項 {@code r} の流れの外の層を置く（M9-2 ①。位置は受けた項の値、間のスクロールは層が戻す）。 */
+    private SceneLayer hostOof(OofRoute r, PrevLayers kidsIdx, boolean childFlexGrid, boolean childBlocksFloat) {
+        r.markPlaced();
+        return buildOof(r.placed, r.x, r.y, kidsIdx, childFlexGrid, childBlocksFloat, r.undo);
+    }
+
+    /**
+     * 流れの外の断片 {@code p} の層（{@code (x, y)} は親の border-box の左上からの物理の位置。{@code undo} は戻すスクロールのコンテナ
+     * {@link AnchorScroll#undone}。無ければ null）。
+     */
     private SceneLayer buildOof(PlacedFragment p, float x, float y, PrevLayers kidsIdx,
-                                boolean childFlexGrid, boolean childBlocksFloat) {
+                                boolean childFlexGrid, boolean childBlocksFloat, com.nishiyu.enderframelib.core.dom.node.HtmlNode[] undo) {
         BoxNode cb = p.frag().box;
         boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null && !cb.style.rare.positionTryFallbacks.isNone()) || p.follow() != null;
         SceneLayer placed = buildBlock(p.frag(), x, y, tries ? null : kidsIdx, childFlexGrid, childBlocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
         float[] m = p.margins();
-        AnchorScroll follow = AnchorScroll.of(p.follow()); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
+        AnchorScroll follow = AnchorScroll.of(p.follow(), undo); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
         if (m == null && follow == null) return placed;
         float nmT = m != null ? m[0] : placed.mT, nmR = m != null ? m[1] : placed.mR;
         float nmB = m != null ? m[2] : placed.mB, nmL = m != null ? m[3] : placed.mL;
@@ -537,7 +582,7 @@ public final class SceneEmitter {
                 placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
                 nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
                 placed.firstLine, placed.firstLineBgRect, null, follow, placed.stackingKind, placed.zIndex,
-                placed.flags, placed.propagatedLayers, null);
+                placed.flags, placed.propagatedLayers, placed.routes, null);
     }
 
     /** 文書の順の番号 {@code at}（{@link SceneNodes#orderOf}。-1 なら末尾）の流れの外の層 {@code oof} を、チャンクの並びへ差し込む。 */

@@ -55,6 +55,8 @@ public final class SceneChunk {
     final byte items;
     /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（M3d-1。窓を持つ層をたどる問いの足切り）。 */
     public final boolean unbuiltBelow;
+    /** 中の層が通す列を受けたか（{@link SceneLayer#routes}。M9-2 ①）。親はこのチャンクを使い回さず組み直す（項が替われば層が持つ列も替わる）。 */
+    final boolean routed;
     /** 組んでいないチャンクの入力の断片の並び（組んだチャンクは null。鍵 {@link #source} は箱が分岐していれば null だが、こちらは常に持つ）。 */
     public final FlowChunk input;
     /** 組んでいないチャンクの子ごとの最新の箱（{@code input.frags[i].box} の最新の木の箱）。 */
@@ -67,7 +69,7 @@ public final class SceneChunk {
     private SceneChunk(FlowChunk source, SceneLayer[] layers, float minX, float minY, float maxX, float maxY,
                        int propagatedLayers, boolean anchoredBelow, boolean propagatesBlend,
                        SceneLayer[] stickyDescendants, boolean hasDynamicBounds, boolean declaresMotion, boolean hintsLayer, boolean backdropBelow,
-                       float[] overflow, int nodeLo, int nodeHi, int motionMs, int items, boolean unbuiltBelow,
+                       float[] overflow, int nodeLo, int nodeHi, int motionMs, int items, boolean unbuiltBelow, boolean routed,
                        FlowChunk input, BoxNode[] latest, UnbuiltSource from, boolean flexGrid, boolean blocksFloat) {
         this.source = source;
         this.layers = layers;
@@ -89,6 +91,7 @@ public final class SceneChunk {
         this.motionMs = motionMs;
         this.items = (byte) Math.min(2, items);
         this.unbuiltBelow = unbuiltBelow;
+        this.routed = routed;
         this.input = input;
         this.latest = latest;
         this.from = from;
@@ -111,7 +114,7 @@ public final class SceneChunk {
         float minY = input.top, maxY = input.bottom;
         if (minX > maxX || minY > maxY) { minX = minY = maxX = maxY = 0f; }
         return new SceneChunk(source, SceneLayer.NO_LAYERS, minX, minY, maxX, maxY, 0, false, false, SceneLayer.NO_LAYERS,
-                false, false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, 2, true,
+                false, false, false, false, source != null ? overflow : null, Integer.MAX_VALUE, 0, 0, 2, true, false,
                 input, latest, from, flexGrid, blocksFloat);
     }
 
@@ -137,12 +140,12 @@ public final class SceneChunk {
         float[] ov = source != null ? overflow : null;
         if (layers == null || layers.length == 0) {
             return new SceneChunk(source, SceneLayer.NO_LAYERS, 0f, 0f, 0f, 0f, 0, false, false, SceneLayer.NO_LAYERS, false, false, false, false, ov,
-                    Integer.MAX_VALUE, 0, 0, 0, false, null, null, null, false, false);
+                    Integer.MAX_VALUE, 0, 0, 0, false, false, null, null, null, false, false);
         }
         float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
         int prop = 0, lo = Integer.MAX_VALUE, hi = 0, motionMs = 0, items = 0;
-        boolean anch = false, blend = false, dyn = false, motion = false, hints = false, backdrop = false, unbuilt = false;
+        boolean anch = false, blend = false, dyn = false, motion = false, hints = false, backdrop = false, unbuilt = false, routed = false;
         SceneLayer[] singleStickies = null;
         List<SceneLayer> multiStickies = null;
         for (SceneLayer l : layers) {
@@ -158,6 +161,7 @@ public final class SceneChunk {
             hints |= l.hintsLayer();
             backdrop |= l.backdropBelow();
             unbuilt |= l.children.unbuiltBelow;
+            routed |= l.routes != null;
             if (l.nodeLo() < lo) lo = l.nodeLo();
             if (l.nodeHi() > hi) hi = l.nodeHi();
             if (l.declaresMotion() && l.motionMs > motionMs) motionMs = l.motionMs;
@@ -179,7 +183,7 @@ public final class SceneChunk {
         SceneLayer[] stickies = multiStickies != null ? multiStickies.toArray(SceneLayer.NO_LAYERS)
                 : singleStickies != null ? singleStickies : SceneLayer.NO_LAYERS;
         return new SceneChunk(source, layers, minX, minY, maxX, maxY, prop, anch, blend, stickies, dyn, motion, hints, backdrop, ov,
-                lo, hi, motionMs, items, unbuilt, null, null, null, false, false);
+                lo, hi, motionMs, items, unbuilt, routed, null, null, null, false, false);
     }
 
     public int size() {

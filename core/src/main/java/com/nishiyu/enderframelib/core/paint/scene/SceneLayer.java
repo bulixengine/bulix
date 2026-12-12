@@ -124,6 +124,11 @@ public final class SceneLayer {
     public final int zIndex;
     public final int flags;
     public final int propagatedLayers;
+    /**
+     * 通す列（M9-2 ①。{@link OofRoute}）: 包含ブロックとの間の重ねの文脈の層の子に置く流れの外の層へ、この層が受け渡した項（道の層と、置いた主の層
+     * だけが持つ。無ければ null）。層の記憶の鍵の一部（§2.3）で、この層の {@code overflow} は通した層を切らない（{@link #clipsDescendants}）。
+     */
+    final OofRoute[] routes;
     /** 自身の原点基準での部分木の包含矩形（カリング用）。 */
     public final float boundsMinX, boundsMinY, boundsMaxX, boundsMaxY;
     /**
@@ -150,7 +155,7 @@ public final class SceneLayer {
                float mT, float mR, float mB, float mL, float[] collapsedBorders, CollapsedBorders tableBorders,
                float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
                ComputedStyle firstLine, float[] firstLineBgRect, SceneRun[] runs, AnchorScroll follow,
-               StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, SceneEmitter opsFrom) {
+               StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, OofRoute[] routes, SceneEmitter opsFrom) {
         this.nodeId = nodeId;
         this.x = x;
         this.y = y;
@@ -196,6 +201,7 @@ public final class SceneLayer {
                 | ((effects != null && effects.hasBackdrop()) || this.children.backdropBelow ? FLAG_BACKDROP_BELOW : 0);
         this.flags = resolvedFlags;
         this.propagatedLayers = propagatedLayers;
+        this.routes = routes;
         this.stickyDescendants = ((flags & FLAG_SCROLL_CONTAINER) != 0 || stackingKind == StackingKind.ROOT)
                 ? this.children.collectStickies() : NO_LAYERS;
 
@@ -215,6 +221,14 @@ public final class SceneLayer {
         this.motionMs = Math.max(ownMotion, this.children.motionMs());
         this.anchorAnim = ownMotion != 0 ? firstAnchorAnimation(this.ops, opsFrom != null ? opsFrom.inkCursor() : null) : null;
         this.items = itemsOf(this);
+    }
+
+    /**
+     * 子孫を全て枠の中に描くか（両方向を切る箱。包含矩形・描き直す範囲の窓・部分木の範囲が子孫へ下りない前提）。top layer の子孫を持つ層
+     * （{@code LAYER_HOIST}）と通す列を受けた層（{@link #routes}。通した流れの外の層は包含ブロックの切り抜きだけを受ける）は偽。
+     */
+    public boolean clipsDescendants() {
+        return (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagatedLayers & LAYER_HOIST) == 0 && routes == null;
     }
 
     /** 部分木が 2 つ以上の項目を描きうるか（{@link #items}）。 */
@@ -243,9 +257,7 @@ public final class SceneLayer {
     private void contentInto(float[] b, DrawOps.Cursor cursor) {
         b[0] = 0f; b[1] = 0f; b[2] = Math.max(0f, w); b[3] = Math.max(0f, h);
         this.ops.inkInto(cursor, b, runsFromSelf() ? 0f : -x, runsFromSelf() ? 0f : -y);
-        // 両方向を切る箱は子孫を枠で切る（絶対・固定配置の箱は包含ブロックの層の子に置かれるので、切られない子孫はこの層の下に無い）
-        boolean clippedOwn = (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagatedLayers & LAYER_HOIST) == 0;
-        if (!clippedOwn && this.children.chunks.length > 0) {
+        if (!clipsDescendants() && this.children.chunks.length > 0) {
             float fx = (flags & FLAG_IS_ORIGIN) != 0 ? 0f : -x, fy = (flags & FLAG_IS_ORIGIN) != 0 ? 0f : -y;
             for (int k = 0; k < this.children.chunks.length; k++) {
                 SceneChunk c = this.children.chunks[k];
@@ -343,6 +355,7 @@ public final class SceneLayer {
         this.zIndex = src.zIndex;
         this.flags = src.flags;
         this.propagatedLayers = src.propagatedLayers;
+        this.routes = src.routes;
         this.boundsMinX = src.boundsMinX;
         this.boundsMinY = src.boundsMinY;
         this.boundsMaxX = src.boundsMaxX;

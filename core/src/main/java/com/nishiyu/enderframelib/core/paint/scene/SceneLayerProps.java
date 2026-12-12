@@ -63,7 +63,7 @@ final class SceneLayerProps {
         boolean positioned = pos == Position.RELATIVE || pos == Position.ABSOLUTE || pos == Position.FIXED || pos == Position.STICKY;
         boolean zAuto = Float.isNaN(v.zIndex);
         int zIndex = zAuto ? 0 : (int) Style.num(v.zIndex, 0f);
-        boolean topLayer = fixed && zIndex == TOP_LAYER_Z && !zAuto;
+        boolean topLayer = topLayer(st);
 
         boolean floating = !absolute && !isText && st.facts.floating && !parentBlocksFloat;
         boolean atomicInline = !isText && ((display != null && display.isInlineLevel() && display.inner() != Display.Inner.FLOW)
@@ -165,6 +165,11 @@ final class SceneLayerProps {
                 ElementTraits.isValueControl(tag), wantsScrollbars, children.propagatedLayers);
 
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
+    }
+
+    /** top layer の箱か（{@code fixed} と最大の z-index。流れの外の層を包含ブロックに置く判定 {@link OofRouter#originate} も読む）。 */
+    static boolean topLayer(Style st) {
+        return st.box.position == Position.FIXED && !Float.isNaN(st.visual.zIndex) && (int) Style.num(st.visual.zIndex, 0f) == TOP_LAYER_Z;
     }
 
     /** 枠の箱 {@code w × h} の角丸（{@link SceneLayer#corners}。角丸が無ければ null）。 */
