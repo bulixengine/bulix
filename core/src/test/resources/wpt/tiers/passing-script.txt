@@ -512,6 +512,7 @@ css/css-text/word-break/word-break-break-all-005.html
 css/css-text/word-break/word-break-keep-all-010.html
 css/css-text/word-break/word-break-normal-ar-000.html
 css/css-text/wrap-inside/wrap-inside-avoid-removed-dynamic.html
+css/css-transforms/animation/rotate-explicit-and-implicit-keyframes.html
 css/css-transforms/animation/rotate-transform-equivalent.html
 css/css-transforms/animation/scale-explicit-and-implicit-keyframes.html
 css/css-transforms/animation/singular-scale-nested.html

@@ -79,6 +79,22 @@ class GpuPartialRepaintTest {
         check(b.toString(), 400, 120, 1.5f, 12, 27);
     }
 
+    /**
+     * M9-2 ①: 包含ブロックとの間の重ねの文脈（不透明度が動く・{@code overflow: hidden}）の子に置いた絶対配置の箱は、重ねの文脈の枠の外でも
+     * 部分の描き直しが全面の描画と同じ（重ねの文脈は子孫を枠で切らない。{@code SceneLayer#clipsDescendants}）。間のスクロールコンテナの中の箱も同じ。
+     */
+    @Test
+    void routedAbsoluteBoxOutsideTheStackingContextMatchesAFullRepaint() {
+        requireGl();
+        String html = "<style>body{margin:0;background:#fff}@keyframes p{0%,100%{opacity:1}50%{opacity:.25}}"
+                + "#h{animation:p 400ms infinite;overflow:hidden;width:30px;height:30px;background:#cdf}"
+                + ".a{position:absolute;width:60px;height:40px;background:#36c}"
+                + "#s{overflow:auto;width:120px;height:60px;margin-top:20px}#s>div{opacity:.6;height:300px}</style>"
+                + "<div style='position:relative'><div id=h><div class=a style='left:90px;top:40px'></div></div>"
+                + "<div id=s><div><div class=a style='left:200px;top:120px;background:#c63'></div></div></div></div>";
+        check(html, 320, 220, 1.5f, 12, 37);
+    }
+
     private static void check(String html, int w, int h, float dpr, int frames, long step) {
         PartialRepaintCheck.check(html, w, h, dpr, frames, step, LwjglGl::backend);
     }

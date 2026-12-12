@@ -57,11 +57,11 @@ final class LayerFrames {
 
     /**
      * 箱 {@code b} の子へ渡す窓: 祖先の窓 {@code window} に、{@code b} が両方向を切るなら自分のパディングの箱を重ねたもの（中の子は箱の外に塗らない）。
-     * 子孫を枠の外へ出す層（{@code LAYER_HOIST}。包含ブロックが外の絶対配置・固定配置）を持つなら祖先の窓のまま。
+     * 子孫を枠の外へ出す層（top layer の子孫・通す列を受けた層。{@link SceneLayer#clipsDescendants}）なら祖先の窓のまま。
      */
     static float[] windowFor(PlacedLayer b, float[] window) {
         SceneLayer l = b.layer;
-        if (!(l.clipsX() && l.clipsY()) || (l.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) return window;
+        if (!l.clipsDescendants()) return window;
         float x0 = b.x + l.bL - SceneDamage.PAD, y0 = b.y + l.bT - SceneDamage.PAD, x1 = b.x + l.w - l.bR + SceneDamage.PAD, y1 = b.y + l.h - l.bB + SceneDamage.PAD;
         if (window != null) {
             x0 = Math.max(x0, window[0]);

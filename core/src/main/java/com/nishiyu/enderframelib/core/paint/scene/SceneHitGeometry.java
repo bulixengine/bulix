@@ -236,21 +236,29 @@ final class SceneHitGeometry {
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         if (clippedOut(l, lx, ly, cpx, cpy)) return;
-        if (!isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy)) {
-            float cox = s.scroll.childOriginX(l, lx, originX);
-            float coy = s.scroll.childOriginY(l, ly, originY);
-            float npx = ScrollTree.childPortX(l, lx, portX);
-            float npy = ScrollTree.childPortY(l, ly, portY);
-            float npw = ScrollTree.childPortW(l, portW);
-            float nph = ScrollTree.childPortH(l, portH);
-            if (l.stackingKind == StackingKind.STACKING) {
-                collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s);
-                collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
-                collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s);
-            } else {
-                collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
+        boolean only = s.routesOnly;
+        boolean inside = !isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy);
+        if (inside || (!isValueControl(l) && l.routes != null)) { // 切り抜きの外は通した流れの外の層だけ（M9-2 ①）
+            s.routesOnly = only || !inside;
+            try {
+                float cox = s.scroll.childOriginX(l, lx, originX);
+                float coy = s.scroll.childOriginY(l, ly, originY);
+                float npx = ScrollTree.childPortX(l, lx, portX);
+                float npy = ScrollTree.childPortY(l, ly, portY);
+                float npw = ScrollTree.childPortW(l, portW);
+                float nph = ScrollTree.childPortH(l, portH);
+                if (l.stackingKind == StackingKind.STACKING) {
+                    collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_POSZ, s);
+                    collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
+                    collectScrollZ(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s);
+                } else {
+                    collectScrollChildren(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, s);
+                }
+            } finally {
+                s.routesOnly = only;
             }
         }
+        if (only) return; // 祖先の切り抜きの外: 自分はスクロールの的にならない
         String tag = l.tag;
         // 利用者がスクロールできる箱はシーンの印（スクロールバーを描く箱。overflow の軸の組の読み替えは StyleFacts の 1 か所。M9-1 ⑥）
         boolean scrollable = "html".equals(tag) || "body".equals(tag) || l.wantsScrollbars();
@@ -278,8 +286,14 @@ final class SceneHitGeometry {
             s.sortZ(base, end);
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
-                collectScrollLayer(e.layer, e.lx, e.ly, e.originX, e.originY,
-                        e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
+                boolean only = s.routesOnly;
+                s.routesOnly = e.routesOnly;
+                try {
+                    collectScrollLayer(e.layer, e.lx, e.ly, e.originX, e.originY,
+                            e.portX, e.portY, e.portW, e.portH, e.px, e.py, s);
+                } finally {
+                    s.routesOnly = only;
+                }
             }
         } finally {
             s.zSize = base;
@@ -304,6 +318,8 @@ final class SceneHitGeometry {
                 if (child.stackingKind == StackingKind.STACKING) {
                     if (child.isTopLayer() || child.zIndex != 0) continue;
                 }
+                boolean only = s.routesOnly, hosted = only && OofRoute.hosts(container, child);
+                if (only && !hosted && child.routes == null) continue; // 祖先の切り抜きの外: 通す列の道と通された層だけ（M9-2 ①）
                 if (cull && !child.hasDynamicBounds() && !s.moving.contains(child) && child.isOrigin()
                         && (!child.isScrollContainer() || (child.clipsX() && child.clipsY()))) {
                     double lxRel = relX - chx - child.x, lyRel = relY - chy - child.y;
@@ -311,7 +327,12 @@ final class SceneHitGeometry {
                             || lyRel < child.boundsMinY || lyRel > child.boundsMaxY) continue;
                 }
                 s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.res3);
-                collectScrollLayer(child, s.res3[0], s.res3[1], cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                if (hosted) s.routesOnly = false;
+                try {
+                    collectScrollLayer(child, s.res3[0], s.res3[1], cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                } finally {
+                    s.routesOnly = only;
+                }
             }
         }
     }

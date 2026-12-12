@@ -4018,7 +4018,6 @@ css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll-ble
 css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll.html
 css/compositing/mix-blend-mode/mix-blend-mode-parent-with-border-radius.html
 css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-basic.html
-css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html
 css/compositing/mix-blend-mode/mix-blend-mode-sibling-with-3D-transform.html
 css/compositing/mix-blend-mode/mix-blend-mode-simple.html
 css/compositing/mix-blend-mode/mix-blend-mode-stacking-context-001.html
@@ -4283,6 +4282,7 @@ css/css-borders/css3-border-image-repeat-repeat.html
 css/css-borders/ttwf-reftest-borderRadius.html
 css/css-box/margin-trim/block-container-block-in-inline-009.html
 css/css-break/abspos-in-offset-relpos.html
+css/css-break/abspos-in-opacity-000.html
 css/css-break/abspos-inside-relpos-inside-monolithic.html
 css/css-break/avoid-border-break.html
 css/css-break/background-image-007.html
@@ -4328,6 +4328,7 @@ css/css-break/class-c-breakpoint-after-float-000.html
 css/css-break/class-c-breakpoint-after-float-002.html
 css/css-break/class-c-breakpoint-after-float-003.html
 css/css-break/clearance-self-collapsing-past-fragmented-float.html
+css/css-break/contain-strict-with-opacity-and-oof.html
 css/css-break/fieldset-001.html
 css/css-break/fieldset-002.html
 css/css-break/fieldset-007.html
@@ -4649,6 +4650,7 @@ css/css-color/border-bottom-color.xht
 css/css-color/border-left-color.xht
 css/css-color/border-right-color.xht
 css/css-color/border-top-color.xht
+css/css-color/clip-opacity-out-of-flow.html
 css/css-color/color-001.html
 css/css-color/color-002.html
 css/css-color/color-003.html
@@ -7202,6 +7204,7 @@ css/css-masking/clip-path-svg-content/mask-objectboundingbox-content-clip-transf
 css/css-masking/clip-path-svg-content/mask-objectboundingbox-content-clip.svg
 css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip-transform.svg
 css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip.svg
+css/css-masking/clip-path/clip-path-blending-offset.html
 css/css-masking/clip-path/clip-path-borderBox-1a.html
 css/css-masking/clip-path/clip-path-borderBox-1c.html
 css/css-masking/clip-path/clip-path-circle-001.html
@@ -9456,14 +9459,21 @@ css/css-will-change/will-change-fixpos-cb-transform-style-1.html
 css/css-will-change/will-change-fixpos-cb-translate-1.html
 css/css-will-change/will-change-fixpos-cb-webkit-perspective-1.html
 css/css-will-change/will-change-stacking-context-backdrop-filter-1.html
+css/css-will-change/will-change-stacking-context-clip-path-1.html
 css/css-will-change/will-change-stacking-context-filter-1.html
 css/css-will-change/will-change-stacking-context-height-1.html
+css/css-will-change/will-change-stacking-context-isolation-1.html
+css/css-will-change/will-change-stacking-context-mask-1.html
+css/css-will-change/will-change-stacking-context-mask-image-1.html
+css/css-will-change/will-change-stacking-context-mix-blend-mode-1.html
 css/css-will-change/will-change-stacking-context-offset-path-1.html
+css/css-will-change/will-change-stacking-context-opacity-1.html
 css/css-will-change/will-change-stacking-context-perspective-1.html
 css/css-will-change/will-change-stacking-context-position-1.html
 css/css-will-change/will-change-stacking-context-transform-1.html
 css/css-will-change/will-change-stacking-context-transform-style-1.html
 css/css-will-change/will-change-stacking-context-translate-1.html
+css/css-will-change/will-change-stacking-context-view-transition-name-1.html
 css/css-will-change/will-change-stacking-context-z-index-1.html
 css/css-will-change/will-change-stacking-context-z-index-2.html
 css/css-will-change/will-change-stacking-context-z-index-3.html

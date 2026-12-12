@@ -19,6 +19,11 @@ final class HitScratch {
     final float[] pose = new float[TransformTree.POSE];
     final double[] pt2 = new double[2];
     int[] visited;
+    /**
+     * 祖先の切り抜きの外を下りているか（M9-2 ①）: 通す列を受けた層（{@link SceneLayer#routes}）の切り抜きの外では、その層が通した流れの外の層だけを
+     * 探しに下りる（道の層と主の自分・ほかの子孫は切り抜きの外なので当たらない）。通された層に入ったら偽に戻す。
+     */
+    boolean routesOnly;
     /** 補間が動いている節から根までの層（カリングで飛ばさない。M3b-4.26。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
     MovingLayers moving = MovingLayers.NONE;
     /** z-index の回で集めた子。{@code [base, zSize)} を 1 回ぶんとして積み、終わったら {@code zSize = base} に戻す。 */
@@ -33,6 +38,8 @@ final class HitScratch {
         SceneLayer layer;
         float lx, ly, originX, originY, portX, portY, portW, portH;
         double px, py;
+        /** 集めたときの {@link #routesOnly}。 */
+        boolean routesOnly;
     }
 
     HitScratch(SceneHitTest.Context ctx) {
@@ -45,6 +52,7 @@ final class HitScratch {
     void reset() {
         visited = null;
         moving = MovingLayers.NONE;
+        routesOnly = false;
         firstScroll = null;
         moreScrolls = null;
         for (int i = 0; i < zHigh; i++) z[i].layer = null;
@@ -61,6 +69,7 @@ final class HitScratch {
         e.lx = lx; e.ly = ly; e.originX = originX; e.originY = originY;
         e.portX = portX; e.portY = portY; e.portW = portW; e.portH = portH;
         e.px = px; e.py = py;
+        e.routesOnly = routesOnly;
         if (++zSize > zHigh) zHigh = zSize;
     }
 

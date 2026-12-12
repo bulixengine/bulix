@@ -200,8 +200,11 @@ final class TableFlow implements FormattingEngine {
                 }
                 if (frags[i].pending != null) {
                     float ox = insetL + w.hs + xs[i], oy = insetT + rowY[r] + ys[i];
-                    BoxNode via = t.rowGroupOf.get(r) != null ? t.rowGroupOf.get(r) : t.rows.get(r); // 表の流れの子（行グループか直下の行）
-                    for (OutOfFlow.Pending p : frags[i].pending) pend.add(p.lift(ox, oy, via));
+                    BoxNode group = t.rowGroupOf.get(r); // 表の流れの子は行グループか直下の行。道はセル・行・行グループを通る
+                    for (OutOfFlow.Pending p : frags[i].pending) {
+                        OutOfFlow.Pending q = p.lift(ox, oy, frags[i].box).through(t.rows.get(r));
+                        pend.add(group != null ? q.through(group) : q);
+                    }
                 }
             }
             if (r == firstVisibleRow(t)) baseline = LayoutUnit.snap(insetT + rowY[r] + rowBaseline(cs, frags, w, heights[r], r));

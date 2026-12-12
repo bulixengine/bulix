@@ -262,7 +262,7 @@ final class SceneInlineBuilder {
                 p.effects(), p.sticky(), DrawOps.EMPTY, kids, d.box, null, d.node, d.style, d.display,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
                 d.collapsedBorders, null, d.scrollWidth, d.scrollHeight, d.lineHeight, null, d.firstLine, d.firstLineBgRect,
-                runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), emitter);
+                runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, emitter);
     }
 
     static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, int vw, int vh,
