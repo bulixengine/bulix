@@ -13,11 +13,12 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 
 - **Built for a 144 Hz frame budget (6.94 ms)**. These are measured values on one machine, not guarantees (see *Performance notes* below):
   - Idle frames are skipped entirely: nothing is restyled, laid out, or drawn.
-  - `:hover` toggle (OpenGL, real frame including drawing, showcase page): `0.753 ms` (headless Chrome 158: `1.14 ms`)
-  - Text update (showcase page): `0.665 ms` (Chrome: `0.978 ms`)
-  - One scroll step on a 2,000-row list: `0.214 ms` (Chrome: `0.455 ms`)
-  - Opening the showcase page in a warm JVM: `3.63 ms` (Chrome: `5.10 ms`)
-  - Document-wide `font-size` change across 2,000 rows that each have a different design: `38.67 ms` (Chrome: `39.81 ms`)
+  - `:hover` toggle (OpenGL, real frame including drawing, showcase page): `0.753 ms`
+  - Text update (showcase page): `0.665 ms`
+  - One scroll step on a 2,000-row list: `0.214 ms`
+  - Opening the showcase page in a warm JVM: `3.63 ms`
+  - Document-wide `font-size` change across 2,000 rows that each have a different design: `38.67 ms`
+  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes and list resizing, about the same for list hover, scrolling and row insertion, and more for document-wide `font-size` changes, wheel scrolling and hover on the showcase page. See [BENCHMARK.md](../docs/BENCHMARK.md)
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
@@ -33,15 +34,15 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
 
 ### Performance notes
 
-All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開している性能値（今の経路）", measured 2026-12-02): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend), median of 3 runs, ±10–15% run-to-run variation. Both engines were forced to the same font (Arial), and `:core` and Chrome alternate on each scenario (Chrome's speed drifts during a session, so measuring one engine after the other skews the ratio). Chrome figures are per-frame CPU time from traces of headless Chrome 158 on the same documents. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how long the same change to the same document takes, not which engine is better overall. Values published before 2026-11-30 were measured on the old layout path (removed in Phase M2c) and are kept in BENCHMARK.md only as a record.
+All numbers come from [BENCHMARK.md](../docs/BENCHMARK.md) (section "公開している性能値（今の経路）", measured 2026-12-02): one development machine (Windows, JDK 21, 24 hardware threads, 800×600, warm JVM, OpenGL backend), median of 3 runs, ±10–15% run-to-run variation. The font is forced to Arial. Chrome figures published until 2026-12-12 compared `:core`'s wall-clock frame with the sum of Chrome's parallel tasks and have been withdrawn; the Chrome comparison now uses the Phase M6g-0 procedure (same document bytes, same inputs checked for the same work, only intervals defined the same way on both sides, median of per-pair ratios over at least 3 alternating pairs), and its results are in BENCHMARK.md. The comparison covers this engine's scope only (no JavaScript, single process, a subset of CSS), so it says how much work the same change to the same document takes, not which engine is better overall. Values published before 2026-11-30 were measured on the old layout path (removed in Phase M2c) and are kept in BENCHMARK.md only as a record.
 
 Where `:core` is behind:
 
-- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design is on par with Chrome (`38.67 ms` vs `39.81 ms`), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document is faster than Chrome since Phase M3d: `1.93 ms` (Chrome: `4.73 ms`, measured 2026-12-03, median of 5 alternating runs).
+- **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `38.67 ms` (1.8–4.3× Chrome's CPU time per frame in the M6g-0 comparison), and `EnderEngine.workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since Phase M3d (measured 2026-12-03; about half of Chrome's CPU time per frame in the M6g-0 comparison).
 - **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
 - **Retained heap**: about 19.7 MB and 6.8 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 
-Measured 2026-12-04 (median of 5 alternating runs): **resizing** the showcase page takes `1.10 ms` per frame including drawing (Chrome: `1.38 ms`), and a 2,000-row list `1.99 ms` (Chrome: `5.67 ms`). **Process memory** (private working set, one JVM process on JDK 25 defaults vs. all headless Chrome processes) is `132 MB` for the showcase page (Chrome: `191 MB`) and `186 MB` for the 2,000-row document with varied designs (Chrome: `213 MB`); most of the JVM figure is the runtime itself.
+Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.10 ms` per frame including drawing, and a 2,000-row list `1.99 ms`. **Process memory** (private working set, one JVM process on JDK 25 defaults vs. all headless Chrome processes) is `132 MB` for the showcase page (Chrome: `191 MB`) and `186 MB` for the 2,000-row document with varied designs (Chrome: `213 MB`); most of the JVM figure is the runtime itself.
 
 ---
 
