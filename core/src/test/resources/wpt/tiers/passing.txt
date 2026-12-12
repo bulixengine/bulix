@@ -15,6 +15,7 @@ css/CSS2/abspos/abspos-containing-block-initial-009f.xht
 css/CSS2/abspos/hypothetical-inline-alone-on-second-line.html
 css/CSS2/abspos/static-fixed-inside-abspos.html
 css/CSS2/abspos/static-inside-inline-001.html
+css/CSS2/abspos/static-inside-inline-block.html
 css/CSS2/abspos/table-caption-is-containing-block-001.html
 css/CSS2/abspos/table-caption-passes-abspos-up-001.html
 css/CSS2/backgrounds/background-001.xht
@@ -4034,6 +4035,7 @@ css/css-align/abspos/align-self-stretch-auto-size.tentative.html
 css/css-align/abspos/align-self-with-flex-grid-parent.html
 css/css-align/abspos/justify-self-stretch-auto-margins-aspect-ratio.html
 css/css-align/abspos/justify-self-stretch-auto-margins.html
+css/css-align/baseline-of-scrollable-1a.html
 css/css-align/baseline-of-scrollable-2.html
 css/css-align/baseline-rules/grid-item-input-type-number.html
 css/css-align/baseline-rules/grid-item-input-type-text.html
@@ -5079,6 +5081,7 @@ css/css-contain/contain-paint-ignored-cases-ib-split-001.html
 css/css-contain/contain-paint-ignored-cases-internal-table-001a.html
 css/css-contain/contain-paint-ignored-cases-internal-table-001b.html
 css/css-contain/contain-paint-ignored-cases-no-principal-box-001.html
+css/css-contain/contain-paint-ignored-cases-ruby-containing-block-001.html
 css/css-contain/contain-paint-independent-formatting-context-001.html
 css/css-contain/contain-paint-independent-formatting-context-002.html
 css/css-contain/contain-paint-independent-formatting-context-003.html
@@ -6264,6 +6267,7 @@ css/css-grid/abspos/positioned-grid-items-015.html
 css/css-grid/abspos/positioned-grid-items-016.html
 css/css-grid/abspos/positioned-grid-items-017.html
 css/css-grid/abspos/positioned-grid-items-018.html
+css/css-grid/abspos/positioned-grid-items-019.html
 css/css-grid/abspos/positioned-grid-items-020.html
 css/css-grid/abspos/positioned-grid-items-021.html
 css/css-grid/abspos/positioned-grid-items-022.html

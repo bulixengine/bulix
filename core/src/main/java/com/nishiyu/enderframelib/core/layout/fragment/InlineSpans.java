@@ -58,6 +58,33 @@ final class InlineSpans {
         }
     }
 
+    /**
+     * 前回の行に置いた原子の断片を、持ち主の節と疑似要素の種類で引く表（同じ要素の {@code ::before}・{@code ::after} は節が同じ。§1.5 ⑩）。
+     * 1 回の行の組み立ての間だけ使い、表は最初に引いた時に作る（原子の無い段落では作らない）。
+     */
+    static final class PriorAtoms {
+        private static final int PSEUDOS = BoxNode.Pseudo.values().length;
+        private final LineFragment[] lines;
+        private java.util.Map<com.nishiyu.enderframelib.core.dom.node.HtmlNode, LayoutFragment[]> byNode;
+
+        PriorAtoms(LineFragment[] lines) {
+            this.lines = lines;
+        }
+
+        /** 前回の行の {@code n} の原子の断片（無ければ null）。 */
+        LayoutFragment of(BoxNode n) {
+            if (byNode == null) {
+                byNode = new java.util.IdentityHashMap<>();
+                for (LineFragment l : lines) {
+                    for (PlacedFragment p : l.atoms()) if (p.frag().box != null) byNode.computeIfAbsent(p.frag().box.node,
+                            k -> new LayoutFragment[PSEUDOS])[p.frag().box.pseudo.ordinal()] = p.frag();
+                }
+            }
+            LayoutFragment[] byPseudo = byNode.get(n.node);
+            return byPseudo != null ? byPseudo[n.pseudo.ordinal()] : null;
+        }
+    }
+
     /** 今の行に出した箱の分（左右の端は行の左端基準）。 */
     record SpanAt(Open ob, float left, float right, boolean startEdge, boolean endEdge) {
         /**
@@ -94,6 +121,35 @@ final class InlineSpans {
             atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i] + p[7]), LayoutUnit.snap(ay + p[8]));
         }
         return atoms;
+    }
+
+    /**
+     * 行に置いた原子 {@code atom}（その行の添字）のうち、中に未解決の流れの外の箱（{@link LayoutFragment#pending}）を持つもの。{@code at} は原子を
+     * 置いた時に行の持ち主が登録していた直接の流れの外の箱の数（文書の順の差し込み位置）、{@code owner} は外側で開いていたインラインの箱。
+     */
+    record AtomOof(int atom, int at, Open owner) { }
+
+    /**
+     * 行を閉じて原子の位置（双方向の並べ替え・揃え・ベースライン・相対位置の後の {@code atoms}）が決まった後、原子の中の未解決の流れの外の箱を
+     * 行の持ち主の内容ボックスの座標へ持ち上げて {@code out} へ一度だけ渡す（決定 DD・M8-10）。位置は行の左端 {@code lineX}・上端 {@code lineY}
+     * に原子の位置を足す（原子の内容ボックスの inset は原子の断片の静的位置が含む。二重に足さない）。道は原子を外側へ足し、原子を置いた時に
+     * 開いていたインラインの箱を外側から通す（直接の子の {@link OofPath#inOpen} と同じ形）。文書の順を保つため、原子より後ろで登録した直接の
+     * 流れの外の箱の前へ差し込む。原子自身が包含ブロックなら、原子が置いた分は {@code pending} に無い。{@code atomOof} は空にする。
+     */
+    static void liftAtoms(List<AtomOof> atomOof, PlacedFragment[] atoms, List<OutOfFlow.Pending> out, float lineX, float lineY) {
+        int added = 0;
+        for (AtomOof a : atomOof) {
+            PlacedFragment pf = atoms[a.atom()];
+            LayoutFragment f = pf.frag();
+            int at = a.at() + added;
+            for (OutOfFlow.Pending p : f.pending) {
+                OutOfFlow.Pending q = p.lift(lineX + pf.x(), lineY + pf.y(), f.box);
+                for (Open o = a.owner(); o != null; o = o.parent) q = q.through(o.box);
+                out.add(at++, q);
+                added++;
+            }
+        }
+        atomOof.clear();
     }
 
     /** 行に出した箱の分を、縦の位置を決めて外側の箱が先（描く順）に並べる（左右の端は {@code atomX} の {@code na} 番目から）。 */

@@ -1,0 +1,122 @@
+package com.nishiyu.enderframelib.common;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.nishiyu.enderframelib.core.dom.InteractionState;
+import com.nishiyu.enderframelib.core.dom.node.HtmlDocument;
+import com.nishiyu.enderframelib.core.layout.model.ScrollState;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHit;
+import com.nishiyu.enderframelib.core.paint.scene.SceneHitTest;
+import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
+import com.nishiyu.enderframelib.core.text.model.FontResolver;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 計画書 §1.1 の P0（M8-10）: 白い 160×120 の画面で、静的な 80×80 の親の中に青い 40×40 の流れの外の子（左・上 10px）を置く。親が
+ * {@code block} なら描けて、原子的インライン（{@code inline-block}・{@code inline-flex}・{@code inline-grid}）だと子が消えていた（非白色 0 画素）。
+ * 行に置いた原子の断片の未解決の位置指定を行の持ち主へ渡していなかったため（{@code OofThroughAtomTest}）。6 通りとも、白地の非白色 1,600 画素・
+ * 位置・当たり判定の先が {@code block} の親と同じになる。親の不透明度 .5 を流れの外の箱が受けるかは M9-2C の判定（インラインで経路が止まる）。
+ */
+class OofInAtomicInlinePaintTest {
+    private static final int W = 160, H = 120, BLUE = 0xFF0000FF, WHITE = 0xFFFFFFFF;
+    private static final String CSS = "<style>html,body{margin:0}html{background:#fff}</style>";
+    private static final String[] KINDS = {"block", "inline-block", "inline-flex", "inline-grid"};
+    private static final String[] POSITIONS = {"absolute", "fixed"};
+
+    private static String doc(String kind, String position) {
+        return CSS + "<div id=p style='display:" + kind + ";width:80px;height:80px'><div id=c style='position:" + position
+                + ";left:10px;top:10px;width:40px;height:40px;background:#00f'></div></div>";
+    }
+
+    @Test
+    void theBlueChildIsPaintedForEveryParentKindAndPosition() {
+        for (String kind : KINDS) {
+            for (String position : POSITIONS) {
+                int[] px = render(doc(kind, position));
+                String what = kind + " / " + position;
+                int nonWhite = 0;
+                for (int v : px) if (v != WHITE) nonWhite++;
+                assertEquals(1600, nonWhite, what + ": 非白色の画素");
+                assertEquals(BLUE, px[10 * W + 10], what + ": 左上の角");
+                assertEquals(BLUE, px[49 * W + 49], what + ": 右下の角");
+                assertEquals(WHITE, px[9 * W + 9], what + ": 角の外");
+                assertEquals(WHITE, px[50 * W + 50], what + ": 角の外");
+            }
+        }
+    }
+
+    @Test
+    void theBlueChildIsHitForEveryParentKindAndPosition() {
+        for (String kind : KINDS) {
+            for (String position : POSITIONS) {
+                DisplayScene s = scene(doc(kind, position));
+                String what = kind + " / " + position;
+                assertEquals("c", hit(s, 30, 30), what);
+                assertEquals("p", hit(s, 70, 70), what + ": 子の外は親");
+            }
+        }
+    }
+
+    /** 原子の中の inset が auto の流れの外の箱は、原子の中の静的位置に描く（行の中の原子の位置と原子の padding を一度ずつ足す）。 */
+    @Test
+    void theStaticPositionInsideAnInlineBlockIsPaintedAtTheAtom() {
+        int[] px = render(CSS + "<div style='padding-left:20px;line-height:0'><span style='display:inline-block;padding:5px;width:60px;"
+                + "height:60px;vertical-align:top'><i style='position:absolute;width:10px;height:10px;background:#00f'></i></span></div>");
+        assertEquals(BLUE, px[5 * W + 25], "原子の内容ボックスの左上（20 + 5, 5）");
+        assertEquals(BLUE, px[14 * W + 34], "右下");
+        assertEquals(WHITE, px[15 * W + 35], "外");
+        assertEquals(WHITE, px[4 * W + 24], "外");
+    }
+
+    /**
+     * 親の不透明度 .5 でも子は消えず、同じ 40×40 に描く（配置の保存。M8-10）。原子的インラインの親の不透明度を子が受けるか（{@code #8080FF}）は
+     * 経路がインラインで止まる問題で、M9-2C の完了の判定がこの文書を使う（今は {@code block} の親だけが半透明）。
+     */
+    @Test
+    void theBlueChildUnderATranslucentParentKeepsItsPlace() {
+        for (String kind : KINDS) {
+            for (String position : POSITIONS) {
+                int[] px = render(doc(kind, position).replace("height:80px'", "height:80px;opacity:.5'"));
+                String what = kind + " / " + position + " / opacity .5";
+                int inside = 0, outside = 0;
+                for (int y = 0; y < H; y++) {
+                    for (int x = 0; x < W; x++) {
+                        if (px[y * W + x] == WHITE) continue;
+                        if (x >= 10 && x < 50 && y >= 10 && y < 50) inside++;
+                        else outside++;
+                    }
+                }
+                assertEquals(1600, inside, what + ": 子の範囲の非白色の画素");
+                assertEquals(0, outside, what + ": 子の範囲の外の非白色の画素");
+            }
+        }
+    }
+
+    private static int[] render(String html) {
+        StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
+        try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+            view.frame(1000, cpu, true);
+            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            return java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H);
+        } finally {
+            view.close();
+        }
+    }
+
+    private static DisplayScene scene(String html) {
+        UiDocumentCompiler c = new UiDocumentCompiler();
+        Document doc = c.parseDocument(html, "", W, H);
+        InteractionState ist = doc.root instanceof HtmlDocument hd && hd.interactionState() instanceof InteractionState s ? s : new InteractionState();
+        return c.layoutDocument(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK, ist);
+    }
+
+    private static String hit(DisplayScene s, double x, double y) {
+        SceneHit h = SceneHitTest.hitTest(s, SceneHitTest.Context.of(PropertyTrees.of(null, W, H)), x, y);
+        SceneHit linear = SceneHitTest.hitTestLinear(s, SceneHitTest.Context.of(PropertyTrees.of(null, W, H)), x, y);
+        assertEquals(linear == null ? null : linear.baseId(), h == null ? null : h.baseId(), "カリングした当たり判定と線形の走査が違う");
+        return h == null ? null : h.baseId();
+    }
+}

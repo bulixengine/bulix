@@ -6,7 +6,6 @@ import com.nishiyu.enderframelib.core.layout.fragment.InlineSpans.Open;
 import com.nishiyu.enderframelib.core.layout.fragment.InlineSpans.SpanAt;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
-import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
 import com.nishiyu.enderframelib.core.kernel.LayoutUnit;
 import com.nishiyu.enderframelib.core.text.Graphemes;
 import com.nishiyu.enderframelib.core.text.model.FontFace;
@@ -15,9 +14,7 @@ import com.nishiyu.enderframelib.core.text.model.WhiteSpace;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 行を組む（Engine v3 M2a・M2b-1）。1 回の整形の間だけの可変の作業域で、結果は不変の {@link LineFragment} の列。
@@ -28,22 +25,25 @@ import java.util.Map;
  */
 final class InlineLineBuilder implements TextRun.Sink {
     private static final float EPS = InlineFlow.EPS;
-    private static final int PSEUDOS = BoxNode.Pseudo.values().length;
 
     private final float availW, strutAsc, strutDesc, strutH, originY, shrink;
     /** 原子の % の高さの基準（容器の確定した内容の高さ。不定なら NaN。CSS 2 §10.5）。 */
     private final float pctH;
     private final LineAlign align;
     private final LayoutSession s;
-    private final LayoutFragment prior;
     private final Floats.Space exc;
-    /** 前回の行の原子を持ち主の節と疑似要素の種類で引く表（同じ要素の {@code ::before}・{@code ::after} は節が同じ。§1.5 ⑩）。 */
-    private Map<HtmlNode, LayoutFragment[]> priorAtoms;
+    /** 前回の行の原子を引く表（前回の断片に行が無ければ null）。 */
+    private final InlineSpans.PriorAtoms priorAtoms;
     private final List<LineFragment> lines = new ArrayList<>();
     private final List<OutOfFlow.Pending> oofPending = new ArrayList<>();
     // 今の行の原子
     private final List<LayoutFragment> aFrag = new ArrayList<>();
     private final List<float[]> aPos = new ArrayList<>(); // {x, ascent, marginTop, 揃え, 外側の高さ}
+    /**
+     * 今の行の原子のうち、中に未解決の流れの外の箱（{@link LayoutFragment#pending}）を持つもの。行を閉じて原子の位置（双方向の並べ替え・揃え・
+     * ベースライン・相対位置の後）が決まってから、行の持ち主へ一度だけ渡す（決定 DD・M8-10。原子を測る間・折り返しを試す間は登録しない）。
+     */
+    private final List<InlineSpans.AtomOof> atomOof = new ArrayList<>();
     /** 今の行の文字片（M8-6 ② で分けた作業域）と、行を閉じるときに top / bottom の項目を寄せる揃えの部分木。 */
     private final LinePieces pc = new LinePieces();
     private AlignedSubtrees trees; // 最初の top / bottom の項目で作る
@@ -105,7 +105,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.originY = originY;
         this.availW = availW;
         this.s = s;
-        this.prior = prior;
+        this.priorAtoms = prior == null || prior.lines == null ? null : new InlineSpans.PriorAtoms(prior.lines);
         this.container = container;
         float strut = InlineFlow.lineHeight(container, s.face(container));
         this.strutAsc = Baselines.alignBaseline(container, s, s.writingMode());
@@ -564,7 +564,7 @@ final class InlineLineBuilder implements TextRun.Sink {
                 ? LayoutUnit.snap(g.clampWidth(cs, Math.max(0, ReplacedFlow.fill(n, avail)), availW, s))
                 : BoxSizing.fitContentWidth(n, g, availW, avail, MinMaxContext.of(pctH), s);
         ConstraintSpace space = s.childSpace(n, availW, w, Float.NaN, pctH, ConstraintSpace.FORMATTING_ROOT);
-        LayoutFragment f = s.cache().layout(n, space, priorAtom(n), s);
+        LayoutFragment f = s.cache().layout(n, space, priorAtoms == null ? null : priorAtoms.of(n), s);
         float outerW = g.mL + f.width + g.mR;
         float gap = hasContent ? pending : 0;
         if (!hasContent) dropBelowFloats(x + outerW);
@@ -591,6 +591,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         alignItem(cs, currentParent(), outerH, a);
         if (itemAlign == VerticalAlign.BASELINE) a += itemRaise;
         else if (itemRoot == null) itemTree = trees().add(); // 自分が top / bottom: 原子 1 つの部分木
+        if (f.pending != null && f.pending.length > 0) atomOof.add(new InlineSpans.AtomOof(aFrag.size(), oofPending.size(), owner()));
         aFrag.add(f);
         float[] rel = InlineRelative.atom(owner(), f, s);
         aPos.add(new float[]{x + g.mL, a, g.mT, itemAlign, outerH, currentTree(), itemAlign == VerticalAlign.BASELINE ? 0 : itemRaise,
@@ -601,19 +602,6 @@ final class InlineLineBuilder implements TextRun.Sink {
         x += outerW;
         lastChar = InlineFlow.ATOM_CHAR;
         afterWrapSpace = false;
-    }
-
-    private LayoutFragment priorAtom(BoxNode n) {
-        if (prior == null || prior.lines == null) return null;
-        if (priorAtoms == null) {
-            priorAtoms = new IdentityHashMap<>();
-            for (LineFragment l : prior.lines) {
-                for (PlacedFragment p : l.atoms()) if (p.frag().box != null) priorAtoms.computeIfAbsent(p.frag().box.node,
-                        k -> new LayoutFragment[PSEUDOS])[p.frag().box.pseudo.ordinal()] = p.frag();
-            }
-        }
-        LayoutFragment[] byPseudo = priorAtoms.get(n.node);
-        return byPseudo != null ? byPseudo[n.pseudo.ordinal()] : null;
     }
 
     /** 行を閉じる。{@code soft} は折り返した行（揃えは {@code text-align}）、そうでなければ最終行の扱い（{@code text-align-last}）。 */
@@ -681,6 +669,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         pieces = relative.move(pieces);
         PlacedFragment[] atoms = InlineSpans.atoms(aFrag, aPos, atomX, lineH, asc, trees);
         LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc, trees);
+        if (!atomOof.isEmpty()) InlineSpans.liftAtoms(atomOof, atoms, oofPending, LayoutUnit.snap(off), cursor);
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
