@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.desktop.win32;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.common.PresentTarget;
 import com.nishiyu.enderframelib.common.StandaloneHost;
 import com.nishiyu.enderframelib.common.WindowApp;
@@ -128,7 +129,7 @@ class Win32GlTest {
 
     @Test
     void ffmGlDrawsTheShowcaseLikeLwjglGl() throws IOException {
-        Path showcase = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html");
+        Path showcase = TestDocuments.path("showcase.html");
         assumeTrue(Files.isRegularFile(showcase), "見本の頁（dev の枝）");
         String html = Files.readString(showcase, StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertSamePixels(drawWithLwjgl(html, 800, 600), drawWithWgl(html, 800, 600), 800, "showcase");

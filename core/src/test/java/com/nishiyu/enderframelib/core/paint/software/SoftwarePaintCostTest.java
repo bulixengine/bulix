@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.software;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.common.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class SoftwarePaintCostTest {
 
     private static final String CRLF = "\r\n", LF = "\n";
-    private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
+    private static final Path FIXTURES = TestDocuments.DIR;
 
     private static com.nishiyu.enderframelib.core.paint.RenderFrame items(String html, int w, int h) {
         UiDocumentCompiler parser = new UiDocumentCompiler();

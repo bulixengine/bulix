@@ -85,9 +85,7 @@ class ElementTypeClassificationTest {
     void noElementTypeCaseLabelsOutsideTheEnum() throws IOException {
         Path root = Path.of("core/src/main/java");
         if (!Files.isDirectory(root)) root = Path.of("src/main/java");
-        List<Path> roots = new ArrayList<>(List.of(root));
-        Path host = Path.of("mod/src/main/java"); // MOD（Minecraft 側）。リポジトリ直下から走るときだけ
-        if (Files.isDirectory(Path.of("core/src/main/java")) && Files.isDirectory(host)) roots.add(host);
+        List<Path> roots = new ArrayList<>(List.of(root)); // MOD の側は MOD の ModHealthRatchetTest が同じ種類の名前で見る（M6a-2）
         List<String> offenders = new ArrayList<>();
         List<String> labels = List.of("CANVAS", "VIDEO", "CHECKBOX", "CIRCLE_BORDER", "ROUNDED_BORDER");
         // 経路（RasterRoute）と名前が重なるもの（TEXTAREA・PROGRESS・TOGGLE）は対象外;

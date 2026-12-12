@@ -54,8 +54,8 @@ java -cp "$(tr '\n' ';' < build/profile-classpath.txt)" com.nishiyu.enderframeli
   `:core` は `-Pprofile.font=Arial`（`java` 直呼びなら `-Dprofile.font=Arial`）。Chrome との比較の場面は全部 Arial を強制する。
   文書の最初の `<style>` の先頭に `* { font-family: Arial !important; }` を足す（`Workloads.withFont`）。
 - **ワーカー数**: `-Pthreads=N`（`-Denderframe.threads=N`）。既定は論理コア数 − 1。少ないコアのホストでの値を見るときに使う。
-- **実文書**: 文書名に `voidwave.html` のようなファイル名を渡すと、`mod/src/main/resources/data/enderframelib/enderframe_ui/`
-  （無ければ `core/src/test/resources/benchmark/`）から読む。`:core` の `FineProfileMain` は次の要素を触る（最初の 2 つの `button`、無ければ
+- **実文書**: 文書名に `voidwave.html` のようなファイル名を渡すと、`core/src/testFixtures/resources/documents/`（`TestDocuments`。
+  MOD の同梱の文書の写し）から読む。`:core` の `FineProfileMain` は次の要素を触る（最初の 2 つの `button`、無ければ
   `class="btn"` の要素 2 つ。文字は `button` / `label` の外の最初の文字）。変化が起きない組み合わせ（スクロールできない文書の
   `scroll` など）は `drawn=0` になるので、比較から外す。
 

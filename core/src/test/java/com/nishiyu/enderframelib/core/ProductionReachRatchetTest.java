@@ -12,15 +12,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
  * 本番から呼ばれないコードの番人（計画書 §1.12 決定 BJ ⑥）。保守の単位はファイルとロジックで、層の行数の上限は置かない。代わりに、
- * {@code :core} 系の本番のメソッドのうち本番（{@code :core} 系と MOD）から呼ばれないものを数え、
+ * {@code :core} 系の本番のメソッドのうち本番（{@code :core} 系）から呼ばれないものを数え、
  * <ul>
- *   <li>どこからも呼ばれない（テストからも）メソッドは無い（消す）</li>
+ *   <li>どこからも呼ばれない（テストからも）メソッドは無い（消す）。ただし、エンジンの外のホスト（MOD）だけが呼ぶ口は表に {@code HOST}
+ *   で載せる（M6a-2: :core の試験は MOD のソースを読まない。公開 API へ移すか消すかは M6f。MOD の側は内部の型の台帳が見る）</li>
  *   <li>テストからだけ呼ばれるメソッドは、種類と理由を表 {@value #TABLE} に載せたものだけ（載せずに足さない）。本番から呼ばれる
  *       ようになった・消えたメソッドの古い行は失敗にせず知らせるだけ（M7-0・決定 CY: 本番の側を直すたびに表の掃除を強いない。
  *       {@code -Dratchet.update=true} で表を今の姿へ書き直すと消える）</li>
@@ -35,12 +37,11 @@ class ProductionReachRatchetTest {
     /** 数える本番のコード（:core 系のモジュール）。 */
     static final List<String> TARGET_ROOTS = List.of("core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-lwjgl/src/main/java", "core-desktop/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
-    /** 呼ぶ側に数える本番のコード（:core 系と、利用者の MOD）。 */
-    static final List<String> CALLER_ROOTS = List.of("core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
+    /** 呼ぶ側に数える本番のコード（:core 系だけ。MOD は読まない〔M6a-2〕。ホストだけが呼ぶ口は表の HOST の行に載せる）。 */
+    static final List<String> CALLER_ROOTS = TARGET_ROOTS;
     /** テスト・計測・見本の置き場（ここからだけ呼ばれるなら表に載せる）。 */
     static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java",
-            "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java", "mod/src/test/java",
+            "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java",
             "core-vulkan/src/test/java", "core-desktop/src/test/java"); // Java 25 のモジュールの試験は自分のモジュールに置く（M6c ⑤）
     static final String TABLE = "test-only-code.txt";
     /**
@@ -99,22 +100,31 @@ class ProductionReachRatchetTest {
         Path table = RatchetSupport.table(TABLE);
         Map<String, String[]> listed = RatchetSupport.read(table, 3);
         if (RatchetSupport.UPDATE) {
-            List<String> rows = new ArrayList<>();
+            Map<String, String> rows = new TreeMap<>();
             for (String k : testOnly.keySet()) {
                 String[] v = listed.get(k);
-                rows.add(k + " | " + (v == null ? "PENDING | " : v[0] + " | " + v[1]));
+                rows.put(k, k + " | " + (v == null ? "PENDING | " : v[0] + " | " + v[1]));
             }
-            RatchetSupport.write(table, "# 本番から呼ばれず、テストからだけ呼ばれるメソッド（ProductionReachRatchetTest が読む）", rows);
+            for (String k : dead) { // ホストだけが呼ぶ口（HOST の行）は残す
+                String[] v = listed.get(k);
+                if (v != null && v[0].equals("HOST")) rows.put(k, k + " | " + v[0] + " | " + v[1]);
+            }
+            RatchetSupport.write(table, "# 本番から呼ばれず、テストからだけ呼ばれるメソッド（ProductionReachRatchetTest が読む）", new ArrayList<>(rows.values()));
             listed = RatchetSupport.read(table, 3);
         }
         List<String> bad = new ArrayList<>();
         List<String> stale = new ArrayList<>();
-        for (String k : dead) bad.add("どこからも呼ばれない（消す）: " + k);
+        Set<String> hostOnly = new TreeSet<>(); // :core 系のどこからも呼ばれず、ホストだけが呼ぶ口として表に HOST で載るもの
+        for (String k : dead) {
+            String[] v = listed.get(k);
+            if (v != null && v[0].equals("HOST")) hostOnly.add(k);
+            else bad.add("どこからも呼ばれない（消す。ホストだけが呼ぶ口なら HOST で " + TABLE + " に載せる）: " + k);
+        }
         for (String k : testOnly.keySet()) {
             if (!listed.containsKey(k)) bad.add("本番から呼ばれず表に無い（消すか、テストの口なら種類と理由を書いて " + TABLE + " に載せる）: " + k);
         }
         listed.forEach((k, v) -> {
-            if (!testOnly.containsKey(k)) stale.add(k);
+            if (!testOnly.containsKey(k) && !hostOnly.contains(k)) stale.add(k);
             else if (!KINDS.contains(v[0]) || v[1].isBlank()) bad.add("種類か理由が無い（" + KINDS + "）: " + k + " | " + v[0]);
         });
         if (!stale.isEmpty()) {

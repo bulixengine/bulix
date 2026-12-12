@@ -29,8 +29,6 @@ public final class GoldenFiles {
 
     /** ゴールデンの置き場（リポジトリ直下から）。既定は core/src/test/resources/golden（別の置き場は -Dgolden.dir で渡す）。 */
     private static final Path GOLDEN_DIR = Paths.get(System.getProperty("golden.dir", "core/src/test/resources/golden"));
-    /** 入力に使う同梱の文書（MOD のデータパックの資源）。 */
-    private static final Path FIXTURE_DIR = Paths.get("mod/src/main/resources/data/enderframelib/enderframe_ui");
 
     private GoldenFiles() {}
 
@@ -38,9 +36,9 @@ public final class GoldenFiles {
         return Boolean.getBoolean("golden.update");
     }
 
-    /** MOD の同梱の文書（mod/src/main/resources 配下）を入力として読む */
+    /** 試験の実文書（{@link TestDocuments}）を入力として読む */
     public static String readFixture(String fileName) {
-        return readNormalized(FIXTURE_DIR.resolve(fileName));
+        return readNormalized(TestDocuments.path(fileName));
     }
 
     /**

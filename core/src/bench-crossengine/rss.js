@@ -19,13 +19,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Workloads.withFont と同じ書体の規則
 function withFont(html) { if (!FONT) return html; const rule = '* { font-family: ' + FONT + ' !important; } '; const i = html.indexOf('<style>'); return i >= 0 ? html.slice(0, i + 7) + rule + html.slice(i + 7) : html + '<style>' + rule + '</style>'; }
-function fixture(name) { const a = path.join(__dirname, '../../../mod/src/main/resources/data/enderframelib/enderframe_ui', name); return fs.existsSync(a) ? a : path.join(__dirname, '../../../core/src/test/resources/benchmark', name); }
+function fixture(name) { return path.join(__dirname, '../testFixtures/resources/documents', name); }
 function largeList(n) { let s = '<html><head><style>body { margin: 8px; } ul { list-style: none; padding: 0; } li { padding: 4px; border-bottom: 1px solid #ccc; }</style></head><body><div id="scroller" style="height: 400px; overflow-y: auto;"><ul>'; for (let i = 1; i <= n; i++) s += '<li id="item-' + i + '">Row item #' + i + ' with description text</li>'; return s + '</ul></div></body></html>'; }
 function docHtml(doc) {
   if (doc.endsWith('.html')) return fs.readFileSync(fixture(doc), 'utf8');
   if (doc.startsWith('varied-list')) return fs.readFileSync(process.env.VARIED_FILE, 'utf8');
   if (doc.startsWith('large-list')) return largeList(parseInt(doc.split('-')[2] || '500'));
-  return fs.readFileSync(path.join(__dirname, '../../../mod/src/main/resources/data/enderframelib/enderframe_ui/showcase.html'), 'utf8');
+  return fs.readFileSync(fixture('showcase.html'), 'utf8');
 }
 
 function ps(script) { return cp.execFileSync('powershell', ['-NoProfile', '-Command', script], { maxBuffer: 64 << 20 }).toString(); }

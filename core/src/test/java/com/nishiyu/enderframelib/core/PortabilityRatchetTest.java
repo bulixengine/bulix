@@ -99,10 +99,10 @@ class PortabilityRatchetTest {
     private static final Set<String> GLSL_VERSION_FILES = Set.of("core/kernel/gpu/shader/Glsl.java");
 
     /**
-     * {@code core.paint.gl} の外から、その型を import しているファイル（リポジトリ全体の main。{@code :core-gl} 自身
+     * {@code core.paint.gl} の外から、その型を import しているファイル（エンジンのモジュールの main。{@code :core-gl} 自身
      * は除く）。{@code :core} は G4 の {@code ServiceLoader}（{@code GpuBackendProvider}）で見つけるので 1 つも持たない。残るのは、
-     * GL で描く窓の口の実装 {@code GlfwWindow}（{@code :core-lwjgl}。M6c ①）と、ホスト（Minecraft）の
-     * {@code MinecraftHostSurface}（M3a で MOD の描画をこれ 1 本にした）。
+     * GL で描く窓の口の実装 {@code GlfwWindow}（{@code :core-lwjgl}。M6c ①）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
+     * だけ）は MOD の {@code ModHealthRatchetTest} が見る（M6a-2）。
      */
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
             "core-lwjgl/src/main/java/com/nishiyu/enderframelib/common/glfw/GlfwWindow.java",
@@ -112,8 +112,7 @@ class PortabilityRatchetTest {
             "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/win32/Win32GlTarget.java",
             // M6j ③: Wayland の窓の面に EGL で作る GL のコンテキストと GPU の描画先
             "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/EglPlatform.java",
-            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/WaylandGpuTarget.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/renderer/MinecraftHostSurface.java");
+            "core-desktop/src/main/java/com/nishiyu/enderframelib/desktop/wayland/WaylandGpuTarget.java");
 
     private static final Pattern MAIN_FUNCTION = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
     private static final Pattern VERSION_LINE = Pattern.compile("(?m)(^[ \\t]*|\")#version[ \\t]+\\d+");
@@ -148,8 +147,7 @@ class PortabilityRatchetTest {
     @Test
     void glPackageIsImportedFromOutsideOnlyByTheKnownEntryPoints() throws IOException {
         Set<String> found = new TreeSet<>();
-        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java", "core-desktop/src/main/java",
-                "mod/src/main/java"}) {
+        for (String base : new String[]{"core/src/main/java", "core-vulkan/src/main/java", "core-lwjgl/src/main/java", "core-desktop/src/main/java"}) {
             Path root = Path.of(base);
             if (!Files.isDirectory(root)) continue;
             try (Stream<Path> files = Files.walk(root)) {

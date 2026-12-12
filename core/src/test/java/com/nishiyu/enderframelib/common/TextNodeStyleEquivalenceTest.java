@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.common;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
@@ -24,7 +25,7 @@ class TextNodeStyleEquivalenceTest {
     private static final int W = 800, H = 600;
     /** WPT のスモークの組（M8-3。今の版の WPT の段の全ての仕様から選んだもの）。 */
     private static final Path WPT = Path.of("core/src/test/resources/wpt/smoke");
-    private static final Path UI = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
+    private static final Path UI = TestDocuments.DIR;
 
     @Test
     void textNodeStyleFromParentMatchesFullCascade() throws IOException {

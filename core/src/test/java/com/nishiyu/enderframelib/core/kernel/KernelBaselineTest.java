@@ -38,7 +38,7 @@ class KernelBaselineTest {
 
     /**
      * FFM（{@code java.lang.foreign}）と起動引数 {@code --enable-native-access} を求めるのはデスクトップのモジュールと Vulkan のモジュール
-     * だけ（決定 BD・CF。M6c ⑤ で Vulkan のローダを FFM で呼ぶ。{@code :core}・{@code :core-gl}・{@code :core-lwjgl} と MOD は求めない）。
+     * だけ（決定 BD・CF。M6c ⑤ で Vulkan のローダを FFM で呼ぶ。{@code :core}・{@code :core-gl}・{@code :core-lwjgl} は求めない。MOD は MOD の {@code ModHealthRatchetTest} が見る）。
      */
     @Test
     void onlyTheDesktopAndVulkanModulesAskForNativeAccess() throws IOException {
@@ -48,7 +48,6 @@ class KernelBaselineTest {
             assertTrue(build.contains("languageVersion = JavaLanguageVersion.of(25)"), "FFM を使うモジュールは Java 25: " + module);
             assertFalse(build.contains("org.lwjgl:lwjgl-vulkan"), "Vulkan は LWJGL を使わない: " + module);
         }
-        assertFalse(Files.readString(Path.of("mod/build.gradle")).contains("--enable-native-access"), "MOD は FFM を求めない（JNA 版の口）");
     }
 
     @Test

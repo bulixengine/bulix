@@ -57,13 +57,11 @@ class ArchitectureHealthTest {
     static final int MAX_THREAD_LOCAL_STATIC = 3;
     static final int MAX_ATOMIC_STATIC = 3; // M6e: yt-dlp の取得と動画の中継の番号を MOD へ移して 5 → 3
     static final int MAX_EPOCH_STATIC = 0;
-    /** MOD のパッケージの循環の数（M4-6a で 0。以前は api・client・server の 3 組を凍結していた）。 */
-    static final int MAX_MOD_SCC = 0;
 
     private static final String CEILINGS_TABLE = "architecture-health-ceilings.txt";
     private static final List<String> ALL_MODULE_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
-            "core-lwjgl/src/main/java", "core-desktop/src/main/java", "mod/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
+            "core-lwjgl/src/main/java", "core-desktop/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
     private static final List<String> PURE_JAVA_MAIN_ROOTS = List.of(
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-lwjgl/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
@@ -72,9 +70,6 @@ class ArchitectureHealthTest {
 
 
 
-    /** 凍結した MOD のパッケージの循環（M4-6a で全て解いた。依存は client → client.renderer.surface → client.renderer → client.gui →
-     *  client.gui.desktop → client.boot の一方向、server.state → server、network は server を知らない）。 */
-    private static final List<Set<String>> FROZEN_MOD_SCCS = List.of();
 
     private static final Pattern STATIC_FIELD_DECL = Pattern.compile(
             "^\\s*(?:(?:public|private|protected)\\s+)?static\\s+(?!class\\b|interface\\b|enum\\b|record\\b|void\\b)([^(=;]+?)\\s+(\\w+)\\s*(?:=|;)");
@@ -221,15 +216,6 @@ class ArchitectureHealthTest {
         return bad;
     }
 
-    /** MOD のパッケージ循環（:core の循環は {@link PackageCycleRatchetTest} が表 {@code package-cycles.txt} で見る。グラフと SCC もそちらの実装）。 */
-    @Test
-    void modPackageCyclesDoNotGrow() throws IOException {
-        List<TreeSet<String>> modSccs = PackageCycleRatchetTest.cycles(
-                PackageCycleRatchetTest.graph(repoRoot().resolve("mod/src/main/java/com/nishiyu/enderframelib")));
-        List<String> modBad = checkSccs(modSccs, FROZEN_MOD_SCCS, MAX_MOD_SCC);
-        assertTrue(modBad.isEmpty(), "MOD 側のパッケージ循環違反: " + String.join("; ", modBad));
-    }
-
     // ---- 4. :core 境界純度（Minecraft 非依存） ----
 
     static List<String> checkCorePurity(Path root) throws IOException {
@@ -334,20 +320,7 @@ class ArchitectureHealthTest {
 
     /** {@code path}（ディレクトリなら配下の .java 全て、ファイルならそれ 1 つ）のコメントでない行のうち {@code p} に当たる行。 */
     static List<String> checkCodeLines(Path path, Pattern p) throws IOException {
-        List<String> bad = new ArrayList<>();
-        if (!Files.exists(path)) return bad;
-        Path base = Files.isDirectory(path) ? path : path.getParent();
-        try (var files = Files.walk(path)) {
-            for (Path f : files.filter(x -> x.toString().endsWith(".java")).sorted().toList()) {
-                List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
-                for (int i = 0; i < lines.size(); i++) {
-                    String line = lines.get(i).trim();
-                    if (line.startsWith("*") || line.startsWith("//") || line.startsWith("/*")) continue;
-                    if (p.matcher(line).find()) bad.add(base.relativize(f) + ":" + (i + 1) + ": " + line);
-                }
-            }
-        }
-        return bad;
+        return RatchetSupport.codeLineHits(path, p);
     }
 
     @Test
@@ -557,21 +530,7 @@ class ArchitectureHealthTest {
             "core/src/main/java/com/nishiyu/enderframelib/core/replaced/ReplacedElements.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/text/font/FontFaceRules.java",
             "core/src/main/java/com/nishiyu/enderframelib/core/text/font/SystemFonts.java",
-            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/WebFonts.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/api/EnderFrameAPI.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/api/EnderFrameClientAPI.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/ClientLogicThreads.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/ClientScreenInteractionManager.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/WebFontManager.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/gui/WorldSurfaceInput.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/media/MediaSettings.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/client/media/WebVideos.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/gametest/WebScreenGameTest.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/network/OpenUiS2CPacket.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/network/StateDeltaS2CPacket.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/server/ServerTargetSyncHandler.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/server/WebSessionManager.java",
-            "mod/src/main/java/com/nishiyu/enderframelib/server/display/FloatingScreens.java");
+            "core/src/main/java/com/nishiyu/enderframelib/core/text/font/WebFonts.java");
 
     /**
      * 近道・切り分けの切り替え（{@code Shortcut}・{@code EngineFlags}・文脈の {@code ContextFlags} とその読み口 {@code ctx.flags()}・{@code EngineContext.current().flags()}）・
@@ -655,14 +614,7 @@ class ArchitectureHealthTest {
     }
 
     static List<String> checkTypeNames(Path base, List<String> names) throws IOException {
-        Pattern p = Pattern.compile("\\b(" + String.join("|", names) + ")\\b");
-        List<String> bad = new ArrayList<>();
-        if (!Files.isDirectory(base)) return bad;
-        for (Path f : RatchetSupport.javaFiles(base)) {
-            Matcher m = p.matcher(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false));
-            if (m.find()) bad.add(base.relativize(f).toString().replace('\\', '/') + ": " + m.group(1));
-        }
-        return bad;
+        return RatchetSupport.typeNameHits(base, names);
     }
 
     /**
@@ -687,17 +639,16 @@ class ArchitectureHealthTest {
     void engineModulesHaveNoNativeBridgeProcessesOrHttpServer() throws IOException {
         List<String> bad = new ArrayList<>();
         for (String root : ALL_MODULE_MAIN_ROOTS) {
-            if (root.startsWith("mod/")) continue;
             bad.addAll(nativeBridgeOrProcessUses(repoRoot().resolve(root)));
         }
         assertEquals(List.of(), bad, ":core 系に JNA・ProcessBuilder・Runtime.exec・jdk.httpserver が戻った（動画の DLL・中継・yt-dlp は MOD の実装だけ。M6e）");
     }
 
-    /** MOD もエンジンのモジュールもネイティブのライブラリを同梱せず、MOD は HTTP のサーバーを持たない（動画は OS のデコーダ。M6i ④）。 */
+    /** エンジンのモジュールはネイティブのライブラリを同梱しない（動画は OS のデコーダ。M6i ④。MOD の同梱と HTTP サーバーは MOD の {@code ModHealthRatchetTest}）。 */
     @Test
-    void noModuleBundlesNativeLibrariesAndTheModRunsNoHttpServer() throws IOException {
+    void noModuleBundlesNativeLibraries() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String module : List.of("core", "core-gl", "core-vulkan", "core-lwjgl", "core-desktop", "mod")) {
+        for (String module : List.of("core", "core-gl", "core-vulkan", "core-lwjgl", "core-desktop")) {
             Path res = repoRoot().resolve(module + "/src/main/resources");
             if (!Files.isDirectory(res)) continue;
             try (var files = Files.walk(res)) {
@@ -705,12 +656,7 @@ class ArchitectureHealthTest {
                         .filter(p -> p.matches("(?i).*\\.(dll|so|dylib|jnilib)(\\.\\d+)*$")).forEach(p -> bad.add(module + ": " + p));
             }
         }
-        for (Path f : RatchetSupport.javaFiles(repoRoot().resolve("mod/src/main/java"))) {
-            if (RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false).contains("com.sun.net.httpserver")) {
-                bad.add("mod: " + f.getFileName() + " が jdk.httpserver を使う");
-            }
-        }
-        assertEquals(List.of(), bad, "同梱のネイティブ・MOD の HTTP サーバーが戻った（動画は Java の分離器と OS のデコーダ。lunex_video.dll と中継は M6i ④ で消した）");
+        assertEquals(List.of(), bad, "同梱のネイティブが戻った（動画は Java の分離器と OS のデコーダ。lunex_video.dll は M6i ④ で消した）");
     }
 
     @Test
@@ -791,33 +737,12 @@ class ArchitectureHealthTest {
     static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(
             "BoxProperties", "生成物の静的メソッドの群（Css の鎖）", "BorderProperties", "生成物の静的メソッドの群（Css の鎖）",
             "VisualProperties", "生成物の静的メソッドの群（Css の鎖）", "FlexGridProperties", "生成物の静的メソッドの群（Css の鎖）",
-            "TextProperties", "生成物の静的メソッドの群（Css の鎖）", "OtherProperties", "生成物の静的メソッドの群（Css の鎖）");
-
-    private static final Pattern ABSTRACT_CLASS = Pattern.compile("\\babstract\\s+(?:static\\s+)?(?:sealed\\s+|non-sealed\\s+)?class\\s+(\\w+)");
-    private static final Pattern EXTENDS_TYPE = Pattern.compile("\\bextends\\s+((?:\\w+\\.)*\\w+)");
-    private static final Pattern ANONYMOUS_SUBCLASS = Pattern.compile("\\bnew\\s+(\\w+)\\s*(?:<[^>]*>)?\\s*\\([^;{]*?\\)\\s*\\{");
+            "TextProperties", "生成物の静的メソッドの群（Css の鎖）", "OtherProperties", "生成物の静的メソッドの群（Css の鎖）",
+            "BitmapFontFace", "ホストが継ぐ書体の拡張点（:core の中の子は FontFace.FALLBACK だけ、MOD の McFontResolver がもう 1 つ。M6a-2 で MOD を走査しなくなった）");
 
     /** 抽象の上位クラスのうち、継ぐ型（名前のある子と匿名の子）がちょうど 1 つのもの（{@code 型名 ← 子}）。源は注釈と文字列を除いた本文。 */
     static List<String> singleChildSuperclasses(Map<String, String> codeByFile) {
-        Map<String, String> abstracts = new TreeMap<>();
-        for (var e : codeByFile.entrySet()) {
-            Matcher m = ABSTRACT_CLASS.matcher(e.getValue());
-            while (m.find()) abstracts.put(m.group(1), e.getKey());
-        }
-        Map<String, List<String>> children = new TreeMap<>();
-        for (var e : codeByFile.entrySet()) {
-            String file = e.getKey().substring(e.getKey().lastIndexOf('/') + 1);
-            for (Pattern p : List.of(EXTENDS_TYPE, ANONYMOUS_SUBCLASS)) {
-                Matcher m = p.matcher(e.getValue());
-                while (m.find()) {
-                    String name = m.group(1).substring(m.group(1).lastIndexOf('.') + 1);
-                    if (abstracts.containsKey(name)) children.computeIfAbsent(name, k -> new ArrayList<>()).add(file);
-                }
-            }
-        }
-        List<String> out = new ArrayList<>();
-        for (var e : children.entrySet()) if (e.getValue().size() == 1) out.add(e.getKey() + " ← " + e.getValue().get(0));
-        return out;
+        return RatchetSupport.singleChildSuperclasses(codeByFile);
     }
 
     /**
@@ -898,10 +823,9 @@ class ArchitectureHealthTest {
     void textEditingHasOneImplementation() throws IOException {
         List<String> bad = new ArrayList<>();
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "mod/src/test/java"));
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
-        // M4-3b: MOD は select の一覧とフォーカスの規則を直接持たない（SelectController・InputFocus を通す）
-        for (String hit : checkCodeLines(repoRoot().resolve("mod/src/main/java"), Pattern.compile("\\bEditBox\\b|\\bSelectPopup\\b|\\bUiFocus\\."))) bad.add("mod/" + hit);
+        // MOD の側（EditBox・SelectPopup・UiFocus を直接持たない）は MOD の ModHealthRatchetTest が見る（M6a-2）
         for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common"),
                 Pattern.compile("\\b(inputScrollOffsets|textareaCursorIndex|textareaScrollRow|clearTextEditState|activeInputText)\\b"))) {
             bad.add("core/common/" + hit);
@@ -1037,9 +961,7 @@ class ArchitectureHealthTest {
             for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), logic)) bad.add(hit);
         }
         Pattern reads = Pattern.compile("\\bAnimatedValues\\b");
-        for (String root : List.of("core/src/main/java/com/nishiyu/enderframelib/common", "mod/src/main/java")) {
-            for (String hit : checkCodeLines(repoRoot().resolve(root), reads)) bad.add(root + "/" + hit);
-        }
+        for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/com/nishiyu/enderframelib/common"), reads)) bad.add("common/" + hit);
         assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a M3d-6）");
     }
 
@@ -1063,20 +985,6 @@ class ArchitectureHealthTest {
             }
         }
         assertEquals(List.of(), bad, "カリングから外す層の列を変形の木の外で求めた・表の外の記憶に持った（計画書 §3.5a M3d-7）");
-    }
-
-    /**
-     * M4-6b: MOD の描画のコード（{@code client/renderer}）は、セッションの論理（描画キューの消化・再スタイルとレイアウト・テンプレート変数の更新）
-     * を走らせず、ビューの不変のフレームの値を読むだけ。論理は 1 フレームに 1 回、描画の前に {@code ClientWebManager#beginFrame}（と HUD の
-     * {@code WebHudRenderer#onFrameStart}）が行う。以前は描画のコードがそれぞれ描く前にセッションの準備と描画キューの消化を呼んでいた。
-     */
-    @Test
-    void modDrawCodeDoesNotRunSessionLogic() throws IOException {
-        Pattern logic = Pattern.compile("\\b(processRenderQueue|beginFrame|flushInvalidation|tickSessionLocalVariables|tickTemplateVariables|prepareFrame)\\s*\\(");
-        List<String> bad = new ArrayList<>();
-        Path draw = repoRoot().resolve("mod/src/main/java/com/nishiyu/enderframelib/client/renderer");
-        for (String hit : checkCodeLines(draw, logic)) bad.add("client/renderer/" + hit);
-        assertEquals(List.of(), bad, "MOD の描画のコードがセッションの論理を走らせた（描画の前の ClientWebManager#beginFrame で済ませる。計画書 §3.6 M4-6b）");
     }
 
     // ---- 10b. 補間の状態はビューが持つ（M4-2a。計画書 §3.6） ----
@@ -1330,8 +1238,8 @@ class ArchitectureHealthTest {
         List<String> bad = new ArrayList<>();
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B430C_DELETED_TYPES));
-        for (String root : List.of("core/src/testFixtures/java", "mod/src/main/java", "mod/src/test/java")) {
-            for (String hit : checkTypeNames(repoRoot().resolve(root), List.of("RenderMeta", "RenderHints"))) bad.add(root + "/" + hit);
+        for (String hit : checkTypeNames(repoRoot().resolve("core/src/testFixtures/java"), List.of("RenderMeta", "RenderHints"))) {
+            bad.add("core/src/testFixtures/java/" + hit);
         }
         String model = "core/src/main/java/com/nishiyu/enderframelib/core/paint/";
         for (String f : List.of("model/PaintItem", "model/HostContent", "scene/OpItem", "scene/DrawOps")) {
@@ -1413,8 +1321,6 @@ class ArchitectureHealthTest {
      * 列はテストの道具（{@code TestItems}）だけが組む。
      */
     static final Set<String> VIEW_LIST_READERS = Set.of();
-    static final Set<String> MOD_PREPARED_LIST_READERS = Set.of();
-    private static final Pattern PREPARED_LIST_READ = Pattern.compile("\\.drawList\\(\\)");
     private static final Pattern VIEW_LIST_READ = Pattern.compile(
             "\\.(renderCache|relativeElements)\\(\\)|SoftwareRendering\\.displayList\\(|\\.renderDocument\\(|> relativeElements\\(|\\bdisplayList\\(String");
 
@@ -1426,10 +1332,6 @@ class ArchitectureHealthTest {
                 String file = hit.substring(0, hit.indexOf(':')).replace('\\', '/');
                 if (!VIEW_LIST_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add(root + "/" + hit);
             }
-        }
-        for (String hit : checkCodeLines(repoRoot().resolve("mod/src/main/java"), PREPARED_LIST_READ)) {
-            String file = hit.substring(0, hit.indexOf(':')).replace('\\', '/');
-            if (!MOD_PREPARED_LIST_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add("mod/src/main/java/" + hit);
         }
         assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは EngineView#renderFrame、位置は EngineView#locate。計画書 §3.4 M3b-4c-2b-1・2b-3b-2b-1）");
     }
@@ -1489,7 +1391,7 @@ class ArchitectureHealthTest {
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "mod/src/test/java"));
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java"));
         return roots;
     }
 

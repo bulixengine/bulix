@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.css;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.nishiyu.enderframelib.common.Document;
@@ -161,7 +162,7 @@ class StyleTypedParityTest {
 
     @Test
     void realDocumentsMatchTheOldReadersForEveryElement() throws Exception {
-        Path dir = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
+        Path dir = TestDocuments.DIR;
         int docs = 0, styles = 0;
         for (String name : List.of("showcase.html", "voidwave.html", "surface_test.html", "animation_test.html", "media_test.html",
                 "hud_test.html", "item_block_test.html", "machine_ui.html", "guidebook.md")) {

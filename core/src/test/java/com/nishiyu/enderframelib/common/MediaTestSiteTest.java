@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.layout.model.ScrollState;
 import com.nishiyu.enderframelib.core.paint.model.ElementType;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class MediaTestSiteTest {
 
     private static final Path MEDIA_TEST_PATH =
-            Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui/media_test.html");
+            TestDocuments.path("media_test.html");
 
     private static List<TestItem> render() throws Exception {
         String html = Files.readString(MEDIA_TEST_PATH, StandardCharsets.UTF_8);

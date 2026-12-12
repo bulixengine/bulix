@@ -50,67 +50,33 @@ class DocConsistencyTest {
     private static final Path ARCHIVED_PLANS = ROOT.resolve("docs/plan/archive");
 
     /**
-     * 検査する文書: リポジトリ直下・mod/ 直下・docs/ と mod/docs/ の全体（計画書と ARCHIVE を含む）・追跡している core 配下の README。
+     * 検査する文書: リポジトリ直下・docs/ の全体（計画書と ARCHIVE を含む）・追跡している core 配下の README。MOD の文書（mod/ 直下と
+     * その下の docs）は MOD の {@code ModDocLinksTest} が同じ規則（{@link DocLinks}）で見る（M6a-2）。
      * {@code docs/plan/archive/} は過去の計画の原文（当時のパス・消えた型へのリンクをそのまま残す読み物）なので見ない。
      */
     private static List<Path> trackedDocs() throws IOException {
         List<Path> out = new ArrayList<>();
-        for (Path dir : List.of(ROOT, ROOT.resolve("mod"))) {
-            if (!Files.isDirectory(dir)) continue;
-            try (Stream<Path> s = Files.list(dir)) {
-                s.filter(p -> p.getFileName().toString().endsWith(".md")).sorted().forEach(out::add);
-            }
+        try (Stream<Path> s = Files.list(ROOT)) {
+            s.filter(p -> p.getFileName().toString().endsWith(".md")).sorted().forEach(out::add);
         }
-        for (Path docs : List.of(ROOT.resolve("docs"), ROOT.resolve("mod/docs"))) {
-            if (!Files.isDirectory(docs)) continue;
-            try (Stream<Path> s = Files.walk(docs)) {
-                s.filter(p -> p.getFileName().toString().endsWith(".md"))
-                        .filter(p -> !p.startsWith(ARCHIVED_PLANS))
-                        .sorted().forEach(out::add);
-            }
+        try (Stream<Path> s = Files.walk(ROOT.resolve("docs"))) {
+            s.filter(p -> p.getFileName().toString().endsWith(".md"))
+                    .filter(p -> !p.startsWith(ARCHIVED_PLANS))
+                    .sorted().forEach(out::add);
         }
         out.add(CORE_README);
         out.add(ROOT.resolve("core/src/bench-crossengine/README.md"));
         return out;
     }
 
-    private static final Pattern LINK = Pattern.compile("(?<!!)\\[[^\\]\\n]*\\]\\(([^)\\s]+)\\)");
-    private static final Pattern FENCE = Pattern.compile("(?m)^```.*?^```[ \\t]*$", Pattern.DOTALL);
-    private static final Pattern INLINE_CODE = Pattern.compile("`[^`\\n]*`");
-
     /** {@code .gitignore} の「core 配下の .md は README 以外追跡しない」に当たるか（clone した人の手元には無い文書）。 */
     static boolean untrackedCoreDoc(Path target) {
-        Path rel = ROOT.relativize(target.normalize());
-        return rel.startsWith("core") && rel.getFileName().toString().endsWith(".md")
-                && !rel.getFileName().toString().equals("README.md");
+        return DocLinks.untrackedCoreDoc(ROOT, target);
     }
 
     /** 文書のリンク切れ（実在しない・追跡対象外を指す）を「文書: リンク（理由）」の一覧で返す。 */
     static List<String> brokenLinks(Path doc, String text) {
-        List<String> bad = new ArrayList<>();
-        String prose = INLINE_CODE.matcher(FENCE.matcher(text).replaceAll("")).replaceAll("");
-        Matcher m = LINK.matcher(prose);
-        while (m.find()) {
-            String href = m.group(1);
-            String lower = href.toLowerCase(Locale.ROOT);
-            if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("mailto:") || href.startsWith("#")) continue;
-            String file = href;
-            int hash = file.indexOf('#');
-            if (hash >= 0) file = file.substring(0, hash);
-            if (file.isEmpty()) continue;
-            Path target;
-            if (lower.startsWith("file:")) {
-                bad.add(ROOT.relativize(doc) + ": " + href + "（マシン固有の絶対パス）");
-                continue;
-            }
-            target = doc.getParent().resolve(file.replace("%20", " ")).normalize();
-            if (!Files.exists(target)) {
-                bad.add(ROOT.relativize(doc) + ": " + href + "（存在しない）");
-            } else if (target.startsWith(ROOT) && untrackedCoreDoc(target)) {
-                bad.add(ROOT.relativize(doc) + ": " + href + "（追跡対象外の文書。clone した人の手元には無い）");
-            }
-        }
-        return bad;
+        return DocLinks.broken(ROOT, doc, text);
     }
 
     @Test

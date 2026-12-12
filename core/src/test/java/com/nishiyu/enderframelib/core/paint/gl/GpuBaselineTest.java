@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.core.paint.gl;
 
+import com.nishiyu.enderframelib.core.TestDocuments;
 import com.nishiyu.enderframelib.core.paint.gl.lwjgl.LwjglGl;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,7 +34,7 @@ class GpuBaselineTest {
     private static final long T0 = 10_000L;
     private static final int W = 800, H = 600;
     private static final Path BASELINE_DIR = Path.of("core/baseline/gpu");
-    private static final Path FIXTURES = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui");
+    private static final Path FIXTURES = TestDocuments.DIR;
 
     private static final String[] PALETTE = {"#fff", "#eef", "#fee", "#efe", "#ffe", "#eff", "#fef", "#dde", "#edd", "#ded", "#eed"};
     private static final String[] BORDER = {"#ccc", "#99c", "#c99", "#9c9", "#cc9", "#9cc", "#c9c", "#888"};

@@ -74,8 +74,9 @@ public class WptManifestTest {
                     "Adopted WPT test path '" + path + "' must be listed in manifest.json");
         }
 
-        // 逆方向: manifest にだけ残った「採用していないケース」も落とす
+        // 逆方向: manifest にだけ残った「採用していないケース」も落とす（uievents/ は MOD の WptUiEventsManifestTest が照合する）
         for (String path : manifestCases.keySet()) {
+            if (path.startsWith(HOST_INPUT_PREFIX)) continue;
             assertTrue(portedPaths.contains(path),
                     "manifest.json の '" + path + "' に対応する @WptCase テストが無い（削除し忘れ）");
         }
@@ -129,29 +130,14 @@ public class WptManifestTest {
     }
 
     /**
-     * uievents/ の移植。MOD の入力の層（{@code ClientScreenInteractionManager}）を通すので :mod のテストにあり、:core のテストの
-     * クラスパスには無い。ソースの {@code @WptCase} を読む（入力の層を :core の {@code InputController} へ移す M4 で :core へ戻す）。
+     * uievents/ の移植は MOD の入力の層（{@code ClientScreenInteractionManager}）を通すので :mod のテスト（{@code WptUiEventsBehaviorTest}）
+     * にあり、manifest との照合も MOD の {@code WptUiEventsManifestTest} が行う（:core の試験は MOD のソースを読まない。M6a-2）。
      */
-    private static final Path MOD_UIEVENTS = Path.of("mod/src/test/java/com/nishiyu/enderframelib/wpt/WptUiEventsBehaviorTest.java");
-    private static final Pattern MOD_WPT_CASE = Pattern.compile("@WptCase\\(\\s*path\\s*=\\s*\"([^\"]+)\",\\s*sha\\s*=\\s*([\\w.]+)");
+    static final String HOST_INPUT_PREFIX = "uievents/";
 
-    /** 移植クラス（dom/・css/css-syntax/ は :core、uievents/ は :mod）の @WptCase パスを集める。 */
+    /** :core の移植クラス（dom/・css/css-syntax/）の @WptCase パスを集める。 */
     private static Set<String> adoptedPaths() {
         Set<String> paths = new HashSet<>();
-        String modSource;
-        try {
-            modSource = Files.readString(MOD_UIEVENTS, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException("uievents/ の移植のソースが無い: " + MOD_UIEVENTS, e);
-        }
-        Matcher modCase = MOD_WPT_CASE.matcher(modSource);
-        int modCases = 0;
-        while (modCase.find()) {
-            modCases++;
-            assertTrue(paths.add(modCase.group(1)), "同じ WPT パスが複数のテストメソッドにある: " + modCase.group(1));
-            assertEquals("WptHarness.PINNED_SHA", modCase.group(2), modCase.group(1) + " must use pinned SHA");
-        }
-        assertEquals(count(modSource, "@WptCase("), modCases, "WptUiEventsBehaviorTest の @WptCase を読めない（path・sha の順で書く）");
         for (Class<?> portedClass : List.of(WptDomBehaviorTest.class, WptCssSyntaxBehaviorTest.class)) {
             for (Method method : portedClass.getDeclaredMethods()) {
                 WptCase wptCase = method.getAnnotation(WptCase.class);
@@ -160,16 +146,11 @@ public class WptManifestTest {
                             "同じ WPT パスが複数のテストメソッドにある: " + wptCase.path());
                     assertEquals(WptHarness.PINNED_SHA, wptCase.sha(),
                             "Test method " + method.getName() + " must use pinned SHA");
+                    assertFalse(wptCase.path().startsWith(HOST_INPUT_PREFIX), "uievents/ の移植は MOD に置く: " + wptCase.path());
                 }
             }
         }
         return paths;
-    }
-
-    private static int count(String text, String needle) {
-        int n = 0;
-        for (int i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) n++;
-        return n;
     }
 
     private static String readManifest() {

@@ -175,7 +175,7 @@ README（直下と `core/`）はここから引く（測り直したら両方を
 ## サーバー状態とパケット帯域（H0 → H1）
 
 - **測定日**: 2026-10-23（H0）/ 2026-10-24（H1・番号化）
-- **測定対象**: 代表的な機械 UI `Electric Crusher`（`core/src/test/resources/benchmark/machine_ui.html`。スロット 2 個、進捗バー、
+- **測定対象**: 代表的な機械 UI `Electric Crusher`（`core/src/testFixtures/resources/documents/machine_ui.html`。スロット 2 個、進捗バー、
   エネルギーバー、状態表示、電源ボタン）
 - **H0（互換モード）**: サーバーの `WebSession` が DOM を持ち、初回に DOM を直列化して送り（`dom_sync`）、以後は
   `DomMutationRecord` を送る。値は `mod/src/test/resources/benchmark/server_baseline.txt` に固定し、

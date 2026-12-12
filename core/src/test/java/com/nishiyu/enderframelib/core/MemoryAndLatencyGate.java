@@ -234,7 +234,7 @@ public final class MemoryAndLatencyGate {
     }
 
     private static String readFixture(String name) throws IOException {
-        Path p = Path.of("mod/src/main/resources/data/enderframelib/enderframe_ui", name);
+        Path p = TestDocuments.path(name);
         return Files.readString(p, StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
