@@ -55,8 +55,8 @@ final class VkFrame implements GpuFrame {
         if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h || dt.samples != t.samples)) {
             throw new IllegalArgumentException("深度ターゲットが一致しない");
         }
-        VkScissor sc = new VkScissor(vk, dev.stack(), scissor, t.w, t.h);
-        boolean fullTargetClear = load == LoadOp.CLEAR && sc.coversAll(t.w, t.h);
+        VkScissor sc = new VkScissor(vk, dev.stack(), scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は上端の原点の側）
+        boolean fullTargetClear = load == LoadOp.CLEAR && sc.coversAll(t.uw, t.uh);
 
         cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -84,8 +84,8 @@ final class VkFrame implements GpuFrame {
             putInt(rpBi, VkRenderPassBeginInfo.sType, VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
             putLong(rpBi, VkRenderPassBeginInfo.renderPass, rp);
             putLong(rpBi, VkRenderPassBeginInfo.framebuffer, fb);
-            putInt(rpBi, VkRenderPassBeginInfo.renderArea + VkRect2D.extent + VkExtent2D.width, t.w);
-            putInt(rpBi, VkRenderPassBeginInfo.renderArea + VkRect2D.extent + VkExtent2D.height, t.h);
+            putInt(rpBi, VkRenderPassBeginInfo.renderArea + VkRect2D.extent + VkExtent2D.width, t.uw);
+            putInt(rpBi, VkRenderPassBeginInfo.renderArea + VkRect2D.extent + VkExtent2D.height, t.uh);
             if (fullTargetClear) {
                 MemorySegment clears = s.calloc(VkClearValue.SIZEOF, dt != null ? 2 : 1);
                 VkScissor.clearColor(clears, VkClearValue.color, cr, cg, cb, ca);
@@ -96,8 +96,8 @@ final class VkFrame implements GpuFrame {
             vk.vkCmdBeginRenderPass(cmd, rpBi.address(), VK_SUBPASS_CONTENTS_INLINE);
             if (load == LoadOp.CLEAR && !fullTargetClear) sc.clear(cmd, cr, cg, cb, ca, dt != null, clearDepth);
             MemorySegment vp = s.calloc(VkViewport.SIZEOF);
-            putFloat(vp, VkViewport.width, t.w);
-            putFloat(vp, VkViewport.height, t.h);
+            putFloat(vp, VkViewport.width, t.uw);
+            putFloat(vp, VkViewport.height, t.uh);
             putFloat(vp, VkViewport.maxDepth, 1f);
             vk.vkCmdSetViewport(cmd, 0, 1, vp.address());
         }

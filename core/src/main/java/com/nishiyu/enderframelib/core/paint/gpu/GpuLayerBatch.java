@@ -42,7 +42,7 @@ final class GpuLayerBatch {
 
     GpuLayerBatch(GpuRenderBackend gpu) { this.gpu = gpu; }
 
-    /** フレームの初め（前のフレームの途中で終わったまとめを持ち越さない。テクスチャは層のプールへ戻っている）。 */
+    /** フレームの初め（前のフレームの途中で終わったまとめを持ち越さない。テクスチャは作業用の層の置き場が取り戻す）。 */
     void reset() {
         tex = null;
         depth = -1;
@@ -166,13 +166,13 @@ final class GpuLayerBatch {
         }
     }
 
-    /** まとめを親（一番上）へ 1 つのパスで重ね、テクスチャを層のプールへ戻す。 */
+    /** まとめを親（一番上）へ 1 つのパスで重ね、テクスチャを作業用の層の置き場へ返す。 */
     void settle() {
         if (tex == null) return;
         drainOwed();
         Entry parent = gpu.layerStack.isEmpty() ? null : gpu.layerStack.get(gpu.layerStack.size() - 1);
         composite(parent);
-        gpu.layerPool.addFirst(tex);
+        gpu.releaseLayer(tex);
         reset();
     }
 
@@ -184,11 +184,12 @@ final class GpuLayerBatch {
         int size = gpu.layerStack.size();
         composite(size >= 2 ? gpu.layerStack.get(size - 2) : null);
         GpuTexture own = gpu.acquireLayer();
+        if (own == null) throw new IllegalStateException("まとめた層を移す作業用の層をデバイスが作れない"); // 描いた画素を捨てられない
         gpu.endPass();
         gpu.activeFrame.beginPass(own, LoadOp.CLEAR, 0, e.scissor).end();
         int[] r = region(e.bounds);
         if (r != null) gpu.activeFrame.copy(tex, own, new int[]{r[0], r[1], r[2] - r[0], r[3] - r[1]});
-        gpu.layerPool.addFirst(tex);
+        gpu.releaseLayer(tex);
         e.layer = own;
         e.batched = false;
         reset();

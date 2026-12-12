@@ -64,6 +64,12 @@ final class GpuCanvas implements GpuSink {
 
     Scene3DRenderer scene3dRenderer() { return scene3dRenderer; }
 
+    /** 溜めてまだ吐いていない図形を捨てる（走査をやり直す: 捨てた走査の図形を、消し直した主の描画先へ描かない。M9-2H）。 */
+    void abandon() {
+        if (gpu.rects != null) gpu.rects.skipPending();
+        rectRunImg = null;
+    }
+
     /** 溜めた図形を今の描画先へ吐く。 */
     void drain() {
         RectStream rects = gpu.rects;

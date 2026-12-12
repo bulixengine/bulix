@@ -91,10 +91,7 @@ public final class GlDevice implements GpuDevice {
         return ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
     }
 
-    @Override
-    public GpuCaps caps() {
-        return caps;
-    }
+    @Override public GpuCaps caps() { return caps; }
 
     @Override
     public GpuBuffer createBuffer(BufferDesc desc) {
@@ -116,6 +113,8 @@ public final class GlDevice implements GpuDevice {
         }
         return GlTexture.create(gl, desc, samples);
     }
+
+    @Override public int framesInFlight() { return ringSize; } // 回す同期の環の数だけのフレームが GPU で走りうる（M9-2H）
 
     @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
@@ -663,9 +662,9 @@ public final class GlDevice implements GpuDevice {
                 throw new IllegalArgumentException("深度ターゲットが一致しない");
             }
             GlScissor s = reusablePass.scissor;
-            s.set(scissor, t.w, t.h);
+            s.set(scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は下端の原点の側）
             gl.glBindFramebuffer(GL_FRAMEBUFFER, t.fbo(dt));
-            gl.glViewport(0, 0, t.w, t.h);
+            gl.glViewport(0, 0, t.uw, t.uh);
             if (load == LoadOp.CLEAR) s.clear(clearArgb, dt != null, clearDepth);
             s.open();
             passOpen = true;
@@ -683,7 +682,7 @@ public final class GlDevice implements GpuDevice {
             if (pixels.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + row * h);
             ByteBuffer flipped = flipRows(pixels, row, h);
             gl.glBindTexture(GL_TEXTURE_2D, t.id);
-            gl.glTexSubImage2D(GL_TEXTURE_2D, 0, x, t.h - (y + h), w, h, t.pixelFormat(), GL_UNSIGNED_BYTE, flipped);
+            gl.glTexSubImage2D(GL_TEXTURE_2D, 0, x, t.uh - (y + h), w, h, t.pixelFormat(), GL_UNSIGNED_BYTE, flipped);
         }
 
         @Override
@@ -698,8 +697,8 @@ public final class GlDevice implements GpuDevice {
             gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, d.fbo(null));
             gl.glDisable(GL_SCISSOR_TEST);
             gl.glColorMask(true, true, true, true);
-            int sy0 = s.h - (region[1] + region[3]), sy1 = s.h - region[1];
-            int dy0 = d.h - (region[1] + region[3]), dy1 = d.h - region[1];
+            int sy0 = s.uh - (region[1] + region[3]), sy1 = s.uh - region[1];
+            int dy0 = d.uh - (region[1] + region[3]), dy1 = d.uh - region[1];
             gl.glBlitFramebuffer(region[0], sy0, region[0] + region[2], sy1, region[0], dy0, region[0] + region[2], dy1,
                     GL_COLOR_BUFFER_BIT, GL_NEAREST);
         }
@@ -714,7 +713,7 @@ public final class GlDevice implements GpuDevice {
             if (dst.remaining() < row * region[3]) throw new IllegalArgumentException("出力が足りない");
             ByteBuffer tmp = direct(row * region[3]);
             gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, s.fbo(null));
-            gl.glReadPixels(region[0], s.h - (region[1] + region[3]), region[2], region[3], s.pixelFormat(), GL_UNSIGNED_BYTE, tmp);
+            gl.glReadPixels(region[0], s.uh - (region[1] + region[3]), region[2], region[3], s.pixelFormat(), GL_UNSIGNED_BYTE, tmp);
             dst.put(flipRows(tmp, row, region[3]));
         }
 

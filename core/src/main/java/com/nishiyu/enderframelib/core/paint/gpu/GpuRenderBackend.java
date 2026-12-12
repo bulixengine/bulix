@@ -25,7 +25,6 @@ import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -46,7 +45,6 @@ public final class GpuRenderBackend implements RenderBackend {
 
     public static final int DEFAULT_MAX_LAYER_DEPTH = 32; // 層の深さの上限の既定（{@link #maxLayerDepth(int)}）
 
-    private static final long LAYER_VRAM_BUDGET = 512L * 1024 * 1024;
     static final int MAX_CLIP_VEC = 96;
 
     final GpuSurfaceHost host;
@@ -111,10 +109,9 @@ public final class GpuRenderBackend implements RenderBackend {
     private long seenOverflows;
     boolean boundedLayers = true, downsampledBlur = true; // 層の効果を描いた範囲に限る・大きなぼかしを縮小する（比較の基準用。描画器ごと。M3b-4.31）
 
-    // 層の管理
-    final ArrayDeque<GpuTexture> layerPool = new ArrayDeque<>();
+    // 層の管理（作業用の層の作成・再利用・予算・回収は置き場だけが決める。M9-2H）
     final ArrayList<Entry> layerStack = new ArrayList<>();
-    private final ArrayList<GpuTexture> allLayers = new ArrayList<>();
+    private final GpuWorkLayers work;
 
     private static final double[] IDENTITY_MAP = {1, 0, 0, 1};
 
@@ -176,6 +173,7 @@ public final class GpuRenderBackend implements RenderBackend {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         this.host = host;
         this.device = host.device();
+        this.work = new GpuWorkLayers(device, this::clearLayer);
         this.dpr = devicePixelRatio;
         this.width = this.viewW = Math.max(1, Math.round(cssW * devicePixelRatio));
         this.height = this.viewH = Math.max(1, Math.round(cssH * devicePixelRatio));
@@ -288,7 +286,14 @@ public final class GpuRenderBackend implements RenderBackend {
     public long retainedLayerBytes() { return retained.heldBytes(); }
     /** 保つ層を描く先へ写したフレームの数（M3g-10。試験）。 */
     public long retainedComposites() { return retained.composites(); }
-    public long[] workLayers() { return new long[]{allLayers.size(), allLayers.stream().mapToLong(l -> 4L * l.width() * l.height()).sum()}; } // 作業用の層の数・RGBA8 換算のバイト（M6g-0 の監査。回収は M9-2H）
+    /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。M6g-0 の監査・M9-2H）。 */
+    public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
+    /** 作業用の層の会計と数（{@link GpuWorkLayers#stats} の並び。M9-2H の試験）。 */
+    public long[] workLayerStats() { return work.stats(); }
+    /** 作業用の層の予算のバイト（既定 {@link GpuWorkLayers#DEFAULT_BUDGET}。ホスト・デバイスの予算への接続は M9-2J）。 */
+    public GpuRenderBackend workLayerBudget(long bytes) { work.budget(bytes); return this; }
+    /** 作業用の層の物理寸法の刻み（既定 {@link GpuWorkLayers#DEFAULT_GRAIN}。1 は使う範囲どおりに確保する。比較の基準・刻みの実測用）。 */
+    public GpuRenderBackend workLayerGrain(int px) { work.grain(px); return this; }
     public int atlasSize() { return canvas.atlasSize(); }
     public boolean cpuPixelsAllocated() { return cpu.isRootAllocated(); }
     public boolean overlayTextureAllocated() { return !overlayTex.isEmpty(); }
@@ -312,9 +317,7 @@ public final class GpuRenderBackend implements RenderBackend {
             this.paintedClear = -1L;
             this.readback = new Pixmap(width, height);
             this.snapshotPm = null;
-            for (GpuTexture l : allLayers) l.close();
-            allLayers.clear();
-            layerPool.clear();
+            work.releaseAll();
             if (mainTarget != null) mainTarget.close();
             mainTarget = device.createTexture(TextureDesc.rgba8(width, height, true));
             for (GpuTexture t : overlayTex.values()) t.close();
@@ -344,8 +347,7 @@ public final class GpuRenderBackend implements RenderBackend {
                 for (Entry left : layerStack) releaseEntry(left);
                 layerStack.clear();
                 syncView();
-                layerPool.clear();
-                layerPool.addAll(allLayers);
+                work.beginFrame();
                 canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
                 if (rects != null) rects.begin();
 
@@ -384,8 +386,11 @@ public final class GpuRenderBackend implements RenderBackend {
         return layerStack.isEmpty() ? mainTarget : layerStack.get(layerStack.size() - 1).layer;
     }
 
-    /** 主の描画先を、鋏（{@link GpuDamagePass#main}）の中だけ塗りの色で消して開く（{@link GpuDamagePass#open}）。 */
-    void openMain() { endPass(); activeMainCleared = false; ensurePass(); }
+    /**
+     * 主の描画先を、鋏（{@link GpuDamagePass#main}）の中だけ塗りの色で消して開く（{@link GpuDamagePass#open}。走査の頭）。保つ層が層割りを諦めて
+     * 走査をやり直すときは、捨てた走査が溜めたまま吐いていない図形と CPU の画素へ描いた分も捨てる（残すと消した描画先へ 2 度重ねる。M9-2H）。
+     */
+    void openMain() { canvas.abandon(); cpu.clearDirty(); endPass(); activeMainCleared = false; ensurePass(); }
 
     void endPass() {
         if (activePass != null) {
@@ -541,26 +546,33 @@ public final class GpuRenderBackend implements RenderBackend {
         touchBounds(x0, y0, x1, y1);
     }
 
-    /** 今の描く先と同じ大きさの作業用の層（グループ・マスク・フィルターの途中）を借りる。 */
+    /**
+     * 今の描く先と同じ大きさ（使う範囲）の作業用の層（グループ・マスク・フィルターの途中・背景の写し・まとめた兄弟）を借りる（置き場
+     * {@link GpuWorkLayers}。物理寸法は刻みで切り上げる）。デバイスが作れなければ null。使い終えたら {@link #releaseLayer}。
+     */
     GpuTexture acquireLayer() {
-        for (java.util.Iterator<GpuTexture> it = layerPool.iterator(); it.hasNext(); ) {
-            GpuTexture l = it.next();
-            if (l.width() != viewW || l.height() != viewH) continue;
-            it.remove();
-            return l;
-        }
-        return createLayer(true);
+        return work.acquire(viewW, viewH, width, height);
     }
 
-    /** 今の描く先と同じ大きさの、透明な層を作る（{@code pooled} なら作業用の層のプールに入れる）。 */
-    GpuTexture createLayer(boolean pooled) {
-        return createLayer(viewW, viewH, pooled);
+    /** 借りた作業用の層を返す（このフレームの後の命令がすぐ使い回せる）。 */
+    void releaseLayer(GpuTexture t) {
+        work.release(t);
     }
 
-    /** 透明な {@code w × h} の層を作る（双一次で読める。{@code pooled} なら作業用の層のプールに入れる）。 */
-    GpuTexture createLayer(int w, int h, boolean pooled) {
+    /** 今の描く先と同じ大きさの、透明な層を作る（作業用の層の置き場の外: 持ち主が閉じる）。 */
+    GpuTexture createLayer() {
+        return createLayer(viewW, viewH);
+    }
+
+    /** 透明な {@code w × h} の層を作る（双一次で読める。作業用の層の置き場の外: 持ち主が閉じる）。 */
+    GpuTexture createLayer(int w, int h) {
         GpuTexture l = device.createTexture(TextureDesc.rgba8Linear(w, h, true));
-        if (pooled) allLayers.add(l);
+        clearLayer(l);
+        return l;
+    }
+
+    /** 層 {@code l} の使う範囲を透明に消す（作ったばかりの層は中身が決まらない）。 */
+    private void clearLayer(GpuTexture l) {
         if (activeFrame != null) {
             endPass();
             GpuPass p = activeFrame.beginPass(l, LoadOp.CLEAR, 0, null);
@@ -571,7 +583,6 @@ public final class GpuRenderBackend implements RenderBackend {
             p.end();
             f.end();
         }
-        return l;
     }
 
     /** グループの層を開く（{@code GpuLayerSink#beginGroup}。画布から呼ばれる）。開けなければ false（CPU が層を持つ）。 */
@@ -584,7 +595,8 @@ public final class GpuRenderBackend implements RenderBackend {
         if (layerStack.size() >= maxLayerDepth - 1) return false;
         if (GpuLayerBatch.simple(filters, masked, blend, extras) && batch.join(opacity, map)) return true;
         batch.yieldTo();
-        if (layerPool.isEmpty() && (allLayers.size() + 1L) * viewW * viewH * 4L > LAYER_VRAM_BUDGET) return false;
+        // 閉じるときに効果が借りる層まで含めて予算に収まるか（足りなければ CPU の層で描く。途中で足りなくなって効果を落とさない。M9-2H）
+        if (!work.affords(viewW, viewH, width, height, GpuEffects.layersFor(filters, masked, blend, extras))) return false;
         flushAll();
         endPass();
         GpuTexture l = acquireLayer();
@@ -767,9 +779,7 @@ public final class GpuRenderBackend implements RenderBackend {
             if (texCopyPipeline != null) { texCopyPipeline.close(); texCopyPipeline = null; }
             if (fxBlendPipeline != null) { fxBlendPipeline.close(); fxBlendPipeline = null; }
             if (fxCopyPipeline != null) { fxCopyPipeline.close(); fxCopyPipeline = null; }
-            for (GpuTexture l : allLayers) l.close();
-            allLayers.clear();
-            layerPool.clear();
+            work.close();
             if (mainTarget != null) { mainTarget.close(); mainTarget = null; }
             for (GpuTexture t : overlayTex.values()) t.close();
             overlayTex.clear();

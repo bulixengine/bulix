@@ -105,6 +105,8 @@ core/paint/gpu/GpuRetainedLayers#lastKeys | NONE | 今のフレームに聞か�
 core/paint/gpu/GpuRetainedLayers | NONE | gpu zero enabled placed broken openLayer layerDepth frame composites pasted | 部品・1 フレームの間だけ（層ごとの描き直す範囲と写し方・開いている層・描く順が割れたか・写したか）・比較の基準を作る切り替え・診断の数 | -
 core/paint/gpu/GpuRenderBackend#lastPrepared,seenOverflows | NONE | 準備と描画の受け渡し（render がこれでなければ準備し直す）・診断（溢れの数の変化を 1 度だけ知らせる） | - | -
 core/paint/gpu/GpuDamagePass | NONE | gpu keeps main | 1 フレームの間だけ（keeps は GpuRenderBackend#paintedClear から決める） | -
+core/paint/gpu/GpuWorkLayers#slots,retiring,liveBytes,retiringBytes,frame | RESOURCE | 効果の作業用の層のテクスチャ（使用中と空き）と、捨てて GPU の完了を待つ層のバイト・最後に使ったフレーム（M9-2H） | 物理寸法（使う範囲を刻みで切り上げた値。中身はグループを開くたびに消して描くので前の中身に依らない）。空きは IDLE_FRAMES 使わなければ閉じ、完了待ちは framesInFlight のフレームの後に会計から外す | GpuWorkLayersTest#aWidthSweepReusesThePhysicalSizesAndReclaimsAfterItStops, GpuWorkLayersTest#aDeviceThatStopsCreatingTexturesLeavesNoLeakOrDoubleClose, GlWorkLayerExtentTest#aWidthSweepMatchesExactLayersEveryFrame, GlWorkLayerExtentTest#roundedUpLayersMatchExactLayersForEveryEffect
+core/paint/gpu/GpuWorkLayers | NONE | device clearNew budget grain created evicted refused overBudget reclaimed failed | 部品・設定（予算と刻み）・診断の数 | -
 core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearReturnsTextures
 core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
 core/paint/gpu/GpuCanvas#externalTexCache | RESOURCE | ホストのテクスチャを包む実体 | ホストのテクスチャの番号 | -

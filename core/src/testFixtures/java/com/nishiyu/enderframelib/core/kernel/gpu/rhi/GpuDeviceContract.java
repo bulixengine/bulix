@@ -208,6 +208,65 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /**
+     * M9-2H: 使う範囲（{@link GpuTexture#use}）を物理寸法より小さくしたテクスチャは、消す・鋏・上げる・写す・読み戻すの全てで、その大きさの
+     * テクスチャとして左上原点で働く（物理寸法の違う 2 枚の間の写しも同じ位置）。範囲の外の領域・鋏は断る。
+     */
+    @Test
+    void aUsedRangeBehavesLikeATextureOfThatSize() {
+        GpuDevice d = open();
+        try {
+            GpuTexture a = d.createTexture(TextureDesc.rgba8(16, 12, true));
+            GpuTexture b = d.createTexture(TextureDesc.rgba8(24, 9, true));
+            a.use(8, 6);
+            b.use(8, 6);
+            assertEquals(16, a.width(), "物理寸法は変わらない");
+            assertEquals(8, a.usedWidth());
+            assertEquals(6, b.usedHeight());
+            clear(d, a, 0xFF000000, null);
+            clear(d, a, 0xFF0000FF, new int[]{1, 4, 3, 2}); // 下寄りの青（上から数える）
+            ByteBuffer src = ByteBuffer.allocateDirect(4 * 2 * 4);
+            for (int i = 0; i < 4; i++) src.put((byte) (40 + i)).put((byte) 0).put((byte) 0).put((byte) 255);
+            src.flip();
+            GpuFrame f = d.beginFrame();
+            f.upload(a, 6, 0, 2, 2, src); // 右上の 2×2
+            f.end();
+            byte[] all = readAll(d, a, new int[]{0, 0, 8, 6});
+            assertEquals(0x000000FF, px(all, 8, 0, 0), "消す範囲は使う範囲の全部");
+            assertEquals(0x0000FFFF, px(all, 8, 1, 4), "鋏は使う範囲の左上原点");
+            assertEquals(0x0000FFFF, px(all, 8, 3, 5));
+            assertEquals(0x000000FF, px(all, 8, 1, 3));
+            assertEquals((40 << 24) | 255, px(all, 8, 6, 0), "上げた先頭の行は上");
+            assertEquals((43 << 24) | 255, px(all, 8, 7, 1));
+            clear(d, b, 0x00000000, null);
+            f = d.beginFrame();
+            f.copy(a, b, new int[]{0, 3, 8, 3}); // 下半分を物理寸法の違う層へ
+            f.end();
+            byte[] copied = readAll(d, b, new int[]{0, 0, 8, 6});
+            assertEquals(0, px(copied, 8, 1, 2), "領域の外はそのまま");
+            assertEquals(0x0000FFFF, px(copied, 8, 1, 4), "写しは同じ位置（物理寸法が違っても）");
+            assertEquals(0x000000FF, px(copied, 8, 4, 4));
+            GpuFrame g = d.beginFrame();
+            try {
+                assertThrows(IllegalArgumentException.class, () -> g.readback(a, new int[]{0, 0, 9, 6}, ByteBuffer.allocateDirect(9 * 6 * 4)),
+                        "使う範囲の外の領域");
+                assertThrows(IllegalArgumentException.class, () -> g.beginPass(a, LoadOp.CLEAR, 0, new int[]{0, 0, 8, 7}), "使う範囲の外の鋏");
+            } finally {
+                g.end();
+            }
+            assertThrows(IllegalArgumentException.class, () -> a.use(17, 6), "物理寸法を超える範囲");
+            assertThrows(IllegalArgumentException.class, () -> a.use(0, 6));
+            a.use(16, 12); // 全部へ戻せる
+            clear(d, a, 0xFF00FF00, null);
+            byte[] whole = readAll(d, a, new int[]{0, 0, 16, 12});
+            assertEquals(0x00FF00FF, px(whole, 16, 15, 11), "全部を使えば全部を消す");
+            a.close();
+            b.close();
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void singleChannelTexturesRoundTrip() {
         GpuDevice d = open();

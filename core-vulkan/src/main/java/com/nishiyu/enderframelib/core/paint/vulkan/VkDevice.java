@@ -221,6 +221,11 @@ public final class VkDevice implements GpuDevice {
     }
 
     @Override
+    public int framesInFlight() {
+        return ringSize;
+    }
+
+    @Override
     public long maxBufferBytes() {
         long elems = Integer.toUnsignedLong(ctx.maxTexelBufferElements);
         return Math.min(64L * 1024 * 1024, elems * 2L);

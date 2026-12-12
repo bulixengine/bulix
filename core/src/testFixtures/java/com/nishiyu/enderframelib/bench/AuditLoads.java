@@ -161,8 +161,9 @@ public final class AuditLoads {
 
     /**
      * 高さ 110px の {@code filter:blur(3px)}（{@code will-change:transform} の有無）の要素の幅を 120〜151px へ 1 フレームずつ広げ、その後
-     * 固定する。作業用の層の数を 1・8・16・24・32・48 フレーム目に数える（GPU の描画器の層の扱いを RHI の記録で見る。描く命令は GL と同じ）。
-     * 幅が止まった後は今の大きさの層だけが残る（{@code will-change} の無い場合と同じ 3 枚。古い大きさの層を回収する。計画書 M9-2H）。
+     * 固定する。作業用の層の数を 1・8・16・24・32・40・48 フレーム目に数える（GPU の描画器の層の扱いを RHI の記録で見る。描く命令は GL と同じ）。
+     * 幅が変わる間も物理寸法を刻みで切り上げた 3 枚を使い回し（M9-2H の前は {@code will-change} のとき 96 枚まで増えた）、幅が止まって
+     * 描き直さなくなると空きの層を閉じて 0 枚になる（計画書 M9-2H）。
      */
     public static Observation gpuWorkLayers(boolean willChange) {
         String html = "<html><body style='margin:0;background:#fff'><div id=b style='margin:20px;height:110px;width:120px;background:#36c;"
@@ -182,7 +183,7 @@ public final class AuditLoads {
                 if (f == 32) v.put("bytesAt32", (double) be.workLayers()[1]);
             }
         }
-        return obs("gpu-work-layers", willChange ? "will-change:transform" : "no will-change", v, Map.of("layersAt48", 3.0), "M9-2H");
+        return obs("gpu-work-layers", willChange ? "will-change:transform" : "no will-change", v, Map.of("layersAt32", 3.0, "layersAt48", 0.0), "M9-2H");
     }
 
     /**

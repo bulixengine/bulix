@@ -55,6 +55,8 @@ core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測�
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/rhi/GpuTexture.java#usedHeight | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
+core/kernel/gpu/rhi/GpuTexture.java#usedWidth | PROBE | テストが観測する使う範囲（M9-2H。描画器は使う範囲を設定して物理寸法との比で引き、GL・Vulkan の装置は実装の欄を直に読む）
 core/kernel/gpu/rhi/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口
 core/kernel/gpu/rhi/RecordingGpuDevice.java#commandCount | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/rhi/RecordingGpuDevice.java#framesBegun | PROBE | テストが観測する診断・数・中身
@@ -106,7 +108,7 @@ core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測�
 core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
 core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
 core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
-core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層のテクスチャの数と RGBA8 の寸法で換算したバイト。M6g-0 の AuditLoads。回収は M9-2H）
+core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層の置き場が持つテクスチャの数と物理寸法のバイト。M6g-0 の AuditLoads。会計の全部は workLayerStats。M9-2H）
 core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観測する診断・数・中身（持ち越す作業用の画素が Humongous にならない。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）

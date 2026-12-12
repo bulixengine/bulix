@@ -127,7 +127,7 @@ final class GpuRetainedLayers implements LayerStore {
         if (t != null && t.width() == w && t.height() == h) return false;
         closeOpenLayer();
         if (t != null) t.close();
-        layers[i] = gpu.createLayer(Math.max(1, w), Math.max(1, h), false);
+        layers[i] = gpu.createLayer(Math.max(1, w), Math.max(1, h));
         return true;
     }
 

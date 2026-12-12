@@ -85,7 +85,7 @@ final class GpuScrollLayers {
                 Held rem = retained.remove(oldest);
                 if (rem.layer != null) rem.layer.close();
             }
-            GpuTexture layer = gpu.createLayer(false);
+            GpuTexture layer = gpu.createLayer();
             if (layer == null) return RetainPlan.NONE;
             r = new Held();
             r.layer = layer;

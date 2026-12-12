@@ -39,5 +39,6 @@ class AuditLoadsTest {
         assertTrue(AuditLoads.cpuDamage("none", 6).asExpected(), "効果の無い差分描画が全面になった");
         assertTrue(AuditLoads.idleNeedsFrame(false, 100).asExpected(), "呼び出し手のスレッドで静止した画面が起きた");
         assertTrue(AuditLoads.gpuWorkLayers(false).asExpected(), "will-change の無い作業用の層が増え続けた");
+        assertTrue(AuditLoads.gpuWorkLayers(true).asExpected(), "will-change の作業用の層が幅ごとに増えたか、止まっても返さなかった（M9-2H）");
     }
 }
