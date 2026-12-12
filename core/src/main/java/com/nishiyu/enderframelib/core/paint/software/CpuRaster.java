@@ -248,6 +248,9 @@ final class CpuRaster {
         underTiles = damage;
     }
 
+    /** このフレームの UA の塗りの色（事前乗算。{@link #beginFrame}）。 */
+    int clearColor() { return clear; }
+
     /** 保つ層の合成が段と層を重ねる地の色（根が閉じた群なら透明）。 */
     int canvasFill() { return canvas != 0 ? 0 : clear; }
 
