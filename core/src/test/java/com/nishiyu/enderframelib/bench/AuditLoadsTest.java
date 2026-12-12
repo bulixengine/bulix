@@ -40,5 +40,6 @@ class AuditLoadsTest {
         assertTrue(AuditLoads.idleNeedsFrame(false, 100).asExpected(), "呼び出し手のスレッドで静止した画面が起きた");
         assertTrue(AuditLoads.gpuWorkLayers(false).asExpected(), "will-change の無い作業用の層が増え続けた");
         assertTrue(AuditLoads.gpuWorkLayers(true).asExpected(), "will-change の作業用の層が幅ごとに増えたか、止まっても返さなかった（M9-2H）");
+        assertTrue(AuditLoads.gridAutoFitEmptyTrack().asExpected(), "全て空の auto-fit の列が潰れず、絶対配置の子が 0px でない（M8-11）");
     }
 }

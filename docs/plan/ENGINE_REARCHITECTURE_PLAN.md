@@ -10,16 +10,16 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M8-11](#m8-11)** の Grid の dense 探索と空の auto-fit 列。[M9-2H](#m9-2h) で GPU 作業層を物理寸法の刻みで使い回し、予算・GPU の完了待ち・静止後の回収を 1 つの置き場 `GpuWorkLayers` に集めた（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
+**次は [M7-7](#m7-7)** の兄弟を対象にする `:has()` の無効化と候補探索。[M8-11](#m8-11) で Grid の自動配置を lane ごとのビット列の占有表 `GridOccupancy` にし、dense 2,000 件の幅の往復をレイアウト p50 129.3 → 5.10 ms・確保 196.8 → 16.6 MB / フレームにした。全て空の `auto-fit` も潰す（2026-12-13）。CSS の探索と前回断片の照合（M8-12）を、スクロール保持の統合より先に直す。
 
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。次は [M6a-3](#m6a-3) で Minecraft 固有のものを MOD へ移し（CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①・A・H、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）を解消 |
-| 直近の WPT | 段 1 は **9,524 / 21,018**、段 2 は **1,039 / 3,414**（M9-2A で増減 0・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
-| 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタに大きな費用を確認（GPU 作業層の増加は M9-2H で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜11、M9-1、M9-2 ①・A・H、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）と Grid の dense・空の auto-fit（M8-11）を解消 |
+| 直近の WPT | 段 1 は **9,526 / 21,018**、段 2 は **1,039 / 3,414**（M8-11 で css-grid +2・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
+| 性能の現在地 | 兄弟セレクタ、背景フィルタ、Grid の前回断片の照合（M8-12）に大きな費用を確認（GPU 作業層の増加は M9-2H、Grid の dense は M8-11 で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
 
@@ -100,8 +100,8 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | --- | --- | --- |
 | ~~P0~~ [M6g-0](#m6g-0)（解消 2026-12-13） | コード | [FineProfileMain](../../core/src/jmh/java/com/nishiyu/enderframelib/bench/FineProfileMain.java#L186) の経過時間と [Chrome 集計](../../core/src/bench-crossengine/summarize-matrix.js#L32) の並列処理を含む時間の和を比較。スクロールも 1 CSS px の変更（旧 `trace.js`。M6g-0 で削除）と [ホイール入力](../../core/src/main/java/com/nishiyu/enderframelib/common/ScrollInput.java#L29) で異なる |
 | ~~P0~~ [M9-2H](#m9-2h)（解消 2026-12-13） | GL 実測 | 旧 `GpuRenderBackend` は寸法が一致しないと作業層を足し、予算は空のプールだけで見積もり、`GpuEffects` の直接取得は判定を通らなかった。今は `GpuWorkLayers` が物理寸法で使い回し、グループを開く前に必要枚数で予算を判定する |
-| P0 [M8-11](#m8-11) | CPU 実測 | [GridPlacement](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L171) は dense で先頭から空きを探し直す。`HashSet<Long>` でセル単位の検索とボックス化が発生する |
-| P1 [M8-11](#m8-11) | Chrome 対照 | [GridPlacement:281](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L281) は全列が空なら折り畳まず戻る。`GridFlow:215` は列数を最低 1 にする。全列が空の auto-fit で絶対配置の位置がずれる |
+| ~~P0~~ [M8-11](#m8-11)（解消 2026-12-13） | CPU 実測 | 旧 `GridPlacement` は dense で先頭から空きを探し直し、`HashSet<Long>` でセル単位の検索とボックス化が発生した。今は `GridOccupancy` が lane ごとの 64 位置のビット列で埋まった語を飛ばし、幅・位置ごとに入らない lane の次を覚える |
+| ~~P1~~ [M8-11](#m8-11)（解消 2026-12-13） | Chrome 対照 | 旧 `GridPlacement` は全列が空なら折り畳まず戻り、`GridFlow` は列数を最低 1 にした。今は全て空でも潰し、空の 300px の Grid の `grid-column:2/3;left:0` の子は 0px（Chrome と同じ） |
 | P0 [M7-7](#m7-7) | CPU 実測 | [SelectorMatcher](../../core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorMatcher.java#L254) は単純な `+` でも後続兄弟と子孫を列挙し、一致後も列挙を続ける。[StyleInvalidation](../../core/src/main/java/com/nishiyu/enderframelib/core/dom/StyleInvalidation.java#L142) の先行兄弟の無効化と重なる |
 | P1 [M8-12](#m8-12) | コード | [GridFlow:195](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridFlow.java#L195) が各子について同ファイル 253 行の先頭からの検索を呼ぶ。順序不変でも前回の断片との照合が二次になる |
 | P0 [M9-2I](#m9-2i) | CPU 実測 | [SceneDamage:186](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/SceneDamage.java#L186) は新旧どちらかに背景フィルタがあると、シーン変更時に画面外の効果も含めて全面を指定する |
@@ -167,7 +167,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
-| レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する |
+| レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（ブロック・flex・グリッド・表・段組。行の原子は行を閉じた後に `InlineSpans.liftAtoms`。決定 DD）。包含ブロックと描画先が異なる場合に `OofPath` → `OofRouter` → `OofRoute` で渡す。途中のスクロールは `AnchorScroll` で戻す。現行の制限は §1.1 |
 | Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
@@ -203,8 +203,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 完了（2026-12-13） |
 | 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 完了（2026-12-13） |
 | 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 完了（2026-12-13） |
-| 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 次に着手 |
-| 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 未着手 |
+| 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 完了（2026-12-13） |
+| 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 次に着手 |
 | 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 未着手 |
 | 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 未着手 |
 | 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | 未着手 |
@@ -286,6 +286,14 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 - **auto-fit**　明示グリッドの線番号、実寸、gap を区別する。空の繰り返しトラックが全数でも幅と隣接する gap を潰し、線番号・名前と座標の対応を残す。絶対配置の子だけではトラックを使用中にしない。最低 1 列を要求する内部処理が表示上の幅を復活させないようにする。
 
 **完了条件**　§4.5 の均等な単一セル系列で候補訪問と一時確保の二次増加を解消する。空の 300px 幅の Grid で `repeat(auto-fit,100px)` の 3 列の幅はすべて 0、`position:absolute;grid-column:2/3;left:0` の子は x=0。部分的に空、span、名前付き線、負の線番号、縦書き、subgrid も `GridPlacementTest`・`GridAutoFitTest`・`GridOutOfFlowTest` で検証する。
+
+**実装（2026-12-13・完了）**
+
+- **占有表**　`GridOccupancy`（1 回の配置の間だけの作業域）が、自動配置の伸ばす軸の 1 本（lane。行の向きなら行、列の向きなら列）ごとに、もう一方の軸の位置を 64 個ずつの `long` に持つ。lane は開番地法の表で引き、遠い座標の項目があっても最大の座標まで一括で確保しない。空きの探索は埋まった語・空の語を 1 度に飛ばし、複数の lane にまたがる項目は共通する空きを探す。旧 `HashSet<Long>` と lane のカーソルの `HashMap<Integer,Integer>` は削除した。
+- **dense**　占有は増えるだけなので、ある lane に幅 w の空きが無ければ以後も無い。位置を問わない探索は幅ごと、位置を固定した探索は（位置, 幅）ごとに、先頭から続く入らない lane の次を覚え、毎回 (0, 0) から調べ直さない。最初の空きへ戻る意味と、幅広の項目が入らなかった穴を後の小さい項目に残す順は変えない。dense でない配置のカーソルと固定位置の規則も従来どおり。
+- **auto-fit**　全てのトラックが空でも潰す（以前は全て空なら潰さず、最低 1 列を残した）。`GridFlow` の列の数の下限 1 と `place` の下限 1 を外し、空の Grid は 0 本。使用中の判定は項目のまたぐ範囲の差分の配列で、項目数 + トラック数に比例。線の番号と名前は従来どおり潰す前の番号で解いて `mapLine` で写す。絶対配置の子は流れの項目に無く、トラックを使用中にしない。
+- **試験**　`GridOutOfFlowTest`（全て空の列・行・縦書き・名前と残るトラック・負の線・subgrid が占めるトラック。修正前は 5 件中 3 件が失敗）、`GridPlacementTest`（dense の穴埋め、狭い穴を残す、列の向き、固定列、5,000 行目の項目）、`GridOccupancyTest`（セルを 1 つずつ調べる参照との乱択の一致、§4.5 の系列と固定位置の系列で訪問が件数に比例）、`AuditLoadsTest`（空の auto-fit の負荷が期待どおり）。WPT は段 1 の css-grid +2（`grid-positioned-items-implicit-grid-001`・`grid-positioned-items-padding-001`。トラックの無い空の Grid が 0 列になったことと、全て空の auto-fit の潰し）、後退 0。
+- **計測**　§4.5 の負荷の交互 3 回の中央値（開発機、JVM の制限なし）。dense のレイアウト p50 は 500 / 1,000 / 2,000 件で 7.93 / 35.52 / 129.31 ms → 1.09 / 1.86 / 5.10 ms、確保は 14.56 / 52.12 / 196.80 → 4.30 / 8.36 / 16.57 MB / フレームで、dense でない row と同じ水準。row は別の交互 3 回で 1,000 / 2,000 件 1.93 / 5.24 ms → 2.03 / 5.07 ms（雑音の範囲）。row の 1,000 件から 2,000 件の伸びが件数比より大きいのは前回断片の照合（M8-12）。
 
 <a id="m8-12"></a>
 
@@ -600,7 +608,7 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 | 区分 | 合格 / 分母 | 判定 |
 | --- | --- | --- |
-| 段 1 | **9,524 / 21,018（45.3%）** | M8-10 で +3（CSS2・css-align・css-grid 各 1）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
+| 段 1 | **9,526 / 21,018（45.3%）** | M8-11 で css-grid +2（全て空の auto-fit と、トラックの無い空の Grid が 0 列になったことによる絶対配置の各 1 件）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
 | 段 2 | **1,039 / 3,414** | M8-10 で css-contain +1、後退 0 |
 | 構文・算出値 | 6,477 / 10,637 | `WptParsingRatchetTest` の記録。M9-2A で `order-computed` +2（2^24 を超える整数）。文法 313 / 313 を維持 |
 | スモーク | 756 件・42 仕様 | M8-7 ⑥ 時点の選定規模。Linux を含む CI で継続 |
@@ -609,7 +617,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 主な対象 | 集計 |
 | --- | --- |
-| 段 1・配置とテキスト | CSS2 4,000/6,133、css-position 52/329、css-writing-modes 431/1,210、css-text 572/1,476、css-grid 831/1,468、css-flexbox 812/1,315、css-tables 127/297、css-sizing 283/634、selectors 155/770 |
+| 段 1・配置とテキスト | CSS2 4,000/6,133、css-position 52/329、css-writing-modes 431/1,210、css-text 572/1,476、css-grid 833/1,468、css-flexbox 812/1,315、css-tables 127/297、css-sizing 283/634、selectors 155/770 |
 | 段 1・描画 | compositing 34/67、css-backgrounds 135/490、css-masking 118/505、css-transforms 356/915、filter-effects 163/372 |
 | 段 2 | css-break 331/667、css-multicol 311/608、css-anchor-position 29/441、css-will-change 39/53、css-logical 44/89 |
 
@@ -628,6 +636,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 購読 | 子の切替で購読が増加 | M6f の監査で確認 | M6a-0 で 100 回後と 1 回後が同数 |
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
+| **計算量** | Grid の dense 2,000 件の幅の往復（§4.5。交互 3 回の中央値） | レイアウト p50 **5.10 ms**・確保 **16.57 MB / フレーム**（2026-12-13・M8-11。前は 129.31 ms・196.80 MB）。dense の訪問は件数に比例（`GridOccupancyTest`） | 訪問の二次増加 0 を維持。row との差を増やさない |
 | **資源** | GPU 作業層（§4.5 の幅の往復。RHI の記録） | **3 枚・442,368 バイト**、静止 8 フレームで **0 枚**（2026-12-13・M9-2H。前は 96 枚・止まっても 96 枚） | 往復で増えない・静止後 0 を維持（`AuditLoadsTest`・`GpuWorkLayersTest`） |
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
 | **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行。M9-2A 後も `memoryAndLatencyGate`・`costGate` とも上限内） |
@@ -664,7 +673,9 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | row | 12.56 ms | 1.30 ms |
 | row dense | 70.93 ms | 1.20 ms |
 
-本エンジン側はシーン更新も含む。処理区間が異なるため、この表から描画速度や表示遅延の倍率を算出しない。別に、空の auto-fit 列の例では青い子の左端が本エンジンで 100px、Chrome で 0px だった。
+本エンジン側はシーン更新も含む。処理区間が異なるため、この表から描画速度や表示遅延の倍率を算出しない。別に、空の auto-fit 列の例では青い子の左端が本エンジンで 100px、Chrome で 0px だった（M8-11 で 0px）。
+
+**M8-11 後（2026-12-13）**　同じ負荷（`AuditLoads.gridFlow`。JVM の制限なし）の交互 3 回の中央値で、dense の p50 は 500 / 1,000 / 2,000 件で 1.09 / 1.86 / 5.10 ms（前 7.93 / 35.52 / 129.31 ms）、確保は 4.30 / 8.36 / 16.57 MB / フレーム（前 14.56 / 52.12 / 196.80 MB）。row は別の交互 3 回で 1,000 / 2,000 件 2.03 / 5.07 ms（前 1.93 / 5.24 ms。雑音の範囲）。
 
 **兄弟セレクタ**は 2,000 要素の末尾で `active` を切り替え、属性変更から `flushInvalidation()` までを測定した。p50 は `i.active` 0.075 ms、`i:has(+ .active)` 12.11 ms、`i:has(~ .active)` 44.59 ms。表示が変わる要素数も異なるため、M7-7 では一致数と候補訪問数を分ける。
 
