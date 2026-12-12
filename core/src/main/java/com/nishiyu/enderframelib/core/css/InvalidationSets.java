@@ -220,8 +220,7 @@ public final class InvalidationSets {
                     if (!viaHas) addHasOwner(relative, owner);
                     // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
                     // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
-                    char lead = relative.combinator();
-                    InvalidationScope inner = isSubject ? InvalidationScope.owners(lead == '+' || lead == '~') : InvalidationScope.WHOLE;
+                    InvalidationScope inner = isSubject ? InvalidationScope.owners(siblingSteps(relative)) : InvalidationScope.WHOLE;
                     addSelector(relative.selector(), inner, true, UNBOUNDED); // 持ち主は箱の木が hasReach から解き直す
                 }
             }
@@ -241,16 +240,26 @@ public final class InvalidationSets {
             return;
         }
         hasReach |= HAS_ANCESTORS;
-        char lead = relative.combinator();
-        if (lead != '+' && lead != '~') return;
+        int k = siblingSteps(relative);
+        if (k == 0) return;
         hasReach |= HAS_SIBLINGS;
+        hasSiblingReach = Math.max(hasSiblingReach, k);
+    }
+
+    /**
+     * 相対セレクタの先頭の兄弟の結合子の連なりが、持ち主から何個後ろの兄弟まで届くか（{@code + X} は 1、{@code + A + X} は 2、{@code ~} を
+     * 含めば {@link #UNBOUNDED}、兄弟で始まらなければ 0）。子孫・子へ移った先は兄弟の子孫で、持ち主から見て前の兄弟の数は増えない。
+     */
+    static int siblingSteps(RelativeSelector relative) {
+        char lead = relative.combinator();
+        if (lead != '+' && lead != '~') return 0;
         int k = lead == '~' ? UNBOUNDED : 1;
         for (char c : relative.selector().combinators().toCharArray()) {
             if (c == '~') k = UNBOUNDED;
-            else if (c != '+') break; // 子孫・子へ移った先は、兄弟の子孫（持ち主から見て前の兄弟の数は増えない）
+            else if (c != '+') break;
             else if (k != UNBOUNDED) k++;
         }
-        hasSiblingReach = Math.max(hasSiblingReach, k);
+        return k;
     }
 
     /** {@code :has()} の引数の中に、結合子を持つ入れ子の選択子（{@code :is()}・{@code :not()}・{@code :where()}・{@code of S}）があるか。 */

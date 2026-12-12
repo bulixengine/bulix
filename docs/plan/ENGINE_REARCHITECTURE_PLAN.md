@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M7-7](#m7-7)** の兄弟を対象にする `:has()` の無効化と候補探索。[M8-11](#m8-11) で Grid の自動配置を lane ごとのビット列の占有表 `GridOccupancy` にし、dense 2,000 件の幅の往復をレイアウト p50 129.3 → 5.10 ms・確保 196.8 → 16.6 MB / フレームにした。全て空の `auto-fit` も潰す（2026-12-13）。CSS の探索と前回断片の照合（M8-12）を、スクロール保持の統合より先に直す。
+**次は [M8-12](#m8-12)** の前回の子断片を探す処理の共通化。[M7-7](#m7-7) で兄弟を対象にする `:has()` の照合を相対セレクタの形で絞り（単純な `+` は隣の 1 個、単純な `~` は同じ親につき後ろから 1 度）、無効化の先行する兄弟を `+` の段の数に限った。2,000 件の末尾の切り替えで `:has(+ .active)` は 11.49 → 0.20 ms、`:has(~ .active)` は 49.94 → 2.08 ms（2026-12-13）。前回断片の照合（M8-12）を、スクロール保持の統合より先に直す。
 
 **並行して MOD の分離を進める（[決定 DL](#decisions)）。** [M6a-2](#m6a-2) で core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を台帳にした（2026-12-13）。次は [M6a-3](#m6a-3) で Minecraft 固有のものを MOD へ移し（CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
 
@@ -102,7 +102,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | ~~P0~~ [M9-2H](#m9-2h)（解消 2026-12-13） | GL 実測 | 旧 `GpuRenderBackend` は寸法が一致しないと作業層を足し、予算は空のプールだけで見積もり、`GpuEffects` の直接取得は判定を通らなかった。今は `GpuWorkLayers` が物理寸法で使い回し、グループを開く前に必要枚数で予算を判定する |
 | ~~P0~~ [M8-11](#m8-11)（解消 2026-12-13） | CPU 実測 | 旧 `GridPlacement` は dense で先頭から空きを探し直し、`HashSet<Long>` でセル単位の検索とボックス化が発生した。今は `GridOccupancy` が lane ごとの 64 位置のビット列で埋まった語を飛ばし、幅・位置ごとに入らない lane の次を覚える |
 | ~~P1~~ [M8-11](#m8-11)（解消 2026-12-13） | Chrome 対照 | 旧 `GridPlacement` は全列が空なら折り畳まず戻り、`GridFlow` は列数を最低 1 にした。今は全て空でも潰し、空の 300px の Grid の `grid-column:2/3;left:0` の子は 0px（Chrome と同じ） |
-| P0 [M7-7](#m7-7) | CPU 実測 | [SelectorMatcher](../../core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorMatcher.java#L254) は単純な `+` でも後続兄弟と子孫を列挙し、一致後も列挙を続ける。[StyleInvalidation](../../core/src/main/java/com/nishiyu/enderframelib/core/dom/StyleInvalidation.java#L142) の先行兄弟の無効化と重なる |
+| ~~P0~~ [M7-7](#m7-7)（解消 2026-12-13） | CPU 実測 | 旧 `SelectorMatcher` は単純な `+` でも後続の兄弟と子孫を列挙し、一致後も続けた。旧 `StyleInvalidation` は先行する兄弟を全て解き直した。今は相対セレクタの形で候補を絞って一致で止め、先行する兄弟は `+` の段の数だけ（`~` は限りなく、歩いた兄弟で止める） |
 | P1 [M8-12](#m8-12) | コード | [GridFlow:195](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridFlow.java#L195) が各子について同ファイル 253 行の先頭からの検索を呼ぶ。順序不変でも前回の断片との照合が二次になる |
 | P0 [M9-2I](#m9-2i) | CPU 実測 | [SceneDamage:186](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/SceneDamage.java#L186) は新旧どちらかに背景フィルタがあると、シーン変更時に画面外の効果も含めて全面を指定する |
 | P1 [M9-2J](#m9-2j) | コード | CPU 保持層 128 MiB、GPU 保持層 256 MiB、GPU 作業層 512 MiB、旧 GPU スクロール保持 3 枚と個別に管理。複数ビューを含む総量が分からない。これらは設定上の上限であり常時使用量ではない |
@@ -166,7 +166,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。互いのファイルを道で読まない（M6a-2。`ModIsolationTest`・`ModHealthRatchetTest`）。試験の実文書は `TestDocuments`（testFixtures）、MOD の番人は MOD の試験。MOD は core の内部の型・パッケージ 97 個を 65 ファイルから使う（台帳 `mod-internal-imports.txt`。`core.paint`・`core.dom` は 40 個）。MOD だけが呼ぶ core の口 67 個は `test-only-code.txt` の `HOST`。MOD の JAR は core 系のクラスを展開して入れる（M6a-5 で jarJar）。Minecraft 固有のものは `ua.css`・`FontFaceRules`・`DocumentLoader`・`api.config` に残る（M6a-3） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
-| 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
+| 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める（`:has()` の先行する兄弟は `+` の段の数 `precedingSpan`。M7-7）。兄弟を対象にする `:has()` の照合は相対セレクタの形で候補を絞り、単純な `~` は 1 回の組み立ての作業域 `SiblingHasScan` を使う。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する。Grid の自動配置は `GridOccupancy`（lane ごとの 64 位置のビット列。dense は幅・位置ごとに入らない lane の次を覚える）。空の `auto-fit` は全て空でも潰し、線は潰す前の番号で解いて写す（M8-11） |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（ブロック・flex・グリッド・表・段組。行の原子は行を閉じた後に `InlineSpans.liftAtoms`。決定 DD）。包含ブロックと描画先が異なる場合に `OofPath` → `OofRouter` → `OofRoute` で渡す。途中のスクロールは `AnchorScroll` で戻す。現行の制限は §1.1 |
@@ -204,8 +204,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 完了（2026-12-13） |
 | 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 完了（2026-12-13） |
 | 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 完了（2026-12-13） |
-| 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 次に着手 |
-| 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 未着手 |
+| 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 完了（2026-12-13） |
+| 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 次に着手 |
 | 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 未着手 |
 | 9 | [M9-2C](#m9-2c) | 位置・効果と描画順を分離。深い OOF、インライン、sticky の欠落を修正 | 未着手 |
 | 10 | [M9-3A](#m9-3a) | 合成と費用判定に必要な視覚値を型付きにする | 未着手 |
@@ -252,6 +252,14 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 3. 単純な `~` で多数の先行兄弟を再照合するときは、同じ親・同じ条件につき後ろから一度だけ調べる。後続の一致の有無を利用し、現在の要素自身は含めない。作業情報はそのスタイル計算内で破棄する。
 
 **完了条件**　500・1,000・2,000 件の末尾のクラス切替で、単純な `+` は隣接候補だけを照合し、単純な `~` の候補訪問は兄弟数に比例する。一致なし、複数一致、間の文字、疑似状態、挿入・削除、複合条件で全再計算と一致する。実際に表示が変わる先行兄弟の更新を省かない。
+
+**実装（2026-12-13・完了）**
+
+- **候補の絞り込み**　`SelectorMatcher.matchesRelative` が相対セレクタの形で候補を決め、一致した所で止める。`+` だけの連なりは（複合の数）個後ろの要素 1 つ（文字の節は飛ばす）。兄弟の結合子だけ（`+ .a ~ .b`・`~ .a + .b`）は後続の兄弟だけで部分木へ降りない。`>` で始まり残りが兄弟の結合子なら子だけ。子孫・子を含む（`+ .a .b`）ときだけ部分木。`~` の境界の判定は先行する兄弟をたどらず、同じ親の中の位置で比べる。旧 `forEachCandidate`・`visitSubtree` は削除した。
+- **単純な `~` の作業域**　`SiblingHasScan`（`core.css.model`）が、同じ親・同じ相対セレクタにつき X に一致する最後の子の位置を後ろから 1 度だけ調べて持ち、持ち主の答えは「その位置が持ち主より後ろか」。`ContainerScope` が `StyleSource.beginPass` で作り `endPass` で捨てる（1 回の箱の木の組み立ての中だけ。`StateLookup.siblingHasScan` は他の照合では null）。`cross-frame-state.txt` は `NONE`。
+- **無効化**　`InvalidationScope` の先行する兄弟を真偽値から数 `precedingSpan`（`+ X` は 1、`+ A + X` は 2、`~` を含めば限りなし）にし、`StyleInvalidation` は近い方からその数の要素だけを台帳へ書く。`+` の外側の兄弟の結合子は 1 段ずつ減らし、尽きたら従来どおり文書全体。`NonLocalReach` は限りなく歩いた兄弟を 1 回の台帳の読みの間だけ覚えてそこで止まる（台帳に兄弟が並ぶと、節ごとに先頭まで歩いて二乗だった）。
+- **試験**　`SiblingHasInvalidationTest`（2,000 個の兄弟の末尾の切り替えで台帳が兄弟の数に比例しない〈修正前 2,003 件〉、9 種の相対セレクタ × 一致なし・複数一致・間の文字・`:checked`・兄弟の中の子孫・挿入・削除の 12 手を `FrameOracle` で比べる）、`SiblingHasScanTest`（`+` は持ち主ごとに 1 個、`~` の訪問は件数に比例、答えは作業域なしの照合と一致）、`NonLocalReachWalkTest`（限りの無い歩きの数が件数に比例）、`InvalidationScopeTest`（`preceding1`・`preceding2`）。変異（`~` の作業域を外す・`+` で後続を全て見る・歩きを止めない）でそれぞれ落ちる。WPT は増減なし。
+- **計測**　§4.5 の負荷（`AuditLoads.siblingHas`）の交互 3 回の中央値（開発機）。500 / 1,000 / 2,000 件で `:has(+ .active)` 1.66 / 4.07 / 11.49 → 0.26 / 0.22 / 0.20 ms、`:has(~ .active)` 3.23 / 12.03 / 49.94 → 1.74 / 2.03 / 2.08 ms、`i.active` 0.30 / 0.26 / 0.25 → 0.30 / 0.29 / 0.20 ms（変わらず）。`~` は表示の変わる先行する兄弟を全て解き直す（省かない）。
 
 ### 3.4 M8　配置の正しさとレイアウト費用
 
@@ -637,6 +645,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
 | **計算量** | Grid の dense 2,000 件の幅の往復（§4.5。交互 3 回の中央値） | レイアウト p50 **5.10 ms**・確保 **16.57 MB / フレーム**（2026-12-13・M8-11。前は 129.31 ms・196.80 MB）。dense の訪問は件数に比例（`GridOccupancyTest`） | 訪問の二次増加 0 を維持。row との差を増やさない |
+| **計算量** | 兄弟を対象にする `:has()` の 2,000 件の末尾の切り替え（§4.5。交互 3 回の中央値） | `:has(+ .active)` **0.20 ms**・`:has(~ .active)` **2.08 ms**（2026-12-13・M7-7。前は 11.49・49.94 ms）。`+` は持ち主ごとに 1 個、`~` の訪問と無効化の歩きは件数に比例（`SiblingHasScanTest`・`NonLocalReachWalkTest`） | 訪問の二次増加 0 を維持 |
 | **資源** | GPU 作業層（§4.5 の幅の往復。RHI の記録） | **3 枚・442,368 バイト**、静止 8 フレームで **0 枚**（2026-12-13・M9-2H。前は 96 枚・止まっても 96 枚） | 往復で増えない・静止後 0 を維持（`AuditLoadsTest`・`GpuWorkLayersTest`） |
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
 | **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行。M9-2A 後も `memoryAndLatencyGate`・`costGate` とも上限内） |
@@ -678,6 +687,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 **M8-11 後（2026-12-13）**　同じ負荷（`AuditLoads.gridFlow`。JVM の制限なし）の交互 3 回の中央値で、dense の p50 は 500 / 1,000 / 2,000 件で 1.09 / 1.86 / 5.10 ms（前 7.93 / 35.52 / 129.31 ms）、確保は 4.30 / 8.36 / 16.57 MB / フレーム（前 14.56 / 52.12 / 196.80 MB）。row は別の交互 3 回で 1,000 / 2,000 件 2.03 / 5.07 ms（前 1.93 / 5.24 ms。雑音の範囲）。
 
 **兄弟セレクタ**は 2,000 要素の末尾で `active` を切り替え、属性変更から `flushInvalidation()` までを測定した。p50 は `i.active` 0.075 ms、`i:has(+ .active)` 12.11 ms、`i:has(~ .active)` 44.59 ms。表示が変わる要素数も異なるため、M7-7 では一致数と候補訪問数を分ける。
+
+**M7-7 後（2026-12-13）**　同じ負荷の交互 3 回の中央値で、2,000 件の `i:has(+ .active)` は 11.49 → 0.20 ms、`i:has(~ .active)` は 49.94 → 2.08 ms（500 / 1,000 件は 0.26 / 0.22 ms と 1.74 / 2.03 ms。`i.active` は 0.20 ms で変わらず）。候補の訪問数は `SiblingHasScanTest` が件数に比例することを確かめる。
 
 #### GPU 作業層・背景効果・起床
 

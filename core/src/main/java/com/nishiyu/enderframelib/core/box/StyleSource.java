@@ -64,12 +64,16 @@ public final class StyleSource {
     }
 
     /** 箱の木の組み立てを始める。 */
-    public void beginPass() { inPass = true; }
+    public void beginPass() {
+        inPass = true;
+        scope.beginPass();
+    }
 
     /** 箱の木の組み立てを終える（{@link #sharing} を捨てる）。 */
     public void endPass() {
         inPass = false;
         sharing = null;
+        scope.endPass();
     }
 
     /**

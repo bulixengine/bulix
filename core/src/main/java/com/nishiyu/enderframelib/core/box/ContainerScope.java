@@ -4,6 +4,7 @@ import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.ContainerBox;
 import com.nishiyu.enderframelib.core.css.model.ContainerType;
 import com.nishiyu.enderframelib.core.css.model.ElementState;
+import com.nishiyu.enderframelib.core.css.model.SiblingHasScan;
 import com.nishiyu.enderframelib.core.css.model.StateLookup;
 import com.nishiyu.enderframelib.core.dom.InteractionState;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -25,9 +26,26 @@ final class ContainerScope implements StateLookup {
     private final StateLookup base;
     private final List<HtmlNode> nodes = new ArrayList<>();
     private final List<Style> styles = new ArrayList<>();
+    /** 兄弟を対象にする {@code :has()} の作業域（{@link #beginPass} から {@link #endPass} まで。M7-7）。 */
+    private SiblingHasScan siblingHas;
 
     ContainerScope(StateLookup base) {
         this.base = base;
+    }
+
+    /** 箱の木の組み立てを始める: 兄弟を対象にする {@code :has()} の作業域を新しく作る。 */
+    void beginPass() {
+        siblingHas = new SiblingHasScan();
+    }
+
+    /** 組み立てを終える: 作業域を捨てる（DOM と対話状態は次の組み立てまでに変わり得る）。 */
+    void endPass() {
+        siblingHas = null;
+    }
+
+    @Override
+    public SiblingHasScan siblingHasScan() {
+        return siblingHas;
     }
 
     void push(HtmlNode n, Style computed) {

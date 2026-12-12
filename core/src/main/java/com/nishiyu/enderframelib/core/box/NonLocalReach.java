@@ -34,6 +34,11 @@ final class NonLocalReach {
     private int has, siblingReach;
     /** 祖先をたどり終えた節（1 回の台帳の読みの間。同じ祖先の列を台帳の件数だけたどらない）。 */
     private final Set<HtmlNode> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
+    /**
+     * 限りの無い先行する兄弟（{@code :has(~ X)}）として挙げた節（1 回の台帳の読みの間）。ここにある節より前の要素の兄弟は全て挙げてあるので、
+     * 次の節からの歩きはそこで止まる（M7-7。以前は台帳の件数だけ先頭まで歩き、台帳に兄弟が並ぶと兄弟の数の二乗になった）。
+     */
+    private final Set<HtmlNode> walkedAll = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /** 規則の事実を読む（規則の集合の派生。集合が同じなら同じ値）。 */
     void read(StyleSheet s) {
@@ -51,7 +56,10 @@ final class NonLocalReach {
         return counters || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
     }
 
-    void clear() { climbed.clear(); }
+    void clear() {
+        climbed.clear();
+        walkedAll.clear();
+    }
 
     /**
      * 台帳の節 {@code n} の変化が届く節を挙げる: {@code :has()} の持ち主になり得る要素を {@code restyle} へ、語の続きを読む文字の節を
@@ -76,10 +84,13 @@ final class NonLocalReach {
     private void preceding(HtmlNode n, Consumer<HtmlNode> restyle) {
         if (n.parent() == null) return;
         List<HtmlNode> sib = n.parent().children();
-        for (int i = sib.indexOf(n) - 1, left = siblingReach; i >= 0 && left > 0; i--) {
-            if (sib.get(i).nodeType != NodeType.ELEMENT) continue;
-            restyle.accept(sib.get(i));
-            left--;
+        boolean all = siblingReach == InvalidationSets.UNBOUNDED;
+        for (int i = n.indexInParent() - 1, left = siblingReach; i >= 0 && left > 0; i--) { // 位置は子の並びが保つ（以前は indexOf で探した）
+            HtmlNode s = sib.get(i);
+            if (s.nodeType != NodeType.ELEMENT) continue;
+            if (all && !walkedAll.add(s)) return; // s とそれより前は、前の歩きが挙げた
+            restyle.accept(s);
+            if (!all) left--;
         }
     }
 

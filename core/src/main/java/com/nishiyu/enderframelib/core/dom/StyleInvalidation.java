@@ -122,7 +122,7 @@ final class StyleInvalidation {
         if (scope.self()) record(node, false);
         if (scope.descendants() != null) descendants(node, scope.descendants());
         HtmlNode parent = node.parent();
-        if (parent == null || (scope.siblings() == null && scope.subtreeSiblings() == null && !scope.precedingSiblings())) {
+        if (parent == null || (scope.siblings() == null && scope.subtreeSiblings() == null && scope.precedingSpan() == 0)) {
             if (scope.ancestors()) for (HtmlNode cur = parent; cur != null; cur = cur.parent()) record(cur, false);
             return;
         }
@@ -139,9 +139,14 @@ final class StyleInvalidation {
                 if (seen <= scope.subtreeSpan() && scope.subtreeSiblings().matches(sib)) descendants(sib, scope.subtreeTargets());
             }
         }
-        if (scope.precedingSiblings() && index >= 0) {
+        if (scope.precedingSpan() != 0 && index >= 0) { // :has(+ X) の持ち主は近い方から段の数だけ（M7-7。以前は先行する兄弟を全て書いた）
             List<HtmlNode> siblings = parent.children();
-            for (int i = 0; i < index; i++) record(siblings.get(i), false);
+            for (int i = index - 1, left = scope.precedingSpan(); i >= 0 && left > 0; i--) {
+                HtmlNode sib = siblings.get(i);
+                if (!sib.countsAsSiblingElement()) continue;
+                record(sib, false);
+                if (left != InvalidationSets.UNBOUNDED) left--;
+            }
         }
         if (scope.ancestors()) {
             for (HtmlNode cur = parent; cur != null; cur = cur.parent()) record(cur, false);
