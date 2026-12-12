@@ -7248,6 +7248,7 @@ css/css-masking/clip-path/clip-path-reference-box-001.html
 css/css-masking/clip-path/clip-path-reference-box-002.html
 css/css-masking/clip-path/clip-path-reference-box-003.html
 css/css-masking/clip-path/clip-path-rotated-will-change-transform.html
+css/css-masking/clip-path/clip-path-round-zero-size.html
 css/css-masking/clip-path/clip-path-shape-001.html
 css/css-masking/clip-path/clip-path-shape-002-units.html
 css/css-masking/clip-path/clip-path-shape-002.html
@@ -9038,6 +9039,7 @@ css/css-transforms/transform-percent-005.html
 css/css-transforms/transform-percent-006.html
 css/css-transforms/transform-percent-007.html
 css/css-transforms/transform-percent-008.html
+css/css-transforms/transform-propagate-inherit-boolean-001.html
 css/css-transforms/transform-rotate-001.html
 css/css-transforms/transform-rotate-002.html
 css/css-transforms/transform-rotate-003.html
@@ -9066,6 +9068,7 @@ css/css-transforms/transform-table-008.html
 css/css-transforms/transform-transformable-inline-block.html
 css/css-transforms/transform-transformable-inline-table.html
 css/css-transforms/transform-transformable-list-item.html
+css/css-transforms/transform-transformable-table-caption.html
 css/css-transforms/transform-transformable-table-cell.html
 css/css-transforms/transform-transformable-table-footer-group.html
 css/css-transforms/transform-transformable-table-header-group.html
@@ -10002,6 +10005,7 @@ css/filter-effects/filter-with-mix-blend-mode.html
 css/filter-effects/filtered-inline-applies-to-block.html
 css/filter-effects/filtered-inline-applies-to-float.html
 css/filter-effects/filtered-inline-is-container-with-block-content.html
+css/filter-effects/filters-drop-shadow-002.html
 css/filter-effects/filters-grayscale-001-test.html
 css/filter-effects/filters-opacity-001-test.html
 css/filter-effects/filters-opacity-002-test.html

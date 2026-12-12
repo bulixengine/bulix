@@ -93,7 +93,6 @@ css/css-borders/corner-shape/corner-shape-ancestor-clip-dynamic.html
 css/css-borders/corner-shape/corner-shape-backdrop-filter-video-overflow.html
 css/css-cascade/layer-media-toggle.html
 css/css-cascade/scope-slotted.html
-css/css-color/filters-under-will-change-opacity.html
 css/css-color/light-dark-image-none-interpolation.html
 css/css-color/system-color-hightlights-vs-getSelection-001.html
 css/css-color/system-color-hightlights-vs-getSelection-002.html
