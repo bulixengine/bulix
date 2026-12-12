@@ -52,7 +52,9 @@ public final class GpuRenderBackend implements RenderBackend {
     final GpuSurfaceHost host;
     final GpuDevice device;
     /** フィルタの効果の段（{@link GpuEffects}）。 */
-    private final GpuEffects fx = new GpuEffects(this);
+    final GpuEffects fx = new GpuEffects(this);
+    /** 重ならない兄弟の不透明度の層を 1 枚にまとめる（M9-1 ⑦）。 */
+    final GpuLayerBatch batch = new GpuLayerBatch(this);
     /** 図形・字形・画像を GPU の命令にする画布（{@link SceneRasterizer} が図形を渡す先）。 */
     private final GpuCanvas canvas = new GpuCanvas(this);
     /** 描き直す範囲の鋏（M3e-7。走査が範囲を決めた時点で主の描画先を開く）。 */
@@ -128,7 +130,8 @@ public final class GpuRenderBackend implements RenderBackend {
         GpuLayerSink.GroupExtras extras;
         final float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
         boolean unbounded;
-        boolean cleared;
+        /** {@code batched}: まとめた層のテクスチャへ描く層（{@link GpuLayerBatch#join}。M9-1 ⑦）。 */
+        boolean cleared, batched;
         /** 描画器が開いた描く先（スクロールの保持層・保つ層）の印。グループの層は null。 */
         Object surface;
         int[] scissor; // 層へのパスの鋏（GpuDamagePass#layer。null = 全面）
@@ -145,7 +148,7 @@ public final class GpuRenderBackend implements RenderBackend {
             extras = null;
             bounds[0] = bounds[1] = Float.MAX_VALUE;
             bounds[2] = bounds[3] = -Float.MAX_VALUE;
-            unbounded = cleared = false;
+            unbounded = cleared = batched = false;
             surface = null;
             scissor = null;
             vw = vh = 0;
@@ -158,25 +161,16 @@ public final class GpuRenderBackend implements RenderBackend {
      */
     private final java.util.ArrayDeque<Entry> entryPool = new java.util.ArrayDeque<>();
 
-    private Entry obtainEntry() {
+    Entry obtainEntry() {
         Entry e = entryPool.pollFirst();
         return e != null ? e : new Entry();
     }
 
-    private void releaseEntry(Entry e) {
+    void releaseEntry(Entry e) {
         e.reset();
         if (entryPool.size() < 64) entryPool.addFirst(e);
     }
 
-    enum StageKind { COLOR, BLUR, DROP }
-
-    static final class Stage {
-        StageKind kind;
-        float[] matrix;
-        float opacity = 1f;
-        float sigma, dx, dy;
-        int color;
-    }
 
     public GpuRenderBackend(GpuSurfaceHost host, int cssW, int cssH, float devicePixelRatio) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
@@ -351,7 +345,7 @@ public final class GpuRenderBackend implements RenderBackend {
                 syncView();
                 layerPool.clear();
                 layerPool.addAll(allLayers);
-                canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); // 根が閉じた群のフレームか（M9-1 ②）
+                canvas.beginFrame(); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
                 if (rects != null) rects.begin();
 
                 activeMainCleared = false;
@@ -361,7 +355,7 @@ public final class GpuRenderBackend implements RenderBackend {
                     // 走査と図形への分解は自分の部品が回し、図形は画布へ、画布が断った図形だけを CPU の画素へ（一方向）。主の描画先は範囲が決まったら開く
                     cpu.paintOver(c, canvas, true, damage); // スクロール量は整数画素へ丸める（保持層の有無で絵を変えない）
                     while (!layerStack.isEmpty()) endGroup();
-                    flushAll(); fx.underlay(clearPremul);
+                    flushAll(); batch.settle(); fx.underlay(clearPremul);
                     endPass();
                     activeFrame.end();
                     ended = true;
@@ -401,6 +395,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /** 現在の描画ターゲット（main または最上層）に対する通常パスを開く（必要なら初回クリア）。 */
     GpuPass ensurePass() {
+        batch.settleIdle(); // 親へ描く前に、閉じた兄弟の層を重ねる（M9-1 ⑦）
         if (activePass != null) return activePass;
         GpuTexture target = currentTarget();
         if (layerStack.isEmpty()) {
@@ -437,11 +432,7 @@ public final class GpuRenderBackend implements RenderBackend {
         cpu.clearDirty();
     }
 
-    /** 今の描画先を読み戻す（GPU の層が足りず CPU の層に落ちた混合・背景のフィルターが使う。{@code GpuLayerSink#snapshotTarget}）。 */
-    Pixmap snapshotTarget() {
-        return snapshotTarget(new int[]{0, 0, viewW, viewH});
-    }
-
+    /** 今の描画先の範囲 {@code region} を読み戻す（GPU の層が足りず CPU の層に落ちた混合・背景のフィルターが使う。{@code GpuLayerSink#snapshotTarget}）。 */
     Pixmap snapshotTarget(int[] region) {
         readbacks++;
         int x0 = Math.max(0, region[0]), y0 = Math.max(0, region[1]);
@@ -453,6 +444,7 @@ public final class GpuRenderBackend implements RenderBackend {
         ByteBuffer buf = ensureScratchRgba(rw * rh * 4);
         if (activeFrame != null) {
             flushAll();
+            batch.yieldTo();
             if (!layerStack.isEmpty()) ensureCleared(layerStack.get(layerStack.size() - 1));
             endPass();
             activeFrame.readback(currentTarget(), new int[]{x0, y0, rw, rh}, buf);
@@ -534,6 +526,7 @@ public final class GpuRenderBackend implements RenderBackend {
     private void touchBounds(float x0, float y0, float x1, float y1) {
         if (layerStack.isEmpty()) return;
         Entry top = layerStack.get(layerStack.size() - 1);
+        if (top.batched) batch.reserve(top, x0, y0, x1, y1); // 前の兄弟と交われば層を移す（M9-1 ⑦）
         float[] b = top.bounds;
         if (x0 < b[0]) b[0] = x0;
         if (y0 < b[1]) b[1] = y0;
@@ -588,6 +581,8 @@ public final class GpuRenderBackend implements RenderBackend {
             return false;
         }
         if (layerStack.size() >= maxLayerDepth - 1) return false;
+        if (GpuLayerBatch.simple(filters, masked, blend, extras) && batch.join(opacity, map)) return true;
+        batch.yieldTo();
         if (layerPool.isEmpty() && (allLayers.size() + 1L) * viewW * viewH * 4L > LAYER_VRAM_BUDGET) return false;
         flushAll();
         endPass();
@@ -612,6 +607,7 @@ public final class GpuRenderBackend implements RenderBackend {
     boolean beginMask() {
         if (layerStack.isEmpty() || layerStack.get(layerStack.size() - 1).isMask || !layerStack.get(layerStack.size() - 1).masked) return false;
         flushAll();
+        batch.yieldTo();
         endPass();
         GpuTexture l = acquireLayer();
         if (l == null) return false;
@@ -639,7 +635,8 @@ public final class GpuRenderBackend implements RenderBackend {
     void endGroup() {
         if (layerStack.isEmpty()) return;
         if (layerStack.get(layerStack.size() - 1).isMask) endMask();
-        flushAll();
+        if (!layerStack.get(layerStack.size() - 1).batched || cpuHasPixels()) flushAll(); // まとめた兄弟の図形は流れに残す（M9-1 ⑦）
+        if (batch.close()) return; // まとめに残す（親へは後でまとめて重ねる。M9-1 ⑦）
         endPass();
         Entry e = layerStack.remove(layerStack.size() - 1);
         try {
@@ -673,6 +670,7 @@ public final class GpuRenderBackend implements RenderBackend {
      */
     void pushSurface(GpuTexture tex, int w, int h, int[] scissor, Object key, boolean clear) {
         flushAll();
+        batch.yieldTo();
         endPass();
         Entry e = obtainEntry();
         e.cleared = !clear; // 2 度目に開く描く先は前に描いた画素を残す
@@ -696,6 +694,7 @@ public final class GpuRenderBackend implements RenderBackend {
     /** 一番上の描く先を閉じる（溜めた分を吐いてから。{@code clear} なら何も描いていなくても鋏の中を消す）。 */
     void popSurface(boolean clear) {
         flushAll();
+        batch.yieldTo();
         endPass();
         Entry e = layerStack.remove(layerStack.size() - 1);
         if (clear) ensureCleared(e);

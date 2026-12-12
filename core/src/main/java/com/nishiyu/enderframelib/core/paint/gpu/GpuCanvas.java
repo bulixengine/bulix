@@ -99,7 +99,7 @@ final class GpuCanvas implements GpuSink {
     @Override public boolean beginMask() { return gpu.beginMask(); }
     @Override public void endMask() { gpu.endMask(); }
     @Override public void endGroup() { gpu.endGroup(); }
-    @Override public Pixmap snapshotTarget() { return gpu.snapshotTarget(); }
+    @Override public Pixmap snapshotTarget() { return gpu.snapshotTarget(new int[]{0, 0, gpu.viewW, gpu.viewH}); }
     @Override public Pixmap snapshotTarget(int[] region) { return gpu.snapshotTarget(region); }
     @Override public void overwriteTarget(Pixmap pixmap, int[] region) { gpu.overwriteTarget(pixmap, region); }
     @Override public RetainPlan planScrollLayer(GpuScrollLayer l) {
@@ -116,6 +116,7 @@ final class GpuCanvas implements GpuSink {
     // ------------------------------------------------------------------ 図形
 
     private void beforeShape(Matrix2D pose, float x0, float y0, float x1, float y1) {
+        gpu.batch.settleIdle(); // 親へ図形を足す前に、閉じた兄弟の層を重ねる（M9-1 ⑦）
         if (gpu.rects.pending() == 0 || gpu.cpuHasPixels()) gpu.flushOverlay();
         if (!gpu.layerStack.isEmpty()) {
             double ax = pose.applyX(x0, y0), ay = pose.applyY(x0, y0), bx = pose.applyX(x1, y0), by = pose.applyY(x1, y0);
