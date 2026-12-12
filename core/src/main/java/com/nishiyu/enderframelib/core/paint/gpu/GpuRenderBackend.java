@@ -288,6 +288,7 @@ public final class GpuRenderBackend implements RenderBackend {
     public long retainedLayerBytes() { return retained.heldBytes(); }
     /** 保つ層を描く先へ写したフレームの数（M3g-10。試験）。 */
     public long retainedComposites() { return retained.composites(); }
+    public long[] workLayers() { return new long[]{allLayers.size(), allLayers.stream().mapToLong(l -> 4L * l.width() * l.height()).sum()}; } // 作業用の層の数・RGBA8 換算のバイト（M6g-0 の監査。回収は M9-2H）
     public int atlasSize() { return canvas.atlasSize(); }
     public boolean cpuPixelsAllocated() { return cpu.isRootAllocated(); }
     public boolean overlayTextureAllocated() { return !overlayTex.isEmpty(); }

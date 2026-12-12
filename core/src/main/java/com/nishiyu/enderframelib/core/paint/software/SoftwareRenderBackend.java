@@ -90,7 +90,8 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 診断用: 差分描画したフレーム数。 */
     public long partialFrames() { return raster.partialFrames; }
 
-    long fullFrames() { return raster.fullFrames; }
+    /** 診断用: 全面を描き直したフレーム数（計画書 M6g-0 の監査の負荷が差分描画の取りこぼしを数える）。 */
+    public long fullFrames() { return raster.fullFrames; }
 
     /** 保つ層の部品（試験の読み口）。 */
     RetainedLayers retainer() { return raster.retained; }

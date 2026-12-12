@@ -106,6 +106,7 @@ core/paint/software/RetainedLayers.java#envelopeAt | PROBE | テストが観測�
 core/paint/software/CpuLayerStore.java#layerTiles | PROBE | テストが観測する診断・数・中身（保つ層のタイルの面。M3g-5。M3g-10 で CPU の置き場へ移した）
 core/paint/gpu/GpuRenderBackend.java#retainedComposites | PROBE | テストが観測する診断・数・中身（GPU が保つ層の段と層を主の描画先へ重ねた回数。M3g-10）
 core/paint/gpu/GpuRenderBackend.java#retainedLayerBytes | PROBE | テストが観測する診断・数・中身（GPU の保つ層と段のテクスチャのバイト。上限の判定は層割りの見積もりで行う。M3g-10）
+core/paint/gpu/GpuRenderBackend.java#workLayers | PROBE | テストと監査の負荷が観測する診断・数・中身（作業用の層のテクスチャの数と RGBA8 の寸法で換算したバイト。M6g-0 の AuditLoads。回収は M9-2H）
 core/paint/software/RetainedLayers.java#scratchBytes | PROBE | テストが観測する診断・数・中身（持ち越す作業用の画素が Humongous にならない。M3g-5）
 core/paint/software/TileSurface.java#copyTo | PROBE | テストが観測する診断・数・中身（タイルの面を 1 枚の画素へ写して素直な計算と比べる。M3g-5）
 core/paint/software/TileSurface.java#filledTiles | PROBE | テストが観測する診断・数・中身（配列を持つタイルの数。M3g-5）

@@ -1,6 +1,7 @@
-// run-matrix.sh の出力ディレクトリを読み、反復の中央値を Markdown の表にする。
+// run-matrix.sh の出力ディレクトリ（threads・font・real・rss 段）を読み、反復の中央値を Markdown の表にする。
 //   node summarize-matrix.js <出力ディレクトリ>
-// :core は RESULT 行（mean / p50 / alloc）、Chrome は trace.js の 1 フレームの CPU 時間（main + raster + draw。tr.js と同じ合計）。
+// :core は RESULT 行（mean / p50 / alloc）。Chrome との比は pair 段の pair.md（CompareRunMain summary。組ごとの比。計画書 M6g-0）で見る。
+// 以前ここで出していた Chrome との比（並列のタスクの時間の和と :core の経過時間の比）は区間が違うので消した。
 const fs = require('fs'), path = require('path');
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node summarize-matrix.js <dir>'); process.exit(2); }
@@ -23,23 +24,6 @@ function readFine(file) {
   return rows;
 }
 
-function readChrome(file) {
-  const rows = new Map();
-  if (!fs.existsSync(file)) return rows;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    if (!line.startsWith('{')) continue;
-    const o = JSON.parse(line), g = k => o.perFrameMs[k] ? o.perFrameMs[k].ms : 0;
-    const total = g('ProxyMain::BeginMainFrame') + g('RasterTask') + g('Display::DrawAndSwap');
-    const key = [o.doc, o.scen, o.gpuMode, o.font || 'default'].join('|');
-    if (!rows.has(key)) rows.set(key, { total: [], main: [] });
-    rows.get(key).total.push(total); rows.get(key).main.push(g('ProxyMain::BeginMainFrame'));
-  }
-  return rows;
-}
-
-const chrome = readChrome(path.join(dir, 'chrome-trace.log'));
-const chromeOf = (doc, scen, be, font) => { const r = chrome.get([doc, scen, be === 'cpu' ? 'soft' : 'gpu', font].join('|')); return r ? r.total : []; };
-
 // ---- A3 ----
 const th = readFine(path.join(dir, 'threads.log'));
 if (th.size) {
@@ -56,19 +40,17 @@ if (th.size) {
 // ---- A2 ----
 const fo = readFine(path.join(dir, 'font.log'));
 if (fo.size) {
-  console.log('## A2: 同じ書体での Chrome 比較（:core は ' + [...fo.values()][0].mean.length + ' 回、Chrome は trace.js の各反復の中央値）\n');
-  console.log('| 文書 | シナリオ | :core 簡易書体 mean | :core 実書体 mean（p50・確保 KB） | Chrome 既定書体 | Chrome 実書体 | 比（実書体どうし） | 旧条件の比（簡易 ÷ 既定） |');
-  console.log('| :-- | :-- | :--: | :--: | :--: | :--: | :--: | :--: |');
+  console.log('## A2: 内蔵の簡易書体と実書体の :core の差（' + [...fo.values()][0].mean.length + ' 回の中央値）\n');
+  console.log('| 文書 | シナリオ | 簡易書体 mean | 実書体 mean（p50・確保 KB） | 実書体 / 簡易書体 |');
+  console.log('| :-- | :-- | :--: | :--: | :--: |');
   const keys = new Set([...fo.values()].map(r => [r.doc, r.scen, r.be].join('|')));
   for (const k of keys) {
     const [doc, scen, be] = k.split('|');
     const fb = [...fo.values()].find(r => r.doc === doc && r.scen === scen && r.be === be && r.tag === 'font=fallback');
     const rf = [...fo.values()].find(r => r.doc === doc && r.scen === scen && r.be === be && r.tag !== 'font=fallback');
-    const font = rf ? rf.tag.replace('font=', '') : '';
-    const cd = med(chromeOf(doc, scen, be, 'default')), cf = med(chromeOf(doc, scen, be, font));
     const a = fb ? med(fb.mean) : NaN, b = rf ? med(rf.mean) : NaN;
     const noop = rf && med(rf.drawn) === 0 ? '（描画なし）' : '';
-    console.log(`| ${doc} | ${scen}（${be}） | ${f(a)} | ${f(b)}（${rf ? f(med(rf.p50)) : '—'}・${rf ? med(rf.alloc).toFixed(1) : '—'}）${noop} | ${f(cd)} | ${f(cf)} | ${isFinite(b / cf) ? (b / cf).toFixed(2) + 'x' : '—'} | ${isFinite(a / cd) ? (a / cd).toFixed(2) + 'x' : '—'} |`);
+    console.log(`| ${doc} | ${scen}（${be}） | ${f(a)} | ${f(b)}（${rf ? f(med(rf.p50)) : '—'}・${rf ? med(rf.alloc).toFixed(1) : '—'}）${noop} | ${isFinite(b / a) ? (b / a).toFixed(2) + 'x' : '—'} |`);
   }
   console.log();
 }
@@ -77,13 +59,11 @@ if (fo.size) {
 const re = readFine(path.join(dir, 'real.log'));
 if (re.size) {
   console.log('## A12: 実文書（GL・実書体・' + [...re.values()][0].mean.length + ' 回の中央値）\n');
-  console.log('| 文書 | シナリオ | :core mean ms（範囲） | p50 ms | 確保 KB/フレーム | 描いたフレーム | Chrome ms | 比 | 144Hz |');
-  console.log('| :-- | :-- | :--: | :--: | :--: | :--: | :--: | :--: | :--: |');
+  console.log('| 文書 | シナリオ | :core mean ms（範囲） | p50 ms | 確保 KB/フレーム | 描いたフレーム | 144Hz |');
+  console.log('| :-- | :-- | :--: | :--: | :--: | :--: | :--: |');
   for (const r of re.values()) {
-    const m = med(r.mean), font = r.tag.replace('font=', '');
-    const c = med(chromeOf(r.doc, r.scen, r.be, font));
-    const drawn = med(r.drawn);
-    console.log(`| ${r.doc} | ${r.scen} | ${f(m)}（${range(r.mean)}） | ${f(med(r.p50))} | ${med(r.alloc).toFixed(1)} | ${drawn === 0 ? '0（変化なし）' : drawn} | ${f(c)} | ${drawn === 0 || !isFinite(m / c) ? '—' : (m / c).toFixed(2) + 'x'} | ${m <= 6.94 ? '✅' : '❌'} |`);
+    const m = med(r.mean), drawn = med(r.drawn);
+    console.log(`| ${r.doc} | ${r.scen} | ${f(m)}（${range(r.mean)}） | ${f(med(r.p50))} | ${med(r.alloc).toFixed(1)} | ${drawn === 0 ? '0（変化なし）' : drawn} | ${m <= 6.94 ? '✅' : '❌'} |`);
   }
   console.log();
 }
@@ -108,17 +88,4 @@ if (fs.existsSync(rssFile)) {
     console.log(`| ${doc} | ${f(cp)}（${f(cw)}・${f(m(r.core, 'privateBytesMB'))}・${f(m(r.core, 'heapUsedMB'))}） | ${f(hp)}（${f(hw)}・${f(m(r.chrome, 'privateBytesMB'))}・${m(r.chrome, 'procs')}） | ${(cp / hp).toFixed(2)}x | ${(cw / hw).toFixed(2)}x |`);
   }
   console.log();
-}
-
-// ---- run.js（幅変更・open）----
-const res = fs.readdirSync(dir).filter(n => /^res-chrome-.*\.json$/.test(n));
-if (res.length) {
-  console.log('## Chrome の幅変更（relayout.styleLayout）と open（run.js。ページ内の計測の中央値 ms）\n');
-  console.log('| ファイル | 文書 | 書体 | 幅変更 style+layout | open |');
-  console.log('| :-- | :-- | :-- | :--: | :--: |');
-  for (const n of res.sort()) {
-    const o = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'));
-    const rl = o.res['relayout.styleLayout'], op = o.res.open;
-    console.log(`| ${n} | ${o.doc} | ${o.font || '既定'} | ${rl ? f(rl.median) : '—'} | ${op ? f(op.median) : '—'} |`);
-  }
 }

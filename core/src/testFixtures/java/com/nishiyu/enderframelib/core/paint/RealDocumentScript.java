@@ -175,7 +175,7 @@ public final class RealDocumentScript {
     }
 
     /**
-     * ホバーする点（最大 3 つ）。先に {@code button}・{@code a}・class に {@code btn} を含む要素（FineProfileMain・Chrome 側の trace.js と
+     * ホバーする点（最大 3 つ）。先に {@code button}・{@code a}・class に {@code btn} を含む要素（FineProfileMain と
      * 同じ選び方）、足りなければ :hover の規則が掛かる部品の大きさの項目。中心のヒットテストがその要素に当たるものだけ。
      */
     private static List<double[]> hoverTargets(StandaloneHost v) {

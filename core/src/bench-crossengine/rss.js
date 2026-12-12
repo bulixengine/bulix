@@ -3,7 +3,7 @@
 //
 // どちらも文書を開いて描き終えた後に、OS のプロセスの性能の値（Win32_PerfFormattedData_PerfProc_Process）を読む。
 //   :core   : RssProbeMain（GL・実書体・既定のワーカー数）が 120 フレーム描いて GC した後の JVM の 1 プロセス
-//   Chrome  : trace.js と同じ起動（headless=new・GPU・800x600）で文書を開き、JS の GC の後に、ブラウザのプロセスとその子孫の全部
+//   Chrome  : chrome-trial.js と同じ起動（headless=new・GPU・800x600）で文書を開き、JS の GC の後に、ブラウザのプロセスとその子孫の全部
 //             （GPU・ネットワーク・ストレージ・レンダラ・crashpad）の合計
 // 値: workingSet（RSS。共有のページも数える。Chrome は同じ DLL を各プロセスで数え直す）・privateWs（プロセスに固有の working set。
 // 比は主にこれで見る）・privateBytes（コミットした固有の領域）。反復ごとに先に測る側を入れ替える。1 行 1 計測の JSON を標準出力へ。
@@ -17,7 +17,7 @@ const docs = process.argv.slice(2);
 if (!CORE_CP || !docs.length) { console.error('usage: CORE_CP=<cp> node rss.js <doc...>'); process.exit(2); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// trace.js と同じ文書と書体の規則
+// Workloads.withFont と同じ書体の規則
 function withFont(html) { if (!FONT) return html; const rule = '* { font-family: ' + FONT + ' !important; } '; const i = html.indexOf('<style>'); return i >= 0 ? html.slice(0, i + 7) + rule + html.slice(i + 7) : html + '<style>' + rule + '</style>'; }
 function fixture(name) { const a = path.join(__dirname, '../../../mod/src/main/resources/data/enderframelib/enderframe_ui', name); return fs.existsSync(a) ? a : path.join(__dirname, '../../../core/src/test/resources/benchmark', name); }
 function largeList(n) { let s = '<html><head><style>body { margin: 8px; } ul { list-style: none; padding: 0; } li { padding: 4px; border-bottom: 1px solid #ccc; }</style></head><body><div id="scroller" style="height: 400px; overflow-y: auto;"><ul>'; for (let i = 1; i <= n; i++) s += '<li id="item-' + i + '">Row item #' + i + ' with description text</li>'; return s + '</ul></div></body></html>'; }
