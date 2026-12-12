@@ -190,8 +190,11 @@ public final class SceneDamage {
         }
         SceneLayer prevCanvas = isRoot(prevScene.root) ? PaintSupport.canvasBackgroundSource(prevScene.root) : null;
         SceneLayer curCanvas = isRoot(scene.root) ? PaintSupport.canvasBackgroundSource(scene.root) : null;
-        if ((prevCanvas == null) != (curCanvas == null)
-                || (prevCanvas != null && prevCanvas.style.typed().visual != curCanvas.style.typed().visual)) { out.setFull("canvas-background"); return; }
+        if ((prevCanvas == null) != (curCanvas == null) || (prevCanvas != null && (prevCanvas.style.typed().visual != curCanvas.style.typed().visual
+                || prevCanvas.style.typed().backgroundColor() != curCanvas.style.typed().backgroundColor()))) { // 塗る色は currentcolor を解いた値（M9-1 ⑥）
+            out.setFull("canvas-background");
+            return;
+        }
         this.dynA = prevDyn;
         this.dynB = cur;
         try {
@@ -431,6 +434,7 @@ public final class SceneDamage {
      */
     private static boolean ownDiffers(SceneLayer la, SceneLayer lb) {
         if (!la.ops().sameAs(lb.ops())) return true;
+        if (la.backdrop() != lb.backdrop()) return true; // ::backdrop だけが変わる（値が同じなら箱の木が前の参照を使う。M9-1 ⑥）
         if (la.ops().isEmpty() && la.hasSelf()) {
             return la.style.typed() != lb.style.typed() || la.values() != lb.values(); // 断片は上の命令の列と一緒に比べた
         }

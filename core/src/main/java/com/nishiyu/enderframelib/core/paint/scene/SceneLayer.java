@@ -73,6 +73,12 @@ public final class SceneLayer {
     public final float x, y, w, h;
     public final Transform2D transform;
     public final ClipShape clip;
+    /**
+     * 枠の箱（border-box）の角丸（{@code INSET}。層の左上が原点。半径は箱の寸法で縮めた外側の半径。角丸が無ければ null。M9-1 ⑥）: シーンが 1 度
+     * だけ読み、描画（両方向を切る箱が子を切る内側の角丸 {@link InnerCorners}）・当たり判定（角の外は当たらない）・描き直す範囲（写し方の比較）が
+     * 同じ値を読む。以前は描画が毎フレームスタイルから解き、当たり判定は矩形だけを見た。
+     */
+    public final ClipShape corners;
     public final LayerEffects effects;
     public final StickyConstraint sticky;
     /** スクロールコンテナ（および根）だけ: カリング範囲外でも回収すべき子孫の sticky 節。 */
@@ -131,7 +137,7 @@ public final class SceneLayer {
     public static final int MOTION_FOREVER = Integer.MAX_VALUE;
 
     SceneLayer(int nodeId, float x, float y, float w, float h,
-               Transform2D transform, ClipShape clip, LayerEffects effects, StickyConstraint sticky,
+               Transform2D transform, ClipShape clip, ClipShape corners, LayerEffects effects, StickyConstraint sticky,
                DrawOps ops, SceneChildren children, BoxNode box, LayoutFragment frag, HtmlNode node,
                ComputedStyle style, Display display,
                float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
@@ -146,6 +152,7 @@ public final class SceneLayer {
         this.h = h;
         this.transform = transform;
         this.clip = clip;
+        this.corners = corners;
         this.effects = effects;
         this.sticky = sticky;
         // 行に置かれた断片は描画の中身の列の先頭に詰める（M3b-4c-1b）。断片を渡すのは新しく作る層だけ（命令はまだ無い）
@@ -289,6 +296,7 @@ public final class SceneLayer {
         this.h = src.h;
         this.transform = src.transform;
         this.clip = src.clip;
+        this.corners = src.corners;
         this.effects = src.effects;
         this.sticky = src.sticky;
         this.stickyDescendants = src.stickyDescendants;

@@ -173,6 +173,7 @@ public final class SceneHitTest {
                                         double px, double py, HitScratch s) {
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
+        if (clippedOut(l, lx, ly, cpx, cpy)) return null; // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）
         SceneHit h;
         if (!isValueControl(l)) {
             if (l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;

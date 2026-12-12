@@ -32,6 +32,22 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
 
     public enum Kind { COLOR_MATRIX, OPACITY, BLUR, DROP_SHADOW }
 
+    /** 値で比べる（行列の配列は中身で。M9-1 ⑥: 以前は記録の既定の比べ方で配列を参照で比べ、同じフィルターを作り直すと違う値になった）。 */
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof FilterOp f && kind == f.kind && java.util.Arrays.equals(matrix, f.matrix) && Float.compare(amount, f.amount) == 0
+                && Float.compare(dx, f.dx) == 0 && Float.compare(dy, f.dy) == 0 && color == f.color;
+    }
+
+    @Override
+    public int hashCode() {
+        int h = kind.hashCode() * 31 + java.util.Arrays.hashCode(matrix);
+        h = h * 31 + Float.hashCode(amount);
+        h = h * 31 + Float.hashCode(dx);
+        h = h * 31 + Float.hashCode(dy);
+        return h * 31 + color;
+    }
+
     public static FilterOp color(float[] m) {
         return new FilterOp(Kind.COLOR_MATRIX, m, 0f, 0f, 0f, 0);
     }

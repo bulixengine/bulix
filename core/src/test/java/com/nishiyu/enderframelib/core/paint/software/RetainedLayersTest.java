@@ -244,6 +244,43 @@ class RetainedLayersTest {
         assertTrue(with * 5 < without, "スタイルで動かした will-change の層の中身を描いた: 印あり " + with + " / 印なし " + without);
     }
 
+    /**
+     * 色の行列のフィルター（{@code grayscale}）を持つ {@code will-change} の層をスタイルで動かす: フィルターは同じ値なので、中身を描き直さず重ね直す
+     * だけ。以前は作り直した層のフィルターの行列（配列）を参照で比べ、毎回中身を全部描き直した（M9-1 ⑥）。
+     */
+    @Test
+    void sameColorMatrixFiltersAreTheSameContent() {
+        String page = "<style>body{margin:0;background:#eef;font:12px sans-serif}"
+                + "#k{position:absolute;left:40px;top:30px;width:180px;height:200px;background:#fff;filter:grayscale(1);%s}"
+                + "#k p{margin:2px;background:linear-gradient(90deg,#fde,#def)}</style>"
+                + "<div id=k>" + "<p>retained text line here</p>".repeat(10) + "</div>";
+        java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
+            if (i > 0) v.ui().edits().style("k", "transform", "translate(" + (i * 7) + "px," + (i * 3) + "px)");
+        };
+        int with = opsPerFrame(page.formatted("will-change:transform"), move), without = opsPerFrame(page.formatted("color:#000"), move);
+        assertTrue(without > 30, "比べる基準（印なし）が中身を描いていない: " + without);
+        assertTrue(with * 5 < without, "同じ色の行列のフィルターの層の中身を描き直した: 印あり " + with + " / 印なし " + without);
+    }
+
+    /**
+     * 両方向を切る {@code will-change} の層の角丸だけをスタイルで変える（層は自分を描かない）: 子を切る形が変わるので中身を描き直し、一から描いた
+     * 絵と一致する。以前は自分の命令と子のチャンクが同じなので同じ中身とみなし、前の角のまま重ねた（M9-1 ⑥）。
+     */
+    @Test
+    void radiusChangeOfAClippingLayerRepaintsItsContent() {
+        String html = "<style>body{margin:0;background:#eef}#k{position:absolute;left:40px;top:30px;width:160px;height:160px;overflow:hidden;"
+                + "will-change:transform}#k div{height:160px;background:#c33}</style><div id=k><div></div></div>";
+        try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
+             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            long t = 1000;
+            for (int i = 0; i < 6; i++) {
+                if (i >= 2) v.ui().edits().style("k", "border-radius", (i * 12) + "px");
+                v.frame(t += 16, twin, true);
+            }
+            if (!twin.report.isEmpty()) fail(twin.report.toString());
+        }
+    }
+
     /** 保つ層の中のスクロールコンテナがスクロールする（量はシーンの外の動的な値）: 層の中身を描き直す。 */
     @Test
     void scrollingInsideARetainedLayerRepaintsTheLayer() {

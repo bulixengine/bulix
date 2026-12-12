@@ -1,13 +1,10 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.paint.model.ClipShape;
-import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,7 +15,7 @@ final class LayerFrames {
     private LayerFrames() { }
 
     /**
-     * 子孫の写し方（位置・変形・効果・切り抜き・重なり）が同じか。大きさ・枠・余白は、それで子孫を切る・写す箱（はみ出しを切る・
+     * 子孫の写し方（位置・変形・効果・切り抜き・重なり）が同じか。大きさ・枠・余白・角丸は、それで子孫を切る・写す箱（はみ出しを切る・
      * スクロールする・変形・効果・切り抜きを持つ）でだけ比べる（それ以外の箱の大きさの違いは自分の描画命令に現れる）。
      */
     static boolean sameFrame(PlacedLayer a, PlacedLayer b) {
@@ -30,7 +27,8 @@ final class LayerFrames {
         // スクロールバーだけなので、枠ではなく溝の帯を足す（{@link SceneDamage}。M3b-4.29。以前は中身が伸びるたびにコンテナを丸ごと描き直した）
         if (sizeMatters && (la.w != lb.w || la.h != lb.h
                 || la.bT != lb.bT || la.bR != lb.bR || la.bB != lb.bB || la.bL != lb.bL
-                || la.pT != lb.pT || la.pR != lb.pR || la.pB != lb.pB || la.pL != lb.pL)) return false;
+                || la.pT != lb.pT || la.pR != lb.pR || la.pB != lb.pB || la.pL != lb.pL
+                || !sameClip(la.corners, lb.corners))) return false; // 角丸は両方向を切る箱が子を切る形（M9-1 ⑥）
         return la.flags == lb.flags && la.stackingKind == lb.stackingKind && la.zIndex == lb.zIndex
                 && Objects.equals(la.transform, lb.transform) && sameEffects(la.effects, lb.effects) && sameClip(la.clip, lb.clip)
                 && Objects.equals(la.sticky, lb.sticky) && Objects.equals(la.follow, lb.follow);
@@ -47,23 +45,14 @@ final class LayerFrames {
         if (x == null || y == null) return false;
         return x.opacity() == y.opacity() && x.blendMode() == y.blendMode()
                 && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask()
-                && sameFilters(x.filters(), y.filters()) && sameFilters(x.backdropFilters(), y.backdropFilters())
-                && sameClip(x.backdropShape(), y.backdropShape());
+                && x.filters().equals(y.filters()) && x.backdropFilters().equals(y.backdropFilters())
+                && sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録（FilterOp。M9-1 ⑥）
     }
 
-    static boolean sameFilters(List<FilterOp> x, List<FilterOp> y) {
-        if (x.size() != y.size()) return false;
-        for (int i = 0; i < x.size(); i++) {
-            FilterOp p = x.get(i), q = y.get(i);
-            if (p.kind() != q.kind() || p.amount() != q.amount() || p.dx() != q.dx() || p.dy() != q.dy() || p.color() != q.color()
-                    || !Arrays.equals(p.matrix(), q.matrix())) return false;
-        }
-        return true;
-    }
-
+    /** 図形を値で比べる（データの配列は中身で。描き直す範囲と保つ層の中身の比較が同じ等価を使う。M9-1 ⑥）。 */
     static boolean sameClip(ClipShape x, ClipShape y) {
         if (x == y) return true;
-        return x != null && y != null && x.kind() == y.kind() && x.evenOdd() == y.evenOdd() && Arrays.equals(x.data(), y.data());
+        return x != null && y != null && x.kind() == y.kind() && x.evenOdd() == y.evenOdd() && java.util.Arrays.equals(x.data(), y.data());
     }
 
     /**

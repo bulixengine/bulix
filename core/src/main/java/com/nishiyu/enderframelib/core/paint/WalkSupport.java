@@ -1,7 +1,6 @@
 package com.nishiyu.enderframelib.core.paint;
 
 import com.nishiyu.enderframelib.core.css.ComputedStyle;
-import com.nishiyu.enderframelib.core.css.LengthResolver;
 import com.nishiyu.enderframelib.core.css.StyleFacts;
 import com.nishiyu.enderframelib.core.css.model.AnimationSpec;
 import com.nishiyu.enderframelib.core.css.model.Overflow;
@@ -16,6 +15,7 @@ import com.nishiyu.enderframelib.core.paint.model.FilterOp;
 import com.nishiyu.enderframelib.core.paint.model.LayerSpec;
 import com.nishiyu.enderframelib.core.paint.model.RenderMeta;
 import com.nishiyu.enderframelib.core.paint.scene.DrawOps;
+import com.nishiyu.enderframelib.core.paint.scene.InnerCorners;
 import com.nishiyu.enderframelib.core.paint.scene.LayerEffects;
 import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.paint.scene.StackingKind;
@@ -221,7 +221,7 @@ final class WalkSupport {
         return true;
     }
 
-    static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip, int rootW, int rootH) {
+    static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip) {
         String tag = box.tag;
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
@@ -232,19 +232,18 @@ final class WalkSupport {
         float maxY = clipY ? box.y() + box.h() - box.bB() : UNCLIPPED;
         float rx0 = 0f, rx1 = 0f, rx2 = 0f, rx3 = 0f, ry0 = 0f, ry1 = 0f, ry2 = 0f, ry3 = 0f;
         boolean elliptical = false;
-        if (clipX && clipY) {
-            float[] r = LengthResolver.cornerRadiiXYShared(box.style(), box.w(), box.h(), rootW, rootH);
-            for (int i = 0; i < 4; i++) elliptical |= Math.round(r[i]) != Math.round(r[4 + i]);
-            if (!elliptical) {
-                rx0 = Math.min(r[0], r[4]) - Math.max(box.bT(), box.bL());
-                rx1 = Math.min(r[1], r[5]) - Math.max(box.bT(), box.bR());
-                rx2 = Math.min(r[2], r[6]) - Math.max(box.bB(), box.bR());
-                rx3 = Math.min(r[3], r[7]) - Math.max(box.bB(), box.bL());
-            } else {
-                rx0 = Math.max(0f, r[0] - box.bL()); ry0 = Math.max(0f, r[4] - box.bT());
-                rx1 = Math.max(0f, r[1] - box.bR()); ry1 = Math.max(0f, r[5] - box.bT());
-                rx2 = Math.max(0f, r[2] - box.bR()); ry2 = Math.max(0f, r[6] - box.bB());
-                rx3 = Math.max(0f, r[3] - box.bL()); ry3 = Math.max(0f, r[7] - box.bB());
+        if (clipX && clipY && box.layer.corners != null) { // 内側の角丸はシーンが読んだ角丸から（当たり判定と同じ式。M9-1 ⑥）
+            float[] r = new float[8];
+            elliptical = InnerCorners.of(box.layer, r);
+            rx0 = r[0];
+            rx1 = r[1];
+            rx2 = r[2];
+            rx3 = r[3];
+            if (elliptical) {
+                ry0 = r[4];
+                ry1 = r[5];
+                ry2 = r[6];
+                ry3 = r[7];
             }
         }
         int ox = boxHasOwnNode(box) && clipX ? Math.round(box.x()) : 0;

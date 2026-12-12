@@ -39,6 +39,7 @@ final class SceneLayerProps {
             int propagatedLayers,
             Transform2D transform,
             ClipShape clip,
+            ClipShape corners,
             LayerEffects effects,
             StickyConstraint sticky
     ) { }
@@ -134,6 +135,7 @@ final class SceneLayerProps {
         if ((st.facts.willChange & WillChange.COMPOSITE) != 0 && !isText && kind == StackingKind.STACKING) flags |= SceneLayer.FLAG_OWN_LAYER_HINT;
         if ((flags & SceneLayer.FLAG_OWN_LAYER_HINT) != 0 || children.hintsLayer) flags |= SceneLayer.FLAG_HINTS_LAYER;
 
+        ClipShape corners = isText ? null : cornersOf(style, w, h, vw, vh);
         ClipShape clip = null;
         LayerEffects effects = null;
         if (kind == StackingKind.STACKING && hasSelf) {
@@ -148,11 +150,9 @@ final class SceneLayerProps {
             boolean luminance = masked && maskIsLuminance(v.maskMode);
             List<FilterOp> backdropFilters = FilterOp.parse(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
             ClipShape backdropShape = null;
-            if (!backdropFilters.isEmpty()) {
-                float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, vw, vh);
-                float[] d = new float[]{0f, 0f, w, h, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f};
-                System.arraycopy(r, 0, d, 4, 8);
-                backdropShape = new ClipShape(ClipShape.Kind.INSET, d, false);
+            if (!backdropFilters.isEmpty()) { // 背景のフィルターを貼る形は枠の箱と角丸
+                backdropShape = corners != null ? corners
+                        : new ClipShape(ClipShape.Kind.INSET, new float[]{0f, 0f, w, h, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f}, false);
             }
             if (opacity < 1f || !filters.isEmpty() || blend != BlendMode.NORMAL || isolate
                     || clip != null || masked || !backdropFilters.isEmpty()) {
@@ -163,7 +163,20 @@ final class SceneLayerProps {
         int propagated = computePropagatedLayers(kind, zIndex, hidden, hasSelf, topLayer,
                 ElementTraits.isValueControl(tag), wantsScrollbars, children.propagatedLayers);
 
-        return new Computed(kind, zIndex, flags, propagated, transform, clip, effects, sticky);
+        return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
+    }
+
+    /** 枠の箱 {@code w × h} の角丸（{@link SceneLayer#corners}。角丸が無ければ null）。 */
+    private static ClipShape cornersOf(ComputedStyle style, float w, float h, int vw, int vh) {
+        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, vw, vh);
+        boolean any = false;
+        for (int i = 0; i < 8 && !any; i++) any = r[i] != 0f;
+        if (!any) return null;
+        float[] d = new float[12];
+        d[2] = w;
+        d[3] = h;
+        System.arraycopy(r, 0, d, 4, 8);
+        return new ClipShape(ClipShape.Kind.INSET, d, false);
     }
 
     private static int computePropagatedLayers(StackingKind kind, int zIndex, boolean hidden, boolean hasSelf,

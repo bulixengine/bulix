@@ -538,7 +538,7 @@ public final class SceneTraversal {
      */
     private Ctx enterChildren(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
         if (box.childCtx != null) return box.childCtx;
-        ClipRect childClip = WalkSupport.computeChildClipRect(box, clip, rootW, rootH);
+        ClipRect childClip = WalkSupport.computeChildClipRect(box, clip);
         // 子の親の錨は、自分の錨を出す箱だけ（匿名・大きさ 0 の箱は錨を出さないので、親の錨を素通しする。座標の原点も同じ規則）
         boolean root = "root".equals(box.tag), own = WalkSupport.boxHasOwnNode(box);
         String childParent = root ? null : own ? box.key() : parentId;
