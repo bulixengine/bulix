@@ -238,7 +238,7 @@ P3a・P3c・P3d・P3e の GL（純 Java の書体・ホストの口と static・
     3. ルートの文書の主役を Core にする。
     - ゲート: 全ゲート緑・`:core` 系だけのビルドで NeoForge の設定処理 `0`。
     - **結果（2026-11-27 完了）**: ①ルートの `build.gradle` はプラグインなし（`wrapper` の設定だけ）。MOD は `mod/`（`build.gradle`・`gradle.properties`〔Minecraft・NeoForge・MOD の値〕・`src`・`run/`）。エンジンの座標は `engine_group_id`/`engine_version`/`engine_artifact_prefix`（ルートの `gradle.properties`）。`org.gradle.configureondemand=true` で、`:core:test` は root と `:core` 系だけを評価し `:mod` を評価しない（CI の build に検査の段を足した） ②`:mod` は `testFixtures(project(':core'))` だけを借りる（`GoldenFiles`・`TestBoxes`・`WptHarness`/`WptBehaviorTest`・`TransformParseTestBridge` と WPT の既知差分の台帳。公開物には載せない）。テストの資源はコアのもの（WPT・忠実度・書体・パーサのゴールデン・`machine_ui.html`）を `core/src/test/resources`、MOD だけのもの（表示リストのゴールデン・Chrome の矩形・サーバーの基準値）を `mod/src/test/resources` へ分けた。全テストの作業ディレクトリはリポジトリ直下 ③README・ARCHITECTURE・CONTRIBUTING・docs を `:mod` の構成に合わせ、`mod/README.md` を置いた。続けて文書を置き場で分けた: ルートは README・CONTRIBUTING・CLAUDE・ライセンスだけ、エンジンの文書（ARCHITECTURE・BENCHMARK・FIDELITY）は `docs/`、計画書と ARCHIVE は `docs/plan/`（旧 `core/archive/` は `docs/plan/archive/`、MOD 時代の旧 `REFACTORING_PLAN.md` は `archive/00`）、MOD の文書（導入・Headless State・ハイブリッド・コマンド・`COMMAND_GUIDE`・`TEST_SPEC_*`）は `mod/docs/`。公開物の出力先は `build/repo/`。`DocConsistencyTest` は `docs/`・`mod/docs/` の全体（`docs/plan/archive/` は原文の保存なので除く）のリンクを見る
-  - **P4-2（改名・別リポジトリへの切り出し・Maven Central）は 2026-12-02 にリファクタリングの計画書へ移した**: 改名は M6a（M5-4 の直後）、切り出し・MOD を公開版へ依存させる・CI の移動・Maven Central は M6h（同書 §3.8。持ち越す結合の一覧と名前の候補の調べも同書へ移した）。
+  - **P4-2（改名・別リポジトリへの切り出し・Maven Central）は 2026-12-02 にリファクタリングの計画書へ移した**: 改名は M6a-4、切り出しと CI の移動は M6a-5（どちらも M9・GA を待たない。同書の決定 DL）、Maven Central は M6a（alpha）と M6h、MOD を公開版へ依存させるのは M6h（同書 §3.6。持ち越す結合の一覧は M6a-2）。
 
 ### 3.3 群 C. 汎用ツールキット化
 

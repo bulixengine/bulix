@@ -12,13 +12,15 @@
 
 **次は [M8-11](#m8-11)** の Grid の dense 探索と空の auto-fit 列。[M9-2H](#m9-2h) で GPU 作業層を物理寸法の刻みで使い回し、予算・GPU の完了待ち・静止後の回収を 1 つの置き場 `GpuWorkLayers` に集めた（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
 
+**並行して MOD の分離を進める（[決定 DL](#decisions)）。** まず [M6a-2](#m6a-2) で、core のテスト・計測が `mod/` を読む結合を断ち、MOD が使う core の内部の型を台帳にする。続いて Minecraft 固有のものを MOD へ移し（M6a-3。CSS は利用者のスタイルシート）、M9 を待たずに Bulix へ改名する（M6a-4）。リポジトリの切り出し（M6a-5）は GA を待たず、§3.6 の条件がそろったときに行う。
+
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
 | 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①・A・H、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
 | 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）を解消 |
 | 直近の WPT | 段 1 は **9,524 / 21,018**、段 2 は **1,039 / 3,414**（M9-2A で増減 0・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタに大きな費用を確認（GPU 作業層の増加は M9-2H で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
-| 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成 |
+| 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成。改名は M6a-4、別リポジトリ `bulixengine/bulix` への切り出しは M6a-5（決定 DL） |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
 
 作業順と進捗の正本は [§3.1](#roadmap)。完了済みの手順と計測の推移は [移行記録 11](archive/11_plan_through_m9-2-1.md) に移した。
@@ -55,9 +57,11 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 - **拒否の持ち越し**　[CpuLayerStore](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/software/CpuLayerStore.java#L77) はキー列とクリア色だけで拒否を継続し得る。[GpuRetainedLayers](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRetainedLayers.java#L62) もキー列のみを比較する。GPU での変換・クリップ変更後の挙動は要検証。
 - **ビュー間の干渉**　[EngineSurface](../../core/src/main/java/com/nishiyu/enderframelib/common/EngineSurface.java#L225) は翻訳・リソースを JVM 全体へ書き込み、`LogicLoop:53` は生成時の文脈を保持する。共有文脈での混入はコード上のリスク。M6a-0 で二つの面を同時に使って検証する。
 
+<a id="decisions"></a>
+
 ### 1.3 設計決定
 
-旧決定 A〜CP は [記録 09](archive/09_plan_v3_through_m3g.md)、CQ〜DC の経緯は [記録 11](archive/11_plan_through_m9-2-1.md) に保存した。DD〜DG は配置と保持、DH〜DK は性能監査を受けた決定。
+旧決定 A〜CP は [記録 09](archive/09_plan_v3_through_m3g.md)、CQ〜DC の経緯は [記録 11](archive/11_plan_through_m9-2-1.md) に保存した。DD〜DG は配置と保持、DH〜DK は性能監査を受けた決定。DL は MOD の分離の順序（2026-12-13）。
 
 | 決定 | 守る契約 | 適用先 |
 | --- | --- | --- |
@@ -74,6 +78,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | **DI** | GPU の物理確保寸法と使用領域を分け、資源の作成・再利用・回収を実バイト数と処理完了で管理する | M9-2H/J |
 | **DJ** | 背景を読む効果は読み取り範囲・書き込み範囲・合成順を持つ。依存がない変更は局所描画で完結させる | M9-2C/I |
 | **DK** | フレーム要否の照会で仕事を作らない。同じ操作・表示結果・計測区間で Chrome と比較し、低性能実機で評価する | M6a-1・M6g-0・M6h |
+| **DL** | MOD の分離は境界を先に断ち、リポジトリは条件がそろってから分ける。core のテスト・計測は `mod/` を読まず、MOD が使う core の内部の型は台帳の上限で減らすだけにする。Minecraft 固有の CSS は MOD がカスケードの利用者の層（user origin）として渡し、書体・資源の名前空間・設定はホストの口で渡す。改名は M9 を待たず、短く並行作業を止めて行う。旧決定 AN の「切り出しは GA で」を置き換える | M6a-2〜5・M6a・M6h |
 
 ### 1.4 CSS 回帰の監査結果（2026-12-08）
 
@@ -158,6 +163,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 経路 | 現行の実装と注意点 |
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
+| MOD との境界 | ビルドは `:mod` → `:core` 系の一方向。ただし core のテスト・計測・道具の 31 ファイルが `mod/` の同梱文書・ソースを読み、MOD のテスト 4 件と `mod/build.gradle` が `core/` を読む。MOD は core の内部の型 92 個を 65 ファイルから import する（`api.*` の 81 行に対し `core.*`・`common.*` は 247 行。`SceneHit`・`SceneLocation`・`DrawOps` を含む）。jarJar がプロジェクトの依存を扱えないため、MOD の JAR は core 系のクラスを展開して入れる。Minecraft 固有の要素・クラス・変数は `ua.css`、書体は `FontFaceRules`、名前空間と設定は `DocumentLoader`・`api.config` にある（M6a-2・3 で解く） |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
 | スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
@@ -189,7 +195,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 
 ### 3.1 残作業の優先順位
 
-**番号順に実施する。** 独立の 2 段は先行できる。 §3.3〜3.6 はレイヤー別の設計。段の記号は既存参照を維持し、順番はこの表で決める。M9-2 ① は実装済み。旧 M9-2 ② の分割後に H・I・J を追加した。共通の完了判定は [§4.1](#checks)。
+**番号順に実施する。** 「独立」の段は M8・M9 と並行して進める（MOD の分離の M6a-2〜5 はこの表の順。決定 DL）。 §3.3〜3.6 はレイヤー別の設計。段の記号は既存参照を維持し、順番はこの表で決める。M9-2 ① は実装済み。旧 M9-2 ② の分割後に H・I・J を追加した。共通の完了判定は [§4.1](#checks)。
 
 | 順 | 段 | 成果と完了の判定 | 状態 |
 | ---: | --- | --- | --- |
@@ -212,9 +218,13 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 17 | [M8-13](#m8-13) | 文字サイズ変更などの一時確保を測定し、支配的な箇所を削減 | 未着手 |
 | 18 | [M9-3B](#m9-3b) | 残る視覚値・描画命令を型付き化。描画での CSS 再解析と DOM 参照を 0 にする | 文字指定のみ完了 |
 | 19 | [M9-4](#m9-4) | 補間の所有者を 1 つにして M9 の完了判定を通す | 未着手 |
-| 20 | [M6a・f・j・g・h](#ga) | 改名・公開 API・Wayland・WPT・安全検証・GA。段ごとの前提は §3.6 | 一部完了 |
+| 20 | [M6a・f・j・g・h](#ga) | alpha の公開・公開 API・Wayland・WPT・安全検証・GA。段ごとの前提は §3.6 | 一部完了 |
 | 独立 | [M6a-0](#views) | ビューごとの資源と寿命を分離。M9 と独立して先行可能。M6a の前提 | 未着手 |
 | 独立 | [M6a-1](#m6a-1) | 静止時の起床、タイマー、入力滞留を改善。M6a-0 と独立して先行可能。M6a の前提 | 未着手 |
+| 独立 | [M6a-2](#m6a-2) | core と MOD が互いのファイルを読む結合を断ち、MOD が使う core の内部の型を減らすだけの台帳にする | 次に着手（並行） |
+| 独立 | [M6a-3](#m6a-3) | Minecraft 固有の要素・CSS・書体・名前空間・設定を MOD へ移す。CSS は MOD が渡す利用者のスタイルシート。前提は M6a-2 | 未着手 |
+| 独立 | [M6a-4](#m6a-4) | Bulix への改名と成果物の構成。M9 を待たず、短く並行作業を止めて 1 組のコミットで行う。前提は M6a-3 | 未着手 |
+| 独立 | [M6a-5](#m6a-5) | エンジンを `bulixengine/bulix` へ切り出す。§3.6 の条件がそろったとき（M9・GA を待たない） | 未着手 |
 
 ### 3.2 凍結した例外
 
@@ -495,15 +505,53 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　静止後の 100 回の照会で真の回数・照会によるタスク追加・余分な起床がすべて 0。入力直後の取りこぼし、タイマーの早発・未発火、終了時の残留を検査する。高頻度入力と重いレイアウトを重ね、滞留量・遅延・イベント列を比較する。
 
+<a id="m6a-2"></a>
+
+#### M6a-2　core と MOD の結合を断つ（前倒し）
+
+- **core → MOD**　core のテスト・計測・道具の 31 ファイル（showcase・voidwave などの同梱文書を読む実文書の試験とゴールデン、`Workloads`・`RealDocumentScript`・`GoldenFiles`、比較の道具の `cold.js`・`latency.js`・`rss.js`・`run.js`、`core/build.gradle` の `repoFilesReadByTests`）が `mod/` を読む。読む文書は core の試験資料（testFixtures）へ移し、MOD は同じ文書を自分の資料として持つ（片方の変更が他方の試験を壊さない）。`ArchitectureHealthTest`・`PortabilityRatchetTest`・`ProductionReachRatchetTest`・`CrossFrameStateRatchetTest`・`DocConsistencyTest`・`ElementTypeClassificationTest` が MOD のソースを走査する分は MOD 側の検査へ移す。`WptManifestTest` が読む MOD の uievents の移植は core へ移すか MOD の試験にする。
+- **MOD → core**　`PacketBandwidthTest`・`ApiBoundaryTest`・`MediaRedirectTest`・`ArchitectureTest` と `mod/build.gradle` が `core/` のファイルを読む分を、testFixtures の資料か MOD の資料にする。
+- **内部の型の台帳**　MOD が import する core の `api.*` 以外の型（今は 92 個・65 ファイル）を台帳 `mod-internal-imports.txt` にし、MOD の `ArchitectureTest` が上限として持つ。増やさず、減ったら締める。新しく書く MOD のコードは公開 API で書き、足りない口は台帳の行の理由に書いて M6f の入力にする。
+
+**完了条件**　core のソース・資料・ビルドに `mod/` のパスが 0、MOD の試験とビルドが読む `core/` のファイルが testFixtures の資料だけ（どちらも番人で固定）。全件の `:core:test`・`costGate`・`memoryAndLatencyGate`・`:mod:test` が緑。台帳の番人が増加を落とすことを変異で確かめる。
+
+<a id="m6a-3"></a>
+
+#### M6a-3　Minecraft 固有のものを MOD へ移す（前倒し）
+
+- **CSS**　`ua.css` の `mc-fluid`・`mc-entity`・`mc-scene` の既定値、`.mc-*` のクラス、チャットの 16 色の変数 `--mc-*` を MOD のスタイルシートへ移す。MOD はカスケードの利用者の層（user origin。`StyleSheet.CascadeOrigin.USER`。今の `DocumentLoader.buildStyleSheet` の `userCss`）として面ごとに渡す。UA の層への差し込み口やエンジン独自の CSS は足さない（決定 CH）。`scene-3d` はエンジンの要素なので残す。
+- **書体・名前空間・設定**　`FontFaceRules.MINECRAFT_FAMILIES` は、ホストが渡す「ホストの書体の名前」の判定に置き換える。`DocumentLoader` の `/data/<namespace>/enderframe_ui/` と `enderframelib:<name>.css` の解決、`api.config`（`EnderConfig`・`EnderConfigManager`）と `EnderFrameBuiltInConfig`、`ScrollInput` の設定参照は MOD へ移し、core はホストが渡す解決と設定の口だけを持つ。外の URL の方針（`SafeHttpClient`）はホストかビューの設定として渡す。口は面ごとの `HostServices` に置く（M6a-0 と同じ口。先に済んだ側が作る）。
+
+**完了条件**　`:core` の Minecraft 固有の名前 0 を `ArchitectureHealthTest` が固定する。MOD のデータパックと既存の HTML の `enderframelib:` がそのまま読め、MOD の画面の画素が移動の前と一致する（`:mod:test`・`runGameTestServer`・MOD のゴールデン）。利用者の層と作者の層の順（`!important` の逆転を含む）がカスケードの規則どおりになる試験を足す。
+
+<a id="m6a-4"></a>
+
+#### M6a-4　Bulix への改名と成果物の構成（前倒し）
+
+- **構成**　成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}` と JPMS の名前 `io.github.bulixengine.*`（決定済み。記録 09 の「M6a の名前」）に合わせ、POM の依存を整理する（未使用の `joml` を消し、`gson` を `implementation` へ下げる。`verifyPublishedPoms` で固定）。公開の面（`api.*` と SPI。`core.*` は保証外）を決める。
+- **改名**　`:core` 系のパッケージ `com.nishiyu.enderframelib` を `io.github.bulixengine` へ、公開型 `EnderEngine` を `BulixEngine` へ改め、資源・ディスク・スレッドの名前とエンジンの文書を Bulix にする。MOD は import だけ直す（MOD の名前とパッケージは EnderFrameLib のまま）。
+- **進め方**　M9 を待たない。並行の作業がない時点で短く止め、1 組のコミットで行う。同じ段で旧名の番人を置く。Minecraft 固有のものを改名しないよう、M6a-3 の後に行う。
+
+**完了条件**　エンジンのソースに旧名 0（`ArchitectureHealthTest`）。全件の `:core:test`・`:mod:test`・`runGameTestServer`・`scripts/ci-linux.ps1 -Full` が緑で、WPT の合格の一覧に増減がない。
+
+<a id="m6a-5"></a>
+
+#### M6a-5　エンジンを別のリポジトリへ切り出す
+
+- **時期**　段の順ではなく条件で決める。① M6a-2〜4 が済んでいる。② MOD の内部の型の台帳に、M9 で形が変わる `core.paint`・`core.dom` の型が残っていない（残る行は公開に回すか、安定と明記した型だけ）。③ MOD が組みに使うエンジンの成果物の手段が決まっている。alpha の前なら、MOD の CI はエンジンの決めたコミットを組む（`includeBuild`）か、ローカルに公開した版を使う。
+- **切り出し**　`git filter-repo` で履歴つきに `bulixengine/bulix` へ出す。計画書・エンジンの文書・CI・`ci-linux.ps1`・配布用の枝の生成はエンジン側に、`mod/docs` と MOD の CI は MOD 側に置く。同時に触るときは `includeBuild`。MOD の JAR はクラスの展開をやめ、版のついたエンジンの成果物を jarJar で入れる（別の MOD が同じエンジンを同梱しても重ならない）。
+
+**完了条件**　2 つのリポジトリがそれぞれ単独で全件の試験と CI を通す。MOD の JAR が jarJar でエンジンを入れ、`runGameTestServer` が緑。
+
 #### GA までの残作業
 
 | 段 | 内容（残作業のみ） | 前提 | 状態 |
 | :--- | :--- | :---: | :---: |
-| **M6a** | **Minecraft 分離・改名・alpha**: `DocumentLoader` の `enderframe_ui`/`enderframelib:`・`FontFaceRules.MINECRAFT_FAMILIES`・`api.config`/`EnderFrameBuiltInConfig`・`ScrollInput` の設定参照と、`ua.css` の Minecraft 用の要素・クラス・変数（`mc-fluid`・`mc-entity`・`mc-scene`・`.mc-*`・`--mc-*`。§1.5 ⑪）を MOD へ移す。POM から未使用 `joml` を消し `gson` を `implementation` へ下げる（`SafeHttpClient` の `HttpPolicy` 化と MOD 依存整理は済）。全パッケージ/成果物/公開型を **Bulix**（`io.github.bulixengine`・`BulixEngine`）へ改名し、`dev` → `main` 生成スクリプトと alpha 公開を通す | M6a-0・M6a-1・M9 完了後。改名中は並行作業なし | 未着手 |
+| **M6a** | **alpha**: Central Portal への公開・GPG の署名・sources と javadoc の jar を CI から 1 回通し、`dev` → `main` の生成スクリプトで配布用の枝を作って `2.0.0-alpha.1` を出す（手順は記録 09 の「公開の手順」。Minecraft 固有のものの移動は M6a-3、改名は M6a-4 へ前倒しした） | M6a-0〜4・M9 完了後 | 未着手 |
 | **M6f** | **公開 API 刷新・beta**: `UI.java`（132 メソッドの別名・過多オーバーロード）を Web 標準＋React/Preact/Signals 名へ整理、`api.ui.style` の 6 段単一継承チェーンを整理する。M6a-0 の寿命テストを公開 API からも実行する。完了後に beta 公開 | M6a・M3f | 一部済（⑩ 済） |
 | **M6j ④⑤** | **Wayland 仕上げと既定切替**: `fractional-scale-v1`＋`viewporter`・`text-input-v3` IME・`wl_data_device` クリップボードを実装し（`xdg_popup` は Track P へ延期）、Linux 既定 `WindowSystem` を Wayland（未対応環境は GLFW へフォールバック）へ切り替える | M6j ①〜③（済） | 一部済（①〜③ 済） |
 | **M6g ②〜⑥⑧** | **WPT スプリント・安全検証**: M7〜M9 の基盤刷新上で WPT 段 1 を実測し GA 目標合格率を確定・引き上げ（②）、対応 CSS 一覧と既知の制限を自動生成（③⑧）、Jazzer ファズ（④）、残り資源上限と `FontSources` パス制限・`SECURITY.md` 整備（⑤⑥）。合わせて M6i ⑤ の MOD 実機操作を確認 | M6g-0・M7〜M9 | 一部済（①⑤一部⑦ 済） |
-| **M6h** | **最終ゲート固定と v2.0.0 GA**: `bulixengine/bulix` 別リポジトリ切り出し（コアテストの `mod/src/main/resources` 参照解除・MOD 側の `jarJar` 同梱）、macOS 窓なし CI（M6d 残）、バイトコード呼び出しグラフによる死蔵メソッド棚卸し、M6g-0 で条件を揃えた Chrome 比の確認（§4.6）と低性能 PC 実機試験、第三者ライセンス・最小文書・長時間安定性を満たし RC → **v2.0.0 GA** 公開 | M6a・f・j・g | 未着手 |
+| **M6h** | **最終ゲート固定と v2.0.0 GA**: MOD の依存を Maven Central の公開版にする（切り出しは M6a-5）、macOS 窓なし CI（M6d 残）、バイトコード呼び出しグラフによる死蔵メソッド棚卸し、M6g-0 で条件を揃えた Chrome 比の確認（§4.6）と低性能 PC 実機試験、第三者ライセンス・最小文書・長時間安定性を満たし RC → **v2.0.0 GA** 公開 | M6a・M6a-5・f・j・g | 未着手 |
 
 <a id="gates"></a>
 
@@ -582,7 +630,8 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **メモリ** | GC 停止（p99 / 最長・JFR） | `:core` 単体 **4.65 / 4.65 ms**（M3f-10・`LogicWorkerProbeMain`。MOD は MC 側起因で最長 21.8 ms） | `:core` 単体 **p99 `≤ 10.5 ms`・最長 `≤ 16.7 ms`**（M3f-10 達成。以後非退行） |
 | **構造** | 描画時だけの双方向の並べ替え | **`0`**（2026-12-09・M8-6 ①。並べ替えは `InlineBidi`・`BidiLine` の 2 か所。描画は片を描く順にするだけ。入力欄・placeholder の 1 つの文字列は除く） | `0` を維持 |
 | **構造** | 経路数 / 中間表現段数 / 1,000 行超クラス / `UNGUARDED` 状態 | **`1` / `3 段` / `0` / `0`** | 全項目現状維持（`1` / `3` / `0` / `0`） |
-| **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `31`（不変表を除く。分類のうち不変表を除く行は M8-8 ③ でセレクタの記憶を文書へ移して 63 → 59。上限も 59 に締めた）/ `3` / `1,478` | 可変 static `≤ 31`・分類 `≤ 59`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59）・旧名 `0`（M6a） |
+| **構造** | 可変 static / `ThreadLocal` / 旧名ファイル | `31`（不変表を除く。分類のうち不変表を除く行は M8-8 ③ でセレクタの記憶を文書へ移して 63 → 59。上限も 59 に締めた）/ `3` / `1,478` | 可変 static `≤ 31`・分類 `≤ 59`（M7-0 で不変表除外・`<=`。M8-8 ③ で 63 → 59）・旧名 `0`（M6a-4） |
+| **境界** | core が `mod/` を読むファイル / MOD が `core/` を読むファイル / MOD が import する core の内部の型 | 31 / 6 / 92 個（65 ファイル。2026-12-13） | M6a-2 で 0 / testFixtures の資料だけ / 上限を固定して減らすだけ。M6a-5 の前に M9 で形が変わる型 0 |
 | **依存** | `:core`系 `org.lwjgl` / `com.sun.jna` / 同梱ネイティブ | `:core-lwjgl` 4 のみ / `0` / `0`（MOD も `0`） | 現状維持（GA 条件達成済み） |
 
 <a id="measurements"></a>
