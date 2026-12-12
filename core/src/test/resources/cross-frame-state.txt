@@ -18,7 +18,7 @@ core/dom/node/ChangeLedger | NONE | fNodes fKinds fDetails fCount fOverflow fNod
 core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
 core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。M6f ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。M7-4b） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
 core/css/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
-core/css/InvalidationScope | NONE | self subject descendants siblingSpan siblings subtreeSpan subtreeSiblings subtreeTargets ancestors precedingSiblings wholeTree | 不変の値（無効化セットが規則から作る範囲。M7-4b） | -
+core/css/InvalidationScope | NONE | self subject descendants siblingSpan siblings subtreeSpan subtreeSiblings subtreeTargets ancestors precedingSpan wholeTree | 不変の値（無効化セットが規則から作る範囲。M7-4b） | -
 core/css/InvalidationTarget | NONE | ids classes attributes tags classHashes blooms prunable | 不変の値（範囲の的の特徴。M7-4b） | -
 core/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
 core/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
@@ -34,6 +34,9 @@ core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） 
 #
 # ---- 箱の木とレイアウト ----
 core/box/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。組み立ての終わりに捨てる） | - | -
+core/box/ContainerScope#siblingHas | NONE | 1 回の箱の木の組み立ての間だけ持つ、単純な :has(~ X) の X に一致する最後の子の位置（同じ親・同じ相対セレクタにつき 1 度だけ後ろから調べる。M7-7。組み立ての終わりに捨てる） | - | -
+core/css/model/SiblingHasScan#last,visits | NONE | 1 回の箱の木の組み立ての作業域の中身（X に一致する最後の子の位置と、試験が読む訪問の数。作業域ごと組み立ての終わりに捨てる。M7-7） | - | -
+core/box/NonLocalReach#walkedAll | NONE | 1 回の台帳の読みの間だけ、限りの無い先行する兄弟（:has(~ X)）として挙げた節（そこで歩きを止める。M7-7。読みの終わりに clear） | - | -
 core/box/BoxTreeCompiler#root,compiledWith | CARRY | 前の箱の木と、それを組んだスタイルの源 | 凍らせた変更台帳の触れた節だけを組み直す。スタイルの源の規則が違えば全部 | FrameOracleTest#healthyEngineMatchesTheFreshSurface, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout
 core/layout/fragment/LayoutFragment#lastBaseline | NONE | 不変の出力（CSS Box Alignment 3 §9.1 の最後のベースライン。前のフレームの値ではない。M8-6 ④） | - | -
 core/layout/fragment/LayoutCache#minMax | CARRY | 箱ごとの内在サイズ | (BoxNode ==, MinMaxContext)（§2.3）。箱が作り直されれば鍵が変わり、外れた箱は弱参照で消える | IncrementalVsFullTest#layoutsDocumentMatchesFullRelayoutEveryStep, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MulticolOracleTest#randomMulticolDocumentsMatchAFreshLayoutUnderEdits

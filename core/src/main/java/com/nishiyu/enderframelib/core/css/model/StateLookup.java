@@ -26,4 +26,12 @@ public interface StateLookup {
         }
         return ContainerBox.NONE_SIZE;
     }
+
+    /**
+     * 兄弟を対象にする {@code :has()} の、1 回のスタイル計算の間だけの作業域（M7-7）。箱の木の組み立ての中だけ値を返し、それ以外（単発の照合・
+     * {@code querySelector} など）は null（作業域なしで照合する）。
+     */
+    default SiblingHasScan siblingHasScan() {
+        return null;
+    }
 }

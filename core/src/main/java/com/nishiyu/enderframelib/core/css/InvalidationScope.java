@@ -10,7 +10,9 @@ package com.nishiyu.enderframelib.core.css;
  *       {@link InvalidationSets#UNBOUNDED}）で的に合う要素。{@code .x + .y} なら直後の 1 個が {@code .y} のときだけ。</li>
  *   <li>{@link #subtreeSiblings}・{@link #subtreeTargets}: 後続の兄弟（前から {@link #subtreeSpan} 個目まで）のうち {@link #subtreeSiblings} に合う
  *       ものの子孫で、{@link #subtreeTargets} に合う要素。{@code .x + .y .z} の {@code .x} が変わったら、直後の {@code .y} の中の {@code .z}。</li>
- *   <li>{@link #ancestors}・{@link #precedingSiblings}: {@code :has()} の持ち主（祖先・先行する兄弟）。</li>
+ *   <li>{@link #ancestors}・{@link #precedingSpan}: {@code :has()} の持ち主（祖先・先行する兄弟のうち近い方から {@link #precedingSpan} 個。
+ *       {@code :has(+ X)} は 1、{@code :has(+ A + X)} は 2、{@code ~} を含めば {@link InvalidationSets#UNBOUNDED}。M7-7 で真偽値から数にした。
+ *       以前は {@code :has(+ X)} でも先行する兄弟を全て解き直した）。</li>
  *   <li>{@link #wholeTree}: 範囲を絞れない。文書全体を見る。</li>
  * </ul>
  *
@@ -21,10 +23,10 @@ package com.nishiyu.enderframelib.core.css;
  */
 public final class InvalidationScope {
 
-    public static final InvalidationScope NONE = new InvalidationScope(false, null, null, 0, null, 0, null, null, false, false, false);
-    public static final InvalidationScope WHOLE = new InvalidationScope(false, null, null, 0, null, 0, null, null, false, false, true);
+    public static final InvalidationScope NONE = new InvalidationScope(false, null, null, 0, null, 0, null, null, false, 0, false);
+    public static final InvalidationScope WHOLE = new InvalidationScope(false, null, null, 0, null, 0, null, null, false, 0, true);
     /** 自身だけ（主語の特徴を持たない。表に積む値と、結合子も入れ子のセレクタも持たない規則の主語）。 */
-    public static final InvalidationScope SELF = new InvalidationScope(true, null, null, 0, null, 0, null, null, false, false, false);
+    public static final InvalidationScope SELF = new InvalidationScope(true, null, null, 0, null, 0, null, null, false, 0, false);
 
     private final boolean self;
     private final InvalidationTarget subject;
@@ -33,11 +35,12 @@ public final class InvalidationScope {
     private final InvalidationTarget siblings;
     private final int subtreeSpan;
     private final InvalidationTarget subtreeSiblings, subtreeTargets;
-    private final boolean ancestors, precedingSiblings, wholeTree;
+    private final boolean ancestors, wholeTree;
+    private final int precedingSpan;
 
     private InvalidationScope(boolean self, InvalidationTarget subject, InvalidationTarget descendants, int siblingSpan,
                               InvalidationTarget siblings, int subtreeSpan, InvalidationTarget subtreeSiblings,
-                              InvalidationTarget subtreeTargets, boolean ancestors, boolean precedingSiblings, boolean wholeTree) {
+                              InvalidationTarget subtreeTargets, boolean ancestors, int precedingSpan, boolean wholeTree) {
         this.self = self;
         this.subject = self ? subject : null;
         this.descendants = descendants;
@@ -47,23 +50,23 @@ public final class InvalidationScope {
         this.subtreeSiblings = this.subtreeSpan == 0 ? null : subtreeSiblings;
         this.subtreeTargets = this.subtreeSpan == 0 ? null : subtreeTargets;
         this.ancestors = ancestors;
-        this.precedingSiblings = precedingSiblings;
+        this.precedingSpan = Math.max(0, precedingSpan);
         this.wholeTree = wholeTree;
     }
 
     /** 主語の要素自身（{@code subject} はその要素が必ず持つ特徴）。 */
     static InvalidationScope self(InvalidationTarget subject) {
-        return new InvalidationScope(true, subject, null, 0, null, 0, null, null, false, false, false);
+        return new InvalidationScope(true, subject, null, 0, null, 0, null, null, false, 0, false);
     }
 
-    /** {@code :has()} の持ち主の範囲: 祖先（{@code siblings} なら先行する兄弟も）。 */
-    static InvalidationScope owners(boolean siblings) {
-        return new InvalidationScope(false, null, null, 0, null, 0, null, null, true, siblings, false);
+    /** {@code :has()} の持ち主の範囲: 祖先と、先行する兄弟のうち近い方から {@code precedingSpan} 個（0 なら兄弟は無し）。 */
+    static InvalidationScope owners(int precedingSpan) {
+        return new InvalidationScope(false, null, null, 0, null, 0, null, null, true, precedingSpan, false);
     }
 
     /** 兄弟の中の位置が変わった要素の兄弟: 後続の兄弟のうち {@code t} に合うもの（前から数える位置）と、先行する兄弟（後ろから数える位置）。 */
     static InvalidationScope positionPeers(InvalidationTarget t) {
-        return new InvalidationScope(false, null, null, InvalidationSets.UNBOUNDED, t, 0, null, null, false, true, false);
+        return new InvalidationScope(false, null, null, InvalidationSets.UNBOUNDED, t, 0, null, null, false, InvalidationSets.UNBOUNDED, false);
     }
 
     // ---- 問い合わせ
@@ -77,11 +80,12 @@ public final class InvalidationScope {
     public InvalidationTarget subtreeSiblings() { return subtreeSiblings; }
     public InvalidationTarget subtreeTargets() { return subtreeTargets; }
     public boolean ancestors() { return ancestors; }
-    public boolean precedingSiblings() { return precedingSiblings; }
+    /** 先行する兄弟のうち近い方から何個が範囲か（0 は無し。{@link InvalidationSets#UNBOUNDED} は全て）。 */
+    public int precedingSpan() { return precedingSpan; }
     public boolean wholeTree() { return wholeTree; }
 
     public boolean isEmpty() {
-        return !self && descendants == null && siblings == null && subtreeSiblings == null && !ancestors && !precedingSiblings && !wholeTree;
+        return !self && descendants == null && siblings == null && subtreeSiblings == null && !ancestors && precedingSpan == 0 && !wholeTree;
     }
 
     // ---- 組み立て
@@ -96,7 +100,7 @@ public final class InvalidationScope {
                 Math.max(a.siblingSpan, b.siblingSpan), InvalidationTarget.or(a.siblings, b.siblings),
                 Math.max(a.subtreeSpan, b.subtreeSpan), InvalidationTarget.or(a.subtreeSiblings, b.subtreeSiblings),
                 InvalidationTarget.or(a.subtreeTargets, b.subtreeTargets),
-                a.ancestors || b.ancestors, a.precedingSiblings || b.precedingSiblings, a.wholeTree || b.wholeTree);
+                a.ancestors || b.ancestors, Math.max(a.precedingSpan, b.precedingSpan), a.wholeTree || b.wholeTree);
     }
 
     /** {@code a} が {@code b} の範囲を全て含むか（確保しない）。 */
@@ -107,15 +111,15 @@ public final class InvalidationScope {
                 && a.siblingSpan >= b.siblingSpan && InvalidationTarget.covers(a.siblings, b.siblings)
                 && a.subtreeSpan >= b.subtreeSpan && InvalidationTarget.covers(a.subtreeSiblings, b.subtreeSiblings)
                 && InvalidationTarget.covers(a.subtreeTargets, b.subtreeTargets)
-                && (a.ancestors || !b.ancestors) && (a.precedingSiblings || !b.precedingSiblings) && (a.wholeTree || !b.wholeTree);
+                && (a.ancestors || !b.ancestors) && a.precedingSpan >= b.precedingSpan && (a.wholeTree || !b.wholeTree);
     }
 
     /** 表に積む形（組み立ての途中だけ使う主語の特徴を外す）。 */
     InvalidationScope recorded() {
         if (subject == null) return this;
-        if (descendants == null && siblings == null && subtreeSiblings == null && !ancestors && !precedingSiblings && !wholeTree) return SELF;
+        if (descendants == null && siblings == null && subtreeSiblings == null && !ancestors && precedingSpan == 0 && !wholeTree) return SELF;
         return new InvalidationScope(true, null, descendants, siblingSpan, siblings, subtreeSpan, subtreeSiblings, subtreeTargets,
-                ancestors, precedingSiblings, wholeTree);
+                ancestors, precedingSpan, wholeTree);
     }
 
     /** 主語の特徴（自身を含まなければ null、特徴を持たない主語なら {@link InvalidationTarget#ANY}）。 */
@@ -142,14 +146,16 @@ public final class InvalidationScope {
                 subTargets = InvalidationTarget.or(subTargets, subtreeTargets);
                 subSpan = Math.max(subSpan, extend(subtreeSpan, c));
             }
-            // :has() の持ち主は X と同じ親の下（X の祖先の祖先）なので祖先は変わらない。先行する兄弟の持ち主は追えない
+            // :has() の持ち主は X と同じ親の下（X の祖先の祖先）なので祖先は変わらない。M から k 個前の持ち主は、+ で 1 つ前の X から
+            // k - 1 個前（M7-7）。~ を挟む・限りが無い・段が尽きる場合は X からの位置を追えないので文書全体にする
+            int preceding = c == '+' && precedingSpan > 1 && precedingSpan != InvalidationSets.UNBOUNDED ? precedingSpan - 1 : 0;
             return new InvalidationScope(false, null, null, sibSpan, sib, subSpan, subSiblings, subTargets,
-                    ancestors, false, wholeTree || precedingSiblings);
+                    ancestors, preceding, wholeTree || (precedingSpan != 0 && preceding == 0));
         }
         // 子孫・子の結合子: X は M の祖先なので、M から見た範囲が自身・子孫・兄弟なら X の子孫に収まる（的は変わらない）
         InvalidationTarget desc = InvalidationTarget.or(InvalidationTarget.or(subjectTarget(), descendants),
                 InvalidationTarget.or(siblings, subtreeTargets));
-        return new InvalidationScope(false, null, desc, 0, null, 0, null, null, ancestors, precedingSiblings, wholeTree);
+        return new InvalidationScope(false, null, desc, 0, null, 0, null, null, ancestors, precedingSpan, wholeTree);
     }
 
     private static int extend(int span, char c) {
@@ -161,11 +167,11 @@ public final class InvalidationScope {
      * 範囲が指す的の全てを X の子孫からも探す）。祖先・兄弟の持ち主を含めば絞れない。
      */
     InvalidationScope withSubtree() {
-        InvalidationTarget all = (ancestors || precedingSiblings || wholeTree) ? InvalidationTarget.ANY
+        InvalidationTarget all = (ancestors || precedingSpan != 0 || wholeTree) ? InvalidationTarget.ANY
                 : InvalidationTarget.or(InvalidationTarget.or(subjectTarget(), descendants), InvalidationTarget.or(siblings, subtreeTargets));
         if (all == null) all = InvalidationTarget.ANY;
         return union(this, new InvalidationScope(true, subjectTarget() != null ? subjectTarget() : InvalidationTarget.ANY, all, 0, null, 0,
-                null, null, false, false, false));
+                null, null, false, 0, false));
     }
 
     /** 組み立ての途中の主語の特徴（自身を含まなければ null）。 */
@@ -183,7 +189,7 @@ public final class InvalidationScope {
             sb.append(" sibsub").append(span(subtreeSpan)).append('[').append(subtreeSiblings).append(" > ").append(subtreeTargets).append(']');
         }
         if (ancestors) sb.append(" ancestors");
-        if (precedingSiblings) sb.append(" preceding");
+        if (precedingSpan != 0) sb.append(" preceding").append(precedingSpan == InvalidationSets.UNBOUNDED ? "" : String.valueOf(precedingSpan));
         return sb.substring(1);
     }
 

@@ -52,7 +52,9 @@ class InvalidationScopeTest {
                 {".a { color: red }", "self"},
                 {".a.b { color: red }", "self"},
                 {".p:has(.a) { color: red }", "ancestors"},
-                {".p:has(+ .a) { color: red }", "ancestors preceding"},
+                {".p:has(+ .a) { color: red }", "ancestors preceding1"},
+                {".p:has(+ .x + .a) { color: red }", "ancestors preceding2"},
+                {".p:has(~ .a) { color: red }", "ancestors preceding"},
                 {".p:has(.a) .q { color: red }", "whole"},
         };
         for (String[] c : cases) assertEquals(c[1], forA(c[0]), c[0]);

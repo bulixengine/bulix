@@ -96,12 +96,9 @@ public final class SelectorMatcher {
             return switch (combinator) {
                 case '>' -> leftmost.parent() == element;
                 case '+' -> previousElementSibling(leftmost) == element;
-                case '~' -> {
-                    for (HtmlNode s = previousElementSibling(leftmost); s != null; s = previousElementSibling(s)) {
-                        if (s == element) yield true;
-                    }
-                    yield false;
-                }
+                // 同じ親の後ろにいるか（子の並びの位置で比べる。以前は先行する兄弟をたどり、候補ごとに兄弟の数だけ歩いた）
+                case '~' -> leftmost.parent() != null && leftmost.parent() == element.parent()
+                        && leftmost.indexInParent() > element.indexInParent();
                 default -> {
                     for (HtmlNode p = leftmost.parent(); p != null; p = p.parent()) {
                         if (p == element) yield true;
@@ -252,45 +249,117 @@ public final class SelectorMatcher {
 
     /** {@code :has()} の相対セレクタのうち 1 つでも、{@code anchor} から見て一致する要素があるか。 */
     private static boolean matchesHas(List<RelativeSelector> group, HtmlNode anchor, StateLookup lookup) {
+        SiblingHasScan scan = lookup.siblingHasScan();
         for (RelativeSelector relative : group) {
-            Selector selector = relative.selector();
             if (descendantBloomRejects(relative, anchor)) continue;
-            Anchor boundary = new Anchor(anchor, relative.combinator());
-            boolean[] found = {false};
-            forEachCandidate(anchor, relative.combinator(), candidate -> {
-                if (!found[0] && matchesChain(selector, selector.compounds().size() - 1, candidate,
-                        (t, n) -> matchesCompound(t, n, lookup), boundary)) {
-                    found[0] = true;
-                }
-            });
-            if (found[0]) return true;
+            if (matchesRelative(relative, anchor, lookup, scan)) return true;
         }
         return false;
     }
 
-    /** 相対セレクタの主語になり得る要素: 子孫は {@code anchor} の部分木、兄弟は後続の兄弟とその部分木。 */
-    private static void forEachCandidate(HtmlNode anchor, char combinator, java.util.function.Consumer<HtmlNode> action) {
-        if (combinator == '+' || combinator == '~') {
-            if (anchor.parent() == null) return;
-            List<HtmlNode> siblings = anchor.parent().children();
-            int at = anchor.indexInParent();
-            if (at < 0) return;
-            for (int i = at + 1, n = siblings.size(); i < n; i++) {
-                HtmlNode sibling = siblings.get(i);
-                if (isCountableElement(sibling)) visitSubtree(sibling, action);
+    /**
+     * 相対セレクタ 1 つが {@code anchor} から見て一致するか（M7-7）。候補は相対セレクタの形で決め、一致した所で打ち切る:
+     * <ul>
+     *   <li>{@code +} だけの連なり（{@code + X}・{@code + A + X}）: 主語は持ち主の（複合セレクタの数）個後ろの要素だけ。文字の節は飛ばす。</li>
+     *   <li>単純な {@code ~ X}: 後続の兄弟のどれか。組み立ての作業域があれば、同じ親・同じ相対セレクタにつき後ろから 1 度だけ調べる
+     *       （{@link SiblingHasScan}）。</li>
+     *   <li>兄弟の結合子だけ（{@code + A ~ X}・{@code ~ A + X}）: 後続の兄弟（部分木は見ない）。{@code >} で始まり残りが兄弟の結合子なら子だけ。</li>
+     *   <li>子孫・子の結合子を含む（{@code X}・{@code + A X}）: 部分木（兄弟で始まるなら後続の兄弟の部分木）。</li>
+     * </ul>
+     * 以前は兄弟で始まる全ての相対セレクタで後続の兄弟の部分木を全て列挙し、一致した後も列挙を続けた。
+     */
+    private static boolean matchesRelative(RelativeSelector relative, HtmlNode anchor, StateLookup lookup, SiblingHasScan scan) {
+        Selector selector = relative.selector();
+        int last = selector.compounds().size() - 1;
+        char lead = relative.combinator();
+        String inner = selector.combinators();
+        boolean siblingsOnly = onlySiblingCombinators(inner);
+        Anchor boundary = new Anchor(anchor, lead);
+        BiPredicate<SelectorToken, HtmlNode> test = (t, n) -> matchesCompound(t, n, lookup);
+        if ((lead == '+' || lead == '~') && siblingsOnly) {
+            if (lead == '+' && inner.indexOf('~') < 0) {
+                HtmlNode c = anchor;
+                for (int i = 0; i <= last && c != null; i++) c = nextElementSibling(c);
+                if (c == null) return false;
+                if (scan != null) scan.visit();
+                return matchesChain(selector, last, c, test, boundary);
             }
-            return;
+            if (lead == '~' && last == 0) return laterSiblingMatches(relative, anchor, test, scan);
+            for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) {
+                if (scan != null) scan.visit();
+                if (matchesChain(selector, last, c, test, boundary)) return true;
+            }
+            return false;
+        }
+        if (lead == '>' && siblingsOnly) {
+            for (HtmlNode child : anchor.children()) {
+                if (!isCountableElement(child)) continue;
+                if (scan != null) scan.visit();
+                if (matchesChain(selector, last, child, test, boundary)) return true;
+            }
+            return false;
+        }
+        if (lead == '+' || lead == '~') {
+            for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) {
+                if (subtreeMatches(c, selector, last, test, boundary, scan)) return true;
+            }
+            return false;
         }
         for (HtmlNode child : anchor.children()) {
-            if (isCountableElement(child)) visitSubtree(child, action);
+            if (isCountableElement(child) && subtreeMatches(child, selector, last, test, boundary, scan)) return true;
         }
+        return false;
     }
 
-    private static void visitSubtree(HtmlNode root, java.util.function.Consumer<HtmlNode> action) {
-        action.accept(root);
-        for (HtmlNode child : root.children()) {
-            if (isCountableElement(child)) visitSubtree(child, action);
+    /**
+     * 単純な {@code :has(~ X)}: {@code anchor} より後ろの兄弟に X があるか。作業域があれば、X に一致する最後の子の位置を同じ親・同じ相対セレクタ
+     * につき後ろから 1 度だけ調べ、持ち主の位置と比べる（現在の要素自身は含めない）。無ければ前から調べて一致した所で打ち切る。
+     */
+    private static boolean laterSiblingMatches(RelativeSelector relative, HtmlNode anchor, BiPredicate<SelectorToken, HtmlNode> test,
+                                               SiblingHasScan scan) {
+        HtmlNode parent = anchor.parent();
+        if (parent == null) return false;
+        SelectorToken subject = relative.selector().compounds().get(0);
+        if (scan == null) {
+            for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) if (test.test(subject, c)) return true;
+            return false;
         }
+        int at = scan.lastMatch(relative, parent);
+        if (at == SiblingHasScan.UNKNOWN) {
+            at = -1;
+            List<HtmlNode> kids = parent.children();
+            for (int i = kids.size() - 1; i >= 0; i--) {
+                HtmlNode c = kids.get(i);
+                if (!isCountableElement(c)) continue;
+                scan.visit();
+                if (test.test(subject, c)) {
+                    at = i;
+                    break;
+                }
+            }
+            scan.remember(relative, parent, at);
+        }
+        return at > anchor.indexInParent();
+    }
+
+    /** {@code root} とその子孫のどれかが相対セレクタの主語として一致するか（一致した所で打ち切る）。 */
+    private static boolean subtreeMatches(HtmlNode root, Selector selector, int last, BiPredicate<SelectorToken, HtmlNode> test,
+                                          Anchor boundary, SiblingHasScan scan) {
+        if (scan != null) scan.visit();
+        if (matchesChain(selector, last, root, test, boundary)) return true;
+        for (HtmlNode child : root.children()) {
+            if (isCountableElement(child) && subtreeMatches(child, selector, last, test, boundary, scan)) return true;
+        }
+        return false;
+    }
+
+    /** 結合子の列が兄弟の結合子（{@code +}・{@code ~}）だけか（空も真）。 */
+    private static boolean onlySiblingCombinators(String combinators) {
+        for (int i = 0, n = combinators.length(); i < n; i++) {
+            char c = combinators.charAt(i);
+            if (c != '+' && c != '~') return false;
+        }
+        return true;
     }
 
     // ---- 文書や入力の状態で決まる疑似クラス
@@ -589,6 +658,19 @@ public final class SelectorMatcher {
     }
 
     /** 前の兄弟の要素。子の並びの位置（{@link HtmlNode#indexInParent}）から O(1) で戻る。並びに載らない仮想の節は null。 */
+    /** 後ろの最初の数える要素（文字の節・{@code template}・疑似要素は飛ばす）。 */
+    private static HtmlNode nextElementSibling(HtmlNode node) {
+        if (node == null || node.parent() == null) return null;
+        List<HtmlNode> siblings = node.parent().children();
+        int at = node.indexInParent();
+        if (at < 0) return null;
+        for (int i = at + 1, n = siblings.size(); i < n; i++) {
+            HtmlNode sib = siblings.get(i);
+            if (isCountableElement(sib)) return sib;
+        }
+        return null;
+    }
+
     private static HtmlNode previousElementSibling(HtmlNode node) {
         if (node == null || node.parent() == null) return null;
         List<HtmlNode> siblings = node.parent().children();
