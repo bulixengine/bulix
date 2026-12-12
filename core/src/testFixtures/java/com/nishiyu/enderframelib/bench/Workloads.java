@@ -64,7 +64,7 @@ public final class Workloads {
 
     /**
      * 文書の全要素へ同じ書体を強制する規則を足す（エンジン間で書体を揃えた比較用）。最初の {@code <style>} の先頭に入れ、
-     * 無ければ末尾に {@code <style>} を足す。Chrome 側（{@code trace.js} の {@code BENCH_FONT}）と同じ文字列。
+     * 無ければ末尾に {@code <style>} を足す。Chrome との比較（{@link BenchScenarios#documentText}）はこの結果の本文をそのまま Chrome へ渡す。
      */
     public static String withFont(String html, String family) {
         String rule = "* { font-family: " + family + " !important; } ";
@@ -105,7 +105,7 @@ public final class Workloads {
     /**
      * 行ごとにデザインが違う {@code count} 行のリスト。インラインの style だけで決め（クラスでスタイルを共有しない）、
      * 余白・背景・左の枠・下の枠・文字サイズ（em で相対）・文章の長さ（折り返す行もある）・入れ子（バッジ・太字・サブ行）を行の番号から決める。
-     * 行の先頭は文字（text シナリオが先頭の文字の節を書き換える）。Chrome 側（trace.js）はこの関数の出力のファイルを読む。
+     * 行の先頭は文字（text シナリオが先頭の文字の節を書き換える）。Chrome 側（{@code chrome-trial.js}）は {@code CompareRunMain export} が書いたこの関数の出力のファイルを読む。
      */
     public static String variedList(int count) {
         StringBuilder sb = new StringBuilder();

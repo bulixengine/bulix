@@ -1,30 +1,26 @@
 #!/usr/bin/env bash
-# A2 / A3 / A12 の計測を Gradle を介さずにまとめて回す（ENGINE_REARCHITECTURE_PLAN.md §5）。
+# A2 / A3 / A12 の計測と Chrome との交互の比較（計画書 M6g-0）を Gradle を介さずにまとめて回す。
 #
 # 使い方（リポジトリ直下で。計測中は同じマシンでビルドやテストを回さない）:
 #   ./gradlew :core:profileClasspath          # build/profile-classpath.txt を作る
-#   core/src/bench-crossengine/run-matrix.sh <出力ディレクトリ> [threads] [font] [real] [chrome]
+#   core/src/bench-crossengine/run-matrix.sh <出力ディレクトリ> [threads] [font] [real] [pair] [rss]
 #
-# 段（引数に並べたものだけ回す。省略時は全部）:
+# 段（引数に並べたものだけ回す。省略時は threads font real）:
 #   threads : A3  ワーカー数 1 / 2 / 4 / 8 / 既定 での fontsize（:core のみ・内蔵の簡易書体）
-#   font    : A2  Chrome 列のある行を、内蔵の簡易書体と実書体（Arial）の両方で（:core）
+#   font    : A2  内蔵の簡易書体と実書体（Arial）の :core の差（Chrome は pair で比べる）
 #   real    : A12 実文書 5 本 × hover / scroll / text / open（:core・実書体）
-#   chrome  : A2 / A12 の Chrome 側（trace.js・run.js。書体の強制あり / なし）
-#   pair    : A2 の行と voidwave の open を、行ごとに :core と Chrome を交互に（反復ごとに先手を入れ替えて）実書体で回す。
-#             公開する Chrome との比はこの段で取る。Chrome の 1 フレームは時間帯で最大 2 倍ほど揺れ（2026-12-02。どの段も一様に
-#             遅くなり、:core は揺れなかった）、:core を全部回してから Chrome を回す font + chrome では揺れがそのまま比に入る。
-#             font.log・chrome-trace.log を上書きするので、font・chrome と同じ出力ディレクトリで回さない。
-#             幅の変更（resizeexact）は Chrome も描画まで含む 1 フレームで比べる（trace.js が文書を iframe に入れて幅を変える。決定 BG の ②）。
-#             PAIR_ROWS=<行の並び>（A2_ROWS と同じ書式）で行を絞れる（例: 幅の変更だけを 5 回）
-#             補間だけが動く場面（M3d-10）は animation_test.html の idle（DOM を変えず、CSS のアニメーションだけが進む。Chrome は
-#             変形・不透明度を合成器で、色を main で進める）。
+#   pair    : Chrome との比較（M6g-0）。場面の一覧（BenchScenarios。CompareRunMain list）の各行を、反復ごとに先手を入れ替えて
+#             :core（CompareRunMain core）と Chrome（chrome-trial.js）で 1 回ずつ測り、pair.jsonl に溜めて pair.md に組ごとの比を出す。
+#             両側は CompareRunMain export が書いた同じ文書の本文と入力の列を使い、組ごとに仕事の値（文書の要約・寸法・書体・入力の数・
+#             スクロールの終わり）を照合する。REPS は 3 以上（先手を入れ替えた組を 3 組以上）。PAIR_SCENARIOS=<場面 …> で絞れる。
+#             CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m" で :core の JVM を絞れる（Chrome 側は絞らない。記録の env に残る）
 #   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
 #             JAVA_BIN=<java>（既定は PATH の java。単体アプリの推奨の JDK 25 で測る）
 #
 # クラスパスは出力ディレクトリの snap/ へ複製してから使う（計測中に core/build が作り直されても影響を受けない）。
 set -u
 OUT="${1:?出力ディレクトリ}"; shift
-STAGES="${*:-threads font real chrome}"
+STAGES="${*:-threads font real}"
 REPS="${REPS:-3}"
 FONT="${FONT:-Arial}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -55,9 +51,8 @@ fine() {
 }
 frames() { case "$1" in fontsize|child|inherited|open) echo 400;; *) echo 1500;; esac; }
 
-# A2 の行（Chrome 列のある行）: 文書:シナリオ,…:バックエンド
+# A2 の行（簡易書体と実書体の :core の差を見る行）: 文書:シナリオ,…:バックエンド
 A2_ROWS="varied-list-2000:inherited,child,fontsize,scroll,resizeexact:gl large-list:hover,style:gl large-list-2000:text,hover,scroll,child,fontsize,resizeexact:gl showcase:scroll,hover,text,style,open,resizeexact:gl showcase:hover:cpu"
-PAIR_ROWS="${PAIR_ROWS:-$A2_ROWS voidwave.html:open:gl animation_test.html:idle:gl}"
 RSS_DOCS="${RSS_DOCS:-showcase large-list-2000 varied-list-2000 voidwave.html}"
 REAL_DOCS="surface_test.html voidwave.html animation_test.html media_test.html machine_ui.html"
 REAL_SCENS="hover scroll text open"
@@ -84,55 +79,28 @@ for stage in $STAGES; do
       for rep in $(seq 1 "$REPS"); do for doc in $REAL_DOCS; do for sc in $REAL_SCENS; do
         fine "$OUT/real.log" "rep=$rep font=$FONT" "-Dprofile.font=$FONT" -- "$sc" "$doc" "$(frames "$sc")" gl
       done; done; done ;;
-    chrome)
-      : > "$OUT/chrome-trace.log"
-      java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
-      export VARIED_FILE="$OUT/varied-list-2000.html"
-      for rep in $(seq 1 "$REPS"); do
-        for f in "" "$FONT"; do
-          for row in $A2_ROWS; do
-            doc="${row%%:*}"; rest="${row#*:}"; scs="${rest%%:*}"; be="${rest#*:}"
-            mode=gpu; [ "$be" = cpu ] && mode=soft
-            for sc in ${scs//,/ }; do
-              case "$sc" in open) continue;; esac   # run.js が測る
-              BENCH_FONT="$f" node "$HERE/trace.js" "$doc" "$sc" "$mode" 2>/dev/null >> "$OUT/chrome-trace.log"
-            done
-          done
-        done
-        for doc in $REAL_DOCS; do for sc in hover scroll text; do
-          BENCH_FONT="$FONT" node "$HERE/trace.js" "$doc" "$sc" gpu 2>/dev/null >> "$OUT/chrome-trace.log"
-        done; done
-      done
-      # 幅変更（relayout.styleLayout）と open（srcdoc → load → 強制レイアウト）。run.js は結果を自分のディレクトリへ書く
-      cp "$HERE/res-chrome-showcase.json" "$OUT/res-chrome-showcase-committed.json" 2>/dev/null   # 追跡されている結果は上書きしない
-      for f in "" "$FONT"; do BENCH_FONT="$f" node "$HERE/run.js" chrome showcase >/dev/null 2>&1; done
-      for doc in $REAL_DOCS; do BENCH_FONT="$FONT" node "$HERE/run.js" chrome "$doc" >/dev/null 2>&1; done
-      mv "$HERE"/res-chrome-*-"$FONT".json "$OUT/" 2>/dev/null
-      cp "$HERE/res-chrome-showcase.json" "$OUT/res-chrome-showcase-default.json" 2>/dev/null
-      cp "$OUT/res-chrome-showcase-committed.json" "$HERE/res-chrome-showcase.json" 2>/dev/null ;;
     pair)
-      : > "$OUT/font.log"; : > "$OUT/chrome-trace.log"
-      java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
-      export VARIED_FILE="$OUT/varied-list-2000.html"
+      [ "$REPS" -ge 3 ] || { echo "pair は REPS >= 3（先手を入れ替えた組を 3 組以上）" >&2; exit 2; }
+      EXP="$OUT/pair-export"; EXPW="$(cygpath -w "$EXP" 2>/dev/null || echo "$EXP")"
+      java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain export "$EXPW"
+      SCENARIOS="${PAIR_SCENARIOS:-$(java -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain list | tr -d '\r')}"
+      : > "$OUT/pair.jsonl"
       for rep in $(seq 1 "$REPS"); do
-        for row in $PAIR_ROWS; do
-          doc="${row%%:*}"; rest="${row#*:}"; scs="${rest%%:*}"; be="${rest#*:}"
-          mode=gpu; [ "$be" = cpu ] && mode=soft
-          for sc in ${scs//,/ }; do
-            for side in core chrome; do
-              [ $((rep % 2)) = 0 ] && side=$([ "$side" = core ] && echo chrome || echo core)   # 偶数の反復は Chrome が先
-              if [ "$side" = core ]; then
-                fine "$OUT/font.log" "rep=$rep font=$FONT" "-Dprofile.font=$FONT" -- "$sc" "$doc" "$(frames "$sc")" "$be"
-              elif [ "$sc" = open ]; then
-                (cd "$HERE" && BENCH_FONT="$FONT" node run.js chrome "$doc" >/dev/null 2>&1)
-                mv "$HERE/res-chrome-$doc-$FONT.json" "$OUT/res-chrome-$doc-$FONT-rep$rep.json" 2>/dev/null
-              else
-                BENCH_FONT="$FONT" node "$HERE/trace.js" "$doc" "$sc" "$mode" 2>/dev/null >> "$OUT/chrome-trace.log"
-              fi
-            done
+        for sc in $SCENARIOS; do
+          if [ $((rep % 2)) = 1 ]; then sides="core chrome"; else sides="chrome core"; fi   # 偶数の反復は Chrome が先
+          order=0
+          for side in $sides; do
+            if [ "$side" = core ]; then
+              # shellcheck disable=SC2086
+              java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 ${CORE_JVM:-} -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain core "$sc" "$rep" "$order" 2>>"$OUT/pair-err.log" | grep '^TRIAL ' >> "$OUT/pair.jsonl"
+            else
+              node "$HERE/chrome-trial.js" "$EXPW" "$sc" "$rep" "$order" 2>>"$OUT/pair-err.log" | grep '^TRIAL ' >> "$OUT/pair.jsonl"
+            fi
+            order=$((order + 1))
           done
         done
-      done ;;
+      done
+      java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.CompareRunMain summary "$(cygpath -w "$OUT/pair.jsonl" 2>/dev/null || echo "$OUT/pair.jsonl")" "$(cygpath -w "$OUT/pair.md" 2>/dev/null || echo "$OUT/pair.md")" > /dev/null ;;
     rss)
       [ -f "$OUT/varied-list-2000.html" ] || java -Dfile.encoding=UTF-8 -cp "$CP" com.nishiyu.enderframelib.bench.Workloads varied-list-2000 "$OUT/varied-list-2000.html"
       VARIED_FILE="$OUT/varied-list-2000.html" BENCH_FONT="$FONT" CORE_CP="$CP" REPS="$REPS" node "$HERE/rss.js" $RSS_DOCS > "$OUT/rss.log" 2>>"$OUT/rss-err.log" ;;

@@ -37,7 +37,7 @@ public final class FineProfileMain {
 
     /**
      * {@code -Dprofile.font=<family>}（Gradle では {@code -Pprofile.font=Arial}）: OS の実書体で測る。文書の全要素へ同じ
-     * {@code font-family} を強制し（{@link Workloads#withFont}。Chrome 側の {@code trace.js} も {@code BENCH_FONT} で同じ規則を足す）、
+     * {@code font-family} を強制し（{@link Workloads#withFont}。Chrome との比較は {@code CompareRunMain}・{@code chrome-trial.js} が同じ文書の本文を書き出して使う）、
      * 文字の測定と描画をアウトライン書体の経路に通す。指定が無ければ従来どおり {@link FontResolver#FALLBACK}（文字幅の表だけの簡易書体）。
      */
     private static final String FONT = System.getProperty("profile.font");
@@ -389,7 +389,7 @@ public final class FineProfileMain {
                 HtmlNode b2 = secondOf(v.root(), "button");
                 t.hoverIds = new String[]{t.styleTarget.key(), (b2 != null ? b2 : t.styleTarget).key()};
                 if (b2 == null && doc.endsWith(".html")) {
-                    // 実文書で button が 2 つ無いとき: class に btn を持つ要素を 2 つ使う（Chrome 側の trace.js と同じ決め方）
+                    // 実文書で button が 2 つ無いとき: class に btn を持つ要素を 2 つ使う（Chrome との比較は {@code BenchScenarios} の場面で行う）
                     java.util.List<HtmlNode> btns = new java.util.ArrayList<>();
                     collectBtnClass(v.root(), btns);
                     if (btns.size() >= 2) t.hoverIds = new String[]{btns.get(0).key(), btns.get(1).key()};
