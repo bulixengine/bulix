@@ -10,12 +10,12 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M6g-0](#m6g-0)** で比較区間を揃え、再現用の文書と測定手順を固定する。最初の機能修正は [M8-10](#m8-10) の配置消失。GPU 作業層の回収、Grid、CSS の探索を、スクロール保持の統合より先に直す。
+**次は [M8-10](#m8-10)** の配置消失（最初の機能修正）。[M6g-0](#m6g-0) で Chrome との比較の手順と §4.2・§4.5 の再現用の負荷を固定した（2026-12-13）。GPU 作業層の回収、Grid、CSS の探索を、スクロール保持の統合より先に直す。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜9、M9-1、M9-2 ①。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。今回の修正と計測基盤の変更は未着手 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜9、M9-1、M9-2 ①、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。修正は未着手 |
 | 直近の WPT | 段 1 は **9,521 / 21,018**、段 2 は **1,038 / 3,414**。記録済みの集計を使用。個別の後退と検証範囲は §4 |
 | 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタ、GPU 作業層に大きな費用を確認。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成 |
@@ -92,7 +92,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 
 | 優先度・段 | 根拠 | 問題と調査箇所 |
 | --- | --- | --- |
-| P0 [M6g-0](#m6g-0) | コード | [FineProfileMain](../../core/src/jmh/java/com/nishiyu/enderframelib/bench/FineProfileMain.java#L186) の経過時間と [Chrome 集計](../../core/src/bench-crossengine/summarize-matrix.js#L32) の並列処理を含む時間の和を比較。スクロールも [1 CSS px の変更](../../core/src/bench-crossengine/trace.js#L35) と [ホイール入力](../../core/src/main/java/com/nishiyu/enderframelib/common/ScrollInput.java#L29) で異なる |
+| ~~P0~~ [M6g-0](#m6g-0)（解消 2026-12-13） | コード | [FineProfileMain](../../core/src/jmh/java/com/nishiyu/enderframelib/bench/FineProfileMain.java#L186) の経過時間と [Chrome 集計](../../core/src/bench-crossengine/summarize-matrix.js#L32) の並列処理を含む時間の和を比較。スクロールも 1 CSS px の変更（旧 `trace.js`。M6g-0 で削除）と [ホイール入力](../../core/src/main/java/com/nishiyu/enderframelib/common/ScrollInput.java#L29) で異なる |
 | P0 [M9-2H](#m9-2h) | GL 実測 | [GpuRenderBackend](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java#L544) は寸法が一致しないと作業層を追加する。586 行の予算判定は空のプールだけが対象で、全層を現在の寸法で見積もる。[GpuEffects](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuEffects.java#L490) の直接取得はこの判定を通らない |
 | P0 [M8-11](#m8-11) | CPU 実測 | [GridPlacement](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L171) は dense で先頭から空きを探し直す。`HashSet<Long>` でセル単位の検索とボックス化が発生する |
 | P1 [M8-11](#m8-11) | Chrome 対照 | [GridPlacement:281](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L281) は全列が空なら折り畳まず戻る。`GridFlow:215` は列数を最低 1 にする。全列が空の auto-fit で絶対配置の位置がずれる |
@@ -189,8 +189,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 
 | 順 | 段 | 成果と完了の判定 | 状態 |
 | ---: | --- | --- | --- |
-| 1 | [M6g-0](#m6g-0) | 比較条件・再現文書・測定区間を固定し、開発機で初期値を採る | 次に着手 |
-| 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 未着手 |
+| 1 | [M6g-0](#m6g-0) | 比較条件・再現文書・測定区間を固定し、開発機で初期値を採る | 完了（2026-12-13） |
+| 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 次に着手 |
 | 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 未着手 |
 | 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 未着手 |
 | 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 未着手 |
@@ -452,6 +452,16 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 
 **完了条件**　同じシナリオを再現でき、出力や計測範囲の食い違いを検出できる。開発機で初期値を採り、§4.6 の実機検証と区別して記録する。低性能実機の未測定を理由に機能修正を止めず、実機での最終判定は M6h までに行う。
 
+**実装（2026-12-13・完了）**　手順は [`core/src/bench-crossengine/README.md`](../../core/src/bench-crossengine/README.md) の「Chrome との比較」。
+
+- **1 つの定義**　場面の一覧 `BenchScenarios`（testFixtures。26 場面）が文書・入力の列・窓・暖機・見本の要素を持つ。`CompareRunMain export` が文書の本文と定義を書き出し、Chrome 側 `chrome-trial.js`（CDP）と :core 側 `CompareRunMain core` が同じ形の記録 `TrialRecord` を出す。`PairSummary` が組ごとに照合・集計する。旧 `trace.js`・`tr.js` と `summarize-matrix.js` の Chrome の比（並列のタスクの和）は消した。
+- **照合**　文書の要約・寸法・dpr・書体・入力の数・直接のスクロールの終わりと移動量・終わりの状態が違えば組を外す。見本の矩形の差は印だけ（Chrome の 15px のスクロールバーで幅が 15px 違う）。
+- **区間**　定義の文字列（`kind`）が同じ区間だけ比を取る: `cpu`・`styleLayout`・`draw`。Chrome は rAF の更新を次の描く期限まで待つ（提示まで約 16.7 ms・スワップの開始まで約 9 ms が待ちを含む）ので、`toSubmit` は定義を分けて分布だけ出す。提示の完了は窓なしの :core に無く欠測とする。
+- **監査の負荷**　`AuditLoads`（`CompareRunMain audit`）が §4.2・§4.5 の 7 種を :core だけで再実行する。正しい値が決まっている 4 種（auto-fit・作業層・背景効果・静止）は期待値と直す段を持つ。
+- **照合で見つけた不具合**　DOM の `matches`・`closest`・`querySelector(All)` が利用者の動作の擬似クラス（`:hover`・`:focus`）を見ていなかった。また `querySelector(All)` が起点の節と文字の節を返していた。いずれも直し、`regression-catalog` に載せた。
+- **照合で分かった仕事の違い**　生成の文書に doctype が無く Chrome だけ互換モードで組んでいた（裸の `:hover` がリンクにしか当たらない）ので、比較の文書の先頭に足した。残る差は印だけ: ホイールの窓の中の移動量（:core 1,796px・Chrome 2,000px。終わりの位置は同じで、:core の減速が遅れる）、varied-list-2000 の 300 行目の縦位置（:core が 39px 上。原因は未特定）、画面外の行の変更を Chrome は描かず :core は毎フレーム描く。
+- **試験**　`BenchScenariosTest`・`PairSummaryTest`・`AuditLoadsTest`・`ElementMatchesInteractionStateTest`。初期値は §4.4・§4.5。
+
 <a id="views"></a>
 
 #### M6a-0　ビュー単位のサービスと寿命（前倒し）
@@ -510,6 +520,8 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 | 2,000 | 34.42 MB | 55.02 MB | +20.60 MB |
 | 4,000 | 67.98 MB | 140.74 MB | +72.76 MB |
 
+**再実行**　`CompareRunMain audit`（`AuditLoads`。M6g-0）。2026-12-13 の開発機の値は opacity 1 / .5 で 500: 12.3 / 15.3 MB、1,000: 23.2 / 29.9 MB、2,000: 43.0 / 63.9 MB、4,000: 81.3 / 154.4 MB。
+
 初回構築全体の参考値であり、差には効果の処理も含まれる。保持ヒープや毎フレームの確保上限とは別に扱う。M9-2B では比較回数と確保した要素枠数を直接測り、この系列を `costGate` に追加する。絶対値の上限は修正後に同じ条件で反復測定して決める。
 
 ### 4.3 WPT の基準
@@ -549,7 +561,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
 | **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行） |
 | **性能** | 段組 400 段落 / 入れ子 400 の増分対全組み | M8-7 ⑨ 後の Windows で 0.110 / 0.185。入れ子は 1,000 フレーム暖機 | 上限 0.25 / 0.30。時間・保持ヒープも現行上限内 |
-| **性能** | 旧 `run-matrix.sh pair` の Chrome 比 | hover 0.59〜0.78 倍、scroll 0.47〜0.50 倍など。区間と入力が異なるため参考記録に限定 | M6g-0 で取り直し、M6h で §4.6 により判定 |
+| **性能** | Chrome 比（M6g-0・2026-12-13・開発機。1 フレームの全スレッドの CPU 時間の組ごとの比の中央値・3 組・25 場面すべて比較可） | **≤ 1.15**: large-list の hover 0.97・スクロール 0.90・挿入 1.15・幅 0.35、varied-list の継承する色 0.52・挿入 0.95・幅 0.78、showcase の style 1.06、開く 0.79〜1.05。**> 1.15**: 全体の font-size 1.78〜4.30、ホイール 2.13・3.71、showcase の hover 1.52（CPU 2.80・DPR 2 3.69。styleLayout は約 19 倍）・幅 2.72・文字 1.31、varied-list のスクロール 1.22、静止のアニメーション 1.18。表は [BENCHMARK](../BENCHMARK.md) | M6h で §4.6 により判定（GA は全場面 ≤ 1.15）。旧 `pair`（区間が違う）は取り下げ |
 | **メモリ** | `varied-list-2000` / `large-list-2000` | M8-6 ② の保持ヒープ 12.43 / 2.38 MB | ヒープ 13.5 / 4.1 MB、保持画素 10 / 20 MB 以内 |
 | **メモリ** | GC 停止（p99 / 最長・JFR） | `:core` 単体 **4.65 / 4.65 ms**（M3f-10・`LogicWorkerProbeMain`。MOD は MC 側起因で最長 21.8 ms） | `:core` 単体 **p99 `≤ 10.5 ms`・最長 `≤ 16.7 ms`**（M3f-10 達成。以後非退行） |
 | **構造** | 描画時だけの双方向の並べ替え | **`0`**（2026-12-09・M8-6 ①。並べ替えは `InlineBidi`・`BidiLine` の 2 か所。描画は片を描く順にするだけ。入力欄・placeholder の 1 つの文字列は除く） | `0` を維持 |
@@ -561,7 +573,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 ### 4.5 性能監査の実測値（4ae2a43d・修正前）
 
-開発機は Windows、Core i9-12900K、Java 21、Chrome 158。下記は回帰試験の出発点。低性能 PC での達成値や CI の上限には使わない。MB は 10⁶ バイト、MiB は 2²⁰ バイト。Java の確保量は呼び出しスレッドで測った累積量であり、保持量とは異なる。
+開発機は Windows、Core i9-12900K、Java 21、Chrome 158。下記は回帰試験の出発点。**再実行**は `CompareRunMain audit`（`AuditLoads`。M6g-0）で Grid・兄弟セレクタ・GPU 作業層・差分描画・静止の 6 種を :core だけで回し、正しい値が決まっている 4 種は期待値と直す段を表に出す。2026-12-13 の開発機（JVM の制限なし）の値: dense 2,000 件のレイアウト p50 64.1 ms・確保 196 MB / フレーム、`i.active` / `:has(+)` / `:has(~)` 0.15 / 9.98 / 47.3 ms、作業層 3 → 96 枚（8,897,280 バイト）、背景効果の全面 160 / 160 回、ワーカー方式の静止の照会の真 100 / 100 回。CPU 描画の表は `BenchScenarios` の CPU の行を `CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m"` で回す。低性能 PC での達成値や CI の上限には使わない。MB は 10⁶ バイト、MiB は 2²⁰ バイト。Java の確保量は呼び出しスレッドで測った累積量であり、保持量とは異なる。
 
 #### Grid と CSS
 
