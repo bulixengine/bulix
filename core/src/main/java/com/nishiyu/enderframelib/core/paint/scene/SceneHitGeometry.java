@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.core.box.DomValues;
 import com.nishiyu.enderframelib.core.css.CustomProperties;
 import com.nishiyu.enderframelib.core.css.Style;
 import com.nishiyu.enderframelib.core.css.model.CssKeywords;
-import com.nishiyu.enderframelib.core.css.model.Overflow;
 import com.nishiyu.enderframelib.core.css.model.Visibility;
 import com.nishiyu.enderframelib.core.dom.node.ElementTraits;
 import com.nishiyu.enderframelib.core.dom.node.HtmlNode;
@@ -114,6 +113,8 @@ final class SceneHitGeometry {
         }
         double localX = px - lx, localY = py - hitY;
         if (localX < 0 || localX > l.w || localY < 0 || localY > hitH) return null;
+        // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
+        if (l.corners != null && l.corners.signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
         if (!isInteractiveOrOpaque(l, st)) return null;
         if (ElementTraits.isImage(tag) && l.values().has("data-hit-alpha") && s.ctx.alphaHitTest() != null && st != null) {
             float iw = Math.max(0f, l.w - l.bL - l.bR), ih = Math.max(0f, l.h - l.bT - l.bB);
@@ -191,7 +192,13 @@ final class SceneHitGeometry {
         if ("root".equals(tag) || "html".equals(tag) || "body".equals(tag) || "#text".equals(tag)) return true;
         if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
         if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
-        return true;
+        // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）
+        return !(l.clipsX() && l.clipsY() && InnerCorners.outsideCurve(l, px - lx, py - ly));
+    }
+
+    /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。M9-1 ⑥）。 */
+    static boolean clippedOut(SceneLayer l, float lx, float ly, double px, double py) {
+        return l.clip != null && l.clip.signedDistance((float) (px - lx), (float) (py - ly)) > 0f;
     }
 
     /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。M3d-4）。 */
@@ -228,6 +235,7 @@ final class SceneHitGeometry {
         if (!isVisible(l, lx, ly, s.dyn)) return;
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
+        if (clippedOut(l, lx, ly, cpx, cpy)) return;
         if (!isValueControl(l) && withinChildClip(l, lx, ly, cpx, cpy)) {
             float cox = s.scroll.childOriginX(l, lx, originX);
             float coy = s.scroll.childOriginY(l, ly, originY);
@@ -244,12 +252,8 @@ final class SceneHitGeometry {
             }
         }
         String tag = l.tag;
-        boolean scrollable = "html".equals(tag) || "body".equals(tag);
-        if (!scrollable && l.style != null) {
-            Overflow ox = l.style.overflowX(), oy = l.style.overflowY();
-            scrollable = ox == Overflow.SCROLL || ox == Overflow.AUTO
-                    || oy == Overflow.SCROLL || oy == Overflow.AUTO;
-        }
+        // 利用者がスクロールできる箱はシーンの印（スクロールバーを描く箱。overflow の軸の組の読み替えは StyleFacts の 1 か所。M9-1 ⑥）
+        boolean scrollable = "html".equals(tag) || "body".equals(tag) || l.wantsScrollbars();
         if (scrollable && !l.anonymous() && !"root".equals(tag)) {
             Style st = l.style != null ? l.style.typed() : null;
             if (st == null || (st.inheritedPaint.pointerEvents != CssKeywords.PointerEvents.NONE

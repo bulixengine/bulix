@@ -9,6 +9,10 @@ import com.nishiyu.enderframelib.common.TestItem;
 import com.nishiyu.enderframelib.core.paint.model.PaintOffsets;
 import com.nishiyu.enderframelib.core.paint.software.SoftwareRenderBackend;
 import com.nishiyu.enderframelib.core.raster.Pixmap;
+import com.nishiyu.enderframelib.core.paint.scene.DisplayScene;
+import com.nishiyu.enderframelib.core.paint.scene.PlacedLayer;
+import com.nishiyu.enderframelib.core.paint.scene.PropertyTrees;
+import com.nishiyu.enderframelib.core.paint.scene.SceneLayer;
 import com.nishiyu.enderframelib.core.text.model.FontResolver;
 import java.util.List;
 import java.util.function.Consumer;
@@ -322,5 +326,79 @@ class SceneDamageTest {
                 v -> v.ui().scrollState().setScroll(v.root().getElementById("s"), 0f, 1150f), // 2 つ目のチャンクの行が見える
                 v -> v.root().getElementById("r40").setAttribute("style", "background:#3c3"), new SceneDamage());
         assertTrue(area < 0.2, "見えている 1 行の色の変化で範囲が広い: " + area);
+    }
+
+    // ---- M9-1 ⑥: シーンの違いの比べ漏れ ----
+
+    /**
+     * キャンバスの背景が {@code currentcolor}: 根の要素の {@code color}（継承の塗りの群）だけを変えると、キャンバスへ塗る色が変わる。以前は背景の
+     * 群（{@code visual}）の参照だけを比べ、範囲に入れなかった（M9-1 ⑥）。
+     */
+    @Test
+    void canvasCurrentColorFollowsTheRootColor() {
+        check("<html id=h style='background:currentcolor;color:#c33'><body style='margin:0'><p style='color:#000'>text</p></body></html>",
+                v -> v.root().getElementById("h").setAttribute("style", "background:currentcolor;color:#36c"));
+    }
+
+    /**
+     * モーダルの {@code dialog} の {@code ::backdrop} だけが変わる（祖先の class。本体のスタイルは同じ）: ビューポートを覆う背景の絵が変わる。
+     * 以前は本体のスタイルの参照だけを比べて範囲に入れず、差分で描いた絵が古い背景のまま残った（M9-1 ⑥）。同じ描画器の前後の比較では漏れた変化が
+     * 見えないので、新しい描画器で一から描いた絵と比べる。
+     */
+    @Test
+    void backdropPseudoChangeWithoutDialogChangeIsRepainted() {
+        String html = "<style>body{margin:0;background:#fff}dialog{width:80px;height:40px;border:0;padding:0;background:#fff}"
+                + "dialog::backdrop{background:rgba(255,0,0,.3)}body.dark dialog::backdrop{background:rgba(0,0,255,.6)}</style>"
+                + "<p>under the backdrop</p><dialog id=d>hi</dialog>";
+        try (SoftwareRenderBackend partial = new SoftwareRenderBackend(400, 300);
+             StandaloneHost v = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
+            ((com.nishiyu.enderframelib.core.dom.node.HtmlElement) v.root().getElementById("d")).showModal();
+            v.frame(1000L, partial, true);
+            int before = partial.pixmap().pixels()[5 * 400 + 5];
+            v.root().querySelector("body").setAttribute("class", "dark");
+            v.frame(2000L, partial, true);
+            try (SoftwareRenderBackend fresh = new SoftwareRenderBackend(400, 300)) {
+                fresh.render(fresh.prepare(v.committedFrame()));
+                int want = fresh.pixmap().pixels()[5 * 400 + 5];
+                assertNotEquals(before, want, "前提: ::backdrop の色が変わった");
+                assertArrayEquals(fresh.pixmap().pixels(), partial.pixmap().pixels(), "差分で描いた絵が古い ::backdrop のまま");
+            }
+        }
+    }
+
+    /**
+     * 両方向を切る箱の {@code border-radius} だけが変わる（箱は自分を描かない）: 子を切る角の形が変わる。範囲は箱の枠を覆う（自分を描かない箱は
+     * 枠を足す）。
+     */
+    @Test
+    void roundedOverflowClipChangeIsCovered() {
+        String html = "<style>body{margin:0}</style><div id=c style='overflow:hidden;width:120px;height:120px;margin:20px'>"
+                + "<div style='height:120px;background:#c33'></div></div>";
+        check(html, v -> v.root().getElementById("c").setAttribute("style", "overflow:hidden;width:120px;height:120px;margin:20px;border-radius:40px"));
+    }
+
+    /**
+     * 写し方の比較（{@link LayerFrames#sameFrame}）は、両方向を切る箱の角丸の違いを違いとみなす（子を切る形。M9-1 ⑥）。以前は大きさ・枠・余白
+     * だけを比べ、角丸の違いは箱が自分を描く命令の範囲に偶然入るのに頼った。
+     */
+    @Test
+    void sameFrameSeesTheRadiusOfAClippingBox() {
+        SceneLayer a = layerOf("border-radius:0"), b = layerOf("border-radius:40px"), c = layerOf("border-radius:0");
+        PropertyTrees props = PropertyTrees.of(null, 400, 300);
+        assertFalse(LayerFrames.sameFrame(PlacedLayer.root(a, props), PlacedLayer.root(b, props)), "角丸の違う切る箱を同じ写し方とみなした");
+        assertTrue(LayerFrames.sameFrame(PlacedLayer.root(a, props), PlacedLayer.root(c, props)), "同じ角丸の切る箱を違う写し方とみなした");
+    }
+
+    /** {@code overflow: hidden} の箱 {@code #c}（追加のスタイル {@code extra}）の層。 */
+    private static SceneLayer layerOf(String extra) {
+        var compiler = new com.nishiyu.enderframelib.common.UiDocumentCompiler();
+        var doc = compiler.parseDocument("<style>body{margin:0}</style><div id=c style='overflow:hidden;width:120px;height:120px;" + extra
+                + "'><div style='height:120px;background:#c33'></div></div>", "", 400, 300);
+        var ist = doc.root instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument hd
+                && hd.interactionState() instanceof com.nishiyu.enderframelib.core.dom.InteractionState st ? st
+                : new com.nishiyu.enderframelib.core.dom.InteractionState();
+        DisplayScene scene = compiler.layoutDocument(doc, 400, 300, java.util.Map.of(), new com.nishiyu.enderframelib.core.layout.model.ScrollState(),
+                FontResolver.FALLBACK, ist);
+        return scene.layerByNodeId(doc.root.getElementById("c").nodeId());
     }
 }

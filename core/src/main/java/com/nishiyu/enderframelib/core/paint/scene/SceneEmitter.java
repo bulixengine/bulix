@@ -280,7 +280,7 @@ public final class SceneEmitter {
                     SceneChildren.EMPTY, isRoot, vw, vh);
             builtLayers++;
             int nid = node == null ? 0 : node.nodeId();
-            return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
+            return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                     d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
@@ -381,7 +381,7 @@ public final class SceneEmitter {
                 sceneChildren, isRoot, vw, vh);
         builtLayers++;
         int nid = node == null ? 0 : node.nodeId();
-        return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(),
+        return new SceneLayer(nid, x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
                 firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), this);
@@ -532,7 +532,7 @@ public final class SceneEmitter {
         float nmB = m != null ? m[2] : placed.mB, nmL = m != null ? m[3] : placed.mL;
         StickyConstraint sticky = StickyConstraint.of(placed.style.typed(), nmT, nmR, nmB, nmL);
         return new SceneLayer(placed.nodeId, placed.x, placed.y, placed.w, placed.h,
-                placed.transform, placed.clip, placed.effects, sticky,
+                placed.transform, placed.clip, placed.corners, placed.effects, sticky,
                 placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
                 placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
                 nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,

@@ -50,6 +50,7 @@ public final class LayerDamage {
         if (a == b) return true;
         if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.clip != null || b.clip != null || a.style == null || b.style == null) return false;
         if (!sameChunks(a.children, b.children) || !sameEffects(a.effects, b.effects)) return false;
+        if (!LayerFrames.sameClip(a.corners, b.corners)) return false; // 子を切る内側の角丸（自分を描かない層でも中身が変わる。M9-1 ⑥）
         if (a.ops().isEmpty() && a.hasSelf()) return false; // 命令を持たない（毎フレーム作る）層は比べない
         return a.ops().samePaintIgnoringPose(b.ops()) && a.values() == b.values();
     }
@@ -65,7 +66,8 @@ public final class LayerDamage {
         if (a == b) return true;
         LayerEffects x = a != null ? a : PLAIN, y = b != null ? b : PLAIN;
         return x.filters().equals(y.filters()) && x.blendMode() == y.blendMode() && x.isolate() == y.isolate() && x.masked() == y.masked()
-                && x.luminanceMask() == y.luminanceMask() && x.backdropFilters().equals(y.backdropFilters()) && x.backdropShape() == y.backdropShape();
+                && x.luminanceMask() == y.luminanceMask() && x.backdropFilters().equals(y.backdropFilters())
+                && LayerFrames.sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録・図形は値で（M9-1 ⑥）
     }
 
     private static final LayerEffects PLAIN = new LayerEffects(1f, null, null, false, false, false, null, null);
