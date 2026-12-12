@@ -92,15 +92,26 @@ final class GpuEffects {
 
     private static final int[] OFFSCREEN = new int[0];
 
-    private static List<GpuRenderBackend.Stage> stages(List<FilterOp> ops) {
-        List<GpuRenderBackend.Stage> out = new ArrayList<>();
+    /** 効果の段の種類と段（フィルターの列を段に分けたもの）。 */
+    enum StageKind { COLOR, BLUR, DROP }
+
+    static final class Stage {
+        StageKind kind;
+        float[] matrix;
+        float opacity = 1f;
+        float sigma, dx, dy;
+        int color;
+    }
+
+    private static List<Stage> stages(List<FilterOp> ops) {
+        List<Stage> out = new ArrayList<>();
         for (FilterOp op : ops) {
             switch (op.kind()) {
                 case COLOR_MATRIX, OPACITY -> {
-                    GpuRenderBackend.Stage st = out.isEmpty() || out.get(out.size() - 1).kind != GpuRenderBackend.StageKind.COLOR ? null : out.get(out.size() - 1);
+                    Stage st = out.isEmpty() || out.get(out.size() - 1).kind != StageKind.COLOR ? null : out.get(out.size() - 1);
                     if (st == null) {
-                        st = new GpuRenderBackend.Stage();
-                        st.kind = GpuRenderBackend.StageKind.COLOR;
+                        st = new Stage();
+                        st.kind = StageKind.COLOR;
                         out.add(st);
                     }
                     if (op.matrix() == null) {
@@ -111,14 +122,14 @@ final class GpuEffects {
                     }
                 }
                 case BLUR -> {
-                    GpuRenderBackend.Stage st = new GpuRenderBackend.Stage();
-                    st.kind = GpuRenderBackend.StageKind.BLUR;
+                    Stage st = new Stage();
+                    st.kind = StageKind.BLUR;
                     st.sigma = op.amount();
                     out.add(st);
                 }
                 case DROP_SHADOW -> {
-                    GpuRenderBackend.Stage st = new GpuRenderBackend.Stage();
-                    st.kind = GpuRenderBackend.StageKind.DROP;
+                    Stage st = new Stage();
+                    st.kind = StageKind.DROP;
                     st.sigma = op.amount();
                     st.dx = op.dx();
                     st.dy = op.dy();
@@ -214,11 +225,11 @@ final class GpuEffects {
         List<GpuTexture> temps = groupTemps;
         temps.clear();
         GpuTexture cur = e.layer;
-        List<GpuRenderBackend.Stage> stages = e.filters.isEmpty() ? List.of() : stages(e.filters);
+        List<Stage> stages = e.filters.isEmpty() ? List.of() : stages(e.filters);
         float[] finalMatrix = null;
         float finalOpacity = e.opacity;
-        if (!stages.isEmpty() && stages.get(stages.size() - 1).kind == GpuRenderBackend.StageKind.COLOR) {
-            GpuRenderBackend.Stage last = stages.remove(stages.size() - 1);
+        if (!stages.isEmpty() && stages.get(stages.size() - 1).kind == StageKind.COLOR) {
+            Stage last = stages.remove(stages.size() - 1);
             finalMatrix = last.matrix;
             finalOpacity *= last.opacity;
         }
@@ -238,7 +249,7 @@ final class GpuEffects {
             for (GpuTexture t : temps) gpu.layerPool.addFirst(t);
             return;
         }
-        for (GpuRenderBackend.Stage st : stages) {
+        for (Stage st : stages) {
             GpuTexture next = runStage(st, cur, e.map, temps, region);
             if (next == null) break;
             cur = next;
@@ -291,14 +302,14 @@ final class GpuEffects {
     }
 
     private void applyBackdropFilter(GpuRenderBackend.Entry e, List<GpuTexture> temps) {
-        List<GpuRenderBackend.Stage> bstages = stages(e.extras.backdrop());
+        List<Stage> bstages = stages(e.extras.backdrop());
         int[] shape = gpu.boundedLayers && bstages.size() == 1 ? backdropDeviceBounds(e) : null;
         if (shape == OFFSCREEN) return;
         int[] copyRegion = null;
         if (shape != null) {
             int margin = 0;
-            GpuRenderBackend.Stage st = bstages.get(0);
-            if (st.kind != GpuRenderBackend.StageKind.COLOR) {
+            Stage st = bstages.get(0);
+            if (st.kind != StageKind.COLOR) {
                 float sx = st.sigma * (float) Math.hypot(e.map[0], e.map[1]);
                 float sy = st.sigma * (float) Math.hypot(e.map[2], e.map[3]);
                 margin = (int) Math.ceil(3.5f * Math.max(sx, sy)) + 4;
@@ -311,9 +322,9 @@ final class GpuEffects {
         else touchUnbounded();
         temps.add(orig);
         GpuTexture filtered = onCanvas(orig, temps); // 加工する背景は塗りの色の上、混ぜる元は根のグループのまま（LayerFx#backdrop と同じ）
-        for (GpuRenderBackend.Stage st : bstages) {
+        for (Stage st : bstages) {
             int[] out = shape == null ? null : shape.clone();
-            GpuTexture next = st.kind == GpuRenderBackend.StageKind.BLUR ? blur(st.sigma, filtered, e.map, temps, out, false)
+            GpuTexture next = st.kind == StageKind.BLUR ? blur(st.sigma, filtered, e.map, temps, out, false)
                     : runStage(st, filtered, e.map, temps, out);
             if (next == null) break;
             filtered = next;
@@ -343,6 +354,7 @@ final class GpuEffects {
     }
 
     private GpuTexture copyBackdrop(int[] region) {
+        gpu.batch.yieldTo(); // 今の描く先の画素を読む（まとめた兄弟の画素を読まない。M9-1 ⑦）
         GpuTexture bd = gpu.acquireLayer();
         if (bd == null) return null;
         if (!gpu.layerStack.isEmpty()) gpu.ensureCleared(gpu.layerStack.get(gpu.layerStack.size() - 1));
@@ -353,7 +365,7 @@ final class GpuEffects {
         return bd;
     }
 
-    private GpuTexture runStage(GpuRenderBackend.Stage st, GpuTexture in, double[] m, List<GpuTexture> temps, int[] region) {
+    private GpuTexture runStage(Stage st, GpuTexture in, double[] m, List<GpuTexture> temps, int[] region) {
         switch (st.kind) {
             case COLOR -> {
                 GpuTexture out = gpu.acquireLayer();
@@ -574,10 +586,43 @@ final class GpuEffects {
         }
     }
 
+    /**
+     * まとめた兄弟の層（{@link GpuLayerBatch}。M9-1 ⑦）: {@code src} の矩形 {@code regions[4i..4i+3]}（{@code {x0, y0, x1, y1}}）を、不透明度
+     * {@code opacities[i]} で {@code dst} へ 1 つのパスで重ねる（矩形ごとに 1 つの四角形。1 つの層を {@link #endGroup} で重ねるのと同じ画素）。
+     */
+    void compositeBatch(GpuTexture dst, GpuTexture src, int[] regions, float[] opacities, int n) {
+        gpu.endPass();
+        int[] scissor = gpu.damage.limit(dst, null);
+        if (n == 0 || GpuDamagePass.isEmpty(scissor)) return;
+        GpuPass pass = gpu.activeFrame.beginPass(dst, LoadOp.LOAD, 0, scissor);
+        resetFx(1);
+        for (int i = 0; i < n; i++) {
+            fxDevX0 = regions[i * 4];
+            fxDevY0 = regions[i * 4 + 1];
+            fxDevX1 = regions[i * 4 + 2];
+            fxDevY1 = regions[i * 4 + 3];
+            fxOpacity = opacities[i];
+            putUniforms(src, null, null);
+            pass.bind(gpu.fxBlendPipeline, new GpuBindings(GpuRenderBackend.NO_BUFFERS, fxSamplers, fxUniforms));
+            pass.drawInstanced(4, 1, 0);
+        }
+        pass.end();
+    }
+
     private void drawFx(GpuTexture dst, boolean blend, GpuTexture src, GpuTexture aux, GpuTexture backdrop, int[] wanted) {
         gpu.endPass();
         int[] scissor = gpu.damage.limit(dst, wanted); // 描き直す範囲の鋏（M3e-7。主の描画先と層）
         if (GpuDamagePass.isEmpty(scissor)) return; // 範囲の外: 何も描かない
+        putUniforms(src, aux, backdrop);
+        GpuPass pass = gpu.activeFrame.beginPass(dst, LoadOp.LOAD, 0, scissor);
+        pass.bind(blend ? gpu.fxBlendPipeline : gpu.fxCopyPipeline,
+                new GpuBindings(GpuRenderBackend.NO_BUFFERS, fxSamplers, fxUniforms));
+        pass.drawInstanced(4, 1, 0);
+        pass.end();
+    }
+
+    /** 今の効果の状態を uniform の列へ詰め、読むテクスチャを置く。 */
+    private void putUniforms(GpuTexture src, GpuTexture aux, GpuTexture backdrop) {
         fxUniforms.clear();
         fxUniforms.putFloat(fxDevX0).putFloat(fxDevY0).putFloat(fxDevX1).putFloat(fxDevY1);
         fxUniforms.putFloat(fxViewW).putFloat(fxViewH);
@@ -601,11 +646,5 @@ final class GpuEffects {
         fxSamplers[0] = src != null ? src : gpu.dummyTex;
         fxSamplers[1] = aux != null ? aux : gpu.dummyTex;
         fxSamplers[2] = backdrop != null ? backdrop : gpu.dummyTex;
-
-        GpuPass pass = gpu.activeFrame.beginPass(dst, LoadOp.LOAD, 0, scissor);
-        pass.bind(blend ? gpu.fxBlendPipeline : gpu.fxCopyPipeline,
-                new GpuBindings(GpuRenderBackend.NO_BUFFERS, fxSamplers, fxUniforms));
-        pass.drawInstanced(4, 1, 0);
-        pass.end();
     }
 }
