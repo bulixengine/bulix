@@ -16,7 +16,8 @@ import java.util.Arrays;
  * 層自身のフィルターをかけてからタイルへ詰める。段は画面の描き直すタイルへ直に描いて詰め、下の保つ層の動く範囲が掛からないタイルを下の段へ併合する
  * （{@link RetainedSegments}）。重ねは画面の 64×64 のタイルごとに L1 に収まる作業用の画素の上で段と層を全部重ねてから画面へ写し、並列のバリアは
  * 1 フレームに 1 つ（{@link TileCompositor}。M3g-6）。根へ直に重ねる {@code backdrop-filter} は、描く順で前の段と層を重ねた絵を読む（{@link #below}。
- * M3g-9）。スレッドセーフではない。
+ * M3g-9）。背景が不透明でなければ層を保たずに描き直させ、その層割りの形と塗りの色の組の間は保たない（{@link #accepts}。M9-1 ⑤）。
+ * スレッドセーフではない。
  */
 final class CpuLayerStore implements LayerStore {
     /**
@@ -46,8 +47,16 @@ final class CpuLayerStore implements LayerStore {
     /** 背景の口（走査の間だけ画面の描画先に付ける）と、読む範囲が根の段の描き直す範囲に収まらなかったフレームの印（M3g-9）。 */
     private final CpuRaster.BackdropSource backdrops = this::below;
     private boolean missed;
-    /** 背景のフィルターが不透明でない背景を読んだ（以後 {@code backdrop-filter} のあるシーンでは層を保たない。M3g-9）。 */
-    private boolean translucentRead;
+    /** このフレームの背景のフィルターが不透明でない背景を読んだ（層を保たずに描き直させる。M3g-9）。 */
+    private boolean translucent;
+    /**
+     * 不透明でない背景を読んだ層割りの形の鍵と塗りの色（M9-1 ⑤。以前は 1 度読めば描画器が生きている間ずっと保たない印だった）: 置き場の鍵と同じ
+     * 形の鍵（{@link Layerization#shape}）の 1 層のメモで、同じ組の間は試し直さない（毎フレーム 2 度走査しない）。形か塗りの色が変われば試す。
+     */
+    private int[] refusedKeys;
+    private int refusedClear;
+    /** 走査の始めに聞かれた層割りの形の鍵（{@link #accepts}）。 */
+    private int[] askedKeys;
     private final int[] belowIn = new int[4], belowOut = new int[4];
 
     CpuLayerStore(RetainedLayers book) {
@@ -60,7 +69,15 @@ final class CpuLayerStore implements LayerStore {
         this.compositor = new TileCompositor(w, h);
     }
 
-    @Override public boolean accepts(Layerization wanted) { return !(translucentRead && wanted.readsBackdrop()); }
+    /**
+     * 背景を読むシーンは、前に不透明でない背景を読んだ形と塗りの色の組でなければ保つ（背景は塗りの色の上で読むので、塗りの色が不透明なら背景も
+     * 不透明。形が変われば中身も変わったとしてまた試す）。
+     */
+    @Override
+    public boolean accepts(Layerization wanted) {
+        askedKeys = wanted.shape().keys();
+        return !wanted.readsBackdrop() || r.screen.clearColor() != refusedClear || !Arrays.equals(askedKeys, refusedKeys);
+    }
 
     /**
      * 採る順に、層の上の段と層の画素のバイトの見積もり（{@link #MAX_BYTES}）を足して上限に収まる所まで。値だけで決まる（同じ層割り・画面・画素の比
@@ -114,6 +131,7 @@ final class CpuLayerStore implements LayerStore {
     public void begin(boolean full, int[] rootScissor) {
         segments.begin(full, book.rootDamage);
         missed = false;
+        translucent = false;
         r.screen.backdropSource = backdrops;
     }
 
@@ -158,13 +176,17 @@ final class CpuLayerStore implements LayerStore {
     }
 
     /**
-     * 走査の後: この走査で描いた層の画素にフィルターをかけてタイルへ詰める。背景のフィルターが不透明でない背景を読んだら {@link #GIVE_UP}、
-     * 読む範囲が根の段の描き直す範囲に収まらなかったら {@link #REDRAW}。
+     * 走査の後: この走査で描いた層の画素にフィルターをかけてタイルへ詰める。このフレームの背景のフィルターが不透明でない背景を読んだら
+     * {@link #GIVE_UP}（この形と塗りの色の組は以後保たない）、読む範囲が根の段の描き直す範囲に収まらなかったら {@link #REDRAW}。
      */
     @Override
     public int pack() {
         for (int i = 0; i < book.layers.length; i++) pack(i);
-        if (missed && translucentRead) return GIVE_UP;
+        if (translucent) {
+            refusedKeys = askedKeys;
+            refusedClear = r.screen.clearColor();
+            return GIVE_UP;
+        }
         return missed ? REDRAW : PACKED;
     }
 
@@ -252,7 +274,8 @@ final class CpuLayerStore implements LayerStore {
      * 根へ直に重ねる {@code backdrop-filter} の背景（{@link CpuRaster.BackdropSource}。M3g-9）: 描く順で前の段と層（この走査で描いた層は詰める）を
      * 塗りの色の上に重ね、画面にある今の段の中身を上に重ねた絵を、読む範囲 {@code in} の掛かるタイルだけ {@code into} へ描く。Chrome が背景の
      * フィルターの下の絵を合成の途中の絵から読むのと同じ。読む範囲が根の段の描き直す範囲のタイルに収まらなければ（前の段と今の段のタイルが前の
-     * フレームの絵のまま）、背景に不透明でない画素があれば（段へ貼った絵を下の上へ重ねても同じ絵にならない）、このフレームを描き直させる。
+     * フレームの絵のまま）、背景に不透明でない画素があれば（段へ貼った絵を下の上へ重ねても同じ絵にならない）、このフレームを描き直させる
+     * （後者は層を保たずに）。
      */
     private int[] below(Pixmap into, int[] areas) {
         int[] in = belowIn;
@@ -290,10 +313,7 @@ final class CpuLayerStore implements LayerStore {
                 if ((b >>> 24) != 0xFF) opaque = false;
             }
         }
-        if (!opaque) {
-            translucentRead = true;
-            missed = true;
-        }
+        if (!opaque) translucent = true;
         return out;
     }
 
