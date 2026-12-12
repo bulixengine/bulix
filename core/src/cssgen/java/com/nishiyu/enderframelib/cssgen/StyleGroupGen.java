@@ -19,7 +19,8 @@ final class StyleGroupGen {
     static final String PKG = "com.nishiyu.enderframelib.core.css";
     private static final String MODEL = "com.nishiyu.enderframelib.core.css.model.";
 
-    private enum Kind { LENGTH, NUMBER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
+    /** 値の格納の型。{@code INTEGER} は {@code <integer>} を {@code long} で正確に持つ（{@code auto} は int の範囲の外の印。M9-2A）。 */
+    private enum Kind { LENGTH, NUMBER, INTEGER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
     /**
      * 群の値 1 つ。{@code initialCurrentColor} は初期値が {@code currentcolor} の色、{@code colorKeyword} は色が取るほかの語
@@ -59,7 +60,8 @@ final class StyleGroupGen {
             case VALUE -> Kind.VALUE;
             case AUTO -> p.engineEnum != null ? Kind.ENUM : switch (p.type) {
                 case LENGTH, LENGTH_PERCENTAGE -> Kind.LENGTH;
-                case NUMBER, INTEGER -> Kind.NUMBER;
+                case NUMBER -> Kind.NUMBER;
+                case INTEGER -> Kind.INTEGER;
                 case COLOR -> Kind.COLOR;
                 default -> Kind.TEXT;
             };
@@ -171,6 +173,7 @@ final class StyleGroupGen {
                     }
 
                     static String num(float v) { return Float.isNaN(v) ? null : v == (long) v ? Long.toString((long) v) : Float.toString(v); }
+                    static String integer(long v) { return v == Style.NO_INTEGER ? null : Long.toString(v); }
                     static String px(float v) { return num(v) + "px"; }
                     static String lh(byte k, float v) {
                         return switch (k) {
@@ -300,6 +303,7 @@ final class StyleGroupGen {
         return switch (f.kind) {
             case LENGTH -> "CssLength.toCssString(" + g + "." + f.name + ", " + g + ".exprs)";
             case NUMBER -> "StyleProperties.num(" + g + "." + f.name + ")";
+            case INTEGER -> "StyleProperties.integer(" + g + "." + f.name + ")";
             case COLOR -> "(" + g + ".declaredColors & " + colorBit(f) + ") == 0 ? null"
                     + (f.colorKeyword != null ? " : (" + g + ".keywordColors & " + colorBit(f) + ") != 0 ? \"" + f.colorKeyword + "\"" : "")
                     + " : (" + g + ".currentColors & " + colorBit(f) + ") != 0 ? \"currentcolor\" : StyleProperties.col(" + g + "." + f.name + ")";
@@ -325,7 +329,7 @@ final class StyleGroupGen {
 
     private static String type(Field f) {
         return switch (f.kind) {
-            case LENGTH -> "long";
+            case LENGTH, INTEGER -> "long";
             case NUMBER, FONT_SIZE, LINE_HEIGHT -> "float";
             case COLOR, FONT_WEIGHT -> "int";
             case ENUM -> f.enumType;
@@ -339,6 +343,7 @@ final class StyleGroupGen {
         return switch (f.kind) {
             case LENGTH -> "StyleReader.length(cs, " + id + ", ex)";
             case NUMBER -> "StyleReader.number(cs, " + id + ")";
+            case INTEGER -> "StyleReader.integer(cs, " + id + ")";
             case COLOR -> "StyleReader.color(cs, " + id + ")";
             case ENUM -> "StyleReader.keyword(cs, " + id + ", " + f.enumType + ".class)";
             case TEXT -> "StyleReader.text(cs, " + id + ")";
@@ -359,7 +364,7 @@ final class StyleGroupGen {
 
     private static String hash(Field f) {
         return switch (f.kind) {
-            case LENGTH -> "Long.hashCode(" + f.name + ")";
+            case LENGTH, INTEGER -> "Long.hashCode(" + f.name + ")";
             case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ")";
             case COLOR, FONT_WEIGHT -> f.name;
             case ENUM -> "(" + f.name + " == null ? 0 : " + f.name + ".ordinal() + 1)";
@@ -384,6 +389,7 @@ final class StyleGroupGen {
             case LINE_HEIGHT -> a + ".lineHeightKind != " + b + ".lineHeightKind || Float.floatToIntBits(" + a
                     + ".lineHeightValue) != Float.floatToIntBits(" + b + ".lineHeightValue)";
             case FONT_WEIGHT -> a + ".fontWeight != " + b + ".fontWeight";
+            case INTEGER -> a + "." + f.name + " != " + b + "." + f.name;
             case ENUM -> safeAlignment(f)
                     ? a + "." + f.name + " != " + b + "." + f.name + " || " + a + "." + f.name + "Overflow != " + b + "." + f.name + "Overflow"
                     : a + "." + f.name + " != " + b + "." + f.name;

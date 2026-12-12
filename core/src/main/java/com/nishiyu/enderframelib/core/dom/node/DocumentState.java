@@ -29,6 +29,15 @@ public interface DocumentState {
     /** {@code :modal}。 */
     boolean isModal(HtmlNode node);
 
+    /** Top Layer の表示順の番号（M9-2A。入っていなければ 0。大きいほど前面。閉じて開き直すと新しい番号）。 */
+    default int topLayerOrder(HtmlNode node) {
+        return 0;
+    }
+
+    /** 文書から外れた部分木 {@code subtree} の中の Top Layer の節を出す（HTML の dialog・popover の removing steps）。 */
+    default void leaveTopLayer(HtmlNode subtree) {
+    }
+
     /** {@code :popover-open}。 */
     boolean isPopoverOpen(HtmlNode node);
 

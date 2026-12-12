@@ -80,6 +80,12 @@ public final class StateFlags {
         return true;
     }
 
+    /**
+     * Top Layer の表示順の番号（M9-2A。入っていなければ 0。大きいほど前面）。振るのは {@code InteractionChains#topLayerChanged} だけで、
+     * 箱の木が {@code BoxExtras#topLayer} へ写し、描画と当たり判定はその写しで並べる。
+     */
+    int topLayerOrder;
+
     /** 問い合わせコンテナとして測った内容ボックスの寸法（px）。測っていなければ NaN。 */
     public float containerWidth = Float.NaN;
     public float containerHeight = Float.NaN;

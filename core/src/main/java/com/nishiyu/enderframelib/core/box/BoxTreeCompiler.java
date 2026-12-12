@@ -490,8 +490,10 @@ public final class BoxTreeCompiler {
         RememberedScroll anchorScroll = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT ? null : remembered.get(n);
         if (anchorScroll != null && anchorScroll.zero()) anchorScroll = null;
         if (anchorScroll != null && prev != null && anchorScroll.equals(prev.anchorScroll())) anchorScroll = prev.anchorScroll();
+        // Top Layer の表示順（M9-2A。対話状態の写し。開閉・開き直しは対話状態の変化として台帳がこの節を届ける）
+        int topLayer = kind == BoxKind.NONE || n.nodeType != NodeType.ELEMENT || !topLayerCapable(n, popover) ? 0 : topLayerOrder(n);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, backdrop, anchorScroll, prev != null ? prev.extras : null);
+                firstLine, backdrop, topLayer, anchorScroll, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, com.nishiyu.enderframelib.core.css.StyleMotionLog.ELEMENT);
@@ -551,6 +553,12 @@ public final class BoxTreeCompiler {
     /** 根の符号 {@code orth}・文脈 {@code context} の箱の子を置く流れの書字方向（根は自分の書字方向、他は置かれた流れのまま）。 */
     private static int childFlow(int orth, int context) {
         return orth != 0 ? orth & 0x0F : context & 0x0F;
+    }
+
+    /** 要素 {@code n} の Top Layer の表示順の番号（文書の対話状態が振る。文書に無い・入っていなければ 0）。 */
+    private static int topLayerOrder(HtmlNode n) {
+        return n.getOwnerDocument() instanceof com.nishiyu.enderframelib.core.dom.node.HtmlDocument doc && doc.interactionState() != null
+                ? doc.interactionState().topLayerOrder(n) : 0;
     }
 
     /** {@code ::backdrop} を持てる要素（Top Layer に入る {@code dialog}・{@code popover}。属性は写し {@code popover} から読む）。 */

@@ -369,7 +369,7 @@ public final class SceneTraversal {
         List<ZEntry> entries = new ArrayList<>();
         collectZPass(rootBox, cc.clip(), cc.parentId(), cc.parentRef(), mask, entries);
         if (entries.isEmpty()) return;
-        entries.sort((a, b) -> Integer.compare(a.box.layer.zIndex, b.box.layer.zIndex));
+        entries.sort((a, b) -> SceneLayer.compareStackOrder(a.box.layer, b.box.layer)); // 当たり判定と同じ順（M9-2A）
         for (ZEntry e : entries) {
             if (e.hoist && e.box.layer.backdrop() != null) drawBackdrop(e);
             emitStacking(e.box, e.clip, e.parentId, e.parentRef);

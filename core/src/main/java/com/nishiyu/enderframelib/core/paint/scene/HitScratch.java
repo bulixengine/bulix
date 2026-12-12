@@ -77,12 +77,12 @@ final class HitScratch {
         return z[i];
     }
 
-    /** {@code [from, to)} を z-index の昇順に安定に並べる（確保しない挿入ソート）。 */
+    /** {@code [from, to)} を重なりの順（{@link SceneLayer#compareStackOrder}）に安定に並べる（確保しない挿入ソート）。 */
     void sortZ(int from, int to) {
         for (int i = from + 1; i < to; i++) {
             ZNode e = z[i];
             int j = i - 1;
-            while (j >= from && z[j].layer.zIndex > e.layer.zIndex) {
+            while (j >= from && SceneLayer.compareStackOrder(z[j].layer, e.layer) > 0) {
                 z[j + 1] = z[j];
                 j--;
             }

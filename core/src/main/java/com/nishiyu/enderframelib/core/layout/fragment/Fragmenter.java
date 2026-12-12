@@ -288,7 +288,7 @@ final class Fragmenter {
         if (f.lines != null) {
             int ln = f.lines.length;
             // 行の間の区切りは先頭の orphans 行と末尾の widows 行を残す（CSS Fragmentation 3 §3.3。段組の容器自身の行には掛けない）
-            int orphans = isRoot ? 1 : Math.max(1, (int) st.inherited.orphans), widows = isRoot ? 1 : Math.max(1, (int) st.inherited.widows);
+            int orphans = isRoot ? 1 : Math.max(1, Style.integer(st.inherited.orphans, 1)), widows = isRoot ? 1 : Math.max(1, Style.integer(st.inherited.widows, 1));
             for (int k = 0; k < ln; k++) {
                 LineFragment l = f.lines[k];
                 float lt = base + l.y(), lb = lt + l.height();

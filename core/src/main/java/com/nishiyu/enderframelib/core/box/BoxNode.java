@@ -267,6 +267,12 @@ public final class BoxNode {
      */
     public Style backdrop() { return extras.backdrop(); }
 
+    /**
+     * Top Layer の表示順の番号（M9-2A・決定 DE。入っていなければ 0。大きいほど前面）。対話状態（{@code dialog.showModal()}・{@code showPopover()}
+     * の順）の写しで、描画と当たり判定だけが読む（レイアウトの入力の照合に入れない）。
+     */
+    public int topLayer() { return extras.topLayer(); }
+
     /** 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。全て 0・アンカーを使わない箱は null。G8）。レイアウトの入力。 */
     public RememberedScroll anchorScroll() { return extras.anchorScroll(); }
 

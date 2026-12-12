@@ -89,7 +89,11 @@ final class DocumentLink {
         if (child == null) return;
         child.listed = false;
         HtmlDocument doc = connected(parent);
-        if (doc != null) doc.unindexSubtree(child);
+        if (doc != null) {
+            doc.unindexSubtree(child);
+            DocumentState st = doc.interactionState();
+            if (st != null) st.leaveTopLayer(child);
+        }
         NodeNumbering.detached(child);
     }
 

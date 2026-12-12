@@ -146,7 +146,8 @@ final class OofRouter {
         for (PlacedFragment p : f.oof) {
             OofPath path = p.path();
             BoxNode box = p.frag().box;
-            if (path == null || path.inner == null || box == null || SceneLayerProps.topLayer(box.style)) continue; // 直下の子・top layer は包含ブロックに置く
+            // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。M9-2A）
+            if (path == null || path.inner == null || box == null || latest.of(box).topLayer() != 0) continue;
             BoxNode host = null;
             List<HtmlNode> scrollers = null;
             int undo = 0;

@@ -10,13 +10,13 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-2A](#m9-2a)** の Top Layer の所属・順序と CSS 整数。[M8-10](#m8-10) で原子的インラインの中の流れの外の箱の消失を直した（2026-12-13）。GPU 作業層の回収、Grid、CSS の探索を、スクロール保持の統合より先に直す。
+**次は [M9-2H](#m9-2h)** の GPU 作業層の再利用と回収。[M9-2A](#m9-2a) で Top Layer の所属・順序を対話状態に一元化し、CSS 整数を正確に持つようにした（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）を解消 |
-| 直近の WPT | 段 1 は **9,524 / 21,018**、段 2 は **1,039 / 3,414**（M8-10 で +3・+1、後退 0）。記録済みの集計を使用。個別の後退と検証範囲は §4 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①・A、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）を解消 |
+| 直近の WPT | 段 1 は **9,524 / 21,018**、段 2 は **1,039 / 3,414**（M9-2A で増減 0・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
 | 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタ、GPU 作業層に大きな費用を確認。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成 |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
@@ -34,9 +34,9 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | 優先度・担当 | 再現条件 | 観測結果 | 期待する結果 |
 | --- | --- | --- | --- |
 | ~~P0~~ [M8-10](#m8-10)（解消 2026-12-13） | 白い 160×120 の画面。静的な 80×80 の親の中に青い 40×40 の子を置く。左・上は 10px、`absolute` と `fixed` を切り替える | 親が `block` なら非白色 1,600 画素。`inline-block`・`inline-flex`・`inline-grid` ではいずれも **0 画素**。親の不透明度が 1 でも .5 でも消える | 6 通りすべてで 1,600 画素（M8-10 で達成）。親の効果の反映は M9-2C（今は .5 でも不透明の青） |
-| P0 [M9-2A](#m9-2a) | DOM 順に赤い dialog A、青い B を重ね、B → A の順に `showModal()` | A は操作可能、B は `inert`。中央は青。A → B でも青 | 最後に開いた側の色・ヒット・フォーカス・操作可否が一致 |
-| P0 [M9-2A](#m9-2a) | `opacity:.5` の祖先の下の通常の青い `fixed` に z-index を指定 | 1 と 2,147,483,000 では `#8080FF`。2,147,483,646 と 2,147,483,647 では `#0000FF` | いずれも半透明。通常要素が Top Layer に入らない |
-| P1 [M9-2A](#m9-2a) | 先に青い `absolute` を z-index = N+1、後に赤を N で配置 | N = 10 では青。16,777,216 と 2,147,483,000 では赤 | 3 通りとも青 |
+| ~~P0~~ [M9-2A](#m9-2a)（解消 2026-12-13） | DOM 順に赤い dialog A、青い B を重ね、B → A の順に `showModal()` | A は操作可能、B は `inert`。中央は青。A → B でも青 | 最後に開いた側の色・ヒット・フォーカス・操作可否が一致（M9-2A で達成。`TopLayerOrderTest`） |
+| ~~P0~~ [M9-2A](#m9-2a)（解消 2026-12-13） | `opacity:.5` の祖先の下の通常の青い `fixed` に z-index を指定 | 1 と 2,147,483,000 では `#8080FF`。2,147,483,646 と 2,147,483,647 では `#0000FF` | いずれも半透明。通常要素が Top Layer に入らない（M9-2A で達成） |
+| ~~P1~~ [M9-2A](#m9-2a)（解消 2026-12-13） | 先に青い `absolute` を z-index = N+1、後に赤を N で配置 | N = 10 では青。16,777,216 と 2,147,483,000 では赤 | 3 通りとも青（M9-2A で達成。`CssIntegerPrecisionTest`） |
 | P0 [M9-2C](#m9-2c) | 青い `fixed` の祖先に `opacity:.5` を指定 | `block` は半透明。`inline` と `sticky` は青のまま。いずれも `routeMisses() == 0` | 位置の基準を維持したまま効果を受ける |
 | P1 未割り当て | 行の中の直接の流れの外の箱（inset が auto）。`text-align:center` の空の行、左の float の横、文字の後ろ | 静的位置の x が行の揃え・float を避けた左端を含まず 0。文字の後ろの箱はブロック化して次の行の位置になる（M8-10 の調査で確認。原子の中の箱は正しい） | 行の揃え・float の後の位置。元の `display` がインラインなら文字の直後（CSS 2.2 §10.3.7 の仮の箱） |
 | P1 [M9-2E](#m9-2e) | 移動する箱と `backdrop-filter:blur(8px)` のある画面。8 フレーム後に body の背景を透明から `#102` に変え、さらに 8 フレーム描く | `Shape[6][1.0]` のまま保持可能数は 0。最初から同じ不透明背景なら 1 | 条件が揃えば両方で 1。今回確認した差は保持の採否のみ |
@@ -48,8 +48,8 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 ソースの行番号は `4ae2a43d` 時点。配置と描画で同じ誤りを繰り返さないよう、各段で入力と出力の両方を検査する。
 
 - ~~**配置の消失**~~（M8-10 で解消）　`InlineLineBuilder` は直接の OOF（通常の流れの外にある箱）だけを `oofPending` に入れ、行内の原子に残った `frag.pending` を上へ渡していなかった。経路生成前の消失は `routeMisses` に表れない。今は行を閉じた後に `InlineSpans.liftAtoms` が渡す（§3.4）。
-- **積み順の二重管理**　[InteractionChains](../../core/src/main/java/com/nishiyu/enderframelib/core/dom/InteractionChains.java#L129) は表示順を管理する。[SceneLayerProps](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/scene/SceneLayerProps.java#L171) は `fixed` と最大 z-index から所属を推定し、`SceneTraversal:372` は z-index で整列する。`OofRouter:149` もこの推定に依存する。
-- **整数の精度**　`PropertySpecs:97` の `INTEGER` を [StyleGroupGen](../../core/src/cssgen/java/com/nishiyu/enderframelib/cssgen/StyleGroupGen.java#L62) が `NUMBER` にまとめ、生成された `VisualStyle.zIndex` が `float` になる。隣接する整数が同じ値になる。
+- ~~**積み順の二重管理**~~（M9-2A で解消）　描画が `fixed` と最大 z-index から所属を推定し、文書の順で重ねていた。今は対話状態（`InteractionChains`）が積むたびに減らない通し番号を振り、`BoxExtras.topLayer` に写した値を描画・当たり判定・`OofRouter` が読む（§3.5）。
+- ~~**整数の精度**~~（M9-2A で解消）　生成器が `INTEGER` を `NUMBER` にまとめ `float` で持っていた。今は `long` で正確に持ち、`auto` は int の範囲の外の印 `Style.NO_INTEGER`。
 - **位置と描画順**　[OofRouter](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/scene/OofRouter.java#L160) はインラインや sticky で経路探索を止める。深い OOF の順序も途中の流れの子の単位に丸められる。`SceneHitTest:272,396` と `SceneHitGeometry:321` は別々に `routesOnly` を処理する。描画と入力の共通化が残る。
 - **計算量**　`OofRouter.receive:54` は子ごとに全経路を検索し、1 件の一致にも `new ArrayList<>(rs.length)` を確保する。兄弟 N 個に各 1 経路なら比較回数と初期容量の総和が二次になる。実測は §4.2。
 - **拒否の持ち越し**　[CpuLayerStore](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/software/CpuLayerStore.java#L77) はキー列とクリア色だけで拒否を継続し得る。[GpuRetainedLayers](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRetainedLayers.java#L62) もキー列のみを比較する。GPU での変換・クリップ変更後の挙動は要検証。
@@ -157,11 +157,12 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21。`:mod` は Java 21・NeoForge 1.21.1。`:core-desktop` と `:core-vulkan` は Java 25 |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `V3Frame` → `RenderFrame`。描画側は `RenderFrame.at` で補間を継続。リモート画像は取得側で復号する |
-| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。整数の格納は §1.2 の例外あり |
+| スタイル | `PropertySpecs` → 生成された型・文法 → `CompiledDeclarations` → 不変のスタイル群。`CssMath` と `CssUnits` が数式と単位を扱う。`<integer>` の 5 プロパティは `long`（`auto` は `Style.NO_INTEGER`。`Style.integer`・`hasInteger` で読む） |
 | 箱 | `InvalidationSets` と `InvalidationScope` で変更範囲を決める。希少な入力は `BoxExtras` に閉じ、置換要素には `ReplacedInput.Kind` を渡す |
 | レイアウト | `LogicalBox`、`BoxSizing`、`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow` と `Fragmenter`。アンカーの位置指定と物理座標の変換境界を維持する |
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（ブロック・flex・グリッド・表・段組。行の原子は行を閉じた後に `InlineSpans.liftAtoms`。決定 DD）。包含ブロックと描画先が異なる場合に `OofPath` → `OofRouter` → `OofRoute` で渡す。途中のスクロールは `AnchorScroll` で戻す。現行の制限は §1.1 |
+| Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
 | 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。スクロール専用の保持処理が残る |
 
 <a id="phases"></a>
@@ -192,8 +193,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | ---: | --- | --- | --- |
 | 1 | [M6g-0](#m6g-0) | 比較条件・再現文書・測定区間を固定し、開発機で初期値を採る | 完了（2026-12-13） |
 | 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 完了（2026-12-13） |
-| 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 次に着手 |
-| 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 未着手 |
+| 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 完了（2026-12-13） |
+| 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 次に着手 |
 | 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 未着手 |
 | 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 未着手 |
 | 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 未着手 |
@@ -308,6 +309,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 - **整数**　`StyleGroupGen` で `INTEGER` を独立させ、対応範囲の整数を正確に格納する。`auto` は別の状態として保持し、有効な整数を予約値にしない。字句、`calc()`、丸め、比較、補間端点、公開 API、再直列化まで精度を検査する。`order`・`column-count`・`orphans`・`widows` も監査する。
 
 **完了条件**　§1.1 の両順序と整数境界を固定し、ダイアログの閉鎖・再表示、popover 併用、作者の z-index 上書きでも画素と操作対象が期待値に合う。順序だけの変更で差分描画と全面描画が一致する。
+
+**到達点（2026-12-13 完了）**　`InteractionChains` が Top Layer に積むたびに減らない通し番号を `StateFlags` に振り、所属が変わらず順だけが変わった開き直しも番号の変化として台帳から箱へ届く。番号を使い切ったら積んだ順に振り直して該当の節を台帳に載せる。文書から外した部分木の Top Layer の節は出す（`DocumentLink.detached` → `leaveTopLayer`。HTML の removing steps）。箱は `BoxExtras.topLayer`（描画だけが読む。レイアウトの入力の照合に入れない）、`SceneLayerProps` はその値で所属・重ねの文脈・順の数を決め、描画（`SceneTraversal`）と当たり判定（`HitScratch.sortZ`。Top Layer の段も並べる）は `SceneLayer.compareStackOrder` を共有する。`ua.css` の `z-index: 2147483647`、`TOP_LAYER_Z`、`SceneLayerProps.topLayer(Style)` は削除した。整数は生成器の `Kind.INTEGER`（`long`）で `z-index`・`order`・`column-count`・`orphans`・`widows` を持ち、`StyleReader.integer` が字句を桁落ちなく読み、数式は最も近い整数（半分は正の向き）へ丸め、文法と int の範囲へ収める。検証は `TopLayerOrderTest` 8 件（差分描画と新しいビューの全面描画の画素一致を含む）、`CssIntegerPrecisionTest` 7 件。WPT は段 1・2 とも増減 0・後退 0、構文は `order-computed` +2。残る Top Layer の差は、`position` が static・relative の Top Layer の要素を absolute として扱う規則と包含ブロックを初期包含ブロックにする規則（`ua.css` が fixed を与える既定では現れない）で、M9-2C の位置と描画順の分離で扱う。
 
 <a id="m9-2h"></a>
 
@@ -540,7 +543,7 @@ M9-2H の作業層会計と M9-2F の保持層会計を、ホスト・デバイ�
 | --- | --- | --- |
 | 段 1 | **9,524 / 21,018（45.3%）** | M8-10 で +3（CSS2・css-align・css-grid 各 1）、後退 0。GA 目標は M6g ② で確定。GA 後の目標は 90% 以上 |
 | 段 2 | **1,039 / 3,414** | M8-10 で css-contain +1、後退 0 |
-| 構文・算出値 | 6,475 / 10,637 | `WptParsingRatchetTest` の記録。文法 313 / 313 を維持 |
+| 構文・算出値 | 6,477 / 10,637 | `WptParsingRatchetTest` の記録。M9-2A で `order-computed` +2（2^24 を超える整数）。文法 313 / 313 を維持 |
 | スモーク | 756 件・42 仕様 | M8-7 ⑥ 時点の選定規模。Linux を含む CI で継続 |
 
 M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改善した。`mix-blend-mode-root-element-group` は参照側の修正で従来の偶然の一致が外れた。試験側の深い OOF の順序は M9-2C で扱う。
@@ -562,12 +565,12 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 境界 | `css-parse` / `dom-tag` | レイアウトはいずれも 0。描画は 30 ファイル 336 件 / 11 ファイル 31 件（M8 完了時の記録） | M9-3B で各 0。補助関数の再解析も確認 |
 | 構造 | 保持プロトコル / 補間の所有者 | 各 2 | M9-2F / M9-4 で各 1 |
 | 構造 | 縦書きの旧経路 / 後処理の段組切り出し / レイアウトの DOM 直接参照 | M8 完了時に各 0 | 0 を維持。寸法と基準線の式は `BoxSizing` と `Baselines` に集約 |
-| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | §1.1 の再現例、§1.2 の未検証項目 | M9-2A/D/E と M6a-0 の対応する試験で不一致 0 |
+| 操作 | 順序・精度・保持の履歴依存・ビュー混入 | Top Layer の順序と整数の精度は M9-2A で不一致 0（`TopLayerOrderTest`・`CssIntegerPrecisionTest`）。残りは §1.1 の再現例、§1.2 の未検証項目 | M9-2D/E と M6a-0 の対応する試験で不一致 0 |
 | 購読 | 子の切替で購読が増加 | M6f の監査で確認 | M6a-0 で 100 回後と 1 回後が同数 |
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
-| **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行） |
+| **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行。M9-2A 後も `memoryAndLatencyGate`・`costGate` とも上限内） |
 | **性能** | 段組 400 段落 / 入れ子 400 の増分対全組み | M8-7 ⑨ 後の Windows で 0.110 / 0.185。入れ子は 1,000 フレーム暖機 | 上限 0.25 / 0.30。時間・保持ヒープも現行上限内 |
 | **性能** | Chrome 比（M6g-0・2026-12-13・開発機。1 フレームの全スレッドの CPU 時間の組ごとの比の中央値・3 組・25 場面すべて比較可） | **≤ 1.15**: large-list の hover 0.97・スクロール 0.90・挿入 1.15・幅 0.35、varied-list の継承する色 0.52・挿入 0.95・幅 0.78、showcase の style 1.06、開く 0.79〜1.05。**> 1.15**: 全体の font-size 1.78〜4.30、ホイール 2.13・3.71、showcase の hover 1.52（CPU 2.80・DPR 2 3.69。styleLayout は約 19 倍）・幅 2.72・文字 1.31、varied-list のスクロール 1.22、静止のアニメーション 1.18。表は [BENCHMARK](../BENCHMARK.md) | M6h で §4.6 により判定（GA は全場面 ≤ 1.15）。旧 `pair`（区間が違う）は取り下げ |
 | **メモリ** | `varied-list-2000` / `large-list-2000` | M8-6 ② の保持ヒープ 12.43 / 2.38 MB | ヒープ 13.5 / 4.1 MB、保持画素 10 / 20 MB 以内 |

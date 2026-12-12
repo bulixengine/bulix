@@ -64,6 +64,54 @@ final class StyleReader {
         return NumberRanges.fit(id, v);
     }
 
+    /**
+     * 整数（{@code <integer>}。M9-2A）。{@code auto} と解けない値は {@link Style#NO_INTEGER}。字句の整数は桁を落とさずに読み、数式は解いて
+     * 最も近い整数へ（半分は正の無限大の向き。CSS Values 4 §10.9）丸め、文法の範囲と int の範囲へ収める（§5.1。範囲の外の値は端へ）。
+     * 以前は {@link #number} の {@code float} で読み、2^24 を超える隣の整数が同じ値になった。
+     */
+    static long integer(Source cs, int id) {
+        String t = raw(cs, id);
+        if (t == null) return Style.NO_INTEGER;
+        String s = t.trim();
+        if (s.isEmpty()) return Style.NO_INTEGER;
+        char c = s.charAt(0);
+        double v;
+        if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.') {
+            long exact = parseIntegerToken(s);
+            if (exact != Style.NO_INTEGER) return NumberRanges.fitInteger(id, exact);
+            try {
+                v = Double.parseDouble(s);
+            } catch (NumberFormatException e) {
+                return Style.NO_INTEGER;
+            }
+        } else {
+            LengthResolver.Quantity q = s.indexOf('(') > 0 ? CssMath.evaluate(CssMath.parse(s), PERCENT_AS_IS, java.util.Map.of()) : null;
+            if (q == null || q.dimension() != LengthResolver.Dimension.NUMBER) return Style.NO_INTEGER;
+            v = q.value();
+        }
+        if (Double.isNaN(v)) return Style.NO_INTEGER;
+        double r = Math.floor(v + 0.5);
+        return NumberRanges.fitInteger(id, r >= Long.MAX_VALUE ? Long.MAX_VALUE : r <= Long.MIN_VALUE + 1 ? Long.MIN_VALUE + 1 : (long) r);
+    }
+
+    /** 符号と数字だけの字句（{@code <integer>} の字句）の値。桁が多すぎれば符号の向きの端。字句の整数でなければ {@link Style#NO_INTEGER}。 */
+    private static long parseIntegerToken(String s) {
+        int i = 0, n = s.length();
+        boolean neg = false;
+        if (s.charAt(0) == '-' || s.charAt(0) == '+') {
+            neg = s.charAt(0) == '-';
+            i = 1;
+        }
+        if (i == n) return Style.NO_INTEGER;
+        long v = 0;
+        for (; i < n; i++) {
+            char d = s.charAt(i);
+            if (d < '0' || d > '9') return Style.NO_INTEGER;
+            if (v < 1_000_000_000_000L) v = v * 10 + (d - '0'); // int の範囲を超えたら先は読まない（後で端へ丸める）
+        }
+        return neg ? -v : v;
+    }
+
     /** 割合を割合のまま解く文脈。 */
     private static final LengthResolver.Metrics PERCENT_AS_IS =
             new LengthResolver.Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
@@ -91,6 +139,13 @@ final class StyleReader {
             // opacity の算出値は [0, 1] に丸める（CSS Color 4 §3.2。文法は範囲の外の数も受ける）
             MIN[CssPropertyIndex.OPACITY] = 0f;
             MAX[CssPropertyIndex.OPACITY] = 1f;
+        }
+
+        /** 整数 {@code v} を文法の範囲と int の範囲へ収める。 */
+        static long fitInteger(int id, long v) {
+            long lo = Math.max(Integer.MIN_VALUE, MIN[id] == Float.NEGATIVE_INFINITY ? Integer.MIN_VALUE : (long) Math.ceil(MIN[id]));
+            long hi = Math.min(Integer.MAX_VALUE, MAX[id] == Float.POSITIVE_INFINITY ? Integer.MAX_VALUE : (long) Math.floor(MAX[id]));
+            return Math.max(lo, Math.min(hi, v));
         }
 
         static float fit(int id, float v) {

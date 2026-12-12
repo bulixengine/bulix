@@ -152,11 +152,14 @@ class DisplaySceneTest {
                 + "#blk{width:60px;height:60px;background:#0f0;margin-top:-60px}"
                 + "#pos0{position:relative;width:40px;height:40px;background:#00f;margin-top:-60px}"
                 + "#posz{position:relative;z-index:2;width:20px;height:20px;background:#ff0;margin-top:-40px}"
+                + "dialog::backdrop{background:transparent}"
                 + "</style><div id=sc><div id=neg></div><div id=blk></div><div id=pos0></div><div id=posz></div></div>"
-                + "<dialog id=dlg open style='position:fixed;z-index:2147483647;left:80px;top:10px;right:auto;margin:0;width:30px;height:30px;background:#f0f;border:0;padding:0'></dialog>";
+                + "<dialog id=dlg style='left:80px;top:10px;right:auto;bottom:auto;margin:0;width:30px;height:30px;background:#f0f;border:0;padding:0'></dialog>";
 
         try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
+            // Top Layer の所属は対話状態が決める（M9-2A。z-index と fixed を書いただけの開いたダイアログは入らない）
+            ((com.nishiyu.enderframelib.core.dom.node.HtmlElement) sv.root().ownerDocumentField().getElementById("dlg")).showModal();
             sv.frame(1000, be, true);
             // #sc は z-index: auto なのでスタッキングコンテキストを作らない。#neg (z=-1) は #blk の後ろに描かれる
             assertEquals(0xFFFFFF00, be.pixmap().get(10, 10), "z-index:2 が最前面");
@@ -169,7 +172,7 @@ class DisplaySceneTest {
             SceneLayer sc = findById(scene.root, "sc");
             assertTrue((sc.propagatedLayers & SceneLayer.LAYER_NEG) != 0, "非スタッキングの親から NEG が伝播");
             assertTrue((sc.propagatedLayers & SceneLayer.LAYER_POSZ) != 0, "POSZ が伝播");
-            SceneLayer dlg = findById(scene.root, "dlg");
+            SceneLayer dlg = findById(sv.ui().scene().root, "dlg");
             assertTrue((dlg.propagatedLayers & SceneLayer.LAYER_HOIST) != 0, "Top Layer は HOIST で伝播");
         }
     }

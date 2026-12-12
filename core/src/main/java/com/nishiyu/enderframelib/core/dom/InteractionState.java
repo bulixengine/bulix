@@ -260,8 +260,9 @@ public class InteractionState implements StyledDocumentState {
     public boolean setModal(HtmlNode node, boolean modal) {
         if (node == null) return false;
         StateFlags flags = getOrCreate(node);
+        boolean was = (flags.state & InteractionChains.TOP_LAYER_BITS) != 0;
         if (!flags.setBit(ElementState.MODAL, modal)) return false;
-        chains.stackTopLayer(node, modal);
+        chains.topLayerChanged(node, was);
         invalidateState(node, ElementState.MODAL);
         return true;
     }
@@ -270,14 +271,33 @@ public class InteractionState implements StyledDocumentState {
     public boolean setPopoverOpen(HtmlNode node, boolean open) {
         if (node == null) return false;
         StateFlags flags = getOrCreate(node);
+        boolean was = (flags.state & InteractionChains.TOP_LAYER_BITS) != 0;
         if (!flags.setBit(ElementState.POPOVER_OPEN, open)) return false;
-        chains.stackTopLayer(node, open);
+        chains.topLayerChanged(node, was);
         invalidateState(node, ElementState.POPOVER_OPEN);
         return true;
     }
 
     /** 最前面で開いているモーダル {@code <dialog>}。無ければ null。 */
     public HtmlNode activeModalDialog() { return chains.activeModalDialog(); }
+
+    @Override
+    public int topLayerOrder(HtmlNode node) {
+        StateFlags flags = node != null ? get(node) : null;
+        return flags != null ? flags.topLayerOrder : 0;
+    }
+
+    /**
+     * 文書から外れた部分木 {@code subtree} の Top Layer の節を出す（HTML §4.11.1 {@code dialog} と §6.12 {@code popover} の removing steps:
+     * モーダルでなくし、popover はイベントを出さずに閉じる。{@code open} 属性は残る）。戻しても古い番号で前面に出ない。
+     */
+    @Override
+    public void leaveTopLayer(HtmlNode subtree) {
+        for (HtmlNode n : chains.topLayerWithin(subtree)) {
+            setModal(n, false);
+            setPopoverOpen(n, false);
+        }
+    }
 
     /** モーダル {@code <dialog>} が 1 つ以上開いているか。 */
     public boolean hasActiveModal() { return activeModalDialog() != null; }

@@ -121,9 +121,9 @@ final class FlexFlow implements FormattingEngine {
             }
             if (FlexLines.isCollapsed(k)) continue; // 主軸の場所も gap も取らない（§4.4。交差軸の支えは省略）
             kids.add(k);
-            ordered |= Style.num(k.style.flexGrid.order, 0) != 0;
+            ordered |= Style.integer(k.style.flexGrid.order, 0) != 0;
         }
-        if (ordered) kids.sort((a, b) -> Float.compare(Style.num(a.style.flexGrid.order, 0), Style.num(b.style.flexGrid.order, 0)));
+        if (ordered) kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
         List<FlexItem> out = new ArrayList<>(kids.size());
         for (int i = 0; i < kids.size(); i++) {
             BoxNode k = kids.get(i);
@@ -161,7 +161,7 @@ final class FlexFlow implements FormattingEngine {
             if (k == FieldsetLegend.of(node)) continue;
             kids.add(k);
         }
-        kids.sort((a, b) -> Float.compare(Style.num(a.style.flexGrid.order, 0), Style.num(b.style.flexGrid.order, 0)));
+        kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
         MinMaxContext kidCtx = ctx.forChildren(node, g, s);
         if (!row && wrap) {
             float w = columnWrapWidth(node, g, kids, kidCtx, s);

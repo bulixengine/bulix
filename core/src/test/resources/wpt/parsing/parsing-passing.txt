@@ -2424,6 +2424,8 @@ css/css-flexbox/parsing/order-computed.html#0
 css/css-flexbox/parsing/order-computed.html#1
 css/css-flexbox/parsing/order-computed.html#2
 css/css-flexbox/parsing/order-computed.html#3
+css/css-flexbox/parsing/order-computed.html#4
+css/css-flexbox/parsing/order-computed.html#5
 css/css-flexbox/parsing/order-computed.html#6
 css/css-flexbox/parsing/order-invalid.html#0
 css/css-flexbox/parsing/order-invalid.html#1

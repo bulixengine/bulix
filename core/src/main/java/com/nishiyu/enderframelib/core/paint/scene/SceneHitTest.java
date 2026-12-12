@@ -240,7 +240,7 @@ public final class SceneHitTest {
         int end = s.zSize;
         if (end == base) return null;
         try {
-            if (mask != SceneLayer.LAYER_HOIST) s.sortZ(base, end);
+            s.sortZ(base, end); // Top Layer の段も表示順に（M9-2A。以前は文書の順のまま）
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
                 boolean only = s.routesOnly;

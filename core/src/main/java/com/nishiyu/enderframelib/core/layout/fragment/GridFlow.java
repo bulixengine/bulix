@@ -189,7 +189,7 @@ final class GridFlow implements FormattingEngine {
             if (OutOfFlow.is(k)) continue;
             kids.add(k);
         }
-        kids.sort((a, b) -> Float.compare(Style.num(a.style.flexGrid.order, 0), Style.num(b.style.flexGrid.order, 0)));
+        kids.sort((a, b) -> Integer.compare(Style.integer(a.style.flexGrid.order, 0), Style.integer(b.style.flexGrid.order, 0)));
         List<GridItem> items = new ArrayList<>(kids.size());
         for (BoxNode k : kids) {
             int j = pc == null ? -1 : indexOf(pc, k);
