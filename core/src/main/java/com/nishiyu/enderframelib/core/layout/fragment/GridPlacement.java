@@ -6,11 +6,7 @@ import com.nishiyu.enderframelib.core.css.GridLines.Line;
 import com.nishiyu.enderframelib.core.css.Style;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * グリッドの項目の配置（Engine v3 M2b-3。CSS Grid §8）: 型付きの線の指定 {@link GridLines} の解決（番号・名前・{@code span}・
@@ -168,23 +164,24 @@ final class GridPlacement {
             if (it.colStart != AUTO) it.colStart += leadC;
             if (it.rowStart != AUTO) it.rowStart += leadR;
         }
-        Set<Long> occupied = new HashSet<>();
         int colCount = leadC + explicitCols, rowCount = leadR + explicitRows;
         for (GridItem it : items) {
             colCount = Math.max(colCount, it.colStart != AUTO ? it.colStart + it.colSpan : columnFlow ? 0 : it.colSpan);
             rowCount = Math.max(rowCount, it.rowStart != AUTO ? it.rowStart + it.rowSpan : columnFlow ? it.rowSpan : 0);
         }
-        for (GridItem it : items) if (it.colStart != AUTO && it.rowStart != AUTO) mark(occupied, it); // 1. 両方決まっている
-        Map<Integer, Integer> laneCursor = new HashMap<>();
-        for (GridItem it : items) { // 2. 伸ばさない方の軸だけ決まっている（その行・列の中で詰める）
+        // 占有は自動配置が伸ばす軸の 1 本（lane。行の向きなら行）ごとのビット列（GridOccupancy）。pos はもう一方の軸の位置
+        GridOccupancy occ = new GridOccupancy();
+        for (GridItem it : items) if (it.colStart != AUTO && it.rowStart != AUTO) mark(occ, it, columnFlow); // 1. 両方決まっている
+        for (GridItem it : items) { // 2. 伸ばさない方の軸だけ決まっている（その lane の中で詰める）
             boolean locked = columnFlow ? it.colStart != AUTO && it.rowStart == AUTO : it.rowStart != AUTO && it.colStart == AUTO;
             if (!locked) continue;
-            int lane = columnFlow ? it.colStart : it.rowStart;
-            int pos = dense ? 0 : laneCursor.getOrDefault(lane, 0);
-            while (!fits(occupied, it, columnFlow, lane, pos)) pos++;
+            int lane = columnFlow ? it.colStart : it.rowStart, laneSpan = columnFlow ? it.colSpan : it.rowSpan;
+            int span = columnFlow ? it.rowSpan : it.colSpan;
+            long[] cursor = occ.cursor(lane);
+            int pos = occ.run(lane, laneSpan, dense ? 0 : (int) cursor[0], span, Integer.MAX_VALUE);
             setPosition(it, columnFlow, lane, pos);
-            mark(occupied, it);
-            laneCursor.put(lane, pos + (columnFlow ? it.rowSpan : it.colSpan));
+            mark(occ, it, columnFlow);
+            cursor[0] = pos + span;
         }
         // 3. 伸ばさない方の軸の数は、2. で置いた項目を含めて決める（§8.5 の 3）
         for (GridItem it : items) {
@@ -193,38 +190,38 @@ final class GridPlacement {
         }
         int fixedCount = Math.max(1, columnFlow ? rowCount : colCount);
         int cursorLane = 0, cursorPos = 0;
-        for (GridItem it : items) { // 4. 残り
+        for (GridItem it : items) { // 4. 残り（dense は項目ごとに先頭から。占有表の手がかりで埋まった lane を飛ばす）
             if (it.colStart != AUTO && it.rowStart != AUTO) continue;
-            int span = columnFlow ? it.rowSpan : it.colSpan;
+            int span = columnFlow ? it.rowSpan : it.colSpan, laneSpan = columnFlow ? it.colSpan : it.rowSpan;
             int fixedPos = columnFlow ? it.rowStart : it.colStart;
-            if (dense) {
-                cursorLane = 0;
-                cursorPos = 0;
-            }
+            int lane, pos;
             if (fixedPos != AUTO) {
-                if (!dense && fixedPos < cursorPos) cursorLane++;
-                cursorPos = fixedPos;
-                while (!fits(occupied, it, columnFlow, cursorLane, cursorPos)) cursorLane++;
-            } else {
-                while (true) {
-                    if (cursorPos + span > fixedCount) {
-                        cursorLane++;
-                        cursorPos = 0;
-                    }
-                    if (fits(occupied, it, columnFlow, cursorLane, cursorPos)) break;
-                    cursorPos++;
+                pos = fixedPos;
+                if (dense) lane = occ.firstLaneAt(pos, laneSpan, span);
+                else {
+                    lane = fixedPos < cursorPos ? cursorLane + 1 : cursorLane;
+                    while (!occ.free(lane, laneSpan, pos, span)) lane++;
                 }
+            } else if (dense) {
+                int[] at = occ.firstFit(laneSpan, span, fixedCount);
+                lane = at[0];
+                pos = at[1];
+            } else {
+                lane = cursorLane;
+                pos = occ.run(lane, laneSpan, cursorPos, span, fixedCount);
+                while (pos < 0) pos = occ.run(++lane, laneSpan, 0, span, fixedCount);
             }
-            setPosition(it, columnFlow, cursorLane, cursorPos);
-            mark(occupied, it);
-            cursorPos += span;
+            setPosition(it, columnFlow, lane, pos);
+            mark(occ, it, columnFlow);
+            cursorLane = lane;
+            cursorPos = pos + span;
         }
         int c = leadC + explicitCols, r = leadR + explicitRows;
         for (GridItem it : items) {
             c = Math.max(c, it.colStart + it.colSpan);
             r = Math.max(r, it.rowStart + it.rowSpan);
         }
-        return new int[]{Math.max(1, c), r, leadC, leadR};
+        return new int[]{c, r, leadC, leadR};
     }
 
     private static void setPosition(GridItem it, boolean columnFlow, int lane, int pos) {
@@ -237,48 +234,39 @@ final class GridPlacement {
         }
     }
 
-    private static boolean fits(Set<Long> occupied, GridItem it, boolean columnFlow, int lane, int pos) {
-        int row = columnFlow ? pos : lane, col = columnFlow ? lane : pos;
-        for (int r = row; r < row + it.rowSpan; r++) {
-            for (int c = col; c < col + it.colSpan; c++) if (occupied.contains(key(r, c))) return false;
-        }
-        return true;
-    }
-
-    private static void mark(Set<Long> occupied, GridItem it) {
-        for (int r = it.rowStart; r < it.rowStart + it.rowSpan; r++) {
-            for (int c = it.colStart; c < it.colStart + it.colSpan; c++) occupied.add(key(r, c));
-        }
-    }
-
-    private static long key(int r, int c) {
-        return ((long) r << 32) | (c & 0xFFFFFFFFL);
+    private static void mark(GridOccupancy occ, GridItem it, boolean columnFlow) {
+        if (columnFlow) occ.mark(it.colStart, it.colSpan, it.rowStart, it.rowSpan);
+        else occ.mark(it.rowStart, it.rowSpan, it.colStart, it.colSpan);
     }
 
     /**
-     * {@code repeat(auto-fit)} の繰り返しのうち、項目が 1 つも重ならないトラックを取り除く（§7.2.3.2。前後の gap も 1 本に重なる
-     * ので、トラックを無かったことにするのと同じ）。返り値は取り除いた数。
+     * {@code repeat(auto-fit)} の繰り返しのうち、流れの中の項目が 1 つも重ならないトラックを取り除く（§7.2.3.2。前後の gap も 1 本に重なる
+     * ので、トラックを無かったことにするのと同じ。絶対配置の子は {@code items} に無く、トラックを使用中にしない）。全てが空なら全て取り除く。
+     * 線の番号と名前は潰す前の番号のまま解き、{@link GridTracks.Template#mapLine} で写す。返り値は取り除いた数。
      */
     static int collapseEmptyAutoFit(List<GridItem> items, GridTracks.Template list, boolean columns, int lead) {
         if (list.autoFit.isEmpty()) return 0;
         int n = list.tracks.size();
+        int[] cover = new int[n + 1]; // 項目がまたぐ明示的なトラックの範囲の差分（項目数 + トラック数に比例）
+        for (GridItem it : items) {
+            int a = it.start(columns) - lead, e = a + it.span(columns); // 明示的なトラックの番号で比べる
+            a = Math.max(0, a);
+            e = Math.min(n, e);
+            if (a >= e) continue;
+            cover[a]++;
+            cover[e]--;
+        }
         boolean[] empty = new boolean[n];
         int emptyCount = 0;
-        for (int i = list.autoFit.nextSetBit(0); i >= 0 && i < n; i = list.autoFit.nextSetBit(i + 1)) {
-            boolean used = false;
-            for (GridItem it : items) {
-                int at = it.start(columns) - lead; // 明示的なトラックの番号で比べる
-                if (i >= at && i < at + it.span(columns)) {
-                    used = true;
-                    break;
-                }
-            }
-            if (!used) {
+        for (int i = 0, used = 0; i < n; i++) {
+            used += cover[i];
+            if (used == 0 && list.autoFit.get(i)) {
                 empty[i] = true;
                 emptyCount++;
             }
         }
-        if (emptyCount == 0 || emptyCount == n) return 0;
+        // 全てが空でも潰す（§7.2.3.2: 潰したトラックは 0px で両側の gap も重なる。最低 1 本を残すと幅と gap が戻る）
+        if (emptyCount == 0) return 0;
         int[] removedBefore = new int[n + 1];
         for (int i = 0; i < n; i++) removedBefore[i + 1] = removedBefore[i] + (empty[i] ? 1 : 0);
         for (GridItem it : items) {

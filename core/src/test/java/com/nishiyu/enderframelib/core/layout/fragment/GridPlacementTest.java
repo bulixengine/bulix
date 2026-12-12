@@ -102,4 +102,68 @@ class GridPlacementTest {
                 + "<div style='grid-column:1;height:50px'></div><div style='grid-column:3;height:50px'></div></div>";
         assertEquals(110, at(html, "g")[2], EPS);
     }
+
+    /** 子の {@code style} の並びから、50px 角のトラックの grid の各子の {x, y}（{@code flow} は {@code grid-auto-flow}）。 */
+    private static float[][] cells(String flow, String template, String... items) {
+        StringBuilder html = new StringBuilder("<div style='display:grid;grid-auto-columns:50px;grid-auto-rows:50px;" + template
+                + ";grid-auto-flow:" + flow + "'>");
+        for (int i = 0; i < items.length; i++) html.append("<div id=i").append(i).append(" style='").append(items[i]).append("'></div>");
+        html.append("</div>");
+        float[][] out = new float[items.length][];
+        for (int i = 0; i < items.length; i++) {
+            float[] r = at(html.toString(), "i" + i);
+            out[i] = new float[]{r[0], r[1]};
+        }
+        return out;
+    }
+
+    private static void assertCells(float[][] want, float[][] got) {
+        for (int i = 0; i < want.length; i++) {
+            assertEquals(want[i][0], got[i][0], EPS, "x of " + i);
+            assertEquals(want[i][1], got[i][1], EPS, "y of " + i);
+        }
+    }
+
+    /**
+     * M8-11: dense は項目ごとに最初の空きへ戻る（§8.5）。3 列で 2 列幅の a・b の後の 1 列の c は a の右の穴（1 行目の 3 列目）へ、d は
+     * b の右へ入る。dense でなければカーソルは戻らず、c は b の右、d は 3 行目の先頭。
+     */
+    @Test
+    void denseBackfillsTheFirstHoleAndSparseKeepsTheCursor() {
+        String[] items = {"grid-column:span 2", "grid-column:span 2", "", ""};
+        String cols = "grid-template-columns:repeat(3,50px)";
+        assertCells(new float[][]{{0, 0}, {0, 50}, {100, 0}, {100, 50}}, cells("row dense", cols, items));
+        assertCells(new float[][]{{0, 0}, {0, 50}, {100, 50}, {0, 100}}, cells("row", cols, items));
+    }
+
+    /** 幅広の項目が入らなかった穴は後の小さい項目に残す: 4 列で 3 列幅の a の右の 1 列の穴は 2 列幅の b・c には狭く、最後の 1 列の d が入る。 */
+    @Test
+    void denseKeepsNarrowHolesForLaterSmallItems() {
+        String[] items = {"grid-column:span 3", "grid-column:span 2", "grid-column:span 2", ""};
+        assertCells(new float[][]{{0, 0}, {0, 50}, {100, 50}, {150, 0}}, cells("row dense", "grid-template-columns:repeat(4,50px)", items));
+    }
+
+    /** 列の向きの dense も同じ規則（行と列を入れ替える）: 3 行で 2 行高の a・b の後の c は a の下の穴へ。 */
+    @Test
+    void columnDenseBackfillsAlongTheColumns() {
+        String[] items = {"grid-row:span 2", "grid-row:span 2", ""};
+        assertCells(new float[][]{{0, 0}, {50, 0}, {0, 100}}, cells("column dense", "grid-template-rows:repeat(3,50px)", items));
+    }
+
+    /**
+     * 列を固定した項目も dense なら先頭の行から探す: 2 列目を固定した c は、a（1 行目の 2 列）と b（2 行目の 2 列目）の後の最初の空き
+     * である 3 行目へ。行をまたぐ d（2 行高・1 列目固定）は 2〜3 行目の 1 列目。
+     */
+    @Test
+    void denseItemsWithAFixedColumnSearchFromTheFirstRow() {
+        String[] items = {"grid-column:span 2", "grid-column:2", "grid-column:2", "grid-column:1;grid-row:span 2"};
+        assertCells(new float[][]{{0, 0}, {50, 50}, {50, 100}, {0, 50}}, cells("row dense", "grid-template-columns:repeat(2,50px)", items));
+    }
+
+    /** 遠い行の項目があっても自動配置は先頭から詰める（大きな暗黙のグリッドを一括で確保しない）: 5,000 行目の a の後の b は 1 行目。 */
+    @Test
+    void farAwayItemsDoNotDisturbAutoPlacement() {
+        String[] items = {"grid-row:5000;grid-column:1", "", "grid-column:span 2"};
+        assertCells(new float[][]{{0, 249950}, {0, 0}, {0, 50}}, cells("row dense", "grid-template-columns:repeat(2,50px)", items));
+    }
 }

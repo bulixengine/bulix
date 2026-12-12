@@ -212,7 +212,7 @@ final class GridFlow implements FormattingEngine {
         int explicitR = Math.max(rows.tracks.size(), areas == null ? 0 : areas.rows());
         int[] count = GridPlacement.place(items, cols, rows, explicitC, explicitR, fg.gridAutoFlow, subC == null, subR == null);
         int leadC = count[2], leadR = count[3];
-        int colCount = Math.max(1, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true, leadC));
+        int colCount = Math.max(0, count[0] - GridPlacement.collapseEmptyAutoFit(items, cols, true, leadC)); // 全て潰れれば 0 本
         int rowCount = Math.max(0, count[1] - GridPlacement.collapseEmptyAutoFit(items, rows, false, leadR));
         if (subC != null) { // 共有する軸はまたがる数だけ（暗黙のトラックを作らない）
             GridSubgrid.clamp(items, true, subC.span());
