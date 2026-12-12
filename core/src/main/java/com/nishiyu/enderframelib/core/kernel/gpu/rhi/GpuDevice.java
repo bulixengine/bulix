@@ -25,6 +25,14 @@ public interface GpuDevice extends AutoCloseable {
     /** 結果をホストへ渡すための、API 固有のテクスチャ名（{@code TextureHandle} の中身）。 */
     long nativeHandle(GpuTexture texture);
 
+    /**
+     * GPU が同時に処理しうるフレームの数（{@link #beginFrame} のリングの段数。M9-2H）。あるフレームで使った資源は、その後にこの数だけ
+     * {@link #beginFrame} を進めると GPU が使い終えている。閉じた資源の実体はそれまで残りうるので、予算の会計はそれまで数える。
+     */
+    default int framesInFlight() {
+        return 3;
+    }
+
     /** 記録列（texel buffer / SSBO）1 本に載せられる最大バイト数。 */
     default long maxBufferBytes() {
         return 64L * 1024 * 1024;

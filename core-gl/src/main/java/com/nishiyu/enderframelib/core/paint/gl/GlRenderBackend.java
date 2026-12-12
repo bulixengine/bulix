@@ -62,6 +62,10 @@ public final class GlRenderBackend implements RenderBackend {
     public GlRenderBackend rectOps(int mask) { gpu.rectOps(mask); return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(Scene3DSnapshot world, int fboW, int fboH) { return gpu.renderScene3DPixmap(world, fboW, fboH); }
+    /** 作業用の層の物理寸法の刻み（{@link GpuRenderBackend#workLayerGrain}。比較の基準）・予算（{@link GpuRenderBackend#workLayerBudget}）・会計（M9-2H）。 */
+    public GlRenderBackend workLayerGrain(int px) { gpu.workLayerGrain(px); return this; }
+    public GlRenderBackend workLayerBudget(long bytes) { gpu.workLayerBudget(bytes); return this; }
+    public long[] workLayerStats() { return gpu.workLayerStats(); }
     public long gpuShapeCount() { return gpu.gpuShapeCount(); }
     public long rectTreeDrawCalls() { return gpu.rectTreeDrawCalls(); }
     public long rectTreeChangedWrites() { return gpu.rectTreeChangedWrites(); }

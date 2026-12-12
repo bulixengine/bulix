@@ -37,6 +37,8 @@ public final class RecordingGpuDevice implements GpuDevice {
     private int frames;
     private boolean inFrame;
     private boolean closed;
+    /** 作って閉じていないテクスチャの数（M9-2H。閉じ忘れと二重に閉じるのを試験で見る）。 */
+    private int liveTextures;
 
     public RecordingGpuDevice() {
         this(new GpuCaps(true, false, false, false, 16384, true, 4));
@@ -57,6 +59,17 @@ public final class RecordingGpuDevice implements GpuDevice {
 
     public int framesBegun() {
         return frames;
+    }
+
+    /** {@link #createTexture} で作って、まだ閉じていないテクスチャの数（{@link #wrapExternal} は数えない）。 */
+    public int liveTextures() {
+        return liveTextures;
+    }
+
+    /** GPU が無いので、フレームを終えれば使い終えている（M9-2H の会計は次のフレームで解ける）。 */
+    @Override
+    public int framesInFlight() {
+        return 1;
     }
 
     /** 記録を空にする（フレームの数は保つ）。 */
@@ -87,12 +100,13 @@ public final class RecordingGpuDevice implements GpuDevice {
             throw new IllegalArgumentException("texture too large: " + desc);
         }
         log.add(new Command.CreateTexture(desc.width(), desc.height(), desc.format(), desc.renderTarget()));
-        return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.renderTarget());
+        liveTextures++;
+        return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.renderTarget(), true);
     }
 
     @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
-        return new Texture(width, height, TextureFormat.RGBA8, nativeHandle, 1, false);
+        return new Texture(width, height, TextureFormat.RGBA8, nativeHandle, 1, false, false);
     }
 
     @Override
@@ -143,17 +157,22 @@ public final class RecordingGpuDevice implements GpuDevice {
         @Override public void close() { }
     }
 
-    private static final class Texture implements GpuTexture {
-        final int w, h, samples;
-        final boolean renderTarget;
+    private final class Texture implements GpuTexture {
+        /** 物理寸法の幅（画素の行の長さ）と高さ。 */
+        final int pw, ph, samples;
+        /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側。命令はこの大きさのテクスチャとして扱う）。 */
+        int w, h;
+        final boolean renderTarget, counted;
         final TextureFormat format;
         final long handle;
-        /** RGBA8 / R8（非 MSAA）の画素（左上原点・行は詰める）。それ以外の形式・MSAA は null（内容の命令は使えない）。 */
+        /** RGBA8 / R8（非 MSAA）の画素（左上原点・行は物理寸法の幅で詰める）。それ以外の形式・MSAA は null（内容の命令は使えない）。 */
         final byte[] pixels;
+        boolean closed;
 
-        Texture(int w, int h, TextureFormat format, long handle, int samples, boolean renderTarget) {
-            this.w = w;
-            this.h = h;
+        Texture(int w, int h, TextureFormat format, long handle, int samples, boolean renderTarget, boolean counted) {
+            this.pw = this.w = w;
+            this.ph = this.h = h;
+            this.counted = counted;
             this.samples = samples;
             this.renderTarget = renderTarget;
             this.format = format;
@@ -167,10 +186,31 @@ public final class RecordingGpuDevice implements GpuDevice {
             return pixels;
         }
 
-        @Override public int width() { return w; }
-        @Override public int height() { return h; }
+        void open() {
+            if (closed) throw new IllegalStateException("閉じたテクスチャを使った");
+        }
+
+        @Override public int width() { return pw; }
+        @Override public int height() { return ph; }
+        @Override public int usedWidth() { return w; }
+        @Override public int usedHeight() { return h; }
         @Override public TextureFormat format() { return format; }
-        @Override public void close() { }
+
+        @Override
+        public void use(int w, int h) {
+            GpuTexture.checkUse(this, w, h);
+            open();
+            this.w = w;
+            this.h = h;
+        }
+
+        /** 二重に閉じるのは誤り（M9-2H。作業用の層の置き場が同じテクスチャを 2 度返さないことを試験で見る）。 */
+        @Override
+        public void close() {
+            if (closed) throw new IllegalStateException("テクスチャを二重に閉じた");
+            closed = true;
+            if (counted) liveTextures--;
+        }
     }
 
     private static final class Pipeline implements GpuPipeline {
@@ -207,6 +247,7 @@ public final class RecordingGpuDevice implements GpuDevice {
                                  int clearArgb, float clearDepth, int[] scissor) {
             live();
             Texture t = (Texture) colorTarget;
+            t.open();
             if (depthTarget != null) {
                 Texture dt = (Texture) depthTarget;
                 if (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h || dt.samples != t.samples) {
@@ -221,7 +262,7 @@ public final class RecordingGpuDevice implements GpuDevice {
                 byte r = (byte) (clearArgb >> 16), g = (byte) (clearArgb >> 8), b = (byte) clearArgb, a = (byte) (clearArgb >>> 24);
                 for (int k = 0; k < 4 * rects; k += 4) for (int yy = sc[k + 1]; yy < sc[k + 1] + sc[k + 3]; yy++) {
                     for (int xx = sc[k]; xx < sc[k] + sc[k + 2]; xx++) {
-                        int o = (yy * t.w + xx) * bpp;
+                        int o = (yy * t.pw + xx) * bpp;
                         if (bpp == 4) {
                             t.pixels[o] = r;
                             t.pixels[o + 1] = g;
@@ -241,13 +282,14 @@ public final class RecordingGpuDevice implements GpuDevice {
         public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer src) {
             live();
             Texture t = (Texture) dst;
+            t.open();
             checkRegion(t, x, y, w, h);
             int bpp = t.format.bytesPerPixel, row = w * bpp;
             if (src.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + src.remaining() + " < " + row * h);
             byte[] px = t.contents();
             ByteBuffer s = src.duplicate();
             for (int yy = 0; yy < h; yy++) {
-                s.get(px, ((y + yy) * t.w + x) * bpp, row);
+                s.get(px, ((y + yy) * t.pw + x) * bpp, row);
             }
             log.add(new Command.Upload(x, y, w, h));
         }
@@ -256,6 +298,8 @@ public final class RecordingGpuDevice implements GpuDevice {
         public void copy(GpuTexture src, GpuTexture dst, int[] region) {
             live();
             Texture s = (Texture) src, d = (Texture) dst;
+            s.open();
+            d.open();
             if (s.format != TextureFormat.RGBA8 && s.format != TextureFormat.R8 && s.format != TextureFormat.RGBA16F) {
                 throw new UnsupportedOperationException("内容を読み書きできない形式: " + s.format);
             }
@@ -266,7 +310,7 @@ public final class RecordingGpuDevice implements GpuDevice {
                 int bpp = s.format.bytesPerPixel, row = region[2] * bpp;
                 byte[] sp = s.pixels, dp = d.pixels;
                 for (int yy = region[1]; yy < region[1] + region[3]; yy++) {
-                    System.arraycopy(sp, (yy * s.w + region[0]) * bpp, dp, (yy * d.w + region[0]) * bpp, row);
+                    System.arraycopy(sp, (yy * s.pw + region[0]) * bpp, dp, (yy * d.pw + region[0]) * bpp, row);
                 }
             }
             log.add(new Command.Copy(region.clone()));
@@ -276,12 +320,13 @@ public final class RecordingGpuDevice implements GpuDevice {
         public void readback(GpuTexture src, int[] region, ByteBuffer dst) {
             live();
             Texture s = (Texture) src;
+            s.open();
             checkRegion(s, region[0], region[1], region[2], region[3]);
             int bpp = s.format.bytesPerPixel, row = region[2] * bpp;
             if (dst.remaining() < row * region[3]) throw new IllegalArgumentException("出力が足りない");
             byte[] sp = s.contents();
             for (int yy = region[1]; yy < region[1] + region[3]; yy++) {
-                dst.put(sp, (yy * s.w + region[0]) * bpp, row);
+                dst.put(sp, (yy * s.pw + region[0]) * bpp, row);
             }
             log.add(new Command.Readback(region.clone()));
         }

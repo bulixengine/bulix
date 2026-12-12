@@ -141,6 +141,30 @@ final class GpuEffects {
         return out;
     }
 
+    /**
+     * グループ 1 つを閉じるまでに同時に借りる作業用の層の数の上限（グループの層・マスク・効果の段の途中・切り抜き・背景の写し。M9-2H）。
+     * {@code GpuRenderBackend#beginGroup} が開く前に予算を確かめるのに使う。ぼかしは縮小の 4 枚、影はそれに 1 枚を足して数える。
+     */
+    static int layersFor(List<FilterOp> filters, boolean masked, BlendMode blend, GroupExtras x) {
+        int n = 1 + (masked ? 1 : 0) + stageLayers(filters);
+        if (blend != null && blend != BlendMode.NORMAL) n++; // 背景の写し
+        if (x != null) {
+            if (x.clip() != null || x.ancestors() != null) n += 2; // 覆い率の層と切り抜いた出力
+            if (x.backdropShape() != null && x.backdrop() != null && !x.backdrop().isEmpty()) n += 3 + stageLayers(x.backdrop()); // 写し・塗りの上・覆い率
+        }
+        return n;
+    }
+
+    private static int stageLayers(List<FilterOp> ops) {
+        int n = 0;
+        if (ops != null) for (FilterOp op : ops) n += switch (op.kind()) {
+            case BLUR -> 4;
+            case DROP_SHADOW -> 5;
+            default -> 1;
+        };
+        return n;
+    }
+
     private final float[] noRadii = new float[4];
     /** 覆い率の層を描く先の印（{@link GpuRenderBackend#pushSurface}）。 */
     private final Object coverageKey = new Object();
@@ -185,7 +209,7 @@ final class GpuEffects {
         GpuTexture copy = copyBackdrop(bounds(gpu.damage.main()));
         if (copy == null) return;
         drawCanvas(gpu.currentTarget(), copy, premul);
-        gpu.layerPool.addFirst(copy);
+        gpu.releaseLayer(copy);
     }
 
     /** 鋏の矩形の列 {@code {x, y, 幅, 高さ}…} の外接矩形 {@code {x0, y0, x1, y1}}（null は全面で null）。 */
@@ -238,15 +262,15 @@ final class GpuEffects {
         int[] region = bounded ? clampToScreen(e.bounds) : null;
         boolean hasBackdrop = e.extras != null && e.extras.backdropShape() != null && !e.extras.backdrop().isEmpty();
         if (bounded && region == null && !hasBackdrop) {
-            gpu.layerPool.addFirst(e.layer);
-            if (e.mask != null) gpu.layerPool.addFirst(e.mask);
+            gpu.releaseLayer(e.layer);
+            if (e.mask != null) gpu.releaseLayer(e.mask);
             return;
         }
         if (hasBackdrop) applyBackdropFilter(e, temps);
         if (bounded && region == null) {
-            gpu.layerPool.addFirst(e.layer);
-            if (e.mask != null) gpu.layerPool.addFirst(e.mask);
-            for (GpuTexture t : temps) gpu.layerPool.addFirst(t);
+            gpu.releaseLayer(e.layer);
+            if (e.mask != null) gpu.releaseLayer(e.mask);
+            for (GpuTexture t : temps) gpu.releaseLayer(t);
             return;
         }
         for (Stage st : stages) {
@@ -281,9 +305,9 @@ final class GpuEffects {
             drawFx(gpu.currentTarget(), false, cur, e.mask, backdrop, scissor);
             if (region != null) gpu.touchAndEnsureCleared(region[0], region[1], region[2], region[3]);
             else gpu.touchAndEnsureCleared(0, 0, gpu.viewW, gpu.viewH);
-            gpu.layerPool.addFirst(e.layer);
-            if (e.mask != null) gpu.layerPool.addFirst(e.mask);
-            for (GpuTexture t : temps) gpu.layerPool.addFirst(t);
+            gpu.releaseLayer(e.layer);
+            if (e.mask != null) gpu.releaseLayer(e.mask);
+            for (GpuTexture t : temps) gpu.releaseLayer(t);
             return;
         }
         if (!gpu.layerStack.isEmpty()) gpu.ensureCleared(gpu.layerStack.get(gpu.layerStack.size() - 1));
@@ -296,9 +320,9 @@ final class GpuEffects {
         else if (e.unbounded) touchUnbounded();
         else gpu.touchAndEnsureCleared(0, 0, gpu.viewW, gpu.viewH);
 
-        gpu.layerPool.addFirst(e.layer);
-        if (e.mask != null) gpu.layerPool.addFirst(e.mask);
-        for (GpuTexture t : temps) gpu.layerPool.addFirst(t);
+        gpu.releaseLayer(e.layer);
+        if (e.mask != null) gpu.releaseLayer(e.mask);
+        for (GpuTexture t : temps) gpu.releaseLayer(t);
     }
 
     private void applyBackdropFilter(GpuRenderBackend.Entry e, List<GpuTexture> temps) {
@@ -391,8 +415,8 @@ final class GpuEffects {
                 float ox = (float) (m[0] * st.dx + m[2] * st.dy);
                 float oy = (float) (m[1] * st.dx + m[3] * st.dy);
                 resetFx(3);
-                fxShadowOffX = ox / gpu.viewW;
-                fxShadowOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / gpu.viewH : oy / gpu.viewH;
+                fxShadowOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
+                fxShadowOffY = gpu.device.caps().bottomUpFramebuffer() ? -oy / blurred.height() : oy / blurred.height();
                 fxShadowR = ((st.color >>> 16) & 0xFF) / 255f;
                 fxShadowG = ((st.color >>> 8) & 0xFF) / 255f;
                 fxShadowB = (st.color & 0xFF) / 255f;
@@ -489,8 +513,8 @@ final class GpuEffects {
 
         GpuTexture a = gpu.acquireLayer(), b = a == null ? null : gpu.acquireLayer(), c = b == null ? null : gpu.acquireLayer();
         GpuTexture out = c == null ? null : gpu.acquireLayer();
-        if (out == null) {
-            for (GpuTexture l : new GpuTexture[]{a, b, c}) if (l != null) gpu.layerPool.addFirst(l);
+        if (out == null) { // 作れなかった: 取得済みの分を返す
+            for (GpuTexture l : new GpuTexture[]{a, b, c}) if (l != null) gpu.releaseLayer(l);
             return null;
         }
         temps.add(a); temps.add(b); temps.add(c); temps.add(out);
@@ -502,8 +526,7 @@ final class GpuEffects {
         fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
         fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxK = k;
-        fxUvScaleX = (float) sw / gpu.viewW; fxUvScaleY = (float) sh / gpu.viewH;
-        fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
+        layerUv(in, gpu.viewW, gpu.viewH, gpu.viewW, gpu.viewH); // 元の絵の 1 画素と、引いてよい範囲（使う範囲の全部）
         drawFx(a, false, in, null, null, flipY ? glRectToPassScissor(dsr) : toPassScissor(dsr));
 
         GpuTexture cur = a;
@@ -513,8 +536,7 @@ final class GpuEffects {
             resetFx(2);
             fxDevX0 = 0; fxDevY0 = dsY0; fxDevX1 = sw; fxDevY1 = dsY1;
             fxViewW = gpu.viewW; fxViewH = gpu.viewH;
-            fxUvScaleX = 1f; fxUvScaleY = 1f;
-            fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
+            layerUv(cur, gpu.viewW, gpu.viewH, sw, sh); // 縮小した絵は原点の側の sw×sh だけ
             fxDirX = axis == 0 ? 1f : 0f;
             fxDirY = axis == 0 ? 0f : 1f;
             fxSigma = sg[axis];
@@ -529,8 +551,7 @@ final class GpuEffects {
                 (r2[2] < sw ? r2[2] - 1 : sw) * k, (r2[3] < sh ? r2[3] - 1 : sh) * k}, gpu.viewW, gpu.viewH);
         if (up == null) return in;
         resetFx(8);
-        fxUvScaleX = (float) sw / gpu.viewW; fxUvScaleY = (float) sh / gpu.viewH;
-        fxUvMaxX = (sw - 0.5f) / gpu.viewW; fxUvMaxY = (sh - 0.5f) / gpu.viewH;
+        layerUv(cur, sw, sh, sw, sh); // 描く先の割合を縮小した絵（原点の側の sw×sh）の割合へ
         drawFx(out, false, cur, null, null, flipY ? glRectToPassScissor(up) : toPassScissor(up));
         if (expand) {
             region[0] = up[0];
@@ -541,7 +562,11 @@ final class GpuEffects {
         return out;
     }
 
+    /** 読む層の座標（{@code uTexel}・{@code uUvScale}・{@code uUvMax}）を、引く層の物理寸法から {@link #putUniforms} で決めるか（M9-2H）。 */
+    private boolean autoUv;
+
     private void resetFx(int mode) {
+        autoUv = true;
         fxDevX0 = 0; fxDevY0 = 0; fxDevX1 = gpu.viewW; fxDevY1 = gpu.viewH;
         fxViewW = gpu.viewW; fxViewH = gpu.viewH;
         fxMode = mode;
@@ -621,8 +646,29 @@ final class GpuEffects {
         pass.end();
     }
 
+    /**
+     * 引く層 {@code t}（物理寸法 P・使う範囲 U = 今の描く先の大きさ）の座標の定数（M9-2H）: 描く先の割合 {@code gl_FragCoord / U} を
+     * 物理寸法の割合へ写す倍率 U / P、1 画素の幅 1 / P、引いてよい最後の画素の中心 {@code (使う幅 - 0.5) / P}（{@code validW}×{@code validH}
+     * は引く層の中身のある範囲。縮小した絵は使う範囲の一部）。
+     */
+    private void layerUv(GpuTexture t, float scaleW, float scaleH, int validW, int validH) {
+        autoUv = false;
+        int pw = t.width(), ph = t.height();
+        fxTexelX = 1f / pw; fxTexelY = 1f / ph;
+        fxUvScaleX = scaleW / pw; fxUvScaleY = scaleH / ph;
+        fxUvMaxX = (validW - 0.5f) / pw; fxUvMaxY = (validH - 0.5f) / ph;
+    }
+
     /** 今の効果の状態を uniform の列へ詰め、読むテクスチャを置く。 */
     private void putUniforms(GpuTexture src, GpuTexture aux, GpuTexture backdrop) {
+        if (autoUv && src != null) { // 引く層は同じ使う範囲なので物理寸法も同じ（GpuWorkLayers#physical）。座標の定数は 1 組
+            if ((aux != null && (aux.width() != src.width() || aux.height() != src.height()))
+                    || (backdrop != null && (backdrop.width() != src.width() || backdrop.height() != src.height()))) {
+                throw new IllegalStateException("1 つの効果が読む層の物理寸法が違う");
+            }
+            layerUv(src, gpu.viewW, gpu.viewH, gpu.viewW, gpu.viewH);
+            autoUv = true; // 次の putUniforms（まとめた兄弟の矩形ごと）も引く層から決める
+        }
         fxUniforms.clear();
         fxUniforms.putFloat(fxDevX0).putFloat(fxDevY0).putFloat(fxDevX1).putFloat(fxDevY1);
         fxUniforms.putFloat(fxViewW).putFloat(fxViewH);

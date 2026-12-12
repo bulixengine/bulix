@@ -358,6 +358,9 @@ public final class RectStream implements AutoCloseable {
         return slot;
     }
 
+    /** 溜めてまだ吐いていない矩形を吐かずに捨てる（枠はフレームの頭の {@link #begin} まで使わない）。 */
+    public void skipPending() { runStart = count; }
+
     private static boolean same(float[] key, int o, float[] r) {
         return key[o] == r[0] && key[o + 1] == r[1] && key[o + 2] == r[2] && key[o + 3] == r[3];
     }

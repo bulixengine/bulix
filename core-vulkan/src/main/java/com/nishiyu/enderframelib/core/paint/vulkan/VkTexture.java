@@ -32,6 +32,8 @@ final class VkTexture implements GpuTexture {
     final long memory;
     final long imageView;
     int layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
+    int uw, uh;
     private long fboNoDepth;
     private long fboWithDepth;
     private long attachedDepthView;
@@ -43,8 +45,8 @@ final class VkTexture implements GpuTexture {
         VkFunctions vk = ctx.vk;
         this.dev = dev;
         this.uid = uid;
-        this.w = w;
-        this.h = h;
+        this.w = this.uw = w;
+        this.h = this.uh = h;
         this.format = format;
         this.vkFormat = VkPipelines.vkFormat(format, ctx.depthFormat);
         this.samples = samples;
@@ -155,13 +157,22 @@ final class VkTexture implements GpuTexture {
     }
 
     void checkRegion(int x, int y, int rw, int rh) {
-        if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > w || y + rh > h) {
-            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + w + "x" + h);
+        if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > uw || y + rh > uh) {
+            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + uw + "x" + uh);
         }
     }
 
     @Override public int width() { return w; }
     @Override public int height() { return h; }
+    @Override public int usedWidth() { return uw; }
+    @Override public int usedHeight() { return uh; }
+
+    @Override
+    public void use(int w, int h) {
+        GpuTexture.checkUse(this, w, h);
+        uw = w;
+        uh = h;
+    }
     @Override public TextureFormat format() { return format; }
 
     @Override

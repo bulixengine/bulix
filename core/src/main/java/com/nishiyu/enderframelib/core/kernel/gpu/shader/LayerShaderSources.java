@@ -231,9 +231,12 @@ final class LayerShaderSources {
             }
 
             void main() {
+                // 読む層の座標（M9-2H）: 層は使う範囲（uView）を API の原点の側に置き、物理寸法は使う範囲以上。uUvScale は使う範囲の割合を
+                // 物理寸法の割合へ写し、uUvMax は使う範囲の最後の画素の中心（範囲の外の余白を引かない。端は端の画素を引く）
                 vec2 uv = gl_FragCoord.xy / uView;
+                vec2 st = min(uv * uUvScale, uUvMax);
                 if (uMode == 2) {
-                    vec2 c0 = min(uv * uUvScale, uUvMax);
+                    vec2 c0 = st;
                     vec4 sum = texture(uSrc, c0);
                     float wsum = 1.0;
                     for (int i = 1; i <= uTaps; i++) {
@@ -253,7 +256,7 @@ final class LayerShaderSources {
                     vec4 acc = vec4(0.0);
                     for (int j = 0; j < n; j++) {
                         for (int i = 0; i < n; i++) {
-                            acc += texture(uSrc, min(base + (vec2(float(i), float(j)) * 2.0 + 1.0) * uTexel, vec2(1.0)));
+                            acc += texture(uSrc, min(base + (vec2(float(i), float(j)) * 2.0 + 1.0) * uTexel, uUvMax));
                         }
                     }
                     fragColor = acc / float(n * n);
@@ -261,44 +264,44 @@ final class LayerShaderSources {
                 }
                 if (uMode == 8) {
                     // 拡大: 縮小した絵（左下の一部）を双一次で引き伸ばす
-                    fragColor = texture(uSrc, min(uv * uUvScale, uUvMax));
+                    fragColor = texture(uSrc, st);
                     return;
                 }
                 if (uMode == 3) {
-                    vec4 base = texture(uSrc, uv);
-                    float sa = texture(uAux, uv - uShadowOffset).a * uShadowColor.a;
+                    vec4 base = texture(uSrc, st);
+                    float sa = texture(uAux, clamp(st - uShadowOffset, vec2(0.0), uUvMax)).a * uShadowColor.a;
                     vec4 shadow = vec4(uShadowColor.rgb * sa, sa);
                     fragColor = base + shadow * (1.0 - base.a);
                     return;
                 }
                 if (uMode == 9) {
                     // 根のグループ（透明の上に描いた絵）の下へ UA の塗りの色（uShadowColor。事前乗算）を敷く（M9-1 ②）
-                    vec4 g = texture(uSrc, uv);
+                    vec4 g = texture(uSrc, st);
                     fragColor = g + uShadowColor * (1.0 - g.a);
                     return;
                 }
                 if (uMode == 5) {
                     // clip-path の図形（uMaskMode > 0 なら祖先の切り抜きの覆い率の層 uAux のアルファも）で切る
-                    fragColor = texture(uSrc, uv) * clipCoverage() * (uMaskMode > 0 ? texture(uAux, uv).a : 1.0);
+                    fragColor = texture(uSrc, st) * clipCoverage() * (uMaskMode > 0 ? texture(uAux, st).a : 1.0);
                     return;
                 }
                 if (uMode == 6) {
                     // backdrop-filter: 元の背景（uBackdrop）と加工した背景（uSrc）を、形 x クリップ x 祖先の切り抜き（uMaskMode > 0 なら覆い率の層
                     // uAux のアルファ）x 不透明度で混ぜる
                     float k = clamp(0.5 - sdInset(uBD[0], uBD[1], uBD[2], boxPos()) * uShapeScale, 0.0, 1.0);
-                    k *= clipCoverage() * uOpacity * (uMaskMode > 0 ? texture(uAux, uv).a : 1.0);
-                    fragColor = mix(texture(uBackdrop, uv), texture(uSrc, uv), k);
+                    k *= clipCoverage() * uOpacity * (uMaskMode > 0 ? texture(uAux, st).a : 1.0);
+                    fragColor = mix(texture(uBackdrop, st), texture(uSrc, st), k);
                     return;
                 }
-                vec4 src = applyMatrix(texture(uSrc, uv));
+                vec4 src = applyMatrix(texture(uSrc, st));
                 if (uMaskMode > 0) {
-                    vec4 m = texture(uAux, uv);
+                    vec4 m = texture(uAux, st);
                     src *= uMaskMode == 1 ? m.a : dot(m.rgb, vec3(0.2126, 0.7152, 0.0722));
                 }
                 src *= uOpacity;
                 if (uMode == 4) {
                     // mix-blend-mode: 背景（uBackdrop）と混ぜた結果をそのまま書く
-                    vec4 bd = texture(uBackdrop, uv);
+                    vec4 bd = texture(uBackdrop, st);
                     float as = src.a, ab = bd.a;
                     if (as <= 0.0) { fragColor = bd; return; }
                     vec3 cb = ab > 0.0 ? bd.rgb / ab : vec3(0.0);

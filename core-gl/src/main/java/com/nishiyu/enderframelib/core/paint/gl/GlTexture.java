@@ -17,6 +17,8 @@ final class GlTexture implements GpuTexture {
     final int id, rboId, w, h, samples;
     final TextureFormat format;
     final boolean renderTarget, owned;
+    /** 使う範囲（M9-2H。{@link GpuTexture#use}。下端の原点の側に置く: GL の行 0 から {@code uh} 行）。 */
+    int uw, uh;
     private int fbo;
     private int depthFbo;
     private int attachedDepthRbo;
@@ -25,8 +27,8 @@ final class GlTexture implements GpuTexture {
         this.gl = gl;
         this.id = id;
         this.rboId = rboId;
-        this.w = w;
-        this.h = h;
+        this.w = this.uw = w;
+        this.h = this.uh = h;
         this.format = format;
         this.samples = samples;
         this.renderTarget = renderTarget;
@@ -127,8 +129,8 @@ final class GlTexture implements GpuTexture {
     }
 
     void checkRegion(int x, int y, int rw, int rh) {
-        if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > w || y + rh > h) {
-            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + w + "x" + h);
+        if (x < 0 || y < 0 || rw < 0 || rh < 0 || x + rw > uw || y + rh > uh) {
+            throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + rw + "x" + rh + " in " + uw + "x" + uh);
         }
     }
 
@@ -139,6 +141,15 @@ final class GlTexture implements GpuTexture {
 
     @Override public int width() { return w; }
     @Override public int height() { return h; }
+    @Override public int usedWidth() { return uw; }
+    @Override public int usedHeight() { return uh; }
+
+    @Override
+    public void use(int w, int h) {
+        GpuTexture.checkUse(this, w, h);
+        uw = w;
+        uh = h;
+    }
     @Override public TextureFormat format() { return format; }
 
     @Override

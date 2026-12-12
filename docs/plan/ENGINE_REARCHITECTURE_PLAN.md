@@ -10,14 +10,14 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**次は [M9-2H](#m9-2h)** の GPU 作業層の再利用と回収。[M9-2A](#m9-2a) で Top Layer の所属・順序を対話状態に一元化し、CSS 整数を正確に持つようにした（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
+**次は [M8-11](#m8-11)** の Grid の dense 探索と空の auto-fit 列。[M9-2H](#m9-2h) で GPU 作業層を物理寸法の刻みで使い回し、予算・GPU の完了待ち・静止後の回収を 1 つの置き場 `GpuWorkLayers` に集めた（2026-12-13）。Grid、CSS の探索を、スクロール保持の統合より先に直す。
 
 | 項目 | 2026-12-13 時点 |
 | --- | --- |
-| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①・A、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
-| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）を解消 |
+| 実装済み | M0〜M2c、M3a〜d・f・g、M4・M5、M7-1〜6、M8-1〜10、M9-1、M9-2 ①・A・H、M6g-0。M6 の完了分は §3.0。M9-3 のうち文字指定の型付き化は完了 |
+| 監査対象 | `4ae2a43d`。配置・重なり・保持の問題は §1.1、性能と追加の仕様違反は §1.6。計測の手順と再現用の負荷は M6g-0 で固定。§1.1 の P0 のうち配置の消失（M8-10）と Top Layer の順序・昇格（M9-2A）、§1.6 の GPU 作業層（M9-2H）を解消 |
 | 直近の WPT | 段 1 は **9,524 / 21,018**、段 2 は **1,039 / 3,414**（M9-2A で増減 0・後退 0）。構文・算出値は 6,477 / 10,637（M9-2A で `order` の 2^24 超 +2）。個別の後退と検証範囲は §4 |
-| 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタ、GPU 作業層に大きな費用を確認。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
+| 性能の現在地 | Grid の幅変更、兄弟セレクタ、背景フィルタに大きな費用を確認（GPU 作業層の増加は M9-2H で解消）。低性能実機での Chrome 比は未確定。測定範囲は §4.5、暫定目標は §4.6 |
 | 配布 | 名称 Bulix、公開型 `BulixEngine`、groupId とパッケージ `io.github.bulixengine`（Central Portal 検証済み）。成果物 `bulix-{core,gl,lwjgl,vulkan,desktop}`。開発枝 `dev` から配布枝 `main` を生成 |
 | 配布時の依存 | Windows・Wayland の単体と MOD は LWJGL・JNA・同梱ネイティブへの依存をゼロに保つ。X11・macOS の窓は `:core-lwjgl` に隔離 |
 
@@ -94,7 +94,7 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | 優先度・段 | 根拠 | 問題と調査箇所 |
 | --- | --- | --- |
 | ~~P0~~ [M6g-0](#m6g-0)（解消 2026-12-13） | コード | [FineProfileMain](../../core/src/jmh/java/com/nishiyu/enderframelib/bench/FineProfileMain.java#L186) の経過時間と [Chrome 集計](../../core/src/bench-crossengine/summarize-matrix.js#L32) の並列処理を含む時間の和を比較。スクロールも 1 CSS px の変更（旧 `trace.js`。M6g-0 で削除）と [ホイール入力](../../core/src/main/java/com/nishiyu/enderframelib/common/ScrollInput.java#L29) で異なる |
-| P0 [M9-2H](#m9-2h) | GL 実測 | [GpuRenderBackend](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuRenderBackend.java#L544) は寸法が一致しないと作業層を追加する。586 行の予算判定は空のプールだけが対象で、全層を現在の寸法で見積もる。[GpuEffects](../../core/src/main/java/com/nishiyu/enderframelib/core/paint/gpu/GpuEffects.java#L490) の直接取得はこの判定を通らない |
+| ~~P0~~ [M9-2H](#m9-2h)（解消 2026-12-13） | GL 実測 | 旧 `GpuRenderBackend` は寸法が一致しないと作業層を足し、予算は空のプールだけで見積もり、`GpuEffects` の直接取得は判定を通らなかった。今は `GpuWorkLayers` が物理寸法で使い回し、グループを開く前に必要枚数で予算を判定する |
 | P0 [M8-11](#m8-11) | CPU 実測 | [GridPlacement](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L171) は dense で先頭から空きを探し直す。`HashSet<Long>` でセル単位の検索とボックス化が発生する |
 | P1 [M8-11](#m8-11) | Chrome 対照 | [GridPlacement:281](../../core/src/main/java/com/nishiyu/enderframelib/core/layout/fragment/GridPlacement.java#L281) は全列が空なら折り畳まず戻る。`GridFlow:215` は列数を最低 1 にする。全列が空の auto-fit で絶対配置の位置がずれる |
 | P0 [M7-7](#m7-7) | CPU 実測 | [SelectorMatcher](../../core/src/main/java/com/nishiyu/enderframelib/core/css/SelectorMatcher.java#L254) は単純な `+` でも後続兄弟と子孫を列挙し、一致後も列挙を続ける。[StyleInvalidation](../../core/src/main/java/com/nishiyu/enderframelib/core/dom/StyleInvalidation.java#L142) の先行兄弟の無効化と重なる |
@@ -104,6 +104,8 @@ P0 は後続の統合に先立って解消する問題、P1 は GA 前に解消�
 | P1 [M8-13](#m8-13) | CPU 実測 | 全体の文字サイズ変更で箱の木とレイアウトが平均時間の約 87% を占める。どの一時オブジェクトが支配的かは未特定 |
 | P1 [M6a-1](#m6a-1) | 実測 | [StandaloneHost.needsFrame](../../core/src/main/java/com/nishiyu/enderframelib/common/StandaloneHost.java#L336) が [LogicLoop.answer](../../core/src/main/java/com/nishiyu/enderframelib/common/LogicLoop.java#L112) で照会を投入し、その仕事で `busy()` が真になり得る。将来のタイマーも存在だけで要求になる |
 | P2 [M6a-1](#m6a-1) | コード | `LogicLoop:36,87` のキューに件数上限がなく、`StandaloneHost:485` はマウス移動ごとに投入する。負荷時の待ち時間と滞留量は未測定 |
+| P1 [M9-2G](#m9-2g) | CPU 実測 | CPU の縮小ぼかし（σ ≥ 12。`Blur` の `lod`）は画面の縁の行で薄れる。上端から 4px の箱に `blur(30px)` で y=0 の画素は白（式の値は覆い率約 44%、GPU は端の画素の繰り返しで約 45%）。`blur(10px)` は一致。`will-change` の保つ層では起きない。M9-2H の CPU への切替の比べ（`WorkLayerExtentCheck`）は大きなぼかしを縁から離して避けている |
+| P1 [M9-2E](#m9-2e) | CPU 実測 | `SoftwareRenderBackend` で、`will-change` の保つ層を複数並べた後に保たないフィルターのグループ（`filter:sepia(1) blur(1px) opacity(.8)`）を置くと、`isolation:isolate` の保つ層の中の `mix-blend-mode:multiply` の子が描かれない（`WorkLayerExtentCheck.EFFECTS`。後のグループを外す、保つ層を切る〈`retainLayers(false)`〉、2 要素だけにする、のいずれでも描かれる）。GPU は正しい |
 
 <a id="contracts"></a>
 
@@ -144,7 +146,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | **L4a** | `DisplayScene` / `PropertyTrees` | 断片と最新の箱の同一性、`FlowChunk` の同一性、窓・更新範囲、受け取った経路の `OofRoute.same` | 到達範囲 `SceneLayer.reach` も共有。M9-2A/C では Top Layer の順序と継承する空間参照が変われば該当出力を更新する。フレーム内 ID だけで前回と照合しない |
 | **L4b** | `RetainedLayers` / `LayerStore` | `Layerization.Shape`（キー列・スケール列）、dpr、差分範囲 `LayerDamage`。背景の記録は要素 ID ごと | 現行の拒否判定は §1.2。M9-2E では同じ置き場に直近の拒否理由と必要な入力だけを持つ。別のキャッシュ層を増やさない |
 | **L4a** | 背景効果の依存範囲（M9-2I） | シーンの効果と描画順、当該フレームの空間参照 | 新旧のシーンから比較する。独立した描画履歴を重ねない |
-| **L4b** | 作業テクスチャ（M9-2H/J） | デバイス、形式・用途、物理寸法、GPU の使用完了 | 資源はデバイスが所有する。使用領域を毎回設定し、前の画素の有効性を前提にしない |
+| **L4b** | 作業テクスチャ（`GpuWorkLayers`。M9-2H。予算の統合は M9-2J） | 物理寸法（使う範囲を 64px 刻みで切り上げ。主の描画先と同じ寸法はそのまま）。形式は RGBA8 の描画先だけ | 使用中・空き・GPU の完了待ちを分けて持つ。使う範囲を毎回 `GpuTexture.use` で設定し、前の画素を前提にしない（グループを開くたびに消す）。空きは 8 フレーム使わなければ閉じ、閉じた層は `framesInFlight` のフレームの後まで会計に残す |
 | **L5** | 起床条件（M6a-1） | ビューごとの未処理入力、確定フレーム、補間、次の期限 | 論理側が状態を公開する。照会は読み取り専用 |
 | **L4c** | `HostContentCollector` | `(PropertyTrees ==, 聞くホスト ==)` | 実装済み |
 | **L1** | `TextMemo` / `DeclarationMemo` / `RuleSet` / `paintMemo` / `OtShaper.FaceLayout#lookups` / `SelectorQueryCache` | 書体 `==`＋文字列＋整形指定 / `(プロパティ添字, 字句)` / `RuleSet ==` / `Style ==` / 解いた機能の要求 `OtShaper.Request` 値等価（文字体系・言語の札・GSUB の札と値・GPOS の値。面ごと 64 件で空にする） / セレクタの文字列（文書ごと 256 件で空にする） | 実装済み（M7-2b で構造化値へ拡張）。lookup の並びは面〈プロセスで共有する書体の資源〉が持ち、セレクタは文書の対話状態〈`InteractionState`〉が持つ（M8-8 ③。以前は上限の無い文字列の鍵の表と直前の 1 件の `volatile` の層・プロセスに 1 つの static の表） |
@@ -163,7 +165,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 行と書体 | `InlineItemsBuilder`、`InlineBidi`、`InlineLineBuilder` が行を作り、`OtShaper` が成形する。描画側で再度並べ替えない |
 | OOF | 子の断片の未解決の位置指定は、親が子を置いた位置で `Pending.lift` して一度だけ上へ渡す（ブロック・flex・グリッド・表・段組。行の原子は行を閉じた後に `InlineSpans.liftAtoms`。決定 DD）。包含ブロックと描画先が異なる場合に `OofPath` → `OofRouter` → `OofRoute` で渡す。途中のスクロールは `AnchorScroll` で戻す。現行の制限は §1.1 |
 | Top Layer | 所属と順序は対話状態 `InteractionChains` だけが決める（積むたびに通し番号。文書から外すと出る）。箱の `BoxExtras.topLayer` に写し、`SceneLayer` は所属の印と順の数（Top Layer の層では表示順の番号）を持つ。描画と当たり判定は `SceneLayer.compareStackOrder` で同じ順に並べる。`ua.css` の最大 z-index は無い（決定 DE） |
-| 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。スクロール専用の保持処理が残る |
+| 描画 | `SceneLayer.corners` と `clip` を共有。`paintsMany` は部分描画でも同じ層判定に使う。GPU は重ならない不透明度のみの兄弟を `GpuLayerBatch` でまとめる。効果の作業層は `GpuWorkLayers` が物理寸法（64px 刻み）で使い回し、使う範囲は API の原点の側（GL は下、Vulkan は上）に置く。シェーダーは物理寸法との比と使う範囲の最後の画素で引く。保つ層が走査をやり直すときは捨てた走査の図形と CPU の画素を捨てる（`GpuRenderBackend.openMain`）。スクロール専用の保持処理が残る |
 
 <a id="phases"></a>
 
@@ -194,8 +196,8 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 1 | [M6g-0](#m6g-0) | 比較条件・再現文書・測定区間を固定し、開発機で初期値を採る | 完了（2026-12-13） |
 | 2 | [M8-10](#m8-10) | 子断片の配置情報を親に渡す。対象の消失・重複が 0 | 完了（2026-12-13） |
 | 3 | [M9-2A](#m9-2a) | Top Layer の所属・順序を一元化。CSS 整数の精度を保持 | 完了（2026-12-13） |
-| 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 次に着手 |
-| 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 未着手 |
+| 4 | [M9-2H](#m9-2h) | GPU 作業層の寸法別再利用・予算判定・回収を一元化 | 完了（2026-12-13） |
+| 5 | [M8-11](#m8-11) | Grid の dense 探索を改善し、空の auto-fit 列とグリッド線を修正 | 次に着手 |
 | 6 | [M7-7](#m7-7) | 兄弟を対象にする `:has()` の無効化と候補探索を改善 | 未着手 |
 | 7 | [M8-12](#m8-12) | 前回断片との照合を共通化。順序変更時も先頭からの再探索を解消 | 未着手 |
 | 8 | [M9-2B](#m9-2b) | 経路の振り分けと計測。兄弟数に対する二次探索・二次確保を解消 | 未着手 |
@@ -321,6 +323,8 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 3. 使用中、GPU 完了待ち、再利用可能を区別する。空きの古いものから予算内へ回収し、静止後に不要な寸法を残し続けない。GPU 完了待ちも解放までは予算に含める。毎フレームの同期待ちで回収しない。
 
 **完了条件**　§4.5 の幅変更を往復・反復しても同じサイズ集合で枚数と容量が増え続けず、静止後は規定の回収条件で減る。混在寸法・予算不足・フィルタの途中失敗・画面リサイズ・終了で未解放や二重解放がない。GL と Vulkan の両方で端の画素と CPU への切替を検査する。
+
+**到達点（2026-12-13 完了）**　置き場 `GpuWorkLayers`（`GpuRenderBackend` から分けた。旧 `layerPool`・`allLayers`・`LAYER_VRAM_BUDGET` は削除）が作業層の取得・返却・予算・回収を持つ。物理寸法は使う範囲を軸ごとに 64px へ切り上げ（主の描画先と同じ寸法はそのまま）、1 つの効果が読む層は同じ物理寸法になり座標の定数は 1 組。刻みは §4.5 の往復の負荷で実測した（作った枚数・最大の物理バイト: 刻み 1 は 96 枚・2,385,600、16 は 9・635,904、32 は 6・675,840、64 は 3・442,368、128 は 3・786,432）。RHI の `GpuTexture` に使う範囲（`use`・`usedWidth`・`usedHeight`）を足し、GL・Vulkan の装置はビューポート・鋏・描く範囲・消す範囲・GL の上下反転（写す・読み戻す・送る）を使う範囲で行う（`GpuDeviceContract#aUsedRangeBehavesLikeATextureOfThatSize`）。効果のシェーダーは物理寸法との比（`uUvScale`）と使う範囲の最後の画素の中心（`uUvMax`）で引く。予算はグループを開く前に効果が要る枚数（`GpuEffects.layersFor`）で判定し、足りなければ CPU の層へ切り替える。効果の途中の取得が予算を越えたら空きを古い順に閉じて続け（数える）、装置が作れなければ null（取得済みは呼び手が返す）。閉じた層は `GpuDevice.framesInFlight()`（GL・Vulkan は同期の環の数）のフレームの後まで会計に残し、同期待ちはしない。縮小ぼかしの中間は同じ物理寸法の層の一部（縮めた寸法）だけを使う。必要な寸法で別に取ると寸法の種類が増え、1 組の座標の定数を共有できないので採らない。検証中に、保つ層が層割りを諦めて走査をやり直すとき、捨てた走査の溜めたままの図形と CPU の画素を消し直した描画先へもう一度重ねる不具合を見つけて直した（`openMain`。既存の試験の 30 フレームでも起きていた）。検証は `GpuWorkLayersTest` 6 件（往復・刻み・予算不足・途中で作れない装置・リサイズと終了・二重返却。記録の装置は二重解放と閉じた層の使用で落ちる）、`GlWorkLayerExtentTest`・`VkWorkLayerExtentTest` 各 3 件（刻み 1 との全画素一致・往復の全フレーム・CPU への切替。手順は `WorkLayerExtentCheck`）、`AuditLoadsTest`。シェーダーの縁の制限を外す変異は画素の試験で残る（エンジンの層はフィルターの届く幅の余白を持ち、使う範囲の縁に中身が無い）。縁の意味は装置の契約の試験が見る。
 
 <a id="m9-2b"></a>
 
@@ -569,6 +573,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 | 購読 | 子の切替で購読が増加 | M6f の監査で確認 | M6a-0 で 100 回後と 1 回後が同数 |
 | **性能** | M3g CPU 描画器（`showcase` 900×600・`backdrop-filter` 込） | 実時間 **`13.7 ms`**（約 73 fps）・1 スレッド CPU `55.6 ms`・確保 `0.35 MB`・保持ヒープ差 `+2.9 MB` | 実時間 `≤ 15 ms`・確保 `< 1 MB`・ヒープ差 `≤ 6 MB` 維持（非退行） |
 | **性能** | M3g GPU 重い動く層（GL 実時間 / GPU 時間） | **`0.109 ms`** / `0.106 ms` | M9 以降も非退行維持 |
+| **資源** | GPU 作業層（§4.5 の幅の往復。RHI の記録） | **3 枚・442,368 バイト**、静止 8 フレームで **0 枚**（2026-12-13・M9-2H。前は 96 枚・止まっても 96 枚） | 往復で増えない・静止後 0 を維持（`AuditLoadsTest`・`GpuWorkLayersTest`） |
 | **性能** | 不透明度の層のカード 300 枚と散った動く部品（MOD の面 1152×768@2・GL のタイマークエリ・1,200 フレームの中央値。交互 3 回） | **部品 30 個 `0.84 ms`・10 個 `0.091 ms`・5 個 `0.084 ms`**（2026-12-12・M9-1 ⑦。M9-1 の前〈`e543cc5a`〉は 4.20・0.58・0.33 ms。描く命令 187 → 8 / フレーム） | 記録（M9-1 の完了の判定。非退行を維持） |
 | **性能** | `memoryAndLatencyGate`（3 回中央値・1 スレッド） | `showcase open` 12.2 ms・`resizeexact` 7.77 ms・`voidwave` 36.5 ms・`fontsize` 31.1 ms・`inherited` 4.59 ms・`child` 1.89 ms・`scroll` 1.16/1.30 ms・`card-grid` 3.74 ms・`animate` 13.2 ms | 全行現行ゲート上限内を維持（M7〜M9 全段で非退行。M9-2A 後も `memoryAndLatencyGate`・`costGate` とも上限内） |
 | **性能** | 段組 400 段落 / 入れ子 400 の増分対全組み | M8-7 ⑨ 後の Windows で 0.110 / 0.185。入れ子は 1,000 フレーム暖機 | 上限 0.25 / 0.30。時間・保持ヒープも現行上限内 |
@@ -584,7 +589,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 ### 4.5 性能監査の実測値（4ae2a43d・修正前）
 
-開発機は Windows、Core i9-12900K、Java 21、Chrome 158。下記は回帰試験の出発点。**再実行**は `CompareRunMain audit`（`AuditLoads`。M6g-0）で Grid・兄弟セレクタ・GPU 作業層・差分描画・静止の 6 種を :core だけで回し、正しい値が決まっている 4 種は期待値と直す段を表に出す。2026-12-13 の開発機（JVM の制限なし）の値: dense 2,000 件のレイアウト p50 64.1 ms・確保 196 MB / フレーム、`i.active` / `:has(+)` / `:has(~)` 0.15 / 9.98 / 47.3 ms、作業層 3 → 96 枚（8,897,280 バイト）、背景効果の全面 160 / 160 回、ワーカー方式の静止の照会の真 100 / 100 回。CPU 描画の表は `BenchScenarios` の CPU の行を `CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m"` で回す。低性能 PC での達成値や CI の上限には使わない。MB は 10⁶ バイト、MiB は 2²⁰ バイト。Java の確保量は呼び出しスレッドで測った累積量であり、保持量とは異なる。
+開発機は Windows、Core i9-12900K、Java 21、Chrome 158。下記は回帰試験の出発点。**再実行**は `CompareRunMain audit`（`AuditLoads`。M6g-0）で Grid・兄弟セレクタ・GPU 作業層・差分描画・静止の 6 種を :core だけで回し、正しい値が決まっている 4 種は期待値と直す段を表に出す。2026-12-13 の開発機（JVM の制限なし）の値: dense 2,000 件のレイアウト p50 64.1 ms・確保 196 MB / フレーム、`i.active` / `:has(+)` / `:has(~)` 0.15 / 9.98 / 47.3 ms、作業層 3 → 96 枚（8,897,280 バイト。M9-2H 後は 3 枚・442,368 バイト、静止後 0 枚）、背景効果の全面 160 / 160 回、ワーカー方式の静止の照会の真 100 / 100 回。CPU 描画の表は `BenchScenarios` の CPU の行を `CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m"` で回す。低性能 PC での達成値や CI の上限には使わない。MB は 10⁶ バイト、MiB は 2²⁰ バイト。Java の確保量は呼び出しスレッドで測った累積量であり、保持量とは異なる。
 
 #### Grid と CSS
 
@@ -611,7 +616,7 @@ M9-2 ① で `clip-opacity-out-of-flow` と `clip-path-blending-offset` が改�
 
 | 試験 | 条件 | 修正前の観測 |
 | --- | --- | --- |
-| GL 作業層 | 400×300。高さ 110px、`filter:blur(3px)` と `will-change:transform` を持つ要素の幅を 120〜151px まで 1px ずつ変更し、その後固定 | 1 / 8 / 16 / 24 / 32 フレームで 3 / 24 / 48 / 72 / 96 枚。32 フレームで 8,897,280 バイト、48 フレームでも 96 枚。`will-change` なしは 3 枚・1,440,000 バイト。RGBA8 の寸法換算で、ドライバの実測値は含まない |
+| GL 作業層 | 400×300。高さ 110px、`filter:blur(3px)` と `will-change:transform` を持つ要素の幅を 120〜151px まで 1px ずつ変更し、その後固定 | 1 / 8 / 16 / 24 / 32 フレームで 3 / 24 / 48 / 72 / 96 枚。32 フレームで 8,897,280 バイト、48 フレームでも 96 枚。`will-change` なしは 3 枚・1,440,000 バイト。RGBA8 の寸法換算で、ドライバの実測値は含まない。**M9-2H 後（2026-12-13）**: 1〜32 フレームで常に 3 枚・32 フレームで 442,368 バイト（物理寸法）、40・48 フレームで 0 枚（描き直さない空きを 8 フレームで閉じる）。`will-change` なしも 3 枚 → 0 枚 |
 | CPU の差分描画 | 800×600 のグラデーション背景で右下の 10×10 の色だけを変更する。40×40 の `backdrop-filter:blur(5px)` を左上または画面外の y=900px に置く | 160 回中の全面描画は、効果なし 0 回、左上 160 回、画面外 160 回。参考 p50 は順に 0.16〜0.58 / 6.11 / 5.35 ms |
 | 静止画面 | アニメーションとタイマーがない文書で、毎回ワーカーの完了を待って `needsFrame()` を 100 回照会 | 真は呼び出しスレッド方式 0 回、ワーカー方式 100 回。実際の再描画回数とは区別する |
 
