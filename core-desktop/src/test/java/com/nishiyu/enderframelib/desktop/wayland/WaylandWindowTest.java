@@ -239,4 +239,26 @@ class WaylandWindowTest {
         for (int i = 0; i < 100 && !done.getAsBoolean(); i++) system.waitEvents(50);
         assertTrue(done.getAsBoolean(), "コンポジタが答えない: " + lastLog);
     }
+
+    /** M6a-1: {@code wakeUp}（{@code eventfd}）はほかのスレッドから待ちを終わらせ、待つ前に呼んだ知らせも失わない。 */
+    @Test
+    void wakeUpEndsTheWaitFromAnotherThreadAndAnEarlyWakeIsNotLost() throws Exception {
+        WaylandWindow w = (WaylandWindow) system.open(spec(), new Recorder());
+        try {
+            system.pollEvents();
+            system.wakeUp(); // 待つ前の知らせ: 次の待ちがすぐ戻る
+            long t0 = System.nanoTime();
+            system.waitEvents(30_000);
+            assertTrue((System.nanoTime() - t0) / 1_000_000 < 20_000, "待つ前の知らせで待ちが戻る");
+            system.pollEvents();
+            Thread waker = new Thread(system::wakeUp, "wake-test");
+            long t1 = System.nanoTime();
+            waker.start();
+            system.waitEvents(30_000);
+            waker.join();
+            assertTrue((System.nanoTime() - t1) / 1_000_000 < 20_000, "ほかのスレッドの知らせで待ちが戻る");
+        } finally {
+            w.close();
+        }
+    }
 }

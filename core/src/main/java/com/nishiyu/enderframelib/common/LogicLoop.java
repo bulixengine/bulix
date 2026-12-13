@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.common;
 
 import com.nishiyu.enderframelib.core.EngineContext;
+import com.nishiyu.enderframelib.core.kernel.Clock;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -10,6 +11,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -24,6 +27,11 @@ import java.util.function.Supplier;
  * ときの文脈（{@link EngineContext#current()}）の中で動く。</p>
  *
  * <p>状態は持たない（ビューの状態はビューに閉じる。static の可変の欄を持たない）。</p>
+ *
+ * <p><b>照会は仕事を作らない（M6a-1。決定 DK）</b>: 片付けていない仕事の数（{@link #pendingWork}）はフレームの頼み
+ * （{@link #postFrame}）を数えず、答えだけを読む口（{@link #read}）は仕事を入れない。仕事を片付け終えるたびに（どちらの実行器でも）
+ * {@link #afterDrain} の口を呼び、ホストはそこで「まだ組むものがあるか」と次の期限を公開する。キューの長さ・待ち時間・処理時間は
+ * {@link #stats} で読む。</p>
  */
 public final class LogicLoop {
     /** 呼び手のスレッドで仕事を動かす実行器（テスト・埋め込み。入れた呼び手が論理のスレッドになる）。 */
@@ -33,14 +41,30 @@ public final class LogicLoop {
     private final EngineContext context;
     /** 自分で作ったワーカー（閉じるときに止める）。ホストが渡した実行器なら null。 */
     private final ExecutorService owned;
-    private final ConcurrentLinkedQueue<Runnable> queue = new ConcurrentLinkedQueue<>();
+    /**
+     * 入れた仕事と、入れた時刻（待ち時間を測る。測らなければ -1）・仕事か（フレームの頼みは {@link #pendingWork} に数えない）。呼び手の
+     * スレッドで回すときの仕事は包まずに入れる（入れた呼び手がすぐ動かすので待ち時間は無い。仕事ごとに確保しない）。
+     */
+    private record Entry(Runnable task, long at, boolean work) {}
+
+    /** {@link Entry} か、包んでいない仕事（{@link Runnable}）。 */
+    private final ConcurrentLinkedQueue<Object> queue = new ConcurrentLinkedQueue<>();
+    /** 入れてまだ終わっていない仕事の数（フレームの頼みを除く。動いている最中を含む）。 */
+    private final AtomicInteger pendingWork = new AtomicInteger();
+    /** 入れてまだ動き始めていない数（フレームの頼みを含む）と、その最大。 */
+    private final AtomicInteger queued = new AtomicInteger();
+    private final AtomicInteger maxQueued = new AtomicInteger();
+    private final AtomicLong processed = new AtomicLong();
+    private final AtomicLong maxWaitNs = new AtomicLong();
+    private final AtomicLong busyNs = new AtomicLong();
+    private final Clock clock = Clock.SYSTEM;
     /** 片付ける仕事が実行器に入っているか（入っている間は新しく入れない。仕事は 1 つずつ順に動く）。 */
     private final AtomicBoolean scheduled = new AtomicBoolean();
     /** 今仕事を動かしているスレッド（論理のスレッド。動いていなければ null）。 */
     private volatile Thread running;
     /** ワーカーで動いた仕事が投げた例外の受け手（スレッドの既定の受け手。呼び手のスレッドで動いた仕事の例外は、入れた呼び手へ投げ直す）。 */
     private final Consumer<Throwable> errors;
-    /** ワーカーで仕事を片付け終えるたびに呼ぶ（ホストが「まだ仕事が要るか」を描画の側へ公開する。呼び手のスレッドで回すときは、問いに論理の側が直に答えるので呼ばない）。 */
+    /** 仕事を片付け終えるたびに論理のスレッドで呼ぶ（ホストが「まだ組むものがあるか」と次の期限を描画の側へ公開する。どちらの実行器でも呼ぶ）。 */
     private volatile Runnable afterDrain = () -> { };
 
     public LogicLoop(Executor executor) {
@@ -68,9 +92,14 @@ public final class LogicLoop {
         return new LogicLoop(ex, ex);
     }
 
-    /** ワーカーで仕事を片付け終えるたびに（論理のスレッドで）呼ぶ口を替える。 */
+    /** 仕事を片付け終えるたびに（論理のスレッドで）呼ぶ口を替える。 */
     void afterDrain(Runnable hook) {
         afterDrain = Objects.requireNonNull(hook, "hook");
+    }
+
+    /** 呼び手のスレッドで仕事を動かすか（{@link #CALLER}。論理の側の答えは {@link #read} がその場で読めるので、公開しなくてよい）。 */
+    public boolean runsOnCaller() {
+        return executor == CALLER;
     }
 
     /** 今のスレッドが論理のスレッドとして仕事を動かしている最中か。 */
@@ -78,15 +107,75 @@ public final class LogicLoop {
         return running == Thread.currentThread();
     }
 
-    /** 片付けていない仕事があるか（動いている最中を含む）。 */
+    /** 片付けていない仕事・フレームの頼みがあるか（動いている最中を含む）。 */
     public boolean busy() {
         return scheduled.get() || !queue.isEmpty();
     }
 
-    /** 仕事を入れる（どのスレッドからでもよい。入れた順に動く）。 */
+    /** 入れてまだ終わっていない仕事の数（入力・ほかのスレッドからの仕事。動いている最中を含む。{@link #postFrame} のフレームの頼みは数えない）。 */
+    public int pendingWork() {
+        return pendingWork.get();
+    }
+
+    /** 仕事を入れる（どのスレッドからでもよい。入れた順に動く）。終わるまで {@link #pendingWork} に数える。 */
     public void post(Runnable task) {
-        queue.add(Objects.requireNonNull(task, "task"));
+        enqueue(task, true);
+    }
+
+    /**
+     * フレームの頼み（ホストの 1 フレームの論理の側）を入れる（{@link #post} と同じ順に動く）。{@link #pendingWork} に数えない: フレームの
+     * 頼みそのものは「次のフレームが要る」理由にならない（数えると、頼みが頼みを呼んで静止した画面を起こし続ける）。
+     */
+    public void postFrame(Runnable task) {
+        enqueue(task, false);
+    }
+
+    private void enqueue(Runnable task, boolean work) {
+        Objects.requireNonNull(task, "task");
+        if (work) pendingWork.incrementAndGet();
+        boolean caller = executor == CALLER;
+        queue.add(caller && work ? task : new Entry(task, caller ? -1 : clock.nanos(), work));
+        maxQueued.accumulateAndGet(queued.incrementAndGet(), Math::max);
         schedule();
+    }
+
+    /**
+     * 論理の側の値を読むだけの問い（M6a-1。決定 DK。仕事を入れない）: 論理のスレッドの上から呼んだか、呼び手のスレッドで回す論理のスレッドが
+     * 空いていれば {@code logic} を（呼び手がそのまま論理のスレッドになって）、そうでなければ {@code published}（論理の側が仕事を片付けるたびに
+     * 公開した値）を返す。
+     */
+    public <T> T read(Supplier<T> logic, Supplier<T> published) {
+        if (onLogicThread()) return logic.get();
+        if (executor == CALLER && queue.isEmpty() && scheduled.compareAndSet(false, true)) {
+            running = Thread.currentThread();
+            try {
+                return EngineContext.current() == context ? logic.get() : inContext(logic);
+            } finally {
+                running = null;
+                scheduled.set(false);
+                if (!queue.isEmpty()) schedule();
+            }
+        }
+        return published.get();
+    }
+
+    /**
+     * キューの測り（M6a-1。計画書 §3.6 M6a-1 ③）。
+     *
+     * @param pendingWork  入れてまだ終わっていない仕事（フレームの頼みを除く）
+     * @param queued       入れてまだ動き始めていない数（フレームの頼みを含む）
+     * @param maxQueued    {@code queued} の最大
+     * @param processed    動かした数（フレームの頼みを含む）
+     * @param oldestWaitNs 今いちばん長く待っている仕事の待ち時間（無ければ 0）
+     * @param maxWaitNs    入れてから動き始めるまでの待ち時間の最大
+     * @param busyNs       仕事を動かした時間の合計
+     */
+    public record Stats(int pendingWork, int queued, int maxQueued, long processed, long oldestWaitNs, long maxWaitNs, long busyNs) {}
+
+    /** 今のキューの測り（どのスレッドから読んでもよい。仕事を入れない）。 */
+    public Stats stats() {
+        long oldest = queue.peek() instanceof Entry head && head.at() >= 0 ? Math.max(0, clock.nanos() - head.at()) : 0;
+        return new Stats(pendingWork.get(), queued.get(), maxQueued.get(), processed.get(), oldest, maxWaitNs.get(), busyNs.get());
     }
 
     /**
@@ -110,7 +199,7 @@ public final class LogicLoop {
             return out;
         }
         CompletableFuture<T> f = new CompletableFuture<>();
-        post(() -> {
+        post(() -> { // 答えの要る入力（スクロール・文字・錨へ寄せる）。値を読むだけの問いは {@link #read}
             try {
                 f.complete(logic.get());
             } catch (RuntimeException | Error e) {
@@ -138,19 +227,29 @@ public final class LogicLoop {
         running = Thread.currentThread();
         Throwable failed = null;
         try {
-            Runnable t;
-            while ((t = queue.poll()) != null) {
+            Object item;
+            while ((item = queue.poll()) != null) {
+                queued.decrementAndGet();
+                Entry e0 = item instanceof Entry e ? e : null;
+                Runnable task = e0 != null ? e0.task() : (Runnable) item;
+                boolean work = e0 == null || e0.work();
+                long start = clock.nanos();
+                if (e0 != null && e0.at() >= 0) maxWaitNs.accumulateAndGet(start - e0.at(), Math::max);
                 try {
-                    run(t);
+                    run(task);
                 } catch (Throwable e) {
                     if (inline) { // 呼び手のスレッドで動いた: 入れた呼び手へ投げ直す（残りの仕事は次に入れたときに動く）
                         failed = e;
                         break;
                     }
                     errors.accept(e);
+                } finally {
+                    if (work) pendingWork.decrementAndGet();
+                    processed.incrementAndGet();
+                    busyNs.addAndGet(clock.nanos() - start);
                 }
             }
-            if (failed == null && !inline) afterDrain.run();
+            if (failed == null) afterDrain.run();
         } finally {
             running = null;
             scheduled.set(false);

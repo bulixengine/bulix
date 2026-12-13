@@ -32,6 +32,11 @@ import java.util.function.Consumer;
  * （初めは地の色だけ）。入力の口はどのスレッドから呼んでもよく、入れた順に論理のスレッドで動く。答えを返す口は、論理のスレッドが戻るまでに
  * 答えればその答えを、まだなら確定したフレームから答える（{@link LogicLoop#answer}）。{@link #ui()}・{@link #root()}・{@link #document()} ほか
  * 論理の側の物は論理のスレッドで触る（ほかのスレッドからは {@link #post}）。</p>
+ *
+ * <p><b>起床（M6a-1。決定 DK）</b>: {@link #needsFrame}・{@link #untilWakeMs} は読むだけで、論理のスレッドに仕事を入れない。答えるのは
+ * 描画の側（まだ描いていない確定したフレーム・補間・画像の到着）、片付けていない入力（{@link LogicLoop#pendingWork}）、論理の側が仕事を
+ * 片付けるたびに公開する起床の条件（{@link Wake}: 今フレームが要るか・いちばん早いタイマーの時刻）。タイマーはあるだけでは起こさず、
+ * 期限に起こす。論理の側が仕事を片付けたとき・画像が届いたときは {@link #onWake} の口を呼び、眠っている窓のスレッドを起こす。</p>
  */
 public final class StandaloneHost implements AutoCloseable {
 
@@ -59,6 +64,22 @@ public final class StandaloneHost implements AutoCloseable {
      */
     private record Facts(String focusedId, float[] imeRect) {
         static final Facts NONE = new Facts("", null);
+    }
+
+    /**
+     * 論理の側が仕事を片付けるたびに公開する起床の条件（M6a-1）。
+     *
+     * @param now   今フレームが要るか（再描画の求め・無効化・台帳・補間・スクロールの減速・{@code requestAnimationFrame}・3D の変更）
+     * @param dueMs いちばん早いタイマーの時刻（{@code clock} のミリ秒。無ければ {@link Long#MAX_VALUE}）
+     * @param clock ビューの時計（タイマーの時刻はこの時計で比べる）
+     */
+    private record Wake(boolean now, long dueMs, Clock clock) {
+        /** 今から次に起きるまでのミリ秒（0 = 今。{@link Long#MAX_VALUE} = 知らせが来るまで）。 */
+        long untilMs() {
+            if (now) return 0;
+            if (dueMs == Long.MAX_VALUE) return Long.MAX_VALUE;
+            return Math.max(0, dueMs - clock.millis());
+        }
     }
 
     private volatile int width;
@@ -93,8 +114,12 @@ public final class StandaloneHost implements AutoCloseable {
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
     private volatile Facts facts = Facts.NONE;
-    /** 論理の側に、まだ組むべき仕事があるか（仕事を片付けるたびに論理のスレッドが書く）。 */
-    private volatile boolean logicWants = true;
+    /** 論理の側の起床の条件（仕事を片付けるたびに論理のスレッドが書く。初めは「今」）。 */
+    private volatile Wake wake = new Wake(true, Long.MAX_VALUE, Clock.SYSTEM);
+    /** 論理の側が仕事を片付けた・画像が届いたときに呼ぶ（眠っている窓のスレッドを起こす。どのスレッドからも呼ばれる）。 */
+    private volatile Runnable waker = () -> { };
+    /** 画像の取得の到着の知らせを外す口（{@link #images} で結んだもの）。 */
+    private Runnable unhookImages = () -> { };
     private volatile String timings = "";
 
     // ---- 描画の側（描画のスレッドだけが読み書きする） ----
@@ -135,7 +160,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.ui.alphaMaskProvider(AlphaMasks.from(ImageProvider.standard()));
         this.input = new UiInput(ui);
         this.router = input.router();
-        loop.afterDrain(() -> logicWants = logicNeedsFrame());
+        loop.afterDrain(this::afterDrain);
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
             ui.loadLocalHtml(html, width, height);
@@ -197,7 +222,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** フォーカス中の要素の id。無ければ空。 */
     public String focusedId() {
-        return loop.answer(() -> {
+        return loop.read(() -> {
             HtmlNode f = ui.interactionState().focusedNode();
             return f != null ? f.key() : "";
         }, () -> facts.focusedId());
@@ -234,6 +259,9 @@ public final class StandaloneHost implements AutoCloseable {
     public StandaloneHost images(ImageProvider provider) {
         webImages = provider instanceof ImageProvider.Web w ? w
                 : provider instanceof com.nishiyu.enderframelib.core.paint.software.OverrideImages o ? o.web() : null;
+        unhookImages.run();
+        ImageProvider.Web web = webImages;
+        unhookImages = web != null ? web.fetcher().onArrival(this::wake) : () -> { };
         loop.post(() -> {
             ui.alphaMaskProvider(AlphaMasks.from(provider));
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
@@ -277,7 +305,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 点が対話要素の上にあるか（CSS px）。ゲームが、クリックを UI に渡すか自分で処理するかを決めるのに使う。 */
     public boolean isPointerOverUi(double x, double y) {
-        return loop.answer(() -> ui.isPointerOverUi(x, y), () -> {
+        return loop.read(() -> ui.isPointerOverUi(x, y), () -> {
             RenderFrame f = ui.committedFrame();
             return f != null && f.scene() != null && SceneHitTest.isPointerOverUi(f.scene().scene(), frameHitContext(f), x, y);
         });
@@ -332,17 +360,65 @@ public final class StandaloneHost implements AutoCloseable {
     // 描画ループ
     // ------------------------------------------------------------------
 
-    /** 見た目が変わりうる状態か（入力の反映待ち・アニメーション・タイマー・まだ描いていないフレーム）。false なら描き直さなくてよい。 */
+    /**
+     * 見た目が変わりうる状態か（入力の反映待ち・アニメーション・期限の来たタイマー・まだ描いていないフレーム）。false なら描き直さなくてよい。
+     * 読むだけで論理のスレッドに仕事を入れない（M6a-1。描画の側から呼ぶ）。
+     */
     public boolean needsFrame() {
-        boolean draw = ui.committedFrame() != lastDrawn || drawRedraw.get() || (lastDrawn != null && movingAt(lastDrawn, lastDrawnAt));
-        return draw || loop.answer(this::logicNeedsFrame, () -> logicWants || loop.busy());
+        return untilWakeMs() == 0;
     }
 
-    /** 論理の側に組むべき仕事があるか（論理のスレッドで読む）。 */
-    private boolean logicNeedsFrame() {
-        return redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
+    /**
+     * 次にフレームが要るまでのミリ秒（描画の側から呼ぶ。読むだけ。M6a-1）: 0 は今。期限のあるタイマーだけが待っていればその時刻まで、
+     * 何も無ければ {@link Long#MAX_VALUE}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
+     */
+    public long untilWakeMs() {
+        if (drawSideNeedsFrame() || loop.pendingWork() > 0) return 0;
+        return loop.read(this::currentWake, () -> wake).untilMs();
+    }
+
+    /**
+     * 論理の側が仕事を片付けた・画像が届いたときに呼ぶ口（どのスレッドからも呼ばれる。窓は眠っている窓の系を起こす。M6a-1）。
+     * 呼ぶのは状態が変わりうるときだけで、静止した画面では呼ばない。
+     */
+    public void onWake(Runnable r) {
+        waker = r != null ? r : () -> { };
+    }
+
+    private void wake() {
+        waker.run();
+    }
+
+    /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
+    private boolean drawSideNeedsFrame() {
+        if (ui.committedFrame() != lastDrawn || drawRedraw.get() || (lastDrawn != null && movingAt(lastDrawn, lastDrawnAt))) return true;
+        ImageProvider.Web web = webImages;
+        return web != null && (web.fetcher().completedCount() != seenImages || web.hasAnimation());
+    }
+
+    /**
+     * 論理のスレッドが仕事を片付けるたびに: ワーカーなら起床の条件と答え（フォーカス・IME のキャレット）を公開し、眠っている窓のスレッドを
+     * 起こす。呼び手のスレッドで回すときは {@link LogicLoop#read} が同じ値をその場で読むので公開しない（ほかのスレッドが論理を動かしている
+     * 間だけ公開した値を読み、それは初めの「今」のままなので取りこぼさない側に倒れる）。知らせはどちらでも呼ぶ（ほかのスレッドが入れた仕事は、
+     * 呼び手のスレッドの方式ではそのスレッドで動く）。
+     */
+    private void afterDrain() {
+        if (!loop.runsOnCaller()) {
+            wake = currentWake();
+            publishFacts();
+        }
+        wake();
+    }
+
+    /** 論理の側の起床の条件（論理のスレッドで読む）。 */
+    private Wake currentWake() {
+        boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != EngineView.InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending()
-                || !ui.timers().isEmpty() || ui.scene3d().changeSignature() != sceneSignature;
+                || ui.timers().hasAnimationFrames() || ui.scene3d().changeSignature() != sceneSignature;
+        Wake was = wake;
+        long due = ui.timers().nextDueMs();
+        Clock c = ui.clock();
+        return was.now() == now && was.dueMs() == due && was.clock() == c ? was : new Wake(now, due, c);
     }
 
     /**
@@ -379,7 +455,7 @@ public final class StandaloneHost implements AutoCloseable {
     public void requestFrame(long nowMs, boolean force) {
         tickAt = nowMs;
         if (force) tickForced = true;
-        if (tickQueued.compareAndSet(false, true)) loop.post(tickTask);
+        if (tickQueued.compareAndSet(false, true)) loop.postFrame(tickTask);
     }
 
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
@@ -541,7 +617,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
     public float[] imeCursorRect() {
-        return loop.answer(router::imeCursorRect, () -> {
+        return loop.read(router::imeCursorRect, () -> {
             float[] r = facts.imeRect();
             return r != null ? r.clone() : null;
         });
@@ -560,6 +636,9 @@ public final class StandaloneHost implements AutoCloseable {
     /** 文書を閉じ、自分で作ったワーカーを止める（入れた仕事を片付けてから。最大 1 秒待つ）。 */
     @Override
     public void close() {
+        waker = () -> { };
+        unhookImages.run();
+        unhookImages = () -> { };
         loop.post(ui::close);
         loop.close(1000);
     }

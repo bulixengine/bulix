@@ -11,7 +11,8 @@ import org.lwjgl.glfw.GLFW;
  * GL のコンテキストの側（{@code GlfwGlPlatform}）が生きている窓の数で数える。GLFW の決まりで、メインのスレッドから触る（macOS）。
  */
 public final class GlfwWindowSystem implements WindowSystem {
-    private int open;
+    /** 開いている窓の数（{@link #wakeUp} がほかのスレッドから読む）。 */
+    private volatile int open;
 
     @Override
     public String name() {
@@ -42,5 +43,11 @@ public final class GlfwWindowSystem implements WindowSystem {
     @Override
     public void waitEvents(long timeoutMs) {
         if (open > 0) GLFW.glfwWaitEventsTimeout(Math.max(0, timeoutMs) / 1000.0);
+    }
+
+    /** 待っている {@code glfwWaitEventsTimeout} を空の出来事で起こす（M6a-1。GLFW はどのスレッドから呼んでもよいと定める）。 */
+    @Override
+    public void wakeUp() {
+        if (open > 0) GLFW.glfwPostEmptyEvent();
     }
 }

@@ -30,6 +30,12 @@ public interface WindowSystem extends AutoCloseable {
     /** 出来事が来るか {@code timeoutMs} が過ぎるまで待つ（描くものが無い間に CPU を使わない）。 */
     void waitEvents(long timeoutMs);
 
+    /**
+     * 待っている {@link #waitEvents} を起こす（M6a-1）。どのスレッドから呼んでもよい。待つ前に呼んだ分も失わない（次の {@link #waitEvents}
+     * がすぐ戻る）。論理のスレッドが仕事を片付けた・画像や書体が届いたときに呼ばれる。
+     */
+    default void wakeUp() {}
+
     /** 系の後始末（開いた窓は先に閉じてあること）。 */
     @Override
     default void close() {}

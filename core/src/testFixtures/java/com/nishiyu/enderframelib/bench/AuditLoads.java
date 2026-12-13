@@ -223,13 +223,14 @@ public final class AuditLoads {
     }
 
     /**
-     * アニメーションとタイマーの無い文書で、論理の側の仕事が終わるのを毎回待って {@code needsFrame()} を {@code queries} 回聞く。真の回数は 0
-     * （静止した画面は起こさない）。{@code worker} は論理のスレッドをワーカーにする。
+     * アニメーションとタイマーの無い文書で、論理の側の仕事が終わるのを毎回待って {@code needsFrame()} を {@code queries} 回聞く。真の回数と
+     * 照会で論理のスレッドに入った仕事は 0（静止した画面は起こさない。M6a-1）。{@code worker} は論理のスレッドをワーカーにする。
      */
     public static Observation idleNeedsFrame(boolean worker, int queries) {
         String html = "<html><body><p>idle</p></body></html>";
         LogicLoop loop = worker ? LogicLoop.worker("audit-logic") : new LogicLoop(LogicLoop.CALLER);
         int trues = 0;
+        long added = 0;
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(400, 300);
              StandaloneHost h = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK, loop)) {
             long t = 1000;
@@ -237,15 +238,18 @@ public final class AuditLoads {
                 h.frame(t += 16, be, i == 0);
                 settle(loop);
             }
+            long processed = loop.stats().processed();
             for (int i = 0; i < queries; i++) {
                 if (h.needsFrame()) trues++;
                 settle(loop);
             }
+            added = loop.stats().processed() - processed;
         } finally {
             if (worker) loop.close(1000);
         }
-        return obs("idle-needs-frame", worker ? "worker" : "caller", Map.of("trueAnswers", (double) trues, "queries", (double) queries),
-                Map.of("trueAnswers", 0.0), "M6a-1");
+        return obs("idle-needs-frame", worker ? "worker" : "caller",
+                Map.of("trueAnswers", (double) trues, "addedTasks", (double) added, "queries", (double) queries),
+                Map.of("trueAnswers", 0.0, "addedTasks", 0.0), "M6a-1");
     }
 
     /** 論理の側の仕事が片付くのを待つ（ワーカーの完了。実時間で眠らず回して待つ）。 */

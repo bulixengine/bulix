@@ -147,13 +147,13 @@ class SurfaceLifecycleTest {
     }
 
     @Test
-    void pendingTimerKeepsNeedsFrameTrue() {
+    void aFutureTimerDoesNotAskForFramesBeforeItsDeadline() {
         try (WebViewSurface s = surface("<html><body></body></html>")) {
             s.frame(0, true);
             s.frame(16, false);
             assertFalse(s.needsFrame(), "何も待っていなければ描き直さなくてよい");
             int id = s.setTimeout(() -> {}, 60_000);
-            assertTrue(s.needsFrame());
+            assertFalse(s.needsFrame(), "期限の先のタイマーはあるだけではフレームを求めない（M6a-1。期限に起こす）");
             s.clearTimeout(id);
             assertFalse(s.needsFrame());
             s.invalidate();

@@ -81,6 +81,21 @@ public final class UiTimers {
         return rafCallbacks.isEmpty() && timers.isEmpty();
     }
 
+    /** 次の描画フレームを待つ {@code requestAnimationFrame} があるか（あれば次のフレームが要る）。 */
+    public boolean hasAnimationFrames() {
+        return !rafCallbacks.isEmpty();
+    }
+
+    /**
+     * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Long#MAX_VALUE}）。M6a-1: タイマーがあるだけでは次のフレームを
+     * 頼まず、この時刻に起きる（タイマーの数に比例。フレームごとではなく、論理の側が仕事を片付けたときに読む）。
+     */
+    public long nextDueMs() {
+        long due = Long.MAX_VALUE;
+        for (TimerTask t : timers.values()) due = Math.min(due, t.nextExecutionTime);
+        return due;
+    }
+
     /** 次の描画フレームの直前に 1 回だけ呼ばれるコールバックを登録する。 */
     public int requestAnimationFrame(Consumer<Double> callback) {
         if (callback == null) return -1;

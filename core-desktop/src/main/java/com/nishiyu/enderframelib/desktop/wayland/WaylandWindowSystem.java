@@ -28,7 +28,8 @@ import java.util.Locale;
 public final class WaylandWindowSystem implements WindowSystem {
     private final String displayName;
     private final Clock clock;
-    private WlConnection connection;
+    /** コンポジタへの接続（{@link #wakeUp} がほかのスレッドから読む）。 */
+    private volatile WlConnection connection;
     private WaylandGlobals globals;
     private WaylandSeat seat;
     private final List<WaylandWindow> windows = new ArrayList<>();
@@ -154,6 +155,12 @@ public final class WaylandWindowSystem implements WindowSystem {
         if (connection == null) return;
         connection.waitFor(Math.min(Math.max(0, timeoutMs), seat.untilRepeatMs()));
         seat.repeat();
+    }
+
+    @Override
+    public void wakeUp() {
+        WlConnection c = connection;
+        if (c != null) c.wake();
     }
 
     /** 開いている窓（試験と診断用）。 */

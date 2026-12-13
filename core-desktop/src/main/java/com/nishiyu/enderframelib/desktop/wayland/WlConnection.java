@@ -45,11 +45,23 @@ final class WlConnection implements AutoCloseable {
     private final Map<Long, Proxy> proxies = new HashMap<>();
     private final WlEvent event = new WlEvent();
     private final Req req = new Req();
-    private final MemorySegment pollFd = arena.allocate(8, 4);
+    /** {@code poll} に渡す 2 つの {@code pollfd}（接続と、起こす合図）。 */
+    private final MemorySegment pollFd = arena.allocate(16, 4);
+    /** 起こす合図の {@code eventfd}（M6a-1。{@link #wake} はどのスレッドからも書く。作れなければ -1 で、接続だけを待つ）。 */
+    private final int wakeFd;
+    /** 閉じたか（閉じた後の {@link #wake} は何もしない。窓は閉じる前に知らせの口を外す）。 */
+    private volatile boolean closed;
     private Throwable failure;
 
     private WlConnection(long display) {
         this.display = display;
+        int fd;
+        try {
+            fd = (int) Wl.eventfd.invokeExact(0, Wl.EFD_FLAGS);
+        } catch (Throwable t) {
+            fd = -1;
+        }
+        this.wakeFd = fd;
         this.interfaces = new WlInterfaces(WlProtocol.ALL, arena);
         try {
             Dispatcher d = this::onEvent;
@@ -242,8 +254,17 @@ final class WlConnection implements AutoCloseable {
             pollFd.set(JAVA_INT, 0, (int) Wl.wl_display_get_fd.invokeExact(display));
             pollFd.set(JAVA_SHORT, 4, Wl.POLLIN);
             pollFd.set(JAVA_SHORT, 6, (short) 0);
-            int ready = (int) Wl.poll.invokeExact(pollFd.address(), 1L, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)));
+            pollFd.set(JAVA_INT, 8, wakeFd);
+            pollFd.set(JAVA_SHORT, 12, Wl.POLLIN);
+            pollFd.set(JAVA_SHORT, 14, (short) 0);
+            long count = wakeFd >= 0 ? 2L : 1L;
+            int ready = (int) Wl.poll.invokeExact(pollFd.address(), count, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)));
             boolean readable = ready > 0 && (pollFd.get(JAVA_SHORT, 6) & Wl.POLLIN) != 0;
+            if (ready > 0 && wakeFd >= 0 && (pollFd.get(JAVA_SHORT, 14) & Wl.POLLIN) != 0) {
+                try (Arena a = Arena.ofConfined()) { // 合図を読んで下ろす（溜まった回数は 1 回にまとまる）
+                    long n = (long) Wl.read.invokeExact(wakeFd, a.allocate(8, 8).address(), 8L);
+                }
+            }
             if (readable) {
                 int r = (int) Wl.wl_display_read_events.invokeExact(display);
             } else {
@@ -303,10 +324,32 @@ final class WlConnection implements AutoCloseable {
         p.listener().event(proxy, opcode, event.at(p.iface().event(opcode), args));
     }
 
+    /**
+     * 待っている {@link #waitFor} を起こす（M6a-1。どのスレッドから呼んでもよい。待つ前に呼んだ分も残り、次の待ちがすぐ戻る）。
+     */
+    void wake() {
+        if (wakeFd < 0 || closed) return;
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment one = a.allocate(8, 8);
+            one.set(java.lang.foreign.ValueLayout.JAVA_LONG, 0, 1L);
+            long n = (long) Wl.write.invokeExact(wakeFd, one.address(), 8L);
+        } catch (Throwable t) {
+            throw Wl.rethrow(t);
+        }
+    }
+
     @Override
     public void close() {
         if (!arena.scope().isAlive()) return;
         proxies.clear();
+        closed = true;
+        if (wakeFd >= 0) {
+            try {
+                int r = (int) Wl.close.invokeExact(wakeFd);
+            } catch (Throwable t) {
+                throw Wl.rethrow(t);
+            }
+        }
         try {
             Wl.wl_display_disconnect.invokeExact(display);
         } catch (Throwable t) {

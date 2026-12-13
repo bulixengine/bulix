@@ -51,6 +51,14 @@ final class FakeWindowSystem implements WindowSystem {
         while ((r = queue.poll()) != null) r.run();
     }
 
+    /** {@link #wakeUp} が呼ばれた回数（論理のスレッド・取得のスレッドから呼ばれる）。 */
+    final java.util.concurrent.atomic.AtomicInteger wakes = new java.util.concurrent.atomic.AtomicInteger();
+
+    @Override
+    public void wakeUp() {
+        wakes.incrementAndGet();
+    }
+
     @Override
     public void waitEvents(long timeoutMs) {
         waits.add(timeoutMs);
