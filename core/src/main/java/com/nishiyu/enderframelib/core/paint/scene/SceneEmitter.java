@@ -104,7 +104,7 @@ public final class SceneEmitter {
     float[] inkBounds() { return inkBounds; }
 
     DrawOps opsFor(SceneLayer layer, DrawOps runs) {
-        if (opsSource == null || !layer.hasSelf()) return runs;
+        if (opsSource == null || !layer.hasNode()) return runs; // 節を出す箱は錨の命令を持つ（自分を描かない節の箱も。M9-2G）
         DrawOps out = opsSource.ops(layer, runs, vw, vh);
         if (out == null) return runs;
         if (out.runCount() != runs.runCount()) throw new IllegalStateException("命令は層の断片を写して作る");

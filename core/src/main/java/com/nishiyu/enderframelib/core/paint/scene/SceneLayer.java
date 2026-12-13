@@ -51,6 +51,10 @@ public final class SceneLayer {
     public static final int FLAG_FIXED = 1 << 16;
     public static final int FLAG_Z_AUTO = 1 << 17;
     public static final int FLAG_DISPLAY_NONE = 1 << 18;
+    /**
+     * 自分を描く: 枠の箱に面積があるか、大きさ 0 でも外側の影を描く（M9-2G。{@link #hasSelf}）。描画命令の有無・描き直す範囲・部分木の項目の数が
+     * 読む。子孫へ効果を渡すかは {@link #FLAG_HAS_NODE}。
+     */
     public static final int FLAG_HAS_SELF = 1 << 19;
     public static final int FLAG_DYNAMIC_BOUNDS = 1 << 20;
     public static final int FLAG_COLLAPSED_TABLE = 1 << 21;
@@ -69,6 +73,12 @@ public final class SceneLayer {
      * 自分の置いた流れの外の断片を、位置の基準（{@link OofBase}）つきで道の上の層へ通した（M9-2C）: たどる側はこの層の子の原点を {@link OofBases} に足す。
      */
     public static final int FLAG_PLACES_OOF_AWAY = 1 << 26;
+    /**
+     * 自分の節（錨）を出す: 自分を描く（{@link #FLAG_HAS_SELF}）か、大きさ 0 でも子孫へ効果・変形・補間を渡す（M9-2G。{@link #hasNode}）。
+     * 走査が錨を組み、層の効果を掛けるかはこれで決める（以前は 1 つの印で兼ね、効果を持つ大きさ 0 の箱だけが影を描き、不透明度の有無で
+     * 絵が変わった。効果だけの大きさ 0 の箱は自分を描く項目 2 つと数えて、子が 1 つでもグループの層を開いた）。
+     */
+    public static final int FLAG_HAS_NODE = 1 << 27;
 
     // ---- 計画書 §3.4 データモデル ----
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
@@ -253,6 +263,7 @@ public final class SceneLayer {
 
     private static byte itemsOf(SceneLayer l) {
         int n = 0;
+        // 自分を描く箱だけが自分の項目を数える（節を出すだけの箱は錨の命令しか持たない。M9-2G）
         if (l.hasSelf()) n += l.ops.isEmpty() || "html".equals(l.tag) || "body".equals(l.tag) ? 2 : l.ops.count();
         if (l.wantsScrollbars() || l.tableBorders != null || (l.effects != null && l.effects.masked()) || l.backdrop() != null) n += 2;
         for (int k = 0; k < l.children.chunks.length && n < 2; k++) n += l.children.chunks[k].items;
@@ -491,7 +502,10 @@ public final class SceneLayer {
     public boolean isAbsolute() { return (flags & FLAG_ABSOLUTE) != 0; }
     public boolean isFixed() { return (flags & FLAG_FIXED) != 0; }
     public boolean displayNone() { return (flags & FLAG_DISPLAY_NONE) != 0; }
+    /** 自分を描く（{@link #FLAG_HAS_SELF}）。 */
     public boolean hasSelf() { return (flags & FLAG_HAS_SELF) != 0; }
+    /** 自分の節（錨）を出す（{@link #FLAG_HAS_NODE}）。 */
+    public boolean hasNode() { return (flags & FLAG_HAS_NODE) != 0; }
     public boolean hasDynamicBounds() { return (flags & FLAG_DYNAMIC_BOUNDS) != 0; }
     public boolean declaresMotion() { return (flags & FLAG_DECLARES_MOTION) != 0; }
 

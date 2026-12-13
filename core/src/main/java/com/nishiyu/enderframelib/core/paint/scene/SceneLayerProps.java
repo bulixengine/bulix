@@ -154,12 +154,16 @@ final class SceneLayerProps {
             }
         }
 
-        // 自分の節（錨）を出すか: 大きさのある箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
-        // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）
-        boolean hasSelf = !anonymous && ((w > 0f && h > 0f) || effects != null || transform != null || motionStacking);
-        if (hasSelf) flags |= SceneLayer.FLAG_HAS_SELF;
+        // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（M9-2G。以前は効果を持つ大きさ 0 の箱だけが
+        // 影を描き、不透明度の有無で絵が変わった）
+        boolean paintsSelf = !anonymous && ((w > 0f && h > 0f) || !isNone(v.boxShadow));
+        // 自分の節（錨）を出すか: 自分を描く箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
+        // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（M9-2G）
+        boolean hasNode = paintsSelf || (!anonymous && (effects != null || transform != null || motionStacking));
+        if (paintsSelf) flags |= SceneLayer.FLAG_HAS_SELF;
+        if (hasNode) flags |= SceneLayer.FLAG_HAS_NODE;
 
-        int propagated = computePropagatedLayers(kind, zIndex, hidden, hasSelf, topLayer,
+        int propagated = computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
                 ElementTraits.isValueControl(tag), wantsScrollbars, children.propagatedLayers);
 
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
@@ -178,7 +182,7 @@ final class SceneLayerProps {
         return new ClipShape(ClipShape.Kind.INSET, d, false);
     }
 
-    private static int computePropagatedLayers(StackingKind kind, int zIndex, boolean hidden, boolean hasSelf,
+    private static int computePropagatedLayers(StackingKind kind, int zIndex, boolean hidden, boolean hasNode,
                                                boolean topLayer, boolean valueControl, boolean wantsScrollbars, int childLayers) {
         if (hidden) return 0;
         int kids = valueControl ? 0 : childLayers;
@@ -186,8 +190,8 @@ final class SceneLayerProps {
         final int scMask = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
         return switch (kind) {
             case ROOT -> 0;
-            case BLOCK -> (hasSelf ? SceneLayer.LAYER_BLOCK : 0) | kids | selfAfter;
-            case INLINE -> (hasSelf ? SceneLayer.LAYER_INLINE : 0) | kids | selfAfter;
+            case BLOCK -> (hasNode ? SceneLayer.LAYER_BLOCK : 0) | kids | selfAfter;
+            case INLINE -> (hasNode ? SceneLayer.LAYER_INLINE : 0) | kids | selfAfter;
             case FLOAT -> SceneLayer.LAYER_FLOAT | (kids & scMask);
             case ATOMIC -> SceneLayer.LAYER_INLINE | (kids & scMask);
             case POSITIONED -> SceneLayer.LAYER_POS0 | (kids & scMask);
