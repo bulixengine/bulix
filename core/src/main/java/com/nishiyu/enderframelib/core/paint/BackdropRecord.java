@@ -15,10 +15,12 @@ import java.util.List;
  * どこかが描き直す範囲に掛かれば、読む範囲をまるごと描き直す範囲に足す（範囲の外の画素は前のフレームの絵で、要素より上の中身も含むので読めない。
  * 足した範囲が別の要素の読む範囲に掛かれば、それも足す）。保つ層の描画器は、前のフレームに保った層の動く範囲（{@link Painter#movingBounds}）も
  * 掛かる所として渡す（保つ層の動きは根の描き直す範囲に入らないが、背景を変える）。以前は {@code backdrop-filter} のあるシーンで補間が動けば
- * 根を全面にしていた。シーンが変わったフレームは前と同じく全面（{@link SceneDamage}）。</p>
+ * 根を全面にしていた。シーンが変わったフレームも全面にしない（M9-2I）: 変わった効果の新旧の読む範囲はシーンの違いが足し、ここはそれに掛かる
+ * 変わらない効果へ広げる（描く順を問わない保守的な広げ。効果より上に描く変化でも読む範囲を描き直す）。</p>
  *
- * <p>記録は要素の id ごとに 1 つ（CSS px）。全面の走査は記録を作り直し、差分の走査はたどった要素の記録だけを書き換えて、ほかは持ち越す
- * （差分の走査はシーンが同じ間だけで、たどらなかった要素は前と同じ所にある）。スレッドセーフではない。</p>
+ * <p>記録は要素の id ごとに 1 つ（CSS px）。全面の走査は記録を作り直し、差分の走査はたどった要素の記録だけを書き換えて、たどった範囲の外の記録を持ち越す
+ * （たどらなかった要素は前と同じ所にある: 動いた・出入りした・効果の変わった要素は、シーンの違い〈{@link SceneDamage}〉が新旧の読む範囲を
+ * 範囲に入れるので、この走査がたどる。M9-2I）。スレッドセーフではない。</p>
  */
 final class BackdropRecord {
     private String[] ids = new String[4], nextIds = new String[4];
@@ -71,16 +73,21 @@ final class BackdropRecord {
             double[] m = g.map();
             double k = m != null ? Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) : 1.0;
             double unit = Math.max(Math.abs(frame.a()), Math.abs(frame.d()));
-            float r = (float) (LayerEffects.reachOf(s.backdrop()) * k / (unit > 0.0 ? unit : 1.0)) + 3f;
+            float r = (float) (LayerEffects.backdropReachOf(s.backdrop()) * k / (unit > 0.0 ? unit : 1.0)) + LayerEffects.BACKDROP_READ_PAD;
             add(g.id(), scratch[0] - r, scratch[1] - r, scratch[2] + r, scratch[3] + r);
         }
     }
 
-    /** 走査を終える: 全面の走査なら記録を入れ替え、差分ならたどらなかった要素の記録を持ち越す。 */
-    void commit() {
+    /**
+     * 走査を終える: 全面の走査なら記録を入れ替え、差分ならたどらなかった要素の記録を持ち越す。{@code repaint}（走査がたどった範囲。CSS px の矩形を
+     * 4 語ずつ。{@link Painter#repaintBounds}）に掛かる記録は持ち越さない: 掛かる記録は {@link #expand} が読む範囲ごと範囲に入れたので、要素が
+     * 今もそこで背景を読むならこの走査が記録し直した（M9-2I: シーンが変わる差分のフレームで、消えた・層へ移った要素の記録を持ち続けない）。
+     */
+    void commit(float[] repaint) {
         if (!replace) {
             for (int k = 0; k < n; k++) {
-                if (indexOf(nextIds, nextN, ids[k]) < 0) add(ids[k], boxes[4 * k], boxes[4 * k + 1], boxes[4 * k + 2], boxes[4 * k + 3]);
+                if (indexOf(nextIds, nextN, ids[k]) >= 0 || hits(repaint, k)) continue;
+                add(ids[k], boxes[4 * k], boxes[4 * k + 1], boxes[4 * k + 2], boxes[4 * k + 3]);
             }
         }
         String[] t = ids;

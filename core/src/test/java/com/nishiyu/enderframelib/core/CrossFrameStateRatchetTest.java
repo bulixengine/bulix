@@ -209,7 +209,7 @@ class CrossFrameStateRatchetTest {
     /** テストの本体に {@code クラス.java} があり、{@code メソッド} を {@code @Test} 系の注釈つきで宣言し、{@code @Disabled} でないか。 */
     private static boolean testExists(String cls, String method) throws IOException {
         Pattern decl = Pattern.compile("@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b((?:\\([^)]*\\))?\\s+(?:@\\w+(?:\\([^)]*\\))?\\s+)*)"
-                + "(?:(?:public|protected|private|static)\\s+)*void\\s+" + Pattern.quote(method) + "\\s*\\(");
+                + "(?:(?:public|protected|private|static)\\s+)*(?:void|[\\w.]+(?:<[^()]*?>)?)\\s+" + Pattern.quote(method) + "\\s*\\(");
         for (String r : TEST_ROOTS) {
             Path dir = root().resolve(r);
             if (!Files.isDirectory(dir)) continue;

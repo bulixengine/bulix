@@ -47,4 +47,21 @@ public record LayerEffects(
         }
         return outset;
     }
+
+    /**
+     * 背景のフィルターの列 {@code filters} が貼る形の外を読む幅（フィルターの座標の単位。M9-2I）: ぼかしの 3σ と影のずれの両軸の和（描画器の
+     * 読む範囲〈{@code LayerFx.backdropArea}〉と同じ式）に縁の余白を足す。座標を写した後に足す丸めの余白は {@link #BACKDROP_READ_PAD}。
+     * 描き直す範囲（{@code SceneDamage}）と走査器の記録（{@code BackdropRecord}）が同じ規則で読む範囲を決める。
+     */
+    public static float backdropReachOf(List<FilterOp> filters) {
+        float reach = 0f;
+        for (FilterOp f : filters) {
+            if (f.kind() == FilterOp.Kind.BLUR) reach += 3f * f.amount() + DrawOps.INK_PAD;
+            else if (f.kind() == FilterOp.Kind.DROP_SHADOW) reach += Math.abs(f.dx()) + Math.abs(f.dy()) + 3f * f.amount() + DrawOps.INK_PAD;
+        }
+        return reach;
+    }
+
+    /** 背景の読む範囲に、座標を写した後で足す余白（CSS px。描画器はデバイス画素へ外へ丸めて 2 px 広げる。画素比 0.75 以上を覆う）。 */
+    public static final float BACKDROP_READ_PAD = 4f;
 }

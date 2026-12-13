@@ -165,7 +165,7 @@ public final class SceneWalker {
             leaveNested();
             painter.syncLayers(List.of(), null);
             outside.commit();
-            backdrops.commit();
+            backdrops.commit(repaint);
         } finally {
             poses.end();
             Arrays.fill(forced, 0, Math.min(forced.length, poses.seqCount()), false);

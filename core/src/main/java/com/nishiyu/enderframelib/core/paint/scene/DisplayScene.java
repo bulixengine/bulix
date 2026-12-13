@@ -72,7 +72,7 @@ public final class DisplayScene {
 
     /**
      * {@code backdrop-filter} を持つ層があるか（層が子孫の分を持つ印 {@link SceneLayer#backdropBelow}。M3b-4c-2b-3a からシーンをたどらない）。
-     * 後ろの絵を読む層は、後ろのどこが変わっても描き直す範囲が層の外へ広がるので、部分の描き直し（{@code SceneDamage}）は全面にする。
+     * 層割り（{@code Layerization#readsBackdrop}）が読む。部分の描き直し（{@code SceneDamage}）は全面にせず、効果ごとの読む範囲を足す（M9-2I）。
      */
     public boolean hasBackdropFilter() {
         return root.backdropBelow();

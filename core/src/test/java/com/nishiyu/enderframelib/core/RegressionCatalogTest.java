@@ -33,7 +33,8 @@ class RegressionCatalogTest {
     private static final Pattern SOURCE = Pattern.compile("§6-\\d+[a-z]?|[A-Z][A-Z0-9]*(?:-\\d+)?[a-zA-Z]?|[0-9a-f]{7,40}"); // 計画の段の記号は M9-2A のような大文字の枝も持つ
     private static final Pattern TEST_REF = Pattern.compile("(\\w+)#(\\w+)|gradle:(\\w+)");
     private static final Pattern TEST_ANNOTATION = Pattern.compile("@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b");
-    private static final Pattern VOID_METHOD = Pattern.compile("\\bvoid\\s+(\\w+)\\s*\\(");
+    /** メソッドの宣言（{@code void} か、{@code @TestFactory} の {@code Stream<DynamicTest>} などの戻り値の型）。 */
+    private static final Pattern VOID_METHOD = Pattern.compile("\\b(?:void|[\\w.]+(?:<[^()]*?>)?)\\s+(\\w+)\\s*\\(");
     private static final Pattern ARCHIVED_ITEM = Pattern.compile("^§6-(\\d+[a-z]?)\\. (.*)$");
     private static final Pattern SECTION6_ITEM = Pattern.compile("^(\\d+[a-z]?)\\. (.*)$");
 
